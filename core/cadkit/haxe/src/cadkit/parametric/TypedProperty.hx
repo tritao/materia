@@ -7,7 +7,38 @@ import std.json.JsonValue;
  * What a property holds, by its type: a Bool, Int, String or Float, a `PersistentReference`, a `Placement`, or for a type
  * this layer does not know the `JsonValue` it was given.
  */
-abstract TypedPropertyValue(Any) from Bool from Int from Float from String from PersistentReference from Placement from JsonValue to Any {}
+abstract TypedPropertyValue(Any) from Bool from Int from Float from String from PersistentReference from Placement from JsonValue to Any {
+  public function asBool():Bool {
+    if (this is Bool) return this;
+    throw new ParametricError("property value is not a boolean");
+  }
+
+  public function asInt():Int {
+    if (this is Int) return this;
+    throw new ParametricError("property value is not an integer");
+  }
+
+  public function asFloat():Float {
+    if (this is Float) return this;
+    if (this is Int) return this;
+    throw new ParametricError("property value is not a number");
+  }
+
+  public function asString():String {
+    if (this is String) return this;
+    throw new ParametricError("property value is not a string");
+  }
+
+  public function asReference():PersistentReference {
+    if (this is PersistentReference) return this;
+    throw new ParametricError("property value is not a persistent reference");
+  }
+
+  public function asPlacement():Placement {
+    if (this is Placement) return this;
+    throw new ParametricError("property value is not a placement");
+  }
+}
 
 /** Schema-independent, persistent value attached to an element or definition. */
 class TypedProperty {
@@ -89,8 +120,10 @@ class TypedProperty {
       || type != other.type || unit != other.unit || tokenDomain != other.tokenDomain
       || !jsonEquals(metadata == null ? JsonValue.Null : metadata,
       other.metadata == null ? JsonValue.Null : other.metadata)) return false;
-    if (value is PersistentReference) return value.equals(cast(other.value, PersistentReference));
-    if (value is Placement) return placementEquals(value, cast(other.value, Placement));
+    if (value is PersistentReference)
+      return (other.value is PersistentReference) && value.equals(other.value);
+    if (value is Placement)
+      return (other.value is Placement) && placementEquals(value, other.value);
     if ((value is String) || (value is Bool) || (value is Int)
       || (value is Float)) return value == other.value;
     return jsonEquals(DocumentCodec.toJsonValue(value), DocumentCodec.toJsonValue(other.value));

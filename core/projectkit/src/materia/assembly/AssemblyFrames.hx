@@ -207,7 +207,7 @@ class AssemblyFrames {
   }
 
   /**
-		A plain record of `frame`, for a field of a `Dynamic` record. A struct stored straight into such a field does not
+		A plain record of `frame`, for a field of an anonymous record. A struct stored straight into such a field does not
 		survive on HashLink: the runtime keeps the address of the value's box where a read expects the value.
 	*/
   public static function record(frame:AssemblyFrame):{

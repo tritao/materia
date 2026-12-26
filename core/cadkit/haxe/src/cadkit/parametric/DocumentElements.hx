@@ -251,7 +251,8 @@ class DocumentElements {
   }
 
   static function resolveLevel(doc:Document, reference:ElementReference, visiting:Map<String, Bool>):Float {
-    var level = cast(resolveElement(doc, reference, "level"), LevelElement);
+    var level = resolveElement(doc, reference, "level") as? LevelElement
+      ?? throw new ParametricError("element reference is not a level: " + reference.elementId.value);
     if (visiting.exists(level.id.value)) throw new ParametricError("level reference cycle: " + level.id.value);
     visiting.set(level.id.value, true);
     var value = level.elevation + level.offset;

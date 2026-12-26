@@ -61,10 +61,13 @@ private class WireCodec extends ModelingCodec {
 
   override public function type():String return "wire";
 
-  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject
+  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
+    var wire = feature as? WireFeature
+      ?? throw new ParametricError('expected wire feature, got ${feature.serializationType()}');
     return JsonObject.of([
-      new JsonField("source", JsonValue.Integer(Int64.ofInt(context.featureId(cast(feature, WireFeature).source))))
+      new JsonField("source", JsonValue.Integer(Int64.ofInt(context.featureId(wire.source))))
     ]);
+  }
 
   override public function decode(data:JsonObject, context:FeatureCodecContext):Feature
     return new WireFeature(context.feature(context.integer(data, "source")));
@@ -76,7 +79,8 @@ private class PolylineCodec extends ModelingCodec {
   override public function type():String return "polyline";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var value = cast(feature, PolylineFeature);
+    var value = feature as? PolylineFeature
+      ?? throw new ParametricError('expected polyline feature, got ${feature.serializationType()}');
     return JsonObject.of([
       new JsonField("points", JsonValue.List([for (point in value.points())
         JsonValue.Object(context.encodeVector(point))])),
@@ -95,7 +99,8 @@ private class LoftCodec extends ModelingCodec {
   override public function type():String return "loft";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var value = cast(feature, LoftFeature);
+    var value = feature as? LoftFeature
+      ?? throw new ParametricError('expected loft feature, got ${feature.serializationType()}');
     return JsonObject.of([
       new JsonField("sections", JsonValue.List([for (section in value.dependencyFeatures())
         JsonValue.Integer(Int64.ofInt(context.featureId(section)))])),
@@ -115,7 +120,8 @@ private class SweepCodec extends ModelingCodec {
   override public function type():String return "sweep";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var value = cast(feature, SweepFeature);
+    var value = feature as? SweepFeature
+      ?? throw new ParametricError('expected sweep feature, got ${feature.serializationType()}');
     return JsonObject.of([
       new JsonField("profile", JsonValue.Integer(Int64.ofInt(context.featureId(value.profile)))),
       new JsonField("path", JsonValue.Integer(Int64.ofInt(context.featureId(value.path)))),
@@ -136,7 +142,8 @@ private class OffsetCodec extends ModelingCodec {
   override public function type():String return "offset";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var value = cast(feature, OffsetFeature);
+    var value = feature as? OffsetFeature
+      ?? throw new ParametricError('expected offset feature, got ${feature.serializationType()}');
     return JsonObject.of([
       new JsonField("source", JsonValue.Integer(Int64.ofInt(context.featureId(value.source)))),
       new JsonField("distance", JsonValue.Number(value.distance.value))
@@ -153,7 +160,8 @@ private class DraftCodec extends ModelingCodec {
   override public function type():String return "draft";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    final value = cast(feature, DraftFeature);
+    final value = feature as? DraftFeature
+      ?? throw new ParametricError('expected draft feature, got ${feature.serializationType()}');
     return JsonObject.of([
       new JsonField("source", JsonValue.Integer(Int64.ofInt(context.featureId(value.source)))),
       new JsonField("selection", context.encodeSelection(value.selection)),
@@ -175,7 +183,8 @@ private class ShellCodec extends ModelingCodec {
   override public function type():String return "shell";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var value = cast(feature, ShellFeature);
+    var value = feature as? ShellFeature
+      ?? throw new ParametricError('expected shell feature, got ${feature.serializationType()}');
     return JsonObject.of([
       new JsonField("source", JsonValue.Integer(Int64.ofInt(context.featureId(value.source)))),
       new JsonField("thickness", JsonValue.Number(value.thickness.value)),
@@ -194,7 +203,8 @@ private class ProjectCodec extends ModelingCodec {
   override public function type():String return "project";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var value = cast(feature, ProjectFeature);
+    var value = feature as? ProjectFeature
+      ?? throw new ParametricError('expected project feature, got ${feature.serializationType()}');
     return JsonObject.of([
       new JsonField("source", JsonValue.Integer(Int64.ofInt(context.featureId(value.source)))),
       new JsonField("target", JsonValue.Integer(Int64.ofInt(context.featureId(value.target)))),
@@ -215,7 +225,8 @@ private class GridCodec extends ModelingCodec {
   override public function type():String return "grid";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var value = cast(feature, GridFeature);
+    var value = feature as? GridFeature
+      ?? throw new ParametricError('expected grid feature, got ${feature.serializationType()}');
     return JsonObject.of([
       new JsonField("source", JsonValue.Integer(Int64.ofInt(context.featureId(value.source)))),
       new JsonField("columns", JsonValue.Integer(Int64.ofInt(value.columns))),
@@ -237,7 +248,8 @@ private class LinearPatternCodec extends ModelingCodec {
   override public function type():String return "linear-pattern";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var value = cast(feature, LinearPatternFeature);
+    var value = feature as? LinearPatternFeature
+      ?? throw new ParametricError('expected linear-pattern feature, got ${feature.serializationType()}');
     return JsonObject.of([
       new JsonField("source", JsonValue.Integer(Int64.ofInt(context.featureId(value.source)))),
       new JsonField("count", JsonValue.Number(value.count.value)),
@@ -265,7 +277,8 @@ private class PolarPatternCodec extends ModelingCodec {
   override public function type():String return "polar-pattern";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var value = cast(feature, PolarPatternFeature);
+    var value = feature as? PolarPatternFeature
+      ?? throw new ParametricError('expected polar-pattern feature, got ${feature.serializationType()}');
     return JsonObject.of([
       new JsonField("source", JsonValue.Integer(Int64.ofInt(context.featureId(value.source)))),
       new JsonField("count", JsonValue.Number(value.count.value)),
@@ -294,7 +307,8 @@ private class HoleCodec extends ModelingCodec {
   override public function type():String return "hole";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var value = cast(feature, HoleFeature);
+    var value = feature as? HoleFeature
+      ?? throw new ParametricError('expected hole feature, got ${feature.serializationType()}');
     return JsonObject.of([
       new JsonField("target", JsonValue.Integer(Int64.ofInt(context.featureId(value.target)))),
       new JsonField("selection", context.encodeSelection(value.selection)),

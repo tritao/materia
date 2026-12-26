@@ -24,15 +24,15 @@ class AssemblyMemberEvaluator implements DefinitionEvaluator implements Definiti
     var scopeProperty = definition.property("cadkit.assembly.subdefinition");
     var ownerProperty = instance.property("cadkit.assembly.owner");
     if (scopeProperty == null || ownerProperty == null) return Shape.box(0.001, 0.001, 0.001);
-    var scope = cast(scopeProperty.value, String);
-    var owner = cast(ownerProperty.value, PersistentReference);
+    var scope = scopeProperty.value.asString();
+    var owner = ownerProperty.value.asReference();
     var result:Null<Shape> = null;
     try {
       for (element in instance.document.allElements()) if (element is InstanceElement) {
         var childScope = element.property("cadkit.assembly.scope");
         var childOwner = element.property("cadkit.assembly.owner");
         if (childScope == null || childOwner == null || childScope.value != scope) continue;
-        var reference = cast(childOwner.value, PersistentReference);
+        var reference = childOwner.value.asReference();
         if (reference.documentId != owner.documentId || reference.targetId != owner.targetId) continue;
         var childDefinition = instance.document.definition(element.definitionId);
         var geometry = instance.document.definitionOutput(element, childDefinition.primaryGeometryOutput().name);
@@ -69,7 +69,7 @@ class AssemblyMemberEvaluator implements DefinitionEvaluator implements Definiti
   static function connectors(definition:Definition):Array<AssemblyConnector> {
     var property = definition.property("cadkit.assembly.connectors");
     if (property == null) return [];
-    var encoded = cast(property.value, String);
+    var encoded = property.value.asString();
     return switch JsonWire.decode<Array<AssemblyConnector>>(encoded) {
       case Ok(value): value;
       case Err(error): throw new WireFailure(error);

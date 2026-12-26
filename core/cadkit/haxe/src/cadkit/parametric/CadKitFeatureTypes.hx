@@ -82,7 +82,8 @@ private class PlaceCodec extends CoreCodec {
   override public function type():String return "place";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var place = cast(feature, PlaceFeature);
+    var place = feature as? PlaceFeature
+      ?? throw new ParametricError('expected place feature, got ${feature.serializationType()}');
     var fields:Array<JsonField> = [
       new JsonField("source", JsonValue.Integer(Int64.ofInt(context.featureId(place.source)))),
       new JsonField("x", JsonValue.Number(place.x.value)),
@@ -111,7 +112,8 @@ private class PolygonCodec extends CoreCodec {
   override public function type():String return "polygon";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var polygon = cast(feature, PolygonFeature);
+    var polygon = feature as? PolygonFeature
+      ?? throw new ParametricError('expected polygon feature, got ${feature.serializationType()}');
     return JsonObject.of([
       new JsonField("points", JsonValue.List([for (p in polygon.points) JsonValue.Object(JsonObject.of([
         new JsonField("x", JsonValue.Number(p.x)),
@@ -145,7 +147,8 @@ private class ProfileCodec extends CoreCodec {
     ]));
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var profile = cast(feature, ProfileFeature);
+    var profile = feature as? ProfileFeature
+      ?? throw new ParametricError('expected profile feature, got ${feature.serializationType()}');
     var edges:Array<JsonValue> = [for (edge in profile.edges) switch edge.edge {
       case Straight(from, to):
         JsonValue.Object(JsonObject.of([
@@ -222,7 +225,8 @@ private class BlockCodec extends CoreCodec {
   override public function type():String return "block";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var block = cast(feature, BlockFeature);
+    var block = feature as? BlockFeature
+      ?? throw new ParametricError('expected block feature, got ${feature.serializationType()}');
     return JsonObject.of([
       new JsonField("x", JsonValue.Number(block.x.value)),
       new JsonField("y", JsonValue.Number(block.y.value)),
@@ -242,7 +246,8 @@ private class BoxBetweenCodec extends CoreCodec {
   override public function type():String return "box-between";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var box = cast(feature, BoxBetweenFeature);
+    var box = feature as? BoxBetweenFeature
+      ?? throw new ParametricError('expected box-between feature, got ${feature.serializationType()}');
     return JsonObject.of([
       new JsonField("x0", JsonValue.Number(box.x0.value)),
       new JsonField("x1", JsonValue.Number(box.x1.value)),
@@ -265,7 +270,8 @@ private class CylinderAlongCodec extends CoreCodec {
   override public function type():String return "cylinder-along";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var cylinder = cast(feature, CylinderAlongFeature);
+    var cylinder = feature as? CylinderAlongFeature
+      ?? throw new ParametricError('expected cylinder-along feature, got ${feature.serializationType()}');
     return JsonObject.of([
       new JsonField("origin", JsonValue.Object(context.encodeVector(cylinder.origin))),
       new JsonField("axis", JsonValue.Object(context.encodeVector(cylinder.axis))),
@@ -287,7 +293,8 @@ private class SphereCodec extends CoreCodec {
   override public function type():String return "sphere";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var sphere = cast(feature, SphereFeature);
+    var sphere = feature as? SphereFeature
+      ?? throw new ParametricError('expected sphere feature, got ${feature.serializationType()}');
     return JsonObject.of([
       new JsonField("centre", JsonValue.Object(context.encodeVector(sphere.centre))),
       new JsonField("radius", JsonValue.Number(sphere.radius.value))
@@ -305,7 +312,8 @@ private class UnionAllCodec extends CoreCodec {
   override public function type():String return "union-all";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var union = cast(feature, UnionAllFeature);
+    var union = feature as? UnionAllFeature
+      ?? throw new ParametricError('expected union-all feature, got ${feature.serializationType()}');
     final fields = [
       new JsonField("parts",
         JsonValue.List([for (part in union.parts) JsonValue.Integer(Int64.ofInt(context.featureId(part)))]))
@@ -325,7 +333,8 @@ private class CutAllCodec extends CoreCodec {
   override public function type():String return "cut-all";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var cut = cast(feature, CutAllFeature);
+    var cut = feature as? CutAllFeature
+      ?? throw new ParametricError('expected cut-all feature, got ${feature.serializationType()}');
     return JsonObject.of([
       new JsonField("target", JsonValue.Integer(Int64.ofInt(context.featureId(cut.target)))),
       new JsonField("tools",
@@ -344,7 +353,8 @@ private class HolesCodec extends CoreCodec {
   override public function type():String return "holes";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var drilled = cast(feature, HolesFeature);
+    var drilled = feature as? HolesFeature
+      ?? throw new ParametricError('expected holes feature, got ${feature.serializationType()}');
     var specs:Array<HoleSpec> = drilled.holes;
     return JsonObject.of([
       new JsonField("source", JsonValue.Integer(Int64.ofInt(context.featureId(drilled.source)))),
@@ -368,7 +378,8 @@ private class StrokeTextCodec extends CoreCodec {
   override public function type():String return "stroke-text";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var text = cast(feature, StrokeTextFeature);
+    var text = feature as? StrokeTextFeature
+      ?? throw new ParametricError('expected stroke-text feature, got ${feature.serializationType()}');
     return JsonObject.of([
       new JsonField("text", JsonValue.Text(text.text)),
       new JsonField("height", JsonValue.Number(text.height.value)),
@@ -396,7 +407,8 @@ private class FaceDetailCodec extends CoreCodec {
   override public function type():String return "face-detail";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var value = cast(feature, FaceDetailFeature);
+    var value = feature as? FaceDetailFeature
+      ?? throw new ParametricError('expected face-detail feature, got ${feature.serializationType()}');
     var detail:JsonValue = switch value.detail {
       case Thread(spec, start, length, offset):
         JsonValue.Object(JsonObject.of([

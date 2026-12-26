@@ -227,15 +227,15 @@ class DocumentDefinitions {
       var scopeProperty = definition.property("cadkit.assembly.subdefinition");
       var ownerProperty = instance.property("cadkit.assembly.owner");
       if (scopeProperty == null || ownerProperty == null) return parts.join("|");
-      var scope = cast(scopeProperty.value, String);
-      var owner = cast(ownerProperty.value, PersistentReference);
+      var scope = scopeProperty.value.asString();
+      var owner = ownerProperty.value.asReference();
       parts.push(owner.targetId);
       var children:Array<InstanceElement> = [];
       for (element in doc.elements) if (element is InstanceElement) {
         var childScope = element.property("cadkit.assembly.scope");
         var childOwner = element.property("cadkit.assembly.owner");
         if (childScope == null || childOwner == null || childScope.value != scope) continue;
-        var reference = cast(childOwner.value, PersistentReference);
+        var reference = childOwner.value.asReference();
         if (reference.documentId == owner.documentId
           && reference.targetId == owner.targetId) children.push(element);
       }

@@ -17,7 +17,29 @@ abstract DefinitionValue(Any) from Bool from Int from Float from String to Any {
   };
 
   /** The number a numeric input holds. */
-  public function toFloat():Float return cast(this, Float);
+  public function toFloat():Float {
+    if (this is Float) return this;
+    if (this is Int) return this;
+    throw new ParametricError("definition value is not a number");
+  }
+
+  /** The boolean a boolean input holds. */
+  public function toBool():Bool {
+    if (this is Bool) return this;
+    throw new ParametricError("definition value is not a boolean");
+  }
+
+  /** The integer an integer input holds. */
+  public function toInt():Int {
+    if (this is Int) return this;
+    throw new ParametricError("definition value is not an integer");
+  }
+
+  /** The text or token string a string input holds. */
+  public function toText():String {
+    if (this is String) return this;
+    throw new ParametricError("definition value is not text");
+  }
 }
 
 /** One editable definition input, stored in canonical units when numeric. */

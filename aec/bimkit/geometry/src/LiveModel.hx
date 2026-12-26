@@ -49,7 +49,7 @@ class LiveModel {
     for (e in model.cad.allElements()) {
       final tag = e.property(Materialize.SourceProperty);
       if (tag == null) continue;
-      final key = cast(tag.value, String);
+      final key = tag.value.asString();
       if (result.exists(key)) throw new Exception("Duplicate source ID " + key);
       result.set(key, e);
     }
@@ -165,7 +165,8 @@ class LiveModel {
       for (part in building.polygonParts(l)) if (removed(part.id)) {
         final member = element(part.id);
         for (o in part.openings) {
-          final instance = cast(element(o.id), InstanceElement);
+          final instance = element(o.id) as? InstanceElement
+            ?? throw new Exception("Expected opening instance for " + o.id);
           final type = model.cad.definition(instance.definitionId);
           model.removeOpening(instance.id);
           _ = model.cad.removeUnusedDefinition(type);
@@ -178,7 +179,8 @@ class LiveModel {
       }
       for (w in l.walls) {
         for (o in w.openings) if (removed(o.id)) {
-          final instance = cast(element(o.id), InstanceElement);
+          final instance = element(o.id) as? InstanceElement
+            ?? throw new Exception("Expected opening instance for " + o.id);
           final type = model.cad.definition(instance.definitionId);
           model.removeOpening(instance.id);
           _ = model.cad.removeUnusedDefinition(type);
@@ -215,7 +217,7 @@ class LiveModel {
   }
 
   function datum(key:String, label:String, z:Int):Void {
-    final level = cast(element(key), LevelElement);
+    final level = element(key) as? LevelElement ?? throw new Exception("Expected level element for " + key);
     level.rename(label);
     level.setElevation(z);
   }
@@ -225,7 +227,7 @@ class LiveModel {
     member.rename(label);
     final output = member.output;
     if (output == null) throw new Exception("Missing member output for " + label);
-    final box = cast(output, BlockFeature);
+    final box = output as? BlockFeature ?? throw new Exception("Expected block output for " + label);
     box.x.set(sizeX);
     box.y.set(sizeY);
     box.z.set(sizeZ);
@@ -329,7 +331,8 @@ class LiveModel {
         Materialize.describe(wall, w);
         for (o in w.openings) {
           if (lookup(o.id) == null) continue;
-          final instance = cast(element(o.id), InstanceElement);
+          final instance = element(o.id) as? InstanceElement
+            ?? throw new Exception("Expected opening instance for " + o.id);
           instance.rename(o.label);
           final frame = o.frame();
           if (frame < instance.resolved("frameThickness"))

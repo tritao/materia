@@ -1038,7 +1038,7 @@
        "kind": "method",
        "signature": "(frame:AssemblyFrame):{qw:Float, qx:Float, qy:Float, qz:Float, x:Float, y:Float, z:Float}",
        "static": true,
-       "doc": "A plain record of `frame`, for a field of a `Dynamic` record. A struct stored straight into such a field does not\nsurvive on HashLink: the runtime keeps the address of the value's box where a read expects the value."
+       "doc": "A plain record of `frame`, for a field of an anonymous record. A struct stored straight into such a field does not\nsurvive on HashLink: the runtime keeps the address of the value's box where a read expects the value."
       },
       {
        "name": "toTransform",

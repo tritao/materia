@@ -264,7 +264,7 @@ class AssemblyDocuments {
       var limits:AssemblyJointLimits = readLimits(relationship);
       var tolerance = relationship.property(PREFIX + "closureTolerance");
       var driven = relationship.property(PREFIX + "driven");
-      var drivenFlag:Null<Bool> = driven != null && cast(driven.value, Bool) ? true : null;
+      var drivenFlag:Null<Bool> = driven != null && driven.value.asBool() ? true : null;
       var joint:KinematicJoint = {
         id: readRelationship(relationship, "id"),
         type: readRelationship(relationship, "type"),
@@ -276,7 +276,7 @@ class AssemblyDocuments {
         axis: axis,
         limits: limits,
         defaultValue: number(relationship, "defaultValue"),
-        closureTolerance: tolerance != null ? cast(tolerance.value, Float) : null,
+        closureTolerance: tolerance != null ? tolerance.value.asFloat() : null,
         driven: drivenFlag
       };
       scope.joints.push(joint);
@@ -379,8 +379,8 @@ class AssemblyDocuments {
     var definition = toDefinition(root);
     var document = root.document;
     var instances = new Map<String, Array<InstanceElement>>();
-    for (element in document.allElements()) if (belongsTo(element, root) && element.kind == "instance" && read(element,
-      "kind") == "occurrence" && readOrNull(element,
+    for (element in document.allElements()) if (belongsTo(element, root) && element is InstanceElement
+      && read(element, "kind") == "occurrence" && readOrNull(element,
       "assembly") == null) {
       var key = read(element, "scope") + "/" + read(element, "definition");
       var list = instances.get(key);
@@ -388,7 +388,7 @@ class AssemblyDocuments {
         list = [];
         instances.set(key, list);
       }
-      list.push(cast(element, InstanceElement));
+      list.push(element);
     }
     try {
       return GeometricConnectors.reframe(definition,
@@ -562,7 +562,7 @@ class AssemblyDocuments {
 
   static function optionalNumber(relationship:Relationship, name:String):Null<Float> {
     var property = relationship.property(PREFIX + name);
-    return property == null ? null : cast(property.value, Float);
+    return property == null ? null : property.value.asFloat();
   }
 
   static function readAxis(relationship:Relationship):AssemblyVector {
@@ -611,7 +611,7 @@ class AssemblyDocuments {
   static function belongsTo(element:Element, root:Element):Bool {
     var property = element.property(PREFIX + "owner");
     if (property == null || property.type != TypedProperty.TypeElementReference) return false;
-    var reference = cast(property.value, PersistentReference);
+    var reference = property.value.asReference();
     return reference.documentId == root.document.id.value && reference.targetId == root.id.value;
   }
 
@@ -622,23 +622,23 @@ class AssemblyDocuments {
   static function read(element:Element, name:String):String {
     var property = element.property(PREFIX + name);
     if (property == null) throw 'Missing assembly property "$name"';
-    return cast(property.value, String);
+    return property.value.asString();
   }
 
   static function readRelationship(relationship:Relationship, name:String):String {
     var property = relationship.property(PREFIX + name);
     if (property == null) throw 'Missing assembly relationship property "$name"';
-    return cast(property.value, String);
+    return property.value.asString();
   }
 
   static function readRelationshipOrNull(relationship:Relationship, name:String):Null<String> {
     var property = relationship.property(PREFIX + name);
-    return property == null ? null : cast(property.value, String);
+    return property == null ? null : property.value.asString();
   }
 
   static function readOrNull(element:Element, name:String):Null<String> {
     var property = element.property(PREFIX + name);
-    return property == null ? null : cast(property.value, String);
+    return property == null ? null : property.value.asString();
   }
 
   static function bool(element:Element, name:String):Bool {
@@ -649,12 +649,12 @@ class AssemblyDocuments {
   static function integer(element:Element, name:String):Int {
     var property = element.property(PREFIX + name);
     if (property == null) throw 'Missing assembly integer property "$name"';
-    return cast(property.value, Int);
+    return property.value.asInt();
   }
 
   static function number(relationship:Relationship, name:String):Float {
     var property = relationship.property(PREFIX + name);
     if (property == null) throw 'Missing assembly numeric property "$name"';
-    return cast(property.value, Float);
+    return property.value.asFloat();
   }
 }

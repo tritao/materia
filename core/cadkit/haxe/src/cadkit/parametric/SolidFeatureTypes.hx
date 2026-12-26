@@ -137,7 +137,8 @@ private class SketchCodec extends SolidCodec {
   override public function type():String return "sketch";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var sketch = cast(feature, SketchFeature);
+    var sketch = feature as? SketchFeature
+      ?? throw new ParametricError('expected sketch feature, got ${feature.serializationType()}');
     var record:SketchRecord = {
       profile: sketch.profile,
       width: sketch.width.value,
@@ -164,7 +165,8 @@ private class DatumSketchCodec extends SolidCodec {
   override public function type():String return "datum-sketch";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var sketch = cast(feature, DatumSketchFeature);
+    var sketch = feature as? DatumSketchFeature
+      ?? throw new ParametricError('expected datum-sketch feature, got ${feature.serializationType()}');
     var record:DatumSketchRecord = {
       profile: sketch.profile,
       width: sketch.width.value,
@@ -191,7 +193,8 @@ private class LevelExtrudeCodec extends SolidCodec {
   override public function type():String return "level-extrude";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var extrusion = cast(feature, LevelExtrudeFeature);
+    var extrusion = feature as? LevelExtrudeFeature
+      ?? throw new ParametricError('expected level-extrude feature, got ${feature.serializationType()}');
     var record:LevelExtrudeRecord = {
       source: context.featureId(extrusion.source),
       base: SolidFeatureTypes.toElementRef(extrusion.base),
@@ -218,7 +221,8 @@ private class LevelBoxCodec extends SolidCodec {
   override public function type():String return "level-box";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var wall = cast(feature, LevelBoxFeature);
+    var wall = feature as? LevelBoxFeature
+      ?? throw new ParametricError('expected level-box feature, got ${feature.serializationType()}');
     var record:LevelBoxRecord = {
       width: wall.width.value,
       depth: wall.depth.value,
@@ -246,7 +250,9 @@ private class ImportedStepCodec extends SolidCodec {
   override public function type():String return "imported-step";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var record:ImportedStepRecord = {stepText: cast(feature, ImportedShapeFeature).stepText};
+    var imported = feature as? ImportedShapeFeature
+      ?? throw new ParametricError('expected imported-step feature, got ${feature.serializationType()}');
+    var record:ImportedStepRecord = {stepText: imported.stepText};
     return DocumentCodec.parseJsonObject(JsonWire.encode(record));
   }
 
@@ -265,7 +271,8 @@ private class PinnedAssetCodec extends SolidCodec {
   override public function type():String return "pinned-asset";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var asset = cast(feature, PinnedAssetFeature);
+    var asset = feature as? PinnedAssetFeature
+      ?? throw new ParametricError('expected pinned-asset feature, got ${feature.serializationType()}');
     var record:PinnedAssetRecord = {library: asset.library, sha256: asset.sha256, solids: asset.solids};
     return DocumentCodec.parseJsonObject(JsonWire.encode(record));
   }
@@ -285,7 +292,8 @@ private class FaceCodec extends SolidCodec {
   override public function type():String return "face";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var face = cast(feature, FaceFeature);
+    var face = feature as? FaceFeature
+      ?? throw new ParametricError('expected face feature, got ${feature.serializationType()}');
     var record:FaceRecord = {
       source: context.featureId(face.source),
       index: face.index,
@@ -310,7 +318,8 @@ private class ExtrudeCodec extends SolidCodec {
   override public function type():String return "extrude";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var extrude = cast(feature, ExtrudeFeature);
+    var extrude = feature as? ExtrudeFeature
+      ?? throw new ParametricError('expected extrude feature, got ${feature.serializationType()}');
     var record:ExtrudeRecord = {
       source: context.featureId(extrude.source),
       x: extrude.x.value,
@@ -341,7 +350,8 @@ private class PocketCodec extends SolidCodec {
   override public function type():String return "pocket";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var pocket = cast(feature, PocketFeature);
+    var pocket = feature as? PocketFeature
+      ?? throw new ParametricError('expected pocket feature, got ${feature.serializationType()}');
     var record:PocketRecord = {
       target: context.featureId(pocket.target),
       profile: context.featureId(pocket.profile),
@@ -366,7 +376,8 @@ private class RevolveCodec extends SolidCodec {
   override public function type():String return "revolve";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var revolve = cast(feature, RevolveFeature);
+    var revolve = feature as? RevolveFeature
+      ?? throw new ParametricError('expected revolve feature, got ${feature.serializationType()}');
     var record:RevolveRecord = {
       source: context.featureId(revolve.source),
       originX: revolve.originX.value,
@@ -395,11 +406,15 @@ private class FilletCodec extends SolidCodec {
 
   override public function type():String return "fillet";
 
-  override public function ownedReferences(feature:Feature):Array<TopologyReference>
-    return cast(feature, FilletFeature).edgeReferences;
+  override public function ownedReferences(feature:Feature):Array<TopologyReference> {
+    var fillet = feature as? FilletFeature
+      ?? throw new ParametricError('expected fillet feature, got ${feature.serializationType()}');
+    return fillet.edgeReferences;
+  }
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var fillet = cast(feature, FilletFeature);
+    var fillet = feature as? FilletFeature
+      ?? throw new ParametricError('expected fillet feature, got ${feature.serializationType()}');
     var record:EdgeFinishRecord = {
       source: context.featureId(fillet.source),
       size: fillet.radius.value,
@@ -424,11 +439,15 @@ private class ChamferCodec extends SolidCodec {
 
   override public function type():String return "chamfer";
 
-  override public function ownedReferences(feature:Feature):Array<TopologyReference>
-    return cast(feature, ChamferFeature).edgeReferences;
+  override public function ownedReferences(feature:Feature):Array<TopologyReference> {
+    var chamfer = feature as? ChamferFeature
+      ?? throw new ParametricError('expected chamfer feature, got ${feature.serializationType()}');
+    return chamfer.edgeReferences;
+  }
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var chamfer = cast(feature, ChamferFeature);
+    var chamfer = feature as? ChamferFeature
+      ?? throw new ParametricError('expected chamfer feature, got ${feature.serializationType()}');
     var record:EdgeFinishRecord = {
       source: context.featureId(chamfer.source),
       size: chamfer.distance.value,
@@ -454,7 +473,8 @@ private class RotationCodec extends SolidCodec {
   override public function type():String return "rotation";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var rotation = cast(feature, RotationFeature);
+    var rotation = feature as? RotationFeature
+      ?? throw new ParametricError('expected rotation feature, got ${feature.serializationType()}');
     var record:RotationRecord = {
       source: context.featureId(rotation.source),
       pivot: SolidFeatureTypes.toVector(rotation.pivot),
@@ -480,7 +500,8 @@ private class MirrorCodec extends SolidCodec {
   override public function type():String return "mirror";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var mirror = cast(feature, MirrorFeature);
+    var mirror = feature as? MirrorFeature
+      ?? throw new ParametricError('expected mirror feature, got ${feature.serializationType()}');
     var record:MirrorRecord = {
       source: context.featureId(mirror.source),
       planeOrigin: SolidFeatureTypes.toVector(mirror.planeOrigin),
@@ -506,7 +527,8 @@ private class BooleanCodec extends SolidCodec {
   override public function type():String return "boolean";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var value = cast(feature, BooleanFeature);
+    var value = feature as? BooleanFeature
+      ?? throw new ParametricError('expected boolean feature, got ${feature.serializationType()}');
     var operation = switch value.operation {
       case Fuse: "fuse";
       case Cut: "cut";
@@ -541,7 +563,8 @@ private class DefinitionOutputCodec extends SolidCodec {
   override public function type():String return "definition-output";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var output = cast(feature, DefinitionOutputFeature);
+    var output = feature as? DefinitionOutputFeature
+      ?? throw new ParametricError('expected definition-output feature, got ${feature.serializationType()}');
     var record:DefinitionOutputRecord = {
       instance: SolidFeatureTypes.toElementRef(output.instance),
       output: output.outputName
@@ -565,7 +588,8 @@ private class ToolCollectionCodec extends SolidCodec {
   override public function type():String return "tool-collection";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var collection = cast(feature, ToolCollectionFeature);
+    var collection = feature as? ToolCollectionFeature
+      ?? throw new ParametricError('expected tool-collection feature, got ${feature.serializationType()}');
     var record:ToolCollectionRecord = {
       tools: [for (tool in collection.tools) context.featureId(tool)],
       labels: collection.labels.copy()
@@ -588,7 +612,8 @@ private class ConstrainedSketchCodec extends SolidCodec {
   override public function type():String return "constrained-sketch";
 
   override public function ownedReferences(feature:Feature):Array<TopologyReference> {
-    var selectedSketch = cast(feature, ConstrainedSketchFeature);
+    var selectedSketch = feature as? ConstrainedSketchFeature
+      ?? throw new ParametricError('expected constrained-sketch feature, got ${feature.serializationType()}');
     var references:Array<TopologyReference> = [];
     if (selectedSketch.supportFaceReference != null) references.push(selectedSketch.supportFaceReference);
     for (external in selectedSketch.externals()) {
@@ -599,7 +624,8 @@ private class ConstrainedSketchCodec extends SolidCodec {
   }
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var value = cast(feature, ConstrainedSketchFeature);
+    var value = feature as? ConstrainedSketchFeature
+      ?? throw new ParametricError('expected constrained-sketch feature, got ${feature.serializationType()}');
     var sketch = value.sketch();
     var constraints:Array<SketchConstraintRecord> = [];
     for (constraint in sketch.constraints()) {

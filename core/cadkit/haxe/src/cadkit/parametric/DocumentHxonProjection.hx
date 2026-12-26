@@ -117,33 +117,37 @@ class DocumentHxonProjection {
     final feature = entry.editableFeature;
     switch entry.kind {
       case "block":
-        final blockFeature = cast(feature, BlockFeature);
+        final blockFeature = feature as? BlockFeature ?? throw new ParametricError("expected block feature: " + prefix);
         blockFeature.x.set(requireLength(evaluator, prefix + ".x", mmPerUnit));
         blockFeature.y.set(requireLength(evaluator, prefix + ".y", mmPerUnit));
         blockFeature.z.set(requireLength(evaluator, prefix + ".z", mmPerUnit));
       case "sketch":
-        final sketchFeature = cast(feature, SketchFeature);
+        final sketchFeature = feature as? SketchFeature
+          ?? throw new ParametricError("expected sketch feature: " + prefix);
         sketchFeature.width.set(requireLength(evaluator, prefix + ".width", mmPerUnit));
         sketchFeature.height.set(requireLength(evaluator, prefix + ".height", mmPerUnit));
         final radiusParam = sketchFeature.radius;
         if (radiusParam != null) radiusParam.set(requireLength(evaluator, prefix + ".radius", mmPerUnit));
       case "cylinder":
-        final cylFeature = cast(feature, CylinderAlongFeature);
+        final cylFeature = feature as? CylinderAlongFeature
+          ?? throw new ParametricError("expected cylinder feature: " + prefix);
         cylFeature.radius.set(requireLength(evaluator, prefix + ".radius", mmPerUnit));
         cylFeature.from.set(requireLength(evaluator, prefix + ".from", mmPerUnit));
         cylFeature.to.set(requireLength(evaluator, prefix + ".to", mmPerUnit));
       case "extrude":
-        final amt = feature is PocketFeature ? feature.depth : cast(feature,
-          ExtrudeFeature).amount;
+        final amt:Null<Parameter> = if (feature is PocketFeature) feature.depth
+          else if (feature is ExtrudeFeature) feature.amount
+          else throw new ParametricError("expected extrude or pocket feature: " + prefix);
         if (amt != null) amt.set(requireLength(evaluator, prefix + ".amount", mmPerUnit));
       case "revolve":
-        final revFeature = cast(feature, RevolveFeature);
+        final revFeature = feature as? RevolveFeature
+          ?? throw new ParametricError("expected revolve feature: " + prefix);
         revFeature.angle.set(requireAngle(evaluator, prefix + ".angle"));
         revFeature.originX.set(requireLength(evaluator, prefix + ".origin_x", mmPerUnit));
         revFeature.originY.set(requireLength(evaluator, prefix + ".origin_y", mmPerUnit));
         revFeature.originZ.set(requireLength(evaluator, prefix + ".origin_z", mmPerUnit));
       case "hole":
-        final holeFeature = cast(feature, HoleFeature);
+        final holeFeature = feature as? HoleFeature ?? throw new ParametricError("expected hole feature: " + prefix);
         holeFeature.x.set(requireLength(evaluator, prefix + ".x", mmPerUnit));
         holeFeature.y.set(requireLength(evaluator, prefix + ".y", mmPerUnit));
         holeFeature.diameter.set(requireLength(evaluator, prefix + ".diameter", mmPerUnit));
@@ -152,10 +156,12 @@ class DocumentHxonProjection {
         holeFeature.recessDepth.set(requireLength(evaluator, prefix + ".recess_depth", mmPerUnit));
         holeFeature.includedAngle.set(requireAngle(evaluator, prefix + ".included_angle"));
       case "fillet":
-        final filletFeature = cast(feature, FilletFeature);
+        final filletFeature = feature as? FilletFeature
+          ?? throw new ParametricError("expected fillet feature: " + prefix);
         filletFeature.radius.set(requireLength(evaluator, prefix + ".radius", mmPerUnit));
       case "chamfer":
-        final chamferFeature = cast(feature, ChamferFeature);
+        final chamferFeature = feature as? ChamferFeature
+          ?? throw new ParametricError("expected chamfer feature: " + prefix);
         chamferFeature.distance.set(requireLength(evaluator, prefix + ".distance", mmPerUnit));
       default:
     }

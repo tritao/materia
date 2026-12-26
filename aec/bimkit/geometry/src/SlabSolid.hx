@@ -104,13 +104,19 @@ internal class SlabSolid {
     }
     final output = member.output;
     if (output == null) throw new Exception("Missing slab output for " + panel.id);
-    if (panel.layers.length == 0) resize(cast(output, BlockFeature), panel.thickness);
-    else {
-      final stack = cast(output, ToolCollectionFeature);
+    if (panel.layers.length == 0) {
+      final block = output as? BlockFeature ?? throw new Exception("Expected block slab output for " + panel.id);
+      resize(block, panel.thickness);
+    } else {
+      final stack = output as? ToolCollectionFeature
+        ?? throw new Exception("Expected layered slab output for " + panel.id);
       for (i in 0...panel.layers.length) {
         final part = panel.layers[i];
-        final placed = cast(stack.tools[i], PlaceFeature);
-        resize(cast(placed.source, BlockFeature), part.layer.thickness);
+        final placed = stack.tools[i] as? PlaceFeature
+          ?? throw new Exception("Expected placed slab layer for " + panel.id);
+        final block = placed.source as? BlockFeature
+          ?? throw new Exception("Expected block slab layer for " + panel.id);
+        resize(block, part.layer.thickness);
         placed.z.set(part.offset);
       }
     }

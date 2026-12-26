@@ -261,15 +261,18 @@ private class Ifc4Document {
       final parts = wallParts.get(element.id.value);
       final footing = classification == BimSchema.Slab && parts != null && parts.exists(p -> p.role == "pad-footing");
       if (footing) ifcType = "IFCFOOTING";
-      var representation = filling == null && parts != null && parts.length > 0 ? "$"
-        : filling != null && filling.layeredHost ? "#" + addJoinery(cast(element, InstanceElement))
-        : (classification == BimSchema.Roof || classification == BimSchema.Stair
-        || classification == BimSchema.Column || classification == BimSchema.Beam)
-        ? "#" + addSolidRepresentation(element)
-        : dimensions == null ? "$"
-        : "#" + addBoxRepresentation(dimensions.width,
-        dimensions.depth,
-        dimensions.height, filling != null && filling.layeredHost);
+      var representation = if (filling == null && parts != null && parts.length > 0) "$"
+        else if (filling != null && filling.layeredHost) {
+          var openingInstance = element as? InstanceElement
+            ?? throw new BimError("IFC joinery filling must be an instance: " + element.id.value);
+          "#" + addJoinery(openingInstance);
+        } else if (classification == BimSchema.Roof || classification == BimSchema.Stair
+          || classification == BimSchema.Column || classification == BimSchema.Beam) "#"
+          + addSolidRepresentation(element)
+          else if (dimensions == null) "$"
+          else "#" + addBoxRepresentation(dimensions.width,
+          dimensions.depth,
+          dimensions.height, filling != null && filling.layeredHost);
       var args:Array<String> = [
         IfcStepWriter.string(globalId),
         "#" + ownerHistory,
@@ -643,7 +646,8 @@ private class Ifc4Document {
       != BimSchema.Door) throw new BimError("IFC host source must be a Window or Door: " + relationship.id.value);
     if (classByElement.get(wallKey)
       != BimSchema.Wall) throw new BimError("IFC host target must be a Wall: " + relationship.id.value);
-    var instance = cast(document.element(relationship.source.elementId), InstanceElement);
+    var instance = document.element(relationship.source.elementId) as? InstanceElement
+      ?? throw new BimError("IFC host source must be an instance: " + relationship.id.value);
     var wall = document.element(relationship.target.elementId);
     var along = lengthProperty(relationship, "along");
     var sill = lengthProperty(relationship, "sill");
@@ -891,7 +895,7 @@ private class Ifc4Document {
     if (property == null) return null;
     if (property.type != TypedProperty.TypeToken || property.tokenDomain
       != BimSchema.ElementClass) throw new BimError("BIM element class property is invalid: " + element.id.value);
-    return cast(property.value, String);
+    return property.value.asString();
   }
 
   function definitionClass(definition:Definition):Null<String> {
@@ -899,7 +903,7 @@ private class Ifc4Document {
     if (property == null) return null;
     if (property.type != TypedProperty.TypeToken || property.tokenDomain != BimSchema.DefinitionClass)
       throw new BimError("BIM definition class property is invalid: " + definition.id.value);
-    return cast(property.value, String);
+    return property.value.asString();
   }
 
   function elementEntityType(classification:String):Null<String> {
@@ -937,7 +941,7 @@ private class Ifc4Document {
       if (property == null || property.type
         != TypedProperty.TypeFeatureReference) throw new BimError("IFC Wall is missing its authored feature reference: "
         + element.id.value);
-      var reference = cast(property.value, PersistentReference);
+      var reference = property.value.asReference();
       if (reference.documentId != document.id.value || reference.targetType != PersistentReference.FeatureTarget)
         throw new BimError("IFC Wall has an invalid authored feature reference: " + element.id.value);
       var featureId = (switch Int.parse(reference.targetId.trim()) {
@@ -973,7 +977,7 @@ private class Ifc4Document {
     if (property == null) return 0;
     if (property.type != QuantityKind.Length || property.unit != "mm")
       throw new BimError("Invalid opening allowance " + key);
-    final value = cast(property.value, Float);
+    final value = property.value.asFloat();
     if (!Math.isFinite(value) || value < 0) throw new BimError("Invalid opening allowance " + key);
     return value;
   }
@@ -993,7 +997,7 @@ private class Ifc4Document {
     if (property == null || property.type != QuantityKind.Length
       || property.unit != "mm") throw new BimError("IFC host relationship has an invalid "
       + name + " property: " + relationship.id.value);
-    return cast(property.value, Float);
+    return property.value.asFloat();
   }
 
   function tokenProperty(relationship:Relationship, name:String):String {
@@ -1001,7 +1005,7 @@ private class Ifc4Document {
     if (property == null
       || property.type != TypedProperty.TypeToken) throw new BimError("IFC host relationship has an invalid "
       + name + " property: " + relationship.id.value);
-    return cast(property.value, String);
+    return property.value.asString();
   }
 
   function validateLocalEndpoints(relationship:Relationship):Void {
@@ -1030,7 +1034,7 @@ private class Ifc4Document {
     if (property == null) return null;
     if (property.type != TypedProperty.TypeElementReference)
       throw new BimError("IFC Storey base Level reference is invalid: " + element.id.value);
-    var reference = cast(property.value, PersistentReference);
+    var reference = property.value.asReference();
     if (reference.targetType != PersistentReference.ElementTarget || reference.documentId != document.id.value)
       throw new BimError("IFC Storey base Level reference belongs to another document: " + element.id.value);
     return document.levelElevation(new ElementReference(new DocumentId(reference.documentId),

@@ -8384,6 +8384,24 @@
        "kind": "method",
        "signature": "():Float",
        "doc": "The number a numeric input holds."
+      },
+      {
+       "name": "toBool",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "The boolean a boolean input holds."
+      },
+      {
+       "name": "toInt",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "The integer an integer input holds."
+      },
+      {
+       "name": "toText",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The text or token string a string input holds."
       }
      ]
     },
@@ -15658,7 +15676,39 @@
      "kind": "abstract",
      "file": "core/cadkit/haxe/src/cadkit/parametric/TypedProperty.hx",
      "underlying": "Any",
-     "doc": "What a property holds, by its type: a Bool, Int, String or Float, a `PersistentReference`, a `Placement`, or for a type\nthis layer does not know the `JsonValue` it was given."
+     "doc": "What a property holds, by its type: a Bool, Int, String or Float, a `PersistentReference`, a `Placement`, or for a type\nthis layer does not know the `JsonValue` it was given.",
+     "fields": [
+      {
+       "name": "asBool",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "asInt",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "asFloat",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "asString",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "asReference",
+       "kind": "method",
+       "signature": "():PersistentReference"
+      },
+      {
+       "name": "asPlacement",
+       "kind": "method",
+       "signature": "():Placement"
+      }
+     ]
     },
     {
      "name": "UnitConversion",

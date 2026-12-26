@@ -47,19 +47,19 @@ class InstanceElement extends Element {
   public function resolvedBoolean(name:String):Bool {
     if (document.definition(definitionId).input(name).kind
       != TypedProperty.TypeBoolean) throw new ParametricError("definition input is not boolean: " + name);
-    return cast(resolvedValue(name), Bool);
+    return resolvedValue(name).toBool();
   }
 
   public function resolvedInteger(name:String):Int {
     if (document.definition(definitionId).input(name).kind
       != TypedProperty.TypeInteger) throw new ParametricError("definition input is not integer: " + name);
-    return cast(resolvedValue(name), Int);
+    return resolvedValue(name).toInt();
   }
 
   public function resolvedToken(name:String):String {
     if (document.definition(definitionId).input(name).kind
       != TypedProperty.TypeToken) throw new ParametricError("definition input is not a token: " + name);
-    return cast(resolvedValue(name), String);
+    return resolvedValue(name).toText();
   }
 
   public function setOverride(name:String, value:Float, ?unit:String):Void document.setInstanceOverride(this,

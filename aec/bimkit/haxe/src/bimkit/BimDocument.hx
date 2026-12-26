@@ -354,7 +354,7 @@ class BimDocument implements Observable implements std.Disposable {
     if (property == null) return null;
     if (property.type != TypedProperty.TypeElementReference)
       throw new BimError("Storey level property has the wrong type: " + propertyName);
-    var reference = cast(property.value, PersistentReference);
+    var reference = property.value.asReference();
     if (reference.documentId != cad.id.value || reference.targetType
       != PersistentReference.ElementTarget) throw new BimError("Storey level reference is invalid: " + propertyName);
     return new ElementReference(new cadkit.parametric.DocumentId(reference.documentId),
@@ -390,7 +390,7 @@ class BimDocument implements Observable implements std.Disposable {
     var property = element.property("bim.class");
     if (property == null
       || property.type != TypedProperty.TypeToken || property.tokenDomain != BimSchema.ElementClass) return "";
-    return cast(property.value, String);
+    return property.value.asString();
   }
 
   private function isContainable(classification:String):Bool return classification == BimSchema.Space
@@ -485,7 +485,7 @@ class BimDocument implements Observable implements std.Disposable {
     if (classification == null || classification.type != TypedProperty.TypeToken || classification.tokenDomain
       != "bim.element-class" || classification.value != "wall" || authored == null || authored.type
       != TypedProperty.TypeFeatureReference) throw new BimError("element is not a hosted wall: " + id.value);
-    var reference = cast(authored.value, PersistentReference);
+    var reference = authored.value.asReference();
     if (reference.documentId != cad.id.value || reference.targetType != PersistentReference.FeatureTarget)
       throw new BimError("wall authored feature reference is invalid: " + id.value);
     var featureId = (switch Int.parse(reference.targetId.trim()) {
@@ -499,7 +499,7 @@ class BimDocument implements Observable implements std.Disposable {
         final field = element.property("bim.profile." + key);
         if (field == null || field.type != QuantityKind.Length || field.unit != "mm")
           throw new BimError("Missing wall profile " + key);
-        return cast(field.value, Float);
+        return field.value.asFloat();
       }
       return new WallRole(id, feature, {
         length: dimension("length"),
@@ -576,7 +576,7 @@ class BimDocument implements Observable implements std.Disposable {
     if (parentProperty != null) {
       if (parentProperty.type
         != TypedProperty.TypeElementReference) throw new BimError("BIM host relationship parent metadata is invalid");
-      var parentReference = cast(parentProperty.value, PersistentReference);
+      var parentReference = parentProperty.value.asReference();
       parent = new ElementReference(new DocumentId(parentReference.documentId),
         new ElementId(parentReference.targetId));
     }
@@ -585,14 +585,14 @@ class BimDocument implements Observable implements std.Disposable {
     if (depthProperty != null) {
       if (depthProperty.type != QuantityKind.Length
         || depthProperty.unit != "mm") throw new BimError("BIM host relationship depth metadata is invalid");
-      depth = cast(depthProperty.value, Float);
+      depth = depthProperty.value.asFloat();
     }
     return new HostRelationship(openingId,
       wallId,
       hostLength(relationship, "along"),
       hostLength(relationship, "sill"),
-      cast(outputProperty.value, String),
-      cast(unhostPlacementProperty.value, Placement),
+      outputProperty.value.asString(),
+      unhostPlacementProperty.value.asPlacement(),
       parent,
       depth);
   }
@@ -601,7 +601,7 @@ class BimDocument implements Observable implements std.Disposable {
     var property = relationship.property(name);
     if (property == null || property.type != QuantityKind.Length
       || property.unit != "mm") throw new BimError("BIM host relationship length metadata is invalid: " + name);
-    return cast(property.value, Float);
+    return property.value.asFloat();
   }
 
   private function storeHostRelationship(relationship:Relationship, value:HostRelationship):Void {
@@ -656,7 +656,8 @@ class BimDocument implements Observable implements std.Disposable {
   }
 
   public function rehostOpening(openingId:ElementId, wallId:ElementId, along:Float, sill:Float):Void {
-    var opening = cast(cad.element(openingId), InstanceElement);
+    var opening = cad.element(openingId) as? InstanceElement
+      ?? throw new BimError("opening is not an instance: " + openingId.value);
     var old = relationship(openingId);
     applyHosting(opening,
       new HostRelationship(openingId,
@@ -728,7 +729,8 @@ class BimDocument implements Observable implements std.Disposable {
         levelBody.depth.set(thickness);
       }
       for (relationship in openingsForWall(wallId)) {
-        var opening = cast(cad.element(relationship.openingId), InstanceElement);
+        var opening = cad.element(relationship.openingId) as? InstanceElement
+          ?? throw new BimError("hosted opening is not an instance: " + relationship.openingId.value);
         opening.setOverride("depth", thickness);
       }
       cad.recompute();
@@ -795,7 +797,8 @@ class BimDocument implements Observable implements std.Disposable {
     var relation = relationship(openingId);
     var coreRelationship = hostRelationshipForOpening(openingId);
     if (coreRelationship == null) throw new BimError("opening is not hosted: " + openingId.value);
-    var opening = cast(cad.element(openingId), InstanceElement);
+    var opening = cad.element(openingId) as? InstanceElement
+      ?? throw new BimError("opening is not an instance: " + openingId.value);
     cad.removeRelationship(coreRelationship.id);
     opening.restorePlacementDerived(false);
     if (relation.unhostDepth == null) opening.removeOverride("depth");
@@ -873,7 +876,8 @@ class BimDocument implements Observable implements std.Disposable {
       > wall.height) throw new BimError("opening " + opening.id.value + " lies outside wall " + wall.elementId.value);
     for (other in openingsForWall(wall.elementId)) {
       if (other.openingId.value == opening.id.value) continue;
-      var otherInstance = cast(cad.element(other.openingId), InstanceElement);
+      var otherInstance = cad.element(other.openingId) as? InstanceElement
+        ?? throw new BimError("hosted opening is not an instance: " + other.openingId.value);
       if (candidate.along < other.along + otherInstance.resolved("width") && other.along < candidate.along + width
         && candidate.sill < other.sill + otherInstance.resolved("height") && other.sill < candidate.sill
         + height) throw new BimError("opening " + opening.id.value + " overlaps opening " + other.openingId.value);
@@ -936,9 +940,12 @@ class BimDocument implements Observable implements std.Disposable {
     final layers = WallLayers.detach(this, wall);
     var oldCut:Null<BooleanFeature> = null;
     var currentOutput = wall.output;
-    if (currentOutput != null && currentOutput != role.uncutOutput) oldCut = cast(currentOutput, BooleanFeature);
+    if (currentOutput != null && currentOutput != role.uncutOutput)
+      oldCut = currentOutput as? BooleanFeature
+        ?? throw new BimError("Expected boolean cut feature on wall: " + wallId.value);
     if (oldCut != null) {
-      var oldCollection = cast(oldCut.second, ToolCollectionFeature);
+      var oldCollection = oldCut.second as? ToolCollectionFeature
+        ?? throw new BimError("Expected tool collection on wall cut: " + wallId.value);
       cad.setFeatureActive(oldCut, false);
       cad.setFeatureActive(oldCollection, false);
       for (tool in oldCollection.tools) cad.setFeatureActive(tool, false);
