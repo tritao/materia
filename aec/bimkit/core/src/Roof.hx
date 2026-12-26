@@ -137,10 +137,7 @@ struct Roof {
     return points;
   }
 
-  internal static function resolve(s:RoofSpec, levels:Array<Storey>, columns:Array<Column>,
-      ?ground:terrainkit.Earthworks, ?flow:terrainkit.Drainage, exposure:Int = 0):Result<Roof, String> {
-    final level = levels.find(l -> l.id == s.level);
-    if (level == null) return Err('Roof #${s.id} needs an existing level');
+  static function validateSpec(s:RoofSpec):Result<Void, String> {
     if (s.ridge != "x" && s.ridge != "y") return Err("Roof ridge must be x or y");
     if (s.thickness <= 0 || s.overhang < 0) return Err("Roof needs positive thickness and non-negative overhang");
     final cover = s.cassetteCover;
@@ -161,6 +158,16 @@ struct Roof {
       case "gable", "hip": if (s.pitch <= 0) return Err("Gable and hip roofs need positive pitch");
       default: return Err("Roof form must be flat, mono, gable or hip");
     }
+    return Ok();
+  }
+
+  static function levelBounds(s:RoofSpec, level:Storey, columns:Array<Column>,
+      loops:Array<Perimeter>):Result<{
+        x:Float,
+        y:Float,
+        right:Float,
+        top:Float
+      }, String> {
     var x = Math.POSITIVE_INFINITY, y = Math.POSITIVE_INFINITY;
     var right = Math.NEGATIVE_INFINITY, top = Math.NEGATIVE_INFINITY;
     function include(a:Float, b:Float, c:Float, d:Float):Void {
@@ -169,23 +176,36 @@ struct Roof {
       right = Math.max(right, c);
       top = Math.max(top, d);
     }
-    final loops = try level.perimeters();
     for (loop in loops) for (p in loop.points) include(p.x, p.y, p.x, p.y);
     // Direct BIMKit clients may supply spaces without a boundary graph.
     if (loops.length == 0) for (space in level.spaces) include(space.x, space.y, space.east(), space.north());
     for (w in level.walls) include(w.left(), w.bottom(), w.right(), w.top());
     for (c in columns) if (c.crosses(level)) include(c.left(), c.south(), c.left() + c.width, c.south() + c.depth);
     if (!(right > x && top > y)) return Err('Roof #${s.id} needs a non-empty level footprint');
+    return Ok({x: x, y: y, right: right, top: top});
+  }
+
+  static function resolveGeometry(s:RoofSpec, level:Storey, loops:Array<Perimeter>,
+      bounds:{x:Float, y:Float, right:Float, top:Float}):Result<{
+        west:Float,
+        south:Float,
+        east:Float,
+        north:Float,
+        low:Float,
+        rise:Float,
+        panels:Null<RoofPanels>,
+        ends:Array<RoofEnd>
+      }, String> {
     final slope = Math.abs(s.pitch) / 100;
-    final run = (s.form == "hip" ? Math.min(top - y, right - x) : s.ridge == "x" ? top - y : right - x) + 2.0
-      * s.overhang;
+    final run = (s.form == "hip" ? Math.min(bounds.top - bounds.y, bounds.right - bounds.x)
+      : s.ridge == "x" ? bounds.top - bounds.y : bounds.right - bounds.x) + 2.0 * s.overhang;
     final slopes:Array<RoofEnd.SlopeSpec> = s.form == "hip" ? s.slopes ?? [] : [];
     for (edge in slopes) if (edge.pitch <= 0) return Err("Edge pitch must be positive");
     final plate = level.elevation * 1.0 + level.clearHeight;
     var low = plate - slope * s.overhang;
     var rise = run * slope / (s.form == "gable" || s.form == "hip" ? 2 : 1);
-    var west = x - s.overhang, south = y - s.overhang;
-    var east = right + s.overhang, north = top + s.overhang;
+    var west = bounds.x - s.overhang, south = bounds.y - s.overhang;
+    var east = bounds.right + s.overhang, north = bounds.top + s.overhang;
     var panels:Null<RoofPanels> = null;
     var ends:Array<RoofEnd> = [];
     final eaves:Array<RoofEnd.EaveSpec> = s.eaves ?? [];
@@ -223,8 +243,11 @@ struct Roof {
     }
     if (low <= level.elevation || low + rise + s.thickness > 2147483647.0)
       return Err('Roof #${s.id} exceeds the storey base or elevation range');
-    final surface = panels == null ? RoofSurface.rectangle(s, west, south, east, north, low, rise)
-      : RoofSurface.polygon(panels);
+    return Ok({west: west, south: south, east: east, north: north, low: low, rise: rise, panels: panels, ends: ends});
+  }
+
+  static function resolveWallHeads(surface:RoofSurface, level:Storey, panels:Null<RoofPanels>, low:Float,
+      rise:Float):Map<String, WallHead> {
     final heads = new Map<String, WallHead>();
     // A cut through a highest point yields each axis' full upper envelope.
     final summit = surface.vertices.find(p -> Math.abs(p.z - (low + rise)) < 1e-6);
@@ -232,11 +255,20 @@ struct Roof {
       final head = new WallHead(surface, wall, level, summit.x, summit.y, panels);
       if (head.volume > 0) heads.set(wall.id, head);
     }
-    var area = panels?.area ?? ((east - west) * (north - south));
-    var netSurface = surface.surfaceAreaM2();
-    if (cover != null && (surface.faces.length != (s.form == "gable" ? 2 : 1)
-      || surface.faces.exists(f -> f.length != 4) || low + rise + s.finishedDepth() > 2147483647.0))
-      return Err('Invalid cassette covering extent on roof #${s.id}');
+    return heads;
+  }
+
+  static function resolveOpeningsAndTrim(s:RoofSpec, level:Storey, levels:Array<Storey>, surface:RoofSurface,
+      ends:Array<RoofEnd>, low:Float, west:Float, south:Float, east:Float, north:Float,
+      ground:Null<terrainkit.Earthworks>, flow:Null<terrainkit.Drainage>, exposure:Int, initialArea:Float,
+      initialSurface:Float):Result<{
+        trim:Array<RoofTrim>,
+        openings:Array<RoofOpening>,
+        area:Float,
+        netSurface:Float
+      }, String> {
+    var area = initialArea;
+    var netSurface = initialSurface;
     final trim = try RoofTrim.resolve(s, level, surface, low, west, south, east, north);
     final drainage = s.trim?.drainage;
     if (drainage != null) {
@@ -279,8 +311,30 @@ struct Roof {
       final runs = trim.find(part -> part.runs.length > 0)?.runs ?? [];
       trim.push(try parapet.build(s.id, surface, low + s.thickness, openings, runs, drainage));
     }
-    final layers = PanelLayer.resolve(s.assembly, area);
-    return Ok(new Roof(s, west, south, east, north, low, rise, surface, panels, loops, ends, layers, heads, trim,
-      openings, area, netSurface));
+    return Ok({trim: trim, openings: openings, area: area, netSurface: netSurface});
+  }
+
+  internal static function resolve(s:RoofSpec, levels:Array<Storey>, columns:Array<Column>,
+      ?ground:terrainkit.Earthworks, ?flow:terrainkit.Drainage, exposure:Int = 0):Result<Roof, String> {
+    final level = levels.find(l -> l.id == s.level);
+    if (level == null) return Err('Roof #${s.id} needs an existing level');
+    try validateSpec(s);
+    final loops = try level.perimeters();
+    final bounds = try levelBounds(s, level, columns, loops);
+    final geom = try resolveGeometry(s, level, loops, bounds);
+    final surface = geom.panels == null
+      ? RoofSurface.rectangle(s, geom.west, geom.south, geom.east, geom.north, geom.low, geom.rise)
+      : RoofSurface.polygon(geom.panels);
+    final heads = resolveWallHeads(surface, level, geom.panels, geom.low, geom.rise);
+    final initialArea = geom.panels?.area ?? ((geom.east - geom.west) * (geom.north - geom.south));
+    final initialSurface = surface.surfaceAreaM2();
+    if (s.cassetteCover != null && (surface.faces.length != (s.form == "gable" ? 2 : 1)
+      || surface.faces.exists(f -> f.length != 4) || geom.low + geom.rise + s.finishedDepth() > 2147483647.0))
+      return Err('Invalid cassette covering extent on roof #${s.id}');
+    final details = try resolveOpeningsAndTrim(s, level, levels, surface, geom.ends, geom.low, geom.west, geom.south,
+      geom.east, geom.north, ground, flow, exposure, initialArea, initialSurface);
+    final layers = PanelLayer.resolve(s.assembly, details.area);
+    return Ok(new Roof(s, geom.west, geom.south, geom.east, geom.north, geom.low, geom.rise, surface, geom.panels,
+      loops, geom.ends, layers, heads, details.trim, details.openings, details.area, details.netSurface));
   }
 }
