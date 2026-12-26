@@ -420,11 +420,19 @@ schema "Building" {
   }
   block "sheet" {
     labels = 1
-    children = ["viewport"]
+    children = ["viewport", "revision"]
+    field "drawnBy" { type = "String" default = "" }
+    field "checkedBy" { type = "String" default = "" }
+    field "status" { type = "String" default = "" }
     field "number" { type = "String" }
     field "paper" { type = "String" default = "A3" }
     field "portrait" { type = "Bool" default = false }
     field "discipline" { type = "String" default = "" }
+  }
+  block "revision" {
+    labels = 1
+    field "date" { type = "String" }
+    field "description" { type = "String" }
   }
   block "viewport" {
     labels = 1
@@ -438,7 +446,7 @@ schema "Building" {
       default = ""
     }
     field "dimensions" { type = "Bool" default = false }
-    field "view" { type = "reference" description = "A level, section, elevation or schedule." }
+    field "view" { type = "String" description = "A level, section, elevation, schedule or drawingRegister." }
     field "scale" { type = "Int" }
     field "x" { type = "quantity:length" }
     field "y" { type = "quantity:length" }

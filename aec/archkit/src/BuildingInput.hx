@@ -660,7 +660,17 @@ struct ScheduleInput {
   public final columns:Array<String>;
 }
 
+struct RevisionInput {
+  public final header:BlockHeader;
+  public final date:String;
+  public final description:String;
+}
+
 struct SheetInput {
+  public final revision:Array<RevisionInput>;
+  public final drawnBy:String;
+  public final checkedBy:String;
+  public final status:String;
   public final header:BlockHeader;
   public final paper:String;
   public final portrait:Bool;

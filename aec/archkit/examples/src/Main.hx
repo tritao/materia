@@ -5,9 +5,10 @@ import std.io.Stdio;
 import std.process.Environment;
 
 function run(args:Array<String>):Result<Void, String> {
-  if (args.length > 3 || (args.length > 0 && !args[0].endsWith(".hxon"))
-    || (args.length >= 2 && !args[1].endsWith(".svg") && !args[1].endsWith(".pdf")))
-    return Err("Usage: archkit-examples [building.hxon [output.svg|output.pdf [sheet-id]]]");
+  final batch = args.length >= 2 && args[1].endsWith(".zip");
+  if ((!batch && args.length > 3) || (args.length > 0 && !args[0].endsWith(".hxon"))
+    || (!batch && args.length >= 2 && !args[1].endsWith(".svg") && !args[1].endsWith(".pdf")))
+    return Err("Usage: archkit-examples [building.hxon [output.svg|output.pdf [sheet-id] | output.zip [sheet-id ...]]]");
   var source = Embed.text("../house.hxon");
   if (args.length > 0) switch Files.readText(args[0]) {
     case Ok(text): source = text;
@@ -18,7 +19,11 @@ function run(args:Array<String>):Result<Void, String> {
   for (level in plan.levels) {
     println('${level.label} at ${level.elevation} mm: ${level.spaces.length} spaces, ${level.areaM2()} m², ${level.boundaryMetres(false)} m exposed, ${level.boundaryMetres(true)} m shared');
   }
-  if (args.length >= 2 && args[1].endsWith(".pdf")) {
+  if (batch) {
+    final ids = args.length > 2 ? args.slice(2) : [for (s in plan.binding.value.sheet) s.header.id ?? ""];
+    try archkit.SheetExport.review(plan, null, ids).write(args[1]);
+    println('Wrote ${args[1]}');
+  } else if (args.length >= 2 && args[1].endsWith(".pdf")) {
     try archkit.SheetExport.pdf(plan, args.length == 3 ? args[2] : null, args[1]);
     println('Wrote ${args[1]}');
   } else if (args.length >= 2) {

@@ -499,12 +499,18 @@ The observer looks inward. From `south` the screen runs west to east, from `nort
 
 ## Scaled sheets
 
+A sheet can include `status`, `drawnBy` and `checkedBy` as single-line strings. The title block uses the building name, sheet label, number and paper size. When all optional details are empty the original footer layout is preserved.
+
+Append a `revision` block inside a sheet for each issue. Use a unique code per sheet (case-insensitive), a calendar date in YYYY-MM-DD format and a short, single-line description. Dates must be in ascending order, with multiple entries allowed on the same day. The last entry appears on the sheet, in PDF and SVG. Revisions track issue details without storing a copy of the building.
+
 A sheet references existing building views by stable ID. A level yields a floor plan. A section or elevation yields its current orthographic drawing.
 
 ```hxon
 sheet "Floor plans" #f10 {
   number = "A101"
+  status = "For review" drawnBy = "JS" checkedBy = "AM"
   paper = "A3"
+  revision "P01" #fa01 { date = "2026-12-10" description = "Initial layout" }
   portrait = false
   viewport "Ground floor" #f11 { view = #10 scale = 50 x = 26mm y = 40mm }
   viewport "Upper floor" #f12 { view = #20 scale = 100 x = 274mm y = 25mm }
@@ -512,6 +518,14 @@ sheet "Floor plans" #f10 {
 ```
 
 Sheet numbers must be unique. Paper defaults to A3 landscape and supports A0 through A4. Each viewport requires a title, an ID, a view ID, a positive integer scale denominator and whole-millimetre coordinates measured from the top left of the page. These coordinates locate the viewport including annotation space. Formula-driven positions are protected from dragging.
+
+Use the built-in view `drawingRegister` inside a sheet to list all sheets in document order, including the sheet containing the register. The viewport title names the table. No schedule definition is needed.
+
+```hxon
+viewport "Drawing register" #f9a { view = "drawingRegister" scale = 1 x = 16mm y = 18mm }
+```
+
+The register reads each sheet’s number, title, status and last revision code and date when the page is composed. Missing values leave blank cells. The table uses paper millimetres, requires `scale = 1` and must fit on one page.
 
 `discipline` names the project a sheet belongs to, such as `"electrical"`, `"water"`, `"rainwater"`, `"telecom"` or `"workshop"`. Leave it out for architecture. A permit export uses it to sort the sheets by author.
 

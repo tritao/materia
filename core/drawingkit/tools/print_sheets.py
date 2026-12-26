@@ -7,7 +7,10 @@ import argparse
 from datetime import datetime, timezone
 from io import BytesIO
 from pathlib import Path
+import re
+import unicodedata
 from xml.etree import ElementTree
+import zipfile
 
 import pikepdf
 from PIL import ImageCms
@@ -23,8 +26,9 @@ from svglib.svglib import svg2rlg
 FONT = "LiberationSans"
 
 
-def archive(data: bytes, title: str, destination: Path) -> None:
+def archive(data: bytes, title: str) -> bytes:
     """Add what PDF/A needs beyond embedded fonts: a colour profile and matching metadata."""
+    out = BytesIO()
     with pikepdf.open(BytesIO(data)) as pdf:
         profile = pdf.make_stream(ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes())
         profile.N = 3
@@ -44,12 +48,16 @@ def archive(data: bytes, title: str, destination: Path) -> None:
         pdf.docinfo["/Title"] = title
         pdf.docinfo["/Creator"] = "Materia"
         pdf.docinfo["/CreationDate"] = pdf.docinfo["/ModDate"] = now.strftime("D:%Y%m%d%H%M%S+00'00'")
-        pdf.save(destination)
+        pdf.save(out)
+    return out.getvalue()
 
 
-def print_sheets(paths: list[Path], destination: Path, font: Path) -> None:
+def register_pdf_font(font: Path) -> None:
     pdfmetrics.registerFont(TTFont(FONT, str(font)))
     register_font(FONT, str(font))
+
+
+def render(paths: list[Path], title: str) -> bytes:
     output = BytesIO()
     pdf = Canvas(output, pageCompression=1, initialFontName=FONT)
     for path in paths:
@@ -67,7 +75,29 @@ def print_sheets(paths: list[Path], destination: Path, font: Path) -> None:
         renderPDF.draw(drawing, pdf, 0, 0)
         pdf.showPage()
     pdf.save()
-    archive(output.getvalue(), destination.stem, destination)
+    return archive(output.getvalue(), title)
+
+
+def unique_name(label: str, used: set[str]) -> str:
+    # Keep one portable path component, including on case-insensitive filesystems.
+    text = unicodedata.normalize("NFC", label)
+    text = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "-", text)
+    stem = " ".join(text.split()).strip(" .")
+    stem = stem.encode()[:220].decode(errors="ignore").rstrip(" .") or "Sheet"
+    if re.match(r"^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)", stem, re.I):
+        stem = "_" + stem
+    candidate = stem
+    index = 2
+    while candidate.casefold() in used:
+        candidate = f"{stem} ({index})"
+        index += 1
+    used.add(candidate.casefold())
+    return candidate + ".pdf"
+
+
+def print_sheets(paths: list[Path], destination: Path, font: Path) -> None:
+    register_pdf_font(font)
+    destination.write_bytes(render(paths, destination.stem))
 
 
 if __name__ == "__main__":
@@ -75,7 +105,18 @@ if __name__ == "__main__":
     parser.add_argument("--font", type=Path, required=True, help="Liberation Sans, embedded in the output")
     parser.add_argument("output", type=Path)
     parser.add_argument("sheets", nargs="+", type=Path)
+    parser.add_argument("--name", action="append", default=[])
     args = parser.parse_args()
-    if args.output.suffix.lower() != ".pdf":
-        parser.error("Output must be a PDF")
-    print_sheets(args.sheets, args.output, args.font)
+    if args.output.suffix.lower() == ".zip":
+        if len(args.name) != len(args.sheets):
+            parser.error("Provide one --name per sheet for ZIP export")
+        register_pdf_font(args.font)
+        used = set()
+        with zipfile.ZipFile(args.output, "w") as archive_zip:
+            for path, label in zip(args.sheets, args.name):
+                name = unique_name(label, used)
+                archive_zip.writestr(name, render([path], name[:-4]))
+    elif args.output.suffix.lower() == ".pdf" and not args.name:
+        print_sheets(args.sheets, args.output, args.font)
+    else:
+        parser.error("Choose a PDF or a ZIP with one name per sheet")

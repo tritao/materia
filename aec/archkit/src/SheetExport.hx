@@ -3,12 +3,68 @@ package archkit;
 import drawingkit.Sheet;
 import drawingkit.SheetPdf;
 
+/** Keep the exact pages reviewed by the user until the file chooser returns. */
+class SheetReview {
+  public final errors:Array<String> = [];
+  public final warnings:Array<String> = [];
+  public final pages:Array<Sheet> = [];
+  public final all:Bool;
+  public final names:Array<String> = [];
+  public final batch:Bool;
+
+  public function new(all:Bool, batch:Bool) {
+    this.all = all;
+    this.batch = batch;
+  }
+
+  public function write(path:String):Result<Void, String> {
+    if (errors.length > 0) return Err(errors.join("\n"));
+    return SheetPdf.write(pages, path, batch ? names : null);
+  }
+}
+
 class SheetExport {
   /** A null ID issues the complete drawing set in document order. */
-  public static function pdf(plan:Plan, id:Null<String>, path:String):Result<Void, String> {
-    final pages:Array<Sheet> = [];
-    if (id != null) pages.push(try Sheets.compose(plan, id));
-    else for (s in plan.binding.value.sheet) pages.push(try Sheets.compose(plan, s.header.id ?? ""));
-    return SheetPdf.write(pages, path);
+  public static function review(plan:Plan, id:Null<String>, ?selection:Array<String>):SheetReview {
+    final report = new SheetReview(id == null && selection == null, selection != null);
+    if (selection != null) {
+      if (selection.length == 0) report.errors.push("Select at least one sheet");
+      for (item in selection) if (!plan.binding.value.sheet.exists(s -> s.header.id == item))
+        report.errors.push('Unknown sheet #$item');
+      if (report.errors.length > 0) return report;
+    }
+    for (s in plan.binding.value.sheet) {
+      final key = s.header.id ?? "";
+      if (selection != null ? !selection.contains(key) : id != null && id != key) continue;
+      final prefix = s.number + " · ";
+      final missing:Array<String> = [];
+      if (s.header.labels[0].trim() == "New sheet") missing.push("title");
+      if (s.status.trim() == "") missing.push("status");
+      if (s.drawnBy.trim() == "") missing.push("drawn by");
+      if (s.checkedBy.trim() == "") missing.push("checked by");
+      if (s.revision.length == 0) missing.push("revision");
+      if (missing.length > 0) report.warnings.push(prefix + "Missing " + missing.join(", "));
+      if (s.viewport.length == 0) report.warnings.push(prefix + "No views placed");
+      switch Sheets.compose(plan, key) {
+        case Err(reason): report.errors.push(prefix + reason);
+        case Ok(page):
+          report.pages.push(page);
+          if (report.batch) {
+            final revision = s.revision.length == 0 ? "" : " - " + s.revision[s.revision.length - 1].header.labels[0];
+            report.names.push(s.number + " - " + s.header.labels[0] + revision);
+          }
+          function label(view:String):String {
+            final v = s.viewport.find(item -> item.header.id == view);
+            return v == null ? '#$view' : '${v.header.labels[0]} (#$view)';
+          }
+          for (issue in page.problems(label)) report.errors.push(prefix + issue);
+      }
+    }
+    if (report.pages.length == 0 && report.errors.length == 0)
+      report.errors.push(id == null ? "No sheets to export" : 'Unknown sheet #$id');
+    return report;
   }
+
+  public static function pdf(plan:Plan, id:Null<String>, path:String):Result<Void, String>
+    return review(plan, id).write(path);
 }

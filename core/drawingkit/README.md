@@ -32,6 +32,8 @@ haxeon/scripts/haxeon run --project archkit/examples -- "$PWD/archkit/examples/h
 haxeon/scripts/haxeon run --project archkit/examples -- "$PWD/archkit/examples/house.hxon" "$PWD/Riverside.pdf"
 ```
 
+For separate one-page PDFs in a ZIP, pass an output path ending in `.zip` to the Archkit example. Supply sheet IDs to limit the export, for example `house.hxon Drawings.zip f10 f20`. Omit IDs for all sheets. The archive follows document order. Layout errors on selected sheets prevent the entire export.
+
 The optional host adapter embeds the ReportLab script and uses uv to render trusted DrawingKit SVGs in a private temporary directory. The destination is replaced atomically once all pages succeed. To combine existing SVG files directly, use `uv run drawingkit/tools/print_sheets.py Riverside.pdf A101.svg A201.svg`. Use actual size (100%) when printing. The 10,300 mm overall dimension on A101 measures 206 mm at 1:50 and 103 mm at 1:100. Export rejects overlapping or out-of-bounds viewports. It never shrinks the drawings to fit.
 
 PDF files follow PDF/A-2b, the archive format that public bodies ask for. They use the embedded Liberation Sans font, so a page looks the same on every machine. When running the script directly, give a TrueType file with `--font`.
