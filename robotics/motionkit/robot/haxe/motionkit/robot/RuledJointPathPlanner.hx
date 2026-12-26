@@ -60,7 +60,8 @@ class RuledJointPathPlanner implements JointPathPlanner {
     var before:Array<Array<Float>> = [];
     for (i in 0...request.distances.length) {
       var distance = request.distances[i], index = path.indexAfter(distance);
-      var primitive = cast(path.primitives[index], RuledPathPrimitive);
+      var primitive = path.primitives[index] as? RuledPathPrimitive
+        ?? throw new Exception("Ruled joint path planner requires RuledPathPrimitive");
       var local = Math.max(0.0, Math.min(primitive.length(), distance - path.startOf(index)));
       var waypoint = primitive.waypointAt(local);
       if (!StructuredJointPathPlanner.sameFreedom(primitive.orientationPolicy(), request.freedoms[i])
@@ -96,14 +97,16 @@ class RuledJointPathPlanner implements JointPathPlanner {
       first.push(map.mapCoordinates(PathSampler.stationValues(primitive.stationRatesAt(local))));
       second.push(map.mapCoordinates(PathSampler.stationValues(primitive.stationSecondAt(local))));
       if (index > 0 && local == 0) {
-        var previous = cast(path.primitives[index - 1], RuledPathPrimitive);
+        var previous = path.primitives[index - 1] as? RuledPathPrimitive
+          ?? throw new Exception("Ruled joint path planner requires RuledPathPrimitive");
         if (PathSampler.stationTurn(previous, primitive) > 1e-6)
           throw "Ruled refinement must stop at a station-rate discontinuity";
         before.push(map.mapCoordinates(PathSampler.stationValues(previous.stationSecondAt(previous.length()))));
       } else before.push(second[i]);
       if (i > 0) {
         var middle = (request.distances[i - 1] + distance) * 0.5;
-        var span = cast(path.primitives[path.indexAfter(middle)], RuledPathPrimitive);
+        var span = path.primitives[path.indexAfter(middle)] as? RuledPathPrimitive
+          ?? throw new Exception("Ruled joint path planner requires RuledPathPrimitive");
         if (span.stationsLinear()) {
           var failure = solver.linearSpanProblem(positions[i - 1], q);
           if (failure != null) throw 'Ruled path span $i: $failure';

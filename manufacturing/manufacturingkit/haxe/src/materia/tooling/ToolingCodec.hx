@@ -867,7 +867,8 @@ class ToolingCodec {
     if (value == null || (value is String) || (value is Bool) || (value is Float)
       || (value is std.json.JsonValue)) return value;
     if (value is std.json.JsonObject) return std.json.JsonValue.Object(value);
-    if ((value is Array)) return [for (item in cast(value, Array<Any>)) record(item)];
+    final items = value as? Array;
+    if (items != null) return [for (item in items) record(item)];
     return std.json.JsonValue.Object(std.json.JsonObject.of([
       for (key in runtime.DynamicAccess.fields(value))
         new std.json.JsonField(key, CanonicalJson.toJsonValue(record(runtime.DynamicAccess.field(value, key))))

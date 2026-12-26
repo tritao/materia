@@ -378,7 +378,8 @@ class ToolpathMotionBinding {
     var wire = machine.wire;
     if (wire != null) try {
       var process = wire.process;
-      var wireSolver = cast(solver, WireAxisKinematics);
+      var wireSolver = solver as? WireAxisKinematics
+        ?? throw new Exception("Wire motion binding requires WireAxisKinematics");
       WireTrajectoryChecks.validate(compiled, wireSolver, wire, lowered.sourceMap,
         process == null ? 24 : process.maxDepth, process == null ? 100000 : process.maxCells);
       if (process != null) WireCompiledClearance.validate(compiled, wireSolver, wire, lowered.sourceMap,

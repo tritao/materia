@@ -170,7 +170,8 @@ private class BodyCodec extends CastingCodec {
   override public function type():String return "casting-body";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var body = cast(feature, CastingBodyFeature);
+    var body = feature as? CastingBodyFeature
+      ?? throw new ParametricError('expected casting-body feature, got ${feature.serializationType()}');
     return JsonObject.of([
       new JsonField("envelope", JsonValue.List([for (p in body.envelope) JsonValue.Object(JsonObject.of([
         new JsonField("id", JsonValue.Text(p.id)),
@@ -210,7 +211,8 @@ private class CavityCodec extends CastingCodec {
   override public function type():String return "casting-cavity";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var cavity = cast(feature, CastingCavityFeature);
+    var cavity = feature as? CastingCavityFeature
+      ?? throw new ParametricError('expected casting-cavity feature, got ${feature.serializationType()}');
     return JsonObject.of([
       new JsonField("body", JsonValue.Integer(Int64.ofInt(context.featureId(cavity.body)))),
       new JsonField("feature", JsonValue.Text(cavity.featureId))
@@ -223,7 +225,9 @@ private class CavityCodec extends CastingCodec {
     return new CastingCavityFeature(body, context.string(data, "feature"));
   }
 
-  override public function defaultLabel(feature:Feature):String return cast(feature, CastingCavityFeature).featureId;
+  override public function defaultLabel(feature:Feature):String
+    return (feature as? CastingCavityFeature
+      ?? throw new ParametricError('expected casting-cavity feature, got ${feature.serializationType()}')).featureId;
 }
 
 private class AnchorsCodec extends CastingCodec {
@@ -231,12 +235,15 @@ private class AnchorsCodec extends CastingCodec {
 
   override public function type():String return "casting-anchors";
 
-  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject
+  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
+    var anchorsFeature = feature as? CastingAnchorsFeature
+      ?? throw new ParametricError('expected casting-anchors feature, got ${feature.serializationType()}');
     return JsonObject.of([
       new JsonField("anchors", JsonValue.Text(materia.project.CanonicalJson
         .write(materia.casting.InsertAnchorage.EmbeddedAnchors
-        .records(cast(feature, CastingAnchorsFeature).anchors))))
+        .records(anchorsFeature.anchors))))
     ]);
+  }
 
   override public function decode(data:JsonObject, context:FeatureCodecContext):Feature
     return new CastingAnchorsFeature(materia.casting.InsertAnchorage.EmbeddedAnchors
@@ -250,12 +257,15 @@ private class ReceiversCodec extends CastingCodec {
 
   override public function type():String return "casting-receivers";
 
-  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject
+  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
+    var receiversFeature = feature as? CastingReceiversFeature
+      ?? throw new ParametricError('expected casting-receivers feature, got ${feature.serializationType()}');
     return JsonObject.of([
       new JsonField("bonds", JsonValue.Text(materia.project.CanonicalJson
         .write(materia.casting.PostCureBond.PostCureBonds
-        .records(cast(feature, CastingReceiversFeature).bonds))))
+        .records(receiversFeature.bonds))))
     ]);
+  }
 
   override public function decode(data:JsonObject, context:FeatureCodecContext):Feature
     return new CastingReceiversFeature(materia.casting.PostCureBond.PostCureBonds

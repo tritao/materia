@@ -159,9 +159,8 @@ import spatialkit.Radians;
       }
     };
     return new PropertyDescriptor(prefix + "extrusion-depth", "Extrusion depth", PropertyType.Float, () -> {
-      var candidate = scene.requireCadSession(id).document.featureById(featureId);
-      if (candidate == null || !(candidate is ExtrudeFeature)) throw "selected extrusion is no longer available";
-      var extrusion = cast(candidate, ExtrudeFeature);
+      var extrusion = scene.requireCadSession(id).document.featureById(featureId) as? ExtrudeFeature
+        ?? throw new Exception("selected extrusion is no longer available");
       if (extrusion.amount == null) throw "extrusion has no editable depth parameter";
       return PropertyValue.Float(extrusion.amount.value);
     }, (_, value) -> {
@@ -194,9 +193,8 @@ import spatialkit.Radians;
       }
     };
     return new PropertyDescriptor(prefix + "fillet-radius", "Fillet radius", PropertyType.Float, () -> {
-      var candidate = scene.requireCadSession(id).document.featureById(featureId);
-      if (candidate == null || !(candidate is FilletFeature)) throw "selected fillet is no longer available";
-      var fillet = cast(candidate, FilletFeature);
+      var fillet = scene.requireCadSession(id).document.featureById(featureId) as? FilletFeature
+        ?? throw new Exception("selected fillet is no longer available");
       return PropertyValue.Float(fillet.radius.value);
     }, (_, value) -> {
       var radius:Float = switch (value) {

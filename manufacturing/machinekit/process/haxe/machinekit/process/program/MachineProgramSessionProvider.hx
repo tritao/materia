@@ -19,7 +19,8 @@ class MachineProgramSessionProvider implements SessionProvider {
 
   /** The live session's axis program player, or null when the machine has none. */
   public static function player(members:SessionMembers):Null<MachineProgramPlayer> {
-    for (member in members.membersOf(ID)) return cast(member, MachineProgramPlayer);
+    for (member in members.membersOf(ID)) return member as? MachineProgramPlayer
+      ?? throw new Exception("Expected MachineProgramPlayer session member");
     return null;
   }
 

@@ -266,7 +266,8 @@ class GantrySupports {
       radiusY:Float,
       height:Float,
       z:Float):String {
-    var carrier = cast(gantry.component(parent), GantryPlate);
+    var carrier = gantry.component(parent) as? GantryPlate
+      ?? throw new Exception('Expected GantryPlate for "$parent"');
     var pose = gantry.zeroPose(parent);
     var dx = point[0] - pose.x, dy = point[1] - pose.y;
     var gapX = Math.abs(dx) - carrier.width / 2 - radiusX;

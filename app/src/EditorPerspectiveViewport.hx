@@ -1069,10 +1069,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
     host.requestFrame();
   }
 
-  function draftTool():Null<ViewportDraft> {
-    final tool = parameters;
-    return tool is ViewportDraft ? cast(tool, ViewportDraft) : null;
-  }
+  function draftTool():Null<ViewportDraft> return parameters as? ViewportDraft;
 
   function visiblePreview():Null<ViewportDraft>
     return activeMatePick() == null && editingEnabled() && offsetOriginal == null ? draftTool() : null;

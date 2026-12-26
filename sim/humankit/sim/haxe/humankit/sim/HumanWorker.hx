@@ -191,10 +191,11 @@ class HumanWorker implements std.Disposable {
       if ((hold.action is Pick)) {
         if (both) bindBothPick(hold.action, object, hold.grasp);
         else bindPick(hold.action, object, hold.grasp, hold.hand);
+      } else if (hold.action is Place) {
+        if (both) bindBothPlace(hold.action, object, hold.grasp);
+        else bindPlace(hold.action, object, hold.grasp, hold.hand);
       } else {
-        var place = cast(hold.action, Place);
-        if (both) bindBothPlace(place, object, hold.grasp);
-        else bindPlace(place, object, hold.grasp, hold.hand);
+        throw new Exception("Unsupported human hold action");
       }
     }
     run(built.job);

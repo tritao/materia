@@ -38,7 +38,7 @@ class ExtrusionFrameSettings {
   public static function read(document:Document, legacy:Bool = false):Null<ExtrusionFrameBuilder> {
     for (element in document.allElements()) {
       var property = element.property(KEY);
-      if (property != null) return decode(cast(property.value, String));
+      if (property != null) return decode(property.value.asString());
     }
     if (!legacy) return null;
     // Earlier rectangular-frame artifacts have stable occurrence names, but no settings object.

@@ -46,7 +46,7 @@ class CadExtrusionModel extends CadImportedModel {
     if (owner == null) return null;
     var marker = owner.property(HARDWARE);
     if (marker == null) throw "Supplier hardware marker is missing";
-    var id = cast(marker.value, String), product = supplierProduct();
+    var id = marker.value.asString(), product = supplierProduct();
     final source = document.featureCount() == 1
       ? document.featureAt(0) as? cadkit.parametric.features.ImportedShapeFeature : null;
     if (product == null || product.id != id || source == null || document.outputFeature() != source || !source.active)
@@ -114,7 +114,7 @@ class CadExtrusionModel extends CadImportedModel {
   public function slotMate():Null<machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate> {
     var property = mateOwner().property(SLOT_MATE);
     if (property == null) return null;
-    return machinekit.extrusion.ExtrusionMount.decode(cast(property.value, String));
+    return machinekit.extrusion.ExtrusionMount.decode(property.value.asString());
   }
 
   public function setSlotMate(mate:Null<machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate>):Void {

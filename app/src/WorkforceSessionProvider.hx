@@ -20,7 +20,8 @@ class WorkforceSessionProvider implements SessionProvider {
   public function id():String return ID;
 
   static function workforce(members:SessionMembers):Null<HumanWorkforce> {
-    for (member in members.membersOf(ID)) return cast(member, HumanWorkforce);
+    for (member in members.membersOf(ID)) return member as? HumanWorkforce
+      ?? throw new Exception("Expected HumanWorkforce session member");
     return null;
   }
 

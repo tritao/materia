@@ -17,7 +17,8 @@ class PerceptionRecordingChannel implements RecordingChannel<ImageDetectionObser
   public function schemaData():String return RecordingSchemas.forChannel(name());
   public function toWire(entry:RobotRecordingEntry):ImageDetectionObservationMsg return switch entry.event {
     case Channel(_, "perception.image_detections", payload):
-      var event:RobotEvent = cast(payload, RobotEvent);
+      var event = payload as? RobotEvent
+        ?? throw new Exception("Expected RobotEvent payload for perception.image_detections");
       switch event {
         case Observation(ordinal, observation):
           var value = ImageDetectionObservationMsg.fromObservation(Int64.ofInt(0), ordinal, observation);

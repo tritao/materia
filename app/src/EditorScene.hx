@@ -153,7 +153,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   /** Apply display state before publishing either a single resource or a batch. */
   function prepareCadDisplayGeometry(data:GeometryData):Null<CadGeometryData> {
-    var cad:Null<CadGeometryData> = (data is CadGeometryData) ? cast(data, CadGeometryData) : null;
+    var cad = data as? CadGeometryData;
     if (cad != null) cad.setEdgeMode(cadEdgeMode);
     return cad;
   }
@@ -1760,9 +1760,13 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     return result;
   }
 
-  function cadPlateModel(id:String):CadPlateModel return cast(requireCadSession(id).model, CadPlateModel);
+  function cadPlateModel(id:String):CadPlateModel
+    return requireCadSession(id).model as? CadPlateModel
+      ?? throw new Exception('Expected CadPlateModel for "$id"');
 
-  function cadBracketModel(id:String):CadBracketModel return cast(requireCadSession(id).model, CadBracketModel);
+  function cadBracketModel(id:String):CadBracketModel
+    return requireCadSession(id).model as? CadBracketModel
+      ?? throw new Exception('Expected CadBracketModel for "$id"');
 
   static function isCadKind(kind:String):Bool {
     var provider = ObjectKindRegistry.find(kind);

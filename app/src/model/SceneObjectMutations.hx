@@ -374,8 +374,9 @@ import spatialkit.Millimetres;
     var component = machinekit.extrusion.ExtrusionLibrary.component(partId, length);
     var pose = materia.assembly.AssemblyFrames.identity();
     if (slotMate != null) {
-      if (!(component is machinekit.extrusion.ExtrusionAccessory)) throw "Choose an accessory to mount";
-      pose = s.extrusionPlacement.frame(cast(component, machinekit.extrusion.ExtrusionAccessory), slotMate);
+      var accessory = component as? machinekit.extrusion.ExtrusionAccessory
+        ?? throw new Exception("Choose an accessory to mount");
+      pose = s.extrusionPlacement.frame(accessory, slotMate);
     }
     var model = CadExtrusionModel.create(partId, length);
     var graph:String;
@@ -446,22 +447,23 @@ import spatialkit.Millimetres;
       after:machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate):Bool {
     var model = s.extrusionPlacement.model(id);
     if (model == null) throw "Select an extrusion accessory";
-    var part = model.component();
-    if (!(part is machinekit.extrusion.ExtrusionAccessory)) throw "Select an accessory";
-    s.extrusionPlacement.frame(cast(part, machinekit.extrusion.ExtrusionAccessory), after);
+    var accessory = model.component() as? machinekit.extrusion.ExtrusionAccessory
+      ?? throw new Exception("Select an accessory");
+    s.extrusionPlacement.frame(accessory, after);
     var before = model.slotMate();
     return s.applyCadEdit(id, "Mount extrusion accessory", session -> {
-      var target = cast(session.model, CadExtrusionModel);
+      var target = session.model as? CadExtrusionModel ?? throw new Exception("Expected CadExtrusionModel");
       target.setSlotMate(after);
     }, session -> {
-      var target = cast(session.model, CadExtrusionModel);
+      var target = session.model as? CadExtrusionModel ?? throw new Exception("Expected CadExtrusionModel");
       target.setSlotMate(before);
     });
   }
 
   public static function setExtrusionLength(s:EditorScene, id:String, value:Float):Void {
     if (s.requiredObject(id).kind != ExtrusionObjectKind.KIND) throw "Select a library extrusion";
-    var model = cast(s.requireCadSession(id).model, CadExtrusionModel);
+    var model = s.requireCadSession(id).model as? CadExtrusionModel
+      ?? throw new Exception('Expected CadExtrusionModel for "$id"');
     var previous = model.length();
     if (previous == null) throw "This accessory has no cut length";
     final previousLength = previous;
@@ -470,10 +472,10 @@ import spatialkit.Millimetres;
     s.extrusionPlacement.validateLength(id, value);
     s.applyCadEdit(id, "Change extrusion length", session -> {
       s.extrusionPlacement.validateLength(id, value);
-      var target = cast(session.model, CadExtrusionModel);
+      var target = session.model as? CadExtrusionModel ?? throw new Exception("Expected CadExtrusionModel");
       target.setLength(value);
     }, session -> {
-      var target = cast(session.model, CadExtrusionModel);
+      var target = session.model as? CadExtrusionModel ?? throw new Exception("Expected CadExtrusionModel");
       target.setLength(previousLength);
     });
   }
@@ -490,14 +492,14 @@ import spatialkit.Millimetres;
       slot: before.slot,
       distance: distance
     };
-    var part = model.component();
-    if (!(part is machinekit.extrusion.ExtrusionAccessory)) throw "Select an accessory";
-    s.extrusionPlacement.frame(cast(part, machinekit.extrusion.ExtrusionAccessory), after);
+    var accessory = model.component() as? machinekit.extrusion.ExtrusionAccessory
+      ?? throw new Exception("Select an accessory");
+    s.extrusionPlacement.frame(accessory, after);
     s.applyCadEdit(id, "Move accessory along slot", session -> {
-      var target = cast(session.model, CadExtrusionModel);
+      var target = session.model as? CadExtrusionModel ?? throw new Exception("Expected CadExtrusionModel");
       target.setSlotMate(after);
     }, session -> {
-      var target = cast(session.model, CadExtrusionModel);
+      var target = session.model as? CadExtrusionModel ?? throw new Exception("Expected CadExtrusionModel");
       target.setSlotMate(before);
     });
   }
@@ -508,11 +510,11 @@ import spatialkit.Millimetres;
     var before = model.slotMate();
     if (before == null) return false;
     return s.applyCadEdit(id, "Detach extrusion accessory", session -> {
-      var target = cast(session.model, CadExtrusionModel);
+      var target = session.model as? CadExtrusionModel ?? throw new Exception("Expected CadExtrusionModel");
       target.setSlotMate(null);
       if (id == s.selectedId) s.selection.changed(s);
     }, session -> {
-      var target = cast(session.model, CadExtrusionModel);
+      var target = session.model as? CadExtrusionModel ?? throw new Exception("Expected CadExtrusionModel");
       target.setSlotMate(before);
       if (id == s.selectedId) s.selection.changed(s);
     });
@@ -810,10 +812,10 @@ import spatialkit.Millimetres;
     var next = [{name: name, value: value}];
     var previous = [{name: name, value: before}];
     s.applyCadEdit(id, "Edit CAD parameter", session -> {
-      var model = cast(session.model, CadPlateModel);
+      var model = session.model as? CadPlateModel ?? throw new Exception("Expected CadPlateModel");
       model.setMetreValues(next);
     }, session -> {
-      var model = cast(session.model, CadPlateModel);
+      var model = session.model as? CadPlateModel ?? throw new Exception("Expected CadPlateModel");
       model.setMetreValues(previous);
     });
   }

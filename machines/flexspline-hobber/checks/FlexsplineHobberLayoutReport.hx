@@ -190,10 +190,11 @@ class FlexsplineHobberLayoutReport {
     }
     var drives:Array<HobberDriveMargin> = [];
     for (axis in ["X", "Y", "Z"]) {
-      var motor = cast(members.filter(m -> m.id == HobberDrives.member(axis,
-        "motor"))[0].component, machinekit.motion.ServoMotor);
-      var nut = cast(members.filter(m -> m.id == HobberDrives.member(axis,
-        "nut"))[0].component, machinekit.motion.BallNut);
+      var motor = members.filter(m -> m.id == HobberDrives.member(axis,
+        "motor"))[0].component as? machinekit.motion.ServoMotor
+        ?? throw new Exception('Expected ServoMotor component for $axis motor');
+      var nut = members.filter(m -> m.id == HobberDrives.member(axis, "nut"))[0].component as? machinekit.motion.BallNut
+        ?? throw new Exception('Expected BallNut component for $axis nut');
       var available = 2 * Math.PI * motor.rating.ratedTorque * nut.efficiency() / 0.005 * 0.8;
       var mass = moving.get(axis);
       if (mass == null) throw "Missing moving mass for axis " + axis;

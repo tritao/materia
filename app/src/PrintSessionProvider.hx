@@ -23,7 +23,8 @@ class PrintSessionProvider implements SessionProvider {
 
   /** The project's print job player, or null when the project has none. */
   public static function player(members:SessionMembers):Null<PrintProgramPlayer> {
-    for (member in members.membersOf(ID)) return cast(member, PrintProgramPlayer);
+    for (member in members.membersOf(ID)) return member as? PrintProgramPlayer
+      ?? throw new Exception("Expected PrintProgramPlayer session member");
     return null;
   }
 

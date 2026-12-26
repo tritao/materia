@@ -320,7 +320,8 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
 
   /** The cell's wired controller signals in the live session, or null when it has none. */
   public function signalBus():Null<CellSignals> {
-    for (member in membersOf(SIGNALS_ID)) return cast(member, CellSignals);
+    for (member in membersOf(SIGNALS_ID)) return member as? CellSignals
+      ?? throw new Exception("Expected CellSignals session member");
     return null;
   }
 
@@ -850,7 +851,7 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
       cameras = candidateCameras;
       var cellCameras = cameras;
       for (member in membersOf(MissionSessionProvider.ID)) {
-        var program = cast(member, MissionPlayer);
+        var program = member as? MissionPlayer ?? throw new Exception("Expected MissionPlayer session member");
         program.perception.trigger = cellCameras == null ? null : cellCameras.trigger;
       }
       fluidSupplies = candidateSupplies;
@@ -1154,7 +1155,7 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
     if (robot == null) return false;
     robot.stop(robotkit.core.StopMode.Emergency);
     for (member in membersOf(MissionSessionProvider.ID)) {
-      var program = cast(member, MissionPlayer);
+      var program = member as? MissionPlayer ?? throw new Exception("Expected MissionPlayer session member");
       if (program.robotId() == id) program.emergencyStopped();
     }
     return true;
@@ -1380,10 +1381,9 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
   function presentMembers(?frame:ApplicationPresentationSnapshot):Void {
     for (member in members) {
       if (frame != null && (member is SimulatedSheetStock)) {
-        var stock = cast(member, SimulatedSheetStock);
-        var snapshots = [for (sheet in frame.sheets) if (sheet.id == stock.id) sheet];
+        var snapshots = [for (sheet in frame.sheets) if (sheet.id == member.id) sheet];
         if (snapshots.length != 1) throw "Playback frame lost its physical sheet presentation";
-        stock.presentSnapshot(snapshots[0]);
+        member.presentSnapshot(snapshots[0]);
       } else if ((member is SessionPhysicsPresentation))
         member.presentPhysics(presentAssemblyPhysics);
       else member.present();

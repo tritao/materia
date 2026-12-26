@@ -16,8 +16,9 @@ class FlexsplineHobberErrors {
     var table = machine.tableSpec, arbor = machine.spindle.arbor, tool = machine.hob;
     var pivotDepth = machine.mandrel.parameterNumber("workSeat") + table.number("pivotBelowFace");
     var tablePart = "table/" + table.errorPart, encoderPart = "table/" + table.encoderPart;
-    var outboard = cast(machine.components().filter(m -> m.id
-      == "outboard")[0].component, machinekit.hobbing.OutboardSupport);
+    var outboard = machine.components().filter(m -> m.id
+      == "outboard")[0].component as? machinekit.hobbing.OutboardSupport
+      ?? throw new Exception("Expected OutboardSupport component for outboard");
     var supportRadial = HobbingErrorSource.hobRadial("outboard", outboard.parameterNumber("radialRunout"));
     var radial = HobbingErrorSource.hobRadial("spindle/arbor", arbor.parameterNumber("radialRunout"));
     var toolRadial = HobbingErrorSource.hobRadial("hob", tool.parameterNumber("radialRunout"));

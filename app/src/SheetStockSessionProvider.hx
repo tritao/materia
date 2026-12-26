@@ -28,12 +28,14 @@ class SheetStockSessionProvider implements SessionProvider {
 
   /** All live physical sheet stocks in the session. */
   public static function stocks(members:SessionMembers):Array<SimulatedSheetStock>
-    return [for (member in members.membersOf(ID)) cast(member, SimulatedSheetStock)];
+    return [for (member in members.membersOf(ID)) member as? SimulatedSheetStock
+      ?? throw new Exception("Expected SimulatedSheetStock session member")];
 
   /** The physical sheet stock for scene id `id`, or null when absent. */
   public static function stock(members:SessionMembers, id:String):Null<SimulatedSheetStock> {
     for (member in members.membersOf(ID)) {
-      var candidate = cast(member, SimulatedSheetStock);
+      var candidate = member as? SimulatedSheetStock
+        ?? throw new Exception("Expected SimulatedSheetStock session member");
       if (candidate.id == id) return candidate;
     }
     return null;

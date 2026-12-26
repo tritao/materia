@@ -168,7 +168,7 @@ class MissionExecutor {
     if (trafficManager == null) return null;
     return switch task.kind {
       case TaskKind.Transport:
-        var transport = cast(task, Transport);
+        var transport = task as? Transport ?? throw new Exception("Transport task must be a Transport");
         new FacilityRouter(facility).route(transport.pickupStationId, transport.destinationStationId);
       case _:
         null;

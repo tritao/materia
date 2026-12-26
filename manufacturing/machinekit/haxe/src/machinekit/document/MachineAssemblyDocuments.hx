@@ -5,7 +5,6 @@ import cadkit.parametric.AssemblyDocuments;
 import cadkit.parametric.Document;
 import cadkit.parametric.Element;
 import cadkit.parametric.ElementReference;
-import cadkit.parametric.PersistentReference;
 import cadkit.parametric.TypedProperty;
 import std.wire.JsonWire;
 import machinekit.assembly.MachineAssembly;
@@ -296,20 +295,20 @@ class MachineAssemblyDocuments {
 
   static function propertyText(element:Element, name:String):Null<String> {
     var property = element.property(name);
-    return property == null ? null : cast(property.value, String);
+    return property == null ? null : property.value.asString();
   }
 
   static function belongsToCadKit(element:Element, root:Element):Bool {
     var owner = element.property("cadkit.assembly.owner");
     if (owner == null || owner.type != TypedProperty.TypeElementReference) return false;
-    var reference = cast(owner.value, PersistentReference);
+    var reference = owner.value.asReference();
     return reference.documentId == root.document.id.value && reference.targetId == root.id.value;
   }
 
   static function belongsToMachineKit(element:Element, root:Element):Bool {
     var owner = element.property(PREFIX + "owner");
     if (owner == null || owner.type != TypedProperty.TypeElementReference) return false;
-    var reference = cast(owner.value, PersistentReference);
+    var reference = owner.value.asReference();
     return reference.documentId == root.document.id.value && reference.targetId == root.id.value;
   }
 
@@ -328,7 +327,7 @@ class MachineAssemblyDocuments {
       throw 'schema v$version is unsupported; expected v${MachineAssembly.SCHEMA_VERSION}';
     var property = root.property(PREFIX + "side");
     if (property == null) throw "Assembly document has no MachineKit side record";
-    var savedText = cast(property.value, String);
+    var savedText = property.value.asString();
     var saved:MachineDocumentRecord = switch JsonWire.decode<MachineDocumentRecord>(savedText) {
       case Ok(value): value;
       case Err(error): throw new WireFailure(error);
@@ -365,16 +364,20 @@ class MachineAssemblyDocuments {
         var owner = ownersOfTool == null ? null : ownersOfTool.get(path);
         if (owner == null || levelsOfTool == null) throw 'Tool instance "$toolId/$path" is not a tool member';
         toolEndpoints.set(element.id.value, {tool: toolId, occurrence: path});
+        var toolInstance = element as? InstanceElement
+          ?? throw new Exception('Expected InstanceElement for tool occurrence "$path"');
         requireLevel(levelsOfTool,
-          owner.level).members.push(memberRecord(cast(element, InstanceElement), owner.local, live));
+          owner.level).members.push(memberRecord(toolInstance, owner.local, live));
         continue;
       }
       if (!belongsToCadKit(element, root)) continue;
       var owner = owners.get(path);
       if (owner == null) throw 'Instance "$path" is not an assembly member';
       endpoints.set(element.id.value, path);
+      var memberInstance = element as? InstanceElement
+        ?? throw new Exception('Expected InstanceElement for occurrence "$path"');
       requireLevel(levelByPath,
-        owner.level).members.push(memberRecord(cast(element, InstanceElement), owner.local, live));
+        owner.level).members.push(memberRecord(memberInstance, owner.local, live));
     }
     for (relationship in root.document.allRelationships()) if (relationship.typeName == PORT_CONNECTION) {
       var level = propertyTextRelationship(relationship, "level");
@@ -456,11 +459,11 @@ class MachineAssemblyDocuments {
   static function read(relationship:cadkit.parametric.Relationship, name:String):String {
     var property = relationship.property(PREFIX + name);
     if (property == null) throw 'Port connection is missing "$name"';
-    return cast(property.value, String);
+    return property.value.asString();
   }
 
   static function propertyTextRelationship(relationship:cadkit.parametric.Relationship, name:String):Null<String> {
     var property = relationship.property(PREFIX + name);
-    return property == null ? null : cast(property.value, String);
+    return property == null ? null : property.value.asString();
   }
 }

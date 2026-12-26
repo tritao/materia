@@ -20,7 +20,8 @@ class EnclosureGuardSessionProvider implements SessionProvider {
 
   /** The live session's guard, or null when the machine has none. */
   public static function player(members:SessionMembers):Null<EnclosureGuardPlayer> {
-    for (member in members.membersOf(ID)) return cast(member, EnclosureGuardPlayer);
+    for (member in members.membersOf(ID)) return member as? EnclosureGuardPlayer
+      ?? throw new Exception("Expected EnclosureGuardPlayer session member");
     return null;
   }
 

@@ -32,8 +32,12 @@
     "reason": "Poses an evaluated local cut-tool Part into the cut frame (PosedParts.moved) for placement verification."
   },
   "manufacturing/machinekit/haxe/src/machinekit/assembly/AssemblyIntegrity.hx": {
-    "count": 1,
-    "reason": "Poses an evaluated local flange-probe tool Part into the host face frame (PosedParts.moved) during assembly integrity checks."
+    "count": 3,
+    "reason": "Poses evaluated local flange-probe and fastener/dowel clearance cylinder Parts into their solved face frames (PosedParts.moved) during assembly integrity checks."
+  },
+  "manufacturing/machinekit/haxe/src/machinekit/assembly/JointFasteners.hx": {
+    "count": 2,
+    "reason": "Poses cached evaluated edge-support annulus ring Parts into hole frames (PosedParts.moved) during batched and single fastener edge-support checks."
   },
   "manufacturing/machinekit/haxe/src/machinekit/component/Solids.hx": {
     "count": 1,
@@ -62,6 +66,10 @@
   "manufacturing/machinekit/milling/haxe/machinekit/milling/ZppComponent.hx": {
     "count": 2,
     "reason": "Poses pinned supplier STEP sub-solids (PosedParts.moved) and computes Solids.envelope when ComponentDetail.Envelope is requested."
+  },
+  "manufacturing/machinekit/haxe/src/machinekit/structural/CastingRegionCad.hx": {
+    "count": 1,
+    "reason": "Poses cached evaluated casting-region local solid Parts into their placed pose frames (PosedParts.moved)."
   },
   "manufacturing/machinekit/haxe/src/machinekit/structural/FrameAssembly.hx": {
     "count": 3,

@@ -132,7 +132,8 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
       return match.value;
     }
     if (kind == "sweep") {
-      final sweep = cast(feature, Null<SweepFeature>);
+      final sweep = feature == null ? null : feature as? SweepFeature
+        ?? throw new Exception("Expected SweepFeature");
       if (edgeSource != null) pathLabel = edgeSource.label + " #" + edgeSource.id;
       if (sweep != null && sweep.pathEdge != null) {
         final guide = sweep.path;
@@ -160,7 +161,8 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
       return;
     }
     if (kind == "loft") {
-      final loft = cast(feature, Null<LoftFeature>);
+      final loft = feature == null ? null : feature as? LoftFeature
+        ?? throw new Exception("Expected LoftFeature");
       sections = new PartLoftSections(doc, id, loft, options, reference);
       final ruled = block?.field("ruled");
       choices.push(new SolidChoice("ruled", "Surface", [
@@ -211,12 +213,14 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
       choices.push(new SolidChoice(key, label, axes, axis, editable));
     }
     if (kind == "shell") {
-      final shell = cast(feature, Null<ShellFeature>);
+      final shell = feature == null ? null : feature as? ShellFeature
+        ?? throw new Exception("Expected ShellFeature");
       dimension("thickness", "Thickness (− inward, + outward)", shell == null ? -1 : shell.thickness.value * mm);
       return;
     }
     if (kind == "draft") {
-      final taper = cast(feature, Null<DraftFeature>);
+      final taper = feature == null ? null : feature as? DraftFeature
+        ?? throw new Exception("Expected DraftFeature");
       final normal = support?.normal ?? taper?.selection?.parallel ?? throw new Exception("Choose a planar wall");
       final up = Math.abs(normal.z) < 0.99 ? Vector.Z() : Vector.Y();
       final pull = taper == null ? up.subtract(normal.scale(normal.dot(up))).normalized() : taper.pull;
@@ -240,12 +244,14 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
       function vector(v:Vector):String return '[${v.x}, ${v.y}, ${v.z}]';
       switch kind {
         case "linearPattern":
-          final line = cast(feature, Null<LinearPatternFeature>);
+          final line = feature == null ? null : feature as? LinearPatternFeature
+            ?? throw new Exception("Expected LinearPatternFeature");
           axisChoice("direction", "Direction", line == null ? directions[0] : vector(line.direction));
           dimension("count", "Instances", line == null ? 3 : line.count.value);
           dimension("spacing", "Spacing", line == null ? Math.ceil(width * 1.2) : line.spacing.value * mm);
         case "circularPattern":
-          final ring = cast(feature, Null<PolarPatternFeature>);
+          final ring = feature == null ? null : feature as? PolarPatternFeature
+            ?? throw new Exception("Expected PolarPatternFeature");
           axisChoice("axis", "Axis", ring == null ? directions[2] : vector(ring.axisDirection));
           final orient = block?.field("orient");
           choices.push(new SolidChoice("orient", "Orientation", [
@@ -259,7 +265,8 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
           dimension("start", "Start (°)", ring == null ? 0 : degrees(ring.startAngle.value * 180 / Math.PI));
           dimension("span", "Span (°)", ring == null ? 360 : degrees(ring.angularSpan.value * 180 / Math.PI));
         case "mirror":
-          final mirror = cast(feature, Null<MirrorFeature>);
+          final mirror = feature == null ? null : feature as? MirrorFeature
+            ?? throw new Exception("Expected MirrorFeature");
           axisChoice("normal", "Plane", mirror == null ? directions[0] : vector(mirror.planeNormal));
           choice("mode", "Result", [
             {value: "both", label: "Keep both"},

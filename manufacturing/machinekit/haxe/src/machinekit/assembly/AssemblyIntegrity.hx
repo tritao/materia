@@ -663,9 +663,7 @@ class AssemblyIntegrity {
     var first = flat.member(a), second = flat.member(b);
     if ((first is machinekit.motion.SealedScalePart)
       && (second is machinekit.motion.SealedScalePart)) {
-      var one = cast(first, machinekit.motion.SealedScalePart),
-        two = cast(second, machinekit.motion.SealedScalePart);
-      return one.variant != two.variant;
+      return first.variant != second.variant;
     }
     return ((first is machinekit.motion.LinearRail)
       && (second is machinekit.motion.LinearRailBlock))
@@ -1138,10 +1136,7 @@ class AssemblyIntegrity {
     y:Float, z:Float}, b:{x:Float, y:Float, z:Float}):Float return Math.sqrt((a.x
     - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y) + (a.z - b.z) * (a.z - b.z));
 
-  function gear(id:String):Null<SpurGear> {
-    var member = flat.member(id);
-    return (member is SpurGear) ? cast(member, SpurGear) : null;
-  }
+  function gear(id:String):Null<SpurGear> return flat.member(id) as? SpurGear;
 
   function checkRack(state:AssemblyState,
       rest:Map<String, Float>,

@@ -195,17 +195,14 @@ class PathPlanner {
         previousEnd = primitive.pointAt(length);
         var kind = primitive.kind();
         var count = 1;
-        if (kind == PathPrimitiveKind.Arc) {
-          var arc = cast(primitive, ArcSegment);
-          count = Math.ceil(Math.abs(arc.sweepAngle) * 16.0);
-        } else if (kind == PathPrimitiveKind.Circular) {
-          var circular = cast(primitive, motionkit.path.CircularSegment);
-          count = Math.ceil(Math.abs(circular.sweepAngle) * 16.0);
+        var circularPrimitive = primitive as? motionkit.path.CircularSegment;
+        if (primitive is ArcSegment) {
+          count = Math.ceil(Math.abs(primitive.sweepAngle) * 16.0);
+        } else if (circularPrimitive != null) {
+          count = Math.ceil(Math.abs(circularPrimitive.sweepAngle) * 16.0);
         } else if (kind == PathPrimitiveKind.Blend) {
           count = 32;
         }
-        var circularPrimitive = kind == PathPrimitiveKind.Circular ? cast(primitive,
-          motionkit.path.CircularSegment) : null;
         for (index in (distances.length == 0 ? 0 : 1)...(count + 1)) {
           var distance = index == count ? length : length * index / count;
           var point = primitive.pointAt(distance);

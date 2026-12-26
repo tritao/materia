@@ -147,9 +147,9 @@ class LinearMountCompliance implements ComponentFacet {
   public function describe():String return "Linear mount translational series compliance (SI; rotation unqualified)";
   public static function of(component:MachineComponent):Null<LinearMountCompliance> {
     var found:Null<LinearMountCompliance> = null;
-    for (facet in component.facets()) if ((facet is LinearMountCompliance)) {
+    for (facet in component.facets()) if (facet is LinearMountCompliance) {
       if (found != null) throw "Duplicate mount compliance facet";
-      found = cast(facet, LinearMountCompliance);
+      found = facet;
     }
     return found;
   }

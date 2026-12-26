@@ -18,7 +18,8 @@ class MachineDigitalProgramSessionProvider implements SessionProvider {
 
   /** The live session's digital program player, or null when the machine has none. */
   public static function player(members:SessionMembers):Null<MachineDigitalProgramPlayer> {
-    for (member in members.membersOf(ID)) return cast(member, MachineDigitalProgramPlayer);
+    for (member in members.membersOf(ID)) return member as? MachineDigitalProgramPlayer
+      ?? throw new Exception("Expected MachineDigitalProgramPlayer session member");
     return null;
   }
 

@@ -76,7 +76,8 @@ typedef ExtrusionTarget = {
     for (id in dependents(parentId)) {
       var spec = mate(id), child = model(id);
       if (spec == null || child == null) continue;
-      var accessory = cast(child.component(), ExtrusionAccessory);
+      var accessory = child.component() as? ExtrusionAccessory
+        ?? throw new Exception('Expected ExtrusionAccessory for "$id"');
       ExtrusionMount.placement(proposed, accessory, spec);
     }
   }

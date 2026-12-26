@@ -37,9 +37,8 @@ class PosePath implements MotionPath {
         var before = this.primitives[i - 1], wireBefore = (before is RuledPathPrimitive);
         if (wireBefore != (primitive is RuledPathPrimitive))
           throw "Pose path cannot mix tool-point and ruled-station coordinates";
-        if (wireBefore) {
-          var a = cast(before, RuledPathPrimitive), b = cast(primitive, RuledPathPrimitive);
-          var end = a.stationCoordinatesAt(a.length()), start = b.stationCoordinatesAt(0);
+        if (before is RuledPathPrimitive && primitive is RuledPathPrimitive) {
+          var end = before.stationCoordinatesAt(before.length()), start = primitive.stationCoordinatesAt(0);
           if (end == null || start == null || end.length != 6 || start.length != 6)
             throw "Pose path needs both wire station points";
           for (axis in 0...6) if (!Math.isFinite(end[axis]) || !Math.isFinite(start[axis])

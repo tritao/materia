@@ -499,7 +499,7 @@ class PlanCheckOptions {
         var first = load.motors[0];
         var rawDrive = first.actuator.drive;
         if (rawDrive == null) throw "Missing actuator drive";
-        var drive = cast(rawDrive, StepperDrive);
+        var drive = rawDrive as? StepperDrive ?? throw new Exception("Expected StepperDrive");
         var steps = Math.abs(lostCumulative[axis] * first.ratio) / (2.0 * Math.PI / drive.fullStepsPerRevolution);
         slips.push(new PlanSlip(load.axis,
           [for (motor in load.motors) motor.actuator.id],

@@ -11,7 +11,8 @@ import materia.assembly.AssemblyFrames;
 class ScrewStretch {
   public static function law(flat:FlatAssembly, screwId:String, nutId:String,
       leader:String, ?context:BeltPoseContext):Array<materia.assembly.AssemblyDefinition.AssemblyComplianceSpring> {
-    var screw = cast(flat.member(screwId), LeadScrew), nut = cast(flat.member(nutId), LeadScrewNut);
+    var screw = flat.member(screwId) as? LeadScrew ?? throw new Exception('Expected LeadScrew for "$screwId"');
+    var nut = flat.member(nutId) as? LeadScrewNut ?? throw new Exception('Expected LeadScrewNut for "$nutId"');
     if (context == null) context = new BeltPoseContext(flat.definition);
     context.reset();
     var state = context.state, inverse = AssemblyFrames.inverse(state.worldPose(screwId));

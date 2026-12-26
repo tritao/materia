@@ -746,10 +746,10 @@ import toolpathkit.motion.CncJob;
     return {record: record, authored: authored};
   }
 
-  static function sameValue(property:String, a:Null<Any>, b:Null<Any>):Bool {
-    if (property == "rotation") return sameRotation(cast(a, Null<Array<Float>>), cast(b, Null<Array<Float>>));
-    if (property == "hiddenBy") return app.editor.SceneVisibility.same(cast(a, Null<Array<String>>),
-      cast(b, Null<Array<String>>));
+  static function sameEditableField(property:String, item:SceneObjectData, source:SceneObjectData):Bool {
+    if (property == "rotation") return sameRotation(item.rotation, source.rotation);
+    if (property == "hiddenBy") return app.editor.SceneVisibility.same(item.hiddenBy, source.hiddenBy);
+    final a = readEditableField(item, property), b = readEditableField(source, property);
     if (a is Float && b is Float) return Math.abs(a - b) < 1e-6;
     return a == b;
   }
@@ -778,7 +778,7 @@ import toolpathkit.motion.CncJob;
       if (!includePose && ["x", "y", "z", "rotation"].indexOf(property) >= 0) continue;
       var value = readEditableField(item, property);
       if (property == "materialId" && value == null) continue;
-      if (sameValue(property, value, readEditableField(source, property))) continue;
+      if (sameEditableField(property, item, source)) continue;
       result.push({
         targetId: id,
         property: property,
@@ -889,9 +889,8 @@ import toolpathkit.motion.CncJob;
     candidate.appearance = appearance;
     switch (property) {
       case "visual.baseColor":
-        if (raw == null || !(raw is Array)) throw "Expected RGB array";
-        var color = cast(raw, Array<Null<Any>>);
-        if (color.length != 3) throw "Expected RGB array";
+        var color = raw as? Array;
+        if (color == null || color.length != 3) throw "Expected RGB array";
         candidate.red = expectFloat(color[0]);
         candidate.green = expectFloat(color[1]);
         candidate.blue = expectFloat(color[2]);
@@ -934,15 +933,15 @@ import toolpathkit.motion.CncJob;
       case "rotation":
         if (raw == null) candidate.rotation = null;
         else {
-          if (raw == null || !(raw is Array)) throw "Expected quaternion array";
-          var components = cast(raw, Array<Null<Any>>);
+          var components = raw as? Array;
+          if (components == null) throw "Expected quaternion array";
           candidate.rotation = [for (component in components) expectFloat(component)];
         }
       case "hiddenBy":
         if (raw == null) candidate.hiddenBy = null;
         else {
-          if (raw == null || !(raw is Array)) throw "Expected string array";
-          var masks = cast(raw, Array<Null<Any>>);
+          var masks = raw as? Array;
+          if (masks == null) throw "Expected string array";
           candidate.hiddenBy = [for (mask in masks) expectString(mask)];
         }
       default:

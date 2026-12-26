@@ -22,7 +22,8 @@ class SimulatedToolsSessionProvider implements SessionProvider {
 
   /** The live session's tools, or null without a session. */
   public static function tools(members:SessionMembers):Null<SimulatedTools> {
-    for (member in members.membersOf(ID)) return cast(member, SimulatedTools);
+    for (member in members.membersOf(ID)) return member as? SimulatedTools
+      ?? throw new Exception("Expected SimulatedTools session member");
     return null;
   }
 

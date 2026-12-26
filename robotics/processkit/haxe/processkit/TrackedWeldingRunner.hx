@@ -186,10 +186,11 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
       WeldEngagementPolicy.ignition(parameters, channels, true)), WeldingPlanRunner.APPROACH_SPEED,
       WeldingPlanRunner.PREPARE_TIMEOUT);
     var trackedState = tracking.processMotionState();
-    current = new ProcessRun(recipe, selection.problem.seam,
+    final run = new ProcessRun(recipe, selection.problem.seam,
       new WelderProcessDevice(outputs, feedback, channels, {voltage: parameters.voltage}), channels.wireSpeed,
       new ProcessMotionState(() -> !motion.running && trackedState.readyForRecovery()));
-    cast(current, ProcessRun).start();
+    current = run;
+    run.start();
     phase = Preparing;
     waiting = 0.0;
     pendingApproach = program;

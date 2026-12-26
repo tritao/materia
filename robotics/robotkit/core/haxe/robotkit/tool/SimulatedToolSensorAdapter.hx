@@ -61,12 +61,14 @@ class SimulatedToolSensorAdapter {
         if (value != 0.0 && value != 1.0) throw 'Tool contact "${frame.sensorId}" requires zero or one';
         var rawGripper = binding.runtime.gripper;
         if (rawGripper == null) throw 'Tool contact "${frame.sensorId}" requires a simulated gripper';
-        var gripper = cast(rawGripper, SimulatedGripper);
+        var gripper = rawGripper as? SimulatedGripper
+          ?? throw new Exception('Tool contact "${frame.sensorId}" requires a simulated gripper');
         gripper.observeContact(value == 1.0, frame.sourceTimestampNs);
       case "tool_vacuum_kpa":
         var rawVacuum = binding.runtime.vacuum;
         if (rawVacuum == null) throw 'Tool vacuum "${frame.sensorId}" requires a simulated vacuum capability';
-        var vacuum = cast(rawVacuum, SimulatedVacuum);
+        var vacuum = rawVacuum as? SimulatedVacuum
+          ?? throw new Exception('Tool vacuum "${frame.sensorId}" requires a simulated vacuum capability');
         vacuum.observeVacuumKpa(value, frame.sourceTimestampNs);
       case _:
         throw "Unsupported tool sensor binding";

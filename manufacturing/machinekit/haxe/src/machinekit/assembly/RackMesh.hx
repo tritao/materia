@@ -17,16 +17,10 @@ class RackMesh {
     a[0] * b[1] - a[1] * b[0]
   ];
   public static function backDepth(rack:MachineComponent):Float {
-    if ((rack is GearRackRun)) return cast(rack, GearRackRun).section.spec.pitchHeightMm;
-    if ((rack is GearRack)) return cast(rack, GearRack).spec.pitchHeightMm;
-    if ((rack is Rack)) {
-      var r = cast(rack, Rack);
-      return 1.25 * r.moduleSize + r.barHeight;
-    }
-    if ((rack is HelicalRack)) {
-      var r = cast(rack, HelicalRack);
-      return 1.25 * r.n("normalModule") + r.n("barHeight");
-    }
+    if (rack is GearRackRun) return rack.section.spec.pitchHeightMm;
+    if (rack is GearRack) return rack.spec.pitchHeightMm;
+    if (rack is Rack) return 1.25 * rack.moduleSize + rack.barHeight;
+    if (rack is HelicalRack) return 1.25 * rack.n("normalModule") + rack.n("barHeight");
     throw "Rack recipe has no back datum";
   }
   public static function layout(axis:AxisSpec,

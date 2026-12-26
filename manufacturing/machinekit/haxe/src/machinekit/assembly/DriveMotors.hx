@@ -278,7 +278,8 @@ class DriveMotors {
     }
     var sensorIds:Map<String, Bool> = [];
     for (record in flat.encoders) {
-      var part = cast(flat.member(record.part), machinekit.motion.EncoderPart);
+      var part = flat.member(record.part) as? machinekit.motion.EncoderPart
+        ?? throw new Exception('Expected EncoderPart for "${record.part}"');
       var sensor = part.encoder(record.encoder, record.joint);
       sensors.push(sensor);
       sensorIds.set(sensor.id, true);

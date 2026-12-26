@@ -124,11 +124,10 @@ class JointControls {
     final built = try free.projectAssembly();
     final cad = built.cad;
     defer cad.close();
-    for (element in cad.allElements()) if (element.kind == "instance") {
-      final instance = cast(element, InstanceElement);
-      final property = instance.property(RecipeDocument.occurrenceProperty);
-      if (property == null || cast(property.value, String) != child) continue;
-      final actual = cad.worldPlacement(instance).location.plane;
+    for (element in cad.allElements()) if (element is InstanceElement) {
+      final property = element.property(RecipeDocument.occurrenceProperty);
+      if (property == null || property.value.asString() != child) continue;
+      final actual = cad.worldPlacement(element).location.plane;
       for (pair in [[actual.origin, plane.origin], [actual.xDirection, plane.xDirection],
         [actual.normal, plane.normal]])
         if (Math.abs(pair[0].x - pair[1].x) > 1e-6 || Math.abs(pair[0].y - pair[1].y) > 1e-6

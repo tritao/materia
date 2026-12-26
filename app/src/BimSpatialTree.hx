@@ -123,7 +123,7 @@ class BimSpatialTree implements TreeViewModel {
     var property = element.property("bim.class");
     if (property == null
       || property.type != TypedProperty.TypeToken || property.tokenDomain != BimSchema.ElementClass) return "";
-    return cast(property.value, String);
+    return property.value.asString();
   }
 
   private function key(id:ElementId):String return ElementPrefix + id.value;

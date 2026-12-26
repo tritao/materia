@@ -185,7 +185,8 @@ class ReplayRobot implements Robot implements std.Disposable {
           source.push(new ReplayObservation(current, currentFault, null, frames));
         }
       case Channel(robotId, "perception.image_detections", payload) if (robotId == logicalId):
-        var event:RobotEvent = cast(payload, RobotEvent);
+        var event = payload as? RobotEvent
+          ?? throw new Exception("Expected RobotEvent payload for perception.image_detections");
         source.push(new ReplayObservation(current, currentFault, [event], frames));
       case Command(_), WorldEvent(_), RobotSnapshot(_), Sensor(_, _), Fault(_), ProcessEvent(_), Channel(_, _, _):
     }

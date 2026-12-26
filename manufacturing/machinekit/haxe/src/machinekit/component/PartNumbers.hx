@@ -41,9 +41,9 @@ class PartNumbers {
     if (value is Float) {
       return "f" + ComponentNumberKey.encode(value) + ";";
     }
-    if ((value is Array)) {
-      var items = cast(value, Array<Any>);
-      return "a[" + items.map(exactKey).join("") + "]";
+    final items = value as? Array;
+    if (items != null) {
+      return "a[" + [for (item in items) exactKey(item)].join("") + "]";
     }
     return exactJsonKey(materia.project.CanonicalJson.toJsonValue(value));
   }

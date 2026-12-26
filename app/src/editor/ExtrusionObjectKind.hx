@@ -25,10 +25,12 @@ import haxeon.ui.properties.PropertyValue.PropertyType;
   public function supportsSketchEdit():Bool return false;
   public function isPrimitive():Bool return false;
 
-  public function commands(scene:EditorScene, id:String):Array<String> return scene.extrusionPlacement.isMounted(id)
-    ? ["extrusion.detach"]
-    : (cast(scene.cadSession(id).model, CadExtrusionModel).component() is machinekit.extrusion.ExtrusionAccessory)
-    ? ["extrusion.mount-selected"] : [];
+  public function commands(scene:EditorScene, id:String):Array<String> {
+    if (scene.extrusionPlacement.isMounted(id)) return ["extrusion.detach"];
+    final model = scene.cadSession(id).model as? CadExtrusionModel
+      ?? throw new Exception('Expected CadExtrusionModel for "$id"');
+    return (model.component() is machinekit.extrusion.ExtrusionAccessory) ? ["extrusion.mount-selected"] : [];
+  }
 
   public function createDefaultRecord(id:String):SceneObjectData throw "Choose a part in the extrusion library";
 
@@ -44,7 +46,8 @@ import haxeon.ui.properties.PropertyValue.PropertyType;
 
   public function properties(scene:EditorScene, id:String, prefix:String):Array<PropertyDescriptor> {
     var result:Array<PropertyDescriptor> = [];
-    var model = cast(scene.cadSession(id).model, CadExtrusionModel);
+    var model = scene.cadSession(id).model as? CadExtrusionModel
+      ?? throw new Exception('Expected CadExtrusionModel for "$id"');
     if (model.length() != null) {
       var options = new PropertyDescriptorOptions {
         category = "Extrusion",
@@ -57,7 +60,8 @@ import haxeon.ui.properties.PropertyValue.PropertyType;
         default: "Cut length requires a number";
       };
       result.push(new PropertyDescriptor(prefix + "cut-length", "Cut length", PropertyType.Float, () -> {
-        var m = cast(scene.cadSession(id).model, CadExtrusionModel);
+        var m = scene.cadSession(id).model as? CadExtrusionModel
+          ?? throw new Exception('Expected CadExtrusionModel for "$id"');
         var length = m.length();
         if (length == null) throw "This accessory has no cut length";
         return PropertyValue.Float(length);

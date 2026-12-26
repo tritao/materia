@@ -56,7 +56,8 @@ class PreviewPerformanceTrace {
     var elapsed = now - started, window = now - windowStarted;
     var advanced = lastSimulation - initialSimulation;
     // A cell may run a program on each controller; each is named only when there are several.
-    var missions = [for (member in simulation.membersOf(MissionSessionProvider.ID)) cast(member, MissionPlayer)];
+    var missions = [for (member in simulation.membersOf(MissionSessionProvider.ID)) member as? MissionPlayer
+      ?? throw new Exception("Expected MissionPlayer session member")];
     var labels = [for (mission in missions) {
       var status = mission.presentation.status.detail;
       missions.length == 1 ? status : (mission.mission.controllerId ?? mission.robotId()) + ": " + status;

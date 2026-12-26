@@ -241,8 +241,8 @@ class CornerBlender {
         }
         continue;
       }
-      var first = cast(before, LineSegment);
-      var second = cast(after, LineSegment);
+      var first = before as? LineSegment ?? throw new Exception('Corner ${i + 1} expected incoming line segment');
+      var second = after as? LineSegment ?? throw new Exception('Corner ${i + 1} expected outgoing line segment');
       if (first.end.distanceTo(second.start) > 1e-8) throw 'Corner ${i + 1} is disconnected';
       var incoming = first.tangentAt(first.length());
       var outgoing = second.tangentAt(0.0);
@@ -333,7 +333,7 @@ class CornerBlender {
         - line.start.x) * tangent[0] + (point.y - line.start.y) * tangent[1] + (point.z - line.start.z) * tangent[2];
       return point.distanceTo(line.pointAt(Math.max(0.0, Math.min(line.length(), projection))));
     }
-    var arc = cast(primitive, ArcSegment);
+    var arc = primitive as? ArcSegment ?? throw new Exception("Expected ArcSegment primitive");
     var angle = Math.atan2(point.y - arc.center.y, point.x - arc.center.x);
     var best = Math.POSITIVE_INFINITY;
     for (shift in -2...3) {

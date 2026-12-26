@@ -89,15 +89,15 @@ class LinearRackMount {
       pinionPose.z - backDistance * up.z,
       upArray,
       direction);
-    var tube = (builder.component(tubeId) is RectTubeMember)
-      ? cast(builder.component(tubeId), RectTubeMember) : throw "Rack cleats require an explicit RHS host";
+    var tube = builder.component(tubeId) as? RectTubeMember
+      ?? throw new Exception("Rack cleats require an explicit RHS host");
     var tubeDrilling = tube.drilling.copy(), padDrilling:Array<InsertHole> = [];
     var pad:Null<machinekit.gantry.GantryParts.GantryPlate> = null;
     if (host != tubeId) {
-      if (!(builder.component(host) is machinekit.gantry.GantryParts.GantryPlate))
-        throw "Rack pad must be explicit plate stock";
-      pad = cast(builder.component(host), machinekit.gantry.GantryParts.GantryPlate);
-      if ((pad is MountDrilledPlate)) padDrilling = cast(pad, MountDrilledPlate).holes();
+      var hostPad = builder.component(host) as? machinekit.gantry.GantryParts.GantryPlate
+        ?? throw new Exception("Rack pad must be explicit plate stock");
+      pad = hostPad;
+      if (hostPad is MountDrilledPlate) padDrilling = hostPad.holes();
     }
     var tentative = RackMesh.layout(axis, direction, pinion, pinionPose, datum, rack).pose;
     var tubeInverse = F.inverse(builder.zeroPose(tubeId));

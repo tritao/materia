@@ -21,7 +21,8 @@ class PressBrakeSessionProvider implements SessionProvider {
 
   /** The live session's press player, or null when the project has no press. */
   public static function player(members:SessionMembers):Null<PressBrakeControllerPlayer> {
-    for (member in members.membersOf(ID)) return cast(member, PressBrakeControllerPlayer);
+    for (member in members.membersOf(ID)) return member as? PressBrakeControllerPlayer
+      ?? throw new Exception("Expected PressBrakeControllerPlayer session member");
     return null;
   }
 

@@ -288,7 +288,8 @@ class ExtrusionBrowser implements Observable {
     var selected = selection();
     if (selected == null || selected.kind != "nut" && selected.kind != "bracket" && selected.kind != "cap")
       throw "Choose a nut, bracket or end cap";
-    return cast(ExtrusionLibrary.component(selected.id), ExtrusionAccessory);
+    return ExtrusionLibrary.component(selected.id) as? ExtrusionAccessory
+      ?? throw new Exception("Choose a nut, bracket or end cap");
   }
 
   public function useTarget(scene:EditorScene, id:String):Void {

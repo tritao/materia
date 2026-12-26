@@ -32,7 +32,8 @@ class WireCutSessionProvider implements SessionProvider {
 
   /** The project's wire-cutting program player, or null when the project has no wire job. */
   public static function player(members:SessionMembers):Null<WireCutProgramPlayer> {
-    for (member in members.membersOf(ID)) return cast(member, WireCutProgramPlayer);
+    for (member in members.membersOf(ID)) return member as? WireCutProgramPlayer
+      ?? throw new Exception("Expected WireCutProgramPlayer session member");
     return null;
   }
 

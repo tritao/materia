@@ -21,7 +21,8 @@ class HobbingSessionProvider implements SessionProvider implements SessionTimest
 
   /** The live session's hobbing player, or null when the machine does not hob. */
   public static function player(members:SessionMembers):Null<HobbingProgramPlayer> {
-    for (member in members.membersOf(ID)) return cast(member, HobbingProgramPlayer);
+    for (member in members.membersOf(ID)) return member as? HobbingProgramPlayer
+      ?? throw new Exception("Expected HobbingProgramPlayer session member");
     return null;
   }
 

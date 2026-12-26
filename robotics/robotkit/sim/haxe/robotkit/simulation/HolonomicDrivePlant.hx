@@ -42,7 +42,7 @@ class HolonomicDrivePlant {
   public function new(harness:SimulationHarness, robotIndex:Int, base:MobileBase, ?initialPose:Pose2) {
     if (harness == null || robotIndex < 0
       || base == null) throw "Holonomic-drive plant requires a simulation, robot index, and mobile base";
-    var drive:HolonomicDrive = cast(base.driveModel, HolonomicDrive);
+    var drive = base.driveModel as? HolonomicDrive;
     if (drive == null) throw "Holonomic-drive plant requires a holonomic drive model";
     this.harness = harness;
     this.simulation = harness.simulation;

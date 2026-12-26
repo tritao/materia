@@ -43,7 +43,8 @@ class MissionSessionProvider implements SessionProvider {
 
   /** The cell's one program, or null when its project ships none; a cell with several programs names one. */
   public static function player(members:SessionMembers, ?controllerId:String):Null<MissionPlayer> {
-    var missions = [for (member in members.membersOf(ID)) cast(member, MissionPlayer)];
+    var missions = [for (member in members.membersOf(ID)) member as? MissionPlayer
+      ?? throw new Exception("Expected MissionPlayer session member")];
     if (controllerId != null) {
       for (program in missions) if (program.mission.controllerId == controllerId) return program;
       return null;
@@ -54,13 +55,15 @@ class MissionSessionProvider implements SessionProvider {
 
   /** The battery model of the cell's mobile robot, or null when it has none. */
   public static function power(members:SessionMembers):Null<MissionPowerMember> {
-    for (member in members.membersOf(POWER_ID)) return cast(member, MissionPowerMember);
+    for (member in members.membersOf(POWER_ID)) return member as? MissionPowerMember
+      ?? throw new Exception("Expected MissionPowerMember session member");
     return null;
   }
 
   /** The weld metal the mission has laid, or null when it does not weld. */
   public static function beads(members:SessionMembers):Null<WeldBeads> {
-    for (member in members.membersOf(BEADS_ID)) return cast(member, WeldBeads);
+    for (member in members.membersOf(BEADS_ID)) return member as? WeldBeads
+      ?? throw new Exception("Expected WeldBeads session member");
     return null;
   }
 

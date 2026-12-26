@@ -11,17 +11,17 @@ import spatialkit.Transform3;
 /** Fixed-orientation pose path retaining its exact typed geometry. */
 class PoseGeometry implements PosePrimitive implements PosePositionBound {
   public function positionErrorBound(control:Array<Array<Float>>, from:Float, to:Float):Float {
-    var remainder = switch geometry.kind() {
-      case Line:
-        return cast(geometry, motionkit.path.LineSegment).positionErrorBound(control, from, to);
-      case Arc:
-        var arc = cast(geometry, motionkit.path.ArcSegment);
+    var remainder = switch geometry {
+      case line is motionkit.path.LineSegment:
+        return line.positionErrorBound(control, from, to);
+      case arc is motionkit.path.ArcSegment:
         motionkit.path.HermitePositionBound.circle(arc.radius, (to - from) / arc.radius);
-      case Circular:
-        var arc = cast(geometry, motionkit.path.CircularSegment);
+      case arc is motionkit.path.CircularSegment:
         motionkit.path.HermitePositionBound.circle(arc.radius, arc.sweepAngle * (to - from) / arc.length());
-      case Blend:
-        return cast(geometry, motionkit.path.QuinticBlend).positionErrorBound(control, from, to);
+      case blend is motionkit.path.QuinticBlend:
+        return blend.positionErrorBound(control, from, to);
+      case _:
+        throw new Exception("Unsupported path primitive kind: " + geometry.kind());
     };
     return motionkit.path.HermitePositionBound.of(this, control, from, to, remainder);
   }

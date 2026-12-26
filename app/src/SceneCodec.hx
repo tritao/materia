@@ -362,9 +362,8 @@ class SceneCodec {
     case "text":
       if (value == null || !(value is String) || containsNul(value)) throw "Invalid text script override";
     case "vector":
-      if (value == null || !(value is Array)) throw "Invalid vector script override";
-      var values = cast(value, Array<Null<Any>>);
-      if (values.length < 2 || values.length > 4) throw "Invalid vector script override";
+      var values = value as? Array;
+      if (values == null || values.length < 2 || values.length > 4) throw "Invalid vector script override";
       for (item in values) if (item == null || !(item is Float)
         || !Math.isFinite(item)) throw "Invalid vector script override";
     default:

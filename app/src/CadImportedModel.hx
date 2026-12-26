@@ -44,7 +44,7 @@ class CadImportedModel implements CadSessionModel {
     for (element in document.allElements()) {
       var property = element.property(PRODUCT);
       if (property != null) {
-        var payload = JsonText.parse(cast(property.value, String), "the supplier identity snapshot").asObject();
+        var payload = JsonText.parse(property.value.asString(), "the supplier identity snapshot").asObject();
         if (payload == null || payload.int("version") != 1) throw "Unsupported supplier identity snapshot";
         var product = payload.object("product");
         var sku = product == null ? null : product.string("sku");

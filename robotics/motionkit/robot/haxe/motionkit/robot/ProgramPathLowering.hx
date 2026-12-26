@@ -264,10 +264,12 @@ class ProgramPathLowering {
     var distances = prepared.distances, positions = prepared.positions, count = positions.length - 1;
     var motors = compiler.motorSpace;
     var timingBegan = std.time.Clock.unixTime();
-    var backend:PathTimingBackend = compiler.publicationClock == null
-      ? compiler.timing : new PublishedPathTiming(cast(compiler.timing, StreamingPathTimingBackend),
-      compiler.limits,
-      compiler.publicationClock);
+    final clock = compiler.publicationClock;
+    var backend:PathTimingBackend = if (clock == null) compiler.timing else {
+      final streaming = compiler.timing as? StreamingPathTimingBackend
+        ?? throw new Exception("Published path timing requires a streaming timing backend");
+      new PublishedPathTiming(streaming, compiler.limits, clock);
+    };
     var timed = motors == null ? backend.time(jointPath, timingLimits) : motors.time(backend, jointPath, timingLimits);
     if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end) == "1")
       println("PROCESS_PATH_TIME_LAW "

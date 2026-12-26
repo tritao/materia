@@ -40,8 +40,8 @@ class MillSpindleIntegrity {
    * the installed package's `motorRemoval()`. */
   public static function checkMotorRemoval(assembly:MachineAssembly, removed:Array<String>):Diagnostics {
     var out = new Diagnostics(), cache = new PosedParts(), poses = assembly.solvedPoses();
-    var motor = cast(assembly.components().filter(m -> m.id == "spindle/motor")[0].component,
-      machinekit.motion.ServoMotor);
+    var motor = assembly.components().filter(m -> m.id == "spindle/motor")[0].component as? machinekit.motion.ServoMotor
+      ?? throw new Exception('Expected ServoMotor for "spindle/motor"');
     var motorPose = poses.get("spindle/motor");
     if (motorPose == null) throw 'Missing solved pose for "spindle/motor"';
     var local = motor.axialEnvelope(-50, 0, true);
@@ -129,7 +129,8 @@ class MillSpindleIntegrity {
       var actualMotor:Null<machinekit.component.MachineComponent> = null;
       if (member.id == "motor") for (m in assembly.components()) if (m.id == "spindle/motor") actualMotor = m.component;
       if (actualMotor != null) {
-        var motor = cast(actualMotor, machinekit.motion.ServoMotor);
+        var motor = actualMotor as? machinekit.motion.ServoMotor
+          ?? throw new Exception('Expected ServoMotor for "spindle/motor"');
         var motorPose = poses.get("spindle/motor");
         if (motorPose == null) throw 'Missing solved pose for "spindle/motor"';
         var local = motor.axialEnvelope(0, -l.lower);

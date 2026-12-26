@@ -177,9 +177,9 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
 	 */
   public function slideOn(spec:AxisSpec, rail:String, id:String, block:LinearRailBlock, at:Float, sense:Int = 1):Void {
     var guide = component(rail);
-    if (!(guide is LinearRail)) throw 'Axis ${spec.id} must slide on a rail';
+    var linearGuide = guide as? LinearRail ?? throw new Exception('Axis ${spec.id} must slide on a rail');
     if (sense != 1 && sense != -1) throw 'Axis ${spec.id} slides towards one end of its rail or the other';
-    var length = cast(guide, LinearRail).length, railSpec = cast(guide, LinearRail).spec;
+    var length = linearGuide.length, railSpec = linearGuide.spec;
     var reach = railSpec.railEndMargin + railSpec.blockLength / 2;
     var first = at + sense * spec.lower, last = at + sense * spec.upper;
     var room = Math.min(Math.min(first, last) - reach, length - reach - Math.max(first, last));
@@ -244,8 +244,7 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
       ?additionalBlockPoses:Array<AssemblyFrame>,
       ?overtravelLimit:Float):Void {
     var rail = [for (entry in components()) if (entry.id == parent) entry.component][0];
-    if (!(rail is LinearRail)) throw 'Axis ${spec.id} must slide on a rail';
-    var guide = cast(rail, LinearRail);
+    var guide = rail as? LinearRail ?? throw new Exception('Axis ${spec.id} must slide on a rail');
     var railFrame = AssemblyFrames.inverse(zeroPose(parent));
     function alongRail(coordinate:Float):Float return AssemblyFrames.transformPoint(railFrame,
       pose.x + axis.x * coordinate,
@@ -450,7 +449,7 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
   /** Attach the source nut to its carriage once the bracket exists. */
   public function mountNut(screw:String, parent:String, face:AssemblyFrame):Void {
     var id = screw + "Nut";
-    var nut = cast(component(id), LeadScrewNut);
+    var nut = component(id) as? LeadScrewNut ?? throw new Exception('Expected LeadScrewNut component "$id"');
     zeroPoses.set(id,
       AssemblyFrames.compose(face, AssemblyFrames.translation(0, 0, -nut.bodyLength - nut.flangeThickness)));
     connect(parent, id);
@@ -591,9 +590,8 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
       if (preload.n("shaftClearance") < mount.shaftDiameter + 0.5) throw "Preloaded mount does not clear pinion shaft";
       if (preload.parameterToken("layout") == "radial-fork") {
         var bound = component(id + "Preload");
-        if (!(bound is machinekit.transmission.RadialPinionCarrier))
-          throw "Radial preload must carry the actual motor on a pivot";
-        var carrier = cast(bound, machinekit.transmission.RadialPinionCarrier);
+        var carrier = bound as? machinekit.transmission.RadialPinionCarrier
+          ?? throw new Exception("Radial preload must carry the actual motor on a pivot");
         if (carrier.motor != component(motor)) throw "Preload carrier belongs to a different motor";
         var actual = AssemblyFrames.compose(zeroPose(id + "Preload"), carrier.connector("pinion").frame);
         var expected = AssemblyFrames.compose(pose, AssemblyFrames.translation(0, 0, wheel.width / 2));
@@ -669,10 +667,21 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
       seed:Int = 1,
       ?host:{min:Array<Float>, max:Array<Float>}):String {
     var room = axisOvertravel(axis.id);
-    var sensor:MachineComponent = inductive
-      ? new machinekit.motion.ProximitySwitch() : new machinekit.motion.LimitSwitch();
-    var contact = cast(sensor, machinekit.motion.SwitchPart);
-    if (!Math.isFinite(room) || room <= 4 * contact.switchRepeatability())
+    var sensor:MachineComponent;
+    var repeatability:Float;
+    var tripLocal:{x:Float, z:Float};
+    if (inductive) {
+      var prox = new machinekit.motion.ProximitySwitch();
+      sensor = prox;
+      repeatability = prox.switchRepeatability();
+      tripLocal = {x: 0.0, z: prox.spec.length + prox.spec.sensingDistance};
+    } else {
+      var limit = new machinekit.motion.LimitSwitch();
+      sensor = limit;
+      repeatability = limit.switchRepeatability();
+      tripLocal = {x: limit.spec.width * 0.4, z: limit.spec.depth + limit.spec.rollerDiameter - limit.spec.pretravel};
+    }
+    if (!Math.isFinite(room) || room <= 4 * repeatability)
       throw 'Home switch of axis ${axis.id}: its uncertainty does not fit the guide overtravel';
     var trigger = "homeTrigger" + suffix;
     var flag = new machinekit.gantry.GantryParts.GantryPlate(drawingNamespace + "-HOME-" + suffix.toUpperCase(),
@@ -689,17 +698,6 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
     var travel = (side < 0 ? axis.lower : axis.upper) + side * room * 0.25;
     var normal = [for (value in direction) -side * value];
     var face = [for (i in 0...3) point[i] + direction[i] * (travel + side * half)];
-    var tripLocal = if (inductive) {
-      var spec = cast(sensor, machinekit.motion.ProximitySwitch).spec;
-      {
-        x: 0.0, z: spec.length + spec.sensingDistance
-      };
-    } else {
-      var spec = cast(sensor, machinekit.motion.LimitSwitch).spec;
-      {
-        x: spec.width * 0.4, z: spec.depth + spec.rollerDiameter - spec.pretravel
-      };
-    }
     // orient(up = transverse, along = normal): local x is up x along.
     var localX = cross(transverse, normal);
     var origin = [for (i in 0...3) face[i] - localX[i] * tripLocal.x - normal[i] * tripLocal.z];
@@ -743,10 +741,21 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
       seed:Int = 1,
       ?host:{min:Array<Float>, max:Array<Float>}):String {
     var room = axisOvertravel(axis.id);
-    var sensor:MachineComponent = inductive
-      ? new machinekit.motion.ProximitySwitch() : new machinekit.motion.LimitSwitch();
-    var contact = cast(sensor, machinekit.motion.SwitchPart);
-    if (!Math.isFinite(room) || room <= 4 * contact.switchRepeatability())
+    var sensor:MachineComponent;
+    var repeatability:Float;
+    var tripLocal:{x:Float, z:Float};
+    if (inductive) {
+      var prox = new machinekit.motion.ProximitySwitch();
+      sensor = prox;
+      repeatability = prox.switchRepeatability();
+      tripLocal = {x: 0.0, z: prox.spec.length + prox.spec.sensingDistance};
+    } else {
+      var limit = new machinekit.motion.LimitSwitch();
+      sensor = limit;
+      repeatability = limit.switchRepeatability();
+      tripLocal = {x: limit.spec.width * 0.4, z: limit.spec.depth + limit.spec.rollerDiameter - limit.spec.pretravel};
+    }
+    if (!Math.isFinite(room) || room <= 4 * repeatability)
       throw 'Switch of axis ${axis.id}: its uncertainty does not fit the guide overtravel';
     var home = role != Limit, kind = home ? "home" : "limit";
     // One flag per axis side (`suffix`) trips the switches at both ends of its travel, each with its own face, the way a
@@ -775,17 +784,6 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
     var travel = (side < 0 ? axis.lower : axis.upper) + side * room * (home ? 0.25 : 0.75);
     var normal = [for (value in direction) -side * value];
     var face = [for (i in 0...3) point[i] + direction[i] * (travel + side * half)];
-    var tripLocal = if (inductive) {
-      var spec = cast(sensor, machinekit.motion.ProximitySwitch).spec;
-      {
-        x: 0.0, z: spec.length + spec.sensingDistance
-      };
-    } else {
-      var spec = cast(sensor, machinekit.motion.LimitSwitch).spec;
-      {
-        x: spec.width * 0.4, z: spec.depth + spec.rollerDiameter - spec.pretravel
-      };
-    }
     var localX = cross(transverse, normal);
     var origin = [for (i in 0...3) face[i] - localX[i] * tripLocal.x - normal[i] * tripLocal.z];
     var pose = orient(origin[0], origin[1], origin[2], transverse, normal);

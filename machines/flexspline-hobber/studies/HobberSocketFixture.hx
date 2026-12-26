@@ -139,8 +139,8 @@ class HobberSocketFixture {
             "Casting excludes the full exterior and protected blind bore");
           excludedVolume += at.volume();
         }
-        var screw = cast(parts.filter(row -> row.id
-          == site.id)[0].component, machinekit.standard.SocketHeadCapScrew);
+        var screw = parts.filter(row -> row.id == site.id)[0].component as? machinekit.standard.SocketHeadCapScrew
+          ?? throw new Exception('Expected SocketHeadCapScrew for ${site.id}');
         var t = plan.document.recipe.panel.measuredThickness;
         // Straight hex-key approach uses the selected screw's full across-corners profile.
         var z0 = cavity.z - 2 * t - 45;

@@ -52,7 +52,7 @@ class MachineKitDocuments {
     var type = MachineKitRecipes.instanceType(instance);
     if (type == null) return null;
     for (parameter in type.parameters()) if (parameter.type is CatalogDesignation(index)) {
-      var designation = cast(instance.resolvedValue(parameter.name), String);
+      var designation = instance.resolvedValue(parameter.name).toText();
       var source = index.metadata(designation).source;
       if (source != null) return source;
     }

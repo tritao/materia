@@ -22,8 +22,9 @@ class FindContactWork implements Skill {
   public function start():Void {
     lifecycle.begin();
     try {
-      runner = make();
-      cast(runner, ContactRegistrationRunner).start();
+      final created = make();
+      runner = created;
+      created.start();
     } catch (error:Exception) lifecycle.fail('$error');
   }
   public function update(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus {

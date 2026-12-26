@@ -37,7 +37,8 @@ class CncSessionProvider implements SessionProvider {
 
   /** The project's CNC program player, or null when the project has no CNC job. */
   public static function player(members:SessionMembers):Null<CncProgramPlayer> {
-    for (member in members.membersOf(ID)) return cast(member, CncProgramPlayer);
+    for (member in members.membersOf(ID)) return member as? CncProgramPlayer
+      ?? throw new Exception("Expected CncProgramPlayer session member");
     return null;
   }
 

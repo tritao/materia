@@ -34,8 +34,7 @@ class PoseDerivatives {
   /** Derivatives of a translation along `geometry` with a fixed orientation. */
   public static function ofGeometry(geometry:PathPrimitive, distance:Float):PoseDerivatives {
     var tangent = geometry.tangentAt(distance);
-    var second = geometry.kind()
-      == PathPrimitiveKind.Circular ? cast(geometry, CircularSegment).secondDerivativeAt(distance) : {
+    var second = geometry is CircularSegment ? geometry.secondDerivativeAt(distance) : {
     // Planar primitives turn in their XY plane: the second derivative is
     // the curvature along the tangent's left normal.
     var curvature = geometry.curvatureAt(distance);

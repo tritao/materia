@@ -464,9 +464,7 @@ import nativekit.ffi.NativeKitTypes.ScrollSource;
   }
 
   static function precisionDrag(vp:EditorPerspectiveViewport):Null<PrecisionDrag> {
-    final tool = vp.parameters;
-    return vp.navigationMode == EditorPerspectiveViewport.PARAMETER_DRAG && (tool is PrecisionDrag)
-      ? cast(tool, PrecisionDrag) : null;
+    return vp.navigationMode == EditorPerspectiveViewport.PARAMETER_DRAG ? vp.parameters as? PrecisionDrag : null;
   }
 
   static function updateDragSnap(vp:EditorPerspectiveViewport, modifiers:UiModifier):Void {
@@ -503,8 +501,7 @@ import nativekit.ffi.NativeKitTypes.ScrollSource;
         event.preventDefault();
         event.stopPropagation();
       } else if (event.key == UiKey.Escape && vp.navigationPointer == null && vp.activeMatePick() == null
-        && vp.parameters is ViewportDraft
-        && cast(vp.parameters, ViewportDraft).cancelDraft()) {
+        && (vp.parameters as? ViewportDraft)?.cancelDraft() == true) {
         vp.host.requestFrame();
         event.preventDefault();
         event.stopPropagation();

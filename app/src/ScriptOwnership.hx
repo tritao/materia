@@ -203,7 +203,7 @@ class ScriptOwnership implements std.Disposable {
   }
   public function backend():Int {
     var item = overrides.get(key(SIMULATION_TARGET, "backend"));
-    return overridesEnabled && item != null ? cast(overrideValue(item), Int) : baseline.backend;
+    return overridesEnabled && item != null ? intValue(overrideValue(item)) : baseline.backend;
   }
   public function timestep():Float {
     var item = overrides.get(key(SIMULATION_TARGET, "timestep"));
@@ -342,7 +342,7 @@ class ScriptOwnership implements std.Disposable {
   function applySimulation(item:ScriptOverrideRecord, settings:ScriptSettings):Bool switch item.property {
     case "backend":
       if (item.kind != "integer") return false;
-      if (overridesEnabled) settings.backend = cast(overrideValue(item), Int);
+      if (overridesEnabled) settings.backend = intValue(overrideValue(item));
       return true;
     case "timestep":
       if (item.kind != "number") return false;
@@ -375,7 +375,7 @@ class ScriptOwnership implements std.Disposable {
         if (overridesEnabled) sensor.updateRate = numberValue(overrideValue(item));
       case "rayCount":
         if (item.kind != "integer") return false;
-        if (overridesEnabled) sensor.rayCount = cast(overrideValue(item), Int);
+        if (overridesEnabled) sensor.rayCount = intValue(overrideValue(item));
       case "maxRange":
         if (item.kind != "number") return false;
         if (overridesEnabled) sensor.maxRange = numberValue(overrideValue(item));
@@ -390,7 +390,7 @@ class ScriptOwnership implements std.Disposable {
         if (overridesEnabled) sensor.noiseStddev = numberValue(overrideValue(item));
       case "noiseSeed":
         if (item.kind != "integer") return false;
-        if (overridesEnabled) sensor.noiseSeed = cast(overrideValue(item), Int);
+        if (overridesEnabled) sensor.noiseSeed = intValue(overrideValue(item));
       case "mount.position":
         if (item.kind != "vector" || frame == null) return false;
         if (overridesEnabled) frame.position = vectorValue(item);
@@ -428,13 +428,13 @@ class ScriptOwnership implements std.Disposable {
         object.mass = numberValue(overrideValue(item));
       case "collisionEnabled":
         if (item.kind != "boolean") return false;
-        object.collisionEnabled = cast(overrideValue(item), Bool);
+        object.collisionEnabled = boolValue(overrideValue(item));
       case "dynamicBody":
         if (item.kind != "boolean") return false;
-        object.dynamicBody = cast(overrideValue(item), Bool);
+        object.dynamicBody = boolValue(overrideValue(item));
       case "visible":
         if (item.kind != "boolean") return false;
-        object.visible = cast(overrideValue(item), Bool);
+        object.visible = boolValue(overrideValue(item));
       default:
         return false;
     }
@@ -466,8 +466,9 @@ class ScriptOwnership implements std.Disposable {
         if (!(overrideValue(item) is String)) throw "Override must be text";
       case "vector":
         var raw = overrideValue(item);
-        var value = raw is Array ? cast(raw, Array<Null<Any>>) : [];
-        if (value.length < 2 || value.length > 4) throw "Override vector must contain two to four values";
+        var value = raw as? Array;
+        if (value == null || value.length < 2
+          || value.length > 4) throw "Override vector must contain two to four values";
         for (component in value) {
           var number = Float.parse('$component'.trim()).unwrapOr(Math.NaN);
           if ((component is Bool) || (component is String)
@@ -514,15 +515,27 @@ class ScriptOwnership implements std.Disposable {
     }
   }
   static function requireVector(item:ScriptOverrideRecord, length:Int):Void {
-    var value = overrideValue(item);
-    if (item.kind != "vector" || !(value is Array) || cast(value, Array<Null<Any>>).length != length)
+    var value = overrideValue(item) as? Array;
+    if (item.kind != "vector" || value == null || value.length != length)
       throw 'Override ${item.property} requires $length values';
   }
-  static function numberValue(value:Any):Float return cast(value, Float);
+  static function intValue(value:Any):Int {
+    if (value is Int) return value;
+    throw new Exception("Override must be an integer");
+  }
+  static function boolValue(value:Any):Bool {
+    if (value is Bool) return value;
+    throw new Exception("Override must be boolean");
+  }
+  static function numberValue(value:Any):Float {
+    if (value is Float) return value;
+    if (value is Int) return value;
+    throw new Exception("Override must be numeric");
+  }
   static function vectorValue(item:ScriptOverrideRecord):Array<Float> {
-    var value = overrideValue(item);
-    if (!(value is Array)) throw 'Override ${item.property} requires vector values';
-    return [for (component in cast(value, Array<Any>)) numberValue(component)];
+    var value = overrideValue(item) as? Array;
+    if (value == null) throw 'Override ${item.property} requires vector values';
+    return [for (component in value) numberValue(component)];
   }
   public static function overrideRecord(targetId:String,
       property:String, kind:String, value:Null<Any>):ScriptOverrideRecord {

@@ -47,9 +47,8 @@ class ScenePickingAndSketch {
   public static function applyConstrainedSketchSnapshot(session:CadDocumentSession,
       featureId:Int, sketch:ConstrainedSketch):Void {
     var candidate = session.document.featureById(featureId);
-    if (candidate == null
-      || !(candidate is ConstrainedSketchFeature)) throw "constrained sketch feature is no longer available";
-    var feature = cast(candidate, ConstrainedSketchFeature);
+    var feature = candidate as? ConstrainedSketchFeature
+      ?? throw new Exception("constrained sketch feature is no longer available");
     feature.replaceSketch(sketch);
     session.document.recompute();
   }
@@ -419,9 +418,9 @@ class ScenePickingAndSketch {
     } else {
       if (restored.featureIndex >= session.document.featureCount()) throw "sketch draft references a missing feature";
       var feature = session.document.featureAt(restored.featureIndex);
-      if (!(feature is ConstrainedSketchFeature)
-        || !feature.active) throw "sketch draft must reference an active constrained sketch feature";
-      var sketchFeature = cast(feature, ConstrainedSketchFeature);
+      var sketchFeature = feature as? ConstrainedSketchFeature;
+      if (sketchFeature == null
+        || !sketchFeature.active) throw "sketch draft must reference an active constrained sketch feature";
       openCadSketch(s, owner.id, session.beginSketchEdit(restored.featureIndex, restored.sketch),
         sketchFeature.workplane());
       s.selection.selectedFeatureKey = owner.id + ":feature:" + restored.featureIndex;
@@ -643,7 +642,7 @@ class ScenePickingAndSketch {
     clearSelectedCadFace(s);
     final snapshot = s.object(id)?.meshSnapshot;
     final mesh = snapshot == null ? null : s.generatedGeometry.get(snapshot);
-    if (mesh is CadGeometryData) setPartEdges(s, cast(mesh, CadGeometryData), indices);
+    if (mesh is CadGeometryData) setPartEdges(s, mesh, indices);
     s.selection.changed(s);
   }
 
@@ -681,7 +680,7 @@ class ScenePickingAndSketch {
         || project.pickingEdges) && !project.rolledBack && snapshot != null) {
         final mesh = s.generatedGeometry.get(snapshot);
         if (mesh is CadGeometryData) {
-          final cad = cast(mesh, CadGeometryData);
+          final cad = mesh;
           final index = s.selectedCadEdgeIndex;
           final next = (toggle || project.pickingEdges) && !project.pickingReference ? prior.copy() : [];
           if (!next.remove(index)) next.push(index);

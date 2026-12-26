@@ -403,11 +403,12 @@ class ProgramSectionLowering {
           c.sectionFeed,
           c.currentIndex,
           curve);
-        var native:StreamingPathTimingBackend = compiler.publicationClock == null
-          ? cast(compiler.timing, StreamingPathTimingBackend)
-          : new PublishedPathTiming(cast(compiler.timing, StreamingPathTimingBackend),
-          compiler.limits,
-          compiler.publicationClock);
+        final streaming = compiler.timing as? StreamingPathTimingBackend
+          ?? throw new Exception("Section lowering requires a streaming timing backend");
+        final clock = compiler.publicationClock;
+        var native:StreamingPathTimingBackend = clock == null
+          ? streaming
+          : new PublishedPathTiming(streaming, compiler.limits, clock);
         // The immutable sample budget bounds the queue without duplicating native grid-window constants.
         var capacity = prepared.jointPath.s.length - 1;
         var preparedStream = compiler.motorSpace == null ? native.prepareStream(prepared.jointPath,

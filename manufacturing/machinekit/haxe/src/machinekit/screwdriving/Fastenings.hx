@@ -96,9 +96,8 @@ class Fastenings {
           continue;
         }
         visited.set(id, true);
-        var rawScrew = components.get(id);
-        if (rawScrew == null) continue;
-        var screw = cast(rawScrew, ScrewFastener);
+        var screw = components.get(id) as? ScrewFastener;
+        if (screw == null) continue;
         var screwThreads = threads.get(id), clampPart = parts.get(clamp);
         if (screwThreads == null || screwThreads.length != 1 || clampPart == null) {
           diagnostics.error("fastening.missing-geometry",
@@ -107,9 +106,8 @@ class Fastenings {
           continue;
         }
         var external = screwThreads[0];
-        var rawComponent = components.get(id);
-        if (rawComponent == null) continue;
-        var component = cast(rawComponent, MachineComponent);
+        var component = components.get(id);
+        if (component == null) continue;
         var pose = poses.get(id);
         if (pose == null) throw "Missing pose for fastening " + id;
         var head = AssemblyFrames.compose(pose, component.connector("head").frame);

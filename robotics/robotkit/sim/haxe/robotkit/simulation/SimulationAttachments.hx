@@ -18,8 +18,10 @@ import spatialkit.Vec3;
 @:allow(robotkit.simulation.Simulation)
 class SimulationAttachments {
   static function robotContacts(owner:Ownedrk_simulation, runtime:RobotRuntime):Array<RobotContact> {
+    var native = runtime.endpoint as? NativeRuntimeEndpoint
+      ?? throw new Exception("Simulation contacts require NativeRuntimeEndpoint");
     var capture = RobotKitSimKit.rk_simulation_capture_robot_contacts(owner.borrow(),
-      cast(runtime.endpoint, NativeRuntimeEndpoint).nativeHandle());
+      native.nativeHandle());
     Simulation.check(capture.status, "simulation.robotContacts");
     var contacts:Array<RobotContact> = [];
     var list = capture.out_list;

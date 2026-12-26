@@ -53,7 +53,8 @@ class DriveTransmission {
                 false));
           }
         }
-        var belt = cast(flat.member(path.belt), machinekit.transmission.TimingBelt);
+        var belt = flat.member(path.belt) as? machinekit.transmission.TimingBelt
+          ?? throw new TransmissionDesignError('Expected TimingBelt for "${path.belt}"');
         var network = machinekit.transmission.BeltElasticity.build(belt,
           path,
           flat.transmissions,
@@ -150,8 +151,9 @@ class DriveTransmission {
               throw new TransmissionDesignError("Rack preload has no spring allowance");
             preload = part;
           }
-          var compliance = machinekit.sizing.RackDriveSizing.compliance(cast(flat.member(pinionId),
-            machinekit.transmission.HelicalPinion),
+          var pinion = flat.member(pinionId) as? machinekit.transmission.HelicalPinion
+            ?? throw new TransmissionDesignError('Expected HelicalPinion for "$pinionId"');
+          var compliance = machinekit.sizing.RackDriveSizing.compliance(pinion,
             machinekit.transmission.RackGeometry.nominalHelical(flat.member(rackId)),
             reducer,
             preload);
@@ -167,7 +169,8 @@ class DriveTransmission {
           }
         }
       case LeadScrew(screwId, nutId):
-        var screw = cast(flat.member(screwId), machinekit.motion.LeadScrew);
+        var screw = flat.member(screwId) as? machinekit.motion.LeadScrew
+          ?? throw new TransmissionDesignError('Expected LeadScrew for "$screwId"');
         // During addTransmission the screw's rotary mate may not exist yet. The complete
         // assembly derivation resolves the physical bearing/nut path after all mates are present.
         if (strict && record.stiffness == null
@@ -189,7 +192,8 @@ class DriveTransmission {
           if (strict)
             throw new TransmissionDesignError('Belt "$beltId" needs its clamp and wrap attachments; add a belt path');
         } else {
-          var belt = cast(flat.member(beltId), machinekit.transmission.TimingBelt);
+          var belt = flat.member(beltId) as? machinekit.transmission.TimingBelt
+            ?? throw new TransmissionDesignError('Expected TimingBelt for "$beltId"');
           if (record.stiffness == null) relation.stiffnessLaw = machinekit.transmission.BeltStretch.law(belt,
             paths[0],
             leader,
@@ -208,9 +212,11 @@ class DriveTransmission {
         if (paths.length != 1 || leader == null || follower == null) {
           if (strict) throw new TransmissionDesignError('Belt "$beltId" needs its wrap attachments; add a belt path');
         } else {
-          var belt = cast(flat.member(beltId), machinekit.transmission.TimingBelt);
+          var belt = flat.member(beltId) as? machinekit.transmission.TimingBelt
+            ?? throw new TransmissionDesignError('Expected TimingBelt for "$beltId"');
           for (pulleyId in [driver, driven]) {
-            var part = cast(flat.member(pulleyId), machinekit.transmission.TimingPulley);
+            var part = flat.member(pulleyId) as? machinekit.transmission.TimingPulley
+              ?? throw new TransmissionDesignError('Expected TimingPulley for "$pulleyId"');
             var index = machinekit.transmission.BeltStretch.wrapIndex(paths[0], pulleyId);
             if (Math.abs(belt.wraps()[index].radius - part.pitchDiameter / 2)
               > 1e-5) throw new TransmissionDesignError('Pulley "$pulleyId" tooth count does not match its belt wrap');
@@ -241,7 +247,8 @@ class DriveTransmission {
         case _:
           throw new TransmissionDesignError("Resonance calibration requires a carriage timing belt");
       };
-      var belt = cast(flat.member(beltId), machinekit.transmission.TimingBelt);
+      var belt = flat.member(beltId) as? machinekit.transmission.TimingBelt
+        ?? throw new TransmissionDesignError('Expected TimingBelt for "$beltId"');
       var factor = measured.rigidityPerWidth / belt.cordRigidityPerWidth();
       if (!(factor > 0)
         || !Math.isFinite(factor)) throw new TransmissionDesignError("Invalid measured rigidity correction");

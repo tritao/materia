@@ -188,22 +188,21 @@ import std.fs.Files;
 
   public static function setExtrusionDepth(scene:EditorScene, id:String, featureId:Int, depth:Float):Void {
     var session = scene.requireCadSession(id);
-    var candidate = session.document.featureById(featureId);
-    if (candidate == null || !(candidate is ExtrudeFeature)) throw "selected extrusion is no longer available";
-    var feature = cast(candidate, ExtrudeFeature);
+    var feature = session.document.featureById(featureId) as? ExtrudeFeature
+      ?? throw new Exception("selected extrusion is no longer available");
     if (feature.amount == null) throw "extrusion has no editable depth parameter";
     var previous = feature.amount.value;
     if (depth == previous) return;
     if (!Math.isFinite(depth) || depth <= 0) throw "Extrusion depth must be finite and positive";
     scene.applyCadEdit(id, "Edit extrusion depth", owner -> {
-      var live = owner.document.featureById(featureId) ?? throw "selected extrusion is no longer available";
-      var current = cast(live, ExtrudeFeature);
+      var current = owner.document.featureById(featureId) as? ExtrudeFeature
+        ?? throw new Exception("selected extrusion is no longer available");
       if (current.amount == null) throw "extrusion has no editable depth parameter";
       current.amount.set(depth);
       owner.document.recompute();
     }, owner -> {
-      var live = owner.document.featureById(featureId) ?? throw "selected extrusion is no longer available";
-      var current = cast(live, ExtrudeFeature);
+      var current = owner.document.featureById(featureId) as? ExtrudeFeature
+        ?? throw new Exception("selected extrusion is no longer available");
       if (current.amount == null) throw "extrusion has no editable depth parameter";
       current.amount.set(previous);
       owner.document.recompute();
@@ -215,16 +214,15 @@ import std.fs.Files;
     var item = scene.object(scene.selectedId);
     if (item == null || !ObjectKindRegistry.require(item.kind).supportsSketchEdit()) return false;
     var feature = scene.selectedCadFeature(scene.selectedId);
-    return feature != null && feature.active && (feature is ConstrainedSketchFeature) && (cast(feature,
-      ConstrainedSketchFeature)).supportFaceReference != null && feature.currentShape() != null;
+    return feature != null && feature.active && (feature is ConstrainedSketchFeature)
+      && feature.supportFaceReference != null && feature.currentShape() != null;
   }
 
   public static function createPocket(scene:EditorScene):Bool {
     if (!canCreatePocket(scene)) return false;
     var id = scene.selectedId;
-    var candidate = scene.selectedCadFeature(id);
-    if (candidate == null) return false;
-    var sketch = cast(candidate, ConstrainedSketchFeature);
+    var sketch = scene.selectedCadFeature(id) as? ConstrainedSketchFeature;
+    if (sketch == null) return false;
     var support = sketch.support;
     if (support == null) return false;
     var pocket = PocketFeature.throughAll(support, sketch);
@@ -263,20 +261,19 @@ import std.fs.Files;
 
   public static function setFilletRadius(scene:EditorScene, id:String, featureId:Int, radius:Float):Void {
     var session = scene.requireCadSession(id);
-    var candidate = session.document.featureById(featureId);
-    if (candidate == null || !(candidate is FilletFeature)) throw "selected fillet is no longer available";
-    var feature = cast(candidate, FilletFeature);
+    var feature = session.document.featureById(featureId) as? FilletFeature
+      ?? throw new Exception("selected fillet is no longer available");
     var previous = feature.radius.value;
     if (radius == previous) return;
     if (!Math.isFinite(radius) || radius <= 0) throw "Fillet radius must be finite and positive";
     scene.applyCadEdit(id, "Edit fillet radius", owner -> {
-      var live = owner.document.featureById(featureId) ?? throw "selected fillet is no longer available";
-      var current = cast(live, FilletFeature);
+      var current = owner.document.featureById(featureId) as? FilletFeature
+        ?? throw new Exception("selected fillet is no longer available");
       current.radius.set(radius);
       owner.document.recompute();
     }, owner -> {
-      var live = owner.document.featureById(featureId) ?? throw "selected fillet is no longer available";
-      var current = cast(live, FilletFeature);
+      var current = owner.document.featureById(featureId) as? FilletFeature
+        ?? throw new Exception("selected fillet is no longer available");
       current.radius.set(previous);
       owner.document.recompute();
     });
@@ -376,10 +373,10 @@ import std.fs.Files;
     var model = scene.cadBracketModel(id), before = model.holeRadius();
     if (before == value) return;
     scene.applyCadEdit(id, "Edit bracket hole radius", session -> {
-      var target = cast(session.model, CadBracketModel);
+      var target = session.model as? CadBracketModel ?? throw new Exception("Expected CadBracketModel");
       target.setHoleRadius(value);
     }, session -> {
-      var target = cast(session.model, CadBracketModel);
+      var target = session.model as? CadBracketModel ?? throw new Exception("Expected CadBracketModel");
       target.setHoleRadius(before);
     });
   }
@@ -389,10 +386,10 @@ import std.fs.Files;
     var model = scene.cadBracketModel(id), before = model.wallThickness(), beforeHoleRadius = model.holeRadius();
     if (before == value) return;
     scene.applyCadEdit(id, "Edit bracket wall thickness", session -> {
-      var target = cast(session.model, CadBracketModel);
+      var target = session.model as? CadBracketModel ?? throw new Exception("Expected CadBracketModel");
       target.setWallThickness(value);
     }, session -> {
-      var target = cast(session.model, CadBracketModel);
+      var target = session.model as? CadBracketModel ?? throw new Exception("Expected CadBracketModel");
       target.setWallThickness(before);
       target.setHoleRadius(beforeHoleRadius);
     });
@@ -411,14 +408,14 @@ import std.fs.Files;
       y = scene.selectedCadFaceY;
     var edit:Null<CadPlateHoleEdit> = null;
     return scene.applyCadEdit(id, "Add through hole", session -> {
-      var model = cast(session.model, CadPlateModel);
+      var model = session.model as? CadPlateModel ?? throw new Exception("Expected CadPlateModel");
       var currentEdit = edit;
       if (currentEdit == null) edit = model.addThroughHole(faceIndex, x, y, diameter);
       else model.setHoleEditActive(currentEdit, true);
     }, session -> {
       var currentEdit = edit;
       if (currentEdit == null) throw "CAD hole edit was not created";
-      var model = cast(session.model, CadPlateModel);
+      var model = session.model as? CadPlateModel ?? throw new Exception("Expected CadPlateModel");
       model.setHoleEditActive(currentEdit, false);
     });
   }

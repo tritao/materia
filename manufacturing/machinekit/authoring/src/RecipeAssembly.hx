@@ -286,9 +286,9 @@ class RecipeAssembly {
   static function placeFollowers(cad:Document, projection:RecipeAssembly):Void {
     if (projection.attachments.length == 0 && projection.patterns.length == 0) return;
     final instances = new Map<String, cadkit.parametric.InstanceElement>();
-    for (element in cad.allElements()) if (element.kind == "instance") {
+    for (element in cad.allElements()) if (element is cadkit.parametric.InstanceElement) {
       final key = element.property(RecipeDocument.occurrenceProperty);
-      if (key != null) instances.set(cast(key.value, String), cast(element, cadkit.parametric.InstanceElement));
+      if (key != null) instances.set(key.value.asString(), element);
     }
     function instance(id:String):cadkit.parametric.InstanceElement return instances.get(id)
       ?? throw new Exception("Missing linked occurrence #" + id);
@@ -312,7 +312,7 @@ class RecipeAssembly {
         for (element in cad.allElements()) if (element.kind == "instance") {
           final property = element.property(RecipeDocument.occurrenceProperty)
             ?? throw new Exception("Missing member identity");
-          final id = cast(property.value, String);
+          final id = property.value.asString();
           final pose = solved.get(id) ?? throw new Exception("Missing pose for #" + id);
           element.setPlacement(PlacementFrames.fromAssemblyFrame(pose));
         }

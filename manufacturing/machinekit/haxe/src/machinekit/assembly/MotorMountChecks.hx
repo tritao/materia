@@ -86,8 +86,8 @@ class MotorMountChecks {
         for (joint in joints) if (joint.type == "fixed" && joint.parent == link.member
           && joint.parentConnector == "back" && joint.childConnector == "head") {
           final screw = flat.member(joint.child);
-          if (screw is ScrewFastener)
-            checkBolt(out, joint.child, cast(screw, machinekit.standard.SocketHeadCapScrew), plate);
+          if (screw is machinekit.standard.SocketHeadCapScrew)
+            checkBolt(out, joint.child, screw, plate);
         }
       }
       if (!(part is ScrewFastener)) continue;
@@ -116,9 +116,8 @@ class MotorMountChecks {
       plateId:String):Result<Array<MotorScrewSeat>, String> {
     final flat = assembly.flat();
     final members = [for (member in flat.members) member.id => member.component];
-    final part = members.get(plateId);
-    if (part == null || !(part is MotorPlate)) return Err("Screw placement supports motor plates only");
-    final plate = cast(part, MotorPlate);
+    final plate = members.get(plateId) as? MotorPlate;
+    if (plate == null) return Err("Screw placement supports motor plates only");
     final joints = flat.definition.joints.filter(joint -> joint.type == "fixed");
     final flange = mountedFlange(assembly, plateId);
     if (flange == null) return Err("Mate the plate to its motor before placing screws");
@@ -179,9 +178,8 @@ class MotorMountChecks {
   public static function boltSeats(assembly:MachineAssembly, plateId:String):Result<Array<MotorBoltSeat>, String> {
     final flat = assembly.flat();
     final members = [for (member in flat.members) member.id => member.component];
-    final part = members.get(plateId);
-    if (part == null || !(part is MotorPlate)) return Err("Fastener placement supports motor plates only");
-    final plate = cast(part, MotorPlate);
+    final plate = members.get(plateId) as? MotorPlate;
+    if (plate == null) return Err("Fastener placement supports motor plates only");
     if (mountedFlange(assembly, plateId) == null) return Err("Mate the plate to its motor before placing bolts");
     final hardware = MotorBoltStack.derive(plate)?;
     final poses = assembly.solvedPoses();

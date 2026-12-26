@@ -176,10 +176,10 @@ class AssemblyView {
     }
 
     final instances = new Map<String, InstanceElement>();
-    for (element in cad.allElements()) if (element.kind == "instance") {
+    for (element in cad.allElements()) if (element is InstanceElement) {
       final property = element.property(RecipeDocument.occurrenceProperty)
         ?? throw new Exception("Missing occurrence");
-      instances.set(cast(property.value, String), cast(element, InstanceElement));
+      instances.set(property.value.asString(), element);
     }
     function instance(id:String):InstanceElement return instances.get(id)
       ?? throw new Exception("Missing instance for #" + id);

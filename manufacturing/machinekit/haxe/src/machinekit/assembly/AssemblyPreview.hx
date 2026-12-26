@@ -200,8 +200,8 @@ class AssemblyPreview {
             inspectionGeometry,
             proxyHulls);
         }
-        if ((entry.component is machinekit.transmission.TimingBelt)) {
-          var belt = cast(entry.component, machinekit.transmission.TimingBelt);
+        final belt = entry.component as? machinekit.transmission.TimingBelt;
+        if (belt != null) {
           var moving = [for (value in machineMotion.belts) if (value.occurrence == entry.id) value];
           rendered = displayBelt(rendered,
             belt,
@@ -338,8 +338,9 @@ class AssemblyPreview {
     var flat = assembly.derived();
     var belts:Array<materia.project.SceneArtifact.SceneArtifactBeltVisual> = [];
     for (path in flat.beltPaths) {
-      if (!flat.hasMember(path.belt) || !(flat.member(path.belt) is machinekit.transmission.TimingBelt)) continue;
-      var belt = cast(flat.member(path.belt), machinekit.transmission.TimingBelt);
+      if (!flat.hasMember(path.belt)) continue;
+      final belt = flat.member(path.belt) as? machinekit.transmission.TimingBelt;
+      if (belt == null) continue;
       var wraps = belt.wraps(), driver = -1, driverJoint = "";
       for (i in 0...path.wraps.length) for (motor in flat.motors) for (joint in flat.definition.joints) if (joint.id
         == motor.joint && joint.child == path.wraps[i].instanceId) {
@@ -366,8 +367,10 @@ class AssemblyPreview {
       });
     }
     var chains:Array<materia.project.SceneArtifact.SceneArtifactCableChainVisual> = [];
-    for (entry in assembly.components()) if ((entry.component is machinekit.gantry.GantryCableChain)) {
-      var routed = cast(entry.component, machinekit.gantry.GantryCableChain), chain = routed.chain;
+    for (entry in assembly.components()) {
+      final routed = entry.component as? machinekit.gantry.GantryCableChain;
+      if (routed == null) continue;
+      var chain = routed.chain;
       var slash = entry.id.lastIndexOf("/"), prefix = slash < 0 ? "" : entry.id.substr(0, slash + 1);
       chains.push({
         occurrence: entry.id,

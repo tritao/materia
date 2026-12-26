@@ -153,7 +153,8 @@ class WireCutProgramPlayer extends ToolpathPlayer {
       var radius = 0.0;
       for (wire in cloned.wires) radius = Math.max(radius, wire.diameter / 2);
       var checked = (trajectory:motionkit.trajectory.Trajectory) -> {
-        var physicalSolver:WireAxisKinematics = cast(localBindingRef.value.solver, WireAxisKinematics);
+        var physicalSolver = localBindingRef.value.solver as? WireAxisKinematics
+          ?? throw new Exception("Wire cut player requires WireAxisKinematics");
         var process = cold.process;
         if (process == null) throw "Cold homing lost its certificate budgets";
         var cells = 0;
@@ -264,7 +265,8 @@ class WireCutProgramPlayer extends ToolpathPlayer {
         sourceMap:ToolpathSourceMap,
         kindByLine:Map<Int, MoveKind>
       } {
-    var physical:WireAxisKinematics = cast(binding.solver, WireAxisKinematics);
+    var physical = binding.solver as? WireAxisKinematics
+      ?? throw new Exception("Wire cut player requires WireAxisKinematics");
     var controller = configuration.newController();
     var imported = CncCompiler.compileHotWire(source, controller, physical.logical(joints));
     var errors = [for (diagnostic in imported.diagnostics) if (diagnostic.severity == Error) diagnostic.toString()];

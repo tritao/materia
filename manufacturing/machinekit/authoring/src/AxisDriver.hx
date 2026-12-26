@@ -85,9 +85,9 @@ internal class AxisDriver {
       joints:Array<PrismaticJoint>, turns:Array<RevoluteJoint>):Void {
     if (mates.length == 0) return;
     final instances = new Map<String, InstanceElement>();
-    for (element in cad.allElements()) if (element.kind == "instance") {
+    for (element in cad.allElements()) if (element is InstanceElement) {
       final key = element.property(RecipeDocument.occurrenceProperty);
-      if (key != null) instances.set(cast(key.value, String), cast(element, InstanceElement));
+      if (key != null) instances.set(key.value.asString(), element);
     }
     function instance(id:String):InstanceElement return instances.get(id)
       ?? throw new Exception("Missing mate occurrence #" + id);

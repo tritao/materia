@@ -86,8 +86,8 @@ class PendingReferenceChoice {
   }
 
   static function referenceLabel(feature:Feature, reference:TopologyReference, index:Int):String {
-    if ((feature is ConstrainedSketchFeature) && (cast(feature,
-      ConstrainedSketchFeature)).supportFaceReference == reference) return "The sketch's support face";
+    if ((feature is ConstrainedSketchFeature) && feature.supportFaceReference == reference)
+      return "The sketch's support face";
     var kind = reference.kind
       == CadKit.ShapeKind.Edge ? "edge" : reference.kind == CadKit.ShapeKind.Face ? "face" : "vertex";
     return feature.topologyReferenceCount() == 1 ? 'The selected $kind' : 'Selected $kind ${index + 1}';
@@ -203,9 +203,8 @@ class PendingReferenceChoice {
   }
 
   public static function selectedSketchSupportStatus(scene:EditorScene):Null<String> {
-    var candidate = scene.selectedCadFeature(scene.selectedId);
-    if (candidate == null || !(candidate is ConstrainedSketchFeature)) return null;
-    var sketch = cast(candidate, ConstrainedSketchFeature);
+    var sketch = scene.selectedCadFeature(scene.selectedId) as? ConstrainedSketchFeature;
+    if (sketch == null) return null;
     var reference:Null<TopologyReference> = sketch.supportFaceReference;
     if (reference == null) return null;
     return switch (reference.state) {
@@ -224,9 +223,8 @@ class PendingReferenceChoice {
     var face = scene.selectedCadFace;
     if (scene.activeSketchEdit != null
       || face == null || face.surfaceKind() != CadKit.SurfaceKind.Plane) return false;
-    var candidate = scene.selectedCadFeature(scene.selectedId);
-    if (candidate == null || !(candidate is ConstrainedSketchFeature)) return false;
-    var sketch = cast(candidate, ConstrainedSketchFeature);
+    var sketch = scene.selectedCadFeature(scene.selectedId) as? ConstrainedSketchFeature;
+    if (sketch == null) return false;
     var reference:Null<TopologyReference> = sketch.supportFaceReference;
     if (reference == null || (reference.state != ReferenceState.Deleted
       && reference.state != ReferenceState.Ambiguous && reference.state != ReferenceState.Unresolved)) return false;
@@ -247,9 +245,8 @@ class PendingReferenceChoice {
   public static function repairSelectedSketchSupportFace(scene:EditorScene):Bool {
     if (!canRepairSelectedSketchSupportFace(scene)) return false;
     var id = scene.selectedId;
-    var candidate = scene.selectedCadFeature(id);
-    if (candidate == null) return false;
-    var sketch = cast(candidate, ConstrainedSketchFeature);
+    var sketch = scene.selectedCadFeature(id) as? ConstrainedSketchFeature;
+    if (sketch == null) return false;
     var replacement:Null<TopologyFingerprint> = scene.selectedCadFaceFingerprint;
     if (replacement == null) return false;
     final replacementFace = replacement;
@@ -260,16 +257,14 @@ class PendingReferenceChoice {
     var featureId = sketch.id.toInt();
     return scene.applyCadEdit(id, "Repair sketch support face", owner -> {
       var current = owner.document.featureById(featureId);
-      if (current == null
-        || !(current is ConstrainedSketchFeature)) throw "selected constrained sketch is no longer available";
-      var currentSketch = cast(current, ConstrainedSketchFeature);
+      var currentSketch = current as? ConstrainedSketchFeature
+        ?? throw new Exception("selected constrained sketch is no longer available");
       currentSketch.repairSupportFace(replacementFace);
       owner.document.recompute();
     }, owner -> {
       var current = owner.document.featureById(featureId);
-      if (current == null
-        || !(current is ConstrainedSketchFeature)) throw "selected constrained sketch is no longer available";
-      var currentSketch = cast(current, ConstrainedSketchFeature);
+      var currentSketch = current as? ConstrainedSketchFeature
+        ?? throw new Exception("selected constrained sketch is no longer available");
       // Undo may restore an unresolved authored reference. Keep the prior published
       // result visible and leave recomputation to an explicit repair or later edit.
       currentSketch.restoreSupportFaceReference(beforeFingerprint, beforeState);

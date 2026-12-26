@@ -112,11 +112,11 @@ class BimInspectorDescriptors {
   private static function definitionValue(definition:Definition, input:DefinitionInput):PropertyValue
     return switch input.kind {
       case TypedProperty.TypeBoolean:
-        PropertyValue.Bool(cast(definition.input(input.name).defaultValue, Bool));
+        PropertyValue.Bool(definition.input(input.name).defaultValue.toBool());
       case TypedProperty.TypeInteger:
-        PropertyValue.Int(cast(definition.input(input.name).defaultValue, Int));
+        PropertyValue.Int(definition.input(input.name).defaultValue.toInt());
       case TypedProperty.TypeToken:
-        PropertyValue.Enum(cast(definition.input(input.name).defaultValue, String));
+        PropertyValue.Enum(definition.input(input.name).defaultValue.toText());
       default:
         PropertyValue.Float(UnitConversion.fromCanonical(definition.input(input.name).defaultValue.toFloat(),
           input.kind,
@@ -303,13 +303,13 @@ class BimInspectorDescriptors {
   private static function editableValue(property:TypedProperty):PropertyValue {
     return switch property.type {
       case TypedProperty.TypeBoolean:
-        PropertyValue.Bool(cast(property.value, Bool));
+        PropertyValue.Bool(property.value.asBool());
       case TypedProperty.TypeInteger:
-        PropertyValue.Int(cast(property.value, Int));
+        PropertyValue.Int(property.value.asInt());
       case TypedProperty.TypeText, TypedProperty.TypeToken:
-        PropertyValue.Text(cast(property.value, String));
+        PropertyValue.Text(property.value.asString());
       case QuantityKind.Scalar, QuantityKind.Length, QuantityKind.Angle, QuantityKind.Area, QuantityKind.Volume:
-        PropertyValue.Float(cast(property.value, Float));
+        PropertyValue.Float(property.value.asFloat());
       default:
         PropertyValue.Unavailable;
     };
@@ -362,7 +362,7 @@ class BimInspectorDescriptors {
 
   private static function display(property:TypedProperty):String {
     if (property.type == TypedProperty.TypePlacement) {
-      var value = cast(property.value, cadkit.parametric.Placement);
+      var value = property.value.asPlacement();
       var origin = value.location.plane.origin;
       return "(" + origin.x + ", " + origin.y + ", " + origin.z + ")";
     }

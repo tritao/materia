@@ -178,7 +178,8 @@ class CastingRecordCodec {
 
   public static function asList(raw:Null<Any>):Null<Array<Any>> {
     if (raw == null) return null;
-    if ((raw is Array)) return cast(raw, Array<Any>);
+    final items = raw as? Array;
+    if (items != null) return [for (item in items)(item:Any)];
     if ((raw is JsonValue)) {
       var list = raw.asList();
       return list == null ? null : [for (item in list)(item:Any)];
