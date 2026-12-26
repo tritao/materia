@@ -14,6 +14,7 @@ import materia.assembly.AssemblyFrames;
 class HydraulicPartTests {
   public static function main():Void run();
   public static function run():Void {
+    var millingRegistry = machinekit.milling.MillingComponents.registry();
     for (distributed in [false, true]) for (reversed in [false, true]) {
       var assembly = fixture(reversed, 10000000, distributed);
       var drive = compiled(assembly);
@@ -35,8 +36,9 @@ class HydraulicPartTests {
         || drive.extendSign != 1) throw "Hydraulic hose routing did not map full-bore and annular coils";
       MachineAssemblyDescriptionTests.roundTrip(assembly,
         reversed ? "reversed hydraulic hoses" : "hydraulic service",
-        false);
-      var rebuilt = MachineAssembly.decode(assembly.encode());
+        false,
+        millingRegistry);
+      var rebuilt = MachineAssembly.decode(assembly.encode(), millingRegistry);
       close(hydraulic(compiled(rebuilt)).changePoint, 68.5, "phase profile reconstructed from current schema");
     }
     close(compiled(fixture(false, 0)).pressurePa, 0, "unpressurized service remains explicit");
@@ -59,7 +61,7 @@ class HydraulicPartTests {
         changePoint: 60
       }
     };
-    var edited = hydraulic(compiled(MachineAssembly.fromDescription(saved)));
+    var edited = hydraulic(compiled(MachineAssembly.fromDescription(saved, millingRegistry)));
     close(edited.workingSpeed, 4, "edited flow setup rebuilt");
     close(edited.changePoint, 60, "edited change point rebuilt");
     close(hydraulic(compiled(original)).workingSpeed, 8, "description owns its copied flow setup");
@@ -69,7 +71,7 @@ class HydraulicPartTests {
     if (nested.channelA != "press/valve/coilA"
       || nested.channelB != "press/valve/coilB") throw "Nested hydraulic bindings did not scope valve channels";
     close(hydraulic(nested).changePoint, 68.5, "nested flow setup retained");
-    MachineAssemblyDescriptionTests.roundTrip(outer, "nested hydraulic service", false);
+    MachineAssemblyDescriptionTests.roundTrip(outer, "nested hydraulic service", false, millingRegistry);
     var missingPhases = unbound(false, 10000000);
     refuses(() -> missingPhases.addCylinder("ram-drive", "ram", "cylinder", "valve"),
       "Hydraulic binding needs explicit phase speeds");

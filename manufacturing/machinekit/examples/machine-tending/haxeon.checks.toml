@@ -13,6 +13,7 @@ camkit = { workspace = true }
 cnckit = { workspace = true }
 collisionkit-native = { workspace = true }
 machinekit = { workspace = true }
+machinekit-milling = { workspace = true }
 machinekit-bench-mill-example = { workspace = true }
 machinekit-cnc-router-example = { workspace = true }
 machinekit-dh-gripper-example = { workspace = true }

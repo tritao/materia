@@ -47,7 +47,7 @@ class MillFramedCoverChecks {
 
   /** Persistence must preserve the actual drilled stock, not merely the displayed mesh. */
   static function roundTrip(mill:MachineAssembly):Void {
-    var restored = MachineAssembly.decode(mill.encode()),
+    var restored = MachineAssembly.decode(mill.encode(), machinekit.milling.MillingComponents.registry()),
       byId = new Map<String, machinekit.component.MachineComponent>();
     for (row in restored.components()) byId.set(row.id, row.component);
     var checked = 0;

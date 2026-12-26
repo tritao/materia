@@ -3,7 +3,6 @@ import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
-import machinekit.component.MachineKitComponents;
 import machinekit.milling.*;
 import machinekit.motion.BallScrew;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
@@ -51,7 +50,7 @@ class MillXYStageChecks {
       check(part.valid() && part.solidCount() == 1, "shared VMC cross slide has connected valid geometry");
       part.close();
     }
-    var restoredLarge = MachineAssembly.decode(large.encode(), MachineKitComponents.standard());
+    var restoredLarge = MachineAssembly.decode(large.encode(), MillingComponents.registry());
     restoredLarge.validate();
     var restoredTable = restoredLarge.components().filter(row -> row.id == "table")[0].component;
     near(restoredTable.parameterNumber("width"), capacity.tableWidth, "VMC table width survives assembly persistence");
@@ -92,7 +91,7 @@ class MillXYStageChecks {
       check(p.valid() && p.solidCount() == 1, 'connected valid solid ${m.id}');
       p.close();
     }
-    var restored = MachineAssembly.decode(axis.encode(), MachineKitComponents.standard());
+    var restored = MachineAssembly.decode(axis.encode(), MillingComponents.registry());
     restored.validate();
     check(restored.components().length == axis.components().length, "all stage recipes roundtrip");
     check(restored.designRequirements().length == axis.designRequirements().length,

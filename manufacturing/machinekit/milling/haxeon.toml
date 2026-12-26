@@ -1,0 +1,13 @@
+version = 1
+sourceRoots = ["haxe"]
+rootPackage = "machinekit.milling"
+
+[package]
+name = "machinekit-milling"
+
+[dependencies]
+cadkit = { workspace = true }
+machinekit = { workspace = true }
+manufacturingkit = { workspace = true }
+materialkit = { workspace = true }
+projectkit = { workspace = true }

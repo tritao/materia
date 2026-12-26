@@ -10,6 +10,7 @@ name = "machinekit-robot-screwdriver"
 [dependencies]
 cadkit = { workspace = true }
 machinekit = { workspace = true }
+machinekit-milling = { workspace = true }
 machinekit-machine-tending-example = { workspace = true }
 machinekit-process = { workspace = true }
 machinekit-robot = { workspace = true }

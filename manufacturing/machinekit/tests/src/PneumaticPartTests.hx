@@ -138,12 +138,13 @@ class PneumaticPartTests {
       != 1) throw "Derived cylinder process binding has wrong valve channels or direction";
     close(drive.maxEffort, door.extendForce(600000), "bound cylinder effort");
     close(drive.maxRate, 300, "bound cylinder speed");
-    MachineAssemblyDescriptionTests.roundTrip(bound, "bound cylinder", false);
+    var millingRegistry = machinekit.milling.MillingComponents.registry();
+    MachineAssemblyDescriptionTests.roundTrip(bound, "bound cylinder", false, millingRegistry);
     bound.addSwitch("door-open", "door-guide", {lower: 450, upper: 460, velocity: null, effort: null});
     var document = new Document();
     var root = MachineAssemblyDocuments.defineAssembly(document, bound);
-    var reopened = DocumentCodec.decode(DocumentCodec.encode(document), false, false);
-    var restored = MachineAssemblyDocuments.rebuildAssembly(reopened.element(root.id));
+    var reopened = machinekit.document.MachineKitRecipes.decode(DocumentCodec.encode(document), millingRegistry);
+    var restored = MachineAssemblyDocuments.rebuildAssembly(reopened.element(root.id), millingRegistry);
     var persisted = restored.describe().machine;
     if (persisted.cylinders == null
       || persisted.cylinders.length != 1 || persisted.sensors == null || persisted.sensors.length != 1

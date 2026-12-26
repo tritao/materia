@@ -67,6 +67,8 @@ camkit = { workspace = true }
 cnckit = { workspace = true }
 collisionkit-native = { workspace = true }
 machinekit = { workspace = true }
+machinekit-milling = { workspace = true }
+machinekit-pressbrake = { workspace = true }
 machinekit-machine-tending-example = { workspace = true }
 machinekit-process = { workspace = true }
 machinekit-robot = { workspace = true }

@@ -14,6 +14,8 @@ casting-shop = { workspace = true }
 cnckit = { workspace = true }
 flexspline-hobber = { workspace = true }
 machinekit = { workspace = true }
+machinekit-milling = { workspace = true }
+machinekit-pressbrake = { workspace = true }
 machinekit-bench-mill-example = { workspace = true }
 machinekit-cnc-router-example = { workspace = true }
 machinekit-cobot-arm-example = { workspace = true }

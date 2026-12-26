@@ -1,0 +1,34 @@
+package machinekit.pressbrake;
+
+import machinekit.component.ComponentKind;
+import machinekit.component.ComponentRegistry;
+import machinekit.component.ComponentType;
+import machinekit.component.MachineKitComponents;
+
+/** The press-brake package's component recipes and catalogue classification. */
+class PressBrakeComponents {
+  public static function register(registry:ComponentRegistry):Void {
+    add(registry, ToolClamp.recipeType(), "Tooling", ComponentKind.Generic);
+    add(registry, ToolSegment.recipeType(), "Tooling", ComponentKind.Generic);
+    add(registry, GaugeFinger.recipeType(), "Backgauge", ComponentKind.Generic);
+  }
+
+  /** A fresh registry holding MachineKit's built-in recipes plus all press-brake recipes. */
+  public static function registry():ComponentRegistry {
+    var result = MachineKitComponents.standard();
+    register(result);
+    return result;
+  }
+
+  /** Ensures all press-brake recipes are registered in `MachineKitComponents.defaultRegistry()`. */
+  public static function registerDefault():ComponentRegistry {
+    var result = MachineKitComponents.defaultRegistry();
+    register(result);
+    return result;
+  }
+
+  static function add(registry:ComponentRegistry, type:ComponentType, category:String, kind:ComponentKind):Void {
+    registry.include(type);
+    registry.classify(type.id, category, kind);
+  }
+}

@@ -67,7 +67,7 @@ class MillMotorStudyChecks {
       cache.close();
       plate.close();
       guard.close();
-      var rebuilt = MachineAssembly.decode(head.encode(), MachineKitComponents.standard());
+      var rebuilt = MachineAssembly.decode(head.encode(), MillingComponents.registry());
       var model = new AssemblyModel("mm");
       rebuilt.addTo(model, "");
       var state = new AssemblyState(model.definition("selected-drive"));

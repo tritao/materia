@@ -93,7 +93,7 @@ class RailSeatTests {
     var diagnostics = AssemblyDesignChecks.check(assembly);
     check(!diagnostics.hasErrors(),
       "actual rail and source interfaces: " + diagnostics.items.map(item -> item.message).join("; "));
-    var restored = MachineAssembly.decode(assembly.encode());
+    var restored = MachineAssembly.decode(assembly.encode(), machinekit.milling.MillingComponents.registry());
     check(restored.encode() == assembly.encode(),
       "coaxial requirements and source routing round trip in assembly schema 23");
 

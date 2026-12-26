@@ -62,47 +62,6 @@ class ComponentClassification {
     file(registry, "machinekit.standard.panel-hole-plug", "Covers", ComponentKind.Generic);
     file(registry, "machinekit.hobbing.swivel-housing", "Structure", ComponentKind.Reference);
     file(registry, "machinekit.hobbing.flexspline-cup-blank", "Workpieces", ComponentKind.MachinePart);
-    // milling
-    file(registry, "machinekit.milling.casting", "Structure", ComponentKind.MachinePart);
-    file(registry, "machinekit.milling.cross-saddle", "Structure", ComponentKind.MachinePart);
-    file(registry, "machinekit.milling.cross-table", "Structure", ComponentKind.MachinePart);
-    file(registry, "machinekit.milling.z-head", "Structure", ComponentKind.MachinePart);
-    file(registry, "machinekit.milling.z-carriage", "Structure", ComponentKind.MachinePart);
-    file(registry, "machinekit.milling.panel", "Structure", ComponentKind.MachinePart);
-    file(registry, "machinekit.milling.support-tray", "Structure", ComponentKind.MachinePart);
-    file(registry, "machinekit.milling.rke92-reference-part", "Structure", ComponentKind.Reference);
-    file(registry, "machinekit.milling.zpp-supplier-member", "Structure", ComponentKind.Supplier);
-    file(registry, "machinekit.milling.spindle-cartridge", "Spindle", ComponentKind.MachinePart);
-    file(registry, "machinekit.milling.spindle-motor", "Spindle", ComponentKind.MachinePart);
-    file(registry, "machinekit.milling.bt30-cartridge-study", "Spindle", ComponentKind.Reference);
-    file(registry, "machinekit.milling.bt30-spindle-motor-study", "Spindle", ComponentKind.Reference);
-    file(registry, "machinekit.milling.spindle-drive-study-part", "Spindle", ComponentKind.Reference);
-    file(registry, "machinekit.milling.spindle-drive-study-guard", "Spindle", ComponentKind.Reference);
-    file(registry, "machinekit.milling.power-drawbar-study-part", "Spindle", ComponentKind.Reference);
-    file(registry, "machinekit.milling.direct-spindle-part", "Spindle", ComponentKind.Reference);
-    file(registry, "machinekit.milling.spindle-servo-study", "Spindle", ComponentKind.Reference);
-    file(registry, "machinekit.milling.ball-nut-bracket", "Drives and mounts", ComponentKind.MachinePart);
-    file(registry, "machinekit.milling.belt-motor-plate", "Drives and mounts", ComponentKind.MachinePart);
-    file(registry, "machinekit.milling.x-drive-bracket", "Drives and mounts", ComponentKind.MachinePart);
-    file(registry, "machinekit.milling.z-motor-chair", "Drives and mounts", ComponentKind.MachinePart);
-    file(registry, "machinekit.milling.z-counterbalance", "Drives and mounts", ComponentKind.Reference);
-    file(registry, "machinekit.milling.indexer-part", "Rotary table", ComponentKind.Reference);
-    file(registry, "machinekit.milling.turret-part", "Tool changers", ComponentKind.MachinePart);
-    file(registry, "machinekit.milling.hzmotion-y-drive-seat", "Drives and mounts", ComponentKind.MachinePart);
-    file(registry, "machinekit.milling.screw-pedestal", "Drives and mounts", ComponentKind.MachinePart);
-    file(registry, "machinekit.milling.servo-mount", "Drives and mounts", ComponentKind.MachinePart);
-    file(registry, "machinekit.milling.y-nut-mount", "Drives and mounts", ComponentKind.MachinePart);
-    file(registry, "machinekit.milling.z-bearing-plate", "Drives and mounts", ComponentKind.MachinePart);
-    file(registry, "machinekit.milling.z-drive-adapter", "Drives and mounts", ComponentKind.MachinePart);
-    file(registry, "machinekit.milling.z-motor-stand", "Drives and mounts", ComponentKind.MachinePart);
-    file(registry, "machinekit.milling.drive-service-hatch", "Guards and covers", ComponentKind.MachinePart);
-    file(registry, "machinekit.milling.cover-outrigger", "Guards and covers", ComponentKind.MachinePart);
-    file(registry, "machinekit.milling.motor-cover", "Guards and covers", ComponentKind.MachinePart);
-    file(registry, "machinekit.milling.z-coupling-guard", "Guards and covers", ComponentKind.MachinePart);
-    file(registry, "machinekit.milling.er20-holder", "Tooling and workholding", ComponentKind.Generic);
-    file(registry, "machinekit.milling.flat-end-mill", "Tooling and workholding", ComponentKind.Generic);
-    file(registry, "machinekit.milling.fixture-adapter", "Tooling and workholding", ComponentKind.MachinePart);
-    file(registry, "machinekit.milling.fixture-block", "Tooling and workholding", ComponentKind.MachinePart);
     // motion
     file(registry, "machinekit.motion.linear-rail", "Linear guides", ComponentKind.Supplier);
     file(registry, "machinekit.motion.linear-rail-block", "Linear guides", ComponentKind.Supplier);
@@ -178,13 +137,10 @@ class ComponentClassification {
     file(registry, "machinekit.power.contactor", "Switching and protection", ComponentKind.Generic);
     file(registry, "machinekit.power.circuit-breaker", "Switching and protection", ComponentKind.Generic);
     file(registry, "machinekit.power.power-switch", "Switching and protection", ComponentKind.Generic);
-    // pressbrake
+    // hydraulic (historically named under machinekit.pressbrake.hydraulic-*)
     file(registry, "machinekit.pressbrake.hydraulic-cylinder", "Hydraulics", ComponentKind.Generic);
     file(registry, "machinekit.pressbrake.hydraulic-supply", "Hydraulics", ComponentKind.Generic);
     file(registry, "machinekit.pressbrake.hydraulic-valve", "Hydraulics", ComponentKind.Generic);
-    file(registry, "machinekit.pressbrake.tool-clamp", "Tooling", ComponentKind.Generic);
-    file(registry, "machinekit.pressbrake.tool-segment", "Tooling", ComponentKind.Generic);
-    file(registry, "machinekit.pressbrake.gauge-finger", "Backgauge", ComponentKind.Generic);
     // printing
     file(registry, "machinekit.printing.extruder", "Hotend and extrusion", ComponentKind.Generic);
     file(registry, "machinekit.printing.hotend", "Hotend and extrusion", ComponentKind.Generic);

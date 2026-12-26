@@ -65,9 +65,10 @@ class PressBrakeChecks {
     recipeFixture.setPassive("contact-hinge");
     recipeFixture.setJointStop("contact-hinge", GaugeFinger.stopResponse());
     recipeFixture.addSwitch("contact-observed", "contact-hinge", GaugeFinger.contactWindow(), 0);
-    var rebuilt = MachineAssembly.decode(recipeFixture.encode());
+    var pressRegistry = machinekit.pressbrake.PressBrakeComponents.registry();
+    var rebuilt = MachineAssembly.decode(recipeFixture.encode(), pressRegistry);
     rebuilt.addTo(new AssemblyModel("mm"), "");
-    var invalidObserved = MachineAssembly.decode(recipeFixture.encode());
+    var invalidObserved = MachineAssembly.decode(recipeFixture.encode(), pressRegistry);
     invalidObserved.addSwitch("outside-observed", "contact-hinge", {
       lower: GaugeFinger.OVERTRAVEL * 2,
       upper: GaugeFinger.OVERTRAVEL * 3,

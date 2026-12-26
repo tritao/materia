@@ -1,6 +1,5 @@
 import machinekit.milling.*;
 import machinekit.assembly.*;
-import machinekit.component.MachineKitComponents;
 import cadkit.modeling.*;
 
 class MillWorkholdingChecks {
@@ -42,7 +41,7 @@ class MillWorkholdingChecks {
       near(state.worldPose("fixedPlate").y, 80, "fixed jaw remains fixed");
       near(state.joint("screw-turn"), gap * 2 * Math.PI / 4, "nominal screw follows jaw travel");
     }
-    var restored = MachineAssembly.decode(vise.encode(), MachineKitComponents.standard());
+    var restored = MachineAssembly.decode(vise.encode(), MillingComponents.registry());
     restored.validate();
     check(restored.components().length == vise.components().length, "vise recipes survive assembly roundtrip");
     var zpp = new ZppWorkholding(60, 60, false);
@@ -83,7 +82,7 @@ class MillWorkholdingChecks {
       near(zs.worldPose("positive-jaw").x, (gap - 59) / 2, "right jaw follows half opening");
       near(zs.worldPose("negative-jaw").x, -(gap - 59) / 2, "left jaw centers the blank");
     }
-    var zr = MachineAssembly.decode(zpp.encode(), MachineKitComponents.standard());
+    var zr = MachineAssembly.decode(zpp.encode(), MillingComponents.registry());
     zr.validate();
     check(zr.components().length == zpp.components().length, "ZPP persistent recipes rebuild supplier parts");
     zstock.close();
@@ -134,7 +133,7 @@ class MillWorkholdingChecks {
       }
       stud.close();
     }
-    var ar = MachineAssembly.decode(airVise.encode(), MachineKitComponents.standard());
+    var ar = MachineAssembly.decode(airVise.encode(), MillingComponents.registry());
     ar.validate();
     check(ar.components().length == airVise.components().length,
       "pneumatic supplier assembly survives recipe roundtrip");

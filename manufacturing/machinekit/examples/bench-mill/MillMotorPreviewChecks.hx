@@ -11,6 +11,7 @@ import materia.project.SceneArtifact;
 /** Exercise the actual saved-document preview callback, rather than only a recipe factory. */
 class MillMotorPreviewChecks {
   public static function main():Void {
+    machinekit.milling.MillingComponents.registerDefault();
     MachineKitRecipes.register();
     var c = MillMotorStudy.context(), document = new Document();
     var selected = MillMotorStudy.selection(c.frame, "ELM2M-2000LB130F-H", 80, 25);

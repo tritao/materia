@@ -51,15 +51,15 @@
     "count": 8,
     "reason": "Cached helical multi-gash cutting-tool solid fast path (Part.cylinderSpan, Part.box, PosedParts.moved, Solids.cut, Solids.union) whose intermediate operation history is unused."
   },
-  "manufacturing/machinekit/haxe/src/machinekit/milling/MillSpindleIntegrity.hx": {
+  "manufacturing/machinekit/milling/haxe/machinekit/milling/MillSpindleIntegrity.hx": {
     "count": 2,
     "reason": "Poses evaluated local motor axial-envelope Parts into the solved spindle/motor frame (PosedParts.moved) for removal and clearance sweeps."
   },
-  "manufacturing/machinekit/haxe/src/machinekit/milling/MillXYStageIntegrity.hx": {
+  "manufacturing/machinekit/milling/haxe/machinekit/milling/MillXYStageIntegrity.hx": {
     "count": 1,
     "reason": "Poses an evaluated measured linear-rail section Part (PosedParts.moved) for XY-stage integrity checking."
   },
-  "manufacturing/machinekit/haxe/src/machinekit/milling/ZppComponent.hx": {
+  "manufacturing/machinekit/milling/haxe/machinekit/milling/ZppComponent.hx": {
     "count": 2,
     "reason": "Poses pinned supplier STEP sub-solids (PosedParts.moved) and computes Solids.envelope when ComponentDetail.Envelope is requested."
   },

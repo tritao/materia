@@ -137,6 +137,7 @@ class MillMotorStudy {
     };
   }
   public static function preview(?savedDocument:String):Bytes {
+    MillingComponents.registerDefault();
     MachineKitRecipes.register();
     var c = context(), document = new Document();
     try {

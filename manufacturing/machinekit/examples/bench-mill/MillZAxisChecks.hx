@@ -4,7 +4,6 @@ import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
-import machinekit.component.MachineKitComponents;
 import machinekit.milling.*;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.assembly.AssemblyFrames as F;
@@ -138,7 +137,7 @@ class MillZAxisChecks {
     interference.close();
     blockedCrossing.close();
     crossShaft.close();
-    var registry = MachineKitComponents.standard();
+    var registry = MillingComponents.registry();
     var restored:MachineAssembly = MachineAssembly.decode(axis.encode(), registry);
     restored.validate();
     check(restored.components().length == axis.components().length, "axis recipe roundtrip");

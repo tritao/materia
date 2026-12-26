@@ -1,7 +1,6 @@
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
 import machinekit.assembly.*;
-import machinekit.component.MachineKitComponents;
 import machinekit.milling.*;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
@@ -61,7 +60,7 @@ class MillSpindleChecks {
     near(motorPose.x, 0, "spindle motor lies on machine centerline");
     var installedDrive = MillSpindleDrivePart.installed(l.headHeight);
     near(motorPose.y - l.spindleY, installedDrive.centres(), "selected motor sits behind release assembly");
-    for (candidate in [assembly, MachineAssembly.decode(assembly.encode(), MachineKitComponents.standard())]) {
+    for (candidate in [assembly, MachineAssembly.decode(assembly.encode(), MillingComponents.registry())]) {
       var model = new AssemblyModel("mm");
       candidate.addTo(model, "");
       var state = new AssemblyState(model.definition("bt30-package"));

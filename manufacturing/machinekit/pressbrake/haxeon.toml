@@ -1,0 +1,15 @@
+version = 1
+sourceRoots = ["haxe"]
+rootPackage = "machinekit.pressbrake"
+
+[package]
+name = "machinekit-pressbrake"
+
+[dependencies]
+cadkit = { workspace = true }
+collisionkit = { workspace = true }
+collisionkit-native = { workspace = true }
+machinekit = { workspace = true }
+materialkit = { workspace = true }
+projectkit = { workspace = true }
+spatialkit = { workspace = true }

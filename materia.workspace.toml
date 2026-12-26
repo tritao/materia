@@ -72,6 +72,7 @@ machinekit-gantry-picker-example = { path = "manufacturing/machinekit/examples/g
 machinekit-gantry-welder-example = { path = "manufacturing/machinekit/examples/gantry-welder" }
 machinekit-linear-stage-example = { path = "manufacturing/machinekit/examples/linear-stage" }
 machinekit-machine-tending-example = { path = "manufacturing/machinekit/examples/machine-tending" }
+machinekit-milling = { path = "manufacturing/machinekit/milling" }
 machinekit-mobile-base-example = { path = "manufacturing/machinekit/examples/mobile-base" }
 machinekit-motion = { path = "manufacturing/machinekit/motion" }
 machinekit-motor-shaft-example = { path = "manufacturing/machinekit/examples" }
@@ -80,6 +81,7 @@ machinekit-panels = { path = "manufacturing/machinekit/panels" }
 machinekit-pendant-native = { path = "manufacturing/machinekit/pendant_virtual" }
 machinekit-picking-station-example = { path = "manufacturing/machinekit/examples/picking-station" }
 machinekit-press-brake-example = { path = "manufacturing/machinekit/examples/press-brake" }
+machinekit-pressbrake = { path = "manufacturing/machinekit/pressbrake" }
 machinekit-process = { path = "manufacturing/machinekit/process" }
 machinekit-robot = { path = "manufacturing/machinekit/robot" }
 machinekit-robot-arm-example = { path = "manufacturing/machinekit/examples/robot-arm" }

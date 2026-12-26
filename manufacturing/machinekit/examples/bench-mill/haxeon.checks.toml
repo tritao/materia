@@ -12,6 +12,7 @@ camkit = { workspace = true }
 casting-shop = { workspace = true }
 cnckit = { workspace = true }
 machinekit = { workspace = true }
+machinekit-milling = { workspace = true }
 machinekit-cnc-router-example = { workspace = true }
 machinekit-testing = { workspace = true }
 manufacturingkit = { workspace = true }

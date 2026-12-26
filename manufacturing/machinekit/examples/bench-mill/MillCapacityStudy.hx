@@ -337,7 +337,7 @@ class MillCapacityStudy {
     }
     extractionPart.close();
     cache.close();
-    var restored = MachineAssembly.decode(a.encode(), registry ?? MachineKitComponents.standard());
+    var restored = MachineAssembly.decode(a.encode(), registry ?? MillingComponents.registry());
     restored.validate();
     check(restored.components().length == a.components().length, "capacity assembly persists");
     MillSpindleIntegrity.checkPayload(a,

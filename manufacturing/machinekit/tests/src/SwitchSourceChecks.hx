@@ -92,7 +92,7 @@ class SwitchSourceChecks {
     check(saved.schemaVersion == MachineAssembly.SCHEMA_VERSION && nestedSources != null && nestedSources.length == 1,
       "Current machine descriptions retain the nested physical switch source");
     owner(AssemblyPreview.scene(assembly, "switch-source"));
-    var rebuilt = MachineAssembly.decode(assembly.encode());
+    var rebuilt = MachineAssembly.decode(assembly.encode(), machinekit.pressbrake.PressBrakeComponents.registry());
     check(rebuilt.encode() == assembly.encode(), "The current source/wire format round trips exactly");
     owner(SceneArtifact.decode(SceneArtifact.encode(AssemblyPreview.scene(rebuilt, "switch-source"))));
     rejected(() -> {

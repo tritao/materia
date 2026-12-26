@@ -1,6 +1,5 @@
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
-import machinekit.component.MachineKitComponents;
 import machinekit.milling.MillFrameLayout;
 import machinekit.structural.FoundationIntegrity;
 import materia.assembly.AssemblyFrames as F;
@@ -275,7 +274,8 @@ class MillFrameChecks {
       var anchor = requirePose(poses, 'base/column$id');
       check(tip < layout.railPlane && tip > anchor.z, "actual clamp screw engages the declared embedded anchor");
     }
-    var restored:MachineAssembly = MachineAssembly.decode(frame.encode(), MachineKitComponents.standard());
+    var restored:MachineAssembly = MachineAssembly.decode(frame.encode(),
+      machinekit.milling.MillingComponents.registry());
     restored.validate();
     check(restored.components().length == frame.components().length, "frame recipe roundtrip preserves parts");
     var restoredPoses:Map<String, AssemblyFrame> = restored.solvedPoses();

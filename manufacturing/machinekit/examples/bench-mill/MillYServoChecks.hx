@@ -197,7 +197,7 @@ class MillYServoChecks {
     for (item in service.errors()) println("service: " + item.code + " " + item.message);
     service.require();
     println("Full-stroke XY/XYZ and motor extraction passed");
-    var restored = MachineAssembly.decode(stage.encode(), MachineKitComponents.standard());
+    var restored = MachineAssembly.decode(stage.encode(), MillingComponents.registry());
     restored.validate();
     check(restored.components().filter(m -> m.id == "motorY")[0].component.designation == l.yMotor.designation,
       "Selected motor survives save");

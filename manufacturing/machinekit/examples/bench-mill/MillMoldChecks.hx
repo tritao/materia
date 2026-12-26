@@ -318,7 +318,8 @@ class MillMoldChecks {
       }
     }
     var savedAssembly = CastingMoldCad.assembly(p).encode();
-    var restoredAssembly = machinekit.assembly.MachineAssembly.decode(savedAssembly);
+    var restoredAssembly = machinekit.assembly.MachineAssembly.decode(savedAssembly,
+      machinekit.milling.MillingComponents.registry());
     restoredAssembly.validate();
     check(restoredAssembly.encode() == savedAssembly, "full hardware assembly round-trips within connector limits");
     var unknown = "";

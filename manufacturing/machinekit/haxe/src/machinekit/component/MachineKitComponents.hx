@@ -15,14 +15,12 @@ class MachineKitComponents {
     registry.register(machinekit.fluid.FluidCylinderRod.recipeType());
     registry.register(machinekit.fluid.FluidManifold.recipeType());
     machinekit.hydraulic.HydraulicComponents.register(registry);
-    machinekit.milling.MillingComponents.register(registry);
     registry.register(machinekit.cover.WayCoverSection.recipeType());
     registry.register(machinekit.cover.WayCoverMount.recipeType());
     registry.register(machinekit.enclosure.EnclosurePanel.recipeType());
     registry.register(machinekit.enclosure.EnclosureCutPanel.cutRecipeType());
     registry.register(machinekit.enclosure.TrayClamp.recipeType());
     machinekit.hobbing.HobbingComponents.register(registry);
-    machinekit.pressbrake.PressBrakeComponents.register(registry);
     machinekit.printing.PrintingComponents.register(registry);
     machinekit.foam.FoamComponents.register(registry);
     machinekit.power.PowerComponents.register(registry);

@@ -15,8 +15,10 @@ machinekit-bench-mill-example = { workspace = true }
 machinekit-cnc-router-example = { workspace = true }
 machinekit-foam-cutter-example = { workspace = true }
 machinekit-machine-tending-example = { workspace = true }
+machinekit-milling = { workspace = true }
 machinekit-motion = { workspace = true }
 machinekit-press-brake-example = { workspace = true }
+machinekit-pressbrake = { workspace = true }
 machinekit-robot-arm-example = { workspace = true }
 materialkit = { workspace = true }
 processkit = { workspace = true }

@@ -3,7 +3,6 @@ import cadkit.modeling.Part;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import machinekit.component.MachineComponent;
-import machinekit.component.MachineKitComponents;
 import machinekit.milling.*;
 import machinekit.power.AcMains.AcMainsSystem;
 import materia.assembly.AssemblyFrames as F;
@@ -236,7 +235,7 @@ class DrillTapStudy {
       lift.close();
     }
     posed.close();
-    var registry = MachineKitComponents.standard();
+    var registry = MillingComponents.registry();
     registry.register(DrillTapToolPart.recipeType());
     var poses:Map<String, AssemblyFrame> = a.solvedPoses();
     // Z drive on BK25/BF25 (DT3b): the screw's datums meet the audited support seats, the coupling grips shaft and

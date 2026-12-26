@@ -8,3 +8,4 @@ name = "machinekit-local-spindle-catalog"
 
 [dependencies]
 machinekit = { workspace = true }
+machinekit-milling = { workspace = true }

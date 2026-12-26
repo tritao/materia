@@ -7,6 +7,8 @@ name = "materia-docs-components"
 [dependencies]
 haxeon-editor = { workspace = true }
 machinekit = { workspace = true }
+machinekit-milling = { workspace = true }
+machinekit-pressbrake = { workspace = true }
 
 [format]
 indent = "spaces"

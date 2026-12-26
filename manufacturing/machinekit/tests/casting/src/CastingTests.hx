@@ -73,7 +73,7 @@ class CastingTests {
     near(shape.volume(), 200 * 180 * 100 - 120 * 100 * 60, 1e-5, "core removes only its own volume");
     near(casting.castingByWeight().kg, shape.volume() * 1e-9 * 2400, 1e-9, "casting mass uses shared density");
     shape.close();
-    var registry = MachineKitComponents.standard();
+    var registry = machinekit.milling.MillingComponents.registry();
     var parts:Array<MachineComponent> = [
       casting,
       new CastInsert(new ComponentValues().setToken("role", "generic-mount")),
