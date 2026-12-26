@@ -61,8 +61,6 @@ jobs:
         run: python3 -B tools/check-made-parts.py
       - name: Check immediate geometry calls against the baseline
         run: python3 -B tools/check-immediate-geometry.py
-      - name: Run immediate geometry guardrail unit tests
-        run: python3 -B -m unittest tools/test_check_immediate_geometry.py
       - name: Check that production code does not unwrap
         run: python3 -B tools/check-library-unwrap.py
       - name: Check that every Haxeon manifest is covered by CI
@@ -72,6 +70,14 @@ jobs:
         run: git submodule update --init --depth 1 haxeon
       - name: Check RobotKit package boundaries
         run: python3 -B tools/check-robotkit-packages.py
+      - name: Run repository guardrail unit tests
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest tools/test_check_immediate_geometry.py
+          python3 -B -m unittest tools/test_check_made_parts.py
+          python3 -B -m unittest tools/test_check_library_unwrap.py
+          python3 -B -m unittest tools/test_check_manifest_coverage.py
+          python3 -B -m unittest tools/test_check_robotkit_packages.py
       - name: Check project-source dependencies
         run: python3 -B app/tools/check-project-source-dependencies.py
 

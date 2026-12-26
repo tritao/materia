@@ -34,18 +34,18 @@ EXCLUDED_PARTS = {'build', 'out', 'vendor', 'node_modules', '.git', 'tests'}
 CHECKS = re.compile(r'(?:Checks|Tests)\.hx$')
 
 
-def sources():
-    for path in sorted(ROOT.rglob('*.hx')):
-        relative = path.relative_to(ROOT)
+def sources(root: Path = ROOT):
+    for path in sorted(root.rglob('*.hx')):
+        relative = path.relative_to(root)
         if relative.parts[0] in EXCLUDED_TOP or relative.as_posix().startswith(EXCLUDED_PREFIXES) or EXCLUDED_PARTS & set(relative.parts) or CHECKS.search(relative.name):
             continue
         yield relative.as_posix(), path.read_text(errors='ignore')
 
 
-def classify():
+def classify(root: Path = ROOT):
     """Each class overriding `geometry` without recording (`<file>:<class>`), as 'made', 'unmarked' or 'bought'."""
     blocks, named, recipes = {}, {}, {}
-    for path, text in sources():
+    for path, text in sources(root):
         for procured in PROCURED.finditer(text):
             starts = [m.start() for m in RECIPE.finditer(text, 0, procured.start())]
             if not starts:
@@ -90,30 +90,35 @@ def classify():
     return result
 
 
-def main():
-    kinds = classify()
+def main(argv: list[str] | None = None, root: Path = ROOT, baseline_path: Path | None = None) -> int:
+    args = sys.argv[1:] if argv is None else argv
+    baseline_file = baseline_path if baseline_path is not None else (root / 'tools' / 'made-parts-baseline.json')
+    kinds = classify(root)
     left = {path: kind for path, kind in kinds.items() if kind != 'bought'}
-    if '--list' in sys.argv:
+    if '--list' in args:
         for path, kind in sorted(kinds.items()):
             print(f'{kind:9} {path}')
-    if '--write' in sys.argv:
-        BASELINE.write_text(json.dumps(left, indent=1, sort_keys=True) + '\n')
-        print(f'Wrote {BASELINE.relative_to(ROOT)}: {len(left)} classes')
-        return
-    baseline = json.loads(BASELINE.read_text())
+    if '--write' in args:
+        baseline_file.parent.mkdir(parents=True, exist_ok=True)
+        baseline_file.write_text(json.dumps(left, indent=1, sort_keys=True) + '\n')
+        rel = baseline_file.relative_to(root) if baseline_file.is_relative_to(root) else baseline_file
+        print(f'Wrote {rel}: {len(left)} classes')
+        return 0
+    baseline = json.loads(baseline_file.read_text())
     joined = sorted(path for path in left if path not in baseline)
     if joined:
         print('Parts that override geometry without recording must record (made) or state that they are bought:')
         for path in joined:
             print(f'  {path}: {left[path]}')
-        sys.exit(1)
+        return 1
     gone = [path for path in baseline if path not in left]
     if gone:
         print(f'{len(gone)} classes left the list: run with --write to tighten the baseline.')
     made = sum(1 for kind in left.values() if kind == 'made')
     print(f'Made parts not recording: {made} made, {len(left) - made} unmarked; '
           f'{len(kinds) - len(left)} bought (baseline {len(baseline)})')
+    return 0
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())

@@ -22,32 +22,38 @@ ALLOWED = {
 }
 
 
-def counts():
+def counts(root: Path = ROOT) -> dict[str, int]:
     result = {}
-    for path in sorted(path for kit in KITS for path in (ROOT / kit).rglob('*.hx')):
-        relative = path.relative_to(ROOT)
-        if EXCLUDED_PARTS & set(relative.parts):
+    for kit in KITS:
+        kit_dir = root / kit
+        if not kit_dir.exists():
             continue
-        found = len(UNWRAP.findall(path.read_text(encoding='utf-8')))
-        if found:
-            result[relative.as_posix()] = found
+        for path in sorted(kit_dir.rglob('*.hx')):
+            relative = path.relative_to(root)
+            if EXCLUDED_PARTS & set(relative.parts):
+                continue
+            found = len(UNWRAP.findall(path.read_text(encoding='utf-8')))
+            if found:
+                result[relative.as_posix()] = found
     return result
 
 
-def main():
-    current = counts()
-    grown = [f'{path}: {count} (ceiling {ALLOWED.get(path, 0)})' for path, count in current.items()
-             if count > ALLOWED.get(path, 0)]
+def main(root: Path = ROOT, allowed: dict[str, int] | None = None) -> int:
+    ceilings = ALLOWED if allowed is None else allowed
+    current = counts(root)
+    grown = [f'{path}: {count} (ceiling {ceilings.get(path, 0)})' for path, count in current.items()
+             if count > ceilings.get(path, 0)]
     if grown:
         print('Library code must not panic with .unwrap(); return the Result, or handle its Err:')
         for line in grown:
             print('  ' + line)
-        sys.exit(1)
-    for path, ceiling in ALLOWED.items():
+        return 1
+    for path, ceiling in ceilings.items():
         if current.get(path, 0) < ceiling:
             print(f'{path} has {current.get(path, 0)} left: lower its ceiling of {ceiling}.')
-    print(f'Library .unwrap() calls: {sum(current.values())} in {len(current)} files (ceiling {sum(ALLOWED.values())})')
+    print(f'Library .unwrap() calls: {sum(current.values())} in {len(current)} files (ceiling {sum(ceilings.values())})')
+    return 0
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())

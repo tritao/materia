@@ -28,14 +28,14 @@ EXEMPT = {
 }
 
 
-def tracked_manifests():
-    out = subprocess.run(['git', 'ls-files'], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+def tracked_manifests(root: Path = ROOT):
+    out = subprocess.run(['git', 'ls-files'], cwd=root, capture_output=True, text=True, check=True).stdout
     found = []
     for path in out.splitlines():
         if not path or path.startswith(IGNORED_PREFIXES) or not MANIFEST_NAME.search(path):
             continue
         try:
-            data = tomllib.loads((ROOT / path).read_text(encoding='utf-8'))
+            data = tomllib.loads((root / path).read_text(encoding='utf-8'))
         except (OSError, tomllib.TOMLDecodeError):
             continue
         if isinstance(data, dict) and 'version' in data and ('entry' in data or 'package' in data):
@@ -43,8 +43,8 @@ def tracked_manifests():
     return sorted(found)
 
 
-def workspace_covered():
-    data = tomllib.loads((ROOT / 'materia.workspace.toml').read_text(encoding='utf-8'))
+def workspace_covered(root: Path = ROOT):
+    data = tomllib.loads((root / 'materia.workspace.toml').read_text(encoding='utf-8'))
     covered = set()
     for dep in data.get('dependencies', {}).values():
         if isinstance(dep, dict) and 'path' in dep:
@@ -56,22 +56,23 @@ def workspace_covered():
     return covered
 
 
-def secondary_manifests():
-    text = (ROOT / '.github/workflows/checks.yml').read_text(encoding='utf-8')
+def secondary_manifests(root: Path = ROOT):
+    text = (root / '.github/workflows/checks.yml').read_text(encoding='utf-8')
     match = re.search(r'manifests=\((.*?)\)', text, re.S)
     if not match:
         raise RuntimeError('Could not locate manifests=(...) array in .github/workflows/checks.yml')
     return {line.strip() for line in match.group(1).splitlines() if line.strip() and not line.strip().startswith('#')}
 
 
-def main():
-    tracked = set(tracked_manifests())
-    ws = workspace_covered()
-    secondary = secondary_manifests()
+def main(root: Path = ROOT, exempt: dict[str, str] | None = None) -> int:
+    exempt_map = EXEMPT if exempt is None else exempt
+    tracked = set(tracked_manifests(root))
+    ws = workspace_covered(root)
+    secondary = secondary_manifests(root)
     covered = ws | secondary
 
-    uncovered = sorted(m for m in tracked if m not in covered and m not in EXEMPT)
-    stale_exempt = sorted(m for m in EXEMPT if m not in tracked or m in covered)
+    uncovered = sorted(m for m in tracked if m not in covered and m not in exempt_map)
+    stale_exempt = sorted(m for m in exempt_map if m not in tracked or m in covered)
     stale_secondary = sorted(m for m in secondary if m not in tracked)
 
     failed = False
@@ -91,11 +92,12 @@ def main():
         for m in stale_exempt:
             print('  ' + m)
     if failed:
-        sys.exit(1)
+        return 1
 
     print(f'Manifest coverage OK: {len(tracked)} tracked manifests '
-          f'({len(tracked & ws)} workspace, {len(tracked & secondary)} secondary, {len(EXEMPT)} exempt)')
+          f'({len(tracked & ws)} workspace, {len(tracked & secondary)} secondary, {len(exempt_map)} exempt)')
+    return 0
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())
