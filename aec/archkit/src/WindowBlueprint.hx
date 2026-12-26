@@ -182,7 +182,12 @@ class WindowBlueprint {
       "width" => Number(params.width, "length"),
       "height" => Number(params.height, "length"),
       "sill" => Number(params.sill, "length"),
-      "wallDepth" => Number(wallDepth, "length")
+      "wallDepth" => Number(wallDepth, "length"),
+      "cutWidth" => Number(params.width, "length"),
+      "cutHeight" => Number(params.height + params.sillThickness, "length"),
+      "cutDepth" => Number(wallDepth + 2.0, "length"),
+      "cutBelow" => Number(params.sillThickness, "length"),
+      "lintelHeight" => Number(params.lintelHeight, "length")
     ];
     if (wallFace != null) openingMeta.set("wallFace", Text(wallFace));
 
@@ -210,6 +215,9 @@ class WindowBlueprint {
       "area" => Number(params.width * 0.001 * params.height * 0.001, "area"),
       "operation" => Text(params.operation),
       "frameWidth" => Number(nominalFrameWidth, "length"),
+      "frameDepth" => Number(params.frameDepth, "length"),
+      "framePosition" => Text(params.framePosition),
+      "setback" => Number(params.setback, "length"),
       "frameFinish" => Text(params.frameFinish),
       "mullions" => Number(mullionCount, ""),
       "transoms" => Number(transomCount, ""),
@@ -242,10 +250,45 @@ class WindowBlueprint {
       "role" => Text("frame")
     ]);
 
+    final totalArea = params.width * params.height;
+    final glazingAreaMm2 = clearWidth * clearHeight;
+    final frameFraction = totalArea > 0.0 ? Math.max(0.0, 1.0 - glazingAreaMm2 / totalArea) : 1.0;
+    final thermalFacet = new BlueprintFacet("archkit.thermal", [
+      "uValue" => Number(thermalUValue(params.frameFinish, params.operation), ""),
+      "glazingType" => Text("double-low-e"),
+      "gValue" => Number(0.50, ""),
+      "glazingArea" => Number(glazingAreaMm2 * 1e-6, "area"),
+      "frameFraction" => Number(frameFraction, "")
+    ]);
+
+    final ifcFacet = new BlueprintFacet("archkit.ifc", [
+      "entity" => Text("IfcWindow"),
+      "predefinedType" => Text("WINDOW"),
+      "partitioningType" => Text(ifcPartitioningType(mullionCount, transomCount, params.operation)),
+      "operation" => Text(params.operation),
+      "overallWidth" => Number(params.width, "length"),
+      "overallHeight" => Number(params.height, "length")
+    ]);
+
+    final supplyFacet = new BlueprintFacet("archkit.supply", [
+      "category" => Text("window"),
+      "nominalSize" => Text('${Math.round(params.width)}x${Math.round(params.height)}'),
+      "width" => Number(params.width, "length"),
+      "height" => Number(params.height, "length"),
+      "finish" => Text(params.frameFinish),
+      "operation" => Text(params.operation),
+      "paneCount" => Number(opening.paneCount(), ""),
+      "unit" => Text("un"),
+      "quantity" => Number(1.0, "")
+    ]);
+
     return Ok(new Blueprint(ID, VERSION, FeatureGraph(features), ports, [
       scheduleFacet,
       wallFitFacet,
-      materialFacet
+      materialFacet,
+      thermalFacet,
+      ifcFacet,
+      supplyFacet
     ], findings));
   }
 
@@ -304,6 +347,7 @@ class WindowBlueprint {
       "x" => Number(x, "length"),
       "y" => Number(y, "length"),
       "z" => Number(z, "length"),
+      "align" => List([Text("min"), Text("min"), Text("min")]),
       "ox" => Number(ox, "length"),
       "oy" => Number(oy, "length"),
       "oz" => Number(oz, "length")
@@ -316,10 +360,36 @@ class WindowBlueprint {
       "x" => Number(x, "length"),
       "y" => Number(y, "length"),
       "z" => Number(z, "length"),
+      "align" => List([Text("min"), Text("min"), Text("min")]),
       "ox" => Number(ox, "length"),
       "oy" => Number(oy, "length"),
       "oz" => Number(oz, "length")
     ]);
+
+  static function thermalUValue(finish:String, operation:String):Float {
+    final base = switch finish {
+      case "timber": 1.3;
+      case "white", "black": 1.4;
+      case "aluminium": 1.6;
+      default: 1.5;
+    };
+    final delta = switch operation {
+      case "sliding": 0.15;
+      case "casement", "tilt-and-turn": 0.05;
+      default: 0.0;
+    };
+    return base + delta;
+  }
+
+  static function ifcPartitioningType(mullions:Int, transoms:Int, operation:String):String {
+    if (operation == "sliding") return "DOUBLE_PANEL_VERTICAL";
+    if (mullions == 0 && transoms == 0) return "SINGLE_PANEL";
+    if (mullions == 1 && transoms == 0) return "DOUBLE_PANEL_VERTICAL";
+    if (mullions == 0 && transoms == 1) return "DOUBLE_PANEL_HORIZONTAL";
+    if (mullions == 2 && transoms == 0) return "TRIPLE_PANEL_VERTICAL";
+    if (mullions == 0 && transoms == 2) return "TRIPLE_PANEL_HORIZONTAL";
+    return "USERDEFINED";
+  }
 
   static function materialId(finish:String):String return switch finish {
     case "aluminium": "aluminium";
