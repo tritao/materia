@@ -9,14 +9,17 @@ single time and describes each one's public API in Haxeon's own JSON model
 declares `internal`) and turns it into compact JSON for the site (docs/site/scripts/sync.mjs
 renders it), writing types as Haxeon's own reference does: by their short names.
 
-    docs/api/generate.py          rewrite docs/api/data/
-    docs/api/generate.py --check  fail if docs/api/data/ is stale
+    docs/api/generate.py                    rewrite docs/api/data/
+    docs/api/generate.py --check            fail if docs/api/data/ is stale
+    docs/api/generate.py --kit cadkit       rewrite only docs/api/data/cadkit.json
+    docs/api/generate.py --kit cadkit --check
 
 Set HAXEON to another haxeon command than this checkout's haxeon/scripts/haxeon, and
 MATERIA_API_SOURCE to a clean checkout (git worktree add --detach DIR HEAD) to generate from
 committed sources only.
 """
 
+import argparse
 import json
 import os
 import subprocess
@@ -301,34 +304,61 @@ def convert(kit, models):
     }
 
 
-def generate():
-    grouped = sorted(kits().items())
-    models = describe(sorted({directory for _, directories in grouped for directory in directories}))
+def generate(grouped):
+    ordered = sorted(grouped.items())
+    models = describe(sorted({directory for _, directories in ordered for directory in directories}))
     outputs = {}
-    for kit, directories in grouped:
+    for kit, directories in ordered:
         data = convert(kit, [(directory, models[directory]) for directory in directories])
         if data["packages"]:
             outputs[kit + ".json"] = json.dumps(data, indent=1, ensure_ascii=False, sort_keys=False) + "\n"
     return outputs
 
 
-def main():
-    check = "--check" in sys.argv[1:]
-    outputs = generate()
+def parse_args(argv):
+    parser = argparse.ArgumentParser(description="Generate or verify per-kit API reference JSON under docs/api/data/.")
+    parser.add_argument("--check", action="store_true", help="fail if selected docs/api/data/*.json files are stale")
+    parser.add_argument("--kit", action="append", metavar="NAME[,NAME]",
+                        help="limit check or generation to these kit name(s); repeatable or comma-separated")
+    return parser.parse_args(argv)
+
+
+def main(argv=None):
+    options = parse_args(sys.argv[1:] if argv is None else argv)
+    all_kits = kits()
+    selected = [name.strip() for raw in (options.kit or []) for name in raw.split(",") if name.strip()]
+    if options.kit is not None and not selected:
+        print("--kit requires at least one kit name", file=sys.stderr)
+        return 2
+    if selected:
+        unknown = [name for name in selected if name not in all_kits]
+        if unknown:
+            print("Unknown kit(s): " + ", ".join(unknown) + "; available: " + ", ".join(sorted(all_kits)),
+                  file=sys.stderr)
+            return 2
+        grouped = {name: all_kits[name] for name in sorted(set(selected))}
+    else:
+        grouped = all_kits
+
+    outputs = generate(grouped)
     existing = set(os.listdir(DATA)) if os.path.isdir(DATA) else set()
     stale = sorted(name for name, text in outputs.items()
                    if not os.path.exists(os.path.join(DATA, name)) or open(os.path.join(DATA, name), encoding="utf-8").read() != text)
-    stale += sorted(name for name in existing - set(outputs) if name.endswith(".json"))
-    if check:
+    if not selected:
+        stale += sorted(name for name in existing - set(outputs) if name.endswith(".json"))
+    if options.check:
         if stale:
-            print("docs/api/data is stale (run docs/api/generate.py): " + ", ".join(stale), file=sys.stderr)
+            hint = "docs/api/generate.py" + ("" if not selected else " " + " ".join(f"--kit {k}" for k in sorted(grouped)))
+            print(f"docs/api/data is stale (run {hint}): " + ", ".join(stale), file=sys.stderr)
             return 1
-        print(f"docs/api/data is current ({len(outputs)} kits)")
+        scope = f"{len(outputs)} kits" if not selected else f"{len(outputs)} kit(s): {', '.join(sorted(grouped))}"
+        print(f"docs/api/data is current ({scope})")
         return 0
     os.makedirs(DATA, exist_ok=True)
-    for name in existing - set(outputs):
-        if name.endswith(".json"):
-            os.remove(os.path.join(DATA, name))
+    if not selected:
+        for name in existing - set(outputs):
+            if name.endswith(".json"):
+                os.remove(os.path.join(DATA, name))
     for name, text in outputs.items():
         with open(os.path.join(DATA, name), "w", encoding="utf-8") as handle:
             handle.write(text)
