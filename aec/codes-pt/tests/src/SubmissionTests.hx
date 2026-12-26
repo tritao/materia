@@ -5,7 +5,40 @@ import codes.pt.SubmissionDetails;
 import projectkit.authoring.DocumentVariant;
 import std.test.Expect;
 
-final submitted = Embed.text("../../../framingkit/examples/housing-t2-m3.hxon");
+function withSheets(raw:String):String {
+  final sheets =
+    '
+  elevation "Terrace" #f5 { from = "south" }
+  sheet "Ground floor" #s1 {
+    number = "A101"
+    discipline = "architecture"
+    viewport "Ground floor" #v1 { view = "10" scale = 50 x = 20mm y = 20mm }
+  }
+  sheet "Elevations" #s2 {
+    number = "A201"
+    discipline = "architecture"
+    viewport "Terrace" #v2 { view = "f5" scale = 100 x = 20mm y = 20mm }
+  }
+  sheet "Rainwater coordination study" #s3 {
+    number = "E101"
+    discipline = "rainwater"
+    viewport "Ground floor" #v3 { view = "10" scale = 100 x = 20mm y = 20mm }
+  }
+  sheet "Telecom coordination study" #s4 {
+    number = "T101"
+    discipline = "telecom"
+    viewport "Ground floor" #v4 { view = "10" scale = 100 x = 20mm y = 20mm }
+  }
+';
+  final split = raw.splitOnceLast("}") ?? throw new Exception("Expected closing brace");
+  return split.before + sheets + "}\n";
+}
+
+function submittedT2():String return withSheets(DocumentVariant.open("../../framingkit/examples/housing-t2.hxon")
+  .unwrap());
+
+function submittedT3():String return withSheets(DocumentVariant.open("../../framingkit/examples/housing-t3.hxon")
+  .unwrap());
 
 function submission(text:String, details:String):Submission
   return Submission.create(Plan.load(text).unwrap(), SubmissionDetails.parse(details).unwrap()).unwrap();
@@ -25,20 +58,21 @@ function state(pack:Submission, folder:String, name:String):String {
 }
 
 @:test function drawingsAreInPortuguese():Void {
+  final submitted = submittedT2();
   final pack = submission(submitted, "");
   var sheets = 0;
   for (s in Specialty.all) sheets += pack.drawings(s).unwrap().length;
   Expect.equal(sheets, Plan.load(submitted).unwrap().binding.value.sheet.length);
   pack.checklist().unwrap();
   Expect.equal(pack.untranslated().join("; "), "");
-  final change = Embed.text("../../../framingkit/examples/housing-t3.hxon");
-  final larger = submission(DocumentVariant.compose(change, submitted).unwrap(), "");
+  final larger = submission(submittedT3(), "");
   for (s in Specialty.all) larger.drawings(s).unwrap();
   larger.checklist().unwrap();
   Expect.equal(larger.untranslated().join("; "), "");
 }
 
 @:test function draftsKeepBlanksAndNames():Void {
+  final submitted = submittedT2();
   final empty = submission(submitted, "").drafts().unwrap();
   Expect.that(!empty.exists(d -> !d.text.contains("____") || !d.text.contains("RASCUNHO")));
   final drafts = submission(submitted, "requerente = R. Exemplo\nautor.telecom = T. Exemplo").drafts().unwrap();
@@ -48,13 +82,14 @@ function state(pack:Submission, folder:String, name:String):String {
 }
 
 @:test function checklistFollowsTheModel():Void {
+  final submitted = submittedT2();
   final pack = submission(submitted, "");
   Expect.equal(state(pack, "01-arquitetura", "Plantas"), "Falta preencher a legenda e assinar");
   Expect.equal(state(pack, "02-estabilidade", "Projeto"), "Em falta");
   final titled = "requerente = R\nlocal = L\ndata = D\nautor.architecture = A";
   Expect.equal(state(submission(submitted, titled), "01-arquitetura", "Plantas"), "Falta assinar");
   // The law takes 1:50 or 1:100.
-  final scaled = submitted.replace('view = "f5"\n      scale = 100', 'view = "f5"\n      scale = 90');
+  final scaled = submitted.replace('view = "f5" scale = 100', 'view = "f5" scale = 90');
   Expect.that(scaled != submitted);
   Expect.equal(state(submission(scaled, ""), "01-arquitetura", "Alçados"), "Corrigir a escala 1:90");
   final factory = submitted.replace('discipline = "rainwater"', 'discipline = "workshop"');

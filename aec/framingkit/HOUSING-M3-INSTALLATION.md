@@ -2,7 +2,7 @@
 
 C01 is archived. The [D01 exterior floor study](HOUSING-M3-OUTDOORS.md) updates the editable house and adds a membrane at both doors.
 
-[Generate the interactive sections](#reproduce-the-review) · [Editable house](examples/housing-t2-m3.hxon) · [Part register](examples/housing-m3-c01-parts.csv) · [IFC checks](examples/housing-m3-c01-check.csv)
+[Generate the interactive sections](#reproduce-the-review) · [Editable house](examples/housing-t2.hxon) · [Part register](examples/housing-m3-c01-parts.csv) · [IFC checks](examples/housing-m3-c01-check.csv)
 
 **For coordination only.** C01 adds trial components to the seven exterior openings in [B01](HOUSING-M3-ENVELOPE.md). All profiles, spacing and materials are study assumptions. The four internal doors retain their original details. No supplier, fastener or load capacity has been selected.
 
@@ -31,7 +31,7 @@ The installation register is a separate enquiry list. The B01 owner-assembly all
 Use the [M3 export workflow](HOUSING-M3.md#regenerate) with the current editable house, a fresh output directory and matching frame.ifc and openings.csv files. The older base checkout needs the documented compiler compatibility guards. From the Materia root run
 
 ```sh
-house="$PWD/aec/framingkit/examples/housing-t2-m3.hxon"
+house="$PWD/aec/framingkit/examples/housing-t2.hxon"
 "$hx" run --project aec/framingkit/examples -- --installation "$house" > "$out/parts.csv"
 python3 aec/archkit/ifc/tools/m3_installation.py "$out" "$out/installation"
 python3 aec/archkit/ifc/tools/m3_envelope.py "$out/frame.ifc" "$out/openings.csv" "$out/envelope"

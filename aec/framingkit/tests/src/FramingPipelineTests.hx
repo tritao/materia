@@ -5,7 +5,7 @@ import framingkit.authoring.FramingPipeline;
 import std.test.Expect;
 
 final presetWallSource = Embed.text("../../examples/wall-assemblies.hxon");
-final cleanHousePath = "../examples/housing-t2-clean.hxon";
+final canonicalHousePath = "../examples/housing-t2.hxon";
 
 @:test function pureArchkitHasNoHiddenGlobalFramingHooks():Void {
   // Without an explicit FramingExtension, steel assembly presets fail deterministically instead of
@@ -22,16 +22,16 @@ final cleanHousePath = "../examples/housing-t2-clean.hxon";
 }
 
 @:test function explicitFramingPipelineRunsBuildingFramingAndMepStages():Void {
-  final plan = FramingPipeline.loadFile(cleanHousePath).unwrap();
+  final plan = FramingPipeline.loadFile(canonicalHousePath).unwrap();
   final result = FramingPipeline.run(plan).unwrap();
   Expect.that(result.plan.framing != null);
   Expect.that(result.framing.walls.length > 0);
   Expect.that(result.routes.segments.length > 0);
   Expect.equal(result.clashes.length, 0);
 
-  // Pure Plan.loadFile on the same clean house (Custom steel assemblies) still works without framing,
+  // Pure Plan.loadFile on the same canonical house (Custom steel assemblies) still works without framing,
   // and passing FramingAuthoring.extension() explicitly routes MEP intent on demand.
-  final purePlan = Plan.loadFile(cleanHousePath).unwrap();
+  final purePlan = Plan.loadFile(canonicalHousePath).unwrap();
   Expect.that(purePlan.framing == null);
   final routedSegments = ServiceLayout.resolve(purePlan, FramingAuthoring.extension()).unwrap();
   Expect.equal(routedSegments.length, result.routes.segments.length);

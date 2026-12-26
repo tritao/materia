@@ -4,15 +4,21 @@ import std.schema.Schema;
 import std.test.Expect;
 
 final estateSource = Embed.text("../../examples/plot-two-houses-warehouse.hxon");
-final houseSource = Embed.text("../../../framingkit/examples/housing-t2-m3.hxon");
+final kitSource = Embed.text("../../../archkit/examples/kits/casa-patio-lgs.hxon");
+final t2PlanSource = Embed.text("../../../framingkit/examples/kits/casa-patio-t2-plan.hxon");
+final t1Source = Embed.text("../../../framingkit/examples/housing-t1.hxon");
+final t2Source = Embed.text("../../../framingkit/examples/housing-t2.hxon");
 final zRoofShared = Embed.text("../../../framingkit/examples/housing-z-roof.hxon");
-final zRoofSource = Embed.text("../../../framingkit/examples/housing-t2-m3-z-roof.hxon");
+final zRoofSource = Embed.text("../../../framingkit/examples/housing-t2-z-roof.hxon");
 final warehouseSource = Embed.text("../../examples/warehouse-500.hxon");
 
 function exampleLoader(path:String):Result<String, String> return switch path {
-  case "../../framingkit/examples/housing-t2-m3.hxon" | "housing-t2-m3.hxon": Ok(houseSource);
+  case "../../framingkit/examples/housing-t1.hxon" | "housing-t1.hxon": Ok(t1Source);
+  case "../../framingkit/examples/housing-t2.hxon" | "housing-t2.hxon": Ok(t2Source);
+  case "../../framingkit/examples/kits/casa-patio-t2-plan.hxon" | "kits/casa-patio-t2-plan.hxon": Ok(t2PlanSource);
+  case "../../archkit/examples/kits/casa-patio-lgs.hxon": Ok(kitSource);
   case "housing-z-roof.hxon": Ok(zRoofShared);
-  case "housing-t2-m3-z-roof.hxon": Ok(zRoofSource);
+  case "housing-t2-z-roof.hxon": Ok(zRoofSource);
   case "warehouse-500.hxon": Ok(warehouseSource);
   default: Err('Unexpected building source $path');
 };
@@ -101,7 +107,7 @@ Site "Excavation Merge" #merge-1 {
     surveyPoint "NW" #p3 { easting = 0m northing = 30m elevation = 1000mm }
   }
   building "House A" #h1 {
-    source = "../../framingkit/examples/housing-t2-m3.hxon"
+    source = "../../framingkit/examples/housing-t2.hxon"
     x = 5m
     y = 8m
     elevation = 1000mm
@@ -111,7 +117,7 @@ Site "Excavation Merge" #merge-1 {
   final two = SiteDocument.loadText(baseSite
     + '
   building "House B" #h2 {
-    source = "../../framingkit/examples/housing-t2-m3.hxon"
+    source = "../../framingkit/examples/housing-t2.hxon"
     x = 17m
     y = 8m
     elevation = 1000mm
@@ -172,7 +178,7 @@ Site #variant-drain {
     }
   }
   building "Z-Roof House" #h-var {
-    source = "housing-t2-m3-z-roof.hxon"
+    source = "housing-t2-z-roof.hxon"
     x = 12m
     y = 6m
     elevation = 1000mm

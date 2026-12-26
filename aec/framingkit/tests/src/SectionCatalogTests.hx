@@ -34,7 +34,7 @@ import framingkit.authoring.FramingPipeline;
 }
 
 @:test function portugueseWallPairsAndPilot():Void {
-  final source = Embed.text("../../examples/housing-t2.hxon");
+  final source = HouseFiles.source("housing-t2.hxon");
   final plan = FramingPipeline.load(source).unwrap();
   final walls = plan.levels[0].walls;
   for (wall in walls) {

@@ -31,7 +31,7 @@ import framingkit.authoring.FramingPipeline;
 }
 
 @:test function sharedPilotLayersSurviveCaptureAndVariants():Void {
-  final plan = FramingPipeline.load(Embed.text("../../examples/housing-t2.hxon")).unwrap();
+  final plan = HouseFiles.load("housing-t2.hxon");
   for (mm in [60, 80, 100]) {
     final variant = AssemblyEdit.edit(plan, "cb3", "Continuous insulation", mm).unwrap();
     final level = variant.levels[0];

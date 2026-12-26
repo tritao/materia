@@ -12,13 +12,8 @@ import framingkit.authoring.MepIntent.MepWaypoint;
 import framingkit.authoring.MepIntent.PipeIntent;
 import framingkit.authoring.MepIntent.RoutingCorridor;
 import framingkit.authoring.MepRouter;
-import projectkit.authoring.DocumentVariant;
 import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
-
-final t2Base = Embed.text("../../examples/housing-t2-m3.hxon");
-final zRoofShared = Embed.text("../../examples/housing-z-roof.hxon");
-final zRoofT2 = Embed.text("../../examples/housing-t2-m3-z-roof.hxon");
 
 /** Two-room steel-framed house with doors, windows, hollow cable skirting, and dropped ceiling. */
 final twoRoomHouse = 'Building "Two-room MEP router test" #1 {
@@ -137,18 +132,7 @@ final twoRoomHouse = 'Building "Two-room MEP router test" #1 {
 }
 ';
 
-function loadZRoofPlan():Plan {
-  final files = [
-    "housing-t2-m3.hxon" => t2Base,
-    "housing-z-roof.hxon" => zRoofShared,
-    "housing-t2-m3-z-roof.hxon" => zRoofT2
-  ];
-  final stacked = DocumentVariant.load("housing-t2-m3-z-roof.hxon", path -> {
-    final text = files.get(path);
-    return text == null ? Err('Missing $path') : Ok(text);
-  }).unwrap() ?? throw new Exception("Expected Z-roof variant");
-  return FramingPipeline.load(stacked.source).unwrap();
-}
+function loadZRoofPlan():Plan return HouseFiles.load("housing-t2-z-roof.hxon");
 
 function assertOrthogonal(run:framingkit.authoring.MepRouter.RoutedRun):Void {
   for (i in 1...run.points.length) {
@@ -446,7 +430,12 @@ function clashSummary(routed:framingkit.authoring.MepRouter.RoutedMep):String
 }
 
 @:test function existingServicePointsObstacleExtractionAndDeterminism():Void {
-  final plan = loadZRoofPlan();
+  final base = HouseFiles.source("housing-t2-z-roof.hxon");
+  final split = base.splitOnceLast("}") ?? throw new Exception("Expected closing brace");
+  final withPoints = split.before
+    + '  servicePoint "Loft west" #lp_west { space = #a1 x = 2500mm y = 3050mm height = 3030mm }\n'
+    + '  servicePoint "Loft east" #lp_east { space = #a1 x = 8500mm y = 3050mm height = 3030mm }\n}\n';
+  final plan = FramingPipeline.load(withPoints).unwrap();
   final framing = new ResolvedFraming(plan.building);
   final extracted = MepRouter.extractObstacles(plan, framing).unwrap();
   Expect.equal(extracted.count(o -> o.role == "girder"), 2);
@@ -456,8 +445,8 @@ function clashSummary(routed:framingkit.authoring.MepRouter.RoutedMep):String
 
   // Existing ServicePoints from the real housing plan resolve cleanly and route deterministically.
   final intent = new MepPlanIntent([
-    MepEndpoint.existing("src_pt", "electrical", "board", "ec134", "West trunk start"),
-    MepEndpoint.existing("dst_pt", "electrical", "appliance", "ec174", "East trunk end", "08")
+    MepEndpoint.existing("src_pt", "electrical", "board", "lp_west", "West trunk start"),
+    MepEndpoint.existing("dst_pt", "electrical", "appliance", "lp_east", "East trunk end", "08")
   ], [
     new CircuitIntent("det_trunk", "electrical", "src_pt", ["dst_pt"], 20.0, LoftTrunk(-230.0, 30.0),
       "Deterministic Z-roof trunk", "08")

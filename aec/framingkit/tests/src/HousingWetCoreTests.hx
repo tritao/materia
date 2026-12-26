@@ -25,8 +25,8 @@ import framingkit.authoring.FramingPipeline;
 }
 
 @:test function wetCoreIsolatesSupplyAndWasteCosts():Void {
-  final base =
-    HousingMeasures.read(FramingPipeline.load(Embed.text("../../examples/housing-t2.hxon")).unwrap()).unwrap();
+  final base = HousingMeasures.read(FramingPipeline.load(Embed.text("../../examples/housing-t2-r1.hxon")
+    .replace("cassetteSpacing = 850mm", "cassetteSpacing = 600mm")).unwrap()).unwrap();
   final wet =
     HousingMeasures.read(FramingPipeline.load(Embed.text("../../examples/housing-t2-wet-core.hxon")).unwrap()).unwrap();
   for (key in base.keys) if (![

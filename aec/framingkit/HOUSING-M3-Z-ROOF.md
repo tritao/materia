@@ -1,6 +1,6 @@
 # Casa Pátio · M3 with a Z purlin roof
 
-[Z roof house](examples/housing-t2-m3-z-roof.hxon) · [Settings for both houses](examples/housing-z-roof.hxon) · [Quantities and costs against M3](examples/housing-m3-z-roof-costs.csv) · [M3 house](examples/housing-t2-m3.hxon) · [Savings review](HOUSING-M3-SAVINGS.md)
+[Z roof house](examples/housing-t2-z-roof.hxon) · [Settings for both houses](examples/housing-z-roof.hxon) · [Quantities and costs against M3](examples/housing-m3-z-roof-costs.csv) · [M3 house](examples/housing-t2.hxon) · [Savings review](HOUSING-M3-SAVINGS.md)
 
 **This roof saves about €5,900 with a hired crew, or €2,100 if the team assembles the frame.** It replaces 604 light roof members with 8 purlin pieces, 2 beams, 6 posts and 12 ceiling carriers. The rooms, walls, panels and roof slope stay the same. An engineer has not checked it.
 
@@ -98,8 +98,8 @@ The service screen finds no clashes in 441 route segments. The only steel overla
 ## Reproduce
 
 ```sh
-base="$PWD/aec/framingkit/examples/housing-t2-m3.hxon"
-house="$PWD/aec/framingkit/examples/housing-t2-m3-z-roof.hxon"
+base="$PWD/aec/framingkit/examples/housing-t2.hxon"
+house="$PWD/aec/framingkit/examples/housing-t2-z-roof.hxon"
 haxeon/scripts/haxeon run --project aec/framingkit/examples -- --costs "$base" "$house"
 haxeon/scripts/haxeon run --project aec/framingkit/examples -- --steel "$house"
 haxeon/scripts/haxeon run --project aec/framingkit/examples -- --package "$house" "$(mktemp -d)"

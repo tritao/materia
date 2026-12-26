@@ -1,6 +1,6 @@
 # Casa Pátio · Walls made in the workshop
 
-[Panel house](examples/housing-t2-m3-panels.hxon) · [Settings for both houses](examples/housing-panels.hxon) · [Panel register](examples/housing-m3-wall-panels.csv) · [Cable register](examples/housing-m3-cables.csv) · [Steel request](PATAIAS-RFQ.md) · [Services request](PATAIAS-SERVICOS.md) · [With the Z purlin roof](examples/housing-t2-m3-workshop.hxon)
+[Panel house](examples/housing-t2-panels.hxon) · [Settings for both houses](examples/housing-panels.hxon) · [Panel register](examples/housing-m3-wall-panels.csv) · [Cable register](examples/housing-m3-cables.csv) · [Steel request](PATAIAS-RFQ.md) · [Services request](PATAIAS-SERVICOS.md) · [With the Z purlin roof](examples/housing-t2-workshop.hxon)
 
 **The walls can arrive as 23 panels with insulation, finish, windows, wool, part of the plasterboard and cables. They all fit an ordinary lorry, and the heaviest is about 800 kg.** The rooms do not change. The extra steel costs about €370 if the team assembles the frame, or €490 with a hired crew. Workshop space, racks and lifting are not priced. An engineer has not checked it.
 
@@ -95,7 +95,7 @@ The posts and rails are C90 sections in one 41 mm layer on the room side. The pi
 
 ## With the Z purlin roof
 
-[One file](examples/housing-t2-m3-workshop.hxon) combines both options. The panels, cables and frames stay the same, and no route clashes.
+[One file](examples/housing-t2-workshop.hxon) combines both options. The panels, cables and frames stay the same, and no route clashes.
 
 | House, budget figures | M3 | Panels only | Panels and Z roof |
 | --- | ---: | ---: | ---: |
@@ -151,8 +151,8 @@ The steel audit has no errors. The service screen finds no clashes in 426 route 
 ## Reproduce
 
 ```sh
-base="$PWD/aec/framingkit/examples/housing-t2-m3.hxon"
-house="$PWD/aec/framingkit/examples/housing-t2-m3-panels.hxon"
+base="$PWD/aec/framingkit/examples/housing-t2.hxon"
+house="$PWD/aec/framingkit/examples/housing-t2-panels.hxon"
 haxeon/scripts/haxeon run --project aec/framingkit/examples -- --costs "$base" "$house"
 haxeon/scripts/haxeon run --project aec/framingkit/examples -- --package "$house" "$(mktemp -d)"
 ```

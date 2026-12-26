@@ -1,6 +1,6 @@
 # Casa Pátio · Electrical and telecom layout
 
-[Editable house](examples/housing-t2-m3.hxon) · [Board schedule](examples/housing-m3-board.csv) · [Cable register](examples/housing-m3-cables.csv) · [Quantities and costs](examples/housing-m3-electrical-costs.csv) · [Request text](PATAIAS-SERVICOS.md) · [Review package](HOUSING-M3-PACKAGE.md)
+[Editable house](examples/housing-t2.hxon) · [Board schedule](examples/housing-m3-board.csv) · [Cable register](examples/housing-m3-cables.csv) · [Quantities and costs](examples/housing-m3-electrical-costs.csv) · [Request text](PATAIAS-SERVICOS.md) · [Review package](HOUSING-M3-PACKAGE.md)
 
 **Every cable now has a route an electrician can price and build: down the walls between the studs, and around the living room, hall and bedrooms in a hollow skirting.** It is a proposal. An electrical designer still has to confirm loads, protection and the telecom rules.
 

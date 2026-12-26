@@ -3,7 +3,7 @@ import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
 
 @:test function terraceChecksOverlapAndFaceContact():Void {
-  final src = Embed.text("../../examples/housing-t2-m3.hxon");
+  final src = HouseFiles.source("housing-t2.hxon");
   function check(text:String):String return DeckRaftReview.csv(FramingPipeline.load(text).unwrap().building);
   Expect.that(!check(src).contains("INTERSECTION"));
   Expect.that(FramingPipeline.load(src.replace("wallGap = 76mm", "wallGap = -1mm")).isErr());
@@ -16,13 +16,13 @@ import framingkit.authoring.FramingPipeline;
   Expect.that(current.contains("f2:derived:surface") && current.contains(",0,CLEAR"));
   final flush = check(original.replace("raftProjection = 200mm", "raftProjection = 174mm"));
   Expect.that(!flush.contains("INTERSECTION"));
-  final touch = check(original.replace('surface = "fa2"\n      drop = 40mm',
-    'surface = "fa2"\n      thickness = 60mm\n      drop = 40mm'));
+  final touch = check(original.replace("surface = #fa2\n      drop = 40mm",
+    "surface = #fa2\n      thickness = 60mm\n      drop = 40mm"));
   Expect.that(!touch.contains("INTERSECTION"));
 }
 
 @:test function outdoorCoursesSlopeAwayFromBothDoors():Void {
-  final src = Embed.text("../../examples/housing-t2-m3.hxon");
+  final src = HouseFiles.source("housing-t2.hxon");
   final building = FramingPipeline.load(src).unwrap().building;
   final decks = building.storeys[0].decks;
   Expect.equal(decks.length, 2);

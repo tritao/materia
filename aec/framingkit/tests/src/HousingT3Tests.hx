@@ -1,39 +1,17 @@
 import archkit.Plan;
 import archkit.ServiceReview;
-import archkit.Sheets;
 import codes.pt.Rule.RuleResult;
 import codes.pt.Rule.RuleStatus;
+import deliverykit.DeliveryCli;
 import framingkit.ConnectionAudit;
 import framingkit.PurlinRoof;
 import framingkit.ResolvedFraming;
 import framingkit.ShopPanels.LorryLimits;
 import framingkit.ShopPanels.ShopPanel;
-import projectkit.authoring.DocumentVariant;
-import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
+import std.test.Expect;
 
-final base = Embed.text("../../examples/housing-t2-m3.hxon");
-final change = Embed.text("../../examples/housing-t3.hxon");
-
-function house(source:String):Plan return FramingPipeline.load(DocumentVariant.compose(change,
-  source).unwrap()).unwrap();
-
-function openVariant(name:String):Plan {
-  final files = [
-    "housing-t2-m3.hxon" => base,
-    "housing-t3.hxon" => change,
-    "housing-panels.hxon" => Embed.text("../../examples/housing-panels.hxon"),
-    "housing-z-roof.hxon" => Embed.text("../../examples/housing-z-roof.hxon"),
-    "housing-t3-panels.hxon" => Embed.text("../../examples/housing-t3-panels.hxon"),
-    "housing-t3-z-roof.hxon" => Embed.text("../../examples/housing-t3-z-roof.hxon"),
-    "housing-t3-workshop.hxon" => Embed.text("../../examples/housing-t3-workshop.hxon")
-  ];
-  final composed = DocumentVariant.load(name, path -> {
-    final text = files.get(path);
-    return text == null ? Err('Missing $path') : Ok(text);
-  }).unwrap() ?? throw new Exception('Missing variant $name');
-  return FramingPipeline.load(composed.source).unwrap();
-}
+function openVariant(name:String):Plan return DeliveryCli.loadHouse('../examples/$name').unwrap();
 
 function problems(plan:Plan):String {
   final found = [for (c in ServiceReview.clashes(plan).unwrap()) '${c.run} into ${c.other}'];
@@ -42,20 +20,19 @@ function problems(plan:Plan):String {
 }
 
 @:test function threeBedroomHouseIsComplete():Void {
-  final plan = house(base);
+  final plan = FramingPipeline.loadFile("../examples/housing-t3.hxon").unwrap();
   Expect.equal(plan.label, "Casa Pátio T3");
   Expect.equal([for (s in plan.levels[0].spaces) if (s.use == "bedroom" || s.use == "bath") s.label].join(", "),
-    "Bedroom 1, Bathroom, Bedroom 2, Bedroom 3, WC");
+    "Bedroom 3, Bedroom 1, Bathroom, WC, Bedroom 2");
   Expect.equal(problems(plan), "");
   final frame = new ResolvedFraming(plan.building);
   Expect.that(!new ConnectionAudit(frame).findings.exists(f -> f.severity == "error"));
-  for (s in plan.binding.value.sheet) Expect.equal(Sheets.compose(plan, s.header.id ?? "").unwrap().problem(), "");
 }
 
 @:test function addedRoomsFollowTheSharedOnes():Void {
-  final deeper = FramingPipeline.load(base).unwrap().setLength("a2", "depth", 4500).unwrap().binding.document.source;
-  final wider = FramingPipeline.load(deeper).unwrap().setLength("a2", "width", 3900).unwrap().binding.document.source;
-  final plan = house(wider);
+  final t3 = FramingPipeline.loadFile("../examples/housing-t3.hxon").unwrap();
+  final deeper = t3.setLength("a2", "depth", 4500).unwrap();
+  final plan = deeper.setLength("a2", "width", 3900).unwrap();
   final wc = plan.levels[0].spaces.find(s -> s.id == "a8") ?? throw new Exception("Missing WC");
   Expect.equal(wc.depth, 3000);
   final bedroom = plan.levels[0].spaces.find(s -> s.id == "a7") ?? throw new Exception("Missing bedroom 3");

@@ -1,6 +1,6 @@
 # Casa Pátio · M3 heating and cooling loads
 
-[Editable house](examples/housing-t2-m3.hxon) · [Roof](HOUSING-M3-ROOF.md) · [Electrical layout](HOUSING-M3-ELECTRICAL.md)
+[Editable house](examples/housing-t2.hxon) · [Roof](HOUSING-M3-ROOF.md) · [Electrical layout](HOUSING-M3-ELECTRICAL.md)
 
 **One small air conditioner per main room is enough.** The house needs about 2.6 kW to stay at 20 °C on a cold night, and 4.4 kW to warm up after standing empty.
 
@@ -49,6 +49,6 @@ The table assumes that the entrance faces south. With the garden door facing eas
 ## Reproduce
 
 ```sh
-house="$PWD/aec/framingkit/examples/housing-t2-m3.hxon"
+house="$PWD/aec/framingkit/examples/housing-t2.hxon"
 haxeon/scripts/haxeon run --project aec/framingkit/examples -- --heat-loads "$house"
 ```

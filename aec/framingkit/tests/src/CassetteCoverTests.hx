@@ -10,7 +10,7 @@ import framingkit.authoring.FramingPipeline;
 function closeCover(a:Float, b:Float):Void Expect.that(Math.abs(a - b) < 0.00001);
 
 @:test function coveredCassetteGeometry():Void {
-  final plan = FramingPipeline.load(Embed.text("../../examples/housing-t2.hxon")).unwrap();
+  final plan = FramingPipeline.load(Embed.text("../../examples/housing-t2-r1.hxon")).unwrap();
   final roof = plan.building.roofs[0];
   final units = RoofCassette.resolve(roof, plan.building);
   final factor = Math.sqrt(1.04);

@@ -1,6 +1,6 @@
 # Casa Pátio · M3 review package
 
-[Editable house](examples/housing-t2-m3.hxon) · [Open decisions](examples/housing-m3-release-review.csv) · [Electrical layout](HOUSING-M3-ELECTRICAL.md) · [Savings](HOUSING-M3-SAVINGS.md)
+[Editable house](examples/housing-t2.hxon) · [Open decisions](examples/housing-m3-release-review.csv) · [Electrical layout](HOUSING-M3-ELECTRICAL.md) · [Savings](HOUSING-M3-SAVINGS.md)
 
 **One command writes the whole set from one model.** Use it for engineering review and quotes. It is not a construction issue until the decisions below are signed.
 
@@ -9,7 +9,7 @@
 Run this after every edit. It reads the house file directly, so it needs no 3D export and cannot use an old one.
 
 ```sh
-house="$PWD/aec/framingkit/examples/housing-t2-m3.hxon"
+house="$PWD/aec/framingkit/examples/housing-t2.hxon"
 haxeon/scripts/haxeon run --project aec/framingkit/examples -- --check "$house"
 ```
 
@@ -17,7 +17,7 @@ It reports service clashes, steel connections, the Portuguese rules and the cost
 
 ```sh
 old=$(mktemp --suffix=.hxon)
-git show HEAD:aec/framingkit/examples/housing-t2-m3.hxon > "$old"
+git show HEAD:aec/framingkit/examples/housing-t2.hxon > "$old"
 haxeon/scripts/haxeon run --project aec/framingkit/examples -- --check "$house" "$old"
 ```
 
@@ -29,10 +29,10 @@ The T1, the T3, the workshop panels and the Z roof share files with this house, 
 
 ```sh
 haxeon/scripts/haxeon run --project aec/framingkit/examples -- --check-all \
-  "$PWD"/aec/framingkit/examples/housing-{t2-m3,t1,t3}*.hxon
+  "$PWD"/aec/framingkit/examples/housing-{t1,t2,t3}*.hxon
 ```
 
-It also fails when a version cannot be read, says why and still checks the others. A new version is included if its file name starts with `housing-t2-m3`, `housing-t1` or `housing-t3`.
+It also fails when a version cannot be read, says why and still checks the others. A new version is included if its file name starts with `housing-t1`, `housing-t2` or `housing-t3`.
 
 ### Canonical clean authoring style
 
@@ -40,18 +40,18 @@ New houses and studies should follow the clean HXON authoring style demonstrated
 
 | File | Scope | Authoring highlights |
 | --- | --- | --- |
-| [housing-t1-clean.hxon](examples/housing-t1-clean.hxon) | T1 (7.2 × 8.4 m, 56 m² usable) | Imports shared `casa-patio-lgs.hxon` kit, native `#id` refs & `#id.field` expressions, face-hosted openings, ADR-006 components, declarative `mepCircuit` / `mepPipe` |
-| [housing-t2-clean.hxon](examples/housing-t2-clean.hxon) | T2 (10.8 × 8.4 m, 85 m² usable) | Composes `casa-patio-lgs.hxon` + [kits/casa-patio-t2-plan.hxon](examples/kits/casa-patio-t2-plan.hxon) with Warren lattice gable roof |
-| [housing-t2-clean-z-roof.hxon](examples/housing-t2-clean-z-roof.hxon) | T2 · Z purlin roof | Replaces lattice cassettes with Z150-2.0 purlins on 2 × IPE160 girders; declarative MEP auto-hops girders with 0 manual bridge waypoints |
-| [housing-t2-clean-workshop.hxon](examples/housing-t2-clean-workshop.hxon) | T2 · Workshop panels & Z roof | Adds 5 lorry-safe `panelBreak` splits (23 shop panels) on top of the shared T2 plan and Z-purlin roof |
-| [housing-t3-clean.hxon](examples/housing-t3-clean.hxon) | T3 (12.3 × 8.4 m, 96 m² usable) | Standalone T3 with second WC (RGEU art. 68), Bedroom 3 off Living, and 3 × `1200×1400` bedroom windows |
+| [housing-t1.hxon](examples/housing-t1.hxon) | T1 (7.2 × 8.4 m, 56 m² usable) | Imports shared `casa-patio-lgs.hxon` kit, native `#id` refs & `#id.field` expressions, face-hosted openings, ADR-006 components, declarative `mepCircuit` / `mepPipe` |
+| [housing-t2.hxon](examples/housing-t2.hxon) | T2 (10.8 × 8.4 m, 85 m² usable) | Composes `casa-patio-lgs.hxon` + [kits/casa-patio-t2-plan.hxon](examples/kits/casa-patio-t2-plan.hxon) with Warren lattice gable roof |
+| [housing-t2-z-roof.hxon](examples/housing-t2-z-roof.hxon) | T2 · Z purlin roof | Replaces lattice cassettes with Z150-2.0 purlins on 2 × IPE160 girders; declarative MEP auto-hops girders with 0 manual bridge waypoints |
+| [housing-t2-workshop.hxon](examples/housing-t2-workshop.hxon) | T2 · Workshop panels & Z roof | Adds 5 lorry-safe `panelBreak` splits (23 shop panels) on top of the shared T2 plan and Z-purlin roof |
+| [housing-t3.hxon](examples/housing-t3.hxon) | T3 (12.3 × 8.4 m, 96 m² usable) | Standalone T3 with second WC (RGEU art. 68), Bedroom 3 off Living, and 3 × `1200×1400` bedroom windows |
 
 Verify all canonical clean houses and variants with:
 
 ```sh
 haxeon/scripts/haxeon run --project aec/framingkit/examples -- --check-all \
-  housing-t1-clean.hxon housing-t2-clean.hxon housing-t3-clean.hxon \
-  housing-t2-clean-z-roof.hxon housing-t2-clean-workshop.hxon
+  housing-t1.hxon housing-t2.hxon housing-t3.hxon \
+  housing-t2-z-roof.hxon housing-t2-workshop.hxon
 ```
 
 ## Change a room
@@ -106,7 +106,7 @@ It also comes with [workshop panels](HOUSING-M3-PANELS.md#the-three-bedroom-hous
 Run from the Materia root. PDF export needs `uv`.
 
 ```sh
-house="$PWD/aec/framingkit/examples/housing-t2-m3.hxon"
+house="$PWD/aec/framingkit/examples/housing-t2.hxon"
 out="$PWD/aec/framingkit/build/housing/package"
 haxeon/scripts/haxeon run --project aec/framingkit/examples -- --package "$house" "$out"
 cp aec/framingkit/examples/housing-m3-release-review.csv "$out/open-decisions.csv"

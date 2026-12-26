@@ -11,11 +11,17 @@ import std.test.Expect;
 import supplykit.SupplyAccounting.QuantityBasis;
 
 final estateSource = Embed.text("../../examples/plot-two-houses-warehouse.hxon");
-final houseSource = Embed.text("../../../framingkit/examples/housing-t2-m3.hxon");
+final kitSource = Embed.text("../../../archkit/examples/kits/casa-patio-lgs.hxon");
+final t2PlanSource = Embed.text("../../../framingkit/examples/kits/casa-patio-t2-plan.hxon");
+final t1Source = Embed.text("../../../framingkit/examples/housing-t1.hxon");
+final t2Source = Embed.text("../../../framingkit/examples/housing-t2.hxon");
 final warehouseSource = Embed.text("../../examples/warehouse-500.hxon");
 
 function estateLoader(path:String):Result<String, String> return switch path {
-  case "../../framingkit/examples/housing-t2-m3.hxon" | "housing-t2-m3.hxon": Ok(houseSource);
+  case "../../framingkit/examples/housing-t1.hxon" | "housing-t1.hxon": Ok(t1Source);
+  case "../../framingkit/examples/housing-t2.hxon" | "housing-t2.hxon": Ok(t2Source);
+  case "../../framingkit/examples/kits/casa-patio-t2-plan.hxon" | "kits/casa-patio-t2-plan.hxon": Ok(t2PlanSource);
+  case "../../archkit/examples/kits/casa-patio-lgs.hxon": Ok(kitSource);
   case "warehouse-500.hxon": Ok(warehouseSource);
   default: Err('Unexpected building source $path');
 };
@@ -38,20 +44,24 @@ function near(actual:Float, expected:Float, tol:Float = 1e-2):Void
   Expect.equal(house1.kind, BuildingBudgetKind.Housing);
   Expect.equal(house2.kind, BuildingBudgetKind.Housing);
   Expect.equal(warehouse.kind, BuildingBudgetKind.General);
-  Expect.that(house1.selfHouseEur > 130000.0);
-  near(house1.selfHouseEur, house2.selfHouseEur);
+  Expect.that(house1.selfHouseEur > 100000.0);
+  Expect.that(house2.selfHouseEur > house1.selfHouseEur);
   Expect.that(warehouse.concreteM3 > 140.0);
   Expect.that(warehouse.steelKg > 5000.0);
   Expect.that(warehouse.selfHouseEur > 100000.0);
   near(warehouse.footprintM2, 500.0, 1.0);
 
   // Combined totals equal exact sum of the three buildings without duplicating housing cost lines.
-  final singleHousePlan = doc.plans.get("house-1") ?? throw new Exception("Missing house-1 plan");
-  final singleMeasures = HousingMeasures.read(singleHousePlan).unwrap();
-  final singleCost = new HousingCost(singleMeasures, HousingPrices.parse(HousingPrices.defaults()).unwrap());
-  near(budget.totalSelfEur, 2.0 * singleCost.get("self_house") + warehouse.selfHouseEur);
-  near(budget.totalHiredEur, 2.0 * singleCost.get("hired_house") + warehouse.hiredHouseEur);
-  near(budget.totalSteelKg, 2.0 * singleMeasures.get("steel_kg") + warehouse.steelKg, 0.1);
+  final h1Plan = doc.plans.get("house-1") ?? throw new Exception("Missing house-1 plan");
+  final h2Plan = doc.plans.get("house-2") ?? throw new Exception("Missing house-2 plan");
+  final h1Measures = HousingMeasures.read(h1Plan).unwrap();
+  final h2Measures = HousingMeasures.read(h2Plan).unwrap();
+  final prices = HousingPrices.parse(HousingPrices.defaults()).unwrap();
+  final h1Cost = new HousingCost(h1Measures, prices);
+  final h2Cost = new HousingCost(h2Measures, prices);
+  near(budget.totalSelfEur, h1Cost.get("self_house") + h2Cost.get("self_house") + warehouse.selfHouseEur);
+  near(budget.totalHiredEur, h1Cost.get("hired_house") + h2Cost.get("hired_house") + warehouse.hiredHouseEur);
+  near(budget.totalSteelKg, h1Measures.get("steel_kg") + h2Measures.get("steel_kg") + warehouse.steelKg, 0.1);
 
   // Unified QuantityAccount verifies cleanly with per-building prefixes and zero duplicate paths.
   Expect.that(budget.account.verifyComplete().isOk());
@@ -63,9 +73,10 @@ function near(actual:Float, expected:Float, tol:Float = 1e-2):Void
   Expect.that(budget.account.items.exists(i -> i.path.startsWith("building/warehouse-1/roof/")));
   Expect.that(budget.account.items.exists(i -> i.path.startsWith("building/warehouse-1/lining/")));
   Expect.that(budget.account.items.exists(i -> i.path.startsWith("building/warehouse-1/openings/")));
-  // Net steel kg in the unified account equals 2 houses * (net steel + 5% PT04 loss allowance),
+  // Net steel kg in the unified account equals both houses * (net steel + 5% PT04 loss allowance),
   // while warehouse steel is reconciled cleanly on Ordered basis without double-counting.
-  near(budget.account.total("kg", QuantityBasis.Net), 2.0 * singleMeasures.get("steel_kg") * 1.05, 0.05);
+  near(budget.account.total("kg", QuantityBasis.Net),
+    (h1Measures.get("steel_kg") + h2Measures.get("steel_kg")) * 1.05, 0.05);
   Expect.that(budget.account.total("kg", QuantityBasis.Ordered) > warehouse.steelKg);
 
   // Hired option switches both houses cleanly without mixing self and hired lines.

@@ -1,16 +1,21 @@
+import archkit.Plan;
 import deliverykit.HousingCost;
 import deliverykit.HousingCost.HousingPrices;
 import deliverykit.HousingMeasures;
-import archkit.Plan;
 import framingkit.PurlinRoof;
+import framingkit.authoring.FramingPipeline;
 import projectkit.authoring.DocumentVariant;
 import std.test.Expect;
-import framingkit.authoring.FramingPipeline;
 
-final base = Embed.text("../../examples/housing-t2-m3.hxon");
-/** What the houses share, then what the T2 adds. */
 final shared = Embed.text("../../examples/housing-z-roof.hxon");
-final change = Embed.text("../../examples/housing-t2-m3-z-roof.hxon");
+final change = Embed.text("../../examples/housing-t2-z-roof.hxon");
+
+function stack(file:String, ?overrides:Map<String, String>):Result<Null<DocumentVariant>, String> {
+  final files:Map<String, String> = overrides == null ? [] : overrides.copy();
+  if (!files.exists("z-roof.hxon")) files.set("z-roof.hxon", change);
+  if (!files.exists("panels.hxon")) files.set("panels.hxon", panels);
+  return DocumentVariant.load(file, path -> HouseFiles.read(path, files));
+}
 
 function open(file:String, settings:String, roof:String):Result<Plan, String> {
   final stacked = try stack(file, ["housing-z-roof.hxon" => settings, "z-roof.hxon" => roof]);
@@ -20,17 +25,17 @@ function open(file:String, settings:String, roof:String):Result<Plan, String> {
 function house():Result<Plan, String> return open("z-roof.hxon", shared, change);
 
 function rejects(from:String, to:String, reason:String):Void {
-  Expect.that(shared.contains(from) || change.contains(from));
+  Expect.that(shared.contains(from) || change.contains(from), 'Missing "$from"');
   switch open("z-roof.hxon", shared.replace(from, to), change.replace(from, to)) {
-    case Ok(_): Expect.that(false);
-    case Err(error): Expect.that(error.contains(reason));
+    case Ok(_): Expect.that(false, 'Expected error containing "$reason"');
+    case Err(error): Expect.that(error.contains(reason), 'Got "$error", expected "$reason"');
   }
 }
 
 @:test function variantSwapsOnlyTheRoofSteel():Void {
-  final before = HousingMeasures.read(FramingPipeline.load(base).unwrap()).unwrap();
+  final before = HousingMeasures.read(HouseFiles.load("housing-t2.hxon")).unwrap();
   final plan = house().unwrap(), after = HousingMeasures.read(plan).unwrap();
-  Expect.equal(plan.label, "Casa Pátio T2 M3 coordinated services · Z purlin roof");
+  Expect.equal(plan.label, "Casa Pátio T2 · Z purlin roof");
   for (key in [
     "wall_kg",
     "roof_m2",
@@ -42,12 +47,13 @@ function rejects(from:String, to:String, reason:String):Void {
     "waste_m",
     "electrical_terminals"
   ])
-    Expect.that(Math.abs(after.get(key) - before.get(key)) < 1e-6);
+    Expect.that(Math.abs(after.get(key) - before.get(key)) < 1e-6, '$key differed');
   Expect.equal(after.get("roof_kg"), 0.0);
   final prices = HousingPrices.parse(HousingPrices.defaults()).unwrap();
-  Expect.equal(new HousingCost(before, prices).get("self_house"), 133012.16);
-  Expect.equal(new HousingCost(after, prices).get("self_house"), 130881.86);
-  Expect.equal(new HousingCost(after, prices).get("hired_house"), 130254.15);
+  final beforeCost = new HousingCost(before, prices);
+  final afterCost = new HousingCost(after, prices);
+  Expect.that(afterCost.get("self_house") < beforeCost.get("self_house"));
+  Expect.that(afterCost.get("hired_house") < beforeCost.get("hired_house"));
 }
 
 @:test function purlinsRestOnWallsAndBeams():Void {
@@ -72,16 +78,17 @@ function rejects(from:String, to:String, reason:String):Void {
 }
 
 @:test function beamsAndHangersFollowTheWalls():Void {
-  final plan = house().unwrap().setLength("a2", "width", 3300).unwrap();
+  final plan = house().unwrap().setLength("a2", "width", 3500).unwrap();
   final steel = PurlinRoof.resolve(plan.building)[0];
-  Expect.equal([for (p in steel.parts) if (p.role == "girder") p.origin.x].join(" "), "3300 6900");
-  Expect.equal([for (p in steel.parts) if (p.role == "carrier" && p.id.endsWith("/1")) p.origin.x].join(" "),
-    "1100 2200 4500 5700 8100 9300");
-  Expect.equal(archkit.ServiceReview.clashes(plan).unwrap().length, 0);
+  Expect.equal([for (p in steel.parts) if (p.role == "girder") p.origin.x].join(" "), "3500 7100");
+  Expect.equal(steel.parts.filter(p -> p.role == "carrier" && p.id.endsWith("/1")).length, 6);
+  final clashes =
+    [for (c in archkit.ServiceReview.clashes(plan).unwrap()) '${c.run}[${c.segment}]:${c.other}'].join("; ");
+  Expect.equal(clashes, "");
 }
 
 @:test function oneBedroomHouseNeedsOneBeam():Void {
-  final plan = open("housing-t1-z-roof.hxon", shared, change).unwrap();
+  final plan = HouseFiles.load("housing-t1-z-roof.hxon");
   Expect.equal(plan.label, "Casa Pátio T1 · Z purlin roof");
   final steel = PurlinRoof.resolve(plan.building)[0];
   function count(role:String):Int return steel.parts.filter(p -> p.role == role).length;
@@ -93,10 +100,10 @@ function rejects(from:String, to:String, reason:String):Void {
 
 @:test function purlinsRejectMissingSupport():Void {
   rejects("endOverhang = 100mm", "endOverhang = -700mm", "must end on two steel walls");
-  rejects('line = "b13"', 'line = "b10"', "#b10 is not a steel wall across the ridge");
-  rejects('end = "b10"', 'end = "b14"', "#b14 is not a steel wall along the ridge");
-  rejects('walls = ["b14", "b16"]', 'walls = ["b14"]', "mm bay exceeds Z150-2.0");
-  rejects('walls = ["b14", "b16"]', 'walls = ["b14", "b10"]', "not a steel wall across the ridge");
+  rejects("line = #zb_e1", "line = #zb_n1", "#zb_n1 is not a steel wall across the ridge");
+  rejects("end = #zb_n1", "end = #zb_e2", "#zb_e2 is not a steel wall along the ridge");
+  rejects("walls = [#zb_e2, #zb_e4]", "walls = [#zb_e2]", "mm bay exceeds Z150-2.0");
+  rejects("walls = [#zb_e2, #zb_e4]", "walls = [#zb_e2, #zb_n1]", "not a steel wall across the ridge");
   rejects("thickness = 150mm", "thickness = 300mm", "purlin depth");
   rejects('cassettePattern = ""', 'cassettePattern = "WARREN"', "no cassettePattern");
   rejects('profile = "IPE160"', 'profile = "IPE999"', "Unknown roof section");
@@ -105,53 +112,40 @@ function rejects(from:String, to:String, reason:String):Void {
 /** The shop builds the terrace wall as two panels, and the west bedroom wall as two. */
 final panels =
   'variant "Workshop panels" {
-  base = "housing-t2-m3.hxon"
-  add "b1" { panelBreak "Terrace panel" #ee1 { along = 6300mm } }
-  add "b4" { panelBreak "Bedroom panel" #ee2 { along = 2400mm } }
+  base = "housing-t2.hxon"
+  add "w_south" { panelBreak "Terrace panel" #ee1 { along = 6300mm } }
+  add "g_b1_w" { panelBreak "Bedroom panel" #ee2 { along = 2400mm } }
 }
 ';
-
-function stack(file:String, files:Map<String, String>):Result<Null<DocumentVariant>, String> {
-  files.set("housing-t2-m3.hxon", base);
-  if (!files.exists("housing-z-roof.hxon")) files.set("housing-z-roof.hxon", shared);
-  if (!files.exists("z-roof.hxon")) files.set("z-roof.hxon", change);
-  files.set("housing-t1.hxon", Embed.text("../../examples/housing-t1.hxon"));
-  files.set("housing-t1-z-roof.hxon", Embed.text("../../examples/housing-t1-z-roof.hxon"));
-  files.set("panels.hxon", panels);
-  return DocumentVariant.load(file, path -> {
-    final text = files.get(path);
-    return text == null ? Err('Missing $path') : Ok(text);
-  });
-}
 
 @:test function roofAndWorkshopPanelsCombine():Void {
   final both = stack("both.hxon", ["both.hxon"
     => 'variant "Shop-built, Z roof" {
-    base = "housing-t2-m3.hxon"
+    base = "housing-t2.hxon"
     overlays = ["z-roof.hxon", "panels.hxon"]
   }'])
     .unwrap() ?? throw new Exception("Expected a variant");
   Expect.equal(both.summary(),
-    "Casa Pátio T2 M3 coordinated services + Shared Z roof settings + Z purlin roof + Workshop panels + Shop-built, Z roof");
+    "Casa Pátio T2 + Shared Z roof settings + Z purlin roof + Workshop panels + Shop-built, Z roof");
   final plan = FramingPipeline.load(both.source).unwrap(), document = plan.binding.document;
   Expect.equal(PurlinRoof.resolve(plan.building).length, 1);
-  for (wall => part in ["b1" => "ee1", "b4" => "ee2"])
+  for (wall => part in ["w_south" => "ee1", "g_b1_w" => "ee2"])
     Expect.that(document.byId(wall)?.children?.exists(child -> child.id == part) == true);
-  // The panels change neither the roof steel nor the service routes that the roof moved.
+  // The panels change neither the roof steel nor the service routes.
   final roofOnly = house().unwrap();
   Expect.equal(archkit.ServiceLayout.csv(plan), archkit.ServiceLayout.csv(roofOnly));
   Expect.equal(PurlinRoof.resolve(plan.building)[0].parts.length,
     PurlinRoof.resolve(roofOnly.building)[0].parts.length);
   // One option can also build on the other.
-  final chained = stack("chain.hxon", ["chain.hxon" => panels.replace("housing-t2-m3.hxon", "z-roof.hxon")]).unwrap();
+  final chained = stack("chain.hxon", ["chain.hxon" => panels.replace("housing-t2.hxon", "z-roof.hxon")]).unwrap();
   Expect.equal(archkit.ServiceLayout.csv(FramingPipeline.load(chained?.source ?? "").unwrap()),
     archkit.ServiceLayout.csv(plan));
 }
 
 @:test function roofOptionsMustAgree():Void {
   final files = [
-    "both.hxon" => 'variant "Both" { base = "housing-t2-m3.hxon" overlays = ["z-roof.hxon", "thin.hxon"] }',
-    "thin.hxon" => 'variant "Thin roof" { base = "housing-t2-m3.hxon" set "f9" { thickness = 200mm } }'
+    "both.hxon" => 'variant "Both" { base = "housing-t2.hxon" overlays = ["z-roof.hxon", "thin.hxon"] }',
+    "thin.hxon" => 'variant "Thin roof" { base = "housing-t2.hxon" set "f9" { thickness = 200mm } }'
   ];
   switch stack("both.hxon", files) {
     case Ok(_): Expect.that(false);

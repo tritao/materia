@@ -1,6 +1,6 @@
 # Casa Pátio T2 · M3 services review
 
-[Compare the plans and enter quotes](examples/housing-m3-review.html) · [Editable M3](examples/housing-t2-m3.hxon) · [Zone dimensions](examples/housing-m3-zones.csv) · [M2 audit](HOUSING-BUILDABILITY.md)
+[Compare the plans and enter quotes](examples/housing-m3-review.html) · [Editable M3](examples/housing-t2.hxon) · [Zone dimensions](examples/housing-m3-zones.csv) · [M2 audit](HOUSING-BUILDABILITY.md)
 
 **Use M3 for the next services review. Keep M2 as the price baseline.** The working design moves the water pipes out of fixture footprints and provides space for the exposed extract runs. The [17 decisions in the M2 tracker](examples/housing-release-review.csv) remain open until the responsible reviewers accept the design. This iteration deals with M2-02 through M2-04.
 
@@ -48,7 +48,7 @@ The €29.44 covers the measured runs. The [comparison](examples/housing-m3-revi
 
 ## Regenerate
 
-Use the [audit workflow](HOUSING-BUILDABILITY.md#repeat-the-screen) in a fresh directory, substituting `housing-t2-m3.hxon` and `M3-A01`. Use the following commands in place of its final coordination and IFC verification commands. Run from the Materia root. A checkout based on 08d700486 requires the upstream compiler compatibility fixes described in that workflow.
+Use the [audit workflow](HOUSING-BUILDABILITY.md#repeat-the-screen) in a fresh directory, substituting `housing-t2.hxon` and `M3-A01`. Use the following commands in place of its final coordination and IFC verification commands. Run from the Materia root. A checkout based on 08d700486 requires the upstream compiler compatibility fixes described in that workflow.
 
 ```sh
 zones=aec/framingkit/examples/housing-m3-zones.csv

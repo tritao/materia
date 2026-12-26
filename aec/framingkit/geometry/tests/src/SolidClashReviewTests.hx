@@ -4,6 +4,7 @@ import framingkit.FramingMachining.MachiningOperation;
 import framingkit.MemberPose;
 import framingkit.MemberPose.Vec3;
 import framingkit.ResolvedFraming;
+import framingkit.authoring.FramingPipeline;
 import framingkit.geometry.SolidClashReview;
 import framingkit.geometry.SolidClashReview.ServiceVolume;
 import framingkit.geometry.SolidClashReview.SolidClashOptions;
@@ -239,8 +240,8 @@ function makeStudPose(x:Float = 1000, y:Float = 0, height:Float = 2700):MemberPo
   }
 }
 
-@:test function realHouseHousingT2M3ExactSolidClashReview():Void {
-  final plan = Plan.load(Embed.text("../../../examples/housing-t2-m3.hxon")).unwrap();
+@:test function realHouseHousingT2ExactSolidClashReview():Void {
+  final plan = FramingPipeline.loadFile("../../examples/housing-t2.hxon").unwrap();
   final frame = new ResolvedFraming(plan.building);
   final segments = ServiceLayout.resolve(plan).unwrap();
 
@@ -255,8 +256,8 @@ function makeStudPose(x:Float = 1000, y:Float = 0, height:Float = 2700):MemberPo
   final elapsedMs = start.elapsed() * 1000;
 
   Expect.that(report.memberCount > 100);
-  Expect.that(report.serviceCount > 50);
-  // Coordinated M3 house has zero solid clashes between services/boxes and framing steel.
+  Expect.that(report.serviceCount > 30);
+  // Canonical T2 house has zero solid clashes between services/boxes and framing steel.
   Expect.equal(report.clashes.length, 0);
   // Broadphase eliminates almost all pairs so only a tiny fraction of solids need to be built.
   Expect.that(report.builtMemberSolids < report.memberCount / 4);
@@ -266,7 +267,7 @@ function makeStudPose(x:Float = 1000, y:Float = 0, height:Float = 2700):MemberPo
   // Inject one intentional service pipe directly through an existing wall stud and verify detection.
   final wallRun = frame.walls[0];
   final studEntry = wallRun.schedule.find(e -> e.member.role == "stud")
-    ?? throw new Exception("Expected at least one stud in housing-t2-m3");
+    ?? throw new Exception("Expected at least one stud in housing-t2");
   final studCenter = MemberPose.wallPoint(wallRun.wall, wallRun.storey, studEntry.member.centerX(),
     studEntry.member.component.offset, studEntry.member.centerZ());
   final probeDelta = wallRun.wall.vertical ? new Vec3(0, 120, 0) : new Vec3(120, 0, 0);

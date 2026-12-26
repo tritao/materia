@@ -391,28 +391,18 @@ function assertCleanRoofConnectivity(frame:ResolvedFraming, rf:GeneralRoofFramin
     Expect.equal(audit.errors, 0);
   }
 
-  // Casa Patio M3 (cassette gable roof)
-  final m3Source = Embed.text("../../examples/housing-t2-m3.hxon");
-  final m3Plan = FramingPipeline.load(m3Source).unwrap();
-  final m3Frame = new ResolvedFraming(m3Plan.building);
-  Expect.equal(m3Frame.generalRoofs.length, 0);
-  Expect.equal(m3Frame.cassettes.length, 2);
-  final m3Audit = new ConnectionAudit(m3Frame);
-  Expect.equal(m3Audit.errors, 0);
-  final m3Mfg = ManufacturingAudit.resolve(m3Frame);
-  Expect.equal(m3Mfg.pieceIds().length, m3Mfg.totalMembers());
+  // Casa Patio T2 (cassette gable roof)
+  final t2Plan = HouseFiles.load("housing-t2.hxon");
+  final t2Frame = new ResolvedFraming(t2Plan.building);
+  Expect.equal(t2Frame.generalRoofs.length, 0);
+  Expect.equal(t2Frame.cassettes.length, 2);
+  final t2Audit = new ConnectionAudit(t2Frame);
+  Expect.equal(t2Audit.errors, 0);
+  final t2Mfg = ManufacturingAudit.resolve(t2Frame);
+  Expect.equal(t2Mfg.pieceIds().length, t2Mfg.totalMembers());
 
-  // Casa Patio M3 Z-purlin variant
-  final zFiles = [
-    "housing-t2-m3.hxon" => m3Source,
-    "housing-z-roof.hxon" => Embed.text("../../examples/housing-z-roof.hxon"),
-    "housing-t2-m3-z-roof.hxon" => Embed.text("../../examples/housing-t2-m3-z-roof.hxon")
-  ];
-  final zVariant = DocumentVariant.load("housing-t2-m3-z-roof.hxon", path -> {
-    final text = zFiles.get(path);
-    return text == null ? Err('Missing $path') : Ok(text);
-  }).unwrap() ?? throw new Exception("Expected Z-roof variant");
-  final zFrame = new ResolvedFraming(FramingPipeline.load(zVariant.source).unwrap().building);
+  // Casa Patio T2 Z-purlin variant
+  final zFrame = new ResolvedFraming(HouseFiles.load("housing-t2-z-roof.hxon").building);
   Expect.equal(zFrame.generalRoofs.length, 0);
   Expect.equal(zFrame.purlins.length, 1);
   Expect.equal(zFrame.purlins[0].parts.length, 28);
@@ -421,8 +411,7 @@ function assertCleanRoofConnectivity(frame:ResolvedFraming, rf:GeneralRoofFramin
   Expect.that(Math.abs(zMfg.roofKg - 578.55) < 0.01);
 
   // Casa Patio T1
-  final t1Source = DocumentVariant.compose(Embed.text("../../examples/housing-t1.hxon"), m3Source).unwrap();
-  final t1Frame = new ResolvedFraming(FramingPipeline.load(t1Source).unwrap().building);
+  final t1Frame = new ResolvedFraming(HouseFiles.load("housing-t1.hxon").building);
   Expect.equal(t1Frame.generalRoofs.length, 0);
   Expect.equal(new ConnectionAudit(t1Frame).errors, 0);
 
