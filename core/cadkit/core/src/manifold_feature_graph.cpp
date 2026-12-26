@@ -50,8 +50,28 @@ const char* opcode_label(std::uint32_t opcode) {
     case CAD_FEATURE_OP_SPHERE: return "sphere";
     case CAD_FEATURE_OP_FILLET_ALL: return "fillet_all";
     case CAD_FEATURE_OP_CHAMFER_ALL: return "chamfer_all";
+    case CAD_FEATURE_OP_EXTRUDE: return "extrude";
+    case CAD_FEATURE_OP_REVOLVE: return "revolve";
     default: return "unknown";
     }
+}
+
+manifold::Polygons to_manifold_polygons(const std::vector<std::vector<cad_vec2>>& loops) {
+    manifold::Polygons polys;
+    polys.reserve(loops.size());
+    for (const auto& loop : loops) {
+        manifold::SimplePolygon poly;
+        poly.reserve(loop.size());
+        for (const auto& pt : loop) {
+            poly.emplace_back(pt.x, pt.y);
+        }
+        polys.push_back(std::move(poly));
+    }
+    return polys;
+}
+
+manifold::vec3 to_mvec3(const cad_vec3& v) {
+    return manifold::vec3(v.x, v.y, v.z);
 }
 
 std::string op_prefix(std::uint32_t index, std::uint32_t opcode) {
@@ -143,6 +163,7 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
         };
         std::vector<SlotState> results(request.op_count);
         std::vector<bool> consumed(request.op_count, false);
+        const std::vector<std::uint64_t> loop_offsets = compute_profile_loop_offsets(request);
         std::uint32_t skipped_brep_ops = 0u;
 
         auto materialize = [&](std::size_t idx) -> const manifold::Manifold& {
@@ -271,6 +292,44 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
                 }
                 consumed[target_idx] = true;
                 ++skipped_brep_ops;
+                break;
+            }
+
+            case CAD_FEATURE_OP_EXTRUDE: {
+                const auto loops = extract_oriented_profile_loops(request, op, loop_offsets);
+                const manifold::Polygons polys = to_manifold_polygons(loops);
+                const double abs_height = std::abs(op.p0);
+                manifold::Manifold solid = manifold::Manifold::Extrude(polys, abs_height);
+                const auto st = check_manifold_status(solid, op_prefix(i, op.opcode));
+                if (!st.ok()) return st;
+
+                const auto frame = build_feature_graph_frame(op.c, &op.b);
+                const double z_shift = (op.p0 < 0.0) ? op.p0 : 0.0;
+                const manifold::vec3 origin(
+                    op.a.x + frame.dz.x * z_shift,
+                    op.a.y + frame.dz.y * z_shift,
+                    op.a.z + frame.dz.z * z_shift);
+                const manifold::mat3x4 xform(
+                    to_mvec3(frame.dx), to_mvec3(frame.dy), to_mvec3(frame.dz), origin);
+                produced.solid = solid.Transform(xform);
+                break;
+            }
+
+            case CAD_FEATURE_OP_REVOLVE: {
+                const auto loops = extract_oriented_profile_loops(request, op, loop_offsets);
+                const manifold::Polygons polys = to_manifold_polygons(loops);
+                const int rev_segs = (op.p1 >= 3.0) ? static_cast<int>(std::llround(op.p1)) : segs;
+                const double angle_deg = (std::abs(op.p0 - 360.0) <= 1e-9 || op.p0 >= 360.0) ? 360.0 : op.p0;
+                manifold::Manifold solid = manifold::Manifold::Revolve(polys, rev_segs, angle_deg);
+                const auto st = check_manifold_status(solid, op_prefix(i, op.opcode));
+                if (!st.ok()) return st;
+
+                const double c_len_sq = op.c.x * op.c.x + op.c.y * op.c.y + op.c.z * op.c.z;
+                const cad_vec3* opt_x = (c_len_sq > 1e-24) ? &op.c : nullptr;
+                const auto frame = build_feature_graph_frame(op.b, opt_x);
+                const manifold::mat3x4 xform(
+                    to_mvec3(frame.dx), to_mvec3(frame.dy), to_mvec3(frame.dz), to_mvec3(op.a));
+                produced.solid = solid.Transform(xform);
                 break;
             }
 
@@ -403,9 +462,13 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
 
 } // namespace cadkit
 
-extern "C" CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh(
+extern "C" CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh_with_profiles(
     const cad_feature_op* ops,
     uint32_t op_count,
+    const double* profile_xy,
+    uint32_t profile_xy_count,
+    const uint32_t* profile_loop_counts,
+    uint32_t profile_loop_count,
     int32_t output_op_index,
     uint32_t flags,
     uint32_t circular_segments,
@@ -425,6 +488,10 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh(
         cadkit::FeatureGraphRequest request;
         request.ops = ops;
         request.op_count = op_count;
+        request.profile_xy = profile_xy;
+        request.profile_xy_count = profile_xy_count;
+        request.profile_loop_counts = profile_loop_counts;
+        request.profile_loop_count = profile_loop_count;
         request.output_op_index = output_op_index;
         request.flags = flags;
 
@@ -453,4 +520,26 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh(
     } catch (...) {
         return fail(CAD_ERROR_OPERATION_FAILED, "unknown native exception");
     }
+}
+
+extern "C" CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh(
+    const cad_feature_op* ops,
+    uint32_t op_count,
+    int32_t output_op_index,
+    uint32_t flags,
+    uint32_t circular_segments,
+    cad_mesh* out_mesh,
+    cad_feature_mesh_summary* out_summary) {
+    return cad_feature_graph_execute_manifold_mesh_with_profiles(
+        ops,
+        op_count,
+        nullptr,
+        0,
+        nullptr,
+        0,
+        output_op_index,
+        flags,
+        circular_segments,
+        out_mesh,
+        out_summary);
 }

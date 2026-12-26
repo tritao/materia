@@ -17,10 +17,20 @@ namespace cadkit {
 struct FeatureGraphRequest {
     const cad_feature_op* ops = nullptr;
     std::uint32_t op_count = 0;
+    const double* profile_xy = nullptr;
+    std::uint32_t profile_xy_count = 0;
+    const std::uint32_t* profile_loop_counts = nullptr;
+    std::uint32_t profile_loop_count = 0;
     std::vector<std::string> feature_tags;
     std::int32_t output_op_index = -1;
     std::uint32_t flags = 0;
     std::vector<std::uint32_t> export_indices;
+};
+
+struct FeatureGraphFrame {
+    cad_vec3 dx;
+    cad_vec3 dy;
+    cad_vec3 dz;
 };
 
 // Evaluated B-Rep output, RAII-owned inside C++ until explicitly inserted into
@@ -52,6 +62,17 @@ public:
 
 // Pure-data command-buffer validator shared by every FeatureGraph backend.
 FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& request);
+
+// Shared pure-data frame & 2D profile helpers used by every FeatureGraph backend
+// so OCCT and Manifold decode local frames and loop winding identically.
+FeatureGraphFrame build_feature_graph_frame(
+    const cad_vec3& z_axis,
+    const cad_vec3* optional_x_axis);
+std::vector<std::uint64_t> compute_profile_loop_offsets(const FeatureGraphRequest& request);
+std::vector<std::vector<cad_vec2>> extract_oriented_profile_loops(
+    const FeatureGraphRequest& request,
+    const cad_feature_op& op,
+    const std::vector<std::uint64_t>& loop_offsets);
 
 // Production OCCT B-Rep FeatureGraph batch executor.
 // Keeps every intermediate TopoDS_Shape on the C++ stack/vector (RAII) so zero

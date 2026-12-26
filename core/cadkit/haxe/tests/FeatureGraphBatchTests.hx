@@ -32,6 +32,8 @@ class FeatureGraphBatchTests {
   static inline final OP_SPHERE = 9;
   static inline final OP_FILLET_ALL = 10;
   static inline final OP_CHAMFER_ALL = 11;
+  static inline final OP_EXTRUDE = 12;
+  static inline final OP_REVOLVE = 13;
   static inline final NO_INPUT = -1;
 
   static function check(condition:Bool, message:String):Void {
@@ -756,6 +758,338 @@ part "Fast Preview Plate" #fpp1 {
     println('Manifold fast-preview parity: all ${machineParts.length}/${machineParts.length} machines/*.part.hxon matched OCCT bounds (<0.5mm) & volume (<1%)!');
   }
 
+  static function pt2(x:Float, y:Float):Value {
+    return List([Number(x, "length"), Number(y, "length")]);
+  }
+
+  /**
+   * Track I3 tests: first-class 2D-profile `extrude` (with inner cutout holes) and `revolve`
+   * (360° full & partial revolutions) across BlueprintCompiler (OCCT + Manifold fast-preview)
+   * and `.part.hxon` lowering via FeatureGraphLowerer with exact DocumentHxon parity.
+   */
+  static function testExtrudeAndRevolveOcctManifoldParity():Void {
+    final before = CadKit.resourceCountsGetChecked();
+
+    // 1. Procedural FeatureGraph "extrude": L-bracket with inner rectangular cutout hole + bolt hole.
+    {
+      final lBracketBp = new Blueprint("test/extrude-l-bracket", "1.0.0", FeatureGraph([
+        new BlueprintFeature("gusset", "extrude", [
+          "points" => List([
+            pt2(0.0, 0.0),
+            pt2(70.0, 0.0),
+            pt2(70.0, 25.0),
+            pt2(30.0, 25.0),
+            pt2(30.0, 60.0),
+            pt2(0.0, 60.0)
+          ]),
+          "holes" => List([
+            List([pt2(6.0, 6.0), pt2(24.0, 6.0), pt2(24.0, 20.0), pt2(6.0, 20.0)]),
+            List([pt2(8.0, 32.0), pt2(22.0, 32.0), pt2(22.0, 50.0), pt2(8.0, 50.0)])
+          ]),
+          "height" => Units.lengthMm(12.0),
+          "x" => Units.lengthMm(-10.0),
+          "y" => Units.lengthMm(5.0),
+          "z" => Units.lengthMm(2.0)
+        ]),
+        new BlueprintFeature("bolt", "hole", [
+          "target" => Text("gusset"),
+          "diameter" => Units.lengthMm(8.0),
+          "x" => Units.lengthMm(45.0),
+          "y" => Units.lengthMm(17.5),
+          "z" => Units.lengthMm(0.0),
+          "from" => Units.lengthMm(-5.0),
+          "to" => Units.lengthMm(25.0)
+        ])
+      ]), [
+        BlueprintPort.topology("top_face", "cadkit.frame", "bolt", TopologyKind.Face, "top")
+      ], [], []);
+
+      final preview = BlueprintCompiler.compileFastPreviewMesh(lBracketBp, 64).unwrap();
+      checkNoHandleLeaks(before, "extrude L-bracket fast-preview leaves 0 handles");
+      check(preview.watertight && preview.triangleCount > 0, "extrude L-bracket preview is watertight");
+
+      final occt = BlueprintCompiler.compile(lBracketBp).unwrap();
+      defer occt.close();
+      check(occt.document == null, "extrude L-bracket compiles via native batch");
+
+      // Analytical volume: ((70*60 - 40*35) - (18*14) - (14*18)) * 12 - pi*16*12
+      final expectedVol = (2800.0 - 252.0 - 252.0) * 12.0 - Math.PI * 16.0 * 12.0;
+      near(occt.part.volume(), expectedVol, "extrude L-bracket OCCT analytical volume", 0.1);
+      near(preview.volume, occt.part.volume(), "extrude L-bracket Manifold vs OCCT volume (< 1%)",
+        occt.part.volume() * 0.01);
+
+      final occtB = occt.part.shape.bounds();
+      near(preview.bounds.get_min().get_x(), occtB.get_min().get_x(), "extrude min X", 1e-3);
+      near(preview.bounds.get_max().get_x(), occtB.get_max().get_x(), "extrude max X", 1e-3);
+      near(preview.bounds.get_min().get_y(), occtB.get_min().get_y(), "extrude min Y", 1e-3);
+      near(preview.bounds.get_max().get_y(), occtB.get_max().get_y(), "extrude max Y", 1e-3);
+      near(preview.bounds.get_min().get_z(), occtB.get_min().get_z(), "extrude min Z", 1e-3);
+      near(preview.bounds.get_max().get_z(), occtB.get_max().get_z(), "extrude max Z", 1e-3);
+
+      final topPort = occt.port("top_face");
+      check(topPort != null, "extrude L-bracket top_face TopologyAnchor resolved");
+      if (topPort != null) near(topPort.frame.z, 14.0, "extrude L-bracket top_face Z = 14mm", 1e-3);
+    }
+
+    // 2. Procedural FeatureGraph "revolve": stepped motor pulley (360° full + 180° partial + bore cut).
+    {
+      final pulleyPts = List([
+        pt2(5.0, 0.0),
+        pt2(22.0, 0.0),
+        pt2(22.0, 3.0),
+        pt2(16.0, 3.0),
+        pt2(16.0, 15.0),
+        pt2(22.0, 15.0),
+        pt2(22.0, 18.0),
+        pt2(5.0, 18.0)
+      ]);
+      for (angle in [360.0, 180.0, 270.0]) {
+        final pulleyBp = new Blueprint('test/revolve-pulley-$angle', "1.0.0", FeatureGraph([
+          new BlueprintFeature("pulley", "revolve", [
+            "points" => pulleyPts,
+            "angle" => Number(angle, ""),
+            "axis" => List([Number(0.0, ""), Number(0.0, ""), Number(1.0, "")])
+          ])
+        ]), [], [], []);
+
+        final preview = BlueprintCompiler.compileFastPreviewMesh(pulleyBp, 64).unwrap();
+        checkNoHandleLeaks(before, 'revolve pulley $angle fast-preview leaves 0 handles');
+        check(preview.watertight && preview.triangleCount > 0, 'revolve pulley $angle preview is watertight');
+
+        final occt = BlueprintCompiler.compile(pulleyBp).unwrap();
+        defer occt.close();
+        final fullVol = Math.PI * ((22.0 * 22.0 - 5.0 * 5.0) * 6.0 + (16.0 * 16.0 - 5.0 * 5.0) * 12.0);
+        final expectedVol = fullVol * (angle / 360.0);
+        near(occt.part.volume(), expectedVol, 'revolve pulley $angle OCCT analytical volume', 0.2);
+        near(preview.volume, occt.part.volume(), 'revolve pulley $angle Manifold vs OCCT volume (< 1%)',
+          occt.part.volume() * 0.01);
+
+        final occtB = occt.part.shape.bounds();
+        near(preview.bounds.get_min().get_x(), occtB.get_min().get_x(), 'pulley $angle min X', 0.2);
+        near(preview.bounds.get_max().get_x(), occtB.get_max().get_x(), 'pulley $angle max X', 0.2);
+        near(preview.bounds.get_min().get_y(), occtB.get_min().get_y(), 'pulley $angle min Y', 0.2);
+        near(preview.bounds.get_max().get_y(), occtB.get_max().get_y(), 'pulley $angle max Y', 0.2);
+        near(preview.bounds.get_min().get_z(), occtB.get_min().get_z(), 'pulley $angle min Z', 1e-3);
+        near(preview.bounds.get_max().get_z(), occtB.get_max().get_z(), 'pulley $angle max Z', 1e-3);
+      }
+    }
+
+    // 3. Lower `.part.hxon` documents with `profile` + `extrude`, unconstrained cutout sketch + `extrude`,
+    //    `profile` + `revolve` (360° & 180°), and `sketch(rectangle)` + `revolve` (90°): verify exact
+    //    parity across FeatureGraphLowerer + BlueprintCompiler (OCCT & Manifold) vs DocumentHxon!
+    {
+      // 3a. Profile polygon + extrude (gusset bracket on XZ plane)
+      final hxonExtrudeSource =
+        '
+part "Polygon Gusset" #pg1 {
+  length_unit = "mm"
+  profile "Gusset Outline" #p1 {
+    plane = "XZ"
+    vertex "V0" #v0 { u = 0mm v = 0mm }
+    vertex "V1" #v1 { u = 60mm v = 0mm }
+    vertex "V2" #v2 { u = 60mm v = 18mm }
+    vertex "V3" #v3 { u = 20mm v = 50mm }
+    vertex "V4" #v4 { u = 0mm v = 50mm }
+  }
+  extrude "Gusset Solid" #e1 {
+    source = #p1
+    amount = 10mm
+    direction = [0, -1, 0]
+    symmetric = true
+  }
+}
+';
+      final loweredExt = FeatureGraphLowerer.tryLowerSource(hxonExtrudeSource).unwrap();
+      check(loweredExt != null && loweredExt.features.length == 1 && loweredExt.features[0].kind == "extrude",
+        "polygon profile + extrude .part.hxon lowers directly to FeatureGraph extrude");
+      final extBp = PartComponent.describe("test/hxon-poly-extrude",
+        hxonExtrudeSource).unwrap().build(new Map()).unwrap();
+      final occtExt = BlueprintCompiler.compile(extBp).unwrap();
+      defer occtExt.close();
+      check(occtExt.document == null, "lowered polygon extrude executes via native batch");
+      final previewExt = BlueprintCompiler.compileFastPreviewMesh(extBp, 48).unwrap();
+      final legacyExt = DocumentHxon.parse(hxonExtrudeSource).unwrap();
+      defer legacyExt.close();
+
+      near(occtExt.part.volume(), legacyExt.result().volume(), "hxon profile extrude OCCT vs DocumentHxon volume",
+        1e-3);
+      near(previewExt.volume, legacyExt.result().volume(), "hxon profile extrude Manifold vs DocumentHxon volume",
+        1e-3);
+      final legB = legacyExt.result().bounds();
+      final ocB = occtExt.part.shape.bounds();
+      near(ocB.get_min().get_x(), legB.get_min().get_x(), "hxon extrude min X", 1e-4);
+      near(ocB.get_max().get_x(), legB.get_max().get_x(), "hxon extrude max X", 1e-4);
+      near(ocB.get_min().get_y(), legB.get_min().get_y(), "hxon extrude min Y", 1e-4);
+      near(ocB.get_max().get_y(), legB.get_max().get_y(), "hxon extrude max Y", 1e-4);
+      near(ocB.get_min().get_z(), legB.get_min().get_z(), "hxon extrude min Z", 1e-4);
+      near(ocB.get_max().get_z(), legB.get_max().get_z(), "hxon extrude max Z", 1e-4);
+      near(previewExt.bounds.get_min().get_y(), legB.get_min().get_y(), "hxon extrude Manifold min Y", 1e-4);
+      near(previewExt.bounds.get_max().get_y(), legB.get_max().get_y(), "hxon extrude Manifold max Y", 1e-4);
+    }
+
+    {
+      // 3b. Unconstrained polygon sketch WITH inner cutout loop + extrude in `.part.hxon`
+      final hxonCutoutSource =
+        '
+part "Window Plate" #wp1 {
+  length_unit = "mm"
+  constrained "Plate With Cutout" #s1 {
+    point #p0 { x = 0mm y = 0mm }
+    point #p1 { x = 80mm y = 0mm }
+    point #p2 { x = 80mm y = 50mm }
+    point #p3 { x = 0mm y = 50mm }
+    line #l0 { start = "p0" end = "p1" }
+    line #l1 { start = "p1" end = "p2" }
+    line #l2 { start = "p2" end = "p3" }
+    line #l3 { start = "p3" end = "p0" }
+    point #h0 { x = 15mm y = 10mm }
+    point #h1 { x = 65mm y = 10mm }
+    point #h2 { x = 65mm y = 40mm }
+    point #h3 { x = 15mm y = 40mm }
+    line #hl0 { start = "h0" end = "h1" }
+    line #hl1 { start = "h1" end = "h2" }
+    line #hl2 { start = "h2" end = "h3" }
+    line #hl3 { start = "h3" end = "h0" }
+  }
+  extrude "Frame" #e1 { source = #s1 amount = 8mm }
+}
+';
+      final loweredCut = FeatureGraphLowerer.tryLowerSource(hxonCutoutSource).unwrap();
+      check(loweredCut != null && loweredCut.features.length == 1 && loweredCut.features[0].kind == "extrude",
+        "unconstrained polygon sketch with inner cutout lowers directly to FeatureGraph extrude");
+      final cutBp = PartComponent.describe("test/hxon-cutout-extrude",
+        hxonCutoutSource).unwrap().build(new Map()).unwrap();
+      final occtCut = BlueprintCompiler.compile(cutBp).unwrap();
+      defer occtCut.close();
+      check(occtCut.document == null, "lowered cutout extrude executes via native batch");
+      final previewCut = BlueprintCompiler.compileFastPreviewMesh(cutBp, 48).unwrap();
+      final legacyCut = DocumentHxon.parse(hxonCutoutSource).unwrap();
+      defer legacyCut.close();
+      final expectedVol = (80.0 * 50.0 - 50.0 * 30.0) * 8.0;
+      near(occtCut.part.volume(), expectedVol, "hxon cutout extrude exact volume", 1e-3);
+      near(occtCut.part.volume(), legacyCut.result().volume(), "hxon cutout extrude vs DocumentHxon", 1e-3);
+      near(previewCut.volume, expectedVol, "hxon cutout extrude Manifold exact volume", 1e-3);
+    }
+
+    {
+      // 3c. Profile + revolve (360° turned stepped bushing + boolean keyway cut) AND 180° partial revolve!
+      final hxonRevolveSource =
+        '
+part "Turned Bushing" #tb1 {
+  length_unit = "mm"
+  output = #b303
+  profile "Bushing Section" #b201 {
+    plane = "XZ"
+    vertex "Inner Bottom" #b211 { u = 10mm v = 0mm }
+    vertex "Outer Bottom" #b212 { u = 22mm v = 0mm }
+    vertex "Flange Step" #b213 { u = 22mm v = 5mm }
+    vertex "Barrel Step" #b214 { u = 16mm v = 5mm }
+    vertex "Barrel Top" #b215 { u = 16mm v = 20mm }
+    vertex "Inner Top" #b216 { u = 10mm v = 20mm }
+  }
+  revolve "Bushing Body" #b301 {
+    source = #b201
+    angle = 360deg
+    axis = [0, 0, 1]
+  }
+  block "Keyway Slot" #b302 {
+    x = 4mm
+    y = 14mm
+    z = 20mm
+    align = ["centre", "min", "min"]
+  }
+  boolean "Slotted Bushing" #b303 {
+    operation = "cut"
+    first = #b301
+    second = #b302
+  }
+}
+';
+      final loweredRev = FeatureGraphLowerer.tryLowerSource(hxonRevolveSource).unwrap();
+      check(loweredRev != null && loweredRev.features.length == 3 && loweredRev.features[0].kind == "revolve",
+        "profile + revolve + boolean .part.hxon lowers directly to FeatureGraph revolve");
+      final revBp = PartComponent.describe("test/hxon-revolve", hxonRevolveSource).unwrap().build(new Map()).unwrap();
+      final occtRev = BlueprintCompiler.compile(revBp).unwrap();
+      defer occtRev.close();
+      check(occtRev.document == null, "lowered revolve executes via native batch");
+      final previewRev = BlueprintCompiler.compileFastPreviewMesh(revBp, 64).unwrap();
+      final legacyRev = DocumentHxon.parse(hxonRevolveSource).unwrap();
+      defer legacyRev.close();
+
+      near(occtRev.part.volume(), legacyRev.result().volume(), "hxon revolve OCCT vs DocumentHxon volume", 1e-2);
+      near(previewRev.volume, legacyRev.result().volume(), "hxon revolve Manifold vs DocumentHxon volume (< 1%)",
+        legacyRev.result().volume() * 0.01);
+
+      // Partial 180° rectangle sketch revolve -> verify exact half-ring bounds & meridian alignment!
+      final partialRevSource =
+        '
+part "Half Ring" #hr1 {
+  length_unit = "mm"
+  sketch "Section" #s1 {
+    profile = "rectangle"
+    plane = "XZ"
+    width = 10mm
+    height = 12mm
+    x = 20mm
+    z = 6mm
+  }
+  revolve "Half Turn" #r1 {
+    source = #s1
+    angle = 180deg
+    axis = [0, 0, 1]
+  }
+}
+';
+      final loweredHalf = FeatureGraphLowerer.tryLowerSource(partialRevSource).unwrap();
+      check(loweredHalf != null && loweredHalf.features.length == 1 && loweredHalf.features[0].kind == "revolve",
+        "rectangle sketch + 180deg revolve lowers directly to FeatureGraph revolve");
+      final halfBp = PartComponent.describe("test/hxon-half-ring", partialRevSource).unwrap().build(new Map()).unwrap();
+      final occtHalf = BlueprintCompiler.compile(halfBp).unwrap();
+      defer occtHalf.close();
+      check(occtHalf.document == null, "lowered 180deg revolve executes via native batch");
+      final previewHalf = BlueprintCompiler.compileFastPreviewMesh(halfBp, 64).unwrap();
+      final legacyHalf = DocumentHxon.parse(partialRevSource).unwrap();
+      defer legacyHalf.close();
+
+      near(occtHalf.part.volume(), legacyHalf.result().volume(), "180deg revolve OCCT vs DocumentHxon volume", 1e-2);
+      near(previewHalf.volume, legacyHalf.result().volume(), "180deg revolve Manifold vs DocumentHxon volume (< 1%)",
+        legacyHalf.result().volume() * 0.01);
+      final legHalfB = legacyHalf.result().bounds();
+      final ocHalfB = occtHalf.part.shape.bounds();
+      near(ocHalfB.get_min().get_x(), legHalfB.get_min().get_x(), "180deg min X", 1e-3);
+      near(ocHalfB.get_max().get_x(), legHalfB.get_max().get_x(), "180deg max X", 1e-3);
+      near(ocHalfB.get_min().get_y(), legHalfB.get_min().get_y(), "180deg min Y", 1e-3);
+      near(ocHalfB.get_max().get_y(), legHalfB.get_max().get_y(), "180deg max Y", 1e-3);
+      near(previewHalf.bounds.get_min().get_y(), legHalfB.get_min().get_y(), "180deg Manifold min Y", 0.2);
+      near(previewHalf.bounds.get_max().get_y(), legHalfB.get_max().get_y(), "180deg Manifold max Y", 0.2);
+    }
+
+    // 4. Error paths for invalid extrude / revolve features -> clean Err + 0 leaks!
+    {
+      final badRevBp = new Blueprint("test/bad-revolve-neg-r", "1.0.0", FeatureGraph([
+        new BlueprintFeature("bad", "revolve", [
+          "points" => List([pt2(-2.0, 0.0), pt2(10.0, 0.0), pt2(10.0, 10.0), pt2(-2.0, 10.0)]),
+          "angle" => Number(360.0, "")
+        ])
+      ]), [], [], []);
+      check(BlueprintCompiler.compile(badRevBp).isErr(), "negative-r revolve fails cleanly on OCCT");
+      check(BlueprintCompiler.compileFastPreviewMesh(badRevBp).isErr(), "negative-r revolve fails cleanly on Manifold");
+
+      final badExtBp = new Blueprint("test/bad-extrude-zero-h", "1.0.0", FeatureGraph([
+        new BlueprintFeature("bad", "extrude", [
+          "points" => List([pt2(0.0, 0.0), pt2(10.0, 0.0), pt2(10.0, 10.0)]),
+          "height" => Units.lengthMm(0.0)
+        ])
+      ]), [], [], []);
+      check(BlueprintCompiler.compile(badExtBp).isErr(), "zero-height extrude fails cleanly on OCCT");
+      check(BlueprintCompiler.compileFastPreviewMesh(badExtBp).isErr(),
+        "zero-height extrude fails cleanly on Manifold");
+    }
+
+    checkNoHandleLeaks(before, "testExtrudeAndRevolveOcctManifoldParity");
+    println("Extrude & Revolve parity (OCCT + Manifold + .part.hxon lowerer): PASS!");
+  }
+
   public static function run():Void {
     testDirectNativeBatchExecution();
     testErrorPathsZeroLeaks();
@@ -763,5 +1097,6 @@ part "Fast Preview Plate" #fpp1 {
     testMultiFeatureBlueprintWithIntermediateAnchor();
     testAllMachinePartsBatchParity();
     testManifoldFastPreviewParity();
+    testExtrudeAndRevolveOcctManifoldParity();
   }
 }

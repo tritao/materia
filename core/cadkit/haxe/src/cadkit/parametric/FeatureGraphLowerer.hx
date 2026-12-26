@@ -4,6 +4,8 @@ import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.parametric.DocumentHxonSchema.HxonPart;
 import cadkit.parametric.DocumentHxonSchema.HxonPartBody;
+import cadkit.parametric.DocumentHxonSchema.HxonPartConstrained;
+import cadkit.parametric.DocumentHxonSchema.HxonPartProfile;
 import cadkit.parametric.DocumentHxonSchema.HxonPartSketch;
 import componentkit.Blueprint.BlueprintFeature;
 import std.collections.ReadonlyArray;
@@ -37,16 +39,33 @@ typedef LoweredBoxMeta = {
   final faceHoles:Map<String, Array<LoweredFaceHole>>;
 }
 
+typedef LoweredPoint2D = {
+  final x:Float;
+  final y:Float;
+}
+
+typedef LoweredProfile2D = {
+  final plane:Plane;
+  final isRectangle:Bool;
+  final isCircle:Bool;
+  final width:Float;
+  final height:Float;
+  final outer:Array<LoweredPoint2D>;
+  final holes:Array<Array<LoweredPoint2D>>;
+}
+
 /**
- * Lowers supported `.part.hxon` documents (`block`, `cylinder`, primitive `sketch` + cardinal
- * `extrude`, `plain`/`counterbore` `hole`, `boolean`) into pure-data `BlueprintFeature` IR so
- * `BlueprintCompiler` evaluates them through the exact same single-call native C++ batch executor
- * as procedural `FeatureGraph` blueprints.
+ * Lowers supported `.part.hxon` documents (`block`, `cylinder`, primitive `sketch` + `extrude` /
+ * `revolve`, polygonal `profile` + `extrude` / `revolve`, unconstrained polygon `constrained`
+ * sketches with optional inner cutouts + `extrude` / `revolve`, `plain`/`counterbore` `hole`,
+ * `boolean`) into pure-data `BlueprintFeature` IR so `BlueprintCompiler` evaluates them through
+ * the exact same single-call native C++ batch executor (both OCCT and Manifold) as procedural
+ * `FeatureGraph` blueprints.
  *
- * Documents containing advanced B-Rep operations not yet in the flat batch IR (constrained
- * sketches, revolves, fillets, chamfers, sweeps, lofts, shells, drafts, mirrors, patterns,
- * countersunk/tapped holes, non-mm units, or suppressed features) return `null` and fall back
- * cleanly to `DocumentHxon`.
+ * Documents containing advanced B-Rep operations not yet in the flat batch IR (constraint-solved
+ * sketches, arcs/circles in constrained sketches, fillets, chamfers, sweeps, lofts, shells,
+ * drafts, mirrors, patterns, countersunk/tapped holes, non-mm units, or suppressed features)
+ * return `null` and fall back cleanly to `DocumentHxon`.
  */
 class FeatureGraphLowerer {
   /** Parse a `.part.hxon` source string and attempt to lower it into `FeatureGraph` IR.
@@ -65,7 +84,10 @@ class FeatureGraphLowerer {
     final blocks = featureIndex(part.block, part.body, body -> body.block, item -> item.header);
     final cylinders = featureIndex(part.cylinder, part.body, body -> body.cylinder, item -> item.header);
     final sketches = featureIndex(part.sketch, part.body, body -> body.sketch, item -> item.header);
+    final profiles = featureIndex(part.profile, part.body, body -> body.profile, item -> item.header);
+    final constraineds = featureIndex(part.constrained, part.body, body -> body.constrained, item -> item.header);
     final extrudes = featureIndex(part.extrude, part.body, body -> body.extrude, item -> item.header);
+    final revolves = featureIndex(part.revolve, part.body, body -> body.revolve, item -> item.header);
     final holes = featureIndex(part.hole, part.body, body -> body.hole, item -> item.header);
     final booleans = featureIndex(part.boolean, part.body, body -> body.boolean, item -> item.header);
     final bodies = new Map<String, HxonPartBody>();
@@ -73,21 +95,43 @@ class FeatureGraphLowerer {
 
     final nodesInOrder:Array<{node:Block, path:String}> = [];
     final nodeLookup = new Map<String, {node:Block, path:String}>();
-    final sketchLookup = new Map<String, HxonPartSketch>();
+    final profileLookup = new Map<String, LoweredProfile2D>();
+
+    function registerProfile(path:String, id:Null<String>, profile:LoweredProfile2D):Void {
+      profileLookup.set(path, profile);
+      if (id != null) profileLookup.set(id, profile);
+    }
 
     function registerNode(node:Block):Bool {
       if (node.kind == "sketch") {
         final path = HxonPath.blockPath(node);
         final data = sketches.get(path);
         if (data == null || !data.active) return false;
-        if (data.profile != "rectangle" && data.profile != "circle") return false;
-        sketchLookup.set(path, data);
-        final id = node.id;
-        if (id != null) sketchLookup.set(id, data);
+        final lowered = lowerSketchProfile(data);
+        if (lowered == null) return false;
+        registerProfile(path, node.id, lowered);
         return true;
       }
-      if (node.kind != "block" && node.kind != "cylinder" && node.kind != "extrude" && node.kind != "hole"
-        && node.kind != "boolean") {
+      if (node.kind == "profile") {
+        final path = HxonPath.blockPath(node);
+        final data = profiles.get(path);
+        if (data == null || !data.active) return false;
+        final lowered = lowerPolygonProfile(data);
+        if (lowered == null) return false;
+        registerProfile(path, node.id, lowered);
+        return true;
+      }
+      if (node.kind == "constrained") {
+        final path = HxonPath.blockPath(node);
+        final data = constraineds.get(path);
+        if (data == null || !data.active) return false;
+        final lowered = lowerUnconstrainedPolygonSketch(data);
+        if (lowered == null) return false;
+        registerProfile(path, node.id, lowered);
+        return true;
+      }
+      if (node.kind != "block" && node.kind != "cylinder" && node.kind != "extrude" && node.kind != "revolve"
+        && node.kind != "hole" && node.kind != "boolean") {
         return false;
       }
       final path = HxonPath.blockPath(node);
@@ -220,38 +264,36 @@ class FeatureGraphLowerer {
             failed = true;
             return null;
           }
-          final sketch = sketchLookup.get(data.source);
-          if (sketch == null) {
+          final prof = profileLookup.get(data.source);
+          if (prof == null) {
             failed = true;
             return null;
           }
-          final plane = resolveSketchPlane(sketch.plane, sketch.x.value, sketch.y.value, sketch.z.value);
+          final plane = prof.plane;
           final rawDir = normalizeVector(data.direction);
-          final snappedDir = rawDir == null ? null : snapCardinalAxis(rawDir);
           final amount = data.amount.value;
-          if (plane == null || snappedDir == null || !Math.isFinite(amount) || amount <= 0.0) {
+          if (rawDir == null || !Math.isFinite(amount) || amount <= 0.0) {
             failed = true;
             return null;
           }
-          if (Math.abs(snappedDir.dot(plane.normal)) < 1.0 - 1e-9) {
+          final dirDotNormal = rawDir.dot(plane.normal);
+          if (Math.abs(dirDotNormal) < 1.0 - 1e-9) {
             failed = true;
             return null;
           }
           final sign = data.reversed ? -1.0 : 1.0;
-          final extrudeDir = snappedDir.scale(sign);
-          if (sketch.profile == "rectangle") {
-            final w = sketch.width.value;
-            final h = sketch.height.value;
-            if (!Math.isFinite(w) || !Math.isFinite(h) || w <= 0.0 || h <= 0.0) {
-              failed = true;
-              return null;
-            }
+          final extrudeDir = rawDir.scale(sign);
+          final snappedDir = snapCardinalAxis(rawDir);
+          if (prof.isRectangle && snappedDir != null) {
+            final w = prof.width;
+            final h = prof.height;
+            final snappedExtrude = snappedDir.scale(sign);
             final halfSpan = plane.xDirection.scale(w * 0.5).add(plane.yDirection.scale(h * 0.5));
             final hx = Math.abs(halfSpan.x);
             final hy = Math.abs(halfSpan.y);
             final hz = Math.abs(halfSpan.z);
-            final startVec = data.symmetric ? extrudeDir.scale(-amount * 0.5) : new Vector(0.0, 0.0, 0.0);
-            final endVec = data.symmetric ? extrudeDir.scale(amount * 0.5) : extrudeDir.scale(amount);
+            final startVec = data.symmetric ? snappedExtrude.scale(-amount * 0.5) : new Vector(0.0, 0.0, 0.0);
+            final endVec = data.symmetric ? snappedExtrude.scale(amount * 0.5) : snappedExtrude.scale(amount);
             final xmin = plane.origin.x - hx + Math.min(startVec.x, endVec.x);
             final xmax = plane.origin.x + hx + Math.max(startVec.x, endVec.x);
             final ymin = plane.origin.y - hy + Math.min(startVec.y, endVec.y);
@@ -276,12 +318,8 @@ class FeatureGraphLowerer {
               zmax: zmax,
               faceHoles: new Map()
             });
-          } else {
-            final radius = sketch.width.value;
-            if (!Math.isFinite(radius) || radius <= 0.0) {
-              failed = true;
-              return null;
-            }
+          } else if (prof.isCircle) {
+            final radius = prof.width;
             final fromVal = data.symmetric ? -amount * 0.5 : 0.0;
             final toVal = data.symmetric ? amount * 0.5 : amount;
             loweredFeatures.push(new BlueprintFeature(featId, "cylinder", [
@@ -293,7 +331,127 @@ class FeatureGraphLowerer {
               "origin_z" => Number(plane.origin.z, "length"),
               "axis" => List([Number(extrudeDir.x, ""), Number(extrudeDir.y, ""), Number(extrudeDir.z, "")])
             ]));
+          } else {
+            // General 2D polygonal profile (with optional inner cutouts) lowered to native Extrude op!
+            final signedNormalDir = extrudeDir.dot(plane.normal) >= 0.0 ? 1.0 : -1.0;
+            final origin = data.symmetric
+              ? plane.origin.add(plane.normal.scale(-amount * 0.5))
+              : plane.origin;
+            final heightVal = data.symmetric ? amount : amount * signedNormalDir;
+            final featFields:Map<String, Value> = [
+              "points" => encodePoint2DList(prof.outer),
+              "height" => Number(heightVal, "length"),
+              "x" => Number(origin.x, "length"),
+              "y" => Number(origin.y, "length"),
+              "z" => Number(origin.z, "length"),
+              "xAxis" => List([
+                Number(plane.xDirection.x, ""),
+                Number(plane.xDirection.y, ""),
+                Number(plane.xDirection.z, "")
+              ]),
+              "axis" => List([Number(plane.normal.x, ""), Number(plane.normal.y, ""), Number(plane.normal.z, "")])
+            ];
+            if (prof.holes.length > 0) {
+              featFields.set("holes", List([for (holeLoop in prof.holes) encodePoint2DList(holeLoop)]));
+            }
+            loweredFeatures.push(new BlueprintFeature(featId, "extrude", featFields));
           }
+
+        case "revolve":
+          final data = revolves.get(path);
+          if (data == null || !data.active) {
+            failed = true;
+            return null;
+          }
+          final prof = profileLookup.get(data.source);
+          if (prof == null || prof.isCircle || prof.outer.length < 3) {
+            failed = true;
+            return null;
+          }
+          var axisDir = normalizeVector(data.axis);
+          final angleRad = data.angle.value;
+          if (axisDir == null || !Math.isFinite(angleRad) || Math.abs(angleRad) <= 1e-9) {
+            failed = true;
+            return null;
+          }
+          var angleDeg = angleRad * (180.0 / Math.PI);
+          if (angleDeg < 0.0) {
+            axisDir = axisDir.scale(-1.0);
+            angleDeg = -angleDeg;
+          }
+          if (angleDeg > 360.0 + 1e-6) {
+            failed = true;
+            return null;
+          }
+          if (angleDeg > 360.0) angleDeg = 360.0;
+
+          final axOrigin = new Vector(data.origin_x.value, data.origin_y.value, data.origin_z.value);
+          if (!Math.isFinite(axOrigin.x) || !Math.isFinite(axOrigin.y) || !Math.isFinite(axOrigin.z)) {
+            failed = true;
+            return null;
+          }
+          final plane = prof.plane;
+          // The revolution axis must lie inside the profile's plane to define a meridian half-plane.
+          if (Math.abs(axisDir.dot(plane.normal)) > 1e-9
+            || Math.abs(axOrigin.subtract(plane.origin).dot(plane.normal)) > 1e-6) {
+            failed = true;
+            return null;
+          }
+          var radialDir = plane.normal.cross(axisDir).normalized();
+          var allNonNeg = true;
+          var allNonPos = true;
+          final rawOuter:Array<LoweredPoint2D> = [];
+          for (pt in prof.outer) {
+            final world = plane.toWorld(new Vector(pt.x, pt.y, 0.0));
+            final rel = world.subtract(axOrigin);
+            final r = rel.dot(radialDir);
+            final z = rel.dot(axisDir);
+            if (r < -1e-9) allNonNeg = false;
+            if (r > 1e-9) allNonPos = false;
+            rawOuter.push({x: r, y: z});
+          }
+          if (!allNonNeg && !allNonPos) {
+            // Profile crosses the revolution axis -> fall back to DocumentHxon.
+            failed = true;
+            return null;
+          }
+          final flipRadial = !allNonNeg && allNonPos;
+          if (flipRadial) radialDir = radialDir.scale(-1.0);
+          final rzOuter:Array<LoweredPoint2D> = [];
+          for (pt in rawOuter) {
+            final r = flipRadial ? -pt.x : pt.x;
+            rzOuter.push({x: r < 0.0 ? 0.0 : r, y: pt.y});
+          }
+          final rzHoles:Array<Array<LoweredPoint2D>> = [];
+          for (holeLoop in prof.holes) {
+            final projected:Array<LoweredPoint2D> = [];
+            for (pt in holeLoop) {
+              final world = plane.toWorld(new Vector(pt.x, pt.y, 0.0));
+              final rel = world.subtract(axOrigin);
+              final r = rel.dot(radialDir);
+              final z = rel.dot(axisDir);
+              if (r <= 1e-9) {
+                failed = true;
+                return null;
+              }
+              projected.push({x: r, y: z});
+            }
+            rzHoles.push(projected);
+          }
+
+          final revFields:Map<String, Value> = [
+            "points" => encodePoint2DList(rzOuter),
+            "angle" => Number(angleDeg, ""),
+            "x" => Number(axOrigin.x, "length"),
+            "y" => Number(axOrigin.y, "length"),
+            "z" => Number(axOrigin.z, "length"),
+            "axis" => List([Number(axisDir.x, ""), Number(axisDir.y, ""), Number(axisDir.z, "")]),
+            "xAxis" => List([Number(radialDir.x, ""), Number(radialDir.y, ""), Number(radialDir.z, "")])
+          ];
+          if (rzHoles.length > 0) {
+            revFields.set("holes", List([for (holeLoop in rzHoles) encodePoint2DList(holeLoop)]));
+          }
+          loweredFeatures.push(new BlueprintFeature(featId, "revolve", revFields));
 
         case "hole":
           final data = holes.get(path);
@@ -533,6 +691,230 @@ class FeatureGraphLowerer {
       default: return null;
     };
     return (x == 0.0 && y == 0.0 && z == 0.0) ? base : new Plane(new Vector(x, y, z), base.xDirection, base.normal);
+  }
+
+  static function lowerSketchProfile(data:HxonPartSketch):Null<LoweredProfile2D> {
+    if (data.profile != "rectangle" && data.profile != "circle") return null;
+    final plane = resolveSketchPlane(data.plane, data.x.value, data.y.value, data.z.value);
+    if (plane == null) return null;
+    if (data.profile == "rectangle") {
+      final w = data.width.value;
+      final h = data.height.value;
+      if (!Math.isFinite(w) || !Math.isFinite(h) || w <= 0.0 || h <= 0.0) return null;
+      final hw = w * 0.5;
+      final hh = h * 0.5;
+      return {
+        plane: plane,
+        isRectangle: true,
+        isCircle: false,
+        width: w,
+        height: h,
+        outer: [
+          {x: -hw, y: -hh},
+          {x: hw, y: -hh},
+          {x: hw, y: hh},
+          {x: -hw, y: hh}
+        ],
+        holes: []
+      };
+    }
+    final r = data.width.value;
+    if (!Math.isFinite(r) || r <= 0.0) return null;
+    return {
+      plane: plane,
+      isRectangle: false,
+      isCircle: true,
+      width: r,
+      height: r,
+      outer: [],
+      holes: []
+    };
+  }
+
+  static function lowerPolygonProfile(data:HxonPartProfile):Null<LoweredProfile2D> {
+    if (data.vertex.length < 3) return null;
+    final plane = resolveSketchPlane(data.plane, data.x.value, data.y.value, data.z.value);
+    if (plane == null) return null;
+    final outer:Array<LoweredPoint2D> = [];
+    for (v in data.vertex) {
+      final u = v.u.value;
+      final w = v.v.value;
+      if (!Math.isFinite(u) || !Math.isFinite(w)) return null;
+      outer.push({x: u, y: w});
+    }
+    if (!isValidSimpleLoop(outer)) return null;
+    return {
+      plane: plane,
+      isRectangle: false,
+      isCircle: false,
+      width: 0.0,
+      height: 0.0,
+      outer: outer,
+      holes: []
+    };
+  }
+
+  /**
+   * Lowers an unconstrained pure-polygon `constrained` sketch (zero constraints, zero arcs/circles,
+   * zero face attachment or external projections) consisting of 1 outer line loop plus 0 or more
+   * strictly-nested inner cutout line loops. Any constrained or curved sketch returns `null` to
+   * fall back to `DocumentHxon`.
+   */
+  static function lowerUnconstrainedPolygonSketch(data:HxonPartConstrained):Null<LoweredProfile2D> {
+    if (data.open_path || data.support != null || data.projectEdge.length > 0) return null;
+    if (data.arc.length > 0 || data.circle.length > 0) return null;
+    if (data.fixed.length > 0 || data.horizontal.length > 0 || data.vertical.length > 0 || data.distance.length > 0
+      || data.radius.length > 0 || data.horizontalDistance.length > 0 || data.verticalDistance.length > 0
+      || data.lineDistance.length > 0 || data.diameter.length > 0 || data.arcLength.length > 0
+      || data.angle.length > 0 || data.collinear.length > 0 || data.concentric.length > 0 || data.translated.length > 0
+      || data.rotated.length > 0 || data.pointSymmetric.length > 0 || data.symmetric.length > 0
+      || data.parallel.length > 0 || data.perpendicular.length > 0 || data.equal.length > 0 || data.tangent.length > 0
+      || data.coincident.length > 0 || data.midpoint.length > 0 || data.pointOn.length > 0 || data.pattern.length > 0) {
+      return null;
+    }
+    final plane = resolveSketchPlane(data.plane, data.x.value, data.y.value, data.z.value);
+    if (plane == null) return null;
+
+    final ptsById = new Map<String, LoweredPoint2D>();
+    for (p in data.point) {
+      final pid = p.header.id;
+      if (pid == null) return null;
+      final px = p.x.value;
+      final py = p.y.value;
+      if (!Math.isFinite(px) || !Math.isFinite(py)) return null;
+      ptsById.set(pid, {x: px, y: py});
+    }
+
+    final adjacency = new Map<String, Array<String>>();
+    var edgeCount = 0;
+    for (l in data.line) {
+      if (l.construction) continue;
+      if (!ptsById.exists(l.start) || !ptsById.exists(l.end) || l.start == l.end) return null;
+      final aList = adjacency.get(l.start) ?? [];
+      aList.push(l.end);
+      adjacency.set(l.start, aList);
+      final bList = adjacency.get(l.end) ?? [];
+      bList.push(l.start);
+      adjacency.set(l.end, bList);
+      edgeCount++;
+    }
+    if (edgeCount < 3) return null;
+
+    // Every vertex participating in a simple closed polygon loop must have degree == 2.
+    for (neighbors in adjacency) {
+      if (neighbors.length != 2) return null;
+    }
+
+    final visited = new Map<String, Bool>();
+    final loops:Array<Array<LoweredPoint2D>> = [];
+    for (startId in adjacency.keys()) {
+      if (visited.exists(startId)) continue;
+      final loop:Array<LoweredPoint2D> = [];
+      var prev = "";
+      var curr = startId;
+      while (true) {
+        visited.set(curr, true);
+        final pt = ptsById.get(curr);
+        if (pt == null) return null;
+        loop.push(pt);
+        final nbrs = adjacency.get(curr);
+        if (nbrs == null || nbrs.length != 2) return null;
+        final next = (nbrs[0] == prev) ? nbrs[1] : nbrs[0];
+        if (next == startId) break;
+        if (visited.exists(next)) return null;
+        prev = curr;
+        curr = next;
+      }
+      if (!isValidSimpleLoop(loop)) return null;
+      loops.push(loop);
+    }
+    if (loops.length == 0) return null;
+
+    // Identify the largest-area loop as the outer boundary; remaining loops must lie strictly inside it.
+    var outerIdx = 0;
+    var maxArea = Math.abs(signedArea2D(loops[0]));
+    for (i in 1...loops.length) {
+      final a = Math.abs(signedArea2D(loops[i]));
+      if (a > maxArea) {
+        maxArea = a;
+        outerIdx = i;
+      }
+    }
+    final outer = signedArea2D(loops[outerIdx]) >= 0.0 ? loops[outerIdx] : reverseLoop(loops[outerIdx]);
+    final holes:Array<Array<LoweredPoint2D>> = [];
+    for (i in 0...loops.length) {
+      if (i == outerIdx) continue;
+      final candidate = loops[i];
+      for (pt in candidate) {
+        if (!pointInsideLoop2D(pt.x, pt.y, outer)) return null;
+      }
+      holes.push(signedArea2D(candidate) <= 0.0 ? candidate : reverseLoop(candidate));
+    }
+
+    return {
+      plane: plane,
+      isRectangle: false,
+      isCircle: false,
+      width: 0.0,
+      height: 0.0,
+      outer: outer,
+      holes: holes
+    };
+  }
+
+  static function encodePoint2DList(pts:Array<LoweredPoint2D>):Value {
+    return List([for (pt in pts) List([Number(pt.x, "length"), Number(pt.y, "length")])]);
+  }
+
+  static function signedArea2D(pts:Array<LoweredPoint2D>):Float {
+    var sum = 0.0;
+    final n = pts.length;
+    for (i in 0...n) {
+      final a = pts[i];
+      final b = pts[(i + 1) % n];
+      sum += a.x * b.y - b.x * a.y;
+    }
+    return 0.5 * sum;
+  }
+
+  static function reverseLoop(pts:Array<LoweredPoint2D>):Array<LoweredPoint2D> {
+    final out:Array<LoweredPoint2D> = [];
+    var i = pts.length - 1;
+    while (i >= 0) {
+      out.push(pts[i]);
+      i--;
+    }
+    return out;
+  }
+
+  static function isValidSimpleLoop(pts:Array<LoweredPoint2D>):Bool {
+    if (pts.length < 3) return false;
+    final n = pts.length;
+    for (i in 0...n) {
+      final a = pts[i];
+      final b = pts[(i + 1) % n];
+      final dx = b.x - a.x;
+      final dy = b.y - a.y;
+      if (dx * dx + dy * dy <= 1e-18) return false;
+    }
+    return Math.abs(signedArea2D(pts)) > 1e-12;
+  }
+
+  static function pointInsideLoop2D(px:Float, py:Float, loop:Array<LoweredPoint2D>):Bool {
+    var inside = false;
+    final n = loop.length;
+    var j = n - 1;
+    for (i in 0...n) {
+      final xi = loop[i].x;
+      final yi = loop[i].y;
+      final xj = loop[j].x;
+      final yj = loop[j].y;
+      if (((yi > py) != (yj > py)) && (px < (xj - xi) * (py - yi) / (yj - yi) + xi)) {
+        inside = !inside;
+      }
+      j = i;
+    }
+    return inside;
   }
 
   static function cloneBoxMeta(meta:LoweredBoxMeta):LoweredBoxMeta {

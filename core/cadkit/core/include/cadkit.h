@@ -1112,7 +1112,17 @@ typedef enum cad_feature_opcode {
     /* Constant-radius fillet of all edges of target with radius p0 > 0 (consumes target). */
     CAD_FEATURE_OP_FILLET_ALL = 10,
     /* Constant-distance chamfer of all edges of target with distance p0 > 0 (consumes target). */
-    CAD_FEATURE_OP_CHAMFER_ALL = 11
+    CAD_FEATURE_OP_CHAMFER_ALL = 11,
+    /* Extrude a 2D polygon profile (outer CCW loop + optional CW inner hole loops)
+     * placed in local right-handed frame (origin a, x_dir b, z_dir c) along +z_dir
+     * by nonzero height p0. Profile loops live at [profile_loop_offset,
+     * profile_loop_offset + profile_loop_count) in the side-table. */
+    CAD_FEATURE_OP_EXTRUDE = 12,
+    /* Revolve a 2D (r >= 0, z) polygon profile (outer CCW loop + optional CW hole loops)
+     * around axis (origin a, direction b), with optional meridian radial direction c
+     * (zero vector selects canonical frame), by angle p0 degrees in (0, 360] and optional
+     * per-op circular segments p1 (0 uses batch default). */
+    CAD_FEATURE_OP_REVOLVE = 13
 } cad_feature_opcode;
 
 #define CAD_FEATURE_GRAPH_FLAG_NONE 0u
@@ -1134,6 +1144,8 @@ typedef struct cad_feature_op {
     double p1;
     double p2;
     double p3;
+    uint32_t profile_loop_offset;
+    uint32_t profile_loop_count;
 } cad_feature_op;
 
 /* Evaluates a flat FeatureGraph op array in one native call and returns the final
@@ -1150,12 +1162,43 @@ CADKIT_API cad_result cad_feature_graph_execute(
     uint32_t flags,
     cad_shape* out_shape CADKIT_HXI_OUT CADKIT_HXI_OWNED);
 
+/* Same as cad_feature_graph_execute, plus flat POD 2D profile side-tables for
+ * CAD_FEATURE_OP_EXTRUDE and CAD_FEATURE_OP_REVOLVE ops.
+ * `profile_xy` holds flat [x0, y0, x1, y1, ...] pairs (even count);
+ * `profile_loop_counts` holds the vertex count (>= 3) of each closed loop. */
+CADKIT_API cad_result cad_feature_graph_execute_with_profiles(
+    const cad_feature_op* ops CADKIT_HXI_IN_ARRAY(op_count),
+    uint32_t op_count,
+    const double* profile_xy CADKIT_HXI_IN_ARRAY(profile_xy_count),
+    uint32_t profile_xy_count,
+    const uint32_t* profile_loop_counts CADKIT_HXI_IN_ARRAY(profile_loop_count),
+    uint32_t profile_loop_count,
+    const char* feature_tags CADKIT_HXI_UTF8,
+    int32_t output_op_index,
+    uint32_t flags,
+    cad_shape* out_shape CADKIT_HXI_OUT CADKIT_HXI_OWNED);
+
 /* Evaluates a FeatureGraph op array in one native call and retains ONLY the
  * final result, its bounding box, and the explicitly requested `export_indices`
  * feature shapes (for TopologyAnchor port resolution) inside a `cad_feature_batch`. */
 CADKIT_API cad_result cad_feature_graph_execute_batch(
     const cad_feature_op* ops CADKIT_HXI_IN_ARRAY(op_count),
     uint32_t op_count,
+    const char* feature_tags CADKIT_HXI_UTF8,
+    int32_t output_op_index,
+    uint32_t flags,
+    const uint32_t* export_indices CADKIT_HXI_IN_ARRAY(export_count),
+    uint32_t export_count,
+    cad_feature_batch* out_batch CADKIT_HXI_OUT CADKIT_HXI_OWNED);
+
+/* Same as cad_feature_graph_execute_batch, plus flat POD 2D profile side-tables. */
+CADKIT_API cad_result cad_feature_graph_execute_batch_with_profiles(
+    const cad_feature_op* ops CADKIT_HXI_IN_ARRAY(op_count),
+    uint32_t op_count,
+    const double* profile_xy CADKIT_HXI_IN_ARRAY(profile_xy_count),
+    uint32_t profile_xy_count,
+    const uint32_t* profile_loop_counts CADKIT_HXI_IN_ARRAY(profile_loop_count),
+    uint32_t profile_loop_count,
     const char* feature_tags CADKIT_HXI_UTF8,
     int32_t output_op_index,
     uint32_t flags,
@@ -1204,6 +1247,20 @@ typedef struct cad_feature_mesh_summary {
 CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh(
     const cad_feature_op* ops CADKIT_HXI_IN_ARRAY(op_count),
     uint32_t op_count,
+    int32_t output_op_index,
+    uint32_t flags,
+    uint32_t circular_segments,
+    cad_mesh* out_mesh CADKIT_HXI_OUT CADKIT_HXI_OWNED,
+    cad_feature_mesh_summary* out_summary CADKIT_HXI_OUT);
+
+/* Same as cad_feature_graph_execute_manifold_mesh, plus flat POD 2D profile side-tables. */
+CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh_with_profiles(
+    const cad_feature_op* ops CADKIT_HXI_IN_ARRAY(op_count),
+    uint32_t op_count,
+    const double* profile_xy CADKIT_HXI_IN_ARRAY(profile_xy_count),
+    uint32_t profile_xy_count,
+    const uint32_t* profile_loop_counts CADKIT_HXI_IN_ARRAY(profile_loop_count),
+    uint32_t profile_loop_count,
     int32_t output_op_index,
     uint32_t flags,
     uint32_t circular_segments,

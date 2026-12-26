@@ -107,6 +107,8 @@ class BlueprintCompiler {
   static inline final OP_SPHERE = 9;
   static inline final OP_FILLET_ALL = 10;
   static inline final OP_CHAMFER_ALL = 11;
+  static inline final OP_EXTRUDE = 12;
+  static inline final OP_REVOLVE = 13;
   static inline final NO_INPUT = -1;
   static inline final FLAG_STRICT_BREP_OPS = 2;
 
@@ -164,8 +166,18 @@ class BlueprintCompiler {
     final built = try buildFeatureGraphOps(blueprint.componentId, features, tagPrefix, explicitOutputId);
     final flags = strictBrepOps ? FLAG_STRICT_BREP_OPS : 0;
     try {
-      final out = CadKit.featureGraphExecuteManifoldMeshChecked(built.ops, built.outputOpIndex, flags,
-        circularSegments);
+      if (built.profileLoopCounts.length == 0) {
+        final out = CadKit.featureGraphExecuteManifoldMeshChecked(built.ops, built.outputOpIndex, flags,
+          circularSegments);
+        defer out.out_mesh.close();
+        final mesh = Mesh.fromNativeHandle(out.out_mesh.borrow());
+        final summary = out.out_summary;
+        return Ok(new FastPreviewMesh(blueprint.componentId, blueprint.version, hash, mesh, summary.get_bounds(),
+          summary.get_volume(), summary.get_triangleCount(), summary.get_skippedBrepOps(),
+          summary.get_watertight() != 0));
+      }
+      final out = CadKit.featureGraphExecuteManifoldMeshWithProfilesChecked(built.ops, built.profileXy,
+        built.profileLoopCounts, built.outputOpIndex, flags, circularSegments);
       defer out.out_mesh.close();
       final mesh = Mesh.fromNativeHandle(out.out_mesh.borrow());
       final summary = out.out_summary;
@@ -457,6 +469,8 @@ class BlueprintCompiler {
       tagPrefix:String,
       explicitOutputId:Null<String>):Result<{
         ops:Array<CadKit.FeatureOp>,
+        profileXy:Array<Float>,
+        profileLoopCounts:Array<Int>,
         tags:Array<String>,
         idToOpIndex:Map<String, Int>,
         consumed:Map<Int, Bool>,
@@ -465,6 +479,8 @@ class BlueprintCompiler {
     if (features.length == 0) return Err('FeatureGraph for "$componentId" has no features');
 
     final ops:Array<CadKit.FeatureOp> = [];
+    final profileXy:Array<Float> = [];
+    final profileLoopCounts:Array<Int> = [];
     final tags:Array<String> = [];
     final idToOpIndex = new Map<String, Int>();
     final consumed = new Map<Int, Bool>();
@@ -645,6 +661,102 @@ class BlueprintCompiler {
           ops.push(op);
           tags.push(f.id != "" ? tagPrefix + f.id : "");
 
+        case "extrude":
+          final ptsVal = fields.get("points");
+          if (ptsVal == null) {
+            return Err('FeatureGraph extrude "${f.id}" requires points (2D polygon [[x, y], ...])');
+          }
+          final outerLoop = try readPoint2DList(ptsVal, 'extrude "${f.id}" points');
+          final holeLoops:Array<Array<{x:Float, y:Float}>> = [];
+          final holesVal = fields.get("holes");
+          if (holesVal != null) {
+            if (holesVal is List(items)) {
+              for (idx in 0...items.length) {
+                holeLoops.push(try readPoint2DList(items[idx], 'extrude "${f.id}" holes[$idx]'));
+              }
+            } else {
+              return Err('FeatureGraph extrude "${f.id}" holes must be a list of 2D point loops');
+            }
+          }
+          final height = try requireLength(fields, ["height", "amount", "depth", "length"], 'extrude "${f.id}"');
+          if (!Math.isFinite(height) || Math.abs(height) <= 1e-12) {
+            return Err('FeatureGraph extrude "${f.id}" requires finite nonzero height');
+          }
+          final ox = readLength(fields, ["x", "ox", "origin_x"], 0.0);
+          final oy = readLength(fields, ["y", "oy", "origin_y"], 0.0);
+          final oz = readLength(fields, ["z", "oz", "origin_z"], 0.0);
+          final zDir = try readVector(fields, ["axis", "zAxis", "z_axis", "normal"], Vector.Z(),
+            'extrude "${f.id}" axis');
+          final hasXAxis = fields.exists("xAxis") || fields.exists("x_axis");
+          final xDir = if (hasXAxis) {
+            try readVector(fields, ["xAxis", "x_axis"], Vector.X(), 'extrude "${f.id}" xAxis');
+          } else {
+            canonicalPerpendicularX(zDir);
+          };
+          final loopOffset = profileLoopCounts.length;
+          appendProfileLoop(profileXy, profileLoopCounts, outerLoop);
+          for (holeLoop in holeLoops) appendProfileLoop(profileXy, profileLoopCounts, holeLoop);
+          final op = makeFeatureOp(OP_EXTRUDE);
+          op.set_a(Geometry.vec3(ox, oy, oz));
+          op.set_b(Geometry.vec3(xDir.x, xDir.y, xDir.z));
+          op.set_c(Geometry.vec3(zDir.x, zDir.y, zDir.z));
+          op.set_p0(height);
+          op.set_profileLoopOffset(loopOffset);
+          op.set_profileLoopCount(1 + holeLoops.length);
+          opIndex = ops.length;
+          ops.push(op);
+          tags.push(f.id != "" ? tagPrefix + f.id : "");
+
+        case "revolve":
+          final ptsVal = fields.get("points");
+          if (ptsVal == null) {
+            return Err('FeatureGraph revolve "${f.id}" requires points (2D (r, z) polygon [[r, z], ...])');
+          }
+          final outerLoop = try readPoint2DList(ptsVal, 'revolve "${f.id}" points');
+          final holeLoops:Array<Array<{x:Float, y:Float}>> = [];
+          final holesVal = fields.get("holes");
+          if (holesVal != null) {
+            if (holesVal is List(items)) {
+              for (idx in 0...items.length) {
+                holeLoops.push(try readPoint2DList(items[idx], 'revolve "${f.id}" holes[$idx]'));
+              }
+            } else {
+              return Err('FeatureGraph revolve "${f.id}" holes must be a list of 2D point loops');
+            }
+          }
+          final angleDeg = try readOptionalAngleDeg(fields, ["angle", "angleDeg", "angle_deg"], 360.0,
+            'revolve "${f.id}" angle');
+          if (!Math.isFinite(angleDeg) || angleDeg <= 1e-6 || angleDeg > 360.0 + 1e-9) {
+            return Err('FeatureGraph revolve "${f.id}" angle must be in (0, 360] degrees (got $angleDeg)');
+          }
+          final segs = readOptionalLength(fields, ["segments", "circularSegments", "circular_segments"]) ?? 0.0;
+          final ox = readLength(fields, ["x", "ox", "origin_x"], 0.0);
+          final oy = readLength(fields, ["y", "oy", "origin_y"], 0.0);
+          final oz = readLength(fields, ["z", "oz", "origin_z"], 0.0);
+          final axisDir = try readVector(fields, ["axis", "zAxis", "z_axis"], Vector.Z(), 'revolve "${f.id}" axis');
+          final hasXAxis = fields.exists("xAxis") || fields.exists("x_axis") || fields.exists("radialAxis")
+            || fields.exists("radial_axis");
+          final xDir = if (hasXAxis) {
+            try readVector(fields, ["xAxis", "x_axis", "radialAxis", "radial_axis"], Vector.X(),
+              'revolve "${f.id}" xAxis');
+          } else {
+            new Vector(0.0, 0.0, 0.0);
+          };
+          final loopOffset = profileLoopCounts.length;
+          appendProfileLoop(profileXy, profileLoopCounts, outerLoop);
+          for (holeLoop in holeLoops) appendProfileLoop(profileXy, profileLoopCounts, holeLoop);
+          final op = makeFeatureOp(OP_REVOLVE);
+          op.set_a(Geometry.vec3(ox, oy, oz));
+          op.set_b(Geometry.vec3(axisDir.x, axisDir.y, axisDir.z));
+          op.set_c(Geometry.vec3(xDir.x, xDir.y, xDir.z));
+          op.set_p0(angleDeg);
+          op.set_p1(segs);
+          op.set_profileLoopOffset(loopOffset);
+          op.set_profileLoopCount(1 + holeLoops.length);
+          opIndex = ops.length;
+          ops.push(op);
+          tags.push(f.id != "" ? tagPrefix + f.id : "");
+
         default:
           return Err('FeatureGraph "$componentId" has unsupported feature kind "${f.kind}"');
       }
@@ -670,6 +782,8 @@ class BlueprintCompiler {
 
     return Ok({
       ops: ops,
+      profileXy: profileXy,
+      profileLoopCounts: profileLoopCounts,
       tags: tags,
       idToOpIndex: idToOpIndex,
       consumed: consumed,
@@ -729,9 +843,15 @@ class BlueprintCompiler {
     }
 
     final featureTags = tags.join("\n");
+    final hasProfiles = built.profileLoopCounts.length > 0;
     try {
       if (exportIndices.length == 0) {
-        final handle = CadKit.featureGraphExecuteChecked(ops, featureTags, outputOpIndex, 0);
+        final handle = if (hasProfiles) {
+          CadKit.featureGraphExecuteWithProfilesChecked(ops, built.profileXy, built.profileLoopCounts, featureTags,
+            outputOpIndex, 0);
+        } else {
+          CadKit.featureGraphExecuteChecked(ops, featureTags, outputOpIndex, 0);
+        };
         return Ok({
           part: new Part(Shape.fromOwnedHandle(handle)),
           exportedById: new Map(),
@@ -739,7 +859,12 @@ class BlueprintCompiler {
         });
       }
 
-      final batch = CadKit.featureGraphExecuteBatchChecked(ops, featureTags, outputOpIndex, 0, exportIndices);
+      final batch = if (hasProfiles) {
+        CadKit.featureGraphExecuteBatchWithProfilesChecked(ops, built.profileXy, built.profileLoopCounts, featureTags,
+          outputOpIndex, 0, exportIndices);
+      } else {
+        CadKit.featureGraphExecuteBatchChecked(ops, featureTags, outputOpIndex, 0, exportIndices);
+      };
       defer batch.close();
       final resultShape = Shape.fromOwnedHandle(CadKit.featureBatchResultShapeChecked(batch.borrow()));
       final exportedById = new Map<String, Shape>();
@@ -1205,5 +1330,71 @@ class BlueprintCompiler {
       };
     }
     return Ok(fallback);
+  }
+
+  static function canonicalPerpendicularX(zDir:Vector):Vector {
+    final helper = Math.abs(zDir.z) < 0.9 ? new Vector(0.0, 0.0, 1.0) : new Vector(1.0, 0.0, 0.0);
+    return helper.subtract(zDir.scale(helper.dot(zDir))).normalized();
+  }
+
+  static function appendProfileLoop(profileXy:Array<Float>, profileLoopCounts:Array<Int>,
+      pts:Array<{x:Float, y:Float}>):Void {
+    profileLoopCounts.push(pts.length);
+    for (pt in pts) {
+      profileXy.push(pt.x);
+      profileXy.push(pt.y);
+    }
+  }
+
+  static function readPoint2DList(value:Value, owner:String):Result<Array<{x:Float, y:Float}>, String> {
+    final items = switch value {
+      case List(arr): arr;
+      default: return Err('$owner must be a list of [x, y] pairs');
+    };
+    final pts:Array<{x:Float, y:Float}> = [];
+    for (i in 0...items.length) {
+      switch items[i] {
+        case List(pair) if (pair.length == 2):
+          final x = switch pair[0] {
+            case Number(n, dim) if (dim == "" || dim == "length"): n;
+            default: return Err('$owner[$i] requires numeric [x, y] coordinates');
+          };
+          final y = switch pair[1] {
+            case Number(n, dim) if (dim == "" || dim == "length"): n;
+            default: return Err('$owner[$i] requires numeric [x, y] coordinates');
+          };
+          if (!Math.isFinite(x) || !Math.isFinite(y)) {
+            return Err('$owner[$i] coordinates must be finite');
+          }
+          pts.push({x: x, y: y});
+        default:
+          return Err('$owner[$i] must be a 2-element [x, y] list');
+      }
+    }
+    if (pts.length >= 2) {
+      final first = pts[0];
+      final last = pts[pts.length - 1];
+      final dx = last.x - first.x;
+      final dy = last.y - first.y;
+      if (dx * dx + dy * dy <= 1e-18) pts.pop();
+    }
+    if (pts.length < 3) {
+      return Err('$owner requires at least 3 distinct vertices');
+    }
+    return Ok(pts);
+  }
+
+  static function readOptionalAngleDeg(fields:Map<String, Value>, keys:Array<String>, fallbackDeg:Float,
+      owner:String):Result<Float, String> {
+    for (key in keys) {
+      final v = fields.get(key);
+      if (v == null) continue;
+      return switch v {
+        case Number(n, dim) if (dim == ""): Ok(n);
+        case Number(n, dim) if (dim == "angle"): Ok(n * (180.0 / Math.PI));
+        default: Err('$owner must be an angle or degree number');
+      };
+    }
+    return Ok(fallbackDeg);
   }
 }

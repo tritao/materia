@@ -415,12 +415,274 @@ void test_concurrent_batch_execution() {
     assert_zero_handles();
 }
 
+void test_extrude_and_revolve_profiles() {
+    // 1. Extruded L-bracket with rectangular inner cutout hole + cylindrical bolt hole cut + bp-* naming!
+    {
+        // Outer L-shape: 60x50 with 30x25 cutout in top-right -> area = 60*50 - 30*25 = 2250 mm^2
+        // Inner rectangular cutout: [5, 25] x [5, 20] -> area = 20*15 = 300 mm^2
+        // Net profile area = 1950 mm^2, extruded height = 10 mm -> 19500 mm^3
+        // Minus M6 through-hole (r = 3mm) at (45, 12.5) -> minus pi*9*10 mm^3
+        std::vector<double> xy = {
+            // Outer CCW (6 verts)
+            0.0, 0.0,
+            60.0, 0.0,
+            60.0, 25.0,
+            30.0, 25.0,
+            30.0, 50.0,
+            0.0, 50.0,
+            // Inner hole (passed CCW intentionally to verify automatic winding normalization!)
+            5.0, 5.0,
+            25.0, 5.0,
+            25.0, 20.0,
+            5.0, 20.0
+        };
+        std::vector<std::uint32_t> loop_counts = {6u, 4u};
+
+        std::vector<cad_feature_op> ops;
+        auto ext = make_op(CAD_FEATURE_OP_EXTRUDE);
+        ext.a = {10.0, -5.0, 2.0};
+        ext.b = {1.0, 0.0, 0.0};
+        ext.c = {0.0, 0.0, 1.0};
+        ext.p0 = 10.0;
+        ext.profile_loop_offset = 0u;
+        ext.profile_loop_count = 2u;
+        ops.push_back(ext);
+
+        auto bolt = make_op(CAD_FEATURE_OP_HOLE);
+        bolt.target = 0;
+        bolt.a = {55.0, 7.5, 0.0};
+        bolt.b = {0.0, 0.0, 1.0};
+        bolt.p0 = -10.0;
+        bolt.p1 = 30.0;
+        bolt.p2 = 3.0;
+        ops.push_back(bolt);
+
+        cad_shape out = 0;
+        assert(cad_feature_graph_execute_with_profiles(
+            ops.data(),
+            static_cast<std::uint32_t>(ops.size()),
+            xy.data(),
+            static_cast<std::uint32_t>(xy.size()),
+            loop_counts.data(),
+            static_cast<std::uint32_t>(loop_counts.size()),
+            "bp-bracket\nbp-bolt",
+            -1,
+            CAD_FEATURE_GRAPH_FLAG_NONE,
+            &out) == CAD_OK);
+        assert(out != 0);
+
+        double vol = 0.0;
+        assert(cad_shape_volume(out, &vol) == CAD_OK);
+        const double expected_vol = (2250.0 - 300.0) * 10.0 - kPi * 9.0 * 10.0;
+        assert(near(vol, expected_vol, 0.05));
+
+        cad_bounds bounds{};
+        assert(cad_shape_bounds(out, &bounds) == CAD_OK);
+        assert(near(bounds.min.x, 10.0, 1e-4));
+        assert(near(bounds.max.x, 70.0, 1e-4));
+        assert(near(bounds.min.y, -5.0, 1e-4));
+        assert(near(bounds.max.y, 45.0, 1e-4));
+        assert(near(bounds.min.z, 2.0, 1e-4));
+        assert(near(bounds.max.z, 12.0, 1e-4));
+
+        // Verify bp-bracket topological face names were stamped cleanly!
+        std::uint32_t name_bytes = 0;
+        assert(cad_shape_copy_element_names_bytes(out, CAD_SHAPE_FACE, nullptr, &name_bytes) == CAD_ERROR_BUFFER_TOO_SMALL);
+        assert(name_bytes > 0);
+        std::string names(name_bytes, '\0');
+        assert(cad_shape_copy_element_names_bytes(
+            out, CAD_SHAPE_FACE, reinterpret_cast<std::uint8_t*>(names.data()), &name_bytes) == CAD_OK);
+        assert(names.find("bp-bracket:") != std::string::npos);
+        assert(names.find("bp-bolt:") != std::string::npos);
+
+        cad_shape_destroy(out);
+    }
+
+    // 2. Revolved stepped shaft (touching r == 0 axis, 360 deg) + axial bore hole cut!
+    {
+        // Stepped shaft: r=18 for z in [0, 10], r=10 for z in [10, 40]
+        // Vol = pi * (18^2 * 10 + 10^2 * 30) = pi * 6240
+        // Minus axial bore r=4 through z in [-5, 45] -> minus pi * 16 * 40 = pi * 640
+        std::vector<double> xy = {
+            0.0, 0.0,
+            18.0, 0.0,
+            18.0, 10.0,
+            10.0, 10.0,
+            10.0, 40.0,
+            0.0, 40.0
+        };
+        std::vector<std::uint32_t> loop_counts = {6u};
+
+        std::vector<cad_feature_op> ops;
+        auto rev = make_op(CAD_FEATURE_OP_REVOLVE);
+        rev.a = {0.0, 0.0, 0.0};
+        rev.b = {0.0, 0.0, 1.0};
+        rev.p0 = 360.0;
+        rev.profile_loop_offset = 0u;
+        rev.profile_loop_count = 1u;
+        ops.push_back(rev);
+
+        auto bore = make_op(CAD_FEATURE_OP_HOLE);
+        bore.target = 0;
+        bore.a = {0.0, 0.0, 0.0};
+        bore.b = {0.0, 0.0, 1.0};
+        bore.p0 = -5.0;
+        bore.p1 = 45.0;
+        bore.p2 = 4.0;
+        ops.push_back(bore);
+
+        cad_shape out = 0;
+        assert(cad_feature_graph_execute_with_profiles(
+            ops.data(),
+            static_cast<std::uint32_t>(ops.size()),
+            xy.data(),
+            static_cast<std::uint32_t>(xy.size()),
+            loop_counts.data(),
+            static_cast<std::uint32_t>(loop_counts.size()),
+            "bp-shaft\nbp-bore",
+            -1,
+            CAD_FEATURE_GRAPH_FLAG_NONE,
+            &out) == CAD_OK);
+
+        double vol = 0.0;
+        assert(cad_shape_volume(out, &vol) == CAD_OK);
+        assert(near(vol, kPi * (18.0 * 18.0 * 10.0 + 10.0 * 10.0 * 30.0 - 16.0 * 40.0), 0.1));
+
+        cad_bounds bounds{};
+        assert(cad_shape_bounds(out, &bounds) == CAD_OK);
+        assert(near(bounds.min.x, -18.0, 1e-4));
+        assert(near(bounds.max.x, 18.0, 1e-4));
+        assert(near(bounds.min.y, -18.0, 1e-4));
+        assert(near(bounds.max.y, 18.0, 1e-4));
+        assert(near(bounds.min.z, 0.0, 1e-4));
+        assert(near(bounds.max.z, 40.0, 1e-4));
+        cad_shape_destroy(out);
+    }
+
+    // 3. Partial 180-deg and 270-deg revolved hollow flanged pulley + batch export!
+    {
+        // Hollow ring r in [10, 20], z in [0, 15] -> full vol = pi * 300 * 15 = 4500*pi
+        std::vector<double> xy = {
+            10.0, 0.0,
+            20.0, 0.0,
+            20.0, 15.0,
+            10.0, 15.0
+        };
+        std::vector<std::uint32_t> loop_counts = {4u};
+
+        auto rev180 = make_op(CAD_FEATURE_OP_REVOLVE);
+        rev180.a = {0.0, 0.0, 0.0};
+        rev180.b = {0.0, 0.0, 1.0};
+        rev180.c = {1.0, 0.0, 0.0};
+        rev180.p0 = 180.0;
+        rev180.profile_loop_offset = 0u;
+        rev180.profile_loop_count = 1u;
+
+        const std::uint32_t exp_idx[1] = {0u};
+        cad_feature_batch batch = 0;
+        assert(cad_feature_graph_execute_batch_with_profiles(
+            &rev180, 1u, xy.data(), static_cast<std::uint32_t>(xy.size()),
+            loop_counts.data(), 1u, "bp-half-ring", -1, 0, exp_idx, 1u, &batch) == CAD_OK);
+        cad_shape out180 = 0;
+        assert(cad_feature_batch_result_shape(batch, &out180) == CAD_OK);
+        cad_feature_batch_destroy(batch);
+
+        double vol180 = 0.0;
+        assert(cad_shape_volume(out180, &vol180) == CAD_OK);
+        assert(near(vol180, 0.5 * kPi * (400.0 - 100.0) * 15.0, 0.1));
+        cad_bounds b180{};
+        assert(cad_shape_bounds(out180, &b180) == CAD_OK);
+        assert(near(b180.min.x, -20.0, 1e-4));
+        assert(near(b180.max.x, 20.0, 1e-4));
+        assert(near(b180.min.y, 0.0, 1e-4));
+        assert(near(b180.max.y, 20.0, 1e-4));
+        cad_shape_destroy(out180);
+
+        auto rev270 = rev180;
+        rev270.p0 = 270.0;
+        cad_shape out270 = 0;
+        assert(cad_feature_graph_execute_with_profiles(
+            &rev270, 1u, xy.data(), static_cast<std::uint32_t>(xy.size()),
+            loop_counts.data(), 1u, "", -1, 0, &out270) == CAD_OK);
+        double vol270 = 0.0;
+        assert(cad_shape_volume(out270, &vol270) == CAD_OK);
+        assert(near(vol270, 0.75 * kPi * (400.0 - 100.0) * 15.0, 0.1));
+        cad_shape_destroy(out270);
+    }
+
+    // 4. Invalid profile error paths -> CAD_ERROR_INVALID_ARGUMENT + 0 leaks
+    {
+        cad_shape out = 0;
+        std::vector<double> rect_xy = {0.0, 0.0, 10.0, 0.0, 10.0, 10.0, 0.0, 10.0};
+        std::vector<std::uint32_t> counts = {4u};
+
+        // Zero height extrude
+        auto bad_ext = make_op(CAD_FEATURE_OP_EXTRUDE);
+        bad_ext.b = {1.0, 0.0, 0.0};
+        bad_ext.c = {0.0, 0.0, 1.0};
+        bad_ext.p0 = 0.0;
+        bad_ext.profile_loop_offset = 0u;
+        bad_ext.profile_loop_count = 1u;
+        assert(cad_feature_graph_execute_with_profiles(
+            &bad_ext, 1u, rect_xy.data(), 8u, counts.data(), 1u, "", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
+        assert(out == 0);
+
+        // Out-of-bounds loop offset
+        bad_ext.p0 = 5.0;
+        bad_ext.profile_loop_offset = 1u;
+        assert(cad_feature_graph_execute_with_profiles(
+            &bad_ext, 1u, rect_xy.data(), 8u, counts.data(), 1u, "", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
+        assert(out == 0);
+
+        // Fewer than 3 vertices
+        std::vector<std::uint32_t> bad_count = {2u};
+        bad_ext.profile_loop_offset = 0u;
+        assert(cad_feature_graph_execute_with_profiles(
+            &bad_ext, 1u, rect_xy.data(), 4u, bad_count.data(), 1u, "", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
+        assert(out == 0);
+
+        // Negative r in revolve
+        std::vector<double> neg_r_xy = {-1.0, 0.0, 10.0, 0.0, 10.0, 10.0, -1.0, 10.0};
+        auto bad_rev = make_op(CAD_FEATURE_OP_REVOLVE);
+        bad_rev.b = {0.0, 0.0, 1.0};
+        bad_rev.p0 = 360.0;
+        bad_rev.profile_loop_offset = 0u;
+        bad_rev.profile_loop_count = 1u;
+        assert(cad_feature_graph_execute_with_profiles(
+            &bad_rev, 1u, neg_r_xy.data(), 8u, counts.data(), 1u, "", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
+        assert(out == 0);
+
+        // Invalid revolve angle (0 and 400 deg)
+        bad_rev.p0 = 0.0;
+        assert(cad_feature_graph_execute_with_profiles(
+            &bad_rev, 1u, rect_xy.data(), 8u, counts.data(), 1u, "", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
+        bad_rev.p0 = 400.0;
+        assert(cad_feature_graph_execute_with_profiles(
+            &bad_rev, 1u, rect_xy.data(), 8u, counts.data(), 1u, "", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
+        assert(out == 0);
+
+        // Hole outside outer profile
+        std::vector<double> bad_hole_xy = {
+            0.0, 0.0, 10.0, 0.0, 10.0, 10.0, 0.0, 10.0,
+            20.0, 20.0, 25.0, 20.0, 25.0, 25.0, 20.0, 25.0
+        };
+        std::vector<std::uint32_t> two_counts = {4u, 4u};
+        bad_ext.profile_loop_count = 2u;
+        assert(cad_feature_graph_execute_with_profiles(
+            &bad_ext, 1u, bad_hole_xy.data(), 16u, two_counts.data(), 2u, "", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
+        assert(out == 0);
+    }
+
+    assert_zero_handles();
+}
+
 } // namespace
 
 int main() {
     test_primitives_and_booleans();
     test_common_translate_transform_sphere_finish();
     test_batch_exports_compound();
+    test_extrude_and_revolve_profiles();
     test_error_paths_zero_leaks();
     test_concurrent_batch_execution();
     std::cout << "cadkit-feature-graph-smoke passed\n";

@@ -84,8 +84,10 @@ void validate_mesh_buffers(cad_mesh mesh, const cad_feature_mesh_summary& summar
     }
 }
 
-void assert_parity_with_occt(
+void assert_parity_with_occt_profiles(
     const std::vector<cad_feature_op>& ops,
+    const std::vector<double>& profile_xy,
+    const std::vector<std::uint32_t>& profile_loop_counts,
     std::int32_t output_op_index,
     double bounds_tol,
     double vol_rel_tol,
@@ -95,9 +97,13 @@ void assert_parity_with_occt(
     // 1. Run Manifold backend first and confirm zero OCCT shapes allocated.
     cad_mesh mesh = 0;
     cad_feature_mesh_summary summary{};
-    assert(cad_feature_graph_execute_manifold_mesh(
+    assert(cad_feature_graph_execute_manifold_mesh_with_profiles(
         ops.data(),
         static_cast<std::uint32_t>(ops.size()),
+        profile_xy.empty() ? nullptr : profile_xy.data(),
+        static_cast<std::uint32_t>(profile_xy.size()),
+        profile_loop_counts.empty() ? nullptr : profile_loop_counts.data(),
+        static_cast<std::uint32_t>(profile_loop_counts.size()),
         output_op_index,
         CAD_FEATURE_GRAPH_FLAG_NONE,
         circular_segments,
@@ -113,11 +119,15 @@ void assert_parity_with_occt(
     validate_mesh_buffers(mesh, summary);
     cad_mesh_destroy(mesh);
 
-    // 2. Run OCCT backend on the exact same op buffer.
+    // 2. Run OCCT backend on the exact same op & profile buffers.
     cad_shape shape = 0;
-    assert(cad_feature_graph_execute(
+    assert(cad_feature_graph_execute_with_profiles(
         ops.data(),
         static_cast<std::uint32_t>(ops.size()),
+        profile_xy.empty() ? nullptr : profile_xy.data(),
+        static_cast<std::uint32_t>(profile_xy.size()),
+        profile_loop_counts.empty() ? nullptr : profile_loop_counts.data(),
+        static_cast<std::uint32_t>(profile_loop_counts.size()),
         "",
         output_op_index,
         CAD_FEATURE_GRAPH_FLAG_UNNAMED,
@@ -144,6 +154,15 @@ void assert_parity_with_occt(
     assert(rel_near(summary.volume, occt_vol, vol_rel_tol));
 
     assert_zero_handles();
+}
+
+void assert_parity_with_occt(
+    const std::vector<cad_feature_op>& ops,
+    std::int32_t output_op_index,
+    double bounds_tol,
+    double vol_rel_tol,
+    std::uint32_t circular_segments = 0u) {
+    assert_parity_with_occt_profiles(ops, {}, {}, output_op_index, bounds_tol, vol_rel_tol, circular_segments);
 }
 
 void test_box_csg_exact_parity() {
@@ -618,11 +637,166 @@ void benchmark_occt_vs_manifold() {
     assert_zero_handles();
 }
 
+void test_extrude_and_revolve_parity() {
+    // 1. Extruded L-bracket gusset with rectangular & octagonal cutout holes (exact < 1e-4 mm & < 1e-4 vol!)
+    {
+        std::vector<double> xy = {
+            // Outer L-bracket CCW (6 verts)
+            0.0, 0.0,
+            80.0, 0.0,
+            80.0, 30.0,
+            35.0, 30.0,
+            35.0, 70.0,
+            0.0, 70.0,
+            // Hole 1: rectangular cutout CW
+            6.0, 6.0,
+            6.0, 22.0,
+            26.0, 22.0,
+            26.0, 6.0
+        };
+        // Hole 2: 16-sided circular weight-relief hole centered at (17.5, 48) with r=8
+        const int hole_segs = 16;
+        for (int k = 0; k < hole_segs; ++k) {
+            const double ang = -2.0 * kPi * static_cast<double>(k) / static_cast<double>(hole_segs);
+            xy.push_back(17.5 + 8.0 * std::cos(ang));
+            xy.push_back(48.0 + 8.0 * std::sin(ang));
+        }
+        std::vector<std::uint32_t> loop_counts = {6u, 4u, static_cast<std::uint32_t>(hole_segs)};
+
+        std::vector<cad_feature_op> ops;
+        auto gusset = make_op(CAD_FEATURE_OP_EXTRUDE);
+        gusset.a = {-10.0, 5.0, 12.0};
+        gusset.b = {1.0, 0.0, 0.0};
+        gusset.c = {0.0, 0.0, 1.0};
+        gusset.p0 = 12.0;
+        gusset.profile_loop_offset = 0u;
+        gusset.profile_loop_count = 3u;
+        ops.push_back(gusset);
+
+        // Exact polygonal parity on pure extrude with 2 holes: < 1e-4 mm and < 1e-4 volume!
+        assert_parity_with_occt_profiles(ops, xy, loop_counts, -1, 1e-4, 1e-4);
+
+        // Also test negative height & rotated 3D frame (45 deg around Z, extruded along tilted frame)
+        gusset.b = {0.0, 1.0, 0.0};
+        gusset.c = {1.0, 0.0, 0.0};
+        gusset.p0 = -12.0;
+        ops[0] = gusset;
+        assert_parity_with_occt_profiles(ops, xy, loop_counts, -1, 1e-4, 1e-4);
+
+        // Add cylindrical bolt hole subtraction on top of extruded gusset
+        gusset.a = {0.0, 0.0, 0.0};
+        gusset.b = {1.0, 0.0, 0.0};
+        gusset.c = {0.0, 0.0, 1.0};
+        gusset.p0 = 12.0;
+        ops[0] = gusset;
+        auto bolt = make_op(CAD_FEATURE_OP_HOLE);
+        bolt.target = 0;
+        bolt.a = {60.0, 15.0, 0.0};
+        bolt.b = {0.0, 0.0, 1.0};
+        bolt.p0 = -5.0;
+        bolt.p1 = 20.0;
+        bolt.p2 = 4.0;
+        ops.push_back(bolt);
+        assert_parity_with_occt_profiles(ops, xy, loop_counts, -1, 0.1, 0.01);
+    }
+
+    // 2. Revolved stepped shaft (touching r == 0 axis) + axial bore cut (360 deg)
+    {
+        std::vector<double> xy = {
+            0.0, 0.0,
+            24.0, 0.0,
+            24.0, 8.0,
+            15.0, 8.0,
+            15.0, 26.0,
+            10.0, 26.0,
+            10.0, 48.0,
+            0.0, 48.0
+        };
+        std::vector<std::uint32_t> counts = {8u};
+
+        std::vector<cad_feature_op> ops;
+        auto shaft = make_op(CAD_FEATURE_OP_REVOLVE);
+        shaft.a = {5.0, -3.0, 2.0};
+        shaft.b = {0.0, 0.0, 1.0};
+        shaft.p0 = 360.0;
+        shaft.profile_loop_offset = 0u;
+        shaft.profile_loop_count = 1u;
+        ops.push_back(shaft);
+
+        auto bore = make_op(CAD_FEATURE_OP_HOLE);
+        bore.target = 0;
+        bore.a = {5.0, -3.0, 2.0};
+        bore.b = {0.0, 0.0, 1.0};
+        bore.p0 = -5.0;
+        bore.p1 = 55.0;
+        bore.p2 = 4.0;
+        ops.push_back(bore);
+
+        assert_parity_with_occt_profiles(ops, xy, counts, -1, 0.1, 0.01, 64u);
+    }
+
+    // 3. Revolved flanged motor pulley (hollow r > 0) at 360 deg, 180 deg, and 270 deg + X-axis revolve!
+    {
+        std::vector<double> pulley_xy = {
+            6.0, 0.0,
+            22.0, 0.0,
+            22.0, 3.0,
+            17.0, 3.0,
+            17.0, 15.0,
+            22.0, 15.0,
+            22.0, 18.0,
+            6.0, 18.0
+        };
+        std::vector<std::uint32_t> counts = {8u};
+
+        for (double deg : {360.0, 180.0, 270.0}) {
+            auto rev = make_op(CAD_FEATURE_OP_REVOLVE);
+            rev.a = {0.0, 0.0, 0.0};
+            rev.b = {0.0, 0.0, 1.0};
+            rev.c = {1.0, 0.0, 0.0};
+            rev.p0 = deg;
+            rev.profile_loop_offset = 0u;
+            rev.profile_loop_count = 1u;
+            assert_parity_with_occt_profiles({rev}, pulley_xy, counts, -1, 0.15, 0.01, 64u);
+        }
+
+        // Non-Z axis (revolve around +X axis, meridian radial direction +Z, 180 deg)
+        auto x_rev = make_op(CAD_FEATURE_OP_REVOLVE);
+        x_rev.a = {10.0, 20.0, -5.0};
+        x_rev.b = {1.0, 0.0, 0.0};
+        x_rev.c = {0.0, 0.0, 1.0};
+        x_rev.p0 = 180.0;
+        x_rev.profile_loop_offset = 0u;
+        x_rev.profile_loop_count = 1u;
+        assert_parity_with_occt_profiles({x_rev}, pulley_xy, counts, -1, 0.15, 0.01, 64u);
+    }
+
+    // 4. Invalid profile diagnostics on Manifold path -> CAD_ERROR_INVALID_ARGUMENT + 0 leaks
+    {
+        cad_mesh mesh = 0;
+        cad_feature_mesh_summary summary{};
+        std::vector<double> bad_xy = {-2.0, 0.0, 10.0, 0.0, 10.0, 10.0, -2.0, 10.0};
+        std::vector<std::uint32_t> counts = {4u};
+        auto rev = make_op(CAD_FEATURE_OP_REVOLVE);
+        rev.b = {0.0, 0.0, 1.0};
+        rev.p0 = 360.0;
+        rev.profile_loop_offset = 0u;
+        rev.profile_loop_count = 1u;
+        assert(cad_feature_graph_execute_manifold_mesh_with_profiles(
+            &rev, 1u, bad_xy.data(), 8u, counts.data(), 1u, -1, 0, 0, &mesh, &summary) == CAD_ERROR_INVALID_ARGUMENT);
+        assert(mesh == 0);
+        assert(std::strlen(cad_last_error()) > 0);
+    }
+
+    assert_zero_handles();
+}
+
 } // namespace
 
 int main() {
     test_box_csg_exact_parity();
     test_curved_ops_parity();
+    test_extrude_and_revolve_parity();
     test_brep_ops_passthrough_and_strict_mode();
     test_error_paths_and_concurrency();
     benchmark_occt_vs_manifold();

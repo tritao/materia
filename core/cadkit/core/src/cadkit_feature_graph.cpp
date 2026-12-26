@@ -7,22 +7,36 @@
 #include <BRepAlgoAPI_Cut.hxx>
 #include <BRepAlgoAPI_Fuse.hxx>
 #include <BRepBndLib.hxx>
+#include <BRepBuilderAPI_MakeFace.hxx>
+#include <BRepBuilderAPI_MakePolygon.hxx>
 #include <BRepBuilderAPI_Transform.hxx>
 #include <BRepCheck_Analyzer.hxx>
+#include <BRepClass_FaceClassifier.hxx>
+#include <BRepExtrema_DistShapeShape.hxx>
 #include <BRepFilletAPI_MakeChamfer.hxx>
 #include <BRepFilletAPI_MakeFillet.hxx>
 #include <BRepPrimAPI_MakeBox.hxx>
 #include <BRepPrimAPI_MakeCylinder.hxx>
+#include <BRepPrimAPI_MakePrism.hxx>
+#include <BRepPrimAPI_MakeRevol.hxx>
 #include <BRepPrimAPI_MakeSphere.hxx>
 #include <BRep_Builder.hxx>
+#include <BRep_Tool.hxx>
 #include <Bnd_Box.hxx>
 #include <NCollection_List.hxx>
 #include <Standard_Failure.hxx>
 #include <TopAbs_ShapeEnum.hxx>
+#include <TopExp.hxx>
 #include <TopExp_Explorer.hxx>
 #include <TopoDS.hxx>
 #include <TopoDS_Compound.hxx>
+#include <TopoDS_Face.hxx>
+#include <TopoDS_Vertex.hxx>
+#include <TopoDS_Wire.hxx>
+#include <gp_Ax1.hxx>
+#include <gp_Ax3.hxx>
 #include <gp_Dir.hxx>
+#include <gp_Pln.hxx>
 #include <gp_Pnt.hxx>
 #include <gp_Trsf.hxx>
 #include <gp_Vec.hxx>
@@ -111,12 +125,79 @@ cad_result insert_feature_batch(cadkit::FeatureGraphOutput output, cad_feature_b
     }
 }
 
+static_assert(sizeof(cad_feature_op) == 128, "cad_feature_op must remain fixed 128-byte zero-padding POD");
+
+constexpr double kPi = 3.14159265358979323846;
+
 bool vec3_finite(const cad_vec3& v) {
     return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z);
 }
 
 double vec3_len_sq(const cad_vec3& v) {
     return v.x * v.x + v.y * v.y + v.z * v.z;
+}
+
+cad_vec3 vec3_normalize(const cad_vec3& v) {
+    const double len = std::sqrt(vec3_len_sq(v));
+    if (!std::isfinite(len) || len <= 1e-24) {
+        return {0.0, 0.0, 1.0};
+    }
+    return {v.x / len, v.y / len, v.z / len};
+}
+
+cad_vec3 vec3_cross(const cad_vec3& a, const cad_vec3& b) {
+    return {
+        a.y * b.z - a.z * b.y,
+        a.z * b.x - a.x * b.z,
+        a.x * b.y - a.y * b.x
+    };
+}
+
+double vec3_dot(const cad_vec3& a, const cad_vec3& b) {
+    return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+
+double signed_area_2d(const double* xy, std::uint32_t count) {
+    double sum = 0.0;
+    for (std::uint32_t i = 0; i < count; ++i) {
+        const std::uint32_t next = (i + 1u == count) ? 0u : (i + 1u);
+        const double x0 = xy[static_cast<std::size_t>(i) * 2u + 0u];
+        const double y0 = xy[static_cast<std::size_t>(i) * 2u + 1u];
+        const double x1 = xy[static_cast<std::size_t>(next) * 2u + 0u];
+        const double y1 = xy[static_cast<std::size_t>(next) * 2u + 1u];
+        sum += x0 * y1 - x1 * y0;
+    }
+    return 0.5 * sum;
+}
+
+bool point_strictly_inside_polygon_2d(double px, double py, const double* poly_xy, std::uint32_t count) {
+    bool inside = false;
+    for (std::uint32_t i = 0, j = count - 1u; i < count; j = i++) {
+        const double xi = poly_xy[static_cast<std::size_t>(i) * 2u + 0u];
+        const double yi = poly_xy[static_cast<std::size_t>(i) * 2u + 1u];
+        const double xj = poly_xy[static_cast<std::size_t>(j) * 2u + 0u];
+        const double yj = poly_xy[static_cast<std::size_t>(j) * 2u + 1u];
+
+        // Reject points lying directly on a polygon edge.
+        const double ex = xj - xi;
+        const double ey = yj - yi;
+        const double seg_len_sq = ex * ex + ey * ey;
+        if (seg_len_sq > 1e-24) {
+            const double t = std::clamp(((px - xi) * ex + (py - yi) * ey) / seg_len_sq, 0.0, 1.0);
+            const double dx = px - (xi + t * ex);
+            const double dy = py - (yi + t * ey);
+            if (dx * dx + dy * dy <= 1e-16) {
+                return false;
+            }
+        }
+
+        const bool crosses = ((yi > py) != (yj > py)) &&
+            (px < (xj - xi) * (py - yi) / (yj - yi) + xi);
+        if (crosses) {
+            inside = !inside;
+        }
+    }
+    return inside;
 }
 
 const char* opcode_label(std::uint32_t opcode) {
@@ -132,6 +213,8 @@ const char* opcode_label(std::uint32_t opcode) {
     case CAD_FEATURE_OP_SPHERE: return "sphere";
     case CAD_FEATURE_OP_FILLET_ALL: return "fillet_all";
     case CAD_FEATURE_OP_CHAMFER_ALL: return "chamfer_all";
+    case CAD_FEATURE_OP_EXTRUDE: return "extrude";
+    case CAD_FEATURE_OP_REVOLVE: return "revolve";
     default: return "unknown";
     }
 }
@@ -309,9 +392,220 @@ bool compute_bounds(const TopoDS_Shape& shape, cad_bounds& out_bounds) {
     return true;
 }
 
+cadkit::FeatureGraphStatus build_planar_profile_face(
+    std::uint32_t op_index,
+    std::uint32_t opcode,
+    const cad_vec3& origin,
+    const cad_vec3& u_dir,
+    const cad_vec3& v_dir,
+    const cad_vec3& plane_normal,
+    const std::vector<std::vector<cad_vec2>>& loops,
+    bool unnamed,
+    naming::NamedShape& out_face) {
+    auto point_3d = [&](const cad_vec2& uv) -> gp_Pnt {
+        return gp_Pnt(
+            origin.x + uv.x * u_dir.x + uv.y * v_dir.x,
+            origin.y + uv.x * u_dir.y + uv.y * v_dir.y,
+            origin.z + uv.x * u_dir.z + uv.y * v_dir.z);
+    };
+
+    const gp_Ax3 ax3(
+        gp_Pnt(origin.x, origin.y, origin.z),
+        gp_Dir(plane_normal.x, plane_normal.y, plane_normal.z),
+        gp_Dir(u_dir.x, u_dir.y, u_dir.z));
+    const gp_Pln plane(ax3);
+
+    std::vector<TopoDS_Wire> wires;
+    wires.reserve(loops.size());
+    for (std::size_t l = 0; l < loops.size(); ++l) {
+        const auto& loop = loops[l];
+        BRepBuilderAPI_MakePolygon poly;
+        for (const auto& uv : loop) {
+            poly.Add(point_3d(uv));
+        }
+        poly.Close();
+        if (!poly.IsDone()) {
+            return cadkit::FeatureGraphStatus::error(
+                CAD_ERROR_OPERATION_FAILED,
+                op_prefix(op_index, opcode) + "failed to build closed polygon wire for loop " + std::to_string(l));
+        }
+        wires.push_back(poly.Wire());
+    }
+
+    BRepBuilderAPI_MakeFace outer_maker(plane, wires[0], true);
+    if (!outer_maker.IsDone()) {
+        return cadkit::FeatureGraphStatus::error(
+            CAD_ERROR_OPERATION_FAILED,
+            op_prefix(op_index, opcode) + "failed to build planar face from outer profile loop");
+    }
+    const TopoDS_Face outer_face = outer_maker.Face();
+
+    TopoDS_Face final_face = outer_face;
+    if (wires.size() > 1) {
+        BRepBuilderAPI_MakeFace with_holes(outer_face);
+        for (std::size_t l = 1; l < wires.size(); ++l) {
+            BRepExtrema_DistShapeShape dist_outer(wires[l], wires[0]);
+            if (!dist_outer.IsDone() || dist_outer.Value() <= 1e-7) {
+                return cadkit::FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(op_index, opcode) + "hole loop " + std::to_string(l) +
+                        " touches or intersects the outer profile boundary");
+            }
+            for (std::size_t prev = 1; prev < l; ++prev) {
+                BRepExtrema_DistShapeShape dist_hh(wires[l], wires[prev]);
+                if (!dist_hh.IsDone() || dist_hh.Value() <= 1e-7) {
+                    return cadkit::FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT,
+                        op_prefix(op_index, opcode) + "hole loops " + std::to_string(prev) +
+                            " and " + std::to_string(l) + " touch or overlap");
+                }
+            }
+            const gp_Pnt sample = point_3d(loops[l][0]);
+            BRepClass_FaceClassifier cls(outer_face, sample, 1e-7);
+            if (cls.State() != TopAbs_IN) {
+                return cadkit::FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(op_index, opcode) + "hole loop " + std::to_string(l) +
+                        " is not strictly inside the outer profile");
+            }
+            with_holes.Add(wires[l]);
+        }
+        if (!with_holes.IsDone()) {
+            return cadkit::FeatureGraphStatus::error(
+                CAD_ERROR_OPERATION_FAILED,
+                op_prefix(op_index, opcode) + "failed to add hole loops to planar profile face");
+        }
+        final_face = with_holes.Face();
+    }
+
+    if (final_face.IsNull() || !BRepCheck_Analyzer(final_face).IsValid()) {
+        return cadkit::FeatureGraphStatus::error(
+            CAD_ERROR_OPERATION_FAILED,
+            op_prefix(op_index, opcode) + "profile produced an invalid planar face");
+    }
+
+    out_face.shape = final_face;
+    out_face.unnamed = unnamed;
+    if (unnamed) {
+        out_face.names = naming::unnamed_marker();
+    } else {
+        auto map = naming::editable_copy(*naming::index_names(final_face));
+        if (!map->faces.empty()) {
+            map->faces[0] = "face";
+        }
+        naming::ShapeIndex edge_index;
+        naming::ShapeIndex vertex_index;
+        TopExp::MapShapes(final_face, TopAbs_EDGE, edge_index);
+        TopExp::MapShapes(final_face, TopAbs_VERTEX, vertex_index);
+
+        for (int e = 1; e <= edge_index.Extent(); ++e) {
+            TopoDS_Vertex va, vb;
+            TopExp::Vertices(TopoDS::Edge(edge_index(e)), va, vb);
+            const gp_Pnt pa = BRep_Tool::Pnt(va);
+            const gp_Pnt pb = BRep_Tool::Pnt(vb);
+            bool matched = false;
+            for (std::size_t l = 0; l < loops.size() && !matched; ++l) {
+                const auto& loop = loops[l];
+                const std::size_t n = loop.size();
+                for (std::size_t k = 0; k < n; ++k) {
+                    const gp_Pnt p = point_3d(loop[k]);
+                    const gp_Pnt q = point_3d(loop[(k + 1) % n]);
+                    if ((pa.Distance(p) < 1e-6 && pb.Distance(q) < 1e-6) ||
+                        (pa.Distance(q) < 1e-6 && pb.Distance(p) < 1e-6)) {
+                        map->edges[static_cast<std::size_t>(e - 1)] = (l == 0)
+                            ? ("seg." + std::to_string(k))
+                            : ("hole" + std::to_string(l) + ".seg." + std::to_string(k));
+                        matched = true;
+                        break;
+                    }
+                }
+            }
+        }
+        for (int v = 1; v <= vertex_index.Extent(); ++v) {
+            const gp_Pnt pos = BRep_Tool::Pnt(TopoDS::Vertex(vertex_index(v)));
+            bool matched = false;
+            for (std::size_t l = 0; l < loops.size() && !matched; ++l) {
+                const auto& loop = loops[l];
+                for (std::size_t k = 0; k < loop.size(); ++k) {
+                    if (pos.Distance(point_3d(loop[k])) < 1e-6) {
+                        map->vertices[static_cast<std::size_t>(v - 1)] = (l == 0)
+                            ? ("pt." + std::to_string(k))
+                            : ("hole" + std::to_string(l) + ".pt." + std::to_string(k));
+                        matched = true;
+                        break;
+                    }
+                }
+            }
+        }
+        out_face.names = map;
+    }
+    return cadkit::FeatureGraphStatus::success();
+}
+
 } // namespace
 
 namespace cadkit {
+
+FeatureGraphFrame build_feature_graph_frame(
+    const cad_vec3& z_axis,
+    const cad_vec3* optional_x_axis) {
+    const cad_vec3 dz = vec3_normalize(z_axis);
+    if (optional_x_axis != nullptr && vec3_len_sq(*optional_x_axis) > 1e-24) {
+        const cad_vec3 raw_dx = vec3_normalize(*optional_x_axis);
+        const cad_vec3 dy = vec3_normalize(vec3_cross(dz, raw_dx));
+        const cad_vec3 dx = vec3_normalize(vec3_cross(dy, dz));
+        return {dx, dy, dz};
+    }
+    const cad_vec3 helper = (std::abs(dz.z) < 0.9) ? cad_vec3{0.0, 0.0, 1.0} : cad_vec3{1.0, 0.0, 0.0};
+    const double d = vec3_dot(helper, dz);
+    const cad_vec3 proj{helper.x - dz.x * d, helper.y - dz.y * d, helper.z - dz.z * d};
+    const cad_vec3 dx = vec3_normalize(proj);
+    const cad_vec3 dy = vec3_normalize(vec3_cross(dz, dx));
+    return {dx, dy, dz};
+}
+
+std::vector<std::uint64_t> compute_profile_loop_offsets(const FeatureGraphRequest& request) {
+    std::vector<std::uint64_t> offsets;
+    offsets.reserve(request.profile_loop_count);
+    std::uint64_t cursor = 0;
+    for (std::uint32_t k = 0; k < request.profile_loop_count; ++k) {
+        offsets.push_back(cursor);
+        cursor += static_cast<std::uint64_t>(request.profile_loop_counts[k]);
+    }
+    return offsets;
+}
+
+std::vector<std::vector<cad_vec2>> extract_oriented_profile_loops(
+    const FeatureGraphRequest& request,
+    const cad_feature_op& op,
+    const std::vector<std::uint64_t>& loop_offsets) {
+    std::vector<std::vector<cad_vec2>> loops;
+    loops.reserve(op.profile_loop_count);
+    for (std::uint32_t l = 0; l < op.profile_loop_count; ++l) {
+        const std::uint32_t loop_idx = op.profile_loop_offset + l;
+        const std::uint32_t vert_count = request.profile_loop_counts[loop_idx];
+        const double* xy = request.profile_xy + loop_offsets[loop_idx] * 2u;
+        const double area = signed_area_2d(xy, vert_count);
+        const bool want_ccw = (l == 0u);
+        const bool reverse = want_ccw ? (area < 0.0) : (area > 0.0);
+        std::vector<cad_vec2> pts;
+        pts.reserve(vert_count);
+        if (!reverse) {
+            for (std::uint32_t v = 0; v < vert_count; ++v) {
+                pts.push_back({xy[static_cast<std::size_t>(v) * 2u + 0u],
+                               xy[static_cast<std::size_t>(v) * 2u + 1u]});
+            }
+        } else {
+            for (std::uint32_t v = 0; v < vert_count; ++v) {
+                const std::uint32_t src = vert_count - 1u - v;
+                pts.push_back({xy[static_cast<std::size_t>(src) * 2u + 0u],
+                               xy[static_cast<std::size_t>(src) * 2u + 1u]});
+            }
+        }
+        loops.push_back(std::move(pts));
+    }
+    return loops;
+}
 
 FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& request) {
     if (request.ops == nullptr || request.op_count == 0) {
@@ -319,6 +613,138 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
             CAD_ERROR_INVALID_ARGUMENT,
             "feature graph requires at least one operation");
     }
+    if (request.profile_loop_count > 0 && request.profile_loop_counts == nullptr) {
+        return FeatureGraphStatus::error(
+            CAD_ERROR_INVALID_ARGUMENT,
+            "profile_loop_counts must not be null when profile_loop_count > 0");
+    }
+    if (request.profile_xy_count > 0 && request.profile_xy == nullptr) {
+        return FeatureGraphStatus::error(
+            CAD_ERROR_INVALID_ARGUMENT,
+            "profile_xy must not be null when profile_xy_count > 0");
+    }
+    if ((request.profile_xy_count % 2u) != 0u) {
+        return FeatureGraphStatus::error(
+            CAD_ERROR_INVALID_ARGUMENT,
+            "profile_xy_count must be even (pairs of x, y coordinates)");
+    }
+
+    std::vector<std::uint64_t> loop_offsets;
+    loop_offsets.reserve(request.profile_loop_count);
+    std::uint64_t total_profile_verts = 0;
+    const std::uint64_t available_verts = static_cast<std::uint64_t>(request.profile_xy_count) / 2u;
+    for (std::uint32_t k = 0; k < request.profile_loop_count; ++k) {
+        const std::uint32_t n = request.profile_loop_counts[k];
+        if (n < 3u) {
+            return FeatureGraphStatus::error(
+                CAD_ERROR_INVALID_ARGUMENT,
+                "profile loop " + std::to_string(k) + " requires at least 3 vertices (got " +
+                    std::to_string(n) + ")");
+        }
+        if (n > available_verts || total_profile_verts > available_verts - n) {
+            return FeatureGraphStatus::error(
+                CAD_ERROR_INVALID_ARGUMENT,
+                "profile_xy buffer too small for profile_loop_counts");
+        }
+        loop_offsets.push_back(total_profile_verts);
+        total_profile_verts += n;
+    }
+
+    auto validate_profile_loops = [&](std::uint32_t i, const cad_feature_op& op, bool require_non_negative_r)
+        -> FeatureGraphStatus {
+        if (op.profile_loop_count == 0u) {
+            return FeatureGraphStatus::error(
+                CAD_ERROR_INVALID_ARGUMENT,
+                op_prefix(i, op.opcode) + "requires at least one profile loop");
+        }
+        const std::uint64_t end_loop =
+            static_cast<std::uint64_t>(op.profile_loop_offset) + static_cast<std::uint64_t>(op.profile_loop_count);
+        if (end_loop > static_cast<std::uint64_t>(request.profile_loop_count)) {
+            return FeatureGraphStatus::error(
+                CAD_ERROR_INVALID_ARGUMENT,
+                op_prefix(i, op.opcode) + "profile loop range [" + std::to_string(op.profile_loop_offset) +
+                    ", " + std::to_string(end_loop) + ") exceeds profile_loop_count " +
+                    std::to_string(request.profile_loop_count));
+        }
+
+        const std::uint32_t outer_idx = op.profile_loop_offset;
+        const std::uint32_t outer_count = request.profile_loop_counts[outer_idx];
+        const double* outer_xy = request.profile_xy + loop_offsets[outer_idx] * 2u;
+        double outer_abs_area = 0.0;
+        double total_hole_abs_area = 0.0;
+
+        for (std::uint32_t l = 0; l < op.profile_loop_count; ++l) {
+            const std::uint32_t loop_idx = op.profile_loop_offset + l;
+            const std::uint32_t count = request.profile_loop_counts[loop_idx];
+            const double* xy = request.profile_xy + loop_offsets[loop_idx] * 2u;
+
+            for (std::uint32_t v = 0; v < count; ++v) {
+                const double x = xy[static_cast<std::size_t>(v) * 2u + 0u];
+                const double y = xy[static_cast<std::size_t>(v) * 2u + 1u];
+                if (!std::isfinite(x) || !std::isfinite(y)) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT,
+                        op_prefix(i, op.opcode) + "profile loop " + std::to_string(l) +
+                            " contains non-finite vertex coordinates");
+                }
+                if (require_non_negative_r) {
+                    if (x < 0.0) {
+                        return FeatureGraphStatus::error(
+                            CAD_ERROR_INVALID_ARGUMENT,
+                            op_prefix(i, op.opcode) + "revolve profile vertex radial coordinate must be >= 0");
+                    }
+                    if (l > 0u && x <= 1e-9) {
+                        return FeatureGraphStatus::error(
+                            CAD_ERROR_INVALID_ARGUMENT,
+                            op_prefix(i, op.opcode) + "revolve hole loop " + std::to_string(l) +
+                                " must have strictly positive radial coordinates");
+                    }
+                }
+            }
+            for (std::uint32_t v = 0; v < count; ++v) {
+                const std::uint32_t next = (v + 1u == count) ? 0u : (v + 1u);
+                const double dx = xy[static_cast<std::size_t>(next) * 2u + 0u] -
+                                  xy[static_cast<std::size_t>(v) * 2u + 0u];
+                const double dy = xy[static_cast<std::size_t>(next) * 2u + 1u] -
+                                  xy[static_cast<std::size_t>(v) * 2u + 1u];
+                const double seg_len_sq = dx * dx + dy * dy;
+                if (!std::isfinite(seg_len_sq) || seg_len_sq <= 1e-18) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT,
+                        op_prefix(i, op.opcode) + "profile loop " + std::to_string(l) +
+                            " has duplicate or zero-length consecutive vertices");
+                }
+            }
+            const double area = signed_area_2d(xy, count);
+            if (!std::isfinite(area) || std::abs(area) <= 1e-12) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "profile loop " + std::to_string(l) +
+                        " has zero or degenerate area");
+            }
+            if (l == 0u) {
+                outer_abs_area = std::abs(area);
+            } else {
+                total_hole_abs_area += std::abs(area);
+                for (std::uint32_t v = 0; v < count; ++v) {
+                    const double hx = xy[static_cast<std::size_t>(v) * 2u + 0u];
+                    const double hy = xy[static_cast<std::size_t>(v) * 2u + 1u];
+                    if (!point_strictly_inside_polygon_2d(hx, hy, outer_xy, outer_count)) {
+                        return FeatureGraphStatus::error(
+                            CAD_ERROR_INVALID_ARGUMENT,
+                            op_prefix(i, op.opcode) + "hole loop " + std::to_string(l) +
+                                " vertex " + std::to_string(v) + " is not strictly inside outer profile");
+                    }
+                }
+            }
+        }
+        if (op.profile_loop_count > 1u && total_hole_abs_area >= outer_abs_area - 1e-12) {
+            return FeatureGraphStatus::error(
+                CAD_ERROR_INVALID_ARGUMENT,
+                op_prefix(i, op.opcode) + "hole loops exceed outer profile area");
+        }
+        return FeatureGraphStatus::success();
+    };
     if (request.output_op_index < -1 ||
         (request.output_op_index >= 0 &&
          static_cast<std::uint32_t>(request.output_op_index) >= request.op_count)) {
@@ -461,6 +887,75 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
             break;
         }
 
+        case CAD_FEATURE_OP_EXTRUDE: {
+            const double len_sq_b = vec3_len_sq(op.b);
+            const double len_sq_c = vec3_len_sq(op.c);
+            if (!vec3_finite(op.a) || !vec3_finite(op.b) || !vec3_finite(op.c) ||
+                !std::isfinite(len_sq_b) || len_sq_b <= 1e-24 ||
+                !std::isfinite(len_sq_c) || len_sq_c <= 1e-24) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "extrude requires finite origin and nonzero x/z axes");
+            }
+            const double dot = vec3_dot(op.b, op.c) / (std::sqrt(len_sq_b) * std::sqrt(len_sq_c));
+            if (!std::isfinite(dot) || std::abs(dot) >= 1e-6) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "extrude x and z axes must be perpendicular");
+            }
+            if (!std::isfinite(op.p0) || std::abs(op.p0) <= 1e-12) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "extrude requires finite nonzero height");
+            }
+            auto st = validate_profile_loops(i, op, false);
+            if (!st.ok()) return st;
+            break;
+        }
+
+        case CAD_FEATURE_OP_REVOLVE: {
+            const double len_sq_b = vec3_len_sq(op.b);
+            if (!vec3_finite(op.a) || !vec3_finite(op.b) || !vec3_finite(op.c) ||
+                !std::isfinite(len_sq_b) || len_sq_b <= 1e-24) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "revolve requires finite origin and nonzero axis");
+            }
+            const double len_sq_c = vec3_len_sq(op.c);
+            if (!std::isfinite(len_sq_c)) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "revolve meridian radial axis overflow");
+            }
+            if (len_sq_c > 0.0) {
+                if (len_sq_c <= 1e-24) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT,
+                        op_prefix(i, op.opcode) + "revolve meridian radial axis magnitude too small");
+                }
+                const double dot = vec3_dot(op.b, op.c) / (std::sqrt(len_sq_b) * std::sqrt(len_sq_c));
+                if (!std::isfinite(dot) || std::abs(dot) >= 1e-6) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT,
+                        op_prefix(i, op.opcode) + "revolve meridian radial axis must be perpendicular to axis");
+                }
+            }
+            if (!std::isfinite(op.p0) || op.p0 <= 1e-6 || op.p0 > 360.0 + 1e-9) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "revolve angle must be finite and in (0, 360] degrees");
+            }
+            if (!std::isfinite(op.p1) ||
+                (op.p1 != 0.0 && (op.p1 < 3.0 || op.p1 > 4096.0))) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "revolve circular_segments must be 0 or in [3, 4096]");
+            }
+            auto st = validate_profile_loops(i, op, true);
+            if (!st.ok()) return st;
+            break;
+        }
+
         default:
             return FeatureGraphStatus::error(
                 CAD_ERROR_INVALID_ARGUMENT,
@@ -484,6 +979,7 @@ FeatureGraphStatus OcctFeatureGraphExecutor::execute(
         // Every intermediate TopoDS_Shape lives solely in this local RAII vector.
         std::vector<naming::NamedShape> results(request.op_count);
         std::vector<bool> consumed(request.op_count, false);
+        const std::vector<std::uint64_t> loop_offsets = compute_profile_loop_offsets(request);
 
         for (std::uint32_t i = 0; i < request.op_count; ++i) {
             const auto& op = request.ops[i];
@@ -628,6 +1124,68 @@ FeatureGraphStatus OcctFeatureGraphExecutor::execute(
                 break;
             }
 
+            case CAD_FEATURE_OP_EXTRUDE: {
+                const auto loops = extract_oriented_profile_loops(request, op, loop_offsets);
+                const auto frame = build_feature_graph_frame(op.c, &op.b);
+                naming::NamedShape profile_face;
+                auto face_st = build_planar_profile_face(
+                    i, op.opcode, op.a, frame.dx, frame.dy, frame.dz, loops, unnamed, profile_face);
+                if (!face_st.ok()) return face_st;
+
+                const gp_Vec delta(frame.dz.x * op.p0, frame.dz.y * op.p0, frame.dz.z * op.p0);
+                BRepPrimAPI_MakePrism prism(profile_face.shape, delta, true);
+                if (!prism.IsDone() || prism.Shape().IsNull() || !BRepCheck_Analyzer(prism.Shape()).IsValid()) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_OPERATION_FAILED,
+                        op_prefix(i, op.opcode) + "OCCT extrude produced invalid topology");
+                }
+                produced.shape = prism.Shape();
+                produced.unnamed = unnamed;
+                produced.names = unnamed ? naming::unnamed_marker() : operation_names(profile_face, prism);
+                maybe_stamp(produced, tag, {}, unnamed);
+                break;
+            }
+
+            case CAD_FEATURE_OP_REVOLVE: {
+                const auto loops = extract_oriented_profile_loops(request, op, loop_offsets);
+                const cad_vec3* opt_x = (vec3_len_sq(op.c) > 1e-24) ? &op.c : nullptr;
+                const auto frame = build_feature_graph_frame(op.b, opt_x);
+                const cad_vec3 neg_dy{-frame.dy.x, -frame.dy.y, -frame.dy.z};
+                naming::NamedShape profile_face;
+                auto face_st = build_planar_profile_face(
+                    i, op.opcode, op.a, frame.dx, frame.dz, neg_dy, loops, unnamed, profile_face);
+                if (!face_st.ok()) return face_st;
+
+                const gp_Ax1 axis(
+                    gp_Pnt(op.a.x, op.a.y, op.a.z),
+                    gp_Dir(frame.dz.x, frame.dz.y, frame.dz.z));
+                const bool full_turn = std::abs(op.p0 - 360.0) <= 1e-9 || op.p0 >= 360.0;
+                const double angle_rad = std::min(op.p0, 360.0) * (kPi / 180.0);
+                if (full_turn) {
+                    BRepPrimAPI_MakeRevol revol(profile_face.shape, axis, true);
+                    if (!revol.IsDone() || revol.Shape().IsNull() || !BRepCheck_Analyzer(revol.Shape()).IsValid()) {
+                        return FeatureGraphStatus::error(
+                            CAD_ERROR_OPERATION_FAILED,
+                            op_prefix(i, op.opcode) + "OCCT full revolve produced invalid topology");
+                    }
+                    produced.shape = revol.Shape();
+                    produced.unnamed = unnamed;
+                    produced.names = unnamed ? naming::unnamed_marker() : operation_names(profile_face, revol);
+                } else {
+                    BRepPrimAPI_MakeRevol revol(profile_face.shape, axis, angle_rad, true);
+                    if (!revol.IsDone() || revol.Shape().IsNull() || !BRepCheck_Analyzer(revol.Shape()).IsValid()) {
+                        return FeatureGraphStatus::error(
+                            CAD_ERROR_OPERATION_FAILED,
+                            op_prefix(i, op.opcode) + "OCCT partial revolve produced invalid topology");
+                    }
+                    produced.shape = revol.Shape();
+                    produced.unnamed = unnamed;
+                    produced.names = unnamed ? naming::unnamed_marker() : operation_names(profile_face, revol);
+                }
+                maybe_stamp(produced, tag, {}, unnamed);
+                break;
+            }
+
             default:
                 return FeatureGraphStatus::error(
                     CAD_ERROR_INVALID_ARGUMENT,
@@ -709,9 +1267,13 @@ FeatureGraphStatus OcctFeatureGraphExecutor::execute(
 
 } // namespace cadkit
 
-extern "C" CADKIT_API cad_result cad_feature_graph_execute(
+extern "C" CADKIT_API cad_result cad_feature_graph_execute_with_profiles(
     const cad_feature_op* ops,
     uint32_t op_count,
+    const double* profile_xy,
+    uint32_t profile_xy_count,
+    const uint32_t* profile_loop_counts,
+    uint32_t profile_loop_count,
     const char* feature_tags,
     int32_t output_op_index,
     uint32_t flags,
@@ -727,6 +1289,10 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute(
         cadkit::FeatureGraphRequest request;
         request.ops = ops;
         request.op_count = op_count;
+        request.profile_xy = profile_xy;
+        request.profile_xy_count = profile_xy_count;
+        request.profile_loop_counts = profile_loop_counts;
+        request.profile_loop_count = profile_loop_count;
         request.feature_tags = split_tags(feature_tags);
         request.output_op_index = output_op_index;
         request.flags = flags;
@@ -752,9 +1318,24 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute(
         output.has_bounds ? &output.bounds : nullptr);
 }
 
-extern "C" CADKIT_API cad_result cad_feature_graph_execute_batch(
+extern "C" CADKIT_API cad_result cad_feature_graph_execute(
     const cad_feature_op* ops,
     uint32_t op_count,
+    const char* feature_tags,
+    int32_t output_op_index,
+    uint32_t flags,
+    cad_shape* out_shape) {
+    return cad_feature_graph_execute_with_profiles(
+        ops, op_count, nullptr, 0, nullptr, 0, feature_tags, output_op_index, flags, out_shape);
+}
+
+extern "C" CADKIT_API cad_result cad_feature_graph_execute_batch_with_profiles(
+    const cad_feature_op* ops,
+    uint32_t op_count,
+    const double* profile_xy,
+    uint32_t profile_xy_count,
+    const uint32_t* profile_loop_counts,
+    uint32_t profile_loop_count,
     const char* feature_tags,
     int32_t output_op_index,
     uint32_t flags,
@@ -775,6 +1356,10 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_batch(
         cadkit::FeatureGraphRequest request;
         request.ops = ops;
         request.op_count = op_count;
+        request.profile_xy = profile_xy;
+        request.profile_xy_count = profile_xy_count;
+        request.profile_loop_counts = profile_loop_counts;
+        request.profile_loop_count = profile_loop_count;
         request.feature_tags = split_tags(feature_tags);
         request.output_op_index = output_op_index;
         request.flags = flags;
@@ -796,6 +1381,30 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_batch(
     }
 
     return insert_feature_batch(std::move(output), out_batch);
+}
+
+extern "C" CADKIT_API cad_result cad_feature_graph_execute_batch(
+    const cad_feature_op* ops,
+    uint32_t op_count,
+    const char* feature_tags,
+    int32_t output_op_index,
+    uint32_t flags,
+    const uint32_t* export_indices,
+    uint32_t export_count,
+    cad_feature_batch* out_batch) {
+    return cad_feature_graph_execute_batch_with_profiles(
+        ops,
+        op_count,
+        nullptr,
+        0,
+        nullptr,
+        0,
+        feature_tags,
+        output_op_index,
+        flags,
+        export_indices,
+        export_count,
+        out_batch);
 }
 
 extern "C" CADKIT_API cad_result cad_feature_batch_result_shape(
