@@ -13742,7 +13742,7 @@
       {
        "name": "snapMate",
        "kind": "method",
-       "signature": "(source:String, fromInstance:String, fromPort:String, toInstance:String, toPort:String, ?label:String, ?id:String, autoClearPose:Bool = true):Result<{id:String, poseCleared:Bool, source:String}, String>",
+       "signature": "(source:String, fromInstance:String, fromPort:String, toInstance:String, toPort:String, ?label:String, ?id:String, autoClearPose:Bool = true, ?align:String, ?roll:Float, ?offset:Array<Float>):Result<{id:String, poseCleared:Bool, source:String}, String>",
        "static": true,
        "doc": "Atomically insert a `fixed` mate `fromInstance.fromPort -> toInstance.toPort` and clear manual pose fields\non `#toInstance` (when `autoClearPose` is true and `#toInstance` is not already constrained by another mate),\nso `solveRigidMates` immediately snaps `#toInstance` flush onto `fromInstance.fromPort` with 0.000mm gap."
       },
@@ -13756,7 +13756,7 @@
       {
        "name": "addMate",
        "kind": "method",
-       "signature": "(source:String, fromInstance:String, fromPort:String, toInstance:String, toPort:String, kind:String = \"fixed\", ?label:String, ?id:String, ?axis:String, ?min:Float, ?max:Float, ?value:Float, ?home:Float):Result<{id:String, source:String}, String>",
+       "signature": "(source:String, fromInstance:String, fromPort:String, toInstance:String, toPort:String, kind:String = \"fixed\", ?label:String, ?id:String, ?axis:String, ?min:Float, ?max:Float, ?value:Float, ?home:Float, ?align:String, ?roll:Float, ?offset:Array<Float>):Result<{id:String, source:String}, String>",
        "static": true,
        "doc": "Losslessly insert a `mate` block connecting `fromInstance.fromPort` to `toInstance.toPort`."
       },
@@ -13931,6 +13931,77 @@
        "kind": "method",
        "signature": "(text:String):Result<ComponentSourceKind, String>",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "ComponentProjectDiscovery",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ComponentProjectDiscovery.hx",
+     "doc": "Pure-data project-tree discovery for fixed-grammar `.part.hxon` and `.assembly.hxon` blueprints.\n\nShared by editor sessions (`app`), BOM export (`machinekit`), and CLI tools so dotted project\naliases, nested sub-assemblies, and cross-project sibling `use` resolution follow one contract.",
+     "fields": [
+      {
+       "name": "MAX_SUBASSEMBLY_DEPTH",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "isBlueprintAssembly",
+       "kind": "method",
+       "signature": "(source:String):Bool",
+       "static": true,
+       "doc": "True when `source` is a fixed-grammar `.assembly.hxon` blueprint document (not a legacy recipe/structural file)."
+      },
+      {
+       "name": "isBlueprintAssemblyDocument",
+       "kind": "method",
+       "signature": "(doc:Document):Bool",
+       "static": true,
+       "doc": "Document-level variant of `isBlueprintAssembly` for callers that already parsed the HXON tree."
+      },
+      {
+       "name": "createRegistry",
+       "kind": "method",
+       "signature": "(?descriptors:Array<ComponentDescriptor>, ?partsDirectory:String, ?partSources:Map<String, String>, ?idPrefix:String):Result<ComponentRegistry, String>",
+       "static": true,
+       "doc": "Build a scoped `ComponentRegistry` populated with explicit `descriptors`, `.part.hxon` and\n`.assembly.hxon` files beneath `partsDirectory`, and any inline `partSources` (`id => source`)."
+      },
+      {
+       "name": "registerProjectParts",
+       "kind": "method",
+       "signature": "(registry:ComponentRegistry, partsDirectory:String, ?idPrefix:String):Result<Array<String>, String>",
+       "static": true,
+       "doc": "Recursively discover all `.part.hxon` files (and sibling `.assembly.hxon` sub-assemblies)\nbeneath `partsDirectory` and register them into `registry`. Returns sorted registered IDs."
+      },
+      {
+       "name": "registerProjectAssemblies",
+       "kind": "method",
+       "signature": "(registry:ComponentRegistry, assembliesDirectory:String, ?idPrefix:String, version:String = \"1.0.0\"):Result<Array<String>, String>",
+       "static": true,
+       "doc": "Recursively discover all fixed-grammar `.assembly.hxon` files beneath `assembliesDirectory`,\nwrap each via `ComponentAssembly.asDescriptor`, and register them into `registry`."
+      },
+      {
+       "name": "registerProjectTree",
+       "kind": "method",
+       "signature": "(registry:ComponentRegistry, directory:String, ?excludeAssemblyPath:String, version:String = \"1.0.0\"):Result<Array<String>, String>",
+       "static": true,
+       "doc": "Discover and register all local `.part.hxon` files and `.assembly.hxon` sub-assemblies beneath\n`directory` under their relative slash path (`parts/<stem>`) and dotted project aliases\n(`project.<folder>.<stem>`, `<parent>.<folder>.<stem>`, and `<parent>.<folder>` for root\n`<folder>.assembly.hxon`). Skips `excludeAssemblyPath` when given."
+      },
+      {
+       "name": "registerReferencedSiblings",
+       "kind": "method",
+       "signature": "(registry:ComponentRegistry, rootDir:String, assemblySource:String, version:String = \"1.0.0\"):Result<Array<String>, String>",
+       "static": true,
+       "doc": "Inspect `use` declarations in `assemblySource` and auto-register any unresolved sibling\nprojects under `Path.of(rootDir).parent()` whose IDs match `<parent>.<sibling>` or\n`<parent>.<sibling>.<item>` (for example `machines.robot-arm` from `../robot-arm/`)."
+      },
+      {
+       "name": "referencedSiblingDirs",
+       "kind": "method",
+       "signature": "(rootDir:String, assemblySource:String):Array<String>",
+       "static": true,
+       "doc": "Directories of any existing cross-project sibling folders referenced by `use` declarations."
       }
      ]
     },
@@ -14240,13 +14311,13 @@
       {
        "name": "snapMate",
        "kind": "method",
-       "signature": "(fromInstance:String, fromPort:String, toInstance:String, toPort:String, ?label:String, ?id:String, autoClearPose:Bool = true):Result<String, String>",
+       "signature": "(fromInstance:String, fromPort:String, toInstance:String, toPort:String, ?label:String, ?id:String, autoClearPose:Bool = true, ?align:String, ?roll:Float, ?offset:Array<Float>):Result<String, String>",
        "doc": "Atomically add a `fixed` mate `fromInstance.fromPort -> toInstance.toPort` and clear manual pose fields\non `#toInstance` (when `autoClearPose` is true and `#toInstance` is not otherwise constrained) so rigid\nmate solving immediately snaps `#toInstance` flush onto `fromInstance.fromPort`."
       },
       {
        "name": "addMate",
        "kind": "method",
-       "signature": "(fromInstance:String, fromPort:String, toInstance:String, toPort:String, kind:String = \"fixed\", ?label:String, ?id:String):Result<String, String>",
+       "signature": "(fromInstance:String, fromPort:String, toInstance:String, toPort:String, kind:String = \"fixed\", ?label:String, ?id:String, ?align:String, ?roll:Float, ?offset:Array<Float>):Result<String, String>",
        "doc": "Losslessly add a `mate` block connecting `fromInstance.fromPort` to `toInstance.toPort`."
       },
       {

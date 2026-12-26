@@ -1,4 +1,4 @@
-import machinekit.assembly.Adr006Bom;
+import machinekit.assembly.BlueprintBom;
 import machinekit.assembly.BomDocument;
 import machinekit.assembly.MachineAssembly;
 import materia.project.FileAccess;
@@ -12,7 +12,7 @@ private class BomExample {
   }
 }
 
-private typedef Adr006BomExample = {
+private typedef BlueprintBomExample = {
   final name:String;
   final assemblyPath:String;
 }
@@ -26,8 +26,8 @@ class BomExport {
       OccurrenceNamesAudit.main();
       return;
     }
-    if (args.length == 5 && args[0] == "--adr006") {
-      var document = exportAdr006Document(args[1], args[2], args[3]);
+    if (args.length == 5 && args[0] == "--blueprint") {
+      var document = exportBlueprintDocument(args[1], args[2], args[3]);
       FileAccess.writeText(args[4],
         std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(document), "  ") + "\n");
       return;
@@ -38,10 +38,10 @@ class BomExport {
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(document), "  ") + "\n");
   }
 
-  /** Builds a schema-v1 BOM document for either an ADR-006-only machine or a legacy generator example. */
+  /** Builds a schema-v1 BOM document for either a blueprint-only machine or a legacy generator example. */
   public static function exportDocument(name:String, sourceCommit:String, generatedAt:String):BomDocument {
-    var adrPath = adr006Path(name);
-    if (adrPath != null) return exportAdr006FromPath(name, adrPath, sourceCommit, generatedAt);
+    var blueprintPath = blueprintAssemblyPath(name);
+    if (blueprintPath != null) return exportBlueprintFromPath(name, blueprintPath, sourceCommit, generatedAt);
     var machine = build(name);
     var releasePath = "manufacturing/machinekit/examples/" + name + "/releases.json";
     var releases = std.fs.Files.metadata(releasePath).isOk()
@@ -50,32 +50,33 @@ class BomExport {
   }
 
   /** Builds a schema-v1 BOM document explicitly from `machines/<name>/<name>.assembly.hxon`. */
-  public static function exportAdr006Document(name:String, sourceCommit:String, generatedAt:String):BomDocument {
-    for (example in allAdr006Examples()) {
-      if (example.name == name) return exportAdr006FromPath(name, example.assemblyPath, sourceCommit, generatedAt);
+  public static function exportBlueprintDocument(name:String, sourceCommit:String, generatedAt:String):BomDocument {
+    for (example in allBlueprintExamples()) {
+      if (example.name == name) return exportBlueprintFromPath(name, example.assemblyPath, sourceCommit, generatedAt);
     }
-    throw 'Unknown ADR-006 machine "$name"';
+    throw 'Unknown blueprint machine "$name"';
   }
 
-  static function exportAdr006FromPath(name:String, assemblyPath:String, sourceCommit:String,
+  static function exportBlueprintFromPath(name:String, assemblyPath:String, sourceCommit:String,
       generatedAt:String):BomDocument {
     var releasePath = "machines/" + name + "/releases.json";
     var releases = std.fs.Files.metadata(releasePath).isOk()
       ? machinekit.component.BomReleases.parse(FileAccess.readText(releasePath)) : null;
-    return Adr006Bom.fromAssemblyFile(name, assemblyPath, sourceCommit, generatedAt, releases);
+    return BlueprintBom.fromAssemblyFile(name, assemblyPath, sourceCommit, generatedAt, releases);
   }
 
   /** Legacy `MachineAssembly` names supported by `build()` and `OccurrenceNamesAudit`. */
   public static function names():Array<String> return [for (example in examples()) example.name];
 
-  /** ADR-006-only machine names routed directly through `exportDocument()`. */
-  public static function adr006Names():Array<String> return [for (example in adr006Examples()) example.name];
+  /** Blueprint-only machine names routed directly through `exportDocument()`. */
+  public static function blueprintNames():Array<String> return [for (example in blueprintExamples()) example.name];
 
-  /** All 20 ADR-006 document-backed machine names under `machines/`. */
-  public static function allAdr006Names():Array<String> return [for (example in allAdr006Examples()) example.name];
+  /** All 20 document-backed blueprint machine names under `machines/`. */
+  public static function allBlueprintNames():Array<String>
+    return [for (example in allBlueprintExamples()) example.name];
 
-  public static function adr006Path(name:String):Null<String> {
-    for (example in adr006Examples()) if (example.name == name) return example.assemblyPath;
+  public static function blueprintAssemblyPath(name:String):Null<String> {
+    for (example in blueprintExamples()) if (example.name == name) return example.assemblyPath;
     return null;
   }
 
@@ -84,7 +85,7 @@ class BomExport {
     throw 'Unknown example machine "$name"';
   }
 
-  static function adr006Examples():Array<Adr006BomExample> return [
+  static function blueprintExamples():Array<BlueprintBomExample> return [
     {name: "cabinet-assembly", assemblyPath: "machines/cabinet-assembly/cabinet-assembly.assembly.hxon"},
     {name: "corexy", assemblyPath: "machines/corexy/corexy.assembly.hxon"},
     {name: "foam-cutter", assemblyPath: "machines/foam-cutter/foam-cutter.assembly.hxon"},
@@ -92,7 +93,7 @@ class BomExport {
     {name: "xyz-stage", assemblyPath: "machines/xyz-stage/xyz-stage.assembly.hxon"}
   ];
 
-  static function allAdr006Examples():Array<Adr006BomExample> return [
+  static function allBlueprintExamples():Array<BlueprintBomExample> return [
     {name: "bench-mill", assemblyPath: "machines/bench-mill/bench-mill.assembly.hxon"},
     {name: "cabinet-assembly", assemblyPath: "machines/cabinet-assembly/cabinet-assembly.assembly.hxon"},
     {name: "cnc-router", assemblyPath: "machines/cnc-router/cnc-router.assembly.hxon"},

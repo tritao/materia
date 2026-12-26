@@ -2010,28 +2010,6 @@
    "name": "machinekit.assembly",
    "types": [
     {
-     "name": "Adr006Bom",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/Adr006Bom.hx",
-     "doc": "Exports a schema-v1 `BomDocument` directly from an ADR-006 `.assembly.hxon` file.",
-     "fields": [
-      {
-       "name": "fromAssemblyFile",
-       "kind": "method",
-       "signature": "(machineId:String, assemblyPath:String, sourceCommit:String, generatedAt:String, ?releases:BomReleases):BomDocument",
-       "static": true,
-       "doc": "Evaluates `assemblyPath` (relative to the repository root or direct) and builds its BOM document."
-      },
-      {
-       "name": "fromEvaluated",
-       "kind": "method",
-       "signature": "(machineId:String, evaluated:EvaluatedAssembly, sourceCommit:String, generatedAt:String, ?releases:BomReleases):BomDocument",
-       "static": true,
-       "doc": "Converts an already-evaluated ADR-006 assembly into a schema-v1 `BomDocument`."
-      }
-     ]
-    },
-    {
      "name": "AllowanceEdit",
      "kind": "enum",
      "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/AllowanceEdit.hx",
@@ -2759,6 +2737,28 @@
       }
      ],
      "doc": "Physical clamp and pulley centres, in belt path order. The clamp span follows its geometry."
+    },
+    {
+     "name": "BlueprintBom",
+     "kind": "class",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/BlueprintBom.hx",
+     "doc": "Exports a schema-v1 `BomDocument` directly from a `.assembly.hxon` blueprint file.",
+     "fields": [
+      {
+       "name": "fromAssemblyFile",
+       "kind": "method",
+       "signature": "(machineId:String, assemblyPath:String, sourceCommit:String, generatedAt:String, ?releases:BomReleases):BomDocument",
+       "static": true,
+       "doc": "Evaluates `assemblyPath` (relative to the repository root or direct) and builds its BOM document."
+      },
+      {
+       "name": "fromEvaluated",
+       "kind": "method",
+       "signature": "(machineId:String, evaluated:EvaluatedAssembly, sourceCommit:String, generatedAt:String, ?releases:BomReleases):BomDocument",
+       "static": true,
+       "doc": "Converts an already-evaluated blueprint assembly into a schema-v1 `BomDocument`."
+      }
+     ]
     },
     {
      "name": "BlueprintIntegrityBridge",
@@ -3713,50 +3713,13 @@
      "name": "Diagnostic",
      "kind": "typedef",
      "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/Diagnostics.hx",
-     "fields": [
-      {
-       "name": "code",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "message",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "severity",
-       "kind": "var",
-       "signature": ":DiagnosticSeverity"
-      },
-      {
-       "name": "subject",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ]
+     "alias": "Diagnostic"
     },
     {
      "name": "DiagnosticSeverity",
-     "kind": "abstract",
+     "kind": "typedef",
      "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/Diagnostics.hx",
-     "underlying": "String",
-     "fields": [
-      {
-       "name": "Error",
-       "kind": "var",
-       "signature": ":DiagnosticSeverity",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "Warning",
-       "kind": "var",
-       "signature": ":DiagnosticSeverity",
-       "static": true,
-       "final": true
-      }
-     ]
+     "alias": "DiagnosticSeverity"
     },
     {
      "name": "Diagnostics",
@@ -5007,6 +4970,95 @@
        "name": "occurrencePose",
        "kind": "method",
        "signature": "(id:String):AssemblyFrame"
+      }
+     ]
+    },
+    {
+     "name": "GearPair",
+     "kind": "class",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/GearPair.hx",
+     "extends": [
+      "MachineAssembly"
+     ],
+     "doc": "Two spur gears meshed at their profile-shifted centre distance, both rotating about parallel\n+Z axes. `a` sits at the origin; `pose` places `b` along `a`'s local +X, turned about its own\naxis so the teeth interleave.",
+     "fields": [
+      {
+       "name": "DEFAULT_EFFICIENCY",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "doc": "Assumed power efficiency of a single lubricated spur mesh."
+      },
+      {
+       "name": "a",
+       "kind": "var",
+       "signature": ":SpurGear",
+       "final": true
+      },
+      {
+       "name": "b",
+       "kind": "var",
+       "signature": ":SpurGear",
+       "final": true
+      },
+      {
+       "name": "centerDistance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "operatingPressureAngle",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Derived operating pressure angle after the profile-shift centre-distance change."
+      },
+      {
+       "name": "backlash",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Sum of the two gears' tangential backlash allowances."
+      },
+      {
+       "name": "profileShiftSum",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Sum of the two gears' profile-shift coefficients."
+      },
+      {
+       "name": "bRotation",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Rotation of `b` about its +Z axis, radians, in `0 <= angle < 2*pi/b.teeth`."
+      },
+      {
+       "name": "relation",
+       "kind": "method",
+       "signature": "(driver:SpurGear, driven:SpurGear, alignment:Float):TransmissionRelation",
+       "static": true,
+       "doc": "Resolve the coupling from these parts."
+      },
+      {
+       "name": "mesh",
+       "kind": "method",
+       "signature": "(a:SpurGear, b:SpurGear):GearPair",
+       "static": true
+      },
+      {
+       "name": "ratio",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Gear ratio, driven teeth over driving teeth: `b.teeth / a.teeth`."
+      },
+      {
+       "name": "pose",
+       "kind": "method",
+       "signature": "():AssemblyFrame",
+       "doc": "World pose for `b` when `a` sits at the identity pose: translated to the centre distance\nand turned by `bRotation` about +Z."
       }
      ]
     },
@@ -7560,6 +7612,26 @@
      ]
     },
     {
+     "name": "MachineKitBuiltins",
+     "kind": "class",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/MachineKitBuiltins.hx",
+     "doc": "Registers all core `machinekit` built-in component recipes (including `standard`, `fluid`,\n`power`, `transmission`, `motion`, `structural`, and `assembly`) lazily with\n`MachineKitComponents` when `MachineAssembly` is linked.",
+     "fields": [
+      {
+       "name": "ensureRegistered",
+       "kind": "method",
+       "signature": "():Void",
+       "static": true
+      },
+      {
+       "name": "register",
+       "kind": "method",
+       "signature": "(registry:ComponentRegistry):Void",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "MachineLevelRecord",
      "kind": "typedef",
      "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/MachineAssemblyDescription.hx",
@@ -8789,6 +8861,46 @@
      ]
     },
     {
+     "name": "RadialPinionAssembly",
+     "kind": "class",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/RadialPinionAssembly.hx",
+     "doc": "Builds the fixed anchor first, then a bounded passive lever carrying motor,\nreducer and pinion. No second rigid motor support bypasses the hinge/spring.",
+     "fields": [
+      {
+       "name": "ARM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "SPRING_ARM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "lowerAngle",
+       "kind": "method",
+       "signature": "():Float",
+       "static": true
+      },
+      {
+       "name": "upperAngle",
+       "kind": "method",
+       "signature": "():Float",
+       "static": true
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(builder:AxisBuilder, drawingNamespace:String, carrierPurchaseNumber:String, id:String, motorId:String, hostId:String, motor:MachineComponent, oldFace:AssemblyFrame, pinionCentre:AssemblyFrame, spec:PreloadedPinionMount, hostFace:AssemblyFrame, topMount:Bool):Void",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "RbkMountData",
      "kind": "class",
      "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/RbkMountData.hx",
@@ -9252,6 +9364,20 @@
        "kind": "method",
        "signature": "():ComponentValues",
        "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
+      }
+     ]
+    },
+    {
+     "name": "ScrewStretch",
+     "kind": "class",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/ScrewStretch.hx",
+     "doc": "Axial load path from the nut's physical bore to the actual fixed bearing, not the bending support or full shaft length.",
+     "fields": [
+      {
+       "name": "law",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly, screwId:String, nutId:String, leader:String, ?context:BeltPoseContext):Array<AssemblyComplianceSpring>",
+       "static": true
       }
      ]
     },
@@ -9991,6 +10117,27 @@
       }
      ],
      "doc": "Source of a derived coupling; the follower is zero at `leaderZero`."
+    },
+    {
+     "name": "TransmissionResolver",
+     "kind": "class",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/TransmissionResolver.hx",
+     "doc": "Resolve a saved source against the assembly's current members.",
+     "fields": [
+      {
+       "name": "resolve",
+       "kind": "method",
+       "signature": "(record:TransmissionRecord, member:(String) -> MachineComponent):TransmissionRelation",
+       "static": true
+      },
+      {
+       "name": "mapSource",
+       "kind": "method",
+       "signature": "(source:Transmission, map:(String) -> String):Transmission",
+       "static": true,
+       "doc": "Keep member references with an included or extracted assembly's namespace."
+      }
+     ]
     },
     {
      "name": "TwinRailScrewAxis",
@@ -13675,7 +13822,7 @@
     {
      "name": "Cut",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/bomschema/BomV1.hx",
+     "file": "manufacturing/machinekit/catalog/haxe/machinekit/bomschema/BomV1.hx",
      "fields": [
       {
        "name": "count",
@@ -13692,7 +13839,7 @@
     {
      "name": "Document",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/bomschema/BomV1.hx",
+     "file": "manufacturing/machinekit/catalog/haxe/machinekit/bomschema/BomV1.hx",
      "fields": [
       {
        "name": "assembly",
@@ -13734,7 +13881,7 @@
     {
      "name": "Item",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/bomschema/BomV1.hx",
+     "file": "manufacturing/machinekit/catalog/haxe/machinekit/bomschema/BomV1.hx",
      "fields": [
       {
        "name": "cuts",
@@ -13831,7 +13978,7 @@
     {
      "name": "Line",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/bomschema/BomV1.hx",
+     "file": "manufacturing/machinekit/catalog/haxe/machinekit/bomschema/BomV1.hx",
      "fields": [
       {
        "name": "item",
@@ -13848,7 +13995,7 @@
     {
      "name": "Procurement",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/bomschema/BomV1.hx",
+     "file": "manufacturing/machinekit/catalog/haxe/machinekit/bomschema/BomV1.hx",
      "fields": [
       {
        "name": "kind",
@@ -13880,7 +14027,7 @@
     {
      "name": "Quantity",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/bomschema/BomV1.hx",
+     "file": "manufacturing/machinekit/catalog/haxe/machinekit/bomschema/BomV1.hx",
      "fields": [
       {
        "name": "unit",
@@ -13898,7 +14045,7 @@
     {
      "name": "Requirement",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/bomschema/BomV1.hx",
+     "file": "manufacturing/machinekit/catalog/haxe/machinekit/bomschema/BomV1.hx",
      "fields": [
       {
        "name": "max",
@@ -13930,7 +14077,7 @@
     {
      "name": "Use",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/bomschema/BomV1.hx",
+     "file": "manufacturing/machinekit/catalog/haxe/machinekit/bomschema/BomV1.hx",
      "fields": [
       {
        "name": "kind",
@@ -13960,7 +14107,7 @@
      "params": [
       "V"
      ],
-     "file": "manufacturing/machinekit/haxe/src/machinekit/cache/Memo.hx",
+     "file": "manufacturing/machinekit/catalog/haxe/machinekit/cache/Memo.hx",
      "implements": [
       "MemoTable"
      ],
@@ -14011,7 +14158,7 @@
     {
      "name": "MemoStats",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/cache/Memo.hx",
+     "file": "manufacturing/machinekit/catalog/haxe/machinekit/cache/Memo.hx",
      "fields": [
       {
        "name": "capacity",
@@ -14053,7 +14200,7 @@
     {
      "name": "MemoTable",
      "kind": "interface",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/cache/Memo.hx",
+     "file": "manufacturing/machinekit/catalog/haxe/machinekit/cache/Memo.hx",
      "doc": "What the registry knows of a memo.",
      "fields": [
       {
@@ -14076,7 +14223,7 @@
     {
      "name": "Memos",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/cache/Memos.hx",
+     "file": "manufacturing/machinekit/catalog/haxe/machinekit/cache/Memos.hx",
      "doc": "Every memo in the process, for profiling (`report`) and tests (`clearAll`). Memos join when they are built.",
      "fields": [
       {
@@ -14133,7 +14280,7 @@
      "params": [
       "T"
      ],
-     "file": "manufacturing/machinekit/haxe/src/machinekit/cache/Once.hx",
+     "file": "manufacturing/machinekit/catalog/haxe/machinekit/cache/Once.hx",
      "doc": "A value built on first use, exactly once, for any number of threads: the lazily built recipes, catalogues and axes that\nclasses keep in statics. The first caller builds it under the lock (later callers wait for it); after that it is read\nwithout locking. A build that throws keeps nothing, and the next caller tries again. The value is shared by every caller,\nso it must not be changed after it is built: finish it inside `make`.\n\nDeclare it `static final cache = new Once<T>();` and read it with `cache.get(() -> build())`.",
      "fields": [
       {
@@ -14151,7 +14298,7 @@
     {
      "name": "Parallel",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/cache/Parallel.hx",
+     "file": "manufacturing/machinekit/catalog/haxe/machinekit/cache/Parallel.hx",
      "doc": "Independent build steps run side by side on a few worker threads, with results that do not depend on the scheduling:\nevery task's result lands at its task's index, and an error is the one the first failing task (in task order) threw,\nafter all have finished. Tasks must share nothing they change except through `Memo`/`Once` (which are thread-safe) and\nmust only read native shapes they did not build (see `Memo`).\n\n`MACHINEKIT_THREADS` caps the threads working at once, the caller included (default: the machine's cores, at most\n`MAX_THREADS`); `MACHINEKIT_THREADS=1` runs every step serially on the calling thread, in task order, for debugging.\nSteps nest: a task may start a step of its own, which takes helper threads while the cap allows and otherwise runs in\nthat task's thread. A step's caller always works through its own tasks too, so a step never waits on one it started.",
      "fields": [
       {
@@ -14197,7 +14344,7 @@
      "params": [
       "T"
      ],
-     "file": "manufacturing/machinekit/haxe/src/machinekit/cache/Parallel.hx",
+     "file": "manufacturing/machinekit/catalog/haxe/machinekit/cache/Parallel.hx",
      "doc": "What `Parallel.first` found: the index and its attempt's value.",
      "fields": [
       {
@@ -14230,7 +14377,7 @@
      "params": [
       "T"
      ],
-     "file": "manufacturing/machinekit/haxe/src/machinekit/catalog/Catalog.hx",
+     "file": "manufacturing/machinekit/catalog/haxe/machinekit/catalog/Catalog.hx",
      "implements": [
       "CatalogIndex"
      ],
@@ -14272,7 +14419,7 @@
     {
      "name": "CatalogIndex",
      "kind": "interface",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/catalog/CatalogIndex.hx",
+     "file": "manufacturing/machinekit/catalog/haxe/machinekit/catalog/CatalogIndex.hx",
      "doc": "Read-only designation and provenance index shared by editable catalog inputs.",
      "fields": [
       {
@@ -14290,7 +14437,7 @@
     {
      "name": "CatalogMetadata",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/catalog/CatalogMetadata.hx",
+     "file": "manufacturing/machinekit/catalog/haxe/machinekit/catalog/CatalogMetadata.hx",
      "fields": [
       {
        "name": "conformance",
@@ -14335,7 +14482,7 @@
     {
      "name": "Conformance",
      "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/catalog/CatalogMetadata.hx",
+     "file": "manufacturing/machinekit/catalog/haxe/machinekit/catalog/CatalogMetadata.hx",
      "doc": "Scope of the generated geometry and interfaces.",
      "fields": [
       {
@@ -14358,7 +14505,7 @@
     {
      "name": "DimensionKind",
      "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/catalog/CatalogMetadata.hx",
+     "file": "manufacturing/machinekit/catalog/haxe/machinekit/catalog/CatalogMetadata.hx",
      "doc": "How the listed dimensions relate to the cited source.",
      "fields": [
       {
@@ -14391,7 +14538,7 @@
     {
      "name": "FilteredCatalogIndex",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/catalog/FilteredCatalogIndex.hx",
+     "file": "manufacturing/machinekit/catalog/haxe/machinekit/catalog/FilteredCatalogIndex.hx",
      "implements": [
       "CatalogIndex"
      ],
@@ -14415,9 +14562,51 @@
      ]
     },
     {
+     "name": "MetricThreadCatalog",
+     "kind": "class",
+     "file": "manufacturing/machinekit/catalog/haxe/machinekit/catalog/MetricThreadCatalog.hx",
+     "doc": "ISO metric coarse thread lookup table (M3-M20), matching `SocketHeadCapScrew.catalog()`.",
+     "fields": [
+      {
+       "name": "catalog",
+       "kind": "method",
+       "signature": "():Catalog<MetricThreadRow>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "MetricThreadRow",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/catalog/haxe/machinekit/catalog/MetricThreadCatalog.hx",
+     "fields": [
+      {
+       "name": "diameter",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "pitch",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "size",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "tapDrill",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Nominal ISO metric coarse thread geometry shared by fasteners and mounting hole helpers."
+    },
+    {
      "name": "MotedisCatalog",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/catalog/MotedisCatalog.hx",
+     "file": "manufacturing/machinekit/catalog/haxe/machinekit/catalog/MotedisCatalog.hx",
      "doc": "Real supplier identities and official technical downloads; geometry availability is explicit.\nThe snapshot covers the public CAD/technical database, not all shop inventory.",
      "fields": [
       {
@@ -14455,7 +14644,7 @@
     {
      "name": "MotedisCatalogData",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/catalog/MotedisCatalogData.hx",
+     "file": "manufacturing/machinekit/catalog/haxe/machinekit/catalog/MotedisCatalogData.hx",
      "doc": "Generated from the official Motedis technical catalog by tools/motedis/import_catalog.py.",
      "fields": [
       {
@@ -14469,7 +14658,7 @@
     {
      "name": "MotedisDownload",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/catalog/MotedisCatalog.hx",
+     "file": "manufacturing/machinekit/catalog/haxe/machinekit/catalog/MotedisCatalog.hx",
      "fields": [
       {
        "name": "format",
@@ -14491,7 +14680,7 @@
     {
      "name": "MotedisProduct",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/catalog/MotedisCatalog.hx",
+     "file": "manufacturing/machinekit/catalog/haxe/machinekit/catalog/MotedisCatalog.hx",
      "fields": [
       {
        "name": "articleNumber",
@@ -14563,7 +14752,7 @@
     {
      "name": "MotedisProductCodec",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/catalog/MotedisProductCodec.hx",
+     "file": "manufacturing/machinekit/catalog/haxe/machinekit/catalog/MotedisProductCodec.hx",
      "doc": "Typed boundaries for the embedded catalog and saved supplier snapshots.",
      "fields": [
       {
@@ -14584,7 +14773,7 @@
     {
      "name": "MotedisProperty",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/catalog/MotedisCatalog.hx",
+     "file": "manufacturing/machinekit/catalog/haxe/machinekit/catalog/MotedisCatalog.hx",
      "fields": [
       {
        "name": "name",
@@ -14601,7 +14790,7 @@
     {
      "name": "PinnedCad",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/catalog/PinnedCad.hx",
+     "file": "manufacturing/machinekit/catalog/haxe/machinekit/catalog/PinnedCad.hx",
      "doc": "Reviewed supplier CAD files pinned by content: geometry loads only a file whose SHA-256 matches its review.",
      "fields": [
       {
@@ -14623,7 +14812,7 @@
     {
      "name": "RepositoryRoot",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/catalog/RepositoryRoot.hx",
+     "file": "manufacturing/machinekit/catalog/haxe/machinekit/catalog/RepositoryRoot.hx",
      "doc": "Where the repository is, for data that lives in the checkout (`build/suppliers`) and must be found from any working directory:\na program runs with its project's directory as its working directory (the editor runs a generated artifact in its example\ndirectory), which is not the repository root. `MATERIA_ROOT` wins. Otherwise the root is the nearest directory above the program\nthat holds `manufacturing/machinekit/haxe/src`, so a program built in a checkout uses that checkout's tools and data wherever it is started;\nelse the nearest above the working directory (a generated artifact runs from a temporary directory).",
      "fields": [
       {
@@ -14667,7 +14856,7 @@
     {
      "name": "SupplierLibraries",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/catalog/SupplierLibraries.hx",
+     "file": "manufacturing/machinekit/catalog/haxe/machinekit/catalog/SupplierLibraries.hx",
      "doc": "Where each supplier's prepared CAD library lives: deployment configuration, never saved in recipes. Each library\nholds hash-addressed files under `cad/assets/<sha256>.step`.",
      "fields": [
       {
@@ -14743,7 +14932,7 @@
     {
      "name": "AssumedCatalogComponent",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/AssumedCatalogComponent.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/AssumedCatalogComponent.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -14796,7 +14985,7 @@
     {
      "name": "BarBlank",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/ManufacturingRoute.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/ManufacturingRoute.hx",
      "fields": [
       {
        "name": "assumed",
@@ -14828,7 +15017,7 @@
     {
      "name": "BoltHole",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/BoltedFace.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/BoltedFace.hx",
      "fields": [
       {
        "name": "x",
@@ -14846,7 +15035,7 @@
     {
      "name": "BoltRecess",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/BoltedFace.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/BoltedFace.hx",
      "fields": [
       {
        "name": "depth",
@@ -14864,7 +15053,7 @@
     {
      "name": "BoltSlot",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/BoltedFace.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/BoltedFace.hx",
      "fields": [
       {
        "name": "axis",
@@ -14887,7 +15076,7 @@
     {
      "name": "BoltedFace",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/BoltedFace.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/BoltedFace.hx",
      "doc": "One face of a part where it is bolted to another, and what it knows of that bolting. The face frame lies in the part's\nframe with its origin on the mating plane and +Z pointing into this part's own material, so two faces that meet have\nopposed Z axes. A clamped face lists its clearance holes; a receiving face lists the holes already tapped, or none and a\nfootprint (`width` by `height`, centred on the origin): the host takes whatever holes the joint needs there, and\nthe derivation reports them. `JointFasteners` pairs faces that meet in an assembly, validates them against each other\nand derives the fasteners and the host's drilling from the pairing.",
      "fields": [
       {
@@ -15063,7 +15252,7 @@
     {
      "name": "BoltedRole",
      "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/BoltedFace.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/BoltedFace.hx",
      "fields": [
       {
        "name": "Clamped",
@@ -15088,7 +15277,7 @@
     {
      "name": "Bom",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/Bom.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/Bom.hx",
      "doc": "Aggregates bill-of-materials lines by part number.",
      "fields": [
       {
@@ -15141,7 +15330,7 @@
     {
      "name": "BomCut",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/BomItem.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/BomItem.hx",
      "fields": [
       {
        "name": "count",
@@ -15158,7 +15347,7 @@
     {
      "name": "BomItem",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/BomItem.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/BomItem.hx",
      "fields": [
       {
        "name": "cuts",
@@ -15257,7 +15446,7 @@
     {
      "name": "BomJson",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/BomJson.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/BomJson.hx",
      "doc": "Read the version-one BOM envelope; consumers validate the fields they use.",
      "fields": [
       {
@@ -15271,7 +15460,7 @@
     {
      "name": "BomMeasure",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/BomItem.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/BomItem.hx",
      "fields": [
       {
        "name": "unit",
@@ -15289,7 +15478,7 @@
     {
      "name": "BomProperties",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/BomItem.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/BomItem.hx",
      "fields": [
       {
        "name": "areaM2",
@@ -15321,7 +15510,7 @@
     {
      "name": "BomRelease",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/BomReleases.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/BomReleases.hx",
      "fields": [
       {
        "name": "date",
@@ -15349,7 +15538,7 @@
     {
      "name": "BomReleases",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/BomReleases.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/BomReleases.hx",
      "doc": "Version-one release records. A later record for a part supersedes an earlier one.",
      "fields": [
       {
@@ -15373,7 +15562,7 @@
     {
      "name": "BomRevision",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/BomRevision.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/BomRevision.hx",
      "doc": "Fingerprint generator inputs and the author-controlled geometry version.",
      "fields": [
       {
@@ -15387,7 +15576,7 @@
     {
      "name": "CollisionBore",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/DrilledCollision.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/DrilledCollision.hx",
      "implements": [
       "Hashable"
      ],
@@ -15420,7 +15609,7 @@
     {
      "name": "CollisionHullFacet",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/CollisionHullFacet.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/CollisionHullFacet.hx",
      "implements": [
       "ComponentFacet"
      ],
@@ -15494,7 +15683,7 @@
     {
      "name": "ComponentClassification",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/ComponentClassification.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/ComponentClassification.hx",
      "doc": "How MachineKit's built-in recipes are filed for catalogues and part pickers: a category within each package\n(the id's second segment) and a kind. Categories are listed here in display order. A recipe added to\n`MachineKitComponents` without a row here fails RecipeContractTests.",
      "fields": [
       {
@@ -15508,7 +15697,7 @@
     {
      "name": "ComponentDetail",
      "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/ComponentDetail.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/ComponentDetail.hx",
      "doc": "Geometry fidelity requested from a component generator.",
      "fields": [
       {
@@ -15528,7 +15717,7 @@
     {
      "name": "ComponentDisplayMesh",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/ComponentDisplayMesh.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/ComponentDisplayMesh.hx",
      "implements": [
       "ComponentFacet"
      ],
@@ -15568,7 +15757,7 @@
     {
      "name": "ComponentDisplayMeshData",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/ComponentDisplayMesh.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/ComponentDisplayMesh.hx",
      "fields": [
       {
        "name": "indices",
@@ -15590,7 +15779,7 @@
     {
      "name": "ComponentEnvelopes",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/ComponentEnvelopes.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/ComponentEnvelopes.hx",
      "doc": "Simple envelope geometry only; engineering facts belong to optional facets.\nEach is recorded into the caller's document.",
      "fields": [
       {
@@ -15624,7 +15813,7 @@
     {
      "name": "ComponentFacet",
      "kind": "interface",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/ComponentFacet.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/ComponentFacet.hx",
      "doc": "A typed fact a part states about itself, such as a suction contact or a welding supply. Each kind\nis its own class in the package of its domain, so a new domain adds a class rather than changing\nthe component core; look one up with that class's `of`.",
      "fields": [
       {
@@ -15644,7 +15833,7 @@
     {
      "name": "ComponentFamily",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/ComponentFamily.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/ComponentFamily.hx",
      "doc": "One interface contract, one serializable recipe, explicit manufacturing alternatives.\nThe recipe must carry the variant in its normal values/BOM key. Geometry-level\ncompliance with interfaceId is established by the family's own checks.",
      "fields": [
       {
@@ -15696,7 +15885,7 @@
     {
      "name": "ComponentKind",
      "kind": "abstract",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/ComponentKind.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/ComponentKind.hx",
      "underlying": "String",
      "doc": "What a component recipe stands for, for catalogues and part pickers.",
      "fields": [
@@ -15737,7 +15926,7 @@
     {
      "name": "ComponentNumberKey",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/ComponentNumberKey.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/ComponentNumberKey.hx",
      "doc": "Canonical binary64 recipe input encoding, separate from display dimensions.",
      "fields": [
       {
@@ -15751,7 +15940,7 @@
     {
      "name": "ComponentParameter",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/ComponentParameter.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/ComponentParameter.hx",
      "doc": "Description and validation of one editable generator input.",
      "fields": [
       {
@@ -15805,7 +15994,7 @@
     {
      "name": "ComponentParameterType",
      "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/ComponentParameterType.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/ComponentParameterType.hx",
      "doc": "Supported editable inputs for a single machine part.",
      "fields": [
       {
@@ -15858,7 +16047,7 @@
     {
      "name": "ComponentPort",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/ComponentPort.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/ComponentPort.hx",
      "fields": [
       {
        "name": "connector",
@@ -15896,7 +16085,7 @@
     {
      "name": "ComponentRecipeSupport",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/ComponentRecipeSupport.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/ComponentRecipeSupport.hx",
      "doc": "Shared parameter constructors and parsed enum inputs for component recipes.",
      "fields": [
       {
@@ -15926,61 +16115,6 @@
        "signature": "(name:String, value:Float, unit:String):ComponentParameter",
        "static": true,
        "doc": "A quantity with no lower bound, such as a signed offset. A null passed as `quantity`'s minimum would take its default\nof 0, as Haxe gives a default to a null argument."
-      },
-      {
-       "name": "threadParameters",
-       "kind": "method",
-       "signature": "():Array<ComponentParameter>",
-       "static": true
-      },
-      {
-       "name": "thread",
-       "kind": "method",
-       "signature": "(v:ComponentValues):LeadScrewThread",
-       "static": true
-      },
-      {
-       "name": "threadPartNumber",
-       "kind": "method",
-       "signature": "(v:ComponentValues):String",
-       "static": true,
-       "doc": "Compact thread identity including the explicit ball-race root when present."
-      },
-      {
-       "name": "threadValues",
-       "kind": "method",
-       "signature": "(t:LeadScrewThread):ComponentValues",
-       "static": true
-      },
-      {
-       "name": "fit",
-       "kind": "method",
-       "signature": "(value:String):BearingHousingFit",
-       "static": true
-      },
-      {
-       "name": "clearanceFit",
-       "kind": "method",
-       "signature": "(value:String):ClearanceFit",
-       "static": true
-      },
-      {
-       "name": "family",
-       "kind": "method",
-       "signature": "(value:String):LeadScrewThreadFamily",
-       "static": true
-      },
-      {
-       "name": "hand",
-       "kind": "method",
-       "signature": "(value:String):LeadScrewHand",
-       "static": true
-      },
-      {
-       "name": "profile",
-       "kind": "method",
-       "signature": "(value:String):TimingBeltProfile",
-       "static": true
       },
       {
        "name": "length",
@@ -16103,7 +16237,7 @@
     {
      "name": "ComponentRegistry",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/ComponentRegistry.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/ComponentRegistry.hx",
      "doc": "Component recipes by stable id; loading a saved assembly rebuilds its members through one.",
      "fields": [
       {
@@ -16176,7 +16310,7 @@
     {
      "name": "ComponentType",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/ComponentType.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/ComponentType.hx",
      "doc": "Stable recipe for one kind of single part.",
      "fields": [
       {
@@ -16342,7 +16476,7 @@
     {
      "name": "ComponentValue",
      "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/ComponentValue.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/ComponentValue.hx",
      "implements": [
       "Equatable"
      ],
@@ -16378,7 +16512,7 @@
     {
      "name": "ComponentValues",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/ComponentValues.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/ComponentValues.hx",
      "doc": "Named typed values for one component recipe.",
      "fields": [
       {
@@ -16466,7 +16600,7 @@
     {
      "name": "ComponentView",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/ComponentView.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/ComponentView.hx",
      "doc": "How a component is best looked at on its own (catalogue thumbnails, part previews): which of its local\ndirections points up on screen, and which faces the viewer's side. A component declares one through\n`MachineComponent.presentationView` when its shape alone does not say; otherwise `derive` chooses from its\nbounds. Directions are unit vectors in the component's CAD frame and must be perpendicular.",
      "fields": [
       {
@@ -16514,7 +16648,7 @@
     {
      "name": "Connector",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/Connector.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/Connector.hx",
      "fields": [
       {
        "name": "frame",
@@ -16537,7 +16671,7 @@
     {
      "name": "ConnectorRole",
      "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/ConnectorRole.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/ConnectorRole.hx",
      "doc": "Descriptive tag for a connector frame; mating always uses the frame itself.",
      "fields": [
       {
@@ -16587,7 +16721,7 @@
     {
      "name": "ControllerCabinetFacet",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/ControllerCabinetFacet.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/ControllerCabinetFacet.hx",
      "implements": [
       "ComponentFacet"
      ],
@@ -16651,7 +16785,7 @@
     {
      "name": "CouplingFacet",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/CouplingFacet.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/CouplingFacet.hx",
      "implements": [
       "ComponentFacet"
      ],
@@ -16698,7 +16832,7 @@
     {
      "name": "DigitalSensorFacet",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/DigitalSensorFacet.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/DigitalSensorFacet.hx",
      "implements": [
       "ComponentFacet"
      ],
@@ -16738,7 +16872,7 @@
     {
      "name": "Dimension",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/Dimension.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/Dimension.hx",
      "doc": "Formatting for dimensions embedded in designations and part numbers.",
      "fields": [
       {
@@ -16753,7 +16887,7 @@
     {
      "name": "DrilledCollision",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/DrilledCollision.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/DrilledCollision.hx",
      "doc": "Conservative convex solids for drilled stock. Units follow the component's CAD frame.\nBores use inscribed polygons; outer cylinders use circumscribed polygons. Thus the\napproximation encloses the material, and its radial excess is bounded by `error`.\nThis preserves small holes deterministically without voxel decomposition or inflation.",
      "fields": [
       {
@@ -16773,7 +16907,7 @@
     {
      "name": "EffectiveDensities",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/EffectiveDensities.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/EffectiveDensities.hx",
      "doc": "Assumed effective densities (kg/m³) of purchased parts whose envelope is a housing around air, electronics and\nterminals: datasheet mass over envelope volume for reference products of the class (2026-10-21). They replace\nthe mass of a solid block of the housing material, which overstates such parts five to ten times. A catalogue\nrow's datasheet mass, where one is known, overrides them (`MachineComponent.declareMass`).",
      "fields": [
       {
@@ -16823,7 +16957,7 @@
     {
      "name": "EngineeringMetadata",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/EngineeringMetadata.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/EngineeringMetadata.hx",
      "implements": [
       "ComponentFacet"
      ],
@@ -16901,7 +17035,7 @@
     {
      "name": "ExtrusionCollision",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/ExtrusionCollision.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/ExtrusionCollision.hx",
      "doc": "Convex pieces for a union of constant-section machined plates. Round edges use 0.05 mm / 0.5 rad collision tessellation. Every hole\nis taken from the actual cap mesh, not replaced by the union's convex hull.",
      "fields": [
       {
@@ -16913,9 +17047,31 @@
      ]
     },
     {
+     "name": "FrameMath",
+     "kind": "class",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/FrameMath.hx",
+     "doc": "Pure assembly-frame helpers shared across component, power, transmission, and assembly packages.",
+     "fields": [
+      {
+       "name": "orient",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float, up:ReadonlyArray<Float>, along:Array<Float>):AssemblyFrame",
+       "static": true,
+       "doc": "Frame whose local +Y points along `up` and local +Z along `along`: perpendicular unit vectors."
+      },
+      {
+       "name": "frameKey",
+       "kind": "method",
+       "signature": "(frame:AssemblyFrame):String",
+       "static": true,
+       "doc": "Canonical deterministic string key for an `AssemblyFrame` (used in revision fingerprints)."
+      }
+     ]
+    },
+    {
      "name": "GearboxPocketFacet",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/GearboxPocketFacet.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/GearboxPocketFacet.hx",
      "implements": [
       "ComponentFacet"
      ],
@@ -16961,7 +17117,7 @@
     {
      "name": "GeometryFidelity",
      "kind": "abstract",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/GeometryFidelity.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/GeometryFidelity.hx",
      "underlying": "String",
      "doc": "How faithfully a component's preview geometry represents the real part.",
      "fields": [
@@ -17000,9 +17156,67 @@
      ]
     },
     {
+     "name": "GroundStockRow",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/ManufacturingRoute.hx",
+     "fields": [
+      {
+       "name": "assumed",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "flatness",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "parallelism",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "roughnessRa",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "thickness",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "thicknessTolerance",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "One ground stock size: a plate or flat bar whose faces are ground, so a face that only needs to be flat and parallel\nneeds no machining."
+    },
+    {
      "name": "HoldingContact",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/HoldingContact.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/HoldingContact.hx",
      "doc": "How a surface that locates and clamps loose parts meets them: a hard, critically damped contact. Under a\nclamp's force the simulator's generic soft contact would let a part sink through a jaw before the jaw's\nposition switch trips. Friction stays zero here, so it comes from the part's material.",
      "fields": [
       {
@@ -17024,7 +17238,7 @@
     {
      "name": "IncludedInPurchase",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/IncludedInPurchase.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/IncludedInPurchase.hx",
      "implements": [
       "ComponentFacet"
      ],
@@ -17064,7 +17278,7 @@
     {
      "name": "InterfaceLayer",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/InterfaceLayer.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/InterfaceLayer.hx",
      "implements": [
       "ComponentFacet"
      ],
@@ -17104,7 +17318,7 @@
     {
      "name": "LocatingKey",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/BoltedFace.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/BoltedFace.hx",
      "fields": [
       {
        "name": "face",
@@ -17132,7 +17346,7 @@
     {
      "name": "MachineComponent",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/MachineComponent.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/MachineComponent.hx",
      "fields": [
       {
        "name": "designation",
@@ -17325,6 +17539,11 @@
        "kind": "method",
        "signature": "():Null<AssemblyFrame>",
        "doc": "The axis this part spins about when it turns (a shaft, screw, coupling, pulley or gear), as a frame in the part's\nown frame whose +Z is the axis; null for a part with no axis of its own. The assembly's structure check holds the\njoint that turns the part to that axis (`MechanicalAssembly.checkSpinAxes`)."
+      },
+      {
+       "name": "attachFacet",
+       "kind": "method",
+       "signature": "(facet:ComponentFacet):Void"
       },
       {
        "name": "includedInPurchase",
@@ -17562,7 +17781,7 @@
     {
      "name": "MachineIo",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/MachineIo.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/MachineIo.hx",
      "fields": [
       {
        "name": "analogOutputs",
@@ -17585,15 +17804,22 @@
     {
      "name": "MachineKitComponents",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/MachineKitComponents.hx",
-     "doc": "MachineKit's built-in component recipes, registered package by package.",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/MachineKitComponents.hx",
+     "doc": "MachineKit's built-in component recipes, registered lazily by higher-layer packages\n(such as `machinekit-standard`, `machinekit-fluid`, `machinekit-power`,\n`machinekit-transmission`, and `machinekit`) via `registerBuiltinProvider`.",
      "fields": [
+      {
+       "name": "registerBuiltinProvider",
+       "kind": "method",
+       "signature": "(id:String, provider:(ComponentRegistry) -> Void):Void",
+       "static": true,
+       "doc": "Registers an idempotent built-in recipe provider (safe to call from `__init__`).\nDoes not eagerly instantiate `shared`, preserving lazy default-registry loading."
+      },
       {
        "name": "standard",
        "kind": "method",
        "signature": "():ComponentRegistry",
        "static": true,
-       "doc": "A new registry holding only the built-in recipes."
+       "doc": "A new registry holding only the built-in recipes contributed by linked packages."
       },
       {
        "name": "defaultRegistry",
@@ -17607,7 +17833,7 @@
     {
      "name": "MachinedFace",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/ManufacturingRoute.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/ManufacturingRoute.hx",
      "fields": [
       {
        "name": "name",
@@ -17630,7 +17856,7 @@
     {
      "name": "ManufacturingRoute",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/ManufacturingRoute.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/ManufacturingRoute.hx",
      "implements": [
       "ComponentFacet"
      ],
@@ -17791,7 +18017,7 @@
     {
      "name": "ManufacturingVariant",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/ManufacturingVariant.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/ManufacturingVariant.hx",
      "doc": "Declared manufacturing intent, not a certificate of process or load capability.",
      "fields": [
       {
@@ -17838,7 +18064,7 @@
     {
      "name": "MassProperties",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/MassProperties.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/MassProperties.hx",
      "doc": "Mass in kg, centre in mm, and centroidal inertia in kg mm² in the component frame.",
      "fields": [
       {
@@ -17876,7 +18102,7 @@
     {
      "name": "MassSource",
      "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/MassProperties.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/MassProperties.hx",
      "doc": "Origin of a component's mass and centre of mass estimate.",
      "fields": [
       {
@@ -17906,7 +18132,7 @@
     {
      "name": "MountingFace",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/MountingFace.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/MountingFace.hx",
      "doc": "The flange a part bolts to its host with, as the host must be cut for it: a footprint on the flange face, centred on the\nface frame's origin, and the holes (`MountingHoles`) a plate lying ahead of the flange (face frame z from 0 to the depth)\nis cut with for the part's pilot and bolts. The holes are in the face frame, which is the part's own frame unless `pose`\nsays otherwise. `AssemblyIntegrity` checks that the host a flanged part is fixed to carries them.",
      "fields": [
       {
@@ -17983,7 +18209,7 @@
     {
      "name": "MountingHoles",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/MountingHoles.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/MountingHoles.hx",
      "doc": "The holes a host is cut with to take a flanged part, as hole records in the face frame (origin on the flange face, +Z into\nthe host): a pilot or bore on the axis and the bolt holes round it. A recording host cuts them with `DocumentBuilder.holes`\n(they become its hole table); a check or a host that does not record yet takes their tools as one solid with `tool`.",
      "fields": [
       {
@@ -18047,7 +18273,7 @@
     {
      "name": "NoGeometry",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/NoGeometry.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/NoGeometry.hx",
      "extends": [
       "Exception"
      ],
@@ -18069,7 +18295,7 @@
     {
      "name": "PanelBoss",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/PanelBoss.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/PanelBoss.hx",
      "fields": [
       {
        "name": "diameter",
@@ -18107,7 +18333,7 @@
     {
      "name": "PanelMountFacet",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/PanelMountFacet.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/PanelMountFacet.hx",
      "implements": [
       "ComponentFacet"
      ],
@@ -18203,7 +18429,7 @@
     {
      "name": "PartNumberLint",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/PartNumberLint.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/PartNumberLint.hx",
      "doc": "Report violations without changing a component's identity.",
      "fields": [
       {
@@ -18224,7 +18450,7 @@
     {
      "name": "PartNumbers",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/PartNumbers.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/PartNumbers.hx",
      "doc": "Compact geometry identities; human role text and exact defining inputs have separate jobs.",
      "fields": [
       {
@@ -18252,7 +18478,7 @@
     {
      "name": "PartRecordings",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/PartRecordings.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/PartRecordings.hx",
      "doc": "What `MachineComponent` does with a part's recording (`MachineComponent.record`): the derived holes as a last step, the\ncheck that recipe inputs and editable dimensions are one set, and the solid and saved form taken from it.",
      "fields": [
       {
@@ -18302,14 +18528,14 @@
     {
      "name": "PinHole",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/BoltedFace.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/BoltedFace.hx",
      "alias": "BoltHole",
      "doc": "A dowel hole position in a face frame, mm."
     },
     {
      "name": "PinnedFace",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/BoltedFace.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/BoltedFace.hx",
      "doc": "One face of a part where it is located by dowel pins: a pattern of holes of `diameter` (the pin's nominal diameter), reamed H7 for a\nm6 pin, `depth` deep into this part (the material behind the plane when `through`), in a face frame like `BoltedFace`'s (origin on\nthe mating plane, +Z into the part). Two pinned faces that meet with the same holes and diameter are one dowelled joint:\n`JointFasteners` derives the pin (ISO 8734, the shortest standard length that engages `ENGAGEMENT_DIAMETERS` diameters in each part), cuts\nthe reamed bore into each part whose geometry does not draw it, and adds the pins to the BOM. `atAssembly` marks a bore the maker\nleaves to be reamed through the pair once aligned (a catalogue part, whose geometry is not ours to cut, or a joint aligned in the build).",
      "fields": [
       {
@@ -18404,7 +18630,7 @@
     {
      "name": "PortBridge",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/PortBridge.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/PortBridge.hx",
      "fields": [
       {
        "name": "from",
@@ -18422,7 +18648,7 @@
     {
      "name": "PortInterface",
      "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/PortInterface.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/PortInterface.hx",
      "implements": [
       "Equatable"
      ],
@@ -18458,7 +18684,7 @@
     {
      "name": "PortInterfaces",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/PortInterfaces.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/PortInterfaces.hx",
      "doc": "Service-port mating rules. Thread designations with -M/-F include sex;\ndesignations without a suffix match exactly.",
      "fields": [
       {
@@ -18472,7 +18698,7 @@
     {
      "name": "PortKind",
      "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/PortKind.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/PortKind.hx",
      "fields": [
       {
        "name": "Pneumatic",
@@ -18523,7 +18749,7 @@
     {
      "name": "PortRole",
      "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/PortRole.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/PortRole.hx",
      "fields": [
       {
        "name": "Supply",
@@ -18545,7 +18771,7 @@
     {
      "name": "PrecisionMountFacet",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/PrecisionMountFacet.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/PrecisionMountFacet.hx",
      "implements": [
       "ComponentFacet"
      ],
@@ -18580,7 +18806,7 @@
     {
      "name": "PrintedPattern",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/PrintedPattern.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/PrintedPattern.hx",
      "fields": [
       {
        "name": "board",
@@ -18615,7 +18841,7 @@
     {
      "name": "PrintedPatterns",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/PrintedPattern.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/PrintedPattern.hx",
      "fields": [
       {
        "name": "onTopFace",
@@ -18629,7 +18855,7 @@
     {
      "name": "Procurement",
      "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/Procurement.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/Procurement.hx",
      "doc": "Engineering intent; supplier offers and prices are separate sourcing data.",
      "fields": [
       {
@@ -18652,7 +18878,7 @@
     {
      "name": "ProcurementCodec",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/Procurement.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/Procurement.hx",
      "fields": [
       {
        "name": "document",
@@ -18690,7 +18916,7 @@
     {
      "name": "ProcurementData",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/Procurement.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/Procurement.hx",
      "fields": [
       {
        "name": "kind",
@@ -18722,7 +18948,7 @@
     {
      "name": "ProcurementIntent",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/ProcurementIntent.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/ProcurementIntent.hx",
      "implements": [
       "ComponentFacet"
      ],
@@ -18767,7 +18993,7 @@
     {
      "name": "ProcurementRequirement",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/Procurement.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/Procurement.hx",
      "fields": [
       {
        "name": "max",
@@ -18800,7 +19026,7 @@
     {
      "name": "RecordedContent",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/PartRecordings.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/PartRecordings.hx",
      "fields": [
       {
        "name": "datums",
@@ -18818,7 +19044,7 @@
     {
      "name": "RecordedHistory",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/PartRecordings.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/PartRecordings.hx",
      "fields": [
       {
        "name": "document",
@@ -18836,7 +19062,7 @@
     {
      "name": "RobotFlangeFacet",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/RobotFlangeFacet.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/RobotFlangeFacet.hx",
      "implements": [
       "ComponentFacet"
      ],
@@ -18876,7 +19102,7 @@
     {
      "name": "RouteHole",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/ManufacturingRoute.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/ManufacturingRoute.hx",
      "fields": [
       {
        "name": "depth",
@@ -18941,7 +19167,7 @@
     {
      "name": "RouteHoles",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/RouteHoles.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/RouteHoles.hx",
      "doc": "Between a hole table row (`RouteHole`) and the hole record a recording cuts (`HoleSpec`), in a part's frame.",
      "fields": [
       {
@@ -18970,7 +19196,7 @@
     {
      "name": "RouteKind",
      "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/ManufacturingRoute.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/ManufacturingRoute.hx",
      "doc": "How a made part is produced.",
      "fields": [
       {
@@ -19014,7 +19240,7 @@
     {
      "name": "Same",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/Same.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/Same.hx",
      "doc": "Value comparisons for plain records and arrays. Records and arrays are reference types, so\n`Equality.equals` compares them by identity; two equal descriptions must be compared by content.\nWire records are compared at the call site by `JsonWire.encode`, the content a document stores.",
      "fields": [
       {
@@ -19059,7 +19285,7 @@
     {
      "name": "SheetForm",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/ManufacturingRoute.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/ManufacturingRoute.hx",
      "fields": [
       {
        "name": "bends",
@@ -19081,7 +19307,7 @@
     {
      "name": "Solids",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/Solids.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/Solids.hx",
      "doc": "MachineKit helpers that consume parts, plus its joint-axis convention.",
      "fields": [
       {
@@ -19124,7 +19350,7 @@
     {
      "name": "SupplierCadComponent",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/SupplierCadComponent.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/SupplierCadComponent.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -19177,7 +19403,7 @@
     {
      "name": "SupplierRecipeLibrary",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/SupplierRecipeLibrary.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/SupplierRecipeLibrary.hx",
      "doc": "Supplier bindings instantiate existing recipes; this class contains no geometry code.\nBound size/material inputs cannot be overridden. Required cut-length inputs remain explicit.",
      "fields": [
       {
@@ -19195,7 +19421,7 @@
     {
      "name": "ThreadMaterial",
      "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/BoltedFace.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/BoltedFace.hx",
      "doc": "The material a thread is cut in; it sets the least thread engagement in nominal diameters.",
      "fields": [
       {
@@ -19218,7 +19444,7 @@
     {
      "name": "ToolSpec",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/ToolSpec.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/ToolSpec.hx",
      "doc": "Editable, typed inputs for a named cutting tool produced by a component.",
      "fields": [
       {
@@ -19258,7 +19484,7 @@
     {
      "name": "VolumeProperties",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/component/VolumeProperties.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/component/VolumeProperties.hx",
      "doc": "Volume in mm³, centroid in mm, and centroidal inertia at unit density (mm⁵) of a solid in its own frame.",
      "fields": [
       {
@@ -19283,6 +19509,863 @@
        "name": "new",
        "kind": "method",
        "signature": "(volume:Float, centre:Vector, inertia:InertiaTensor)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "machinekit.contracts",
+   "types": [
+    {
+     "name": "AxisMotor",
+     "kind": "class",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/contracts/AxisMotor.hx",
+     "doc": "Mechanical interface of an axis motor: its mounting flange, its shaft, and the holes a plate is cut with to receive it.",
+     "fields": [
+      {
+       "name": "part",
+       "kind": "var",
+       "signature": ":MachineComponent",
+       "final": true
+      },
+      {
+       "name": "flange",
+       "kind": "var",
+       "signature": ":MotorFlange",
+       "final": true
+      },
+      {
+       "name": "face",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "shaftDiameter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "shaftLength",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(part:MachineComponent, flange:MotorFlange, shaftDiameter:Float, shaftLength:Float, holes:(Float) -> Array<HoleSpec>, ?tappedHoles:(Float) -> Array<HoleSpec>)"
+      },
+      {
+       "name": "mountingHoles",
+       "kind": "method",
+       "signature": "(depth:Float):Array<HoleSpec>",
+       "doc": "The holes a plate `depth` thick ahead of the flange is cut with: the pilot and the bolt clearances."
+      },
+      {
+       "name": "mountingCutout",
+       "kind": "method",
+       "signature": "(depth:Float):Part",
+       "doc": "Those holes' tools as one owned solid in the flange frame; the caller closes it."
+      },
+      {
+       "name": "tappedHostHoles",
+       "kind": "method",
+       "signature": "():Null<(Float) -> Array<HoleSpec>>",
+       "doc": "The holes for a tapped host (tap-drill holes), where the flange has clearance holes; null otherwise."
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(part:MachineComponent):AxisMotor",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "CounterbalanceSpec",
+     "kind": "interface",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/contracts/FluidContracts.hx",
+     "doc": "A cylinder held at regulated pressure to carry part of an axis's weight.",
+     "fields": [
+      {
+       "name": "liftAreaMm2",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "airPort",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "liftConnector",
+       "kind": "method",
+       "signature": "():String"
+      }
+     ]
+    },
+    {
+     "name": "CylinderControlSpec",
+     "kind": "enum",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/contracts/FluidContracts.hx",
+     "doc": "Cylinder flow law; setup owns the phase profile of a hydraulic binding.",
+     "fields": [
+      {
+       "name": "PressureEffort",
+       "kind": "case",
+       "signature": "(ratedSpeedMmPerSecond:Float)"
+      },
+      {
+       "name": "FlowLimited",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "CylinderSpec",
+     "kind": "interface",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/contracts/FluidContracts.hx",
+     "doc": "Typed mechanical and force data shared by fluid-powered cylinder components.",
+     "fields": [
+      {
+       "name": "boreMm",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "rodMm",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "strokeMm",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "controlSpec",
+       "kind": "method",
+       "signature": "():CylinderControlSpec"
+      },
+      {
+       "name": "extendForce",
+       "kind": "method",
+       "signature": "(pressurePa:Float):Float"
+      },
+      {
+       "name": "retractForce",
+       "kind": "method",
+       "signature": "(pressurePa:Float):Float"
+      }
+     ]
+    },
+    {
+     "name": "DcCurrent",
+     "kind": "abstract",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/contracts/ElectricalRatings.hx",
+     "underlying": "Float",
+     "doc": "DC supply amperes; distinct from a motor winding's phase RMS current.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(amps:Float)"
+      },
+      {
+       "name": "amps",
+       "kind": "method",
+       "signature": "():Float"
+      }
+     ]
+    },
+    {
+     "name": "DcVoltage",
+     "kind": "abstract",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/contracts/ElectricalRatings.hx",
+     "underlying": "Float",
+     "doc": "DC volts. Raw values enter at recipe and native boundaries explicitly.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(volts:Float)"
+      },
+      {
+       "name": "volts",
+       "kind": "method",
+       "signature": "():Float"
+      }
+     ]
+    },
+    {
+     "name": "DeviceHousing",
+     "kind": "class",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/contracts/DeviceHousing.hx",
+     "doc": "Housings of purchased electrical equipment, each inside its envelope box, so preview detail never moves\nclearances or masses (they come from `EffectiveDensities` or the envelope).",
+     "fields": [
+      {
+       "name": "panelView",
+       "kind": "method",
+       "signature": "():ComponentView",
+       "static": true,
+       "doc": "A panel module seen from its front: +Y up, its face (+Z) towards the viewer."
+      },
+      {
+       "name": "envelope",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, x:Float, y:Float, z:Float):Feature",
+       "static": true,
+       "doc": "The envelope of either frame: `x` by `y` centred, from z = 0 up to `z`."
+      },
+      {
+       "name": "panelModule",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, width:Float, height:Float, depth:Float, ?options:PanelModuleOptions):Feature",
+       "static": true,
+       "doc": "A panel module: a base plate on the mounting face, a body with chamfered front edges, and on its front either\na heat-sink of `fins` ribs running up the panel or a cover with `vents` slots; `terminals` screw terminals sit\nin a stepped-down strip along its top end."
+      },
+      {
+       "name": "enclosure",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, width:Float, depth:Float, height:Float, ?options:EnclosureOptions):Feature",
+       "static": true,
+       "doc": "A standing enclosure: a body on optional feet, a front door with its seam and handle or a recessed keypad and\ndisplay, side louvres, and `fins` heat-sink ribs across its back."
+      },
+      {
+       "name": "finnedResistor",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, width:Float, length:Float, height:Float):Feature",
+       "static": true,
+       "doc": "An aluminium-housed braking resistor."
+      }
+     ]
+    },
+    {
+     "name": "Diagnostic",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/contracts/Diagnostic.hx",
+     "fields": [
+      {
+       "name": "code",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "severity",
+       "kind": "var",
+       "signature": ":DiagnosticSeverity"
+      },
+      {
+       "name": "subject",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "DiagnosticSeverity",
+     "kind": "abstract",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/contracts/Diagnostic.hx",
+     "underlying": "String",
+     "fields": [
+      {
+       "name": "Error",
+       "kind": "var",
+       "signature": ":DiagnosticSeverity",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Warning",
+       "kind": "var",
+       "signature": ":DiagnosticSeverity",
+       "static": true,
+       "final": true
+      }
+     ]
+    },
+    {
+     "name": "ElectricalSource",
+     "kind": "interface",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/contracts/ElectricalRatings.hx",
+     "doc": "A part that states the DC voltage available at a supply port.",
+     "fields": [
+      {
+       "name": "outputRating",
+       "kind": "method",
+       "signature": "(port:String):ElectricalSupplyRating"
+      }
+     ]
+    },
+    {
+     "name": "ElectricalSupplyRating",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/contracts/ElectricalRatings.hx",
+     "fields": [
+      {
+       "name": "current",
+       "kind": "var",
+       "signature": ":DcCurrent"
+      },
+      {
+       "name": "regenerativePower",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "voltage",
+       "kind": "var",
+       "signature": ":DcVoltage"
+      }
+     ],
+     "doc": "Continuous DC output and regenerative absorption capacity."
+    },
+    {
+     "name": "EnclosureOptions",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/contracts/DeviceHousing.hx",
+     "fields": [
+      {
+       "name": "door",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "feet",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "fins",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "keypad",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "louvres",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      }
+     ],
+     "doc": "What a standing enclosure carries: a door or a keypad on its front, rear fins, side louvres, feet."
+    },
+    {
+     "name": "MotorBrakeSpec",
+     "kind": "interface",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/contracts/ElectricalRatings.hx",
+     "doc": "Physical spring-applied brake data, independent of the controller release policy.",
+     "fields": [
+      {
+       "name": "holdingTorque",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "releaseDelaySeconds",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "applicationDelaySeconds",
+       "kind": "method",
+       "signature": "():Float"
+      }
+     ]
+    },
+    {
+     "name": "MotorDrive",
+     "kind": "interface",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/contracts/MotorDrive.hx",
+     "doc": "A motor part that can drive an assembly joint.",
+     "fields": [
+      {
+       "name": "electricalRating",
+       "kind": "method",
+       "signature": "():Null<ServoElectricalRating>",
+       "doc": "Winding data for a servo; steppers use their own pull-out/current model."
+      },
+      {
+       "name": "actuator",
+       "kind": "method",
+       "signature": "(id:String, joint:String, volts:Float, margin:Float, ?current:Float):AssemblyActuator"
+      }
+     ]
+    },
+    {
+     "name": "MotorDriver",
+     "kind": "class",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/contracts/MotorDriver.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "doc": "A motor amplifier and its settings. The generic envelopes and ratings are assumptions,\nnot verified product specifications. A stated voltage is used only without a wired supply.",
+     "fields": [
+      {
+       "name": "LEADSHINE_EL7",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true,
+       "doc": "Leadshine EL7 servo drive catalogue: ratings and dimensions by model."
+      },
+      {
+       "name": "rating",
+       "kind": "var",
+       "signature": ":MotorDriverRating",
+       "final": true
+      },
+      {
+       "name": "current",
+       "kind": "var",
+       "signature": ":PhaseRmsCurrent",
+       "final": true
+      },
+      {
+       "name": "microsteps",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "statedVoltage",
+       "kind": "var",
+       "signature": ":Null<DcVoltage>",
+       "final": true
+      },
+      {
+       "name": "catalog",
+       "kind": "method",
+       "signature": "():Catalog<MotorDriverRating>",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(designation:String, current:PhaseRmsCurrent, microsteps:Int = 1, ?statedVoltage:DcVoltage)"
+      },
+      {
+       "name": "motorDriver",
+       "kind": "method",
+       "signature": "():Null<MotorDriver>"
+      },
+      {
+       "name": "validateVoltage",
+       "kind": "method",
+       "signature": "(row:MotorDriverRating, voltage:DcVoltage):Void",
+       "static": true
+      },
+      {
+       "name": "recipeType",
+       "kind": "method",
+       "signature": "():ComponentType",
+       "static": true
+      },
+      {
+       "name": "componentType",
+       "kind": "method",
+       "signature": "():Null<ComponentType>"
+      },
+      {
+       "name": "values",
+       "kind": "method",
+       "signature": "():ComponentValues",
+       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "record",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
+      },
+      {
+       "name": "massGeometry",
+       "kind": "method",
+       "signature": "():Null<Part>",
+       "doc": "A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should\nnot decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the\nreturned part."
+      },
+      {
+       "name": "presentationView",
+       "kind": "method",
+       "signature": "():Null<ComponentView>",
+       "doc": "How this part is best looked at on its own, when its shape alone does not say (see `ComponentView.derive`);\nnull leaves the choice to its bounds."
+      }
+     ]
+    },
+    {
+     "name": "MotorDriverControl",
+     "kind": "enum",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/contracts/MotorDriver.hx",
+     "fields": [
+      {
+       "name": "StepDir",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Bus",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "MotorDriverFamily",
+     "kind": "enum",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/contracts/MotorDriver.hx",
+     "fields": [
+      {
+       "name": "Stepper",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Servo",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "MotorDriverRating",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/contracts/MotorDriver.hx",
+     "fields": [
+      {
+       "name": "control",
+       "kind": "var",
+       "signature": ":MotorDriverControl"
+      },
+      {
+       "name": "currentLoop",
+       "kind": "var",
+       "signature": ":Null<{bandwidthHz:Float, source:String}>"
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "designation",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "efficiency",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "family",
+       "kind": "var",
+       "signature": ":MotorDriverFamily"
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumCurrent",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumMicrosteps",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "maximumStepRate",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumVoltage",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minimumVoltage",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "positionLoopRate",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "MotorFlange",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/contracts/ElectricalRatings.hx",
+     "fields": [
+      {
+       "name": "face",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "flangeThickness",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "holeDiameter",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "holes",
+       "kind": "var",
+       "signature": ":Array<{x:Float, y:Float}>"
+      },
+      {
+       "name": "pilotDiameter",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "pilotHeight",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "screw",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "thread",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "threadDepth",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Mounting flange interface every motor mount and plate receives."
+    },
+    {
+     "name": "PanelModuleOptions",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/contracts/DeviceHousing.hx",
+     "fields": [
+      {
+       "name": "fins",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "terminals",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "vents",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      }
+     ],
+     "doc": "What a panel module carries: heat-sink fins on its front, screw terminals along its top end, vent slots."
+    },
+    {
+     "name": "PhaseRmsCurrent",
+     "kind": "abstract",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/contracts/ElectricalRatings.hx",
+     "underlying": "Float",
+     "doc": "Motor winding phase RMS amperes; distinct from DC supply current.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(amps:Float)"
+      },
+      {
+       "name": "amps",
+       "kind": "method",
+       "signature": "():Float"
+      }
+     ]
+    },
+    {
+     "name": "PressureSource",
+     "kind": "interface",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/contracts/FluidContracts.hx",
+     "doc": "A part that states gauge pressure in Pa at a fluid supply port.",
+     "fields": [
+      {
+       "name": "outputPressure",
+       "kind": "method",
+       "signature": "(port:String):Float"
+      },
+      {
+       "name": "regulatedFrom",
+       "kind": "method",
+       "signature": "(port:String):Null<String>"
+      }
+     ]
+    },
+    {
+     "name": "ReducerSpec",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/contracts/ElectricalRatings.hx",
+     "fields": [
+      {
+       "name": "assumed",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "bore",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "diameter",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "efficiency",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "inertiaAssumed",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "inputInertia",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "outputStiffness",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "ratio",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "stiffnessAssumed",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      }
+     ],
+     "doc": "Input/output shaft reduction, independent of its housing geometry."
+    },
+    {
+     "name": "ServoElectricalRating",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/contracts/ElectricalRatings.hx",
+     "fields": [
+      {
+       "name": "backEmfConstant",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "mechanicalEfficiency",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "phaseResistance",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "torqueConstant",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Assumed three-phase winding data."
+    },
+    {
+     "name": "ValveControlSpec",
+     "kind": "enum",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/contracts/FluidContracts.hx",
+     "doc": "Directional spool behaviour exposed by a fluid valve component.",
+     "fields": [
+      {
+       "name": "PressureEffort",
+       "kind": "case",
+       "signature": "(doubleSolenoid:Bool, normallyToA:Bool)"
+      },
+      {
+       "name": "PressureHeld",
+       "kind": "case",
+       "signature": "(doubleSolenoid:Bool, normallyToA:Bool)",
+       "doc": "Directional valve with cross-piloted 3:1 non-return checks on both cylinder ports."
+      },
+      {
+       "name": "ClosedCentre",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "ValveSpec",
+     "kind": "interface",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/contracts/FluidContracts.hx",
+     "doc": "Typed spool behavior exposed by a directional valve component.",
+     "fields": [
+      {
+       "name": "controlSpec",
+       "kind": "method",
+       "signature": "():ValveControlSpec"
       }
      ]
     }
@@ -23625,51 +24708,20 @@
    "types": [
     {
      "name": "CounterbalanceSpec",
-     "kind": "interface",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/fluid/CounterbalanceSpec.hx",
-     "doc": "A cylinder held at regulated pressure to carry part of an axis's weight: the constant force its air puts on the\nguided member, which no controller switches. `liftConnector`'s +Y is the direction it pulls (or pushes) that member.",
-     "fields": [
-      {
-       "name": "liftAreaMm2",
-       "kind": "method",
-       "signature": "():Float",
-       "doc": "Area the air acts on, mm²."
-      },
-      {
-       "name": "airPort",
-       "kind": "method",
-       "signature": "():String",
-       "doc": "The consumer port its air comes in by."
-      },
-      {
-       "name": "liftConnector",
-       "kind": "method",
-       "signature": "():String"
-      }
-     ]
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/fluid/haxe/machinekit/fluid/CounterbalanceSpec.hx",
+     "alias": "CounterbalanceSpec"
     },
     {
      "name": "CylinderControlSpec",
-     "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/fluid/CylinderControlSpec.hx",
-     "doc": "Cylinder flow law; setup owns the phase profile of a hydraulic binding.",
-     "fields": [
-      {
-       "name": "PressureEffort",
-       "kind": "case",
-       "signature": "(ratedSpeedMmPerSecond:Float)"
-      },
-      {
-       "name": "FlowLimited",
-       "kind": "case",
-       "signature": ""
-      }
-     ]
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/fluid/haxe/machinekit/fluid/CylinderControlSpec.hx",
+     "alias": "CylinderControlSpec"
     },
     {
      "name": "CylinderPhaseRecord",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/fluid/CylinderPhaseRecord.hx",
+     "file": "manufacturing/machinekit/fluid/haxe/machinekit/fluid/CylinderPhaseRecord.hx",
      "fields": [
       {
        "name": "approach",
@@ -23697,7 +24749,7 @@
     {
      "name": "CylinderPhaseSpeeds",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/fluid/CylinderPhaseSpeeds.hx",
+     "file": "manufacturing/machinekit/fluid/haxe/machinekit/fluid/CylinderPhaseSpeeds.hx",
      "doc": "Flow-limited cylinder speeds in mm/s. The change point is extension from home in mm.",
      "fields": [
       {
@@ -23767,46 +24819,14 @@
     },
     {
      "name": "CylinderSpec",
-     "kind": "interface",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/fluid/CylinderSpec.hx",
-     "doc": "Typed mechanical and force data shared by fluid-powered cylinder components.",
-     "fields": [
-      {
-       "name": "boreMm",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "rodMm",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "strokeMm",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "controlSpec",
-       "kind": "method",
-       "signature": "():CylinderControlSpec"
-      },
-      {
-       "name": "extendForce",
-       "kind": "method",
-       "signature": "(pressurePa:Float):Float"
-      },
-      {
-       "name": "retractForce",
-       "kind": "method",
-       "signature": "(pressurePa:Float):Float"
-      }
-     ]
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/fluid/haxe/machinekit/fluid/CylinderSpec.hx",
+     "alias": "CylinderSpec"
     },
     {
      "name": "FluidBodies",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/fluid/FluidBodies.hx",
+     "file": "manufacturing/machinekit/fluid/haxe/machinekit/fluid/FluidBodies.hx",
      "doc": "Shared CAD geometry helpers for fluid parts (manifolds, piston rods, chamfered blocks, and front ports).",
      "fields": [
       {
@@ -23847,9 +24867,35 @@
      ]
     },
     {
+     "name": "FluidComponents",
+     "kind": "class",
+     "file": "manufacturing/machinekit/fluid/haxe/machinekit/fluid/FluidComponents.hx",
+     "doc": "The fluid package's component recipes.",
+     "fields": [
+      {
+       "name": "register",
+       "kind": "method",
+       "signature": "(registry:ComponentRegistry):Void",
+       "static": true
+      },
+      {
+       "name": "registry",
+       "kind": "method",
+       "signature": "():ComponentRegistry",
+       "static": true
+      },
+      {
+       "name": "registerDefault",
+       "kind": "method",
+       "signature": "():Void",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "FluidCylinderRod",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/fluid/FluidCylinderRod.hx",
+     "file": "manufacturing/machinekit/fluid/haxe/machinekit/fluid/FluidCylinderRod.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -23924,7 +24970,7 @@
     {
      "name": "FluidManifold",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/fluid/FluidManifold.hx",
+     "file": "manufacturing/machinekit/fluid/haxe/machinekit/fluid/FluidManifold.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -23997,59 +25043,21 @@
     },
     {
      "name": "PressureSource",
-     "kind": "interface",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/fluid/PressureSource.hx",
-     "doc": "A part that states gauge pressure in Pa at a fluid supply port.",
-     "fields": [
-      {
-       "name": "outputPressure",
-       "kind": "method",
-       "signature": "(port:String):Float"
-      },
-      {
-       "name": "regulatedFrom",
-       "kind": "method",
-       "signature": "(port:String):Null<String>",
-       "doc": "The part's own consumer port that supply `port` is regulated down from, or null for a source that makes its\npressure (a compressor's air service, a power unit). Pressure tracing then requires that inlet to be fed at no\nless than the outlet's pressure."
-      }
-     ]
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/fluid/haxe/machinekit/fluid/PressureSource.hx",
+     "alias": "PressureSource"
     },
     {
      "name": "ValveControlSpec",
-     "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/fluid/ValveControlSpec.hx",
-     "doc": "Directional spool behaviour exposed by a fluid valve component.",
-     "fields": [
-      {
-       "name": "PressureEffort",
-       "kind": "case",
-       "signature": "(doubleSolenoid:Bool, normallyToA:Bool)"
-      },
-      {
-       "name": "PressureHeld",
-       "kind": "case",
-       "signature": "(doubleSolenoid:Bool, normallyToA:Bool)",
-       "doc": "Directional valve with cross-piloted 3:1 non-return checks on both cylinder ports."
-      },
-      {
-       "name": "ClosedCentre",
-       "kind": "case",
-       "signature": ""
-      }
-     ]
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/fluid/haxe/machinekit/fluid/ValveControlSpec.hx",
+     "alias": "ValveControlSpec"
     },
     {
      "name": "ValveSpec",
-     "kind": "interface",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/fluid/ValveSpec.hx",
-     "doc": "Typed spool behavior exposed by a directional valve component.",
-     "fields": [
-      {
-       "name": "controlSpec",
-       "kind": "method",
-       "signature": "():ValveControlSpec"
-      }
-     ]
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/fluid/haxe/machinekit/fluid/ValveSpec.hx",
+     "alias": "ValveSpec"
     }
    ]
   },
@@ -25637,70 +26645,9 @@
     },
     {
      "name": "AxisMotor",
-     "kind": "class",
+     "kind": "typedef",
      "file": "manufacturing/machinekit/haxe/src/machinekit/motion/AxisMotor.hx",
-     "doc": "Mechanical interface of an axis motor: its mounting flange, its shaft, and the holes a plate is cut with to receive\nit (`MountingHoles`). The owning part supplies them; builders never infer a motor's interface from its body shape.",
-     "fields": [
-      {
-       "name": "part",
-       "kind": "var",
-       "signature": ":MachineComponent",
-       "final": true
-      },
-      {
-       "name": "flange",
-       "kind": "var",
-       "signature": ":MotorFlange",
-       "final": true
-      },
-      {
-       "name": "face",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "shaftDiameter",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "shaftLength",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(part:MachineComponent, flange:MotorFlange, shaftDiameter:Float, shaftLength:Float, holes:(Float) -> Array<HoleSpec>, ?tappedHoles:(Float) -> Array<HoleSpec>)"
-      },
-      {
-       "name": "mountingHoles",
-       "kind": "method",
-       "signature": "(depth:Float):Array<HoleSpec>",
-       "doc": "The holes a plate `depth` thick ahead of the flange is cut with: the pilot and the bolt clearances."
-      },
-      {
-       "name": "mountingCutout",
-       "kind": "method",
-       "signature": "(depth:Float):Part",
-       "doc": "Those holes' tools as one owned solid in the flange frame; the caller closes it."
-      },
-      {
-       "name": "tappedHostHoles",
-       "kind": "method",
-       "signature": "():Null<(Float) -> Array<HoleSpec>>",
-       "doc": "The holes for a tapped host (tap-drill holes), where the flange has clearance holes; null otherwise."
-      },
-      {
-       "name": "of",
-       "kind": "method",
-       "signature": "(part:MachineComponent):AxisMotor",
-       "static": true
-      }
-     ]
+     "alias": "AxisMotor"
     },
     {
      "name": "AxisServoMotor",
@@ -26692,39 +27639,15 @@
     },
     {
      "name": "ElectricalSource",
-     "kind": "interface",
+     "kind": "typedef",
      "file": "manufacturing/machinekit/haxe/src/machinekit/motion/ElectricalSource.hx",
-     "doc": "A part that states the DC voltage available at a supply port.",
-     "fields": [
-      {
-       "name": "outputRating",
-       "kind": "method",
-       "signature": "(port:String):ElectricalSupplyRating"
-      }
-     ]
+     "alias": "ElectricalSource"
     },
     {
      "name": "ElectricalSupplyRating",
      "kind": "typedef",
      "file": "manufacturing/machinekit/haxe/src/machinekit/motion/ElectricalSupplyRating.hx",
-     "fields": [
-      {
-       "name": "current",
-       "kind": "var",
-       "signature": ":DcCurrent"
-      },
-      {
-       "name": "regenerativePower",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "voltage",
-       "kind": "var",
-       "signature": ":DcVoltage"
-      }
-     ],
-     "doc": "Continuous DC output and regenerative absorption capacity. Both power limits\napply to the whole source, shared by every outlet, rather than to each wire."
+     "alias": "ElectricalSupplyRating"
     },
     {
      "name": "EncoderPart",
@@ -28692,6 +29615,43 @@
        "kind": "method",
        "signature": "():Float",
        "doc": "Diameter at the bottom of the thread, mm, which sets how the screw bends. Metric trapezoidal\n(ISO 2904): the nominal diameter less the pitch and twice the crest clearance, 0.25 mm up to a\n5 mm pitch, 0.5 mm to 12 mm and 1 mm above (Tr10 x 2: 7.5 mm). Acme: the diameter less the\npitch, which is close for a 29 degree thread with its crest clearance."
+      },
+      {
+       "name": "recipeParameters",
+       "kind": "method",
+       "signature": "():Array<ComponentParameter>",
+       "static": true
+      },
+      {
+       "name": "familyFromToken",
+       "kind": "method",
+       "signature": "(value:String):LeadScrewThreadFamily",
+       "static": true
+      },
+      {
+       "name": "handFromToken",
+       "kind": "method",
+       "signature": "(value:String):LeadScrewHand",
+       "static": true
+      },
+      {
+       "name": "fromValues",
+       "kind": "method",
+       "signature": "(v:ComponentValues):LeadScrewThread",
+       "static": true
+      },
+      {
+       "name": "partNumberFromValues",
+       "kind": "method",
+       "signature": "(v:ComponentValues):String",
+       "static": true,
+       "doc": "Compact thread identity including the explicit ball-race root when present."
+      },
+      {
+       "name": "toValues",
+       "kind": "method",
+       "signature": "(t:LeadScrewThread):ComponentValues",
+       "static": true
       }
      ]
     },
@@ -30348,317 +31308,45 @@
     },
     {
      "name": "MotorBrakeSpec",
-     "kind": "interface",
+     "kind": "typedef",
      "file": "manufacturing/machinekit/haxe/src/machinekit/motion/MotorBrakeSpec.hx",
-     "doc": "Physical spring-applied brake data, independent of the controller release policy.",
-     "fields": [
-      {
-       "name": "holdingTorque",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "releaseDelaySeconds",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "applicationDelaySeconds",
-       "kind": "method",
-       "signature": "():Float"
-      }
-     ]
+     "alias": "MotorBrakeSpec"
     },
     {
      "name": "MotorDrive",
-     "kind": "interface",
+     "kind": "typedef",
      "file": "manufacturing/machinekit/haxe/src/machinekit/motion/MotorDrive.hx",
-     "doc": "A motor part that can drive an assembly joint. The part states its drive kind and what it can\ndeliver; `MachineAssembly.addMotor` puts the result in the assembly, and rebuilding the assembly\nasks the part again, so editing a motor's ratings changes its actuator. A servo motor part\nimplements this the same way a stepper does.",
-     "fields": [
-      {
-       "name": "electricalRating",
-       "kind": "method",
-       "signature": "():Null<ServoElectricalRating>",
-       "doc": "Winding data for a servo; steppers use their own pull-out/current model."
-      },
-      {
-       "name": "actuator",
-       "kind": "method",
-       "signature": "(id:String, joint:String, volts:Float, margin:Float, ?current:Float):AssemblyActuator"
-      }
-     ]
+     "alias": "MotorDrive"
     },
     {
      "name": "MotorDriver",
-     "kind": "class",
+     "kind": "typedef",
      "file": "manufacturing/machinekit/haxe/src/machinekit/motion/MotorDriver.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "doc": "A motor amplifier and its settings. The generic envelopes and ratings are assumptions,\nnot verified product specifications. A stated voltage is used only without a wired supply.",
-     "fields": [
-      {
-       "name": "LEADSHINE_EL7",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true,
-       "doc": "Leadshine EL7 servo drive catalogue: ratings and dimensions by model."
-      },
-      {
-       "name": "rating",
-       "kind": "var",
-       "signature": ":MotorDriverRating",
-       "final": true
-      },
-      {
-       "name": "current",
-       "kind": "var",
-       "signature": ":PhaseRmsCurrent",
-       "final": true
-      },
-      {
-       "name": "microsteps",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "statedVoltage",
-       "kind": "var",
-       "signature": ":Null<DcVoltage>",
-       "final": true
-      },
-      {
-       "name": "catalog",
-       "kind": "method",
-       "signature": "():Catalog<MotorDriverRating>",
-       "static": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(designation:String, current:PhaseRmsCurrent, microsteps:Int = 1, ?statedVoltage:DcVoltage)"
-      },
-      {
-       "name": "motorDriver",
-       "kind": "method",
-       "signature": "():Null<MotorDriver>"
-      },
-      {
-       "name": "validateVoltage",
-       "kind": "method",
-       "signature": "(row:MotorDriverRating, voltage:DcVoltage):Void",
-       "static": true
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "values",
-       "kind": "method",
-       "signature": "():ComponentValues",
-       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "A finned heat-sink body with its screw terminals along the top (`DeviceHousing.panelModule`); the envelope box sets the mass."
-      },
-      {
-       "name": "massGeometry",
-       "kind": "method",
-       "signature": "():Null<Part>",
-       "doc": "A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should\nnot decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the\nreturned part."
-      },
-      {
-       "name": "presentationView",
-       "kind": "method",
-       "signature": "():Null<ComponentView>",
-       "doc": "How this part is best looked at on its own, when its shape alone does not say (see `ComponentView.derive`);\nnull leaves the choice to its bounds."
-      }
-     ]
+     "alias": "MotorDriver"
     },
     {
      "name": "MotorDriverControl",
-     "kind": "enum",
+     "kind": "typedef",
      "file": "manufacturing/machinekit/haxe/src/machinekit/motion/MotorDriver.hx",
-     "fields": [
-      {
-       "name": "StepDir",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Bus",
-       "kind": "case",
-       "signature": ""
-      }
-     ]
+     "alias": "MotorDriverControl"
     },
     {
      "name": "MotorDriverFamily",
-     "kind": "enum",
+     "kind": "typedef",
      "file": "manufacturing/machinekit/haxe/src/machinekit/motion/MotorDriver.hx",
-     "fields": [
-      {
-       "name": "Stepper",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Servo",
-       "kind": "case",
-       "signature": ""
-      }
-     ]
+     "alias": "MotorDriverFamily"
     },
     {
      "name": "MotorDriverRating",
      "kind": "typedef",
      "file": "manufacturing/machinekit/haxe/src/machinekit/motion/MotorDriver.hx",
-     "fields": [
-      {
-       "name": "control",
-       "kind": "var",
-       "signature": ":MotorDriverControl"
-      },
-      {
-       "name": "currentLoop",
-       "kind": "var",
-       "signature": ":Null<{bandwidthHz:Float, source:String}>"
-      },
-      {
-       "name": "depth",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "designation",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "efficiency",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "family",
-       "kind": "var",
-       "signature": ":MotorDriverFamily"
-      },
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maximumCurrent",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maximumMicrosteps",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "maximumStepRate",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maximumVoltage",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "minimumVoltage",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "positionLoopRate",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "width",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ]
+     "alias": "MotorDriverRating"
     },
     {
      "name": "MotorFlange",
      "kind": "typedef",
      "file": "manufacturing/machinekit/haxe/src/machinekit/motion/MotorFlange.hx",
-     "fields": [
-      {
-       "name": "face",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "flangeThickness",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "holeDiameter",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "holes",
-       "kind": "var",
-       "signature": ":Array<{x:Float, y:Float}>"
-      },
-      {
-       "name": "pilotDiameter",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "pilotHeight",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "screw",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "thread",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "threadDepth",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      }
-     ],
-     "doc": "A motor's mounting flange, the interface every motor mount and plate receives: the square `face`, the flange\n`flangeThickness`, the locating pilot (`pilotDiameter`, standing `pilotHeight` proud of the face) and the bolt\n`holes` in the face plane (mm, about the shaft at z = 0). A flange is either tapped, `thread` set (NEMA steppers:\nthe mount takes clearance holes and screws into the motor), or drilled, `holeDiameter` > 0 (servos: the motor takes\nclearance and the mount is tapped). Null flange data means the interface has not been specified."
+     "alias": "MotorFlange"
     },
     {
      "name": "MotorFlanges",
@@ -31963,108 +32651,9 @@
     },
     {
      "name": "PowerSupply",
-     "kind": "class",
+     "kind": "typedef",
      "file": "manufacturing/machinekit/haxe/src/machinekit/motion/PowerSupply.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "implements": [
-      "ElectricalSource"
-     ],
-     "doc": "A DC supply with stated output ratings and an assumed rectangular envelope.\nCurrent is a DC output rating shared by all outlets. A regenerative rating\nrepresents an integrated shunt and braking resistor, with an assumed envelope.",
-     "fields": [
-      {
-       "name": "voltage",
-       "kind": "var",
-       "signature": ":DcVoltage",
-       "final": true
-      },
-      {
-       "name": "current",
-       "kind": "var",
-       "signature": ":DcCurrent",
-       "final": true
-      },
-      {
-       "name": "regenerativePower",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "outlets",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "width",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "depth",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(voltage:DcVoltage, current:DcCurrent, outlets:Int = 1, width:Float = 120, height:Float = 60, depth:Float = 30, regenerativePower:Float = 0)"
-      },
-      {
-       "name": "electricalSource",
-       "kind": "method",
-       "signature": "():Null<ElectricalSource>"
-      },
-      {
-       "name": "outputRating",
-       "kind": "method",
-       "signature": "(name:String):ElectricalSupplyRating"
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "values",
-       "kind": "method",
-       "signature": "():ComponentValues",
-       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "A vented cover with the screw-terminal strip along its top (`DeviceHousing.panelModule`)."
-      },
-      {
-       "name": "presentationView",
-       "kind": "method",
-       "signature": "():Null<ComponentView>",
-       "doc": "How this part is best looked at on its own, when its shape alone does not say (see `ComponentView.derive`);\nnull leaves the choice to its bounds."
-      }
-     ]
+     "alias": "PowerSupply"
     },
     {
      "name": "PrecisionError",
@@ -32468,61 +33057,7 @@
      "name": "ReducerSpec",
      "kind": "typedef",
      "file": "manufacturing/machinekit/haxe/src/machinekit/motion/ReducerSpec.hx",
-     "fields": [
-      {
-       "name": "assumed",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "bore",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "diameter",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "efficiency",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "inertiaAssumed",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "inputInertia",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "length",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "outputStiffness",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "ratio",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "stiffnessAssumed",
-       "kind": "var",
-       "signature": ":Bool",
-       "optional": true
-      }
-     ],
-     "doc": "Input/output shaft reduction, independent of its housing geometry."
+     "alias": "ReducerSpec"
     },
     {
      "name": "RingParts",
@@ -34658,29 +35193,7 @@
      "name": "ServoElectricalRating",
      "kind": "typedef",
      "file": "manufacturing/machinekit/haxe/src/machinekit/motion/ServoElectricalRating.hx",
-     "fields": [
-      {
-       "name": "backEmfConstant",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "mechanicalEfficiency",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "phaseResistance",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "torqueConstant",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "Assumed three-phase winding data. Torque constant uses phase RMS current;\nback-EMF constant is line-to-line RMS volts per rad/s. They are stated separately.\nPhase resistance is ohms, and mechanical efficiency excludes copper loss."
+     "alias": "ServoElectricalRating"
     },
     {
      "name": "ServoMotor",
@@ -39183,8 +39696,7 @@
       {
        "name": "regulatedFrom",
        "kind": "method",
-       "signature": "(port:String):Null<String>",
-       "doc": "The part's own consumer port that supply `port` is regulated down from, or null for a source that makes its\npressure (a compressor's air service, a power unit). Pressure tracing then requires that inlet to be fed at no\nless than the outlet's pressure."
+       "signature": "(port:String):Null<String>"
       },
       {
        "name": "pressureSource",
@@ -39561,8 +40073,7 @@
       {
        "name": "regulatedFrom",
        "kind": "method",
-       "signature": "(port:String):Null<String>",
-       "doc": "The part's own consumer port that supply `port` is regulated down from, or null for a source that makes its\npressure (a compressor's air service, a power unit). Pressure tracing then requires that inlet to be fed at no\nless than the outlet's pressure."
+       "signature": "(port:String):Null<String>"
       },
       {
        "name": "pressureSource",
@@ -40574,7 +41085,7 @@
     {
      "name": "AcMains",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/power/AcMains.hx",
+     "file": "manufacturing/machinekit/power/haxe/machinekit/power/AcMains.hx",
      "doc": "AC supply boundary. Three-phase voltage is line-to-line RMS; single-phase\nvoltage is line-to-neutral RMS. Frequency is in hertz. No neutral is assumed\nfor the three-phase rectifier's three phases and protective earth.",
      "fields": [
       {
@@ -40611,7 +41122,7 @@
     {
      "name": "AcMainsSystem",
      "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/power/AcMains.hx",
+     "file": "manufacturing/machinekit/power/haxe/machinekit/power/AcMains.hx",
      "doc": "The voltage convention is part of the mains system, not inferred from a number.",
      "fields": [
       {
@@ -40629,7 +41140,7 @@
     {
      "name": "AcRmsVoltage",
      "kind": "abstract",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/power/AcRmsVoltage.hx",
+     "file": "manufacturing/machinekit/power/haxe/machinekit/power/AcRmsVoltage.hx",
      "underlying": "Float",
      "doc": "AC RMS volts. Deliberately has no implicit conversion to or from DC volts.",
      "fields": [
@@ -40648,7 +41159,7 @@
     {
      "name": "BatteryCharger",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/power/BatteryCharger.hx",
+     "file": "manufacturing/machinekit/power/haxe/machinekit/power/BatteryCharger.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -40761,7 +41272,7 @@
     {
      "name": "BatteryPack",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/power/BatteryPack.hx",
+     "file": "manufacturing/machinekit/power/haxe/machinekit/power/BatteryPack.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -40850,7 +41361,7 @@
     {
      "name": "BatteryReading",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/power/BatteryReading.hx",
+     "file": "manufacturing/machinekit/power/haxe/machinekit/power/BatteryReading.hx",
      "doc": "Local simulation observation of a battery pack; transport clocks are added by its runtime adapter.",
      "fields": [
       {
@@ -40906,7 +41417,7 @@
     {
      "name": "BatterySimulator",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/power/BatterySimulator.hx",
+     "file": "manufacturing/machinekit/power/haxe/machinekit/power/BatterySimulator.hx",
      "doc": "Deterministic runtime model of a battery pack. CAD supplies the ratings;\ncallers supply measured bus demand and charging power for each simulation tick.",
      "fields": [
       {
@@ -40963,7 +41474,7 @@
     {
      "name": "BatteryStorage",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/power/BatteryStorage.hx",
+     "file": "manufacturing/machinekit/power/haxe/machinekit/power/BatteryStorage.hx",
      "implements": [
       "ComponentFacet"
      ],
@@ -41054,7 +41565,7 @@
     {
      "name": "BrakeResistor",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/power/BrakeResistor.hx",
+     "file": "manufacturing/machinekit/power/haxe/machinekit/power/BrakeResistor.hx",
      "extends": [
       "AssumedCatalogComponent"
      ],
@@ -41087,7 +41598,7 @@
     {
      "name": "CircuitBreaker",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/power/CircuitBreaker.hx",
+     "file": "manufacturing/machinekit/power/haxe/machinekit/power/CircuitBreaker.hx",
      "extends": [
       "AssumedCatalogComponent"
      ],
@@ -41126,7 +41637,7 @@
     {
      "name": "Contactor",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/power/Contactor.hx",
+     "file": "manufacturing/machinekit/power/haxe/machinekit/power/Contactor.hx",
      "extends": [
       "AssumedCatalogComponent"
      ],
@@ -41169,89 +41680,26 @@
     },
     {
      "name": "DcCurrent",
-     "kind": "abstract",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/power/DcCurrent.hx",
-     "underlying": "Float",
-     "doc": "DC supply amperes; distinct from a motor winding's phase RMS current.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(amps:Float)"
-      },
-      {
-       "name": "amps",
-       "kind": "method",
-       "signature": "():Float"
-      }
-     ]
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/power/haxe/machinekit/power/DcCurrent.hx",
+     "alias": "DcCurrent"
     },
     {
      "name": "DcVoltage",
-     "kind": "abstract",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/power/DcVoltage.hx",
-     "underlying": "Float",
-     "doc": "DC volts. Raw values enter at recipe and native boundaries explicitly.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(volts:Float)"
-      },
-      {
-       "name": "volts",
-       "kind": "method",
-       "signature": "():Float"
-      }
-     ]
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/power/haxe/machinekit/power/DcVoltage.hx",
+     "alias": "DcVoltage"
     },
     {
      "name": "DeviceHousing",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/power/DeviceHousing.hx",
-     "doc": "Housings of purchased electrical equipment, each inside its envelope box, so preview detail never moves\nclearances or masses (they come from `EffectiveDensities` or the envelope). Two frames:\n\n- **Panel module** (drives, supplies, I/O modules): x across (`width`, centred), y up the panel (`height`,\ncentred), z out of the mounting plate from 0 to `depth`.\n- **Standing enclosure** (VFDs, controllers): x across (`width`, centred), y through it (`depth`, centred, front\nat -y), z up from 0 to `height`.",
-     "fields": [
-      {
-       "name": "panelView",
-       "kind": "method",
-       "signature": "():ComponentView",
-       "static": true,
-       "doc": "A panel module seen from its front: +Y up, its face (+Z) towards the viewer."
-      },
-      {
-       "name": "envelope",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, x:Float, y:Float, z:Float):Feature",
-       "static": true,
-       "doc": "The envelope of either frame: `x` by `y` centred, from z = 0 up to `z`."
-      },
-      {
-       "name": "panelModule",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, width:Float, height:Float, depth:Float, ?options:PanelModuleOptions):Feature",
-       "static": true,
-       "doc": "A panel module: a base plate on the mounting face, a body with chamfered front edges, and on its front either\na heat-sink of `fins` ribs running up the panel or a cover with `vents` slots; `terminals` screw terminals sit\nin a stepped-down strip along its top end."
-      },
-      {
-       "name": "enclosure",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, width:Float, depth:Float, height:Float, ?options:EnclosureOptions):Feature",
-       "static": true,
-       "doc": "A standing enclosure: a body on optional feet, a front door with its seam and handle or a recessed keypad and\ndisplay, side louvres, and `fins` heat-sink ribs across its back."
-      },
-      {
-       "name": "finnedResistor",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, width:Float, length:Float, height:Float):Feature",
-       "static": true,
-       "doc": "An aluminium-housed braking resistor: a finned extrusion along y on a base with slotted mounting tabs at both\nends, and a cable gland boss. Frame x across (`width`, centred), y along (`length`, centred), z up from 0."
-      }
-     ]
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/power/haxe/machinekit/power/DeviceHousing.hx",
+     "alias": "DeviceHousing"
     },
     {
      "name": "DinRailDevice",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/power/DinRailDevice.hx",
+     "file": "manufacturing/machinekit/power/haxe/machinekit/power/DinRailDevice.hx",
      "doc": "The modular DIN-rail housing contactors, breakers and relays share, inside their envelope box: frame with x\nalong the rail, y from the back plate (-depth / 2) to the front (+depth / 2), z up the panel from 0 to height.\nA full-height rear body carries the 35 mm rail-clip slot; a stepped terminal shoulder with screw recesses at\ntop and bottom; and a 45 mm front window with a label recess.",
      "fields": [
       {
@@ -41291,45 +41739,13 @@
     {
      "name": "EnclosureOptions",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/power/DeviceHousing.hx",
-     "fields": [
-      {
-       "name": "door",
-       "kind": "var",
-       "signature": ":Bool",
-       "optional": true
-      },
-      {
-       "name": "feet",
-       "kind": "var",
-       "signature": ":Bool",
-       "optional": true
-      },
-      {
-       "name": "fins",
-       "kind": "var",
-       "signature": ":Int",
-       "optional": true
-      },
-      {
-       "name": "keypad",
-       "kind": "var",
-       "signature": ":Bool",
-       "optional": true
-      },
-      {
-       "name": "louvres",
-       "kind": "var",
-       "signature": ":Bool",
-       "optional": true
-      }
-     ],
-     "doc": "What a standing enclosure carries: a door or a keypad on its front, rear fins, side louvres, feet."
+     "file": "manufacturing/machinekit/power/haxe/machinekit/power/DeviceHousing.hx",
+     "alias": "EnclosureOptions"
     },
     {
      "name": "Inverter",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/power/Inverter.hx",
+     "file": "manufacturing/machinekit/power/haxe/machinekit/power/Inverter.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -41415,7 +41831,7 @@
     {
      "name": "IsolatedDcConverter",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/power/IsolatedDcConverter.hx",
+     "file": "manufacturing/machinekit/power/haxe/machinekit/power/IsolatedDcConverter.hx",
      "extends": [
       "PowerSupply"
      ],
@@ -41460,52 +41876,19 @@
     {
      "name": "PanelModuleOptions",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/power/DeviceHousing.hx",
-     "fields": [
-      {
-       "name": "fins",
-       "kind": "var",
-       "signature": ":Int",
-       "optional": true
-      },
-      {
-       "name": "terminals",
-       "kind": "var",
-       "signature": ":Int",
-       "optional": true
-      },
-      {
-       "name": "vents",
-       "kind": "var",
-       "signature": ":Bool",
-       "optional": true
-      }
-     ],
-     "doc": "What a panel module carries: heat-sink fins on its front, screw terminals along its top end, vent slots."
+     "file": "manufacturing/machinekit/power/haxe/machinekit/power/DeviceHousing.hx",
+     "alias": "PanelModuleOptions"
     },
     {
      "name": "PhaseRmsCurrent",
-     "kind": "abstract",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/power/PhaseRmsCurrent.hx",
-     "underlying": "Float",
-     "doc": "Motor winding phase RMS amperes; distinct from DC supply current.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(amps:Float)"
-      },
-      {
-       "name": "amps",
-       "kind": "method",
-       "signature": "():Float"
-      }
-     ]
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/power/haxe/machinekit/power/PhaseRmsCurrent.hx",
+     "alias": "PhaseRmsCurrent"
     },
     {
      "name": "PowerCable",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/power/PowerCable.hx",
+     "file": "manufacturing/machinekit/power/haxe/machinekit/power/PowerCable.hx",
      "doc": "A flexible copper power cable run: its conductors' cross-section, its cores and its length. It is not a member (it\nhas no place of its own until cable chains route it); it is the BOM line of the service connection it wires, and its\nrating is what that connection may carry.",
      "fields": [
       {
@@ -41560,7 +41943,7 @@
     {
      "name": "PowerComponents",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/power/PowerComponents.hx",
+     "file": "manufacturing/machinekit/power/haxe/machinekit/power/PowerComponents.hx",
      "doc": "The power package's component recipes.",
      "fields": [
       {
@@ -41568,13 +41951,130 @@
        "kind": "method",
        "signature": "(registry:ComponentRegistry):Void",
        "static": true
+      },
+      {
+       "name": "registry",
+       "kind": "method",
+       "signature": "():ComponentRegistry",
+       "static": true
+      },
+      {
+       "name": "registerDefault",
+       "kind": "method",
+       "signature": "():Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "PowerSupply",
+     "kind": "class",
+     "file": "manufacturing/machinekit/power/haxe/machinekit/power/PowerSupply.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "implements": [
+      "ElectricalSource"
+     ],
+     "doc": "A DC supply with stated output ratings and an assumed rectangular envelope.\nCurrent is a DC output rating shared by all outlets. A regenerative rating\nrepresents an integrated shunt and braking resistor, with an assumed envelope.",
+     "fields": [
+      {
+       "name": "voltage",
+       "kind": "var",
+       "signature": ":DcVoltage",
+       "final": true
+      },
+      {
+       "name": "current",
+       "kind": "var",
+       "signature": ":DcCurrent",
+       "final": true
+      },
+      {
+       "name": "regenerativePower",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "outlets",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(voltage:DcVoltage, current:DcCurrent, outlets:Int = 1, width:Float = 120, height:Float = 60, depth:Float = 30, regenerativePower:Float = 0)"
+      },
+      {
+       "name": "electricalSource",
+       "kind": "method",
+       "signature": "():Null<ElectricalSource>"
+      },
+      {
+       "name": "outputRating",
+       "kind": "method",
+       "signature": "(name:String):ElectricalSupplyRating"
+      },
+      {
+       "name": "recipeType",
+       "kind": "method",
+       "signature": "():ComponentType",
+       "static": true
+      },
+      {
+       "name": "componentType",
+       "kind": "method",
+       "signature": "():Null<ComponentType>"
+      },
+      {
+       "name": "values",
+       "kind": "method",
+       "signature": "():ComponentValues",
+       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "record",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
+      },
+      {
+       "name": "presentationView",
+       "kind": "method",
+       "signature": "():Null<ComponentView>",
+       "doc": "How this part is best looked at on its own, when its shape alone does not say (see `ComponentView.derive`);\nnull leaves the choice to its bounds."
       }
      ]
     },
     {
      "name": "PowerSwitch",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/power/PowerSwitch.hx",
+     "file": "manufacturing/machinekit/power/haxe/machinekit/power/PowerSwitch.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -41654,7 +42154,7 @@
     {
      "name": "PowerSwitchKind",
      "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/power/PowerSwitch.hx",
+     "file": "manufacturing/machinekit/power/haxe/machinekit/power/PowerSwitch.hx",
      "doc": "What a `PowerSwitch` does to the power it passes.",
      "fields": [
       {
@@ -41680,7 +42180,7 @@
     {
      "name": "ThreePhaseDcSupply",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/power/ThreePhaseDcSupply.hx",
+     "file": "manufacturing/machinekit/power/haxe/machinekit/power/ThreePhaseDcSupply.hx",
      "extends": [
       "PowerSupply"
      ],
@@ -41719,7 +42219,7 @@
     {
      "name": "ThreePhaseRectifier",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/power/ThreePhaseRectifier.hx",
+     "file": "manufacturing/machinekit/power/haxe/machinekit/power/ThreePhaseRectifier.hx",
      "extends": [
       "PowerSupply"
      ],
@@ -41758,7 +42258,7 @@
     {
      "name": "Vfd",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/power/Vfd.hx",
+     "file": "manufacturing/machinekit/power/haxe/machinekit/power/Vfd.hx",
      "extends": [
       "AssumedCatalogComponent"
      ],
@@ -55106,7 +55606,7 @@
     {
      "name": "CameraFacet",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/sensing/CameraFacet.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/sensing/CameraFacet.hx",
      "implements": [
       "ComponentFacet"
      ],
@@ -55159,7 +55659,7 @@
     {
      "name": "PlanarScannerFacet",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/sensing/PlanarScannerFacet.hx",
+     "file": "manufacturing/machinekit/component/haxe/machinekit/sensing/PlanarScannerFacet.hx",
      "implements": [
       "ComponentFacet"
      ],
@@ -55590,7 +56090,7 @@
     {
      "name": "BearingFit",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/standard/BearingFit.hx",
+     "file": "manufacturing/machinekit/standard/haxe/machinekit/standard/BearingFit.hx",
      "doc": "Generic layout allowances for bearing fits.\n\nThese values make fit intent explicit in a generated layout. They are not\nISO 286 tolerance limits; production drawings should replace them with the\nselected bearing, shaft, housing material, temperature and load analysis.",
      "fields": [
       {
@@ -55604,13 +56104,19 @@
        "kind": "method",
        "signature": "(fit:BearingHousingFit, nominal:Float):Float",
        "static": true
+      },
+      {
+       "name": "housingFromToken",
+       "kind": "method",
+       "signature": "(value:String):BearingHousingFit",
+       "static": true
       }
      ]
     },
     {
      "name": "BearingHousingFit",
      "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/standard/BearingFit.hx",
+     "file": "manufacturing/machinekit/standard/haxe/machinekit/standard/BearingFit.hx",
      "doc": "Fit intent for a bearing's housing seat. Allowances are diametral.",
      "fields": [
       {
@@ -55633,7 +56139,7 @@
     {
      "name": "BearingShaftFit",
      "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/standard/BearingFit.hx",
+     "file": "manufacturing/machinekit/standard/haxe/machinekit/standard/BearingFit.hx",
      "doc": "Fit intent for a bearing's shaft journal. Allowances are diametral.",
      "fields": [
       {
@@ -55656,7 +56162,7 @@
     {
      "name": "Bushing",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/standard/Bushing.hx",
+     "file": "manufacturing/machinekit/standard/haxe/machinekit/standard/Bushing.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -55718,7 +56224,7 @@
     {
      "name": "ClearanceFit",
      "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/standard/ClearanceFit.hx",
+     "file": "manufacturing/machinekit/standard/haxe/machinekit/standard/ClearanceFit.hx",
      "doc": "ISO 273 clearance hole series.",
      "fields": [
       {
@@ -55739,9 +56245,22 @@
      ]
     },
     {
+     "name": "ClearanceFitTools",
+     "kind": "class",
+     "file": "manufacturing/machinekit/standard/haxe/machinekit/standard/ClearanceFit.hx",
+     "fields": [
+      {
+       "name": "fromToken",
+       "kind": "method",
+       "signature": "(value:String):ClearanceFit",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "DeepGrooveBearing",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/standard/DeepGrooveBearing.hx",
+     "file": "manufacturing/machinekit/standard/haxe/machinekit/standard/DeepGrooveBearing.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -55868,7 +56387,7 @@
     {
      "name": "DeepGrooveBearingSpec",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/standard/DeepGrooveBearing.hx",
+     "file": "manufacturing/machinekit/standard/haxe/machinekit/standard/DeepGrooveBearing.hx",
      "fields": [
       {
        "name": "bore",
@@ -55901,7 +56420,7 @@
     {
      "name": "DowelPin",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/standard/DowelPin.hx",
+     "file": "manufacturing/machinekit/standard/haxe/machinekit/standard/DowelPin.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -55990,7 +56509,7 @@
     {
      "name": "DowelPinSpec",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/standard/DowelPinSpec.hx",
+     "file": "manufacturing/machinekit/standard/haxe/machinekit/standard/DowelPinSpec.hx",
      "fields": [
       {
        "name": "chamfer",
@@ -56013,7 +56532,7 @@
     {
      "name": "FastenerThreads",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/standard/FastenerThreads.hx",
+     "file": "manufacturing/machinekit/standard/haxe/machinekit/standard/FastenerThreads.hx",
      "doc": "Nominal metric designation from the catalog dimensions, including custom fine pitches.",
      "fields": [
       {
@@ -56034,7 +56553,7 @@
     {
      "name": "FastenerTightening",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/standard/FastenerTightening.hx",
+     "file": "manufacturing/machinekit/standard/haxe/machinekit/standard/FastenerTightening.hx",
      "doc": "Guidance tables with their stated friction; absent sizes and fine pitches are never interpolated.",
      "fields": [
       {
@@ -56066,7 +56585,7 @@
     {
      "name": "FinePitchNut",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/standard/FinePitchNut.hx",
+     "file": "manufacturing/machinekit/standard/haxe/machinekit/standard/FinePitchNut.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -56140,7 +56659,7 @@
     {
      "name": "FlatWasher",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/standard/FlatWasher.hx",
+     "file": "manufacturing/machinekit/standard/haxe/machinekit/standard/FlatWasher.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -56224,7 +56743,7 @@
     {
      "name": "FlatWasherSpec",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/standard/FlatWasherSpec.hx",
+     "file": "manufacturing/machinekit/standard/haxe/machinekit/standard/FlatWasherSpec.hx",
      "fields": [
       {
        "name": "innerDiameter",
@@ -56252,7 +56771,7 @@
     {
      "name": "HexBolt",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/standard/HexBolt.hx",
+     "file": "manufacturing/machinekit/standard/haxe/machinekit/standard/HexBolt.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -56456,7 +56975,7 @@
     {
      "name": "HexBoltSpec",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/standard/HexBoltSpec.hx",
+     "file": "manufacturing/machinekit/standard/haxe/machinekit/standard/HexBoltSpec.hx",
      "fields": [
       {
        "name": "acrossFlats",
@@ -56509,7 +57028,7 @@
     {
      "name": "HexFlangeBolt",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/standard/HexFlangeBolt.hx",
+     "file": "manufacturing/machinekit/standard/haxe/machinekit/standard/HexFlangeBolt.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -56671,7 +57190,7 @@
     {
      "name": "HexFlangeBoltSpec",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/standard/HexFlangeBoltSpec.hx",
+     "file": "manufacturing/machinekit/standard/haxe/machinekit/standard/HexFlangeBoltSpec.hx",
      "fields": [
       {
        "name": "acrossFlats",
@@ -56729,7 +57248,7 @@
     {
      "name": "HexNut",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/standard/HexNut.hx",
+     "file": "manufacturing/machinekit/standard/haxe/machinekit/standard/HexNut.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -56831,7 +57350,7 @@
     {
      "name": "HexNutSpec",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/standard/HexNutSpec.hx",
+     "file": "manufacturing/machinekit/standard/haxe/machinekit/standard/HexNutSpec.hx",
      "fields": [
       {
        "name": "acrossFlats",
@@ -56859,7 +57378,7 @@
     {
      "name": "MetricScrewSpec",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/standard/MetricScrewSpec.hx",
+     "file": "manufacturing/machinekit/standard/haxe/machinekit/standard/MetricScrewSpec.hx",
      "fields": [
       {
        "name": "clearanceCoarse",
@@ -56937,7 +57456,7 @@
     {
      "name": "PanelHolePlug",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/standard/PanelHolePlug.hx",
+     "file": "manufacturing/machinekit/standard/haxe/machinekit/standard/PanelHolePlug.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -57035,7 +57554,7 @@
     {
      "name": "ParallelKey",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/standard/ParallelKey.hx",
+     "file": "manufacturing/machinekit/standard/haxe/machinekit/standard/ParallelKey.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -57117,7 +57636,7 @@
     {
      "name": "ParallelKeySpec",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/standard/ParallelKeySpec.hx",
+     "file": "manufacturing/machinekit/standard/haxe/machinekit/standard/ParallelKeySpec.hx",
      "fields": [
       {
        "name": "height",
@@ -57155,7 +57674,7 @@
     {
      "name": "PropertyClass",
      "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/standard/PropertyClass.hx",
+     "file": "manufacturing/machinekit/standard/haxe/machinekit/standard/PropertyClass.hx",
      "doc": "Mechanical class of a steel or stainless fastener.",
      "fields": [
       {
@@ -57183,7 +57702,7 @@
     {
      "name": "PropertyClasses",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/standard/PropertyClass.hx",
+     "file": "manufacturing/machinekit/standard/haxe/machinekit/standard/PropertyClass.hx",
      "doc": "Recipe tokens and physical material derived from the mechanical class.",
      "fields": [
       {
@@ -57215,7 +57734,7 @@
     {
      "name": "RetainingRing",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/standard/RetainingRing.hx",
+     "file": "manufacturing/machinekit/standard/haxe/machinekit/standard/RetainingRing.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -57302,7 +57821,7 @@
     {
      "name": "RetainingRingSpec",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/standard/RetainingRingSpec.hx",
+     "file": "manufacturing/machinekit/standard/haxe/machinekit/standard/RetainingRingSpec.hx",
      "fields": [
       {
        "name": "grooveDiameter",
@@ -57335,7 +57854,7 @@
     {
      "name": "ScrewDrive",
      "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/standard/ScrewDrive.hx",
+     "file": "manufacturing/machinekit/standard/haxe/machinekit/standard/ScrewDrive.hx",
      "doc": "The drive and its nominal bit or wrench size, stated by the fastener.",
      "fields": [
       {
@@ -57368,7 +57887,7 @@
     {
      "name": "ScrewFastener",
      "kind": "interface",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/standard/ScrewFastener.hx",
+     "file": "manufacturing/machinekit/standard/haxe/machinekit/standard/ScrewFastener.hx",
      "doc": "Facts shared by driven fasteners; geometry and placement belong to the component.",
      "fields": [
       {
@@ -57429,7 +57948,7 @@
     {
      "name": "ShaftCollar",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/standard/ShaftCollar.hx",
+     "file": "manufacturing/machinekit/standard/haxe/machinekit/standard/ShaftCollar.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -57503,7 +58022,7 @@
     {
      "name": "ShaftCollarSpec",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/standard/ShaftCollarSpec.hx",
+     "file": "manufacturing/machinekit/standard/haxe/machinekit/standard/ShaftCollarSpec.hx",
      "fields": [
       {
        "name": "boreDiameter",
@@ -57531,7 +58050,7 @@
     {
      "name": "SocketHeadCapScrew",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/standard/SocketHeadCapScrew.hx",
+     "file": "manufacturing/machinekit/standard/haxe/machinekit/standard/SocketHeadCapScrew.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -57769,7 +58288,7 @@
     {
      "name": "SocketSetScrew",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/standard/SocketSetScrew.hx",
+     "file": "manufacturing/machinekit/standard/haxe/machinekit/standard/SocketSetScrew.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -57850,7 +58369,7 @@
     {
      "name": "StandardComponents",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/standard/StandardComponents.hx",
+     "file": "manufacturing/machinekit/standard/haxe/machinekit/standard/StandardComponents.hx",
      "doc": "The standard package's component recipes.",
      "fields": [
       {
@@ -57858,13 +58377,25 @@
        "kind": "method",
        "signature": "(registry:ComponentRegistry):Void",
        "static": true
+      },
+      {
+       "name": "registry",
+       "kind": "method",
+       "signature": "():ComponentRegistry",
+       "static": true
+      },
+      {
+       "name": "registerDefault",
+       "kind": "method",
+       "signature": "():Void",
+       "static": true
       }
      ]
     },
     {
      "name": "ThreadedRod",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/standard/ThreadedRod.hx",
+     "file": "manufacturing/machinekit/standard/haxe/machinekit/standard/ThreadedRod.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -57916,7 +58447,7 @@
     {
      "name": "TighteningTableRow",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/standard/FastenerTightening.hx",
+     "file": "manufacturing/machinekit/standard/haxe/machinekit/standard/FastenerTightening.hx",
      "fields": [
       {
        "name": "friction",
@@ -59641,58 +60172,7 @@
      "name": "GroundStockRow",
      "kind": "typedef",
      "file": "manufacturing/machinekit/haxe/src/machinekit/structural/GroundStock.hx",
-     "fields": [
-      {
-       "name": "assumed",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "flatness",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "kind",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "material",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "parallelism",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "roughnessRa",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "source",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "thickness",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "thicknessTolerance",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
+     "alias": "GroundStockRow",
      "doc": "One ground stock size: a plate or flat bar whose faces are ground, so a face that only needs to be flat and parallel\nneeds no machining. `thicknessTolerance` is the symmetric deviation of the ground thickness (mm); `flatness` and\n`parallelism` are over any 100 mm; `roughnessRa` in micrometres. They are the tolerances of the stock **as bought**: a\nface that needs better is ground after cutting and says so on its `ManufacturingRoute` machined faces. The values are\ncatalogue-typical (`assumed`) until a supplier's row replaces them."
     },
     {
@@ -63567,15 +64047,81 @@
    "name": "machinekit.transmission",
    "types": [
     {
+     "name": "BeltConnectorRef",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/transmission/haxe/machinekit/transmission/BeltStretch.hx",
+     "fields": [
+      {
+       "name": "connectorName",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "instanceId",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "BeltCouplingEntry",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/transmission/haxe/machinekit/transmission/BeltElasticity.hx",
+     "fields": [
+      {
+       "name": "backlash",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
+       "name": "coupling",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "role",
+       "kind": "var",
+       "signature": ":BeltCouplingRole"
+      },
+      {
+       "name": "stiffness",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      }
+     ]
+    },
+    {
+     "name": "BeltCouplingRole",
+     "kind": "enum",
+     "file": "manufacturing/machinekit/transmission/haxe/machinekit/transmission/BeltElasticity.hx",
+     "fields": [
+      {
+       "name": "Reduction",
+       "kind": "case",
+       "signature": "(driver:String, driven:String)"
+      },
+      {
+       "name": "Idler",
+       "kind": "case",
+       "signature": "(pulley:String)"
+      },
+      {
+       "name": "Carriage",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
      "name": "BeltElasticity",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/BeltElasticity.hx",
+     "file": "manufacturing/machinekit/transmission/haxe/machinekit/transmission/BeltElasticity.hx",
      "doc": "Compile one shaft belt's physical spans, regardless of how many motion records refer to it.",
      "fields": [
       {
        "name": "build",
        "kind": "method",
-       "signature": "(belt:TimingBelt, path:BeltPathRecord, records:Array<TransmissionRecord>, mechanical:AssemblyDefinition, member:(String) -> MachineComponent, actuators:Array<AssemblyActuator>, ?context:BeltPoseContext):AssemblyElasticNetwork",
+       "signature": "(belt:TimingBelt, path:BeltPath, records:Array<BeltCouplingEntry>, mechanical:AssemblyDefinition, member:(String) -> MachineComponent, actuators:Array<AssemblyActuator>, ?context:BeltPoseContext):AssemblyElasticNetwork",
        "static": true
       },
       {
@@ -63590,7 +64136,7 @@
     {
      "name": "BeltPair",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/TimingBelt.hx",
+     "file": "manufacturing/machinekit/transmission/haxe/machinekit/transmission/TimingBelt.hx",
      "doc": "What a belt is made of when it runs round two pulleys of one belt family, which a recipe can rebuild.",
      "fields": [
       {
@@ -63621,7 +64167,7 @@
     {
      "name": "BeltPartMesh",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/TimingBeltParts.hx",
+     "file": "manufacturing/machinekit/transmission/haxe/machinekit/transmission/TimingBeltParts.hx",
      "doc": "The mesh of one part, as packed float3 positions and normals and uint32 triangle indices, in display units.",
      "fields": [
       {
@@ -63669,9 +64215,32 @@
      ]
     },
     {
+     "name": "BeltPath",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/transmission/haxe/machinekit/transmission/BeltStretch.hx",
+     "fields": [
+      {
+       "name": "belt",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "clamp",
+       "kind": "var",
+       "signature": ":Null<BeltConnectorRef>",
+       "optional": true
+      },
+      {
+       "name": "wraps",
+       "kind": "var",
+       "signature": ":Array<BeltConnectorRef>"
+      }
+     ]
+    },
+    {
      "name": "BeltPlacement",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/TimingBeltParts.hx",
+     "file": "manufacturing/machinekit/transmission/haxe/machinekit/transmission/TimingBeltParts.hx",
      "doc": "Where a part of a belt is: turned about the belt frame's Z axis, then moved in its plane, in display units.",
      "fields": [
       {
@@ -63704,7 +64273,7 @@
     {
      "name": "BeltPoint",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/TimingBelt.hx",
+     "file": "manufacturing/machinekit/transmission/haxe/machinekit/transmission/TimingBelt.hx",
      "doc": "A point on the belt's pitch line in its plane, and the direction the belt travels through it.",
      "fields": [
       {
@@ -63737,7 +64306,7 @@
     {
      "name": "BeltPoseContext",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/BeltPoseContext.hx",
+     "file": "manufacturing/machinekit/transmission/haxe/machinekit/transmission/BeltPoseContext.hx",
      "doc": "One uncoupled, unbounded pose copy shared by pose-dependent transmissions in a rebuild.",
      "fields": [
       {
@@ -63768,7 +64337,7 @@
     {
      "name": "BeltStrand",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/TimingBelt.hx",
+     "file": "manufacturing/machinekit/transmission/haxe/machinekit/transmission/TimingBelt.hx",
      "doc": "A straight run of the belt between two wraps: where it leaves one and meets the next.",
      "fields": [
       {
@@ -63836,13 +64405,13 @@
     {
      "name": "BeltStretch",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/BeltStretch.hx",
+     "file": "manufacturing/machinekit/transmission/haxe/machinekit/transmission/BeltStretch.hx",
      "doc": "Elastic energy in the two paths from an attached clamp to the held driving pulley.",
      "fields": [
       {
        "name": "reduction",
        "kind": "method",
-       "signature": "(belt:TimingBelt, path:BeltPathRecord, leader:String, follower:String, driver:String, driven:String, mechanical:AssemblyDefinition, relation:TransmissionRelation, ?context:BeltPoseContext):Float",
+       "signature": "(belt:TimingBelt, path:BeltPath, leader:String, follower:String, driver:String, driven:String, mechanical:AssemblyDefinition, relation:TransmissionRelation, ?context:BeltPoseContext):Float",
        "static": true,
        "doc": "Two loaded pulley attachments, with every intermediate wrap free to turn."
       },
@@ -63869,14 +64438,14 @@
       {
        "name": "law",
        "kind": "method",
-       "signature": "(belt:TimingBelt, path:BeltPathRecord, leader:String, pulley:String, mechanical:AssemblyDefinition, ?context:BeltPoseContext):Array<AssemblyComplianceSpring>",
+       "signature": "(belt:TimingBelt, path:BeltPath, leader:String, pulley:String, mechanical:AssemblyDefinition, ?context:BeltPoseContext):Array<AssemblyComplianceSpring>",
        "static": true,
        "doc": "Exact affine span geometry for straight Cartesian clamp travel. Unsupported changing wrap geometry is refused."
       },
       {
        "name": "wrapIndex",
        "kind": "method",
-       "signature": "(path:BeltPathRecord, member:String):Int",
+       "signature": "(path:BeltPath, member:String):Int",
        "static": true
       },
       {
@@ -63889,14 +64458,14 @@
       {
        "name": "stiffness",
        "kind": "method",
-       "signature": "(belt:TimingBelt, path:BeltPathRecord, leader:String, pulley:String, mechanical:AssemblyDefinition, ?context:BeltPoseContext):Float",
+       "signature": "(belt:TimingBelt, path:BeltPath, leader:String, pulley:String, mechanical:AssemblyDefinition, ?context:BeltPoseContext):Float",
        "static": true,
        "doc": "Certified weakest stiffness over the declared travel, from the same law used by physics."
       },
       {
        "name": "posedBelt",
        "kind": "method",
-       "signature": "(belt:TimingBelt, path:BeltPathRecord, state:AssemblyState):TimingBelt",
+       "signature": "(belt:TimingBelt, path:BeltPath, state:AssemblyState):TimingBelt",
        "static": true
       }
      ]
@@ -63904,7 +64473,7 @@
     {
      "name": "BeltWrap",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/TimingBelt.hx",
+     "file": "manufacturing/machinekit/transmission/haxe/machinekit/transmission/TimingBelt.hx",
      "doc": "A pulley or idler a belt runs around, in the belt's plane: its pitch-circle centre and radius,\nand the way the belt wraps it. `side` is +1 when the belt wraps it counter-clockwise (as seen\nfrom the plane's +Z) and -1 when it wraps it clockwise, as it does an idler pressing on the\nbelt's outside.",
      "fields": [
       {
@@ -63939,98 +64508,9 @@
      ]
     },
     {
-     "name": "GearPair",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/GearPair.hx",
-     "extends": [
-      "MachineAssembly"
-     ],
-     "doc": "Two spur gears meshed at their profile-shifted centre distance, both rotating about parallel\n+Z axes. `a` sits at the origin; `pose` places `b` along `a`'s local +X, turned about its own\naxis so the teeth interleave.",
-     "fields": [
-      {
-       "name": "DEFAULT_EFFICIENCY",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "doc": "Assumed power efficiency of a single lubricated spur mesh."
-      },
-      {
-       "name": "a",
-       "kind": "var",
-       "signature": ":SpurGear",
-       "final": true
-      },
-      {
-       "name": "b",
-       "kind": "var",
-       "signature": ":SpurGear",
-       "final": true
-      },
-      {
-       "name": "centerDistance",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "operatingPressureAngle",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Derived operating pressure angle after the profile-shift centre-distance change."
-      },
-      {
-       "name": "backlash",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Sum of the two gears' tangential backlash allowances."
-      },
-      {
-       "name": "profileShiftSum",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Sum of the two gears' profile-shift coefficients."
-      },
-      {
-       "name": "bRotation",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Rotation of `b` about its +Z axis, radians, in `0 <= angle < 2*pi/b.teeth`."
-      },
-      {
-       "name": "relation",
-       "kind": "method",
-       "signature": "(driver:SpurGear, driven:SpurGear, alignment:Float):TransmissionRelation",
-       "static": true,
-       "doc": "Resolve the coupling from these parts."
-      },
-      {
-       "name": "mesh",
-       "kind": "method",
-       "signature": "(a:SpurGear, b:SpurGear):GearPair",
-       "static": true
-      },
-      {
-       "name": "ratio",
-       "kind": "method",
-       "signature": "():Float",
-       "doc": "Gear ratio, driven teeth over driving teeth: `b.teeth / a.teeth`."
-      },
-      {
-       "name": "pose",
-       "kind": "method",
-       "signature": "():AssemblyFrame",
-       "doc": "World pose for `b` when `a` sits at the identity pose: translated to the centre distance\nand turned by `bRotation` about +Z."
-      }
-     ]
-    },
-    {
      "name": "GearRack",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/GearRack.hx",
+     "file": "manufacturing/machinekit/transmission/haxe/machinekit/transmission/GearRack.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -64125,7 +64605,7 @@
     {
      "name": "GearRackCatalog",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/GearRackSpec.hx",
+     "file": "manufacturing/machinekit/transmission/haxe/machinekit/transmission/GearRackSpec.hx",
      "doc": "ATLANTA HPR quality 6, heat-treatable steel; table rows, not interpolated sizes.",
      "fields": [
       {
@@ -64151,7 +64631,7 @@
     {
      "name": "GearRackRun",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/GearRackRun.hx",
+     "file": "manufacturing/machinekit/transmission/haxe/machinekit/transmission/GearRackRun.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -64219,7 +64699,7 @@
     {
      "name": "GearRackSpec",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/GearRackSpec.hx",
+     "file": "manufacturing/machinekit/transmission/haxe/machinekit/transmission/GearRackSpec.hx",
      "fields": [
       {
        "name": "boreMm",
@@ -64331,7 +64811,7 @@
     {
      "name": "HelicalPinion",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/HelicalPinion.hx",
+     "file": "manufacturing/machinekit/transmission/haxe/machinekit/transmission/HelicalPinion.hx",
      "extends": [
       "AssumedCatalogComponent"
      ],
@@ -64421,7 +64901,7 @@
     {
      "name": "HelicalRack",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/HelicalRack.hx",
+     "file": "manufacturing/machinekit/transmission/haxe/machinekit/transmission/HelicalRack.hx",
      "extends": [
       "AssumedCatalogComponent"
      ],
@@ -64487,7 +64967,7 @@
     {
      "name": "PinionDiscSpringPack",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/PinionPreloadHardware.hx",
+     "file": "manufacturing/machinekit/transmission/haxe/machinekit/transmission/PinionPreloadHardware.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -64526,7 +65006,7 @@
     {
      "name": "PinionPivotAnchor",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/PinionPivotAnchor.hx",
+     "file": "manufacturing/machinekit/transmission/haxe/machinekit/transmission/PinionPivotAnchor.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -64583,7 +65063,7 @@
     {
      "name": "PinionPreloadAdjuster",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/PinionPreloadHardware.hx",
+     "file": "manufacturing/machinekit/transmission/haxe/machinekit/transmission/PinionPreloadHardware.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -64630,7 +65110,7 @@
     {
      "name": "PinionSpringCup",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/PinionPreloadHardware.hx",
+     "file": "manufacturing/machinekit/transmission/haxe/machinekit/transmission/PinionPreloadHardware.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -64663,7 +65143,7 @@
     {
      "name": "PreloadedPinionMount",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/PreloadedPinionMount.hx",
+     "file": "manufacturing/machinekit/transmission/haxe/machinekit/transmission/PreloadedPinionMount.hx",
      "extends": [
       "AssumedCatalogComponent"
      ],
@@ -64707,7 +65187,7 @@
     {
      "name": "Rack",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/Rack.hx",
+     "file": "manufacturing/machinekit/transmission/haxe/machinekit/transmission/Rack.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -64814,7 +65294,7 @@
     {
      "name": "RackGeometry",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/RackGeometry.hx",
+     "file": "manufacturing/machinekit/transmission/haxe/machinekit/transmission/RackGeometry.hx",
      "doc": "The pitch geometry shared by straight and normal-module helical rack drives.",
      "fields": [
       {
@@ -64845,49 +65325,9 @@
      ]
     },
     {
-     "name": "RadialPinionAssembly",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/RadialPinionAssembly.hx",
-     "doc": "Builds the fixed anchor first, then a bounded passive lever carrying motor,\nreducer and pinion. No second rigid motor support bypasses the hinge/spring.",
-     "fields": [
-      {
-       "name": "ARM",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "SPRING_ARM",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "lowerAngle",
-       "kind": "method",
-       "signature": "():Float",
-       "static": true
-      },
-      {
-       "name": "upperAngle",
-       "kind": "method",
-       "signature": "():Float",
-       "static": true
-      },
-      {
-       "name": "build",
-       "kind": "method",
-       "signature": "(builder:AxisBuilder, drawingNamespace:String, carrierPurchaseNumber:String, id:String, motorId:String, hostId:String, motor:MachineComponent, oldFace:AssemblyFrame, pinionCentre:AssemblyFrame, spec:PreloadedPinionMount, hostFace:AssemblyFrame, topMount:Bool):Void",
-       "static": true
-      }
-     ]
-    },
-    {
      "name": "RadialPinionCarrier",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/RadialPinionCarrier.hx",
+     "file": "manufacturing/machinekit/transmission/haxe/machinekit/transmission/RadialPinionCarrier.hx",
      "extends": [
       "PreloadedPinionMount"
      ],
@@ -64951,7 +65391,7 @@
     {
      "name": "RollerChainSource",
      "kind": "interface",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/RollerChainSource.hx",
+     "file": "manufacturing/machinekit/transmission/haxe/machinekit/transmission/RollerChainSource.hx",
      "doc": "A chain member states the pitch and roller size that its sprockets must accept.",
      "fields": [
       {
@@ -64964,7 +65404,7 @@
     {
      "name": "RollerChainSpec",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/RollerChainSpec.hx",
+     "file": "manufacturing/machinekit/transmission/haxe/machinekit/transmission/RollerChainSpec.hx",
      "fields": [
       {
        "name": "designation",
@@ -64985,23 +65425,9 @@
      "doc": "Nominal ANSI single-strand roller chain pitch and roller diameter, millimetres."
     },
     {
-     "name": "ScrewStretch",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/ScrewStretch.hx",
-     "doc": "Axial load path from the nut's physical bore to the actual fixed bearing, not the bending support or full shaft length.",
-     "fields": [
-      {
-       "name": "law",
-       "kind": "method",
-       "signature": "(flat:FlatAssembly, screwId:String, nutId:String, leader:String, ?context:BeltPoseContext):Array<AssemblyComplianceSpring>",
-       "static": true
-      }
-     ]
-    },
-    {
      "name": "Sprocket",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/Sprocket.hx",
+     "file": "manufacturing/machinekit/transmission/haxe/machinekit/transmission/Sprocket.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -65143,7 +65569,7 @@
     {
      "name": "SpurGear",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/SpurGear.hx",
+     "file": "manufacturing/machinekit/transmission/haxe/machinekit/transmission/SpurGear.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -65320,7 +65746,7 @@
     {
      "name": "TimingBelt",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/TimingBelt.hx",
+     "file": "manufacturing/machinekit/transmission/haxe/machinekit/transmission/TimingBelt.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -65593,7 +66019,7 @@
     {
      "name": "TimingBeltMesh",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/TimingBeltMesh.hx",
+     "file": "manufacturing/machinekit/transmission/haxe/machinekit/transmission/TimingBeltMesh.hx",
      "doc": "A display mesh along the posed pitch line; phase is belt travel in millimetres.",
      "fields": [
       {
@@ -65607,7 +66033,7 @@
     {
      "name": "TimingBeltParts",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/TimingBeltParts.hx",
+     "file": "manufacturing/machinekit/transmission/haxe/machinekit/transmission/TimingBeltParts.hx",
      "doc": "A belt on a fixed route as rigid parts, so that running it moves parts and rebuilds nothing: the band without its\nteeth, which stays, then for each strand and each wrap a strip of the teeth that are always on it and one more tooth.\nTeeth leave one stretch as they enter the next, so the strip moves by less than a pitch and starts over; the one more\ntooth fills the end of the stretch when a tooth is there and lies in the strip's last one otherwise.\n\nThe tooth profile, faces and phase are those of `TimingBeltMesh`.",
      "fields": [
       {
@@ -65640,7 +66066,7 @@
     {
      "name": "TimingBeltProfile",
      "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/TimingBeltProfile.hx",
+     "file": "manufacturing/machinekit/transmission/haxe/machinekit/transmission/TimingBeltProfile.hx",
      "implements": [
       "Equatable"
      ],
@@ -65691,7 +66117,7 @@
     {
      "name": "TimingPulley",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/TimingPulley.hx",
+     "file": "manufacturing/machinekit/transmission/haxe/machinekit/transmission/TimingPulley.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -65780,6 +66206,12 @@
        "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       },
       {
+       "name": "profileFromToken",
+       "kind": "method",
+       "signature": "(value:String):TimingBeltProfile",
+       "static": true
+      },
+      {
        "name": "standardRecipeType",
        "kind": "method",
        "signature": "():ComponentType",
@@ -65807,7 +66239,7 @@
     {
      "name": "TransmissionComponents",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/TransmissionComponents.hx",
+     "file": "manufacturing/machinekit/transmission/haxe/machinekit/transmission/TransmissionComponents.hx",
      "doc": "The transmission package's component recipes.",
      "fields": [
       {
@@ -65815,13 +66247,25 @@
        "kind": "method",
        "signature": "(registry:ComponentRegistry):Void",
        "static": true
+      },
+      {
+       "name": "registry",
+       "kind": "method",
+       "signature": "():ComponentRegistry",
+       "static": true
+      },
+      {
+       "name": "registerDefault",
+       "kind": "method",
+       "signature": "():Void",
+       "static": true
       }
      ]
     },
     {
      "name": "TransmissionDesignError",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/TransmissionDesignError.hx",
+     "file": "manufacturing/machinekit/transmission/haxe/machinekit/transmission/TransmissionDesignError.hx",
      "extends": [
       "Exception"
      ],
@@ -65837,7 +66281,7 @@
     {
      "name": "TransmissionRelation",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/TransmissionRelation.hx",
+     "file": "manufacturing/machinekit/transmission/haxe/machinekit/transmission/TransmissionRelation.hx",
      "doc": "Resolved motion and engineering allowances, in the coupling's units.",
      "fields": [
       {
@@ -65912,27 +66356,6 @@
        "name": "new",
        "kind": "method",
        "signature": "(ratio:Float, efficiency:Float, ?stiffness:Float, ?backlash:Float, ?drag:Float, ?followerSpeedCap:Float)"
-      }
-     ]
-    },
-    {
-     "name": "TransmissionResolver",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/TransmissionResolver.hx",
-     "doc": "Resolve a saved source against the assembly's current members.",
-     "fields": [
-      {
-       "name": "resolve",
-       "kind": "method",
-       "signature": "(record:TransmissionRecord, member:(String) -> MachineComponent):TransmissionRelation",
-       "static": true
-      },
-      {
-       "name": "mapSource",
-       "kind": "method",
-       "signature": "(source:Transmission, map:(String) -> String):Transmission",
-       "static": true,
-       "doc": "Keep member references with an included or extracted assembly's namespace."
       }
      ]
     }

@@ -365,20 +365,20 @@ class BomDocumentTests {
       || cylinderDoc.assembly.children[0].lines[1].item.includedIn != cylinder.bom.partNumber)
       throw "A cylinder rod must remain included after an assembly snapshot";
 
-    var adrDoc = machinekit.assembly.Adr006Bom.fromAssemblyFile("xyz-stage",
+    var blueprintDoc = machinekit.assembly.BlueprintBom.fromAssemblyFile("xyz-stage",
       "machines/xyz-stage/xyz-stage.assembly.hxon", "abc", "2026-01-01T00:00:00Z");
-    var adrJson = materia.project.CanonicalJson.write(adrDoc);
-    var adrParsed = machinekit.component.BomJson.parse(adrJson);
-    if (adrParsed.schema != "machinekit.bom" || adrParsed.version != 1 || adrDoc.machineId != "xyz-stage"
-      || adrDoc.procurement.length != 7)
-      throw "ADR-006 XYZ stage BOM must export all 7 schema-v1 procurement lines";
-    var adrParts = [for (line in adrDoc.procurement) line.item.partNumber => line.item];
-    var frameItem = adrParts.get("MK-FRM-4040-600X500X400-FT-CB");
-    var chainItem = adrParts.get("MK-CC-10X20");
+    var blueprintJson = materia.project.CanonicalJson.write(blueprintDoc);
+    var blueprintParsed = machinekit.component.BomJson.parse(blueprintJson);
+    if (blueprintParsed.schema != "machinekit.bom" || blueprintParsed.version != 1
+      || blueprintDoc.machineId != "xyz-stage" || blueprintDoc.procurement.length != 7)
+      throw "Blueprint XYZ stage BOM must export all 7 schema-v1 procurement lines";
+    var blueprintParts = [for (line in blueprintDoc.procurement) line.item.partNumber => line.item];
+    var frameItem = blueprintParts.get("MK-FRM-4040-600X500X400-FT-CB");
+    var chainItem = blueprintParts.get("MK-CC-10X20");
     if (frameItem == null || frameItem.quantity.unit != Piece || frameItem.quantity.value != 1
       || frameItem.fingerprint == null || frameItem.fingerprint.codePointCount() != 64)
-      throw "ADR-006 XYZ stage frame line must carry piece quantity and 64-char blueprint hash";
+      throw "Blueprint XYZ stage frame line must carry piece quantity and 64-char blueprint hash";
     if (chainItem == null || chainItem.quantity.unit != Metre || Math.abs(chainItem.quantity.value - 1.2) > 1e-9)
-      throw "ADR-006 XYZ stage cable chain must preserve metre quantity";
+      throw "Blueprint XYZ stage cable chain must preserve metre quantity";
   }
 }

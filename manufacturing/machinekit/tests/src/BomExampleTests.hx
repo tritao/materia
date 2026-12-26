@@ -1,4 +1,4 @@
-import machinekit.assembly.Adr006Bom;
+import machinekit.assembly.BlueprintBom;
 import machinekit.assembly.BomDocument;
 import machinekit.assembly.MachineAssembly;
 
@@ -52,7 +52,7 @@ class BomExampleTests {
     check("gantry-welder", new GantryWelder());
     check("track-arm", new TrackWelder());
     check("overhead-arm", new OverheadArm());
-    checkAdr006("xyz-stage", "machines/xyz-stage/xyz-stage.assembly.hxon", [
+    checkBlueprint("xyz-stage", "machines/xyz-stage/xyz-stage.assembly.hxon", [
       "MK-FRM-4040-600X500X400-FT-CB",
       "MK-LIN-BS-NEMA17-200",
       "MK-LIN-BS-NEMA17-150",
@@ -82,7 +82,7 @@ class BomExampleTests {
       "sheet-router",
       "track-arm"
     ]) {
-      checkAdr006(machine, 'machines/$machine/$machine.assembly.hxon', []);
+      checkBlueprint(machine, 'machines/$machine/$machine.assembly.hxon', []);
     }
     check("linear-stage", LinearStage.axis());
     check("picking-station", new pickingstation.PickingStation().assembly());
@@ -103,13 +103,13 @@ class BomExampleTests {
     for (child in node.children) checkNumbers(machine, child);
   }
 
-  static function checkAdr006(name:String, assemblyPath:String, expectedPartNumbers:Array<String>):Void {
-    var document = Adr006Bom.fromAssemblyFile(name, assemblyPath, "test-commit", "2026-01-01T00:00:00Z");
+  static function checkBlueprint(name:String, assemblyPath:String, expectedPartNumbers:Array<String>):Void {
+    var document = BlueprintBom.fromAssemblyFile(name, assemblyPath, "test-commit", "2026-01-01T00:00:00Z");
     checkDocument(name, document);
     var present = [for (line in document.procurement) line.item.partNumber => true];
     for (partNumber in expectedPartNumbers) {
       if (!present.exists(partNumber))
-        throw '$name ADR-006 BOM missing expected part number $partNumber';
+        throw '$name blueprint BOM missing expected part number $partNumber';
     }
   }
 

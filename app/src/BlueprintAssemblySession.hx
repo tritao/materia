@@ -23,6 +23,7 @@ import projectkit.authoring.ComponentLockfile;
 import projectkit.authoring.ComponentLockfile.LockDriftKind;
 import projectkit.authoring.ComponentLockfile.LockTransition;
 import projectkit.authoring.ComponentLockfile.LockVerification;
+import projectkit.authoring.ComponentProjectDiscovery;
 import std.Observable;
 import std.expression.Value;
 import std.fs.Files;
@@ -72,36 +73,7 @@ private typedef SessionSnapshot = {
  * handles, leaving accepted state, geometry, and redo history untouched on rejection.
  */
 class BlueprintAssemblySession implements Observable implements std.Disposable {
-  static inline final MAX_SUBASSEMBLY_DEPTH = 16;
-  static final BLUEPRINT_CHILDREN = [
-    "use",
-    "param",
-    "variant",
-    "component",
-    "mate",
-    "connection",
-    "bomItem",
-    "port"
-  ];
-  static final BLUEPRINT_MARKERS = ["use", "variant", "connection", "bomItem", "port"];
-  static final LEGACY_BLOCKS = [
-    "recipe",
-    "linkedPart",
-    "linkedAssembly",
-    "linearPattern",
-    "circularPattern",
-    "placement",
-    "fixedMate",
-    "faceMate",
-    "coaxialMate",
-    "prismaticJoint",
-    "revoluteJoint",
-    "group",
-    "occurrence",
-    "joint",
-    "coupling",
-    "state"
-  ];
+  static inline final MAX_SUBASSEMBLY_DEPTH = ComponentProjectDiscovery.MAX_SUBASSEMBLY_DEPTH;
 
   public private(set) var source:String = "";
   public private(set) var path:Null<String>;
@@ -218,39 +190,13 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     this.jointGizmoBacking = new BlueprintJointGizmo(this);
   }
 
-  /**
-   * Detect whether `source` is an ADR-006 fixed-grammar `.assembly.hxon` document: a single root
-   * `assembly` block whose children use ADR-006 fixed-grammar kinds (`use`, `variant`, `component`,
-   * `connection`, `bomItem`, `port`) and NO legacy recipe/structural blocks (`recipe`, `linkedPart`,
-   * `linkedAssembly`, `group`, `occurrence`, `joint`, etc.) or legacy `version`/`contract` headers.
-   */
-  public static function isBlueprintAssembly(source:String):Bool {
-    return switch std.document.Document.parse(source) {
-      case Ok(doc): isBlueprintAssemblyDocument(doc);
-      case Err(_): false;
-    };
-  }
+  /** Detect whether `source` is a fixed-grammar `.assembly.hxon` blueprint document. */
+  public static function isBlueprintAssembly(source:String):Bool
+    return ComponentProjectDiscovery.isBlueprintAssembly(source);
 
   /** Document-level variant of `isBlueprintAssembly` for callers that have already parsed the HXON tree. */
-  public static function isBlueprintAssemblyDocument(doc:std.document.Document):Bool {
-    if (doc.roots.length != 1) return false;
-    final root = doc.roots[0];
-    if (root.kind != "assembly") return false;
-    if (root.field("version") != null || root.field("contract") != null) return false;
-    var hasMarker = false;
-    for (child in root.children) {
-      if (LEGACY_BLOCKS.contains(child.kind)) return false;
-      if (!BLUEPRINT_CHILDREN.contains(child.kind)) return false;
-      if (BLUEPRINT_MARKERS.contains(child.kind)) {
-        hasMarker = true;
-      } else if (child.kind == "component") {
-        // Structural assemblies also use `component` blocks, but never with an ADR-006 `of` alias field.
-        if (child.field("of") == null) return false;
-        hasMarker = true;
-      }
-    }
-    return hasMarker;
-  }
+  public static function isBlueprintAssemblyDocument(doc:std.document.Document):Bool
+    return ComponentProjectDiscovery.isBlueprintAssemblyDocument(doc);
 
   /** Register all built-in mechanical (`MachineKitBlueprints`), ADR-006 AEC (`AecComponentRegistry`), and cabinetry (`KitchenCabinetBlueprint`) descriptors. */
   public static function registerBuiltinBlueprints(registry:ComponentRegistry):Result<Array<String>, String>
