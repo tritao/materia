@@ -15,11 +15,14 @@ class VariantLayer {
   public final document:Document;
   /** What the file changes, the complete document first. Empty for that document itself. */
   public final below:Array<VariantLayer>;
+  /** Paths of files imported by this layer, in load order. */
+  public final imports:Array<String>;
 
   internal function new(path:String, document:Document, below:Array<VariantLayer>) {
     this.path = path;
     this.document = document;
     this.below = below;
+    imports = [for (i in 1...document.files.length) document.files[i].path];
   }
 
   /** The title in the file. */
@@ -213,7 +216,25 @@ private class Composition {
     this.layers = layers;
     final base = layers[0];
     root = new VariantBlock(base, base.document.roots[0]);
-    defaults = [for (rule in base.document.files[0].defaultBlocks()) new VariantBlock(base, rule)];
+    defaults = mergeDefaults(base);
+  }
+
+  /** Collect top-level `defaults` blocks from the base file and its imports, merging fields with earlier-file priority. */
+  static function mergeDefaults(base:VariantLayer):Array<VariantBlock> {
+    final result:Array<VariantBlock> = [];
+    for (file in base.document.files) {
+      for (rule in file.defaultBlocks()) {
+        final existing = result.find(d -> d.kind == rule.kind);
+        if (existing == null) {
+          result.push(new VariantBlock(base, rule));
+        } else {
+          for (f in rule.fields) {
+            if (existing.field(f.name) == null) existing.assign(new VariantField(f.name, f.text(), base));
+          }
+        }
+      }
+    }
+    return result;
   }
 
   public static function of(layers:Array<VariantLayer>):Result<Composition, String> {
@@ -390,14 +411,20 @@ private class StackReader {
 
   function parse(path:String, source:String):Result<VariantLayer, String> {
     function blame(reason:String):String return path == "" ? reason : '$path: $reason';
-    final document = try Document.parse(source).mapErr(e -> blame(e.describe(source)));
+    function describe(problem:std.document.Problem, fallback:String):String {
+      final text = problem.describe(fallback);
+      return problem.file != null && problem.file.path != "" ? text : blame(text);
+    }
+    final raw = try Document.parse(source).mapErr(e -> describe(e, source));
+    final document = raw.imports.length > 0
+      ? try Document.parseWithImports(source, read, path).mapErr(e -> describe(e, source))
+      : raw;
     final root = try DocumentVariant.variantRoot(document).mapErr(blame);
-    if (document.imports.length > 0) return Err(blame("A variant and its base cannot import other files"));
     if (root == null) {
       if (document.roots.length != 1) return Err(blame("The base needs one root block"));
       return Ok(new VariantLayer(path, document, []));
     }
-    if (root.defaults.length > 0 || document.files[0].defaultBlocks().length > 0)
+    if (root.defaults.length > 0 || document.files.exists(f -> f.defaultBlocks().length > 0))
       return Err(blame("A variant cannot hold a defaults block"));
     final directory = Path.of(path).parent() ?? Path.of("."), below:Array<VariantLayer> = [];
     for (name in try DocumentVariant.sources(root).mapErr(blame)) {
@@ -442,10 +469,18 @@ class DocumentVariant {
     source = text.out.toString();
   }
 
-  /** Read a document, composing it first when the file is a variant. */
+  /** Read a document, composing variants and expanding `import` statements into a single self-contained document. */
   public static function open(path:String):Result<String, String> {
     final variant = try load(path);
-    return variant == null ? readFile(path) : Ok(variant.source);
+    if (variant != null) return Ok(variant.source);
+    final source = try readFile(path);
+    final raw = try Document.parse(source).mapErr(e -> '$path: ${e.describe(source)}');
+    if (raw.imports.length == 0) return Ok(source);
+    final expanded = try Document.parseWithImports(source, readFile, path)
+      .mapErr(e -> e.file != null && e.file.path != "" ? e.describe(source) : '$path: ${e.describe(source)}');
+    if (expanded.roots.length != 1) return Err('$path: Expected one root block');
+    final composition = try Composition.of([new VariantLayer(path, expanded, [])]);
+    return Ok(composition.text().out.toString());
   }
 
   /** The variant in a file with everything it builds on, or null for an ordinary document. */
@@ -491,6 +526,41 @@ class DocumentVariant {
 
   /** What the document is made of, from the complete document up. */
   public function summary():String return [for (layer in layers) layer.label()].join(" + ");
+
+  /** Every file path this variant depends on, including files imported by any layer, in load order. */
+  public function dependencies():Array<String> {
+    final seen:Map<String, Bool> = [];
+    final result:Array<String> = [];
+    for (layer in layers) {
+      if (layer.path != "" && !seen.exists(layer.path)) {
+        seen.set(layer.path, true);
+        result.push(layer.path);
+      }
+      for (imp in layer.imports) {
+        if (imp != "" && !seen.exists(imp)) {
+          seen.set(imp, true);
+          result.push(imp);
+        }
+      }
+    }
+    return result;
+  }
+
+  /** Every source file snapshot (layers and their imports) used to compose this variant, for change detection. */
+  public function sourceFiles():Array<{path:String, text:String}> {
+    final seen:Map<String, Bool> = [];
+    final result:Array<{path:String, text:String}> = [];
+    for (layer in layers) {
+      for (file in layer.document.files) {
+        final key = file.path == "" ? layer.path : file.path;
+        if (key != "" && !seen.exists(key)) {
+          seen.set(key, true);
+          result.push({path: key, text: file.text});
+        }
+      }
+    }
+    return result;
+  }
 
   /** Name the file behind a problem that was found in the composed text, by its position or by the first block it names. */
   public function explain(problem:String):String {
@@ -563,6 +633,8 @@ class DocumentVariant {
     final layer = layers.find(l -> l.path == path);
     if (layer != null)
       return Err('${layer.fileName()} is part of "${active.label()}". Saving over it would lose that document');
+    if (dependencies().contains(path))
+      return Err('${Path.of(path).name()} is part of "${active.label()}". Saving over it would lose that document');
     final home = Path.of(active.path).parent()?.toString();
     if (Path.of(path).parent()?.toString() != home)
       return Err('Save the variant in ${home ?? "the same folder"}, beside the files it builds on');
