@@ -5,11 +5,17 @@ import componentkit.ComponentDiagnostic;
 import componentkit.ComponentRegistry;
 import machinekit.component.ServoBlueprint;
 import machinekit.component.XyzStageBlueprint;
+import machinekit.facets.BoltedFaceFacet;
+import machinekit.facets.PinnedFaceFacet;
 import projectkit.authoring.ComponentAssembly;
 import std.expression.Value;
 import std.test.Expect;
 import std.test.TestCase;
 import std.test.TestRun;
+import std.units.Current;
+import std.units.Length;
+import std.units.Power;
+import std.units.Volume;
 
 function fixturePartDescriptor():ComponentDescriptor {
   return new ComponentDescriptor("user.work-fixture", "Workpiece Fixture", "1.0.0", HxonPart, [
@@ -172,7 +178,7 @@ function facetText(blueprint:Blueprint, facetKind:String, field:String):Null<Str
   }
   Expect.that(powerPose != null && powerPose.isValid() && powerPose.oy == 310.0);
 
-  // Facets: stage-envelope & bom-summary
+  // Facets: stage-envelope, bom-summary, plus typed BoltedFaceFacet & PinnedFaceFacet
   Expect.equal(facetNumber(bp, "machinekit.stage-envelope", "footprintX") ?? 0.0, 360.0);
   Expect.equal(facetNumber(bp, "machinekit.stage-envelope", "footprintY") ?? 0.0, 310.0);
   Expect.equal(facetNumber(bp, "machinekit.stage-envelope", "workVolumeLiters") ?? 0.0, 3.0);
@@ -180,12 +186,32 @@ function facetText(blueprint:Blueprint, facetKind:String, field:String):Null<Str
   Expect.equal(facetText(bp, "machinekit.bom-summary", "xyDriveSku") ?? "", "MK-SRV-60-400W-IP65-NB");
   Expect.equal(facetText(bp, "machinekit.bom-summary", "zDriveSku") ?? "", "MK-SRV-60-400W-IP65-NB");
 
+  final boltedFaces = BoltedFaceFacet.allFrom(bp).unwrap();
+  Expect.equal(boltedFaces.length, 2);
+  Expect.equal(boltedFaces[0].id, "base_mount");
+  Expect.equal(boltedFaces[1].id, "tool_head");
+  final pinnedFaces = PinnedFaceFacet.allFrom(bp).unwrap();
+  Expect.equal(pinnedFaces.length, 1);
+  Expect.equal(pinnedFaces[0].id, "tool_head_pins");
+  Expect.equal(pinnedFaces[0].holes.length, 2);
+
+  // Typed std.units sizing helpers
+  Expect.that(XyzStageBlueprint.workVolume(Length.mm(200.0), Length.mm(150.0), Length.mm(100.0))
+    .approxEqual(Volume.litres(3.0), Volume.litres(1e-6)));
+  final row60 = ServoBlueprint.frame("60mm");
+  Expect.that(row60 != null);
+  if (row60 != null) {
+    Expect.that(XyzStageBlueprint.totalRatedPower(row60).approxEqual(Power.watts(1200.0), Power.watts(1e-4)));
+    Expect.that(XyzStageBlueprint.totalSupplyCurrent(row60).approxEqual(Current.amps(1200.0 / 230.0),
+      Current.amps(1e-3)));
+  }
+
   // Enabling brake updates only z_drive, zDriveSku, and Blueprint.hash()
   final braked = desc.build(["brake" => Boolean(true)]).unwrap();
   final brakedZ = childById(braked, "z_drive");
   final brakedX = childById(braked, "x_drive");
-  Expect.that(brakedZ != null && brakedZ.inputs.get("brake")?.match(Boolean(true)) == true);
-  Expect.that(brakedX != null && brakedX.inputs.get("brake")?.match(Boolean(false)) == true);
+  Expect.that(brakedZ?.inputs?.get("brake") == Value.Boolean(true));
+  Expect.that(brakedX?.inputs?.get("brake") == Value.Boolean(false));
   Expect.equal(facetText(braked, "machinekit.bom-summary", "zDriveSku") ?? "", "MK-SRV-60-400W-IP65-BRK");
   Expect.that(braked.hash() != bp.hash());
 
@@ -196,24 +222,6 @@ function facetText(blueprint:Blueprint, facetKind:String, field:String):Null<Str
   final drifted = XyzStageBlueprint.descriptor("1.0.0", 5.0).build(new Map()).unwrap();
   Expect.equal(drifted.version, bp.version);
   Expect.that(drifted.hash() != bp.hash());
-}
-
-function requireBlueprint(eval:EvaluatedAssembly, id:String):Blueprint {
-  final bp = eval.blueprint(id);
-  if (bp == null) throw new Exception('Missing blueprint for #$id');
-  return bp;
-}
-
-function requirePose(port:Null<BlueprintPort>):BlueprintPose {
-  final pose = datumPose(port);
-  if (pose == null) throw new Exception("Missing datum pose");
-  return pose;
-}
-
-function requireChild(blueprint:Blueprint, id:String):BlueprintChild {
-  final child = childById(blueprint, id);
-  if (child == null) throw new Exception('Missing child "$id"');
-  return child;
 }
 
 @:test function placedInFixedGrammarAssemblyWithFixtureMateAndZeroOverlay():Void {
@@ -249,13 +257,14 @@ function requireChild(blueprint:Blueprint, id:String):BlueprintChild {
   Expect.equal(before.mates[0].from, "stage.tool_head");
   Expect.equal(before.mates[0].to, "fixture.mount");
 
-  final stageBefore = requireBlueprint(before, "stage");
-  final fixtureBefore = requireBlueprint(before, "fixture");
+  final stageBefore = before.blueprint("stage") ?? throw new Exception("Missing stage blueprint");
+  final fixtureBefore = before.blueprint("fixture") ?? throw new Exception("Missing fixture blueprint");
   final stageHashBefore = stageBefore.hash();
   final fixtureHashBefore = fixtureBefore.hash();
-  final headBefore = requirePose(stageBefore.port("tool_head"));
-  final xDriveBefore = requireChild(stageBefore, "x_drive");
-  final zDriveBefore = requireChild(stageBefore, "z_drive");
+  final headBefore = datumPose(before.blueprint("stage")?.port("tool_head"))
+    ?? throw new Exception("Missing tool_head datum pose");
+  final xDriveBefore = childById(stageBefore, "x_drive") ?? throw new Exception("Missing x_drive");
+  final zDriveBefore = childById(stageBefore, "z_drive") ?? throw new Exception("Missing z_drive");
   final footprintXBefore = facetNumber(stageBefore, "machinekit.stage-envelope", "footprintX") ?? 0.0;
 
   // Edit travelX via ComponentAssembly.setInput — no overlay reconciliation needed!
@@ -270,11 +279,12 @@ function requireChild(blueprint:Blueprint, id:String):BlueprintChild {
   Expect.equal(after.mates[0].from, "stage.tool_head");
   Expect.equal(after.mates[0].to, "fixture.mount");
 
-  final stageAfter = requireBlueprint(after, "stage");
-  final fixtureAfter = requireBlueprint(after, "fixture");
-  final headAfter = requirePose(stageAfter.port("tool_head"));
-  final xDriveAfter = requireChild(stageAfter, "x_drive");
-  final zDriveAfter = requireChild(stageAfter, "z_drive");
+  final stageAfter = after.blueprint("stage") ?? throw new Exception("Missing stage blueprint");
+  final fixtureAfter = after.blueprint("fixture") ?? throw new Exception("Missing fixture blueprint");
+  final headAfter = datumPose(after.blueprint("stage")?.port("tool_head"))
+    ?? throw new Exception("Missing tool_head datum pose");
+  final xDriveAfter = childById(stageAfter, "x_drive") ?? throw new Exception("Missing x_drive");
+  final zDriveAfter = childById(stageAfter, "z_drive") ?? throw new Exception("Missing z_drive");
   final footprintXAfter = facetNumber(stageAfter, "machinekit.stage-envelope", "footprintX") ?? 0.0;
 
   // travelX grew by +250 mm: footprintX & x_drive grow by +250 mm; centered tool_head & z_drive move by +125 mm
@@ -288,7 +298,7 @@ function requireChild(blueprint:Blueprint, id:String):BlueprintChild {
   // User-added fixture occurrence and its mate are completely untouched
   Expect.equal(fixtureAfter.hash(), fixtureHashBefore);
   final fixtureWidth = ComponentAssembly.inspectParam(after, "fixture", "plateWidth").unwrap();
-  Expect.that(fixtureWidth.value.match(Number(110.0, "length")));
+  Expect.equal(fixtureWidth.value, Value.Number(110.0, "length"));
 
   // Uniform inspector immediately reflects tightened catalog choices for travelX = 450 mm
   final seriesState = ComponentAssembly.inspectParam(after, "stage", "servoSeries").unwrap();
@@ -301,7 +311,7 @@ function requireChild(blueprint:Blueprint, id:String):BlueprintChild {
   final undersizedEval = ComponentAssembly.open(undersizedSource, registry).unwrap();
   Expect.that(undersizedEval.hasErrors());
   Expect.that(undersizedEval.diagnostics.exists(d -> d.code == "assembly.buildFailed"));
-  Expect.equal(requireBlueprint(undersizedEval, "fixture").hash(), fixtureHashBefore);
+  Expect.equal(undersizedEval.blueprint("fixture")?.hash() ?? "", fixtureHashBefore);
 }
 
 class XyzStageBlueprintTests {

@@ -9,17 +9,17 @@ import std.json.Json;
 import std.test.Expect;
 
 struct SampleServoParams {
-  @:Quantity("power", "W") @:Range(50.0, 5000.0) @:Doc("Rated shaft power")
+  @:Quantity(dimension: "power", unit: "W") @:Range(min: 50.0, max: 5000.0) @:Doc(text: "Rated shaft power")
   public final power:Float = 400.0;
-  @:Quantity("length", "mm") @:Range(6.0, 60.0)
+  @:Quantity(dimension: "length", unit: "mm") @:Range(min: 6.0, max: 60.0)
   public final shaft:Float = 14.0;
-  @:Choice("IP54,IP65,IP67")
+  @:Choice(values: "IP54,IP65,IP67")
   public final sealing:String = "IP65";
-  @:Catalog(true)
+  @:Catalog(enabled: true)
   public final frame:String = "60mm";
   public final poles:Int = 8;
   public final brake:Bool = false;
-  @:Quantity("length", "mm")
+  @:Quantity(dimension: "length", unit: "mm")
   public final cableLength:Null<Float> = null;
 }
 
@@ -144,13 +144,19 @@ struct SampleServoParams {
   });
   // Switching series to "40mm" without authoring "power" adopts dynamic default 100 W instead of failing at 400 W
   final small = motor.build(["series" => Text("40mm")]).unwrap();
-  final rating = small.facet("rating");
-  Expect.that(rating != null);
-  if (rating != null) {
-    Expect.that(rating.fields.get("power").match(Number(100, "power")));
-  }
+  Expect.that(small.facet("rating")?.fields?.get("power") == Number(100, "power"));
   // Explicitly authoring an out-of-range power still fails validation
   Expect.that(motor.build(["series" => Text("40mm"), "power" => Number(400, "power")]).isErr());
+}
+
+@:test function valueEquatableComparesScalarsListsAndRecords():Void {
+  Expect.that(Value.Number(100.0, "power") == Value.Number(100.0, "power"));
+  Expect.that(Value.Number(100.0, "power") != Value.Number(100.0, "length"));
+  Expect.that(Value.List([Text("a"), Number(1.0, "")]) == Value.List([Text("a"), Number(1.0, "")]));
+  final recA = Value.Record(["a" => Number(1.0, "length"), "b" => Boolean(true)]);
+  final recB = Value.Record(["b" => Boolean(true), "a" => Number(1.0, "length")]);
+  Expect.that(recA == recB);
+  Expect.that(recA != Value.Record(["a" => Number(2.0, "length"), "b" => Boolean(true)]));
 }
 
 @:test function structDescriptorDerivesInputsAndDecodesTypedStruct():Void {

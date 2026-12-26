@@ -209,10 +209,10 @@ function fullRegistry():ComponentRegistry {
 
   final lugWidth = ComponentAssembly.inspectParam(opened, "c2", "width").unwrap();
   Expect.that(lugWidth.source.match(Authored) && lugWidth.canReset);
-  Expect.that(lugWidth.value.match(Number(55.0, "length")));
+  Expect.equal(lugWidth.value, Value.Number(55.0, "length"));
 
   final bearingLube = ComponentAssembly.inspectParam(opened, "c3", "lubrication").unwrap();
-  Expect.that(bearingLube.source.match(Authored) && bearingLube.value.match(Text("oil")));
+  Expect.that(bearingLube.source.match(Authored) && bearingLube.value == Value.Text("oil"));
 
   final windowWidth = ComponentAssembly.inspectParam(opened, "c4", "width").unwrap();
   Expect.that(windowWidth.source.match(Authored));
@@ -224,19 +224,8 @@ function fullRegistry():ComponentRegistry {
   final reopened = ComponentAssembly.open(editedSource, reg).unwrap();
   Expect.that(!reopened.hasErrors());
   Expect.that((reopened.hash("c4") ?? "") != oldWindowHash);
-  final windowBp = reopened.blueprint("c4");
-  Expect.that(windowBp != null);
-  if (windowBp != null) {
-    final bp:Blueprint = windowBp;
-    final schedule = bp.facet("archkit.schedule");
-    Expect.that(schedule != null);
-    if (schedule != null) {
-      final f:BlueprintFacet = schedule;
-      final depthVal = f.fields.get("wallDepth");
-      Expect.that(depthVal != null);
-      if (depthVal != null) Expect.that(depthVal.match(Number(320.0, "length")));
-    }
-  }
+  Expect.that(reopened.blueprint("c4")?.facet("archkit.schedule")?.fields?.get("wallDepth")
+    == Value.Number(320.0, "length"));
 }
 
 @:test function formulasPinsInheritanceResetAndMakeUnique():Void {
@@ -334,20 +323,9 @@ function fullRegistry():ComponentRegistry {
   final sNullPin = ComponentAssembly.setInput(sReset, "c1", "cableLength", Value.Nil).unwrap();
   final afterNullPin = ComponentAssembly.open(sNullPin, reg).unwrap();
   final c1CablePin = ComponentAssembly.inspectParam(afterNullPin, "c1", "cableLength").unwrap();
-  Expect.that(c1CablePin.source.match(Authored) && c1CablePin.value.match(Nil) && c1CablePin.canReset);
-  final c1Bp = afterNullPin.blueprint("c1");
-  Expect.that(c1Bp != null);
-  if (c1Bp != null) {
-    final bp:Blueprint = c1Bp;
-    final rating = bp.facet("machinekit.motor-rating");
-    Expect.that(rating != null);
-    if (rating != null) {
-      final f:BlueprintFacet = rating;
-      final cableVal = f.fields.get("cableLength");
-      Expect.that(cableVal != null);
-      if (cableVal != null) Expect.that(cableVal.match(Nil));
-    }
-  }
+  Expect.that(c1CablePin.source.match(Authored) && c1CablePin.value == Value.Nil && c1CablePin.canReset);
+  Expect.that(afterNullPin.blueprint("c1")?.facet("machinekit.motor-rating")?.fields?.get("cableLength")
+    == Value.Nil);
 
   final sNullReset = ComponentAssembly.setInput(sNullPin, "c1", "cableLength", null).unwrap();
   final afterNullReset = ComponentAssembly.open(sNullReset, reg).unwrap();

@@ -5,20 +5,31 @@ import componentkit.ComponentContract.ParameterHints;
 import componentkit.ComponentDescriptor;
 import componentkit.ComponentDiagnostic;
 import componentkit.StructDescriptor;
+import machinekit.facets.BoltedFaceFacet;
+import machinekit.facets.WeldingFacet;
 import std.expression.Value;
 import std.json.Json;
+import std.units.Current;
+import std.units.Length;
+import std.units.Power;
+import std.units.Speed;
+import std.units.Voltage;
+import std.units.Volume;
 
 /** Single-source parameter struct for the ADR-006 coded gantry welder blueprint. */
 struct GantryWelderParams {
-  @:Quantity("length", "mm") @:Range(600.0, 3000.0) @:Doc("Gantry X-axis bridge span")
+  @:Quantity(dimension: "length", unit: "mm") @:Range(min: 600.0, max: 3000.0) @:Doc(text: "Gantry X-axis bridge span")
   public final spanX:Float = 1200.0;
-  @:Quantity("length", "mm") @:Range(400.0, 2500.0) @:Doc("Gantry Y-axis carriage travel")
+  @:Quantity(dimension: "length", unit: "mm") @:Range(min: 400.0,
+    max: 2500.0) @:Doc(text: "Gantry Y-axis carriage travel")
   public final travelY:Float = 1000.0;
-  @:Quantity("length", "mm") @:Range(200.0, 1200.0) @:Doc("Vertical Z-axis torch stroke")
+  @:Quantity(dimension: "length", unit: "mm") @:Range(min: 200.0,
+    max: 1200.0) @:Doc(text: "Vertical Z-axis torch stroke")
   public final zStroke:Float = 600.0;
-  @:Quantity("current", "A") @:Range(150.0, 500.0) @:Doc("MIG welding torch continuous current rating")
+  @:Quantity(dimension: "current", unit: "A") @:Range(min: 150.0,
+    max: 500.0) @:Doc(text: "MIG welding torch continuous current rating")
   public final torchAmpRating:Float = 350.0;
-  @:Choice("integrated,external,push-pull") @:Doc("MIG wire feed configuration")
+  @:Choice(values: "integrated,external,push-pull") @:Doc(text: "MIG wire feed configuration")
   public final wireFeed:String = "integrated";
 }
 
@@ -35,20 +46,36 @@ class GantryWelderBlueprint {
   public static inline final LABEL = "Gantry Welder";
   public static inline final DEFAULT_VERSION = "1.0.0";
 
-  static inline final FRAME_END_MARGIN_MM = 120.0;
-  static inline final WORK_PLANE_Z_MM = 800.0;
-  static inline final TORCH_CLEARANCE_Z_MM = 180.0;
-  static inline final TORCH_FORWARD_REACH_MM = 120.0;
-  static inline final HEAVY_SPAN_THRESHOLD_MM = 2000.0;
-  static inline final WATER_COOLED_AMP_THRESHOLD = 350.0;
+  static final FRAME_END_MARGIN:Length = Length.mm(120.0);
+  static final WORK_PLANE_Z:Length = Length.mm(800.0);
+  static final TORCH_CLEARANCE_Z:Length = Length.mm(180.0);
+  static final TORCH_FORWARD_REACH:Length = Length.mm(120.0);
+  static final HEAVY_SPAN_THRESHOLD:Length = Length.mm(2000.0);
+  static final WATER_COOLED_AMP_THRESHOLD:Current = Current.amps(350.0);
+  static final NOMINAL_ARC_VOLTAGE:Voltage = Voltage.volts(28.0);
+  static final WIRE_DIAMETER:Length = Length.mm(1.2);
+  static final NOMINAL_STICKOUT:Length = Length.mm(15.0);
+  static final MAX_WIRE_SPEED:Speed = Speed.mps(18.0 / 60.0);
 
   public static function wireFeedChoices():Array<String> return ["integrated", "external", "push-pull"];
+
+  /** Whether the torch current rating requires water cooling (`> 350 A`). */
+  public static function requiresWaterCooling(torchCurrent:Current):Bool
+    return torchCurrent > WATER_COOLED_AMP_THRESHOLD;
+
+  /** Nominal continuous MIG arc power at 28 V (`NOMINAL_ARC_VOLTAGE * torchCurrent`). */
+  public static function nominalArcPower(torchCurrent:Current):Power
+    return NOMINAL_ARC_VOLTAGE * torchCurrent;
+
+  /** Usable welding work envelope volume `spanX * travelY * zStroke`. */
+  public static function workEnvelopeVolume(spanX:Length, travelY:Length, zStroke:Length):Volume
+    return (spanX * travelY) * zStroke;
 
   /** Create a pure-data `ComponentDescriptor` for the coded gantry welder.
       `frameMarginDeltaMm` simulates a generator layout change for blueprint-hash drift tests. */
   public static function descriptor(?version:String, ?frameMarginDeltaMm:Float):ComponentDescriptor {
     final ver = version ?? DEFAULT_VERSION;
-    final delta = frameMarginDeltaMm ?? 0.0;
+    final delta = Length.mm(frameMarginDeltaMm ?? 0.0);
     final inputs = switch StructDescriptor.inputsFrom(typeInfo<GantryWelderParams>()) {
       case Ok(specs): specs;
       case Err(error): throw new Exception('Invalid GantryWelderParams: $error');
@@ -58,7 +85,7 @@ class GantryWelderBlueprint {
   }
 
   static function describe(inputs:Map<String, Value>, _host:Map<String, Value>):InterfaceState {
-    final spanX = readNumber(inputs, "spanX", 1200.0);
+    final spanX = Length.mm(readNumber(inputs, "spanX", 1200.0));
     final wireFeed = switch inputs.get("wireFeed") {
       case Text(s): s;
       default: "integrated";
@@ -67,13 +94,13 @@ class GantryWelderBlueprint {
     final choices = wireFeedChoices();
     final controls:Map<String, FieldControl> = [
       "spanX" => new FieldControl(new ParameterHints([], 600.0, 3000.0, false), true, true,
-        Number(1200.0, "length")),
+        Number(1200.0, Length.DIMENSION)),
       "travelY" => new FieldControl(new ParameterHints([], 400.0, 2500.0, false), true, true,
-        Number(1000.0, "length")),
+        Number(1000.0, Length.DIMENSION)),
       "zStroke" => new FieldControl(new ParameterHints([], 200.0, 1200.0, false), true, true,
-        Number(600.0, "length")),
+        Number(600.0, Length.DIMENSION)),
       "torchAmpRating" => new FieldControl(new ParameterHints([], 150.0, 500.0, false), true, true,
-        Number(350.0, "current")),
+        Number(350.0, Current.DIMENSION)),
       "wireFeed" => new FieldControl(new ParameterHints(choices, null, null, false), true, true,
         Text("integrated"))
     ];
@@ -88,7 +115,7 @@ class GantryWelderBlueprint {
     return new InterfaceState(controls, findings);
   }
 
-  static function build(version:String, frameMarginDeltaMm:Float, inputs:Map<String, Value>,
+  static function build(version:String, frameMarginDelta:Length, inputs:Map<String, Value>,
       _host:Map<String, Value>):Result<Blueprint, String> {
     final json = try StructDescriptor.valuesToJson(inputs);
     final params = try Json.decode<GantryWelderParams>(json)
@@ -98,40 +125,50 @@ class GantryWelderBlueprint {
       return Err('Unknown wireFeed configuration "${params.wireFeed}"');
     }
 
-    final endMargin = FRAME_END_MARGIN_MM + frameMarginDeltaMm;
-    final footprintX = round3(params.spanX + 2.0 * endMargin);
-    final footprintY = round3(params.travelY + 2.0 * endMargin);
-    final frameProfile = params.spanX >= HEAVY_SPAN_THRESHOLD_MM ? "HFS8-8080" : "HFS5-4040";
-    final gantryBridgeZ = round3(WORK_PLANE_Z_MM + params.zStroke + TORCH_CLEARANCE_Z_MM);
-    final cooling = params.torchAmpRating > WATER_COOLED_AMP_THRESHOLD ? "water-cooled" : "air-cooled";
+    final spanX = Length.mm(params.spanX);
+    final travelY = Length.mm(params.travelY);
+    final zStroke = Length.mm(params.zStroke);
+    final torchCurrent = Current.amps(params.torchAmpRating);
+
+    final endMargin = FRAME_END_MARGIN + frameMarginDelta;
+    final footprintXLen = spanX + endMargin * 2.0;
+    final footprintYLen = travelY + endMargin * 2.0;
+    final footprintX = round3(footprintXLen.toMm());
+    final footprintY = round3(footprintYLen.toMm());
+    final frameProfile = spanX >= HEAVY_SPAN_THRESHOLD ? "HFS8-8080" : "HFS5-4040";
+    final gantryBridgeZLen = WORK_PLANE_Z + zStroke + TORCH_CLEARANCE_Z;
+    final gantryBridgeZ = round3(gantryBridgeZLen.toMm());
+    final cooling = requiresWaterCooling(torchCurrent) ? "water-cooled" : "air-cooled";
+    final arcPower = nominalArcPower(torchCurrent);
 
     // Nominal mid-travel torch TCP pose (responds directly to spanX, travelY, and zStroke).
-    final torchTipX = round3(footprintX / 2.0);
-    final torchTipY = round3(footprintY / 2.0 + TORCH_FORWARD_REACH_MM);
-    final torchTipZ = round3(WORK_PLANE_Z_MM + params.zStroke / 2.0);
+    final torchTipX = round3((footprintXLen / 2.0).toMm());
+    final torchTipY = round3((footprintYLen / 2.0 + TORCH_FORWARD_REACH).toMm());
+    final torchTipZ = round3((WORK_PLANE_Z + zStroke / 2.0).toMm());
     final torchTipPose = new BlueprintPose(torchTipX, torchTipY, torchTipZ, 1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0,
       -1.0);
 
+    final midY = round3((footprintYLen / 2.0).toMm());
     final children:Array<BlueprintChild> = [
       new BlueprintChild("gantry_frame", "machinekit.gantry.frame", "1.0.0", [
-        "footprintX" => Number(footprintX, "length"),
-        "footprintY" => Number(footprintY, "length"),
-        "bridgeZ" => Number(gantryBridgeZ, "length"),
+        "footprintX" => Number(footprintX, Length.DIMENSION),
+        "footprintY" => Number(footprintY, Length.DIMENSION),
+        "bridgeZ" => Number(gantryBridgeZ, Length.DIMENSION),
         "profile" => Text(frameProfile)
       ], BlueprintPose.identity()),
       new BlueprintChild("x_bridge", "machinekit.gantry.ball-screw-axis", "1.0.0", [
-        "travel" => Number(params.spanX, "length"),
-        "lead" => Number(10.0, "length"),
-        "screwDiameter" => Number(16.0, "length")
-      ], BlueprintPose.translate(torchTipX, round3(footprintY / 2.0), gantryBridgeZ)),
+        "travel" => Number(spanX.toMm(), Length.DIMENSION),
+        "lead" => Number(10.0, Length.DIMENSION),
+        "screwDiameter" => Number(16.0, Length.DIMENSION)
+      ], BlueprintPose.translate(torchTipX, midY, gantryBridgeZ)),
       new BlueprintChild("y_carriage", "machinekit.gantry.ball-screw-axis", "1.0.0", [
-        "travel" => Number(params.travelY, "length"),
-        "lead" => Number(10.0, "length"),
-        "screwDiameter" => Number(16.0, "length")
-      ], BlueprintPose.translate(torchTipX, round3(footprintY / 2.0), 40.0)),
+        "travel" => Number(travelY.toMm(), Length.DIMENSION),
+        "lead" => Number(10.0, Length.DIMENSION),
+        "screwDiameter" => Number(16.0, Length.DIMENSION)
+      ], BlueprintPose.translate(torchTipX, midY, 40.0)),
       new BlueprintChild("z_torch_head", "machinekit.welding.ca-torch-head", "1.0.0", [
-        "stroke" => Number(params.zStroke, "length"),
-        "ampRating" => Number(params.torchAmpRating, "current"),
+        "stroke" => Number(zStroke.toMm(), Length.DIMENSION),
+        "ampRating" => Number(torchCurrent.toAmps(), Current.DIMENSION),
         "cooling" => Text(cooling)
       ], torchTipPose)
     ];
@@ -139,43 +176,48 @@ class GantryWelderBlueprint {
     if (params.wireFeed != "external") {
       children.push(new BlueprintChild("wire_feeder", "machinekit.welding.wire-feeder", "1.0.0", [
         "mode" => Text(params.wireFeed),
-        "wireDiameter" => Number(1.2, "length")
-      ], BlueprintPose.translate(round3(endMargin), round3(footprintY / 2.0), gantryBridgeZ)));
+        "wireDiameter" => Number(WIRE_DIAMETER.toMm(), Length.DIMENSION)
+      ], BlueprintPose.translate(round3(endMargin.toMm()), midY, gantryBridgeZ)));
     }
 
     final ports:Array<BlueprintPort> = [
       BlueprintPort.datum("base_mount", "machinekit.mount", BlueprintPose.identity(), [
-        "footprintX" => Number(footprintX, "length"),
-        "footprintY" => Number(footprintY, "length"),
+        "footprintX" => Number(footprintX, Length.DIMENSION),
+        "footprintY" => Number(footprintY, Length.DIMENSION),
         "frameProfile" => Text(frameProfile)
       ]),
       BlueprintPort.datum("torch_tip", "welding.tcp", torchTipPose, [
-        "spanX" => Number(params.spanX, "length"),
-        "travelY" => Number(params.travelY, "length"),
-        "zStroke" => Number(params.zStroke, "length"),
-        "ampRating" => Number(params.torchAmpRating, "current")
+        "spanX" => Number(spanX.toMm(), Length.DIMENSION),
+        "travelY" => Number(travelY.toMm(), Length.DIMENSION),
+        "zStroke" => Number(zStroke.toMm(), Length.DIMENSION),
+        "ampRating" => Number(torchCurrent.toAmps(), Current.DIMENSION)
       ]),
       BlueprintPort.datum("gas_in", "fluid.gas",
-        BlueprintPose.translate(0.0, round3(footprintY * 0.25), 900.0), [
+        BlueprintPose.translate(0.0, round3((footprintYLen * 0.25).toMm()), 900.0), [
           "service" => Text("fluid.gas"),
           "fitting" => Text("G1/4-BSP"),
           "nominalFlowLpm" => Number(18.0, "")
         ]),
       BlueprintPort.datum("power_in", "electrical.power",
-        BlueprintPose.translate(0.0, round3(footprintY * 0.5), 900.0), [
+        BlueprintPose.translate(0.0, midY, 900.0), [
           "service" => Text("electrical.power"),
-          "ratedCurrent" => Number(params.torchAmpRating, "current"),
+          "ratedCurrent" => Number(torchCurrent.toAmps(), Current.DIMENSION),
           "connector" => Text("Dinse-50")
         ]),
       BlueprintPort.datum("wire_in", "welding.wire",
-        BlueprintPose.translate(0.0, round3(footprintY * 0.75), 900.0), [
+        BlueprintPose.translate(0.0, round3((footprintYLen * 0.75).toMm()), 900.0), [
           "service" => Text("welding.wire"),
           "wireFeed" => Text(params.wireFeed),
-          "wireDiameter" => Number(1.2, "length")
+          "wireDiameter" => Number(WIRE_DIAMETER.toMm(), Length.DIMENSION)
         ])
     ];
 
     final sku = partNumber(params);
+    final baseAnchorFace = BoltedFaceFacet.clamped("base_mount", BlueprintPose.translate(torchTipX, midY, 0.0),
+      BoltedFaceFacet.rectangularHoles(spanX, travelY), Length.mm(11.0), Length.mm(16.0), "M10", null, true, true,
+      null, "base_mount");
+    final arcTorchFacet = WeldingFacet.arcTorch("torch_tip", "power_in", NOMINAL_STICKOUT, torchCurrent, cooling);
+
     final facets:Array<BlueprintFacet> = [
       new BlueprintFacet("machinekit.purchasing", [
         "policy" => Text("make-assembly"),
@@ -189,22 +231,29 @@ class GantryWelderBlueprint {
         "unit" => Text("ea")
       ]),
       new BlueprintFacet("machinekit.welder-spec", [
-        "spanX" => Number(params.spanX, "length"),
-        "travelY" => Number(params.travelY, "length"),
-        "zStroke" => Number(params.zStroke, "length"),
-        "footprintX" => Number(footprintX, "length"),
-        "footprintY" => Number(footprintY, "length"),
-        "gantryBridgeZ" => Number(gantryBridgeZ, "length"),
-        "torchAmpRating" => Number(params.torchAmpRating, "current"),
+        "spanX" => Number(spanX.toMm(), Length.DIMENSION),
+        "travelY" => Number(travelY.toMm(), Length.DIMENSION),
+        "zStroke" => Number(zStroke.toMm(), Length.DIMENSION),
+        "footprintX" => Number(footprintX, Length.DIMENSION),
+        "footprintY" => Number(footprintY, Length.DIMENSION),
+        "gantryBridgeZ" => Number(gantryBridgeZ, Length.DIMENSION),
+        "torchAmpRating" => Number(torchCurrent.toAmps(), Current.DIMENSION),
+        "nominalArcPower" => Number(round3(arcPower.toWatts()), Power.DIMENSION),
         "wireFeed" => Text(params.wireFeed),
         "cooling" => Text(cooling),
         "frameProfile" => Text(frameProfile),
         "headType" => Text("CA")
-      ])
+      ]),
+      baseAnchorFace.toFacet(),
+      arcTorchFacet.toFacet()
     ];
 
+    if (params.wireFeed != "external") {
+      facets.push(WeldingFacet.wireFeed(WIRE_DIAMETER, MAX_WIRE_SPEED, 0.95, params.wireFeed).toFacet());
+    }
+
     final findings:Array<ComponentDiagnostic> = [];
-    final conduitWarn = longConduitFinding(params.spanX, params.wireFeed);
+    final conduitWarn = longConduitFinding(spanX, params.wireFeed);
     if (conduitWarn != null) findings.push(conduitWarn);
 
     return Ok(new Blueprint(ID, version, SubAssembly(children), ports, facets, findings));
@@ -219,10 +268,11 @@ class GantryWelderBlueprint {
     return 'MK-GWL-${Math.round(params.spanX)}X${Math.round(params.travelY)}X${Math.round(params.zStroke)}-${Math.round(params.torchAmpRating)}A-$feedCode';
   }
 
-  static function longConduitFinding(spanX:Float, wireFeed:String):Null<ComponentDiagnostic> {
-    if (spanX < HEAVY_SPAN_THRESHOLD_MM || wireFeed != "external") return null;
+  static function longConduitFinding(spanX:Length, wireFeed:String):Null<ComponentDiagnostic> {
+    if (spanX < HEAVY_SPAN_THRESHOLD || wireFeed != "external") return null;
     return new ComponentDiagnostic("gantry-welder.wire-feed.long-conduit", "wireFeed",
-      'External wire feed over ${spanX} mm span risks conduit drag; consider "integrated" or "push-pull"', Warning);
+      'External wire feed over ${spanX.toMm()} mm span risks conduit drag; consider "integrated" or "push-pull"',
+      Warning);
   }
 
   static function readNumber(inputs:Map<String, Value>, key:String, fallback:Float):Float {

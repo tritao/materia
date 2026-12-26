@@ -706,13 +706,9 @@ class ComponentAssembly {
       // Unified ADR-006 precedence: occurrence `set` > variant `set` > dynamic describe() default > static default.
       final explicitInputs = new Map<String, Value>();
       for (spec in descriptor.inputs) {
-        final local = authoredInputs.get(spec.name);
-        if (local != null) {
-          explicitInputs.set(spec.name, local.value);
-        } else if (linkedVariant != null && linkedVariant.authoredInputs.exists(spec.name)) {
-          final inherited = linkedVariant.authoredInputs.get(spec.name);
-          if (inherited != null) explicitInputs.set(spec.name, inherited.value);
-        }
+        final chosen:Null<Value> = authoredInputs.get(spec.name)?.value
+          ?? linkedVariant?.authoredInputs?.get(spec.name)?.value;
+        if (chosen != null) explicitInputs.set(spec.name, chosen);
       }
 
       final resolvedHost = new Map<String, Value>();
@@ -721,14 +717,9 @@ class ComponentAssembly {
       final interfaceState = descriptor.describe(explicitInputs, resolvedHost);
       final resolvedInputs = new Map<String, Value>();
       for (spec in descriptor.inputs) {
-        final explicit = explicitInputs.get(spec.name);
-        if (explicit != null) {
-          resolvedInputs.set(spec.name, explicit);
-        } else {
-          final ctrl = interfaceState.controls.get(spec.name);
-          if (ctrl != null && ctrl.defaultValue != null) resolvedInputs.set(spec.name, ctrl.defaultValue)
-          else if (spec.defaultValue != null) resolvedInputs.set(spec.name, spec.defaultValue);
-        }
+        final chosen:Null<Value> = explicitInputs.get(spec.name) ?? interfaceState.controls.get(spec.name)?.defaultValue
+          ?? spec.defaultValue;
+        if (chosen != null) resolvedInputs.set(spec.name, chosen);
       }
       for (finding in interfaceState.findings) {
         final attributed = new ComponentDiagnostic(finding.code, finding.id == "" ? id : finding.id, finding.message,
@@ -1202,12 +1193,12 @@ class ComponentAssembly {
     final result:Array<AssemblyParameterState> = [];
     for (spec in occ.descriptor.inputs) {
       final local = occ.authoredInputs.get(spec.name);
-      final inherited = (local == null && variant != null) ? variant.authoredInputs.get(spec.name) : null;
+      final inherited = local == null ? variant?.authoredInputs?.get(spec.name) : null;
       final source:ParameterSource = if (local != null) Authored
         else if (inherited != null && occ.variantId != null) Inherited(occ.variantId)
         else SchemaDefault;
-      final formula = local != null ? local.formula : (inherited != null ? inherited.formula : false);
-      final expr = local != null ? local.expression : (inherited != null ? inherited.expression : null);
+      final formula = local?.formula ?? inherited?.formula ?? false;
+      final expr:Null<String> = local?.expression ?? inherited?.expression;
       final variantHasFallback = variant != null && variant.authoredInputs.exists(spec.name);
       final resettable = variantHasFallback || spec.defaultValue != null || !spec.required;
       final canReset = local != null && !local.formula && resettable;
@@ -1230,12 +1221,12 @@ class ComponentAssembly {
     final result:Array<AssemblyParameterState> = [];
     for (name in sorted) {
       final local = occ.authoredInputs.get(name);
-      final inherited = (local == null && variant != null) ? variant.authoredInputs.get(name) : null;
+      final inherited = local == null ? variant?.authoredInputs?.get(name) : null;
       final source:ParameterSource = local != null ? Authored
         : (occ.variantId != null ? Inherited(occ.variantId) : SchemaDefault);
-      final value = local != null ? local.value : (inherited != null ? inherited.value : Value.Nil);
-      final formula = local != null ? local.formula : (inherited != null ? inherited.formula : false);
-      final expr = local != null ? local.expression : (inherited != null ? inherited.expression : null);
+      final value = local?.value ?? inherited?.value ?? Value.Nil;
+      final formula = local?.formula ?? inherited?.formula ?? false;
+      final expr:Null<String> = local?.expression ?? inherited?.expression;
       final canReset = local != null && !local.formula;
       final spec = new InputSpec(name, "Any");
       final control = new FieldControl(new ParameterHints(), true, true, null);

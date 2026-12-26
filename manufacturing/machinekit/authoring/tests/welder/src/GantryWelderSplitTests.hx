@@ -3,12 +3,18 @@ import componentkit.ComponentContract.ParameterHints;
 import componentkit.ComponentDescriptor;
 import componentkit.ComponentDiagnostic;
 import componentkit.ComponentRegistry;
+import machinekit.facets.BoltedFaceFacet;
+import machinekit.facets.WeldingFacet;
 import machinekit.welding.GantryWelderBlueprint;
 import projectkit.authoring.ComponentAssembly;
 import std.expression.Value;
 import std.test.Expect;
 import std.test.TestCase;
 import std.test.TestRun;
+import std.units.Current;
+import std.units.Length;
+import std.units.Power;
+import std.units.Volume;
 
 function weldingTableDescriptor():ComponentDescriptor {
   return new ComponentDescriptor("user.welding-table", "Welding Table", "1.0.0", HxonPart, [
@@ -172,20 +178,31 @@ function findBomLine(bom:Array<BomLine>, partNumber:String):Null<BomLine> {
   // Default spanX = 1200, endMargin = 120 -> footprintX = 1440 -> torchTipX = 720
   Expect.equal(tipPose.ox, 720.0);
 
-  // Facets: machinekit.purchasing + machinekit.welder-spec.
-  final purchasing = bp.facet("machinekit.purchasing");
-  Expect.that(purchasing != null);
-  if (purchasing != null) {
-    Expect.that(purchasing.fields.get("partNumber")?.match(Text("MK-GWL-1200X1000X600-350A-INT")) == true);
-  }
-  final spec = bp.facet("machinekit.welder-spec");
-  Expect.that(spec != null);
-  if (spec != null) {
-    Expect.that(spec.fields.get("cooling")?.match(Text("air-cooled")) == true);
-    Expect.that(spec.fields.get("wireFeed")?.match(Text("integrated")) == true);
-  }
+  // Facets: machinekit.purchasing, machinekit.welder-spec, typed BoltedFaceFacet & WeldingFacet.
+  Expect.that(bp.facet("machinekit.purchasing")?.fields?.get("partNumber")
+    == Value.Text("MK-GWL-1200X1000X600-350A-INT"));
+  Expect.that(bp.facet("machinekit.welder-spec")?.fields?.get("cooling") == Value.Text("air-cooled"));
+  Expect.that(bp.facet("machinekit.welder-spec")?.fields?.get("wireFeed") == Value.Text("integrated"));
 
-  // High current switches cooling to water-cooled; wide span + external wireFeed emits Warning.
+  final boltedFaces = BoltedFaceFacet.allFrom(bp).unwrap();
+  Expect.equal(boltedFaces.length, 1);
+  Expect.equal(boltedFaces[0].id, "base_mount");
+  Expect.equal(boltedFaces[0].holes?.length ?? 0, 4);
+
+  final weldingFacets = WeldingFacet.allFrom(bp).unwrap();
+  Expect.equal(weldingFacets.length, 2);
+  Expect.that(weldingFacets[0].role.match(ArcTorch(_, _, _, _, _)));
+  Expect.that(weldingFacets[1].role.match(WireFeed(_, _, _, _)));
+
+  // Typed std.units helpers
+  Expect.that(!GantryWelderBlueprint.requiresWaterCooling(Current.amps(350.0)));
+  Expect.that(GantryWelderBlueprint.requiresWaterCooling(Current.amps(450.0)));
+  Expect.that(GantryWelderBlueprint.nominalArcPower(Current.amps(350.0))
+    .approxEqual(Power.kw(9.8), Power.watts(0.1)));
+  Expect.that(GantryWelderBlueprint.workEnvelopeVolume(Length.mm(1200.0), Length.mm(1000.0), Length.mm(600.0))
+    .approxEqual(Volume.litres(720.0), Volume.litres(1e-4)));
+
+  // High current switches cooling to water-cooled; wide span + external wireFeed emits Warning & omits wire feeder.
   final heavy = desc.build([
     "spanX" => Number(2200.0, "length"),
     "torchAmpRating" => Number(450.0, "current"),
@@ -195,8 +212,10 @@ function findBomLine(bom:Array<BomLine>, partNumber:String):Null<BomLine> {
   Expect.equal(heavy.findings.length, 1);
   Expect.equal(heavy.findings[0].code, "gantry-welder.wire-feed.long-conduit");
   Expect.equal(heavy.findings[0].severity, Warning);
-  final heavySpec = heavy.facet("machinekit.welder-spec");
-  Expect.that(heavySpec != null && heavySpec.fields.get("cooling")?.match(Text("water-cooled")) == true);
+  Expect.that(heavy.facet("machinekit.welder-spec")?.fields?.get("cooling") == Value.Text("water-cooled"));
+  final heavyWelding = WeldingFacet.allFrom(heavy).unwrap();
+  Expect.equal(heavyWelding.length, 1);
+  Expect.that(heavyWelding[0].role.match(ArcTorch(_, _, _, _, _)));
 
   // Deterministic hash & generator drift detection without version bump.
   final repeat = GantryWelderBlueprint.descriptor().build(new Map()).unwrap();

@@ -4,12 +4,21 @@ import componentkit.ComponentDescriptor;
 import componentkit.ComponentDiagnostic;
 import componentkit.ComponentRegistry;
 import machinekit.component.ServoBlueprint;
+import machinekit.facets.BoltedFaceFacet;
+import machinekit.facets.MotorDriveFacet;
 import std.document.Document;
 import std.expression.Context;
 import std.expression.Value;
 import std.test.Expect;
 import std.test.TestCase;
 import std.test.TestRun;
+import std.units.AngularVelocity;
+import std.units.Current;
+import std.units.Length;
+import std.units.Mass;
+import std.units.Power;
+import std.units.Torque;
+import std.units.Voltage;
 
 function servoUnits():Context {
   final ctx = new Context();
@@ -207,13 +216,13 @@ function servoUnits():Context {
     }
   }
 
-  // Facets: motor-rating, purchasing, material
+  // Facets: typed MotorDriveFacet, BoltedFaceFacet, purchasing, material
   final rating = nominal.facet("machinekit.motor-rating");
   Expect.that(rating != null);
   if (rating != null) {
-    Expect.that(rating.fields.get("power")?.match(Number(400.0, "power")) == true);
-    Expect.that(rating.fields.get("maxRpm")?.match(Number(5000.0, "angular-velocity")) == true);
-    Expect.that(rating.fields.get("brake")?.match(Boolean(false)) == true);
+    Expect.that(rating.fields.get("power") == Value.Number(400.0, "power"));
+    Expect.that(rating.fields.get("maxRpm") == Value.Number(5000.0, "angular-velocity"));
+    Expect.that(rating.fields.get("brake") == Value.Boolean(false));
     switch rating.fields.get("ratedTorque") {
       case Number(t, dim):
         Expect.equal(dim, "torque");
@@ -221,6 +230,37 @@ function servoUnits():Context {
       default:
         Expect.that(false);
     }
+  }
+
+  final motorDrive = ServoBlueprint.motorDrive(nominal).unwrap();
+  Expect.that(motorDrive != null);
+  if (motorDrive != null) {
+    Expect.equal(motorDrive.series, "60mm");
+    Expect.that(motorDrive.power.approxEqual(Power.watts(400.0), Power.watts(0.01)));
+    Expect.that(motorDrive.ratedTorque.approxEqual(ServoBlueprint.ratedTorque(Power.watts(400.0),
+      AngularVelocity.rpm(3000.0)), Torque.nm(0.01)));
+    Expect.that(motorDrive.peakTorque.approxEqual(ServoBlueprint.peakTorque(Power.watts(400.0),
+      AngularVelocity.rpm(3000.0)), Torque.nm(0.01)));
+    Expect.that(motorDrive.busVoltage != null
+      && motorDrive.busVoltage.approxEqual(Voltage.volts(230.0), Voltage.volts(0.01)));
+    Expect.that(motorDrive.ratedCurrent != null
+      && motorDrive.ratedCurrent.approxEqual(ServoBlueprint.ratedCurrent(Power.watts(400.0), Voltage.volts(230.0)),
+      Current.amps(0.01)));
+  }
+
+  final boltedFaces = BoltedFaceFacet.allFrom(nominal).unwrap();
+  Expect.equal(boltedFaces.length, 1);
+  Expect.equal(boltedFaces[0].id, "flange");
+  Expect.equal(boltedFaces[0].holes?.length ?? 0, 4);
+  Expect.equal(boltedFaces[0].portName ?? "", "flange");
+
+  // Typed std.units sizing helpers
+  final row60 = ServoBlueprint.frame("60mm");
+  Expect.that(row60 != null);
+  if (row60 != null) {
+    Expect.that(ServoBlueprint.bodyLength(row60, Power.watts(400.0)).approxEqual(Length.mm(88.0), Length.mm(1e-3)));
+    Expect.that(ServoBlueprint.estimatedMass(row60, false).approxEqual(Mass.kg(1.45), Mass.kg(1e-4)));
+    Expect.that(ServoBlueprint.estimatedMass(row60, true).approxEqual(Mass.kg(1.90), Mass.kg(1e-4)));
   }
 
   final purchasing = nominal.facet("machinekit.purchasing");
@@ -323,6 +363,6 @@ function main():Int {
       buildEmitsFeatureGraphPortsFacetsAndFindingsWithoutCadKernel),
     new TestCase("generatorGeometryChangeUpdatesBlueprintHashWithoutVersionBump",
       generatorGeometryChangeUpdatesBlueprintHashWithoutVersionBump)
-  ].concat(XyzStageBlueprintTests.cases());
+  ].concat(XyzStageBlueprintTests.cases()).concat(MachineKitFacetsTests.cases());
   return TestRun.run(all);
 }

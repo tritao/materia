@@ -139,8 +139,7 @@ class PrototypeGateTests {
     final lugBp = evaluated.blueprint("c1");
     Expect.that(lugBp != null);
     if (lugBp != null) {
-      final bp:Blueprint = lugBp;
-      final compiled = BlueprintCompiler.compile(bp, resolver).unwrap();
+      final compiled = BlueprintCompiler.compile(lugBp, resolver).unwrap();
       defer compiled.close();
       Expect.that(compiled.part.volume() > 72.0 * 36.0 * 12.0 * 0.99);
       Expect.that(compiled.port("base") != null);
@@ -152,29 +151,27 @@ class PrototypeGateTests {
     final bearingBp = evaluated.blueprint("c2");
     Expect.that(bearingBp != null);
     if (bearingBp != null) {
-      final bp:Blueprint = bearingBp;
-      final compiled = BlueprintCompiler.compile(bp, resolver).unwrap();
+      final compiled = BlueprintCompiler.compile(bearingBp, resolver).unwrap();
       defer compiled.close();
       Expect.that(compiled.part.volume() > 10000.0);
       final bore = compiled.port("inner_bore");
       Expect.that(bore != null);
       if (bore != null) Expect.that(Math.abs(bore.frame.z - 7.0) < 0.1);
-      Expect.that(bp.facet("machinekit.purchasing") != null);
+      Expect.that(bearingBp.facet("machinekit.purchasing") != null);
     }
 
     final servoBp = evaluated.blueprint("c3");
     Expect.that(servoBp != null);
     if (servoBp != null) {
-      final bp:Blueprint = servoBp;
-      final compiled = BlueprintCompiler.compile(bp, resolver).unwrap();
+      final compiled = BlueprintCompiler.compile(servoBp, resolver).unwrap();
       defer compiled.close();
       Expect.that(compiled.part.volume() > 100000.0);
       Expect.that(compiled.port("flange") != null);
       final shaft = compiled.port("shaft");
       Expect.that(shaft != null);
       if (shaft != null) Expect.that(Math.abs(shaft.frame.z - 30.0) < 0.1);
-      Expect.that(bp.facet("machinekit.motor-rating") != null);
-      Expect.that(bp.facet("machinekit.purchasing") != null);
+      Expect.that(servoBp.facet("machinekit.motor-rating") != null);
+      Expect.that(servoBp.facet("machinekit.purchasing") != null);
     }
 
     // Window at 150 mm vs 400 mm walls: identical schedule facet, distinct Blueprint hashes & distinct B-rep solids
@@ -182,11 +179,9 @@ class PrototypeGateTests {
     final win400Bp = evaluated.blueprint("c5");
     Expect.that(win150Bp != null && win400Bp != null);
     if (win150Bp != null && win400Bp != null) {
-      final w150:Blueprint = win150Bp;
-      final w400:Blueprint = win400Bp;
-      Expect.that(w150.hash() != w400.hash());
-      final c150 = BlueprintCompiler.compile(w150, resolver).unwrap();
-      final c400 = BlueprintCompiler.compile(w400, resolver).unwrap();
+      Expect.that(win150Bp.hash() != win400Bp.hash());
+      final c150 = BlueprintCompiler.compile(win150Bp, resolver).unwrap();
+      final c400 = BlueprintCompiler.compile(win400Bp, resolver).unwrap();
       defer c150.close();
       defer c400.close();
       Expect.that(c150.part.volume() > 0.0 && c400.part.volume() > 0.0);
