@@ -323,9 +323,9 @@ function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelK
   Expect.equal(countKind(ElectricalCabinetBlueprint.ID), 3);
   Expect.equal(countKind(HvacUnitBlueprint.ID), 2);
   Expect.equal(countKind(SanitaryFixtureBlueprint.ID), 5);
-  Expect.equal(countKind(KitchenCabinetBlueprint.ID), 7);
+  Expect.equal(countKind(KitchenCabinetBlueprint.ID), 8);
   Expect.equal(countKind(ServiceFrameBlueprint.ID), 1);
-  Expect.equal(pins.length, 30);
+  Expect.equal(pins.length, 31);
 
   Expect.that(pins.exists(p -> p.id == "10/component/c_ac_liv"));
   Expect.that(pins.exists(p -> p.id == "10/component/c_ited_ati"));
@@ -336,7 +336,7 @@ function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelK
   Expect.equal(lockA, lockB);
   final cleanReport = KitLockfile.verifyPlan(plan, lockA).unwrap();
   Expect.that(cleanReport.clean);
-  Expect.equal(cleanReport.cleanEntries().length, 30);
+  Expect.equal(cleanReport.cleanEntries().length, 31);
 
   final mutated = loadT2WithSource(t2Embedded,
     t2PlanEmbedded.replace("value = 12000", "value = 18000"));
@@ -344,7 +344,7 @@ function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelK
   Expect.that(!drift.clean);
   Expect.equal(drift.drifted().length, 1);
   Expect.equal(drift.drifted()[0].id, "10/component/c_ac_liv");
-  Expect.equal(drift.cleanEntries().length, 29);
+  Expect.equal(drift.cleanEntries().length, 30);
 
   final upgraded = KitLockfile.upgradePlan(mutated, lockA).unwrap();
   Expect.equal(upgraded.updatedIds.length, 1);
@@ -365,7 +365,7 @@ function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelK
   ], revision: "t2-R1");
   final account = BlueprintBomBridge.fromPlan(plan, opts).unwrap();
   Expect.that(account.verifyComplete().isOk());
-  Expect.equal(account.items.length, 32);
+  Expect.equal(account.items.length, 33);
   Expect.equal((account.byPath("10/component/c_sf_bath") ?? throw new Exception("Missing c_sf_bath")).status,
     SupplyStatus.Supplied("LOT-PREFAB-SF"));
   Expect.equal((account.byPath("10/component/c_sf_bath/basin") ?? throw new Exception("Missing basin")).status,
@@ -373,7 +373,7 @@ function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelK
   Expect.equal((account.byPath("10/component/c_sf_bath/wc") ?? throw new Exception("Missing wc")).status,
     SupplyStatus.Included("LOT-PREFAB-SF"));
   approx(account.total("un", QuantityBasis.Net), 12.0);
-  approx(account.total("ea", QuantityBasis.Net), 18.0);
+  approx(account.total("ea", QuantityBasis.Net), 19.0);
 }
 
 @:test function canonicalHouseZPurlinRoofClearsGirdersWithZeroClashes():Void {
