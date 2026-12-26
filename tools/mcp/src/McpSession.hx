@@ -7,6 +7,7 @@ import cadkit.commands.CadCommandHandler;
 import cadkit.commands.CadCommandService.CadCommandError;
 import cadkit.commands.CadCommandService.cadCommands;
 import cadkit.parametric.Document;
+import cadkit.parametric.DocumentHxon;
 import cnckit.commands.CncCommandHandler;
 import cnckit.commands.CncCommandService.cncCommands;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
@@ -47,8 +48,8 @@ class McpSession implements std.Disposable {
    * files that `plan` was composed from, if any, and `projectVariant` the one of `project`.
    */
   public function new(?project:ProjectDocument, ?part:Document, ?plan:Plan, ?variant:DocumentVariant,
-      ?projectVariant:DocumentVariant) {
-    cad = new CadCommandHandler(part);
+      ?projectVariant:DocumentVariant, ?hxonPart:DocumentHxon) {
+    cad = new CadCommandHandler(part, hxonPart);
     arch = new ArchCommandHandler(plan, variant == null ? null : new VariantFiles(variant).text);
     this.project = new ProjectCommandHandler(project, new OpenDocuments(cad, arch, cnc),
       projectVariant == null ? null : new VariantFiles(projectVariant).text);

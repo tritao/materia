@@ -215,7 +215,7 @@ function height(server:McpProtocol, occurrence:String):Float
   Expect.equal(refusal(server, "cad.save_document", '{"path":"$path"}'), "file_exists");
   _ = call(server, "arch.resize_room", '{"room":"a0","side":"East","target":4500}');
   _ = call(server, "arch.save_plan", '{"path":"$building"}');
-  final again = new McpSession(null, openPart(path).unwrap(), openPlan(building).unwrap()?.plan);
+  final again = new McpSession(null, openPart(path).unwrap()?.document, openPlan(building).unwrap()?.plan);
   defer again.dispose();
   Expect.near(width(again.protocol()), 50, 1e-4);
   Expect.that((call(again.protocol(), "arch.read_hxon").field("source")?.asText() ?? "")
@@ -457,6 +457,101 @@ function progressThenAnswer(messages:Array<JsonValue>, token:String, total:Float
   final step = tools?.asList()?.find(tool -> tool.field("name")?.asText() == "simulation.step");
   Expect.equal([for (field in step?.field("inputSchema")?.field("properties")?.asObject() ?? JsonObject.of([]))
     field.name].join(","), "ticks");
+}
+
+@:test function cadHxonTopologyManifoldStlSheetAndSvgOverMcp():Void {
+  final directory = TempDir.create().unwrap();
+  defer directory.dispose();
+  final session = new McpSession();
+  defer session.dispose();
+  final server = session.protocol();
+
+  // 1. Open a `.part.hxon` parametric part with exported params, datum plane, and hole.
+  final plateSource = 'part "Adapter Plate" #ap1 {\n'
+    + '  length_unit = "mm"\n'
+    + '  // Keep mounting hole centered.\n'
+    + '  param "width" #p1 { export = true value = 60mm }\n'
+    + '  datumPlane "Top Offset" #dp1 { mode = "offset" base = "XY" offset = 10mm }\n'
+    + '  block "Plate" #b1 { x = param.width.value y = 40mm z = 10mm }\n'
+    + '  hole "Center Bore" #h1 { target = #b1 style = "plain" mode = "through-all" x = 0mm y = 0mm diameter = 12mm }\n'
+    + '}\n';
+  final opened = call(server, "cad.open_hxon", '{"source":${Json.print(Text(plateSource))}}');
+  Expect.equal(opened.field("partLabel")?.asText() ?? "", "Adapter Plate");
+  Expect.equal(opened.field("timeline")?.asList()?.length ?? 0, 2);
+  Expect.equal(opened.field("params")?.asList()?.length ?? 0, 1);
+  Expect.equal(opened.field("datumPlanes")?.asList()?.length ?? 0, 1);
+
+  // 2. Edit `#p1.value` preserving comments/formulas, verify bounds + undo/redo + atomic rollback on invalid edit.
+  _ = call(server, "cad.edit_hxon_field", '{"blockId":"p1","field":"value","expression":"80mm"}');
+  Expect.near(call(server, "cad.measure_bounds").field("size")?.field("x")?.asNumber() ?? 0.0, 80.0, 1e-4);
+  final updatedSrc = call(server, "cad.read_hxon").field("source")?.asText() ?? "";
+  Expect.that(updatedSrc.contains("// Keep mounting hole centered.") && updatedSrc.contains("80mm"));
+  // Invalid edit rolls back cleanly without changing the open part.
+  Expect.equal(refusal(server, "cad.edit_hxon_field", '{"blockId":"p1","field":"value","expression":"-5mm"}'),
+    "recompute_failed");
+  Expect.near(call(server, "cad.measure_bounds").field("size")?.field("x")?.asNumber() ?? 0.0, 80.0, 1e-4);
+  // Undo / redo step cleanly across `.part.hxon` edits.
+  _ = call(server, "cad.undo");
+  Expect.near(call(server, "cad.measure_bounds").field("size")?.field("x")?.asNumber() ?? 0.0, 60.0, 1e-4);
+  _ = call(server, "cad.redo");
+  Expect.near(call(server, "cad.measure_bounds").field("size")?.field("x")?.asNumber() ?? 0.0, 80.0, 1e-4);
+
+  // 3. Topology inspection reports persistent face/edge names, cylindrical bore face, and areas/lengths.
+  final topo = call(server, "cad.inspect_topology", '{"maxFaces":32,"maxEdges":64}');
+  Expect.equal(topo.field("solidCount")?.asInteger()?.toInt() ?? 0, 1);
+  Expect.that((topo.field("faceCount")?.asInteger()?.toInt() ?? 0) >= 7);
+  final faces = topo.field("faces")?.asList() ?? [];
+  Expect.that(faces.exists(f -> f.field("surface")?.asText() == "cylinder"));
+
+  // 4. Manifold fast-preview parity check passes with < 1% relative volume error.
+  final fast = call(server, "cad.check_fast_preview", '{"circularSegments":64}');
+  Expect.that(fast.field("lowered")?.asBool() == true);
+  Expect.that(fast.field("watertight")?.asBool() == true);
+  Expect.that((fast.field("triangleCount")?.asInteger()?.toInt() ?? 0) > 0);
+  Expect.that((fast.field("relativeVolumeError")?.asNumber() ?? 1.0) < 0.01);
+
+  // 5. Binary STL export + headless 4-view orthographic SVG preview + `.part.hxon` save/reopen via `openPart`.
+  final stlPath = '${directory.path}/plate.stl';
+  _ = call(server, "cad.export_stl", '{"path":"$stlPath"}');
+  final stlBytes = Files.read(stlPath).unwrap();
+  Expect.that(stlBytes.length > 84 && ((stlBytes.length - 84) % 50) == 0);
+  final svgOut = call(server, "cad.render_views_svg", '{"width":640,"height":480}');
+  final svgText = svgOut.field("svg")?.asText() ?? "";
+  Expect.that(svgText.startsWith("<svg") && svgText.contains("Isometric") && svgText.contains("</svg>"));
+  Expect.that((svgOut.field("edgeCount")?.asInteger()?.toInt() ?? 0) > 0);
+
+  final hxonPath = '${directory.path}/plate.part.hxon';
+  _ = call(server, "cad.save_document", '{"path":"$hxonPath"}');
+  final reopenedPart = openPart(hxonPath).unwrap();
+  final reopenedSession = new McpSession(null, reopenedPart?.document, null, null, null, reopenedPart?.hxon);
+  defer reopenedSession.dispose();
+  Expect.near(call(reopenedSession.protocol(), "cad.measure_bounds").field("size")?.field("x")?.asNumber() ?? 0.0,
+    80.0, 1e-4);
+
+  // 6. Sheet-metal `.part.hxon` inspection & flat DXF/SVG export.
+  final sheetSource = 'part "Bracket" #sh0 {\n'
+    + '  length_unit = "mm"\n'
+    + '  constrained "Base" #s1 {\n'
+    + '    plane = "XY"\n'
+    + '    point #p1 { x = -40mm y = -25mm }\n'
+    + '    point #p2 { x = 40mm y = -25mm }\n'
+    + '    point #p3 { x = 40mm y = 25mm }\n'
+    + '    point #p4 { x = -40mm y = 25mm }\n'
+    + '    line #l1 { start = "p1" end = "p2" }\n'
+    + '    line #l2 { start = "p2" end = "p3" }\n'
+    + '    line #l3 { start = "p3" end = "p4" }\n'
+    + '    line #l4 { start = "p4" end = "p1" }\n'
+    + '  }\n'
+    + '  sheetBase "Wall" #sb1 { source = #s1 material = "steel.mild" thickness = 2mm k_factor = 0.4 }\n'
+    + '}\n';
+  final sheetInfo = call(server, "cad.open_hxon", '{"source":${Json.print(Text(sheetSource))}}');
+  Expect.that(sheetInfo.field("isSheetMetal")?.asBool() == true);
+  final dxfPath = '${directory.path}/bracket.dxf';
+  final flatSvgPath = '${directory.path}/bracket.svg';
+  _ = call(server, "cad.export_sheet_flat", '{"path":"$dxfPath"}');
+  _ = call(server, "cad.export_sheet_flat", '{"path":"$flatSvgPath"}');
+  Expect.that(Files.readText(dxfPath).unwrap().contains("SECTION"));
+  Expect.that(Files.readText(flatSvgPath).unwrap().contains("<svg"));
 }
 
 @:test function servingEndsWhenProgressCannotBeWritten():Void {

@@ -6,7 +6,7 @@ Offers the commands of these services to an MCP client over standard input and o
 | --- | --- | --- |
 | `project.*` | `materia.commands.ProjectCommandService` | `project.read_assembly_hxon`, `project.save` |
 | `arch.*` | `archkit.ArchCommandService` | `arch.read_hxon`, `arch.save_plan` |
-| `cad.*` | `cadkit.commands.CadCommandService` | `cad.read_document`, `cad.save_document`, `cad.export_step` |
+| `cad.*` | `cadkit.commands.CadCommandService` | `cad.read_hxon`, `cad.inspect_hxon`, `cad.inspect_topology`, `cad.check_fast_preview`, `cad.render_views_svg`, `cad.save_document`, `cad.export_step`, `cad.export_stl`, `cad.export_sheet_flat` |
 | `assembly.*` | `cadkit.commands.AssemblyCommandService` | `assembly.read_definition`, `project.save` |
 | `cnc.*` | `cnckit.commands.CncCommandService` | `cnc.read_gcode`, `cnc.save_gcode` |
 | `stock.*` | `stockkit.commands.StockCommandService` | `stock.inspect` |

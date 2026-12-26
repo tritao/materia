@@ -3,6 +3,7 @@ import archkit.Plan;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.DocumentCodecError.DocumentCodecErrors;
+import cadkit.parametric.DocumentHxon;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyDefinitionError.AssemblyDefinitionErrors;
 import materia.commands.McpProtocol;
@@ -86,10 +87,18 @@ function openPlan(building:Null<String>):Result<Null<OpenedPlan>, String> {
     null));
 }
 
-function openPart(part:Null<String>):Result<Null<Document>, String> {
+struct OpenedPart {
+  public final document:Null<Document>;
+  public final hxon:Null<DocumentHxon>;
+}
+
+function openPart(part:Null<String>):Result<Null<OpenedPart>, String> {
   if (part == null) return Ok(null);
   final source = try Files.readText(part).mapErr(error -> 'Cannot read $part: $error');
-  return Ok(try DocumentCodec.tryDecode(source).mapErr(DocumentCodecErrors.format));
+  if (part.endsWith(".hxon")) {
+    return Ok(OpenedPart(null, try DocumentHxon.parse(source)));
+  }
+  return Ok(OpenedPart(try DocumentCodec.tryDecode(source).mapErr(DocumentCodecErrors.format), null));
 }
 
 function run():Result<Void, String> {
@@ -98,7 +107,7 @@ function run():Result<Void, String> {
     .option("project",
     "Open a scene artifact (.mtrg), an .assembly.hxon file or a variant of one, or an .assembly.json definition")
     .option("building", "Open a building .hxon file, or a variant of one")
-    .option("part", "Open the JSON of a parametric CAD document");
+    .option("part", "Open a .part.hxon parametric part or legacy CadKit JSON document");
   final given = switch arguments.parse(Environment.arguments()) {
     case Ok(parsed): parsed;
     case Err(HelpRequested):
@@ -107,8 +116,9 @@ function run():Result<Void, String> {
     case Err(error): return Err('$error\n\n${arguments.help()}');
   };
   final project = try openProject(given.value("project")), plan = try openPlan(given.value("building"));
-  final session = new McpSession(project?.document, try openPart(given.value("part")), plan?.plan, plan?.variant,
-    project?.variant);
+  final openedPart = try openPart(given.value("part"));
+  final session = new McpSession(project?.document, openedPart?.document, plan?.plan, plan?.variant,
+    project?.variant, openedPart?.hxon);
   defer session.dispose();
   Stdio.setBinary();
   return serve(session.protocol(), Stdio.stdin(), Stdio.stdout()).mapErr(error -> '$error');
