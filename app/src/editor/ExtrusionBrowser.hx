@@ -55,71 +55,64 @@ class ExtrusionBrowser implements Observable {
   public function new() entries = ExtrusionLibrary.search();
 
   static function isUnsignedDecimal(text:String, allowExponent:Bool):Bool {
-    if (text.length == 0) return false;
-    var index = 0, digits = 0;
-    while (index < text.length) {
-      var code = text.charCodeAt(index);
+    if (text == "") return false;
+    var cursor = new std.text.TextCursor(text), digits = 0;
+    while (!cursor.atEnd()) {
+      var code = cursor.peek();
       if (code >= "0".code && code <= "9".code) {
         digits++;
-        index++;
+        cursor.advance();
       } else break;
     }
-    if (index < text.length && text.charCodeAt(index) == ".".code) {
-      index++;
-      while (index < text.length) {
-        var code = text.charCodeAt(index);
+    if (cursor.skip(".".code)) {
+      while (!cursor.atEnd()) {
+        var code = cursor.peek();
         if (code >= "0".code && code <= "9".code) {
           digits++;
-          index++;
+          cursor.advance();
         } else break;
       }
     }
     if (digits == 0) return false;
-    if (index == text.length) return true;
+    if (cursor.atEnd()) return true;
     if (!allowExponent) return false;
-    var exp = text.charCodeAt(index);
+    var exp = cursor.advance();
     if (exp != "e".code && exp != "E".code) return false;
-    index++;
-    if (index < text.length) {
-      var sign = text.charCodeAt(index);
-      if (sign == "+".code || sign == "-".code) index++;
+    if (!cursor.atEnd()) {
+      var sign = cursor.peek();
+      if (sign == "+".code || sign == "-".code) cursor.advance();
     }
     var expDigits = 0;
-    while (index < text.length) {
-      var code = text.charCodeAt(index);
-      if (code >= "0".code && code <= "9".code) {
-        expDigits++;
-        index++;
-      } else return false;
+    while (!cursor.atEnd()) {
+      var code = cursor.advance();
+      if (code >= "0".code && code <= "9".code) expDigits++;
+      else return false;
     }
     return expDigits > 0;
   }
 
   static function isUnsignedInteger(text:String):Bool {
-    if (text.length == 0) return false;
-    for (i in 0...text.length) {
-      var code = text.charCodeAt(i);
-      if (code < "0".code || code > "9".code) return false;
-    }
+    if (text == "") return false;
+    for (code in text.codePoints()) if (code < "0".code || code > "9".code) return false;
     return true;
   }
 
   static function splitWords(text:String):Array<String> {
     var trimmed = text.trim().toLowerCase();
-    if (trimmed.length == 0) return [];
+    if (trimmed == "") return [];
     var result:Array<String> = [];
-    var start = -1;
-    for (i in 0...trimmed.length) {
-      var code = trimmed.charCodeAt(i);
+    var start:Null<std.text.TextIndex> = null;
+    for (idx in trimmed.indices()) {
+      var code = trimmed.codePointAt(idx);
       var space = code == 32 || code == 9 || code == 10 || code == 13;
       if (space) {
-        if (start >= 0) {
-          result.push(trimmed.substring(start, i));
-          start = -1;
+        if (start != null) {
+          result.push(trimmed.slice(start, idx));
+          start = null;
         }
-      } else if (start < 0) start = i;
+      } else if (start == null) start = idx;
     }
-    if (start >= 0) result.push(trimmed.substring(start));
+    if (start != null) result.push(trimmed.slice(start));
     return result;
   }
 
@@ -190,34 +183,46 @@ class ExtrusionBrowser implements Observable {
 
   /** `query` with sizes such as "20 × 40", "20 X 40" and "20*40" written "20x40", as the catalog's titles have them. */
   static function compactDimensions(query:String):String {
-    var result = "", index = 0;
-    while (index < query.length) {
+    var result = "", index = query.startIndex(), end = query.endIndex();
+    while (index.isBefore(end)) {
       var next = afterDimensionSign(query, index);
-      result += next < 0 ? query.charAt(index) : "x";
-      index = next < 0 ? index + 1 : next;
+      if (next == null) {
+        var step = query.indexAfter(index);
+        result += query.slice(index, step);
+        index = step;
+      } else {
+        result += "x";
+        index = next;
+      }
     }
     return result;
   }
 
-  /** Where the second number starts when only a multiplication sign and spaces part it from one ending at `start`, or -1. */
-  static function afterDimensionSign(text:String, start:Int):Int {
-    if (start == 0 || !isDigit(text, start - 1)) return -1;
-    var index = start;
-    while (index < text.length && text.charAt(index) == " ") index++;
-    if (index == text.length || "×xX*".indexOf(text.charAt(index)) < 0) return -1;
-    index++;
-    while (index < text.length && text.charAt(index) == " ") index++;
-    return isDigit(text, index) ? index : -1;
+  /** Where the second number starts when only a multiplication sign and spaces part it from one ending at `start`, or null. */
+  static function afterDimensionSign(text:String, start:std.text.TextIndex):Null<std.text.TextIndex> {
+    if (start.equals(text.startIndex()) || !isDigitAt(text, text.indexBefore(start))) return null;
+    var index = start, end = text.endIndex();
+    while (index.isBefore(end) && text.codePointAt(index) == " ".code) index = text.indexAfter(index);
+    if (!index.isBefore(end)) return null;
+    var sign = text.codePointAt(index);
+    if (sign != "×".code && sign != "x".code && sign != "X".code && sign != "*".code) return null;
+    index = text.indexAfter(index);
+    while (index.isBefore(end) && text.codePointAt(index) == " ".code) index = text.indexAfter(index);
+    return isDigitAt(text, index) ? index : null;
   }
 
-  static function isDigit(text:String, index:Int):Bool
-    return index < text.length && "0123456789".indexOf(text.charAt(index)) >= 0;
+  static function isDigitAt(text:String, index:std.text.TextIndex):Bool {
+    if (!index.isBefore(text.endIndex())) return false;
+    var code = text.codePointAt(index);
+    return code >= "0".code && code <= "9".code;
+  }
 
   function matches(entry:ExtrusionLibraryEntry, words:Array<String>):Bool {
     if (series != "" && entry.series != series || kind != "" && entry.kind != kind) return false;
-    var text = (entry.id + " " + entry.title + " " + (entry.series.charAt(0) == "I" ? "Type-I" : "Type-B")
-      + " slot " + entry.series.substr(1)).toLowerCase();
-    for (word in words) if (text.indexOf(word) < 0) return false;
+    var slot = entry.series == "" ? "" : entry.series.slice(entry.series.indexAfter(entry.series.startIndex()));
+    var text = (entry.id + " " + entry.title + " " + (entry.series.startsWith("I") ? "Type-I" : "Type-B")
+      + " slot " + slot).toLowerCase();
+    for (word in words) if (!text.contains(word)) return false;
     return true;
   }
 
@@ -259,7 +264,8 @@ class ExtrusionBrowser implements Observable {
       {suffix: "m", scale: 1000.0},
       {suffix: "in", scale: 25.4}
     ]) if (text.endsWith(unit.suffix)) {
-      text = text.substring(0, text.length - unit.suffix.length).trim();
+      text = text.slice(text.startIndex(),
+        text.utf8Bytes().textIndex(text.byteLength() - unit.suffix.byteLength())).trim();
       scale = unit.scale;
       break;
     }

@@ -258,7 +258,7 @@ private class SheetCanvas implements Stateful<SheetState> {
   }
 
   static function color(hex:String):Color {
-    final n = Int.parse(hex.substr(1), 16).unwrapOr(0);
+    final n = Int.parse(hex.removePrefix("#"), 16).unwrapOr(0);
     return Color.fromBytes(n >> 16, (n >> 8) & 255, n & 255);
   }
 

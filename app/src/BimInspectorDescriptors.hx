@@ -252,8 +252,11 @@ class BimInspectorDescriptors {
 
   /** An identifier in words ("frameThickness" as "frame thickness"). A schema key such as "bim.class" stays as written. */
   static function fieldLabel(name:String):String {
-    final first = name.charAt(0);
-    return name.contains(".") || first == first.toUpperCase() ? name : first + OpeningFields.label(name).substr(1);
+    if (name == "") return name;
+    final first = name.slice(name.startIndex(), name.indexAfter(name.startIndex()));
+    if (name.contains(".") || first == first.toUpperCase()) return name;
+    final label = OpeningFields.label(name);
+    return label == "" ? first : first + label.slice(label.indexAfter(label.startIndex()));
   }
 
   private static function propertyDescriptor(prefix:String,

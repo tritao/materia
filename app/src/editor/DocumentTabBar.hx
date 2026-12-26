@@ -203,8 +203,8 @@ class DocumentTabBar {
   /** A path with the home folder written as "~". */
   public static function compactPath(path:String):String {
     var home = #if wasm (null:Null<String>) #else std.process.Environment.variable("HOME") #end;
-    if (home != null && home.length > 1 && path.startsWith(home + "/"))
-      return "~" + path.substr(home.length);
+    if (home != null && home.codePointCount() > 1 && path.startsWith(home + "/"))
+      return "~" + path.removePrefix(home);
     return path;
   }
 }

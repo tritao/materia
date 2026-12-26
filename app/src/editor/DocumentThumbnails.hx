@@ -57,7 +57,7 @@ class DocumentThumbnails implements Observable {
   /** The file that holds the picture of the document at `path`, the same for every path that names the document. */
   public function fileFor(path:String):Null<String> {
     var root = directory;
-    if (root == null || path.length == 0) return null;
+    if (root == null || path == "") return null;
     var known = files.get(path);
     if (known != null) return known;
     var canonical = switch Files.canonical(path) {

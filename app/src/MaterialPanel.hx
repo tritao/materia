@@ -124,10 +124,9 @@ class MaterialPanel implements Observable {
     final value = density.trim().replace(",", ".");
     if (value == "") return null;
     var dots = 0;
-    for (i in 0...value.length) {
-      final ch = value.charAt(i);
-      if (ch == ".") dots++;
-      if (dots > 1 || "0123456789.".indexOf(ch) < 0) return null;
+    for (code in value.codePoints()) {
+      if (code == ".".code) dots++;
+      if (dots > 1 || !(code == ".".code || (code >= "0".code && code <= "9".code))) return null;
     }
     final result = Float.parse(value).unwrapOr(Math.NaN);
     return Math.isFinite(result) && result > 0 ? result : null;

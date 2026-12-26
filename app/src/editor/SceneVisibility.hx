@@ -107,8 +107,8 @@ typedef VisibilityState = {
     }
     var bytes = 128;
     for (states in [before, after]) for (state in states) {
-      bytes += 64 + state.id.length * 2;
-      for (key in state.hiddenBy) bytes += 16 + key.length * 2;
+      bytes += 64 + state.id.byteLength();
+      for (key in state.hiddenBy) bytes += 16 + key.byteLength();
     }
     return scene.document.apply(new EditOperation(label,
       () -> apply(scene, after),

@@ -59,8 +59,15 @@ class DrawingSurface implements Disposable {
     layout.setColor(color);
     var metrics = layout.measure();
     if (metrics.width > max && max >= 24) {
-      final count = (text.length * (max - 12) / metrics.width).toInt();
-      layout.setText(text.substr(0, count) + "…");
+      final count = (text.codePointCount() * (max - 12) / metrics.width).toInt();
+      var end = text.startIndex();
+      final stop = text.endIndex();
+      var remaining = count;
+      while (remaining > 0 && end.isBefore(stop)) {
+        end = text.indexAfter(end);
+        remaining--;
+      }
+      layout.setText(text.slice(text.startIndex(), end) + "…");
       metrics = layout.measure();
     }
     if (metrics.width <= max) canvas.drawText(layout, cx - metrics.width / 2, cy - metrics.height / 2);
@@ -129,7 +136,7 @@ class DrawingSurface implements Disposable {
     }
     canvas.strokeTransient(path.build(), ink, 1);
     if (text == "" || span < 28) return;
-    final gap = Math.min(span - (chain ? 4 : 12), 14 + text.length * 8);
+    final gap = Math.min(span - (chain ? 4 : 12), 14 + text.codePointCount() * 8);
     canvas.fillRect(new Rect((span - gap) / 2, -9, gap, 18), paper);
     label(canvas, fonts, text, span / 2, 0, gap, ink, span >= 52 ? 13 : span >= 42 ? 11 : 10);
   }

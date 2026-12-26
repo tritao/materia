@@ -259,7 +259,7 @@ class SketchEditController implements Observable {
   public function setTool(action:String):Bool {
     var current = editor();
     if (current == null) return false;
-    if (!action.startsWith("tool:") || !supportsTool(action.substr(5))) return false;
+    if (!action.startsWith("tool:") || !supportsTool(action.removePrefix("tool:"))) return false;
     final project = draft?.projectGeometry;
     var tool:Null<cadkit.sketch.edit.SketchTool>;
     try {
@@ -476,13 +476,14 @@ class SketchEditController implements Observable {
         if (pattern == null || points.length != 1) SketchActionResult.failure("Select one point to use as the center");
         else SketchArrays.setStep(current, argument, pattern.first(current.peek()).value, points[0]);
       case "pattern-count", "pattern-angle":
-        final split = argument.indexOf("=");
-        final id = argument.substr(0, split);
+        final split = argument.find("=");
+        final id = split == null ? "" : argument.slice(argument.startIndex(), split);
         final count = name == "pattern-count";
-        final input = DimensionInput.parse(argument.substr(split + 1),
+        final input = DimensionInput.parse(split == null ? argument : argument.slice(argument.indexAfter(split)),
           count ? ParameterKind.Count : ParameterKind.Angle,
           current.peek().units);
-        if (split < 1 || !input.ok) SketchActionResult.failure(input.error ?? "Enter a pattern value");
+        if (split == null || split.equals(argument.startIndex()) || !input.ok)
+          SketchActionResult.failure(input.error ?? "Enter a pattern value");
         else if (!count) SketchArrays.setStep(current, id, input.canonical);
         else if (input.canonical > 256) SketchActionResult.failure("Choose a total between 2 and 256");
         else SketchArrays.resize(current, id, input.canonical.toInt());
@@ -509,9 +510,10 @@ class SketchEditController implements Observable {
         current.toggleConstruction() ? SketchActionResult.success()
           : SketchActionResult.failure("select curves to make construction");
       case "dimension":
-        var split = argument.indexOf("=");
-        split < 0 ? SketchActionResult.failure("a dimension edit is id=value")
-          : SketchDimensions.setValue(current, argument.substr(0, split), argument.substr(split + 1));
+        var split = argument.find("=");
+        split == null ? SketchActionResult.failure("a dimension edit is id=value")
+          : SketchDimensions.setValue(current, argument.slice(argument.startIndex(), split),
+          argument.slice(argument.indexAfter(split)));
       default: SketchActionResult.failure("unknown sketch command: " + name);
     };
     message = sentence(result.message);
@@ -521,7 +523,11 @@ class SketchEditController implements Observable {
   }
 
   /** The sketch tools word their results as parts of a sentence; on screen one starts with a capital. */
-  static function sentence(text:String):String return text.charAt(0).toUpperCase() + text.substr(1);
+  static function sentence(text:String):String {
+    if (text == "") return "";
+    final next = text.indexAfter(text.startIndex());
+    return text.slice(text.startIndex(), next).toUpperCase() + text.slice(next);
+  }
 
   /** The draft changed: the viewport and the selection-dependent UI refresh. */
   public function changed():Void {

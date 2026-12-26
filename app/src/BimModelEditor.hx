@@ -46,7 +46,7 @@ class BimModelEditor implements Observable {
 
   /** Edits go through `applyEdit` into the project's history, which the main toolbar undoes and redoes. */
   public function new(key:String, model:BimDocument, ?projectDocument:EditorDocument, ?applyEdit:BimProjectEdit) {
-    if (key == null || key.length == 0 || model == null) throw "BIM editor requires a stable key and a document";
+    if (key == null || key == "" || model == null) throw "BIM editor requires a stable key and a document";
     this.key = key;
     this.model = model;
     this.applyEdit = applyEdit;

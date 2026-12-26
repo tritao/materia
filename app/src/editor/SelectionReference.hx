@@ -30,7 +30,7 @@ class SelectionReference {
   public static function copyText(reference:String, face:Null<PickedFace>):String {
     if (face == null) return reference;
     var lines = [reference, "Face: " + face.index];
-    if (face.name != null && face.name.length > 0) lines.push("Face name: " + singleLine(face.name));
+    if (face.name != null && face.name != "") lines.push("Face name: " + singleLine(face.name));
     var point = face.pointMm;
     if (point != null
       && point.length == 3) lines.push("Point: " + number(point[0]) + " " + number(point[1]) + " " + number(point[2])

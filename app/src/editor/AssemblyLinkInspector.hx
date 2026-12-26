@@ -29,7 +29,7 @@ class AssemblyLinkInspector {
   public static function selectedOwner(session:ProjectDocumentSession, project:RecipeProject,
       groupKey:String):Null<String> {
     final view = project.current;
-    if (groupKey.startsWith(GROUP_PREFIX)) return groupKey.substr(GROUP_PREFIX.length);
+    if (groupKey.startsWith(GROUP_PREFIX)) return groupKey.removePrefix(GROUP_PREFIX);
     final path = view.memberOf(session.scene.selectedId);
     final assembly = view.assembly;
     if (path == null || assembly == null) return null;
@@ -135,7 +135,9 @@ class AssemblyLinkInspector {
         write:(String, Float) -> Result<Bool, String>):Void {
       for (axis in LinkedAssemblyEdit.AXES) {
         final angle = ["roll", "pitch", "yaw"].contains(axis);
-        final title = (angle ? axis.charAt(0).toUpperCase() + axis.substr(1) : axis.toUpperCase())
+        final axisNext = axis == "" ? axis.startIndex() : axis.indexAfter(axis.startIndex());
+        final title = (angle ? axis.slice(axis.startIndex(),
+          axisNext).toUpperCase() + axis.slice(axisNext) : axis.toUpperCase())
           + (angle ? " (°)" : " (mm)");
         final value = read(axis);
         rows.push(new Keyed(prefix + axis + "-title",
@@ -157,7 +159,7 @@ class AssemblyLinkInspector {
     }
     // Pattern copies and nested parts have a path, but no block of their own.
     final restore = groupKey.startsWith(SUPPRESSED);
-    final part = restore ? groupKey.substr(SUPPRESSED.length) : view.memberOf(session.scene.selectedId);
+    final part = restore ? groupKey.removePrefix(SUPPRESSED) : view.memberOf(session.scene.selectedId);
     final placed = part == null ? null : source.document.byId(part);
     if (part != null && placed != null && placed.kind == "linkedPart"
       && LinkedPartSuppression.suppressed(source, part) == restore) {

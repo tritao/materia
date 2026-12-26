@@ -28,7 +28,7 @@ class SceneTreeReference {
       file = materia.project.LaunchPaths.normalize(file);
       var root = materia.project.LaunchPaths.normalize(std.fs.Files.workingDirectory().toString());
       if (!root.endsWith("/")) root += "/";
-      if (file.startsWith(root)) file = file.substr(root.length);
+      if (file.startsWith(root)) file = file.removePrefix(root);
     }
     return new SceneTreeReference(tree.itemName(key), key, tree.itemName(tree.assemblyKey()),
       [for (ancestor in tree.objectPath(key)) tree.itemName(ancestor)], file, variant);

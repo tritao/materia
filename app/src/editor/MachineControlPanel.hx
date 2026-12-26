@@ -72,12 +72,18 @@ import spatialkit.Radians;
       owner.invalidateView();
     }
   }
+  static function capitalize(text:String):String {
+    if (text == "") return "";
+    final next = text.indexAfter(text.startIndex());
+    return text.slice(text.startIndex(), next).toUpperCase() + text.slice(next);
+  }
+
   public static function rotaryTitle(id:String):String {
     var path = id.split("/"), leaf = path.pop();
     if (leaf == null) return "Rotation";
     var stem = leaf == "rotor-turn" && path.length > 0 ? path[path.length - 1] : leaf.replace("-turn", "");
     stem = stem.replace("-", " ").replace("_", " ");
-    var title = stem.substr(0, 1).toUpperCase() + stem.substr(1) + " rotation";
+    var title = capitalize(stem) + " rotation";
     var scope = leaf == "rotor-turn" ? path.slice(0, path.length - 1) : path;
     return scope.length == 0 ? title : scope.join(" / ") + " · " + title;
   }
@@ -87,7 +93,7 @@ import spatialkit.Radians;
     var path = id.split("/"), leaf = path.pop();
     if (leaf == null || leaf == "") return id;
     var name = leaf.replace("-", " ").replace("_", " ");
-    var title = name.substr(0, 1).toUpperCase() + name.substr(1);
+    var title = capitalize(name);
     return path.length == 0 ? title : path.join(" / ") + " · " + title;
   }
 
@@ -234,7 +240,7 @@ import spatialkit.Radians;
       var views:Array<Keyed> = [];
       for (mode in ["blank", "clamped", "finished"]) {
         var name = mode;
-        var button = new Button(name.substr(0, 1).toUpperCase() + name.substr(1), null, () -> {
+        var button = new Button(capitalize(name), null, () -> {
           app.simulation.stop();
           cup.inspectCup(name);
           if (viewport != null && viewport.sectionActive()) {

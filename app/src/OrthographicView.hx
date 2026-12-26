@@ -194,12 +194,15 @@ class OrthographicView implements Stateful<OrthographicState> {
     final left = gutter + 10.0, sample = 2 * DASH_PERIOD + DASH;
     final entries = [{text: "Existing", dashed: true}, {text: stage, dashed: false}];
     var longest = 0;
-    for (entry in entries) if (entry.text.length > longest) longest = entry.text.length;
+    for (entry in entries) {
+      final count = entry.text.codePointCount();
+      if (count > longest) longest = count;
+    }
     final box = sample + 24 + longest * 6.5;
     if (left + box > width) return;
     canvas.fillRect(new Rect(left, 8, box, 40), t.surfaceSunken);
     for (i in 0...entries.length) {
-      final entry = entries[i], y = 18.0 + i * 18, x = left + 6, room = entry.text.length * 6.5;
+      final entry = entries[i], y = 18.0 + i * 18, x = left + 6, room = entry.text.codePointCount() * 6.5;
       final path = new PathBuilder();
       if (entry.dashed) for (k in 0...3) path.moveTo(x + k * DASH_PERIOD, y).lineTo(x + k * DASH_PERIOD + DASH, y);
       else path.moveTo(x, y).lineTo(x + sample, y);

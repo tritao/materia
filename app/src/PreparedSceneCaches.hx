@@ -10,7 +10,7 @@ class PreparedSceneCaches {
   @:processWide("the page's cache, set once before its editor starts; read only on Wasm, on one thread")
   static var browser:Null<PreparedSceneCacheContext>;
   public static function configureBrowser(buildIdentity:String):Void {
-    if (buildIdentity == null || buildIdentity.length != 64) throw "Missing browser build identity";
+    if (buildIdentity == null || buildIdentity.byteLength() != 64) throw "Missing browser build identity";
     browser = {store: new FilePreparedSceneStore("/cache/materia/prepared-scenes"), buildIdentity: buildIdentity};
   }
   public static function current():Null<PreparedSceneCacheContext> {

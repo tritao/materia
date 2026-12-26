@@ -88,7 +88,7 @@ class Main {
 
   public static function restoreLiveState(state:String):Void {
     var editor = liveEditor;
-    if (editor != null && state.length > 0) editor.restoreLiveState(state);
+    if (editor != null && state != "") editor.restoreLiveState(state);
   }
 
   public static function clearLiveEditor():Void liveEditor = null;
@@ -586,7 +586,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     #end
     printerLink = new PrinterLink(hostContext == null ? null : hostContext.events);
     semanticRecordPath = recordPath;
-    workspacePath = workspaceFile == null || workspaceFile.length == 0 ? defaultWorkspacePath() : workspaceFile;
+    workspacePath = workspaceFile == null || workspaceFile == "" ? defaultWorkspacePath() : workspaceFile;
     preferences = AppPreferences.besideWorkspace(workspacePath);
     thumbnails = new app.editor.DocumentThumbnails(workspacePath);
     sceneCard.attach(preferences.store);
@@ -1830,7 +1830,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     return "build/reference-editor-workspace.json";
     #else
     var configured = std.process.Environment.variable("REFERENCE_EDITOR_WORKSPACE");
-    if (configured != null && configured.length > 0) return configured;
+    if (configured != null && configured != "") return configured;
     var directory = std.process.Environment.configurationDirectory();
     if (directory == null) throw "No home directory to keep the editor's workspace in; set REFERENCE_EDITOR_WORKSPACE";
     return directory.join("Materia/workspace.json").toString();
@@ -1848,12 +1848,12 @@ private class FileDockWorkspacePersistence implements DockWorkspacePersistence {
   }
 
   public function save(key:String, value:String):Void {
-    var slash = path.lastIndexOf("/");
-    var backslash = path.lastIndexOf("\\");
-    var separator = slash > backslash ? slash : backslash;
-    var directory = separator < 0 ? "" : path.substr(0, separator);
-    if (directory != null
-      && directory.length > 0
+    var slash = path.findLast("/");
+    var backslash = path.findLast("\\");
+    var separator = slash == null ? backslash : backslash == null ? slash : slash.isBefore(backslash)
+      ? backslash : slash;
+    var directory = separator == null ? "" : path.slice(path.startIndex(), separator);
+    if (directory != ""
       && !std.fs.Files.metadata(directory).isOk()) FileAccess.createDirectory(directory);
     var temporary = path + ".tmp";
     FileAccess.writeText(temporary, value);

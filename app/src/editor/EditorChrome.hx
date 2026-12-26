@@ -489,7 +489,15 @@ import robotkit.core.RobotStatus;
     return action;
   }
 
-  static function shortenLabel(value:String, maximum:Int):String return value.length <= maximum
-    ? value : value.substr(0,
-    maximum - 3) + "...";
+  static function shortenLabel(value:String, maximum:Int):String {
+    if (value.codePointCount() <= maximum) return value;
+    var end = value.startIndex();
+    final stop = value.endIndex();
+    var remaining = maximum - 3;
+    while (remaining > 0 && end.isBefore(stop)) {
+      end = value.indexAfter(end);
+      remaining--;
+    }
+    return value.slice(value.startIndex(), end) + "...";
+  }
 }

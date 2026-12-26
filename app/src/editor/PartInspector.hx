@@ -67,7 +67,11 @@ class PartInspector {
               case "included_angle": "Angle";
               case "length" if (node.kind == "radius"): "Radius";
               case "length" if (node.kind == "diameter"): "Diameter";
-              default: field.substr(0, 1).toUpperCase() + field.substr(1);
+              default:
+                if (field == "") "" else {
+                  final next = field.indexAfter(field.startIndex());
+                  field.slice(field.startIndex(), next).toUpperCase() + field.slice(next);
+                }
             };
             final label = title + (row.isFormula ? " (fx)" : "");
             final name = nameKey(label, options);

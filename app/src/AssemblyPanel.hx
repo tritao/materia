@@ -45,7 +45,7 @@ class AssemblyPanel implements Observable {
     library.open = false;
     open = true;
     base = null;
-    active = AssemblyEdit.current(plan, selected.startsWith("hxon:") ? selected.substr("hxon:".length) : "");
+    active = AssemblyEdit.current(plan, selected.startsWith("hxon:") ? selected.removePrefix("hxon:") : "");
   }
 
   function start(plan:Plan, action:String, id:String, label:String, mm:String, role:String = ""):Void {
@@ -221,7 +221,7 @@ class AssemblyPanel implements Observable {
     final plan = editor.plan;
     final rows:Array<Keyed> = [];
     final stack = new LayoutStyle {padding = new Insets(10, 10, 10, 10), childGap = 8, width = LayoutAxis.grow()};
-    final target = scene.selectedId.startsWith("hxon:") ? scene.selectedId.substr("hxon:".length) : "";
+    final target = scene.selectedId.startsWith("hxon:") ? scene.selectedId.removePrefix("hxon:") : "";
     final assigned = AssemblyEdit.current(plan, target);
     final floor = AssemblyEdit.slabLevel(plan, target) != "";
     final eligible = floor || assigned != "" || plan.building.roofs.exists(r -> r.spec.id == target);

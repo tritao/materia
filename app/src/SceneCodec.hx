@@ -174,21 +174,22 @@ class SceneCodec {
     if (version != 2) throw "Unsupported generated project record version";
     var reference = stringField(value, "reference");
     var variantId = optionalText(value, "variantId");
-    if (variantId != null && (variantId.trim().length == 0
-      || variantId.length > 500 || containsNul(variantId))) throw "Invalid project variant ID";
+    if (variantId != null && (variantId.trim() == ""
+      || variantId.byteLength() > 500 || containsNul(variantId))) throw "Invalid project variant ID";
     if (value.has("jobId")) throw 'Removed project field "jobId"; select a variant with "variantId"';
     for (name in ["initialView", "inspectionCameras",
       "hiddenPrefixes"]) if (value.has(name)) throw 'Removed project presentation field "$name"';
     var presentation = optionalText(value, "presentation");
     if (presentation != null) {
-      if (presentation.length > 2000000) throw "Authored presentation is too large";
+      if (presentation.byteLength() > 2000000) throw "Authored presentation is too large";
       materia.presentation.PresentationEdits.decode(presentation);
     }
     var assemblyState = optionalText(value, "assemblyState");
-    if (assemblyState != null && assemblyState.length > 2000000) throw "Generated project assembly state is too large";
+    if (assemblyState != null
+      && assemblyState.byteLength() > 2000000) throw "Generated project assembly state is too large";
     var assemblyDependentJoints = optionalTextArray(value, "assemblyDependentJoints", 4000);
     var assemblyMates = optionalText(value, "assemblyMates");
-    if (assemblyMates != null && assemblyMates.length > 2000000) throw "Generated project mates are too large";
+    if (assemblyMates != null && assemblyMates.byteLength() > 2000000) throw "Generated project mates are too large";
     var overrideValues = field(value, "overrides").asList();
     var removedValues = field(value, "removed").asList();
     var instanceValues = field(value, "instances").asList();
@@ -219,7 +220,7 @@ class SceneCodec {
     var removedIds:Array<String> = [];
     for (entry in removedValues) {
       var id = entry.asText();
-      if (id == null || id.trim().length == 0 || containsNul(id)) throw "Invalid generated project removal ID";
+      if (id == null || id.trim() == "" || containsNul(id)) throw "Invalid generated project removal ID";
       if (seen.exists(id)) throw "Duplicate generated project edit ID";
       seen.set(id, true);
       removedIds.push(id);
@@ -463,16 +464,16 @@ class SceneCodec {
       }
       if ((kind == "cad-plate" || kind == "cad-bracket" || kind == "cad-step" || kind == "cad-part"
         || kind == app.editor.ExtrusionObjectKind.KIND)
-        && cadGraph != null && cadGraph.length > 10000000) throw "CAD feature graph is too large";
+        && cadGraph != null && cadGraph.byteLength() > 10000000) throw "CAD feature graph is too large";
       if (kind == app.editor.ExtrusionObjectKind.KIND && cadGraph == null)
         throw "Library part requires a recipe graph";
       if (kind == "cad-preview" && (meshSnapshot == null
-        || meshSnapshot.length > 50000000)) throw "CAD preview object requires a bounded mesh snapshot";
+        || meshSnapshot.byteLength() > 50000000)) throw "CAD preview object requires a bounded mesh snapshot";
       if (kind != "cad-preview" && meshSnapshot != null) throw "Mesh snapshots are only valid on CAD preview objects";
       if (sketchDraft != null) {
         sketchDraftCount++;
         if (sketchDraftCount > 1) throw "Scene documents can contain only one active sketch draft";
-        if (sketchDraft.length > 10000000 || (kind != "cad-plate"
+        if (sketchDraft.byteLength() > 10000000 || (kind != "cad-plate"
           && kind != "cad-bracket" && kind != "cad-step" && kind != "cad-part")) throw "Invalid sketch draft owner";
         var draft = SketchDraftCodec.decode(sketchDraft);
         if (draft.featureIndex < 0 && kind != "cad-part") throw "new sketch drafts require a generic CAD part";
@@ -528,12 +529,12 @@ class SceneCodec {
   static function stringField(value:JsonObject, name:String):String {
     var result = field(value, name).asText();
     if (result == null) throw "Scene field must be text: " + name;
-    if (result.trim().length == 0
+    if (result.trim() == ""
       || containsNul(result)) throw "Scene field cannot be empty or contain NUL: " + name;
     return result;
   }
   public static function containsNul(value:String):Bool {
-    for (index in 0...value.length) if (value.charCodeAt(index) == 0) return true;
+    for (code in value.codePoints()) if (code == 0) return true;
     return false;
   }
   static function numberField(value:JsonObject, name:String):Float {
@@ -577,7 +578,7 @@ class SceneCodec {
     for (item in items) {
       var id = item.asText();
       if (id == null) throw 'Scene field entries must be text: $name';
-      if (id.trim().length == 0
+      if (id.trim() == ""
         || containsNul(id) || seen.exists(id)) throw 'Scene field contains an invalid or duplicate entry: $name';
       seen.set(id, true);
       result.push(id);

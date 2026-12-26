@@ -72,7 +72,9 @@ struct StairGrip {
       default: return Err("Edit the stair formula in Source");
     }
     if (field == "layout") {
-      final value = s.layout.substr(0, 2) + (s.layout.endsWith("left") ? "right" : "left");
+      final first = s.layout.indexAfter(s.layout.startIndex());
+      final second = s.layout.indexAfter(first);
+      final value = s.layout.slice(s.layout.startIndex(), second) + (s.layout.endsWith("left") ? "right" : "left");
       return base.edited(try base.binding.edit([{field: target, value: Text(value)}]));
     }
     return base.setLength(s.id, field, Math.round(size));

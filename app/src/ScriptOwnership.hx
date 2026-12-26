@@ -331,7 +331,7 @@ class ScriptOwnership implements std.Disposable {
     })));
   }
   static function validateSetup(value:ScriptedSetup, expectedReference:String):Void {
-    if (value.reference != expectedReference || value.reference.trim().length == 0
+    if (value.reference != expectedReference || value.reference.trim() == ""
       || value.version < 1 || value.sensors == null || value.objects == null
       || !Math.isFinite(value.timestep) || value.timestep <= 0) throw "Invalid setup script result";
     if (value.backend != ApplicationSimulation.DETERMINISTIC
@@ -451,8 +451,8 @@ class ScriptOwnership implements std.Disposable {
       false;
   }
   static function validateOverride(item:ScriptOverrideRecord):Void {
-    if (item.targetId == null || item.targetId.trim().length == 0 || item.property == null
-      || item.property.trim().length == 0) throw "Override target and property are required";
+    if (item.targetId == null || item.targetId.trim() == "" || item.property == null
+      || item.property.trim() == "") throw "Override target and property are required";
     switch item.kind {
       case "number":
         var raw = overrideValue(item);

@@ -29,7 +29,7 @@ typedef SceneRecordChange = {
   public function new() {}
 
   public function validateLabel(label:String):Void {
-    if (label.trim().length == 0
+    if (label.trim() == ""
       || SceneCodec.containsNul(label)) throw "Name cannot be empty or contain NUL";
   }
 
@@ -386,6 +386,6 @@ typedef SceneRecordChange = {
     return bytes;
   }
 
-  static function estimatedStringBytes(value:Null<String>):Int return value == null ? 0 : value.length * 2;
+  static function estimatedStringBytes(value:Null<String>):Int return value == null ? 0 : value.byteLength();
 
 }

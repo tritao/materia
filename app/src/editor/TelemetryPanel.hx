@@ -141,7 +141,7 @@ class TelemetryPanel implements Observable {
             var robots:Array<String> = [];
             if (signals != null) for (robotId in activeSimulation.simulatedRobotIds())
               if (signals.separation.get(robotId) != null) robots.push(robotId);
-            var key = [for (robot in robots) robot.length + ":" + robot].join("");
+            var key = [for (robot in robots) robot.byteLength() + ":" + robot].join("");
             return new EqualInputs<TelemetryStructure>("rows", new TelemetryStructure(key), _ -> {
               var rows:Array<Keyed> = [new Keyed("step", new LiveText("step", () -> {
                 frame();
@@ -261,7 +261,7 @@ private struct WorkerProblems implements Component implements Equatable {
   public function kind():StyleType return Kind;
 
   public function body(context:BuildContext):ViewRoot {
-    if (text.length == 0) return new Column([]).build(context);
+    if (text == "") return new Column([]).build(context);
     return new Text(text, null, context.theme.tokens.danger,
       TextStyleOverride.paragraph(TextWrap.WordCharacter)).build(context);
   }

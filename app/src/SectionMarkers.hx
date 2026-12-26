@@ -22,9 +22,11 @@ class SectionMarkers {
       final at = cut.alongX ? frame.y(cut.offset) : frame.x(cut.offset);
       if (at < 0 || at > (cut.alongX ? height : width)) continue;
       // Keep horizontal tags within the fitted plan's right margin.
-      final split = cut.alongX && height >= 40 && cut.name.length > 6 ? cut.name.indexOf(" ") : -1;
-      final lines = split > 0 ? [cut.name.substr(0, split), cut.name.substr(split + 1)] : [cut.name];
-      final w = Math.max(34, Math.min(cut.alongX ? 48 : 92, cut.name.length * 7 + 16));
+      final nameCount = cut.name.codePointCount();
+      final split = cut.alongX && height >= 40 && nameCount > 6 ? cut.name.find(" ") : null;
+      final lines = split != null && !split.equals(cut.name.startIndex())
+        ? [cut.name.slice(cut.name.startIndex(), split), cut.name.slice(cut.name.indexAfter(split))] : [cut.name];
+      final w = Math.max(34, Math.min(cut.alongX ? 48 : 92, nameCount * 7 + 16));
       final h = lines.length == 2 ? 36 : 22;
       var x = cut.alongX ? width - w - 4 : Math.max(2, Math.min(width - w - 2, at - w / 2));
       var y = cut.alongX ? Math.max(2, Math.min(height - h - 2, at - h / 2)) : height - 26;

@@ -77,7 +77,7 @@ class QuantityState implements std.Observable {
   public function choose(plan:Plan, id:String):Void {
     final item = Schedules.find(plan, id);
     current = plan;
-    mode = item != null ? item.type : id.startsWith(":") ? id.substr(1) : "materials";
+    mode = item != null ? item.type : id.startsWith(":") ? id.removePrefix(":") : "materials";
     openings = null;
     openingId = "";
     selectRoom("");
@@ -157,10 +157,10 @@ class QuantityState implements std.Observable {
     for (id in row.elements) {
       final ceiling = id.contains(":derived:ceiling-");
       final skirting = id.contains(":derived:skirting-");
-      final marker = id.indexOf(skirting ? ":derived:skirting-" : ceiling ? ":derived:ceiling-" : ":derived:finish-");
+      final marker = id.find(skirting ? ":derived:skirting-" : ceiling ? ":derived:ceiling-" : ":derived:finish-");
       final plan = current;
-      final parts = marker < 0 || plan == null ? null : (skirting ? plan.building.skirtings : ceiling
-        ? plan.building.roomCeilings : plan.building.floorFinishes).get(id.substr(0, marker));
+      final parts = marker == null || plan == null ? null : (skirting ? plan.building.skirtings : ceiling
+        ? plan.building.roomCeilings : plan.building.floorFinishes).get(id.slice(id.startIndex(), marker));
       if (parts == null) ids.push("hxon:" + id);
       else for (part in parts) ids.push("hxon:" + part.id);
     }

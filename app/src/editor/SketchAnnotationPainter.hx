@@ -126,7 +126,7 @@ class SketchAnnotationPainter implements std.Disposable {
       if (item.dimension) {
         if (editing != null && item.constraintId == editing) {
           var rect = pill(canvas, editText + "|", at.x, at.y, DIMENSION_COLOR, "dim", true, true);
-          if (editError.length > 0) pill(canvas, editError, at.x, rect.y + 1.5 * rect.height + 4.0, ERROR_COLOR, "err");
+          if (editError != "") pill(canvas, editError, at.x, rect.y + 1.5 * rect.height + 4.0, ERROR_COLOR, "err");
           addHit(item.constraintId, rect, true);
         } else {
           var rect = pill(canvas, item.label, at.x, at.y,
@@ -151,7 +151,7 @@ class SketchAnnotationPainter implements std.Disposable {
       dimension:Bool = false):Rect {
     var shaped = layout(text, color, kind + ":");
     var size = shaped.measure();
-    var ink = text.length * 6.8;
+    var ink = text.codePointCount() * 6.8;
     var width = ink + 8.0, height = size.height + 2.0;
     // Projection can put two distinct dimensions on the same pixels. Keep the
     // drawn label and its pointer target together, independent of zoom.
@@ -189,12 +189,12 @@ class SketchAnnotationPainter implements std.Disposable {
     for (index in 0...fields.length) {
       var field = fields[index];
       var text = field.label + "  "
-        + (field.typed.length > 0 ? field.typed + "|" : formatNumber(field.value, field.kind == "angle"));
+        + (field.typed != "" ? field.typed + "|" : formatNumber(field.value, field.kind == "angle"));
       if (field.locked) text += " *";
       var rect = pill(canvas, text, x + 70.0, y + 18.0 + index * 24.0,
-        field.error.length > 0 ? ERROR_COLOR : DIMENSION_COLOR, field.error.length > 0 ? "err" : "dim",
+        field.error != "" ? ERROR_COLOR : DIMENSION_COLOR, field.error != "" ? "err" : "dim",
         index == focus);
-      if (field.error.length > 0)
+      if (field.error != "")
         pill(canvas, field.error, rect.x + rect.width / 2, rect.y + rect.height + 12.0, ERROR_COLOR, "err");
     }
   }

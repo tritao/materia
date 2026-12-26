@@ -201,10 +201,12 @@ import haxeon.ui.widgets.text.TextField;
     if (scene.sketchRemoval() != null)
       result.push(button("confirm-contour", "sketch.enter", "Confirm removal"));
     result.push(sectionHeader(app, "constraints", "CONSTRAINTS"));
-    var constraintButtons:Array<Keyed> = [
-      for (kind in SketchConstrainer.kinds()) if (scene.sketchSupportsCommand("constrain", kind))
-        button("sketch-constrain-" + kind, "sketch.constrain." + kind, kind.charAt(0).toUpperCase() + kind.substr(1))
-    ];
+    var constraintButtons:Array<Keyed> =
+      [for (kind in SketchConstrainer.kinds()) if (scene.sketchSupportsCommand("constrain", kind))
+      button("sketch-constrain-" + kind, "sketch.constrain." + kind,
+      kind == "" ? "" : {final next = kind.indexAfter(kind.startIndex());
+    kind.slice(kind.startIndex(), next).toUpperCase() + kind.slice(next);
+    })];
     pack(result, "sketch-constraints", constraintButtons, rowStyle);
     result.push(sectionHeader(app, "solver", "SOLVER"));
     var diagnostic = editor.diagnostic();
@@ -292,8 +294,8 @@ import haxeon.ui.widgets.text.TextField;
   /** A constraint's kind in words: "horizontal distance" for "horizontalDistance". */
   static function kindLabel(kind:String):String {
     var words = "";
-    for (index in 0...kind.length) {
-      final letter = kind.charAt(index), small = letter.toLowerCase();
+    for (idx in kind.indices()) {
+      final letter = kind.slice(idx, kind.indexAfter(idx)), small = letter.toLowerCase();
       words += letter == small ? letter : " " + small;
     }
     return words;
@@ -340,7 +342,7 @@ import haxeon.ui.widgets.text.TextField;
     for (row in all) {
       var key = row.key.rawValue;
       if (key.startsWith("sketch-section-")) {
-        hiding = app.sketchFolded.exists(key.substr("sketch-section-".length));
+        hiding = app.sketchFolded.exists(key.removePrefix("sketch-section-"));
         result.push(row);
       } else if (!hiding) {
         result.push(row);

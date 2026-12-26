@@ -67,8 +67,8 @@ class PartHistories {
         original = {label: feature.label, faces: feature.faces};
         entry.original.set(feature.id, original);
       }
-      var hash = feature.id.lastIndexOf("#");
-      var id = hash < 0 ? null : (switch Int.parse(feature.id.substr(hash + 1).trim()) {
+      var hash = feature.id.findLast("#");
+      var id = hash == null ? null : (switch Int.parse(feature.id.slice(feature.id.indexAfter(hash)).trim()) {
         case Ok(v): (v:Null<Int>);
         case Err(_): null;
       });

@@ -124,7 +124,7 @@ class PlanDimension {
       showTags:Bool = true):Array<PlanDimension> {
     final result:Array<PlanDimension> = [];
     if (!selected.startsWith("hxon:")) return result;
-    final id = selected.substr("hxon:".length);
+    final id = selected.removePrefix("hxon:");
     for (wall in frame.level.walls) {
       final item = wall.openings.find(o -> o.id == id);
       if (wall.id != id && item == null) continue;

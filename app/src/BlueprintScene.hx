@@ -18,9 +18,9 @@ class BlueprintScene {
   /** Map a scene/tree selection key or raw occurrence/variant ID to an inspectable blueprint target ID. */
   public static function targetId(session:BlueprintAssemblySession, selected:Null<String>):Null<String> {
     if (selected == null || selected == "" || selected == "scene") return null;
-    final candidate = if (selected.startsWith(OBJECT_PREFIX)) selected.substr(OBJECT_PREFIX.length)
-      else if (selected.startsWith(VARIANT_PREFIX)) selected.substr(VARIANT_PREFIX.length)
-      else if (selected.startsWith(UNRESOLVED_PREFIX)) selected.substr(UNRESOLVED_PREFIX.length)
+    final candidate = if (selected.startsWith(OBJECT_PREFIX)) selected.removePrefix(OBJECT_PREFIX)
+      else if (selected.startsWith(VARIANT_PREFIX)) selected.removePrefix(VARIANT_PREFIX)
+      else if (selected.startsWith(UNRESOLVED_PREFIX)) selected.removePrefix(UNRESOLVED_PREFIX)
       else selected;
     if (session.occurrence(candidate) != null || session.unresolvedOccurrence(candidate) != null
       || session.variant(candidate) != null) return candidate;

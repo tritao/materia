@@ -39,10 +39,10 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
     var derivedByHost:Map<String, Array<String>> = [];
     for (id in objectIds) {
       if (!id.startsWith("hxon:")) continue;
-      var raw = id.substr("hxon:".length);
-      var sep = raw.indexOf(":derived:");
-      if (sep < 0) continue;
-      var hostId = raw.substr(0, sep);
+      var raw = id.removePrefix("hxon:");
+      var sep = raw.find(":derived:");
+      if (sep == null) continue;
+      var hostId = raw.slice(raw.startIndex(), sep);
       var list = derivedByHost.get(hostId);
       if (list == null) {
         list = [];
@@ -95,15 +95,15 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
 
     function derivedLeafLabel(objectId:String):String {
       var full = labelOf(objectId);
-      var slash = full.lastIndexOf(" / ");
-      return slash >= 0 ? full.substr(slash + 3) : full;
+      var slash = full.findLast(" / ");
+      return slash != null ? full.slice(slash).removePrefix(" / ") : full;
     }
 
     function attachDerived(hostRawId:String, parent:String, ?labelFn:String->Null<String>):Void {
       var list = derivedByHost.get(hostRawId);
       if (list == null) return;
       for (id in list) {
-        var suffix = id.substr("hxon:".length + hostRawId.length + 9); // after ":derived:"
+        var suffix = id.removePrefix("hxon:" + hostRawId + ":derived:");
         var explicit = labelFn != null ? labelFn(suffix) : null;
         attach(id, parent, explicit ?? derivedLeafLabel(id));
       }
@@ -116,9 +116,9 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
       final prefix = "hxon:" + wall.id + ":derived:" + run.id + "/cabinet/";
       for (id in ids) {
         if (!id.startsWith(prefix)) continue;
-        final rest = id.substr(prefix.length), slash = rest.indexOf("/");
-        if (slash <= 0) continue;
-        final number = rest.substr(0, slash), name = "Cabinet " + number;
+        final rest = id.removePrefix(prefix), slash = rest.find("/");
+        if (slash == null || slash.equals(rest.startIndex())) continue;
+        final number = rest.slice(rest.startIndex(), slash), name = "Cabinet " + number;
         final group = "arch:cabinet:" + run.id + ":" + number;
         ensureGroup(group, name, path + "/" + name, parent, "Cabinet", IconName.Hierarchy);
         attach(id, group, derivedLeafLabel(id));
@@ -337,12 +337,12 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
         }
         if (derived != null) {
           for (id in derived) {
-            var suffix = id.substr("hxon:".length + roof.spec.id.length + 9);
+            var suffix = id.removePrefix("hxon:" + roof.spec.id + ":derived:");
             if (suffix.startsWith("cassette/")) {
-              var rest = suffix.substr(9);
-              var slash = rest.indexOf("/");
-              if (slash > 0) {
-                var idx = rest.substr(0, slash);
+              var rest = suffix.removePrefix("cassette/");
+              var slash = rest.find("/");
+              if (slash != null && !slash.equals(rest.startIndex())) {
+                var idx = rest.slice(rest.startIndex(), slash);
                 var cassetteKey = "arch:cassette:" + roof.spec.id + ":" + idx;
                 ensureGroup(cassetteKey, "Cassette " + idx, "Roofs/" + roof.spec.label + "/Cassette " + idx,
                   roofParent, "Group", IconName.Hierarchy, false);
@@ -433,7 +433,8 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
 
   static function formatWallLabel(wall:Wall, spaceNames:Map<String, String>):String {
     if (wall.face == "") return wall.label;
-    var face = wall.face.substr(0, 1).toUpperCase() + wall.face.substr(1) + " wall";
+    final next = wall.face.indexAfter(wall.face.startIndex());
+    var face = wall.face.slice(wall.face.startIndex(), next).toUpperCase() + wall.face.slice(next) + " wall";
     if (wall.neighbor != "") {
       var neighborLabel = spaceNames.get(wall.neighbor);
       if (neighborLabel != null && neighborLabel != "") return face + " · " + neighborLabel;

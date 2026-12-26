@@ -197,7 +197,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   public function objectDetail(id:String):String {
     var number = partNumbers.get(id);
-    return number == null ? id : number + " · " + id.substr(8);
+    return number == null ? id : number + " · " + id.removePrefix("project:");
   }
   var assemblyPropertyProvider:Null<String->Array<PropertyDescriptor>> = null;
   var assemblyDragProvider:Null<(String, Array<Float>) -> Null<SceneAssemblyDrag>> = null;
@@ -796,9 +796,9 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   @:borrowed function selectedCadFeature(id:String):Null<Feature> {
     var key = selectedFeatureKey;
     if (selectedId != id || key == null) return null;
-    var marker = key.indexOf(":feature:");
-    if (marker < 0 || key.substr(0, marker) != id) return null;
-    var index = (switch Int.parse(key.substr(marker + 9).trim()) {
+    var marker = key.find(":feature:");
+    if (marker == null || key.slice(key.startIndex(), marker) != id) return null;
+    var index = (switch Int.parse(key.slice(marker).removePrefix(":feature:").trim()) {
       case Ok(v): (v:Null<Int>);
       case Err(_): null;
     });
@@ -984,7 +984,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     assemblyDragProvider = dragProvider;
     kinematicOccurrences.clear();
     if (occurrenceIds != null) for (id in occurrenceIds) {
-      if (id == null || id.length == 0) throw "Assembly occurrence IDs must be non-empty";
+      if (id == null || id == "") throw "Assembly occurrence IDs must be non-empty";
       var sceneId = id.startsWith("project:") ? id : "project:" + id;
       kinematicOccurrences.set(sceneId, true);
     }
@@ -1651,14 +1651,16 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     2)).toUpperCase();
 
   static function decodeColour(value:String):Null<Array<Float>> {
-    if (value == null || value.length != 7 || value.charAt(0) != "#") return null;
+    if (value == null || !value.startsWith("#")) return null;
+    final bytes = value.utf8Bytes();
+    if (bytes.length != 7) return null;
     var channels:Array<Float> = [];
     for (offset in [1, 3, 5]) {
-      var pair = value.substr(offset, 2);
       for (index in 0...2) {
-        var code = pair.charCodeAt(index);
+        var code = bytes.get(offset + index);
         if (!((code >= 48 && code <= 57) || (code >= 65 && code <= 70) || (code >= 97 && code <= 102))) return null;
       }
+      var pair = value.slice(bytes.textIndex(offset), bytes.textIndex(offset + 2));
       var parsed:Null<Int> = switch Int.parse(pair, 16) {
         case Ok(v): v;
         case Err(_): null;

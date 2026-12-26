@@ -56,9 +56,9 @@ class FramingInspector {
 
   public static function member(state:ArchitectureSession, selected:String):Null<MemberSchedule> {
     final parent = host(state, selected);
-    final split = selected.indexOf(":derived:");
-    if (split < 0) return null;
-    final id = selected.substr(split + ":derived:".length);
+    final split = selected.find(":derived:");
+    if (split == null) return null;
+    final id = selected.slice(split).removePrefix(":derived:");
     final building = state.plan.building;
     final connected = framingkit.ResolvedFraming.connected(building)
       ? resolved(state) : null;
@@ -100,15 +100,20 @@ class FramingInspector {
   }
 
   /** A code such as `LIP_NOTCH` as words: "Lip notch". */
-  static function words(code:String):String
-    return code.substr(0, 1).toUpperCase() + code.substr(1).toLowerCase().replace("_", " ");
+  static function words(code:String):String {
+    if (code == "") return "";
+    final next = code.indexAfter(code.startIndex());
+    return code.slice(code.startIndex(), next).toUpperCase() + code.slice(next).toLowerCase().replace("_", " ");
+  }
 
   /** The end of a path, which tells its neighbours apart, in whole segments where they fit. */
   static function pathEnd(path:String):String {
-    if (path.length <= PATH_LENGTH) return path;
+    if (path.codePointCount() <= PATH_LENGTH) return path;
     final room = PATH_LENGTH - 1;
-    final slash = path.indexOf("/", path.length - room);
-    return "…" + path.substr(slash < 0 ? path.length - room : slash);
+    var tailStart = path.endIndex();
+    for (_ in 0...room) tailStart = path.indexBefore(tailStart);
+    final slash = path.find("/", tailStart);
+    return "…" + path.slice(slash == null ? tailStart : slash);
   }
 
   /** A length to 0.1 mm, for reading; the machining export has the exact one. */
@@ -148,7 +153,7 @@ class FramingInspector {
         : row.host + "/" + row.member == key || row.connection == key);
       if (finding != null) note("connection", "First finding", words(finding.code), finding.detail);
     }
-    if (selected.indexOf(":derived:") < 0) {
+    if (!selected.contains(":derived:")) {
       if (parent == null) return;
       final wall = parent.wall;
       final block = state.plan.wallBlock(wall.id);
@@ -225,7 +230,7 @@ class FramingInspector {
     }
     if (entry == null) {
       if (parent == null) return;
-      final key = selected.substr("hxon:".length).replace(":derived:", "/");
+      final key = selected.removePrefix("hxon:").replace(":derived:", "/");
       final row = resolved(state).walls.find(r -> r.wall.id == parent.wall.id);
       if (row == null) return;
       final pin = row.rivets.find(p -> p.id == key);

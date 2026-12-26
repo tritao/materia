@@ -280,9 +280,10 @@ class FloorPlanRenderer {
       if (label.showName) {
         final name = plan.roomTag(s.id, plan.roomLabel(level, s));
         // A narrow room takes a smaller name before a shortened one.
-        final tight = name.length * NAME_ADVANCE > labelWidth - 12;
+        final nameCount = name.codePointCount();
+        final tight = nameCount * NAME_ADVANCE > labelWidth - 12;
         final space = labelWidth - (tight ? 6 : 12);
-        final half = Math.min(name.length * NAME_ADVANCE, space) / 2;
+        final half = Math.min(nameCount * NAME_ADVANCE, space) / 2;
         roomLabelBounds.set(s.id, new Rect(cx - half, cy - (area ? 18 : 9), half * 2, area ? 37 : 18));
         surface.label(canvas, fonts, name, cx, cy - (area ? 9 : 0), space, picked ? t.accent : t.textPrimary,
           tight ? 11 : 13);
@@ -458,7 +459,7 @@ class FloorPlanRenderer {
       }
       if (labels.length == 0) return;
       final text = labels.join(" · ");
-      final size = 10 + 7 * text.length;
+      final size = 10 + 7 * text.codePointCount();
       // Try the opposite side before hiding a crowded badge. Tags stay put.
       for (side in [1, -1]) {
         final cx = x + side * dx, cy = y + side * dy;
@@ -492,7 +493,7 @@ class FloorPlanRenderer {
     final frame = view.frame;
     final reference = frame.reference;
     if (reference == null || !view.selectedId.startsWith("hxon:")) return;
-    final link = archkit.OpeningAlignment.find(view.plan, view.selectedId.substr("hxon:".length));
+    final link = archkit.OpeningAlignment.find(view.plan, view.selectedId.removePrefix("hxon:"));
     if (link == null) return;
     for (wall in reference.walls) for (cut in wall.openings) if (cut.id == link.driver) {
       final side = archkit.OpeningAlignment.driverSide(link);
@@ -669,7 +670,7 @@ class FloorPlanRenderer {
     surface.dimension(canvas, fonts, span, "", color, t.surfaceSunken, false, true);
     canvas.restore();
     final text = input == "" ? mm + " mm" : input;
-    final size = 16 + text.length * 7;
+    final size = 16 + text.codePointCount() * 7;
     // At overview zoom omit secondary values that would overlap the wall.
     if (!active && span < (horizontal ? size + 8 : 30)) return;
     final cx = horizontal ? x + span / 2 : x;
@@ -1097,7 +1098,7 @@ class FloorPlanRenderer {
         }
         if (reason == null && active != null) reason = checks.get(active.id);
         if (reason == null
-          && view.selectedId.startsWith("hxon:")) reason = checks.get(view.selectedId.substr("hxon:".length));
+          && view.selectedId.startsWith("hxon:")) reason = checks.get(view.selectedId.removePrefix("hxon:"));
         if (reason != null || (active == null && pickedWall == null && opening == null && chain.length == 0)) {
           caption = reason
             ?? (checks.count + (checks.count == 1 ? " warning" : " warnings") + " on this level  ·  Hover for details");

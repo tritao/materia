@@ -50,7 +50,7 @@ class LiveControls implements materia.project.LiveDisplay.LiveInputs {
   function find(id:String):Null<MachineControlAxis> {
     var axis = axes.get(id);
     // A signal without a binding reads the empty joint, and a model has no joints at all until its assembly loads.
-    if (axis != null || id.length == 0 || empty || reported.exists(id)) return axis;
+    if (axis != null || id == "" || empty || reported.exists(id)) return axis;
     reported.set(id, true);
     println('materia: a live display reads joint "$id", which this model does not have; it stays at 0');
     return null;

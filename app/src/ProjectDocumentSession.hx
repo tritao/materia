@@ -947,7 +947,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   public function extrusionTarget(sceneId:String):Null<app.editor.ExtrusionPlacement.ExtrusionTarget> {
     var recipe = recipeDocument, state = assemblyRuntime;
     if (recipe == null || state == null || !sceneId.startsWith("project:")) return null;
-    var occurrence = sceneId.substr(8);
+    var occurrence = sceneId.removePrefix("project:");
     for (element in recipe.allElements()) {
       var identity = element.property("machinekit.occurrence");
       if (!(element is InstanceElement) || identity == null || identity.value != occurrence) continue;
@@ -1318,7 +1318,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   /** Applies a BIM mutation with an explicit inverse on the shared project history. */
   public function applyBimEdit(label:String, change:Void->Void, undo:Void->Void):Bool {
     if (label == null
-      || label.length == 0 || change == null || undo == null) throw "BIM edits require a label, mutation, and inverse";
+      || label == "" || change == null || undo == null) throw "BIM edits require a label, mutation, and inverse";
     var model = bim;
     var apply = (action:Void->Void) -> {
       try action() catch (error:Exception) {
@@ -1408,7 +1408,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
 
   @:allow(app.SceneDocumentController)
   static function checkedPath(value:String):String {
-    if (value.trim().length == 0 || SceneCodec.containsNul(value)) throw "Choose a valid scene filename";
+    if (value.trim() == "" || SceneCodec.containsNul(value)) throw "Choose a valid scene filename";
     // fullPath/realpath requires an existing destination; Save As does not.
     return std.fs.Path.of(value).isAbsolute() ? value : std.fs.Files.workingDirectory().toString() + "/" + value;
   }

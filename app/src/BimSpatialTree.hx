@@ -78,7 +78,7 @@ class BimSpatialTree implements TreeViewModel {
 
   public function elementIdForKey(nodeKey:String):Null<ElementId> {
     if (nodeKey == null || !nodeKey.startsWith(ElementPrefix)) return null;
-    return new ElementId(nodeKey.substr(ElementPrefix.length));
+    return new ElementId(nodeKey.removePrefix(ElementPrefix));
   }
 
   private function projects():Array<Element> {

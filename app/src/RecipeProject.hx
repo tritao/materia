@@ -53,7 +53,7 @@ class RecipeProject {
     try {
       final previousFiles = nextFiles == null ? null : variantFiles;
       if (!edits.apply("Edit component", () -> install(base, next, nextFiles), () -> install(next, base, previousFiles),
-        base.document.source.length + next.document.source.length))
+        base.document.source.byteLength() + next.document.source.byteLength()))
         return Err("Project history rejected the edit");
       return Ok(true);
     } catch (error:Exception) {
@@ -148,7 +148,7 @@ class RecipeProjection {
   public function memberOf(sceneId:String):Null<String> {
     final prefix = RecipeScene.objectId("");
     if (sceneId == null || !sceneId.startsWith(prefix)) return null;
-    final id = sceneId.substr(prefix.length);
+    final id = sceneId.removePrefix(prefix);
     return instances.exists(id) ? id : null;
   }
 

@@ -40,7 +40,7 @@ class WireVisuals implements std.Disposable {
       throw "Wire display needs installed wires and a finite temperature scale";
     var seen = new Map<String, Bool>();
     for (i in 0...names.length) {
-      if (names[i] == null || names[i].length == 0 || seen.exists(names[i])
+      if (names[i] == null || names[i] == "" || seen.exists(names[i])
         || !Math.isFinite(diameters[i]) || diameters[i] <= 0)
         throw "Wire display needs unique names and positive diameters";
       seen.set(names[i], true);

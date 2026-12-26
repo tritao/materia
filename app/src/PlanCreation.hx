@@ -64,8 +64,8 @@ class PlanCreation implements Observable {
 
   public static function dimension(text:String):Int {
     var value = 0;
-    for (i in 0...text.length) {
-      final digit = text.charCodeAt(i) - 48;
+    for (code in text.codePoints()) {
+      final digit = code - 48;
       if (digit < 0 || digit > 9 || value > 10000000) return -1;
       value = value * 10 + digit;
     }

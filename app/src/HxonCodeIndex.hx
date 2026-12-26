@@ -90,11 +90,11 @@ class HxonCodeIndex {
         at += text.codePointCount();
         continue;
       }
-      final first = text.charCodeAt(0);
+      final first = text.codePointAt(text.startIndex());
       final previous = significant.length == 0 ? null : significant[significant.length - 1];
       final kind = if (text.startsWith("//") || text.startsWith("/*")) Comment;
       else if (first == 34) StringValue;
-      else if (first == 35 && text.length > 1) Id;
+      else if (first == 35 && !text.indexAfter(text.startIndex()).equals(text.endIndex())) Id;
       else if (first >= 48 && first <= 57) NumberValue;
       else if (text == "true" || text == "false" || text == "null") Literal;
       else if ((first >= 65 && first <= 90) || (first >= 97 && first <= 122) || first == 95)
@@ -117,7 +117,7 @@ class HxonCodeIndex {
         case Declaration:
           if (next?.text == "=") token.kind = Field;
           else if (i + 2 < significant.length && next?.text == "." && significant[i + 2].text.startsWith("id_")) {
-            final target = significant[i + 2].text.substr(3);
+            final target = significant[i + 2].text.removePrefix("id_");
             var j = i;
             while (j < significant.length) {
               significant[j].kind = Reference;
@@ -134,7 +134,7 @@ class HxonCodeIndex {
         case Id:
           if (previous?.kind != Declaration && previous?.kind != StringValue) {
             token.kind = Reference;
-            token.target = token.text.substr(1);
+            token.target = token.text.removePrefix("#");
           }
         case StringValue:
           final field = valueField(i);
@@ -157,8 +157,10 @@ class HxonCodeIndex {
           final nextBlock = new HxonCodeBlock(significant[j], block, token.start, end) {id, label};
           blocks.push(nextBlock);
           block = nextBlock;
-          if (id != null && !definitions.exists(id.text.substr(1)))
-            definitions.set(id.text.substr(1), nextBlock);
+          if (id != null) {
+            final idName = id.text.removePrefix("#");
+            if (!definitions.exists(idName)) definitions.set(idName, nextBlock);
+          }
           braces.push(nextBlock);
         } else braces.push(null);
       } else if (token.text == "}" && braces.length > 0) {

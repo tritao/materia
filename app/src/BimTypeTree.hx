@@ -75,12 +75,12 @@ class BimTypeTree implements TreeViewModel {
 
   public function definitionIdForKey(key:String):Null<String> {
     if (key == null || !key.startsWith(DefinitionPrefix)) return null;
-    return key.substr(DefinitionPrefix.length);
+    return key.removePrefix(DefinitionPrefix);
   }
 
   public function instanceIdForKey(key:String):Null<String> {
     if (key == null || !key.startsWith(InstancePrefix)) return null;
-    return key.substr(InstancePrefix.length);
+    return key.removePrefix(InstancePrefix);
   }
 
   private function definitions():Array<Definition> {

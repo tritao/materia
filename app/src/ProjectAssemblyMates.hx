@@ -53,7 +53,7 @@ class ProjectAssemblyMates {
   public static function empty():ProjectAssemblyMates return new ProjectAssemblyMates();
 
   public static function decode(text:Null<String>):ProjectAssemblyMates {
-    if (text == null || text.length == 0) return empty();
+    if (text == null || text == "") return empty();
     var record:AssemblyMateOverlayRecord = switch JsonWire.decode<AssemblyMateOverlayRecord>(text) {
       case Ok(value): value;
       case Err(error): throw new WireFailure(error);

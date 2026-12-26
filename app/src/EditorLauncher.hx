@@ -25,21 +25,21 @@ import std.json.JsonValue;
     var args = #if wasm ([]:Array<String>) #else std.process.Environment.arguments() #end;
     for (arg in args) if (!Runtime.ownsArgument(arg) && arg != "--reset-workspace" && arg != "--snapshot"
       && arg != "--simulate"
-      && arg != "--orbit-benchmark" && arg != "--lab" && arg != "--sketch-demo" && arg.indexOf("--sketch-demo=") != 0
+      && arg != "--orbit-benchmark" && arg != "--lab" && arg != "--sketch-demo" && !arg.startsWith("--sketch-demo=")
       && arg != "--dark" && arg != "--inspection-camera"
       && arg != "--perspective" && arg != "--demo"
-      && arg.indexOf("--story=") != 0 && arg.indexOf("--width=") != 0 && arg.indexOf("--height=") != 0
-      && arg.indexOf("--capture-dir=") != 0 && arg.indexOf("--frames=") != 0 && arg.indexOf("--capture-seconds=") != 0
-      && arg.indexOf("--msaa=") != 0 && arg.indexOf("--robot=") != 0 && arg.indexOf("--setup-script=") != 0
-      && arg.indexOf("--project=") != 0 && arg.indexOf("--project-action=") != 0 && arg.indexOf("--variant=") != 0
-      && arg.indexOf("--example=") != 0
-      && arg.indexOf("--example-settle=") != 0 && arg != "--example-play" && arg.indexOf("--frame=") != 0
-      && arg != "--record" && arg.indexOf("--record=") != 0 && arg.indexOf("--character=") != 0
-      && arg.indexOf("--character-clip=") != 0 && arg.indexOf("--character-hold=") != 0
-      && arg.indexOf("--character-display=") != 0 && arg.indexOf("--character-route=") != 0
-      && arg.indexOf("--character-facility-route=") != 0 && arg.indexOf("--character-reach=") != 0
-      && arg.indexOf("--character-reach-clip=") != 0 && arg != "--worker-demo=rack-to-table"
-      && arg != "--worker-demo=gallery" && arg.indexOf("--worker-demo-step=") != 0 && arg != "--worker-demo-trace") {
+      && !arg.startsWith("--story=") && !arg.startsWith("--width=") && !arg.startsWith("--height=")
+      && !arg.startsWith("--capture-dir=") && !arg.startsWith("--frames=") && !arg.startsWith("--capture-seconds=")
+      && !arg.startsWith("--msaa=") && !arg.startsWith("--robot=") && !arg.startsWith("--setup-script=")
+      && !arg.startsWith("--project=") && !arg.startsWith("--project-action=") && !arg.startsWith("--variant=")
+      && !arg.startsWith("--example=")
+      && !arg.startsWith("--example-settle=") && arg != "--example-play" && !arg.startsWith("--frame=")
+      && arg != "--record" && !arg.startsWith("--record=") && !arg.startsWith("--character=")
+      && !arg.startsWith("--character-clip=") && !arg.startsWith("--character-hold=")
+      && !arg.startsWith("--character-display=") && !arg.startsWith("--character-route=")
+      && !arg.startsWith("--character-facility-route=") && !arg.startsWith("--character-reach=")
+      && !arg.startsWith("--character-reach-clip=") && arg != "--worker-demo=rack-to-table"
+      && arg != "--worker-demo=gallery" && !arg.startsWith("--worker-demo-step=") && arg != "--worker-demo-trace") {
       println("Usage: materia [--reset-workspace] [--snapshot [--simulate]] [--demo] "
         + "[--lab] [--sketch-demo] [--dark] [--perspective] [--story=ID] [--width=PX] [--height=PX] "
         + "[--capture-dir=PATH] [--frames=N|--capture-seconds=N] [--orbit-benchmark] [--msaa=SAMPLES] [--frame=OBJECT-ID] "
@@ -55,9 +55,9 @@ import std.json.JsonValue;
 
     if (args.indexOf("--snapshot") >= 0) {
       var projectPath:String = "", projectVariant:Null<String> = null;
-      for (arg in args) if (arg.indexOf("--project=") == 0) projectPath =
-        materia.project.LaunchPaths.resolve(arg.substr(10));
-      for (arg in args) if (arg.indexOf("--variant=") == 0) projectVariant = arg.substr(10);
+      for (arg in args) if (arg.startsWith("--project=")) projectPath =
+        materia.project.LaunchPaths.resolve(arg.removePrefix("--project="));
+      for (arg in args) if (arg.startsWith("--variant=")) projectVariant = arg.removePrefix("--variant=");
       var editor = args.indexOf("--demo") >= 0 ? new ReferenceEditorApp(null,
         null,
         null,
@@ -67,15 +67,15 @@ import std.json.JsonValue;
         null,
         null,
         true) : new ReferenceEditorApp();
-      if (projectPath.length > 0 && !editor.session.tryOpenDesign(projectPath)) {
+      if (projectPath != "" && !editor.session.tryOpenDesign(projectPath)) {
         var generated = ProjectSourceLoader.load(projectPath, null, null, projectVariant);
         editor.session.openGeneratedProject(generated, projectPath);
       }
       // Opens bundled examples in order, exactly as the Start page does, for headless checks.
       var settleSeconds = 0.0;
-      for (arg in args) if (arg.indexOf("--example-settle=") == 0) settleSeconds =
-        Float.parse(arg.substr(17).trim()).unwrapOr(Math.NaN);
-      for (arg in args) if (arg.indexOf("--example=") == 0) for (id in arg.substr(10).split(",")) {
+      for (arg in args) if (arg.startsWith("--example-settle=")) settleSeconds =
+        Float.parse(arg.removePrefix("--example-settle=").trim()).unwrapOr(Math.NaN);
+      for (arg in args) if (arg.startsWith("--example=")) for (id in arg.removePrefix("--example=").split(",")) {
         var entry = ExampleCatalog.find(id);
         if (entry == null) throw 'Unknown example "$id"';
         ExampleCatalog.open(editor, entry);
@@ -219,7 +219,7 @@ import std.json.JsonValue;
     var playOnOpen = args.indexOf("--simulate") >= 0;
     // `--frame=ID` frames the camera on that scene object once the project is open, leaving nothing selected.
     var frameId:Null<String> = null;
-    for (arg in args) if (arg.indexOf("--frame=") == 0) frameId = arg.substr(8);
+    for (arg in args) if (arg.startsWith("--frame=")) frameId = arg.removePrefix("--frame=");
     final previewTrace:Null<PreviewPerformanceTrace> = launch.captureDirectory == null
       ? null : new PreviewPerformanceTrace();
     host.onFrameRendered = () -> {
@@ -288,22 +288,24 @@ import std.json.JsonValue;
         launch.projectVariant);
       activeEditor = editor;
       Main.liveEditor = editor;
-      for (arg in args) if (arg.indexOf("--project-action=") == 0) editor.projectInitialAction = arg.substr(17);
-      for (arg in args) if (arg.indexOf("--msaa=") == 0) {
-        var samples = (switch Int.parse(arg.substr(7).trim()) {
+      for (arg in args) if (arg.startsWith("--project-action=")) editor.projectInitialAction =
+        arg.removePrefix("--project-action=");
+      for (arg in args) if (arg.startsWith("--msaa=")) {
+        var samples = (switch Int.parse(arg.removePrefix("--msaa=").trim()) {
           case Ok(v): (v:Null<Int>);
           case Err(_): null;
         });
         if (samples == null || samples < 1) throw "--msaa takes a sample count of 1 or more";
         editor.setAntialiasing(samples, false);
       }
-      for (arg in args) if (arg == "--sketch-demo" || arg.indexOf("--sketch-demo=") == 0)
-        if (!app.editor.SketchDemo.start(editor.scene, arg.length > 14 ? arg.substr(14) : ""))
+      for (arg in args) if (arg == "--sketch-demo" || arg.startsWith("--sketch-demo="))
+        if (!app.editor.SketchDemo.start(editor.scene,
+        arg.startsWith("--sketch-demo=") ? arg.removePrefix("--sketch-demo=") : ""))
         throw "--sketch-demo could not start a sketch";
       if (args.indexOf("--sketch-demo=slice") >= 0 && editor.perspectiveViewport != null)
         editor.perspectiveViewport.toggleSlice();
       if (launch.componentLab) editor.enableComponentLab(launch.storyId);
-      for (arg in args) if (arg.indexOf("--character=") == 0) {
+      for (arg in args) if (arg.startsWith("--character=")) {
         var clip:Null<String> = null;
         var hold:Null<String> = null;
         var display = humankit.HumanDisplay.Mesh;
@@ -312,12 +314,13 @@ import std.json.JsonValue;
         var reachTarget:Null<Array<Float>> = null;
         var reachClip:Null<String> = null;
         for (option in args) {
-          if (option.indexOf("--character-clip=") == 0) clip = option.substr(17);
-          if (option.indexOf("--character-hold=") == 0) hold = option.substr(17);
-          if (option.indexOf("--character-display=") == 0) display = humankit.HumanDisplays.parse(option.substr(20));
-          if (option.indexOf("--character-route=") == 0) {
+          if (option.startsWith("--character-clip=")) clip = option.removePrefix("--character-clip=");
+          if (option.startsWith("--character-hold=")) hold = option.removePrefix("--character-hold=");
+          if (option.startsWith("--character-display=")) display =
+            humankit.HumanDisplays.parse(option.removePrefix("--character-display="));
+          if (option.startsWith("--character-route=")) {
             if (facilityRoute) throw "--character-route cannot be combined with --character-facility-route";
-            route = [for (point in option.substr(18).split(";")) {
+            route = [for (point in option.removePrefix("--character-route=").split(";")) {
               var coordinates = point.split(",");
               if (coordinates.length != 2) throw "--character-route takes X,Y points separated by ;";
               [
@@ -326,21 +329,22 @@ import std.json.JsonValue;
               ];
             }];
           }
-          if (option.indexOf("--character-facility-route=") == 0) {
+          if (option.startsWith("--character-facility-route=")) {
             if (route != null) throw "--character-facility-route cannot be combined with --character-route";
-            var stations = option.substr(option.indexOf("=") + 1).split(",");
+            var stations = option.removePrefix("--character-facility-route=").split(",");
             if (stations.length != 2) throw "--character-facility-route takes FROM,TO station IDs";
             route = app.editor.FacilityRouteDemo.route(stations[0], stations[1]);
             facilityRoute = true;
           }
-          if (option.indexOf("--character-reach=") == 0) {
-            var coordinates = option.substr(option.indexOf("=") + 1).split(",");
+          if (option.startsWith("--character-reach=")) {
+            var coordinates = option.removePrefix("--character-reach=").split(",");
             if (coordinates.length != 3) throw "--character-reach takes an X,Y,Z model-space target";
             reachTarget = [for (value in coordinates) Float.parse(value.trim()).unwrapOr(Math.NaN)];
           }
-          if (option.indexOf("--character-reach-clip=") == 0) reachClip = option.substr(option.indexOf("=") + 1);
+          if (option.startsWith("--character-reach-clip=")) reachClip = option.removePrefix("--character-reach-clip=");
         }
-        editor.enableCharacterPreview(arg.substr(12), clip, hold, display, route, reachTarget, reachClip);
+        editor.enableCharacterPreview(arg.removePrefix("--character="), clip, hold, display, route, reachTarget,
+          reachClip);
       }
       if (args.indexOf("--reset-workspace") >= 0) editor.resetWorkspace();
       if (args.indexOf("--worker-demo=rack-to-table") >= 0) editor.enableWorkerDemo(workerDemoSteps(args), true);
@@ -353,7 +357,7 @@ import std.json.JsonValue;
       var explicitContent = launch.projectPath != null || launch.setupScript != null
         || launch.demo || launch.componentLab || args.indexOf("--perspective") >= 0
         || args.indexOf("--inspection-camera") >= 0 || args.indexOf("--worker-demo=rack-to-table") >= 0
-        || args.indexOf("--worker-demo=gallery") >= 0 || args.any(arg -> arg.indexOf("--character=") == 0);
+        || args.indexOf("--worker-demo=gallery") >= 0 || args.any(arg -> arg.startsWith("--character="));
       if (!explicitContent && editor.preferences.showStartPage) editor.showStartPage();
       return editor;
     }, host);
@@ -366,8 +370,8 @@ import std.json.JsonValue;
   }
 
   static function workerDemoSteps(args:Array<String>):Int {
-    for (arg in args) if (arg.indexOf("--worker-demo-step=") == 0) {
-      var value = (switch Int.parse(arg.substr(19).trim()) {
+    for (arg in args) if (arg.startsWith("--worker-demo-step=")) {
+      var value = (switch Int.parse(arg.removePrefix("--worker-demo-step=").trim()) {
         case Ok(v): (v:Null<Int>);
         case Err(_): null;
       });
@@ -603,13 +607,13 @@ private class ReferenceEditorLaunchOptions {
     var windowWidth = Main.DEFAULT_WINDOW_WIDTH;
     var windowHeight = Main.DEFAULT_WINDOW_HEIGHT;
     for (arg in args) {
-      if (arg.indexOf("--capture-dir=") == 0) directory = arg.substr(14);
+      if (arg.startsWith("--capture-dir=")) directory = arg.removePrefix("--capture-dir=");
       else if (arg == "--record") recordPath = "app/build/recordings/materia-"
         + '${std.time.Clock.unixTime()}'.replace(".",
         "-") + "-" + (#if wasm 0 #else std.process.Environment.id() #end) + ".jsonl";
-      else if (arg.indexOf("--record=") == 0) recordPath = arg.substr(9);
-      else if (arg.indexOf("--frames=") == 0) {
-        var parsed = (switch Int.parse(arg.substr(9).trim()) {
+      else if (arg.startsWith("--record=")) recordPath = arg.removePrefix("--record=");
+      else if (arg.startsWith("--frames=")) {
+        var parsed = (switch Int.parse(arg.removePrefix("--frames=").trim()) {
           case Ok(v): (v:Null<Int>);
           case Err(_): null;
         });
@@ -618,18 +622,18 @@ private class ReferenceEditorLaunchOptions {
           return null;
         }
         frames = parsed;
-      } else if (arg.indexOf("--capture-seconds=") == 0) {
-        var parsed = Float.parse(arg.substr(18).trim()).unwrapOr(Math.NaN);
+      } else if (arg.startsWith("--capture-seconds=")) {
+        var parsed = Float.parse(arg.removePrefix("--capture-seconds=").trim()).unwrapOr(Math.NaN);
         if (!Math.isFinite(parsed) || parsed <= 0.0) {
           println("materia: --capture-seconds requires a positive finite number");
           return null;
         }
         captureSeconds = parsed;
-      } else if (arg.indexOf("--story=") == 0) {
-        story = arg.substr(8);
+      } else if (arg.startsWith("--story=")) {
+        story = arg.removePrefix("--story=");
         lab = true;
-      } else if (arg.indexOf("--width=") == 0) {
-        var parsed = (switch Int.parse(arg.substr(8).trim()) {
+      } else if (arg.startsWith("--width=")) {
+        var parsed = (switch Int.parse(arg.removePrefix("--width=").trim()) {
           case Ok(v): (v:Null<Int>);
           case Err(_): null;
         });
@@ -638,8 +642,8 @@ private class ReferenceEditorLaunchOptions {
           return null;
         }
         windowWidth = parsed;
-      } else if (arg.indexOf("--height=") == 0) {
-        var parsed = (switch Int.parse(arg.substr(9).trim()) {
+      } else if (arg.startsWith("--height=")) {
+        var parsed = (switch Int.parse(arg.removePrefix("--height=").trim()) {
           case Ok(v): (v:Null<Int>);
           case Err(_): null;
         });
@@ -648,33 +652,33 @@ private class ReferenceEditorLaunchOptions {
           return null;
         }
         windowHeight = parsed;
-      } else if (arg.indexOf("--robot=") == 0) {
-        robotEndpoint = arg.substr(8);
-      } else if (arg.indexOf("--setup-script=") == 0) {
-        setupScript = arg.substr(15);
-      } else if (arg.indexOf("--project=") == 0) {
-        projectPath = materia.project.LaunchPaths.resolve(arg.substr(10));
-      } else if (arg.indexOf("--variant=") == 0) {
-        projectVariant = arg.substr(10);
+      } else if (arg.startsWith("--robot=")) {
+        robotEndpoint = arg.removePrefix("--robot=");
+      } else if (arg.startsWith("--setup-script=")) {
+        setupScript = arg.removePrefix("--setup-script=");
+      } else if (arg.startsWith("--project=")) {
+        projectPath = materia.project.LaunchPaths.resolve(arg.removePrefix("--project="));
+      } else if (arg.startsWith("--variant=")) {
+        projectVariant = arg.removePrefix("--variant=");
       }
     }
-    if (directory != null && directory.length == 0) {
+    if (directory != null && directory == "") {
       println("materia: --capture-dir requires a path");
       return null;
     }
-    if (recordPath != null && recordPath.length == 0) {
+    if (recordPath != null && recordPath == "") {
       println("materia: --record requires a non-empty path");
       return null;
     }
-    if (setupScript != null && setupScript.trim().length == 0) {
+    if (setupScript != null && setupScript.trim() == "") {
       println("materia: --setup-script requires a registered reference");
       return null;
     }
-    if (projectPath != null && projectPath.trim().length == 0) {
+    if (projectPath != null && projectPath.trim() == "") {
       println("materia: --project requires a path");
       return null;
     }
-    if (projectVariant != null && (projectPath == null || projectVariant.trim().length == 0)) {
+    if (projectVariant != null && (projectPath == null || projectVariant.trim() == "")) {
       println("materia: --variant requires --project and a variant ID");
       return null;
     }
@@ -687,20 +691,21 @@ private class ReferenceEditorLaunchOptions {
       return null;
     }
     if (directory != null && frames == 0 && captureSeconds == 0.0) frames = 3;
-    if (story != null && story.length == 0) {
+    if (story != null && story == "") {
       println("materia: --story requires an ID");
       return null;
     }
     var robotHost:Null<String> = null;
     var robotPort = 0;
     if (robotEndpoint != null) {
-      var separator = robotEndpoint.lastIndexOf(":");
-      if (separator <= 0 || separator == robotEndpoint.length - 1) {
+      var separator = robotEndpoint.findLast(":");
+      if (separator == null || separator.equals(robotEndpoint.startIndex())
+        || robotEndpoint.indexAfter(separator).equals(robotEndpoint.endIndex())) {
         println("materia: --robot requires HOST:PORT");
         return null;
       }
-      robotHost = robotEndpoint.substr(0, separator);
-      var parsedPort = (switch Int.parse(robotEndpoint.substr(separator + 1).trim()) {
+      robotHost = robotEndpoint.slice(robotEndpoint.startIndex(), separator);
+      var parsedPort = (switch Int.parse(robotEndpoint.slice(robotEndpoint.indexAfter(separator)).trim()) {
         case Ok(v): (v:Null<Int>);
         case Err(_): null;
       });

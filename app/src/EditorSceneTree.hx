@@ -45,7 +45,7 @@ import materia.assembly.AssemblyDefinition;
     if (map == null) return [];
     var feature = sourceFeature(selectionKey());
     if (feature != null) return [feature];
-    var id = scene.selectedId.startsWith(PROJECT) ? scene.selectedId.substr(PROJECT.length) : scene.selectedId;
+    var id = scene.selectedId.removePrefix(PROJECT);
     if (scene.selectedCadFaceIndex >= 0) {
       var matches = map.features.filter(candidate -> candidate.occurrence == id
         && candidate.faces.indexOf(scene.selectedCadFaceIndex) >= 0);
@@ -64,9 +64,9 @@ import materia.assembly.AssemblyDefinition;
     if (source != null) return objectPath(PROJECT + source.occurrence).concat([key]);
     if (key == "scene") return ["scene"];
     var path = [key], cursor = key;
-    var marker = cursor.indexOf(":feature:");
-    if (marker >= 0) {
-      cursor = cursor.substr(0, marker);
+    var marker = cursor.find(":feature:");
+    if (marker != null) {
+      cursor = cursor.slice(cursor.startIndex(), marker);
       path.unshift(cursor);
     }
     while (parentOf.exists(cursor)) {
@@ -119,8 +119,8 @@ import materia.assembly.AssemblyDefinition;
   /** Resolve the whole subtree, independent of filtering and expansion. CAD features have no separate object visibility. */
   public function visibilityMembers(key:String):Array<String> {
     syncProvider();
-    var marker = key.indexOf(":feature:");
-    if (marker >= 0) key = key.substr(0, marker);
+    var marker = key.find(":feature:");
+    if (marker != null) key = key.slice(key.startIndex(), marker);
     if (key == "scene") return [for (item in scene.items()) item.id];
     var set = setMembers.get(key);
     if (set != null) return set.copy();
@@ -212,7 +212,7 @@ import materia.assembly.AssemblyDefinition;
   /** A derived set's name as the narrow Hierarchy shows it, with room left for the joint it is about. */
   static function setLabel(label:String):String {
     final prefix = "Moves with ";
-    return label.startsWith(prefix) ? "Moves: " + label.substr(prefix.length) : label;
+    return label.startsWith(prefix) ? "Moves: " + label.removePrefix(prefix) : label;
   }
 
   public function setKey(id:String):String return hierarchy == null ? "" : "set:" + hierarchy.definition.id + ":" + id;
@@ -262,12 +262,13 @@ import materia.assembly.AssemblyDefinition;
     if (source != null) return source.label;
     var item = scene.object(key);
     if (item != null) return item.label;
-    var marker = key.indexOf(":feature:");
-    if (marker >= 0) {
-      var id = key.substr(0, marker), index = (switch Int.parse(key.substr(marker + 9).trim()) {
-        case Ok(v): (v:Null<Int>);
-        case Err(_): null;
-      });
+    var marker = key.find(":feature:");
+    if (marker != null) {
+      var id = key.slice(key.startIndex(), marker),
+        index = (switch Int.parse(key.slice(marker).removePrefix(":feature:").trim()) {
+          case Ok(v): (v:Null<Int>);
+          case Err(_): null;
+        });
       if (index != null && index >= 0 && index < scene.cadFeatureCount(id))
         return "Feature " + (index + 1) + " · " + scene.cadFeatureNameAt(id, index);
       return "Feature";
@@ -377,26 +378,26 @@ import materia.assembly.AssemblyDefinition;
   function matches(key:String):Bool {
     if (filter == "" || key == selectionKey()) return true;
     var source = sourceFeature(key);
-    if (source != null) return source.label.toLowerCase().indexOf(filter) >= 0;
+    if (source != null) return source.label.toLowerCase().contains(filter);
     var group = children.get(key);
     if (isGroup(key)) {
       var info = groups.get(key);
-      if (info != null && info.label.toLowerCase().indexOf(filter) >= 0) return true;
+      if (info != null && info.label.toLowerCase().contains(filter)) return true;
       if (group != null) for (child in group) if (matches(child)) return true;
       return false;
     }
     var item = scene.object(key);
     if (item != null) {
-      if (displayLabel(key).toLowerCase().indexOf(filter) >= 0
-        || item.label.toLowerCase().indexOf(filter) >= 0
-        || scene.objectDetail(key).toLowerCase().indexOf(filter) >= 0
-        || item.kind.toLowerCase().indexOf(filter) >= 0) return true;
+      if (displayLabel(key).toLowerCase().contains(filter)
+        || item.label.toLowerCase().contains(filter)
+        || scene.objectDetail(key).toLowerCase().contains(filter)
+        || item.kind.toLowerCase().contains(filter)) return true;
       if (group != null) for (child in group) if (matches(child)) return true;
       var map = scene.sourceMap;
       if (map != null) for (mapped in map.features) if (PROJECT + mapped.occurrence == key
-        && mapped.label.toLowerCase().indexOf(filter) >= 0) return true;
+        && mapped.label.toLowerCase().contains(filter)) return true;
       for (index in 0...scene.cadFeatureCount(key)) if (scene.cadFeatureNameAt(key,
-        index).toLowerCase().indexOf(filter) >= 0) return true;
+        index).toLowerCase().contains(filter)) return true;
       return false;
     }
     return key == "scene";
@@ -424,7 +425,7 @@ import materia.assembly.AssemblyDefinition;
       if (!isGroup(parentKey)) for (index in 0...scene.cadFeatureCount(parentKey)) {
         var key = parentKey + ":feature:" + index;
         if (filter == "" || key == selectionKey() || scene.cadFeatureNameAt(parentKey,
-          index).toLowerCase().indexOf(filter) >= 0) result.push(key);
+          index).toLowerCase().contains(filter)) result.push(key);
       }
     }
     childCache.set(parentKey, result);
@@ -609,7 +610,7 @@ import materia.assembly.AssemblyDefinition;
     var accessible = accessibleLabel(key);
     var base = rowName(key);
     var actionLabel:Null<String> = accessible != null && accessible != base && label.startsWith(base)
-      ? accessible + label.substr(base.length) : null;
+      ? accessible + label.removePrefix(base) : null;
     return new SceneTreeRow(key, label, icon, detail, shown > 0 || members.length == 0,
       own, shown > 0 && shown < members.length, members.length == 0 ? null : () -> {
         toggleVisibility(key);
@@ -646,8 +647,7 @@ import materia.assembly.AssemblyDefinition;
         IconName.Cube,
         scene.objectDetail(item.id));
     }
-    var marker = key.indexOf(":feature:");
-    if (marker >= 0) {
+    if (key.contains(":feature:")) {
       return iconLabeledItem(key,
         itemName(key),
         IconName.Grid);

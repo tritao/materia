@@ -59,14 +59,14 @@ class ProjectUiExtension implements std.Disposable {
     var command = declaration.command;
     #if wasm
     // The guard keeps the following statements reachable for the compiler's no-return analysis.
-    if (command.length >= 0)
+    if (command.byteLength() >= 0)
       throw "Project UI extensions are built by a child process, which the browser build cannot start";
     return null;
     #else
     var program = HaxeonLaunchPlan.build(manifest, "Could not build project UI extension");
     var result = new ProjectUiExtension(absolute.toString(), program, command);
     try {
-      if (initialAction != null && initialAction.length > 0) result.actions.push({kind: "action", id: initialAction});
+      if (initialAction != null && initialAction != "") result.actions.push({kind: "action", id: initialAction});
       result.evaluate();
       return result;
     } catch (error:Exception) {
@@ -93,7 +93,7 @@ class ProjectUiExtension implements std.Disposable {
   #end
 
   public function action(id:String):Void {
-    if (id == null || id.length == 0) throw "Project UI action needs an ID";
+    if (id == null || id == "") throw "Project UI action needs an ID";
     actions.push({kind: "action", id: id});
     try evaluate() catch (error:Exception) {
       actions.pop();
@@ -207,7 +207,7 @@ class ProjectUiExtension implements std.Disposable {
     };
 
   static function requiredPath(root:std.fs.Path, value:Null<String>):std.fs.Path {
-    if (value == null || value.trim().length == 0) throw "Project UI extension needs a file path";
+    if (value == null || value.trim() == "") throw "Project UI extension needs a file path";
     var path = std.fs.Path.of(value);
     return path.isAbsolute() ? path : root.join(path);
   }

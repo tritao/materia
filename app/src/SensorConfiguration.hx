@@ -120,7 +120,7 @@ class SensorConfiguration implements Observable implements std.Disposable {
   }
   /** Selects a robot, adding a configuration for it when it has none. */
   public function selectRobot(id:String):Bool {
-    if (id == null || id.trim().length == 0 || (id == robotId && !empty)) return false;
+    if (id == null || id.trim() == "" || (id == robotId && !empty)) return false;
     if (readOnlyRobots.exists(id) && !configurations.exists(id) && !liveModels.exists(id)) return false;
     if (empty) {
       var previousId = robotId;
@@ -416,11 +416,12 @@ class SensorConfiguration implements Observable implements std.Disposable {
     selectedIndex = model.sensors.length == 0 ? -1 : 0;
     nextId = 1;
     for (sensor in model.sensors) {
-      var slash = sensor.id.lastIndexOf("/");
-      var suffix = (switch Int.parse((slash < 0 ? sensor.id : sensor.id.substr(slash + 1)).trim()) {
-        case Ok(v): (v:Null<Int>);
-        case Err(_): null;
-      });
+      var slash = sensor.id.findLast("/");
+      var suffix =
+        (switch Int.parse((slash == null ? sensor.id : sensor.id.slice(sensor.id.indexAfter(slash))).trim()) {
+          case Ok(v): (v:Null<Int>);
+          case Err(_): null;
+        });
       if (suffix != null && suffix >= nextId) nextId = suffix + 1;
     }
     // An invalid sensor does not cost the user the scene: `diagnostics` reports it, and a simulation refuses it.
@@ -499,7 +500,7 @@ class SensorConfiguration implements Observable implements std.Disposable {
   }
   static function requiredString(value:JsonObject, name:String):String {
     var field = value.string(name);
-    if (field == null || field.trim().length == 0) throw 'Invalid sensor document field $name';
+    if (field == null || field.trim() == "") throw 'Invalid sensor document field $name';
     return field;
   }
   static function vector(value:JsonObject, name:String, count:Int):Array<Float> {
@@ -745,7 +746,7 @@ class SensorConfiguration implements Observable implements std.Disposable {
     return users > 1 || frame == owner.frames[0] || isSharedMount(frame) ? "shared" : "independent";
   }
   /** Whether a link's sensors share `frame` by its name, also while only one of them does. */
-  static function isSharedMount(frame:Frame):Bool return frame.id.indexOf("shared") >= 0;
+  static function isSharedMount(frame:Frame):Bool return frame.id.contains("shared");
 
   /** The frame a mount choice gives the sensor: one of the model's, or a new one that the edit adds. */
   function mountModeFrame(owner:RobotModel, sensor:Sensor, mode:String):Frame {
@@ -879,7 +880,7 @@ class SensorConfiguration implements Observable implements std.Disposable {
     var options = settings("Identity", null, null, null, 1);
     options.validator = (_, value) -> switch value {
       case Text(next):
-        next.trim().length == 0 ? "Name cannot be empty" : problem(next);
+        next.trim() == "" ? "Name cannot be empty" : problem(next);
       default:
         "Text required";
     };

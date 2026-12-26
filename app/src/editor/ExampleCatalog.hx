@@ -440,12 +440,12 @@ typedef ExampleEntry = {
     if (ProjectSourceLoader.isPrebuilt(projectPath)) return std.fs.Path.of(projectPath).name();
     if (std.fs.Files.readText(projectPath) is Ok(text)) {
       switch ProjectReader.parse(projectPath, text) {
-        case Ok(root) if (root.name.trim().length > 0): return root.name;
+        case Ok(root) if (root.name.trim() != ""): return root.name;
         case _:
       }
     }
     var folder = std.fs.Path.of(projectPath).parent()?.name() ?? "";
-    return folder.length > 0 ? folder : projectPath;
+    return folder != "" ? folder : projectPath;
   }
 
   /** Entries that can actually open on this machine. */

@@ -39,11 +39,12 @@ class PreparedProjectCache {
   }
 
   public static function hex(bytes:Bytes):String {
-    var digits = "0123456789abcdef", result = new StringBuilder();
+    final digits = "0123456789abcdef".utf8Bytes();
+    var result = new StringBuilder();
     for (i in 0...bytes.length) {
       var value = bytes.get(i);
-      result.append(digits.charAt(value >>> 4));
-      result.append(digits.charAt(value & 15));
+      result.appendChar(digits.get(value >>> 4));
+      result.appendChar(digits.get(value & 15));
     }
     return result.toString();
   }

@@ -37,7 +37,7 @@ class ViewportPresentationFocus {
  */
 class ViewportPresentation {
   /** The assembly occurrence a scene object shows. */
-  public static function occurrenceId(id:String):String return id.startsWith("project:") ? id.substr(8) : id;
+  public static function occurrenceId(id:String):String return id.removePrefix("project:");
 
   /** The scene object showing an occurrence: a project part, or a plain object of that name. */
   public static function occurrenceItem(scene:EditorScene, id:String):Null<EditorSceneObject> {

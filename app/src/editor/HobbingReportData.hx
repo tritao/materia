@@ -28,11 +28,11 @@ class HobbingReportData implements Observable {
     if (measurement == null) return groups;
     for (warning in measurement.warnings.concat(measurement.extrapolation)) {
       var text = warning.toLowerCase();
-      var group = text.indexOf("sampl") >= 0 || text.indexOf("spacing") >= 0
-        || text.indexOf("cutoff") >= 0 ? "Sampling" : text.indexOf("unchecked") >= 0 || text.indexOf("coverage") >= 0
-        || text.indexOf("covered") >= 0 || text.indexOf("profile control") >= 0 ? "Coverage" : "Assessment";
+      var group = text.contains("sampl") || text.contains("spacing")
+        || text.contains("cutoff") ? "Sampling" : text.contains("unchecked") || text.contains("coverage")
+        || text.contains("covered") || text.contains("profile control") ? "Coverage" : "Assessment";
       // Missing face endpoints are a coverage issue as well as missing samples.
-      if (text.indexOf("endpoints") >= 0) group = "Coverage";
+      if (text.contains("endpoints")) group = "Coverage";
       var bucket = groups.get(group);
       if (bucket != null) bucket.push(warning);
     }

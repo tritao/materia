@@ -29,7 +29,7 @@ class MachiningCommands {
     };
     function configured():String {
       var endpoint = host.preferences.store.getString(AppSettings.PRINTER_ENDPOINT).trim();
-      if (endpoint.length == 0) throw "Set the printer's address under Editor Settings > Machine > Printer first";
+      if (endpoint == "") throw "Set the printer's address under Editor Settings > Machine > Printer first";
       return endpoint;
     }
     function address():String return link.active() ? link.endpoint : configured();
@@ -75,7 +75,7 @@ class MachiningCommands {
       "Printer: Reconnect",
       guarded(() -> link.reconnect()),
       null,
-      () -> link.endpoint.length > 0 && !link.connected() && !link.connecting()));
+      () -> link.endpoint != "" && !link.connected() && !link.connecting()));
     commands.register(new Command("printer.disconnect", "Printer: Disconnect", guarded(() -> {
       link.disconnect();
       if (host.mirrorPrinter) host.log(host.stopPrinterMirror("the printer is disconnected"));
@@ -93,7 +93,7 @@ class MachiningCommands {
       () -> available() && hasJob() && !link.connecting() && !link.printing() && link.sendProgress() == null));
     commands.register(new Command("printer.install-config", "Printer: Install Klipper config…", guarded(() -> {
       var path = host.preferences.store.getString(AppSettings.PRINTER_CONFIG).trim();
-      if (path.length == 0) throw "Set the Klipper config file under Editor Settings > Machine > Printer first";
+      if (path == "") throw "Set the Klipper config file under Editor Settings > Machine > Printer first";
       var text = FileAccess.readText(path);
       var expected = KlipperConfig.parse(text);
       var where = address();
@@ -117,7 +117,7 @@ class MachiningCommands {
       () -> link.resumeBlocked() == null));
     commands.register(new Command("printer.cancel", "Printer: Cancel print…", guarded(() -> {
       var seen = link.status;
-      var file = seen == null || seen.filename.length == 0 ? "The print" : seen.filename;
+      var file = seen == null || seen.filename == "" ? "The print" : seen.filename;
       ask("Cancel the print?", '$file on the printer at ${link.endpoint} ends, and cannot be resumed.', "Cancel print",
         () -> link.cancel());
     }), null, () -> link.cancelBlocked() == null));
@@ -158,17 +158,13 @@ class MachiningCommands {
 
   static function highest(program:String, words:Array<String>):Float {
     var top = 0.0;
-    for (word in words) {
-      var at = program.indexOf(word);
-      while (at >= 0) {
-        var end = program.indexOf("\n", at);
-        var next = at + word.length;
-        if ((at == 0 || program.charAt(at - 1) == "\n") && program.charAt(next) == " ") {
-          var line = program.substring(next, end < 0 ? program.length : end).split(";")[0];
-          for (part in line.trim().split(" ")) if (part.charAt(0) == "S")
-            top = Math.max(top, Float.parse(part.substr(1).trim()).unwrapOr(0.0));
-        }
-        at = program.indexOf(word, next);
+    for (rawLine in program.lines()) {
+      var code = rawLine.split(";")[0];
+      for (word in words) {
+        var prefix = word + " ";
+        if (!code.startsWith(prefix)) continue;
+        for (part in code.removePrefix(prefix).trim().split(" ")) if (part.startsWith("S"))
+          top = Math.max(top, Float.parse(part.removePrefix("S").trim()).unwrapOr(0.0));
       }
     }
     return top;

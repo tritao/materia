@@ -162,7 +162,7 @@ class HxonSchemaInspector {
 
     final isDropdown = options.options.length > 0;
     final elemType = Schema.elementType(spec.type);
-    final quantityDim = elemType.startsWith("quantity:") ? elemType.substr("quantity:".length) : null;
+    final quantityDim = elemType.startsWith("quantity:") ? elemType.removePrefix("quantity:") : null;
     final type = isDropdown ? PropertyType.Enum : switch elemType {
       case "Bool": PropertyType.Bool;
       case "Int": PropertyType.Int;
@@ -219,7 +219,7 @@ class HxonSchemaInspector {
   public static function toExpressionValue(spec:FieldRule, value:PropertyValue,
       emptyChoiceStoresNone:Bool = false):Null<Value> {
     final elemType = Schema.elementType(spec.type);
-    final quantityDim = elemType.startsWith("quantity:") ? elemType.substr("quantity:".length) : "";
+    final quantityDim = elemType.startsWith("quantity:") ? elemType.removePrefix("quantity:") : "";
     return switch value {
       case Float(n): Number(n, quantityDim);
       case Int(n): Number(n, quantityDim);
@@ -259,13 +259,19 @@ class HxonSchemaInspector {
   public static function humanize(name:String):String {
     if (name == "") return "";
     final words = name.replace("_", " ");
-    var result = words.charAt(0).toUpperCase();
-    for (i in 1...words.length) {
-      final ch = words.charAt(i);
-      final prev = words.charAt(i - 1);
+    final firstEnd = words.indexAfter(words.startIndex());
+    var prev = words.slice(words.startIndex(), firstEnd);
+    var result = prev.toUpperCase();
+    var cursor = firstEnd;
+    final end = words.endIndex();
+    while (cursor.isBefore(end)) {
+      final after = words.indexAfter(cursor);
+      final ch = words.slice(cursor, after);
       if (ch != " " && prev != " " && ch != ch.toLowerCase() && prev == prev.toLowerCase())
         result += " " + ch.toLowerCase();
       else result += ch;
+      prev = ch;
+      cursor = after;
     }
     return result;
   }

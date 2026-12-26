@@ -8,21 +8,24 @@ class DraftInput {
     .mapErr(_ -> "Expected an integer");
   /** A signed scalar, allowing partial input while the gesture is active. */
   public static function decimal(text:String, key:UiKey):Null<String> {
-    if (key == UiKey.Backspace) return text == "" ? "" : text.substr(0, text.length - 1);
+    if (key == UiKey.Backspace) return text == "" ? "" : text.slice(text.startIndex(),
+      text.indexBefore(text.endIndex()));
     if (key == UiKey.Minus || key == UiKey.KpSubtract)
-      return text.startsWith("-") ? text.substr(1) : "-" + text;
+      return text.startsWith("-") ? text.removePrefix("-") : "-" + text;
     if (key == UiKey.Period || key == UiKey.Comma) return text.contains(".") ? text : text + ".";
     final code = key.rawValue;
     final zero = UiKey.Value0.rawValue, keypad = UiKey.Kp0.rawValue;
     final digit = code >= keypad ? code - keypad : code - zero;
     if (digit < 0 || digit > 9) return null;
-    return text.length < 12 ? text + '${digit}' : text;
+    return text.codePointCount() < 12 ? text + '${digit}' : text;
   }
 
   /** Return null for unrelated keys so tool shortcuts still work. */
   public static function type(text:String, key:UiKey):Null<String> {
-    if (key == UiKey.Backspace) return text == "" ? null : text.substr(0, text.length - 1);
-    final component = text.substr(text.lastIndexOf(",") + 1);
+    if (key == UiKey.Backspace) return text == "" ? null : text.slice(text.startIndex(),
+      text.indexBefore(text.endIndex()));
+    final comma = text.findLast(",");
+    final component = comma == null ? text : text.slice(text.indexAfter(comma));
     if (key == UiKey.Comma) return text.contains(",") ? text : text + ",";
     if (key == UiKey.Minus || key == UiKey.KpSubtract) return component == "" ? text + "-" : text;
     if (key == UiKey.M) return component == "" || component.endsWith("mm") ? null : text + "m";
@@ -32,7 +35,7 @@ class DraftInput {
     final zero = UiKey.Value0.rawValue, keypad = UiKey.Kp0.rawValue;
     final digit = code >= keypad ? code - keypad : code - zero;
     if (digit < 0 || digit > 9) return null;
-    return component.length < 12 ? text + '${digit}' : text;
+    return component.codePointCount() < 12 ? text + '${digit}' : text;
   }
 }
 

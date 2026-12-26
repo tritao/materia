@@ -318,9 +318,10 @@ class FloorPlanEdit implements Observable {
     final code = key.rawValue;
     final zero = UiKey.Value0.rawValue;
     final keypad = UiKey.Kp0.rawValue;
-    if (key == UiKey.Backspace) input = input.substr(0, (Math.max(0, input.length - 1)).toInt());
+    if (key == UiKey.Backspace) input = input == "" ? "" : input.slice(input.startIndex(),
+      input.indexBefore(input.endIndex()));
     else if (key == UiKey.Minus || key == UiKey.KpSubtract)
-      input = input.startsWith("-") ? input.substr(1) : "-" + input;
+      input = input.startsWith("-") ? input.removePrefix("-") : "-" + input;
     else {
       final digit = code >= keypad ? code - keypad : code - zero;
       if (digit < 0 || digit > 9) return false;

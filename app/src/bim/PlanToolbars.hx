@@ -705,14 +705,15 @@ class PlanToolbars {
       }
       controls.push(new Keyed("paths", new Select<String>(paths, "points", value -> {
         if (value == "outlets") state.beginDrainage(-1);
-        else if (value.startsWith("channel")) state.beginDrainage(Int.parse(value.substr(7)).unwrapOr(0));
-        else if (value.startsWith("hole")) state.beginSurveyPath(Int.parse(value.substr(4)).unwrapOr(0), true);
+        else if (value.startsWith("channel")) state.beginDrainage(Int.parse(value.removePrefix("channel")).unwrapOr(0));
+        else if (value.startsWith("hole")) state.beginSurveyPath(Int.parse(value.removePrefix("hole")).unwrapOr(0),
+          true);
         else if (value == "parcel") state.beginParcel();
         else if (value == "platform") state.beginPlatform();
         else if (value == "edges") {
           state.beginSurveyPath(-2);
           state.editingEdges = true;
-        } else if (value.startsWith("r")) state.beginRing(Int.parse(value.substr(1)).unwrapOr(0));
+        } else if (value.startsWith("r")) state.beginRing(Int.parse(value.removePrefix("r")).unwrapOr(0));
         else state.beginSurveyPath(value == "new" ? site.breaklines.length : (Int.parse(value).unwrapOr(-2)));
       }, selectStyle(147.0), accessibilityLabel: "Edit survey lines")));
       if (state.platformId != "") controls.push(new Keyed("deletePad",

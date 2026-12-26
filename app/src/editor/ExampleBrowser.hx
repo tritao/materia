@@ -49,7 +49,7 @@ class ExampleBrowser implements Observable {
   }
 
   public function filtered(entries:Array<ExampleEntry>):Array<ExampleFamily> {
-    var words = [for (word in query.trim().toLowerCase().split(" ")) if (word.length > 0) word];
+    var words = [for (word in query.trim().toLowerCase().split(" ")) if (word != "") word];
     var result:Array<ExampleFamily> = [];
     for (family in families(entries)) {
       if (category != "All" && family.category != category) continue;
@@ -67,7 +67,7 @@ class ExampleBrowser implements Observable {
   static function matches(family:ExampleFamily, entry:ExampleEntry, words:Array<String>):Bool {
     var text = (family.title + " " + family.category
       + " " + entry.title + " " + variantTitle(entry) + " " + entry.description.join(" ")).toLowerCase();
-    for (word in words) if (text.indexOf(word) < 0) return false;
+    for (word in words) if (!text.contains(word)) return false;
     return true;
   }
 

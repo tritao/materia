@@ -44,7 +44,7 @@ class PatternInspector {
 
     // The pattern group, or the pattern that generated the selected copy.
     var owner:Null<String> = null;
-    if (treeKey.startsWith("recipe-pattern:")) owner = treeKey.substr("recipe-pattern:".length);
+    if (treeKey.startsWith("recipe-pattern:")) owner = treeKey.removePrefix("recipe-pattern:");
     final member = view.memberOf(selected);
     if (member != null && member.contains("/")) {
       final first = member.split("/")[0];

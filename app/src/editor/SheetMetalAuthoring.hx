@@ -20,39 +20,35 @@ class SheetMetalAuthoring {
   public function new() {}
   public static function number(value:String, label:String):Float {
     var text = value.trim();
-    var index = 0;
-    if (text.charAt(index) == "+" || text.charAt(index) == "-") index++;
+    var cursor = new std.text.TextCursor(text);
+    if (cursor.peek() == "+".code || cursor.peek() == "-".code) cursor.advance();
     var digits = 0;
-    while (digit(text, index)) {
-      index++;
+    while (isDigit(cursor.peek())) {
+      cursor.advance();
       digits++;
     }
-    if (text.charAt(index) == ".") {
-      index++;
-      while (digit(text, index)) {
-        index++;
+    if (cursor.skip(".".code)) {
+      while (isDigit(cursor.peek())) {
+        cursor.advance();
         digits++;
       }
     }
     if (digits == 0) throw label + " requires a finite number";
-    if (text.charAt(index) == "e" || text.charAt(index) == "E") {
-      index++;
-      if (text.charAt(index) == "+" || text.charAt(index) == "-") index++;
+    if (cursor.peek() == "e".code || cursor.peek() == "E".code) {
+      cursor.advance();
+      if (cursor.peek() == "+".code || cursor.peek() == "-".code) cursor.advance();
       var exponentDigits = 0;
-      while (digit(text, index)) {
-        index++;
+      while (isDigit(cursor.peek())) {
+        cursor.advance();
         exponentDigits++;
       }
       if (exponentDigits == 0) throw label + " requires a finite number";
     }
-    var result = Float.parse(text.trim()).unwrapOr(Math.NaN);
-    if (index != text.length || !Math.isFinite(result)) throw label + " requires a finite number";
+    var result = Float.parse(text).unwrapOr(Math.NaN);
+    if (!cursor.atEnd() || !Math.isFinite(result)) throw label + " requires a finite number";
     return result;
   }
-  static function digit(text:String, index:Int):Bool {
-    var code = text.charCodeAt(index);
-    return code != null && code >= 48 && code <= 57;
-  }
+  static function isDigit(code:Int):Bool return code >= 48 && code <= 57;
   public function flangeLength():Millimetres return Millimetres.of(number(length, "Flange length"));
 
   public function flangeAngle():Radians return Degrees.of(number(angleDegrees, "Bend angle")).toRadians();
@@ -60,7 +56,7 @@ class SheetMetalAuthoring {
   public function flangeRadius():Millimetres return Millimetres.of(number(radius, "Inner radius"));
 
   public function stock(?customMaterials:Array<MaterialDef>):SheetMaterial {
-    if (materialId.trim().length == 0) throw "Choose a material identity";
+    if (materialId.trim() == "") throw "Choose a material identity";
     var definition = MaterialLibrary.get(materialId);
     if (definition == null && customMaterials
       != null) for (candidate in customMaterials) if (candidate.id == materialId) definition = candidate;
@@ -70,7 +66,7 @@ class SheetMetalAuthoring {
       var stock = SheetMaterial.fromDefinition(definition,
         number(thickness, "Thickness"),
         defaults.grain ? Degrees.of(number(grainDegrees, "Rolling direction")).toRadians().value : null);
-      if (kFactor.trim().length == 0) return stock;
+      if (kFactor.trim() == "") return stock;
       return new SheetMaterial(stock.id,
         stock.thickness,
         new KFactorTable([0], [number(kFactor, "ANSI K factor")]),

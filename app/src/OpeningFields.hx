@@ -15,10 +15,16 @@ class OpeningFields {
   }
 
   public static function label(name:String):String {
-    var result = name.charAt(0).toUpperCase();
-    for (i in 1...name.length) {
-      final c = name.charAt(i);
+    if (name == "") return "";
+    final next = name.indexAfter(name.startIndex());
+    var result = name.slice(name.startIndex(), next).toUpperCase();
+    var cursor = next;
+    final end = name.endIndex();
+    while (cursor.isBefore(end)) {
+      final after = name.indexAfter(cursor);
+      final c = name.slice(cursor, after);
       result += c == c.toLowerCase() ? c : " " + c.toLowerCase();
+      cursor = after;
     }
     return result;
   }

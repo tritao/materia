@@ -1243,7 +1243,8 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
         if (entry.name == "build" || entry.name == "vendor") continue;
         _ = try collectFilesWithSuffix(fullPath, relPath, idPrefix, suffix, out);
       } else if (entry.kind == EntryKind.File && entry.name.endsWith(suffix)) {
-        final stem = relPath.substr(0, relPath.length - suffix.length);
+        final stem = relPath.slice(relPath.startIndex(),
+          relPath.utf8Bytes().textIndex(relPath.byteLength() - suffix.byteLength()));
         final id = idPrefix == "" ? stem : (idPrefix + "/" + stem);
         out.push({id: id, filePath: fullPath});
       }
@@ -1252,11 +1253,15 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
   }
 
   static function trimSlashes(text:String):String {
-    var start = 0;
-    var end = text.length;
-    while (start < end && text.charAt(start) == "/") start++;
-    while (end > start && text.charAt(end - 1) == "/") end--;
-    return text.substr(start, end - start);
+    var start = text.startIndex();
+    var end = text.endIndex();
+    while (start.isBefore(end) && text.codePointAt(start) == "/".code) start = text.indexAfter(start);
+    while (start.isBefore(end)) {
+      final before = text.indexBefore(end);
+      if (text.codePointAt(before) != "/".code) break;
+      end = before;
+    }
+    return text.slice(start, end);
   }
 
   static function disposeMap(map:Map<String, CompiledBlueprint>):Void {

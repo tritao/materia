@@ -94,13 +94,13 @@ class SketchDraftCodec {
         new JsonField("constraints", JsonValue.List(constraints))
       ])))
     ])));
-    if (encoded.length > 10000000) throw "sketch draft exceeds the persistence size limit";
+    if (encoded.byteLength() > 10000000) throw "sketch draft exceeds the persistence size limit";
     return encoded;
   }
 
   public static function decode(text:String):SketchDraftRecord {
     if (text == null
-      || text.length == 0 || text.length > 10000000 || containsNul(text)) throw "invalid sketch draft data";
+      || text == "" || text.byteLength() > 10000000 || containsNul(text)) throw "invalid sketch draft data";
     var root = switch Json.parse(text) {
       case Ok(Object(parsed)): parsed;
       case _: throw "invalid sketch draft JSON";
@@ -225,7 +225,7 @@ class SketchDraftCodec {
   static function stringField(value:JsonObject, name:String):String {
     var data = requiredField(value, name).asText();
     if (data == null) throw "sketch draft field must be text: " + name;
-    if (data.length == 0 || data.length > 1024 || containsNul(data)) throw "invalid sketch draft text: " + name;
+    if (data == "" || data.byteLength() > 1024 || containsNul(data)) throw "invalid sketch draft text: " + name;
     return data;
   }
 
@@ -282,7 +282,7 @@ class SketchDraftCodec {
   }
 
   static function containsNul(value:String):Bool {
-    for (index in 0...value.length) if (value.charCodeAt(index) == 0) return true;
+    for (code in value.codePoints()) if (code == 0) return true;
     return false;
   }
 }

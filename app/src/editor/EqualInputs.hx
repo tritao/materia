@@ -16,7 +16,7 @@ class EqualInputs<T:Equatable> implements View {
   final scope:EqualInputsBody<T>;
 
   public function new(key:String, input:T, make:T->View) {
-    if (key == null || key.length == 0 || make == null) throw "Equal inputs need a key and builder";
+    if (key == null || key == "" || make == null) throw "Equal inputs need a key and builder";
     this.key = new Key(key);
     scope = new EqualInputsBody(input, make);
   }

@@ -169,7 +169,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
     if (!editingEnabled() || controller == null || id == null || !id.startsWith("project:")) return false;
     var item = scene.object(id);
     if (item == null) return false;
-    var occurrence = id.substr(8);
+    var occurrence = id.removePrefix("project:");
     var draft = ViewportPresentation.offsetDraft(controller.record, occurrence, item, presentationScale);
     offsetOriginal = controller;
     offsetSelectionRevision = scene.selectionRevision;

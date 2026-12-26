@@ -147,7 +147,7 @@ class QuantityPanel {
     for (item in materials) {
       var name = item.label;
       if (item.id.startsWith(LAYER)) {
-        final owner = layerOwner(plan, item.id.substr(LAYER.length));
+        final owner = layerOwner(plan, item.id.removePrefix(LAYER));
         if (owner != "" && owner != name) name += " · " + owner;
       }
       final base = name;
@@ -163,10 +163,14 @@ class QuantityPanel {
   static function layerOwner(plan:Plan, id:String):String {
     for (assembly in plan.binding.value.assembly)
       if (assembly.layer.exists(layer -> layer.header.id == id)) return assembly.header.labels[0];
-    for (i in 1...id.length) {
-      final end = id.length - i, mark = id.substr(end, 1);
-      if (mark != "/" && mark != "-" && mark != ":") continue;
-      final block = plan.binding.document.byId(id.substr(0, end));
+    var end = id.endIndex();
+    final start = id.startIndex();
+    while (start.isBefore(end)) {
+      end = id.indexBefore(end);
+      if (!start.isBefore(end)) break;
+      final mark = id.codePointAt(end);
+      if (mark != "/".code && mark != "-".code && mark != ":".code) continue;
+      final block = plan.binding.document.byId(id.slice(start, end));
       if (block != null && block.labels.length > 0) return block.labels[0];
     }
     return "";

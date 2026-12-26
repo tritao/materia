@@ -306,7 +306,8 @@ import spatialkit.LengthUnit;
   /** Whether the mates still let part `sceneId` move (see `AssemblyMateSolveResult.movable`). */
   public static function assemblyPartStillFree(session:ProjectDocumentSession, sceneId:String):Bool {
     var result = session.assemblyMateResult;
-    return result != null && sceneId.startsWith("project:") && result.movable.indexOf(sceneId.substr(8)) >= 0;
+    return result != null && sceneId.startsWith("project:")
+      && result.movable.indexOf(sceneId.removePrefix("project:")) >= 0;
   }
 
   /** A one-line account of the mates for the status bar, or null when there are none. */
@@ -398,7 +399,7 @@ import spatialkit.LengthUnit;
 
   /** The root occurrence a scene id names; parts inside nested assemblies cannot be mated yet. */
   static function mateOccurrence(definition:AssemblyDefinition, sceneId:String):AssemblyComponentOccurrence {
-    var id = sceneId.startsWith("project:") ? sceneId.substr(8) : sceneId;
+    var id = sceneId.removePrefix("project:");
     for (occurrence in definition.occurrences) if (occurrence.id == id) {
       if (occurrence.assembly != null) throw 'Mate a part inside "$id", not the sub-assembly itself';
       return occurrence;
@@ -413,7 +414,7 @@ import spatialkit.LengthUnit;
     var recipe = session.recipeDocument;
     if (wholeFrame != null) result = app.editor.ExtrusionFrameEditing.properties(session);
     else if (recipe != null && sceneId.startsWith("project:")) {
-      var occurrenceId = sceneId.substr(8);
+      var occurrenceId = sceneId.removePrefix("project:");
       for (element in recipe.allElements()) {
         var identity = element.property("machinekit.occurrence");
         if (!(element is InstanceElement) || identity == null || identity.value != occurrenceId) continue;
@@ -425,7 +426,7 @@ import spatialkit.LengthUnit;
     var definition = session.projectAssemblyDefinition, centers = session.assemblyLocalCentersByDefinition;
     if (definition == null || session.assemblyRuntime == null || centers == null
       || !sceneId.startsWith("project:")) return result;
-    var occurrenceId = sceneId.substr(8);
+    var occurrenceId = sceneId.removePrefix("project:");
     var occurrence:Null<AssemblyComponentOccurrence> = null;
     for (item in definition.occurrences) if (item.id == occurrenceId) {
       occurrence = item;
@@ -721,7 +722,7 @@ import spatialkit.LengthUnit;
     var definition = session.projectAssemblyDefinition;
     if (state == null || definition == null || !sceneId.startsWith("project:")) return null;
     if (worldPoint == null || worldPoint.length != 3) throw "Assembly drag needs a world point";
-    var occurrence = sceneId.substr(8);
+    var occurrence = sceneId.removePrefix("project:");
     var unit = session.assemblyMetresPerUnit;
     var pose = state.worldPose(occurrence);
     var local = AssemblyFrames.transformPoint(AssemblyFrames.inverse(pose),

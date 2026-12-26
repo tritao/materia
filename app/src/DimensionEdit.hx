@@ -51,10 +51,11 @@ class DimensionEdit implements Observable {
   /** The typed value in the dimension's own unit, which the plan draws after it. */
   public var input:String {
     get {
-      if (typed.endsWith("mm")) return typed.substr(0, typed.length - 2);
+      if (typed.endsWith("mm"))
+        return typed.slice(typed.startIndex(), typed.indexBefore(typed.indexBefore(typed.endIndex())));
       if (!typed.endsWith("m")) return typed;
       // Tenths of a millimetre hide the rounding error of the conversion.
-      return '${Math.fround(Float.parse(typed.substr(0, typed.length - 1)).unwrapOr(Math.NaN) * 10000) / 10}';
+      return '${Math.fround(Float.parse(typed.slice(typed.startIndex(), typed.indexBefore(typed.endIndex()))).unwrapOr(Math.NaN) * 10000) / 10}';
     }
   }
 
@@ -139,7 +140,9 @@ class DimensionEdit implements Observable {
     final keypad = UiKey.Kp0.rawValue;
     if (key == UiKey.M && typed != "" && dimension.kind != "wallAngle") {
       // After a number M is a unit, as it is while drawing a wall. "mm" is complete.
-      if (!typed.endsWith("mm") && Float.parse(typed.endsWith("m") ? typed.substr(0, typed.length - 1) : typed).isOk())
+      if (!typed.endsWith("mm")
+        && Float.parse(typed.endsWith("m") ? typed.slice(typed.startIndex(),
+        typed.indexBefore(typed.endIndex())) : typed).isOk())
         typed += "m";
     } else if (key == UiKey.M && dimension.position != null) {
       midpoint = !midpoint;
@@ -153,15 +156,16 @@ class DimensionEdit implements Observable {
     else if (key == UiKey.Space && dimension.canFlip()) side = RoomResize.opposite(side);
     // Delete edits the value here, never the element behind it.
     else if (key == UiKey.Delete) typed = "";
-    else if (key == UiKey.Backspace) typed = typed.substr(0, (Math.max(0, typed.length - 1)).toInt());
+    else if (key == UiKey.Backspace)
+      typed = typed == "" ? "" : typed.slice(typed.startIndex(), typed.indexBefore(typed.endIndex()));
     else if (key == UiKey.Minus || key == UiKey.KpSubtract)
-      typed = typed.startsWith("-") ? typed.substr(1) : "-" + typed;
+      typed = typed.startsWith("-") ? typed.removePrefix("-") : "-" + typed;
     else if (key == UiKey.Period || key == UiKey.Comma) {
       if (!typed.contains(".") && !typed.endsWith("m")) typed += ".";
     } else {
       final digit = code >= keypad ? code - keypad : code - zero;
       if (digit < 0 || digit > 9) return false;
-      if (typed.length < 12 && !typed.endsWith("m")) typed += '${digit}';
+      if (typed.codePointCount() < 12 && !typed.endsWith("m")) typed += '${digit}';
     }
     if (typed != "" && midpoint) {
       // A typed distance replaces the centring.

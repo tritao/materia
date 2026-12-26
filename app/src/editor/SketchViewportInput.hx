@@ -78,7 +78,7 @@ class SketchViewportInput {
     var control = modifiers.contains(UiModifier.Control) || modifiers.contains(UiModifier.Super);
     var shift = modifiers.contains(UiModifier.Shift);
     if (control) return "ctrl+" + (shift ? "shift+" : "") + name;
-    if (shift && name.length == 1 && code >= 65 && code <= 90) return name.toUpperCase();
+    if (shift && name.codePointCount() == 1 && code >= 65 && code <= 90) return name.toUpperCase();
     return name;
   }
 }

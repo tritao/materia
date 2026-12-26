@@ -12,7 +12,7 @@ class CadCommands {
   /** The step row selected in the tree (`occurrence#featureId`), or null when something else is. */
   static function selectedStep(host:WorkbenchHost):Null<String> {
     final key = host.selectedTreeKey();
-    return key != null && key.startsWith("source:") ? key.substr("source:".length) : null;
+    return key != null && key.startsWith("source:") ? key.removePrefix("source:") : null;
   }
 
   /** A file name for exporting the selected part: its own name, without what file systems refuse in one. */

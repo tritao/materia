@@ -139,7 +139,7 @@ import std.json.Json;
         app.reportFailure("Open failed: " + err);
         return;
       }
-      if (chosen == null || chosen.length == 0) return;
+      if (chosen == null || chosen == "") return;
       openPathInNewTab(app, chosen);
     });
   }
@@ -905,7 +905,10 @@ import std.json.Json;
       app.log("Select an assembly part before adding a procedure step.");
       return;
     }
-    var select:materia.presentation.AssemblyPresentation.PartSelector = {occurrence: item.id.substr(8), subtree: false};
+    var select:materia.presentation.AssemblyPresentation.PartSelector = {
+      occurrence: item.id.removePrefix("project:"),
+      subtree: false
+    };
     var selected = controller.selectedProcedure();
     var procedure:materia.presentation.AssemblyPresentation.Procedure = selected == null ? {
       id: "", label: "Service procedure", kind: Service, start: Assembled, steps: [], source: Authored

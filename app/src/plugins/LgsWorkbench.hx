@@ -312,8 +312,9 @@ class LgsWorkbench implements ArchitectureWorkbench implements Observable {
     final frame = geometry.framing;
     final steel:Map<String, Bool> = [], hosts:Map<String, Bool> = [], skins:Map<String, Bool> = [];
     function part(key:String):String {
-      final i = key.indexOf("/");
-      return "hxon:" + key.substr(0, i) + ":derived:" + key.substr(i + 1);
+      final i = key.find("/");
+      return i == null ? "hxon:" + key : "hxon:" + key.slice(key.startIndex(),
+        i) + ":derived:" + key.slice(key.indexAfter(i));
     }
     if (frame != null) {
       for (run in frame.walls) {
@@ -419,7 +420,7 @@ class LgsWorkbench implements ArchitectureWorkbench implements Observable {
     final result:Array<String> = [];
     final frame = state.geometry.framing;
     if (frame == null || !selected.contains(":derived:")) return result;
-    final key = selected.substr("hxon:".length).replace(":derived:", "/");
+    final key = selected.removePrefix("hxon:").replace(":derived:", "/");
     for (r in frame.walls) for (e in r.schedule)
       if (e.operations.exists(o -> o.bore?.id == key)) result.push(r.wall.id + "/" + e.member.component.id);
     for (f in frame.floors) for (e in f.schedule)
@@ -928,7 +929,11 @@ class LgsWorkbench implements ArchitectureWorkbench implements Observable {
       final navigation:Array<Keyed> = [];
       if (pins.length > 0) {
         final options = [new SelectOption<String>("pick", pins.length + " connections", "")];
-        for (key in pins) options.push(new SelectOption<String>(key, key.substr(host.length + 1), key));
+        for (key in pins) {
+          final rest = key.removePrefix(host);
+          final label = rest == "" ? "" : rest.slice(rest.indexAfter(rest.startIndex()));
+          options.push(new SelectOption<String>(key, label, key));
+        }
         navigation.push(menu("pins", "Locate fastener", options, "", 160, s -> {
           if (s != "") locate(state, scene, s);
         }));

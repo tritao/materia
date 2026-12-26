@@ -473,7 +473,7 @@ class HxonPartProject implements std.Observable {
     if (reason != "") {
       final step = timeline.find(step -> step.id == id);
       final prefix = step == null ? "" : step.label + " • ";
-      return prefix != "" && reason.startsWith(prefix) ? reason.substr(prefix.length) : reason;
+      return prefix != "" && reason.startsWith(prefix) ? reason.removePrefix(prefix) : reason;
     }
     return picks.length == 0 ? "This feature could not be rebuilt"
       : "Lost reference: " + picks.map(pick -> pick.label).join(", ");
@@ -1269,7 +1269,7 @@ class HxonPartProject implements std.Observable {
         install(before, beforeId, null, null, beforeIssues);
         scene.partFocusChanged();
       },
-        (before.length + after.length) * 2);
+        before.byteLength() + after.byteLength());
       return accepted ? Ok(true) : Err("Part edit exceeds the undo history budget");
     } catch (failure:Exception) {
       if (!editingFeature && failedStep != null && failureReason == "")

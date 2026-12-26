@@ -138,7 +138,9 @@ class SheetInspector {
       final live = new LiveModel(plan.building);
       defer live.close();
       // IFC times have whole seconds and no zone.
-      final time = DateTime.now().toIso().substr(0, 19);
+      final iso = DateTime.now().toIso();
+      final isoBytes = iso.utf8Bytes();
+      final time = isoBytes.length <= 19 ? iso : iso.slice(iso.startIndex(), isoBytes.textIndex(19));
       final content = BuildingIfc.encode(live, timestamp: time, withFraming: framed);
       return switch Files.writeAtomicText(path, content) {
         case Ok(): Ok();

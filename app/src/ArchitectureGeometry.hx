@@ -47,9 +47,14 @@ class ArchitectureGeometry {
       part:framingkit.PurlinRoof.RoofSteelPart):String return "hxon:" + frame.spec.id + ":derived:steel/" + part.id;
 
   public static function sourceId(sceneId:String):String {
-    final id = sceneId.substr("hxon:".length);
-    final separator = id.indexOf(":derived:");
-    return separator < 0 ? id : id.substr(0, separator);
+    final id = sceneId.removePrefix("hxon:");
+    final separator = id.find(":derived:");
+    return separator == null ? id : id.slice(id.startIndex(), separator);
+  }
+
+  static function afterHost(id:String, host:String):String {
+    final rest = id.removePrefix(host);
+    return rest == "" ? "" : rest.slice(rest.indexAfter(rest.startIndex()));
   }
 
   function placed(live:LiveModel, id:String, shared:Null<CachedMesh>, opening:Null<bimkit.core.Opening>,
@@ -358,7 +363,7 @@ class ArchitectureGeometry {
             () -> MachinedProfile.forMember(entry), false);
         }
         for (pin in unit.rivets) {
-          final name = pin.id.substr(unit.id.length + 1);
+          final name = afterHost(pin.id, unit.id);
           show(name, "Rivet " + name, orientation + pin.key() + "/" + pin.dy + "/" + pin.dz,
             unit.point(pin.x, pin.y, pin.z - r.spec.thickness), new cadkit.modeling.Vector(9, 12, 12),
             CassetteGeometry.rivetAxes(pin), () -> CassetteGeometry.rivet(pin), false);
@@ -523,7 +528,7 @@ class ArchitectureGeometry {
         b.x, b.y, b.z, b.width, b.depth, b.height);
       if (connected != null) for (a in connected.anchors) if (a.run.storey.id == l.id) {
         final size = a.concrete() ? 24 : 9;
-        baseMesh("hxon:" + a.run.wall.id + ":derived:" + a.id.substr(a.run.wall.id.length + 1), a.description(),
+        baseMesh("hxon:" + a.run.wall.id + ":derived:" + afterHost(a.id, a.run.wall.id), a.description(),
           a.key(),
           () -> AnchorGeometry.hardware(a), a.x, a.y, l.elevation, size, size, a.grip() + (a.concrete() ? 10 : 3));
       }
@@ -542,7 +547,7 @@ class ArchitectureGeometry {
           for (i in 0...pad.parts.length) body(pad.id, "Drilled footing", pad.parts[i], i);
         for (p in connected.dowels) if (building.columns.exists(c -> c.id == p.host && c.base == l.id)
           || building.beams.exists(b -> b.spec.id == p.host && b.spec.level == l.id))
-          baseMesh("hxon:" + p.host + ":derived:" + p.id.substr(p.host.length + 1), framingkit.ConcreteJoint.label,
+          baseMesh("hxon:" + p.host + ":derived:" + afterHost(p.id, p.host), framingkit.ConcreteJoint.label,
           "dowel/" + p.axis, () -> JointGeometry.dowel(p), p.x, p.y, p.z,
           p.axis == "x" ? 200 : 16, p.axis == "y" ? 200 : 16, p.axis == "z" ? 200 : 16);
       }
@@ -581,16 +586,16 @@ class ArchitectureGeometry {
           baseMesh("hxon:" + panel.id + ":derived:concrete", "Floor foundation", key,
             () -> AnchorGeometry.floorBase(foundationFloor), p.x, p.y, bearing - bolts[0].gap - depth, p.width, p.depth,
             depth);
-          for (a in bolts) baseMesh("hxon:" + panel.id + ":derived:" + a.id.substr(panel.id.length + 1),
+          for (a in bolts) baseMesh("hxon:" + panel.id + ":derived:" + afterHost(a.id, panel.id),
             a.description(),
             a.key(),
             () -> AnchorGeometry.floorBolt(a), p.x + a.x, p.y + a.y, bearing, 30, 30, a.grip() + 10);
         }
         if (connected != null) for (a in connected.bearings) if (a.spec.frame == panel.id)
-          baseMesh("hxon:" + panel.id + ":derived:" + a.id.substr(panel.id.length + 1), a.description(), a.key(),
+          baseMesh("hxon:" + panel.id + ":derived:" + afterHost(a.id, panel.id), a.description(), a.key(),
           () -> AnchorGeometry.bearing(a), a.x, a.y, a.z, 24, 24, a.grip() + 24);
         if (resolvedFloor != null) for (pin in resolvedFloor.rivets) {
-          baseMesh("hxon:" + panel.id + ":derived:" + pin.id.substr(panel.id.length + 1),
+          baseMesh("hxon:" + panel.id + ":derived:" + afterHost(pin.id, panel.id),
             pin.secondHost != "" ? "Bay rivet" : pin.recessed ? "Flange rivet" : "Lattice rivet",
             "floor/" + panel.turned + "/" + pin.dx + "/" + pin.key() + "/" + pin.dy + "/" + pin.dz, () -> {
               final stock = CassetteGeometry.rivet(pin);
@@ -656,7 +661,7 @@ class ArchitectureGeometry {
           final axes = CassetteGeometry.rivetAxes(pin);
           function rotate(v:cadkit.modeling.Vector):cadkit.modeling.Vector
             return w.vertical ? new cadkit.modeling.Vector(-v.y, v.x, v.z) : v;
-          baseMesh("hxon:" + w.id + ":derived:" + pin.id.substr(w.id.length + 1),
+          baseMesh("hxon:" + w.id + ":derived:" + afterHost(pin.id, w.id),
             pin.id.contains("/fastener/opening/") ? "Opening rivet" : pin.first.startsWith("block/")
             ? "Blocking rivet" : pin.first.startsWith("wall-strap/") ? "Strap rivet" : pin.secondHost != ""
             ? "Wall junction rivet" : pin.dx == 0 ? "Flange rivet" : "Panel rivet",

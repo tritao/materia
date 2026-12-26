@@ -99,7 +99,7 @@ import haxeon.ui.widgets.text.TextField;
   static function matchesSearch(app:ReferenceEditorApp, key:String, text:String):Bool {
     final scene = app.scene;
     final tree = app.treeModel;
-    function has(value:String):Bool return value.toLowerCase().indexOf(text) >= 0;
+    function has(value:String):Bool return value.toLowerCase().contains(text);
     if (has(tree.itemName(key))) return true;
     final item = scene.object(key);
     if (item != null) {

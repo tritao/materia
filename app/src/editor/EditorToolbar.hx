@@ -78,8 +78,8 @@ import haxeon.ui.widgets.text.Text;
     var labelLayout:Null<TextLayout> = null;
     function toolWidth(label:String, iconSize:Float, iconCount:Int = 1):Float {
       var labelWidth = 0.0;
-      if (label.length > 0) {
-        if (context.fonts == null) labelWidth = label.length * labelTextStyle.fontSize;
+      if (label != "") {
+        if (context.fonts == null) labelWidth = label.codePointCount() * labelTextStyle.fontSize;
         else {
           var layout = labelLayout;
           if (layout == null) {
@@ -90,7 +90,7 @@ import haxeon.ui.widgets.text.Text;
           labelWidth = layout.measure().width;
         }
       }
-      var children = iconCount + (label.length == 0 ? 0 : 1);
+      var children = iconCount + (label == "" ? 0 : 1);
       return Math.ceil(labelWidth) + iconSize * iconCount + 2.0 * padding + (children - 1) * buttonGap;
     }
     // The menu behind it holds lighting, anti-aliasing and overlays as well as the spacing it shows.

@@ -301,7 +301,7 @@ class MateriaProjectRunner {
     };
     var pkg = doc.table("package");
     var name = pkg != null ? pkg.string("name") : null;
-    if (name == null || name.trim().length == 0)
+    if (name == null || name.trim() == "")
       throw 'Project manifest $path is missing non-empty package.name';
     return name;
   }
@@ -541,20 +541,47 @@ class MateriaProjectRunner {
     if (!status.succeeded()) {
       var details = commandFailureDetails(output, stderr.getBytes().toString());
       var message = description + " (" + status.describe() + ")";
-      throw details.length == 0 ? message : message + ":\n" + details;
+      throw details == "" ? message : message + ":\n" + details;
     }
     return output;
     #end
   }
 
+  static function firstChars(text:String, count:Int):String {
+    var end = text.startIndex();
+    final stop = text.endIndex();
+    var remaining = count;
+    while (remaining > 0 && end.isBefore(stop)) {
+      end = text.indexAfter(end);
+      remaining--;
+    }
+    return text.slice(text.startIndex(), end);
+  }
+
+  static function lastChars(text:String, count:Int):String {
+    if (count <= 0) return "";
+    var start = text.endIndex();
+    final begin = text.startIndex();
+    var remaining = count;
+    while (remaining > 0 && begin.isBefore(start)) {
+      start = text.indexBefore(start);
+      remaining--;
+    }
+    return text.slice(start);
+  }
+
   /** Preserve the child error's heading and stack before adding bounded progress output. */
   static function commandFailureDetails(stdout:String, stderr:String):String {
     var error = stderr.trim(), progress = stdout.trim();
-    if (error.length == 0) return progress.length <= 6000 ? progress : progress.substr(progress.length - 6000);
-    if (error.length > 4200) error = error.substr(0, 3000) + "\n...\n" + error.substr(error.length - 1195);
-    var available = 6000 - error.length - 1;
-    if (progress.length > available) progress = progress.substr(progress.length - available);
-    return progress.length == 0 ? error : error + "\n" + progress;
+    if (error == "") return progress.codePointCount() <= 6000 ? progress : lastChars(progress, 6000);
+    var errorLen = error.codePointCount();
+    if (errorLen > 4200) {
+      error = firstChars(error, 3000) + "\n...\n" + lastChars(error, 1195);
+      errorLen = 4200;
+    }
+    var available = 6000 - errorLen - 1;
+    if (progress.codePointCount() > available) progress = lastChars(progress, available);
+    return progress == "" ? error : error + "\n" + progress;
   }
 
   #if !wasm
@@ -704,9 +731,9 @@ class MateriaProjectRunner {
   }
 
   static function directory(path:String):String {
-    var separator = path.lastIndexOf("/");
-    if (separator < 0) return "";
-    return separator == 0 ? "/" : path.substr(0, separator);
+    var separator = path.findLast("/");
+    if (separator == null) return "";
+    return separator.equals(path.startIndex()) ? "/" : path.slice(path.startIndex(), separator);
   }
 
   static function parseJsonObject(text:String):JsonObject {

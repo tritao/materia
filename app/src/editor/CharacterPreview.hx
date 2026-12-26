@@ -285,7 +285,7 @@ class CharacterPreview implements SessionParticipant {
       root = presented.root;
     }
     var character = human;
-    if (character != null && (clipName == null || clipName.toLowerCase().indexOf("walk") >= 0)) {
+    if (character != null && (clipName == null || clipName.toLowerCase().contains("walk"))) {
       walker = new HumanWalker(character, clipName != null ? clipName : "walk");
       startWalk();
     } else startClip();
@@ -332,7 +332,7 @@ class CharacterPreview implements SessionParticipant {
       activePlayer.play(0, 0.0);
     }
     var current = activePlayer.currentClip();
-    moving = current >= 0 && asset.clipNames[current].toLowerCase().indexOf("walk") >= 0;
+    moving = current >= 0 && asset.clipNames[current].toLowerCase().contains("walk");
     var bounds = activeInstance.bounds();
     walkSpeed = WALK_HEIGHTS_PER_SECOND * Math.max(bounds[5] - bounds[2], 0.1);
   }

@@ -38,7 +38,7 @@ class OpeningLibrary implements std.Observable {
     open = true;
     base = null;
     error = "";
-    final block = plan.binding.document.byId(selected.startsWith("hxon:") ? selected.substr("hxon:".length) : "");
+    final block = plan.binding.document.byId(selected.startsWith("hxon:") ? selected.removePrefix("hxon:") : "");
     active = block == null ? "" : OpeningTypes.typeId(block);
   }
 

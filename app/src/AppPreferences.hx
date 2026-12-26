@@ -53,7 +53,7 @@ class AppPreferences implements Observable {
 
   /** Moves the path to the front of the recent list, dropping duplicates and the oldest entries. */
   public function addRecent(path:String):Void {
-    if (path == null || path.length == 0) return;
+    if (path == null || path == "") return;
     var absolute = std.fs.Files.metadata(path).isOk() ? FileAccess.canonical(path).toString() : path;
     var next = recent.copy();
     next.remove(absolute);

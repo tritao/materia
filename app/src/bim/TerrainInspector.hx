@@ -421,7 +421,7 @@ class TerrainInspector {
     for (point in site.points) if (free.exists(point.id))
       choices.push(new PropertyOption("point:" + point.id, nameOf(point.id)));
     if (choices.length > 1) drainagePicker("site.addOutlet." + outlets.join(" "), "Add outlet", choices,
-      choice -> toggleOutlet(choice.substr("point:".length)));
+      choice -> toggleOutlet(choice.removePrefix("point:")));
 
     final channels = archkit.DrainageEdit.channels(plan);
     for (i in 0...channels.length) {

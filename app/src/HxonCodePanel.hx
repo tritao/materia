@@ -178,7 +178,7 @@ class HxonCodePanel implements View {
     while (block != null) {
       final token = block.id;
       if (token != null) {
-        final id = token.text.substr(1);
+        final id = token.text.removePrefix("#");
         final key = "hxon:" + id;
         if (session.scene.object(key) != null) {
           state.code.localRoom = "";

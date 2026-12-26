@@ -200,8 +200,8 @@ class SceneFileDialogs implements std.Disposable {
 
   public static function localPath(uri:String):String {
     if (!uri.startsWith("file://")) throw "Choose a local file for this scene";
-    var encoded = uri.substr(7);
-    if (encoded.startsWith("localhost/")) encoded = encoded.substr(9);
+    var encoded = uri.removePrefix("file://");
+    if (encoded.startsWith("localhost/")) encoded = encoded.removePrefix("localhost");
     if (!encoded.startsWith("/")) throw "Choose a local file for this scene";
     var source = Bytes.ofString(encoded);
     var output = Bytes.alloc(source.length);
@@ -221,8 +221,12 @@ class SceneFileDialogs implements std.Disposable {
     }
     var path = output.sub(0, count).toString();
     if ((#if wasm false #else std.process.Environment.operatingSystem() == std.process.OperatingSystem.Windows #end)
-      && path.length > 2
-      && path.charAt(2) == ":") path = path.substr(1);
+      && path.startsWith("/")) {
+      final afterSlash = path.indexAfter(path.startIndex());
+      final afterDrive = afterSlash.isBefore(path.endIndex()) ? path.indexAfter(afterSlash) : path.endIndex();
+      if (afterDrive.isBefore(path.endIndex()) && path.codePointAt(afterDrive) == ":".code)
+        path = path.slice(afterSlash);
+    }
     return path;
   }
 

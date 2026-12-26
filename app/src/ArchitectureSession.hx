@@ -498,13 +498,16 @@ class ArchitectureSession implements Observable {
   /** The authored element behind the selection, or why that selection cannot be deleted by itself. */
   function deletable():Result<String, String> {
     final key = session.scene.treeSelectionKey();
-    if (key.startsWith("arch:space:")) return Ok(key.substr(key.lastIndexOf(":") + 1));
+    if (key.startsWith("arch:space:")) {
+      final colon = key.findLast(":");
+      return Ok(colon == null ? key : key.slice(key.indexAfter(colon)));
+    }
     if (key.startsWith("arch:storey:"))
       return Err("Use " + (simpleMode ? "Structure" : "Modify") + ", Remove, Remove level to delete a level");
     if (key == "scene" && code.localRoom != "") return Ok(code.localRoom);
     if (!key.startsWith("hxon:")) return Err("Select an element to delete");
     final id = ArchitectureGeometry.sourceId(key);
-    final part = key.substr("hxon:".length + id.length);
+    final part = key.removePrefix("hxon:").removePrefix(id);
     if (part != "" && ![":derived:frame", ":derived:trim", ":derived:casing", ":derived:threshold"].contains(part))
       return Err("This part is generated. Select the element it belongs to, or change it in the Inspector");
     for (level in plan.levels) {
@@ -634,13 +637,13 @@ class ArchitectureSession implements Observable {
       closeIdleLibraries();
     }
     if (selected.startsWith("arch:storey:")) {
-      selectFloor(selected.substr(12));
+      selectFloor(selected.removePrefix("arch:storey:"));
       return;
     }
     if (selected.startsWith("arch:space:")) {
-      var rest = selected.substr(11);
-      var sep = rest.indexOf(":");
-      if (sep > 0) selectFloor(rest.substr(0, sep));
+      var rest = selected.removePrefix("arch:space:");
+      var sep = rest.find(":");
+      if (sep != null && !sep.equals(rest.startIndex())) selectFloor(rest.slice(rest.startIndex(), sep));
       return;
     }
     if (!selected.startsWith("hxon:")) return;
@@ -660,7 +663,7 @@ class ArchitectureSession implements Observable {
         return;
       }
     }
-    for (r in plan.building.roofs) if (r.spec.id == selected.substr("hxon:".length)) {
+    for (r in plan.building.roofs) if (r.spec.id == selected.removePrefix("hxon:")) {
       selectFloor(r.spec.level);
       return;
     }
@@ -998,7 +1001,7 @@ class ArchitectureSession implements Observable {
       later -> {
         edit?.replaceActions(() -> later.apply(), undo);
         return edit != null;
-      }, null, before.length + text.length);
+      }, null, before.byteLength() + text.byteLength());
     edit = operation;
     return session.document.apply(operation);
   }

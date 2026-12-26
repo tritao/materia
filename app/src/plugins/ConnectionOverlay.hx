@@ -45,13 +45,14 @@ class ConnectionOverlay {
   public function matches(next:ResolvedFraming):Bool return frame == next;
 
   public static function sceneId(key:String):String {
-    final slash = key.indexOf("/");
-    return "hxon:" + (slash < 0 ? key : key.substr(0, slash) + ":derived:" + key.substr(slash + 1));
+    final slash = key.find("/");
+    return "hxon:"
+      + (slash == null ? key : key.slice(key.startIndex(), slash) + ":derived:" + key.slice(key.indexAfter(slash)));
   }
 
   public static function selected(scene:EditorScene):String {
     final id = scene.selectedId;
-    return id.startsWith("hxon:") ? id.substr("hxon:".length).replace(":derived:", "/") : "";
+    return id.startsWith("hxon:") ? id.removePrefix("hxon:").replace(":derived:", "/") : "";
   }
 
   public function target(f:AuditFinding):String {

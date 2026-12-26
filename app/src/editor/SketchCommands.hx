@@ -53,7 +53,7 @@ class SketchCommands {
 
   /** The command a keymap action ("tool:line", "undo") runs. */
   static function commandFor(action:String):Null<String> {
-    if (action.startsWith("tool:")) return "sketch.tool." + action.substr(5);
+    if (action.startsWith("tool:")) return "sketch.tool." + action.removePrefix("tool:");
     return switch action {
       case "construction", "delete", "undo", "redo", "copy", "paste": "sketch." + action;
       default: null;
@@ -61,7 +61,9 @@ class SketchCommands {
   }
 
   static function label(kind:String):String {
-    return kind.charAt(0).toUpperCase() + kind.substr(1);
+    if (kind == "") return "";
+    final next = kind.indexAfter(kind.startIndex());
+    return kind.slice(kind.startIndex(), next).toUpperCase() + kind.slice(next);
   }
 
   /** The default shortcuts of each sketch command, from the keymap the headless editor owns. */

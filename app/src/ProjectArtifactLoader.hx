@@ -210,7 +210,8 @@ class ProjectArtifactLoader {
     var project = artifact.project;
     var motions:Array<RobotMotionTrack> = [];
     if (project != null) {
-      for (record in records) if (project.dynamicParts.indexOf(record.id.substr(8)) >= 0) record.dynamicBody = true;
+      for (record in records) if (project.dynamicParts.indexOf(record.id.removePrefix("project:")) >= 0)
+        record.dynamicBody = true;
       var definition = assemblyDefinition;
       if (definition != null) motions =
         [for (motion in project.motions) new RobotMotionTrack("assembly:" + definition.id,

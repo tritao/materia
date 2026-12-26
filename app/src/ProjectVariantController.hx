@@ -130,7 +130,7 @@ class ProjectVariantController implements Observable {
     };
   }
   public function navigation(occurrence:String):Null<materia.project.SceneSourceMap.SceneNavigation> {
-    var id = occurrence.startsWith("project:") ? occurrence.substr(8) : occurrence;
+    var id = occurrence.removePrefix("project:");
     var state = snapshot(), links = session.navigation;
     if (links != null) for (link in links) if (link.occurrence == id
       && state.variants.filter(variant -> variant.id == link.variant).length == 1) return link;

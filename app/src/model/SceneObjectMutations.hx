@@ -252,7 +252,7 @@ import spatialkit.Millimetres;
       null,
       null,
       null,
-      384 + worker.job.length * 2 + worker.asset.length * 2));
+      384 + worker.job.byteLength() + worker.asset.byteLength()));
   }
 
   /** Sets an authored worker's only editable rotation, about the floor normal. */
@@ -341,8 +341,10 @@ import spatialkit.Millimetres;
     var data = s.records();
     var id = s.allocateId("step");
     var fileName = std.fs.Path.of(path).name();
-    var extension = fileName.lastIndexOf(".");
-    var sourceName = supplier != null ? supplier.name : extension <= 0 ? fileName : fileName.substr(0, extension);
+    var extension = fileName.findLast(".");
+    var sourceName = supplier != null ? supplier.name
+      : extension == null || extension.equals(fileName.startIndex()) ? fileName
+      : fileName.slice(fileName.startIndex(), extension);
     data.push(new SceneObjectData {
       id,
       label = sourceName,
@@ -829,7 +831,7 @@ import spatialkit.Millimetres;
   }
 
   public static function setFinish(s:EditorScene, id:String, finish:Appearance):Void {
-    if (finish == null || finish.finish == null || finish.finish.trim().length == 0
+    if (finish == null || finish.finish == null || finish.finish.trim() == ""
       || !EditorScene.validColour(finish.metallic) || !EditorScene.validColour(finish.roughness))
       throw "Invalid surface finish";
     var item = s.requiredObject(id);

@@ -119,29 +119,30 @@ class PrinterLink {
    */
   public static function parse(endpoint:String):{host:String, port:Int} {
     var text = endpoint.trim();
-    if (text.length == 0) throw "The printer's address is empty";
-    if (text.charAt(0) == "[") {
-      var close = text.indexOf("]");
-      var rest = close < 0 ? "" : text.substr(close + 1);
-      if (close < 2
-        || (rest != "" && rest.charAt(0) != ":")) throw 'The printer address "$text" is not [ipv6] or [ipv6]:port';
-      var number:Null<Int> = rest == "" ? DEFAULT_PORT : (switch Int.parse(rest.substr(1).trim()) {
+    if (text == "") throw "The printer's address is empty";
+    if (text.startsWith("[")) {
+      var close = text.find("]");
+      var rest = close == null ? "" : text.slice(text.indexAfter(close));
+      final hostStart = text.indexAfter(text.startIndex());
+      if (close == null || !hostStart.isBefore(close)
+        || (rest != "" && !rest.startsWith(":"))) throw 'The printer address "$text" is not [ipv6] or [ipv6]:port';
+      var number:Null<Int> = rest == "" ? DEFAULT_PORT : (switch Int.parse(rest.removePrefix(":").trim()) {
         case Ok(v): v;
         case Err(_): null;
       });
       if (number == null || number <= 0 || number > 65535) throw 'The printer address "$text" has no valid port';
-      return {host: text.substr(1, close - 1), port: number};
+      return {host: text.slice(hostStart, close), port: number};
     }
-    if (text.indexOf(":") != text.lastIndexOf(":")) return {host: text, port: DEFAULT_PORT};
-    var colon = text.lastIndexOf(":");
-    if (colon < 0) return {host: text, port: DEFAULT_PORT};
-    var port = (switch Int.parse(text.substr(colon + 1).trim()) {
+    final firstColon = text.find(":");
+    final colon = text.findLast(":");
+    if (firstColon == null || colon == null || !firstColon.equals(colon)) return {host: text, port: DEFAULT_PORT};
+    var port = (switch Int.parse(text.slice(text.indexAfter(colon)).trim()) {
       case Ok(v): (v:Null<Int>);
       case Err(_): null;
     });
-    if (colon == 0
+    if (colon.equals(text.startIndex())
       || port == null || port <= 0 || port > 65535) throw 'The printer address "$text" is not host or host:port';
-    return {host: text.substr(0, colon), port: port};
+    return {host: text.slice(text.startIndex(), colon), port: port};
   }
 
   /** The link is open and the printer has answered on it. */
@@ -228,7 +229,7 @@ class PrinterLink {
       if (lost) retryAt = Math.NEGATIVE_INFINITY;
       return;
     }
-    if (endpoint.length == 0) throw "There is no printer to reconnect to";
+    if (endpoint == "") throw "There is no printer to reconnect to";
     connect(endpoint);
   }
 
@@ -363,7 +364,7 @@ class PrinterLink {
     made.start(clock);
     configMismatches = null;
     installer = made;
-    begin('Installing $name (${text.length} bytes)');
+    begin('Installing $name (${text.byteLength()} bytes)');
   }
 
   function installed(made:ConfigInstaller):Void {
@@ -430,14 +431,14 @@ class PrinterLink {
   }
 
   static function oneLine(text:String):String return [
-    for (line in text.split("\n")) if (line.trim().length > 0) line.trim()
+    for (line in text.split("\n")) if (line.trim() != "") line.trim()
   ].join(" ");
 
   /** Why Klipper itself is not running, though the printer answers; null when it is. */
   function klipperProblem():Null<String> {
     var seen = status, push = socket;
     if (seen != null && seen.halted()) return 'Klipper stopped (${seen.klippyState})'
-      + (seen.klippyMessage.length == 0 ? "" : ": " + oneLine(seen.klippyMessage));
+      + (seen.klippyMessage == "" ? "" : ": " + oneLine(seen.klippyMessage));
     return push == null ? null : push.klippyProblem;
   }
 
@@ -454,7 +455,7 @@ class PrinterLink {
       // Once Klipper has stopped, the state of the print is only the last it had.
       if (problem == null)
         parts.push('${seen.state}${seen.filename == "" ? "" : " " + seen.filename} ${Math.round(seen.progress * 100)} %'
-          + (seen.message.length == 0 ? "" : ": " + oneLine(seen.message)));
+          + (seen.message == "" ? "" : ": " + oneLine(seen.message)));
       parts.push('hotend ${Math.round(seen.extruder.temperature)}/${Math.round(seen.extruder.target)} C');
       parts.push('bed ${Math.round(seen.bed.temperature)}/${Math.round(seen.bed.target)} C');
     } else if (problem == null) parts.push('Connecting to $endpoint');
@@ -470,7 +471,7 @@ class PrinterLink {
     var problem = klipperProblem(), seen = status;
     if (problem != null) return problem;
     if (seen == null || seen.state != "error") return null;
-    return "The print failed" + (seen.message.length == 0 ? "" : ": " + oneLine(seen.message));
+    return "The print failed" + (seen.message == "" ? "" : ": " + oneLine(seen.message));
   }
 
   public function isError():Bool return errorMessage() != null;

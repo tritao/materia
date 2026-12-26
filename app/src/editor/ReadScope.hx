@@ -19,7 +19,7 @@ class ReadScope implements View {
   final scope:ReadScopeBody;
 
   public function new(key:String, make:BuildContext->View) {
-    if (key == null || key.length == 0 || make == null) throw "A read scope needs a key and builder";
+    if (key == null || key == "" || make == null) throw "A read scope needs a key and builder";
     this.key = new Key(key);
     scope = new ReadScopeBody(make);
   }

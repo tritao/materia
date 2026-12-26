@@ -385,8 +385,8 @@ import spatialkit.Radians;
     var session = app.session;
     var simulation = app.simulation;
     var feature = scene.selectedFeatureKey;
-    var modelKey = session.generation + ":" + selected.id.length + ":" + selected.id + ":"
-      + (feature == null ? "-1:" : feature.length + ":" + feature);
+    var modelKey = session.generation + ":" + selected.id.byteLength() + ":" + selected.id + ":"
+      + (feature == null ? "-1:" : feature.byteLength() + ":" + feature);
     // The rows edit the selected object: they are made again only when the selection changes, so an equal
     // description keeps the inspector's body.
     var properties = app.sceneProperties;
@@ -414,7 +414,7 @@ import spatialkit.Radians;
       HierarchyPanel.simulationLockHint(app, context)));
     var assembly = session.projectAssemblyDefinition;
     if (assembly != null && selected.id.startsWith("project:")) {
-      var instanceId = selected.id.substr(8);
+      var instanceId = selected.id.removePrefix("project:");
       var jointLines:Array<String> = [];
       for (joint in assembly.joints) if (joint.parent == instanceId
         || joint.child == instanceId) jointLines.push(joint.id

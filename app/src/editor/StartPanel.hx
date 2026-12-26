@@ -430,6 +430,15 @@ import haxeon.ui.widgets.text.Text;
       IconName.Radar;
   };
 
-  static function shorten(value:String,
-      maximum:Int):String return value.length <= maximum ? value : "..." + value.substr(value.length - maximum + 3);
+  static function shorten(value:String, maximum:Int):String {
+    if (value.codePointCount() <= maximum) return value;
+    var start = value.endIndex();
+    final begin = value.startIndex();
+    var remaining = maximum - 3;
+    while (remaining > 0 && begin.isBefore(start)) {
+      start = value.indexBefore(start);
+      remaining--;
+    }
+    return "..." + value.slice(start);
+  }
 }

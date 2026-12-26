@@ -144,7 +144,7 @@ class BlueprintInspectorPanel {
       final hostAuthored = resolved.hostInputs.get(hostSpec.name);
       final locked = hostAuthored != null && hostAuthored.formula;
       final unit = hostSpec.type.startsWith("quantity:")
-        ? (ComponentAssembly.canonicalUnit(hostSpec.type.substr("quantity:".length)) ?? "") : "";
+        ? (ComponentAssembly.canonicalUnit(hostSpec.type.removePrefix("quantity:")) ?? "") : "";
       final display = currentVal == null ? "" : editableText(currentVal);
       rows.push(new Keyed("host-" + hostSpec.name, new Column([new Keyed("label", new Row([
         new Keyed("name", new Text(hostSpec.name + (hostSpec.required ? " *" : ""), null, tokens.textPrimary)),
@@ -707,7 +707,7 @@ class BlueprintInspectorPanel {
       case Number(_, dim): ComponentAssembly.canonicalUnit(dim) ?? "";
       default:
         param.spec.type.startsWith("quantity:")
-          ? (ComponentAssembly.canonicalUnit(param.spec.type.substr("quantity:".length)) ?? "") : "";
+          ? (ComponentAssembly.canonicalUnit(param.spec.type.removePrefix("quantity:")) ?? "") : "";
     };
   }
 
@@ -724,10 +724,10 @@ class BlueprintInspectorPanel {
   static function parseInputValue(raw:String, typeName:String, current:Null<Value>):Null<Value> {
     final trimmed = raw.trim();
     if (typeName.startsWith("Null<") && (trimmed == "" || trimmed == "null")) return Value.Nil;
-    final baseType = typeName.startsWith("Null<") && typeName.endsWith(">")
-      ? typeName.substr(5, typeName.length - 6) : typeName;
+    final inner = typeName.startsWith("Null<") && typeName.endsWith(">") ? typeName.removePrefix("Null<") : null;
+    final baseType = inner == null ? typeName : inner.slice(inner.startIndex(), inner.indexBefore(inner.endIndex()));
     if (baseType.startsWith("quantity:")) {
-      final dim = baseType.substr("quantity:".length);
+      final dim = baseType.removePrefix("quantity:");
       return switch Float.parse(trimmed) {
         case Ok(n) if (Math.isFinite(n)): Number(n, dim);
         default: null;

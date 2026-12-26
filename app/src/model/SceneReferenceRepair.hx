@@ -286,6 +286,9 @@ class PendingReferenceChoice {
               for (candidate in 0...feature.topologyReferenceCount()) if (feature.topologyReferenceAt(candidate)
                 == reference) index = candidate;
               var what = referenceLabel(feature, reference, index);
+              var lowerWhat = what == "" ? "" : {final next = what.indexAfter(what.startIndex());
+              what.slice(what.startIndex(), next).toLowerCase() + what.slice(next);
+              };
               scene.pendingChoice = new PendingReferenceChoice(id,
                 label,
                 redo,
@@ -294,7 +297,7 @@ class PendingReferenceChoice {
                 index,
                 reference.fingerprintData(),
                 reference.candidates(),
-                '$label makes ${what.charAt(0).toLowerCase() + what.substr(1)} match ${reference.candidates().length} elements. Choose the one it means.');
+                '$label makes $lowerWhat match ${reference.candidates().length} elements. Choose the one it means.');
               break;
             }
             throw error;
