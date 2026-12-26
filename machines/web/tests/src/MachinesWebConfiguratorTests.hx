@@ -142,6 +142,7 @@ class MachinesWebConfiguratorTests {
       }
 
       // Verify picking-station tote_shuttle lowers real CSG cut ops (outer box + cavity box + cut = 3 ops)
+      // and emits only 1 Canvas-2D fallback box (excluding the subtracted cavity tool op)
       if (id == "picking-station") {
         var foundToteOps = 0;
         for (partItem in parts) {
@@ -151,7 +152,20 @@ class MachinesWebConfiguratorTests {
           }
         }
         Expect.equal(foundToteOps, 3);
+        var totePrims = 0;
+        for (primItem in primitives) {
+          final pr = asObject(primItem);
+          if (getString(pr, "occurrenceId") == "tote_shuttle") totePrims++;
+        }
+        Expect.equal(totePrims, 1);
       }
+
+      // Verify previewScene bounds are finite and non-degenerate
+      final bounds = asObject(scene.field("bounds") ?? Null);
+      final bMin = asList(bounds.field("min") ?? Null);
+      final bMax = asList(bounds.field("max") ?? Null);
+      Expect.equal(bMin.length, 3);
+      Expect.equal(bMax.length, 3);
 
       // Non-empty valid assemblySource
       final source = getString(snap, "assemblySource");

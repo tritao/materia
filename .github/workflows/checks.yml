@@ -856,7 +856,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ runner.os }}-cadkit-${{ hashFiles('.github/workflows/checks.yml', 'cmake/MateriaWarnings.cmake', 'core/cadkit/CMakeLists.txt', 'core/cadkit/cmake/**', 'core/cadkit/core/**', 'core/cadkit/tests/**', 'core/cadkit/benchmarks/**') }}
+          key: ccache-${{ runner.os }}-cadkit-${{ hashFiles('.github/workflows/checks.yml', 'cmake/MateriaWarnings.cmake', 'core/cadkit/CMakeLists.txt', 'core/cadkit/cmake/**', 'core/cadkit/core/**', 'core/cadkit/vendor/manifold/**', 'core/cadkit/tests/**', 'core/cadkit/benchmarks/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-cadkit-
       - name: Install build tools
@@ -899,6 +899,7 @@ jobs:
             -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build build/ci/cadkit --parallel "$(nproc)"
+          ctest --test-dir build/ci/cadkit -N | grep -q 'cadkit-manifold-feature-graph-smoke'
           ctest --test-dir build/ci/cadkit --output-on-failure --parallel "$(nproc)"
       - name: Build and test cadkit (ASan+UBSan)
         if: ${{ !cancelled() && steps.release.outcome != 'skipped' }}
@@ -1016,6 +1017,71 @@ jobs:
         run: >-
           haxeon/scripts/haxeon workspace test --workspace materia.workspace.toml
           --exclude-tag native,cadkit,mujoco,opencv,peer,web --jobs 4
+
+  machines-web:
+    name: Machines web configurator (Host + Wasm-GC)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-haxeon
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run machines/web tests (Host)
+        run: haxeon/scripts/haxeon test --project machines/web/tests/haxeon.toml
+      - name: Run machines/web tests (Wasm-GC)
+        run: haxeon/scripts/haxeon test --project machines/web/tests/haxeon.toml --target wasm-gc
+      - name: Build Wasm-GC configurator (release)
+        run: >-
+          haxeon/scripts/haxeon build --project machines/web/haxeon.toml
+          --target wasm-gc --build-mode release --output build/configurator.wasm
+      - name: Run Node V8 Wasm-GC configurator smoke check
+        run: node machines/web/check.mjs --wasm-gc-only machines/web/build/configurator.wasm
+
+  simkit-assembly-mujoco:
+    name: SimKit assembly bridge & 20-machine MuJoCo fleet
+    runs-on: ubuntu-latest
+    env:
+      CCACHE_NOHASHDIR: "true"
+      CCACHE_COMPRESS: "true"
+      CCACHE_MAXSIZE: "500M"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-haxeon
+      - name: Check out SimKit & MuJoCo submodules
+        run: |
+          git submodule update --init --depth 1 \
+            sim/simkit/vendor/mujoco \
+            sim/simkit/vendor/mujoco-deps/ccd \
+            sim/simkit/vendor/mujoco-deps/lodepng \
+            sim/simkit/vendor/mujoco-deps/marchingcubecpp \
+            sim/simkit/vendor/mujoco-deps/miniz \
+            sim/simkit/vendor/mujoco-deps/qhull \
+            sim/simkit/vendor/mujoco-deps/tinyobjloader \
+            sim/simkit/vendor/mujoco-deps/tinyxml2
+          git -C haxeon/vendor/nativekit submodule update --init --depth 1 vendor/sokol
+      - name: Cache ccache (simkit-assembly)
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: ccache-${{ runner.os }}-simkit-assembly-${{ hashFiles('.github/workflows/checks.yml', 'core/scenekit/CMakeLists.txt', 'sim/simkit/CMakeLists.txt', 'sim/simkit/sim_core/**', 'sim/simkit/sim_mujoco/**', 'sim/simkit/assembly/tests/native/CMakeLists.txt') }}
+          restore-keys: |
+            ccache-${{ runner.os }}-simkit-assembly-
+      - name: Install build tools and native dependencies
+        run: |
+          sudo apt-get update && sudo apt-get install -y build-essential ninja-build ccache libgl-dev
+          {
+            echo "CCACHE_DIR=$RUNNER_TEMP/ccache"
+            echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE"
+            echo "CMAKE_C_COMPILER_LAUNCHER=ccache"
+            echo "CMAKE_CXX_COMPILER_LAUNCHER=ccache"
+          } >> "$GITHUB_ENV"
+          CCACHE_DIR="$RUNNER_TEMP/ccache" ccache --zero-stats
+      - name: Run SimKit assembly bridge & 20-machine MuJoCo fleet tests
+        run: haxeon/scripts/haxeon run --project sim/simkit/assembly/tests/haxeon.toml
+      - name: Show ccache statistics
+        if: always()
+        run: ccache --show-stats
 
   # The editor with all its native libraries, driven without a window or display.
   app-usability:
