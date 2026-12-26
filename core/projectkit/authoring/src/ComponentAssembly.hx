@@ -817,11 +817,10 @@ class EvaluatedAssembly {
  * HXON assembly grammar (`assembly.schema.hxon`). Has zero native CAD and zero MachineKit dependency.
  */
 class ComponentAssembly {
-  static final parsedSchema = switch AuthoringStructSchema.derive(typeInfo<AssemblySchemaInput>(), "assembly",
-    ["pkg" => "package"]) {
-      case Ok(s): s;
-      case Err(error): throw new Exception('Invalid AssemblySchemaInput: $error');
-    };
+  static final parsedSchema = switch Schema.fromType<AssemblySchemaInput>("assembly") {
+    case Ok(s): s;
+    case Err(error): throw new Exception('Invalid AssemblySchemaInput: $error');
+  };
 
   public static function schema():Schema return parsedSchema;
 

@@ -4,6 +4,9 @@ import app.HxonCodePanel.HxonCodeState;
 import std.bytes.Bytes;
 import std.document.Block;
 import std.document.Document;
+import std.document.ImportResolver;
+import std.schema.HxonAssist;
+import std.schema.HxonAssist.HxonCodeBlock as AssistBlock;
 
 /** Resolved HXON source span for an authored block (main document or imported file). */
 struct HxonSourceLocation implements Equatable {
@@ -34,7 +37,7 @@ struct HxonSourceLocation implements Equatable {
 
 /**
  * Shared HXON `#id` <-> source span lookup utilities across all HXON document kinds
- * (`Building`, `Site`, `.part.hxon`, and `.assembly.hxon`).
+ * (`Building`, `Site`, `SupplyCatalog`, `.part.hxon`, and `.assembly.hxon`), backed by `std.schema.HxonAssist`.
  */
 class HxonSourceLinks {
   /** Normalize a raw `#id` token or plain block ID by trimming whitespace and stripping any leading `#`. */
@@ -66,30 +69,23 @@ class HxonSourceLinks {
   }
 
   /**
-   * Resolve exact HXON source location for `#id` directly from raw HXON `source` text.
-   * Parses via `std.document.Document.parse` first and falls back to the tolerant `HxonCodeIndex`
-   * scanner when `source` is an incomplete draft.
+   * Resolve exact HXON source location for `#id` directly from raw HXON `source` text via `HxonAssist.blocks`
+   * (automatically handling both parsed documents with optional imports and incomplete drafts).
    */
-  public static function sourceLocationInText(source:String, id:String, ?filePath:String):Null<HxonSourceLocation> {
+  public static function sourceLocationInText(source:String, id:String, ?filePath:String,
+      ?resolveImport:ImportResolver):Null<HxonSourceLocation> {
     final clean = normalizeId(id);
     if (clean == "") return null;
-    return switch Document.parse(source) {
-      case Ok(doc):
-        sourceLocation(doc, clean, filePath);
-      case Err(_):
-        final index = new HxonCodeIndex(source);
-        final block = index.definition(clean);
-        if (block == null) return null;
-        final line = HxonCodeState.lineAtOffset(source, block.header.start);
-        final column = block.header.start - HxonCodeState.offsetAtLine(source, line) + 1;
-        final endOffset = block.end.min(source.codePointCount());
-        final endLine = HxonCodeState.lineAtOffset(source, endOffset);
-        final endColumn = endOffset - HxonCodeState.offsetAtLine(source, endLine) + 1;
-        final startByte = index.byteOffset(block.header.start);
-        final endByte = index.byteOffset(endOffset);
-        new HxonSourceLocation(clean, block.header.text, block.label, filePath ?? "", false, line, column, endLine,
-          endColumn, startByte, endByte);
-    };
+    final mainPath = filePath ?? "";
+    for (block in HxonAssist.blocks(source, resolveImport, mainPath, resolveImport != null)) {
+      if (block.id != clean) continue;
+      final file = block.file != "" ? block.file : mainPath;
+      final imported = resolveImport != null && block.file != "" && block.file != mainPath;
+      final label = block.labels.length > 0 ? block.labels[0] : "";
+      return new HxonSourceLocation(clean, block.kind, label, file, imported, block.line, block.column, block.endLine,
+        block.endColumn, block.start, block.end);
+    }
+    return null;
   }
 
   /**
@@ -122,24 +118,17 @@ class HxonSourceLinks {
 
   /**
    * Reverse lookup: authored block `#id` (without `#`) covering 1-based `line` in raw HXON `source` text, or null.
-   * Parses via `std.document.Document.parse` first and falls back to `HxonCodeIndex` on incomplete drafts.
+   * Delegates to `HxonAssist.blocks` (handles both valid documents and incomplete drafts).
    */
   public static function blockIdAtLineInText(source:String, line:Int):Null<String> {
     if (line < 1) return null;
-    return switch Document.parse(source) {
-      case Ok(doc):
-        blockIdAtLine(doc, line);
-      case Err(_):
-        final at = HxonCodeState.firstNonSpaceAtLine(source, line);
-        if (at == null) return null;
-        var block = new HxonCodeIndex(source).blockAt(at);
-        while (block != null) {
-          final token = block.id;
-          if (token != null) return token.text.removePrefix("#");
-          block = block.parent;
-        }
-        null;
-    };
+    var best:Null<AssistBlock> = null;
+    for (block in HxonAssist.blocks(source)) {
+      if (block.line <= line && line <= block.endLine && block.id != null && block.id != "") {
+        if (best == null || block.depth >= best.depth) best = block;
+      }
+    }
+    return best?.id;
   }
 
   /** All authored block `#id` values (without `#`) in pre-order across `doc` (optionally excluding imported files). */

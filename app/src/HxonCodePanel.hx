@@ -4,6 +4,7 @@ import app.HxonCodeHints.HxonCompletion;
 import app.HxonCodeHints.HxonHint;
 import app.HxonCodeHints.HxonSuggestion;
 import app.HxonCodeIndex.HxonCodeBlock;
+import archkit.BuildingInput;
 import haxeon.canvas.FontCollection.FontFamily;
 import haxeon.ui.Color;
 import haxeon.ui.Insets;
@@ -40,16 +41,27 @@ import haxeon.ui.widgets.text.TextField;
 import materia.project.Patterns;
 import projectkit.authoring.DocumentVariant;
 import std.Observable;
+import std.document.ImportResolver;
+import std.schema.Binding;
+import std.schema.HxonAssist;
+import std.schema.HxonAssist.HxonDefinition;
+import std.schema.Schema;
 
 class HxonCodeState implements Observable {
   static final POSITION = Patterns.compile("\\(byte ([0-9]+)\\)");
   static final BLOCK_ID = Patterns.compile("#([A-Za-z0-9][A-Za-z0-9_-]*)");
 
-  static final schema = switch archkit.Plan.schema() {
+  static final defaultSchema = switch archkit.Plan.schema() {
     case Ok(value): value;
     case Err(error): throw new Exception('Invalid building schema: $error');
   };
 
+  /** Active HXON schema driving `std.schema.HxonAssist` intelligence (defaults to Building). */
+  @:unobservable public var activeSchema:Schema;
+  /** Optional cross-file `import "..."` resolver for in-process `HxonAssist` completion, hover, and definition. */
+  @:unobservable public var importResolver:Null<ImportResolver> = null;
+  /** Optional logical/disk path of the edited document for resolving relative `import "..."` paths. */
+  @:unobservable public var sourcePath:Null<String> = null;
   @:unobservable var cached:Null<HxonCodeIndex>;
   public var hover:Null<HxonHint>;
   /** The caret, while the text field reports one. */
@@ -76,7 +88,19 @@ class HxonCodeState implements Observable {
   @:unobservable var revealOffset:Null<Int>;
   public var localRoom:String = "";
 
-  public function new() {}
+  public function new(?schema:Schema, ?importResolver:ImportResolver, ?sourcePath:String) {
+    this.activeSchema = schema ?? defaultSchema;
+    this.importResolver = importResolver;
+    this.sourcePath = sourcePath;
+  }
+
+  /** Reconfigure the active schema, import resolver, and/or source path for `HxonAssist` intelligence. */
+  public function configure(?schema:Schema, ?importResolver:ImportResolver, ?sourcePath:String):Void {
+    if (schema != null) activeSchema = schema;
+    this.importResolver = importResolver;
+    this.sourcePath = sourcePath;
+    cached = null;
+  }
 
   public function clearFocus():Void {
     focusedBlockId = null;
@@ -170,17 +194,8 @@ class HxonCodeState implements Observable {
   }
 
   /** Reverse lookup: block `#id` (without `#`) covering 1-based `line` in `source`, or null. */
-  public function blockIdAtLine(source:String, line:Int):Null<String> {
-    final at = firstNonSpaceAtLine(source, line);
-    if (at == null) return null;
-    var block = index(source).blockAt(at);
-    while (block != null) {
-      final token = block.id;
-      if (token != null) return token.text.removePrefix("#");
-      block = block.parent;
-    }
-    return null;
-  }
+  public function blockIdAtLine(source:String, line:Int):Null<String>
+    return HxonSourceLinks.blockIdAtLineInText(source, line);
 
   /**
    * Programmatically focus and highlight a target line/block in `source` without modifying `source`.
@@ -254,7 +269,7 @@ class HxonCodeState implements Observable {
   public function problemLine(source:String, problem:String):Null<TextSelection> {
     final position = POSITION.find(problem);
     var at = 0;
-    if (position != null) at = codepointOffset(source, Int.parse(position.group(1) ?? "").unwrapOr(0));
+    if (position != null) at = HxonCodeIndex.toCodepointOffset(source, Int.parse(position.group(1) ?? "").unwrapOr(0));
     else {
       final id = BLOCK_ID.find(problem)?.group(1);
       final block = id == null ? null : index(source).definition(id);
@@ -270,22 +285,32 @@ class HxonCodeState implements Observable {
     return null;
   }
 
-  /** Errors count bytes, and the text field counts codepoints. */
-  static function codepointOffset(source:String, byteOffset:Int):Int {
-    final bytes = std.bytes.Bytes.ofString(source);
-    var count = 0;
-    for (i in 0...byteOffset.min(bytes.length)) if ((bytes.get(i) & 192) != 128) count++;
-    return count;
-  }
+  /** Completion candidates at codepoint `offset` in `source` using `activeSchema` and `importResolver`. */
+  public function complete(source:String, offset:Int):Null<HxonCompletion>
+    return hintsFor(source).complete(offset);
 
-  /** What the building schema says about `source`, which is the text of `plan` when `applied`. */
+  /** Hover hint at codepoint `offset` in `source` using `activeSchema` and `importResolver`. */
+  public function hoverAt(source:String, offset:Int, ?binding:Binding<BuildingInput>,
+      ?variant:DocumentVariant):Null<HxonHint>
+    return hintsFor(source, binding, variant).hover(offset);
+
+  /** Go-to-definition target at codepoint `offset` (`import`, `#id`, or `#id.field`) via `std.schema.HxonAssist`. */
+  public function definitionAt(source:String, offset:Int):Null<HxonDefinition>
+    return HxonAssist.definition(source, HxonCodeIndex.toByteOffset(source, offset), importResolver, sourcePath);
+
+  /** Schema-aware hints adapter for any HXON `source` under `activeSchema` and `importResolver`. */
+  public function hintsFor(source:String, ?binding:Binding<BuildingInput>,
+      ?variant:DocumentVariant):HxonCodeHints
+    return new HxonCodeHints(index(source), activeSchema, binding, variant, importResolver, sourcePath);
+
+  /** What the active schema says about `source`, which is the text of `plan` when `applied`. */
   public function hints(source:String, plan:archkit.Plan, applied:Bool, ?variant:DocumentVariant):HxonCodeHints
-    return new HxonCodeHints(index(source), schema, applied ? plan.binding : null, variant);
+    return hintsFor(source, applied ? plan.binding : null, variant);
 
   public function index(source:String):HxonCodeIndex {
     final current = cached;
-    if (current != null && current.source == source) return current;
-    final next = new HxonCodeIndex(source, schema);
+    if (current != null && current.source == source && current.schema == activeSchema) return current;
+    final next = new HxonCodeIndex(source, activeSchema);
     cached = next;
     return next;
   }
@@ -434,6 +459,28 @@ class HxonCodePanel implements View {
         selectBlock(index.blockAt(position));
         code.reveal(selectedKey(), null);
         return false;
+      }
+      final def = code.definitionAt(source, position);
+      if (def != null) {
+        if (def.imported) {
+          final blockId = def.blockId;
+          if (blockId != null && state.focusBlock(blockId, false)) return true;
+          final notice = blockId == null ? 'Imported file ${def.file}' : null;
+          return code.focusLineInSource(source, def.line, blockId, def.file, true, def.column, notice);
+        }
+        final blockId = def.blockId;
+        final target = blockId == null ? null : index.definition(blockId);
+        if (blockId != null && target != null && target.id != null
+          && target.id.start == HxonCodeIndex.toCodepointOffset(source, def.start)) {
+          selectBlock(target);
+          code.clearJump();
+          code.jumpSelection = selectedKey();
+          code.jump = blockId;
+          code.reveal(code.jumpSelection, null);
+          return true;
+        }
+        if (target != null) selectBlock(target);
+        return code.focusLineInSource(source, def.line, null, def.file, false, def.column);
       }
       final id = index.tokenAt(position)?.target;
       if (id == null) return false;

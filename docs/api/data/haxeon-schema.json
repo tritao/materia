@@ -367,6 +367,621 @@
      ]
     },
     {
+     "name": "HxonAssist",
+     "kind": "class",
+     "file": "haxeon/packages/schema/src/HxonAssist.hx",
+     "doc": "Pure, Wasm-safe in-process HXON language intelligence: completion, hover, go-to-definition,\ndiagnostics, `#id` rename, block indexing, and fault-tolerant token scanning.\n\nAll functions work purely on `source:String`, optional `Schema`, and optional `ImportResolver`\ncallbacks without filesystem or LSP dependencies.",
+     "fields": [
+      {
+       "name": "SUMMARY_FIELDS",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true,
+       "doc": "Maximum fields rendered in a block hover summary."
+      },
+      {
+       "name": "scan",
+       "kind": "method",
+       "signature": "(source:String):HxonScan",
+       "static": true,
+       "doc": "Scan `source` into a reusable fault-tolerant `HxonScan`."
+      },
+      {
+       "name": "offsetAt",
+       "kind": "method",
+       "signature": "(source:String, line:Int, column:Int):Int",
+       "static": true,
+       "doc": "Convert a 1-based `(line, column)` (Unicode code-point column) to a UTF-8 byte offset in `source`."
+      },
+      {
+       "name": "positionAt",
+       "kind": "method",
+       "signature": "(source:String, offset:Int):SourcePosition",
+       "static": true,
+       "doc": "Convert a UTF-8 byte `offset` in `source` to a 1-based `(line, column)` `SourcePosition`."
+      },
+      {
+       "name": "spanAt",
+       "kind": "method",
+       "signature": "(source:String, start:Int, end:Int):HxonSpan",
+       "static": true,
+       "doc": "Build an `HxonSpan` from half-open UTF-8 byte offsets in `source`."
+      },
+      {
+       "name": "spanOfRange",
+       "kind": "method",
+       "signature": "(range:SourceRange):HxonSpan",
+       "static": true,
+       "doc": "Build an `HxonSpan` from a `std.document.SourceRange`."
+      },
+      {
+       "name": "format",
+       "kind": "method",
+       "signature": "(source:String):Result<String, String>",
+       "static": true,
+       "doc": "Format a `source` string into canonical HXON layout."
+      },
+      {
+       "name": "complete",
+       "kind": "method",
+       "signature": "(source:String, offset:Int, ?schema:Schema, ?resolveImport:ImportResolver, ?sourcePath:String):Array<HxonCompletionItem>",
+       "static": true,
+       "doc": "Compute completion items at UTF-8 byte `offset` in `source`.\n\nWorks on incomplete or syntactically broken drafts, resolves recursive `import`s via\n`resolveImport`, filters `#id` references by schema `@:Reference(kind)`, and offers\n`#id.field` properties with both schema-backed and schema-less fallback."
+      },
+      {
+       "name": "completeAt",
+       "kind": "method",
+       "signature": "(source:String, line:Int, column:Int, ?schema:Schema, ?resolveImport:ImportResolver, ?sourcePath:String):Array<HxonCompletionItem>",
+       "static": true,
+       "doc": "Compute completion items at 1-based `(line, column)` in `source`."
+      },
+      {
+       "name": "hover",
+       "kind": "method",
+       "signature": "(source:String, offset:Int, ?schema:Schema, ?resolveImport:ImportResolver, ?sourcePath:String):Null<HxonHover>",
+       "static": true,
+       "doc": "Compute hover details at UTF-8 byte `offset` in `source`."
+      },
+      {
+       "name": "hoverAt",
+       "kind": "method",
+       "signature": "(source:String, line:Int, column:Int, ?schema:Schema, ?resolveImport:ImportResolver, ?sourcePath:String):Null<HxonHover>",
+       "static": true,
+       "doc": "Compute hover details at 1-based `(line, column)` in `source`."
+      },
+      {
+       "name": "definition",
+       "kind": "method",
+       "signature": "(source:String, offset:Int, ?resolveImport:ImportResolver, ?sourcePath:String):Null<HxonDefinition>",
+       "static": true,
+       "doc": "Resolve go-to-definition at UTF-8 byte `offset` (`import`, `#id`, or `#id.field`)."
+      },
+      {
+       "name": "definitionAt",
+       "kind": "method",
+       "signature": "(source:String, line:Int, column:Int, ?resolveImport:ImportResolver, ?sourcePath:String):Null<HxonDefinition>",
+       "static": true,
+       "doc": "Resolve go-to-definition at 1-based `(line, column)` (`import`, `#id`, or `#id.field`)."
+      },
+      {
+       "name": "diagnose",
+       "kind": "method",
+       "signature": "(source:String, ?schema:Schema, ?resolveImport:ImportResolver, ?sourcePath:String, ?context:Context, isSchemaDocument:Bool = false):Array<HxonDiagnostic>",
+       "static": true,
+       "doc": "Diagnose parse errors, schema violations, or unresolved `#id` references across `source` and its imports."
+      },
+      {
+       "name": "prepareRename",
+       "kind": "method",
+       "signature": "(source:String, offset:Int, ?resolveImport:ImportResolver, ?sourcePath:String):Null<HxonRenameTarget>",
+       "static": true,
+       "doc": "Check whether the cursor at `offset` is on a renameable `#id`."
+      },
+      {
+       "name": "rename",
+       "kind": "method",
+       "signature": "(source:String, offset:Int, newName:String, ?resolveImport:ImportResolver, ?sourcePath:String):Result<Array<HxonRenameEdit>, String>",
+       "static": true,
+       "doc": "Rename the `#id` under `offset` across `source` and its imported files."
+      },
+      {
+       "name": "blocks",
+       "kind": "method",
+       "signature": "(source:String, ?resolveImport:ImportResolver, ?sourcePath:String, includeImported:Bool = false):Array<HxonCodeBlock>",
+       "static": true,
+       "doc": "List block summaries in `source` (pre-order). Falls back to token scanning on incomplete drafts."
+      },
+      {
+       "name": "blockAtOffset",
+       "kind": "method",
+       "signature": "(source:String, offset:Int, ?resolveImport:ImportResolver, ?sourcePath:String):Null<HxonCodeBlock>",
+       "static": true,
+       "doc": "Return the innermost block covering UTF-8 byte `offset` in `source`, or null if outside all blocks."
+      },
+      {
+       "name": "blockAtLine",
+       "kind": "method",
+       "signature": "(source:String, line:Int, ?resolveImport:ImportResolver, ?sourcePath:String):Null<HxonCodeBlock>",
+       "static": true,
+       "doc": "Return the innermost block covering 1-based `line` in `source`, or null if outside all blocks."
+      },
+      {
+       "name": "touches",
+       "kind": "method",
+       "signature": "(offset:Int, start:Int, end:Int):Bool",
+       "static": true,
+       "doc": "Whether `offset` is inside or immediately at the end of `[start, end]`."
+      },
+      {
+       "name": "documentBlocks",
+       "kind": "method",
+       "signature": "(document:Document):Array<Block>",
+       "static": true,
+       "doc": "Every block in `document` in breadth-first order."
+      },
+      {
+       "name": "defaultBlocks",
+       "kind": "method",
+       "signature": "(document:Document):Array<Block>",
+       "static": true,
+       "doc": "Every `defaults KIND { }` block in `document`."
+      },
+      {
+       "name": "identityAt",
+       "kind": "method",
+       "signature": "(document:Document, sourceFile:SourceFile, offset:Int):Null<HxonIdentity>",
+       "static": true,
+       "doc": "Find the `#id` reference or block header ID covering `offset` in `sourceFile`."
+      },
+      {
+       "name": "referencePathAt",
+       "kind": "method",
+       "signature": "(document:Document, sourceFile:SourceFile, offset:Int):Null<HxonReferencePath>",
+       "static": true,
+       "doc": "Find the `#id.field` path covering `offset` in `sourceFile` when `offset` is on the field segment(s)."
+      },
+      {
+       "name": "importAtOffset",
+       "kind": "method",
+       "signature": "(source:String, offset:Int, ?parsed:Document, ?scan:HxonScan, sourcePath:String = \"\"):Null<{end:Int, path:String, start:Int, target:String}>",
+       "static": true,
+       "doc": "Find an `import \"...\"` directive covering `offset`, using either a parsed `Document` or an `HxonScan`."
+      },
+      {
+       "name": "definitionInDocument",
+       "kind": "method",
+       "signature": "(document:Document, sourceFile:SourceFile, offset:Int, mainPath:String = \"\"):Null<HxonDefinition>",
+       "static": true,
+       "doc": "Resolve go-to-definition for `#id` or `#id.field` inside a parsed `Document`."
+      },
+      {
+       "name": "hoverInDocument",
+       "kind": "method",
+       "signature": "(document:Document, sourceFile:SourceFile, offset:Int, ?schema:Schema, ?schemaDoc:Document, ?formatPath:(String) -> String, mainPath:String = \"\"):Null<HxonHover>",
+       "static": true,
+       "doc": "Compute hover details inside a parsed `Document` for `sourceFile` at `offset`."
+      },
+      {
+       "name": "completeScanned",
+       "kind": "method",
+       "signature": "(scan:HxonScan, offset:Int, ?schema:Schema, ?parts:Array<HxonScanPart>, ?document:Document, ?rootKinds:Array<String>, ?schemaDoc:Document):Array<HxonCompletionItem>",
+       "static": true,
+       "doc": "Compute completions from a pre-scanned `HxonScan`, optional `Schema`, optional imported `parts`,\noptional parsed `Document`, and optional top-level `rootKinds` override."
+      },
+      {
+       "name": "diagnoseDocument",
+       "kind": "method",
+       "signature": "(document:Document, ?schema:Schema, ?context:Context, isSchemaDocument:Bool = false, mainPath:String = \"\"):Array<HxonDiagnostic>",
+       "static": true,
+       "doc": "Diagnose a parsed `Document` against an optional `Schema` (or as a schema document itself)."
+      },
+      {
+       "name": "problemToDiagnostic",
+       "kind": "method",
+       "signature": "(problem:Problem, fallbackSource:String, severity:HxonDiagnosticSeverity, mainPath:String = \"\"):HxonDiagnostic",
+       "static": true,
+       "doc": "Convert a `std.document.Problem` into a typed `HxonDiagnostic`."
+      },
+      {
+       "name": "prepareRenameInDocument",
+       "kind": "method",
+       "signature": "(document:Document, sourceFile:SourceFile, offset:Int):Null<HxonRenameTarget>",
+       "static": true,
+       "doc": "Inspect a parsed `Document` for a renameable `#id` under `offset`."
+      },
+      {
+       "name": "renameInDocument",
+       "kind": "method",
+       "signature": "(document:Document, id:String, newName:String, mainPath:String = \"\"):Result<Array<HxonRenameEdit>, String>",
+       "static": true,
+       "doc": "Rename block `#id` to `newName` inside a parsed `Document`, returning per-file edits."
+      },
+      {
+       "name": "wordEdits",
+       "kind": "method",
+       "signature": "(before:String, after:String):Array<{end:Int, start:Int, text:String}>",
+       "static": true,
+       "doc": "Diff identifier/ID word replacements between two texts that differ only in replaced words."
+      },
+      {
+       "name": "fieldDetail",
+       "kind": "method",
+       "signature": "(field:FieldRule):String",
+       "static": true,
+       "doc": "Compact single-line field detail (type, optional `[min..max]` bounds with units, and `required`)."
+      },
+      {
+       "name": "ruleText",
+       "kind": "method",
+       "signature": "(schema:Null<Schema>, kind:String, name:String, ?schemaDoc:Document):Null<String>",
+       "static": true,
+       "doc": "Markdown documentation summary of a schema field rule (type, values, bounds, default, description)."
+      },
+      {
+       "name": "defaultText",
+       "kind": "method",
+       "signature": "(schema:Schema, kind:String, name:String, ?schemaDoc:Document):Null<String>",
+       "static": true,
+       "doc": "The default expression of `kind.name` formatted as HXON source text."
+      },
+      {
+       "name": "resolveImportPath",
+       "kind": "method",
+       "signature": "(importerPath:String, target:String):String",
+       "static": true,
+       "doc": "Normalize an import path relative to the directory of `importerPath`."
+      }
+     ]
+    },
+    {
+     "name": "HxonCodeBlock",
+     "kind": "class",
+     "file": "haxeon/packages/schema/src/HxonAssist.hx",
+     "doc": "Summary of a block in an HXON source for outlines, breadcrumbs, and reverse lookup.",
+     "fields": [
+      {
+       "name": "file",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "labels",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "end",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "line",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "column",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "endLine",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "endColumn",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(file:String, kind:String, labels:Array<String>, id:Null<String>, path:String, depth:Int, start:Int, end:Int, line:Int, column:Int, endLine:Int, endColumn:Int)",
+       "doc": "Summary of a block in an HXON source for outlines, breadcrumbs, and reverse lookup."
+      }
+     ]
+    },
+    {
+     "name": "HxonCompletionItem",
+     "kind": "class",
+     "file": "haxeon/packages/schema/src/HxonAssist.hx",
+     "doc": "One completion candidate at a cursor position.",
+     "fields": [
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "insertText",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":HxonCompletionKind",
+       "final": true
+      },
+      {
+       "name": "detail",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "doc",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "replaceStart",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "replaceEnd",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(label:String, insertText:String, kind:HxonCompletionKind, detail:Null<String>, doc:Null<String>, replaceStart:Int, replaceEnd:Int)",
+       "doc": "One completion candidate at a cursor position."
+      }
+     ]
+    },
+    {
+     "name": "HxonCompletionKind",
+     "kind": "enum",
+     "file": "haxeon/packages/schema/src/HxonAssist.hx",
+     "doc": "Category of a completion item offered by `HxonAssist`.",
+     "fields": [
+      {
+       "name": "Block",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Field",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Value",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Reference",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "HxonCursor",
+     "kind": "typedef",
+     "file": "haxeon/packages/schema/src/HxonAssist.hx",
+     "fields": [
+      {
+       "name": "assigned",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "place",
+       "kind": "var",
+       "signature": ":HxonPlace"
+      },
+      {
+       "name": "token",
+       "kind": "var",
+       "signature": ":Null<HxonToken>"
+      }
+     ],
+     "doc": "Cursor analysis result returned by `HxonScan.at`."
+    },
+    {
+     "name": "HxonDefinition",
+     "kind": "class",
+     "file": "haxeon/packages/schema/src/HxonAssist.hx",
+     "doc": "Go-to-definition target for an `import`, `#id`, or `#id.field`.",
+     "fields": [
+      {
+       "name": "file",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "imported",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "line",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "column",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "endLine",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "endColumn",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "end",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "blockId",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(file:String, imported:Bool, line:Int, column:Int, endLine:Int, endColumn:Int, start:Int, end:Int, blockId:Null<String>)",
+       "doc": "Go-to-definition target for an `import`, `#id`, or `#id.field`."
+      }
+     ]
+    },
+    {
+     "name": "HxonDiagnostic",
+     "kind": "class",
+     "file": "haxeon/packages/schema/src/HxonAssist.hx",
+     "doc": "One parse, schema, or unresolved-reference diagnostic.",
+     "fields": [
+      {
+       "name": "file",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "line",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "column",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "endLine",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "endColumn",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "end",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "severity",
+       "kind": "var",
+       "signature": ":HxonDiagnosticSeverity",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(file:String, message:String, line:Int, column:Int, endLine:Int, endColumn:Int, start:Int, end:Int, severity:HxonDiagnosticSeverity)",
+       "doc": "One parse, schema, or unresolved-reference diagnostic."
+      }
+     ]
+    },
+    {
+     "name": "HxonDiagnosticSeverity",
+     "kind": "enum",
+     "file": "haxeon/packages/schema/src/HxonAssist.hx",
+     "doc": "Diagnostic severity reported by `HxonAssist.diagnose`.",
+     "fields": [
+      {
+       "name": "Error",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Warning",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
      "name": "HxonDocument",
      "kind": "class",
      "params": [
@@ -599,6 +1214,120 @@
      "doc": "Resolved driving field target for \"jump to driving field\" navigation in an inspector."
     },
     {
+     "name": "HxonFrame",
+     "kind": "class",
+     "file": "haxeon/packages/schema/src/HxonAssist.hx",
+     "doc": "A block, record, or bracket open at a cursor position during token scanning.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "The block's kind, or null for the file root, a record, or a bracket."
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "defaults",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "bracket",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "What opened a record or bracket (`{`, `[`, `(`), or `\"\"` for a block or the file root."
+      },
+      {
+       "name": "fields",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true,
+       "doc": "The field names set anywhere inside this block, before and after the cursor."
+      },
+      {
+       "name": "field",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "doc": "The field whose value was read most recently before the cursor."
+      },
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":Bool",
+       "doc": "Whether the kind of a nested block was read, before its opening brace."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:Null<String>, defaults:Bool, bracket:String, ?id:Null<String>, headerIndex:Int = -1)"
+      }
+     ]
+    },
+    {
+     "name": "HxonHover",
+     "kind": "class",
+     "file": "haxeon/packages/schema/src/HxonAssist.hx",
+     "doc": "Structured hover information for a block, field, `#id`, or `#id.field`.",
+     "fields": [
+      {
+       "name": "title",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "detail",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "doc",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "range",
+       "kind": "var",
+       "signature": ":HxonSpan",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(title:String, detail:Null<String>, doc:String, range:HxonSpan)",
+       "doc": "Structured hover information for a block, field, `#id`, or `#id.field`."
+      }
+     ]
+    },
+    {
+     "name": "HxonIdentity",
+     "kind": "typedef",
+     "file": "haxeon/packages/schema/src/HxonAssist.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "range",
+       "kind": "var",
+       "signature": ":SourceRange"
+      }
+     ],
+     "doc": "The `#id` under the cursor, as a reference value or in a block's header."
+    },
+    {
      "name": "HxonInspectorRow",
      "kind": "typedef",
      "file": "haxeon/packages/schema/src/HxonSession.hx",
@@ -697,6 +1426,290 @@
        "doc": "Normalize a human-readable block label to a valid HXON identifier segment."
       }
      ]
+    },
+    {
+     "name": "HxonPlace",
+     "kind": "enum",
+     "file": "haxeon/packages/schema/src/HxonAssist.hx",
+     "doc": "Syntactic context at a cursor offset inside an HXON source.",
+     "fields": [
+      {
+       "name": "Item",
+       "kind": "case",
+       "signature": "(frame:HxonFrame)",
+       "doc": "Where a field assignment or child block of `frame` starts."
+      },
+      {
+       "name": "Defaults",
+       "kind": "case",
+       "signature": "",
+       "doc": "Right after the `defaults` keyword."
+      },
+      {
+       "name": "Value",
+       "kind": "case",
+       "signature": "(kind:Null<String>, name:Null<String>)",
+       "doc": "Where a value starts, for field `name` of block `kind` (or open expression when null)."
+      },
+      {
+       "name": "ReferenceField",
+       "kind": "case",
+       "signature": "(id:String)",
+       "doc": "Right after `#id.` in an expression, completing fields of the referenced block."
+      },
+      {
+       "name": "Nowhere",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "HxonReferencePath",
+     "kind": "typedef",
+     "file": "haxeon/packages/schema/src/HxonAssist.hx",
+     "fields": [
+      {
+       "name": "field",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "fieldRange",
+       "kind": "var",
+       "signature": ":SourceRange"
+      },
+      {
+       "name": "fullRange",
+       "kind": "var",
+       "signature": ":SourceRange"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "The `#id.field` path under the cursor when the cursor is on the field segment(s) after `#id.`."
+    },
+    {
+     "name": "HxonRenameEdit",
+     "kind": "class",
+     "file": "haxeon/packages/schema/src/HxonAssist.hx",
+     "doc": "One byte-range text replacement produced by `rename`.",
+     "fields": [
+      {
+       "name": "file",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "end",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "line",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "column",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "endLine",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "endColumn",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "newText",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(file:String, start:Int, end:Int, line:Int, column:Int, endLine:Int, endColumn:Int, newText:String)",
+       "doc": "One byte-range text replacement produced by `rename`."
+      }
+     ]
+    },
+    {
+     "name": "HxonRenameTarget",
+     "kind": "class",
+     "file": "haxeon/packages/schema/src/HxonAssist.hx",
+     "doc": "Renameable `#id` target under the cursor (`prepareRename`).",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Block ID without the leading `#`."
+      },
+      {
+       "name": "range",
+       "kind": "var",
+       "signature": ":HxonSpan",
+       "final": true,
+       "doc": "Span of the ID text excluding the leading `#`."
+      },
+      {
+       "name": "fullRange",
+       "kind": "var",
+       "signature": ":HxonSpan",
+       "final": true,
+       "doc": "Span of the `#id` token including the leading `#`."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, range:HxonSpan, fullRange:HxonSpan)",
+       "doc": "Renameable `#id` target under the cursor (`prepareRename`)."
+      }
+     ]
+    },
+    {
+     "name": "HxonScan",
+     "kind": "class",
+     "file": "haxeon/packages/schema/src/HxonAssist.hx",
+     "doc": "Fault-tolerant token scanner for HXON text that need not parse.\n\nExtracts block headers, top-level roots, `import \"...\"` directives, authored block fields,\nand cursor context (`at(offset)`) without requiring a valid syntax tree.",
+     "fields": [
+      {
+       "name": "roots",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true,
+       "doc": "The kinds of the blocks at the top level."
+      },
+      {
+       "name": "headers",
+       "kind": "var",
+       "signature": ":Array<HxonScannedHeader>",
+       "final": true,
+       "doc": "Every block header scanned in source order, with best-effort byte spans."
+      },
+      {
+       "name": "imports",
+       "kind": "var",
+       "signature": ":Array<{end:Int, start:Int, target:String}>",
+       "final": true,
+       "doc": "`import \"...\"` directives scanned directly from tokens, even while the file does not parse."
+      },
+      {
+       "name": "blockFields",
+       "kind": "var",
+       "signature": ":Map<String, Array<String>>",
+       "final": true,
+       "doc": "Field names authored inside blocks with an `#id`, keyed by block ID."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(source:String)"
+      },
+      {
+       "name": "idCharacter",
+       "kind": "method",
+       "signature": "(code:Int):Bool",
+       "static": true,
+       "doc": "Whether `code` may appear in a `#id` (letters, digits, `_`, or `-`)."
+      },
+      {
+       "name": "wordCharacter",
+       "kind": "method",
+       "signature": "(code:Int):Bool",
+       "static": true,
+       "doc": "Whether `code` may appear in a word/identifier (letters, digits, or `_`)."
+      },
+      {
+       "name": "at",
+       "kind": "method",
+       "signature": "(offset:Int):HxonCursor",
+       "doc": "Analyze cursor context at UTF-8 byte `offset`."
+      }
+     ]
+    },
+    {
+     "name": "HxonScanPart",
+     "kind": "typedef",
+     "file": "haxeon/packages/schema/src/HxonAssist.hx",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "scan",
+       "kind": "var",
+       "signature": ":HxonScan"
+      }
+     ],
+     "doc": "A scanned file paired with its logical path, used for cross-file completion on incomplete drafts."
+    },
+    {
+     "name": "HxonScannedHeader",
+     "kind": "typedef",
+     "file": "haxeon/packages/schema/src/HxonAssist.hx",
+     "fields": [
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "end",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "labels",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "A block header discovered by `HxonScan`, even when the file does not fully parse."
     },
     {
      "name": "HxonSceneNode",
@@ -1026,6 +2039,117 @@
      "doc": "Optional domain lifecycle and custom-projection hooks for `HxonSession<T>`.\n\nDomain engines (such as incremental CAD/BIM evaluators) can supply `onEditField`\nto plug in `editProjected` fast paths, `onValidate` to reject semantically invalid\nsnapshots before they are published, `onChange` to sync live views, and `onDispose`\nto release native resources."
     },
     {
+     "name": "HxonSpan",
+     "kind": "class",
+     "file": "haxeon/packages/schema/src/HxonAssist.hx",
+     "doc": "A half-open UTF-8 byte range paired with 1-based line and Unicode code-point column positions.",
+     "fields": [
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "end",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "line",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "column",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "endLine",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "endColumn",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(start:Int, end:Int, line:Int, column:Int, endLine:Int, endColumn:Int)",
+       "doc": "A half-open UTF-8 byte range paired with 1-based line and Unicode code-point column positions."
+      }
+     ]
+    },
+    {
+     "name": "HxonToken",
+     "kind": "typedef",
+     "file": "haxeon/packages/schema/src/HxonAssist.hx",
+     "fields": [
+      {
+       "name": "end",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "text",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "type",
+       "kind": "var",
+       "signature": ":HxonTokenType"
+      }
+     ],
+     "doc": "One scanned token in UTF-8 byte coordinates."
+    },
+    {
+     "name": "HxonTokenType",
+     "kind": "enum",
+     "file": "haxeon/packages/schema/src/HxonAssist.hx",
+     "doc": "Token classification used by `HxonScan`.",
+     "fields": [
+      {
+       "name": "Word",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Number",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Text",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Identity",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Mark",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
      "name": "Quantity",
      "kind": "class",
      "file": "haxeon/packages/schema/src/Quantity.hx",
@@ -1199,7 +2323,7 @@
        "kind": "method",
        "signature": "(info:TypeInfo, ?rootKind:String, ?jsonSchema:JsonValue):Result<Schema, String>",
        "static": true,
-       "doc": "Build a `Schema` from a struct's `TypeInfo` descriptor.\n\nSupports `Int` vs `Float`, `Bool`, `String`, `Null<T>`, `Array<T>`, scalar abstracts,\n`Quantity`, `BlockHeader` hierarchies (child block arrays), literal field defaults,\n`@:Quantity`, `@:Range`, `@:Choice`, `@:Doc`, `@:Reference`, `@:Default`, `@:Labels`,\nand `@:Block` annotations. When `jsonSchema` (from `std.wire.JsonSchema.of<T>()`) is\nsupplied, raw-value `enum:String` choices and doc comments are also inferred automatically."
+       "doc": "Build a `Schema` from a struct's `TypeInfo` descriptor.\n\nSupports `Int` vs `Float`, `Bool`, `String`, `Null<T>`, `Array<T>`, scalar abstracts,\n`Quantity`, `BlockHeader` hierarchies (child block arrays), literal field defaults,\n`@:Quantity`, `@:Range`, `@:Choice`, `@:Doc`, `@:Reference`, `@:Default`, `@:Labels`,\n`@:Block`, and `@:rename` annotations. When `jsonSchema` (from `std.wire.JsonSchema.of<T>()`) is\nsupplied, raw-value `enum:String` choices and doc comments are also inferred automatically."
       },
       {
        "name": "exportHxon",

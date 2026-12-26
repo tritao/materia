@@ -16,6 +16,7 @@ import haxeon.ui.editing.EditHistory.EditOperation;
 import std.Observable;
 import std.document.Block;
 import std.document.Document;
+import std.document.ImportResolver;
 
 typedef WarningTarget = app.bim.BuildingChecks.WarningTarget;
 typedef BuildingWarning = app.bim.BuildingChecks.BuildingWarning;
@@ -1087,12 +1088,23 @@ class ArchitectureSession implements Observable implements std.Disposable {
     status = text;
   }
 
+  static function fileImportResolver(path:Null<String>):Null<ImportResolver> {
+    if (path == null || path.trim() == "") return null;
+    return target -> std.fs.Files.readText(std.fs.Path.of(target)).mapErr(e -> '$e');
+  }
+
+  function syncCodeContext():Void {
+    final path = sourcePath;
+    final normalized = path == null || path.trim() == "" ? null : path.replace("\\", "/");
+    code.configure(null, fileImportResolver(normalized), normalized);
+  }
+
   static function loadPlan(source:String, sourcePath:Null<String>,
       framing:Null<archkit.FramingExtension>):Result<Plan, String> {
-    if (sourcePath == null || sourcePath.trim() == "") return Plan.load(source, framing);
-    final normalized = sourcePath.replace("\\", "/");
-    return Plan.loadWithImports(source,
-      target -> std.fs.Files.readText(std.fs.Path.of(target)).mapErr(e -> '$e'), normalized, framing);
+    final normalized = sourcePath == null || sourcePath.trim() == "" ? null : sourcePath.replace("\\", "/");
+    final resolver = fileImportResolver(normalized);
+    if (normalized == null || resolver == null) return Plan.load(source, framing);
+    return Plan.loadWithImports(source, resolver, normalized, framing);
   }
 
   public function new(session:ProjectDocumentSession, source:String, ?sourcePath:String,
@@ -1116,6 +1128,7 @@ class ArchitectureSession implements Observable implements std.Disposable {
     this.blueprintCache = cache;
     draft = source;
     checks = new BuildingChecks(this);
+    syncCodeContext();
     for (plugin in BuiltinWorkbenches.architecture()) registerWorkbench(plugin);
     chooseAssembly();
     if (plan.levels[0].spaces.length == 0 && plan.levels[0].walls.length == 0
@@ -1139,6 +1152,7 @@ class ArchitectureSession implements Observable implements std.Disposable {
       return Err(error.message);
     }
     sourcePath = resolvedPath;
+    syncCodeContext();
     draft = accepted;
     draftError = "";
     pending = false;

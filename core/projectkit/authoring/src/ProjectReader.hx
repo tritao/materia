@@ -109,11 +109,10 @@ class ProjectReader {
   static final inputName = ProjectModel.pattern("[A-Za-z_][A-Za-z0-9_]*");
   static final paramId = ProjectModel.pattern("[a-fA-F0-9]+");
 
-  static final parsedSchema = switch AuthoringStructSchema.derive(typeInfo<ProjectSchemaInput>(), "project",
-    ["method" => "function"]) {
-      case Ok(parsed): parsed;
-      case Err(error): throw new Exception('Invalid ProjectSchemaInput: $error');
-    };
+  static final parsedSchema = switch Schema.fromType<ProjectSchemaInput>("project") {
+    case Ok(parsed): parsed;
+    case Err(error): throw new Exception('Invalid ProjectSchemaInput: $error');
+  };
 
   public static function schema():Schema return parsedSchema;
 

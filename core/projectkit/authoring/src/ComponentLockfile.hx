@@ -183,11 +183,10 @@ struct LockTransition {
 class ComponentLockfile {
   public static inline final FORMAT_VERSION = 1;
 
-  static final parsedSchema = switch AuthoringStructSchema.derive(typeInfo<LockfileSchemaInput>(), "lockfile",
-    ["packages" => "package"]) {
-      case Ok(s): s;
-      case Err(error): throw new Exception('Invalid LockfileSchemaInput: $error');
-    };
+  static final parsedSchema = switch Schema.fromType<LockfileSchemaInput>("lockfile") {
+    case Ok(s): s;
+    case Err(error): throw new Exception('Invalid LockfileSchemaInput: $error');
+  };
 
   public static function schema():Schema return parsedSchema;
 

@@ -54,35 +54,27 @@ class HxonCodeBlock {
     return header.text + (label == "" ? "" : " " + label) + (id == null ? "" : "  " + id.text);
 }
 
-/** Where something can be written: a value of `field`, or a field or block of `block` when there is no field. */
-struct HxonCodePlace {
-  public final block:Null<HxonCodeBlock>;
-  public final field:Null<String>;
-  /** After `defaults`, where a kind follows. */
-  public final defaults:Bool = false;
-  /** The word, string or ID that is being written there. */
-  public final typed:Null<HxonCodeToken>;
-  /** Whether "=" follows it. */
-  public final assigned:Bool;
-}
-
-/** A tolerant source index for an in-progress draft. Offsets match TextField's Unicode codepoint coordinates. */
+/**
+ * Syntax-highlighting token index for `TextField` in Unicode codepoint coordinates.
+ *
+ * Completion, hover, go-to-definition, and cross-file `#id` / `import` intelligence are
+ * provided by `std.schema.HxonAssist`.
+ */
 class HxonCodeIndex {
   public final source:String;
-  final schema:Null<Schema>;
+  public final schema:Null<Schema>;
   final tokens:Array<HxonCodeToken> = [];
-  /** The tokens without the comments. */
-  final significant:Array<HxonCodeToken> = [];
   final blocks:Array<HxonCodeBlock> = [];
   final definitions:Map<String, HxonCodeBlock> = [];
 
   static final scan =
     Patterns.compile('\\s+|//[^\\r\\n]*|/\\*[\\s\\S]*?(?:\\*/|$)|"(?:\\\\[\\s\\S]|[^"\\\\\\r\\n])*"?|#[A-Za-z0-9][A-Za-z0-9_-]*|[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?|[A-Za-z_][A-Za-z_0-9]*|[\\s\\S]');
 
-  /** With a `schema`, the quoted IDs in its reference fields are references too. */
+  /** With a `schema`, the quoted IDs in its reference fields are classified as references too. */
   public function new(source:String, ?schema:Schema) {
     this.source = source;
     this.schema = schema;
+    final significant:Array<HxonCodeToken> = [];
     var at = 0;
     for (match in scan.findAll(source)) {
       final text = match.value();
@@ -127,7 +119,8 @@ class HxonCodeIndex {
               significant[j + 1].target = target;
               j += 2;
             }
-          } else if (token.text != "defaults" && next?.kind != StringValue && next?.kind != Id && next?.text != "{") {
+          } else if (token.text != "defaults" && token.text != "import" && next?.kind != StringValue
+            && next?.kind != Id && next?.text != "{") {
             token.kind = Symbol;
           }
         // After a block's kind or label it is the block's own ID, anywhere else a value that refers to a block.
@@ -137,7 +130,7 @@ class HxonCodeIndex {
             token.target = token.text.removePrefix("#");
           }
         case StringValue:
-          final field = valueField(i);
+          final field = valueField(significant, i);
           if (field != null && block != null && referenceField(block.header.text, field)) {
             final target = quoted(token.text);
             if (target != "") {
@@ -185,8 +178,7 @@ class HxonCodeIndex {
     return rule != null && (Schema.referenceKind(rule.type) != null || (kind == "lock" && field == "target"));
   }
 
-  /** The field whose value, or an item of whose list, starts at a token. */
-  function valueField(at:Int):Null<String> {
+  static function valueField(significant:Array<HxonCodeToken>, at:Int):Null<String> {
     var i = at - 1;
     if (i >= 0 && (significant[i].text == "[" || significant[i].text == ",")) {
       var depth = 0;
@@ -221,103 +213,24 @@ class HxonCodeIndex {
     return block;
   }
 
-  /** The block whose braces are around the offset. Its header is outside. */
-  public function enclosing(offset:Int):Null<HxonCodeBlock> {
-    var block = blockAt(offset);
-    while (block != null && offset <= block.open) block = block.parent;
-    return block;
+  /** Convert a Unicode codepoint offset in `source` to a UTF-8 byte offset. */
+  public function byteOffset(offset:Int):Int return toByteOffset(source, offset);
+
+  /** Convert a Unicode codepoint offset in `text` to a UTF-8 byte offset. */
+  public static function toByteOffset(text:String, codepointOffset:Int):Int
+    return bytesBefore(Bytes.ofString(text), codepointOffset);
+
+  /** Convert a UTF-8 byte offset in `text` to a Unicode codepoint offset. */
+  public static function toCodepointOffset(text:String, byteOffset:Int):Int {
+    final bytes = Bytes.ofString(text);
+    final limit = byteOffset < 0 ? 0 : byteOffset.min(bytes.length);
+    var count = 0;
+    for (i in 0...limit) if ((bytes.get(i) & 192) != 128) count++;
+    return count;
   }
-
-  /** Whether the block is a `defaults KIND` one. */
-  public function isDefaults(block:HxonCodeBlock):Bool {
-    final at = significantFrom(block.header.start);
-    return at > 0 && significant[at - 1].text == "defaults";
-  }
-
-  public function identified():Map<String, HxonCodeBlock> return definitions;
-
-  /** The names of the fields that a block sets. */
-  public function fieldsOf(block:HxonCodeBlock):Array<String> {
-    final names:Array<String> = [];
-    var i = significantFrom(block.open);
-    while (i < significant.length && significant[i].start < block.end) {
-      final token = significant[i++];
-      if (token.kind == Field && enclosing(token.start) == block) names.push(token.text);
-    }
-    return names;
-  }
-
-  /** The field whose literal value or list item is at the offset. */
-  public function fieldAt(offset:Int):Null<String> {
-    final at = significantFrom(offset);
-    final token = at < significant.length && significant[at].start == offset ? at : at - 1;
-    if (token < 0 || significant[token].end <= offset) return null;
-    return valueField(significant[token].kind == Unit ? token - 1 : token);
-  }
-
-  /** What can be written at the caret, or null where nothing can, such as in a comment or after a complete value. */
-  public function placeAt(offset:Int):Null<HxonCodePlace> {
-    for (token in tokens) {
-      if (token.start >= offset) break;
-      if (token.kind == Comment && offset <= token.end) return null;
-    }
-    var at = significantFrom(offset);
-    final before = at == 0 ? null : significant[at - 1];
-    if (before != null && before.end >= offset && (before.kind == NumberValue || before.kind == Unit)) return null;
-    final typed = before != null && before.end >= offset && writable(before) ? before : null;
-    if (typed != null) at--;
-    final block = enclosing(typed?.start ?? offset);
-    final assigned = at + (typed == null ? 0 : 1) < significant.length
-      && significant[at + (typed == null ? 0 : 1)].text == "=";
-    final field = valueField(at);
-    if (field != null) return new HxonCodePlace(block:, field:, typed:, assigned:);
-    if (typed?.kind == StringValue || typed?.kind == Id || typed?.kind == Reference) return null;
-    if (at > 0 && significant[at - 1].text == "defaults")
-      return new HxonCodePlace(block: null, field: null, defaults: true, typed:, assigned:);
-    if (block == null || !startsItem(at, block)) return null;
-    return new HxonCodePlace(block:, field: null, typed:, assigned:);
-  }
-
-  static function writable(token:HxonCodeToken):Bool return switch token.kind {
-    case StringValue, Declaration, Field, Id, Reference, Literal: true;
-    case Symbol: token.text == "#" || token.text.toLowerCase() != token.text.toUpperCase();
-    case Comment, NumberValue, Unit: false;
-  }
-
-  /** Whether a field or block can start at a token: everything before it in the block is complete. */
-  function startsItem(at:Int, block:HxonCodeBlock):Bool {
-    var i = at - 1, depth = 0;
-    // An open list, call or record around the token.
-    while (i >= 0 && significant[i].start > block.open) {
-      final text = significant[i--].text;
-      if (text == "]" || text == ")" || text == "}") depth++;
-      else if ((text == "[" || text == "(" || text == "{") && depth-- == 0) return false;
-    }
-    i = at - 1;
-    final last = significant[i];
-    if (last.text == "{" || last.text == "}" || last.text == "]" || last.text == ")") return true;
-    if (last.kind == Symbol && !writable(last)) return false;
-    // After a kind and its labels, the braces are missing.
-    while (i > 0 && (significant[i].kind == StringValue || significant[i].kind == Id)) i--;
-    return significant[i].kind != Declaration && significant[i].kind != Field;
-  }
-
-  /** The first token, comments aside, that starts at or after the offset. */
-  function significantFrom(offset:Int):Int {
-    var low = 0;
-    var high = significant.length;
-    while (low < high) {
-      final middle = (low + high) >> 1;
-      if (significant[middle].start < offset) low = middle + 1;
-      else high = middle;
-    }
-    return low;
-  }
-
-  /** A parsed document counts bytes. */
-  public function byteOffset(offset:Int):Int return bytesBefore(Bytes.ofString(source), offset);
 
   static function bytesBefore(bytes:Bytes, offset:Int):Int {
+    if (offset <= 0) return 0;
     var count = 0;
     for (i in 0...bytes.length) if ((bytes.get(i) & 192) != 128 && count++ == offset) return i;
     return bytes.length;
