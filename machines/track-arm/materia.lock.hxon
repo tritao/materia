@@ -1,0 +1,47 @@
+lockfile {
+  version = 1
+
+  package "frame" { component = "machinekit:extrusion-frame" version = "1" sourceKind = "code" }
+
+  package "gripper" { component = "machinekit:gripper" version = "1" sourceKind = "code" }
+
+  package "track" { component = "machinekit:linear-stage" version = "1" sourceKind = "code" }
+
+  package "robot_arm" { component = "machinekit:robot-arm" version = "1" sourceKind = "code" }
+
+  package "riser_plate" {
+    component = "machines.track-arm.track-riser-plate"
+    version = "1.0.0"
+    sourceKind = "hxonPart"
+  }
+
+  occurrence "arm" {
+    component = "machinekit:robot-arm"
+    version = "1"
+    blueprintSha256 = "443c63c017f5a5786b0a7a08d7866d5746601b79a24130bbca414a74783b7ce5"
+  }
+
+  occurrence "base_frame" {
+    component = "machinekit:extrusion-frame"
+    version = "1"
+    blueprintSha256 = "dcfbe4a79d0b15e101de5456067b6420aea227f46e97d1f3c2bb3cb45008beb1"
+  }
+
+  occurrence "gripper" {
+    component = "machinekit:gripper"
+    version = "1"
+    blueprintSha256 = "df39346ff10d5c0a4d2a9c9b4c869a0cc9f20f319734439bafbe0e4307d1c4c4"
+  }
+
+  occurrence "riser_plate" {
+    component = "machines.track-arm.track-riser-plate"
+    version = "1.0.0"
+    blueprintSha256 = "dde0e12b7a9c5bb577660e8073a18a421d3dafcf98923625f78eda88bb4c03b7"
+  }
+
+  occurrence "track" {
+    component = "machinekit:linear-stage"
+    version = "1"
+    blueprintSha256 = "2e55b84fd570b3a3bd1d657883ff0807e3299ecbb636f60051a1636f98bea69c"
+  }
+}

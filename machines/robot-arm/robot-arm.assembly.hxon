@@ -1,0 +1,129 @@
+// 6-axis industrial serial robot arm on a welded steel pedestal in the fixed ADR-006 HXON assembly grammar.
+assembly "6-Axis Industrial Robot Arm" #ra_asm {
+  length_unit = "mm"
+
+  use "pedestal" { component = "machines.robot-arm.robot-pedestal" version = "1.0.0" }
+  use "robot_arm" { component = "machinekit:robot-arm" version = "1" }
+  use "gripper" { component = "machinekit:gripper" version = "1" }
+
+  param "pedestal_height" { value = 700mm export = true }
+  param "reach_mm" { value = 900mm export = true }
+
+  component "Welded Steel Pedestal" #pedestal {
+    of = "pedestal"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+    set "pedestal_height" { value = param.pedestal_height.value }
+    set "base_size" { value = 460mm }
+    set "column_diameter" { value = 240mm }
+    set "top_flange_diameter" { value = 320mm }
+  }
+
+  component "6-Axis Serial Robot Arm" #arm {
+    of = "robot_arm"
+    x = 0mm
+    y = 0mm
+    z = 700mm
+    set "armClass" { value = "serial" }
+    set "reachMm" { value = param.reach_mm.value }
+    set "payloadKg" { value = 10kg }
+    set "inverted" { value = false }
+    set "j1Deg" { value = 0deg }
+    set "j2Deg" { value = -20deg }
+    set "j3Deg" { value = 65deg }
+    set "j4Deg" { value = 0deg }
+    set "j5Deg" { value = 45deg }
+    set "j6Deg" { value = 0deg }
+  }
+
+  component "Electric Parallel 2-Jaw Gripper" #gripper {
+    of = "gripper"
+    x = 214.806mm
+    y = 0mm
+    z = 1558.506mm
+    pitch = 90deg
+    set "actuation" { value = "electric" }
+    set "strokeMm" { value = 60mm }
+    set "openingMm" { value = 30mm }
+    set "gripForceN" { value = 200N }
+  }
+
+  mate "Robot Arm on Pedestal Flange" #m_arm_pedestal {
+    from = "pedestal.top_flange"
+    to = "arm.base_mount"
+    kind = "fixed"
+  }
+  mate "Electric Gripper on Tool Flange" #m_gripper_flange {
+    from = "arm.flange"
+    to = "gripper.mount"
+    kind = "fixed"
+  }
+
+  connection "400V Robot Servo Power Umbilical" #conn_arm_power {
+    kind = "electrical.power"
+    from = "pedestal.power_bus"
+    to = "arm.power_in"
+    spec = "4x2.5mm2 shielded 400V 3-phase servo umbilical"
+    length = 3500mm
+  }
+  connection "Controller to Wrist Tool-IO Bus" #conn_tool_io {
+    kind = "electrical.io"
+    from = "pedestal.io_panel"
+    to = "arm.tool_io"
+    spec = "M8 8-pin shielded 24V discrete & fieldbus harness"
+    length = 2600mm
+  }
+  connection "Wrist Tool-IO to Gripper Control" #conn_gripper_io {
+    kind = "electrical"
+    from = "arm.tool_io"
+    to = "gripper.power_in"
+    spec = "M8 8-pin pigtail command & status lead"
+    length = 350mm
+  }
+  connection "24V Electric Gripper Power Supply" #conn_gripper_power {
+    kind = "electrical.power"
+    from = "pedestal.power_bus"
+    to = "gripper.power_in"
+    spec = "2x1.0mm2 24V DC dress-pack actuator feeder"
+    length = 2800mm
+  }
+
+  bomItem "6-Axis Industrial Robot Controller Cabinet (400V 3-Phase)" #bom_controller {
+    partNumber = "MK-CTRL-6AX-400V"
+    quantity = 1
+    unit = "ea"
+    category = "controller"
+    manufacturer = "MachineKit Robotics"
+    forOccurrence = "arm"
+  }
+  bomItem "10-Inch Industrial Teach Pendant with 3-Position Enabling Switch" #bom_pendant {
+    partNumber = "MK-TP-10IN-ESTOP"
+    quantity = 1
+    unit = "ea"
+    category = "controller"
+    manufacturer = "MachineKit Robotics"
+    forOccurrence = "arm"
+  }
+  bomItem "6-Axis Arm Electrical Dress-Pack & Conduit Kit (900mm Reach)" #bom_dresspack {
+    partNumber = "MK-DRESS-900-ELC"
+    quantity = 1
+    unit = "kit"
+    category = "wiring"
+    manufacturer = "Igus"
+    forOccurrence = "arm"
+  }
+  bomItem "M16x140 Heavy-Duty Concrete Wedge Anchor Kit" #bom_anchors {
+    partNumber = "MK-ANC-M16-140"
+    quantity = 4
+    unit = "ea"
+    category = "hardware"
+    manufacturer = "Hilti"
+    forOccurrence = "pedestal"
+  }
+
+  port "base" { target = "pedestal.floor_mount" }
+  port "flange" { target = "arm.flange" }
+  port "tcp" { target = "gripper.tcp" }
+  port "power_in" { target = "pedestal.power_bus" }
+}

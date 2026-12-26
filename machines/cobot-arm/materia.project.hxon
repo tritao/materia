@@ -1,0 +1,6 @@
+project "Reach850 Collaborative Robot Arm" {
+  version = 1
+  root = #a1
+
+  document "Cobot Arm Assembly" #a1 { kind = "assembly" source = "cobot-arm.assembly.hxon" }
+}

@@ -1,0 +1,147 @@
+// Inverted Reach900 6-axis robot arm suspended from a tall 4040 overhead gantry frame in ADR-006 HXON grammar.
+assembly "Overhead Inverted Robot Arm" #oha_asm {
+  length_unit = "mm"
+
+  use "frame" { component = "machinekit:extrusion-frame" version = "1" }
+  use "mount_plate" { component = "machines.overhead-arm.overhead-mount-plate" version = "1.0.0" }
+  use "robot_arm" { component = "machinekit:robot-arm" version = "1" }
+  use "gripper" { component = "machinekit:gripper" version = "1" }
+
+  param "gantry_height" { value = 1900mm export = true }
+  param "reach_mm" { value = 900mm export = true }
+
+  component "4040 Overhead Gantry Frame" #frame {
+    of = "frame"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+    set "width" { value = 1600mm }
+    set "depth" { value = 1400mm }
+    set "height" { value = param.gantry_height.value }
+    set "series" { value = "4040" }
+    set "hasLevelingFeet" { value = true }
+    set "hasCrossBrace" { value = true }
+  }
+
+  component "Overhead Robot Mount Plate" #mount_plate {
+    of = "mount_plate"
+    x = 0mm
+    y = 0mm
+    z = 1840mm
+    set "plate_width" { value = 260mm }
+    set "plate_depth" { value = 260mm }
+    set "plate_thickness" { value = 20mm }
+  }
+
+  component "Inverted 6-Axis Serial Arm" #arm {
+    of = "robot_arm"
+    x = 0mm
+    y = 0mm
+    z = 1840mm
+    set "armClass" { value = "serial" }
+    set "reachMm" { value = param.reach_mm.value }
+    set "payloadKg" { value = 10kg }
+    set "inverted" { value = true }
+    set "j1Deg" { value = 0deg }
+    set "j2Deg" { value = -30deg }
+    set "j3Deg" { value = 75deg }
+    set "j4Deg" { value = 0deg }
+    set "j5Deg" { value = -45deg }
+    set "j6Deg" { value = 0deg }
+  }
+
+  component "Electric Parallel 2-Jaw Gripper" #gripper {
+    of = "gripper"
+    x = 38.558mm
+    y = 0mm
+    z = 905.319mm
+    roll = 180deg
+    set "actuation" { value = "electric" }
+    set "strokeMm" { value = 60mm }
+    set "openingMm" { value = 30mm }
+    set "gripForceN" { value = 200N }
+  }
+
+  mate "Mount Plate Bolted to Top Cross-Brace" #m_plate_frame {
+    from = "frame.top_center"
+    to = "mount_plate.frame_mount"
+    kind = "fixed"
+  }
+  mate "Inverted Arm Suspended from Mount Plate" #m_arm_plate {
+    from = "mount_plate.arm_mount"
+    to = "arm.base_mount"
+    kind = "fixed"
+  }
+  mate "Gripper on Inverted Arm Flange" #m_gripper_flange {
+    from = "arm.flange"
+    to = "gripper.mount"
+    kind = "fixed"
+  }
+
+  connection "Gantry Column Festoon Power Riser" #conn_gantry_power {
+    kind = "electrical"
+    from = "frame.cabinet_in"
+    to = "mount_plate.festoon_power"
+    spec = "4x2.5mm2 shielded 400V festoon feeder up gantry post"
+    length = 4200mm
+  }
+  connection "400V Inverted Arm Servo Umbilical" #conn_arm_power {
+    kind = "electrical.power"
+    from = "mount_plate.festoon_power"
+    to = "arm.power_in"
+    spec = "4x2.5mm2 flexible high-flex overhead servo cable"
+    length = 1200mm
+  }
+  connection "Overhead Festoon Wrist Tool-IO Bus" #conn_tool_io {
+    kind = "electrical.io"
+    from = "mount_plate.festoon_io"
+    to = "arm.tool_io"
+    spec = "M8 8-pin shielded 24V tool-IO & fieldbus festoon drop"
+    length = 2900mm
+  }
+  connection "24V Overhead Gripper Power Supply" #conn_gripper_power {
+    kind = "electrical.power"
+    from = "mount_plate.festoon_power"
+    to = "gripper.power_in"
+    spec = "2x1.0mm2 24V DC dress-pack electric gripper supply"
+    length = 3100mm
+  }
+
+  bomItem "Overhead C-Track Cable Festoon Rail & Trolley Kit (1600mm)" #bom_festoon {
+    partNumber = "MK-FEST-C30-1600"
+    quantity = 1
+    unit = "kit"
+    category = "cable-management"
+    manufacturer = "Conductix-Wampfler"
+    forOccurrence = "frame"
+  }
+  bomItem "6-Axis Industrial Robot Controller Cabinet (400V 3-Phase)" #bom_controller {
+    partNumber = "MK-CTRL-6AX-400V"
+    quantity = 1
+    unit = "ea"
+    category = "controller"
+    manufacturer = "MachineKit Robotics"
+    forOccurrence = "arm"
+  }
+  bomItem "10-Inch Industrial Teach Pendant with 3-Position Enabling Switch" #bom_pendant {
+    partNumber = "MK-TP-10IN-ESTOP"
+    quantity = 1
+    unit = "ea"
+    category = "controller"
+    manufacturer = "MachineKit Robotics"
+    forOccurrence = "arm"
+  }
+  bomItem "4040 Heavy-Duty Cast Corner Gusset & M8 T-Nut Kit" #bom_gussets {
+    partNumber = "MK-GUS-4040-HVY"
+    quantity = 16
+    unit = "ea"
+    category = "hardware"
+    manufacturer = "MachineKit Structural"
+    forOccurrence = "frame"
+  }
+
+  port "base" { target = "frame.base_center" }
+  port "flange" { target = "arm.flange" }
+  port "tcp" { target = "gripper.tcp" }
+  port "cabinet_in" { target = "frame.cabinet_in" }
+}

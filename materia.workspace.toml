@@ -607,3 +607,12 @@ name = "industrial-machines"
 path = "machines/tests/industrial/haxeon.integrity.toml"
 name = "industrial-machines-integrity"
 tags = ["cadkit"]
+
+[[projects]]
+path = "machines/tests/robotics/haxeon.toml"
+name = "robotics-machines"
+
+[[projects]]
+path = "machines/tests/robotics/haxeon.integrity.toml"
+name = "robotics-machines-integrity"
+tags = ["cadkit"]

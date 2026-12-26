@@ -1,0 +1,7 @@
+project "6-Axis Industrial Robot Arm" {
+  version = 1
+  root = #a1
+
+  document "Robot Arm Assembly" #a1 { kind = "assembly" source = "robot-arm.assembly.hxon" }
+  document "Robot Pedestal" #p1 { kind = "part" source = "parts/robot-pedestal.part.hxon" }
+}

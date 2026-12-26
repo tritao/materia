@@ -1,0 +1,129 @@
+// Reach850 collaborative 6-axis robot arm on a slotted aluminum worktable in the fixed ADR-006 HXON grammar.
+assembly "Reach850 Collaborative Robot Arm" #ca_asm {
+  length_unit = "mm"
+
+  use "worktable" { component = "machinekit:worktable" version = "1" }
+  use "robot_arm" { component = "machinekit:robot-arm" version = "1" }
+  use "gripper" { component = "machinekit:gripper" version = "1" }
+
+  param "bench_height" { value = 850mm export = true }
+  param "reach_mm" { value = 850mm export = true }
+
+  component "Slotted Cobot Worktable" #bench {
+    of = "worktable"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+    set "kind" { value = "slotted" }
+    set "widthMm" { value = 1200mm }
+    set "depthMm" { value = 800mm }
+    set "heightMm" { value = param.bench_height.value }
+  }
+
+  component "Reach850 Collaborative Robot Arm" #cobot {
+    of = "robot_arm"
+    x = 0mm
+    y = 0mm
+    z = 850mm
+    set "armClass" { value = "cobot" }
+    set "reachMm" { value = param.reach_mm.value }
+    set "payloadKg" { value = 5kg }
+    set "inverted" { value = false }
+    set "j1Deg" { value = 0deg }
+    set "j2Deg" { value = -20deg }
+    set "j3Deg" { value = 65deg }
+    set "j4Deg" { value = 0deg }
+    set "j5Deg" { value = 45deg }
+    set "j6Deg" { value = 0deg }
+  }
+
+  component "Collaborative Electric 2-Jaw Gripper" #gripper {
+    of = "gripper"
+    x = 202.872mm
+    y = 0mm
+    z = 1660.811mm
+    pitch = 90deg
+    set "actuation" { value = "electric" }
+    set "strokeMm" { value = 50mm }
+    set "openingMm" { value = 25mm }
+    set "gripForceN" { value = 140N }
+  }
+
+  mate "Cobot Base on Slotted Bench" #m_cobot_bench {
+    from = "bench.top_surface"
+    to = "cobot.base_mount"
+    kind = "fixed"
+  }
+  mate "Electric Gripper on Cobot Flange" #m_gripper_flange {
+    from = "cobot.flange"
+    to = "gripper.mount"
+    kind = "fixed"
+  }
+
+  connection "48V DC Cobot Controller Power Umbilical" #conn_cobot_power {
+    kind = "electrical.power"
+    from = "cobot.power_in"
+    to = "cobot.power_in"
+    spec = "2x2.5mm2 shielded 48V DC power & EtherCAT umbilical"
+    length = 3000mm
+  }
+  connection "24V EOAT Gripper Internal Power Feed" #conn_gripper_power {
+    kind = "electrical.power"
+    from = "cobot.power_in"
+    to = "gripper.power_in"
+    spec = "24V DC internal wrist pass-through power harness"
+    length = 1450mm
+  }
+  connection "ISO/TS 15066 Dual-Channel Safety-IO Loop" #conn_safety_io {
+    kind = "electrical.io.safety"
+    from = "cobot.tool_io"
+    to = "cobot.tool_io"
+    spec = "8-wire Cat3 PLd force-torque & hand-guiding safety-IO loop"
+    length = 2400mm
+  }
+  connection "M8 Wrist Tool-IO to Gripper Interface" #conn_tool_io {
+    kind = "electrical"
+    from = "cobot.tool_io"
+    to = "gripper.power_in"
+    spec = "M8 8-pin wrist tool-IO & RS485 Modbus RTU control lead"
+    length = 280mm
+  }
+
+  bomItem "6-Axis ISO 9409-1-50-4-M6 Wrist Force-Torque Sensor (200N / 10Nm)" #bom_ft_sensor {
+    partNumber = "MK-FT-ISO50-200N"
+    quantity = 1
+    unit = "ea"
+    category = "sensor"
+    manufacturer = "OnRobot"
+    forOccurrence = "cobot"
+  }
+  bomItem "48V Collaborative Robot Controller & ISO/TS 15066 Safety PLC" #bom_cobot_ctrl {
+    partNumber = "MK-COBOT-CTRL-48V"
+    quantity = 1
+    unit = "ea"
+    category = "controller"
+    manufacturer = "MachineKit Robotics"
+    forOccurrence = "cobot"
+  }
+  bomItem "8-Inch Hand-Guiding Teach Pendant with Integrated E-Stop" #bom_cobot_tp {
+    partNumber = "MK-COBOT-TP-8IN"
+    quantity = 1
+    unit = "ea"
+    category = "controller"
+    manufacturer = "MachineKit Robotics"
+    forOccurrence = "cobot"
+  }
+  bomItem "Slotted Bench M10 T-Nut & Base Locating Dowel Kit" #bom_tnut_kit {
+    partNumber = "MK-KIT-TBN-M10"
+    quantity = 4
+    unit = "ea"
+    category = "hardware"
+    manufacturer = "MachineKit Workcell"
+    forOccurrence = "bench"
+  }
+
+  port "base" { target = "bench.floor_mount" }
+  port "flange" { target = "cobot.flange" }
+  port "tcp" { target = "gripper.tcp" }
+  port "work_surface" { target = "bench.top_surface" }
+}

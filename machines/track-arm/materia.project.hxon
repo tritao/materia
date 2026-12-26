@@ -1,0 +1,7 @@
+project "7-Axis Track-Mounted Robot Arm" {
+  version = 1
+  root = #a1
+
+  document "Track Arm Assembly" #a1 { kind = "assembly" source = "track-arm.assembly.hxon" }
+  document "Track Riser Plate" #p1 { kind = "part" source = "parts/track-riser-plate.part.hxon" }
+}

@@ -1,0 +1,12 @@
+version = 1
+entry = "RoboticsMachinesTests"
+sourceRoots = ["src"]
+outputDir = "build"
+
+[package]
+name = "robotics-machines-tests"
+
+[dependencies]
+componentkit = { workspace = true }
+machinekit-core = { workspace = true }
+"projectkit.authoring" = { workspace = true }

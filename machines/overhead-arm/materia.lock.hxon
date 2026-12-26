@@ -1,0 +1,39 @@
+lockfile {
+  version = 1
+
+  package "frame" { component = "machinekit:extrusion-frame" version = "1" sourceKind = "code" }
+
+  package "gripper" { component = "machinekit:gripper" version = "1" sourceKind = "code" }
+
+  package "robot_arm" { component = "machinekit:robot-arm" version = "1" sourceKind = "code" }
+
+  package "mount_plate" {
+    component = "machines.overhead-arm.overhead-mount-plate"
+    version = "1.0.0"
+    sourceKind = "hxonPart"
+  }
+
+  occurrence "arm" {
+    component = "machinekit:robot-arm"
+    version = "1"
+    blueprintSha256 = "d6993b6a237349a5d81b59724399b73097e2b49ce697285a8743885819ad5b65"
+  }
+
+  occurrence "frame" {
+    component = "machinekit:extrusion-frame"
+    version = "1"
+    blueprintSha256 = "463bf3d3dbcf374d59ab926336429fa529d1b496482387ea60c68835513ac08f"
+  }
+
+  occurrence "gripper" {
+    component = "machinekit:gripper"
+    version = "1"
+    blueprintSha256 = "df39346ff10d5c0a4d2a9c9b4c869a0cc9f20f319734439bafbe0e4307d1c4c4"
+  }
+
+  occurrence "mount_plate" {
+    component = "machines.overhead-arm.overhead-mount-plate"
+    version = "1.0.0"
+    blueprintSha256 = "0f5f1c3c13a38a3af7d1e246cd1c6e432cea1ae2ba49c44b9c6ec459046f5524"
+  }
+}

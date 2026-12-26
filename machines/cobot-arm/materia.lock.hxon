@@ -1,0 +1,27 @@
+lockfile {
+  version = 1
+
+  package "gripper" { component = "machinekit:gripper" version = "1" sourceKind = "code" }
+
+  package "robot_arm" { component = "machinekit:robot-arm" version = "1" sourceKind = "code" }
+
+  package "worktable" { component = "machinekit:worktable" version = "1" sourceKind = "code" }
+
+  occurrence "bench" {
+    component = "machinekit:worktable"
+    version = "1"
+    blueprintSha256 = "04a39fd521485736914f194a2d3d503451bfae8a1d3d6fcd9f20aee25bed327e"
+  }
+
+  occurrence "cobot" {
+    component = "machinekit:robot-arm"
+    version = "1"
+    blueprintSha256 = "f98f51b121f0a08172d3e3b63611fe659e16fc5318037e1ab6d3edbe38247048"
+  }
+
+  occurrence "gripper" {
+    component = "machinekit:gripper"
+    version = "1"
+    blueprintSha256 = "70ad71301e423680379d7d45332d959367e43f00621fdd93101e5943f906704d"
+  }
+}

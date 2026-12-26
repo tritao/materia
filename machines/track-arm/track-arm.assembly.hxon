@@ -1,0 +1,172 @@
+// 6-axis serial robot arm mounted on a 1500mm 7th-axis linear track in the fixed ADR-006 HXON grammar.
+assembly "7-Axis Track-Mounted Robot Arm" #ta_asm {
+  length_unit = "mm"
+
+  use "frame" { component = "machinekit:extrusion-frame" version = "1" }
+  use "track" { component = "machinekit:linear-stage" version = "1" }
+  use "riser_plate" { component = "machines.track-arm.track-riser-plate" version = "1.0.0" }
+  use "robot_arm" { component = "machinekit:robot-arm" version = "1" }
+  use "gripper" { component = "machinekit:gripper" version = "1" }
+
+  param "track_position" { value = 750mm export = true }
+  param "reach_mm" { value = 900mm export = true }
+
+  component "Heavy 4040 Track Base Frame" #base_frame {
+    of = "frame"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+    set "width" { value = 2000mm }
+    set "depth" { value = 600mm }
+    set "height" { value = 450mm }
+    set "series" { value = "4040" }
+    set "hasLevelingFeet" { value = true }
+    set "hasCrossBrace" { value = true }
+  }
+
+  component "7th-Axis Linear Track Stage" #track {
+    of = "track"
+    x = 0mm
+    y = 0mm
+    z = 450mm
+    set "travel" { value = 1500mm }
+    set "drive" { value = "belt" }
+    set "series" { value = "80mm" }
+    set "payloadKg" { value = 60kg }
+    set "position" { value = param.track_position.value }
+  }
+
+  component "Track Carriage Riser Plate" #riser_plate {
+    of = "riser_plate"
+    x = 0mm
+    y = 0mm
+    z = 532mm
+    set "plate_width" { value = 220mm }
+    set "plate_depth" { value = 220mm }
+    set "plate_thickness" { value = 24mm }
+  }
+
+  component "6-Axis Serial Robot Arm" #arm {
+    of = "robot_arm"
+    x = 0mm
+    y = 0mm
+    z = 556mm
+    set "armClass" { value = "serial" }
+    set "reachMm" { value = param.reach_mm.value }
+    set "payloadKg" { value = 10kg }
+    set "inverted" { value = false }
+    set "j1Deg" { value = 0deg }
+    set "j2Deg" { value = -20deg }
+    set "j3Deg" { value = 65deg }
+    set "j4Deg" { value = 0deg }
+    set "j5Deg" { value = 45deg }
+    set "j6Deg" { value = 0deg }
+  }
+
+  component "Electric Parallel 2-Jaw Gripper" #gripper {
+    of = "gripper"
+    x = 214.806mm
+    y = 0mm
+    z = 1414.506mm
+    pitch = 90deg
+    set "actuation" { value = "electric" }
+    set "strokeMm" { value = 60mm }
+    set "openingMm" { value = 30mm }
+    set "gripForceN" { value = 200N }
+  }
+
+  mate "7th-Axis Track on Base Frame" #m_track_frame {
+    from = "base_frame.top_center"
+    to = "track.base_mount"
+    kind = "fixed"
+  }
+  mate "Riser Plate on Moving Carriage" #m_riser_carriage {
+    from = "track.carriage"
+    to = "riser_plate.carriage_mount"
+    kind = "fixed"
+  }
+  mate "Robot Arm on Track Riser Plate" #m_arm_riser {
+    from = "riser_plate.arm_mount"
+    to = "arm.base_mount"
+    kind = "fixed"
+  }
+  mate "Gripper on Robot Tool Flange" #m_gripper_flange {
+    from = "arm.flange"
+    to = "gripper.mount"
+    kind = "fixed"
+  }
+
+  connection "7th-Axis Track 80mm Servo Power & Encoder" #conn_track_servo {
+    kind = "electrical.power"
+    from = "track.motor_power"
+    to = "track.motor_power"
+    spec = "4x1.5mm2 shielded 230V AC track servo power & feedback cable"
+    length = 3200mm
+  }
+  connection "Energy-Chain Moving Carriage Power Feeder" #conn_chain_power {
+    kind = "electrical"
+    from = "base_frame.cabinet_in"
+    to = "riser_plate.chain_power"
+    spec = "Continuous-flex 400V energy-chain power umbilical (1500mm stroke)"
+    length = 4400mm
+  }
+  connection "400V Robot Arm Servo Umbilical" #conn_arm_power {
+    kind = "electrical.power"
+    from = "riser_plate.chain_power"
+    to = "arm.power_in"
+    spec = "4x2.5mm2 shielded 400V 3-phase robot arm power cable"
+    length = 1100mm
+  }
+  connection "Energy-Chain Fieldbus & Wrist Tool-IO" #conn_energy_chain_io {
+    kind = "electrical.io"
+    from = "riser_plate.chain_io"
+    to = "arm.tool_io"
+    spec = "Continuous-flex shielded EtherCAT & M8 8-pin wrist tool-IO harness"
+    length = 3800mm
+  }
+  connection "24V Electric Gripper Power Supply" #conn_gripper_power {
+    kind = "electrical.power"
+    from = "riser_plate.chain_power"
+    to = "gripper.power_in"
+    spec = "2x1.0mm2 24V DC dress-pack electric gripper supply"
+    length = 2900mm
+  }
+
+  bomItem "7th-Axis Heavy-Duty Energy Chain / Drag Chain (1500mm Stroke, 55x75mm)" #bom_drag_chain {
+    partNumber = "MK-ECHAIN-1500-55X75"
+    quantity = 1
+    unit = "ea"
+    category = "cable-management"
+    manufacturer = "Igus"
+    forOccurrence = "track"
+  }
+  bomItem "M12x120 Expansion Floor Anchor Bolt Kit" #bom_floor_anchors {
+    partNumber = "MK-ANC-M12-120"
+    quantity = 8
+    unit = "ea"
+    category = "hardware"
+    manufacturer = "Hilti"
+    forOccurrence = "base_frame"
+  }
+  bomItem "7-Axis Synchronized Robot & Linear Track Controller (400V)" #bom_controller {
+    partNumber = "MK-CTRL-7AX-400V"
+    quantity = 1
+    unit = "ea"
+    category = "controller"
+    manufacturer = "MachineKit Robotics"
+    forOccurrence = "arm"
+  }
+  bomItem "10-Inch Industrial Teach Pendant with 3-Position Enabling Switch" #bom_pendant {
+    partNumber = "MK-TP-10IN-ESTOP"
+    quantity = 1
+    unit = "ea"
+    category = "controller"
+    manufacturer = "MachineKit Robotics"
+    forOccurrence = "arm"
+  }
+
+  port "base" { target = "base_frame.base_center" }
+  port "flange" { target = "arm.flange" }
+  port "tcp" { target = "gripper.tcp" }
+  port "carriage" { target = "track.carriage" }
+}

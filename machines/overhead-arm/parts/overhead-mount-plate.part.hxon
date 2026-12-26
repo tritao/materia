@@ -1,0 +1,70 @@
+// Self-describing ADR-006 steel mounting plate suspending an inverted 6-axis robot arm from a 4040 cross-brace.
+part "Overhead Robot Mount Plate" #ohplt01 {
+  length_unit = "mm"
+  material = "steel-s355"
+  description = "Machined S355 steel ceiling adapter plate bolted under the 4040 gantry cross-brace for an inverted serial arm"
+
+  param "plate_width" #p1 {
+    export = true
+    value = 260mm
+    min = 200
+    max = 400
+    description = "Mount plate width along X"
+  }
+  param "plate_depth" #p2 {
+    export = true
+    value = 260mm
+    min = 200
+    max = 400
+    description = "Mount plate depth along Y"
+  }
+  param "plate_thickness" #p3 {
+    export = true
+    value = 20mm
+    min = 14
+    max = 40
+    description = "Mount plate thickness along Z"
+  }
+
+  block "Mount Plate" #b_plate {
+    x = param.plate_width.value
+    y = param.plate_depth.value
+    z = param.plate_thickness.value
+  }
+
+  port "frame_mount" #pt1 {
+    kind = "machinekit.mount"
+    anchor = "datum"
+    x = 0mm
+    y = 0mm
+    z = param.plate_thickness.value
+    axis = [0, 0, 1]
+  }
+  port "arm_mount" #pt2 {
+    kind = "machinekit.mount"
+    anchor = "datum"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+    axis = [0, 0, -1]
+  }
+  port "festoon_power" #pt3 {
+    kind = "electrical.power"
+    anchor = "datum"
+    x = -param.plate_width.value / 2
+    y = 0mm
+    z = param.plate_thickness.value / 2
+    axis = [-1, 0, 0]
+  }
+  port "festoon_io" #pt4 {
+    kind = "electrical.io"
+    anchor = "datum"
+    x = param.plate_width.value / 2
+    y = 0mm
+    z = param.plate_thickness.value / 2
+    axis = [1, 0, 0]
+  }
+
+  facet "materialkit.material" #f_mat { value = "steel-s355" }
+  facet "machinekit.purchasing" #f_pn { key = "partNumber" text = "MK-OHA-PLT-260X260X20" }
+}

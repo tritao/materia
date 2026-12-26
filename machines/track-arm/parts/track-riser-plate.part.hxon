@@ -1,0 +1,70 @@
+// Self-describing ADR-006 machined steel carriage-to-robot riser plate for the 7th-axis linear track.
+part "Track Carriage Riser Plate" #trplt01 {
+  length_unit = "mm"
+  material = "steel-s355"
+  description = "Machined S355 steel adapter riser plate mounting a 6-axis serial robot base onto an 80mm-series linear track carriage"
+
+  param "plate_width" #p1 {
+    export = true
+    value = 220mm
+    min = 160
+    max = 360
+    description = "Riser plate width along X"
+  }
+  param "plate_depth" #p2 {
+    export = true
+    value = 220mm
+    min = 160
+    max = 360
+    description = "Riser plate depth along Y"
+  }
+  param "plate_thickness" #p3 {
+    export = true
+    value = 24mm
+    min = 16
+    max = 60
+    description = "Riser plate thickness along Z"
+  }
+
+  block "Riser Plate" #b_riser {
+    x = param.plate_width.value
+    y = param.plate_depth.value
+    z = param.plate_thickness.value
+  }
+
+  port "carriage_mount" #pt1 {
+    kind = "machinekit.mount"
+    anchor = "datum"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+    axis = [0, 0, -1]
+  }
+  port "arm_mount" #pt2 {
+    kind = "machinekit.mount"
+    anchor = "datum"
+    x = 0mm
+    y = 0mm
+    z = param.plate_thickness.value
+    axis = [0, 0, 1]
+  }
+  port "chain_power" #pt3 {
+    kind = "electrical.power"
+    anchor = "datum"
+    x = 0mm
+    y = param.plate_depth.value / 2
+    z = param.plate_thickness.value / 2
+    axis = [0, 1, 0]
+  }
+  port "chain_io" #pt4 {
+    kind = "electrical.io"
+    anchor = "datum"
+    x = 0mm
+    y = -param.plate_depth.value / 2
+    z = param.plate_thickness.value / 2
+    axis = [0, -1, 0]
+  }
+
+  facet "materialkit.material" #f_mat { value = "steel-s355" }
+  facet "machinekit.purchasing" #f_pn { key = "partNumber" text = "MK-TRA-RISER-220X220X24" }
+}

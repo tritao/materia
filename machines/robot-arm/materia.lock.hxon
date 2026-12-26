@@ -1,0 +1,31 @@
+lockfile {
+  version = 1
+
+  package "gripper" { component = "machinekit:gripper" version = "1" sourceKind = "code" }
+
+  package "robot_arm" { component = "machinekit:robot-arm" version = "1" sourceKind = "code" }
+
+  package "pedestal" {
+    component = "machines.robot-arm.robot-pedestal"
+    version = "1.0.0"
+    sourceKind = "hxonPart"
+  }
+
+  occurrence "arm" {
+    component = "machinekit:robot-arm"
+    version = "1"
+    blueprintSha256 = "443c63c017f5a5786b0a7a08d7866d5746601b79a24130bbca414a74783b7ce5"
+  }
+
+  occurrence "gripper" {
+    component = "machinekit:gripper"
+    version = "1"
+    blueprintSha256 = "df39346ff10d5c0a4d2a9c9b4c869a0cc9f20f319734439bafbe0e4307d1c4c4"
+  }
+
+  occurrence "pedestal" {
+    component = "machines.robot-arm.robot-pedestal"
+    version = "1.0.0"
+    blueprintSha256 = "f03bb68e47a68a29a89861e75aebf23fcc7c80dc431622abe19e85dd5351ca65"
+  }
+}

@@ -1,0 +1,10 @@
+project "Overhead Inverted Robot Arm" {
+  version = 1
+  root = #a1
+
+  document "Overhead Arm Assembly" #a1 { kind = "assembly" source = "overhead-arm.assembly.hxon" }
+  document "Overhead Mount Plate" #p1 {
+    kind = "part"
+    source = "parts/overhead-mount-plate.part.hxon"
+  }
+}
