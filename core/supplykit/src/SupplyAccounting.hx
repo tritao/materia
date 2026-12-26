@@ -154,19 +154,36 @@ class QuantityAccount {
     return sum;
   }
 
-  /** Merges every item from `other` into this account, optionally under `prefix`, preserving uniqueness and owner rules. */
-  public function merge(other:QuantityAccount, prefix:String = ""):Result<Void, String> {
+  /**
+   * Merges every item from `other` into this account, optionally scoping physical paths under `prefix`
+   * and supply line IDs under `linePrefix`, preserving uniqueness, owner links, and loss-allowance targets.
+   */
+  public function merge(other:QuantityAccount, prefix:String = "", linePrefix:String = ""):Result<Void, String> {
     final cleanPrefix = prefix.trim();
+    final cleanLine = linePrefix.trim();
     for (entry in other.items) {
       final path = cleanPrefix == "" ? entry.path : cleanPrefix + "/" + entry.path;
       final status = switch entry.status {
-        case Included(owner) if (cleanPrefix != "" && other.byPath(owner) != null):
-          SupplyStatus.Included(cleanPrefix + "/" + owner);
-        case otherStatus: otherStatus;
+        case Supplied(line):
+          SupplyStatus.Supplied(cleanLine == "" ? line : cleanLine + line);
+        case Included(owner):
+          if (cleanPrefix != "" && other.byPath(owner) != null)
+            SupplyStatus.Included(cleanPrefix + "/" + owner)
+              else SupplyStatus.Included(cleanLine == "" ? owner : cleanLine + owner);
+        case NotSupplied: SupplyStatus.NotSupplied;
+        case Unresolved: SupplyStatus.Unresolved;
       };
-      final appliesTo = (cleanPrefix != "" && entry.appliesTo != "" && other.byPath(entry.appliesTo) != null)
-        ? cleanPrefix + "/" + entry.appliesTo
-        : entry.appliesTo;
+      final appliesTo = if (entry.appliesTo == "") {
+        "";
+      } else if (cleanPrefix != ""
+        && (other.byPath(entry.appliesTo) != null
+        || other.items.exists(candidate -> candidate.path.startsWith(entry.appliesTo + "/")))) {
+        cleanPrefix + "/" + entry.appliesTo;
+      } else if (cleanLine != "") {
+        cleanLine + entry.appliesTo;
+      } else {
+        entry.appliesTo;
+      };
       try add(new AccountedItem(path, entry.item, entry.quantity, status, entry.lossAllowance, appliesTo));
     }
     try verify();

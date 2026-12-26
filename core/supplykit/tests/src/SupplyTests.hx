@@ -6,6 +6,10 @@ import supplykit.SupplyAccounting.MeasuredQuantity;
 import supplykit.SupplyAccounting.QuantityAccount;
 import supplykit.SupplyAccounting.QuantityBasis;
 import supplykit.SupplyAccounting.SupplyStatus;
+import supplykit.SupplyBudget;
+import supplykit.SupplyBudget.AllowanceTarget;
+import supplykit.SupplyBudget.SheetOrderSpec;
+import supplykit.SupplyBudget.SupplyBudgetBuilder;
 import supplykit.SupplyCatalog;
 import supplykit.SupplyPlan;
 import supplykit.SupplyPlan.DeliveredOffer;
@@ -313,4 +317,87 @@ function near(actual:Float, expected:Float):Void Expect.that((actual - expected)
   final roomEntry = combined.byPath("linings/room/r1") ?? throw new Exception("Missing linings/room/r1");
   Expect.equal(roomEntry.status, SupplyStatus.Included("linings/boards"));
   Expect.that(combined.merge(b, "openings").isErr());
+}
+
+@:test function quantityAccountingMergeScopesLinePrefixesAndTargets():Void {
+  final sub = new QuantityAccount("R-sub", "opt");
+  sub.add(new AccountedItem("frame/steel", "Frame steel", new MeasuredQuantity(120, "kg", QuantityBasis.Net),
+    SupplyStatus.Supplied("STEEL"))).unwrap();
+  sub.add(new AccountedItem("frame/bolts", "Bolts", new MeasuredQuantity(40, "unit", QuantityBasis.Net),
+    SupplyStatus.Included("STEEL"))).unwrap();
+  sub.add(new AccountedItem("frame/loss", "Steel waste", new MeasuredQuantity(6, "kg", QuantityBasis.Net),
+    SupplyStatus.Supplied("LOSS"), true, "frame")).unwrap();
+
+  final root = new QuantityAccount("R-root", "opt");
+  root.merge(sub, "unit/a", "a:").unwrap();
+  root.merge(sub, "unit/b", "b:").unwrap();
+  Expect.that(root.verifyComplete().isOk());
+  Expect.equal((root.byPath("unit/a/frame/steel") ?? throw new Exception("Missing a")).status,
+    SupplyStatus.Supplied("a:STEEL"));
+  Expect.equal((root.byPath("unit/b/frame/bolts") ?? throw new Exception("Missing b")).status,
+    SupplyStatus.Included("b:STEEL"));
+  near(root.total("kg", QuantityBasis.Net), 252.0);
+}
+
+@:test function supplyBudgetEngineHandlesNonAecWorkshopMaterialsWasteLabourAndSundries():Void {
+  final builder = new SupplyBudgetBuilder("R-bench-1", "workshop");
+  builder.addOrderedLine("frame", "alu-extrusion", "4040 aluminium extrusion", "m", 12.0, 13.2, 18.5, 12.0, 23.0,
+    "ALU-4040", "frame/ordered/alu", "frame/net/alu", "frame/labour/alu", 1.5, "frame/sundries/alu").unwrap();
+  builder.addDirectLine("electronics", "stepper-kit", "NEMA23 stepper + driver", "unit", 4.0, QuantityBasis.Net,
+    65.0, 260.0, 59.8, 319.8, 25.0, 23.0, "ELEC-NEMA23", "electronics/steppers", "electronics/labour/steppers",
+    "Stepper wiring labour").unwrap();
+
+  final budget = builder.build(["frame", "electronics"], [
+    "frame" => "Structural frame",
+    "electronics" => "Motion & electronics"
+  ]).unwrap();
+  Expect.equal(budget.lines.length, 2);
+  Expect.equal(budget.byCategory.length, 2);
+  Expect.that(budget.account.verifyComplete().isOk());
+  near(budget.lines[0].wastePercent, 10.0);
+  near(budget.lines[0].materialsExVat, 244.2);
+  near(budget.lines[0].labourExVat, 144.0);
+  near(budget.lines[0].sundriesExVat, 18.0);
+  near(budget.totalMaterialsExVat, 504.2);
+  near(budget.totalLabourExVat, 244.0);
+  near(budget.totalSundriesExVat, 18.0);
+  near(budget.grandTotalExVat, 766.2);
+  Expect.that(budget.csv("CNC Router").contains("grand_total,,,CNC Router"));
+  Expect.that(budget.summary("Workshop CNC Router").contains("Structural frame"));
+
+  // Stacking an extra percentage loss allowance on top of an Ordered line fails build verification.
+  final bad = new SupplyBudgetBuilder("R-bench-bad", "workshop");
+  bad.addOrderedLine("frame", "alu", "Extrusion", "m", 10.0, 11.0, 10.0, 5.0, 23.0, "ALU", "frame/ordered",
+    "frame/net", "frame/labour").unwrap();
+  bad.addLossAllowance("frame/extra-loss", "Extra waste", 0.5, "m", "LOSS", "frame/ordered").unwrap();
+  Expect.that(bad.build(["frame"], ["frame" => "Frame"]).isErr());
+}
+
+@:test function supplyBudgetOrdersSheetsAndComparesAllowances():Void {
+  final today = DateTime.parseIso("2026-12-24").unwrap();
+  final catalog = example().unwrap();
+  final boardProd = catalog.product("board") ?? throw new Exception("Missing board product");
+  final match = SupplyBudget.bestCatalogOffer(catalog, boardProd, 0, today, true).unwrap()
+    ?? throw new Exception("Expected catalog sheet offer");
+  final quote = SupplyBudget.orderCatalogSheets(match, 20.0, 10.0);
+  Expect.that(quote.orderedSheets > 0);
+  Expect.that(quote.orderedAreaM2 >= 22.0);
+  Expect.that(quote.materialsIncVat > quote.materialsExVat);
+
+  final spec = new SheetOrderSpec("ply-18", "Birch plywood 18 mm", "1220x2440 sheet", "Local mill", 1220, 2440, 1,
+    42.0, 23.0, 15.0, 1);
+  Expect.that(spec.valid());
+  final explicit = SupplyBudget.orderSheets(spec, 8.0, 10.0);
+  Expect.equal(explicit.orderedSheets, 3);
+  near(explicit.materialsExVat, 141.0);
+
+  final plan = SupplyPlan.read(catalog, new ExampleDesign(), today).unwrap();
+  final targets:Map<String, AllowanceTarget> = [
+    "PT32" => new AllowanceTarget(200.0, "m²", 40.0, 8000.0),
+    "PT22" => new AllowanceTarget(5.0, "unit", 350.0, 1750.0)
+  ];
+  final compared = SupplyBudget.compareAllowances(plan, id -> targets.get(id)).unwrap();
+  Expect.equal(compared.length, 2);
+  final md = SupplyBudget.renderAllowances(plan, compared);
+  Expect.that(md.contains("PT32") && md.contains("Best PT/ES"));
 }
