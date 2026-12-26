@@ -2764,326 +2764,6 @@
      ]
     },
     {
-     "name": "BlueprintIntegrityBridge",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/BlueprintIntegrityBridge.hx",
-     "doc": "Lifts `AssemblyIntegrity` physical checks (rest interference + fixed-mate contact/support) onto\nADR-006 `EvaluatedAssembly` and `CompiledBlueprint` shapes with deterministic OCCT handle cleanup.",
-     "fields": [
-      {
-       "name": "check",
-       "kind": "method",
-       "signature": "(assembly:EvaluatedAssembly, registry:ComponentRegistry, ?options:BlueprintIntegrityOptions):BlueprintIntegrityReport",
-       "static": true,
-       "doc": "Compiles every resolved occurrence of `assembly` through `BlueprintCompiler.compileWithRegistry`,\nruns rest interference and support/fixed-mate contact checks, and deterministically releases all\ncompiled blueprints and temporary posed OCCT shapes before returning."
-      },
-      {
-       "name": "checkCompiled",
-       "kind": "method",
-       "signature": "(assembly:EvaluatedAssembly, compiledByOccurrence:Map<String, CompiledBlueprint>, ?options:BlueprintIntegrityOptions):BlueprintIntegrityReport",
-       "static": true,
-       "doc": "Runs rest interference and support/fixed-mate contact checks against caller-owned `CompiledBlueprint`s.\nCaller-owned `CompiledBlueprint`s are borrowed and never closed; all temporary posed OCCT shapes created\nduring checking are deterministically closed before returning."
-      },
-      {
-       "name": "checkSweep",
-       "kind": "method",
-       "signature": "(assembly:EvaluatedAssembly, registry:ComponentRegistry, samplesPerJoint:Int = 3, ?options:BlueprintIntegrityOptions):Result<BlueprintSweepReport, String>",
-       "static": true,
-       "doc": "Sweeps every kinematic `mate` (`prismatic` / `revolute` with finite `[min, max]` limits) across\n`samplesPerJoint` positions (including `min`, `home`/midpoint, and `max`), evaluates shifted poses via\n`EvaluatedAssembly.withJointValues`, checks interference against all other occurrences at each sample\n(skipping fixed-mate contact complaints on moving joints), and deterministically frees EVERY OCCT handle."
-      }
-     ]
-    },
-    {
-     "name": "BlueprintIntegrityOptions",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/BlueprintIntegrityBridge.hx",
-     "fields": [
-      {
-       "name": "allowedInterfaces",
-       "kind": "var",
-       "signature": ":Array<BlueprintPairAllowance>",
-       "optional": true
-      },
-      {
-       "name": "assetResolver",
-       "kind": "var",
-       "signature": ":(String) -> Result<String, String>",
-       "optional": true
-      },
-      {
-       "name": "cache",
-       "kind": "var",
-       "signature": ":CompiledBlueprintCache",
-       "optional": true
-      },
-      {
-       "name": "contactTolerance",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "floorZ",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "maxDepth",
-       "kind": "var",
-       "signature": ":Int",
-       "optional": true
-      },
-      {
-       "name": "meshOverlapLimit",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "overlapLimit",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      }
-     ],
-     "doc": "Configuration for `BlueprintIntegrityBridge` physical checks on an ADR-006 `EvaluatedAssembly`."
-    },
-    {
-     "name": "BlueprintIntegrityReport",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/BlueprintIntegrityBridge.hx",
-     "doc": "Structured physical integrity report for an ADR-006 `EvaluatedAssembly`.",
-     "fields": [
-      {
-       "name": "diagnostics",
-       "kind": "var",
-       "signature": ":Diagnostics",
-       "final": true
-      },
-      {
-       "name": "occurrencesChecked",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "overlaps",
-       "kind": "var",
-       "signature": ":ReadonlyArray<BlueprintOverlap>",
-       "final": true
-      },
-      {
-       "name": "mateContacts",
-       "kind": "var",
-       "signature": ":ReadonlyArray<BlueprintMateContact>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(diagnostics:Diagnostics, occurrencesChecked:Int, overlaps:Array<BlueprintOverlap>, mateContacts:Array<BlueprintMateContact>)"
-      },
-      {
-       "name": "errors",
-       "kind": "method",
-       "signature": "():Array<Diagnostic>"
-      },
-      {
-       "name": "isOk",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "require",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Throws every error found, one per line."
-      }
-     ]
-    },
-    {
-     "name": "BlueprintMateContact",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/BlueprintIntegrityBridge.hx",
-     "fields": [
-      {
-       "name": "distance",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "fromOccurrence",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "kind",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "mateId",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "toOccurrence",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "touching",
-       "kind": "var",
-       "signature": ":Bool"
-      }
-     ],
-     "doc": "One evaluated mate contact between two resolved occurrences."
-    },
-    {
-     "name": "BlueprintOverlap",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/BlueprintIntegrityBridge.hx",
-     "fields": [
-      {
-       "name": "a",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "allowedVolume",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "b",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "volume",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "One detected rest interference between two distinct resolved occurrences."
-    },
-    {
-     "name": "BlueprintPairAllowance",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/BlueprintIntegrityBridge.hx",
-     "fields": [
-      {
-       "name": "a",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "b",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "maxVolume",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      }
-     ],
-     "doc": "Pair of occurrences explicitly allowed to share up to `maxVolume` mm³ (unlimited when absent)."
-    },
-    {
-     "name": "BlueprintSweepReport",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/BlueprintIntegrityBridge.hx",
-     "doc": "Structured swept kinematic clearance report across sampled joint configurations.",
-     "fields": [
-      {
-       "name": "diagnostics",
-       "kind": "var",
-       "signature": ":Diagnostics",
-       "final": true
-      },
-      {
-       "name": "jointsSwept",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "samplesChecked",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "samples",
-       "kind": "var",
-       "signature": ":ReadonlyArray<BlueprintSweepSample>",
-       "final": true
-      },
-      {
-       "name": "collisionSamples",
-       "kind": "var",
-       "signature": ":ReadonlyArray<BlueprintSweepSample>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(diagnostics:Diagnostics, jointsSwept:Int, samplesChecked:Int, samples:Array<BlueprintSweepSample>, collisionSamples:Array<BlueprintSweepSample>)"
-      },
-      {
-       "name": "errors",
-       "kind": "method",
-       "signature": "():Array<Diagnostic>"
-      },
-      {
-       "name": "isOk",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "require",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Throws every error found, one per line."
-      }
-     ]
-    },
-    {
-     "name": "BlueprintSweepSample",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/BlueprintIntegrityBridge.hx",
-     "fields": [
-      {
-       "name": "kind",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "mateId",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "overlaps",
-       "kind": "var",
-       "signature": ":ReadonlyArray<BlueprintOverlap>"
-      },
-      {
-       "name": "report",
-       "kind": "var",
-       "signature": ":BlueprintIntegrityReport"
-      },
-      {
-       "name": "value",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "One sampled joint configuration evaluated during `BlueprintIntegrityBridge.checkSweep`."
-    },
-    {
      "name": "BomAssemblyNode",
      "kind": "class",
      "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/BomDocument.hx",
@@ -23589,7 +23269,7 @@
      "name": "BoltedFaceFacet",
      "kind": "class",
      "file": "manufacturing/machinekit/core/src/machinekit/facets/BoltedFaceFacet.hx",
-     "doc": "Pure-data bolted mounting face facet (`machinekit.bolted-face`).\n\nMirrors `machinekit.component.BoltedFace` with zero CadKit or native dependency so\nBlueprint producers (and Wasm / `BlueprintIntegrityBridge` consumers) can inspect\nhole patterns, roles, clearances, thread depths, and footprints deterministically.",
+     "doc": "Pure-data bolted mounting face facet (`machinekit.bolted-face`).\n\nMirrors `machinekit.component.BoltedFace` with zero CadKit or native dependency so\nBlueprint producers (and Wasm / `BlueprintIntegrity` consumers) can inspect\nhole patterns, roles, clearances, thread depths, and footprints deterministically.",
      "fields": [
       {
        "name": "KIND",
@@ -23758,7 +23438,7 @@
        "name": "new",
        "kind": "method",
        "signature": "(id:String, pose:BlueprintPose, role:BoltedFaceRole, holes:Null<Array<BoltHole2D>>, width:Length, height:Length, drawn:Bool = true, washer:Bool = false, alternative:Null<String> = null, rated:Bool = false, lowHead:Bool = false, slot:Null<BoltSlotSpec> = null, portName:Null<String> = null)",
-       "doc": "Pure-data bolted mounting face facet (`machinekit.bolted-face`).\n\nMirrors `machinekit.component.BoltedFace` with zero CadKit or native dependency so\nBlueprint producers (and Wasm / `BlueprintIntegrityBridge` consumers) can inspect\nhole patterns, roles, clearances, thread depths, and footprints deterministically."
+       "doc": "Pure-data bolted mounting face facet (`machinekit.bolted-face`).\n\nMirrors `machinekit.component.BoltedFace` with zero CadKit or native dependency so\nBlueprint producers (and Wasm / `BlueprintIntegrity` consumers) can inspect\nhole patterns, roles, clearances, thread depths, and footprints deterministically."
       }
      ]
     },
@@ -24128,7 +23808,7 @@
      "name": "LocatingKeyFacet",
      "kind": "class",
      "file": "manufacturing/machinekit/core/src/machinekit/facets/LocatingKeyFacet.hx",
-     "doc": "Pure-data locating shoulder or key facet (`machinekit.locating-key`).\n\nMirrors `machinekit.component.LocatingKey` with `std.units.{Length, Area}` so shear/bearing\ncapacity checks (`JointSlip` / `BlueprintIntegrityBridge`) operate without CadKit.",
+     "doc": "Pure-data locating shoulder or key facet (`machinekit.locating-key`).\n\nMirrors `machinekit.component.LocatingKey` with `std.units.{Length, Area}` so shear/bearing\ncapacity checks (`JointSlip` / `BlueprintIntegrity`) operate without CadKit.",
      "fields": [
       {
        "name": "KIND",
@@ -24209,7 +23889,7 @@
        "name": "new",
        "kind": "method",
        "signature": "(face:String, height:Length, length:Length, thickness:Length)",
-       "doc": "Pure-data locating shoulder or key facet (`machinekit.locating-key`).\n\nMirrors `machinekit.component.LocatingKey` with `std.units.{Length, Area}` so shear/bearing\ncapacity checks (`JointSlip` / `BlueprintIntegrityBridge`) operate without CadKit."
+       "doc": "Pure-data locating shoulder or key facet (`machinekit.locating-key`).\n\nMirrors `machinekit.component.LocatingKey` with `std.units.{Length, Area}` so shear/bearing\ncapacity checks (`JointSlip` / `BlueprintIntegrity`) operate without CadKit."
       }
      ]
     },

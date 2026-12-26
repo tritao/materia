@@ -8361,6 +8361,450 @@
      ]
     },
     {
+     "name": "BlueprintIntegrity",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/BlueprintIntegrity.hx",
+     "doc": "Generic physical integrity checks (rest interference, fixed-mate contact/support, and swept\nkinematic clearance) for ADR-006 `EvaluatedAssembly` and `CompiledBlueprint` shapes with\ndeterministic OCCT handle cleanup.",
+     "fields": [
+      {
+       "name": "DEFAULT_CONTACT_TOLERANCE",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Default distance threshold (mm) within which two occurrences count as touching."
+      },
+      {
+       "name": "DEFAULT_OVERLAP_LIMIT",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Default shared volume threshold (mm³) above which two occurrences interfere."
+      },
+      {
+       "name": "DEFAULT_MESH_OVERLAP_LIMIT",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Default shared volume threshold (mm³) allowed for meshing gear/rack mates."
+      },
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, registry:ComponentRegistry, ?options:BlueprintIntegrityOptions):BlueprintIntegrityReport",
+       "static": true,
+       "doc": "Compiles every resolved occurrence of `assembly` through `BlueprintCompiler.compileWithRegistry`,\nruns rest interference and support/fixed-mate contact checks, and deterministically releases all\ncompiled blueprints and temporary posed OCCT shapes before returning."
+      },
+      {
+       "name": "checkCompiled",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, compiledByOccurrence:Map<String, CompiledBlueprint>, ?options:BlueprintIntegrityOptions):BlueprintIntegrityReport",
+       "static": true,
+       "doc": "Runs rest interference and support/fixed-mate contact checks against caller-owned `CompiledBlueprint`s.\nCaller-owned `CompiledBlueprint`s are borrowed and never closed; all temporary posed OCCT shapes created\nduring checking are deterministically closed before returning."
+      },
+      {
+       "name": "checkSweep",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, registry:ComponentRegistry, samplesPerJoint:Int = 3, ?options:BlueprintIntegrityOptions):Result<BlueprintSweepReport, String>",
+       "static": true,
+       "doc": "Sweeps every kinematic `mate` (`prismatic` / `revolute` with finite `[min, max]` limits) across\n`samplesPerJoint` positions (including `min`, `home`/midpoint, and `max`), evaluates shifted poses via\n`EvaluatedAssembly.withJointValues`, checks interference against all other occurrences at each sample\n(skipping fixed-mate contact complaints on moving joints), and deterministically frees EVERY OCCT handle."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintIntegrityDiagnostic",
+     "kind": "typedef",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/BlueprintIntegrity.hx",
+     "fields": [
+      {
+       "name": "code",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "severity",
+       "kind": "var",
+       "signature": ":BlueprintIntegritySeverity"
+      },
+      {
+       "name": "subject",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "One structured physical integrity finding emitted by `BlueprintIntegrity`."
+    },
+    {
+     "name": "BlueprintIntegrityDiagnostics",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/BlueprintIntegrity.hx",
+     "doc": "Ordered validation findings collected during a `BlueprintIntegrity` check or kinematic sweep.",
+     "fields": [
+      {
+       "name": "items",
+       "kind": "var",
+       "signature": ":Array<BlueprintIntegrityDiagnostic>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "add",
+       "kind": "method",
+       "signature": "(severity:BlueprintIntegritySeverity, code:String, subject:String, message:String):Void"
+      },
+      {
+       "name": "error",
+       "kind": "method",
+       "signature": "(code:String, subject:String, message:String):Void"
+      },
+      {
+       "name": "warning",
+       "kind": "method",
+       "signature": "(code:String, subject:String, message:String):Void"
+      },
+      {
+       "name": "hasErrors",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "warnings",
+       "kind": "method",
+       "signature": "():Array<String>"
+      },
+      {
+       "name": "throwIfErrors",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "BlueprintIntegrityOptions",
+     "kind": "typedef",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/BlueprintIntegrity.hx",
+     "fields": [
+      {
+       "name": "allowedInterfaces",
+       "kind": "var",
+       "signature": ":Array<BlueprintPairAllowance>",
+       "optional": true
+      },
+      {
+       "name": "assetResolver",
+       "kind": "var",
+       "signature": ":(String) -> Result<String, String>",
+       "optional": true
+      },
+      {
+       "name": "cache",
+       "kind": "var",
+       "signature": ":CompiledBlueprintCache",
+       "optional": true
+      },
+      {
+       "name": "contactTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "floorZ",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "maxDepth",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "meshOverlapLimit",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "overlapLimit",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Configuration for `BlueprintIntegrity` physical checks on an ADR-006 `EvaluatedAssembly`."
+    },
+    {
+     "name": "BlueprintIntegrityReport",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/BlueprintIntegrity.hx",
+     "doc": "Structured physical integrity report for an ADR-006 `EvaluatedAssembly`.",
+     "fields": [
+      {
+       "name": "diagnostics",
+       "kind": "var",
+       "signature": ":BlueprintIntegrityDiagnostics",
+       "final": true
+      },
+      {
+       "name": "occurrencesChecked",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "overlaps",
+       "kind": "var",
+       "signature": ":ReadonlyArray<BlueprintOverlap>",
+       "final": true
+      },
+      {
+       "name": "mateContacts",
+       "kind": "var",
+       "signature": ":ReadonlyArray<BlueprintMateContact>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(diagnostics:BlueprintIntegrityDiagnostics, occurrencesChecked:Int, overlaps:Array<BlueprintOverlap>, mateContacts:Array<BlueprintMateContact>)"
+      },
+      {
+       "name": "errors",
+       "kind": "method",
+       "signature": "():Array<BlueprintIntegrityDiagnostic>"
+      },
+      {
+       "name": "isOk",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "require",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Throws every error found, one per line."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintIntegritySeverity",
+     "kind": "abstract",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/BlueprintIntegrity.hx",
+     "underlying": "String",
+     "doc": "Severity level of a `BlueprintIntegrity` physical check diagnostic.",
+     "fields": [
+      {
+       "name": "Error",
+       "kind": "var",
+       "signature": ":BlueprintIntegritySeverity",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Warning",
+       "kind": "var",
+       "signature": ":BlueprintIntegritySeverity",
+       "static": true,
+       "final": true
+      }
+     ]
+    },
+    {
+     "name": "BlueprintMateContact",
+     "kind": "typedef",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/BlueprintIntegrity.hx",
+     "fields": [
+      {
+       "name": "distance",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "fromOccurrence",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "mateId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "toOccurrence",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "touching",
+       "kind": "var",
+       "signature": ":Bool"
+      }
+     ],
+     "doc": "One evaluated mate contact between two resolved occurrences."
+    },
+    {
+     "name": "BlueprintOverlap",
+     "kind": "typedef",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/BlueprintIntegrity.hx",
+     "fields": [
+      {
+       "name": "a",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "allowedVolume",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "b",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "volume",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "One detected rest interference between two distinct resolved occurrences."
+    },
+    {
+     "name": "BlueprintPairAllowance",
+     "kind": "typedef",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/BlueprintIntegrity.hx",
+     "fields": [
+      {
+       "name": "a",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "b",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "maxVolume",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Pair of occurrences explicitly allowed to share up to `maxVolume` mm³ (unlimited when absent)."
+    },
+    {
+     "name": "BlueprintSweepReport",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/BlueprintIntegrity.hx",
+     "doc": "Structured swept kinematic clearance report across sampled joint configurations.",
+     "fields": [
+      {
+       "name": "diagnostics",
+       "kind": "var",
+       "signature": ":BlueprintIntegrityDiagnostics",
+       "final": true
+      },
+      {
+       "name": "jointsSwept",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "samplesChecked",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "samples",
+       "kind": "var",
+       "signature": ":ReadonlyArray<BlueprintSweepSample>",
+       "final": true
+      },
+      {
+       "name": "collisionSamples",
+       "kind": "var",
+       "signature": ":ReadonlyArray<BlueprintSweepSample>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(diagnostics:BlueprintIntegrityDiagnostics, jointsSwept:Int, samplesChecked:Int, samples:Array<BlueprintSweepSample>, collisionSamples:Array<BlueprintSweepSample>)"
+      },
+      {
+       "name": "errors",
+       "kind": "method",
+       "signature": "():Array<BlueprintIntegrityDiagnostic>"
+      },
+      {
+       "name": "isOk",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "require",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Throws every error found, one per line."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintSweepSample",
+     "kind": "typedef",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/BlueprintIntegrity.hx",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "mateId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "overlaps",
+       "kind": "var",
+       "signature": ":ReadonlyArray<BlueprintOverlap>"
+      },
+      {
+       "name": "report",
+       "kind": "var",
+       "signature": ":BlueprintIntegrityReport"
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "One sampled joint configuration evaluated during `BlueprintIntegrity.checkSweep`."
+    },
+    {
      "name": "BooleanRecord",
      "kind": "typedef",
      "file": "core/cadkit/haxe/src/cadkit/parametric/SolidFeatureRecord.hx",
