@@ -350,7 +350,6 @@ private:
     void rebuild_hold_interval();
     void rebuild_coupling_responses();
     nksim_result add_self_collision_excludes();
-    bool same_articulation(std::uint64_t first, std::uint64_t second) const;
     nksim_result add_contact_pairs();
     nksim_result add_joint_actuators();
     nksim_result add_helix(mjsBody &body, const JointRecord &record, std::uint64_t joint_id, const mjsJoint &hinge);

@@ -22,7 +22,7 @@ import materia.project.SceneArtifact;
  * part that never comes, and the step is retried and the mission restarted. Every step is audited at each window size, and the panels' text is measured against its background in
  * both themes.
  */
-@:access(usability.UsabilitySuite) @:access(usability.UiDriver)
+@:access(usability.UsabilitySuite) @:access(usability.UiDriver) @:access(app.ProjectDocumentSession)
 class RoboticsTendingVisionJourney {
   static final WINDOWS = [[1600.0, 1000.0], [1024.0, 768.0], [900.0, 720.0]];
   static inline var SENSOR_EXAMPLE = "Open Two robots with sensors";
@@ -51,6 +51,7 @@ class RoboticsTendingVisionJourney {
     suite.closeEditor();
 
     var cell = new RoboticsTendingVisionJourney(suite, openCell(suite, true));
+    cell.readTendedMachine();
     cell.readMission();
     cell.followWaitingMission();
     cell.lookThroughCamera();
@@ -125,6 +126,31 @@ class RoboticsTendingVisionJourney {
     var editor = suite.launchDocument(folder, path);
     editor.waitFor("the cell to open", _ -> editor.visible("Show steps", AccessibilityRole.Button));
     return editor;
+  }
+
+  /** With a machining job beside the robot's mission, the scene card says once that both are ready. */
+  function readTendedMachine():Void {
+    var session = editor.app.session, ready = "Ready · Play to start";
+    session.cncJob = {
+      mission: {id: "block", label: "Machine block"},
+      source: "",
+      axes: [],
+      spindle: "",
+      channelScope: "",
+      workOffset: [],
+      tools: [],
+      loop: false,
+      stocks: [],
+      stockSources: []
+    };
+    editor.app.invalidateView();
+    _ = editor.settle();
+    var said = editor.labels(AccessibilityRole.Text).filter(text -> text.indexOf(ready) >= 0);
+    check(said.length == 1 && said[0] == "Machine block · " + ready,
+      "the card says once that the cell is ready, not: " + said.join(" | "));
+    session.cncJob = null;
+    editor.app.invalidateView();
+    _ = editor.settle();
   }
 
   /** The scene card leads to the steps, and a picked step says where it goes. */

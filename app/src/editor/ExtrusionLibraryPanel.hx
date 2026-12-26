@@ -29,7 +29,7 @@ import machinekit.extrusion.ExtrusionCatalog;
 import materia.project.AtomicWrite;
 
 /** Docked library: filters, actual geometry preview, insertion and repeat. */
-@:access(app.Main.ReferenceEditorApp) class ExtrusionLibraryPanel {
+@:access(app.Main.ReferenceEditorApp) @:access(app.editor.ExtrusionBrowser) class ExtrusionLibraryPanel {
   /** About five results, which scroll inside the panel. */
   static inline final RESULTS_HEIGHT = 200.0;
 
@@ -162,7 +162,7 @@ import materia.project.AtomicWrite;
       app.invalidateView();
     })));
     rows.push(new Keyed("search", new SearchField(browser.query, value -> {
-      browser.query = value;
+      browser.query = compactDimensions(value);
       browser.error = null;
       app.invalidateView();
     }, null, "Search parts…")));
@@ -354,7 +354,7 @@ import materia.project.AtomicWrite;
       stockInput("offcuts", "Offcuts: profile:length:quantity; …", browser.stockOffcuts,
         text -> browser.stockOffcuts = text, "None");
       try {
-        var plan = browser.stockPlan(schedule);
+        var plan = stockPlan(browser, schedule);
         for (purchase in plan.purchases()) rows.push(new Keyed("purchase-" + purchase.profile + ":" + purchase.length,
           new Text("Buy " + purchase.quantity + " × " + purchase.profile + " · " + purchase.length + " mm")));
         rows.push(new Keyed("stock-totals", plan.bars.length == 0
@@ -376,7 +376,7 @@ import materia.project.AtomicWrite;
           chooser.chooseExport("Export stock cutting plan", "stock-cutting-plan.csv", (path, error) -> {
             if (error != null) browser.error = error;
             else if (path != null) try {
-              var live = browser.stockPlan(new ExtrusionProjectSchedule(app.session).schedule);
+              var live = stockPlan(browser, new ExtrusionProjectSchedule(app.session).schedule);
               AtomicWrite.text(path, live.csv());
               browser.error = null;
               app.log("Exported stock cutting plan: " + path);
@@ -397,6 +397,60 @@ import materia.project.AtomicWrite;
     if (error != null) rows.push(new Keyed("error", note(error, tokens.danger)));
     return new ScrollView(new Column(rows, style), ReferenceEditorApp.fillStyle());
   }
+
+  /** The cutting plan for the typed stock; throws one line for each field that holds no usable size. */
+  static function stockPlan(browser:ExtrusionBrowser,
+      schedule:machinekit.extrusion.ExtrusionSchedule):machinekit.extrusion.ExtrusionStockPlan {
+    var problems:Array<String> = [];
+    for (text in browser.stockLengths.split(",")) if (!isSize(text, false)) {
+      problems.push("Available bar lengths: enter positive lengths in mm, separated by commas");
+      break;
+    }
+    if (!isSize(browser.sawKerf, true)) problems.push("Saw kerf: enter 0 or a positive width in mm");
+    if (!isSize(browser.reusableMinimum, true))
+      problems.push("Minimum reusable offcut: enter 0 or a positive length in mm");
+    for (record in browser.stockOffcuts.split(";")) {
+      var fields = record.split(":");
+      // The browser explains a record that is not written as profile:length:quantity.
+      if (fields.length == 3 && !isSize(fields[1], false)) {
+        problems.push("Offcuts: enter a positive length in mm for " + fields[0].trim());
+        break;
+      }
+    }
+    if (problems.length > 0) throw problems.join("\n");
+    return browser.stockPlan(schedule);
+  }
+
+  static function isSize(text:String, allowZero:Bool):Bool {
+    if (!ExtrusionBrowser.isUnsignedDecimal(text.trim(), false)) return false;
+    var value = Float.parse(text.trim()).unwrapOr(Math.NaN);
+    return Math.isFinite(value) && (value > 0 || allowZero && value == 0);
+  }
+
+  /** `query` with sizes such as "20 × 40", "20 X 40" and "20*40" written "20x40", as the catalog's titles have them. */
+  static function compactDimensions(query:String):String {
+    var result = "", index = 0;
+    while (index < query.length) {
+      var next = afterDimensionSign(query, index);
+      result += next < 0 ? query.charAt(index) : "x";
+      index = next < 0 ? index + 1 : next;
+    }
+    return result;
+  }
+
+  /** Where the second number starts when only a multiplication sign and spaces part it from one ending at `start`, or -1. */
+  static function afterDimensionSign(text:String, start:Int):Int {
+    if (start == 0 || !isDigit(text, start - 1)) return -1;
+    var index = start;
+    while (index < text.length && text.charAt(index) == " ") index++;
+    if (index == text.length || "×xX*".indexOf(text.charAt(index)) < 0) return -1;
+    index++;
+    while (index < text.length && text.charAt(index) == " ") index++;
+    return isDigit(text, index) ? index : -1;
+  }
+
+  static function isDigit(text:String, index:Int):Bool
+    return index < text.length && "0123456789".indexOf(text.charAt(index)) >= 0;
 
   static function framePanel(app:ReferenceEditorApp):View {
     var browser = app.extrusionBrowser, tokens = app.appearance.theme.tokens;

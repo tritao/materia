@@ -832,7 +832,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         syncedPerspectiveFrame = frame;
         syncedPerspectiveActive = active;
       }
-      var mission = processkit.session.MissionSessionProvider.player(simulation);
+      var mission = missionController.currentPlayer();
       viewport.setSimulationOverlays(simulationOverlaysVisible);
       var inspectedSensor = ViewportAnnotations.panelVisible(workspace.root, "sensors") ? sensors.selected() : null;
       var annotationSettings = preferences.store;
@@ -1099,8 +1099,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       printerRevision++;
       invalidateView();
     }
-    var activeMission = processkit.session.MissionSessionProvider.player(simulation);
-    var missionFailure = activeMission == null ? null : activeMission.failure;
+    var missionStatus = missionController.status();
+    var missionFailure = missionStatus == null ? null : missionStatus.progress.failure;
     if (missionFailure != reportedMissionFailure) {
       reportedMissionFailure = missionFailure;
       if (missionFailure != null) log("Mission failed: " + missionFailure);
