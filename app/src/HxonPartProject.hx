@@ -1,8 +1,11 @@
 package app;
 
 import cadkit.modeling.Vector;
+import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.DocumentHxon.HxonFaceIndex;
 import cadkit.parametric.DocumentHxon.HxonTimelineStep;
+import cadkit.parametric.FeatureGraphLowerer;
+import cadkit.parametric.FeatureGraphLowerer.SolvedSketchProfile;
 import cadkit.parametric.HxonBlockWriter;
 import cadkit.parametric.HxonFaceSupport;
 import cadkit.parametric.HxonReferenceRepair;
@@ -96,6 +99,7 @@ class HxonPartProject implements std.Observable {
       final path = guide != null
         && guide.openPath ? PartSketch.fromFeature(timeline[index].id, guide, part.part.length_unit, revision) : null;
       scene.replacePartGeometry(preview.item, preview.meshes);
+      fastPreviewActive = false;
       sheetFlatView = false;
       faces = nextFaces;
       historyPath = path;
@@ -328,6 +332,14 @@ class HxonPartProject implements std.Observable {
 
   public private(set) var historyStep:Null<HxonTimelineStep>;
   public private(set) var featureDraft:Null<PartFeatureDraft>;
+  /** True while the active viewport mesh is rendered from the 60 fps Manifold fast-preview backend. */
+  public private(set) var fastPreviewActive:Bool = false;
+  /** Number of Manifold fast-preview ticks served for this part session (for telemetry & tests). */
+  @:unobservable public private(set) var fastPreviewCount:Int = 0;
+  /** Number of fast-preview drag ticks that fell back to exact OCCT evaluation. */
+  @:unobservable public private(set) var exactFallbackCount:Int = 0;
+  @:unobservable var cachedSolvedProfiles:Null<Map<String, SolvedSketchProfile>> = null;
+  @:unobservable var cachedSolvedProfilesRevision:Int = -1;
   public var lengthDraft:Null<PartLengthDraft> {
     get return featureDraft?.length;
   }
@@ -546,14 +558,101 @@ class HxonPartProject implements std.Observable {
     }
   }
 
-  public function previewLength(text:String, reversed:Bool):Bool {
+  public function previewLength(text:String, reversed:Bool, fast:Bool = false):Bool {
     final length = lengthDraft;
     if (length == null) return false;
     length.setInput(text, reversed);
-    return previewFeature();
+    return fast ? previewFeatureFast() : previewFeature();
+  }
+
+  function solvedProfilesForFastPreview():Map<String, SolvedSketchProfile> {
+    if (cachedSolvedProfiles != null && cachedSolvedProfilesRevision == revision)
+      return cachedSolvedProfiles;
+    final profiles = new Map<String, SolvedSketchProfile>();
+    final doc = current.partDocument;
+    if (doc != null) {
+      final nodes = current.sceneTree();
+      for (node in nodes) {
+        if (node.kind != "constrained") continue;
+        final feat = doc.featureByBlockId(node.id) as? ConstrainedSketchFeature;
+        if (feat == null || !feat.active) continue;
+        var supportId:Null<String> = null;
+        if (feat.support != null) {
+          final supNode = nodes.find(n -> n.hasExplicitId && doc.featureByBlockId(n.id) == feat.support);
+          supportId = supNode?.id;
+        }
+        final lowered = FeatureGraphLowerer.profileFromSolvedSketch(feat, supportId, 32);
+        if (lowered != null) profiles.set(node.id, lowered);
+      }
+    }
+    cachedSolvedProfiles = profiles;
+    cachedSolvedProfilesRevision = revision;
+    return profiles;
+  }
+
+  /**
+   * 60 fps Manifold live-drag preview for `.part.hxon` feature drafts (`extrude`/`pad`/`pocket`,
+   * `revolve`, `hole`, `linearPattern`, `circularPattern`, `boolean`). Builds a watertight preview
+   * mesh in one native FFI call with zero OCCT shape allocations, falling back seamlessly to exact
+   * OCCT `previewFeature()` for B-Rep-only operations (`fillet`, `chamfer`, `shell`, `draft`, etc.).
+   */
+  public function previewFeatureFast():Bool {
+    final draft = featureDraft;
+    final doc = current.partDocument;
+    if (draft == null || doc == null || pickingEdges || draft.replacement != null) return previewFeature();
+    if (doc.part.length_unit != "mm") {
+      exactFallbackCount++;
+      return previewFeature();
+    }
+    clearFailure();
+    final source = switch draft.candidate(doc) {
+      case Ok(value): value;
+      case Err(reason):
+        failEdit(draft.input.id, reason);
+        return false;
+    };
+    final lowered = switch FeatureGraphLowerer.tryLowerSource(source, solvedProfilesForFastPreview(), draft.input.id) {
+      case Ok(l): l;
+      case Err(_): null;
+    };
+    if (lowered == null) {
+      fastPreviewActive = false;
+      exactFallbackCount++;
+      return previewFeature();
+    }
+    switch BlueprintCompiler.compileLoweredFastPreviewMesh(objectId, lowered, 48, false) {
+      case Ok(fp):
+        final low = fp.bounds.get_min(), high = fp.bounds.get_max();
+        final center = [(low.get_x() + high.get_x()) * 0.5, (low.get_y() + high.get_y()) * 0.5,
+          (low.get_z() + high.get_z()) * 0.5];
+        final scale = spatialkit.LengthUnit.METRES_PER_MM;
+        final geom = CadSceneGeometry.fromFastPreviewMesh(fp.mesh, fp.bounds, fp.watertight, center, scale);
+        final root = current.sceneTree()[0];
+        final key = objectId + ":fast:" + revision + ":" + (++previewSerial);
+        final width = Math.max(CadSceneGeometry.MIN_SCENE_SIZE, (high.get_x() - low.get_x()) * scale);
+        final height = Math.max(CadSceneGeometry.MIN_SCENE_SIZE, (high.get_y() - low.get_y()) * scale);
+        final depth = Math.max(CadSceneGeometry.MIN_SCENE_SIZE, (high.get_z() - low.get_z()) * scale);
+        final item = new SceneObjectData {
+          id = objectId, label = root.label, type = "cad-preview", meshSnapshot = key,
+          x = center[0] * scale, y = center[1] * scale, z = center[2] * scale,
+          width = width, height = height, depth = depth,
+          red = 0.54, green = 0.62, blue = 0.71, visible = true, mass = 0.0, dynamicBody = false,
+          collisionEnabled = false
+        };
+        scene.replacePartGeometry(item, [key => geom]);
+        draft.validSource = source;
+        fastPreviewActive = true;
+        fastPreviewCount++;
+        return true;
+      case Err(_):
+        fastPreviewActive = false;
+        exactFallbackCount++;
+        return previewFeature();
+    }
   }
 
   public function previewFeature():Bool {
+    fastPreviewActive = false;
     final draft = featureDraft;
     final doc = current.partDocument;
     if (draft == null || doc == null || pickingEdges) return false;
@@ -632,6 +731,7 @@ class HxonPartProject implements std.Observable {
   }
 
   function restoreOutput():Void {
+    fastPreviewActive = false;
     if (historyStep == null && featureDraft == null) return;
     final preview = project(current, revision, null, false);
     scene.replacePartGeometry(preview.item, preview.meshes);
@@ -1498,6 +1598,7 @@ class HxonPartProject implements std.Observable {
       }
       final nextFaces = candidate.faceIndex();
       scene.replacePartGeometry(preview.item, preview.meshes);
+      fastPreviewActive = false;
       sheetFlatView = false;
       faces = nextFaces;
       historyStep = null;

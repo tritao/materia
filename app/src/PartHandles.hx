@@ -10,6 +10,7 @@ import haxeon.ui.Canvas;
 import haxeon.ui.Color;
 import haxeon.ui.FontCollection;
 import haxeon.ui.Path.PathBuilder;
+import haxeon.ui.Rect;
 import haxeon.ui.core.UiKey;
 
 private typedef PartHandleSpec = {
@@ -23,7 +24,7 @@ private typedef PartHandleSpec = {
   final maxValue:Float;
   final canFlip:Bool;
   final flipped:Bool;
-  final apply:(Float, Bool) -> Bool;
+  final apply:(Float, Bool, Bool) -> Bool;
 }
 
 private class ActivePartDrag {
@@ -65,7 +66,9 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
   static inline var SHAFT_PIXELS:Float = 58.0;
   static inline var HIT_RADIUS_PIXELS:Float = 14.0;
   static inline var FLIP_OFFSET_PIXELS:Float = 24.0;
-  static inline var PREVIEW_INTERVAL_SECONDS:Float = 0.06;
+  static inline var FAST_PREVIEW_INTERVAL_SECONDS:Float = 0.016;
+  static inline var EXACT_PREVIEW_INTERVAL_SECONDS:Float = 0.06;
+  public static inline final FAST_PREVIEW_BADGE:String = "Fast Preview (Manifold)";
 
   final part:HxonPartProject;
   final scene:EditorScene;
@@ -81,6 +84,7 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
   public function key():String {
     final draft = part.featureDraft;
     return part.revision + ":" + (draft == null ? "none" : draft.input.id + ":" + draft.input.kind) + ":"
+      + (part.fastPreviewActive ? "fast" : "exact") + ":"
       + (drag == null ? "idle" : drag.spec.id + ":" + drag.value + ":" + drag.flipped + ":" + drag.input) + ":"
       + revision;
   }
@@ -143,6 +147,28 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
         isActive ? Color.rgba(0.18, 0.14, 0.08, 0.92) : Color.rgba(0.12, 0.15, 0.20, 0.86));
       surface.label(canvas, fonts, shown, lx, ly, pillW - 6.0, Color.rgba(0.96, 0.98, 1.0, 0.98), 11.0);
     }
+    if (part.fastPreviewActive) paintFastPreviewHud(canvas, fonts, width, height);
+  }
+
+  function paintFastPreviewHud(canvas:Canvas, fonts:Null<FontCollection>, width:Float, height:Float):Void {
+    final activeDrag = drag;
+    final readout = activeDrag == null ? null
+      : activeDrag.spec.label + ": " + formatNum(activeDrag.value) + " " + activeDrag.spec.unit;
+    final bg = Color.rgba(0.06, 0.11, 0.18, 0.92);
+    final accent = Color.rgba(0.14, 0.82, 0.94, 1.0);
+    final white = Color.rgba(0.96, 0.98, 1.0, 1.0);
+    final subText = Color.rgba(0.76, 0.92, 0.98, 1.0);
+    final badgeW = Math.min(Math.max(196.0, width - 32.0),
+      readout == null ? 204.0 : Math.max(220.0, 32.0 + readout.codePointCount() * 7.2));
+    final badgeH = readout == null ? 28.0 : 48.0;
+    final x = 16.0;
+    final y = Math.min(16.0, Math.max(8.0, height - badgeH - 8.0));
+    canvas.fillRoundedRect(new Rect(x, y, badgeW, badgeH), 6.0, bg);
+    canvas.drawRectBorder(new Rect(x, y, badgeW, badgeH), 1.5, accent);
+    canvas.fillRoundedRect(new Rect(x + 10.0, y + 10.0, 8.0, 8.0), 4.0, accent);
+    surface.label(canvas, fonts, FAST_PREVIEW_BADGE, x + badgeW * 0.5 + 6.0, y + 14.0, badgeW - 28.0, white, 11.5);
+    if (readout != null)
+      surface.label(canvas, fonts, readout, x + badgeW * 0.5, y + 34.0, badgeW - 16.0, subText, 12.0);
   }
 
   public function begin(camera:PerspectiveCamera, width:Float, height:Float, x:Float, y:Float):Bool {
@@ -157,7 +183,7 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
         final fy = projected.oy - projected.dy * FLIP_OFFSET_PIXELS;
         final fdx = x - fx, fdy = y - fy;
         if (fdx * fdx + fdy * fdy <= 12.0 * 12.0) {
-          if (spec.apply(spec.value, !spec.flipped)) revision++;
+          if (spec.apply(spec.value, !spec.flipped, false)) revision++;
           return false;
         }
       }
@@ -193,9 +219,10 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
     active.value = next;
     active.flipped = flipped;
     final now = haxeon.platform.app.PlatformClock.now();
-    if (now - active.lastPreviewAt >= PREVIEW_INTERVAL_SECONDS) {
+    final interval = part.fastPreviewActive ? FAST_PREVIEW_INTERVAL_SECONDS : EXACT_PREVIEW_INTERVAL_SECONDS;
+    if (now - active.lastPreviewAt >= interval) {
       active.lastPreviewAt = now;
-      _ = active.spec.apply(active.value, active.flipped);
+      _ = active.spec.apply(active.value, active.flipped, true);
     }
     revision++;
   }
@@ -204,8 +231,8 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
     final active = drag;
     drag = null;
     if (active == null) return;
-    if (commit) _ = active.spec.apply(active.value, active.flipped);
-    else _ = active.spec.apply(active.originalValue, active.originalFlipped);
+    if (commit) _ = active.spec.apply(active.value, active.flipped, false);
+    else _ = active.spec.apply(active.originalValue, active.originalFlipped, false);
     revision++;
   }
 
@@ -237,7 +264,7 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
     switch Float.parse(active.input) {
       case Ok(parsed) if (Math.isFinite(parsed) && parsed >= active.spec.minValue && parsed <= active.spec.maxValue):
         active.value = parsed;
-        _ = active.spec.apply(active.value, active.flipped);
+        _ = active.spec.apply(active.value, active.flipped, false);
       default:
     }
     revision++;
@@ -288,7 +315,7 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
           maxValue: 10000.0,
           canFlip: length.canReverse,
           flipped: length.reversed,
-          apply: (val, flip) -> part.previewLength(formatNum(val) + " mm", flip)
+          apply: (val, flip, fast) -> part.previewLength(formatNum(val) + " mm", flip, fast)
         }];
       }
       // Fillet / Chamfer radius/distance handle anchored on picked edge midpoint or top corner.
@@ -304,7 +331,7 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
         maxValue: 500.0,
         canFlip: false,
         flipped: false,
-        apply: (val, _) -> part.previewLength(formatNum(val) + " mm", false)
+        apply: (val, _, fast) -> part.previewLength(formatNum(val) + " mm", false, fast)
       }];
     }
 
@@ -328,9 +355,9 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
           maxValue: isAngle ? 360.0 : 10000.0,
           canFlip: false,
           flipped: false,
-          apply: (val, _) -> {
+          apply: (val, _, fast) -> {
             primary.text = formatNum(val) + (isAngle ? " deg" : " mm");
-            return part.previewFeature();
+            return fast ? part.previewFeatureFast() : part.previewFeature();
           }
         }];
       }
@@ -353,9 +380,9 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
           maxValue: 1000.0,
           canFlip: false,
           flipped: false,
-          apply: (val, _) -> {
+          apply: (val, _, fast) -> {
             diam.text = formatNum(val) + " mm";
-            return part.previewFeature();
+            return fast ? part.previewFeatureFast() : part.previewFeature();
           }
         });
       }
@@ -373,9 +400,9 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
           maxValue: 10000.0,
           canFlip: false,
           flipped: false,
-          apply: (val, _) -> {
+          apply: (val, _, fast) -> {
             depth.text = formatNum(val) + " mm";
-            return part.previewFeature();
+            return fast ? part.previewFeatureFast() : part.previewFeature();
           }
         });
       }

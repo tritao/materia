@@ -302,12 +302,70 @@ class PartCadParityTests {
     near(solved.x("p1"), 0.0, "Fixed anchor p1 stayed at origin", 0.01);
   }
 
+  static function manifoldLiveDragTrack():Void {
+    final owner = new EditorDocument("test");
+    final source = rectSketchSource('  extrude "Pad 1" #b1 { source = "s1" amount = 10mm }\n');
+    final part = HxonPartProject.open(source, owner);
+    defer part.close();
+    final handles = new PartHandles(part, part.scene);
+    defer handles.dispose();
+
+    final camera = new PerspectiveCamera();
+    camera.setAngle(-Math.PI / 4, 0.6);
+    camera.setTarget(0.0, 0.0, 0.0, 0.25);
+    final w = 900.0, h = 650.0;
+
+    final padIdx = part.timeline.map(s -> s.id).indexOf("b1");
+    check(padIdx >= 0 && part.beginFeature(padIdx), "Opens Pad draft for Manifold live-drag");
+    final specs = handles.activeHandles();
+    check(specs.length == 1, "Pad draft exposes 3D depth handle");
+
+    // 1. Live drag ticks route through 60 fps Manifold fast preview (zero OCCT fallback).
+    final proj = PartHandles.projectHandle(specs[0], camera, w, h);
+    check(proj != null, "Pad handle projects onto viewport");
+    if (proj != null) {
+      check(handles.begin(camera, w, h, proj.tx, proj.ty), "Starts drag at handle tip");
+      // Move along handle axis (positive direction) and force fast preview tick.
+      handles.move(proj.dx * 30.0, proj.dy * 30.0);
+      check(part.fastPreviewActive, "Live drag activates Manifold fast preview");
+      check(part.fastPreviewCount >= 1 && part.exactFallbackCount == 0,
+        'Manifold fast preview served drag with zero OCCT fallback (fast=${part.fastPreviewCount}, fallback=${part.exactFallbackCount})');
+      final draggedMm = handles.drag?.value ?? 0.0;
+      check(draggedMm > 10.5, 'Handle drag increased depth beyond 10mm (got $draggedMm)');
+
+      // 2. Releasing handle reconciles to exact OCCT preview and clears fastPreviewActive.
+      handles.finish(true);
+      check(!part.fastPreviewActive, "Releasing handle reconciles to exact OCCT preview");
+      switch part.applyFeature() {
+        case Ok(true):
+        case other: throw 'Expected committed fast-dragged feature, got $other';
+      }
+      final doc = part.current.partDocument ?? throw "Missing part doc after Manifold drag commit";
+      near(doc.result().bounds().get_max().get_z(), draggedMm, "Exact OCCT solid height matches dragged Manifold preview",
+        0.2);
+    }
+
+    // 3. B-Rep-only fillet feature gracefully falls back to exact OCCT preview without error.
+    final filletSource = rectSketchSource(
+      '  extrude "Pad 1" #b1 { source = "s1" amount = 10mm }\n'
+      + '  fillet "Top Fillet" #b2 { source = "b1" radius = 1mm edge_position = "max" edge_axis = [0, 0, 1] expected_count = 4 }\n');
+    final filletPart = HxonPartProject.open(filletSource, new EditorDocument("test-fillet"));
+    defer filletPart.close();
+    final filletIdx = filletPart.timeline.map(s -> s.id).indexOf("b2");
+    check(filletIdx >= 0 && filletPart.beginFeature(filletIdx), "Opens Fillet draft");
+    check(filletPart.previewLength("1.5 mm", false, true), "Fillet fast-preview request succeeds via OCCT fallback");
+    check(!filletPart.fastPreviewActive && filletPart.exactFallbackCount >= 1,
+      "B-Rep-only fillet cleanly falls back to exact OCCT");
+    filletPart.cancelFeature();
+  }
+
   public static function run():Void {
     viewCubeTrack();
     partHandlesTrack();
     datumGeometryTrack();
     sheetMetalTrack();
     sketcherUnlocksTrack();
+    manifoldLiveDragTrack();
     println("Part CAD parity tests passed");
   }
 }
