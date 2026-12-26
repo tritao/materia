@@ -183,7 +183,7 @@ class DocumentHxonProjection {
         [for (f in prev.fillet) projectFillet(f, evaluator, dirty)],
         [for (c in prev.chamfer) projectChamfer(c, evaluator, dirty)],
         prev.boolean, prev.linearPattern, prev.circularPattern, prev.mirror, prev.shell, prev.draft, prev.sweep,
-        prev.loft);
+        prev.loft, prev.port, prev.pinnedAsset, prev.facet);
     } catch (_:Exception) {
       return null;
     }
@@ -217,7 +217,11 @@ class DocumentHxonProjection {
     return new HxonPartParam(prev.header,
       prev.value == null ? null : readJsonValue(evaluator, prefix + ".value"),
       prev.number == null ? null : readFloat(evaluator, prefix + ".number"),
-      prev.description);
+      prev.description,
+      prev.export,
+      prev.min,
+      prev.max,
+      prev.choices);
   }
 
   static function projectSketch(prev:HxonPartSketch,

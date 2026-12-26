@@ -1,0 +1,461 @@
+import cadkit.Shape;
+import cadkit.modeling.Part;
+import cadkit.parametric.BlueprintCompiler;
+import cadkit.parametric.PartComponent;
+import componentkit.Blueprint;
+import componentkit.Blueprint.BlueprintBody;
+import componentkit.Blueprint.BlueprintFacet;
+import componentkit.Blueprint.BlueprintFeature;
+import componentkit.Blueprint.BlueprintPort;
+import componentkit.Blueprint.BlueprintPose;
+import componentkit.Blueprint.PortAnchor;
+import componentkit.Blueprint.TopologyKind;
+import componentkit.ComponentDescriptor.ComponentSourceKind;
+import std.expression.Units;
+import std.expression.Value;
+
+/**
+ * ADR-006 Track A prototype tests:
+ *  1. Self-describing CAD lug (`.part.hxon`) with exported params, DatumFrame + TopologyAnchor ports, zero MachineKit.
+ *  2. Supplier STEP bearing (`.part.hxon` with `pinnedAsset` + SHA-256 verification + datum ports + facet), zero MachineKit.
+ *  3. Procedural `FeatureGraph` (`box`, `cylinder`, `cut`, `hole`) compilation + port resolution.
+ *  4. Backwards-compatible loading of an existing `.part.hxon` with 0 exported params.
+ */
+class BlueprintPrototypeTests {
+  static function check(condition:Bool, message:String):Void {
+    if (!condition) throw new Exception("BlueprintPrototypeTests failed: " + message);
+  }
+
+  static function near(actual:Float, expected:Float, message:String, tolerance:Float = 0.05):Void {
+    if (Math.abs(actual - expected) > tolerance)
+      throw new Exception('BlueprintPrototypeTests failed ($message): expected $expected, got $actual');
+  }
+
+  static function lugPartSource():String {
+    return '
+part "Pivot Lug" #aa03 {
+  param "reach" #p1 { value = 60mm export = true min = 20 max = 200 description = "Center-to-base reach" }
+  param "pin_radius" #p2 { value = 8mm export = true min = 3 max = 16 description = "Pin bore radius" }
+  param "thickness" #p3 { value = 12mm export = true min = 4 max = 40 description = "Lug extrusion thickness" }
+  param "internal_margin" #p4 { value = 20mm }
+
+  constrained "Outline" #a1 {
+    point #10 { x = 0mm y = -20mm }
+    point #11 { x = -56mm y = -20mm }
+    point #12 { x = -56mm y = 20mm }
+    point #13 { x = 0mm y = 20mm }
+    point #14 { x = 0mm y = 0mm }
+    line #21 { start = "10" end = "11" }
+    line #22 { start = "11" end = "12" }
+    line #23 { start = "12" end = "13" }
+    arc #24 { center = "14" start = "10" end = "13" }
+    circle #25 { center = "14" radius = 7mm }
+    fixed #31 { point = "10" }
+    fixed #32 { point = "13" }
+    fixed #33 { point = "14" }
+    horizontal #34 { line = "21" }
+    horizontal #35 { line = "23" }
+    vertical #36 { line = "22" }
+    distance "Reach" #41 { start = "10" end = "11" length = param.reach.value }
+    radius "Pin" #42 { entity = "25" length = param.pin_radius.value }
+  }
+
+  extrude "Body" #b1 { source = "a1" amount = param.thickness.value }
+
+  port "base" #pt1 {
+    kind = "cadkit.frame"
+    anchor = "datum"
+    x = -param.reach.value
+    y = 0mm
+    z = 0mm
+    axis = [-1, 0, 0]
+  }
+
+  port "top_face" #pt2 {
+    kind = "cadkit.frame"
+    anchor = "face"
+    feature = #b1
+    selector = "max:+z"
+  }
+
+  port "pin_axis" #pt3 {
+    kind = "cadkit.axis"
+    anchor = "axis"
+    feature = #b1
+    selector = "cylinder:min_radius"
+  }
+
+  facet "materialkit.material" #f1 { value = "steel-304" }
+}
+';
+  }
+
+  /** Prototype #1: Self-describing CAD lug with exported params, datum + topology ports, zero MachineKit. */
+  static function prototype1CadLug():Void {
+    final source = lugPartSource();
+    final descriptor = PartComponent.describe("parts/pivot-lug", source).unwrap();
+
+    check(descriptor.id == "parts/pivot-lug", "descriptor id");
+    check(descriptor.label == "Pivot Lug", "descriptor label");
+    check(descriptor.sourceKind == ComponentSourceKind.HxonPart, "lug sourceKind is HxonPart");
+    check(descriptor.inputs.length == 3, 'expected 3 exported inputs, got ${descriptor.inputs.length}');
+
+    final reachSpec = descriptor.input("reach");
+    final pinSpec = descriptor.input("pin_radius");
+    final thickSpec = descriptor.input("thickness");
+    check(reachSpec != null && reachSpec.type == "quantity:length" && reachSpec.unit == "mm", "reach input spec");
+    check(reachSpec != null && reachSpec.hints.minimum == 20.0 && reachSpec.hints.maximum == 200.0,
+      "reach min/max hints");
+    check(pinSpec != null && pinSpec.type == "quantity:length", "pin_radius input spec");
+    check(thickSpec != null && thickSpec.type == "quantity:length", "thickness input spec");
+    check(descriptor.input("internal_margin") == null, "unexported param stays private");
+
+    // Contract derivation works cleanly with ComponentContract / TypeFamily (using distinct instanceKind
+    // because ComponentDescriptor.contract()'s default instanceKind="component" collides with root block "component").
+    final contract = descriptor.contract("partType", "partInstance").unwrap();
+    check(contract.parameters.length == 3, "derived ComponentContract exposes 3 parameters");
+
+    // Bounds validation happens before any CAD kernel work.
+    check(descriptor.build(["reach" => Units.lengthMm(5.0)]).isErr(), "reject reach below minimum");
+    check(descriptor.build(["thickness" => Units.lengthMm(99.0)]).isErr(), "reject thickness above maximum");
+
+    // Default build: kernel-free Blueprint inspection before compilation.
+    final bpDefault = descriptor.build(new Map()).unwrap();
+    check(bpDefault.ports.length == 3, "lug blueprint declares 3 ports");
+    final basePort = bpDefault.port("base");
+    check(basePort != null, "base datum port present");
+    if (basePort != null) {
+      switch basePort.anchor {
+        case DatumFrame(pose):
+          check(pose.isValid(), "default base datum pose is valid");
+          near(pose.ox, -60.0, "default base datum port ox = -60mm");
+          near(pose.zx, -1.0, "default base datum port axis points along -X");
+        default:
+          check(false, "base port should be a DatumFrame");
+      }
+    }
+    final matFacet = bpDefault.facet("materialkit.material");
+    check(matFacet != null && matFacet.fields.get("value").match(Text("steel-304")), "material facet preserved");
+
+    // Compile default lug to B-rep solid and resolve all 3 ports.
+    final compiledDefault = BlueprintCompiler.compile(bpDefault).unwrap();
+    defer compiledDefault.close();
+    final expectedVolDefault = (60.0 * 40.0 + Math.PI * (200.0 - 64.0)) * 12.0;
+    near(compiledDefault.part.volume(), expectedVolDefault, "default lug OCCT volume", 0.5);
+
+    final baseResolved = compiledDefault.port("base");
+    final topResolved = compiledDefault.port("top_face");
+    final pinResolved = compiledDefault.port("pin_axis");
+    check(baseResolved != null && baseResolved.pose.isValid(), "resolved base port valid");
+    check(topResolved != null && topResolved.pose.isValid(), "resolved top_face port valid");
+    check(pinResolved != null && pinResolved.pose.isValid(), "resolved pin_axis port valid");
+    if (baseResolved != null) {
+      near(baseResolved.frame.x, -60.0, "resolved base frame X");
+      near(baseResolved.frame.y, 0.0, "resolved base frame Y");
+      near(baseResolved.frame.z, 0.0, "resolved base frame Z");
+    }
+    if (topResolved != null) {
+      near(topResolved.frame.z, 12.0, "default top_face Z = 12mm");
+      near(topResolved.pose.zz, 1.0, "top_face normal along +Z");
+    }
+    if (pinResolved != null) {
+      near(pinResolved.frame.x, 0.0, "pin_axis centered at X = 0");
+      near(pinResolved.frame.y, 0.0, "pin_axis centered at Y = 0");
+      near(pinResolved.frame.z, 6.0, "default pin_axis Z midpoint = 6mm");
+      near(Math.abs(pinResolved.pose.zz), 1.0, "pin_axis Z direction parallel to Z");
+    }
+
+    // Parameter edit via ComponentDescriptor.build(...) -> new solid volume + updated ports + new hash.
+    final bpEdited = descriptor.build([
+      "reach" => Units.lengthMm(85.0),
+      "pin_radius" => Units.lengthMm(10.0),
+      "thickness" => Units.lengthMm(20.0)
+    ]).unwrap();
+    final bpEditedAgain = descriptor.build([
+      "reach" => Units.lengthMm(85.0),
+      "pin_radius" => Units.lengthMm(10.0),
+      "thickness" => Units.lengthMm(20.0)
+    ]).unwrap();
+    check(bpEdited.hash() == bpEditedAgain.hash(), "blueprint hash is deterministic");
+    check(bpEdited.hash() != bpDefault.hash(), "parameter change changes blueprint hash");
+
+    // Datum port updated purely from HXON expression before CAD kernel ran.
+    final editedBase = bpEdited.port("base");
+    check(editedBase != null, "edited base port present");
+    if (editedBase != null) {
+      switch editedBase.anchor {
+        case DatumFrame(pose): near(pose.ox, -85.0, "edited base datum ox updated pre-kernel to -85mm");
+        default: check(false, "expected DatumFrame");
+      }
+    }
+
+    final compiledEdited = BlueprintCompiler.compile(bpEdited).unwrap();
+    defer compiledEdited.close();
+    final expectedVolEdited = (85.0 * 40.0 + Math.PI * (200.0 - 100.0)) * 20.0;
+    near(compiledEdited.part.volume(), expectedVolEdited, "edited lug OCCT volume", 0.5);
+    check(compiledEdited.part.volume() > compiledDefault.part.volume(), "larger lug has greater volume");
+
+    final editedTop = compiledEdited.port("top_face");
+    final editedPin = compiledEdited.port("pin_axis");
+    check(editedTop != null && editedPin != null, "edited topology ports resolved");
+    if (editedTop != null) near(editedTop.frame.z, 20.0, "edited top_face moved to Z = 20mm");
+    if (editedPin != null) {
+      near(editedPin.frame.x, 0.0, "edited pin_axis stays at X = 0");
+      near(editedPin.frame.y, 0.0, "edited pin_axis stays at Y = 0");
+      near(editedPin.frame.z, 10.0, "edited pin_axis midpoint moved to Z = 10mm");
+    }
+
+    // Source edit also changes Blueprint.hash().
+    final tweakedDescriptor = PartComponent.describe("parts/pivot-lug",
+      source.replace("y = -20mm", "y = -21mm")).unwrap();
+    final bpTweaked = tweakedDescriptor.build(new Map()).unwrap();
+    check(bpTweaked.hash() != bpDefault.hash(), "source edit changes blueprint hash");
+
+    // Verify persistent topological name selector (e.g. from extruded sketch entity e.25) resolves cleanly.
+    final faceNames = compiledDefault.part.shape.elementNames(CadKit.ShapeKind.Face);
+    final pinFaceName = faceNames.find(n -> n.contains("hxon-a1:e.25"));
+    check(pinFaceName != null, "extruded lug carries persistent face name for pin circle e.25");
+    if (pinFaceName != null) {
+      final namedLugSource = source.replace('selector = "cylinder:min_radius"', 'selector = "$pinFaceName"');
+      final namedDesc = PartComponent.describe("parts/pivot-lug-named", namedLugSource).unwrap();
+      final namedBp = namedDesc.build(["thickness" => Units.lengthMm(18.0)]).unwrap();
+      final namedCompiled = BlueprintCompiler.compile(namedBp).unwrap();
+      defer namedCompiled.close();
+      final namedPin = namedCompiled.port("pin_axis");
+      check(namedPin != null && namedPin.pose.isValid(), "persistent-name TopologyAnchor resolved");
+      if (namedPin != null) near(namedPin.frame.z, 9.0, "persistent-name pin_axis Z = 9mm");
+    }
+
+    // Verify missing topology selector fails cleanly without leaking handles.
+    final badPortSource = source.replace('selector = "max:+z"', 'selector = "hxon-b1:missing_face"');
+    final badPortBp = PartComponent.describe("parts/bad-port", badPortSource).unwrap().build(new Map()).unwrap();
+    check(BlueprintCompiler.compile(badPortBp).isErr(), "unresolved topology port fails cleanly");
+  }
+
+  /** Prototype #2: Supplier STEP bearing wrapped in self-describing `.part.hxon` with SHA-256 verification. */
+  static function prototype2StepBearing():Void {
+    final dir = std.fs.Path.of(std.process.Environment.variable("TMPDIR") ?? "/tmp")
+      .join("cadkit-bp-bearing-" + std.random.Random.fromEntropy().int(1000000000))
+      .toString();
+    std.fs.Files.createDirectory(dir).unwrap();
+    defer {
+      switch std.fs.Files.list(dir) {
+        case Ok(entries):
+          for (entry in entries) _ = std.fs.Files.delete(std.fs.Path.of(dir).join(entry.name).toString());
+        case Err(_):
+      }
+      _ = std.fs.Files.delete(dir);
+    }
+
+    // Build a real 608-style bearing envelope (OD=22mm, ID=8mm, width=7mm) and write it to STEP.
+    final outer = Shape.cylinder(11.0, 7.0);
+    final bore = Shape.cylinder(4.0, 7.0);
+    final bearingShape = outer.cut(bore);
+    final stepFile = std.fs.Path.of(dir).join("608-2rs.step").toString();
+    bearingShape.exportStep(stepFile);
+    outer.close();
+    bore.close();
+    bearingShape.close();
+
+    final sha = std.crypto.Sha256.digest(std.fs.Files.read(stepFile).unwrap()).toHex().toLowerCase();
+    final bearingSource =
+      '
+part "608-2RS Deep Groove Bearing" #brg1 {
+  pinnedAsset "Bearing Body" #a1 {
+    asset = "supplier/bearings/608-2rs.step"
+    sha256 = "$sha"
+    format = "step"
+  }
+
+  port "inner_bore" #p1 {
+    kind = "cadkit.axis"
+    anchor = "datum"
+    x = 0mm
+    y = 0mm
+    z = 3.5mm
+    axis = [0, 0, 1]
+  }
+
+  port "front_face" #p2 {
+    kind = "cadkit.frame"
+    anchor = "datum"
+    x = 0mm
+    y = 0mm
+    z = 7mm
+    axis = [0, 0, 1]
+  }
+
+  facet "machinekit.purchasing" #f1 {
+    key = "part_number"
+    text = "SKF-608-2RS"
+  }
+}
+';
+
+    final descriptor = PartComponent.describe("supplier/bearing-608", bearingSource).unwrap();
+    check(descriptor.sourceKind == ComponentSourceKind.PinnedAsset, "bearing sourceKind is PinnedAsset");
+    check(descriptor.inputs.length == 0, "bearing has 0 exported inputs");
+
+    final bp = descriptor.build(new Map()).unwrap();
+    switch bp.body {
+      case PinnedAsset(path, digest, fmt):
+        check(path == "supplier/bearings/608-2rs.step", "pinnedAsset path");
+        check(digest == sha, "pinnedAsset sha256");
+        check(fmt == "step", "pinnedAsset format");
+      default:
+        check(false, "expected PinnedAsset blueprint body");
+    }
+    final purchaseFacet = bp.facet("machinekit.purchasing");
+    check(purchaseFacet != null && purchaseFacet.fields.get("part_number").match(Text("SKF-608-2RS")),
+      "bearing purchasing facet attached");
+
+    final resolver:String->Result<String, String> = asset -> asset == "supplier/bearings/608-2rs.step"
+      ? Ok(stepFile) : Err('unknown asset "$asset"');
+    final compiled = BlueprintCompiler.compile(bp, resolver).unwrap();
+    defer compiled.close();
+
+    final expectedVol = Math.PI * (11.0 * 11.0 - 4.0 * 4.0) * 7.0;
+    near(compiled.part.volume(), expectedVol, "compiled STEP bearing volume", 0.5);
+    final borePort = compiled.port("inner_bore");
+    final frontPort = compiled.port("front_face");
+    check(borePort != null && borePort.pose.isValid(), "bearing inner_bore port valid");
+    check(frontPort != null && frontPort.pose.isValid(), "bearing front_face port valid");
+    if (borePort != null) {
+      near(borePort.frame.z, 3.5, "bearing inner_bore Z = 3.5mm");
+      near(borePort.pose.zz, 1.0, "bearing inner_bore axis +Z");
+    }
+    if (frontPort != null) {
+      near(frontPort.frame.z, 7.0, "bearing front_face Z = 7mm");
+      near(frontPort.pose.zz, 1.0, "bearing front_face normal +Z");
+    }
+
+    // SHA-256 mismatch is caught cleanly.
+    final wrongSha = (sha.charAt(0) == "0" ? "1" : "0") + sha.substr(1);
+    final badDesc = PartComponent.describe("supplier/bearing-608",
+      bearingSource.replace(sha, wrongSha)).unwrap();
+    final badBp = badDesc.build(new Map()).unwrap();
+    switch BlueprintCompiler.compile(badBp, resolver) {
+      case Ok(unexpected):
+        unexpected.close();
+        check(false, "SHA-256 mismatch must fail compilation");
+      case Err(msg):
+        check(msg.contains("SHA-256 mismatch"), 'expected SHA-256 mismatch error, got: $msg');
+    }
+
+    // Tampered STEP file bytes on disk also fail SHA-256 check.
+    final existingText = std.fs.Files.readText(stepFile).unwrap();
+    std.fs.Files.writeText(stepFile, existingText + "\n/* tampered */\n").unwrap();
+    switch BlueprintCompiler.compile(bp, resolver) {
+      case Ok(unexpected):
+        unexpected.close();
+        check(false, "tampered STEP file must fail SHA-256 check");
+      case Err(msg):
+        check(msg.contains("SHA-256 mismatch"), 'expected SHA-256 mismatch after tamper, got: $msg');
+    }
+  }
+
+  /** Verify procedural `FeatureGraph` (`box`, `cylinder`, `cut`, `hole`) + port resolution. */
+  static function featureGraphCompilation():Void {
+    final bp = new Blueprint("procedural/flange-block", "1.0.0", FeatureGraph([
+      new BlueprintFeature("body", "box", [
+        "width" => Units.lengthMm(40.0),
+        "depth" => Units.lengthMm(40.0),
+        "height" => Units.lengthMm(10.0)
+      ]),
+      new BlueprintFeature("boss", "cylinder", [
+        "radius" => Units.lengthMm(12.0),
+        "from" => Units.lengthMm(10.0),
+        "to" => Units.lengthMm(22.0)
+      ]),
+      new BlueprintFeature("joined", "fuse", ["first" => Text("body"), "second" => Text("boss")]),
+      new BlueprintFeature("bore", "hole", [
+        "target" => Text("joined"),
+        "diameter" => Units.lengthMm(10.0)
+      ]),
+      new BlueprintFeature("notch_tool", "box", [
+        "x" => Units.lengthMm(10.0),
+        "y" => Units.lengthMm(10.0),
+        "z" => Units.lengthMm(10.0),
+        "ox" => Units.lengthMm(20.0)
+      ]),
+      new BlueprintFeature("final", "cut", ["first" => Text("bore"), "second" => Text("notch_tool")])
+    ]), [
+      BlueprintPort.datum("mount", "cadkit.frame", BlueprintPose.identity()),
+      BlueprintPort.topology("top", "cadkit.frame", "final", TopologyKind.Face, "max:+z"),
+      BlueprintPort.topology("bore_axis", "cadkit.axis", "final", TopologyKind.Axis, "cylinder:min_radius")
+    ], [
+      new BlueprintFacet("materialkit.material", ["value" => Text("aluminum-6061")])
+    ], []);
+
+    final compiled = BlueprintCompiler.compile(bp).unwrap();
+    defer compiled.close();
+    // 40*40*10 + pi*12^2*12 - pi*5^2*22 - 5*10*10 (half the 10x10x10 notch overlaps the +X edge at x=15..20)
+    final expectedVol = 40.0 * 40.0 * 10.0 + Math.PI * 144.0 * 12.0 - Math.PI * 25.0 * 22.0 - 5.0 * 10.0 * 10.0;
+    near(compiled.part.volume(), expectedVol, "FeatureGraph box+cylinder+fuse+hole+cut volume", 0.5);
+    final top = compiled.port("top");
+    final boreAxis = compiled.port("bore_axis");
+    check(top != null && boreAxis != null, "FeatureGraph topology ports resolved");
+    if (top != null) near(top.frame.z, 22.0, "FeatureGraph top face Z = 22mm");
+    if (boreAxis != null) {
+      near(boreAxis.frame.x, 0.0, "FeatureGraph bore axis X = 0");
+      near(boreAxis.frame.y, 0.0, "FeatureGraph bore axis Y = 0");
+    }
+
+    // Verify BlueprintPose <-> AssemblyFrame round-trip.
+    final testPose = new BlueprintPose(12.5, -4.0, 8.25, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0);
+    final rtPose = BlueprintCompiler.frameToPose(BlueprintCompiler.poseToFrame(testPose));
+    check(rtPose.isValid(), "round-tripped pose valid");
+    near(rtPose.ox, testPose.ox, "pose round-trip ox", 1e-6);
+    near(rtPose.oy, testPose.oy, "pose round-trip oy", 1e-6);
+    near(rtPose.oz, testPose.oz, "pose round-trip oz", 1e-6);
+    near(rtPose.xx, testPose.xx, "pose round-trip xx", 1e-6);
+    near(rtPose.yy, testPose.yy, "pose round-trip yy", 1e-6);
+    near(rtPose.zz, testPose.zz, "pose round-trip zz", 1e-6);
+  }
+
+  /** Existing `.part.hxon` files with 0 exported params work seamlessly as ordinary components. */
+  static function zeroExportedParamsPart():Void {
+    final legacyLug = Embed.text("../../examples/lug.part.hxon");
+    final desc = PartComponent.describe("examples/lug", legacyLug).unwrap();
+    check(desc.sourceKind == ComponentSourceKind.HxonPart, "legacy lug sourceKind");
+    check(desc.inputs.length == 0, "legacy lug has 0 exported params");
+    final bp = desc.build(new Map()).unwrap();
+    final compiled = BlueprintCompiler.compile(bp).unwrap();
+    defer compiled.close();
+    near(compiled.part.volume(), (60.0 * 40.0 + Math.PI * (200.0 - 64.0)) * 12.0,
+      "legacy lug compiled via BlueprintCompiler matches exact volume", 0.5);
+
+    // Exported choice parameter validation + Blueprint error finding refusal.
+    final choicePart =
+      '
+part "Spacer" #sp1 {
+  param "finish" #p1 { value = "anodized" export = true choices = ["raw", "anodized", "zinc"] }
+  param "height" #p2 { value = 10mm export = true min = 2 max = 50 }
+  cylinder "Body" #c1 { radius = 8mm to = param.height.value }
+  port "top" #pt1 { anchor = "face" feature = #c1 selector = "top" }
+}
+';
+    final spacerDesc = PartComponent.describe("parts/spacer", choicePart).unwrap();
+    check(spacerDesc.build(["finish" => Text("chrome")]).isErr(), "reject disallowed choice");
+    final spacerBp = spacerDesc.build(["finish" => Text("zinc"), "height" => Units.lengthMm(15.0)]).unwrap();
+    final compiledSpacer = BlueprintCompiler.compile(spacerBp).unwrap();
+    defer compiledSpacer.close();
+    near(compiledSpacer.part.volume(), Math.PI * 64.0 * 15.0, "spacer cylinder volume", 0.5);
+    final spacerTop = compiledSpacer.port("top");
+    check(spacerTop != null, "spacer top face port resolved");
+    if (spacerTop != null) near(spacerTop.frame.z, 15.0, "spacer top face Z = 15mm");
+
+    // Blueprint with error finding is refused before compiling geometry.
+    final erroredBp = new Blueprint("parts/errored", "1.0.0", spacerBp.body, spacerBp.ports, spacerBp.facets, [
+      new componentkit.ComponentDiagnostic("INVALID", "height", "Height conflict")
+    ]);
+    check(BlueprintCompiler.compile(erroredBp).isErr(), "BlueprintCompiler refuses blueprints with error findings");
+  }
+
+  public static function run():Void {
+    prototype1CadLug();
+    prototype2StepBearing();
+    featureGraphCompilation();
+    zeroExportedParamsPart();
+  }
+}

@@ -25,7 +25,10 @@ schema "part" {
       "shell",
       "draft",
       "sweep",
-      "loft"
+      "loft",
+      "port",
+      "pinnedAsset",
+      "facet"
     ]
     field "length_unit" { type = "String" default = "mm" values = ["mm", "cm", "m", "in", "ft"] }
     field "output" { type = "reference" required = false }
@@ -44,6 +47,39 @@ schema "part" {
     // Dimensionless scalar value (counts, ratios, scale factors).
     field "number" { type = "Float" required = false }
     field "description" { type = "String" required = false }
+    field "export" { type = "Bool" default = false }
+    field "min" { type = "Float" required = false }
+    field "max" { type = "Float" required = false }
+    field "choices" { type = "List<String>" required = false }
+  }
+
+  block "port" {
+    labels = 1
+    field "kind" { type = "String" default = "cadkit.frame" }
+    field "anchor" { type = "String" default = "datum" values = ["datum", "face", "edge", "axis"] }
+    field "x" { type = "quantity:length" default = 0mm }
+    field "y" { type = "quantity:length" default = 0mm }
+    field "z" { type = "quantity:length" default = 0mm }
+    field "axis" { type = "List<Float>" required = false }
+    field "x_axis" { type = "List<Float>" required = false }
+    field "feature" { type = "reference" required = false }
+    field "selector" { type = "String" required = false }
+  }
+
+  block "pinnedAsset" {
+    labels = 1
+    field "asset" { type = "String" }
+    field "sha256" { type = "String" }
+    field "format" { type = "String" default = "step" }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "facet" {
+    labels = 1
+    field "value" { type = "String" required = false }
+    field "key" { type = "String" required = false }
+    field "text" { type = "String" required = false }
+    field "number" { type = "Float" required = false }
   }
 
   block "body" {
