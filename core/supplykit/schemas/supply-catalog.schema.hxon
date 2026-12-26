@@ -45,39 +45,43 @@ schema "SupplyCatalog" {
     labels = 1
     field "supplier" { type = "reference:supplier" }
     field "width" {
-      type = "quantity:length"
+      type = "Null<quantity:length>"
       required = false
       description = "One sheet, for a product sold per m²."
     }
     field "length" {
-      type = "quantity:length"
+      type = "Null<quantity:length>"
       required = false
       description = "One sheet, for a product sold per m²."
     }
     field "pack" {
-      type = "Float"
+      type = "Null<Float>"
       required = false
       description = "Product units for the price. Without it, one sheet or one unit."
     }
-    field "price" { type = "Float" required = false }
+    field "price" { type = "Null<Float>" required = false }
     field "currency" { type = "String" default = "EUR" }
-    field "vat" { type = "Float" required = false }
+    field "vat" { type = "Null<Float>" required = false }
     field "date" { type = "String" default = "" }
     field "link" { type = "String" default = "" }
     field "delivery" { type = "String" default = "" }
-    field "freight" { type = "Float" required = false }
-    field "duty" { type = "Float" required = false }
+    field "freight" { type = "Null<Float>" required = false }
+    field "duty" { type = "Null<Float>" required = false }
     field "shipment" {
-      type = "reference:shipment"
+      type = "Null<reference:shipment>"
       required = false
       description = "The shared shipment that carries it. It replaces freight."
     }
     field "volume" {
-      type = "Float"
+      type = "Null<Float>"
       required = false
       description = "Packed cubic metres of one pack."
     }
-    field "mass" { type = "Float" required = false description = "Packed kilograms of one pack." }
+    field "mass" {
+      type = "Null<Float>"
+      required = false
+      description = "Packed kilograms of one pack."
+    }
     field "minimum" { type = "Int" default = 1 }
     field "suitable" { type = "Bool" default = true }
     field "origin" { type = "String" default = "" }
