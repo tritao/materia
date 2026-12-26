@@ -5,356 +5,6 @@
    "name": "bimkit",
    "types": [
     {
-     "name": "BimCodec",
-     "kind": "class",
-     "file": "aec/bimkit/haxe/src/bimkit/BimCodec.hx",
-     "doc": "BIM documents share CadKit's current document schema.",
-     "fields": [
-      {
-       "name": "FORMAT",
-       "kind": "var",
-       "signature": ":String",
-       "static": true
-      },
-      {
-       "name": "VERSION",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "encode",
-       "kind": "method",
-       "signature": "(model:BimDocument):String",
-       "static": true
-      },
-      {
-       "name": "decode",
-       "kind": "method",
-       "signature": "(text:String):BimDocument",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "BimDocument",
-     "kind": "class",
-     "file": "aec/bimkit/haxe/src/bimkit/BimDocument.hx",
-     "implements": [
-      "Observable",
-      "Disposable"
-     ],
-     "doc": "BIM roles and hosting relationships layered over an ordinary CadKit document.",
-     "fields": [
-      {
-       "name": "cad",
-       "kind": "var",
-       "signature": ":Document",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(?cad:Document)"
-      },
-      {
-       "name": "createWindowDefinition",
-       "kind": "method",
-       "signature": "(name:String, width:Float, height:Float, frameThickness:Float, depth:Float):Definition"
-      },
-      {
-       "name": "createDoorDefinition",
-       "kind": "method",
-       "signature": "(name:String, width:Float, height:Float, depth:Float):Definition"
-      },
-      {
-       "name": "exportIfc",
-       "kind": "method",
-       "signature": "(?timestamp:String):String",
-       "doc": "Export the supported BIM subset as an IFC4 STEP file."
-      },
-      {
-       "name": "saveIfc",
-       "kind": "method",
-       "signature": "(path:String, ?timestamp:String):Void"
-      },
-      {
-       "name": "createWindow",
-       "kind": "method",
-       "signature": "(name:String, definition:Definition):InstanceElement"
-      },
-      {
-       "name": "createDoor",
-       "kind": "method",
-       "signature": "(name:String, definition:Definition):InstanceElement"
-      },
-      {
-       "name": "createProject",
-       "kind": "method",
-       "signature": "(name:String):Element",
-       "doc": "Create a BIM project as a generic persistent CadKit object."
-      },
-      {
-       "name": "createSite",
-       "kind": "method",
-       "signature": "(name:String, projectId:ElementId):Element"
-      },
-      {
-       "name": "createBuilding",
-       "kind": "method",
-       "signature": "(name:String, siteId:ElementId):Element"
-      },
-      {
-       "name": "createStorey",
-       "kind": "method",
-       "signature": "(name:String, buildingId:ElementId, ?baseLevel:ElementReference, ?topLevel:ElementReference):Element"
-      },
-      {
-       "name": "createSpace",
-       "kind": "method",
-       "signature": "(name:String, storeyId:ElementId):Element"
-      },
-      {
-       "name": "createSlab",
-       "kind": "method",
-       "signature": "(name:String, width:Float, depth:Float, thickness:Float):Element"
-      },
-      {
-       "name": "createBeam",
-       "kind": "method",
-       "signature": "(name:String, sizeX:Float, sizeY:Float, depth:Float):Element"
-      },
-      {
-       "name": "createColumn",
-       "kind": "method",
-       "signature": "(name:String, width:Float, depth:Float, height:Float):Element"
-      },
-      {
-       "name": "removeSpatialContainer",
-       "kind": "method",
-       "signature": "(elementId:ElementId):Void",
-       "doc": "Remove an empty spatial container and detach its one incoming aggregate edge."
-      },
-      {
-       "name": "stageRemoveSlab",
-       "kind": "method",
-       "signature": "(id:ElementId):Void",
-       "doc": "Remove a floor panel within the caller's structural transaction."
-      },
-      {
-       "name": "stageRemoveStair",
-       "kind": "method",
-       "signature": "(id:ElementId):Void"
-      },
-      {
-       "name": "stageRemoveRoof",
-       "kind": "method",
-       "signature": "(id:ElementId):Void"
-      },
-      {
-       "name": "stageRemoveBeam",
-       "kind": "method",
-       "signature": "(id:ElementId):Void"
-      },
-      {
-       "name": "stageRemoveColumn",
-       "kind": "method",
-       "signature": "(id:ElementId):Void"
-      },
-      {
-       "name": "removeSpace",
-       "kind": "method",
-       "signature": "(elementId:ElementId):Void"
-      },
-      {
-       "name": "addToStorey",
-       "kind": "method",
-       "signature": "(storeyId:ElementId, elementId:ElementId):Relationship",
-       "doc": "Add an existing BIM object directly to a Storey's spatial contents."
-      },
-      {
-       "name": "stageAddToStorey",
-       "kind": "method",
-       "signature": "(storeyId:ElementId, elementId:ElementId):Relationship"
-      },
-      {
-       "name": "removeFromStorey",
-       "kind": "method",
-       "signature": "(storeyId:ElementId, elementId:ElementId):Void"
-      },
-      {
-       "name": "aggregate",
-       "kind": "method",
-       "signature": "(parentId:ElementId, childId:ElementId):Relationship",
-       "doc": "Add an existing child to the spatial aggregate hierarchy."
-      },
-      {
-       "name": "setStoreyLevels",
-       "kind": "method",
-       "signature": "(storeyId:ElementId, ?baseLevel:ElementReference, ?topLevel:ElementReference):Void"
-      },
-      {
-       "name": "storeyBaseLevel",
-       "kind": "method",
-       "signature": "(storeyId:ElementId):Null<ElementReference>"
-      },
-      {
-       "name": "storeyTopLevel",
-       "kind": "method",
-       "signature": "(storeyId:ElementId):Null<ElementReference>"
-      },
-      {
-       "name": "aggregateChildren",
-       "kind": "method",
-       "signature": "(parentId:ElementId):Array<Element>"
-      },
-      {
-       "name": "containedElements",
-       "kind": "method",
-       "signature": "(storeyId:ElementId):Array<Element>"
-      },
-      {
-       "name": "createWall",
-       "kind": "method",
-       "signature": "(name:String, length:Float, thickness:Float, height:Float):Element"
-      },
-      {
-       "name": "createLevelWall",
-       "kind": "method",
-       "signature": "(name:String, length:Float, thickness:Float, base:ElementReference, top:ElementReference, baseOffset:Float = 0, topOffset:Float = 0):Element"
-      },
-      {
-       "name": "stageLevelWall",
-       "kind": "method",
-       "signature": "(name:String, length:Float, thickness:Float, base:ElementReference, top:ElementReference, baseOffset:Float = 0, topOffset:Float = 0):Element",
-       "doc": "Add a wall to an existing transaction. Recompute before committing."
-      },
-      {
-       "name": "installWall",
-       "kind": "method",
-       "signature": "(elementId:ElementId, uncutOutput:Feature):Void"
-      },
-      {
-       "name": "wallRole",
-       "kind": "method",
-       "signature": "(id:ElementId):WallRole"
-      },
-      {
-       "name": "installProfileWall",
-       "kind": "method",
-       "signature": "(id:ElementId, body:Feature, length:Float, depth:Float, height:Float):Void"
-      },
-      {
-       "name": "allWallRoles",
-       "kind": "method",
-       "signature": "():Array<WallRole>"
-      },
-      {
-       "name": "relationship",
-       "kind": "method",
-       "signature": "(openingId:ElementId):HostRelationship"
-      },
-      {
-       "name": "openingsForWall",
-       "kind": "method",
-       "signature": "(wallId:ElementId):Array<HostRelationship>"
-      },
-      {
-       "name": "allRelationships",
-       "kind": "method",
-       "signature": "():Array<HostRelationship>"
-      },
-      {
-       "name": "hostOpening",
-       "kind": "method",
-       "signature": "(opening:InstanceElement, wallId:ElementId, along:Float, sill:Float):Void"
-      },
-      {
-       "name": "rehostOpening",
-       "kind": "method",
-       "signature": "(openingId:ElementId, wallId:ElementId, along:Float, sill:Float):Void"
-      },
-      {
-       "name": "moveOpening",
-       "kind": "method",
-       "signature": "(openingId:ElementId, along:Float, sill:Float):Void"
-      },
-      {
-       "name": "stageOpeningDimension",
-       "kind": "method",
-       "signature": "(opening:InstanceElement, name:String, mm:Float):Void",
-       "doc": "Stage a numeric opening input in mm. Multiple openings may need a new depth\ntogether, so check host constraints at the mandatory final recompute."
-      },
-      {
-       "name": "stageOpeningPosition",
-       "kind": "method",
-       "signature": "(openingId:ElementId, along:Float, sill:Float):Void",
-       "doc": "Move an existing opening within its host in a caller-owned transaction.\nRecompute before committing to validate all opening positions together."
-      },
-      {
-       "name": "resizeWall",
-       "kind": "method",
-       "signature": "(wallId:ElementId, length:Float, thickness:Float, ?height:Float):Void",
-       "doc": "Resize a wall and synchronize the opening tools' through-wall depth atomically."
-      },
-      {
-       "name": "unhostOpening",
-       "kind": "method",
-       "signature": "(openingId:ElementId):Void"
-      },
-      {
-       "name": "removeOpening",
-       "kind": "method",
-       "signature": "(openingId:ElementId):Void",
-       "doc": "Remove an opening and its host relation in one undoable edit."
-      },
-      {
-       "name": "removeWall",
-       "kind": "method",
-       "signature": "(wallId:ElementId):Void",
-       "doc": "A wall with openings must be emptied explicitly before deletion."
-      },
-      {
-       "name": "stageRemoveWall",
-       "kind": "method",
-       "signature": "(wallId:ElementId):Void"
-      },
-      {
-       "name": "stageWallExtension",
-       "kind": "method",
-       "signature": "(wallId:ElementId, extension:Null<Feature>):Void",
-       "doc": "Keep the authored datum box and all hosted opening relationships alive.\nAn extension is a wall-local solid owned by the caller."
-      },
-      {
-       "name": "recomputeAfterReplay",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Placement authority is derived from host relationships after undo, redo or transaction cancellation."
-      },
-      {
-       "name": "undo",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "redo",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "close",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Releases what the resource holds. Afterwards the value must not be used."
-      }
-     ]
-    },
-    {
      "name": "BimError",
      "kind": "class",
      "file": "aec/bimkit/haxe/src/bimkit/BimError.hx",
@@ -866,15 +516,28 @@
      "doc": "Partition the finished host after extensions and opening cuts. Only the\nmasks and intersections belong to this projection. The host is shared.",
      "fields": [
       {
+       "name": "detach",
+       "kind": "method",
+       "signature": "(cad:Document, wall:Element):Null<ToolCollectionFeature>",
+       "static": true,
+       "doc": "Temporarily expose the cut host when BIM replaces its opening graph."
+      },
+      {
+       "name": "restore",
+       "kind": "method",
+       "signature": "(cad:Document, wall:Element, stack:Null<ToolCollectionFeature>):Void",
+       "static": true
+      },
+      {
        "name": "clear",
        "kind": "method",
-       "signature": "(model:BimDocument, wall:Element):Void",
+       "signature": "(cad:Document, wall:Element):Void",
        "static": true
       },
       {
        "name": "stage",
        "kind": "method",
-       "signature": "(model:BimDocument, wall:Element, span:Float, height:Float, labels:Array<String>, depths:Array<Float>):Void",
+       "signature": "(cad:Document, wall:Element, span:Float, height:Float, labels:Array<String>, depths:Array<Float>):Void",
        "static": true
       }
      ]
@@ -8906,6 +8569,24 @@
    "name": "bimkit.geometry",
    "types": [
     {
+     "name": "CadProjectionHooks",
+     "kind": "typedef",
+     "file": "aec/bimkit/geometry/src/CadProjection.hx",
+     "fields": [
+      {
+       "name": "after",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "before",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "Recompute hook handles registered on a CadKit document by `LiveModel`."
+    },
+    {
      "name": "GeometryIndex",
      "kind": "class",
      "file": "aec/bimkit/geometry/src/GeometryIndex.hx",
@@ -8933,12 +8614,15 @@
      "name": "LiveModel",
      "kind": "class",
      "file": "aec/bimkit/geometry/src/LiveModel.hx",
-     "doc": "A session owns its BIM document and retains the building snapshot on its undo stack.",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "A session owns a `bimkit.core.Building` projected into a CadKit `Document` with undo history.",
      "fields": [
       {
-       "name": "model",
+       "name": "cad",
        "kind": "var",
-       "signature": ":BimDocument",
+       "signature": ":Document",
        "final": true
       },
       {
@@ -8950,6 +8634,41 @@
        "name": "new",
        "kind": "method",
        "signature": "(initial:Building)"
+      },
+      {
+       "name": "exportIfc",
+       "kind": "method",
+       "signature": "(?timestamp:String):String"
+      },
+      {
+       "name": "saveIfc",
+       "kind": "method",
+       "signature": "(path:String, ?timestamp:String):Void"
+      },
+      {
+       "name": "openingsForWall",
+       "kind": "method",
+       "signature": "(wallId:ElementId):Array<HostRelationship>"
+      },
+      {
+       "name": "relationship",
+       "kind": "method",
+       "signature": "(openingId:ElementId):HostRelationship"
+      },
+      {
+       "name": "wallRole",
+       "kind": "method",
+       "signature": "(wallId:ElementId):WallRole"
+      },
+      {
+       "name": "undo",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "redo",
+       "kind": "method",
+       "signature": "():Bool"
       },
       {
        "name": "element",
@@ -8966,6 +8685,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -9013,29 +8738,29 @@
       {
        "name": "opening",
        "kind": "method",
-       "signature": "(model:BimDocument, buildingId:String, storey:Element, wall:Element, w:Wall, o:Opening, types:Map<String, Definition>):InstanceElement",
+       "signature": "(cad:Document, buildingId:String, storey:Element, wall:Element, w:Wall, o:Opening, types:Map<String, Definition>):InstanceElement",
        "static": true
       },
       {
        "name": "hostedBlueprint",
        "kind": "method",
-       "signature": "(model:BimDocument, buildingId:String, storey:Element, wall:Element, along:Float, sill:Float, id:String, label:String, blueprint:Blueprint, types:Map<String, Definition>):Result<InstanceElement, String>",
+       "signature": "(cad:Document, buildingId:String, storey:Element, wall:Element, along:Float, sill:Float, id:String, label:String, blueprint:Blueprint, types:Map<String, Definition>, ?spec:Opening):Result<InstanceElement, String>",
        "static": true,
        "doc": "Compile and host an ADR-006 opening `Blueprint` (`WindowBlueprint` or `DoorBlueprint`)\nonto `wall` via `BlueprintCompiler`, preserving wall boolean cuts and IFC GUID parity."
       },
       {
        "name": "hostedOpeningBlueprint",
        "kind": "method",
-       "signature": "(model:BimDocument, buildingId:String, storey:Element, wall:Element, wallDepth:Float, along:Float, o:Opening, types:Map<String, Definition>, ?wallFace:String):Result<InstanceElement, String>",
+       "signature": "(cad:Document, buildingId:String, storey:Element, wall:Element, wallDepth:Float, along:Float, o:Opening, types:Map<String, Definition>, ?wallFace:String):Result<InstanceElement, String>",
        "static": true,
        "doc": "Bridge a `bimkit.core.Opening` through `OpeningBlueprint` + `BlueprintCompiler` and host it on `wall`."
       },
       {
        "name": "build",
        "kind": "method",
-       "signature": "(snapshot:Building):BimDocument",
+       "signature": "(snapshot:Building):Document",
        "static": true,
-       "doc": "Caller owns the returned document. A failed candidate is closed before propagation."
+       "doc": "Caller owns the returned CadKit document. A failed candidate is closed before propagation."
       }
      ]
     },
@@ -9043,7 +8768,7 @@
      "name": "OpeningDefinition",
      "kind": "class",
      "file": "aec/bimkit/geometry/src/OpeningDefinition.hx",
-     "doc": "Hosted joinery. The rectangular wall cutter is independent of the frame and infill.",
+     "doc": "Hosted opening 3D solids compiled exclusively through ADR-006 `BlueprintCompiler`.",
      "fields": [
       {
        "name": "compileBlueprint",
@@ -9053,9 +8778,16 @@
        "doc": "Compile an ADR-006 opening `Blueprint` (`archkit.window` or `archkit.door`) into a CadKit\n`CompiledBlueprint` via `BlueprintCompiler`, verifying solid geometry and wall-opening port."
       },
       {
+       "name": "fromOpening",
+       "kind": "method",
+       "signature": "(document:Document, name:String, opening:Opening, wallDepth:Float, ?wallFace:String):Result<Definition, String>",
+       "static": true,
+       "doc": "Bridge a `bimkit.core.Opening` through `OpeningBlueprint` + `BlueprintCompiler` and install a\nBIM-hostable CadKit `Definition`."
+      },
+      {
        "name": "fromBlueprint",
        "kind": "method",
-       "signature": "(document:Document, name:String, blueprint:Blueprint):Result<Definition, String>",
+       "signature": "(document:Document, name:String, blueprint:Blueprint, ?spec:Opening):Result<Definition, String>",
        "static": true,
        "doc": "Compile an ADR-006 opening `Blueprint` via `BlueprintCompiler` and install a reusable,\nBIM-hostable CadKit `Definition` with both `\"body\"` geometry and `\"opening\"` wall-cut tool."
       },
@@ -9065,12 +8797,6 @@
        "signature": "(blueprint:Blueprint):Bool",
        "static": true,
        "doc": "Whether an evaluated opening `Blueprint` represents a door (`IfcDoor` / `archkit.door`)."
-      },
-      {
-       "name": "create",
-       "kind": "method",
-       "signature": "(document:Document, name:String, o:Opening, wall:Float):Definition",
-       "static": true
       }
      ]
     }

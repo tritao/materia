@@ -126,77 +126,6 @@
      ]
     },
     {
-     "name": "AllowanceComparison",
-     "kind": "class",
-     "file": "aec/deliverykit/src/HousingSupplies.hx",
-     "fields": [
-      {
-       "name": "supply",
-       "kind": "var",
-       "signature": ":PartSupply",
-       "final": true
-      },
-      {
-       "name": "quantity",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "unit",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "allowance",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "labour",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "sundries",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "contracted",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "local",
-       "kind": "var",
-       "signature": ":MarketCost",
-       "final": true
-      },
-      {
-       "name": "imported",
-       "kind": "var",
-       "signature": ":MarketCost",
-       "final": true
-      },
-      {
-       "name": "materials",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(supply:PartSupply, quantity:Float, unit:String, allowance:Float, labour:Float, sundries:Float, contracted:Float, local:MarketCost, imported:MarketCost)"
-      }
-     ]
-    },
-    {
      "name": "BlueprintBomBridge",
      "kind": "class",
      "file": "aec/deliverykit/src/BlueprintBomBridge.hx",
@@ -426,6 +355,11 @@
        "name": "valid",
        "kind": "method",
        "signature": "():Bool"
+      },
+      {
+       "name": "toSheetSpec",
+       "kind": "method",
+       "signature": "():SheetOrderSpec"
       },
       {
        "name": "standardPlasterboard",
@@ -728,6 +662,12 @@
        "name": "floorAreaM2",
        "kind": "var",
        "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "supplyBudget",
+       "kind": "var",
+       "signature": ":SupplyBudget",
        "final": true
       },
       {
@@ -1881,7 +1821,7 @@
        "kind": "method",
        "signature": "():ComponentRegistry",
        "static": true,
-       "doc": "Fresh scoped registry populated with all standard AEC component descriptors."
+       "doc": "Fresh scoped registry populated with all standard AEC and cabinetry component descriptors."
       },
       {
        "name": "pinsFromPlan",
@@ -2038,38 +1978,6 @@
        "kind": "method",
        "signature": "(installPerM2:Float = 14.0, tapeAndJointPerM2:Float = 6.0, paintPerM2:Float = 8.0)",
        "doc": "Configurable labour rates in euros per net m² (ex-VAT) for wall-lining installation and finishing."
-      }
-     ]
-    },
-    {
-     "name": "MarketCost",
-     "kind": "class",
-     "file": "aec/deliverykit/src/HousingSupplies.hx",
-     "doc": "Material cost of one part from one market. `total` leaves out the `missing` items.",
-     "fields": [
-      {
-       "name": "total",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "missing",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "final": true
-      },
-      {
-       "name": "old",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(total:Float, missing:Array<String>, old:Bool)",
-       "doc": "Material cost of one part from one market. `total` leaves out the `missing` items."
       }
      ]
     },

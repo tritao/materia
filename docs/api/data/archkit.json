@@ -149,13 +149,6 @@
        "final": true
       },
       {
-       "name": "KITCHEN_CABINET",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
        "name": "SERVICE_FRAME",
        "kind": "var",
        "signature": ":String",
@@ -452,7 +445,7 @@
       {
        "name": "customize",
        "kind": "method",
-       "signature": "(plan:Plan, id:String):Result<Plan, String>",
+       "signature": "(plan:Plan, id:String, ?framing:FramingExtension):Result<Plan, String>",
        "static": true,
        "doc": "Expand a stock wall in one transaction so shared wall links stay intact."
       },
@@ -1856,7 +1849,7 @@
       {
        "name": "add",
        "kind": "method",
-       "signature": "(level:Storey, spec:CeilingInput):Result<Void, String>",
+       "signature": "(level:Storey, spec:CeilingInput, ?framing:FramingExtension):Result<Void, String>",
        "static": true
       }
      ]
@@ -2184,7 +2177,7 @@
       {
        "name": "resolve",
        "kind": "method",
-       "signature": "(building:Building, input:BuildingInput):Result<Array<PlacedComponent>, String>",
+       "signature": "(building:Building, input:BuildingInput, ?registry:ComponentRegistry):Result<Array<PlacedComponent>, String>",
        "static": true
       }
      ]
@@ -4401,7 +4394,7 @@
     {
      "name": "FloorProfileSpec",
      "kind": "class",
-     "file": "aec/archkit/src/FramingHooks.hx",
+     "file": "aec/archkit/src/FramingExtension.hx",
      "doc": "Nominal web and flange dimensions of a steel floor or ceiling framing profile in millimetres.",
      "fields": [
       {
@@ -4530,10 +4523,62 @@
      ]
     },
     {
+     "name": "FramingDefaults",
+     "kind": "class",
+     "file": "aec/archkit/src/FramingExtension.hx",
+     "doc": "Pure stateless defaults used when `archkit` runs without an explicit `FramingExtension`.",
+     "fields": [
+      {
+       "name": "STEEL_CONTRIBUTION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "CUSTOM_STEEL_ASSEMBLY",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "isLatticePattern",
+       "kind": "method",
+       "signature": "(name:String, ?framing:FramingExtension):Bool",
+       "static": true
+      },
+      {
+       "name": "floorProfile",
+       "kind": "method",
+       "signature": "(name:String, ?framing:FramingExtension):Null<FloorProfileSpec>",
+       "static": true
+      },
+      {
+       "name": "floorBaseMinDepth",
+       "kind": "method",
+       "signature": "(?framing:FramingExtension):Float",
+       "static": true
+      },
+      {
+       "name": "floorAnchorClearance",
+       "kind": "method",
+       "signature": "(?framing:FramingExtension):Float",
+       "static": true
+      },
+      {
+       "name": "eaveBearingClearance",
+       "kind": "method",
+       "signature": "(?framing:FramingExtension):Float",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "FramingExtension",
      "kind": "interface",
-     "file": "aec/archkit/src/FramingHooks.hx",
-     "doc": "Optional structural framing rules, validations, clash geometry, and workshop frame drawings\nsupplied by higher-layer structural authoring packages.",
+     "file": "aec/archkit/src/FramingExtension.hx",
+     "doc": "Optional structural framing rules, validations, clash geometry, and workshop frame drawings\npassed explicitly by higher-layer structural authoring packages.",
      "fields": [
       {
        "name": "isLatticePattern",
@@ -4629,70 +4674,6 @@
        "name": "routeMepIntent",
        "kind": "method",
        "signature": "(plan:Plan):Result<Array<ServiceRunSpec>, String>"
-      }
-     ]
-    },
-    {
-     "name": "FramingHooks",
-     "kind": "class",
-     "file": "aec/archkit/src/FramingHooks.hx",
-     "doc": "Process-wide hook point through which a framing-aware authoring layer registers structural checks.",
-     "fields": [
-      {
-       "name": "STEEL_CONTRIBUTION",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "CUSTOM_STEEL_ASSEMBLY",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "register",
-       "kind": "method",
-       "signature": "(extension:FramingExtension):Void",
-       "static": true
-      },
-      {
-       "name": "current",
-       "kind": "method",
-       "signature": "():Null<FramingExtension>",
-       "static": true
-      },
-      {
-       "name": "isLatticePattern",
-       "kind": "method",
-       "signature": "(name:String):Bool",
-       "static": true
-      },
-      {
-       "name": "floorProfile",
-       "kind": "method",
-       "signature": "(name:String):Null<FloorProfileSpec>",
-       "static": true
-      },
-      {
-       "name": "floorBaseMinDepth",
-       "kind": "method",
-       "signature": "():Float",
-       "static": true
-      },
-      {
-       "name": "floorAnchorClearance",
-       "kind": "method",
-       "signature": "():Float",
-       "static": true
-      },
-      {
-       "name": "eaveBearingClearance",
-       "kind": "method",
-       "signature": "():Float",
-       "static": true
       }
      ]
     },
@@ -5100,97 +5081,6 @@
        "kind": "method",
        "signature": "(kind:String = \"indoor\", capacityBtu:Int = 9000, width:Float = 800.0, height:Float = 295.0, depth:Float = 215.0, mountingHeight:Float = 2200.0, finish:String = \"white\")",
        "doc": "Single-source parameter contract for the ADR-006 architectural HVAC split unit component."
-      }
-     ]
-    },
-    {
-     "name": "KitchenCabinetBlueprint",
-     "kind": "class",
-     "file": "aec/archkit/src/KitchenCabinetBlueprint.hx",
-     "doc": "Pure-data ADR-006 blueprint for base, sink, hob, tall, and wall kitchen cabinetry modules.",
-     "fields": [
-      {
-       "name": "ID",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "LABEL",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "VERSION",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "descriptor",
-       "kind": "method",
-       "signature": "():ComponentDescriptor",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "KitchenCabinetBlueprintParams",
-     "kind": "class",
-     "file": "aec/archkit/src/KitchenCabinetBlueprint.hx",
-     "doc": "Single-source parameter contract for the ADR-006 modular kitchen cabinet component.",
-     "fields": [
-      {
-       "name": "kind",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "width",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "depth",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "plinthHeight",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "doorStyle",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "facing",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(kind:String = \"base\", width:Float = 600.0, depth:Float = 600.0, height:Float = 720.0, plinthHeight:Float = 150.0, doorStyle:String = \"slab\", facing:String = \"south\")",
-       "doc": "Single-source parameter contract for the ADR-006 modular kitchen cabinet component."
       }
      ]
     },
@@ -7764,6 +7654,13 @@
        "final": true
       },
       {
+       "name": "framing",
+       "kind": "var",
+       "signature": ":Null<FramingExtension>",
+       "final": true,
+       "doc": "Optional explicit structural framing extension attached to this plan snapshot."
+      },
+      {
        "name": "building",
        "kind": "var",
        "signature": ":Building",
@@ -7893,22 +7790,28 @@
       {
        "name": "load",
        "kind": "method",
-       "signature": "(source:String):Result<Plan, String>",
+       "signature": "(source:String, ?framing:FramingExtension):Result<Plan, String>",
        "static": true
       },
       {
        "name": "loadWithImports",
        "kind": "method",
-       "signature": "(source:String, resolveImport:ImportResolver, sourcePath:String = \"\"):Result<Plan, String>",
+       "signature": "(source:String, resolveImport:ImportResolver, sourcePath:String = \"\", ?framing:FramingExtension):Result<Plan, String>",
        "static": true,
        "doc": "Load an HXON building source along with any `import`ed kit files supplied by `resolve`."
       },
       {
        "name": "loadFile",
        "kind": "method",
-       "signature": "(path:String):Result<Plan, String>",
+       "signature": "(path:String, ?framing:FramingExtension):Result<Plan, String>",
        "static": true,
        "doc": "Load an HXON building file from disk, resolving relative `import` directives against its directory."
+      },
+      {
+       "name": "withFraming",
+       "kind": "method",
+       "signature": "(nextFraming:Null<FramingExtension>):Result<Plan, String>",
+       "doc": "Re-resolves this plan with an explicit `FramingExtension` (or null for pure `archkit`)."
       },
       {
        "name": "identity",
@@ -7925,7 +7828,7 @@
       {
        "name": "resolve",
        "kind": "method",
-       "signature": "(binding:Binding<BuildingInput>, minIdSerial:Int = 0):Result<Plan, String>",
+       "signature": "(binding:Binding<BuildingInput>, minIdSerial:Int = 0, ?framing:FramingExtension):Result<Plan, String>",
        "static": true
       },
       {
@@ -10661,7 +10564,7 @@
      "name": "ServiceFrameBlueprint",
      "kind": "class",
      "file": "aec/archkit/src/ServiceFrameBlueprint.hx",
-     "doc": "Pure-data ADR-006 recursive `SubAssembly` blueprint for warehouse-prefabricated wet-wall\nservice frames. Composes steel frame structure metadata with child `SanitaryFixtureBlueprint`\nand `KitchenCabinetBlueprint` occurrences via `BlueprintBody.SubAssembly(children)`, exposing\nsite-connection manifold ports (`cold_main`, `hot_main`, `waste_stack`, `vent`) and aggregated\n`archkit.prefab` / `archkit.supply` facets.",
+     "doc": "Pure-data ADR-006 recursive `SubAssembly` blueprint for warehouse-prefabricated wet-wall\nservice frames. Composes steel frame structure metadata with child `SanitaryFixtureBlueprint`\nand `cabinetrykit.kitchen-cabinet` occurrences via `BlueprintBody.SubAssembly(children)`, exposing\nsite-connection manifold ports (`cold_main`, `hot_main`, `waste_stack`, `vent`) and aggregated\n`archkit.prefab` / `archkit.supply` facets.",
      "fields": [
       {
        "name": "ID",
@@ -10834,7 +10737,7 @@
       {
        "name": "resolve",
        "kind": "method",
-       "signature": "(plan:Plan):Result<Array<ServiceSegment>, String>",
+       "signature": "(plan:Plan, ?framing:FramingExtension):Result<Array<ServiceSegment>, String>",
        "static": true
       },
       {
@@ -10847,7 +10750,7 @@
       {
        "name": "routes",
        "kind": "method",
-       "signature": "(plan:Plan):Result<ServiceRoutes, String>",
+       "signature": "(plan:Plan, ?framing:FramingExtension):Result<ServiceRoutes, String>",
        "static": true,
        "doc": "The runs with every point, also the ones that no run uses yet."
       },
@@ -10861,14 +10764,14 @@
       {
        "name": "segments",
        "kind": "method",
-       "signature": "(plan:Plan):Array<ServiceSegment>",
+       "signature": "(plan:Plan, ?framing:FramingExtension):Array<ServiceSegment>",
        "static": true,
        "doc": "The segments of a plan already accepted by `resolve`, so a failure here is a bug."
       },
       {
        "name": "csv",
        "kind": "method",
-       "signature": "(plan:Plan):String",
+       "signature": "(plan:Plan, ?framing:FramingExtension):String",
        "static": true
       }
      ]
@@ -11130,14 +11033,14 @@
       {
        "name": "clashes",
        "kind": "method",
-       "signature": "(plan:Plan):Result<Array<ServiceClash>, String>",
+       "signature": "(plan:Plan, ?framing:FramingExtension):Result<Array<ServiceClash>, String>",
        "static": true,
        "doc": "Where a service runs into steel, a raft anchor, a beam, a column, a door or window, a roof panel or its edge, a board or cabinet, the space over a hatch or another run, and where a box meets wall steel. Runs may meet at a shared point."
       },
       {
        "name": "clashCsv",
        "kind": "method",
-       "signature": "(plan:Plan):Result<String, String>",
+       "signature": "(plan:Plan, ?framing:FramingExtension):Result<String, String>",
        "static": true
       }
      ]
@@ -11213,7 +11116,7 @@
     {
      "name": "ServiceRunSpec",
      "kind": "class",
-     "file": "aec/archkit/src/FramingHooks.hx",
+     "file": "aec/archkit/src/FramingExtension.hx",
      "doc": "Derived MEP conduit or pipe run with resolved 3D vertices returned by `FramingExtension.routeMepIntent`.",
      "fields": [
       {
@@ -11662,7 +11565,7 @@
       {
        "name": "compose",
        "kind": "method",
-       "signature": "(plan:Plan, id:String, ?block:TitleBlock):Result<Sheet, String>",
+       "signature": "(plan:Plan, id:String, ?block:TitleBlock, ?framing:FramingExtension):Result<Sheet, String>",
        "static": true
       }
      ]
@@ -12134,7 +12037,7 @@
       {
        "name": "validate",
        "kind": "method",
-       "signature": "(assembly:Assembly):Result<Void, String>"
+       "signature": "(assembly:Assembly, ?framing:FramingExtension):Result<Void, String>"
       },
       {
        "name": "inherit",
@@ -13503,7 +13406,7 @@
       {
        "name": "join",
        "kind": "method",
-       "signature": "(plan:Plan, first:String, second:String):Result<Plan, String>",
+       "signature": "(plan:Plan, first:String, second:String, ?framing:FramingExtension):Result<Plan, String>",
        "static": true
       }
      ]

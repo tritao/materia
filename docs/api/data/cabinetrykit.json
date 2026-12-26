@@ -98,6 +98,97 @@
        "signature": "(component:WallComponent, length:Float, width:Float, thickness:Float, material:String, cabinet:Int)"
       }
      ]
+    },
+    {
+     "name": "KitchenCabinetBlueprint",
+     "kind": "class",
+     "file": "aec/cabinetrykit/src/KitchenCabinetBlueprint.hx",
+     "doc": "Pure-data ADR-006 blueprint for base, sink, hob, tall, and wall kitchen cabinetry modules.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "LABEL",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "VERSION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "descriptor",
+       "kind": "method",
+       "signature": "():ComponentDescriptor",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "KitchenCabinetBlueprintParams",
+     "kind": "class",
+     "file": "aec/cabinetrykit/src/KitchenCabinetBlueprint.hx",
+     "doc": "Single-source parameter contract for the ADR-006 modular kitchen cabinet component.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "plinthHeight",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "doorStyle",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "facing",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:String = \"base\", width:Float = 600.0, depth:Float = 600.0, height:Float = 720.0, plinthHeight:Float = 150.0, doorStyle:String = \"slab\", facing:String = \"south\")",
+       "doc": "Single-source parameter contract for the ADR-006 modular kitchen cabinet component."
+      }
+     ]
     }
    ]
   }

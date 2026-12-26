@@ -60,6 +60,423 @@
      ]
     },
     {
+     "name": "AllowanceComparison",
+     "kind": "class",
+     "file": "core/supplykit/src/SupplyBudget.hx",
+     "doc": "Comparison of one budgeted allowance (split into labour, sundries, and materials) against market offers.",
+     "fields": [
+      {
+       "name": "supply",
+       "kind": "var",
+       "signature": ":PartSupply",
+       "final": true
+      },
+      {
+       "name": "quantity",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "unit",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "allowance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "labour",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sundries",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "contracted",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "local",
+       "kind": "var",
+       "signature": ":MarketCost",
+       "final": true
+      },
+      {
+       "name": "imported",
+       "kind": "var",
+       "signature": ":MarketCost",
+       "final": true
+      },
+      {
+       "name": "materials",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(supply:PartSupply, quantity:Float, unit:String, allowance:Float, labour:Float, sundries:Float, contracted:Float, local:MarketCost, imported:MarketCost)",
+       "doc": "Comparison of one budgeted allowance (split into labour, sundries, and materials) against market offers."
+      }
+     ]
+    },
+    {
+     "name": "AllowanceTarget",
+     "kind": "class",
+     "file": "core/supplykit/src/SupplyBudget.hx",
+     "doc": "Target budget allowance line against which a `SupplyPlan` part is compared.",
+     "fields": [
+      {
+       "name": "quantity",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "unit",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "rate",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "allowance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(quantity:Float, unit:String, rate:Float, allowance:Float)",
+       "doc": "Target budget allowance line against which a `SupplyPlan` part is compared."
+      }
+     ]
+    },
+    {
+     "name": "BudgetCategoryRollup",
+     "kind": "class",
+     "file": "core/supplykit/src/SupplyBudget.hx",
+     "doc": "Per-category rollup inside a `SupplyBudget`.",
+     "fields": [
+      {
+       "name": "category",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "title",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "lineCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "materialsExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "materialsVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "materialsIncVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "labourExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "labourVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "labourIncVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sundriesExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sundriesVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sundriesIncVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalIncVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(category:String, title:String, lineCount:Int, materialsExVat:Float, materialsVat:Float, materialsIncVat:Float, labourExVat:Float, labourVat:Float, labourIncVat:Float, sundriesExVat:Float, sundriesVat:Float, sundriesIncVat:Float, totalExVat:Float, totalIncVat:Float)",
+       "doc": "Per-category rollup inside a `SupplyBudget`."
+      }
+     ]
+    },
+    {
+     "name": "BudgetLine",
+     "kind": "class",
+     "file": "core/supplykit/src/SupplyBudget.hx",
+     "doc": "One priced budget line item carrying net vs ordered quantities, waste %, materials, labour, and sundries.",
+     "fields": [
+      {
+       "name": "category",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "unit",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "netQuantity",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "orderedQuantity",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "wastePercent",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "basis",
+       "kind": "var",
+       "signature": ":QuantityBasis",
+       "final": true
+      },
+      {
+       "name": "materialRateExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "labourRateExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sundriesRateExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "materialsExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "materialsVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "materialsIncVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "labourExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "labourVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "labourIncVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sundriesExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sundriesVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sundriesIncVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalIncVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "supplyLine",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(category:String, id:String, label:String, unit:String, netQuantity:Float, orderedQuantity:Float, wastePercent:Float, basis:QuantityBasis, materialRateExVat:Float, labourRateExVat:Float, sundriesRateExVat:Float, materialsExVat:Float, materialsVat:Float, materialsIncVat:Float, labourExVat:Float, labourVat:Float, labourIncVat:Float, sundriesExVat:Float, sundriesVat:Float, sundriesIncVat:Float, totalExVat:Float, totalIncVat:Float, supplyLine:String)",
+       "doc": "One priced budget line item carrying net vs ordered quantities, waste %, materials, labour, and sundries."
+      }
+     ]
+    },
+    {
+     "name": "CatalogOfferMatch",
+     "kind": "class",
+     "file": "core/supplykit/src/SupplyBudget.hx",
+     "doc": "Best usable catalog offer resolved for one product and required quantity.",
+     "fields": [
+      {
+       "name": "product",
+       "kind": "var",
+       "signature": ":ProductInput",
+       "final": true
+      },
+      {
+       "name": "offer",
+       "kind": "var",
+       "signature": ":OfferInput",
+       "final": true
+      },
+      {
+       "name": "supplier",
+       "kind": "var",
+       "signature": ":SupplierInput",
+       "final": true
+      },
+      {
+       "name": "delivered",
+       "kind": "var",
+       "signature": ":DeliveredOffer",
+       "final": true
+      },
+      {
+       "name": "vat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "perEuro",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "old",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(product:ProductInput, offer:OfferInput, supplier:SupplierInput, delivered:DeliveredOffer, vat:Float, perEuro:Float, old:Bool)",
+       "doc": "Best usable catalog offer resolved for one product and required quantity."
+      }
+     ]
+    },
+    {
      "name": "CategoryInput",
      "kind": "class",
      "file": "core/supplykit/src/SupplyCatalog.hx",
@@ -260,6 +677,38 @@
        "kind": "method",
        "signature": "(item:SupplyItemInput, need:Float, supply:ProductSupply, alternatives:Array<ProductSupply>, cover:Float)",
        "doc": "One item of the general bill of materials with the quantity this design needs."
+      }
+     ]
+    },
+    {
+     "name": "MarketCost",
+     "kind": "class",
+     "file": "core/supplykit/src/SupplyBudget.hx",
+     "doc": "Material cost of one supply part from one market. `total` leaves out `missing` items.",
+     "fields": [
+      {
+       "name": "total",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "missing",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "old",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(total:Float, missing:Array<String>, old:Bool)",
+       "doc": "Material cost of one supply part from one market. `total` leaves out `missing` items."
       }
      ]
     },
@@ -643,8 +1092,8 @@
       {
        "name": "merge",
        "kind": "method",
-       "signature": "(other:QuantityAccount, prefix:String = \"\"):Result<Void, String>",
-       "doc": "Merges every item from `other` into this account, optionally under `prefix`, preserving uniqueness and owner rules."
+       "signature": "(other:QuantityAccount, prefix:String = \"\", linePrefix:String = \"\"):Result<Void, String>",
+       "doc": "Merges every item from `other` into this account, optionally scoping physical paths under `prefix`\nand supply line IDs under `linePrefix`, preserving uniqueness, owner links, and loss-allowance targets."
       },
       {
        "name": "csv",
@@ -689,6 +1138,206 @@
        "signature": "(raw:String):Null<QuantityBasis>",
        "static": true,
        "doc": "The case whose code is `raw`, or null when no case has it."
+      }
+     ]
+    },
+    {
+     "name": "SheetOrderQuote",
+     "kind": "class",
+     "file": "core/supplykit/src/SupplyBudget.hx",
+     "doc": "Computed whole-pack / whole-sheet order with waste and VAT totals.",
+     "fields": [
+      {
+       "name": "productId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "productName",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "offerName",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "supplierName",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "widthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "lengthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sheetAreaM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "packSheets",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "orderedPacks",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "orderedSheets",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "orderedAreaM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "wasteAreaM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "wastePercent",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "materialsExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "materialsVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "materialsIncVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(productId:String, productName:String, offerName:String, supplierName:String, widthMm:Float, lengthMm:Float, sheetAreaM2:Float, packSheets:Int, orderedPacks:Int, orderedSheets:Int, orderedAreaM2:Float, wasteAreaM2:Float, wastePercent:Float, materialsExVat:Float, materialsVat:Float, materialsIncVat:Float)",
+       "doc": "Computed whole-pack / whole-sheet order with waste and VAT totals."
+      }
+     ]
+    },
+    {
+     "name": "SheetOrderSpec",
+     "kind": "class",
+     "file": "core/supplykit/src/SupplyBudget.hx",
+     "doc": "Explicit sheet/board offer specification used when pricing sheet goods outside a `SupplyCatalog`.",
+     "fields": [
+      {
+       "name": "productId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "productName",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "offerName",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "supplierName",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "widthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "lengthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "packSheets",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "packPriceExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "vatPercent",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "freightExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "minimumPacks",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "sheetAreaM2",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "valid",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(productId:String, productName:String, offerName:String, supplierName:String, widthMm:Float, lengthMm:Float, packSheets:Int = 1, packPriceExVat:Float, vatPercent:Float = 23.0, freightExVat:Float = 0.0, minimumPacks:Int = 1)",
+       "doc": "Explicit sheet/board offer specification used when pricing sheet goods outside a `SupplyCatalog`."
       }
      ]
     },
@@ -953,6 +1602,266 @@
        "name": "new",
        "kind": "method",
        "signature": "(header:BlockHeader, country:String, site:String, sells:String, contact:String, note:String)"
+      }
+     ]
+    },
+    {
+     "name": "SupplyBudget",
+     "kind": "class",
+     "file": "core/supplykit/src/SupplyBudget.hx",
+     "doc": "Reconciled, domain-agnostic budget rollup combining materials, waste, labour, sundries, VAT,\nand a verified `QuantityAccount`.",
+     "fields": [
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "option",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "lines",
+       "kind": "var",
+       "signature": ":ReadonlyArray<BudgetLine>",
+       "final": true
+      },
+      {
+       "name": "byCategory",
+       "kind": "var",
+       "signature": ":ReadonlyArray<BudgetCategoryRollup>",
+       "final": true
+      },
+      {
+       "name": "account",
+       "kind": "var",
+       "signature": ":QuantityAccount",
+       "final": true
+      },
+      {
+       "name": "totalMaterialsExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalMaterialsVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalMaterialsIncVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalLabourExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalLabourVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalLabourIncVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalSundriesExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalSundriesVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalSundriesIncVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "grandTotalExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "grandTotalIncVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "category",
+       "kind": "method",
+       "signature": "(key:String):Null<BudgetCategoryRollup>"
+      },
+      {
+       "name": "csv",
+       "kind": "method",
+       "signature": "(grandTotalLabel:String = \"\"):String",
+       "doc": "Renders a deterministic CSV breakdown of all lines, category rollups, and grand total."
+      },
+      {
+       "name": "summary",
+       "kind": "method",
+       "signature": "(title:String, subtitle:String = \"\"):String",
+       "doc": "Renders a human-readable Markdown summary of categories, line items, and totals."
+      },
+      {
+       "name": "bestCatalogOffer",
+       "kind": "method",
+       "signature": "(catalog:SupplyCatalog, product:ProductInput, need:Float, date:DateTime, sheetsOnly:Bool = false, rejectFutureDate:Bool = true):Result<Null<CatalogOfferMatch>, String>",
+       "static": true,
+       "doc": "Selects the best usable delivered offer for `product` at `need` on `date`.\nCurrent prices win over old ones, then the lowest delivered unit price wins."
+      },
+      {
+       "name": "orderSheets",
+       "kind": "method",
+       "signature": "(spec:SheetOrderSpec, netAreaM2:Float, cutWastePercent:Float):SheetOrderQuote",
+       "static": true,
+       "doc": "Computes whole-pack and whole-sheet quantities, waste %, and VAT totals from an explicit `SheetOrderSpec`."
+      },
+      {
+       "name": "orderCatalogSheets",
+       "kind": "method",
+       "signature": "(match:CatalogOfferMatch, netAreaM2:Float, cutWastePercent:Float):SheetOrderQuote",
+       "static": true,
+       "doc": "Computes whole-pack and whole-sheet quantities, waste %, and delivered VAT totals from a catalog match."
+      },
+      {
+       "name": "compareAllowances",
+       "kind": "method",
+       "signature": "(plan:SupplyPlan, lookup:(String) -> Null<AllowanceTarget>):Result<Array<AllowanceComparison>, String>",
+       "static": true,
+       "doc": "Compares every costed part in `plan` against budget allowances supplied by `lookup`."
+      },
+      {
+       "name": "marketCost",
+       "kind": "method",
+       "signature": "(row:PartSupply, local:Bool):MarketCost",
+       "static": true,
+       "doc": "Computes the local or imported market material cost for one supply part."
+      },
+      {
+       "name": "renderAllowances",
+       "kind": "method",
+       "signature": "(plan:SupplyPlan, rows:Array<AllowanceComparison>):String",
+       "static": true,
+       "doc": "Renders a Markdown comparison table of budgeted allowances vs local and imported market offers."
+      },
+      {
+       "name": "money",
+       "kind": "method",
+       "signature": "(n:Float):Float",
+       "static": true
+      },
+      {
+       "name": "round2",
+       "kind": "method",
+       "signature": "(n:Float):Float",
+       "static": true
+      },
+      {
+       "name": "round3",
+       "kind": "method",
+       "signature": "(n:Float):Float",
+       "static": true
+      },
+      {
+       "name": "round6",
+       "kind": "method",
+       "signature": "(n:Float):Float",
+       "static": true
+      },
+      {
+       "name": "slug",
+       "kind": "method",
+       "signature": "(text:String, fallback:String = \"item\"):String",
+       "static": true
+      },
+      {
+       "name": "csvField",
+       "kind": "method",
+       "signature": "(text:String):String",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "SupplyBudgetBuilder",
+     "kind": "class",
+     "file": "core/supplykit/src/SupplyBudget.hx",
+     "doc": "Domain-agnostic builder that accumulates materials, waste, explicit labour, sundries, and VAT\nlines alongside a single verified `QuantityAccount`. Shared by AEC buildings/sites and non-AEC\nworkshops or machines.",
+     "fields": [
+      {
+       "name": "lines",
+       "kind": "var",
+       "signature": ":Array<BudgetLine>",
+       "final": true
+      },
+      {
+       "name": "account",
+       "kind": "var",
+       "signature": ":QuantityAccount",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(revision:String = \"\", option:String = \"default\")"
+      },
+      {
+       "name": "addOrderedLine",
+       "kind": "method",
+       "signature": "(category:String, id:String, label:String, unit:String, netQuantity:Float, orderedQuantity:Float, materialRateExVat:Float, labourRateExVat:Float, vatPercent:Float, supplyLine:String, orderedPath:String, netPath:String, labourPath:String, sundriesRateExVat:Float = 0.0, sundriesPath:String = \"\"):Result<BudgetLine, String>",
+       "doc": "Adds a line priced on an `Ordered` material quantity (with waste %) and `Net` labour/sundries,\nrecording ordered supply, included net geometry, and labour entries in `account`."
+      },
+      {
+       "name": "addDirectLine",
+       "kind": "method",
+       "signature": "(category:String, id:String, label:String, unit:String, quantity:Float, basis:QuantityBasis, materialRateExVat:Float, materialsExVat:Float, materialsVat:Float, materialsIncVat:Float, labourRateExVat:Float, vatPercent:Float, supplyLine:String, itemPath:String, labourPath:String, labourLabel:String = \"\", sundriesRateExVat:Float = 0.0):Result<BudgetLine, String>",
+       "doc": "Adds a line with explicit material totals (e.g. from a catalog `DeliveredOffer` or direct unit rate)\nand labour/sundries on a `Net` or `Lot` basis, recording material and labour entries in `account`."
+      },
+      {
+       "name": "addPrecomputedLine",
+       "kind": "method",
+       "signature": "(line:BudgetLine):Void",
+       "doc": "Appends an already-priced line (such as a merged sub-budget line) without touching `account`."
+      },
+      {
+       "name": "addLossAllowance",
+       "kind": "method",
+       "signature": "(path:String, label:String, quantity:Float, unit:String, supplyLine:String, appliesTo:String):Result<Void, String>",
+       "doc": "Records a percentage stock-loss allowance in `account` (rejected by `verify` if targeting `Ordered`/`Lot`)."
+      },
+      {
+       "name": "mergeAccount",
+       "kind": "method",
+       "signature": "(other:QuantityAccount, prefix:String = \"\", linePrefix:String = \"\"):Result<Void, String>",
+       "doc": "Merges a child `QuantityAccount` into this budget's account."
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(categoryOrder:Array<String>, categoryTitles:Map<String, String>):Result<SupplyBudget, String>",
+       "doc": "Verifies `account` and produces an immutable `SupplyBudget` rolled up in `categoryOrder`."
       }
      ]
     },

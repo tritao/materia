@@ -7812,13 +7812,14 @@
      "implements": [
       "FramingExtension"
      ],
-     "doc": "Structural framing implementation of `archkit.FramingExtension`, registered automatically when\n`framingkit.authoring` is linked.",
+     "doc": "Explicit structural framing implementation of `archkit.FramingExtension`.",
      "fields": [
       {
-       "name": "register",
+       "name": "extension",
        "kind": "method",
-       "signature": "():Void",
-       "static": true
+       "signature": "():FramingExtension",
+       "static": true,
+       "doc": "Returns the stateless structural framing extension to pass explicitly to `archkit` entrypoints."
       },
       {
        "name": "new",
@@ -7919,6 +7920,100 @@
        "name": "routeMepIntent",
        "kind": "method",
        "signature": "(plan:Plan):Result<Array<ServiceRunSpec>, String>"
+      }
+     ]
+    },
+    {
+     "name": "FramingPipeline",
+     "kind": "class",
+     "file": "aec/framingkit/authoring/src/FramingPipeline.hx",
+     "doc": "Explicit pipeline composition for framing-aware AEC authoring (`Building → Framing → MepRouter`):\npasses `FramingAuthoring.extension()` explicitly instead of relying on process-wide global hooks.",
+     "fields": [
+      {
+       "name": "extension",
+       "kind": "method",
+       "signature": "():FramingExtension",
+       "static": true,
+       "doc": "Returns the explicit structural framing extension."
+      },
+      {
+       "name": "load",
+       "kind": "method",
+       "signature": "(source:String):Result<Plan, String>",
+       "static": true,
+       "doc": "Loads and validates an HXON building source with structural framing enabled."
+      },
+      {
+       "name": "loadWithImports",
+       "kind": "method",
+       "signature": "(source:String, resolveImport:ImportResolver, sourcePath:String = \"\"):Result<Plan, String>",
+       "static": true,
+       "doc": "Loads an HXON building source with `import` resolution and structural framing enabled."
+      },
+      {
+       "name": "loadFile",
+       "kind": "method",
+       "signature": "(path:String):Result<Plan, String>",
+       "static": true,
+       "doc": "Loads an HXON building file from disk with structural framing enabled."
+      },
+      {
+       "name": "resolve",
+       "kind": "method",
+       "signature": "(binding:Binding<BuildingInput>, minIdSerial:Int = 0):Result<Plan, String>",
+       "static": true,
+       "doc": "Resolves an already-bound `BuildingInput` with structural framing enabled."
+      },
+      {
+       "name": "attach",
+       "kind": "method",
+       "signature": "(plan:Plan):Result<Plan, String>",
+       "static": true,
+       "doc": "Ensures a pure `archkit` `Plan` is re-validated with `FramingAuthoring.extension()`."
+      },
+      {
+       "name": "run",
+       "kind": "method",
+       "signature": "(plan:Plan):Result<FramingPipelineResult, String>",
+       "static": true,
+       "doc": "Executes the explicit staged pipeline: `Building → ResolvedFraming → ServiceLayout/MepRouter → ServiceReview`."
+      }
+     ]
+    },
+    {
+     "name": "FramingPipelineResult",
+     "kind": "class",
+     "file": "aec/framingkit/authoring/src/FramingPipeline.hx",
+     "doc": "Output of running the explicit `Building → Framing → MepRouter → Clashes` pipeline stages.",
+     "fields": [
+      {
+       "name": "plan",
+       "kind": "var",
+       "signature": ":Plan",
+       "final": true
+      },
+      {
+       "name": "framing",
+       "kind": "var",
+       "signature": ":ResolvedFraming",
+       "final": true
+      },
+      {
+       "name": "routes",
+       "kind": "var",
+       "signature": ":ServiceRoutes",
+       "final": true
+      },
+      {
+       "name": "clashes",
+       "kind": "var",
+       "signature": ":Array<ServiceClash>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(plan:Plan, framing:ResolvedFraming, routes:ServiceRoutes, clashes:Array<ServiceClash>)"
       }
      ]
     },
