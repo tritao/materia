@@ -127,19 +127,27 @@ class KitLockfile {
   public static function defaultRegistry():ComponentRegistry return AecComponentRegistry.create();
 
   /**
-   * Evaluates every standard modelled AEC component in `plan` through `registry` as deterministic
+   * Evaluates every modelled AEC component in `plan` through `registry` as deterministic
    * `KitBlueprintPin`s: windows, doors, electrical/ITED cabinets, HVAC indoor/outdoor units,
-   * sanitary fixtures, kitchen cabinets, and prefabricated water service frames.
+   * sanitary fixtures, kitchen cabinets, prefabricated water service frames, and explicit
+   * ADR-006 `plan.components` entries authored via `use`/`component` blocks.
    */
   public static function pinsFromPlan(plan:Plan, ?registry:ComponentRegistry):Result<Array<KitBlueprintPin>, String> {
     final reg = registry ?? defaultRegistry();
     final pins:Array<KitBlueprintPin> = [];
+    final seenPinIds = new Map<String, Bool>();
 
     final wallDepthById = new Map<String, Float>();
     final storeyElevationById = new Map<String, Int>();
     for (storey in plan.building.storeys) {
       storeyElevationById.set(storey.id, storey.elevation);
       for (wall in storey.walls) wallDepthById.set(wall.id, wall.assembly.thickness);
+    }
+
+    function addPin(pin:KitBlueprintPin):Void {
+      if (seenPinIds.exists(pin.id)) return;
+      seenPinIds.set(pin.id, true);
+      pins.push(pin);
     }
 
     function buildPin(pinId:String, componentId:String, inputs:Map<String, Value>,
@@ -162,7 +170,7 @@ class KitLockfile {
           final compId = try OpeningBlueprint.componentId(opening);
           final inputs = try OpeningBlueprint.inputsFor(opening);
           final host = OpeningBlueprint.hostFor(wall.assembly.thickness, wall.length, storey.clearHeight, wallFace);
-          pins.push(try buildPin('${storey.id}/${wall.id}/${opening.id}', compId, inputs, host));
+          addPin(try buildPin('${storey.id}/${wall.id}/${opening.id}', compId, inputs, host));
         }
       }
       for (polygon in storey.polygons) {
@@ -173,19 +181,31 @@ class KitLockfile {
             final compId = try OpeningBlueprint.componentId(opening);
             final inputs = try OpeningBlueprint.inputsFor(opening);
             final host = OpeningBlueprint.hostFor(part.depth, part.length(), storey.clearHeight);
-            pins.push(try buildPin('${storey.id}/${part.id}/${opening.id}', compId, inputs, host));
+            addPin(try buildPin('${storey.id}/${part.id}/${opening.id}', compId, inputs, host));
           }
         }
       }
     }
 
-    // 2. Electrical distribution boards & ITED ATI telecom cabinets from serviceBox blocks.
+    // Collect top-level, wall-owned, and room-owned service inputs once.
     final input = plan.binding.value;
+    final allServiceBoxes:Array<ServiceBoxInput> = [for (sb in input.serviceBox) sb];
+    final allServicePoints:Array<ServicePointInput> = [for (sp in input.servicePoint) sp];
+    for (w in input.wall) {
+      for (sb in w.serviceBox) allServiceBoxes.push(sb);
+      for (sp in w.servicePoint) allServicePoints.push(sp);
+    }
+    for (l in input.level) for (s in l.space) {
+      for (sb in s.serviceBox) allServiceBoxes.push(sb);
+      for (sp in s.servicePoint) allServicePoints.push(sp);
+    }
+
+    // 2. Electrical distribution boards & ITED ATI telecom cabinets from serviceBox blocks.
     if (plan.building.serviceBoxes.length > 0) {
       final boxInputsById = new Map<String, ServiceBoxInput>();
-      for (sb in input.serviceBox) boxInputsById.set(try Plan.identity(sb.header), sb);
+      for (sb in allServiceBoxes) boxInputsById.set(try Plan.identity(sb.header), sb);
       var telecomOutlets = 0;
-      for (sp in input.servicePoint) if (sp.device == "outlet" || sp.device == "main-outlet") telecomOutlets++;
+      for (sp in allServicePoints) if (sp.device == "outlet" || sp.device == "main-outlet") telecomOutlets++;
       final circuitCount = input.circuit.length;
 
       for (box in plan.building.serviceBoxes) {
@@ -211,17 +231,17 @@ class KitLockfile {
         final rawWall = raw?.wall;
         final wallDepth = rawWall != null ? wallDepthById.get(rawWall) : null;
         final host = wallDepth != null ? ElectricalCabinetBlueprint.host(wallDepth) : new Map<String, Value>();
-        pins.push(try buildPin('${box.level}/service_box/${box.id}', ElectricalCabinetBlueprint.ID, inputs, host));
+        addPin(try buildPin('${box.level}/service_box/${box.id}', ElectricalCabinetBlueprint.ID, inputs, host));
       }
     }
 
     // 3. HVAC indoor split units & outdoor condensers from coordinated service points.
-    if (input.servicePoint.length > 0) {
+    if (allServicePoints.length > 0) {
       final routes = try ServiceLayout.routes(plan);
       final circuitsByCode = new Map<String, CircuitInput>();
       for (c in input.circuit) circuitsByCode.set(c.code, c);
       final spInputById = new Map<String, ServicePointInput>();
-      for (sp in input.servicePoint) spInputById.set(try Plan.identity(sp.header), sp);
+      for (sp in allServicePoints) spInputById.set(try Plan.identity(sp.header), sp);
 
       for (pt in routes.points) {
         final outdoor = pt.device == "outdoor-unit";
@@ -243,7 +263,7 @@ class KitLockfile {
         final wallId = rawSp?.wall;
         final wallDepth = wallId != null ? wallDepthById.get(wallId) : null;
         final host = wallDepth != null ? HvacUnitBlueprint.host(wallDepth) : new Map<String, Value>();
-        pins.push(try buildPin('${pt.level}/hvac/${pt.id}', HvacUnitBlueprint.ID, inputs, host));
+        addPin(try buildPin('${pt.level}/hvac/${pt.id}', HvacUnitBlueprint.ID, inputs, host));
       }
     }
 
@@ -263,7 +283,7 @@ class KitLockfile {
               "mountingHeight" => Number(sanitary.mountingHeight, "length"),
               "finish" => Text(sanitary.finish)
             ];
-            pins.push(try buildPin('${storey.id}/${space.id}/${item.bounds.id}', SanitaryFixtureBlueprint.ID, inputs,
+            addPin(try buildPin('${storey.id}/${space.id}/${item.bounds.id}', SanitaryFixtureBlueprint.ID, inputs,
               new Map()));
             continue;
           }
@@ -282,7 +302,7 @@ class KitLockfile {
               "doorStyle" => Text("slab"),
               "facing" => Text(cabinetFacing(space, item.bounds))
             ];
-            pins.push(try buildPin('${storey.id}/${space.id}/${item.bounds.id}', KitchenCabinetBlueprint.ID, inputs,
+            addPin(try buildPin('${storey.id}/${space.id}/${item.bounds.id}', KitchenCabinetBlueprint.ID, inputs,
               new Map()));
           }
         }
@@ -308,7 +328,45 @@ class KitLockfile {
         "pipeSystem" => Text("PEX20"),
         "includeShower" => Boolean(includeShower)
       ];
-      pins.push(try buildPin('${frame.level}/service_frame/${frame.id}', ServiceFrameBlueprint.ID, inputs, new Map()));
+      addPin(try buildPin('${frame.level}/service_frame/${frame.id}', ServiceFrameBlueprint.ID, inputs, new Map()));
+    }
+
+    // 6. Explicit ADR-006 components authored via `use`/`component` blocks.
+    if (plan.components.length > 0) {
+      final useVersionById = new Map<String, Null<String>>();
+      for (u in input.use) useVersionById.set(try Plan.identity(u.header), u.version);
+
+      for (placed in plan.components) {
+        final scope = (placed.levelId != null && placed.levelId.trim() != "") ? placed.levelId.trim() : "building";
+        final pinId = '$scope/component/${placed.id}';
+        if (seenPinIds.exists(pinId)) continue;
+
+        final pin = if (registry != null) {
+          final pinnedVersion = useVersionById.get(placed.useId);
+          final desc = try reg.resolve(placed.componentId, pinnedVersion);
+          final bp = try desc.build(placed.inputs, placed.hostInputs);
+          if (bp.hasErrors()) {
+            final msg = [for (f in bp.findings) if (f.severity == Error) f.message].join("; ");
+            return Err('Component $pinId (${placed.componentId}) failed blueprint validation: $msg');
+          }
+          new KitBlueprintPin(pinId, bp, desc.sourceKind, placed.componentId);
+        } else {
+          if (placed.blueprint.hasErrors()) {
+            final msg = [for (f in placed.blueprint.findings) if (f.severity == Error) f.message].join("; ");
+            return Err('Component $pinId (${placed.componentId}) failed blueprint validation: $msg');
+          }
+          final sourceKind = switch reg.resolve(placed.componentId, placed.version) {
+            case Ok(desc): desc.sourceKind;
+            case Err(_): switch placed.blueprint.body {
+                case SubAssembly(_): ComponentSourceKind.Assembly;
+                case PinnedAsset(_, _, _): ComponentSourceKind.PinnedAsset;
+                default: ComponentSourceKind.Code;
+              };
+          };
+          new KitBlueprintPin(pinId, placed.blueprint, sourceKind, placed.componentId);
+        };
+        addPin(pin);
+      }
     }
 
     pins.sort((a, b) -> std.Comparison.compare(a.id, b.id));
@@ -402,7 +460,7 @@ class KitLockfile {
   /** Captures a canonical `.lock.hxon` for all pinned AEC blueprint occurrences in `plan`. */
   public static function capturePlan(plan:Plan, ?registry:ComponentRegistry):Result<String, String> {
     final reg = registry ?? defaultRegistry();
-    final pins = try pinsFromPlan(plan, reg);
+    final pins = try pinsFromPlan(plan, registry);
     return captureBlueprints(pins, reg);
   }
 
@@ -591,7 +649,7 @@ class KitLockfile {
   public static function verifyPlan(plan:Plan, lockSource:String,
       ?registry:ComponentRegistry):Result<KitLockReport, String> {
     final reg = registry ?? defaultRegistry();
-    final pins = try pinsFromPlan(plan, reg);
+    final pins = try pinsFromPlan(plan, registry);
     return verify(lockSource, pins, reg);
   }
 
@@ -658,7 +716,7 @@ class KitLockfile {
   public static function upgradePlan(plan:Plan, lockSource:String,
       ?registry:ComponentRegistry):Result<KitUpgradeResult, String> {
     final reg = registry ?? defaultRegistry();
-    final pins = try pinsFromPlan(plan, reg);
+    final pins = try pinsFromPlan(plan, registry);
     return upgrade(lockSource, pins, reg);
   }
 

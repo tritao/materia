@@ -1,3 +1,4 @@
+import archkit.AecComponentRegistry;
 import archkit.DoorBlueprint;
 import archkit.ElectricalCabinetBlueprint;
 import archkit.HvacUnitBlueprint;
@@ -9,6 +10,7 @@ import archkit.WindowBlueprint;
 import componentkit.Blueprint;
 import componentkit.ComponentContract.ParameterHints;
 import componentkit.ComponentDescriptor;
+import componentkit.ComponentRegistry;
 import deliverykit.BlueprintBomBridge;
 import deliverykit.BlueprintBomBridge.BlueprintBomOptions;
 import deliverykit.BlueprintBomBridge.BlueprintEntry;
@@ -33,6 +35,8 @@ import supplykit.SupplyAccounting.SupplyStatus;
 import supplykit.SupplyCatalog;
 
 final wallFinishesSource = Embed.text("../../../archkit/examples/wall-finishes.hxon");
+final cleanKitHouseSource = Embed.text("../../../archkit/examples/clean-kit-house.hxon");
+final casaPatioKitSource = Embed.text("../../../archkit/examples/kits/casa-patio-lgs.hxon");
 final housingT2M3Source = Embed.text("../../../framingkit/examples/housing-t2-m3.hxon");
 final housingPanelsSource = Embed.text("../../../framingkit/examples/housing-panels.hxon");
 
@@ -730,4 +734,112 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   // Supplied totals exclude Included subassembly children (no double-counting!): 12 un + 23 ea supplied.
   approx(account.total("un", QuantityBasis.Net), 12.0);
   approx(account.total("ea", QuantityBasis.Net), 23.0);
+}
+
+// ============================================================================
+// 5. Explicit ADR-006 plan.components (clean-kit-house.hxon) Lockfile & BOM
+// ============================================================================
+
+@:test function cleanKitHousePinsExplicitComponentsDetectsDriftAndReconcilesBom():Void {
+  function loadCleanKit(source:String):Plan
+    return Plan.loadWithImports(source, path -> switch path {
+      case "kits/casa-patio-lgs.hxon": Ok(casaPatioKitSource);
+      default: Err('Missing $path');
+    }).unwrap();
+
+  final plan = loadCleanKit(cleanKitHouseSource);
+  Expect.equal(plan.components.length, 3);
+
+  final pins = KitLockfile.pinsFromPlan(plan).unwrap();
+  function byId(id:String):Null<KitBlueprintPin> return pins.find(p -> p.id == id);
+
+  // Explicit ADR-006 `use`/`component` blocks are pinned directly under `<levelId>/component/<id>`.
+  final acPin = byId("10/component/ac_living") ?? throw new Exception("Missing ac_living pin");
+  final sfPin = byId("10/component/sf_bath") ?? throw new Exception("Missing sf_bath pin");
+  final itedPin = byId("10/component/comp_ited") ?? throw new Exception("Missing comp_ited pin");
+  Expect.equal(acPin.blueprint.componentId, HvacUnitBlueprint.ID);
+  Expect.equal(sfPin.blueprint.componentId, ServiceFrameBlueprint.ID);
+  Expect.equal(itedPin.blueprint.componentId, ElectricalCabinetBlueprint.ID);
+
+  // Legacy room-owned serviceBox, face-hosted openings, and kitchen furniture remain pinned alongside without dupes.
+  final boardPin = byId("10/service_box/sb_board") ?? throw new Exception("Missing sb_board pin");
+  Expect.equal(boardPin.blueprint.componentId, ElectricalCabinetBlueprint.ID);
+  Expect.equal(pins.count(p -> p.blueprint.componentId == WindowBlueprint.ID), 2);
+  Expect.equal(pins.count(p -> p.blueprint.componentId == DoorBlueprint.ID), 4);
+  Expect.equal(pins.count(p -> p.blueprint.componentId == KitchenCabinetBlueprint.ID), 5);
+  Expect.equal(pins.length, 15);
+
+  // Deterministic lockfile capture & clean verification.
+  final lockA = KitLockfile.capturePlan(plan).unwrap();
+  final lockB = KitLockfile.capturePlan(plan).unwrap();
+  Expect.equal(lockA, lockB);
+  final parsed = ComponentLockfile.parse(lockA).unwrap();
+  Expect.equal(parsed.occurrences.length, 15);
+  final cleanReport = KitLockfile.verifyPlan(plan, lockA).unwrap();
+  Expect.that(cleanReport.clean);
+  Expect.equal(cleanReport.cleanEntries().length, 15);
+
+  // Mutating an explicit ADR-006 component parameter causes exact drift on 10/component/ac_living only.
+  final mutatedPlan = loadCleanKit(cleanKitHouseSource.replace('value = 12000', 'value = 18000'));
+  final paramDrift = KitLockfile.verifyPlan(mutatedPlan, lockA).unwrap();
+  Expect.that(!paramDrift.clean);
+  Expect.equal(paramDrift.drifted().length, 1);
+  Expect.equal(paramDrift.drifted()[0].id, "10/component/ac_living");
+  Expect.equal(paramDrift.cleanEntries().length, 14);
+
+  // Supplying a custom registry rebuilds plan.components so silent generator drift is detected cleanly.
+  final customReg = new ComponentRegistry();
+  final origHvac = HvacUnitBlueprint.descriptor();
+  for (d in AecComponentRegistry.descriptors()) {
+    if (d.id == HvacUnitBlueprint.ID) {
+      customReg.register(new ComponentDescriptor(HvacUnitBlueprint.ID, origHvac.label, origHvac.version, Code,
+        [for (i in origHvac.inputs) i], [for (h in origHvac.hostInputs) h], (inputs, host) -> {
+          final bp = try origHvac.build(inputs, host);
+          final facets = [for (f in bp.facets) f];
+          facets.push(new BlueprintFacet("archkit.drift-probe", ["rev" => Text("mutated")]));
+          return Ok(new Blueprint(bp.componentId, bp.version, bp.body, bp.ports, facets, bp.findings));
+        })).unwrap();
+    } else {
+      customReg.register(d).unwrap();
+    }
+  }
+  final regDrift = KitLockfile.verifyPlan(plan, lockA, customReg).unwrap();
+  Expect.that(!regDrift.clean);
+  Expect.equal(regDrift.drifted().length, 1);
+  Expect.equal(regDrift.drifted()[0].id, "10/component/ac_living");
+
+  // Upgrade lockfile to mutated plan and verify clean.
+  final upgraded = KitLockfile.upgradePlan(mutatedPlan, lockA).unwrap();
+  Expect.equal(upgraded.updatedIds.length, 1);
+  Expect.equal(upgraded.updatedIds[0], "10/component/ac_living");
+  Expect.that(KitLockfile.verifyPlan(mutatedPlan, upgraded.lockSource).unwrap().clean);
+
+  // BlueprintBomBridge.fromPlan reconciles openings, furniture, serviceBox, and explicit plan.components
+  // including recursive SubAssembly expansion of 10/component/sf_bath (basin, wc, shower).
+  final opts = new BlueprintBomOptions(supplyLines: [
+    WindowBlueprint.ID => "LOT-WINDOWS",
+    DoorBlueprint.ID => "LOT-DOORS",
+    ElectricalCabinetBlueprint.ID => "LOT-ELEC-ITED",
+    HvacUnitBlueprint.ID => "LOT-HVAC",
+    KitchenCabinetBlueprint.ID => "LOT-KITCHEN",
+    ServiceFrameBlueprint.ID => "LOT-PREFAB-SF"
+  ], includedOwners: [
+    "10/component/sf_bath/basin" => "LOT-PREFAB-SF",
+    "10/component/sf_bath/wc" => "LOT-PREFAB-SF",
+    "10/component/sf_bath/shower" => "LOT-PREFAB-SF"
+  ], revision: "clean-kit-R1");
+  final account = BlueprintBomBridge.fromPlan(plan, opts).unwrap();
+  Expect.that(account.verifyComplete().isOk());
+  // 15 top-level blueprints + 3 recursive ServiceFrame SubAssembly children = 18 physical items.
+  Expect.equal(account.items.length, 18);
+  Expect.equal(requireItem(account, "10/component/ac_living").status, SupplyStatus.Supplied("LOT-HVAC"));
+  Expect.equal(requireItem(account, "10/component/comp_ited").status, SupplyStatus.Supplied("LOT-ELEC-ITED"));
+  Expect.equal(requireItem(account, "10/component/sf_bath").status, SupplyStatus.Supplied("LOT-PREFAB-SF"));
+  Expect.equal(requireItem(account, "10/component/sf_bath/basin").status, SupplyStatus.Included("LOT-PREFAB-SF"));
+  Expect.equal(requireItem(account, "10/component/sf_bath/wc").status, SupplyStatus.Included("LOT-PREFAB-SF"));
+  Expect.equal(requireItem(account, "10/component/sf_bath/shower").status, SupplyStatus.Included("LOT-PREFAB-SF"));
+  Expect.equal(requireItem(account, "10/service_box/sb_board").status, SupplyStatus.Supplied("LOT-ELEC-ITED"));
+  // Supplied net totals: 6 un (2 windows + 4 doors) + 9 ea (1 board + 5 kitchen + 1 AC + 1 ITED + 1 SF).
+  approx(account.total("un", QuantityBasis.Net), 6.0);
+  approx(account.total("ea", QuantityBasis.Net), 9.0);
 }
