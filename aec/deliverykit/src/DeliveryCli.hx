@@ -25,7 +25,8 @@ import supplykit.SupplyPlan;
 class DeliveryCli {
   /** Every command accepts a complete house or a variant of one. */
   public static function loadHouse(path:String):Result<Plan, String> {
-    return FramingPipeline.load(try DocumentVariant.open(path));
+    final variant = try DocumentVariant.load(path);
+    return variant == null ? FramingPipeline.loadFile(path) : FramingPipeline.load(variant.source);
   }
 
   static function readText(path:String):Result<String, String> {

@@ -103,8 +103,8 @@ doorType "Entry" #de1 {
   frameWidth = 55mm
   frameDepth = 90mm
   frameFinish = "black"
-  frameMaterial = "bc1"
-  panelMaterial = "bc4"
+  frameMaterial = #bc1
+  panelMaterial = #bc4
   panelThickness = 40mm
   threshold = "flush"
   thresholdThickness = 16mm
@@ -118,8 +118,8 @@ doorType "Terrace" #de2 {
   frameWidth = 55mm
   frameDepth = 120mm
   frameFinish = "black"
-  frameMaterial = "bc1"
-  panelMaterial = "bc2"
+  frameMaterial = #bc1
+  panelMaterial = #bc2
   panelThickness = 24mm
   threshold = "flush"
   thresholdThickness = 16mm
@@ -132,8 +132,8 @@ doorType "Internal" #de3 {
   frameWidth = 45mm
   frameDepth = 90mm
   frameFinish = "white"
-  frameMaterial = "bc5"
-  panelMaterial = "bc5"
+  frameMaterial = #bc5
+  panelMaterial = #bc5
   panelThickness = 40mm
 }
 
@@ -145,12 +145,12 @@ windowType "Standard" #fe1 {
   frameWidth = 55mm
   frameDepth = 80mm
   frameFinish = "black"
-  frameMaterial = "bc1"
-  panelMaterial = "bc2"
+  frameMaterial = #bc1
+  panelMaterial = #bc2
   panelThickness = 24mm
   sillThickness = 20mm
   sillProjection = 40mm
-  trimMaterial = "bc1"
+  trimMaterial = #bc1
 }
 
 windowType "Privacy" #fe2 {
@@ -161,12 +161,12 @@ windowType "Privacy" #fe2 {
   frameWidth = 55mm
   frameDepth = 80mm
   frameFinish = "black"
-  frameMaterial = "bc1"
-  panelMaterial = "bc3"
+  frameMaterial = #bc1
+  panelMaterial = #bc3
   panelThickness = 24mm
   sillThickness = 20mm
   sillProjection = 40mm
-  trimMaterial = "bc1"
+  trimMaterial = #bc1
 }
 
 defaults space {
