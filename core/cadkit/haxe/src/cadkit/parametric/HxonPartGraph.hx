@@ -1,0 +1,138 @@
+package cadkit.parametric;
+
+import cadkit.modeling.Plane;
+import cadkit.modeling.Vector;
+import cadkit.parametric.DocumentHxonCompiler.DatumAxisData;
+import cadkit.parametric.DocumentHxonSchema.HxonPartBody;
+import cadkit.parametric.DocumentHxonSchema.HxonPartDatumAxis;
+import cadkit.parametric.DocumentHxonSchema.HxonPartDatumPlane;
+import std.schema.BlockHeader;
+import std.schema.HxonPath;
+
+/**
+ * Shared `.part.hxon` indexing, vector/plane math, and datum plane/axis resolution used by both
+ * `DocumentHxonCompiler` (OCCT B-Rep) and `FeatureGraphLowerer` (Manifold / FeatureGraph IR).
+ */
+class HxonPartGraph {
+  public static function headerPath(header:BlockHeader):String {
+    final label = labelOf(header);
+    return header.kind + "." + HxonPath.slug(label);
+  }
+
+  public static function labelOf(header:BlockHeader):String
+    return header.labels.length > 0 ? header.labels[0] : (header.id ?? header.kind);
+
+  public static function featureIndex<T>(root:Array<T>, bodies:Array<HxonPartBody>,
+      children:HxonPartBody->Array<T>, header:T->BlockHeader):Map<String, T> {
+    final result = new Map<String, T>();
+    function add(items:Array<T>):Void {
+      for (item in items) result.set(headerPath(header(item)), item);
+    }
+    add(root);
+    for (body in bodies) add(children(body));
+    return result;
+  }
+
+  public static function normalizeVector(values:Array<Float>):Null<Vector> {
+    if (values.length != 3) return null;
+    if (!Math.isFinite(values[0]) || !Math.isFinite(values[1]) || !Math.isFinite(values[2])) return null;
+    final vec = new Vector(values[0], values[1], values[2]);
+    if (vec.length() < 1e-12) return null;
+    return vec.normalized();
+  }
+
+  public static function requireVector(values:Array<Float>, owner:String):Vector {
+    final v = normalizeVector(values);
+    if (v == null) throw new ParametricError('$owner requires 3 finite non-zero vector components');
+    return v;
+  }
+
+  public static function basePlane(name:String, x:Float = 0.0, y:Float = 0.0, z:Float = 0.0):Null<Plane> {
+    if (!Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(z)) return null;
+    final base = switch name {
+      case "XY": Plane.XY();
+      case "XZ": Plane.XZ();
+      case "YZ": Plane.YZ();
+      default: return null;
+    };
+    return (x == 0.0 && y == 0.0 && z == 0.0) ? base : new Plane(new Vector(x, y, z), base.xDirection, base.normal);
+  }
+
+  public static function offsetPlane(base:Plane, x:Float, y:Float, z:Float):Plane {
+    if (x == 0.0 && y == 0.0 && z == 0.0) return base;
+    return new Plane(base.origin.add(new Vector(x, y, z)), base.xDirection, base.normal);
+  }
+
+  public static function rotateAround(v:Vector, axis:Vector, angle:Float):Vector {
+    final c = Math.cos(angle), s = Math.sin(angle);
+    return v.scale(c).add(axis.cross(v).scale(s)).add(axis.scale(axis.dot(v) * (1.0 - c)));
+  }
+
+  /**
+   * Resolve a `datumPlane` block (`offset`, `midplane`, `angle`, `threePoint`, `from` chaining,
+   * optional face `support` via callback, and `flipped`). Returns `null` when a required input or
+   * face support callback is unavailable (so `FeatureGraphLowerer` can fall back cleanly to OCCT).
+   */
+  public static function resolveDatumPlane(data:HxonPartDatumPlane, mmPerUnit:Float,
+      datumPlaneByRef:(String, String) -> Null<Plane>,
+      ?supportResolver:HxonPartDatumPlane->Null<Plane>):Null<Plane> {
+    final owner = 'datumPlane "${labelOf(data.header)}"';
+    var result:Plane;
+    if (data.mode == "threePoint") {
+      final o = data.origin;
+      final xp = data.x_point;
+      final yp = data.y_point;
+      if (o == null || xp == null || yp == null || o.length != 3 || xp.length != 3 || yp.length != 3) return null;
+      final p0 = new Vector(o[0] / mmPerUnit, o[1] / mmPerUnit, o[2] / mmPerUnit);
+      final p1 = new Vector(xp[0] / mmPerUnit, xp[1] / mmPerUnit, xp[2] / mmPerUnit);
+      final p2 = new Vector(yp[0] / mmPerUnit, yp[1] / mmPerUnit, yp[2] / mmPerUnit);
+      final vx = p1.subtract(p0);
+      final vy = p2.subtract(p0);
+      final normal = vx.cross(vy);
+      if (vx.length() < 1e-12 || normal.length() < 1e-12) return null;
+      result = new Plane(p0, vx.normalized(), normal.normalized());
+    } else {
+      final base:Null<Plane> = if (data.support != null) {
+        supportResolver == null ? null : supportResolver(data);
+      } else if (data.from != null) {
+        datumPlaneByRef(data.from, '$owner from');
+      } else {
+        basePlane(data.base);
+      };
+      if (base == null) return null;
+      final offset = data.offset.value / mmPerUnit;
+      if (!Math.isFinite(offset)) return null;
+      result = switch data.mode {
+        case "offset":
+          offset == 0.0 ? base : base.offset(offset);
+        case "midplane":
+          final second = data.second_offset == null ? 0.0 : data.second_offset.value / mmPerUnit;
+          if (!Math.isFinite(second)) return null;
+          base.offset((offset + second) * 0.5);
+        case "angle":
+          final rotAxis = data.axis == null ? base.xDirection : normalizeVector(data.axis);
+          if (rotAxis == null) return null;
+          final shifted = offset == 0.0 ? base : base.offset(offset);
+          final theta = data.angle.value;
+          if (!Math.isFinite(theta)) return null;
+          final newNormal = rotateAround(shifted.normal, rotAxis, theta).normalized();
+          final newX = rotateAround(shifted.xDirection, rotAxis, theta).normalized();
+          new Plane(shifted.origin, newX, newNormal);
+        default:
+          return null;
+      };
+    }
+    return data.flipped ? new Plane(result.origin, result.xDirection, result.normal.scale(-1)) : result;
+  }
+
+  /** Resolve a `datumAxis` block into origin + unit direction, or `null` when invalid. */
+  public static function resolveDatumAxis(data:HxonPartDatumAxis, mmPerUnit:Float):Null<DatumAxisData> {
+    final dir = normalizeVector(data.direction);
+    if (dir == null) return null;
+    final ox = data.origin_x.value / mmPerUnit;
+    final oy = data.origin_y.value / mmPerUnit;
+    final oz = data.origin_z.value / mmPerUnit;
+    if (!Math.isFinite(ox) || !Math.isFinite(oy) || !Math.isFinite(oz)) return null;
+    return {origin: new Vector(ox, oy, oz), direction: dir};
+  }
+}

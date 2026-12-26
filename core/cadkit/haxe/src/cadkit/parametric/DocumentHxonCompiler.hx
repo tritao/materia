@@ -868,73 +868,28 @@ class DocumentHxonCompiler {
     return new Plane(new Vector(x, y, z), base.xDirection, base.normal);
   }
 
-  static function offsetPlane(base:Plane, x:Float, y:Float, z:Float):Plane {
-    if (x == 0.0 && y == 0.0 && z == 0.0) return base;
-    return new Plane(base.origin.add(new Vector(x, y, z)), base.xDirection, base.normal);
-  }
+  static function offsetPlane(base:Plane, x:Float, y:Float, z:Float):Plane
+    return HxonPartGraph.offsetPlane(base, x, y, z);
 
   static function compileDatumPlane(data:cadkit.parametric.DocumentHxonSchema.HxonPartDatumPlane,
       node:Block, path:String, mmPerUnit:Float, cadDoc:Document,
       compileRefId:(String, String) -> FeatureId,
       datumPlaneByRef:(String, String) -> Plane):Plane {
     final owner = 'datumPlane "${labelOf(data.header)}"';
-    var result:Plane;
-    if (data.mode == "threePoint") {
-      final o = data.origin ?? throw new ParametricError('$owner threePoint mode requires origin');
-      final xp = data.x_point ?? throw new ParametricError('$owner threePoint mode requires x_point');
-      final yp = data.y_point ?? throw new ParametricError('$owner threePoint mode requires y_point');
-      if (o.length != 3 || xp.length != 3 || yp.length != 3)
-        throw new ParametricError('$owner threePoint points require 3 coordinates');
-      final p0 = new Vector(o[0] / mmPerUnit, o[1] / mmPerUnit, o[2] / mmPerUnit);
-      final p1 = new Vector(xp[0] / mmPerUnit, xp[1] / mmPerUnit, xp[2] / mmPerUnit);
-      final p2 = new Vector(yp[0] / mmPerUnit, yp[1] / mmPerUnit, yp[2] / mmPerUnit);
-      final vx = p1.subtract(p0);
-      final vy = p2.subtract(p0);
-      final normal = vx.cross(vy);
-      if (normal.length() < 1e-12) throw new ParametricError('$owner threePoint points are collinear');
-      result = new Plane(p0, vx.normalized(), normal.normalized());
-    } else {
-      var base:Plane = if (data.support != null) {
-        final axis = data.face_axis ?? throw new ParametricError('$owner support requires face_axis');
-        final normal = resolveVector(axis, '$owner face_axis');
-        final sourceId = compileRefId(data.support, '$owner support');
-        final source = cadDoc.featureById(sourceId) ?? throw new ParametricError('$owner support not found');
-        final recipe = HxonFaceSupport.recipe(normal, data.face_name, data.face_position,
-          node.field("face_position") != null);
-        cadDoc.recompute();
-        cadkit.sketch.FaceWorkplane.resolve(source.currentShape()
-          ?? throw new ParametricError('$owner support has no solid'),
-          recipe, cadkit.sketch.FaceWorkplane.xForNormal(normal), 0, false, new EvaluationContext(cadDoc));
-      } else if (data.from != null) {
-        datumPlaneByRef(data.from, '$owner from');
-      } else {
-        resolvePlane(data.base, 0, 0, 0);
-      };
-
-      final offset = data.offset.value / mmPerUnit;
-      result = switch data.mode {
-        case "offset":
-          offset == 0.0 ? base : base.offset(offset);
-        case "midplane":
-          final second = data.second_offset == null ? 0.0 : data.second_offset.value / mmPerUnit;
-          base.offset((offset + second) * 0.5);
-        case "angle":
-          final rotAxis = data.axis == null ? base.xDirection : resolveVector(data.axis, '$owner axis');
-          final shifted = offset == 0.0 ? base : base.offset(offset);
-          final theta = data.angle.value;
-          final newNormal = rotateAround(shifted.normal, rotAxis, theta).normalized();
-          final newX = rotateAround(shifted.xDirection, rotAxis, theta).normalized();
-          new Plane(shifted.origin, newX, newNormal);
-        default:
-          throw new ParametricError('$owner unknown mode "${data.mode}"');
-      };
-    }
-    return data.flipped ? new Plane(result.origin, result.xDirection, result.normal.scale(-1)) : result;
-  }
-
-  static function rotateAround(v:Vector, axis:Vector, angle:Float):Vector {
-    final c = Math.cos(angle), s = Math.sin(angle);
-    return v.scale(c).add(axis.cross(v).scale(s)).add(axis.scale(axis.dot(v) * (1.0 - c)));
+    final resolved = HxonPartGraph.resolveDatumPlane(data, mmPerUnit, datumPlaneByRef, d -> {
+      final axis = d.face_axis ?? throw new ParametricError('$owner support requires face_axis');
+      final normal = resolveVector(axis, '$owner face_axis');
+      final sourceId = compileRefId(d.support ?? "", '$owner support');
+      final source = cadDoc.featureById(sourceId) ?? throw new ParametricError('$owner support not found');
+      final recipe = HxonFaceSupport.recipe(normal, d.face_name, d.face_position,
+        node.field("face_position") != null);
+      cadDoc.recompute();
+      cadkit.sketch.FaceWorkplane.resolve(source.currentShape()
+        ?? throw new ParametricError('$owner support has no solid'),
+        recipe, cadkit.sketch.FaceWorkplane.xForNormal(normal), 0, false, new EvaluationContext(cadDoc));
+    });
+    if (resolved == null) throw new ParametricError('Invalid $owner configuration');
+    return resolved;
   }
 
   static function buildSheetMaterial(materialId:String, thickness:Float, kFactor:Null<Float>,
@@ -977,12 +932,8 @@ class DocumentHxonCompiler {
   };
 
   @:allow(cadkit.parametric.HxonReferenceRepair)
-  static function resolveVector(values:Array<Float>, owner:String):Vector {
-    if (values.length != 3) throw new ParametricError('$owner requires 3 vector components');
-    final vec = new Vector(values[0], values[1], values[2]);
-    if (vec.length() < 1e-12) throw new ParametricError('$owner vector must not be zero');
-    return vec.normalized();
-  }
+  static function resolveVector(values:Array<Float>, owner:String):Vector
+    return HxonPartGraph.requireVector(values, owner);
 
   static function resolveFeature(map:Map<String, Feature>, key:String, owner:String):Feature {
     final found = map.get(key);
@@ -991,22 +942,10 @@ class DocumentHxonCompiler {
   }
 
   static function featureIndex<T>(root:Array<T>, bodies:Array<HxonPartBody>,
-      children:HxonPartBody->Array<T>, header:T->BlockHeader):Map<String, T> {
-    final result = new Map<String, T>();
-    function add(items:Array<T>):Void {
-      for (item in items) result.set(headerPath(header(item)), item);
-    }
-    add(root);
-    for (body in bodies) add(children(body));
-    return result;
-  }
+      children:HxonPartBody->Array<T>, header:T->BlockHeader):Map<String, T>
+    return HxonPartGraph.featureIndex(root, bodies, children, header);
 
-  static function headerPath(header:BlockHeader):String {
-    final label = header.labels.length > 0 ? header.labels[0] : (header.id ?? header.kind);
-    return header.kind + "." + HxonPath.slug(label);
-  }
+  static function headerPath(header:BlockHeader):String return HxonPartGraph.headerPath(header);
 
-  static function labelOf(header:BlockHeader):String {
-    return header.labels.length > 0 ? header.labels[0] : (header.id ?? header.kind);
-  }
+  static function labelOf(header:BlockHeader):String return HxonPartGraph.labelOf(header);
 }

@@ -1454,6 +1454,61 @@ part "Partial Arc Lugs" #pal1 {
     println("Profile shapes (rounded_rect/slot/bulge-arc) & Linear/Circular Patterns parity: PASS!");
   }
 
+  /** Verify shared HxonPartGraph datumPlane + datumAxis lowering matches OCCT DocumentHxon. */
+  static function testDatumPlaneAndAxisLoweringParity():Void {
+    final before = CadKit.resourceCountsGetChecked();
+    final source = '
+part "Datum Reference Lowering" #drl1 {
+  length_unit = "mm"
+  output = #u1
+  datumPlane "Offset Plane" #dp1 {
+    mode = "offset"
+    base = "XY"
+    offset = 10mm
+  }
+  datumAxis "Spindle Axis" #da1 {
+    origin_x = 15mm
+    origin_y = 0mm
+    origin_z = 0mm
+    direction = [0, 0, 1]
+  }
+  sketch "Top Pad" #s1 {
+    datum_plane = #dp1
+    profile = "rectangle"
+    width = 40mm
+    height = 20mm
+  }
+  extrude "Pad" #e1 { source = #s1 amount = 8mm }
+  cylinder "Boss" #c1 {
+    datum_axis = #da1
+    radius = 6mm
+    from = 0mm
+    to = 22mm
+  }
+  boolean "Merged" #u1 { operation = "fuse" first = #e1 second = #c1 }
+}
+';
+    {
+      final lowered = FeatureGraphLowerer.tryLowerSource(source).unwrap();
+      if (lowered == null) throw new Exception("datumPlane + datumAxis .part.hxon must lower natively");
+      check(lowered.features.length == 3,
+        "datumPlane + datumAxis .part.hxon lowers natively via HxonPartGraph");
+      final preview = BlueprintCompiler.compileLoweredFastPreviewMesh("test/datum-lowered", lowered, 64).unwrap();
+      check(preview.watertight && preview.triangleCount > 0, "datum lowered Manifold preview is watertight");
+      final legacy = DocumentHxon.parse(source).unwrap();
+      defer legacy.close();
+      near(preview.volume, legacy.result().volume(), "datum lowered Manifold vs OCCT volume (< 1%)",
+        legacy.result().volume() * 0.01);
+      final pb = preview.bounds;
+      final lb = legacy.result().bounds();
+      near(pb.get_min().get_x(), lb.get_min().get_x(), "datum min X", 0.05);
+      near(pb.get_max().get_x(), lb.get_max().get_x(), "datum max X", 0.05);
+      near(pb.get_min().get_z(), lb.get_min().get_z(), "datum min Z", 0.05);
+      near(pb.get_max().get_z(), lb.get_max().get_z(), "datum max Z", 0.05);
+    }
+    checkNoHandleLeaks(before, "testDatumPlaneAndAxisLoweringParity");
+  }
+
   public static function run():Void {
     testDirectNativeBatchExecution();
     testErrorPathsZeroLeaks();
@@ -1463,5 +1518,6 @@ part "Partial Arc Lugs" #pal1 {
     testManifoldFastPreviewParity();
     testExtrudeAndRevolveOcctManifoldParity();
     testProfileShapesAndPatternsParity();
+    testDatumPlaneAndAxisLoweringParity();
   }
 }

@@ -177,8 +177,59 @@ class FeatureGraphLowerer {
     final linearPatterns = featureIndex(part.linearPattern, part.body, body -> body.linearPattern, item -> item.header);
     final circularPatterns = featureIndex(part.circularPattern, part.body, body -> body.circularPattern,
       item -> item.header);
+    final datumPlaneDefs = featureIndex(part.datumPlane, part.body, body -> body.datumPlane, item -> item.header);
+    final datumAxisDefs = featureIndex(part.datumAxis, part.body, body -> body.datumAxis, item -> item.header);
+    final datumPlanes = new Map<String, Plane>();
+    final datumAxes = new Map<String, cadkit.parametric.DocumentHxonCompiler.DatumAxisData>();
+    final datumLookup = new Map<String, {node:Block, path:String}>();
+    final datumVisiting = new Map<String, Bool>();
     final bodies = new Map<String, HxonPartBody>();
     for (body in part.body) bodies.set(headerPath(body.header), body);
+
+    function registerDatum(node:Block):Void {
+      final path = HxonPath.blockPath(node);
+      final rec = {node: node, path: path};
+      datumLookup.set(path, rec);
+      if (node.id != null) datumLookup.set(node.id, rec);
+    }
+    for (child in hxon.document.roots[0].children) {
+      if (child.kind == "datumPlane" || child.kind == "datumAxis") registerDatum(child);
+      else if (child.kind == "body") {
+        for (featNode in child.children)
+          if (featNode.kind == "datumPlane" || featNode.kind == "datumAxis") registerDatum(featNode);
+      }
+    }
+
+    var resolveDatumPlaneRef:(String, String) -> Null<Plane> = (_, _) -> null;
+    resolveDatumPlaneRef = function(key:String, _owner:String):Null<Plane> {
+      final existing = datumPlanes.get(key);
+      if (existing != null) return existing;
+      final rec = datumLookup.get(key);
+      if (rec == null || rec.node.kind != "datumPlane" || datumVisiting.exists(rec.path)) return null;
+      final def = datumPlaneDefs.get(rec.path);
+      if (def == null || !def.active) return null;
+      datumVisiting.set(rec.path, true);
+      final resolved = HxonPartGraph.resolveDatumPlane(def, 1.0, resolveDatumPlaneRef, null);
+      datumVisiting.remove(rec.path);
+      if (resolved == null) return null;
+      datumPlanes.set(rec.path, resolved);
+      if (def.header.id != null) datumPlanes.set(def.header.id, resolved);
+      return resolved;
+    };
+
+    function resolveDatumAxisRef(key:String):Null<cadkit.parametric.DocumentHxonCompiler.DatumAxisData> {
+      final existing = datumAxes.get(key);
+      if (existing != null) return existing;
+      final rec = datumLookup.get(key);
+      if (rec == null || rec.node.kind != "datumAxis") return null;
+      final def = datumAxisDefs.get(rec.path);
+      if (def == null || !def.active) return null;
+      final resolved = HxonPartGraph.resolveDatumAxis(def, 1.0);
+      if (resolved == null) return null;
+      datumAxes.set(rec.path, resolved);
+      if (def.header.id != null) datumAxes.set(def.header.id, resolved);
+      return resolved;
+    }
 
     final nodesInOrder:Array<{node:Block, path:String}> = [];
     final nodeLookup = new Map<String, {node:Block, path:String}>();
@@ -201,7 +252,13 @@ class FeatureGraphLowerer {
         final path = HxonPath.blockPath(node);
         final data = sketches.get(path);
         if (data == null || !data.active) return false;
-        final lowered = lowerSketchProfile(data);
+        final plane = data.datum_plane != null
+          ? {
+            final dp = resolveDatumPlaneRef(data.datum_plane, path);
+            dp == null ? null : HxonPartGraph.offsetPlane(dp, data.x.value, data.y.value, data.z.value);
+          }
+          : resolveSketchPlane(data.plane, data.x.value, data.y.value, data.z.value);
+        final lowered = plane == null ? null : lowerSketchProfile(data, plane);
         if (lowered == null) return false;
         registerProfile(path, node.id, lowered);
         return true;
@@ -210,7 +267,13 @@ class FeatureGraphLowerer {
         final path = HxonPath.blockPath(node);
         final data = profiles.get(path);
         if (data == null || !data.active) return false;
-        final lowered = lowerPolygonProfile(data);
+        final plane = data.datum_plane != null
+          ? {
+            final dp = resolveDatumPlaneRef(data.datum_plane, path);
+            dp == null ? null : HxonPartGraph.offsetPlane(dp, data.x.value, data.y.value, data.z.value);
+          }
+          : resolveSketchPlane(data.plane, data.x.value, data.y.value, data.z.value);
+        final lowered = plane == null ? null : lowerPolygonProfile(data, plane);
         if (lowered == null) return false;
         registerProfile(path, node.id, lowered);
         return true;
@@ -225,7 +288,9 @@ class FeatureGraphLowerer {
           registerProfile(path, node.id, cached.profile, cached.supportId);
           return true;
         }
-        final lowered = lowerUnconstrainedPolygonSketch(data);
+        final datumPlane = data.datum_plane == null ? null : resolveDatumPlaneRef(data.datum_plane, path);
+        if (data.datum_plane != null && datumPlane == null) return false;
+        final lowered = lowerUnconstrainedPolygonSketch(data, datumPlane);
         if (lowered == null) return false;
         registerProfile(path, node.id, lowered);
         return true;
@@ -343,7 +408,15 @@ class FeatureGraphLowerer {
           final radius = data.radius.value;
           final fromVal = data.from.value;
           final toVal = data.to.value;
-          final axis = normalizeVector(data.axis);
+          final da = data.datum_axis != null ? resolveDatumAxisRef(data.datum_axis) : null;
+          if (data.datum_axis != null && da == null) {
+            failed = true;
+            return null;
+          }
+          final axis = da != null ? da.direction : normalizeVector(data.axis);
+          final ox = da != null ? da.origin.x : data.origin_x.value;
+          final oy = da != null ? da.origin.y : data.origin_y.value;
+          final oz = da != null ? da.origin.z : data.origin_z.value;
           if (axis == null || !Math.isFinite(radius) || !Math.isFinite(fromVal) || !Math.isFinite(toVal)
             || radius <= 0.0 || toVal <= fromVal) {
             failed = true;
@@ -353,9 +426,9 @@ class FeatureGraphLowerer {
             "radius" => Number(radius, "length"),
             "from" => Number(fromVal, "length"),
             "to" => Number(toVal, "length"),
-            "origin_x" => Number(data.origin_x.value, "length"),
-            "origin_y" => Number(data.origin_y.value, "length"),
-            "origin_z" => Number(data.origin_z.value, "length"),
+            "origin_x" => Number(ox, "length"),
+            "origin_y" => Number(oy, "length"),
+            "origin_z" => Number(oz, "length"),
             "axis" => List([Number(axis.x, ""), Number(axis.y, ""), Number(axis.z, "")])
           ]));
 
@@ -546,7 +619,12 @@ class FeatureGraphLowerer {
             failed = true;
             return null;
           }
-          var axisDir = normalizeVector(data.axis);
+          final da = data.datum_axis != null ? resolveDatumAxisRef(data.datum_axis) : null;
+          if (data.datum_axis != null && da == null) {
+            failed = true;
+            return null;
+          }
+          var axisDir = da != null ? da.direction : normalizeVector(data.axis);
           final angleRad = data.angle.value;
           if (axisDir == null || !Math.isFinite(angleRad) || Math.abs(angleRad) <= 1e-9) {
             failed = true;
@@ -563,7 +641,9 @@ class FeatureGraphLowerer {
           }
           if (angleDeg > 360.0) angleDeg = 360.0;
 
-          final axOrigin = new Vector(data.origin_x.value, data.origin_y.value, data.origin_z.value);
+          final axOrigin = da != null
+            ? da.origin
+            : new Vector(data.origin_x.value, data.origin_y.value, data.origin_z.value);
           if (!Math.isFinite(axOrigin.x) || !Math.isFinite(axOrigin.y) || !Math.isFinite(axOrigin.z)) {
             failed = true;
             return null;
@@ -848,7 +928,13 @@ class FeatureGraphLowerer {
             failed = true;
             return null;
           }
-          var axis = normalizeVector(data.axis);
+          final da = data.datum_axis != null ? resolveDatumAxisRef(data.datum_axis) : null;
+          if (data.datum_axis != null && da == null) {
+            failed = true;
+            return null;
+          }
+          var axis = da != null ? da.direction : normalizeVector(data.axis);
+          final patOrigin = da != null ? da.origin : new Vector(0.0, 0.0, 0.0);
           if (axis == null) {
             failed = true;
             return null;
@@ -885,6 +971,9 @@ class FeatureGraphLowerer {
             "angle" => Number(spanDeg, ""),
             "startAngle" => Number(startDeg, ""),
             "radius" => Number(radius, "length"),
+            "ox" => Number(patOrigin.x, "length"),
+            "oy" => Number(patOrigin.y, "length"),
+            "oz" => Number(patOrigin.z, "length"),
             "axis" => List([Number(axis.x, ""), Number(axis.y, ""), Number(axis.z, "")]),
             "radial" => List([Number(radial.x, ""), Number(radial.y, ""), Number(radial.z, "")]),
             "orient" => Boolean(data.orient)
@@ -951,20 +1040,10 @@ class FeatureGraphLowerer {
     return new LoweredFeatureGraph(loweredFeatures, outputId, "hxon-");
   }
 
-  static function resolveSketchPlane(name:String, x:Float, y:Float, z:Float):Null<Plane> {
-    if (!Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(z)) return null;
-    final base = switch name {
-      case "XY": Plane.XY();
-      case "XZ": Plane.XZ();
-      case "YZ": Plane.YZ();
-      default: return null;
-    };
-    return (x == 0.0 && y == 0.0 && z == 0.0) ? base : new Plane(new Vector(x, y, z), base.xDirection, base.normal);
-  }
+  static function resolveSketchPlane(name:String, x:Float, y:Float, z:Float):Null<Plane>
+    return HxonPartGraph.basePlane(name, x, y, z);
 
-  static function lowerSketchProfile(data:HxonPartSketch):Null<LoweredProfile2D> {
-    final plane = resolveSketchPlane(data.plane, data.x.value, data.y.value, data.z.value);
-    if (plane == null) return null;
+  static function lowerSketchProfile(data:HxonPartSketch, plane:Plane):Null<LoweredProfile2D> {
     switch data.profile {
       case "rectangle":
         final w = data.width.value;
@@ -1053,10 +1132,8 @@ class FeatureGraphLowerer {
     }
   }
 
-  static function lowerPolygonProfile(data:HxonPartProfile):Null<LoweredProfile2D> {
+  static function lowerPolygonProfile(data:HxonPartProfile, plane:Plane):Null<LoweredProfile2D> {
     if (data.vertex.length < 3) return null;
-    final plane = resolveSketchPlane(data.plane, data.x.value, data.y.value, data.z.value);
-    if (plane == null) return null;
     final outer:Array<LoweredPoint2D> = [];
     for (v in data.vertex) {
       final u = v.u.value;
@@ -1084,7 +1161,8 @@ class FeatureGraphLowerer {
    * strictly-nested inner cutout line loops. Any constrained or curved sketch returns `null` to
    * fall back to `DocumentHxon`.
    */
-  static function lowerUnconstrainedPolygonSketch(data:HxonPartConstrained):Null<LoweredProfile2D> {
+  static function lowerUnconstrainedPolygonSketch(data:HxonPartConstrained,
+      ?datumPlane:Plane):Null<LoweredProfile2D> {
     if (data.open_path || data.support != null || data.projectEdge.length > 0) return null;
     if (data.arc.length > 0 || data.circle.length > 0) return null;
     if (data.fixed.length > 0 || data.horizontal.length > 0 || data.vertical.length > 0 || data.distance.length > 0
@@ -1096,7 +1174,9 @@ class FeatureGraphLowerer {
       || data.coincident.length > 0 || data.midpoint.length > 0 || data.pointOn.length > 0 || data.pattern.length > 0) {
       return null;
     }
-    final plane = resolveSketchPlane(data.plane, data.x.value, data.y.value, data.z.value);
+    final plane = datumPlane != null
+      ? HxonPartGraph.offsetPlane(datumPlane, data.x.value, data.y.value, data.z.value)
+      : resolveSketchPlane(data.plane, data.x.value, data.y.value, data.z.value);
     if (plane == null) return null;
 
     final ptsById = new Map<String, LoweredPoint2D>();
@@ -1266,13 +1346,8 @@ class FeatureGraphLowerer {
     };
   }
 
-  static function normalizeVector(values:Array<Float>):Null<Vector> {
-    if (values.length != 3) return null;
-    if (!Math.isFinite(values[0]) || !Math.isFinite(values[1]) || !Math.isFinite(values[2])) return null;
-    final vec = new Vector(values[0], values[1], values[2]);
-    if (vec.length() < 1e-12) return null;
-    return vec.normalized();
-  }
+  static function normalizeVector(values:Array<Float>):Null<Vector>
+    return HxonPartGraph.normalizeVector(values);
 
   static function snapCardinalAxis(v:Vector):Null<Vector> {
     if (Math.abs(v.x) > 1.0 - 1e-9 && Math.abs(v.y) < 1e-9 && Math.abs(v.z) < 1e-9)
@@ -1294,18 +1369,8 @@ class FeatureGraphLowerer {
   }
 
   static function featureIndex<T>(root:Array<T>, bodies:Array<HxonPartBody>,
-      children:HxonPartBody->Array<T>, header:T->BlockHeader):Map<String, T> {
-    final result = new Map<String, T>();
-    function add(items:Array<T>):Void {
-      for (item in items) result.set(headerPath(header(item)), item);
-    }
-    add(root);
-    for (body in bodies) add(children(body));
-    return result;
-  }
+      children:HxonPartBody->Array<T>, header:T->BlockHeader):Map<String, T>
+    return HxonPartGraph.featureIndex(root, bodies, children, header);
 
-  static function headerPath(header:BlockHeader):String {
-    final label = header.labels.length > 0 ? header.labels[0] : (header.id ?? header.kind);
-    return header.kind + "." + HxonPath.slug(label);
-  }
+  static function headerPath(header:BlockHeader):String return HxonPartGraph.headerPath(header);
 }
