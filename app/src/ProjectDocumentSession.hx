@@ -715,13 +715,11 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
         switch std.fs.Files.readText(currentPath) {
           case Ok(diskText) if (diskText != bp.source):
             if (!isDirty()) {
-              switch buildBlueprintRegistry(currentPath, designProject, diskText) {
-                case Ok(built):
-                  if (bp.reloadExternal(diskText, built.registry, built.resolver).isOk()) {
-                    externalChangeNotice = null;
-                    return true;
-                  }
-                case Err(_):
+              if (buildBlueprintRegistry(currentPath, designProject, diskText) is Ok(built)) {
+                if (bp.reloadExternal(diskText, built.registry, built.resolver).isOk()) {
+                  externalChangeNotice = null;
+                  return true;
+                }
               }
             } else {
               final notice = 'External edit in ${std.fs.Path.of(currentPath).name()} (unsaved local changes preserved)';

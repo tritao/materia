@@ -25,9 +25,7 @@ assembly "Differential-Drive Mobile Robot" #a0 {
   }
 
   // Self-describing .part.hxon equipment & sensor deck seated flush on chassis top_deck (solved via fixed mate).
-  component "Equipment & Sensor Deck" #sensor_deck {
-    of = "sensor_deck"
-  }
+  component "Equipment & Sensor Deck" #sensor_deck { of = "sensor_deck" }
 
   // Modular 2020 payload mast/rack mounted on rear section of equipment deck (Z = 188..608mm),
   // leaving the forward LiDAR shelf (X in [+200, +330]) unobstructed.
