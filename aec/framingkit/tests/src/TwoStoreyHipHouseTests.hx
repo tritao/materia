@@ -5,10 +5,13 @@ import codes.pt.Rule.RuleResult;
 import codes.pt.Rule.RuleStatus;
 import deliverykit.BuildingBudget;
 import deliverykit.KitLockfile;
+import drawingkit.SheetDxf;
 import framingkit.ConnectionAudit;
+import framingkit.FabricationSheets;
 import framingkit.GeneralRoofFraming.RoofConnectionKind;
 import framingkit.GeneralRoofFraming.RoofMemberRole;
 import framingkit.ManufacturingAudit;
+import framingkit.ResolvedFraming;
 import framingkit.authoring.FramingPipeline;
 import std.expression.Value;
 import std.fs.Files;
@@ -147,4 +150,47 @@ function codeFailureSummary(plan:Plan):String {
   final renamedPlan = FramingPipeline.resolve(renamed.binding).unwrap();
   Expect.equal(renamedPlan.levels[1].spaces.find(s -> s.id == "u_bed2")?.width ?? 0, 3300);
   Expect.equal(ServiceLayout.resolve(renamedPlan, FramingPipeline.extension()).isOk(), true);
+}
+
+@:test function twoStoreyHipFabricationSheetsExportDxfR12():Void {
+  HouseFiles.ensureVirtualFs();
+  final plan = FramingPipeline.loadFile(twoStoreyHousePath).unwrap();
+  final framing = new ResolvedFraming(plan.building);
+  final pages = FabricationSheets.pages(plan.building, framing);
+  Expect.that(pages.length >= 20, 'Expected wall, floor, and roof fabrication sheets, got ${pages.length}');
+
+  var wallSheets = 0;
+  var floorSheets = 0;
+  var roofPlanSheets = 0;
+  var roofFaceSheets = 0;
+  var roofDormerSheets = 0;
+  var roofScheduleSheets = 0;
+
+  final wallIds = [for (w in framing.walls) w.wall.id];
+  final floorIds = [for (f in framing.floors) f.panel.id];
+  for (page in pages) {
+    final issue = page.problem();
+    Expect.that(issue == "", 'Fabrication sheet ${page.id} has problem: $issue');
+    final dxf = SheetDxf.render(page).unwrap();
+    Expect.that(dxf.contains("0\nSECTION\n2\nHEADER\n"), 'Missing HEADER in ${page.id}');
+    Expect.that(dxf.contains("9\n$ACADVER\n1\nAC1009\n"), 'Missing AC1009 in ${page.id}');
+    Expect.that(dxf.contains("0\nSECTION\n2\nENTITIES\n"), 'Missing ENTITIES in ${page.id}');
+    Expect.that(dxf.contains("0\nLINE\n"), 'Missing LINE entities in ${page.id}');
+    Expect.that(dxf.contains("0\nTEXT\n"), 'Missing TEXT entities in ${page.id}');
+    Expect.that(dxf.contains("0\nENDSEC\n0\nEOF\n"), 'Missing EOF in ${page.id}');
+
+    if (wallIds.contains(page.id)) wallSheets++;
+    if (floorIds.contains(page.id)) floorSheets++;
+    if (page.id.endsWith("-plan")) roofPlanSheets++;
+    if (page.id.contains("-face-")) roofFaceSheets++;
+    if (page.id.contains("-dormer-")) roofDormerSheets++;
+    if (page.id.contains("-schedule-")) roofScheduleSheets++;
+  }
+
+  Expect.that(wallSheets >= 16, 'Expected >= 16 wall sheets, got $wallSheets');
+  Expect.that(floorSheets >= 1, 'Expected >= 1 floor sheet, got $floorSheets');
+  Expect.equal(roofPlanSheets, 1);
+  Expect.that(roofFaceSheets >= 6, 'Expected >= 6 roof face sheets, got $roofFaceSheets');
+  Expect.equal(roofDormerSheets, 1);
+  Expect.that(roofScheduleSheets >= 1, 'Expected >= 1 roof schedule sheet, got $roofScheduleSheets');
 }

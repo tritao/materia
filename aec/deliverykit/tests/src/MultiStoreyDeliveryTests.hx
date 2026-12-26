@@ -3,6 +3,7 @@ import archkit.OpeningSchedule;
 import archkit.OpeningSchedule.OpeningQuery;
 import archkit.RoomSchedule;
 import archkit.RoomSchedule.RoomQuery;
+import archkit.SheetExport;
 import archkit.Sheets;
 import deliverykit.BuildingBudget;
 import deliverykit.DeliveryCli;
@@ -10,6 +11,8 @@ import deliverykit.HouseCheck;
 import deliverykit.HousingPackage;
 import drawingkit.SheetSvg;
 import framingkit.authoring.FramingPipeline;
+import std.fs.Files;
+import std.fs.TempDir;
 import std.test.Expect;
 import std.time.DateTime;
 import supplykit.SupplyCatalog;
@@ -153,11 +156,31 @@ final warehouse500Path = "../examples/warehouse-500.hxon";
   Expect.that(serraPkg.index.contains("A101 | Ground floor plan"));
   Expect.that(serraPkg.index.contains("A102 | Upper floor plan"));
   Expect.that(serraPkg.index.contains("A151 | Roof plan"));
+  final serraDxfs = [for (f in serraPkg.files) if (f.name.endsWith(".dxf")) f];
+  Expect.equal(serraDxfs.length, serraPkg.sheets.length);
+  for (f in serraDxfs) {
+    Expect.that(f.name.startsWith("sheets/"), 'Expected DXF under sheets/, got ${f.name}');
+    Expect.that(f.text.contains("AC1009") && f.text.contains("ENTITIES") && f.text.contains("0\nLINE\n")
+      && f.text.contains("0\nTEXT\n") && f.text.contains("0\nEOF\n"), 'Invalid DXF R12 in ${f.name}');
+    Expect.that(serraPkg.index.contains(f.name), 'Missing ${f.name} in index.md');
+  }
+  final serraGroundDxf = serraPkg.file("sheets/A101-ground-floor-plan.dxf")?.text ?? "";
+  Expect.that(serraGroundDxf.contains("Living + dining") && serraGroundDxf.contains("Kitchen"));
+  final serraUpperDxf = serraPkg.file("sheets/A102-upper-floor-plan.dxf")?.text ?? "";
+  Expect.that(serraUpperDxf.contains("Primary bedroom") && serraUpperDxf.contains("Bedroom 2"));
+  final serraRoofDxf = serraPkg.file("sheets/A151-roof-plan.dxf")?.text ?? "";
+  Expect.that(serraRoofDxf.contains("hip 38%"));
 
   // 2. Single-storey Casa Pátio T2 continues to build cleanly with unified BuildingBudget + Pataias pricing & sheets.
   final t2Plan = DeliveryCli.loadHouse(housingT2Path).unwrap();
   final t2Pkg = HousingPackage.build(t2Plan, "R-T2").unwrap();
   Expect.that(t2Pkg.sheets.length >= 7);
+  final t2Dxfs = [for (f in t2Pkg.files) if (f.name.endsWith(".dxf")) f];
+  Expect.equal(t2Dxfs.length, t2Pkg.sheets.length);
+  for (f in t2Dxfs) {
+    Expect.that(f.name.startsWith("sheets/"));
+    Expect.that(f.text.contains("AC1009") && f.text.contains("ENTITIES") && f.text.contains("0\nEOF\n"));
+  }
   Expect.that(t2Pkg.file("costs.csv") != null);
   Expect.that(t2Pkg.file("budget.csv") != null);
   Expect.that(t2Pkg.file("budget.md") != null);
@@ -171,10 +194,46 @@ final warehouse500Path = "../examples/warehouse-500.hxon";
   final whPlan = DeliveryCli.loadHouse(warehouse500Path).unwrap();
   final whPkg = HousingPackage.build(whPlan, "R-WH500").unwrap();
   Expect.that(whPkg.sheets.length >= 7);
+  final whDxfs = [for (f in whPkg.files) if (f.name.endsWith(".dxf")) f];
+  Expect.equal(whDxfs.length, whPkg.sheets.length);
+  for (f in whDxfs) {
+    Expect.that(f.name.startsWith("sheets/"));
+    Expect.that(f.text.contains("AC1009") && f.text.contains("ENTITIES") && f.text.contains("0\nEOF\n"));
+  }
   Expect.that(whPkg.file("costs.csv") != null);
   Expect.that(whPkg.file("wall-boards.csv") != null);
   Expect.that((whPkg.file("budget.md")?.text ?? "").contains("0 unresolved"));
   Expect.that(whPkg.file("rooms.csv") != null);
+}
+
+@:test function deliveryCliDxfExportsSingleSheetAndFullSet():Void {
+  WasmTestFs.ensure();
+  final dir = TempDir.create("delivery-dxf-").unwrap();
+  defer dir.dispose();
+
+  // Full drawing set export to a directory.
+  final setDir = dir.path.join("serra-dxf");
+  DeliveryCli.dispatch(["--dxf", twoStoreyHipPath, setDir.toString()]).unwrap();
+  final a101Path = setDir.join("A101-ground-floor-plan.dxf");
+  final a151Path = setDir.join("A151-roof-plan.dxf");
+  final a101Text = Files.readText(a101Path).unwrap();
+  final a151Text = Files.readText(a151Path).unwrap();
+  Expect.that(a101Text.contains("AC1009") && a101Text.contains("Living + dining") && a101Text.contains("0\nEOF\n"));
+  Expect.that(a151Text.contains("AC1009") && a151Text.contains("hip 38%") && a151Text.contains("0\nEOF\n"));
+
+  // Single sheet export by sheet number to an explicit .dxf file matches SheetExport.dxfText.
+  final singleFile = dir.path.join("ground.dxf").toString();
+  DeliveryCli.dispatch(["--dxf", twoStoreyHipPath, singleFile, "A101"]).unwrap();
+  final singleText = Files.readText(singleFile).unwrap();
+  Expect.equal(singleText, a101Text);
+  final plan = DrawingSet.createDeliverySet(DeliveryCli.loadHouse(twoStoreyHipPath).unwrap()).unwrap();
+  final groundId = plan.binding.value.sheet.find(s -> s.number == "A101")?.header?.id ?? "";
+  Expect.equal(singleText, SheetExport.dxfText(plan, groundId).unwrap());
+
+  // Refusals: unknown sheet, multi-sheet single .dxf without sheet ID, bad arg count.
+  Expect.that(DeliveryCli.dispatch(["--dxf", twoStoreyHipPath, dir.path.join("bad.dxf").toString(), "Z999"]).isErr());
+  Expect.that(DeliveryCli.dispatch(["--dxf", twoStoreyHipPath, dir.path.join("multi.dxf").toString()]).isErr());
+  Expect.that(DeliveryCli.dispatch(["--dxf", twoStoreyHipPath]).isErr());
 }
 
 @:test function unifiedBuildingBudgetAndSuppliesWorkAcrossSingleStoreyTwoStoreyAndWarehouse():Void {

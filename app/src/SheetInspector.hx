@@ -85,6 +85,59 @@ class SheetInspector {
     }
   }
 
+  /** Writes the active sheet as AutoCAD R12 DXF. The editor stays usable while a worker does it. */
+  static function exportDxf(editor:ArchitectureSession, files:Null<SceneFileDialogs>):Void {
+    final settings = editor.sheets;
+    if (settings.exporting) return;
+    settings.exported = "";
+    if (files == null) {
+      editor.reportSheetStatus("DXF export requires the desktop file chooser");
+      return;
+    }
+    final id = settings.active;
+    if (editor.draft != editor.accepted) {
+      editor.reportSheetStatus("Apply or revert the HXON draft before exporting");
+      return;
+    }
+    // The file must show what the form shows.
+    if (!settings.settle(editor)) return;
+    final dialogs = files;
+    final plan = editor.plan;
+    final sheet = settings.current(plan);
+    final suggested = sheet == null ? "Sheet.dxf" : '${sheet.number}.dxf';
+    dialogs.chooseExport("Export DXF", suggested, (path, error) -> {
+      if (settings.exporting) return;
+      if (error != null) editor.reportSheetStatus(error);
+      else if (path != null) {
+        if (editor.plan != plan || editor.draft != editor.accepted || settings.edited(plan)) {
+          editor.reportSheetStatus("The drawing changed. Start export again.");
+          return;
+        }
+        if (!path.toLowerCase().endsWith(".dxf")) {
+          editor.reportSheetStatus("Choose a DXF filename");
+          return;
+        }
+        editor.reportSheetStatus("");
+        final source = editor.accepted;
+        final sourcePath = editor.sourcePath;
+        settings.export(dialogs, "Exporting DXF…", () -> saveDxf(source, id, path, sourcePath),
+          result -> finish(editor, plan, path, [], result));
+      }
+    });
+  }
+
+  /** Runs on the worker, so it takes only values that no edit changes. */
+  static function saveDxf(source:String, id:String, path:String, ?sourcePath:String):Result<Void, String> {
+    try {
+      return switch loadPlanForExport(source, sourcePath) {
+        case Ok(plan): SheetExport.dxf(plan, id, path);
+        case Err(reason): Err("Cannot export DXF: " + reason);
+      };
+    } catch (error:Exception) {
+      return Err("Cannot export DXF: " + error.message);
+    }
+  }
+
   /** Writes one named PDF per sheet into a single ZIP archive via `SheetExport.review`. */
   static function exportBatchZip(editor:ArchitectureSession, files:Null<SceneFileDialogs>):Void {
     final settings = editor.sheets;
@@ -443,6 +496,7 @@ class SheetInspector {
       new Keyed("all", new Button("Set PDF", null, () -> exportPdf(editor, files, true), enabled: !settings.exporting)),
       new Keyed("batch",
         new Button("Batch ZIP", null, () -> exportBatchZip(editor, files), enabled: !settings.exporting)),
+      new Keyed("dxf", new Button("Sheet DXF", null, () -> exportDxf(editor, files), enabled: !settings.exporting)),
       ifc
     ]);
     final viewport = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};

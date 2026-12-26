@@ -1,8 +1,11 @@
 import archkit.Plan;
+import archkit.SheetExport;
 import archkit.Sheets;
 import drawingkit.Sheet;
 import drawingkit.Sheet.SheetDetails;
 import drawingkit.SheetSvg;
+import std.fs.Files;
+import std.fs.TempDir;
 import std.test.Expect;
 
 function sheetHouse():Plan return Plan.load(Embed.text("../../examples/house.hxon")).unwrap();
@@ -505,4 +508,57 @@ function tower(storeys:Int, width:Int, depth:Int):Plan {
   final noRoof = archkit.SheetEdit.create(Plan.load(Embed.text("../../examples/stack.hxon")).unwrap()).unwrap();
   final sid = noRoof.binding.value.sheet[0].header.id ?? "";
   Expect.that(archkit.SheetEdit.place(noRoof, sid, Sheets.roofPlanView, 100).isErr());
+}
+
+@:test function sheetExportDxfR12():Void {
+  final plan = archkit.SheetEdit.dimensions(sheetHouse(), "f11", true).unwrap();
+  final dxf = SheetExport.dxfText(plan, "f10").unwrap();
+  Expect.that(dxf.contains("0\nSECTION\n2\nHEADER\n"));
+  Expect.that(dxf.contains("9\n$ACADVER\n1\nAC1009\n"));
+  Expect.that(dxf.contains("0\nSECTION\n2\nTABLES\n"));
+  Expect.that(dxf.contains("0\nSECTION\n2\nENTITIES\n"));
+  Expect.that(dxf.contains("0\nENDSEC\n0\nEOF\n"));
+  // Multi-storey walls, openings, dimension chains, and sheet labels are emitted as real DXF LINE & TEXT entities.
+  Expect.that(dxf.split("\n0\nLINE\n").length > 30);
+  Expect.that(dxf.split("\n0\nTEXT\n").length > 10);
+  Expect.that(dxf.contains("900") && dxf.contains("10300"));
+  Expect.that(dxf.contains("Ground floor") && dxf.contains("Upper floor") && dxf.contains("A101"));
+
+  // Elevation sheet also exports cleanly.
+  final elevDxf = SheetExport.dxfText(plan, "f20").unwrap();
+  Expect.that(elevDxf.contains("South - Street") && elevDxf.contains("0\nEOF\n"));
+
+  // File write round-trip and validation rejections.
+  final dir = TempDir.create("archkit-dxf-").unwrap();
+  defer dir.dispose();
+  final outPath = dir.path.join("A101.dxf").toString();
+  SheetExport.dxf(plan, "f10", outPath).unwrap();
+  Expect.equal(Files.readText(outPath).unwrap(), dxf);
+
+  final badExt = dir.path.join("A101.txt").toString();
+  final extErr = switch SheetExport.dxf(plan, "f10", badExt) {
+    case Ok(): "";
+    case Err(reason): reason;
+  };
+  Expect.that(extErr.contains(".dxf"), 'Expected .dxf rejection, got "$extErr"');
+  Expect.that(Files.metadata(badExt).isErr());
+
+  Expect.that(SheetExport.dxfText(plan, "missing").isErr());
+  Expect.that(SheetExport.dxf(plan, "missing", dir.path.join("missing.dxf").toString()).isErr());
+
+  // Invalid overlapping layout is rejected before writing.
+  final overlapping = Sheets.move(plan, "f12", 26, 40).unwrap();
+  Expect.that(SheetExport.dxfText(overlapping, "f10").isErr());
+  final badLayoutPath = dir.path.join("overlap.dxf").toString();
+  Expect.that(SheetExport.dxf(overlapping, "f10", badLayoutPath).isErr());
+  Expect.that(Files.metadata(badLayoutPath).isErr());
+
+  // Multi-storey delivery set: every floor plan, roof plan, elevation, section, and schedule renders to DXF R12.
+  final multi = archkit.DrawingSet.createDeliverySet(Plan.load(Embed.text("../../examples/stack.hxon")).unwrap())
+    .unwrap();
+  Expect.that(multi.binding.value.sheet.length >= 4);
+  for (s in multi.binding.value.sheet) {
+    final text = SheetExport.dxfText(multi, s.header.id ?? "").unwrap();
+    Expect.that(text.contains("AC1009") && text.contains("ENTITIES") && text.contains("EOF"));
+  }
 }

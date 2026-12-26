@@ -149,6 +149,21 @@ class AsyncExportTests {
     refused(events, other, "Choose a filename ending in .pdf", () -> SheetInspector.savePdf(house, null, other));
     final broken = folder.join("broken.pdf").toString();
     refused(events, broken, "Cannot export PDF", () -> SheetInspector.savePdf("Building {", null, broken));
+
+    // Sheet DXF R12 export matches SheetExport.dxfText and refuses invalid paths/sources cleanly.
+    final firstId = pages[0].header.id ?? "";
+    final dxfPath = folder.join("sheet.dxf").toString();
+    written(events, "DXF", () -> SheetInspector.saveDxf(house, firstId, dxfPath));
+    final dxfText = text(dxfPath);
+    check(dxfText == SheetExport.dxfText(plan, firstId).unwrap(), "worker DXF matches direct SheetExport.dxfText");
+    check(dxfText.contains("AC1009") && dxfText.contains("ENTITIES") && dxfText.contains("0\nEOF\n"),
+      "worker DXF is valid R12");
+    final badDxf = folder.join("sheet-bad.txt").toString();
+    refused(events, badDxf, "Choose a filename ending in .dxf", () -> SheetInspector.saveDxf(house, firstId, badDxf));
+    final missingSheetDxf = folder.join("missing-sheet.dxf").toString();
+    refused(events, missingSheetDxf, "Unknown sheet", () -> SheetInspector.saveDxf(house, "missing", missingSheetDxf));
+    final brokenDxf = folder.join("broken.dxf").toString();
+    refused(events, brokenDxf, "Cannot export DXF", () -> SheetInspector.saveDxf("Building {", firstId, brokenDxf));
   }
 
   /** The renderer stamps each file with its time and an ID made from it. Everything else must be equal. */

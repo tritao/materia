@@ -1,6 +1,8 @@
 package deliverykit;
 
+import archkit.DrawingSet;
 import archkit.Plan;
+import archkit.SheetExport;
 import deliverykit.BuildingBudget.BuildingBudgetConfig;
 import deliverykit.BuildingBudget.BuildingBudgetRates;
 import deliverykit.HousingCost.HousingPrices;
@@ -296,6 +298,67 @@ class DeliveryCli {
     return Ok();
   }
 
+  static function exportDxf(args:Array<String>):Result<Void, String> {
+    if (args.length != 3 && args.length != 4)
+      return Err("Usage: --dxf building.hxon output-dir-or-file.dxf [sheet-id-or-number]");
+    final loaded = try loadHouse(args[1]);
+    final plan = loaded.binding.value.sheet.length > 0 ? loaded : try DrawingSet.createDeliverySet(loaded);
+    final sheets = plan.binding.value.sheet;
+    if (sheets.length == 0) return Err("No sheets to export");
+    final destination = args[2];
+    final toFile = destination.toLowerCase().endsWith(".dxf");
+
+    if (args.length == 4) {
+      final query = args[3].trim();
+      final queryLower = query.toLowerCase();
+      final match = sheets.find(s -> (s.header.id ?? "") == query || s.number.toLowerCase() == queryLower);
+      if (match == null) return Err('Unknown sheet "$query"');
+      final sheetId = match.header.id ?? "";
+      if (toFile) {
+        try SheetExport.dxf(plan, sheetId, destination);
+        println('Wrote ${match.number} to $destination');
+      } else {
+        final outDir = Path.of(destination);
+        if (!Files.metadata(outDir).isOk())
+          try Files.createDirectory(outDir).mapErr(e -> 'Cannot create $destination: ${e.describe()}');
+        final fileName = HousingPackage.sheetFileName(match.number, match.header.labels[0], sheetId);
+        final target = outDir.join(fileName).toString();
+        try SheetExport.dxf(plan, sheetId, target);
+        println('Wrote ${match.number} to $target');
+      }
+      return Ok();
+    }
+
+    if (toFile) {
+      if (sheets.length != 1)
+        return Err('Multiple sheets (${sheets.length}) available; pass an output directory for the full set or specify a sheet ID/number');
+      final only = sheets[0];
+      try SheetExport.dxf(plan, only.header.id ?? "", destination);
+      println('Wrote ${only.number} to $destination');
+      return Ok();
+    }
+
+    final outDir = Path.of(destination);
+    if (!Files.metadata(outDir).isOk())
+      try Files.createDirectory(outDir).mapErr(e -> 'Cannot create $destination: ${e.describe()}');
+    final used:Map<String, Bool> = [];
+    for (s in sheets) {
+      final id = s.header.id ?? "";
+      final base = HousingPackage.sheetFileName(s.number, s.header.labels[0], id);
+      var name = base;
+      if (used.exists(name)) {
+        final stem = base.splitOnceLast(".")?.before ?? base;
+        var n = 2;
+        while (used.exists('$stem-$n.dxf')) n++;
+        name = '$stem-$n.dxf';
+      }
+      used.set(name, true);
+      try SheetExport.dxf(plan, id, outDir.join(name).toString());
+    }
+    println('Wrote ${sheets.length} DXF sheets to $destination');
+    return Ok();
+  }
+
   public static function dispatch(rawArgs:Array<String>, defaultSource:String = ""):Result<Void, String> {
     final args = rawArgs.copy();
     if (args.length > 0 && args[0] == "--installation") {
@@ -356,6 +419,9 @@ class DeliveryCli {
       if (args.length != 3) return Err("Usage: --package building.hxon output-directory");
       println(try HousingPackage.write(args[1], args[2]));
       return Ok();
+    }
+    if (args.length > 0 && args[0] == "--dxf") {
+      return exportDxf(args);
     }
     if (args.length > 0 && args[0] == "--lock-kit") {
       return lockKit(args);

@@ -10,6 +10,7 @@ import archkit.SheetExport;
 import archkit.Sheets;
 import codes.pt.Rule.RuleResult;
 import drawingkit.Sheet;
+import drawingkit.SheetDxf;
 import framingkit.ShopPanels.ShopPanel;
 import framingkit.authoring.FramingAuthoring;
 import std.bytes.Bytes;
@@ -17,6 +18,7 @@ import std.collections.ReadonlyArray;
 import std.crypto.Sha256;
 import std.fs.Files;
 import std.fs.Path;
+import std.text.StringBuilder;
 
 struct PackageFile {
   public final name:String;
@@ -45,20 +47,85 @@ class HousingPackageResult {
 
 /** One review issue of a building. Every file is resolved from the same source, whose hash is the revision. */
 class HousingPackage {
-  /** Resolves all sheets, schedules, steel registers, budgets, and BOM in memory from `plan`. */
+  /** Resolves all sheets, DXF drawings, schedules, steel registers, budgets, and BOM in memory from `plan`. */
   public static function build(plan:Plan, revision:String = ""):Result<HousingPackageResult, String> {
     final rev = revision.trim() != "" ? revision.trim() : computeRevision(plan.binding.document.source);
     final sheeted = plan.binding.value.sheet.length > 0 ? plan : try DrawingSet.createDeliverySet(plan);
     final pages:Array<Sheet> = [];
+    final dxfFiles:Array<PackageFile> = [];
+    final usedNames:Map<String, Bool> = [];
     for (s in sheeted.binding.value.sheet) {
       final page = try Sheets.compose(sheeted, s.header.id ?? "");
       final issue = page.problem();
       if (issue != "") return Err('Sheet ${s.number}: $issue');
       pages.push(page);
+      final dxf = try SheetDxf.render(page).mapErr(reason -> 'Sheet ${s.number} DXF: $reason');
+      final fileName = uniqueSheetFileName(s.number, s.header.labels[0], page.id, usedNames);
+      dxfFiles.push(new PackageFile('sheets/$fileName', 'CAD R12 DXF for ${s.number} · ${s.header.labels[0]}', dxf));
     }
-    final files = try registers(sheeted, rev);
+    final files = dxfFiles.concat(try registers(sheeted, rev));
     final idx = index(sheeted, rev, files);
     return Ok(new HousingPackageResult(rev, sheeted, pages, files, idx));
+  }
+
+  /** Returns a safe `<number>-<slug>.dxf` filename for a drawing sheet. */
+  public static function sheetFileName(number:String, title:String, fallbackId:String = "sheet"):String {
+    final num = sanitizeToken(number, false);
+    final slug = sanitizeToken(title, true);
+    final stem = if (num != "" && slug != "") '$num-$slug' else if (num != "") num else if (slug != "") slug else {
+      final fallback = sanitizeToken(fallbackId, true);
+      fallback != "" ? fallback : "sheet";
+    };
+    return stem + ".dxf";
+  }
+
+  static function uniqueSheetFileName(number:String, title:String, fallbackId:String,
+      used:Map<String, Bool>):String {
+    final base = sheetFileName(number, title, fallbackId);
+    if (!used.exists(base)) {
+      used.set(base, true);
+      return base;
+    }
+    final stem = base.splitOnceLast(".")?.before ?? base;
+    final tag = sanitizeToken(fallbackId, true);
+    var candidate = tag != "" ? '$stem-$tag.dxf' : '$stem-2.dxf';
+    var n = 2;
+    while (used.exists(candidate)) {
+      candidate = '$stem-$n.dxf';
+      n++;
+    }
+    used.set(candidate, true);
+    return candidate;
+  }
+
+  static function sanitizeToken(text:String, lowercase:Bool):String {
+    final folded = (lowercase ? text.toLowerCase() : text)
+      .replace("á", "a").replace("à", "a").replace("â", "a").replace("ã", "a").replace("ä", "a")
+      .replace("Á", "A").replace("À", "A").replace("Â", "A").replace("Ã", "A").replace("Ä", "A")
+      .replace("é", "e").replace("è", "e").replace("ê", "e").replace("ë", "e")
+      .replace("É", "E").replace("È", "E").replace("Ê", "E").replace("Ë", "E")
+      .replace("í", "i").replace("ì", "i").replace("î", "i").replace("ï", "i")
+      .replace("Í", "I").replace("Ì", "I").replace("Î", "I").replace("Ï", "I")
+      .replace("ó", "o").replace("ò", "o").replace("ô", "o").replace("õ", "o").replace("ö", "o")
+      .replace("Ó", "O").replace("Ò", "O").replace("Ô", "O").replace("Õ", "O").replace("Ö", "O")
+      .replace("ú", "u").replace("ù", "u").replace("û", "u").replace("ü", "u")
+      .replace("Ú", "U").replace("Ù", "U").replace("Û", "U").replace("Ü", "U")
+      .replace("ç", "c").replace("Ç", "C").replace("ñ", "n").replace("Ñ", "N");
+    final out = new StringBuilder();
+    var lastDash = true;
+    for (cp in folded.codePoints()) {
+      final isAlnum = (cp >= "a".code && cp <= "z".code) || (cp >= "A".code && cp <= "Z".code)
+        || (cp >= "0".code && cp <= "9".code);
+      if (isAlnum) {
+        out.append(String.fromCharCode(cp));
+        lastDash = false;
+      } else if (!lastDash) {
+        out.append("-");
+        lastDash = true;
+      }
+    }
+    final raw = out.toString();
+    return raw.endsWith("-") ? raw.slice(raw.startIndex(), raw.utf8Bytes().textIndex(raw.byteLength() - 1)) : raw;
   }
 
   public static function write(house:String, directory:String):Result<String, String> {
@@ -194,6 +261,14 @@ class HousingPackage {
     return lines.join("\n") + "\n";
   }
 
-  static function save(directory:Path, name:String, text:String):Result<Void, String>
-    return Files.writeAtomicText(directory.join(name), text).mapErr(e -> 'Cannot write $name: ${e.describe()}');
+  static function save(directory:Path, name:String, text:String):Result<Void, String> {
+    final target = directory.join(name);
+    final parent = target.parent();
+    if (parent != null) {
+      final dir:Path = parent;
+      if (!Files.metadata(dir).isOk())
+        try Files.createDirectory(dir).mapErr(e -> 'Cannot create ${dir.toString()}: ${e.describe()}');
+    }
+    return Files.writeAtomicText(target, text).mapErr(e -> 'Cannot write $name: ${e.describe()}');
+  }
 }

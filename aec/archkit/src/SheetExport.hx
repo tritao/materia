@@ -1,6 +1,7 @@
 package archkit;
 
 import drawingkit.Sheet;
+import drawingkit.SheetDxf;
 import drawingkit.SheetPdf;
 
 /** Keep the exact pages reviewed by the user until the file chooser returns. */
@@ -67,4 +68,20 @@ class SheetExport {
 
   public static function pdf(plan:Plan, id:Null<String>, path:String):Result<Void, String>
     return review(plan, id).write(path);
+
+  /** Composes sheet `id` and renders it as AutoCAD R12 (`AC1009`) ASCII DXF text. */
+  public static function dxfText(plan:Plan, id:String):Result<String, String> {
+    final report = review(plan, id);
+    if (report.errors.length > 0) return Err(report.errors.join("\n"));
+    if (report.pages.length != 1) return Err('Unknown sheet #$id');
+    return SheetDxf.render(report.pages[0]);
+  }
+
+  /** Composes sheet `id` and writes AutoCAD R12 (`AC1009`) ASCII DXF to `path`. */
+  public static function dxf(plan:Plan, id:String, path:String):Result<Void, String> {
+    final report = review(plan, id);
+    if (report.errors.length > 0) return Err(report.errors.join("\n"));
+    if (report.pages.length != 1) return Err('Unknown sheet #$id');
+    return SheetDxf.write(report.pages[0], path);
+  }
 }
