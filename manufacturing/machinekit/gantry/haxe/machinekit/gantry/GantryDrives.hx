@@ -354,7 +354,7 @@ class GantryDrives {
           var hostFace = axis.id == "y" ? AssemblyFrames.translation(hostPose.x - normal[0] * host.width / 2,
             hostPose.y,
             hostPose.z + host.height) : hostPose;
-          machinekit.assembly.RadialPinionAssembly.build(gantry,
+          machinekit.structural.RadialPinionAssembly.build(gantry,
             gantry.drawingNamespace,
             gantry.drawingNamespace + "-PINION-" + axis.id.toUpperCase() + "-CARRIER",
             "pinion" + suffix,

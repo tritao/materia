@@ -12,3 +12,8 @@ cadkit = { workspace = true }
 machinekit = { workspace = true }
 projectkit = { workspace = true }
 machinekit-document = { workspace = true }
+machinekit-catalog = { workspace = true }
+machinekit-design = { workspace = true }
+machinekit-drive = { workspace = true }
+machinekit-sizing = { workspace = true }
+machinekit-structural = { workspace = true }

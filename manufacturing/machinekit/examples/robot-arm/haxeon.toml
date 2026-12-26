@@ -13,3 +13,4 @@ machinekit = { workspace = true }
 machinekit-robot = { workspace = true }
 projectkit = { workspace = true }
 machinekit-robotics = { workspace = true }
+machinekit-drive = { workspace = true }

@@ -50,7 +50,7 @@ class LiftingSourceTests {
         var owned = foundation.body.castingFeatures().filter(feature -> feature.owner == row.id);
         check(owned.length == 1, "lifting steel owns exactly one source recess");
       }
-      var diagnostics = machinekit.design.AssemblyDesignChecks.check(foundation);
+      var diagnostics = machinekit.structural.AssemblyDesignChecks.check(foundation);
       check(!diagnostics.hasErrors(),
         "source foundation interfaces: " + diagnostics.items.map(item -> item.message).join("; "));
       var datums:materia.casting.FoundationDatumScheme = foundation.body.foundationDatumScheme()

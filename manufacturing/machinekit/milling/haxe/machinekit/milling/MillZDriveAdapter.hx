@@ -50,7 +50,7 @@ class MillZDriveAdapter extends MachineComponent {
       labels.push(label);
     }
     for (k => side in [-1, 1]) across(3.3, -t / 2 - 1, side * parameterNumber("spacing") / 2, 10, 'anchor ${k + 1}');
-    var asset = machinekit.assembly.HzMotionCatalog.cadAsset("M80E-BK15-C");
+    var asset = machinekit.catalog.HzMotionCatalog.cadAsset("M80E-BK15-C");
     if (asset.interfaces == null) throw "Z adapter requires measured STEP holes";
     for (k => h in asset.interfaces.baseHoles) across(2.5, t / 2 - 15, -h.x, parameterNumber("motorOffset") - h.z,
       'motor tap ${k + 1}');

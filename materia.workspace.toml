@@ -67,8 +67,10 @@ machinekit-core = { path = "manufacturing/machinekit/core" }
 machinekit-corexy-plotter-example = { path = "manufacturing/machinekit/examples/corexy" }
 machinekit-corexy-printer-example = { path = "manufacturing/machinekit/examples/printer" }
 machinekit-cover = { path = "manufacturing/machinekit/cover" }
+machinekit-design = { path = "manufacturing/machinekit/design" }
 machinekit-dh-gripper-example = { path = "manufacturing/machinekit/examples/dh-gripper" }
 machinekit-document = { path = "manufacturing/machinekit/document" }
+machinekit-drive = { path = "manufacturing/machinekit/drive" }
 machinekit-electrical = { path = "manufacturing/machinekit/electrical" }
 machinekit-enclosure = { path = "manufacturing/machinekit/enclosure" }
 machinekit-enclosure-kit-example = { path = "manufacturing/machinekit/examples/enclosure-kit" }
@@ -111,7 +113,9 @@ machinekit-robotics = { path = "manufacturing/machinekit/robotics" }
 machinekit-routing = { path = "manufacturing/machinekit/routing" }
 machinekit-screwdriving = { path = "manufacturing/machinekit/screwdriving" }
 machinekit-sheet-router-example = { path = "manufacturing/machinekit/examples/sheet-router" }
+machinekit-sizing = { path = "manufacturing/machinekit/sizing" }
 machinekit-standard = { path = "manufacturing/machinekit/standard" }
+machinekit-structural = { path = "manufacturing/machinekit/structural" }
 machinekit-testing = { path = "manufacturing/machinekit/tests/support" }
 machinekit-tooling = { path = "manufacturing/machinekit/tooling" }
 machinekit-track-arm-example = { path = "manufacturing/machinekit/examples/track-arm" }
@@ -180,8 +184,11 @@ layers = [
   ["robotics/robotkit/*", "framingkit.authoring", "framingkit.geometry", "bimkit", "camkit", "stockkit-cad", "machinekit-catalog"],
   ["machinekit-component"],
   ["machinekit-standard", "machinekit-fluid", "machinekit-power"],
-  ["machinekit-transmission"],
+  ["machinekit-transmission", "machinekit-design"],
+  ["machinekit-drive"],
+  ["machinekit-sizing"],
   ["bimkit.geometry", "codes-pt", "robotkit-recording", "robotkit-autonomy", "machinekit"],
+  ["machinekit-structural"],
   ["machines/**", "manufacturing/machinekit/*", "archkit-ifc", "deliverykit", "robotkit", "robotkit-sim", "materia-automation", "motionkit-robot"],
   ["robotkit-inference", "processkit", "humankit-facility", "cadbridge"],
   ["processkit-session", "cadbridge-process", "machinekit-motion"],

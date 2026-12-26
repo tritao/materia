@@ -1,0 +1,19 @@
+version = 1
+sourceRoots = ["haxe"]
+rootPackage = "machinekit.structural"
+
+[package]
+name = "machinekit-structural"
+
+[dependencies]
+cadkit = { workspace = true }
+machinekit = { workspace = true }
+machinekit-catalog = { workspace = true }
+machinekit-component = { workspace = true }
+machinekit-design = { workspace = true }
+machinekit-drive = { workspace = true }
+machinekit-standard = { workspace = true }
+machinekit-transmission = { workspace = true }
+manufacturingkit = { workspace = true }
+projectkit = { workspace = true }
+spatialkit = { workspace = true }

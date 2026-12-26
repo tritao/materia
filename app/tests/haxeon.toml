@@ -32,3 +32,5 @@ simkit-assembly = { workspace = true }
 machinekit-document = { workspace = true }
 machinekit-pneumatic = { workspace = true }
 machinekit-robotics = { workspace = true }
+machinekit-catalog = { workspace = true }
+machinekit-drive = { workspace = true }

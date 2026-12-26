@@ -15,3 +15,5 @@ projectkit = { workspace = true }
 robotkit-core = { workspace = true }
 robotkit-serial = { workspace = true }
 machinekit-gantry = { workspace = true }
+machinekit-drive = { workspace = true }
+machinekit-structural = { workspace = true }

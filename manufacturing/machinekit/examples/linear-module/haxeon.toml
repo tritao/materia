@@ -10,3 +10,4 @@ name = "machinekit-linear-module-example"
 [dependencies]
 flexspline-hobber-parts = { workspace = true }
 machinekit = { workspace = true }
+machinekit-drive = { workspace = true }

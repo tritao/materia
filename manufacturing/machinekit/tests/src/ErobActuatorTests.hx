@@ -1,7 +1,7 @@
+import machinekit.assembly.ErobActuator;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineKitComponents;
-import machinekit.motion.ErobActuator;
 import machinekit.motion.ErobActuatorCad;
 import machinekit.motion.ErobActuatorData as D;
 import machinekit.motion.ErobActuatorPart;

@@ -13,3 +13,4 @@ machinekit-gantry = { workspace = true }
 machinekit-component = { workspace = true }
 machinekit-power = { workspace = true }
 machinekit-transmission = { workspace = true }
+machinekit-drive = { workspace = true }

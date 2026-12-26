@@ -1,4 +1,4 @@
-import machinekit.assembly.HzMotionCatalog;
+import machinekit.catalog.HzMotionCatalog;
 import machinekit.catalog.SupplierLibraries;
 import machinekit.milling.ZppComponent;
 import machinekit.motion.HgReferenceData;

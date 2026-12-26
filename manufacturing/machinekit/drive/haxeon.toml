@@ -1,0 +1,18 @@
+version = 1
+sourceRoots = ["haxe"]
+rootPackage = "machinekit.motion"
+
+[package]
+name = "machinekit-drive"
+
+[dependencies]
+cadkit = { workspace = true }
+machinekit-catalog = { workspace = true }
+machinekit-component = { workspace = true }
+machinekit-design = { workspace = true }
+machinekit-power = { workspace = true }
+machinekit-standard = { workspace = true }
+machinekit-transmission = { workspace = true }
+materialkit = { workspace = true }
+projectkit = { workspace = true }
+spatialkit = { workspace = true }

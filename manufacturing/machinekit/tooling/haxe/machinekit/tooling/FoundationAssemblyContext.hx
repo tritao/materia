@@ -6,11 +6,11 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.component.MachineComponent;
 import machinekit.design.DesignInterfaces;
 import machinekit.design.InterfaceSourceSupport;
+import materia.assembly.AssemblyFrames as F;
 import materia.casting.CastingInterfaceContext;
 import materia.casting.CastingInterfaceContext.CastingInterfaceContexts;
 import materia.casting.CastingInterfaceContext.InterfaceContextSource;
 import materia.casting.InterfaceRelationship.InterfaceRelationships;
-import materia.assembly.AssemblyFrames as F;
 
 /** Explicit instance bindings preserve source ownership across assembly nesting.
  * This copies declared interface/axis facts, not casting strategies or tolerances.
@@ -81,7 +81,8 @@ class FoundationAssemblyContext {
         }
       default:
     }
-    var jointSources = machinekit.design.FoundationJointSourceSupport.capture(joints, parts, state, worldToFoundation);
+    var jointSources = machinekit.structural.FoundationJointSourceSupport.capture(joints, parts, state,
+      worldToFoundation);
     return CastingInterfaceContexts.copy({
       bodyMember: bodyMember,
       inserts: inserts,

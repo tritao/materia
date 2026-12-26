@@ -195,7 +195,7 @@ typedef FastenerOverlayResult = {
 class JointFasteners {
   public static inline var TOLERANCE:Float = 0.05;
   /** Centre-to-edge distance of a derived hole in a footprint, in nominal diameters. */
-  public static inline var EDGE_DIAMETERS:Float = 1.5;
+  public static inline var EDGE_DIAMETERS:Float = machinekit.component.MountingFace.EDGE_DIAMETERS;
   /** Lead's 2026-11-07 made-steel thread rule: centre >=d and wall beyond major >=d/2. */
   public static inline var TAPPED_EDGE_DIAMETERS:Float = 1.0;
 

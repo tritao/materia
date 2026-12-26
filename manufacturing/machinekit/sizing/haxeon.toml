@@ -1,0 +1,10 @@
+version = 1
+sourceRoots = ["haxe"]
+rootPackage = "machinekit.sizing"
+
+[package]
+name = "machinekit-sizing"
+
+[dependencies]
+machinekit-drive = { workspace = true }
+machinekit-transmission = { workspace = true }

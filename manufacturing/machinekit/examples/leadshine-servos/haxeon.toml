@@ -8,3 +8,4 @@ name = "machinekit-leadshine-servos"
 
 [dependencies]
 machinekit = { workspace = true }
+machinekit-drive = { workspace = true }

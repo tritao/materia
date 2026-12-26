@@ -10,3 +10,6 @@ name = "machinekit-hzmotion-preview"
 machinekit = { workspace = true }
 machinekit-document = { workspace = true }
 machinekit-screwdriving = { workspace = true }
+machinekit-catalog = { workspace = true }
+machinekit-drive = { workspace = true }
+machinekit-structural = { workspace = true }

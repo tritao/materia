@@ -88,7 +88,7 @@ class MillFrameChecks {
     println("Foundation grouping: bench-mill post-cure members " + frame.column.postCureLocations().length
       + " passed");
     check(frame.checkGroups().items.length == 0, "cast frame fully grouped");
-    var sourceDesign = machinekit.design.AssemblyDesignChecks.check(frame);
+    var sourceDesign = machinekit.structural.AssemblyDesignChecks.check(frame);
     check(!sourceDesign.hasErrors(),
       "Source joint and threaded steel design: "
       + sourceDesign.items.map(item -> item.code + ": " + item.message).join("; "));

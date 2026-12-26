@@ -15,3 +15,4 @@ robotkit-recording = { workspace = true }
 robotkit-sim = { workspace = true }
 spatialkit = { workspace = true }
 machinekit-gantry = { workspace = true }
+machinekit-structural = { workspace = true }

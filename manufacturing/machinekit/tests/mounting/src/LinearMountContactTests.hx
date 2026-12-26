@@ -64,7 +64,7 @@ class LinearMountContactTests {
         cache.close();
       }
       var receiver = own(member.geometry());
-      var registry = machinekit.component.MachineKitComponents.standard();
+      var registry = machinekit.structural.StructuralComponents.registry();
       var recipe = machinekit.structural.LinearMountSteel.recipeType();
       var rebuilt = registry.byId(recipe.id).create(member.values());
       check(registry.category(recipe.id) != null && registry.kind(recipe.id) != null,

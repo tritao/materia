@@ -13,6 +13,9 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  * says otherwise. `AssemblyIntegrity` checks that the host a flanged part is fixed to carries them.
  */
 class MountingFace {
+  /** Minimum edge distance for clearance-bolted seats, in bolt diameters. */
+  public static inline final EDGE_DIAMETERS:Float = 1.5;
+
   /** The flange's footprint along the part's x and y, mm. */
   public final width:Float;
   public final height:Float;

@@ -1,8 +1,8 @@
 package motionkit.testing;
 
 import RobotKitRuntime;
-import machinekit.assembly.LinearAxis;
 import machinekit.motionbridge.MachineKitRobotCompiler;
+import machinekit.structural.LinearAxis;
 import motionkit.AxisTarget;
 import motionkit.MotionOptions;
 import motionkit.axis.MotionAxisBlueprint;

@@ -67,15 +67,15 @@
     "count": 2,
     "reason": "Poses pinned supplier STEP sub-solids (PosedParts.moved) and computes Solids.envelope when ComponentDetail.Envelope is requested."
   },
-  "manufacturing/machinekit/haxe/src/machinekit/structural/CastingRegionCad.hx": {
+  "manufacturing/machinekit/structural/haxe/machinekit/structural/CastingRegionCad.hx": {
     "count": 1,
     "reason": "Poses cached evaluated casting-region local solid Parts into their placed pose frames (PosedParts.moved)."
   },
-  "manufacturing/machinekit/haxe/src/machinekit/structural/FoundationJointContacts.hx": {
+  "manufacturing/machinekit/structural/haxe/machinekit/structural/FoundationJointContacts.hx": {
     "count": 1,
     "reason": "Poses cached evaluated foundation-joint member Parts into their solved joint frames (PosedParts.moved)."
   },
-  "manufacturing/machinekit/haxe/src/machinekit/structural/FrameAssembly.hx": {
+  "manufacturing/machinekit/structural/haxe/machinekit/structural/FrameAssembly.hx": {
     "count": 3,
     "reason": "Immediate FrameAssembly.geometry fallback (Solids.building, Part.cylinderSpan, Solids.cut) for non-RecordedProfile frame members; recorded members use recordMember."
   },

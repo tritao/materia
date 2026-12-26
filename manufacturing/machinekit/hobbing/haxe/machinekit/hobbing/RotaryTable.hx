@@ -8,7 +8,7 @@ import machinekit.motion.*;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 
 /** C-axis package. Joint units rad/rad/s/N m. The clamp is hardware, not active motion coupling. */
-class RotaryTable extends MachineAssembly implements machinekit.motion.PrecisionRotaryAxis {
+class RotaryTable extends MachineAssembly implements machinekit.assembly.PrecisionRotaryAxis {
   public final motor:TorqueMotor;
   public final bearing:CrossedRollerBearing;
   public final encoder:RotaryEncoderRing;

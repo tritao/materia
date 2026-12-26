@@ -1,11 +1,11 @@
-import materia.assembly.AssemblyDefinition.AssemblyJointRole;
-import materia.assembly.AssemblyDefinition.AssemblyJointType;
+import cadkit.modeling.Part;
 import machinekit.assembly.PosedParts;
 import machinekit.assembly.PosedParts.PartBox;
 import machinekit.gantry.Gantry;
-import materia.assembly.AssemblyFrames as F;
+import materia.assembly.AssemblyDefinition.AssemblyJointRole;
+import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyDefinition.KinematicJoint;
-import cadkit.modeling.Part;
+import materia.assembly.AssemblyFrames as F;
 
 private typedef TravelPart = {
   id:String,
@@ -248,7 +248,7 @@ class RackMountTravelChecks {
       }
       println('Mount continuous sweep prepared ' + parts.length + ' parts, bed ' + bed);
       _ = std.io.Stdio.stdout().flush();
-      var maximumAngle = machinekit.assembly.RadialPinionAssembly.upperAngle();
+      var maximumAngle = machinekit.structural.RadialPinionAssembly.upperAngle();
       var sweptBoxes = [for (p in parts) swept(p, lo, hi, 0)];
       for (i in 0...parts.length) for (j in i + 1...parts.length) {
         var a = parts[i], b = parts[j];

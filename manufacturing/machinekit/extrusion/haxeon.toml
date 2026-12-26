@@ -13,3 +13,4 @@ machinekit-document = { workspace = true }
 machinekit-catalog = { workspace = true }
 machinekit-component = { workspace = true }
 machinekit-standard = { workspace = true }
+machinekit-structural = { workspace = true }

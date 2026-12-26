@@ -5,7 +5,6 @@ import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.InstanceElement;
 import machinekit.assembly.FlangeBearingAssembly;
 import machinekit.assembly.GearPair;
-import machinekit.assembly.LinearAxis;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.Same;
 import machinekit.document.MachineAssemblyDocuments;
@@ -14,6 +13,7 @@ import machinekit.pneumatic.SuctionCup;
 import machinekit.robotics.EndEffector;
 import machinekit.robotics.RobotFlange;
 import machinekit.standard.DeepGrooveBearing;
+import machinekit.structural.LinearAxis;
 import machinekit.transmission.SpurGear;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyDefinitionFlattener;
@@ -407,7 +407,7 @@ class MachineAssemblyDescriptionTests {
   static function libraryRoundTrips():Void {
     roundTrip(GearPair.mesh(new SpurGear(2, 18, 12), new SpurGear(2, 20, 12)), "gear pair");
     roundTrip(new FlangeBearingAssembly(DeepGrooveBearing.metric("6204")), "flange bearing");
-    roundTrip(new LinearAxis(), "linear axis");
+    roundTrip(new LinearAxis(), "linear axis", registry: machinekit.structural.StructuralComponents.registry());
     if (new LinearAxis().massProperties().unaccounted.length != 0) throw "Linear axis has unaccounted rail mass";
     roundTrip(new StorageRack(PickingStationConfig.defaults()), "storage rack",
       registry: PickingStationRecipes.registry());

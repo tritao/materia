@@ -64,6 +64,7 @@ class ComponentCatalogTests {
     machinekit.cover.CoverComponents.registerDefault();
     machinekit.pneumatic.PneumaticComponents.registerDefault();
     machinekit.robotics.RoboticsComponents.registerDefault();
+    machinekit.structural.StructuralComponents.registerDefault();
     machinekit.vision.VisionComponents.registerDefault();
     for (recipe in MachineKitComponents.defaultRegistry().all()) {
       // A recipe with a required input and no fixture is only made from given values (its source part's).
@@ -194,6 +195,7 @@ class ComponentCatalogTests {
     machinekit.cover.CoverComponents.registerDefault();
     machinekit.pneumatic.PneumaticComponents.registerDefault();
     machinekit.robotics.RoboticsComponents.registerDefault();
+    machinekit.structural.StructuralComponents.registerDefault();
     machinekit.vision.VisionComponents.registerDefault();
     MachineKitRecipes.register();
     MachineKitRecipes.register();

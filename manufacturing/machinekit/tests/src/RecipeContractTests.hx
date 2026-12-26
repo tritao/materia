@@ -85,6 +85,7 @@ class RecipeContractTests {
     machinekit.printing.PrintingComponents.registerDefault();
     machinekit.robotics.RoboticsComponents.registerDefault();
     machinekit.routing.RoutingComponents.registerDefault();
+    machinekit.structural.StructuralComponents.registerDefault();
     machinekit.tooling.ToolingComponents.registerDefault();
     machinekit.vision.VisionComponents.registerDefault();
     for (type in builtIn.all()) check(builtIn.category(type.id) != null && builtIn.kind(type.id) != null,

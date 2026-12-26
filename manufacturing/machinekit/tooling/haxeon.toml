@@ -14,3 +14,5 @@ spatialkit = { workspace = true }
 machinekit-catalog = { workspace = true }
 machinekit-component = { workspace = true }
 machinekit-standard = { workspace = true }
+machinekit-design = { workspace = true }
+machinekit-structural = { workspace = true }

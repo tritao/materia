@@ -96,7 +96,7 @@ class MillXYStageChecks {
     check(restored.components().length == axis.components().length, "all stage recipes roundtrip");
     check(restored.designRequirements().length == axis.designRequirements().length,
       "all design requirements roundtrip");
-    machinekit.design.AssemblyDesignChecks.check(restored).throwIfErrors();
+    machinekit.structural.AssemblyDesignChecks.check(restored).throwIfErrors();
     check(true, "reloaded stage passes generic interface and service checks");
     for (assembly in [cast(axis, MachineAssembly), restored]) {
       var model = new AssemblyModel("mm");

@@ -13,3 +13,4 @@ machinekit = { workspace = true }
 machinekit-operator = { workspace = true }
 machinekit-pendant = { workspace = true }
 projectkit = { workspace = true }
+machinekit-structural = { workspace = true }

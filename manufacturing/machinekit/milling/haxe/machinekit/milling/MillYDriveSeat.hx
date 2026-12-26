@@ -42,7 +42,7 @@ class MillYDriveSeat extends MachineComponent {
       labels.push("pocket");
     }
     if (floating) for (k => x in [-23.0, 23]) post(2.5, 0, 16, x, 0, 'support tap ${k + 1}');
-    else for (k => hole in machinekit.assembly.HzMotionCatalog.get("M60D-BK12-C").baseHoles) post(2.5, 0, 16, hole.x,
+    else for (k => hole in machinekit.catalog.HzMotionCatalog.get("M60D-BK12-C").baseHoles) post(2.5, 0, 16, hole.x,
       41.5 - hole.z, 'support tap ${k + 1}');
     for (k => x in [-42.0, 42]) post(3.3, -1, 16, x, floating ? 0 : -10, 'anchor ${k + 1}');
     return b.label(b.cutAll(b.label(b.boxBetween(-50, 50, -depth / 2, depth / 2, 0, 15), "Seat"), tools, labels),

@@ -17,8 +17,8 @@ class HobberTableWork extends HobberUnit {
   public final workOrigin:AssemblyFrame;
   public function new(skeleton:HobberSkeleton, spec:GearSpec, ?rotaryAxis:PrecisionRotaryAxis) {
     super("tableWork", skeleton);
-    var installed:machinekit.motion.PrecisionRotaryAxis = rotaryAxis
-      == null ? new machinekit.motion.PurchasedRotaryTable() : rotaryAxis;
+    var installed:machinekit.assembly.PrecisionRotaryAxis = rotaryAxis
+      == null ? new machinekit.assembly.PurchasedRotaryTable() : rotaryAxis;
     table = installed.assembly();
     tableSpec = installed.specification();
     var diameter = 2 * (spec.rootRadius() - 0.6), workSeat = layout.nativeHobCentreZ - layout.nativeTableFace;

@@ -404,12 +404,12 @@ class FoundationDesignTests {
       "screw",
       {member: "target", feature: "fixing"},
       [{member: "clamp", feature: "fixing"}]));
-    var throughAudit = machinekit.design.AssemblyDesignChecks.check(joint);
+    var throughAudit = machinekit.structural.AssemblyDesignChecks.check(joint);
     throughAudit.throwIfErrors();
     assertions++;
     joint.replaceComponent("screw",
       machinekit.standard.SocketHeadCapScrew.metric("M12", 10, machinekit.standard.PropertyClass.Steel88));
-    var shortAudit = machinekit.design.AssemblyDesignChecks.check(joint);
+    var shortAudit = machinekit.structural.AssemblyDesignChecks.check(joint);
     assertions++;
     if (shortAudit.items.filter(item -> item.subject == "through-fixing thread engagement").length
       != 1) throw "Through-hole fasteners must still enforce numeric engagement limits";

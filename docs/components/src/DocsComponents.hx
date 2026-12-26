@@ -67,6 +67,7 @@ class DocsComponents {
     machinekit.printing.PrintingComponents.register(registry);
     machinekit.robotics.RoboticsComponents.register(registry);
     machinekit.routing.RoutingComponents.register(registry);
+    machinekit.structural.StructuralComponents.register(registry);
     machinekit.tooling.ToolingComponents.register(registry);
     machinekit.vision.VisionComponents.register(registry);
     var types = registry.all().copy();

@@ -1,6 +1,6 @@
 import machinekit.assembly.MachineAssembly;
-import machinekit.design.AssemblyDesignChecks;
 import machinekit.design.DesignRequirement;
+import machinekit.structural.AssemblyDesignChecks;
 import machinekit.structural.CastInsert;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;

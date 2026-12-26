@@ -10,3 +10,4 @@ name = "machinekit-authoring-tests"
 "machinekit.authoring" = { workspace = true }
 machinekit-document = { workspace = true }
 machinekit-robotics = { workspace = true }
+machinekit-drive = { workspace = true }

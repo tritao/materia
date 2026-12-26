@@ -1,4 +1,6 @@
 import hobber.*;
+import machinekit.assembly.PrecisionRotaryAxis;
+import machinekit.assembly.PurchasedRotaryTable;
 import machinekit.motion.*;
 import machinekit.hobbing.*;
 import machinekit.component.*;

@@ -1,7 +1,7 @@
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentValues;
-import machinekit.design.AssemblyDesignChecks;
 import machinekit.design.DesignRequirement;
+import machinekit.structural.AssemblyDesignChecks;
 import machinekit.structural.CastInsert;
 import machinekit.structural.InsertHoles;
 import machinekit.structural.MineralFoundation;

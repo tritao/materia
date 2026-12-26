@@ -15,7 +15,9 @@ class BomLintReport {
 
   public static function run(paths:Array<String>):Void {
     var bad = 0, unavailable = 0, checked = 0;
-    for (type in MachineKitComponents.standard().all()) {
+    var registry = MachineKitComponents.standard();
+    machinekit.structural.StructuralComponents.register(registry);
+    for (type in registry.all()) {
       var number:String;
       try {
         number = type.create().bom.partNumber;

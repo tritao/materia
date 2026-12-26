@@ -2,7 +2,6 @@ import cadkit.modeling.Part;
 import cadkit.modeling.Polygon;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
-import machinekit.component.MachineKitComponents;
 import machinekit.component.PartRecordings;
 import machinekit.standard.FastenerThreads;
 import machinekit.structural.LevelingFoot;
@@ -55,7 +54,7 @@ class LevelingFootTests {
     check(LevelingFootCodec.encode(LevelingFootCodec.decode(saved)) == saved, label + " strict round trip");
     var assembly = new MachineAssembly();
     assembly.addComponent("part", part);
-    var copy = MachineAssembly.decode(assembly.encode(), MachineKitComponents.standard());
+    var copy = MachineAssembly.decode(assembly.encode(), machinekit.structural.StructuralComponents.registry());
     check(copy.components()[0].component.values().token("part") == saved, label + " assembly source preserved");
     check(part.ratingsBasis == Assumed, label + " no supplier qualification inferred");
   }
@@ -168,7 +167,7 @@ class LevelingFootTests {
     rejects(() -> LevelingFootCodec.encode(Screw(FastenerThreads.metric(1, 2), 95, Nominal)), "root diameter");
     rejects(() -> new LevelingFoot(new machinekit.component.ComponentValues().setNumber("recessDepth", 160)),
       "Unknown component input");
-    var registry = MachineKitComponents.standard();
+    var registry = machinekit.structural.StructuralComponents.registry();
     check(!registry.has("machinekit.structural.levelling-foot"), "old router recipe removed");
     check(!registry.has("machinekit.structural.leveling-seat"), "old seat recipe removed");
     check(!registry.has("machinekit.milling.leveling-foot"), "old mill recipe removed");

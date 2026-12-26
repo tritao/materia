@@ -1,9 +1,9 @@
 import machinekit.component.ComponentValues;
 import machinekit.structural.CastInsert;
-import machinekit.structural.MineralFoundation;
-import machinekit.structural.MineralFoundation.CastInsertPlacement;
 import machinekit.structural.InsertAnchorGeometry;
 import machinekit.structural.InsertHoles;
+import machinekit.structural.MineralFoundation;
+import machinekit.structural.MineralFoundation.CastInsertPlacement;
 import materia.assembly.AssemblyFrames as F;
 import materia.casting.CastingPatterns;
 
@@ -129,7 +129,7 @@ class MillLiftingPattern {
               var steel = new machinekit.assembly.MachineAssembly();
               steel.group("Lifting hardware");
               steel.addComponent(id, candidate.part, F.identity());
-              var checked = machinekit.design.AssemblyDesignChecks.check(steel);
+              var checked = machinekit.structural.AssemblyDesignChecks.check(steel);
               if (checked.hasErrors()) throw checked.items.map(item -> item.message).join("; ");
               var anchored = InsertAnchorGeometry.derive(id,
                 candidate.part,

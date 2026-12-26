@@ -18,3 +18,5 @@ manufacturingkit = { workspace = true }
 projectkit = { workspace = true }
 robotkit-autonomy = { workspace = true }
 toolpathkit = { workspace = true }
+machinekit-catalog = { workspace = true }
+machinekit-drive = { workspace = true }

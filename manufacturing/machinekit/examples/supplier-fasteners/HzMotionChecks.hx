@@ -1,4 +1,5 @@
 import machinekit.assembly.*;
+import machinekit.catalog.HzMotionCatalog;
 import machinekit.component.*;
 import machinekit.motion.*;
 import cadkit.modeling.Part;

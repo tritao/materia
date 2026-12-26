@@ -9,8 +9,6 @@ class AssemblyComponents {
     registry.include(ScrewAxisPart.recipeType());
     registry.include(Sfu20AxisPart.recipeType());
     registry.include(ScrewAxisCoupling.axisRecipeType());
-    registry.include(machinekit.motion.MotorMount.recipeType());
-    registry.include(machinekit.motion.MotorAdapterPlate.recipeType());
-    registry.include(machinekit.assembly.LinearAxis.Carriage.recipeType());
+    registry.include(machinekit.component.BlockBracket.recipeType());
   }
 }

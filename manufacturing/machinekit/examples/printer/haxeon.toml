@@ -19,3 +19,5 @@ projectkit = { workspace = true }
 toolpathkit = { workspace = true }
 machinekit-control = { workspace = true }
 machinekit-gantry = { workspace = true }
+machinekit-drive = { workspace = true }
+machinekit-structural = { workspace = true }

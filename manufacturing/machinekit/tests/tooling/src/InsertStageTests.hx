@@ -34,7 +34,7 @@ class InsertStageTests {
       materia.casting.InsertSpec.InsertRole.HatchMount));
     var steelAssembly = new machinekit.assembly.MachineAssembly();
     steelAssembly.addComponent("hatch", insert);
-    check(!machinekit.design.AssemblyDesignChecks.check(steelAssembly).hasErrors(),
+    check(!machinekit.structural.AssemblyDesignChecks.check(steelAssembly).hasErrors(),
       "bonded steel retains the full threaded-hole policy wall");
     var baseReceiver = InsertHoles.records(InsertHoles.through(12.2, 12))[0];
     var receiver:materia.casting.InsertHole = {

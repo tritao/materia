@@ -1,6 +1,6 @@
 version = 1
 sourceRoots = ["haxe/src"]
-rootPackage = "machinekit"
+rootPackage = "machinekit.assembly"
 [package]
 name = "machinekit"
 
@@ -14,9 +14,12 @@ machinekit-actuator = { workspace = true }
 machinekit-catalog = { workspace = true }
 machinekit-component = { workspace = true }
 machinekit-core = { workspace = true }
+machinekit-design = { workspace = true }
+machinekit-drive = { workspace = true }
 machinekit-fluid = { workspace = true }
 machinekit-panels = { workspace = true }
 machinekit-power = { workspace = true }
+machinekit-sizing = { workspace = true }
 machinekit-standard = { workspace = true }
 machinekit-transmission = { workspace = true }
 manufacturingkit = { workspace = true }

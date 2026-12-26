@@ -9,3 +9,4 @@ name = "machinekit-authoring-scale"
 "machinekit" = { workspace = true }
 "machinekit.authoring" = { workspace = true }
 machinekit-document = { workspace = true }
+machinekit-drive = { workspace = true }

@@ -20,3 +20,4 @@ machinekit-pneumatic = { workspace = true }
 machinekit-robotics = { workspace = true }
 machinekit-component = { workspace = true }
 machinekit-transmission = { workspace = true }
+machinekit-drive = { workspace = true }

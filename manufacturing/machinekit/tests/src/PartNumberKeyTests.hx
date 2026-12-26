@@ -65,6 +65,7 @@ class PartNumberKeyTests {
     machinekit.printing.PrintingComponents.register(namingRegistry);
     machinekit.robotics.RoboticsComponents.register(namingRegistry);
     machinekit.routing.RoutingComponents.register(namingRegistry);
+    machinekit.structural.StructuralComponents.register(namingRegistry);
     machinekit.tooling.ToolingComponents.register(namingRegistry);
     machinekit.vision.VisionComponents.register(namingRegistry);
     for (type in namingRegistry.all()) {
@@ -855,7 +856,7 @@ class PartNumberKeyTests {
       || cassetteType.bomKey(cassetteA) == cassetteType.bomKey(cassetteChanged))
       throw "Cassette purchase identity must ignore source IDs but preserve station geometry";
     var motorPlate = machinekit.assembly.MotorPlate.recipeType().create().bom.partNumber;
-    var carriage = machinekit.assembly.LinearAxis.Carriage.recipeType().create().bom.partNumber;
+    var carriage = machinekit.structural.LinearAxis.Carriage.recipeType().create().bom.partNumber;
     if (motorPlate != "MOTOR-PLATE-17HS19-1684S1-T6"
       || !std.regex.Regex.compile("^CARRIAGE-LEAD-SCREW-[A-F0-9]{8}$").unwrap().isMatch(carriage)
       || PartNumberLint.problems(motorPlate).length != 0 || PartNumberLint.problems(carriage).length != 0)

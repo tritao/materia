@@ -10,3 +10,4 @@ cadkit = { workspace = true }
 machinekit = { workspace = true }
 projectkit = { workspace = true }
 machinekit-component = { workspace = true }
+machinekit-structural = { workspace = true }

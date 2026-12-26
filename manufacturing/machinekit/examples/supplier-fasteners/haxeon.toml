@@ -12,3 +12,6 @@ machinekit = { workspace = true }
 materia-sourcing = { workspace = true }
 machinekit-document = { workspace = true }
 machinekit-screwdriving = { workspace = true }
+machinekit-catalog = { workspace = true }
+machinekit-drive = { workspace = true }
+machinekit-structural = { workspace = true }

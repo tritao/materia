@@ -249,7 +249,7 @@ class ProductionAnchorTests {
       + " seconds (complete frame construction)");
     var foundations = [frame.base, frame.column];
     for (foundation in foundations) {
-      var steel = machinekit.design.AssemblyDesignChecks.check(foundation);
+      var steel = machinekit.structural.AssemblyDesignChecks.check(foundation);
       check(!steel.hasErrors(),
         "production insert material walls: " + steel.items.map(item -> item.message).join("; "));
       var count = 0;

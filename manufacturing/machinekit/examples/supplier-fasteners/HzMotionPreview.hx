@@ -4,6 +4,7 @@ import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.TypedProperty;
 import machinekit.assembly.*;
+import machinekit.catalog.HzMotionCatalog;
 import machinekit.component.*;
 import machinekit.motion.*;
 import machinekit.component.MassProperties.MassSource;

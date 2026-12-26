@@ -28,3 +28,6 @@ machinekit-control = { workspace = true }
 machinekit-cover = { workspace = true }
 machinekit-document = { workspace = true }
 machinekit-pneumatic = { workspace = true }
+machinekit-design = { workspace = true }
+machinekit-drive = { workspace = true }
+machinekit-structural = { workspace = true }

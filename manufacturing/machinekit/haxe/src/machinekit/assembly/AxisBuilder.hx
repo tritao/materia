@@ -1,21 +1,21 @@
 package machinekit.assembly;
 
-import machinekit.component.MachineComponent;
+import machinekit.assembly.Sense.SenseTools;
 import machinekit.component.Dimension;
-import machinekit.motion.LinearRail;
-import machinekit.motion.LinearRailBlock;
+import machinekit.component.MachineComponent;
+import machinekit.motion.AxisMotor;
 import machinekit.motion.LeadScrew;
 import machinekit.motion.LeadScrewNut;
-import machinekit.motion.AxisMotor;
-import machinekit.transmission.RackGeometry;
-import machinekit.transmission.PreloadedPinionMount;
-import machinekit.motion.ShaftCoupling;
+import machinekit.motion.LinearRail;
+import machinekit.motion.LinearRailBlock;
 import machinekit.motion.ScrewSupport;
+import machinekit.motion.ShaftCoupling;
+import machinekit.transmission.PreloadedPinionMount;
+import machinekit.transmission.Rack;
+import machinekit.transmission.RackGeometry;
 import machinekit.transmission.TimingBelt;
 import machinekit.transmission.TimingBelt.BeltWrap;
 import machinekit.transmission.TimingPulley;
-import machinekit.transmission.Rack;
-import machinekit.assembly.Sense.SenseTools;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
@@ -62,7 +62,7 @@ typedef TwoPulleyAxis = {
 };
 
 /** Shared member placement and rail travel for assemblies built from linear axes. */
-class AxisBuilder extends MachineAssembly {
+class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDriveBuilder {
   /** Poses with all axes at zero; these determine the mate connectors. */
   public final zeroPoses = new Map<String, AssemblyFrame>();
   /** Room beyond travel before each guide block reaches its rail's end. */
@@ -680,7 +680,7 @@ class AxisBuilder extends MachineAssembly {
     if (!Math.isFinite(room) || room <= 4 * repeatability)
       throw 'Home switch of axis ${axis.id}: its uncertainty does not fit the guide overtravel';
     var trigger = "homeTrigger" + suffix;
-    var flag = new machinekit.structural.MachinedPlate(drawingNamespace + "-HOME-" + suffix.toUpperCase(),
+    var flag = new machinekit.component.MachinedPlate(drawingNamespace + "-HOME-" + suffix.toUpperCase(),
       "Home flag " + suffix, size[0], size[1], size[2]);
     if (inductive) flag.setMaterial("steel");
     attach(trigger, flag, AssemblyFrames.translation(point[0], point[1], point[2] - size[2] / 2), moving);
@@ -703,7 +703,7 @@ class AxisBuilder extends MachineAssembly {
     var blocks = switchBracket(switchBox, normal, host);
     var corner = blocks[0].min;
     var id = "home" + suffix, mount = id + "Mount";
-    attach(mount, new machinekit.structural.BlockBracket("Home switch bracket " + axis.id, [for (block in blocks) {
+    attach(mount, new machinekit.component.BlockBracket("Home switch bracket " + axis.id, [for (block in blocks) {
       min: [for (i in 0...3) block.min[i] - corner[i]], max: [for (i in 0...3) block.max[i] - corner[i]]
     }]), AssemblyFrames.translation(corner[0], corner[1], corner[2]), fixed);
     attach(id, sensor, pose, mount);
@@ -759,13 +759,13 @@ class AxisBuilder extends MachineAssembly {
     var trigger = "switchFlag" + suffix, tripFace = side < 0 ? "tripLow" : "tripHigh";
     var flagPose = AssemblyFrames.translation(point[0], point[1], point[2] - size[2] / 2);
     if (!hasMember(trigger)) {
-      var flag = new machinekit.structural.MachinedPlate(drawingNamespace + "-SW-" + suffix.toUpperCase(),
+      var flag = new machinekit.component.MachinedPlate(drawingNamespace + "-SW-" + suffix.toUpperCase(),
         "Switch flag " + suffix, size[0], size[1], size[2]);
       if (inductive) flag.setMaterial("steel");
       attach(trigger, flag, flagPose, moving);
     } else {
       var placed = zeroPose(trigger);
-      if (!(component(trigger) is machinekit.structural.MachinedPlate)
+      if (!(component(trigger) is machinekit.component.MachinedPlate)
         || Math.abs(placed.x - flagPose.x) + Math.abs(placed.y - flagPose.y) + Math.abs(placed.z - flagPose.z) > 1e-9)
         throw 'Switch flag $trigger is already placed elsewhere: switches sharing a flag give its same place and size';
     }
@@ -788,7 +788,7 @@ class AxisBuilder extends MachineAssembly {
     var blocks = switchBracket(switchBox, normal, host);
     var corner = blocks[0].min;
     var id = kind + suffix, mount = id + "Mount";
-    attach(mount, new machinekit.structural.BlockBracket((home ? "Home" : "Limit") + " switch bracket " + axis.id,
+    attach(mount, new machinekit.component.BlockBracket((home ? "Home" : "Limit") + " switch bracket " + axis.id,
       [for (block in blocks) {
         min: [for (i in 0...3) block.min[i] - corner[i]],
         max: [for (i in 0...3) block.max[i] - corner[i]]
@@ -871,7 +871,7 @@ class AxisBuilder extends MachineAssembly {
       overtravel: room / 2
     });
     addCoupling(id + "FoldCoupling", axis.id, jointId, 0.5, -axis.initial / 2);
-    attach(id + "Bracket", new machinekit.structural.BlockBracket("Cable chain bracket " + axis.id,
+    attach(id + "Bracket", new machinekit.component.BlockBracket("Cable chain bracket " + axis.id,
       [for (block in bracket) {
         min: [for (i in 0...3) block.min[i] - low[i]],
         max: [for (i in 0...3) block.max[i] - low[i]]

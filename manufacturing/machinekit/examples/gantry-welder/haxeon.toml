@@ -18,3 +18,4 @@ machinekit-welding = { workspace = true }
 projectkit = { workspace = true }
 machinekit-gantry = { workspace = true }
 machinekit-robotics = { workspace = true }
+machinekit-drive = { workspace = true }

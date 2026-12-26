@@ -4,7 +4,7 @@ import std.bytes.Bytes;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.component.ComponentValues;
 import hobber.HobberYPart;
-import machinekit.motion.ScrewLinearModule;
+import machinekit.assembly.ScrewLinearModule;
 import machinekit.motion.ScrewLinearModuleSpec;
 import materia.project.SceneArtifact;
 

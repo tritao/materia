@@ -11,3 +11,4 @@ machinekit = { workspace = true }
 projectkit = { workspace = true }
 machinekit-catalog = { workspace = true }
 machinekit-component = { workspace = true }
+machinekit-design = { workspace = true }

@@ -15,3 +15,5 @@ machinekit-component = { workspace = true }
 machinekit-power = { workspace = true }
 machinekit-standard = { workspace = true }
 machinekit-transmission = { workspace = true }
+machinekit-drive = { workspace = true }
+machinekit-structural = { workspace = true }

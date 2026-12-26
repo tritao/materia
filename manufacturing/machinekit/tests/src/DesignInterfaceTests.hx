@@ -5,7 +5,7 @@ import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 import machinekit.design.DesignInterfaces;
 import machinekit.design.DesignRequirement;
-import machinekit.design.AssemblyDesignChecks;
+import machinekit.structural.AssemblyDesignChecks;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;

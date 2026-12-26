@@ -1,5 +1,5 @@
-import machinekit.assembly.LinearAxis;
 import machinekit.motionbridge.MachineKitRobotCompiler;
+import machinekit.structural.LinearAxis;
 import motionkit.kinematics.AffineJointMap;
 import motionkit.kinematics.IkTolerance;
 import motionkit.kinematics.KinematicsSolver;

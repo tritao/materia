@@ -18,3 +18,6 @@ machinekit-standard = { workspace = true }
 manufacturingkit = { workspace = true }
 projectkit = { workspace = true }
 spatialkit = { workspace = true }
+machinekit-design = { workspace = true }
+machinekit-drive = { workspace = true }
+machinekit-structural = { workspace = true }

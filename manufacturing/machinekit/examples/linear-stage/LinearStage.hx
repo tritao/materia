@@ -1,7 +1,7 @@
-import machinekit.assembly.LinearAxis;
 import machinekit.operator.OperatorAxis;
 import machinekit.operator.OperatorKey;
 import machinekit.operator.OperatorProfile;
+import machinekit.structural.LinearAxis;
 
 /**
  * A single-axis lead-screw stage: a NEMA 23 stepper turning a 10 mm trapezoidal screw (2 mm lead) through a coupling, between two

@@ -26,3 +26,4 @@ machinekit-control = { workspace = true }
 machinekit-pneumatic = { workspace = true }
 machinekit-robotics = { workspace = true }
 machinekit-vision = { workspace = true }
+machinekit-structural = { workspace = true }

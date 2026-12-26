@@ -2,8 +2,8 @@ package machinekit.milling;
 
 import machinekit.assembly.Diagnostics;
 import machinekit.assembly.MachineAssembly;
-import machinekit.design.AssemblyDesignChecks;
 import machinekit.design.DesignRequirement;
+import machinekit.structural.AssemblyDesignChecks;
 import materia.assembly.AssemblyFrames as F;
 
 /** Mill-specific assembly intent only. All evaluation is shared with other machines. */

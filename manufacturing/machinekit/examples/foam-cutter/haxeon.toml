@@ -28,3 +28,5 @@ spatialkit = { workspace = true }
 toolpathkit = { workspace = true }
 toolpathkit-motion = { workspace = true }
 machinekit-control = { workspace = true }
+machinekit-drive = { workspace = true }
+machinekit-structural = { workspace = true }

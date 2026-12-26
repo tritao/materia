@@ -1,8 +1,8 @@
 import machinekit.assembly.MachineAssembly;
-import machinekit.design.AssemblyDesignChecks;
 import machinekit.design.DesignRequirement;
 import machinekit.milling.MillRailFasteners;
 import machinekit.milling.MillRailPlacement;
+import machinekit.structural.AssemblyDesignChecks;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.InsertStages;

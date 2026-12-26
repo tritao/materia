@@ -76,3 +76,7 @@ machinekit-pneumatic = { workspace = true }
 machinekit-robotics = { workspace = true }
 machinekit-screwdriving = { workspace = true }
 machinekit-vision = { workspace = true }
+machinekit-catalog = { workspace = true }
+machinekit-design = { workspace = true }
+machinekit-drive = { workspace = true }
+machinekit-structural = { workspace = true }

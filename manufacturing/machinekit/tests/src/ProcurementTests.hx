@@ -105,6 +105,7 @@ class ProcurementTests {
     machinekit.printing.PrintingComponents.register(catalogRegistry);
     machinekit.robotics.RoboticsComponents.register(catalogRegistry);
     machinekit.routing.RoutingComponents.register(catalogRegistry);
+    machinekit.structural.StructuralComponents.register(catalogRegistry);
     machinekit.tooling.ToolingComponents.register(catalogRegistry);
     machinekit.vision.VisionComponents.register(catalogRegistry);
     for (recipe in catalogRegistry.all()) {
@@ -296,7 +297,7 @@ class ProcurementTests {
     for (candidate in [
       machinekit.structural.LinearMountSteel.recipeType().create(),
       machinekit.structural.MountDrilledPlate.recipeType().create(),
-      machinekit.assembly.LinearAxis.Carriage.recipeType().create(),
+      machinekit.structural.LinearAxis.Carriage.recipeType().create(),
       machinekit.motion.FlangeBearingHousing.recipeType().create()
     ]) {
       var item = candidate.bom;
