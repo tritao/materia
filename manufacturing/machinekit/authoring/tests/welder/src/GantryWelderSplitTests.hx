@@ -5,7 +5,7 @@ import componentkit.ComponentDiagnostic;
 import componentkit.ComponentRegistry;
 import machinekit.facets.BoltedFaceFacet;
 import machinekit.facets.WeldingFacet;
-import machinekit.component.GantryWelderBlueprint;
+import machinekit.blueprints.GantryWelderBlueprint;
 import projectkit.authoring.ComponentAssembly;
 import std.expression.Value;
 import std.test.Expect;

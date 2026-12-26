@@ -1,4 +1,4 @@
-package machinekit.component;
+package machinekit.blueprints;
 
 import componentkit.ComponentDescriptor;
 import componentkit.ComponentRegistry;

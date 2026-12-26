@@ -13624,7 +13624,7 @@
        "kind": "method",
        "signature": "():Context",
        "static": true,
-       "doc": "Standard physical units supported in assembly expressions (canonical base units: mm, deg, W, Nm, ...)."
+       "doc": "Standard physical units supported in assembly expressions (canonical base units: mm, deg, W, Nm, kPa, rpm, ...)."
       },
       {
        "name": "canonicalUnit",

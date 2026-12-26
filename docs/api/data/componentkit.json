@@ -1028,7 +1028,7 @@
      "name": "Quantity",
      "kind": "class",
      "file": "core/componentkit/src/StructDescriptor.hx",
-     "doc": "Physical quantity dimension and default HXON unit suffix (e.g. \"length\", \"mm\").",
+     "doc": "Optional physical quantity dimension and default HXON unit suffix override for untyped scalar fields.",
      "fields": [
       {
        "name": "dimension",
@@ -1045,18 +1045,23 @@
     {
      "name": "Range",
      "kind": "class",
+     "params": [
+      "T"
+     ],
      "file": "core/componentkit/src/StructDescriptor.hx",
-     "doc": "Bounds on a numeric component parameter struct field.",
+     "doc": "Bounds on a numeric or physical-quantity component parameter struct field.",
      "fields": [
       {
        "name": "min",
        "kind": "var",
-       "signature": ":Null<Float>"
+       "signature": ":T",
+       "final": true
       },
       {
        "name": "max",
        "kind": "var",
-       "signature": ":Null<Float>"
+       "signature": ":T",
+       "final": true
       }
      ]
     },
@@ -1064,8 +1069,22 @@
      "name": "StructDescriptor",
      "kind": "class",
      "file": "core/componentkit/src/StructDescriptor.hx",
-     "doc": "Derives ComponentDescriptor `InputSpec`s from a Haxeon struct's `typeInfo<T>()`\nand encodes resolved `Map<String, Value>` into JSON for `Json.decode<T>()`.",
+     "doc": "Derives ComponentDescriptor `InputSpec`s from a Haxeon struct's `typeInfo<T>()`\nand bridges assembly display-unit `Map<String, Value>` maps with SI-typed `std.units.*` structs.",
      "fields": [
+      {
+       "name": "displayUnit",
+       "kind": "method",
+       "signature": "(dimension:String, ?canonicalUnit:String):String",
+       "static": true,
+       "doc": "Default display / assembly HXON unit suffix for a physical quantity dimension."
+      },
+      {
+       "name": "siToDisplayFactor",
+       "kind": "method",
+       "signature": "(canonicalUnit:String, targetUnit:String):Float",
+       "static": true,
+       "doc": "Scale factor converting a value from its `std.units` SI canonical unit into `targetUnit` (`display = si * factor`)."
+      },
       {
        "name": "inputsFrom",
        "kind": "method",
@@ -1073,11 +1092,25 @@
        "static": true
       },
       {
+       "name": "fromValueMap",
+       "kind": "method",
+       "signature": "<T>(values:Map<String, Value>):Result<T, String>",
+       "static": true,
+       "doc": "Decode an assembly `Map<String, Value>` (in display units) directly into a strongly-typed struct `T`\n(automatically converting physical quantity fields from display units to SI canonical units)."
+      },
+      {
+       "name": "toValueMap",
+       "kind": "method",
+       "signature": "<T>(record:T):Result<Map<String, Value>, String>",
+       "static": true,
+       "doc": "Encode a strongly-typed struct `T` (with SI `std.units.*` fields) back into an assembly\n`Map<String, Value>` in display units."
+      },
+      {
        "name": "valuesToJson",
        "kind": "method",
-       "signature": "(values:Map<String, Value>):Result<String, String>",
+       "signature": "(values:Map<String, Value>, ?info:TypeInfo):Result<String, String>",
        "static": true,
-       "doc": "Encode resolved component values as plain JSON suitable for `Json.decode<YourStruct>()`."
+       "doc": "Encode resolved component values as plain JSON suitable for `Json.decode<YourStruct>()`.\nWhen `info` is supplied, physical quantity fields (`TypeInfoNode.quantity != null`) are validated\nagainst their dimension (accepting either the matching dimension or legacy unitless numbers) and\nconverted from display units into the `std.units` SI canonical representation."
       }
      ]
     },

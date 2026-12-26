@@ -1,5 +1,5 @@
 import componentkit.ComponentRegistry;
-import machinekit.component.MachineKitBlueprints;
+import machinekit.blueprints.MachineKitBlueprints;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentAssembly.BomLine;
 import projectkit.authoring.ComponentLockfile;

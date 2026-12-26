@@ -9,7 +9,7 @@ import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentParameterType;
 import machinekit.component.ComponentRecipeSupport as P;
 import machinekit.component.ComponentValue;
-import machinekit.component.XyzStageBlueprint;
+import machinekit.blueprints.XyzStageBlueprint;
 import machinekit.standard.FlatWasher;
 import machinekit.standard.HexBolt;
 import machinekit.transmission.SpurGear;

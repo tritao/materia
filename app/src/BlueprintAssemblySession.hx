@@ -10,7 +10,7 @@ import componentkit.ComponentRegistry;
 import machinekit.assembly.BlueprintIntegrityBridge;
 import machinekit.assembly.BlueprintIntegrityBridge.BlueprintIntegrityOptions;
 import machinekit.assembly.BlueprintIntegrityBridge.BlueprintIntegrityReport;
-import machinekit.component.MachineKitBlueprints;
+import machinekit.blueprints.MachineKitBlueprints;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
 import projectkit.authoring.ComponentAssembly.AssemblyVariant;

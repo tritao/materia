@@ -189,10 +189,6 @@ missing-root-package = true
 cross-package-source-roots = true
 redundant-defaults = true
 
-[lint.allow]
-# Pure-data ADR-006 blueprints live in machinekit-core under machinekit.component for backwards compatibility.
-split-packages = ["machinekit.component"]
-
 [lint.excludeFilesByRule]
 # Validation evidence records the hashes of the single files listed for these four rules.
 single-arm-switch = [

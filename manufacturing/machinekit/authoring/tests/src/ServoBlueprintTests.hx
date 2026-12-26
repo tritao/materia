@@ -3,7 +3,7 @@ import componentkit.ComponentContract;
 import componentkit.ComponentDescriptor;
 import componentkit.ComponentDiagnostic;
 import componentkit.ComponentRegistry;
-import machinekit.component.ServoBlueprint;
+import machinekit.blueprints.ServoBlueprint;
 import machinekit.facets.BoltedFaceFacet;
 import std.document.Document;
 import std.expression.Context;
