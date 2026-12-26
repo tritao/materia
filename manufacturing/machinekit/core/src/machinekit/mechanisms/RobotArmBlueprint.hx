@@ -111,7 +111,7 @@ class RobotArmBlueprint {
     final armMass = estimatedMass(reach, payload, armClass);
     final payloadForce = Force.n(payload.toKg() * GRAVITY_MPS2);
     final armForce = Force.n(armMass.toKg() * 0.35 * GRAVITY_MPS2);
-    return payloadForce * reach + armForce * (reach * 0.45);
+    return Torque.fromLever(payloadForce, reach) + Torque.fromLever(armForce, reach * 0.45);
   }
 
   /** Continuous electrical/mechanical drive power rating for the arm joint pack. */

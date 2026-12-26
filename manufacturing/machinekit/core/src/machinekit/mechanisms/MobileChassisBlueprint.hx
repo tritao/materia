@@ -62,7 +62,7 @@ class MobileChassisBlueprint {
   public static function tractionTorque(grossMass:Mass, wheelDiameter:Length):Torque {
     // 0.03 rolling resistance + 0.05 (5% grade) + 0.06 (~0.6 m/s^2 acceleration) = 0.14 g equivalent
     final tractiveForce = Force.n(grossMass.toKg() * GRAVITY_MPS2 * 0.14);
-    return tractiveForce * (wheelDiameter * 0.5);
+    return Torque.fromLever(tractiveForce, wheelDiameter * 0.5);
   }
 
   /** Drive wheel angular velocity at `NOMINAL_SPEED`. */

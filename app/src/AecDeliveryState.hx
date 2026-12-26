@@ -153,11 +153,9 @@ class AecDeliveryState implements Observable {
     if (documentPath != null && documentPath.trim() != "") {
       final sibling = BlueprintAssemblySession.siblingLockfilePath(documentPath);
       if (Files.metadata(sibling).isOk()) {
-        switch Files.readText(sibling) {
-          case Ok(content):
-            detectedLockPath = sibling;
-            detectedLockSource = content;
-          case Err(_):
+        if (Files.readText(sibling) is Ok(content)) {
+          detectedLockPath = sibling;
+          detectedLockSource = content;
         }
       }
     }
@@ -206,16 +204,14 @@ class AecDeliveryState implements Observable {
     rulesPassed = 0;
     rulesFailed = 0;
     rulesReview = 0;
-    switch RuleResult.all(plan) {
-      case Ok(results):
-        ruleResults = results;
-        rulesTotal = results.length;
-        for (r in results) switch r.status {
-          case RuleStatus.Pass: rulesPassed++;
-          case RuleStatus.Fail: rulesFailed++;
-          case RuleStatus.Review: rulesReview++;
-        }
-      case Err(_):
+    if (RuleResult.all(plan) is Ok(results)) {
+      ruleResults = results;
+      rulesTotal = results.length;
+      for (r in results) switch r.status {
+        case RuleStatus.Pass: rulesPassed++;
+        case RuleStatus.Fail: rulesFailed++;
+        case RuleStatus.Review: rulesReview++;
+      }
     }
 
     housingCost = null;
