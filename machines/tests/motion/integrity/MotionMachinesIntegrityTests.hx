@@ -1,8 +1,8 @@
 import CadKit;
 import cadkit.parametric.BlueprintCompiler;
+import cadkit.parametric.BlueprintIntegrity;
 import cadkit.parametric.PartComponent;
 import componentkit.ComponentRegistry;
-import machinekit.assembly.BlueprintIntegrityBridge;
 import machinekit.blueprints.MachineKitBlueprints;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentLockfile;
@@ -61,11 +61,11 @@ function verifyMachineIntegrity(name:String, assemblyPath:String, lockPath:Strin
     }
   }
 
-  // Run full OCCT BlueprintIntegrityBridge check with floorZ = 0.0 (zero overlaps, all fixed mates touching & grounded).
-  final report = BlueprintIntegrityBridge.check(evaluated, registry, {floorZ: 0.0});
+  // Run full OCCT BlueprintIntegrity check with floorZ = 0.0 (zero overlaps, all fixed mates touching & grounded).
+  final report = BlueprintIntegrity.check(evaluated, registry, {floorZ: 0.0});
   if (!report.isOk()) {
     final errLines = [for (e in report.errors()) '${e.code} (${e.subject}): ${e.message}'].join("\n  ");
-    throw new Exception('[$name] BlueprintIntegrityBridge failed:\n  $errLines');
+    throw new Exception('[$name] BlueprintIntegrity failed:\n  $errLines');
   }
   Expect.equal(report.occurrencesChecked, expectedOccurrences);
   Expect.equal(report.overlaps.length, 0);
@@ -76,10 +76,10 @@ function verifyMachineIntegrity(name:String, assemblyPath:String, lockPath:Strin
   }
 
   if (expectedKinematicJoints > 0) {
-    final sweep = BlueprintIntegrityBridge.checkSweep(evaluated, registry, 5, {floorZ: 0.0}).unwrap();
+    final sweep = BlueprintIntegrity.checkSweep(evaluated, registry, 5, {floorZ: 0.0}).unwrap();
     if (!sweep.isOk()) {
       final errLines = [for (e in sweep.errors()) '${e.code} (${e.subject}): ${e.message}'].join("\n  ");
-      throw new Exception('[$name] BlueprintIntegrityBridge.checkSweep failed:\n  $errLines');
+      throw new Exception('[$name] BlueprintIntegrity.checkSweep failed:\n  $errLines');
     }
     Expect.equal(sweep.jointsSwept, expectedKinematicJoints);
     Expect.equal(sweep.samplesChecked, expectedKinematicJoints * 5);

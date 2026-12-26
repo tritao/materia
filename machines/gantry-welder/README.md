@@ -13,4 +13,4 @@ Pure ADR-006 declarative assembly for an automated MIG gantry welding workcell c
 ## Verification
 
 - Pure-data Host + Wasm-GC configurator gate: `machines/tests/cartesian/haxeon.toml`
-- OCCT physical integrity (`BlueprintIntegrityBridge`, zero overlaps, zero floating fixed mates, zero handle leaks): `machines/tests/cartesian/haxeon.integrity.toml`
+- OCCT physical integrity (`BlueprintIntegrity`, zero overlaps, zero floating fixed mates, zero handle leaks): `machines/tests/cartesian/haxeon.integrity.toml`

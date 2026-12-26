@@ -1,16 +1,72 @@
-package machinekit.assembly;
+package cadkit.parametric;
 
 import cadkit.modeling.Part;
-import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
-import cadkit.parametric.CompiledBlueprintCache;
-import cadkit.parametric.PlacementFrames;
 import componentkit.ComponentRegistry;
-import machinekit.assembly.Diagnostics.Diagnostic;
-import machinekit.assembly.PosedParts.PartBox;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import std.collections.ReadonlyArray;
+
+/** Severity level of a `BlueprintIntegrity` physical check diagnostic. */
+enum abstract BlueprintIntegritySeverity(String) to String {
+  var Error = "error";
+  var Warning = "warning";
+}
+
+/** One structured physical integrity finding emitted by `BlueprintIntegrity`. */
+typedef BlueprintIntegrityDiagnostic = {
+  var severity:BlueprintIntegritySeverity;
+  var code:String;
+  var subject:String;
+  var message:String;
+}
+
+/** Ordered validation findings collected during a `BlueprintIntegrity` check or kinematic sweep. */
+class BlueprintIntegrityDiagnostics {
+  public final items:Array<BlueprintIntegrityDiagnostic> = [];
+
+  public function new() {}
+
+  public function add(severity:BlueprintIntegritySeverity, code:String, subject:String, message:String):Void {
+    items.push({
+      severity: severity,
+      code: code,
+      subject: subject,
+      message: message
+    });
+  }
+
+  public function error(code:String, subject:String, message:String):Void add(Error, code, subject, message);
+
+  public function warning(code:String, subject:String, message:String):Void add(Warning, code, subject, message);
+
+  public function hasErrors():Bool return items.any(item -> item.severity == Error);
+
+  public function warnings():Array<String> return [for (item in items) if (item.severity == Warning) item.message];
+
+  public function throwIfErrors():Void {
+    final errors = [for (item in items) if (item.severity == Error) item.message];
+    if (errors.length > 0) throw new Exception(errors.join("\n"));
+  }
+}
+
+private struct BlueprintPartBox {
+  public final minX:Float;
+  public final minY:Float;
+  public final minZ:Float;
+  public final maxX:Float;
+  public final maxY:Float;
+  public final maxZ:Float;
+
+  public function new(minX:Float, minY:Float, minZ:Float, maxX:Float, maxY:Float, maxZ:Float) {
+    this.minX = minX;
+    this.minY = minY;
+    this.minZ = minZ;
+    this.maxX = maxX;
+    this.maxY = maxY;
+    this.maxZ = maxZ;
+  }
+}
 
 /** Pair of occurrences explicitly allowed to share up to `maxVolume` mm³ (unlimited when absent). */
 typedef BlueprintPairAllowance = {
@@ -19,13 +75,13 @@ typedef BlueprintPairAllowance = {
   @:optional var maxVolume:Float;
 }
 
-/** Configuration for `BlueprintIntegrityBridge` physical checks on an ADR-006 `EvaluatedAssembly`. */
+/** Configuration for `BlueprintIntegrity` physical checks on an ADR-006 `EvaluatedAssembly`. */
 typedef BlueprintIntegrityOptions = {
-  /** Two occurrences closer than this (mm) count as touching (`AssemblyIntegrity.CONTACT_TOLERANCE` when absent). */
+  /** Two occurrences closer than this (mm) count as touching (`BlueprintIntegrity.DEFAULT_CONTACT_TOLERANCE` when absent). */
   @:optional var contactTolerance:Float;
-  /** Shared volume (mm³) above which two occurrences interfere (`AssemblyIntegrity.OVERLAP_LIMIT` when absent). */
+  /** Shared volume (mm³) above which two occurrences interfere (`BlueprintIntegrity.DEFAULT_OVERLAP_LIMIT` when absent). */
   @:optional var overlapLimit:Float;
-  /** Shared volume (mm³) allowed for meshing mates (`AssemblyIntegrity.MESH_OVERLAP_LIMIT` when absent). */
+  /** Shared volume (mm³) allowed for meshing mates (`BlueprintIntegrity.DEFAULT_MESH_OVERLAP_LIMIT` when absent). */
   @:optional var meshOverlapLimit:Float;
   /** Optional floor height (mm). When given, every occurrence must be held up from the floor through touching mates. */
   @:optional var floorZ:Float;
@@ -59,20 +115,21 @@ typedef BlueprintMateContact = {
 
 /** Structured physical integrity report for an ADR-006 `EvaluatedAssembly`. */
 class BlueprintIntegrityReport {
-  public final diagnostics:Diagnostics;
+  public final diagnostics:BlueprintIntegrityDiagnostics;
   public final occurrencesChecked:Int;
   public final overlaps:ReadonlyArray<BlueprintOverlap>;
   public final mateContacts:ReadonlyArray<BlueprintMateContact>;
 
-  public function new(diagnostics:Diagnostics, occurrencesChecked:Int, overlaps:Array<BlueprintOverlap>,
-      mateContacts:Array<BlueprintMateContact>) {
+  public function new(diagnostics:BlueprintIntegrityDiagnostics, occurrencesChecked:Int,
+      overlaps:Array<BlueprintOverlap>, mateContacts:Array<BlueprintMateContact>) {
     this.diagnostics = diagnostics;
     this.occurrencesChecked = occurrencesChecked;
     this.overlaps = overlaps;
     this.mateContacts = mateContacts;
   }
 
-  public function errors():Array<Diagnostic> return [for (item in diagnostics.items) if (item.severity == Error) item];
+  public function errors():Array<BlueprintIntegrityDiagnostic>
+    return [for (item in diagnostics.items) if (item.severity == Error) item];
 
   public function isOk():Bool return !diagnostics.hasErrors();
 
@@ -80,7 +137,7 @@ class BlueprintIntegrityReport {
   public function require():Void diagnostics.throwIfErrors();
 }
 
-/** One sampled joint configuration evaluated during `BlueprintIntegrityBridge.checkSweep`. */
+/** One sampled joint configuration evaluated during `BlueprintIntegrity.checkSweep`. */
 typedef BlueprintSweepSample = {
   var mateId:String;
   var kind:String;
@@ -91,13 +148,13 @@ typedef BlueprintSweepSample = {
 
 /** Structured swept kinematic clearance report across sampled joint configurations. */
 class BlueprintSweepReport {
-  public final diagnostics:Diagnostics;
+  public final diagnostics:BlueprintIntegrityDiagnostics;
   public final jointsSwept:Int;
   public final samplesChecked:Int;
   public final samples:ReadonlyArray<BlueprintSweepSample>;
   public final collisionSamples:ReadonlyArray<BlueprintSweepSample>;
 
-  public function new(diagnostics:Diagnostics, jointsSwept:Int, samplesChecked:Int,
+  public function new(diagnostics:BlueprintIntegrityDiagnostics, jointsSwept:Int, samplesChecked:Int,
       samples:Array<BlueprintSweepSample>, collisionSamples:Array<BlueprintSweepSample>) {
     this.diagnostics = diagnostics;
     this.jointsSwept = jointsSwept;
@@ -106,7 +163,8 @@ class BlueprintSweepReport {
     this.collisionSamples = collisionSamples;
   }
 
-  public function errors():Array<Diagnostic> return [for (item in diagnostics.items) if (item.severity == Error) item];
+  public function errors():Array<BlueprintIntegrityDiagnostic>
+    return [for (item in diagnostics.items) if (item.severity == Error) item];
 
   public function isOk():Bool return !diagnostics.hasErrors();
 
@@ -115,11 +173,20 @@ class BlueprintSweepReport {
 }
 
 /**
- * Lifts `AssemblyIntegrity` physical checks (rest interference + fixed-mate contact/support) onto
- * ADR-006 `EvaluatedAssembly` and `CompiledBlueprint` shapes with deterministic OCCT handle cleanup.
+ * Generic physical integrity checks (rest interference, fixed-mate contact/support, and swept
+ * kinematic clearance) for ADR-006 `EvaluatedAssembly` and `CompiledBlueprint` shapes with
+ * deterministic OCCT handle cleanup.
  */
-class BlueprintIntegrityBridge {
-  static inline final DEFAULT_MAX_DEPTH = 16;
+class BlueprintIntegrity {
+  /** Default distance threshold (mm) within which two occurrences count as touching. */
+  public static inline final DEFAULT_CONTACT_TOLERANCE:Float = 0.05;
+  /** Default shared volume threshold (mm³) above which two occurrences interfere. */
+  public static inline final DEFAULT_OVERLAP_LIMIT:Float = 1e-3;
+  /** Default shared volume threshold (mm³) allowed for meshing gear/rack mates. */
+  public static inline final DEFAULT_MESH_OVERLAP_LIMIT:Float = 0.05;
+
+  static inline final DEFAULT_MAX_DEPTH:Int = 16;
+  static inline final BOX_APART_MARGIN:Float = 1.0;
 
   /**
    * Compiles every resolved occurrence of `assembly` through `BlueprintCompiler.compileWithRegistry`,
@@ -130,7 +197,7 @@ class BlueprintIntegrityBridge {
       ?options:BlueprintIntegrityOptions):BlueprintIntegrityReport {
     final opts = options == null ? ({}:BlueprintIntegrityOptions) : options;
     final maxDepth = opts.maxDepth ?? DEFAULT_MAX_DEPTH;
-    final diagnostics = new Diagnostics();
+    final diagnostics = new BlueprintIntegrityDiagnostics();
     final cache = opts.cache ?? new CompiledBlueprintCache();
     final ownsCache = opts.cache == null;
     final compiledByOcc = new Map<String, CompiledBlueprint>();
@@ -169,7 +236,8 @@ class BlueprintIntegrityBridge {
       compiledByOccurrence:Map<String, CompiledBlueprint>,
       ?options:BlueprintIntegrityOptions):BlueprintIntegrityReport {
     final opts = options == null ? ({}:BlueprintIntegrityOptions) : options;
-    return runChecks(assembly, compiledByOccurrence, opts, new Diagnostics(), new Map<String, Bool>());
+    return runChecks(assembly, compiledByOccurrence, opts, new BlueprintIntegrityDiagnostics(),
+      new Map<String, Bool>());
   }
 
   /**
@@ -185,7 +253,7 @@ class BlueprintIntegrityBridge {
 
     final opts = options == null ? ({}:BlueprintIntegrityOptions) : options;
     final maxDepth = opts.maxDepth ?? DEFAULT_MAX_DEPTH;
-    final sweepDiagnostics = new Diagnostics();
+    final sweepDiagnostics = new BlueprintIntegrityDiagnostics();
     final cache = opts.cache ?? new CompiledBlueprintCache();
     final ownsCache = opts.cache == null;
     final compiledByOcc = new Map<String, CompiledBlueprint>();
@@ -238,7 +306,8 @@ class BlueprintIntegrityBridge {
         final overrides = new Map<String, Float>();
         overrides.set(mateKey, value);
         final shifted = try assembly.withJointValues(overrides, registry);
-        final sampleReport = runChecks(shifted, compiledByOcc, opts, new Diagnostics(), compileFailed, true);
+        final sampleReport = runChecks(shifted, compiledByOcc, opts, new BlueprintIntegrityDiagnostics(),
+          compileFailed, true);
         final sample:BlueprintSweepSample = {
           mateId: mateLabel,
           kind: mate.kind,
@@ -304,11 +373,11 @@ class BlueprintIntegrityBridge {
   }
 
   static function runChecks(assembly:EvaluatedAssembly, compiledByOccurrence:Map<String, CompiledBlueprint>,
-      opts:BlueprintIntegrityOptions, diagnostics:Diagnostics,
+      opts:BlueprintIntegrityOptions, diagnostics:BlueprintIntegrityDiagnostics,
       compileFailed:Map<String, Bool>, sweepMode:Bool = false):BlueprintIntegrityReport {
-    final contactTolerance = opts.contactTolerance ?? AssemblyIntegrity.CONTACT_TOLERANCE;
-    final overlapLimit = opts.overlapLimit ?? AssemblyIntegrity.OVERLAP_LIMIT;
-    final meshOverlapLimit = opts.meshOverlapLimit ?? AssemblyIntegrity.MESH_OVERLAP_LIMIT;
+    final contactTolerance = opts.contactTolerance ?? DEFAULT_CONTACT_TOLERANCE;
+    final overlapLimit = opts.overlapLimit ?? DEFAULT_OVERLAP_LIMIT;
+    final meshOverlapLimit = opts.meshOverlapLimit ?? DEFAULT_MESH_OVERLAP_LIMIT;
     final floorZ = opts.floorZ;
 
     for (unresolved in assembly.unresolved) {
@@ -317,7 +386,7 @@ class BlueprintIntegrityBridge {
     }
 
     final posedParts = new Map<String, Part>();
-    final boxes = new Map<String, PartBox>();
+    final boxes = new Map<String, BlueprintPartBox>();
     final checkedIds:Array<String> = [];
     defer {
       for (part in posedParts) part.close();
@@ -347,7 +416,7 @@ class BlueprintIntegrityBridge {
       final placedShape = PlacementFrames.fromAssemblyFrame(frame).location.apply(compiled.part.shape);
       final posed = new Part(placedShape);
       posedParts.set(occ.id, posed);
-      boxes.set(occ.id, PosedParts.boxOf(posed));
+      boxes.set(occ.id, boxOf(posed));
       checkedIds.push(occ.id);
     }
 
@@ -386,8 +455,9 @@ class BlueprintIntegrityBridge {
     return allowed;
   }
 
-  static function checkInterference(ids:Array<String>, parts:Map<String, Part>, boxes:Map<String, PartBox>,
-      overlapLimit:Float, allowedVolumes:Map<String, Float>, diagnostics:Diagnostics):Array<BlueprintOverlap> {
+  static function checkInterference(ids:Array<String>, parts:Map<String, Part>, boxes:Map<String, BlueprintPartBox>,
+      overlapLimit:Float, allowedVolumes:Map<String, Float>,
+      diagnostics:BlueprintIntegrityDiagnostics):Array<BlueprintOverlap> {
     final overlaps:Array<BlueprintOverlap> = [];
     for (i in 0...ids.length) {
       for (j in i + 1...ids.length) {
@@ -399,7 +469,7 @@ class BlueprintIntegrityBridge {
         final boxB = boxes.get(b);
         if (partA == null || partB == null || boxA == null || boxB == null) continue;
 
-        final shared = PosedParts.commonVolume(partA, boxA, partB, boxB);
+        final shared = commonVolume(partA, boxA, partB, boxB);
         final declared = allowedVolumes.get(a + "|" + b);
         final limit = declared == null ? overlapLimit : Math.max(declared, overlapLimit);
         if (shared <= limit) continue;
@@ -419,8 +489,8 @@ class BlueprintIntegrityBridge {
   }
 
   static function checkSupport(assembly:EvaluatedAssembly, ids:Array<String>, parts:Map<String, Part>,
-      boxes:Map<String, PartBox>, contactTolerance:Float, floorZ:Null<Float>,
-      diagnostics:Diagnostics, sweepMode:Bool = false):Array<BlueprintMateContact> {
+      boxes:Map<String, BlueprintPartBox>, contactTolerance:Float, floorZ:Null<Float>,
+      diagnostics:BlueprintIntegrityDiagnostics, sweepMode:Bool = false):Array<BlueprintMateContact> {
     final parent = new Map<String, String>();
     function find(id:String):String {
       var current = id;
@@ -519,6 +589,20 @@ class BlueprintIntegrityBridge {
 
     return mateContacts;
   }
+
+  static function boxOf(part:Part):BlueprintPartBox {
+    final bounds = part.shape.bounds();
+    final low = bounds.get_min();
+    final high = bounds.get_max();
+    return new BlueprintPartBox(low.get_x(), low.get_y(), low.get_z(), high.get_x(), high.get_y(), high.get_z());
+  }
+
+  static function boxesApart(a:BlueprintPartBox, b:BlueprintPartBox, margin:Float = BOX_APART_MARGIN):Bool
+    return a.minX > b.maxX + margin || b.minX > a.maxX + margin || a.minY > b.maxY + margin
+      || b.minY > a.maxY + margin || a.minZ > b.maxZ + margin || b.minZ > a.maxZ + margin;
+
+  static function commonVolume(first:Part, firstBox:BlueprintPartBox, second:Part, secondBox:BlueprintPartBox):Float
+    return boxesApart(firstBox, secondBox) ? 0.0 : first.intersectionVolume(second);
 
   static function isFixedMateKind(normalizedKind:String):Bool
     return normalizedKind == "" || normalizedKind == "fixed" || normalizedKind == "bolted"

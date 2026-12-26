@@ -1,8 +1,8 @@
 import CadKit;
 import cadkit.parametric.BlueprintCompiler;
+import cadkit.parametric.BlueprintIntegrity;
 import cadkit.parametric.PartComponent;
 import componentkit.ComponentRegistry;
-import machinekit.assembly.BlueprintIntegrityBridge;
 import machinekit.blueprints.MachineKitBlueprints;
 import machinekit.facets.PneumaticFacet;
 import machinekit.facets.WeldingFacet;
@@ -174,11 +174,11 @@ class CartesianIntegrityTests {
       }
     }
 
-    // 6. Run BlueprintIntegrityBridge.check: zero overlaps, all fixed mates touching & grounded
-    final report = BlueprintIntegrityBridge.check(evaluated, registry);
+    // 6. Run BlueprintIntegrity.check: zero overlaps, all fixed mates touching & grounded
+    final report = BlueprintIntegrity.check(evaluated, registry);
     if (!report.isOk()) {
       final errors = [for (e in report.errors()) '${e.code}: ${e.message}'].join("\n  ");
-      throw new Exception('${spec.name}: BlueprintIntegrityBridge failed:\n  $errors');
+      throw new Exception('${spec.name}: BlueprintIntegrity failed:\n  $errors');
     }
     Expect.equal(report.occurrencesChecked, spec.expectedOccurrences);
     Expect.equal(report.overlaps.length, 0);
@@ -188,10 +188,10 @@ class CartesianIntegrityTests {
     }
 
     if (spec.expectedKinematicJoints > 0) {
-      final sweep = BlueprintIntegrityBridge.checkSweep(evaluated, registry, 5).unwrap();
+      final sweep = BlueprintIntegrity.checkSweep(evaluated, registry, 5).unwrap();
       if (!sweep.isOk()) {
         final errors = [for (e in sweep.errors()) '${e.code}: ${e.message}'].join("\n  ");
-        throw new Exception('${spec.name}: BlueprintIntegrityBridge.checkSweep failed:\n  $errors');
+        throw new Exception('${spec.name}: BlueprintIntegrity.checkSweep failed:\n  $errors');
       }
       Expect.equal(sweep.jointsSwept, spec.expectedKinematicJoints);
       Expect.equal(sweep.samplesChecked, spec.expectedKinematicJoints * 5);
@@ -215,7 +215,7 @@ class CartesianIntegrityTests {
 
   static function main():Int {
     return TestRun.run([
-      new TestCase("allFiveCartesianAndGantryMachinesPassBlueprintIntegrityBridgeWithZeroLeaks",
+      new TestCase("allFiveCartesianAndGantryMachinesPassBlueprintIntegrityWithZeroLeaks",
         testAllFiveMachinesIntegrityAndZeroLeaks)
     ]);
   }

@@ -9,7 +9,7 @@ import std.units.Length;
  * Pure-data locating shoulder or key facet (`machinekit.locating-key`).
  *
  * Mirrors `machinekit.component.LocatingKey` with `std.units.{Length, Area}` so shear/bearing
- * capacity checks (`JointSlip` / `BlueprintIntegrityBridge`) operate without CadKit.
+ * capacity checks (`JointSlip` / `BlueprintIntegrity`) operate without CadKit.
  */
 struct LocatingKeyFacet {
   public static inline final KIND = "machinekit.locating-key";

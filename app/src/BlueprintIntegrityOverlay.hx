@@ -1,9 +1,9 @@
 package app;
 
 import app.SceneCollision.SceneCollisionPair;
+import cadkit.parametric.BlueprintIntegrity.BlueprintIntegrityReport;
+import cadkit.parametric.BlueprintIntegrity.BlueprintMateContact;
 import componentkit.Blueprint.BlueprintPose;
-import machinekit.assembly.BlueprintIntegrityBridge.BlueprintIntegrityReport;
-import machinekit.assembly.BlueprintIntegrityBridge.BlueprintMateContact;
 import projectkit.authoring.ComponentAssembly.AssemblyMate;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;

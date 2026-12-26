@@ -1,8 +1,8 @@
 import CadKit;
 import cadkit.parametric.BlueprintCompiler;
+import cadkit.parametric.BlueprintIntegrity;
 import cadkit.parametric.PartComponent;
 import componentkit.ComponentRegistry;
-import machinekit.assembly.BlueprintIntegrityBridge;
 import machinekit.blueprints.MachineKitBlueprints;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentLockfile;
@@ -28,7 +28,7 @@ private typedef MachineSpec = {
  *   - Loads each machine + `.part.hxon` from disk via `ProjectFiles` & `PartComponent`
  *   - Verifies `ComponentLockfile.verify` == Pinned on `materia.lock.hxon`
  *   - Compiles every occurrence via `BlueprintCompiler.compileWithRegistry`
- *   - Runs `BlueprintIntegrityBridge.check(...)` with `floorZ = 0.0` asserting `isOk() == true`
+ *   - Runs `BlueprintIntegrity.check(...)` with `floorZ = 0.0` asserting `isOk() == true`
  *     (ZERO overlaps, ALL fixed mates touching and grounded!)
  *   - Verifies `CadKit.resourceCountsGetChecked()` handle delta == 0 (ZERO OCCT handle leaks!)
  */
@@ -138,11 +138,11 @@ class IndustrialMachinesIntegrityTests {
       }
     }
 
-    // Run BlueprintIntegrityBridge with floorZ = 0.0: zero overlaps, all fixed mates touching & grounded!
-    final report = BlueprintIntegrityBridge.check(evaluated, registry, {floorZ: 0.0});
+    // Run BlueprintIntegrity with floorZ = 0.0: zero overlaps, all fixed mates touching & grounded!
+    final report = BlueprintIntegrity.check(evaluated, registry, {floorZ: 0.0});
     if (!report.isOk()) {
       final msgs = [for (e in report.errors()) '${e.code} (${e.subject}): ${e.message}'];
-      throw new Exception('${machine.name}: BlueprintIntegrityBridge failed:\n  ' + msgs.join("\n  "));
+      throw new Exception('${machine.name}: BlueprintIntegrity failed:\n  ' + msgs.join("\n  "));
     }
     Expect.equal(report.occurrencesChecked, machine.expectedOccurrences);
     Expect.equal(report.overlaps.length, 0);
@@ -153,10 +153,10 @@ class IndustrialMachinesIntegrityTests {
     }
 
     if (machine.expectedKinematicJoints > 0) {
-      final sweep = BlueprintIntegrityBridge.checkSweep(evaluated, registry, 5, {floorZ: 0.0}).unwrap();
+      final sweep = BlueprintIntegrity.checkSweep(evaluated, registry, 5, {floorZ: 0.0}).unwrap();
       if (!sweep.isOk()) {
         final msgs = [for (e in sweep.errors()) '${e.code} (${e.subject}): ${e.message}'];
-        throw new Exception('${machine.name}: BlueprintIntegrityBridge.checkSweep failed:\n  ' + msgs.join("\n  "));
+        throw new Exception('${machine.name}: BlueprintIntegrity.checkSweep failed:\n  ' + msgs.join("\n  "));
       }
       Expect.equal(sweep.jointsSwept, machine.expectedKinematicJoints);
       Expect.equal(sweep.samplesChecked, machine.expectedKinematicJoints * 5);

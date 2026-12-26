@@ -1,6 +1,7 @@
 import CadKit;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
+import cadkit.parametric.BlueprintIntegrity;
 import cadkit.parametric.Feature;
 import cadkit.parametric.PartComponent;
 import cadkit.parametric.recording.DocumentBuilder;
@@ -13,7 +14,6 @@ import componentkit.ComponentDescriptor;
 import componentkit.ComponentDescriptor.InputSpec;
 import componentkit.ComponentRegistry;
 import machinekit.assembly.AxisBuilder;
-import machinekit.assembly.BlueprintIntegrityBridge;
 import machinekit.assembly.JointFasteners;
 import machinekit.assembly.MachiningOverlay;
 import machinekit.blueprints.ServoBlueprint;
@@ -54,17 +54,17 @@ class OverlayPlate extends MachineComponent {
 /**
  * Track MK2 verification suite:
  *   1. Pure `MachiningOverlay` + `MachineComponent.geometryWithOverlay` + `JointFasteners.deriveOverlay`
- *   2. `BlueprintIntegrityBridge` on real multi-component ADR-006 `.assembly.hxon`
+ *   2. `BlueprintIntegrity` on real multi-component ADR-006 `.assembly.hxon`
  *      (`ServoBlueprint` + `XyzStageBlueprint` + `PartComponent` mount lug) with zero OCCT handle leaks.
  */
 class Mk2OverlayIntegrityTests {
   static function main():Void {
     testPureMachiningOverlay();
-    testBlueprintIntegrityBridge();
+    testBlueprintIntegrity();
     testSubAssemblyCompileAndIntegrity();
     testKinematicSweepClearance();
     testRigidMateParametricIntegrity();
-    println("MK2 Pure MachiningOverlay + BlueprintIntegrityBridge + SubAssembly + Kinematic Sweep + Rigid Mate tests PASSED");
+    println("MK2 Pure MachiningOverlay + BlueprintIntegrity + SubAssembly + Kinematic Sweep + Rigid Mate tests PASSED");
   }
 
   static function holeSquare(pitch:Float):Array<BoltHole> return [
@@ -257,7 +257,7 @@ class Mk2OverlayIntegrityTests {
 }';
   }
 
-  static function testBlueprintIntegrityBridge():Void {
+  static function testBlueprintIntegrity():Void {
     final beforeCounts = CadKit.resourceCountsGetChecked();
     final registry = buildBridgeRegistry();
 
@@ -266,7 +266,7 @@ class Mk2OverlayIntegrityTests {
     Expect.equal(soundEval.resolved.length, 3);
     Expect.equal(soundEval.unresolved.length, 0);
 
-    final soundReport = BlueprintIntegrityBridge.check(soundEval, registry);
+    final soundReport = BlueprintIntegrity.check(soundEval, registry);
     Expect.that(soundReport.isOk());
     Expect.equal(soundReport.occurrencesChecked, 3);
     Expect.equal(soundReport.overlaps.length, 0);
@@ -287,7 +287,7 @@ class Mk2OverlayIntegrityTests {
           precompiled.set(occ.id, BlueprintCompiler.compileWithRegistry(bp, registry).unwrap());
         }
       }
-      final preReport = BlueprintIntegrityBridge.checkCompiled(soundEval, precompiled);
+      final preReport = BlueprintIntegrity.checkCompiled(soundEval, precompiled);
       Expect.that(preReport.isOk());
       Expect.equal(preReport.occurrencesChecked, 3);
       Expect.equal(preReport.mateContacts.length, 1);
@@ -295,7 +295,7 @@ class Mk2OverlayIntegrityTests {
 
     // 2. Overlapping / interpenetrating occurrences: sink servo 5 mm into the lug (z = 7 instead of 12).
     final overlapEval = ComponentAssembly.open(assemblySource(7.0, 400.0), registry).unwrap();
-    final overlapReport = BlueprintIntegrityBridge.check(overlapEval, registry);
+    final overlapReport = BlueprintIntegrity.check(overlapEval, registry);
     Expect.that(!overlapReport.isOk());
     Expect.that(overlapReport.overlaps.length >= 1);
     final overlapCodes = [for (e in overlapReport.errors()) e.code];
@@ -310,7 +310,7 @@ class Mk2OverlayIntegrityTests {
     Expect.that(foundLugServo);
 
     // 2b. Explicit allowedInterfaces option permits declared overlap cleanly.
-    final allowedReport = BlueprintIntegrityBridge.check(overlapEval, registry, {
+    final allowedReport = BlueprintIntegrity.check(overlapEval, registry, {
       allowedInterfaces: [{a: "lug", b: "servo"}]
     });
     Expect.that(allowedReport.isOk());
@@ -319,7 +319,7 @@ class Mk2OverlayIntegrityTests {
     // 3. Floating mated occurrence: lift servo so its 30 mm shaft (r = 7) clears lug top_face (bore r = 10, z = 12)
     //    by dz = 10 mm and dr = 3 mm -> Euclidean distance sqrt(10^2 + 3^2) = sqrt(109) ≈ 10.440 mm.
     final floatingEval = ComponentAssembly.open(assemblySource(52.0, 400.0), registry).unwrap();
-    final floatingReport = BlueprintIntegrityBridge.check(floatingEval, registry);
+    final floatingReport = BlueprintIntegrity.check(floatingEval, registry);
     Expect.that(!floatingReport.isOk());
     final floatCodes = [for (e in floatingReport.errors()) e.code];
     Expect.that(floatCodes.indexOf("integrity.support.gap") >= 0);
@@ -432,14 +432,14 @@ class Mk2OverlayIntegrityTests {
     Expect.equal(boltQty, 8.0);
 
     // Physical integrity check passes with zero overlaps.
-    final clearReport = BlueprintIntegrityBridge.check(clearEval, registry);
+    final clearReport = BlueprintIntegrity.check(clearEval, registry);
     Expect.that(clearReport.isOk());
     Expect.equal(clearReport.occurrencesChecked, 2);
     Expect.equal(clearReport.overlaps.length, 0);
 
     // 2. Overlapping sub-assembly instances (unit_b shifted to x = 20mm) fail with integrity.overlap.
     final overlapEval = ComponentAssembly.open(parentSource(20.0), registry).unwrap();
-    final overlapReport = BlueprintIntegrityBridge.check(overlapEval, registry);
+    final overlapReport = BlueprintIntegrity.check(overlapEval, registry);
     Expect.that(!overlapReport.isOk());
     Expect.that(overlapReport.overlaps.length >= 1);
     final codes = [for (e in overlapReport.errors()) e.code];
@@ -517,7 +517,7 @@ class Mk2OverlayIntegrityTests {
     // 1. Clear travel path: obstacle offset to y = 100mm -> checkSweep PASSES across all 5 samples!
     final clearEval = ComponentAssembly.open(prismaticSource(80.0, 100.0), reg).unwrap();
     Expect.that(!clearEval.hasErrors());
-    final clearSweep = BlueprintIntegrityBridge.checkSweep(clearEval, reg, 5).unwrap();
+    final clearSweep = BlueprintIntegrity.checkSweep(clearEval, reg, 5).unwrap();
     Expect.that(clearSweep.isOk());
     Expect.equal(clearSweep.jointsSwept, 1);
     Expect.equal(clearSweep.samplesChecked, 5);
@@ -527,10 +527,10 @@ class Mk2OverlayIntegrityTests {
     //    Rest pose (value = 0mm) is CLEAR, but swept travel collides at midpoint (value = 80mm)!
     final blockedEval = ComponentAssembly.open(prismaticSource(80.0, 0.0), reg).unwrap();
     Expect.that(!blockedEval.hasErrors());
-    final restCheck = BlueprintIntegrityBridge.check(blockedEval, reg);
+    final restCheck = BlueprintIntegrity.check(blockedEval, reg);
     Expect.that(restCheck.isOk()); // Clear at rest!
 
-    final blockedSweep = BlueprintIntegrityBridge.checkSweep(blockedEval, reg, 3).unwrap();
+    final blockedSweep = BlueprintIntegrity.checkSweep(blockedEval, reg, 3).unwrap();
     Expect.that(!blockedSweep.isOk());
     Expect.equal(blockedSweep.jointsSwept, 1);
     Expect.equal(blockedSweep.samplesChecked, 3);
@@ -564,8 +564,8 @@ class Mk2OverlayIntegrityTests {
 }';
     final revEval = ComponentAssembly.open(revSource, reg).unwrap();
     Expect.that(!revEval.hasErrors());
-    Expect.that(BlueprintIntegrityBridge.check(revEval, reg).isOk()); // Clear at 0deg rest pose!
-    final revSweep = BlueprintIntegrityBridge.checkSweep(revEval, reg, 3).unwrap();
+    Expect.that(BlueprintIntegrity.check(revEval, reg).isOk()); // Clear at 0deg rest pose!
+    final revSweep = BlueprintIntegrity.checkSweep(revEval, reg, 3).unwrap();
     Expect.that(!revSweep.isOk());
     Expect.equal(revSweep.jointsSwept, 1);
     Expect.that(revSweep.collisionSamples.length >= 1);
@@ -583,7 +583,7 @@ class Mk2OverlayIntegrityTests {
    * Parametric OCCT rigid-mate integrity test:
    * Child (`riser`) and grandchild (`cap`) omit explicit poses and rely purely on `fixed` mates
    * to a parametric parent column (`pedestal`). Verify at two different parent heights that
-   * `BlueprintIntegrityBridge` reports 0.000 mm contact gap, 0 overlaps, and 0 OCCT handle leaks.
+   * `BlueprintIntegrity` reports 0.000 mm contact gap, 0 overlaps, and 0 OCCT handle leaks.
    */
   static function testRigidMateParametricIntegrity():Void {
     final beforeCounts = CadKit.resourceCountsGetChecked();
@@ -654,7 +654,7 @@ class Mk2OverlayIntegrityTests {
     Expect.that(Math.abs((eval120.occurrence("riser")?.pose?.oz ?? -1.0) - 120.0) < 1e-6);
     Expect.that(Math.abs((eval120.occurrence("cap")?.pose?.oz ?? -1.0) - 150.0) < 1e-6);
 
-    final report120 = BlueprintIntegrityBridge.check(eval120, reg);
+    final report120 = BlueprintIntegrity.check(eval120, reg);
     Expect.that(report120.isOk());
     Expect.equal(report120.occurrencesChecked, 3);
     Expect.equal(report120.overlaps.length, 0);
@@ -671,7 +671,7 @@ class Mk2OverlayIntegrityTests {
     Expect.that(Math.abs((eval250.occurrence("riser")?.pose?.oz ?? -1.0) - 250.0) < 1e-6);
     Expect.that(Math.abs((eval250.occurrence("cap")?.pose?.oz ?? -1.0) - 280.0) < 1e-6);
 
-    final report250 = BlueprintIntegrityBridge.check(eval250, reg);
+    final report250 = BlueprintIntegrity.check(eval250, reg);
     Expect.that(report250.isOk());
     Expect.equal(report250.occurrencesChecked, 3);
     Expect.equal(report250.overlaps.length, 0);

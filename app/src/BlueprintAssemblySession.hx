@@ -8,6 +8,9 @@ import app.HxonSourceLinks.HxonSourceLocation;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
 import cadkit.parametric.BlueprintCompiler.FastPreviewMesh;
+import cadkit.parametric.BlueprintIntegrity;
+import cadkit.parametric.BlueprintIntegrity.BlueprintIntegrityOptions;
+import cadkit.parametric.BlueprintIntegrity.BlueprintIntegrityReport;
 import cadkit.parametric.CompiledBlueprintCache;
 import componentkit.Blueprint;
 import componentkit.Blueprint.BlueprintPose;
@@ -15,9 +18,6 @@ import componentkit.ComponentDescriptor;
 import componentkit.ComponentRegistry;
 import haxeon.ui.editing.EditHistory;
 import haxeon.ui.editing.EditHistory.EditOperation;
-import machinekit.assembly.BlueprintIntegrityBridge;
-import machinekit.assembly.BlueprintIntegrityBridge.BlueprintIntegrityOptions;
-import machinekit.assembly.BlueprintIntegrityBridge.BlueprintIntegrityReport;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
 import projectkit.authoring.ComponentAssembly.AssemblyVariant;
@@ -1498,7 +1498,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     return Ok(planned.transition);
   }
 
-  /** Run on-demand `BlueprintIntegrityBridge` checks (rest overlaps + fixed-mate contacts) for the active revision. */
+  /** Run on-demand `BlueprintIntegrity` checks (rest overlaps + fixed-mate contacts) for the active revision. */
   public function runIntegrityCheck(?options:BlueprintIntegrityOptions):Result<BlueprintIntegrityReport, String> {
     if (fastPreviewActive || previewSourceText != null) cancelParameterPreview();
     final current = authoredAssembly ?? assembly;
@@ -1527,8 +1527,8 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
       }
     }
     final report = allCompiled
-      ? BlueprintIntegrityBridge.checkCompiled(current, compiledById, opts)
-      : BlueprintIntegrityBridge.check(current, registry, opts);
+      ? BlueprintIntegrity.checkCompiled(current, compiledById, opts)
+      : BlueprintIntegrity.check(current, registry, opts);
     integrityState = {revision: revision, report: report};
     if (report.isOk()) integrityOverlay.clear();
     else integrityOverlay.updateFromReport(this, report);

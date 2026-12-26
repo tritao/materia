@@ -1,8 +1,8 @@
 import CadKit;
 import cadkit.parametric.BlueprintCompiler;
+import cadkit.parametric.BlueprintIntegrity;
 import cadkit.parametric.PartComponent;
 import componentkit.ComponentRegistry;
-import machinekit.assembly.BlueprintIntegrityBridge;
 import machinekit.blueprints.MachineKitBlueprints;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentLockfile;
@@ -34,8 +34,8 @@ private typedef WorkcellSpec = {
  *   - Real `PartComponent.describe` + `ComponentAssembly.asDescriptor` loading from disk
  *   - `ComponentLockfile.verify` == Pinned on all 4 `materia.lock.hxon` files
  *   - Recursive `BlueprintCompiler.compileWithRegistry` (including `SubAssembly` blueprints)
- *   - `BlueprintIntegrityBridge.check(..., {floorZ: 0.0})` == OK (0 overlaps, all fixed mates touching & grounded)
- *   - `BlueprintIntegrityBridge.checkSweep(..., 5, {floorZ: 0.0})` == OK on both kinematic workcells
+ *   - `BlueprintIntegrity.check(..., {floorZ: 0.0})` == OK (0 overlaps, all fixed mates touching & grounded)
+ *   - `BlueprintIntegrity.checkSweep(..., 5, {floorZ: 0.0})` == OK on both kinematic workcells
  *   - `CadKit.resourceCountsGetChecked()` handle delta == 0 (ZERO OCCT handle leaks!)
  */
 class WorkcellMachinesIntegrityTests {
@@ -159,7 +159,7 @@ class WorkcellMachinesIntegrityTests {
     final src = Files.readText(root.join("machines/robot-welder/parts/welding-robot-unit.assembly.hxon")).unwrap();
     final evaluated = ComponentAssembly.open(src, registry).unwrap();
     Expect.that(!evaluated.hasErrors());
-    final report = BlueprintIntegrityBridge.check(evaluated, registry, {floorZ: 0.0});
+    final report = BlueprintIntegrity.check(evaluated, registry, {floorZ: 0.0});
     if (!report.isOk()) {
       final msgs = [for (e in report.errors()) '${e.code} (${e.subject}): ${e.message}'];
       throw new Exception('welding-robot-unit sub-assembly failed:\n  ' + msgs.join("\n  "));
@@ -213,11 +213,11 @@ class WorkcellMachinesIntegrityTests {
       }
     }
 
-    // Run BlueprintIntegrityBridge.check with floorZ = 0.0: 0 overlaps, all fixed mates touching & grounded!
-    final report = BlueprintIntegrityBridge.check(evaluated, registry, {floorZ: 0.0});
+    // Run BlueprintIntegrity.check with floorZ = 0.0: 0 overlaps, all fixed mates touching & grounded!
+    final report = BlueprintIntegrity.check(evaluated, registry, {floorZ: 0.0});
     if (!report.isOk()) {
       final msgs = [for (e in report.errors()) '${e.code} (${e.subject}): ${e.message}'];
-      throw new Exception('${workcell.name}: BlueprintIntegrityBridge.check failed:\n  ' + msgs.join("\n  "));
+      throw new Exception('${workcell.name}: BlueprintIntegrity.check failed:\n  ' + msgs.join("\n  "));
     }
     Expect.equal(report.occurrencesChecked, workcell.expectedOccurrences);
     Expect.equal(report.overlaps.length, 0);
@@ -227,12 +227,12 @@ class WorkcellMachinesIntegrityTests {
       Expect.that(contact.distance <= 0.05);
     }
 
-    // Run BlueprintIntegrityBridge.checkSweep on kinematic workcells!
+    // Run BlueprintIntegrity.checkSweep on kinematic workcells!
     if (workcell.expectedKinematicJoints > 0) {
-      final sweep = BlueprintIntegrityBridge.checkSweep(evaluated, registry, 5, {floorZ: 0.0}).unwrap();
+      final sweep = BlueprintIntegrity.checkSweep(evaluated, registry, 5, {floorZ: 0.0}).unwrap();
       if (!sweep.isOk()) {
         final msgs = [for (e in sweep.errors()) '${e.code} (${e.subject}): ${e.message}'];
-        throw new Exception('${workcell.name}: BlueprintIntegrityBridge.checkSweep failed:\n  ' + msgs.join("\n  "));
+        throw new Exception('${workcell.name}: BlueprintIntegrity.checkSweep failed:\n  ' + msgs.join("\n  "));
       }
       Expect.equal(sweep.jointsSwept, workcell.expectedKinematicJoints);
       Expect.equal(sweep.samplesChecked, workcell.expectedKinematicJoints * 5);

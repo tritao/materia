@@ -1,6 +1,6 @@
 # Robotic Bin-Picking Station
 
-ADR-006 pure-data bin-picking workcell (`picking-station.assembly.hxon`) combining a 3-shelf flow storage rack, a slotted packing bench, a Reach850 collaborative arm with a 4-cup 65 kPa vacuum head at the exact FK flange pose, and a kinematic `prismatic` tote-shuttle stage (`0..250 mm`) verified for collision-free swept clearance via `BlueprintIntegrityBridge.checkSweep`.
+ADR-006 pure-data bin-picking workcell (`picking-station.assembly.hxon`) combining a 3-shelf flow storage rack, a slotted packing bench, a Reach850 collaborative arm with a 4-cup 65 kPa vacuum head at the exact FK flange pose, and a kinematic `prismatic` tote-shuttle stage (`0..250 mm`) verified for collision-free swept clearance via `BlueprintIntegrity.checkSweep`.
 
 ## Architecture
 

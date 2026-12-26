@@ -20,6 +20,7 @@ import app.editor.InspectorPanel;
 import archkit.WindowBlueprint;
 import cadkit.Shape;
 import cadkit.parametric.BlueprintCompiler;
+import cadkit.parametric.BlueprintIntegrity;
 import cadkit.parametric.CompiledBlueprintCache;
 import componentkit.Blueprint;
 import componentkit.ComponentContract.ParameterSource;
@@ -27,7 +28,6 @@ import componentkit.ComponentDescriptor.ComponentSourceKind;
 import componentkit.ComponentRegistry;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiContext;
-import machinekit.assembly.BlueprintIntegrityBridge;
 import machinekit.blueprints.ExtrusionFrameBlueprint;
 import machinekit.blueprints.ServoBlueprint;
 import machinekit.blueprints.XyzStageBlueprint;
@@ -2793,18 +2793,18 @@ assembly "Locked Drive Cell" {
       check(afterIntegrityCounts.get_shapeCount() == afterSession2Counts.get_shapeCount(),
         "session2.runIntegrityCheck left 0 extra OCCT shapes");
 
-      // Direct BlueprintIntegrityBridge.check with sharedCache also hits cache with 0 new misses!
+      // Direct BlueprintIntegrity.check with sharedCache also hits cache with 0 new misses!
       final eval = session2.evaluated() ?? throw new Exception("Missing evaluated assembly");
       final hitsBeforeBridge = sharedCache.hits;
-      final bridgeReport = BlueprintIntegrityBridge.check(eval, reg, {cache: sharedCache});
+      final bridgeReport = BlueprintIntegrity.check(eval, reg, {cache: sharedCache});
       check(bridgeReport.isOk() && bridgeReport.occurrencesChecked == 3,
-        "BlueprintIntegrityBridge.check with shared cache passed");
+        "BlueprintIntegrity.check with shared cache passed");
       check(sharedCache.misses == missesBeforeIntegrity && sharedCache.hits == hitsBeforeBridge + 3,
-        'BlueprintIntegrityBridge.check hit sharedCache 3 times with 0 misses '
+        'BlueprintIntegrity.check hit sharedCache 3 times with 0 misses '
         + '(hits ${hitsBeforeBridge}->${sharedCache.hits}, misses=${sharedCache.misses})');
       final afterBridgeCounts = CadKit.resourceCountsGetChecked();
       check(afterBridgeCounts.get_shapeCount() == afterSession2Counts.get_shapeCount(),
-        "BlueprintIntegrityBridge.check with sharedCache left 0 extra OCCT shapes");
+        "BlueprintIntegrity.check with sharedCache left 0 extra OCCT shapes");
 
       session2.close();
       check(!sharedCache.closed, "closing session2 kept externally-owned sharedCache open");

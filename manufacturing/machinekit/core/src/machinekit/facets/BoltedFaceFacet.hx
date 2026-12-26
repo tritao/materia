@@ -85,7 +85,7 @@ enum BoltedFaceRole {
  * Pure-data bolted mounting face facet (`machinekit.bolted-face`).
  *
  * Mirrors `machinekit.component.BoltedFace` with zero CadKit or native dependency so
- * Blueprint producers (and Wasm / `BlueprintIntegrityBridge` consumers) can inspect
+ * Blueprint producers (and Wasm / `BlueprintIntegrity` consumers) can inspect
  * hole patterns, roles, clearances, thread depths, and footprints deterministically.
  */
 struct BoltedFaceFacet {
