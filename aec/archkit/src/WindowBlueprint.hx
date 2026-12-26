@@ -31,11 +31,10 @@ struct WindowBlueprintParams {
   public final sillProjection:Float = 50.0;
   @:Quantity("length", "mm") @:Range(0.0, 400.0) @:Doc("Lintel height above window head")
   public final lintelHeight:Float = 0.0;
-  // Note: Float until StructDescriptor.valuesToJson emits JsonValue.Integer for whole numbers.
   @:Range(0.0, 6.0) @:Doc("Number of vertical mullions")
-  public final mullions:Float = 0.0;
+  public final mullions:Int = 0;
   @:Range(0.0, 6.0) @:Doc("Number of horizontal transoms")
-  public final transoms:Float = 0.0;
+  public final transoms:Int = 0;
   @:Choice("fixed,sliding,casement,tilt-and-turn") @:Doc("Window opening operation")
   public final operation:String = "fixed";
   @:Choice("aluminium,white,black,timber") @:Doc("Window frame finish")
@@ -157,14 +156,14 @@ class WindowBlueprint {
         -params.sillProjection, -params.sillThickness));
     }
 
-    final mullionCount = Math.round(params.mullions);
+    final mullionCount = params.mullions;
     for (i in 1...(mullionCount + 1)) {
       final x = (params.width - safeFrameWidth) * i / (mullionCount + 1);
       features.push(boxFeature('mullion_$i', safeFrameWidth, frameDepthGeom, clearHeight, x, frameStart,
         safeFrameWidth));
     }
 
-    final transomCount = Math.round(params.transoms);
+    final transomCount = params.transoms;
     for (j in 1...(transomCount + 1)) {
       final z = (params.height - safeFrameWidth) * j / (transomCount + 1);
       features.push(boxFeature('transom_$j', clearWidth, frameDepthGeom, safeFrameWidth, safeFrameWidth, frameStart,
@@ -260,7 +259,7 @@ class WindowBlueprint {
 
   static function toOpening(params:WindowBlueprintParams):Opening
     return new Opening("window", LABEL, "window", 0, Math.round(params.width), Math.round(params.height),
-      Math.round(params.sill), Math.round(params.frameWidth), Math.round(params.mullions), Math.round(params.transoms),
+      Math.round(params.sill), Math.round(params.frameWidth), params.mullions, params.transoms,
       params.operation, frameFinish: params.frameFinish, frameDepth: Math.round(params.frameDepth),
       framePosition: params.framePosition, setback: Math.round(params.setback),
       lintelHeight: Math.round(params.lintelHeight), sillThickness: Math.round(params.sillThickness),
@@ -268,12 +267,6 @@ class WindowBlueprint {
 
   static function collectFindings(params:WindowBlueprintParams, opening:Opening, wallDepth:Null<Float>,
       host:Map<String, Value>, out:Array<ComponentDiagnostic>):Void {
-    if (Math.floor(params.mullions) != params.mullions) {
-      out.push(new ComponentDiagnostic("window.mullions", "mullions", "Mullion count must be a whole number", Error));
-    }
-    if (Math.floor(params.transoms) != params.transoms) {
-      out.push(new ComponentDiagnostic("window.transoms", "transoms", "Transom count must be a whole number", Error));
-    }
     final specProblem = opening.specificationProblem();
     if (specProblem != null) {
       out.push(new ComponentDiagnostic("window.specification", "window", specProblem, Error));

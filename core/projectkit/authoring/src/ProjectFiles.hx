@@ -1,7 +1,6 @@
 package projectkit.authoring;
 
 import projectkit.authoring.ProjectModel.DocumentKind;
-import projectkit.authoring.ProjectModel.ProjectFamily;
 import projectkit.authoring.ProjectModel.ProjectLink;
 import std.bytes.Bytes;
 import std.document.Document;
@@ -166,7 +165,7 @@ class ProjectFiles {
     final model = try ProjectReader.fromDocument(doc);
     final edited = switch model.content {
       case Generator(_): return Err("Expected a document project");
-      case Documents(startup, links): try revise(root, directory, doc, startup.id, links, change);
+      case Documents(startup, _): try revise(root, directory, doc, startup.id, change);
     };
     final pending:Null<PendingDesign> = switch change {
       case CreateLink(_, source, template): {source: source, text: template};
@@ -258,24 +257,7 @@ class ProjectFiles {
     return Ok('document ${Json.print(Text(label))} #$id {\n  kind = "$kind"\n  source = ${Json.print(Text(source))}\n}');
   }
 
-  /** The declaration as source. The inputs must name `param` blocks of the linked part; nothing is evaluated. */
-  static function familyDeclaration(root:Root, directory:Path, link:ProjectLink,
-      family:ProjectFamily):Result<String, String> {
-    final part = (try readLink(root, directory, link)).document;
-    final names = [for (name in family.inputs.keys()) name];
-    std.Comparison.sort(names);
-    var text = "family {";
-    if (family.base) text += "\n  base = true";
-    for (name in names) {
-      final param = family.inputs.get(name) ?? "";
-      final block = part.byId(param);
-      if (block == null || block.kind != "param") return Err('Unknown part parameter #$param');
-      text += '\n  input ${Json.print(Text(name))} { param = ${Json.print(Text(param))} }';
-    }
-    return Ok(text + "\n}");
-  }
-
-  static function revise(root:Root, directory:Path, doc:Document, startup:String, links:Array<ProjectLink>,
+  static function revise(root:Root, directory:Path, doc:Document, startup:String,
       change:ProjectEdit):Result<Document, String> {
     final project = doc.roots[0];
     final action:std.document.StructureEdit = switch change {
@@ -290,12 +272,6 @@ class ProjectFiles {
         final field = project.field("root");
         if (field == null) return Err("Missing root document ID");
         return doc.edit([{field: field, text: '#$id'}]).mapErr(e -> e.describe(doc.source));
-      case PublishFamily(id, family):
-        final block = doc.byId(id), link = links.find(candidate -> candidate.id == id);
-        if (block == null || link == null) return Err("Unknown project document #" + id);
-        if (link.kind != Part) return Err("Expected a part document #" + id);
-        if (link.family != null) return Err('Document #$id already declares a family');
-        Insert(block, try familyDeclaration(root, directory, link, family));
       case RenameLink(id, label):
         final block = doc.byId(id);
         if (block == null || block.kind != "document") return Err("Unknown project document #" + id);

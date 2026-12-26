@@ -196,11 +196,17 @@ function expectBool(value:Null<Value>, expected:Bool):Void {
   final contract = descriptor.contract("windowType", "window").unwrap();
   Expect.equal(contract.parameters.length, descriptor.inputs.length);
 
-  // Verify contract preserves @:Range and @:Choice hints from WindowBlueprintParams.
+  // Verify contract preserves @:Range and @:Choice hints and Int field types from WindowBlueprintParams.
   final opSpec = [for (p in contract.parameters) if (p.key == "operation") p][0];
   Expect.that(opSpec != null && opSpec.hints.choices.contains("tilt-and-turn"));
   final widthSpec = [for (p in contract.parameters) if (p.key == "width") p][0];
   Expect.that(widthSpec != null && widthSpec.hints.minimum == 400.0 && widthSpec.hints.maximum == 3600.0);
+  final mullionsSpec = [for (p in descriptor.inputs) if (p.name == "mullions") p][0];
+  final transomsSpec = [for (p in descriptor.inputs) if (p.name == "transoms") p][0];
+  Expect.that(mullionsSpec != null && mullionsSpec.type == "Int");
+  Expect.that(transomsSpec != null && transomsSpec.type == "Int");
+  Expect.that(descriptor.build(["mullions" => Number(1.5, "")], WindowBlueprint.host(250.0)).isErr());
+  Expect.that(descriptor.build(["transoms" => Number(0.5, "")], WindowBlueprint.host(250.0)).isErr());
 
   final ctx = new Context();
   ctx.units.set("mm", {factor: 1.0, dimension: "length"});

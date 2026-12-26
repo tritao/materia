@@ -7,6 +7,7 @@ import app.editor.ObjectKindRegistry;
 import app.workbench.BuiltinWorkbenches;
 import app.workbench.Workbench.WorkbenchContext;
 import app.workbench.WorkbenchRegistry;
+import archkit.WindowBlueprint;
 import bimkit.BimDocument;
 import cadkit.modeling.AssemblyMateJoints.AssemblyMateJoint;
 import cadkit.modeling.AssemblyMateSolver.AssemblyMateSolveResult;
@@ -14,13 +15,17 @@ import cadkit.modeling.AssemblyState;
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.GeometricConnectors.PlanarFaceDescriptor;
 import cadkit.parametric.InstanceElement;
+import componentkit.ComponentRegistry;
 import haxeon.ui.editing.EditHistory;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
 import machinekit.assembly.InterferenceCheck;
 import machinekit.assembly.InterferenceCheck.InterferencePair;
 import machinekit.assembly.InterferenceCheck.InterferenceReport;
+import machinekit.component.ServoBlueprint;
+import machinekit.component.XyzStageBlueprint;
 import machinekit.document.MachineKitRecipes;
+import machinekit.welding.GantryWelderBlueprint;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyMateKind;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
@@ -249,8 +254,8 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   public function workbenchContext(?files:SceneFileDialogs):WorkbenchContext {
     final editing = architecture;
     if (editing != null) return editing.workbenchContext(files);
-    return new WorkbenchContext(mechanical != null ? Assembly : scene.hasActiveSketchEdit() ? Sketch : Cad, scene, null,
-      files);
+    return new WorkbenchContext(mechanical != null || blueprintAssembly != null ? Assembly
+      : scene.hasActiveSketchEdit() ? Sketch : Cad, scene, null, files);
   }
 
   public function newBuilding(name:String):Void {
@@ -324,6 +329,8 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   }
 
   public var mechanical(default, null):Null<RecipeProject>;
+  public private(set) var blueprintAssembly:Null<BlueprintAssemblySession> = null;
+  @:unobservable var blueprintSceneRevision:Int = 0;
   public var insertion:Null<PartInsertion>;
   public function activeInsertion():Null<PartInsertion> return insertion?.live(this) == true ? insertion : null;
 
@@ -497,10 +504,125 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       openBuilding(absolute, source);
       return;
     }
+    if (BlueprintAssemblySession.isBlueprintAssemblyDocument(parsed)) {
+      openBlueprintAssembly(absolute, source, owner);
+      return;
+    }
     if (root.kind != "assembly" && root.kind != "components")
       throw new Exception("Unsupported design document " + root.kind);
     openMechanical(absolute, parsed, parts, owner:);
   }
+
+  function openBlueprintAssembly(absolute:Null<String>, source:String, ?owner:DesignProject):Void {
+    final built = switch buildBlueprintRegistry(absolute, owner) {
+      case Ok(v): v;
+      case Err(reason): throw new Exception(reason);
+    };
+    final bpSession = new BlueprintAssemblySession();
+    var next:Null<EditorScene> = null;
+    var nextSensors:Null<SensorConfiguration> = null;
+    var handedOff = false;
+    try {
+      switch bpSession.open(source, built.registry, built.resolver) {
+        case Ok(_):
+        case Err(reason): throw new Exception(reason);
+      }
+      if (absolute != null) bpSession.attachPath(absolute);
+      final ownerDoc = createDocument();
+      blueprintSceneRevision = generation + 1;
+      final data = BlueprintScene.prepare(bpSession, blueprintSceneRevision);
+      next = new EditorScene(data.records, ownerDoc, null, data.meshes, viewOnly: true);
+      next.prepareCadDetails();
+      nextSensors = new SensorConfiguration(null, ownerDoc);
+      final empty = new BimDocument();
+      handedOff = true;
+      replace(next, nextSensors, absolute, null, empty, ownerDoc);
+      blueprintAssembly = bpSession;
+      final targetScene = next;
+      bpSession.onChanged = () -> syncBlueprintScene(bpSession, targetScene);
+    } catch (error:Exception) {
+      if (!handedOff) {
+        if (next != null) next.dispose();
+        if (nextSensors != null) nextSensors.dispose();
+      }
+      bpSession.close();
+      throw error;
+    }
+  }
+
+  function syncBlueprintScene(bpSession:BlueprintAssemblySession, target:EditorScene):Void {
+    if (blueprintAssembly != bpSession || bpSession.closed) return;
+    final update = BlueprintScene.prepare(bpSession, ++blueprintSceneRevision);
+    for (record in update.records) {
+      final previous = target.object(record.id);
+      if (previous != null) {
+        record.visible = previous.visible;
+        record.hiddenBy = previous.hiddenBy.copy();
+      }
+    }
+    target.replaceGeneratedGeometry(update.records, update.meshes);
+  }
+
+  /** Re-discover project `.part.hxon` files and retry unresolved packages in the active blueprint assembly. */
+  public function retryBlueprintRegistry():Result<projectkit.authoring.ComponentAssembly.EvaluatedAssembly, String> {
+    final bp = blueprintAssembly;
+    if (bp == null) return Err("No open blueprint assembly");
+    final built = try buildBlueprintRegistry(path, designProject);
+    return bp.retryWithRegistry(built.registry, built.resolver);
+  }
+
+  /** Target occurrence or variant ID for the active ADR-006 blueprint assembly, or null. */
+  public function selectedBlueprintTarget():Null<String> {
+    final bp = blueprintAssembly;
+    if (bp == null) return null;
+    return BlueprintScene.targetId(bp, scene.selectedId);
+  }
+
+  /** Inspect the currently selected occurrence or variant when an ADR-006 blueprint assembly is active. */
+  public function inspectSelected():Null<Result<Array<projectkit.authoring.ComponentAssembly.AssemblyParameterState>, String>> {
+    final bp = blueprintAssembly;
+    final target = selectedBlueprintTarget();
+    return (bp == null || target == null) ? null : bp.inspect(target);
+  }
+
+  static function buildBlueprintRegistry(absolute:Null<String>, owner:Null<DesignProject>):Result<{
+    registry:ComponentRegistry,
+    resolver:String->Result<String, String>
+  }, String> {
+    final registry = new ComponentRegistry();
+    final builtins = [
+      ServoBlueprint.descriptor(),
+      XyzStageBlueprint.descriptor(),
+      GantryWelderBlueprint.descriptor(),
+      WindowBlueprint.descriptor()
+    ];
+    for (descriptor in builtins) {
+      _ = try registry.register(descriptor);
+    }
+    final projectDir = owner == null ? null : std.fs.Path.of(owner.path).parent()?.toString();
+    final assemblyDir = absolute == null ? null : std.fs.Path.of(absolute).parent()?.toString();
+    final scanDir = projectDir ?? assemblyDir;
+    if (scanDir != null) {
+      _ = try BlueprintAssemblySession.registerProjectParts(registry, scanDir);
+    }
+    return Ok({registry: registry, resolver: blueprintAssetResolver(scanDir, assemblyDir)});
+  }
+
+  static function blueprintAssetResolver(baseDir:Null<String>,
+      assemblyDir:Null<String>):String->Result<String, String> {
+        return asset -> {
+          if (std.fs.Path.of(asset).isAbsolute() && std.fs.Files.metadata(asset).isOk()) return Ok(asset);
+          if (baseDir != null) {
+            final candidate = std.fs.Path.of(baseDir).join(asset).toString();
+            if (std.fs.Files.metadata(candidate).isOk()) return Ok(candidate);
+          }
+          if (assemblyDir != null && assemblyDir != baseDir) {
+            final candidate = std.fs.Path.of(assemblyDir).join(asset).toString();
+            if (std.fs.Files.metadata(candidate).isOk()) return Ok(candidate);
+          }
+          return Err('Asset "$asset" not found');
+        };
+      }
 
   function openMechanical(absolute:Null<String>, parsed:std.document.Document, parts:Null<Map<String, String>>,
       background:Bool = false, ?owner:DesignProject):Void {
@@ -677,6 +799,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     if (file.endsWith(".hxon")) {
       open(file);
       path = null;
+      blueprintAssembly?.attachPath(null);
       // The copy is a complete document, so that it can be saved anywhere.
       variant = null;
       savedSource = null;
@@ -1054,13 +1177,48 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
 
   public function save(?file:String):Void ProjectPersistence.save(this, file);
 
+  public function canUndo():Bool {
+    final bp = blueprintAssembly;
+    if (bp != null) return bp.canUndo;
+    return document.canUndo;
+  }
+
+  public function canRedo():Bool {
+    final bp = blueprintAssembly;
+    if (bp != null) return bp.canRedo;
+    return document.canRedo;
+  }
+
+  public function undo():Bool {
+    final bp = blueprintAssembly;
+    if (bp != null) {
+      return switch bp.undo() {
+        case Ok(changed): changed;
+        case Err(reason): throw new Exception(reason);
+      };
+    }
+    return document.undo();
+  }
+
+  public function redo():Bool {
+    final bp = blueprintAssembly;
+    if (bp != null) {
+      return switch bp.redo() {
+        case Ok(changed): changed;
+        case Err(reason): throw new Exception(reason);
+      };
+    }
+    return document.redo();
+  }
+
   public function label():String {
     var name = path == null ? "Untitled" : std.fs.Path.of(path).name();
     return name + (isDirty() ? " *" : "");
   }
 
   public function isDirty():Bool return document.isDirty || scene.hasUnsavedSketchDraftChanges()
-    || (architecture != null && architecture.draft != architecture.accepted);
+    || (architecture != null && architecture.draft != architecture.accepted)
+    || (blueprintAssembly != null && blueprintAssembly.isDirty);
 
   function replace(next:EditorScene,
       nextSensors:SensorConfiguration,
@@ -1087,12 +1245,14 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       throw failure;
     }
     final previousMechanical = mechanical;
+    final previousBlueprint = blueprintAssembly;
     invalidateInterference();
     assemblyRefreshError = null;
     publication = null;
     designProject = null;
     variant = null;
     mechanical = null;
+    blueprintAssembly = null;
     savedSource = null;
     pendingRefresh = [];
     recipeDraft = null;
@@ -1154,6 +1314,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     generation++;
     previous.part?.close();
     previousMechanical?.close();
+    previousBlueprint?.close();
     previous.dispose();
     previousSensors.dispose();
     if (previousOwnership != null && previousOwnership != nextOwnership) previousOwnership.dispose();
@@ -1273,6 +1434,8 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   public function dispose():Void {
     scene.part?.close();
     mechanical?.close();
+    blueprintAssembly?.close();
+    blueprintAssembly = null;
     releaseFrameRecipes(recipeDocument);
     scene.dispose();
     sensors.dispose();

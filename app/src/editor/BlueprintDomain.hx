@@ -1,0 +1,109 @@
+package app.editor;
+
+import app.BlueprintAssemblySession;
+import app.BlueprintScene;
+import app.editor.ProjectBrowserPanel.ProjectBrowserSection;
+import app.editor.SceneHierarchyProvider.SceneHierarchyGroup;
+import app.editor.SceneHierarchyProvider.SceneHierarchySnapshot;
+import haxeon.ui.docking.DockWorkspace.DockPanelContent;
+import haxeon.ui.docking.DockWorkspaceModel;
+import haxeon.ui.icons.IconName;
+
+/** Live editor domain for ADR-006 fixed-grammar `.assembly.hxon` blueprint assemblies. */
+class BlueprintDomain implements EditorDomain {
+  public function new() {}
+  public function isActive(session:ProjectDocumentSession):Bool return session.blueprintAssembly != null;
+  public function registerPanels(workspace:DockWorkspaceModel, contents:Array<DockPanelContent>,
+      getSession:Void->ProjectDocumentSession, files:Null<SceneFileDialogs>):Void {}
+  public function syncLayout(workspace:DockWorkspaceModel, session:ProjectDocumentSession,
+      designMode:Bool, floatingHierarchy:Bool, hasViewport:Bool):Void {
+    if (!isActive(session) || !hasViewport || !designMode) return;
+    if (floatingHierarchy && workspace.isOpen("hierarchy")) workspace.close("hierarchy");
+    for (panel in ["bim", "sensors", "console", "telemetry"])
+      if (workspace.isOpen(panel)) workspace.close(panel);
+  }
+  public function hierarchyProvider(session:ProjectDocumentSession):Null<SceneHierarchyProvider> {
+    final bp = session.blueprintAssembly;
+    return bp == null ? null : new BlueprintHierarchy(bp);
+  }
+  public function onSelectionChanged(session:ProjectDocumentSession, key:String):Void {}
+  public function allowsGenericObjectEdits(session:ProjectDocumentSession):Bool return !isActive(session);
+  public function supportsSimulation():Bool return false;
+  public function statusSummary(session:ProjectDocumentSession):Null<String> {
+    final bp = session.blueprintAssembly;
+    final assembly = bp?.assembly;
+    if (assembly == null) return null;
+    final total = assembly.resolved.length + assembly.unresolved.length;
+    final unresolvedNote = assembly.unresolved.length > 0 ? ' · ${assembly.unresolved.length} unresolved' : "";
+    return '${assembly.name} · $total components$unresolvedNote';
+  }
+  public function tick(session:ProjectDocumentSession, viewport:Null<EditorPerspectiveViewport>,
+      requestFrame:Void->Void):Void {}
+  public function onDocumentLoaded(session:ProjectDocumentSession, workspace:DockWorkspaceModel,
+      viewport:EditorPerspectiveViewport):Void {
+    if (!isActive(session)) return;
+    workspace.activate("perspective");
+    viewport.fitAll();
+  }
+  public function attachViewportHandles(session:ProjectDocumentSession, viewport:EditorPerspectiveViewport,
+      scene:EditorScene):Void {}
+  public function showPanel(workspace:DockWorkspaceModel, session:ProjectDocumentSession, id:String):Bool return false;
+  public function projectSections(session:ProjectDocumentSession,
+      openPanel:String->Void):Null<Array<ProjectBrowserSection>> return null;
+}
+
+private class BlueprintHierarchy implements SceneHierarchyProvider {
+  final session:BlueprintAssemblySession;
+  public function new(session:BlueprintAssemblySession) this.session = session;
+
+  public function build(objectIds:Array<String>, labelOf:String->String):Null<SceneHierarchySnapshot> {
+    final assembly = session.assembly;
+    if (assembly == null) return null;
+    final rootKey = "blueprint-assembly";
+    final groups = new Map<String, SceneHierarchyGroup>();
+    final children = new Map<String, Array<String>>();
+    final parents = new Map<String, String>();
+    final available = [for (id in objectIds) id => true];
+    function addGroup(key:String, label:String, path:String, kind:String):Array<String> {
+      groups.set(key, {
+        label: label,
+        path: path,
+        kind: kind,
+        icon: IconName.Hierarchy,
+        defaultExpanded: true,
+        unitLabel: "components"
+      });
+      final members:Array<String> = [];
+      children.set(key, members);
+      return members;
+    }
+
+    final rootMembers = addGroup(rootKey, assembly.name, assembly.name, "Blueprint assembly");
+    for (occ in assembly.resolved) {
+      final sceneId = BlueprintScene.objectId(occ.id);
+      if (available.exists(sceneId)) {
+        rootMembers.push(sceneId);
+        parents.set(sceneId, rootKey);
+      }
+    }
+    for (missing in assembly.unresolved) {
+      final key = BlueprintScene.unresolvedKey(missing.id);
+      _ = addGroup(key, missing.label + " (unresolved)", assembly.name + " / " + missing.label, "Unresolved");
+      rootMembers.push(key);
+      parents.set(key, rootKey);
+    }
+    if (assembly.variants.length > 0) {
+      final variantsRoot = "blueprint-variants";
+      final variantMembers = addGroup(variantsRoot, "Variants", assembly.name + " / Variants", "Variants");
+      rootMembers.push(variantsRoot);
+      parents.set(variantsRoot, rootKey);
+      for (variant in assembly.variants) {
+        final key = BlueprintScene.variantKey(variant.id);
+        _ = addGroup(key, variant.label, assembly.name + " / Variants / " + variant.label, "Variant");
+        variantMembers.push(key);
+        parents.set(key, variantsRoot);
+      }
+    }
+    return {groups: groups, children: children, parents: parents, shortLabels: [], rootOrder: [rootKey]};
+  }
+}

@@ -60,8 +60,9 @@ import toolpathkit.motion.CncJob;
     final editing = session.architecture;
     final part = session.scene.part;
     final assembly = session.mechanical;
+    final blueprint = session.blueprintAssembly;
     final source = editing != null ? editing.accepted : part != null ? part.current.source
-      : assembly != null ? assembly.current.source.document.source : null;
+      : assembly != null ? assembly.current.source.document.source : blueprint != null ? blueprint.source : null;
     if (source != null) return Json.print(JsonValue.Object(JsonObject.of([
       new JsonField("path", session.path == null ? JsonValue.Null : JsonValue.Text(session.path)),
       new JsonField("design", JsonValue.Text(part == null ? "design" : "part")),
@@ -72,7 +73,7 @@ import toolpathkit.motion.CncJob;
       new JsonField("layers", JsonValue.List([for (layer in session.variant?.layers ?? [])
         JsonValue.List([JsonValue.Text(layer.path), JsonValue.Text(layer.document.source)])])),
       new JsonField("saved", session.savedSource == null ? JsonValue.Null : JsonValue.Text(session.savedSource)),
-      new JsonField("dirty", JsonValue.Bool(session.document.isDirty))
+      new JsonField("dirty", JsonValue.Bool(session.isDirty()))
     ])));
     var destination = session.path
       != null ? session.path : session.projectReference != null
@@ -124,9 +125,13 @@ import toolpathkit.motion.CncJob;
             case Ok(document): document;
             case Err(problem): throw new Exception('Could not parse unsaved assembly revision: ${problem.describe(content)}');
           };
-          final item = owner.read(link.id, revision).item;
-          session.openMechanical(oldPath, revision, item.parts, owner:);
-          if (session.mechanical != null) session.mechanical.variantFiles = DesignProject.variantFiles(item);
+          if (BlueprintAssemblySession.isBlueprintAssemblyDocument(revision)) {
+            session.openBlueprintAssembly(oldPath, content, owner);
+          } else {
+            final item = owner.read(link.id, revision).item;
+            session.openMechanical(oldPath, revision, item.parts, owner:);
+            if (session.mechanical != null) session.mechanical.variantFiles = DesignProject.variantFiles(item);
+          }
         } else session.openDesign(oldPath, content);
         final draft = state.string("draft");
         if (draft != null && draft != content) session.architecture?.input(draft);
@@ -481,6 +486,19 @@ import toolpathkit.motion.CncJob;
       // A draft that changed nothing has nothing to lose.
       if (part.editingFeature) part.cancelFeature();
       writeDesign(session, absolute, part.current.source);
+      session.path = absolute;
+      session.document.markSaved();
+      session.scene.markSaved();
+      final notify = session.onPartSaved;
+      if (notify != null) notify(absolute);
+      return;
+    }
+    final blueprint = session.blueprintAssembly;
+    if (blueprint != null) {
+      if (!absolute.endsWith(".assembly.hxon") && !absolute.endsWith(".hxon"))
+        throw "Save a blueprint assembly with the .assembly.hxon extension";
+      writeDesign(session, absolute, blueprint.source);
+      blueprint.markSaved(absolute);
       session.path = absolute;
       session.document.markSaved();
       session.scene.markSaved();

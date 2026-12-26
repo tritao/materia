@@ -298,38 +298,25 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
   rejects(ProjectFiles.open(path), "expected a part");
 }
 
-@:test function publishPartFamily():Void {
+@:test function legacyFamilyBackwardsCompatibility():Void {
   scoped var temp = TempDir.create().unwrap();
   final path = temp.path.join("Studio.project.hxon");
   final part = temp.path.join("plate.part.hxon");
   final text = 'part "Plate" { param "Thickness" #a1 { value = 5mm } param "Width" #b2 { value = 9mm } }';
-  final created = ProjectFiles.create(path, "Studio", "Plate", "plate.part.hxon", text).unwrap();
-  final id = created.documents[0].link.id;
-  Expect.that(created.documents[0].link.family == null);
-  final original = "// Studio designs\n" + created.source;
-  Files.writeText(path, original).unwrap();
-  function publish(inputs:Map<String, String>) return ProjectFiles.edit(path, original,
-    PublishFamily(id, {inputs: inputs, base: false}));
-  rejects(publish(["thickness" => "ff"]), "Unknown part parameter");
-  rejects(publish(["thickness" => "zz"]), "Unknown part parameter");
-  rejects(publish(["bad name" => "a1"]), "Invalid input");
-  rejects(publish(["material" => "a1"]), "Invalid input");
-  rejects(publish(["" => "a1"]), "Empty label");
-  rejects(publish(["thickness" => "a1", "depth" => "a1"]), "Duplicate binding");
-  rejects(ProjectFiles.edit(path, original, PublishFamily("ff", {inputs: [], base: true})), "Unknown project document");
-  Expect.equal(Files.readText(path).unwrap(), original);
-  final published = ProjectFiles.edit(path, original,
-    PublishFamily(id, {inputs: ["width" => "b2", "thickness" => "a1"], base: true})).unwrap();
-  Expect.that(published.source.startsWith("// Studio designs"));
-  Expect.equal(Files.readText(part).unwrap(), text);
-  final family = ProjectFiles.open(path).unwrap().documents[0].link.family;
-  if (family == null) throw new Exception("Expected a family");
+  Files.writeText(part, text).unwrap();
+  final manifestSource = '// Studio designs\nproject "Studio" {\n  version = 1\n  root = #c1\n'
+    + '  document "Plate" #c1 {\n    kind = "part"\n    source = "plate.part.hxon"\n    family {\n'
+    + '      base = true\n      input "thickness" { param = "a1" }\n      input "width" { param = "b2" }\n'
+    + '    }\n  }\n}\n';
+  Files.writeText(path, manifestSource).unwrap();
+  final opened = ProjectFiles.open(path).unwrap();
+  final family = opened.documents[0].link.family;
+  if (family == null) throw new Exception("Expected a legacy family");
   Expect.that(family.base);
   Expect.equal(family.inputs.get("thickness") ?? "", "a1");
   Expect.equal(family.inputs.get("width") ?? "", "b2");
-  rejects(ProjectFiles.edit(path, published.source, PublishFamily(id, {inputs: [], base: false})), "already declares");
-  rejects(ProjectFiles.edit(path, original, PublishFamily(id, {inputs: [], base: false})), "manifest changed");
-  final renamed = ProjectFiles.edit(path, published.source, RenameLink(id, "Base plate")).unwrap();
+  final renamed = ProjectFiles.edit(path, opened.source, RenameLink("c1", "Base plate")).unwrap();
+  Expect.that(renamed.source.startsWith("// Studio designs"));
   Expect.that(renamed.documents[0].link.family?.base == true);
   Files.writeText(part, 'part "Plate" {}').unwrap();
   Expect.that(ProjectFiles.open(path).isOk());

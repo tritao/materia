@@ -36,6 +36,35 @@ private typedef CompiledRevision = {
  */
 class BlueprintAssemblySession implements Observable implements std.Disposable {
   static inline final MAX_SUBASSEMBLY_DEPTH = 16;
+  static final BLUEPRINT_CHILDREN = [
+    "use",
+    "param",
+    "variant",
+    "component",
+    "mate",
+    "connection",
+    "bomItem",
+    "port"
+  ];
+  static final BLUEPRINT_MARKERS = ["use", "variant", "connection", "bomItem", "port"];
+  static final LEGACY_BLOCKS = [
+    "recipe",
+    "linkedPart",
+    "linkedAssembly",
+    "linearPattern",
+    "circularPattern",
+    "placement",
+    "fixedMate",
+    "faceMate",
+    "coaxialMate",
+    "prismaticJoint",
+    "revoluteJoint",
+    "group",
+    "occurrence",
+    "joint",
+    "coupling",
+    "state"
+  ];
 
   public private(set) var source:String = "";
   public private(set) var path:Null<String>;
@@ -44,6 +73,9 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
   public private(set) var revision:Int = 0;
   public private(set) var lastError:Null<String>;
   public private(set) var closed:Bool = false;
+
+  /** Optional listener invoked after every accepted state mutation (edit, undo, redo, retry). */
+  @:unobservable public var onChanged:Null<Void->Void> = null;
 
   @:unobservable var assetResolver:Null<String->Result<String, String>>;
   @:unobservable var compiledById:Map<String, CompiledBlueprint> = new Map();
@@ -89,6 +121,40 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
   public function new(?registry:ComponentRegistry, ?assetResolver:String->Result<String, String>) {
     this.registry = registry == null ? new ComponentRegistry() : registry.fork();
     this.assetResolver = assetResolver;
+  }
+
+  /**
+   * Detect whether `source` is an ADR-006 fixed-grammar `.assembly.hxon` document: a single root
+   * `assembly` block whose children use ADR-006 fixed-grammar kinds (`use`, `variant`, `component`,
+   * `connection`, `bomItem`, `port`) and NO legacy recipe/structural blocks (`recipe`, `linkedPart`,
+   * `linkedAssembly`, `group`, `occurrence`, `joint`, etc.) or legacy `version`/`contract` headers.
+   */
+  public static function isBlueprintAssembly(source:String):Bool {
+    return switch std.document.Document.parse(source) {
+      case Ok(doc): isBlueprintAssemblyDocument(doc);
+      case Err(_): false;
+    };
+  }
+
+  /** Document-level variant of `isBlueprintAssembly` for callers that have already parsed the HXON tree. */
+  public static function isBlueprintAssemblyDocument(doc:std.document.Document):Bool {
+    if (doc.roots.length != 1) return false;
+    final root = doc.roots[0];
+    if (root.kind != "assembly") return false;
+    if (root.field("version") != null || root.field("contract") != null) return false;
+    var hasMarker = false;
+    for (child in root.children) {
+      if (LEGACY_BLOCKS.contains(child.kind)) return false;
+      if (!BLUEPRINT_CHILDREN.contains(child.kind)) return false;
+      if (BLUEPRINT_MARKERS.contains(child.kind)) {
+        hasMarker = true;
+      } else if (child.kind == "component") {
+        // Structural assemblies also use `component` blocks, but never with an ADR-006 `of` alias field.
+        if (child.field("of") == null) return false;
+        hasMarker = true;
+      }
+    }
+    return hasMarker;
   }
 
   /**
@@ -167,7 +233,23 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     this.closed = false;
     this.revision++;
     disposeMap(previous);
+    notifyChanged();
     return Ok(built.assembly);
+  }
+
+  /** Associate an opened in-memory assembly with its path on disk without re-reading the file. */
+  public function attachPath(filePath:Null<String>):Void {
+    this.path = filePath;
+    this.savedSource = source;
+    this.revision++;
+  }
+
+  /** Record that the current source has been written to `savedPath` (e.g. via `ProjectPersistence.save`). */
+  public function markSaved(savedPath:String):Void {
+    this.path = savedPath;
+    this.savedSource = source;
+    this.lastError = null;
+    this.revision++;
   }
 
   /** Open an ADR-006 `.assembly.hxon` file from disk against a scoped `ComponentRegistry`. */
@@ -296,6 +378,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     lastError = null;
     revision++;
     disposeMap(oldCompiled);
+    notifyChanged();
     return Ok(true);
   }
 
@@ -319,6 +402,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     lastError = null;
     revision++;
     disposeMap(oldCompiled);
+    notifyChanged();
     return Ok(true);
   }
 
@@ -345,6 +429,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     lastError = null;
     revision++;
     disposeMap(oldCompiled);
+    notifyChanged();
     return Ok(built.assembly);
   }
 
@@ -375,6 +460,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
 
   /** Cleanly dispose all compiled OCCT handles and release session state. Safe to call repeatedly. */
   public function close():Void {
+    onChanged = null;
     final oldCompiled = compiledById;
     compiledById = new Map();
     disposeMap(oldCompiled);
@@ -387,6 +473,11 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
   }
 
   public function dispose():Void close();
+
+  function notifyChanged():Void {
+    final cb = onChanged;
+    if (cb != null) cb();
+  }
 
   function commitCandidate(candidateSource:String):Result<Bool, String> {
     if (candidateSource == source) {
@@ -408,6 +499,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     lastError = null;
     revision++;
     disposeMap(oldCompiled);
+    notifyChanged();
     return Ok(true);
   }
 

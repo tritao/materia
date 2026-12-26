@@ -1,7 +1,11 @@
 package tests;
 
 import app.BlueprintAssemblySession;
+import app.BlueprintScene;
+import app.Main.ReferenceEditorApp;
+import app.ProjectDocumentSession;
 import app.editor.BlueprintInspectorPanel;
+import app.editor.InspectorPanel;
 import archkit.WindowBlueprint;
 import cadkit.Shape;
 import componentkit.Blueprint;
@@ -624,9 +628,226 @@ assembly "Recoverable Cell" {
     session.dispose();
   }
 
+  static function renderInspectorLabels(editor:ReferenceEditorApp):Array<String> {
+    final collected:Array<String> = [];
+    final ui = new UiContext(null, TestPaths.hostFonts());
+    final frame = new LayoutFrame(420, 1600);
+    final root = ui.submit(new ContextView(ctx -> InspectorPanel.build(editor, ctx)), frame);
+    root.walk(node -> {
+      final txt = node.text;
+      if (txt != null && txt != "") collected.push(txt);
+      final label = node.semantics?.label;
+      if (label != null && label != "" && !collected.contains(label)) collected.push(label);
+    });
+    return collected;
+  }
+
+  static function liveProjectDocumentSessionAndInspector():Void {
+    // 1. Verify fixed-grammar ADR-006 detection vs legacy recipe / structural / empty assemblies.
+    final liveAssemblySource =
+      '// Live ADR-006 assembly
+assembly "Live Workcell" {
+  length_unit = "mm"
+  use "lug" { component = "parts/pivot-lug" }
+  use "servo" { component = "${ServoBlueprint.ID}" version = "${ServoBlueprint.DEFAULT_VERSION}" }
+  use "window" { component = "${WindowBlueprint.ID}" version = "${WindowBlueprint.VERSION}" }
+  use "stage" { component = "${XyzStageBlueprint.ID}" version = "${XyzStageBlueprint.DEFAULT_VERSION}" }
+
+  variant "StandardDrive" #v1 {
+    of = "servo"
+    set "sealing" { value = "IP65" }
+  }
+
+  component "Pivot Lug" #lug {
+    of = "lug"
+    x = 120mm
+    y = 0mm
+    z = 0mm
+  }
+
+  component "Main Servo" #srv {
+    of = "servo"
+    variant = "v1"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+    set "power" { value = 400W }
+  }
+
+  component "Cell Window" #win {
+    of = "window"
+    x = 0mm
+    y = 600mm
+    z = 0mm
+    set "width" { value = 1200mm }
+    set "height" { value = 1200mm }
+    host "wallDepth" { value = 200mm }
+  }
+
+  component "XYZ Stage" #stage {
+    of = "stage"
+    x = -500mm
+    y = 0mm
+    z = 0mm
+  }
+}
+';
+    check(BlueprintAssemblySession.isBlueprintAssembly(liveAssemblySource),
+      "ADR-006 assembly detected as blueprint assembly");
+    check(!BlueprintAssemblySession.isBlueprintAssembly('assembly "Empty" {}'),
+      "empty assembly not classified as blueprint assembly");
+    check(!BlueprintAssemblySession.isBlueprintAssembly('assembly "Legacy" { version = 1\n  linkedPart "Lug" #c1 { document = "b1" }\n}'),
+      "legacy linkedPart assembly not classified as blueprint assembly");
+    check(!BlueprintAssemblySession.isBlueprintAssembly('assembly "LegacyRecipe" { version = 1\n  recipe "m" "machinekit.motion.servo" #b1 { version = 1 }\n}'),
+      "legacy recipe assembly not classified as blueprint assembly");
+    check(!BlueprintAssemblySession.isBlueprintAssembly('assembly "Structural" { version = 13\n  component "Base" #c1 { id = "base" }\n  occurrence "B" #o1 { id = "b" component = "base" }\n}'),
+      "legacy structural assembly not classified as blueprint assembly");
+
+    scoped var temp = TempDir.create().unwrap();
+    final dir = Files.canonical(temp.path).unwrap().toString();
+    final partsDir = Path.of(dir).join("parts").toString();
+    Files.createDirectory(partsDir).unwrap();
+    Files.writeText(Path.of(partsDir).join("pivot-lug.part.hxon").toString(), lugPartSource()).unwrap();
+    final assemblyPath = Path.of(dir).join("live-workcell.assembly.hxon").toString();
+    Files.writeText(assemblyPath, liveAssemblySource).unwrap();
+
+    // 2. Open directly through ProjectDocumentSession -> routes to blueprintAssembly & populates live 3D scene!
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    session.open(assemblyPath);
+
+    final bp = session.blueprintAssembly
+      ?? throw new Exception("ProjectDocumentSession did not open blueprintAssembly");
+    check(session.mechanical == null, "ADR-006 assembly did not route to legacy mechanical RecipeProject");
+    check(!session.isDirty() && !session.canUndo() && !session.canRedo(), "fresh live session starts clean");
+
+    // Verify all 4 occurrences are populated in the live 3D EditorScene with meshes and transformed poses.
+    for (id in ["lug", "srv", "win", "stage"]) {
+      final sceneId = BlueprintScene.objectId(id);
+      final obj = session.scene.object(sceneId) ?? throw new Exception('Missing live 3D scene object $sceneId');
+      check(obj.kind == "cad-preview" && obj.meshSnapshot != null && obj.meshSnapshot != "",
+        'Scene object $sceneId has generated CAD mesh');
+      check(obj.width > 0.0 && obj.height > 0.0 && obj.depth > 0.0,
+        'Scene object $sceneId has positive 3D bounds');
+    }
+
+    final lugObjBefore = session.scene.object(BlueprintScene.objectId("lug"))
+      ?? throw new Exception("Missing lug scene object");
+    final lugDepthBefore = lugObjBefore.depth;
+    final lugSnapshotBefore = lugObjBefore.meshSnapshot;
+    // Lug is placed at x = +120mm (0.12m), so its bounding center X must reflect the translated BlueprintPose!
+    near(lugObjBefore.depth, 0.012, "lug initial scene depth is 12mm in metres", 0.0005);
+    check(lugObjBefore.x > 0.08 && lugObjBefore.x < 0.14,
+      'lug scene X (${lugObjBefore.x}m) reflects x=120mm BlueprintPose');
+
+    final winObjBefore = session.scene.object(BlueprintScene.objectId("win"))
+      ?? throw new Exception("Missing win scene object");
+    final winHeightBefore = winObjBefore.height;
+    check(winObjBefore.y > 0.5, 'window scene Y (${winObjBefore.y}m) reflects y=600mm BlueprintPose');
+
+    // Verify selectedId inspection routing through ProjectDocumentSession!
+    session.scene.select(BlueprintScene.objectId("lug"));
+    check(session.selectedBlueprintTarget() == "lug", "selectedBlueprintTarget mapped blueprint:lug -> lug");
+    final inspectedLug = (session.inspectSelected() ?? throw new Exception("Missing inspectSelected()")).unwrap();
+    check(inspectedLug.length == 3, "inspectSelected() returned 3 exported Lug params");
+
+    // 3. Edit via blueprintAssembly -> live 3D scene updates immediately!
+    check(bp.setInput("lug", "thickness", Units.lengthMm(24.0)).unwrap(), "edit lug thickness to 24mm");
+    check(session.isDirty() && session.canUndo() && !session.canRedo(), "session tracks dirty/undo after edit");
+    final lugObjAfter = session.scene.object(BlueprintScene.objectId("lug"))
+      ?? throw new Exception("Missing lug after edit");
+    near(lugObjAfter.depth, 0.024, "live 3D scene lug depth updated to 24mm", 0.0005);
+    check(lugObjAfter.meshSnapshot != lugSnapshotBefore, "live 3D scene mesh snapshot refreshed on edit");
+
+    check(bp.setHostInput("win", "wallDepth", Units.lengthMm(300.0)).unwrap(), "edit window host wallDepth to 300mm");
+    final winObjAfter = session.scene.object(BlueprintScene.objectId("win"))
+      ?? throw new Exception("Missing win after host edit");
+    check(winObjAfter.height > winHeightBefore + 0.05,
+      'live 3D scene window depth grew with wallDepth (${winHeightBefore}m -> ${winObjAfter.height}m)');
+
+    // 4. Undo & redo through ProjectDocumentSession update BOTH blueprintAssembly AND live 3D scene!
+    check(session.undo(), "session.undo() undone wallDepth edit");
+    check(session.canRedo() && session.canUndo(), "session has 1 undo + 1 redo");
+    final winObjUndone = session.scene.object(BlueprintScene.objectId("win"))
+      ?? throw new Exception("Missing win after undo");
+    near(winObjUndone.height, winHeightBefore, "session.undo() restored window 3D scene bounds", 0.0005);
+
+    check(session.undo(), "session.undo() undone lug thickness edit");
+    check(!session.canUndo() && !session.isDirty(), "undoing all edits restores clean session state");
+    final lugObjUndone = session.scene.object(BlueprintScene.objectId("lug"))
+      ?? throw new Exception("Missing lug after undo");
+    near(lugObjUndone.depth, lugDepthBefore, "session.undo() restored lug 3D scene depth", 0.0005);
+
+    check(session.redo(), "session.redo() re-applied lug thickness edit");
+    check(session.redo(), "session.redo() re-applied window wallDepth edit");
+    check(session.isDirty() && !session.canRedo(), "session.redo() restored edited state");
+    near((session.scene.object(BlueprintScene.objectId("lug")) ?? throw new Exception("Missing lug")).depth, 0.024,
+      "session.redo() restored 24mm lug in live 3D scene", 0.0005);
+
+    // 5. Save through ProjectDocumentSession -> clears dirty & persists cleanly to disk!
+    session.save();
+    check(!session.isDirty() && !bp.isDirty, "session.save() cleared dirty flag");
+    final onDisk = Files.readText(assemblyPath).unwrap();
+    check(onDisk.contains("24mm") && onDisk.contains("300mm") && onDisk.startsWith("// Live ADR-006 assembly"),
+      "saved file persisted edits and preserved comments");
+
+    // 6. Reopen through a linked .project.hxon manifest via ReferenceEditorApp & verify InspectorPanel!
+    final manifestPath = Path.of(dir).join("workcell.project.hxon").toString();
+    final manifestSource = 'project "Workcell" {\n  version = 1\n  root = #a1\n'
+      + '  document "Live Workcell" #a1 { kind = "assembly" source = "live-workcell.assembly.hxon" }\n'
+      + '  document "Pivot Lug" #b1 { kind = "part" source = "parts/pivot-lug.part.hxon" }\n'
+      + '}\n';
+    Files.writeText(manifestPath, manifestSource).unwrap();
+
+    final editor = new ReferenceEditorApp(TestPaths.hostFonts(), Path.of(dir).join("workspace.json").toString(),
+      projectPath: manifestPath);
+    defer editor.dispose();
+
+    final editorBp = editor.session.blueprintAssembly
+      ?? throw new Exception("ReferenceEditorApp did not open linked ADR-006 assembly via blueprintAssembly");
+    check(!editor.session.isDirty() && editor.session.designProject != null,
+      "linked ADR-006 project opened cleanly in ReferenceEditorApp");
+    near((editor.scene.object(BlueprintScene.objectId("lug")) ?? throw new Exception("Missing reopened lug")).depth,
+      0.024, "reopened live 3D scene preserved saved 24mm lug", 0.0005);
+
+    // Select Servo occurrence and verify InspectorPanel renders BlueprintInspectorPanel!
+    editor.scene.select(BlueprintScene.objectId("srv"));
+    final srvInspectorLabels = renderInspectorLabels(editor);
+    check(hasText(srvInspectorLabels, "Main Servo"), "InspectorPanel rendered Servo title");
+    check(hasText(srvInspectorLabels, "Authored") && hasText(srvInspectorLabels, "Inherited"),
+      "InspectorPanel rendered Authored & Inherited badges");
+    check(hasText(srvInspectorLabels, "Reset"), "InspectorPanel rendered Reset button");
+    check(hasText(srvInspectorLabels, "200..750 W"), "InspectorPanel rendered dynamic FieldControl bounds");
+    check(hasText(srvInspectorLabels, "machinekit.purchasing"), "InspectorPanel rendered facets summary");
+
+    // Select Pivot Lug occurrence and verify InspectorPanel renders HXON Part parameters!
+    editor.scene.select(BlueprintScene.objectId("lug"));
+    final lugInspectorLabels = renderInspectorLabels(editor);
+    check(hasText(lugInspectorLabels, "Pivot Lug") && hasText(lugInspectorLabels, "HXON Part"),
+      "InspectorPanel rendered Pivot Lug HXON Part header");
+    check(hasText(lugInspectorLabels, "thickness") && hasText(lugInspectorLabels, "reach"),
+      "InspectorPanel rendered Pivot Lug exported parameters");
+
+    // Select shared variant #v1 via treeModel and verify InspectorPanel renders the Variant!
+    editor.treeModel.selectKey(BlueprintScene.variantKey("v1"));
+    final variantInspectorLabels = renderInspectorLabels(editor);
+    check(hasText(variantInspectorLabels, "StandardDrive") && hasText(variantInspectorLabels, "Variant"),
+      "InspectorPanel rendered shared Variant #v1");
+
+    // Verify desktop Undo/Redo commands route through ProjectDocumentSession -> BlueprintAssemblySession!
+    check(editorBp.setInput("lug", "thickness", Units.lengthMm(30.0)).unwrap(), "edit lug in editor app");
+    check(editor.commands.execute("editor.undo"), "editor.undo command executed for blueprint assembly");
+    near((editor.scene.object(BlueprintScene.objectId("lug")) ?? throw new Exception("Missing lug")).depth, 0.024,
+      "editor.undo restored 24mm lug in editor 3D scene", 0.0005);
+    check(editor.commands.execute("editor.redo"), "editor.redo command executed for blueprint assembly");
+    near((editor.scene.object(BlueprintScene.objectId("lug")) ?? throw new Exception("Missing lug")).depth, 0.030,
+      "editor.redo restored 30mm lug in editor 3D scene", 0.0005);
+  }
+
   public static function run():Void {
     endToEndAllFourKindsAndStage();
     makeUniqueFormulasAndUndoRedo();
     missingPackageEditAndRetryRecovery();
+    liveProjectDocumentSessionAndInspector();
   }
 }

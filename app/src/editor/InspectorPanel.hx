@@ -2,6 +2,7 @@ package app.editor;
 
 import app.PartSolidDraft;
 
+import app.BlueprintScene;
 import app.EditorScene.EditorSceneObject;
 import app.Main.ReferenceEditorApp;
 import app.editor.SheetWorkflowPanel;
@@ -56,6 +57,27 @@ import spatialkit.Radians;
     style.padding = new Insets(10.0, 10.0, 10.0, 10.0);
     style.background = appearance.theme.tokens.surface;
     var groupKey = app.treeModel.selectionKey();
+    final blueprint = session.blueprintAssembly;
+    if (blueprint != null) {
+      final enabled = !app.documents.blocked() && !simulation.isActive();
+      final targetId = session.selectedBlueprintTarget() ?? BlueprintScene.targetId(blueprint, groupKey);
+      if (targetId != null) {
+        return BlueprintInspectorPanel.build(blueprint, targetId, context, enabled, () -> {
+          _ = session.retryBlueprintRegistry();
+        });
+      }
+      final assembly = blueprint.assembly;
+      final name = assembly == null ? "Blueprint assembly" : assembly.name;
+      final count = assembly == null ? 0 : (assembly.resolved.length + assembly.unresolved.length);
+      final unresolvedCount = assembly == null ? 0 : assembly.unresolved.length;
+      final summary = unresolvedCount > 0 ? '$count components · $unresolvedCount unresolved' : '$count components';
+      final rows:Array<Keyed> = [
+        new Keyed("heading", sectionHeading(name)),
+        new Keyed("blueprint-summary", new Text(summary)),
+        new Keyed("blueprint-hint", new Text("Select a component or variant to inspect its parameters."))
+      ];
+      return scrollingRows(rows, style);
+    }
     final part = scene.part;
     if (part != null) {
       final draft = part.featureDraft;

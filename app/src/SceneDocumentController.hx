@@ -351,7 +351,9 @@ import std.Observable;
     choosing = true;
     changed();
     final suggestion = !save || session.path != null ? session.path
-      : session.architecture != null ? "Untitled.hxon" : session.scene.part != null ? "Untitled.part.hxon" : null;
+      : session.architecture != null ? "Untitled.hxon"
+      : session.scene.part != null ? "Untitled.part.hxon"
+      : session.blueprintAssembly != null ? "Untitled.assembly.hxon" : null;
     try choosePath(save, suggestion, (path, message) -> {
       choosing = false;
       if (message != null) {

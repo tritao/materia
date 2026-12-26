@@ -33,12 +33,12 @@ import haxeon.ui.core.UiKey;
         app.invalidateView();
         return;
       }
-      app.runSceneEdit("Could not undo", () -> app.session.document.undo());
+      app.runSceneEdit("Could not undo", () -> app.session.undo());
       app.retryPendingRefresh();
       if (app.session.scriptOwnership != null) app.refreshScriptMaterialization("Override undone");
     }, new Shortcut(UiKey.Z, UiModifier.Control), () -> !app.documents.blocked() && historyBlock(app) == null
       && (sketching(app) ? app.scene.sketchEditor()?.canUndo() == true
-      : app.session.document.canUndo || app.machineControlPanel.dragging())));
+      : app.session.canUndo() || app.machineControlPanel.dragging())));
     app.commands.register(new Command("editor.redo", "Redo", () -> {
       if (sketching(app)) {
         app.scene.sketchRedo();
@@ -46,12 +46,12 @@ import haxeon.ui.core.UiKey;
         return;
       }
       app.machineControlPanel.cancelGesture();
-      app.runSceneEdit("Could not redo", () -> app.session.document.redo());
+      app.runSceneEdit("Could not redo", () -> app.session.redo());
       app.retryPendingRefresh();
       if (app.session.scriptOwnership != null) app.refreshScriptMaterialization("Override redone");
     }, new Shortcut(UiKey.Z, UiModifier.Control | UiModifier.Shift),
       () -> !app.documents.blocked() && historyBlock(app) == null && (sketching(app)
-      ? app.scene.sketchEditor()?.canRedo() == true : app.session.document.canRedo)));
+      ? app.scene.sketchEditor()?.canRedo() == true : app.session.canRedo())));
     app.commands.register(new Command("editor.new",
       "New",
       () -> app.requestNewInTab(),

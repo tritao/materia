@@ -47,9 +47,7 @@ document "Plate" #c1 {
 }
 ```
 
-The reader exposes it as `ProjectLink.family`. Only parts can declare one, and each link at most one. Input names are identifiers other than `type` and `material`, and no two may bind the same parameter. This is a declaration: ProjectKit does not evaluate the parameter or register a component.
-
-`PublishFamily(id, {inputs: ["thickness" => "a1"], base: true})` adds the block with `ProjectFiles.edit`, keeping the rest of the manifest as written. It rejects a link that already has a family and an ID that is not a `param` block of the part. Opening a project does not repeat that last check, so a later edit to the part cannot stop the project from loading; the consuming kit must check again.
+The reader exposes legacy manifest `family` blocks as `ProjectLink.family` for read-only backwards compatibility with existing manifests. Only parts can declare one, and each link at most one. Input names are identifiers other than `type` and `material`, and no two may bind the same parameter. New part interfaces are authored directly inside `.part.hxon` via `export = true` parameters and `port` blocks rather than written into `.project.hxon`.
 
 ## API
 
