@@ -120,7 +120,10 @@ import toolpathkit.motion.CncJob;
         final link = owner == null ? null : owner.links.find(item -> owner.location(item) == oldPath);
         if (owner != null && link != null && link.kind == Assembly) {
           // Resolve the links required by the unsaved revision, even if the file on disk differs.
-          final revision = std.document.Document.parse(content).unwrap();
+          final revision = switch std.document.Document.parse(content) {
+            case Ok(document): document;
+            case Err(problem): throw new Exception('Could not parse unsaved assembly revision: ${problem.describe(content)}');
+          };
           final item = owner.read(link.id, revision).item;
           session.openMechanical(oldPath, revision, item.parts, owner:);
           if (session.mechanical != null) session.mechanical.variantFiles = DesignProject.variantFiles(item);

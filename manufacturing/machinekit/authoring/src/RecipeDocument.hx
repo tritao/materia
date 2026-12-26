@@ -119,9 +119,17 @@ class RecipeDocument {
 
   static function isLink(block:Block):Bool return block.kind == "linkedPart" || block.kind == NestedAssembly.KIND;
 
+  internal static function resolveField(model:Evaluator, block:Block, key:String):Value {
+    final path = ComponentContract.path(block) + "." + key;
+    return switch model.resolve(path) {
+      case Ok(value): value;
+      case Err(reason): throw new Exception('Could not resolve $path: $reason');
+    };
+  }
+
   internal function placement(id:String):Null<Block> {
     for (block in document.roots[0].children) if (block.kind == "placement") {
-      switch model.resolve(ComponentContract.path(block) + ".member").unwrap() {
+      switch resolveField(model, block, "member") {
         case Text(member) if (member == id): return block;
         default:
       }
@@ -268,7 +276,7 @@ class RecipeDocument {
       final value = angles[i];
       final block = free.placement(id);
       final previous = block == null
-        ? 0.0 : switch free.model.resolve(ComponentContract.path(block) + "." + key).unwrap() {
+        ? 0.0 : switch resolveField(free.model, block, key) {
           case Number(n, _): n;
           default: return Err("Invalid placement angle");
         };
@@ -539,7 +547,7 @@ class RecipeDocument {
       case Decimal(_, _) | Negative(Decimal(_, _)):
       default: return null;
     }
-    return switch model.resolve(ComponentContract.path(block) + "." + axis).unwrap() {
+    return switch resolveField(model, block, axis) {
       case Number(value, _): value;
       default: null;
     };

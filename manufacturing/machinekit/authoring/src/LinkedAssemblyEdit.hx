@@ -112,7 +112,7 @@ class LinkedAssemblyEdit {
   /** Whether a field names `id` now, or would in another branch of its expression. */
   static function names(source:RecipeDocument, block:Block, key:String, id:String):Bool {
     if (block.field(key) == null) return false;
-    if (source.model.resolve(ComponentContract.path(block) + "." + key).unwrap().match(Text(_ == id => true)))
+    if (RecipeDocument.resolveField(source.model, block, key).match(Text(_ == id => true)))
       return true;
     final field = block.field(key);
     return field != null && namesLiteral(field.expression, id);

@@ -1,6 +1,5 @@
 package machinekit.authoring;
 
-import componentkit.ComponentContract;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import std.document.Block;
@@ -46,7 +45,7 @@ internal class RigidPlacement {
 
   /** The frame of one `placement` block: translation, then yaw, pitch and roll. */
   static function placement(model:Evaluator, block:Block):AssemblyFrame {
-    function number(key:String):Float return switch model.resolve(ComponentContract.path(block) + "." + key).unwrap() {
+    function number(key:String):Float return switch RecipeDocument.resolveField(model, block, key) {
       case Number(value, _): value;
       default: throw new Exception("Expected quantity for " + key);
     };

@@ -53,7 +53,7 @@ class PatternEdit {
   }
 
   static function resolve(source:RecipeDocument, block:Block, key:String):Value
-    return source.model.resolve(ComponentContract.path(block) + "." + key).unwrap();
+    return RecipeDocument.resolveField(source.model, block, key);
 
   /** The current values of a pattern, and the evaluated text of each field a formula drives. */
   public static function read(source:RecipeDocument, id:String):{spec:PatternSpec, locked:Map<String, String>} {
