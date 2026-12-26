@@ -362,3 +362,79 @@ function expectBool(value:Null<Value>, expected:Bool):Void {
   final tightFit = tightOpening.facet("archkit.wall-fit") ?? throw new Exception("Missing wall-fit");
   expectNumber(tightFit.fields.get("lintelClearance"), 100.0, "length");
 }
+
+@:test function windowEmitsThermalIfcSupplyFacetsAndWallCutMetadata():Void {
+  final descriptor = WindowBlueprint.descriptor();
+  final bp = descriptor.build([
+    "width" => Number(1600.0, "length"),
+    "height" => Number(1200.0, "length"),
+    "sill" => Number(900.0, "length"),
+    "frameWidth" => Number(55.0, "length"),
+    "sillThickness" => Number(40.0, "length"),
+    "lintelHeight" => Number(120.0, "length"),
+    "mullions" => Number(1.0, ""),
+    "transoms" => Number(0.0, ""),
+    "operation" => Text("casement"),
+    "frameFinish" => Text("timber")
+  ], WindowBlueprint.host(250.0, null, null, "west")).unwrap();
+
+  Expect.that(!bp.hasErrors());
+
+  // Thermal facet
+  final thermal = bp.facet("archkit.thermal") ?? throw new Exception("Missing archkit.thermal facet");
+  expectNumber(thermal.fields.get("uValue"), 1.35, "");
+  expectText(thermal.fields.get("glazingType"), "double-low-e");
+  expectNumber(thermal.fields.get("gValue"), 0.50, "");
+  final glazingArea = switch thermal.fields.get("glazingArea") {
+    case Number(a, "area"): a;
+    default: throw new Exception("Missing glazingArea");
+  };
+  Expect.that(Math.abs(glazingArea - 1.49 * 1.09) < 1e-6);
+
+  // IFC facet
+  final ifc = bp.facet("archkit.ifc") ?? throw new Exception("Missing archkit.ifc facet");
+  expectText(ifc.fields.get("entity"), "IfcWindow");
+  expectText(ifc.fields.get("predefinedType"), "WINDOW");
+  expectText(ifc.fields.get("partitioningType"), "DOUBLE_PANEL_VERTICAL");
+  expectText(ifc.fields.get("operation"), "casement");
+  expectNumber(ifc.fields.get("overallWidth"), 1600.0, "length");
+  expectNumber(ifc.fields.get("overallHeight"), 1200.0, "length");
+
+  // Supply / BOM facet
+  final supply = bp.facet("archkit.supply") ?? throw new Exception("Missing archkit.supply facet");
+  expectText(supply.fields.get("category"), "window");
+  expectText(supply.fields.get("nominalSize"), "1600x1200");
+  expectText(supply.fields.get("finish"), "timber");
+  expectText(supply.fields.get("operation"), "casement");
+  expectNumber(supply.fields.get("paneCount"), 2.0, "");
+  expectText(supply.fields.get("unit"), "un");
+  expectNumber(supply.fields.get("quantity"), 1.0, "");
+
+  // Wall-cut opening metadata on opening port
+  final openingPort = bp.port("opening") ?? throw new Exception("Missing opening port");
+  expectNumber(openingPort.metadata.get("cutWidth"), 1600.0, "length");
+  expectNumber(openingPort.metadata.get("cutHeight"), 1240.0, "length");
+  expectNumber(openingPort.metadata.get("cutDepth"), 252.0, "length");
+  expectNumber(openingPort.metadata.get("cutBelow"), 40.0, "length");
+  expectNumber(openingPort.metadata.get("lintelHeight"), 120.0, "length");
+
+  // Same window across different wall depths keeps thermal, IFC, and supply facets identical.
+  final bpThick = descriptor.build([
+    "width" => Number(1600.0, "length"),
+    "height" => Number(1200.0, "length"),
+    "sill" => Number(900.0, "length"),
+    "frameWidth" => Number(55.0, "length"),
+    "sillThickness" => Number(40.0, "length"),
+    "lintelHeight" => Number(120.0, "length"),
+    "mullions" => Number(1.0, ""),
+    "transoms" => Number(0.0, ""),
+    "operation" => Text("casement"),
+    "frameFinish" => Text("timber")
+  ], WindowBlueprint.host(400.0, null, null, "west")).unwrap();
+  Expect.equal(facetSignature(thermal),
+    facetSignature(bpThick.facet("archkit.thermal") ?? throw new Exception("Missing thermal")));
+  Expect.equal(facetSignature(ifc),
+    facetSignature(bpThick.facet("archkit.ifc") ?? throw new Exception("Missing ifc")));
+  Expect.equal(facetSignature(supply),
+    facetSignature(bpThick.facet("archkit.supply") ?? throw new Exception("Missing supply")));
+}
