@@ -1,8 +1,10 @@
 package cadkit.parametric;
 
+import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.parametric.DocumentHxonSchema.HxonPart;
 import cadkit.parametric.DocumentHxonSchema.HxonPartBody;
+import cadkit.parametric.DocumentHxonSchema.HxonPartSketch;
 import componentkit.Blueprint.BlueprintFeature;
 import std.collections.ReadonlyArray;
 import std.document.Block;
@@ -36,14 +38,15 @@ typedef LoweredBoxMeta = {
 }
 
 /**
- * Lowers supported `.part.hxon` documents (`block`, `cylinder`, plain `hole`, `boolean`) into
- * pure-data `BlueprintFeature` IR so `BlueprintCompiler` evaluates them through the exact same
- * single-call native C++ batch executor as procedural `FeatureGraph` blueprints.
+ * Lowers supported `.part.hxon` documents (`block`, `cylinder`, primitive `sketch` + cardinal
+ * `extrude`, `plain`/`counterbore` `hole`, `boolean`) into pure-data `BlueprintFeature` IR so
+ * `BlueprintCompiler` evaluates them through the exact same single-call native C++ batch executor
+ * as procedural `FeatureGraph` blueprints.
  *
- * Documents containing advanced B-Rep operations not yet in the flat batch IR (sketches,
- * extrudes, revolves, fillets, chamfers, sweeps, lofts, shells, drafts, mirrors, patterns,
- * counterbored/countersunk holes, non-mm units, or suppressed features) return `null` and fall
- * back cleanly to `DocumentHxon`.
+ * Documents containing advanced B-Rep operations not yet in the flat batch IR (constrained
+ * sketches, revolves, fillets, chamfers, sweeps, lofts, shells, drafts, mirrors, patterns,
+ * countersunk/tapped holes, non-mm units, or suppressed features) return `null` and fall back
+ * cleanly to `DocumentHxon`.
  */
 class FeatureGraphLowerer {
   /** Parse a `.part.hxon` source string and attempt to lower it into `FeatureGraph` IR.
@@ -64,6 +67,8 @@ class FeatureGraphLowerer {
 
     final blocks = featureIndex(part.block, part.body, body -> body.block, item -> item.header);
     final cylinders = featureIndex(part.cylinder, part.body, body -> body.cylinder, item -> item.header);
+    final sketches = featureIndex(part.sketch, part.body, body -> body.sketch, item -> item.header);
+    final extrudes = featureIndex(part.extrude, part.body, body -> body.extrude, item -> item.header);
     final holes = featureIndex(part.hole, part.body, body -> body.hole, item -> item.header);
     final booleans = featureIndex(part.boolean, part.body, body -> body.boolean, item -> item.header);
     final bodies = new Map<String, HxonPartBody>();
@@ -71,9 +76,21 @@ class FeatureGraphLowerer {
 
     final nodesInOrder:Array<{node:Block, path:String}> = [];
     final nodeLookup = new Map<String, {node:Block, path:String}>();
+    final sketchLookup = new Map<String, HxonPartSketch>();
 
     function registerNode(node:Block):Bool {
-      if (node.kind != "block" && node.kind != "cylinder" && node.kind != "hole" && node.kind != "boolean") {
+      if (node.kind == "sketch") {
+        final path = HxonPath.blockPath(node);
+        final data = sketches.get(path);
+        if (data == null || !data.active) return false;
+        if (data.profile != "rectangle" && data.profile != "circle") return false;
+        sketchLookup.set(path, data);
+        final id = node.id;
+        if (id != null) sketchLookup.set(id, data);
+        return true;
+      }
+      if (node.kind != "block" && node.kind != "cylinder" && node.kind != "extrude" && node.kind != "hole"
+        && node.kind != "boolean") {
         return false;
       }
       final path = HxonPath.blockPath(node);
@@ -200,9 +217,91 @@ class FeatureGraphLowerer {
             "axis" => List([Number(axis.x, ""), Number(axis.y, ""), Number(axis.z, "")])
           ]));
 
+        case "extrude":
+          final data = extrudes.get(path);
+          if (data == null || !data.active || data.operation != "new") {
+            failed = true;
+            return null;
+          }
+          final sketch = sketchLookup.get(data.source);
+          if (sketch == null) {
+            failed = true;
+            return null;
+          }
+          final plane = resolveSketchPlane(sketch.plane, sketch.x.value, sketch.y.value, sketch.z.value);
+          final rawDir = normalizeVector(data.direction);
+          final snappedDir = rawDir == null ? null : snapCardinalAxis(rawDir);
+          final amount = data.amount.value;
+          if (plane == null || snappedDir == null || !Math.isFinite(amount) || amount <= 0.0) {
+            failed = true;
+            return null;
+          }
+          if (Math.abs(snappedDir.dot(plane.normal)) < 1.0 - 1e-9) {
+            failed = true;
+            return null;
+          }
+          final sign = data.reversed ? -1.0 : 1.0;
+          final extrudeDir = snappedDir.scale(sign);
+          if (sketch.profile == "rectangle") {
+            final w = sketch.width.value;
+            final h = sketch.height.value;
+            if (!Math.isFinite(w) || !Math.isFinite(h) || w <= 0.0 || h <= 0.0) {
+              failed = true;
+              return null;
+            }
+            final halfSpan = plane.xDirection.scale(w * 0.5).add(plane.yDirection.scale(h * 0.5));
+            final hx = Math.abs(halfSpan.x);
+            final hy = Math.abs(halfSpan.y);
+            final hz = Math.abs(halfSpan.z);
+            final startVec = data.symmetric ? extrudeDir.scale(-amount * 0.5) : new Vector(0.0, 0.0, 0.0);
+            final endVec = data.symmetric ? extrudeDir.scale(amount * 0.5) : extrudeDir.scale(amount);
+            final xmin = plane.origin.x - hx + Math.min(startVec.x, endVec.x);
+            final xmax = plane.origin.x + hx + Math.max(startVec.x, endVec.x);
+            final ymin = plane.origin.y - hy + Math.min(startVec.y, endVec.y);
+            final ymax = plane.origin.y + hy + Math.max(startVec.y, endVec.y);
+            final zmin = plane.origin.z - hz + Math.min(startVec.z, endVec.z);
+            final zmax = plane.origin.z + hz + Math.max(startVec.z, endVec.z);
+            loweredFeatures.push(new BlueprintFeature(featId, "box", [
+              "x" => Number(xmax - xmin, "length"),
+              "y" => Number(ymax - ymin, "length"),
+              "z" => Number(zmax - zmin, "length"),
+              "ox" => Number(xmin, "length"),
+              "oy" => Number(ymin, "length"),
+              "oz" => Number(zmin, "length"),
+              "align" => List([Text("min"), Text("min"), Text("min")])
+            ]));
+            boxMetaById.set(featId, {
+              xmin: xmin,
+              xmax: xmax,
+              ymin: ymin,
+              ymax: ymax,
+              zmin: zmin,
+              zmax: zmax,
+              faceHoles: new Map()
+            });
+          } else {
+            final radius = sketch.width.value;
+            if (!Math.isFinite(radius) || radius <= 0.0) {
+              failed = true;
+              return null;
+            }
+            final fromVal = data.symmetric ? -amount * 0.5 : 0.0;
+            final toVal = data.symmetric ? amount * 0.5 : amount;
+            loweredFeatures.push(new BlueprintFeature(featId, "cylinder", [
+              "radius" => Number(radius, "length"),
+              "from" => Number(fromVal, "length"),
+              "to" => Number(toVal, "length"),
+              "origin_x" => Number(plane.origin.x, "length"),
+              "origin_y" => Number(plane.origin.y, "length"),
+              "origin_z" => Number(plane.origin.z, "length"),
+              "axis" => List([Number(extrudeDir.x, ""), Number(extrudeDir.y, ""), Number(extrudeDir.z, "")])
+            ]));
+          }
+
         case "hole":
           final data = holes.get(path);
-          if (data == null || !data.active || !data.cut || data.style != "plain" || data.face_name != null) {
+          if (data == null || !data.active || !data.cut
+            || (data.style != "plain" && data.style != "counterbore") || data.face_name != null) {
             failed = true;
             return null;
           }
@@ -253,9 +352,13 @@ class FeatureGraphLowerer {
           final halfV = Math.abs(yDir.x) * hx + Math.abs(yDir.y) * hy + Math.abs(yDir.z) * hz;
           final span = 2.0 * (Math.abs(normal.x) * hx + Math.abs(normal.y) * hy + Math.abs(normal.z) * hz);
 
+          final isCounterbore = data.style == "counterbore";
           final diameter = data.diameter.value;
           final hr = diameter * 0.5;
           final depth = data.depth.value;
+          final recessDia = isCounterbore ? data.recess_diameter.value : 0.0;
+          final recessDepth = isCounterbore ? data.recess_depth.value : 0.0;
+          final rr = recessDia * 0.5;
           if (!Math.isFinite(diameter) || hr <= 0.0 || !Math.isFinite(data.x.value) || !Math.isFinite(data.y.value)) {
             failed = true;
             return null;
@@ -264,6 +367,15 @@ class FeatureGraphLowerer {
             failed = true;
             return null;
           }
+          if (isCounterbore) {
+            final maxRecessDepth = data.mode == "blind" ? depth - 1e-3 : span - 1e-3;
+            if (!Math.isFinite(recessDia) || recessDia <= diameter || !Math.isFinite(recessDepth)
+              || recessDepth <= 0.0 || recessDepth >= maxRecessDepth) {
+              failed = true;
+              return null;
+            }
+          }
+          final entryRadius = isCounterbore ? rr : hr;
 
           // Exact area-weighted centroid of the trimmed planar face (matches OCCT FaceWorkplane.resolve).
           final existingHoles = targetBox.faceHoles.get(faceKey) ?? [];
@@ -288,14 +400,14 @@ class FeatureGraphLowerer {
           final hv = centroidV + data.y.value;
 
           // Require hole strictly inside face bounds and non-overlapping prior holes so centroid math is exact.
-          if (Math.abs(hu) + hr >= halfU - 1e-3 || Math.abs(hv) + hr >= halfV - 1e-3) {
+          if (Math.abs(hu) + entryRadius >= halfU - 1e-3 || Math.abs(hv) + entryRadius >= halfV - 1e-3) {
             failed = true;
             return null;
           }
           for (h in existingHoles) {
             final du = hu - h.u;
             final dv = hv - h.v;
-            if (Math.sqrt(du * du + dv * dv) <= hr + h.r + 1e-3) {
+            if (Math.sqrt(du * du + dv * dv) <= entryRadius + h.r + 1e-3) {
               failed = true;
               return null;
             }
@@ -306,21 +418,47 @@ class FeatureGraphLowerer {
           final localOrigin = faceCenter.add(xDir.scale(hu)).add(yDir.scale(hv)).add(normal.scale(margin));
           final drillAxis = oppNormal;
 
-          loweredFeatures.push(new BlueprintFeature(featId, "hole", [
-            "target" => Text(targetId),
-            "radius" => Number(hr, "length"),
-            "ox" => Number(localOrigin.x, "length"),
-            "oy" => Number(localOrigin.y, "length"),
-            "oz" => Number(localOrigin.z, "length"),
-            "axis" => List([Number(drillAxis.x, ""), Number(drillAxis.y, ""), Number(drillAxis.z, "")]),
-            "from" => Number(0.0, "length"),
-            "to" => Number(boreLength, "length")
-          ]));
-          consumed.set(targetId, true);
+          if (isCounterbore) {
+            final boreId = featId + "$bore";
+            loweredFeatures.push(new BlueprintFeature(boreId, "hole", [
+              "target" => Text(targetId),
+              "radius" => Number(hr, "length"),
+              "ox" => Number(localOrigin.x, "length"),
+              "oy" => Number(localOrigin.y, "length"),
+              "oz" => Number(localOrigin.z, "length"),
+              "axis" => List([Number(drillAxis.x, ""), Number(drillAxis.y, ""), Number(drillAxis.z, "")]),
+              "from" => Number(0.0, "length"),
+              "to" => Number(boreLength, "length")
+            ]));
+            consumed.set(targetId, true);
+            loweredFeatures.push(new BlueprintFeature(featId, "hole", [
+              "target" => Text(boreId),
+              "radius" => Number(rr, "length"),
+              "ox" => Number(localOrigin.x, "length"),
+              "oy" => Number(localOrigin.y, "length"),
+              "oz" => Number(localOrigin.z, "length"),
+              "axis" => List([Number(drillAxis.x, ""), Number(drillAxis.y, ""), Number(drillAxis.z, "")]),
+              "from" => Number(0.0, "length"),
+              "to" => Number(recessDepth + margin, "length")
+            ]));
+            consumed.set(boreId, true);
+          } else {
+            loweredFeatures.push(new BlueprintFeature(featId, "hole", [
+              "target" => Text(targetId),
+              "radius" => Number(hr, "length"),
+              "ox" => Number(localOrigin.x, "length"),
+              "oy" => Number(localOrigin.y, "length"),
+              "oz" => Number(localOrigin.z, "length"),
+              "axis" => List([Number(drillAxis.x, ""), Number(drillAxis.y, ""), Number(drillAxis.z, "")]),
+              "from" => Number(0.0, "length"),
+              "to" => Number(boreLength, "length")
+            ]));
+            consumed.set(targetId, true);
+          }
 
           final nextMeta = cloneBoxMeta(targetBox);
           final nextFaceList = nextMeta.faceHoles.get(faceKey) ?? [];
-          nextFaceList.push({u: hu, v: hv, r: hr});
+          nextFaceList.push({u: hu, v: hv, r: entryRadius});
           nextMeta.faceHoles.set(faceKey, nextFaceList);
           if (data.mode == "through-all") {
             final oppCenter = new Vector(cx + oppNormal.x * hx, cy + oppNormal.y * hy, cz + oppNormal.z * hz);
@@ -387,6 +525,17 @@ class FeatureGraphLowerer {
     if (unconsumedCount != 1 || soleUnconsumed != outputId) return null;
 
     return new LoweredFeatureGraph(loweredFeatures, outputId, "hxon-");
+  }
+
+  static function resolveSketchPlane(name:String, x:Float, y:Float, z:Float):Null<Plane> {
+    if (!Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(z)) return null;
+    final base = switch name {
+      case "XY": Plane.XY();
+      case "XZ": Plane.XZ();
+      case "YZ": Plane.YZ();
+      default: return null;
+    };
+    return (x == 0.0 && y == 0.0 && z == 0.0) ? base : new Plane(new Vector(x, y, z), base.xDirection, base.normal);
   }
 
   static function cloneBoxMeta(meta:LoweredBoxMeta):LoweredBoxMeta {

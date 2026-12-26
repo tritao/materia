@@ -11514,7 +11514,7 @@
      "name": "FeatureGraphLowerer",
      "kind": "class",
      "file": "core/cadkit/haxe/src/cadkit/parametric/FeatureGraphLowerer.hx",
-     "doc": "Lowers supported `.part.hxon` documents (`block`, `cylinder`, plain `hole`, `boolean`) into\npure-data `BlueprintFeature` IR so `BlueprintCompiler` evaluates them through the exact same\nsingle-call native C++ batch executor as procedural `FeatureGraph` blueprints.\n\nDocuments containing advanced B-Rep operations not yet in the flat batch IR (sketches,\nextrudes, revolves, fillets, chamfers, sweeps, lofts, shells, drafts, mirrors, patterns,\ncounterbored/countersunk holes, non-mm units, or suppressed features) return `null` and fall\nback cleanly to `DocumentHxon`.",
+     "doc": "Lowers supported `.part.hxon` documents (`block`, `cylinder`, primitive `sketch` + cardinal\n`extrude`, `plain`/`counterbore` `hole`, `boolean`) into pure-data `BlueprintFeature` IR so\n`BlueprintCompiler` evaluates them through the exact same single-call native C++ batch executor\nas procedural `FeatureGraph` blueprints.\n\nDocuments containing advanced B-Rep operations not yet in the flat batch IR (constrained\nsketches, revolves, fillets, chamfers, sweeps, lofts, shells, drafts, mirrors, patterns,\ncountersunk/tapped holes, non-mm units, or suppressed features) return `null` and fall back\ncleanly to `DocumentHxon`.",
      "fields": [
       {
        "name": "tryLowerSource",

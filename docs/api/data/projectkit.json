@@ -13987,7 +13987,7 @@
        "kind": "method",
        "signature": "(path:String):Result<String, String>",
        "static": true,
-       "doc": "Read a document, composing it first when the file is a variant."
+       "doc": "Read a document, composing variants and expanding `import` statements into a single self-contained document."
       },
       {
        "name": "load",
@@ -14015,6 +14015,18 @@
        "kind": "method",
        "signature": "():String",
        "doc": "What the document is made of, from the complete document up."
+      },
+      {
+       "name": "dependencies",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "doc": "Every file path this variant depends on, including files imported by any layer, in load order."
+      },
+      {
+       "name": "sourceFiles",
+       "kind": "method",
+       "signature": "():Array<{path:String, text:String}>",
+       "doc": "Every source file snapshot (layers and their imports) used to compose this variant, for change detection."
       },
       {
        "name": "explain",
@@ -15910,6 +15922,13 @@
        "signature": ":Array<VariantLayer>",
        "final": true,
        "doc": "What the file changes, the complete document first. Empty for that document itself."
+      },
+      {
+       "name": "imports",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true,
+       "doc": "Paths of files imported by this layer, in load order."
       },
       {
        "name": "label",

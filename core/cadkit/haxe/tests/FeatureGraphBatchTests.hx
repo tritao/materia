@@ -13,6 +13,8 @@ import componentkit.Blueprint.BlueprintPose;
 import componentkit.Blueprint.TopologyKind;
 import std.expression.Units;
 import std.expression.Value;
+import std.fs.Files;
+import std.fs.Path;
 
 /**
  * Track G1 tests: unified FeatureGraph IR, single-call native C++ batch executor,
@@ -491,10 +493,75 @@ part "Boss Plate" #bp1 {
     checkNoHandleLeaks(before, "testMultiFeatureBlueprintWithIntermediateAnchor");
   }
 
+  /** Verify all 19 ADR-006 machine `.part.hxon` files lower to native C++ batch and match DocumentHxon. */
+  static function testAllMachinePartsBatchParity():Void {
+    final before = CadKit.resourceCountsGetChecked();
+    final machineParts = [
+      "machines/bench-mill/parts/mineral-cast-base.part.hxon",
+      "machines/cabinet-assembly/parts/din-backpanel.part.hxon",
+      "machines/cnc-router/parts/nema-mount-plate.part.hxon",
+      "machines/gantry-picker/parts/vacuum-ejector.part.hxon",
+      "machines/gantry-welder/parts/gas-supply.part.hxon",
+      "machines/gantry-welder/parts/mig-power-source.part.hxon",
+      "machines/machine-tending/parts/cnc-column-base.part.hxon",
+      "machines/machine-tending/parts/tending-drawer-tray.part.hxon",
+      "machines/mobile-base/parts/sensor-deck.part.hxon",
+      "machines/overhead-arm/parts/overhead-mount-plate.part.hxon",
+      "machines/picking-station/parts/picking-tote.part.hxon",
+      "machines/press-brake/parts/backgauge-finger.part.hxon",
+      "machines/printer/parts/print-bed.part.hxon",
+      "machines/robot-arm/parts/robot-pedestal.part.hxon",
+      "machines/robot-screwdriver/parts/screw-feeder-bowl.part.hxon",
+      "machines/robot-welder/parts/mig-torch-eoat.part.hxon",
+      "machines/robot-welder/parts/welder-pedestal.part.hxon",
+      "machines/sheet-router/parts/spindle-carriage-plate.part.hxon",
+      "machines/track-arm/parts/track-riser-plate.part.hxon"
+    ];
+
+    var root = ".";
+    for (cand in [".", "..", "../..", "../../..", "../../../.."]) {
+      if (Files.metadata(Path.of(cand).join(machineParts[0]).toString()).isOk()) {
+        root = cand;
+        break;
+      }
+    }
+
+    for (rel in machineParts) {
+      final full = Path.of(root).join(rel).toString();
+      final source = Files.readText(full).unwrap();
+      final lowered = FeatureGraphLowerer.tryLowerSource(source).unwrap();
+      check(lowered != null, 'Expected $rel to lower into native C++ FeatureGraph batch');
+
+      final bp = PartComponent.describe("audit/" + rel, source).unwrap().build(new Map()).unwrap();
+      final compiled = BlueprintCompiler.compile(bp).unwrap();
+      defer compiled.close();
+      check(compiled.document == null, 'Expected $rel to use native batch path (document == null)');
+
+      final legacy = DocumentHxon.parse(source).unwrap();
+      defer legacy.close();
+      final legacyVol = legacy.result().volume();
+      final batchVol = compiled.part.volume();
+      near(batchVol, legacyVol, '$rel batch vs DocumentHxon volume', Math.max(1e-2, legacyVol * 1e-6));
+
+      final lb = legacy.result().bounds();
+      final bb = compiled.part.shape.bounds();
+      near(bb.get_min().get_x(), lb.get_min().get_x(), '$rel min.x', 1e-3);
+      near(bb.get_min().get_y(), lb.get_min().get_y(), '$rel min.y', 1e-3);
+      near(bb.get_min().get_z(), lb.get_min().get_z(), '$rel min.z', 1e-3);
+      near(bb.get_max().get_x(), lb.get_max().get_x(), '$rel max.x', 1e-3);
+      near(bb.get_max().get_y(), lb.get_max().get_y(), '$rel max.y', 1e-3);
+      near(bb.get_max().get_z(), lb.get_max().get_z(), '$rel max.z', 1e-3);
+    }
+
+    checkNoHandleLeaks(before, "testAllMachinePartsBatchParity");
+    println('FeatureGraph batch parity: all ${machineParts.length}/${machineParts.length} machines/*.part.hxon lowered with exact volume & bounds!');
+  }
+
   public static function run():Void {
     testDirectNativeBatchExecution();
     testErrorPathsZeroLeaks();
     testHxonPartLoweringEquivalence();
     testMultiFeatureBlueprintWithIntermediateAnchor();
+    testAllMachinePartsBatchParity();
   }
 }
