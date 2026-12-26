@@ -1,6 +1,4 @@
-#include "feature_graph_executor.hpp"
-
-#include "cadkit_internal.hpp"
+#include "feature_graph_common.hpp"
 
 #include <manifold/manifold.h>
 
@@ -11,8 +9,6 @@
 #include <new>
 #include <string>
 #include <vector>
-
-using namespace cadkit_internal;
 
 namespace {
 
@@ -35,27 +31,6 @@ const char* manifold_error_label(manifold::Manifold::Error error) {
     case manifold::Manifold::Error::Cancelled: return "cancelled";
     }
     return "unknown manifold error";
-}
-
-const char* opcode_label(std::uint32_t opcode) {
-    switch (opcode) {
-    case CAD_FEATURE_OP_BOX: return "box";
-    case CAD_FEATURE_OP_CYLINDER: return "cylinder";
-    case CAD_FEATURE_OP_HOLE: return "hole";
-    case CAD_FEATURE_OP_FUSE: return "fuse";
-    case CAD_FEATURE_OP_CUT: return "cut";
-    case CAD_FEATURE_OP_COMMON: return "common";
-    case CAD_FEATURE_OP_TRANSLATE: return "translate";
-    case CAD_FEATURE_OP_TRANSFORM: return "transform";
-    case CAD_FEATURE_OP_SPHERE: return "sphere";
-    case CAD_FEATURE_OP_FILLET_ALL: return "fillet_all";
-    case CAD_FEATURE_OP_CHAMFER_ALL: return "chamfer_all";
-    case CAD_FEATURE_OP_EXTRUDE: return "extrude";
-    case CAD_FEATURE_OP_REVOLVE: return "revolve";
-    case CAD_FEATURE_OP_LINEAR_PATTERN: return "linear_pattern";
-    case CAD_FEATURE_OP_CIRCULAR_PATTERN: return "circular_pattern";
-    default: return "unknown";
-    }
 }
 
 bool op_uses_target(std::uint32_t opcode) {
@@ -106,7 +81,8 @@ manifold::vec3 to_mvec3(const cad_vec3& v) {
 }
 
 std::string op_prefix(std::uint32_t index, std::uint32_t opcode) {
-    return "manifold feature graph op " + std::to_string(index) + " (" + opcode_label(opcode) + "): ";
+    return "manifold feature graph op " + std::to_string(index) + " (" +
+           cadkit::feature_graph_opcode_label(opcode) + "): ";
 }
 
 manifold::Manifold build_manifold_cylinder(
@@ -170,7 +146,9 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
         circular_segments == 0u ? kDefaultCircularSegments : circular_segments);
     const bool strict_brep_ops = (request.flags & CAD_FEATURE_GRAPH_FLAG_STRICT_BREP_OPS) != 0u;
 
+#if defined(__cpp_exceptions)
     try {
+#endif
         // Count references so linear chains of Cut/Hole ops can coalesce into a
         // single balanced `base - BatchBoolean(tools, Add)` operation while
         // preserving exact semantics for shared intermediates and output_op_index.
@@ -550,6 +528,7 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
         out.summary.reserved = 0u;
 
         return FeatureGraphStatus::success();
+#if defined(__cpp_exceptions)
     } catch (const std::bad_alloc& error) {
         return FeatureGraphStatus::error(CAD_ERROR_OUT_OF_MEMORY, error.what());
     } catch (const std::exception& error) {
@@ -557,9 +536,13 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
     } catch (...) {
         return FeatureGraphStatus::error(CAD_ERROR_OPERATION_FAILED, "unknown native exception");
     }
+#endif
 }
 
 } // namespace cadkit
+
+#if !defined(CADKIT_MANIFOLD_NO_C_API)
+#include "cadkit_internal.hpp"
 
 extern "C" CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh_with_profiles(
     const cad_feature_op* ops,
@@ -573,6 +556,7 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh_with_pr
     uint32_t circular_segments,
     cad_mesh* out_mesh,
     cad_feature_mesh_summary* out_summary) {
+    using namespace cadkit_internal;
     clear_error();
     if (out_mesh == nullptr) {
         return fail(CAD_ERROR_INVALID_ARGUMENT, "out_mesh must not be null");
@@ -642,3 +626,4 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh(
         out_mesh,
         out_summary);
 }
+#endif // !defined(CADKIT_MANIFOLD_NO_C_API)

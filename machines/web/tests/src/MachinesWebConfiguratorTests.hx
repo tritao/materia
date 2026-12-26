@@ -1,5 +1,8 @@
+import componentkit.Blueprint.BlueprintFeature;
 import machines.web.ConfiguratorWasm;
+import machines.web.FeatureGraphProgramEncoder;
 import machines.web.MachineConfigurator;
+import std.expression.Value;
 import std.json.Json;
 import std.json.JsonObject;
 import std.json.JsonValue;
@@ -290,13 +293,277 @@ class MachinesWebConfiguratorTests {
     Expect.that(!getBool(badOp, "ok"));
   }
 
+  static function testLinearAndCircularPatternEncoding():Void {
+    // 1. BlueprintFeature encoding: 1D centered linear_pattern + 2D grid linear_pattern
+    final linProg = FeatureGraphProgramEncoder.encodeFeatures([
+      new BlueprintFeature("rib", "box", [
+        "x" => Number(8.0, "length"),
+        "y" => Number(40.0, "length"),
+        "z" => Number(15.0, "length"),
+        "oz" => Number(8.0, "length")
+      ]),
+      new BlueprintFeature("ribs", "linear_pattern", [
+        "source" => Text("rib"),
+        "count" => Number(4.0, ""),
+        "direction" => List([Number(1.0, ""), Number(0.0, ""), Number(0.0, "")]),
+        "spacing" => Number(30.0, "length"),
+        "centered" => Boolean(true)
+      ]),
+      new BlueprintFeature("grid", "linear_pattern", [
+        "source" => Text("rib"),
+        "count_x" => Number(3.0, ""),
+        "count_y" => Number(2.0, ""),
+        "step" => List([Number(20.0, "length"), Number(0.0, "length"), Number(0.0, "length")]),
+        "step2" => List([Number(0.0, "length"), Number(15.0, "length"), Number(0.0, "length")]),
+        "offset" => List([Number(5.0, "length"), Number(5.0, "length"), Number(0.0, "length")])
+      ])
+    ]);
+    Expect.that(linProg != null);
+    if (linProg != null) {
+      Expect.equal(linProg.ops.length, 3);
+      final lp1 = linProg.ops[1];
+      Expect.equal(lp1.opcode, FeatureGraphProgramEncoder.OP_LINEAR_PATTERN);
+      Expect.equal(lp1.target, 0);
+      Expect.that(Math.abs(lp1.ax - 30.0) < 1e-6);
+      Expect.that(Math.abs(lp1.cx - (-45.0)) < 1e-6);
+      Expect.that(Math.abs(lp1.p0 - 4.0) < 1e-6);
+      Expect.that(Math.abs(lp1.p1 - 1.0) < 1e-6);
+
+      final lp2 = linProg.ops[2];
+      Expect.equal(lp2.opcode, FeatureGraphProgramEncoder.OP_LINEAR_PATTERN);
+      Expect.that(Math.abs(lp2.ax - 20.0) < 1e-6);
+      Expect.that(Math.abs(lp2.by - 15.0) < 1e-6);
+      Expect.that(Math.abs(lp2.cx - 5.0) < 1e-6);
+      Expect.that(Math.abs(lp2.cy - 5.0) < 1e-6);
+      Expect.that(Math.abs(lp2.p0 - 3.0) < 1e-6);
+      Expect.that(Math.abs(lp2.p1 - 2.0) < 1e-6);
+    }
+
+    // 2. BlueprintFeature encoding: circular_pattern (oriented and non-oriented) + boolean cut
+    final circProg = FeatureGraphProgramEncoder.encodeFeatures([
+      new BlueprintFeature("flange", "cylinder", [
+        "radius" => Number(45.0, "length"),
+        "from" => Number(0.0, "length"),
+        "to" => Number(12.0, "length")
+      ]),
+      new BlueprintFeature("bolt", "cylinder", [
+        "radius" => Number(4.0, "length"),
+        "from" => Number(-2.0, "length"),
+        "to" => Number(14.0, "length")
+      ]),
+      new BlueprintFeature("bolt_ring", "circular_pattern", [
+        "source" => Text("bolt"),
+        "count" => Number(6.0, ""),
+        "angle" => Number(360.0, ""),
+        "startAngle" => Number(30.0, ""),
+        "radius" => Number(30.0, "length"),
+        "axis" => List([Number(0.0, ""), Number(0.0, ""), Number(1.0, "")]),
+        "radial" => List([Number(1.0, ""), Number(0.0, ""), Number(0.0, "")]),
+        "orient" => Boolean(true)
+      ]),
+      new BlueprintFeature("drilled", "cut", [
+        "first" => Text("flange"),
+        "second" => Text("bolt_ring")
+      ]),
+      new BlueprintFeature("unoriented_ring", "circular_pattern", [
+        "source" => Text("bolt"),
+        "count" => Number(4.0, ""),
+        "radius" => Number(20.0, "length"),
+        "orient" => Boolean(false)
+      ])
+    ]);
+    Expect.that(circProg != null);
+    if (circProg != null) {
+      Expect.equal(circProg.ops.length, 5);
+      final cp = circProg.ops[2];
+      Expect.equal(cp.opcode, FeatureGraphProgramEncoder.OP_CIRCULAR_PATTERN);
+      Expect.equal(cp.flags, 0);
+      Expect.equal(cp.target, 1);
+      Expect.that(Math.abs(cp.p0 - 6.0) < 1e-6);
+      Expect.that(Math.abs(cp.p1 - 360.0) < 1e-6);
+      Expect.that(Math.abs(cp.p2 - 30.0) < 1e-6);
+      Expect.that(Math.abs(cp.p3 - 30.0) < 1e-6);
+
+      final cutOp = circProg.ops[3];
+      Expect.equal(cutOp.opcode, FeatureGraphProgramEncoder.OP_CUT);
+      Expect.equal(cutOp.target, 0);
+      Expect.equal(cutOp.tool, 2);
+
+      final cpNoOrient = circProg.ops[4];
+      Expect.equal(cpNoOrient.opcode, FeatureGraphProgramEncoder.OP_CIRCULAR_PATTERN);
+      Expect.equal(cpNoOrient.flags, FeatureGraphProgramEncoder.FLAG_CIRCULAR_NO_ORIENT);
+    }
+
+    // 3. .part.hxon lowering: linearPattern & circularPattern blocks
+    final hxonLin = 'part "rib_plate" {\n'
+      + '  block "base" #base { x = 120mm y = 60mm z = 8mm }\n'
+      + '  block "rib" #rib { x = 8mm y = 40mm z = 15mm oz = 8mm }\n'
+      + '  linearPattern "ribs" #ribs { source = #rib count = 4 spacing = 30mm direction = [1, 0, 0] }\n'
+      + '  boolean "merged" #merged { operation = "fuse" first = #base second = #ribs }\n'
+      + '  output = #merged\n'
+      + '}\n';
+    final hxonLinProg = FeatureGraphProgramEncoder.lowerHxonPart(hxonLin);
+    Expect.that(hxonLinProg != null);
+    if (hxonLinProg != null) {
+      Expect.equal(hxonLinProg.ops.length, 4);
+      Expect.equal(hxonLinProg.ops[2].opcode, FeatureGraphProgramEncoder.OP_LINEAR_PATTERN);
+      Expect.equal(hxonLinProg.ops[3].opcode, FeatureGraphProgramEncoder.OP_FUSE);
+      Expect.equal(hxonLinProg.outputOpIndex, 3);
+    }
+
+    final hxonCirc = 'part "bolt_flange" {\n'
+      + '  cylinder "flange" #flange { radius = 45mm from = 0mm to = 12mm }\n'
+      + '  cylinder "hole_tool" #hole_tool { radius = 4mm from = -2mm to = 14mm }\n'
+      + '  circularPattern "holes" #holes { source = #hole_tool count = 6 radius = 30mm span = 360deg start = 0deg orient = true }\n'
+      + '  boolean "drilled" #drilled { operation = "cut" first = #flange second = #holes }\n'
+      + '  output = #drilled\n'
+      + '}\n';
+    final hxonCircProg = FeatureGraphProgramEncoder.lowerHxonPart(hxonCirc);
+    Expect.that(hxonCircProg != null);
+    if (hxonCircProg != null) {
+      Expect.equal(hxonCircProg.ops.length, 4);
+      Expect.equal(hxonCircProg.ops[2].opcode, FeatureGraphProgramEncoder.OP_CIRCULAR_PATTERN);
+      Expect.equal(hxonCircProg.ops[2].flags, 0);
+      Expect.that(Math.abs(hxonCircProg.ops[2].p0 - 6.0) < 1e-6);
+      Expect.that(Math.abs(hxonCircProg.ops[2].p3 - 30.0) < 1e-6);
+      Expect.equal(hxonCircProg.ops[3].opcode, FeatureGraphProgramEncoder.OP_CUT);
+    }
+  }
+
+  static function testProfileBulgeArcsRoundedRectAndSlotEncoding():Void {
+    // 1. rounded_rect extrude with inner slot cutout descriptor
+    final rrProg = FeatureGraphProgramEncoder.encodeFeatures([
+      new BlueprintFeature("plate", "extrude", [
+        "shape" => Text("rounded_rect"),
+        "width" => Number(60.0, "length"),
+        "height" => Number(40.0, "length"),
+        "radius" => Number(8.0, "length"),
+        "amount" => Number(10.0, "length"),
+        "holes" => List([
+          Record([
+            "shape" => Text("slot"),
+            "length" => Number(20.0, "length"),
+            "width" => Number(6.0, "length")
+          ])
+        ])
+      ])
+    ]);
+    Expect.that(rrProg != null);
+    if (rrProg != null) {
+      Expect.equal(rrProg.ops.length, 1);
+      Expect.equal(rrProg.ops[0].opcode, FeatureGraphProgramEncoder.OP_EXTRUDE);
+      Expect.equal(rrProg.ops[0].profileLoopCount, 2);
+      Expect.equal(rrProg.profileLoopCounts.length, 2);
+      Expect.that(rrProg.profileLoopCounts[0] >= 12);
+      Expect.that(rrProg.profileLoopCounts[1] >= 10);
+      Expect.that(Math.abs(rrProg.ops[0].p0 - 10.0) < 1e-6);
+    }
+
+    // 2. slot extrude + circle extrude
+    final slotProg = FeatureGraphProgramEncoder.encodeFeatures([
+      new BlueprintFeature("slot_body", "extrude", [
+        "shape" => Text("slot"),
+        "length" => Number(50.0, "length"),
+        "width" => Number(16.0, "length"),
+        "height" => Number(8.0, "length")
+      ]),
+      new BlueprintFeature("disc", "extrude", [
+        "shape" => Text("circle"),
+        "diameter" => Number(30.0, "length"),
+        "height" => Number(6.0, "length")
+      ])
+    ]);
+    Expect.that(slotProg != null);
+    if (slotProg != null) {
+      Expect.equal(slotProg.ops.length, 2);
+      Expect.equal(slotProg.ops[0].opcode, FeatureGraphProgramEncoder.OP_EXTRUDE);
+      Expect.equal(slotProg.ops[1].opcode, FeatureGraphProgramEncoder.OP_EXTRUDE);
+      // Verify exact ±25 X and ±8 Y bounds on the tessellated slot outer loop
+      var minX = 1e9;
+      var maxX = -1e9;
+      var minY = 1e9;
+      var maxY = -1e9;
+      final n0 = slotProg.profileLoopCounts[0];
+      for (i in 0...n0) {
+        final px = slotProg.profileXy[i * 2];
+        final py = slotProg.profileXy[i * 2 + 1];
+        if (px < minX) minX = px;
+        if (px > maxX) maxX = px;
+        if (py < minY) minY = py;
+        if (py > maxY) maxY = py;
+      }
+      Expect.that(Math.abs(minX - (-25.0)) < 1e-6);
+      Expect.that(Math.abs(maxX - 25.0) < 1e-6);
+      Expect.that(Math.abs(minY - (-8.0)) < 1e-6);
+      Expect.that(Math.abs(maxY - 8.0) < 1e-6);
+    }
+
+    // 3. Bulge-arc 2D polyline extrude (capsule with bulge = 1.0 semicircles)
+    final bulgeProg = FeatureGraphProgramEncoder.encodeFeatures([
+      new BlueprintFeature("capsule", "extrude", [
+        "points" => List([
+          List([Number(-10.0, "length"), Number(-8.0, "length"), Number(0.0, "")]),
+          List([Number(10.0, "length"), Number(-8.0, "length"), Number(1.0, "")]),
+          List([Number(10.0, "length"), Number(8.0, "length"), Number(0.0, "")]),
+          List([Number(-10.0, "length"), Number(8.0, "length"), Number(1.0, "")])
+        ]),
+        "height" => Number(10.0, "length")
+      ])
+    ]);
+    Expect.that(bulgeProg != null);
+    if (bulgeProg != null) {
+      Expect.equal(bulgeProg.ops.length, 1);
+      Expect.equal(bulgeProg.ops[0].opcode, FeatureGraphProgramEncoder.OP_EXTRUDE);
+      Expect.that(bulgeProg.profileLoopCounts[0] > 16);
+      var maxX = -1e9;
+      var minX = 1e9;
+      final n = bulgeProg.profileLoopCounts[0];
+      for (i in 0...n) {
+        final px = bulgeProg.profileXy[i * 2];
+        if (px > maxX) maxX = px;
+        if (px < minX) minX = px;
+      }
+      Expect.that(Math.abs(maxX - 18.0) < 1e-6);
+      Expect.that(Math.abs(minX - (-18.0)) < 1e-6);
+    }
+
+    // 4. .part.hxon sketch rounded-rectangle and slot lowering
+    final hxonRounded = 'part "rounded_cover" {\n'
+      + '  sketch "outer" #outer { profile = "rounded-rectangle" width = 60mm height = 40mm radius = 8mm plane = "XY" }\n'
+      + '  extrude "body" #body { source = #outer amount = 10mm }\n'
+      + '  output = #body\n'
+      + '}\n';
+    final hxonRoundedProg = FeatureGraphProgramEncoder.lowerHxonPart(hxonRounded);
+    Expect.that(hxonRoundedProg != null);
+    if (hxonRoundedProg != null) {
+      Expect.equal(hxonRoundedProg.ops.length, 1);
+      Expect.equal(hxonRoundedProg.ops[0].opcode, FeatureGraphProgramEncoder.OP_EXTRUDE);
+      Expect.that(hxonRoundedProg.profileLoopCounts[0] >= 12);
+    }
+
+    final hxonSlot = 'part "slot_link" {\n'
+      + '  sketch "outer" #outer { profile = "slot" width = 50mm height = 16mm plane = "XY" }\n'
+      + '  extrude "body" #body { source = #outer amount = 8mm }\n'
+      + '  output = #body\n'
+      + '}\n';
+    final hxonSlotProg = FeatureGraphProgramEncoder.lowerHxonPart(hxonSlot);
+    Expect.that(hxonSlotProg != null);
+    if (hxonSlotProg != null) {
+      Expect.equal(hxonSlotProg.ops.length, 1);
+      Expect.equal(hxonSlotProg.ops[0].opcode, FeatureGraphProgramEncoder.OP_EXTRUDE);
+      Expect.that(hxonSlotProg.profileLoopCounts[0] >= 10);
+    }
+  }
+
   static function main():Int {
     return TestRun.run([
       new TestCase("allTwentyMachinesLoadPinnedWithBomAndPreview", testAllTwentyMachinesLoadPinnedWithBomAndPreview),
       new TestCase("typedUnitEditsAndDimensionMismatchRejection", testTypedUnitEditsAndDimensionMismatchRejection),
       new TestCase("assemblyParamFormulaPropagationAndMatedPoses", testAssemblyParamFormulaPropagationAndMatedPoses),
       new TestCase("liveKinematicJointScrubbing", testLiveKinematicJointScrubbing),
-      new TestCase("wasmJsonDispatchRoundTrip", testWasmJsonDispatchRoundTrip)
+      new TestCase("wasmJsonDispatchRoundTrip", testWasmJsonDispatchRoundTrip),
+      new TestCase("linearAndCircularPatternEncoding", testLinearAndCircularPatternEncoding),
+      new TestCase("profileBulgeArcsRoundedRectAndSlotEncoding", testProfileBulgeArcsRoundedRectAndSlotEncoding)
     ]);
   }
 }

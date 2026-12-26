@@ -10,6 +10,7 @@ add_library(cadkit-core ${CADKIT_CORE_LIBRARY_TYPE}
     src/cadkit_core.cpp
     src/cadkit_io.cpp
     src/cadkit_features.cpp
+    src/feature_graph_common.cpp
     src/cadkit_feature_graph.cpp
     src/manifold_feature_graph.cpp
     src/cadkit_booleans.cpp

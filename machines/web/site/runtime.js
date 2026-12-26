@@ -10,6 +10,23 @@ const FEATURE_OP_STRIDE = 128;
 const MESH_META_BYTES = 88;
 const MAX_MESH_CACHE_ENTRIES = 512;
 
+export const CAD_FEATURE_OP_BOX = 1;
+export const CAD_FEATURE_OP_CYLINDER = 2;
+export const CAD_FEATURE_OP_HOLE = 3;
+export const CAD_FEATURE_OP_FUSE = 4;
+export const CAD_FEATURE_OP_CUT = 5;
+export const CAD_FEATURE_OP_COMMON = 6;
+export const CAD_FEATURE_OP_TRANSLATE = 7;
+export const CAD_FEATURE_OP_TRANSFORM = 8;
+export const CAD_FEATURE_OP_SPHERE = 9;
+export const CAD_FEATURE_OP_FILLET_ALL = 10;
+export const CAD_FEATURE_OP_CHAMFER_ALL = 11;
+export const CAD_FEATURE_OP_EXTRUDE = 12;
+export const CAD_FEATURE_OP_REVOLVE = 13;
+export const CAD_FEATURE_OP_LINEAR_PATTERN = 14;
+export const CAD_FEATURE_OP_CIRCULAR_PATTERN = 15;
+export const CAD_FEATURE_OP_FLAG_CIRCULAR_NO_ORIENT = 1;
+
 function readNullTerminated(memory, address) {
   const bytes = new Uint8Array(memory.buffer);
   let end = address;

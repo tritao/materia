@@ -1,8 +1,8 @@
 #pragma once
 
-// Zero-OCCT wasm32 shim for core/cadkit/core/src/manifold_feature_graph.cpp.
-// Exposes only the pure-data FeatureGraph mesh executor types and helpers
-// without pulling in any OpenCASCADE headers.
+// Zero-OCCT pure-data FeatureGraph types, validator, and geometry/pattern math helpers.
+// Compiled identically by OCCT native (`cadkit_feature_graph.cpp`), Manifold native
+// (`manifold_feature_graph.cpp`), and wasm32 (`machines/web/site/manifold-preview.wasm`).
 
 #include "cadkit.h"
 
@@ -12,6 +12,9 @@
 
 namespace cadkit {
 
+// Backend-agnostic FeatureGraph batch execution request.
+// Consumed identically by the OCCT B-Rep executor and alternate executors
+// (such as the Manifold mesh/boolean backend) without changing callers.
 struct FeatureGraphRequest {
     const cad_feature_op* ops = nullptr;
     std::uint32_t op_count = 0;
@@ -49,27 +52,31 @@ struct FeatureGraphStatus {
     static FeatureGraphStatus error(cad_result c, std::string msg) { return {c, std::move(msg)}; }
 };
 
+// Human-readable label for a `cad_feature_op.opcode` value.
+const char* feature_graph_opcode_label(std::uint32_t opcode);
+
+// Pure-data command-buffer validator shared by every FeatureGraph backend.
 FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& request);
 
+// Shared pure-data frame & 2D profile helpers used by every FeatureGraph backend
+// so OCCT and Manifold decode local frames and loop winding identically.
 FeatureGraphFrame build_feature_graph_frame(
     const cad_vec3& z_axis,
     const cad_vec3* optional_x_axis);
-
 std::vector<std::uint64_t> compute_profile_loop_offsets(const FeatureGraphRequest& request);
-
 std::vector<std::vector<cad_vec2>> extract_oriented_profile_loops(
     const FeatureGraphRequest& request,
     const cad_feature_op& op,
     const std::vector<std::uint64_t>& loop_offsets);
 
+// Shared pure-data circular pattern helpers so OCCT and Manifold compute identical
+// angular stepping and 3D rigid transforms for every pattern instance.
 cad_vec3 resolve_circular_pattern_radial(
     const cad_vec3& unit_axis,
     const cad_vec3& optional_radial);
-
 double compute_circular_pattern_step_deg(
     std::uint32_t count,
     double angle_deg);
-
 FeatureGraphRigidTransform compute_circular_pattern_instance_transform(
     const cad_vec3& origin,
     const cad_vec3& unit_axis,
@@ -78,6 +85,7 @@ FeatureGraphRigidTransform compute_circular_pattern_instance_transform(
     double radius,
     bool orient);
 
+// Evaluated mesh output for mesh/CSG FeatureGraph executors (e.g. Manifold).
 struct FeatureGraphMeshOutput {
     std::vector<cad_vec3> vertices;
     std::vector<cad_vec3> normals;
@@ -92,6 +100,8 @@ struct FeatureGraphMeshOutput {
     };
 };
 
+// Abstract mesh-backend executor interface consuming the exact same
+// FeatureGraphRequest command buffer as FeatureGraphExecutor.
 class FeatureGraphMeshExecutor {
 public:
     virtual ~FeatureGraphMeshExecutor() = default;
@@ -102,6 +112,10 @@ public:
         FeatureGraphMeshOutput& out) const = 0;
 };
 
+// Fast-preview Manifold CSG mesh FeatureGraph executor.
+// Consumes the exact same flat `cad_feature_op` buffer and validator as
+// `OcctFeatureGraphExecutor`, producing a watertight indexed triangle mesh
+// with zero OCCT allocations.
 class ManifoldFeatureGraphExecutor final : public FeatureGraphMeshExecutor {
 public:
     static constexpr std::uint32_t kDefaultCircularSegments = 64u;

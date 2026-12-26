@@ -64,13 +64,12 @@ if [[ -z "$wasm_tc" ]]; then
   exit 1
 fi
 
-# Copy manifold_feature_graph.cpp into build/ so its #include "feature_graph_executor.hpp"
-# resolves to machines/web/wasm/shim/ (zero OCCT headers on the include path).
-mkdir -p "$here/build"
-cp "$repo/core/cadkit/core/src/manifold_feature_graph.cpp" "$here/build/manifold_feature_graph.cpp"
-
+# Compile core/cadkit/core/src/feature_graph_common.cpp and manifold_feature_graph.cpp
+# directly (zero OCCT headers, zero duplicated validator/shim).
 manifold_sources=(
   "$here/wasm/manifold_web_entry.cpp"
+  "$repo/core/cadkit/core/src/feature_graph_common.cpp"
+  "$repo/core/cadkit/core/src/manifold_feature_graph.cpp"
   "$repo/core/cadkit/vendor/manifold/src/boolean3.cpp"
   "$repo/core/cadkit/vendor/manifold/src/boolean_result.cpp"
   "$repo/core/cadkit/vendor/manifold/src/constructors.cpp"
@@ -95,9 +94,10 @@ common_flags=(
   -std=c++17 -Oz -DNDEBUG
   -fno-exceptions -fno-rtti -ffp-contract=off
   -DMANIFOLD_PAR=-1 -DMANIFOLD_NO_IOSTREAM -DMANIFOLD_NO_FILESYSTEM
+  -DCADKIT_MANIFOLD_NO_C_API
   "-I$here/wasm/shim"
-  "-I$here/build"
   "-I$repo/core/cadkit/core/include"
+  "-I$repo/core/cadkit/core/src"
   "-I$repo/core/cadkit/vendor/manifold/include"
   "-I$repo/core/cadkit/vendor/manifold/src"
   -w

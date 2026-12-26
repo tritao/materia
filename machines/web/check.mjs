@@ -2,7 +2,19 @@
 // Usage: node machines/web/check.mjs [path/to/configurator.wasm] [path/to/manifold-preview.wasm]
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { loadConfigurator, loadManifoldEngine } from "./site/runtime.js";
+import {
+  CAD_FEATURE_OP_BOX,
+  CAD_FEATURE_OP_CIRCULAR_PATTERN,
+  CAD_FEATURE_OP_CUT,
+  CAD_FEATURE_OP_CYLINDER,
+  CAD_FEATURE_OP_EXTRUDE,
+  CAD_FEATURE_OP_FLAG_CIRCULAR_NO_ORIENT,
+  CAD_FEATURE_OP_FUSE,
+  CAD_FEATURE_OP_LINEAR_PATTERN,
+  CAD_FEATURE_OP_REVOLVE,
+  loadConfigurator,
+  loadManifoldEngine,
+} from "./site/runtime.js";
 
 function assert(cond, msg) {
   if (!cond) throw new Error(`Assertion failed: ${msg}`);
@@ -230,7 +242,7 @@ const revolveRes = manifold.executeFeatureGraph(
     outputOpIndex: -1,
     ops: [
       {
-        opcode: 13,
+        opcode: CAD_FEATURE_OP_REVOLVE,
         flags: 0,
         target: -1,
         tool: -1,
@@ -253,6 +265,415 @@ const revolveRes = manifold.executeFeatureGraph(
 assert(revolveRes.geometry.watertight === true, "revolve ring must be watertight");
 const expectedRingVol = Math.PI * (20 * 20 - 10 * 10) * 10;
 assert(Math.abs(revolveRes.geometry.volume - expectedRingVol) / expectedRingVol < 0.02, `unexpected revolve volume ${revolveRes.geometry.volume}`);
+
+// 5b. Verify LinearPattern (mounting ribs), CircularPattern (6-hole bolt circle + no-orient),
+//     rounded_rect, slot, and bulge-arc extrusions directly on manifold-preview.wasm
+const linearPatternRes = manifold.executeFeatureGraph(
+  {
+    outputOpIndex: 3,
+    ops: [
+      {
+        opcode: CAD_FEATURE_OP_BOX,
+        flags: 0,
+        target: -1,
+        tool: -1,
+        a: [-60, -30, 0],
+        b: [120, 60, 8],
+        c: [0, 0, 0],
+        p0: 0,
+        p1: 0,
+        p2: 0,
+        p3: 0,
+        profileLoopOffset: 0,
+        profileLoopCount: 0,
+      },
+      {
+        opcode: CAD_FEATURE_OP_BOX,
+        flags: 0,
+        target: -1,
+        tool: -1,
+        a: [-4, -20, 8],
+        b: [8, 40, 15],
+        c: [0, 0, 0],
+        p0: 0,
+        p1: 0,
+        p2: 0,
+        p3: 0,
+        profileLoopOffset: 0,
+        profileLoopCount: 0,
+      },
+      {
+        opcode: CAD_FEATURE_OP_LINEAR_PATTERN,
+        flags: 0,
+        target: 1,
+        tool: -1,
+        a: [30, 0, 0],
+        b: [0, 0, 0],
+        c: [-45, 0, 0],
+        p0: 4,
+        p1: 1,
+        p2: 0,
+        p3: 0,
+        profileLoopOffset: 0,
+        profileLoopCount: 0,
+      },
+      {
+        opcode: CAD_FEATURE_OP_FUSE,
+        flags: 0,
+        target: 0,
+        tool: 2,
+        a: [0, 0, 0],
+        b: [0, 0, 0],
+        c: [0, 0, 0],
+        p0: 0,
+        p1: 0,
+        p2: 0,
+        p3: 0,
+        profileLoopOffset: 0,
+        profileLoopCount: 0,
+      },
+    ],
+    profileXy: [],
+    profileLoopCounts: [],
+  },
+  32
+);
+assert(linearPatternRes.geometry.watertight === true, "linear_pattern ribs must be watertight");
+const expectedRibVol = 120 * 60 * 8 + 4 * (8 * 40 * 15);
+assert(
+  Math.abs(linearPatternRes.geometry.volume - expectedRibVol) < 1e-1,
+  `unexpected linear_pattern volume ${linearPatternRes.geometry.volume} (expected ${expectedRibVol})`
+);
+assert(
+  Math.abs(linearPatternRes.geometry.bounds.min[0] - -60) < 1e-3 &&
+    Math.abs(linearPatternRes.geometry.bounds.max[0] - 60) < 1e-3 &&
+    Math.abs(linearPatternRes.geometry.bounds.max[2] - 23) < 1e-3,
+  `unexpected linear_pattern bounds ${JSON.stringify(linearPatternRes.geometry.bounds)}`
+);
+
+const boltCircleRes = manifold.executeFeatureGraph(
+  {
+    outputOpIndex: 3,
+    ops: [
+      {
+        opcode: CAD_FEATURE_OP_CYLINDER,
+        flags: 0,
+        target: -1,
+        tool: -1,
+        a: [0, 0, 0],
+        b: [0, 0, 1],
+        c: [0, 0, 0],
+        p0: 0,
+        p1: 12,
+        p2: 45,
+        p3: 0,
+        profileLoopOffset: 0,
+        profileLoopCount: 0,
+      },
+      {
+        opcode: CAD_FEATURE_OP_CYLINDER,
+        flags: 0,
+        target: -1,
+        tool: -1,
+        a: [0, 0, -2],
+        b: [0, 0, 1],
+        c: [0, 0, 0],
+        p0: 0,
+        p1: 16,
+        p2: 4,
+        p3: 0,
+        profileLoopOffset: 0,
+        profileLoopCount: 0,
+      },
+      {
+        opcode: CAD_FEATURE_OP_CIRCULAR_PATTERN,
+        flags: 0,
+        target: 1,
+        tool: -1,
+        a: [0, 0, 0],
+        b: [0, 0, 1],
+        c: [1, 0, 0],
+        p0: 6,
+        p1: 360,
+        p2: 0,
+        p3: 30,
+        profileLoopOffset: 0,
+        profileLoopCount: 0,
+      },
+      {
+        opcode: CAD_FEATURE_OP_CUT,
+        flags: 0,
+        target: 0,
+        tool: 2,
+        a: [0, 0, 0],
+        b: [0, 0, 0],
+        c: [0, 0, 0],
+        p0: 0,
+        p1: 0,
+        p2: 0,
+        p3: 0,
+        profileLoopOffset: 0,
+        profileLoopCount: 0,
+      },
+    ],
+    profileXy: [],
+    profileLoopCounts: [],
+  },
+  64
+);
+assert(boltCircleRes.geometry.watertight === true, "6-hole bolt circle flange must be watertight");
+const expectedFlangeVol = Math.PI * (45 * 45 - 6 * 4 * 4) * 12;
+assert(
+  Math.abs(boltCircleRes.geometry.volume - expectedFlangeVol) / expectedFlangeVol < 0.01,
+  `unexpected bolt circle flange volume ${boltCircleRes.geometry.volume} (expected ${expectedFlangeVol})`
+);
+assert(
+  Math.abs(boltCircleRes.geometry.bounds.max[2] - 12) < 1e-3 &&
+    Math.abs(boltCircleRes.geometry.bounds.min[2] - 0) < 1e-3,
+  `unexpected bolt circle flange Z bounds ${JSON.stringify(boltCircleRes.geometry.bounds)}`
+);
+
+const noOrientRes = manifold.executeFeatureGraph(
+  {
+    outputOpIndex: 1,
+    ops: [
+      {
+        opcode: CAD_FEATURE_OP_BOX,
+        flags: 0,
+        target: -1,
+        tool: -1,
+        a: [-5, -2, 0],
+        b: [10, 4, 6],
+        c: [0, 0, 0],
+        p0: 0,
+        p1: 0,
+        p2: 0,
+        p3: 0,
+        profileLoopOffset: 0,
+        profileLoopCount: 0,
+      },
+      {
+        opcode: CAD_FEATURE_OP_CIRCULAR_PATTERN,
+        flags: CAD_FEATURE_OP_FLAG_CIRCULAR_NO_ORIENT,
+        target: 0,
+        tool: -1,
+        a: [0, 0, 0],
+        b: [0, 0, 1],
+        c: [1, 0, 0],
+        p0: 4,
+        p1: 360,
+        p2: 0,
+        p3: 20,
+        profileLoopOffset: 0,
+        profileLoopCount: 0,
+      },
+    ],
+    profileXy: [],
+    profileLoopCounts: [],
+  },
+  32
+);
+assert(noOrientRes.geometry.watertight === true, "circular_pattern no-orient must be watertight");
+assert(Math.abs(noOrientRes.geometry.volume - 4 * 10 * 4 * 6) < 1e-2, `unexpected no-orient volume ${noOrientRes.geometry.volume}`);
+assert(
+  Math.abs(noOrientRes.geometry.bounds.max[0] - 25) < 1e-3 &&
+    Math.abs(noOrientRes.geometry.bounds.max[1] - 22) < 1e-3,
+  `expected non-oriented orbital bounds max=[25,22,6], got ${JSON.stringify(noOrientRes.geometry.bounds.max)}`
+);
+
+function tessellateRoundedRect(w, h, r, segs = 64) {
+  const hx = w * 0.5;
+  const hy = h * 0.5;
+  const qSegs = Math.max(2, Math.round(segs / 4));
+  const corners = [
+    { cx: hx - r, cy: -hy + r, a0: -Math.PI * 0.5 },
+    { cx: hx - r, cy: hy - r, a0: 0 },
+    { cx: -hx + r, cy: hy - r, a0: Math.PI * 0.5 },
+    { cx: -hx + r, cy: -hy + r, a0: Math.PI },
+  ];
+  const xy = [];
+  for (const c of corners) {
+    for (let k = 0; k <= qSegs; k++) {
+      const a = c.a0 + (Math.PI * 0.5) * (k / qSegs);
+      xy.push(c.cx + r * Math.cos(a), c.cy + r * Math.sin(a));
+    }
+  }
+  return xy;
+}
+
+function tessellateSlot(length, width, segs = 64) {
+  const r = width * 0.5;
+  const c = (length - width) * 0.5;
+  const halfSegs = Math.max(4, ((segs + 3) >> 2) * 2);
+  const xy = [];
+  for (let k = 0; k <= halfSegs; k++) {
+    const a = -Math.PI * 0.5 + Math.PI * (k / halfSegs);
+    xy.push(c + r * Math.cos(a), r * Math.sin(a));
+  }
+  for (let k = 0; k <= halfSegs; k++) {
+    const a = Math.PI * 0.5 + Math.PI * (k / halfSegs);
+    xy.push(-c + r * Math.cos(a), r * Math.sin(a));
+  }
+  return xy;
+}
+
+function tessellateBulgeLoop(rawPts, segs = 64) {
+  const xy = [];
+  const n = rawPts.length;
+  for (let i = 0; i < n; i++) {
+    const p0 = rawPts[i];
+    const p1 = rawPts[(i + 1) % n];
+    xy.push(p0[0], p0[1]);
+    const b = p0[2] || 0;
+    if (Math.abs(b) <= 1e-9) continue;
+    const dx = p1[0] - p0[0];
+    const dy = p1[1] - p0[1];
+    const chord = Math.hypot(dx, dy);
+    const sweep = 4 * Math.atan(b);
+    const radius = (chord * (1 + b * b)) / (4 * Math.abs(b));
+    const mx = (p0[0] + p1[0]) * 0.5;
+    const my = (p0[1] + p1[1]) * 0.5;
+    const d = (chord * (1 - b * b)) / (4 * b);
+    const cx = mx + (-dy / chord) * d;
+    const cy = my + (dx / chord) * d;
+    const a0 = Math.atan2(p0[1] - cy, p0[0] - cx);
+    const steps = Math.max(2, Math.ceil((Math.abs(sweep) / (2 * Math.PI)) * segs));
+    for (let k = 1; k < steps; k++) {
+      const ang = a0 + sweep * (k / steps);
+      xy.push(cx + radius * Math.cos(ang), cy + radius * Math.sin(ang));
+    }
+  }
+  return xy;
+}
+
+const rrXy = tessellateRoundedRect(60, 40, 8, 64);
+const innerSlotXy = tessellateSlot(20, 6, 32);
+const rrRes = manifold.executeFeatureGraph(
+  {
+    outputOpIndex: -1,
+    ops: [
+      {
+        opcode: CAD_FEATURE_OP_EXTRUDE,
+        flags: 0,
+        target: -1,
+        tool: -1,
+        a: [0, 0, 0],
+        b: [1, 0, 0],
+        c: [0, 0, 1],
+        p0: 10,
+        p1: 0,
+        p2: 0,
+        p3: 0,
+        profileLoopOffset: 0,
+        profileLoopCount: 2,
+      },
+    ],
+    profileXy: [...rrXy, ...innerSlotXy],
+    profileLoopCounts: [rrXy.length / 2, innerSlotXy.length / 2],
+  },
+  64
+);
+assert(rrRes.geometry.watertight === true, "rounded_rect with slot hole must be watertight");
+const expectedRrVol = (60 * 40 - (4 - Math.PI) * 64 - ((20 - 6) * 6 + Math.PI * 9)) * 10;
+assert(
+  Math.abs(rrRes.geometry.volume - expectedRrVol) / expectedRrVol < 0.01,
+  `unexpected rounded_rect volume ${rrRes.geometry.volume} (expected ${expectedRrVol})`
+);
+assert(
+  Math.abs(rrRes.geometry.bounds.min[0] - -30) < 1e-3 &&
+    Math.abs(rrRes.geometry.bounds.max[0] - 30) < 1e-3 &&
+    Math.abs(rrRes.geometry.bounds.min[1] - -20) < 1e-3 &&
+    Math.abs(rrRes.geometry.bounds.max[1] - 20) < 1e-3,
+  `unexpected rounded_rect bounds ${JSON.stringify(rrRes.geometry.bounds)}`
+);
+
+const slotXy = tessellateSlot(50, 16, 64);
+const slotRes = manifold.executeFeatureGraph(
+  {
+    outputOpIndex: -1,
+    ops: [
+      {
+        opcode: CAD_FEATURE_OP_EXTRUDE,
+        flags: 0,
+        target: -1,
+        tool: -1,
+        a: [0, 0, 0],
+        b: [1, 0, 0],
+        c: [0, 0, 1],
+        p0: 8,
+        p1: 0,
+        p2: 0,
+        p3: 0,
+        profileLoopOffset: 0,
+        profileLoopCount: 1,
+      },
+    ],
+    profileXy: slotXy,
+    profileLoopCounts: [slotXy.length / 2],
+  },
+  64
+);
+assert(slotRes.geometry.watertight === true, "slot extrusion must be watertight");
+const expectedSlotVol = ((50 - 16) * 16 + Math.PI * 64) * 8;
+assert(
+  Math.abs(slotRes.geometry.volume - expectedSlotVol) / expectedSlotVol < 0.01,
+  `unexpected slot volume ${slotRes.geometry.volume} (expected ${expectedSlotVol})`
+);
+assert(
+  Math.abs(slotRes.geometry.bounds.min[0] - -25) < 1e-3 &&
+    Math.abs(slotRes.geometry.bounds.max[0] - 25) < 1e-3 &&
+    Math.abs(slotRes.geometry.bounds.min[1] - -8) < 1e-3 &&
+    Math.abs(slotRes.geometry.bounds.max[1] - 8) < 1e-3,
+  `unexpected slot bounds ${JSON.stringify(slotRes.geometry.bounds)}`
+);
+
+const bulgeXy = tessellateBulgeLoop(
+  [
+    [-10, -8, 0],
+    [10, -8, 1],
+    [10, 8, 0],
+    [-10, 8, 1],
+  ],
+  64
+);
+const bulgeRes = manifold.executeFeatureGraph(
+  {
+    outputOpIndex: -1,
+    ops: [
+      {
+        opcode: CAD_FEATURE_OP_EXTRUDE,
+        flags: 0,
+        target: -1,
+        tool: -1,
+        a: [0, 0, 0],
+        b: [1, 0, 0],
+        c: [0, 0, 1],
+        p0: 10,
+        p1: 0,
+        p2: 0,
+        p3: 0,
+        profileLoopOffset: 0,
+        profileLoopCount: 1,
+      },
+    ],
+    profileXy: bulgeXy,
+    profileLoopCounts: [bulgeXy.length / 2],
+  },
+  64
+);
+assert(bulgeRes.geometry.watertight === true, "bulge-arc extrusion must be watertight");
+const expectedBulgeVol = (20 * 16 + Math.PI * 64) * 10;
+assert(
+  Math.abs(bulgeRes.geometry.volume - expectedBulgeVol) / expectedBulgeVol < 0.01,
+  `unexpected bulge-arc volume ${bulgeRes.geometry.volume} (expected ${expectedBulgeVol})`
+);
+assert(
+  Math.abs(bulgeRes.geometry.bounds.min[0] - -18) < 1e-3 &&
+    Math.abs(bulgeRes.geometry.bounds.max[0] - 18) < 1e-3 &&
+    Math.abs(bulgeRes.geometry.bounds.min[1] - -8) < 1e-3 &&
+    Math.abs(bulgeRes.geometry.bounds.max[1] - 8) < 1e-3,
+  `unexpected bulge-arc bounds ${JSON.stringify(bulgeRes.geometry.bounds)}`
+);
 
 // 6. Reset restores clean pinned lockfile & default parameters
 const resetSnap = cfg.resetMachine("cnc-router");

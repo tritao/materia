@@ -65,10 +65,12 @@ private typedef LocalPlane = {
 
 private typedef LoweredProfile = {
   plane:LocalPlane,
+  shapeKind:String,
   isRectangle:Bool,
   isCircle:Bool,
   width:Float,
   height:Float,
+  radius:Float,
   outer:Array<Pt2>,
   holes:Array<Array<Pt2>>
 }
@@ -107,6 +109,11 @@ class FeatureGraphProgramEncoder {
   public static inline final OP_CHAMFER_ALL = 11;
   public static inline final OP_EXTRUDE = 12;
   public static inline final OP_REVOLVE = 13;
+  public static inline final OP_LINEAR_PATTERN = 14;
+  public static inline final OP_CIRCULAR_PATTERN = 15;
+  public static inline final FLAG_CIRCULAR_NO_ORIENT = 1;
+  public static inline final MAX_PATTERN_INSTANCES = 256;
+  public static inline final DEFAULT_PROFILE_SEGMENTS = 64;
   public static inline final NO_INPUT = -1;
 
   /** Encode a `BlueprintFeature` graph into a flat Manifold-ready program. */
@@ -241,21 +248,32 @@ class FeatureGraphProgramEncoder {
             0.0, 0, 0));
 
         case "extrude":
-          final ptsVal = fields.get("points");
-          if (ptsVal == null) continue;
-          final outer = readPt2List(ptsVal);
+          final outer = readProfileLoop(fields, false, DEFAULT_PROFILE_SEGMENTS);
           if (outer == null || outer.length < 3) continue;
           final holeLoops:Array<Array<Pt2>> = [];
           final holesVal = fields.get("holes");
           if (holesVal != null) {
             if (holesVal is List(items)) {
               for (item in items) {
-                final loop = readPt2List(item);
+                final loop = readHoleLoop(item, DEFAULT_PROFILE_SEGMENTS);
                 if (loop != null && loop.length >= 3) holeLoops.push(loop);
               }
             }
           }
-          final height = readOptionalNum(fields, ["height", "amount", "depth", "length"]);
+          final shapeKindOpt = readStr(fields, ["shape"]);
+          final extrudeHeightKeys = if (shapeKindOpt != null) {
+            switch shapeKindOpt.trim().toLowerCase() {
+              case "rect", "rectangle", "rounded_rect", "rounded-rect", "rounded-rectangle", "rounded_rectangle":
+                ["amount", "depth", "thickness", "extrudeHeight", "extrude_height", "length"];
+              case "slot", "capsule", "stadium":
+                ["amount", "depth", "thickness", "extrudeHeight", "extrude_height", "height"];
+              default:
+                ["amount", "depth", "thickness", "extrudeHeight", "extrude_height", "height", "length"];
+            }
+          } else {
+            ["height", "amount", "depth", "thickness", "length"];
+          };
+          final height = readOptionalNum(fields, extrudeHeightKeys);
           if (height == null || !Math.isFinite(height) || Math.abs(height) <= 1e-12) continue;
           final ox = readNum(fields, ["x", "ox", "origin_x"], 0.0);
           final oy = readNum(fields, ["y", "oy", "origin_y"], 0.0);
@@ -265,23 +283,21 @@ class FeatureGraphProgramEncoder {
             ? readVec3(fields, ["xAxis", "x_axis"], {x: 1.0, y: 0.0, z: 0.0})
             : canonicalPerpX(zDir);
           final loopOffset = profileLoopCounts.length;
-          appendLoop(profileXy, profileLoopCounts, outer);
-          for (hl in holeLoops) appendLoop(profileXy, profileLoopCounts, hl);
+          appendLoop(profileXy, profileLoopCounts, normalizeLoopWinding(outer, true));
+          for (hl in holeLoops) appendLoop(profileXy, profileLoopCounts, normalizeLoopWinding(hl, false));
           opIndex = ops.length;
           ops.push(makeOp(OP_EXTRUDE, NO_INPUT, NO_INPUT, ox, oy, oz, xDir.x, xDir.y, xDir.z, zDir.x, zDir.y, zDir.z,
             height, 0.0, 0.0, 0.0, loopOffset, 1 + holeLoops.length));
 
         case "revolve":
-          final ptsVal = fields.get("points");
-          if (ptsVal == null) continue;
-          final outer = readPt2List(ptsVal);
+          final outer = readProfileLoop(fields, false, DEFAULT_PROFILE_SEGMENTS);
           if (outer == null || outer.length < 3) continue;
           final holeLoops:Array<Array<Pt2>> = [];
           final holesVal = fields.get("holes");
           if (holesVal != null) {
             if (holesVal is List(items)) {
               for (item in items) {
-                final loop = readPt2List(item);
+                final loop = readHoleLoop(item, DEFAULT_PROFILE_SEGMENTS);
                 if (loop != null && loop.length >= 3) holeLoops.push(loop);
               }
             }
@@ -299,11 +315,70 @@ class FeatureGraphProgramEncoder {
             ? readVec3(fields, ["xAxis", "x_axis", "radialAxis", "radial_axis"], {x: 1.0, y: 0.0, z: 0.0})
             : {x: 0.0, y: 0.0, z: 0.0};
           final loopOffset = profileLoopCounts.length;
-          appendLoop(profileXy, profileLoopCounts, outer);
-          for (hl in holeLoops) appendLoop(profileXy, profileLoopCounts, hl);
+          appendLoop(profileXy, profileLoopCounts, normalizeLoopWinding(outer, true));
+          for (hl in holeLoops) appendLoop(profileXy, profileLoopCounts, normalizeLoopWinding(hl, false));
           opIndex = ops.length;
           ops.push(makeOp(OP_REVOLVE, NO_INPUT, NO_INPUT, ox, oy, oz, axisDir.x, axisDir.y, axisDir.z, xDir.x, xDir.y,
             xDir.z, angleDeg, segs, 0.0, 0.0, loopOffset, 1 + holeLoops.length));
+
+        case "linear_pattern", "linearpattern", "linear-pattern":
+          final srcId = readStr(fields, ["source", "target"]);
+          final srcIdx = srcId != null ? (idToOpIndex.get(srcId) ?? -1) : lastSolidIdx;
+          if (srcIdx < 0) continue;
+          final count1 = readPatternCount(fields, ["count", "count_x", "count1"]);
+          if (count1 == null) continue;
+          final count2Opt = readPatternCount(fields, ["count_y", "count2", "secondCount", "second_count", "rows"]);
+          final count2 = count2Opt ?? 1;
+          if (count1 * count2 > MAX_PATTERN_INSTANCES) continue;
+          final step1 = readLinearStep(fields, ["step", "step1", "delta"], ["direction"], ["spacing"],
+            ["dx", "dy", "dz"], count1 > 1);
+          if (step1 == null) continue;
+          final step2 = readLinearStep(fields, ["step2", "step_y"],
+            ["direction2", "secondDirection", "second_direction"],
+            ["spacing2", "secondSpacing", "second_spacing"], [], count2 > 1);
+          if (step2 == null) continue;
+          final explicitOffset = readRawVec3(fields, ["offset", "baseOffset", "base_offset"],
+            {x: 0.0, y: 0.0, z: 0.0});
+          final centered = readBool(fields, ["centered", "centred"], false);
+          final baseOffset = if (centered) {
+            sub3(sub3(explicitOffset, scale3(step1, 0.5 * (count1 - 1))), scale3(step2, 0.5 * (count2 - 1)));
+          } else {
+            explicitOffset;
+          };
+          opIndex = ops.length;
+          ops.push(makeOp(OP_LINEAR_PATTERN, srcIdx, NO_INPUT, step1.x, step1.y, step1.z, step2.x, step2.y, step2.z,
+            baseOffset.x, baseOffset.y, baseOffset.z, count1, count2, 0.0, 0.0, 0, 0));
+
+        case "circular_pattern", "circularpattern", "circular-pattern", "polar_pattern":
+          final srcId = readStr(fields, ["source", "target"]);
+          final srcIdx = srcId != null ? (idToOpIndex.get(srcId) ?? -1) : lastSolidIdx;
+          if (srcIdx < 0) continue;
+          final count = readPatternCount(fields, ["count"]);
+          if (count == null) continue;
+          final origin = if (fields.exists("origin")) {
+            readRawVec3(fields, ["origin"], {x: 0.0, y: 0.0, z: 0.0});
+          } else {
+            {
+              x: readNum(fields, ["x", "ox", "origin_x"], 0.0),
+              y: readNum(fields, ["y", "oy", "origin_y"], 0.0),
+              z: readNum(fields, ["z", "oz", "origin_z"], 0.0)
+            };
+          };
+          final axisDir = readVec3(fields, ["axis"], {x: 0.0, y: 0.0, z: 1.0});
+          final angleDeg = readAngleDeg(fields, ["angle", "angle_deg", "angleDeg", "span"], 360.0);
+          if (!Math.isFinite(angleDeg) || angleDeg <= 1e-6 || angleDeg > 360.0 + 1e-9) continue;
+          final startAngleDeg = readAngleDeg(fields, ["startAngle", "start_angle", "start"], 0.0);
+          if (!Math.isFinite(startAngleDeg)) continue;
+          final radius = readNum(fields, ["radius"], 0.0);
+          if (!Math.isFinite(radius) || radius < 0.0) continue;
+          final radialDir = fields.exists("radial")
+            ? readVec3(fields, ["radial"], {x: 1.0, y: 0.0, z: 0.0})
+            : {x: 0.0, y: 0.0, z: 0.0};
+          final orient = readBool(fields, ["orient"], true);
+          final opFlags = orient ? 0 : FLAG_CIRCULAR_NO_ORIENT;
+          opIndex = ops.length;
+          ops.push(makeOp(OP_CIRCULAR_PATTERN, srcIdx, NO_INPUT, origin.x, origin.y, origin.z, axisDir.x, axisDir.y,
+            axisDir.z, radialDir.x, radialDir.y, radialDir.z, count, angleDeg, startAngleDeg, radius, 0, 0, opFlags));
 
         default:
           continue;
@@ -395,7 +470,7 @@ class FeatureGraphProgramEncoder {
             profileLookup.set(prefix, prof);
             if (node.id != null) profileLookup.set(node.id, prof);
           }
-        case "block", "cylinder", "extrude", "revolve", "hole", "boolean":
+        case "block", "cylinder", "extrude", "revolve", "hole", "boolean", "linearPattern", "circularPattern":
           final rec = {node: node, prefix: prefix};
           solidNodes.push(rec);
           nodeByRef.set(prefix, rec);
@@ -577,6 +652,34 @@ class FeatureGraphProgramEncoder {
                 "axis" => List([Number(extrudeDir.x, ""), Number(extrudeDir.y, ""), Number(extrudeDir.z, "")])
               ]));
               ok = true;
+            } else if (prof.shapeKind == "rounded_rect" || prof.shapeKind == "slot") {
+              final signedNormalDir = dot3(extrudeDir, plane.normal) >= 0.0 ? 1.0 : -1.0;
+              final origin = symmetric
+                ? add3(plane.origin, scale3(plane.normal, -absAmt * 0.5))
+                : plane.origin;
+              final heightVal = symmetric ? absAmt : absAmt * signedNormalDir;
+              final featFields:Map<String, Value> = [
+                "height" => Number(heightVal, "length"),
+                "x" => Number(origin.x, "length"),
+                "y" => Number(origin.y, "length"),
+                "z" => Number(origin.z, "length"),
+                "xAxis" => List([Number(plane.xDir.x, ""), Number(plane.xDir.y, ""), Number(plane.xDir.z, "")]),
+                "axis" => List([Number(plane.normal.x, ""), Number(plane.normal.y, ""), Number(plane.normal.z, "")])
+              ];
+              if (prof.shapeKind == "rounded_rect") {
+                featFields.set("profile", Record([
+                  "shape" => Text("rounded_rect"),
+                  "width" => Number(prof.width, "length"),
+                  "height" => Number(prof.height, "length"),
+                  "radius" => Number(prof.radius, "length")
+                ]));
+              } else {
+                featFields.set("shape", Text("slot"));
+                featFields.set("length", Number(prof.width, "length"));
+                featFields.set("width", Number(prof.height, "length"));
+              }
+              loweredFeatures.push(new BlueprintFeature(featId, "extrude", featFields));
+              ok = true;
             } else if (prof.outer.length >= 3) {
               final signedNormalDir = dot3(extrudeDir, plane.normal) >= 0.0 ? 1.0 : -1.0;
               final origin = symmetric
@@ -604,7 +707,20 @@ class FeatureGraphProgramEncoder {
           final srcField = node.field("source");
           final srcKey = srcField != null ? extractRefId(srcField.expression) : null;
           final prof = srcKey != null ? profileLookup.get(srcKey) : null;
-          if (prof != null && !prof.isCircle && prof.outer.length >= 3) {
+          final profOuter:Array<Pt2> = if (prof == null) {
+            [];
+          } else if (prof.outer.length >= 3) {
+            prof.outer;
+          } else if (prof.shapeKind == "rounded_rect") {
+            tessellateRoundedRect(prof.width, prof.height, prof.radius);
+          } else if (prof.shapeKind == "slot") {
+            tessellateSlot(prof.width, prof.height);
+          } else if (prof.shapeKind == "circle") {
+            tessellateCircle(prof.width);
+          } else {
+            [];
+          };
+          if (prof != null && profOuter.length >= 3) {
             var axisDir = resolveVec3(eval, '$prefix.axis', {x: 0.0, y: 0.0, z: 1.0});
             var angleDeg = resolveAngleDeg(eval, '$prefix.angle', 360.0);
             if (angleDeg < 0.0) {
@@ -623,7 +739,7 @@ class FeatureGraphProgramEncoder {
               var allNonNeg = true;
               var allNonPos = true;
               final rawOuter:Array<Pt2> = [];
-              for (pt in prof.outer) {
+              for (pt in profOuter) {
                 final world = add3(add3(plane.origin, scale3(plane.xDir, pt.x)), scale3(plane.yDir, pt.y));
                 final rel = sub3(world, axOrigin);
                 final r = dot3(rel, radialDir);
@@ -773,6 +889,63 @@ class FeatureGraphProgramEncoder {
             }
           }
 
+        case "linearPattern":
+          final srcField = node.field("source");
+          final sourceId = resolveRef(srcField != null ? extractRefId(srcField.expression) : null);
+          final rawCount = resolveNum(eval, '$prefix.count', 0.0);
+          final spacing = resolveNum(eval, '$prefix.spacing', 0.0);
+          final dir = resolveVec3(eval, '$prefix.direction', {x: 1.0, y: 0.0, z: 0.0});
+          final centered = resolveBool(eval, '$prefix.centered', true);
+          if (sourceId != null && Math.isFinite(rawCount) && Math.floor(rawCount) == rawCount && rawCount >= 1.0
+            && rawCount <= MAX_PATTERN_INSTANCES && Math.isFinite(spacing)) {
+            final step = scale3(dir, spacing);
+            loweredFeatures.push(new BlueprintFeature(featId, "linear_pattern", [
+              "source" => Text(sourceId),
+              "count" => Number(rawCount, ""),
+              "step" => List([Number(step.x, "length"), Number(step.y, "length"), Number(step.z, "length")]),
+              "centered" => Boolean(centered)
+            ]));
+            ok = true;
+          }
+
+        case "circularPattern":
+          final srcField = node.field("source");
+          final sourceId = resolveRef(srcField != null ? extractRefId(srcField.expression) : null);
+          final rawCount = resolveNum(eval, '$prefix.count', 0.0);
+          final radius = resolveNum(eval, '$prefix.radius', 0.0);
+          var spanDeg = resolveAngleDeg(eval, '$prefix.span', 360.0);
+          var startDeg = resolveAngleDeg(eval, '$prefix.start', 0.0);
+          var axis = resolveVec3(eval, '$prefix.axis', {x: 0.0, y: 0.0, z: 1.0});
+          final rawRadial = eval.hasBinding('$prefix.radial')
+            ? resolveVec3(eval, '$prefix.radial', {x: 1.0, y: 0.0, z: 0.0})
+            : (Math.abs(axis.x) > 0.999 ? {x: 0.0, y: 1.0, z: 0.0} : {x: 1.0, y: 0.0, z: 0.0});
+          final projRadial = sub3(rawRadial, scale3(axis, dot3(rawRadial, axis)));
+          final projLen = Math.sqrt(dot3(projRadial, projRadial));
+          final orient = resolveBool(eval, '$prefix.orient', true);
+          if (sourceId != null && Math.isFinite(rawCount) && Math.floor(rawCount) == rawCount && rawCount >= 1.0
+            && rawCount <= MAX_PATTERN_INSTANCES && Math.isFinite(radius) && radius >= 0.0
+            && Math.isFinite(spanDeg) && Math.isFinite(startDeg) && Math.abs(spanDeg) > 1e-6
+            && Math.abs(spanDeg) <= 360.0 + 1e-6 && projLen > 1e-9) {
+            final radial = scale3(projRadial, 1.0 / projLen);
+            if (spanDeg < 0.0) {
+              axis = scale3(axis, -1.0);
+              spanDeg = -spanDeg;
+              startDeg = -startDeg;
+            }
+            if (spanDeg > 360.0) spanDeg = 360.0;
+            loweredFeatures.push(new BlueprintFeature(featId, "circular_pattern", [
+              "source" => Text(sourceId),
+              "count" => Number(rawCount, ""),
+              "angle" => Number(spanDeg, ""),
+              "startAngle" => Number(startDeg, ""),
+              "radius" => Number(radius, "length"),
+              "axis" => List([Number(axis.x, ""), Number(axis.y, ""), Number(axis.z, "")]),
+              "radial" => List([Number(radial.x, ""), Number(radial.y, ""), Number(radial.z, "")]),
+              "orient" => Boolean(orient)
+            ]));
+            ok = true;
+          }
+
         case "boolean":
           final opKind = resolveText(eval, '$prefix.operation', "fuse").toLowerCase();
           final firstField = node.field("first");
@@ -894,45 +1067,97 @@ class FeatureGraphProgramEncoder {
 
   static function lowerSketchBlock(eval:Evaluator, prefix:String):Null<LoweredProfile> {
     final profile = resolveText(eval, '$prefix.profile', "rectangle").toLowerCase();
-    if (profile != "rectangle" && profile != "circle") return null;
     final planeName = resolveText(eval, '$prefix.plane', "XY").toUpperCase();
     final x = resolveNum(eval, '$prefix.x', 0.0);
     final y = resolveNum(eval, '$prefix.y', 0.0);
     final z = resolveNum(eval, '$prefix.z', 0.0);
     final plane = makePlane(planeName, x, y, z);
     if (plane == null) return null;
-    if (profile == "rectangle") {
-      final w = resolveNum(eval, '$prefix.width', 0.0);
-      final h = resolveNum(eval, '$prefix.height', 0.0);
-      if (!(w > 0.0 && h > 0.0)) return null;
-      final hw = w * 0.5;
-      final hh = h * 0.5;
-      return {
-        plane: plane,
-        isRectangle: true,
-        isCircle: false,
-        width: w,
-        height: h,
-        outer: [
-          {x: -hw, y: -hh},
-          {x: hw, y: -hh},
-          {x: hw, y: hh},
-          {x: -hw, y: hh}
-        ],
-        holes: []
-      };
+    switch profile {
+      case "rectangle":
+        final w = resolveNum(eval, '$prefix.width', 0.0);
+        final h = resolveNum(eval, '$prefix.height', 0.0);
+        if (!(w > 0.0 && h > 0.0)) return null;
+        final hw = w * 0.5;
+        final hh = h * 0.5;
+        return {
+          plane: plane,
+          shapeKind: "rectangle",
+          isRectangle: true,
+          isCircle: false,
+          width: w,
+          height: h,
+          radius: 0.0,
+          outer: [
+            {x: -hw, y: -hh},
+            {x: hw, y: -hh},
+            {x: hw, y: hh},
+            {x: -hw, y: hh}
+          ],
+          holes: []
+        };
+      case "circle":
+        final r = resolveNum(eval, '$prefix.width', 0.0);
+        if (!(r > 0.0)) return null;
+        return {
+          plane: plane,
+          shapeKind: "circle",
+          isRectangle: false,
+          isCircle: true,
+          width: r,
+          height: r,
+          radius: r,
+          outer: [],
+          holes: []
+        };
+      case "rounded-rectangle", "rounded_rect", "rounded_rectangle":
+        final w = resolveNum(eval, '$prefix.width', 0.0);
+        final h = resolveNum(eval, '$prefix.height', 0.0);
+        final r = resolveNum(eval, '$prefix.radius', 0.0);
+        if (!(w > 0.0 && h > 0.0 && r > 0.0 && r * 2.0 < Math.min(w, h))) return null;
+        return {
+          plane: plane,
+          shapeKind: "rounded_rect",
+          isRectangle: false,
+          isCircle: false,
+          width: w,
+          height: h,
+          radius: r,
+          outer: [],
+          holes: []
+        };
+      case "slot":
+        final w = resolveNum(eval, '$prefix.width', 0.0);
+        final h = resolveNum(eval, '$prefix.height', 0.0);
+        if (!(w > 0.0 && h > 0.0 && w >= h)) return null;
+        if (Math.abs(w - h) <= 1e-9) {
+          final r = h * 0.5;
+          return {
+            plane: plane,
+            shapeKind: "circle",
+            isRectangle: false,
+            isCircle: true,
+            width: r,
+            height: r,
+            radius: r,
+            outer: [],
+            holes: []
+          };
+        }
+        return {
+          plane: plane,
+          shapeKind: "slot",
+          isRectangle: false,
+          isCircle: false,
+          width: w,
+          height: h,
+          radius: 0.0,
+          outer: [],
+          holes: []
+        };
+      default:
+        return null;
     }
-    final r = resolveNum(eval, '$prefix.width', 0.0);
-    if (!(r > 0.0)) return null;
-    return {
-      plane: plane,
-      isRectangle: false,
-      isCircle: true,
-      width: r,
-      height: r,
-      outer: [],
-      holes: []
-    };
   }
 
   static function lowerProfileBlock(eval:Evaluator, node:Block, prefix:String,
@@ -954,10 +1179,12 @@ class FeatureGraphProgramEncoder {
     if (outer.length < 3) return null;
     return {
       plane: plane,
+      shapeKind: "",
       isRectangle: false,
       isCircle: false,
       width: 0.0,
       height: 0.0,
+      radius: 0.0,
       outer: outer,
       holes: []
     };
@@ -990,8 +1217,8 @@ class FeatureGraphProgramEncoder {
 
   static function makeOp(opcode:Int, target:Int, tool:Int, ax:Float, ay:Float, az:Float, bx:Float, by:Float, bz:Float,
       cx:Float, cy:Float, cz:Float, p0:Float, p1:Float, p2:Float, p3:Float, profileLoopOffset:Int,
-      profileLoopCount:Int):EncodedFeatureOp {
-    return new EncodedFeatureOp(opcode, 0, target, tool, ax, ay, az, bx, by, bz, cx, cy, cz, p0, p1, p2, p3,
+      profileLoopCount:Int, flags:Int = 0):EncodedFeatureOp {
+    return new EncodedFeatureOp(opcode, flags, target, tool, ax, ay, az, bx, by, bz, cx, cy, cz, p0, p1, p2, p3,
       profileLoopOffset, profileLoopCount);
   }
 
@@ -1069,23 +1296,350 @@ class FeatureGraphProgramEncoder {
     return fallback;
   }
 
-  static function readPt2List(val:Value):Null<Array<Pt2>> {
+  static function readPt2List(val:Value, curveSegments:Int = DEFAULT_PROFILE_SEGMENTS):Null<Array<Pt2>> {
     if (val is List(items)) {
-      final out:Array<Pt2> = [];
+      final rawPts:Array<{x:Float, y:Float, bulge:Float}> = [];
       for (item in items) {
         if (item is List(pair)) {
-          if (pair.length != 2) return null;
+          if (pair.length != 2 && pair.length != 3) return null;
           final px = extractFloat(pair[0], Math.NaN);
           final py = extractFloat(pair[1], Math.NaN);
-          if (!Math.isFinite(px) || !Math.isFinite(py)) return null;
-          out.push({x: px, y: py});
+          final bulge = pair.length == 3 ? extractFloat(pair[2], Math.NaN) : 0.0;
+          if (!Math.isFinite(px) || !Math.isFinite(py) || !Math.isFinite(bulge)) return null;
+          rawPts.push({x: px, y: py, bulge: bulge});
         } else {
           return null;
         }
       }
-      return out;
+      if (rawPts.length >= 2) {
+        final first = rawPts[0];
+        final last = rawPts[rawPts.length - 1];
+        final dx = last.x - first.x;
+        final dy = last.y - first.y;
+        if (dx * dx + dy * dy <= 1e-18) rawPts.pop();
+      }
+      if (rawPts.length < 2) return null;
+      var hasBulge = false;
+      for (pt in rawPts) {
+        if (Math.abs(pt.bulge) > 1e-9) {
+          hasBulge = true;
+          break;
+        }
+      }
+      final pts = hasBulge ? tessellateBulgeLoop(rawPts, curveSegments) : [for (pt in rawPts) {x: pt.x, y: pt.y}];
+      return pts.length >= 3 ? pts : null;
     }
     return null;
+  }
+
+  /** Deterministic CCW tessellation for `[x, y, bulge]` polyline/arc loops (matches BlueprintCompiler). */
+  public static function tessellateBulgeLoop(rawPts:Array<{x:Float, y:Float, bulge:Float}>,
+      segs:Int = DEFAULT_PROFILE_SEGMENTS):Array<{
+        x:Float,
+        y:Float
+      }> {
+    final effectiveSegs = segs < 8 ? 8 : (segs > 512 ? 512 : segs);
+    final out:Array<{x:Float, y:Float}> = [];
+    final n = rawPts.length;
+    for (i in 0...n) {
+      final p0 = rawPts[i];
+      final p1 = rawPts[(i + 1) % n];
+      out.push({x: p0.x, y: p0.y});
+      final b = p0.bulge;
+      if (Math.abs(b) <= 1e-9) continue;
+      final dx = p1.x - p0.x;
+      final dy = p1.y - p0.y;
+      final chord = Math.sqrt(dx * dx + dy * dy);
+      if (chord <= 1e-12) continue;
+      final sweep = 4.0 * Math.atan(b);
+      final radius = chord * (1.0 + b * b) / (4.0 * Math.abs(b));
+      final mx = (p0.x + p1.x) * 0.5;
+      final my = (p0.y + p1.y) * 0.5;
+      final nx = -dy / chord;
+      final ny = dx / chord;
+      final d = chord * (1.0 - b * b) / (4.0 * b);
+      final cx = mx + nx * d;
+      final cy = my + ny * d;
+      final a0 = Math.atan2(p0.y - cy, p0.x - cx);
+      var arcSteps = Math.ceil(Math.abs(sweep) / (2.0 * Math.PI) * effectiveSegs);
+      if (arcSteps < 2) arcSteps = 2;
+      if (arcSteps > 512) arcSteps = 512;
+      for (k in 1...arcSteps) {
+        final ang = a0 + sweep * (k / arcSteps);
+        out.push({x: cx + radius * Math.cos(ang), y: cy + radius * Math.sin(ang)});
+      }
+    }
+    return out;
+  }
+
+  /** Deterministic CCW rounded-rectangle loop hitting exact cardinal tangent points. */
+  public static function tessellateRoundedRect(width:Float, height:Float, radius:Float,
+      segs:Int = DEFAULT_PROFILE_SEGMENTS):Array<{
+        x:Float,
+        y:Float
+      }> {
+    final hx = width * 0.5;
+    final hy = height * 0.5;
+    var qSegs = Math.round(segs / 4.0);
+    if (qSegs < 2) qSegs = 2;
+    final corners = [
+      {cx: hx - radius, cy: -hy + radius, a0: -Math.PI * 0.5},
+      {cx: hx - radius, cy: hy - radius, a0: 0.0},
+      {cx: -hx + radius, cy: hy - radius, a0: Math.PI * 0.5},
+      {cx: -hx + radius, cy: -hy + radius, a0: Math.PI}
+    ];
+    final pts:Array<{x:Float, y:Float}> = [];
+    for (corner in corners) {
+      for (k in 0...(qSegs + 1)) {
+        final ang = corner.a0 + (Math.PI * 0.5) * (k / qSegs);
+        pts.push({x: corner.cx + radius * Math.cos(ang), y: corner.cy + radius * Math.sin(ang)});
+      }
+    }
+    return pts;
+  }
+
+  /** Deterministic CCW horizontal slot (capsule) loop hitting exact ±length/2 and ±width/2 bounds. */
+  public static function tessellateSlot(length:Float, width:Float,
+      segs:Int = DEFAULT_PROFILE_SEGMENTS):Array<{
+        x:Float,
+        y:Float
+      }> {
+    final r = width * 0.5;
+    final c = (length - width) * 0.5;
+    var halfSegs = ((segs + 3) >> 2) * 2;
+    if (halfSegs < 4) halfSegs = 4;
+    final pts:Array<{x:Float, y:Float}> = [];
+    for (k in 0...(halfSegs + 1)) {
+      final ang = -Math.PI * 0.5 + Math.PI * (k / halfSegs);
+      pts.push({x: c + r * Math.cos(ang), y: r * Math.sin(ang)});
+    }
+    for (k in 0...(halfSegs + 1)) {
+      final ang = Math.PI * 0.5 + Math.PI * (k / halfSegs);
+      pts.push({x: -c + r * Math.cos(ang), y: r * Math.sin(ang)});
+    }
+    return pts;
+  }
+
+  /** Deterministic CCW circle loop with vertex count divisible by 4 for exact cardinal bounds. */
+  public static function tessellateCircle(radius:Float,
+      segs:Int = DEFAULT_PROFILE_SEGMENTS):Array<{x:Float, y:Float}> {
+    var n = ((segs + 3) >> 2) * 4;
+    if (n < 8) n = 8;
+    final pts:Array<{x:Float, y:Float}> = [];
+    for (k in 0...n) {
+      final ang = 2.0 * Math.PI * k / n;
+      pts.push({x: radius * Math.cos(ang), y: radius * Math.sin(ang)});
+    }
+    return pts;
+  }
+
+  static function resolveCurveSegments(fields:Map<String, Value>, fallbackSegs:Int):Int {
+    final raw = readOptionalNum(fields, ["segments", "circularSegments", "circular_segments"]);
+    if (raw == null || !Math.isFinite(raw) || raw < 3.0 || raw > 4096.0) {
+      return fallbackSegs > 0 ? fallbackSegs : DEFAULT_PROFILE_SEGMENTS;
+    }
+    return Math.round(raw);
+  }
+
+  static function readProfileLoop(fields:Map<String, Value>, allowXYOffset:Bool, defaultSegs:Int):Null<Array<Pt2>> {
+    final segs = resolveCurveSegments(fields, defaultSegs);
+    final ptsVal = fields.get("points");
+    if (ptsVal != null) return readPt2List(ptsVal, segs);
+    final shapeVal = readStr(fields, ["shape"]);
+    if (shapeVal != null) return tessellateShape2D(shapeVal, fields, allowXYOffset, segs);
+    final profVal = fields.get("profile");
+    if (profVal != null) {
+      return switch profVal {
+        case Record(rec): readProfileLoop(rec, true, segs);
+        case Text(shapeName): tessellateShape2D(shapeName, fields, allowXYOffset, segs);
+        default: null;
+      };
+    }
+    return null;
+  }
+
+  static function readHoleLoop(item:Value, defaultSegs:Int):Null<Array<Pt2>> {
+    return switch item {
+      case List(_): readPt2List(item, defaultSegs);
+      case Record(rec): readProfileLoop(rec, true, defaultSegs);
+      default: null;
+    };
+  }
+
+  static function tessellateShape2D(shapeKind:String, fields:Map<String, Value>, allowXYOffset:Bool,
+      segs:Int):Null<Array<Pt2>> {
+    final effectiveSegs = segs < 8 ? 8 : (segs > 512 ? 512 : segs);
+    final cx = allowXYOffset
+      ? readNum(fields, ["cx", "x", "ox", "offset_x"], 0.0)
+      : readNum(fields, ["cx", "offset_x", "offset_r"], 0.0);
+    final cy = allowXYOffset
+      ? readNum(fields, ["cy", "y", "oy", "offset_y"], 0.0)
+      : readNum(fields, ["cy", "offset_y", "offset_z"], 0.0);
+    if (!Math.isFinite(cx) || !Math.isFinite(cy)) return null;
+    final rotKeys = allowXYOffset
+      ? ["rotation", "rot", "angle", "shapeAngle", "shape_angle"]
+      : ["rotation", "rot", "shapeAngle", "shape_angle"];
+    final rotDeg = readAngleDeg(fields, rotKeys, 0.0);
+    if (!Math.isFinite(rotDeg)) return null;
+
+    final localPts:Null<Array<Pt2>> = switch shapeKind.trim().toLowerCase() {
+      case "rect", "rectangle":
+        final w = readOptionalNum(fields, ["width", "w"]);
+        final h = readOptionalNum(fields, ["height", "h"]);
+        if (w == null || h == null || !(w > 0.0 && h > 0.0)) return null;
+        final hx = w * 0.5;
+        final hy = h * 0.5;
+        [{x: -hx, y: -hy}, {x: hx, y: -hy}, {x: hx, y: hy}, {x: -hx, y: hy}];
+
+      case "rounded_rect", "rounded-rect", "rounded-rectangle", "rounded_rectangle":
+        final w = readOptionalNum(fields, ["width", "w"]);
+        final h = readOptionalNum(fields, ["height", "h"]);
+        final r = readNum(fields, ["radius", "corner_radius", "cornerRadius", "r"], 0.0);
+        if (w == null || h == null || !(w > 0.0 && h > 0.0) || !Math.isFinite(r) || r < 0.0) return null;
+        if (r <= 1e-9) {
+          final hx = w * 0.5;
+          final hy = h * 0.5;
+          [{x: -hx, y: -hy}, {x: hx, y: -hy}, {x: hx, y: hy}, {x: -hx, y: hy}];
+        } else {
+          if (r * 2.0 >= Math.min(w, h) - 1e-9) return null;
+          tessellateRoundedRect(w, h, r, effectiveSegs);
+        }
+
+      case "slot", "capsule", "stadium":
+        final lenOpt = readOptionalNum(fields, ["length", "l"]);
+        final wOpt = readOptionalNum(fields, ["width", "w"]);
+        final hOpt = readOptionalNum(fields, ["height", "h"]);
+        var slotLength = 0.0;
+        var slotWidth = 0.0;
+        if (lenOpt != null) {
+          final resolvedW = wOpt ?? hOpt;
+          if (resolvedW == null) return null;
+          slotLength = lenOpt;
+          slotWidth = resolvedW;
+        } else if (wOpt != null && hOpt != null) {
+          slotLength = wOpt;
+          slotWidth = hOpt;
+        } else {
+          return null;
+        }
+        if (!(slotWidth > 0.0) || slotLength < slotWidth - 1e-9) return null;
+        if (slotLength <= slotWidth + 1e-9) {
+          tessellateCircle(slotWidth * 0.5, effectiveSegs);
+        } else {
+          tessellateSlot(slotLength, slotWidth, effectiveSegs);
+        }
+
+      case "circle":
+        final rOpt = readOptionalNum(fields, ["radius", "r"]);
+        final dOpt = readOptionalNum(fields, ["diameter", "d"]);
+        final r = rOpt != null ? rOpt : (dOpt != null ? dOpt * 0.5 : 0.0);
+        if (!(r > 0.0)) return null;
+        tessellateCircle(r, effectiveSegs);
+
+      default:
+        null;
+    };
+    if (localPts == null) return null;
+    if (Math.abs(rotDeg) <= 1e-12 && cx == 0.0 && cy == 0.0) return localPts;
+    final rotRad = rotDeg * (Math.PI / 180.0);
+    final cosR = Math.cos(rotRad);
+    final sinR = Math.sin(rotRad);
+    final transformed:Array<Pt2> = [];
+    for (pt in localPts) {
+      transformed.push({
+        x: cx + pt.x * cosR - pt.y * sinR,
+        y: cy + pt.x * sinR + pt.y * cosR
+      });
+    }
+    return transformed;
+  }
+
+  static function signedArea2D(pts:Array<Pt2>):Float {
+    var sum = 0.0;
+    final n = pts.length;
+    for (i in 0...n) {
+      final a = pts[i];
+      final b = pts[(i + 1) % n];
+      sum += a.x * b.y - b.x * a.y;
+    }
+    return 0.5 * sum;
+  }
+
+  static function normalizeLoopWinding(pts:Array<Pt2>, wantCcw:Bool):Array<Pt2> {
+    final area = signedArea2D(pts);
+    final reverse = wantCcw ? (area < 0.0) : (area > 0.0);
+    if (!reverse) return pts;
+    final out:Array<Pt2> = [];
+    var i = pts.length - 1;
+    while (i >= 0) {
+      out.push(pts[i]);
+      i--;
+    }
+    return out;
+  }
+
+  static function readBool(fields:Map<String, Value>, keys:Array<String>, fallback:Bool):Bool {
+    for (k in keys) {
+      final raw = fields.get(k);
+      if (raw == null) continue;
+      if (raw is Boolean(b)) return b;
+    }
+    return fallback;
+  }
+
+  static function readPatternCount(fields:Map<String, Value>, keys:Array<String>):Null<Int> {
+    for (k in keys) {
+      final raw = fields.get(k);
+      if (raw == null) continue;
+      if (raw is Number(n, _)) {
+        if (Math.isFinite(n) && Math.floor(n) == n && n >= 1.0 && n <= MAX_PATTERN_INSTANCES) {
+          return n.toInt();
+        }
+      }
+      return null;
+    }
+    return null;
+  }
+
+  static function readRawVec3(fields:Map<String, Value>, keys:Array<String>, fallback:Vec3):Vec3 {
+    for (k in keys) {
+      final raw = fields.get(k);
+      if (raw == null) continue;
+      if (raw is List(items)) {
+        if (items.length == 3) {
+          return {
+            x: extractFloat(items[0], fallback.x),
+            y: extractFloat(items[1], fallback.y),
+            z: extractFloat(items[2], fallback.z)
+          };
+        }
+      }
+    }
+    return fallback;
+  }
+
+  static function readLinearStep(fields:Map<String, Value>, vecKeys:Array<String>, dirKeys:Array<String>,
+      spacingKeys:Array<String>, scalarKeys:Array<String>, required:Bool):Null<Vec3> {
+    for (k in vecKeys) {
+      if (fields.exists(k)) return readRawVec3(fields, [k], {x: 0.0, y: 0.0, z: 0.0});
+    }
+    final spacingOpt = readOptionalNum(fields, spacingKeys);
+    var hasDir = false;
+    for (k in dirKeys) if (fields.exists(k)) hasDir = true;
+    if (spacingOpt != null || hasDir) {
+      if (spacingOpt == null || !Math.isFinite(spacingOpt)) return null;
+      final dir = readVec3(fields, dirKeys, {x: 1.0, y: 0.0, z: 0.0});
+      return scale3(dir, spacingOpt);
+    }
+    if (scalarKeys.length == 3
+      && (fields.exists(scalarKeys[0]) || fields.exists(scalarKeys[1]) || fields.exists(scalarKeys[2]))) {
+      return {
+        x: readNum(fields, [scalarKeys[0]], 0.0),
+        y: readNum(fields, [scalarKeys[1]], 0.0),
+        z: readNum(fields, [scalarKeys[2]], 0.0)
+      };
+    }
+    return required ? null : {x: 0.0, y: 0.0, z: 0.0};
   }
 
   static function encodePt2List(pts:Array<Pt2>):Value {
