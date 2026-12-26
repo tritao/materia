@@ -54,22 +54,61 @@ class WallBoardLayout {
     this.length = length;
   }
 
+  /** Split blanks taller than `maxLength` vertically into stacked courses, conserving exact net area. */
+  public static function stack(parts:Array<WallBoardBlank>, maxLength:Float):Array<WallBoardBlank> {
+    if (!maxLength.isFinite() || maxLength <= 0) return parts;
+    var needsSplit = false;
+    for (p in parts) if (p.height.isFinite() && p.height > maxLength + 1e-6) {
+      needsSplit = true;
+      break;
+    }
+    if (!needsSplit) return parts;
+    final result:Array<WallBoardBlank> = [];
+    for (p in parts) {
+      if (!p.height.isFinite() || p.height <= maxLength + 1e-6) {
+        result.push(p);
+        continue;
+      }
+      var remaining = p.height;
+      var course = 1;
+      while (remaining > 1e-6) {
+        final h = remaining > maxLength + 1e-6 ? maxLength : remaining;
+        final net = p.height > 0 ? p.net * (h / p.height) : 0.0;
+        result.push(new WallBoardBlank('${p.mark}#$course', p.width, h, net));
+        remaining -= h;
+        course++;
+      }
+    }
+    return result;
+  }
+
   public static function pack(parts:Array<WallBoardBlank>, width:Float, length:Float,
       gap:Float):Result<WallBoardLayout, String> {
     if (!width.isFinite() || !length.isFinite() || !gap.isFinite() || width <= 0 || length <= 0 || gap < 0)
       return Err("Invalid sheet dimensions or cutting gap");
-    return arrange(parts, width, length, gap, 0);
+    return arrange(stack(parts, length), width, length, gap, 0);
   }
 
-  /** Minimise purchased area at equal rates per m². Try several strip orders. */
+  /** Minimise purchased area at equal rates per m². Try several strip orders and stacked course heights. */
   public static function mixed(parts:Array<WallBoardBlank>, width:Float, short:Float, length:Float,
       gap:Float):Result<WallBoardLayout, String> {
     if (!short.isFinite() || short <= 0 || short > length) return Err("Invalid short sheet length");
-    var best = try pack(parts, width, length, gap);
-    for (order in 1...6) {
-      final candidate = try arrange(parts, width, length, gap, order);
-      final delta = candidate.totalLength(short) - best.totalLength(short);
-      if (delta < 0 || (delta == 0 && candidate.used.length < best.used.length)) best = candidate;
+    var tall = false;
+    for (p in parts) if (p.height.isFinite() && p.height > length + 1e-6) {
+      tall = true;
+      break;
+    }
+    final variants = tall && short < length - 1e-6 ? [stack(parts, length), stack(parts, short)]
+      : [stack(parts, length)];
+    var best = try pack(variants[0], width, length, gap);
+    for (v in 0...variants.length) {
+      final candidateParts = variants[v];
+      final startOrder = v == 0 ? 1 : 0;
+      for (order in startOrder...6) {
+        final candidate = try arrange(candidateParts, width, length, gap, order);
+        final delta = candidate.totalLength(short) - best.totalLength(short);
+        if (delta < 0 || (delta == 0 && candidate.used.length < best.used.length)) best = candidate;
+      }
     }
     return Ok(best);
   }

@@ -5,7 +5,7 @@ import framingkit.ResolvedFraming;
 import framingkit.WallBoardLayout;
 import framingkit.WallBoardLayout.WallBoardBlank;
 
-/** Pataias PT16 and PT32. Compare cutting by wall and batching the same stock. */
+/** Wall board cutting layout across all storeys. Compare cutting by wall and batching the same stock. */
 class HousingBoards {
   public static function csv(plan:Plan):Result<String, String> {
     final frame = new ResolvedFraming(plan.building);
@@ -17,7 +17,12 @@ class HousingBoards {
         final product = switch p.source?.id {
           case "cb2", "cb6": "sheathing";
           case "ca1", "ca2", "ca4", "cb1": "lining";
-          default: continue;
+          case "cb3", "cb4", "cb5", "ca3": continue;
+          default:
+            final mat = p.material.toLowerCase();
+            final isBoard = mat.contains("gypsum") || mat.contains("plaster") || mat.contains("board");
+            if (!isBoard || p.face == "cavity") continue;
+            p.face == "interior" || p.face == "opening" ? "lining" : "sheathing";
         }
         final wall = run.storey.id + "/" + run.wall.id;
         final key = product + ',"' + p.material.replace('"',
@@ -36,6 +41,7 @@ class HousingBoards {
         }
       }
     }
+    if (rows.length == 1) return Err("No wall board pieces to cut");
     return Ok(rows.join("\n") + "\n");
   }
 }

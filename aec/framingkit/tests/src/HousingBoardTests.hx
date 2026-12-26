@@ -45,3 +45,61 @@ import framingkit.authoring.FramingPipeline;
     Expect.that(Math.abs((areas.get(batch + "sheathing") ?? 0) - 118.3735272) < 1e-6);
   }
 }
+
+@:test function tallWallsStackCleanlyAbove3000mmAndConserveArea():Void {
+  // Single 3300 mm tall strip and 6000 mm tall strip stack vertically into courses <= sheet length.
+  final tall = [
+    new WallBoardBlank("tall-3300", 140.5, 3300, 140.5 * 3300),
+    new WallBoardBlank("tall-6000", 1200, 6000, 1200 * 6000)
+  ];
+  final packed = WallBoardLayout.pack(tall, 1200, 3000, 3).unwrap();
+  Expect.equal(packed.cuts.length, 4);
+  var packedNet = 0.0;
+  for (c in packed.cuts) {
+    Expect.that(c.blank.height <= 3000 + 1e-6);
+    Expect.that(c.y + c.blank.height <= 3000 + 1e-6);
+    packedNet += c.blank.net;
+  }
+  Expect.that(Math.abs(packedNet - (140.5 * 3300 + 1200 * 6000)) < 1e-4);
+
+  final mixed = WallBoardLayout.mixed(tall, 1200, 2400, 3000, 3).unwrap();
+  var mixedNet = 0.0;
+  for (c in mixed.cuts) {
+    Expect.that(c.blank.height <= 3000 + 1e-6);
+    Expect.that(c.y + c.blank.height <= mixed.stockLength(c.sheet, 2400) + 1e-6);
+    mixedNet += c.blank.net;
+  }
+  Expect.that(Math.abs(mixedNet - (140.5 * 3300 + 1200 * 6000)) < 1e-4);
+
+  // Casa Serra Ground storey (3300 mm clear height) produces a complete, non-overlapping wall-boards.csv.
+  final serra = FramingPipeline.loadFile("../examples/housing-two-storey-hip.hxon").unwrap();
+  final rows = HousingBoards.csv(serra).unwrap().trim().split("\n");
+  rows.shift();
+  Expect.that(rows.length > 400);
+  var hasGround = false;
+  var hasUpper = false;
+  var hasStacked = false;
+  final sheets:Map<String, Array<Array<Float>>> = [];
+  final marks:Map<String, Bool> = [];
+  for (row in rows) {
+    final f = row.split(",");
+    final key = f.slice(0, 6).join("/");
+    final mark = f[0] + "/" + f[8];
+    Expect.that(!marks.exists(mark), 'Duplicate mark $mark');
+    marks.set(mark, true);
+    if (f[8].startsWith("10/")) hasGround = true;
+    if (f[8].startsWith("20/")) hasUpper = true;
+    if (f[8].contains("#")) hasStacked = true;
+    final x = Float.parse(f[9]).unwrapOr(Math.NaN), y = Float.parse(f[10]).unwrapOr(Math.NaN);
+    final w = Float.parse(f[11]).unwrapOr(Math.NaN), h = Float.parse(f[12]).unwrapOr(Math.NaN);
+    final stockLen = Float.parse(f[7]).unwrapOr(Math.NaN);
+    Expect.that(x >= 0 && y >= 0 && x + w <= 1200.000001 && y + h <= stockLen + 1e-6);
+    final cuts = sheets.get(key) ?? [];
+    for (c in cuts) Expect.that(x >= c[2] + 2.99999 || y >= c[3] + 2.99999 || c[0] >= x + w + 2.99999
+      || c[1] >= y + h + 2.99999);
+    cuts.push([x, y, x + w, y + h]);
+    sheets.set(key, cuts);
+  }
+  Expect.that(hasGround && hasUpper, "Casa Serra wall-boards.csv must cover both Ground and Upper storeys");
+  Expect.that(hasStacked, "Casa Serra 3300 mm Ground walls must emit stacked board courses");
+}
