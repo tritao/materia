@@ -204,6 +204,29 @@ class DeliveryCli {
     return Ok();
   }
 
+  static function siteBudget(args:Array<String>):Result<Void, String> {
+    final positional:Array<String> = [];
+    var asCsv = false;
+    var option = "self";
+    for (arg in args.slice(1)) {
+      if (arg == "--csv") {
+        asCsv = true;
+      } else if (arg == "--summary") {
+        asCsv = false;
+      } else if (arg == "self" || arg == "hired") {
+        option = arg;
+      } else {
+        positional.push(arg);
+      }
+    }
+    if (positional.length != 1)
+      return Err("Usage: --site-budget site.hxon [--csv|--summary] [self|hired]");
+    final doc = try SiteDocument.load(positional[0]);
+    final budget = try SiteBudget.compute(doc, option: option);
+    print(asCsv ? budget.csv() : budget.summary());
+    return Ok();
+  }
+
   public static function dispatch(rawArgs:Array<String>, defaultSource:String = ""):Result<Void, String> {
     final args = rawArgs.copy();
     if (args.length > 0 && args[0] == "--installation") {
@@ -248,6 +271,16 @@ class DeliveryCli {
       final check = SiteCheck.read(doc.site);
       println(check.report());
       if (check.problems.length > 0) Environment.exit(1);
+      return Ok();
+    }
+    if (args.length > 0 && args[0] == "--site-budget") {
+      return siteBudget(args);
+    }
+    if (args.length > 0 && args[0] == "--site-package") {
+      if (args.length != 3 && args.length != 4)
+        return Err("Usage: --site-package site.hxon output-directory [self|hired]");
+      final option = args.length == 4 ? args[3] : "self";
+      println(try SitePackage.write(args[1], args[2], option));
       return Ok();
     }
     if (args.length > 0 && args[0] == "--package") {

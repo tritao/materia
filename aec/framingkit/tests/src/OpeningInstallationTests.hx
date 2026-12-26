@@ -50,5 +50,5 @@ import std.test.Expect;
   Expect.that(Plan.load(source.replace("bracketPitch = 600mm", "bracketPitch = 30mm")).isErr());
   Expect.that(Plan.load(source.replace("installationGap = 10mm", "installationGap = 5mm")).isErr());
   final closer = Plan.load(source.replace("bracketPitch = 600mm", "bracketPitch = 450mm")).unwrap();
-  Expect.equal(OpeningInstallation.csv(closer.building).trim().split("\n").length, 161);
+  Expect.equal(OpeningInstallation.csv(closer.building).trim().split("\n").length, 165);
 }

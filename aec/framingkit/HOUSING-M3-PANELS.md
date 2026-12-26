@@ -99,8 +99,8 @@ The posts and rails are C90 sections in one 41 mm layer on the room side. The pi
 
 | House, budget figures | M3 | Panels only | Panels and Z roof |
 | --- | ---: | ---: | ---: |
-| Self-assembled frame | €132,858 | €133,229 | **€131,099** |
-| Hired crew | €135,995 | €136,484 | **€130,590** |
+| Self-assembled frame | €133,012 | €133,383 | **€131,253** |
+| Hired crew | €136,148 | €136,638 | **€130,743** |
 
 [All cost lines](examples/housing-m3-workshop-costs.csv) are budget rates. They do not include the workshop, the water frames, the hatch, racks or lifting. The roof beams still need their connections and an engineer's check.
 
@@ -115,6 +115,10 @@ The [T1](examples/housing-t1-panels.hxon) uses the [same settings](examples/hous
 | Extra cost, team assembles the frame | €370 | €290 |
 
 The T1 front splits between the telecom cabinet and the living room window. In one piece it would weigh 847 kg and save about €37. The trial panel below is the same in both houses.
+
+## The three-bedroom house
+
+The [T3](examples/housing-t3-panels.hxon) uses the [same shared panel settings](examples/housing-panels.hxon) and splits its east gables (`b21` and `b5`) and front wall (`b1` between the telecom cabinet and living room air conditioner). All 29 panels fit an ordinary lorry; the heaviest is 534 kg (`b20`). Combined with the Z purlin roof in [housing-t3-workshop.hxon](examples/housing-t3-workshop.hxon), budget totals are €143,844 (team) or €143,665 (hired crew).
 
 ## Trial panel
 

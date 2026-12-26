@@ -130,10 +130,10 @@ class PurlinRoof {
     final across = alongX ? base.y : base.x;
     final origin = alongX ? base.x : base.y, sign = alongX ? face.x.x : face.x.y;
     final key = '${face.id}/$row';
-    final cuts:Array<Float> = [];
+    final cuts:Array<{at:Float, clear:Float}> = [];
     final supports = [west, east];
     for (g in beams) if (across > g.start && across < g.end) {
-      if (row == 0) cuts.push(g.at);
+      if (row == 0) cuts.push({at: g.at, clear: find(RoofSection.girders, g.profile).width / 2 + PACKER});
       else {
         supports.push(g.at);
         post(face, row, g.id, g.at, across, g.start, g.end, plate + find(RoofSection.girders, g.profile).depth, base.z);
@@ -152,17 +152,16 @@ class PurlinRoof {
     if (row > 0) for (i in 1...supports.length) bay = Math.max(bay, supports[i] - supports[i - 1]);
     if (bay > section.reach) fail('a ${Math.round(bay)} mm bay exceeds ${section.profile}. Add a wall or beam');
     // An eave line stops either side of a beam end, which fills the depth under the panel.
-    final gaps = [for (at in cuts)(at - origin) * sign];
-    gaps.sort((a, b) -> std.Comparison.compare(a, b));
-    final clear = RoofSection.girders[0].width / 2 + PACKER;
+    final gaps = [for (c in cuts) {at: (c.at - origin) * sign, clear: c.clear}];
+    gaps.sort((a, b) -> std.Comparison.compare(a.at, b.at));
     var start = 0.0, piece = 1;
     function add(end:Float):Void {
       parts.push(new RoofSteelPart('$key/${piece++}', "Purlin", "purlin", section, face.point(start, v, 0), face.y,
         face.x, end - start));
     }
-    for (at in gaps) {
-      add(at - clear);
-      start = at + clear;
+    for (gap in gaps) {
+      add(gap.at - gap.clear);
+      start = gap.at + gap.clear;
     }
     add(face.length);
   }

@@ -31,7 +31,8 @@ function near(actual:Float, expected:Float):Void Expect.that((actual - expected)
 @:test function houseCountsWhatItNeedsToBuy():Void {
   final source = Embed.text("../../examples/housing-t2-m3.hxon"), m3 = house(source);
   final expected = [
-    "window_tilt_and_turn_1200x1200" => 5,
+    "window_tilt_and_turn_1200x1200" => 3,
+    "window_tilt_and_turn_1200x1400" => 2,
     "wall_height_mm" => 3000,
     "window_tilt_and_turn_600x600" => 1,
     "door_single_1000x2100" => 1,
@@ -93,17 +94,19 @@ function near(actual:Float, expected:Float):Void Expect.that((actual - expected)
 
   // The allowance still matches the cost catalogue and splits without a remainder.
   final lining = rows[0];
-  near(lining.allowance, 7456.05);
+  near(lining.allowance, 7439.46);
   near(lining.labour + lining.materials(), lining.allowance);
   near(lining.contracted, lining.materials() * 1.06 / 1.23);
   Expect.that(!lining.local.old && lining.local.missing.length == 0);
   Expect.equal(lining.imported.missing.length, 2);
 
   final openings = rows[1];
-  near(openings.materials(), 7.56 * 400);
-  near(openings.local.total, 1328.4);
+  near(openings.materials(), 8.04 * 400);
+  near(openings.local.total, 836.4);
   near(openings.imported.total, 1082.4);
+  // The offers only cover one window size.
   Expect.that(plan.uncovered.contains("1 × window_tilt_and_turn_600x600"));
+  Expect.that(plan.uncovered.contains("2 × window_tilt_and_turn_1200x1400"));
 
   function fails(from:String, to:String):Void
     Expect.that(m3.allowances(SupplyPlan.read(supplies(from, to), m3, today).unwrap()).isErr(), to);

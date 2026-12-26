@@ -1,0 +1,846 @@
+variant "T3" {
+  base = "housing-t2-m3.hxon"
+  title = "Casa Pátio T3"
+  // The T2 made longer by one small wet room. The hall reaches a second WC beside the laundry, so
+  // the pipes stay together, and the third bedroom takes the end of the living room.
+  // Bedroom 3 is wider than bedroom 2 so the living room stays within twice as long as it is wide.
+  set "a1" { width = space.id_a2.width + space.id_a3.width - 450mm }
+  set "a3" { width = 5100mm }
+  set "a5" { width = 1500mm }
+  add "10" {
+    space "Bedroom 3" #a7 {
+      floorFinish = "aa1"
+      skirtingAssembly = "aa9"
+      skirtingHeight = 80mm
+      ceilingAssembly = "da5"
+      ceilingHeight = 2650mm
+      use = "bedroom"
+      x = space.id_a1.width
+      width = space.id_a6.x + space.id_a6.width - space.id_a7.x
+      depth = space.id_a1.depth
+      furniture "Wardrobe" #f140 {
+        x = space.id_a7.width - 2350mm
+        y = space.id_a7.depth - 710mm
+        width = 2100mm
+        depth = 600mm
+      }
+      furniture "Bed 1" #f141 {
+        x = space.id_a7.width - 2225mm
+        y = 2050mm
+        width = 2000mm
+        depth = 900mm
+      }
+      furniture "Bed 2" #f142 {
+        x = space.id_a7.width - 2225mm
+        y = 290mm
+        width = 2000mm
+        depth = 900mm
+      }
+      furniture "Desk" #f143 {
+        x = 100mm
+        y = 650mm
+        width = 600mm
+        depth = 1200mm
+      }
+    }
+    space "WC" #a8 {
+      floorFinish = "aa1"
+      skirtingAssembly = "aa7"
+      skirtingHeight = 80mm
+      ceilingAssembly = "da5"
+      ceilingHeight = 2650mm
+      use = "bath"
+      x = space.id_a5.x + space.id_a5.width
+      y = space.id_a5.y
+      width = space.id_a3.width - space.id_a4.width - space.id_a5.width
+      depth = space.id_a5.depth
+      furniture "WC" #f144 {
+        x = 650mm
+        y = space.id_a8.depth - 930mm
+        width = 700mm
+        depth = 680mm
+        role = "wc"
+      }
+      furniture "Basin" #f145 {
+        x = 159mm
+        y = 900mm
+        width = 450mm
+        depth = 600mm
+        role = "basin"
+      }
+    }
+  }
+  remove "b12" {}
+  set "b16" { neighbor = "a8" }
+  replace {
+    wall "East 1" #b2 {
+      owner = "a1"
+      face = "east"
+      neighbor = "a7"
+      assembly = "c1"
+      steelBase = "raft"
+      door "Bedroom 3 door" #d10 {
+        along = 3110mm
+        type = "de3"
+        mark = "D07"
+        hinge = "end"
+        swing = "out"
+      }
+    }
+  }
+  add "1" {
+    wall "South 7" #b20 {
+      owner = "a7"
+      face = "south"
+      assembly = "c2"
+      steelBase = "raft"
+      window "Bedroom 3 window" #e8 {
+        along = 1350mm
+        type = "fe3"
+        mark = "W06"
+        installationGap = 10mm
+        bracketPitch = 600mm
+      }
+    }
+    wall "East 7" #b21 {
+      owner = "a7"
+      face = "east"
+      assembly = "c2"
+      steelRoofHead = true
+      steelBase = "raft"
+    }
+    wall "North 7" #b22 {
+      owner = "a7"
+      face = "north"
+      neighbor = "a6"
+      assembly = "c1"
+      steelBase = "raft"
+    }
+    wall "North 7" #b26 {
+      owner = "a7"
+      face = "north"
+      neighbor = "a3"
+      assembly = "c1"
+      steelBase = "raft"
+    }
+    wall "East 8" #b23 {
+      owner = "a8"
+      face = "east"
+      neighbor = "a6"
+      assembly = "c1"
+      steelBase = "raft"
+    }
+    wall "North 8" #b24 {
+      owner = "a8"
+      face = "north"
+      assembly = "c2"
+      steelBase = "raft"
+      window "WC window" #e9 {
+        along = 450mm
+        type = "fe2"
+        mark = "W07"
+        installationGap = 10mm
+        bracketPitch = 600mm
+      }
+    }
+    wall "North 3" #b25 {
+      owner = "a3"
+      face = "north"
+      neighbor = "a8"
+      assembly = "c1"
+      steelBase = "raft"
+      door "WC door" #d11 {
+        along = 300mm
+        type = "de3"
+        mark = "D08"
+        swing = "out"
+      }
+    }
+  }
+  // The television stands on the bedroom 3 wall, south of its door.
+  set "d3" { along = 4650mm }
+  set "d2" { along = 6150mm }
+  set "f2" { along = 4650mm }
+  set "be7" { offset = 5250mm }
+  set "be6" { offset = 6650mm }
+  set "f110" { x = 3400mm }
+  set "f111" { x = 3550mm }
+  set "f112" { x = 4390mm }
+  set "f113" { x = 3550mm }
+  set "f114" { x = 4390mm }
+  set "f115" {
+    x = space.id_a1.width - 2950mm
+    y = 1000mm
+    width = 900mm
+    depth = 2000mm
+  }
+  set "f116" {
+    x = space.id_a1.width - 1650mm
+    y = 1500mm
+    width = 500mm
+    depth = 1000mm
+  }
+  set "f117" {
+    x = space.id_a1.width - 520mm
+    y = 1000mm
+    width = 400mm
+    depth = 1950mm
+  }
+  remove "f118" {}
+  // The longer plan has to fit the same paper.
+  set "af2" { scale = 80 }
+  set "af3" { scale = 80 }
+  // WC water, waste and extract.
+  add "1" {
+    servicePoint "WC cold corner" #ee01 {
+      wall = "b24"
+      along = 140mm
+      offset = 100mm
+      height = 550mm
+    }
+    servicePoint "WC basin cold" #ee02 {
+      level = "10"
+      fixture = "f145"
+      x = -244mm
+      y = 0mm
+      z = 550mm
+    }
+    servicePoint "WC cistern bend" #ee03 {
+      wall = "b24"
+      along = 1100mm
+      offset = 100mm
+      height = 550mm
+    }
+    servicePoint "WC cistern" #ee04 {
+      level = "10"
+      fixture = "f144"
+      x = 100mm
+      y = 340mm
+      z = 550mm
+    }
+    servicePoint "WC hot corner" #ee05 {
+      wall = "b24"
+      along = 85mm
+      offset = 52mm
+      height = 720mm
+    }
+    servicePoint "WC basin hot" #ee06 {
+      level = "10"
+      fixture = "f145"
+      x = -299mm
+      y = 0mm
+      z = 720mm
+    }
+    servicePoint "WC outlet" #ee07 {
+      level = "10"
+      fixture = "f144"
+      x = 0mm
+      y = 0mm
+      z = 180mm
+    }
+    servicePoint "WC outlet bend" #ee08 {
+      space = "a8"
+      x = 1000mm
+      y = 2110mm
+      height = -640mm
+    }
+    servicePoint "WC outlet end" #ee09 {
+      wall = "b24"
+      along = 1000mm
+      offset = -589mm
+      height = -665mm
+    }
+    servicePoint "WC basin waste" #ee0a {
+      level = "10"
+      fixture = "f145"
+      x = -49mm
+      y = 0mm
+      z = 590mm
+    }
+    servicePoint "WC basin waste drop" #ee0b {
+      level = "10"
+      fixture = "f145"
+      x = -49mm
+      y = 0mm
+      z = -610mm
+    }
+    servicePoint "WC extract" #ee0c {
+      space = "a8"
+      x = 500mm
+      y = 1950mm
+      drop = 120mm
+    }
+    servicePoint "WC extract end" #ee0d {
+      wall = "b24"
+      along = 500mm
+      offset = -519mm
+      drop = 120mm
+    }
+    serviceRun "WC cold" #ee80 { system = "cold" diameter = 16mm path = ["ad101", "ee01", "ee02"] }
+    serviceRun "WC cistern" #ee81 {
+      system = "cold"
+      diameter = 16mm
+      path = ["ee01", "ee03", "ee04"]
+    }
+    serviceRun "WC hot" #ee82 { system = "hot" diameter = 16mm path = ["ad104", "ee05", "ee06"] }
+    serviceRun "WC outlet" #ee83 {
+      system = "waste"
+      diameter = 110mm
+      path = ["ee07", "ee08", "ee09"]
+    }
+    serviceRun "WC basin waste" #ee84 {
+      system = "waste"
+      diameter = 50mm
+      path = ["ee0a", "ee0b", "ee08"]
+    }
+    serviceRun "WC extract" #ee85 { system = "extract" diameter = 100mm path = ["ee0c", "ee0d"] }
+  }
+  // WC light, switch and fan, and a second light for the longer hall.
+  add "1" {
+    servicePoint "WC light" #ee10 {
+      device = "light"
+      circuit = "02"
+      joint = "ec108"
+      space = "a8"
+      x = 700mm
+      y = 1080mm
+      drop = 0mm
+    }
+    servicePoint "WC lighting" #ee11 {
+      device = "switch"
+      circuit = "02"
+      joint = "ee10"
+      wall = "b25"
+      along = 100mm
+      offset = -39mm
+      height = 1250mm
+    }
+    servicePoint "Junction" #ee12 { from = "ee11" dy = -150mm drop = -230mm }
+    servicePoint "Junction" #ee13 { from = "ee11" dy = -150mm drop = -100mm }
+    servicePoint "Junction" #ee14 { from = "ee11" drop = -100mm }
+    servicePoint "Junction" #ee15 {
+      wall = "b25"
+      along = 700mm
+      offset = 111mm
+      drop = -230mm
+    }
+    servicePoint "Junction" #ee16 { from = "ee10" drop = -230mm }
+    servicePoint "WC fan" #ee17 {
+      device = "appliance"
+      circuit = "12"
+      joint = "ec239"
+      space = "a8"
+      x = 500mm
+      y = 1700mm
+      drop = 0mm
+    }
+    servicePoint "Junction" #ee18 { from = "ee17" drop = -260mm }
+    servicePoint "Junction" #ee19 {
+      space = "a1"
+      x = 7700mm
+      y = 3250mm
+      drop = -260mm
+    }
+    servicePoint "Hall light 2" #ee1a {
+      device = "light"
+      circuit = "01"
+      joint = "ec104"
+      space = "a3"
+      x = 3700mm
+      y = 740mm
+      drop = 0mm
+    }
+    servicePoint "Junction" #ee1b { from = "ee1a" drop = -230mm }
+    serviceRun "WC lighting" #ee90 {
+      system = "electrical"
+      diameter = 20mm
+      path = ["ee12", "ee13", "ee14", "ee11"]
+    }
+    serviceRun "WC light branch" #ee91 {
+      system = "electrical"
+      diameter = 25mm
+      path = ["ee15", "ee16"]
+    }
+    serviceRun "WC light" #ee92 { system = "electrical" diameter = 20mm path = ["ee16", "ee10"] }
+    serviceRun "WC fan" #ee93 {
+      system = "electrical"
+      diameter = 20mm
+      path = ["ec225", "ee19", "ee18", "ee17"]
+    }
+    serviceRun "Hall light 2 branch" #ee94 {
+      system = "electrical"
+      diameter = 25mm
+      path = ["ec165", "ee1b"]
+    }
+    serviceRun "Hall light 2" #ee95 {
+      system = "electrical"
+      diameter = 20mm
+      path = ["ee1b", "ee1a"]
+    }
+  }
+  set "ed145" { path = ["ec167", "ec197", "ec198", "ee12", "ee15", "ec175"] }
+  set "ec225" { x = 7700mm }
+  // Bedroom 2 keeps its places on the wall it now shares with the WC.
+  set "ec123" { wall = "b23" }
+  set "ec2b2" { wall = "b23" }
+  set "ec2b3" { wall = "b23" }
+  set "ec266" { wall = "b23" }
+  add "1" {
+    circuit "Bedroom 3 sockets" #ee70 { code = "16" type = "sockets" group = "A" }
+  }
+  // Bedroom 3 mirrors bedroom 2 about the wall between them.
+  add "1" {
+    servicePoint "Bedroom 3 light" #ee20 {
+      device = "light"
+      circuit = "02"
+      joint = "ec106"
+      space = "a7"
+      x = 2025mm
+      y = 2100mm
+      drop = 0mm
+    }
+    servicePoint "Junction" #ee21 { from = "ee20" drop = -230mm }
+    servicePoint "Bedroom 3 lighting" #ee22 {
+      device = "switch"
+      circuit = "02"
+      joint = "ee20"
+      wall = "b2"
+      space = "a7"
+      along = 2970mm
+      offset = -39mm
+      height = 1250mm
+    }
+    servicePoint "Junction" #ee23 {
+      from = "ee22"
+      dx = 140mm
+      dy = 80mm
+      drop = -230mm
+    }
+    servicePoint "Junction" #ee24 { from = "ee22" dx = 140mm drop = -230mm }
+    servicePoint "Junction" #ee25 { from = "ee22" dx = 140mm drop = -100mm }
+    servicePoint "Junction" #ee26 { from = "ee22" drop = -100mm }
+    servicePoint "Junction" #ee27 {
+      space = "a7"
+      x = 2025mm
+      y = 3050mm
+      drop = -230mm
+    }
+    serviceRun "Bedroom 3 light branch" #eea0 {
+      system = "electrical"
+      diameter = 25mm
+      path = ["ee27", "ee21"]
+    }
+    serviceRun "Bedroom 3 light" #eea1 {
+      system = "electrical"
+      diameter = 20mm
+      path = ["ee21", "ee20"]
+    }
+    serviceRun "Bedroom 3 lighting" #eea2 {
+      system = "electrical"
+      diameter = 20mm
+      path = ["ee23", "ee24", "ee25", "ee26", "ee22"]
+    }
+    servicePoint "Bedroom 3 desk" #ee30 {
+      device = "socket"
+      circuit = "16"
+      wall = "b2"
+      space = "a7"
+      along = 1330mm
+      offset = -39mm
+      height = 450mm
+    }
+    servicePoint "Bedroom 3 bedside north" #ee31 {
+      device = "socket"
+      circuit = "16"
+      joint = "ee32"
+      wall = "b21"
+      along = 3060mm
+      offset = -49mm
+      height = 450mm
+    }
+    servicePoint "Bedroom 3 bedside south" #ee32 {
+      device = "socket"
+      circuit = "16"
+      joint = "ee30"
+      wall = "b21"
+      along = 1400mm
+      offset = -49mm
+      height = 450mm
+    }
+    servicePoint "Junction" #ee71 { from = "ec100" dx = 195mm height = 1870mm }
+    servicePoint "Junction" #ee72 { from = "ec100" dx = 195mm drop = -100mm }
+    servicePoint "Junction" #ee73 {
+      from = "ec100"
+      dx = 195mm
+      dy = 461mm
+      drop = -100mm
+    }
+    servicePoint "Junction" #ee74 {
+      from = "ec100"
+      dx = 195mm
+      dy = 461mm
+      drop = -260mm
+    }
+    servicePoint "Junction" #ee75 {
+      space = "a1"
+      x = 2695mm
+      y = 3350mm
+      drop = -260mm
+    }
+    servicePoint "Junction" #ee76 {
+      space = "a1"
+      x = 2695mm
+      y = 3350mm
+      drop = -300mm
+    }
+    servicePoint "Junction" #ee77 {
+      space = "a7"
+      x = 160mm
+      y = 3350mm
+      drop = -300mm
+    }
+    servicePoint "Junction" #ee33 {
+      space = "a7"
+      x = 160mm
+      y = 1230mm
+      drop = -300mm
+    }
+    servicePoint "Junction" #ee34 {
+      space = "a7"
+      x = 160mm
+      y = 1230mm
+      drop = -100mm
+    }
+    servicePoint "Junction" #ee35 {
+      wall = "b2"
+      space = "a7"
+      along = 1230mm
+      offset = -39mm
+      drop = -100mm
+    }
+    servicePoint "Junction" #ee36 {
+      wall = "b2"
+      space = "a7"
+      along = 1230mm
+      offset = -39mm
+      height = 175mm
+    }
+    servicePoint "Junction" #ee37 {
+      space = "a7"
+      x = 69mm
+      y = 1230mm
+      height = 175mm
+    }
+    servicePoint "Junction" #ee38 { from = "ee30" dx = 49mm height = 175mm }
+    servicePoint "Junction" #ee39 { from = "ee30" height = 175mm }
+    servicePoint "Junction" #ee3a {
+      wall = "b20"
+      along = 69mm
+      offset = 10mm
+      height = 175mm
+    }
+    servicePoint "Junction" #ee3b {
+      wall = "b21"
+      along = 99mm
+      offset = 10mm
+      height = 175mm
+    }
+    servicePoint "Junction" #ee3c { from = "ee32" dx = -59mm height = 175mm }
+    servicePoint "Junction" #ee3d { from = "ee32" height = 175mm }
+    servicePoint "Junction" #ee3e { from = "ee31" dx = -59mm height = 175mm }
+    servicePoint "Junction" #ee3f { from = "ee31" height = 175mm }
+    serviceRun "Bedroom 3 socket feed" #eea3 {
+      system = "electrical"
+      diameter = 20mm
+      path = ["ec100", "ee71", "ee72", "ee73", "ee74", "ee75", "ee76", "ee77", "ee33", "ee34", "ee35", "ee36", "ee37"]
+    }
+    serviceRun "Bedroom 3 desk skirting" #eea4 {
+      system = "electrical"
+      diameter = 20mm
+      path = ["ee37", "ee38"]
+    }
+    serviceRun "Bedroom 3 desk" #eea5 {
+      system = "electrical"
+      diameter = 20mm
+      path = ["ee38", "ee39", "ee30"]
+    }
+    serviceRun "Bedroom 3 skirting" #eea6 {
+      system = "electrical"
+      diameter = 20mm
+      path = ["ee37", "ee3a", "ee3b", "ee3c", "ee3e"]
+    }
+    serviceRun "Bedroom 3 bedside south" #eea7 {
+      system = "electrical"
+      diameter = 20mm
+      path = ["ee3c", "ee3d", "ee32"]
+    }
+    serviceRun "Bedroom 3 bedside north" #eea8 {
+      system = "electrical"
+      diameter = 20mm
+      path = ["ee3e", "ee3f", "ee31"]
+    }
+    servicePoint "Bedroom 3 air conditioning" #ee40 {
+      device = "appliance"
+      circuit = "14"
+      wall = "b20"
+      along = 900mm
+      offset = -49mm
+      height = 2450mm
+    }
+    servicePoint "Junction" #ee2c {
+      space = "a7"
+      x = 1350mm
+      y = 600mm
+      drop = -300mm
+    }
+    servicePoint "Junction" #ee41 {
+      space = "a7"
+      x = 900mm
+      y = 600mm
+      drop = -300mm
+    }
+    servicePoint "Junction" #ee42 {
+      space = "a7"
+      x = 900mm
+      y = 600mm
+      drop = -100mm
+    }
+    servicePoint "Junction" #ee43 { from = "ee40" drop = -100mm }
+    serviceRun "Bedroom 3 air conditioning" #eea9 {
+      system = "electrical"
+      diameter = 20mm
+      path = ["ec341", "ee2c", "ee41", "ee42", "ee43", "ee40"]
+    }
+    servicePoint "Bedroom 3 air conditioner pipes" #ee44 {
+      wall = "b20"
+      along = 450mm
+      offset = 0mm
+      height = 2400mm
+    }
+    servicePoint "Bedroom 3 air conditioner pipes outside" #ee45 {
+      wall = "b20"
+      along = 450mm
+      offset = -450mm
+      height = 2400mm
+    }
+    servicePoint "Bedroom 3 air conditioner outdoor unit" #ee46 {
+      device = "outdoor-unit"
+      wall = "b20"
+      along = 450mm
+      offset = -450mm
+      height = 350mm
+    }
+    servicePoint "Bedroom 3 air conditioner drain" #ee48 {
+      wall = "b20"
+      along = 530mm
+      offset = 0mm
+      height = 2370mm
+    }
+    servicePoint "Bedroom 3 air conditioner drain outside" #ee49 {
+      wall = "b20"
+      along = 530mm
+      offset = -450mm
+      height = 2350mm
+    }
+    servicePoint "Bedroom 3 air conditioner drain end" #ee4a {
+      wall = "b20"
+      along = 530mm
+      offset = -450mm
+      height = -50mm
+    }
+    serviceRun "Bedroom 3 air conditioner pipes" #ee47 {
+      system = "refrigerant"
+      diameter = 50mm
+      path = ["ee44", "ee45", "ee46"]
+    }
+    serviceRun "Bedroom 3 air conditioner drain" #ee4b {
+      system = "condensate"
+      diameter = 20mm
+      path = ["ee48", "ee49", "ee4a"]
+    }
+    servicePoint "Bedroom 3 data and TV" #ee50 {
+      device = "outlet"
+      wall = "b2"
+      space = "a7"
+      along = 1130mm
+      offset = -39mm
+      height = 450mm
+    }
+    servicePoint "Telecom junction" #ee51 { from = "ec252" dx = -225mm height = 1850mm }
+    servicePoint "Telecom junction" #ee52 { from = "ec252" dx = -225mm drop = -100mm }
+    servicePoint "Telecom junction" #ee53 {
+      space = "a1"
+      x = 2820mm
+      y = 2730mm
+      drop = -100mm
+    }
+    servicePoint "Telecom junction" #ee54 {
+      space = "a1"
+      x = 2820mm
+      y = 2730mm
+      drop = -440mm
+    }
+    servicePoint "Telecom junction" #ee55 {
+      from = "ee50"
+      dx = 140mm
+      dy = 1600mm
+      drop = -440mm
+    }
+    servicePoint "Telecom junction" #ee56 { from = "ee50" dx = 140mm drop = -440mm }
+    servicePoint "Telecom junction" #ee57 { from = "ee50" dx = 140mm drop = -100mm }
+    servicePoint "Telecom junction" #ee58 { from = "ee50" drop = -100mm }
+    serviceRun "Bedroom 3 data and TV" #eeaa {
+      system = "telecom"
+      diameter = 20mm
+      path = ["ec252", "ee51", "ee52", "ee53", "ee54", "ee55", "ee56", "ee57", "ee58", "ee50"]
+    }
+    // Where the living room feed leaves the spine.
+    servicePoint "Junction" #ee60 {
+      wall = "b2"
+      along = 3050mm
+      offset = 201mm
+      drop = -230mm
+    }
+  }
+  remove "ec166" {}
+  remove "ec168" {}
+  remove "ec172" {}
+  remove "ec174" {}
+  remove "ec258" {}
+  remove "ec29a" {}
+  remove "ec2eb" {}
+  remove "ec2f4" {}
+  // Television, data and socket feeds come down the bedroom 3 wall.
+  replace {
+    servicePoint "Junction" #ec182 {
+      space = "a7"
+      x = 2190mm
+      y = 3050mm
+      drop = -230mm
+    }
+    servicePoint "Junction" #ec181 {
+      wall = "b2"
+      along = 2650mm
+      offset = 201mm
+      drop = -230mm
+    }
+    servicePoint "Junction" #ec296 {
+      wall = "b2"
+      along = 2650mm
+      offset = 201mm
+      drop = -100mm
+    }
+    servicePoint "Junction" #ec297 {
+      wall = "b2"
+      along = 2650mm
+      offset = -39mm
+      drop = -100mm
+    }
+    servicePoint "Junction" #ec294 {
+      wall = "b2"
+      along = 2650mm
+      offset = -39mm
+      height = 175mm
+    }
+    servicePoint "Junction" #ec295 {
+      wall = "b2"
+      along = 2650mm
+      offset = 10mm
+      height = 175mm
+    }
+    servicePoint "Media" #ec118 {
+      device = "socket"
+      circuit = "03"
+      wall = "b2"
+      along = 2450mm
+      offset = -39mm
+      height = 450mm
+    }
+    servicePoint "Junction" #ec298 { from = "ec118" dx = -49mm height = 175mm }
+    servicePoint "Main data" #ec260 {
+      device = "main-outlet"
+      wall = "b2"
+      along = 2850mm
+      offset = -39mm
+      height = 450mm
+    }
+    servicePoint "Telecom junction" #ec259 { from = "ec260" dx = -160mm drop = -440mm }
+    servicePoint "Telecom junction" #ec2c9 { from = "ec260" dx = -160mm drop = -100mm }
+    servicePoint "Main coaxial" #ec2ef {
+      device = "main-outlet"
+      wall = "b2"
+      along = 2810mm
+      offset = -39mm
+      height = 450mm
+    }
+    servicePoint "Telecom junction" #ec2ec { from = "ec2ef" dx = -160mm drop = -440mm }
+    servicePoint "Telecom junction" #ec2ed { from = "ec2ef" dx = -160mm drop = -100mm }
+    servicePoint "Main fibre" #ec2f8 {
+      device = "main-outlet"
+      wall = "b2"
+      along = 2770mm
+      offset = -39mm
+      height = 450mm
+    }
+    servicePoint "Telecom junction" #ec2f5 { from = "ec2f8" dx = -160mm drop = -440mm }
+    servicePoint "Telecom junction" #ec2f6 { from = "ec2f8" dx = -160mm drop = -100mm }
+    servicePoint "Junction" #ec338 {
+      from = "ec133"
+      dx = -190mm
+      dy = -3210mm
+      drop = -300mm
+    }
+    serviceRun "Living corner skirting" #ed204 {
+      system = "electrical"
+      diameter = 20mm
+      path = ["ec295", "ec29b"]
+    }
+  }
+  set "ec119" { along = 2920mm offset = -39mm }
+  set "ec117" { offset = -39mm }
+  set "ec29b" { dx = -49mm }
+  set "ec29c" { dx = -49mm }
+  set "ed161" {
+    path = ["ec134", "ec155", "ec158", "ec160", "ec162", "ec164", "ec177", "ec170", "ec179", "ee60", "ee23", "ee27", "ec182"]
+  }
+  set "ed203" { path = ["ee60", "ec181", "ec296", "ec297", "ec294", "ec295"] }
+  set "ed205" { path = ["ec295", "ec298", "ec29c"] }
+  set "ed189" {
+    path = ["ec252", "ec2e3", "ec2e4", "ec2e5", "ec2e6", "ec259", "ec2c9", "ec2ca", "ec260"]
+  }
+  set "ed214" {
+    path = ["ec252", "ec2e7", "ec2e8", "ec2e9", "ec2ea", "ec2ec", "ec2ed", "ec2ee", "ec2ef"]
+  }
+  set "ed215" {
+    path = ["ec252", "ec2f0", "ec2f1", "ec2f2", "ec2f3", "ec2f5", "ec2f6", "ec2f7", "ec2f8"]
+  }
+  set "ec102" { x = space.id_a2.width + 600mm }
+  set "ec160" { x = space.id_a2.width + 600mm }
+  set "ec103" { x = 6800mm }
+  set "ec179" { x = 6800mm }
+  set "ec177" { x = 5925mm }
+  set "ec111" { along = 5925mm }
+  set "ec251" { along = 6025mm }
+  // The living room's outside wall is the front one, so its air conditioner hangs there.
+  replace {
+    servicePoint "Living air conditioning" #ec229 {
+      device = "appliance"
+      circuit = "13"
+      wall = "b1"
+      along = 3700mm
+      offset = -49mm
+      height = 2450mm
+    }
+    servicePoint "Junction" #ec227 { from = "ec229" dy = 380mm drop = -300mm }
+    servicePoint "Junction" #ec228 { from = "ec229" dy = 380mm drop = -100mm }
+  }
+  set "ec226" { x = 3700mm }
+  set "ed175" { path = ["ec214", "ec226", "ec223", "ec224", "ec225"] }
+  set "ed176" { path = ["ec226", "ec227", "ec228", "ec2c3", "ec229"] }
+  set "eb10" { wall = "b1" along = 4150mm }
+  set "eb11" { wall = "b1" along = 4150mm }
+  set "eb12" { wall = "b1" along = 4150mm }
+  set "eb14" { wall = "b1" along = 4230mm }
+  set "eb15" { wall = "b1" along = 4230mm }
+  set "eb16" { wall = "b1" along = 4230mm }
+}

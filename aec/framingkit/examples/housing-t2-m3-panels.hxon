@@ -7,6 +7,9 @@ variant "Workshop wall panels" {
   add "b1" {
     panelBreak "Garden panel" #fd1 { along = 6000mm }
   }
+  add "b2" {
+    panelBreak "East 1 ridge side" #fd2 { along = 1500mm }
+  }
   add "b5" {
     panelBreak "East 6 back" #fd5 { along = 2100mm }
   }

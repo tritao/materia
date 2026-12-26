@@ -127,7 +127,7 @@ function carried(p:ShopPanel):String return new LorryLimits().carry(p.length, p.
 @:test function workshopWindowsAddWeight():Void {
   final split = panels(house(change).unwrap());
   final trial = split.find(p -> p.id == "b6") ?? throw new Exception("Missing trial panel");
-  Expect.that(Math.abs(trial.glazing - 1.2 * 1.2 * ShopPanel.openingWeight) < 1e-9);
+  Expect.that(Math.abs(trial.glazing - 1.2 * 1.4 * ShopPanel.openingWeight) < 1e-9);
   final garden = split.find(p -> p.id == "fd1") ?? throw new Exception("Missing garden panel");
   Expect.equal(garden.glazing, 0.0);
 }

@@ -25,14 +25,14 @@ The command fails when a run hits something, a connection is wrong or a rule is 
 
 ### Check every version
 
-The T1, the workshop panels and the Z roof share files with this house, so one edit can break a version you are not looking at. This checks them all and prints one line for each:
+The T1, the T3, the workshop panels and the Z roof share files with this house, so one edit can break a version you are not looking at. This checks them all and prints one line for each:
 
 ```sh
 haxeon/scripts/haxeon run --project aec/framingkit/examples -- --check-all \
-  "$PWD"/aec/framingkit/examples/housing-{t2-m3,t1}*.hxon
+  "$PWD"/aec/framingkit/examples/housing-{t2-m3,t1,t3}*.hxon
 ```
 
-It also fails when a version cannot be read, says why and still checks the others. A new version is included if its file name starts with `housing-t2-m3` or `housing-t1`.
+It also fails when a version cannot be read, says why and still checks the others. A new version is included if its file name starts with `housing-t2-m3`, `housing-t1` or `housing-t3`.
 
 ## Change a room
 
@@ -59,6 +59,27 @@ To move a socket, change `along` on the socket and its conduit follows. Run the 
 | Water heater on an outside wall | The laundry is now at the end of the house |
 
 Fixed allowances in the price list, such as plumbing setup, are still the T2's. The T1 cost is therefore probably a little high. It also comes with [workshop panels](HOUSING-M3-PANELS.md#the-one-bedroom-house) and the [Z purlin roof](HOUSING-M3-Z-ROOF.md#the-one-bedroom-house), alone or together.
+
+## The three-bedroom house
+
+[Casa Pátio T3](examples/housing-t3.hxon) is the T2 made 1.5 m longer: 12.3 by 8.4 m between wall centres, with 96 m² usable. It also holds only the differences.
+
+| Different in the T3 | Why |
+| --- | --- |
+| A second WC beside the laundry | From three bedrooms, article 68 of the RGEU asks for two separate bathroom spaces |
+| Bedroom 3 at the front, opening off the living room | The hall already ends at bedroom 2 |
+| Bedroom 3 is 450 mm wider than bedroom 2 | The living room may be at most twice as long as it is wide |
+| Living room air conditioner on the front wall | Its east wall is now an inside wall |
+| Its own socket circuit for bedroom 3 | A circuit takes eight points |
+
+Open points:
+
+- The ceiling and roof cross a wider opening between the living room and the hall, 4.65 m instead of 3.6 m. The engineer must check the ridge there.
+- One roof tie is skipped at the gable end of each slope on the lattice roof (`b20` and `b6`). `connection-audit.csv` lists both as review items.
+- The living room may grow 300 mm deeper only with a larger window in bedroom 3.
+- Fixed allowances in the price list are the T2's, so the T3 cost is probably a little low.
+
+It also comes with [workshop panels](HOUSING-M3-PANELS.md#the-three-bedroom-house) and the [Z purlin roof](HOUSING-M3-Z-ROOF.md#the-three-bedroom-house), alone or together.
 
 ## Make the package
 

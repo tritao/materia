@@ -43,9 +43,9 @@ Gross, with 23% VAT.
 | Ceiling carriers, fitted, at €12/m | — | €588 | +€588 |
 | Roof rim | €784 | €362 | −€422 |
 | Pipes and conduit | | | +€23 |
-| **House, team assembles** | **€132,858** | **€130,728** | **−€2,130** |
+| **House, team assembles** | **€133,012** | **€130,882** | **−€2,130** |
 | Hired assembly | €5,116 | €1,352 | −€3,764 |
-| **House, hired crew** | **€135,995** | **€130,100** | **−€5,894** |
+| **House, hired crew** | **€136,148** | **€130,254** | **−€5,894** |
 
 Under the 6% VAT route in the [savings review](HOUSING-M3-SAVINGS.md), the finished house comes to about **€112,540**, or €110,640 without wardrobes. Leaving out the appliances as well brings it to €107,640, under the €110,000 target.
 
@@ -66,8 +66,24 @@ The [T1](examples/housing-t1-z-roof.hxon) uses the [same settings](examples/hous
 
 | T1, budget figures | Lattice roof | Z purlins | Z purlins and [workshop panels](examples/housing-t1-workshop.hxon) |
 | --- | ---: | ---: | ---: |
-| Self-assembled frame | €112,716 | €111,019 | €111,308 |
-| Hired crew | €114,487 | €110,086 | €110,469 |
+| Self-assembled frame | €112,825 | €111,128 | €111,417 |
+| Hired crew | €114,596 | €110,195 | €110,578 |
+
+## The three-bedroom house
+
+The [T3](examples/housing-t3-z-roof.hxon) uses the [same shared settings](examples/housing-z-roof.hxon) and adds an IPE 200 centre beam across the 5.7 m living/hall opening (`b1` to `b18` on the `b16` line) plus an IPE 160 east beam on the `b15` line, keeping every purlin bay at 3.6 m.
+
+| Part | T3 |
+| --- | ---: |
+| Purlin pieces | 9 |
+| Beams | 3 (2 × IPE 160, 1 × IPE 200) |
+| Posts | 9 |
+| Ceiling carriers | 14 |
+
+| T3, budget figures | Lattice roof | Z purlins | Z purlins and [workshop panels](examples/housing-t3-workshop.hxon) |
+| --- | ---: | ---: | ---: |
+| Self-assembled frame | €145,262 | €143,471 | €143,844 |
+| Hired crew | €149,103 | €143,173 | €143,665 |
 
 ## Before choosing it
 
