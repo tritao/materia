@@ -7,7 +7,7 @@ import projectkit.scene.ProjectVariants;
 import app.project.SceneCodec;
 import app.editor.bim.ArchitectureDomain;
 import app.editor.chrome.DocumentTabBar;
-import app.editor.machine.MissionPanel;
+import machinekit.ui.MissionPanel;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.widgets.text.Text;
 import materia.project.CanonicalJson;

@@ -1,15 +1,12 @@
 package app.ui;
 
-import cadkit.ui.CadDocumentSession;
-import cadkit.ui.MechanicalDrawingSession.DrawingPartInput;
-import cadkit.ui.MechanicalDrawingSession.DrawingSceneSource;
-import cadkit.ui.CadSketchEditSession;
 import app.cad.HxonPartProject;
+import app.core.ui.SceneCollisionPair;
+import app.core.ui.SceneSurface;
+import app.core.ui.SceneSurface.SceneItemView;
 import app.editor.ObjectKindRegistry;
 import app.editor.ScenePropertyProvider;
 import app.editor.SelectionReference.PickedFace;
-import humankit.sim.WorkerVisual;
-import cadkit.ui.SketchEditController;
 import app.editor.viewport.ScenePresentation;
 import app.model.SceneCadFeatures;
 import app.model.SceneModel;
@@ -21,12 +18,7 @@ import app.model.SceneReferenceRepair.PendingReferenceChoice;
 import app.model.SceneRuntimeGeometry;
 import app.model.SelectionModel;
 import app.project.SceneAssemblyDrag;
-import app.core.ui.SceneCollisionPair;
 import app.simulation.ApplicationSimulation.SimulationPoseVisual;
-import processkit.session.PrintedPatternTextures.PatternTexture;
-import machinekit.process.cnc.StockSimulationSession;
-import app.core.ui.SceneSurface;
-import app.core.ui.SceneSurface.SceneItemView;
 import cadkit.Shape;
 import cadkit.modeling.Plane;
 import cadkit.parametric.Feature;
@@ -39,10 +31,17 @@ import cadkit.scene.CadPlateModel.CadPlateParameters;
 import cadkit.scene.SketchDraftCodec;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SolvedSketch;
+import cadkit.ui.CadDocumentSession;
+import cadkit.ui.CadSketchEditSession;
+import cadkit.ui.MechanicalDrawingSession.DrawingPartInput;
+import cadkit.ui.MechanicalDrawingSession.DrawingSceneSource;
+import cadkit.ui.SketchEditController;
 import haxeon.ui.core.Command.CommandContext;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
 import haxeon.ui.properties.PropertyDescriptor;
+import humankit.sim.WorkerVisual;
+import machinekit.process.cnc.StockSimulationSession;
 import materia.project.Appearance;
 import materia.project.Appearance.Appearances;
 import materia.project.CanonicalJson;
@@ -61,6 +60,7 @@ import nativekit.scene.SceneView;
 import nativekit.scene.SpatialIndex;
 import nativekit.scene.TextureData;
 import nativekit.scene.Transform;
+import processkit.session.PrintedPatternTextures.PatternTexture;
 import projectkit.scene.ProjectSceneId;
 import projectkit.scene.SceneObjectData;
 import projectkit.scene.WorkerObjectData;
@@ -1122,7 +1122,7 @@ class EditorScene implements SceneSurface implements DrawingSceneSource implemen
   public function hasLiveDisplays():Bool return presentation.threads.hasLiveDisplays();
 
   /** Lets the displays on the scene's models draw their next picture; true when any changed and the view needs a frame. */
-  public function advanceLiveDisplays(controls:app.editor.machine.LiveControls):Bool {
+  public function advanceLiveDisplays(controls:machinekit.ui.LiveControls):Bool {
     final now = std.time.Clock.unixTime();
     if (liveDisplayClock < 0) liveDisplayClock = now;
     return presentation.threads.advance(this, ((now - liveDisplayClock) * 1000).toInt(), controls);

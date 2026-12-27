@@ -1,7 +1,7 @@
-package app.editor.machine;
+package machinekit.ui;
 
-import app.simulation.ApplicationPresentationSnapshot;
-import app.simulation.ApplicationSimulation;
+import app.core.ui.EqualInputs;
+
 import haxeon.ui.Color;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
@@ -30,6 +30,7 @@ import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 import humankit.sim.HumanWorkerSignals;
 import humankit.sim.WorkforceSessionProvider;
+import machinekit.ui.SimulationControlSurface.SimulationFrameSummary;
 import std.Equatable;
 import std.Observable;
 
@@ -94,10 +95,10 @@ class TelemetryPanel implements Observable {
   static function hundredths(value:Float):String return '${value.roundTo(2)}';
 
   /** Colours come from the caller on every build; worker and snapshot data is read from observable simulation fields. */
-  public function build(frame:() -> Null<ApplicationPresentationSnapshot>,
+  public function build(frame:() -> Null<SimulationFrameSummary>,
       surface:Color,
       textSecondary:Color,
-      ?simulation:ApplicationSimulation):View {
+      ?simulation:SimulationControlSurface):View {
     final style = fillStyle();
     style.padding = Insets(12.0, 12.0, 12.0, 12.0);
     style.background = surface;
@@ -125,7 +126,7 @@ class TelemetryPanel implements Observable {
         final activeSimulation = simulation;
         for (workerId in WorkforceSessionProvider.workerIds(activeSimulation)) {
           final id = workerId;
-          var cachedFrame:Null<ApplicationPresentationSnapshot> = null;
+          var cachedFrame:Null<SimulationFrameSummary> = null;
           var cachedSignals:Null<HumanWorkerSignals> = null;
           var signalsReady = false;
           function workerSignals():Null<HumanWorkerSignals> {
@@ -181,14 +182,14 @@ class TelemetryPanel implements Observable {
       label: "Telemetry");
   }
 
-  static function workerLine(simulation:ApplicationSimulation, id:String):String {
+  static function workerLine(simulation:SimulationControlSurface, id:String):String {
     final worker = WorkforceSessionProvider.worker(simulation, id);
     final step = worker?.currentStep();
     return id + " · step " + (step == null ? "done" : '${step + 1}');
   }
 
   /** Why the worker's job failed, and what its session warned about, a line each. */
-  static function workerProblems(simulation:ApplicationSimulation, id:String):String {
+  static function workerProblems(simulation:SimulationControlSurface, id:String):String {
     final worker = WorkforceSessionProvider.worker(simulation, id);
     final failure = worker?.currentJobFailure();
     final warnings = WorkforceSessionProvider.warnings(simulation, id);

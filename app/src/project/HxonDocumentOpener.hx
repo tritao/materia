@@ -1,13 +1,13 @@
 package app.project;
 
 import app.recipe.ProjectRecipeController;
-import app.simulation.SensorConfiguration;
 import app.ui.EditorScene;
 import bimkit.ui.ArchitectureSession;
 import bimkit.ui.SiteSession;
 import componentkit.commands.DocumentKindContribution;
 import componentkit.commands.DocumentKindContribution.AttachedDocumentRecord;
 import componentkit.commands.ExtensionCatalog;
+import machinekit.ui.SensorConfiguration;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import simkit.blueprint.ui.BlueprintAssemblySession;
 import std.document.Document;

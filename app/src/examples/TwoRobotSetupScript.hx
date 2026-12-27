@@ -3,7 +3,7 @@ package app.examples;
 import app.project.ScriptedSetup;
 import app.project.SetupScript;
 import app.simulation.ApplicationSimulation;
-import app.simulation.SensorConfiguration;
+import machinekit.ui.SensorConfiguration;
 import projectkit.scene.SceneObjectData;
 import robotkit.model.Frame;
 import robotkit.model.Joint;

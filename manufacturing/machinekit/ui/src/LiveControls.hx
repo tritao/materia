@@ -1,7 +1,6 @@
-package app.editor.machine;
+package machinekit.ui;
 
-import app.simulation.ApplicationSimulation;
-import app.simulation.MachineControlModel.MachineControlAxis;
+import machinekit.ui.MachineControlModel.MachineControlAxis;
 
 /**
  * The model's joint positions in display units (degrees or millimetres), as a live display's driver reads its controls:
@@ -28,7 +27,7 @@ class LiveControls implements materia.project.LiveDisplay.LiveInputs {
   }
 
   /** Where `simulation` has its robots' joints relative to the design pose, in metres and radians; null when inactive. */
-  public static function simulated(simulation:ApplicationSimulation):Null<Map<String, Float>> {
+  public static function simulated(simulation:SimulationControlSurface):Null<Map<String, Float>> {
     if (!simulation.isActive()) return null;
     final positions:Map<String, Float> = [];
     final ids = simulation.simulatedRobotIds();

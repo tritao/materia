@@ -1,5 +1,8 @@
 package app.simulation;
 
+import machinekit.ui.MachineControlModel;
+import machinekit.ui.SensorConfiguration;
+
 import machinekit.process.assembly.BeltVisuals;
 import machinekit.process.assembly.CableChainVisuals;
 
@@ -9,6 +12,7 @@ import humankit.sim.WorkforceSessionProvider;
 import machinekit.process.foam.WireCutSessionProvider;
 import machinekit.process.pressbrake.SheetStockSessionProvider;
 import machinekit.process.pressbrake.SimulatedSheetStock;
+import machinekit.ui.SimulationControlSurface;
 import toolpathkit.motion.CncSessionProvider;
 
 import RobotKitRuntime;
@@ -115,7 +119,7 @@ private typedef AssemblyVisual = {
  * world: a SimKit session in which the robots, the environment props, and any
  * people take part.
  */
-class ApplicationSimulation implements Observable implements SessionMembers implements std.Disposable {
+class ApplicationSimulation implements Observable implements SimulationControlSurface implements SessionMembers implements std.Disposable {
   /**
    * Compound cut surfaces can legitimately generate tens of thousands of
    * contacts. Keep their solver workspace explicit and bounded.

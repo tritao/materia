@@ -1,10 +1,12 @@
 package app.simulation;
 
+import machinekit.ui.MachineControlModel;
+
 import machinekit.process.perception.LaserProfileSessionProvider;
 
 import app.Main.ReferenceEditorApp;
-import app.editor.machine.LiveControls;
 import app.ui.EditorSessionManager;
+import machinekit.ui.LiveControls;
 import processkit.moonraker.MoonrakerStatus;
 
 /**

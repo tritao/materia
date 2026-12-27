@@ -1,10 +1,6 @@
-package app.editor.machine;
+package machinekit.ui;
 
-import hobber.ui.HobbingGearReport;
-import hobber.ui.HobbingReportData;
-
-import app.project.ProjectDocumentSession;
-import app.simulation.ApplicationSimulation;
+import app.core.ui.EqualInputs;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -33,6 +29,8 @@ import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.scroll.ScrollController;
 import haxeon.ui.widgets.text.MiddleEllipsisText;
 import haxeon.ui.widgets.text.Text;
+import machinekit.ui.SimulationControlSurface.MachineDocumentSurface;
+import machinekit.ui.SimulationControlSurface.MachineProcessReport;
 import projectkit.scene.ProgramErrorMessage;
 import std.Diffable;
 import std.Equatable;
@@ -77,11 +75,10 @@ class CncPanel implements Observable {
   var controlState = CncControls();
   var liveSpeed = 1.0;
   var displayedFailure:Null<String>;
-  final report = HobbingReportData();
-  final nextReport = HobbingReportData();
+  @:unobservable final processReports:Array<MachineProcessReport> = [];
+  var activeReport:Null<MachineProcessReport> = null;
   var player:Null<ToolpathPlayer>;
-  var hobbing:Null<hobber.session.HobbingProgramPlayer>;
-  /** Bumped when the hobbing report's data, which is edited in place, changes: the report view reads it. */
+  /** Bumped when an attached process report updates. */
   var reportRevision = 0;
 
   /** The simulation was built without the project's print job. */
@@ -93,10 +90,19 @@ class CncPanel implements Observable {
 
   public function new() {}
 
+  /** Register a machine-specific process report (e.g. gear hobbing) checked before the G-code view. */
+  public function attachReport(report:MachineProcessReport):Void processReports.push(report);
+
   /** Sample execution and advance following before checking retained dependencies. */
-  public function update(simulation:ApplicationSimulation, ?project:ProjectDocumentSession):Void {
+  public function update(simulation:SimulationControlSurface, ?project:MachineDocumentSurface):Void {
     final nextPlayer = CncSessionProvider.toolpath(simulation);
-    final nextHobbing = hobber.session.HobbingSessionProvider.player(simulation);
+    var nextReport:Null<MachineProcessReport> = null;
+    for (candidate in processReports) {
+      if (candidate.update(simulation)) {
+        nextReport = candidate;
+        break;
+      }
+    }
     final cnc = project?.cncJob;
     final print = project?.printJob;
     final wire = project?.wireJob;
@@ -140,7 +146,6 @@ class CncPanel implements Observable {
     nextPresentation.speed = nextPlayer?.speedOverride ?? 1;
     nextPresentation.title = nextPlayer != null ? nextPlayer.title() : wire != null ? "WIRE PROGRAM" : null;
     nextPresentation.detail = nextPlayer?.statusDetail();
-    var reportChanged = false;
     final mask = std.Diff.mask(presentation, nextPresentation);
     if (mask != 0) {
       presentation = nextPresentation;
@@ -153,23 +158,11 @@ class CncPanel implements Observable {
     }
     final nextHeading = CncHeading(nextPlayer != null, nextPresentation.print, nextPresentation.title);
     if (headingState != nextHeading) headingState = nextHeading;
-    if (nextHobbing != null) {
-      reportData(nextHobbing, nextReport);
-      final reportMask = std.Diff.mask(report.telemetry, nextReport.telemetry);
-      if (report.measurement != nextReport.measurement) {
-        report.measurement = nextReport.measurement;
-        reportChanged = true;
-      }
-      if (reportMask != 0) {
-        report.telemetry = nextReport.telemetry;
-        reportChanged = true;
-      }
-    }
     final skipped = print != null && nextPlayer == null && simulation.isActive();
     if (printSkipped != skipped) printSkipped = skipped;
     player = nextPlayer;
-    hobbing = nextHobbing;
-    if (reportChanged) reportRevision++;
+    activeReport = nextReport;
+    if (nextReport != null) reportRevision++;
   }
 
   function showLine(line:Int):Void {
@@ -178,7 +171,7 @@ class CncPanel implements Observable {
   }
 
   /** Describe the last explicit update; `printer` supplies the connected device's current summary, if any. */
-  public function build(simulation:ApplicationSimulation,
+  public function build(simulation:SimulationControlSurface,
       tokens:ThemeTokens,
       ?printer:String,
       ?printerLink:processkit.moonraker.PrinterLink,
@@ -186,7 +179,7 @@ class CncPanel implements Observable {
     return CncPanelView(this, simulation, tokens, printer, printerLink, onPrinterChanged);
   }
 
-  internal function describe(simulation:ApplicationSimulation,
+  internal function describe(simulation:SimulationControlSurface,
       tokens:ThemeTokens,
       printer:Null<String>,
       printerLink:Null<processkit.moonraker.PrinterLink>,
@@ -196,7 +189,8 @@ class CncPanel implements Observable {
     style.childGap = 8.0;
     style.background = tokens.surface;
     // Reading the revision makes this description depend on the report's in-place edits.
-    if (hobbing != null && reportRevision >= 0) return HobbingGearReport(report);
+    final reportView = activeReport;
+    if (reportView != null && reportRevision >= 0) return reportView.build();
     final player = this.player;
     final text = source;
     final heading = Keyed("heading", TrackedScope("heading", () -> {
@@ -417,7 +411,7 @@ class CncPanel implements Observable {
       + "and the robot out of the machine.";
   }
 
-  function restartAt(simulation:ApplicationSimulation, line:Int, move:Int):Void {
+  function restartAt(simulation:SimulationControlSurface, line:Int, move:Int):Void {
     final where = move == line ? 'line $line' : 'line $move, the first move after line $line';
     final next = simulation.isRunning() ? "" : " Press Play to run it.";
     restartNotice = 'Restarting at $where…';
@@ -446,31 +440,6 @@ class CncPanel implements Observable {
       if (player != null) following = false;
     }, itemMetadata: model, onScroll: _ -> if (player != null && following) following = false);
     return list;
-  }
-
-  static function reportData(player:hobber.session.HobbingProgramPlayer, data:HobbingReportData):Void {
-    final stock = player.stock;
-    final telemetry = data.telemetry;
-    telemetry.complete = player.completed;
-    telemetry.failure = player.failure;
-    telemetry.status = player.failure != null
-      ? "Stopped" : player.handling != null ? player.handling.phase : player.completed ? "Cycle complete" : "Cutting";
-    telemetry.seconds = player.elapsed;
-    telemetry.syncArcsec = player.syncError * 648000 / Math.PI;
-    telemetry.contacts = stock.collisions;
-    telemetry.windows = stock.stream.passes;
-    telemetry.poses = stock.stream.poses;
-    telemetry.buffered = stock.stream.peakFrames;
-    telemetry.stockKiB = Math.round(stock.maxBytes / 1024);
-    telemetry.cutting = stock.forces.maxTangential;
-    telemetry.radial = stock.forces.maxRadial;
-    telemetry.power = stock.forces.maxPower;
-    telemetry.hobTorque = stock.forces.maxHobTorque;
-    telemetry.tableTorque = stock.forces.maxTableTorqueBound;
-    telemetry.materialBasis = stock.forces.material.basis;
-    data.measurement = stock.measurement;
-    telemetry.inspectionFailure = stock.measurementFailure;
-    data.telemetry = telemetry;
   }
 
   static function fill():LayoutStyle {
@@ -639,7 +608,7 @@ private struct CncControls implements Equatable {
 
 private struct CncPanelView implements View {
   public function new(final panel:CncPanel,
-      final simulation:ApplicationSimulation,
+      final simulation:SimulationControlSurface,
       final tokens:ThemeTokens,
       final printer:Null<String>,
       final printerLink:Null<processkit.moonraker.PrinterLink>,

@@ -1,5 +1,7 @@
 package app.simulation;
 
+import machinekit.ui.SensorConfiguration;
+
 import app.simulation.ApplicationSimulation.SimulationPoseVisual;
 import app.simulation.ApplicationSimulation.SimulationRobotVisual;
 import kinematicskit.KinematicSnapshot;

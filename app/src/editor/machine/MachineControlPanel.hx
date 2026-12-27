@@ -1,5 +1,7 @@
 package app.editor.machine;
 
+import machinekit.ui.EnclosureGuardPanel;
+
 import app.core.ui.MachineAngleControl;
 
 import app.core.ui.MachineControlSlider;
@@ -8,8 +10,6 @@ import std.Observable;
 
 import app.Main.ReferenceEditorApp;
 import app.project.ProjectJointEdit;
-import app.simulation.MachineControlModel;
-import app.simulation.MachineControlModel.MachineControlAxis;
 import app.ui.EditorPerspectiveViewport;
 import haxeon.ui.CornerRadii;
 import haxeon.ui.Insets;
@@ -32,6 +32,8 @@ import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.scroll.ScrollView.ScrollAxis;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
+import machinekit.ui.MachineControlModel;
+import machinekit.ui.MachineControlModel.MachineControlAxis;
 import materia.presentation.AssemblyPresentation.SectionPlane;
 import nativekit.sim.SimSession;
 import spatialkit.Metres;

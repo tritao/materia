@@ -5,7 +5,6 @@ import app.core.editor.chrome.StyledBox;
 import app.Main.ReferenceEditorApp;
 import app.core.ui.EditorMode;
 import app.core.ui.EditorStyles;
-import app.editor.machine.MissionStatusView;
 import app.editor.viewport.PresentationControls;
 import app.editor.viewport.SceneControlsCard;
 import app.ui.PresentationViewportController;
@@ -35,6 +34,7 @@ import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.text.MiddleEllipsisText;
 import haxeon.ui.widgets.text.Text;
+import machinekit.ui.MissionStatusView;
 
 /** The 3D view's toolbar, and the controls laid over the view: angle, sketch tools, scene card and inspection camera. */
 class EditorToolbar {

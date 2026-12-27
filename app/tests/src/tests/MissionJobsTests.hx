@@ -2,13 +2,13 @@ package tests;
 
 import app.Main.ReferenceEditorApp;
 import app.Present;
-import app.editor.machine.MissionPanel;
 import app.project.ProjectSourceLoader;
 import app.project.SceneCodec;
 import app.recipe.GeneratedAssemblyScene;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.widgets.text.Text;
+import machinekit.ui.MissionPanel;
 import materia.project.CanonicalJson;
 import projectkit.scene.ProjectVariants;
 

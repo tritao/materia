@@ -14,7 +14,7 @@ import toolpathkit.motion.CncSessionProvider;
 /** Three small Cartesian slides run a finite program without CAD, stock or a project generator. */
 @:access(app.Main.ReferenceEditorApp)
 @:access(app.project.ProjectDocumentSession)
-@:access(app.editor.machine.CncPanel)
+@:access(machinekit.ui.CncPanel)
 @:access(tests.HeadlessEditorProfile) class CncRetention {
   static function install(editor:ReferenceEditorApp):Void {
     final model = AssemblyModel("m");

@@ -1,12 +1,12 @@
 package tests;
 
 import app.Present;
-import app.editor.machine.MissionPanel;
 import app.project.ProjectDocumentSession;
 import app.project.ProjectSourceLoader;
 import app.simulation.ApplicationSimulation;
-import app.simulation.MissionController;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
+import machinekit.ui.MissionController;
+import machinekit.ui.MissionPanel;
 import projectkit.scene.RepositoryFiles;
 import robotkit.world.RobotWorld;
 import toolpathkit.motion.CncSessionProvider;
@@ -23,7 +23,7 @@ class MillMissionTests {
     }
     return false;
   }
-  static function programView(panel:app.editor.machine.CncPanel, simulation:ApplicationSimulation,
+  static function programView(panel:machinekit.ui.CncPanel, simulation:ApplicationSimulation,
       tokens:haxeon.ui.theme.ThemeTokens, printer:Null<String>, session:ProjectDocumentSession):haxeon.ui.core.View {
     panel.update(simulation, session);
     return panel.build(simulation, tokens, printer);
@@ -41,7 +41,7 @@ class MillMissionTests {
       null,
       null,
       true);
-    final panel = app.editor.machine.CncPanel();
+    final panel = machinekit.ui.CncPanel();
     final frame = haxeon.ui.LayoutFrame(800, 600);
     final player = CncSessionProvider.player(simulation);
     if (player == null) throw "Missing CNC player";
@@ -165,7 +165,7 @@ class MillMissionTests {
         haxeon.ui.LayoutFrame(800, 600));
       check(find(panel, "Machine bearing block") && !find(panel, "This project has no mission."),
         id + " Mission panel displays the CNC mission");
-      final cncPanel = app.editor.machine.CncPanel();
+      final cncPanel = machinekit.ui.CncPanel();
       final preview = uiEditor.ui.submit(programView(cncPanel, simulation, uiEditor.appearance.theme.tokens, null,
         session),
         haxeon.ui.LayoutFrame(800, 600));

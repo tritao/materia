@@ -1,10 +1,10 @@
 package app.project;
 
 import app.simulation.ApplicationSimulation;
-import app.simulation.SensorConfiguration;
 import app.ui.EditorScene;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
+import machinekit.ui.SensorConfiguration;
 import materia.project.CanonicalJson;
 import projectkit.scene.SceneObjectData;
 import projectkit.scene.ScriptOverrideRecord;

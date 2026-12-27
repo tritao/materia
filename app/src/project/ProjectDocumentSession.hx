@@ -3,27 +3,24 @@ package app.project;
 import app.core.project.DocumentSessionSurface;
 import app.core.project.SceneFileDialogs;
 
-import simkit.blueprint.ui.BlueprintAssemblySession;
-import simkit.blueprint.ui.BlueprintScene;
-import app.recipe.GeneratedAssemblyScene;
-import app.recipe.PartInsertion;
-import app.editor.blueprint.ProjectBlueprintController;
-import app.recipe.ProjectRecipeController;
-import app.recipe.RecipeInspector;
-import app.recipe.RecipeProject;
 import app.cad.FamilyDraft;
 import app.cad.HxonPartProject;
-import app.recipe.PatternDraft;
 import app.core.ui.SceneSurface;
 import app.core.workbench.Workbench.WorkbenchContext;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
 import app.core.workbench.WorkbenchRegistry;
 import app.editor.ObjectKindRegistry;
+import app.editor.blueprint.ProjectBlueprintController;
 import app.project.HxonDocumentOpener.HxonDocumentOpenerRegistry;
 import app.project.HxonDocumentOpener.HxonOpenContext;
 import app.project.ProjectSceneRecord.ProjectFieldOverride;
 import app.project.ScriptOwnership.ScriptMaterialization;
-import app.simulation.SensorConfiguration;
+import app.recipe.GeneratedAssemblyScene;
+import app.recipe.PartInsertion;
+import app.recipe.PatternDraft;
+import app.recipe.ProjectRecipeController;
+import app.recipe.RecipeInspector;
+import app.recipe.RecipeProject;
 import app.ui.EditorScene;
 import app.workbench.BuiltinWorkbenches;
 import bimkit.ui.ArchitectureSession;
@@ -44,6 +41,8 @@ import machinekit.assembly.InterferenceCheck.InterferenceReport;
 import machinekit.document.MachineKitRecipes;
 import machinekit.process.foam.WireCutProjectSource;
 import machinekit.process.foam.WireCutProjectSource.WireCutSceneObjectFlags;
+import machinekit.ui.SensorConfiguration;
+import machinekit.ui.SimulationControlSurface.MachineDocumentSurface;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyMateKind;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
@@ -67,6 +66,8 @@ import projectkit.scene.HxonFileWatcher;
 import projectkit.scene.ProjectSceneId;
 import projectkit.scene.SceneObjectData;
 import simkit.blueprint.BlueprintSimulationBridge.BlueprintGeometryCache;
+import simkit.blueprint.ui.BlueprintAssemblySession;
+import simkit.blueprint.ui.BlueprintScene;
 import std.Observable;
 import std.collections.ReadonlyArray;
 import std.collections.ReadonlyMap;
@@ -83,7 +84,7 @@ enum AssemblyAuthority {
 }
 
 /** Owns the current document; unsuccessful I/O leaves it and its history intact. */
-class ProjectDocumentSession implements DocumentSessionSurface implements WireCutProjectSource implements Observable implements std.Disposable {
+class ProjectDocumentSession implements DocumentSessionSurface implements WireCutProjectSource implements MachineDocumentSurface implements Observable implements std.Disposable {
   public static inline final MAX_HISTORY_OPERATIONS:Int = 1000;
   public static inline final MAX_HISTORY_ESTIMATED_BYTES:Int = 64 * 1024 * 1024;
 
@@ -102,6 +103,8 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
   public function wireRuntimeGeometry():SessionRuntimeGeometry return scene;
 
   public function wireSessionBuildContext():SessionBuildContext return ProjectSessionBuildContext(this);
+
+  public function hasScriptOwnership():Bool return scriptOwnership != null;
 
   public private(set) var document:EditorDocument;
   public private(set) var edits:ProjectEditCoordinator;

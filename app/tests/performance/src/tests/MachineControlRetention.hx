@@ -1,7 +1,6 @@
 package tests;
 
 import app.Main.ReferenceEditorApp;
-import app.simulation.MachineControlModel;
 import cadkit.modeling.AssemblyModel;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
@@ -9,6 +8,7 @@ import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.docking.DockNode;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
+import machinekit.ui.MachineControlModel;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import tests.HeadlessEditorProfile.Target;

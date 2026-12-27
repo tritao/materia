@@ -5,7 +5,6 @@ import app.core.editor.chrome.StyledBox;
 import app.project.ProjectDocumentSession;
 import app.project.ProjectVariantController;
 import app.project.SceneDocumentController;
-import app.simulation.MissionController;
 import haxeon.ui.Color;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
@@ -26,6 +25,7 @@ import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.text.MiddleEllipsisText;
 import haxeon.ui.widgets.text.Text;
+import machinekit.ui.MissionController;
 
 typedef DocumentTab = {
   final id:String;

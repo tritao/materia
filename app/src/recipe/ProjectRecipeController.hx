@@ -4,13 +4,13 @@ import app.project.DesignProject;
 import app.project.ProjectDocumentSession;
 import app.project.ProjectFamilies;
 import app.project.ProjectPersistence;
-import app.simulation.SensorConfiguration;
 import app.ui.EditorScene;
 import machinekit.assembly.InterferenceCheck;
 import machinekit.assembly.InterferenceCheck.InterferencePair;
 import machinekit.assembly.InterferenceCheck.InterferenceReport;
 import machinekit.authoring.CoaxialMate;
 import machinekit.authoring.RecipeDocument;
+import machinekit.ui.SensorConfiguration;
 import std.document.Document;
 import std.document.DocumentVariant;
 

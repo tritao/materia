@@ -1,4 +1,4 @@
-package app.simulation;
+package machinekit.ui;
 
 import materia.project.CanonicalJson;
 import std.Observable;

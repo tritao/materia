@@ -26,8 +26,8 @@ import app.core.ui.EditorWorkspaceLayout;
 import app.ui.PresentationViewportController;
 import app.core.ui.SceneSurface;
 import projectkit.scene.HxonFileWatcher;
-import app.simulation.MachineControlModel;
-import app.simulation.MissionController;
+import machinekit.ui.MachineControlModel;
+import machinekit.ui.MissionController;
 import processkit.moonraker.PrinterLink;
 import app.simulation.PrinterMirror;
 import app.project.ProjectDocumentSession;
@@ -39,7 +39,7 @@ import app.project.ProjectVariantController;
 import app.project.SceneCollision;
 import app.project.SceneDocumentController;
 import app.core.project.SceneFileDialogs;
-import app.simulation.SensorConfiguration;
+import machinekit.ui.SensorConfiguration;
 import app.simulation.SimulationBuildJob;
 import app.simulation.SimulationStopJob;
 import app.core.ui.ViewportAnnotations;
@@ -430,10 +430,10 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   var sceneGeneration:Int = 0;
   @:allow(tests.BlueprintEditorTests) @:allow(tests.LinkedPartSuppressionTests) @:allow(tests.PatternEditorTests) @:allow(InspectorResizeTests) @:allow(SceneTreeHoverTests) @:allow(app.editor.HierarchyPanel) @:allow(app.editor
     .commands.SceneObjectCommands) var treeModel:EditorSceneTree;
-  internal final missionPanel = app.editor.machine.MissionPanel();
+  internal final missionPanel = machinekit.ui.MissionPanel();
   public private(set) var missionController:MissionController;
   public private(set) var projectVariants:ProjectVariantController;
-  @:allow(tests.CncRetention) internal final cncPanel = app.editor.machine.CncPanel();
+  @:allow(tests.CncRetention) internal final cncPanel = machinekit.ui.CncPanel();
   public final drawingSession = cadkit.ui.MechanicalDrawingSession();
   @:allow(tests.MachineControlRetention) @:allow(app.editor
     .commands.EditorDocumentCommands) @:allow(app.workbench.SimulationWorkbench) final machineControlPanel =
@@ -613,6 +613,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       ?recipeRegistry:machinekit.component.ComponentRegistry) {
     this.recipeRegistry = recipeRegistry;
     this.hostContext = hostContext;
+    cncPanel.attachReport(app.workbench.CncWorkbench.hobbingReport());
     var renderRoot:() -> View = () -> Text("");
     root = TrackedScope("editor", () -> renderRoot());
     #if !wasm
@@ -832,7 +833,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     workspace.listen(queueWorkspaceSave);
     printerLink.onStatus = status -> SimulationSessionController.followPrinter(this, status);
     printerLink.onEvent = (text, failed) -> SimulationSessionController.printerReported(this, text, failed);
-    cncPanel.printerControls = app.editor.machine.CncPanel.PrinterControls(printerLink, commands);
+    cncPanel.printerControls = machinekit.ui.CncPanel.PrinterControls(printerLink, commands);
     EditorSessionManager.installCommands(this);
     shortcutBindings = ShortcutBindings(commands, preferences.store);
   }

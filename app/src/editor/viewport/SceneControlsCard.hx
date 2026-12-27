@@ -1,7 +1,7 @@
 package app.editor.viewport;
 
 import app.core.editor.chrome.StyledBox;
-import app.editor.machine.MissionStatusView;
+import machinekit.ui.MissionStatusView;
 import haxeon.ui.Length;
 import haxeon.ui.Color;
 import haxeon.ui.Insets;

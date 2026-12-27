@@ -1,10 +1,10 @@
 package app.project;
 
-import app.simulation.SensorConfiguration;
-import machinekit.process.cnc.StockSimulationSession;
 import app.ui.EditorScene;
 import cadkit.scene.SketchDraftCodec;
 import humankit.job.HumanJobSpec;
+import machinekit.process.cnc.StockSimulationSession;
+import machinekit.ui.SensorConfiguration;
 import materia.project.Appearance;
 import materia.project.Appearance.Appearances;
 import materia.project.CanonicalJson;

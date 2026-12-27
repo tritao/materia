@@ -16,7 +16,6 @@ import app.editor.commands.SceneObjectCommands;
 import app.editor.commands.SceneViewCommands;
 import app.project.DesignProject;
 import app.project.TabSessionController;
-import app.simulation.MachineControlModel;
 import app.workbench.BuiltinWorkbenches;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
@@ -43,6 +42,7 @@ import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.layout.Spacer;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
+import machinekit.ui.MachineControlModel;
 
 /** Workspace panels, commands, document-change reconciliation, and editor modes for `ReferenceEditorApp`. */
 class EditorSessionManager {

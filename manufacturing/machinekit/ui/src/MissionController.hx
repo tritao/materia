@@ -1,13 +1,13 @@
-package app.simulation;
+package machinekit.ui;
 
 import processkit.session.MissionStepPresentation;
 
 import toolpathkit.motion.CncSessionProvider;
 
-import app.project.ProjectDocumentSession;
 import projectkit.scene.ProgramErrorMessage;
 import std.Observable;
 
+import machinekit.ui.SimulationControlSurface.MachineDocumentSurface;
 import materia.project.SceneArtifact.SceneArtifactMission;
 import processkit.session.MissionPlayer;
 import processkit.session.MissionPlayer.MissionProgress;
@@ -32,8 +32,8 @@ class MissionController implements Observable {
   /** The robot controller whose program the views follow; null follows the first. */
   var program:Null<String> = null;
 
-  public function new(internal final session:ProjectDocumentSession,
-      internal final simulation:ApplicationSimulation,
+  public function new(internal final session:MachineDocumentSurface,
+      internal final simulation:SimulationControlSurface,
       final changed:() -> Void,
       final inspect:(String) -> Void) {}
 
@@ -52,7 +52,8 @@ class MissionController implements Observable {
   }
 
   public function currentPlayer():Null<MissionPlayer> {
-    if (session.missions == null || session.missions.length == 0) return null;
+    final authored = session.missions;
+    if (authored == null || authored.length == 0) return null;
     final chosen = selectedProgram();
     return chosen == "" ? processkit.session.MissionSessionProvider.player(simulation)
       : processkit.session.MissionSessionProvider.player(simulation, chosen);
@@ -87,16 +88,18 @@ class MissionController implements Observable {
     return progress.phase == "startup" || progress.phase == "complete" ? -1 : progress.stepIndex;
   }
 
-  public function hasWork():Bool return currentMission() != null || (session.cncJob != null
-    && session.cncJob.mission != null);
+  public function hasWork():Bool {
+    final cncJob = session.cncJob;
+    return currentMission() != null || (cncJob != null && cncJob.mission != null);
+  }
 
   /** Request a frame for view-local choices without changing execution. */
   public function requestRefresh():Void changed();
 
   public function snapshot():MissionViewState {
     // The one implicit controller of a scene without modelled controllers is "".
-    final programs:Array<String> = session.missions
-      == null ? [] : [for (work in session.missions) work.controllerId ?? ""];
+    final authored = session.missions;
+    final programs:Array<String> = authored == null ? [] : [for (work in authored) work.controllerId ?? ""];
     final chosen = selectedProgram();
     final current = status();
     final progress:Null<MissionProgress> = current?.progress;
@@ -134,8 +137,8 @@ class MissionController implements Observable {
 
   /** Follow the program of robot controller `id`. */
   public function selectProgram(id:String):Void {
-    if (session.missions == null || [for (work in session.missions) if (work.controllerId
-      == id) work].length != 1) {
+    final authored = session.missions;
+    if (authored == null || [for (work in authored) if (work.controllerId == id) work].length != 1) {
       throw 'No program runs on controller "$id"';
     }
     program = id;

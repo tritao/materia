@@ -1,6 +1,6 @@
-package app.simulation;
+package machinekit.ui;
 
-import app.project.ProjectDocumentSession;
+import machinekit.ui.SimulationControlSurface.MachineDocumentSurface;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyDefinitionCodec;
@@ -25,7 +25,7 @@ typedef MachineControlAxis = {
 
 /** Joint controls use the document's validated kinematics and undo, in human-facing units. */
 class MachineControlModel {
-  public static function axes(session:ProjectDocumentSession):Array<MachineControlAxis> {
+  public static function axes(session:MachineDocumentSurface):Array<MachineControlAxis> {
     final definition = session.projectAssemblyDefinition;
     final state = session.liveAssemblyState;
     if (definition == null || state == null) return [];
@@ -91,16 +91,16 @@ class MachineControlModel {
   }
 
   /** `free` lets a joint that has detents rest between them; by default it is placed at the nearest one. */
-  public static function set(session:ProjectDocumentSession,
+  public static function set(session:MachineDocumentSurface,
       id:String, value:Float, editable:Bool, free:Bool = false):Bool return session.setAssemblyJointCoordinate(id,
     nativePosition(session, id, value, editable, free));
 
-  public static function nativePosition(session:ProjectDocumentSession,
+  public static function nativePosition(session:MachineDocumentSurface,
       id:String,
       value:Float,
       editable:Bool,
       free:Bool = false):Float {
-    if (!editable || session.scriptOwnership != null) throw "Machine controls are currently locked";
+    if (!editable || session.hasScriptOwnership()) throw "Machine controls are currently locked";
     if (!Math.isFinite(value)) throw "Enter a finite axis position";
     for (axis in axes(session)) {
       if (axis.id == id) {

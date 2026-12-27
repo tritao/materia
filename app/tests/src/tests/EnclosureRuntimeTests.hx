@@ -239,7 +239,7 @@ class EnclosureRuntimeTests {
       null,
       null,
       true);
-    final panel = app.editor.machine.EnclosureGuardPanel.build(simulation, editor.ui.buildContext);
+    final panel = machinekit.ui.EnclosureGuardPanel.build(simulation, editor.ui.buildContext);
     check(panel != null, "Runtime exposes operator guard controls");
     var tree = editor.ui.submit(Present.of(panel), haxeon.ui.LayoutFrame(900, 600));
     check(has(tree, "Open door") && has(tree, "Close door") && has(tree, "Start cut") && has(tree, "Reset guard"),
@@ -463,7 +463,7 @@ class EnclosureRuntimeTests {
       editor.ui.pointerDown(b.x + b.width / 2, b.y + b.height / 2, 0);
       editor.ui.pointerUp(b.x + b.width / 2, b.y + b.height / 2, 0);
     }
-    function position(id:String):Float return app.simulation.MachineControlModel.axes(editor.session).filter(a -> a.id
+    function position(id:String):Float return machinekit.ui.MachineControlModel.axes(editor.session).filter(a -> a.id
       == id)[0].value;
     click("Open door");
     check(Math.abs(position("enclosure/door/slide") - fitted.shell.layout.stroke) < 1e-6,
@@ -479,7 +479,7 @@ class EnclosureRuntimeTests {
       "Simulation builds from open design preview");
     final previewGuard = machinekit.process.guard.EnclosureGuardSessionProvider.player(previewSimulation);
     if (previewGuard == null) throw "Missing preview-transition guard";
-    final paused = app.editor.machine.EnclosureGuardPanel.build(previewSimulation, editor.ui.buildContext);
+    final paused = machinekit.ui.EnclosureGuardPanel.build(previewSimulation, editor.ui.buildContext);
     if (paused == null) throw "Missing paused controls";
     check(has(editor.ui.submit(paused, frame), "Resume simulation"),
       "Prepared paused simulation offers Resume beside the doors");

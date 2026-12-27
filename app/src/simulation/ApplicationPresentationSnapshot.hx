@@ -1,6 +1,7 @@
 package app.simulation;
 
 import machinekit.process.pressbrake.SheetStockPresentation;
+import machinekit.ui.SimulationControlSurface.SimulationFrameSummary;
 
 import app.simulation.ApplicationSimulation.SimulationPoseVisual;
 import app.simulation.ApplicationSimulation.SimulationRobotVisual;
@@ -8,7 +9,7 @@ import nativekit.sim.SimulationFidelity;
 import robotkit.simulation.SimulationPresentationSnapshot;
 
 /** Physics poses and robot stream observations captured together for one UI frame. */
-class ApplicationPresentationSnapshot {
+class ApplicationPresentationSnapshot implements SimulationFrameSummary {
   public final revision:Int;
   public final fidelity:SimulationFidelity;
   public final simulationTime:Float;

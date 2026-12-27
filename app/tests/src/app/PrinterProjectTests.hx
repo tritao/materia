@@ -6,7 +6,6 @@ import app.project.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import app.simulation.ApplicationSimulation.SimulationPoseVisual;
-import toolpathkit.motion.PrintSessionProvider;
 import app.simulation.PrinterMirror;
 import cadbridge.AssemblySimulationBridge;
 import cadkit.modeling.AssemblyState;
@@ -35,6 +34,7 @@ import robotkit.simulation.SimulationSpace;
 import robotkit.world.RobotWorld;
 import std.Int64;
 import toolpathkit.motion.PrintProgramPlayer;
+import toolpathkit.motion.PrintSessionProvider;
 import toolpathkit.motion.PrintingStock;
 
 /** One printed part, measured: its material, how far the nozzle was from where it was commanded, and what the run cost. */
@@ -1513,7 +1513,7 @@ class PrinterProjectTests {
     fonts.add(tests.TestPaths.font());
     final theme = Theme.dark();
     final ui = UiContext(null, fonts, theme);
-    final printPanel = app.editor.machine.CncPanel();
+    final printPanel = machinekit.ui.CncPanel();
     printPanel.update(simulation);
     final shown = ui.submit(printPanel.build(simulation, theme.tokens), LayoutFrame(480.0, 720.0));
     final speedControl = tests.UiQuery.find(shown, "Speed override", AccessibilityRole.Slider);

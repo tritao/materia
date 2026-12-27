@@ -1,0 +1,27 @@
+version = 1
+sourceRoots = ["src"]
+rootPackage = "machinekit.ui"
+
+[package]
+name = "machinekit-ui"
+
+[dependencies]
+app-core = { workspace = true }
+haxeon-ui = { workspace = true }
+humankit-sim = { workspace = true }
+machinekit-process = { workspace = true }
+"processkit.foam" = { workspace = true }
+"processkit.moonraker" = { workspace = true }
+processkit-session = { workspace = true }
+projectkit = { workspace = true }
+"projectkit.scene" = { workspace = true }
+robotkit-core = { workspace = true }
+robotkit-sim = { workspace = true }
+simkit = { workspace = true }
+spatialkit = { workspace = true }
+toolpathkit-motion = { workspace = true }
+
+[format]
+indent = "spaces"
+indentWidth = 2
+lineWidth = 120

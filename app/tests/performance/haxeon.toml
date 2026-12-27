@@ -10,3 +10,4 @@ name = "editor-performance"
 "projectkit.presentation" = { workspace = true }
 app = { workspace = true }
 app-tests = { path = ".." }
+machinekit-ui = { workspace = true }

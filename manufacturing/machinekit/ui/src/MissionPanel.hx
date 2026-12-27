@@ -1,8 +1,7 @@
-package app.editor.machine;
+package machinekit.ui;
 
 import std.Observable;
 
-import app.simulation.MissionController;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;

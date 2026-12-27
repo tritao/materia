@@ -1,6 +1,5 @@
-package app.editor.machine;
+package machinekit.ui;
 
-import app.simulation.ApplicationSimulation;
 import haxeon.ui.Color;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -16,6 +15,7 @@ import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.text.Text;
+import machinekit.ui.SimulationControlSurface.MachineDocumentSurface;
 import spatialkit.Metres;
 
 /** Commands are queued to the playback owner; feedback is a coherent published image. */
@@ -40,12 +40,12 @@ class EnclosureGuardPanel {
     return Tooltip(anchor, Text(text), placement: TooltipPlacement.Below);
 
   /** Design previews edit the document pose; they never create a simulation or grant cut permission. */
-  public static function preview(session:app.project.ProjectDocumentSession,
+  public static function preview(session:MachineDocumentSurface,
       editable:Bool, set:(String, Float) -> Void):Null<View> {
     final motion = session.machineMotion;
     final config = motion?.enclosureGuard;
     if (config == null) return null;
-    final axes = app.simulation.MachineControlModel.axes(session).filter(a -> a.id == config.doorJoint);
+    final axes = MachineControlModel.axes(session).filter(a -> a.id == config.doorJoint);
     if (axes.length != 1) return null;
     final strokeMm = Metres.of(config.stroke).toMillimetres().value;
     final axis = axes[0];
@@ -60,13 +60,13 @@ class EnclosureGuardPanel {
         Row([Keyed("open", open), Keyed("close", close)], actionStyle())),
       Keyed("hint",
         paragraph(editable ? "Preview geometry only. Press Play for guarded operation."
-        : session.scriptOwnership != null ? "The project's script controls the doors."
+        : session.hasScriptOwnership() ? "The project's script controls the doors."
         : "The doors are locked until the open dialog or file operation finishes."))
     ],
       columnStyle());
   }
 
-  public static function build(simulation:ApplicationSimulation, context:BuildContext):Null<View> {
+  public static function build(simulation:SimulationControlSurface, context:BuildContext):Null<View> {
     final guard = machinekit.process.guard.EnclosureGuardSessionProvider.player(simulation);
     if (guard == null) return null;
     final s = guard.status();

@@ -1,7 +1,6 @@
 package app.editor.cad;
 
 import NativeKitScene;
-import app.editor.machine.LiveControls;
 import app.editor.viewport.ScenePresentation;
 import app.editor.viewport.SceneVisibility;
 import cadkit.scene.CosmeticDetailMesh;
@@ -9,6 +8,7 @@ import cadkit.scene.CosmeticDetailTexture;
 import cadkit.scene.CosmeticThreadMesh;
 import cadkit.scene.CosmeticThreadTexture;
 import cadkit.scene.LiveDisplayMesh;
+import machinekit.ui.LiveControls;
 
 import app.ui.EditorScene;
 import app.ui.EditorScene.SceneBridge;

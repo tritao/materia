@@ -2,8 +2,8 @@ package tests;
 
 import app.Present;
 import app.project.ProjectDocumentSession;
-import app.simulation.MachineControlModel;
 import cadkit.modeling.AssemblyModel;
+import machinekit.ui.MachineControlModel;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import projectkit.scene.SceneObjectData;
@@ -362,7 +362,7 @@ import projectkit.scene.SceneObjectData;
   static function orientationEntry():Void {
     final session = fixture("mm");
     final id = "spindle/rotor-turn";
-    function axis():app.simulation.MachineControlModel.MachineControlAxis return MachineControlModel.axes(session)
+    function axis():machinekit.ui.MachineControlModel.MachineControlAxis return MachineControlModel.axes(session)
       .filter(a -> a.id
       == id)[0];
     defer session.dispose();

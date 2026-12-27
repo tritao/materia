@@ -1,7 +1,5 @@
-package app.editor.machine;
+package machinekit.ui;
 
-import app.simulation.MissionController;
-import app.simulation.MissionController.MissionViewState;
 import haxeon.ui.Color;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -17,6 +15,7 @@ import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.text.Text;
+import machinekit.ui.MissionController.MissionViewState;
 import toolpathkit.motion.CncSessionProvider;
 
 /** Runtime mission status in a dock panel or viewport card. */
