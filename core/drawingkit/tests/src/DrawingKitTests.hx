@@ -17,6 +17,7 @@ import drawingkit.SheetAnnotations.SectionCutSpec;
 import drawingkit.SheetDxf;
 import drawingkit.SheetSnap;
 import drawingkit.SheetSvg;
+import drawingkit.dxf.DxfReader;
 #if !wasm
 import drawingkit.SheetPdf;
 #end
@@ -331,4 +332,200 @@ function approx(a:Float, b:Float, eps:Float = 1e-3):Bool return Math.abs(a - b) 
   final dxf = SheetDxf.render(sheet).unwrap();
   Expect.that(dxf.contains("CIRCLE") && dxf.contains("ARC") && dxf.contains("%%C12 mm") && dxf.contains("POS")
     && dxf.contains("EOF"));
+}
+
+@:test function sheetDxfRoundTripsThroughDxfReader():Void {
+  final sheet = new Sheet("RT1", "RoundTrip", "DXF Verification", "D101", "A3", false);
+  final h = sheet.height * 1.0; // 297.0 mm
+  final tr = new ViewportTransform(1.0, 0.0, 100.0, 10.0, 10.0);
+  final vp = Viewport.paper("Main", 20.0, 20.0, new PaperContent(120.0, 120.0, []), tr);
+
+  // Lines: solid visible, dashed hidden, section-cut, and unstyled custom-dashed fallback.
+  vp.addMark(Line(tr.localX(0.0), tr.localY(0.0), tr.localX(60.0), tr.localY(0.0), Sheet.dark, 0.3),
+    new MarkStyle(styleName: "visible"));
+  vp.addMark(Line(tr.localX(0.0), tr.localY(20.0), tr.localX(60.0), tr.localY(20.0), Sheet.dark, 0.18),
+    new MarkStyle(dashArray: "3 2", styleName: "hidden"));
+  vp.addMark(Line(tr.localX(10.0), tr.localY(80.0), tr.localX(90.0), tr.localY(80.0), Sheet.accent, 0.18),
+    new MarkStyle(dashArray: "3 2", styleName: "section-cut"));
+  vp.addMark(Line(tr.localX(10.0), tr.localY(85.0), tr.localX(50.0), tr.localY(85.0), Sheet.dark, 0.16),
+    new MarkStyle(dashArray: "2 1"));
+
+  // Box (4 edges) and Polygon (3 edges on SECTION layer).
+  vp.addMark(Box(75.0, 80.0, 20.0, 15.0, "#ffffff", 0.25), new MarkStyle(styleName: "visible"));
+  vp.addMark(Polygon([{x: 75.0, y: 40.0}, {x: 95.0, y: 40.0}, {x: 85.0, y: 55.0}], "#dbe4eb", 0.3),
+    new MarkStyle(styleName: "section"));
+
+  // Circles: stroked visible, filled + stroked, and fill-only dot (stroke == 0).
+  vp.addMark(Circle(tr.localX(45.0), tr.localY(50.0), 8.0, Sheet.dark, 0.25), new MarkStyle(styleName: "visible"));
+  vp.addMark(Circle(tr.localX(35.0), tr.localY(55.0), 3.0, Sheet.dark, 0.2),
+    new MarkStyle(styleName: "roof-penetration", fill: "#c89262"));
+  vp.addMark(Circle(tr.localX(25.0), tr.localY(55.0), 1.2, Sheet.accent, 0.0),
+    new MarkStyle(styleName: "note-dot", fill: Sheet.accent));
+
+  // Arcs: positive sweep +90°, negative sweep -90°, large sweep +240°.
+  vp.addMark(Arc(30.0, 65.0, 10.0, 0.0, 90.0, Sheet.dark, 0.25), new MarkStyle(styleName: "visible"));
+  vp.addMark(Arc(55.0, 25.0, 7.0, 0.0, -90.0, Sheet.dark, 0.2),
+    new MarkStyle(dashArray: "2 1", styleName: "hidden"));
+  vp.addMark(Arc(90.0, 25.0, 9.0, 30.0, 240.0, Sheet.dark, 0.25), new MarkStyle(styleName: "visible"));
+
+  // Horizontal Label (with R12 Unicode symbols) and VerticalLabel (90° rotation).
+  vp.addMark(Label(25.0, 18.0, "∅16 ±0.2 45°", 2.8, Sheet.dark));
+  vp.addMark(VerticalLabel(12.0, 65.0, "AXIS-Y", 2.5, Sheet.dark));
+
+  // Sub-micron degenerate marks must be omitted cleanly so DxfReader never sees zero-length/radius curves.
+  vp.addMark(Line(10.0, 10.0, 10.0001, 10.0, Sheet.dark, 0.2));
+  vp.addMark(Circle(15.0, 15.0, 0.0001, Sheet.dark, 0.2));
+  vp.addMark(Arc(20.0, 20.0, 5.0, 10.0, 0.0002, Sheet.dark, 0.2));
+
+  sheet.views.push(vp);
+
+  // Annotations: associative dimension, ISO section cut, and circular detail viewport.
+  Expect.that(SheetAnnotations.appendAssocDim(sheet, new AssocDimSpec("ad1", "Main", 0.0, 0.0, 60.0, 0.0, 8.0)));
+  Expect.that(SheetAnnotations.appendSectionCut(sheet,
+    new SectionCutSpec("A", "Main", 0.0, 35.0, 60.0, 35.0, 0.0, 1.0)));
+  final detailVp = SheetAnnotations.buildDetailViewport(sheet,
+    new DetailCalloutSpec("DetA", "A", "Main", 45.0, 50.0, 14.0, 2.0));
+  Expect.that(detailVp != null);
+  if (detailVp != null) sheet.views.push(detailVp);
+
+  // Tally exact expected non-degenerate DXF entities across sheet and all viewports.
+  var expectedLines = 0;
+  var expectedCircles = 0;
+  var expectedArcs = 0;
+  var expectedTexts = 0;
+  function tally(marks:Array<Mark>, styles:Map<Int, MarkStyle>):Void {
+    for (i in 0...marks.length) {
+      final st = styles.get(i);
+      switch marks[i] {
+        case Line(x1, y1, x2, y2, _, _):
+          final dx = x2.roundTo(3) - x1.roundTo(3), dy = y2.roundTo(3) - y1.roundTo(3);
+          if (dx * dx + dy * dy > 1e-10) expectedLines++;
+        case Circle(_, _, r, _, stroke):
+          final hasFill = st?.fill != null && st?.fill != "";
+          if ((stroke > 0 || hasFill) && r.roundTo(3) > 0.0) expectedCircles++;
+        case Arc(_, _, r, _, sweepDeg, _, stroke):
+          if (stroke > 0 && r.roundTo(3) > 0.0) {
+            if (Math.abs(sweepDeg) >= 359.999) expectedCircles++;
+            else if (Math.abs(sweepDeg.roundTo(3)) > 1e-4) expectedArcs++;
+          }
+        case Box(_, _, w, bh, _, stroke):
+          if (stroke > 0 && w > 1e-5 && bh > 1e-5) expectedLines += 4;
+        case Polygon(pts, _, _):
+          if (pts.length >= 2) expectedLines += pts.length;
+        case Label(_, _, text, size, _) | VerticalLabel(_, _, text, size, _):
+          if (SheetDxf.toR12Ascii(text) != "" && size > 0.1) expectedTexts++;
+      }
+    }
+  }
+  tally(sheet.marks, sheet.markStyles);
+  for (v in sheet.views) tally(v.marks, v.markStyles);
+
+  Expect.equal(sheet.problem(), "");
+  final dxfText = SheetDxf.render(sheet).unwrap();
+  final doc = switch DxfReader.tryRead(dxfText) {
+    case Ok(parsed): parsed;
+    case Err(err): throw new Exception('DxfReader.tryRead failed: $err');
+  };
+
+  Expect.equal(doc.warnings.length, 0);
+  Expect.that(approx(doc.millimetresPerUnit, 1.0, 1e-6));
+  Expect.that(!doc.assumedUnits);
+
+  final lines = doc.curves.filter(c -> c.entity.startsWith("LINE:"));
+  final circles = doc.curves.filter(c -> c.entity.startsWith("CIRCLE:"));
+  final arcs = doc.curves.filter(c -> c.entity.startsWith("ARC:"));
+  Expect.equal(lines.length, expectedLines);
+  Expect.equal(circles.length, expectedCircles);
+  Expect.equal(arcs.length, expectedArcs);
+  Expect.equal(doc.labels.length, expectedTexts);
+
+  // Verify expected DXF layer names are all populated.
+  final curveLayers = [for (c in doc.curves) c.layer];
+  for (layer in ["VISIBLE", "HIDDEN", "CENTER", "SECTION", "DIMENSION"]) {
+    Expect.that(curveLayers.contains(layer), 'Expected DXF curve layer $layer');
+  }
+  Expect.that(doc.labels.all(l -> l.layer == "TEXT"));
+
+  function hasLine(layer:String, px1:Float, py1:Float, px2:Float, py2:Float):Bool {
+    final dy1 = h - py1, dy2 = h - py2;
+    return lines.exists(c -> {
+      if (c.layer != layer) return false;
+      final s = c.segment;
+      final fwd = approx(s.start.x, px1) && approx(s.start.y, dy1) && approx(s.end.x, px2) && approx(s.end.y, dy2);
+      final rev = approx(s.start.x, px2) && approx(s.start.y, dy2) && approx(s.end.x, px1) && approx(s.end.y, dy1);
+      return fwd || rev;
+    });
+  }
+
+  // Exact Y-flipped line coordinates and layers (vp origin at paper (20, 20)).
+  Expect.that(hasLine("VISIBLE", 30.0, 130.0, 90.0, 130.0), "solid visible line");
+  Expect.that(hasLine("HIDDEN", 30.0, 110.0, 90.0, 110.0), "dashed hidden line");
+  Expect.that(hasLine("CENTER", 40.0, 50.0, 120.0, 50.0), "section-cut line on CENTER");
+  Expect.that(hasLine("HIDDEN", 40.0, 45.0, 80.0, 45.0), "custom dashArray fallback on HIDDEN");
+
+  // Box edges at paper (95, 100) .. (115, 115) on VISIBLE.
+  Expect.that(hasLine("VISIBLE", 95.0, 100.0, 115.0, 100.0), "box top");
+  Expect.that(hasLine("VISIBLE", 115.0, 100.0, 115.0, 115.0), "box right");
+  Expect.that(hasLine("VISIBLE", 115.0, 115.0, 95.0, 115.0), "box bottom");
+  Expect.that(hasLine("VISIBLE", 95.0, 115.0, 95.0, 100.0), "box left");
+
+  // Polygon triangle edges on SECTION layer.
+  Expect.that(hasLine("SECTION", 95.0, 60.0, 115.0, 60.0), "polygon edge 0");
+  Expect.that(hasLine("SECTION", 115.0, 60.0, 105.0, 75.0), "polygon edge 1");
+  Expect.that(hasLine("SECTION", 105.0, 75.0, 95.0, 60.0), "polygon edge 2");
+
+  // Circles: exact Y-flipped centers, radii, and layers.
+  function hasCircle(layer:String, pcx:Float, pcy:Float, r:Float):Bool {
+    return circles.exists(c -> {
+      if (c.layer != layer) return false;
+      final ctr = c.segment.arcCenter();
+      return approx(ctr.x, pcx) && approx(ctr.y, h - pcy) && approx(c.segment.radius, r);
+    });
+  }
+  Expect.that(hasCircle("VISIBLE", 75.0, 80.0, 8.0), "stroked visible circle");
+  Expect.that(hasCircle("VISIBLE", 65.0, 75.0, 3.0), "filled + stroked roof-penetration circle");
+  Expect.that(hasCircle("DIMENSION", 55.0, 75.0, 1.2), "fill-only note-dot circle");
+  Expect.that(hasCircle("HIDDEN", 75.0, 80.0, 14.0), "detail callout ring on parent viewport");
+
+  // Arcs: verify center, radius, endpoints, and midpoint match paper geometry Y-flipped to < 1e-3 mm.
+  function verifyArc(layer:String, pcx:Float, pcy:Float, r:Float, startDeg:Float, sweepDeg:Float, label:String):Void {
+    final a0 = startDeg * Math.PI / 180.0;
+    final a1 = (startDeg + sweepDeg) * Math.PI / 180.0;
+    final am = (startDeg + sweepDeg * 0.5) * Math.PI / 180.0;
+    final sx = pcx + Math.cos(a0) * r, sy = h - (pcy + Math.sin(a0) * r);
+    final ex = pcx + Math.cos(a1) * r, ey = h - (pcy + Math.sin(a1) * r);
+    final mx = pcx + Math.cos(am) * r, my = h - (pcy + Math.sin(am) * r);
+    final matched = arcs.exists(c -> {
+      if (c.layer != layer) return false;
+      final seg = c.segment;
+      final ctr = seg.arcCenter();
+      if (!approx(ctr.x, pcx) || !approx(ctr.y, h - pcy) || !approx(seg.radius, r)) return false;
+      final mid = seg.point(0.5);
+      if (!approx(mid.x, mx) || !approx(mid.y, my)) return false;
+      final fwd = approx(seg.start.x, sx) && approx(seg.start.y, sy) && approx(seg.end.x, ex) && approx(seg.end.y, ey);
+      final rev = approx(seg.start.x, ex) && approx(seg.start.y, ey) && approx(seg.end.x, sx) && approx(seg.end.y, sy);
+      return fwd || rev;
+    });
+    Expect.that(matched, 'Arc round-trip mismatch for $label');
+  }
+  verifyArc("VISIBLE", 50.0, 85.0, 10.0, 0.0, 90.0, "+90 deg arc");
+  verifyArc("HIDDEN", 75.0, 45.0, 7.0, 0.0, -90.0, "-90 deg arc");
+  verifyArc("VISIBLE", 110.0, 45.0, 9.0, 30.0, 240.0, "+240 deg large arc");
+
+  // Labels: exact Y-flipped coordinates, R12 ASCII escapes, rotation, and annotation texts.
+  final symLabel = doc.labels.find(l -> l.text == "%%C16 %%P0.2 45%%D");
+  Expect.that(symLabel != null);
+  if (symLabel != null) {
+    Expect.that(approx(symLabel.position.x, 45.0) && approx(symLabel.position.y, h - 38.0));
+    Expect.that(approx(symLabel.height, 2.8) && approx(symLabel.angle, 0.0));
+  }
+  final vertLabel = doc.labels.find(l -> l.text == "AXIS-Y");
+  Expect.that(vertLabel != null);
+  if (vertLabel != null) {
+    Expect.that(approx(vertLabel.position.x, 32.0) && approx(vertLabel.position.y, h - 85.0));
+    Expect.that(approx(vertLabel.height, 2.5) && approx(vertLabel.angle, Math.PI * 0.5));
+  }
+  Expect.that(doc.labels.exists(l -> l.text == "60 mm"), "assoc dim text");
+  Expect.that(doc.labels.exists(l -> l.text == "Detail A"), "detail caption text");
+  Expect.that(doc.labels.count(l -> l.text == "A") >= 3, "section cut + detail callout A labels");
 }

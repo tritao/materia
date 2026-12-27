@@ -2,6 +2,7 @@ package drawingkit;
 
 import drawingkit.Sheet.Mark;
 import drawingkit.Sheet.MarkStyle;
+import drawingkit.dxf.DxfR12;
 import std.bytes.Bytes;
 import std.fs.Files;
 import std.text.StringBuilder;
@@ -28,104 +29,113 @@ class SheetDxf {
     final out = new StringBuilder();
     final h = sheet.height * 1.0;
 
-    pair(out, 0, "SECTION");
-    pair(out, 2, "HEADER");
-    pair(out, 9, "$ACADVER");
-    pair(out, 1, "AC1009");
-    pair(out, 9, "$INSUNITS");
-    pair(out, 70, "4"); // Millimetres
-    pair(out, 0, "ENDSEC");
+    DxfR12.pair(out, 0, "SECTION");
+    DxfR12.pair(out, 2, "HEADER");
+    DxfR12.pair(out, 9, "$ACADVER");
+    DxfR12.pair(out, 1, "AC1009");
+    DxfR12.pair(out, 9, "$INSUNITS");
+    DxfR12.pair(out, 70, "4"); // Millimetres
+    DxfR12.pair(out, 0, "ENDSEC");
 
     // Linetype & layer tables so hidden lines and centrelines render dashed in CAD viewers.
-    pair(out, 0, "SECTION");
-    pair(out, 2, "TABLES");
+    DxfR12.pair(out, 0, "SECTION");
+    DxfR12.pair(out, 2, "TABLES");
 
-    pair(out, 0, "TABLE");
-    pair(out, 2, "LTYPE");
-    pair(out, 70, "3");
-    ltype(out, "CONTINUOUS", "Solid line", 0, []);
-    ltype(out, "DASHED", "Hidden dashed line", 2, [1.5, -1.0]);
-    ltype(out, "CENTER", "Center chain line", 4, [4.0, -1.0, 0.8, -1.0]);
-    pair(out, 0, "ENDTAB");
+    DxfR12.pair(out, 0, "TABLE");
+    DxfR12.pair(out, 2, "LTYPE");
+    DxfR12.pair(out, 70, "3");
+    DxfR12.ltype(out, "CONTINUOUS", "Solid line", []);
+    DxfR12.ltype(out, "DASHED", "Hidden dashed line", [1.5, -1.0]);
+    DxfR12.ltype(out, "CENTER", "Center chain line", [4.0, -1.0, 0.8, -1.0]);
+    DxfR12.pair(out, 0, "ENDTAB");
 
-    pair(out, 0, "TABLE");
-    pair(out, 2, "LAYER");
-    pair(out, 70, "7");
-    layerDef(out, LAYER_VISIBLE, 7, "CONTINUOUS");
-    layerDef(out, LAYER_HIDDEN, 8, "DASHED");
-    layerDef(out, LAYER_CENTER, 4, "CENTER");
-    layerDef(out, LAYER_SECTION, 7, "CONTINUOUS");
-    layerDef(out, LAYER_HATCH, 8, "CONTINUOUS");
-    layerDef(out, LAYER_DIMENSION, 3, "CONTINUOUS");
-    layerDef(out, LAYER_TEXT, 7, "CONTINUOUS");
-    pair(out, 0, "ENDTAB");
+    DxfR12.pair(out, 0, "TABLE");
+    DxfR12.pair(out, 2, "LAYER");
+    DxfR12.pair(out, 70, "7");
+    DxfR12.layer(out, LAYER_VISIBLE, 7, "CONTINUOUS");
+    DxfR12.layer(out, LAYER_HIDDEN, 8, "DASHED");
+    DxfR12.layer(out, LAYER_CENTER, 4, "CENTER");
+    DxfR12.layer(out, LAYER_SECTION, 7, "CONTINUOUS");
+    DxfR12.layer(out, LAYER_HATCH, 8, "CONTINUOUS");
+    DxfR12.layer(out, LAYER_DIMENSION, 3, "CONTINUOUS");
+    DxfR12.layer(out, LAYER_TEXT, 7, "CONTINUOUS");
+    DxfR12.pair(out, 0, "ENDTAB");
 
-    pair(out, 0, "ENDSEC");
+    DxfR12.pair(out, 0, "ENDSEC");
 
-    pair(out, 0, "SECTION");
-    pair(out, 2, "ENTITIES");
+    DxfR12.pair(out, 0, "SECTION");
+    DxfR12.pair(out, 2, "ENTITIES");
 
     function emitLine(layer:String, x1:Float, y1:Float, x2:Float, y2:Float):Void {
-      final dx = x2 - x1, dy = y2 - y1;
+      if (!Math.isFinite(x1) || !Math.isFinite(y1) || !Math.isFinite(x2) || !Math.isFinite(y2)) return;
+      final rx1 = x1.roundTo(3), ry1 = (h - y1).roundTo(3);
+      final rx2 = x2.roundTo(3), ry2 = (h - y2).roundTo(3);
+      final dx = rx2 - rx1, dy = ry2 - ry1;
       if (dx * dx + dy * dy <= 1e-10) return;
-      pair(out, 0, "LINE");
-      pair(out, 8, layer);
-      num(out, 10, x1);
-      num(out, 20, h - y1);
-      num(out, 30, 0.0);
-      num(out, 11, x2);
-      num(out, 21, h - y2);
-      num(out, 31, 0.0);
+      DxfR12.pair(out, 0, "LINE");
+      DxfR12.pair(out, 8, layer);
+      DxfR12.rounded(out, 10, rx1);
+      DxfR12.rounded(out, 20, ry1);
+      DxfR12.rounded(out, 30, 0.0);
+      DxfR12.rounded(out, 11, rx2);
+      DxfR12.rounded(out, 21, ry2);
+      DxfR12.rounded(out, 31, 0.0);
     }
 
     function emitCircle(layer:String, cx:Float, cy:Float, r:Float):Void {
-      if (!Math.isFinite(r) || r <= 1e-6) return;
-      pair(out, 0, "CIRCLE");
-      pair(out, 8, layer);
-      num(out, 10, cx);
-      num(out, 20, h - cy);
-      num(out, 30, 0.0);
-      num(out, 40, r);
-    }
-
-    function normAngleDeg(deg:Float):Float {
-      var a = deg % 360.0;
-      if (a < 0.0) a += 360.0;
-      return a >= 360.0 ? 0.0 : a;
+      if (!Math.isFinite(cx) || !Math.isFinite(cy) || !Math.isFinite(r)) return;
+      final rr = r.roundTo(3);
+      if (rr <= 0.0) return;
+      DxfR12.pair(out, 0, "CIRCLE");
+      DxfR12.pair(out, 8, layer);
+      DxfR12.rounded(out, 10, cx);
+      DxfR12.rounded(out, 20, h - cy);
+      DxfR12.rounded(out, 30, 0.0);
+      DxfR12.rounded(out, 40, rr);
     }
 
     function emitArc(layer:String, cx:Float, cy:Float, r:Float, startDeg:Float, sweepDeg:Float):Void {
-      if (!Math.isFinite(r) || r <= 1e-5 || !Math.isFinite(startDeg) || !Math.isFinite(sweepDeg)) return;
+      if (!Math.isFinite(cx) || !Math.isFinite(cy) || !Math.isFinite(r)
+        || !Math.isFinite(startDeg) || !Math.isFinite(sweepDeg)) {
+        return;
+      }
+      final rr = r.roundTo(3);
+      if (rr <= 0.0) return;
       final absSweep = Math.abs(sweepDeg);
       if (absSweep >= 359.999) {
-        emitCircle(layer, cx, cy, r);
+        emitCircle(layer, cx, cy, rr);
         return;
       }
       if (absSweep <= 1e-4) return;
       // Paper angles: 0° = +X, 90° = +Y down; DXF Y-up angle phi = -paperAngle, always sweeping CCW.
-      final dxfStart = sweepDeg > 0.0 ? normAngleDeg(-(startDeg + sweepDeg)) : normAngleDeg(-startDeg);
-      final dxfEnd = sweepDeg > 0.0 ? normAngleDeg(-startDeg) : normAngleDeg(-(startDeg + sweepDeg));
-      pair(out, 0, "ARC");
-      pair(out, 8, layer);
-      num(out, 10, cx);
-      num(out, 20, h - cy);
-      num(out, 30, 0.0);
-      num(out, 40, r);
-      num(out, 50, dxfStart);
-      num(out, 51, dxfEnd);
+      final rawStart = sweepDeg > 0.0
+        ? DxfR12.normalizeDegrees(-(startDeg + sweepDeg)) : DxfR12.normalizeDegrees(-startDeg);
+      final rawEnd = sweepDeg > 0.0
+        ? DxfR12.normalizeDegrees(-startDeg) : DxfR12.normalizeDegrees(-(startDeg + sweepDeg));
+      final dxfStart = DxfR12.normalizeDegrees(rawStart.roundTo(3));
+      final dxfEnd = DxfR12.normalizeDegrees(rawEnd.roundTo(3));
+      if (Math.abs(dxfStart - dxfEnd) < 1e-6) return;
+      DxfR12.pair(out, 0, "ARC");
+      DxfR12.pair(out, 8, layer);
+      DxfR12.rounded(out, 10, cx);
+      DxfR12.rounded(out, 20, h - cy);
+      DxfR12.rounded(out, 30, 0.0);
+      DxfR12.rounded(out, 40, rr);
+      DxfR12.rounded(out, 50, dxfStart);
+      DxfR12.rounded(out, 51, dxfEnd);
     }
 
     function emitText(layer:String, x:Float, y:Float, size:Float, raw:String, rotationDeg:Float):Void {
       final ascii = toR12Ascii(raw);
-      if (ascii == "" || !Math.isFinite(size) || size <= 0.1) return;
-      pair(out, 0, "TEXT");
-      pair(out, 8, layer);
-      num(out, 10, x);
-      num(out, 20, h - y);
-      num(out, 30, 0.0);
-      num(out, 40, size);
-      if (Math.abs(rotationDeg) > 1e-3) num(out, 50, rotationDeg);
-      pair(out, 1, ascii);
+      if (ascii == "" || !Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(size) || size <= 0.1) return;
+      DxfR12.pair(out, 0, "TEXT");
+      DxfR12.pair(out, 8, layer);
+      DxfR12.rounded(out, 10, x);
+      DxfR12.rounded(out, 20, h - y);
+      DxfR12.rounded(out, 30, 0.0);
+      DxfR12.rounded(out, 40, size);
+      if (Math.abs(rotationDeg) > 1e-3) DxfR12.rounded(out, 50, rotationDeg);
+      DxfR12.pair(out, 1, ascii);
     }
 
     function emitMarks(marks:Array<Mark>, styles:Map<Int, MarkStyle>, ox:Float, oy:Float):Void {
@@ -167,8 +177,8 @@ class SheetDxf {
     emitMarks(sheet.marks, sheet.markStyles, 0.0, 0.0);
     for (view in sheet.views) emitMarks(view.marks, view.markStyles, view.x, view.y);
 
-    pair(out, 0, "ENDSEC");
-    pair(out, 0, "EOF");
+    DxfR12.pair(out, 0, "ENDSEC");
+    DxfR12.pair(out, 0, "EOF");
     return Ok(out.toString());
   }
 
@@ -224,38 +234,7 @@ class SheetDxf {
         | "callout-leader" | "detail-leader" | "balloon" | "gdt": LAYER_DIMENSION;
       case "callout-label" | "dimension-text" | "view-title" | "view-scale": LAYER_TEXT;
       case "door-swing" | "roof-penetration": LAYER_VISIBLE;
-      default: LAYER_VISIBLE;
+      default: style.dashArray != null && style.dashArray != "" ? LAYER_HIDDEN : LAYER_VISIBLE;
     };
-  }
-
-  static function ltype(out:StringBuilder, name:String, desc:String, count:Int, pattern:Array<Float>):Void {
-    pair(out, 0, "LTYPE");
-    pair(out, 2, name);
-    pair(out, 70, "0");
-    pair(out, 3, desc);
-    pair(out, 72, "65");
-    pair(out, 73, '$count');
-    var total = 0.0;
-    for (p in pattern) total += Math.abs(p);
-    num(out, 40, total);
-    for (p in pattern) num(out, 49, p);
-  }
-
-  static function layerDef(out:StringBuilder, name:String, color:Int, lineType:String):Void {
-    pair(out, 0, "LAYER");
-    pair(out, 2, name);
-    pair(out, 70, "0");
-    pair(out, 62, '$color');
-    pair(out, 6, lineType);
-  }
-
-  static function pair(out:StringBuilder, code:Int, value:String):Void {
-    out.append('$code\n$value\n');
-  }
-
-  static function num(out:StringBuilder, code:Int, value:Float):Void {
-    final rounded = value.roundTo(3);
-    final clean = Math.abs(rounded) < 1e-9 ? 0.0 : rounded;
-    pair(out, code, '$clean');
   }
 }
