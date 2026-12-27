@@ -14229,7 +14229,12 @@
       {
        "name": "kind",
        "kind": "var",
-       "signature": ":DocumentKind"
+       "signature": ":Null<DocumentKind>"
+      },
+      {
+       "name": "kindName",
+       "kind": "var",
+       "signature": ":String"
       },
       {
        "name": "label",
@@ -14256,6 +14261,13 @@
        "final": true
       },
       {
+       "name": "variants",
+       "kind": "var",
+       "signature": ":Array<ProjectVariant>",
+       "final": true,
+       "doc": "Declarative variants on a document project (or mirrored generator variants)."
+      },
+      {
        "name": "name",
        "kind": "var",
        "signature": ":String",
@@ -14266,6 +14278,18 @@
        "kind": "var",
        "signature": ":ProjectContent",
        "final": true
+      },
+      {
+       "name": "defaultVariant",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "resolveVariant",
+       "kind": "method",
+       "signature": "(?variantId:String):Result<ResolvedProjectVariant, String>",
+       "doc": "Resolve a declarative variant on a document project, returning its root document and attached\noverlay documents. When `variantId` is omitted, uses `defaultVariant` if declared, otherwise\nfalls back to the project's default `root` with no attachments."
       }
      ]
     },
@@ -14482,9 +14506,14 @@
      "file": "core/projectkit/authoring/src/ProjectModel.hx",
      "fields": [
       {
+       "name": "documents",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
        "name": "entrypoint",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":Null<String>"
       },
       {
        "name": "id",
@@ -14500,6 +14529,11 @@
        "name": "label",
        "kind": "var",
        "signature": ":String"
+      },
+      {
+       "name": "root",
+       "kind": "var",
+       "signature": ":Null<String>"
       },
       {
        "name": "summary",
@@ -14528,7 +14562,19 @@
       {
        "name": "entrypoint",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "root",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "documents",
+       "kind": "var",
+       "signature": ":Null<Array<String>>",
        "final": true
       },
       {
@@ -14546,7 +14592,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, label:String, entrypoint:String, kind:String = \"configuration\", summary:String)"
+       "signature": "(header:BlockHeader, label:String, entrypoint:Null<String>, root:Null<String>, documents:Null<Array<String>>, kind:String = \"configuration\", summary:String)"
       }
      ]
     },
@@ -14692,6 +14738,29 @@
        "signature": "(id:String, label:String, alias:String, componentId:String, version:String, sourceKind:ComponentSourceKind, variantId:Null<String>, pose:BlueprintPose, descriptor:ComponentDescriptor, authoredInputs:Map<String, AuthoredAssignment>, resolvedInputs:Map<String, Value>, hostInputs:Map<String, AuthoredAssignment>, resolvedHost:Map<String, Value>, interfaceState:InterfaceState, blueprint:Null<Blueprint>, hash:Null<String>, diagnostics:Array<ComponentDiagnostic>, hasExplicitPose:Bool = true)"
       }
      ]
+    },
+    {
+     "name": "ResolvedProjectVariant",
+     "kind": "typedef",
+     "file": "core/projectkit/authoring/src/ProjectModel.hx",
+     "fields": [
+      {
+       "name": "attachments",
+       "kind": "var",
+       "signature": ":Array<ProjectLink>"
+      },
+      {
+       "name": "root",
+       "kind": "var",
+       "signature": ":ProjectLink"
+      },
+      {
+       "name": "variant",
+       "kind": "var",
+       "signature": ":Null<ProjectVariant>"
+      }
+     ],
+     "doc": "Resolved declarative variant composition on a document project."
     },
     {
      "name": "SiblingLockfileCheck",

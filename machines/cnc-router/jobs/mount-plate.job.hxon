@@ -3,25 +3,13 @@ machiningJob "NEMA 23 Mount Plate Machining" {
   version = 1
   units = "mm"
 
-  machine {
-    tool_port = "tool_tip"
-    work_origin_port = "base"
-    spindle_occurrence = "spindle"
-  }
+  machine { tool_port = "tool_tip" work_origin_port = "base" spindle_occurrence = "spindle" }
 
-  axis "x" {
-    joint = "j_x_axis"
-    stage = "x_gantry"
-  }
+  axis "x" { joint = "j_x_axis" stage = "x_gantry" }
 
-  axis "y" {
-    stage = "y_left"
-  }
+  axis "y" { stage = "y_left" }
 
-  axis "z" {
-    joint = "j_z_axis"
-    stage = "z_axis"
-  }
+  axis "z" { joint = "j_z_axis" stage = "z_axis" }
 
   stock "6061-T6 Plate Blank" {
     material = "aluminum-6061-t6"
@@ -31,17 +19,9 @@ machiningJob "NEMA 23 Mount Plate Machining" {
     origin = [0mm, 0mm, 0mm]
   }
 
-  tool "6mm 3-Flute Carbide Endmill" #t1 {
-    diameter = 6mm
-    flutes = 3
-    rpm = 16000
-  }
+  tool "6mm 3-Flute Carbide Endmill" #t1 { diameter = 6mm flutes = 3 rpm = 16000 }
 
-  tool "5.5mm Carbide Drill" #t2 {
-    diameter = 5.5mm
-    flutes = 2
-    rpm = 10000
-  }
+  tool "5.5mm Carbide Drill" #t2 { diameter = 5.5mm flutes = 2 rpm = 10000 }
 
   operation "Top Face Mill" #op_face {
     kind = "facing"

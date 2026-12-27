@@ -1887,6 +1887,12 @@
        "doc": "True when `source` uses the ADR-006 `ComponentAssembly` grammar."
       },
       {
+       "name": "evaluateAssembly",
+       "kind": "method",
+       "signature": "(path:String, ?params:Array<BlueprintParamOverride>):Result<EvaluatedAssembly, CommandError>",
+       "doc": "Evaluate an ADR-006 `.assembly.hxon` file with optional `--param` overrides for attachment validation."
+      },
+      {
        "name": "parseCliParams",
        "kind": "method",
        "signature": "(rawParams:Array<String>):Result<Array<BlueprintParamOverride>, String>",
@@ -3086,6 +3092,88 @@
      ]
     },
     {
+     "name": "DocumentKindCheckResult",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/DocumentKindContribution.hx",
+     "doc": "Outcome of checking an open document standalone or validating it as an overlay attached to an assembly.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "valid",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "summary",
+       "kind": "var",
+       "signature": ":Null<JsonValue>",
+       "final": true
+      },
+      {
+       "name": "errors",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:String, valid:Bool, summary:Null<JsonValue>, errors:Array<String>)",
+       "doc": "Outcome of checking an open document standalone or validating it as an overlay attached to an assembly."
+      }
+     ]
+    },
+    {
+     "name": "DocumentKindContribution",
+     "kind": "interface",
+     "file": "core/componentkit/commands/src/DocumentKindContribution.hx",
+     "doc": "Unified headless contract for an open HXON document kind (e.g. `\"machining-job\"`, `\"site\"`,\n`\"device-layout\"`, `\"policy\"`). Contributed through `MateriaExtension.documentKinds()` and\ndiscovered uniformly by the CLI, project variant checks/inspection, and editor document openers\nwithout parallel hardcoded dispatch branches.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Canonical open document kind identifier matching `document { kind = \"...\" }` in `.project.hxon`."
+      },
+      {
+       "name": "matchesPath",
+       "kind": "method",
+       "signature": "(path:String):Bool",
+       "doc": "True when `path` uses a filename suffix owned by this document kind (e.g. `.job.hxon`)."
+      },
+      {
+       "name": "matchesRoot",
+       "kind": "method",
+       "signature": "(rootKind:String):Bool",
+       "doc": "True when an HXON document whose single root block is `rootKind` belongs to this document kind."
+      },
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "(path:Null<String>, source:String):Result<DocumentKindCheckResult, String>",
+       "doc": "Standalone headless validation of `source` (syntax, structure, and domain invariants)."
+      },
+      {
+       "name": "inspect",
+       "kind": "method",
+       "signature": "(path:Null<String>, source:String):Result<JsonValue, String>",
+       "doc": "Structured JSON inspection summary of `source`."
+      },
+      {
+       "name": "validateAttachment",
+       "kind": "method",
+       "signature": "(path:Null<String>, source:String, _assembly:EvaluatedAssembly):Result<DocumentKindCheckResult, String>",
+       "doc": "Validate this document as a project attachment bound to an evaluated ADR-006 root assembly\n(verifying referenced ports, occurrences, kinematic joints, and working envelope).\nDefaults to standalone `check` when no assembly-specific bindings apply."
+      }
+     ]
+    },
+    {
      "name": "ExtensionCapability",
      "kind": "interface",
      "file": "core/componentkit/commands/src/ExtensionCatalog.hx",
@@ -3146,6 +3234,24 @@
        "doc": "All domain-specific capabilities contributed across registered plugins."
       },
       {
+       "name": "documentKinds",
+       "kind": "method",
+       "signature": "():Array<DocumentKindContribution>",
+       "doc": "All open HXON document kinds contributed across registered plugins."
+      },
+      {
+       "name": "findDocumentKind",
+       "kind": "method",
+       "signature": "(kindOrPath:String):Null<DocumentKindContribution>",
+       "doc": "Find the first registered document kind matching `kindOrPath` (by kind ID or filename suffix)."
+      },
+      {
+       "name": "findDocumentKindForRoot",
+       "kind": "method",
+       "signature": "(rootKind:String):Null<DocumentKindContribution>",
+       "doc": "Find the first registered document kind matching an HXON root block kind (e.g. `\"machiningJob\"`)."
+      },
+      {
        "name": "registerBlueprints",
        "kind": "method",
        "signature": "(registry:ComponentRegistry):Result<Array<String>, String>",
@@ -3191,6 +3297,100 @@
      "doc": "Live document access passed to `MateriaExtension.sessionCommandDomains` when assembling an MCP session."
     },
     {
+     "name": "MachiningJobDocumentKind",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/MachiningJobExtension.hx",
+     "implements": [
+      "DocumentKindContribution"
+     ],
+     "doc": "`DocumentKindContribution` for `\"machining-job\"` (`*.job.hxon`, root block `machiningJob`).",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "kind",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Canonical open document kind identifier matching `document { kind = \"...\" }` in `.project.hxon`."
+      },
+      {
+       "name": "matchesPath",
+       "kind": "method",
+       "signature": "(path:String):Bool",
+       "doc": "True when `path` uses a filename suffix owned by this document kind (e.g. `.job.hxon`)."
+      },
+      {
+       "name": "matchesRoot",
+       "kind": "method",
+       "signature": "(rootKind:String):Bool",
+       "doc": "True when an HXON document whose single root block is `rootKind` belongs to this document kind."
+      },
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "(path:Null<String>, source:String):Result<DocumentKindCheckResult, String>",
+       "doc": "Standalone headless validation of `source` (syntax, structure, and domain invariants)."
+      },
+      {
+       "name": "inspect",
+       "kind": "method",
+       "signature": "(path:Null<String>, source:String):Result<JsonValue, String>",
+       "doc": "Structured JSON inspection summary of `source`."
+      },
+      {
+       "name": "validateAttachment",
+       "kind": "method",
+       "signature": "(path:Null<String>, source:String, assembly:EvaluatedAssembly):Result<DocumentKindCheckResult, String>",
+       "doc": "Validate this document as a project attachment bound to an evaluated ADR-006 root assembly\n(verifying referenced ports, occurrences, kinematic joints, and working envelope).\nDefaults to standalone `check` when no assembly-specific bindings apply."
+      }
+     ]
+    },
+    {
+     "name": "MachiningJobExtension",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/MachiningJobExtension.hx",
+     "implements": [
+      "MateriaExtension"
+     ],
+     "doc": "Built-in pure-data `MateriaExtension` for `\"machining-job\"` (`*.job.hxon`) overlay documents.\n\nParses cleanly via `std.document.Document.parse` with zero OCCT requirement and validates\ntarget port/occurrence/joint bindings and cutting-envelope travel limits against an evaluated\nADR-006 `EvaluatedAssembly`.",
+     "fields": [
+      {
+       "name": "EXTENSION_ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DOCUMENT_KIND",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Stable unique identifier for this extension (e.g. `\"cadkit.sheetmetal\"`, `\"framingkit.authoring\"`)."
+      },
+      {
+       "name": "documentKinds",
+       "kind": "method",
+       "signature": "():Array<DocumentKindContribution>",
+       "doc": "Optional open HXON document kinds and project attachment validators contributed by this extension."
+      }
+     ]
+    },
+    {
      "name": "MateriaExtension",
      "kind": "interface",
      "file": "core/componentkit/commands/src/ExtensionCatalog.hx",
@@ -3231,6 +3431,12 @@
        "kind": "method",
        "signature": "():Array<ExtensionCapability>",
        "doc": "Optional domain-specific capabilities contributed by this extension."
+      },
+      {
+       "name": "documentKinds",
+       "kind": "method",
+       "signature": "():Array<DocumentKindContribution>",
+       "doc": "Optional open HXON document kinds and project attachment validators contributed by this extension."
       }
      ]
     }
