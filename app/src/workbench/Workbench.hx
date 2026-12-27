@@ -16,6 +16,7 @@ import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;
 import app.ui.ViewportParameters;
 import app.workbench.WorkbenchDescriptor.WorkbenchDomain;
+import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.core.View;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
@@ -163,6 +164,12 @@ interface Workbench {
   /** Adds to, or reorders, the inspector rows of the selected object. */
   public function inspectorProperties(context:WorkbenchContext, selectedId:String,
       rows:Array<PropertyDescriptor>):Void {}
+
+  /** Optional full-panel inspector view taking over the Inspector dock when this workbench owns it. */
+  public function inspectorView(_host:WorkbenchHost, _context:BuildContext):Null<View> return null;
+
+  /** Optional domain sections appended below the generic selected-object properties in the Inspector dock. */
+  public function inspectorFooterSections(_host:WorkbenchHost):Array<{key:String, view:View}> return [];
 
   /** The dock panels this workbench declares so workspace layouts know them up front. */
   public function panelDescriptors():Array<DockPanelDescriptor> return [];

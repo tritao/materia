@@ -158,6 +158,7 @@ manufacturingkit = { path = "manufacturing/manufacturingkit" }
 "manufacturingkit.sheet" = { path = "manufacturing/manufacturingkit/sheet" }
 manufacturingkit-testing = { path = "manufacturing/manufacturingkit/tests/support" }
 materia-automation = { path = "robotics/automationkit" }
+materia-extensions = { path = "tools/extensions" }
 materia-mcp = { path = "tools/mcp" }
 materia-sourcing = { path = "tools/suppliers" }
 materialkit = { path = "core/materialkit" }
@@ -234,8 +235,8 @@ layers = [
   ["bimkit.geometry", "componentkit.commands", "deliverykit", "robotkit-autonomy", "robotkit-recording", "materia-sourcing", "machinekit-component", "machinekit-pendant-native", "machinekit-standard", "machinekit-fluid", "machinekit-power", "machinekit-transmission", "machinekit-design", "machinekit-drive", "machinekit-sizing", "machinekit-control", "machinekit-foam", "machinekit-hydraulic", "machinekit-pneumatic", "machinekit-printing", "machinekit-routing", "machinekit-vision"],
   # L6: AEC export, Robotics runtime/sim & MachineKit assembly core
   ["archkit-ifc", "deliverykit.commands", "robotkit-sim", "motionkit-robot", "materia-automation", "machinekit", "machinekit-structural"],
-  # L7: Process skills, robot umbrella & MachineKit assembly-backed domain subsystems
-  ["manufacturing/machinekit/*", "robotkit", "robotkit-inference", "processkit", "processkit.foam", "processkit.modbus", "processkit.pressbrake", "processkit.screwdriving", "humankit-facility"],
+  # L7: Process skills, robot umbrella, extension bundle & MachineKit assembly-backed domain subsystems
+  ["manufacturing/machinekit/*", "materia-extensions", "robotkit", "robotkit-inference", "processkit", "processkit.foam", "processkit.modbus", "processkit.pressbrake", "processkit.screwdriving", "humankit-facility"],
   # L8: Session & CAD bridges
   ["processkit-session", "cadbridge", "cadbridge-process", "machinekit-motion"],
   # L9: Cell/motion/human simulation integration

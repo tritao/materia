@@ -60,8 +60,11 @@ private typedef ComposedSheet = {
  */
 class BlueprintCommandHandler implements BlueprintCommandService {
   static inline final DEFAULT_SWEEP_SAMPLES:Int = 5;
+  final catalog:ExtensionCatalog;
 
-  public function new() {}
+  public function new(?catalog:ExtensionCatalog) {
+    this.catalog = catalog ?? ExtensionCatalog.builtin();
+  }
 
   /** True when the `.assembly.hxon` file at `path` uses the ADR-006 `ComponentAssembly` grammar. */
   public static function isBlueprintAssemblyFile(path:String):Bool {
@@ -432,7 +435,7 @@ class BlueprintCommandHandler implements BlueprintCommandService {
 
   // ---- Loading, Registry Discovery & Parameter Overrides ----
 
-  static function loadAssembly(path:Null<String>, source:Null<String>, sourcePath:Null<String>,
+  function loadAssembly(path:Null<String>, source:Null<String>, sourcePath:Null<String>,
       params:Null<Array<BlueprintParamOverride>>):Result<LoadedBlueprint, CommandError> {
     if (path == null && source == null) {
       return Err(CommandError("missing_input", 'Provide either "path" or "source"'));
@@ -476,9 +479,9 @@ class BlueprintCommandHandler implements BlueprintCommandService {
     });
   }
 
-  static function buildRegistry(resolvedPath:Null<String>, source:String):Result<ComponentRegistry, String> {
+  function buildRegistry(resolvedPath:Null<String>, source:String):Result<ComponentRegistry, String> {
     final registry = new ComponentRegistry();
-    _ = try BuiltinBlueprints.registerAll(registry);
+    _ = try catalog.registerBlueprints(registry);
     if (resolvedPath != null && resolvedPath.trim() != "") {
       final parent = Path.of(resolvedPath).parent();
       if (parent != null) {

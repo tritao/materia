@@ -7,6 +7,7 @@ import app.ui.ViewportParameters;
 import app.workbench.Workbench.WorkbenchContext;
 import app.workbench.Workbench.WorkbenchHost;
 import app.workbench.WorkbenchDescriptor.WorkbenchDomain;
+import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.core.View;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
@@ -63,6 +64,20 @@ class WorkbenchRegistry {
       rows:Array<PropertyDescriptor>):Void {
     for (w in forDomain(context.documentDomain)) w.inspectorProperties(context, selectedId, rows);
   }
+
+  /** Returns the first workbench-owned full-panel inspector view, or null to use the generic inspector. */
+  public function findInspectorView(host:WorkbenchHost, context:BuildContext):Null<View> {
+    for (w in workbenches) {
+      if (!w.active()) continue;
+      final view = w.inspectorView(host, context);
+      if (view != null) return view;
+    }
+    return null;
+  }
+
+  /** Collects optional domain sections appended below the generic selected-object properties. */
+  public function collectInspectorFooterSections(host:WorkbenchHost):Array<{key:String, view:View}>
+    return [for (w in workbenches) if (w.active()) for (section in w.inspectorFooterSections(host)) section];
 
   /** Registers every workbench's declared dock panel descriptors on `workspace`. */
   public function registerPanelDescriptors(workspace:DockWorkspaceModel):Void {

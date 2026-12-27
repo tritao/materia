@@ -1,16 +1,11 @@
 package componentkit.commands;
 
-import archkit.AecComponentRegistry;
 import archkit.BuildingExtension;
 import archkit.FramingExtension;
 import archkit.Plan;
-import cabinetrykit.KitchenCabinetBlueprint;
 import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.PartHxonExtension;
-import cadkit.sheetmetal.SheetHxon;
 import componentkit.ComponentRegistry;
-import framingkit.authoring.FramingAuthoring;
-import machinekit.blueprints.MachineKitBlueprints;
 import std.document.ImportResolver;
 import std.rpc.ServiceDispatch.ServiceMethodInfo;
 
@@ -20,13 +15,18 @@ typedef ExtensionCommandDomain = {
   final build:() -> Array<ServiceMethodInfo>;
 }
 
+/** Live document access passed to `MateriaExtension.sessionCommandDomains` when assembling an MCP session. */
+typedef ExtensionSessionAccess = {
+  final currentPartHxon:() -> Null<DocumentHxon>;
+}
+
 /**
  * Headless extension contract implemented by built-in domain kits and future external plugins
  * to register HXON part extensions, building extensions, blueprint descriptors, and MCP command
  * domains in one place.
  */
 interface MateriaExtension {
-  /** Stable unique identifier for this extension (e.g. `"cadkit.sheetmetal"`, `"framingkit"`). */
+  /** Stable unique identifier for this extension (e.g. `"cadkit.sheetmetal"`, `"framingkit.authoring"`). */
   function id():String;
 
   /** Parametric `.part.hxon` block extensions contributed by this extension. */
@@ -38,8 +38,11 @@ interface MateriaExtension {
   /** Register blueprint component descriptors contributed by this extension into `registry`. */
   function registerBlueprints(_registry:ComponentRegistry):Result<Void, String> return Ok();
 
-  /** Optional MCP / JSON-RPC command domains contributed by this extension. */
+  /** Optional stateless MCP / JSON-RPC command domains contributed by this extension. */
   function commandDomains():Array<ExtensionCommandDomain> return [];
+
+  /** Optional session-bound MCP / JSON-RPC command domains contributed by this extension. */
+  function sessionCommandDomains(_access:ExtensionSessionAccess):Array<ExtensionCommandDomain> return [];
 }
 
 /**
@@ -50,23 +53,12 @@ class ExtensionCatalog {
   final extensions:Array<MateriaExtension> = [];
   final byId = new Map<String, MateriaExtension>();
 
-  static final sharedBuiltin:ExtensionCatalog = createBuiltin();
+  static final sharedBuiltin:ExtensionCatalog = new ExtensionCatalog();
 
   public function new() {}
 
-  /** Shared default catalog with all built-in Materia domain extensions registered. */
+  /** Shared process-wide catalog populated by the application or CLI composition root. */
   public static function builtin():ExtensionCatalog return sharedBuiltin;
-
-  /** Create a fresh catalog pre-populated with Materia's built-in domain extensions. */
-  public static function createBuiltin():ExtensionCatalog {
-    final catalog = new ExtensionCatalog();
-    catalog.register(new SheetMetalExtension());
-    catalog.register(new FramingExtensionPlugin());
-    catalog.register(new MechanicalBlueprintsExtension());
-    catalog.register(new AecBlueprintsExtension());
-    catalog.register(new CabinetryBlueprintsExtension());
-    return catalog;
-  }
 
   /** Register `extension` if its `id()` is not already present; returns true when newly added. */
   public function register(extension:MateriaExtension):Bool {
@@ -106,11 +98,20 @@ class ExtensionCatalog {
     return null;
   }
 
-  /** All contributed MCP / JSON-RPC command domains across registered plugins. */
+  /** All stateless MCP / JSON-RPC command domains across registered plugins. */
   public function commandDomains():Array<ExtensionCommandDomain> {
     final out:Array<ExtensionCommandDomain> = [];
     for (ext in extensions) {
       for (domain in ext.commandDomains()) out.push(domain);
+    }
+    return out;
+  }
+
+  /** All session-bound MCP / JSON-RPC command domains across registered plugins. */
+  public function sessionCommandDomains(access:ExtensionSessionAccess):Array<ExtensionCommandDomain> {
+    final out:Array<ExtensionCommandDomain> = [];
+    for (ext in extensions) {
+      for (domain in ext.sessionCommandDomains(access)) out.push(domain);
     }
     return out;
   }
@@ -135,60 +136,4 @@ class ExtensionCatalog {
   public function loadPlanWithImports(source:String, escaping resolveImport:ImportResolver,
       sourcePath:String = ""):Result<Plan, String>
     return Plan.loadWithImports(source, resolveImport, sourcePath, framingExtension(), buildingExtensions());
-}
-
-private class SheetMetalExtension implements MateriaExtension {
-  public function new() {}
-
-  public function id():String return "cadkit.sheetmetal";
-
-  public function partExtensions():Array<PartHxonExtension> return SheetHxon.extensions();
-}
-
-private class FramingExtensionPlugin implements MateriaExtension {
-  public function new() {}
-
-  public function id():String return "framingkit.authoring";
-
-  public function buildingExtensions():Array<BuildingExtension> return FramingAuthoring.extensions();
-}
-
-private class MechanicalBlueprintsExtension implements MateriaExtension {
-  public function new() {}
-
-  public function id():String return "machinekit.blueprints";
-
-  public function registerBlueprints(registry:ComponentRegistry):Result<Void, String> {
-    _ = try MachineKitBlueprints.registerAll(registry);
-    return Ok();
-  }
-}
-
-private class AecBlueprintsExtension implements MateriaExtension {
-  public function new() {}
-
-  public function id():String return "archkit.blueprints";
-
-  public function registerBlueprints(registry:ComponentRegistry):Result<Void, String> {
-    for (descriptor in AecComponentRegistry.descriptors()) {
-      if (!registry.has(descriptor.id, descriptor.version)) {
-        _ = try registry.register(descriptor);
-      }
-    }
-    return Ok();
-  }
-}
-
-private class CabinetryBlueprintsExtension implements MateriaExtension {
-  public function new() {}
-
-  public function id():String return "cabinetrykit.blueprints";
-
-  public function registerBlueprints(registry:ComponentRegistry):Result<Void, String> {
-    final cabinet = KitchenCabinetBlueprint.descriptor();
-    if (!registry.has(cabinet.id, cabinet.version)) {
-      _ = try registry.register(cabinet);
-    }
-    return Ok();
-  }
 }

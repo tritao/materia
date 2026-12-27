@@ -37,7 +37,7 @@ class SimulationWorkbench {
       ], [
         Cad,
         Assembly
-      ]), SimulationCommands.register, [HumanWorkerKind.KIND], [
+      ]), SimulationCommands.register, [new HumanWorkerKind()], [
         new RobotMotionSessionProvider(),
         new SimulatedToolsSessionProvider(),
         new MissionSessionProvider(),

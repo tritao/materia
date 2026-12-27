@@ -3,10 +3,10 @@ package app.workbench;
 import app.Main.ReferenceEditorApp;
 import app.editor.commands.MachiningCommands;
 import app.editor.machine.HobberScenePanel;
+import app.editor.machine.StockSimulationKind;
 import app.simulation.CncSessionProvider;
 import app.simulation.PrintSessionProvider;
 import app.simulation.SheetStockSessionProvider;
-import app.simulation.StockSimulationSession;
 import app.simulation.WireCutSessionProvider;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
@@ -40,7 +40,7 @@ class CncWorkbench {
       ], [
         Cad,
         Assembly
-      ]), MachiningCommands.register, [StockSimulationSession.KIND], [
+      ]), MachiningCommands.register, [new StockSimulationKind()], [
         new SheetStockSessionProvider(),
         new CncSessionProvider(),
         new PressBrakeSessionProvider(),

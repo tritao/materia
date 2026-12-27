@@ -27,8 +27,8 @@ import cadkit.scene.PartSketch;
 import cadkit.sheetmetal.SheetHxon;
 import cadkit.sketch.FaceWorkplane;
 import cadkit.sketch.edit.DimensionInput;
-import componentkit.commands.ExtensionCatalog;
 import haxeon.ui.editing.EditorDocument;
+import materia.extensions.MateriaExtensions;
 import nativekit.scene.GeometryData;
 import projectkit.scene.SceneObjectData;
 import std.async.Scheduler;
@@ -247,7 +247,7 @@ class HxonPartProject implements std.Observable {
       case Ok(value): value;
       case Err(reason):
         if (failed == null) throw new Exception(reason);
-        recovery = HxonReferenceRepair.broken(source, ExtensionCatalog.builtin().partExtensions());
+        recovery = HxonReferenceRepair.broken(source, MateriaExtensions.builtin().partExtensions());
         if (recovery.find(target -> target.owner == failed) == null) throw new Exception(reason);
         openSupport(source, recovery);
     };
@@ -266,7 +266,7 @@ class HxonPartProject implements std.Observable {
 
   static function openSupport(source:String, issues:Array<HxonPickTarget>):HxonDocumentSession {
     final support = switch HxonReferenceRepair.preview(source, issues[0].producer,
-      ExtensionCatalog.builtin().partExtensions()) {
+      MateriaExtensions.builtin().partExtensions()) {
         case Ok(part): part;
         case Err(reason): throw new Exception('Could not open the part before ${issues[0].producer}: $reason');
       };
@@ -465,7 +465,7 @@ class HxonPartProject implements std.Observable {
     final target = referenceTargets().find(t -> t.id == id);
     if (target == null) return false;
     final repair = switch HxonReferenceRepair.open(failedSource ?? current.source, target.owner, id,
-      ExtensionCatalog.builtin().partExtensions()) {
+      MateriaExtensions.builtin().partExtensions()) {
         case Ok(value): value;
         case Err(reason): report(reason);
           return false;
@@ -518,7 +518,7 @@ class HxonPartProject implements std.Observable {
 
   function rememberFailure(source:String):Void {
     failedSource = source;
-    brokenPicks = HxonReferenceRepair.broken(source, ExtensionCatalog.builtin().partExtensions());
+    brokenPicks = HxonReferenceRepair.broken(source, MateriaExtensions.builtin().partExtensions());
   }
 
   function clearFailure():Void {
@@ -944,7 +944,7 @@ class HxonPartProject implements std.Observable {
       final replacement = draft.replacement;
       if (failedStep != null && replacement == null) rememberFailure(source);
       if (replacement != null) {
-        final remaining = HxonReferenceRepair.broken(source, ExtensionCatalog.builtin().partExtensions());
+        final remaining = HxonReferenceRepair.broken(source, MateriaExtensions.builtin().partExtensions());
         if (remaining.find(t -> t.owner == failedStep) != null
           && remaining.find(t -> t.id == replacement.repair.target.id) == null) {
           // Other picks on this same feature can still prevent even a partial preview.
@@ -963,7 +963,7 @@ class HxonPartProject implements std.Observable {
   }
 
   function showRepairedFeature(source:String, id:String):Bool {
-    final part = switch HxonReferenceRepair.preview(source, id, ExtensionCatalog.builtin().partExtensions()) {
+    final part = switch HxonReferenceRepair.preview(source, id, MateriaExtensions.builtin().partExtensions()) {
       case Ok(value): value;
       case Err(_): return false;
     };

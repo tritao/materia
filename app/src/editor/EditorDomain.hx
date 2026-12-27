@@ -5,6 +5,9 @@ import app.project.ProjectDocumentSession;
 import app.project.SceneFileDialogs;
 import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;
+import app.workbench.Workbench.WorkbenchHost;
+import haxeon.ui.core.BuildContext;
+import haxeon.ui.core.View;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.docking.DockWorkspaceModel;
 
@@ -41,4 +44,5 @@ interface EditorDomain {
   public function showPanel(workspace:DockWorkspaceModel, session:ProjectDocumentSession, id:String):Bool;
   public function projectSections(session:ProjectDocumentSession,
       openPanel:(String) -> Void):Null<Array<ProjectBrowserSection>>;
+  public function inspectorView(_host:WorkbenchHost, _context:BuildContext):Null<View> return null;
 }

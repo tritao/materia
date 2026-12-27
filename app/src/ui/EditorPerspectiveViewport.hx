@@ -860,9 +860,6 @@ class EditorPerspectiveViewport implements View implements Observable implements
         geometry.height);
     }
     sketchOverlay.paint(canvas, geometry.width, geometry.height, gridVisible, sketchPointerX, sketchPointerY);
-    final sheetOverlay = simulationActive ? null : SceneCadFeatures.activeSheetFlatOverlay(scene);
-    if (sheetOverlay != null)
-      overlays.paintSheetBends(canvas, sheetOverlay.item, sheetOverlay.flat, geometry.width, geometry.height);
     if (orbiting()) overlays.paintOrbitPivot(canvas, orbitPivot, geometry.width, geometry.height);
   }
 

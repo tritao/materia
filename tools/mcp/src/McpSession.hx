@@ -10,19 +10,17 @@ import cadkit.commands.CadDrawingSourceProvider;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentHxon;
 import cadkit.sheetmetal.SheetCommandHandler;
-import cadkit.sheetmetal.SheetCommandService.sheetCommands;
 import cnckit.commands.CncCommandHandler;
 import cnckit.commands.CncCommandService.cncCommands;
 import componentkit.commands.BlueprintCommandHandler;
 import componentkit.commands.BlueprintCommandService.blueprintCommands;
 import componentkit.commands.ExtensionCatalog;
-import deliverykit.commands.AecCommandHandler;
-import deliverykit.commands.AecCommandService.aecCommands;
 import haxeon.mcp.CommandError;
 import haxeon.mcp.CommandRegistry;
 import haxeon.mcp.McpProtocol;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
+import materia.extensions.MateriaExtensions;
 import materia.project.HxonInput;
 import nativekit.sim.commands.SimulationCommandHandler;
 import nativekit.sim.commands.SimulationCommandService.simulationCommands;
@@ -54,7 +52,7 @@ class McpSession implements std.Disposable {
   /** Cuts the open CNC program, and compares with the open part. */
   public final stock:StockCommandHandler;
   public final simulation = new SimulationCommandHandler();
-  public final blueprint = new BlueprintCommandHandler();
+  public final blueprint:BlueprintCommandHandler;
   public final drawing:DrawingCommandHandler;
 
   public final catalog:ExtensionCatalog;
@@ -66,7 +64,8 @@ class McpSession implements std.Disposable {
    */
   public function new(?project:ProjectDocument, ?part:Document, ?plan:Plan, ?variant:DocumentVariant,
       ?projectVariant:DocumentVariant, ?hxonPart:DocumentHxon, ?catalog:ExtensionCatalog) {
-    this.catalog = catalog ?? ExtensionCatalog.builtin();
+    this.catalog = catalog ?? MateriaExtensions.builtin();
+    blueprint = new BlueprintCommandHandler(this.catalog);
     cad = new CadCommandHandler(part, hxonPart, this.catalog.partExtensions());
     sheet = new SheetCommandHandler(() -> cad.hxonDocument);
     arch = new ArchCommandHandler(plan, variant == null ? null : new VariantFiles(variant).text,
@@ -78,14 +77,15 @@ class McpSession implements std.Disposable {
     drawing = new DrawingCommandHandler(new CadDrawingSourceProvider(cad, this.project));
     registerDomain("project", () -> projectCommands(this.project));
     registerDomain("arch", () -> archCommands(arch));
-    registerDomain("aec", () -> aecCommands(new AecCommandHandler()));
     registerDomain("blueprint", () -> blueprintCommands(blueprint));
-    registerDomain("cad", () -> cadCommands(cad).concat(sheetCommands(sheet)).concat(drawingCommands(drawing)));
+    registerDomain("cad", () -> cadCommands(cad).concat(drawingCommands(drawing)));
     registerDomain("assembly", () -> assemblyCommands(assembly));
     registerDomain("cnc", () -> cncCommands(cnc));
     registerDomain("stock", () -> stockCommands(stock));
     registerDomain("simulation", () -> simulationCommands(simulation));
     for (extra in this.catalog.commandDomains()) registerDomain(extra.name, extra.build);
+    for (extra in this.catalog.sessionCommandDomains({currentPartHxon: () -> cad.hxonDocument}))
+      registerDomain(extra.name, extra.build);
   }
 
   /** Register a command domain contributor (built-in kit or external plugin) exposed through `protocol`. */

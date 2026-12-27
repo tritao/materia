@@ -6,7 +6,7 @@ import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.DocumentHxonSchema.HxonPart;
 import cadkit.parametric.ParameterKind;
 import cadkit.sketch.edit.DimensionInput;
-import componentkit.commands.ExtensionCatalog;
+import materia.extensions.MateriaExtensions;
 import materia.hxon.AssemblyContract;
 import materia.hxon.AssemblyHxon;
 import materia.hxon.AssemblyHxonSchema.HxonAssembly;
@@ -291,7 +291,8 @@ class HxonDocumentSession implements std.Disposable {
   /** Open a `.part.hxon` parametric CAD document from source text. */
   public static function openPart(source:String, ?path:String,
       ?onFailure:(String) -> Void):Result<HxonDocumentSession, String> {
-    final initial = try DocumentHxon.parse(source, onFailure:, extensions: ExtensionCatalog.builtin().partExtensions());
+    final initial = try DocumentHxon.parse(source, onFailure:,
+      extensions: MateriaExtensions.builtin().partExtensions());
     return Ok(adoptPart(initial, path));
   }
 
@@ -315,7 +316,7 @@ class HxonDocumentSession implements std.Disposable {
       final staged = state.staged;
       if (staged != null && staged.hxon == candidate) return Ok();
       state.clearStaged();
-      state.staged = try DocumentHxon.fromHxonDocument(candidate, ExtensionCatalog.builtin().partExtensions());
+      state.staged = try DocumentHxon.fromHxonDocument(candidate, MateriaExtensions.builtin().partExtensions());
       return Ok();
     },
       onChange: (_: HxonDocument<HxonPart>, next: HxonDocument<HxonPart>, _: Bool) -> {
@@ -327,7 +328,7 @@ class HxonDocumentSession implements std.Disposable {
         return;
       }
       state.clearStaged();
-      if (DocumentHxon.fromHxonDocument(next, ExtensionCatalog.builtin().partExtensions()) is Ok(compiled)) {
+      if (DocumentHxon.fromHxonDocument(next, MateriaExtensions.builtin().partExtensions()) is Ok(compiled)) {
         state.adopt(compiled);
       }
     },

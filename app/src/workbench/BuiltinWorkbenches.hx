@@ -1,6 +1,7 @@
 package app.workbench;
 
 import app.bim.ArchitectureWorkbench;
+import app.editor.ObjectKindProvider;
 
 /**
  * Composes the workbenches each document ships with (same on desktop and browser), plus any
@@ -42,6 +43,10 @@ class BuiltinWorkbenches {
     registerDefaults(registry);
     return registry;
   }
+
+  /** Object kinds contributed by the built-in workbenches (used to prime `ObjectKindRegistry`). */
+  public static function defaultObjectKindProviders():Array<ObjectKindProvider>
+    return standard().collectObjectKindProviders();
 
   /** New instances of the workbenches each building document has. */
   public static function architecture():Array<ArchitectureWorkbench> {

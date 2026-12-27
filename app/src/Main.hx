@@ -197,6 +197,8 @@ class EditorSession {
 @:allow(app.ui.EditorSessionManager)
 @:allow(app.MachineTendingProjectTests)
 @:allow(app.MachiningProjectTests)
+@:allow(app.editor.bim.ArchitectureDomain)
+@:allow(app.editor.blueprint.BlueprintDomain)
 @:allow(app.editor.chrome.EditorChrome)
 @:allow(app.editor.commands.EditorDocumentCommands)
 @:allow(app.editor.chrome.EditorMenus)
@@ -210,12 +212,14 @@ class EditorSession {
 @:allow(app.editor.InspectorPanel)
 @:allow(app.editor.machine.MachineControlPanel)
 @:allow(app.editor.ObservableInspectorHeading)
+@:allow(app.editor.RecipeDomain)
 @:allow(app.editor.commands.SceneObjectCommands)
 @:allow(app.editor.commands.SceneViewCommands)
 @:allow(app.editor.machine.SensorPanel)
 @:allow(app.editor.cad.SheetWorkflowPanel)
 @:allow(app.editor.sketch.SketchPanel)
 @:allow(app.editor.chrome.StartPanel)
+@:allow(app.workbench.CadWorkbench)
 @:allow(tests.DepthCapture)
 @:allow(tests.DesignHostTests)
 @:allow(tests.DesignProjectTests)
@@ -1634,7 +1638,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     return EditorSessionManager.consolePanel(this, context);
 
   @:allow(app.editor.ObservableInspectorHeading) @:allow(app.editor.InspectorPanel) @:allow(app.editor
-    .machine.MachineControlPanel) function sectionHeading(label:String,
+    .machine.MachineControlPanel) @:allow(app.editor.RecipeDomain) @:allow(app.workbench.CadWorkbench) function sectionHeading(label:String,
       ?style:LayoutStyle):Text {
     return new Text(label, style, appearance.theme.tokens.textSecondary,
       TextStyleOverride.text(Length.px(11.0), Length.px(0.8)));
@@ -1948,7 +1952,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
 
   @:allow(app.editor.machine.SensorPanel) @:allow(app.editor.InspectorPanel) @:allow(app.editor
-    .cad.SheetWorkflowPanel) static function fillStyle():LayoutStyle {
+    .cad.SheetWorkflowPanel) @:allow(app.workbench.CadWorkbench) static function fillStyle():LayoutStyle {
     var style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     return style;
   }

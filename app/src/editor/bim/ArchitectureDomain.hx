@@ -1,8 +1,10 @@
 package app.editor.bim;
 
+import app.Main.ReferenceEditorApp;
 import app.bim.ArchKitPanel;
 import app.bim.ArchitectureHandles;
 import app.bim.ArchitectureSession;
+import app.bim.SheetInspector;
 import app.editor.chrome.ProjectBrowserPanel.ProjectBrowserItem;
 import app.editor.chrome.ProjectBrowserPanel.ProjectBrowserSection;
 import app.project.ProjectDocumentSession;
@@ -10,6 +12,9 @@ import app.project.SceneFileDialogs;
 import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;
 import app.ui.EditorWorkspaceLayout;
+import app.workbench.Workbench.WorkbenchHost;
+import haxeon.ui.core.BuildContext;
+import haxeon.ui.core.View;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.docking.DockWorkspaceModel;
@@ -270,5 +275,20 @@ class ArchitectureDomain implements EditorDomain {
       {id: "sec-lib", title: "LIBRARY", items: libItems},
       {id: "sec-source", title: "SOURCE", items: sourceItems}
     ]);
+  }
+
+  public function inspectorView(host:WorkbenchHost, context:BuildContext):Null<View> {
+    if (!(host is ReferenceEditorApp)) return null;
+    final architecture = host.session.architecture;
+    if (architecture != null && architecture.tool == "Sheet") return SheetInspector.build(architecture, host.files);
+    if (architecture != null) {
+      return ArchKitPanel.build(host.session, false, () -> host.showDrawingPanel("hxon-source"),
+        host.files, context.theme.tokens);
+    }
+    final openSite = host.session.site;
+    if (openSite != null) {
+      return AecDeliveryPanel.build(openSite.delivery, null, context.theme.tokens, host.session.path);
+    }
+    return null;
   }
 }

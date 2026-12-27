@@ -1,16 +1,22 @@
 package app.editor.blueprint;
 
+import app.Main.ReferenceEditorApp;
+import app.blueprint.BlueprintAssemblyExporter.BlueprintExportKind;
 import app.blueprint.BlueprintAssemblySession;
 import app.blueprint.BlueprintScene;
 import app.blueprint.BlueprintViewportHandles;
 import app.editor.SceneHierarchyProvider.SceneHierarchyGroup;
 import app.editor.SceneHierarchyProvider.SceneHierarchySnapshot;
 import app.editor.chrome.ProjectBrowserPanel.ProjectBrowserSection;
+import app.editor.commands.AssemblyCommands;
 import app.project.ProjectDocumentSession;
 import app.project.SceneFileDialogs;
 import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;
 import app.ui.EditorWorkspaceLayout;
+import app.workbench.Workbench.WorkbenchHost;
+import haxeon.ui.core.BuildContext;
+import haxeon.ui.core.View;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.docking.DockWorkspaceModel;
 import haxeon.ui.icons.IconName;
@@ -67,6 +73,23 @@ class BlueprintDomain implements EditorDomain {
   }
   public function projectSections(session:ProjectDocumentSession,
       openPanel:(String) -> Void):Null<Array<ProjectBrowserSection>> return null;
+
+  public function inspectorView(host:WorkbenchHost, context:BuildContext):Null<View> {
+    if (!(host is ReferenceEditorApp)) return null;
+    final blueprint = host.session.blueprintAssembly;
+    if (blueprint == null) return null;
+    final groupKey = host.treeModel.selectionKey();
+    final enabled = !host.documents.blocked() && !host.simulation.isActive();
+    final targetId = host.session.selectedBlueprintTarget() ?? BlueprintScene.targetId(blueprint, groupKey);
+    final onRetry = () -> {
+      _ = host.session.retryBlueprintRegistry();
+    };
+    final onExport = (kind:BlueprintExportKind) -> AssemblyCommands.exportBlueprint(host, kind);
+    if (targetId != null) {
+      return BlueprintInspectorPanel.build(blueprint, targetId, context, enabled, onRetry, onExport);
+    }
+    return BlueprintInspectorPanel.buildAssemblyOverview(blueprint, context, enabled, onRetry, onExport);
+  }
 }
 
 private class BlueprintHierarchy implements SceneHierarchyProvider {

@@ -8,8 +8,6 @@ import app.ui.EditorScene;
 import app.ui.EditorScene.EditorSceneObject;
 import app.ui.PerspectiveCamera;
 import app.ui.ViewportAnnotations;
-import cadkit.modeling.Vector;
-import cadkit.sheetmetal.FlatPattern;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;
 import haxeon.ui.Path.PathBuilder;
@@ -117,35 +115,6 @@ class ViewportOverlays {
     if (projected == null) return false;
     path.moveTo(projected[0].x, projected[0].y).lineTo(projected[1].x, projected[1].y);
     return true;
-  }
-
-  /** Exact developed fold intervals projected from the sheet's export plane. */
-  public function paintSheetBends(canvas:Canvas, item:EditorSceneObject, flat:FlatPattern, width:Float,
-      height:Float):Void {
-    for (bend in flat.bends()) {
-      var path = new PathBuilder();
-      var visible = false;
-      for (line in bend.lines()) {
-        var a = flat.plane.toWorld(new Vector(line.start.x, line.start.y, 0));
-        var b = flat.plane.toWorld(new Vector(line.end.x, line.end.y, 0));
-        var projected = camera.projectSegment(item.x + a.x * 0.001,
-          item.y + a.y * 0.001,
-          item.z + a.z * 0.001,
-          item.x + b.x * 0.001,
-          item.y + b.y * 0.001,
-          item.z + b.z * 0.001,
-          width,
-          height);
-        if (projected == null) continue;
-        path.moveTo(projected[0].x, projected[0].y).lineTo(projected[1].x, projected[1].y);
-        visible = true;
-      }
-      if (visible) {
-        canvas.strokeTransient(path.build(),
-          bend.up() ? Color.rgba(0.2, 0.65, 1, 1) : Color.rgba(1, 0.55, 0.15, 1),
-          1.5);
-      }
-    }
   }
 
   /** Edge segments of `item`, as x0, y0, z0, x1, y1, z1 from its centre: the edges picked on a part. */

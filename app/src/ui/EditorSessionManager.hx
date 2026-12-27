@@ -839,6 +839,10 @@ class EditorSessionManager {
     if (viewport == null) return;
     final activeViewport = viewport;
     app.activeDomain()?.attachViewportHandles(app.session, activeViewport, app.scene);
+    activeViewport.overlayLayers.clear();
+    for (layer in app.session.workbenches().collectViewportOverlays(app.session.workbenchContext(app.files))) {
+      activeViewport.overlayLayers.add(layer);
+    }
     final part = app.scene.part;
     if (part != null && part.previewScheduler == null) part.previewScheduler = activeViewport.host.scheduler;
     if (activeViewport.parameters == null && part != null)

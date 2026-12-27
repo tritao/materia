@@ -7,7 +7,6 @@ import archkit.SheetEdit;
 import archkit.SheetExport;
 import archkit.Sheets;
 import bimkit.geometry.LiveModel;
-import componentkit.commands.ExtensionCatalog;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -26,6 +25,7 @@ import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
+import materia.extensions.MateriaExtensions;
 import std.Exception;
 import std.fs.Files;
 import std.time.DateTime;
@@ -79,7 +79,7 @@ class SheetInspector {
   }
 
   static function loadPlanForExport(source:String, sourcePath:Null<String>):Result<Plan, String> {
-    final catalog = ExtensionCatalog.builtin();
+    final catalog = MateriaExtensions.builtin();
     if (sourcePath == null || sourcePath.trim() == "") return catalog.loadPlan(source);
     return catalog.loadPlanWithImports(source,
       target -> Files.readText(std.fs.Path.of(target)).mapErr(e -> '$e'), sourcePath.replace("\\", "/"));

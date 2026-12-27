@@ -33,7 +33,7 @@ class AssemblyWorkbench {
         "extrusion.mount-selected",
         "extrusion.detach",
         "motedis.browse"
-      ]), AssemblyCommands.register, [ExtrusionObjectKind.KIND], null, [
+      ]), AssemblyCommands.register, [new ExtrusionObjectKind()], null, [
         new DockPanelDescriptor("extrusions", "Extrusions", true, true, IconName.Cube)
       ], (_workspace, contents, host) -> {
         if (host is ReferenceEditorApp) {

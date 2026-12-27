@@ -1,0 +1,23 @@
+version = 1
+sourceRoots = ["src"]
+rootPackage = "materia.extensions"
+
+[package]
+name = "materia-extensions"
+
+[dependencies]
+archkit = { workspace = true }
+cabinetrykit = { workspace = true }
+cadkit = { workspace = true }
+"cadkit.sheetmetal" = { workspace = true }
+componentkit = { workspace = true }
+"componentkit.commands" = { workspace = true }
+"deliverykit.commands" = { workspace = true }
+"framingkit.authoring" = { workspace = true }
+haxeon-mcp = { workspace = true }
+machinekit-core = { workspace = true }
+
+[format]
+indent = "spaces"
+indentWidth = 2
+lineWidth = 120
