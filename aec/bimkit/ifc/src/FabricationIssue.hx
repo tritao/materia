@@ -1,3 +1,5 @@
+package bimkit.ifc;
+
 import bimkit.geometry.LiveModel;
 import drawingkit.SheetPdf;
 import framingkit.FabricationSheets;

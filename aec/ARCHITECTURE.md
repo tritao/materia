@@ -16,7 +16,7 @@ flowchart TD
   cabinetrykit["cabinetrykit"]
   codespt["codes-pt"]
   buildingkit["buildingkit"]
-  geometry["bimkit.geometry / framingkit.geometry / archkit-ifc"]
+  geometry["bimkit.geometry / framingkit.geometry / bimkit.ifc"]
   app["app"]
 
   terrainkit --> bimcore
@@ -60,14 +60,14 @@ The workspace `[layering]` policy in [materia.workspace.toml](../materia.workspa
 | `buildingkit` | Cross-discipline delivery | Multi-building `Site` HXON authoring (`SiteDocument`, `SiteCheck`, `--check-site`), project measures, building/wall-lining/site budgets delegating to `supplykit.SupplyBudget`, procurement mapping (`supplykit`), quantity accounting/reconciliation, multi-discipline house check, review package export, CLI workflows | `cadkit`, UI |
 | `bimkit` / `bimkit.geometry` | Native BIM geometry | CadKit-backed BIM projection runtime, live model updates, IFC4 export | `buildingkit`, `codes-pt` |
 | `framingkit.geometry` | Native framing geometry | CadKit solids for machined steel members and profiles, two-phase exact `SolidClashReview` | `buildingkit`, `codes-pt` |
-| `archkit-ifc` | IFC export CLI | Composes `archkit`, `framingkit.authoring`, `bimkit.geometry`, and `framingkit.geometry` to export buildings with decomposed framing to IFC4 | `buildingkit`, `supplykit` |
+| `bimkit.ifc` | IFC export CLI | Composes `archkit`, `framingkit.authoring`, `bimkit.geometry`, and `framingkit.geometry` to export buildings with decomposed framing to IFC4 | `buildingkit`, `supplykit` |
 
 ### Resolved seam: `archkit` and `framingkit` are independent peers
 
 `archkit`, `framingkit`, and `cabinetrykit` sit as peers at the same workspace layer over `bimkit.core`, with zero dependency in either direction between `archkit` and `framingkit`:
 
 - `archkit` exposes the explicit `FramingExtension` / `FramingDefaults` boundary (carried on `Plan.framing` or passed explicitly to validation/layout/sheet entrypoints — with zero process-wide global hooks or `__init__` registration) for optional structural framing validation, framing clash geometry, MEP intent routing, and workshop service-frame viewports.
-- `framingkit.authoring` sits one layer above both `archkit` and `framingkit` (and below `codes-pt`, `buildingkit`, `archkit-ifc`, and `app`), owning interactive steel layout/editing (`SteelLayout`, `SteelFloorLayout`, `SteelRoofLayout`, `SteelSupports`, `SteelEdit`, `SteelTemplates`), `CableRun`, `WorkshopFrame`, `FramingAuthoring.extension()`, and explicit staged `FramingPipeline` (`Building → Framing → MepRouter`).
+- `framingkit.authoring` sits one layer above both `archkit` and `framingkit` (and below `codes-pt`, `buildingkit`, `bimkit.ifc`, and `app`), owning interactive steel layout/editing (`SteelLayout`, `SteelFloorLayout`, `SteelRoofLayout`, `SteelSupports`, `SteelEdit`, `SteelTemplates`), `CableRun`, `WorkshopFrame`, `FramingAuthoring.extension()`, and explicit staged `FramingPipeline` (`Building → Framing → MepRouter`).
 - `cabinetrykit` remains an independent peer kit alongside `archkit` and `framingkit`, owning millwork geometry/cut lists and `KitchenCabinetBlueprint` (`cabinetrykit.kitchen-cabinet`), composed alongside `AecComponentRegistry` in `buildingkit` (`KitLockfile.defaultRegistry()`).
 - `bimkit.core.OrientedBox` provides shared pure-data oriented bounding box math without coupling `archkit` to `framingkit`.
 
@@ -81,7 +81,7 @@ Do not add `framingkit` imports to `archkit` or `archkit` imports to `framingkit
 
 ### 2. `bimkit.core.Building` is the single BIM semantic model
 
-All headless AEC packages consume or produce `bimkit.core.Building`. Domain analyses (`framingkit`, `cabinetrykit`, `codes-pt`, `buildingkit`) and native geometry adapters (`bimkit.geometry`, `framingkit.geometry`, `archkit-ifc`) read from this one snapshot so quantities, drawings, structural framing, code checks, and 3D solids cannot drift apart.
+All headless AEC packages consume or produce `bimkit.core.Building`. Domain analyses (`framingkit`, `cabinetrykit`, `codes-pt`, `buildingkit`) and native geometry adapters (`bimkit.geometry`, `framingkit.geometry`, `bimkit.ifc`) read from this one snapshot so quantities, drawings, structural framing, code checks, and 3D solids cannot drift apart.
 
 ### 3. ADR-006 `Blueprint` + struct-derived schemas for reusable components
 

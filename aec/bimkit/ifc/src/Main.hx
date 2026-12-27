@@ -1,3 +1,5 @@
+package bimkit.ifc;
+
 import archkit.Plan;
 import bimkit.geometry.LiveModel;
 import framingkit.authoring.FramingAuthoring;

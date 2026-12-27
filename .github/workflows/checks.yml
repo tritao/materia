@@ -964,7 +964,7 @@ jobs:
           manifests=(
             aec/archkit/benchmarks/haxeon.toml
             aec/archkit/examples/haxeon.toml
-            aec/archkit/ifc/haxeon.toml
+            aec/bimkit/ifc/haxeon.toml
             aec/cabinetrykit/examples/haxeon.toml
             aec/framingkit/examples/haxeon.toml
             app/scripted/haxeon.toml

@@ -9,6 +9,7 @@ import archkit.Sheets;
 import bimkit.IfcExporter;
 import bimkit.IfcExporter.IfcExportOptions;
 import bimkit.geometry.LiveModel;
+import bimkit.ifc.BuildingIfc;
 import framingkit.authoring.FramingPipeline;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;

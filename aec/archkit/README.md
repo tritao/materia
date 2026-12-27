@@ -45,4 +45,4 @@ Handle the Result error branch for user input. Use [Authoring](src/Authoring.hx)
 
 ## Integration status
 
-The Materia workspace includes the ArchKit suite and the CadKit-tagged native suite. The [IFC command](ifc/src/Main.hx) exports the native building model and decomposes [catalog LGS walls](../framingkit/README.md#ifc-export) into IFC parts. The optional [native adapter](../bimkit/geometry) supports live BIM updates, undo, redo and IFC4 export. Stair geometry remains future work.
+The Materia workspace includes the ArchKit suite and the CadKit-tagged native suite. The [IFC command](../bimkit/ifc/src/Main.hx) exports the native building model and decomposes [catalog LGS walls](../framingkit/README.md#ifc-export) into IFC parts. The optional [native adapter](../bimkit/geometry) supports live BIM updates, undo, redo and IFC4 export. Stair geometry remains future work.

@@ -7,7 +7,7 @@
     {
      "name": "BimError",
      "kind": "class",
-     "file": "aec/bimkit/src/bimkit/BimError.hx",
+     "file": "aec/bimkit/src/BimError.hx",
      "extends": [
       "Exception"
      ],
@@ -22,7 +22,7 @@
     {
      "name": "BimSchema",
      "kind": "class",
-     "file": "aec/bimkit/src/bimkit/BimSchema.hx",
+     "file": "aec/bimkit/src/BimSchema.hx",
      "doc": "Stable names for the BIM domain vocabulary stored in generic CadKit data.",
      "fields": [
       {
@@ -198,7 +198,7 @@
     {
      "name": "IfcCeiling",
      "kind": "class",
-     "file": "aec/bimkit/src/bimkit/IfcCeiling.hx",
+     "file": "aec/bimkit/src/IfcCeiling.hx",
      "doc": "A decomposed IfcCovering positioned relative to its building storey.",
      "fields": [
       {
@@ -242,7 +242,7 @@
     {
      "name": "IfcExportOptions",
      "kind": "class",
-     "file": "aec/bimkit/src/bimkit/IfcExporter.hx",
+     "file": "aec/bimkit/src/IfcExporter.hx",
      "doc": "Optional overrides supplied by native geometry providers (OCCT B-rep solids & framing).",
      "fields": [
       {
@@ -305,7 +305,7 @@
     {
      "name": "IfcExporter",
      "kind": "class",
-     "file": "aec/bimkit/src/bimkit/IfcExporter.hx",
+     "file": "aec/bimkit/src/IfcExporter.hx",
      "doc": "Pure-data, Wasm-safe IFC4 STEP exporter for `bimkit.core.Building`.",
      "fields": [
       {
@@ -341,7 +341,7 @@
     {
      "name": "IfcExtraOpening",
      "kind": "class",
-     "file": "aec/bimkit/src/bimkit/IfcExporter.hx",
+     "file": "aec/bimkit/src/IfcExporter.hx",
      "doc": "Extra hosted opening injected outside `bimkit.core.Building` (e.g. ad-hoc CAD blueprint instances).",
      "fields": [
       {
@@ -445,7 +445,7 @@
     {
      "name": "IfcPartGeometry",
      "kind": "enum",
-     "file": "aec/bimkit/src/bimkit/IfcWallPart.hx",
+     "file": "aec/bimkit/src/IfcWallPart.hx",
      "fields": [
       {
        "name": "Box",
@@ -467,7 +467,7 @@
     {
      "name": "IfcPlane",
      "kind": "class",
-     "file": "aec/bimkit/src/bimkit/IfcGeometry.hx",
+     "file": "aec/bimkit/src/IfcGeometry.hx",
      "doc": "Pure-data right-handed local placement frame (origin in mm, X-direction and Z-normal).",
      "fields": [
       {
@@ -505,7 +505,7 @@
     {
      "name": "IfcPoint3",
      "kind": "class",
-     "file": "aec/bimkit/src/bimkit/IfcGeometry.hx",
+     "file": "aec/bimkit/src/IfcGeometry.hx",
      "doc": "Pure-data 3D point/direction in millimetres (zero native/OCCT dependencies).",
      "fields": [
       {
@@ -571,7 +571,7 @@
     {
      "name": "IfcProperty",
      "kind": "class",
-     "file": "aec/bimkit/src/bimkit/IfcExporter.hx",
+     "file": "aec/bimkit/src/IfcExporter.hx",
      "doc": "Named IFC property attached to an entity or type property set.",
      "fields": [
       {
@@ -597,7 +597,7 @@
     {
      "name": "IfcPropertyValue",
      "kind": "enum",
-     "file": "aec/bimkit/src/bimkit/IfcExporter.hx",
+     "file": "aec/bimkit/src/IfcExporter.hx",
      "doc": "Typed property value for IFC4 `IfcPropertySingleValue`.",
      "fields": [
       {
@@ -650,7 +650,7 @@
     {
      "name": "IfcSolidMesh",
      "kind": "class",
-     "file": "aec/bimkit/src/bimkit/IfcSolidMesh.hx",
+     "file": "aec/bimkit/src/IfcSolidMesh.hx",
      "doc": "Join face-local tessellation vertices into a closed manifold IFC shell.",
      "fields": [
       {
@@ -672,7 +672,7 @@
     {
      "name": "IfcWallPart",
      "kind": "class",
-     "file": "aec/bimkit/src/bimkit/IfcWallPart.hx",
+     "file": "aec/bimkit/src/IfcWallPart.hx",
      "doc": "Optional IFC decomposition of a source element. Placement is relative to that host.",
      "fields": [
       {
@@ -795,7 +795,7 @@
     {
      "name": "IfcWallPartKind",
      "kind": "enum",
-     "file": "aec/bimkit/src/bimkit/IfcWallPart.hx",
+     "file": "aec/bimkit/src/IfcWallPart.hx",
      "fields": [
       {
        "name": "Rivet",
@@ -10102,6 +10102,109 @@
    ]
   },
   {
+   "name": "bimkit.ifc",
+   "types": [
+    {
+     "name": "BuildingIfc",
+     "kind": "class",
+     "file": "aec/bimkit/ifc/src/BuildingIfc.hx",
+     "doc": "IFC projection of the native architectural wall model and its catalog parts.",
+     "fields": [
+      {
+       "name": "hasFraming",
+       "kind": "method",
+       "signature": "(building:Building):Bool",
+       "static": true,
+       "doc": "Whether the building has steel framing or structural connections, which take most of the time of an export."
+      },
+      {
+       "name": "encode",
+       "kind": "method",
+       "signature": "(live:LiveModel, ?resolved:ResolvedFraming, ?timestamp:String, withFraming:Bool = true):String",
+       "static": true,
+       "doc": "The building as IFC4 text. `timestamp` is the export time as `YYYY-MM-DDTHH:MM:SS`; without it the text has the\nstart of 1970, so equal buildings give equal text. Without `withFraming` a framed element keeps its plain body, and the\nmembers, boards, fixings and suspended ceilings of the steel structure are left out."
+      }
+     ]
+    },
+    {
+     "name": "FabricationIssue",
+     "kind": "class",
+     "file": "aec/bimkit/ifc/src/FabricationIssue.hx",
+     "doc": "Publish the complete issue from one accepted building snapshot.",
+     "fields": [
+      {
+       "name": "write",
+       "kind": "method",
+       "signature": "(live:LiveModel, destination:String):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "Main",
+     "kind": "module",
+     "file": "aec/bimkit/ifc/src/Main.hx",
+     "fields": [
+      {
+       "name": "save",
+       "kind": "method",
+       "signature": "(path:String, text:String):Void",
+       "static": true
+      },
+      {
+       "name": "main",
+       "kind": "method",
+       "signature": "():Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "SolidClashCli",
+     "kind": "class",
+     "file": "aec/bimkit/ifc/src/SolidClashCli.hx",
+     "doc": "Exact CadKit/OCCT solid clash review CLI for any authored `.hxon` building or variant.",
+     "fields": [
+      {
+       "name": "serviceVolumes",
+       "kind": "method",
+       "signature": "(plan:Plan):Result<Array<ServiceVolume>, String>",
+       "static": true,
+       "doc": "Extract all coordinated service runs as cylindrical pipe volumes plus all service boxes."
+      },
+      {
+       "name": "checkPlan",
+       "kind": "method",
+       "signature": "(plan:Plan, ?options:SolidClashOptions):Result<SolidClashReport, String>",
+       "static": true,
+       "doc": "Run exact OCCT solid clash review on an already-loaded `Plan`."
+      },
+      {
+       "name": "checkPath",
+       "kind": "method",
+       "signature": "(path:String, ?options:SolidClashOptions):Result<SolidClashReport, String>",
+       "static": true,
+       "doc": "Open any `.hxon` building or variant via `DocumentVariant.open` + `Plan.load` and run exact OCCT clash review."
+      },
+      {
+       "name": "format",
+       "kind": "method",
+       "signature": "(report:SolidClashReport, csv:Bool = false):String",
+       "static": true,
+       "doc": "Render human-readable summary plus clash details, or full CSV (`clashes` + `cleared_by_machining`)."
+      },
+      {
+       "name": "run",
+       "kind": "method",
+       "signature": "(args:Array<String>):Int",
+       "static": true,
+       "doc": "Parse and run `--solid-clashes <house.hxon> [--csv]` arguments (after the flag). Returns process exit code."
+      }
+     ]
+    }
+   ]
+  },
+  {
    "name": "bimkit.ui",
    "types": [
     {
@@ -11533,6 +11636,65 @@
      "file": "aec/bimkit/ui/src/BimProjectEdit.hx",
      "alias": "(String, () -> Void, () -> Void) -> Void",
      "doc": "Callback that records one BIM mutation in the owning project history."
+    },
+    {
+     "name": "BimWorkbench",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/BimWorkbench.hx",
+     "doc": "BIM workbench: building hierarchy, 2D floor plan, HXON source code panel, and architecture/site inspectors.",
+     "fields": [
+      {
+       "name": "PLAN_SCOPE",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "create",
+       "kind": "method",
+       "signature": "(?options:BimWorkbenchOptions):Workbench",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "BimWorkbenchOptions",
+     "kind": "typedef",
+     "file": "aec/bimkit/ui/src/BimWorkbench.hx",
+     "fields": [
+      {
+       "name": "buildProjectBrowser",
+       "kind": "var",
+       "signature": ":(WorkbenchHost, BuildContext) -> Null<View>",
+       "optional": true
+      },
+      {
+       "name": "canLeavePlanTool",
+       "kind": "var",
+       "signature": ":(WorkbenchHost) -> Bool",
+       "optional": true
+      },
+      {
+       "name": "capabilities",
+       "kind": "var",
+       "signature": ":Array<WorkbenchCapability>",
+       "optional": true
+      },
+      {
+       "name": "leavePlanTool",
+       "kind": "var",
+       "signature": ":(WorkbenchHost) -> Void",
+       "optional": true
+      },
+      {
+       "name": "openPanel",
+       "kind": "var",
+       "signature": ":(WorkbenchHost, String) -> Void",
+       "optional": true
+      }
+     ],
+     "doc": "Optional host-side hooks wired into `BimWorkbench` (document domain capability, project browser, panel routing)."
     },
     {
      "name": "BuildingChecks",

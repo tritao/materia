@@ -1,3 +1,5 @@
+package bimkit.ifc;
+
 import archkit.Plan;
 import archkit.ServiceLayout;
 import framingkit.MemberPose.Vec3;

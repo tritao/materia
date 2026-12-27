@@ -1,3 +1,4 @@
+import bimkit.ifc.SolidClashCli;
 import std.fs.Files;
 import std.fs.TempDir;
 import std.test.Expect;

@@ -9,6 +9,7 @@ import archkit.RoomSchedule;
 import archkit.SheetExport;
 import bimkit.core.QuantitySchedule;
 import bimkit.geometry.LiveModel;
+import bimkit.ifc.BuildingIfc;
 import bimkit.ui.ArchitectureSession;
 import bimkit.ui.QuantityPanel;
 import bimkit.ui.SheetInspector;

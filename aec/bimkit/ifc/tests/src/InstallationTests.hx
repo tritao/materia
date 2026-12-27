@@ -1,5 +1,6 @@
 import archkit.Plan;
 import bimkit.geometry.LiveModel;
+import bimkit.ifc.BuildingIfc;
 import std.test.Expect;
 
 @:test function installationBelongsToTheFillingAndRetainsItsBody():Void {

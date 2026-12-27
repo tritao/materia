@@ -73,12 +73,12 @@ app = { path = "app" }
 app-core = { path = "app/core" }
 archkit = { path = "aec/archkit" }
 "archkit.commands" = { path = "aec/archkit/commands" }
-archkit-ifc = { path = "aec/archkit/ifc" }
 codes-pt = { path = "aec/codes-pt" }
 bimkit = { path = "aec/bimkit" }
 bimkit-examples = { path = "aec/bimkit/examples" }
 "bimkit.core" = { path = "aec/bimkit/core" }
 "bimkit.geometry" = { path = "aec/bimkit/geometry" }
+"bimkit.ifc" = { path = "aec/bimkit/ifc" }
 "bimkit.ui" = { path = "aec/bimkit/ui" }
 buildingkit = { path = "aec/buildingkit" }
 "buildingkit.commands" = { path = "aec/buildingkit/commands" }
@@ -268,7 +268,7 @@ layers = [
   # L5: Domain delivery, autonomy, sourcing & MachineKit component/drive/subsystem base
   ["bimkit.geometry", "componentkit.commands", "buildingkit", "robotkit-autonomy", "robotkit-recording", "materia-sourcing", "machinekit-component", "machinekit-pendant-native", "machinekit-standard", "machinekit-fluid", "machinekit-power", "machinekit-transmission", "machinekit-design", "machinekit-drive", "machinekit-sizing", "machinekit-control", "machinekit-foam", "machinekit-hydraulic", "machinekit-pneumatic", "machinekit-printing", "machinekit-routing", "machinekit-vision"],
   # L6: AEC export, CAD UI, Robotics runtime/sim, SimKit blueprint bridge & MachineKit assembly core
-  ["archkit-ifc", "cadkit.ui", "buildingkit.commands", "robotkit-sim", "simkit-blueprint", "motionkit-robot", "materia-automation", "machinekit", "machinekit-structural"],
+  ["bimkit.ifc", "cadkit.ui", "buildingkit.commands", "robotkit-sim", "simkit-blueprint", "motionkit-robot", "materia-automation", "machinekit", "machinekit-structural"],
   # L7: Process skills, robot umbrella, extension bundle, BIM/Blueprint UI & MachineKit assembly-backed domain subsystems
   ["manufacturing/machinekit/*", "materia-extensions", "bimkit.ui", "simkit-blueprint-ui", "robotkit", "robotkit-inference", "processkit", "processkit.foam", "processkit.modbus", "processkit.pressbrake", "processkit.screwdriving", "humankit-facility"],
   # L8: Session, CAD & framing UI bridges
@@ -467,8 +467,8 @@ path = "aec/buildingkit/tests/haxeon.toml"
 name = "buildingkit"
 
 [[projects]]
-path = "aec/archkit/ifc/tests/haxeon.toml"
-name = "archkit-ifc"
+path = "aec/bimkit/ifc/tests/haxeon.toml"
+name = "bimkit-ifc"
 tags = ["cadkit"]
 
 [[projects]]

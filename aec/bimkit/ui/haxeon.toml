@@ -8,10 +8,10 @@ name = "bimkit.ui"
 [dependencies]
 app-core = { workspace = true }
 archkit = { workspace = true }
-archkit-ifc = { workspace = true }
 bimkit = { workspace = true }
 "bimkit.core" = { workspace = true }
 "bimkit.geometry" = { workspace = true }
+"bimkit.ifc" = { workspace = true }
 cabinetrykit = { workspace = true }
 cadkit = { workspace = true }
 "cadkit.scene" = { workspace = true }

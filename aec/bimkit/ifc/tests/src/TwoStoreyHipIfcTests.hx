@@ -1,5 +1,7 @@
 import bimkit.IfcExporter;
 import bimkit.geometry.LiveModel;
+import bimkit.ifc.BuildingIfc;
+import bimkit.ifc.SolidClashCli;
 import framingkit.GeneralRoofFraming.RoofMemberRole;
 import framingkit.ResolvedFraming;
 import framingkit.authoring.FramingPipeline;

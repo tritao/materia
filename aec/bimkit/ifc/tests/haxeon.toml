@@ -1,12 +1,12 @@
 version = 1
 sourceRoots = ["src"]
-rootPackage = "archkit.ifc.tests"
+rootPackage = "bimkit.ifc.tests"
 
 [package]
-name = "archkit-ifc-tests"
+name = "bimkit-ifc-tests"
 
 [dependencies]
-"archkit-ifc" = { workspace = true }
+"bimkit.ifc" = { workspace = true }
 "archkit" = { workspace = true }
 "bimkit" = { workspace = true }
 "bimkit.geometry" = { workspace = true }

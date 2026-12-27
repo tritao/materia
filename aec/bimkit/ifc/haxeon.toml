@@ -1,9 +1,10 @@
 version = 1
 sourceRoots = ["src"]
-entry = "Main"
+rootPackage = "bimkit.ifc"
+entry = "bimkit.ifc.Main"
 
 [package]
-name = "archkit-ifc"
+name = "bimkit.ifc"
 
 [dependencies]
 haxeon-document = { workspace = true }

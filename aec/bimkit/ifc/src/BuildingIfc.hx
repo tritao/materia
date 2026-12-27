@@ -1,3 +1,5 @@
+package bimkit.ifc;
+
 import bimkit.IfcCeiling;
 import bimkit.IfcExporter;
 import bimkit.IfcGeometry.IfcPlane;

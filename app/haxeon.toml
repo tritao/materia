@@ -24,7 +24,7 @@ drawingkit = { workspace = true }
 "projectkit.presentation" = { workspace = true }
 "projectkit.scene" = { workspace = true }
 "archkit" = { workspace = true }
-"archkit-ifc" = { workspace = true }
+"bimkit.ifc" = { workspace = true }
 "cabinetrykit" = { workspace = true }
 "codes-pt" = { workspace = true }
 "buildingkit" = { workspace = true }

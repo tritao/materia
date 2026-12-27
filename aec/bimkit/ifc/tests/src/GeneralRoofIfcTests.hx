@@ -1,6 +1,7 @@
 import archkit.Plan;
 import bimkit.IfcExporter;
 import bimkit.geometry.LiveModel;
+import bimkit.ifc.BuildingIfc;
 import framingkit.GeneralRoofFraming.RoofMemberRole;
 import framingkit.ResolvedFraming;
 import std.test.Expect;

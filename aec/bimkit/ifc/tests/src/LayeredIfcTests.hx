@@ -2,6 +2,7 @@ import archkit.Plan;
 import archkit.WallEdit;
 import bimkit.IfcExporter;
 import bimkit.geometry.LiveModel;
+import bimkit.ifc.BuildingIfc;
 import framingkit.SteelFraming;
 import framingkit.WallSheathing;
 import std.test.Expect;
@@ -121,7 +122,7 @@ function rivetCount(plan:Plan):Int {
 }
 
 @:test function ordinaryWallKeepsLegacyIfcRepresentation():Void {
-  final plan = Plan.load(Embed.text("../../../examples/house.hxon")).unwrap();
+  final plan = Plan.load(Embed.text("../../../../archkit/examples/house.hxon")).unwrap();
   final live = LiveModel(plan.building);
   defer live.close();
   Expect.equal(BuildingIfc.encode(live), live.exportIfc());
@@ -158,7 +159,7 @@ function rivetCount(plan:Plan):Int {
 }
 
 @:test function exportTimeIsInHeaderAndOwnerHistoryOnly():Void {
-  final plan = Plan.load(Embed.text("../../../examples/house.hxon")).unwrap();
+  final plan = Plan.load(Embed.text("../../../../archkit/examples/house.hxon")).unwrap();
   final live = LiveModel(plan.building);
   defer live.close();
   final undated = BuildingIfc.encode(live);
