@@ -3,6 +3,7 @@
 #include "nativekit.h"
 #include "nativekit_scene_render.hpp"
 #include "nativekit_window.h"
+#include "render_thread.h"
 #include "scene_internal.hpp"
 
 #include <cassert>
@@ -233,6 +234,7 @@ int main() {
     nk_init_options init{};
     init.struct_size = sizeof(init);
     init.api_version = NK_API_VERSION;
+    init.render_thread = nkscene_test_render_thread();
     assert(nk_init(&init) == NK_OK);
     nk_window_options options{};
     options.struct_size = sizeof(options);
