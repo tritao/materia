@@ -8,5 +8,5 @@ name = "processkit-laser-capture-replay"
 
 [dependencies]
 processkit = { workspace = true }
-sensorkit-laser = { workspace = true }
+"sensorkit.laser" = { workspace = true }
 spatialkit = { workspace = true }

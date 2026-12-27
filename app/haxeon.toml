@@ -67,8 +67,8 @@ projectkit = { workspace = true }
 robotkit = { workspace = true }
 scenekit = { workspace = true }
 sensorkit = { workspace = true }
-sensorkit-laser = { workspace = true }
-sensorkit-render = { workspace = true }
+"sensorkit.laser" = { workspace = true }
+"sensorkit.render" = { workspace = true }
 simkit = { workspace = true }
 simkit-assembly = { workspace = true }
 spatialkit = { workspace = true }

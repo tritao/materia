@@ -19,6 +19,6 @@ machinekit-robot-arm-example = { workspace = true }
 machinekit-welding = { workspace = true }
 processkit = { workspace = true }
 projectkit = { workspace = true }
-sensorkit-laser = { workspace = true }
+"sensorkit.laser" = { workspace = true }
 machinekit-robotics = { workspace = true }
 machinekit-structural = { workspace = true }

@@ -13,7 +13,7 @@ projectkit = { workspace = true }
 robotkit-autonomy = { workspace = true }
 robotkit-core = { workspace = true }
 robotkit-sim = { workspace = true }
-sensorkit-laser = { workspace = true }
+"sensorkit.laser" = { workspace = true }
 spatialkit = { workspace = true }
 
 [format]

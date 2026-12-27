@@ -70,7 +70,7 @@ def main():
         manifest['package']['name'] = 'scenekit-gizmo-uikit-compat'
         manifest['entry'] = 'UIKitGizmoTests'
         # Test this checkout's core even after the consumer adopts a prepared package.
-        manifest['dependencies'].pop('scenekit-gizmo', None)
+        manifest['dependencies'].pop('scenekit.gizmo', None)
         manifest['dependencies'].pop('beartooth-document-world', None)
         manifest['dependencies'].pop('beartooth-document-assets', None)
         manifest['sourceRoots'] = [str(package), str(adapter), str(temporary)]

@@ -1,6 +1,7 @@
 package app;
 
 import app.project.MateriaProjectRunner;
+import app.project.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
 import app.simulation.ProjectKinematicPreview;
 import machinekit.testing.CoreXyPrinterPreviewFixture;

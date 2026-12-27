@@ -7,6 +7,7 @@ import app.ProjectSourceTestSupport.checkJawOccurrencePoses;
 import app.ProjectSourceTestSupport.requiredAssemblyDefinition;
 import app.blueprint.GeneratedAssemblyScene;
 import app.project.MateriaProjectRunner;
+import app.project.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
 import app.project.ProjectSceneId;
 import app.simulation.ApplicationSimulation;

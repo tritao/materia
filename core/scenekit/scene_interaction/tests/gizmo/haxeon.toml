@@ -7,5 +7,5 @@ outputDir = "build"
 name = "scenekit-translation-gizmo-tests"
 
 [dependencies]
-scenekit-gizmo = { workspace = true }
+"scenekit.gizmo" = { workspace = true }
 spatialkit = { workspace = true }

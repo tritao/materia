@@ -15,5 +15,5 @@ machinekit-machine-tending-example = { workspace = true }
 machinekit-motion = { workspace = true }
 processkit = { workspace = true }
 processkit-testing = { workspace = true }
-sensorkit-laser = { workspace = true }
-sensorkit-render = { workspace = true }
+"sensorkit.laser" = { workspace = true }
+"sensorkit.render" = { workspace = true }

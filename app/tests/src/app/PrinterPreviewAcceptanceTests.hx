@@ -2,6 +2,7 @@ package app;
 
 import app.Main.ReferenceEditorApp;
 import app.project.MateriaProjectRunner;
+import app.project.ProjectArtifactLoader;
 import app.simulation.ApplicationPresentationSnapshot;
 import app.simulation.ApplicationSimulation;
 import app.simulation.ProjectKinematicPreview;

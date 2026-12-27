@@ -828,12 +828,10 @@ class MachineTendingProjectTests {
       final entered = new std.thread.Semaphore();
       stopGate = new std.thread.Semaphore();
       final gate = stopGate;
-      simulation.playbackMutex.acquire();
-      simulation.playbackCommands.push(() -> {
+      @:privateAccess simulation.playbackState.withVoid(s -> s.commands.push(() -> {
         entered.release();
         gate.tryAcquire(10.0);
-      });
-      simulation.playbackMutex.release();
+      }));
       editor.commands.execute("sim.play");
       deadline = std.time.Clock.unixTime() + 60.0;
       while (editor.simulationBuild != null && std.time.Clock.unixTime() < deadline) {
@@ -841,11 +839,13 @@ class MachineTendingProjectTests {
         std.time.Clock.sleep(0.001);
       }
       check(simulation.isRunning(), "Playback starts before the delayed Stop check: " + editor.logLines.join(" | "));
+      final pbDiag = @:privateAccess simulation.playbackState.with(s -> {failure: s.failure,
+        queued: s.commands.length});
       check(entered.tryAcquire(5.0),
         "The controlled playback delay starts: "
         + editor.logLines.join(" | ") + "; error=" + simulation.error + "; playback="
-        + simulation.playbackFailure + "; active=" + @:privateAccess simulation.playbackActive + "; queued="
-        + @:privateAccess simulation.playbackCommands.length + "; time="
+        + pbDiag.failure + "; active=" + @:privateAccess simulation.playbackActive + "; queued="
+        + pbDiag.queued + "; time="
         + Present.of(simulation.activeSession()).simulationTime());
       final stopStarted = std.time.Clock.unixTime();
       editor.commands.execute("sim.stop");

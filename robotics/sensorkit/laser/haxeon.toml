@@ -2,4 +2,4 @@ version = 1
 sourceRoots = ["haxe"]
 rootPackage = "sensorkit"
 [package]
-name = "sensorkit-laser"
+name = "sensorkit.laser"

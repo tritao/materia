@@ -135,7 +135,7 @@ Tint-only updates change instance data without rebuilding material batches.
 
 ## Reusable translation gizmos
 
-`scene_interaction/haxe` is a pure Haxe package (`scenekit-gizmo`, namespace
+`scene_interaction/haxe` is a pure Haxe package (`scenekit.gizmo`, namespace
 `nativekit.scene.gizmo`) for perspective translation handles. It has no NativeKit
 FFI, UI, scene-entity, document or undo dependencies. The root SceneKit manifest
 also exposes its source root.

@@ -1,6 +1,6 @@
 # Optional UIKit gizmo adapter
 
-Opt in by adding this directory's `src` to your application source roots, alongside a dependency on the pure `scenekit-gizmo` package and your existing `haxeon-ui` package. The pure package's default manifest includes only its `src`, so math-only consumers do not acquire UIKit or native UI dependencies.
+Opt in by adding this directory's `src` to your application source roots, alongside a dependency on the pure `scenekit.gizmo` package and your existing `haxeon-ui` package. The pure package's default manifest includes only its `src`, so math-only consumers do not acquire UIKit or native UI dependencies.
 
 `TransformGizmoOverlay` borrows a `FontCollection` and owns projected layout, picking, hover presentation, drawing and cached glyph layouts. Its layout call takes an opaque consumer generation key, `GizmoTool`, a frozen camera/pivot, movement basis and local scale basis. Generation changes invalidate stale geometry; size changes above half a logical pixel clear it. Drawing translation during a gesture takes the consumer's admitted absolute World displacement. Rotation and scale constraint layouts stay frozen. Dispose the overlay before its borrowed font service.
 

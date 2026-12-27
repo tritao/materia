@@ -57,7 +57,7 @@ processkit = { workspace = true }
 projectkit = { workspace = true }
 robotkit = { workspace = true }
 robotkit-autonomy = { workspace = true }
-sensorkit-laser = { workspace = true }
+"sensorkit.laser" = { workspace = true }
 simkit = { workspace = true }
 stockkit = { workspace = true }
 toolpathkit = { workspace = true }

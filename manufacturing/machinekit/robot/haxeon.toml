@@ -9,7 +9,7 @@ cadkit = { workspace = true }
 machinekit = { workspace = true }
 machinekit-welding = { workspace = true }
 projectkit = { workspace = true }
-sensorkit-laser = { workspace = true }
+"sensorkit.laser" = { workspace = true }
 machinekit-pneumatic = { workspace = true }
 machinekit-robotics = { workspace = true }
 machinekit-screwdriving = { workspace = true }

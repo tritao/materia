@@ -17,8 +17,8 @@ processkit = { workspace = true }
 robotkit-core = { workspace = true }
 robotkit-sim = { workspace = true }
 scenekit = { workspace = true }
-sensorkit-laser = { workspace = true }
-sensorkit-render = { workspace = true }
+"sensorkit.laser" = { workspace = true }
+"sensorkit.render" = { workspace = true }
 spatialkit = { workspace = true }
 
 [native]

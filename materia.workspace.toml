@@ -189,11 +189,11 @@ robotkit-serial = { path = "robotics/robotkit/serial" }
 robotkit-sim = { path = "robotics/robotkit/sim" }
 robotkit-testing = { path = "robotics/robotkit/tests/support" }
 scenekit = { path = "core/scenekit" }
-scenekit-gizmo = { path = "core/scenekit/scene_interaction/haxe" }
+"scenekit.gizmo" = { path = "core/scenekit/scene_interaction/haxe" }
 sensorkit = { path = "robotics/sensorkit" }
-sensorkit-laser = { path = "robotics/sensorkit/laser" }
-sensorkit-render = { path = "robotics/sensorkit/render" }
-sensorkit-wire = { path = "robotics/sensorkit/sensor_io" }
+"sensorkit.laser" = { path = "robotics/sensorkit/laser" }
+"sensorkit.render" = { path = "robotics/sensorkit/render" }
+"sensorkit.wire" = { path = "robotics/sensorkit/sensor_io" }
 simkit = { path = "sim/simkit" }
 simkit-assembly = { path = "sim/simkit/assembly" }
 "simkit.commands" = { path = "sim/simkit/commands" }
@@ -220,9 +220,9 @@ layers = [
   # L0: Core leaf primitives
   ["core/*"],
   # L1: Core shared data, 2D drawing/DXF, kinematics, scene & pure domain leaves
-  ["terrainkit", "drawingkit", "projectkit", "projectkit.authoring", "kinematicskit", "gearkit", "toolpathkit", "trajectorykit", "scenekit", "scenekit-gizmo", "sensorkit-laser"],
+  ["terrainkit", "drawingkit", "projectkit", "projectkit.authoring", "kinematicskit", "gearkit", "toolpathkit", "trajectorykit", "scenekit", "scenekit.gizmo", "sensorkit.laser"],
   # L2: OCCT-free engines, semantic cores & presentation/drawing adapters
-  ["manufacturing/*", "manufacturingkit.sheet", "robotics/*", "sensorkit-wire", "sim/*", "bimkit.core", "collisionkit", "kinematicskit-native", "sensorkit-render", "projectkit.drawing", "projectkit.presentation", "processkit.moonraker"],
+  ["manufacturing/*", "manufacturingkit.sheet", "robotics/*", "sensorkit.wire", "sim/*", "bimkit.core", "collisionkit", "kinematicskit-native", "sensorkit.render", "projectkit.drawing", "projectkit.presentation", "processkit.moonraker"],
   # L3: Solid CAD kernel, native collision, runtime cores, headless AEC peers & L2 command packages
   ["aec/*", "collisionkit-native", "cadkit", "manufacturingkit", "robotkit-core", "humankit", "simkit-assembly", "projectkit.commands", "cnckit.commands", "stockkit.commands", "simkit.commands"],
   # L4: CAD-backed & runtime-backed domain extensions
@@ -704,7 +704,7 @@ tags = ["native"]
 
 [[projects]]
 path = "core/scenekit/scene_interaction/tests/gizmo/haxeon.toml"
-name = "scenekit-gizmo"
+name = "scenekit.gizmo"
 
 # Renders in a window, so it needs a display and a GPU.
 [[projects]]

@@ -7,4 +7,4 @@ outputDir = "build"
 name = "sensorkit-wire-vectors"
 
 [dependencies]
-sensorkit-wire = { workspace = true }
+"sensorkit.wire" = { workspace = true }
