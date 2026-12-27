@@ -255,7 +255,8 @@ jobs:
             -DNK_BUILD_TESTS=ON -DNK_BUILD_EXAMPLES=OFF -DNKSIM_BUILD_MUJOCO=OFF
           cmake --build build/ci/simkit --parallel "$(nproc)" --target \
             nativekit_sim_convex_overlap_tests nativekit_sim_hull_planes_tests nativekit_sim_effort_tests nativekit_sim_brake_state_tests \
-            nativekit_sim_core_tests nativekit_sim_core_c_api_tests nativekit_sim_core_host_tests nativekit_sim_core_session_tests
+            nativekit_sim_core_tests nativekit_sim_core_c_api_tests nativekit_sim_core_host_tests nativekit_sim_core_session_tests \
+            nativekit_sim_core_exit_with_live_handles
           ctest --test-dir build/ci/simkit --output-on-failure --parallel "$(nproc)" \
             -R '^sim_'
       - name: Build and test simkit/sim_mujoco
@@ -305,9 +306,9 @@ jobs:
             -DNK_BUILD_TESTS=ON -DNKSENSOR_BUILD_SIM=ON -DNKSENSOR_BUILD_RENDER=ON
           cmake --build build/ci/sensorkit --parallel "$(nproc)" --target \
             nativekit_sensor_core_tests nativekit_sensor_wire_tests nativekit_sensor_stream_tests \
-            nativekit_sensor_sim_tests nativekit_sensor_render_tests
+            nativekit_sensor_sim_tests nativekit_sensor_sim_exit_with_live_handles nativekit_sensor_render_tests
           ctest --test-dir build/ci/sensorkit --output-on-failure --parallel "$(nproc)" \
-            -R '^sensor_(core|wire|wire_codegen|stream|sim|render)$'
+            -R '^sensor_(core|wire|wire_codegen|stream|sim|sim_exit_with_live_handles|render)$'
       - name: Build VisionKit's OpenCV
         if: steps.visionkit-opencv.outputs.cache-hit != 'true'
         run: |
@@ -592,7 +593,8 @@ jobs:
             -DNK_BUILD_TESTS=ON -DNK_BUILD_EXAMPLES=OFF -DNKSIM_BUILD_MUJOCO=OFF
           cmake --build build/ci-asan/simkit --parallel "$(nproc)" --target \
             nativekit_sim_convex_overlap_tests nativekit_sim_hull_planes_tests nativekit_sim_effort_tests nativekit_sim_brake_state_tests \
-            nativekit_sim_core_tests nativekit_sim_core_c_api_tests nativekit_sim_core_host_tests nativekit_sim_core_session_tests
+            nativekit_sim_core_tests nativekit_sim_core_c_api_tests nativekit_sim_core_host_tests nativekit_sim_core_session_tests \
+            nativekit_sim_core_exit_with_live_handles
           ctest --test-dir build/ci-asan/simkit --output-on-failure --parallel "$(nproc)" \
               -R '^sim_'
       - name: Build and test robotkit_simkit (RK_BUILD_SIMKIT=ON, ASan+UBSan)
@@ -635,14 +637,14 @@ jobs:
             -DNK_BUILD_TESTS=ON -DNKSENSOR_BUILD_SIM=ON -DNKSENSOR_BUILD_RENDER=ON
           cmake --build build/ci-asan/sensorkit --parallel "$(nproc)" --target \
             nativekit_sensor_core_tests nativekit_sensor_wire_tests nativekit_sensor_stream_tests \
-            nativekit_sensor_sim_tests nativekit_sensor_render_tests
+            nativekit_sensor_sim_tests nativekit_sensor_sim_exit_with_live_handles nativekit_sensor_render_tests
           cat > /tmp/gtk_lsan.supp <<'SUPP'
           leak:libfontconfig.so
           leak:libpangoft2-1.0.so
           SUPP
           LSAN_OPTIONS="suppressions=/tmp/gtk_lsan.supp" \
             ctest --test-dir build/ci-asan/sensorkit --output-on-failure --parallel "$(nproc)" \
-              -R '^sensor_(core|wire|stream|sim|render)$'
+              -R '^sensor_(core|wire|stream|sim|sim_exit_with_live_handles|render)$'
       - name: Build and test simkit/sim_mujoco (ASan+UBSan)
         if: matrix.shard == 'mujoco'
         run: |
@@ -833,7 +835,7 @@ jobs:
           cmake --build build/ci-tsan/scenekit --parallel "$(nproc)" --target \
             scene/all nativekit_scene_render_lod_tests nativekit_scene_render_benchmark \
             nativekit_scene_render_tests nativekit_scene_render_c_api_tests \
-            nativekit_scene_interaction_tests
+            nativekit_scene_interaction_tests nativekit_scene_exit_with_live_handles
           setarch "$(uname -m)" -R ctest --test-dir build/ci-tsan/scenekit --output-on-failure --parallel "$(nproc)" \
             -L '^scene$' -LE '^graphics$'
       - name: Show ccache statistics
