@@ -40,10 +40,10 @@ import toolpathkit.motion.ToolpathPlayer;
 
 /** The link to the real printer and the commands that steer it, which the panel's buttons run. */
 class PrinterControls {
-  public final link:app.simulation.PrinterLink;
+  public final link:processkit.moonraker.PrinterLink;
   public final commands:CommandRegistry;
 
-  public function new(link:app.simulation.PrinterLink, commands:CommandRegistry) {
+  public function new(link:processkit.moonraker.PrinterLink, commands:CommandRegistry) {
     this.link = link;
     this.commands = commands;
   }
@@ -182,7 +182,7 @@ class CncPanel implements Observable {
   public function build(simulation:ApplicationSimulation,
       tokens:ThemeTokens,
       ?printer:String,
-      ?printerLink:app.simulation.PrinterLink,
+      ?printerLink:processkit.moonraker.PrinterLink,
       ?onPrinterChanged:() -> Void):View {
     return new CncPanelView(this, simulation, tokens, printer, printerLink, onPrinterChanged);
   }
@@ -190,7 +190,7 @@ class CncPanel implements Observable {
   internal function describe(simulation:ApplicationSimulation,
       tokens:ThemeTokens,
       printer:Null<String>,
-      printerLink:Null<app.simulation.PrinterLink>,
+      printerLink:Null<processkit.moonraker.PrinterLink>,
       onPrinterChanged:Null<() -> Void>):View {
     var style = fill();
     style.padding = new Insets(12.0, 12.0, 12.0, 12.0);
@@ -327,7 +327,7 @@ class CncPanel implements Observable {
   /** The state of the real printer and the orders it takes now; a disabled one says why on hover. */
   function printerBlock(printer:Null<String>,
       printerError:Null<String>,
-      printerLink:Null<app.simulation.PrinterLink>,
+      printerLink:Null<processkit.moonraker.PrinterLink>,
       onPrinterChanged:Null<() -> Void>,
       tokens:ThemeTokens):View {
     var rows = [
@@ -653,13 +653,13 @@ private class CncPanelView implements View {
   final simulation:ApplicationSimulation;
   final tokens:ThemeTokens;
   final printer:Null<String>;
-  final printerLink:Null<app.simulation.PrinterLink>;
+  final printerLink:Null<processkit.moonraker.PrinterLink>;
   final onPrinterChanged:Null<() -> Void>;
   public function new(panel:CncPanel,
       simulation:ApplicationSimulation,
       tokens:ThemeTokens,
       printer:Null<String>,
-      printerLink:Null<app.simulation.PrinterLink>,
+      printerLink:Null<processkit.moonraker.PrinterLink>,
       onPrinterChanged:Null<() -> Void>) {
     this.panel = panel;
     this.simulation = simulation;

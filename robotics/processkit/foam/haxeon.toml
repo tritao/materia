@@ -6,6 +6,7 @@ rootPackage = "processkit.foam"
 name = "processkit.foam"
 
 [dependencies]
+projectkit = { workspace = true }
 robotkit-sim = { workspace = true }
 stockkit = { workspace = true }
 toolpathkit = { workspace = true }

@@ -3,7 +3,7 @@ package app;
 import app.project.MateriaProjectRunner;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
-import app.simulation.SimulatedMobilePower;
+import machinekit.process.SimulatedMobilePower;
 import processkit.session.AssemblyRobot;
 import processkit.session.MissionPlayer;
 import processkit.session.MissionWelding;

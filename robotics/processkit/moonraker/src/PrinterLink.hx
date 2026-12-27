@@ -1,13 +1,8 @@
-package app.simulation;
+package processkit.moonraker;
 
 import materia.assembly.BeltCalibration.ResonanceMeasurement;
-import processkit.moonraker.ConfigInstaller;
-import processkit.moonraker.MoonrakerClient;
 import processkit.moonraker.MoonrakerClient.MoonrakerRequest;
-import processkit.moonraker.MoonrakerError;
 import processkit.moonraker.MoonrakerError.MoonrakerErrors;
-import processkit.moonraker.MoonrakerSocket;
-import processkit.moonraker.MoonrakerStatus;
 
 /** Something the printer is about to be told to do, waiting for the user to agree. */
 class PrinterConfirmation {

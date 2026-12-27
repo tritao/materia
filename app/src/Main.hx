@@ -24,7 +24,7 @@ import app.cad.HxonFileWatcher;
 import app.simulation.LaserProfileSessionProvider;
 import app.simulation.MachineControlModel;
 import app.simulation.MissionController;
-import app.simulation.PrinterLink;
+import processkit.moonraker.PrinterLink;
 import app.simulation.PrinterMirror;
 import app.project.ProjectDocumentSession;
 import app.simulation.ProjectKinematicPreview;
@@ -607,9 +607,9 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   @:unobservable var sensorInspectorSensor:Null<robotkit.model.Sensor> = null;
   @:unobservable var sensorInspectorModel:Null<robotkit.model.RobotModel> = null;
   var printerRevision:Int = 0;
-  @:unobservable var reportedPrinterConfirmation:Null<app.simulation.PrinterLink.PrinterConfirmation> = null;
-  @:unobservable var reportedPrinterPhase:app.simulation.PrinterLink.PrinterPhase =
-    app.simulation.PrinterLink.PrinterPhase.Disconnected;
+  @:unobservable var reportedPrinterConfirmation:Null<processkit.moonraker.PrinterLink.PrinterConfirmation> = null;
+  @:unobservable var reportedPrinterPhase:processkit.moonraker.PrinterLink.PrinterPhase =
+    processkit.moonraker.PrinterLink.PrinterPhase.Disconnected;
   @:unobservable var reportedLaserFailure:Null<String> = null;
   var projectUiExtension:Null<ProjectUiExtension> = null;
   var projectUiReference:Null<String> = null;

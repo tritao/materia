@@ -1,8 +1,6 @@
-package app.simulation;
+package processkit.session;
 
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import processkit.session.AssemblyRobot;
-import processkit.session.StockPoseSource;
 import robotkit.simulation.KinematicGeometry;
 
 /** An authored CAD frame on a link, posed by exact commanded joints. */

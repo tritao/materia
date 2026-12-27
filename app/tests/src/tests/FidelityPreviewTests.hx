@@ -1,7 +1,6 @@
 package tests;
 
 import app.simulation.KinematicPreview;
-import app.simulation.ServoGravityFeedforward;
 import materia.project.CanonicalJson;
 import motionkit.MotionOptions;
 import motionkit.program.Blend;
@@ -13,6 +12,7 @@ import motionkit.robot.ProgramCompiler;
 import motionkit.robot.StartTolerances;
 import motionkit.trajectory.ValidationLimits;
 import nativekit.sim.SimulationFidelity;
+import processkit.session.ServoGravityFeedforward;
 import robotkit.model.Actuator;
 import robotkit.model.ActuatorDrive.ServoDrive;
 import robotkit.model.Joint;

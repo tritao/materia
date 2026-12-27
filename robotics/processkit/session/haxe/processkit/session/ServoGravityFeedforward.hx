@@ -1,6 +1,5 @@
-package app.simulation;
+package processkit.session;
 
-import processkit.session.SessionMember;
 import robotkit.kinematics.GravityTorques;
 import robotkit.model.RobotModel;
 import robotkit.runtime.RobotRuntime;

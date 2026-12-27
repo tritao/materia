@@ -9,7 +9,6 @@ import app.project.ProjectDocumentSession;
 import app.project.SceneDocumentController;
 import app.project.SceneFileDialogs;
 import app.simulation.ApplicationSimulation;
-import app.simulation.PrinterLink;
 import app.simulation.ProjectKinematicPreview;
 import app.ui.AppPreferences;
 import app.ui.EditorPerspectiveViewport;
@@ -22,6 +21,7 @@ import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.settings.SettingsPanel.SettingsPanelController;
 import haxeon.ui.widgets.Keyed;
 import nativekit.sim.SimulationFidelity;
+import processkit.moonraker.PrinterLink;
 import processkit.session.SessionProvider;
 import std.collections.ReadonlyArray;
 

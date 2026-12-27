@@ -1,4 +1,4 @@
-package app.simulation;
+package processkit.foam;
 
 /** Uncentred CAD mesh, metres, retained independently of render/physics preparation. */
 typedef StockMesh = {

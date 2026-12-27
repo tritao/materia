@@ -1,7 +1,5 @@
 package app;
 
-import app.simulation.WireCutConfiguration;
-import app.simulation.WireCutJob;
 import app.simulation.WireCuttingStock;
 import app.simulation.WireCuttingStock.WireStockPose;
 import app.simulation.WireOffcutPhysics;
@@ -11,11 +9,13 @@ import nativekit.sim.MotionType;
 import nativekit.sim.MujocoSimWorld;
 import nativekit.sim.SimSession;
 import nativekit.sim.SimShape;
+import processkit.foam.WireCutJob;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 import std.Int64;
 import stockkit.CutMove;
 import stockkit.WireSweep;
+import toolpathkit.motion.WireCutConfiguration;
 import toolpathkit.path.Provenance;
 import toolpathkit.tool.Tool;
 

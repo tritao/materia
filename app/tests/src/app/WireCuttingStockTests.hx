@@ -1,8 +1,5 @@
 package app;
 
-import app.simulation.StockSource;
-import app.simulation.WireCutConfiguration;
-import app.simulation.WireCutJob;
 import app.simulation.WireCuttingStock;
 import app.simulation.WireCuttingStock.WireStockPose;
 import app.simulation.WireGuideObserver.WireGuideSample;
@@ -10,6 +7,8 @@ import machinekit.testing.FoamCutterFixture;
 import machinekit.testing.FoamCutterHeatingFixture;
 import materia.project.SceneWireCutting;
 import materia.project.SceneWireCutting.SceneWireCuttingCodec;
+import processkit.foam.StockSource;
+import processkit.foam.WireCutJob;
 import processkit.foam.WireFoamThermalModel;
 import processkit.session.AssemblyRobot;
 import spatialkit.Vec3;
@@ -17,6 +16,7 @@ import stockkit.CutMove;
 import stockkit.StockAxis;
 import stockkit.StockInterval;
 import stockkit.WireSweep;
+import toolpathkit.motion.WireCutConfiguration;
 import toolpathkit.path.Provenance;
 import toolpathkit.tool.Tool;
 

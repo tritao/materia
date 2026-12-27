@@ -9,6 +9,7 @@ cnckit = { workspace = true }
 motionkit = { workspace = true }
 motionkit-robot = { workspace = true }
 processkit = { workspace = true }
+"processkit.foam" = { workspace = true }
 processkit-session = { workspace = true }
 projectkit = { workspace = true }
 robotkit-core = { workspace = true }

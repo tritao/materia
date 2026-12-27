@@ -7,9 +7,13 @@ name = "machinekit-process"
 [dependencies]
 "processkit.pressbrake" = { workspace = true }
 "processkit.screwdriving" = { workspace = true }
+cadbridge = { workspace = true }
 cadkit = { workspace = true }
 "cadkit.sheetmetal" = { workspace = true }
+kinematicskit = { workspace = true }
 machinekit = { workspace = true }
+machinekit-component = { workspace = true }
+machinekit-power = { workspace = true }
 machinekit-pressbrake = { workspace = true }
 machinekit-welding = { workspace = true }
 materialkit = { workspace = true }

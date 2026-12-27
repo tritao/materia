@@ -7,6 +7,7 @@ import app.project.ProjectSceneId;
 import app.project.SceneObjectData;
 import app.ui.EditorScene;
 import cadbridge.AssemblySimulationBridge;
+import machinekit.process.SimulationContactSurfaces;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
@@ -31,6 +32,7 @@ import robotkit.simulation.SimulatedRobot;
 import robotkit.simulation.Simulation;
 import robotkit.simulation.SimulationClosure;
 import toolpathkit.motion.PrintProgramPlayer;
+import toolpathkit.motion.WireCutConfiguration;
 
 /**
  * Builds the project's assembly as one simulated robot: a link per rigid body, with its parts' mass,

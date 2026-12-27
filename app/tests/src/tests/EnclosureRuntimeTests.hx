@@ -512,7 +512,7 @@ class EnclosureRuntimeTests {
       shapes.push(new robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape(i,
         new robotkit.model.CollisionShape(collisionkit.CollisionGeometry.Convex(points))));
     }
-    var surface = app.simulation.SimulationContactSurfaces.robotPart();
+    var surface = machinekit.process.SimulationContactSurfaces.robotPart();
     var pairs = [new robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeContactPair(0, 2, surface)];
     var packed = robotkit.simulation.SimulationCollisionPacking.pack(shapes, pairs, 3, 1);
     check(packed.hulls.length == 1 && packed.hulls[0] == 1 && packed.shapes.length == 3,

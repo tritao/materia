@@ -1,7 +1,6 @@
 package app.editor;
 
 import animkit.scene.SkinnedModel;
-import app.simulation.SessionParticipant;
 import app.ui.EditorScene;
 import haxeon.animation.AnimationAsset;
 import haxeon.animation.AnimationInstance;
@@ -22,6 +21,7 @@ import humankit.sim.HumanActor;
 import nativekit.scene.NodeId;
 import nativekit.scene.Transform;
 import nativekit.sim.SimSession;
+import processkit.session.SessionParticipant;
 
 /**
  * Runtime-only animated glTF character for previewing AnimKit and HumanKit in

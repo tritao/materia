@@ -3,11 +3,11 @@ package app.blueprint;
 import app.project.SceneObjectData;
 import app.simulation.PrintedPatternTextures;
 import app.simulation.PrintedPatternTextures.PatternTexture;
-import app.simulation.WireCutJob;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
 import nativekit.scene.GeometryData;
+import processkit.foam.WireCutJob;
 import processkit.session.RobotMotionTrack;
 import toolpathkit.motion.CncJob;
 

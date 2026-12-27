@@ -1,5 +1,6 @@
 package app.simulation;
 
+import processkit.foam.WireCutJob;
 import processkit.session.AssemblyRobot;
 import processkit.session.SessionBuild;
 import processkit.session.SessionClaim.SessionClaimKind;

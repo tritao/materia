@@ -1,6 +1,5 @@
 package app;
 
-import app.simulation.KinematicStockPose;
 import collisionkit.CollisionGeometry;
 import collisionkit.native.NativeCollisionWorld;
 import materia.assembly.AssemblyFrames;
@@ -19,6 +18,7 @@ import motionkit.robot.ProgramPlanner;
 import motionkit.robot.StartTolerances;
 import motionkit.trajectory.Trajectory;
 import motionkit.trajectory.ValidationLimits;
+import processkit.session.KinematicStockPose;
 import robotkit.model.CollisionShape;
 import robotkit.model.Joint;
 import robotkit.model.JointLimits;

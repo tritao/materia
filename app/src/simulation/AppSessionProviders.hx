@@ -3,6 +3,8 @@ package app.simulation;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation.SimulationPoseVisual;
 import app.ui.EditorScene;
+import machinekit.process.MissionCellAdapters;
+import machinekit.process.SimulatedMobilePower;
 import processkit.session.MissionSessionProvider;
 import processkit.session.SessionBuild;
 import processkit.session.SessionKey;

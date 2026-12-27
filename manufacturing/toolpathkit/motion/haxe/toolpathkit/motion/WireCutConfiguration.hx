@@ -1,10 +1,11 @@
-package app.simulation;
+package toolpathkit.motion;
 
 import cnckit.CncController;
 import cnckit.hotwire.HotWireSettings;
 import materia.project.SceneWireCutting;
 import motionkit.kinematics.WireKinematics;
 import motionkit.kinematics.WireSetKinematics;
+import processkit.foam.WireCutJob;
 import processkit.foam.WireFoamThermalModel;
 import processkit.foam.WireSupplyPlant;
 import processkit.foam.WireThermalSpec;
@@ -13,11 +14,6 @@ import robotkit.simulation.VirtualHeaters.HeaterTuning;
 import robotkit.tool.HeaterChannels;
 import spatialkit.Vec3;
 import toolpathkit.foam.HotWireMaterial;
-import toolpathkit.motion.HeaterBinding;
-import toolpathkit.motion.MachineBinding;
-import toolpathkit.motion.ToolpathChannels;
-import toolpathkit.motion.WireBinding;
-import toolpathkit.motion.WireProcessSettings;
 import toolpathkit.setup.WireFrame;
 
 /**
