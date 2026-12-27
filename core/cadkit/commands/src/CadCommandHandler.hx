@@ -8,9 +8,7 @@ import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureGraphLowerer;
 import cadkit.parametric.PartHxonExtension;
-import cadkit.sheetmetal.SheetHxon;
 import materia.project.HxonInput;
-import spatialkit.Radians;
 import std.bytes.Bytes;
 import std.fs.Files;
 
@@ -26,7 +24,7 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
 
   /** Takes over `document` (or `hxonDoc`), whose features have been evaluated. */
   public function new(?document:Document, ?hxonDoc:DocumentHxon, ?partExtensions:Array<PartHxonExtension>) {
-    this.partExtensions = partExtensions ?? hxonDoc?.extensions ?? SheetHxon.extensions();
+    this.partExtensions = partExtensions ?? hxonDoc?.extensions ?? [];
     if (hxonDoc != null) {
       this.hxonDocument = hxonDoc;
       this.document = hxonDoc.document;
@@ -281,26 +279,6 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
     return Ok(ExportedFile(request.path));
   }
 
-  public function exportSheetFlat(request:ExportSheetFlatRequest):Result<ExportedFile, CadCommandError> {
-    final active = try currentHxon();
-    if (SheetHxon.sheetFeature(active) == null)
-      return Err(CadCommandError("not_sheet_metal", "The open part has no sheet-metal output feature"));
-    if (!request.overwrite && Files.metadata(request.path).isOk()) return Err(fileExists(request.path));
-    final isSvg = request.path.toLowerCase().endsWith(".svg");
-    final text = try {
-      SheetHxon.exportFlat(active, isSvg);
-    } catch (error:Exception) {
-      return Err(CadCommandError("export_failed", error.message));
-    };
-    final bytes = Bytes.ofString(text);
-    try (request.overwrite ? Files.writeAtomic(request.path, bytes) : Files.create(request.path, bytes))
-      .mapErr(error -> switch error {
-        case AlreadyExists: fileExists(request.path);
-        case _: CadCommandError("export_failed", 'Cannot write ${request.path}: $error');
-      });
-    return Ok(ExportedFile(request.path));
-  }
-
   public function renderViewsSvg(request:RenderViewsRequest):Result<RenderedViewsSvg, CadCommandError> {
     final open = try current();
     final shape = open.outputFeatureOrNull()?.currentShape();
@@ -355,17 +333,13 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
     final datumAxes:Array<String> = [];
     for (da in part.datumAxis)
       datumAxes.push(da.header.id ?? (da.header.labels.length > 0 ? da.header.labels[0] : "datumAxis"));
-    final isSheet = SheetHxon.sheetFeature(doc) != null;
-    final bends:Array<CadSheetBend> = [];
-    final flat = SheetHxon.flatPattern(doc);
-    if (flat != null) {
-      for (b in flat.bends()) {
-        bends.push(CadSheetBend(b.id, b.up() ? "up" : "down", Radians.of(b.angle).toDegrees().value,
-          b.innerRadius, b.allowance, b.length()));
-      }
+    final activeExtensions:Array<String> = [];
+    for (ext in doc.extensions) {
+      final kinds = ext.blockKinds();
+      if (timeline.exists(step -> kinds.contains(step.kind))) activeExtensions.push(ext.id());
     }
     return CadHxonSummary(part.header.id, partLabel, part.length_unit, timeline, params, datumPlanes, datumAxes,
-      isSheet, bends);
+      activeExtensions);
   }
 
   static function surfaceLabel(kind:CadKit.SurfaceKind):String return switch kind {

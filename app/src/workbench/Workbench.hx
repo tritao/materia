@@ -17,12 +17,14 @@ import app.ui.EditorScene;
 import app.ui.ViewportParameters;
 import app.workbench.WorkbenchDescriptor.WorkbenchDomain;
 import haxeon.ui.core.CommandRegistry;
+import haxeon.ui.core.View;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.docking.DockWorkspaceModel;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.settings.SettingsPanel.SettingsPanelController;
 import haxeon.ui.widgets.Keyed;
+import haxeon.ui.widgets.layout.Stack.StackChild;
 import nativekit.sim.SimulationFidelity;
 import processkit.moonraker.PrinterLink;
 import processkit.session.SessionProvider;
@@ -168,6 +170,15 @@ interface Workbench {
   /** Registers this workbench's dock panel descriptors and live contents on the host workspace. */
   public function registerPanels(_workspace:DockWorkspaceModel, _contents:Array<DockPanelContent>,
       _host:WorkbenchHost):Void {}
+
+  /** Optional header strip placed above the 3D viewport canvas (e.g. machine scenario selector). */
+  public function viewportHeader(_host:WorkbenchHost, _availableWidth:Float):Null<View> return null;
+
+  /** Optional footer strip placed below the 3D viewport canvas (e.g. parametric part timeline). */
+  public function viewportFooter(_host:WorkbenchHost):Null<View> return null;
+
+  /** Optional HUD overlay layers stacked over the 3D viewport canvas. */
+  public function viewportHudLayers(_host:WorkbenchHost, _availableWidth:Float):Array<StackChild> return [];
 
   /** Optional 2D/3D-projected overlay layers drawn over `EditorPerspectiveViewport`. */
   public function viewportOverlays(_context:WorkbenchContext):Array<ViewportOverlayLayer> return [];

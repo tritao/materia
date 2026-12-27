@@ -623,7 +623,9 @@ function progressThenAnswer(messages:Array<JsonValue>, token:String, total:Float
     + '  sheetBase "Wall" #sb1 { source = #s1 material = "steel.mild" thickness = 2mm k_factor = 0.4 }\n'
     + '}\n';
   final sheetInfo = call(server, "cad.open_hxon", '{"source":${Json.print(Text(sheetSource))}}');
-  Expect.that(sheetInfo.field("isSheetMetal")?.asBool() == true);
+  Expect.that(sheetInfo.field("extensions")?.at(0)?.asText() == "cadkit.sheetmetal");
+  final flatInfo = call(server, "cad.inspect_sheet_flat", "{}");
+  Expect.that(flatInfo.field("isSheetMetal")?.asBool() == true);
   final dxfPath = '${directory.path}/bracket.dxf';
   final flatSvgPath = '${directory.path}/bracket.svg';
   _ = call(server, "cad.export_sheet_flat", '{"path":"$dxfPath"}');

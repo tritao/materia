@@ -105,7 +105,7 @@ class HousingSupplies implements SupplyMeasures {
   }
 
   function countServices(plan:Plan):Result<Void, String> {
-    final routes = try ServiceLayout.routes(plan, FramingAuthoring.extension());
+    final routes = try ServiceLayout.routes(plan, plan.framing ?? FramingAuthoring.extension());
     final heaters = new HousingFitout(plan.building).fixtures.filter(fixture -> fixture.role == "water-heater")
       .map(fixture -> fixture.bounds.id);
     final outlets:Array<String> = [], extracts:Array<String> = [];

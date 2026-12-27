@@ -8,9 +8,12 @@ import app.workbench.Workbench.WorkbenchContext;
 import app.workbench.Workbench.WorkbenchHost;
 import app.workbench.WorkbenchDescriptor.WorkbenchDomain;
 import haxeon.ui.core.CommandRegistry;
+import haxeon.ui.core.View;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.docking.DockWorkspaceModel;
 import haxeon.ui.properties.PropertyDescriptor;
+import haxeon.ui.widgets.Keyed;
+import haxeon.ui.widgets.layout.Stack.StackChild;
 import processkit.session.SessionProvider;
 import std.collections.ReadonlyArray;
 
@@ -73,6 +76,32 @@ class WorkbenchRegistry {
       host:WorkbenchHost):Void {
     for (w in workbenches) w.registerPanels(workspace, contents, host);
   }
+
+  /** Collects optional header strips placed above the 3D viewport canvas. */
+  public function collectViewportHeaders(host:WorkbenchHost, availableWidth:Float):Array<Keyed> {
+    final out:Array<Keyed> = [];
+    for (w in workbenches) {
+      if (!w.active()) continue;
+      final view = w.viewportHeader(host, availableWidth);
+      if (view != null) out.push(new Keyed('wb-header:${w.descriptor().id}', view));
+    }
+    return out;
+  }
+
+  /** Collects optional footer strips placed below the 3D viewport canvas. */
+  public function collectViewportFooters(host:WorkbenchHost):Array<Keyed> {
+    final out:Array<Keyed> = [];
+    for (w in workbenches) {
+      if (!w.active()) continue;
+      final view = w.viewportFooter(host);
+      if (view != null) out.push(new Keyed('wb-footer:${w.descriptor().id}', view));
+    }
+    return out;
+  }
+
+  /** Collects optional HUD layers stacked over the 3D viewport canvas. */
+  public function collectViewportHudLayers(host:WorkbenchHost, availableWidth:Float):Array<StackChild>
+    return [for (w in workbenches) if (w.active()) for (layer in w.viewportHudLayers(host, availableWidth)) layer];
 
   /** Collects pluggable viewport overlays from every workbench matching `context.documentDomain`. */
   public function collectViewportOverlays(context:WorkbenchContext):Array<ViewportOverlayLayer>

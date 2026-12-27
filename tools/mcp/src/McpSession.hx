@@ -9,6 +9,8 @@ import cadkit.commands.CadCommandService.cadCommands;
 import cadkit.commands.CadDrawingSourceProvider;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentHxon;
+import cadkit.sheetmetal.SheetCommandHandler;
+import cadkit.sheetmetal.SheetCommandService.sheetCommands;
 import cnckit.commands.CncCommandHandler;
 import cnckit.commands.CncCommandService.cncCommands;
 import componentkit.commands.BlueprintCommandHandler;
@@ -45,6 +47,8 @@ class McpSession implements std.Disposable {
   public final arch:ArchCommandHandler;
   /** Owns the open part. */
   public final cad:CadCommandHandler;
+  /** Sheet-metal extension commands operating on the open part. */
+  public final sheet:SheetCommandHandler;
   public final assembly:AssemblyCommandHandler;
   public final cnc = new CncCommandHandler();
   /** Cuts the open CNC program, and compares with the open part. */
@@ -64,6 +68,7 @@ class McpSession implements std.Disposable {
       ?projectVariant:DocumentVariant, ?hxonPart:DocumentHxon, ?catalog:ExtensionCatalog) {
     this.catalog = catalog ?? ExtensionCatalog.builtin();
     cad = new CadCommandHandler(part, hxonPart, this.catalog.partExtensions());
+    sheet = new SheetCommandHandler(() -> cad.hxonDocument);
     arch = new ArchCommandHandler(plan, variant == null ? null : new VariantFiles(variant).text,
       this.catalog.buildingExtensions());
     this.project = new ProjectCommandHandler(project, new OpenDocuments(cad, arch, cnc),
@@ -75,11 +80,12 @@ class McpSession implements std.Disposable {
     registerDomain("arch", () -> archCommands(arch));
     registerDomain("aec", () -> aecCommands(new AecCommandHandler()));
     registerDomain("blueprint", () -> blueprintCommands(blueprint));
-    registerDomain("cad", () -> cadCommands(cad).concat(drawingCommands(drawing)));
+    registerDomain("cad", () -> cadCommands(cad).concat(sheetCommands(sheet)).concat(drawingCommands(drawing)));
     registerDomain("assembly", () -> assemblyCommands(assembly));
     registerDomain("cnc", () -> cncCommands(cnc));
     registerDomain("stock", () -> stockCommands(stock));
     registerDomain("simulation", () -> simulationCommands(simulation));
+    for (extra in this.catalog.commandDomains()) registerDomain(extra.name, extra.build);
   }
 
   /** Register a command domain contributor (built-in kit or external plugin) exposed through `protocol`. */

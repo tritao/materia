@@ -9,7 +9,6 @@ import deliverykit.HousingCost.HousingPrices;
 import deliverykit.WallLiningBudget.LayerLabourRates;
 import deliverykit.WallLiningBudget.WallLiningConfig;
 import framingkit.ShopPanels.ShopPanel;
-import framingkit.authoring.FramingAuthoring;
 import framingkit.authoring.FramingPipeline;
 import projectkit.authoring.ComponentAssembly;
 import std.bytes.Bytes;
@@ -326,7 +325,6 @@ class DeliveryCli {
     if (sheets.length == 0) return Err("No sheets to export");
     final destination = args[2];
     final toFile = destination.toLowerCase().endsWith(".dxf");
-    final framing = FramingAuthoring.extension();
 
     if (args.length == 4) {
       final query = args[3].trim();
@@ -335,7 +333,7 @@ class DeliveryCli {
       if (match == null) return Err('Unknown sheet "$query"');
       final sheetId = match.header.id ?? "";
       if (toFile) {
-        try SheetExport.dxf(plan, sheetId, destination, framing);
+        try SheetExport.dxf(plan, sheetId, destination);
         println('Wrote ${match.number} to $destination');
       } else {
         final outDir = Path.of(destination);
@@ -343,7 +341,7 @@ class DeliveryCli {
           try Files.createDirectory(outDir).mapErr(e -> 'Cannot create $destination: ${e.describe()}');
         final fileName = HousingPackage.sheetFileName(match.number, match.header.labels[0], sheetId);
         final target = outDir.join(fileName).toString();
-        try SheetExport.dxf(plan, sheetId, target, framing);
+        try SheetExport.dxf(plan, sheetId, target);
         println('Wrote ${match.number} to $target');
       }
       return Ok();
@@ -353,7 +351,7 @@ class DeliveryCli {
       if (sheets.length != 1)
         return Err('Multiple sheets (${sheets.length}) available; pass an output directory for the full set or specify a sheet ID/number');
       final only = sheets[0];
-      try SheetExport.dxf(plan, only.header.id ?? "", destination, framing);
+      try SheetExport.dxf(plan, only.header.id ?? "", destination);
       println('Wrote ${only.number} to $destination');
       return Ok();
     }
@@ -365,7 +363,7 @@ class DeliveryCli {
     for (s in sheets) {
       final id = s.header.id ?? "";
       final name = HousingPackage.uniqueSheetFileName(s.number, s.header.labels[0], id, used);
-      try SheetExport.dxf(plan, id, outDir.join(name).toString(), framing);
+      try SheetExport.dxf(plan, id, outDir.join(name).toString());
     }
     println('Wrote ${sheets.length} DXF sheets to $destination');
     return Ok();
@@ -602,7 +600,7 @@ class DeliveryCli {
       return Ok();
     }
     if (containment) {
-      print(new archkit.ServiceReview(try archkit.ServiceLayout.resolve(plan, FramingAuthoring.extension())).csv());
+      print(new archkit.ServiceReview(try archkit.ServiceLayout.resolve(plan)).csv());
       return Ok();
     }
     if (electrical) {
@@ -610,11 +608,11 @@ class DeliveryCli {
       return Ok();
     }
     if (clashes) {
-      print(try archkit.ServiceReview.clashCsv(plan, FramingAuthoring.extension()));
+      print(try archkit.ServiceReview.clashCsv(plan));
       return Ok();
     }
     if (services) {
-      print(archkit.ServiceLayout.csv(plan, FramingAuthoring.extension()));
+      print(archkit.ServiceLayout.csv(plan));
       return Ok();
     }
     if (lots) {

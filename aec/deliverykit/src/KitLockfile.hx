@@ -250,7 +250,7 @@ class KitLockfile {
 
     // 3. HVAC indoor split units & outdoor condensers from coordinated service points.
     if (allServicePoints.length > 0) {
-      final routes = try ServiceLayout.routes(plan, FramingAuthoring.extension());
+      final routes = try ServiceLayout.routes(plan, plan.framing ?? FramingAuthoring.extension());
       final circuitsByCode = new Map<String, CircuitInput>();
       for (c in input.circuit) circuitsByCode.set(c.code, c);
       final spInputById = new Map<String, ServicePointInput>();

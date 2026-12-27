@@ -20,7 +20,6 @@ import drawingkit.SheetSvg;
 import framingkit.ConnectionAudit;
 import framingkit.ManufacturingAudit;
 import framingkit.ResolvedFraming;
-import framingkit.authoring.FramingAuthoring;
 import framingkit.authoring.FramingPipeline;
 import haxeon.mcp.CommandError;
 import materia.project.HxonInput;
@@ -48,7 +47,7 @@ class AecCommandHandler implements AecCommandService {
       return Err(CommandError("framing_failed", error.message));
     }
     final mfgAudit = try resolveManufacturing(framing);
-    final clashList = try ServiceReview.clashes(plan, FramingAuthoring.extension())
+    final clashList = try ServiceReview.clashes(plan)
       .mapErr(msg -> CommandError("clash_check_failed", msg));
     final steelAudit = new ConnectionAudit(framing);
     final codeResults = try RuleResult.all(plan).mapErr(msg -> CommandError("codes_pt_failed", msg));
@@ -189,7 +188,7 @@ class AecCommandHandler implements AecCommandService {
     final sheetNumbers:Array<String> = [];
     for (def in selectedDefs) {
       final key = def.header.id ?? "";
-      final page = try Sheets.compose(sheeted, key, null, FramingAuthoring.extension())
+      final page = try Sheets.compose(sheeted, key)
         .mapErr(msg -> CommandError("sheet_compose_failed", 'Sheet ${def.number}: $msg'));
       final issue = page.problem();
       if (issue != "") return Err(CommandError("sheet_invalid", 'Sheet ${def.number}: $issue'));

@@ -15,8 +15,9 @@ typedef PartHxonBuildResult = {
 }
 
 /**
- * Open extension contract for compiling and incrementally projecting domain-specific `.part.hxon` blocks
- * (such as sheet metal, weldments, piping, or external plugins) without coupling `cadkit` (`L3`) to them.
+ * Open, domain-neutral extension contract for compiling and incrementally projecting
+ * domain-specific `.part.hxon` blocks (such as sheet metal, weldments, piping, or external
+ * plugins) without coupling `cadkit` (`L3`) or `cadkit.commands` (`L4`) to them.
  */
 interface PartHxonExtension {
   /** Stable identifier for this extension (e.g. `"cadkit.sheetmetal"`). */
@@ -38,4 +39,7 @@ interface PartHxonExtension {
   /** Applies dirty evaluated HXON parameters onto an already-built extension feature. */
   function applyDirtyParameters(kind:String, prefix:String, feature:Feature, evaluator:Evaluator,
       mmPerUnit:Float):Void;
+
+  /** Optional material identifier for `doc` (used by title blocks/drawings), or null if unspecified. */
+  function materialId(_doc:DocumentHxon):Null<String> return null;
 }

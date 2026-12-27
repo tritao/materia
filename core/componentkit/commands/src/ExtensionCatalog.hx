@@ -12,10 +12,18 @@ import componentkit.ComponentRegistry;
 import framingkit.authoring.FramingAuthoring;
 import machinekit.blueprints.MachineKitBlueprints;
 import std.document.ImportResolver;
+import std.rpc.ServiceDispatch.ServiceMethodInfo;
+
+/** Named MCP / RPC command domain contributed by a `MateriaExtension`. */
+typedef ExtensionCommandDomain = {
+  final name:String;
+  final build:() -> Array<ServiceMethodInfo>;
+}
 
 /**
  * Headless extension contract implemented by built-in domain kits and future external plugins
- * to register HXON part extensions, building extensions, and blueprint descriptors in one place.
+ * to register HXON part extensions, building extensions, blueprint descriptors, and MCP command
+ * domains in one place.
  */
 interface MateriaExtension {
   /** Stable unique identifier for this extension (e.g. `"cadkit.sheetmetal"`, `"framingkit"`). */
@@ -29,6 +37,9 @@ interface MateriaExtension {
 
   /** Register blueprint component descriptors contributed by this extension into `registry`. */
   function registerBlueprints(_registry:ComponentRegistry):Result<Void, String> return Ok();
+
+  /** Optional MCP / JSON-RPC command domains contributed by this extension. */
+  function commandDomains():Array<ExtensionCommandDomain> return [];
 }
 
 /**
@@ -93,6 +104,15 @@ class ExtensionCatalog {
       if (ext is FramingExtension) return ext;
     }
     return null;
+  }
+
+  /** All contributed MCP / JSON-RPC command domains across registered plugins. */
+  public function commandDomains():Array<ExtensionCommandDomain> {
+    final out:Array<ExtensionCommandDomain> = [];
+    for (ext in extensions) {
+      for (domain in ext.commandDomains()) out.push(domain);
+    }
+    return out;
   }
 
   /** Register all blueprints from every registered extension into `registry`. */

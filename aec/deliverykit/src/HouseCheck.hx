@@ -27,7 +27,7 @@ class HouseCheck {
   function new() {}
 
   function clashes(plan:Plan):Result<Void, String> {
-    final found = try ServiceReview.clashes(plan, FramingAuthoring.extension());
+    final found = try ServiceReview.clashes(plan, plan.framing ?? FramingAuthoring.extension());
     section("Clashes", found.length == 0 ? "none" : '${found.length}');
     headline.push('${found.length} clashes');
     for (c in found) {

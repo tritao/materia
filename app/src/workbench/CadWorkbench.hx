@@ -2,13 +2,17 @@ package app.workbench;
 
 import app.Main.ReferenceEditorApp;
 import app.editor.cad.MechanicalDrawingPanel;
+import app.editor.cad.PartContextPopover;
+import app.editor.cad.PartTimeline;
 import app.editor.cad.SheetWorkflowPanel;
 import app.editor.commands.CadCommands;
+import haxeon.ui.LayoutAxis;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.icons.IconName;
+import haxeon.ui.widgets.layout.Stack.StackChild;
 
-/** Built-in CAD workbench: parametric part modeling, sheet metal, drawings, and STEP import/export. */
+/** Built-in CAD workbench: parametric part modeling, sheet metal, drawings, timeline, and STEP import/export. */
 class CadWorkbench {
   public static function create():Workbench {
     return new DeclaredWorkbench(new WorkbenchDescriptor("cad", "CAD", Cad,
@@ -42,6 +46,24 @@ class CadWorkbench {
           contents.push(DockPanelContent.observing("cutting-plan", _ -> SheetWorkflowPanel.panel(host)));
           contents.push(DockPanelContent.observing("drawing", context -> MechanicalDrawingPanel.build(host, context)));
         }
-      });
+      }, null, null, host -> {
+      final part = host.scene.part;
+      if (part != null && (!part.editingSketch || part.historyStep != null) && part.timeline.length > 0) {
+        return PartTimeline.build(part,
+          !part.editingFeature && !host.documents.blocked() && !host.simulation.isActive(), host.invalidateView);
+      }
+      return null;
+    }, (host, _width) -> {
+      if (host is ReferenceEditorApp) {
+        final partContext = PartContextPopover.buildLayer(host);
+        if (partContext != null) {
+          return [
+            new StackChild("part-context-popover", partContext, 0.0, 0.0, 3,
+              LayoutAxis.grow(), LayoutAxis.grow(), false)
+          ];
+        }
+      }
+      return [];
+    });
   }
 }

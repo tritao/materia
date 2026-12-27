@@ -1,7 +1,6 @@
 package cadkit.commands;
 
 import cadkit.Shape;
-import cadkit.sheetmetal.SheetHxon;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact.SceneArtifactPart;
@@ -35,10 +34,20 @@ class CadDrawingSourceProvider implements DrawingSourceProvider {
       : (hxon?.part?.header?.id ?? "Part");
     final id = hxon?.part?.header?.id ?? label;
     final extracted = CadExportHelpers.shapeToSceneArtifactPart(id, label, shape);
+    var material = "";
+    if (hxon != null) {
+      for (ext in hxon.extensions) {
+        final matId = ext.materialId(hxon);
+        if (matId != null && matId != "") {
+          material = matId;
+          break;
+        }
+      }
+    }
     return {
       id: id,
       title: label,
-      material: hxon == null ? "" : (SheetHxon.sheetFeature(hxon)?.sheet()?.material?.id ?? ""),
+      material: material,
       metresPerUnit: doc.metresPerUnit,
       boundsCenter: extracted.boundsCenter,
       artifact: extracted.part

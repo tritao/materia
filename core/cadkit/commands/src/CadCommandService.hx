@@ -119,15 +119,6 @@ import std.rpc.ServiceDispatch;
   public final exported:Bool;
 }
 
-@:wire struct CadSheetBend {
-  public final id:Int;
-  public final direction:String;
-  public final angleDeg:Float;
-  public final innerRadiusMm:Float;
-  public final allowanceMm:Float;
-  public final lengthMm:Float;
-}
-
 @:wire struct CadHxonSummary {
   public final partId:Null<String>;
   public final partLabel:String;
@@ -136,8 +127,7 @@ import std.rpc.ServiceDispatch;
   public final params:Array<CadHxonParam>;
   public final datumPlanes:Array<String>;
   public final datumAxes:Array<String>;
-  public final isSheetMetal:Bool;
-  public final bends:Array<CadSheetBend>;
+  public final extensions:Array<String>;
 }
 
 @:wire struct CadTopologyRequest {
@@ -201,13 +191,6 @@ import std.rpc.ServiceDispatch;
   public final overwrite:Bool = false;
 }
 
-@:wire struct ExportSheetFlatRequest {
-  /** The file to write, ending in `.dxf` or `.svg`. */
-  @:pattern("\\.(dxf|svg|DXF|SVG)$") public final path:String;
-  /** Replace a file that is already there. */
-  public final overwrite:Bool = false;
-}
-
 @:wire struct RenderViewsRequest {
   @:min(160) @:max(2400) public final width:Int = 800;
   @:min(120) @:max(1800) public final height:Int = 600;
@@ -238,7 +221,7 @@ interface CadCommandService {
   @:readOnly @:name("cad.read_hxon")
   function readHxon():Result<CadHxonSource, CadCommandError>;
 
-  /** Lists the `.part.hxon` timeline, exported parameters, datums, and sheet-metal bends. */
+  /** Lists the `.part.hxon` timeline, exported parameters, datums, and active extensions. */
   @:readOnly @:name("cad.inspect_hxon")
   function inspectHxon():Result<CadHxonSummary, CadCommandError>;
 
@@ -281,10 +264,6 @@ interface CadCommandService {
   /** Writes the evaluated solid as a binary STL mesh. */
   @:mutating @:name("cad.export_stl")
   function exportStl(request:ExportStlRequest):Result<ExportedFile, CadCommandError>;
-
-  /** Writes the developed flat pattern of an open `.part.hxon` sheet-metal part as DXF or SVG. */
-  @:mutating @:name("cad.export_sheet_flat")
-  function exportSheetFlat(request:ExportSheetFlatRequest):Result<ExportedFile, CadCommandError>;
 
   /** Renders a headless 4-view orthographic SVG (`Front`, `Top`, `Right`, `Isometric`) of the open solid. */
   @:readOnly @:name("cad.render_views_svg")

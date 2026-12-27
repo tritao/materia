@@ -74,6 +74,9 @@ class SheetHxon implements PartHxonExtension {
     return svg ? Svg.write(drawing) : Dxf.write(drawing);
   }
 
+  public function materialId(doc:DocumentHxon):Null<String>
+    return sheetFeature(doc)?.sheet()?.material?.id;
+
   public function compileBlock(kind:String, path:String, _block:Block, part:HxonPart, doc:Document, mmPerUnit:Float,
       compileRef:(key:String, owner:String) -> Feature):Null<PartHxonBuildResult> {
     return switch kind {

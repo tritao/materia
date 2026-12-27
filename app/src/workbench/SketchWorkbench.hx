@@ -4,11 +4,16 @@ import app.Main.ReferenceEditorApp;
 import app.editor.sketch.SketchCommands;
 import app.editor.sketch.SketchPanel;
 import cadkit.sketch.edit.SketchConstrainer;
+import haxeon.ui.LayoutAxis;
+import haxeon.ui.LayoutStyle;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.icons.IconName;
+import haxeon.ui.widgets.Keyed;
+import haxeon.ui.widgets.layout.Column;
+import haxeon.ui.widgets.layout.Stack.StackChild;
 
-/** Built-in Sketch workbench: 2D profile drawing, geometric constraints, and solver diagnostics. */
+/** Built-in Sketch workbench: 2D profile drawing, geometric constraints, HUD, and solver diagnostics. */
 class SketchWorkbench {
   public static function create():Workbench {
     return new DeclaredWorkbench(new WorkbenchDescriptor("sketch", "Sketch", Sketch,
@@ -18,7 +23,23 @@ class SketchWorkbench {
         if (host is ReferenceEditorApp) {
           contents.push(DockPanelContent.observing("sketch", context -> SketchPanel.build(host, context)));
         }
-      });
+      }, null, null, null, (host, availableWidth) -> {
+      if (host is ReferenceEditorApp) {
+        final sketchCorner = SketchPanel.corner(host);
+        final sketchStrip = SketchPanel.strip(host);
+        if (sketchCorner != null || sketchStrip != null) {
+          final hudItems:Array<Keyed> = [];
+          if (sketchCorner != null) hudItems.push(new Keyed("sketch-corner", sketchCorner));
+          if (sketchStrip != null) hudItems.push(new Keyed("sketch-strip", sketchStrip));
+          final hudStyle = new LayoutStyle {width = LayoutAxis.stretch(), childGap = 6.0};
+          return [
+            new StackChild("sketch-hud", new Column(hudItems, hudStyle), 10.0, 52.0, 2,
+              LayoutAxis.fixed(Math.max(200.0, availableWidth * 0.5)))
+          ];
+        }
+      }
+      return [];
+    });
   }
 
   static function commandIds():Array<String> {

@@ -7,10 +7,10 @@ import cadkit.commands.CadCommandService.CadHxonInput;
 import cadkit.commands.CadCommandService.CadMassRequest;
 import cadkit.commands.CadCommandService.CadShapeRequest;
 import cadkit.commands.CadCommandService.CadTopologyRequest;
-import cadkit.commands.CadCommandService.ExportSheetFlatRequest;
 import cadkit.commands.CadCommandService.ExportStepRequest;
 import cadkit.commands.CadCommandService.ExportStlRequest;
 import cadkit.commands.CadCommandService.RenderViewsRequest;
+import cadkit.sheetmetal.SheetCommandService.ExportSheetFlatRequest;
 import componentkit.commands.BlueprintCommandHandler;
 import componentkit.commands.BlueprintCommandService.BlueprintCheckRequest;
 import componentkit.commands.BlueprintCommandService.BlueprintExportRequest;
@@ -108,6 +108,10 @@ class PartCliHandler implements CliDocumentHandler {
   public function inspect(args:CliDocumentArgs, session:McpSession):Result<String, String> {
     final summary = try session.cad.openHxon(CadHxonInput(args.path, null)).mapErr(e -> e.toString());
     final bounds = try session.cad.measureBounds(CadShapeRequest(null)).mapErr(e -> e.toString());
+    final sheetInfo = switch session.sheet.inspectSheetFlat() {
+      case Ok(info): info;
+      case Err(_): null;
+    };
     final fields:Array<JsonField> = [
       JsonField("kind", Text("part")),
       JsonField("path", Text(args.path)),
@@ -115,7 +119,8 @@ class PartCliHandler implements CliDocumentHandler {
       JsonField("lengthUnit", Text(summary.lengthUnit)),
       JsonField("features", Integer(summary.timeline.length)),
       JsonField("params", Integer(summary.params.length)),
-      JsonField("isSheetMetal", Bool(summary.isSheetMetal)),
+      JsonField("isSheetMetal", Bool(sheetInfo != null && sheetInfo.isSheetMetal)),
+      JsonField("extensions", List([for (extId in summary.extensions) Text(extId)])),
       JsonField("size", CliJson.obj([
         JsonField("x", Number(bounds.size.x)),
         JsonField("y", Number(bounds.size.y)),
@@ -187,7 +192,8 @@ class PartCliHandler implements CliDocumentHandler {
       return Ok(Json.print(CliJson.obj([JsonField("path", Text(exp.path))])));
     }
     if (args.flags.exists("sheet-flat")) {
-      final exp = try session.cad.exportSheetFlat(ExportSheetFlatRequest(outPath, overwrite)).mapErr(e -> e.toString());
+      final exp = try session.sheet.exportSheetFlat(ExportSheetFlatRequest(outPath,
+        overwrite)).mapErr(e -> e.toString());
       return Ok(Json.print(CliJson.obj([JsonField("path", Text(exp.path))])));
     }
     return CliJson.exportMechanicalDrawing(session, "part", outPath, args.flags);

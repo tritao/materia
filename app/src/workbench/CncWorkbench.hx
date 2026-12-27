@@ -2,6 +2,7 @@ package app.workbench;
 
 import app.Main.ReferenceEditorApp;
 import app.editor.commands.MachiningCommands;
+import app.editor.machine.HobberScenePanel;
 import app.simulation.CncSessionProvider;
 import app.simulation.PrintSessionProvider;
 import app.simulation.SheetStockSessionProvider;
@@ -65,6 +66,7 @@ class CncWorkbench {
               });
           }));
         }
-      });
+      }, null,
+        (host, availableWidth) -> host is ReferenceEditorApp ? HobberScenePanel.build(host, availableWidth) : null);
   }
 }

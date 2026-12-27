@@ -2,11 +2,7 @@ package app.editor.chrome;
 
 import app.Main.ReferenceEditorApp;
 import app.editor.blueprint.BlueprintContextBar;
-import app.editor.cad.PartContextPopover;
-import app.editor.cad.PartTimeline;
-import app.editor.machine.HobberScenePanel;
 import app.editor.machine.MissionStatusView;
-import app.editor.sketch.SketchPanel;
 import app.editor.viewport.PresentationControls;
 import app.editor.viewport.SceneControlsCard;
 import app.ui.EditorMode;
@@ -41,23 +37,19 @@ import haxeon.ui.widgets.text.Text;
 
 /** The 3D view's toolbar, and the controls laid over the view: angle, sketch tools, scene card and inspection camera. */
 class EditorToolbar {
-  /** The 3D view `content` under its toolbar, with its overlays, and the part timeline when there is one. */
+  /** The 3D view `content` under its toolbar, with workbench headers, overlays, and footers. */
   public static function viewportWithControls(app:ReferenceEditorApp, context:BuildContext, content:View,
       availableWidth:Float):View {
     var divider = new StyledBox(LayoutAxis.grow(), LayoutAxis.fixed(1.0), app.appearance.theme.tokens.border);
     var canvas = new Stack(layers(app, content, availableWidth));
-    var hobberControls = HobberScenePanel.build(app, availableWidth);
+    final workbenches = app.session.workbenches();
     var viewportRows:Array<Keyed> = [
-      new Keyed("toolbar", toolbar(app, context, availableWidth)),
-      new Keyed("divider", divider),
-      new Keyed("canvas", new SizedBox(canvas, LayoutAxis.grow(), LayoutAxis.grow()))
+      new Keyed("toolbar", toolbar(app, context, availableWidth))
     ];
-    final part = app.scene.part;
-    if (part != null && (!part.editingSketch || part.historyStep != null) && part.timeline.length > 0) {
-      viewportRows.push(new Keyed("part-timeline", PartTimeline.build(part,
-        !part.editingFeature && !app.documents.blocked() && !app.simulation.isActive(), app.invalidateView)));
-    }
-    if (hobberControls != null) viewportRows.insert(1, new Keyed("machine-scenario", hobberControls));
+    for (header in workbenches.collectViewportHeaders(app, availableWidth)) viewportRows.push(header);
+    viewportRows.push(new Keyed("divider", divider));
+    viewportRows.push(new Keyed("canvas", new SizedBox(canvas, LayoutAxis.grow(), LayoutAxis.grow())));
+    for (footer in workbenches.collectViewportFooters(app)) viewportRows.push(footer);
     return new Column(viewportRows, ReferenceEditorApp.fillStyle());
   }
 
@@ -251,21 +243,14 @@ class EditorToolbar {
       new StackChild("scene", content, 0.0, 0.0, 0, LayoutAxis.grow(), LayoutAxis.grow()),
       new StackChild("view-angle", viewAngleButton(app), 10.0, 10.0, 1)
     ];
-    var sketchCorner = SketchPanel.corner(app);
-    var sketchStrip = SketchPanel.strip(app);
-    if (sketchCorner != null || sketchStrip != null) {
-      var hudItems:Array<Keyed> = [];
-      if (sketchCorner != null) hudItems.push(new Keyed("sketch-corner", sketchCorner));
-      if (sketchStrip != null) hudItems.push(new Keyed("sketch-strip", sketchStrip));
-      var hudStyle = new LayoutStyle {width = LayoutAxis.stretch(), childGap = 6.0};
-      layers.push(new StackChild("sketch-hud", new Column(hudItems, hudStyle), 10.0, 52.0, 2,
-        LayoutAxis.fixed(Math.max(200.0, app.viewportWidth * 0.5))));
+    final workbenchLayers = app.session.workbenches().collectViewportHudLayers(app,
+      availableWidth > 0 ? availableWidth : app.viewportWidth);
+    var hasPartPopover = false;
+    for (layer in workbenchLayers) {
+      if (layer.key == "part-context-popover") hasPartPopover = true;
+      layers.push(layer);
     }
-    final partContext = PartContextPopover.buildLayer(app);
-    if (partContext != null) {
-      layers.push(new StackChild("part-context-popover", partContext, 0.0, 0.0, 3,
-        LayoutAxis.grow(), LayoutAxis.grow(), false));
-    } else {
+    if (!hasPartPopover) {
       final bpContext = BlueprintContextBar.buildLayer(app);
       if (bpContext != null) {
         layers.push(new StackChild("blueprint-context-bar", bpContext, 0.0, 0.0, 3,

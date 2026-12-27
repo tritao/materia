@@ -54,7 +54,7 @@ class HousingPackage {
     final pages:Array<Sheet> = [];
     final dxfFiles:Array<PackageFile> = [];
     final usedNames:Map<String, Bool> = [];
-    final framing = FramingAuthoring.extension();
+    final framing = plan.framing ?? FramingAuthoring.extension();
     for (s in sheeted.binding.value.sheet) {
       final page = try Sheets.compose(sheeted, s.header.id ?? "", null, framing);
       final issue = page.problem();
@@ -186,7 +186,7 @@ class HousingPackage {
       new PackageFile("opening-installation.csv", "Door and window installation dimensions",
         framingkit.OpeningInstallation.csv(building)),
       new PackageFile("services.csv", "Water, waste, extract and rainwater routes",
-        archkit.ServiceLayout.csv(plan, FramingAuthoring.extension())),
+        archkit.ServiceLayout.csv(plan, plan.framing ?? FramingAuthoring.extension())),
       new PackageFile("electrical.csv", "Devices and circuits", archkit.ElectricalLayout.csv(plan))
     ];
     if (HousingBoards.csv(plan) is Ok(boardsCsv))

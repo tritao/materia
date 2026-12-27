@@ -7,7 +7,6 @@ name = "cadkit.commands"
 
 [dependencies]
 cadkit = { workspace = true }
-"cadkit.sheetmetal" = { workspace = true }
 projectkit = { workspace = true }
 "projectkit.commands" = { workspace = true }
 spatialkit = { workspace = true }
