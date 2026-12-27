@@ -2294,14 +2294,21 @@
       {
        "name": "source",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":Null<String>",
        "final": true,
-       "doc": "The text of an `.assembly.hxon` file."
+       "doc": "Inline text of an `.assembly.hxon` file (provide either `source` or `path`)."
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Filesystem path to an `.assembly.hxon` file (resolves relative `import` directives)."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(source:String)"
+       "signature": "(source:Null<String> = null, path:Null<String> = null)"
       }
      ]
     },
@@ -2376,6 +2383,276 @@
        "kind": "method",
        "signature": "(name:String, args:JsonValue, ?listener:(ProgressEvent) -> Void):Result<JsonValue, DispatchError>",
        "doc": "Calls a command with a JSON object of arguments. The `Err` is `InvalidArgs` for an unknown name or a bad argument, which\ncalls nothing, and `HandlerError` for the command's own refusal. `listener` hears, during the call, what a command that takes\na `ProgressReporter` reports."
+      }
+     ]
+    },
+    {
+     "name": "DrawingAssemblyInput",
+     "kind": "typedef",
+     "file": "core/projectkit/src/materia/commands/DrawingCommandHandler.hx",
+     "fields": [
+      {
+       "name": "items",
+       "kind": "var",
+       "signature": ":Array<{componentId:String, frame:AssemblyFrame, label:String, part:SceneArtifactPart}>"
+      },
+      {
+       "name": "metresPerUnit",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "title",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Prepared multi-part assembly payload for generic `DrawingCommandHandler`."
+    },
+    {
+     "name": "DrawingCommandHandler",
+     "kind": "class",
+     "file": "core/projectkit/src/materia/commands/DrawingCommandHandler.hx",
+     "implements": [
+      "DrawingCommandService"
+     ],
+     "doc": "Generic Materia command handler for `cad.export_drawing` (parts and posed/exploded assemblies).",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(provider:DrawingSourceProvider)"
+      },
+      {
+       "name": "exportDrawing",
+       "kind": "method",
+       "signature": "(request:ExportDrawingRequest):Result<ExportDrawingResult, CommandError>",
+       "doc": "Project the open CAD part or assembly into orthographic / isometric / section views with hidden-line\nremoval, ISO 6410-1 thread callouts, title block, and BOM table, and export to `.pdf`, `.svg`, or `.dxf`."
+      }
+     ]
+    },
+    {
+     "name": "DrawingCommandService",
+     "kind": "interface",
+     "file": "core/projectkit/src/materia/commands/DrawingCommandService.hx",
+     "doc": "Generic Materia 2D mechanical engineering drawing command service (routed to MCP, CLI, and app).\nWorks over both open CAD parts and open multi-part assemblies with optional radial explode.",
+     "fields": [
+      {
+       "name": "exportDrawing",
+       "kind": "method",
+       "signature": "(request:ExportDrawingRequest):Result<ExportDrawingResult, CommandError>",
+       "doc": "Project the open CAD part or assembly into orthographic / isometric / section views with hidden-line\nremoval, ISO 6410-1 thread callouts, title block, and BOM table, and export to `.pdf`, `.svg`, or `.dxf`."
+      }
+     ]
+    },
+    {
+     "name": "DrawingCommandService",
+     "kind": "module",
+     "file": "core/projectkit/src/materia/commands/DrawingCommandService.hx",
+     "fields": [
+      {
+       "name": "drawingCommands",
+       "kind": "method",
+       "signature": "(handler:DrawingCommandService):Array<ServiceMethodInfo>",
+       "static": true,
+       "doc": "Returns the service dispatch table for `DrawingCommandService`."
+      }
+     ]
+    },
+    {
+     "name": "DrawingPartInput",
+     "kind": "typedef",
+     "file": "core/projectkit/src/materia/commands/DrawingCommandHandler.hx",
+     "fields": [
+      {
+       "name": "artifact",
+       "kind": "var",
+       "signature": ":SceneArtifactPart"
+      },
+      {
+       "name": "boundsCenter",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "metresPerUnit",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "title",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Prepared single-part geometry payload for generic `DrawingCommandHandler`."
+    },
+    {
+     "name": "DrawingSourceProvider",
+     "kind": "interface",
+     "file": "core/projectkit/src/materia/commands/DrawingCommandHandler.hx",
+     "doc": "Host-supplied geometry source bridge for `DrawingCommandHandler`.\nKeeps `projectkit` free of `cadkit` dependencies while letting MCP, CLI, and app reuse one command handler.",
+     "fields": [
+      {
+       "name": "resolvePart",
+       "kind": "method",
+       "signature": "():Null<DrawingPartInput>"
+      },
+      {
+       "name": "resolveAssembly",
+       "kind": "method",
+       "signature": "():Null<DrawingAssemblyInput>"
+      }
+     ]
+    },
+    {
+     "name": "ExportDrawingRequest",
+     "kind": "class",
+     "file": "core/projectkit/src/materia/commands/DrawingCommandService.hx",
+     "doc": "Parameters for `cad.export_drawing` (full HLR/section/ISO-thread/BOM 2D engineering drawing).",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Destination file path ending in `.pdf`, `.svg`, or `.dxf`."
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Geometry source: `\"auto\"` (default: open CAD part, else open assembly), `\"part\"`, or `\"assembly\"`."
+      },
+      {
+       "name": "format",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "ISO paper format (`A4`, `A3`, `A2`, `A1`, `A0`). Defaults to `A3`."
+      },
+      {
+       "name": "portrait",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Portrait orientation when true; landscape (default) when false."
+      },
+      {
+       "name": "includeSection",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Include Section A-A cut view alongside Front/Top/Right/Isometric."
+      },
+      {
+       "name": "sectionAxis",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Section plane axis when `includeSection` is true: 0 = X, 1 = Y (default), 2 = Z."
+      },
+      {
+       "name": "showHiddenLines",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Show dashed hidden edges (default true)."
+      },
+      {
+       "name": "showDimensions",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Show overall view dimensions (default true)."
+      },
+      {
+       "name": "showBom",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Include PARTS LIST BOM table (default true)."
+      },
+      {
+       "name": "explodeFactor",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Optional radial explode factor (`0.0 .. 1.0`) for multi-part assembly drawings."
+      },
+      {
+       "name": "scale",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Optional explicit model-to-paper scale factor (<= 0 for automatic best fit)."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:String, source:String = \"auto\", format:String = \"A3\", portrait:Bool = false, includeSection:Bool = false, sectionAxis:Int = 1, showHiddenLines:Bool = true, showDimensions:Bool = true, showBom:Bool = true, explodeFactor:Float = 0.0, scale:Float = 0.0)",
+       "doc": "Parameters for `cad.export_drawing` (full HLR/section/ISO-thread/BOM 2D engineering drawing)."
+      }
+     ]
+    },
+    {
+     "name": "ExportDrawingResult",
+     "kind": "class",
+     "file": "core/projectkit/src/materia/commands/DrawingCommandService.hx",
+     "doc": "Result returned by `cad.export_drawing`.",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "sourceKind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "format",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "scale",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "viewCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "views",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:String, sourceKind:String, format:String, scale:Float, viewCount:Int, views:Array<String>)",
+       "doc": "Result returned by `cad.export_drawing`."
       }
      ]
     },

@@ -313,8 +313,8 @@
       {
        "name": "applyHxon",
        "kind": "method",
-       "signature": "(request:PlanSource):Result<PlanSummary, String>",
-       "doc": "Opens HXON building source in place of the current plan."
+       "signature": "(request:PlanInput):Result<PlanSummary, String>",
+       "doc": "Opens HXON building source or file path in place of the current plan."
       },
       {
        "name": "resizeRoom",
@@ -375,8 +375,8 @@
       {
        "name": "applyHxon",
        "kind": "method",
-       "signature": "(request:PlanSource):Result<PlanSummary, String>",
-       "doc": "Opens HXON building source in place of the current plan."
+       "signature": "(request:PlanInput):Result<PlanSummary, String>",
+       "doc": "Opens HXON building source or file path in place of the current plan."
       },
       {
        "name": "resizeRoom",
@@ -8323,6 +8323,32 @@
      ]
     },
     {
+     "name": "PlanInput",
+     "kind": "class",
+     "file": "aec/archkit/src/ArchCommandService.hx",
+     "fields": [
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Inline text of a building `.hxon` file (provide either `source` or `path`)."
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Filesystem path to a building `.hxon` file."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(source:Null<String> = null, path:Null<String> = null)"
+      }
+     ]
+    },
+    {
      "name": "PlanNorth",
      "kind": "class",
      "file": "aec/archkit/src/PlanNorth.hx",
@@ -13695,12 +13721,19 @@
        "kind": "var",
        "signature": ":Null<String>",
        "final": true,
-       "doc": "The HXON text to check; the open plan when left out."
+       "doc": "Inline HXON text to check (provide `source`, `path`, or omit both to check the open plan)."
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Filesystem path to a building `.hxon` file to validate without opening it."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(source:Null<String> = null)"
+       "signature": "(source:Null<String> = null, path:Null<String> = null)"
       }
      ]
     },

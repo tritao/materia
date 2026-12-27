@@ -37,7 +37,7 @@ class IfcExporter {
 
   public static function save(document:Document, path:String, ?timestamp:String):Void {
     if (path == null || path.trim() == "") throw new BimError("IFC export path must not be empty");
-    if (std.fs.Files.writeText(path, encode(document, timestamp)) is Err(error)) {
+    if (std.fs.Files.writeAtomicText(path, encode(document, timestamp)) is Err(error)) {
       throw new BimError('Could not write IFC file $path: ${error.describe()}');
     }
   }

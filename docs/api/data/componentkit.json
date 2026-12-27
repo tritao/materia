@@ -994,6 +994,20 @@
        "final": true
       },
       {
+       "name": "MIRROR",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DRAFT",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
        "name": "NO_INPUT",
        "kind": "var",
        "signature": ":Int",
@@ -1016,6 +1030,13 @@
       },
       {
        "name": "FLAG_SWEEP_CLOSED",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "FLAG_MIRROR_KEEP_ORIGINAL",
        "kind": "var",
        "signature": ":Int",
        "static": true,

@@ -456,20 +456,10 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
   public function markSaved(savedPath:String):Void {
     this.path = savedPath;
     this.savedSource = source;
-    final lockContent = lockfileSource;
-    if (lockContent != null && lockContent != savedLockfileSource) {
-      final lockDest = lockfilePath ?? siblingLockfilePath(savedPath);
-      switch Files.writeText(lockDest, lockContent) {
-        case Ok(_):
-          this.lockfilePath = lockDest;
-          this.savedLockfileSource = lockContent;
-          this.lastError = null;
-        case Err(error):
-          this.lastError = 'Could not save lockfile "$lockDest": ${error.describe()}';
-      }
-    } else {
-      this.lastError = null;
-    }
+    this.lastError = switch writeDirtyLockfile(savedPath) {
+      case Ok(): null;
+      case Err(reason): reason;
+    };
     this.revision++;
   }
 
@@ -491,27 +481,18 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     return Ok(opened);
   }
 
-  /** Write the current accepted assembly source snapshot (and any dirty lockfile) to disk. */
+  /** Write the current accepted assembly source snapshot (and any dirty lockfile) to disk atomically. */
   public function save(?targetPath:String):Result<String, String> {
     if (closed || assembly == null) return Err("No open blueprint assembly");
     final destination = targetPath ?? path;
     if (destination == null || destination.trim() == "") return Err("No file path specified for save");
-    switch Files.writeText(destination, source) {
+    switch Files.writeAtomicText(destination, source) {
       case Ok(_):
         this.path = destination;
         this.savedSource = source;
-        final lockContent = lockfileSource;
-        if (lockContent != null && lockContent != savedLockfileSource) {
-          final lockDest = lockfilePath ?? siblingLockfilePath(destination);
-          switch Files.writeText(lockDest, lockContent) {
-            case Ok(_):
-              this.lockfilePath = lockDest;
-              this.savedLockfileSource = lockContent;
-            case Err(error):
-              final reason = 'Could not save lockfile "$lockDest": ${error.describe()}';
-              lastError = reason;
-              return Err(reason);
-          }
+        if (writeDirtyLockfile(destination) is Err(reason)) {
+          lastError = reason;
+          return Err(reason);
         }
         this.lastError = null;
         this.revision++;
@@ -523,7 +504,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     }
   }
 
-  /** Explicitly save the current lockfile to `targetPath` (or the sibling `materia.lock.hxon`). */
+  /** Explicitly save the current lockfile to `targetPath` (or the sibling `materia.lock.hxon`) atomically. */
   public function saveLockfile(?targetPath:String):Result<String, String> {
     if (closed || assembly == null) return Err("No open blueprint assembly");
     final content = lockfileSource;
@@ -531,7 +512,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     final fallbackPath:Null<String> = path == null ? null : siblingLockfilePath(path);
     final destination:Null<String> = targetPath ?? lockfilePath ?? fallbackPath;
     if (destination == null || destination.trim() == "") return Err("No lockfile path specified for save");
-    switch Files.writeText(destination, content) {
+    switch Files.writeAtomicText(destination, content) {
       case Ok(_):
         this.lockfilePath = destination;
         this.savedLockfileSource = content;
@@ -543,6 +524,20 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
         lastError = reason;
         return Err(reason);
     }
+  }
+
+  function writeDirtyLockfile(anchorPath:String):Result<Void, String> {
+    final lockContent = lockfileSource;
+    if (lockContent == null || lockContent == savedLockfileSource) return Ok();
+    final lockDest = lockfilePath ?? siblingLockfilePath(anchorPath);
+    return switch Files.writeAtomicText(lockDest, lockContent) {
+      case Ok(_):
+        this.lockfilePath = lockDest;
+        this.savedLockfileSource = lockContent;
+        Ok();
+      case Err(error):
+        Err('Could not save lockfile "$lockDest": ${error.describe()}');
+    };
   }
 
   /** Current evaluated ADR-006 assembly (including any live kinematic joint or Manifold parameter preview), or null when closed. */

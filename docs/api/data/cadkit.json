@@ -3398,8 +3398,14 @@
       {
        "name": "openHxon",
        "kind": "method",
-       "signature": "(request:CadHxonSource):Result<CadHxonSummary, CadCommandError>",
-       "doc": "Opens and evaluates a `.part.hxon` parametric part in place of the current document."
+       "signature": "(request:CadHxonInput):Result<CadHxonSummary, CadCommandError>",
+       "doc": "Opens and evaluates a `.part.hxon` parametric part from a filesystem `path` or inline `source`."
+      },
+      {
+       "name": "validateHxon",
+       "kind": "method",
+       "signature": "(request:CadHxonInput):Result<CadHxonValidation, CadCommandError>",
+       "doc": "Statelessly parses and OCCT-evaluates a `.part.hxon` from `path` or `source` without changing the open session."
       },
       {
        "name": "readHxon",
@@ -3538,8 +3544,14 @@
       {
        "name": "openHxon",
        "kind": "method",
-       "signature": "(request:CadHxonSource):Result<CadHxonSummary, CadCommandError>",
-       "doc": "Opens and evaluates a `.part.hxon` parametric part in place of the current document."
+       "signature": "(request:CadHxonInput):Result<CadHxonSummary, CadCommandError>",
+       "doc": "Opens and evaluates a `.part.hxon` parametric part from a filesystem `path` or inline `source`."
+      },
+      {
+       "name": "validateHxon",
+       "kind": "method",
+       "signature": "(request:CadHxonInput):Result<CadHxonValidation, CadCommandError>",
+       "doc": "Statelessly parses and OCCT-evaluates a `.part.hxon` from `path` or `source` without changing the open session."
       },
       {
        "name": "readHxon",
@@ -3926,6 +3938,34 @@
      ]
     },
     {
+     "name": "CadHxonInput",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "doc": "Input for `.part.hxon` load or validation commands: supply either a filesystem `path` or inline `source`.",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Filesystem path to a `.part.hxon` file (preferred for file-first workflows)."
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Inline `.part.hxon` source text (for untitled buffers or non-filesystem clients)."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:Null<String> = null, source:Null<String> = null)",
+       "doc": "Input for `.part.hxon` load or validation commands: supply either a filesystem `path` or inline `source`."
+      }
+     ]
+    },
+    {
      "name": "CadHxonParam",
      "kind": "class",
      "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
@@ -4085,6 +4125,38 @@
        "name": "new",
        "kind": "method",
        "signature": "(partId:Null<String>, partLabel:String, lengthUnit:String, timeline:Array<CadHxonStep>, params:Array<CadHxonParam>, datumPlanes:Array<String>, datumAxes:Array<String>, isSheetMetal:Bool, bends:Array<CadSheetBend>)"
+      }
+     ]
+    },
+    {
+     "name": "CadHxonValidation",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "doc": "Result of stateless `.part.hxon` parse and OCCT evaluation (`cad.validate_hxon`).",
+     "fields": [
+      {
+       "name": "valid",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "summary",
+       "kind": "var",
+       "signature": ":Null<CadHxonSummary>",
+       "final": true
+      },
+      {
+       "name": "error",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(valid:Bool, summary:Null<CadHxonSummary> = null, error:Null<String> = null)",
+       "doc": "Result of stateless `.part.hxon` parse and OCCT evaluation (`cad.validate_hxon`)."
       }
      ]
     },

@@ -308,7 +308,7 @@ class BlueprintAssemblyExporter {
       return Err('STL encoding failed: ${error.message}');
     };
 
-    if (Files.write(outputPath, out) is Err(error)) {
+    if (Files.writeAtomic(outputPath, out) is Err(error)) {
       return Err('Could not write STL "$outputPath": ${error.describe()}');
     }
 
@@ -345,7 +345,7 @@ class BlueprintAssemblyExporter {
       return Err('BOM JSON export failed: ${error.message}');
     }
 
-    if (Files.writeText(outputPath, jsonText) is Err(error)) {
+    if (Files.writeAtomicText(outputPath, jsonText) is Err(error)) {
       return Err('Could not write BOM JSON "$outputPath": ${error.describe()}');
     }
 
@@ -401,7 +401,7 @@ class BlueprintAssemblyExporter {
     }
 
     final csvText = out.toString();
-    if (Files.writeText(outputPath, csvText) is Err(error)) {
+    if (Files.writeAtomicText(outputPath, csvText) is Err(error)) {
       return Err('Could not write BOM CSV "$outputPath": ${error.describe()}');
     }
 
@@ -459,7 +459,7 @@ class BlueprintAssemblyExporter {
       portsByBodyId: portsByBodyId
     });
     _ = try AssemblyMjcf.validate(simModel, xml);
-    if (Files.writeText(outputPath, xml) is Err(error)) {
+    if (Files.writeAtomicText(outputPath, xml) is Err(error)) {
       return Err('Could not write MuJoCo MJCF "$outputPath": ${error.describe()}');
     }
 
@@ -822,8 +822,8 @@ class BlueprintAssemblyExporter {
 
   static function formatQuantity(n:Float):String {
     if (!Math.isFinite(n)) return "0";
-    final rounded = Math.round(n);
-    if (Math.abs(n - rounded) < 1e-6) return '$rounded';
+    final rounded = Math.fround(n);
+    if (Math.abs(n) < 9e15 && Math.abs(n - rounded) < 1e-6) return '${rounded.toInt64()}';
     return BlueprintQuantityInput.formatNumber(n);
   }
 }
