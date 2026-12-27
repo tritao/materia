@@ -9,6 +9,7 @@ import cadkit.scene.CadModelDimensions;
 import cadkit.scene.CadSceneGeometry;
 import componentkit.Blueprint.BlueprintPose;
 import componentkit.ComponentRegistry;
+import componentkit.commands.BlueprintAssemblyExport;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentOccurrence;
@@ -30,7 +31,6 @@ import nativekit.sim.MotionType;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
 import projectkit.scene.SceneObjectData;
-import simkit.assembly.AssemblyArticulationCompiler;
 import simkit.assembly.AssemblySimModel;
 import simkit.assembly.AssemblySimModel.AssemblyJointKind;
 import simkit.assembly.AssemblySimModel.AssemblyProxyBox;
@@ -143,13 +143,7 @@ class BlueprintSimulationBridge {
   public static function compileArticulation(assembly:EvaluatedAssembly, registry:ComponentRegistry,
       compiledBoundsByOccId:Map<String, AssemblyProxyBox>,
       resolvedPortPoses:Map<String, BlueprintPose>):Result<AssemblySimModel, String> {
-    return AssemblyArticulationCompiler.compile(assembly, registry, {
-      expandSubAssemblies: false,
-      defaultDensityKgM3: DEFAULT_DENSITY,
-      minMassKg: 1e-3,
-      maxMassKg: 1e6,
-      resolvedPortPoses: resolvedPortPoses
-    }, compiledBoundsByOccId);
+    return BlueprintAssemblyExport.compileArticulation(assembly, registry, compiledBoundsByOccId, resolvedPortPoses);
   }
 
   public static function prepare(session:BlueprintAssemblySession, generation:Int,

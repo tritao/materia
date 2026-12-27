@@ -1,12 +1,6 @@
 package app.blueprint;
 
-import cadkit.Mesh;
-import cadkit.Shape;
-import cadkit.commands.CadExportHelpers;
-import cadkit.parametric.BlueprintCompiler;
-import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
-import cadkit.parametric.PlacementFrames;
-import componentkit.Blueprint.BlueprintPose;
+import componentkit.commands.BlueprintAssemblyExport;
 import drawingkit.Sheet;
 import drawingkit.SheetDxf;
 import drawingkit.SheetPdf;
@@ -15,16 +9,11 @@ import machinekit.assembly.BlueprintBom;
 import materia.project.CanonicalJson;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
-import projectkit.drawing.AssemblyDrawingMerge;
 import projectkit.drawing.DrawingSvgExporter.DrawingBomRow;
-import simkit.assembly.AssemblyMjcf;
 import simkit.assembly.AssemblySimModel;
-import simkit.assembly.AssemblySimModel.AssemblyProxyBox;
 import std.fs.Files;
 import std.fs.Path;
 import std.json.Json;
-import std.text.StringBuilder;
-import std.units.Length;
 
 /** Supported production export targets for ADR-006 `.assembly.hxon` documents. */
 enum BlueprintExportKind {
@@ -94,42 +83,12 @@ typedef ComposedDrawingSheet = {
  * `DrawingSvgExporter` HLR projection. Guarantees zero native OCCT shape/mesh/operation handle leaks.
  */
 class BlueprintAssemblyExporter {
-  static inline final DEFAULT_STL_LINEAR_DEFLECTION_MM:Float = 0.1;
-  static inline final DEFAULT_STL_ANGULAR_DEFLECTION_RAD:Float = 0.5;
-  static inline final DEFAULT_DRAWING_LINEAR_DEFLECTION_MM:Float = 0.25;
-  static inline final DEFAULT_DRAWING_ANGULAR_DEFLECTION_RAD:Float = 0.5;
-  static inline final MAX_DRAWING_BOM_DESC_CHARS:Int = 42;
-  static inline final MIN_PROXY_THICKNESS_MM:Float = 1.0;
-  static inline final DEFAULT_SOURCE_COMMIT:String = "workspace";
-  static inline final DEFAULT_GENERATED_AT:String = "1970-01-01T00:00:00Z";
+  static inline final DEFAULT_SOURCE_COMMIT:String = BlueprintAssemblyExport.DEFAULT_SOURCE_COMMIT;
+  static inline final DEFAULT_GENERATED_AT:String = BlueprintAssemblyExport.DEFAULT_GENERATED_AT;
 
   /** Filesystem-safe lowercase slug derived from the open assembly name (or filename). */
   public static function slugFor(session:BlueprintAssemblySession):String {
-    final raw = session.assembly?.name ?? "";
-    final out = new StringBuilder();
-    var lastDash = true;
-    var index = raw.startIndex();
-    final end = raw.endIndex();
-    while (index.isBefore(end)) {
-      final cp = raw.codePointAt(index);
-      index = raw.indexAfter(index);
-      final isUpper = cp >= 65 && cp <= 90;
-      final isLower = cp >= 97 && cp <= 122;
-      final isDigit = cp >= 48 && cp <= 57;
-      if (isUpper) {
-        out.appendChar(cp + 32);
-        lastDash = false;
-      } else if (isLower || isDigit) {
-        out.appendChar(cp);
-        lastDash = false;
-      } else if (!lastDash) {
-        out.appendChar(45);
-        lastDash = true;
-      }
-    }
-    var slug = out.toString();
-    while (slug.endsWith("-")) slug = slug.removeSuffix("-");
-    return slug == "" ? "blueprint-assembly" : slug;
+    return BlueprintAssemblyExport.slugForName(session.assembly?.name ?? "");
   }
 
   /** Suggested export filename (`<slug><suffix>`) for file dialogs. */
@@ -204,24 +163,7 @@ class BlueprintAssemblyExporter {
   public static function exportStep(session:BlueprintAssemblySession,
       outputPath:String):Result<BlueprintExportSummary, String> {
     final assembly = try prepareForExactExport(session, outputPath);
-    if (assembly.resolved.length == 0) {
-      return Err('Assembly "${assembly.name}" has no resolved occurrences to export');
-    }
-    _ = try ensureParentDirectory(outputPath);
-
-    _ = try withWorldCompound(session, assembly, compound -> {
-      try {
-        if (compound.tryExportStep(outputPath) is Err(error)) {
-          return Err('STEP export to "$outputPath" failed: ${error.toString()}');
-        }
-        return Ok(true);
-      } catch (error:Exception) {
-        return Err('STEP export to "$outputPath" failed: ${error.message}');
-      }
-    });
-
-    final byteSize = fileSizeBytes(outputPath);
-    if (byteSize <= 0) return Err('STEP export wrote an empty file at "$outputPath"');
+    final byteSize = try BlueprintAssemblyExport.exportStep(assembly, id -> session.compiled(id), outputPath);
     return Ok({
       format: "step",
       outputPath: outputPath,
@@ -242,92 +184,15 @@ class BlueprintAssemblyExporter {
   public static function exportStl(session:BlueprintAssemblySession, outputPath:String,
       ?linearDeflection:Float):Result<BlueprintExportSummary, String> {
     final assembly = try prepareForExactExport(session, outputPath);
-    if (assembly.resolved.length == 0) {
-      return Err('Assembly "${assembly.name}" has no resolved occurrences to export');
-    }
-    final deflection = linearDeflection ?? DEFAULT_STL_LINEAR_DEFLECTION_MM;
-    if (!Math.isFinite(deflection) || deflection <= 0.0) {
-      return Err('STL linear deflection must be finite and positive (got $deflection)');
-    }
-    _ = try ensureParentDirectory(outputPath);
-
-    final tessByHash = new Map<String, Mesh>();
-    final meshItems:Array<{
-      mesh:Mesh,
-      ox:Float,
-      oy:Float,
-      oz:Float,
-      xx:Float,
-      xy:Float,
-      xz:Float,
-      yx:Float,
-      yy:Float,
-      yz:Float,
-      zx:Float,
-      zy:Float,
-      zz:Float
-    }> = [];
-    var totalTriangles = 0;
-    try {
-      for (occ in assembly.resolved) {
-        final compiled = session.compiled(occ.id);
-        if (compiled == null) {
-          return Err('Occurrence #${occ.id} ("${occ.componentId}") has no compiled OCCT shape');
-        }
-        var mesh = tessByHash.get(compiled.blueprintHash);
-        if (mesh == null) {
-          mesh = compiled.part.shape.tessellate(deflection, DEFAULT_STL_ANGULAR_DEFLECTION_RAD);
-          if (mesh.vertexCount <= 0 || mesh.vertices.length != mesh.vertexCount * 24 || mesh.indexCount < 3
-            || mesh.indexCount % 3 != 0) {
-            return Err('Occurrence #${occ.id} produced an invalid tessellation');
-          }
-          tessByHash.set(compiled.blueprintHash, mesh);
-        }
-        final p = occ.pose;
-        meshItems.push({
-          mesh: mesh,
-          ox: p.ox,
-          oy: p.oy,
-          oz: p.oz,
-          xx: p.xx,
-          xy: p.xy,
-          xz: p.xz,
-          yx: p.yx,
-          yy: p.yy,
-          yz: p.yz,
-          zx: p.zx,
-          zy: p.zy,
-          zz: p.zz
-        });
-        totalTriangles += (mesh.indexCount / 3).toInt();
-      }
-    } catch (error:Exception) {
-      return Err('STL tessellation failed: ${error.message}');
-    }
-
-    if (totalTriangles <= 0) {
-      return Err('Assembly "${assembly.name}" produced 0 STL triangles');
-    }
-
-    // Header must never start with "solid" so downstream binary STL readers never mistake it for ASCII STL.
-    final out = try {
-      final merged = Mesh.mergeTransformed(meshItems);
-      CadExportHelpers.writeBinaryStl(merged.mesh, 'Materia Binary STL: ${assembly.name}');
-    } catch (error:Exception) {
-      return Err('STL encoding failed: ${error.message}');
-    };
-
-    if (Files.writeAtomic(outputPath, out) is Err(error)) {
-      return Err('Could not write STL "$outputPath": ${error.describe()}');
-    }
-
+    final res = try BlueprintAssemblyExport.exportStl(assembly, id -> session.compiled(id), outputPath,
+      linearDeflection);
     return Ok({
       format: "stl",
       outputPath: outputPath,
       assemblyName: assembly.name,
       occurrenceCount: assembly.resolved.length,
-      byteSize: out.length,
-      triangleCount: totalTriangles,
+      byteSize: res.byteSize,
+      triangleCount: res.triangleCount,
       bomLineCount: 0,
       bodyCount: 0,
       jointCount: 0
@@ -342,7 +207,7 @@ class BlueprintAssemblyExporter {
       sourceCommit:String = DEFAULT_SOURCE_COMMIT,
       generatedAt:String = DEFAULT_GENERATED_AT):Result<BlueprintExportSummary, String> {
     final assembly = try prepareForExactExport(session, outputPath);
-    _ = try ensureParentDirectory(outputPath);
+    _ = try BlueprintAssemblyExport.ensureParentDirectory(outputPath);
 
     var jsonText:String;
     var lineCount = 0;
@@ -378,50 +243,15 @@ class BlueprintAssemblyExporter {
   public static function exportBomCsv(session:BlueprintAssemblySession,
       outputPath:String):Result<BlueprintExportSummary, String> {
     final assembly = try prepareForExactExport(session, outputPath);
-    _ = try ensureParentDirectory(outputPath);
-
-    final lines = assembly.billOfMaterials();
-    final out = new StringBuilder();
-    out.append("sku,description,quantity,unit,component,version,occurrences,category,manufacturer\n");
-    for (line in lines) {
-      var componentId = "";
-      var componentVersion = "";
-      for (src in line.sources) {
-        final occ = assembly.occurrence(src);
-        if (occ != null) {
-          componentId = occ.componentId;
-          componentVersion = occ.version;
-          break;
-        }
-      }
-      final row = [
-        csvCell(line.partNumber),
-        csvCell(line.description),
-        csvCell(formatQuantity(line.quantity)),
-        csvCell(line.unit),
-        csvCell(componentId),
-        csvCell(componentVersion),
-        csvCell(line.sources.join(";")),
-        csvCell(line.category),
-        csvCell(line.manufacturer ?? "")
-      ];
-      out.append(row.join(","));
-      out.append("\n");
-    }
-
-    final csvText = out.toString();
-    if (Files.writeAtomicText(outputPath, csvText) is Err(error)) {
-      return Err('Could not write BOM CSV "$outputPath": ${error.describe()}');
-    }
-
+    final res = try BlueprintAssemblyExport.exportBomCsv(assembly, outputPath);
     return Ok({
       format: "bom-csv",
       outputPath: outputPath,
       assemblyName: assembly.name,
       occurrenceCount: assembly.resolved.length,
-      byteSize: csvText.byteLength(),
+      byteSize: res.byteSize,
       triangleCount: 0,
-      bomLineCount: lines.length,
+      bomLineCount: res.bomLineCount,
       bodyCount: 0,
       jointCount: 0
     });
@@ -436,7 +266,7 @@ class BlueprintAssemblyExporter {
     if (session.fastPreviewActive) session.cancelParameterPreview();
     final assembly = session.assembly;
     if (assembly == null) return Err("No open blueprint assembly");
-    final prepared = try collectOcctSimInputs(session, assembly);
+    final prepared = BlueprintAssemblyExport.collectOcctSimInputs(assembly, id -> session.compiled(id));
     return BlueprintSimulationBridge.compileArticulation(assembly, session.registry, prepared.compiledBoundsByOccId,
       prepared.resolvedPortPoses);
   }
@@ -450,38 +280,18 @@ class BlueprintAssemblyExporter {
   public static function exportMjcf(session:BlueprintAssemblySession, outputPath:String,
       ?precompiledSimModel:AssemblySimModel):Result<BlueprintExportSummary, String> {
     final assembly = try prepareForExactExport(session, outputPath);
-    _ = try ensureParentDirectory(outputPath);
-
-    final resolved = if (precompiledSimModel != null) {
-      {simModel: precompiledSimModel, portsByBodyId: collectBodyPorts(session, assembly)};
-    } else {
-      final prepared = try collectOcctSimInputs(session, assembly);
-      final compiledSim = try BlueprintSimulationBridge.compileArticulation(assembly, session.registry,
-        prepared.compiledBoundsByOccId, prepared.resolvedPortPoses);
-      {simModel: compiledSim, portsByBodyId: prepared.portsByBodyId};
-    };
-    final simModel = resolved.simModel;
-    final portsByBodyId = resolved.portsByBodyId;
-
-    final xml = try AssemblyMjcf.emit(simModel, {
-      modelName: slugFor(session),
-      portsByBodyId: portsByBodyId
-    });
-    _ = try AssemblyMjcf.validate(simModel, xml);
-    if (Files.writeAtomicText(outputPath, xml) is Err(error)) {
-      return Err('Could not write MuJoCo MJCF "$outputPath": ${error.describe()}');
-    }
-
+    final res = try BlueprintAssemblyExport.exportMjcf(assembly, session.registry, id -> session.compiled(id),
+      slugFor(session), outputPath, precompiledSimModel);
     return Ok({
       format: "mjcf",
       outputPath: outputPath,
       assemblyName: assembly.name,
       occurrenceCount: assembly.resolved.length,
-      byteSize: xml.byteLength(),
+      byteSize: res.byteSize,
       triangleCount: 0,
       bomLineCount: 0,
-      bodyCount: simModel.bodies.length,
-      jointCount: simModel.joints.length
+      bodyCount: res.bodyCount,
+      jointCount: res.jointCount
     });
   }
 
@@ -525,7 +335,7 @@ class BlueprintAssemblyExporter {
     if (session.fastPreviewActive) session.cancelParameterPreview();
     final assembly = session.assembly;
     if (assembly == null) return Err("No open blueprint assembly");
-    _ = try ensureDirectory(outputDir);
+    _ = try BlueprintAssemblyExport.ensureDirectory(outputDir);
 
     final dir = Path.of(outputDir);
     final slug = slugFor(session);
@@ -557,35 +367,6 @@ class BlueprintAssemblyExporter {
     });
   }
 
-  static function withWorldCompound<T>(session:BlueprintAssemblySession, assembly:EvaluatedAssembly,
-      action:(Shape) -> Result<T, String>):Result<T, String> {
-    if (assembly.resolved.length == 0) {
-      return Err('Assembly "${assembly.name}" has no resolved occurrences to export');
-    }
-    final placedShapes:Array<Shape> = [];
-    var compound:Null<Shape> = null;
-    defer {
-      compound?.close();
-      for (shape in placedShapes) shape.close();
-    }
-    try {
-      for (occ in assembly.resolved) {
-        final compiled = session.compiled(occ.id);
-        if (compiled == null) {
-          return Err('Occurrence #${occ.id} ("${occ.componentId}") has no compiled OCCT shape');
-        }
-        final frame = BlueprintCompiler.poseToFrame(occ.pose);
-        final placed = PlacementFrames.fromAssemblyFrame(frame).location.apply(compiled.part.shape);
-        placedShapes.push(placed);
-      }
-      compound = Shape.compound(placedShapes);
-    } catch (error:Exception) {
-      return Err('Failed to assemble world-space OCCT compound: ${error.message}');
-    }
-    final built = compound;
-    return built == null ? Err("Failed to assemble world-space OCCT compound") : action(built);
-  }
-
   /**
    * Extract a single-source 2D mechanical drawing snapshot (deduplicated OCCT tessellation,
    * world-space bounding center, and `BlueprintBom` parts-list rows) for `assembly`.
@@ -595,76 +376,9 @@ class BlueprintAssemblyExporter {
    */
   public static function extractDrawingSource(session:BlueprintAssemblySession, assembly:EvaluatedAssembly,
       useDisplayPose:Bool = false):Result<BlueprintDrawingSource, String> {
-    if (assembly.resolved.length == 0) {
-      return Err('Assembly "${assembly.name}" has no resolved occurrences to project');
-    }
-    final slug = slugFor(session);
-    final meshesByHash = new Map<String, Mesh>();
-    final items:Array<{
-      mesh:Mesh,
-      ox:Float,
-      oy:Float,
-      oz:Float,
-      xx:Float,
-      xy:Float,
-      xz:Float,
-      yx:Float,
-      yy:Float,
-      yz:Float,
-      zx:Float,
-      zy:Float,
-      zz:Float
-    }> = [];
-    try {
-      for (occ in assembly.resolved) {
-        final compiled = session.committedCompiled(occ.id);
-        if (compiled == null) {
-          return Err('Occurrence #${occ.id} ("${occ.componentId}") has no compiled OCCT shape');
-        }
-        var mesh = meshesByHash.get(compiled.blueprintHash);
-        if (mesh == null) {
-          mesh = compiled.part.shape.tessellate(DEFAULT_DRAWING_LINEAR_DEFLECTION_MM,
-            DEFAULT_DRAWING_ANGULAR_DEFLECTION_RAD);
-          meshesByHash.set(compiled.blueprintHash, mesh);
-        }
-        final p = useDisplayPose ? session.committedDisplayPose(occ) : occ.pose;
-        items.push({
-          mesh: mesh,
-          ox: p.ox,
-          oy: p.oy,
-          oz: p.oz,
-          xx: p.xx,
-          xy: p.xy,
-          xz: p.xz,
-          yx: p.yx,
-          yy: p.yy,
-          yz: p.yz,
-          zx: p.zx,
-          zy: p.zy,
-          zz: p.zz
-        });
-      }
-      if (items.length == 0) {
-        return Err('Assembly "${assembly.name}" has no compiled occurrences to project');
-      }
-      final merged = Mesh.mergeTransformed(items);
-      final lo = merged.bounds.get_min(), hi = merged.bounds.get_max();
-      final center = [
-        (lo.get_x() + hi.get_x()) * 0.5,
-        (lo.get_y() + hi.get_y()) * 0.5,
-        (lo.get_z() + hi.get_z()) * 0.5
-      ];
-      return Ok({
-        slug: slug,
-        part: CadExportHelpers.meshToSceneArtifactPart(slug, assembly.name, merged.mesh),
-        metresPerUnit: 0.001,
-        boundsCenter: center,
-        title: assembly.name,
-        bomRows: buildDrawingBomRows(assembly)
-      });
-    } catch (error:Exception) {
-      return Err('Drawing tessellation failed: ${error.message}');
-    }
+    return BlueprintAssemblyExport.extractDrawingSource(assembly, slugFor(session),
+      id -> session.committedCompiled(id),
+      useDisplayPose ? occ -> session.committedDisplayPose(occ) : null);
   }
 
   /**
@@ -673,9 +387,8 @@ class BlueprintAssemblyExporter {
    */
   public static function composeDrawingSheet(session:BlueprintAssemblySession,
       assembly:EvaluatedAssembly):Result<ComposedDrawingSheet, String> {
-    final extracted = try extractDrawingSource(session, assembly, false);
-    final composed = try AssemblyDrawingMerge.composeAutoSheet(extracted.part, extracted.metresPerUnit,
-      extracted.boundsCenter, assembly.name, extracted.bomRows);
+    final composed = try BlueprintAssemblyExport.composeDrawingSheet(assembly, slugFor(session),
+      id -> session.committedCompiled(id));
     return Ok({sheet: composed.sheet, bomLineCount: composed.bomLineCount, viewCount: composed.viewCount});
   }
 
@@ -686,7 +399,7 @@ class BlueprintAssemblyExporter {
   public static function writeComposedDrawing(sheet:Sheet, outputPath:String, kind:BlueprintExportKind,
       assemblyName:String, occurrenceCount:Int, bomLineCount:Int):Result<BlueprintExportSummary, String> {
     if (outputPath.trim() == "") return Err("Export output path must not be empty");
-    _ = try ensureParentDirectory(outputPath);
+    _ = try BlueprintAssemblyExport.ensureParentDirectory(outputPath);
     final writer:{
       format:String,
       label:String,
@@ -713,7 +426,7 @@ class BlueprintAssemblyExporter {
     if (writer.write(sheet, outputPath) is Err(reason)) {
       return Err('${writer.label} export failed for "$outputPath": $reason');
     }
-    final byteSize = fileSizeBytes(outputPath);
+    final byteSize = BlueprintAssemblyExport.fileSizeBytes(outputPath);
     if (byteSize <= 0) return Err('${writer.label} export wrote an empty file at "$outputPath"');
     return Ok(summarizeWrittenDrawing(outputPath, kind, assemblyName, occurrenceCount, bomLineCount));
   }
@@ -732,7 +445,7 @@ class BlueprintAssemblyExporter {
       outputPath: outputPath,
       assemblyName: assemblyName,
       occurrenceCount: occurrenceCount,
-      byteSize: fileSizeBytes(outputPath),
+      byteSize: BlueprintAssemblyExport.fileSizeBytes(outputPath),
       triangleCount: 0,
       bomLineCount: bomLineCount,
       bodyCount: 0,
@@ -743,7 +456,7 @@ class BlueprintAssemblyExporter {
   static function exportDrawing(session:BlueprintAssemblySession, outputPath:String, format:String, label:String,
       write:(Sheet, String) -> Result<Void, String>):Result<BlueprintExportSummary, String> {
     final assembly = try prepareForExactExport(session, outputPath);
-    _ = try ensureParentDirectory(outputPath);
+    _ = try BlueprintAssemblyExport.ensureParentDirectory(outputPath);
     final composed = try composeDrawingSheet(session, assembly);
     return writeDrawingSheet(composed, assembly, outputPath, format, label, write);
   }
@@ -754,7 +467,7 @@ class BlueprintAssemblyExporter {
     if (write(composed.sheet, outputPath) is Err(reason)) {
       return Err('$label export failed for "$outputPath": $reason');
     }
-    final byteSize = fileSizeBytes(outputPath);
+    final byteSize = BlueprintAssemblyExport.fileSizeBytes(outputPath);
     if (byteSize <= 0) return Err('$label export wrote an empty file at "$outputPath"');
     return Ok({
       format: format,
@@ -771,53 +484,7 @@ class BlueprintAssemblyExporter {
 
   /** Build canonical `DrawingBomRow` rows from `assembly.billOfMaterials()` (falling back to occurrences). */
   public static function buildDrawingBomRows(assembly:EvaluatedAssembly):Array<DrawingBomRow> {
-    final rows:Array<DrawingBomRow> = [];
-    final bomLines = assembly.billOfMaterials();
-    if (bomLines.length > 0) {
-      for (i in 0...bomLines.length) {
-        final line = bomLines[i];
-        final qtyStr = formatQuantity(line.quantity);
-        final unitTrim = line.unit.trim();
-        final qtyDisplay = (unitTrim != "" && unitTrim != "ea") ? '$qtyStr $unitTrim' : qtyStr;
-        rows.push(new DrawingBomRow('${i + 1}', line.partNumber,
-          truncateText(line.description, MAX_DRAWING_BOM_DESC_CHARS), qtyDisplay, ""));
-      }
-      return rows;
-    }
-
-    final counts = new Map<String, {partId:String, desc:String, qty:Int}>();
-    final order:Array<String> = [];
-    for (occ in assembly.resolved) {
-      final existing = counts.get(occ.componentId);
-      if (existing == null) {
-        counts.set(occ.componentId, {partId: occ.componentId, desc: occ.label, qty: 1});
-        order.push(occ.componentId);
-      } else {
-        counts.set(occ.componentId, {partId: existing.partId, desc: existing.desc, qty: existing.qty + 1});
-      }
-    }
-    for (i in 0...order.length) {
-      final entry = counts.get(order[i]);
-      if (entry != null) {
-        rows.push(new DrawingBomRow('${i + 1}', entry.partId,
-          truncateText(entry.desc, MAX_DRAWING_BOM_DESC_CHARS), '${entry.qty}', ""));
-      }
-    }
-    return rows;
-  }
-
-  static function truncateText(raw:String, maxChars:Int):String {
-    final trimmed = raw.trim();
-    if (trimmed.codePointCount() <= maxChars) return trimmed;
-    final keep = maxChars > 3 ? maxChars - 3 : maxChars;
-    var count = 0;
-    for (idx in trimmed.indices()) {
-      if (count == keep) {
-        return trimmed.slice(trimmed.startIndex(), idx).trim() + "...";
-      }
-      count++;
-    }
-    return trimmed;
+    return BlueprintAssemblyExport.buildDrawingBomRows(assembly);
   }
 
   static function prepareForExactExport(session:BlueprintAssemblySession,
@@ -827,108 +494,5 @@ class BlueprintAssemblyExporter {
     if (session.fastPreviewActive) session.cancelParameterPreview();
     final assembly = session.assembly;
     return assembly == null ? Err("No open blueprint assembly") : Ok(assembly);
-  }
-
-  static function collectBodyPorts(session:BlueprintAssemblySession,
-      assembly:EvaluatedAssembly):Map<String, Map<String, BlueprintPose>> {
-    final portsByBodyId = new Map<String, Map<String, BlueprintPose>>();
-    for (occ in assembly.resolved) {
-      final compiled:Null<CompiledBlueprint> = session.compiled(occ.id);
-      if (compiled == null) continue;
-      final bodyPorts = new Map<String, BlueprintPose>();
-      for (portName => resolvedPort in compiled.ports) {
-        bodyPorts.set(portName, resolvedPort.pose);
-      }
-      portsByBodyId.set(occ.id, bodyPorts);
-    }
-    return portsByBodyId;
-  }
-
-  static function collectOcctSimInputs(session:BlueprintAssemblySession, assembly:EvaluatedAssembly):Result<{
-    compiledBoundsByOccId:Map<String, AssemblyProxyBox>,
-    resolvedPortPoses:Map<String, BlueprintPose>,
-    portsByBodyId:Map<String, Map<String, BlueprintPose>>
-  }, String> {
-    final proxyBoxByHash = new Map<String, AssemblyProxyBox>();
-    final compiledBoundsByOccId = new Map<String, AssemblyProxyBox>();
-    final resolvedPortPoses = new Map<String, BlueprintPose>();
-    final portsByBodyId = new Map<String, Map<String, BlueprintPose>>();
-
-    for (occ in assembly.resolved) {
-      final compiled:Null<CompiledBlueprint> = session.compiled(occ.id);
-      if (compiled == null) continue;
-      var proxyBox = proxyBoxByHash.get(compiled.blueprintHash);
-      if (proxyBox == null) {
-        final bounds = compiled.part.shape.bounds();
-        final low = bounds.get_min(), high = bounds.get_max();
-        final cx = (low.get_x() + high.get_x()) * 0.5;
-        final cy = (low.get_y() + high.get_y()) * 0.5;
-        final cz = (low.get_z() + high.get_z()) * 0.5;
-        final dx = Math.max(MIN_PROXY_THICKNESS_MM, high.get_x() - low.get_x());
-        final dy = Math.max(MIN_PROXY_THICKNESS_MM, high.get_y() - low.get_y());
-        final dz = Math.max(MIN_PROXY_THICKNESS_MM, high.get_z() - low.get_z());
-        proxyBox = new AssemblyProxyBox(Length.mm(cx).toM(), Length.mm(cy).toM(), Length.mm(cz).toM(),
-          Length.mm(dx * 0.5).toM(), Length.mm(dy * 0.5).toM(), Length.mm(dz * 0.5).toM());
-        proxyBoxByHash.set(compiled.blueprintHash, proxyBox);
-      }
-      compiledBoundsByOccId.set(occ.id, proxyBox);
-
-      final bodyPorts = new Map<String, BlueprintPose>();
-      for (portName => resolvedPort in compiled.ports) {
-        resolvedPortPoses.set('${occ.id}.$portName', resolvedPort.pose);
-        bodyPorts.set(portName, resolvedPort.pose);
-      }
-      portsByBodyId.set(occ.id, bodyPorts);
-    }
-
-    return Ok({
-      compiledBoundsByOccId: compiledBoundsByOccId,
-      resolvedPortPoses: resolvedPortPoses,
-      portsByBodyId: portsByBodyId
-    });
-  }
-
-  static function ensureParentDirectory(filePath:String):Result<Void, String> {
-    final parent = Path.of(filePath).parent();
-    if (parent == null) return Ok();
-    final dirPath = parent.toString();
-    if (dirPath == "" || dirPath == ".") return Ok();
-    return ensureDirectory(dirPath);
-  }
-
-  static function ensureDirectory(dirPath:String):Result<Void, String> {
-    if (Files.metadata(dirPath).isOk()) return Ok();
-    final parent = Path.of(dirPath).parent();
-    if (parent != null) {
-      final parentStr = parent.toString();
-      if (parentStr != "" && parentStr != dirPath && !Files.metadata(parentStr).isOk()) {
-        _ = try ensureDirectory(parentStr);
-      }
-    }
-    return switch Files.createDirectory(dirPath) {
-      case Ok(_): Ok();
-      case Err(error):
-        Files.metadata(dirPath).isOk() ? Ok() : Err('Could not create directory "$dirPath": ${error.describe()}');
-    };
-  }
-
-  static function fileSizeBytes(filePath:String):Int {
-    return switch Files.metadata(filePath) {
-      case Ok(meta): meta.size.toInt();
-      case Err(_): 0;
-    };
-  }
-
-  static function csvCell(raw:String):String {
-    final needsQuote = raw.contains(",") || raw.contains("\"") || raw.contains("\n") || raw.contains("\r");
-    if (!needsQuote) return raw;
-    return '"' + raw.replace('"', '""') + '"';
-  }
-
-  static function formatQuantity(n:Float):String {
-    if (!Math.isFinite(n)) return "0";
-    final rounded = Math.fround(n);
-    if (Math.abs(n) < 9e15 && Math.abs(n - rounded) < 1e-6) return '${rounded.toInt64()}';
-    return BlueprintQuantityInput.formatNumber(n);
   }
 }

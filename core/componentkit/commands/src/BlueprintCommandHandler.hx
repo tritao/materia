@@ -1,8 +1,6 @@
 package componentkit.commands;
 
-import cadkit.Mesh;
 import cadkit.Shape;
-import cadkit.commands.CadExportHelpers;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
 import cadkit.parametric.BlueprintIntegrity;
@@ -25,23 +23,12 @@ import projectkit.authoring.ComponentLockfile;
 import projectkit.authoring.ComponentProjectDiscovery;
 import projectkit.commands.CommandError;
 import projectkit.drawing.AssemblyDrawingMerge;
-import projectkit.drawing.DrawingSvgExporter.DrawingBomRow;
-import simkit.assembly.AssemblyArticulationCompiler;
-import simkit.assembly.AssemblyMjcf;
-import simkit.assembly.AssemblySimModel.AssemblyProxyBox;
-import std.bytes.Bytes;
-import std.crypto.Sha256;
 import std.document.Document;
 import std.expression.Evaluator;
 import std.expression.Value;
 import std.fs.Files;
 import std.fs.Path;
-import std.json.Json;
-import std.json.JsonField;
-import std.json.JsonObject;
-import std.json.JsonValue;
 import std.text.StringBuilder;
-import std.units.Length;
 
 private typedef LoadedBlueprint = {
   final assembly:EvaluatedAssembly;
@@ -73,15 +60,6 @@ private typedef ComposedSheet = {
  */
 class BlueprintCommandHandler implements BlueprintCommandService {
   static inline final DEFAULT_SWEEP_SAMPLES:Int = 5;
-  static inline final DEFAULT_STL_LINEAR_DEFLECTION_MM:Float = 0.1;
-  static inline final DEFAULT_STL_ANGULAR_DEFLECTION_RAD:Float = 0.5;
-  static inline final DEFAULT_DRAWING_LINEAR_DEFLECTION_MM:Float = 0.25;
-  static inline final DEFAULT_DRAWING_ANGULAR_DEFLECTION_RAD:Float = 0.5;
-  static inline final MAX_DRAWING_BOM_DESC_CHARS:Int = 42;
-  static inline final MIN_PROXY_THICKNESS_MM:Float = 1.0;
-  static inline final DEFAULT_DENSITY_KG_M3:Float = 2700.0;
-  static inline final DEFAULT_SOURCE_COMMIT:String = "workspace";
-  static inline final DEFAULT_GENERATED_AT:String = "1970-01-01T00:00:00Z";
 
   public function new() {}
 
@@ -674,35 +652,6 @@ class BlueprintCommandHandler implements BlueprintCommandService {
       new BlueprintVec3(round3(maxX - minX), round3(maxY - minY), round3(maxZ - minZ)));
   }
 
-  static function withWorldCompound<T>(assembly:EvaluatedAssembly, compiledByOcc:Map<String, CompiledBlueprint>,
-      action:(Shape) -> Result<T, String>):Result<T, String> {
-    if (assembly.resolved.length == 0) {
-      return Err('Assembly "${assembly.name}" has no resolved occurrences to export');
-    }
-    final placedShapes:Array<Shape> = [];
-    var compound:Null<Shape> = null;
-    defer {
-      compound?.close();
-      for (shape in placedShapes) shape.close();
-    }
-    try {
-      for (occ in assembly.resolved) {
-        final compiled = compiledByOcc.get(occ.id);
-        if (compiled == null) {
-          return Err('Occurrence #${occ.id} ("${occ.componentId}") has no compiled OCCT shape');
-        }
-        final frame = BlueprintCompiler.poseToFrame(occ.pose);
-        final placed = PlacementFrames.fromAssemblyFrame(frame).location.apply(compiled.part.shape);
-        placedShapes.push(placed);
-      }
-      compound = Shape.compound(placedShapes);
-    } catch (error:Exception) {
-      return Err('Failed to assemble world-space OCCT compound: ${error.message}');
-    }
-    final built = compound;
-    return built == null ? Err("Failed to assemble world-space OCCT compound") : action(built);
-  }
-
   // ---- Individual Artifact Exporters ----
 
   static function checkOverwrite(path:String, overwrite:Bool):Result<Void, CommandError> {
@@ -715,19 +664,8 @@ class BlueprintCommandHandler implements BlueprintCommandService {
   static function exportStepFile(assembly:EvaluatedAssembly, compiledByOcc:Map<String, CompiledBlueprint>,
       outputPath:String, overwrite:Bool):Result<BlueprintExportFileInfo, CommandError> {
     _ = try checkOverwrite(outputPath, overwrite);
-    _ = try ensureParentDirectory(outputPath).mapErr(msg -> CommandError("io_failed", msg));
-    _ = try withWorldCompound(assembly, compiledByOcc, compound -> {
-      try {
-        if (compound.tryExportStep(outputPath) is Err(error)) {
-          return Err('STEP export to "$outputPath" failed: ${error.toString()}');
-        }
-        return Ok(true);
-      } catch (error:Exception) {
-        return Err('STEP export to "$outputPath" failed: ${error.message}');
-      }
-    }).mapErr(msg -> CommandError("export_failed", msg));
-    final size = fileSizeBytes(outputPath);
-    if (size <= 0) return Err(CommandError("export_failed", 'STEP export wrote empty file at "$outputPath"'));
+    final size = try BlueprintAssemblyExport.exportStep(assembly, id -> compiledByOcc.get(id), outputPath)
+      .mapErr(msg -> CommandError("export_failed", msg));
     return Ok(new BlueprintExportFileInfo("step", outputPath, size, 0, 0, 0, 0));
   }
 
@@ -735,318 +673,58 @@ class BlueprintCommandHandler implements BlueprintCommandService {
       outputPath:String, linearDeflection:Null<Float>,
       overwrite:Bool):Result<BlueprintExportFileInfo, CommandError> {
     _ = try checkOverwrite(outputPath, overwrite);
-    final deflection = linearDeflection ?? DEFAULT_STL_LINEAR_DEFLECTION_MM;
-    if (!Math.isFinite(deflection) || deflection <= 0.0) {
-      return Err(CommandError("invalid_deflection", 'STL deflection must be finite and positive (got $deflection)'));
+    if (linearDeflection != null && (!Math.isFinite(linearDeflection) || linearDeflection <= 0.0)) {
+      return Err(CommandError("invalid_deflection",
+        'STL deflection must be finite and positive (got $linearDeflection)'));
     }
-    _ = try ensureParentDirectory(outputPath).mapErr(msg -> CommandError("io_failed", msg));
-
-    final tessByHash = new Map<String, Mesh>();
-    final meshItems:Array<{
-      mesh:Mesh,
-      ox:Float,
-      oy:Float,
-      oz:Float,
-      xx:Float,
-      xy:Float,
-      xz:Float,
-      yx:Float,
-      yy:Float,
-      yz:Float,
-      zx:Float,
-      zy:Float,
-      zz:Float
-    }> = [];
-    var totalTriangles = 0;
-    try {
-      for (occ in assembly.resolved) {
-        final compiled = compiledByOcc.get(occ.id);
-        if (compiled == null) {
-          return Err(CommandError("export_failed", 'Occurrence #${occ.id} has no compiled OCCT shape'));
-        }
-        var mesh = tessByHash.get(compiled.blueprintHash);
-        if (mesh == null) {
-          mesh = compiled.part.shape.tessellate(deflection, DEFAULT_STL_ANGULAR_DEFLECTION_RAD);
-          if (mesh.vertexCount <= 0 || mesh.vertices.length != mesh.vertexCount * 24 || mesh.indexCount < 3
-            || mesh.indexCount % 3 != 0) {
-            return Err(CommandError("export_failed", 'Occurrence #${occ.id} produced invalid tessellation'));
-          }
-          tessByHash.set(compiled.blueprintHash, mesh);
-        }
-        final p = occ.pose;
-        meshItems.push({
-          mesh: mesh,
-          ox: p.ox,
-          oy: p.oy,
-          oz: p.oz,
-          xx: p.xx,
-          xy: p.xy,
-          xz: p.xz,
-          yx: p.yx,
-          yy: p.yy,
-          yz: p.yz,
-          zx: p.zx,
-          zy: p.zy,
-          zz: p.zz
-        });
-        totalTriangles += (mesh.indexCount / 3).toInt();
-      }
-    } catch (error:Exception) {
-      return Err(CommandError("export_failed", 'STL tessellation failed: ${error.message}'));
-    }
-
-    if (totalTriangles <= 0) {
-      return Err(CommandError("export_failed", 'Assembly "${assembly.name}" produced 0 STL triangles'));
-    }
-    final out = try {
-      final merged = Mesh.mergeTransformed(meshItems);
-      CadExportHelpers.writeBinaryStl(merged.mesh, 'Materia Binary STL: ${assembly.name}');
-    } catch (error:Exception) {
-      return Err(CommandError("export_failed", 'STL encoding failed: ${error.message}'));
-    };
-    if (Files.writeAtomic(outputPath, out) is Err(error)) {
-      return Err(CommandError("io_failed", 'Could not write STL "$outputPath": ${error.describe()}'));
-    }
-    return Ok(new BlueprintExportFileInfo("stl", outputPath, out.length, totalTriangles, 0, 0, 0));
+    final res = try BlueprintAssemblyExport.exportStl(assembly, id -> compiledByOcc.get(id), outputPath,
+      linearDeflection).mapErr(msg -> CommandError("export_failed", msg));
+    return Ok(new BlueprintExportFileInfo("stl", outputPath, res.byteSize, res.triangleCount, 0, 0, 0));
   }
 
   static function exportBomJsonFile(assembly:EvaluatedAssembly, slug:String, outputPath:String,
       overwrite:Bool):Result<BlueprintExportFileInfo, CommandError> {
     _ = try checkOverwrite(outputPath, overwrite);
-    _ = try ensureParentDirectory(outputPath).mapErr(msg -> CommandError("io_failed", msg));
-    final lines = assembly.billOfMaterials();
-    final docLines:Array<JsonValue> = [];
-    for (line in lines) {
-      final firstOcc = line.sources.length > 0 ? assembly.occurrence(line.sources[0]) : null;
-      final kind = firstOcc != null ? "member" : "inventory";
-      final usePath = firstOcc != null
-        ? line.sources.join(",")
-        : "@inventory/" + (line.sources.length > 0 ? line.sources[0] : line.partNumber);
-      final unit = normalizeBomUnit(line.unit);
-      final fingerprint = (firstOcc != null && line.sources.length == 1 && firstOcc.hash != null)
-        ? firstOcc.hash
-        : Sha256.digest(Bytes.ofString([
-          "blueprint",
-          line.partNumber,
-          line.description,
-          line.unit,
-          line.category,
-          line.manufacturer ?? ""
-        ].join("|"))).toHex().toLowerCase();
-      final qtyObj = jObj([JsonField("value", Number(line.quantity)), JsonField("unit", Text(unit))]);
-      final procurement = jObj([
-        JsonField("kind", Text("Buy")),
-        JsonField("supplier", line.manufacturer == null ? Null : Text(line.manufacturer)),
-        JsonField("sku", Null),
-        JsonField("leadTimeDays", Null)
-      ]);
-      final itemObj = jObj([
-        JsonField("partNumber", Text(line.partNumber)),
-        JsonField("description", Text(line.description)),
-        JsonField("quantity", qtyObj),
-        JsonField("material", Null),
-        JsonField("typeId", firstOcc == null ? Null : Text(firstOcc.descriptor.id)),
-        JsonField("valuesKey", Null),
-        JsonField("familyId", Null),
-        JsonField("manufacturingVariant", Null),
-        JsonField("manufacturingProcess", Null),
-        JsonField("properties", Null),
-        JsonField("cuts", List([])),
-        JsonField("includedIn", Null),
-        JsonField("procurement", procurement),
-        JsonField("maturity", Text("Stated")),
-        JsonField("requirements", List([])),
-        JsonField("fingerprint", Text(fingerprint)),
-        JsonField("releasedRevision", Null),
-        JsonField("releaseCurrent", Null)
-      ]);
-      final useObj = jObj([
-        JsonField("kind", Text(kind)),
-        JsonField("path", Text(usePath)),
-        JsonField("quantity", qtyObj)
-      ]);
-      docLines.push(jObj([JsonField("item", itemObj), JsonField("uses", List([useObj]))]));
-    }
-    final rootDoc = jObj([
-      JsonField("schema", Text("machinekit.bom")),
-      JsonField("version", Integer(1)),
-      JsonField("machineId", Text(slug)),
-      JsonField("sourceCommit", Text(DEFAULT_SOURCE_COMMIT)),
-      JsonField("generatedAt", Text(DEFAULT_GENERATED_AT)),
-      JsonField("assembly", jObj([
-        JsonField("path", Text("")),
-        JsonField("lines", List(docLines)),
-        JsonField("children", List([]))
-      ])),
-      JsonField("procurement", List(docLines))
-    ]);
-    final jsonText = Json.print(rootDoc, "  ") + "\n";
-    if (Files.writeAtomicText(outputPath, jsonText) is Err(error)) {
-      return Err(CommandError("io_failed", 'Could not write BOM JSON "$outputPath": ${error.describe()}'));
-    }
-    return Ok(new BlueprintExportFileInfo("bom-json", outputPath, jsonText.byteLength(), 0, lines.length, 0, 0));
+    final res = try BlueprintAssemblyExport.exportBomJson(assembly, slug, outputPath)
+      .mapErr(msg -> CommandError("io_failed", msg));
+    return Ok(new BlueprintExportFileInfo("bom-json", outputPath, res.byteSize, 0, res.bomLineCount, 0, 0));
   }
 
   static function exportBomCsvFile(assembly:EvaluatedAssembly, outputPath:String,
       overwrite:Bool):Result<BlueprintExportFileInfo, CommandError> {
     _ = try checkOverwrite(outputPath, overwrite);
-    _ = try ensureParentDirectory(outputPath).mapErr(msg -> CommandError("io_failed", msg));
-    final lines = assembly.billOfMaterials();
-    final out = new StringBuilder();
-    out.append("sku,description,quantity,unit,component,version,occurrences,category,manufacturer\n");
-    for (line in lines) {
-      var componentId = "";
-      var componentVersion = "";
-      for (src in line.sources) {
-        final occ = assembly.occurrence(src);
-        if (occ != null) {
-          componentId = occ.componentId;
-          componentVersion = occ.version;
-          break;
-        }
-      }
-      out.append([
-        csvCell(line.partNumber),
-        csvCell(line.description),
-        csvCell(formatQuantity(line.quantity)),
-        csvCell(line.unit),
-        csvCell(componentId),
-        csvCell(componentVersion),
-        csvCell(line.sources.join(";")),
-        csvCell(line.category),
-        csvCell(line.manufacturer ?? "")
-      ].join(","));
-      out.append("\n");
-    }
-    final csvText = out.toString();
-    if (Files.writeAtomicText(outputPath, csvText) is Err(error)) {
-      return Err(CommandError("io_failed", 'Could not write BOM CSV "$outputPath": ${error.describe()}'));
-    }
-    return Ok(new BlueprintExportFileInfo("bom-csv", outputPath, csvText.byteLength(), 0, lines.length, 0, 0));
+    final res = try BlueprintAssemblyExport.exportBomCsv(assembly, outputPath)
+      .mapErr(msg -> CommandError("io_failed", msg));
+    return Ok(new BlueprintExportFileInfo("bom-csv", outputPath, res.byteSize, 0, res.bomLineCount, 0, 0));
   }
 
   static function exportMjcfFile(assembly:EvaluatedAssembly, registry:ComponentRegistry,
       compiledByOcc:Map<String, CompiledBlueprint>, slug:String, outputPath:String,
       overwrite:Bool):Result<BlueprintExportFileInfo, CommandError> {
     _ = try checkOverwrite(outputPath, overwrite);
-    _ = try ensureParentDirectory(outputPath).mapErr(msg -> CommandError("io_failed", msg));
-
-    final proxyBoxByHash = new Map<String, AssemblyProxyBox>();
-    final compiledBoundsByOccId = new Map<String, AssemblyProxyBox>();
-    final resolvedPortPoses = new Map<String, BlueprintPose>();
-    final portsByBodyId = new Map<String, Map<String, BlueprintPose>>();
-
-    for (occ in assembly.resolved) {
-      final compiled = compiledByOcc.get(occ.id);
-      if (compiled == null) continue;
-      var proxyBox = proxyBoxByHash.get(compiled.blueprintHash);
-      if (proxyBox == null) {
-        final bounds = compiled.part.shape.bounds();
-        final low = bounds.get_min();
-        final high = bounds.get_max();
-        final cx = (low.get_x() + high.get_x()) * 0.5;
-        final cy = (low.get_y() + high.get_y()) * 0.5;
-        final cz = (low.get_z() + high.get_z()) * 0.5;
-        final dx = Math.max(MIN_PROXY_THICKNESS_MM, high.get_x() - low.get_x());
-        final dy = Math.max(MIN_PROXY_THICKNESS_MM, high.get_y() - low.get_y());
-        final dz = Math.max(MIN_PROXY_THICKNESS_MM, high.get_z() - low.get_z());
-        proxyBox = new AssemblyProxyBox(Length.mm(cx).toM(), Length.mm(cy).toM(), Length.mm(cz).toM(),
-          Length.mm(dx * 0.5).toM(), Length.mm(dy * 0.5).toM(), Length.mm(dz * 0.5).toM());
-        proxyBoxByHash.set(compiled.blueprintHash, proxyBox);
-      }
-      compiledBoundsByOccId.set(occ.id, proxyBox);
-
-      final bodyPorts = new Map<String, BlueprintPose>();
-      for (portName => resolvedPort in compiled.ports) {
-        resolvedPortPoses.set('${occ.id}.$portName', resolvedPort.pose);
-        bodyPorts.set(portName, resolvedPort.pose);
-      }
-      portsByBodyId.set(occ.id, bodyPorts);
-    }
-
-    final simModel = try AssemblyArticulationCompiler.compile(assembly, registry, {
-      expandSubAssemblies: false,
-      defaultDensityKgM3: DEFAULT_DENSITY_KG_M3,
-      minMassKg: 1e-3,
-      maxMassKg: 1e6,
-      resolvedPortPoses: resolvedPortPoses
-    }, compiledBoundsByOccId).mapErr(msg -> CommandError("export_failed", msg));
-
-    final xml = try AssemblyMjcf.emit(simModel, {
-      modelName: slug,
-      portsByBodyId: portsByBodyId
-    }).mapErr(msg -> CommandError("export_failed", msg));
-    _ = try AssemblyMjcf.validate(simModel, xml).mapErr(msg -> CommandError("export_failed", msg));
-
-    if (Files.writeAtomicText(outputPath, xml) is Err(error)) {
-      return Err(CommandError("io_failed", 'Could not write MJCF "$outputPath": ${error.describe()}'));
-    }
-    return Ok(new BlueprintExportFileInfo("mjcf", outputPath, xml.byteLength(), 0, 0, simModel.bodies.length,
-      simModel.joints.length));
+    final res = try BlueprintAssemblyExport.exportMjcf(assembly, registry, id -> compiledByOcc.get(id), slug,
+      outputPath).mapErr(msg -> CommandError("export_failed", msg));
+    return Ok(new BlueprintExportFileInfo("mjcf", outputPath, res.byteSize, 0, 0, res.bodyCount, res.jointCount));
   }
 
   static function composeDrawingSheet(assembly:EvaluatedAssembly, compiledByOcc:Map<String, CompiledBlueprint>,
       slug:String):Result<ComposedSheet, String> {
-    final extracted = try withWorldCompound(assembly, compiledByOcc, compound -> {
-      try {
-        return Ok(CadExportHelpers.shapeToSceneArtifactPart(slug, assembly.name, compound,
-          DEFAULT_DRAWING_LINEAR_DEFLECTION_MM, DEFAULT_DRAWING_ANGULAR_DEFLECTION_RAD));
-      } catch (error:Exception) {
-        return Err('Drawing tessellation failed: ${error.message}');
-      }
-    });
-    final composed = try AssemblyDrawingMerge.composeAutoSheet(extracted.part, 0.001, extracted.boundsCenter,
-      assembly.name, buildDrawingBomRows(assembly));
+    final composed = try BlueprintAssemblyExport.composeDrawingSheet(assembly, slug, id -> compiledByOcc.get(id));
     return Ok({sheet: composed.sheet, bomLineCount: composed.bomLineCount, viewCount: composed.viewCount});
   }
 
   static function writeDrawingFile(composed:ComposedSheet, outputPath:String, format:String, overwrite:Bool,
       write:(Sheet, String) -> Result<Void, String>):Result<BlueprintExportFileInfo, CommandError> {
     _ = try checkOverwrite(outputPath, overwrite);
-    _ = try ensureParentDirectory(outputPath).mapErr(msg -> CommandError("io_failed", msg));
+    _ = try BlueprintAssemblyExport.ensureParentDirectory(outputPath).mapErr(msg -> CommandError("io_failed", msg));
     if (write(composed.sheet, outputPath) is Err(reason)) {
       return Err(CommandError("export_failed", 'Drawing $format export failed for "$outputPath": $reason'));
     }
-    final size = fileSizeBytes(outputPath);
+    final size = BlueprintAssemblyExport.fileSizeBytes(outputPath);
     if (size <= 0) {
       return Err(CommandError("export_failed", 'Drawing $format export wrote empty file at "$outputPath"'));
     }
     return Ok(new BlueprintExportFileInfo(format, outputPath, size, 0, composed.bomLineCount, 0, 0));
-  }
-
-  static function buildDrawingBomRows(assembly:EvaluatedAssembly):Array<DrawingBomRow> {
-    final rows:Array<DrawingBomRow> = [];
-    final bomLines = assembly.billOfMaterials();
-    if (bomLines.length > 0) {
-      for (i in 0...bomLines.length) {
-        final line = bomLines[i];
-        final qtyStr = formatQuantity(line.quantity);
-        final unitTrim = line.unit.trim();
-        final qtyDisplay = (unitTrim != "" && unitTrim != "ea") ? '$qtyStr $unitTrim' : qtyStr;
-        rows.push(new DrawingBomRow('${i + 1}', line.partNumber,
-          truncateText(line.description, MAX_DRAWING_BOM_DESC_CHARS), qtyDisplay, ""));
-      }
-      return rows;
-    }
-    final counts = new Map<String, {partId:String, desc:String, qty:Int}>();
-    final order:Array<String> = [];
-    for (occ in assembly.resolved) {
-      final existing = counts.get(occ.componentId);
-      if (existing == null) {
-        counts.set(occ.componentId, {partId: occ.componentId, desc: occ.label, qty: 1});
-        order.push(occ.componentId);
-      } else {
-        counts.set(occ.componentId, {partId: existing.partId, desc: existing.desc, qty: existing.qty + 1});
-      }
-    }
-    for (i in 0...order.length) {
-      final entry = counts.get(order[i]);
-      if (entry != null) {
-        rows.push(new DrawingBomRow('${i + 1}', entry.partId,
-          truncateText(entry.desc, MAX_DRAWING_BOM_DESC_CHARS), '${entry.qty}', ""));
-      }
-    }
-    return rows;
   }
 
   // ---- Inspection Metadata Helpers ----
@@ -1188,28 +866,7 @@ class BlueprintCommandHandler implements BlueprintCommandService {
     return Path.of("exports").join(slug).toString();
   }
 
-  static function slugForName(raw:String):String {
-    final out = new StringBuilder();
-    var lastDash = true;
-    for (cp in raw.codePoints()) {
-      final isUpper = cp >= 65 && cp <= 90;
-      final isLower = cp >= 97 && cp <= 122;
-      final isDigit = cp >= 48 && cp <= 57;
-      if (isUpper) {
-        out.appendChar(cp + 32);
-        lastDash = false;
-      } else if (isLower || isDigit) {
-        out.appendChar(cp);
-        lastDash = false;
-      } else if (!lastDash) {
-        out.appendChar(45);
-        lastDash = true;
-      }
-    }
-    var slug = out.toString();
-    while (slug.endsWith("-")) slug = slug.removeSuffix("-");
-    return slug == "" ? "blueprint-assembly" : slug;
-  }
+  static function slugForName(raw:String):String return BlueprintAssemblyExport.slugForName(raw);
 
   static function sourceKindLabel(kind:ComponentSourceKind):String {
     return switch kind {
@@ -1220,15 +877,7 @@ class BlueprintCommandHandler implements BlueprintCommandService {
     };
   }
 
-  static function normalizeBomUnit(unit:String):String {
-    return switch unit.trim().toLowerCase() {
-      case "m", "meter", "metre", "meters", "metres": "m";
-      case "m2", "sqm": "m2";
-      case "kg": "kg";
-      case "l", "liter", "litre": "l";
-      default: "piece";
-    };
-  }
+  static function normalizeBomUnit(unit:String):String return BlueprintAssemblyExport.normalizeBomUnit(unit);
 
   static function parseOccurrenceId(portRef:String):Null<String> {
     final split = portRef.splitOnce(".");
@@ -1239,38 +888,8 @@ class BlueprintCommandHandler implements BlueprintCommandService {
 
   static function formatQuantity(qty:Float):String return AssemblyDrawingMerge.formatQuantity(qty);
 
-  static function csvCell(raw:String):String {
-    if (!raw.contains(",") && !raw.contains('"') && !raw.contains("\n") && !raw.contains("\r")) {
-      return raw;
-    }
-    return '"' + raw.replace('"', '""') + '"';
-  }
-
-  static function truncateText(raw:String, maxChars:Int):String return AssemblyDrawingMerge.truncateText(raw, maxChars);
-
-  static function ensureParentDirectory(filePath:String):Result<Void, String> {
-    final parent = Path.of(filePath).parent();
-    if (parent == null) return Ok();
-    final dirPath = parent.toString();
-    if (dirPath == "" || dirPath == ".") return Ok();
-    return ensureDirectory(dirPath);
-  }
-
-  static function ensureDirectory(dirPath:String):Result<Void, String> {
-    if (Files.metadata(dirPath).isOk()) return Ok();
-    return Files.createDirectory(Path.of(dirPath))
-      .mapErr(error -> 'Cannot create directory "$dirPath": ${error.describe()}');
-  }
-
-  static function fileSizeBytes(filePath:String):Int {
-    return switch Files.metadata(filePath) {
-      case Ok(meta): meta.size.toInt();
-      case Err(_): 0;
-    };
-  }
-
-  static function jObj(fields:Array<JsonField>):JsonValue
-    return JsonValue.Object(JsonObject.of(fields));
+  static function ensureDirectory(dirPath:String):Result<Void, String>
+    return BlueprintAssemblyExport.ensureDirectory(dirPath);
 
   static function countMap<K, V>(map:Map<K, V>):Int {
     var n = 0;
