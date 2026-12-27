@@ -6,7 +6,7 @@ import app.project.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import app.simulation.WireCutSessionProvider;
-import app.simulation.WireCuttingStock.WireStock;
+import machinekit.process.foam.WireCuttingStock.WireStock;
 import machinekit.testing.FoamCutterJobsFixture;
 import robotkit.world.RobotWorld;
 import std.Int64;

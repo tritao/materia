@@ -3,6 +3,7 @@ package app.simulation;
 import app.project.ProjectDocumentSession;
 import app.project.ProjectSessionBuildContext;
 import cadkit.modeling.AssemblyState;
+import machinekit.process.foam.WireGuideSample;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneWireCutting;
 import motionkit.kinematics.WireSetKinematics;
@@ -11,15 +12,6 @@ import processkit.session.AssemblyRobot.AssemblyPart;
 import processkit.session.SimulationAssemblyParts;
 import robotkit.simulation.Simulation;
 import robotkit.simulation.SimulationPresentationSnapshot;
-
-typedef WireGuideSample = {
-  /** Actual left XYZ followed by right XYZ, world metres. */
-  final positions:Array<Float>;
-  /** Mean endpoint velocity since the preceding sample, world m/s. */
-  final velocities:Array<Float>;
-  final time:Float;
-  final seconds:Float;
-}
 
 private typedef GuideSeat = {
   final part:AssemblyPart;

@@ -1,8 +1,8 @@
 package app;
 
-import app.simulation.WireCuttingStock;
-import app.simulation.WireCuttingStock.WireStockPose;
-import app.simulation.WireGuideObserver.WireGuideSample;
+import machinekit.process.foam.WireCuttingStock;
+import machinekit.process.foam.WireCuttingStock.WireStockPose;
+import machinekit.process.foam.WireGuideSample;
 import machinekit.testing.FoamCutterFixture;
 import machinekit.testing.FoamCutterHeatingFixture;
 import materia.project.SceneWireCutting;

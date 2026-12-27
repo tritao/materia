@@ -3,6 +3,7 @@ package app.simulation;
 import app.project.ProjectDocumentSession;
 import app.ui.EditorScene;
 import cadkit.modeling.AssemblyState;
+import machinekit.process.KinematicPreview;
 import materia.assembly.AssemblyFrames;
 import processkit.session.AssemblyRobot;
 import robotkit.device.DeviceBinding;

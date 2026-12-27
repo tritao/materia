@@ -1,6 +1,5 @@
-package app.simulation;
+package machinekit.process.foam;
 
-import app.simulation.WireGuideObserver.WireGuideSample;
 import nativekit.scene.GeometryData;
 import processkit.foam.StockSource;
 import processkit.foam.WireCutJob;
@@ -65,7 +64,7 @@ class WireStockSplit implements std.Disposable {
   public private(set) var committed:Bool = false;
   var disposed = false;
 
-  @:allow(app.simulation.WireCuttingStock)
+  @:allow(machinekit.process.foam.WireCuttingStock)
   private function new(source:WireStock, parts:Array<WireStock>) {
     this.source = source;
     ownedParts = parts.copy();
@@ -82,7 +81,7 @@ class WireStockSplit implements std.Disposable {
     return pose.position.concat(pose.rotation).join(",");
   }
 
-  @:allow(app.simulation.WireCuttingStock)
+  @:allow(machinekit.process.foam.WireCuttingStock)
   private function validate():Void {
     if (disposed || committed || source.stock.history.length != history
       || source.stock.tileRevisions().join(",") != revisions || poseKey(source) != sourcePose) {
@@ -97,7 +96,7 @@ class WireStockSplit implements std.Disposable {
     }
   }
 
-  @:allow(app.simulation.WireCuttingStock)
+  @:allow(machinekit.process.foam.WireCuttingStock)
   private function accept():Void {
     validate();
     committed = true;
@@ -394,7 +393,7 @@ class WireCuttingStock implements std.Disposable {
   public private(set) var contactLengths:Array<Float> = [];
   public private(set) var exposureMargin:Float = 0;
   final job:materia.project.SceneWireCutting;
-  @:allow(app.simulation.WireOffcutPhysics) var lastMaterialBounds:Null<Array<Float>> = null;
+  @:allow(machinekit.process.foam.WireOffcutPhysics) var lastMaterialBounds:Null<Array<Float>> = null;
   final configuration:WireCutConfiguration;
   final tool = new Tool(0, 0, 0.0001);
   final initial:Array<WireStockInitial> = [];
@@ -616,7 +615,7 @@ class WireCuttingStock implements std.Disposable {
    * the interval walk tries stepped paths to its neighbours, and a tapered cut
    * leaves thousands of them along a thin edge just before it releases.
    */
-  @:allow(app.simulation.WireOffcutPhysics)
+  @:allow(machinekit.process.foam.WireOffcutPhysics)
   static function materialWork(material:Stock, fragments:Int = 0):Int {
     var l = material.lattice;
     var columns = l.countX * 1.0 * l.countY + l.countX * 1.0 * l.countZ + l.countY * 1.0 * l.countZ;

@@ -1,8 +1,8 @@
 package app.simulation;
 
-import app.simulation.WireCuttingStock.WireStock;
-import app.simulation.WireCuttingStock.WireStockPose;
 import app.ui.EditorScene;
+import machinekit.process.foam.WireCuttingStock.WireStock;
+import machinekit.process.foam.WireCuttingStock.WireStockPose;
 import nativekit.scene.Geometry;
 import nativekit.scene.Material;
 import nativekit.scene.MaterialData;

@@ -1,6 +1,6 @@
 package tests;
 
-import app.simulation.KinematicPreview;
+import machinekit.process.KinematicPreview;
 import materia.project.CanonicalJson;
 import motionkit.MotionOptions;
 import motionkit.program.Blend;

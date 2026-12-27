@@ -5,6 +5,7 @@ rootPackage = "machinekit.process"
 name = "machinekit-process"
 
 [dependencies]
+"processkit.foam" = { workspace = true }
 "processkit.pressbrake" = { workspace = true }
 "processkit.screwdriving" = { workspace = true }
 cadbridge = { workspace = true }
@@ -26,7 +27,11 @@ projectkit = { workspace = true }
 robotkit-autonomy = { workspace = true }
 robotkit-core = { workspace = true }
 robotkit-sim = { workspace = true }
+scenekit = { workspace = true }
 simkit = { workspace = true }
 spatialkit = { workspace = true }
+stockkit = { workspace = true }
+toolpathkit = { workspace = true }
+toolpathkit-motion = { workspace = true }
 machinekit-screwdriving = { workspace = true }
 machinekit-standard = { workspace = true }

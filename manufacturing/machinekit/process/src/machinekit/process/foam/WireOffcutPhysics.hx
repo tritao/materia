@@ -1,8 +1,8 @@
-package app.simulation;
+package machinekit.process.foam;
 
-import app.simulation.WireCuttingStock.WireStock;
-import app.simulation.WireCuttingStock.WireStockPose;
-import app.simulation.WireCuttingStock.WireStockSplit;
+import machinekit.process.foam.WireCuttingStock.WireStock;
+import machinekit.process.foam.WireCuttingStock.WireStockPose;
+import machinekit.process.foam.WireCuttingStock.WireStockSplit;
 import nativekit.sim.BodyState;
 import nativekit.sim.SimFrame;
 import nativekit.sim.SimInertialProperties;

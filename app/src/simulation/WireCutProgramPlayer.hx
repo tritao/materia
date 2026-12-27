@@ -1,10 +1,12 @@
 package app.simulation;
 
 import app.project.ProjectDocumentSession;
-import app.simulation.WireCuttingStock.WireStockPose;
-import app.simulation.WireGuideObserver.WireGuideSample;
 import cadkit.modeling.AssemblyState;
 import cnckit.CncCompiler;
+import machinekit.process.foam.WireCuttingStock;
+import machinekit.process.foam.WireCuttingStock.WireStockPose;
+import machinekit.process.foam.WireGuideSample;
+import machinekit.process.foam.WireOffcutPhysics;
 import materia.project.SceneWireCutting;
 import materia.project.SceneWireCutting.SceneWireCuttingCodec;
 import motionkit.axis.MotionAxisBlueprint;

@@ -1,7 +1,6 @@
 package app.editor.machine;
 
 import app.Main.ReferenceEditorApp;
-import app.simulation.KinematicPreview;
 import haxeon.ui.Color;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -18,6 +17,7 @@ import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.text.Text;
+import machinekit.process.KinematicPreview;
 import nativekit.sim.SimulationCheck;
 import nativekit.sim.SimulationFidelity;
 import std.Observable;
