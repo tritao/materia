@@ -448,6 +448,17 @@ class DrawingProjectionTests {
     check(multiSheet.problem() == "" && multiSheet.width == 420 && multiSheet.height == 297
       && multiSheet.views.length == 4,
       "multi-view mechanical sheet places three projected viewports and the BOM table without overlap or overflow");
+    final bomVp = multiSheet.viewportById("bom");
+    final frontVp = multiSheet.viewportById("front-with-centre");
+    check(bomVp != null && bomVp.transform == null, "BOM table viewport has no model-space ViewportTransform");
+    check(frontVp != null && frontVp.transform != null,
+      "projected mechanical viewport carries an exact ViewportTransform");
+    if (frontVp != null) {
+      final paperPt = frontVp.modelToPaper(0.5, 0.5);
+      final backPt = paperPt == null ? null : frontVp.paperToModel(paperPt.x, paperPt.y);
+      check(backPt != null && Math.abs(backPt.x - 0.5) < 1e-6 && Math.abs(backPt.y - 0.5) < 1e-6,
+        "projected viewport modelToPaper/paperToModel round-trips accurately");
+    }
     final multiSvg = SheetSvg.render(multiSheet).unwrap();
     check(multiSvg.contains('width="420mm" height="297mm"')
       && multiSvg.contains("data-style=\"visible\"")

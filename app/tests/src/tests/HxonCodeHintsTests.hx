@@ -4,6 +4,7 @@ import app.HxonCodeHints;
 import app.HxonCodeIndex;
 import app.HxonCodePanel.HxonCodeState;
 import app.RepositoryFiles;
+import app.editor.MechanicalDrawingDocument;
 import archkit.Plan;
 import archkit.WindowBlueprint.WindowBlueprintParams;
 import deliverykit.SiteDocument;
@@ -275,6 +276,20 @@ Building "House" #1 {
     final useFields = offered('assembly "Cell" #a1 {\n  use "motor" {\n    |\n  }\n}', asmCode);
     check(useFields.contains("component") && useFields.contains("package") && useFields.contains("version"),
       'Expected @:rename("package") field in ComponentAssembly use completions: $useFields');
+
+    // 5. `MechanicalDrawingDocument` schema (`.drawing.hxon`, including `@:rename` snake_case fields & child blocks).
+    final drawCode = new HxonCodeState(MechanicalDrawingDocument.schema());
+    check(offered('drawing "M101" {\n  format = |\n}', drawCode).join(",") == "A0,A1,A2,A3,A4,A5",
+      "Wrong MechanicalDrawingDocument format choices");
+    final drawMembers = offered('drawing "M101" {\n  |\n}', drawCode);
+    check(drawMembers.contains("section_axis") && drawMembers.contains("hidden_lines")
+      && drawMembers.contains("auto_balloons") && drawMembers.contains("drawn_by")
+      && drawMembers.contains("assoc_dim { }") && drawMembers.contains("diameter_dim { }")
+      && drawMembers.contains("detail { }"),
+      'Expected snake_case fields and child blocks in .drawing.hxon completions: $drawMembers');
+    final gdtFields = offered('drawing "M101" {\n  gdt #g1 {\n    |\n  }\n}', drawCode);
+    check(gdtFields.contains("datum_a") && gdtFields.contains("target_x") && gdtFields.contains("symbol"),
+      'Expected @:rename fields in .drawing.hxon gdt completions: $gdtFields');
   }
 
   public static function run():Void {

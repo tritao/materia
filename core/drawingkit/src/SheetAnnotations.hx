@@ -502,7 +502,7 @@ class SheetAnnotations {
     final name = style.styleName;
     if (name == null) return false;
     return switch name {
-      case "caption-rule" | "view-title" | "view-scale" | "detail-ring" | "detail-leader"
+      case "caption-rule" | "view-title" | "view-scale" | "detail-ring" | "detail-leader" | "section-cut"
         | "callout-leader" | "callout-label" | "balloon" | "gdt"
         | "dimension" | "dimension-arrow" | "dimension-text":
         true;

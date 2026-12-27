@@ -1,15 +1,199 @@
 package app.editor;
 
-import app.editor.MechanicalDrawingSession.DrawingAssocDim;
-import app.editor.MechanicalDrawingSession.DrawingBalloon;
-import app.editor.MechanicalDrawingSession.DrawingDetailSpec;
-import app.editor.MechanicalDrawingSession.DrawingDiameterDim;
-import app.editor.MechanicalDrawingSession.DrawingGdtFrame;
-import app.editor.MechanicalDrawingSession.DrawingLinearDim;
-import std.document.Block;
+import drawingkit.SheetAnnotations.AssocDimSpec;
+import drawingkit.SheetAnnotations.BalloonSpec;
+import drawingkit.SheetAnnotations.DetailCalloutSpec;
+import drawingkit.SheetAnnotations.DiameterDimSpec;
+import drawingkit.SheetAnnotations.GdtSpec;
+import drawingkit.SheetAnnotations.LinearDimSpec;
+import std.document.Block as DocumentBlock;
 import std.document.Document;
-import std.expression.Expression;
+import std.expression.Context;
+import std.schema.BlockHeader;
+import std.schema.Hxon;
+import std.schema.Schema;
+import std.schema.meta.Block;
+import std.schema.meta.Choice;
+import std.schema.meta.Doc;
+import std.schema.meta.Quantity;
+import std.schema.meta.Range;
 import std.text.StringBuilder;
+
+/** Typed schema contract for one `offset` child block inside `.drawing.hxon`. */
+struct DrawingOffsetInput {
+  public final header:BlockHeader;
+  @:Quantity("length", "mm")
+  @:Doc("Horizontal viewport offset in paper mm.")
+  public final dx:Float = 0.0;
+  @:Quantity("length", "mm")
+  @:Doc("Vertical viewport offset in paper mm.")
+  public final dy:Float = 0.0;
+}
+
+/** Typed schema contract for one `balloon` child block inside `.drawing.hxon`. */
+struct DrawingBalloonInput {
+  public final header:BlockHeader;
+  @:Doc("Fallback item number when omitted from the block label.")
+  public final item:String = "1";
+  @:Quantity("length", "mm")
+  public final x:Float = 0.0;
+  @:Quantity("length", "mm")
+  public final y:Float = 0.0;
+  @:rename("target_x")
+  @:Quantity("length", "mm")
+  public final targetX:Float = 0.0;
+  @:rename("target_y")
+  @:Quantity("length", "mm")
+  public final targetY:Float = 0.0;
+}
+
+/** Typed schema contract for one `gdt` child block inside `.drawing.hxon`. */
+struct DrawingGdtInput {
+  public final header:BlockHeader;
+  @:Doc("ISO 1101 geometric characteristic symbol.")
+  public final symbol:String = "⌖";
+  @:Doc("Tolerance zone specification (e.g. ∅0.1).")
+  public final tolerance:String = "∅0.1";
+  @:rename("datum_a")
+  @:Doc("Primary datum reference.")
+  public final datumA:String = "A";
+  @:rename("datum_b")
+  @:Doc("Optional secondary datum reference.")
+  public final datumB:String = "";
+  @:Quantity("length", "mm")
+  public final x:Float = 0.0;
+  @:Quantity("length", "mm")
+  public final y:Float = 0.0;
+  @:rename("target_x")
+  @:Quantity("length", "mm")
+  public final targetX:Float = 0.0;
+  @:rename("target_y")
+  @:Quantity("length", "mm")
+  public final targetY:Float = 0.0;
+}
+
+/** Typed schema contract for one paper-space `dim` child block inside `.drawing.hxon`. */
+struct DrawingDimInput {
+  public final header:BlockHeader;
+  @:Quantity("length", "mm")
+  public final x1:Float = 0.0;
+  @:Quantity("length", "mm")
+  public final y1:Float = 0.0;
+  @:Quantity("length", "mm")
+  public final x2:Float = 0.0;
+  @:Quantity("length", "mm")
+  public final y2:Float = 0.0;
+  @:Quantity("length", "mm")
+  public final offset:Float = 8.0;
+  public final label:String = "";
+}
+
+/** Typed schema contract for one model-space associative `assoc_dim` child block inside `.drawing.hxon`. */
+struct DrawingAssocDimInput {
+  public final header:BlockHeader;
+  @:Doc("Fallback target viewport ID when omitted from the block label.")
+  public final view:String = "Front";
+  @:Quantity("length", "mm")
+  public final x1:Float = 0.0;
+  @:Quantity("length", "mm")
+  public final y1:Float = 0.0;
+  @:Quantity("length", "mm")
+  public final x2:Float = 0.0;
+  @:Quantity("length", "mm")
+  public final y2:Float = 0.0;
+  @:Quantity("length", "mm")
+  public final offset:Float = 8.0;
+}
+
+/** Typed schema contract for one associative `diameter_dim` child block inside `.drawing.hxon`. */
+struct DrawingDiameterDimInput {
+  public final header:BlockHeader;
+  @:Doc("Fallback target viewport ID when omitted from the block label.")
+  public final view:String = "Top";
+  @:Quantity("length", "mm")
+  public final cx:Float = 0.0;
+  @:Quantity("length", "mm")
+  public final cy:Float = 0.0;
+  @:Quantity("length", "mm")
+  public final r:Float = 5.0;
+  @:Doc("True for diameter (∅), false for radius (R).")
+  public final diameter:Bool = true;
+  @:Quantity("length", "mm")
+  public final dx:Float = 12.0;
+  @:Quantity("length", "mm")
+  public final dy:Float = -10.0;
+}
+
+/** Typed schema contract for one circular magnified `detail` child block inside `.drawing.hxon`. */
+struct DrawingDetailInput {
+  public final header:BlockHeader;
+  @:Doc("Parent orthographic viewport ID.")
+  public final parent:String = "Top";
+  @:Quantity("length", "mm")
+  public final cx:Float = 0.0;
+  @:Quantity("length", "mm")
+  public final cy:Float = 0.0;
+  @:Quantity("length", "mm")
+  public final r:Float = 14.0;
+  @:Range(1.1, 20.0)
+  @:Doc("Detail view magnification factor relative to the parent view.")
+  public final mag:Float = 2.5;
+}
+
+/** Root typed schema contract for `.drawing.hxon` mechanical engineering drawing sheets. */
+@:Block("drawing")
+struct MechanicalDrawingInput {
+  public final header:BlockHeader;
+  @:Choice("A0,A1,A2,A3,A4,A5")
+  @:Doc("ISO 216 paper format.")
+  public final format:String = "A3";
+  @:Doc("Portrait orientation (false = landscape).")
+  public final portrait:Bool = false;
+  @:Range(0.0, 1000.0)
+  @:Doc("Explicit scale factor (0 = automatic best fit).")
+  public final scale:Float = 0.0;
+  @:rename("section_axis")
+  @:Range(0, 2)
+  @:Doc("Section cut plane axis: 0 = X, 1 = Y, 2 = Z.")
+  public final sectionAxis:Int = 1;
+  @:Doc("Include orthographic Front view.")
+  public final front:Bool = true;
+  @:Doc("Include orthographic Top view.")
+  public final top:Bool = true;
+  @:Doc("Include orthographic Right view.")
+  public final right:Bool = true;
+  @:Doc("Include Isometric view.")
+  public final iso:Bool = true;
+  @:Doc("Include Section A-A cut view.")
+  public final section:Bool = false;
+  @:rename("hidden_lines")
+  @:Doc("Render dashed hidden edges.")
+  public final hiddenLines:Bool = true;
+  @:Doc("Render automatic overall view dimensions.")
+  public final dimensions:Bool = true;
+  @:Doc("Include PARTS LIST bill of materials table.")
+  public final bom:Bool = true;
+  @:rename("auto_balloons")
+  @:Doc("Automatically place BOM callout balloons.")
+  public final autoBalloons:Bool = false;
+  @:rename("drawn_by")
+  @:Doc("Title block author name.")
+  public final drawnBy:String = "Materia";
+  @:rename("checked_by")
+  @:Doc("Title block reviewer name.")
+  public final checkedBy:String = "";
+  @:Doc("Title block revision code.")
+  public final revision:String = "A";
+  public final offset:Array<DrawingOffsetInput>;
+  public final balloon:Array<DrawingBalloonInput>;
+  public final gdt:Array<DrawingGdtInput>;
+  public final dim:Array<DrawingDimInput>;
+  @:rename("assoc_dim")
+  public final assocDim:Array<DrawingAssocDimInput>;
+  @:rename("diameter_dim")
+  public final diameterDim:Array<DrawingDiameterDimInput>;
+  public final detail:Array<DrawingDetailInput>;
+}
 
 /** Plain declarative snapshot of a 2D mechanical engineering drawing sheet (`.drawing.hxon`). */
 typedef MechanicalDrawingState = {
@@ -31,19 +215,28 @@ typedef MechanicalDrawingState = {
   final checkedBy:String;
   final revisionCode:String;
   final viewportOffsets:Array<{id:String, dx:Float, dy:Float}>;
-  final balloons:Array<DrawingBalloon>;
-  final gdtFrames:Array<DrawingGdtFrame>;
-  final dimensions:Array<DrawingLinearDim>;
-  final assocDimensions:Array<DrawingAssocDim>;
-  final diameterDims:Array<DrawingDiameterDim>;
-  final detailViews:Array<DrawingDetailSpec>;
+  final balloons:Array<BalloonSpec>;
+  final gdtFrames:Array<GdtSpec>;
+  final dimensions:Array<LinearDimSpec>;
+  final assocDimensions:Array<AssocDimSpec>;
+  final diameterDims:Array<DiameterDimSpec>;
+  final detailViews:Array<DetailCalloutSpec>;
 }
 
 /**
- * Declarative `.drawing.hxon` serializer & parser backed by `std.document.Document`.
- * Drives both on-disk persistence and exact undo/redo snapshots for `MechanicalDrawingSession`.
+ * Declarative `.drawing.hxon` serializer & schema-validated parser backed by
+ * `std.schema.Schema.fromType<MechanicalDrawingInput>()` and `std.schema.Hxon.bindDocument`.
+ * Drives on-disk persistence, undo/redo snapshots, and `HxonAssist` code intelligence.
  */
 class MechanicalDrawingDocument {
+  static final parsedSchema = switch Schema.fromType<MechanicalDrawingInput>("drawing") {
+    case Ok(s): s;
+    case Err(error): throw new Exception('Invalid MechanicalDrawingInput schema: $error');
+  };
+
+  /** Struct-derived HXON schema for `.drawing.hxon` files (supports `HxonAssist` completion & hover). */
+  public static function schema():Schema return parsedSchema;
+
   /** Serialize a `MechanicalDrawingState` to canonical `.drawing.hxon` source text. */
   public static function toHxon(s:MechanicalDrawingState):String {
     final out = new StringBuilder();
@@ -105,128 +298,82 @@ class MechanicalDrawingDocument {
     return out.toString();
   }
 
-  /** Parse `.drawing.hxon` source text via `std.document.Document.parse` into a `MechanicalDrawingState`. */
+  /** Parse and schema-validate `.drawing.hxon` source text into a `MechanicalDrawingState`. */
   public static function parseHxon(source:String):Result<MechanicalDrawingState, String> {
     final doc = switch Document.parse(source) {
       case Ok(parsed): parsed;
       case Err(problem): return Err(problem.describe(source));
     };
-    if (doc.roots.length != 1 || doc.roots[0].kind != "drawing") {
-      return Err('Expected a single root `drawing` HXON block');
-    }
-    final root = doc.roots[0];
-    final sheetNumber = root.labels.length > 0 ? root.labels[0] : "M101";
+    final bound = try Hxon.bindDocument<MechanicalDrawingInput>(doc, parsedSchema, units(), blockPath);
+    final input = bound.value;
+    final sheetNumber = input.header.labels.length > 0 ? input.header.labels[0] : "M101";
 
     final offsets:Array<{id:String, dx:Float, dy:Float}> = [];
-    final balloons:Array<DrawingBalloon> = [];
-    final gdtFrames:Array<DrawingGdtFrame> = [];
-    final dimensions:Array<DrawingLinearDim> = [];
-    final assocDimensions:Array<DrawingAssocDim> = [];
-    final diameterDims:Array<DrawingDiameterDim> = [];
-    final detailViews:Array<DrawingDetailSpec> = [];
-    var seq = 1;
-
-    for (child in root.children) {
-      switch child.kind {
-        case "offset":
-          final id = child.labels.length > 0 ? child.labels[0] : (child.id ?? "");
-          if (id != "") offsets.push({id: id, dx: numField(child, "dx", 0.0), dy: numField(child, "dy", 0.0)});
-        case "balloon":
-          final item = child.labels.length > 0 ? child.labels[0] : strField(child, "item", "1");
-          final id = child.id ?? ("balloon-" + (seq++));
-          balloons.push({
-            id: id,
-            itemNumber: item,
-            x: numField(child, "x", 0.0),
-            y: numField(child, "y", 0.0),
-            targetX: numField(child, "target_x", 0.0),
-            targetY: numField(child, "target_y", 0.0)
-          });
-        case "gdt":
-          final id = child.id ?? ("gdt-" + (seq++));
-          gdtFrames.push({
-            id: id,
-            symbol: strField(child, "symbol", "⌖"),
-            tolerance: strField(child, "tolerance", "∅0.1"),
-            datumA: strField(child, "datum_a", "A"),
-            datumB: strField(child, "datum_b", ""),
-            x: numField(child, "x", 0.0),
-            y: numField(child, "y", 0.0),
-            targetX: numField(child, "target_x", 0.0),
-            targetY: numField(child, "target_y", 0.0)
-          });
-        case "dim":
-          final id = child.id ?? ("dim-" + (seq++));
-          dimensions.push({
-            id: id,
-            x1: numField(child, "x1", 0.0),
-            y1: numField(child, "y1", 0.0),
-            x2: numField(child, "x2", 0.0),
-            y2: numField(child, "y2", 0.0),
-            offsetMm: numField(child, "offset", 8.0),
-            label: strField(child, "label", "")
-          });
-        case "assoc_dim":
-          final viewId = child.labels.length > 0 ? child.labels[0] : strField(child, "view", "Front");
-          final id = child.id ?? ("adim_" + (seq++));
-          assocDimensions.push({
-            id: id,
-            viewId: viewId,
-            x1Model: numField(child, "x1", 0.0),
-            y1Model: numField(child, "y1", 0.0),
-            x2Model: numField(child, "x2", 0.0),
-            y2Model: numField(child, "y2", 0.0),
-            offsetMm: numField(child, "offset", 8.0)
-          });
-        case "diameter_dim":
-          final viewId = child.labels.length > 0 ? child.labels[0] : strField(child, "view", "Top");
-          final id = child.id ?? ("ddim_" + (seq++));
-          diameterDims.push({
-            id: id,
-            viewId: viewId,
-            cxModel: numField(child, "cx", 0.0),
-            cyModel: numField(child, "cy", 0.0),
-            radiusModel: numField(child, "r", 5.0),
-            isDiameter: boolField(child, "diameter", true),
-            leaderDx: numField(child, "dx", 12.0),
-            leaderDy: numField(child, "dy", -10.0)
-          });
-        case "detail":
-          final label = child.labels.length > 0 ? child.labels[0] : "B";
-          final id = "Detail " + label;
-          detailViews.push({
-            id: id,
-            label: label,
-            parentViewId: strField(child, "parent", "Top"),
-            cxModel: numField(child, "cx", 0.0),
-            cyModel: numField(child, "cy", 0.0),
-            radiusModel: numField(child, "r", 14.0),
-            magnification: Math.max(1.5, numField(child, "mag", 2.5))
-          });
-        default:
-      }
+    for (o in input.offset) {
+      final id = o.header.labels.length > 0 ? o.header.labels[0] : (o.header.id ?? "");
+      if (id != "") offsets.push({id: id, dx: o.dx, dy: o.dy});
     }
 
-    final rawAxis = Math.round(numField(root, "section_axis", 1.0));
-    final axis = rawAxis < 0 ? 0 : (rawAxis > 2 ? 2 : rawAxis);
+    var seq = 1;
+    final balloons:Array<BalloonSpec> = [];
+    for (b in input.balloon) {
+      final item = b.header.labels.length > 0 ? b.header.labels[0] : b.item;
+      final id = b.header.id ?? ("balloon-" + (seq++));
+      balloons.push(new BalloonSpec(id, item, b.x, b.y, b.targetX, b.targetY));
+    }
+
+    final gdtFrames:Array<GdtSpec> = [];
+    for (g in input.gdt) {
+      final id = g.header.id ?? ("gdt-" + (seq++));
+      gdtFrames.push(new GdtSpec(id, g.symbol, g.tolerance, g.datumA, g.datumB, g.x, g.y, g.targetX, g.targetY));
+    }
+
+    final dimensions:Array<LinearDimSpec> = [];
+    for (d in input.dim) {
+      final id = d.header.id ?? ("dim-" + (seq++));
+      dimensions.push(new LinearDimSpec(id, d.x1, d.y1, d.x2, d.y2, d.offset, d.label));
+    }
+
+    final assocDimensions:Array<AssocDimSpec> = [];
+    for (ad in input.assocDim) {
+      final viewId = ad.header.labels.length > 0 ? ad.header.labels[0] : ad.view;
+      final id = ad.header.id ?? ("adim_" + (seq++));
+      assocDimensions.push(new AssocDimSpec(id, viewId, ad.x1, ad.y1, ad.x2, ad.y2, ad.offset));
+    }
+
+    final diameterDims:Array<DiameterDimSpec> = [];
+    for (dd in input.diameterDim) {
+      final viewId = dd.header.labels.length > 0 ? dd.header.labels[0] : dd.view;
+      final id = dd.header.id ?? ("ddim_" + (seq++));
+      diameterDims.push(new DiameterDimSpec(id, viewId, dd.cx, dd.cy, dd.r, dd.diameter, dd.dx, dd.dy));
+    }
+
+    final detailViews:Array<DetailCalloutSpec> = [];
+    for (dv in input.detail) {
+      final label = dv.header.labels.length > 0 ? dv.header.labels[0] : "B";
+      detailViews.push(new DetailCalloutSpec("Detail " + label, label, dv.parent, dv.cx, dv.cy, dv.r,
+        Math.max(1.5, dv.mag)));
+    }
+
+    final axis = input.sectionAxis < 0 ? 0 : (input.sectionAxis > 2 ? 2 : input.sectionAxis);
     return Ok({
       sheetNumber: sheetNumber,
-      format: strField(root, "format", "A3"),
-      portrait: boolField(root, "portrait", false),
-      scaleFactor: Math.max(0.0, numField(root, "scale", 0.0)),
+      format: input.format,
+      portrait: input.portrait,
+      scaleFactor: Math.max(0.0, input.scale),
       sectionAxis: axis,
-      includeFront: boolField(root, "front", true),
-      includeTop: boolField(root, "top", true),
-      includeRight: boolField(root, "right", true),
-      includeIso: boolField(root, "iso", true),
-      includeSection: boolField(root, "section", false),
-      showHiddenLines: boolField(root, "hidden_lines", true),
-      showDimensions: boolField(root, "dimensions", true),
-      showBom: boolField(root, "bom", true),
-      showBalloons: boolField(root, "auto_balloons", false),
-      drawnBy: strField(root, "drawn_by", "Materia"),
-      checkedBy: strField(root, "checked_by", ""),
-      revisionCode: strField(root, "revision", "A"),
+      includeFront: input.front,
+      includeTop: input.top,
+      includeRight: input.right,
+      includeIso: input.iso,
+      includeSection: input.section,
+      showHiddenLines: input.hiddenLines,
+      showDimensions: input.dimensions,
+      showBom: input.bom,
+      showBalloons: input.autoBalloons,
+      drawnBy: input.drawnBy,
+      checkedBy: input.checkedBy,
+      revisionCode: input.revision,
       viewportOffsets: offsets,
       balloons: balloons,
       gdtFrames: gdtFrames,
@@ -237,42 +384,18 @@ class MechanicalDrawingDocument {
     });
   }
 
-  static function strField(block:Block, name:String, fallback:String):String {
-    final f = block.field(name);
-    if (f == null) return fallback;
-    return switch f.expression {
-      case Text(v): v;
-      default: fallback;
-    };
+  static function units():Context {
+    final ctx = new Context();
+    ctx.units.set("mm", {factor: 1.0, dimension: "length"});
+    ctx.units.set("cm", {factor: 10.0, dimension: "length"});
+    ctx.units.set("m", {factor: 1000.0, dimension: "length"});
+    ctx.units.set("in", {factor: 25.4, dimension: "length"});
+    return ctx;
   }
 
-  static function boolField(block:Block, name:String, fallback:Bool):Bool {
-    final f = block.field(name);
-    if (f == null) return fallback;
-    return switch f.expression {
-      case Boolean(v): v;
-      default: fallback;
-    };
-  }
-
-  static function numField(block:Block, name:String, fallback:Float):Float {
-    final f = block.field(name);
-    if (f == null) return fallback;
-    return evalNum(f.expression) ?? fallback;
-  }
-
-  static function evalNum(expr:Expression):Null<Float> {
-    return switch expr {
-      case Decimal(spelling, _):
-        switch Float.parse(spelling) {
-          case Ok(v) if (Math.isFinite(v)): v;
-          default: null;
-        }
-      case Negative(inner):
-        final v = evalNum(inner);
-        v == null ? null : -v;
-      default: null;
-    };
+  static function blockPath(block:DocumentBlock):String {
+    final id = block.id;
+    return id == null ? '${block.kind}_${block.start}' : '${block.kind}.id_$id';
   }
 
   static function fmt(v:Float):String {

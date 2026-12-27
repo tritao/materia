@@ -225,7 +225,7 @@ class SheetSnap {
     return switch name {
       case "caption-rule" | "view-title" | "view-scale" | "dimension" | "dimension-arrow" | "dimension-text"
         | "callout-leader" | "callout-label" | "balloon" | "gdt" | "section-cut" | "detail-ring" | "detail-leader"
-        | "hatch" | "section-hatch" | "hidden" | "thread-minor" | "center" | "centre":
+        | "hatch" | "section-hatch" | "hidden" | "thread-minor" | "center" | "centre" | "centerline" | "centreline":
         true;
       default:
         false;

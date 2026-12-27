@@ -8,6 +8,7 @@ import drawingkit.Sheet.PaperContent;
 import drawingkit.Sheet.SheetDetails;
 import drawingkit.Sheet.TitleBlock;
 import drawingkit.Sheet.Viewport;
+import drawingkit.Sheet.ViewportTransform;
 import drawingkit.SheetDxf;
 import drawingkit.SheetPdf;
 import drawingkit.SheetSvg;
@@ -163,10 +164,10 @@ class DrawingSvgExporter {
     }
 
     final content = new PaperContent(round3(vpWidth), round3(vpHeight), marks, styles);
-    final rounded = scaleFactor < 1.0 ? Math.round(1.0 / scaleFactor) : 1;
-    final integerScale = rounded > 1 ? rounded : 1;
     final id = viewportId ?? drawing.viewId;
-    return Ok(new Viewport(id, "", round3(x), round3(y), integerScale, 0, 0, 0, 0, content:));
+    final transform = new ViewportTransform(scaleFactor, frame.minX, frame.maxY, padLeft + geomOffsetX,
+      padTop + geomOffsetY);
+    return Ok(Viewport.paper(id, round3(x), round3(y), content, transform));
   }
 
   /** Composes one or more projected views onto a full DrawingKit Sheet with title block and optional BOM Table. */

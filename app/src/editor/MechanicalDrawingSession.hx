@@ -6,27 +6,33 @@ import app.drawing.DrawingCamera;
 import app.drawing.PaperSheetCanvas.PaperSnapReticle;
 import app.editor.FastPreviewController.LatestWinsAsyncWorker;
 import app.editor.MechanicalDrawingDocument.MechanicalDrawingState;
-import app.editor.MechanicalDrawingGeometry.DrawingSnapTarget;
-import app.editor.MechanicalDrawingGeometry.DrawingViewTransform;
 import cadkit.Mesh;
 import cadkit.commands.CadExportHelpers;
 import drawingkit.Sheet;
 import drawingkit.Sheet.DrawingRevision;
-import drawingkit.Sheet.Mark;
-import drawingkit.Sheet.MarkStyle;
 import drawingkit.Sheet.PaperContent;
 import drawingkit.Sheet.SheetDetails;
 import drawingkit.Sheet.Viewport;
+import drawingkit.SheetAnnotations;
+import drawingkit.SheetAnnotations.AssocDimSpec;
+import drawingkit.SheetAnnotations.BalloonSpec;
+import drawingkit.SheetAnnotations.DetailCalloutSpec;
+import drawingkit.SheetAnnotations.DiameterDimSpec;
+import drawingkit.SheetAnnotations.GdtSpec;
+import drawingkit.SheetAnnotations.LinearDimSpec;
+import drawingkit.SheetAnnotations.SectionCutSpec;
 import drawingkit.SheetDxf;
 import drawingkit.SheetPdf;
+import drawingkit.SheetSnap;
+import drawingkit.SheetSnap.SheetSnapTarget;
 import drawingkit.SheetSvg;
+import materia.project.SceneArtifact.SceneArtifactPart;
 import projectkit.drawing.DrawingProjection;
 import projectkit.drawing.DrawingProjection.DrawingViewSpec;
 import projectkit.drawing.DrawingProjection.ProjectedDrawingView;
 import projectkit.drawing.DrawingSvgExporter;
 import projectkit.drawing.DrawingSvgExporter.DrawingBomRow;
 import projectkit.drawing.DrawingSvgExporter.MechanicalSheetOptions;
-import materia.project.SceneArtifact.SceneArtifactPart;
 import std.Observable;
 import std.async.Scheduler;
 import std.bytes.Bytes;
@@ -40,74 +46,6 @@ enum DrawingTool {
   LinearDimension;
   Diameter;
   DetailView;
-}
-
-/** A user-placed circular BOM callout balloon in paper millimetres. */
-typedef DrawingBalloon = {
-  final id:String;
-  final itemNumber:String;
-  final x:Float;
-  final y:Float;
-  final targetX:Float;
-  final targetY:Float;
-}
-
-/** A user-placed ISO 1101 GD&T feature-control frame in paper millimetres. */
-typedef DrawingGdtFrame = {
-  final id:String;
-  final symbol:String;
-  final tolerance:String;
-  final datumA:String;
-  final datumB:String;
-  final x:Float;
-  final y:Float;
-  final targetX:Float;
-  final targetY:Float;
-}
-
-/** A user-placed point-to-point linear dimension in paper millimetres. */
-typedef DrawingLinearDim = {
-  final id:String;
-  final x1:Float;
-  final y1:Float;
-  final x2:Float;
-  final y2:Float;
-  final offsetMm:Float;
-  final label:String;
-}
-
-/** Associative linear dimension anchored to projected model coordinates inside a specific view. */
-typedef DrawingAssocDim = {
-  final id:String;
-  final viewId:String;
-  final x1Model:Float;
-  final y1Model:Float;
-  final x2Model:Float;
-  final y2Model:Float;
-  final offsetMm:Float;
-}
-
-/** Associative diameter (`Ø`) or radius (`R`) callout snapped to a circular bore/arc inside a view. */
-typedef DrawingDiameterDim = {
-  final id:String;
-  final viewId:String;
-  final cxModel:Float;
-  final cyModel:Float;
-  final radiusModel:Float;
-  final isDiameter:Bool;
-  final leaderDx:Float;
-  final leaderDy:Float;
-}
-
-/** Circular magnified detail view cropped from a parent orthographic view (`Detail B`, etc.). */
-typedef DrawingDetailSpec = {
-  final id:String;
-  final label:String;
-  final parentViewId:String;
-  final cxModel:Float;
-  final cyModel:Float;
-  final radiusModel:Float;
-  final magnification:Float;
 }
 
 /** Evaluated geometry + BOM snapshot fed into `DrawingProjection` and `DrawingSvgExporter`. */
@@ -176,12 +114,12 @@ class MechanicalDrawingSession implements Observable implements Disposable {
 
   // User layout offsets, annotations & detail views
   public final viewportOffsets:Map<String, {dx:Float, dy:Float}> = [];
-  public final balloons:Array<DrawingBalloon> = [];
-  public final gdtFrames:Array<DrawingGdtFrame> = [];
-  public final dimensions:Array<DrawingLinearDim> = [];
-  public final assocDimensions:Array<DrawingAssocDim> = [];
-  public final diameterDims:Array<DrawingDiameterDim> = [];
-  public final detailViews:Array<DrawingDetailSpec> = [];
+  public final balloons:Array<BalloonSpec> = [];
+  public final gdtFrames:Array<GdtSpec> = [];
+  public final dimensions:Array<LinearDimSpec> = [];
+  public final assocDimensions:Array<AssocDimSpec> = [];
+  public final diameterDims:Array<DiameterDimSpec> = [];
+  public final detailViews:Array<DetailCalloutSpec> = [];
 
   /** Parent viewport id where the `A—A` cutting-plane line was drawn on the last compose, if any. */
   public var sectionCutParentViewId:Null<String> = null;
@@ -207,9 +145,9 @@ class MechanicalDrawingSession implements Observable implements Disposable {
   final projectedViewCache:Map<String, ProjectedDrawingView> = [];
   var cachedKey:String = "";
   var cachedSheet:Null<Sheet> = null;
+  var lastComposedSheet:Null<Sheet> = null;
   var cachedScaleFactor:Float = 1.0;
-  var lastTransforms:Map<String, DrawingViewTransform> = [];
-  var lastSnapTargets:Array<DrawingSnapTarget> = [];
+  var lastSnapTargets:Array<SheetSnapTarget> = [];
   var nextAnnotationId:Int = 1;
 
   // Off-thread latest-wins worker for heavy projections
@@ -314,7 +252,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
   public function addBalloon(itemNumber:String, x:Float, y:Float, targetX:Float, targetY:Float):String {
     pushUndo();
     final id = "balloon_" + (nextAnnotationId++);
-    balloons.push({id: id, itemNumber: itemNumber, x: x, y: y, targetX: targetX, targetY: targetY});
+    balloons.push(new BalloonSpec(id, itemNumber, x, y, targetX, targetY));
     invalidateSheet();
     return id;
   }
@@ -324,17 +262,8 @@ class MechanicalDrawingSession implements Observable implements Disposable {
       ?tolerance:String, ?datumA:String, ?datumB:String):String {
     pushUndo();
     final id = "gdt_" + (nextAnnotationId++);
-    gdtFrames.push({
-      id: id,
-      symbol: symbol ?? gdtSymbol,
-      tolerance: tolerance ?? gdtTolerance,
-      datumA: datumA ?? gdtDatumA,
-      datumB: datumB ?? gdtDatumB,
-      x: x,
-      y: y,
-      targetX: targetX,
-      targetY: targetY
-    });
+    gdtFrames.push(new GdtSpec(id, symbol ?? gdtSymbol, tolerance ?? gdtTolerance, datumA ?? gdtDatumA,
+      datumB ?? gdtDatumB, x, y, targetX, targetY));
     invalidateSheet();
     return id;
   }
@@ -347,7 +276,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
     final paperDist = Math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1));
     final modelMm = cachedScaleFactor > 1e-6 ? paperDist / cachedScaleFactor : paperDist;
     final label = customLabel ?? (formatNum(modelMm) + " mm");
-    dimensions.push({id: id, x1: x1, y1: y1, x2: x2, y2: y2, offsetMm: offsetMm, label: label});
+    dimensions.push(new LinearDimSpec(id, x1, y1, x2, y2, offsetMm, label));
     invalidateSheet();
     return id;
   }
@@ -396,7 +325,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
             : (hit.kind == "midpoint" ? "Midpoint" : "Vertex")
         };
       case Diameter:
-        final hit = MechanicalDrawingGeometry.nearestCircleSnap(lastSnapTargets, lastTransforms, paperX, paperY, 10.0);
+        final hit = SheetSnap.nearestCircle(lastSnapTargets, paperX, paperY, 10.0);
         if (hit == null) null else {
           kind: "circle",
           paperX: hit.paperX,
@@ -404,12 +333,12 @@ class MechanicalDrawingSession implements Observable implements Disposable {
           label: '∅${formatNum(hit.radiusModel * 2.0)} mm'
         };
       case DetailView:
-        for (tr in lastTransforms) {
-          if (tr.viewport.contains(paperX, paperY)) {
-            return {kind: "detail", paperX: paperX, paperY: paperY, label: "Detail crop"};
-          }
+        final vp = (cachedSheet ?? lastComposedSheet)?.pick(paperX, paperY);
+        if (vp != null && vp.transform != null) {
+          {kind: "detail", paperX: paperX, paperY: paperY, label: "Detail crop"};
+        } else {
+          null;
         }
-        null;
       default:
         null;
     };
@@ -498,35 +427,26 @@ class MechanicalDrawingSession implements Observable implements Disposable {
   }
 
   /** Find the nearest projected geometry snap target (`vertex`, `midpoint`, `circle`) at `(paperX, paperY)`. */
-  public function findSnapAt(paperX:Float, paperY:Float, maxPaperRadiusMm:Float = 6.0):Null<DrawingSnapTarget> {
-    return MechanicalDrawingGeometry.nearestSnap(lastSnapTargets, paperX, paperY, maxPaperRadiusMm);
+  public function findSnapAt(paperX:Float, paperY:Float, maxPaperRadiusMm:Float = 6.0):Null<SheetSnapTarget> {
+    return SheetSnap.nearest(lastSnapTargets, paperX, paperY, maxPaperRadiusMm);
   }
 
   /** All snap targets extracted on the most recently composed sheet. */
-  public function snapTargets():Array<DrawingSnapTarget> return lastSnapTargets;
+  public function snapTargets():Array<SheetSnapTarget> return lastSnapTargets;
 
   /**
    * Place a linear dimension snapping endpoints to projected view vertices/midpoints when near;
-   * creates an associative model-space `DrawingAssocDim` if both points land in the same view,
-   * otherwise falls back to a paper-space `DrawingLinearDim`.
+   * creates an associative model-space `AssocDimSpec` if both points land in the same view,
+   * otherwise falls back to a paper-space `LinearDimSpec`.
    */
   public function addSnappedLinearDimension(x1Paper:Float, y1Paper:Float, x2Paper:Float, y2Paper:Float,
       offsetMm:Float = 8.0):String {
     final s1 = findSnapAt(x1Paper, y1Paper, 7.0);
-    final s2 = s1 == null ? null : MechanicalDrawingGeometry.nearestSnap(lastSnapTargets, x2Paper, y2Paper, 7.0,
-      false, s1.viewId);
+    final s2 = s1 == null ? null : SheetSnap.nearest(lastSnapTargets, x2Paper, y2Paper, 7.0, s1.viewId);
     if (s1 != null && s2 != null && s1.viewId == s2.viewId) {
       pushUndo();
       final id = "adim_" + (nextAnnotationId++);
-      assocDimensions.push({
-        id: id,
-        viewId: s1.viewId,
-        x1Model: s1.modelX,
-        y1Model: s1.modelY,
-        x2Model: s2.modelX,
-        y2Model: s2.modelY,
-        offsetMm: offsetMm
-      });
+      assocDimensions.push(new AssocDimSpec(id, s1.viewId, s1.modelX, s1.modelY, s2.modelX, s2.modelY, offsetMm));
       invalidateSheet();
       return id;
     }
@@ -538,20 +458,12 @@ class MechanicalDrawingSession implements Observable implements Disposable {
    * associative `Ø` diameter (or `R` radius) callout.
    */
   public function addDiameterCalloutAt(paperX:Float, paperY:Float, isDiameter:Bool = true):Null<String> {
-    final hit = MechanicalDrawingGeometry.nearestCircleSnap(lastSnapTargets, lastTransforms, paperX, paperY, 10.0);
+    final hit = SheetSnap.nearestCircle(lastSnapTargets, paperX, paperY, 10.0);
     if (hit == null || hit.radiusModel <= 0.1) return null;
     pushUndo();
     final id = "ddim_" + (nextAnnotationId++);
-    diameterDims.push({
-      id: id,
-      viewId: hit.viewId,
-      cxModel: hit.modelX,
-      cyModel: hit.modelY,
-      radiusModel: hit.radiusModel,
-      isDiameter: isDiameter,
-      leaderDx: 14.0,
-      leaderDy: -10.0
-    });
+    diameterDims.push(new DiameterDimSpec(id, hit.viewId, hit.modelX, hit.modelY, hit.radiusModel, isDiameter, 14.0,
+      -10.0));
     invalidateSheet();
     return id;
   }
@@ -562,28 +474,17 @@ class MechanicalDrawingSession implements Observable implements Disposable {
    */
   public function addDetailViewAt(paperX:Float, paperY:Float, radiusModelMm:Float = 14.0,
       magnification:Float = 2.5):Null<String> {
-    var pickedTr:Null<DrawingViewTransform> = null;
-    for (tr in lastTransforms) {
-      if (tr.viewport.contains(paperX, paperY)) {
-        pickedTr = tr;
-        break;
-      }
-    }
-    if (pickedTr == null) return null;
-    final modelPt = MechanicalDrawingGeometry.paperToModel(pickedTr, paperX, paperY);
+    final sheet = cachedSheet ?? lastComposedSheet;
+    if (sheet == null) return null;
+    final picked = sheet.pick(paperX, paperY);
+    if (picked == null || picked.transform == null) return null;
+    final modelPt = picked.paperToModel(paperX, paperY);
+    if (modelPt == null) return null;
     pushUndo();
     final letterCode = "B".code + (detailViews.length % 24);
     final label = String.fromCharCode(letterCode);
     final id = "Detail " + label;
-    detailViews.push({
-      id: id,
-      label: label,
-      parentViewId: pickedTr.viewId,
-      cxModel: modelPt.x,
-      cyModel: modelPt.y,
-      radiusModel: radiusModelMm,
-      magnification: magnification
-    });
+    detailViews.push(new DetailCalloutSpec(id, label, picked.id, modelPt.x, modelPt.y, radiusModelMm, magnification));
     invalidateSheet();
     return id;
   }
@@ -644,6 +545,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
     projecting = false;
     cachedSourceKey = "";
     cachedSource = null;
+    lastComposedSheet = null;
     projectedViewCache.clear();
     invalidateSheet();
   }
@@ -828,32 +730,24 @@ class MechanicalDrawingSession implements Observable implements Disposable {
     cachedScaleFactor = built.scale;
 
     applyViewportOffsets(sheet);
-    final transforms = MechanicalDrawingGeometry.computeViewTransforms(sheet, views, built.scale, showDimensions);
-    sectionCutParentViewId = includeSection
-      ? MechanicalDrawingGeometry.appendSectionCutLine(sheet, transforms, sectionAxis, source.boundsCenter)
-      : null;
+    sectionCutParentViewId = includeSection ? appendSectionCut(sheet, views, source.boundsCenter) : null;
 
-    // Build any user-authored circular Detail Views (`Detail B`, …) and apply their offsets if dragged.
+    // Build any user-authored circular Detail Views (`Detail B`, …) with their persisted drag offsets.
     for (dv in detailViews) {
-      final parentTr = transforms.get(dv.parentViewId);
-      if (parentTr == null) continue;
-      final detailVp = MechanicalDrawingGeometry.buildDetailViewport(sheet, parentTr, dv.id, dv.label,
-        dv.cxModel, dv.cyModel, dv.radiusModel, dv.magnification);
-      if (detailVp != null) {
-        sheet.views.push(detailVp);
-        applySingleViewportOffset(sheet, sheet.views.length - 1);
-      }
+      final off = viewportOffsets.get(dv.id);
+      final detailVp = SheetAnnotations.buildDetailViewport(sheet, dv, off?.dx, off?.dy);
+      if (detailVp != null) sheet.views.push(detailVp);
     }
 
-    lastTransforms = transforms;
-    lastSnapTargets = MechanicalDrawingGeometry.extractSnapTargets(transforms);
+    lastSnapTargets = SheetSnap.extract(sheet);
 
     appendAutoBalloons(sheet, source.bomRows);
-    appendAnnotations(sheet, transforms);
+    appendAnnotations(sheet);
 
     lastError = "";
     cachedKey = key;
     cachedSheet = sheet;
+    lastComposedSheet = sheet;
     return Ok(sheet);
   }
 
@@ -969,7 +863,34 @@ class MechanicalDrawingSession implements Observable implements Disposable {
     final nx = Math.max(10.0, Math.min(sheet.width - 10.0 - v.width, v.x + off.dx));
     final ny = Math.max(10.0, Math.min(sheet.height - 32.0 - v.height, v.y + off.dy));
     final content = new PaperContent(v.width, v.height, v.marks.copy(), v.markStyles);
-    sheet.views[i] = new Viewport(v.id, "", nx, ny, v.scale, 0, 0, 0, 0, content:);
+    sheet.views[i] = Viewport.paper(v.id, nx, ny, content, v.transform);
+  }
+
+  function appendSectionCut(sheet:Sheet, views:Array<ProjectedDrawingView>, boundsCenter:Array<Float>):Null<String> {
+    final candidates = if (sectionAxis == 1)["Top", "Right"];
+    else if (sectionAxis == 0)["Front", "Top"];
+    else ["Front", "Right"];
+
+    var parentId:Null<String> = null;
+    for (cid in candidates) {
+      if (sheet.viewportById(cid)?.transform != null) {
+        parentId = cid;
+        break;
+      }
+    }
+    if (parentId == null) return null;
+    final proj = views.find(v -> v.viewId == parentId);
+    if (proj == null) return null;
+
+    final isHorizontal = (sectionAxis == 1 && parentId == "Top") || sectionAxis == 2;
+    final spec = if (isHorizontal) {
+      final cutY = sectionAxis == 1 ? boundsCenter[1] : boundsCenter[2];
+      new SectionCutSpec("A", parentId, proj.bounds.minX, cutY, proj.bounds.maxX, cutY, 0.0, 1.0);
+    } else {
+      final cutX = sectionAxis == 0 ? boundsCenter[0] : boundsCenter[1];
+      new SectionCutSpec("A", parentId, cutX, proj.bounds.minY, cutX, proj.bounds.maxY, 1.0, 0.0);
+    };
+    return SheetAnnotations.appendSectionCut(sheet, spec) ? parentId : null;
   }
 
   function appendAutoBalloons(sheet:Sheet, bomRows:Array<DrawingBomRow>):Void {
@@ -982,112 +903,16 @@ class MechanicalDrawingSession implements Observable implements Disposable {
       final ty = primary.y + primary.height * 0.35;
       final bx = primary.x + primary.width + 6.0;
       final by = primary.y + 8.0 + i * 9.5;
-      drawBalloonMarks(sheet, row.item, bx, by, tx, ty);
+      SheetAnnotations.appendBalloon(sheet, new BalloonSpec('auto_balloon_$i', row.item, bx, by, tx, ty));
     }
   }
 
-  function appendAnnotations(sheet:Sheet, transforms:Map<String, DrawingViewTransform>):Void {
-    for (b in balloons) drawBalloonMarks(sheet, b.itemNumber, b.x, b.y, b.targetX, b.targetY);
-    for (g in gdtFrames) drawGdtMarks(sheet, g);
-    for (d in dimensions) drawDimensionMarks(sheet, d);
-    for (ad in assocDimensions) {
-      final tr = transforms.get(ad.viewId);
-      if (tr == null) continue;
-      final p1 = MechanicalDrawingGeometry.modelToPaper(tr, ad.x1Model, ad.y1Model);
-      final p2 = MechanicalDrawingGeometry.modelToPaper(tr, ad.x2Model, ad.y2Model);
-      final mdx = ad.x2Model - ad.x1Model, mdy = ad.y2Model - ad.y1Model;
-      final distMm = Math.sqrt(mdx * mdx + mdy * mdy);
-      drawDimensionMarks(sheet, {
-        id: ad.id,
-        x1: p1.x,
-        y1: p1.y,
-        x2: p2.x,
-        y2: p2.y,
-        offsetMm: ad.offsetMm,
-        label: formatNum(distMm) + " mm"
-      });
-    }
-    for (dd in diameterDims) {
-      final tr = transforms.get(dd.viewId);
-      if (tr == null) continue;
-      final center = MechanicalDrawingGeometry.modelToPaper(tr, dd.cxModel, dd.cyModel);
-      final paperR = dd.radiusModel * tr.scaleFactor;
-      final ang = Math.atan2(dd.leaderDy, dd.leaderDx);
-      final rimX = center.x + Math.cos(ang) * paperR;
-      final rimY = center.y + Math.sin(ang) * paperR;
-      final endX = rimX + dd.leaderDx;
-      final endY = rimY + dd.leaderDy;
-      final dimStyle = new MarkStyle(styleName: "dimension");
-      // Centre cross + leader line + horizontal landing + Ø/R value.
-      addSheetMark(sheet, Line(center.x - 2.0, center.y, center.x + 2.0, center.y, Sheet.accent, 0.16),
-        new MarkStyle(styleName: "centre"));
-      addSheetMark(sheet, Line(center.x, center.y - 2.0, center.x, center.y + 2.0, Sheet.accent, 0.16),
-        new MarkStyle(styleName: "centre"));
-      addSheetMark(sheet, Line(rimX, rimY, endX, endY, Sheet.accent, 0.2), dimStyle);
-      final landingDir = dd.leaderDx >= 0.0 ? 1.0 : -1.0;
-      addSheetMark(sheet, Line(endX, endY, endX + landingDir * 12.0, endY, Sheet.accent, 0.2), dimStyle);
-      final label = dd.isDiameter
-        ? '∅${formatNum(dd.radiusModel * 2.0)} mm'
-        : 'R${formatNum(dd.radiusModel)} mm';
-      addSheetMark(sheet, Label(endX + landingDir * 6.0, endY - 2.0, label, 2.5, Sheet.accent), dimStyle);
-    }
-  }
-
-  static function drawBalloonMarks(sheet:Sheet, item:String, bx:Float, by:Float, tx:Float, ty:Float):Void {
-    final r = 3.6;
-    final dx = tx - bx, dy = ty - by;
-    final len = Math.sqrt(dx * dx + dy * dy);
-    if (len > r + 0.5) {
-      final sx = bx + (dx / len) * r;
-      final sy = by + (dy / len) * r;
-      addSheetMark(sheet, Line(sx, sy, tx, ty, "#334155", 0.2), new MarkStyle(styleName: "callout-leader"));
-    }
-    final pts:Array<{x:Float, y:Float}> = [];
-    for (k in 0...16) {
-      final a = (k / 16.0) * Math.PI * 2.0;
-      pts.push({x: bx + Math.cos(a) * r, y: by + Math.sin(a) * r});
-    }
-    addSheetMark(sheet, Polygon(pts, "#ffffff", 0.25), new MarkStyle(styleName: "callout-label"));
-    addSheetMark(sheet, Label(bx, by, item, 2.5, Sheet.dark), new MarkStyle(styleName: "callout-label"));
-  }
-
-  static function drawGdtMarks(sheet:Sheet, g:DrawingGdtFrame):Void {
-    final cells = [g.symbol, g.tolerance];
-    if (g.datumA.trim() != "") cells.push(g.datumA.trim());
-    if (g.datumB.trim() != "") cells.push(g.datumB.trim());
-    final h = 6.0;
-    final widths = [for (c in cells) Math.max(6.0, c.codePointCount() * 2.1 + 3.0)];
-    addSheetMark(sheet, Line(g.x, g.y + h * 0.5, g.targetX, g.targetY, "#334155", 0.2),
-      new MarkStyle(styleName: "callout-leader"));
-    var cursor = g.x;
-    for (i in 0...cells.length) {
-      final cw = widths[i];
-      addSheetMark(sheet, Box(cursor, g.y, cw, h, "#ffffff", 0.25), new MarkStyle(styleName: "callout-label"));
-      addSheetMark(sheet, Label(cursor + cw * 0.5, g.y + h * 0.5, cells[i], 2.4, Sheet.dark),
-        new MarkStyle(styleName: "callout-label"));
-      cursor += cw;
-    }
-  }
-
-  static function drawDimensionMarks(sheet:Sheet, d:DrawingLinearDim):Void {
-    final dx = d.x2 - d.x1, dy = d.y2 - d.y1;
-    final len = Math.sqrt(dx * dx + dy * dy);
-    if (len < 1e-4) return;
-    final nx = -dy / len, ny = dx / len;
-    final ax = d.x1 + nx * d.offsetMm, ay = d.y1 + ny * d.offsetMm;
-    final bx = d.x2 + nx * d.offsetMm, by = d.y2 + ny * d.offsetMm;
-    final dimStyle = new MarkStyle(styleName: "dimension");
-    addSheetMark(sheet, Line(d.x1, d.y1, ax, ay, Sheet.accent, 0.16), dimStyle);
-    addSheetMark(sheet, Line(d.x2, d.y2, bx, by, Sheet.accent, 0.16), dimStyle);
-    addSheetMark(sheet, Line(ax, ay, bx, by, Sheet.accent, 0.22), dimStyle);
-    final mx = (ax + bx) * 0.5, my = (ay + by) * 0.5 - 2.2;
-    addSheetMark(sheet, Label(mx, my, d.label, 2.5, Sheet.accent), dimStyle);
-  }
-
-  static function addSheetMark(sheet:Sheet, mark:Mark, ?style:MarkStyle):Void {
-    final idx = sheet.marks.length;
-    sheet.marks.push(mark);
-    if (style != null) sheet.markStyles.set(idx, style);
+  function appendAnnotations(sheet:Sheet):Void {
+    for (b in balloons) SheetAnnotations.appendBalloon(sheet, b);
+    for (g in gdtFrames) SheetAnnotations.appendGdtFrame(sheet, g);
+    for (d in dimensions) SheetAnnotations.appendLinearDim(sheet, d, cachedScaleFactor);
+    for (ad in assocDimensions) _ = SheetAnnotations.appendAssocDim(sheet, ad);
+    for (dd in diameterDims) _ = SheetAnnotations.appendDiameterDim(sheet, dd);
   }
 
   /** Cheaply inspect the active source identity key before tessellating anything. */
