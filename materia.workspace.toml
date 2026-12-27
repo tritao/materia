@@ -214,26 +214,33 @@ indentWidth = 2
 lineWidth = 120
 
 [layering]
-# Lowest first. A path entry is the default for its directories ("*" is one level); a package name always wins over a path,
-# so only the packages that differ from their directory's default are named.
+# Lowest first (12 architectural layers, L0-L11). A path entry is the default for its directories ("*" is one level);
+# a package name always wins over a path, so only packages that differ from their directory's default are named.
 layers = [
+  # L0: Core leaf primitives
   ["core/*"],
+  # L1: Core shared data, 2D drawing/DXF, kinematics, scene & pure domain leaves
   ["terrainkit", "drawingkit", "projectkit", "projectkit.authoring", "kinematicskit", "gearkit", "toolpathkit", "trajectorykit", "scenekit", "scenekit-gizmo", "sensorkit-laser"],
+  # L2: OCCT-free engines, semantic cores & presentation/drawing adapters
   ["manufacturing/*", "manufacturingkit.sheet", "robotics/*", "sensorkit-wire", "sim/*", "bimkit.core", "collisionkit", "kinematicskit-native", "sensorkit-render", "projectkit.drawing", "projectkit.presentation"],
+  # L3: Solid CAD kernel, native collision, runtime cores, headless AEC peers & L2 command packages
   ["aec/*", "collisionkit-native", "cadkit", "manufacturingkit", "robotkit-core", "humankit", "simkit-assembly", "projectkit.commands", "cnckit.commands", "stockkit.commands", "simkit.commands"],
+  # L4: CAD-backed & runtime-backed domain extensions
   ["robotics/robotkit/*", "archkit.commands", "cadkit.commands", "codes-pt", "framingkit.authoring", "framingkit.geometry", "bimkit", "camkit", "stockkit-cad", "machinekit-catalog", "machinekit-core", "machinekit-operator", "machinekit-panels"],
-  ["bimkit.geometry", "machinekit-component", "machinekit-actuator"],
-  ["machinekit-standard", "machinekit-fluid", "machinekit-power"],
-  ["machinekit-transmission", "machinekit-design"],
-  ["machinekit-drive"],
-  ["machinekit-sizing"],
-  ["robotkit-recording", "robotkit-autonomy", "machinekit"],
-  ["machinekit-structural"],
-  ["machines/**", "manufacturing/machinekit/*", "archkit-ifc", "deliverykit", "robotkit", "robotkit-sim", "materia-automation", "motionkit-robot"],
-  ["robotkit-inference", "processkit", "humankit-facility", "cadbridge", "aec-web"],
-  ["processkit-session", "cadbridge-process", "machinekit-motion"],
-  ["humankit-sim", "machinekit-process", "toolpathkit-motion", "cadbridge-bim"],
-  ["flexspline-hobber-session", "machinekit-testing", "manufacturingkit-testing", "motionkit-testing", "processkit-testing", "robotkit-scenarios", "robotkit-testing"],
+  # L5: Domain delivery, autonomy & MachineKit component/drive base
+  ["bimkit.geometry", "deliverykit", "robotkit-autonomy", "robotkit-recording", "machinekit-component", "machinekit-actuator", "machinekit-standard", "machinekit-fluid", "machinekit-power", "machinekit-transmission", "machinekit-design", "machinekit-drive", "machinekit-sizing"],
+  # L6: AEC export/web, Robotics runtime/sim & MachineKit assembly core
+  ["archkit-ifc", "aec-web", "robotkit-sim", "motionkit-robot", "materia-automation", "machinekit", "machinekit-structural"],
+  # L7: Process skills, robot umbrella & MachineKit domain subsystems
+  ["manufacturing/machinekit/*", "robotkit", "robotkit-inference", "processkit", "humankit-facility"],
+  # L8: Session & CAD bridges
+  ["processkit-session", "cadbridge", "cadbridge-process", "machinekit-motion"],
+  # L9: Cell/motion/human simulation integration
+  ["humankit-sim", "toolpathkit-motion", "cadbridge-bim", "machinekit-process"],
+  # L10: Concrete machines (above all libraries and bridges)
+  ["machines/**", "flexspline-hobber-session"],
+  # L11: Shared test & scenario harnesses
+  ["machinekit-testing", "manufacturingkit-testing", "motionkit-testing", "processkit-testing", "robotkit-scenarios", "robotkit-testing"],
 ]
 applicationOnly = ["robotkit"]
 
