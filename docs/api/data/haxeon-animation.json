@@ -8,6 +8,9 @@
      "name": "AnimationAsset",
      "kind": "class",
      "file": "haxeon/packages/animation/src/AnimationAsset.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "An imported glTF asset: skeleton, meshes, materials, decoded images, and\nanimation clips. Outputs are in model space (+Z up, +X forward, metres).\nEvery node of the glTF scene is a joint, so names match the source nodes.",
      "fields": [
       {
@@ -170,6 +173,9 @@
      "name": "AnimationInstance",
      "kind": "class",
      "file": "haxeon/packages/animation/src/AnimationInstance.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "One posed copy of an asset. Set up to four blend layers, evaluate, then read\nthe CPU-skinned vertex streams and joint matrices in model space.",
      "fields": [
       {

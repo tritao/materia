@@ -1766,6 +1766,9 @@
       "T"
      ],
      "file": "haxeon/packages/schema/src/HxonSession.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Generic, strongly-typed interactive editing session for any schema-bound HXON document.\n\nProvides:\n- Pre-order scene-tree projection (`sceneTree`, `sceneNode`)\n- Formula-aware inspector rows with resolved `drivingTargets` (\"jump to driving field\")\n- 60 Hz interactive drag preview (`beginDrag` / `updateDrag` / `commitDrag` / `cancelDrag`)\n- Lossless literal, expression, and structural editing (`editField`, `setFieldExpression`,\n`removeField`, `renameBlock`, `moveBlock`, `insertBlock`, guarded `deleteBlock`)\n- Bounded immutable undo/redo snapshot history and dirty tracking",
      "fields": [
       {
