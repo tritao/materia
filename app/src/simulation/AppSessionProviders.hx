@@ -5,6 +5,9 @@ import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation.SimulationPoseVisual;
 import app.ui.EditorScene;
 import componentkit.commands.DocumentKindContribution.AttachedDocumentRecord;
+import componentkit.commands.MachiningJobExtension.MachiningJobAttachment;
+import componentkit.commands.PrintJobExtension.PrintJobAttachment;
+import componentkit.commands.WireCutJobExtension.WireCutJobAttachment;
 import humankit.sim.HumanWorkforce.WorkforceWorker;
 import humankit.sim.WorkforceSessionProvider;
 import humankit.sim.WorkforceSessionProvider.WorkforceSessionInput;
@@ -66,13 +69,32 @@ class AppSessionProviders {
       if (cncJob != null) {
         build.put(CncSessionProvider.JOB, cncJob);
         build.put(CncSessionProvider.RESOLVE_SCENE_ID, document.assemblySceneId);
+      } else {
+        final machining = document.findAttachedPayload(cap -> cap as? MachiningJobAttachment);
+        if (machining != null) {
+          build.put(CncSessionProvider.DECLARATIVE_JOB, DeclarativeJobBridge.toCncJob(machining));
+          build.put(CncSessionProvider.RESOLVE_SCENE_ID, document.assemblySceneId);
+        }
       }
       final printJob = document.printJob;
-      if (printJob != null) build.put(PrintSessionProvider.JOB, printJob);
+      if (printJob != null) {
+        build.put(PrintSessionProvider.JOB, printJob);
+      } else {
+        final printAtt = document.findAttachedPayload(cap -> cap as? PrintJobAttachment);
+        if (printAtt != null) {
+          build.put(PrintSessionProvider.DECLARATIVE_JOB, DeclarativeJobBridge.toPrintJob(printAtt));
+        }
+      }
       final wireJob = document.wireJob;
       if (wireJob != null) {
         build.put(WireCutSessionProvider.JOB, wireJob);
         build.put(WireCutSessionProvider.PROJECT, (document:WireCutProjectSource));
+      } else {
+        final wireAtt = document.findAttachedPayload(cap -> cap as? WireCutJobAttachment);
+        if (wireAtt != null) {
+          build.put(WireCutSessionProvider.DECLARATIVE_JOB, DeclarativeJobBridge.toWireCutJob(wireAtt));
+          build.put(WireCutSessionProvider.PROJECT, (document:WireCutProjectSource));
+        }
       }
     }
 

@@ -19,6 +19,8 @@ import componentkit.ComponentContract.ParameterSource;
 import componentkit.ComponentDescriptor.ComponentSourceKind;
 import componentkit.ComponentRegistry;
 import componentkit.commands.MachiningJobExtension.MachiningJobAttachment;
+import componentkit.commands.PrintJobExtension.PrintJobAttachment;
+import componentkit.commands.WireCutJobExtension.WireCutJobAttachment;
 import drawingkit.SheetSvg;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiContext;
@@ -26,6 +28,7 @@ import machinekit.assembly.BlueprintBom;
 import machinekit.blueprints.ExtrusionFrameBlueprint;
 import machinekit.blueprints.ServoBlueprint;
 import machinekit.blueprints.XyzStageBlueprint;
+import machinekit.process.foam.WireCutSessionProvider;
 import machinekit.ui.MachineControlModel;
 import projectkit.authoring.ComponentAssembly.InsertComponentOptions;
 import projectkit.scene.HxonFileWatcher;
@@ -51,6 +54,8 @@ import std.fs.Files;
 import std.fs.Path;
 import std.fs.TempDir;
 import std.json.Json;
+import toolpathkit.motion.CncSessionProvider;
+import toolpathkit.motion.PrintSessionProvider;
 
 /**
  * End-to-end headless editor tests for ADR-006 Track M3 (`BlueprintAssemblySession` + `BlueprintInspectorPanel`).
@@ -4070,6 +4075,162 @@ assembly "Locked Drive Cell" {
       + 'ops ${baselineCounts.get_operationCount()}->${postCounts.get_operationCount()}');
   }
 
+  static function declarativeJobsPlayModeAndMujocoExecution():Void {
+    final baselineCounts = CadKit.resourceCountsGetChecked();
+
+    // 1. Desktop CNC Router: mount-plate.job.hxon -> MachiningJobAttachment -> MuJoCo Play + Stock removal!
+    {
+      final session = ProjectDocumentSession(false);
+      defer session.dispose();
+      check(session.openDesignVariant(TestPaths.of("machines/cnc-router/materia.project.hxon")),
+        "open cnc-router default variant");
+      check(session.projectVariant == "mount-plate",
+        'cnc-router default variant is mount-plate (got "${session.projectVariant}")');
+      check(session.blueprintAssembly?.lockfileStatus()?.clean == true, "cnc-router lockfile remains Pinned");
+      final machining = session.findAttachedPayload(cap -> cap as? MachiningJobAttachment)
+        ?? throw Exception("Missing MachiningJobAttachment on cnc-router session");
+      check(machining.assemblyName == "Desktop CNC Router" && machining.operations.length == 4,
+        "MachiningJobAttachment validated against Desktop CNC Router");
+
+      final world = RobotWorld();
+      defer world.close();
+      final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
+      defer sim.dispose();
+      check(sim.rebuild(session.sensors, session.scene, session),
+        'cnc-router MuJoCo rebuild failed: ${sim.error}');
+      check(sim.error == null, 'cnc-router MuJoCo error: ${sim.error}');
+      final player = CncSessionProvider.declarativePlayer(sim)
+        ?? throw Exception("CncSessionProvider did not install DeclarativeCncPlayer for cnc-router");
+      check(player.initialVolume > 0.0 && player.totalSegments > 0,
+        'DeclarativeCncPlayer initialized stock (${player.initialVolume}m3) & segments (${player.totalSegments})');
+
+      for (_ in 0...30) sim.step();
+      check(player.failure == null && CncSessionProvider.failure(sim) == null,
+        'CNC execution failed: ${player.failure}');
+      check(player.removedVolume > 0.0 && player.remainingVolume < player.initialVolume,
+        'CNC live Stock removal advanced (removed=${player.removedVolume}, rem=${player.remainingVolume}, '
+        + 'init=${player.initialVolume})');
+      check(player.activeOperationId == "op_face" && player.activeToolId == "t1",
+        'CNC active operation & tool tracked (op=${player.activeOperationId}, tool=${player.activeToolId})');
+      check(player.jointCommandsSent >= 30,
+        'CNC drove ADR-006 kinematic joints in MuJoCo (commands=${player.jointCommandsSent})');
+
+      final snap = sim.capturePresentationSnapshot();
+      final spindleVis = snap.environment.find(p -> p.id == BlueprintScene.objectId("spindle"));
+      check(spindleVis != null && Math.isFinite(spindleVis.position[0]) && Math.isFinite(spindleVis.position[2]),
+        "cnc-router MuJoCo snapshot publishes finite live pose for blueprint:spindle");
+
+      sim.start();
+      check(sim.isActive(), "cnc-router enters realtime Play cleanly");
+      sim.stop();
+      check(sim.reset(), "cnc-router resets cleanly");
+      near(player.removedVolume, 0.0, "reset cleared CNC removedVolume", 1e-12);
+      near(player.remainingVolume, player.initialVolume, "reset restored CNC stock volume", 1e-9);
+      sim.clear();
+    }
+
+    // 2. Enclosed CoreXY 3D Printer: calibration-cube.job.hxon -> PrintJobAttachment -> MuJoCo Play + filament deposition!
+    {
+      final session = ProjectDocumentSession(false);
+      defer session.dispose();
+      check(session.openDesignVariant(TestPaths.of("machines/printer/materia.project.hxon")),
+        "open printer default variant");
+      check(session.projectVariant == "calibration-cube",
+        'printer default variant is calibration-cube (got "${session.projectVariant}")');
+      check(session.blueprintAssembly?.lockfileStatus()?.clean == true, "printer lockfile remains Pinned");
+      final printAtt = session.findAttachedPayload(cap -> cap as? PrintJobAttachment)
+        ?? throw Exception("Missing PrintJobAttachment on printer session");
+      check(printAtt.assemblyName == "Enclosed CoreXY 3D Printer" && printAtt.regions.length == 1,
+        "PrintJobAttachment validated against Enclosed CoreXY 3D Printer");
+
+      final world = RobotWorld();
+      defer world.close();
+      final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
+      defer sim.dispose();
+      check(sim.rebuild(session.sensors, session.scene, session),
+        'printer MuJoCo rebuild failed: ${sim.error}');
+      check(sim.error == null, 'printer MuJoCo error: ${sim.error}');
+      check(!sim.collisionWarnings.contains(PrintSessionProvider.SKIPPED),
+        "printer declarative job did not emit PrintSessionProvider.SKIPPED warning");
+      final player = PrintSessionProvider.declarativePlayer(sim)
+        ?? throw Exception("PrintSessionProvider did not install DeclarativePrintPlayer for printer");
+      check(player.totalLayers >= 50 && player.totalSegments > 0,
+        'DeclarativePrintPlayer sliced calibration cube (layers=${player.totalLayers}, segs=${player.totalSegments})');
+
+      for (_ in 0...30) sim.step();
+      check(player.failure == null && PrintSessionProvider.failure(sim) == null,
+        'Print execution failed: ${player.failure}');
+      check(player.depositedVolume > 0.0 && player.beadCount > 0 && player.filamentFedM > 0.0,
+        'Print live filament deposition advanced (deposited=${player.depositedVolume}, beads=${player.beadCount}, '
+        + 'fed=${player.filamentFedM})');
+      check(player.currentLayer >= 1, 'Print active layer >= 1 (got ${player.currentLayer})');
+      check(player.jointCommandsSent >= 30,
+        'Printer drove j_z_bed kinematic joint in MuJoCo (commands=${player.jointCommandsSent})');
+
+      sim.start();
+      check(sim.isActive(), "printer enters realtime Play cleanly");
+      sim.stop();
+      check(sim.reset(), "printer resets cleanly");
+      near(player.depositedVolume, 0.0, "reset cleared depositedVolume", 1e-12);
+      check(player.beadCount == 0, "reset cleared beadCount");
+      sim.clear();
+    }
+
+    // 3. 4-Axis Hot-Wire Foam Cutter: airfoil-cut.job.hxon -> WireCutJobAttachment -> MuJoCo Play + WireSweep cutting!
+    {
+      final session = ProjectDocumentSession(false);
+      defer session.dispose();
+      check(session.openDesignVariant(TestPaths.of("machines/foam-cutter/materia.project.hxon")),
+        "open foam-cutter default variant");
+      check(session.projectVariant == "airfoil-cut",
+        'foam-cutter default variant is airfoil-cut (got "${session.projectVariant}")');
+      check(session.blueprintAssembly?.lockfileStatus()?.clean == true, "foam-cutter lockfile remains Pinned");
+      final wireAtt = session.findAttachedPayload(cap -> cap as? WireCutJobAttachment)
+        ?? throw Exception("Missing WireCutJobAttachment on foam-cutter session");
+      check(wireAtt.assemblyName == "4-Axis Hot-Wire Foam Cutter" && wireAtt.cuts.length == 1,
+        "WireCutJobAttachment validated against 4-Axis Hot-Wire Foam Cutter");
+
+      final world = RobotWorld();
+      defer world.close();
+      final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
+      defer sim.dispose();
+      check(sim.rebuild(session.sensors, session.scene, session),
+        'foam-cutter MuJoCo rebuild failed: ${sim.error}');
+      check(sim.error == null, 'foam-cutter MuJoCo error: ${sim.error}');
+      final player = WireCutSessionProvider.declarativePlayer(sim)
+        ?? throw Exception("WireCutSessionProvider did not install DeclarativeWireCutPlayer for foam-cutter");
+      check(player.initialVolume > 0.0 && player.totalSegments == 8,
+        'DeclarativeWireCutPlayer initialized foam stock (${player.initialVolume}m3) & 8 airfoil segments '
+        + '(got ${player.totalSegments})');
+
+      for (_ in 0...30) sim.step();
+      check(player.failure == null && WireCutSessionProvider.failure(sim) == null,
+        'Wire-cut execution failed: ${player.failure}');
+      check(player.removedVolume > 0.0 && player.remainingVolume < player.initialVolume && player.slabCount > 0,
+        'Wire-cut live ruled-surface foam cutting advanced (removed=${player.removedVolume}, '
+        + 'slabs=${player.slabCount}, rem=${player.remainingVolume}, init=${player.initialVolume})');
+      check(player.activeCutId == "cut_airfoil" && player.wireTemperatureC == 280.0,
+        'Wire-cut active cut & temperature tracked (cut=${player.activeCutId}, temp=${player.wireTemperatureC})');
+
+      sim.start();
+      check(sim.isActive(), "foam-cutter enters realtime Play cleanly");
+      sim.stop();
+      check(sim.reset(), "foam-cutter resets cleanly");
+      near(player.removedVolume, 0.0, "reset cleared wire-cut removedVolume", 1e-12);
+      check(player.slabCount == 0, "reset cleared wire-cut slabCount");
+      sim.clear();
+    }
+
+    // 4. Confirm 0 OCCT shape, mesh, and operation handle leaks across all 3 projects + MuJoCo Play!
+    final postCounts = CadKit.resourceCountsGetChecked();
+    check(postCounts.get_shapeCount() == baselineCounts.get_shapeCount()
+      && postCounts.get_meshCount() == baselineCounts.get_meshCount()
+      && postCounts.get_operationCount() == baselineCounts.get_operationCount(),
+      'Declarative jobs Play Mode native leak: shapes ${baselineCounts.get_shapeCount()}->${postCounts.get_shapeCount()}, '
+      + 'meshes ${baselineCounts.get_meshCount()}->${postCounts.get_meshCount()}, '
+      + 'ops ${baselineCounts.get_operationCount()}->${postCounts.get_operationCount()}');
+  }
+
   public static function run():Void {
     endToEndAllFourKindsAndStage();
     makeUniqueFormulasAndUndoRedo();
@@ -4098,5 +4259,6 @@ assembly "Locked Drive Cell" {
     liveJointDragClashDetectionAndClearanceFeedback();
     liveDesktop2dMechanicalDrawingsDock();
     projectDesignVariantAndAttachedContributorsLifecycle();
+    declarativeJobsPlayModeAndMujocoExecution();
   }
 }

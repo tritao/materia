@@ -1,6 +1,16 @@
 project "4-Axis Hot-Wire Foam Cutter" {
   version = 1
   root = "asm"
+  defaultVariant = "airfoil-cut"
 
   document "Foam Cutter Assembly" #asm { kind = "assembly" source = "foam-cutter.assembly.hxon" }
+
+  document "Airfoil Cut Job" #j1 { kind = "wirecut-job" source = "jobs/airfoil-cut.job.hxon" }
+
+  variant "airfoil-cut" {
+    label = "Tapered Airfoil Wing Core"
+    root = #asm
+    documents = [#j1]
+    summary = "4-axis hot-wire foam cutter configured with the tapered NACA airfoil wing core job."
+  }
 }

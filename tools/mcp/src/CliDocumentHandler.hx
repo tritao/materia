@@ -1,6 +1,7 @@
 import componentkit.commands.DocumentKindContribution;
 import componentkit.commands.ExtensionCatalog.ExtensionCapability;
 import projectkit.commands.DrawingCommandService.ExportDrawingRequest;
+import std.document.Document;
 import std.fs.Files;
 import std.fs.Path;
 import std.json.Json;
@@ -70,7 +71,17 @@ class DocumentKindCliAdapter implements CliDocumentHandler {
 
   public function contribution():Null<DocumentKindContribution> return docContribution;
 
-  public function matches(path:String):Bool return docContribution.matchesPath(path);
+  public function matches(path:String):Bool {
+    if (!docContribution.matchesPath(path)) return false;
+    return switch Files.readText(path) {
+      case Ok(source):
+        switch Document.parse(source) {
+          case Ok(doc) if (doc.roots.length == 1): docContribution.matchesRoot(doc.roots[0].kind);
+          default: true;
+        }
+      case Err(_): true;
+    };
+  }
 
   public function check(args:CliDocumentArgs, _session:McpSession):Result<String, String> {
     final source = try Files.readText(args.path).mapErr(e -> 'Cannot read "${args.path}": ${e.describe()}');

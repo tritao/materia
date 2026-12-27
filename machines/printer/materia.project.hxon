@@ -1,8 +1,18 @@
 project "Enclosed CoreXY 3D Printer" {
   version = 1
   root = "asm"
+  defaultVariant = "calibration-cube"
 
   document "CoreXY Printer Assembly" #asm { kind = "assembly" source = "printer.assembly.hxon" }
 
   document "Heated Print Bed Plate" #bed { kind = "part" source = "parts/print-bed.part.hxon" }
+
+  document "Calibration Cube Job" #j1 { kind = "print-job" source = "jobs/calibration-cube.job.hxon" }
+
+  variant "calibration-cube" {
+    label = "20mm Calibration Cube"
+    root = #asm
+    documents = [#j1]
+    summary = "Enclosed CoreXY 3D printer configured with the 20mm calibration cube print job."
+  }
 }

@@ -1,5 +1,6 @@
 package machinekit.process.foam;
 
+import machinekit.process.foam.DeclarativeWireCutPlayer.DeclarativeWireCutJob;
 import processkit.foam.WireCutJob;
 import processkit.session.AssemblyRobot;
 import processkit.session.SessionBuild;
@@ -19,22 +20,42 @@ private final class WireCutJobSlot {
   public static function wrap(value:WireCutJob):Any return WireCutJobSlot(value);
 }
 
+private final class DeclarativeWireCutJobSlot {
+  public final value:DeclarativeWireCutJob;
+
+  public function new(value:DeclarativeWireCutJob) this.value = value;
+
+  public static function wrap(value:DeclarativeWireCutJob):Any return DeclarativeWireCutJobSlot(value);
+}
+
 private class PendingWire {
   public var robot:Null<AssemblyRobot> = null;
 
   public function new(public final robotId:String, public final job:WireCutJob) {}
 }
 
-/** Runs the project's hot-wire cutting job on the controller that owns it, once its stock bodies exist. */
+private class PendingDeclarativeWire {
+  public var robot:Null<AssemblyRobot> = null;
+
+  public function new(public final robotId:String, public final job:DeclarativeWireCutJob) {}
+}
+
+/** Runs the project's generated or declarative hot-wire cutting job on the controller that owns it. */
 class WireCutSessionProvider implements SessionProvider {
   public static inline final ID = "wire-cutting";
+  public static inline final DECLARATIVE_ID = "wire-cutting-declarative";
   /** Hot-wire cutting job supplied by the host document, when the project has one. */
   public static final JOB = SessionKey<WireCutJob>("wire-cutting.job",
     raw -> (raw as? WireCutJobSlot)?.value, WireCutJobSlot.wrap);
+  /** Declarative `wireCutJob` overlay supplied by an attached `.job.hxon` document. */
+  public static final DECLARATIVE_JOB = SessionKey<DeclarativeWireCutJob>("wire-cutting.declarativeJob",
+    raw -> (raw as? DeclarativeWireCutJobSlot)?.value, DeclarativeWireCutJobSlot.wrap);
   /** Project assembly and runtime scene surface read during wire-cut build and playback. */
   public static final PROJECT = SessionKey<WireCutProjectSource>("wire-cutting.project",
     raw -> raw as? WireCutProjectSource);
   static final PENDING = SessionKey<PendingWire>("wire-cutting.pending", raw -> raw as? PendingWire);
+  static final PENDING_DECLARATIVE = SessionKey<PendingDeclarativeWire>("wire-cutting.pendingDeclarative",
+    raw -> raw as? PendingDeclarativeWire);
 
   public function new() {}
 
@@ -49,36 +70,68 @@ class WireCutSessionProvider implements SessionProvider {
     return null;
   }
 
+  /** The project's declarative hot-wire cutting player, or null when none is active. */
+  public static function declarativePlayer(members:SessionMembers):Null<DeclarativeWireCutPlayer> {
+    for (member in members.membersOf(DECLARATIVE_ID)) {
+      return member as? DeclarativeWireCutPlayer
+        ?? throw Exception("Expected DeclarativeWireCutPlayer session member");
+    }
+    return null;
+  }
+
   /** Why the project's wire-cutting job stopped, or null while it runs or when there is none. */
   public static function failure(members:SessionMembers):Null<String> {
     final wire = player(members);
-    return wire?.failure;
+    if (wire != null) return wire.failure;
+    return declarativePlayer(members)?.failure;
   }
 
   public function channels(build:SessionBuild, controller:SessionController):Void {
     final job = build.get(JOB);
-    if (job == null || !controller.owns(job.specification.program.controllerId)) return;
-    build.claim(controller.robotId, SessionClaimKind.WireCutting);
-    build.claim(SessionClaims.CELL, SessionClaimKind.WireCutting);
-    build.put(PENDING, PendingWire(controller.robotId, job));
+    if (job != null && controller.owns(job.specification.program.controllerId)) {
+      build.claim(controller.robotId, SessionClaimKind.WireCutting);
+      build.claim(SessionClaims.CELL, SessionClaimKind.WireCutting);
+      build.put(PENDING, PendingWire(controller.robotId, job));
+      return;
+    }
+    final declarative = build.get(DECLARATIVE_JOB);
+    if (declarative != null && build.get(PENDING_DECLARATIVE) == null) {
+      build.claim(controller.robotId, SessionClaimKind.WireCutting);
+      build.claim(SessionClaims.CELL, SessionClaimKind.WireCutting);
+      build.put(PENDING_DECLARATIVE, PendingDeclarativeWire(controller.robotId, declarative));
+    }
   }
 
   public function controllerBuilt(build:SessionBuild, controller:SessionController, robot:AssemblyRobot):Void {
     final pending = build.get(PENDING);
-    if (pending == null || pending.robotId != controller.robotId) return;
-    pending.robot = robot;
+    if (pending != null && pending.robotId == controller.robotId) {
+      pending.robot = robot;
+      return;
+    }
+    final pendingDecl = build.get(PENDING_DECLARATIVE);
+    if (pendingDecl != null && pendingDecl.robotId == controller.robotId) {
+      pendingDecl.robot = robot;
+    }
   }
 
   public function environmentBuilt(build:SessionBuild):Void {
     final pending = build.get(PENDING);
-    if (pending == null) return;
-    final project = build.get(PROJECT);
-    final tools = build.tools;
-    final robot = pending.robot;
-    if (robot == null || project == null || tools == null) throw "Wire-cutting job lost its controller";
-    final player = WireCutProgramPlayer(pending.job, robot, build.simulation, project, build.session,
-      tools.objectsByScene());
-    build.add(ID, player, SessionOrder.WIRE_CUTTING);
+    if (pending != null) {
+      final project = build.get(PROJECT);
+      final tools = build.tools;
+      final robot = pending.robot;
+      if (robot == null || project == null || tools == null) throw "Wire-cutting job lost its controller";
+      final player = WireCutProgramPlayer(pending.job, robot, build.simulation, project, build.session,
+        tools.objectsByScene());
+      build.add(ID, player, SessionOrder.WIRE_CUTTING);
+      return;
+    }
+    final pendingDecl = build.get(PENDING_DECLARATIVE);
+    if (pendingDecl == null) return;
+    final robot = pendingDecl.robot;
+    if (robot == null) throw "Declarative wire-cutting job lost its controller";
+    build.add(DECLARATIVE_ID, DeclarativeWireCutPlayer(pendingDecl.job, robot, build.session),
+      SessionOrder.WIRE_CUTTING);
   }
 
   public function sessionBuilt(build:SessionBuild):Void {}

@@ -59,6 +59,8 @@ class ExtensionCatalog {
 
   public function new() {
     register(MachiningJobExtension());
+    register(PrintJobExtension());
+    register(WireCutJobExtension());
   }
 
   /** Shared process-wide catalog populated by the application or CLI composition root. */

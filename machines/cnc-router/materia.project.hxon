@@ -1,6 +1,7 @@
 project "Desktop CNC Router" {
   version = 1
   root = #a1
+  defaultVariant = "mount-plate"
 
   document "CNC Router Assembly" #a1 { kind = "assembly" source = "cnc-router.assembly.hxon" }
 

@@ -1,0 +1,47 @@
+// Declarative 4-axis hot-wire foam cutting job overlay for a tapered NACA airfoil wing core.
+wireCutJob "Tapered Airfoil Wing Core" {
+  version = 1
+  units = "mm"
+
+  machine {
+    wire_port = "wire_mid"
+    work_origin_port = "floor_mount"
+    bow_occurrence = "bow"
+    table_occurrence = "table"
+  }
+
+  axis "x" { stage = "stage_x" }
+
+  axis "y" { stage = "tower_y" }
+
+  axis "u" { stage = "stage_u" }
+
+  axis "v" { stage = "tower_v" }
+
+  stock "EPS Foam Wing Blank" {
+    material = "eps-foam-20"
+    x = 300mm
+    y = 120mm
+    span = 600mm
+    origin = [0mm, 0mm, 0mm]
+  }
+
+  wire "NiCr 80/20 0.35mm" {
+    diameter = 0.35mm
+    temperature = 280
+    kerf = 1.2mm
+    feedrate = 240
+  }
+
+  cut "Airfoil Upper & Lower Profile" #cut_airfoil {
+    waypoint #wp1 { left = [0mm, 60mm] right = [20mm, 60mm] }
+    waypoint #wp2 { left = [40mm, 84mm] right = [55mm, 80mm] }
+    waypoint #wp3 { left = [120mm, 92mm] right = [125mm, 86mm] }
+    waypoint #wp4 { left = [220mm, 78mm] right = [210mm, 74mm] }
+    waypoint #wp5 { left = [290mm, 60mm] right = [270mm, 60mm] }
+    waypoint #wp6 { left = [220mm, 46mm] right = [210mm, 48mm] }
+    waypoint #wp7 { left = [120mm, 40mm] right = [125mm, 44mm] }
+    waypoint #wp8 { left = [40mm, 44mm] right = [55mm, 48mm] }
+    waypoint #wp9 { left = [0mm, 60mm] right = [20mm, 60mm] }
+  }
+}

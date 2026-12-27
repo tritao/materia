@@ -98,17 +98,29 @@ class HxonDocumentOpenerRegistry {
   public static function resolveAttachment(path:String, ?kind:String, ?source:String,
       ?assembly:EvaluatedAssembly, ?catalog:ExtensionCatalog):AttachedDocumentRecord {
     final active = catalog ?? ExtensionCatalog.builtin();
-    final contribution = active.resolveDocumentKind(kind, path);
+    var text = source;
+    var rootKind:Null<String> = null;
+    if (kind == null) {
+      if (text == null && path != "") {
+        if (Files.readText(path) is Ok(content)) text = content;
+      }
+      if (text != null) {
+        if (Document.parse(text) is Ok(doc)) {
+          if (doc.roots.length == 1) rootKind = doc.roots[0].kind;
+        }
+      }
+    }
+    final contribution = active.resolveDocumentKind(kind, path, rootKind);
     if (contribution == null) {
       return AttachedDocumentRecord(path, kind ?? "", null);
     }
-    final text = source ?? switch Files.readText(path) {
+    final resolvedText = text ?? switch Files.readText(path) {
       case Ok(content): content;
       case Err(err): throw Exception('Could not read ${contribution.kind()} attachment "$path": ${err.describe()}');
     };
     final checkResult = assembly != null
-      ? contribution.validateAttachment(path, text, assembly)
-      : contribution.check(path, text);
+      ? contribution.validateAttachment(path, resolvedText, assembly)
+      : contribution.check(path, resolvedText);
     switch checkResult {
       case Ok(res) if (!res.valid):
         throw Exception('Invalid ${contribution.kind()} document: ${res.errors.join("; ")}');
@@ -116,7 +128,7 @@ class HxonDocumentOpenerRegistry {
         throw Exception('Could not open ${contribution.kind()} document: $reason');
       case Ok(_):
     }
-    final payload = switch contribution.buildAttachmentPayload(path, text, assembly) {
+    final payload = switch contribution.buildAttachmentPayload(path, resolvedText, assembly) {
       case Ok(built): built;
       case Err(reason):
         throw Exception('Could not build ${contribution.kind()} attachment payload: $reason');
@@ -180,8 +192,7 @@ private class DocumentKindOpenerAdapter implements HxonDocumentOpener {
   public function id():String return "document-kind:" + contribution.kind();
 
   public function matches(context:HxonOpenContext):Bool
-    return contribution.matchesRoot(context.rootKind)
-      || (context.absolute != null && contribution.matchesPath(context.absolute));
+    return contribution.matchesRoot(context.rootKind);
 
   public function open(context:HxonOpenContext):Void {
     switch contribution.check(context.absolute, context.source) {

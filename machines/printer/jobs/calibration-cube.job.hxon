@@ -1,0 +1,49 @@
+// Declarative 3D print job overlay for printing a 20mm calibration cube on the Enclosed CoreXY 3D Printer.
+printJob "20mm Calibration Cube" {
+  version = 1
+  units = "mm"
+
+  machine {
+    build_surface_port = "build_surface"
+    gantry_occurrence = "gantry"
+    bed_occurrence = "print_bed"
+  }
+
+  axis "x" { stage = "gantry" }
+
+  axis "y" { stage = "gantry" }
+
+  axis "z" { joint = "j_z_bed" stage = "z_stage" }
+
+  filament "PLA+ Matte Orange" {
+    material = "pla"
+    diameter = 1.75mm
+    nozzle_temp = 210
+    bed_temp = 60
+  }
+
+  extruder "0.4mm Hardened Nozzle" {
+    nozzle_diameter = 0.4mm
+    layer_height = 0.2mm
+    line_width = 0.44mm
+    print_speed = 60
+    travel_speed = 150
+  }
+
+  bed "350x350 PEI Build Plate" {
+    x = 350mm
+    y = 350mm
+    z = 300mm
+    origin = [0mm, 0mm, 0mm]
+  }
+
+  region "Calibration Cube" #cube {
+    kind = "box"
+    x = 20mm
+    y = 20mm
+    height = 20mm
+    walls = 2
+    infill = 20
+    origin = [0mm, 0mm, 0mm]
+  }
+}

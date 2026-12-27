@@ -1834,3 +1834,152 @@ private class PolicyExtension implements componentkit.commands.ExtensionCatalog.
   Expect.equal(jobAttachment?.axes?.length ?? 0, 3);
   Expect.equal(jobAttachment?.operations?.length ?? 0, 4);
 }
+
+@:test function printAndWireCutJobVariantsCheckInspectAndEnvelopeRejection():Void {
+  final cncProject = repoFile("machines/cnc-router/materia.project.hxon");
+  final printerProject = repoFile("machines/printer/materia.project.hxon");
+  final printerJob = repoFile("machines/printer/jobs/calibration-cube.job.hxon");
+  final foamProject = repoFile("machines/foam-cutter/materia.project.hxon");
+  final foamJob = repoFile("machines/foam-cutter/jobs/airfoil-cut.job.hxon");
+
+  final beforeCounts = CadKit.resourceCountsGetChecked();
+
+  // 1. Standalone check & inspect disambiguate shared .job.hxon suffix by root block kind!
+  final printCheck = Json.parse(MateriaCli.execute(["check", printerJob]).unwrap()).unwrap();
+  Expect.equal(printCheck.field("kind")?.asText() ?? "", "print-job");
+  Expect.that(printCheck.field("valid")?.asBool() == true);
+  final printInspect = Json.parse(MateriaCli.execute(["inspect", printerJob]).unwrap()).unwrap();
+  Expect.equal(printInspect.field("kind")?.asText() ?? "", "print-job");
+  Expect.equal(printInspect.field("filament")?.field("material")?.asText() ?? "", "pla");
+
+  final wireCheck = Json.parse(MateriaCli.execute(["check", foamJob]).unwrap()).unwrap();
+  Expect.equal(wireCheck.field("kind")?.asText() ?? "", "wirecut-job");
+  Expect.that(wireCheck.field("valid")?.asBool() == true);
+  final wireInspect = Json.parse(MateriaCli.execute(["inspect", foamJob]).unwrap()).unwrap();
+  Expect.equal(wireInspect.field("kind")?.asText() ?? "", "wirecut-job");
+  Expect.equal(wireInspect.field("stock")?.field("material")?.asText() ?? "", "eps-foam-20");
+
+  // 2. Default variant check & inspect on all 3 ADR-006 machine projects (lockfiles stay Pinned!)
+  for (entry in [
+    {path: cncProject, variantId: "mount-plate", kind: "machining-job", asmName: "Desktop CNC Router"},
+    {path: printerProject, variantId: "calibration-cube", kind: "print-job", asmName: "Enclosed CoreXY 3D Printer"},
+    {path: foamProject, variantId: "airfoil-cut", kind: "wirecut-job", asmName: "4-Axis Hot-Wire Foam Cutter"}
+  ]) {
+    final checked = Json.parse(MateriaCli.execute(["check", entry.path]).unwrap()).unwrap();
+    Expect.equal(checked.field("kind")?.asText() ?? "", "project");
+    Expect.that(checked.field("valid")?.asBool() == true);
+    Expect.equal(checked.field("variant")?.field("id")?.asText() ?? "", entry.variantId);
+    Expect.equal(checked.field("root")?.field("result")?.field("lockfile")?.field("status")?.asText() ?? "",
+      "pinned");
+    final atts = checked.field("attachments")?.asList() ?? [];
+    Expect.equal(atts.length, 1);
+    Expect.equal(atts[0].field("kind")?.asText() ?? "", entry.kind);
+    Expect.that(atts[0].field("valid")?.asBool() == true);
+
+    final inspected = Json.parse(MateriaCli.execute(["inspect", entry.path]).unwrap()).unwrap();
+    Expect.equal(inspected.field("selectedVariant")?.field("id")?.asText() ?? "", entry.variantId);
+    Expect.equal(inspected.field("root")?.field("inspection")?.field("name")?.asText() ?? "", entry.asmName);
+    final insAtts = inspected.field("attachments")?.asList() ?? [];
+    Expect.equal(insAtts.length, 1);
+    Expect.equal(insAtts[0].field("kind")?.asText() ?? "", entry.kind);
+  }
+
+  // 3. Print job envelope rejection: shrinking gantry.spanX below cube width fails cleanly!
+  final shrunkPrinter = MateriaCli.execute([
+    "check",
+    printerProject,
+    "--variant",
+    "calibration-cube",
+    "--param",
+    "gantry.spanX=15mm"
+  ]);
+  Expect.that(shrunkPrinter.isErr());
+  final shrunkPrinterErr = switch shrunkPrinter {
+    case Err(msg): msg;
+    case Ok(_): "";
+  };
+  Expect.that(shrunkPrinterErr.contains("travel envelope exceeded"));
+
+  // Standalone out-of-bed print job rejected!
+  scoped var temp = TempDir.create().unwrap();
+  final badPrintPath = temp.path.join("oversized.print.hxon");
+  final badPrintSrc = Files.readText(printerJob).unwrap().replace("x = 20mm", "x = 500mm");
+  Files.writeText(badPrintPath, badPrintSrc).unwrap();
+  final badPrintRes = MateriaCli.execute(["check", badPrintPath.toString()]);
+  Expect.that(badPrintRes.isErr());
+  final badPrintErr = switch badPrintRes {
+    case Err(msg): msg;
+    case Ok(_): "";
+  };
+  Expect.that(badPrintErr.contains("exceeds bed X build volume"));
+
+  // 4. Wire-cut job envelope rejection: shrinking stage_x.travel and bow.wireSpanMm fail cleanly!
+  final shrunkTower = MateriaCli.execute([
+    "check",
+    foamProject,
+    "--variant",
+    "airfoil-cut",
+    "--param",
+    "stage_x.travel=150mm"
+  ]);
+  Expect.that(shrunkTower.isErr());
+  final shrunkTowerErr = switch shrunkTower {
+    case Err(msg): msg;
+    case Ok(_): "";
+  };
+  Expect.that(shrunkTowerErr.contains("travel envelope exceeded"));
+
+  final shrunkBow = MateriaCli.execute([
+    "check",
+    foamProject,
+    "--variant",
+    "airfoil-cut",
+    "--param",
+    "bow.wireSpanMm=400mm"
+  ]);
+  Expect.that(shrunkBow.isErr());
+  final shrunkBowErr = switch shrunkBow {
+    case Err(msg): msg;
+    case Ok(_): "";
+  };
+  Expect.that(shrunkBowErr.contains("Wire span exceeded"));
+
+  // Standalone out-of-stock wire waypoint rejected!
+  final badWirePath = temp.path.join("oversized.wirecut.hxon");
+  final badWireSrc = Files.readText(foamJob).unwrap().replace("left = [290mm, 60mm]", "left = [420mm, 60mm]");
+  Files.writeText(badWirePath, badWireSrc).unwrap();
+  final badWireRes = MateriaCli.execute(["check", badWirePath.toString()]);
+  Expect.that(badWireRes.isErr());
+  final badWireErr = switch badWireRes {
+    case Err(msg): msg;
+    case Ok(_): "";
+  };
+  Expect.that(badWireErr.contains("exceeds foam stock X"));
+
+  // 5. Typed PrintJobAttachment & WireCutJobAttachment payloads via ExtensionCatalog
+  final catalog = materia.extensions.MateriaExtensions.createBuiltin();
+  final printContrib = catalog.resolveDocumentKind("print-job", printerJob, "printJob");
+  Expect.that(printContrib != null);
+  final printPayload = printContrib?.buildAttachmentPayload(printerJob, Files.readText(printerJob).unwrap(), null)
+    ?.unwrap();
+  final printAtt = printPayload as? componentkit.commands.PrintJobExtension.PrintJobAttachment;
+  Expect.that(printAtt != null);
+  Expect.equal(printAtt?.label ?? "", "20mm Calibration Cube");
+  Expect.equal(printAtt?.regions?.length ?? 0, 1);
+
+  final wireContrib = catalog.resolveDocumentKind("wirecut-job", foamJob, "wireCutJob");
+  Expect.that(wireContrib != null);
+  final wirePayload = wireContrib?.buildAttachmentPayload(foamJob, Files.readText(foamJob).unwrap(), null)?.unwrap();
+  final wireAtt = wirePayload as? componentkit.commands.WireCutJobExtension.WireCutJobAttachment;
+  Expect.that(wireAtt != null);
+  Expect.equal(wireAtt?.label ?? "", "Tapered Airfoil Wing Core");
+  Expect.equal(wireAtt?.cuts?.length ?? 0, 1);
+  final firstCut = wireAtt != null && wireAtt.cuts.length > 0 ? wireAtt.cuts[0] : null;
+  Expect.equal(firstCut?.waypoints?.length ?? 0, 9);
+
+  // 6. Zero OCCT handle leaks across all 3 machine checks/inspects & failure paths
+  final afterCounts = CadKit.resourceCountsGetChecked();
+  Expect.equal(afterCounts.get_shapeCount(), beforeCounts.get_shapeCount());
+  Expect.equal(afterCounts.get_meshCount(), beforeCounts.get_meshCount());
+  Expect.equal(afterCounts.get_operationCount(), beforeCounts.get_operationCount());
+}

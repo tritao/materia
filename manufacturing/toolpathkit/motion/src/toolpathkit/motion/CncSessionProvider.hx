@@ -10,6 +10,7 @@ import processkit.session.SessionMembers;
 import processkit.session.SessionOrder;
 import processkit.session.SessionProvider;
 import processkit.session.SimulationAssemblyParts;
+import toolpathkit.motion.DeclarativeCncPlayer.DeclarativeCncJob;
 
 private final class CncJobSlot {
   public final value:CncJob;
@@ -17,6 +18,14 @@ private final class CncJobSlot {
   public function new(value:CncJob) this.value = value;
 
   public static function wrap(value:CncJob):Any return CncJobSlot(value);
+}
+
+private final class DeclarativeCncJobSlot {
+  public final value:DeclarativeCncJob;
+
+  public function new(value:DeclarativeCncJob) this.value = value;
+
+  public static function wrap(value:DeclarativeCncJob):Any return DeclarativeCncJobSlot(value);
 }
 
 private final class SceneIdResolverSlot {
@@ -34,15 +43,27 @@ private class PendingCnc {
   public function new(public final robotId:String, public final interfaceManaged:Bool) {}
 }
 
-/** Runs the project's generated CNC job on the controller that owns it, once the stock it cuts exists. */
+private class PendingDeclarativeCnc {
+  public var robot:Null<AssemblyRobot> = null;
+
+  public function new(public final robotId:String, public final job:DeclarativeCncJob) {}
+}
+
+/** Runs the project's generated or declarative CNC job on the controller that owns it. */
 class CncSessionProvider implements SessionProvider {
   public static inline final ID = "cnc";
+  public static inline final DECLARATIVE_ID = "cnc-declarative";
   /** CNC job supplied by the host document, when the project has one. */
   public static final JOB = SessionKey<CncJob>("cnc.job", raw -> (raw as? CncJobSlot)?.value, CncJobSlot.wrap);
+  /** Declarative `.job.hxon` machining job supplied by an attached overlay document. */
+  public static final DECLARATIVE_JOB = SessionKey<DeclarativeCncJob>("cnc.declarativeJob",
+    raw -> (raw as? DeclarativeCncJobSlot)?.value, DeclarativeCncJobSlot.wrap);
   /** Maps an assembly occurrence id to its scene object id. */
   public static final RESOLVE_SCENE_ID = SessionKey<(String) -> String>("cnc.resolveSceneId",
     raw -> (raw as? SceneIdResolverSlot)?.value, SceneIdResolverSlot.wrap);
   static final PENDING = SessionKey<PendingCnc>("cnc.pending", raw -> raw as? PendingCnc);
+  static final PENDING_DECLARATIVE = SessionKey<PendingDeclarativeCnc>("cnc.pendingDeclarative",
+    raw -> raw as? PendingDeclarativeCnc);
 
   public function new() {}
 
@@ -57,10 +78,20 @@ class CncSessionProvider implements SessionProvider {
     return null;
   }
 
+  /** The project's declarative CNC job player, or null when none is active. */
+  public static function declarativePlayer(members:SessionMembers):Null<DeclarativeCncPlayer> {
+    for (member in members.membersOf(DECLARATIVE_ID)) {
+      return member as? DeclarativeCncPlayer
+        ?? throw Exception("Expected DeclarativeCncPlayer session member");
+    }
+    return null;
+  }
+
   /** Why the project's CNC program stopped, or null while it runs or when there is none. */
   public static function failure(members:SessionMembers):Null<String> {
     final cnc = player(members);
-    return cnc?.failure;
+    if (cnc != null) return cnc.failure;
+    return declarativePlayer(members)?.failure;
   }
 
   /** The stock the project's CNC program is cutting, or null when it cuts none. */
@@ -83,51 +114,73 @@ class CncSessionProvider implements SessionProvider {
 
   public function channels(build:SessionBuild, controller:SessionController):Void {
     final job = build.get(JOB);
-    if (job == null || !controller.owns(job.controllerId)) return;
-    final control = controller.control;
-    final interfaceManaged = control != null && control.kind == "cnc" && controller.controllerCount > 1;
-    build.claim(controller.robotId, SessionClaimKind.Cnc);
-    build.claim(SessionClaims.CELL, SessionClaimKind.Cnc);
-    build.declareChannels(controller, CncProgramPlayer.processChannels(job, interfaceManaged));
-    build.put(PENDING, PendingCnc(controller.robotId, interfaceManaged));
+    if (job != null && controller.owns(job.controllerId)) {
+      final control = controller.control;
+      final interfaceManaged = control != null && control.kind == "cnc" && controller.controllerCount > 1;
+      build.claim(controller.robotId, SessionClaimKind.Cnc);
+      build.claim(SessionClaims.CELL, SessionClaimKind.Cnc);
+      build.declareChannels(controller, CncProgramPlayer.processChannels(job, interfaceManaged));
+      build.put(PENDING, PendingCnc(controller.robotId, interfaceManaged));
+      return;
+    }
+    final declarative = build.get(DECLARATIVE_JOB);
+    if (declarative != null && build.get(PENDING_DECLARATIVE) == null) {
+      build.claim(controller.robotId, SessionClaimKind.Cnc);
+      build.claim(SessionClaims.CELL, SessionClaimKind.Cnc);
+      build.put(PENDING_DECLARATIVE, PendingDeclarativeCnc(controller.robotId, declarative));
+    }
   }
 
   public function controllerBuilt(build:SessionBuild, controller:SessionController, robot:AssemblyRobot):Void {
     final pending = build.get(PENDING);
-    if (pending == null || pending.robotId != controller.robotId) return;
-    final id = controller.id();
-    pending.robot = robot;
-    pending.input = build.signals == null || id == null ? null : build.signals.inputFor(id);
+    if (pending != null && pending.robotId == controller.robotId) {
+      final id = controller.id();
+      pending.robot = robot;
+      pending.input = build.signals == null || id == null ? null : build.signals.inputFor(id);
+      return;
+    }
+    final pendingDecl = build.get(PENDING_DECLARATIVE);
+    if (pendingDecl != null && pendingDecl.robotId == controller.robotId) {
+      pendingDecl.robot = robot;
+    }
   }
 
   public function environmentBuilt(build:SessionBuild):Void {
     final pending = build.get(PENDING);
-    final job = build.get(JOB);
-    final tools = build.tools;
-    if (pending == null) return;
-    final robot = pending.robot;
-    final context = build.context;
-    if (robot == null || job == null || tools == null || context == null)
-      throw "CNC job lost its controller";
-    final parts = SimulationAssemblyParts(build.simulation, [robot], tools.objectsByScene(), context,
-      build.get(processkit.session.MissionSessionProvider.PART_CARRIERS));
-    final player = CncProgramPlayer(job,
-      robot,
-      build.simulation,
-      context,
-      build.session,
-      parts,
-      pending.input,
-      null,
-      pending.interfaceManaged);
-    if (pending.interfaceManaged) {
-      final resolveSceneId = build.get(RESOLVE_SCENE_ID) ?? (id -> "project:" + id);
-      final cutterOccurrence = job.toolPart ?? job.spindle;
-      final cutter = robot.part(resolveSceneId(cutterOccurrence));
-      for (stock in job.stocks)
-        parts.get(resolveSceneId(stock)).excludeContactWith(cutter.robotIndex, cutter.linkIndex);
+    if (pending != null) {
+      final job = build.get(JOB);
+      final tools = build.tools;
+      final robot = pending.robot;
+      final context = build.context;
+      if (robot == null || job == null || tools == null || context == null)
+        throw "CNC job lost its controller";
+      final parts = SimulationAssemblyParts(build.simulation, [robot], tools.objectsByScene(), context,
+        build.get(processkit.session.MissionSessionProvider.PART_CARRIERS));
+      final player = CncProgramPlayer(job,
+        robot,
+        build.simulation,
+        context,
+        build.session,
+        parts,
+        pending.input,
+        null,
+        pending.interfaceManaged);
+      if (pending.interfaceManaged) {
+        final resolveSceneId = build.get(RESOLVE_SCENE_ID) ?? (id -> "project:" + id);
+        final cutterOccurrence = job.toolPart ?? job.spindle;
+        final cutter = robot.part(resolveSceneId(cutterOccurrence));
+        for (stock in job.stocks)
+          parts.get(resolveSceneId(stock)).excludeContactWith(cutter.robotIndex, cutter.linkIndex);
+      }
+      build.add(ID, player, SessionOrder.CNC);
+      return;
     }
-    build.add(ID, player, SessionOrder.CNC);
+    final pendingDecl = build.get(PENDING_DECLARATIVE);
+    if (pendingDecl == null) return;
+    final robot = pendingDecl.robot;
+    if (robot == null) throw "Declarative CNC job lost its controller";
+    build.add(DECLARATIVE_ID, DeclarativeCncPlayer(pendingDecl.job, robot, build.session, build.context),
+      SessionOrder.CNC);
   }
 
   public function sessionBuilt(build:SessionBuild):Void {}
