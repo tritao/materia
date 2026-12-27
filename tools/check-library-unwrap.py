@@ -18,7 +18,7 @@ UNWRAP = re.compile(r'\.\s*unwrap\s*\(\s*\)')
 ALLOWED = {
     # Validation evidence records the hashes of these two.
     'core/projectkit/src/materia/project/SceneArtifactProgram.hx': 1,
-    'manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetInventory.hx': 1,
+    'manufacturing/manufacturingkit/sheet/src/SheetInventory.hx': 1,
 }
 
 
