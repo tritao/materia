@@ -322,4 +322,14 @@ class ArchitectureDomain implements EditorDomain {
     if (openSite != null) return 'Site · ${openSite.document.site.buildings.length} buildings';
     return null;
   }
+
+  public function hasOpenDocument(session:ProjectDocumentSession):Bool
+    return session.architecture != null || session.site != null;
+
+  public function tabIcon(session:ProjectDocumentSession):Null<IconName>
+    return hasOpenDocument(session) ? IconName.Building : null;
+
+  public function genericObjectEditLockReason(session:ProjectDocumentSession):Null<String>
+    return session.architecture != null
+      ? "This document is a building. Extrusions can be added to scene documents." : null;
 }

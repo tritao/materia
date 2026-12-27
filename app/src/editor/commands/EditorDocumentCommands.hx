@@ -73,12 +73,12 @@ class EditorDocumentCommands {
       "Save",
       () -> app.documents.save(),
       new Shortcut(UiKey.S, UiModifier.Control),
-      () -> (app.session.mechanical == null || app.session.canSaveRecipeAssembly()) && !app.documents.blocked()));
+      () -> app.activeDomain()?.canSave(app.session) != false && !app.documents.blocked()));
     app.commands.register(new Command("editor.save-as",
       "Save As",
       () -> app.documents.save(true),
       new Shortcut(UiKey.S, UiModifier.Control | UiModifier.Shift),
-      () -> app.session.mechanical == null && !app.documents.blocked()));
+      () -> app.activeDomain()?.canSaveAs(app.session) != false && !app.documents.blocked()));
     app.commands.register(new Command("editor.discard-stale-edits", "Discard stale edits", () -> {
       if (app.session.discardStaleEdits()) {
         app.log("Discarded stale project edits");

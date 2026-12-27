@@ -56,15 +56,9 @@ class EditorMenus {
       "editor.save-as",
       "scene.export-step"
     ];
-    if (app.session.blueprintAssembly != null) {
-      ids.push("assembly.export-stl");
-      ids.push("assembly.export-bom-json");
-      ids.push("assembly.export-bom-csv");
-      ids.push("assembly.export-mjcf");
-      ids.push("assembly.export-drawing-pdf");
-      ids.push("assembly.export-drawing-svg");
-      ids.push("assembly.export-drawing-dxf");
-      ids.push("assembly.export-bundle");
+    final domainIds = app.activeDomain()?.moreMenuCommandIds(app.session);
+    if (domainIds != null) {
+      for (id in domainIds) ids.push(id);
     }
     for (id in [
       "editor.undo",

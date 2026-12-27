@@ -126,4 +126,21 @@ class MachineControlModel {
     }
     throw 'Unknown machine axis "$id"';
   }
+
+  /** Human-readable title for a rotary joint id (e.g. `"gantry/rotor-turn"` → `"gantry · Rotor rotation"`). */
+  public static function rotaryTitle(id:String):String {
+    final path = id.split("/"), leaf = path.pop();
+    if (leaf == null) return "Rotation";
+    var stem = leaf == "rotor-turn" && path.length > 0 ? path[path.length - 1] : leaf.replace("-turn", "");
+    stem = stem.replace("-", " ").replace("_", " ");
+    final title = capitalize(stem) + " rotation";
+    final scope = leaf == "rotor-turn" ? path.slice(0, path.length - 1) : path;
+    return scope.length == 0 ? title : scope.join(" / ") + " · " + title;
+  }
+
+  static function capitalize(text:String):String {
+    final trimmed = text.trim();
+    if (trimmed == "") return "";
+    return trimmed.substr(0, 1).toUpperCase() + trimmed.substr(1);
+  }
 }

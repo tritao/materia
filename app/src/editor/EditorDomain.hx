@@ -2,6 +2,7 @@ package app.editor;
 
 import app.editor.chrome.ProjectBrowserPanel.ProjectBrowserSection;
 import app.project.ProjectDocumentSession;
+import app.project.SceneCollision.SceneCollisionPair;
 import app.project.SceneFileDialogs;
 import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;
@@ -10,6 +11,7 @@ import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.View;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.docking.DockWorkspaceModel;
+import haxeon.ui.icons.IconName;
 
 /**
  * Runtime editor domain (e.g. Architecture/.hxon, future PCB/CNC/Mechanical modes).
@@ -50,4 +52,13 @@ interface EditorDomain {
   public function designModeOnly(_session:ProjectDocumentSession):Bool return false;
   public function statusGridLabel(_session:ProjectDocumentSession):Null<String> return null;
   public function statusWorldLabel(_session:ProjectDocumentSession, _variantStack:String):Null<String> return null;
+  public function hasOpenDocument(session:ProjectDocumentSession):Bool return isActive(session);
+  public function tabIcon(_session:ProjectDocumentSession):Null<IconName> return null;
+  public function moreMenuCommandIds(_session:ProjectDocumentSession):Array<String> return [];
+  public function integrityCollisionPairs(_session:ProjectDocumentSession):Array<SceneCollisionPair> return [];
+  public function canSave(_session:ProjectDocumentSession):Bool return true;
+  public function canSaveAs(_session:ProjectDocumentSession):Bool return true;
+  public function genericObjectEditLockReason(session:ProjectDocumentSession):Null<String>
+    return allowsGenericObjectEdits(session) ? null
+      : "This project's source file defines its parts. Extrusions can be added to scene documents.";
 }

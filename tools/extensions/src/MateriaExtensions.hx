@@ -1,10 +1,8 @@
 package materia.extensions;
 
-import archkit.AecComponentRegistry;
 import archkit.BuildingExtension;
 import archkit.FramingExtension;
 import archkit.Plan;
-import cabinetrykit.KitchenCabinetBlueprint;
 import cadkit.parametric.PartHxonExtension;
 import cadkit.sheetmetal.SheetCommandHandler;
 import cadkit.sheetmetal.SheetCommandService.sheetCommands;
@@ -15,6 +13,7 @@ import componentkit.commands.ExtensionCatalog.ExtensionCapability;
 import componentkit.commands.ExtensionCatalog.ExtensionCommandDomain;
 import componentkit.commands.ExtensionCatalog.ExtensionSessionAccess;
 import componentkit.commands.ExtensionCatalog.MateriaExtension;
+import deliverykit.KitLockfile;
 import deliverykit.commands.AecCommandHandler;
 import deliverykit.commands.AecCommandService.aecCommands;
 import framingkit.authoring.FramingAuthoring;
@@ -42,8 +41,6 @@ class MateriaExtensions {
     target.register(new FramingExtensionPlugin());
     target.register(new AecDeliveryExtension());
     target.register(new MechanicalBlueprintsExtension());
-    target.register(new AecBlueprintsExtension());
-    target.register(new CabinetryBlueprintsExtension());
     return target;
   }
 
@@ -114,6 +111,9 @@ private class AecDeliveryExtension implements MateriaExtension {
 
   public function id():String return "deliverykit.commands";
 
+  public function registerBlueprints(registry:ComponentRegistry):Result<Void, String>
+    return KitLockfile.registerDefaultBlueprints(registry);
+
   public function commandDomains():Array<ExtensionCommandDomain> return [
     {
       name: "aec",
@@ -129,35 +129,6 @@ private class MechanicalBlueprintsExtension implements MateriaExtension {
 
   public function registerBlueprints(registry:ComponentRegistry):Result<Void, String> {
     _ = try MachineKitBlueprints.registerAll(registry);
-    return Ok();
-  }
-}
-
-private class AecBlueprintsExtension implements MateriaExtension {
-  public function new() {}
-
-  public function id():String return "archkit.blueprints";
-
-  public function registerBlueprints(registry:ComponentRegistry):Result<Void, String> {
-    for (descriptor in AecComponentRegistry.descriptors()) {
-      if (!registry.has(descriptor.id, descriptor.version)) {
-        _ = try registry.register(descriptor);
-      }
-    }
-    return Ok();
-  }
-}
-
-private class CabinetryBlueprintsExtension implements MateriaExtension {
-  public function new() {}
-
-  public function id():String return "cabinetrykit.blueprints";
-
-  public function registerBlueprints(registry:ComponentRegistry):Result<Void, String> {
-    final cabinet = KitchenCabinetBlueprint.descriptor();
-    if (!registry.has(cabinet.id, cabinet.version)) {
-      _ = try registry.register(cabinet);
-    }
     return Ok();
   }
 }

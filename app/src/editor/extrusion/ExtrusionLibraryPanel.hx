@@ -90,14 +90,10 @@ class ExtrusionLibraryPanel {
 
   /** Why the kind of document that is open can never take an extrusion, or null for a scene. */
   static function documentLock(app:ReferenceEditorApp):Null<String> {
-    if (app.session.architecture != null)
-      return "This document is a building. Extrusions can be added to scene documents.";
     if (app.scene.part != null) return "This document is a single part. Extrusions can be added to scene documents.";
     if (app.session.scriptOwnership != null)
       return "A script generates this scene, so parts cannot be added by hand. Extrusions can be added to scene documents.";
-    if (app.activeDomain()?.allowsGenericObjectEdits(app.session) == false)
-      return "This project's source file defines its parts. Extrusions can be added to scene documents.";
-    return null;
+    return app.activeDomain()?.genericObjectEditLockReason(app.session);
   }
 
   /** Why the scene cannot take a part now, or null when it can. */

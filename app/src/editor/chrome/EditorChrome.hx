@@ -91,7 +91,13 @@ class EditorChrome {
     var _ = app.tabRevision;
     items.push(new Keyed("doc-tabs", DocumentTabBar.build(app.openTabs, app.activeTabIndex,
       app.appearance.theme.tokens, app.requestTab, app.closeTab, app.openNewTab,
-      "New tab" + shortcutHint(app, "editor.new-tab"))));
+      "New tab" + shortcutHint(app, "editor.new-tab"), session -> {
+        for (domain in app.domains) {
+          final custom = domain.tabIcon(session);
+          if (custom != null) return custom;
+        }
+        return IconName.Cube;
+      })));
     var more = new Button(compact ? "" : "More", null, () -> {
       app.toolbarMenuVisible = !app.toolbarMenuVisible;
       app.invalidateView();

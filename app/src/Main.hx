@@ -1569,9 +1569,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
    * contact is tolerated. The world answers once per scene revision or presented frame.
    */
   function editingCollisions():Array<SceneCollisionPair> {
-    final bp = session.blueprintAssembly;
-    final integrityPairs = (bp != null && bp.integrityOverlay.enabled && bp.integrityOverlay.active)
-      ? bp.integrityOverlay.toCollisionPairs() : NoCollisionPairs;
+    final integrityPairs = activeDomain()?.integrityCollisionPairs(session) ?? NoCollisionPairs;
     if (!collisionsVisible) {
       collisionSummary = null;
       return integrityPairs;

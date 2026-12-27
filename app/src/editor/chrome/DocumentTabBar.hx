@@ -51,7 +51,8 @@ class DocumentTabBar {
       onSelect:(Int) -> Void,
       onClose:(Int) -> Void,
       onNew:() -> Void,
-      newTabHint:String):View {
+      newTabHint:String,
+      ?iconOf:(ProjectDocumentSession) -> IconName):View {
     var stripStyle = new LayoutStyle {
       width = LayoutAxis.grow(),
       direction = LayoutDirection.LeftToRight,
@@ -68,7 +69,7 @@ class DocumentTabBar {
       var dirty = tab.session.isDirty();
       var title = titles[i];
       var name = accessibleName(tab);
-      var icon = tab.session.architecture != null || tab.session.site != null ? IconName.Building : IconName.Cube;
+      var icon = iconOf != null ? iconOf(tab.session) : IconName.Cube;
 
       if (i > 0 && !active && i - 1 != activeIndex) {
         items.push(new Keyed("sep-" + tab.id,

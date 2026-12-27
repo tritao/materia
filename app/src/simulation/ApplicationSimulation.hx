@@ -1,7 +1,6 @@
 package app.simulation;
 
 import RobotKitRuntime;
-import app.editor.machine.MachineControlPanel;
 import app.project.ProjectDocumentSession;
 import app.project.ProjectSessionBuildContext;
 import app.ui.EditorScene;
@@ -230,7 +229,7 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
     if (hasMovingClosure(definition)) return "it cannot solve assembly closures";
     var joint = undrivenJoint(session);
     if (joint == null) return null;
-    var name = joint.type == Prismatic ? joint.id : MachineControlPanel.rotaryTitle(joint.id);
+    var name = joint.type == Prismatic ? joint.id : MachineControlModel.rotaryTitle(joint.id);
     return 'the print job does not drive "$name"';
   }
 

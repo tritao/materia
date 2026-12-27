@@ -78,15 +78,7 @@ class MachineControlPanel implements Observable {
     return text.slice(text.startIndex(), next).toUpperCase() + text.slice(next);
   }
 
-  public static function rotaryTitle(id:String):String {
-    final path = id.split("/"), leaf = path.pop();
-    if (leaf == null) return "Rotation";
-    var stem = leaf == "rotor-turn" && path.length > 0 ? path[path.length - 1] : leaf.replace("-turn", "");
-    stem = stem.replace("-", " ").replace("_", " ");
-    final title = capitalize(stem) + " rotation";
-    final scope = leaf == "rotor-turn" ? path.slice(0, path.length - 1) : path;
-    return scope.length == 0 ? title : scope.join(" / ") + " · " + title;
-  }
+  public static function rotaryTitle(id:String):String return MachineControlModel.rotaryTitle(id);
 
   /** A linear joint's name, scoped as `rotaryTitle` scopes one: "gantry/x-slide" is "gantry · X slide". */
   static function linearTitle(id:String):String {

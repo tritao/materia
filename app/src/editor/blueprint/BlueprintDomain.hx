@@ -10,6 +10,7 @@ import app.editor.SceneHierarchyProvider.SceneHierarchySnapshot;
 import app.editor.chrome.ProjectBrowserPanel.ProjectBrowserSection;
 import app.editor.commands.AssemblyCommands;
 import app.project.ProjectDocumentSession;
+import app.project.SceneCollision.SceneCollisionPair;
 import app.project.SceneFileDialogs;
 import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;
@@ -89,6 +90,26 @@ class BlueprintDomain implements EditorDomain {
       return BlueprintInspectorPanel.build(blueprint, targetId, context, enabled, onRetry, onExport);
     }
     return BlueprintInspectorPanel.buildAssemblyOverview(blueprint, context, enabled, onRetry, onExport);
+  }
+
+  public function moreMenuCommandIds(session:ProjectDocumentSession):Array<String> {
+    if (session.blueprintAssembly == null) return [];
+    return [
+      "assembly.export-stl",
+      "assembly.export-bom-json",
+      "assembly.export-bom-csv",
+      "assembly.export-mjcf",
+      "assembly.export-drawing-pdf",
+      "assembly.export-drawing-svg",
+      "assembly.export-drawing-dxf",
+      "assembly.export-bundle"
+    ];
+  }
+
+  public function integrityCollisionPairs(session:ProjectDocumentSession):Array<SceneCollisionPair> {
+    final bp = session.blueprintAssembly;
+    return (bp != null && bp.integrityOverlay.enabled && bp.integrityOverlay.active)
+      ? bp.integrityOverlay.toCollisionPairs() : [];
   }
 }
 

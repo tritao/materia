@@ -126,11 +126,25 @@ struct KitUpgradeResult {
  * `projectkit.authoring.ComponentLockfile` and `componentkit.BlueprintHash`.
  */
 class KitLockfile {
+  /** Register all standard AEC and cabinetry component descriptors into `registry` (idempotent). */
+  public static function registerDefaultBlueprints(registry:ComponentRegistry):Result<Void, String> {
+    for (descriptor in AecComponentRegistry.descriptors()) {
+      if (!registry.has(descriptor.id, descriptor.version)) {
+        _ = try registry.register(descriptor);
+      }
+    }
+    final cabinet = KitchenCabinetBlueprint.descriptor();
+    if (!registry.has(cabinet.id, cabinet.version)) {
+      _ = try registry.register(cabinet);
+    }
+    return Ok();
+  }
+
   /** Fresh scoped registry populated with all standard AEC and cabinetry component descriptors. */
   public static function defaultRegistry():ComponentRegistry {
-    final registry = AecComponentRegistry.create();
-    if (registry.register(KitchenCabinetBlueprint.descriptor()) is Err(error)) {
-      throw new Exception('Failed to register KitchenCabinetBlueprint: $error');
+    final registry = new ComponentRegistry();
+    if (registerDefaultBlueprints(registry) is Err(error)) {
+      throw new Exception('Failed to register default AEC blueprints: $error');
     }
     return registry;
   }

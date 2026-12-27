@@ -7,11 +7,11 @@ name = "materia-extensions"
 
 [dependencies]
 archkit = { workspace = true }
-cabinetrykit = { workspace = true }
 cadkit = { workspace = true }
 "cadkit.sheetmetal" = { workspace = true }
 componentkit = { workspace = true }
 "componentkit.commands" = { workspace = true }
+deliverykit = { workspace = true }
 "deliverykit.commands" = { workspace = true }
 "framingkit.authoring" = { workspace = true }
 haxeon-document = { workspace = true }

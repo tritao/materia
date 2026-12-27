@@ -87,6 +87,12 @@ class RecipeDomain implements EditorDomain {
   public function projectSections(session:ProjectDocumentSession,
       openPanel:(String) -> Void):Null<Array<ProjectBrowserSection>> return null;
 
+  public function canSave(session:ProjectDocumentSession):Bool
+    return session.mechanical == null || session.canSaveRecipeAssembly();
+
+  public function canSaveAs(session:ProjectDocumentSession):Bool
+    return session.mechanical == null;
+
   public function inspectorView(host:WorkbenchHost, _context:BuildContext):Null<View> {
     if (!(host is ReferenceEditorApp)) return null;
     final mechanical = host.session.mechanical;
