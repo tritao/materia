@@ -236,6 +236,14 @@ function height(server:McpProtocol, occurrence:String):Float
   Expect.near(width(again.protocol()), 50, 1e-4);
   Expect.that((call(again.protocol(), "arch.read_hxon").field("source")?.asText() ?? "")
     == (call(server, "arch.read_hxon").field("source")?.asText() ?? "-"));
+
+  // Legacy non-HXON part files (e.g. `.json`) are rejected cleanly.
+  final legacyJson = '${directory.path}/legacy.part.json';
+  Files.writeText(legacyJson, "{}").unwrap();
+  switch openPart(legacyJson) {
+    case Err(msg): Expect.that(msg.contains(".part.hxon"));
+    case Ok(_): Expect.that(false, "expected openPart to reject non-.hxon files");
+  }
 }
 
 @:test function aVariantIsSavedIntoItsOwnFile():Void {

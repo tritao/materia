@@ -1,6 +1,3 @@
-import BlueprintMcpBridge.BlueprintCheckRequest;
-import BlueprintMcpBridge.BlueprintExportRequest;
-import BlueprintMcpBridge.BlueprintInspectRequest;
 import DrawingMcpCommands.McpDrawingSourceProvider;
 import MateriaMcpMain.openProject;
 import archkit.commands.ArchCommandService.ListRoomsRequest;
@@ -15,6 +12,10 @@ import cadkit.commands.CadCommandService.ExportSheetFlatRequest;
 import cadkit.commands.CadCommandService.ExportStepRequest;
 import cadkit.commands.CadCommandService.ExportStlRequest;
 import cadkit.commands.CadCommandService.RenderViewsRequest;
+import componentkit.commands.BlueprintCommandHandler;
+import componentkit.commands.BlueprintCommandService.BlueprintCheckRequest;
+import componentkit.commands.BlueprintCommandService.BlueprintExportRequest;
+import componentkit.commands.BlueprintCommandService.BlueprintInspectRequest;
 import deliverykit.commands.AecCommandHandler;
 import deliverykit.commands.AecCommandService.AecExportSheetsRequest;
 import projectkit.commands.DrawingCommandHandler;
@@ -155,8 +156,8 @@ class MateriaCli {
         ]));
         res.valid ? Ok(json) : Err(json);
       case "assembly":
-        if (BlueprintMcpBridge.isBlueprintAssemblyFile(path)) {
-          final paramList = parsed.params.length > 0 ? try BlueprintMcpBridge.parseCliParams(parsed.params) : null;
+        if (BlueprintCommandHandler.isBlueprintAssemblyFile(path)) {
+          final paramList = parsed.params.length > 0 ? try BlueprintCommandHandler.parseCliParams(parsed.params) : null;
           var sweepSamples:Null<Int> = null;
           final rawSweep = parsed.flags.get("sweep-samples");
           if (rawSweep != null) {
@@ -176,7 +177,7 @@ class MateriaCli {
           final res = try session.blueprint.check(new BlueprintCheckRequest(path, null, null, paramList,
             sweepSamples, floorZ)).mapErr(e -> e.toString());
           final out = parsed.flags.exists("human")
-            ? BlueprintMcpBridge.formatCheckHuman(res)
+            ? BlueprintCommandHandler.formatCheckHuman(res)
             : Json.encode(res);
           return res.valid ? Ok(out) : Err(out);
         }
@@ -293,12 +294,12 @@ class MateriaCli {
         }
         Ok(Json.print(obj(fields)));
       case "assembly":
-        if (BlueprintMcpBridge.isBlueprintAssemblyFile(path)) {
-          final paramList = parsed.params.length > 0 ? try BlueprintMcpBridge.parseCliParams(parsed.params) : null;
+        if (BlueprintCommandHandler.isBlueprintAssemblyFile(path)) {
+          final paramList = parsed.params.length > 0 ? try BlueprintCommandHandler.parseCliParams(parsed.params) : null;
           final res = try session.blueprint.inspect(new BlueprintInspectRequest(path, null, null, paramList))
             .mapErr(e -> e.toString());
           return Ok(parsed.flags.exists("human")
-            ? BlueprintMcpBridge.formatInspectHuman(res)
+            ? BlueprintCommandHandler.formatInspectHuman(res)
             : Json.encode(res));
         }
         final summary = try session.project.compileAssemblyHxon(AssemblySourceRequest(null, path))
@@ -385,9 +386,9 @@ class MateriaCli {
     final overwrite = parsed.flags.exists("overwrite");
     final kind = detectKind(path);
 
-    if (kind == "assembly" && BlueprintMcpBridge.isBlueprintAssemblyFile(path)) {
-      final fmt = try BlueprintMcpBridge.resolveExportFormat(parsed.flags.get("format"), outPath);
-      final paramList = parsed.params.length > 0 ? try BlueprintMcpBridge.parseCliParams(parsed.params) : null;
+    if (kind == "assembly" && BlueprintCommandHandler.isBlueprintAssemblyFile(path)) {
+      final fmt = try BlueprintCommandHandler.resolveExportFormat(parsed.flags.get("format"), outPath);
+      final paramList = parsed.params.length > 0 ? try BlueprintCommandHandler.parseCliParams(parsed.params) : null;
       var deflection:Null<Float> = null;
       final rawDefl = parsed.flags.get("deflection");
       if (rawDefl != null) {
@@ -396,7 +397,7 @@ class MateriaCli {
           default: return Err('Invalid --deflection "$rawDefl" (expected positive number in mm)');
         }
       }
-      final bridge = new BlueprintMcpBridge();
+      final bridge = new BlueprintCommandHandler();
       final res = try bridge.export(new BlueprintExportRequest(path, null, null, fmt,
         fmt == "bundle" ? null : outPath, fmt == "bundle" ? outPath : null, paramList, deflection, true))
         .mapErr(e -> e.toString());

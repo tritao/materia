@@ -1,4 +1,3 @@
-import BlueprintMcpBridge.blueprintCommands;
 import DrawingMcpCommands.McpDrawingSourceProvider;
 import archkit.Plan;
 import archkit.commands.ArchCommandHandler;
@@ -12,6 +11,8 @@ import cadkit.parametric.Document;
 import cadkit.parametric.DocumentHxon;
 import cnckit.commands.CncCommandHandler;
 import cnckit.commands.CncCommandService.cncCommands;
+import componentkit.commands.BlueprintCommandHandler;
+import componentkit.commands.BlueprintCommandService.blueprintCommands;
 import deliverykit.commands.AecCommandHandler;
 import deliverykit.commands.AecCommandService.aecCommands;
 import materia.assembly.AssemblyDefinition;
@@ -47,7 +48,7 @@ class McpSession implements std.Disposable {
   /** Cuts the open CNC program, and compares with the open part. */
   public final stock:StockCommandHandler;
   public final simulation = new SimulationCommandHandler();
-  public final blueprint = new BlueprintMcpBridge();
+  public final blueprint = new BlueprintCommandHandler();
 
   /**
    * Opens the documents given. The session takes over `part`, whose features have been evaluated. `variant` is the stack of

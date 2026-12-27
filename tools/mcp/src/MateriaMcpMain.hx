@@ -1,8 +1,6 @@
 import McpSession.absolute;
 import archkit.Plan;
 import cadkit.parametric.Document;
-import cadkit.parametric.DocumentCodec;
-import cadkit.parametric.DocumentCodecError.DocumentCodecErrors;
 import cadkit.parametric.DocumentHxon;
 import cadkit.sheetmetal.SheetHxon;
 import materia.assembly.AssemblyDefinitionCodec;
@@ -97,11 +95,11 @@ struct OpenedPart {
 
 function openPart(part:Null<String>):Result<Null<OpenedPart>, String> {
   if (part == null) return Ok(null);
-  final source = try Files.readText(part).mapErr(error -> 'Cannot read $part: $error');
-  if (part.endsWith(".hxon")) {
-    return Ok(OpenedPart(null, try SheetHxon.parse(source)));
+  if (!part.endsWith(".hxon")) {
+    return Err('Unsupported part file "$part" (expected a .part.hxon file)');
   }
-  return Ok(OpenedPart(try DocumentCodec.tryDecode(source).mapErr(DocumentCodecErrors.format), null));
+  final source = try Files.readText(part).mapErr(error -> 'Cannot read $part: $error');
+  return Ok(OpenedPart(null, try SheetHxon.parse(source)));
 }
 
 function parseDomains(raw:Null<String>):Result<Null<Array<String>>, String> {
