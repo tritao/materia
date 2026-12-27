@@ -20,9 +20,7 @@ class CameraCompatibilityTests {
         Vec3(0, 0, 1),
         800,
         600,
-        PerspectiveCamera.FOV_Y,
-        camera.clipNear,
-        camera.clipFar);
+        {fovDegrees: PerspectiveCamera.FOV_Y, near: camera.clipNear, far: camera.clipFar});
       for (coordinate in [[400.0, 300.0], [200.0, 180.0], [700.0, 500.0]]) {
         final ray = camera.screenRay(coordinate[0], coordinate[1], 800, 600);
         final proposed = snapshot.rayDirection(coordinate[0],

@@ -236,17 +236,20 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
     final compiler = ProgramCompiler(solver,
       limits,
       FRAME,
-      planning.velocity,
-      planning.acceleration,
-      planning.jerk,
-      planning.jerkProvenance,
-      planning.startTolerances(0.005),
-      null,
-      0.002,
-      0.2,
-      PATH_TOLERANCE,
-      0.02,
-      IkTolerance(5e-5, 1e-3, 300, 0.03)) {
+      {
+        maxVelocity: planning.velocity,
+        maxAcceleration: planning.acceleration,
+        maxJerk: planning.jerk,
+        jerkProvenance: planning.jerkProvenance,
+        startTolerances: planning.startTolerances(0.005)
+      },
+      {
+        cartesianResolution: 0.002,
+        maxJointJump: 0.2,
+        positionTolerance: PATH_TOLERANCE,
+        orientationTolerance: 0.02,
+        ikTolerance: IkTolerance(5e-5, 1e-3, 300, 0.03)
+      }) {
         planningAssumptions = planning.assumptions.copy(),
         planCheck = planning.check()
       };
@@ -372,10 +375,12 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
       wrist,
       [for (_ in requested.segments) WeldCorner.AROUND],
       FRAME,
-      APPROACH_SPEED,
-      0.0,
-      0.0,
-      orientationPolicy);
+      {
+        approachSpeed: APPROACH_SPEED,
+        startDistance: 0.0,
+        airClearance: 0.0,
+        orientationPolicy: orientationPolicy
+      });
     var best:Null<processkit.WeldPathProblem.WeldPathSelection> = null;
     final reasons:Array<String> = [];
     // A checked cell needs an air departure before another run can cross the
@@ -517,15 +522,17 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
       final last = curves[curves.length - 1];
       var checked = 0;
       for (curve in curves) checked += curve.q.length;
-      planned = PlannedWeld(problem.plan,
-        [],
-        problem.cornerStyles(),
-        WeldEntry("globally selected joint entry", curves[0].q[0].copy(), []),
-        problem.retreat,
-        "along the wire",
-        checked,
-        last.q[last.q.length - 1],
-        true);
+      planned = PlannedWeld({
+        plan: problem.plan,
+        rolls: [],
+        styles: problem.cornerStyles(),
+        entry: WeldEntry("globally selected joint entry", curves[0].q[0].copy(), []),
+        retreat: problem.retreat,
+        exitName: "along the wire",
+        checked: checked,
+        endJoints: last.q[last.q.length - 1],
+        selected: true
+      });
       prepareWeld(problem.plan, problem.seam, problem.retreat);
       planningSeconds = std.time.Clock.unixTime() - began;
       planningIkSolves = group.numericSolveCount() - before;
@@ -603,12 +610,12 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
       motionkit.robot.LazyCollisionLadder.selectWithChecks(candidates,
         q -> activeClearance.violation(q, contactAt(q)),
         8,
-        (from, to) -> activeClearance.sweep(from, to, false, 0.02, null, contactAt, true),
-        null,
-        null,
-        weighted,
-        (from, to) -> entryFailure(compiler, activeClearance, problem, from, to),
-        q -> activeClearance.violation(q, false));
+        {
+          sweep: (from, to) -> activeClearance.sweep(from, to, false, 0.02, null, contactAt, true),
+          stateCost: weighted,
+          entrySweep: (from, to) -> entryFailure(compiler, activeClearance, problem, from, to),
+          exitCheck: q -> activeClearance.violation(q, false)
+        });
     };
     if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end) == "1") {
       println("PROCESS_PATH_COARSE_DIRECTION "
@@ -649,10 +656,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
       3,
       8,
       false,
-      null,
-      null,
-      configuration,
-      !cartesian);
+      {configuration: configuration, searchExternals: !cartesian});
     return {request: request, sampling: sampling};
   }
 
@@ -671,16 +675,14 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
       final activeClearance = clearance;
       exitCheck = q -> activeClearance.violation(q, false);
     }
-    return problem.selectWithCost(group,
-      request,
-      sampling,
-      clearance,
-      (from, to) -> entryFailure(compiler, clearance, problem, from, to),
-      exitCheck,
-      null,
-      null,
-      0,
-      solver);
+    return problem.selectWithCost(group, request, {
+      sampling: sampling,
+      clearance: clearance,
+      entryCheck: (from, to) -> entryFailure(compiler, clearance, problem, from, to),
+      exitCheck: exitCheck,
+      rollWeight: 0.0,
+      preferences: solver
+    });
   }
 
   static function entryFailure(compiler:ProgramCompiler,
@@ -719,19 +721,21 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
         OrientationPolicy.FreeAboutTool));
     }
     exit.push(MotionOp.SetOutput(channels.arc, EventValue.Digital(false)));
-    final recipe = ProcessRecipe(travel * 0.5,
-      travel * 2.0,
-      travel,
-      0.0,
-      OrientationPolicy.FreeAboutTool,
-      0.001,
-      parameters.wireSpeed / travel,
-      0.0,
-      BACKOFF,
-      FeedChangePolicy.Reject,
-      ProcessEngagement(entry, exit, recoveryEntry),
-      APPROACH_SPEED,
-      PREPARE_TIMEOUT);
+    final recipe = ProcessRecipe({
+      minSpeed: travel * 0.5,
+      maxSpeed: travel * 2.0,
+      nominalSpeed: travel,
+      standoff: 0.0,
+      orientationPolicy: OrientationPolicy.FreeAboutTool,
+      passSpacing: 0.001,
+      quantityPerDistance: parameters.wireSpeed / travel,
+      triggerLeadSeconds: 0.0,
+      recoveryBackoff: BACKOFF,
+      feedChangePolicy: FeedChangePolicy.Reject,
+      engagement: ProcessEngagement(entry, exit, recoveryEntry),
+      approachSpeed: APPROACH_SPEED,
+      prepareTimeout: PREPARE_TIMEOUT
+    });
     final device = WelderProcessDevice(outputs, latest, channels, {voltage: parameters.voltage});
     final process = ProcessRun(recipe, path, device, channels.wireSpeed,
       processkit.ProcessMotionState.planned(motion.session));

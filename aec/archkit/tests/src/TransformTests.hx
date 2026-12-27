@@ -52,7 +52,7 @@ function layout():Plan {
 
 @:test function wallTransform():Void {
   final base = archkit.Authoring.template("Empty").unwrap();
-  final plan = archkit.Authoring.wall(base, "10", 0, 0, 5000, 0, "e1").unwrap();
+  final plan = archkit.Authoring.wall(base, "10", {x: 0, y: 0, ex: 5000, ey: 0}, "e1").unwrap();
   final wall = plan.levels[0].walls[0];
   final again = PlanTransform(plan.levels[0], [wall.id], 0, 2300, true, "").apply(plan).unwrap();
   Expect.equal(again.levels[0].walls.length, 2);
@@ -92,8 +92,8 @@ function layout():Plan {
 
 @:test function transformSnapping():Void {
   final base = archkit.Authoring.template("Empty").unwrap();
-  final one = archkit.Authoring.wall(base, "10", 0, 0, 1000, 0, "e1").unwrap();
-  final plan = archkit.Authoring.wall(one, "10", 3125, 1725, 5125, 1725, "e1").unwrap();
+  final one = archkit.Authoring.wall(base, "10", {x: 0, y: 0, ex: 1000, ey: 0}, "e1").unwrap();
+  final plan = archkit.Authoring.wall(one, "10", {x: 3125, y: 1725, ex: 5125, ey: 1725}, "e1").unwrap();
   final level = plan.levels[0];
   final id = level.walls[0].id;
   Expect.equal(archkit.TransformBox(700, -10, 400, 10).select(plan, level).join(","), id);
@@ -126,20 +126,20 @@ function layout():Plan {
   final plan = Plan.load(layout().binding.document.source.replace("open = true",
     'door "Inside" #d2 { along = 500mm width = 900mm height = 2100mm }')).unwrap();
   final ids = ["a1", "a2"];
-  final edit = PlanTransform(plan.levels[0], ids, 0, 0, false, "", 1);
+  final edit = PlanTransform(plan.levels[0], ids, 0, 0, false, "", {turns: 1});
   final rotated = edit.apply(plan).unwrap();
   final level = rotated.levels[0];
   final kitchen = level.spaces[0];
   Expect.that(kitchen.x == 1500 && kitchen.y == -1500 && kitchen.width == 3000 && kitchen.depth == 4000);
   Expect.that(level.walls.exists(w -> w.id == "c1" && w.face == "east" && w.openings[0].along == 500));
   Expect.that(level.walls.exists(w -> w.id == "c2" && w.face == "north" && w.owner == "a1"));
-  final back = PlanTransform(level, ids, 0, 0, false, "", 3).apply(rotated).unwrap();
+  final back = PlanTransform(level, ids, 0, 0, false, "", {turns: 3}).apply(rotated).unwrap();
   Expect.that(back.levels[0].spaces[1].x == 4000 && back.levels[0].spaces[1].y == 0);
-  final copy = PlanTransform(plan.levels[0], ids, 7000, 0, true, "", 3).apply(plan).unwrap();
+  final copy = PlanTransform(plan.levels[0], ids, 7000, 0, true, "", {turns: 3}).apply(plan).unwrap();
   Expect.that(copy.levels[0].walls.exists(w -> w.face == "west" && w.openings.length == 1
     && w.openings[0].along == 2600));
   Expect.that(copy.levels[0].walls.exists(w -> w.face == "north" && w.neighbor != ""));
-  final half = PlanTransform(plan.levels[0], ids, 0, 0, false, "", 2).apply(plan).unwrap();
+  final half = PlanTransform(plan.levels[0], ids, 0, 0, false, "", {turns: 2}).apply(plan).unwrap();
   Expect.equal(half.door("d1")?.hinge ?? "", "end");
   Expect.equal(half.door("d2")?.hinge ?? "", "end");
   Expect.equal(half.door("d2")?.swing ?? "", "out");
@@ -148,14 +148,14 @@ function layout():Plan {
 
 @:test function rotateWallAndPolygon():Void {
   final base = archkit.Authoring.template("Empty").unwrap();
-  final plan = archkit.Authoring.wall(base, "10", 0, 0, 5001, 0, "e1").unwrap();
+  final plan = archkit.Authoring.wall(base, "10", {x: 0, y: 0, ex: 5001, ey: 0}, "e1").unwrap();
   final level = plan.levels[0];
   final id = level.walls[0].id;
-  final edit = PlanTransform(level, [id], 300, 250, false, "x", 1);
+  final edit = PlanTransform(level, [id], 300, 250, false, "x", {turns: 1});
   final wall = edit.apply(plan).unwrap().levels[0].walls[0];
   Expect.that(wall.vertical && wall.length == 5001 && wall.x == edit.point(0, 0).x && wall.y == edit.point(5001, 0).y);
   final poly = Plan.load(Embed.text("../../examples/polygon-room.hxon")).unwrap();
-  final turned = PlanTransform(poly.levels[0], ["a1"], 0, 0, false, "", 1).apply(poly).unwrap();
+  final turned = PlanTransform(poly.levels[0], ["a1"], 0, 0, false, "", {turns: 1}).apply(poly).unwrap();
   final start = turned.levels[0].polygons[0].corners[0];
   Expect.that(start.x == 6000 && start.y == -1000 && turned.areaM2() == poly.areaM2());
 }
@@ -185,7 +185,7 @@ function layout():Plan {
   final level = plan.levels[0];
   final ids = ["a1", "a2"];
   for (mode in ["left", "centreX", "right", "bottom", "centreY", "top"]) {
-    final edit = PlanTransform(level, ids, 0, 0, false, "", 0, mode);
+    final edit = PlanTransform(level, ids, 0, 0, false, "", {alignment: mode});
     final rooms = edit.apply(plan).unwrap().levels[0].spaces;
     final a = rooms[0];
     final b = rooms[1];
@@ -200,12 +200,12 @@ function layout():Plan {
     final preview = edit.pathPoint(1, edit.paths[1][0]);
     Expect.that(b.x == preview.x && b.y == preview.y);
   }
-  final copy = PlanTransform(level, ids, 15000, 0, true, "x", 1, "left").apply(plan).unwrap();
+  final copy = PlanTransform(level, ids, 15000, 0, true, "x", {turns: 1, alignment: "left"}).apply(plan).unwrap();
   final rooms = copy.levels[0].spaces;
   Expect.that(rooms.length == 4 && rooms[2].x == rooms[3].x && rooms[0].x == 0);
   final joined = layout();
-  Expect.that(PlanTransform(joined.levels[0], ids, 0, 0, false, "", 0, "left").apply(joined).isErr());
-  Expect.that(PlanTransform(joined.levels[0], ids, 0, 0, false, "", 0, "top").apply(joined).isErr());
+  Expect.that(PlanTransform(joined.levels[0], ids, 0, 0, false, "", {alignment: "left"}).apply(joined).isErr());
+  Expect.that(PlanTransform(joined.levels[0], ids, 0, 0, false, "", {alignment: "top"}).apply(joined).isErr());
 }
 
 @:test function distributeGaps():Void {
@@ -214,25 +214,26 @@ function layout():Plan {
     plan = archkit.Authoring.room(plan, "10", x, 0, x == 3000 ? 2000 : 1000, 2000).unwrap();
   final level = plan.levels[0];
   final ids = [for (room in level.spaces) room.id];
-  final edit = PlanTransform(level, ids, 0, 0, false, "", 0, "gapX");
+  final edit = PlanTransform(level, ids, 0, 0, false, "", {alignment: "gapX"});
   final rooms = edit.apply(plan).unwrap().levels[0].spaces;
   Expect.that(rooms[0].x == 0 && rooms[1].x == 8001 && rooms[2].x == 3501);
   Expect.equal(edit.pathPoint(2, edit.paths[2][0]).x, 3501.0);
-  Expect.that(PlanTransform(level, ids, 0, 0, false, "", 0, "gapY").apply(plan).isErr());
-  Expect.that(PlanTransform(level, ids.slice(0, 2), 0, 0, false, "", 0, "gapX").apply(plan).isErr());
-  final rotated = PlanTransform(level, ids, 0, 0, false, "", 1, "gapY").apply(plan).unwrap().levels[0].spaces;
+  Expect.that(PlanTransform(level, ids, 0, 0, false, "", {alignment: "gapY"}).apply(plan).isErr());
+  Expect.that(PlanTransform(level, ids.slice(0, 2), 0, 0, false, "", {alignment: "gapX"}).apply(plan).isErr());
+  final rotated = PlanTransform(level, ids, 0, 0, false, "",
+    {turns: 1, alignment: "gapY"}).apply(plan).unwrap().levels[0].spaces;
   Expect.that(Math.abs((rotated[2].y - rotated[0].north()) - (rotated[1].y - rotated[2].north())) <= 1);
 }
 
 @:test function linearArrays():Void {
   final base = archkit.Authoring.template("Empty").unwrap();
-  final one = archkit.Authoring.wall(base, "10", 0, 0, 8000, 0, "e1").unwrap();
+  final one = archkit.Authoring.wall(base, "10", {x: 0, y: 0, ex: 8000, ey: 0}, "e1").unwrap();
   final id = one.levels[0].walls[0].id;
   final plan = archkit.Authoring.opening(one, id, "window", 500, 1000, 1200, 900).unwrap();
   final level = plan.levels[0];
   final window = level.walls[0].openings[0].id;
   function repeat(source:String, x:Int, y:Int, n:Int):Result<Plan, String>
-    return PlanTransform(level, [source], x, y, true, "", 0, "", n, plan).apply(plan);
+    return PlanTransform(level, [source], x, y, true, "", {total: n, plan: plan}).apply(plan);
   final copies = repeat(id, 0, -2000, 4).unwrap().levels[0].walls;
   Expect.equal(copies.length, 4);
   Expect.that(copies.exists(w -> w.y == -6000 && w.openings[0].id != window));
@@ -244,8 +245,8 @@ function layout():Plan {
   Expect.that(repeat(id, 0, 0, 3).isErr() && repeat(id, 0, 1000, 1).isErr() && repeat(id, 0, 1000, 101).isErr());
   Expect.equal(level.walls[0].openings.length, 1);
   final col = archkit.Authoring.column(base, "10", "10", 0, 0, 300, 400).unwrap();
-  final columns = PlanTransform(col.levels[0], [col.building.columns[0].id], -2000, 500, true, "", 0, "", 3,
-    col).apply(col).unwrap().building.columns;
+  final columns = PlanTransform(col.levels[0], [col.building.columns[0].id], -2000, 500, true, "",
+    {total: 3, plan: col}).apply(col).unwrap().building.columns;
   Expect.equal(columns.length, 3);
   Expect.that(columns.exists(c -> c.x == -4000 && c.y == 1000 && c.width == 300));
 }
@@ -254,12 +255,12 @@ function layout():Plan {
   final plan = layout();
   final level = plan.levels[0];
   final ids = ["a1", "a2"];
-  final repeated = PlanTransform(level, ids, 0, 5000, true, "", 0, "", 3, plan).apply(plan).unwrap();
+  final repeated = PlanTransform(level, ids, 0, 5000, true, "", {total: 3, plan: plan}).apply(plan).unwrap();
   final result = Plan.load(repeated.binding.document.source).unwrap().levels[0];
   Expect.equal(result.spaces.length, 6);
   Expect.equal(result.walls.count(w -> w.openings.length > 0), 3);
   Expect.that(result.spaces.exists(s -> s.y == 10000 && s.x == 4000));
-  Expect.that(PlanTransform(level, ids, 0, 1000, true, "", 0, "", 3, plan).apply(plan).isErr());
+  Expect.that(PlanTransform(level, ids, 0, 1000, true, "", {total: 3, plan: plan}).apply(plan).isErr());
   Expect.equal(level.spaces.length, 2);
 }
 
@@ -271,7 +272,7 @@ function layout():Plan {
   Expect.equal(labels(once), "Kitchen,Dining,Kitchen copy,Dining copy");
   final twice = PlanTransform(once.levels[0], ids, 0, 8000, true, "").apply(once).unwrap();
   Expect.equal(labels(twice), "Kitchen,Dining,Kitchen copy,Dining copy,Kitchen copy 2,Dining copy 2");
-  final row = PlanTransform(plan.levels[0], ids, 0, 5000, true, "", 0, "", 3, plan).apply(plan).unwrap();
+  final row = PlanTransform(plan.levels[0], ids, 0, 5000, true, "", {total: 3, plan: plan}).apply(plan).unwrap();
   Expect.equal(labels(row), "Kitchen,Dining,Kitchen copy,Dining copy,Kitchen copy 2,Dining copy 2");
   final moved = PlanTransform(plan.levels[0], ids, 0, 500, false, "").apply(plan).unwrap();
   Expect.equal(labels(moved), "Kitchen,Dining");
@@ -290,12 +291,12 @@ function layout():Plan {
   for (i in 0...corners.length) {
     final a = corners[i];
     final b = corners[(i + 1) % corners.length];
-    plan = archkit.Authoring.wall(plan, upper, a.x, a.y, b.x, b.y, "e1").unwrap();
+    plan = archkit.Authoring.wall(plan, upper, {x: a.x, y: a.y, ex: b.x, ey: b.y}, "e1").unwrap();
   }
   Expect.equal(plan.levels[1].walls.count(w -> w.independent()), 4);
   Expect.equal(plan.levels[1].spaces.length, 0);
   final named = archkit.Authoring.promote(plan, upper, 3000, 2500, "Studio").unwrap();
   Expect.equal(named.levels[1].spaces.length, 1);
   Expect.equal(named.levels[1].spaces[0].label, "Studio");
-  Expect.that(archkit.Authoring.wall(ground, "10", 1000, 1000, 5000, 1000, "e1").isErr());
+  Expect.that(archkit.Authoring.wall(ground, "10", {x: 1000, y: 1000, ex: 5000, ey: 1000}, "e1").isErr());
 }

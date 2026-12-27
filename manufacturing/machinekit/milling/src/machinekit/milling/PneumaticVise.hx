@@ -86,9 +86,11 @@ class PneumaticVise extends MachineAssembly {
       "jawGuide",
       MOVING_JAW,
       "guide",
-      AssemblyVector(0, -1, 0),
-      jawDefault,
-      {lower: 0, upper: stroke, velocity: null, effort: null, overtravel: cylinder.endStopCompliance});
+      {
+        axis: AssemblyVector(0, -1, 0),
+        value: jawDefault,
+        limits: {lower: 0, upper: stroke, velocity: null, effort: null, overtravel: cylinder.endStopCompliance}
+      });
     // The piston rod is fixed to the moving jaw and reaches back into the cylinder body.
     final rodFrame:AssemblyFrame = AssemblyFrame(0, 0, 0, Math.sin(Math.PI / 4), 0, 0, Math.cos(Math.PI / 4));
     addComponent("clampRod", cylinder.movingRod(), AssemblyFrames.compose(jawPose, rodFrame));

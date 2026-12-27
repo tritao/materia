@@ -24,6 +24,16 @@ typedef RouterAtcRunResult = {
   var pocketOwner:Array<Int>;
 }
 
+typedef RouterAtcSimulationOptions = {
+  var ?sampler:String;
+  var ?useNative:Bool;
+  var ?injected:String;
+  var ?startS:Float;
+  var ?assembly:SheetRouterAtcAssembly;
+  var ?state:AssemblyState;
+  var ?clearance:GantryClearanceChecks;
+}
+
 /** Deterministic reference plant: independent pose-derived occupancy/presence,
  * timed pneumatic feedback, native Ruckig axis profiles and a latched probe.
  */
@@ -36,6 +46,9 @@ class SheetRouterAtcSimulation {
   public private(set) var nativeMotionS:Float = 0;
   public private(set) var completedMoves:Int = 0;
   public private(set) var maximumGeometrySpacingMm:Float = 0;
+  final sampler:String;
+  final useNative:Bool;
+  final injected:String;
   final assembly:Null<SheetRouterAtcAssembly>;
   final state:Null<AssemblyState>;
   final clearance:Null<GantryClearanceChecks>;
@@ -62,19 +75,16 @@ class SheetRouterAtcSimulation {
   var geometryStepMm:Float = 50;
   final pocketCoordinates:Map<Int, Array<Float>> = Map();
 
-  public function new(public final atc:SheetRouterAtc,
-      final sampler:String,
-      final useNative:Bool = true,
-      final injected:String = "",
-      startS:Float = 0,
-      ?assembly:SheetRouterAtcAssembly,
-      ?state:AssemblyState,
-      ?clearance:GantryClearanceChecks) {
-    this.now = startS;
-    this.assembly = assembly;
-    this.state = state;
-    this.clearance = clearance;
-    if (state != null) q = [state.joint("x"), state.joint("y"), state.joint("z")];
+  public function new(public final atc:SheetRouterAtc, options:RouterAtcSimulationOptions) {
+    sampler = options.sampler ?? "";
+    useNative = options.useNative ?? true;
+    injected = options.injected ?? "";
+    now = options.startS ?? 0;
+    assembly = options.assembly;
+    state = options.state;
+    clearance = options.clearance;
+    final initialState = state;
+    if (initialState != null) q = [initialState.joint("x"), initialState.joint("y"), initialState.joint("z")];
     cover = atc.coverClose ? atc.machine.rack.n("coverStroke") : 0;
     shoe = atc.shoeRaise ? 0 : atc.machine.shoe.n("liftStroke");
     for (t in atc.tools) pocketCoordinates.set(t.number, atc.pocketGauge(t.number));

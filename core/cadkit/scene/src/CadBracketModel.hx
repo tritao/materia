@@ -66,7 +66,11 @@ class CadBracketModel implements CadSessionModel {
       holeSketchModel.addEntity(SketchEntity.circle("mounting-hole", "hole-center", wall * 0.25));
       holeSketchModel.addConstraint(SketchConstraint.fixed("hole-anchor", "hole-center"));
       holeSketchModel.addConstraint(SketchConstraint.radius("hole-radius", "mounting-hole", wall * 0.25));
-      final holeSketch = document.add(ConstrainedSketchFeature(holeSketchModel, extrusion, faceSupport, Vector.X()));
+      final holeSketch = document.add(ConstrainedSketchFeature(holeSketchModel, {
+        support: extrusion,
+        selection: faceSupport,
+        xDirection: Vector.X()
+      }));
       final holeRadius = holeSketch.dimension("hole-radius");
       if (holeRadius == null) throw "Bracket hole radius dimension is missing";
       document.defineTypedParameter(HOLE_RADIUS,

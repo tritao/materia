@@ -47,21 +47,22 @@ class SketchConicSmoke {
     near(SketchConic.weight(0.25), 1 / 3, "weight for rho = 1/4");
     // The quarter of the unit circle: S = (1, 0), E = (0, 1), apex (1, 1), weight cos 45 degrees: rho = w / (1 + w).
     final w = Math.sqrt(0.5);
+    final quarterControl = {sx: 1.0, sy: 0.0, px: 1.0, py: 1.0, ex: 0.0, ey: 1.0};
     for (step in 0...11) {
-      final at = SketchConic.point(1, 0, 1, 1, 0, 1, w, step / 10);
+      final at = SketchConic.point(quarterControl, w, step / 10);
       near(Math.sqrt(at[0] * at[0] + at[1] * at[1]), 1, "on the unit circle at " + step, 1e-12);
     }
     // The tangent is the derivative.
     for (u in [0.2, 0.5, 0.8]) {
       final h = 1e-6;
-      final a = SketchConic.point(1, 0, 1, 1, 0, 1, w, u - h);
-      final b = SketchConic.point(1, 0, 1, 1, 0, 1, w, u + h);
-      final t = SketchConic.tangent(1, 0, 1, 1, 0, 1, w, u);
+      final a = SketchConic.point(quarterControl, w, u - h);
+      final b = SketchConic.point(quarterControl, w, u + h);
+      final t = SketchConic.tangent(quarterControl, w, u);
       near(t[0], (b[0] - a[0]) / (2 * h), "tangent x", 1e-6);
       near(t[1], (b[1] - a[1]) / (2 * h), "tangent y", 1e-6);
     }
     // The nearest point of a ray from the origin is where it crosses the circle.
-    final found = SketchConic.foot(1, 0, 1, 1, 0, 1, w / (1 + w), 3, 3);
+    final found = SketchConic.foot(quarterControl, w / (1 + w), 3, 3);
     near(found.r, -(Math.sqrt(18) - 1),
       "signed distance of (3, 3) from the arc (outside: on the right of the counterclockwise walk)", 1e-6);
     final rho = w / (1 + w);

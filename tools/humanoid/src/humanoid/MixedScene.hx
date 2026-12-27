@@ -197,7 +197,7 @@ class MixedScene {
     final boxes:Array<Null<Array<Float>>> = [for (index in 0...blueprint.links.length) index == 0 ? [0.4,
       0.4, 0.05] : null];
     // The bed or base link is centred on the robot's origin, 0.5 m up: top at 0.55.
-    simulation.addRobotAtPose(blueprint, [3.0, 0.0, 0.5], [0.0, 0.0, 0.0, 1.0], null, boxes);
+    simulation.addRobotAtPose(blueprint, [3.0, 0.0, 0.5], [0.0, 0.0, 0.0, 1.0], {linkCollisionBoxes: boxes});
     final g1Blueprint = RobotRuntimeCompiler.compile(humanoid, robotkit.profile.RobotProfile());
     g1Blueprint.observedLimitTolerance = 0.05;
     // G1's authored base height puts its feet on the floor: 0.793 m up.

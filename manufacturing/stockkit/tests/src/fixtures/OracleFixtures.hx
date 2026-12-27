@@ -195,7 +195,10 @@ class OracleFixtures {
       final stock = ExactOracle.cut(blank, moves);
       final removed = blank.volume() - stock.volume();
       blank.close();
-      CoreComparison.againstOracle(stock, moves, 0, 0, -STOCK_Z, STOCK_X, STOCK_Y, 0, label);
+      CoreComparison.againstOracle(stock,
+        moves,
+        {minX: 0, minY: 0, minZ: -STOCK_Z, maxX: STOCK_X, maxY: STOCK_Y, maxZ: 0},
+        label);
       return {stock: stock, removed: removed};
     } catch (error:Exception) {
       blank.close();

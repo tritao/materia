@@ -13,6 +13,15 @@ import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
+/** Optional sizing and base-mounting overrides for a `NutBlock`. */
+typedef NutBlockOptions = {
+  ?width:Float,
+  ?thickness:Float,
+  ?baseEdge:Float,
+  ?baseDepth:Float,
+  ?pinned:Bool
+}
+
 /**
  * A flanged ball or lead-screw nut's carrier: a piece of ground steel flat bar, sawn to length, with the nut's barrel
  * bore and its flange bolts tapped in one broad face, and two tapped holes in the base end for the carriage.
@@ -60,9 +69,13 @@ class NutBlock extends MachineComponent {
   public final stock:GroundStockRow;
   final seat:AssemblyFrame;
 
-  public function new(drawing:String, public final nut:LeadScrewNut, public final centreHeight:Float, ?width:Float,
-      ?thickness:Float,
-      baseEdge:Float = BASE_EDGE, baseDepth:Float = BASE_DEPTH, pinned:Bool = false) {
+  public function new(drawing:String, public final nut:LeadScrewNut, public final centreHeight:Float,
+      ?options:NutBlockOptions) {
+    final width = options?.width;
+    final thickness = options?.thickness;
+    final baseEdge = options?.baseEdge ?? BASE_EDGE;
+    final baseDepth = options?.baseDepth ?? BASE_DEPTH;
+    final pinned = options?.pinned ?? false;
     final face = nut.mountingFace();
     if (!nut.flanged || face == null) throw "A nut block carries a flanged nut";
     if (!Math.isFinite(centreHeight) || centreHeight <= 0) throw "A nut block needs a positive screw centre height";
@@ -216,8 +229,13 @@ class NutBlock extends MachineComponent {
         ComponentRecipeSupport.length("baseDepth", BASE_DEPTH),
         ComponentRecipeSupport.flag("pinned", false)
       ],
-      v -> NutBlock(v.token("drawing"), BallNut(v.boolean("preloaded")), v.number("centreHeight"),
-      v.number("width"), v.number("thickness"), v.number("baseEdge"), v.number("baseDepth"), v.boolean("pinned")),
+      v -> NutBlock(v.token("drawing"), BallNut(v.boolean("preloaded")), v.number("centreHeight"), {
+        width: v.number("width"),
+        thickness: v.number("thickness"),
+        baseEdge: v.number("baseEdge"),
+        baseDepth: v.number("baseDepth"),
+        pinned: v.boolean("pinned")
+      }),
       true).numbered(v -> v.token("drawing"))
       .procured(_ -> Make("ground steel flat bar, cut and drilled"))
       .requiringInputs(["centreHeight", "width", "thickness"]));
@@ -273,8 +291,7 @@ class NutBlock extends MachineComponent {
         [for (p in nut.mountingHoles()) {x: p.x, y: p.y}],
         nut.mountScrew,
         thickness,
-        thickness,
-        true),
+        thickness, {through: true}),
       machinekit.component.BoltedFace.tapped("base",
         machinekit.component.BoltedFace.frameOf({x: 0, y: -centreHeight, z: thickness / 2}, {x: 0, y: 1, z: 0}, {
           x: 1,

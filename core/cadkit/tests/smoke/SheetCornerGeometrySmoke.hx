@@ -33,13 +33,15 @@ class SheetCornerGeometrySmoke {
     final edge = WallEdge(1);
     final first = Plane.XY();
     final second = Plane(Vector(30, 0, 10), Vector.Z().scale(-1), Vector.X());
-    final result = CornerGeometry.of(outline, edge, first, outline, edge, second, 2, Gap, 0.5);
+    final firstSide = {outline: outline, edge: edge, plane: first};
+    final secondSide = {outline: outline, edge: edge, plane: second};
+    final result = CornerGeometry.of(firstSide, secondSide, 2, Gap, 0.5);
     near(result.first, 7.5, "first edge stops before mate side B plus gap");
     near(result.second, -10.5, "second edge stops before mate side A plus gap");
-    final lapped = CornerGeometry.of(outline, edge, first, outline, edge, second, 2, OverlapFirst, 0.5, 3);
+    final lapped = CornerGeometry.of(firstSide, secondSide, 2, OverlapFirst, 0.5, 3);
     near(lapped.first, 13, "first overlap passes mate side A by the stated amount");
     near(lapped.second, result.second, "mate retains its stand-off");
-    final reversed = CornerGeometry.of(outline, edge, second, outline, edge, first, 2, OverlapSecond, 0.5, 3);
+    final reversed = CornerGeometry.of(secondSide, firstSide, 2, OverlapSecond, 0.5, 3);
     near(reversed.first, lapped.second, "swapping flange order preserves mate offset");
     near(reversed.second, lapped.first, "swapping flange order preserves overlap offset");
     final changed = WallOutlineEditor.offset(outline, edge, result.first);
@@ -51,7 +53,8 @@ class SheetCornerGeometrySmoke {
       final mate = Plane(Vector(35, 0, 8),
         Vector(Math.cos(angle), 0, -Math.sin(angle)),
         Vector(Math.sin(angle), 0, Math.cos(angle)));
-      final offsets = CornerGeometry.of(outline, edge, first, outline, edge, mate, 2, Gap, 0.75);
+      final mateSide = {outline: outline, edge: edge, plane: mate};
+      final offsets = CornerGeometry.of(firstSide, mateSide, 2, Gap, 0.75);
       var signed:Array<Float> = [];
       for (depth in [0.0, -2.0]) {
         signed.push(first.toWorld(Vector(20 + offsets.first,
@@ -61,10 +64,10 @@ class SheetCornerGeometrySmoke {
       signed = [];
       for (depth in [0.0, -2.0]) signed.push(-mate.toWorld(Vector(20 + offsets.second, 20, depth)).z);
       near(Math.max(signed[0], signed[1]), -0.75, "other oblique flange clears the opposite slab face");
-      final swapped = CornerGeometry.of(outline, edge, mate, outline, edge, first, 2, Gap, 0.75);
+      final swapped = CornerGeometry.of(mateSide, firstSide, 2, Gap, 0.75);
       near(swapped.first, offsets.second, "oblique gap is independent of selection order");
       near(swapped.second, offsets.first, "oblique mate gap is independent of selection order");
-      final overlap = CornerGeometry.of(outline, edge, first, outline, edge, mate, 2, OverlapFirst, 0.75, 1.25);
+      final overlap = CornerGeometry.of(firstSide, mateSide, 2, OverlapFirst, 0.75, 1.25);
       signed = [];
       for (depth in [0.0, -2.0]) {
         signed.push(first.toWorld(Vector(20 + overlap.first,
@@ -73,19 +76,19 @@ class SheetCornerGeometrySmoke {
       near(Math.min(signed[0], signed[1]), 1.25, "oblique overlap clears far face over entire thickness");
     }
     diagnosis("sheet.corner-planes", () -> {
-      CornerGeometry.of(outline, edge, first, outline, edge, first, 2, Gap, 0);
+      CornerGeometry.of(firstSide, firstSide, 2, Gap, 0);
     });
     diagnosis("sheet.corner-boundary", () -> {
-      CornerGeometry.of(outline, WallEdge(0), first, outline, edge, second, 2, Gap, 0);
+      CornerGeometry.of({outline: outline, edge: WallEdge(0), plane: first}, secondSide, 2, Gap, 0);
     });
     diagnosis("sheet.invalid-corner-dimension", () -> {
-      CornerGeometry.of(outline, edge, first, outline, edge, second, 2, Gap, -1);
+      CornerGeometry.of(firstSide, secondSide, 2, Gap, -1);
     });
     diagnosis("sheet.invalid-corner-dimension", () -> {
-      CornerGeometry.of(outline, edge, first, outline, edge, second, 2, Gap, 0, 1);
+      CornerGeometry.of(firstSide, secondSide, 2, Gap, 0, 1);
     });
     diagnosis("sheet.invalid-corner-dimension", () -> {
-      CornerGeometry.of(outline, edge, first, outline, edge, second, 2, OverlapFirst, 0);
+      CornerGeometry.of(firstSide, secondSide, 2, OverlapFirst, 0);
     });
     return checks;
   }

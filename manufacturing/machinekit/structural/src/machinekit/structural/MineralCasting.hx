@@ -43,10 +43,7 @@ class MineralCasting extends MachineComponent {
     return recipe.get(() -> ComponentType("machinekit.structural.mineral-casting",
       parameters(),
       v -> MineralCasting(v),
-      false,
-      false,
-      null,
-      false)
+      false, {materialEditable: false})
       .numbered(v -> 'MINERAL-${Dimension.format(v.number("width"))}x${Dimension.format(v.number("depth"))}x${Dimension.format(v.number("height"))}')
       .procured(_ -> Make("mineral casting")));
   }

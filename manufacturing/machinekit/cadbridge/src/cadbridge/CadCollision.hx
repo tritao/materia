@@ -71,6 +71,12 @@ class CadCollisionMesh {
   }
 }
 
+/** Optional convex decomposition settings for `CadCollision.describePart`. */
+typedef CadPartDecomposition = {
+  ?decomposer:ConvexDecomposer,
+  ?cache:CadDecompositionCache
+}
+
 /**
  * CAD geometry in a collision description (COLLISION.md CL3a): mechanisms
  * as articulations posed from their own model (through RobotKit, from
@@ -97,8 +103,9 @@ class CadCollision {
       metresPerUnit:Float,
       collision:CadPartCollision,
       group:Int,
-      ?decomposer:ConvexDecomposer,
-      ?cache:CadDecompositionCache):Array<Int> {
+      ?decomposition:CadPartDecomposition):Array<Int> {
+    final decomposer = decomposition?.decomposer;
+    final cache = decomposition?.cache;
     // Reject an invalid compound before adding any of its body or objects.
     if (collision is Pieces(hulls)) {
       if (hulls == null || hulls.length == 0) throw 'Part "$name" needs collision pieces';
@@ -119,8 +126,7 @@ class CadCollision {
           body,
           at,
           CollisionGeometry.Convex([for (v in vertices) v * metresPerUnit]),
-          0.0,
-          "enclosing hull")];
+          {inflation: 0.0, source: "enclosing hull"})];
       case Pieces(hulls):
         description.note('Part "$name" uses ${hulls.length} authored enclosing convex pieces');
         [for (i in 0...hulls.length) {
@@ -129,15 +135,13 @@ class CadCollision {
             body,
             at,
             CollisionGeometry.Convex([for (v in hull) v * metresPerUnit]),
-            0.0,
-            "authored convex piece",
-            name);
+            {inflation: 0.0, source: "authored convex piece", member: name});
         }];
       case Surface(shape, deflection):
         final mesh = CadCollisionMesh.of(shape.tessellate(deflection), metresPerUnit);
         description.note('Part "$name" is a surface mesh (a shape inside it reads as clear), tessellated to ${mesh.linearDeflection} m');
         [description.addObject(name,
-          body, at, CollisionGeometry.Mesh(mesh.vertices, mesh.indices), 0.0, "surface mesh")];
+          body, at, CollisionGeometry.Mesh(mesh.vertices, mesh.indices), {inflation: 0.0, source: "surface mesh"})];
       case Decomposed(shape, deflection, maxPieces):
         if (decomposer == null) throw 'Part "$name" needs a convex decomposer';
         final mesh = CadCollisionMesh.of(shape.tessellate(deflection), metresPerUnit);
@@ -150,9 +154,7 @@ class CadCollision {
           body,
           at,
           CollisionGeometry.Convex(pieces.pieces[i]),
-          pieces.inflation,
-          "decomposed piece",
-          name)];
+          {inflation: pieces.inflation, source: "decomposed piece", member: name})];
     }
   }
 }

@@ -67,7 +67,7 @@ class JointMotionTests {
       velocity = speed;
       smoothQ = next;
       seconds += dt;
-    }, _ -> [1.0], (_, _, _) -> {}, [1], 0.1, [0.5]);
+    }, _ -> [1.0], (_, _, _) -> {}, [1], {contactScale: 0.1, accelerations: [0.5]});
     smooth.move(target(1, 0), false);
     for (_ in 0...10000) {
       if (smooth.completed()) break;
@@ -82,7 +82,7 @@ class JointMotionTests {
       offlineQ = next;
       offlineSeconds += dt;
       offlineWrites++;
-    }, pose -> [pose.x], (_, _, _) -> {}, [1], 0.1, [0.5]);
+    }, pose -> [pose.x], (_, _, _) -> {}, [1], {contactScale: 0.1, accelerations: [0.5]});
     offline.move(target(1, 0), false);
     offline.update(0.1);
     offline.finishEdge();
@@ -121,7 +121,7 @@ class JointMotionTests {
       edges++;
       a[0] = 999;
       b[0] = 999;
-    }, [1, 1], 0.1, null, (_, _, _) -> path);
+    }, [1, 1], {contactScale: 0.1, route: (_, _, _) -> path});
     routed.move(target(1, 0), false);
     check(edges == 3 && routeWrites == 0, "An entire route must qualify before any prefix plays");
     path[1][0] = 999;
@@ -143,7 +143,10 @@ class JointMotionTests {
       }, _ -> [1.0, 0.0], (a, b, _) -> {
         if (fault == "late-edge" && b[0] == 1) throw "Blocked final edge";
         if (fault == "state-change") state[1] = 0.01;
-      }, [1, 1], 0.1, null, (_, _, _) -> [[0.0, 0.0], [0.0, 1.0], fault == "endpoint" ? [2.0, 0.0] : [1.0, 0.0]]);
+      }, [1, 1], {
+        contactScale: 0.1,
+        route: (_, _, _) -> [[0.0, 0.0], [0.0, 1.0], fault == "endpoint" ? [2.0, 0.0] : [1.0, 0.0]]
+      });
       var failed = false;
       try refusedRoute.move(target(1, 0), false) catch (_:Exception) failed = true;
       check(failed && count == 0,

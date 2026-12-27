@@ -32,14 +32,11 @@ class StreamTests extends MotionKitTestSupport {
     final initial = [for (_ in blueprint.model.joints) 0.0];
     final axisMapping = MotionAxis(blueprint.axes[0], [for (joint in blueprint.model.joints) joint.id]);
     axisMapping.writeLogicalPosition(initial, axisMapping.homePosition);
-    source.recordSnapshot(RobotSnapshot("plan-replay",
-      Int64.ofInt(0),
-      Int64.ofInt(0),
-      initial,
-      [for (_ in initial) 0.0],
-      [for (_ in initial) 0.0],
-      0,
-      0));
+    source.recordSnapshot(RobotSnapshot("plan-replay", Int64.ofInt(0), Int64.ofInt(0), {
+      positions: initial,
+      velocities: [for (_ in initial) 0.0],
+      efforts: [for (_ in initial) 0.0]
+    }, 0, 0));
     final description = RobotDescription("plan-replay",
       blueprint.model.name,
       [for (link in blueprint.model.links) link.name],
@@ -48,12 +45,8 @@ class StreamTests extends MotionKitTestSupport {
       blueprint.model.joints.length,
       [robotkit.core.JointTargetMode.Position],
       robotkit.core.ExecutionCapabilities(true,
-      5,
-      64,
-      4096,
-      true,
-      true,
-      true,
+      {maximumPolynomialDegree: 5, maximumJoints: 64, maximumSegments: 4096},
+      {timedEvents: true, replacementBoundaries: true, holdResume: true},
       trajectorykit.validation.ValidationGuarantee.Unchecked),
       robotkit.core.TimingCapabilities(false, false, trajectorykit.validation.ValidationGuarantee.Unchecked));
     final unsupported = ReplayRobot("plan-replay", source, description);

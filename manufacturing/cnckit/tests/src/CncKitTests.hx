@@ -259,7 +259,12 @@ class CncKitTests {
     check(partialCompiler.warnings.length > 0, "unblendable corner warns");
     check(partialCompiler.warnings[0].contains("G-code line 3"), "blend warning names the corner line");
     check(partial.ops.length == 1, "fallback keeps the combined path");
-    final strictMachine = CncTestRig("work", "x", "y", "z", 0.2, null, 0.0005, 0.02, CncDialect.LinuxCnc, 0.5);
+    final strictMachine = CncTestRig("work", "x", "y", "z", 0.2, {
+      positionTolerance: 0.0005,
+      orientationTolerance: 0.02,
+      dialect: CncDialect.LinuxCnc,
+      maxBlendTurnAngleRadians: 0.5
+    });
     final strictCompiler = CncTestCompiler(strictMachine);
     strictCompiler.compile("G21 G64 P1 F600 G1 X10\nG1 Y10\nM2");
     check(strictCompiler.warnings.length == 1, "machine blend corner limit controls exact stops");
@@ -664,7 +669,7 @@ class CncKitTests {
   }
 
   static function writerRoundTrip():Void {
-    final machine = CncTestRig("work", "x", "y", "z", 0.2, [0.0, 0.0, 0.01]);
+    final machine = CncTestRig("work", "x", "y", "z", 0.2, {initialPosition: [0.0, 0.0, 0.01]});
     machine.controller.setWorkOffset(54, 0.1, 0.0, 0.0);
     machine.controller.setWorkOffset(55, 0.2, 0.0, 0.0);
     machine.toolLibrary.set(Tool(1, 0.0, 0.002));
@@ -697,7 +702,9 @@ class CncKitTests {
       ToolpathOp.Spindle(Off, 0.0, p),
       ToolpathOp.End(p)
     ];
-    final setup = Setup("1", Vec3(0.1, 0, 0), SetupStock(-0.2, 0.2, -0.1, 0.1, 0.0, -0.01, 0.005));
+    final setup = Setup("1", Vec3(0.1, 0, 0), SetupStock({
+      minX: -0.2, maxX: 0.2, minY: -0.1, maxY: 0.1, top: 0.0, bottom: -0.01, safeZ: 0.005
+    }));
     final secondSetup = Setup("2", Vec3(0.2, 0, 0));
     final gcode = CncWriter.write(ToolpathProgram(authored, machine.toolLibrary, [setup, secondSetup]),
       machine.controller);

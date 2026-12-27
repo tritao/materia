@@ -97,11 +97,17 @@ class FreeSpacePlannerTests {
       } {
     final builder = KinematicModelBuilder();
     final root = builder.addBody("root"), link = builder.addBody("link"), tool = builder.addBody("tool");
-    builder.addJoint("turn", JointKind.Revolute, root, link, Transform3.identity(), Transform3.identity(),
-      Vec3(0, 0, 1), -Math.PI, Math.PI);
+    builder.addJoint("turn", JointKind.Revolute, root, link, Transform3.identity(), Transform3.identity(), {
+      axis: Vec3(0, 0, 1),
+      lower: -Math.PI,
+      upper: Math.PI
+    });
     builder.addJoint("tool", movable ? JointKind.Prismatic : JointKind.Fixed, link, tool,
-      Transform3.fromTranslation(0.205, 0, 0), Transform3.identity(), Vec3(1, 0, 0),
-      movable ? -0.02 : 0, movable ? 0.02 : 0);
+      Transform3.fromTranslation(0.205, 0, 0), Transform3.identity(), {
+        axis: Vec3(1, 0, 0),
+        lower: movable ? -0.02 : 0,
+        upper: movable ? 0.02 : 0
+      });
     final model = builder.build(), description = CollisionDescription();
     final bodies = ModelBodies.describe(description, model, "rigid", 0, KinematicState(model), "reference", true);
     final first = description.addObject("first", bodies.bodies[link], Transform3.identity(),
@@ -297,11 +303,11 @@ class FreeSpacePlannerTests {
       limits.acceleration(joint, 2.0);
       limits.jerk(joint, 20.0);
     }
-    final plan = motionkit.trajectory.ExecutionPlan.create(routed, limits, Int64.ofInt(97), start, [0.0, 0.0], [
-      0.0,
-      0.0
-    ],
-      [0.00001, 0.00001], [0.00001, 0.00001], [0.00001, 0.00001]);
+    final plan = motionkit.trajectory.ExecutionPlan.create(routed,
+      limits,
+      Int64.ofInt(97),
+      {positions: start, velocities: [0.0, 0.0], accelerations: [0.0, 0.0]},
+      {position: [0.00001, 0.00001], velocity: [0.00001, 0.00001], acceleration: [0.00001, 0.00001]});
     final copied = motionkit.trajectory.Trajectory.fromSegments(plan.segments());
     check(motionkit.robot.JointPathTiming.certified(scene.space, copied, speed, 16),
       "immutable compiled-plan coefficients retain the complete clearance certificate");
@@ -433,19 +439,13 @@ class FreeSpacePlannerTests {
       base,
       slideX,
       Transform3.identity(),
-      Transform3.identity(),
-      Vec3(1, 0, 0),
-      -1,
-      1);
+      Transform3.identity(), {axis: Vec3(1, 0, 0), lower: -1, upper: 1});
     builder.addJoint("y",
       JointKind.Prismatic,
       slideX,
       slideY,
       Transform3.identity(),
-      Transform3.identity(),
-      Vec3(0, 1, 0),
-      -1,
-      1);
+      Transform3.identity(), {axis: Vec3(0, 1, 0), lower: -1, upper: 1});
     final model = builder.build();
     final description = CollisionDescription();
     final bodies = ModelBodies.describe(description,
@@ -810,12 +810,7 @@ class FreeSpacePlannerTests {
     final clearance = CollisionClearance(arm, description, START, () -> NativeCollisionWorld(), bodies);
     check(clearance.sweep(START, goal) != null, "the direct turn sweeps the torch through the post");
     final compiler = processkit.WeldingPlanRunner.planning(arm,
-      2.0).compiler.withJointPathPlanner(StructuredJointPathPlanner(arm,
-      null,
-      null,
-      clearance,
-      8,
-      false));
+      2.0).compiler.withJointPathPlanner(StructuredJointPathPlanner(arm, null, null, clearance));
     compiler.motionPlanner = planner;
     final compiled = compiler.compile(MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(goal),
       MotionOptions(0, 0, 0, true), Blend.ExactStop)]),

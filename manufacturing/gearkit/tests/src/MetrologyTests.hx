@@ -133,10 +133,11 @@ class MetrologyTests {
     check(internalReport.isoClass == 1, 'internal perfect gear class 1: ${internalReport.warnings}');
     final x = [for (i in 0...201) i / 200.0];
     final endExcess = [for (u in x) u > 0.95 ? 20.0 : 0.0];
-    final excess = GearTrace(0, 0, x, endExcess, 0, 0.1, 0.9, 1);
+    final excess = GearTrace(0, 0, x, endExcess, {cutoff: 0, start: 0.1, end: 0.9, slopeLength: 1});
     near(excess.total, 20, 1e-12, "end excess included outside evaluation window");
     final endRelief = [for (u in x) u > 0.95 ? -20.0 : 0.0];
-    near(GearTrace(0, 0, x, endRelief, 0, 0.1, 0.9, 1).total, 0, 1e-12, "end minus material may be ignored");
+    near(GearTrace(0, 0, x, endRelief, {cutoff: 0, start: 0.1, end: 0.9, slopeLength: 1}).total, 0, 1e-12,
+      "end minus material may be ignored");
     rejects(() -> {
       GearMeasurement.fromRings(source, s, GearInspection(fine, fc));
     }, "wrong GearSpec settings rejected");

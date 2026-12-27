@@ -211,27 +211,29 @@ class PressBrakeHost {
       travelMm,
       machine.ramVelocityMmPerSecond(),
       prior != null && prior.phase == AwaitingExtraction && prior.command == Hold);
-    final image = PressBrakeInput(request.requestStroke,
-      request.requestClampOnly,
-      request.requestOpen,
-      request.programStep,
-      request.clear,
-      request.holding,
-      request.faultReset,
-      request.safetyReady,
-      fingerLeft,
-      fingerRight,
-      configured < 0 ? selected : configured,
-      registered,
-      depthInPosition,
-      withdrawn,
-      atTop,
-      atClamp,
-      atBottom,
-      unloaded,
-      travelMm,
-      step.holdAfterDecompression == true,
-      stationary);
+    final image = PressBrakeInput({
+      requestStroke: request.requestStroke,
+      requestClampOnly: request.requestClampOnly,
+      requestOpen: request.requestOpen,
+      programStep: request.programStep,
+      clear: request.clear,
+      holding: request.holding,
+      faultReset: request.faultReset,
+      safetyReady: request.safetyReady,
+      fingerLeft: fingerLeft,
+      fingerRight: fingerRight,
+      configuredStep: configured < 0 ? selected : configured,
+      axesInPosition: registered,
+      depthStopInPosition: depthInPosition,
+      backgaugeWithdrawn: withdrawn,
+      atTop: atTop,
+      atClamp: atClamp,
+      atBottom: atBottom,
+      decompressed: unloaded,
+      ramPositionMm: travelMm,
+      holdAfterDecompression: step.holdAfterDecompression == true,
+      ramStationary: stationary
+    });
     inputs = image;
     final result = logic.update(image, machine.timestep());
     outputs = result;
@@ -284,19 +286,21 @@ class PressBrakeHost {
     final measured = outputs;
     final ready = machine.runtimeFault() == null;
     if (measured != null) {
-      final faultOutputs = PressBrakeOutputs(Fault,
-        logic.alarm,
-        Hold,
-        false,
-        measured.backgaugeInPosition,
-        measured.atTop,
-        false,
-        measured.atBottom,
-        measured.decompressed,
-        false,
-        measured.ramPositionMm,
-        measured.fingerLeft,
-        measured.fingerRight);
+      final faultOutputs = PressBrakeOutputs({
+        phase: Fault,
+        alarm: logic.alarm,
+        command: Hold,
+        ready: false,
+        backgaugeInPosition: measured.backgaugeInPosition,
+        atTop: measured.atTop,
+        clamping: false,
+        atBottom: measured.atBottom,
+        decompressed: measured.decompressed,
+        retractBackgauge: false,
+        ramPositionMm: measured.ramPositionMm,
+        fingerLeft: measured.fingerLeft,
+        fingerRight: measured.fingerRight
+      });
       outputs = faultOutputs;
       if (ready) publish(faultOutputs);
     }

@@ -1,5 +1,30 @@
 package robotkit.protocol;
 
+/** Optional field initializer for a RobotStateMsg wire message. */
+typedef RobotStateMsgInit = {
+  ?robotId:Int64,
+  ?sequence:Int64,
+  ?sourceTimestampNs:Int64,
+  ?q:Array<Float>,
+  ?dq:Array<Float>,
+  ?effort:Array<Float>,
+  ?mode:Int,
+  ?fault:Int,
+  ?receivedTimestampNs:Int64,
+  ?safety:Int,
+  ?trajectoryQueueDepth:Int,
+  ?trajectoryActive:Bool,
+  ?trajectoryTimeNs:Int64,
+  ?trajectoryDurationNs:Int64,
+  ?trajectoryTag:Int64,
+  ?trajectoryTagTimeNs:Int64,
+  ?sessionState:Int,
+  ?activePlanId:Int64,
+  ?committedUntilNs:Int64,
+  ?queueEndTimeNs:Int64,
+  ?streamSequences:Array<StreamSequenceMsg>
+}
+
 @:wire class RobotStateMsg {
   @:id(1) public var robotId:Int64;
   @:id(2) public var sequence:Int64;
@@ -24,48 +49,28 @@ package robotkit.protocol;
 
   @:id(21) public var streamSequences:Array<StreamSequenceMsg>;
 
-  public function new(?robotId:Int64 = null,
-      ?sequence:Int64 = null,
-      ?sourceTimestampNs:Int64 = null,
-      ?q:Array<Float> = null,
-      ?dq:Array<Float> = null,
-      ?effort:Array<Float> = null,
-      mode:Int = 0,
-      fault:Int = 0,
-      ?receivedTimestampNs:Int64 = null,
-      safety:Int = 0,
-      trajectoryQueueDepth:Int = 0,
-      trajectoryActive:Bool = false,
-      ?trajectoryTimeNs:Int64,
-      ?trajectoryDurationNs:Int64,
-      ?trajectoryTag:Int64,
-      ?trajectoryTagTimeNs:Int64,
-      sessionState:Int = 0,
-      ?activePlanId:Int64,
-      ?committedUntilNs:Int64,
-      ?queueEndTimeNs:Int64,
-      ?streamSequences:Array<StreamSequenceMsg>) {
-    this.streamSequences = streamSequences?.copy() ?? [];
-    this.robotId = robotId ?? std.Int64.ofInt(0);
-    this.sequence = sequence ?? std.Int64.ofInt(0);
-    this.sourceTimestampNs = sourceTimestampNs ?? std.Int64.ofInt(0);
-    this.q = q ?? [];
-    this.dq = dq ?? [];
-    this.effort = effort ?? [];
-    this.mode = mode;
-    this.fault = fault;
-    this.receivedTimestampNs = receivedTimestampNs ?? this.sourceTimestampNs;
-    this.safety = safety;
-    this.trajectoryQueueDepth = trajectoryQueueDepth;
-    this.trajectoryActive = trajectoryActive;
-    this.trajectoryTimeNs = trajectoryTimeNs ?? std.Int64.ofInt(0);
-    this.trajectoryDurationNs = trajectoryDurationNs ?? std.Int64.ofInt(0);
-    this.trajectoryTag = trajectoryTag ?? std.Int64.ofInt(0);
-    this.trajectoryTagTimeNs = trajectoryTagTimeNs ?? std.Int64.ofInt(0);
-    this.sessionState = sessionState;
-    this.activePlanId = activePlanId ?? std.Int64.ofInt(0);
-    this.committedUntilNs = committedUntilNs ?? std.Int64.ofInt(0);
-    this.queueEndTimeNs = queueEndTimeNs ?? std.Int64.ofInt(0);
+  public function new(?init:RobotStateMsgInit) {
+    this.streamSequences = init?.streamSequences?.copy() ?? [];
+    this.robotId = init?.robotId ?? std.Int64.ofInt(0);
+    this.sequence = init?.sequence ?? std.Int64.ofInt(0);
+    this.sourceTimestampNs = init?.sourceTimestampNs ?? std.Int64.ofInt(0);
+    this.q = init?.q ?? [];
+    this.dq = init?.dq ?? [];
+    this.effort = init?.effort ?? [];
+    this.mode = init?.mode ?? 0;
+    this.fault = init?.fault ?? 0;
+    this.receivedTimestampNs = init?.receivedTimestampNs ?? this.sourceTimestampNs;
+    this.safety = init?.safety ?? 0;
+    this.trajectoryQueueDepth = init?.trajectoryQueueDepth ?? 0;
+    this.trajectoryActive = init?.trajectoryActive ?? false;
+    this.trajectoryTimeNs = init?.trajectoryTimeNs ?? std.Int64.ofInt(0);
+    this.trajectoryDurationNs = init?.trajectoryDurationNs ?? std.Int64.ofInt(0);
+    this.trajectoryTag = init?.trajectoryTag ?? std.Int64.ofInt(0);
+    this.trajectoryTagTimeNs = init?.trajectoryTagTimeNs ?? std.Int64.ofInt(0);
+    this.sessionState = init?.sessionState ?? 0;
+    this.activePlanId = init?.activePlanId ?? std.Int64.ofInt(0);
+    this.committedUntilNs = init?.committedUntilNs ?? std.Int64.ofInt(0);
+    this.queueEndTimeNs = init?.queueEndTimeNs ?? std.Int64.ofInt(0);
   }
 
 }

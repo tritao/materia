@@ -11,6 +11,36 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 typedef GantryBox = {min:Array<Float>, max:Array<Float>};
 
+/** Belt clamp point, local frame axes and belt width (mm) for clamp support brackets. */
+typedef GantryClampTarget = {
+  point:Array<Float>,
+  direction:Array<Float>,
+  transverse:Array<Float>,
+  normal:Array<Float>,
+  beltWidth:Float
+}
+
+/** Target point, footprint radii, height and base Z (mm) for a drive support bracket. */
+typedef GantrySupportTarget = {
+  point:Array<Float>,
+  radiusX:Float,
+  radiusY:Float,
+  height:Float,
+  z:Float
+}
+
+private typedef CornerContact = {
+  final host:GantryBox;
+  final target:GantryBox;
+  final gaps:Array<Int>;
+}
+
+private typedef MotorMountTarget = {
+  final face:AssemblyFrame;
+  final motor:MachineComponent;
+  final clearanceDiameter:Null<Float>;
+}
+
 /** Component envelope bounds and motor/clamp support bracket builders for `Gantry`. */
 class GantrySupports {
   public static function mountMotor(gantry:Gantry,
@@ -125,13 +155,10 @@ class GantrySupports {
       gantry.attach(id,
         GantryMotorSupport(gantry.drawing(id),
         id,
-        max[0] - min[0],
-        max[1] - min[1],
-        hi - lo,
+        {width: max[0] - min[0], depth: max[1] - min[1], height: hi - lo},
         motor,
         AssemblyFrames.compose(AssemblyFrames.inverse(pose), face),
-        sections,
-        clearanceDiameter),
+        {sections: sections, clearanceDiameter: clearanceDiameter}),
         pose,
         parent);
       return id;
@@ -152,13 +179,10 @@ class GantrySupports {
       gantry.attach(id,
         GantryMotorSupport(gantry.drawing(id),
         id,
-        width,
-        depth,
-        height,
+        {width: width, depth: depth, height: height},
         motor,
         AssemblyFrames.compose(AssemblyFrames.inverse(pose), face),
-        sections,
-        clearanceDiameter),
+        {sections: sections, clearanceDiameter: clearanceDiameter}),
         pose,
         parent);
       return id;
@@ -172,8 +196,8 @@ class GantrySupports {
     }
     if (gaps.length == 0) return parent;
     if (gaps.length == 2) {
-      return supportMotorCorner(gantry, id, parent, host, target, face, motor, gaps,
-        clearanceDiameter);
+      return supportMotorCorner(gantry, id, parent, {host: host, target: target, gaps: gaps},
+        {face: face, motor: motor, clearanceDiameter: clearanceDiameter});
     }
     if (gaps.length > 2) throw "A gantry motor bracket needs a common supporting plane";
     final gapAxis = gaps[0];
@@ -195,13 +219,10 @@ class GantrySupports {
     gantry.attach(id,
       GantryMotorSupport(gantry.drawing(id),
       id,
-      max[0] - min[0],
-      max[1] - min[1],
-      max[2] - min[2],
+      {width: max[0] - min[0], depth: max[1] - min[1], height: max[2] - min[2]},
       motor,
       AssemblyFrames.compose(AssemblyFrames.inverse(pose), face),
-      null,
-      clearanceDiameter),
+      {clearanceDiameter: clearanceDiameter}),
       pose,
       parent);
     return id;
@@ -210,12 +231,11 @@ class GantrySupports {
   static function supportMotorCorner(gantry:Gantry,
       id:String,
       parent:String,
-      host:GantryBox,
-      target:GantryBox,
-      face:AssemblyFrame,
-      motor:MachineComponent,
-      gaps:Array<Int>,
-      ?clearanceDiameter:Float):String {
+      contact:CornerContact,
+      mount:MotorMountTarget):String {
+    final host = contact.host;
+    final target = contact.target;
+    final gaps = contact.gaps;
     final a = gaps[0];
     final b = gaps[1];
     final c = 3 - a - b;
@@ -260,13 +280,10 @@ class GantrySupports {
     gantry.attach(id,
       GantryMotorSupport(gantry.drawing(id),
       id,
-      max[0] - min[0],
-      max[1] - min[1],
-      max[2] - min[2],
-      motor,
-      AssemblyFrames.compose(AssemblyFrames.inverse(pose), face),
-      sections,
-      clearanceDiameter),
+      {width: max[0] - min[0], depth: max[1] - min[1], height: max[2] - min[2]},
+      mount.motor,
+      AssemblyFrames.compose(AssemblyFrames.inverse(pose), mount.face),
+      {sections: sections, clearanceDiameter: mount.clearanceDiameter}),
       pose,
       parent);
     return id;
@@ -275,28 +292,35 @@ class GantrySupports {
   public static function supportClamp(gantry:Gantry,
       id:String,
       parent:String,
-      point:Array<Float>,
-      direction:Array<Float>,
-      transverse:Array<Float>,
-      normal:Array<Float>,
-      beltWidth:Float):String {
-    final halfNormal = (beltWidth + 4) / 2;
+      clamp:GantryClampTarget):String {
+    final point = clamp.point;
+    final direction = clamp.direction;
+    final transverse = clamp.transverse;
+    final normal = clamp.normal;
+    final halfNormal = (clamp.beltWidth + 4) / 2;
     final radiusX = Math.abs(direction[0]) * 10 + Math.abs(transverse[0]) * 6 + Math.abs(normal[0]) * halfNormal;
     final radiusY = Math.abs(direction[1]) * 10 + Math.abs(transverse[1]) * 6 + Math.abs(normal[1]) * halfNormal;
     final pose = gantry.zeroPose(parent);
     final height = direction[2] == 0 ? 4.0 : 20.0;
     final z = direction[2] == 0 ? pose.z : point[2] - height / 2;
-    return supportBox(gantry, id, parent, point, radiusX, radiusY, height, z);
+    return supportBox(gantry, id, parent, {
+      point: point,
+      radiusX: radiusX,
+      radiusY: radiusY,
+      height: height,
+      z: z
+    });
   }
 
   public static function supportBox(gantry:Gantry,
       id:String,
       parent:String,
-      point:Array<Float>,
-      radiusX:Float,
-      radiusY:Float,
-      height:Float,
-      z:Float):String {
+      target:GantrySupportTarget):String {
+    final point = target.point;
+    final radiusX = target.radiusX;
+    final radiusY = target.radiusY;
+    final height = target.height;
+    final z = target.z;
     final carrier = gantry.component(parent) as? GantryPlate
       ?? throw Exception('Expected GantryPlate for "$parent"');
     final pose = gantry.zeroPose(parent);

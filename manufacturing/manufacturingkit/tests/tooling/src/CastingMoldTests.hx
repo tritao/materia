@@ -55,6 +55,31 @@ import materia.tooling.casting.MoldCores;
 import materia.tooling.casting.MoldRegions.MoldVolumeRecords;
 import materia.tooling.casting.ReplicationJig;
 
+private typedef InsertPatch = {
+  var ?id:String;
+  var ?body:InsertBody;
+  var ?holes:Array<InsertHole>;
+  var ?origin:InsertOrigin;
+  var ?interfaces:Array<InterfaceRequirement>;
+  var ?pose:AssemblyFrame;
+  var ?role:InsertRole;
+  var ?finish:InsertFinish;
+}
+
+private typedef HolePatch = {
+  var ?id:String;
+  var ?frame:AssemblyFrame;
+  var ?diameter:Float;
+  var ?depth:Float;
+  var ?extent:HoleExtent;
+  var ?thread:InsertThread;
+  var ?tapDrill:Float;
+  var ?threadDepth:Float;
+  var ?clearanceDiameter:Float;
+  var ?counterbore:InsertCounterbore;
+  var ?limits:InsertHoleLimits;
+}
+
 class CastingMoldTests {
   static var assertions = 0;
 
@@ -202,26 +227,19 @@ class CastingMoldTests {
       };
 
   static function withInsert(ins:CastingToolingInsert,
-      ?id:String,
-      ?body:InsertBody,
-      ?holes:Array<InsertHole>,
-      ?origin:InsertOrigin,
-      ?interfaces:Array<InterfaceRequirement>,
-      ?pose:AssemblyFrame,
-      ?role:InsertRole,
-      ?finish:InsertFinish):CastingToolingInsert return {
-        id: id ?? ins.id,
-        body: body ?? ins.body,
-        holes: holes ?? ins.holes,
-        origin: origin ?? ins.origin,
+      patch:InsertPatch):CastingToolingInsert return {
+        id: patch.id ?? ins.id,
+        body: patch.body ?? ins.body,
+        holes: patch.holes ?? ins.holes,
+        origin: patch.origin ?? ins.origin,
         anchorage: ins.anchorage,
-        interfaces: interfaces ?? ins.interfaces,
+        interfaces: patch.interfaces ?? ins.interfaces,
         material: ins.material,
-        pose: pose ?? ins.pose,
-        role: role ?? ins.role,
+        pose: patch.pose ?? ins.pose,
+        role: patch.role ?? ins.role,
         label: ins.label,
         positionTolerance: ins.positionTolerance,
-        finish: finish ?? ins.finish
+        finish: patch.finish ?? ins.finish
       };
 
   static function withHoleLimits(l:InsertHoleLimits,
@@ -235,29 +253,19 @@ class CastingMoldTests {
       };
 
   static function withHole(h:InsertHole,
-      ?id:String,
-      ?frame:AssemblyFrame,
-      ?diameter:Float,
-      ?depth:Float,
-      ?extent:HoleExtent,
-      ?thread:InsertThread,
-      ?tapDrill:Float,
-      ?threadDepth:Float,
-      ?clearanceDiameter:Float,
-      ?counterbore:InsertCounterbore,
-      ?limits:InsertHoleLimits):InsertHole return {
-        id: id ?? h.id,
-        frame: frame ?? h.frame,
-        diameter: diameter ?? h.diameter,
-        depth: depth ?? h.depth,
-        extent: extent ?? h.extent,
-        thread: thread ?? h.thread,
-        tapDrill: tapDrill ?? h.tapDrill,
-        threadDepth: threadDepth ?? h.threadDepth,
-        clearanceDiameter: clearanceDiameter ?? h.clearanceDiameter,
-        counterbore: counterbore ?? h.counterbore,
+      patch:HolePatch):InsertHole return {
+        id: patch.id ?? h.id,
+        frame: patch.frame ?? h.frame,
+        diameter: patch.diameter ?? h.diameter,
+        depth: patch.depth ?? h.depth,
+        extent: patch.extent ?? h.extent,
+        thread: patch.thread ?? h.thread,
+        tapDrill: patch.tapDrill ?? h.tapDrill,
+        threadDepth: patch.threadDepth ?? h.threadDepth,
+        clearanceDiameter: patch.clearanceDiameter ?? h.clearanceDiameter,
+        counterbore: patch.counterbore ?? h.counterbore,
         relief: h.relief,
-        limits: limits ?? h.limits
+        limits: patch.limits ?? h.limits
       };
 
   static function withManufacturing(m:InsertManufacturing,
@@ -524,13 +532,9 @@ class CastingMoldTests {
     var d = withRecipe(ToolingTests.fixture(), 2);
     var insert = d.input.inserts[0];
     var hole = insert.holes[0];
-    hole = withHole(hole,
-      null,
-      null,
-      8.5,
-      null,
-      null,
-      {
+    hole = withHole(hole, {
+      diameter: 8.5,
+      thread: {
         designation: "M10",
         majorDiameter: 10,
         pitch: 1.5,
@@ -540,11 +544,11 @@ class CastingMoldTests {
         toleranceClass: "6H",
         profile: Metric
       },
-      8.5,
-      hole.depth,
-      11,
-      null,
-      withHoleLimits(hole.limits, {minEngagement: 13, minTipGap: 1.5}));
+      tapDrill: 8.5,
+      threadDepth: hole.depth,
+      clearanceDiameter: 11,
+      limits: withHoleLimits(hole.limits, {minEngagement: 13, minTipGap: 1.5})
+    });
     insert.holes[0] = hole;
     var manufacturing = switch insert.origin {
       case Fabricated(plan):
@@ -573,7 +577,7 @@ class CastingMoldTests {
         requiredMarginMm: Known(0.01)
       }
     }]);
-    insert = withInsert(insert, null, null, null, Fabricated(manufacturing));
+    insert = withInsert(insert, {origin: Fabricated(manufacturing)});
     d.input.inserts[0] = insert;
     d = withRefreshedFingerprint(d);
     final p = CastingMoldPlanner.plan(d, options(d));
@@ -587,19 +591,19 @@ class CastingMoldTests {
       holeId: hole.id,
       route: InsertHoleRoute.TransferAfterCasting
     }]);
-    insert = withInsert(insert, null, null, null, Fabricated(manufacturing));
+    insert = withInsert(insert, {origin: Fabricated(manufacturing)});
     d.input.inserts[0] = insert;
     d = withRefreshedFingerprint(d);
     final resolved = CastingMoldPlanner.plan(d, options(d));
     check(!resolved.changeRequests.any(request -> request.kind == DesignChangeKind.MountingHoleRoute),
       "source permission and closed transfer budget clear the mounting-route request on replan");
-    hole = withHole(hole, null, null, null, 17.5, Blind, null, null, 15.5);
+    hole = withHole(hole, {depth: 17.5, extent: Blind, threadDepth: 15.5});
     insert.holes[0] = hole;
     manufacturing.mountingRequirements[0] = withMountRequirement(manufacturing.mountingRequirements[0],
       [InsertHoleRoute.BeforeCasting],
       withBudget(manufacturing.mountingRequirements[0].budget, Unresolved("machiningErrorMm")));
     manufacturing = withManufacturing(manufacturing, []);
-    insert = withInsert(insert, null, null, null, Fabricated(manufacturing));
+    insert = withInsert(insert, {origin: Fabricated(manufacturing)});
     d.input.inserts[0] = insert;
     final insertPose = F.fromRotationMatrix(0, 0, 20, [1, 0, 0, 0, -1, 0, 0, 0, -1]);
     final pending = materia.tooling.casting.InsertFixturePlanner.missingFixing(insert,
@@ -617,13 +621,11 @@ class CastingMoldTests {
     var d = withRecipe(ToolingTests.fixture(), 2, null, withLimits(ToolingTests.fixture().recipe.designReview, 1));
     var insert = d.input.inserts[0];
     var hole = insert.holes[0];
-    hole = withHole(hole,
-      null,
-      null,
-      5,
-      12,
-      Blind,
-      {
+    hole = withHole(hole, {
+      diameter: 5,
+      depth: 12,
+      extent: Blind,
+      thread: {
         designation: "M6",
         majorDiameter: 6,
         pitch: 1,
@@ -633,13 +635,13 @@ class CastingMoldTests {
         toleranceClass: "6H",
         profile: Metric
       },
-      5,
-      10,
-      6.6,
-      null,
-      withHoleLimits(hole.limits, {minEngagement: 7.8, minTipGap: 1}));
+      tapDrill: 5,
+      threadDepth: 10,
+      clearanceDiameter: 6.6,
+      limits: withHoleLimits(hole.limits, {minEngagement: 7.8, minTipGap: 1})
+    });
     insert.holes[0] = hole;
-    insert = withInsert(insert, null, null, null, null, null, null, InsertRole.LiftingMount);
+    insert = withInsert(insert, {role: InsertRole.LiftingMount});
     d.input.inserts[0] = insert;
     d = withRefreshedFingerprint(withInput(d, null, null, [{id: "lift", insertId: insert.id, holeId: hole.id}]));
     final p = CastingMoldPlanner.plan(d, options(d));
@@ -653,13 +655,13 @@ class CastingMoldTests {
       "the source-only lifting rule passes with the actual declared source ID");
     var twin = ToolingCodec.copy(d);
     final plate = twin.input.inserts[0];
-    final first = withHole(plate.holes[0], null, withFrame(plate.holes[0].frame, -10));
+    final first = withHole(plate.holes[0], {frame: withFrame(plate.holes[0].frame, -10)});
     plate.holes[0] = first;
     final second = withHole(InsertHoleCodec.snapshot(materia.project.CanonicalJson.toJsonValue([first]))[0],
-      "second-lift", withFrame(first.frame, 10));
+      {id: "second-lift", frame: withFrame(first.frame, 10)});
     plate.holes.push(second);
     final fixture = withHole(InsertHoleCodec.snapshot(materia.project.CanonicalJson.toJsonValue([first]))[0],
-      "fixture-only", withFrame(first.frame, 0, 10));
+      {id: "fixture-only", frame: withFrame(first.frame, 0, 10)});
     plate.holes.push(fixture);
     var routes = switch plate.origin {
       case Fabricated(plan):
@@ -670,7 +672,7 @@ class CastingMoldTests {
     routes = withManufacturing(routes, [for (plateHole in plate.holes) {
       holeId: plateHole.id, route: InsertHoleRoute.BeforeCasting
     }]);
-    twin.input.inserts[0] = withInsert(plate, null, null, null, Fabricated(routes));
+    twin.input.inserts[0] = withInsert(plate, {origin: Fabricated(routes)});
     twin = withRecipe(withInput(twin, null, null, [
       {id: "lift-a", insertId: plate.id, holeId: first.id},
       {id: "lift-b", insertId: plate.id, holeId: second.id}
@@ -702,7 +704,7 @@ class CastingMoldTests {
       holeId: hole.id,
       route: InsertHoleRoute.TransferAfterCasting
     }]);
-    insert = withInsert(insert, null, null, null, Fabricated(manufacturing));
+    insert = withInsert(insert, {origin: Fabricated(manufacturing)});
     d.input.inserts[0] = insert;
     d = withRefreshedFingerprint(d);
     check(CastingMoldPlanner.plan(d, options(d)).changeRequests.count(change -> change.kind == LiftingPoints)
@@ -712,7 +714,7 @@ class CastingMoldTests {
       holeId: hole.id,
       route: InsertHoleRoute.BeforeCasting
     }]);
-    insert = withInsert(insert, null, null, null, Fabricated(manufacturing), null, null, InsertRole.GuideSeat);
+    insert = withInsert(insert, {origin: Fabricated(manufacturing), role: InsertRole.GuideSeat});
     d.input.inserts[0] = insert;
     d = withRefreshedFingerprint(withInput(d, null, null, []));
     final missing = CastingMoldPlanner.plan(d, options(d));
@@ -727,22 +729,20 @@ class CastingMoldTests {
 
   static function straddlingDatum():Void {
     var d = withRecipe(ToolingTests.fixture(), 2);
-    final extra = withInsert(ToolingCodec.copy(d).input.inserts[0],
-      "raised-seat",
-      null,
-      null,
-      null,
-      null,
-      F.translation(-70, 0, 79));
+    final extra = withInsert(ToolingCodec.copy(d).input.inserts[0], {
+      id: "raised-seat",
+      pose: F.translation(-70, 0, 79)
+    });
     d.input.features.push(materia.casting.CastingPatterns.box("raised-seat-access",
       InterfaceRecess,
       [materia.casting.CastingPatterns.face("body.z-max")],
       50,
       45,
-      1,
-      -70,
-      0,
-      99));
+      1, {
+        x: -70,
+        y: 0,
+        z: 99
+      }));
     d.input.inserts.push(extra);
     d.input.features.push({
       id: "insert-raised-seat",
@@ -784,15 +784,14 @@ class CastingMoldTests {
   static function offCentreFixingPost():Void {
     var d = withRecipe(ToolingTests.fixture(), 2);
     var insert = d.input.inserts[0];
-    final bore = withHole(TestInsertHoles.through(20, 20)[0], "service-bore");
+    final bore = withHole(TestInsertHoles.through(20, 20)[0], {id: "service-bore"});
     final rawFixing = TestInsertHoles.through(5, 20)[0];
-    final fixing = withHole(rawFixing,
-      "fixture",
-      withFrame(rawFixing.frame, 35),
-      null,
-      12,
-      Blind,
-      {
+    final fixing = withHole(rawFixing, {
+      id: "fixture",
+      frame: withFrame(rawFixing.frame, 35),
+      depth: 12,
+      extent: Blind,
+      thread: {
         designation: "M6",
         majorDiameter: 6,
         pitch: 1,
@@ -802,18 +801,16 @@ class CastingMoldTests {
         toleranceClass: "6H",
         profile: Metric
       },
-      5,
-      10,
-      6.6,
-      null,
-      withHoleLimits(rawFixing.limits, {minEngagement: 7.8, minTipGap: 1}));
-    insert = withInsert(insert,
-      null,
-      Primitive(Box(100, 80, 20)),
-      [bore, fixing],
-      null,
-      null,
-      F.fromRotationMatrix(0, 0, 60, [1, 0, 0, 0, -1, 0, 0, 0, -1]));
+      tapDrill: 5,
+      threadDepth: 10,
+      clearanceDiameter: 6.6,
+      limits: withHoleLimits(rawFixing.limits, {minEngagement: 7.8, minTipGap: 1})
+    });
+    insert = withInsert(insert, {
+      body: Primitive(Box(100, 80, 20)),
+      holes: [bore, fixing],
+      pose: F.fromRotationMatrix(0, 0, 60, [1, 0, 0, 0, -1, 0, 0, 0, -1])
+    });
     TestInsertHoles.beforeCasting(insert);
     d.input.inserts[0] = insert;
     d = withInput(d, [
@@ -852,10 +849,7 @@ class CastingMoldTests {
       [materia.casting.CastingPatterns.face("body.z-min")],
       100,
       100,
-      60,
-      0,
-      0,
-      0)],
+      60)],
       []), null, F.identity());
     final post = {x: -10.0, y: -10.0, z: 0.0, width: 20.0, depth: 20.0, height: 60.0};
     final strategies:Array<materia.tooling.casting.CastingStrategies.ResolvedFeatureStrategy> = [{
@@ -893,8 +887,7 @@ class CastingMoldTests {
     // An intentional recessed seat exercises a real datum support. Proud raw
     // steel now rests directly in a bed rebate, with no backing slivers.
     d = ToolingCodec.copy(d);
-    final recessed = withInsert(d.input.inserts[0], null, null, null, null, null,
-      withFrame(d.input.inserts[0].pose, null, null, 76));
+    final recessed = withInsert(d.input.inserts[0], {pose: withFrame(d.input.inserts[0].pose, null, null, 76)});
     d.input.inserts[0] = recessed;
     for (i in 0...d.input.features.length) {
       if (d.input.features[i].owner == recessed.id) {
@@ -911,10 +904,11 @@ class CastingMoldTests {
       [materia.casting.CastingPatterns.face("body.z-max"), materia.casting.CastingPatterns.face("body.x-max")],
       40,
       30,
-      4,
-      80,
-      0,
-      96));
+      4, {
+        x: 80,
+        y: 0,
+        z: 96
+      }));
     d = withRefreshedFingerprint(d);
     var late = ToolingCodec.copy(d);
     final lateOrigin:InsertOrigin = switch late.input.inserts[0].origin {
@@ -925,7 +919,7 @@ class CastingMoldTests {
       case Catalogue(_):
         throw "Fabricated fixture expected";
     };
-    late.input.inserts[0] = withInsert(late.input.inserts[0], null, null, null, lateOrigin);
+    late.input.inserts[0] = withInsert(late.input.inserts[0], {origin: lateOrigin});
     late = withRefreshedFingerprint(late);
     final earlyPlan = CastingMoldPlanner.plan(d, options(d));
     final latePlan = CastingMoldPlanner.plan(late, options(late));
@@ -960,36 +954,30 @@ class CastingMoldTests {
       minClearance: 0.6,
       overrides: []
     };
-    threads[0] = withHole(threads[0],
-      null,
-      withFrame(threads[0].frame, null, -5),
-      null,
-      null,
-      null,
-      threadSpec,
-      5,
-      threads[0].depth,
-      6.6,
-      null,
-      threadLimits);
-    final second = withHole(InsertHoleCodec.snapshot(materia.project.CanonicalJson.toJsonValue(threads))[0], "second",
-      withFrame(threads[0].frame, null, 5));
+    threads[0] = withHole(threads[0], {
+      frame: withFrame(threads[0].frame, null, -5),
+      thread: threadSpec,
+      tapDrill: 5,
+      threadDepth: threads[0].depth,
+      clearanceDiameter: 6.6,
+      limits: threadLimits
+    });
+    final second = withHole(InsertHoleCodec.snapshot(materia.project.CanonicalJson.toJsonValue(threads))[0],
+      {id: "second", frame: withFrame(threads[0].frame, null, 5)});
     threads.push(second);
     final rawUnused = TestInsertHoles.through(3, InsertBodies.height(sourceThreads.input.inserts[0].body))[0];
-    final unused = withHole(rawUnused,
-      "unused",
-      F.translation(10, 0, 0),
-      5,
-      null,
-      null,
-      threadSpec,
-      5,
-      rawUnused.depth,
-      6.6,
-      null,
-      threadLimits);
+    final unused = withHole(rawUnused, {
+      id: "unused",
+      frame: F.translation(10, 0, 0),
+      diameter: 5,
+      thread: threadSpec,
+      tapDrill: 5,
+      threadDepth: rawUnused.depth,
+      clearanceDiameter: 6.6,
+      limits: threadLimits
+    });
     threads.push(unused);
-    sourceThreads.input.inserts[0] = withInsert(sourceThreads.input.inserts[0], null, null, threads);
+    sourceThreads.input.inserts[0] = withInsert(sourceThreads.input.inserts[0], {holes: threads});
     TestInsertHoles.beforeCasting(sourceThreads.input.inserts[0]);
     sourceThreads = withRefreshedFingerprint(sourceThreads);
     var fixed = CastingMoldPlanner.plan(sourceThreads, options(sourceThreads));
@@ -997,15 +985,12 @@ class CastingMoldTests {
     var offsetThread = ToolingCodec.copy(sourceThreads);
     var offsetInsert = offsetThread.input.inserts[0];
     final offsetHole = withHole(InsertHoleCodec.snapshot(materia.project.CanonicalJson.toJsonValue(threads))[0],
-      null,
-      withFrame(threads[0].frame, 17.5, 0));
-    offsetInsert = withInsert(offsetInsert,
-      null,
-      materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Box(71, 45, 20)),
-      [offsetHole],
-      null,
-      null,
-      F.translation(65, 0, 76));
+      {frame: withFrame(threads[0].frame, 17.5, 0)});
+    offsetInsert = withInsert(offsetInsert, {
+      body: materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Box(71, 45, 20)),
+      holes: [offsetHole],
+      pose: F.translation(65, 0, 76)
+    });
     TestInsertHoles.beforeCasting(offsetInsert);
     offsetThread.input.inserts[0] = offsetInsert;
     for (i in 0...offsetThread.input.features.length) {
@@ -1094,7 +1079,7 @@ class CastingMoldTests {
     for (i in 0...needsCap.input.inserts[0].holes.length) {
       if (needsCap.input.inserts[0].holes[i].id == "unused") {
         needsCap.input.inserts[0].holes[i] = withHole(needsCap.input.inserts[0].holes[i],
-          null, null, null, null, null, null, null, null, null, {diameter: 8, depth: 2});
+          {counterbore: {diameter: 8, depth: 2}});
         break;
       }
     }
@@ -1359,7 +1344,7 @@ class CastingMoldTests {
       "zero draft emits a physical-release request");
     var overlap = ToolingCodec.copy(d);
     overlap.input.inserts[0] = withInsert(overlap.input.inserts[0],
-      null, null, null, null, null, withFrame(overlap.input.inserts[0].pose, 30, null, 40));
+      {pose: withFrame(overlap.input.inserts[0].pose, 30, null, 40)});
     for (i in 0...overlap.input.features.length) {
       if (overlap.input.features[i].kind == "insert-recess") {
         final ovFeature = overlap.input.features[i];
@@ -1445,7 +1430,7 @@ class CastingMoldTests {
     rejects(() -> ToolingCodec.canonical(MoldVolumeRecords.record(volume)), "overlapping mold box pieces rejected");
     var machiningSource = ToolingCodec.copy(d);
     machiningSource.input.inserts[0] = withInsert(machiningSource.input.inserts[0],
-      null, null, null, null, null, null, null, InsertFinish.MachinedAfterCasting);
+      {finish: InsertFinish.MachinedAfterCasting});
     machiningSource = withRefreshedFingerprint(machiningSource);
     final machining = options(machiningSource);
     check(CastingMoldPlanner.plan(machiningSource,
@@ -1461,21 +1446,24 @@ class CastingMoldTests {
     var stockSource = ToolingCodec.copy(d);
     var stockInsert = stockSource.input.inserts[0];
     final stockHole = stockInsert.holes[0];
-    stockInsert.holes[0] = withHole(stockHole, null, withFrame(stockHole.frame, null, null, 19), null, 19);
-    stockInsert = withInsert(stockInsert, null, null, null, null, [{
-      id: "finished-top",
-      geometry: materia.casting.InterfaceRequirement.PrecisionGeometry.Plane(materia.assembly.AssemblyFrames
-        .translation(0,
-        0,
-        19)),
-      route: materia.casting.InterfaceRequirement.InterfaceRoute.Ground,
-      allowanceMm: 1,
-      finishingProcessErrorMm: materia.casting.CastingInput.Unresolved("Finishing process error allocation"),
-      permittedFinishes: [materia.casting.InterfaceRequirement.InterfaceFinish.Ground],
-      positionToleranceMm: 0.01,
-      datumReference: "primary",
-      relationshipIds: []
-    }], null, null, InsertFinish.GroundAfterCasting);
+    stockInsert.holes[0] = withHole(stockHole, {frame: withFrame(stockHole.frame, null, null, 19), depth: 19});
+    stockInsert = withInsert(stockInsert, {
+      interfaces: [{
+        id: "finished-top",
+        geometry: materia.casting.InterfaceRequirement.PrecisionGeometry.Plane(materia.assembly.AssemblyFrames
+          .translation(0,
+          0,
+          19)),
+        route: materia.casting.InterfaceRequirement.InterfaceRoute.Ground,
+        allowanceMm: 1,
+        finishingProcessErrorMm: materia.casting.CastingInput.Unresolved("Finishing process error allocation"),
+        permittedFinishes: [materia.casting.InterfaceRequirement.InterfaceFinish.Ground],
+        positionToleranceMm: 0.01,
+        datumReference: "primary",
+        relationshipIds: []
+      }],
+      finish: InsertFinish.GroundAfterCasting
+    });
     stockSource.input.inserts[0] = stockInsert;
     stockSource = withRefreshedFingerprint(stockSource);
     final stockOptions = options(stockSource);
@@ -1486,7 +1474,7 @@ class CastingMoldTests {
       "source finishing layer clears the allowance request");
     stockInsert.interfaces[0] = withInterfaceAllowance(stockInsert.interfaces[0], 2);
     stockInsert.holes[0] = withHole(stockInsert.holes[0],
-      null, withFrame(stockInsert.holes[0].frame, null, null, 20), null, 20);
+      {frame: withFrame(stockInsert.holes[0].frame, null, null, 20), depth: 20});
     stockSource = withRefreshedFingerprint(stockSource);
     final badStock = CastingMoldPlanner.plan(stockSource, stockOptions);
     check(badStock.validation.count(v -> v.rule == stockRule && v.status == Fail) == 1
@@ -1501,7 +1489,7 @@ class CastingMoldTests {
       case Catalogue(_):
         throw "Fabricated source expected";
     };
-    stockSource.input.inserts[0] = withInsert(stockSource.input.inserts[0], null, null, null, stockOrigin);
+    stockSource.input.inserts[0] = withInsert(stockSource.input.inserts[0], {origin: stockOrigin});
     stockSource = withRefreshedFingerprint(stockSource);
     final manufacturingReview = CastingMoldPlanner.assess(stockSource, stockOptions);
     check(manufacturingReview.plan != null && manufacturingReview.validation.count(v -> v.rule
@@ -1513,7 +1501,7 @@ class CastingMoldTests {
       "manufacturing work is not turned into a casting geometry change request");
     var finishing = ToolingCodec.copy(d);
     finishing.input.inserts[0] = withInsert(finishing.input.inserts[0],
-      null, null, null, null, null, null, null, InsertFinish.ReplicatedAfterCasting);
+      {finish: InsertFinish.ReplicatedAfterCasting});
     finishing = withRefreshedFingerprint(finishing);
     final sourceReplication = CastingMoldPlanner.plan(finishing, options(finishing));
     check(sourceReplication.validation.count(check -> check.rule
@@ -1533,12 +1521,10 @@ class CastingMoldTests {
   static function replicationReservation(document:ToolingDocument):Void {
     final d = ToolingCodec.copy(document);
     var insert = d.input.inserts[0];
-    insert = withInsert(insert,
-      null,
-      materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Box(40, 30, 14)),
-      [],
-      null,
-      [{
+    insert = withInsert(insert, {
+      body: materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Box(40, 30, 14)),
+      holes: [],
+      interfaces: [{
         id: "replication-face",
         geometry: materia.casting.InterfaceRequirement.PrecisionGeometry.Plane(F.translation(0, 0, 15)),
         route: materia.casting.InterfaceRequirement.InterfaceRoute.Replicated,
@@ -1549,9 +1535,9 @@ class CastingMoldTests {
         datumReference: "primary",
         relationshipIds: []
       }],
-      F.translation(80, 0, 85),
-      null,
-      InsertFinish.ReplicatedAfterCasting);
+      pose: F.translation(80, 0, 85),
+      finish: InsertFinish.ReplicatedAfterCasting
+    });
     TestInsertHoles.beforeCasting(insert);
     d.input.inserts[0] = insert;
     var recessIndex = -1;
@@ -1585,13 +1571,12 @@ class CastingMoldTests {
     d.input.features.push(gap);
     final reserved = materia.tooling.casting.InterfaceQualification.finishingStock(d.input, insert);
     check(reserved.status == Pass, "explicit source gap clears the nominal allowance decision");
-    final obstruction = withInsert(ToolingCodec.copy(document).input.inserts[0],
-      "gap-obstruction",
-      materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Box(2, 2, 1)),
-      [],
-      null,
-      null,
-      F.translation(80, 0, 99));
+    final obstruction = withInsert(ToolingCodec.copy(document).input.inserts[0], {
+      id: "gap-obstruction",
+      body: materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Box(2, 2, 1)),
+      holes: [],
+      pose: F.translation(80, 0, 99)
+    });
     TestInsertHoles.beforeCasting(obstruction);
     d.input.inserts.push(obstruction);
     final blocked = materia.tooling.casting.InterfaceQualification.finishingStock(d.input, insert);

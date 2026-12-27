@@ -731,7 +731,7 @@ class ArchitectureSession implements WorkbenchDocumentOwner implements Observabl
     final bottom = y.min(stroke.startY);
     final level = plan.levels[floorIndex];
     return archkit.Authoring.room(plan, level.id, left, bottom, x.max(stroke.startX) - left,
-      y.max(stroke.startY) - bottom, roomPreset.nameOn(level), roomPreset.use);
+      y.max(stroke.startY) - bottom, {label: roomPreset.nameOn(level), use: roomPreset.use});
   }
   public final beamWidthInput = SizeInput("250");
   public var beamWidth:String {

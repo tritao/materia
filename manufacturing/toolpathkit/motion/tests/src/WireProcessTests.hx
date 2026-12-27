@@ -27,7 +27,15 @@ class WireProcessTests {
   static function p(x:Float, y:Float, z:Float):Vec3 return Vec3(x, y, z);
 
   static function setup(?stock:SetupStock, ?origin:Vec3):Setup return Setup("1",
-    origin ?? p(0, 0, 0), stock ?? SetupStock(0, 0.2, -0.2, 0.2, 0.2, 0, 0.3),
+    origin ?? p(0, 0, 0), stock ?? SetupStock({
+      minX: 0,
+      maxX: 0.2,
+      minY: -0.2,
+      maxY: 0.2,
+      top: 0.2,
+      bottom: 0,
+      safeZ: 0.3
+    }),
     WireFrame(p(0, 0, 0), p(1, 0, 0), p(0, 0, -1), -0.2, 0.2));
 
   static function machine():MachineBinding {
@@ -90,8 +98,16 @@ class WireProcessTests {
     check(inspect([Move(Rapid, path(-0.02, 0.22, 0.25), 0, 0, source)]).exists(0), "cold traverse above stock passes");
     check(inspect([Move(Cut, path(-0.02, 0.22, 0.25), 0.01, 0, source)]).exists(0),
       "a feed move wholly outside foam does not demand heat");
-    final blocked = setup(SetupStock(0, 0.2, -0.2, 0.2, 0.2, 0, 0.3,
-      [Fixture("clamp", 0.09, 0.11, -0.01, 0.01, 0.24, 0.26)]));
+    final blocked = setup(SetupStock({
+      minX: 0,
+      maxX: 0.2,
+      minY: -0.2,
+      maxY: 0.2,
+      top: 0.2,
+      bottom: 0,
+      safeZ: 0.3,
+      fixtures: [Fixture("clamp", 0.09, 0.11, -0.01, 0.01, 0.24, 0.26)]
+    }));
     reject([Move(Rapid, path(-0.02, 0.22, 0.25), 0, 0, source)], "WIRE_FIXTURE", blocked);
     final shifted = setup(null, p(1, 0, 0));
     check(inspect([MachineMove(Rapid, path(-0.02, 0.22, 0.1), 0, 0, source)], shifted).exists(0),

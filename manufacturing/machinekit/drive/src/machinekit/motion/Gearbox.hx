@@ -10,6 +10,14 @@ import machinekit.component.MachineComponent;
 import machinekit.motion.RoundHousing.HousingStep;
 import materia.assembly.AssemblyFrames;
 
+/** Optional dynamic properties for a `Gearbox`: input inertia and output torsional stiffness. */
+typedef GearboxDynamics = {
+  ?inputInertia:Float,
+  ?inertiaAssumed:Bool,
+  ?outputStiffness:Float,
+  ?stiffnessAssumed:Bool
+}
+
 /** A drive-level reduction in an assumed cylindrical housing. Ratio and efficiency are stated
  * unless explicitly marked assumed. Output torsional compliance is modeled only when explicitly declared.
  * Teeth, shaft bearings and backlash are not modelled.
@@ -18,8 +26,10 @@ class Gearbox extends MachineComponent {
   static final recipe = machinekit.cache.Once<ComponentType>();
   /** Equivalent rotating inertia at the input shaft, kg m². */
   public final inputInertia:Float;
+  public final inertiaAssumed:Bool;
   /** Output-shaft torsional stiffness, N m/rad; zero leaves it unspecified. */
   public final outputStiffness:Float;
+  public final stiffnessAssumed:Bool;
   /** Assumed steel-class mass derived from the housing on every rebuild. */
   public final massKg:Float;
 
@@ -29,10 +39,13 @@ class Gearbox extends MachineComponent {
       public final length:Float = 40,
       public final bore:Float = 8,
       public final assumed:Bool = false,
-      inputInertia:Float = 0.000005,
-      public final inertiaAssumed:Bool = true,
-      outputStiffness:Float = 0.0,
-      public final stiffnessAssumed:Bool = false) {
+      ?dynamics:GearboxDynamics) {
+    final inputInertia = dynamics?.inputInertia ?? 0.000005;
+    final inertiaAssumed = dynamics?.inertiaAssumed ?? true;
+    final outputStiffness = dynamics?.outputStiffness ?? 0.0;
+    final stiffnessAssumed = dynamics?.stiffnessAssumed ?? false;
+    this.inertiaAssumed = inertiaAssumed;
+    this.stiffnessAssumed = stiffnessAssumed;
     for (value in [ratio, efficiency, diameter, length,
       bore]) {
       if (!(value > 0) || !Math.isFinite(value)) throw "A gearbox needs finite positive ratings and dimensions";
@@ -100,13 +113,14 @@ class Gearbox extends MachineComponent {
       v.number("diameter"),
       v.number("length"),
       v.number("bore"),
-      v.token("basis") == "assumed",
-      v.number("inputInertia"),
-      v.token("inertiaBasis") == "assumed",
-      v.number("outputStiffness"),
-      v.token("stiffnessBasis") == "assumed"),
-      false,
-      true).numbered(v -> 'GEARBOX-${Dimension.format(v.number("ratio"))}-${Dimension.format(v.number("efficiency"))}-'
+      v.token("basis") == "assumed", {
+        inputInertia: v.number("inputInertia"),
+        inertiaAssumed: v.token("inertiaBasis") == "assumed",
+        outputStiffness: v.number("outputStiffness"),
+        stiffnessAssumed: v.token("stiffnessBasis") == "assumed"
+      }),
+      false, {materialInDesignation: true})
+      .numbered(v -> 'GEARBOX-${Dimension.format(v.number("ratio"))}-${Dimension.format(v.number("efficiency"))}-'
       + '${Dimension.format(v.number("diameter"))}x${Dimension.format(v.number("length"))}-B${Dimension.format(v.number("bore"))}-'
       + v.token("basis").toUpperCase()
       + (if (v.token("material") == "aluminium 6061") "" else if (v.token("material") == "steel") "-STL" else "-"

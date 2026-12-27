@@ -22,7 +22,11 @@ class PressBrakeDeviceChecks {
       || !feedback.fingerLeft || feedback.fingerRight) {
       throw "Press device did not preserve measured travel and safe runtime alarm";
     }
-    device.request(processkit.pressbrake.PressBrakeRobotRequest(true, false, false, 3, false, true));
+    device.request(processkit.pressbrake.PressBrakeRobotRequest({
+      requestStroke: true,
+      programStep: 3,
+      holding: true
+    }));
     final stepOk = switch requests.get(processkit.pressbrake.PressBrakeChannels.PROGRAM_STEP) {
       case Analog(v): v == 3;
       case _: false;

@@ -66,7 +66,7 @@ class StockComponentsChecks {
     stock.cut(moves);
   }
   static function native():Void {
-    final lattice = StockLattice.covering(0, 0, 0, 0.4, 0.4, 0.018, 0.001, false);
+    final lattice = StockLattice.coveringZ(0, 0, 0, 0.4, 0.4, 0.018, 0.001);
     final stock = Stock.box(lattice, 0, 0, 0, 0.4, 0.4, 0.018);
     stock.setThreads(1);
     final snapshot = stock.snapshot();

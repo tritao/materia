@@ -13,6 +13,18 @@ import toolpathkit.setup.Fixture;
 import toolpathkit.setup.TravelEnvelope;
 import toolpathkit.tool.Tool;
 
+private typedef PanelTestSettings = {
+  ?cutDirection:camkit.CamCutDirection,
+  ?singleToolPrograms:Bool,
+  ?vacuumHold:{reference:String, areaMm2:Float, holdingForceN:Float, cuttingForceN:Float, safetyFactor:Float},
+  ?onionSkinDepth:Float,
+  ?travelSpace:camkit.CamToolingPanels.PanelTravelSpace,
+  ?tools:Array<Tool>,
+  ?fixtures:Array<Fixture>,
+  ?travel:TravelEnvelope,
+  ?workOrigin:Vec3
+}
+
 class CamToolingPanelTests {
   static var assertions = 0;
 
@@ -27,47 +39,38 @@ class CamToolingPanelTests {
     check(actual.contains(message), 'Expected "$message", got "$actual"');
   }
 
-  static function settings(?cutDirection:camkit.CamCutDirection,
-      singleToolPrograms:Bool = false,
-      ?vacuumHold:{reference:String, areaMm2:Float, holdingForceN:Float, cuttingForceN:Float, safetyFactor:Float},
-      ?onionSkinDepth:Float,
-      ?travelSpace:camkit.CamToolingPanels.PanelTravelSpace,
-      ?tools:Array<Tool>,
-      ?fixtures:Array<Fixture>,
-      ?travel:TravelEnvelope,
-      ?workOrigin:Vec3):PanelCamSettings return {
-        chordTolerance: 0.00002,
-        arcTolerance: 0.00002,
-        blendTolerance: 0.00002,
-        cutDirection: cutDirection ?? Climb,
-        spindleSpinUpSeconds: 2,
-        diameterMatchTolerance: 0.00005,
-        toolMeasurementReference: "test measured tools",
-        singleToolPrograms: singleToolPrograms,
-        spoilboardPlane: -0.012,
-        breakthroughAllowance: 0.001,
-        vacuumHold: vacuumHold,
-        onionSkinDepth: onionSkinDepth,
-        approachClearance: 0.0005,
-        drillPeckRatio: 3,
-        drillPeckDepth: 0.003,
-        travelSpace: travelSpace ?? MachineCoordinates,
-        workOriginReference: "test machine datum",
-        nominalDiameters: [{number: 1, diameter: 0.002}, {number: 2, diameter: 0.004}],
-        safeZ: 0.01,
-        spindleRpm: 12000,
-        feed: 0.01,
-        plungeFeed: 0.002,
-        stepDown: 0.004,
-        stepOverFraction: 0.4,
-        blankMargin: 0.01,
-        tools: tools ?? [Tool(1, 0.05, 0.002, null, 0.025, 0.03),
-          Tool(2, 0.06, 0.004, null, 0.025, 0.03)],
-        fixtures: fixtures ?? [],
-        travel: travel ?? TravelEnvelope(Vec3(-0.1, -0.1, -0.1), Vec3(1, 1, 0.1)),
-        workOrigin: workOrigin ?? Vec3(0, 0, 0),
-        workholdingReference: null
-      };
+  static function settings(?overrides:PanelTestSettings):PanelCamSettings return {
+    chordTolerance: 0.00002,
+    arcTolerance: 0.00002,
+    blendTolerance: 0.00002,
+    cutDirection: overrides?.cutDirection ?? Climb,
+    spindleSpinUpSeconds: 2,
+    diameterMatchTolerance: 0.00005,
+    toolMeasurementReference: "test measured tools",
+    singleToolPrograms: overrides?.singleToolPrograms ?? false,
+    spoilboardPlane: -0.012,
+    breakthroughAllowance: 0.001,
+    vacuumHold: overrides?.vacuumHold,
+    onionSkinDepth: overrides?.onionSkinDepth,
+    approachClearance: 0.0005,
+    drillPeckRatio: 3,
+    drillPeckDepth: 0.003,
+    travelSpace: overrides?.travelSpace ?? MachineCoordinates,
+    workOriginReference: "test machine datum",
+    nominalDiameters: [{number: 1, diameter: 0.002}, {number: 2, diameter: 0.004}],
+    safeZ: 0.01,
+    spindleRpm: 12000,
+    feed: 0.01,
+    plungeFeed: 0.002,
+    stepDown: 0.004,
+    stepOverFraction: 0.4,
+    blankMargin: 0.01,
+    tools: overrides?.tools ?? [Tool(1, 0.05, 0.002, null, 0.025, 0.03), Tool(2, 0.06, 0.004, null, 0.025, 0.03)],
+    fixtures: overrides?.fixtures ?? [],
+    travel: overrides?.travel ?? TravelEnvelope(Vec3(-0.1, -0.1, -0.1), Vec3(1, 1, 0.1)),
+    workOrigin: overrides?.workOrigin ?? Vec3(0, 0, 0),
+    workholdingReference: null
+  };
 
   static function panel():PanelPlan {
     final stock:PanelStockSpec = {
@@ -94,9 +97,10 @@ class CamToolingPanelTests {
       labelX: 80,
       labelY: 65
     };
-    p.operations.push(PanelJoints.operation("access", Pocket, PanelContours.circle(25, 35, 8), 3, 2, PositiveZ, false));
-    final drillBase = PanelJoints.operation("deep-drill", Drill, PanelContours.circle(25, 35, 2), 12, 4, PositiveZ,
-      true);
+    p.operations.push(PanelJoints.operation("access", Pocket, PanelContours.circle(25, 35, 8), 3, 2,
+      {side: PositiveZ, through: false}));
+    final drillBase = PanelJoints.operation("deep-drill", Drill, PanelContours.circle(25, 35, 2), 12, 4,
+      {side: PositiveZ, through: true});
     p.operations.push({
       id: drillBase.id,
       kind: drillBase.kind,
@@ -113,23 +117,26 @@ class CamToolingPanelTests {
       InsideProfile,
       PanelContours.circle(50, 60, 5),
       12,
-      2,
-      PositiveZ,
-      true));
+      2, {
+        side: PositiveZ,
+        through: true
+      }));
     p.operations.push(PanelJoints.operation("back-pocket",
       Pocket,
       PanelContours.circle(70, 35, 8),
       2,
-      2,
-      NegativeZ,
-      false));
+      2, {
+        side: NegativeZ,
+        through: false
+      }));
     p.operations.push(PanelJoints.operation("edge-rebate",
       Rebate,
       PanelContours.rectangle(0, 0, 100, 5),
       2,
-      2,
-      PositiveZ,
-      false));
+      2, {
+        side: PositiveZ,
+        through: false
+      }));
     return p;
   }
 
@@ -214,10 +221,11 @@ class CamToolingPanelTests {
       InsideProfile,
       PanelContours.relievedRectangle(30, 20, 30, 14, 1),
       12,
-      2,
-      PositiveZ,
-      true,
-      2));
+      2, {
+        side: PositiveZ,
+        through: true,
+        relief: 2
+      }));
     final reliefSetups = CamToolingPanels.build(relieved, s);
     for (segment in relieved.operations[1].contour) {
       if (segment.center != null) {
@@ -297,7 +305,7 @@ class CamToolingPanelTests {
     }
     check(area(setups[1].program, p.operations[0].id) < 0 && area(setups[1].program, "inside") > 0,
       "climb outside is clockwise and climb inside counterclockwise");
-    final conventional = settings(cutDirection: Conventional);
+    final conventional = settings({cutDirection: Conventional});
     final conventionalPrograms = CamToolingPanels.build(p, conventional);
     check(area(conventionalPrograms[1].program,
       p.operations[0].id) > 0 && area(conventionalPrograms[1].program, "inside") < 0,
@@ -350,10 +358,10 @@ class CamToolingPanelTests {
       check(closest <= 0.001 + s.arcTolerance,
         "square rebate cutter sweep reaches the original outline corner without a lip");
     }
-    var measured = settings(tools: [
+    var measured = settings({tools: [
       Tool(1, 0.05, 0.00196, null, 0.025, 0.03),
       Tool(2, 0.06, 0.004, null, 0.025, 0.03)
-    ]);
+    ]});
     final measuredBlank = PanelJoints.blank("measured-diameter", 100, 80, p.stock, 2, 2);
     final measuredProgram = CamToolingPanels.build(measuredBlank, measured)[0].program;
     var left = Math.POSITIVE_INFINITY;
@@ -364,12 +372,12 @@ class CamToolingPanelTests {
     }
     check(Math.abs(left - (0.01 - 0.00196 / 2)) < 1e-8,
       "actual measured diameter supplies compensation while nominal diameter selects the tool");
-    measured = settings(tools: [
+    measured = settings({tools: [
       Tool(1, 0.05, 0.0022, null, 0.025, 0.03),
       Tool(2, 0.06, 0.004, null, 0.025, 0.03)
-    ]);
+    ]});
     rejects(() -> CamToolingPanels.build(measuredBlank, measured), "matching tolerance");
-    final machineTravel = settings(workOrigin: Vec3(1, 0, 0));
+    final machineTravel = settings({workOrigin: Vec3(1, 0, 0)});
     rejects(() -> CamToolingPanels.build(p, machineTravel), "travel");
     var outsideRelief = PanelJoints.blank("outside-relief", 100, 80, p.stock, 2, 2);
     outsideRelief.operations[0] = withContour(outsideRelief.operations[0], PanelContours.relievedPolygon([
@@ -411,10 +419,12 @@ class CamToolingPanelTests {
     }
     rejects(() -> setups[1].setup.validate(negative, setups[1].program.tools),
       "below stock bottom/spoilboard allowance");
-    var unknown = settings(tools: [Tool(1, 0, 0.002, null, 0.025, 0.03), Tool(2, 0, 0.004, null, 0.025, 0.03)]);
+    var unknown = settings({tools: [Tool(1, 0, 0.002, null, 0.025, 0.03), Tool(2, 0, 0.004, null, 0.025, 0.03)]});
     rejects(() -> CamToolingPanels.build(p, unknown), "multi-tool programs require measured");
-    unknown = settings(singleToolPrograms: true,
-      tools: [Tool(1, 0, 0.002, null, 0.025, 0.03), Tool(2, 0, 0.004, null, 0.025, 0.03)]);
+    unknown = settings({
+      singleToolPrograms: true,
+      tools: [Tool(1, 0, 0.002, null, 0.025, 0.03), Tool(2, 0, 0.004, null, 0.025, 0.03)]
+    });
     for (batch in CamToolingPanels.build(p, unknown)) {
       final toolIds = Map<Int, Bool>();
       for (op in batch.program.ops) {
@@ -425,9 +435,11 @@ class CamToolingPanelTests {
       check([for (id in toolIds.keys()) id].length == 1 && batch.readinessPending.length > 0,
         "unmeasured tools are only exported as pending single-tool programs");
     }
-    final touchOff = settings(singleToolPrograms: true,
+    final touchOff = settings({
+      singleToolPrograms: true,
       onionSkinDepth: 0.0005,
-      tools: [Tool(1, 0, 0.002, null, 0.025, 0.03), Tool(2, 0, 0.004, null, 0.025, 0.03)]);
+      tools: [Tool(1, 0, 0.002, null, 0.025, 0.03), Tool(2, 0, 0.004, null, 0.025, 0.03)]
+    });
     var skin = false;
     var removed = false;
     var pecks = 0;
@@ -454,21 +466,21 @@ class CamToolingPanelTests {
     check(pecks >= 5, "deep drilling uses explicit pecks beyond the declared depth/diameter ratio");
     final blindStock = setups[0].setup.stock ?? throw Exception("Missing blind setup stock");
     check(blindStock.breakthroughAllowance == 0, "blind-only setup receives no spoilboard breakthrough allowance");
-    final invalidVacuum = settings(vacuumHold: {
+    final invalidVacuum = settings({vacuumHold: {
       reference: "bare capacity",
       areaMm2: 100,
       holdingForceN: 10,
       cuttingForceN: 20,
       safetyFactor: 2
-    });
+    }});
     rejects(() -> CamToolingPanels.build(p, invalidVacuum), "holding force is inadequate");
-    final invalidVacuumArea = settings(vacuumHold: {
+    final invalidVacuumArea = settings({vacuumHold: {
       reference: "bare capacity",
       areaMm2: 0,
       holdingForceN: 100,
       cuttingForceN: 20,
       safetyFactor: 2
-    });
+    }});
     rejects(() -> CamToolingPanels.build(p, invalidVacuumArea), "Invalid vacuum capacity");
     final l = camkit.CamContour([
       Vec3(0, 0, 0),
@@ -501,25 +513,29 @@ class CamToolingPanelTests {
       check(localLinks > 0 && oriented > 0,
         "adjacent raster passes link over the cleared layer without safe-Z retractions");
     }
-    final qualified = settings(vacuumHold: {
-      reference: "fixture-only vacuum test",
-      areaMm2: 10000,
-      holdingForceN: 200,
-      cuttingForceN: 50,
-      safetyFactor: 2
-    },
-      fixtures: [Fixture("declared-vacuum-base", 0.5, 0.51, 0.5, 0.51, -0.02, 0.005)]);
+    final qualified = settings({
+      vacuumHold: {
+        reference: "fixture-only vacuum test",
+        areaMm2: 10000,
+        holdingForceN: 200,
+        cuttingForceN: 50,
+        safetyFactor: 2
+      },
+      fixtures: [Fixture("declared-vacuum-base", 0.5, 0.51, 0.5, 0.51, -0.02, 0.005)]
+    });
     check(!CamToolingPanels.build(p, qualified).any(batch -> batch.readinessPending.length > 0),
       "declared machine coordinates, measured tools, fixtures and vacuum satisfy CAM declaration checks");
-    final qualifiedWork = settings(vacuumHold: {
-      reference: "fixture-only vacuum test",
-      areaMm2: 10000,
-      holdingForceN: 200,
-      cuttingForceN: 50,
-      safetyFactor: 2
-    },
+    final qualifiedWork = settings({
+      vacuumHold: {
+        reference: "fixture-only vacuum test",
+        areaMm2: 10000,
+        holdingForceN: 200,
+        cuttingForceN: 50,
+        safetyFactor: 2
+      },
       travelSpace: WorkCoordinates,
-      fixtures: [Fixture("declared-vacuum-base", 0.5, 0.51, 0.5, 0.51, -0.02, 0.005)]);
+      fixtures: [Fixture("declared-vacuum-base", 0.5, 0.51, 0.5, 0.51, -0.02, 0.005)]
+    });
     check(!CamToolingPanels.build(p, qualifiedWork).any(batch -> batch.readinessPending.length == 0),
       "work-coordinate travel never receives a passing CAM qualification");
     final repeated = CamToolingPanels.build(p, s);
@@ -533,9 +549,10 @@ class CamToolingPanelTests {
         kind,
         PanelContours.circle(25, 35, 1),
         kind == Pocket ? 3 : 12,
-        2,
-        PositiveZ,
-        kind != Pocket));
+        2, {
+          side: PositiveZ,
+          through: kind != Pocket
+        }));
       final built = CamToolingPanels.build(point, s);
       var found = false;
       for (op in built[0].program.ops) {
@@ -559,13 +576,13 @@ class CamToolingPanelTests {
     final bounded = CamToolingPanels.build(long, s);
     check(bounded[0].id.byteLength() <= 128 && bounded[1].id.byteLength() <= 128 && bounded[0].id != bounded[1].id,
       "derived CAM IDs stay bounded and unique");
-    s = settings(tools: [Tool(1, 0, 0.002, null, 0.025, 0.03), Tool(1, 0, 0.004, null, 0.025, 0.03)]);
+    s = settings({tools: [Tool(1, 0, 0.002, null, 0.025, 0.03), Tool(1, 0, 0.004, null, 0.025, 0.03)]});
     rejects(() -> CamToolingPanels.build(p, s), "numbers must be unique");
-    s = settings(tools: [Tool(3, 0, 0.003, null, 0.025, 0.03), Tool(2, 0, 0.004, null, 0.025, 0.03)]);
+    s = settings({tools: [Tool(3, 0, 0.003, null, 0.025, 0.03), Tool(2, 0, 0.004, null, 0.025, 0.03)]});
     rejects(() -> CamToolingPanels.build(p, s), "matching tolerance");
-    s = settings(fixtures: [Fixture("blocked-pocket", 0.02, 0.05, 0.03, 0.06, -0.012, 0.005)]);
+    s = settings({fixtures: [Fixture("blocked-pocket", 0.02, 0.05, 0.03, 0.06, -0.012, 0.005)]});
     rejects(() -> CamToolingPanels.build(p, s), "fixture");
-    s = settings(travel: TravelEnvelope(Vec3(-0.1, -0.1, -0.1), Vec3(0.03, 0.03, 0.1)));
+    s = settings({travel: TravelEnvelope(Vec3(-0.1, -0.1, -0.1), Vec3(0.03, 0.03, 0.1))});
     rejects(() -> CamToolingPanels.build(p, s), "travel");
     s = settings();
     final bad = panel();

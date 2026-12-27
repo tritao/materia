@@ -54,21 +54,23 @@ class RotaryTable extends MachineAssembly implements machinekit.assembly.Precisi
       "platenSeat",
       "platen",
       "axis",
-      AssemblyVector(0, 1, 0),
-      0,
       {
-        lower: null,
-        upper: null,
-        velocity: this.motor.maxSpeed,
-        effort: this.motor.peakTorque,
-        acceleration: 10,
-        assumptions: (this.motor.ratingsBasis == Assumed ? [
-          {quantity: "speed limit", label: "assumed direct motor rating"},
-          {quantity: "effort limit", label: "assumed peak motor torque"}
-        ] : []).concat([{
-          quantity: "acceleration limit",
-          label: "assumed table positioning limit 10 rad/s²"
-        }])
+        axis: AssemblyVector(0, 1, 0),
+        value: 0,
+        limits: {
+          lower: null,
+          upper: null,
+          velocity: this.motor.maxSpeed,
+          effort: this.motor.peakTorque,
+          acceleration: 10,
+          assumptions: (this.motor.ratingsBasis == Assumed ? [
+            {quantity: "speed limit", label: "assumed direct motor rating"},
+            {quantity: "effort limit", label: "assumed peak motor torque"}
+          ] : []).concat([{
+            quantity: "acceleration limit",
+            label: "assumed table positioning limit 10 rad/s²"
+          }])
+        }
       });
     addEncoder("table-angle", "C", "encoder");
     exposeConnector("mount", "housing", "mount");

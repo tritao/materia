@@ -244,26 +244,33 @@ class MissionSessionProvider implements SessionProvider {
       }
       final player = MissionPlayer(work,
         programRobot,
-        build.simulation,
-        robotIndex,
-        build.timestep,
-        build.floorObstacles,
-        tools.objectsByScene(),
-        context,
-        build.assemblyRobots(),
-        services,
-        build.signals == null || work.controllerId == null ? null : build.signals.inputFor(work.controllerId),
-        build.signals == null || work.controllerId == null ? null : build.signals.outputFor(work.controllerId),
-        null,
-        build.virtualWelder || build.virtualNutrunner ? MissionPlayer.ARM_ACCELERATION
-        * robotkit.simulation.VirtualServoOptions.ACCELERATION_SCALE : MissionPlayer.ARM_ACCELERATION,
-        power?.power(),
-        drivers,
-        feeders,
-        deliveries,
-        build.get(PART_CARRIERS),
-        build.signals == null || work.controllerId == null ? null : build.signals.valueOutputFor(work.controllerId),
-        build.get(BENDING));
+        {
+          simulation: build.simulation,
+          robotIndex: robotIndex,
+          timestep: build.timestep,
+          obstacles: build.floorObstacles,
+          objects: tools.objectsByScene(),
+          project: context,
+          cellRobots: build.assemblyRobots(),
+          services: services
+        },
+        {
+          cellInput: build.signals == null || work.controllerId == null
+            ? null : build.signals.inputFor(work.controllerId),
+          cellOutput: build.signals == null || work.controllerId == null ? null
+            : build.signals.outputFor(work.controllerId),
+          cellValueOutput: build.signals == null || work.controllerId == null ? null
+            : build.signals.valueOutputFor(work.controllerId),
+          jointMotionPolicy: null,
+          weldAcceleration: build.virtualWelder || build.virtualNutrunner ? MissionPlayer.ARM_ACCELERATION
+            * robotkit.simulation.VirtualServoOptions.ACCELERATION_SCALE : MissionPlayer.ARM_ACCELERATION,
+          energyPower: power?.power(),
+          screwdrivers: drivers,
+          screwFeeders: feeders,
+          blowFeeds: deliveries,
+          partCarriers: build.get(PART_CARRIERS),
+          bendingAdapter: build.get(BENDING)
+        });
       final laserHost = build.get(LASER_HOST);
       if (laserHost != null) player.setLaserHost(laserHost);
       build.claim(programRobot.robot.id(), SessionClaimKind.Mission);

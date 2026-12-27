@@ -52,6 +52,17 @@ class CadObjectKinds {
   }
 }
 
+private typedef DefaultCadRecordSpec = {
+  final name:String;
+  final width:Float;
+  final height:Float;
+  final depth:Float;
+  final collision:Bool;
+  final red:Float;
+  final green:Float;
+  final blue:Float;
+}
+
 private class CadObjectKind implements CadObjectKindProvider {
 
   public function new(final kind:String, final section:String, final label:String, final command:String, final cad:Bool,
@@ -72,40 +83,66 @@ private class CadObjectKind implements CadObjectKindProvider {
   public function createDefaultRecord(id:String):SceneObjectData {
     switch kind {
       case "cad-part":
-        return record(id, "Part", 0.05, 0.05, 0.01, false, 0.66, 0.68, 0.72);
+        return record(id, {
+          name: "Part",
+          width: 0.05,
+          height: 0.05,
+          depth: 0.01,
+          collision: false,
+          red: 0.66,
+          green: 0.68,
+          blue: 0.72
+        });
       case "cad-plate":
         final model = CadPlateModel.create(0.08, 0.05, 0.006, 0.012);
         final graph = model.encode();
         model.close();
-        final result = record(id, "Mounting plate", 0.08, 0.05, 0.006, false, 0.34, 0.62, 0.78);
+        final result = record(id, {
+          name: "Mounting plate",
+          width: 0.08,
+          height: 0.05,
+          depth: 0.006,
+          collision: false,
+          red: 0.34,
+          green: 0.62,
+          blue: 0.78
+        });
         result.cadGraph = graph;
         return result;
       case "cad-bracket":
-        return record(id, "L bracket", 0.06, 0.04, 0.03, false, 0.64, 0.66, 0.70);
+        return record(id, {
+          name: "L bracket",
+          width: 0.06,
+          height: 0.04,
+          depth: 0.03,
+          collision: false,
+          red: 0.64,
+          green: 0.66,
+          blue: 0.70
+        });
       default:
         throw 'Object kind "$kind" requires an external source';
     }
   }
 
-  function record(id:String, name:String, width:Float, height:Float, depth:Float, collision:Bool, red:Float,
-      green:Float, blue:Float):SceneObjectData return SceneObjectData {
-        id,
-        label = name,
-        type = kind,
-        x = 0.0,
-        y = 0.0,
-        z = 0.0,
-        width,
-        height,
-        depth,
-        collisionEnabled = collision,
-        dynamicBody = false,
-        mass = 1.0,
-        red,
-        green,
-        blue,
-        visible = true
-      };
+  function record(id:String, spec:DefaultCadRecordSpec):SceneObjectData return SceneObjectData {
+    id,
+    label = spec.name,
+    type = kind,
+    x = 0.0,
+    y = 0.0,
+    z = 0.0,
+    width = spec.width,
+    height = spec.height,
+    depth = spec.depth,
+    collisionEnabled = spec.collision,
+    dynamicBody = false,
+    mass = 1.0,
+    red = spec.red,
+    green = spec.green,
+    blue = spec.blue,
+    visible = true
+  };
 
   public function createCadSession(graph:Null<String>, width:Float, height:Float,
       depth:Float):Null<CadDocumentSession> {

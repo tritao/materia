@@ -38,7 +38,7 @@ class HzMotionAxis extends MachineAssembly {
     final tip = mount.connector("screwShoulder").frame.z - HzMotionDrawingScrew.FIXED_END;
     addComponent("screw", screw, F.translation(0, 25, tip));
     addMemberConnector("mount", "screwSeat", F.axial(0, 25, tip));
-    addMateOnAxis("screw-turn", "continuous", "mount", "screwSeat", "screw", "input", AssemblyVector(0, 1, 0));
+    addMateOnAxis("screw-turn", "continuous", "mount", "screwSeat", "screw", "input", {axis: AssemblyVector(0, 1, 0)});
     attach("motorShaft", motor.shaft(), F.translation(0, 25, 0), "screw");
     attach("coupling", coupling, F.translation(0, 25, 16), "screw");
     final floating = tip + screw.totalLength - 11;
@@ -61,9 +61,7 @@ class HzMotionAxis extends MachineAssembly {
       "nutTravel",
       "nut",
       "travelSeat",
-      AssemblyVector(0, 0, 1),
-      0,
-      {lower: 0, upper: 200, velocity: null, effort: null});
+      {axis: AssemblyVector(0, 0, 1), value: 0, limits: {lower: 0, upper: 200, velocity: null, effort: null}});
     addCoupling("screw-lead", "travel", "screw-turn", 2 * Math.PI / screw.thread.signedLead());
     var i = 0;
     for (p in motor.boltPattern()) {

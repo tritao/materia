@@ -87,8 +87,7 @@ class WayCover {
     final extension0 = s * (0 - folded);
     final fixedId = p.id + "-fixed";
     final movingId = p.id + "-moving";
-    function section(role:WayCoverRole, level:Int):WayCoverSection return WayCoverSection(row, role, level, p.width,
-      p.height, p.leader.upper - p.leader.lower, p.space, p.shape);
+    function section(role:WayCoverRole, level:Int):WayCoverSection return WayCoverSection(plan, role, level);
     function pose(distance:Float, flip:Bool) return AxisBuilder.orient(p.origin[0] + p.along[0] * distance,
       p.origin[1] + p.along[1] * distance, p.origin[2] + p.along[2] * distance,
       p.up, flip ? [-p.along[0], -p.along[1], -p.along[2]] : p.along);
@@ -105,9 +104,11 @@ class WayCover {
       final ratio = s / n;
       final low = Math.min(ratio * p.leader.lower, ratio * p.leader.upper);
       final high = Math.max(ratio * p.leader.lower, ratio * p.leader.upper);
-      builder.addMateOnAxis(id + "-joint", "prismatic", parent, 'to-$id', id, 'attach-$id',
-        AssemblyVector(p.along[0], p.along[1], p.along[2]),
-        ratio * p.leader.initial, {lower: low, upper: high, velocity: null, effort: null});
+      builder.addMateOnAxis(id + "-joint", "prismatic", parent, 'to-$id', id, 'attach-$id', {
+        axis: AssemblyVector(p.along[0], p.along[1], p.along[2]),
+        value: ratio * p.leader.initial,
+        limits: {lower: low, upper: high, velocity: null, effort: null}
+      });
       builder.addCoupling(id + "-follows", p.leader.id, id + "-joint", ratio);
       skins.push(id);
     }

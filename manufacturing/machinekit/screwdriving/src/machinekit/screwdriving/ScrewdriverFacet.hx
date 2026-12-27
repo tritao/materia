@@ -3,22 +3,44 @@ package machinekit.screwdriving;
 import machinekit.component.ComponentFacet;
 import machinekit.component.MachineComponent;
 
+/** Spindle torque, speed, compliant feed travel and spring rate for `ScrewdriverFacet`. */
+typedef ScrewdriverRatings = {
+  maxTorque:Float,
+  maxSpeed:Float,
+  strokeMm:Float,
+  springRate:Float
+}
+
+/** Carrier-relative joint and encoder identifiers for `ScrewdriverFacet`. */
+typedef ScrewdriverMechanism = {
+  feedJoint:String,
+  spindleJoint:String,
+  strokeEncoder:String
+}
+
 /** Spindle capacity in Nm and rad/s, feed travel in mm and spring rate in N/mm. */
 class ScrewdriverFacet implements ComponentFacet {
+  public final maxTorque:Float;
+  public final maxSpeed:Float;
+  public final strokeMm:Float;
+  public final springRate:Float;
   /** Joint and encoder names relative to the carrier's assembly scope. */
   public final feedJoint:String;
+  public final spindleJoint:String;
+  public final strokeEncoder:String;
 
   public function new(public final tcpConnector:String,
       public final controlPort:String,
-      public final maxTorque:Float,
-      public final maxSpeed:Float,
-      public final strokeMm:Float,
-      public final springRate:Float,
+      ratings:ScrewdriverRatings,
       public final bit:ScrewdriverBit,
-      feedJoint:String,
-      public final spindleJoint:String,
-      public final strokeEncoder:String) {
-    this.feedJoint = feedJoint;
+      mechanism:ScrewdriverMechanism) {
+    this.maxTorque = ratings.maxTorque;
+    this.maxSpeed = ratings.maxSpeed;
+    this.strokeMm = ratings.strokeMm;
+    this.springRate = ratings.springRate;
+    this.feedJoint = mechanism.feedJoint;
+    this.spindleJoint = mechanism.spindleJoint;
+    this.strokeEncoder = mechanism.strokeEncoder;
   }
   public function check(component:MachineComponent):Void {
     for (value in [maxTorque, maxSpeed, strokeMm, springRate]) {

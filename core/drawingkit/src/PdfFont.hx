@@ -30,6 +30,32 @@ internal struct GlyphRun {
   public final actualText:Null<String>;
 }
 
+private typedef PdfFontBinary = {
+  postScriptName:String,
+  rawTtf:Bytes,
+  compressedTtf:Bytes
+}
+
+private typedef PdfFontMetrics = {
+  unitsPerEm:Int,
+  numGlyphs:Int,
+  fontBBox:Array<Int>,
+  ascent:Int,
+  descent:Int,
+  capHeight:Int,
+  italicAngle:Float,
+  stemV:Int,
+  flags:Int
+}
+
+private typedef PdfFontGlyphMap = {
+  advanceWidthsPdf:Array<Int>,
+  cmap4:Null<CmapFormat4>,
+  cmap12:Null<Array<CmapFormat12Group>>,
+  spaceGid:Int,
+  questionGid:Int
+}
+
 /**
  * Pure-Haxe TrueType (SFNT) font parser and PDF Type0 / CIDFontType2 helper.
  * Parses the embedded `LiberationSans-Regular.ttf` directly from `Bytes` so text measurement,
@@ -39,12 +65,43 @@ internal class PdfFont {
   @:processWide("the parsed constant Liberation Sans font metrics and compressed stream, published whole and never changed")
   static var cached:Null<PdfFont> = null;
 
-  function new(public final postScriptName:String, public final rawTtf:Bytes, public final compressedTtf:Bytes,
-      public final unitsPerEm:Int, public final numGlyphs:Int,
-      public final fontBBox:Array<Int>, public final ascent:Int, public final descent:Int, public final capHeight:Int,
-      public final italicAngle:Float, public final stemV:Int, public final flags:Int,
-      final advanceWidthsPdf:Array<Int>, final cmap4:Null<CmapFormat4>, final cmap12:Null<Array<CmapFormat12Group>>,
-      final spaceGid:Int, final questionGid:Int) {}
+  public final postScriptName:String;
+  public final rawTtf:Bytes;
+  public final compressedTtf:Bytes;
+  public final unitsPerEm:Int;
+  public final numGlyphs:Int;
+  public final fontBBox:Array<Int>;
+  public final ascent:Int;
+  public final descent:Int;
+  public final capHeight:Int;
+  public final italicAngle:Float;
+  public final stemV:Int;
+  public final flags:Int;
+  final advanceWidthsPdf:Array<Int>;
+  final cmap4:Null<CmapFormat4>;
+  final cmap12:Null<Array<CmapFormat12Group>>;
+  final spaceGid:Int;
+  final questionGid:Int;
+
+  function new(binary:PdfFontBinary, metrics:PdfFontMetrics, glyphs:PdfFontGlyphMap) {
+    postScriptName = binary.postScriptName;
+    rawTtf = binary.rawTtf;
+    compressedTtf = binary.compressedTtf;
+    unitsPerEm = metrics.unitsPerEm;
+    numGlyphs = metrics.numGlyphs;
+    fontBBox = metrics.fontBBox;
+    ascent = metrics.ascent;
+    descent = metrics.descent;
+    capHeight = metrics.capHeight;
+    italicAngle = metrics.italicAngle;
+    stemV = metrics.stemV;
+    flags = metrics.flags;
+    advanceWidthsPdf = glyphs.advanceWidthsPdf;
+    cmap4 = glyphs.cmap4;
+    cmap12 = glyphs.cmap12;
+    spaceGid = glyphs.spaceGid;
+    questionGid = glyphs.questionGid;
+  }
 
   /** Load and cache the embedded Liberation Sans TrueType font. */
   public static function load():Result<PdfFont, String> {
@@ -164,8 +221,27 @@ internal class PdfFont {
     final questionGid = qm > 0 ? qm : spaceGid;
 
     final compressed = Deflate.compressZlib(raw);
-    return Ok(PdfFont(postScriptName, raw, compressed, upem, numGlyphs, [xMin, yMin, xMax, yMax], ascent, descent,
-      capHeight, italicAngle, 80, flags, advanceWidthsPdf, cmap4, cmap12, spaceGid, questionGid));
+    return Ok(PdfFont({
+      postScriptName: postScriptName,
+      rawTtf: raw,
+      compressedTtf: compressed
+    }, {
+      unitsPerEm: upem,
+      numGlyphs: numGlyphs,
+      fontBBox: [xMin, yMin, xMax, yMax],
+      ascent: ascent,
+      descent: descent,
+      capHeight: capHeight,
+      italicAngle: italicAngle,
+      stemV: 80,
+      flags: flags
+    }, {
+      advanceWidthsPdf: advanceWidthsPdf,
+      cmap4: cmap4,
+      cmap12: cmap12,
+      spaceGid: spaceGid,
+      questionGid: questionGid
+    }));
   }
 
   /** Advance width of a glyph ID in 1000-unit PDF glyph space. */

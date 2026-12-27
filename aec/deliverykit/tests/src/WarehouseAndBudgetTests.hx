@@ -187,7 +187,7 @@ function near(actual:Float, expected:Float, tol:Float = 1e-2):Void
   Expect.that(check.report().contains("No problems found."));
 
   // SiteBudget rolls up all 3 buildings with real warehouse steel, concrete, and EUR totals.
-  final siteBudget = SiteBudget.compute(doc, option: "self", revision: "S-w5").unwrap();
+  final siteBudget = SiteBudget.compute(doc, {option: "self", revision: "S-w5"}).unwrap();
   Expect.that(siteBudget.account.verifyComplete().isOk());
   final wh = siteBudget.buildings.find(b -> b.id == "warehouse-1") ?? throw Exception("Missing warehouse-1");
   Expect.equal(wh.kind, BuildingBudgetKind.General);

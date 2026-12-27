@@ -62,6 +62,16 @@ class JointFastenerMatching {
     final unmatched:Array<{placed:Placed, subject:String}> = [];
     final used = Map<String, String>();
     final derived = Map<String, Array<{x:Float, y:Float, joint:String}>>();
+    final joinContext:JointFastenerJoin.FaceJoinContext = {
+      result: result,
+      tolerance: tolerance,
+      propertyClass: propertyClass,
+      accessLength: access,
+      group: group,
+      members: members,
+      used: used,
+      derived: derived
+    };
     for (a in clamped) {
       final subject = a.member + "#" + a.face.id;
       var candidates = [for (b in receiving) if (b.member != a.member && meets(a, b, tolerance)) b];
@@ -88,8 +98,7 @@ class JointFastenerMatching {
             };
           }];
           final paired = {member: a.member, face: a.face.paired(mapped), world: a.world};
-          final joint = JointFastenerJoin.joinFaces(result, paired, b, tolerance, propertyClass, access, group, members,
-            used, derived);
+          final joint = JointFastenerJoin.joinFaces(joinContext, paired, b);
           if (joint != null) result.joints.push(joint);
         }
         continue;
@@ -106,8 +115,7 @@ class JointFastenerMatching {
         continue;
       }
       final b = candidates[0];
-      final joint = JointFastenerJoin.joinFaces(result, a, b, tolerance, propertyClass, access, group, members, used,
-        derived);
+      final joint = JointFastenerJoin.joinFaces(joinContext, a, b);
       if (joint != null) result.joints.push(joint);
     }
     // A face is unmatched unless it is one of a set of alternatives and another of them is bolted on.

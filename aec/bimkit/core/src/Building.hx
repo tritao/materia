@@ -7,6 +7,39 @@ struct WallFinish {
   public final area:Float;
 }
 
+/** Optional structural members, foundations, terrain, grading, and drainage inputs for `Building.create`. */
+typedef BuildingOptions = {
+  ?members:Array<Column>,
+  ?spans:Array<Beam.BeamSpec>,
+  ?covers:Array<Roof.RoofSpec>,
+  ?flights:Array<Stair.StairSpec>,
+  ?strip:StripFoundation.StripSpec,
+  ?mat:RaftFoundation.RaftSpec,
+  ?terrain:terrainkit.Terrain,
+  ?clearance:Float,
+  ?grade:Float,
+  ?grading:terrainkit.Grading,
+  ?platforms:Array<terrainkit.Grading.Platform>,
+  ?earthworkStage:String,
+  ?drains:terrainkit.Drainage.DrainSpec
+}
+
+private typedef BuildingStructure = {
+  columns:Array<Column>,
+  beams:Array<Beam>,
+  roofs:Array<Roof>,
+  stairs:Array<Stair>
+}
+
+private typedef BuildingSiteData = {
+  foundation:Null<StripFoundation>,
+  pads:Array<PadFooting>,
+  raft:Null<RaftFoundation>,
+  terrain:Null<terrainkit.Terrain>,
+  work:Null<terrainkit.Earthworks>,
+  drainage:Null<terrainkit.Drainage>
+}
+
 /** Shared building snapshot. Lengths are millimetres. Treat the collections as read-only. */
 class Building {
   public final drainageIssues:Array<DrainageReview.DrainageIssue>;
@@ -56,22 +89,46 @@ class Building {
     return parts;
   }
 
+  public final columns:Array<Column>;
+  public final beams:Array<Beam>;
+  public final roofs:Array<Roof>;
+  public final stairs:Array<Stair>;
+  public final foundation:Null<StripFoundation>;
+  public final pads:Array<PadFooting>;
+  public final raft:Null<RaftFoundation>;
+  public final terrain:Null<terrainkit.Terrain>;
+  public final drainage:Null<terrainkit.Drainage>;
+
   function new(public final id:String, public final label:String, public final storeys:Array<Storey>,
-      public final columns:Array<Column>, public final beams:Array<Beam>,
-      public final roofs:Array<Roof>, public final stairs:Array<Stair>, public final foundation:Null<StripFoundation>,
-      public final pads:Array<PadFooting>,
-      public final raft:Null<RaftFoundation>, public final terrain:Null<terrainkit.Terrain>,
-      work:Null<terrainkit.Earthworks>,
-      public final drainage:Null<terrainkit.Drainage>) {
-    earthworks = work;
+      structure:BuildingStructure, site:BuildingSiteData) {
+    columns = structure.columns;
+    beams = structure.beams;
+    roofs = structure.roofs;
+    stairs = structure.stairs;
+    foundation = site.foundation;
+    pads = site.pads;
+    raft = site.raft;
+    terrain = site.terrain;
+    earthworks = site.work;
+    drainage = site.drainage;
     drainageIssues = DrainageReview.check(this);
   }
 
-  public static function create(id:String, label:String, storeys:Array<Storey>, ?members:Array<Column>,
-      ?spans:Array<Beam.BeamSpec>, ?covers:Array<Roof.RoofSpec>, ?flights:Array<Stair.StairSpec>,
-      ?strip:StripFoundation.StripSpec, ?mat:RaftFoundation.RaftSpec, ?terrain:terrainkit.Terrain, ?clearance:Float,
-      ?grade:Float, ?grading:terrainkit.Grading, ?platforms:Array<terrainkit.Grading.Platform>,
-      earthworkStage:String = "excavation", ?drains:terrainkit.Drainage.DrainSpec):Result<Building, String> {
+  public static function create(id:String, label:String, storeys:Array<Storey>,
+      ?options:BuildingOptions):Result<Building, String> {
+    final members = options?.members;
+    final spans = options?.spans;
+    final covers = options?.covers;
+    final flights = options?.flights;
+    final strip = options?.strip;
+    final mat = options?.mat;
+    final terrain = options?.terrain;
+    final clearance = options?.clearance;
+    final grade = options?.grade;
+    final grading = options?.grading;
+    final platforms = options?.platforms;
+    final earthworkStage = options?.earthworkStage ?? "excavation";
+    final drains = options?.drains;
     final ids = Map<String, Bool>();
     function register(key:String):Result<Void, String> {
       if (key.trim() == "" || key.contains("|") || key.contains(":")) return Err('Invalid element ID "$key"');
@@ -340,12 +397,29 @@ class Building {
         }
       }
       if (grade != null || pits.length > 0 || trench != null || channelCut != null) {
-        work = try terrainkit.Earthworks.staged(terrain, pits, grade, grading, platforms, solids, earthworkStage,
-          trench, channelCut);
+        work = try terrainkit.Earthworks.staged(terrain, pits, {
+          grade: grade,
+          settings: grading,
+          additional: platforms
+        }, solids, earthworkStage, {
+          trench: trench,
+          channels: channelCut
+        });
       }
     }
-    return Ok(Building(id, label, levels, columns, beams, roofs, stairs, foundation, pads, raft, terrain, work,
-      drainage));
+    return Ok(Building(id, label, levels, {
+      columns: columns,
+      beams: beams,
+      roofs: roofs,
+      stairs: stairs
+    }, {
+      foundation: foundation,
+      pads: pads,
+      raft: raft,
+      terrain: terrain,
+      work: work,
+      drainage: drainage
+    }));
   }
 
   public function areaM2():Float {

@@ -141,9 +141,7 @@ class MotionSystemBlueprint {
         axis.upperLimit,
         axis.maxVelocity,
         axis.maxAcceleration,
-        axis.homePosition,
-        scales,
-        jointOffsets));
+        {homePosition: axis.homePosition, jointScales: scales, jointOffsets: jointOffsets}));
     }
     return MotionSystemBlueprint(model,
       RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile(), revision),

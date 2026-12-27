@@ -155,16 +155,19 @@ class EaikKinematicsTests extends MotionKitTestSupport {
     final compiler = ProgramCompiler(solver,
       limits,
       "work",
-      [for (_ in 0...6) 2.0],
-      [for (_ in 0...6) 4.0],
-      [for (_ in 0...6) 20.0],
-      [for (_ in 0...6) "KinematicsTests explicit scenario jerk input"],
-      StartTolerances.uniform(6, 0.02, 0.02, 0.02),
-      null,
-      0.01,
-      0.5,
-      0.005,
-      0.02);
+      {
+        maxVelocity: [for (_ in 0...6) 2.0],
+        maxAcceleration: [for (_ in 0...6) 4.0],
+        maxJerk: [for (_ in 0...6) 20.0],
+        jerkProvenance: [for (_ in 0...6) "KinematicsTests explicit scenario jerk input"],
+        startTolerances: StartTolerances.uniform(6, 0.02, 0.02, 0.02)
+      },
+      {
+        cartesianResolution: 0.01,
+        maxJointJump: 0.5,
+        positionTolerance: 0.005,
+        orientationTolerance: 0.02
+      });
     check((compiler.jointPathPlanner is motionkit.robot.StructuredJointPathPlanner),
       "standalone OPW compiler selects the structured planner by default");
     final program = MotionProgram([MotionOp.MoveL(solver.forward(next), "work", 0.1, Blend.ExactStop)]);
@@ -275,7 +278,7 @@ class EaikKinematicsTests extends MotionKitTestSupport {
       [for (_ in wrappedQ) 1.0]);
     final pinned = motionkit.robot.CandidateProblem(wrappedArm,
       pinRequest,
-      motionkit.robot.CandidateProblem.CandidateSamplingOptions(1, 1, 1, true, null, null, pin));
+      motionkit.robot.CandidateProblem.CandidateSamplingOptions(1, 1, 1, true, {configuration: pin}));
     for (layer in pinned.samples) {
       check(layer.candidates.length > 0, "configuration-pinned ladder retains the authored branch");
       for (candidate in layer.candidates) {
@@ -296,11 +299,13 @@ class EaikKinematicsTests extends MotionKitTestSupport {
     final pinnedCompiler = ProgramCompiler(wrappedAnalytic,
       limits,
       "work",
-      [for (_ in 0...6) 2.0],
-      [for (_ in 0...6) 4.0],
-      [for (_ in 0...6) 20.0],
-      [for (_ in 0...6) "KinematicsTests explicit scenario jerk input"],
-      StartTolerances.uniform(6, 0.02, 0.02, 0.02));
+      {
+        maxVelocity: [for (_ in 0...6) 2.0],
+        maxAcceleration: [for (_ in 0...6) 4.0],
+        maxJerk: [for (_ in 0...6) 20.0],
+        jerkProvenance: [for (_ in 0...6) "KinematicsTests explicit scenario jerk input"],
+        startTolerances: StartTolerances.uniform(6, 0.02, 0.02, 0.02)
+      });
     final nextPinned = wrappedQ.copy();
     nextPinned[0] += 0.01;
     final pinnedProgram =

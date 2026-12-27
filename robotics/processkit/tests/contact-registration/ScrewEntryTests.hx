@@ -82,7 +82,20 @@ class ScrewEntryTests {
       "A stop without lateral drift retains its original entry target");
 
     // Controller transitions under scripted measurements: u = x, v = y, advance along z.
-    final limits = ScrewEntryLimits(5.0, 2.0, 2, 0.002, 0.004, 0.0016, 0.0004, 0.002, 10.0, 0.00015, 0.0003, 0.5);
+    final limits = ScrewEntryLimits({
+      contactForceN: 5.0,
+      contactThresholdN: 2.0,
+      confirmationSamples: 2,
+      approachSpeed: 0.002,
+      maximumLinearSpeed: 0.004,
+      spiralRadius: 0.0016,
+      spiralPitch: 0.0004,
+      spiralSpeed: 0.002,
+      trackingGainPerSecond: 10.0,
+      trackingTolerance: 0.00015,
+      entryAdvance: 0.0003,
+      stallSeconds: 0.5
+    });
     function entry():ScrewEntryController return ScrewEntryController(limits,
       Vec3(1, 0, 0),
       Vec3(0, 1, 0),

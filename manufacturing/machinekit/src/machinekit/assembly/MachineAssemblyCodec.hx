@@ -608,9 +608,7 @@ class MachineAssemblyCodec {
           parent.connectorName,
           child.instanceId,
           child.connectorName,
-          joint.axis,
-          joint.defaultValue,
-          joint.limits);
+          {axis: joint.axis, value: joint.defaultValue, limits: joint.limits});
       }
       else {
         target.addConstraintOnAxis(joint.id,
@@ -619,9 +617,7 @@ class MachineAssemblyCodec {
           parent.connectorName,
           child.instanceId,
           child.connectorName,
-          joint.axis,
-          joint.closureTolerance,
-          joint.limits);
+          {axis: joint.axis, tolerance: joint.closureTolerance, limits: joint.limits});
       }
       if (joint.passive == true) target.setPassive(joint.id);
       if (joint.stop != null) target.setJointStop(joint.id, joint.stop);
@@ -631,16 +627,18 @@ class MachineAssemblyCodec {
         coupling.source,
         coupling.target,
         coupling.ratio,
-        coupling.offset,
-        coupling.efficiency,
-        coupling.stiffness,
-        coupling.backlash,
-        coupling.drag,
-        coupling.assumed,
-        coupling.assumptions,
-        coupling.dampingRatio,
-        coupling.stiffnessLaw,
-        coupling.calibration);
+        {
+          offset: coupling.offset,
+          efficiency: coupling.efficiency,
+          stiffness: coupling.stiffness,
+          backlash: coupling.backlash,
+          drag: coupling.drag,
+          assumed: coupling.assumed,
+          assumptions: coupling.assumptions,
+          dampingRatio: coupling.dampingRatio,
+          stiffnessLaw: coupling.stiffnessLaw,
+          calibration: coupling.calibration
+        });
     }
     for (r in machine.designRequirements) target.addDesignRequirement(r);
     for (beltPath in machine.beltPaths) target.addBeltPath(beltPath);
@@ -692,10 +690,12 @@ class MachineAssemblyCodec {
         contact.part,
         {instanceId: contact.trigger, connectorName: contact.triggerConnector},
         contact.side,
-        contact.role,
-        contact.seed,
-        contact.driveJoint,
-        contact.limitOnceReferenced == true);
+        {
+          role: contact.role,
+          seed: contact.seed,
+          driveJoint: contact.driveJoint,
+          limitOnceReferenced: contact.limitOnceReferenced == true
+        });
     }
     for (contact in machine.switches) {
       if (contact.homeAfter != null

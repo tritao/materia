@@ -148,6 +148,29 @@
      ]
     },
     {
+     "name": "CollisionContactGeometry",
+     "kind": "typedef",
+     "file": "core/collisionkit/src/collisionkit/CollisionDistance.hx",
+     "fields": [
+      {
+       "name": "normal",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "pointA",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "pointB",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      }
+     ],
+     "doc": "Closest witness points and unit separation normal from `a` toward `b` in world coordinates."
+    },
+    {
      "name": "CollisionDescription",
      "kind": "class",
      "file": "core/collisionkit/src/collisionkit/CollisionDescription.hx",
@@ -232,8 +255,8 @@
       {
        "name": "addObject",
        "kind": "method",
-       "signature": "(name:String, body:Int, offset:Transform3, geometry:CollisionGeometry, inflation:Float = 0.0, source:String = \"primitive\", ?member:String, tool:Bool = false):Int",
-       "doc": "Adds a shape on `body` (-1: the world) at `offset`; `source` says what it approximates."
+       "signature": "(name:String, body:Int, offset:Transform3, geometry:CollisionGeometry, ?options:DescribedObjectOptions):Int",
+       "doc": "Adds a shape on `body` (-1: the world) at `offset`; `options.source` says what it approximates."
       },
       {
        "name": "addFixed",
@@ -352,6 +375,24 @@
      "doc": "A pair's closest approach in world coordinates: the objects and their\nbodies (-1: the world), the signed distance (negative when penetrating),\nthe closest point on each object (x, y, z), and the unit normal from `a`\ntoward `b`.",
      "fields": [
       {
+       "name": "pointA",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "pointB",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "normal",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
        "name": "a",
        "kind": "var",
        "signature": ":Int",
@@ -382,27 +423,9 @@
        "final": true
       },
       {
-       "name": "pointA",
-       "kind": "var",
-       "signature": ":Array<Float>",
-       "final": true
-      },
-      {
-       "name": "pointB",
-       "kind": "var",
-       "signature": ":Array<Float>",
-       "final": true
-      },
-      {
-       "name": "normal",
-       "kind": "var",
-       "signature": ":Array<Float>",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(a:Int, b:Int, bodyA:Int, bodyB:Int, distance:Float, pointA:Array<Float>, pointB:Array<Float>, normal:Array<Float>)"
+       "signature": "(a:Int, b:Int, bodyA:Int, bodyB:Int, distance:Float, contact:CollisionContactGeometry)"
       }
      ]
     },
@@ -1055,6 +1078,18 @@
      "doc": "A shape of a `CollisionDescription` on a body (-1: the world), at an\noffset in the body's frame, with its inflation and what it approximates\n(`source`, e.g. \"primitive\", \"hull\", \"enclosing hull\", \"surface mesh\",\n\"decomposed piece\"), for the report's assumptions (CL-D8).",
      "fields": [
       {
+       "name": "inflation",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
        "name": "member",
        "kind": "var",
        "signature": ":String",
@@ -1093,23 +1128,43 @@
        "final": true
       },
       {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, body:Int, offset:Transform3, geometry:CollisionGeometry, ?options:DescribedObjectOptions)"
+      }
+     ]
+    },
+    {
+     "name": "DescribedObjectOptions",
+     "kind": "typedef",
+     "file": "core/collisionkit/src/collisionkit/DescribedObject.hx",
+     "fields": [
+      {
        "name": "inflation",
        "kind": "var",
        "signature": ":Float",
-       "final": true
+       "optional": true
+      },
+      {
+       "name": "member",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
       },
       {
        "name": "source",
        "kind": "var",
        "signature": ":String",
-       "final": true
+       "optional": true
       },
       {
-       "name": "new",
-       "kind": "method",
-       "signature": "(name:String, body:Int, offset:Transform3, geometry:CollisionGeometry, inflation:Float, source:String, ?member:String, tool:Bool = false)"
+       "name": "tool",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
       }
-     ]
+     ],
+     "doc": "Optional metadata for a described collision object."
     },
     {
      "name": "DescribedRule",
@@ -1206,6 +1261,45 @@
   {
    "name": "collisionkit.kinematics",
    "types": [
+    {
+     "name": "BodyTransferSpec",
+     "kind": "typedef",
+     "file": "core/collisionkit/src/collisionkit/kinematics/ModelBodies.hx",
+     "fields": [
+      {
+       "name": "carrier",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "contacts",
+       "kind": "var",
+       "signature": ":Array<Int>"
+      },
+      {
+       "name": "current",
+       "kind": "var",
+       "signature": ":Transform3"
+      },
+      {
+       "name": "fixed",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "releasedPolicy",
+       "kind": "var",
+       "signature": ":CollisionDescription",
+       "optional": true
+      },
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":Transform3"
+      }
+     ],
+     "doc": "Parameters for transferring a described body and its mechanical follower."
+    },
     {
      "name": "ModelBodies",
      "kind": "class",
@@ -1309,7 +1403,7 @@
       {
        "name": "transfer",
        "kind": "method",
-       "signature": "(build:CollisionBuild, body:Int, current:Transform3, target:Transform3, fixed:Bool, carrier:Int, contacts:Array<Int>, ?releasedPolicy:CollisionDescription):Void",
+       "signature": "(build:CollisionBuild, body:Int, spec:BodyTransferSpec):Void",
        "doc": "Transfer collision geometry and its mechanical follower together."
       },
       {

@@ -41,18 +41,20 @@ class NamingSmoke {
     final top = fused.elementNames(CadKit.ShapeKind.Face).indexOf("a:box.+z");
     check(top >= 0 && fused.elementAliases(CadKit.ShapeKind.Face)[top].contains("b:box.+z"),
       "b's name is an alias");
-    final wanted = cadkit.parametric.TopologyFingerprint.fromData(CadKit.ShapeKind.Face,
-      CadKit.SurfaceKind.Plane,
-      CadKit.CurveKind.Unknown,
-      1e6,
-      1e6,
-      1e6,
-      0,
-      0,
-      1,
-      1,
-      true,
-      "b:box.+z");
+    final wanted = cadkit.parametric.TopologyFingerprint.fromData({
+      kind: CadKit.ShapeKind.Face,
+      surfaceKind: CadKit.SurfaceKind.Plane,
+      curveKind: CadKit.CurveKind.Unknown,
+      x: 1e6,
+      y: 1e6,
+      z: 1e6,
+      dx: 0,
+      dy: 0,
+      dz: 1,
+      measure: 1,
+      midpoint: true,
+      name: "b:box.+z"
+    });
     final found = cadkit.parametric.TopologyResolver.resolve(fused, wanted, CadKit.ShapeKind.Face);
     check(found.index == top && found.method == cadkit.parametric.TopologyResolution.ResolutionMethod.Name,
       "a reference to b's top finds the merged face by its alias");
@@ -68,33 +70,37 @@ class NamingSmoke {
     final box = document.add(cadkit.parametric.features.BlockFeature.corner(10, 20, 30));
     final fillet = document.add(cadkit.parametric.features.FilletFeature(box, 1));
     document.recompute();
-    final gone = cadkit.parametric.TopologyFingerprint.fromData(CadKit.ShapeKind.Face,
-      CadKit.SurfaceKind.Plane,
-      CadKit.CurveKind.Unknown,
-      1e6,
-      1e6,
-      1e6,
-      0,
-      0,
-      1,
-      1,
-      true,
-      "f99:box.+z");
+    final gone = cadkit.parametric.TopologyFingerprint.fromData({
+      kind: CadKit.ShapeKind.Face,
+      surfaceKind: CadKit.SurfaceKind.Plane,
+      curveKind: CadKit.CurveKind.Unknown,
+      x: 1e6,
+      y: 1e6,
+      z: 1e6,
+      dx: 0,
+      dy: 0,
+      dz: 1,
+      measure: 1,
+      midpoint: true,
+      name: "f99:box.+z"
+    });
     final reference = cadkit.parametric.TopologyReference.fromFingerprint(fillet, CadKit.ShapeKind.Face, gone, box);
     check(reference.remap() == cadkit.parametric.ReferenceState.Deleted,
       "a reference made by a missing feature is Deleted");
-    final lost = cadkit.parametric.TopologyFingerprint.fromData(CadKit.ShapeKind.Face,
-      CadKit.SurfaceKind.Plane,
-      CadKit.CurveKind.Unknown,
-      1e6,
-      1e6,
-      1e6,
-      0,
-      0,
-      1,
-      1,
-      true,
-      "f1:box.+w");
+    final lost = cadkit.parametric.TopologyFingerprint.fromData({
+      kind: CadKit.ShapeKind.Face,
+      surfaceKind: CadKit.SurfaceKind.Plane,
+      curveKind: CadKit.CurveKind.Unknown,
+      x: 1e6,
+      y: 1e6,
+      z: 1e6,
+      dx: 0,
+      dy: 0,
+      dz: 1,
+      measure: 1,
+      midpoint: true,
+      name: "f1:box.+w"
+    });
     final other = cadkit.parametric.TopologyReference.fromFingerprint(fillet, CadKit.ShapeKind.Face, lost, box);
     check(other.remap() == cadkit.parametric.ReferenceState.Unresolved,
       "a lost element of an existing feature is Unresolved");

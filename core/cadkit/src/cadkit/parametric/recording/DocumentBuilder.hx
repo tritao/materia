@@ -54,6 +54,14 @@ import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
 
+/** Optional 2D placement, mirroring, and rotation for `DocumentBuilder.strokeText`. */
+typedef StrokeTextDimensionPlacement = {
+  ?mirror:Bool,
+  ?x:Dimension,
+  ?y:Dimension,
+  ?rotation:Dimension
+}
+
 /** Explicit recorder for the serializable document feature set.
  * Methods borrow features and dimensions and return document-owned features.
  */
@@ -324,7 +332,13 @@ class DocumentBuilder implements std.Disposable {
       offset:Float = 0,
       flip:Bool = false):ConstrainedSketchFeature {
     check();
-    final feature = document.add(ConstrainedSketchFeature(sketch, support, selection, xDirection, offset, flip));
+    final feature = document.add(ConstrainedSketchFeature(sketch, {
+      support: support,
+      selection: selection,
+      xDirection: xDirection,
+      offset: offset,
+      flipped: flip
+    }));
     for (constraintId => value in dimensions) {
       final dimension = value;
       if (dimension == null
@@ -395,101 +409,90 @@ class DocumentBuilder implements std.Disposable {
       count:Dimension,
       radius:Dimension,
       angularSpan:Dimension,
-      axisOrigin:Vector,
-      axisDirection:Vector,
-      radialDirection:Vector,
-      orientInstances:Bool = true,
-      ?startAngle:Dimension):PolarPatternFeature {
+      axis:PolarPatternAxis):PolarPatternFeature {
     check();
     final feature = document.add(PolarPatternFeature(source,
       count.number(),
       radius.number(),
       angularSpan.number(),
-      axisOrigin,
-      axisDirection,
-      radialDirection,
-      orientInstances,
-      startAngle?.number() ?? 0));
+      {
+        origin: axis.origin,
+        direction: axis.direction,
+        radialDirection: axis.radialDirection,
+        orientInstances: axis.orientInstances ?? true,
+        startAngle: axis.startAngle?.number() ?? 0
+      }));
     bind(count, feature, "polar.count");
     bind(radius, feature, "polar.radius");
     bind(angularSpan, feature, "polar.angularSpan");
-    if (startAngle != null) bind(startAngle, feature, "polar.startAngle");
+    if (axis.startAngle != null) bind(axis.startAngle, feature, "polar.startAngle");
     return feature;
   }
 
   public function blindHole(target:Feature,
-      selection:SelectionRecipe,
-      xDirection:Vector,
-      x:Dimension,
-      y:Dimension,
+      placement:HolePlacement,
       diameter:Dimension,
-      depth:Dimension,
-      offset:Float = 0,
-      flipped:Bool = false):HoleFeature {
+      depth:Dimension):HoleFeature {
     check();
     final feature = document.add(HoleFeature.plain(target,
-      selection,
-      xDirection,
+      {
+        selection: placement.selection,
+        xDirection: placement.xDirection,
+        x: placement.x.number(),
+        y: placement.y.number(),
+        offset: placement.offset ?? 0,
+        flipped: placement.flipped ?? false
+      },
       "blind",
-      x.number(),
-      y.number(),
       diameter.number(),
-      depth.number(),
-      offset,
-      flipped));
-    bindHolePosition(feature, x, y, diameter);
+      depth.number()));
+    bindHolePosition(feature, placement.x, placement.y, diameter);
     bind(depth, feature, "hole.depth");
     return feature;
   }
 
   public function throughHole(target:Feature,
-      selection:SelectionRecipe,
-      xDirection:Vector,
-      x:Dimension,
-      y:Dimension,
-      diameter:Dimension,
-      offset:Float = 0,
-      flipped:Bool = false):HoleFeature {
+      placement:HolePlacement,
+      diameter:Dimension):HoleFeature {
     check();
     final feature = document.add(HoleFeature.plain(target,
-      selection,
-      xDirection,
+      {
+        selection: placement.selection,
+        xDirection: placement.xDirection,
+        x: placement.x.number(),
+        y: placement.y.number(),
+        offset: placement.offset ?? 0,
+        flipped: placement.flipped ?? false
+      },
       "through-all",
-      x.number(),
-      y.number(),
       diameter.number(),
-      1,
-      offset,
-      flipped));
-    bindHolePosition(feature, x, y, diameter);
+      1));
+    bindHolePosition(feature, placement.x, placement.y, diameter);
     return feature;
   }
 
   public function blindCounterbore(target:Feature,
-      selection:SelectionRecipe,
-      xDirection:Vector,
-      x:Dimension,
-      y:Dimension,
+      placement:HolePlacement,
       diameter:Dimension,
       depth:Dimension,
       recessDiameter:Dimension,
-      recessDepth:Dimension,
-      offset:Float = 0,
-      flipped:Bool = false):HoleFeature {
+      recessDepth:Dimension):HoleFeature {
     check();
     final feature = document.add(HoleFeature.counterbore(target,
-      selection,
-      xDirection,
+      {
+        selection: placement.selection,
+        xDirection: placement.xDirection,
+        x: placement.x.number(),
+        y: placement.y.number(),
+        offset: placement.offset ?? 0,
+        flipped: placement.flipped ?? false
+      },
       "blind",
-      x.number(),
-      y.number(),
       diameter.number(),
       depth.number(),
       recessDiameter.number(),
-      recessDepth.number(),
-      offset,
-      flipped));
-    bindHolePosition(feature, x, y, diameter);
+      recessDepth.number()));
+    bindHolePosition(feature, placement.x, placement.y, diameter);
     bind(depth, feature, "hole.depth");
     bind(recessDiameter, feature, "hole.recessDiameter");
     bind(recessDepth, feature, "hole.recessDepth");
@@ -497,59 +500,53 @@ class DocumentBuilder implements std.Disposable {
   }
 
   public function throughCounterbore(target:Feature,
-      selection:SelectionRecipe,
-      xDirection:Vector,
-      x:Dimension,
-      y:Dimension,
+      placement:HolePlacement,
       diameter:Dimension,
       recessDiameter:Dimension,
-      recessDepth:Dimension,
-      offset:Float = 0,
-      flipped:Bool = false):HoleFeature {
+      recessDepth:Dimension):HoleFeature {
     check();
     final feature = document.add(HoleFeature.counterbore(target,
-      selection,
-      xDirection,
+      {
+        selection: placement.selection,
+        xDirection: placement.xDirection,
+        x: placement.x.number(),
+        y: placement.y.number(),
+        offset: placement.offset ?? 0,
+        flipped: placement.flipped ?? false
+      },
       "through-all",
-      x.number(),
-      y.number(),
       diameter.number(),
       1,
       recessDiameter.number(),
-      recessDepth.number(),
-      offset,
-      flipped));
-    bindHolePosition(feature, x, y, diameter);
+      recessDepth.number()));
+    bindHolePosition(feature, placement.x, placement.y, diameter);
     bind(recessDiameter, feature, "hole.recessDiameter");
     bind(recessDepth, feature, "hole.recessDepth");
     return feature;
   }
 
   public function blindCountersink(target:Feature,
-      selection:SelectionRecipe,
-      xDirection:Vector,
-      x:Dimension,
-      y:Dimension,
+      placement:HolePlacement,
       diameter:Dimension,
       depth:Dimension,
       mouthDiameter:Dimension,
-      includedAngle:Dimension,
-      offset:Float = 0,
-      flipped:Bool = false):HoleFeature {
+      includedAngle:Dimension):HoleFeature {
     check();
     final feature = document.add(HoleFeature.countersink(target,
-      selection,
-      xDirection,
+      {
+        selection: placement.selection,
+        xDirection: placement.xDirection,
+        x: placement.x.number(),
+        y: placement.y.number(),
+        offset: placement.offset ?? 0,
+        flipped: placement.flipped ?? false
+      },
       "blind",
-      x.number(),
-      y.number(),
       diameter.number(),
       depth.number(),
       mouthDiameter.number(),
-      includedAngle.number(),
-      offset,
-      flipped));
-    bindHolePosition(feature, x, y, diameter);
+      includedAngle.number()));
+    bindHolePosition(feature, placement.x, placement.y, diameter);
     bind(depth, feature, "hole.depth");
     bind(mouthDiameter, feature, "hole.recessDiameter");
     bind(includedAngle, feature, "hole.includedAngle");
@@ -557,29 +554,26 @@ class DocumentBuilder implements std.Disposable {
   }
 
   public function throughCountersink(target:Feature,
-      selection:SelectionRecipe,
-      xDirection:Vector,
-      x:Dimension,
-      y:Dimension,
+      placement:HolePlacement,
       diameter:Dimension,
       mouthDiameter:Dimension,
-      includedAngle:Dimension,
-      offset:Float = 0,
-      flipped:Bool = false):HoleFeature {
+      includedAngle:Dimension):HoleFeature {
     check();
     final feature = document.add(HoleFeature.countersink(target,
-      selection,
-      xDirection,
+      {
+        selection: placement.selection,
+        xDirection: placement.xDirection,
+        x: placement.x.number(),
+        y: placement.y.number(),
+        offset: placement.offset ?? 0,
+        flipped: placement.flipped ?? false
+      },
       "through-all",
-      x.number(),
-      y.number(),
       diameter.number(),
       1,
       mouthDiameter.number(),
-      includedAngle.number(),
-      offset,
-      flipped));
-    bindHolePosition(feature, x, y, diameter);
+      includedAngle.number()));
+    bindHolePosition(feature, placement.x, placement.y, diameter);
     bind(mouthDiameter, feature, "hole.recessDiameter");
     bind(includedAngle, feature, "hole.includedAngle");
     return feature;
@@ -719,12 +713,16 @@ class DocumentBuilder implements std.Disposable {
 
   /** Lettering as a solid (`StrokeText`): `text` `height` high in `stroke`-wide strokes, from z0 to z1, centred on (x, y). */
   public function strokeText(text:String, height:Dimension, stroke:Dimension, z0:Dimension, z1:Dimension,
-      mirror:Bool = false, x:Dimension = 0,
-      y:Dimension = 0, rotation:Dimension = 0):cadkit.parametric.features.StrokeTextFeature {
+      ?placement:StrokeTextDimensionPlacement):cadkit.parametric.features.StrokeTextFeature {
     check();
     final feature = document.add(cadkit.parametric.features.StrokeTextFeature(text, height.number(), stroke.number(),
       z0.number(), z1.number(),
-      mirror, x.number(), y.number(), rotation.number()));
+      placement == null ? null : {
+        mirror: placement.mirror,
+        x: placement.x?.number(),
+        y: placement.y?.number(),
+        rotation: placement.rotation?.number()
+      }));
     bind(height, feature, "text.height");
     bind(stroke, feature, "text.stroke");
     return feature;
@@ -837,14 +835,7 @@ class DocumentBuilder implements std.Disposable {
 
   public function revolve(source:Feature, origin:Vector, axis:Vector, angle:Dimension):RevolveFeature {
     check();
-    final feature = document.add(RevolveFeature(source,
-      origin.x,
-      origin.y,
-      origin.z,
-      axis.x,
-      axis.y,
-      axis.z,
-      angle.number()));
+    final feature = document.add(RevolveFeature(source, origin, axis, angle.number()));
     bind(angle, feature, "revolve.angle");
     return feature;
   }
@@ -957,4 +948,23 @@ class DocumentBuilder implements std.Disposable {
       throw error;
     }
   }
+}
+
+/** Axis and orientation parameters for a polar pattern feature. */
+typedef PolarPatternAxis = {
+  origin:Vector,
+  direction:Vector,
+  radialDirection:Vector,
+  ?orientInstances:Bool,
+  ?startAngle:Dimension
+}
+
+/** Placement of a hole on a selected face in local (x, y) coordinates. */
+typedef HolePlacement = {
+  selection:SelectionRecipe,
+  xDirection:Vector,
+  x:Dimension,
+  y:Dimension,
+  ?offset:Float,
+  ?flipped:Bool
 }

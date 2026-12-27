@@ -82,18 +82,12 @@ class MobileLayerTests {
       RobotKitRuntimeConstants.RK_RUNTIME_JOINT_REVOLUTE,
       0,
       1,
-      -100.0,
-      100.0,
-      100.0,
-      50.0));
+      {lower: -100.0, upper: 100.0, maxEffort: 100.0, maxRate: 50.0}));
     mobileBlueprint.addJoint(RobotRuntimeJointBlueprint(1,
       RobotKitRuntimeConstants.RK_RUNTIME_JOINT_REVOLUTE,
       0,
       2,
-      -100.0,
-      100.0,
-      100.0,
-      50.0));
+      {lower: -100.0, upper: 100.0, maxEffort: 100.0, maxRate: 50.0}));
     final mobileSimulationHarness = SimulationHarness(0.01);
 
     final mobileSimulation = mobileSimulationHarness.simulation;
@@ -204,17 +198,15 @@ class MobileLayerTests {
     throws(() -> DifferentialDrive(0, 1, 0.2, 0.6, 1, 0), "wheel directions must be 1 or -1");
     final reversedOdometry = DifferentialOdometry(0, 1, 0.1, 0.5, null, 1, -1);
     function reversedSample(time:Int, left:Float, right:Float):RobotSnapshot return RobotSnapshot("odom",
-      Int64.ofInt(time),
-      Int64.ofInt(time),
-      [left, right],
-      [],
-      [],
-      1,
-      0,
-      null,
-      [],
-      "source-A",
-      "host");
+      Int64.ofInt(time), Int64.ofInt(time), {
+        positions: [left, right],
+        velocities: [],
+        efforts: []
+      }, 1, 0, {
+        sensors: [],
+        sourceClockId: "source-A",
+        receivedClockId: "host"
+      });
     reversedOdometry.update(reversedSample(10, 0.0, 0.0));
     final reversedForward = reversedOdometry.update(reversedSample(20, 1.0, -1.0));
     check(Math.abs(reversedForward.x - 0.1) < 1e-9 && Math.abs(reversedForward.yaw) < 1e-9,
@@ -222,17 +214,15 @@ class MobileLayerTests {
 
     final odometry = DifferentialOdometry(0, 1, 0.1, 0.5);
     function sample(time:Int, left:Float, right:Float, clock:String):RobotSnapshot return RobotSnapshot("odom",
-      Int64.ofInt(time),
-      Int64.ofInt(time),
-      [left, right],
-      [],
-      [],
-      1,
-      0,
-      null,
-      [],
-      clock,
-      "host");
+      Int64.ofInt(time), Int64.ofInt(time), {
+        positions: [left, right],
+        velocities: [],
+        efforts: []
+      }, 1, 0, {
+        sensors: [],
+        sourceClockId: clock,
+        receivedClockId: "host"
+      });
     final initial = odometry.update(sample(10, 0.0, 0.0, "source-A"));
     final forward = odometry.update(sample(20, 1.0, 1.0, "source-A"));
     check(Math.abs(initial.x) < 1e-9 && Math.abs(forward.x - 0.1) < 1e-9,
@@ -251,17 +241,15 @@ class MobileLayerTests {
 
     final holonomicOdometry = HolonomicOdometry([0, 1, 2], 0.05, 0.3);
     function omniSample(time:Int, positions:Array<Float>):RobotSnapshot return RobotSnapshot("omni-odom",
-      Int64.ofInt(time),
-      Int64.ofInt(time),
-      positions,
-      [],
-      [],
-      1,
-      0,
-      null,
-      [],
-      "omni-clock",
-      "host");
+      Int64.ofInt(time), Int64.ofInt(time), {
+        positions: positions,
+        velocities: [],
+        efforts: []
+      }, 1, 0, {
+        sensors: [],
+        sourceClockId: "omni-clock",
+        receivedClockId: "host"
+      });
     holonomicOdometry.update(omniSample(10, [0.0, 0.0, 0.0]));
     final lateralDistance = 0.1;
     final lateralPositions = [for (i in 0...3) {

@@ -8,6 +8,26 @@ import robotkit.manipulation.FasteningRetentionEvidence;
 import robotkit.manipulation.FasteningRetentionEvidence.FasteningRetentionAcquisition;
 import std.Int64;
 
+private typedef FasteningObservationPatch = {
+  ?sourceClock:String,
+  ?fastenerId:String,
+  ?timeSeconds:Float,
+  ?driveStopped:Bool,
+  ?angleRad:Float,
+  ?advanceM:Float,
+  ?clampForceN:Float
+}
+
+private typedef FasteningWithdrawalPatch = {
+  ?sourceClock:String,
+  ?timeSeconds:Float,
+  ?sequence:String,
+  ?fastenerId:String,
+  ?toolId:String,
+  ?socketReleased:Bool,
+  ?clearanceM:Float
+}
+
 /** Synthetic evidence-boundary checks; these do not qualify physical withdrawal. */
 class FasteningRetentionTests {
   static function check(ok:Bool, message:String):Void {
@@ -69,20 +89,19 @@ class FasteningRetentionTests {
     return result;
   }
 
-  static function withObs(o:robotkit.manipulation.FasteningObservation, ?sourceClock:String, ?fastenerId:String,
-      ?timeSeconds:Float, ?driveStopped:Bool, ?angleRad:Float, ?advanceM:Float,
-      ?clampForceN:Float):robotkit.manipulation.FasteningObservation return {
-        sourceClock: sourceClock ?? o.sourceClock,
-        fastenerId: fastenerId ?? o.fastenerId,
-        timeSeconds: timeSeconds ?? o.timeSeconds,
+  static function withObs(o:robotkit.manipulation.FasteningObservation,
+      patch:FasteningObservationPatch):robotkit.manipulation.FasteningObservation return {
+        sourceClock: patch.sourceClock ?? o.sourceClock,
+        fastenerId: patch.fastenerId ?? o.fastenerId,
+        timeSeconds: patch.timeSeconds ?? o.timeSeconds,
         present: o.present,
-        driveStopped: driveStopped ?? o.driveStopped,
-        angleRad: angleRad ?? o.angleRad,
-        advanceM: advanceM ?? o.advanceM,
+        driveStopped: patch.driveStopped ?? o.driveStopped,
+        angleRad: patch.angleRad ?? o.angleRad,
+        advanceM: patch.advanceM ?? o.advanceM,
         angularSpeedRadps: o.angularSpeedRadps,
         axialSpeedMps: o.axialSpeedMps,
         torqueNm: o.torqueNm,
-        clampForceN: clampForceN ?? o.clampForceN
+        clampForceN: patch.clampForceN ?? o.clampForceN
       };
 
   static function withAcq(a:FasteningAcquisition, ?sequence:String,
@@ -98,16 +117,14 @@ class FasteningRetentionTests {
       };
 
   static function withWithdrawal(w:robotkit.manipulation.FasteningRetentionEvidence.FasteningWithdrawalObservation,
-      ?sourceClock:String, ?timeSeconds:Float, ?sequence:String, ?fastenerId:String, ?toolId:String,
-      ?socketReleased:Bool,
-      ?clearanceM:Float):robotkit.manipulation.FasteningRetentionEvidence.FasteningWithdrawalObservation return {
-        sourceClock: sourceClock ?? w.sourceClock,
-        timeSeconds: timeSeconds ?? w.timeSeconds,
-        sequence: sequence ?? w.sequence,
-        fastenerId: fastenerId ?? w.fastenerId,
-        toolId: toolId ?? w.toolId,
-        socketReleased: socketReleased ?? w.socketReleased,
-        clearanceM: clearanceM ?? w.clearanceM
+      patch:FasteningWithdrawalPatch):robotkit.manipulation.FasteningRetentionEvidence.FasteningWithdrawalObservation return {
+        sourceClock: patch.sourceClock ?? w.sourceClock,
+        timeSeconds: patch.timeSeconds ?? w.timeSeconds,
+        sequence: patch.sequence ?? w.sequence,
+        fastenerId: patch.fastenerId ?? w.fastenerId,
+        toolId: patch.toolId ?? w.toolId,
+        socketReleased: patch.socketReleased ?? w.socketReleased,
+        clearanceM: patch.clearanceM ?? w.clearanceM
       };
 
   static function sample(base:FasteningEvidence, index:Int):FasteningRetentionAcquisition {
@@ -115,7 +132,7 @@ class FasteningRetentionTests {
     final last = FasteningEvidence.copy(all[all.length - 1]);
     final nextTime = last.observation.timeSeconds + index * 0.005;
     final a = withAcq(last, Int64.toStr(Int64.parseString(last.sequence) + Int64.ofInt(index)), null, null, nextTime,
-      null, withObs(last.observation, null, null, nextTime));
+      null, withObs(last.observation, {timeSeconds: nextTime}));
     return {
       acquisition: a,
       withdrawal: {
@@ -138,15 +155,13 @@ class FasteningRetentionTests {
       if (i <= 25) {
         s = {
           acquisition: s.acquisition,
-          withdrawal: withWithdrawal(s.withdrawal, null, null, null, null,
-            null, false)
+          withdrawal: withWithdrawal(s.withdrawal, {socketReleased: false})
         };
       }
       if (i == 40) {
         s = {
           acquisition: s.acquisition,
-          withdrawal: withWithdrawal(s.withdrawal, null, null, null, null,
-            null, null, 0.019)
+          withdrawal: withWithdrawal(s.withdrawal, {clearanceM: 0.019})
         };
       }
       retained.observe(s);
@@ -159,8 +174,8 @@ class FasteningRetentionTests {
     final changed = retained.snapshot();
     changed[0] = {
       acquisition: withAcq(changed[0].acquisition, null, null, null, null, null,
-        withObs(changed[0].acquisition.observation, null, null, null, null, null, null, 0)),
-      withdrawal: withWithdrawal(changed[0].withdrawal, null, null, null, null, null, null, 999)
+        withObs(changed[0].acquisition.observation, {clampForceN: 0})),
+      withdrawal: withWithdrawal(changed[0].withdrawal, {clearanceM: 999})
     };
     check(retained.snapshot()[0].withdrawal.clearanceM == 0.021
       && retained.snapshot()[0].acquisition.observation.clampForceN == 20,
@@ -210,58 +225,58 @@ class FasteningRetentionTests {
         };
         case "clock": s = {
           acquisition: withAcq(s.acquisition, null, null, null, null, "other",
-            withObs(s.acquisition.observation, "other")),
-          withdrawal: withWithdrawal(s.withdrawal, "other")
+            withObs(s.acquisition.observation, {sourceClock: "other"})),
+          withdrawal: withWithdrawal(s.withdrawal, {sourceClock: "other"})
         };
         case "tool": s = {
           acquisition: s.acquisition,
-          withdrawal: withWithdrawal(s.withdrawal, null, null, null, null, "other")
+          withdrawal: withWithdrawal(s.withdrawal, {toolId: "other"})
         };
         case "identity": s = {
           acquisition: withAcq(s.acquisition, null, null, null, null, null,
-            withObs(s.acquisition.observation, null, "other")),
-          withdrawal: withWithdrawal(s.withdrawal, null, null, null, "other")
+            withObs(s.acquisition.observation, {fastenerId: "other"})),
+          withdrawal: withWithdrawal(s.withdrawal, {fastenerId: "other"})
         };
         case "frame": s = {
           acquisition: s.acquisition,
-          withdrawal: withWithdrawal(s.withdrawal, null, s.withdrawal.timeSeconds + 0.001)
+          withdrawal: withWithdrawal(s.withdrawal, {timeSeconds: s.withdrawal.timeSeconds + 0.001})
         };
         case "tool-sequence": s = {
           acquisition: s.acquisition,
-          withdrawal: withWithdrawal(s.withdrawal, null, null, "123")
+          withdrawal: withWithdrawal(s.withdrawal, {sequence: "123"})
         };
         case "nonfinite": s = {
           acquisition: s.acquisition,
-          withdrawal: withWithdrawal(s.withdrawal, null, null, null, null, null, null, Math.NaN)
+          withdrawal: withWithdrawal(s.withdrawal, {clearanceM: Math.NaN})
         };
         case "clamp": s = {
           acquisition: withAcq(s.acquisition, null, null, null, null, null,
-            withObs(s.acquisition.observation, null, null, null, null, null, null, 0)),
+            withObs(s.acquisition.observation, {clampForceN: 0})),
           withdrawal: s.withdrawal
         };
         case "overclamp": s = {
           acquisition: withAcq(s.acquisition, null, null, null, null, null,
-            withObs(s.acquisition.observation, null, null, null, null, null, null, 101)),
+            withObs(s.acquisition.observation, {clampForceN: 101})),
           withdrawal: s.withdrawal
         };
         case "redrive": s = {
           acquisition: withAcq(s.acquisition, null, null, null, null, null,
-            withObs(s.acquisition.observation, null, null, null, false)),
+            withObs(s.acquisition.observation, {driveStopped: false})),
           withdrawal: s.withdrawal
         };
         case "depth": s = {
           acquisition: withAcq(s.acquisition, null, null, null, null, null,
-            withObs(s.acquisition.observation, null, null, null, null, null, 0.0012)),
+            withObs(s.acquisition.observation, {advanceM: 0.0012})),
           withdrawal: s.withdrawal
         };
         case "rebase": s = {
           acquisition: withAcq(s.acquisition, null, null, null, null, null,
-            withObs(s.acquisition.observation, null, null, null, null, 0, 0)),
+            withObs(s.acquisition.observation, {angleRad: 0, advanceM: 0})),
           withdrawal: s.withdrawal
         };
         case "reversal": s = {
           acquisition: withAcq(s.acquisition, null, null, null, null, null,
-            withObs(s.acquisition.observation, null, null, null, null, s.acquisition.observation.angleRad - 0.2)),
+            withObs(s.acquisition.observation, {angleRad: s.acquisition.observation.angleRad - 0.2})),
           withdrawal: s.withdrawal
         };
       }

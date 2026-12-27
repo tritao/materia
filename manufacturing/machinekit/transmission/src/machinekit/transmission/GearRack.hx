@@ -78,8 +78,7 @@ class GearRack extends MachineComponent {
     return recipe.get(() -> ComponentType("machinekit.transmission.gear-rack",
       inputs(),
       v -> GearRack(v),
-      true,
-      false).procured(v -> Buy(SUPPLIER, v.token("designation"), null)));
+      true).procured(v -> Buy(SUPPLIER, v.token("designation"), null)));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function presentationView():Null<ComponentView> return ComponentView.lengthAlongZ();

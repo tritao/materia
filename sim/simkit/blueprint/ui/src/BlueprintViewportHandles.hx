@@ -55,7 +55,31 @@ private typedef DimensionCandidate = {
   final order:Int;
 }
 
+private typedef ActiveDimensionDragSpec = {
+  final camera:PerspectiveCamera;
+  final width:Float;
+  final height:Float;
+  final startX:Float;
+  final startY:Float;
+  final handle:DimensionHandle3D;
+  final startCoordMm:Null<Float>;
+  final screenAxisX:Float;
+  final screenAxisY:Float;
+  final screenAxisLenSq:Float;
+  final screenSpanMm:Float;
+}
+
 private class ActiveDimensionDrag {
+  public final camera:PerspectiveCamera;
+  public final width:Float;
+  public final height:Float;
+  public final startX:Float;
+  public final startY:Float;
+  public final startCoordMm:Null<Float>;
+  public final screenAxisX:Float;
+  public final screenAxisY:Float;
+  public final screenAxisLenSq:Float;
+  public final screenSpanMm:Float;
   public final handleKey:String;
   public final targetId:String;
   public final occurrenceId:String;
@@ -71,11 +95,18 @@ private class ActiveDimensionDrag {
   public final dimension:String;
   public final isInt:Bool;
 
-  public function new(public final camera:PerspectiveCamera, public final width:Float, public final height:Float,
-      public final startX:Float, public final startY:Float,
-      handle:DimensionHandle3D, public final startCoordMm:Null<Float>, public final screenAxisX:Float,
-      public final screenAxisY:Float,
-      public final screenAxisLenSq:Float, public final screenSpanMm:Float) {
+  public function new(spec:ActiveDimensionDragSpec) {
+    final handle = spec.handle;
+    this.camera = spec.camera;
+    this.width = spec.width;
+    this.height = spec.height;
+    this.startX = spec.startX;
+    this.startY = spec.startY;
+    this.startCoordMm = spec.startCoordMm;
+    this.screenAxisX = spec.screenAxisX;
+    this.screenAxisY = spec.screenAxisY;
+    this.screenAxisLenSq = spec.screenAxisLenSq;
+    this.screenSpanMm = spec.screenSpanMm;
     this.handleKey = handle.key;
     this.targetId = handle.targetId;
     this.occurrenceId = handle.occurrenceId;
@@ -341,8 +372,19 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
       final tipDz = dimHandle.tipWorldM[2] - dimHandle.anchorWorldM[2];
       final spanMm = Math.sqrt(tipDx * tipDx + tipDy * tipDy + tipDz * tipDz) * 1000.0;
 
-      final drag = ActiveDimensionDrag(camera, width, height, x, y, dimHandle, startCoordMm, sx, sy, lenSq,
-        spanMm);
+      final drag = ActiveDimensionDrag({
+        camera: camera,
+        width: width,
+        height: height,
+        startX: x,
+        startY: y,
+        handle: dimHandle,
+        startCoordMm: startCoordMm,
+        screenAxisX: sx,
+        screenAxisY: sy,
+        screenAxisLenSq: lenSq,
+        screenSpanMm: spanMm
+      });
       dragMode = DimensionSlide(drag);
       hoveredDimensionKey = dimHandle.key;
       dimensionDragRevision++;
@@ -482,12 +524,26 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
       final emphasized = handle.isActive || handle.isHovered;
       final color = axisColor(handle.axisIndex, emphasized);
 
-      ViewportHandleGizmo.paintArrow(canvas, p0.x, p0.y, p1.x, p1.y, color, emphasized, haloColor, true);
+      ViewportHandleGizmo.paintArrow(canvas, p0.x, p0.y, p1.x, p1.y, {
+        color: color,
+        emphasized: emphasized,
+        haloColor: haloColor,
+        whiteRingDot: true
+      });
 
       final labelText = '${handle.paramName}: ${handle.formattedValue}';
       final pillW = Math.max(82.0, Math.min(210.0, 18.0 + labelText.codePointCount() * 6.8));
-      ViewportHandleGizmo.paintReadoutPill(canvas, surface, fonts, p1.x + ux * (pillW * 0.5 + 10.0),
-        p1.y + uy * 16.0, width, height, labelText, pillBg, emphasized ? color : null, 82.0, 210.0);
+      ViewportHandleGizmo.paintReadoutPill(canvas, surface, fonts, {
+        cx: p1.x + ux * (pillW * 0.5 + 10.0),
+        cy: p1.y + uy * 16.0,
+        viewportWidth: width,
+        viewportHeight: height,
+        text: labelText,
+        bgColor: pillBg,
+        borderColor: emphasized ? color : null,
+        minWidth: 82.0,
+        maxWidth: 210.0
+      });
     }
   }
 
@@ -731,7 +787,13 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
     final radius = marker.role == Source ? 6.0 : 4.5;
     canvas.fillRoundedRect(Rect(at.x - radius, at.y - radius, radius * 2.0, radius * 2.0), radius, color);
     if (marker.role != Incompatible) {
-      surface.label(canvas, fonts, marker.ref, at.x + 8.0, at.y - 10.0, 180.0, Color.rgba(0.95, 0.97, 1.0, 1.0), 11.0);
+      surface.label(canvas, fonts, marker.ref, {
+        cx: at.x + 8.0,
+        cy: at.y - 10.0,
+        max: 180.0,
+        color: Color.rgba(0.95, 0.97, 1.0, 1.0),
+        size: 11.0
+      });
     }
   }
 
@@ -754,8 +816,14 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
       Color.rgba(0.94, 0.48, 0.10, 0.9);
     };
     if (handle.kind == "prismatic") {
-      final seg = camera.projectSegment(handle.trackStart[0], handle.trackStart[1], handle.trackStart[2],
-        handle.trackEnd[0], handle.trackEnd[1], handle.trackEnd[2], width, height);
+      final seg = camera.projectSegment({
+        x0: handle.trackStart[0],
+        y0: handle.trackStart[1],
+        z0: handle.trackStart[2],
+        x1: handle.trackEnd[0],
+        y1: handle.trackEnd[1],
+        z1: handle.trackEnd[2]
+      }, width, height);
       if (seg != null) {
         final track = PathBuilder().moveTo(seg[0].x, seg[0].y).lineTo(seg[1].x, seg[1].y).build();
         canvas.strokeTransient(track, color, handle.isActive ? 4.0 : 2.5);
@@ -766,8 +834,13 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
         canvas.fillRoundedRect(Rect(grip.x - 5.0, grip.y - 5.0, 10.0, 10.0), 5.0, color);
         if (handle.isActive) {
           final text = '${handle.label}: ${handle.previewValue.roundTo(1)} ${handle.unit}';
-          surface.label(canvas, fonts, text, grip.x + 10.0, grip.y - 12.0, 190.0,
-            Color.rgba(1.0, 1.0, 1.0, 1.0), 12.0);
+          surface.label(canvas, fonts, text, {
+            cx: grip.x + 10.0,
+            cy: grip.y - 12.0,
+            max: 190.0,
+            color: Color.rgba(1.0, 1.0, 1.0, 1.0),
+            size: 12.0
+          });
         }
       }
       return;
@@ -799,8 +872,13 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
     final pivotPt = camera.project(handle.pivot[0], handle.pivot[1], handle.pivot[2], width, height);
     if (pivotPt != null && handle.isActive) {
       final text = '${handle.label}: ${handle.previewValue.roundTo(1)} ${handle.unit}';
-      surface.label(canvas, fonts, text, pivotPt.x + 10.0, pivotPt.y - 12.0, 190.0,
-        Color.rgba(1.0, 1.0, 1.0, 1.0), 12.0);
+      surface.label(canvas, fonts, text, {
+        cx: pivotPt.x + 10.0,
+        cy: pivotPt.y - 12.0,
+        max: 190.0,
+        color: Color.rgba(1.0, 1.0, 1.0, 1.0),
+        size: 12.0
+      });
     }
   }
 
@@ -811,8 +889,14 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
 
     final clashColor = Color.rgba(0.95, 0.20, 0.18, 0.95);
     for (clash in overlay.clashPairs) {
-      final seg = camera.projectSegment(clash.pointA[0], clash.pointA[1], clash.pointA[2], clash.pointB[0],
-        clash.pointB[1], clash.pointB[2], width, height);
+      final seg = camera.projectSegment({
+        x0: clash.pointA[0],
+        y0: clash.pointA[1],
+        z0: clash.pointA[2],
+        x1: clash.pointB[0],
+        y1: clash.pointB[1],
+        z1: clash.pointB[2]
+      }, width, height);
       if (seg == null) continue;
       canvas.strokeTransient(PathBuilder().moveTo(seg[0].x, seg[0].y).lineTo(seg[1].x, seg[1].y).build(),
         clashColor, 2.5);
@@ -822,8 +906,14 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
 
     final gapColor = Color.rgba(0.98, 0.66, 0.16, 0.95);
     for (link in overlay.floatingMateLinks) {
-      final seg = camera.projectSegment(link.fromPoint[0], link.fromPoint[1], link.fromPoint[2], link.toPoint[0],
-        link.toPoint[1], link.toPoint[2], width, height);
+      final seg = camera.projectSegment({
+        x0: link.fromPoint[0],
+        y0: link.fromPoint[1],
+        z0: link.fromPoint[2],
+        x1: link.toPoint[0],
+        y1: link.toPoint[1],
+        z1: link.toPoint[2]
+      }, width, height);
       if (seg == null) continue;
       canvas.strokeTransient(PathBuilder().moveTo(seg[0].x, seg[0].y).lineTo(seg[1].x, seg[1].y).build(),
         gapColor, 2.5);
@@ -832,7 +922,13 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
       final midX = (seg[0].x + seg[1].x) * 0.5;
       final midY = (seg[0].y + seg[1].y) * 0.5;
       final gapText = '${link.gapMm.roundTo(1)} mm gap';
-      surface.label(canvas, fonts, gapText, midX + 6.0, midY - 10.0, 120.0, gapColor, 11.0);
+      surface.label(canvas, fonts, gapText, {
+        cx: midX + 6.0,
+        cy: midY - 10.0,
+        max: 120.0,
+        color: gapColor,
+        size: 11.0
+      });
     }
   }
 
@@ -852,7 +948,13 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
     canvas.fillRoundedRect(rect, 6.0, bg);
     canvas.drawRectBorder(rect, 1.5, accent);
     canvas.fillRoundedRect(Rect(x + 10.0, y + 10.0, 8.0, 8.0), 4.0, accent);
-    surface.label(canvas, fonts, status.text, x + pillW * 0.5 + 7.0, y + 14.0, pillW - 26.0, textColor, 11.5);
+    surface.label(canvas, fonts, status.text, {
+      cx: x + pillW * 0.5 + 7.0,
+      cy: y + 14.0,
+      max: pillW - 26.0,
+      color: textColor,
+      size: 11.5
+    });
   }
 
   static function formatOneDecimal(value:Float):String {

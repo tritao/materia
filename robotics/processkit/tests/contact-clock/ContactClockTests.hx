@@ -13,28 +13,31 @@ class ContactClockTests {
   }
   static function search():ContactSearch return ContactSearch(Vec3(), Vec3(0, 0, -1), 0.1, 0.0005);
   static function frame(sequence:Int, time:Int, clock:String,
-      touch:Bool = false):SensorFrame return SensorFrame("torch",
-    "tool_weld",
-    "tcp",
-    Int64.ofInt(sequence),
-    Int64.ofInt(time),
-    [0.0, 0.0, 24.0, touch ? 1.0 : 0.0, 0.0, 0.0],
-    null,
-    "",
-    null,
-    null,
-    clock);
+      touch:Bool = false):SensorFrame return SensorFrame("torch", "tool_weld", "tcp", Int64.ofInt(sequence),
+    Int64.ofInt(time), [
+      0.0,
+      0.0,
+      24.0,
+      touch ? 1.0 : 0.0,
+      0.0,
+      0.0
+    ], {
+      linkId: "",
+      sourceClockId: clock
+    });
   static function mappings(bound:Int, until:Int = 100000000):ClockMappings {
     final result = ClockMappings();
     result.add(ClockMapping("board.0",
       "joint.0",
-      Int64.ofInt(-50000000),
-      100000.0,
-      Int64.ofInt(bound),
-      Int64.ofInt(0),
-      "test calibration",
-      10.0,
-      Int64.ofInt(until)));
+      {
+        offsetNs: Int64.ofInt(-50000000),
+        skewPpb: 100000.0,
+        errorBoundNs: Int64.ofInt(bound),
+        validFromNs: Int64.ofInt(0),
+        skewUncertaintyPpb: 10.0,
+        validUntilNs: Int64.ofInt(until)
+      },
+      "test calibration"));
     return result;
   }
   public static function main():Void {

@@ -16,6 +16,14 @@ struct SuctionContactFrame {
   public final linkFromContact:Transform3;
 }
 
+/** Optional vacuum level, pressure sensor ID, contact faces, and seating gap for a simulated suction tool. */
+typedef SimulatedSuctionOptions = {
+  ?sealedKpa:Float,
+  ?sensorId:String,
+  ?contactFrames:Array<SuctionContactFrame>,
+  ?holdGap:Float
+}
+
 /**
  * A suction tool on one link of a simulated robot, worked by its control channel as the valve of a
  * real ejector is: once the channel is on, it seals on a free payload touching the link and the
@@ -33,6 +41,7 @@ class SimulatedSuctionTool implements SimulationStepObserver {
   /** Assumed tilt of the sealed body against the cup that a bellows cup still seals through, in radians (5 degrees). */
   public static inline final SEAL_TILT:Float = 0.0873;
 
+  public final sealedKpa:Float;
   public final sensorId:Null<String>;
   /** Root under a retained suction seal, or null; the press may own its motion. */
   public private(set) var held:Null<SimObject> = null;
@@ -53,14 +62,16 @@ class SimulatedSuctionTool implements SimulationStepObserver {
       public final linkIndex:Int,
       public final channel:Null<String>,
       final payloads:Array<SimulatedSuctionPayload>,
-      public final sealedKpa:Float = 80.0,
-      ?sensorId:String,
-      ?contactFrames:Array<SuctionContactFrame>,
-      ?holdGap:Float) {
+      ?options:SimulatedSuctionOptions) {
+    final sealedKpa = options?.sealedKpa ?? 80.0;
+    final sensorId = options?.sensorId;
+    final contactFrames = options?.contactFrames;
+    final holdGap = options?.holdGap;
     if (simulation == null || runtime == null || robotIndex < 0 || linkIndex < 0 || payloads == null
       || (!Math.isFinite(sealedKpa) || !(sealedKpa > 0))) {
       throw "Simulated suction tool needs a simulation, robot, link, channel, payloads and a positive vacuum";
     }
+    this.sealedKpa = sealedKpa;
     this.sensorId = sensorId;
     if (contactFrames != null && contactFrames.length == 0) throw "Suction needs at least one declared contact face";
     if (contactFrames != null) {

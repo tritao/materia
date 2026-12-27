@@ -192,11 +192,13 @@ class PathTimingStreamTests extends MotionKitTestSupport {
     final compiler = motionkit.robot.ProgramCompiler(PlanarSolver(),
       limits,
       "work",
-      [for (_ in 0...6) 1.0],
-      [for (_ in 0...6) 2.0],
-      [for (_ in 0...6) 10.0],
-      [for (_ in 0...6) "PathTimingStreamTests explicit scenario jerk input"],
-      motionkit.robot.StartTolerances.uniform(6, 0.02, 0.02, 0.02));
+      {
+        maxVelocity: [for (_ in 0...6) 1.0],
+        maxAcceleration: [for (_ in 0...6) 2.0],
+        maxJerk: [for (_ in 0...6) 10.0],
+        jerkProvenance: [for (_ in 0...6) "PathTimingStreamTests explicit scenario jerk input"],
+        startTolerances: motionkit.robot.StartTolerances.uniform(6, 0.02, 0.02, 0.02)
+      });
     final geometry = motionkit.path.GeometricPath.lines([
       motionkit.path.PathPoint(0, 0.001, 0),
       motionkit.path.PathPoint(0.1, 0.001, 0)
@@ -249,21 +251,21 @@ class PathTimingStreamTests extends MotionKitTestSupport {
     final compiler = motionkit.robot.ProgramCompiler(PlanarSolver(),
       limits,
       "work",
-      velocity,
-      acceleration,
-      jerk,
-      [for (_ in jerk) "PathTimingStreamTests explicit scenario jerk input"],
-      motionkit.robot.StartTolerances.uniform(6, 0.02, 0.02, 0.02),
-      null,
-      0.01,
-      0.5,
-      0.005,
-      0.02,
-      null,
-      null,
-      null,
-      ids,
-      couplings);
+      {
+        maxVelocity: velocity,
+        maxAcceleration: acceleration,
+        maxJerk: jerk,
+        jerkProvenance: [for (_ in jerk) "PathTimingStreamTests explicit scenario jerk input"],
+        startTolerances: motionkit.robot.StartTolerances.uniform(6, 0.02, 0.02, 0.02)
+      },
+      {
+        cartesianResolution: 0.01,
+        maxJointJump: 0.5,
+        positionTolerance: 0.005,
+        orientationTolerance: 0.02,
+        jointIds: ids,
+        couplings: couplings
+      });
     final origin = [for (_ in 0...6) 0.0];
     final goal = [1.0, 1.0, 2.0, 0.0, 0.0, 0.0];
     final entry = compiler.generateEntry(origin, goal);
@@ -309,13 +311,16 @@ class PathTimingStreamTests extends MotionKitTestSupport {
       final compiler = motionkit.robot.ProgramCompiler(PlanarSolver(),
         limits,
         "work",
-        [for (_ in 0...6) 2.0],
-        [for (_ in 0...6) 4.0],
-        [for (_ in 0...6) mode == 5 ? 0.001 : 20.0],
-        [for (_ in 0...6) "PathTimingStreamTests explicit scenario jerk input"],
-        motionkit.robot.StartTolerances.uniform(6, 0.02, 0.02, 0.02),
-        null,
-        0.05);
+        {
+          maxVelocity: [for (_ in 0...6) 2.0],
+          maxAcceleration: [for (_ in 0...6) 4.0],
+          maxJerk: [for (_ in 0...6) mode == 5 ? 0.001 : 20.0],
+          jerkProvenance: [for (_ in 0...6) "PathTimingStreamTests explicit scenario jerk input"],
+          startTolerances: motionkit.robot.StartTolerances.uniform(6, 0.02, 0.02, 0.02)
+        },
+        {
+          cartesianResolution: 0.05
+        });
       compiler.maximumPathPlanSeconds = 0.05;
       final path = motionkit.path.PosePath("work",
         [motionkit.path.PoseLine(motionkit.path.PoseWaypoint(spatialkit.Transform3(0.0), 0.005, 0.02),
@@ -460,12 +465,16 @@ class PathTimingStreamTests extends MotionKitTestSupport {
       final result = motionkit.robot.ProgramCompiler(DeclaredAffinePlanarSolver(),
         limits,
         "work",
-        [for (_ in 0...6) 1.0],
-        [for (_ in 0...6) 2.0],
-        [for (_ in 0...6) 10.0],
-        [for (_ in 0...6) "PathTimingStreamTests explicit scenario jerk input"],
-        motionkit.robot.StartTolerances.uniform(6, 0.005, 0.02, 0.02),
-        timing);
+        {
+          maxVelocity: [for (_ in 0...6) 1.0],
+          maxAcceleration: [for (_ in 0...6) 2.0],
+          maxJerk: [for (_ in 0...6) 10.0],
+          jerkProvenance: [for (_ in 0...6) "PathTimingStreamTests explicit scenario jerk input"],
+          startTolerances: motionkit.robot.StartTolerances.uniform(6, 0.005, 0.02, 0.02)
+        },
+        {
+          timing: timing
+        });
       return result;
     }
     final candidate = compiler(null);
@@ -503,13 +512,16 @@ class PathTimingStreamTests extends MotionKitTestSupport {
     final compiler = motionkit.robot.ProgramCompiler(solver,
       limits,
       "work",
-      [for (_ in 0...6) 2.0],
-      [for (_ in 0...6) 4.0],
-      [for (_ in 0...6) 20.0],
-      [for (_ in 0...6) "PathTimingStreamTests explicit scenario jerk input"],
-      motionkit.robot.StartTolerances.uniform(6, 0.02, 0.02, 0.02),
-      null,
-      0.05);
+      {
+        maxVelocity: [for (_ in 0...6) 2.0],
+        maxAcceleration: [for (_ in 0...6) 4.0],
+        maxJerk: [for (_ in 0...6) 20.0],
+        jerkProvenance: [for (_ in 0...6) "PathTimingStreamTests explicit scenario jerk input"],
+        startTolerances: motionkit.robot.StartTolerances.uniform(6, 0.02, 0.02, 0.02)
+      },
+      {
+        cartesianResolution: 0.05
+      });
     final path = motionkit.path.PosePath("work",
       [motionkit.path.PoseLine(motionkit.path.PoseWaypoint(spatialkit.Transform3(0.0), 0.005, 0.02),
       motionkit.path.PoseWaypoint(spatialkit.Transform3(0.1), 0.005, 0.02),
@@ -742,13 +754,13 @@ class PathTimingStreamTests extends MotionKitTestSupport {
           // rather than proving only that an unchanged suffix can be copied.
           history = state.retainHistory(candidate.startNs, candidate.endNs);
           final at = source.evaluate(Int64.toFloat(inputAnchor) * 1e-9);
-          final changed = Trajectory.generateStateToState(at.positions,
-            at.velocities,
-            at.accelerations,
+          final changed = Trajectory.generateStateToState({
+            position: at.positions,
+            velocity: at.velocities,
+            acceleration: at.accelerations
+          },
             [at.positions[0] + 0.4],
-            [2.0],
-            [4.0],
-            [20.0]);
+            {velocity: [2.0], acceleration: [4.0], jerk: [20.0]});
           final fullPrefix = source.sliceTicks(Int64.ofInt(0), inputAnchor);
           final fullChanged = Trajectory.concatenate([fullPrefix, changed]);
           fullPrefix.dispose();
@@ -890,20 +902,20 @@ class PathTimingStreamTests extends MotionKitTestSupport {
     final compiler = motionkit.robot.ProgramCompiler(PlanarSolver(),
       limits,
       "work",
-      velocity,
-      acceleration,
-      jerk,
-      [for (_ in 0...6) "PathTimingStreamTests explicit scenario jerk input"],
-      motionkit.robot.StartTolerances.uniform(6, 0.02, 0.02, 0.02),
-      null,
-      0.01,
-      0.5,
-      0.005,
-      0.02,
-      null,
-      null,
-      null,
-      ["x", "y", "a", "b", "c", "d"]);
+      {
+        maxVelocity: velocity,
+        maxAcceleration: acceleration,
+        maxJerk: jerk,
+        jerkProvenance: [for (_ in 0...6) "PathTimingStreamTests explicit scenario jerk input"],
+        startTolerances: motionkit.robot.StartTolerances.uniform(6, 0.02, 0.02, 0.02)
+      },
+      {
+        cartesianResolution: 0.01,
+        maxJointJump: 0.5,
+        positionTolerance: 0.005,
+        orientationTolerance: 0.02,
+        jointIds: ["x", "y", "a", "b", "c", "d"]
+      });
     final origin = [for (_ in 0...6) 0.0];
     final program =
       motionkit.program.MotionProgram([motionkit.program.MotionOp.MoveJ(motionkit.program.MoveTarget.JointPosition(3,

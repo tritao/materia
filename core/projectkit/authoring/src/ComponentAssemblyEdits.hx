@@ -2,6 +2,13 @@ package projectkit.authoring;
 
 import componentkit.ComponentRegistry;
 import componentkit.TypeFamily;
+import projectkit.authoring.ComponentAssembly.AssemblyBomItemOptions;
+import projectkit.authoring.ComponentAssembly.AssemblyComponentOptions;
+import projectkit.authoring.ComponentAssembly.AssemblyConnectionEndpoints;
+import projectkit.authoring.ComponentAssembly.AssemblyConnectionOptions;
+import projectkit.authoring.ComponentAssembly.AssemblyMateOptions;
+import projectkit.authoring.ComponentAssembly.AssemblyPoseRotation;
+import projectkit.authoring.ComponentAssembly.AssemblySnapMateOptions;
 import projectkit.authoring.ComponentAssembly.InsertComponentOptions;
 import std.document.Block;
 import std.document.Document;
@@ -176,9 +183,18 @@ internal class ComponentAssemblyEdits {
     return Ok({id: occId, alias: alias, source: nextDoc.source});
   }
 
-  internal static function addComponent(source:String, id:String, alias:String, ?variantName:String,
-      ?inputs:Map<String, Value>, ?label:String, x:Float = 0.0, y:Float = 0.0, z:Float = 0.0, yaw:Float = 0.0,
-      pitch:Float = 0.0, roll:Float = 0.0, ?host:Map<String, Value>):Result<String, String> {
+  internal static function addComponent(source:String, id:String, alias:String,
+      ?options:AssemblyComponentOptions):Result<String, String> {
+    final variantName = options?.variantName;
+    final inputs = options?.inputs;
+    final label = options?.label;
+    final x = options?.x ?? 0.0;
+    final y = options?.y ?? 0.0;
+    final z = options?.z ?? 0.0;
+    final yaw = options?.yaw ?? 0.0;
+    final pitch = options?.pitch ?? 0.0;
+    final roll = options?.roll ?? 0.0;
+    final host = options?.host;
     if (!isValidBlockId(id)) return Err('Invalid component ID "$id"');
     final cleanAlias = alias.trim();
     if (cleanAlias == "") return Err("Component alias must not be empty");
@@ -297,8 +313,11 @@ internal class ComponentAssemblyEdits {
     return Ok(nextDoc.source);
   }
 
-  internal static function setPose(source:String, occurrenceId:String, x:Float, y:Float, z:Float, ?yaw:Float,
-      ?pitch:Float, ?roll:Float):Result<String, String> {
+  internal static function setPose(source:String, occurrenceId:String, x:Float, y:Float, z:Float,
+      ?rotation:AssemblyPoseRotation):Result<String, String> {
+    final yaw = rotation?.yaw;
+    final pitch = rotation?.pitch;
+    final roll = rotation?.roll;
     if (!Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(z))
       return Err("Component position must be finite numbers");
     if ((yaw != null && !Math.isFinite(yaw)) || (pitch != null && !Math.isFinite(pitch))
@@ -400,12 +419,17 @@ internal class ComponentAssemblyEdits {
   }
 
   internal static function snapMate(source:String, fromInstance:String, fromPort:String, toInstance:String,
-      toPort:String, ?label:String, ?id:String, autoClearPose:Bool = true, ?align:String, ?roll:Float,
-      ?offset:Array<Float>):Result<{
+      toPort:String, ?options:AssemblySnapMateOptions):Result<{
         id:String,
         source:String,
         poseCleared:Bool
       }, String> {
+    final label = options?.label;
+    final id = options?.id;
+    final autoClearPose = options?.autoClearPose ?? true;
+    final align = options?.align;
+    final roll = options?.roll;
+    final offset = options?.offset;
     final fromOcc = fromInstance.trim();
     final toOcc = toInstance.trim();
     _ = try formatPortRef(fromOcc, fromPort, "from");
@@ -441,8 +465,14 @@ internal class ComponentAssemblyEdits {
       }
     }
 
-    final added = try addMate(source, fromOcc, fromPort, toOcc, toPort, "fixed", label, id, null, null, null, null,
-      null, align, roll, offset);
+    final added = try addMate(source, fromOcc, fromPort, toOcc, toPort, {
+      kind: "fixed",
+      label: label,
+      id: id,
+      align: align,
+      roll: roll,
+      offset: offset
+    });
     final shouldClear = autoClearPose && toHasPose && !alreadyConstrainedTo && !hasOppositeMate;
     if (!shouldClear) return Ok({id: added.id, source: added.source, poseCleared: false});
 
@@ -511,11 +541,21 @@ internal class ComponentAssemblyEdits {
   }
 
   internal static function addMate(source:String, fromInstance:String, fromPort:String, toInstance:String,
-      toPort:String, kind:String = "fixed", ?label:String, ?id:String, ?axis:String, ?min:Float, ?max:Float,
-      ?value:Float, ?home:Float, ?align:String, ?roll:Float, ?offset:Array<Float>):Result<{
+      toPort:String, ?options:AssemblyMateOptions):Result<{
         id:String,
         source:String
       }, String> {
+    final kind = options?.kind ?? "fixed";
+    final label = options?.label;
+    final id = options?.id;
+    final axis = options?.axis;
+    final min = options?.min;
+    final max = options?.max;
+    final value = options?.value;
+    final home = options?.home;
+    final align = options?.align;
+    final roll = options?.roll;
+    final offset = options?.offset;
     final fromRef = try formatPortRef(fromInstance, fromPort, "from");
     final toRef = try formatPortRef(toInstance, toPort, "to");
     final cleanKind = kind.trim();
@@ -633,20 +673,27 @@ internal class ComponentAssemblyEdits {
     return Ok(nextDoc.source);
   }
 
-  internal static function addConnectionBetween(source:String, id:String, fromInstance:String, fromPort:String,
-      toInstance:String, toPort:String, kind:String, ?length:String, ?spec:String, ?label:String):Result<{
+  internal static function addConnectionBetween(source:String, id:String, endpoints:AssemblyConnectionEndpoints,
+      kind:String, ?options:AssemblyConnectionOptions):Result<{
         id:String,
         source:String
       }, String> {
-    final fromRef = try formatPortRef(fromInstance, fromPort, "from");
-    final toRef = try formatPortRef(toInstance, toPort, "to");
+    final length = options?.length;
+    final spec = options?.spec;
+    final label = options?.label;
+    final fromRef = try formatPortRef(endpoints.fromInstance, endpoints.fromPort, "from");
+    final toRef = try formatPortRef(endpoints.toInstance, endpoints.toPort, "to");
     final parsedLength:Null<Float> = if (length != null && length.trim() != "") {
       try parseLengthMm(length);
     } else {
       null;
     }
     final displayLabel = (label != null && label.trim() != "") ? label.trim() : id;
-    return addConnection(source, displayLabel, kind, fromRef, toRef, spec, parsedLength, id);
+    return addConnection(source, displayLabel, kind, fromRef, toRef, {
+      spec: spec,
+      lengthMm: parsedLength,
+      id: id
+    });
   }
 
   internal static function removeConnection(source:String, id:String):Result<String, String> {
@@ -721,10 +768,13 @@ internal class ComponentAssemblyEdits {
   }
 
   internal static function addConnection(source:String, label:String, kind:String, from:String, to:String,
-      ?spec:String, ?lengthMm:Float, ?id:String):Result<{
+      ?options:AssemblyConnectionOptions):Result<{
         id:String,
         source:String
       }, String> {
+    final spec = options?.spec;
+    final lengthMm = options?.lengthMm;
+    final id = options?.id;
     if (label.trim() == "") return Err("Connection label must not be empty");
     if (kind.trim() == "") return Err("Connection kind must not be empty");
     if (ComponentAssemblyEval.splitPortRef(from) == null)
@@ -764,11 +814,15 @@ internal class ComponentAssemblyEdits {
   }
 
   internal static function addBomItem(source:String, description:String, partNumber:String, quantity:Float = 1.0,
-      unit:String = "ea", category:String = "consumable", ?manufacturer:String, ?forOccurrence:String,
-      ?id:String):Result<{
+      ?options:AssemblyBomItemOptions):Result<{
         id:String,
         source:String
       }, String> {
+    final unit = options?.unit ?? "ea";
+    final category = options?.category ?? "consumable";
+    final manufacturer = options?.manufacturer;
+    final forOccurrence = options?.forOccurrence;
+    final id = options?.id;
     if (description.trim() == "") return Err("BOM item description must not be empty");
     if (partNumber.trim() == "") return Err("BOM item partNumber must not be empty");
     if (!Math.isFinite(quantity) || quantity <= 0.0) return Err("BOM item quantity must be a positive finite number");

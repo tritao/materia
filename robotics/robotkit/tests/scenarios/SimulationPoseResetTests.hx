@@ -39,11 +39,7 @@ class SimulationPoseResetTests {
     simulation.addRobotAtPose(RobotRuntimeBlueprint(1, 0, 1),
       position,
       rotation,
-      null,
-      null,
-      null,
-      ToolGeometry.convex([piece], 0.005),
-      0);
+      {tool: ToolGeometry.convex([piece], 0.005), toolLink: 0});
     simulationHarness.teleportRobot(0, [4.0, 5.0, 6.0]);
     simulationHarness.resetRobot(0);
     checkPose(simulation, position, rotation, 'resetRobot on backend $backend');
@@ -57,11 +53,7 @@ class SimulationPoseResetTests {
     boxSimulation.addRobotAtPose(RobotRuntimeBlueprint(2, 0, 1),
       [0, 0, 0],
       [0, 0, 0, 1],
-      null,
-      null,
-      null,
-      ToolGeometry.box(Vec3(0.01, 0.01, 0.02), Vec3(0, 0, 0.02)),
-      0);
+      {tool: ToolGeometry.box(Vec3(0.01, 0.01, 0.02), Vec3(0, 0, 0.02)), toolLink: 0});
     boxSimulationHarness.step(Int64.ofInt(0));
     boxSimulationHarness.dispose();
     if (backend == 1) {
@@ -95,19 +87,33 @@ class SimulationPoseResetTests {
     final blueprint = RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile());
     final options = VirtualDeviceOptions();
     options.actuators = [
-      VirtualActuatorOptions("motor", 0, 1.0, 0.0, 20000.0, 1, 0, 0.0, 0, 1.0, 0.0, 2.0e6, 2.0)
+      VirtualActuatorOptions("motor", 0, 1.0, 0.0, 20000.0, {
+        minStepTicks: 1,
+        directionSetupTicks: 0,
+        skewBound: 0.0,
+        feedbackJointIndex: 0,
+        feedbackRatio: 1.0,
+        feedbackOffset: 0.0,
+        holdStiffness: 2.0e6,
+        holdInertia: 2.0
+      })
     ];
     final harness = SimulationHarness(0.01, 1, 1);
     final runtime = harness.simulation.addRobot(blueprint, null, options);
     for (tick in 1...21) harness.step(Int64.ofInt(tick));
-    runtime.submitPlan(ExecutionPlanSubmission(Int64.ofInt(7),
-      Int64.ofInt(blueprint.revision),
-      Int64.ofInt(blueprint.calibrationRevision),
-      RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
-      [0.0],
-      [0.0],
-      [0.0],
-      [TrajectorySegment(Int64.ofInt(0), Int64.ofInt(1000000000), [[0.0, 0.0, 0.0, 5.0, -7.5, 3.0]])]),
+    runtime.submitPlan(ExecutionPlanSubmission(Int64.ofInt(7), Int64.ofInt(blueprint.revision),
+      Int64.ofInt(blueprint.calibrationRevision), RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE, {
+        position: [0.0],
+        velocity: [0.0],
+        acceleration: [0.0]
+      }, [TrajectorySegment(Int64.ofInt(0), Int64.ofInt(1000000000), [[
+        0.0,
+        0.0,
+        0.0,
+        5.0,
+        -7.5,
+        3.0
+      ]])]),
       1);
     var worst = 0.0;
     var fastest = 0.0;
@@ -420,11 +426,7 @@ class SimulationPoseResetTests {
     final runtime = simulation.addRobotAtPose(RobotRuntimeBlueprint(1, 0, 1),
       [0, 0, 0],
       [0, 0, 0, 1],
-      null,
-      null,
-      null,
-      ToolGeometry.convex([cup], 0.03),
-      0);
+      {tool: ToolGeometry.convex([cup], 0.03), toolLink: 0});
     final obstacle = simulationHarness.spawnBox([0, 0, 0.05], [0.01, 0.01, 0.01]);
     defer simulationHarness.removeObject(obstacle);
     simulationHarness.step(Int64.ofInt(0));
@@ -449,11 +451,7 @@ class SimulationPoseResetTests {
     final runtime = harness.simulation.addRobotAtPose(blueprint,
       [0, 0, 0],
       [0, 0, 0, 1],
-      null,
-      null,
-      null,
-      [sphere, rotated],
-      0);
+      {tool: [sphere, rotated], toolLink: 0});
     // Physical contacts need a dynamic participant. Static/kinematic pairs
     // without an explicit proximity shell are excluded by MuJoCo's contract.
     final atTool = harness.spawnBox([1, 0.06, 0], [0.01, 0.01, 0.01], true);

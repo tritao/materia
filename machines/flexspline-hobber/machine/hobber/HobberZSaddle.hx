@@ -81,8 +81,8 @@ class HobberZSaddle extends HobberMadePart {
 
   public static function saddleType():ComponentType return saddleRecipe.get(() -> ComponentType("machinekit.hobbing.z-saddle",
     [],
-    _ -> HobberZSaddle(HobberSkeleton.reference()), false, false, null,
-    false).versioned(1).numbered(_ -> "HOBBER-GE-Z-SADDLE")
+    _ -> HobberZSaddle(HobberSkeleton.reference()), false,
+    {materialEditable: false}).versioned(1).numbered(_ -> "HOBBER-GE-Z-SADDLE")
     .procured(_ -> Make("steel fabrication and machining")).requiring(_ -> route().requirements()));
 
   /** The layout this saddle is made for. */
@@ -188,8 +188,10 @@ class HobberZSaddle extends HobberMadePart {
           x: b.x, y: b.y
         };
       }], machinekit.standard.SocketHeadCapScrew.catalog().get("M4").clearanceMedium,
-        skeleton.swivelNativeX - ErobActuatorPart.SEAT_Z - HobberZSaddle.SWIVEL_PLATE_FRONT,
-        "M4", null, false));
+        skeleton.swivelNativeX - ErobActuatorPart.SEAT_Z - HobberZSaddle.SWIVEL_PLATE_FRONT, {
+          size: "M4",
+          drawn: false
+        }));
     return faces;
   }
 }

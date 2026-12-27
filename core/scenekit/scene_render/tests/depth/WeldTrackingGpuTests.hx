@@ -123,10 +123,12 @@ class WeldTrackingGpuTests {
       0.4,
       0.01,
       1,
-      LaserPoint(0, 0, 1),
-      0,
-      LaserPoint(0, -1, 0),
-      0.01);
+      {
+        normal: LaserPoint(0, 0, 1),
+        offsetMeters: 0,
+        axis: LaserPoint(0, -1, 0),
+        maxSurfaceStepMeters: 0.01
+      });
     final clock = robot.snapshot().sourceClockId;
     final source = SceneLaserSource<Transform3>(SceneLaserProfiler(calibration, 1), "camera", clock, 50, 0.02);
     var latest:Null<LaserProfileCapture> = null;

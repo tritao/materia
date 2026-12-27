@@ -20,21 +20,38 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
+/** Dimensions of an L-shaped `MotorBracket`, in mm. */
+typedef MotorBracketDimensions = {
+  width:Float,
+  below:Float,
+  above:Float,
+  thickness:Float,
+  flangeDepth:Float,
+  flangeThickness:Float
+}
+
 /**
  * L-shaped motor bracket hanging under the base plate.
  */
 class MotorBracket extends MachineComponent {
   public final holeOffset:Float = 25;
   public final holeDiameter:Float = 5.5;
+  public final width:Float;
+  public final below:Float;
+  public final above:Float;
+  public final thickness:Float;
+  public final flangeDepth:Float;
+  public final flangeThickness:Float;
 
   public function new(drawing:String,
       public final motor:NemaStepper,
-      public final width:Float,
-      public final below:Float,
-      public final above:Float,
-      public final thickness:Float,
-      public final flangeDepth:Float,
-      public final flangeThickness:Float) {
+      dimensions:MotorBracketDimensions) {
+    final width = dimensions.width;
+    final below = dimensions.below;
+    final above = dimensions.above;
+    final thickness = dimensions.thickness;
+    final flangeDepth = dimensions.flangeDepth;
+    final flangeThickness = dimensions.flangeThickness;
     if (!(width > motor.variant.bodyFace)
       || !(below > motor.variant.bodyFace / 2) || !(above - flangeThickness > motor.variant.bodyFace / 2)
       || !(thickness > 0) || !(flangeDepth > 0)) {
@@ -44,6 +61,12 @@ class MotorBracket extends MachineComponent {
       'Motor bracket for NEMA ${motor.spec.frame}',
       "aluminium 6061",
       true);
+    this.width = width;
+    this.below = below;
+    this.above = above;
+    this.thickness = thickness;
+    this.flangeDepth = flangeDepth;
+    this.flangeThickness = flangeThickness;
     declareDrawingNumber(drawing);
     addFacet(machinekit.component.ProcurementIntent(Make("CNC machining")));
     addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
@@ -279,7 +302,14 @@ class MobileBaseFixture extends MachineAssembly {
     wheel = DriveWheel(WHEEL_DIAMETER, WHEEL_WIDTH, motor.variant.shaftDiameter, 40, WHEEL_HUB_LENGTH);
     caster = CasterWheel(75, 25, BASE_Z, 30, 60);
     final axleZ = wheel.radius;
-    bracket = MotorBracket("MOBILE-MOTOR-BRACKET", motor, 80, axleZ - 40, BASE_Z - axleZ, BRACKET_THICKNESS, 40, 5);
+    bracket = MotorBracket("MOBILE-MOTOR-BRACKET", motor, {
+      width: 80,
+      below: axleZ - 40,
+      above: BASE_Z - axleZ,
+      thickness: BRACKET_THICKNESS,
+      flangeDepth: 40,
+      flangeThickness: 5
+    });
     post = TubePost(RectTube(40, 40, 3), DECK_Z - BASE_Z - BASE_THICKNESS);
     group("Chassis");
 
@@ -290,7 +320,8 @@ class MobileBaseFixture extends MachineAssembly {
       }
     }
     addComponent("basePlate",
-      SeatedPlate("MOBILE-BASE-PLATE", length, width, BASE_THICKNESS, "Base plate", baseSeats(), wheelSlots()),
+      SeatedPlate("MOBILE-BASE-PLATE", length, width, BASE_THICKNESS, "Base plate", baseSeats(),
+      {slots: wheelSlots()}),
       AssemblyFrames.translation(0, 0, BASE_Z));
 
     group("Electrical");
@@ -324,9 +355,11 @@ class MobileBaseFixture extends MachineAssembly {
         "output",
         'wheel${side.name}',
         "bore",
-        AssemblyVector(0, 1, 0),
-        0,
-        {lower: null, upper: null, velocity: null, effort: null});
+        {
+          axis: AssemblyVector(0, 1, 0),
+          value: 0,
+          limits: {lower: null, upper: null, velocity: null, effort: null}
+        });
       final driver = 'driver${side.name}';
       addComponent(driver, wheelDriver());
       addMemberConnector("basePlate",
@@ -339,7 +372,7 @@ class MobileBaseFixture extends MachineAssembly {
         side.sign > 0 ? "power1" : "power2",
         driver,
         "power");
-      addMotor('drive${side.name}', side.joint, 'motor${side.name}', driver, 0.5, gearbox);
+      addMotor('drive${side.name}', side.joint, 'motor${side.name}', driver, 0.5, {gearbox: gearbox});
     }
 
     group("Chassis");

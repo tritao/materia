@@ -5,6 +5,7 @@ import app.Present;
 
 import app.ui.EditorScene;
 import nativekit.scene.GeometryData;
+import nativekit.scene.PerspectiveCamera.PerspectiveRay;
 import nativekit.scene.SceneView;
 import nativekit.scene.Transform;
 import std.bytes.Bytes;
@@ -202,7 +203,7 @@ class RuntimeGeometryTests {
       final posed = scene.configureRenderView(SceneView(),
         Transform.identity(),
         [{id: id, position: [0.5, 0, 0], rotation: [0.0, 0, 0, 1]}]);
-      final hit = scene.pickHitRayWithView(posed, 0.662, 0.002, 1, 0, 0, -1);
+      final hit = scene.pickHitRayWithView(posed, PerspectiveRay(0.662, 0.002, 1, 0, 0, -1));
       check(hit.id == id,
         "live parent pose composes with cached child display transform for picking/rendering: "
         + materia.project.CanonicalJson.write(hit));

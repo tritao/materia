@@ -42,6 +42,13 @@ private typedef ContactBasis = {
   var referenceLengthMm:Float;
 }
 
+private typedef ContactDatum = {
+  var id:String;
+  var pieces:Array<CastingMoldPlan.MoldBox>;
+  var cuts:Array<MoldVolumeCut>;
+  var hasProfiles:Bool;
+}
+
 /** Checks insert-to-datum location. Bed pins locate the datum, never the insert.
  * Rectangular subsets outside conservative hole/cut bounds certify contact witnesses;
  * they do not approximate a drilled solid or infer a press fit from a clearance screw.
@@ -56,10 +63,12 @@ class DatumFixtureLocation {
     return contactPlan(source,
       sourceToMold,
       fixture.mountingFace,
-      fixture.datum.id,
-      fixture.datum.pieces,
-      fixture.datum.cuts,
-      fixture.datum.profiles.length > 0,
+      {
+        id: fixture.datum.id,
+        pieces: fixture.datum.pieces,
+        cuts: fixture.datum.cuts,
+        hasProfiles: fixture.datum.profiles.length > 0
+      },
       fixture.fixings);
   }
 
@@ -111,7 +120,11 @@ class DatumFixtureLocation {
         cuts.push({operation: operation, pose: F.compose(panel.pose, F.translation(0, 0, z))});
       }
     }
-    return contactPlan(source, sourceToMold, face, panel.panel.id, [piece], cuts, false, fixings);
+    return contactPlan(source,
+      sourceToMold,
+      face,
+      {id: panel.panel.id, pieces: [piece], cuts: cuts, hasProfiles: false},
+      fixings);
   }
 
   static function contactBasis(source:CastingToolingInsert,
@@ -195,11 +208,12 @@ class DatumFixtureLocation {
   static function contactPlan(source:CastingToolingInsert,
       sourceToMold:materia.assembly.AssemblyRecord.AssemblyFrame,
       face:materia.assembly.AssemblyRecord.AssemblyFrame,
-      datumId:String,
-      pieces:Array<CastingMoldPlan.MoldBox>,
-      cuts:Array<MoldVolumeCut>,
-      hasProfiles:Bool,
+      datum:ContactDatum,
       fixings:Array<InsertFixtureFixing>):DatumLocationPlan {
+    final datumId = datum.id;
+    final pieces = datum.pieces;
+    final cuts = datum.cuts;
+    final hasProfiles = datum.hasProfiles;
     final pose = F.compose(sourceToMold, source.pose);
     final basis = contactBasis(source, sourceToMold, face);
     final inverse = F.inverse(basis.frame);

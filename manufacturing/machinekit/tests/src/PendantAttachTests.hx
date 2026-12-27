@@ -21,8 +21,14 @@ private class PendantStageFixture extends Gantry {
 
   public function new() {
     final screw:GantryDrive = Screw(LeadScrewThread(MetricTrapezoidal, 12, 3));
-    super(GantrySpec(TRAVEL_X, TRAVEL_Y, TRAVEL_Z, screw, screw, screw, false, "MGN12C", 17, "HFS5-4040",
-      "HFS5-4040", true), "XYZ");
+    super(GantrySpec(TRAVEL_X, TRAVEL_Y, TRAVEL_Z, {
+      driveX: screw,
+      driveY: screw,
+      driveZ: screw,
+      dualY: false,
+      motorFrame: 17,
+      tableMounted: true
+    }), "XYZ");
   }
 }
 
@@ -32,14 +38,15 @@ private class PendantLinearAxisFixture {
 
   public static function axis():LinearAxis return LinearAxis.forRailProfile("MGN12C", 23, 10, TRAVEL);
 
-  public static function operator():OperatorProfile return OperatorProfile("linear-stage",
-    [OperatorAxis("x", "X")],
-    ["x", null, null, null, null, null, null, null, null, null, null],
-    [OperatorKey(Unused, ""), OperatorKey(Unused, ""), OperatorKey(Unused, "")],
-    [Jog],
-    false,
-    false,
-    []);
+  public static function operator():OperatorProfile return OperatorProfile("linear-stage", {
+    axes: [OperatorAxis("x", "X")],
+    pendantAxes: ["x", null, null, null, null, null, null, null, null, null, null],
+    keys: [OperatorKey(Unused, ""), OperatorKey(Unused, ""), OperatorKey(Unused, "")],
+    modes: [Jog],
+    hasSpindle: false,
+    hasDoor: false,
+    jogRules: []
+  });
 
   public static function axisJoints():Map<String, String> return ["x" => JOINT];
 }

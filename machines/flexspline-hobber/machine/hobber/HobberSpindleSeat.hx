@@ -24,8 +24,8 @@ class HobberSpindleSeat extends HobberMadePart {
 
   public static function spindleSeatType():ComponentType return seatRecipe.get(() -> ComponentType("machinekit.hobbing.spindle-seat",
     [],
-    _ -> HobberSpindleSeat(HobberSkeleton.reference()), false, false, null,
-    false).versioned(1).numbered(_ -> "HOBBER-GE-SPINDLE-SEAT")
+    _ -> HobberSpindleSeat(HobberSkeleton.reference()), false,
+    {materialEditable: false}).versioned(1).numbered(_ -> "HOBBER-GE-SPINDLE-SEAT")
     .procured(_ -> Make("steel fabrication and machining")).requiring(_ -> route().requirements()));
 
   static function backFrame(skeleton:HobberSkeleton):AssemblyFrame return BoltedFace.frameOf({
@@ -177,14 +177,14 @@ class HobberSpindleSeat extends HobberMadePart {
       x: SEAT_X1,
       y: SEAT_PIN_Y,
       z: z
-    }], 4.0, 6.0, false)
+    }], 4.0, 6.0)
       .at(recordedDatum("back")),
     PinnedFace.atPoints("top-pins", topPinsFrame(), [for (x in HobberMotorCradle.CRADLE_PIN_X) {
       x: x,
       y: HobberMotorCradle.CRADLE_PIN_Y,
       z: SEAT_HALF
     }], 8.0,
-      12.0, false).at(recordedDatum("top-pins"))
+      12.0).at(recordedDatum("top-pins"))
   ];
   };
   override public function holes():Array<machinekit.component.ManufacturingRoute.RouteHole> return {derivedRouteHoles()
@@ -202,12 +202,18 @@ class HobberSpindleSeat extends HobberMadePart {
     // The back face on the Y saddle's plate: tapped to suit the plate's clearance holes (M8, 12 mm plate).
     // The cradle floor's M8 into the top (z 58): ahead of y 195 over the bore (the wall under the thread is what is left above its Ø80), behind it into the 14 mm tongue, tapped through.
     faces.push(BoltedFace.drilledToSuit("topFront", recordedDatum("top-front"), SEAT_X1 - SEAT_X0, 125, 16,
-      SEAT_HALF - SEAT_LOW, BoltedFace.ThreadMaterial.Steel, null, false,
-      (u, _) -> SEAT_HALF - Math.sqrt(Math.max(0.0, SEAT_BORE * SEAT_BORE / 4 - (u - 1.5) * (u - 1.5)))));
+      SEAT_HALF - SEAT_LOW, {
+        material: BoltedFace.ThreadMaterial.Steel,
+        thicknessAt: (u, _) -> SEAT_HALF - Math.sqrt(Math.max(0.0, SEAT_BORE * SEAT_BORE / 4 - (u - 1.5) * (u - 1.5)))
+      }));
     faces.push(BoltedFace.drilledToSuit("topRear", recordedDatum("top-rear"),
-      SEAT_TONGUE_X1 - SEAT_X0, 56, 14, SEAT_HALF - SEAT_TONGUE_Z0, BoltedFace.ThreadMaterial.Steel, null, true));
+      SEAT_TONGUE_X1 - SEAT_X0, 56, 14, SEAT_HALF - SEAT_TONGUE_Z0, {
+        material: BoltedFace.ThreadMaterial.Steel,
+        through: true
+      }));
     faces.push(BoltedFace.drilledToSuit("back", recordedDatum("back"),
-      SEAT_Y1 - seatY0(skeleton), SEAT_HALF - SEAT_LOW, 16, SEAT_X1 - SEAT_X0, BoltedFace.ThreadMaterial.Steel));
+      SEAT_Y1 - seatY0(skeleton), SEAT_HALF - SEAT_LOW, 16, SEAT_X1 - SEAT_X0,
+      {material: BoltedFace.ThreadMaterial.Steel}));
     return faces;
   }
 }

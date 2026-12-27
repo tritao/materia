@@ -6,6 +6,20 @@ import robotkit.model.RobotModel;
 import spatialkit.Pose2;
 import std.Int64;
 
+/** Local ENU origin latitude and longitude in WGS84 degrees. */
+typedef GnssOrigin = {
+  latitudeDegrees:Float,
+  longitudeDegrees:Float
+}
+
+/** Optional variance, freshness, and sensor frame filter settings for GnssPoseLocalization. */
+typedef GnssPoseOptions = {
+  ?positionVarianceMetersSquared:Float,
+  ?yawVarianceRadiansSquared:Float,
+  ?maximumAgeNs:Float,
+  ?sensorFrameId:String
+}
+
 /**
  * Converts a dual-antenna GNSS pose fix into a local ENU frame.
  *
@@ -22,6 +36,10 @@ class GnssPoseLocalization implements Localization {
   static inline final WGS84_A:Float = 6378137.0;
   static inline final WGS84_F:Float = 1.0 / 298.257223563;
 
+  public final originLatitudeDegrees:Float;
+  public final originLongitudeDegrees:Float;
+  public final positionVarianceMetersSquared:Float;
+  public final yawVarianceRadiansSquared:Float;
   public final sensorFrameId:Null<String>;
   public final antennaPoseInBody:Pose2;
   public final maximumAgeNs:Int64;
@@ -39,13 +57,15 @@ class GnssPoseLocalization implements Localization {
   public function new(public final sensorId:String,
       public final referenceFrame:String,
       public final bodyFrame:String,
-      public final originLatitudeDegrees:Float,
-      public final originLongitudeDegrees:Float,
+      origin:GnssOrigin,
       antennaPoseInBody:Pose2,
-      public final positionVarianceMetersSquared:Float = 0.25,
-      public final yawVarianceRadiansSquared:Float = 0.04,
-      maximumAgeNs:Float = 500000000.0,
-      ?sensorFrameId:String) {
+      ?options:GnssPoseOptions) {
+    final originLatitudeDegrees = origin.latitudeDegrees;
+    final originLongitudeDegrees = origin.longitudeDegrees;
+    final positionVarianceMetersSquared = options?.positionVarianceMetersSquared ?? 0.25;
+    final yawVarianceRadiansSquared = options?.yawVarianceRadiansSquared ?? 0.04;
+    final maximumAgeNs = options?.maximumAgeNs ?? 500000000.0;
+    final sensorFrameId = options?.sensorFrameId;
     if (sensorId == null || sensorId == ""
       || referenceFrame == null || referenceFrame == "" || bodyFrame == null || bodyFrame == ""
       || referenceFrame == bodyFrame || !validLatitude(originLatitudeDegrees) || !validLongitude(originLongitudeDegrees)
@@ -55,6 +75,10 @@ class GnssPoseLocalization implements Localization {
       || (sensorFrameId != null && sensorFrameId == "")) {
       throw "GNSS pose localization configuration is invalid";
     }
+    this.originLatitudeDegrees = originLatitudeDegrees;
+    this.originLongitudeDegrees = originLongitudeDegrees;
+    this.positionVarianceMetersSquared = positionVarianceMetersSquared;
+    this.yawVarianceRadiansSquared = yawVarianceRadiansSquared;
     this.sensorFrameId = sensorFrameId;
     this.antennaPoseInBody = Pose2(antennaPoseInBody.x, antennaPoseInBody.y, antennaPoseInBody.yaw);
     this.maximumAgeNs = Int64.fromFloat(maximumAgeNs);
@@ -74,11 +98,8 @@ class GnssPoseLocalization implements Localization {
       bodyLinkId:String,
       referenceFrame:String,
       bodyFrame:String,
-      originLatitudeDegrees:Float,
-      originLongitudeDegrees:Float,
-      positionVarianceMetersSquared:Float = 0.25,
-      yawVarianceRadiansSquared:Float = 0.04,
-      maximumAgeNs:Float = 500000000.0):GnssPoseLocalization {
+      origin:GnssOrigin,
+      ?options:GnssPoseOptions):GnssPoseLocalization {
     if (model == null || sensorId == null
       || sensorId == "") {
       throw "Model-driven GNSS configuration requires a robot model and sensor ID";
@@ -103,13 +124,14 @@ class GnssPoseLocalization implements Localization {
     return GnssPoseLocalization(sensorId,
       referenceFrame,
       bodyFrame,
-      originLatitudeDegrees,
-      originLongitudeDegrees,
+      origin,
       antennaPose,
-      positionVarianceMetersSquared,
-      yawVarianceRadiansSquared,
-      maximumAgeNs,
-      sensorFrame);
+      {
+        positionVarianceMetersSquared: options?.positionVarianceMetersSquared,
+        yawVarianceRadiansSquared: options?.yawVarianceRadiansSquared,
+        maximumAgeNs: options?.maximumAgeNs,
+        sensorFrameId: sensorFrame
+      });
   }
 
   public function update(snapshot:RobotSnapshot):LocalizationState {
@@ -132,16 +154,13 @@ class GnssPoseLocalization implements Localization {
       positionVarianceMetersSquared,
       yawVarianceRadiansSquared);
     final covariance = rotateCovariance(rawCovariance, correction.yaw);
-    currentState = LocalizationState(fix.sequence,
-      pose,
-      referenceFrame,
-      bodyFrame,
-      covariance,
-      LocalizationQuality.Degraded,
-      fix.sourceTimestampNs,
-      fix.receivedTimestampNs,
-      fix.sourceClockId,
-      fix.receivedClockId);
+    currentState = LocalizationState(fix.sequence, pose, referenceFrame, bodyFrame, covariance,
+      LocalizationQuality.Degraded, {
+        sourceTimestampNs: fix.sourceTimestampNs,
+        receivedTimestampNs: fix.receivedTimestampNs,
+        sourceClockId: fix.sourceClockId,
+        receivedClockId: fix.receivedClockId
+      });
     return currentState;
   }
 
@@ -190,9 +209,7 @@ class GnssPoseLocalization implements Localization {
       selected.receivedTimestampNs,
       selected.sourceClockId,
       selected.receivedClockId,
-      latitude,
-      longitude,
-      yaw);
+      {latitude: latitude, longitude: longitude, yaw: yaw});
   }
 
   /**
@@ -281,16 +298,13 @@ class GnssPoseLocalization implements Localization {
 
   function invalidState(snapshot:RobotSnapshot):LocalizationState {
     final pose = currentState?.pose ?? Pose2();
-    currentState = LocalizationState(snapshot.sourceSequence,
-      pose,
-      referenceFrame,
-      bodyFrame,
-      PoseCovariance2(1.0e30, 0.0, 0.0, 1.0e30, 0.0, 1.0e30),
-      LocalizationQuality.Invalid,
-      snapshot.sourceTimestampNs,
-      snapshot.receivedTimestampNs,
-      snapshot.sourceClockId,
-      snapshot.receivedClockId);
+    currentState = LocalizationState(snapshot.sourceSequence, pose, referenceFrame, bodyFrame,
+      PoseCovariance2(1.0e30, 0.0, 0.0, 1.0e30, 0.0, 1.0e30), LocalizationQuality.Invalid, {
+        sourceTimestampNs: snapshot.sourceTimestampNs,
+        receivedTimestampNs: snapshot.receivedTimestampNs,
+        sourceClockId: snapshot.sourceClockId,
+        receivedClockId: snapshot.receivedClockId
+      });
     return currentState;
   }
 
@@ -300,14 +314,25 @@ class GnssPoseLocalization implements Localization {
     && value >= -180.0 && value <= 180.0;
 }
 
+private typedef GnssFixReading = {
+  latitude:Float,
+  longitude:Float,
+  yaw:Float
+}
+
 private class GnssFix {
+  public final latitude:Float;
+  public final longitude:Float;
+  public final yaw:Float;
 
   public function new(public final sequence:Int64,
       public final sourceTimestampNs:Int64,
       public final receivedTimestampNs:Int64,
       public final sourceClockId:String,
       public final receivedClockId:String,
-      public final latitude:Float,
-      public final longitude:Float,
-      public final yaw:Float) {}
+      reading:GnssFixReading) {
+    latitude = reading.latitude;
+    longitude = reading.longitude;
+    yaw = reading.yaw;
+  }
 }

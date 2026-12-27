@@ -59,23 +59,17 @@ class GantryWelderSceneFixture extends machinekit.gantry.Gantry {
     super(machinekit.gantry.GantrySpec(1200,
       1000,
       600,
-      screw,
-      screw,
-      screw,
-      true,
-      "MGN12C",
-      23,
-      "HFS5-4040",
-      "HFS5-4040",
-      false,
-      machinekit.gantry.GantrySpec.GantryHead.CA,
-      0.5,
-      machinekit.motion.ServoMotor.LOW_VOLTAGE_BUS,
-      16,
-      200,
-      100,
-      500,
-      250), "GWL");
+      {
+        driveX: screw,
+        driveY: screw,
+        driveZ: screw,
+        head: machinekit.gantry.GantrySpec.GantryHead.CA,
+        supplyVoltage: machinekit.motion.ServoMotor.LOW_VOLTAGE_BUS,
+        frontExtension: 200,
+        sideExtension: 100,
+        frameLift: 500,
+        toolReach: 250
+      }), "GWL");
     final head:machinekit.gantry.RotaryHead = this.head ?? throw Exception("Missing head");
     tool = ArmWeldingToolFixture().build(head.flange);
     work = workpiece ?? WeldingWorkpieceFixture();

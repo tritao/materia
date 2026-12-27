@@ -24,8 +24,12 @@ class TransformSnap {
 
   public function new(level:Storey, ids:Array<String>, copy:Bool, mirror:String, turns:Int = 0, alignment:String = "",
       ?arrayPlan:Plan) {
-    final group = PlanTransform(level, ids, 0, 0, copy, mirror, turns, alignment, arrayPlan == null ? 0 : 2,
-      arrayPlan);
+    final group = PlanTransform(level, ids, 0, 0, copy, mirror, {
+      turns: turns,
+      alignment: alignment,
+      total: arrayPlan == null ? 0 : 2,
+      plan: arrayPlan
+    });
     if (arrayPlan != null && ids.length == 1) {
       for (wall in level.walls) {
         if (wall.openings.exists(o -> o.id == ids[0])) openingAxis = wall.vertical ? "Y" : "X";

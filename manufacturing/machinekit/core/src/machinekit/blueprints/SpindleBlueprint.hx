@@ -108,7 +108,8 @@ class SpindleBlueprint {
       case Ok(specs): specs;
       case Err(error): throw Exception('Invalid SpindleParams: $error');
     };
-    return ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
+    return ComponentDescriptor({id: ID, label: LABEL, version: ver, sourceKind: Code}, inputs, [],
+      (resolved, host) -> build(ver, resolved, host),
       (resolved, host) -> describe(resolved, host));
   }
 
@@ -244,7 +245,7 @@ class SpindleBlueprint {
 
     final mountBoltedFace = BoltedFaceFacet.clamped("mount", mountPose,
       BoltedFaceFacet.rectangularHoles(Length.mm(clampW - 20.0), Length.mm(clampH - 18.0)), Length.mm(6.6),
-      Length.mm(clampPlateThick), "M6", null, true, true, null, "mount");
+      Length.mm(clampPlateThick), {size: "M6", washer: true, portName: "mount"});
 
     final facets:Array<BlueprintFacet> = [
       motorFacet.toFacet(),

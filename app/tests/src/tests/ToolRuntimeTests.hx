@@ -83,10 +83,8 @@ class ToolRuntimeTests {
     cad.connector("base", "dock-b", AssemblyFrames.translation(-0.8, 0, 0));
     cad.mateOnAxis("arm-travel",
       "prismatic",
-      "base",
-      "mount",
-      "arm",
-      "mount",
+      {occurrence: "base", connector: "mount"},
+      {occurrence: "arm", connector: "mount"},
       AssemblyVector(1, 0, 0),
       0,
       {lower: -1, upper: 1, velocity: 1, effort: 100, acceleration: 2, overtravel: 0.01});
@@ -109,10 +107,8 @@ class ToolRuntimeTests {
     for (suffix in ["a", "b"]) {
       cad.mateOnAxis("joint-" + suffix,
         "revolute",
-        "head-" + suffix,
-        "mount",
-        "axis-" + suffix,
-        "mount",
+        {occurrence: "head-" + suffix, connector: "mount"},
+        {occurrence: "axis-" + suffix, connector: "mount"},
         AssemblyVector(0, 0, 1),
         0,
         {lower: -1, upper: 1, velocity: 2, effort: 5});
@@ -200,10 +196,11 @@ class ToolRuntimeTests {
       final legacy = AssemblyRobotBuilder.add(legacyHarness.simulation,
         document.scene,
         document,
-        definition,
-        backend == SimulationSpace.MUJOCO,
-        1,
-        0);
+        definition, {
+          supportsClosures: backend == SimulationSpace.MUJOCO,
+          revision: 1,
+          robotIndex: 0
+        });
       var mass = 0.0;
       for (link in legacy.model.links) mass += link.mass;
       check(!legacy.model.floatingBase && legacy.parts.length == ids.length && legacy.model.joints.length == 3
@@ -218,33 +215,24 @@ class ToolRuntimeTests {
     final arm = AssemblyRobotBuilder.add(harness.simulation,
       document.scene,
       document,
-      split.armDefinition,
-      backend == SimulationSpace.MUJOCO,
-      1,
-      0,
-      null,
-      false,
-      null,
-      null,
-      false,
-      null,
-      split.armState);
+      split.armDefinition, {
+        supportsClosures: backend == SimulationSpace.MUJOCO,
+        revision: 1,
+        robotIndex: 0,
+        savedState: split.armState
+      });
     final tools:Array<AssemblyRobot> = [];
     for (i in 0...split.tools.length) {
       final source = split.tools[i];
       tools.push(AssemblyRobotBuilder.add(harness.simulation,
         document.scene,
         document,
-        source.definition,
-        backend == SimulationSpace.MUJOCO,
-        1,
-        i + 1,
-        null,
-        false,
-        null,
-        null,
-        false,
-        source));
+        source.definition, {
+          supportsClosures: backend == SimulationSpace.MUJOCO,
+          revision: 1,
+          robotIndex: i + 1,
+          floating: source
+        }));
     }
     check(arm.parts.length == 2 && tools[0].parts.length == 2 && tools[1].parts.length == 2,
       "each CAD body belongs to exactly one physical runtime");

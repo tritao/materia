@@ -224,13 +224,7 @@ class ViewportInputController {
     vp.fitCameraClipRange();
     final ray = vp.camera.screenRay(localX, localY, vp.viewportWidth, vp.viewportHeight);
     final view = vp.pickView(null);
-    final hit = vp.scene.pickHitRayWithView(view,
-      ray.originX,
-      ray.originY,
-      ray.originZ,
-      ray.directionX,
-      ray.directionY,
-      ray.directionZ);
+    final hit = vp.scene.pickHitRayWithView(view, ray);
     if (hit.id == "scene" || !Math.isFinite(hit.x) || !Math.isFinite(hit.y) || !Math.isFinite(hit.z)) return false;
     final drag = vp.scene.beginAssemblyDrag(hit.id, [hit.x, hit.y, hit.z]);
     if (drag == null) return false;
@@ -272,14 +266,7 @@ class ViewportInputController {
     vp.fitCameraClipRange();
     final ray = vp.camera.screenRay(localX, localY, vp.viewportWidth, vp.viewportHeight);
     final view = vp.pickView(vp.displayPoses());
-    return vp.scene.pickRayWithView(view,
-      ray.originX,
-      ray.originY,
-      ray.originZ,
-      ray.directionX,
-      ray.directionY,
-      ray.directionZ,
-      edgeAngularTolerance(vp, localX, localY));
+    return vp.scene.pickRayWithView(view, ray, edgeAngularTolerance(vp, localX, localY));
   }
 
   public static function updateHover(vp:EditorPerspectiveViewport, localX:Float, localY:Float):Void {
@@ -404,21 +391,12 @@ class ViewportInputController {
       vp.fitCameraClipRange();
       final ray = vp.camera.screenRay(localX, localY, vp.viewportWidth, vp.viewportHeight);
       final view = vp.pickView(vp.displayPoses());
-      id = vp.scene.selectPickedRayWithView(view, ray.originX, ray.originY, ray.originZ, ray.directionX, ray.directionY,
-        ray.directionZ,
-        edgeAngularTolerance(vp, localX, localY));
+      id = vp.scene.selectPickedRayWithView(view, ray, edgeAngularTolerance(vp, localX, localY));
     } else {
       vp.fitCameraClipRange();
       final ray = vp.camera.screenRay(localX, localY, vp.viewportWidth, vp.viewportHeight);
       final view = vp.pickView(null);
-      id = vp.scene.selectRayWithView(view,
-        ray.originX,
-        ray.originY,
-        ray.originZ,
-        ray.directionX,
-        ray.directionY,
-        ray.directionZ,
-        edgeAngularTolerance(vp, localX, localY), toggle);
+      id = vp.scene.selectRayWithView(view, ray, edgeAngularTolerance(vp, localX, localY), toggle);
     }
     // A tree-only assembly selection already has scene.selectedId == "scene".
     // Clear it explicitly when an empty-space click leaves that object id unchanged.
@@ -482,13 +460,7 @@ class ViewportInputController {
     vp.fitCameraClipRange();
     final ray = vp.camera.screenRay(localX, localY, vp.viewportWidth, vp.viewportHeight);
     final view = vp.pickView(vp.displayPoses());
-    final hit = vp.scene.pickHitRayWithView(view,
-      ray.originX,
-      ray.originY,
-      ray.originZ,
-      ray.directionX,
-      ray.directionY,
-      ray.directionZ);
+    final hit = vp.scene.pickHitRayWithView(view, ray);
     if (hit.id != "scene" && Math.isFinite(hit.x) && Math.isFinite(hit.y) && Math.isFinite(hit.z)) {
       vp.orbitPivot = [
         hit.x,
@@ -667,9 +639,7 @@ class ViewportInputController {
         final ray = vp.camera.screenRay(event.localX, event.localY, Math.max(1.0, vp.viewportWidth),
           Math.max(1.0, vp.viewportHeight));
         final view = vp.pickView(null);
-        final hit = vp.scene.pickHitRayWithView(view, ray.originX, ray.originY, ray.originZ, ray.directionX,
-          ray.directionY,
-          ray.directionZ);
+        final hit = vp.scene.pickHitRayWithView(view, ray);
         if (slotPick(hit.id, [hit.x, hit.y, hit.z])) cancelExtrusionPick(vp);
         vp.host.requestFrame();
         event.preventDefault();
@@ -820,15 +790,12 @@ class ViewportInputController {
         && vp.pressObjectId != "scene") {
         vp.dragAttempted = true;
         selectAt(vp, vp.pressLocalX, vp.pressLocalY);
-        vp.objectDrag = PerspectiveSceneDrag.begin(vp.scene,
-          vp.camera,
-          vp.pressObjectId,
-          vp.pressLocalX,
-          vp.pressLocalY,
-          vp.viewportWidth,
-          vp.viewportHeight,
-          vp.gridSnapEnabled,
-          vp.gridStep);
+        vp.objectDrag = PerspectiveSceneDrag.begin(vp.scene, vp.camera, vp.pressObjectId, {
+          x: vp.pressLocalX,
+          y: vp.pressLocalY,
+          width: vp.viewportWidth,
+          height: vp.viewportHeight
+        }, vp.gridSnapEnabled, vp.gridStep);
         if (vp.objectDrag != null) vp.navigationMode = 3;
         else if (beginAssemblyDrag(vp, vp.pressLocalX, vp.pressLocalY)) vp.navigationMode = 5;
       }
@@ -967,13 +934,7 @@ class ViewportInputController {
       }
       final ray = vp.camera.screenRay(event.localX, event.localY, vp.viewportWidth, vp.viewportHeight);
       final view = vp.pickView(vp.displayPoses());
-      final hit = vp.scene.pickHitRayWithView(view,
-        ray.originX,
-        ray.originY,
-        ray.originZ,
-        ray.directionX,
-        ray.directionY,
-        ray.directionZ);
+      final hit = vp.scene.pickHitRayWithView(view, ray);
       final anchor = hit.id != "scene" && Math.isFinite(hit.x) && Math.isFinite(hit.y) && Math.isFinite(hit.z) ? [
         hit.x,
         hit.y,

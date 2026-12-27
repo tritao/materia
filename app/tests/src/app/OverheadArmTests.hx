@@ -38,23 +38,18 @@ private class OverheadArmSceneFixture extends Gantry {
     super(GantrySpec(TRAVEL_X,
       TRAVEL_Y,
       300,
-      rack,
-      rack,
-      null,
-      false,
-      "HGH15CA",
-      34,
-      "HFS5-4040",
-      "HFS5-4040",
-      false,
-      None,
-      0.5,
-      machinekit.power.DcVoltage(48),
-      16,
-      800,
-      200,
-      1400,
-      650), "OHA");
+      {
+        driveX: rack,
+        driveY: rack,
+        dualY: false,
+        railProfile: "HGH15CA",
+        motorFrame: 34,
+        supplyVoltage: machinekit.power.DcVoltage(48),
+        frontExtension: 800,
+        sideExtension: 200,
+        frameLift: 1400,
+        toolReach: 650
+      }), "OHA");
     arm = RobotArmFixture(false, null, machinekit.robotics.IndustrialArmClass.Reach900, true);
     ready = [for (joint in arm.specs) joint.initial];
     workY = flangeZero.y - 550;
@@ -63,11 +58,8 @@ private class OverheadArmSceneFixture extends Gantry {
     attach("armAdapter",
       GantryBoredBracket("OHA-ARM-ADAPTER",
       "overhead arm adapter",
-      360,
-      360,
-      30,
-      AssemblyFrames.identity(),
-      flange.pilotDiameter + 0.5),
+      {width: 360, depth: 360, height: 30},
+      {face: AssemblyFrames.identity(), clearanceDiameter: flange.pilotDiameter + 0.5}),
       flangeZero,
       "flange");
     addMemberConnector("armAdapter", "arm", AssemblyFrames.axial(0, 0, 30));
@@ -301,7 +293,7 @@ private class OverheadArmSceneFixture extends Gantry {
             centre - widths[axis], centre + widths[axis], 3);
         }];
       };
-    final sampling = motionkit.robot.CandidateProblem.CandidateSamplingOptions(8, 3, 8, true, [], rule);
+    final sampling = motionkit.robot.CandidateProblem.CandidateSamplingOptions(8, 3, 8, true, {externalRule: rule});
     // Fitted gantry hardware has a nominal 3 mm gap. A stated 2 mm planning
     // margin leaves positive room for the continuous displacement certificate.
     final scene = mission.collisionScene(cast(solver.manipulator, robotkit.manipulation.Manipulator), []);
@@ -318,13 +310,7 @@ private class OverheadArmSceneFixture extends Gantry {
       sampling,
       null,
       clearance,
-      8,
-      false,
-      null,
-      null,
-      null,
-      0,
-      solver));
+      {preferenceSource: solver}));
     motion = motionkit.robot.ManipulatorMotion(motion.robot,
       compiler,
       _ -> null,

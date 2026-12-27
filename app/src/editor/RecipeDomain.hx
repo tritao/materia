@@ -220,9 +220,13 @@ class RecipeDomain implements EditorDomain {
     final fields = draft.rows();
     if (fields.length > 0) {
       rows.push(Keyed("component-fields",
-        HxonSchemaInspector.render(fields, label: "Component parameters",
-        style: LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fit()},
-        enabled: available(), labelWidth: 112.0, scrollable: false)));
+        HxonSchemaInspector.render(fields, null, {
+          label: "Component parameters",
+          style: LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fit()},
+          enabled: available(),
+          labelWidth: 112.0,
+          scrollable: false
+        })));
     }
     function current():Bool return available() && session.recipeDraft == draft && draft.live(session);
     rows.push(Keyed("component-apply", Button("Apply", null, () -> {

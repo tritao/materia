@@ -19,11 +19,25 @@ private enum PickStage {
   WaitForLoadConfirmation;
 }
 
+/** Approach pose, fork targets, tolerances, and blocked timeout for PickPallet / PlacePallet. */
+typedef PalletApproachSpec = {
+  approachPose:Pose2,
+  liftHeightMeters:Float,
+  ?tiltRadians:Float,
+  ?spreadMeters:Float,
+  ?positionTolerance:Float,
+  ?headingTolerance:Float,
+  ?blockedTimeoutSeconds:Float
+}
+
 /** Plans to a pallet approach, positions forks, and waits for secured-load confirmation. */
 class PickPallet implements Skill {
   public final approachPose:Pose2;
+  public final liftHeightMeters:Float;
   public final tiltRadians:Null<Float>;
   public final spreadMeters:Null<Float>;
+  public final positionTolerance:Float;
+  public final headingTolerance:Float;
   /** Forwarded to the approach GoTo; see GoTo.blockedTimeoutSeconds. */
   public final blockedTimeoutSeconds:Float;
 
@@ -36,13 +50,12 @@ class PickPallet implements Skill {
       public final forks:Forks,
       public final pallet:Pallet,
       public final payload:Payload,
-      approachPose:Pose2,
-      public final liftHeightMeters:Float,
-      ?tiltRadians:Float,
-      ?spreadMeters:Float,
-      public final positionTolerance:Float = 0.08,
-      public final headingTolerance:Float = 0.08,
-      blockedTimeoutSeconds:Float = 10.0) {
+      approachSpec:PalletApproachSpec) {
+    final approachPose = approachSpec.approachPose;
+    final liftHeightMeters = approachSpec.liftHeightMeters;
+    final positionTolerance = approachSpec.positionTolerance ?? 0.08;
+    final headingTolerance = approachSpec.headingTolerance ?? 0.08;
+    final blockedTimeoutSeconds = approachSpec.blockedTimeoutSeconds ?? 10.0;
     if (navigator == null || observePerception == null || forks == null || pallet == null || payload == null
       || approachPose == null || !Math.isFinite(liftHeightMeters) || !Math.isFinite(positionTolerance)
       || positionTolerance <= 0.0 || !Math.isFinite(headingTolerance) || headingTolerance
@@ -50,8 +63,11 @@ class PickPallet implements Skill {
       throw "PickPallet requires navigation, perception, forks, pallet, payload, and valid approach settings";
     }
     this.approachPose = Pose2(approachPose.x, approachPose.y, approachPose.yaw);
-    this.tiltRadians = tiltRadians;
-    this.spreadMeters = spreadMeters;
+    this.liftHeightMeters = liftHeightMeters;
+    this.tiltRadians = approachSpec.tiltRadians;
+    this.spreadMeters = approachSpec.spreadMeters;
+    this.positionTolerance = positionTolerance;
+    this.headingTolerance = headingTolerance;
     this.blockedTimeoutSeconds = blockedTimeoutSeconds;
   }
 

@@ -64,9 +64,10 @@ class MainWeb {
       started = true;
       UiHost.run(context -> {
         final files = SceneFileDialogs(context #if wasm, BrowserFiles.storage() #end);
-        var created = ReferenceEditorApp(context.fonts, null, darkTheme ? Theme.dark() : Theme.light(), null,
-          context,
-          files:);
+        var created = ReferenceEditorApp(context.fonts, null, darkTheme ? Theme.dark() : Theme.light(), {
+          hostContext: context,
+          files: files
+        });
         if (created.preferences.showStartPage) created.showStartPage();
         #if wasm
         files.alsoPicked = paths -> created.rememberAlso(paths);

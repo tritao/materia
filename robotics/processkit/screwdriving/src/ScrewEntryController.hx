@@ -17,18 +17,38 @@ enum ScrewEntryPhase {
   Failed;
 }
 
+/** Commissioned numbers for constructing `ScrewEntryLimits`. */
+typedef ScrewEntryLimitsSpec = {
+  contactForceN:Float,
+  contactThresholdN:Float,
+  confirmationSamples:Int,
+  approachSpeed:Float,
+  maximumLinearSpeed:Float,
+  spiralRadius:Float,
+  spiralPitch:Float,
+  spiralSpeed:Float,
+  trackingGainPerSecond:Float,
+  trackingTolerance:Float,
+  entryAdvance:Float,
+  stallSeconds:Float
+};
+
 /** Commissioned numbers of one force-guided entry. Lengths are metres, speeds m/s, forces N. */
 class ScrewEntryLimits {
   /** Axial force the admittance regulates to while the screw touches a surface. */
   public final contactForceN:Float;
   /** Compression that, held for `confirmationSamples`, confirms contact. */
   public final contactThresholdN:Float;
+  public final confirmationSamples:Int;
   /** Free-space descent speed: the guarded move before and between contacts. */
   public final approachSpeed:Float;
+  public final maximumLinearSpeed:Float;
+  public final spiralRadius:Float;
   /** Radial spacing of successive spiral turns; below the hole's capture diameter. */
   public final spiralPitch:Float;
   /** Path speed of the spiral reference while the tool keeps up with it. */
   public final spiralSpeed:Float;
+  public final trackingGainPerSecond:Float;
   /** Lateral error inside which the spiral reference advances. */
   public final trackingTolerance:Float;
   /** Depth past a touched surface, or past the CAD entry plane, that shows the screw is in a hole. */
@@ -36,35 +56,29 @@ class ScrewEntryLimits {
   /** Time the spiral may make no progress before the search fails. */
   public final stallSeconds:Float;
 
-  public function new(contactForceN:Float,
-      contactThresholdN:Float,
-      public final confirmationSamples:Int,
-      approachSpeed:Float,
-      public final maximumLinearSpeed:Float,
-      public final spiralRadius:Float,
-      spiralPitch:Float,
-      spiralSpeed:Float,
-      public final trackingGainPerSecond:Float,
-      trackingTolerance:Float,
-      entryAdvance:Float,
-      stallSeconds:Float) {
+  public function new(spec:ScrewEntryLimitsSpec) {
     function positive(value:Float):Bool return Math.isFinite(value) && value > 0;
-    if (!positive(contactForceN) || !positive(contactThresholdN) || contactThresholdN >= contactForceN
-      || confirmationSamples < 1 || !positive(approachSpeed) || !positive(maximumLinearSpeed)
-      || approachSpeed > maximumLinearSpeed || !positive(spiralRadius) || !positive(spiralPitch)
-      || spiralPitch > spiralRadius || !positive(spiralSpeed) || spiralSpeed > maximumLinearSpeed
-      || !positive(trackingGainPerSecond) || !positive(trackingTolerance) || !positive(entryAdvance)
-      || !positive(stallSeconds)) {
+    if (spec == null || !positive(spec.contactForceN) || !positive(spec.contactThresholdN)
+      || spec.contactThresholdN >= spec.contactForceN || spec.confirmationSamples < 1
+      || !positive(spec.approachSpeed) || !positive(spec.maximumLinearSpeed)
+      || spec.approachSpeed > spec.maximumLinearSpeed || !positive(spec.spiralRadius) || !positive(spec.spiralPitch)
+      || spec.spiralPitch > spec.spiralRadius || !positive(spec.spiralSpeed)
+      || spec.spiralSpeed > spec.maximumLinearSpeed || !positive(spec.trackingGainPerSecond)
+      || !positive(spec.trackingTolerance) || !positive(spec.entryAdvance) || !positive(spec.stallSeconds)) {
       throw "Screw entry needs explicit positive forces, speeds, spiral, entry and stall bounds that agree";
     }
-    this.contactForceN = contactForceN;
-    this.contactThresholdN = contactThresholdN;
-    this.approachSpeed = approachSpeed;
-    this.spiralPitch = spiralPitch;
-    this.spiralSpeed = spiralSpeed;
-    this.trackingTolerance = trackingTolerance;
-    this.entryAdvance = entryAdvance;
-    this.stallSeconds = stallSeconds;
+    contactForceN = spec.contactForceN;
+    contactThresholdN = spec.contactThresholdN;
+    confirmationSamples = spec.confirmationSamples;
+    approachSpeed = spec.approachSpeed;
+    maximumLinearSpeed = spec.maximumLinearSpeed;
+    spiralRadius = spec.spiralRadius;
+    spiralPitch = spec.spiralPitch;
+    spiralSpeed = spec.spiralSpeed;
+    trackingGainPerSecond = spec.trackingGainPerSecond;
+    trackingTolerance = spec.trackingTolerance;
+    entryAdvance = spec.entryAdvance;
+    stallSeconds = spec.stallSeconds;
   }
 }
 

@@ -151,21 +151,20 @@ class WorkSurfaceBridgeTests {
     final manipulator = fixture.arm;
     final mapTSurface = design.frame_T_surface;
     final seed = [0.2, -1.0, 1.3, -0.3, 0.5, 0.0];
-    final plan = WorkPatchPlanner.plan(design,
-      mapTSurface,
-      manipulator,
-      1.0,
-      0.08,
-      0.0,
-      0.02,
-      0.05,
-      0.0,
-      0.35,
-      0.65,
-      seed,
-      6,
-      1,
-      0.05);
+    final plan = WorkPatchPlanner.plan(design, mapTSurface, manipulator, seed, {
+      maxPatchWidth: 1.0,
+      toolWidth: 0.08,
+      overlap: 0.0,
+      standoff: 0.02,
+      feedRate: 0.05,
+      leadInOut: 0.0,
+      standoffDistanceMin: 0.35,
+      standoffDistanceMax: 0.65
+    }, {
+      standoffSteps: 6,
+      lateralSteps: 1,
+      clearance: 0.05
+    });
 
     check(plan.patches.length >= 2, 'the BIM wall band splits into at least two patches (got ${plan.patches.length})');
     for (patch in plan.patches) {

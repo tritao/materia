@@ -48,6 +48,14 @@ class SolidDimension implements std.Observable {
   }
 }
 
+/** Optional creation callback and preselected reference context for a new `PartSolidDraft`. */
+typedef PartSolidDraftOptions = {
+  ?create:(String) -> Result<String, String>,
+  ?preferred:String,
+  ?support:HxonFaceSupport,
+  ?edgeSource:HxonTimelineStep
+}
+
 /** Inputs are restricted to earlier active steps. Preserve untouched HXON references and expressions. */
 class PartSolidDraft implements std.Observable implements cadkit.ui.PartFeatureDraft.PartFeatureInput {
   public final choices:Array<SolidChoice> = [];
@@ -96,9 +104,11 @@ class PartSolidDraft implements std.Observable implements cadkit.ui.PartFeatureD
   }
 
   public function new(session:HxonDocumentSession, steps:Array<HxonTimelineStep>, public final id:String,
-      public final kind:String,
-      ?create:(String) -> Result<String, String>, ?preferred:String, ?support:HxonFaceSupport,
-      ?edgeSource:HxonTimelineStep) {
+      public final kind:String, ?draftOptions:PartSolidDraftOptions) {
+    final create = draftOptions?.create;
+    final preferred = draftOptions?.preferred;
+    final support = draftOptions?.support;
+    final edgeSource = draftOptions?.edgeSource;
     this.create = create;
     final doc = session.partDocument ?? throw Exception("Missing part");
     final options = inputs(doc, steps, kind, id);

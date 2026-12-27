@@ -16,7 +16,11 @@ class RegripLifecycleChecks {
     final place = RegripChild("place", events);
     final pick = RegripChild("pick", events);
     final action = Regrip(() -> place, () -> pick, () -> events.push("released"), () -> events.push("held"));
-    final snapshot = RobotSnapshot("regrip-fixture", Int64.ofInt(0), Int64.ofInt(0), [], [], [], 0, 0);
+    final snapshot = RobotSnapshot("regrip-fixture", Int64.ofInt(0), Int64.ofInt(0), {
+      positions: [],
+      velocities: [],
+      efforts: []
+    }, 0, 0);
     action.start();
     _ = action.update(snapshot, 0.01);
     if (events.join(",") != "place" || pick.started) throw "Regrip must not start pickup before confirmed placement";

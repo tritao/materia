@@ -90,7 +90,7 @@ function propertyValue(element:cadkit.parametric.Element, name:String):String {
 @:test function liveEditAndUndo():Void {
   function sample(winAlong:Int, winWidth:Int):Building {
     final asm = Assembly("a", "Wall", 200, [Layer("m", "Masonry", 200)]);
-    final space = Space("s1", "Room", "work", 0, 0, 5000, 4000);
+    final space = Space("s1", "Room", "work", {x: 0, y: 0, width: 5000, depth: 4000});
     final win = Opening("w1", "Window", "window", winAlong, winWidth, 1200, 900, 60);
     final wall = Wall("wall1", "South", "s1", "south", "", asm, 0, 0, false, 5000, [win], 0, 0);
     final storey = Storey("g", "Ground", 0, 3000, 3000, [space], [], [], [wall]);

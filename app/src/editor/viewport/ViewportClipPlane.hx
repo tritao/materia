@@ -2,6 +2,13 @@ package app.editor.viewport;
 
 import nativekit.scene.SceneView;
 
+/** 3D coordinates for clip-plane origin, normal, and camera eye position. */
+typedef ClipPoint3 = {
+  final x:Float;
+  final y:Float;
+  final z:Float;
+}
+
 /**
  * World-space half-space GPU clip plane (`nx * x + ny * y + nz * z + distance >= 0` is kept).
  * Shared by sketch `Slice` mode and general interactive viewport section planes.
@@ -29,18 +36,18 @@ struct ViewportClipPlane {
   }
 
   /**
-   * Construct a clip plane through `(ox, oy, oz)` with plane normal `(nx, ny, nz)` that cuts away the
+   * Construct a clip plane through `origin` with plane normal `normal` that cuts away the
    * camera's side (`eye`) and keeps geometry behind the plane (used by sketch `Slice`).
    */
-  public static function keepingBehindCamera(ox:Float, oy:Float, oz:Float, nx:Float, ny:Float, nz:Float,
-      eyeX:Float, eyeY:Float, eyeZ:Float, epsilon:Float = 1e-4):Null<ViewportClipPlane> {
-    final len = Math.sqrt(nx * nx + ny * ny + nz * nz);
+  public static function keepingBehindCamera(origin:ClipPoint3, normal:ClipPoint3, eye:ClipPoint3,
+      epsilon:Float = 1e-4):Null<ViewportClipPlane> {
+    final len = Math.sqrt(normal.x * normal.x + normal.y * normal.y + normal.z * normal.z);
     if (!Math.isFinite(len) || len <= 1e-12) return null;
-    final ux = nx / len;
-    final uy = ny / len;
-    final uz = nz / len;
-    final facing = (eyeX - ox) * ux + (eyeY - oy) * uy + (eyeZ - oz) * uz >= 0.0 ? 1.0 : -1.0;
-    final distance = facing * (ux * ox + uy * oy + uz * oz) + epsilon;
+    final ux = normal.x / len;
+    final uy = normal.y / len;
+    final uz = normal.z / len;
+    final facing = (eye.x - origin.x) * ux + (eye.y - origin.y) * uy + (eye.z - origin.z) * uz >= 0.0 ? 1.0 : -1.0;
+    final distance = facing * (ux * origin.x + uy * origin.y + uz * origin.z) + epsilon;
     return ViewportClipPlane(-facing * ux, -facing * uy, -facing * uz, distance);
   }
 }

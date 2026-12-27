@@ -40,20 +40,21 @@ class HobbingErrorTests {
       HobbingErrorSource.hobRadial("arbor", 0.004),
       HobbingErrorSource.hobAxial("arbor", 0.004)
     ];
-    final job = HobbingErrorJob(spec,
-      hob,
-      ideal.axesAt,
-      passes,
-      sources,
-      0.6,
-      0.1,
-      0.2,
-      -6,
-      6,
-      tolerance,
-      GearInspection(spec, spec.pitchRadius()),
-      null,
-      threads);
+    final job = HobbingErrorJob({
+      spec: spec,
+      hob: hob,
+      at: ideal.axesAt,
+      passes: passes,
+      sources: sources,
+      wall: 0.6,
+      radialStep: 0.1,
+      axialStep: 0.2,
+      firstTooth: -6,
+      lastTooth: 6,
+      tolerance: tolerance,
+      inspection: GearInspection(spec, spec.pitchRadius()),
+      threads: threads
+    });
     final budget = job.budget();
     println(budget.report());
     check(budget.contributions.length == 3, "physical sweep per source and all-source inspection");
@@ -105,20 +106,22 @@ class HobbingErrorTests {
       for (pass in passes) sweep.cutPass(stock, t -> source.apply(t, ideal.axesAt(t)), pass, 0.0001 / 16, 0.001, knots);
       direct = GearMeasurement.fromRings(stock, spec, inspection);
     }
-    final job = HobbingErrorJob(spec,
-      hob,
-      ideal.axesAt,
-      passes,
-      [source],
-      0.6,
-      0.1,
-      0.2,
-      -6,
-      6,
-      0.0001,
-      inspection,
-      knots,
-      4);
+    final job = HobbingErrorJob({
+      spec: spec,
+      hob: hob,
+      at: ideal.axesAt,
+      passes: passes,
+      sources: [source],
+      wall: 0.6,
+      radialStep: 0.1,
+      axialStep: 0.2,
+      firstTooth: -6,
+      lastTooth: 6,
+      tolerance: 0.0001,
+      inspection: inspection,
+      motionKnots: knots,
+      threads: 4
+    });
     final localized = job.run([source.id]);
     for (k in direct.values.keys()) {
       check(direct.value(k) == localized.value(k),
@@ -167,35 +170,37 @@ class HobbingErrorTests {
     ];
     final scenarios:Array<Array<String>> = [[], [for (source in sources) source.id]];
     for (enabled in scenarios) {
-      final dense = HobbingErrorJob(spec,
-        hob,
-        motion.axesAt,
-        passes,
-        sources,
-        0.6,
-        0.1,
-        0.2,
-        -6,
-        6,
-        0.000025,
-        cfg,
-        null,
-        4).run(enabled);
-      final sparse = HobbingErrorJob(spec,
-        hob,
-        motion.axesAt,
-        passes,
-        sources,
-        0.6,
-        0.1,
-        0.2,
-        -6,
-        6,
-        0.000025,
-        cfg,
-        null,
-        4,
-        true).run(enabled);
+      final dense = HobbingErrorJob({
+        spec: spec,
+        hob: hob,
+        at: motion.axesAt,
+        passes: passes,
+        sources: sources,
+        wall: 0.6,
+        radialStep: 0.1,
+        axialStep: 0.2,
+        firstTooth: -6,
+        lastTooth: 6,
+        tolerance: 0.000025,
+        inspection: cfg,
+        threads: 4
+      }).run(enabled);
+      final sparse = HobbingErrorJob({
+        spec: spec,
+        hob: hob,
+        at: motion.axesAt,
+        passes: passes,
+        sources: sources,
+        wall: 0.6,
+        radialStep: 0.1,
+        axialStep: 0.2,
+        firstTooth: -6,
+        lastTooth: 6,
+        tolerance: 0.000025,
+        inspection: cfg,
+        threads: 4,
+        inspectionCross: true
+      }).run(enabled);
       for (k in dense.values.keys()) check(dense.value(k) == sparse.value(k), 'inspection cross preserves $k exactly');
       check(dense.overallGrade == sparse.overallGrade && dense.isoClass == sparse.isoClass,
         "same grading qualification");
@@ -291,23 +296,24 @@ class HobbingErrorTests {
     final leadGrid = cross.stocks[1].grid;
     cross.dispose();
     blank.dispose();
-    final focused = HobbingErrorJob(spec,
-      hob,
-      motion.axesAt,
-      passes,
-      [],
-      0.6,
-      0.1,
-      0.2,
-      -6,
-      6,
-      0.000025,
-      cfg,
-      null,
-      4,
-      false,
-      true,
-      leadGrid).run([]);
+    final focused = HobbingErrorJob({
+      spec: spec,
+      hob: hob,
+      at: motion.axesAt,
+      passes: passes,
+      sources: [],
+      wall: 0.6,
+      radialStep: 0.1,
+      axialStep: 0.2,
+      firstTooth: -6,
+      lastTooth: 6,
+      tolerance: 0.000025,
+      inspection: cfg,
+      threads: 4,
+      inspectionCross: false,
+      faceEndpoints: true,
+      stockGrid: leadGrid
+    }).run([]);
     for (key in ["fp", "Fp", "Fr", "Fbeta", "ffbeta", "fHbeta"]) {
       near(focused.value(key),
         reports[0].value(key),
@@ -316,22 +322,23 @@ class HobbingErrorTests {
     }
     check(!focused.warnings.contains("Face endpoints not sampled; end excess material unchecked"),
       "focused domain has actual face-end coverage");
-    final sparse = HobbingErrorJob(spec,
-      hob,
-      motion.axesAt,
-      passes,
-      [],
-      0.6,
-      0.1,
-      0.2,
-      -6,
-      6,
-      0.000025,
-      cfg,
-      null,
-      4,
-      true,
-      true).run([]);
+    final sparse = HobbingErrorJob({
+      spec: spec,
+      hob: hob,
+      at: motion.axesAt,
+      passes: passes,
+      sources: [],
+      wall: 0.6,
+      radialStep: 0.1,
+      axialStep: 0.2,
+      firstTooth: -6,
+      lastTooth: 6,
+      tolerance: 0.000025,
+      inspection: cfg,
+      threads: 4,
+      inspectionCross: true,
+      faceEndpoints: true
+    }).run([]);
     for (key in reports[0].values.keys()) {
       near(sparse.value(key),
         reports[0].value(key),
@@ -483,7 +490,7 @@ class HobbingErrorTests {
     final spec = GearSpec(1, 40, 4, Involute(20 * Math.PI / 180));
     final profile = spec.profile();
     final control = profile.rootJoinRadius() + 0.01 * (profile.tipJoinRadius() - profile.rootJoinRadius());
-    final inspection = GearInspection(spec, control, null, null, null, null, 0, 0);
+    final inspection = GearInspection(spec, control, {profileCutoff: 0, helixCutoff: 0});
     final measured = GearMeasurement.fromRings(SyntheticGearRings(spec, control, e, 0, 0, 65, 65), spec, inspection);
     near(measured.value("Fr"), 2 * e * 1000, 0.1, "translated involutes Fr=2e");
     var cs = 0.0;

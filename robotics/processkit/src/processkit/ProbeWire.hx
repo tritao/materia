@@ -11,6 +11,17 @@ import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 
+/** CAD wire dimensions, attachment link, tip pose, and collision pairing rules for `ProbeWire.describe`. */
+typedef ProbeWireSpec = {
+  link:LinkId,
+  tip:Transform3,
+  diameter:Float,
+  stickout:Float,
+  toolObjects:Array<Int>,
+  workObjects:Array<Int>,
+  ?airMargin:Float
+}
+
 /** The probe's wire in the shared collision description, with dimensions for stopping bounds. */
 class ProbeWire {
   public static inline final NAME:String = "contact sensing wire";
@@ -24,13 +35,14 @@ class ProbeWire {
   /** The welder cuts a flat end; cylinder length and diameter equal the declared CAD wire. */
   public static function describe(scene:CollisionSceneBuilder,
       arm:Manipulator,
-      link:LinkId,
-      tip:Transform3,
-      diameter:Float,
-      stickout:Float,
-      toolObjects:Array<Int>,
-      workObjects:Array<Int>,
-      airMargin:Float = WeldPathPlanner.AIR_MARGIN):ProbeWire {
+      spec:ProbeWireSpec):ProbeWire {
+    final link = spec.link;
+    final tip = spec.tip;
+    final diameter = spec.diameter;
+    final stickout = spec.stickout;
+    final toolObjects = spec.toolObjects;
+    final workObjects = spec.workObjects;
+    final airMargin = spec.airMargin ?? WeldPathPlanner.AIR_MARGIN;
     if (arm == null || scene.arm != arm || tip == null || !Math.isFinite(diameter)
       || diameter <= 0 || !Math.isFinite(stickout) || stickout <= 0 || !Math.isFinite(airMargin)
       || airMargin <= 0) {

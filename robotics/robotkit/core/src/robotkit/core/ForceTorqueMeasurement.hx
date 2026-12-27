@@ -7,6 +7,15 @@ import robotkit.time.MappedTimestamp;
 import spatialkit.Vec3;
 import std.Int64;
 
+/** Sequence and dual-clock timing attached to a force/torque observation. */
+typedef ForceTorqueStamp = {
+  sequence:Int64,
+  sourceTimestampNs:Int64,
+  sourceClockId:String,
+  robotTimestampNs:Int64,
+  clockErrorNs:Int64
+}
+
 /**
  * One fresh SI force/torque observation. Values are the external wrench acting
  * on the sensor, in N and N*m, expressed at the named sensor frame; source and
@@ -16,15 +25,21 @@ class ForceTorqueMeasurement {
   public static inline final KIND = "force_torque";
   public final forceUnit:String;
   public final torqueUnit:String;
+  public final sequence:Int64;
+  public final sourceTimestampNs:Int64;
+  public final sourceClockId:String;
+  public final robotTimestampNs:Int64;
+  public final clockErrorNs:Int64;
 
   function new(public final sensorId:String,
       public final frameId:String,
-      public final sequence:Int64,
-      public final sourceTimestampNs:Int64,
-      public final sourceClockId:String,
-      public final robotTimestampNs:Int64,
-      public final clockErrorNs:Int64,
+      stamp:ForceTorqueStamp,
       public final wrench:Wrench3) {
+    sequence = stamp.sequence;
+    sourceTimestampNs = stamp.sourceTimestampNs;
+    sourceClockId = stamp.sourceClockId;
+    robotTimestampNs = stamp.robotTimestampNs;
+    clockErrorNs = stamp.clockErrorNs;
     forceUnit = "N";
     torqueUnit = "N*m";
   }
@@ -73,11 +88,13 @@ class ForceTorqueMeasurement {
     }
     return ForceTorqueMeasurement(frame.sensorId,
       frame.frameId,
-      frame.sequence,
-      frame.sourceTimestampNs,
-      frame.sourceClockId,
-      mapped.valueNs,
-      mapped.errorBoundNs,
+      {
+        sequence: frame.sequence,
+        sourceTimestampNs: frame.sourceTimestampNs,
+        sourceClockId: frame.sourceClockId,
+        robotTimestampNs: mapped.valueNs,
+        clockErrorNs: mapped.errorBoundNs
+      },
       Wrench3(Vec3(values[0], values[1], values[2]), Vec3(values[3], values[4], values[5])));
   }
 }

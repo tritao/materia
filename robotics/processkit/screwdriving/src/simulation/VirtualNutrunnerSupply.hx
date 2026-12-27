@@ -11,9 +11,25 @@ import robotkit.runtime.VirtualDeviceOptions;
 import robotkit.simulation.Simulation;
 import std.Int64;
 
+/** Hardware-in-loop mounting and channel binding for `VirtualNutrunnerSupply`. */
+typedef VirtualNutrunnerBinding = {
+  robotIndex:Int,
+  sensorId:String,
+  blueprint:RobotRuntimeBlueprint,
+  channels:ScrewdriverChannelNames,
+  feedJoint:Int,
+  spindleJoint:Int,
+  ?sensorSlot:Int
+};
+
 /** RKD6 nutrunner with the canonical CAD joint plant as its hardware-in-loop load.
     GPIO comes from the executed board; ADC frames retain their acquisition ticks and sequence. */
 class VirtualNutrunnerSupply implements SimulationScrewdriverSupply {
+  final robotIndex:Int;
+  final sensorId:String;
+  final feedJoint:Int;
+  final spindleJoint:Int;
+  final sensorSlot:Int;
   final indices:Array<Int>;
   final periodNs:Int64;
   var physicalStep:Null<Int64> = null;
@@ -24,19 +40,20 @@ class VirtualNutrunnerSupply implements SimulationScrewdriverSupply {
 
   public function new(final simulation:Simulation,
       final runtime:RobotRuntime,
-      final robotIndex:Int,
-      final sensorId:String,
-      blueprint:RobotRuntimeBlueprint,
-      channels:ScrewdriverChannelNames,
-      final feedJoint:Int,
-      final spindleJoint:Int,
-      final sensorSlot:Int = 0) {
-    if (simulation == null || runtime == null || robotIndex < 0 || sensorId == null || sensorId == "" || blueprint
-      == null || channels == null || feedJoint < 0 || spindleJoint < 0 || feedJoint == spindleJoint || sensorSlot < 0
-      || sensorSlot >= 8) {
+      binding:VirtualNutrunnerBinding) {
+    final slot = binding?.sensorSlot ?? 0;
+    if (simulation == null || runtime == null || binding == null || binding.robotIndex < 0
+      || binding.sensorId == null || binding.sensorId == "" || binding.blueprint == null
+      || binding.channels == null || binding.feedJoint < 0 || binding.spindleJoint < 0
+      || binding.feedJoint == binding.spindleJoint || slot < 0 || slot >= 8) {
       throw "Virtual nutrunner needs its controller, physical joints and named sensor slot";
     }
-    indices = channelIndices(blueprint, channels);
+    robotIndex = binding.robotIndex;
+    sensorId = binding.sensorId;
+    feedJoint = binding.feedJoint;
+    spindleJoint = binding.spindleJoint;
+    sensorSlot = slot;
+    indices = channelIndices(binding.blueprint, binding.channels);
     periodNs = Int64.fromFloat(simulation.fixedTimestepSeconds * 1e9);
   }
   static function channelIndices(blueprint:RobotRuntimeBlueprint, channels:ScrewdriverChannelNames):Array<Int> {

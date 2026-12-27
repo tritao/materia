@@ -73,17 +73,20 @@ class SheetMetalAuthoring {
       if (kFactor.trim() == "") return stock;
       return SheetMaterial(stock.id,
         stock.thickness,
-        KFactorTable([0], [number(kFactor, "ANSI K factor")]),
-        stock.process,
-        stock.mechanical,
-        stock.defaultRadiusRatio,
-        stock.minRadiusRatio,
-        stock.grainAngle);
+        {
+          kFactors: KFactorTable([0], [number(kFactor, "ANSI K factor")]),
+          process: stock.process,
+          mechanical: stock.mechanical,
+          defaultRadiusRatio: stock.defaultRadiusRatio,
+          minRadiusRatio: stock.minRadiusRatio,
+          grainAngle: stock.grainAngle
+        });
     }
     return SheetMaterial(materialId,
       number(thickness, "Thickness"),
-      KFactorTable([0], [number(kFactor, "ANSI K factor")]),
-      null,
-      definition?.mechanical);
+      {
+        kFactors: KFactorTable([0], [number(kFactor, "ANSI K factor")]),
+        mechanical: definition?.mechanical
+      });
   }
 }

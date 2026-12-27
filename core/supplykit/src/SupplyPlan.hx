@@ -13,6 +13,15 @@ import supplykit.SupplyCatalog.SupplierInput;
 import supplykit.SupplyCatalog.SupplyItemInput;
 import supplykit.SupplyCatalog.SupplyPartInput;
 
+/** Currency, tax, staleness, and shipment-share context for pricing a delivered offer. */
+typedef OfferPricingContext = {
+  perEuro:Float,
+  vat:Float,
+  old:Bool,
+  ?shipping:Float,
+  ?charges:Float
+}
+
 /** One offer delivered for the whole order, in euros. Every offer goes through `price`. */
 struct DeliveredOffer {
   public final offer:OfferInput;
@@ -29,15 +38,17 @@ struct DeliveredOffer {
    * A quote that does not say whether it includes VAT is taken without it, the dearer reading. `shipping`
    * and `charges` are shares of a shipment in euros. The charges arise after the border, so they pay VAT but no duty.
    */
-  public static function price(offer:OfferInput, supplier:SupplierInput, quote:Float, need:Float, perEuro:Float,
-      vat:Float, old:Bool, shipping:Float = 0, charges:Float = 0):DeliveredOffer {
+  public static function price(offer:OfferInput, supplier:SupplierInput, quote:Float, need:Float,
+      context:OfferPricingContext):DeliveredOffer {
+    final shipping = context.shipping ?? 0.0;
+    final charges = context.charges ?? 0.0;
     final packs = Math.ceil(need / offer.packed() - 1e-9).max(offer.minimum);
-    final goods = packs * quote / (1 + (offer.vat ?? 0) / 100) / perEuro;
-    final freight = (offer.freight ?? 0) / perEuro + shipping + charges;
+    final goods = packs * quote / (1 + (offer.vat ?? 0) / 100) / context.perEuro;
+    final freight = (offer.freight ?? 0) / context.perEuro + shipping + charges;
     // Customs charges duty on the goods and their freight, then VAT on all three.
     final duty = (goods + freight - charges) * (offer.duty ?? 0) / 100;
     return DeliveredOffer(offer, supplier, need, packs, goods, freight, duty,
-      (goods + freight + duty) * vat / 100, old);
+      (goods + freight + duty) * context.vat / 100, context.old);
   }
 
   public function total():Float return goods + freight + duty + vat;
@@ -208,8 +219,13 @@ class SupplyPlan {
       if (days < 0) return Err('"${offer.name()}" is dated after ${day()}');
       old = days > catalog.input.maxAgeDays;
     }
-    return Ok(DeliveredOffer.price(offer, supplier, quote, need, catalog.perEuro(offer.currency), catalog.input.vat,
-      old, shipping, charges));
+    return Ok(DeliveredOffer.price(offer, supplier, quote, need, {
+      perEuro: catalog.perEuro(offer.currency),
+      vat: catalog.input.vat,
+      old: old,
+      shipping: shipping,
+      charges: charges
+    }));
   }
 
   public function day():String {

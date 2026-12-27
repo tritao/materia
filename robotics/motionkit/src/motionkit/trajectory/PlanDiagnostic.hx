@@ -14,6 +14,14 @@ enum abstract PlanDiagnosticKind(String) from String to String {
 
 }
 
+/** Worst-sample measurement and over-limit count for a plan diagnostic. */
+typedef PlanDiagnosticSample = {
+  timeSeconds:Float,
+  value:Float,
+  limit:Float,
+  samples:Int
+}
+
 /**
  * One finding of a plan check: which op of the program, which motor or axis, where in the plan,
  * and how far over its limit. A check reports its worst sample for each motor and kind, with how
@@ -53,17 +61,14 @@ class PlanDiagnostic {
       opIndex:Int,
       subject:String,
       axis:String,
-      timeSeconds:Float,
-      value:Float,
-      limit:Float,
-      samples:Int) {
+      sample:PlanDiagnosticSample) {
     this.opIndex = opIndex;
     this.subject = subject;
     this.axis = axis;
-    this.timeSeconds = timeSeconds;
-    this.value = value;
-    this.limit = limit;
-    this.samples = samples;
+    this.timeSeconds = sample.timeSeconds;
+    this.value = sample.value;
+    this.limit = sample.limit;
+    this.samples = sample.samples;
   }
 
   /** How much of its limit the sample asks for: 1.2 is 20% over. */

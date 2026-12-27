@@ -121,6 +121,19 @@ typedef FillSourceSettings = {
   var panels:Array<FillPanel>;
 }
 
+typedef FillAnalysisSettings = {
+  var sourceFingerprint:String;
+  var processFingerprint:String;
+  var ?cores:Array<FillCore>;
+  var densityKgM3:Float;
+  var gravityMps2:Float;
+  var pourRateMm3PerSecond:Null<Float>;
+  var maximumAirEscapeWidthMm:Null<Float>;
+  var ?extraLevels:Array<Float>;
+  var ?fillObstructions:Array<MoldBox>;
+  var ?panels:Array<FillPanel>;
+}
+
 typedef FillAssessment = {
   var report:Null<FillReport>;
   var validation:Array<ToolingValidation>;
@@ -150,19 +163,10 @@ class FillAnalysis {
     final regions = geometry.regions;
     if (regions == null) return {report: null, validation: checks};
     final report = analyze(geometry.sourceId,
-      settings.sourceFingerprint,
-      settings.processFingerprint,
       regions.resin,
       regions.boundaries,
-      settings.cores,
       fillHeightMm,
-      settings.densityKgM3,
-      settings.gravityMps2,
-      settings.pourRateMm3PerSecond,
-      settings.maximumAirEscapeWidthMm,
-      settings.extraLevels,
-      settings.fillObstructions,
-      settings.panels);
+      settings);
     for (c in checks) report.validation.push(c);
     return {report: report, validation: report.validation.copy()};
   }
@@ -266,19 +270,20 @@ class FillAnalysis {
   }
 
   public static function analyze(sourceId:String,
-      sourceFingerprint:String,
-      processFingerprint:String,
       region:Array<MoldBox>,
       boundaries:Array<FillBoundary>,
-      cores:Array<FillCore>,
       fillHeightMm:Float,
-      densityKgM3:Float,
-      gravityMps2:Float,
-      pourRate:Null<Float>,
-      airEscapeWidth:Null<Float>,
-      ?extraLevels:Array<Float>,
-      ?fillObstructions:Array<MoldBox>,
-      ?panels:Array<FillPanel>):FillReport {
+      settings:FillAnalysisSettings):FillReport {
+    final sourceFingerprint = settings.sourceFingerprint;
+    final processFingerprint = settings.processFingerprint;
+    var cores = settings.cores ?? [];
+    final densityKgM3 = settings.densityKgM3;
+    final gravityMps2 = settings.gravityMps2;
+    final pourRate = settings.pourRateMm3PerSecond;
+    final airEscapeWidth = settings.maximumAirEscapeWidthMm;
+    final extraLevels = settings.extraLevels;
+    final fillObstructions = settings.fillObstructions;
+    final panels = settings.panels;
     ToolingIds.validate(sourceId);
     if (region.length == 0 || region.length > 2048
       || boundaries.length > 512 || cores.length > 512 || (extraLevels != null && extraLevels.length > 4096)

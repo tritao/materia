@@ -7,6 +7,29 @@ import machinekit.structural.MineralFoundation.CastInsertPlacement;
 import materia.assembly.AssemblyFrames as F;
 import materia.casting.CastingPatterns;
 
+private typedef LiftingDimensions = {
+  var width:Float;
+  var depth:Float;
+}
+
+private typedef LiftingSeed = {
+  var x:Float;
+  var y:Float;
+  var turn:Int;
+}
+
+private typedef LiftingPlacementRequest = {
+  var id:String;
+  var body:ComponentValues;
+  var details:MillCastingDetails;
+  var footprint:LiftingDimensions;
+  var sx:Int;
+  var sy:Int;
+  var seed:LiftingSeed;
+  var topFace:LiftingDimensions;
+  var ?scope:String;
+}
+
 /** Four source connections enclose the foundation's nominal centre of mass.
  * The attachment footprint is a design declaration, never a capacity approval. */
 class MillLiftingPattern {
@@ -73,16 +96,16 @@ class MillLiftingPattern {
     // thread/blank that cannot carry demand before searching placements.
     final admissible:Array<{width:Float, depth:Float}> = [];
     for (footprint in footprints) {
-      final trial = placement("lifting-blank",
-        body,
-        details,
-        footprint.width,
-        footprint.depth,
-        1,
-        1,
-        share,
-        seeds[0],
-        topFace);
+      final trial = placement({
+        id: "lifting-blank",
+        body: body,
+        details: details,
+        footprint: footprint,
+        sx: 1,
+        sy: 1,
+        seed: seeds[0],
+        topFace: topFace
+      });
       try {
         InsertAnchorGeometry.derive(trial.id, trial.part, rule, FootprintOnly, share);
         admissible.push(footprint);
@@ -105,17 +128,17 @@ class MillLiftingPattern {
           for (footprint in footprints) {
             for (seed in seeds) {
               try {
-                final candidate = placement(id,
-                  body,
-                  details,
-                  footprint.width,
-                  footprint.depth,
-                  sx,
-                  sy,
-                  share,
-                  seed,
-                  topFace,
-                  scope);
+                final candidate = placement({
+                  id: id,
+                  body: body,
+                  details: details,
+                  footprint: footprint,
+                  sx: sx,
+                  sy: sy,
+                  seed: seed,
+                  topFace: topFace,
+                  scope: scope
+                });
                 InsertAnchorGeometry.checkSourceClearance(candidate,
                   neighbours,
                   resin,
@@ -191,17 +214,17 @@ class MillLiftingPattern {
     return result;
   }
 
-  static function placement(id:String,
-      body:ComponentValues,
-      details:MillCastingDetails,
-      width:Float,
-      depth:Float,
-      sx:Int,
-      sy:Int,
-      _share:Float,
-      seed:{x:Float, y:Float, turn:Int},
-      topFace:{width:Float, depth:Float},
-      scope:String = "MILL"):CastInsertPlacement {
+  static function placement(request:LiftingPlacementRequest):CastInsertPlacement {
+    final id = request.id;
+    final body = request.body;
+    final details = request.details;
+    final width = request.footprint.width;
+    final depth = request.footprint.depth;
+    final sx = request.sx;
+    final sy = request.sy;
+    final seed = request.seed;
+    final topFace = request.topFace;
+    final scope = request.scope ?? "MILL";
     final height = details.liftingPlateThicknessMm;
     if (!Math.isFinite(height) || height <= 0) throw "Invalid source lifting plate thickness";
     final land = seed;
@@ -231,8 +254,10 @@ class MillLiftingPattern {
       "foundation lifting connection").setToken("partId",
       scope + "-" + id).setToken("finish",
       materia.casting.InsertSpec.InsertFinish.AsSupplied));
-    final footprintWidth = seed.turn == 0 ? width : depth, footprintDepth = seed.turn == 0 ? depth : width;
-    final x = topFace.width / 2 - footprintWidth / 2 - land.x, y = topFace.depth / 2 - footprintDepth / 2 - land.y;
+    final footprintWidth = seed.turn == 0 ? width : depth;
+    final footprintDepth = seed.turn == 0 ? depth : width;
+    final x = topFace.width / 2 - footprintWidth / 2 - land.x;
+    final y = topFace.depth / 2 - footprintDepth / 2 - land.y;
     final z = body.number("height") - height;
     if (x <= 0 || y <= 0 || z < 0) throw "Source lifting blank exceeds the foundation envelope";
     return {

@@ -38,16 +38,11 @@ class SheetFlangeGeometrySmoke {
     final outside = [80.0, 81.5, 82.5, 85.5];
     for (i in 0...positions.length) {
       final graph = SheetFlange.add(source,
-        1,
-        WallEdge(1),
-        2,
-        1,
+        {wall: 1, edge: WallEdge(1), wallId: 2, bendId: 1},
         40,
         Math.PI / 2,
         1,
-        LengthSpec.OuterSharp,
-        positions[i],
-        3);
+        {lengthSpec: LengthSpec.OuterSharp, position: positions[i], offset: 3});
       near(graph.evaluate(graph.folded()).bounds().maxX, outside[i], "outside face follows the chosen alignment");
       near(graph.wall(2).outline.segment(0, 0).length(), 37.5, "drawing dimension derives the straight leg");
       check(graph.wall(2).id == 2 && graph.bend(1).id == 1, "flange outputs take the ledger identities they are given");
@@ -59,7 +54,8 @@ class SheetFlangeGeometrySmoke {
     check(source.walls().length == 1 && source.bends().length == 0, "flange output allocation is isolated");
     for (angle in [Math.PI / 6, 3 * Math.PI / 4, -Math.PI / 2, -3 * Math.PI / 4]) {
       for (position in [FlangePosition.MaterialInside, FlangePosition.MaterialOutside]) {
-        final graph = SheetFlange.add(source, 1, WallEdge(1), 2, 1, 100, angle, 1, LengthSpec.Leg, position);
+        final graph = SheetFlange.add(source, {wall: 1, edge: WallEdge(1), wallId: 2, bendId: 1}, 100, angle, 1,
+          {lengthSpec: LengthSpec.Leg, position: position});
         final child = graph.evaluate(graph.folded()).wall(2).plane;
         final normal = child.normal;
         final concaveA = angle > 0;
@@ -71,25 +67,17 @@ class SheetFlangeGeometrySmoke {
       }
     }
     var channel = SheetFlange.add(base(60, 120),
-      1,
-      WallEdge(1),
-      2,
-      1,
+      {wall: 1, edge: WallEdge(1), wallId: 2, bendId: 1},
       40,
       Math.PI / 2,
       1,
-      LengthSpec.OuterSharp,
-      FlangePosition.MaterialInside);
+      {lengthSpec: LengthSpec.OuterSharp, position: FlangePosition.MaterialInside});
     channel = SheetFlange.add(channel,
-      1,
-      WallEdge(3),
-      3,
-      2,
+      {wall: 1, edge: WallEdge(3), wallId: 3, bendId: 2},
       40,
       Math.PI / 2,
       1,
-      LengthSpec.OuterSharp,
-      FlangePosition.MaterialInside);
+      {lengthSpec: LengthSpec.OuterSharp, position: FlangePosition.MaterialInside});
     final bounds = channel.evaluate(channel.folded()).bounds();
     final reference = SheetDemoParts.p2().evaluate(SheetDemoParts.p2().folded()).bounds();
     near(bounds.maxX - bounds.minX, reference.maxX - reference.minX, "positioned P2 outside width");

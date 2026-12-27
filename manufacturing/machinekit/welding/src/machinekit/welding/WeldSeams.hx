@@ -158,6 +158,11 @@ class SeamSolid {
   }
 }
 
+private typedef SeamSide = {
+  var member:String;
+  var surface:SeamSurface;
+}
+
 /** A seam before it is named and given its process settings. */
 typedef SeamCandidate = {
   var a:SeamFace;
@@ -239,7 +244,12 @@ class WeldSeams {
             final p1 = edge.p0.add(direction.scale(span.hi));
             final width = extent(contact.outline, edge.p0, toward.scale(-1));
             final height = extent(side.outline, edge.p0, plane.normal);
-            out.push(candidate(x, y, xFirst, side, plane, p0, p1, width > height ? JointType.Lap : JointType.Fillet));
+            out.push(candidate({member: x.member, surface: side},
+              {member: y.member, surface: plane},
+              xFirst,
+              p0,
+              p1,
+              width > height ? JointType.Lap : JointType.Fillet));
           }
         }
       }
@@ -293,20 +303,31 @@ class WeldSeams {
     }
   }
 
-  static function candidate(x:SeamSolid,
-      y:SeamSolid,
-      xFirst:Bool,
-      side:SeamSurface,
-      plane:SeamSurface,
+  static function candidate(own:SeamSide,
+      other:SeamSide,
+      ownFirst:Bool,
       p0:Vector,
       p1:Vector,
       joint:JointType):SeamCandidate {
-    final own:SeamFace = {member: x.member, face: side.name};
-    final other:SeamFace = {member: y.member, face: plane.name};
-    return xFirst ? {
-      a: own, b: other, normalA: side.normal, normalB: plane.normal, p0: p0, p1: p1, joint: joint
-    }
-      : {a: other, b: own, normalA: plane.normal, normalB: side.normal, p0: p0, p1: p1, joint: joint};
+    final ownFace:SeamFace = {member: own.member, face: own.surface.name};
+    final otherFace:SeamFace = {member: other.member, face: other.surface.name};
+    return ownFirst ? {
+      a: ownFace,
+      b: otherFace,
+      normalA: own.surface.normal,
+      normalB: other.surface.normal,
+      p0: p0,
+      p1: p1,
+      joint: joint
+    } : {
+      a: otherFace,
+      b: ownFace,
+      normalA: other.surface.normal,
+      normalB: own.surface.normal,
+      p0: p0,
+      p1: p1,
+      joint: joint
+    };
   }
 
   /** `v` projected into the plane with unit normal `normal`, as a unit vector, or null when it is square to the plane. */
@@ -456,14 +477,18 @@ class WeldSeams {
       result.push(WeldSeam(c.a,
         c.b,
         c.joint,
-        forward ? c.p0 : c.p1,
-        forward ? c.p1 : c.p0,
-        c.normalA,
-        c.normalB,
-        legSize,
-        passes,
-        travelAngle,
-        workAngle,
+        {
+          start: forward ? c.p0 : c.p1,
+          stop: forward ? c.p1 : c.p0,
+          normalA: c.normalA,
+          normalB: c.normalB
+        },
+        {
+          legSize: legSize,
+          passes: passes,
+          travelAngle: travelAngle,
+          workAngle: workAngle
+        },
         piece));
     }
     return result;

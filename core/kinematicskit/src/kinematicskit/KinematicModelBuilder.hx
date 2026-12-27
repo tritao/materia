@@ -5,6 +5,30 @@ import spatialkit.Vec3;
 import std.units.Angle;
 import std.units.Length;
 
+/** Optional axis, limits, default coordinate, and wrap flag for `KinematicModelBuilder.addJoint`. */
+typedef JointOptions = {
+  ?axis:Vec3,
+  ?lower:Float,
+  ?upper:Float,
+  ?defaultValue:Float,
+  ?continuous:Bool
+}
+
+/** Optional typed angle limits, default coordinate, and wrap flag for `KinematicModelBuilder.addRevoluteJoint`. */
+typedef RevoluteJointLimits = {
+  ?lower:Angle,
+  ?upper:Angle,
+  ?defaultValue:Angle,
+  ?continuous:Bool
+}
+
+/** Optional typed length limits and default travel for `KinematicModelBuilder.addPrismaticJoint`. */
+typedef PrismaticJointLimits = {
+  ?lower:Length,
+  ?upper:Length,
+  ?defaultValue:Length
+}
+
 /**
  * Collects bodies, joints, couplings, frames and closures, then compiles
  * them into an immutable `KinematicModel`. Indices returned by the `add*`
@@ -50,11 +74,12 @@ class KinematicModelBuilder {
       child:Int,
       parentTJoint:Transform3,
       jointTChild:Transform3,
-      ?axis:Vec3,
-      ?lower:Float,
-      ?upper:Float,
-      defaultValue:Float = 0.0,
-      continuous:Bool = false):Int {
+      ?options:JointOptions):Int {
+    final axis = options?.axis;
+    final lower = options?.lower;
+    final upper = options?.upper;
+    final defaultValue = options?.defaultValue ?? 0.0;
+    final continuous = options?.continuous ?? false;
     requireId(id, "Kinematic joint");
     if (jointIndexById.exists(id)) throw 'Kinematic joint "$id" is declared more than once';
     requireBody(parent);
@@ -81,19 +106,21 @@ class KinematicModelBuilder {
     if (Math.isNaN(lo) || Math.isNaN(hi) || lo > hi) throw 'Kinematic joint "$id" has invalid limits';
     if (!Math.isFinite(defaultValue)) throw 'Kinematic joint "$id" default value must be finite';
     jointIndexById.set(id, joints.length);
-    joints.push(JointSpec(id,
-      kind,
-      parent,
-      child,
-      Transform3.checked(parentTJoint, 'Kinematic joint "$id" parent frame'),
-      Transform3.checked(jointTChild, 'Kinematic joint "$id" child frame'),
-      ax,
-      ay,
-      az,
-      lo,
-      hi,
-      defaultValue,
-      continuous && kind == JointKind.Revolute));
+    joints.push({
+      id: id,
+      kind: kind,
+      parent: parent,
+      child: child,
+      parentTJoint: Transform3.checked(parentTJoint, 'Kinematic joint "$id" parent frame'),
+      jointTChild: Transform3.checked(jointTChild, 'Kinematic joint "$id" child frame'),
+      ax: ax,
+      ay: ay,
+      az: az,
+      lower: lo,
+      upper: hi,
+      defaultValue: defaultValue,
+      continuous: continuous && kind == JointKind.Revolute
+    });
     return joints.length - 1;
   }
 
@@ -104,21 +131,20 @@ class KinematicModelBuilder {
       parentTJoint:Transform3,
       jointTChild:Transform3,
       axis:Vec3,
-      ?lower:Angle,
-      ?upper:Angle,
-      ?defaultValue:Angle,
-      continuous:Bool = false):Int {
+      ?limits:RevoluteJointLimits):Int {
     return addJoint(id,
       JointKind.Revolute,
       parent,
       child,
       parentTJoint,
       jointTChild,
-      axis,
-      lower?.toRad(),
-      upper?.toRad(),
-      defaultValue?.toRad() ?? 0.0,
-      continuous);
+      {
+        axis: axis,
+        lower: limits?.lower?.toRad(),
+        upper: limits?.upper?.toRad(),
+        defaultValue: limits?.defaultValue?.toRad() ?? 0.0,
+        continuous: limits?.continuous ?? false
+      });
   }
 
   /** Typed builder for a prismatic joint with `Length` limits and default travel. */
@@ -128,20 +154,20 @@ class KinematicModelBuilder {
       parentTJoint:Transform3,
       jointTChild:Transform3,
       axis:Vec3,
-      ?lower:Length,
-      ?upper:Length,
-      ?defaultValue:Length):Int {
+      ?limits:PrismaticJointLimits):Int {
     return addJoint(id,
       JointKind.Prismatic,
       parent,
       child,
       parentTJoint,
       jointTChild,
-      axis,
-      lower?.toM(),
-      upper?.toM(),
-      defaultValue?.toM() ?? 0.0,
-      false);
+      {
+        axis: axis,
+        lower: limits?.lower?.toM(),
+        upper: limits?.upper?.toM(),
+        defaultValue: limits?.defaultValue?.toM() ?? 0.0,
+        continuous: false
+      });
   }
 
   /** Typed builder for a fixed weld joint between `parent` and `child`. */
@@ -217,7 +243,17 @@ class KinematicModelBuilder {
       throw 'Kinematic closure "$id" tolerance must be finite and positive';
     }
     closureIndexById.set(id, closures.length);
-    closures.push(ClosureSpec(id, kind, frameA, frameB, ax, ay, az, tolerance, value));
+    closures.push({
+      id: id,
+      kind: kind,
+      frameA: frameA,
+      frameB: frameB,
+      ax: ax,
+      ay: ay,
+      az: az,
+      tolerance: tolerance,
+      value: value
+    });
     return closures.length - 1;
   }
 
@@ -549,21 +585,20 @@ class KinematicModelBuilder {
   }
 }
 
-private class JointSpec {
-
-  public function new(public final id:String,
-      public final kind:JointKind,
-      public final parent:Int,
-      public final child:Int,
-      public final parentTJoint:Transform3,
-      public final jointTChild:Transform3,
-      public final ax:Float,
-      public final ay:Float,
-      public final az:Float,
-      public final lower:Float,
-      public final upper:Float,
-      public final defaultValue:Float,
-      public final continuous:Bool) {}
+private typedef JointSpec = {
+  id:String,
+  kind:JointKind,
+  parent:Int,
+  child:Int,
+  parentTJoint:Transform3,
+  jointTChild:Transform3,
+  ax:Float,
+  ay:Float,
+  az:Float,
+  lower:Float,
+  upper:Float,
+  defaultValue:Float,
+  continuous:Bool
 }
 
 private class CouplingSpec {
@@ -577,15 +612,14 @@ private class FrameSpec {
   public function new(public final id:String, public final body:Int, public final bodyTFrame:Transform3) {}
 }
 
-private class ClosureSpec {
-
-  public function new(public final id:String,
-      public final kind:ClosureKind,
-      public final frameA:Int,
-      public final frameB:Int,
-      public final ax:Float,
-      public final ay:Float,
-      public final az:Float,
-      public final tolerance:Null<Float>,
-      public final value:Float) {}
+private typedef ClosureSpec = {
+  id:String,
+  kind:ClosureKind,
+  frameA:Int,
+  frameB:Int,
+  ax:Float,
+  ay:Float,
+  az:Float,
+  tolerance:Null<Float>,
+  value:Float
 }

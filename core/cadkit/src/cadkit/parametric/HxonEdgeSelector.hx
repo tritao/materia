@@ -7,7 +7,7 @@ import std.json.Json;
 class HxonEdgeSelector {
   public static function recipe(name:String, geometry:String):SelectionRecipe {
     DocumentHxon.requireStableName(name);
-    return SelectionRecipe("edge", geometry, elementName: name);
+    return SelectionRecipe("edge", geometry, null, "all", null, 1, {elementName: name});
   }
 
   public static function capture(shape:Shape, edge:Shape):{name:String, geometry:String} {

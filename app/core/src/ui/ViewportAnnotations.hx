@@ -1,16 +1,37 @@
 package app.core.ui;
 
+/** Visibility and selection flags for `ViewportAnnotations`. */
+typedef ViewportAnnotationOptions = {
+  ?enabled:Bool,
+  ?sensors:Bool,
+  ?readings:Bool,
+  ?links:Bool,
+  ?throughGeometry:Bool,
+  ?robotId:String,
+  ?sensorId:String,
+  ?collisions:Bool
+}
+
 /** Visibility of inspection aids, independent of machine geometry and playback. */
 class ViewportAnnotations {
+  public final enabled:Bool;
+  public final sensors:Bool;
+  public final readings:Bool;
+  public final links:Bool;
+  public final throughGeometry:Bool;
   public final robotId:Null<String>;
   public final sensorId:Null<String>;
+  public final collisions:Bool;
 
-  public function new(public final enabled:Bool = true, public final sensors:Bool = false,
-      public final readings:Bool = false, public final links:Bool = false,
-      public final throughGeometry:Bool = false, ?robotId:String,
-      ?sensorId:String, public final collisions:Bool = false) {
-    this.robotId = robotId;
-    this.sensorId = sensorId;
+  public function new(?options:ViewportAnnotationOptions) {
+    enabled = options?.enabled ?? true;
+    sensors = options?.sensors ?? false;
+    readings = options?.readings ?? false;
+    links = options?.links ?? false;
+    throughGeometry = options?.throughGeometry ?? false;
+    robotId = options?.robotId;
+    sensorId = options?.sensorId;
+    collisions = options?.collisions ?? false;
   }
 
   public function selected(robot:String, sensor:String):Bool

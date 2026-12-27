@@ -77,7 +77,7 @@ class MillCrossTable extends MachineComponent {
       y: 0,
       z: 18
     },
-    {x: -side, y: 0, z: 0}, {x: 0, y: 1, z: 0}), parameterNumber("depth"), 16, 12, 30, CastIron)];
+    {x: -side, y: 0, z: 0}, {x: 0, y: 1, z: 0}), parameterNumber("depth"), 16, 12, 30, {material: CastIron})];
   override public function machinable():Bool return true;
   override public function hasGeometry():Bool return true;
 

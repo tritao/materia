@@ -840,7 +840,7 @@ assembly "Live Workcell" {
     Files.writeText(manifestPath, manifestSource).unwrap();
 
     final editor = ReferenceEditorApp(TestPaths.hostFonts(), Path.of(dir).join("workspace.json").toString(),
-      projectPath: manifestPath);
+      null, {projectPath: manifestPath});
     defer editor.dispose();
 
     final editorBp = editor.session.blueprintAssembly
@@ -954,8 +954,11 @@ assembly "Structural Live Cell" {
     check(!session.isDirty(), "starts clean");
 
     // 1. addComponent -> live 3D scene object added immediately; undo removes it; redo restores it!
-    check(bp.addComponent("lug2", "lug", null, ["thickness" => Units.lengthMm(16.0)], "Upper Lug", 0.0, 0.0,
-      12.0).unwrap(), "addComponent lug2 succeeded");
+    check(bp.addComponent("lug2", "lug", {
+      inputs: ["thickness" => Units.lengthMm(16.0)],
+      label: "Upper Lug",
+      z: 12.0
+    }).unwrap(), "addComponent lug2 succeeded");
     check(session.isDirty() && session.canUndo(), "session dirty and undoable after addComponent");
     final lug2Obj = session.scene.object(BlueprintScene.objectId("lug2"))
       ?? throw Exception("addComponent did not add live 3D scene object blueprint:lug2");
@@ -972,7 +975,7 @@ assembly "Structural Live Cell" {
     check(session.isDirty(), "redo restored dirty state");
 
     // Also add a variant-linked component
-    check(bp.addComponent("srv1", "servo", "v1", null, "Axis Servo", 300.0, 0.0, 0.0).unwrap(),
+    check(bp.addComponent("srv1", "servo", {variantName: "v1", label: "Axis Servo", x: 300.0}).unwrap(),
       "addComponent srv1 with variant #v1");
     check(session.scene.object(BlueprintScene.objectId("srv1")) != null, "srv1 added to live 3D scene");
     check(bp.occurrence("srv1")?.variantId == "v1", "srv1 linked to variant #v1");
@@ -990,8 +993,11 @@ assembly "Structural Live Cell" {
     check(evalNow().mates.length == 1, "redo restored mate");
 
     // 3. addConnection + undo/redo
-    final connId = bp.addConnection("pwr1", "stage1", "power_in", "stage2", "power_in", "electrical.power", "2.5m",
-      "4x2.5mm2 shielded", "Stage Power Bus").unwrap();
+    final connId = bp.addConnection("pwr1", "stage1", "power_in", "stage2", "power_in", "electrical.power", {
+      length: "2.5m",
+      spec: "4x2.5mm2 shielded",
+      label: "Stage Power Bus"
+    }).unwrap();
     check(connId == "pwr1", "addConnection returned #pwr1");
     check(evalNow().connections.length == 1, "evaluated assembly has 1 connection");
     near(evalNow().connections[0].length ?? 0.0, 2500.0, "connection length parsed 2.5m -> 2500mm", 0.01);
@@ -1001,8 +1007,13 @@ assembly "Structural Live Cell" {
     check(evalNow().connections.length == 1, "redo restored connection");
 
     // 4. addBomItem + undo/redo
-    final bomId = bp.addBomItem("lube1", "GREASE-EP2-400G", 2.0, "tube", "EP2 Bearing Grease", "consumable",
-      "SKF", "lug2").unwrap();
+    final bomId = bp.addBomItem("lube1", "GREASE-EP2-400G", 2.0, {
+      unit: "tube",
+      description: "EP2 Bearing Grease",
+      category: "consumable",
+      manufacturer: "SKF",
+      forOccurrence: "lug2"
+    }).unwrap();
     check(bomId == "lube1", "addBomItem returned #lube1");
     check(evalNow().bomItems.length == 1, "evaluated assembly has 1 bomItem");
     check(session.undo(), "undo addBomItem");
@@ -1914,8 +1925,10 @@ assembly "Locked Drive Cell" {
     near(session.occurrence("stage")?.pose?.oz ?? 0.0, 1200.0, "stage starts floating at Z=1200mm", 1e-4);
 
     // 1. snapMate atomically adds fixed mate AND clears stage pose -> snaps flush onto bench.top_surface (Z=850mm)!
-    final mateId = session.snapMate("bench", "top_surface", "stage", "base_mount", "Stage on Bench",
-      "m_snap_stage").unwrap();
+    final mateId = session.snapMate("bench", "top_surface", "stage", "base_mount", {
+      label: "Stage on Bench",
+      id: "m_snap_stage"
+    }).unwrap();
     check(mateId == "m_snap_stage", "snapMate returned mate ID");
     check(session.undoCount == 1, "snapMate recorded as one atomic undo step");
     check(session.occurrence("stage")?.hasExplicitPose == false, "stage pose cleared for auto-solve");
@@ -2149,19 +2162,20 @@ assembly "Locked Drive Cell" {
     final bottomPose = bottomOutwardMinusZ
       ? BlueprintPose.fromEulerDeg(0.0, 0.0, 0.0, 0.0, 180.0, 0.0)
       : BlueprintPose.identity();
-    return componentkit.ComponentDescriptor(id, label, "1.0.0", Code, [], [], (inputs, host) -> {
-      _ = inputs;
-      _ = host;
-      final fields = Map<String, Value>();
-      fields.set("width", Number(w, "length"));
-      fields.set("depth", Number(d, "length"));
-      fields.set("height", Number(h, "length"));
-      Ok(Blueprint(id, "1.0.0", FeatureGraph([componentkit.Blueprint.BlueprintFeature("b", "block", fields)]), [
-        BlueprintPort.datum("bottom", "machinekit.mount", bottomPose),
-        BlueprintPort.datum("top", "machinekit.mount", topPose),
-        BlueprintPort.datum("power_in", "electrical.power", BlueprintPose.translate(w * 0.5, 0.0, h * 0.5))
-      ], [], []));
-    });
+    return componentkit.ComponentDescriptor({id: id, label: label, version: "1.0.0", sourceKind: Code}, [], [],
+      (inputs, host) -> {
+        _ = inputs;
+        _ = host;
+        final fields = Map<String, Value>();
+        fields.set("width", Number(w, "length"));
+        fields.set("depth", Number(d, "length"));
+        fields.set("height", Number(h, "length"));
+        Ok(Blueprint(id, "1.0.0", FeatureGraph([componentkit.Blueprint.BlueprintFeature("b", "block", fields)]), [
+          BlueprintPort.datum("bottom", "machinekit.mount", bottomPose),
+          BlueprintPort.datum("top", "machinekit.mount", topPose),
+          BlueprintPort.datum("power_in", "electrical.power", BlueprintPose.translate(w * 0.5, 0.0, h * 0.5))
+        ], [], []));
+      });
   }
 
   static function portSnap3dRayPickingMatingAndUndoRedo():Void {
@@ -3799,7 +3813,7 @@ assembly "Locked Drive Cell" {
       scoped var temp = TempDir.create().unwrap();
       final dir = Files.canonical(temp.path).unwrap().toString();
       final editor = ReferenceEditorApp(TestPaths.hostFonts(), Path.of(dir).join("workspace.json").toString(),
-        projectPath: xyzStagePath);
+        null, {projectPath: xyzStagePath});
       defer editor.dispose();
 
       final bp = editor.session.blueprintAssembly

@@ -118,7 +118,15 @@ class SketchSession {
   public function buildProfile():Sketch {
     if (solution == null) {
       throw SketchSolveError(diagnostic
-        ?? SolveDiagnostic("invalid", false, 0, 0, 0, [], "sketch has no valid current solution"));
+        ?? SolveDiagnostic({
+          status: "invalid",
+          converged: false,
+          residual: 0,
+          degreesOfFreedom: 0,
+          iterations: 0,
+          constraintIds: [],
+          message: "sketch has no valid current solution"
+        }));
     }
     return SketchProfile.build(authored, solution);
   }

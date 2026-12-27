@@ -167,7 +167,7 @@ class MillSupportedScrewDrive implements MillZDrive {
     axis.place("screw", l.screw, MillZAxis.down(0, l.screwY, l.screwTop));
     axis.connect("fixedBearing", "screw");
     axis.addMateOnAxis("screw-turn", "continuous", "fixedBearing", "to-screw", "screw", "attach-screw",
-      AssemblyVector(0, 0, -1));
+      {axis: AssemblyVector(0, 0, -1)});
     axis.attach("motorShaft", motor.shaft(), MillZAxis.down(0, l.screwY, l.motorFace), "screw");
     axis.attach("coupling", coupling, MillZAxis.down(0, l.screwY, l.motorFace - couplingTop), "screw");
   }

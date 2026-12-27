@@ -141,19 +141,76 @@ struct PlacedBuilding {
   }
 }
 
+private typedef PitBox = {
+  final west:Float;
+  final south:Float;
+  final east:Float;
+  final north:Float;
+  final localBottom:Float;
+}
+
+private typedef PitOutputs = {
+  final pits:Array<Excavation>;
+  final polyPits:Array<PolygonPit>;
+}
+
+/** Optional parcel, benchmarks, grading, earthworks, drainage, and separation rules for `Site.create`. */
+typedef SiteOptions = {
+  ?parcel:Parcel,
+  ?benchmarks:Array<SiteBenchmark>,
+  ?platforms:Array<Platform>,
+  ?grade:Float,
+  ?grading:Grading,
+  ?defaultClearance:Float,
+  ?earthworkStage:String,
+  ?drains:DrainSpec,
+  ?minBuildingSeparationMm:Float
+}
+
+private typedef SiteContext = {
+  parcel:Null<Parcel>,
+  benchmarks:Array<SiteBenchmark>,
+  platforms:Array<Platform>,
+  primaryPlatformId:String
+}
+
+private typedef SiteAnalysis = {
+  earthworks:Null<Earthworks>,
+  drainage:Null<Drainage>,
+  downpipes:Array<SiteDownpipeRoute>,
+  setbackChecks:Array<BuildingSetbackCheck>,
+  buildingConflicts:Array<BuildingConflict>,
+  drainageIssues:Array<SiteDrainageIssue>
+}
+
 /** Multi-building site snapshot sitting above Building.
     Owns shared terrain, benchmarks, property parcel/setbacks, site grading,
     merged earthworks, and site-wide drainage across 1..N placed buildings. */
 class Site {
+  public final parcel:Null<Parcel>;
+  public final benchmarks:Array<SiteBenchmark>;
+  public final platforms:Array<Platform>;
+  public final earthworks:Null<Earthworks>;
+  public final drainage:Null<Drainage>;
+  public final downpipes:Array<SiteDownpipeRoute>;
+  public final setbackChecks:Array<BuildingSetbackCheck>;
+  public final buildingConflicts:Array<BuildingConflict>;
+  public final drainageIssues:Array<SiteDrainageIssue>;
+  final primaryPlatformId:String;
 
   function new(public final id:String, public final label:String, public final terrain:Terrain,
-      public final parcel:Null<Parcel>, public final benchmarks:Array<SiteBenchmark>,
-      public final buildings:Array<PlacedBuilding>, public final platforms:Array<Platform>,
-      public final earthworks:Null<Earthworks>,
-      public final drainage:Null<Drainage>, public final downpipes:Array<SiteDownpipeRoute>,
-      public final setbackChecks:Array<BuildingSetbackCheck>,
-      public final buildingConflicts:Array<BuildingConflict>, public final drainageIssues:Array<SiteDrainageIssue>,
-      final primaryPlatformId:String) {}
+      public final buildings:Array<PlacedBuilding>, context:SiteContext, analysis:SiteAnalysis) {
+    parcel = context.parcel;
+    benchmarks = context.benchmarks;
+    platforms = context.platforms;
+    primaryPlatformId = context.primaryPlatformId;
+    earthworks = analysis.earthworks;
+    drainage = analysis.drainage;
+    downpipes = analysis.downpipes;
+    setbackChecks = analysis.setbackChecks;
+    buildingConflicts = analysis.buildingConflicts;
+    drainageIssues = analysis.drainageIssues;
+  }
 
   static function transformFootprint(placed:PlacedBuilding, shape:GradeFootprint):GradeFootprint {
     final rings:Array<Array<Vertex>> = [
@@ -201,18 +258,17 @@ class Site {
     out.push(FoundationSolid(west, south, bottom, east, north, top, GradeFootprint([ring])));
   }
 
-  static function appendRectPit(placed:PlacedBuilding, west:Float, south:Float, east:Float, north:Float,
-      localBottom:Float, clearance:Float, orthogonal:Bool, pits:Array<Excavation>,
-      polyPits:Array<PolygonPit>):Void {
-    final w = west - clearance;
-    final s = south - clearance;
-    final e = east + clearance;
-    final n = north + clearance;
-    final bottom = placed.elevation + localBottom;
+  static function appendRectPit(placed:PlacedBuilding, box:PitBox, clearance:Float, orthogonal:Bool,
+      out:PitOutputs):Void {
+    final w = box.west - clearance;
+    final s = box.south - clearance;
+    final e = box.east + clearance;
+    final n = box.north + clearance;
+    final bottom = placed.elevation + box.localBottom;
     if (orthogonal) {
       final a = placed.toSite(w, s, 0);
       final b = placed.toSite(e, n, 0);
-      pits.push(Excavation(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.max(a.x, b.x), Math.max(a.y, b.y),
+      out.pits.push(Excavation(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.max(a.x, b.x), Math.max(a.y, b.y),
         bottom));
     } else {
       final ring = [
@@ -221,7 +277,7 @@ class Site {
         placed.toSite(e, n, 0),
         placed.toSite(w, n, 0)
       ];
-      polyPits.push(PolygonPit(GradeFootprint([ring]), bottom));
+      out.polyPits.push(PolygonPit(GradeFootprint([ring]), bottom));
     }
   }
 
@@ -279,9 +335,16 @@ class Site {
   }
 
   public static function create(id:String, label:String, terrain:Terrain, buildings:Array<PlacedBuilding>,
-      ?parcel:Parcel, ?benchmarks:Array<SiteBenchmark>, ?platforms:Array<Platform>, ?grade:Float, ?grading:Grading,
-      ?defaultClearance:Float, earthworkStage:String = "excavation", ?drains:DrainSpec,
-      minBuildingSeparationMm:Float = 0.0):Result<Site, String> {
+      ?options:SiteOptions):Result<Site, String> {
+    final parcel = options?.parcel;
+    final benchmarks = options?.benchmarks;
+    final platforms = options?.platforms;
+    final grade = options?.grade;
+    final grading = options?.grading;
+    final defaultClearance = options?.defaultClearance;
+    final earthworkStage = options?.earthworkStage ?? "excavation";
+    final drains = options?.drains;
+    final minBuildingSeparationMm = options?.minBuildingSeparationMm ?? 0.0;
     final ids:Map<String, Bool> = [];
     function register(key:String):Result<Void, String> {
       if (key.trim() == "" || key.contains("|") || key.contains(":")) return Err('Invalid site element ID "$key"');
@@ -349,6 +412,8 @@ class Site {
     final solids:Array<FoundationSolid> = [];
     final axisSolids:Array<ConcreteBox> = [];
 
+    final pitOut:PitOutputs = {pits: pits, polyPits: polyPits};
+
     for (placed in buildings) {
       final w = placed.excavationClearance ?? defaultClearance;
       if (w == null) continue;
@@ -361,13 +426,25 @@ class Site {
           appendTrench(placed, t, trenches, polyPits, solids);
         }
         for (box in strip.boxes) {
-          appendRectPit(placed, box.west, box.south, box.east, box.north, box.bottom, w, ortho, pits, polyPits);
+          appendRectPit(placed, {
+            west: box.west,
+            south: box.south,
+            east: box.east,
+            north: box.north,
+            localBottom: box.bottom
+          }, w, ortho, pitOut);
           appendBoxSolid(placed, box, ortho, axisSolids, solids);
         }
       }
       for (pad in b.pads) {
         final r = pad.footprint;
-        appendRectPit(placed, r.west, r.south, r.east, r.north, pad.bottom, w, ortho, pits, polyPits);
+        appendRectPit(placed, {
+          west: r.west,
+          south: r.south,
+          east: r.east,
+          north: r.north,
+          localBottom: pad.bottom
+        }, w, ortho, pitOut);
         for (box in pad.parts) appendBoxSolid(placed, box, ortho, axisSolids, solids);
       }
       final raft = b.raft;
@@ -381,11 +458,23 @@ class Site {
             appendBoxSolid(placed, box, ortho, axisSolids, solids);
         }
         for (r in raft.footprint) {
-          appendRectPit(placed, r.west, r.south, r.east, r.north, raft.top - raft.spec.thickness, w, ortho, pits,
-            polyPits);
+          appendRectPit(placed, {
+            west: r.west,
+            south: r.south,
+            east: r.east,
+            north: r.north,
+            localBottom: raft.top - raft.spec.thickness
+          }, w, ortho, pitOut);
         }
-        for (r in raft.edges)
-          appendRectPit(placed, r.west, r.south, r.east, r.north, raft.bottom, w, ortho, pits, polyPits);
+        for (r in raft.edges) {
+          appendRectPit(placed, {
+            west: r.west,
+            south: r.south,
+            east: r.east,
+            north: r.north,
+            localBottom: raft.bottom
+          }, w, ortho, pitOut);
+        }
       }
     }
 
@@ -393,16 +482,35 @@ class Site {
     if (primaryGrade != null || pits.length > 0 || polyPits.length > 0 || trenches.length > 0 || channelCut != null) {
       final firstTrench = trenches.length > 0 ? trenches[0] : null;
       final restTrenches = trenches.length > 1 ? trenches.slice(1) : null;
-      work = try Earthworks.staged(terrain, pits, primaryGrade, primaryGrading, extraPlatforms, solids,
-        earthworkStage, firstTrench, channelCut, restTrenches, polyPits.length > 0 ? polyPits : null);
+      work = try Earthworks.staged(terrain, pits, {
+        grade: primaryGrade,
+        settings: primaryGrading,
+        additional: extraPlatforms
+      }, solids, earthworkStage, {
+        trench: firstTrench,
+        channels: channelCut,
+        extraTrenches: restTrenches,
+        polygonPits: polyPits.length > 0 ? polyPits : null
+      });
     }
 
     final setbacks = SiteReview.checkSetbacks(siteParcel, buildings);
     final conflicts = SiteReview.checkConflicts(buildings, minBuildingSeparationMm);
     final drainageResult = SiteReview.reviewDrainage(buildings, baseSurface, activeDrainage, work);
 
-    return Ok(Site(id, label, terrain, siteParcel, siteBenchmarks.copy(), buildings.copy(), sitePlatforms.copy(),
-      work, activeDrainage, drainageResult.downpipes, setbacks, conflicts, drainageResult.issues, primaryPlatformId));
+    return Ok(Site(id, label, terrain, buildings.copy(), {
+      parcel: siteParcel,
+      benchmarks: siteBenchmarks.copy(),
+      platforms: sitePlatforms.copy(),
+      primaryPlatformId: primaryPlatformId
+    }, {
+      earthworks: work,
+      drainage: activeDrainage,
+      downpipes: drainageResult.downpipes,
+      setbackChecks: setbacks,
+      buildingConflicts: conflicts,
+      drainageIssues: drainageResult.issues
+    }));
   }
 
   public function buildingById(buildingId:String):Null<PlacedBuilding>

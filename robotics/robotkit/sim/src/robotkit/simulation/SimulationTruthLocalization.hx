@@ -38,16 +38,13 @@ class SimulationTruthLocalization implements Localization {
     final sinYaw = 2.0 * (qw * qz + qx * qy);
     final cosYaw = 1.0 - 2.0 * (qy * qy + qz * qz);
     final pose = Pose2(value.position[0], value.position[1], PlanarMath.atan2(sinYaw, cosYaw));
-    currentState = LocalizationState(snapshot.sourceSequence,
-      pose,
-      referenceFrame,
-      bodyFrame,
-      PoseCovariance2.zero(),
-      LocalizationQuality.Good,
-      snapshot.sourceTimestampNs,
-      snapshot.receivedTimestampNs,
-      snapshot.sourceClockId,
-      snapshot.receivedClockId);
+    currentState = LocalizationState(snapshot.sourceSequence, pose, referenceFrame, bodyFrame, PoseCovariance2.zero(),
+      LocalizationQuality.Good, {
+        sourceTimestampNs: snapshot.sourceTimestampNs,
+        receivedTimestampNs: snapshot.receivedTimestampNs,
+        sourceClockId: snapshot.sourceClockId,
+        receivedClockId: snapshot.receivedClockId
+      });
     return currentState;
   }
 

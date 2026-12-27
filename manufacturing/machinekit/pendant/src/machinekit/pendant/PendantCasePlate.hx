@@ -32,10 +32,7 @@ class PendantCasePlate extends PanelSolid {
           ComponentRecipeSupport.length("depth", reference.depth)
         ],
         v -> PendantCasePlate(sizeOf(v)),
-        false,
-        false,
-        null,
-        false).numbered(_ -> "PENDANT-PLATE");
+        false, {materialEditable: false}).numbered(_ -> "PENDANT-PLATE");
     });
   }
 

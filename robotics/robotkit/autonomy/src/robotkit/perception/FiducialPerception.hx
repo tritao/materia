@@ -7,6 +7,15 @@ import robotkit.model.RobotModel;
 import spatialkit.Pose2;
 import spatialkit.Transform3;
 
+/** Optional frame tree, output/source frame IDs, and 3D camera mount for FiducialPerception. */
+typedef FiducialFrameConfig = {
+  ?frameTree:FrameTree2,
+  ?outputFrameId:String,
+  ?sensorFrameId:String,
+  ?cameraMountPose3:Transform3,
+  ?bodyLinkId:String
+}
+
 /** Maps camera detector fiducials to configured pallet and dock targets. */
 class FiducialPerception implements Perception {
   public final sensorFrameId:Null<String>;
@@ -20,11 +29,12 @@ class FiducialPerception implements Perception {
   public function new(public final sensorId:String,
       targets:Array<FiducialTargetConfig>,
       public final minConfidence:Float = 0.5,
-      ?frameTree:FrameTree2,
-      ?outputFrameId:String,
-      ?sensorFrameId:String,
-      ?cameraMountPose3:Transform3,
-      ?bodyLinkId:String) {
+      ?frames:FiducialFrameConfig) {
+    final frameTree = frames?.frameTree;
+    final outputFrameId = frames?.outputFrameId;
+    final sensorFrameId = frames?.sensorFrameId;
+    final cameraMountPose3 = frames?.cameraMountPose3;
+    final bodyLinkId = frames?.bodyLinkId;
     if (sensorId == null || sensorId == "" || targets == null
       || targets.length == 0 || !Math.isFinite(minConfidence) || minConfidence < 0.0 || minConfidence > 1.0
       || (sensorFrameId != null && sensorFrameId == "")) {
@@ -103,11 +113,13 @@ class FiducialPerception implements Perception {
     return FiducialPerception(sensorId,
       targets,
       minConfidence,
-      tree,
-      tree == null ? null : bodyLinkId,
-      sourceFrame,
-      mountPose,
-      bodyLinkId);
+      {
+        frameTree: tree,
+        outputFrameId: tree == null ? null : bodyLinkId,
+        sensorFrameId: sourceFrame,
+        cameraMountPose3: mountPose,
+        bodyLinkId: bodyLinkId
+      });
   }
 
   /**
@@ -197,16 +209,14 @@ class FiducialPerception implements Perception {
       if (transforms == null) throw "Fiducial output frame requires a frame tree";
       pose = transforms.lookup(outputFrame, sourceFrame).compose(pose);
     }
-    final detection = Detection('${sensorId}:${frame.sequence}:$index',
-      target.targetKind,
-      observation.confidence,
-      pose,
-      outputFrame,
-      frame.sequence,
-      frame.sourceTimestampNs,
-      frame.receivedTimestampNs,
-      frame.sourceClockId,
-      frame.receivedClockId);
+    final detection = Detection('${sensorId}:${frame.sequence}:$index', target.targetKind, observation.confidence, pose,
+      outputFrame, {
+        sourceSequence: frame.sequence,
+        sourceTimestampNs: frame.sourceTimestampNs,
+        receivedTimestampNs: frame.receivedTimestampNs,
+        sourceClockId: frame.sourceClockId,
+        receivedClockId: frame.receivedClockId
+      });
     detections.push(detection);
     switch target.targetKind {
       case "pallet":

@@ -4,6 +4,26 @@ import kinematicskit.JointKind;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 
+/** Active DOFs and finite joint box bounds for `ClearanceMotionEnvelope`. */
+typedef ClearanceJointBox = {
+  dofs:Array<Int>,
+  lower:Array<Float>,
+  upper:Array<Float>
+}
+
+/** Tracked collision hull bodies and their local corner coordinates for `ClearanceMotionEnvelope`. */
+typedef ClearanceHullData = {
+  bodies:Array<Int>,
+  corners:Array<Array<Float>>
+}
+
+/** Flange, TCP offset, and optional moving work frame for `ClearanceMotionEnvelope`. */
+typedef ClearanceFrameSpec = {
+  flangeFrame:Int,
+  tcpOffset:Transform3,
+  ?workFrame:Int
+}
+
 /** Fixed reach coefficients over a finite joint box. The box must include
  * the entire geometry and lowering neighborhood. All affine follower terms
  * contribute; joints outside the group keep their compiled held values. */
@@ -17,17 +37,21 @@ class ClearanceMotionEnvelope {
   final tipPrismatic:Array<Float>;
   final taylorAngles:Array<Float>;
   final tipReach:Float;
+
   public function new(final model:KinematicModel,
-      dofs:Array<Int>,
       state:KinematicState,
-      lower:Array<Float>,
-      upper:Array<Float>,
-      bodies:Array<Int>,
-      corners:Array<Array<Float>>,
-      flangeFrame:Int,
-      tcpOffset:Transform3,
-      workFrame:Int = -1) {
+      box:ClearanceJointBox,
+      hullData:ClearanceHullData,
+      frames:ClearanceFrameSpec) {
     if (model == null || state == null || state.model != model) throw "Motion envelope requires a state of its model";
+    final dofs = box.dofs;
+    final lower = box.lower;
+    final upper = box.upper;
+    final bodies = hullData.bodies;
+    final corners = hullData.corners;
+    final flangeFrame = frames.flangeFrame;
+    final workFrame = frames.workFrame ?? -1;
+    var tcpOffset = frames.tcpOffset;
     this.count = dofs.length;
     final n = count;
     final m = model;

@@ -29,14 +29,10 @@ class JointPathTiming {
     final segments:Array<{timeFromStartNs:Int64, durationNs:Int64, coefficients:Array<Array<Float>>}> = [];
     var offset = Int64.ofInt(0);
     for (index in 1...path.length) {
-      final edge = Trajectory.generateStateToState(path[index - 1],
-        zero,
-        zero,
+      final edge = Trajectory.generateStateToState({position: path[index - 1], velocity: zero, acceleration: zero},
         path[index],
-        velocity,
-        acceleration,
-        jerk,
-        true);
+        {velocity: velocity, acceleration: acceleration, jerk: jerk},
+        {phase: true});
       var last = Int64.ofInt(0);
       for (segment in edge.segments()) {
         segments.push({
@@ -69,14 +65,10 @@ class JointPathTiming {
     if (last < 2) return trajectory(path);
     final zero = [for (_ in 0...count) 0.0];
     final restSeconds = [for (index in 1...path.length) {
-      final edge = Trajectory.generateStateToState(path[index - 1],
-        zero,
-        zero,
+      final edge = Trajectory.generateStateToState({position: path[index - 1], velocity: zero, acceleration: zero},
         path[index],
-        velocity,
-        acceleration,
-        jerk,
-        true);
+        {velocity: velocity, acceleration: acceleration, jerk: jerk},
+        {phase: true});
       final seconds = edge.durationSeconds();
       edge.dispose();
       seconds;
@@ -115,22 +107,21 @@ class JointPathTiming {
         final from = index - 1;
         final straight = !moving(from) && !moving(index);
         // Stopped at both ends, the segment is the certified straight edge itself.
-        final motion = straight ? Trajectory.generateStateToState(position,
-          zero,
-          zero,
+        final motion = straight ? Trajectory.generateStateToState({
+          position: position,
+          velocity: zero,
+          acceleration: zero
+        },
           path[index],
-          velocity,
-          acceleration,
-          jerk,
-          true) : Trajectory.generateStateToState(position,
-          current,
-          accelerationNow,
+          {velocity: velocity, acceleration: acceleration, jerk: jerk},
+          {phase: true}) : Trajectory.generateStateToState({
+            position: position,
+            velocity: current,
+            acceleration: accelerationNow
+          },
           path[index],
-          velocity,
-          acceleration,
-          jerk,
-          false,
-          velocityAt(index));
+          {velocity: velocity, acceleration: acceleration, jerk: jerk},
+          {phase: false, targetVelocity: velocityAt(index)});
         if (!straight && !certified(space, motion, velocity, depthLimit)) {
           motion.dispose();
           settled = false;
@@ -285,7 +276,10 @@ class JointPathTiming {
       var duration = edgeTimes.get(key);
       if (duration == null) {
         final zero = [for (_ in velocity) 0.0];
-        final edge = Trajectory.generateStateToState(from, zero, zero, to, velocity, acceleration, jerk, true);
+        final edge = Trajectory.generateStateToState({position: from, velocity: zero, acceleration: zero},
+          to,
+          {velocity: velocity, acceleration: acceleration, jerk: jerk},
+          {phase: true});
         duration = edge.durationNanoseconds();
         edge.dispose();
         if (edgeTimeCount >= 8192) {
@@ -384,14 +378,10 @@ class JointPathTiming {
     }
     var seconds = 0.0;
     for (joint in 0...velocity.length) {
-      final motion = Trajectory.generateStateToState([from[joint]],
-        [0.0],
-        [0.0],
+      final motion = Trajectory.generateStateToState({position: [from[joint]], velocity: [0.0], acceleration: [0.0]},
         [to[joint]],
-        [velocity[joint]],
-        [acceleration[joint]],
-        [jerk[joint]],
-        true);
+        {velocity: [velocity[joint]], acceleration: [acceleration[joint]], jerk: [jerk[joint]]},
+        {phase: true});
       seconds = Math.max(seconds, motion.durationSeconds());
       motion.dispose();
     }

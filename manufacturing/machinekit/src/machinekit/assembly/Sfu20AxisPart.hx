@@ -111,8 +111,7 @@ class Sfu20AxisPart extends MachineComponent {
       v.number("railLength"),
       v.number("railSpacing"))),
       true,
-      false,
-      ["travel"]).numbered(v -> numberFor(v.token("kind"), Sfu20AxisLayout(v.number("travel"),
+      {bomExcludedInputs: ["travel"]}).numbered(v -> numberFor(v.token("kind"), Sfu20AxisLayout(v.number("travel"),
       v.number("screwLength"), v.number("railLength"), v.number("railSpacing"))))
       .procured(_ -> Make("CNC machining")));
   }

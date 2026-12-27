@@ -261,11 +261,7 @@ class CoreXyTests extends MotionKitTestSupport {
       motionkit.planner.PathTimingLimits([1.0, 1.0],
       [2.0, 2.0],
       null,
-      0,
-      0,
-      false,
-      [3.0, 3.0],
-      ["fixture x", "fixture y"])) catch (_:Exception) missing = true;
+      {maxJerk: [3.0, 3.0], jerkProvenance: ["fixture x", "fixture y"]})) catch (_:Exception) missing = true;
     check(missing, "a jerk-timed augmented path rejects an unstated shared-drive jerk");
     final affine = motionkit.planner.AffinePathTiming(1e-9);
     final jerkTimed = driveLimited.time(affine,
@@ -273,11 +269,7 @@ class CoreXyTests extends MotionKitTestSupport {
       motionkit.planner.PathTimingLimits([1.0, 1.0],
       [2.0, 2.0],
       null,
-      0,
-      0,
-      false,
-      [3.0, 3.0],
-      ["fixture x", "fixture y"]));
+      {maxJerk: [3.0, 3.0], jerkProvenance: ["fixture x", "fixture y"]}));
     driveLimited.validate(jerkTimed.trajectory);
     check(jerkTimed.bindingConstraints.any(binding -> binding.kind
       == motionkit.planner.BindingConstraint.BindingConstraintKind.JointJerk),
@@ -404,11 +396,14 @@ class CoreXyTests extends MotionKitTestSupport {
     final compiler = ProgramCompiler(CartesianSolver(),
       limits,
       "work",
-      [for (limit in velocities) limit * 0.95],
-      [for (limit in accelerations) limit * 0.95],
-      [for (joint in 0...2) Math.min(accelerations[joint] * 20.0, planning.joints[joint].limits.requireJerk() * 0.95)],
-      [for (_ in accelerations) "CoreXyTests explicit scenario jerk input, within the plotter's own"],
-      StartTolerances.uniform(2, virtual ? 2.5e-5 : 1e-5, 0.02, 0.02));
+      {
+        maxVelocity: [for (limit in velocities) limit * 0.95],
+        maxAcceleration: [for (limit in accelerations) limit * 0.95],
+        maxJerk: [for (joint in 0...2) Math.min(accelerations[joint] * 20.0,
+          planning.joints[joint].limits.requireJerk() * 0.95)],
+        jerkProvenance: [for (_ in accelerations) "CoreXyTests explicit scenario jerk input, within the plotter's own"],
+        startTolerances: StartTolerances.uniform(2, virtual ? 2.5e-5 : 1e-5, 0.02, 0.02)
+      });
     final options = PlanCheckOptions();
     options.steady = steady;
     compiler.planCheck = PlanCheck(model, ids, options);
@@ -554,13 +549,9 @@ class CoreXyTests extends MotionKitTestSupport {
       accelerations[0] = minAcc;
       accelerations[1] = minAcc;
     }
-    final trajectory = Trajectory.generateStateToState(from,
-      [0.0, 0.0],
-      [0.0, 0.0],
+    final trajectory = Trajectory.generateStateToState({position: from, velocity: [0.0, 0.0], acceleration: [0.0, 0.0]},
       to,
-      velocities,
-      accelerations,
-      [for (limit in accelerations) limit * 500.0]);
+      {velocity: velocities, acceleration: accelerations, jerk: [for (limit in accelerations) limit * 500.0]});
     final limits = ValidationLimits(2, Int64.ofInt(1), Int64.ofInt(1));
     for (joint in 0...2) {
       limits.velocity(joint, velocities[joint] * 1.01);
@@ -570,12 +561,8 @@ class CoreXyTests extends MotionKitTestSupport {
     final made = ExecutionPlan.create(trajectory,
       limits,
       Int64.ofInt(1),
-      from,
-      [0.0, 0.0],
-      [0.0, 0.0],
-      [0.01, 0.01],
-      [0.01, 0.01],
-      [0.01, 0.01]);
+      {positions: from, velocities: [0.0, 0.0], accelerations: [0.0, 0.0]},
+      {position: [0.01, 0.01], velocity: [0.01, 0.01], acceleration: [0.01, 0.01]});
     trajectory.dispose();
     return made;
   }
@@ -600,7 +587,7 @@ class CoreXyTests extends MotionKitTestSupport {
       0.05,
       0.5,
       5.0,
-      0.0)];
+      {homePosition: 0.0})];
     final expanded = motionkit.robot.MotionAxisCouplings.expand(blueprints, runtime, names);
     final derived = motionkit.robot.MotionAxisCouplings.derived(expanded, runtime, names);
     final ids = [for (joint in derived.followers) names[joint]];

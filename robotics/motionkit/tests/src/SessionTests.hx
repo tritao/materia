@@ -631,28 +631,30 @@ class SessionTests extends MotionKitTestSupport {
     final certified = ExecutionPlan.create(source,
       limits,
       Int64.ofInt(987),
-      initial.positions,
-      initial.velocities,
-      initial.accelerations,
-      tolerance,
-      tolerance,
-      tolerance);
+      {positions: initial.positions, velocities: initial.velocities, accelerations: initial.accelerations},
+      {position: tolerance, velocity: tolerance, acceleration: tolerance});
     var generated = 0;
     var discarded = 0;
     var submitted = 0;
     final unrelatedStream = motionkit.robot.TrajectoryStream(robot, true);
     final wrongOwner = unrelatedStream.replaceTimedWithRetry(certified,
-      () -> robot.snapshot(), 0.01, 2, (state, sourceNs) -> {
+      () -> robot.snapshot(),
+      {ownerPeriodSeconds: 0.01, marginPeriods: 2, requireOwnedPublication: true},
+      (state, sourceNs) -> {
         generated++;
         return 1;
-      }, (planned, state, observation, anchorNs) -> {
+      },
+        (planned, state, observation, anchorNs) -> {
       submitted++;
       return planned;
-    }, planned -> discarded++, true);
+    },
+      planned -> discarded++);
     check(wrongOwner == null && generated == 0 && submitted == 0 && discarded == 0,
       "an unowned runtime publication refuses before deriving a replacement source state");
-    final candidate = stream.replaceTimedWithRetry(certified, () -> robot.snapshot(),
-      0.01, 2, (state, sourceNs) -> {
+    final candidate = stream.replaceTimedWithRetry(certified,
+      () -> robot.snapshot(),
+      {ownerPeriodSeconds: 0.01, marginPeriods: 2},
+      (state, sourceNs) -> {
         final expected = certified.evaluate(Int64.toFloat(sourceNs) * 1e-9);
         for (joint in 0...state.positions.length) {
           near(state.positions[joint],
@@ -662,7 +664,8 @@ class SessionTests extends MotionKitTestSupport {
         }
         generated++;
         return {sourceNs: sourceNs, ordinal: generated};
-      }, (planned, state, observation, anchorNs) -> {
+      },
+        (planned, state, observation, anchorNs) -> {
       submitted++;
       final chunkStart = @:privateAccess stream.references.get(Int64.toStr(observation.trajectoryTag));
       check(chunkStart != null, "replacement resolves the executing publication tag");
@@ -676,7 +679,8 @@ class SessionTests extends MotionKitTestSupport {
           "fixture.replacement");
       }
       return planned;
-    }, planned -> {
+    },
+      planned -> {
       discarded++;
     });
     check(candidate != null && candidate.ordinal == 2 && generated == 2 && discarded == 1,
@@ -741,12 +745,8 @@ class SessionTests extends MotionKitTestSupport {
         return ExecutionPlan.create(motion,
           limits,
           Int64.ofInt(id),
-          state.positions,
-          state.velocities,
-          state.accelerations,
-          [1e-6],
-          [1e-6],
-          [1e-6]);
+          {positions: state.positions, velocities: state.velocities, accelerations: state.accelerations},
+          {position: [1e-6], velocity: [1e-6], acceleration: [1e-6]});
       }
       final firstPlan = plan(firstMotion, 960);
       final nextPlan = plan(nextMotion, 961);
@@ -866,12 +866,8 @@ class SessionTests extends MotionKitTestSupport {
     final plan = ExecutionPlan.create(motion,
       limits,
       Int64.ofInt(962),
-      start.positions,
-      start.velocities,
-      start.accelerations,
-      [1e-6],
-      [1e-6],
-      [1e-6],
+      {positions: start.positions, velocities: start.velocities, accelerations: start.accelerations},
+      {position: [1e-6], velocity: [1e-6], acceleration: [1e-6]},
       [TimedEvent(Int64.ofInt(0), "clock.completed", EventValue.Digital(true), HoldPolicy.RestoreOnResume)]);
     final session = motionkit.robot.MotionSession();
     final executor = motionkit.robot.PlanExecutor(robot,
@@ -991,12 +987,8 @@ class SessionTests extends MotionKitTestSupport {
     final initial = ExecutionPlan.create(motion,
       limits,
       Int64.ofInt(950),
-      start.positions,
-      start.velocities,
-      start.accelerations,
-      [1e-6],
-      [1e-6],
-      [1e-6]);
+      {positions: start.positions, velocities: start.velocities, accelerations: start.accelerations},
+      {position: [1e-6], velocity: [1e-6], acceleration: [1e-6]});
     final settings = motionkit.robot.PublishedPathClockSettings(0.001, 60, 0.001);
     final executor = motionkit.robot.PlanExecutor(robot, [0], null, null, null, settings);
     var tick = 0;
@@ -1090,15 +1082,10 @@ class SessionTests extends MotionKitTestSupport {
     final retainedSource = initial.copyTrajectory();
     final remaining = retainedSource.sliceTicks(held, retainedSource.durationNanoseconds());
     retainedSource.dispose();
-    final clockMotion = Trajectory.generateStateToState([0.0],
-      [0.0],
-      [0.0],
+    final clockMotion = Trajectory.generateStateToState({position: [0.0], velocity: [0.0], acceleration: [0.0]},
       [remaining.durationSeconds()],
-      [1.0],
-      [10.0],
-      [100.0],
-      false,
-      [1.0]);
+      {velocity: [1.0], acceleration: [10.0], jerk: [100.0]},
+      {phase: false, targetVelocity: [1.0]});
     final sourceClock = PathTimeLaw.fromTrajectory(clockMotion);
     final resumedMotion = remaining.retimed(sourceClock, 1e-10);
     sourceClock.dispose();
@@ -1108,12 +1095,12 @@ class SessionTests extends MotionKitTestSupport {
     final resumed = ExecutionPlan.create(resumedMotion,
       limits,
       Int64.ofInt(951),
-      resumedStart.positions,
-      resumedStart.velocities,
-      resumedStart.accelerations,
-      [1e-6],
-      [1e-6],
-      [1e-6]);
+      {
+        positions: resumedStart.positions,
+        velocities: resumedStart.velocities,
+        accelerations: resumedStart.accelerations
+      },
+      {position: [1e-6], velocity: [1e-6], acceleration: [1e-6]});
     runtime.queueFull = 2;
     check(!executor.restartHeld(resumed), "pending restart ACK is flow control");
     check(!executor.restartHeld(resumed), "pending restart retains its prepared candidate");

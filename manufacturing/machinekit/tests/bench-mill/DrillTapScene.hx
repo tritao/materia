@@ -50,7 +50,8 @@ class DrillTapScene {
     final part = F.compose(table,
       F.compose(F.translation(l.faceplateX, l.axisY, l.capacity.tableThickness), l.partFrame("op1", 0)));
     final target = PosedParts.moved(l.inProcessPart(), F.compose(F.inverse(bar), part));
-    data.parts.push(AssemblyPreview.part("machining-target", "Housing after Op 1", target, "aluminium", 0.01));
+    data.parts.push(AssemblyPreview.part("machining-target", "Housing after Op 1", target, "aluminium",
+      {deflection: 0.01}));
     target.close();
 
     final tools = DrillTapHousingProgram.tools(l);

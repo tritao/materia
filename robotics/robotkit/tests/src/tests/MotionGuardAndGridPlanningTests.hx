@@ -83,16 +83,13 @@ class MotionGuardAndGridPlanningTests {
       [for (link in model.links) link.name],
       [for (joint in model.joints) joint.name]);
     final base = MobileBase.fromBlueprint(robot, blueprint);
-    final localization = FixedLocalization(LocalizationState(Int64.ofInt(0),
-      Pose2(),
-      "map",
-      "base",
-      PoseCovariance2.zero(),
-      Good,
-      Int64.ofInt(0),
-      Int64.ofInt(0),
-      "sim-clock",
-      "host-clock"));
+    final localization = FixedLocalization(LocalizationState(Int64.ofInt(0), Pose2(), "map", "base",
+      PoseCovariance2.zero(), Good, {
+        sourceTimestampNs: Int64.ofInt(0),
+        receivedTimestampNs: Int64.ofInt(0),
+        sourceClockId: "sim-clock",
+        receivedClockId: "host-clock"
+      }));
     final lidarPerception = LidarObstaclePerception.fromBlueprint(blueprint, "sensor/front-lidar", 0.08, 0.05, 0.4);
     final framedPerception = FrameAwarePerception(lidarPerception, localization);
     final navigation = Navigation(base, localization, 0.2, 0.6, 1.0);
@@ -155,16 +152,13 @@ class MotionGuardAndGridPlanningTests {
         false;
     }
       && base.currentCommand().linear > 0.0, "MotionGuard lets navigation resume after the obstacle is removed");
-    final unframedObstacle = Obstacle(Detection("unframed-obstacle",
-      "obstacle",
-      1.0,
-      Pose2(1.0, 0.0),
-      "camera-frame",
-      Int64.ofInt(1),
-      Int64.ofInt(10),
-      Int64.ofInt(10),
-      "sim-clock",
-      "host-clock"),
+    final unframedObstacle = Obstacle(Detection("unframed-obstacle", "obstacle", 1.0, Pose2(1.0, 0.0), "camera-frame", {
+      sourceSequence: Int64.ofInt(1),
+      sourceTimestampNs: Int64.ofInt(10),
+      receivedTimestampNs: Int64.ofInt(10),
+      sourceClockId: "sim-clock",
+      receivedClockId: "host-clock"
+    }),
       0.1);
     guard.update(PerceptionSnapshot([], [unframedObstacle]), 0.1);
     check(switch guard.state {
@@ -177,16 +171,13 @@ class MotionGuardAndGridPlanningTests {
 
     // Stopped short of an obstacle ahead and to the side, the base may turn away from it: it is held
     // only by an obstacle within reach of its turning circle, not by the corridor it is not driving down.
-    final corner = Obstacle(Detection("corner",
-      "obstacle",
-      1.0,
-      Pose2(0.5, 0.35),
-      "map",
-      Int64.ofInt(1),
-      Int64.ofInt(10),
-      Int64.ofInt(10),
-      "sim-clock",
-      "host-clock"),
+    final corner = Obstacle(Detection("corner", "obstacle", 1.0, Pose2(0.5, 0.35), "map", {
+      sourceSequence: Int64.ofInt(1),
+      sourceTimestampNs: Int64.ofInt(10),
+      receivedTimestampNs: Int64.ofInt(10),
+      sourceClockId: "sim-clock",
+      receivedClockId: "host-clock"
+    }),
       0.1);
     final driving = Navigation(base, localization, 0.2, 0.6, 1.0);
     final corridorGuard = MotionGuard(driving, null, 0.2, 2.0, 0.1, 0.5);
@@ -223,16 +214,13 @@ class MotionGuardAndGridPlanningTests {
     }
       && Math.abs(base.currentCommand().linear) < 1e-9 && base.currentCommand().angular < -0.05,
       'MotionGuard lets a base held short of an obstacle pivot away along its route (${corridorGuard.state}, ${base.currentCommand().linear}, ${base.currentCommand().angular})');
-    final touching = Obstacle(Detection("touching",
-      "obstacle",
-      1.0,
-      Pose2(0.4, 0.3),
-      "map",
-      Int64.ofInt(1),
-      Int64.ofInt(10),
-      Int64.ofInt(10),
-      "sim-clock",
-      "host-clock"),
+    final touching = Obstacle(Detection("touching", "obstacle", 1.0, Pose2(0.4, 0.3), "map", {
+      sourceSequence: Int64.ofInt(1),
+      sourceTimestampNs: Int64.ofInt(10),
+      receivedTimestampNs: Int64.ofInt(10),
+      sourceClockId: "sim-clock",
+      receivedClockId: "host-clock"
+    }),
       0.1);
     corridorGuard.update(PerceptionSnapshot([], [touching]), 0.1);
     check(switch corridorGuard.state {
@@ -248,16 +236,13 @@ class MotionGuardAndGridPlanningTests {
     // The guard judges the costmap's dynamic layer, so it holds for what the costmap remembers: an obstacle
     // seen and then out of view still slows the base until the memory times out or a scan sees through it.
     function at(x:Float, y:Float, yaw:Float = 0.0,
-        half:Float = 0.0):Obstacle return Obstacle(Detection("remembered",
-      "obstacle",
-      1.0,
-      Pose2(x, y, yaw),
-      "map",
-      Int64.ofInt(1),
-      Int64.ofInt(1),
-      Int64.ofInt(1),
-      "sim-clock",
-      "host-clock"),
+        half:Float = 0.0):Obstacle return Obstacle(Detection("remembered", "obstacle", 1.0, Pose2(x, y, yaw), "map", {
+          sourceSequence: Int64.ofInt(1),
+          sourceTimestampNs: Int64.ofInt(1),
+          receivedTimestampNs: Int64.ofInt(1),
+          sourceClockId: "sim-clock",
+          receivedClockId: "host-clock"
+        }),
       0.1,
       half);
     final memoryMap = Costmap2(OccupancyGrid2(0.5, Pose2(-5.0, -5.0), 20, 20, "map", OccupancyCell.Free),
@@ -281,18 +266,12 @@ class MotionGuardAndGridPlanningTests {
     memoryMap.senseObstacles([], null, 1.0);
     rememberingGuard.update(PerceptionSnapshot(), 0.1);
     check(held(), "MotionGuard still holds for an obstacle the sensor has lost sight of");
-    final blank = SensorFrame("scan",
-      "lidar",
-      "base",
-      Int64.ofInt(1),
-      Int64.ofInt(1),
-      [for (_ in 0...72) 6.0],
-      Int64.ofInt(1),
-      "base",
-      null,
-      null,
-      "sim-clock",
-      "host-clock");
+    final blank = SensorFrame("scan", "lidar", "base", Int64.ofInt(1), Int64.ofInt(1), [for (_ in 0...72) 6.0], {
+      receivedTimestampNs: Int64.ofInt(1),
+      linkId: "base",
+      sourceClockId: "sim-clock",
+      receivedClockId: "host-clock"
+    });
     memoryMap.senseObstacles([], LidarFreeSpace(6.0).viewing(blank, Pose2(-3.0, 0.0, 0.0)), 0.1);
     rememberingGuard.update(PerceptionSnapshot(), 0.1);
     check(!held() && memoryMap.dynamicLayer().length == 0,
@@ -367,16 +346,13 @@ class MotionGuardAndGridPlanningTests {
 
     final dynamicGrid = OccupancyGrid2(1.0, Pose2(), 5, 5, "map", OccupancyCell.Free);
     final dynamicCostmap = Costmap2(dynamicGrid, 0.0, false, 1.0, 2.0);
-    final dynamicObstacle = Obstacle(Detection("dynamic-obstacle",
-      "obstacle",
-      1.0,
-      Pose2(2.5, 2.5),
-      "map",
-      Int64.ofInt(1),
-      Int64.ofInt(1),
-      Int64.ofInt(1),
-      "sim-clock",
-      "host-clock"),
+    final dynamicObstacle = Obstacle(Detection("dynamic-obstacle", "obstacle", 1.0, Pose2(2.5, 2.5), "map", {
+      sourceSequence: Int64.ofInt(1),
+      sourceTimestampNs: Int64.ofInt(1),
+      receivedTimestampNs: Int64.ofInt(1),
+      sourceClockId: "sim-clock",
+      receivedClockId: "host-clock"
+    }),
       0.1);
     dynamicCostmap.setDynamicObstacles([dynamicObstacle]);
     check(!dynamicCostmap.isTraversable(2, 2), "costmap rasterizes dynamic perception obstacles");
@@ -402,29 +378,22 @@ class MotionGuardAndGridPlanningTests {
       "costmap clearing the dynamic layer leaves the grid's obstacles");
 
     // Obstacles the sensor has lost sight of stay for the costmap's memory, unless a scan sees through their place.
-    function sightingAt(x:Float, y:Float):Obstacle return Obstacle(Detection("sighting",
-      "obstacle",
-      1.0,
-      Pose2(x, y),
-      "map",
-      Int64.ofInt(1),
-      Int64.ofInt(1),
-      Int64.ofInt(1),
-      "sim-clock",
-      "host-clock"),
+    function sightingAt(x:Float,
+        y:Float):Obstacle return Obstacle(Detection("sighting", "obstacle", 1.0, Pose2(x, y), "map", {
+          sourceSequence: Int64.ofInt(1),
+          sourceTimestampNs: Int64.ofInt(1),
+          receivedTimestampNs: Int64.ofInt(1),
+          sourceClockId: "sim-clock",
+          receivedClockId: "host-clock"
+        }),
       0.3);
-    function scanOf(ranges:Array<Float>):FreeSpaceView return LidarFreeSpace(6.0).viewing(SensorFrame("lidar",
-      "lidar",
-      "base",
-      Int64.ofInt(1),
-      Int64.ofInt(1),
-      ranges,
-      Int64.ofInt(1),
-      "base",
-      null,
-      null,
-      "sim-clock",
-      "host-clock"),
+    function scanOf(ranges:Array<Float>):FreeSpaceView return LidarFreeSpace(6.0).viewing(SensorFrame("lidar", "lidar",
+      "base", Int64.ofInt(1), Int64.ofInt(1), ranges, {
+        receivedTimestampNs: Int64.ofInt(1),
+        linkId: "base",
+        sourceClockId: "sim-clock",
+        receivedClockId: "host-clock"
+      }),
       Pose2(0.0, 5.0, 0.0));
     final memoryGrid = OccupancyGrid2(0.5, Pose2(), 20, 20, "map", OccupancyCell.Free);
     final memory = Costmap2(memoryGrid, 0.0, false, 0.0, 0.0, 5.0);
@@ -471,16 +440,13 @@ class MotionGuardAndGridPlanningTests {
     // obstacle and blocked within 0.4 m plus half a 0.2 m cell diagonal.
     final marginGrid = OccupancyGrid2(0.2, Pose2(), 25, 25, "map", OccupancyCell.Free);
     final marginCostmap = Costmap2(marginGrid, 0.3, false, 0.3, 2.0);
-    marginCostmap.setDynamicObstacles([Obstacle(Detection("margin-obstacle",
-      "obstacle",
-      1.0,
-      Pose2(2.0, 2.0),
-      "map",
-      Int64.ofInt(1),
-      Int64.ofInt(1),
-      Int64.ofInt(1),
-      "sim-clock",
-      "host-clock"),
+    marginCostmap.setDynamicObstacles([Obstacle(Detection("margin-obstacle", "obstacle", 1.0, Pose2(2.0, 2.0), "map", {
+      sourceSequence: Int64.ofInt(1),
+      sourceTimestampNs: Int64.ofInt(1),
+      receivedTimestampNs: Int64.ofInt(1),
+      sourceClockId: "sim-clock",
+      receivedClockId: "host-clock"
+    }),
       0.1)]);
     check(!marginCostmap.isTraversable(12,
       10) && !marginCostmap.isLethal(12, 10) && marginCostmap.isLethal(10, 10) && marginCostmap.isLethal(

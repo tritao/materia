@@ -2,6 +2,15 @@ package stockkit.hobbing.forces;
 
 import stockkit.hobbing.GashPass;
 
+typedef HobbingForceInput = {
+  volume:Float,
+  travel:Float,
+  radius:Float,
+  workRadius:Float,
+  edgeWidth:Float,
+  pressureAngle:Float
+}
+
 /** One gash's window-AVERAGE loads, not an instantaneous tooth peak.
     mm³/mm²/mm inputs; N, Nm, W, J outputs. Table torque is a magnitude bound
     (resultant force at work radius), not a signed force-vector prediction. */
@@ -16,13 +25,14 @@ class HobbingForceSample {
   public final power:Float;
   public final energy:Float;
   public function new(public final pass:GashPass,
-      volume:Float,
-      travel:Float,
-      radius:Float,
-      workRadius:Float,
-      edgeWidth:Float,
-      pressureAngle:Float,
+      input:HobbingForceInput,
       material:KienzleMaterial) {
+    final volume = input.volume;
+    final travel = input.travel;
+    final radius = input.radius;
+    final workRadius = input.workRadius;
+    final edgeWidth = input.edgeWidth;
+    final pressureAngle = input.pressureAngle;
     for (v in [volume,
       travel, radius, workRadius, edgeWidth, pressureAngle]) {
       if (!Math.isFinite(v)) throw "non-finite force input";

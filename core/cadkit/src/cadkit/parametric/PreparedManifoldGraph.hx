@@ -6,6 +6,22 @@ import cadkit.ir.FeatureGraphLowerer.LoweredProfile2D;
 import cadkit.modeling.Vector;
 import cadkit.parametric.BlueprintCompiler.FastPreviewMesh;
 
+/** Buffers and metadata used to construct a `PreparedManifoldGraph`. */
+typedef PreparedManifoldGraphData = {
+  componentId:String,
+  version:String,
+  hash:String,
+  ops:Array<CadKit.FeatureOp>,
+  idToOpIndex:Map<String, Int>,
+  profileXy:Array<Float>,
+  profileLoops:Array<CadKit.FeatureProfileLoop>,
+  pathXyz:Array<Float>,
+  inputMeshXyz:Array<Float>,
+  inputMeshIndices:Array<Int>,
+  outputOpIndex:Int,
+  flags:Int
+}
+
 /**
  * Reusable, zero-reparse Manifold FeatureGraph command buffer.
  *
@@ -35,13 +51,33 @@ class PreparedManifoldGraph {
   public static inline final OP_IMPORT_MESH = 24;
   public static inline final NO_INPUT = -1;
 
-  public function new(public final componentId:String, public final version:String, public final hash:String,
-      public final ops:Array<CadKit.FeatureOp>,
-      public final idToOpIndex:Map<String, Int>, public final profileXy:Array<Float>,
-      public final profileLoops:Array<CadKit.FeatureProfileLoop>,
-      public final pathXyz:Array<Float>, public final inputMeshXyz:Array<Float>,
-      public final inputMeshIndices:Array<Int>, public final outputOpIndex:Int,
-      public final flags:Int) {}
+  public final componentId:String;
+  public final version:String;
+  public final hash:String;
+  public final ops:Array<CadKit.FeatureOp>;
+  public final idToOpIndex:Map<String, Int>;
+  public final profileXy:Array<Float>;
+  public final profileLoops:Array<CadKit.FeatureProfileLoop>;
+  public final pathXyz:Array<Float>;
+  public final inputMeshXyz:Array<Float>;
+  public final inputMeshIndices:Array<Int>;
+  public final outputOpIndex:Int;
+  public final flags:Int;
+
+  public function new(data:PreparedManifoldGraphData) {
+    this.componentId = data.componentId;
+    this.version = data.version;
+    this.hash = data.hash;
+    this.ops = data.ops;
+    this.idToOpIndex = data.idToOpIndex;
+    this.profileXy = data.profileXy;
+    this.profileLoops = data.profileLoops;
+    this.pathXyz = data.pathXyz;
+    this.inputMeshXyz = data.inputMeshXyz;
+    this.inputMeshIndices = data.inputMeshIndices;
+    this.outputOpIndex = data.outputOpIndex;
+    this.flags = data.flags;
+  }
 
   /** Resolve the flat op index for a feature ID (or `-1` if absent). */
   public function opIndex(featureId:String):Int return idToOpIndex.get(featureId) ?? -1;
@@ -72,8 +108,20 @@ class PreparedManifoldGraph {
       dst.set_profileLoopCount(src.get_profileLoopCount());
       copiedOps.push(dst);
     }
-    return PreparedManifoldGraph(componentId, version, hash, copiedOps, idToOpIndex, profileXy,
-      profileLoops, pathXyz, inputMeshXyz, inputMeshIndices, outputOpIndex, flags);
+    return PreparedManifoldGraph({
+      componentId: componentId,
+      version: version,
+      hash: hash,
+      ops: copiedOps,
+      idToOpIndex: idToOpIndex,
+      profileXy: profileXy,
+      profileLoops: profileLoops,
+      pathXyz: pathXyz,
+      inputMeshXyz: inputMeshXyz,
+      inputMeshIndices: inputMeshIndices,
+      outputOpIndex: outputOpIndex,
+      flags: flags
+    });
   }
 
   /** Execute the prepared graph directly in one native Manifold call (zero HXON parsing/lowering). */
@@ -250,9 +298,20 @@ class PreparedManifoldGraph {
       lp.set_stationZ(0.0);
       profileLoops.push(lp);
     }
-    return Ok(PreparedManifoldGraph(componentId, "preview", componentId + ":prefix",
-      [opParent, opTool, opBool], idToOp, profileXy, profileLoops, [], buffers.xyz, buffers.indices, 2,
-      0));
+    return Ok(PreparedManifoldGraph({
+      componentId: componentId,
+      version: "preview",
+      hash: componentId + ":prefix",
+      ops: [opParent, opTool, opBool],
+      idToOpIndex: idToOp,
+      profileXy: profileXy,
+      profileLoops: profileLoops,
+      pathXyz: [],
+      inputMeshXyz: buffers.xyz,
+      inputMeshIndices: buffers.indices,
+      outputOpIndex: 2,
+      flags: 0
+    }));
   }
 
   /**
@@ -282,7 +341,19 @@ class PreparedManifoldGraph {
     opHole.set_p2(radiusMm);
 
     final idToOp = ["parent" => 0, "hole" => 1];
-    return Ok(PreparedManifoldGraph(componentId, "preview", componentId + ":prefix-hole",
-      [opParent, opHole], idToOp, [], [], [], buffers.xyz, buffers.indices, 1, 0));
+    return Ok(PreparedManifoldGraph({
+      componentId: componentId,
+      version: "preview",
+      hash: componentId + ":prefix-hole",
+      ops: [opParent, opHole],
+      idToOpIndex: idToOp,
+      profileXy: [],
+      profileLoops: [],
+      pathXyz: [],
+      inputMeshXyz: buffers.xyz,
+      inputMeshIndices: buffers.indices,
+      outputOpIndex: 1,
+      flags: 0
+    }));
   }
 }

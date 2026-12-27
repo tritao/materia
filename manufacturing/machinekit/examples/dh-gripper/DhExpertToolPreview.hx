@@ -112,10 +112,8 @@ class DhExpertToolPreview {
       if (!remove(j.parent) && !remove(j.child)) {
         model.mateOnAxis(j.id,
           j.type,
-          j.parent,
-          j.parentConnector,
-          j.child,
-          j.childConnector,
+          {occurrence: j.parent, connector: j.parentConnector},
+          {occurrence: j.child, connector: j.childConnector},
           j.axis,
           j.defaultValue,
           j.limits);

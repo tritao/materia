@@ -60,32 +60,27 @@ class NavigatorTests {
     final recoveryRobot = FakeRobot("navigator-recovery");
     recoveryRobot.positions = [0.0, 0.0];
     final recoveryBase = MobileBase(recoveryRobot, DifferentialDrive(0, 1, 0.1, 0.5), MotionLimits(1.0, 1.0));
-    final recoveryLocalization = FixedLocalization(LocalizationState(Int64.ofInt(0),
-      Pose2(0.5, 0.5),
-      "map",
-      "base",
-      PoseCovariance2.zero(),
-      Good,
-      Int64.ofInt(0),
-      Int64.ofInt(0),
-      "recovery-clock",
-      "host-clock"));
+    final recoveryLocalization = FixedLocalization(LocalizationState(Int64.ofInt(0), Pose2(0.5, 0.5), "map", "base",
+      PoseCovariance2.zero(), Good, {
+        sourceTimestampNs: Int64.ofInt(0),
+        receivedTimestampNs: Int64.ofInt(0),
+        sourceClockId: "recovery-clock",
+        receivedClockId: "host-clock"
+      }));
     final recoveryNavigation = Navigation(recoveryBase, recoveryLocalization);
     final recoveryGrid = OccupancyGrid2(1.0, Pose2(), 7, 1, "map", OccupancyCell.Free);
     final recoveryCostmap = Costmap2(recoveryGrid, 0.0, false, 0.0, 0.0);
     final recoveryNavigator = Navigator(recoveryNavigation, AStarPlanner(recoveryCostmap), recoveryCostmap, 0.1);
     final recoveryGoal = NavigationGoal(recoveryGrid.cellCenter(6, 0), "map");
     recoveryNavigator.navigateTo(recoveryGoal);
-    final blockingObstacle = Obstacle(Detection("recovery-blocker",
-      "obstacle",
-      1.0,
-      recoveryGrid.cellCenter(3, 0),
-      "map",
-      Int64.ofInt(1),
-      Int64.ofInt(1),
-      Int64.ofInt(1),
-      "recovery-clock",
-      "host-clock"),
+    final blockingObstacle = Obstacle(Detection("recovery-blocker", "obstacle", 1.0, recoveryGrid.cellCenter(3, 0),
+      "map", {
+        sourceSequence: Int64.ofInt(1),
+        sourceTimestampNs: Int64.ofInt(1),
+        receivedTimestampNs: Int64.ofInt(1),
+        sourceClockId: "recovery-clock",
+        receivedClockId: "host-clock"
+      }),
       0.1);
     final blockedStatus = recoveryNavigator.update(PerceptionSnapshot([], [blockingObstacle]), 0.1);
     check(switch blockedStatus {
@@ -114,29 +109,23 @@ class NavigatorTests {
     final marginRobot = FakeRobot("navigator-margin");
     marginRobot.positions = [0.0, 0.0];
     final marginBase = MobileBase(marginRobot, DifferentialDrive(0, 1, 0.1, 0.5), MotionLimits(1.0, 1.0));
-    final marginLocalization = FixedLocalization(LocalizationState(Int64.ofInt(0),
-      Pose2(2.47, 1.0),
-      "map",
-      "base",
-      PoseCovariance2.zero(),
-      Good,
-      Int64.ofInt(0),
-      Int64.ofInt(0),
-      "margin-clock",
-      "host-clock"));
+    final marginLocalization = FixedLocalization(LocalizationState(Int64.ofInt(0), Pose2(2.47, 1.0), "map", "base",
+      PoseCovariance2.zero(), Good, {
+        sourceTimestampNs: Int64.ofInt(0),
+        receivedTimestampNs: Int64.ofInt(0),
+        sourceClockId: "margin-clock",
+        receivedClockId: "host-clock"
+      }));
     final marginNavigation = Navigation(marginBase, marginLocalization);
     final marginGrid = OccupancyGrid2(0.2, Pose2(), 30, 10, "map", OccupancyCell.Free);
     final marginCostmap = Costmap2(marginGrid, 0.3, false, 0.0, 0.0);
-    final marginObstacle = Obstacle(Detection("margin-obstacle",
-      "obstacle",
-      1.0,
-      Pose2(2.0, 1.0),
-      "map",
-      Int64.ofInt(1),
-      Int64.ofInt(1),
-      Int64.ofInt(1),
-      "margin-clock",
-      "host-clock"),
+    final marginObstacle = Obstacle(Detection("margin-obstacle", "obstacle", 1.0, Pose2(2.0, 1.0), "map", {
+      sourceSequence: Int64.ofInt(1),
+      sourceTimestampNs: Int64.ofInt(1),
+      receivedTimestampNs: Int64.ofInt(1),
+      sourceClockId: "margin-clock",
+      receivedClockId: "host-clock"
+    }),
       0.1);
     marginCostmap.setDynamicObstacles([marginObstacle]);
     final marginNavigator = Navigator(marginNavigation, AStarPlanner(marginCostmap), marginCostmap, 0.1);
@@ -147,16 +136,13 @@ class NavigatorTests {
       default: false;
     }) && marginNavigator.replanCount == 0,
       'Navigator escapes a blocked margin without deadlocking or replanning ($marginStatus)');
-    final wall = Obstacle(Detection("margin-wall",
-      "obstacle",
-      1.0,
-      Pose2(4.0, 1.0),
-      "map",
-      Int64.ofInt(1),
-      Int64.ofInt(1),
-      Int64.ofInt(1),
-      "margin-clock",
-      "host-clock"),
+    final wall = Obstacle(Detection("margin-wall", "obstacle", 1.0, Pose2(4.0, 1.0), "map", {
+      sourceSequence: Int64.ofInt(1),
+      sourceTimestampNs: Int64.ofInt(1),
+      receivedTimestampNs: Int64.ofInt(1),
+      sourceClockId: "margin-clock",
+      receivedClockId: "host-clock"
+    }),
       0.9);
     marginStatus = marginNavigator.update(PerceptionSnapshot([], [marginObstacle, wall]), 0.1);
     check(switch marginStatus {
@@ -449,31 +435,25 @@ class NavigatorTests {
     final robot = FakeRobot("goto-blocked");
     robot.positions = [0.0, 0.0];
     final base = MobileBase(robot, DifferentialDrive(0, 1, 0.1, 0.5), MotionLimits(1.0, 1.0));
-    final localization = FixedLocalization(LocalizationState(Int64.ofInt(0),
-      Pose2(0.5, 0.5),
-      "map",
-      "base",
-      PoseCovariance2.zero(),
-      Good,
-      Int64.ofInt(0),
-      Int64.ofInt(0),
-      "blocked-clock",
-      "host-clock"));
+    final localization = FixedLocalization(LocalizationState(Int64.ofInt(0), Pose2(0.5, 0.5), "map", "base",
+      PoseCovariance2.zero(), Good, {
+        sourceTimestampNs: Int64.ofInt(0),
+        receivedTimestampNs: Int64.ofInt(0),
+        sourceClockId: "blocked-clock",
+        receivedClockId: "host-clock"
+      }));
     final navigation = Navigation(base, localization);
     final grid = OccupancyGrid2(1.0, Pose2(), 7, 1, "map", OccupancyCell.Free);
     final costmap = Costmap2(grid, 0.0, false, 0.0, 0.0);
     final navigator = Navigator(navigation, AStarPlanner(costmap), costmap, 0.1);
     final goal = NavigationGoal(grid.cellCenter(6, 0), "map");
-    final blocker = Obstacle(Detection("goto-blocker",
-      "obstacle",
-      1.0,
-      grid.cellCenter(3, 0),
-      "map",
-      Int64.ofInt(1),
-      Int64.ofInt(1),
-      Int64.ofInt(1),
-      "blocked-clock",
-      "host-clock"),
+    final blocker = Obstacle(Detection("goto-blocker", "obstacle", 1.0, grid.cellCenter(3, 0), "map", {
+      sourceSequence: Int64.ofInt(1),
+      sourceTimestampNs: Int64.ofInt(1),
+      receivedTimestampNs: Int64.ofInt(1),
+      sourceClockId: "blocked-clock",
+      receivedClockId: "host-clock"
+    }),
       0.1);
     final blocked = PerceptionSnapshot([], [blocker]);
     final clear = PerceptionSnapshot();

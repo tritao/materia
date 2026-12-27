@@ -14,6 +14,21 @@ import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import motionkit.planner.RrtConnect;
 
+typedef CandidatePlacement = {
+  var armPlacement:AssemblyFrame;
+  var baseFlange:AssemblyFrame;
+  var inverse:spatialkit.Transform3;
+}
+
+typedef CandidateEndpoints = {
+  var valid:Bool;
+  var failedAt:Null<String>;
+  var failedReason:Null<String>;
+  var solved:Array<Array<Float>>;
+  var targets:Array<AssemblyFrame>;
+  var yawsSolved:Array<Float>;
+}
+
 /** Solves placement candidates, endpoint IK, collision worlds and certified transfers for `TendingReach`. */
 class TendingReachSolver {
   public static function solve(ctx:TendingStudyContext,
@@ -75,8 +90,11 @@ class TendingReachSolver {
       var failedAt = endpoints.failedAt;
       var failedReason = endpoints.failedReason;
       if (valid) {
-        final evaluated = evaluateCandidate(ctx, armPlacement, baseFlange, inverse, endpoints.solved, endpoints.targets,
-          endpoints.yawsSolved, reuse, progress);
+        final evaluated = evaluateCandidate(ctx,
+          {armPlacement: armPlacement, baseFlange: baseFlange, inverse: inverse},
+          endpoints,
+          reuse,
+          progress);
         if (evaluated.result != null) return evaluated.result;
         valid = false;
         failedAt = evaluated.failedAt;
@@ -111,15 +129,9 @@ class TendingReachSolver {
 
   static function solveEndpoints(ctx:TendingStudyContext,
       inverse:spatialkit.Transform3,
-      reuse:Null<TendingReachResult>):{
-        valid:Bool,
-        failedAt:Null<String>,
-        failedReason:Null<String>,
-        solved:Array<Array<Float>>,
-        targets:Array<AssemblyFrame>,
-        yawsSolved:Array<Float>
-      } {
-    final arm = ctx.arm, requests = ctx.requests;
+      reuse:Null<TendingReachResult>):CandidateEndpoints {
+    final arm = ctx.arm;
+    final requests = ctx.requests;
     final solved:Array<Array<Float>> = [];
     final targets:Array<AssemblyFrame> = [];
     final yawsSolved:Array<Float> = [];
@@ -168,7 +180,8 @@ class TendingReachSolver {
         yawsSolved.push(saved.toolYaw);
         continue;
       }
-      var selected:Null<Array<Float>> = null, selectedTarget:Null<AssemblyFrame> = null;
+      var selected:Null<Array<Float>> = null;
+      var selectedTarget:Null<AssemblyFrame> = null;
       var selectedYaw = 0.0;
       var selectionFailure = "no tool roll candidate";
       final yaws = [for (yaw in rolls) if (ctx.viewFits(request, yaw)) yaw];
@@ -251,18 +264,20 @@ class TendingReachSolver {
   }
 
   static function evaluateCandidate(ctx:TendingStudyContext,
-      armPlacement:AssemblyFrame,
-      baseFlange:AssemblyFrame,
-      inverse:spatialkit.Transform3,
-      solved:Array<Array<Float>>,
-      targets:Array<AssemblyFrame>,
-      yawsSolved:Array<Float>,
+      placement:CandidatePlacement,
+      endpoints:CandidateEndpoints,
       reuse:Null<TendingReachResult>,
       progress:(String) -> Void):{
         result:Null<TendingReachResult>,
         failedAt:Null<String>,
         failedReason:Null<String>
       } {
+    final armPlacement = placement.armPlacement;
+    final baseFlange = placement.baseFlange;
+    final inverse = placement.inverse;
+    final solved = endpoints.solved;
+    final targets = endpoints.targets;
+    final yawsSolved = endpoints.yawsSolved;
     final arm = ctx.arm, requests = ctx.requests, state = ctx.state;
     final bodies = TendingReachCollision.mechanismObservations(ctx.converted, ctx.toolMembers);
     for (body in TendingReachCollision.environmentBodies(ctx.environment, inverse, ctx.rootLink)) bodies.push(body);
@@ -307,14 +322,8 @@ class TendingReachSolver {
     final full = TendingReachCollision.reachClearances(arm,
       bodies,
       ctx.parkPose,
-      [],
-      false,
       ctx.converted.jointInterfaces,
-      null,
-      null,
-      null,
-      null,
-      ctx.seatMembers)[0];
+      {seatMembers: ctx.seatMembers})[0];
     final readyHit = TendingReachCollision.clearanceViolation(full, ctx.parkPose);
     full.space.dispose();
     if (readyHit != null) {

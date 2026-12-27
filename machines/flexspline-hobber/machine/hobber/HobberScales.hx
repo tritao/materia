@@ -337,7 +337,7 @@ class HobberScales {
       final q = F.transformPoint(inverse, p.x - origin[0], p.y - origin[1], p.z - origin[2]);
       ({x: q.x, y: q.y}:BoltedFace.BoltHole);
     }];
-    return BoltedFace.tapped("scale-housing", frame, holes, "M8", thickness, thickness, true);
+    return BoltedFace.tapped("scale-housing", frame, holes, "M8", thickness, thickness, {through: true});
   }
 
   /**
@@ -358,6 +358,6 @@ class HobberScales {
       z: (p1.z + p2.z) / 2 - origin[2]};
     final frame = BoltedFace.frameOf(mid, {x: into.x, y: into.y, z: into.z}, {x: along[0], y: along[1], z: along[2]});
     return BoltedFace.drilledToSuit("scale-head", frame, a.head.series.headHolePitch + 4 * screw.diameter,
-      4 * screw.diameter, depth, thickness, BoltedFace.ThreadMaterial.Steel);
+      4 * screw.diameter, depth, thickness, {material: BoltedFace.ThreadMaterial.Steel});
   }
 }

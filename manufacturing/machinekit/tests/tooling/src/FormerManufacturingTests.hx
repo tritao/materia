@@ -61,13 +61,15 @@ class FormerManufacturingTests {
     final width = record.widthMm * 0.001 + 2 * settings.blankMargin;
     final depth = record.depthMm * 0.001 + 2 * settings.blankMargin;
     final height = stock.measuredThickness * 0.001;
-    final lattice = stockkit.StockLattice(pitch * 0.137,
-      pitch * 0.293,
-      base + pitch * 0.419,
-      pitch,
-      Math.ceil(width / pitch),
-      Math.ceil(depth / pitch),
-      Math.ceil(height / pitch));
+    final lattice = stockkit.StockLattice({
+      originX: pitch * 0.137,
+      originY: pitch * 0.293,
+      originZ: base + pitch * 0.419,
+      spacing: pitch,
+      countX: Math.ceil(width / pitch),
+      countY: Math.ceil(depth / pitch),
+      countZ: Math.ceil(height / pitch)
+    });
     final target = stockkit.Stock.fromTriangles(lattice, positions, indices);
     final actual = stockkit.Stock.box(lattice, 0, 0, base, width, depth, base + height);
     actual.setThreads(1);

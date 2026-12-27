@@ -370,11 +370,13 @@ class CandidateProblem {
           planningStart,
           samplingFreedom,
           ranges,
-          settings.rollCount,
-          settings.tiltRings,
-          settings.azimuthCount,
-          pinnedJump,
-          bounds);
+          {
+            rollCount: settings.rollCount,
+            tiltRings: settings.tiltRings,
+            azimuthCount: settings.azimuthCount,
+            maxJump: pinnedJump,
+            jointBounds: bounds
+          });
       } else if (fallback != null) {
         candidates = [];
         // Reduced tasks use the same explicit orientation lattice as analytic
@@ -395,12 +397,8 @@ class CandidateProblem {
               candidates.push(LatticeCandidate(branch.q,
                 [for (_ in branch.q) 0],
                 cell.coordinates,
-                orientation.roll,
-                orientation.tilt,
-                orientation.azimuth,
-                branch.branch,
-                0,
-                false));
+                {roll: orientation.roll, tilt: orientation.tilt, azimuth: orientation.azimuth},
+                {branch: branch.branch, singular: 0, singularityKnown: false}));
             }
           }
         }
@@ -442,13 +440,17 @@ class CandidateProblem {
             selected.push(LatticeCandidate(planningStart.copy(),
               candidate.wraps.copy(),
               candidate.external.copy(),
-              initialCell?.roll ?? candidate.roll,
-              initialCell?.tilt ?? candidate.tilt,
-              initialCell?.azimuth ?? candidate.azimuth,
-              candidate.branch,
-              candidate.singular,
-              candidate.singularityKnown,
-              candidate.configuration));
+              {
+                roll: initialCell?.roll ?? candidate.roll,
+                tilt: initialCell?.tilt ?? candidate.tilt,
+                azimuth: initialCell?.azimuth ?? candidate.azimuth
+              },
+              {
+                branch: candidate.branch,
+                singular: candidate.singular,
+                singularityKnown: candidate.singularityKnown,
+                configuration: candidate.configuration
+              }));
           }
         }
         candidates = selected;
@@ -506,6 +508,14 @@ class CandidateProblem {
     azimuthRadius = azimuths;
   }
 }
+/** External-axis sampling ranges/rules and optional six-axis configuration pin. */
+typedef CandidateExternalOptions = {
+  ?externalRanges:Array<ExternalAxisRange>,
+  ?externalRule:(Int, Float, Transform3) -> Array<ExternalAxisRange>,
+  ?configuration:SixAxisConfiguration,
+  ?searchExternals:Bool
+}
+
 class CandidateSamplingOptions {
   public final externalRanges:Array<ExternalAxisRange>;
   public final externalRule:Null<(Int, Float, Transform3) -> Array<ExternalAxisRange>>;
@@ -522,15 +532,12 @@ class CandidateSamplingOptions {
       public final tiltRings:Int = 3,
       public final azimuthCount:Int = 8,
       public final pinStart:Bool = true,
-      ?externalRanges:Array<ExternalAxisRange>,
-      ?externalRule:(Int, Float, Transform3) -> Array<ExternalAxisRange>,
-      ?configuration:SixAxisConfiguration,
-      searchExternals:Bool = false) {
+      ?external:CandidateExternalOptions) {
     if (rollCount <= 0 || tiltRings <= 0 || azimuthCount <= 0) throw "Candidate lattice resolutions must be positive";
-    this.externalRanges = externalRanges?.copy() ?? [];
-    this.externalRule = externalRule;
-    this.configuration = configuration;
-    this.searchExternals = searchExternals;
+    this.externalRanges = external?.externalRanges?.copy() ?? [];
+    this.externalRule = external?.externalRule;
+    this.configuration = external?.configuration;
+    this.searchExternals = external?.searchExternals ?? false;
   }
   /** The same options with a different pinned start. */
   public function withPinStart(pin:Bool):CandidateSamplingOptions
@@ -538,20 +545,24 @@ class CandidateSamplingOptions {
       tiltRings,
       azimuthCount,
       pin,
-      externalRanges,
-      externalRule,
-      configuration,
-      searchExternals);
+      {
+        externalRanges: externalRanges,
+        externalRule: externalRule,
+        configuration: configuration,
+        searchExternals: searchExternals
+      });
   /** The same options with a configuration pin. */
   public function withConfiguration(pin:Null<SixAxisConfiguration>):CandidateSamplingOptions
     return CandidateSamplingOptions(rollCount,
       tiltRings,
       azimuthCount,
       pinStart,
-      externalRanges,
-      externalRule,
-      pin,
-      searchExternals);
+      {
+        externalRanges: externalRanges,
+        externalRule: externalRule,
+        configuration: pin,
+        searchExternals: searchExternals
+      });
 }
 class CandidateLayer {
   /** The orientation lattice's centre: the target, turned to the predicted

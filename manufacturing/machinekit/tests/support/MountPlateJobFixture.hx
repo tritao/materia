@@ -68,7 +68,16 @@ class MountPlateJobFixture {
     ];
     final setup = Setup("1",
       Vec3(0, 0, 0),
-      SetupStock(0.0, WIDTH / 1000, 0.0, DEPTH / 1000, 0.0, -drillDepth / 1000, 0.02, clamps));
+      SetupStock({
+        minX: 0.0,
+        maxX: WIDTH / 1000,
+        minY: 0.0,
+        maxY: DEPTH / 1000,
+        top: 0.0,
+        bottom: -drillDepth / 1000,
+        safeZ: 0.02,
+        fixtures: clamps
+      }));
     // The machine starts at its initial pose, which in work coordinates is above the stock's middle.
     final offset = CncRouterFixture.workOffset();
     final start = [for (spec in router.specs) spec.initial];

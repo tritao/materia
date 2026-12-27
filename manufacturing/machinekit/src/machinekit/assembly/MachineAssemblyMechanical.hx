@@ -1,7 +1,9 @@
 package machinekit.assembly;
 
 import machinekit.assembly.MachineAssembly.AssemblyBomMass;
+import machinekit.assembly.MachineAssembly.CouplingOptions;
 import machinekit.assembly.MachineAssembly.MachineAssemblyConnector;
+import machinekit.assembly.MachineAssembly.PortRef;
 import machinekit.assembly.MachineAssemblySnapshot.same;
 import machinekit.component.BomItem;
 import machinekit.component.MachineComponent;
@@ -341,16 +343,7 @@ class MachineAssemblyMechanical {
       source:String,
       target:String,
       ratio:Float,
-      offset:Float = 0,
-      ?efficiency:Float,
-      ?stiffness:Float,
-      ?backlash:Float,
-      ?drag:Float,
-      ?assumed:Array<String>,
-      ?assumptions:Array<materia.assembly.AssemblyDefinition.QuantityAssumption>,
-      ?dampingRatio:Float,
-      ?stiffnessLaw:Array<materia.assembly.AssemblyDefinition.AssemblyComplianceSpring>,
-      ?calibration:materia.assembly.BeltCalibration):Void {
+      ?options:CouplingOptions):Void {
     if (assembly.drives.transmission(id)
       != null) {
       throw 'Transmission coupling "$id" is read-only; edit its parts or allowances';
@@ -360,6 +353,16 @@ class MachineAssemblyMechanical {
       || target == null || target == "") {
       throw 'Assembly coupling "$id" needs source and target';
     }
+    final offset = options?.offset ?? 0;
+    final efficiency = options?.efficiency;
+    final stiffness = options?.stiffness;
+    final backlash = options?.backlash;
+    final drag = options?.drag;
+    final assumed = options?.assumed;
+    final assumptions = options?.assumptions;
+    final dampingRatio = options?.dampingRatio;
+    final stiffnessLaw = options?.stiffnessLaw;
+    final calibration = options?.calibration;
     final coupling:materia.assembly.AssemblyDefinition.AssemblyJointCoupling = {
       id: id,
       source: source,
@@ -445,14 +448,12 @@ class MachineAssemblyMechanical {
 
   public static function connectPorts(assembly:MachineAssembly,
       id:String,
-      fromInstance:String,
-      fromPort:String,
-      toInstance:String,
-      toPort:String,
+      fromPort:PortRef,
+      toPort:PortRef,
       ?line:BomItem,
       lineMass:AssemblyBomMass = Unknown):Void {
-    var from = assembly.resolvePort(fromInstance, fromPort);
-    var to = assembly.resolvePort(toInstance, toPort);
+    var from = assembly.resolvePort(fromPort.instanceId, fromPort.portName);
+    var to = assembly.resolvePort(toPort.instanceId, toPort.portName);
     final first = assembly.requirePort(from);
     final second = assembly.requirePort(to);
     if ((first.role == Consumer && second.role != Consumer) || (first.role == Passive && second.role == Supply)) {

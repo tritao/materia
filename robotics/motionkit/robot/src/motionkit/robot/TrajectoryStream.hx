@@ -20,6 +20,60 @@ import std.Int64;
 
 private typedef StreamSegment = {timeFromStartNs:Int64, durationNs:Int64, coefficients:Array<Array<Float>>};
 
+/** Segment range, tag and start clock for a raw motion chunk submission. */
+typedef MotionChunkRange = {
+  first:Int,
+  last:Int,
+  tag:Int64,
+  startNs:Int64
+}
+
+/** Revisions, tolerances and purpose for a raw motion chunk submission. */
+typedef MotionSubmissionContext = {
+  modelRevision:Int64,
+  calibrationRevision:Int64,
+  jerkUnchecked:Bool,
+  jointTolerances:Array<Float>,
+  ?purpose:ExecutionPlanPurpose,
+  ?positionTolerances:Array<Float>
+}
+
+/** Segment slice and timing window for a program chunk submission. */
+typedef ProgramChunkWindow = {
+  first:Int,
+  last:Int,
+  tag:Int64,
+  startNs:Int64,
+  endNs:Int64
+}
+
+/** Completion, validation and replacement flags for a program chunk submission. */
+typedef ProgramSubmissionOptions = {
+  endsAtRest:Bool,
+  jerkUnchecked:Bool,
+  ?replaceAfterPlanId:Int64,
+  ?replaceAfterTimeNs:Int64,
+  ?restartFromHeld:Bool
+}
+
+/** Anchor, revisions and tolerances for a smooth replacement submission. */
+typedef SmoothReplacementOptions = {
+  anchorNs:Int64,
+  modelRevision:Int64,
+  calibrationRevision:Int64,
+  jointTolerances:Array<Float>,
+  ?purpose:ExecutionPlanPurpose
+}
+
+/** Owner period, anchor margin and ownership policy for retried trajectory replacement. */
+typedef ReplacementRetryTiming = {
+  ownerPeriodSeconds:Float,
+  marginPeriods:Int,
+  ?requireOwnedPublication:Bool,
+  ?queuedOrigin:(RobotSnapshot) -> Null<Int64>,
+  ?sourceUntilNs:Int64
+}
+
 /** The segments a stream submits: their timing, and each one's degree and coefficients. */
 interface StreamSegments {
   function count():Int;
@@ -347,16 +401,18 @@ class TrajectoryStream {
   }
 
   public function motionSubmission(trajectory:Trajectory,
-      first:Int,
-      last:Int,
-      tag:Int64,
-      startNs:Int64,
-      modelRevision:Int64,
-      calibrationRevision:Int64,
-      jerkUnchecked:Bool,
-      jointTolerances:Array<Float>,
-      purpose:ExecutionPlanPurpose = Program,
-      ?positionTolerances:Array<Float>):ExecutionPlanSubmission {
+      range:MotionChunkRange,
+      context:MotionSubmissionContext):ExecutionPlanSubmission {
+    final first = range.first;
+    final last = range.last;
+    final tag = range.tag;
+    final startNs = range.startNs;
+    final modelRevision = context.modelRevision;
+    final calibrationRevision = context.calibrationRevision;
+    final jerkUnchecked = context.jerkUnchecked;
+    final jointTolerances = context.jointTolerances;
+    final purpose = context.purpose ?? ExecutionPlanPurpose.Program;
+    final positionTolerances = context.positionTolerances;
     checkMotion(trajectory);
     final startSeconds = Int64.toFloat(startNs) * 1e-9;
     final payload:Array<TrajectorySegment> = [];
@@ -396,25 +452,19 @@ class TrajectoryStream {
           - previousAcceleration[joint]) + 10.0 * jointTolerances[joint];
       }
     }
-    return ExecutionPlanSubmission(tag,
-      modelRevision,
-      calibrationRevision,
-      1,
-      state.positions,
-      velocity,
-      acceleration,
-      payload,
-      null,
-      null,
-      first == 0 && positionTolerances != null ? positionTolerances : jointTolerances,
-      jointTolerances,
-      accelerationTolerance,
-      last == segments.count(),
-      null,
-      jerkUnchecked,
-      null,
-      trajectory.controlAcceleration,
-      purpose);
+    return ExecutionPlanSubmission(tag, modelRevision, calibrationRevision, 1, {
+      position: state.positions,
+      velocity: velocity,
+      acceleration: acceleration
+    }, payload, {
+      positionTolerances: first == 0 && positionTolerances != null ? positionTolerances : jointTolerances,
+      velocityTolerances: jointTolerances,
+      accelerationTolerances: accelerationTolerance,
+      endsAtRest: last == segments.count(),
+      jerkUnchecked: jerkUnchecked,
+      controlAcceleration: trajectory.controlAcceleration,
+      purpose: purpose
+    });
   }
 
   /**
@@ -423,17 +473,19 @@ class TrajectoryStream {
    **/
   public function programSubmission(plan:ExecutionPlan,
       arrays:SegmentArrays,
-      first:Int,
-      last:Int,
-      tag:Int64,
-      startNs:Int64,
-      endNs:Int64,
+      window:ProgramChunkWindow,
       selectEvents:(Int64, Int64, Bool) -> Array<ProcessTimedEvent>,
-      endsAtRest:Bool,
-      jerkUnchecked:Bool,
-      ?replaceAfterPlanId:Int64,
-      ?replaceAfterTimeNs:Int64,
-      restartFromHeld:Bool = false):ExecutionPlanSubmission {
+      options:ProgramSubmissionOptions):ExecutionPlanSubmission {
+    final first = window.first;
+    final last = window.last;
+    final tag = window.tag;
+    final startNs = window.startNs;
+    final endNs = window.endNs;
+    final endsAtRest = options.endsAtRest;
+    final jerkUnchecked = options.jerkUnchecked;
+    final replaceAfterPlanId = options.replaceAfterPlanId;
+    final replaceAfterTimeNs = options.replaceAfterTimeNs;
+    final restartFromHeld = options.restartFromHeld ?? false;
     final startSeconds = Int64.toFloat(startNs) * 1e-9;
     final state = plan.evaluate(startSeconds);
     final chunk = arrays.slice(first, last);
@@ -483,28 +535,25 @@ class TrajectoryStream {
         startAcceleration[joint] = polynomialAcceleration;
       }
     }
-    return ExecutionPlanSubmission(tag,
-      plan.modelRevision,
-      plan.calibrationRevision,
-      1,
-      positions,
-      startVelocity,
-      startAcceleration,
-      null,
-      replaceAfterPlanId,
-      replaceAfterTimeNs,
-      pTol,
-      vTol,
-      aTol,
-      last == arrays.count() && endsAtRest,
-      events,
-      jerkUnchecked,
-      chunk,
-      null,
-      Program,
-      pathClock?.policy(Int64.sub(endNs, startNs),
-      last == arrays.count() && endsAtRest,
-      restartFromHeld));
+    return ExecutionPlanSubmission(tag, plan.modelRevision, plan.calibrationRevision, 1, {
+      position: positions,
+      velocity: startVelocity,
+      acceleration: startAcceleration
+    }, null, {
+      replaceAfterPlanId: replaceAfterPlanId,
+      replaceAfterTimeNs: replaceAfterTimeNs,
+      positionTolerances: pTol,
+      velocityTolerances: vTol,
+      accelerationTolerances: aTol,
+      endsAtRest: last == arrays.count() && endsAtRest,
+      events: events,
+      jerkUnchecked: jerkUnchecked,
+      arrays: chunk,
+      purpose: Program,
+      pathClock: pathClock?.policy(Int64.sub(endNs, startNs),
+        last == arrays.count() && endsAtRest,
+        restartFromHeld)
+    });
   }
 
   public function finishedMotion(observation:RobotSnapshot):Bool {
@@ -571,16 +620,14 @@ class TrajectoryStream {
     }
     final submission = programSubmission(plan,
       arrays,
-      0,
-      count,
-      tag,
-      Int64.ofInt(0),
-      endNs,
+      {first: 0, last: count, tag: tag, startNs: Int64.ofInt(0), endNs: endNs},
       selectEvents,
-      plan.endsAtRest,
-      unchecked,
-      sourceTag,
-      anchorNs);
+      {
+        endsAtRest: plan.endsAtRest,
+        jerkUnchecked: unchecked,
+        replaceAfterPlanId: sourceTag,
+        replaceAfterTimeNs: anchorNs
+      });
     robot.submit(RobotCommand.ExecutionPlan(submission));
     // Preserve the pre-admission tag: the owner may already have applied the
     // replacement by the next snapshot. No second runtime observation is needed.
@@ -614,35 +661,32 @@ class TrajectoryStream {
   public function submitSmoothReplacement(planned:Trajectory,
       state:TrajectoryState,
       observation:RobotSnapshot,
-      anchorNs:Int64,
-      modelRevision:Int64,
-      calibrationRevision:Int64,
-      jointTolerances:Array<Float>,
-      purpose:ExecutionPlanPurpose = Program):Int64 {
+      options:SmoothReplacementOptions):Int64 {
+    final anchorNs = options.anchorNs;
+    final modelRevision = options.modelRevision;
+    final calibrationRevision = options.calibrationRevision;
+    final jointTolerances = options.jointTolerances;
+    final purpose = options.purpose ?? ExecutionPlanPurpose.Program;
     checkMotion(planned);
     final tag = nextMotionTag;
     final payload = [for (segment in planned.segments()) TrajectorySegment(segment.timeFromStartNs,
       segment.durationNs,
       segment.coefficients)];
-    robot.submit(RobotCommand.ExecutionPlan(ExecutionPlanSubmission(tag,
-      modelRevision,
-      calibrationRevision,
-      1,
-      state.positions,
-      state.velocities,
-      state.accelerations,
-      payload,
-      observation.activePlanId,
-      anchorNs,
-      jointTolerances,
-      jointTolerances,
-      jointTolerances,
-      true,
-      null,
-      false,
-      null,
-      planned.controlAcceleration,
-      purpose)));
+    robot.submit(RobotCommand.ExecutionPlan(ExecutionPlanSubmission(tag, modelRevision, calibrationRevision, 1, {
+      position: state.positions,
+      velocity: state.velocities,
+      acceleration: state.accelerations
+    }, payload, {
+      replaceAfterPlanId: observation.activePlanId,
+      replaceAfterTimeNs: anchorNs,
+      positionTolerances: jointTolerances,
+      velocityTolerances: jointTolerances,
+      accelerationTolerances: jointTolerances,
+      endsAtRest: true,
+      jerkUnchecked: false,
+      controlAcceleration: planned.controlAcceleration,
+      purpose: purpose
+    })));
     nextMotionTag = Int64.add(nextMotionTag, Int64.ofInt(1));
     return tag;
   }
@@ -656,8 +700,7 @@ class TrajectoryStream {
       submit:(Trajectory, TrajectoryState, RobotSnapshot, Int64) -> Trajectory):Null<Trajectory> {
     return replaceTimedWithRetry(executing,
       observe,
-      ownerPeriodSeconds,
-      marginPeriods,
+      {ownerPeriodSeconds: ownerPeriodSeconds, marginPeriods: marginPeriods},
       (state, sourceNs) -> planFromState(state),
       submit,
       planned -> planned.dispose());
@@ -671,14 +714,15 @@ class TrajectoryStream {
    */
   public function replaceTimedWithRetry<T>(executing:TimedJointTrajectory,
       observe:() -> RobotSnapshot,
-      ownerPeriodSeconds:Float,
-      marginPeriods:Int,
+      timing:ReplacementRetryTiming,
       planFromState:(TrajectoryState, Int64) -> T,
       submit:(T, TrajectoryState, RobotSnapshot, Int64) -> T,
-      discard:(T) -> Void,
-      requireOwnedPublication:Bool = false,
-      ?queuedOrigin:(RobotSnapshot) -> Null<Int64>,
-      ?sourceUntilNs:Int64):Null<T> {
+      discard:(T) -> Void):Null<T> {
+    final ownerPeriodSeconds = timing.ownerPeriodSeconds;
+    final marginPeriods = timing.marginPeriods;
+    final requireOwnedPublication = timing.requireOwnedPublication ?? false;
+    final queuedOrigin = timing.queuedOrigin;
+    final sourceUntilNs = timing.sourceUntilNs;
     if (!Math.isFinite(ownerPeriodSeconds) || ownerPeriodSeconds <= 0.0
       || marginPeriods < 1) {
       throw "Replacement requires a positive owner period and future anchor margin";

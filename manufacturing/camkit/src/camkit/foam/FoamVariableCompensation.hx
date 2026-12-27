@@ -7,6 +7,12 @@ import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.path.RuledGeometry;
 
+typedef FoamCompensationOptions = {
+  ?tolerance:Float,
+  ?maxSegments:Int,
+  ?maxCalculations:Int
+}
+
 /** Nominal-feed material compensation with bounded body/join chords.
     Re-entrant corners trim intersecting offset branches; convex corners
     interpolate endpoint radii around the original vertex. Each resulting
@@ -22,8 +28,10 @@ class FoamVariableCompensation {
   public final calculations:Int;
 
   public function new(root:FoamProfile, tip:FoamProfile, field:FoamKerfField, feed:Float,
-      ?syncPoints:Array<ProfileSync>,
-      tolerance:Float = 0.00001, maxSegments:Int = 100000, maxCalculations:Int = 1000000) {
+      ?syncPoints:Array<ProfileSync>, ?options:FoamCompensationOptions) {
+    final tolerance = options?.tolerance ?? 0.00001;
+    final maxSegments = options?.maxSegments ?? 100000;
+    final maxCalculations = options?.maxCalculations ?? 1000000;
     if (!Math.isFinite(tolerance) || tolerance <= 0 || maxSegments < 1 || maxCalculations < 1) {
       throw "Variable foam compensation needs a field and positive tolerance/budgets";
     }

@@ -73,13 +73,14 @@ class DetailTexture {
     final width = SCALE_WIDTH;
     final height = SCALE_HEIGHT;
     final ink = [for (_ in 0...width * height) 0.0];
+    final canvas:InkCanvas = {ink: ink, width: width, height: height};
     final perMmV = height / slant;
     function perMmU(v:Float):Float return width / (2 * Math.PI * (radius + (radiusEnd - radius) * v));
     for (k in 0...divisions) {
       final reach = if (k % 10 == 0) TICK_LONG else if (k % 5 == 0) TICK_MEDIUM else TICK_SHORT;
       final x = k / divisions * width;
       final halfWidth = Math.max(0.7, TICK_HALF_WIDTH * perMmU(0.2));
-      stroke(ink, width, height, x, TICK_START * height, x, reach * height, halfWidth);
+      stroke(canvas, x, TICK_START * height, x, reach * height, halfWidth);
     }
     if (every > 0) {
       var k = 0;
@@ -99,9 +100,7 @@ class DetailTexture {
           final left = index * (StrokeText.CELL_WIDTH + StrokeText.GAP) * scale - total / 2;
           for (points in strokes) {
             for (i in 0...(points.length / 2).toInt() - 1) {
-              stroke(ink,
-                width,
-                height,
+              stroke(canvas,
                 centre + (left + points[2 * i] * scale) * u,
                 baseV + points[2 * i + 1] * scale * perMmV,
                 centre + (left + points[2 * i + 2] * scale) * u,
@@ -142,9 +141,11 @@ class DetailTexture {
     return mipChain(base, width, height, normal);
   }
 
-  /** Draws a capsule from (x0, y0) to (x1, y1) of half width `half` texels into `ink`, wrapping round in x. */
-  static function stroke(ink:Array<Float>,
-      width:Int, height:Int, x0:Float, y0:Float, x1:Float, y1:Float, half:Float):Void {
+  /** Draws a capsule from (x0, y0) to (x1, y1) of half width `half` texels into `canvas.ink`, wrapping round in x. */
+  static function stroke(canvas:InkCanvas, x0:Float, y0:Float, x1:Float, y1:Float, half:Float):Void {
+    final width = canvas.width;
+    final height = canvas.height;
+    final ink = canvas.ink;
     final minX = Math.floor(Math.min(x0, x1) - half - 1);
     final maxX = Math.ceil(Math.max(x0, x1) + half + 1);
     final minY = Math.max(0, Math.floor(Math.min(y0, y1) - half - 1)).toInt();
@@ -214,4 +215,10 @@ class DetailTexture {
     }
     return DetailImage(width, height, levels.length, result);
   }
+}
+
+private typedef InkCanvas = {
+  ink:Array<Float>,
+  width:Int,
+  height:Int
 }

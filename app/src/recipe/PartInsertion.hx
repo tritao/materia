@@ -36,8 +36,25 @@ private typedef SolvedInsertion = {
   final authoredAngles:Array<Float>;
 }
 
+private typedef PartInsertionSpec = {
+  final view:RecipeProjection;
+  final id:String;
+  final label:String;
+  final parts:Map<String, String>;
+  final box:Array<Array<Float>>;
+  final geometry:GeometryData;
+  final source:RecipeDocument;
+  final found:Array<FoundCylinder>;
+  final solid:std.Result<Bytes, String>;
+}
+
 /** Unpublished occurrence. Only detached geometry measurements survive preview generation. */
 class PartInsertion implements std.Observable {
+  final view:RecipeProjection;
+  public final id:String;
+  public final label:String;
+  final parts:Map<String, String>;
+  final box:Array<Array<Float>>;
   final previewSource:RecipeDocument;
   final supports:Map<Int, Null<Float>> = [];
   /** Roll, pitch and yaw at which `supports` were measured. */
@@ -67,14 +84,16 @@ class PartInsertion implements std.Observable {
     }
   }
 
-  function new(final view:RecipeProjection, public final id:String, public final label:String,
-      final parts:Map<String, String>,
-      final box:Array<Array<Float>>, geometry:GeometryData, source:RecipeDocument, found:Array<FoundCylinder>,
-      solid:std.Result<Bytes, String>) {
-    this.solid = solid;
-    this.geometry = geometry;
-    previewSource = source;
-    cylinders = found;
+  function new(spec:PartInsertionSpec) {
+    view = spec.view;
+    id = spec.id;
+    label = spec.label;
+    parts = spec.parts;
+    box = spec.box;
+    solid = spec.solid;
+    geometry = spec.geometry;
+    previewSource = spec.source;
+    cylinders = spec.found;
   }
 
   public static function begin(session:ProjectDocumentSession, project:RecipeProject,
@@ -97,8 +116,17 @@ class PartInsertion implements std.Observable {
         (i & 4) == 0 ? low.get_z() : high.get_z()
       ]];
       final geometry = CadSceneGeometry.fromMesh(shape.tessellate(0.08, 0.4), shape, [0.0, 0.0, 0.0]);
-      return Ok(PartInsertion(view, proposal.id, link.label, item.parts, box, geometry, source,
-        findCylinders(preview, proposal.id), detach(shape)));
+      return Ok(PartInsertion({
+        view: view,
+        id: proposal.id,
+        label: link.label,
+        parts: item.parts,
+        box: box,
+        geometry: geometry,
+        source: source,
+        found: findCylinders(preview, proposal.id),
+        solid: detach(shape)
+      }));
     } catch (error:Exception) return Err(error.message);
   }
 

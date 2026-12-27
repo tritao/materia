@@ -3,6 +3,41 @@ package motionkit.trajectory;
 import MotionKitNative;
 import TrajectoryCore;
 import std.Int64;
+/** Initial joint position, velocity and acceleration for state-to-state trajectory generation. */
+typedef StateToStateStart = {
+  position:Array<Float>,
+  velocity:Array<Float>,
+  acceleration:Array<Float>
+}
+
+/** Per-joint velocity, acceleration and jerk limits for state-to-state trajectory generation. */
+typedef StateToStateLimits = {
+  velocity:Array<Float>,
+  acceleration:Array<Float>,
+  jerk:Array<Float>
+}
+
+/** Optional target velocity and phase-synchronization mode for state-to-state trajectory generation. */
+typedef StateToStateOptions = {
+  ?phase:Bool,
+  ?targetVelocity:Array<Float>
+}
+
+/** Per-joint deviation tolerances for quintic segment merging. */
+typedef MergeSegmentTolerances = {
+  position:Array<Float>,
+  velocity:Array<Float>,
+  acceleration:Array<Float>
+}
+
+/** Per-joint kinematic limits and position bounds preserved during segment merging. */
+typedef MergeSegmentLimits = {
+  velocity:Array<Float>,
+  acceleration:Array<Float>,
+  positionLower:Array<Float>,
+  positionUpper:Array<Float>
+}
+
 /** Owns a native piecewise-polynomial joint trajectory. */
 @:allow(motionkit.trajectory.ExecutionPlan) @:allow(motionkit.path.NativeJointPath) @:allow(motionkit.path.PathTimeLaw) class Trajectory implements TimedJointTrajectory implements std.Disposable {
   var disposed:Bool = false;
@@ -189,15 +224,19 @@ import std.Int64;
    * rest to rest is a straight line in joint space (a planned edge).
    * `targetVelocity` (default rest) lets the motion pass its target moving.
    */
-  public static function generateStateToState(currentPosition:Array<Float>,
-      currentVelocity:Array<Float>,
-      currentAcceleration:Array<Float>,
+  public static function generateStateToState(start:StateToStateStart,
       targetPosition:Array<Float>,
-      maximumVelocity:Array<Float>,
-      maximumAcceleration:Array<Float>,
-      maximumJerk:Array<Float>,
-      phase:Bool = false,
-      ?targetVelocity:Array<Float>):Trajectory {
+      limits:StateToStateLimits,
+      ?options:StateToStateOptions):Trajectory {
+    if (start == null || limits == null) throw "Invalid generated trajectory joint count";
+    final currentPosition = start.position;
+    final currentVelocity = start.velocity;
+    final currentAcceleration = start.acceleration;
+    final maximumVelocity = limits.velocity;
+    final maximumAcceleration = limits.acceleration;
+    final maximumJerk = limits.jerk;
+    final phase = options?.phase ?? false;
+    final targetVelocity = options?.targetVelocity;
     if (currentPosition == null || currentPosition.length < 1 || currentPosition.length
       > TrajectoryCoreConstants.MK_MAX_JOINTS) {
       throw "Invalid generated trajectory joint count";
@@ -310,15 +349,17 @@ import std.Int64;
     what it replaces (see `mk_merge_segments`): a path lowered to hundreds of short segments a second becomes a few
     hundred, which fit a robot's queue and a device's link. Joints that follow others are to be projected again after.
    **/
-  public function mergeSegments(positionTolerance:Array<Float>,
-      velocityTolerance:Array<Float>,
-      accelerationTolerance:Array<Float>,
-      velocityLimit:Array<Float>,
-      accelerationLimit:Array<Float>,
-      positionLower:Array<Float>,
-      positionUpper:Array<Float>,
+  public function mergeSegments(tolerances:MergeSegmentTolerances,
+      limits:MergeSegmentLimits,
       maxSeconds:Float):Trajectory {
     ensureLive();
+    final positionTolerance = tolerances.position;
+    final velocityTolerance = tolerances.velocity;
+    final accelerationTolerance = tolerances.acceleration;
+    final velocityLimit = limits.velocity;
+    final accelerationLimit = limits.acceleration;
+    final positionLower = limits.positionLower;
+    final positionUpper = limits.positionUpper;
     final count = positionTolerance.length;
     if (velocityTolerance.length != count || accelerationTolerance.length != count || velocityLimit.length != count
       || accelerationLimit.length != count || positionLower.length != count || positionUpper.length

@@ -71,8 +71,13 @@ class WireHeatingDeviceTests {
       final blueprint = RobotRuntimeCompiler.compile(model, RobotProfile());
       final channel = "heater.wire.target";
       blueprint.addTool(HeaterChannels(channel, null, 20));
-      blueprint.sensors.push(RobotRuntimeSensorBlueprint("supply", HeaterSensor.KIND, "tip", "carriage", 1,
-        [0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 1.0]));
+      blueprint.sensors.push(RobotRuntimeSensorBlueprint("supply", HeaterSensor.KIND, {
+        frameId: "tip",
+        linkId: "carriage",
+        link: 1,
+        position: [0.0, 0.0, 0.0],
+        rotation: [0.0, 0.0, 0.0, 1.0]
+      }));
       final setup = HeaterSetup("wire", "supply", 0, channel, nominalTuning());
       setup.openLoopFullScale = 20;
       final options = VirtualDeviceOptions();
@@ -97,9 +102,14 @@ class WireHeatingDeviceTests {
       for (_ in 0...20) harness.step(Int64.ofInt(++tick));
       runtime.submitPlan(ExecutionPlanSubmission(Int64.ofInt(900), Int64.ofInt(blueprint.revision),
         Int64.ofInt(blueprint.calibrationRevision), RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE
-        | RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_EVENTS, [0.0], [0.0], [0.0],
-        [TrajectorySegment(Int64.ofInt(0), Int64.fromFloat(30e9), [[0.0, 0.05]])], null, null, null, null, null,
-        true, [ProcessTimedEvent(Int64.ofInt(0), channel, Analog(10.0))]), 1);
+        | RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_EVENTS, {position: [0.0], velocity: [0.0], acceleration: [0.0]},
+        [TrajectorySegment(Int64.ofInt(0), Int64.fromFloat(30e9), [[
+          0.0,
+          0.05
+        ]])], {
+          endsAtRest: true,
+          events: [ProcessTimedEvent(Int64.ofInt(0), channel, Analog(10.0))]
+        }), 1);
       for (_ in 0...200) {
         harness.step(Int64.ofInt(++tick));
         heat.step(0.01);

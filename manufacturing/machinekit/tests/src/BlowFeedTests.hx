@@ -34,11 +34,20 @@ class BlowFeedTests {
     var ready = true;
     var present = false;
     final delivered:Array<String> = [];
-    final model = BlowFeedModel(["a",
-      "b"], 2, 0.1, 0.4, 2, 0.2, "clock", () -> ready, () -> present, (id) -> {
+    final model = BlowFeedModel({inventory: ["a", "b"],
+      capacity: 2,
+      trackDelay: 0.1,
+      deliveryDelay: 0.4,
+      timeout: 2,
+      airPulse: 0.2,
+      clockId: "clock",
+      receiverReady: () -> ready,
+      received: () -> present,
+      deposit: (id) -> {
         delivered.push(id);
         present = true;
-      });
+      }
+    });
     model.enable(true);
     model.poll(0);
     model.poll(0.11);
@@ -100,7 +109,17 @@ class BlowFeedTests {
     ready = true;
     model.reset();
     check(model.transport.bulk() == 2 && !model.airOn, "reset restores authored stock without request");
-    final missing = BlowFeedModel(["lost"], 1, 0.1, 0.2, 1, 0.1, "clock", () -> true, () -> false, (_) -> {});
+    final missing = BlowFeedModel({inventory: ["lost"],
+      capacity: 1,
+      trackDelay: 0.1,
+      deliveryDelay: 0.2,
+      timeout: 1,
+      airPulse: 0.1,
+      clockId: "clock",
+      receiverReady: () -> true,
+      received: () -> false,
+      deposit: (_) -> {}
+    });
     missing.enable(true);
     missing.poll(0);
     missing.poll(0.11);
@@ -110,7 +129,15 @@ class BlowFeedTests {
     missing.poll(1.12);
     check(fault(missing).contains("missing") && !missing.airOn, "missing receipt times out and safes air");
     final io = BlowTestIo();
-    final profile = ScrewFeederIoProfile(0, 1, 0, 1, null, null, "clock", 0.5, 2);
+    final profile = ScrewFeederIoProfile({
+      enablePin: 0,
+      requestPin: 1,
+      readyPin: 0,
+      presentPin: 1,
+      clockId: "clock",
+      maximumAge: 0.5,
+      deliveryTimeout: 2
+    });
     final hardware = DiscreteBlowFeed(io, profile, 2, 0.2, 2, 3, () -> true);
     io.frame(1, 0, [true, false, false, false]);
     hardware.poll(0);

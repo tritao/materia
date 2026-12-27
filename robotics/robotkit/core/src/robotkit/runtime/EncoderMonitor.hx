@@ -15,6 +15,13 @@ enum abstract EncoderFindingKind(String) from String to String {
   var FollowingError = "following-error";
 }
 
+/** Measured error, configured bound, and estimated lost full steps for an encoder fault. */
+typedef EncoderFindingMeasurement = {
+  error:Float,
+  bound:Float,
+  steps:Float
+}
+
 /** One fault an encoder found, latched at the first observation past the bound. */
 class EncoderFinding {
   /** The joint the encoder reads. */
@@ -23,6 +30,7 @@ class EncoderFinding {
   public final motor:String;
   /** Encoder position minus commanded position, in joint units. */
   public final error:Float;
+  public final bound:Float;
   /** Full steps the error stands for when the motor is a stepper, else 0. */
   public final steps:Float;
 
@@ -30,14 +38,13 @@ class EncoderFinding {
       public final encoder:String,
       joint:String,
       motor:String,
-      error:Float,
-      public final bound:Float,
-      steps:Float,
+      measurement:EncoderFindingMeasurement,
       public final timeSeconds:Float) {
     this.joint = joint;
     this.motor = motor;
-    this.error = error;
-    this.steps = steps;
+    this.error = measurement.error;
+    this.bound = measurement.bound;
+    this.steps = measurement.steps;
   }
 
   public function describe():String {
@@ -171,9 +178,11 @@ class EncoderMonitor {
         encoder.id,
         encoder.joint,
         motor.id,
-        error,
-        bound[index],
-        steps,
+        {
+          error: error,
+          bound: bound[index],
+          steps: steps
+        },
         timeSeconds));
     }
   }

@@ -164,9 +164,11 @@ class RobotHost {
             deployment.controller,
             deployment.binding,
             deployment.targetError,
-            deployment.baud,
-            deployment.linkLossTimeoutNs,
-            deployment.clockSyncBoundNs);
+            {
+              baud: deployment.baud,
+              linkLossTimeoutNs: deployment.linkLossTimeoutNs,
+              clockSyncBoundNs: deployment.clockSyncBoundNs
+            });
         }
         else {
           final newServerSimulation = SimulationHarness();
@@ -219,24 +221,29 @@ class RobotHost {
           blueprint,
           hostedRuntime,
           serverSimulation,
-          port,
-          robotId,
-          authorization,
-          behavior,
-          listenAddress,
-          bulkBudgetBytes,
-          fixtureTick,
-          if (deployment != null) deployment.perception else if (perceptionFixtureModel == null) []
-          else [robotkit.deployment.PerceptionPipelineConfig("front_objects",
-          "demo/camera",
-          "object_detector",
-          perceptionFixtureModel,
-          robotkit.inference.InferenceSession.modelDigest(perceptionFixtureModel),
-          "robotd",
-          ["local", "worldd"],
-          0.4,
-          0.0,
-          0.5)]);
+          {
+            port: port,
+            robotId: robotId,
+            authorization: authorization,
+            listenAddress: listenAddress,
+            bulkBudgetBytes: bulkBudgetBytes
+          },
+          {
+            behavior: behavior,
+            fixtureTick: fixtureTick,
+            perceptionConfigs: if (deployment != null) deployment.perception else if (perceptionFixtureModel == null) []
+              else [robotkit.deployment.PerceptionPipelineConfig("front_objects", "demo/camera", "object_detector", {
+                path: perceptionFixtureModel,
+                sha256: robotkit.inference.InferenceSession.modelDigest(perceptionFixtureModel)
+              }, {
+                host: "robotd",
+                consumers: ["local", "worldd"]
+              }, {
+                scoreThreshold: 0.4,
+                maxRateHz: 0.0,
+                iouThreshold: 0.5
+              })]
+          });
         defer server.dispose();
         server.run(args.contains("--once"));
         requestedDeployment = server.nextDeployment;
@@ -264,9 +271,11 @@ class RobotHost {
         deployment.controller,
         deployment.binding,
         deployment.targetError,
-        deployment.baud,
-        deployment.linkLossTimeoutNs,
-        deployment.clockSyncBoundNs);
+        {
+          baud: deployment.baud,
+          linkLossTimeoutNs: deployment.linkLossTimeoutNs,
+          clockSyncBoundNs: deployment.clockSyncBoundNs
+        });
     }
     else if (inMemory) {
       runtime = RobotRuntime.create(blueprint);

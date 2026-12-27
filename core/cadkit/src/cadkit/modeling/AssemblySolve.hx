@@ -152,13 +152,13 @@ class AssemblySolve {
       levenberg:Bool,
       witness:(KinematicState, Float) -> Null<KinematicState>):AssemblySolveOutcome {
     final solution = LevenbergMarquardt.solve(problem,
-      seed,
-      settings.maxIterations,
-      settings.initialDamping,
-      settings.rankTolerance,
-      scale,
-      null,
-      levenberg);
+      seed, {
+        maxIterations: settings.maxIterations,
+        initialDamping: settings.initialDamping,
+        rankTolerance: settings.rankTolerance,
+        translationScale: scale,
+        levenberg: levenberg
+      });
     var report = AssemblyClosureDiagnosis.diagnose(problem, solution.state, scale);
     var degenerate = false;
     if (solution.converged() && report.rank < report.variables && report.dependencyGroups.length > 0) {
@@ -166,13 +166,13 @@ class AssemblySolve {
         final nearby = witness(solution.state, sign);
         if (nearby == null) break;
         final generic = LevenbergMarquardt.solve(problem,
-          nearby,
-          settings.maxIterations,
-          settings.initialDamping,
-          settings.rankTolerance,
-          scale,
-          null,
-          levenberg);
+          nearby, {
+            maxIterations: settings.maxIterations,
+            initialDamping: settings.initialDamping,
+            rankTolerance: settings.rankTolerance,
+            translationScale: scale,
+            levenberg: levenberg
+          });
         if (!generic.converged()) continue;
         final genericReport = AssemblyClosureDiagnosis.diagnose(problem, generic.state, scale);
         if (genericReport.rank > report.rank) {

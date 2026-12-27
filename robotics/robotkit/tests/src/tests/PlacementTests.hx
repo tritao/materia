@@ -80,21 +80,20 @@ class PlacementTests {
 
   static function testWallSplitIntoReachablePatches():Void {
     final scenario = buildWallScenario();
-    final plan = WorkPatchPlanner.plan(scenario.design,
-      scenario.map_T_surface,
-      scenario.manipulator,
-      0.2,
-      0.08,
-      0.0,
-      0.02,
-      0.05,
-      0.0,
-      0.46,
-      0.5,
-      scenario.seed,
-      2,
-      1,
-      0.05);
+    final plan = WorkPatchPlanner.plan(scenario.design, scenario.map_T_surface, scenario.manipulator, scenario.seed, {
+      maxPatchWidth: 0.2,
+      toolWidth: 0.08,
+      overlap: 0.0,
+      standoff: 0.02,
+      feedRate: 0.05,
+      leadInOut: 0.0,
+      standoffDistanceMin: 0.46,
+      standoffDistanceMax: 0.5
+    }, {
+      standoffSteps: 2,
+      lateralSteps: 1,
+      clearance: 0.05
+    });
 
     check(plan.patches.length >= 2, 'A 6m wall splits into at least two patches (got ${plan.patches.length})');
     check(plan.fullyPlanned, "Every patch is fully reachable from its chosen base pose");
@@ -109,18 +108,22 @@ class PlacementTests {
     final withoutObstacle = WorkPatchPlanner.plan(scenario.design,
       scenario.map_T_surface,
       scenario.manipulator,
-      0.2,
-      0.08,
-      0.0,
-      0.02,
-      0.05,
-      0.0,
-      0.46,
-      0.5,
       scenario.seed,
-      2,
-      1,
-      0.02);
+      {
+        maxPatchWidth: 0.2,
+        toolWidth: 0.08,
+        overlap: 0.0,
+        standoff: 0.02,
+        feedRate: 0.05,
+        leadInOut: 0.0,
+        standoffDistanceMin: 0.46,
+        standoffDistanceMax: 0.5
+      },
+      {
+        standoffSteps: 2,
+        lateralSteps: 1,
+        clearance: 0.02
+      });
     final originalPose = withoutObstacle.patches[0].basePose;
 
     final obstacles = obstacle(Transform3.from(Vec3(originalPose.x, originalPose.y, 0), Quat.identity()),
@@ -128,27 +131,28 @@ class PlacementTests {
     final withObstacle = WorkPatchPlanner.plan(scenario.design,
       scenario.map_T_surface,
       scenario.manipulator,
-      0.2,
-      0.08,
-      0.0,
-      0.02,
-      0.05,
-      0.0,
-      0.46,
-      0.5,
       scenario.seed,
-      2,
-      1,
-      0.02,
-      obstacles,
-      1e-4,
-      1e-3,
-      null,
-      null,
-      0,
-      null,
-      0.005,
-      () -> NativeCollisionWorld());
+      {
+        maxPatchWidth: 0.2,
+        toolWidth: 0.08,
+        overlap: 0.0,
+        standoff: 0.02,
+        feedRate: 0.05,
+        leadInOut: 0.0,
+        standoffDistanceMin: 0.46,
+        standoffDistanceMax: 0.5
+      },
+      {
+        standoffSteps: 2,
+        lateralSteps: 1,
+        clearance: 0.02,
+        obstacles: obstacles,
+        positionTolerance: 1e-4,
+        orientationTolerance: 1e-3,
+        toolClearance: 0.0,
+        maxToolStep: 0.005,
+        makeWorld: () -> NativeCollisionWorld()
+      });
     final movedPose = withObstacle.patches[0].basePose;
 
     final moved = Math.abs(movedPose.x - originalPose.x) > 1e-6 || Math.abs(movedPose.y - originalPose.y) > 1e-6;
@@ -213,15 +217,13 @@ class PlacementTests {
         ToolpathPoint(manipulator.tcpPose([-1.0]), 0.05, true),
         ToolpathPoint(manipulator.tcpPose([1.0]), 0.05, true)
       ]);
-    final result = ReachabilityChecker.check(manipulator,
-      path,
-      Transform3.identity(),
-      [-1.0],
-      1e-4,
-      1e-3,
-      100,
-      0.02,
-      checker);
+    final result = ReachabilityChecker.check(manipulator, path, Transform3.identity(), [-1.0], {
+      positionTolerance: 1e-4,
+      orientationTolerance: 1e-3,
+      maxIterations: 100,
+      damping: 0.02,
+      toolClearance: checker
+    });
     check(result.firstFailureIndex == 1, "Reachability rejects a collision along the joint segment");
   }
 
@@ -234,11 +236,29 @@ class PlacementTests {
     final shape = ToolGeometry.box(Vec3(0.05, 0.05, 0.05));
     final obstacles = obstacle(Transform3.identity(), Vec3(10.0, 10.0, 10.0));
     var worlds = 0;
-    final plan = WorkPatchPlanner.plan(small, scenario.map_T_surface, scenario.manipulator, 0.2, 0.08, 0.0, 0.02, 0.05,
-      0.0, 0.46, 0.5, scenario.seed, 1, 1, 0.02, null, 1e-4, 1e-3, shape, obstacles, 0, null, 0.005, () -> {
+    final plan = WorkPatchPlanner.plan(small, scenario.map_T_surface, scenario.manipulator, scenario.seed, {
+      maxPatchWidth: 0.2,
+      toolWidth: 0.08,
+      overlap: 0.0,
+      standoff: 0.02,
+      feedRate: 0.05,
+      leadInOut: 0.0,
+      standoffDistanceMin: 0.46,
+      standoffDistanceMax: 0.5
+    }, {standoffSteps: 1,
+      lateralSteps: 1,
+      clearance: 0.02,
+      positionTolerance: 1e-4,
+      orientationTolerance: 1e-3,
+      toolCollision: shape,
+      toolObstacles: obstacles,
+      toolClearance: 0.0,
+      maxToolStep: 0.005,
+      makeWorld: () -> {
         worlds++;
         return NativeCollisionWorld();
-      });
+      }
+    });
     check(!plan.fullyPlanned, "Work patch planner rejects a path blocked by a 3D tool obstacle");
     check(worlds == 1, "Work patch planner builds one collision world for its one candidate");
   }
@@ -254,28 +274,23 @@ class PlacementTests {
         ToolpathPoint(manipulator.tcpPose([0.1]), 0.05, true),
         ToolpathPoint(manipulator.tcpPose([0.2]), 0.05, true)
       ]);
-    final result = ReachabilityChecker.check(manipulator,
-      path,
-      Transform3.identity(),
-      [-0.1],
-      1e-4,
-      1e-3,
-      100,
-      0.02,
-      checker);
+    final result = ReachabilityChecker.check(manipulator, path, Transform3.identity(), [-0.1], {
+      positionTolerance: 1e-4,
+      orientationTolerance: 1e-3,
+      maxIterations: 100,
+      damping: 0.02,
+      toolClearance: checker
+    });
     check(result.fullyReachable(), "Seed approach does not count against the first process point");
-    final approach = ReachabilityChecker.check(manipulator,
-      path,
-      Transform3.identity(),
-      [-0.1],
-      1e-4,
-      1e-3,
-      100,
-      0.02,
-      checker,
-      null,
-      0.005,
-      true);
+    final approach = ReachabilityChecker.check(manipulator, path, Transform3.identity(), [-0.1], {
+      positionTolerance: 1e-4,
+      orientationTolerance: 1e-3,
+      maxIterations: 100,
+      damping: 0.02,
+      toolClearance: checker,
+      maxToolStep: 0.005,
+      checkApproach: true
+    });
     check(approach.firstFailureIndex == 0, "Explicit approach checking catches the seed obstacle");
   }
 
@@ -290,15 +305,13 @@ class PlacementTests {
         ToolpathPoint(manipulator.tcpPose([-0.01]), 0.05, true),
         ToolpathPoint(manipulator.tcpPose([0.01]), 0.05, true)
       ]);
-    final result = ReachabilityChecker.check(manipulator,
-      path,
-      Transform3.identity(),
-      [-0.01],
-      1e-4,
-      1e-3,
-      100,
-      0.02,
-      checker);
+    final result = ReachabilityChecker.check(manipulator, path, Transform3.identity(), [-0.01], {
+      positionTolerance: 1e-4,
+      orientationTolerance: 1e-3,
+      maxIterations: 100,
+      damping: 0.02,
+      toolClearance: checker
+    });
     check(result.firstFailureIndex == 1, "Five millimetre obstacle between process points is detected");
   }
 

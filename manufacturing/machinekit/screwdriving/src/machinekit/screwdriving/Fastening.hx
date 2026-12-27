@@ -23,29 +23,59 @@ typedef FasteningFace = {
   var faceName:String;
 }
 
+/** Participating assembly faces for one seated fastening. */
+typedef FasteningFaces = {
+  screw:FasteningFace,
+  clamped:FasteningFace,
+  threaded:FasteningFace
+}
+
+/** Seated thread geometry and engagement values, in assembly millimetres. */
+typedef FasteningEngagement = {
+  frame:Plane,
+  tip:Vector,
+  length:Float,
+  minimumLength:Float,
+  thread:ThreadSpec
+}
+
+/** Catalog guidance and optional joint-qualified tightening limits for `Fastening`. */
+typedef FasteningQualification = {
+  tightening:TighteningTableRow,
+  ?angleWindow:TighteningAngleWindow,
+  ?torqueTarget:TighteningTorqueTarget
+}
+
 /** Derived seated connection. Frames and lengths are in assembly millimetres. */
 class Fastening {
+  public final screw:FasteningFace;
+  public final clamped:FasteningFace;
+  public final threaded:FasteningFace;
+  public final frame:Plane;
   /** Actual solid tip in the source assembly's millimetres, rebuilt with the seat connection. */
   public final tip:Vector;
+  public final engagementLength:Float;
+  public final minimumEngagement:Float;
+  public final thread:ThreadSpec;
   /** Catalog guidance only; never supplies the execution target implicitly. */
   public final tightening:TighteningTableRow;
   public final torqueTarget:Null<TighteningTorqueTarget>;
   public final angleWindow:Null<TighteningAngleWindow>;
 
-  public function new(public final screw:FasteningFace,
-      public final clamped:FasteningFace,
-      public final threaded:FasteningFace,
-      public final frame:Plane,
-      tip:Vector,
-      public final engagementLength:Float,
-      public final minimumEngagement:Float,
-      public final thread:ThreadSpec,
-      tightening:TighteningTableRow,
-      angleWindow:Null<TighteningAngleWindow>,
-      ?torqueTarget:TighteningTorqueTarget) {
-    this.tip = tip;
-    this.tightening = tightening;
-    this.torqueTarget = copyTorqueTarget(torqueTarget);
+  public function new(faces:FasteningFaces,
+      engagement:FasteningEngagement,
+      qualification:FasteningQualification) {
+    this.screw = faces.screw;
+    this.clamped = faces.clamped;
+    this.threaded = faces.threaded;
+    this.frame = engagement.frame;
+    this.tip = engagement.tip;
+    this.engagementLength = engagement.length;
+    this.minimumEngagement = engagement.minimumLength;
+    this.thread = engagement.thread;
+    this.tightening = qualification.tightening;
+    this.torqueTarget = copyTorqueTarget(qualification.torqueTarget);
+    final angleWindow = qualification.angleWindow;
     this.angleWindow = angleWindow == null ? null : {minimum: angleWindow.minimum, maximum: angleWindow.maximum};
   }
 

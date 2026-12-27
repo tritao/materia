@@ -42,7 +42,7 @@ class PathMergeBudgetChecks {
     final timed = timing.time(curve,
       PathTimingLimits(binding.compiler.maxVelocity, binding.compiler.maxAcceleration, [0.01]));
     try {
-      final pending = PendingMotion(0, q0, q1, timed.trajectory, [], path, curve.s);
+      final pending = PendingMotion(0, q0, q1, timed.trajectory, [], path, {distances: curve.s});
       pending.geometryCurve = curve;
       final ids = [for (joint in solver.blueprint.model.joints) joint.id];
       final projection = CouplingProjection.of([for (c in solver.blueprint.model.couplings) {

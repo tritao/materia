@@ -59,11 +59,13 @@ struct PathSourceBlock {
       PathTimeStage(s.get_start_ns(),
         s.get_duration_ns(),
         s.get_start_s(),
-        s.get_speed(),
-        s.get_acceleration(),
-        s.get_jerk(),
-        s.get_snap(),
-        s.get_crackle());
+        {
+          speed: s.get_speed(),
+          acceleration: s.get_acceleration(),
+          jerk: s.get_jerk(),
+          snap: s.get_snap(),
+          crackle: s.get_crackle()
+        });
     }];
   }
 

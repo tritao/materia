@@ -43,9 +43,9 @@ class KinematicCellTests {
       cell.attach("driver", "driver-dock", Transform3.identity(), Transform3.identity(), 0.0001, 0.001);
       final lock = SimulatedChangerLock("gripper", "planning-cell");
       final gripper = ToolRuntime(Tool("gripper", "Gripper", Transform3.identity()), null, null, null, null, null,
-        lock, "gripper");
+        {lock: lock, toolId: "gripper"});
       final driver = ToolRuntime(Tool("driver", "Driver", Transform3.identity()), null, null, null, null, null,
-        lock, "driver");
+        {lock: lock, toolId: "driver"});
       final selected = ToolRuntimeSelection();
       selected.select(gripper, Int64.ofInt(0), "planning-cell");
       final transaction = ToolChangeTransaction(selected, [gripper, driver], Int64.ofInt(100000000));

@@ -75,10 +75,11 @@ class AssemblyMateDrag {
       offset,
       snapshot.bodyPose(body).compose(offset),
       setup.settings.positionTolerance,
-      setup.settings.angularTolerance,
-      FrameTask.ALL_AXES,
-      FrameOrientation.Free,
-      occurrence);
+      setup.settings.angularTolerance, {
+        positionAxes: FrameTask.ALL_AXES,
+        orientation: FrameOrientation.Free,
+        name: occurrence
+      });
     // A wish, not a constraint: the pull's rows are the distance (length unit), the mates' are divided by their
     // tolerance (a micrometre), so the weighted optimum bends a mate by about a tolerance-squared share of the
     // distance in any unit, and the projection that follows removes even that.
@@ -104,21 +105,23 @@ class AssemblyMateDrag {
     task.setTarget(Transform3.fromTranslation(target.x, target.y, target.z));
     final settings = setup.settings;
     final pulled = LevenbergMarquardt.solve(pull,
-      preview,
-      maxIterations,
-      settings.initialDamping,
-      settings.rankTolerance,
-      setup.scale,
-      workspace,
-      true);
+      preview, {
+        maxIterations: maxIterations,
+        initialDamping: settings.initialDamping,
+        rankTolerance: settings.rankTolerance,
+        translationScale: setup.scale,
+        workspace: workspace,
+        levenberg: true
+      });
     final held = LevenbergMarquardt.solve(setup.problem,
-      pulled.state,
-      maxIterations,
-      settings.initialDamping,
-      settings.rankTolerance,
-      setup.scale,
-      workspace,
-      true);
+      pulled.state, {
+        maxIterations: maxIterations,
+        initialDamping: settings.initialDamping,
+        rankTolerance: settings.rankTolerance,
+        translationScale: setup.scale,
+        workspace: workspace,
+        levenberg: true
+      });
     if (held.converged()) {
       preview = held.state.copy();
       snapshot.evaluate(preview);

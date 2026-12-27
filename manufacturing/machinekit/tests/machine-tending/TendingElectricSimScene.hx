@@ -163,14 +163,15 @@ class TendingElectricSimScene {
       switches: definition.switches
     };
     tool = AssemblySimulationBridge.toRobotModel(definition,
-      physical, null, null, id -> {
+      physical, null, {massOf: id -> {
         final occurrence = [for (o in definition.occurrences) if (o.id == id) o][0];
         final part = [for (p in physical.parts) if (p.id == occurrence.definition) p][0];
         if (id.endsWith("pgc-140-50")) return 1.0;
         // Explicit simulation mass estimates; imported reference visuals declare zero mass.
         return part.volume * (if (id.contains("finger")
           || id == "adapter") 2700 else if (id.contains("jaw-")) 7800 else 1100) * 1e-9;
-      });
+      }
+    });
     for (link in tool.model.links) {
       for (shape in link.collisionShapes) {
         if (inflation.exists(shape.name))

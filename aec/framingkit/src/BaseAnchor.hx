@@ -7,6 +7,15 @@ import framingkit.FramingMachining.MemberSchedule;
 import framingkit.ResolvedFraming.ResolvedWallFraming;
 import std.text.StringBuilder;
 
+private typedef AnchorProbe = {
+  final id:String;
+  final track:String;
+  final x:Float;
+  final y:Float;
+  final gauge:Float;
+  final mode:String;
+}
+
 /** World X/Y at the wall datum. Both mating bores originate on this plane. */
 struct BaseAnchor {
   public final id:String;
@@ -179,7 +188,14 @@ struct BaseAnchor {
             final y = wall.vertical ? wall.bottom() + along : wall.y + cross;
             if (reserved.exists(a -> a.run.storey.id == level.id && Math.abs(x - a.x) < 35 && Math.abs(y - a.y) < 35))
               continue;
-            final support = locate(result, run, id, m.component.id, x, y, system.thickness, mode, drills);
+            final support = locate(result, run, {
+              id: id,
+              track: m.component.id,
+              x: x,
+              y: y,
+              gauge: system.thickness,
+              mode: mode
+            }, drills);
             if (support == null) continue;
             drills.push({
               entry: entry,
@@ -202,8 +218,14 @@ struct BaseAnchor {
     return Ok();
   }
 
-  static function locate(result:ResolvedFraming, run:ResolvedWallFraming, id:String, track:String, x:Float, y:Float,
-      gauge:Float, mode:String, drills:Array<{entry:MemberSchedule, op:MachiningOperation}>):Null<BaseAnchor> {
+  static function locate(result:ResolvedFraming, run:ResolvedWallFraming, probe:AnchorProbe,
+      drills:Array<{entry:MemberSchedule, op:MachiningOperation}>):Null<BaseAnchor> {
+    final id = probe.id;
+    final track = probe.track;
+    final x = probe.x;
+    final y = probe.y;
+    final gauge = probe.gauge;
+    final mode = probe.mode;
     if (mode == "strip" || mode == "raft") {
       final support = result.foundationSupport;
       if (support == null || support.mode != mode || support.level != run.storey.id

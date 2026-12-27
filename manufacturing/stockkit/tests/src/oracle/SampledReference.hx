@@ -384,7 +384,7 @@ private class Section {
           case Line(r0, z0, r1, z1, _):
             capsule(mirror * r0, z0, mirror * r1, z1, d, rho, spans);
           case Arc(cr, cz, r0, z0, r1, z1, _):
-            annularSector(mirror * cr, cz, mirror * r0, z0, mirror * r1, z1, d, rho, spans);
+            annularSector({cr: mirror * cr, cz: cz, r0: mirror * r0, z0: z0, r1: mirror * r1, z1: z1}, d, rho, spans);
         }
       }
     }
@@ -438,7 +438,7 @@ private class Section {
           // The profile allows a rounding-sized dip in height; order the ends.
           widest = Math.max(widest, z0 <= z1 ? grownLine(r0, z0, r1, z1, h, rho) : grownLine(r1, z1, r0, z0, h, rho));
         case Arc(cr, cz, r0, z0, r1, z1, _):
-          widest = Math.max(widest, grownArc(ArcGeometry.of(cr, cz, r0, z0, r1, z1), cr, r0, z0, r1, z1, h, rho));
+          widest = Math.max(widest, grownArc({cr: cr, cz: cz, r0: r0, z0: z0, r1: r1, z1: z1}, h, rho));
       }
     }
     return widest;
@@ -470,17 +470,17 @@ private class Section {
     an end disc's, or a crossing of the line with one of those circles at an
     angle in range.
    **/
-  static function grownArc(arc:ArcGeometry,
-      cr:Float, r0:Float, z0:Float, r1:Float, z1:Float, h:Float, rho:Float):Float {
+  static function grownArc(segment:ProfileArc, h:Float, rho:Float):Float {
+    final arc = ArcGeometry.of(segment.cr, segment.cz, segment.r0, segment.z0, segment.r1, segment.z1);
     var widest = -1.0;
-    if (Math.abs(z0 - h) <= rho) widest = Math.max(widest, r0 + lift(rho, z0 - h));
-    if (Math.abs(z1 - h) <= rho) widest = Math.max(widest, r1 + lift(rho, z1 - h));
+    if (Math.abs(segment.z0 - h) <= rho) widest = Math.max(widest, segment.r0 + lift(rho, segment.z0 - h));
+    if (Math.abs(segment.z1 - h) <= rho) widest = Math.max(widest, segment.r1 + lift(rho, segment.z1 - h));
     final dz = h - arc.cz;
     for (circle in [arc.radius + rho, arc.radius - rho]) {
       if (circle <= 0 || Math.abs(dz) > circle) continue;
       final dr = Math.sqrt(circle * circle - dz * dz);
       for (side in [dr, -dr]) {
-        if (arc.covers(Math.atan2(dz, side))) widest = Math.max(widest, cr + side);
+        if (arc.covers(Math.atan2(dz, side))) widest = Math.max(widest, segment.cr + side);
       }
     }
     return widest;
@@ -507,15 +507,13 @@ private class Section {
   }
 
   /** The rho-neighbourhood of a minor arc, on the line r = d. */
-  static function annularSector(cr:Float,
-      cz:Float,
-      r0:Float,
-      z0:Float,
-      r1:Float,
-      z1:Float,
-      d:Float,
-      rho:Float,
-      spans:Array<Span>):Void {
+  static function annularSector(segment:ProfileArc, d:Float, rho:Float, spans:Array<Span>):Void {
+    final cr = segment.cr;
+    final cz = segment.cz;
+    final r0 = segment.r0;
+    final z0 = segment.z0;
+    final r1 = segment.r1;
+    final z1 = segment.z1;
     disk(r0, z0, rho, d, spans);
     disk(r1, z1, rho, d, spans);
     final radius = Math.sqrt((r0 - cr) * (r0 - cr) + (z0 - cz) * (z0 - cz));
@@ -555,6 +553,15 @@ private class Section {
     final h = Math.sqrt(rho * rho - dr * dr);
     spans.push({lo: cz - h, hi: cz + h});
   }
+}
+
+private typedef ProfileArc = {
+  cr:Float,
+  cz:Float,
+  r0:Float,
+  z0:Float,
+  r1:Float,
+  z1:Float
 }
 
 /** Heights z where `offset + slope * z` lies in [min, max], narrowed in place. */

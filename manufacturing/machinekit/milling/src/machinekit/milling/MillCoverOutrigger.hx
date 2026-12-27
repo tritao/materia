@@ -41,17 +41,13 @@ class MillCoverOutrigger extends MachineComponent {
       BoltedFace.frameOf({x: 0, y: 0, z: 51}, {x: side, y: 0, z: 0}, {x: 0, y: 1, z: 0}),
       [{x: 0, y: 0}],
       6.6,
-      14,
-      "M6",
-      null,
-      false),
+      14, {size: "M6", drawn: false}),
     BoltedFace.drilledToSuit("wall",
       BoltedFace.frameOf({x: side * 185, y: ySide * 12, z: 72}, {x: 0, y: -ySide, z: 0}, {x: 1, y: 0, z: 0}),
       20,
       16,
       12,
-      24,
-      Steel)
+      24, {material: Steel})
   ];
   override public function machinable():Bool return true;
   override public function hasGeometry():Bool return true;

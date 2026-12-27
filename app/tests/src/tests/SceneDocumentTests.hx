@@ -222,9 +222,12 @@ class SceneDocumentTests {
       controller.resolve("discard");
       near(session.scene.info("box").localTransform().element(12), 1.25, "Open loads chosen scene");
       check(!controller.blocked() && !session.scene.document.isDirty, "Open resets workflow and dirty state");
-      std.fs.Files.writeText(codeOwned, SceneCodec.encode(session.scene, null, null, {
-        version: 2, reference: "missing-project.py", overrides: [], removed: [], instances: []
-      }, [])).unwrap();
+      std.fs.Files.writeText(codeOwned, SceneCodec.encode(session.scene, null, {
+        project: {
+          version: 2, reference: "missing-project.py", overrides: [], removed: [], instances: []
+        },
+        authoredObjects: []
+      })).unwrap();
       chosen = codeOwned;
       final beforeTrust = session.scene;
       controller.requestOpen();
@@ -262,7 +265,8 @@ class SceneDocumentTests {
         if (drag != null && Present.of(drag).cancel()) cancelCount++;
         drag = null;
       });
-      drag = PerspectiveSceneDrag.begin(session.scene, camera, "box", 400, 300, 800, 600, false, 0.2);
+      drag = PerspectiveSceneDrag.begin(session.scene, camera, "box", {x: 400, y: 300, width: 800, height: 600}, false,
+        0.2);
       check(drag != null, "document-boundary perspective drag begins");
       check(Present.of(drag).update(camera, 500, 300, 800, 600), "document-boundary drag previews movement");
       final movedX = session.scene.info("box").localTransform().element(12);
@@ -285,7 +289,9 @@ class SceneDocumentTests {
       edit(session, -2.5);
       camera.frame(-2.5, 0.0, 0.0, 1.6, 1.2, 0.05, 4.0 / 3.0);
       function beginDirtyDrag():Void {
-        drag = PerspectiveSceneDrag.begin(session.scene, camera, "box", 400, 300, 800, 600, false, 0.2);
+        drag = PerspectiveSceneDrag.begin(session.scene, camera, "box", {x: 400, y: 300, width: 800, height: 600},
+          false,
+          0.2);
         check(drag != null && Present.of(drag).update(camera, 500, 300, 800, 600),
           "dirty perspective drag previews movement");
       }

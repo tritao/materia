@@ -263,10 +263,7 @@ class DriveTransmission {
           }
           final derived = machinekit.transmission.BeltStretch.reduction(belt,
             paths[0],
-            leader,
-            follower,
-            driver,
-            driven,
+            {leader: leader, follower: follower, driver: driver, driven: driven},
             mechanical,
             relation,
             context);

@@ -114,12 +114,13 @@ struct PaperSheetCanvas implements Stateful<PaperSheetCanvasState> {
       canvas.clip(Rect(0, 0, w, h));
       canvas.fillRect(Rect(0, 0, w, h), tokens.surfaceSunken);
       canvas.fillRect(Rect(f.x(0), f.y(0), page.width * s, page.height * s), Color.rgba(1, 1, 1));
-      SheetRenderer.drawMarks(canvas, fonts, surface, page.marks, f.x(0), f.y(0), s, page.markStyles);
+      SheetRenderer.drawMarks(canvas, fonts, surface, page.marks, {left: f.x(0), top: f.y(0), scale: s},
+        page.markStyles);
       for (v in page.views) {
         final active = state.drag == v;
         final x = f.x(v.x + (active ? state.dx : 0.0));
         final y = f.y(-v.y - (active ? state.dy : 0.0));
-        SheetRenderer.drawMarks(canvas, fonts, surface, v.marks, x, y, s, v.markStyles);
+        SheetRenderer.drawMarks(canvas, fonts, surface, v.marks, {left: x, top: y, scale: s}, v.markStyles);
         if (active || config.selectedViewportId == v.id)
           canvas.drawRectBorder(Rect(x, y, v.width * s, v.height * s), 1.5, tokens.accent);
       }
@@ -153,16 +154,26 @@ struct PaperSheetCanvas implements Stateful<PaperSheetCanvasState> {
         if (reticle.label != "") {
           final lw = Math.max(32.0, reticle.label.codePointCount() * 6.4 + 10.0);
           canvas.fillRect(Rect(rx + 10.0, ry - 18.0, lw, 16.0), Color.rgba(0.10, 0.14, 0.20, 0.90));
-          surface.label(canvas, fonts, reticle.label, rx + 10.0 + lw * 0.5, ry - 10.0, lw,
-            Color.rgba(0.95, 0.98, 1.0, 1.0), 10.5);
+          surface.label(canvas, fonts, reticle.label, {
+            cx: rx + 10.0 + lw * 0.5,
+            cy: ry - 10.0,
+            max: lw,
+            color: Color.rgba(0.95, 0.98, 1.0, 1.0),
+            size: 10.5
+          });
         }
       }
       canvas.restore();
       final issue = config.footerMessage != "" ? config.footerMessage : page.problem();
       final isError = config.footerMessage != "" ? config.footerIsError : issue != "";
       final footerText = issue != "" ? issue : config.defaultHint;
-      surface.label(canvas, fonts, footerText, w * 0.5, h + footerPx * 0.5, w - 12.0,
-        isError ? tokens.danger : tokens.textSecondary, 11.5);
+      surface.label(canvas, fonts, footerText, {
+        cx: w * 0.5,
+        cy: h + footerPx * 0.5,
+        max: w - 12.0,
+        color: isError ? tokens.danger : tokens.textSecondary,
+        size: 11.5
+      });
     });
 
     node.on(UiEventKind.Scroll, event -> {

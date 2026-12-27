@@ -89,6 +89,17 @@ typedef TendingStopObservation = {
   var virtualMachiningStopped:Bool;
 }
 
+/** Fixture scene, initial placement and physics backend options for `TendingElectricSimCell`. */
+typedef TendingElectricSimCellConfig = {
+  var fixturesScene:SceneArtifactData;
+  var park:Array<Float>;
+  var placement:AssemblyFrame;
+  var load:Array<Float>;
+  var backend:Int;
+  @:optional var initialOpenSide:Null<String>;
+  @:optional var initialDoorOpen:Bool;
+}
+
 /** Shared arm, electric jaws, fixtures and free stock in Materia's physics world. */
 class TendingElectricSimCell implements std.Disposable {
   public final harness:SimulationHarness;
@@ -137,13 +148,14 @@ class TendingElectricSimCell implements std.Disposable {
   var tickCount = 0;
   var releasing:Null<String> = null;
   public function new(public final scene:TendingElectricSimScene,
-      fixturesScene:SceneArtifactData,
-      park:Array<Float>,
-      placement:AssemblyFrame,
-      load:Array<Float>,
-      backend:Int,
-      ?initialOpenSide:String,
-      initialDoorOpen:Bool = false) {
+      config:TendingElectricSimCellConfig) {
+    final fixturesScene = config.fixturesScene;
+    final park = config.park;
+    final placement = config.placement;
+    final load = config.load;
+    final backend = config.backend;
+    final initialOpenSide = config.initialOpenSide;
+    final initialDoorOpen = config.initialDoorOpen ?? false;
     scene.gravity.mount(spatialkit.Transform3(placement.x * 0.001, placement.y * 0.001, placement.z * 0.001,
       placement.qx, placement.qy, placement.qz,
       placement.qw));
@@ -276,11 +288,13 @@ class TendingElectricSimCell implements std.Disposable {
         0,
         leader,
         scene.jawLinks.get(side) ?? throw Exception('Missing jaw link $side'),
-        scene.jawTarget(side, 25),
-        scene.jawTarget(side, 0),
-        70,
-        0.005,
-        scene.jawTarget(side, side == initialOpenSide ? 25 : 17)));
+        {
+          openPosition: scene.jawTarget(side, 25),
+          graspPosition: scene.jawTarget(side, 0),
+          effort: 70,
+          maxSpeed: 0.005,
+          initialPosition: scene.jawTarget(side, side == initialOpenSide ? 25 : 17)
+        }));
     }
     harness.simulation.setJointPositions(0, q);
     scene.gravity.check(q, scene.armJoints);
@@ -851,15 +865,17 @@ class TendingElectricSimCell implements std.Disposable {
         }
         gap = TendingGraspRegistration.observedGapMm(harness.simulation, object, fixtures.get(expected[0]));
       }
-      action.observe(0.01,
-        Math.max(0, Math.max(travel, stockTravel)),
-        observed.contacts,
-        force,
-        observed.penetrationMm,
-        speed,
-        rest,
-        pointSpeed,
-        gap);
+      action.observe({
+        dt: 0.01,
+        travelMm: Math.max(0, Math.max(travel, stockTravel)),
+        contacts: observed.contacts,
+        forceN: force,
+        penetrationMm: observed.penetrationMm,
+        speedMmPerSecond: speed,
+        atRest: rest,
+        totalPointSpeedMmPerSecond: pointSpeed,
+        observedGapMm: gap
+      });
       if (action.stopped) {
         observations.push(CanonicalJson.toJsonValue({
           caseReference: profile.caseReference,
@@ -1100,22 +1116,24 @@ class TendingElectricSimCell implements std.Disposable {
     for (object in stock) {
       if (object.overlapsVolume(stockField, [0.025, 0.025, 0.0125])) present = true;
     }
-    final output = plc.update(cnckit.controller.RobotInterfaceInput(request == 1,
-      request == 2,
-      request == 3,
-      request == 4,
-      request == 5,
-      zone.clear(held),
-      false,
-      at("mill/doorSlider", doorOpenFrame),
-      at("mill/doorSlider", doorClosedFrame),
-      at("mill/mill/vise/movingJaw", viseClosedFrame),
-      at("mill/mill/vise/movingJaw", viseOpenFrame),
-      present,
-      !running,
-      !running,
-      completePulse,
-      false),
+    final output = plc.update(cnckit.controller.RobotInterfaceInput({
+      requestDoorOpen: request == 1,
+      requestDoorClose: request == 2,
+      requestClamp: request == 3,
+      requestUnclamp: request == 4,
+      cycleStart: request == 5,
+      clear: zone.clear(held),
+      faultReset: false,
+      doorOpen: at("mill/doorSlider", doorOpenFrame),
+      doorClosed: at("mill/doorSlider", doorClosedFrame),
+      clamped: at("mill/mill/vise/movingJaw", viseClosedFrame),
+      unclamped: at("mill/mill/vise/movingJaw", viseOpenFrame),
+      partPresent: present,
+      spindleStopped: !running,
+      axesAtLoad: !running,
+      cycleComplete: completePulse,
+      toolChangeRequired: false
+    }),
       0.01);
     plcAlarm = output.alarm;
     lastOutput = output;

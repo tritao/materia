@@ -97,23 +97,57 @@ struct DrawingRevision {
   public final description:String;
 }
 
+/** Model-space bounds in millimetres (Y up) for a `Viewport`. */
+typedef ViewportBounds = {
+  left:Float,
+  bottom:Float,
+  right:Float,
+  top:Float
+}
+
+/** Optional extra margins, pre-laid paper content, caption inset, and transform for a `Viewport`. */
+typedef ViewportOptions = {
+  ?extraRight:Float,
+  ?extraBottom:Float,
+  ?content:PaperContent,
+  ?captionInset:(Float) -> Float,
+  ?transform:ViewportTransform
+}
+
+/** Optional title block, authorship details, revision, and custom paper size for a `Sheet`. */
+typedef SheetOptions = {
+  ?block:TitleBlock,
+  ?details:SheetDetails,
+  ?revision:DrawingRevision,
+  ?customSize:{w:Int, h:Int}
+}
+
 class Viewport {
   public final width:Float;
   public final height:Float;
   public final transform:Null<ViewportTransform>;
   public final marks:Array<Mark> = [];
   public final markStyles:Map<Int, MarkStyle> = [];
+  final left:Float;
+  final top:Float;
 
   /** Paper content has no model scale, dimension margins or drawing caption unless `transform` is supplied. */
   public static function paper(id:String, x:Float, y:Float, content:PaperContent,
       ?transform:ViewportTransform):Viewport
-    return Viewport(id, "", x, y, 1, 0, 0, 0, 0, content:, transform:);
+    return Viewport(id, "", x, y, 1, {left: 0, bottom: 0, right: 0, top: 0}, {content: content, transform: transform});
 
   /** Bounds are in model millimetres with Y up. Keep annotations in paper units. */
   public function new(public final id:String, title:String, public final x:Float, public final y:Float,
-      public final scale:Int,
-      final left:Float, bottom:Float, right:Float, final top:Float, extraRight:Float = 0, extraBottom:Float = 0,
-      ?content:PaperContent, ?captionInset:(Float) -> Float, ?transform:ViewportTransform) {
+      public final scale:Int, bounds:ViewportBounds, ?options:ViewportOptions) {
+    left = bounds.left;
+    final bottom = bounds.bottom;
+    final right = bounds.right;
+    top = bounds.top;
+    final extraRight = options?.extraRight ?? 0.0;
+    final extraBottom = options?.extraBottom ?? 0.0;
+    final content = options?.content;
+    final captionInset = options?.captionInset;
+    final transform = options?.transform;
     final defaultFactor = scale > 0 ? 1.0 / scale : 1.0;
     this.transform = content == null
       ? (transform ?? ViewportTransform(defaultFactor, left, top, 6.0, 4.0))
@@ -196,7 +230,11 @@ class Sheet {
   }
 
   public function new(public final id:String, project:String, title:String, number:String, format:String, portrait:Bool,
-      ?block:TitleBlock, ?details:SheetDetails, ?revision:DrawingRevision, ?customSize:{w:Int, h:Int}) {
+      ?options:SheetOptions) {
+    final block = options?.block;
+    final details = options?.details;
+    final revision = options?.revision;
+    final customSize = options?.customSize;
     final paper = if (customSize != null) {
       if (customSize.w <= 0
         || customSize.h <= 0) {

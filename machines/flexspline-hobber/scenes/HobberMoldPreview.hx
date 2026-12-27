@@ -70,13 +70,15 @@ class HobberMoldPreview {
     final cwd = std.fs.Files.workingDirectory().toString();
     final root = std.fs.Files.metadata(cwd + "/manufacturing/machinekit").isOk()
       ? cwd + "/machines/flexspline-hobber" : cwd;
-    CastingShopExport.write(document,
-      HobberMoldSetup.options(document.input),
-      foundation,
-      casting.rawValue,
-      "hobber-" + casting.rawValue + "-process-review",
-      root,
-      HobberMoldReview.run,
-      p -> HobberMoldReview.liftingReview(p.document, p.handling));
+    CastingShopExport.writePackage({
+      document: document,
+      options: HobberMoldSetup.options(document.input),
+      foundation: foundation,
+      stem: casting.rawValue,
+      processId: "hobber-" + casting.rawValue + "-process-review",
+      root: root,
+      extraChecks: HobberMoldReview.run,
+      sourceReview: p -> HobberMoldReview.liftingReview(p.document, p.handling)
+    });
   }
 }

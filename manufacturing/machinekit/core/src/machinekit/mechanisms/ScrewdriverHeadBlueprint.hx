@@ -18,6 +18,7 @@ import std.units.Mass;
 import std.units.Power;
 import std.units.Torque;
 import std.units.Voltage;
+import machinekit.mechanisms.MechanismHelpers.Vec3;
 
 /** Single-source parameter struct for the automated robotic screwdriver head blueprint. */
 struct ScrewdriverHeadParams {
@@ -99,7 +100,8 @@ class ScrewdriverHeadBlueprint {
       case Ok(specs): specs;
       case Err(error): throw Exception('Invalid ScrewdriverHeadParams: $error');
     };
-    return ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
+    return ComponentDescriptor({id: ID, label: LABEL, version: ver, sourceKind: Code}, inputs, [],
+      (resolved, host) -> build(ver, resolved, host),
       (resolved, host) -> describe(resolved, host));
   }
 
@@ -162,11 +164,12 @@ class ScrewdriverHeadBlueprint {
     final features:Array<BlueprintFeature> = [
       MechanismHelpers.boxFeature("mount_block", 64.0, 64.0, mountH, 0.0, 0.0, 0.0),
       MechanismHelpers.boxFeature("slide_guide", 52.0, 20.0, slideH, 0.0, slideY, mountH),
-      MechanismHelpers.cylinderFeature("driver_body", driverD, driverLen, 0.0, spindleY, mountH, 0.0, 0.0, 1.0, 0.0),
-      MechanismHelpers.cylinderFeature("bit_chuck", 22.0, chuckLen, 0.0, spindleY, chuckZ, 0.0, 0.0, 1.0, 0.0),
-      MechanismHelpers.cylinderFeature("nosepiece", noseD, noseLen, 0.0, spindleY, noseZ, 0.0, 0.0, 1.0, 0.0),
-      MechanismHelpers.cylinderFeature("bit_shank", spec.nominalDiameter.toMm(), bitLen, 0.0, spindleY, bitStartZ, 0.0,
-        0.0, 1.0, 0.0)
+      MechanismHelpers.cylinderFeature("driver_body", driverD, driverLen, Vec3(0.0, spindleY, mountH),
+        Vec3(0.0, 0.0, 1.0)),
+      MechanismHelpers.cylinderFeature("bit_chuck", 22.0, chuckLen, Vec3(0.0, spindleY, chuckZ), Vec3(0.0, 0.0, 1.0)),
+      MechanismHelpers.cylinderFeature("nosepiece", noseD, noseLen, Vec3(0.0, spindleY, noseZ), Vec3(0.0, 0.0, 1.0)),
+      MechanismHelpers.cylinderFeature("bit_shank", spec.nominalDiameter.toMm(), bitLen, Vec3(0.0, spindleY, bitStartZ),
+        Vec3(0.0, 0.0, 1.0))
     ];
 
     final peakTorque = ratedTorque * 1.4;
@@ -204,8 +207,10 @@ class ScrewdriverHeadBlueprint {
     ];
 
     final mountBoltFace = BoltedFaceFacet.clamped("mount", mountPose,
-      BoltedFaceFacet.boltCircleHoles(Length.mm(50.0), 4, Angle.deg(45.0)), Length.mm(6.6), Length.mm(12.0), "M6",
-      null, true, false, null, "mount");
+      BoltedFaceFacet.boltCircleHoles(Length.mm(50.0), 4, Angle.deg(45.0)), Length.mm(6.6), Length.mm(12.0), {
+        size: "M6",
+        portName: "mount"
+      });
     final motorFacet = MotorDriveFacet('ec-driver-${params.screwSize}', power, ratedTorque, peakTorque,
       RATED_SPEED, MAX_SPEED, false, "IP40", BUS_VOLTAGE, current, "bit_tip", "mount");
 

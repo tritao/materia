@@ -60,12 +60,11 @@ class HotWirePostTests {
         p(-1, 0.75, 0.46),
         1000,
         100,
-        flavour == MarlinFoam ? 0.001 : 1,
-        null,
-        null,
-        Voltage,
-        50,
-        flavour == MarlinFoam ? MarlinFoamSettings(0.01, 500) : null);
+        flavour == MarlinFoam ? 0.001 : 1, {
+          powerScale: Voltage,
+          grblDwellMillis: 50,
+          marlin: flavour == MarlinFoam ? MarlinFoamSettings(0.01, 500) : null
+        });
       if (flavour != MarlinFoam) settings.setWorkOffset(54, [0.1, 0.2, 0.3, 0.4]);
       final controller = CncController(HotWire, null, null, settings);
       final text = HotWireWriter.write(program, controller, start, options);
@@ -195,7 +194,7 @@ class HotWirePostTests {
     final source = Provenance.cam(0, "facets");
     function post(flavour:HotWireFlavour, ?cvTolerance:Float):Array<Float> {
       final settings = HotWireSettings(flavour, p(-1, -0.75, 0.46), p(-1, 0.75, 0.46), 1000, 100, 1,
-        cvTolerance:);
+        {cvTolerance: cvTolerance});
       final at = [[0.0, 0, 0, 0], [0.1, 0, 0.1, 0], [0.2, 0.01, 0.2, 0.01], [0.3, 0.03, 0.3, 0.03]];
       function line(i:Int, tolerance:Float):ToolpathOp
         return MachineMove(Cut, settings.geometry(at[i], at[i + 1]), 0.01, tolerance, source);
@@ -220,6 +219,6 @@ class HotWirePostTests {
     expect(post(Mach3), [0.0, 0, 0], "a Mach3 without constant velocity stops");
     expect(post(GrblHal), [0.0, 0, 0], "a controller without a bounded corner error stops");
     refuses(() -> HotWireSettings(LinuxCnc, p(-1, -0.75, 0.46), p(-1, 0.75, 0.46), 1000, 100, 1,
-      cvTolerance: 0.0001), "Only Mach3");
+      {cvTolerance: 0.0001}), "Only Mach3");
   }
 }

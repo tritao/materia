@@ -26,21 +26,8 @@ class MillFrameCovers {
     z0: z0,
     z1: z1
   };
-  static function face(x:Float,
-      y:Float,
-      z:Float,
-      nx:Float,
-      ny:Float,
-      nz:Float,
-      ax:Float = 1,
-      ay:Float = 0,
-      az:Float = 0):AssemblyFrame return BoltedFace.frameOf({
-        x: x,
-        y: y,
-        z: z
-      },
-    {x: nx, y: ny, z: nz},
-    {x: ax, y: ay, z: az});
+  static function face(origin:{x:Float, y:Float, z:Float}, normal:{x:Float, y:Float, z:Float},
+      axis:{x:Float, y:Float, z:Float}):AssemblyFrame return BoltedFace.frameOf(origin, normal, axis);
 
   /** Fresh parts: assembling a concept never drills a caller's reusable stage. */
   public static function stage(xy:MillXYStage):MachineAssembly {
@@ -61,13 +48,10 @@ class MillFrameCovers {
       final tabs:MountAttachment = {
         stock: [for (s in [-1, 1]) stock(s < 0 ? -88 : 74, s < 0 ? -74 : 88, -16, 0, -20, 0)],
         bolted: [for (s in [-1, 1]) BoltedFace.clamped('mount$s',
-          face(s * 74, -8, -10, s, 0, 0, 0, 0, 1),
+          face({x: s * 74, y: -8, z: -10}, {x: s, y: 0, z: 0}, {x: 0, y: 0, z: 1}),
           [{x: 0, y: 0}],
           5.5,
-          14,
-          "M5",
-          null,
-          false)],
+          14, {size: "M5", drawn: false})],
         pinned: []
       };
       for (ySide in [-1, 1]) {
@@ -78,7 +62,7 @@ class MillFrameCovers {
       }
       placer.attach(wallId,
         WayCoverMount('MILL-FRAME-X-WALL$side',
-        plan.fullPlateHalf() + 4, plan.plateHigh() + 4, 14, [], [], 0, tabs),
+        plan.fullPlateHalf() + 4, plan.plateHigh() + 4, 14, {attachment: tabs}),
         AxisBuilder.orient(side * WALL_X, l.centreY, l.xRailPlane, [0, 0, 1], [-side, 0, 0]),
         "saddle");
       final cover = WayCover.installOn(result,

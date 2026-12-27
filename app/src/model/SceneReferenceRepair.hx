@@ -13,21 +13,45 @@ import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.ui.CadDocumentSession;
 import std.collections.ReadonlyArray;
 
+/** Specification for an ambiguous topology-reference edit waiting on a user choice. */
+typedef PendingReferenceChoiceSpec = {
+  final id:String;
+  final label:String;
+  final redo:(CadDocumentSession) -> Void;
+  final undo:(CadDocumentSession) -> Void;
+  final featureId:Int;
+  final referenceIndex:Int;
+  final before:TopologyFingerprint;
+  final candidates:ReadonlyArray<TopologyFingerprint>;
+  final message:String;
+}
+
 /**
   An edit that stopped because it made a reference ambiguous (a face it split, an element it repeated), kept so the
   user can say which element the reference means and apply the edit with that choice (plans/TOPOLOGICAL_NAMING.md, TN7).
  */
 class PendingReferenceChoice {
+  public final id:String;
+  public final label:String;
+  public final redo:(CadDocumentSession) -> Void;
+  public final undo:(CadDocumentSession) -> Void;
+  public final featureId:Int;
+  public final referenceIndex:Int;
+  public final before:TopologyFingerprint;
+  public final candidates:ReadonlyArray<TopologyFingerprint>;
+  public final message:String;
 
-  public function new(public final id:String,
-      public final label:String,
-      public final redo:(CadDocumentSession) -> Void,
-      public final undo:(CadDocumentSession) -> Void,
-      public final featureId:Int,
-      public final referenceIndex:Int,
-      public final before:TopologyFingerprint,
-      public final candidates:ReadonlyArray<TopologyFingerprint>,
-      public final message:String) {}
+  public function new(spec:PendingReferenceChoiceSpec) {
+    id = spec.id;
+    label = spec.label;
+    redo = spec.redo;
+    undo = spec.undo;
+    featureId = spec.featureId;
+    referenceIndex = spec.referenceIndex;
+    before = spec.before;
+    candidates = spec.candidates;
+    message = spec.message;
+  }
 }
 
 /** Names topology references, and repairs the ones an edit broke or made ambiguous. */
@@ -296,15 +320,17 @@ class SceneReferenceRepair {
           final lowerWhat = what == "" ? "" : {final next = what.indexAfter(what.startIndex());
           what.slice(what.startIndex(), next).toLowerCase() + what.slice(next);
           };
-          scene.pendingChoice = PendingReferenceChoice(id,
-            label,
-            redo,
-            undo,
-            feature.id.toInt(),
-            index,
-            reference.fingerprintData(),
-            reference.candidates(),
-            '$label makes $lowerWhat match ${reference.candidates().length} elements. Choose the one it means.');
+          scene.pendingChoice = PendingReferenceChoice({
+            id: id,
+            label: label,
+            redo: redo,
+            undo: undo,
+            featureId: feature.id.toInt(),
+            referenceIndex: index,
+            before: reference.fingerprintData(),
+            candidates: reference.candidates(),
+            message: '$label makes $lowerWhat match ${reference.candidates().length} elements. Choose the one it means.'
+          });
           break;
         }
         throw error;

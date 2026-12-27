@@ -155,8 +155,13 @@ class RoofHandles {
         final gable = end.gableId != null;
         canvas.fillRoundedRect(r, 5, gable ? t.accent : t.surfaceRaised);
         canvas.drawRectBorder(r, 1, t.accent);
-        surface.label(canvas, fonts, gable ? "G" : "H", r.x + r.width / 2, r.y + r.height / 2, 24,
-          gable ? t.textOnAccent : t.textPrimary, 13);
+        surface.label(canvas, fonts, gable ? "G" : "H", {
+          cx: r.x + r.width / 2,
+          cy: r.y + r.height / 2,
+          max: 24,
+          color: gable ? t.textOnAccent : t.textPrimary,
+          size: 13
+        });
       }
     }
   }

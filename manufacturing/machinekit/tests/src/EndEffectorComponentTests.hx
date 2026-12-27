@@ -167,7 +167,7 @@ class EndEffectorComponentTests {
       > 0) {
       throw 'Pneumatic gripper assembly interface is incomplete: ${gripperIssues.join(", ")}';
     }
-    final tendingSpec = ParallelGripperSpec(32, 60, 60, 16, false, 40, 6);
+    final tendingSpec = ParallelGripperSpec(32, 60, 60, 16, {fingerDepth: 40, fingerWidth: 6});
     final tendingFinger = ParallelGripperFinger(tendingSpec, -1);
     final tendingFingerRecipe = tendingFinger.componentType();
     final tendingJaw = ParallelGripperJaw(tendingSpec, -1);
@@ -181,7 +181,7 @@ class EndEffectorComponentTests {
       > 1e-9) {
       throw "Tending contact finger dimensions must survive saved part recipes";
     }
-    final supportedGripper = ParallelGripper(ParallelGripperSpec(32, 60, 60, 16, true));
+    final supportedGripper = ParallelGripper(ParallelGripperSpec(32, 60, 60, 16, {supportStep: true}));
     final leftFinger = [for (entry in supportedGripper.components()) if (entry.id == "fingerLeft") entry.component][0];
     final rightFinger =
       [for (entry in supportedGripper.components()) if (entry.id == "fingerRight") entry.component][0];
@@ -218,7 +218,7 @@ class EndEffectorComponentTests {
       throw "The mirrored support steps must extend inward beneath the fingertip plane";
     }
     final gripperBody = ParallelGripperBody(ParallelGripperSpec(32, 50, 60, 12));
-    final customBody = ParallelGripperBody(ParallelGripperSpec(32, 70, 60, 16, false, 46, 6));
+    final customBody = ParallelGripperBody(ParallelGripperSpec(32, 70, 60, 16, {fingerDepth: 46, fingerWidth: 6}));
     final customRecipe = customBody.componentType();
     if (customRecipe == null) throw "Gripper housing needs a saved component recipe";
     final restoredBody = cast(customRecipe.create(customBody.values()), ParallelGripperBody);
@@ -270,7 +270,12 @@ class EndEffectorComponentTests {
         for (z in [0.0, 30.0]) hull.push(Vec3(x, y, z));
       }
     }
-    final grasp = Grasp.find(faces, hull, Vec3(0, 0, 1), 44, 60, 76, 60);
+    final grasp = Grasp.find(faces, hull, Vec3(0, 0, 1), {
+      minimumWidthMm: 44,
+      nominalWidthMm: 60,
+      maximumWidthMm: 76,
+      fingerLengthMm: 60
+    });
     final jawAxis = grasp.toolRotation.rotate(Vec3(1, 0, 0));
     final fingerAxis = grasp.toolRotation.rotate(Vec3(0, 0, 1));
     if (Math.abs(grasp.widthMm - 60) > 1e-6
@@ -278,7 +283,12 @@ class EndEffectorComponentTests {
       > 1e-6) {
       throw "Grasp must choose nominal opposing faces and put the inserted finger TCP at the far-side plane, pointing into the blank";
     }
-    final sideGrasp = Grasp.find(faces, hull, Vec3(0, 1, 0), 44, 60, 76, 60, Vec3(1, 0, 0));
+    final sideGrasp = Grasp.find(faces, hull, Vec3(0, 1, 0), {
+      minimumWidthMm: 44,
+      nominalWidthMm: 60,
+      maximumWidthMm: 76,
+      fingerLengthMm: 60
+    }, Vec3(1, 0, 0));
     final sideJawAxis = sideGrasp.toolRotation.rotate(Vec3(1, 0, 0));
     final sideFingerAxis = sideGrasp.toolRotation.rotate(Vec3(0, 0, 1));
     if (Math.abs(sideGrasp.widthMm - 60) > 1e-6 || Math.abs(sideGrasp.contact.y + 25) > 1e-6
@@ -308,7 +318,12 @@ class EndEffectorComponentTests {
       }
     }
     var noFit = false;
-    try Grasp.find(faces, hull, Vec3(0, 0, 1), 61, 65, 70, 60) catch (_:Exception) noFit = true;
+    try Grasp.find(faces, hull, Vec3(0, 0, 1), {
+      minimumWidthMm: 61,
+      nominalWidthMm: 65,
+      maximumWidthMm: 70,
+      fingerLengthMm: 60
+    }) catch (_:Exception) noFit = true;
     if (!noFit) throw "Grasp planner accepted a blank outside the jaw opening range";
     final squareFaces:Array<GraspPlane> = [
       GraspPlane(origin: Vec3(-30, 0, 15), normal: Vec3(-1, 0, 0)),
@@ -324,7 +339,12 @@ class EndEffectorComponentTests {
         for (z in [0.0, 30.0]) squareHull.push(Vec3(x, y, z));
       }
     }
-    final preferred = Grasp.find(squareFaces, squareHull, Vec3(0, 0, 1), 44, 60, 76, 60, Vec3(1, 0, 0));
+    final preferred = Grasp.find(squareFaces, squareHull, Vec3(0, 0, 1), {
+      minimumWidthMm: 44,
+      nominalWidthMm: 60,
+      maximumWidthMm: 76,
+      fingerLengthMm: 60
+    }, Vec3(1, 0, 0));
     if (Math.abs(preferred.widthAxis.x - 1.0)
       > 1e-9) {
       throw "An equal-width grasp must use the cell's preferred jaw axis";
@@ -338,11 +358,11 @@ class EndEffectorComponentTests {
       50,
       60,
       16,
-      false,
-      20,
-      6,
-      null,
-      ParallelGripperSpec(25, 90, 45, 12, false, 15, 6));
+      {
+        fingerDepth: 20,
+        fingerWidth: 6,
+        secondSpec: ParallelGripperSpec(25, 90, 45, 12, {fingerDepth: 15, fingerWidth: 6})
+      });
     final mixedEffector = mixedTool.build(RobotFlange(50));
     final mixedTools = RobotScene.robotTools(mixedEffector, "tool");
     final mixedA = [for (entry in mixedTools) if (entry.channel == "tool/gripperA/body.close") entry.gripper][0];

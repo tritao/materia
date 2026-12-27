@@ -332,16 +332,17 @@ class FasteningTests {
     final missing = unseated.declareFastening("missing");
     error(missing.fastenings(), "fastening.missing-seat");
     error(fixture(six, null, FasteningClamp(5.5)).fastenings(), "fastening.clearance-small");
-    error(fixture(six, FasteningTap(ThreadSpec("M6x0.75", 6, 0.75, 1, RightHand, true))).fastenings(),
+    error(fixture(six, FasteningTap(ThreadSpec("M6x0.75", 6, 0.75, {internal: true}))).fastenings(),
       "fastening.thread-mismatch");
-    error(fixture(six, FasteningTap(ThreadSpec("M6", 6, 1, 1, LeftHand, true))).fastenings(),
+    error(fixture(six, FasteningTap(ThreadSpec("M6", 6, 1, {hand: LeftHand, internal: true}))).fastenings(),
       "fastening.thread-mismatch");
-    error(fixture(six, FasteningTap(ThreadSpec("M6", 6, 1, 2, RightHand, true))).fastenings(),
+    error(fixture(six, FasteningTap(ThreadSpec("M6", 6, 1, {starts: 2, internal: true}))).fastenings(),
       "fastening.thread-mismatch");
-    error(fixture(six, FasteningTap(ThreadSpec("M5", 5, 0.8, 1, RightHand, true))).fastenings(),
+    error(fixture(six, FasteningTap(ThreadSpec("M5", 5, 0.8, {internal: true}))).fastenings(),
       "fastening.thread-mismatch");
     error(fixture(six,
-      FasteningTap(ThreadSpec("M6", 6, 1, 1, RightHand, true, "nominal", Trapezoidal))).fastenings(),
+      FasteningTap(ThreadSpec("M6", 6, 1,
+      {internal: true, toleranceClass: "nominal", profile: Trapezoidal}))).fastenings(),
       "fastening.thread-mismatch");
     final aluminium = fixture(six, FasteningTap(six.thread.mating(), "aluminium 6061"));
     error(aluminium.fastenings(), "fastening.under-engagement");

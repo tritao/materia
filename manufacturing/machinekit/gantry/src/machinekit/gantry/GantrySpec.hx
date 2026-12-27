@@ -40,6 +40,23 @@ typedef FrontGuideLayout = {
 }
 
 typedef GantryOptions = {
+  @:optional var driveX:GantryDrive;
+  @:optional var driveY:GantryDrive;
+  @:optional var driveZ:GantryDrive;
+  @:optional var dualY:Bool;
+  @:optional var railProfile:String;
+  @:optional var motorFrame:Int;
+  @:optional var frameProfile:String;
+  @:optional var beamProfile:String;
+  @:optional var tableMounted:Bool;
+  @:optional var head:GantryHead;
+  @:optional var racking:Float;
+  @:optional var supplyVoltage:machinekit.power.DcVoltage;
+  @:optional var microsteps:Int;
+  @:optional var frontExtension:Float;
+  @:optional var sideExtension:Float;
+  @:optional var frameLift:Float;
+  @:optional var toolReach:Float;
   @:optional var catalogueRackMount:Bool;
   @:optional var frontGuides:FrontGuideLayout;
   @:optional var beamFootThickness:Null<Float>;
@@ -77,6 +94,14 @@ class GantrySpec {
   public final driveX:GantryDrive;
   public final driveY:GantryDrive;
   public final driveZ:GantryDrive;
+  public final dualY:Bool;
+  public final railProfile:String;
+  public final motorFrame:Int;
+  public final frameProfile:String;
+  public final beamProfile:String;
+  public final tableMounted:Bool;
+  public final head:GantryHead;
+  public final microsteps:Int;
   public final frontGuides:Null<FrontGuideLayout>;
   public final beamFootThickness:Float;
   public final beamFootWelded:Bool;
@@ -116,24 +141,22 @@ class GantrySpec {
   public function new(public final travelX:Float = 1500,
       public final travelY:Float = 1000,
       public final travelZ:Float = 500,
-      ?driveX:GantryDrive,
-      ?driveY:GantryDrive,
-      ?driveZ:GantryDrive,
-      public final dualY:Bool = true,
-      public final railProfile:String = "MGN12C",
-      public final motorFrame:Int = 23,
-      public final frameProfile:String = "HFS5-4040",
-      public final beamProfile:String = "HFS5-4040",
-      public final tableMounted:Bool = false,
-      public final head:GantryHead = None,
-      racking:Float = 0.5,
-      ?supplyVoltage:machinekit.power.DcVoltage,
-      public final microsteps:Int = 16,
-      frontExtension:Float = 0,
-      sideExtension:Float = 0,
-      frameLift:Float = 0,
-      toolReach:Float = 0,
       ?options:GantryOptions) {
+    final selected:GantryOptions = options ?? {};
+    dualY = selected.dualY ?? true;
+    railProfile = selected.railProfile ?? "MGN12C";
+    motorFrame = selected.motorFrame ?? 23;
+    frameProfile = selected.frameProfile ?? "HFS5-4040";
+    beamProfile = selected.beamProfile ?? "HFS5-4040";
+    tableMounted = selected.tableMounted ?? false;
+    head = selected.head ?? None;
+    final racking = selected.racking ?? 0.5;
+    final supplyVoltage = selected.supplyVoltage;
+    microsteps = selected.microsteps ?? 16;
+    final frontExtension = selected.frontExtension ?? 0.0;
+    final sideExtension = selected.sideExtension ?? 0.0;
+    final frameLift = selected.frameLift ?? 0.0;
+    final toolReach = selected.toolReach ?? 0.0;
     for (value in [travelX, travelY, travelZ, racking]) {
       if (!Math.isFinite(value)
         || value <= 0) {
@@ -150,9 +173,6 @@ class GantrySpec {
       throw "Gantry side extension must be finite and non-negative";
     }
     if (!Math.isFinite(frameLift) || frameLift < 0) throw "Gantry frame lift must be finite and non-negative";
-    final selected:GantryOptions = options ?? {
-      motor: null
-    };
     beamFootThickness = selected.beamFootThickness ?? 12;
     beamFootMaterial = selected.beamFootMaterial;
     beamFootWelded = selected.beamFootWelded == true;
@@ -217,9 +237,9 @@ class GantrySpec {
       || !isStepper(motorY) || !isStepper(motorZ))) {
       throw "Servo gantries need an explicit DC bus voltage";
     }
-    this.driveX = driveX ?? Belt(TimingBeltProfile.GT2, 20, 9);
-    this.driveY = driveY ?? Belt(TimingBeltProfile.GT2, 20, 9);
-    this.driveZ = driveZ ?? Screw(LeadScrewThread(MetricTrapezoidal, 12, 3));
+    this.driveX = selected.driveX ?? Belt(TimingBeltProfile.GT2, 20, 9);
+    this.driveY = selected.driveY ?? Belt(TimingBeltProfile.GT2, 20, 9);
+    this.driveZ = selected.driveZ ?? Screw(LeadScrewThread(MetricTrapezoidal, 12, 3));
     this.frontExtension = frontExtension;
     this.sideExtension = sideExtension;
     this.frameLift = frameLift;

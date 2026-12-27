@@ -12,6 +12,7 @@ import std.units.Force;
 import std.units.Length;
 import std.units.Mass;
 import std.units.Pressure;
+import machinekit.mechanisms.MechanismHelpers.Vec3;
 
 /** Single-source parameter struct for the hydraulic press brake ram blueprint. */
 struct PressRamParams {
@@ -65,7 +66,8 @@ class PressRamBlueprint {
       case Ok(specs): specs;
       case Err(error): throw Exception('Invalid PressRamParams: $error');
     };
-    return ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
+    return ComponentDescriptor({id: ID, label: LABEL, version: ver, sourceKind: Code}, inputs, [],
+      (resolved, host) -> build(ver, resolved, host),
       (resolved, host) -> describe(resolved, host));
   }
 
@@ -135,8 +137,10 @@ class PressRamBlueprint {
       // Upper crown tie strictly above maxRamTopZ + 20mm clearance
       MechanismHelpers.boxFeature("crown_tie", w, 140.0, crownH, 0.0, frameDepth * 0.45, totalH - crownH),
       // Dual hydraulic actuation cylinders mounted atop the side cheeks
-      MechanismHelpers.cylinderFeature("cylinder_left", cylD, cylLen, -cheekCenterX, 0.0, totalH, 0.0, 0.0, 1.0, 0.0),
-      MechanismHelpers.cylinderFeature("cylinder_right", cylD, cylLen, cheekCenterX, 0.0, totalH, 0.0, 0.0, 1.0, 0.0)
+      MechanismHelpers.cylinderFeature("cylinder_left", cylD, cylLen, Vec3(-cheekCenterX, 0.0, totalH),
+        Vec3(0.0, 0.0, 1.0)),
+      MechanismHelpers.cylinderFeature("cylinder_right", cylD, cylLen, Vec3(cheekCenterX, 0.0, totalH),
+        Vec3(0.0, 0.0, 1.0))
     ];
 
     final force = bendingForce(params.tonnageT);
@@ -174,10 +178,10 @@ class PressRamBlueprint {
 
     final floorBoltFace = BoltedFaceFacet.clamped("floor_mount", BlueprintPose.identity(),
       BoltedFaceFacet.rectangularHoles(Length.mm(w + cheekT), Length.mm(frameDepth * 0.8)), Length.mm(18.0),
-      Length.mm(30.0), "M16", null, true, true, null, "floor_mount");
+      Length.mm(30.0), {size: "M16", washer: true, portName: "floor_mount"});
     final backgaugeBoltFace = BoltedFaceFacet.tapped("backgauge_mount", backgaugePose,
       BoltedFaceFacet.rectangularHoles(Length.mm(Math.max(w - 200.0, 260.0)), Length.mm(120.0)), "M10",
-      Length.mm(18.0), Length.mm(36.0), false, Steel, true, "backgauge_mount");
+      Length.mm(18.0), Length.mm(36.0), {material: Steel, rated: true, portName: "backgauge_mount"});
 
     final sku = 'MK-PRB-${Math.round(w)}MM-${Math.round(params.tonnageT)}T';
     final bomItems:Array<Value> = [

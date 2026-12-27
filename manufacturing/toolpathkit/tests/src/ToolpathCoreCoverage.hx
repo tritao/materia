@@ -141,7 +141,9 @@ class ToolpathCoreCoverage {
   static function setups():Void {
     final library = ToolLibrary();
     library.set(Tool(4, 0, 0.1));
-    final clear = Setup("1", Vec3(0, 0, 0), SetupStock(-1, 1, -1, 1, 0, -0.2, 0.2));
+    final clear = Setup("1", Vec3(0, 0, 0), SetupStock({
+      minX: -1, maxX: 1, minY: -1, maxY: 1, top: 0, bottom: -0.2, safeZ: 0.2
+    }));
     final span = Provenance.cam(3);
     final cut = [
       ToolpathOp.ToolChange(4, span),
@@ -149,7 +151,9 @@ class ToolpathCoreCoverage {
     ];
     clear.validate(cut, library);
     check(true, "stocked setup accepts a clear cut");
-    final shallow = Setup("1", Vec3(0, 0, 0), SetupStock(-1, 1, -1, 1, 0, -0.05, 0.2));
+    final shallow = Setup("1", Vec3(0, 0, 0), SetupStock({
+      minX: -1, maxX: 1, minY: -1, maxY: 1, top: 0, bottom: -0.05, safeZ: 0.2
+    }));
     rejects(() -> shallow.validate(cut, library), "below stock bottom");
     final lowRapid = [ToolpathOp.Move(Rapid,
       PathGeometry.Line(Vec3(0, 0, 0.1), Vec3(0.2, 0, 0.1)),
@@ -158,9 +162,13 @@ class ToolpathCoreCoverage {
       span)];
     rejects(() -> clear.validate(lowRapid, library), "below safe Z");
     final clamp = Fixture("clamp", 0.08, 0.12, -0.02, 0.02, -0.2, 0.15);
-    final occupied = Setup("1", Vec3(0, 0, 0), SetupStock(-1, 1, -1, 1, 0, -0.2, 0.2, [clamp]));
+    final occupied = Setup("1", Vec3(0, 0, 0), SetupStock({
+      minX: -1, maxX: 1, minY: -1, maxY: 1, top: 0, bottom: -0.2, safeZ: 0.2, fixtures: [clamp]
+    }));
     rejects(() -> occupied.validate(cut, library), "clamp");
-    rejects(() -> SetupStock(-1, 1, -1, 1, 0, -0.2, 0.1, [clamp]), "safe Z");
+    rejects(() -> SetupStock({
+      minX: -1, maxX: 1, minY: -1, maxY: 1, top: 0, bottom: -0.2, safeZ: 0.1, fixtures: [clamp]
+    }), "safe Z");
     final shaped = ToolLibrary();
     shaped.set(Tool.shaped(4,
       0.045,
@@ -172,11 +180,17 @@ class ToolpathCoreCoverage {
     ];
     final holderFixture = Setup("1",
       Vec3(0, 0, 0),
-      SetupStock(-1, 1, -1, 1, 0, -0.2, 0.2, [Fixture("jaw", 0.004, 0.01, -0.003, 0.003, 0.02, 0.03)]));
+      SetupStock({
+        minX: -1, maxX: 1, minY: -1, maxY: 1, top: 0, bottom: -0.2, safeZ: 0.2,
+        fixtures: [Fixture("jaw", 0.004, 0.01, -0.003, 0.003, 0.02, 0.03)]
+      }));
     rejects(() -> holderFixture.validate(shortCut, shaped), "non-cutting tool profile");
     final aboveHolder = Setup("1",
       Vec3(0, 0, 0),
-      SetupStock(-1, 1, -1, 1, 0, -0.2, 0.2, [Fixture("above", 0.004, 0.01, -0.003, 0.003, 0.06, 0.07)]));
+      SetupStock({
+        minX: -1, maxX: 1, minY: -1, maxY: 1, top: 0, bottom: -0.2, safeZ: 0.2,
+        fixtures: [Fixture("above", 0.004, 0.01, -0.003, 0.003, 0.06, 0.07)]
+      }));
     aboveHolder.validate(shortCut, shaped);
     check(true, "fixture above finite holder does not collide");
     rejects(() -> Setup("1", Vec3(0, 0, 0)).validate(cut, library), "needs stock");

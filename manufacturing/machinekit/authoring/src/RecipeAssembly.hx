@@ -166,9 +166,13 @@ class RecipeAssembly {
         }
         final insertion = Insertion(id, text(block, "entrySide"), text(block, "parentEnd"),
           text(block, "childEnd"));
-        final mate = CoaxialMate(id, parent, child, axis, text(block, "parentFace"), text(block, "childFace"),
-          twist,
-          offset, insertion);
+        final mate = CoaxialMate(id, parent, child, axis, {
+          parentFace: text(block, "parentFace"),
+          childFace: text(block, "childFace"),
+          twist: twist,
+          offset: offset,
+          insertion: insertion
+        });
         result.coaxial.push(mate);
         for (driver in mate.drivers()) {
           if (source.placement(child)?.field(driver.axis) != null)

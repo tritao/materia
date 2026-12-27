@@ -340,9 +340,11 @@ class NativeCollisionWorld implements RelativeMotionCollisionWorld implements st
     bodyA,
     bodyB,
     rows[r],
-    [rows[r + 1], rows[r + 2], rows[r + 3]],
-    [rows[r + 4], rows[r + 5], rows[r + 6]],
-    [rows[r + 7], rows[r + 8], rows[r + 9]]);
+    {
+      pointA: [rows[r + 1], rows[r + 2], rows[r + 3]],
+      pointB: [rows[r + 4], rows[r + 5], rows[r + 6]],
+      normal: [rows[r + 7], rows[r + 8], rows[r + 9]]
+    });
 
   static function flat(pose:Transform3):Array<Float> {
     final out:Array<Float> = [];

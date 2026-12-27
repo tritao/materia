@@ -44,7 +44,7 @@ class CandidateProblemTests extends MotionKitTestSupport {
       IkTolerance(1e-6, 1e-6),
       [for (_ in start) 0.5],
       [for (_ in start) 1.0],
-      1);
+      {maxCandidates: 1});
     final before = fixture.arm.numericSolveCount();
     final problem = motionkit.robot.CandidateProblem(fixture.arm, request);
     check(problem.family == "EAIK" && problem.diagnostic == null, "path request selects the native UR family");
@@ -98,8 +98,7 @@ class CandidateProblemTests extends MotionKitTestSupport {
       request.tolerance,
       request.maxJump,
       request.velocity,
-      32,
-      [OrientationPolicy.FreeAboutTool, OrientationPolicy.FreeAboutTool]),
+      {maxCandidates: 32, freedoms: [OrientationPolicy.FreeAboutTool, OrientationPolicy.FreeAboutTool]}),
       motionkit.robot.CandidateProblem.CandidateSamplingOptions(4, 2, 4),
       true);
     check(shiftedSpinProblem.samples[0].candidates[0].roll == 2,
@@ -143,8 +142,7 @@ class CandidateProblemTests extends MotionKitTestSupport {
       request.tolerance,
       request.maxJump,
       request.velocity,
-      32,
-      [for (_ in freeOrientationDistances) OrientationPolicy.Free]);
+      {maxCandidates: 32, freedoms: [for (_ in freeOrientationDistances) OrientationPolicy.Free]});
     final freeBefore = fixture.arm.numericSolveCount();
     final freeOrientationCurve = motionkit.robot.StructuredJointPathPlanner(fixture.arm,
       motionkit.robot.CandidateProblem.CandidateSamplingOptions(4, 2, 4)).plan(freeOrientationPath,
@@ -159,19 +157,22 @@ class CandidateProblemTests extends MotionKitTestSupport {
     final freeCompiler = ProgramCompiler(solver,
       ValidationLimits(6, Int64.ofInt(1), Int64.ofInt(0)),
       "task",
-      [for (_ in start) 1.0],
-      [for (_ in start) 2.0],
-      [for (_ in start) 20.0],
-      [for (_ in start) "KinematicsTests explicit scenario jerk input"],
-      StartTolerances.uniform(6, 0.01, 0.01, 0.01),
-      null,
-      0.01,
-      0.5,
-      1e-4,
-      1e-4,
-      request.tolerance,
-      motionkit.robot.StructuredJointPathPlanner(fixture.arm,
-      motionkit.robot.CandidateProblem.CandidateSamplingOptions(4, 2, 4)));
+      {
+        maxVelocity: [for (_ in start) 1.0],
+        maxAcceleration: [for (_ in start) 2.0],
+        maxJerk: [for (_ in start) 20.0],
+        jerkProvenance: [for (_ in start) "KinematicsTests explicit scenario jerk input"],
+        startTolerances: StartTolerances.uniform(6, 0.01, 0.01, 0.01)
+      },
+      {
+        cartesianResolution: 0.01,
+        maxJointJump: 0.5,
+        positionTolerance: 1e-4,
+        orientationTolerance: 1e-4,
+        ikTolerance: request.tolerance,
+        jointPathPlanner: motionkit.robot.StructuredJointPathPlanner(fixture.arm,
+          motionkit.robot.CandidateProblem.CandidateSamplingOptions(4, 2, 4))
+      });
     final freeCompiled =
       freeCompiler.compile(MotionProgram([MotionOp.FollowPath(freeOrientationPath, "task", 0.1, [])]),
       start,
@@ -200,8 +201,7 @@ class CandidateProblemTests extends MotionKitTestSupport {
       request.tolerance,
       request.maxJump,
       request.velocity,
-      32,
-      [for (_ in freeOrientationDistances) OrientationPolicy.Free]);
+      {maxCandidates: 32, freedoms: [for (_ in freeOrientationDistances) OrientationPolicy.Free]});
     final flippedFreeProblem = motionkit.robot.CandidateProblem(fixture.arm,
       flippedFreeRequest,
       motionkit.robot.CandidateProblem.CandidateSamplingOptions(4, 2, 4),
@@ -295,17 +295,17 @@ class CandidateProblemTests extends MotionKitTestSupport {
       start,
       motionkit.path.OrientationPolicy.Fixed,
       [],
-      1,
-      1,
-      1,
-      request.maxJump);
+      {
+        rollCount: 1,
+        tiltRings: 1,
+        azimuthCount: 1,
+        maxJump: request.maxJump
+      });
     final allSamples = serialSampler.sample(solver.forward(end),
       start,
       motionkit.path.OrientationPolicy.Fixed,
       [],
-      1,
-      1,
-      1);
+      {rollCount: 1, tiltRings: 1, azimuthCount: 1});
     final feasible = [for (candidate in allSamples) {
       var legal = true;
       for (j in 0...start.length) {
@@ -366,9 +366,10 @@ class CandidateProblemTests extends MotionKitTestSupport {
       q -> {
         unreachableChecks++;
         return null;
-      }, 8, null, null, null, null, null, q -> {
-      unreachableChecks++;
-      return null;
+      }, 8, {exitCheck: q -> {
+        unreachableChecks++;
+        return null;
+      }
     });
     check(unreachableExit.diagnostic != null
       && unreachableExit.failedSample == 1 && unreachableExit.candidates.length == 0 && unreachableChecks == 0,
@@ -379,7 +380,7 @@ class CandidateProblemTests extends MotionKitTestSupport {
     throws(() -> motionkit.robot.LazyCollisionLadder.selectWithChecks(problem,
       q -> null,
       8,
-      (from, to) -> ({a: "tool", b: "post", distance: 0.0, required: 0.01})),
+      {sweep: (from, to) -> ({a: "tool", b: "post", distance: 0.0, required: 0.01})}),
       "sweep blockage cannot return a clear route");
     final rerouteRequest = PathRequest(request.distances,
       request.poses,
@@ -411,25 +412,21 @@ class CandidateProblemTests extends MotionKitTestSupport {
     }
     var entryChecks = 0;
     final secondEntry = motionkit.robot.LazyCollisionLadder.selectWithChecks(freeStarts,
-      q -> null, 2, null, null, null, null, (from,
-      to) -> {
+      q -> null, 2, {entrySweep: (from, to) -> {
         entryChecks++;
         return to == entries[0].candidates[0].q ? {
           a: "tool", b: "entry-post", distance: 0.0, required: 0.01
         }
           : null;
-      });
+      }
+    });
     check(secondEntry.candidates[0] == entries[1].candidates[0] && entryChecks == 2,
       "blocked first entry falls back to the second complete route");
     var impossibleEntry = "";
     try motionkit.robot.LazyCollisionLadder.selectWithChecks(freeStarts,
       q -> null,
       2,
-      null,
-      null,
-      null,
-      null,
-      (from, to) -> ({a: "tool", b: "entry-post", distance: 0.0, required: 0.01})) catch (error:Exception)
+      {entrySweep: (from, to) -> ({a: "tool", b: "entry-post", distance: 0.0, required: 0.01})}) catch (error:Exception)
       impossibleEntry = '$error';
     check(impossibleEntry.contains("entry-post") && impossibleEntry.contains("sample 0"),
       "blocked entries report the physical pair and start sample within the retry budget");
@@ -443,10 +440,7 @@ class CandidateProblemTests extends MotionKitTestSupport {
     final preferredClearRoute = motionkit.robot.LazyCollisionLadder.selectWithChecks(rerouteProblem,
       q -> null,
       2,
-      null,
-      null,
-      null,
-      preference);
+      {stateCost: preference});
     check(preferredClearRoute.candidates[1] == preferredRoute.candidates[1]
       && preferredClearRoute.candidates[1] != initialRoute.candidates[1],
       "lazy clearance retains process state preferences");
@@ -455,7 +449,7 @@ class CandidateProblemTests extends MotionKitTestSupport {
       q -> q == preferredRoute.candidates[1].q ? {
         a: "tool", b: "post", distance: 0.0, required: 0.01
       }
-      : null, 2, null, null, null, preference);
+      : null, 2, {stateCost: preference});
     check(preferredRetry.candidates[1] != preferredRoute.candidates[1]
       && preferredRetry.candidates[1] != initialRoute.candidates[1],
       "collision retries retain process preferences while excluding blocked states");
@@ -464,14 +458,7 @@ class CandidateProblemTests extends MotionKitTestSupport {
     final weightedClear = motionkit.robot.LazyCollisionLadder.selectWithChecks(rerouteProblem,
       q -> null,
       2,
-      null,
-      null,
-      null,
-      preference,
-      null,
-      null,
-      motionWeights,
-      0.5);
+      {stateCost: preference, weights: motionWeights, rollWeight: 0.5});
     near(weightedClear.cost, weightedRoute.cost, "lazy clearance retains weighted motion and preference costs", 1e-12);
     check(weightedClear.candidates[1] == weightedRoute.candidates[1],
       "lazy clearance retains the weighted winning route");
@@ -482,52 +469,31 @@ class CandidateProblemTests extends MotionKitTestSupport {
         a: "tool", b: "weighted-post", distance: 0.0, required: 0.01
       }
         : null;
-    }, 2, null, null, null, preference, null, null, motionWeights, 0.5);
+    }, 2, {stateCost: preference, weights: motionWeights, rollWeight: 0.5});
     check(weightedRetry.candidates[1] != weightedRoute.candidates[1] && weightedChecks == 4,
       "weighted collision search retries within the same round bound");
-    throws(() -> motionkit.robot.StructuredJointPathPlanner(fixture.arm,
-      null,
-      null,
-      null,
-      8,
-      false,
-      null,
-      null,
-      [1.0],
-      0.0),
+    throws(() -> motionkit.robot.StructuredJointPathPlanner(fixture.arm, null, null, null, {weights: [1.0]}),
       "planner rejects a mismatched motion weight vector");
-    throws(() -> motionkit.robot.StructuredJointPathPlanner(fixture.arm,
-      null,
-      null,
-      null,
-      8,
-      false,
-      null,
-      null,
-      null,
-      -1.0),
+    throws(() -> motionkit.robot.StructuredJointPathPlanner(fixture.arm, null, null, null, {rollWeight: -1.0}),
       "planner rejects a negative roll-change cost");
     var exitChecks = 0;
     final clearExit = motionkit.robot.LazyCollisionLadder.selectWithChecks(rerouteProblem,
-      q -> null, 2, null, null, null, null, null, q -> {
+      q -> null, 2, {exitCheck: q -> {
         exitChecks++;
         return q == initialRoute.candidates[1].q ? {
           a: "tool", b: "retreat-post", distance: 0.0, required: 0.01
         }
           : null;
-      });
+      }
+    });
     check(exitChecks == 2 && clearExit.candidates[1] != initialRoute.candidates[1],
       "blocked retreat retries an alternative complete route");
     var impossibleExit = "";
     try motionkit.robot.LazyCollisionLadder.selectWithChecks(rerouteProblem,
       q -> null,
       2,
-      null,
-      null,
-      null,
-      null,
-      null,
-      q -> ({a: "tool", b: "retreat-post", distance: 0.0, required: 0.01})) catch (error:Exception) impossibleExit =
+      {exitCheck: q -> ({a: "tool", b: "retreat-post", distance: 0.0, required: 0.01})}) catch (error:Exception)
+      impossibleExit =
       '$error';
     check(impossibleExit.contains("retreat-post") && impossibleExit.contains("sample 1"),
       "impossible retreat identifies the blocking pair and final sample within the shared budget");
@@ -553,13 +519,14 @@ class CandidateProblemTests extends MotionKitTestSupport {
       : null, 1), "collision retry budget is enforced before accepting an unchecked alternate");
     var sweepChecks = 0;
     final sweepRoute = motionkit.robot.LazyCollisionLadder.selectWithChecks(rerouteProblem,
-      q -> null, 2, (from, to) -> {
+      q -> null, 2, {sweep: (from, to) -> {
         sweepChecks++;
         return to == blockedEndpoint ? {
           a: "tool", b: "post", distance: 0.0, required: 0.01
         }
           : null;
-      });
+      }
+    });
     check(sweepRoute.candidates[1].q != blockedEndpoint && sweepChecks == 2,
       "lazy sweep exclusions reroute the blocked transition in two rounds");
     final blockedEdge = motionkit.robot.StructuredLadder.BlockedLadderEdge(1,
@@ -577,12 +544,13 @@ class CandidateProblemTests extends MotionKitTestSupport {
       "Haxe rejects a nonadjacent blocked edge");
     var refinementChecks = 0;
     final refinedReroute = motionkit.robot.LazyCollisionLadder.selectWithChecks(rerouteProblem,
-      q -> null, 2, null, null, route -> {
+      q -> null, 2, {refinedCheck: route -> {
         refinementChecks++;
         return route.candidates[1].q == blockedEndpoint ? motionkit.robot.LazyCollisionLadder.RefinedCollision(1,
           true,
           {a: "refined-tool", b: "post", distance: 0.0, required: 0.01}) : null;
-      });
+      }
+    });
     check(refinementChecks == 2 && refinedReroute.candidates[1].q != blockedEndpoint,
       "refined sweep failure reroutes within the shared collision budget");
     final originalRoute = motionkit.robot.StructuredLadder.search(rerouteProblem);
@@ -682,8 +650,7 @@ class CandidateProblemTests extends MotionKitTestSupport {
       request.tolerance,
       request.maxJump,
       request.velocity,
-      32,
-      [OrientationPolicy.Fixed, OrientationPolicy.Fixed, OrientationPolicy.Fixed]),
+      {maxCandidates: 32, freedoms: [OrientationPolicy.Fixed, OrientationPolicy.Fixed, OrientationPolicy.Fixed]}),
       null,
       true);
     final sectionSelection = motionkit.robot.StructuredLadder.search(sectionProblem);
@@ -718,8 +685,7 @@ class CandidateProblemTests extends MotionKitTestSupport {
       request.tolerance,
       request.maxJump,
       request.velocity,
-      32,
-      [OrientationPolicy.Fixed, OrientationPolicy.Fixed, OrientationPolicy.Fixed]),
+      {maxCandidates: 32, freedoms: [OrientationPolicy.Fixed, OrientationPolicy.Fixed, OrientationPolicy.Fixed]}),
       null,
       true);
     final reversalRefiner = motionkit.robot.AnalyticPathRefiner(fixture.arm,
@@ -785,17 +751,19 @@ class CandidateProblemTests extends MotionKitTestSupport {
     final serialCompiler = ProgramCompiler(solver,
       serialLimits,
       "task",
-      [for (_ in start) 1.0],
-      [for (_ in start) 2.0],
-      [for (_ in start) 20.0],
-      [for (_ in start) "KinematicsTests explicit scenario jerk input"],
-      StartTolerances.uniform(start.length, 0.02, 0.02, 0.02),
-      null,
-      0.005,
-      0.5,
-      0.005,
-      0.02,
-      null);
+      {
+        maxVelocity: [for (_ in start) 1.0],
+        maxAcceleration: [for (_ in start) 2.0],
+        maxJerk: [for (_ in start) 20.0],
+        jerkProvenance: [for (_ in start) "KinematicsTests explicit scenario jerk input"],
+        startTolerances: StartTolerances.uniform(start.length, 0.02, 0.02, 0.02)
+      },
+      {
+        cartesianResolution: 0.005,
+        maxJointJump: 0.5,
+        positionTolerance: 0.005,
+        orientationTolerance: 0.02
+      });
     check((serialCompiler.jointPathPlanner is motionkit.robot.StructuredJointPathPlanner),
       "standalone UR adapter defaults to structured planning");
     final savedPosture = start.copy();
@@ -875,18 +843,20 @@ class CandidateProblemTests extends MotionKitTestSupport {
     final entryCompiler = ProgramCompiler(solver,
       serialLimits,
       "task",
-      [for (_ in start) 1.0],
-      [for (_ in start) 2.0],
-      [for (_ in start) 20.0],
-      [for (_ in start) "KinematicsTests explicit scenario jerk input"],
-      StartTolerances.uniform(start.length, 0.02, 0.02, 0.02),
-      null,
-      0.005,
-      0.5,
-      0.005,
-      0.02,
-      null,
-      entryPlanner);
+      {
+        maxVelocity: [for (_ in start) 1.0],
+        maxAcceleration: [for (_ in start) 2.0],
+        maxJerk: [for (_ in start) 20.0],
+        jerkProvenance: [for (_ in start) "KinematicsTests explicit scenario jerk input"],
+        startTolerances: StartTolerances.uniform(start.length, 0.02, 0.02, 0.02)
+      },
+      {
+        cartesianResolution: 0.005,
+        maxJointJump: 0.5,
+        positionTolerance: 0.005,
+        orientationTolerance: 0.02,
+        jointPathPlanner: entryPlanner
+      });
     final entryPath = PosePath("task",
       [PoseLine(PoseWaypoint(solver.forward(start), 0.005, 0.02),
       PoseWaypoint(solver.forward(end), 0.005, 0.02),
@@ -926,25 +896,24 @@ class CandidateProblemTests extends MotionKitTestSupport {
       motionkit.robot.CandidateProblem.CandidateSamplingOptions(12, 3, 8, false),
       null,
       CollisionFixture(fixture.arm, start).clearance(),
-      8,
-      false,
-      null,
-      current);
+      {retreat: current});
     final retreatCompiler = ProgramCompiler(solver,
       serialLimits,
       "task",
-      [for (_ in start) 1.0],
-      [for (_ in start) 2.0],
-      [for (_ in start) 20.0],
-      [for (_ in start) "KinematicsTests explicit scenario jerk input"],
-      StartTolerances.uniform(start.length, 0.02, 0.02, 0.02),
-      null,
-      0.005,
-      0.5,
-      0.005,
-      0.02,
-      null,
-      retreatPlanner);
+      {
+        maxVelocity: [for (_ in start) 1.0],
+        maxAcceleration: [for (_ in start) 2.0],
+        maxJerk: [for (_ in start) 20.0],
+        jerkProvenance: [for (_ in start) "KinematicsTests explicit scenario jerk input"],
+        startTolerances: StartTolerances.uniform(start.length, 0.02, 0.02, 0.02)
+      },
+      {
+        cartesianResolution: 0.005,
+        maxJointJump: 0.5,
+        positionTolerance: 0.005,
+        orientationTolerance: 0.02,
+        jointPathPlanner: retreatPlanner
+      });
     final retreated = retreatCompiler.compile(entryProgram, current, Int64.ofInt(930));
     check(retreated.blocks[0].plans.length == 3, "free path emits entry, process and safe retreat motions");
     final retreatPlan = retreated.blocks[0].plans[2];
@@ -979,19 +948,21 @@ class CandidateProblemTests extends MotionKitTestSupport {
     final coneCompiler = ProgramCompiler(solver,
       serialLimits,
       "task",
-      [for (_ in start) 1.0],
-      [for (_ in start) 2.0],
-      [for (_ in start) 20.0],
-      [for (_ in start) "KinematicsTests explicit scenario jerk input"],
-      StartTolerances.uniform(start.length, 0.02, 0.02, 0.02),
-      null,
-      0.005,
-      0.5,
-      0.005,
-      0.02,
-      null,
-      motionkit.robot.StructuredJointPathPlanner(fixture.arm,
-      motionkit.robot.CandidateProblem.CandidateSamplingOptions(4, 1, 4)));
+      {
+        maxVelocity: [for (_ in start) 1.0],
+        maxAcceleration: [for (_ in start) 2.0],
+        maxJerk: [for (_ in start) 20.0],
+        jerkProvenance: [for (_ in start) "KinematicsTests explicit scenario jerk input"],
+        startTolerances: StartTolerances.uniform(start.length, 0.02, 0.02, 0.02)
+      },
+      {
+        cartesianResolution: 0.005,
+        maxJointJump: 0.5,
+        positionTolerance: 0.005,
+        orientationTolerance: 0.02,
+        jointPathPlanner: motionkit.robot.StructuredJointPathPlanner(fixture.arm,
+          motionkit.robot.CandidateProblem.CandidateSamplingOptions(4, 1, 4))
+      });
     final coneCompiled = coneCompiler.compile(MotionProgram([MotionOp.FollowPath(authoredCone, "task", 0.1, [])]),
       start,
       Int64.ofInt(922));
@@ -1047,8 +1018,7 @@ class CandidateProblemTests extends MotionKitTestSupport {
       IkTolerance(1e-6, 1e-6),
       request.maxJump,
       request.velocity,
-      1,
-      [for (_ in spinTargets) motionkit.path.OrientationPolicy.FreeAboutTool]);
+      {maxCandidates: 1, freedoms: [for (_ in spinTargets) motionkit.path.OrientationPolicy.FreeAboutTool]});
     final spinProblem = motionkit.robot.CandidateProblem(fixture.arm, spinRequest);
     final spinSelected = motionkit.robot.StructuredLadder.search(spinProblem);
     check(spinSelected.diagnostic == null, "free-spin refinement fixture has a selected path");
@@ -1099,8 +1069,8 @@ class CandidateProblemTests extends MotionKitTestSupport {
       IkTolerance(1e-6, 1e-6),
       [for (_ in start) 0.5],
       [for (_ in start) 1.0],
-      1,
-      [motionkit.path.OrientationPolicy.Cone(motionkit.path.Direction3.of(toolAxis), 0.1)]);
+      {maxCandidates: 1,
+      freedoms: [motionkit.path.OrientationPolicy.Cone(motionkit.path.Direction3.of(toolAxis), 0.1)]});
     final coneProblem = motionkit.robot.CandidateProblem(fixture.arm,
       coneRequest,
       motionkit.robot.CandidateProblem.CandidateSamplingOptions(1, 1, 1));
@@ -1190,10 +1160,7 @@ class CandidateProblemTests extends MotionKitTestSupport {
         (kinked[i] + 10 * knots[i]) / 11, 11)
     ];
     final constrained = motionkit.robot.ConstrainedRefinement.fit(knots,
-      [-0.1],
-      [1.1],
-      [0.03],
-      [0.0004],
+      {lower: [-0.1], upper: [1.1], velocity: [0.03], acceleration: [0.0004]},
       drives,
       pins,
       pulls)[0];
@@ -1220,10 +1187,7 @@ class CandidateProblemTests extends MotionKitTestSupport {
     near(corrected.evaluate(0.4).first, 1, "affine QP normalization preserves consistent derivatives", 1e-12);
     var diagnosis = "";
     try motionkit.robot.ConstrainedRefinement.fit(knots,
-      [-0.1],
-      [1.1],
-      [0.005],
-      [0.0004],
+      {lower: [-0.1], upper: [1.1], velocity: [0.005], acceleration: [0.0004]},
       drives,
       pins,
       pulls) catch (error:Exception) diagnosis = '$error';

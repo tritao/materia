@@ -42,10 +42,7 @@ class SocketSetScrew extends MachineComponent {
     return recipe.get(() -> ComponentType("machinekit.standard.socket-set-screw",
       parameters(),
       v -> SocketSetScrew(v),
-      false,
-      false,
-      null,
-      false)
+      false, {materialEditable: false})
       .numbered(v -> 'ISO4026-${FastenerThreads.metric(v.number("diameter"), v.number("pitch")).designation}x${Dimension.format(v.number("length"))}')
       .procured(_ -> Buy(null, null, "ISO 4026")));
   }

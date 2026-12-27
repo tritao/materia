@@ -474,13 +474,13 @@ import std.test.Expect;
   final off = archkit.PolygonSnap.pick(level, 6996, 3003, 1, 1);
   Expect.that(off.x == 6996 && off.y == 3003 && off.label == "");
   final draft = [{x: 8111, y: 147}, {x: 12017, y: 147}, {x: 12017, y: 3403}];
-  final line = archkit.PolygonSnap.pick(level, 8115, 3400, 1, 100, draft);
+  final line = archkit.PolygonSnap.pick(level, 8115, 3400, 1, 100, {draft: draft});
   Expect.that(line.x == 8111 && line.y == 3403 && line.guideX == 147 && line.guideY == 12017);
-  Expect.that(archkit.PolygonSnap.pick(level, 8115, 149, 1, 1, draft).close);
-  Expect.equal(archkit.PolygonSnap.pick(level, 8115, 3400, 3, 100, draft).label, "Grid");
+  Expect.that(archkit.PolygonSnap.pick(level, 8115, 149, 1, 1, {draft: draft}).close);
+  Expect.equal(archkit.PolygonSnap.pick(level, 8115, 3400, 3, 100, {draft: draft}).label, "Grid");
   final p = level.polygons[0].corners[3];
-  final drag = archkit.PolygonSnap.pick(level, 5202, 4798, 1, 100, null, p);
+  final drag = archkit.PolygonSnap.pick(level, 5202, 4798, 1, 100, {moving: p});
   Expect.that(drag.label == "Grid" && drag.x == 5200 && drag.y == 4800);
-  final aligned = archkit.PolygonSnap.pick(level, 7003, 5620, 1, 100, null, p);
+  final aligned = archkit.PolygonSnap.pick(level, 7003, 5620, 1, 100, {moving: p});
   Expect.that(aligned.x == 7000 && aligned.guideX == 3000 && aligned.y == 5600);
 }

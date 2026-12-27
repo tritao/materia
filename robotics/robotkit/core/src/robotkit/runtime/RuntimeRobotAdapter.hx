@@ -20,9 +20,19 @@ import RobotKitRuntime;
 import robotkit.runtime.RobotRuntime;
 import std.Int64;
 
+/** Optional ownership, startup, fault text, and execution-capability policy for RuntimeRobotAdapter. */
+typedef RuntimeRobotAdapterOptions = {
+  ?ownsRuntime:Bool,
+  ?startRuntime:Bool,
+  ?faultMessage:String,
+  ?executionPolicy:ExecutionCapabilities
+}
+
 /** Shared RobotWorld adapter for runtimes owned either by simulation or a device. */
 class RuntimeRobotAdapter implements Robot implements std.Disposable {
   public final logicalId:RobotId;
+  final ownsRuntime:Bool;
+  final faultMessage:String;
 
   final robotDescription:RobotDescription;
   final robotCapabilities:RobotCapabilities;
@@ -45,12 +55,15 @@ class RuntimeRobotAdapter implements Robot implements std.Disposable {
       name:String,
       links:Array<String>,
       joints:Array<String>,
-      final ownsRuntime:Bool = false,
-      startRuntime:Bool = false,
-      final faultMessage:String = "robot runtime fault",
-      ?executionPolicy:ExecutionCapabilities) {
+      ?options:RuntimeRobotAdapterOptions) {
     if (id == null || id == "") throw "RuntimeRobotAdapter requires a non-empty logical ID";
     if (runtime == null) throw "RuntimeRobotAdapter requires a runtime";
+    final ownsRuntime = options?.ownsRuntime ?? false;
+    final startRuntime = options?.startRuntime ?? false;
+    final faultMessage = options?.faultMessage ?? "robot runtime fault";
+    final executionPolicy = options?.executionPolicy;
+    this.ownsRuntime = ownsRuntime;
+    this.faultMessage = faultMessage;
     logicalId = id;
     observationOwner = RobotThreadToken.current();
     robotDescription = RobotDescription(id, name, links, joints, runtime.channels, runtime.couplings);
@@ -66,12 +79,16 @@ class RuntimeRobotAdapter implements Robot implements std.Disposable {
         throw "Execution policy exceeds endpoint capabilities";
       }
       execution = policy.plans ? ExecutionCapabilities(true,
-        policy.maximumPolynomialDegree,
-        policy.maximumJoints,
-        policy.maximumSegments,
-        policy.timedEvents,
-        policy.replacementBoundaries,
-        policy.holdResume,
+        {
+          maximumPolynomialDegree: policy.maximumPolynomialDegree,
+          maximumJoints: policy.maximumJoints,
+          maximumSegments: policy.maximumSegments
+        },
+        {
+          timedEvents: policy.timedEvents,
+          replacementBoundaries: policy.replacementBoundaries,
+          holdResume: policy.holdResume
+        },
         actual.execution.polynomialLimits) : ExecutionCapabilities.unavailable();
     }
     robotCapabilities = RobotCapabilities(id,
@@ -110,35 +127,29 @@ class RuntimeRobotAdapter implements Robot implements std.Disposable {
       frame.kind,
       frame.sequence,
       frame.sourceClockId)];
-    final snap = RobotSnapshot(logicalId,
-      value.sequence,
-      value.sourceTimestampNs,
-      [],
-      [],
-      [],
-      value.mode,
-      value.faultCode,
-      value.receivedTimestampNs,
-      sensors,
-      runtime.endpoint.sourceClockId(),
-      "robotkit.monotonic",
-      value.safety,
-      value.trajectoryQueueDepth,
-      value.trajectoryActive,
-      value.trajectoryTimeNs,
-      value.trajectoryDurationNs,
-      value.trajectoryTag,
-      value.trajectoryTagTimeNs,
-      value.sessionState,
-      value.activePlanId,
-      value.committedUntilNs,
-      value.queueEndTimeNs,
-      null,
-      sequences,
-      value.q,
-      value.dq,
-      value.effort,
-      value.setpoint);
+    final snap = RobotSnapshot(logicalId, value.sequence, value.sourceTimestampNs, {
+      positionsOwned: value.q,
+      velocitiesOwned: value.dq,
+      effortsOwned: value.effort,
+      setpointOwned: value.setpoint
+    }, value.mode, value.faultCode, {
+      receivedTimestampNs: value.receivedTimestampNs,
+      sensors: sensors,
+      sourceClockId: runtime.endpoint.sourceClockId(),
+      receivedClockId: "robotkit.monotonic",
+      safety: value.safety,
+      trajectoryQueueDepth: value.trajectoryQueueDepth,
+      trajectoryActive: value.trajectoryActive,
+      trajectoryTimeNs: value.trajectoryTimeNs,
+      trajectoryDurationNs: value.trajectoryDurationNs,
+      trajectoryTag: value.trajectoryTag,
+      trajectoryTagTimeNs: value.trajectoryTagTimeNs,
+      sessionState: value.sessionState,
+      activePlanId: value.activePlanId,
+      committedUntilNs: value.committedUntilNs,
+      queueEndTimeNs: value.queueEndTimeNs,
+      streamSequences: sequences
+    });
     if (owner) {
       cachedRuntimeSnapshot = value;
       cachedCoreSnapshot = snap;
@@ -300,23 +311,17 @@ class RuntimeRobotAdapter implements Robot implements std.Disposable {
     for (i in 0...sensors.length) {
       final frame = sensors[i];
       if (frame.sourceClockId == "unspecified" && RobotRuntimeSensorBlueprint.isNativeKind(frame.kind)) {
-        sensors[i] = SensorFrame(frame.sensorId,
-          frame.kind,
-          frame.frameId,
-          frame.sequence,
-          frame.sourceTimestampNs,
-          [],
-          frame.receivedTimestampNs,
-          frame.linkId,
-          null,
-          null,
-          clockId,
-          frame.receivedClockId,
-          frame.image,
-          null,
-          frame.values,
-          frame.mountPosition,
-          frame.mountRotation);
+        sensors[i] = SensorFrame(frame.sensorId, frame.kind, frame.frameId, frame.sequence, frame.sourceTimestampNs, [],
+          {
+            receivedTimestampNs: frame.receivedTimestampNs,
+            linkId: frame.linkId,
+            sourceClockId: clockId,
+            receivedClockId: frame.receivedClockId,
+            image: frame.image,
+            valuesOwned: frame.values,
+            mountPositionOwned: frame.mountPosition,
+            mountRotationOwned: frame.mountRotation
+          });
       }
     }
     return sensors;

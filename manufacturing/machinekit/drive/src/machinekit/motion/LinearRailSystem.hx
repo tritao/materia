@@ -276,10 +276,8 @@ class LinearRailSystem {
       blocks[i].addTo(model, id);
       model.mateOnAxis('$id-slide',
         "prismatic",
-        "rail",
-        "axis",
-        id,
-        "rail",
+        {occurrence: "rail", connector: "axis"},
+        {occurrence: id, connector: "rail"},
         AssemblyVector(0, 1, 0),
         initialTravel(i),
         {lower: travelMin, upper: travelMax, velocity: null, effort: null});

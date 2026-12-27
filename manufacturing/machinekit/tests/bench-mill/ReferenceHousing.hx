@@ -8,24 +8,41 @@ import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import machinekit.component.PartRecordings;
 
+/** Specification for one machined feature on `ReferenceHousing`. */
+typedef HousingFeatureSpec = {
+  var id:String;
+  var kind:String;
+  var setup:String;
+  var entry:Vector;
+  var approach:Vector;
+  var section:Array<{r:Float, z:Float}>;
+  var tolerance:String;
+  var source:String;
+}
+
 /** One machined feature. `approach` is the unit tool axis pointing out of the material, towards the spindle;
  * `entry` is where the tool axis crosses the surface the feature starts from. The cutter is a half-section
  * (r, depth) revolved about the tool axis, depth measured into the material from `entry`.
  */
 class HousingFeature {
+  public final id:String;
+  public final kind:String;
+  public final setup:String;
+  public final entry:Vector;
   public final approach:Vector;
   public final section:Array<{r:Float, z:Float}>;
+  public final tolerance:String;
+  public final source:String;
 
-  public function new(public final id:String,
-      public final kind:String,
-      public final setup:String,
-      public final entry:Vector,
-      approach:Vector,
-      section:Array<{r:Float, z:Float}>,
-      public final tolerance:String,
-      public final source:String) {
-    this.approach = approach.normalized();
-    this.section = section;
+  public function new(spec:HousingFeatureSpec) {
+    id = spec.id;
+    kind = spec.kind;
+    setup = spec.setup;
+    entry = spec.entry;
+    approach = spec.approach.normalized();
+    section = spec.section;
+    tolerance = spec.tolerance;
+    source = spec.source;
   }
 
   public function diameter():Float {
@@ -156,141 +173,248 @@ class ReferenceHousing extends MachineComponent {
     final socket = Vector(0, -1, 0);
 
     // Op 1, index 0: the front bore stack, every precision diameter stepping down away from the spindle.
-    add("front-face", "face", "op1", Vector(0, 0, FRONT), front, [], "flat 0.01", STEP);
-    add("output-recess", "bore", "op1", Vector(0, 0, FRONT), front, bore(35.2, 3.5), "±0.05", STEP);
-    add("gear-register",
-      "precision-bore",
-      "op1",
-      Vector(0, 0, 36.5),
-      front,
-      bore(33, 10),
-      "Ø66 H7, datum A",
-      ASSUMED);
-    add("stator-bore",
-      "precision-bore",
-      "op1",
-      Vector(0, 0, 26.5),
-      front,
-      bore(25, 36.5),
-      "Ø50 H7, ◎0.01 A",
-      ASSUMED);
-    add("rotor-bearing-seat",
-      "precision-bore",
-      "op1",
-      Vector(0, 0, -10),
-      front,
-      bore(21, 7),
-      "Ø42 K6 (6806), ◎0.01 A",
-      "ISO 15 bearing 6806, 30 × 42 × 7");
-    add("bearing-shoulder", "bore", "op1", Vector(0, 0, -17), front, bore(19, 3), "±0.1", ASSUMED);
+    add({
+      id: "front-face",
+      kind: "face",
+      setup: "op1",
+      entry: Vector(0, 0, FRONT),
+      approach: front,
+      section: [],
+      tolerance: "flat 0.01",
+      source: STEP
+    });
+    add({
+      id: "output-recess",
+      kind: "bore",
+      setup: "op1",
+      entry: Vector(0, 0, FRONT),
+      approach: front,
+      section: bore(35.2, 3.5),
+      tolerance: "±0.05",
+      source: STEP
+    });
+    add({
+      id: "gear-register",
+      kind: "precision-bore",
+      setup: "op1",
+      entry: Vector(0, 0, 36.5),
+      approach: front,
+      section: bore(33, 10),
+      tolerance: "Ø66 H7, datum A",
+      source: ASSUMED
+    });
+    add({
+      id: "stator-bore",
+      kind: "precision-bore",
+      setup: "op1",
+      entry: Vector(0, 0, 26.5),
+      approach: front,
+      section: bore(25, 36.5),
+      tolerance: "Ø50 H7, ◎0.01 A",
+      source: ASSUMED
+    });
+    add({
+      id: "rotor-bearing-seat",
+      kind: "precision-bore",
+      setup: "op1",
+      entry: Vector(0, 0, -10),
+      approach: front,
+      section: bore(21, 7),
+      tolerance: "Ø42 K6 (6806), ◎0.01 A",
+      source: "ISO 15 bearing 6806, 30 × 42 × 7"
+    });
+    add({
+      id: "bearing-shoulder",
+      kind: "bore",
+      setup: "op1",
+      entry: Vector(0, 0, -17),
+      approach: front,
+      section: bore(19, 3),
+      tolerance: "±0.1",
+      source: ASSUMED
+    });
     for (i in 0...12) {
       final a = i * Math.PI / 6;
-      add('gear-screw-$i',
-        "form-tap M3",
-        "op1",
-        Vector(29 * Math.cos(a), 29 * Math.sin(a), 26.5),
-        front,
-        tapped(8),
-        "M3 6H, 6 full threads",
-        ASSUMED + "; axial bolt circle replaces rim screws");
+      add({
+        id: 'gear-screw-$i',
+        kind: "form-tap M3",
+        setup: "op1",
+        entry: Vector(29 * Math.cos(a), 29 * Math.sin(a), 26.5),
+        approach: front,
+        section: tapped(8),
+        tolerance: "M3 6H, 6 full threads",
+        source: ASSUMED + "; axial bolt circle replaces rim screws"
+      });
     }
-    add("drum-od-front", "contour", "op1", Vector(RADIUS, 0, FRONT), front, [], "Ø73 ±0.05", DRAWING);
+    add({
+      id: "drum-od-front",
+      kind: "contour",
+      setup: "op1",
+      entry: Vector(RADIUS, 0, FRONT),
+      approach: front,
+      section: [],
+      tolerance: "Ø73 ±0.05",
+      source: DRAWING
+    });
 
     // Op 1, index 90: the link socket, cut in the same clamping as the drum so 39 ± 0.05 and squareness hold.
-    add("socket-face", "face", "op1", Vector(0, SOCKET_FACE, 0), socket, [], "flat 0.01", DRAWING);
-    add("link-socket",
-      "precision-bore",
-      "op1",
-      Vector(0, SOCKET_FACE, 0),
-      socket,
-      bore(SOCKET_RADIUS, 9.5),
-      "Ø58 G7, datum B, ⟂0.02 A, floor 39 ± 0.05 from A",
-      DRAWING);
-    add("stem-pocket",
-      "pocket",
-      "op1",
-      Vector(0, SOCKET_FLOOR, 0),
-      socket,
-      bore(16, 8),
-      "±0.1",
-      ASSUMED + "; lightening");
-    add("cable-hole",
-      "hole",
-      "op1",
-      Vector(0, SOCKET_FLOOR, -24),
-      socket,
-      bore(5, 12),
-      "±0.1",
-      ASSUMED + "; socket to rear cavity");
-    add("stem-od", "contour", "op1", Vector(BOSS_RADIUS, SOCKET_FACE, 0), socket, [], "Ø71 / Ø73 ±0.05", STEP);
+    add({
+      id: "socket-face",
+      kind: "face",
+      setup: "op1",
+      entry: Vector(0, SOCKET_FACE, 0),
+      approach: socket,
+      section: [],
+      tolerance: "flat 0.01",
+      source: DRAWING
+    });
+    add({
+      id: "link-socket",
+      kind: "precision-bore",
+      setup: "op1",
+      entry: Vector(0, SOCKET_FACE, 0),
+      approach: socket,
+      section: bore(SOCKET_RADIUS, 9.5),
+      tolerance: "Ø58 G7, datum B, ⟂0.02 A, floor 39 ± 0.05 from A",
+      source: DRAWING
+    });
+    add({
+      id: "stem-pocket",
+      kind: "pocket",
+      setup: "op1",
+      entry: Vector(0, SOCKET_FLOOR, 0),
+      approach: socket,
+      section: bore(16, 8),
+      tolerance: "±0.1",
+      source: ASSUMED + "; lightening"
+    });
+    add({
+      id: "cable-hole",
+      kind: "hole",
+      setup: "op1",
+      entry: Vector(0, SOCKET_FLOOR, -24),
+      approach: socket,
+      section: bore(5, 12),
+      tolerance: "±0.1",
+      source: ASSUMED + "; socket to rear cavity"
+    });
+    add({
+      id: "stem-od",
+      kind: "contour",
+      setup: "op1",
+      entry: Vector(BOSS_RADIUS, SOCKET_FACE, 0),
+      approach: socket,
+      section: [],
+      tolerance: "Ø71 / Ø73 ±0.05",
+      source: STEP
+    });
     // Two equal cylinders meet in a sharp concave crease no rotating cutter forms; the drawing allows a blend there.
-    add("junction-blend",
-      "blend",
-      "op1",
-      Vector(0, -RADIUS, 0),
-      socket,
-      [],
-      'internal edge +$JUNCTION_BLEND (ISO 13715), ±0.1',
-      "machinable drum–stem junction");
+    add({
+      id: "junction-blend",
+      kind: "blend",
+      setup: "op1",
+      entry: Vector(0, -RADIUS, 0),
+      approach: socket,
+      section: [],
+      tolerance: 'internal edge +$JUNCTION_BLEND (ISO 13715), ±0.1',
+      source: "machinable drum–stem junction"
+    });
 
     // Op 1, index 180: rear cavity, cover pilot and cover screws.
-    add("rear-face", "face", "op1", Vector(0, 0, REAR), rear, [], "flat 0.02", STEP);
-    add("rear-cavity",
-      "pocket",
-      "op1",
-      Vector(0, 0, REAR),
-      rear,
-      bore(28, 25),
-      "±0.05",
-      ASSUMED + "; boards and brake");
-    add("rear-pilot", "contour", "op1", Vector(PILOT_RADIUS, 0, REAR), rear, [], "Ø70 h8", ASSUMED);
+    add({
+      id: "rear-face",
+      kind: "face",
+      setup: "op1",
+      entry: Vector(0, 0, REAR),
+      approach: rear,
+      section: [],
+      tolerance: "flat 0.02",
+      source: STEP
+    });
+    add({
+      id: "rear-cavity",
+      kind: "pocket",
+      setup: "op1",
+      entry: Vector(0, 0, REAR),
+      approach: rear,
+      section: bore(28, 25),
+      tolerance: "±0.05",
+      source: ASSUMED + "; boards and brake"
+    });
+    add({
+      id: "rear-pilot",
+      kind: "contour",
+      setup: "op1",
+      entry: Vector(PILOT_RADIUS, 0, REAR),
+      approach: rear,
+      section: [],
+      tolerance: "Ø70 h8",
+      source: ASSUMED
+    });
     for (i in 0...6) {
       final a = Math.PI / 6 + i * Math.PI / 3;
-      add('cover-screw-$i',
-        "form-tap M3",
-        "op1",
-        Vector(31.75 * Math.cos(a), 31.75 * Math.sin(a), REAR),
-        rear,
-        tapped(8),
-        "M3 6H, 5.0 engagement (manual)",
-        ASSUMED);
+      add({
+        id: 'cover-screw-$i',
+        kind: "form-tap M3",
+        setup: "op1",
+        entry: Vector(31.75 * Math.cos(a), 31.75 * Math.sin(a), REAR),
+        approach: rear,
+        section: tapped(8),
+        tolerance: "M3 6H, 5.0 engagement (manual)",
+        source: ASSUMED
+      });
     }
-    add("drum-od-rear", "contour", "op1", Vector(RADIUS, 0, REAR), rear, [], "Ø73 ±0.05", DRAWING);
+    add({
+      id: "drum-od-rear",
+      kind: "contour",
+      setup: "op1",
+      entry: Vector(RADIUS, 0, REAR),
+      approach: rear,
+      section: [],
+      tolerance: "Ø73 ±0.05",
+      source: DRAWING
+    });
 
     // Op 2: ZeroErr's radial link screws around the socket boss, and the bar-end tabs.
     for (degrees in [0, 30, 60, 120, 150, 180, 210, 240, 270, 300, 330]) {
       final a = degrees * Math.PI / 180;
       final out = Vector(Math.cos(a), 0, Math.sin(a));
-      add('link-cbore-$degrees',
-        "counterbored hole",
-        "op2",
-        Vector(BOSS_RADIUS * out.x, LINK_ROW, BOSS_RADIUS * out.z),
-        out,
-        [{r: 0.0, z: 0.0}, {r: 2.9, z: 0.0}, {r: 2.9, z: 3.4}].concat(drilled(1.65, 3.4, intoSocket(1.65))),
-        "Ø3.3 thru, ⌴Ø5.8 × 3.4",
-        DRAWING);
+      add({
+        id: 'link-cbore-$degrees',
+        kind: "counterbored hole",
+        setup: "op2",
+        entry: Vector(BOSS_RADIUS * out.x, LINK_ROW, BOSS_RADIUS * out.z),
+        approach: out,
+        section: [{r: 0.0, z: 0.0}, {r: 2.9, z: 0.0}, {r: 2.9, z: 3.4}].concat(drilled(1.65, 3.4, intoSocket(1.65))),
+        tolerance: "Ø3.3 thru, ⌴Ø5.8 × 3.4",
+        source: DRAWING
+      });
     }
     for (degrees in [90, 225, 315]) {
       final a = degrees * Math.PI / 180;
       final out = Vector(Math.cos(a), 0, Math.sin(a));
-      add('link-csk-$degrees',
-        "countersunk hole",
-        "op2",
-        Vector(BOSS_RADIUS * out.x, LINK_ROW, BOSS_RADIUS * out.z),
-        out,
-        [{r: 0.0, z: 0.0}, {r: 3.3, z: 0.0}].concat(drilled(1.7, 1.6, intoSocket(1.7))),
-        "Ø3.4 thru, ⌵Ø6.6 × 90°",
-        DRAWING);
+      add({
+        id: 'link-csk-$degrees',
+        kind: "countersunk hole",
+        setup: "op2",
+        entry: Vector(BOSS_RADIUS * out.x, LINK_ROW, BOSS_RADIUS * out.z),
+        approach: out,
+        section: [{r: 0.0, z: 0.0}, {r: 3.3, z: 0.0}].concat(drilled(1.7, 1.6, intoSocket(1.7))),
+        tolerance: "Ø3.4 thru, ⌵Ø6.6 × 90°",
+        source: DRAWING
+      });
     }
     for (side in [1, -1]) {
-      add(side > 0 ? "tab-px" : "tab-nx",
-        "tab removal",
-        "op2",
-        Vector(side * RADIUS, c.y, c.z),
-        Vector(side, 0, 0),
-        [],
-        "blend to Ø73, ±0.1",
-        "stock holding");
+      add({
+        id: side > 0 ? "tab-px" : "tab-nx",
+        kind: "tab removal",
+        setup: "op2",
+        entry: Vector(side * RADIUS, c.y, c.z),
+        approach: Vector(side, 0, 0),
+        section: [],
+        tolerance: "blend to Ø73, ±0.1",
+        source: "stock holding"
+      });
     }
     addFacet(machinekit.component.ProcurementIntent(Buy("ZeroErr", null, null)));
   }
@@ -318,21 +442,7 @@ class ReferenceHousing extends MachineComponent {
     {r: 0.0, z: depth}
   ];
 
-  function add(id:String,
-      kind:String,
-      setup:String,
-      entry:Vector,
-      approach:Vector,
-      section:Array<{r:Float, z:Float}>,
-      tolerance:String,
-      source:String):Void features.push(HousingFeature(id,
-    kind,
-    setup,
-    entry,
-    approach,
-    section,
-    tolerance,
-    source));
+  function add(spec:HousingFeatureSpec):Void features.push(HousingFeature(spec));
 
   override public function hasGeometry():Bool return true;
 

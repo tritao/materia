@@ -22,26 +22,51 @@ import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 
+/** Cell context and live collision sources for `MissionCollision`. */
+internal typedef MissionCollisionContext = {
+  mission:SceneArtifactMission,
+  robot:AssemblyRobot,
+  robotIndex:Int,
+  cellRobots:Array<AssemblyRobot>,
+  simulation:Simulation,
+  objects:Array<GripObject>,
+  ownTools:Array<SceneArtifactRobotTool>,
+  services:MissionCellServices,
+  assemblyParts:SimulationAssemblyParts,
+  handling:MissionHandling,
+  depositedWeldHulls:Void->Array<{name:String, vertices:Array<Float>}>
+};
+
 /**
  * The collision scenes a mission robot plans in, each captured from where the cell stands now: the robot and what it
  * carries, the cell's other machines and their protected zones, loose and fixed parts, and the weld metal laid so far.
  */
 internal class MissionCollision {
+  final mission:SceneArtifactMission;
+  final robot:AssemblyRobot;
+  final robotIndex:Int;
+  final cellRobots:Array<AssemblyRobot>;
+  final simulation:Simulation;
+  final objects:Array<GripObject>;
+  final ownTools:Array<SceneArtifactRobotTool>;
+  final services:MissionCellServices;
+  final assemblyParts:SimulationAssemblyParts;
+  final handling:MissionHandling;
   final depositedWeldHulls:Void->Array<{name:String, vertices:Array<Float>}>;
 
-  /** `depositedWeldHulls` reads the runtime weld metal, in world coordinates, each time a scene is captured. */
-  public function new(final mission:SceneArtifactMission,
-      final robot:AssemblyRobot,
-      final robotIndex:Int,
-      final cellRobots:Array<AssemblyRobot>,
-      final simulation:Simulation,
-      final objects:Array<GripObject>,
-      final ownTools:Array<SceneArtifactRobotTool>,
-      final services:MissionCellServices,
-      final assemblyParts:SimulationAssemblyParts,
-      final handling:MissionHandling,
-      depositedWeldHulls:Void->Array<{name:String, vertices:Array<Float>}>) {
-    this.depositedWeldHulls = depositedWeldHulls;
+  /** `context.depositedWeldHulls` reads the runtime weld metal, in world coordinates, each time a scene is captured. */
+  public function new(context:MissionCollisionContext) {
+    this.mission = context.mission;
+    this.robot = context.robot;
+    this.robotIndex = context.robotIndex;
+    this.cellRobots = context.cellRobots;
+    this.simulation = context.simulation;
+    this.objects = context.objects;
+    this.ownTools = context.ownTools;
+    this.services = context.services;
+    this.assemblyParts = context.assemblyParts;
+    this.handling = context.handling;
+    this.depositedWeldHulls = context.depositedWeldHulls;
   }
 
   /**

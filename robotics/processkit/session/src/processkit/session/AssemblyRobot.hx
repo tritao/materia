@@ -26,6 +26,19 @@ typedef AssemblyPart = {
   center:Array<Float>
 };
 
+/** Parts, collision hulls, named frames and optional subsystems of an `AssemblyRobot`. */
+typedef AssemblyRobotSpec = {
+  parts:Array<AssemblyPart>,
+  shapes:Array<RobotRuntimeLinkShape>,
+  warnings:Array<String>,
+  mobile:Null<MobileBase>,
+  toolFrames:Map<String, robotkit.model.Frame>,
+  missionFrames:Map<String, robotkit.model.Frame>,
+  heaters:Null<robotkit.simulation.VirtualHeaters>,
+  ?sensorFrames:Map<String, robotkit.model.Frame>,
+  ?jointPlacements:Map<String, Float>
+};
+
 /**
  * The project's assembly as one simulated robot: a link per rigid body, with
  * its parts' mass, collision hulls and closures taken from the project's
@@ -36,6 +49,8 @@ class AssemblyRobot {
     + at.occurrence + "/" + at.connector;
   /** The runtime blueprint the robot was compiled to, for motion planners that need its limits. */
   public final blueprint:RobotRuntimeBlueprint;
+  /** The simulated parts carried by the robot's links. */
+  public final parts:Array<AssemblyPart>;
   /** The collision hull of each part that has one, in the frame of the link that carries it (metres), by occurrence id. */
   public final shapes:Array<RobotRuntimeLinkShape>;
   /** Parts whose collision shape could not be made exact, each tagged with its part. */
@@ -62,24 +77,17 @@ class AssemblyRobot {
       public final runtime:RobotRuntime,
       public final model:RobotModel,
       blueprint:RobotRuntimeBlueprint,
-      public final parts:Array<AssemblyPart>,
-      shapes:Array<RobotRuntimeLinkShape>,
-      warnings:Array<String>,
-      mobile:Null<MobileBase>,
-      toolFrames:Map<String, robotkit.model.Frame>,
-      missionFrames:Map<String, robotkit.model.Frame>,
-      heaters:Null<robotkit.simulation.VirtualHeaters>,
-      ?sensorFrames:Map<String, robotkit.model.Frame>,
-      ?jointPlacements:Map<String, Float>) {
-    this.heaters = heaters;
+      spec:AssemblyRobotSpec) {
+    this.parts = spec.parts;
+    this.heaters = spec.heaters;
     this.blueprint = blueprint;
-    this.shapes = shapes;
-    this.warnings = warnings;
-    this.jointPlacements = jointPlacements ?? Map<String, Float>();
-    this.mobile = mobile;
-    this.toolFrames = toolFrames;
-    this.sensorFrames = sensorFrames ?? Map<String, robotkit.model.Frame>();
-    this.missionFrames = missionFrames;
+    this.shapes = spec.shapes;
+    this.warnings = spec.warnings;
+    this.jointPlacements = spec.jointPlacements ?? Map<String, Float>();
+    this.mobile = spec.mobile;
+    this.toolFrames = spec.toolFrames;
+    this.sensorFrames = spec.sensorFrames ?? Map<String, robotkit.model.Frame>();
+    this.missionFrames = spec.missionFrames;
     final children = [for (joint in model.joints) joint.child];
     final roots = [for (link in model.links) if (!children.contains(link)) link];
     if (roots.length != 1) throw "The assembly robot needs exactly one root link";

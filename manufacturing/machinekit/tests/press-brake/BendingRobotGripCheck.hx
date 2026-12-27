@@ -15,9 +15,19 @@ import spatialkit.Transform3;
 import spatialkit.Vec3;
 import std.collections.ReadonlyArray;
 
+/** Cell frames and optional environment settings for robot grip reach checks. */
+typedef BendingRobotGripContext = {
+  baseFromPress:Transform3,
+  gripFromTcp:Transform3,
+  ?cellFixtures:collisionkit.CollisionDescription,
+  ?initialFaceAUp:Bool
+}
+
 /** A supported grip is admitted only when one conditioned IK branch clears its whole sampled stroke. */
 class BendingRobotGripCheck implements GripCheck {
   final ready:Array<Float>;
+  final baseFromPress:Transform3;
+  final gripFromTcp:Transform3;
   final cellFixtures:Null<collisionkit.CollisionDescription>;
   final options:IkOptions;
   final lifts:motionkit.robot.JointLifts;
@@ -29,12 +39,12 @@ class BendingRobotGripCheck implements GripCheck {
   var failureDepth:Int = -1;
 
   public function new(final tool:BendingToolGripCheck, final press:PressGeometry, final arm:Manipulator,
-      ready:Array<Float>,
-      final baseFromPress:Transform3, final gripFromTcp:Transform3, ?cellFixtures:collisionkit.CollisionDescription,
-      ?initialFaceAUp:Bool) {
+      ready:Array<Float>, context:BendingRobotGripContext) {
     this.ready = ready.copy();
-    this.cellFixtures = cellFixtures;
-    this.initialFaceAUp = initialFaceAUp;
+    baseFromPress = context.baseFromPress;
+    gripFromTcp = context.gripFromTcp;
+    cellFixtures = context.cellFixtures;
+    initialFaceAUp = context.initialFaceAUp;
     options = IkOptions(0.00001, 0.0001, 250, 0.001).reaching();
     lifts = BendingRobotGeometry.lifts(arm);
     inverse = motionkit.robot.BranchIk.of(arm, motionkit.kinematics.IkTolerance(0.00001, 0.0001, 250, 0.001));
@@ -139,7 +149,7 @@ class BendingRobotGripCheck implements GripCheck {
                   }
                 }
                 clearance = BendingReachClearance(arm, ready, baseFromPress, fixtures,
-                  PressCollisionGeometry.sheet(sheet, pose), cellFixtures);
+                  PressCollisionGeometry.sheet(sheet, pose), {fixtures: cellFixtures});
               }
               final hit = clearance.violation(candidate.q);
               if (hit != null) {
@@ -209,7 +219,7 @@ class BendingRobotGripCheck implements GripCheck {
                     fixtures.push(body);
                   }
                   clearance = BendingReachClearance(arm, ready, baseFromPress, fixtures,
-                    PressCollisionGeometry.sheet(sheet, releasedPose), cellFixtures);
+                    PressCollisionGeometry.sheet(sheet, releasedPose), {fixtures: cellFixtures});
                 }
                 final hit = clearance.violation(q);
                 if (hit != null) {
@@ -276,8 +286,12 @@ class BendingRobotGripCheck implements GripCheck {
       final normal = grip.frame(sheet, pose).plane.normal;
       final direction = baseFromPress.rotation().rotate(Vec3(normal.x, normal.y, normal.z));
       final above = Transform3.from(contact.translation().add(direction.scale(distance)), contact.rotation());
-      final solved = BendingHandlingReach.solveFixed(arm, grip == previous ? entry : witness.samples()[0], above,
-        baseFromPress, fixtures, stock, cellFixtures);
+      final solved = BendingHandlingReach.solveFixed(arm, grip == previous ? entry : witness.samples()[0], above, {
+        rootFromPress: baseFromPress,
+        press: fixtures,
+        stock: stock,
+        fixtures: cellFixtures
+      });
       if (grip == step.grip) return solved;
     }
     throw "Clamp pickup approach was not checked";

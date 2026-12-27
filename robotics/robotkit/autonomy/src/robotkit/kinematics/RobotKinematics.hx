@@ -71,12 +71,13 @@ class RobotKinematics {
           parent,
           child,
           parentTJoint,
-          jointTChild,
-          axis,
-          limited ? joint.limits.lower : null,
-          limited ? joint.limits.upper : null,
-          0.0,
-          continuous);
+          jointTChild, {
+            axis: axis,
+            lower: limited ? joint.limits.lower : null,
+            upper: limited ? joint.limits.upper : null,
+            defaultValue: 0.0,
+            continuous: continuous
+          });
       case other:
         throw 'Joint "${joint.id}" has unsupported kinematic chain type "$other"';
     }

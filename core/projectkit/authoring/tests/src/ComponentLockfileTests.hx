@@ -16,7 +16,7 @@ import std.test.Expect;
 
 function lockServoDescriptor(version:String = "1.0.0", bodyLengthMm:Float = 120.0,
     maxPowerW:Float = 5000.0):ComponentDescriptor {
-  return ComponentDescriptor("acme.servo", "Servo Motor", version, Code, [
+  return ComponentDescriptor({id: "acme.servo", label: "Servo Motor", version: version, sourceKind: Code}, [
     InputSpec("power", "quantity:power", Number(400.0, "power"), "W", ParameterHints([], 50.0, maxPowerW)),
     InputSpec("shaft", "quantity:length", Number(14.0, "length"), "mm", ParameterHints([], 6.0, 60.0))
   ], [], (inputs, _) -> {
@@ -48,7 +48,7 @@ function lockServoDescriptor(version:String = "1.0.0", bodyLengthMm:Float = 120.
 }
 
 function lockLugDescriptor(version:String = "1.0.0", extraBoss:Bool = false):ComponentDescriptor {
-  return ComponentDescriptor("acme.lug", "Pivot Lug", version, HxonPart, [
+  return ComponentDescriptor({id: "acme.lug", label: "Pivot Lug", version: version, sourceKind: HxonPart}, [
     InputSpec("width", "quantity:length", Number(40.0, "length"), "mm", ParameterHints([], 10.0, 200.0))
   ], [], (inputs, _) -> {
     final docSrc = extraBoss ? 'part "Lug" { boss = true }' : 'part "Lug" {}';
@@ -60,22 +60,23 @@ function lockLugDescriptor(version:String = "1.0.0", extraBoss:Bool = false):Com
 }
 
 function lockBearingDescriptor(version:String = "1.0.0", assetSha256:String = "deadbeef01234567"):ComponentDescriptor {
-  return ComponentDescriptor("supplier.bearing", "608 Bearing", version, PinnedAsset, [
-    InputSpec("lubrication", "String", Text("grease"), null, ParameterHints(["grease", "oil", "dry"]))
-  ], [], (inputs, _) -> {
-    final lube = switch inputs.get("lubrication") {
-      case Text(s): s;
-      default: "grease";
-    };
-    Ok(Blueprint("supplier.bearing", version, HxonPart("supplier.bearing",
-      'part "608 Bearing" { import "Body" #a1 { asset = "assets/608.step" sha256 = "$assetSha256" format = "step" } }',
-      Map()), [
-        BlueprintPort.datum("inner", "machinekit.bore", BlueprintPose.identity()),
-        BlueprintPort.datum("outer", "machinekit.housing", BlueprintPose.translate(0, 0, 7))
-      ], [
-        BlueprintFacet("supplier.spec", ["lubrication" => Text(lube)])
-      ], [], [PinnedAssetRef("assets/608.step", assetSha256, "step")]));
-  });
+  return ComponentDescriptor({id: "supplier.bearing", label: "608 Bearing", version: version, sourceKind: PinnedAsset},
+    [
+      InputSpec("lubrication", "String", Text("grease"), null, ParameterHints(["grease", "oil", "dry"]))
+    ], [], (inputs, _) -> {
+      final lube = switch inputs.get("lubrication") {
+        case Text(s): s;
+        default: "grease";
+      };
+      Ok(Blueprint("supplier.bearing", version, HxonPart("supplier.bearing",
+        'part "608 Bearing" { import "Body" #a1 { asset = "assets/608.step" sha256 = "$assetSha256" format = "step" } }',
+        Map()), [
+          BlueprintPort.datum("inner", "machinekit.bore", BlueprintPose.identity()),
+          BlueprintPort.datum("outer", "machinekit.housing", BlueprintPose.translate(0, 0, 7))
+        ], [
+          BlueprintFacet("supplier.spec", ["lubrication" => Text(lube)])
+        ], [], [PinnedAssetRef("assets/608.step", assetSha256, "step")]));
+    });
 }
 
 function lockBaseRegistry():ComponentRegistry {

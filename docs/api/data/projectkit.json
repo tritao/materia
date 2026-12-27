@@ -11499,6 +11499,50 @@
      ]
     },
     {
+     "name": "AssemblyBomItemOptions",
+     "kind": "typedef",
+     "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
+     "fields": [
+      {
+       "name": "category",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "description",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "forOccurrence",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "manufacturer",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "unit",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      }
+     ],
+     "doc": "Optional unit, description, category, manufacturer, occurrence scope, and ID for assembly BOM items."
+    },
+    {
      "name": "AssemblyComponentInput",
      "kind": "class",
      "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
@@ -11579,6 +11623,74 @@
      ]
     },
     {
+     "name": "AssemblyComponentOptions",
+     "kind": "typedef",
+     "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
+     "fields": [
+      {
+       "name": "host",
+       "kind": "var",
+       "signature": ":Map<String, Value>",
+       "optional": true
+      },
+      {
+       "name": "inputs",
+       "kind": "var",
+       "signature": ":Map<String, Value>",
+       "optional": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "pitch",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "roll",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "variantName",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "yaw",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Optional variant, pose, label, and input bindings for `ComponentAssembly.addComponent`."
+    },
+    {
      "name": "AssemblyConnection",
      "kind": "class",
      "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
@@ -11641,6 +11753,34 @@
      ]
     },
     {
+     "name": "AssemblyConnectionEndpoints",
+     "kind": "typedef",
+     "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
+     "fields": [
+      {
+       "name": "fromInstance",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "fromPort",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "toInstance",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "toPort",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Source and target occurrence port endpoints for a service connection."
+    },
+    {
      "name": "AssemblyConnectionInput",
      "kind": "class",
      "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
@@ -11689,6 +11829,44 @@
        "doc": "Typed schema contract for one `connection` block inside `.assembly.hxon`."
       }
      ]
+    },
+    {
+     "name": "AssemblyConnectionOptions",
+     "kind": "typedef",
+     "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "lengthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "spec",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      }
+     ],
+     "doc": "Optional length, specification, label, and ID for assembly connections."
     },
     {
      "name": "AssemblyMate",
@@ -11938,6 +12116,80 @@
      ]
     },
     {
+     "name": "AssemblyMateOptions",
+     "kind": "typedef",
+     "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
+     "fields": [
+      {
+       "name": "align",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "home",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "max",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "min",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "roll",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Optional kind, metadata, kinematic limits, and alignment for `ComponentAssembly.addMate`."
+    },
+    {
      "name": "AssemblyParam",
      "kind": "class",
      "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
@@ -12107,6 +12359,32 @@
      ]
     },
     {
+     "name": "AssemblyPoseRotation",
+     "kind": "typedef",
+     "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
+     "fields": [
+      {
+       "name": "pitch",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "roll",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "yaw",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Optional Euler rotation angles in degrees for `ComponentAssembly.setPose`."
+    },
+    {
      "name": "AssemblyPromotedPort",
      "kind": "class",
      "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
@@ -12217,6 +12495,50 @@
        "doc": "Root typed schema contract for fixed-grammar ADR-006 `.assembly.hxon` files (`assembly.schema.hxon`)."
       }
      ]
+    },
+    {
+     "name": "AssemblySnapMateOptions",
+     "kind": "typedef",
+     "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
+     "fields": [
+      {
+       "name": "align",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "autoClearPose",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "roll",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Optional label, ID, pose clearing, alignment, roll, and offset for `ComponentAssembly.snapMate`."
     },
     {
      "name": "AssemblyUse",
@@ -12577,9 +12899,9 @@
       {
        "name": "computeRollback",
        "kind": "method",
-       "signature": "(source:String, current:EvaluatedAssembly, registry:ComponentRegistry, verification:Null<LockVerification>, lockfileSource:Null<String>, previousLockfileSource:Null<String>, ?componentId:String, ?targetLockSource:String):Result<{nextPreviousLock:Null<String>, transition:LockTransition}, String>",
+       "signature": "(source:String, current:EvaluatedAssembly, registry:ComponentRegistry, request:RollbackRequest):Result<{nextPreviousLock:Null<String>, transition:LockTransition}, String>",
        "static": true,
-       "doc": "Compute a rollback transition against `targetLockSource`, `previousLockfileSource`, or current drifted lockfile."
+       "doc": "Compute a rollback transition against `request.targetLockSource`, `request.previousLockfileSource`, or current drifted lockfile."
       }
      ]
     },
@@ -12710,7 +13032,7 @@
       {
        "name": "addComponent",
        "kind": "method",
-       "signature": "(source:String, id:String, alias:String, ?variantName:String, ?inputs:Map<String, Value>, ?label:String, x:Float = 0.0, y:Float = 0.0, z:Float = 0.0, yaw:Float = 0.0, pitch:Float = 0.0, roll:Float = 0.0, ?host:Map<String, Value>):Result<String, String>",
+       "signature": "(source:String, id:String, alias:String, ?options:AssemblyComponentOptions):Result<String, String>",
        "static": true,
        "doc": "Losslessly add a `component` occurrence referencing an already-declared `use` alias,\npreserving surrounding formatting and comments."
       },
@@ -12724,7 +13046,7 @@
       {
        "name": "setPose",
        "kind": "method",
-       "signature": "(source:String, occurrenceId:String, x:Float, y:Float, z:Float, ?yaw:Float, ?pitch:Float, ?roll:Float):Result<String, String>",
+       "signature": "(source:String, occurrenceId:String, x:Float, y:Float, z:Float, ?rotation:AssemblyPoseRotation):Result<String, String>",
        "static": true,
        "doc": "Losslessly update the pose fields (`x`, `y`, `z`, and optional `yaw`/`pitch`/`roll`) on component `#occurrenceId`."
       },
@@ -12738,7 +13060,7 @@
       {
        "name": "snapMate",
        "kind": "method",
-       "signature": "(source:String, fromInstance:String, fromPort:String, toInstance:String, toPort:String, ?label:String, ?id:String, autoClearPose:Bool = true, ?align:String, ?roll:Float, ?offset:Array<Float>):Result<{id:String, poseCleared:Bool, source:String}, String>",
+       "signature": "(source:String, fromInstance:String, fromPort:String, toInstance:String, toPort:String, ?options:AssemblySnapMateOptions):Result<{id:String, poseCleared:Bool, source:String}, String>",
        "static": true,
        "doc": "Atomically insert a `fixed` mate `fromInstance.fromPort -> toInstance.toPort` and clear manual pose fields\non `#toInstance` (when `autoClearPose` is true and `#toInstance` is not already constrained by another mate),\nso `solveRigidMates` immediately snaps `#toInstance` flush onto `fromInstance.fromPort` with 0.000mm gap."
       },
@@ -12752,7 +13074,7 @@
       {
        "name": "addMate",
        "kind": "method",
-       "signature": "(source:String, fromInstance:String, fromPort:String, toInstance:String, toPort:String, kind:String = \"fixed\", ?label:String, ?id:String, ?axis:String, ?min:Float, ?max:Float, ?value:Float, ?home:Float, ?align:String, ?roll:Float, ?offset:Array<Float>):Result<{id:String, source:String}, String>",
+       "signature": "(source:String, fromInstance:String, fromPort:String, toInstance:String, toPort:String, ?options:AssemblyMateOptions):Result<{id:String, source:String}, String>",
        "static": true,
        "doc": "Losslessly insert a `mate` block connecting `fromInstance.fromPort` to `toInstance.toPort`."
       },
@@ -12780,9 +13102,9 @@
       {
        "name": "addConnectionBetween",
        "kind": "method",
-       "signature": "(source:String, id:String, fromInstance:String, fromPort:String, toInstance:String, toPort:String, kind:String, ?length:String, ?spec:String, ?label:String):Result<{id:String, source:String}, String>",
+       "signature": "(source:String, id:String, endpoints:AssemblyConnectionEndpoints, kind:String, ?options:AssemblyConnectionOptions):Result<{id:String, source:String}, String>",
        "static": true,
-       "doc": "Losslessly add a `connection` block by explicit `(id, fromInstance, fromPort, toInstance, toPort, kind, ?length)`.\nAccepts physical length strings like `\"3000mm\"`, `\"2.5m\"`, `\"12in\"`, or plain numbers in mm."
+       "doc": "Losslessly add a `connection` block by explicit `(id, endpoints, kind, ?options)`.\nAccepts physical length strings like `\"3000mm\"`, `\"2.5m\"`, `\"12in\"`, or plain numbers in mm."
       },
       {
        "name": "removeConnection",
@@ -12822,14 +13144,14 @@
       {
        "name": "addConnection",
        "kind": "method",
-       "signature": "(source:String, label:String, kind:String, from:String, to:String, ?spec:String, ?lengthMm:Float, ?id:String):Result<{id:String, source:String}, String>",
+       "signature": "(source:String, label:String, kind:String, from:String, to:String, ?options:AssemblyConnectionOptions):Result<{id:String, source:String}, String>",
        "static": true,
        "doc": "Losslessly insert a `connection` block routing a service (hose, cable, air line, signal)\nbetween two occurrence ports in `<occurrenceId>.<portName>` form."
       },
       {
        "name": "addBomItem",
        "kind": "method",
-       "signature": "(source:String, description:String, partNumber:String, quantity:Float = 1.0, unit:String = \"ea\", category:String = \"consumable\", ?manufacturer:String, ?forOccurrence:String, ?id:String):Result<{id:String, source:String}, String>",
+       "signature": "(source:String, description:String, partNumber:String, quantity:Float = 1.0, ?options:AssemblyBomItemOptions):Result<{id:String, source:String}, String>",
        "static": true,
        "doc": "Losslessly insert a parts-list-only `bomItem` block (consumables, bulk items, spares with no 3D geometry)."
       },
@@ -12887,6 +13209,13 @@
        "signature": "(source:String):Result<LockfileData, String>",
        "static": true,
        "doc": "Parse and schema-validate a `.lock.hxon` document into typed `LockfileData`."
+      },
+      {
+       "name": "blueprintAssetSha256",
+       "kind": "method",
+       "signature": "(bp:Blueprint):Null<String>",
+       "static": true,
+       "doc": "Compute the canonical pinned asset SHA-256 digest for `bp.assets` (1 asset -> exact digest;\nN assets -> deterministic SHA-256 over sorted digests; 0 assets -> null)."
       },
       {
        "name": "capture",
@@ -13037,6 +13366,30 @@
      "doc": "Pure-data evaluated view of a fixed-grammar HXON assembly against a scoped ComponentRegistry.",
      "fields": [
       {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "lengthUnit",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "document",
+       "kind": "var",
+       "signature": ":Document",
+       "final": true
+      },
+      {
        "name": "uses",
        "kind": "var",
        "signature": ":ReadonlyArray<AssemblyUse>",
@@ -13094,30 +13447,6 @@
        "name": "diagnostics",
        "kind": "var",
        "signature": ":ReadonlyArray<ComponentDiagnostic>",
-       "final": true
-      },
-      {
-       "name": "name",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "lengthUnit",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "source",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "document",
-       "kind": "var",
-       "signature": ":Document",
        "final": true
       },
       {
@@ -13192,7 +13521,7 @@
       {
        "name": "addComponent",
        "kind": "method",
-       "signature": "(id:String, alias:String, ?variantName:String, ?inputs:Map<String, Value>, ?label:String, x:Float = 0.0, y:Float = 0.0, z:Float = 0.0, yaw:Float = 0.0, pitch:Float = 0.0, roll:Float = 0.0, ?host:Map<String, Value>):Result<String, String>",
+       "signature": "(id:String, alias:String, ?options:AssemblyComponentOptions):Result<String, String>",
        "doc": "Losslessly add a `component` occurrence referencing an existing `use` alias."
       },
       {
@@ -13216,13 +13545,13 @@
       {
        "name": "snapMate",
        "kind": "method",
-       "signature": "(fromInstance:String, fromPort:String, toInstance:String, toPort:String, ?label:String, ?id:String, autoClearPose:Bool = true, ?align:String, ?roll:Float, ?offset:Array<Float>):Result<String, String>",
+       "signature": "(fromInstance:String, fromPort:String, toInstance:String, toPort:String, ?options:AssemblySnapMateOptions):Result<String, String>",
        "doc": "Atomically add a `fixed` mate `fromInstance.fromPort -> toInstance.toPort` and clear manual pose fields\non `#toInstance` (when `autoClearPose` is true and `#toInstance` is not otherwise constrained) so rigid\nmate solving immediately snaps `#toInstance` flush onto `fromInstance.fromPort`."
       },
       {
        "name": "addMate",
        "kind": "method",
-       "signature": "(fromInstance:String, fromPort:String, toInstance:String, toPort:String, kind:String = \"fixed\", ?label:String, ?id:String, ?align:String, ?roll:Float, ?offset:Array<Float>):Result<String, String>",
+       "signature": "(fromInstance:String, fromPort:String, toInstance:String, toPort:String, ?options:AssemblyMateOptions):Result<String, String>",
        "doc": "Losslessly add a `mate` block connecting `fromInstance.fromPort` to `toInstance.toPort`."
       },
       {
@@ -13246,7 +13575,7 @@
       {
        "name": "addConnection",
        "kind": "method",
-       "signature": "(id:String, fromInstance:String, fromPort:String, toInstance:String, toPort:String, kind:String, ?length:String, ?spec:String, ?label:String):Result<String, String>",
+       "signature": "(id:String, endpoints:AssemblyConnectionEndpoints, kind:String, ?options:AssemblyConnectionOptions):Result<String, String>",
        "doc": "Losslessly add a `connection` block routing a service between two occurrence ports."
       },
       {
@@ -13258,7 +13587,7 @@
       {
        "name": "addBomItem",
        "kind": "method",
-       "signature": "(id:String, sku:String, qty:Float, unit:String = \"ea\", ?description:String, category:String = \"consumable\", ?manufacturer:String, ?forOccurrence:String):Result<String, String>",
+       "signature": "(id:String, sku:String, qty:Float, ?options:AssemblyBomItemOptions):Result<String, String>",
        "doc": "Losslessly add a parts-list-only `bomItem` block (`sku` stored as `partNumber`)."
       },
       {
@@ -13268,6 +13597,96 @@
        "doc": "Losslessly remove the `bomItem` block with `#id` (or matching label)."
       }
      ]
+    },
+    {
+     "name": "EvaluatedAssemblyData",
+     "kind": "typedef",
+     "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
+     "fields": [
+      {
+       "name": "bomItems",
+       "kind": "var",
+       "signature": ":Array<AssemblyBomItem>"
+      },
+      {
+       "name": "connections",
+       "kind": "var",
+       "signature": ":Array<AssemblyConnection>"
+      },
+      {
+       "name": "diagnostics",
+       "kind": "var",
+       "signature": ":Array<ComponentDiagnostic>"
+      },
+      {
+       "name": "document",
+       "kind": "var",
+       "signature": ":Document"
+      },
+      {
+       "name": "lengthUnit",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "mates",
+       "kind": "var",
+       "signature": ":Array<AssemblyMate>"
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "params",
+       "kind": "var",
+       "signature": ":Array<AssemblyParam>"
+      },
+      {
+       "name": "ports",
+       "kind": "var",
+       "signature": ":Array<AssemblyPromotedPort>"
+      },
+      {
+       "name": "resolved",
+       "kind": "var",
+       "signature": ":Array<ResolvedOccurrence>"
+      },
+      {
+       "name": "restPoses",
+       "kind": "var",
+       "signature": ":Map<String, BlueprintPose>",
+       "optional": true
+      },
+      {
+       "name": "rigidChildren",
+       "kind": "var",
+       "signature": ":Map<String, Array<String>>",
+       "optional": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "unresolved",
+       "kind": "var",
+       "signature": ":Array<UnresolvedOccurrence>"
+      },
+      {
+       "name": "uses",
+       "kind": "var",
+       "signature": ":Array<AssemblyUse>"
+      },
+      {
+       "name": "variants",
+       "kind": "var",
+       "signature": ":Array<AssemblyVariant>"
+      }
+     ],
+     "doc": "Internal data bundle used to construct an `EvaluatedAssembly`."
     },
     {
      "name": "InsertComponentOptions",
@@ -13303,18 +13722,6 @@
        "name": "variantId",
        "kind": "var",
        "signature": ":Null<String>",
-       "final": true
-      },
-      {
-       "name": "inputs",
-       "kind": "var",
-       "signature": ":Null<Map<String, Value>>",
-       "final": true
-      },
-      {
-       "name": "host",
-       "kind": "var",
-       "signature": ":Null<Map<String, Value>>",
        "final": true
       },
       {
@@ -13354,9 +13761,22 @@
        "final": true
       },
       {
+       "name": "inputs",
+       "kind": "var",
+       "signature": ":Null<Map<String, Value>>",
+       "final": true
+      },
+      {
+       "name": "host",
+       "kind": "var",
+       "signature": ":Null<Map<String, Value>>",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(?id:String, ?alias:String, ?version:String, ?sha256:String, ?variantId:String, x:Float = 0.0, y:Float = 0.0, z:Float = 0.0, yaw:Float = 0.0, pitch:Float = 0.0, roll:Float = 0.0, ?inputs:Map<String, Value>, ?host:Map<String, Value>)"
+       "signature": "(id:Null<String> = null, alias:Null<String> = null, version:Null<String> = null, sha256:Null<String> = null, variantId:Null<String> = null, x:Float = 0.0, y:Float = 0.0, z:Float = 0.0, yaw:Float = 0.0, pitch:Float = 0.0, roll:Float = 0.0, inputs:Null<Map<String, Value>> = null, host:Null<Map<String, Value>> = null)",
+       "doc": "Optional placement, identity, variant and initial assignments for `ComponentAssembly.insertComponent`."
       }
      ]
     },
@@ -14600,7 +15020,7 @@
      "name": "PurePartComponent",
      "kind": "class",
      "file": "core/projectkit/authoring/src/PurePartComponent.hx",
-     "doc": "Canonical pure-data (zero-OCCT, Wasm-GC safe) self-describing `.part.hxon` component loader\nimplementing ADR-006.\n\nReads a `.part.hxon` document directly against `parametric.schema.hxon`, extracts exported\n`param` blocks as `InputSpec`s, `port` blocks as `DatumFrame` or `TopologyAnchor`\n`BlueprintPort`s, `facet` blocks as `BlueprintFacet`s, and active `pinnedAsset` blocks,\nand constructs a kernel-free `ComponentDescriptor` producing pure-data `Blueprint`s.",
+     "doc": "Canonical pure-data (zero-OCCT, Wasm-GC safe) self-describing `.part.hxon` component loader\nimplementing ADR-006.\n\nReads a `.part.hxon` document directly against `parametric.schema.hxon`, extracts exported\n`param` blocks as `InputSpec`s, `port` blocks as `DatumFrame` or `TopologyAnchor`\n`BlueprintPort`s, `facet` blocks as `BlueprintFacet`s, and active `import` blocks as\n`PinnedAssetRef`s, and constructs a kernel-free `ComponentDescriptor` producing pure-data\n`Blueprint`s (`BlueprintBody.HxonPart`).",
      "fields": [
       {
        "name": "describe",
@@ -14624,12 +15044,6 @@
      "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
      "doc": "One placed occurrence whose `use` package resolved against the scoped ComponentRegistry.",
      "fields": [
-      {
-       "name": "diagnostics",
-       "kind": "var",
-       "signature": ":ReadonlyArray<ComponentDiagnostic>",
-       "final": true
-      },
       {
        "name": "id",
        "kind": "var",
@@ -14727,6 +15141,12 @@
        "final": true
       },
       {
+       "name": "diagnostics",
+       "kind": "var",
+       "signature": ":ReadonlyArray<ComponentDiagnostic>",
+       "final": true
+      },
+      {
        "name": "hasExplicitPose",
        "kind": "var",
        "signature": ":Bool",
@@ -14735,9 +15155,108 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, label:String, alias:String, componentId:String, version:String, sourceKind:ComponentSourceKind, variantId:Null<String>, pose:BlueprintPose, descriptor:ComponentDescriptor, authoredInputs:Map<String, AuthoredAssignment>, resolvedInputs:Map<String, Value>, hostInputs:Map<String, AuthoredAssignment>, resolvedHost:Map<String, Value>, interfaceState:InterfaceState, blueprint:Null<Blueprint>, hash:Null<String>, diagnostics:Array<ComponentDiagnostic>, hasExplicitPose:Bool = true)"
+       "signature": "(spec:ResolvedOccurrenceSpec)"
       }
      ]
+    },
+    {
+     "name": "ResolvedOccurrenceSpec",
+     "kind": "typedef",
+     "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
+     "fields": [
+      {
+       "name": "alias",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "authoredInputs",
+       "kind": "var",
+       "signature": ":Map<String, AuthoredAssignment>"
+      },
+      {
+       "name": "blueprint",
+       "kind": "var",
+       "signature": ":Null<Blueprint>"
+      },
+      {
+       "name": "componentId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "descriptor",
+       "kind": "var",
+       "signature": ":ComponentDescriptor"
+      },
+      {
+       "name": "diagnostics",
+       "kind": "var",
+       "signature": ":Array<ComponentDiagnostic>"
+      },
+      {
+       "name": "hasExplicitPose",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "hash",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "hostInputs",
+       "kind": "var",
+       "signature": ":Map<String, AuthoredAssignment>"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "interfaceState",
+       "kind": "var",
+       "signature": ":InterfaceState"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "pose",
+       "kind": "var",
+       "signature": ":BlueprintPose"
+      },
+      {
+       "name": "resolvedHost",
+       "kind": "var",
+       "signature": ":Map<String, Value>"
+      },
+      {
+       "name": "resolvedInputs",
+       "kind": "var",
+       "signature": ":Map<String, Value>"
+      },
+      {
+       "name": "sourceKind",
+       "kind": "var",
+       "signature": ":ComponentSourceKind"
+      },
+      {
+       "name": "variantId",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "version",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Construction fields for a `ResolvedOccurrence`."
     },
     {
      "name": "ResolvedProjectVariant",
@@ -14761,6 +15280,41 @@
       }
      ],
      "doc": "Resolved declarative variant composition on a document project."
+    },
+    {
+     "name": "RollbackRequest",
+     "kind": "typedef",
+     "file": "core/projectkit/authoring/src/BlueprintLockfileController.hx",
+     "fields": [
+      {
+       "name": "componentId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "lockfileSource",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "previousLockfileSource",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "targetLockSource",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "verification",
+       "kind": "var",
+       "signature": ":Null<LockVerification>"
+      }
+     ],
+     "doc": "Lockfile context and optional target selector for `BlueprintLockfileController.computeRollback`."
     },
     {
      "name": "SiblingLockfileCheck",
@@ -14881,9 +15435,67 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, label:String, alias:String, componentId:Null<String>, version:Null<String>, variantId:Null<String>, pose:BlueprintPose, authoredInputs:Map<String, AuthoredAssignment>, hostInputs:Map<String, AuthoredAssignment>, diagnostic:ComponentDiagnostic)"
+       "signature": "(spec:UnresolvedOccurrenceSpec)"
       }
      ]
+    },
+    {
+     "name": "UnresolvedOccurrenceSpec",
+     "kind": "typedef",
+     "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
+     "fields": [
+      {
+       "name": "alias",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "authoredInputs",
+       "kind": "var",
+       "signature": ":Map<String, AuthoredAssignment>"
+      },
+      {
+       "name": "componentId",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "diagnostic",
+       "kind": "var",
+       "signature": ":ComponentDiagnostic"
+      },
+      {
+       "name": "hostInputs",
+       "kind": "var",
+       "signature": ":Map<String, AuthoredAssignment>"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "pose",
+       "kind": "var",
+       "signature": ":BlueprintPose"
+      },
+      {
+       "name": "variantId",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "version",
+       "kind": "var",
+       "signature": ":Null<String>"
+      }
+     ],
+     "doc": "Construction fields for an `UnresolvedOccurrence`."
     }
    ]
   },
@@ -15088,6 +15700,12 @@
        "name": "boundsCenter",
        "kind": "var",
        "signature": ":Array<Float>"
+      },
+      {
+       "name": "features",
+       "kind": "var",
+       "signature": ":DrawingFeatureMetadata",
+       "optional": true
       },
       {
        "name": "id",
@@ -16357,7 +16975,7 @@
       {
        "name": "composeAutoSheet",
        "kind": "method",
-       "signature": "(part:SceneArtifactPart, metresPerUnit:Float, boundsCenter:Array<Float>, title:String, bomRows:Array<DrawingBomRow>, ?project:String, ?sheetNumber:String, ?analyticalCircles:Array<DrawingAnalyticalCircle>):Result<AutoComposedDrawingSheet, String>",
+       "signature": "(part:SceneArtifactPart, metresPerUnit:Float, boundsCenter:Array<Float>, title:String, bomRows:Array<DrawingBomRow>, ?options:AutoSheetOptions):Result<AutoComposedDrawingSheet, String>",
        "static": true,
        "doc": "Project a part or merged assembly into standard views (`Front`, `Top`, `Right`, `Isometric`)\nand compose a best-fit `drawingkit.Sheet` (trying A3 -> ortho-only A3 -> A2 automatically)."
       },
@@ -16404,6 +17022,38 @@
       }
      ],
      "doc": "Auto-fitted standard engineering drawing sheet composed by `AssemblyDrawingMerge.composeAutoSheet`."
+    },
+    {
+     "name": "AutoSheetOptions",
+     "kind": "typedef",
+     "file": "core/projectkit/drawing/src/AssemblyDrawingMerge.hx",
+     "fields": [
+      {
+       "name": "analyticalCircles",
+       "kind": "var",
+       "signature": ":Array<DrawingAnalyticalCircle>",
+       "optional": true
+      },
+      {
+       "name": "features",
+       "kind": "var",
+       "signature": ":DrawingFeatureMetadata",
+       "optional": true
+      },
+      {
+       "name": "project",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "sheetNumber",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      }
+     ],
+     "doc": "Optional project metadata, sheet number, analytical circles, and feature metadata for `AssemblyDrawingMerge.composeAutoSheet`."
     },
     {
      "name": "ComposedMechanicalSheet",
@@ -16597,6 +17247,42 @@
       }
      ],
      "doc": "Exact 3D circular B-Rep curve in the part's model units, linked to `SceneArtifactPart.edgeIds`."
+    },
+    {
+     "name": "DrawingAnnotationGenerator",
+     "kind": "class",
+     "file": "core/projectkit/drawing/src/DrawingAnnotationGenerator.hx",
+     "doc": "Pure 2D engineering annotation generator for orthographic mechanical drawing views.\n\nAutomatically derives:\n1. Concentric circle grouping (merging bore + counterbore/countersink circles and separating outer flange ODs).\n2. ISO centermarks (`+` crosshair extending cleanly past each hole/circle outer radius).\n3. Bolt-circle pitch circles (`>= 3` equal-signature holes on a common circle within `0.05 mm`) with radial ticks.\n4. Deduplicated ISO/ASME engineering hole and thread callouts (`Ø6.6 THRU`, `CBORE`, `CSINK`, `ON ØBCD`, `M8×1.25`).\n5. Center-to-center pitch dimensions for `>= 2` aligned non-BCD hole centers along X or Y.",
+     "fields": [
+      {
+       "name": "empty",
+       "kind": "method",
+       "signature": "():DrawingViewAnnotations",
+       "static": true,
+       "doc": "Empty annotation bundle (used for isometric views or views with no circular features)."
+      },
+      {
+       "name": "generate",
+       "kind": "method",
+       "signature": "(viewId:String, arcs:Array<DrawingArc>, existingCallouts:Array<DrawingCallout>, geomBounds:DrawingBounds, basis:DrawingProjectionBasis, ?features:DrawingFeatureMetadata):DrawingViewAnnotations",
+       "static": true,
+       "doc": "Generate structured centermarks, pitch circles, hole/thread callouts, and center-to-center\npitch dimensions for a projected orthographic view."
+      },
+      {
+       "name": "formatHoleCallout",
+       "kind": "method",
+       "signature": "(group:ConcentricCircleGroup, count:Int, bcdMm:Float):String",
+       "static": true,
+       "doc": "Format an ISO/ASME-style engineering hole callout string."
+      },
+      {
+       "name": "formatThreadCallout",
+       "kind": "method",
+       "signature": "(majorDia:Float, pitch:Float, length:Float, leftHanded:Bool = false):String",
+       "static": true,
+       "doc": "Format an ISO metric thread callout string (e.g. `M8×1.25` or `M8×1.25 × 16.0`)."
+      }
+     ]
     },
     {
      "name": "DrawingArc",
@@ -17116,6 +17802,24 @@
      ]
     },
     {
+     "name": "DrawingFeatureMetadata",
+     "kind": "typedef",
+     "file": "core/projectkit/drawing/src/HoleCalloutExtractor.hx",
+     "fields": [
+      {
+       "name": "holes",
+       "kind": "var",
+       "signature": ":Array<DrawingHoleFeature>"
+      },
+      {
+       "name": "threads",
+       "kind": "var",
+       "signature": ":Array<DrawingThreadFeature>"
+      }
+     ],
+     "doc": "Aggregated kernel-free 3D hole and thread metadata for 2D engineering drawing callout enrichment."
+    },
+    {
      "name": "DrawingFrame",
      "kind": "class",
      "file": "core/projectkit/drawing/src/DrawingCamera.hx",
@@ -17235,6 +17939,94 @@
      ]
     },
     {
+     "name": "DrawingHoleFeature",
+     "kind": "typedef",
+     "file": "core/projectkit/drawing/src/HoleCalloutExtractor.hx",
+     "fields": [
+      {
+       "name": "boltCircleCount",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "boltCircleDiameter",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "countersinkAngleDeg",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "cx",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "cy",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "cz",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "diameter",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "nx",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "ny",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "nz",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "recessDepth",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "recessDiameter",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "style",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "throughAll",
+       "kind": "var",
+       "signature": ":Bool"
+      }
+     ],
+     "doc": "Kernel-free 3D hole feature metadata extracted read-only from `.part.hxon` or `FeatureGraph`."
+    },
+    {
      "name": "DrawingLine",
      "kind": "typedef",
      "file": "core/projectkit/drawing/src/DrawingProjection.hx",
@@ -17272,6 +18064,49 @@
       }
      ],
      "doc": "Projected drawing primitives are in millimetres, with +Y upward."
+    },
+    {
+     "name": "DrawingLinearDimension",
+     "kind": "typedef",
+     "file": "core/projectkit/drawing/src/DrawingAnnotationGenerator.hx",
+     "fields": [
+      {
+       "name": "horizontal",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "valueMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "x1",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "x2",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "y1",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "y2",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Model-space linear pitch dimension emitted between aligned hole centers."
     },
     {
      "name": "DrawingOffsetInput",
@@ -17314,17 +18149,143 @@
       {
        "name": "standardViewSpecs",
        "kind": "method",
-       "signature": "(?center:Array<Float>, includeFront:Bool = true, includeTop:Bool = true, includeRight:Bool = true, includeIso:Bool = true, includeSection:Bool = false, sectionAxis:Int = 1, showHiddenLines:Bool = true):Array<DrawingViewSpec>",
+       "signature": "(?center:Array<Float>, ?options:StandardViewOptions):Array<DrawingViewSpec>",
        "static": true,
        "doc": "Builds standard mechanical engineering drawing view specs (Front, Top, Right, Isometric,\nand an optional center-plane Section A-A along X=0, Y=1, or Z=2)."
       },
       {
        "name": "project",
        "kind": "method",
-       "signature": "(part:SceneArtifactPart, metresPerUnit:Float, view:DrawingViewSpec, ?analyticalCircles:Array<DrawingAnalyticalCircle>):ProjectedDrawingView",
+       "signature": "(part:SceneArtifactPart, metresPerUnit:Float, view:DrawingViewSpec, ?analyticalCircles:Array<DrawingAnalyticalCircle>, ?features:DrawingFeatureMetadata):ProjectedDrawingView",
        "static": true
       }
      ]
+    },
+    {
+     "name": "DrawingProjectionBasis",
+     "kind": "typedef",
+     "file": "core/projectkit/drawing/src/DrawingAnnotationGenerator.hx",
+     "fields": [
+      {
+       "name": "dirX",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "dirY",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "dirZ",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "rightX",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "rightY",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "rightZ",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "unitScale",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "upX",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "upY",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "upZ",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Orthonormal 3D projection frame and unit scale for `DrawingAnnotationGenerator.generate`."
+    },
+    {
+     "name": "DrawingRigidPose",
+     "kind": "typedef",
+     "file": "core/projectkit/drawing/src/HoleCalloutExtractor.hx",
+     "fields": [
+      {
+       "name": "ox",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "oy",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "oz",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "xx",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "xy",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "xz",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "yx",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "yy",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "yz",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "zx",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "zy",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "zz",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Rigid 3D pose `(o, X, Y, Z)` for transforming local drawing feature metadata into world space."
     },
     {
      "name": "DrawingSectionSpec",
@@ -17391,7 +18352,7 @@
       {
        "name": "toViewport",
        "kind": "method",
-       "signature": "(drawing:ProjectedDrawingView, x:Float, y:Float, scaleFactor:Float = 1.0, ?title:String, showDimensions:Bool = false, ?viewportId:String):Result<Viewport, String>",
+       "signature": "(drawing:ProjectedDrawingView, x:Float, y:Float, scaleFactor:Float = 1.0, ?options:ViewportOptions):Result<Viewport, String>",
        "static": true,
        "doc": "Converts a projected mechanical view into a DrawingKit Viewport in paper millimetres."
       },
@@ -17468,6 +18429,102 @@
      ]
     },
     {
+     "name": "DrawingThreadFeature",
+     "kind": "typedef",
+     "file": "core/projectkit/drawing/src/HoleCalloutExtractor.hx",
+     "fields": [
+      {
+       "name": "cx",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "cy",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "cz",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "internal",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "leftHanded",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "majorDiameter",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "nx",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "ny",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "nz",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "pitch",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Kernel-free 3D parametric thread feature metadata extracted read-only from `.part.hxon`."
+    },
+    {
+     "name": "DrawingViewAnnotations",
+     "kind": "typedef",
+     "file": "core/projectkit/drawing/src/DrawingAnnotationGenerator.hx",
+     "fields": [
+      {
+       "name": "centermarks",
+       "kind": "var",
+       "signature": ":Array<DrawingLine>"
+      },
+      {
+       "name": "holeCallouts",
+       "kind": "var",
+       "signature": ":Array<DrawingCallout>"
+      },
+      {
+       "name": "pitchCircles",
+       "kind": "var",
+       "signature": ":Array<DrawingArc>"
+      },
+      {
+       "name": "pitchDimensions",
+       "kind": "var",
+       "signature": ":Array<DrawingLinearDimension>"
+      }
+     ],
+     "doc": "Structured 2D engineering annotations generated for an orthographic view."
+    },
+    {
      "name": "DrawingViewSpec",
      "kind": "typedef",
      "file": "core/projectkit/drawing/src/DrawingProjection.hx",
@@ -17501,6 +18558,49 @@
       }
      ],
      "doc": "Orthographic view inputs use the part's model units; direction points toward the viewer."
+    },
+    {
+     "name": "HoleCalloutExtractor",
+     "kind": "class",
+     "file": "core/projectkit/drawing/src/HoleCalloutExtractor.hx",
+     "doc": "Pure read-only extractor that parses `.part.hxon` `hole` and `thread` blocks via\n`std.document.Document` and `std.expression.Evaluator` (zero CAD kernel dependency)\nso 2D engineering drawings can emit ISO/ASME counterbore, countersink, through-all,\nbolt-circle, and ISO metric thread callouts without touching `DocumentHxonCompiler`.",
+     "fields": [
+      {
+       "name": "empty",
+       "kind": "method",
+       "signature": "():DrawingFeatureMetadata",
+       "static": true,
+       "doc": "Empty feature metadata container."
+      },
+      {
+       "name": "hasFeatures",
+       "kind": "method",
+       "signature": "(meta:Null<DrawingFeatureMetadata>):Bool",
+       "static": true,
+       "doc": "True when `meta` contains at least one hole or thread feature."
+      },
+      {
+       "name": "extractFromHxonPart",
+       "kind": "method",
+       "signature": "(source:String, ?paramOverrides:Map<String, Value>):DrawingFeatureMetadata",
+       "static": true,
+       "doc": "Read-only parse of `.part.hxon` source text (with optional parameter overrides in mm/deg)\nextracting all active `hole` (including expanded bolt-circle patterns) and `thread` features."
+      },
+      {
+       "name": "transformMetadata",
+       "kind": "method",
+       "signature": "(meta:DrawingFeatureMetadata, pose:DrawingRigidPose):DrawingFeatureMetadata",
+       "static": true,
+       "doc": "Transform local-space feature metadata by a rigid 3D pose `(o, X, Y, Z)` into world space."
+      },
+      {
+       "name": "merge",
+       "kind": "method",
+       "signature": "(items:Array<DrawingFeatureMetadata>):DrawingFeatureMetadata",
+       "static": true,
+       "doc": "Merge multiple feature metadata records into a single assembly-wide list."
+      }
+     ]
     },
     {
      "name": "MechanicalDrawingDocument",
@@ -17664,6 +18764,18 @@
        "final": true
       },
       {
+       "name": "centerlines",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "callouts",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
        "name": "bom",
        "kind": "var",
        "signature": ":Bool",
@@ -17738,7 +18850,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, source:String = \"\", explode:Float = 0.0, format:String = \"A3\", portrait:Bool = false, scale:Float = 0.0, sectionAxis:Int = 1, front:Bool = true, top:Bool = true, right:Bool = true, iso:Bool = true, section:Bool = false, hiddenLines:Bool = true, dimensions:Bool = true, bom:Bool = true, autoBalloons:Bool = false, drawnBy:String = \"Materia\", checkedBy:String = \"\", revision:String = \"A\", offset:Array<DrawingOffsetInput>, balloon:Array<DrawingBalloonInput>, gdt:Array<DrawingGdtInput>, dim:Array<DrawingDimInput>, assocDim:Array<DrawingAssocDimInput>, diameterDim:Array<DrawingDiameterDimInput>, detail:Array<DrawingDetailInput>)",
+       "signature": "(header:BlockHeader, source:String = \"\", explode:Float = 0.0, format:String = \"A3\", portrait:Bool = false, scale:Float = 0.0, sectionAxis:Int = 1, front:Bool = true, top:Bool = true, right:Bool = true, iso:Bool = true, section:Bool = false, hiddenLines:Bool = true, dimensions:Bool = true, centerlines:Bool = true, callouts:Bool = true, bom:Bool = true, autoBalloons:Bool = false, drawnBy:String = \"Materia\", checkedBy:String = \"\", revision:String = \"A\", offset:Array<DrawingOffsetInput>, balloon:Array<DrawingBalloonInput>, gdt:Array<DrawingGdtInput>, dim:Array<DrawingDimInput>, assocDim:Array<DrawingAssocDimInput>, diameterDim:Array<DrawingDiameterDimInput>, detail:Array<DrawingDetailInput>)",
        "doc": "Root typed schema contract for `.drawing.hxon` mechanical engineering drawing sheets."
       }
      ]
@@ -17859,6 +18971,18 @@
        "signature": ":Bool"
       },
       {
+       "name": "showCallouts",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "showCenterlines",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
        "name": "showDimensions",
        "kind": "var",
        "signature": ":Bool"
@@ -17966,9 +19090,21 @@
        "final": true
       },
       {
+       "name": "showCenterlines",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "showCallouts",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(sheetId:String = \"M101\", project:String = \"Materia\", title:String = \"\", number:String = \"M101\", format:String = \"A4\", portrait:Bool = false, scale:Null<Float> = null, titleBlock:Null<TitleBlock> = null, details:Null<SheetDetails> = null, revision:Null<DrawingRevision> = null, bomTitle:String = \"PARTS LIST\", bomRows:Null<Array<DrawingBomRow>> = null, showDimensions:Bool = false)",
+       "signature": "(sheetId:String = \"M101\", project:String = \"Materia\", title:String = \"\", number:String = \"M101\", format:String = \"A4\", portrait:Bool = false, scale:Null<Float> = null, titleBlock:Null<TitleBlock> = null, details:Null<SheetDetails> = null, revision:Null<DrawingRevision> = null, bomTitle:String = \"PARTS LIST\", bomRows:Null<Array<DrawingBomRow>> = null, showDimensions:Bool = false, showCenterlines:Bool = true, showCallouts:Bool = true)",
        "doc": "Options for composing one or more projected mechanical views onto a DrawingKit Sheet."
       }
      ]
@@ -18029,6 +19165,12 @@
      "kind": "typedef",
      "file": "core/projectkit/drawing/src/DrawingProjection.hx",
      "fields": [
+      {
+       "name": "annotations",
+       "kind": "var",
+       "signature": ":DrawingViewAnnotations",
+       "optional": true
+      },
       {
        "name": "arcs",
        "kind": "var",
@@ -18152,6 +19294,94 @@
        "doc": "One coordinate on the movement axis and its witness on the perpendicular axis."
       }
      ]
+    },
+    {
+     "name": "StandardViewOptions",
+     "kind": "typedef",
+     "file": "core/projectkit/drawing/src/DrawingProjection.hx",
+     "fields": [
+      {
+       "name": "includeFront",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "includeIso",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "includeRight",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "includeSection",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "includeTop",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "sectionAxis",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "showHiddenLines",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      }
+     ],
+     "doc": "Optional view selection, section plane, and hidden-line flags for `DrawingProjection.standardViewSpecs`."
+    },
+    {
+     "name": "ViewportOptions",
+     "kind": "typedef",
+     "file": "core/projectkit/drawing/src/DrawingSvgExporter.hx",
+     "fields": [
+      {
+       "name": "showCallouts",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "showCenterlines",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "showDimensions",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "title",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "viewportId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      }
+     ],
+     "doc": "Optional display and naming settings for `DrawingSvgExporter.toViewport`."
     }
    ]
   },

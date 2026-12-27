@@ -51,7 +51,16 @@ class VacuumControlValve extends MachineComponent {
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, 18, 16,
-      26) : machinekit.pneumatic.PneumaticBodies.valve(b, 18, 16, 26, 11, 1, [], 0);
+      26) : machinekit.pneumatic.PneumaticBodies.valve(b,
+      {
+        width: 18,
+        depth: 16,
+        height: 26,
+        spool: 11,
+        coils: 1,
+        ports: [],
+        portDiameter: 0
+      });
   }
 
   override public function massGeometry():Null<Part> return geometry(Envelope);

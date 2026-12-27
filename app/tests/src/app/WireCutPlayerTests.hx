@@ -55,9 +55,13 @@ class WireCutPlayerTests {
       if ((row.component is machinekit.motion.NemaStepper))
         motors.set(row.id, cast(row.component, machinekit.motion.NemaStepper));
     }
-    cadbridge.StepperJerkAssumptions.apply(definition, previewModel, motors, ["x", "y", "u", "v"],
-      FoamCutterFixture.SUPPLY_VOLTS, 0.1, physical.metresPerUnit,
-      "foam-cutter commissioning; configuration-invariant tower inertia");
+    cadbridge.StepperJerkAssumptions.apply(definition, previewModel, motors, {
+      axes: ["x", "y", "u", "v"],
+      volts: FoamCutterFixture.SUPPLY_VOLTS,
+      voltageFraction: 0.1,
+      metresPerUnit: physical.metresPerUnit,
+      provenance: "foam-cutter commissioning; configuration-invariant tower inertia"
+    });
     if (skew) {
       // Authored physical placement, including its rack/screw/chain followers.
       // Unequal towers force separate captured edges and a solo second approach.
@@ -69,7 +73,7 @@ class WireCutPlayerTests {
       data.assemblyState = placement.record();
     }
     final foam = Part.box(100, 200, 100);
-    data.parts.push(AssemblyPreview.part("foam-geometry", "Foam block", foam, "eps", 0.01));
+    data.parts.push(AssemblyPreview.part("foam-geometry", "Foam block", foam, "eps", {deflection: 0.01}));
     foam.close();
     definition.definitions.push({id: "foam-geometry", connectors: []});
     definition.occurrences.push({
@@ -101,7 +105,7 @@ class WireCutPlayerTests {
     data.wireCutting = FoamCutterHeatingFixture.sceneJob(cutter, program, ["foam"], 0.5,
       WireFoamThermalModel(0.2, 160, true));
     final targetShape = hot ? Part.box(100, 200, 50) : Part.box(80, 180, 80);
-    data.parts.push(AssemblyPreview.part("wire-target", "Target", targetShape, "eps", 0.01));
+    data.parts.push(AssemblyPreview.part("wire-target", "Target", targetShape, "eps", {deflection: 0.01}));
     targetShape.close();
     final job = data.wireCutting;
     if (job == null) throw "Wire job disappeared";

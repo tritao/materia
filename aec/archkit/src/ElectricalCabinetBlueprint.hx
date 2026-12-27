@@ -49,7 +49,8 @@ class ElectricalCabinetBlueprint {
       HostInputSpec("wallDepth", "quantity:length", false,
         "Thickness of the hosting wall checked against recessed cabinet depth")
     ];
-    return ComponentDescriptor(ID, LABEL, VERSION, Code, inputs, hostInputs, build, describe);
+    return ComponentDescriptor({id: ID, label: LABEL, version: VERSION, sourceKind: Code}, inputs, hostInputs, build,
+      describe);
   }
 
   public static function host(wallDepth:Float):Map<String, Value>

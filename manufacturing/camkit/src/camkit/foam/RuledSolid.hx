@@ -5,6 +5,13 @@ import cadkit.modeling.Plane;
 import camkit.foam.RuledProfiles.ProfileSync;
 import camkit.foam.Ruledness.RulednessReport;
 
+typedef RuledSolidOptions = {
+  ?tolerance:Float,
+  ?intermediatePlanes:Int,
+  ?maxSamples:Int,
+  ?maxCandidates:Int
+}
+
 /** CAD section profiles and a correspondence checked against the solid.
     Owns pure geometry only; the caller retains its CAD part. */
 class RuledSolid {
@@ -16,8 +23,12 @@ class RuledSolid {
       Candidate seam alignments are ranked geometrically, then accepted only
       by the independent CAD section check. Budgets never silently truncate a
       failed search into a claim that the solid is non-ruled. */
-  public static function fromPart(part:Part, frame:Plane, stationA:Float, stationB:Float, tolerance:Float = 0.00005,
-      intermediatePlanes:Int = 9, maxSamples:Int = 100000, maxCandidates:Int = 256):RuledSolid {
+  public static function fromPart(part:Part, frame:Plane, stationA:Float, stationB:Float,
+      ?options:RuledSolidOptions):RuledSolid {
+    final tolerance = options?.tolerance ?? 0.00005;
+    final intermediatePlanes = options?.intermediatePlanes ?? 9;
+    final maxSamples = options?.maxSamples ?? 100000;
+    final maxCandidates = options?.maxCandidates ?? 256;
     if (!Math.isFinite(stationA) || !Math.isFinite(stationB) || stationA == stationB || !Math.isFinite(tolerance)
       || tolerance <= 0 || intermediatePlanes < 1 || maxSamples < 1 || maxCandidates < 1) {
       throw "Solid profiles need distinct finite stations and positive tolerance/budgets";

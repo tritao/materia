@@ -62,7 +62,7 @@ function message(result:Result<Drainage, String>):String return switch result {
   final profile = ChannelProfile(400, 300, 0);
   final d = drain(site, 400, platform(-1000, "batter", 5), profile).unwrap();
   final cut = d.cut ?? throw Exception("Missing channel cut");
-  final work = Earthworks.create(site, [], 400, platform(-1000, "batter", 5), null, null, cut).unwrap();
+  final work = Earthworks.create(site, [], 400, platform(-1000, "batter", 5), null, {channels: cut}).unwrap();
   // The bed follows the graded surface 300 mm down, not the straight line between the survey points.
   Expect.that(Math.abs((work.sample(6000, 100)?.point?.z ?? 0) - 200) < 1e-6);
   Expect.that(Math.abs((work.sample(2000, 100)?.point?.z ?? 0) + 100) < 1e-6);

@@ -81,10 +81,7 @@ class FairinoDualToolAdapter extends MachineComponent {
     return recipe.get(() -> ComponentType("machinekit.robotics.fairino-dual-tool-adapter",
       [ComponentRecipeSupport.choice("variant", ["Standard", "Expert"], "Standard")],
       v -> FairinoDualToolAdapter(v.token("variant")),
-      true,
-      false,
-      null,
-      false));
+      true, {materialEditable: false}));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function values():ComponentValues return ComponentValues().setToken("variant", variant);

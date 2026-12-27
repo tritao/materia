@@ -4,6 +4,16 @@ import RobotKitSimKit;
 import robotkit.simulation.Simulation.SimulationDifferentialDriveState;
 import robotkit.simulation.Simulation.SimulationOmniDriveState;
 
+/** Wheel joint indices, geometry, and sign directions for differential-drive simulation. */
+typedef DifferentialDriveSpec = {
+  leftWheelJoint:Int,
+  rightWheelJoint:Int,
+  wheelRadius:Float,
+  trackWidth:Float,
+  leftDirection:Int,
+  rightDirection:Int
+}
+
 /**
  * Native kinematic base drive, pose, velocity, and wrench queries for `Simulation`.
  */
@@ -11,19 +21,18 @@ import robotkit.simulation.Simulation.SimulationOmniDriveState;
 class SimulationDriveControl {
   static function setDifferentialDrive(owner:Ownedrk_simulation,
       robotIndex:Int,
-      leftWheelJoint:Int,
-      rightWheelJoint:Int,
-      wheelRadius:Float,
-      trackWidth:Float,
-      leftDirection:Int,
-      rightDirection:Int):Void {
+      spec:DifferentialDriveSpec):Void {
+    final leftWheelJoint = spec.leftWheelJoint;
+    final rightWheelJoint = spec.rightWheelJoint;
+    final leftDirection = spec.leftDirection;
+    final rightDirection = spec.rightDirection;
     if (leftWheelJoint < 0 || rightWheelJoint < 0) throw "Simulation.setDifferentialDrive requires wheel joint indices";
     final desc = new rk_simulation_differential_drive_desc();
     desc.set_struct_size(rk_simulation_differential_drive_desc.byteSize());
     desc.set_left_wheel_joint(leftWheelJoint);
     desc.set_right_wheel_joint(rightWheelJoint);
-    desc.set_wheel_radius(wheelRadius);
-    desc.set_track_width(trackWidth);
+    desc.set_wheel_radius(spec.wheelRadius);
+    desc.set_track_width(spec.trackWidth);
     if (Math.abs(leftDirection) != 1
       || Math.abs(rightDirection) != 1) {
       throw "Simulation.setDifferentialDrive wheel directions must be 1 or -1";

@@ -124,6 +124,15 @@ class BoxMaterialVolume {
 /** A solid named by its shape and pose (`key`, or null for one not kept), built on demand by `build`. */
 typedef KeyedSolid = {key:Null<String>, build:() -> Part};
 
+private typedef CentroidalCovariance = {
+  var xx:Float;
+  var yy:Float;
+  var zz:Float;
+  var xy:Float;
+  var xz:Float;
+  var yz:Float;
+}
+
 /* What `BoxMaterialVolume` knows about keyed solids. */
 /** Signed zeroth, first and second volume moments about a fixed reference point near the material. */
 private class Moments {
@@ -142,11 +151,15 @@ private class Moments {
 
   public function addBox(box:Box3):Void {
     final volume = box.width * box.depth * box.height;
-    final cx = box.x + box.width / 2 - rx;
-    final cy = box.y + box.depth / 2 - ry;
-    final cz = box.z + box.height / 2 - rz;
-    add(volume, cx, cy, cz, volume * box.width * box.width / 12, volume * box.depth * box.depth / 12,
-      volume * box.height * box.height / 12, 0, 0, 0, 1);
+    final center = Vector(box.x + box.width / 2 - rx, box.y + box.depth / 2 - ry, box.z + box.height / 2 - rz);
+    add(volume, center, {
+      xx: volume * box.width * box.width / 12,
+      yy: volume * box.depth * box.depth / 12,
+      zz: volume * box.height * box.height / 12,
+      xy: 0,
+      xz: 0,
+      yz: 0
+    }, 1);
   }
 
   /** A solid's integrated properties; `sign` -1 removes it. */
@@ -154,22 +167,30 @@ private class Moments {
     final c = properties.centerOfMass;
     final i = properties.inertia;
     // Centroidal covariance from the inertia tensor (off-diagonals are minus the products).
-    add(properties.volume, c.x - rx, c.y - ry, c.z - rz, (i.yy + i.zz - i.xx) / 2, (i.xx + i.zz - i.yy) / 2,
-      (i.xx + i.yy - i.zz) / 2, -i.xy, -i.xz, -i.yz, sign);
+    add(properties.volume, Vector(c.x - rx, c.y - ry, c.z - rz), {
+      xx: (i.yy + i.zz - i.xx) / 2,
+      yy: (i.xx + i.zz - i.yy) / 2,
+      zz: (i.xx + i.yy - i.zz) / 2,
+      xy: -i.xy,
+      xz: -i.xz,
+      yz: -i.yz
+    }, sign);
   }
 
-  function add(volume:Float, cx:Float, cy:Float, cz:Float, cxx:Float, cyy:Float, czz:Float, cxy:Float, cxz:Float,
-      cyz:Float, sign:Float):Void {
+  function add(volume:Float, center:Vector, covariance:CentroidalCovariance, sign:Float):Void {
+    final cx = center.x;
+    final cy = center.y;
+    final cz = center.z;
     v += sign * volume;
     fx += sign * volume * cx;
     fy += sign * volume * cy;
     fz += sign * volume * cz;
-    sxx += sign * (cxx + volume * cx * cx);
-    syy += sign * (cyy + volume * cy * cy);
-    szz += sign * (czz + volume * cz * cz);
-    sxy += sign * (cxy + volume * cx * cy);
-    sxz += sign * (cxz + volume * cx * cz);
-    syz += sign * (cyz + volume * cy * cz);
+    sxx += sign * (covariance.xx + volume * cx * cx);
+    syy += sign * (covariance.yy + volume * cy * cy);
+    szz += sign * (covariance.zz + volume * cz * cz);
+    sxy += sign * (covariance.xy + volume * cx * cy);
+    sxz += sign * (covariance.xz + volume * cx * cz);
+    syz += sign * (covariance.yz + volume * cy * cz);
   }
 
   public function result():Null<VolumeProperties> {

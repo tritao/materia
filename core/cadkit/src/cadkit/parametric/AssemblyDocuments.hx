@@ -87,16 +87,15 @@ class AssemblyDocuments {
     root.setProperty(TypedProperty.boolean(PREFIX + "hasAssemblies", definition.assemblies != null));
     if (definition.lengthUnit != null) put(root, "lengthUnit", definition.lengthUnit);
     if (definition.exposedConnectors != null) put(root, "exposed", JsonWire.encode(definition.exposedConnectors));
-    final rootMembers = writeScope(document,
-      root,
-      "",
-      root,
-      definition.definitions,
-      definition.occurrences,
-      definition.couplings,
-      definition.exposedConnectors,
-      resolve,
-      "");
+    final rootMembers = writeScope(document, root, {
+      scope: "",
+      holder: root,
+      definitions: definition.definitions,
+      occurrences: definition.occurrences,
+      couplings: definition.couplings,
+      exposed: definition.exposedConnectors,
+      path: ""
+    }, resolve);
     final scopes = Map<String, Map<String, Element>>();
     scopes.set("", rootMembers);
     final scopePaths = Map<String, String>();
@@ -112,16 +111,15 @@ class AssemblyDocuments {
         putOwner(holder, root);
         put(holder, "scope", nested.id);
         scopes.set(nested.id,
-          writeScope(document,
-          root,
-          nested.id,
-          holder,
-          nested.definitions,
-          nested.occurrences,
-          nested.couplings,
-          nested.exposedConnectors,
-          resolve,
-          scopePaths.get(nested.id)));
+          writeScope(document, root, {
+            scope: nested.id,
+            holder: holder,
+            definitions: nested.definitions,
+            occurrences: nested.occurrences,
+            couplings: nested.couplings,
+            exposed: nested.exposedConnectors,
+            path: scopePaths.get(nested.id)
+          }, resolve));
       }
     }
     writeJoints(document, root, "", definition.joints, definition.couplings, rootMembers, definition.mates);
@@ -438,23 +436,20 @@ class AssemblyDocuments {
 
   static function writeScope(document:Document,
       root:Element,
-      scope:String,
-      holder:Element,
-      definitions:Array<AssemblyComponentDefinition>,
-      occurrences:Array<AssemblyComponentOccurrence>,
-      couplings:Null<Array<AssemblyJointCoupling>>,
-      exposed:Null<Array<AssemblyExposedConnector>>,
-      resolve:Null<AssemblyDefinitionResolver>,
-      path:Null<String>):Map<String, Element> {
-    holder.setProperty(TypedProperty.boolean(PREFIX + "hasCouplings", couplings != null));
-    if (scope != "" && exposed != null) put(holder, "exposed", JsonWire.encode(exposed));
+      spec:AssemblyScopeWrite,
+      resolve:Null<AssemblyDefinitionResolver>):Map<String, Element> {
+    final scope = spec.scope;
+    final holder = spec.holder;
+    final path = spec.path;
+    holder.setProperty(TypedProperty.boolean(PREFIX + "hasCouplings", spec.couplings != null));
+    if (scope != "" && spec.exposed != null) put(holder, "exposed", JsonWire.encode(spec.exposed));
     final definitionsById = Map<String, AssemblyComponentDefinition>();
     final fallback = Map<String, Definition>();
-    for (definition in definitions) {
+    for (definition in spec.definitions) {
       definitionsById.set(definition.id, definition);
     }
     final members = Map<String, Element>();
-    for (occurrence in occurrences) {
+    for (occurrence in spec.occurrences) {
       final component = occurrence.assembly == null ? definitionsById.get(occurrence.definition) : null;
       var instanceDefinition = resolve == null ? null : resolve(path ?? "", occurrence, component);
       if (instanceDefinition == null) {
@@ -705,4 +700,14 @@ class AssemblyDocuments {
     if (property == null) throw 'Missing assembly numeric property "$name"';
     return property.value.asFloat();
   }
+}
+
+private typedef AssemblyScopeWrite = {
+  scope:String,
+  holder:Element,
+  definitions:Array<AssemblyComponentDefinition>,
+  occurrences:Array<AssemblyComponentOccurrence>,
+  couplings:Null<Array<AssemblyJointCoupling>>,
+  exposed:Null<Array<AssemblyExposedConnector>>,
+  path:Null<String>
 }

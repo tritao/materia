@@ -22,6 +22,26 @@ import processkit.session.SessionProvider;
 import std.Observable;
 import std.collections.ReadonlyArray;
 
+/** Optional object kinds, simulation providers, dock panels, viewport chrome, inspector hooks, and lifecycle callbacks. */
+typedef DeclaredWorkbenchContributions = {
+  ?kinds:Array<ObjectKindProvider>,
+  ?providers:Array<SessionProvider>,
+  ?panels:Array<DockPanelDescriptor>,
+  ?registerPanels:(DockWorkspaceModel, Array<DockPanelContent>, WorkbenchHost) -> Void,
+  ?viewportOverlays:(WorkbenchContext) -> Array<ViewportOverlayLayer>,
+  ?viewportHeader:(WorkbenchHost, Float) -> Null<View>,
+  ?viewportFooter:(WorkbenchHost) -> Null<View>,
+  ?viewportHudLayers:(WorkbenchHost, Float) -> Array<StackChild>,
+  ?inspectorView:(WorkbenchHost, BuildContext) -> Null<View>,
+  ?inspectorFooterSections:(WorkbenchHost) -> Array<{key:String, view:View}>,
+  ?inspectorSelectedObjectRows:(WorkbenchHost, SceneItemView) -> Array<Keyed>,
+  ?viewportHandles:(WorkbenchContext) -> Null<ViewportParameters>,
+  ?onWorkspaceChanged:(DockWorkspaceModel, WorkbenchHost) -> Void,
+  ?onFrameUpdate:(WorkbenchHost) -> Void,
+  ?onPresentationTick:(WorkbenchHost, Float) -> Void,
+  ?onDispose:(WorkbenchHost) -> Void
+}
+
 /**
  * Reusable `Workbench` implementation for descriptor-driven workbenches: pairs a
  * `WorkbenchDescriptor`, command registration, dock panels, viewport chrome/overlays/handles,
@@ -48,37 +68,24 @@ class DeclaredWorkbench implements Workbench implements ObjectKindContributor im
   var enabled:Bool;
 
   public function new(final description:WorkbenchDescriptor, escaping register:(CommandRegistry, WorkbenchHost) -> Void,
-      ?kinds:Array<ObjectKindProvider>, ?providers:Array<SessionProvider>, ?panels:Array<DockPanelDescriptor>,
-      ?registerPanelsFn:(DockWorkspaceModel, Array<DockPanelContent>, WorkbenchHost) -> Void,
-      ?viewportOverlaysFn:(WorkbenchContext) -> Array<ViewportOverlayLayer>,
-      ?viewportHeaderFn:(WorkbenchHost, Float) -> Null<View>,
-      ?viewportFooterFn:(WorkbenchHost) -> Null<View>,
-      ?viewportHudLayersFn:(WorkbenchHost, Float) -> Array<StackChild>,
-      ?inspectorViewFn:(WorkbenchHost, BuildContext) -> Null<View>,
-      ?inspectorFooterSectionsFn:(WorkbenchHost) -> Array<{key:String, view:View}>,
-      ?inspectorSelectedObjectRowsFn:(WorkbenchHost, SceneItemView) -> Array<Keyed>,
-      ?viewportHandlesFn:(WorkbenchContext) -> Null<ViewportParameters>,
-      ?onWorkspaceChangedFn:(DockWorkspaceModel, WorkbenchHost) -> Void,
-      ?onFrameUpdateFn:(WorkbenchHost) -> Void,
-      ?onPresentationTickFn:(WorkbenchHost, Float) -> Void,
-      ?onDisposeFn:(WorkbenchHost) -> Void) {
+      ?contributions:DeclaredWorkbenchContributions) {
     this.register = register;
-    this.kinds = kinds ?? [];
-    this.providers = providers ?? [];
-    this.panels = panels ?? [];
-    this.registerPanelsFn = registerPanelsFn;
-    this.viewportOverlaysFn = viewportOverlaysFn;
-    this.viewportHeaderFn = viewportHeaderFn;
-    this.viewportFooterFn = viewportFooterFn;
-    this.viewportHudLayersFn = viewportHudLayersFn;
-    this.inspectorViewFn = inspectorViewFn;
-    this.inspectorFooterSectionsFn = inspectorFooterSectionsFn;
-    this.inspectorSelectedObjectRowsFn = inspectorSelectedObjectRowsFn;
-    this.viewportHandlesFn = viewportHandlesFn;
-    this.onWorkspaceChangedFn = onWorkspaceChangedFn;
-    this.onFrameUpdateFn = onFrameUpdateFn;
-    this.onPresentationTickFn = onPresentationTickFn;
-    this.onDisposeFn = onDisposeFn;
+    this.kinds = contributions?.kinds ?? [];
+    this.providers = contributions?.providers ?? [];
+    this.panels = contributions?.panels ?? [];
+    this.registerPanelsFn = contributions?.registerPanels;
+    this.viewportOverlaysFn = contributions?.viewportOverlays;
+    this.viewportHeaderFn = contributions?.viewportHeader;
+    this.viewportFooterFn = contributions?.viewportFooter;
+    this.viewportHudLayersFn = contributions?.viewportHudLayers;
+    this.inspectorViewFn = contributions?.inspectorView;
+    this.inspectorFooterSectionsFn = contributions?.inspectorFooterSections;
+    this.inspectorSelectedObjectRowsFn = contributions?.inspectorSelectedObjectRows;
+    this.viewportHandlesFn = contributions?.viewportHandles;
+    this.onWorkspaceChangedFn = contributions?.onWorkspaceChanged;
+    this.onFrameUpdateFn = contributions?.onFrameUpdate;
+    this.onPresentationTickFn = contributions?.onPresentationTick;
+    this.onDisposeFn = contributions?.onDispose;
     enabled = description.defaultEnabled;
   }
 

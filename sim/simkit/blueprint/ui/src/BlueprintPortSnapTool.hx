@@ -357,7 +357,7 @@ class BlueprintPortSnapTool {
     final resolvedAlign = computeAlign(sourceMarker, clicked);
     final appliedRoll = rollDeg;
     return switch session.snapMate(sourceMarker.occurrenceId, sourceMarker.portName, clicked.occurrenceId,
-      clicked.portName, null, null, true, resolvedAlign, appliedRoll) {
+      clicked.portName, {align: resolvedAlign, roll: appliedRoll}) {
         case Ok(mateId):
           sourceRef = null;
           hoveredRef = null;

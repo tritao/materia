@@ -98,10 +98,12 @@ class TrackedWeldingGpuTests {
       0.4,
       0.01,
       1,
-      LaserPoint(0, 0, 1),
-      0,
-      LaserPoint(0, -1, 0),
-      0.01);
+      {
+        normal: LaserPoint(0, 0, 1),
+        offsetMeters: 0,
+        axis: LaserPoint(0, -1, 0),
+        maxSurfaceStepMeters: 0.01
+      });
     final clock = robot.snapshot().sourceClockId;
     final source = SceneLaserSource<Transform3>(SceneLaserProfiler(calibration, 1), "camera", clock, 50, 0.02);
     var latest:Null<LaserProfileCapture> = null;
@@ -127,14 +129,14 @@ class TrackedWeldingGpuTests {
       null,
       Int64.ofInt(blueprint.revision),
       Int64.ofInt(blueprint.calibrationRevision));
-    final runner = TrackedWeldingRunner(robot,
-      arm,
-      "camera",
-      () -> latest,
-      () -> runtime.pollEvents(),
-      channels,
-      limits,
-      0.0012);
+    final runner = TrackedWeldingRunner(robot, arm, {
+      sensorFrame: "camera",
+      capture: () -> latest,
+      eventSource: () -> runtime.pollEvents(),
+      channels: channels,
+      limits: limits,
+      wireDiameterMeters: 0.0012
+    });
     final start = Transform3.from(Vec3(0.2, 0, 0), torchRotation);
     final stop = Transform3.from(Vec3(0.2, 0, 0.01), torchRotation);
     final joint = WeldJointGeometry(start.translation(), stop.translation(), Vec3(1, -1, 0), Vec3(1, 1, 0));
@@ -268,17 +270,17 @@ class TrackedWeldingGpuTests {
         [0.0, 0.0, 0.0],
         () -> collisionkit.native.NativeCollisionWorld()) : null;
       var minimumGap = 1.0;
-      final trial = TrackedWeldingRunner(robot,
-        arm,
-        "camera",
-        () -> missing ? null : latest,
-        () -> runtime.pollEvents(),
-        channels,
-        limits,
-        0.0012,
-        obstacle,
-        3,
-        mode == "partition" ? [0.0, Math.PI] : null);
+      final trial = TrackedWeldingRunner(robot, arm, {
+        sensorFrame: "camera",
+        capture: () -> missing ? null : latest,
+        eventSource: () -> runtime.pollEvents(),
+        channels: channels,
+        limits: limits,
+        wireDiameterMeters: 0.0012,
+        clearance: obstacle,
+        maxRestarts: 3,
+        viewRolls: mode == "partition" ? [0.0, Math.PI] : null
+      });
       final device = WeldArcModel(WeldArcConfig(maxCurrentA: 350.0, efficiency: 0.88, wireDiameterMm: 1.2,
         stickoutMm: 15.0));
       var variant = plan;
@@ -360,8 +362,7 @@ class TrackedWeldingGpuTests {
               wall.body,
               wall.offset,
               collisionkit.CollisionGeometry.Convex(box(0.0095, 0.0105, 1.0)),
-              wall.inflation,
-              wall.source);
+              {inflation: wall.inflation, source: wall.source});
             if (obstacle == null) throw "Expected collision clearance obstacle";
             cast(obstacle, robotkit.collision.CollisionClearance).reset();
           }

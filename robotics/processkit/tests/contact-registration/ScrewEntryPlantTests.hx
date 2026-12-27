@@ -114,18 +114,20 @@ class ScrewEntryPlantTests {
 
   static function round(value:Float):Float return value.roundTo(2);
 
-  static function limitsFor():ScrewEntryLimits return ScrewEntryLimits(5.0,
-    2.0,
-    2,
-    0.002,
-    0.004,
-    0.0016,
-    0.0004,
-    0.002,
-    10.0,
-    0.00015,
-    0.0003,
-    5.0);
+  static function limitsFor():ScrewEntryLimits return ScrewEntryLimits({
+    contactForceN: 5.0,
+    contactThresholdN: 2.0,
+    confirmationSamples: 2,
+    approachSpeed: 0.002,
+    maximumLinearSpeed: 0.004,
+    spiralRadius: 0.0016,
+    spiralPitch: 0.0004,
+    spiralSpeed: 0.002,
+    trackingGainPerSecond: 10.0,
+    trackingTolerance: 0.00015,
+    entryAdvance: 0.0003,
+    stallSeconds: 5.0
+  });
 
   /**
    * Search-axis admittance with a 20 ms relaxation. Each axis is damped above the stiffness it pushes against times

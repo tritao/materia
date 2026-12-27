@@ -83,11 +83,13 @@ class McapRecordingReader implements std.Disposable {
       return RobotRecordingEntry(message.get_ordinal(),
         decoded.robotId,
         decoded.event,
-        sourceSequence,
-        sourceTimestampNs,
-        sourceClockId,
-        message.get_recording_timestamp_ns(),
-        RobotRecordingEntry.VERSION);
+        {
+          sourceSequence: sourceSequence,
+          sourceTimestampNs: sourceTimestampNs,
+          sourceClockId: sourceClockId,
+          recordingTimestampNs: message.get_recording_timestamp_ns(),
+          schemaVersion: RobotRecordingEntry.VERSION
+        });
     }
   }
 

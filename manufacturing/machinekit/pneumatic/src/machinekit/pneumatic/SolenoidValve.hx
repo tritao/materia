@@ -79,11 +79,16 @@ class SolenoidValve extends MachineComponent implements ValveSpec {
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, bodyWidth, bodyDepth, bodyHeight)
-      : machinekit.pneumatic.PneumaticBodies.valve(b, bodyWidth, bodyDepth, bodyHeight, 60, bodyWidth > 80 ? 2 : 1, [
-        -25.0,
-        0.0,
-        25.0
-      ], TUBE_DIAMETER);
+      : machinekit.pneumatic.PneumaticBodies.valve(b,
+      {
+        width: bodyWidth,
+        depth: bodyDepth,
+        height: bodyHeight,
+        spool: 60,
+        coils: bodyWidth > 80 ? 2 : 1,
+        ports: [-25.0, 0.0, 25.0],
+        portDiameter: TUBE_DIAMETER
+      });
   }
 
   override public function massGeometry():Null<Part> return geometry(Envelope);

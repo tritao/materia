@@ -53,8 +53,10 @@ class MotorBoltStack {
     // Both faces meet on the motor mounting plane, z = 0: the plate lies ahead of it and the flange behind it.
     final assembly = MachineAssembly();
     assembly.addComponent("plate", BoltSide(BoltedFace.clamped("seat", AssemblyFrames.identity(),
-      [for (hole in flange.holes) {x: hole.x, y: hole.y}], plate.boltBoreDiameter(), plate.thickness, size, null, true,
-      true)));
+      [for (hole in flange.holes) {x: hole.x, y: hole.y}], plate.boltBoreDiameter(), plate.thickness, {
+        size: size,
+        washer: true
+      })));
     assembly.addComponent("flange", BoltSide(BoltedFace.through("flange",
       BoltedFace.frameOf({x: 0, y: 0, z: 0}, {x: 0, y: 0, z: -1}, {x: 1, y: 0, z: 0}),
       [for (hole in flange.holes) {x: hole.x, y: -hole.y}], flange.holeDiameter, flange.flangeThickness, size)));

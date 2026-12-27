@@ -293,10 +293,8 @@ class DhDualToolPreview {
         for (j in definition.joints) {
           model.mateOnAxis(prefix + j.id,
             j.type,
-            prefix + j.parent,
-            j.parentConnector,
-            prefix + j.child,
-            j.childConnector,
+            {occurrence: prefix + j.parent, connector: j.parentConnector},
+            {occurrence: prefix + j.child, connector: j.childConnector},
             j.axis,
             j.defaultValue,
             j.limits);

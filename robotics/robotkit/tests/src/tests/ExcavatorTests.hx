@@ -73,11 +73,13 @@ class ExcavatorTests {
       fixture.manipulator,
       "excavator",
       PlanningLimits.ofGroup(fixture.manipulator, null, 1.0),
-      1.0,
-      0.002,
-      0.01,
-      300,
-      0.03);
+      {
+        maxJointJump: 1.0,
+        positionTolerance: 0.002,
+        orientationTolerance: 0.01,
+        ikMaxIterations: 300,
+        ikDamping: 0.03
+      });
     motion.run(Toolpath("excavator", points), seed);
     final map = HeightMap("excavator", -10.0, -10.0, 0.1, 201, 201);
     var active = false;
@@ -163,20 +165,22 @@ class ExcavatorTests {
     final entry = Vec2(3.0, 0.0);
     final exit = Vec2(4.0, 0.0);
     final dump = Vec2(1.5, 3.0);
-    final plan = DigCyclePlanner.planCycle("excavator",
-      entry,
-      exit,
-      0.0,
-      0.3,
-      0.6,
-      dump,
-      0.4,
-      0.4,
-      -0.4,
-      -1.8,
-      0.6,
-      0.4,
-      8);
+    final plan = DigCyclePlanner.planCycle({
+      frameId: "excavator",
+      entry: entry,
+      exit: exit,
+      groundZ: 0.0,
+      depth: 0.3,
+      clearanceZ: 0.6,
+      dump: dump,
+      dumpZ: 0.4,
+      bucketHalfWidth: 0.4,
+      digPitch: -0.4,
+      curlPitch: -1.8,
+      dumpPitch: 0.6,
+      feedRate: 0.4,
+      swingSteps: 8
+    });
     final points = plan.toolpath.points;
     check(points.length == 14, "Dig cycle toolpath has entry + cut + curl + lift + 8 swing steps + descend + open");
     check(!points[0].processOn, "Entry point is not engaged with the ground");
@@ -262,20 +266,24 @@ class ExcavatorTests {
       fixture.manipulator,
       "excavator",
       PlanningLimits.ofGroup(fixture.manipulator, null, spec.maxAcceleration),
-      spec.maxJointStep,
-      spec.positionTolerance,
-      spec.orientationTolerance,
-      spec.ikMaxIterations,
-      spec.ikDamping);
+      {
+        maxJointJump: spec.maxJointStep,
+        positionTolerance: spec.positionTolerance,
+        orientationTolerance: spec.orientationTolerance,
+        ikMaxIterations: spec.ikMaxIterations,
+        ikDamping: spec.ikDamping
+      });
     final dig = DigTrench(fixture.manipulator,
       robot,
       heightMap,
-      "excavator",
-      lineFrom,
-      lineTo,
-      width,
-      depth,
-      gradeTolerance,
+      {
+        frameId: "excavator",
+        lineFrom: lineFrom,
+        lineTo: lineTo,
+        width: width,
+        depth: depth,
+        gradeTolerance: gradeTolerance
+      },
       spec,
       seed,
       digMotion);
@@ -385,11 +393,13 @@ class ExcavatorTests {
       fixture.manipulator,
       "excavator",
       PlanningLimits.ofGroup(fixture.manipulator, null, spec.maxAcceleration),
-      spec.maxJointStep,
-      spec.positionTolerance,
-      spec.orientationTolerance,
-      spec.ikMaxIterations,
-      spec.ikDamping);
+      {
+        maxJointJump: spec.maxJointStep,
+        positionTolerance: spec.positionTolerance,
+        orientationTolerance: spec.orientationTolerance,
+        ikMaxIterations: spec.ikMaxIterations,
+        ikDamping: spec.ikDamping
+      });
     final grade = GradeRegion(fixture.manipulator, robot, region, "excavator", spec, seed, gradeMotion);
 
     final runner = SkillRunner();
@@ -440,24 +450,22 @@ class ExcavatorTests {
       fixture.manipulator,
       "excavator",
       PlanningLimits.ofGroup(fixture.manipulator, null, 0.6),
-      6.5,
-      2e-3,
-      8e-3,
-      500,
-      0.03);
-    final dumpAt = DumpAt(fixture.manipulator,
-      robot,
-      "excavator",
-      targetPose,
-      seed,
-      0.4,
-      0.6,
-      6.5,
-      2e-3,
-      8e-3,
-      500,
-      0.03,
-      dumpMotion);
+      {
+        maxJointJump: 6.5,
+        positionTolerance: 2e-3,
+        orientationTolerance: 8e-3,
+        ikMaxIterations: 500,
+        ikDamping: 0.03
+      });
+    final dumpAt = DumpAt(fixture.manipulator, robot, "excavator", targetPose, seed, dumpMotion, {
+      feedRate: 0.4,
+      maxAcceleration: 0.6,
+      maxJointStep: 6.5,
+      positionTolerance: 2e-3,
+      orientationTolerance: 8e-3,
+      ikMaxIterations: 500,
+      ikDamping: 0.03
+    });
 
     final runner = SkillRunner();
     var tick = 0;

@@ -184,7 +184,7 @@ class MillMachiningSetup {
       block,
       target);
     data.parts.push(AssemblyPreview.part("machining-target",
-      "Finished bearing block", target, block.materialId, 0.002));
+      "Finished bearing block", target, block.materialId, {deflection: 0.002}));
     target.close();
     final diagnostics = data.recipeDiagnostics?.copy() ?? [];
     diagnostics.push("Workholding uses ZPP AR155-I pneumatic-vise, manual TS96-155 plate and TS96 pull-stud STEP geometry. The hard-jaw setup is preset for a 60 mm blank. Air ports are exposed; jaw-release travel is a 2 mm-per-jaw packaging assumption. Valve, pressure, force and pressure-loss behavior are not simulated.");

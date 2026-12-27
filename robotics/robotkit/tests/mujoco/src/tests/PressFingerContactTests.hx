@@ -95,14 +95,7 @@ class PressFingerContactTests {
     final runtime = harness.simulation.addRobotAtPose(blueprint,
       [0, 0, 0],
       [0, 0, 0, 1],
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      true);
+      {holdAtRest: true});
     final substeps:Int = @:privateAccess harness.space.requiredSubsteps;
     println('Finger integration hull=$useHull tick=$timestep substeps=$substeps');
     for (_ in 0...restTicks) {

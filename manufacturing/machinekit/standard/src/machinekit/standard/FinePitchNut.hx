@@ -37,9 +37,7 @@ class FinePitchNut extends MachineComponent {
     final thread = ThreadSpec('M${Dimension.format(diameter)}x${Dimension.format(pitch)}',
       diameter,
       pitch,
-      1,
-      RightHand,
-      true);
+      {internal: true});
     return HexNut.custom({size: thread.designation, diameter: diameter, acrossFlats: acrossFlats, height: height},
       thread).record(b, detail);
   }

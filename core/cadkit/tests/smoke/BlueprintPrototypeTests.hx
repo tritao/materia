@@ -547,7 +547,7 @@ part "Spacer" #sp1 {
     final registry = ComponentRegistry();
 
     // Leaf part: 20x10x30mm block centered in X/Y, z in [0, 30], with datum base and topology top port.
-    final blockDesc = ComponentDescriptor("test/block", "Block", "1.0.0", Code, [
+    final blockDesc = ComponentDescriptor({id: "test/block", label: "Block", version: "1.0.0", sourceKind: Code}, [
       InputSpec("z", "quantity:length", Units.lengthMm(30.0), "mm")
     ], [], (inputs, _host) -> {
       final sz = switch inputs.get("z") {
@@ -572,7 +572,12 @@ part "Spacer" #sp1 {
     final rotY90Pose = BlueprintPose(100.0, 25.0, 10.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0);
     check(rotY90Pose.isValid(), "rotY90Pose is valid");
 
-    final level1Desc = ComponentDescriptor("test/bracket-pair", "Bracket Pair", "1.0.0", Assembly, [], [],
+    final level1Desc = ComponentDescriptor({
+      id: "test/bracket-pair",
+      label: "Bracket Pair",
+      version: "1.0.0",
+      sourceKind: Assembly
+    }, [], [],
       (_inputs, _host) -> {
         Ok(Blueprint("test/bracket-pair", "1.0.0", SubAssembly([
           BlueprintChild("upright", "test/block", "1.0.0", ["z" => Units.lengthMm(30.0)],
@@ -691,11 +696,13 @@ part "Spacer" #sp1 {
       "empty SubAssembly must fail compilation");
 
     // Cycle detection: A -> B -> A must return a clear circular reference error.
-    final cycleA = ComponentDescriptor("test/cycle-a", "Cycle A", "1.0.0", Assembly, [], [],
+    final cycleA = ComponentDescriptor({id: "test/cycle-a", label: "Cycle A", version: "1.0.0", sourceKind: Assembly},
+      [], [],
       (_i, _h) -> Ok(Blueprint("test/cycle-a", "1.0.0", SubAssembly([
         BlueprintChild("b", "test/cycle-b", "1.0.0", Map(), BlueprintPose.identity())
       ]), [], [], [])));
-    final cycleB = ComponentDescriptor("test/cycle-b", "Cycle B", "1.0.0", Assembly, [], [],
+    final cycleB = ComponentDescriptor({id: "test/cycle-b", label: "Cycle B", version: "1.0.0", sourceKind: Assembly},
+      [], [],
       (_i, _h) -> Ok(Blueprint("test/cycle-b", "1.0.0", SubAssembly([
         BlueprintChild("a", "test/cycle-a", "1.0.0", Map(), BlueprintPose.identity())
       ]), [], [], [])));

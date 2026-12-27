@@ -25,6 +25,15 @@ import spatialkit.Transform3;
 import std.Int64;
 import std.collections.ReadonlyArray;
 
+/** Optional lowering metadata for `ProgramPathLowering.lowerPath`. */
+typedef LowerPathOptions = {
+  ?authoredPolyline:Array<Transform3>,
+  ?blendTolerance:Float,
+  ?preplannedCurve:JointPathSamples,
+  ?eventOffset:Float,
+  ?eventLast:Bool
+}
+
 /** Cartesian path sampling, differential kinematics, timing, and event lowering for `ProgramCompiler`. */
 class ProgramPathLowering {
   /**
@@ -116,8 +125,7 @@ class ProgramPathLowering {
         compiler.ikTolerance,
         compiler.perJointMaxJump,
         compiler.maxVelocity,
-        48,
-        freedoms),
+        {maxCandidates: 48, freedoms: freedoms}),
         true);
       if (refined == null || refined.jointCount != startQ.length || refined.s.length
         != distances.length) {
@@ -144,8 +152,7 @@ class ProgramPathLowering {
         compiler.ikTolerance,
         compiler.perJointMaxJump,
         compiler.maxVelocity,
-        48,
-        freedoms);
+        {maxCandidates: 48, freedoms: freedoms});
       // A redundant solver also reports how its redundancy changes along the path it chose, exactly.
       final redundant = compiler.solver as? RedundantPathSolver;
       if (redundant != null) {
@@ -250,15 +257,15 @@ class ProgramPathLowering {
     final timingLimits = PathTimingLimits(compiler.maxVelocity,
       compiler.maxAcceleration,
       caps,
-      0,
-      0,
-      compiler.requireFeasiblePath != null && compiler.requireFeasiblePath(index),
-      compiler.timing.boundsJerk() ? compiler.maxJerk : null,
-      compiler.timing.boundsJerk() ? compiler.jerkProvenance : null,
-      [for (joint in 0...startQ.length) compiler.limits.admittedBounds(joint,
-      startQ[joint],
-      compiler.startTolerances.position[joint])],
-      clockAdmission);
+      {
+        requireFeasiblePath: compiler.requireFeasiblePath != null && compiler.requireFeasiblePath(index),
+        maxJerk: compiler.timing.boundsJerk() ? compiler.maxJerk : null,
+        jerkProvenance: compiler.timing.boundsJerk() ? compiler.jerkProvenance : null,
+        positionBounds: [for (joint in 0...startQ.length) compiler.limits.admittedBounds(joint,
+          startQ[joint],
+          compiler.startTolerances.position[joint])],
+        clockAdmission: clockAdmission
+      });
     if (profile) {
       println("PROCESS_PATH_STAGE "
         + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
@@ -284,11 +291,12 @@ class ProgramPathLowering {
       feed:Float,
       authoredEvents:Array<PathEvent>,
       index:Int,
-      ?authoredPolyline:Array<Transform3>,
-      blendTolerance:Float = 0.0,
-      ?preplannedCurve:JointPathSamples,
-      eventOffset:Float = 0.0,
-      eventLast:Bool = true):PendingMotion {
+      ?options:LowerPathOptions):PendingMotion {
+    final authoredPolyline = options?.authoredPolyline;
+    final blendTolerance = options?.blendTolerance ?? 0.0;
+    final preplannedCurve = options?.preplannedCurve;
+    final eventOffset = options?.eventOffset ?? 0.0;
+    final eventLast = options?.eventLast ?? true;
     final profile = (#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end)
       == "1";
     final prepared = preparePath(compiler, path, startQ, feed, index, preplannedCurve);
@@ -409,13 +417,15 @@ class ProgramPathLowering {
         timed.trajectory,
         events,
         path,
-        distances,
-        timeMap,
-        authoredPolyline,
-        blendTolerance,
-        taskSampleDistances,
-        checkDistances,
-        checkTimes) {
+        {
+          distances: distances,
+          times: timeMap,
+          authoredPolyline: authoredPolyline,
+          blendTolerance: blendTolerance,
+          taskSampleDistances: taskSampleDistances,
+          checkDistances: checkDistances,
+          checkTimes: checkTimes
+        }) {
           geometryClearance = prepared.geometryClearance,
           geometryCurve = jointPath,
           geometryRefined = prepared.refined,
@@ -430,18 +440,20 @@ class ProgramPathLowering {
         made.retainContext = executed -> {
           if (released) throw "Whole-path source context was retired";
           return PathExecutionContext.capture(timingSnapshot,
-            Int64.ofInt(0),
-            executed.durationNanoseconds(),
-            lag,
-            path,
-            jointPath,
-            made.distanceOffset,
-            feed,
-            index,
-            filters.shaping != null,
-            authoredPolyline,
-            blendTolerance,
-            reservedRetiming);
+            {beginNs: Int64.ofInt(0), endNs: executed.durationNanoseconds(), lagNs: lag},
+            {
+              path: path,
+              curve: jointPath,
+              distanceOffset: made.distanceOffset,
+              feed: feed,
+              authoredPolyline: authoredPolyline,
+              blendTolerance: blendTolerance
+            },
+            {
+              opIndex: index,
+              shaped: filters.shaping != null,
+              retimingBudget: reservedRetiming
+            });
         };
         made.accept = plan -> releaseSource();
         made.abandon = releaseSource;

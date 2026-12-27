@@ -82,10 +82,12 @@ class LoadSafetyPolicy implements Safety {
       violation == null ? effective.maxLinearSpeed : 0.0,
       stopping,
       restrictions,
-      forkState.sourceTimestampNs,
-      forkState.receivedTimestampNs,
-      forkState.sourceClockId,
-      forkState.receivedClockId,
+      {
+        sourceTimestampNs: forkState.sourceTimestampNs,
+        receivedTimestampNs: forkState.receivedTimestampNs,
+        sourceClockId: forkState.sourceClockId,
+        receivedClockId: forkState.receivedClockId
+      },
       effective,
       loadFootprint(base.footprint, load, configuration.unknownPayloadMarginMeters));
     return currentState;

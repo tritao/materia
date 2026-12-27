@@ -53,9 +53,11 @@ class MachineFixture {
     machine.addMemberConnector("carriage", "rail", AssemblyFrames.translation(0, 25, -110));
     machine.addMate("plate-seat", "fixed", "base", "vise", "plate", "mount");
     function slide(id:String, parent:String, child:String, axis:Int, lower:Float, upper:Float, at:Float):Void {
-      machine.addMateOnAxis(id, "prismatic", parent, "rail", child, "mount",
-        AssemblyVector(axis == 0 ? 1 : 0, axis == 1 ? 1 : 0, axis == 2 ? 1 : 0), at,
-        {lower: lower, upper: upper, velocity: 100, effort: 500, acceleration: 1000});
+      machine.addMateOnAxis(id, "prismatic", parent, "rail", child, "mount", {
+        axis: AssemblyVector(axis == 0 ? 1 : 0, axis == 1 ? 1 : 0, axis == 2 ? 1 : 0),
+        value: at,
+        limits: {lower: lower, upper: upper, velocity: 100, effort: 500, acceleration: 1000}
+      });
       machine.setJointJerkLimit(id, 20000, "test fixture");
     }
     slide("y", "base", "gantry", 1, 0, TRAVEL, START);

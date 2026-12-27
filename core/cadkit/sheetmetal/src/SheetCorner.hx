@@ -2,16 +2,21 @@ package cadkit.sheetmetal;
 
 import materialkit.sheetmetal.SheetDiagnosis;
 
+/** Closure and relief geometry parameters for a sheet-metal corner. */
+typedef SheetCornerSpec = {
+  join:CornerJoin,
+  gap:Float,
+  overlap:Float,
+  relief:CornerRelief,
+  reliefSize:Float
+}
+
 /** Close two selected flange ends and cut their relief as one verified material transaction. */
 class SheetCorner {
   public static function apply(source:Sheet,
       first:SheetEdgeReference,
       second:SheetEdgeReference,
-      join:CornerJoin,
-      gap:Float,
-      overlap:Float,
-      relief:CornerRelief,
-      reliefSize:Float,
+      spec:SheetCornerSpec,
       owner:String):Sheet {
     if (first.wall == second.wall) {
       throw SheetDiagnosis("sheet.corner-adjacency",
@@ -20,22 +25,18 @@ class SheetCorner {
     }
     final firstBend = flangeBend(source, first.wall);
     final secondBend = flangeBend(source, second.wall);
-    final cut = CornerReliefGeometry.cut(source, firstBend.id, secondBend.id, relief, reliefSize, owner);
+    final cut = CornerReliefGeometry.cut(source, firstBend.id, secondBend.id, spec.relief, spec.reliefSize, owner);
     final a = source.wall(first.wall).outline;
     final b = source.wall(second.wall).outline;
     final firstEdge = first.resolve(source);
     final secondEdge = second.resolve(source);
     final folded = source.evaluate(source.folded());
-    final offsets = CornerGeometry.of(a,
-      firstEdge,
-      folded.wall(first.wall).plane,
-      b,
-      secondEdge,
-      folded.wall(second.wall).plane,
+    final offsets = CornerGeometry.of({outline: a, edge: firstEdge, plane: folded.wall(first.wall).plane},
+      {outline: b, edge: secondEdge, plane: folded.wall(second.wall).plane},
       source.thickness(),
-      join,
-      gap,
-      overlap);
+      spec.join,
+      spec.gap,
+      spec.overlap);
     return SheetCutGeometry.applyEdits(source,
       [
         SheetContourEdit(first.wall, WallOutlineEditor.offset(a, firstEdge, offsets.first)),

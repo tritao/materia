@@ -219,12 +219,14 @@ class SheetDrawingSmoke {
     final stock = SheetDemoParts.materialA();
     final part = SheetBuilder(SheetMaterial(stock.id,
       stock.thickness,
-      stock.kFactors,
-      stock.process,
-      stock.mechanical,
-      stock.defaultRadiusRatio,
-      stock.minRadiusRatio,
-      Math.PI / 4));
+      {
+        kFactors: stock.kFactors,
+        process: stock.process,
+        mechanical: stock.mechanical,
+        defaultRadiusRatio: stock.defaultRadiusRatio,
+        minRadiusRatio: stock.minRadiusRatio,
+        grainAngle: Math.PI / 4
+      }));
     final grained = part.sheet;
     part.wall(WallOutline.rectangle(40, 20).withHole([Segment.arc(Vec2(10, 10),
       2,

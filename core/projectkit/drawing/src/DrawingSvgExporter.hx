@@ -46,6 +46,15 @@ struct MechanicalSheetOptions {
   public final showCallouts:Bool = true;
 }
 
+/** Optional display and naming settings for `DrawingSvgExporter.toViewport`. */
+typedef ViewportOptions = {
+  ?title:String,
+  ?showDimensions:Bool,
+  ?viewportId:String,
+  ?showCenterlines:Bool,
+  ?showCallouts:Bool
+}
+
 private typedef GeometryFrame = {
   var minX:Float;
   var minY:Float;
@@ -78,8 +87,12 @@ class DrawingSvgExporter {
 
   /** Converts a projected mechanical view into a DrawingKit Viewport in paper millimetres. */
   public static function toViewport(drawing:ProjectedDrawingView, x:Float, y:Float, scaleFactor:Float = 1.0,
-      ?title:String, showDimensions:Bool = false, ?viewportId:String, showCenterlines:Bool = true,
-      showCallouts:Bool = true):Result<Viewport, String> {
+      ?options:ViewportOptions):Result<Viewport, String> {
+    final title = options?.title;
+    final showDimensions = options?.showDimensions ?? false;
+    final viewportId = options?.viewportId;
+    final showCenterlines = options?.showCenterlines ?? true;
+    final showCallouts = options?.showCallouts ?? true;
     final invalid = validateView(drawing);
     if (invalid != "") return Err(invalid);
     if (!Math.isFinite(scaleFactor)
@@ -377,24 +390,38 @@ class DrawingSvgExporter {
     final usedIds = Map<String, Int>();
     if (views.length == 1 && bom == null) {
       final view = views[0];
-      final probe = try toViewport(view, 10.0, 10.0, chosenScale, showDimensions: opts.showDimensions,
-        showCenterlines: opts.showCenterlines, showCallouts: opts.showCallouts);
+      final probe = try toViewport(view, 10.0, 10.0, chosenScale, {
+        showDimensions: opts.showDimensions,
+        showCenterlines: opts.showCenterlines,
+        showCallouts: opts.showCallouts
+      });
       final cx = round3(9.0 + Math.max(0.0, (sheetWidth - 18.0 - probe.width) / 2.0));
       final cy = round3(9.0 + Math.max(0.0, (sheetHeight - 39.0 - probe.height) / 2.0));
-      final placed = try toViewport(view, cx, cy, chosenScale, showDimensions: opts.showDimensions,
-        showCenterlines: opts.showCenterlines, showCallouts: opts.showCallouts);
+      final placed = try toViewport(view, cx, cy, chosenScale, {
+        showDimensions: opts.showDimensions,
+        showCenterlines: opts.showCenterlines,
+        showCallouts: opts.showCallouts
+      });
       sheet.views.push(placed);
     } else {
       for (view in views) {
         final vpId = uniqueViewportId(view, usedIds);
-        final probe = try toViewport(view, 12.0, 12.0, chosenScale, showDimensions: opts.showDimensions,
-          viewportId: vpId, showCenterlines: opts.showCenterlines, showCallouts: opts.showCallouts);
+        final probe = try toViewport(view, 12.0, 12.0, chosenScale, {
+          showDimensions: opts.showDimensions,
+          viewportId: vpId,
+          showCenterlines: opts.showCenterlines,
+          showCallouts: opts.showCallouts
+        });
         final pos = sheet.available(probe.width, probe.height);
         if (pos == null) {
           return Err('Viewport #${vpId} does not fit on ${format} at Scale ${formatScale(chosenScale)}');
         }
-        final placed = try toViewport(view, pos.x, pos.y, chosenScale, showDimensions: opts.showDimensions,
-          viewportId: vpId, showCenterlines: opts.showCenterlines, showCallouts: opts.showCallouts);
+        final placed = try toViewport(view, pos.x, pos.y, chosenScale, {
+          showDimensions: opts.showDimensions,
+          viewportId: vpId,
+          showCenterlines: opts.showCenterlines,
+          showCallouts: opts.showCallouts
+        });
         sheet.views.push(placed);
       }
     }
@@ -430,10 +457,12 @@ class DrawingSvgExporter {
       opts.number,
       format,
       customSize == null && opts.portrait,
-      block:,
-      details: useDetailsOrRev ? opts.details : null,
-      revision: useDetailsOrRev ? opts.revision : null,
-      customSize:);
+      {
+        block: block,
+        details: useDetailsOrRev ? opts.details : null,
+        revision: useDetailsOrRev ? opts.revision : null,
+        customSize: customSize
+      });
   }
 
   static function fitScale(views:Array<ProjectedDrawingView>, sheetWidth:Int, sheetHeight:Int,
@@ -454,7 +483,7 @@ class DrawingSvgExporter {
     function fits(scale:Float):Bool {
       if (!Math.isFinite(scale) || scale <= 0) return false;
       final test = Sheet("fit", "Materia", "Fit", "M0", "custom", false,
-        customSize: {w: sheetWidth, h: sheetHeight});
+        {customSize: {w: sheetWidth, h: sheetHeight}});
       if (bom != null) {
         final bomX = round3(sheetWidth - 10.0 - bom.width);
         final bomY = round3(sheetHeight - 31.0 - bom.height);
@@ -462,21 +491,28 @@ class DrawingSvgExporter {
         test.views.push(Viewport.paper("bom", bomX, bomY, bom));
       }
       if (views.length == 1 && bom == null) {
-        final probe = switch toViewport(views[0], 10.0, 10.0, scale, showDimensions:,
-          showCenterlines:, showCallouts:) {
-            case Ok(v): v;
-            case Err(_): return false;
-          };
+        final probe = switch toViewport(views[0], 10.0, 10.0, scale, {
+          showDimensions: showDimensions,
+          showCenterlines: showCenterlines,
+          showCallouts: showCallouts
+        }) {
+          case Ok(v): v;
+          case Err(_): return false;
+        };
         return probe.width <= availW - 0.5 && probe.height <= availH - 0.5;
       }
       final ids = Map<String, Int>();
       for (view in views) {
         final vpId = uniqueViewportId(view, ids);
-        final probe = switch toViewport(view, 12.0, 12.0, scale, showDimensions:, viewportId: vpId,
-          showCenterlines:, showCallouts:) {
-            case Ok(v): v;
-            case Err(_): return false;
-          };
+        final probe = switch toViewport(view, 12.0, 12.0, scale, {
+          showDimensions: showDimensions,
+          viewportId: vpId,
+          showCenterlines: showCenterlines,
+          showCallouts: showCallouts
+        }) {
+          case Ok(v): v;
+          case Err(_): return false;
+        };
         final pos = test.available(probe.width, probe.height);
         if (pos == null) return false;
         test.views.push(Viewport.paper(vpId, pos.x, pos.y, PaperContent(probe.width, probe.height, [])));

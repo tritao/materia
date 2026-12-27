@@ -215,13 +215,14 @@ class AssemblyRobotBuilder {
     }
     final converted = AssemblySimulationBridge.toRobotModel(assembly,
       physical,
-      floating != null ? floating.state : savedState ?? session.projectAssemblyState,
-      [for (id in free.keys()) id],
-      id -> masses.get(id),
-      control == null && floating == null ? session.mobileBase : null,
-      ownedJoints,
-      control == null || ownedJoints == null ? null : control.sensors,
-      floating != null);
+      floating != null ? floating.state : savedState ?? session.projectAssemblyState, {
+        freeOccurrences: [for (id in free.keys()) id],
+        massOf: id -> masses.get(id),
+        mobileBase: control == null && floating == null ? session.mobileBase : null,
+        ownedJoints: ownedJoints,
+        ownedSensors: control == null || ownedJoints == null ? null : control.sensors,
+        floatingBase: floating != null
+      });
     return {
       converted: converted,
       warnings: warnings,
@@ -232,19 +233,29 @@ class AssemblyRobotBuilder {
   }
 
   public static function add(candidate:Simulation,
-      scene:EditorScene,
-      session:ProjectDocumentSession,
-      assembly:AssemblyDefinition,
-      supportsClosures:Bool,
-      revision:Int,
-      robotIndex:Int,
-      ?channels:Array<ProcessChannelDeclaration>,
-      virtualWelder:Bool = false,
-      ?control:SceneArtifactCellController,
-      ?restContactGroup:Int64,
-      virtualNutrunner:Bool = false,
-      ?floating:cadbridge.AssemblySimulationBridge.AssemblySimulationSubtree,
-      ?savedState:materia.assembly.AssemblyDefinition.AssemblyStateRecord):AssemblyRobot {
+    scene:EditorScene,
+    session:ProjectDocumentSession,
+    assembly:AssemblyDefinition,
+    options:{final supportsClosures:Bool;
+  final revision:Int;
+  final robotIndex:Int;
+  ?channels:Array<ProcessChannelDeclaration>,
+    ?virtualWelder:Bool,
+    ?control:SceneArtifactCellController,
+    ?restContactGroup:Int64,
+    ?virtualNutrunner:Bool,
+    ?floating:cadbridge.AssemblySimulationBridge.AssemblySimulationSubtree,
+    ?savedState:materia.assembly.AssemblyDefinition.AssemblyStateRecord}):AssemblyRobot {
+    final supportsClosures = options.supportsClosures;
+    final revision = options.revision;
+    final robotIndex = options.robotIndex;
+    final channels = options.channels;
+    final virtualWelder = options.virtualWelder ?? false;
+    final control = options.control;
+    final restContactGroup = options.restContactGroup;
+    final virtualNutrunner = options.virtualNutrunner ?? false;
+    final floating = options.floating;
+    final savedState = options.savedState;
     final ownerProgram = programOf(session, control);
     final program = floating == null ? ownerProgram : null;
     final localToolsOnly = control != null || floating != null
@@ -753,16 +764,13 @@ class AssemblyRobotBuilder {
     final runtime = candidate.addRobotAtPose(blueprint,
       position,
       rotation,
-      device,
-      null,
-      closures,
-      null,
-      null,
-      null,
-      null,
-      true,
-      simulationExcludes(robotModel, simulationShapes),
-      restContactGroup);
+      {
+        virtualDevice: device,
+        closures: closures,
+        holdAtRest: true,
+        linkExcludes: simulationExcludes(robotModel, simulationShapes),
+        restContactGroup: restContactGroup
+      });
     if (virtualBinding != null && virtualBinding.inputs.length > 0) {
       final switches = robotkit.device.DeviceSwitchSensorAdapter(blueprint, runtime, virtualBinding);
       runtime.installSensorPoller(snapshot -> switches.poll(snapshot));
@@ -852,14 +860,16 @@ class AssemblyRobotBuilder {
       runtime,
       robotModel,
       blueprint,
-      parts,
-      AssemblySimulationBridge.shapes(robotModel),
-      warnings,
-      mobile,
-      toolFrames,
-      missionFrames,
-      heaters,
-      sensorFrames,
-      converted.jointPlacements);
+      {
+        parts: parts,
+        shapes: AssemblySimulationBridge.shapes(robotModel),
+        warnings: warnings,
+        mobile: mobile,
+        toolFrames: toolFrames,
+        missionFrames: missionFrames,
+        heaters: heaters,
+        sensorFrames: sensorFrames,
+        jointPlacements: converted.jointPlacements
+      });
   }
 }

@@ -42,9 +42,7 @@ class ControlCabinet extends AssumedCatalogComponent {
     return recipe.get(() -> ComponentType("machinekit.control.control-cabinet",
       inputs(),
       v -> ControlCabinet(v),
-      false,
-      false,
-      ["inputs", "outputs", "analogOutputs"])
+      false, {bomExcludedInputs: ["inputs", "outputs", "analogOutputs"]})
       .numbered(v -> 'CABINET-ASSUMED-${Dimension.format(v.number("width"))}x${Dimension.format(v.number("depth"))}x'
       + '${Dimension.format(v.number("height"))}-${v.integer("dinRows")}R').procured(_ -> Buy(null, null,
       null)).requiringInputs([

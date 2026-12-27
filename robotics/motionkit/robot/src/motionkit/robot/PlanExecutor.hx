@@ -626,9 +626,20 @@ class PlanExecutor {
       planEvents = active.events;
       jerkUnchecked = active.report.checks[TrajectoryCoreConstants.MK_CHECK_JERK].status
         == TrajectoryCoreConstants.MK_CHECK_UNCHECKED;
-      return stream.programSubmission(active, arrays, localFirst, localLast, tag,
-        Int64.sub(startNs, offset), Int64.sub(endNs, offset), chunkEvents, active.endsAtRest && endsAtRest,
-        jerkUnchecked);
+      return stream.programSubmission(active,
+        arrays,
+        {
+          first: localFirst,
+          last: localLast,
+          tag: tag,
+          startNs: Int64.sub(startNs, offset),
+          endNs: Int64.sub(endNs, offset)
+        },
+        chunkEvents,
+        {
+          endsAtRest: active.endsAtRest && endsAtRest,
+          jerkUnchecked: jerkUnchecked
+        });
     }
     final active = plan;
     final arrays = planArrays;
@@ -636,17 +647,21 @@ class PlanExecutor {
     final restart = heldRestart;
     return stream.programSubmission(active,
       arrays,
-      first,
-      last,
-      tag,
-      startNs,
-      endNs,
+      {
+        first: first,
+        last: last,
+        tag: tag,
+        startNs: startNs,
+        endNs: endNs
+      },
       chunkEvents,
-      endsAtRest,
-      jerkUnchecked,
-      restart?.planId,
-      restart?.timeNs,
-      restart != null);
+      {
+        endsAtRest: endsAtRest,
+        jerkUnchecked: jerkUnchecked,
+        replaceAfterPlanId: restart?.planId,
+        replaceAfterTimeNs: restart?.timeNs,
+        restartFromHeld: restart != null
+      });
   }
 
   function chunkEvents(startNs:Int64, endNs:Int64,

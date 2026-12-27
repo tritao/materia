@@ -1,5 +1,6 @@
 package cadkit.ir;
 
+import cadkit.ir.FeatureGraphCurveOps.Vec3;
 import cadkit.ir.FeatureGraphProgram.FeatureGraphImportedMesh;
 import cadkit.ir.FeatureGraphProgram.FeatureGraphProgramData;
 import cadkit.ir.HxonFeatureLowerer.HxonLowererState;
@@ -70,17 +71,16 @@ struct LoweredPlane3D {
   }
 
   /** Construct an orthonormal plane from origin, xDirection, and normal (matching `cadkit.modeling.Plane`). */
-  public static function fromOriginXNormal(ox:Float, oy:Float, oz:Float, xDirX:Float, xDirY:Float, xDirZ:Float,
-      nX:Float, nY:Float, nZ:Float):LoweredPlane3D {
-    final nLen = Math.sqrt(nX * nX + nY * nY + nZ * nZ);
-    final fnx = nLen > 1e-12 ? nX / nLen : 0.0;
-    final fny = nLen > 1e-12 ? nY / nLen : 0.0;
-    final fnz = nLen > 1e-12 ? nZ / nLen : 1.0;
+  public static function fromOriginXNormal(origin:Vec3, xDirection:Vec3, normal:Vec3):LoweredPlane3D {
+    final nLen = Math.sqrt(normal.x * normal.x + normal.y * normal.y + normal.z * normal.z);
+    final fnx = nLen > 1e-12 ? normal.x / nLen : 0.0;
+    final fny = nLen > 1e-12 ? normal.y / nLen : 0.0;
+    final fnz = nLen > 1e-12 ? normal.z / nLen : 1.0;
 
-    final dotXN = xDirX * fnx + xDirY * fny + xDirZ * fnz;
-    final px = xDirX - fnx * dotXN;
-    final py = xDirY - fny * dotXN;
-    final pz = xDirZ - fnz * dotXN;
+    final dotXN = xDirection.x * fnx + xDirection.y * fny + xDirection.z * fnz;
+    final px = xDirection.x - fnx * dotXN;
+    final py = xDirection.y - fny * dotXN;
+    final pz = xDirection.z - fnz * dotXN;
     final pLen = Math.sqrt(px * px + py * py + pz * pz);
     final fxx = pLen > 1e-12 ? px / pLen : 1.0;
     final fxy = pLen > 1e-12 ? py / pLen : 0.0;
@@ -89,7 +89,7 @@ struct LoweredPlane3D {
     final fyx = fny * fxz - fnz * fxy;
     final fyy = fnz * fxx - fnx * fxz;
     final fyz = fnx * fxy - fny * fxx;
-    return LoweredPlane3D(ox, oy, oz, fxx, fxy, fxz, fyx, fyy, fyz, fnx, fny, fnz);
+    return LoweredPlane3D(origin.x, origin.y, origin.z, fxx, fxy, fxz, fyx, fyy, fyz, fnx, fny, fnz);
   }
 }
 
@@ -400,9 +400,21 @@ class FeatureGraphLowerer {
       return lowerRecord(targetRec);
     }
 
-    final state = HxonLowererState(eval, profileLookup, pathLookup, profileSupportLookup, loweredFeatures,
-      idByRef, boxMetaById, cylMetaById, consumed, resolveRef, resolveDatumPlaneRef, resolveDatumAxisRef,
-      importedMeshesBySha);
+    final state = HxonLowererState({
+      eval: eval,
+      profileLookup: profileLookup,
+      pathLookup: pathLookup,
+      profileSupportLookup: profileSupportLookup,
+      loweredFeatures: loweredFeatures,
+      idByRef: idByRef,
+      boxMetaById: boxMetaById,
+      cylMetaById: cylMetaById,
+      consumed: consumed,
+      resolveRef: resolveRef,
+      resolveDatumPlaneRef: resolveDatumPlaneRef,
+      resolveDatumAxisRef: resolveDatumAxisRef,
+      importedMeshesBySha: importedMeshesBySha
+    });
 
     lowerRecord = function(rec:HxonBlockEntry):Null<String> {
       if (failed) return null;

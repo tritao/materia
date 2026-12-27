@@ -6,16 +6,33 @@ import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
 
+/** Optional drive ratings and purchase designation for `ScrewdriverHousing`. */
+typedef ScrewdriverHousingOptions = {
+  ?powered:Bool,
+  ?maxTorque:Float,
+  ?maxSpeed:Float,
+  ?strokeMm:Float,
+  ?springRate:Float,
+  ?purchaseNumber:String
+}
+
 /** Assumed motor/gearbox or slide collar, kept as separate bodies for the real tool joints. */
 class ScrewdriverHousing extends MachineComponent {
+  final powered:Bool;
 
-  public function new(name:String, public final length:Float, public final radius:Float, final powered:Bool = false,
-      ?maxTorque:Float, ?maxSpeed:Float,
-      ?strokeMm:Float, ?springRate:Float, ?purchaseNumber:String) {
+  public function new(name:String, public final length:Float, public final radius:Float,
+      ?options:ScrewdriverHousingOptions) {
     if (!Math.isFinite(length) || length <= 0
       || !Math.isFinite(radius) || radius <= 0) {
       throw "Screwdriver body needs finite positive dimensions";
     }
+    final powered = options?.powered ?? false;
+    final maxTorque = options?.maxTorque;
+    final maxSpeed = options?.maxSpeed;
+    final strokeMm = options?.strokeMm;
+    final springRate = options?.springRate;
+    final purchaseNumber = options?.purchaseNumber;
+    this.powered = powered;
     final number = purchaseNumber
       ?? MachineComponent.customDesignation(powered ? "SCREWDRIVER-DRIVE" : "SCREWDRIVER-SLIDE",
       {

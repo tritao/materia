@@ -93,9 +93,12 @@ class SolidFeatureTypes {
   public static function fromSelection(record:Null<SolidSelectionRecord>):Null<SelectionRecipe>
     return record == null ? null : SelectionRecipe(record.kind, record.geometry,
       record.parallel == null ? null : fromVector(record.parallel), record.position, fromVector(record.axis),
-      record.expectedCount, record.tolerance, record.elementName,
-      record.picks == null ? null : SelectionSet([for (pick in record.picks)
-      SelectionRecipe("edge", pick.geometry, elementName: pick.name)]));
+      record.expectedCount, {
+        tolerance: record.tolerance,
+        elementName: record.elementName,
+        selectionSet: record.picks == null ? null : SelectionSet([for (pick in record.picks)
+          SelectionRecipe("edge", pick.geometry, null, "all", null, 1, {elementName: pick.name})])
+      });
 
   public static function encodeEdges(references:Array<TopologyReference>):Null<Array<SolidFingerprintRecord>> {
     if (references.length == 0) return null;
@@ -396,8 +399,8 @@ private class RevolveCodec extends SolidCodec {
       case Ok(value): value;
       case Err(error): throw WireFailure(error);
     };
-    return RevolveFeature(context.feature(data.source), data.originX, data.originY, data.originZ, data.axisX,
-      data.axisY, data.axisZ, data.angle);
+    return RevolveFeature(context.feature(data.source), Vector(data.originX, data.originY, data.originZ),
+      Vector(data.axisX, data.axisY, data.axisZ), data.angle);
   }
 }
 
@@ -730,7 +733,10 @@ private class ConstrainedSketchCodec extends SolidCodec {
         case "ellipse": SketchEntity.ellipse(entity.id, entity.first, entity.second ?? "", entity.radius,
           entity.construction);
         case "ellipseArc": SketchEntity.ellipseArc(entity.id, entity.first, entity.second ?? "", entity.radius,
-          entity.third ?? "", entity.fourth ?? "", entity.clockwise, entity.construction);
+          entity.third ?? "", entity.fourth ?? "", {
+            clockwise: entity.clockwise,
+            construction: entity.construction
+          });
         case _: throw ParametricError("unsupported constrained sketch entity");
       });
     }
@@ -745,24 +751,31 @@ private class ConstrainedSketchCodec extends SolidCodec {
     }
     var feature:ConstrainedSketchFeature;
     if (data.support == null) {
-      feature = ConstrainedSketchFeature(sketch, openPath: data.openPath == true);
+      feature = ConstrainedSketchFeature(sketch, {openPath: data.openPath == true});
     } else {
       final xDir = data.supportXDirection;
       if (xDir == null) throw ParametricError("document field is missing: supportXDirection");
-      feature = ConstrainedSketchFeature(sketch, context.feature(data.support),
-        SolidFeatureTypes.fromSelection(data.supportSelection), SolidFeatureTypes.fromVector(xDir),
-        data.supportOffset, data.supportFlipped, null,
-        data.supportFaceFingerprint == null ? null
-        : DocumentCodec.fromFingerprintRecord(data.supportFaceFingerprint, CadKit.ShapeKind.Face),
-        data.openPath == true);
+      feature = ConstrainedSketchFeature(sketch, {
+        support: context.feature(data.support),
+        selection: SolidFeatureTypes.fromSelection(data.supportSelection),
+        xDirection: SolidFeatureTypes.fromVector(xDir),
+        offset: data.supportOffset,
+        flipped: data.supportFlipped,
+        savedFaceFingerprint: data.supportFaceFingerprint == null ? null
+          : DocumentCodec.fromFingerprintRecord(data.supportFaceFingerprint, CadKit.ShapeKind.Face),
+        openPath: data.openPath == true
+      });
     }
     if (data.regions != null) feature.restoreRegionSelection(data.regions);
     if (data.externals != null) {
       final externals:Array<ExternalGeometry> = [
         for (external in data.externals) ExternalGeometry(external.id, external.kind, external.shape,
-          external.source == null ? null : context.feature(external.source), external.mode, external.axis,
-          external.fingerprint == null ? null : DocumentCodec.fromFingerprintRecord(external.fingerprint,
-          external.kind == "vertex" ? CadKit.ShapeKind.Vertex : CadKit.ShapeKind.Edge), external.group)
+          external.source == null ? null : context.feature(external.source), external.mode, {
+            axis: external.axis,
+            fingerprint: external.fingerprint == null ? null : DocumentCodec.fromFingerprintRecord(external.fingerprint,
+              external.kind == "vertex" ? CadKit.ShapeKind.Vertex : CadKit.ShapeKind.Edge),
+            group: external.group
+          })
       ];
       feature.restoreExternals(externals);
     }

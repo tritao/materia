@@ -181,7 +181,8 @@ class RobotArmBlueprint {
       case Ok(specs): specs;
       case Err(error): throw Exception('Invalid RobotArmParams: $error');
     };
-    return ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
+    return ComponentDescriptor({id: ID, label: LABEL, version: ver, sourceKind: Code}, inputs, [],
+      (resolved, host) -> build(ver, resolved, host),
       (resolved, host) -> describe(resolved, host));
   }
 
@@ -236,37 +237,26 @@ class RobotArmBlueprint {
     // Non-overlapping kinematic link chain: each joint drum is separated from incoming/outgoing
     // links by exact half-space planes at radius rJ2, rJ3, rJ5.
     final features:Array<BlueprintFeature> = [
-      MechanismHelpers.cylinderFeature("base_pedestal", kin.rBase * 2.0, kin.baseH, kin.baseFrame.origin.x,
-        kin.baseFrame.origin.y, kin.baseFrame.origin.z, kin.baseFrame.az.x, kin.baseFrame.az.y, kin.baseFrame.az.z,
-        0.0),
+      MechanismHelpers.cylinderFeature("base_pedestal", kin.rBase * 2.0, kin.baseH, kin.baseFrame.origin,
+        kin.baseFrame.az),
       MechanismHelpers.cylinderFeature("shoulder_turret", kin.rTurret * 2.0, (kin.shoulderZ - kin.rJ2) - kin.baseH,
-        kin.baseFrame.origin.x, kin.baseFrame.origin.y, kin.baseFrame.origin.z, kin.baseFrame.az.x,
-        kin.baseFrame.az.y, kin.baseFrame.az.z, kin.baseH),
-      MechanismHelpers.cylinderFeature("shoulder_drum", kin.rJ2 * 2.0, wJ2, kin.shoulderFrame.origin.x,
-        kin.shoulderFrame.origin.y, kin.shoulderFrame.origin.z, kin.shoulderFrame.ay.x, kin.shoulderFrame.ay.y,
-        kin.shoulderFrame.ay.z, -wJ2 * 0.5),
+        kin.baseFrame.origin, kin.baseFrame.az, kin.baseH),
+      MechanismHelpers.cylinderFeature("shoulder_drum", kin.rJ2 * 2.0, wJ2, kin.shoulderFrame.origin,
+        kin.shoulderFrame.ay, -wJ2 * 0.5),
       MechanismHelpers.cylinderFeature("upper_arm", kin.rUpper * 2.0, kin.upperLen - kin.rJ2 - kin.rJ3,
-        kin.upperFrame.origin.x, kin.upperFrame.origin.y, kin.upperFrame.origin.z, kin.upperFrame.az.x,
-        kin.upperFrame.az.y, kin.upperFrame.az.z, kin.rJ2),
-      MechanismHelpers.cylinderFeature("elbow_drum", kin.rJ3 * 2.0, wJ3, kin.elbowFrame.origin.x,
-        kin.elbowFrame.origin.y, kin.elbowFrame.origin.z, kin.elbowFrame.ay.x, kin.elbowFrame.ay.y,
-        kin.elbowFrame.ay.z, -wJ3 * 0.5),
-      MechanismHelpers.cylinderFeature("forearm", kin.rForearm * 2.0, kin.forearmSplit - kin.rJ3,
-        kin.elbowFrame.origin.x, kin.elbowFrame.origin.y, kin.elbowFrame.origin.z, kin.elbowFrame.az.x,
-        kin.elbowFrame.az.y, kin.elbowFrame.az.z, kin.rJ3),
+        kin.upperFrame.origin, kin.upperFrame.az, kin.rJ2),
+      MechanismHelpers.cylinderFeature("elbow_drum", kin.rJ3 * 2.0, wJ3, kin.elbowFrame.origin, kin.elbowFrame.ay,
+        -wJ3 * 0.5),
+      MechanismHelpers.cylinderFeature("forearm", kin.rForearm * 2.0, kin.forearmSplit - kin.rJ3, kin.elbowFrame.origin,
+        kin.elbowFrame.az, kin.rJ3),
       MechanismHelpers.cylinderFeature("wrist_roll", kin.rW4 * 2.0,
-        (kin.forearmLen - kin.forearmSplit) - kin.rJ5, kin.forearmRollFrame.origin.x, kin.forearmRollFrame.origin.y,
-        kin.forearmRollFrame.origin.z, kin.forearmRollFrame.az.x, kin.forearmRollFrame.az.y,
-        kin.forearmRollFrame.az.z, 0.0),
-      MechanismHelpers.cylinderFeature("wrist_drum", kin.rJ5 * 2.0, wJ5, kin.wristFrame.origin.x,
-        kin.wristFrame.origin.y, kin.wristFrame.origin.z, kin.forearmRollFrame.ay.x, kin.forearmRollFrame.ay.y,
-        kin.forearmRollFrame.ay.z, -wJ5 * 0.5),
+        (kin.forearmLen - kin.forearmSplit) - kin.rJ5, kin.forearmRollFrame.origin, kin.forearmRollFrame.az),
+      MechanismHelpers.cylinderFeature("wrist_drum", kin.rJ5 * 2.0, wJ5, kin.wristFrame.origin, kin.forearmRollFrame.ay,
+        -wJ5 * 0.5),
       MechanismHelpers.cylinderFeature("wrist_collar", kin.rW6 * 2.0, kin.wristLen - kin.flangeH - kin.rJ5,
-        kin.wristFrame.origin.x, kin.wristFrame.origin.y, kin.wristFrame.origin.z, kin.wristFrame.az.x,
-        kin.wristFrame.az.y, kin.wristFrame.az.z, kin.rJ5),
-      MechanismHelpers.cylinderFeature("tool_flange", kin.rFlange * 2.0, kin.flangeH, kin.wristFrame.origin.x,
-        kin.wristFrame.origin.y, kin.wristFrame.origin.z, kin.wristFrame.az.x, kin.wristFrame.az.y,
-        kin.wristFrame.az.z, kin.wristLen - kin.flangeH)
+        kin.wristFrame.origin, kin.wristFrame.az, kin.rJ5),
+      MechanismHelpers.cylinderFeature("tool_flange", kin.rFlange * 2.0, kin.flangeH, kin.wristFrame.origin,
+        kin.wristFrame.az, kin.wristLen - kin.flangeH)
     ];
 
     final reach = params.reachMm;
@@ -316,11 +306,14 @@ class RobotArmBlueprint {
 
     final baseBoltPcd = Length.mm(MechanismHelpers.round3(kin.rBase * 1.65));
     final baseBoltFace = BoltedFaceFacet.clamped("base_mount", basePose,
-      BoltedFaceFacet.boltCircleHoles(baseBoltPcd, 4, Angle.deg(45.0)), Length.mm(11.0), Length.mm(18.0), "M10", null,
-      true, true, null, "base_mount");
+      BoltedFaceFacet.boltCircleHoles(baseBoltPcd, 4, Angle.deg(45.0)), Length.mm(11.0), Length.mm(18.0), {
+        size: "M10",
+        washer: true,
+        portName: "base_mount"
+      });
     final flangeBoltFace = BoltedFaceFacet.tapped("flange", flangePose,
       BoltedFaceFacet.boltCircleHoles(iso.pcd, iso.boltCount, Angle.deg(45.0)), iso.boltSize, Length.mm(10.0),
-      Length.mm(kin.flangeH), false, Steel, true, "flange");
+      Length.mm(kin.flangeH), {material: Steel, rated: true, portName: "flange"});
     final motorFacet = MotorDriveFacet('robot-${params.armClass}-6dof', drivePower, ratedTorque, peakTorque,
       ratedSpeed, maxSpeed, true, params.armClass == "serial" ? "IP67" : "IP54", busVoltage, ratedCurrent, "flange",
       "base_mount");

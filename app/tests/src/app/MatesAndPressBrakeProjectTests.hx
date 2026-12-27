@@ -69,17 +69,18 @@ class MatesAndPressBrakeProjectTests {
     check(descriptors != null && descriptors.exists("plate") && descriptors.exists("pin"),
       "the project describes its faces");
     final session = ProjectDocumentSession(false);
-    session.openGeneratedScene(generated.objects,
-      manifest,
-      generated.geometryBySnapshot,
-      generated.assemblyDefinition,
-      generated.assemblyState,
-      generated.localCentersByDefinition,
-      generated.metresPerUnit,
-      generated.physical,
-      generated.recipeDocument,
-      generated.robotMotions,
-      descriptors);
+    session.openGeneratedScene(generated.objects, {
+      manifestPath: manifest,
+      geometryBySnapshot: generated.geometryBySnapshot,
+      assemblyDefinition: generated.assemblyDefinition,
+      assemblyState: generated.assemblyState,
+      localCentersByDefinition: generated.localCentersByDefinition,
+      metresPerUnit: generated.metresPerUnit,
+      physical: generated.physical,
+      recipeText: generated.recipeDocument,
+      motions: generated.robotMotions,
+      faceDescriptors: descriptors
+    });
     check(session.assemblyMateStatus() == null, "a project without mates shows no mate status");
     final top = describedFace(Present.of(descriptors), "plate", "plane", 1);
     final bore = describedFace(Present.of(descriptors), "plate", "axis", 0);
@@ -140,17 +141,18 @@ class MatesAndPressBrakeProjectTests {
     final base = describedFace(descriptors, "pin", "plane", -1);
     final name = "face" + top;
     final session = ProjectDocumentSession(false);
-    session.openGeneratedScene(generated.objects,
-      manifest,
-      generated.geometryBySnapshot,
-      generated.assemblyDefinition,
-      generated.assemblyState,
-      generated.localCentersByDefinition,
-      generated.metresPerUnit,
-      generated.physical,
-      generated.recipeDocument,
-      generated.robotMotions,
-      descriptors);
+    session.openGeneratedScene(generated.objects, {
+      manifestPath: manifest,
+      geometryBySnapshot: generated.geometryBySnapshot,
+      assemblyDefinition: generated.assemblyDefinition,
+      assemblyState: generated.assemblyState,
+      localCentersByDefinition: generated.localCentersByDefinition,
+      metresPerUnit: generated.metresPerUnit,
+      physical: generated.physical,
+      recipeText: generated.recipeDocument,
+      motions: generated.robotMotions,
+      faceDescriptors: descriptors
+    });
     session.addAssemblyFaceMate(AssemblyMateKind.Planar, "project:plate", top, "project:pin", base);
 
     final renumbered = [for (id => text in descriptors) id => text];
@@ -237,17 +239,18 @@ class MatesAndPressBrakeProjectTests {
   static function checkDragLifecycle(manifest:String, generated:app.recipe.GeneratedAssemblyScene):Void {
     final descriptors = Present.of(generated.faceDescriptorsByDefinition);
     final session = ProjectDocumentSession(false);
-    session.openGeneratedScene(generated.objects,
-      manifest,
-      generated.geometryBySnapshot,
-      generated.assemblyDefinition,
-      generated.assemblyState,
-      generated.localCentersByDefinition,
-      generated.metresPerUnit,
-      generated.physical,
-      cadkit.parametric.DocumentCodec.encode(cadkit.parametric.Document()),
-      generated.robotMotions,
-      descriptors);
+    session.openGeneratedScene(generated.objects, {
+      manifestPath: manifest,
+      geometryBySnapshot: generated.geometryBySnapshot,
+      assemblyDefinition: generated.assemblyDefinition,
+      assemblyState: generated.assemblyState,
+      localCentersByDefinition: generated.localCentersByDefinition,
+      metresPerUnit: generated.metresPerUnit,
+      physical: generated.physical,
+      recipeText: cadkit.parametric.DocumentCodec.encode(cadkit.parametric.Document()),
+      motions: generated.robotMotions,
+      faceDescriptors: descriptors
+    });
     final unit = generated.metresPerUnit;
     final top = describedFace(Present.of(descriptors), "plate", "plane", 1);
     final bore = describedFace(Present.of(descriptors), "plate", "axis", 0);
@@ -337,17 +340,18 @@ class MatesAndPressBrakeProjectTests {
   static function checkMateJoint(manifest:String, generated:app.recipe.GeneratedAssemblyScene):Void {
     final descriptors = Present.of(generated.faceDescriptorsByDefinition);
     final session = ProjectDocumentSession(false);
-    session.openGeneratedScene(generated.objects,
-      manifest,
-      generated.geometryBySnapshot,
-      generated.assemblyDefinition,
-      generated.assemblyState,
-      generated.localCentersByDefinition,
-      generated.metresPerUnit,
-      generated.physical,
-      generated.recipeDocument,
-      generated.robotMotions,
-      descriptors);
+    session.openGeneratedScene(generated.objects, {
+      manifestPath: manifest,
+      geometryBySnapshot: generated.geometryBySnapshot,
+      assemblyDefinition: generated.assemblyDefinition,
+      assemblyState: generated.assemblyState,
+      localCentersByDefinition: generated.localCentersByDefinition,
+      metresPerUnit: generated.metresPerUnit,
+      physical: generated.physical,
+      recipeText: generated.recipeDocument,
+      motions: generated.robotMotions,
+      faceDescriptors: descriptors
+    });
     final top = describedFace(Present.of(descriptors), "plate", "plane", 1);
     final bore = describedFace(Present.of(descriptors), "plate", "axis", 0);
     final base = describedFace(descriptors, "pin", "plane", -1);
@@ -559,17 +563,18 @@ class MatesAndPressBrakeProjectTests {
   static function checkMatePick(manifest:String, generated:app.recipe.GeneratedAssemblyScene):Void {
     final descriptors = Present.of(generated.faceDescriptorsByDefinition);
     final session = ProjectDocumentSession(false);
-    session.openGeneratedScene(generated.objects,
-      manifest,
-      generated.geometryBySnapshot,
-      generated.assemblyDefinition,
-      generated.assemblyState,
-      generated.localCentersByDefinition,
-      generated.metresPerUnit,
-      generated.physical,
-      generated.recipeDocument,
-      generated.robotMotions,
-      descriptors);
+    session.openGeneratedScene(generated.objects, {
+      manifestPath: manifest,
+      geometryBySnapshot: generated.geometryBySnapshot,
+      assemblyDefinition: generated.assemblyDefinition,
+      assemblyState: generated.assemblyState,
+      localCentersByDefinition: generated.localCentersByDefinition,
+      metresPerUnit: generated.metresPerUnit,
+      physical: generated.physical,
+      recipeText: generated.recipeDocument,
+      motions: generated.robotMotions,
+      faceDescriptors: descriptors
+    });
     check(session.canMateFaces(), "a project with described faces can be mated");
     final top = describedFace(Present.of(descriptors), "plate", "plane", 1);
     final side = describedFace(Present.of(descriptors), "pin", "axis", 0);
@@ -699,15 +704,15 @@ class MatesAndPressBrakeProjectTests {
     final session = ProjectDocumentSession(false);
     {
       defer session.dispose();
-      session.openGeneratedScene(generated.objects,
-        null,
-        generated.geometryBySnapshot,
-        definition,
-        generated.assemblyState,
-        generated.localCentersByDefinition,
-        generated.metresPerUnit,
-        generated.physical,
-        generated.recipeDocument);
+      session.openGeneratedScene(generated.objects, {
+        geometryBySnapshot: generated.geometryBySnapshot,
+        assemblyDefinition: definition,
+        assemblyState: generated.assemblyState,
+        localCentersByDefinition: generated.localCentersByDefinition,
+        metresPerUnit: generated.metresPerUnit,
+        physical: generated.physical,
+        recipeText: generated.recipeDocument
+      });
       final initial = AssemblyState(definition, session.projectAssemblyState);
       final ramZ = initial.worldConnector("ram", "tool-mount").z;
       check(session.setAssemblyJointCoordinate("Y1", 25), "press ram can move through the editor");

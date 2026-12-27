@@ -72,7 +72,7 @@ class NativeMoldKernelTests {
     if (transverse == null) throw "Missing proven placed prism";
     near(transverse.depth, 40, "placed prism keeps its extrusion length");
     final baseDoc = SinglePocketSetup.document();
-    final baseFeature = P.box("drafted-pocket", Lightening, [P.face("body.z-max")], 40, 30, 61, 0, 0, 20);
+    final baseFeature = P.box("drafted-pocket", Lightening, [P.face("body.z-max")], 40, 30, 61, {z: 20});
     final feature:CastingFeature = {
       id: baseFeature.id,
       kind: baseFeature.kind,

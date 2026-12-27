@@ -57,7 +57,7 @@ function alignedOpeningOffset(plan:Plan, id:String):Int {
 
 @:test function verticalOpeningChain():Void {
   final source = Embed.text("../../examples/empty.hxon");
-  final first = Authoring.wall(Plan.load(source).unwrap(), "10", 500, 6000, 500, 0, "e0").unwrap();
+  final first = Authoring.wall(Plan.load(source).unwrap(), "10", {x: 500, y: 6000, ex: 500, ey: 0}, "e0").unwrap();
   final one = Authoring.opening(first, first.levels[0].walls[0].id, "door", 1000, 900, 2100).unwrap();
   final two = Authoring.storey(one, "10", true).unwrap();
   final top = Authoring.storey(two, two.levels[1].id, true).unwrap();

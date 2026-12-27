@@ -24,15 +24,17 @@ class PurchasedRotaryTable extends MachineAssembly implements PrecisionRotaryAxi
       "rotation",
       "platen",
       "axis",
-      AssemblyVector(0, 1, 0),
-      0,
       {
-        lower: null,
-        upper: null,
-        velocity: body.axis.number("maxSpeed"),
-        effort: body.axis.number("peakTorque"),
-        acceleration: 10,
-        assumptions: [{quantity: "acceleration limit", label: "assumed positioning acceleration 10 rad/s²"}]
+        axis: AssemblyVector(0, 1, 0),
+        value: 0,
+        limits: {
+          lower: null,
+          upper: null,
+          velocity: body.axis.number("maxSpeed"),
+          effort: body.axis.number("peakTorque"),
+          acceleration: 10,
+          assumptions: [{quantity: "acceleration limit", label: "assumed positioning acceleration 10 rad/s²"}]
+        }
       });
     exposeConnector("mount", "housing", "mount");
     exposeConnector("work", "platen", "top");

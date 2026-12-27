@@ -19,6 +19,15 @@ class ClearanceEvent {
   }
 }
 
+/** Optional contact predicates, scene events and subdivision/sampling budgets for `TrajectoryClearanceProof.run`. */
+typedef TrajectoryClearanceOptions = {
+  ?contactAt:(Array<Float>) -> Bool,
+  ?neighbourhood:(Array<Float>, Float) -> Bool,
+  ?events:Array<ClearanceEvent>,
+  ?depthLimit:Int,
+  ?closestSamples:Int
+}
+
 /**
  * A conservative clearance check of a timed trajectory (COLLISION.md CL-D5,
  * CL4b), for joint moves and generated entry, exit and hold moves, whose
@@ -80,11 +89,12 @@ class TrajectoryClearanceProof {
       trajectory:TimedJointTrajectory,
       velocity:Array<Float>,
       contact:Bool,
-      ?contactAt:(Array<Float>) -> Bool,
-      ?neighbourhood:(Array<Float>, Float) -> Bool,
-      ?events:Array<ClearanceEvent>,
-      depthLimit:Int = 16,
-      closestSamples:Int = 8):TrajectoryClearanceProof {
+      ?options:TrajectoryClearanceOptions):TrajectoryClearanceProof {
+    final contactAt = options?.contactAt;
+    final neighbourhood = options?.neighbourhood;
+    final events = options?.events;
+    final depthLimit = options?.depthLimit ?? 16;
+    final closestSamples = options?.closestSamples ?? 8;
     if (world == null || trajectory == null || velocity == null || depthLimit
       < 0) {
       throw "A trajectory clearance proof needs a world, a motion, joint speed bounds and a depth limit";

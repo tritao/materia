@@ -59,10 +59,12 @@ class SurfaceRegistration {
       design.frame_T_surface.compose(correction),
       design.boundary,
       design.exclusions,
-      design.tolerance,
-      design.materialTag,
-      Provenance(design.provenance.designElementId, SourceKind.Work),
-      registeredSurfaceFrameId);
+      {
+        tolerance: design.tolerance,
+        materialTag: design.materialTag,
+        provenance: Provenance(design.provenance.designElementId, SourceKind.Work),
+        surfaceFrameId: registeredSurfaceFrameId
+      });
 
     return SurfaceRegistrationResult(true, correction, registered, estimate, translationMagnitude, angle);
   }

@@ -40,19 +40,23 @@ private class LocalEventBehavior implements robotkit.behavior.RobotBehavior {
     assertions++;
     if (!value) throw message;
   }
-  static function observation(sequence:Int):ImageDetectionObservation return ImageDetectionObservation("robotd/front",
-    "front",
-    "camera",
-    "model",
-    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "frame/camera",
-    Int64.ofInt(sequence),
-    Int64.ofInt(10),
-    Int64.ofInt(20),
-    "camera.clock",
-    "host.clock",
-    Int64.ofInt(30),
-    "host.clock",
+  static function observation(sequence:Int):ImageDetectionObservation return ImageDetectionObservation({
+    producerId: "robotd/front",
+    pipelineId: "front",
+    sensorId: "camera",
+    modelId: "model",
+    modelDigest: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    sourceFrameId: "frame/camera"
+  },
+    {
+      sequence: Int64.ofInt(sequence),
+      sourceTimestampNs: Int64.ofInt(10),
+      receivedTimestampNs: Int64.ofInt(20),
+      sourceClockId: "camera.clock",
+      receivedClockId: "host.clock",
+      completedTimestampNs: Int64.ofInt(30),
+      completedClockId: "host.clock"
+    },
     [ImageDetection("box", 0.9, 1, 2, 3, 4)],
     0);
 
@@ -166,17 +170,16 @@ private class LocalEventBehavior implements robotkit.behavior.RobotBehavior {
     gapReplay.close();
     final localBehavior = LocalEventBehavior();
     final localRunner = robotkit.behavior.RobotBehaviorRunner(localBehavior);
-    final runtimeSnapshot = robotkit.runtime.RobotSnapshot(Int64.ofInt(1),
-      Int64.ofInt(1),
-      Int64.ofInt(10),
-      1,
-      0,
-      0,
-      0,
-      [],
-      [],
-      [],
-      Int64.ofInt(20));
+    final runtimeSnapshot = robotkit.runtime.RobotSnapshot(Int64.ofInt(1), Int64.ofInt(1), Int64.ofInt(10), {
+      mode: 1,
+      safety: 0,
+      endpoint: 0,
+      faultCode: 0
+    }, {
+      q: [],
+      dq: [],
+      effort: []
+    }, {receivedTimestampNs: Int64.ofInt(20)});
     localRunner.update(runtimeSnapshot, Int64.ofInt(20));
     localRunner.offerEvent(RobotEvent.Observation(Int64.ofInt(1), observation(1)));
     localRunner.update(runtimeSnapshot, Int64.ofInt(21));

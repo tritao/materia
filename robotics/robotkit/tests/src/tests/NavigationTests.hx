@@ -83,18 +83,17 @@ class NavigationTests {
     trajectoryLocalization.reset(Pose2());
     final trajectoryNavigation = Navigation(profileBase, trajectoryLocalization, 0.2, 1.0, 1.0);
     trajectoryNavigation.followTrajectory(profiled);
-    final trajectoryStatus = trajectoryNavigation.updateObservation(RobotSnapshot("trajectory-profile",
-      Int64.ofInt(1),
-      Int64.ofInt(1),
-      [0.0, 0.0],
-      [],
-      [],
-      1,
-      0,
-      Int64.ofInt(2),
-      [],
-      "trajectory-clock",
-      "host"),
+    final trajectoryStatus = trajectoryNavigation.updateObservation(RobotSnapshot("trajectory-profile", Int64.ofInt(1),
+      Int64.ofInt(1), {
+        positions: [0.0, 0.0],
+        velocities: [],
+        efforts: []
+      }, 1, 0, {
+        receivedTimestampNs: Int64.ofInt(2),
+        sensors: [],
+        sourceClockId: "trajectory-clock",
+        receivedClockId: "host"
+      }),
       0.1);
     check(switch trajectoryStatus {
       case Following:
@@ -193,18 +192,16 @@ class NavigationTests {
     final loopNavigation = Navigation(loopBase, loopLocalization);
     final loopGoal = NavigationGoal(loopPath.goal(), "map", 0.001, 0.1);
     loopNavigation.follow(loopPath, loopGoal);
-    loopNavigation.updateObservation(RobotSnapshot("nav-loop",
-      Int64.ofInt(1),
-      Int64.ofInt(1),
-      [0.0, 0.0],
-      [],
-      [],
-      1,
-      0,
-      Int64.ofInt(2),
-      [],
-      "loop-clock",
-      "host"),
+    loopNavigation.updateObservation(RobotSnapshot("nav-loop", Int64.ofInt(1), Int64.ofInt(1), {
+      positions: [0.0, 0.0],
+      velocities: [],
+      efforts: []
+    }, 1, 0, {
+      receivedTimestampNs: Int64.ofInt(2),
+      sensors: [],
+      sourceClockId: "loop-clock",
+      receivedClockId: "host"
+    }),
       0.1);
     check(loopNavigation.progressDistance <= 0.05,
       "Navigation does not jump to a later loop branch from a small localization offset");
@@ -224,18 +221,16 @@ class NavigationTests {
     final goal = NavigationGoal(path.goal(), "odom", 0.15, 0.1);
     navigation.follow(path, goal);
     function navSnapshot(sequence:Int, time:Int, left:Float,
-        right:Float):RobotSnapshot return RobotSnapshot("nav-base",
-      Int64.ofInt(sequence),
-      Int64.ofInt(time),
-      [left, right],
-      [],
-      [],
-      1,
-      0,
-      Int64.ofInt(time + 5),
-      [],
-      "nav-boot",
-      "host");
+        right:Float):RobotSnapshot return RobotSnapshot("nav-base", Int64.ofInt(sequence), Int64.ofInt(time), {
+          positions: [left, right],
+          velocities: [],
+          efforts: []
+        }, 1, 0, {
+          receivedTimestampNs: Int64.ofInt(time + 5),
+          sensors: [],
+          sourceClockId: "nav-boot",
+          receivedClockId: "host"
+        });
     final firstStatus = navigation.updateObservation(navSnapshot(1, 10, 0.0, 0.0), 0.1);
     check(switch firstStatus {
       case Following:
@@ -299,46 +294,41 @@ class NavigationTests {
       DifferentialDrive(0, 1, 0.1, 0.5),
       MotionLimits(1.0, 2.0));
     final overshootLocalization = WheelOdometryLocalization(overshootBase);
-    overshootLocalization.update(RobotSnapshot("nav-overshoot",
-      Int64.ofInt(1),
-      Int64.ofInt(10),
-      [0.0, 0.0],
-      [],
-      [],
-      1,
-      0,
-      Int64.ofInt(11),
-      [],
-      "overshoot-clock",
-      "host"));
+    overshootLocalization.update(RobotSnapshot("nav-overshoot", Int64.ofInt(1), Int64.ofInt(10), {
+      positions: [0.0, 0.0],
+      velocities: [],
+      efforts: []
+    }, 1, 0, {
+      receivedTimestampNs: Int64.ofInt(11),
+      sensors: [],
+      sourceClockId: "overshoot-clock",
+      receivedClockId: "host"
+    }));
     final overshootNavigation = Navigation(overshootBase, overshootLocalization, 0.2, 0.5, 1.0);
     final straightGoal = NavigationGoal(Pose2(1.0, 0.0, 0.0), "odom", 0.01, 0.1);
     overshootNavigation.follow(Path([Pose2(), straightGoal.pose], "odom"), straightGoal);
-    overshootNavigation.updateObservation(RobotSnapshot("nav-overshoot",
-      Int64.ofInt(2),
-      Int64.ofInt(20),
-      [0.0, 0.0],
-      [],
-      [],
-      1,
-      0,
-      Int64.ofInt(21),
-      [],
-      "overshoot-clock",
-      "host"),
+    overshootNavigation.updateObservation(RobotSnapshot("nav-overshoot", Int64.ofInt(2), Int64.ofInt(20), {
+      positions: [0.0, 0.0],
+      velocities: [],
+      efforts: []
+    }, 1, 0, {
+      receivedTimestampNs: Int64.ofInt(21),
+      sensors: [],
+      sourceClockId: "overshoot-clock",
+      receivedClockId: "host"
+    }),
       0.1);
-    final overshootStatus = overshootNavigation.updateObservation(RobotSnapshot("nav-overshoot",
-      Int64.ofInt(3),
-      Int64.ofInt(30),
-      [12.0, 12.0],
-      [],
-      [],
-      1,
-      0,
-      Int64.ofInt(31),
-      [],
-      "overshoot-clock",
-      "host"),
+    final overshootStatus = overshootNavigation.updateObservation(RobotSnapshot("nav-overshoot", Int64.ofInt(3),
+      Int64.ofInt(30), {
+        positions: [12.0, 12.0],
+        velocities: [],
+        efforts: []
+      }, 1, 0, {
+        receivedTimestampNs: Int64.ofInt(31),
+        sensors: [],
+        sourceClockId: "overshoot-clock",
+        receivedClockId: "host"
+      }),
       0.1);
     check(switch overshootStatus {
       case Following:
@@ -363,18 +353,17 @@ class NavigationTests {
       case _:
         false;
     };
-    function wheelSample(name:String, tick:Int, wheel:Float):RobotSnapshot return RobotSnapshot(name,
-      Int64.ofInt(tick),
-      Int64.ofInt(tick * 10),
-      [wheel, wheel],
-      [],
-      [],
-      1,
-      0,
-      Int64.ofInt(tick * 10 + 1),
-      [],
-      name + "-clock",
-      "host");
+    function wheelSample(name:String, tick:Int, wheel:Float):RobotSnapshot return RobotSnapshot(name, Int64.ofInt(tick),
+      Int64.ofInt(tick * 10), {
+        positions: [wheel, wheel],
+        velocities: [],
+        efforts: []
+      }, 1, 0, {
+        receivedTimestampNs: Int64.ofInt(tick * 10 + 1),
+        sensors: [],
+        sourceClockId: name + "-clock",
+        receivedClockId: "host"
+      });
     final turnRobot = FakeRobot("nav-turn");
     turnRobot.positions = [0.0, 0.0];
     final turnBase = MobileBase(turnRobot, DifferentialDrive(0, 1, 0.1, 0.5), MotionLimits(1.0, 2.0));
@@ -445,18 +434,16 @@ class NavigationTests {
       speedLocalization.reset(Pose2(x, 0.0, 0.0));
       final speedNavigation = Navigation(speedBase, speedLocalization, 0.2, 0.5, 1.0);
       speedNavigation.follow(path, NavigationGoal(path.goal(), "odom", 0.005, 0.1));
-      speedNavigation.updateObservation(RobotSnapshot(id,
-        Int64.ofInt(1),
-        Int64.ofInt(1),
-        [0.0, 0.0],
-        [],
-        [],
-        1,
-        0,
-        Int64.ofInt(2),
-        [],
-        "speed-clock",
-        "host"),
+      speedNavigation.updateObservation(RobotSnapshot(id, Int64.ofInt(1), Int64.ofInt(1), {
+        positions: [0.0, 0.0],
+        velocities: [],
+        efforts: []
+      }, 1, 0, {
+        receivedTimestampNs: Int64.ofInt(2),
+        sensors: [],
+        sourceClockId: "speed-clock",
+        receivedClockId: "host"
+      }),
         1.0);
       return switch speedRobot.lastCommand {
         case JointTargets(targets, _):
@@ -481,18 +468,16 @@ class NavigationTests {
     final zoneNavigation = Navigation(zoneBase, zoneLocalization, 0.2, 0.8, 1.0);
     final zonePath = Path([Pose2(), Pose2(2.0, 0.0, 0.0)], "odom");
     zoneNavigation.follow(zonePath, null, [PathSpeedLimit(0.01, 2.0, 0.05)]);
-    zoneNavigation.updateObservation(RobotSnapshot("nav-speed-zone",
-      Int64.ofInt(1),
-      Int64.ofInt(1),
-      [0.0, 0.0],
-      [],
-      [],
-      1,
-      0,
-      Int64.ofInt(2),
-      [],
-      "speed-zone-clock",
-      "host"),
+    zoneNavigation.updateObservation(RobotSnapshot("nav-speed-zone", Int64.ofInt(1), Int64.ofInt(1), {
+      positions: [0.0, 0.0],
+      velocities: [],
+      efforts: []
+    }, 1, 0, {
+      receivedTimestampNs: Int64.ofInt(2),
+      sensors: [],
+      sourceClockId: "speed-zone-clock",
+      receivedClockId: "host"
+    }),
       1.0);
     final zoneSpeed = switch zoneRobot.lastCommand {
       case JointTargets(targets, _):

@@ -52,8 +52,16 @@ class BendingCellPreview {
       BendingVacuumTool.idealSimulation(tool));
     if (tools.length != 1) throw "Bending cell lost its grouped handling tool";
     // Mission support connectors must exist before the assembly snapshot is exported.
-    final mission = BendingMission.generate(cell, part, program, robot, factory, transfers, tools[0].channel,
-      clampRegrip ? pickup : null);
+    final mission = BendingMission.generate({
+      cell: cell,
+      part: part,
+      program: program,
+      robot: robot,
+      factory: factory,
+      transfers: transfers,
+      channel: tools[0].channel,
+      clampPickup: clampRegrip ? pickup : null
+    });
     var scene = cell.scene(program);
     scene = {
       sheets: scene.sheets,

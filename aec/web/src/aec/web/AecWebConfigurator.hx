@@ -30,6 +30,17 @@ import std.schema.HxonAssist.HxonScan;
 import std.schema.Schema;
 import std.text.StringBuilder;
 
+private typedef SheetExportPayload = {
+  final format:String;
+  final sheetId:String;
+  final sheetNumber:String;
+  final sheetTitle:String;
+  final filename:String;
+  final mimeType:String;
+  final encoding:String;
+  final content:String;
+}
+
 /**
  * Pure-data AEC browser configurator & engineering evaluator.
  *
@@ -426,8 +437,16 @@ class AecWebConfigurator {
           case Ok(text): text;
           case Err(e): return errorJson('DXF export failed: $e');
         };
-        exportSheetSuccess(fmt, resolvedId, resolvedNumber, resolvedTitle, '$stem.dxf', "application/dxf", "utf-8",
-          dxf);
+        exportSheetSuccess({
+          format: fmt,
+          sheetId: resolvedId,
+          sheetNumber: resolvedNumber,
+          sheetTitle: resolvedTitle,
+          filename: '$stem.dxf',
+          mimeType: "application/dxf",
+          encoding: "utf-8",
+          content: dxf
+        });
       case "svg":
         final composed = switch Sheets.compose(sheeted, resolvedId, null, ext) {
           case Ok(page): page;
@@ -437,8 +456,16 @@ class AecWebConfigurator {
           case Ok(text): text;
           case Err(e): return errorJson('SVG export failed: $e');
         };
-        exportSheetSuccess(fmt, resolvedId, resolvedNumber, resolvedTitle, '$stem.svg', "image/svg+xml", "utf-8",
-          svg);
+        exportSheetSuccess({
+          format: fmt,
+          sheetId: resolvedId,
+          sheetNumber: resolvedNumber,
+          sheetTitle: resolvedTitle,
+          filename: '$stem.svg',
+          mimeType: "image/svg+xml",
+          encoding: "utf-8",
+          content: svg
+        });
       case "pdf":
         final composed = switch Sheets.compose(sheeted, resolvedId, null, ext) {
           case Ok(page): page;
@@ -448,8 +475,16 @@ class AecWebConfigurator {
           case Ok(bytes): bytes;
           case Err(e): return errorJson('PDF export failed: $e');
         };
-        exportSheetSuccess("pdf", resolvedId, resolvedNumber, resolvedTitle, '$stem.pdf', "application/pdf",
-          "base64", Base64.encode(pdfBytes));
+        exportSheetSuccess({
+          format: "pdf",
+          sheetId: resolvedId,
+          sheetNumber: resolvedNumber,
+          sheetTitle: resolvedTitle,
+          filename: '$stem.pdf',
+          mimeType: "application/pdf",
+          encoding: "base64",
+          content: Base64.encode(pdfBytes)
+        });
       default:
         errorJson('Unsupported exportSheet format "$format" (expected "dxf", "svg", or "pdf")');
     };
@@ -494,18 +529,17 @@ class AecWebConfigurator {
     ]));
   }
 
-  static function exportSheetSuccess(format:String, sheetId:String, sheetNumber:String, sheetTitle:String,
-      filename:String, mimeType:String, encoding:String, content:String):JsonValue {
+  static function exportSheetSuccess(payload:SheetExportPayload):JsonValue {
     return Object(JsonObject.of([
       JsonField("ok", Bool(true)),
-      JsonField("format", Text(format)),
-      JsonField("sheetId", Text(sheetId)),
-      JsonField("sheetNumber", Text(sheetNumber)),
-      JsonField("sheetTitle", Text(sheetTitle)),
-      JsonField("filename", Text(filename)),
-      JsonField("mimeType", Text(mimeType)),
-      JsonField("encoding", Text(encoding)),
-      JsonField("content", Text(content))
+      JsonField("format", Text(payload.format)),
+      JsonField("sheetId", Text(payload.sheetId)),
+      JsonField("sheetNumber", Text(payload.sheetNumber)),
+      JsonField("sheetTitle", Text(payload.sheetTitle)),
+      JsonField("filename", Text(payload.filename)),
+      JsonField("mimeType", Text(payload.mimeType)),
+      JsonField("encoding", Text(payload.encoding)),
+      JsonField("content", Text(payload.content))
     ]));
   }
 

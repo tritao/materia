@@ -281,20 +281,48 @@ struct Roof {
   }
 
   static function resolveOpeningsAndTrim(s:RoofSpec, level:Storey, levels:Array<Storey>, surface:RoofSurface,
-      ends:Array<RoofEnd>, low:Float, west:Float, south:Float, east:Float, north:Float,
-      ground:Null<terrainkit.Earthworks>, flow:Null<terrainkit.Drainage>, exposure:Int, initialArea:Float,
-      initialSurface:Float):Result<{
+      geom:{
+        west:Float,
+        south:Float,
+        east:Float,
+        north:Float,
+        low:Float,
+        ends:Array<RoofEnd>
+      },
+      site:{
+        ground:Null<terrainkit.Earthworks>,
+        flow:Null<terrainkit.Drainage>,
+        exposure:Int,
+        initialArea:Float,
+        initialSurface:Float
+      }):Result<{
         trim:Array<RoofTrim>,
         openings:Array<RoofOpening>,
         area:Float,
         netSurface:Float
       }, String> {
-    var area = initialArea;
-    var netSurface = initialSurface;
-    final trim = try RoofTrim.resolve(s, level, surface, low, west, south, east, north);
+    var area = site.initialArea;
+    var netSurface = site.initialSurface;
+    final trim = try RoofTrim.resolve(s, level, surface, {
+      low: geom.low,
+      west: geom.west,
+      south: geom.south,
+      east: geom.east,
+      north: geom.north
+    });
     final drainage = s.trim?.drainage;
     if (drainage != null) {
-      final pieces = try drainage.build(s, surface, low, level, levels, ends, ground, flow, exposure);
+      final pieces = try drainage.build({
+        spec: s,
+        surface: surface,
+        low: geom.low,
+        level: level,
+        levels: levels,
+        ends: geom.ends,
+        ground: site.ground,
+        flow: site.flow,
+        exposure: site.exposure
+      });
       for (piece in pieces) trim.push(piece);
     }
     final openings:Array<RoofOpening> = [];
@@ -331,7 +359,7 @@ struct Roof {
     if (parapet != null) {
       if (s.form != "flat") return Err("Disable the parapet before choosing a pitched roof");
       final runs = trim.find(part -> part.runs.length > 0)?.runs ?? [];
-      trim.push(try parapet.build(s.id, surface, low + s.thickness, openings, runs, drainage));
+      trim.push(try parapet.build(s.id, surface, geom.low + s.thickness, openings, runs, drainage));
     }
     return Ok({trim: trim, openings: openings, area: area, netSurface: netSurface});
   }
@@ -354,8 +382,13 @@ struct Roof {
       || surface.faces.exists(f -> f.length != 4) || geom.low + geom.rise + s.finishedDepth() > 2147483647.0)) {
       return Err('Invalid cassette covering extent on roof #${s.id}');
     }
-    final details = try resolveOpeningsAndTrim(s, level, levels, surface, geom.ends, geom.low, geom.west, geom.south,
-      geom.east, geom.north, ground, flow, exposure, initialArea, initialSurface);
+    final details = try resolveOpeningsAndTrim(s, level, levels, surface, geom, {
+      ground: ground,
+      flow: flow,
+      exposure: exposure,
+      initialArea: initialArea,
+      initialSurface: initialSurface
+    });
     final layers = PanelLayer.resolve(s.assembly, details.area);
     return Ok(Roof(s, geom.west, geom.south, geom.east, geom.north, geom.low, geom.rise, surface, geom.panels,
       loops, geom.ends, layers, heads, details.trim, details.openings, details.area, details.netSurface));

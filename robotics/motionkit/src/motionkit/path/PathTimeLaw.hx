@@ -6,17 +6,33 @@ import motionkit.planner.BindingConstraint;
 import motionkit.planner.BindingConstraint.BindingConstraintKind;
 import motionkit.trajectory.ShaperImpulses;
 
+/** Derivatives of path distance at the start of a time stage, in seconds. */
+typedef PathTimeDerivatives = {
+  speed:Float,
+  acceleration:Float,
+  jerk:Float,
+  ?snap:Float,
+  ?crackle:Float
+}
+
 /** One distance Taylor polynomial, with derivatives at its start in seconds. */
 class PathTimeStage {
+  public final speed:Float;
+  public final acceleration:Float;
+  public final jerk:Float;
+  public final snap:Float;
+  public final crackle:Float;
 
   public function new(public final startNs:Int64,
       public final durationNs:Int64,
       public final startDistance:Float,
-      public final speed:Float,
-      public final acceleration:Float,
-      public final jerk:Float,
-      public final snap:Float,
-      public final crackle:Float) {}
+      derivatives:PathTimeDerivatives) {
+    this.speed = derivatives.speed;
+    this.acceleration = derivatives.acceleration;
+    this.jerk = derivatives.jerk;
+    this.snap = derivatives.snap ?? 0.0;
+    this.crackle = derivatives.crackle ?? 0.0;
+  }
 }
 
 /** Native piecewise-polynomial distance law. */
@@ -64,11 +80,11 @@ class PathTimeLaw implements std.Disposable {
       stages.push(PathTimeStage(segment.timeFromStartNs,
         segment.durationNs,
         c[0],
-        c.length > 1 ? c[1] : 0,
-        c.length > 2 ? 2 * c[2] : 0,
-        c.length > 3 ? 6 * c[3] : 0,
-        0,
-        0));
+        {
+          speed: c.length > 1 ? c[1] : 0,
+          acceleration: c.length > 2 ? 2 * c[2] : 0,
+          jerk: c.length > 3 ? 6 * c[3] : 0
+        }));
     }
     return PathTimeLaw(stages);
   }

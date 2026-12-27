@@ -41,22 +41,19 @@ class TendingElectricServoPhysicsChecks {
     final segment = TrajectorySegment(Int64.ofInt(0),
       Int64.fromFloat(3000000000.0),
       [[start, 0, 0, 10 * delta / Math.pow(T, 3), -15 * delta / Math.pow(T, 4), 6 * delta / Math.pow(T, 5)]]);
-    runtime.submitPlan(ExecutionPlanSubmission(Int64.ofInt(2),
-      Int64.ofInt(blueprint.revision),
-      Int64.ofInt(blueprint.calibrationRevision),
-      RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
-      [start],
-      [0],
-      [0],
-      [segment],
-      null,
-      null,
-      [0.00001],
-      [0.0001],
-      [0.01],
-      true,
-      [],
-      true),
+    runtime.submitPlan(ExecutionPlanSubmission(Int64.ofInt(2), Int64.ofInt(blueprint.revision),
+      Int64.ofInt(blueprint.calibrationRevision), RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE, {
+        position: [start],
+        velocity: [0],
+        acceleration: [0]
+      }, [segment], {
+        positionTolerances: [0.00001],
+        velocityTolerances: [0.0001],
+        accelerationTolerances: [0.01],
+        endsAtRest: true,
+        events: [],
+        jerkUnchecked: true
+      }),
       2);
     for (_ in 0...650) harness.step();
     final measured = harness.simulation.jointSample(0, 0).get_position();
@@ -69,22 +66,19 @@ class TendingElectricServoPhysicsChecks {
     runtime.submitTargets([robotkit.core.JointTarget.servo(0, 0.1, 0, 1000, 63.245553, 9.81)], 3);
     for (_ in 0...10) harness.step();
     final resetStart = harness.simulation.jointSample(0, 0).get_position();
-    runtime.submitPlan(ExecutionPlanSubmission(Int64.ofInt(4),
-      Int64.ofInt(blueprint.revision),
-      Int64.ofInt(blueprint.calibrationRevision),
-      RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
-      [resetStart],
-      [0],
-      [0],
-      [TrajectorySegment(Int64.ofInt(0), Int64.ofInt(1000000000), [[resetStart]])],
-      null,
-      null,
-      [0.00001],
-      [0.0001],
-      [0.01],
-      true,
-      [],
-      true),
+    runtime.submitPlan(ExecutionPlanSubmission(Int64.ofInt(4), Int64.ofInt(blueprint.revision),
+      Int64.ofInt(blueprint.calibrationRevision), RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE, {
+        position: [resetStart],
+        velocity: [0],
+        acceleration: [0]
+      }, [TrajectorySegment(Int64.ofInt(0), Int64.ofInt(1000000000), [[resetStart]])], {
+        positionTolerances: [0.00001],
+        velocityTolerances: [0.0001],
+        accelerationTolerances: [0.01],
+        endsAtRest: true,
+        events: [],
+        jerkUnchecked: true
+      }),
       4);
     for (_ in 0...250) harness.step();
     if (harness.simulation.jointSample(0,
@@ -96,22 +90,26 @@ class TendingElectricServoPhysicsChecks {
     runtime.submitTargets([robotkit.core.JointTarget.servo(0, 0.1, 0, 1000, 63.245553, 9.81)], 5);
     for (_ in 0...10) harness.step();
     harness.simulation.setServoFeedforward(0, 0, 9.81);
-    runtime.submitPlan(ExecutionPlanSubmission(Int64.ofInt(6),
-      Int64.ofInt(blueprint.revision),
-      Int64.ofInt(blueprint.calibrationRevision),
-      RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
-      [0.1],
-      [0],
-      [0],
-      [TrajectorySegment(Int64.ofInt(0), Int64.ofInt(2000000000), [[0.1, 0, 0, 0.125, -0.09375, 0.01875]])],
-      null,
-      null,
-      [0.00001],
-      [0.0001],
-      [0.01],
-      true,
-      [],
-      true),
+    runtime.submitPlan(ExecutionPlanSubmission(Int64.ofInt(6), Int64.ofInt(blueprint.revision),
+      Int64.ofInt(blueprint.calibrationRevision), RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE, {
+        position: [0.1],
+        velocity: [0],
+        acceleration: [0]
+      }, [TrajectorySegment(Int64.ofInt(0), Int64.ofInt(2000000000), [[
+        0.1,
+        0,
+        0,
+        0.125,
+        -0.09375,
+        0.01875
+      ]])], {
+        positionTolerances: [0.00001],
+        velocityTolerances: [0.0001],
+        accelerationTolerances: [0.01],
+        endsAtRest: true,
+        events: [],
+        jerkUnchecked: true
+      }),
       6);
     for (_ in 0...100) harness.step();
     final beforeHold = harness.simulation.jointSample(0, 0).get_position();
@@ -132,24 +130,21 @@ class TendingElectricServoPhysicsChecks {
     }
     final anchor = cleared.setpoint.get(0);
     final move = 0.01;
-    runtime.submitPlan(ExecutionPlanSubmission(Int64.ofInt(9),
-      Int64.ofInt(blueprint.revision),
-      Int64.ofInt(blueprint.calibrationRevision),
-      RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
-      [anchor],
-      [0],
-      [0],
-      [TrajectorySegment(Int64.ofInt(0),
+    runtime.submitPlan(ExecutionPlanSubmission(Int64.ofInt(9), Int64.ofInt(blueprint.revision),
+      Int64.ofInt(blueprint.calibrationRevision), RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE, {
+        position: [anchor],
+        velocity: [0],
+        acceleration: [0]
+      }, [TrajectorySegment(Int64.ofInt(0),
       Int64.ofInt(1000000000),
-      [[anchor, 0, 0, 10 * move, -15 * move, 6 * move]])],
-      null,
-      null,
-      [0.00001],
-      [0.0001],
-      [0.01],
-      true,
-      [],
-      true),
+      [[anchor, 0, 0, 10 * move, -15 * move, 6 * move]])], {
+        positionTolerances: [0.00001],
+        velocityTolerances: [0.0001],
+        accelerationTolerances: [0.01],
+        endsAtRest: true,
+        events: [],
+        jerkUnchecked: true
+      }),
       9);
     for (_ in 0...250) harness.step();
     if (Math.abs(harness.simulation.jointSample(0, 0).get_position() - anchor - move)

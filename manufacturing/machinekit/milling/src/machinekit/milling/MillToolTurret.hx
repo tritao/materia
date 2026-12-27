@@ -43,20 +43,26 @@ class MillToolTurret extends MachineAssembly {
     addMemberConnector("bracket", "pivot", F.identity());
     // The carrier's own pivot frame carries the parked offset, so joint 0 is parked and `swingAngle` is swung in.
     addMemberConnector("carrier", "pivot", turn(-swingAngle));
-    addMateOnAxis("swing", Revolute, "bracket", "pivot", "carrier", "pivot", AssemblyVector(0, 0, -1), 0,
-      {lower: 0, upper: swingAngle, velocity: null, effort: null});
+    addMateOnAxis("swing", Revolute, "bracket", "pivot", "carrier", "pivot", {
+      axis: AssemblyVector(0, 0, -1),
+      value: 0,
+      limits: {lower: 0, upper: swingAngle, velocity: null, effort: null}
+    });
     final centre = F.compose(F.translation(centreX, centreY, 0), turn(base));
     addComponent("disc", disc, F.compose(turn(swingAngle), centre));
     addMemberConnector("carrier", "discAxis", centre);
     addMemberConnector("disc", "axis", F.identity());
-    addMateOnAxis("index", Continuous, "carrier", "discAxis", "disc", "axis", AssemblyVector(0, 0, 1), 0,
-      {
+    addMateOnAxis("index", Continuous, "carrier", "discAxis", "disc", "axis", {
+      axis: AssemblyVector(0, 0, 1),
+      value: 0,
+      limits: {
         lower: null,
         upper: null,
         velocity: 2 * Math.PI,
         effort: null,
         assumptions: [{quantity: "speed limit", label: "assumed one turn per second index drive"}]
-      });
+      }
+    });
     for (k in 0...pockets) addMemberConnector("disc", 'pocket$k', pocketInDisc(k));
     exposeConnector("mount", "bracket", "mount");
   }

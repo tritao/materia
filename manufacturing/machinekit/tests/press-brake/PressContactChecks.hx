@@ -165,8 +165,11 @@ class PressContactChecks {
     final contactQuery = PressContactQuery();
     final bendQuery = PressBendPrismQuery();
     final materialQuery = PressMaterialQuery(CoalPrismQuery());
-    final stock = SheetMaterial("exact-contact-steel", 1.5, SheetDemoParts.kFactorsA(), ProcessBendRule(tooling),
-      {uts: 400, yield: 250, youngs: 205000});
+    final stock = SheetMaterial("exact-contact-steel", 1.5, {
+      kFactors: SheetDemoParts.kFactorsA(),
+      process: ProcessBendRule(tooling),
+      mechanical: {uts: 400, yield: 250, youngs: 205000}
+    });
     for (sign in [1.0, -1.0]) {
       final part = SheetBuilder(stock);
       final sheet = part.sheet;

@@ -70,18 +70,17 @@ class LocalizationAndPerceptionTests {
     final localization = WheelOdometryLocalization(base);
     function observation(sequence:Int,
         timestamp:Int, left:Float, right:Float,
-        sourceClock:String):RobotSnapshot return RobotSnapshot("localized-base",
-      Int64.ofInt(sequence),
-      Int64.ofInt(timestamp),
-      [left, right],
-      [],
-      [],
-      1,
-      0,
-      Int64.ofInt(timestamp + 10),
-      [],
-      sourceClock,
-      "host-clock");
+        sourceClock:String):RobotSnapshot return RobotSnapshot("localized-base", Int64.ofInt(sequence),
+      Int64.ofInt(timestamp), {
+        positions: [left, right],
+        velocities: [],
+        efforts: []
+      }, 1, 0, {
+        receivedTimestampNs: Int64.ofInt(timestamp + 10),
+        sensors: [],
+        sourceClockId: sourceClock,
+        receivedClockId: "host-clock"
+      });
 
     final initial = localization.update(observation(1, 100, 0.0, 0.0, "boot-A"));
     equal(initial.referenceFrame, "odom", "wheel localization labels its reference frame");
@@ -105,16 +104,13 @@ class LocalizationAndPerceptionTests {
     localization.reset();
     equal(localization.state(), null, "localization reset clears its published state");
     final rebaseSnapshot = observation(3, 300, 4.5, 4.5, "boot-B");
-    final rebaseObservation = LocalizationState(Int64.ofInt(3),
-      Pose2(2.0, -1.0, 0.25),
-      "odom",
-      "base",
-      PoseCovariance2(0.04, 0.01, 0.002, 0.09, 0.003, 0.01),
-      Good,
-      Int64.ofInt(300),
-      Int64.ofInt(310),
-      "map-clock",
-      "host-clock");
+    final rebaseObservation = LocalizationState(Int64.ofInt(3), Pose2(2.0, -1.0, 0.25), "odom", "base",
+      PoseCovariance2(0.04, 0.01, 0.002, 0.09, 0.003, 0.01), Good, {
+        sourceTimestampNs: Int64.ofInt(300),
+        receivedTimestampNs: Int64.ofInt(310),
+        sourceClockId: "map-clock",
+        receivedClockId: "host-clock"
+      });
     final rebased = localization.rebase(rebaseObservation, rebaseSnapshot);
     check(Math.abs(rebased.pose.x - 2.0) < 1e-9
       && Math.abs(rebased.pose.y + 1.0) < 1e-9 && Math.abs(rebased.pose.yaw - 0.25) < 1e-9
@@ -146,18 +142,16 @@ class LocalizationAndPerceptionTests {
       "map",
       "base",
       PoseFusionOptions(0.00000002, 0.00000005, 2.0, 0.5, 0.25, 0.1, 0.05));
-    final fusedInput = RobotSnapshot("fused-base",
-      Int64.ofInt(1),
-      Int64.ofInt(100),
-      [0.0, 0.0],
-      [],
-      [],
-      1,
-      0,
-      Int64.ofInt(110),
-      [],
-      "fused-clock",
-      "host-clock");
+    final fusedInput = RobotSnapshot("fused-base", Int64.ofInt(1), Int64.ofInt(100), {
+      positions: [0.0, 0.0],
+      velocities: [],
+      efforts: []
+    }, 1, 0, {
+      receivedTimestampNs: Int64.ofInt(110),
+      sensors: [],
+      sourceClockId: "fused-clock",
+      receivedClockId: "host-clock"
+    });
     final unanchored = fusion.update(fusedInput);
     check(switch unanchored.quality {
       case Invalid:
@@ -165,16 +159,13 @@ class LocalizationAndPerceptionTests {
       case _:
         false;
     }, "Pose fusion marks output invalid until frames are connected by an absolute pose");
-    final externalPose = LocalizationState(Int64.ofInt(1),
-      Pose2(0.3, 0.0, 0.0),
-      "facility",
-      "imu",
-      PoseCovariance2(0.04, 0.0, 0.0, 0.04, 0.0, 0.01),
-      Good,
-      Int64.ofInt(100),
-      Int64.ofInt(110),
-      "gps-clock",
-      "host-clock");
+    final externalPose = LocalizationState(Int64.ofInt(1), Pose2(0.3, 0.0, 0.0), "facility", "imu",
+      PoseCovariance2(0.04, 0.0, 0.0, 0.04, 0.0, 0.01), Good, {
+        sourceTimestampNs: Int64.ofInt(100),
+        receivedTimestampNs: Int64.ofInt(110),
+        sourceClockId: "gps-clock",
+        receivedClockId: "host-clock"
+      });
     final fused = fusion.fuse(externalPose);
     check(fused.referenceFrame == "map"
       && fused.bodyFrame == "base" && Math.abs(fused.pose.x - 5.1) < 1e-9 && switch fused.quality {
@@ -183,31 +174,26 @@ class LocalizationAndPerceptionTests {
         case _:
           false;
       }, "Pose fusion transforms external sensor poses into the requested robot frame");
-    final secondExternalPose = LocalizationState(Int64.ofInt(2),
-      Pose2(0.5, 0.0, 0.0),
-      "facility",
-      "imu",
-      PoseCovariance2(0.04, 0.0, 0.0, 0.04, 0.0, 0.01),
-      Good,
-      Int64.ofInt(120),
-      Int64.ofInt(130),
-      "gps-clock",
-      "host-clock");
+    final secondExternalPose = LocalizationState(Int64.ofInt(2), Pose2(0.5, 0.0, 0.0), "facility", "imu",
+      PoseCovariance2(0.04, 0.0, 0.0, 0.04, 0.0, 0.01), Good, {
+        sourceTimestampNs: Int64.ofInt(120),
+        receivedTimestampNs: Int64.ofInt(130),
+        sourceClockId: "gps-clock",
+        receivedClockId: "host-clock"
+      });
     final smoothed = fusion.fuse(secondExternalPose);
     check(Math.abs(smoothed.pose.x - 5.2) < 1e-9 && smoothed.covariance.xx < 0.04,
       "Pose fusion weights repeated absolute observations by covariance");
-    final fusedMoved = fusion.update(RobotSnapshot("fused-base",
-      Int64.ofInt(2),
-      Int64.ofInt(200),
-      [1.0, 1.0],
-      [],
-      [],
-      1,
-      0,
-      Int64.ofInt(210),
-      [],
-      "fused-clock",
-      "host-clock"));
+    final fusedMoved = fusion.update(RobotSnapshot("fused-base", Int64.ofInt(2), Int64.ofInt(200), {
+      positions: [1.0, 1.0],
+      velocities: [],
+      efforts: []
+    }, 1, 0, {
+      receivedTimestampNs: Int64.ofInt(210),
+      sensors: [],
+      sourceClockId: "fused-clock",
+      receivedClockId: "host-clock"
+    }));
     check(Math.abs(fusedMoved.pose.x - 5.3) < 1e-9,
       "Fused map pose continues to follow wheel odometry between absolute updates");
     check(switch fusedMoved.quality {
@@ -219,29 +205,23 @@ class LocalizationAndPerceptionTests {
       && fusedMoved.covariance.xx > smoothed.covariance.xx,
       "absolute pose timeout degrades quality and grows uncertainty");
 
-    final outOfOrder = fusion.fuse(LocalizationState(Int64.ofInt(1),
-      Pose2(50.0, 0.0, 0.0),
-      "map",
-      "base",
-      PoseCovariance2(0.01, 0.0, 0.0, 0.01, 0.0, 0.01),
-      Good,
-      Int64.ofInt(110),
-      Int64.ofInt(210),
-      "gps-clock",
-      "host-clock"));
+    final outOfOrder = fusion.fuse(LocalizationState(Int64.ofInt(1), Pose2(50.0, 0.0, 0.0), "map", "base",
+      PoseCovariance2(0.01, 0.0, 0.0, 0.01, 0.0, 0.01), Good, {
+        sourceTimestampNs: Int64.ofInt(110),
+        receivedTimestampNs: Int64.ofInt(210),
+        sourceClockId: "gps-clock",
+        receivedClockId: "host-clock"
+      }));
     check(Math.abs(outOfOrder.pose.x - fusedMoved.pose.x) < 1e-9,
       "pose fusion rejects duplicate or out-of-order absolute measurements");
 
-    final impossibleJump = fusion.fuse(LocalizationState(Int64.ofInt(3),
-      Pose2(25.0, 0.0, 0.0),
-      "map",
-      "base",
-      PoseCovariance2(0.01, 0.0, 0.0, 0.01, 0.0, 0.01),
-      Good,
-      Int64.ofInt(220),
-      Int64.ofInt(210),
-      "gps-clock",
-      "host-clock"));
+    final impossibleJump = fusion.fuse(LocalizationState(Int64.ofInt(3), Pose2(25.0, 0.0, 0.0), "map", "base",
+      PoseCovariance2(0.01, 0.0, 0.0, 0.01, 0.0, 0.01), Good, {
+        sourceTimestampNs: Int64.ofInt(220),
+        receivedTimestampNs: Int64.ofInt(210),
+        sourceClockId: "gps-clock",
+        receivedClockId: "host-clock"
+      }));
     check(Math.abs(impossibleJump.pose.x - fusedMoved.pose.x) < 1e-9 && switch impossibleJump.quality {
       case Degraded:
         true;
@@ -249,16 +229,13 @@ class LocalizationAndPerceptionTests {
         false;
     }, "innovation gating rejects a large localization jump and degrades quality");
 
-    final recovered = fusion.fuse(LocalizationState(Int64.ofInt(4),
-      Pose2(5.9, 0.0, 0.0),
-      "map",
-      "base",
-      PoseCovariance2(0.01, 0.0, 0.0, 0.01, 0.0, 0.01),
-      Good,
-      Int64.ofInt(230),
-      Int64.ofInt(210),
-      "gps-clock",
-      "host-clock"));
+    final recovered = fusion.fuse(LocalizationState(Int64.ofInt(4), Pose2(5.9, 0.0, 0.0), "map", "base",
+      PoseCovariance2(0.01, 0.0, 0.0, 0.01, 0.0, 0.01), Good, {
+        sourceTimestampNs: Int64.ofInt(230),
+        receivedTimestampNs: Int64.ofInt(210),
+        sourceClockId: "gps-clock",
+        receivedClockId: "host-clock"
+      }));
     check(Math.abs(recovered.pose.x - impossibleJump.pose.x) <= 0.25 && switch recovered.quality {
       case Good:
         true;
@@ -266,16 +243,13 @@ class LocalizationAndPerceptionTests {
         false;
     }, "valid absolute localization recovers through bounded pose corrections");
 
-    final stale = fusion.fuse(LocalizationState(Int64.ofInt(5),
-      Pose2(6.0, 0.0, 0.0),
-      "map",
-      "base",
-      PoseCovariance2(0.01, 0.0, 0.0, 0.01, 0.0, 0.01),
-      Good,
-      Int64.ofInt(240),
-      Int64.ofInt(0),
-      "gps-clock",
-      "host-clock"));
+    final stale = fusion.fuse(LocalizationState(Int64.ofInt(5), Pose2(6.0, 0.0, 0.0), "map", "base",
+      PoseCovariance2(0.01, 0.0, 0.0, 0.01, 0.0, 0.01), Good, {
+        sourceTimestampNs: Int64.ofInt(240),
+        receivedTimestampNs: Int64.ofInt(0),
+        sourceClockId: "gps-clock",
+        receivedClockId: "host-clock"
+      }));
     check(Math.abs(stale.pose.x - recovered.pose.x) < 1e-9 && switch stale.quality {
       case Good:
         true;
@@ -291,18 +265,13 @@ class LocalizationAndPerceptionTests {
     final yaw = Math.PI * 0.5;
     simulationHarness.teleportRobot(0, [2.0, 3.0, 0.0], [0.0, 0.0, Math.sin(yaw * 0.5), Math.cos(yaw * 0.5)]);
     final truth = SimulationTruthLocalization(simulation, 0);
-    final source = RobotSnapshot("truth",
-      Int64.ofInt(5),
-      Int64.ofInt(500),
-      [],
-      [],
-      [],
-      1,
-      0,
-      Int64.ofInt(700),
-      [],
-      "simulation-clock",
-      "host-clock");
+    final source = RobotSnapshot("truth", Int64.ofInt(5), Int64.ofInt(500),
+      {positions: [], velocities: [], efforts: []}, 1, 0, {
+        receivedTimestampNs: Int64.ofInt(700),
+        sensors: [],
+        sourceClockId: "simulation-clock",
+        receivedClockId: "host-clock"
+      });
     final trueState = truth.update(source);
     check(Math.abs(trueState.pose.x - 2.0) < 1e-9
       && Math.abs(trueState.pose.y - 3.0) < 1e-9 && Math.abs(trueState.pose.yaw - yaw) < 1e-8,
@@ -323,7 +292,14 @@ class LocalizationAndPerceptionTests {
     final robot = FakeRobot("wheel-imu");
     robot.positions = [0.0, 0.0];
     final base = MobileBase(robot, DifferentialDrive(0, 1, 0.1, 0.5), MotionLimits(1.0, 2.0));
-    final localization = WheelImuLocalization(base, "imu", "odom", "base", 1.0, 0.01, 200000000.0, "imu-frame");
+    final localization = WheelImuLocalization(base, "imu", {
+      referenceFrame: "odom",
+      bodyFrame: "base",
+      fusionWeight: 1.0,
+      imuYawVariance: 0.01,
+      maximumAgeNs: 200000000.0,
+      sensorFrameId: "imu-frame"
+    });
     function observation(sequence:Int,
         timestamp:Int,
         left:Float,
@@ -334,30 +310,29 @@ class LocalizationAndPerceptionTests {
         sourceClock:String = "clock",
         receiveClock:String = "host"):RobotSnapshot {
       if (sampleTimestamp < 0) sampleTimestamp = timestamp;
-      final sensor = SensorFrame("imu",
-        "imu",
-        frameId,
-        Int64.ofInt(sequence),
-        Int64.ofInt(sampleTimestamp),
-        [0.0, 0.0, gyro, 0.0, 0.0, 9.81],
-        Int64.ofInt(timestamp + 1),
-        "base",
-        null,
-        null,
-        sourceClock,
-        receiveClock);
-      return RobotSnapshot("wheel-imu",
-        Int64.ofInt(sequence),
-        Int64.ofInt(timestamp),
-        [left, right],
-        [],
-        [],
-        1,
-        0,
-        Int64.ofInt(timestamp + 2),
-        [sensor],
-        "clock",
-        "host");
+      final sensor = SensorFrame("imu", "imu", frameId, Int64.ofInt(sequence), Int64.ofInt(sampleTimestamp), [
+        0.0,
+        0.0,
+        gyro,
+        0.0,
+        0.0,
+        9.81
+      ], {
+        receivedTimestampNs: Int64.ofInt(timestamp + 1),
+        linkId: "base",
+        sourceClockId: sourceClock,
+        receivedClockId: receiveClock
+      });
+      return RobotSnapshot("wheel-imu", Int64.ofInt(sequence), Int64.ofInt(timestamp), {
+        positions: [left, right],
+        velocities: [],
+        efforts: []
+      }, 1, 0, {
+        receivedTimestampNs: Int64.ofInt(timestamp + 2),
+        sensors: [sensor],
+        sourceClockId: "clock",
+        receivedClockId: "host"
+      });
     }
     localization.update(observation(1, 100, 0.0, 0.0, 0.0, "imu-frame", -1, "clock", "host"));
     final corrected = localization.update(observation(2, 100000100, 0.0, 1.0, 2.0, "imu-frame", -1, "clock", "host"));
@@ -366,7 +341,7 @@ class LocalizationAndPerceptionTests {
     final fallback = localization.update(observation(3, 200000100, 0.0, 2.0, 9.0, "other-frame", -1, "clock", "host"));
     check(Math.abs(fallback.pose.yaw - 0.4) < 1e-8,
       "IMU localization falls back to wheel heading for another sensor frame");
-    final receiver = WheelImuLocalization(base, "imu", "odom", "base", 1.0);
+    final receiver = WheelImuLocalization(base, "imu", {referenceFrame: "odom", bodyFrame: "base", fusionWeight: 1.0});
     receiver.update(observation(1, 100, 0.0, 0.0, 0.0, "imu-frame", -1, "clock", "host"));
     final received = receiver.update(observation(2,
       100000100, 0.0, 1.0, 2.0, "imu-frame", 100000100, "receiver", "host"));
@@ -383,32 +358,35 @@ class LocalizationAndPerceptionTests {
       100000100, 0.0, 1.0, 4.0, "imu-frame", -1, "clock", "host")).pose.yaw - 0.3) < 1e-8,
       "model-driven IMU localization resolves its sensor frame and blends rate with wheels");
     frame.rotation = [Math.sqrt(0.5), 0.0, 0.0, Math.sqrt(0.5)];
-    final tilted = WheelImuLocalization.fromRobotModel(base, model, "imu", "imu/base", "odom", "base", 1.0);
+    final tilted = WheelImuLocalization.fromRobotModel(base, model, "imu", "imu/base", {
+      referenceFrame: "odom",
+      bodyFrame: "base",
+      fusionWeight: 1.0
+    });
     tilted.update(observation(1, 100, 0.0, 0.0, 0.0, "imu-frame", -1, "clock", "host"));
-    final tiltedSample = SensorFrame("imu",
-      "imu",
-      "imu-frame",
-      Int64.ofInt(2),
-      Int64.ofInt(100000100),
-      [0.0, 2.0, 0.0, 0.0, 0.0, 9.81],
-      Int64.ofInt(100000101),
-      "imu/base",
-      null,
-      null,
-      "clock",
-      "host");
-    final tiltedSnapshot = RobotSnapshot("wheel-imu",
-      Int64.ofInt(2),
-      Int64.ofInt(100000100),
-      [0.0, 1.0],
-      [],
-      [],
-      1,
-      0,
-      Int64.ofInt(100000102),
-      [tiltedSample],
-      "clock",
-      "host");
+    final tiltedSample = SensorFrame("imu", "imu", "imu-frame", Int64.ofInt(2), Int64.ofInt(100000100), [
+      0.0,
+      2.0,
+      0.0,
+      0.0,
+      0.0,
+      9.81
+    ], {
+      receivedTimestampNs: Int64.ofInt(100000101),
+      linkId: "imu/base",
+      sourceClockId: "clock",
+      receivedClockId: "host"
+    });
+    final tiltedSnapshot = RobotSnapshot("wheel-imu", Int64.ofInt(2), Int64.ofInt(100000100), {
+      positions: [0.0, 1.0],
+      velocities: [],
+      efforts: []
+    }, 1, 0, {
+      receivedTimestampNs: Int64.ofInt(100000102),
+      sensors: [tiltedSample],
+      sourceClockId: "clock",
+      receivedClockId: "host"
+    });
     check(Math.abs(tilted.update(tiltedSnapshot).pose.yaw - 0.2) < 1e-8,
       "a tilted IMU mount rotates angular velocity into the body yaw axis");
   }
@@ -416,15 +394,12 @@ class LocalizationAndPerceptionTests {
   static function testGnssLocalization():Void {
     // 8.9832e-6 degrees of longitude is one metre east at the equator.
     final oneMetreEast = 0.000008983152841195214;
-    final gnss = GnssPoseLocalization("gnss-front",
-      "map",
-      "base",
-      0.0,
-      0.0,
-      Pose2(1.0, 0.0, 0.0),
-      0.04,
-      0.01,
-      500000000.0);
+    final gnss = GnssPoseLocalization("gnss-front", "map", "base", {latitudeDegrees: 0.0, longitudeDegrees: 0.0},
+      Pose2(1.0, 0.0, 0.0), {
+        positionVarianceMetersSquared: 0.04,
+        yawVarianceRadiansSquared: 0.01,
+        maximumAgeNs: 500000000.0
+      });
     function fixSnapshot(sequence:Int,
         timestamp:Int,
         latitude:Float,
@@ -434,30 +409,26 @@ class LocalizationAndPerceptionTests {
         fixClock:String,
         fixReceivedClock:String,
         frameId:String):RobotSnapshot {
-      final fix = SensorFrame("gnss-front",
-        "gnss_pose",
-        frameId,
-        Int64.ofInt(sequence),
-        Int64.ofInt(sampleTimestamp),
-        [latitude, longitude, yaw],
-        Int64.ofInt(sampleTimestamp + 5),
-        "antenna-link",
-        null,
-        null,
-        fixClock,
-        fixReceivedClock);
-      return RobotSnapshot("gnss-base",
-        Int64.ofInt(sequence),
-        Int64.ofInt(timestamp),
-        [],
-        [],
-        [],
-        1,
-        0,
-        Int64.ofInt(timestamp + 10),
-        [fix],
-        "gnss-clock",
-        "host-clock");
+      final fix = SensorFrame("gnss-front", "gnss_pose", frameId, Int64.ofInt(sequence), Int64.ofInt(sampleTimestamp), [
+        latitude,
+        longitude,
+        yaw
+      ], {
+        receivedTimestampNs: Int64.ofInt(sampleTimestamp + 5),
+        linkId: "antenna-link",
+        sourceClockId: fixClock,
+        receivedClockId: fixReceivedClock
+      });
+      return RobotSnapshot("gnss-base", Int64.ofInt(sequence), Int64.ofInt(timestamp), {
+        positions: [],
+        velocities: [],
+        efforts: []
+      }, 1, 0, {
+        receivedTimestampNs: Int64.ofInt(timestamp + 10),
+        sensors: [fix],
+        sourceClockId: "gnss-clock",
+        receivedClockId: "host-clock"
+      });
     }
     final state = gnss.update(fixSnapshot(1,
       100,
@@ -541,16 +512,14 @@ class LocalizationAndPerceptionTests {
     antenna.position = [1.0, 0.0, 0.8];
     final sensor = model.addSensor(Sensor("gnss", "gnss_pose", 10.0, "gnss-front"));
     sensor.frame = antenna;
-    final authored = GnssPoseLocalization.fromRobotModel(model,
-      "gnss-front",
-      "gnss/base",
-      "map",
-      "base",
-      0.0,
-      0.0,
-      0.04,
-      0.01,
-      500000000.0);
+    final authored = GnssPoseLocalization.fromRobotModel(model, "gnss-front", "gnss/base", "map", "base", {
+      latitudeDegrees: 0.0,
+      longitudeDegrees: 0.0
+    }, {
+      positionVarianceMetersSquared: 0.04,
+      yawVarianceRadiansSquared: 0.01,
+      maximumAgeNs: 500000000.0
+    });
     final authoredState = authored.update(fixSnapshot(1,
       100,
       0.0,
@@ -575,7 +544,10 @@ class LocalizationAndPerceptionTests {
     final mastAntenna = model.addFrame(Frame("mast antenna", mast, "mast-antenna"));
     final mastSensor = model.addSensor(Sensor("mast gnss", "gnss_pose", 10.0, "mast-gnss"));
     mastSensor.frame = mastAntenna;
-    throws(() -> GnssPoseLocalization.fromRobotModel(model, "mast-gnss", "gnss/base", "map", "base", 0.0, 0.0),
+    throws(() -> GnssPoseLocalization.fromRobotModel(model, "mast-gnss", "gnss/base", "map", "base", {
+      latitudeDegrees: 0.0,
+      longitudeDegrees: 0.0
+    }),
       "must be mounted on body link");
 
     // End to end: a receiver publishes through the runtime, and the fix corrects fusion.
@@ -598,21 +570,21 @@ class LocalizationAndPerceptionTests {
       Int64.ofInt(987654321),
       "gnss.receiver");
     final observed = robot.snapshot();
-    final receiver = GnssPoseLocalization.fromRobotModel(simulated, "sim/gnss", "sim/base", "map", "base", 0.0, 0.0);
+    final receiver = GnssPoseLocalization.fromRobotModel(simulated, "sim/gnss", "sim/base", "map", "base", {
+      latitudeDegrees: 0.0,
+      longitudeDegrees: 0.0
+    });
     final fix = receiver.update(observed);
     check(fix.quality != LocalizationQuality.Invalid
       && Math.abs(fix.pose.x - 1.0) < 1e-4 && Math.abs(fix.pose.y + 1.0) < 1e-4,
       "a fix published through the runtime localizes the robot despite its own receiver clock");
-    final odometry = FixedLocalization(LocalizationState(observed.sourceSequence,
-      Pose2(),
-      "odom",
-      "base",
-      PoseCovariance2(0.01, 0.0, 0.0, 0.01, 0.0, 0.01),
-      LocalizationQuality.Good,
-      observed.sourceTimestampNs,
-      observed.receivedTimestampNs,
-      observed.sourceClockId,
-      observed.receivedClockId));
+    final odometry = FixedLocalization(LocalizationState(observed.sourceSequence, Pose2(), "odom", "base",
+      PoseCovariance2(0.01, 0.0, 0.0, 0.01, 0.0, 0.01), LocalizationQuality.Good, {
+        sourceTimestampNs: observed.sourceTimestampNs,
+        receivedTimestampNs: observed.receivedTimestampNs,
+        sourceClockId: observed.sourceClockId,
+        receivedClockId: observed.receivedClockId
+      }));
     final fusion = PoseFusionLocalization(odometry, FrameTree2(), "map", "base");
     fusion.update(observed);
     final fused = fusion.fuse(fix);
@@ -624,31 +596,52 @@ class LocalizationAndPerceptionTests {
   }
 
   static function testDepthObstaclePerception():Void {
-    final cloudFrame = SensorFrame("depth-front",
-      "point_cloud",
-      "depth-camera",
-      Int64.ofInt(10),
-      Int64.ofInt(150),
-      [1.0, 0.0, 0.5, 1.04, 0.0, 0.5, 1.0, 0.04, 0.4, 3.0, 0.0, 0.4, 3.04, 0.0, 0.4, 0.5, 0.0, 3.0, 8.0, 0.0, 0.2],
-      Int64.ofInt(160),
-      "depth-link",
-      null,
-      null,
-      "robot-boot",
-      "host-clock");
-    final cloudObstacles = PointCloudObstaclePerception(5.0,
-      0.15, 0.05, 0.9, 0.12, 0.1, 1.0, 2, 100).observe([cloudFrame]).obstacles();
+    final cloudFrame = SensorFrame("depth-front", "point_cloud", "depth-camera", Int64.ofInt(10), Int64.ofInt(150), [
+      1.0,
+      0.0,
+      0.5,
+      1.04,
+      0.0,
+      0.5,
+      1.0,
+      0.04,
+      0.4,
+      3.0,
+      0.0,
+      0.4,
+      3.04,
+      0.0,
+      0.4,
+      0.5,
+      0.0,
+      3.0,
+      8.0,
+      0.0,
+      0.2
+    ], {
+      receivedTimestampNs: Int64.ofInt(160),
+      linkId: "depth-link",
+      sourceClockId: "robot-boot",
+      receivedClockId: "host-clock"
+    });
+    final cloudObstacles = PointCloudObstaclePerception(5.0, 0.15, {
+      minRangeMeters: 0.05,
+      minConfidence: 0.9,
+      clusterDistanceMeters: 0.12,
+      minHeightMeters: 0.1,
+      maxHeightMeters: 1.0,
+      minClusterPoints: 2,
+      maxPointCount: 100
+    }).observe([cloudFrame]).obstacles();
     check(cloudObstacles.length == 2 && Math.abs(cloudObstacles[0].detection.pose.x - 1.0133333333) < 1e-6
       && Math.abs(cloudObstacles[0].detection.pose.y - 0.0133333333) < 1e-6
       && cloudObstacles[0].detection.frameId == "depth-camera",
       "point-cloud perception clusters XYZ returns in the source frame");
-    throws(() -> PointCloudObstaclePerception(5.0, 0.15).observe([SensorFrame("malformed-depth",
-      "point_cloud",
-      "camera",
-      Int64.ofInt(1),
-      Int64.ofInt(1),
-      [1.0, 2.0],
-      Int64.ofInt(1))]),
+    throws(() -> PointCloudObstaclePerception(5.0,
+      0.15).observe([SensorFrame("malformed-depth", "point_cloud", "camera", Int64.ofInt(1), Int64.ofInt(1), [
+        1.0,
+        2.0
+      ], {receivedTimestampNs: Int64.ofInt(1)})]),
       "point-cloud perception rejects incomplete XYZ triples");
 
     final depthModel = RobotModel("mounted depth camera");
@@ -661,36 +654,27 @@ class LocalizationAndPerceptionTests {
     final depthSensor = Sensor("front-depth", "camera");
     depthSensor.frame = opticalMount;
     depthModel.addSensor(depthSensor);
-    final depthPerception = DepthCameraObstaclePerception.fromRobotModel(depthModel,
-      "front-depth",
-      "base-link",
-      "base",
-      "base-link",
-      PinholeCameraIntrinsics(100.0, 100.0, 1.0, 1.0),
-      5.0,
-      0.1,
-      0.1,
-      0.8,
-      0.1,
-      -0.25,
-      2.5,
-      3,
-      8);
+    final depthPerception = DepthCameraObstaclePerception.fromRobotModel(depthModel, "front-depth", "base-link", "base",
+      "base-link", PinholeCameraIntrinsics(100.0, 100.0, 1.0, 1.0), {
+        maxRangeMeters: 5.0,
+        obstacleRadiusMeters: 0.1,
+        minRangeMeters: 0.1,
+        minConfidence: 0.8,
+        clusterDistanceMeters: 0.1,
+        minHeightMeters: -0.25,
+        maxHeightMeters: 2.5,
+        minClusterPoints: 3,
+        maxPointCount: 8
+      });
     final depthPixels = std.bytes.Bytes.alloc(4 * 4 * 4);
     for (index in 0...16) depthPixels.setFloat(index * 4, 2.0);
-    final depthFrame = SensorFrame("front-depth",
-      "camera",
-      "depth-optical",
-      Int64.ofInt(7),
-      Int64.ofInt(250),
-      [],
-      Int64.ofInt(260),
-      "base-link",
-      null,
-      null,
-      "camera-clock",
-      "host-clock",
-      CameraImage(4, 4, "depth32f", depthPixels));
+    final depthFrame = SensorFrame("front-depth", "camera", "depth-optical", Int64.ofInt(7), Int64.ofInt(250), [], {
+      receivedTimestampNs: Int64.ofInt(260),
+      linkId: "base-link",
+      sourceClockId: "camera-clock",
+      receivedClockId: "host-clock",
+      image: CameraImage(4, 4, "depth32f", depthPixels)
+    });
     final depthObstacles = depthPerception.observe([depthFrame]).obstacles();
     check(depthObstacles.length == 1 && Math.abs(depthObstacles[0].detection.pose.x - 2.5) < 1e-8
       && Math.abs(depthObstacles[0].detection.pose.y) < 1e-8 && depthObstacles[0].detection.frameId == "base-link"
@@ -715,45 +699,50 @@ class LocalizationAndPerceptionTests {
         FiducialTargetConfig(22, "dock", 0.0, 0.0, 0.0, Pose2(-0.5, 0.0))
       ],
       0.8);
-    final detections = SensorFrame("fiducial/front",
-      "camera_detections",
-      "fiducial/camera",
-      Int64.ofInt(1),
-      Int64.ofInt(100),
-      [11.0, 1.0, 0.0, 0.0, 0.95, 22.0, 2.0, 0.0, 0.0, 0.98, 99.0, 3.0, 0.0, 0.0, 0.99],
-      Int64.ofInt(110),
-      "fiducial/base");
+    final detections = SensorFrame("fiducial/front", "camera_detections", "fiducial/camera", Int64.ofInt(1),
+      Int64.ofInt(100), [
+        11.0,
+        1.0,
+        0.0,
+        0.0,
+        0.95,
+        22.0,
+        2.0,
+        0.0,
+        0.0,
+        0.98,
+        99.0,
+        3.0,
+        0.0,
+        0.0,
+        0.99
+      ], {
+        receivedTimestampNs: Int64.ofInt(110),
+        linkId: "fiducial/base"
+      });
     final mapped = perception.observe([detections]);
     check(mapped.pallets().length == 1
       && mapped.dockingTargets().length == 1 && Math.abs(mapped.pallets()[0].detection.pose.x - 1.5) < 1e-8
       && Math.abs(mapped.dockingTargets()[0].approachPose.x - 2.0) < 1e-8
       && mapped.detections()[0].frameId == "fiducial/base",
       "fiducial IDs map to framed pallet and dock targets");
-    throws(() -> perception.observe([SensorFrame("fiducial/front",
-      "camera_detections",
-      "fiducial/camera",
-      Int64.ofInt(2),
-      Int64.ofInt(120),
-      [11.0, 1.0],
-      Int64.ofInt(130))]),
+    throws(() -> perception.observe([SensorFrame("fiducial/front", "camera_detections", "fiducial/camera",
+      Int64.ofInt(2), Int64.ofInt(120), [
+        11.0,
+        1.0
+      ], {receivedTimestampNs: Int64.ofInt(130)})]),
       "fiducial records require complete values");
     final pixels = std.bytes.Bytes.alloc(3);
     pixels.set(0, 10);
     pixels.set(1, 20);
     pixels.set(2, 30);
-    final camera = SensorFrame("fiducial/front",
-      "camera",
-      "fiducial/camera",
-      Int64.ofInt(3),
-      Int64.ofInt(140),
-      [],
-      Int64.ofInt(150),
-      "fiducial/base",
-      null,
-      null,
-      "camera.clock",
-      "host.clock",
-      CameraImage(1, 1, "rgb8", pixels));
+    final camera = SensorFrame("fiducial/front", "camera", "fiducial/camera", Int64.ofInt(3), Int64.ofInt(140), [], {
+      receivedTimestampNs: Int64.ofInt(150),
+      linkId: "fiducial/base",
+      sourceClockId: "camera.clock",
+      receivedClockId: "host.clock",
+      image: CameraImage(1, 1, "rgb8", pixels)
+    });
     final typed = perception.observeCameraFrames([camera],
       PortFiducialDetector([
         FiducialMarkerObservation(11, Pose2(1.0, 0.0), 0.95),
@@ -784,34 +773,25 @@ class LocalizationAndPerceptionTests {
       final hit = Math.cos(angle) > 0.0 && Math.abs(2.0 * Math.tan(angle)) <= 0.6;
       hit ? 2.0 / Math.cos(angle) : 10.0;
     }];
-    final scan = SensorFrame("scan",
-      "lidar",
-      "base",
-      Int64.ofInt(1),
-      Int64.ofInt(1),
-      face,
-      Int64.ofInt(1),
-      "base",
-      null,
-      null,
-      "sim-clock",
-      "host-clock");
+    final scan = SensorFrame("scan", "lidar", "base", Int64.ofInt(1), Int64.ofInt(1), face, {
+      receivedTimestampNs: Int64.ofInt(1),
+      linkId: "base",
+      sourceClockId: "sim-clock",
+      receivedClockId: "host-clock"
+    });
     final wall = scanner.observe([scan]).obstacles();
     check(wall.length == 1 && Math.abs(wall[0].halfLengthMeters - 0.6) < 0.05
       && wall[0].radiusMeters == 0.1 && Math.abs(Math.abs(wall[0].detection.pose.yaw) - Math.PI / 2) < 0.01
       && Math.abs(wall[0].detection.pose.x - 2.0) < 0.01,
       "a flat wall seen face-on is one segment of its own length");
     // Seen from the map frame it keeps its length and turns with the robot.
-    final estimate = LocalizationState(Int64.ofInt(1),
-      Pose2(1.0, 1.0, Math.PI / 2),
-      "map",
-      "base",
-      PoseCovariance2.zero(),
-      Good,
-      Int64.ofInt(1),
-      Int64.ofInt(1),
-      "sim-clock",
-      "host-clock");
+    final estimate = LocalizationState(Int64.ofInt(1), Pose2(1.0, 1.0, Math.PI / 2), "map", "base",
+      PoseCovariance2.zero(), Good, {
+        sourceTimestampNs: Int64.ofInt(1),
+        receivedTimestampNs: Int64.ofInt(1),
+        sourceClockId: "sim-clock",
+        receivedClockId: "host-clock"
+      });
     final inMap = FrameAwarePerception(scanner, FixedLocalization(estimate)).observe([scan]).obstacles();
     check(inMap.length == 1
       && Math.abs(inMap[0].halfLengthMeters - 0.6) < 0.05 && Math.abs(inMap[0].detection.pose.x - 1.0) < 0.01
@@ -835,18 +815,12 @@ class LocalizationAndPerceptionTests {
       }
       corner[ray] = near;
     }
-    final bent = scanner.observe([SensorFrame("scan",
-      "lidar",
-      "base",
-      Int64.ofInt(1),
-      Int64.ofInt(1),
-      corner,
-      Int64.ofInt(1),
-      "base",
-      null,
-      null,
-      "sim-clock",
-      "host-clock")]).obstacles();
+    final bent = scanner.observe([SensorFrame("scan", "lidar", "base", Int64.ofInt(1), Int64.ofInt(1), corner, {
+      receivedTimestampNs: Int64.ofInt(1),
+      linkId: "base",
+      sourceClockId: "sim-clock",
+      receivedClockId: "host-clock"
+    })]).obstacles();
     check(bent.length == 2, 'a corner is two segments (${bent.length})');
     // On the costmap a segment blocks the cells along it and not far past its ends.
     final map = Costmap2(OccupancyGrid2(0.1, Pose2(), 100, 100, "map", OccupancyCell.Free),
@@ -854,16 +828,13 @@ class LocalizationAndPerceptionTests {
       false,
       0.0,
       0.0);
-    final along = Obstacle(Detection("wall",
-      "obstacle",
-      1.0,
-      Pose2(5.0, 5.0, 0.0),
-      "map",
-      Int64.ofInt(1),
-      Int64.ofInt(1),
-      Int64.ofInt(1),
-      "sim-clock",
-      "host-clock"),
+    final along = Obstacle(Detection("wall", "obstacle", 1.0, Pose2(5.0, 5.0, 0.0), "map", {
+      sourceSequence: Int64.ofInt(1),
+      sourceTimestampNs: Int64.ofInt(1),
+      receivedTimestampNs: Int64.ofInt(1),
+      sourceClockId: "sim-clock",
+      receivedClockId: "host-clock"
+    }),
       0.1,
       0.6);
     map.senseObstacles([along], null, 0.1);

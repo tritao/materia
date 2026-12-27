@@ -39,16 +39,17 @@ class ScrewdrivingAssemblyPreviewFixture {
       ?equipment:ScrewdrivingCellFixture):ScrewdrivingDesign {
     final bitLength = forceSearch ? 85 : 45;
     final cell = equipment
-      ?? ScrewdrivingCellFixture(machinekit.screwdriving.ScrewdriverBit(HexSocket(5), bitLength, 6, 0.05),
-      0,
-      machinekit.standard.DeepGrooveBearing.metric("6003"),
-      bowlFed,
-      blowFed,
-      registered ? 80 : 10,
-      registered ? 80 : 15,
-      registered ? 300 : 180,
-      -450,
-      registered);
+      ?? ScrewdrivingCellFixture({
+        bit: machinekit.screwdriving.ScrewdriverBit(HexSocket(5), bitLength, 6, 0.05),
+        bearing: machinekit.standard.DeepGrooveBearing.metric("6003"),
+        automaticSupply: bowlFed,
+        blowSupply: blowFed,
+        plateEdgeMargin: registered ? 80 : 10,
+        fixtureHeight: registered ? 80 : 15,
+        presenterX: registered ? 300 : 180,
+        presenterY: -450,
+        registrationDatums: registered
+      });
     final positions = registered ? [
       [-300.0, -360.0],
       [-220.0, -360.0],
@@ -202,20 +203,30 @@ class ScrewdrivingAssemblyPreviewFixture {
         fastening,
         "work/",
         scene,
-        supply + "/nest",
-        supply + "/screw",
-        supply + "/part-present",
-        1,
         {
-          runDownSpeed: 20,
-          finalSpeed: 2,
-          runDownTorqueLimit: 1,
-          finalTorqueLimit: 19.5,
-          maximumRunDownAngle: 180,
-          minimumStroke: 2,
-          maximumStroke: 18
+          presenter: supply + "/nest",
+          presentedScrew: supply + "/screw",
+          presentSensor: supply + "/part-present",
+          slot: 1
         },
-        {leadInMm: 0.5, maximumAxisAngle: 0.1, prevailingTorque: 0.2, stiffnessNmPerRad: 40, stripTorque: 22});
+        {
+          policy: {
+            runDownSpeed: 20,
+            finalSpeed: 2,
+            runDownTorqueLimit: 1,
+            finalTorqueLimit: 19.5,
+            maximumRunDownAngle: 180,
+            minimumStroke: 2,
+            maximumStroke: 18
+          },
+          simulation: {
+            leadInMm: 0.5,
+            maximumAxisAngle: 0.1,
+            prevailingTorque: 0.2,
+            stiffnessNmPerRad: 40,
+            stripTorque: 22
+          }
+        });
       var pickup = AssemblyFrames.compose(AssemblyFrames.inverse(state.worldPose(reserve + "/nest")),
         AssemblyFrames.compose(state.worldPose(reserve + "/screw"), cell.presenter.screw.driveFrame()));
       pickup = AssemblyFrames.withTranslation(pickup,

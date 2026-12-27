@@ -667,7 +667,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, project:String, title:String, number:String, format:String, portrait:Bool, ?block:TitleBlock, ?details:SheetDetails, ?revision:DrawingRevision, ?customSize:{h:Int, w:Int})"
+       "signature": "(id:String, project:String, title:String, number:String, format:String, portrait:Bool, ?options:SheetOptions)"
       },
       {
        "name": "addMark",
@@ -833,6 +833,38 @@
        "doc": "Transliterate Unicode engineering/GD&T symbols into standard DXF R12 printable ASCII\n(using AutoCAD R12 `%%C`/`%%D`/`%%P` control codes where defined)."
       }
      ]
+    },
+    {
+     "name": "SheetOptions",
+     "kind": "typedef",
+     "file": "core/drawingkit/src/Sheet.hx",
+     "fields": [
+      {
+       "name": "block",
+       "kind": "var",
+       "signature": ":TitleBlock",
+       "optional": true
+      },
+      {
+       "name": "customSize",
+       "kind": "var",
+       "signature": ":{h:Int, w:Int}",
+       "optional": true
+      },
+      {
+       "name": "details",
+       "kind": "var",
+       "signature": ":SheetDetails",
+       "optional": true
+      },
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":DrawingRevision",
+       "optional": true
+      }
+     ],
+     "doc": "Optional title block, authorship details, revision, and custom paper size for a `Sheet`."
     },
     {
      "name": "SheetPdf",
@@ -1086,7 +1118,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, title:String, x:Float, y:Float, scale:Int, left:Float, bottom:Float, right:Float, top:Float, extraRight:Float = 0, extraBottom:Float = 0, ?content:PaperContent, ?captionInset:(Float) -> Float, ?transform:ViewportTransform)",
+       "signature": "(id:String, title:String, x:Float, y:Float, scale:Int, bounds:ViewportBounds, ?options:ViewportOptions)",
        "doc": "Bounds are in model millimetres with Y up. Keep annotations in paper units."
       },
       {
@@ -1132,6 +1164,72 @@
        "signature": "(u:Float, v:Float):Bool"
       }
      ]
+    },
+    {
+     "name": "ViewportBounds",
+     "kind": "typedef",
+     "file": "core/drawingkit/src/Sheet.hx",
+     "fields": [
+      {
+       "name": "bottom",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "left",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "right",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "top",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Model-space bounds in millimetres (Y up) for a `Viewport`."
+    },
+    {
+     "name": "ViewportOptions",
+     "kind": "typedef",
+     "file": "core/drawingkit/src/Sheet.hx",
+     "fields": [
+      {
+       "name": "captionInset",
+       "kind": "var",
+       "signature": ":(Float) -> Float",
+       "optional": true
+      },
+      {
+       "name": "content",
+       "kind": "var",
+       "signature": ":PaperContent",
+       "optional": true
+      },
+      {
+       "name": "extraBottom",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "extraRight",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "transform",
+       "kind": "var",
+       "signature": ":ViewportTransform",
+       "optional": true
+      }
+     ],
+     "doc": "Optional extra margins, pre-laid paper content, caption inset, and transform for a `Viewport`."
     },
     {
      "name": "ViewportTransform",

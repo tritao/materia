@@ -52,8 +52,8 @@ class ThreadFeature extends Feature {
       return EvaluationResult.fromOperation(Location(Plane.XY()).applyOperation(context.shape(t)));
     }
     final xa = xAxis;
-    final program = switch FeatureGraphProgram.buildThreadToolProgram(spec, origin.x, origin.y, origin.z,
-      axis.x, axis.y, axis.z, xa?.x, xa?.y, xa?.z) {
+    final program = switch FeatureGraphProgram.buildThreadToolProgram(spec, {x: origin.x, y: origin.y, z: origin.z},
+      {x: axis.x, y: axis.y, z: axis.z}, xa == null ? null : {x: xa.x, y: xa.y, z: xa.z}) {
         case Ok(p): p;
         case Err(e): throw ParametricError(e);
       };

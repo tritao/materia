@@ -56,24 +56,57 @@ struct WireCutJobCut {
   public final waypoints:Array<WireCutJobWaypoint>;
 }
 
+/** Construction payload for `WireCutJobAttachment`. */
+typedef WireCutJobAttachmentSpec = {
+  path:Null<String>,
+  label:String,
+  units:String,
+  assemblyName:Null<String>,
+  machine:Null<WireCutJobMachineBindings>,
+  axes:Array<WireCutJobAxisBinding>,
+  stock:WireCutJobStock,
+  wire:WireCutJobWire,
+  cuts:Array<WireCutJobCut>,
+  envelopeX:Float,
+  envelopeY:Float,
+  envelopeU:Float,
+  envelopeV:Float
+}
+
 /**
  * Pure-data runtime attachment capability produced when a `wireCutJob` `.job.hxon` / `.wirecut.hxon`
  * document is attached to a project session, ready for Play Mode and MuJoCo hot-wire cutting.
  */
 class WireCutJobAttachment implements ExtensionCapability {
-  public function new(public final path:Null<String>,
-      public final label:String,
-      public final units:String,
-      public final assemblyName:Null<String>,
-      public final machine:Null<WireCutJobMachineBindings>,
-      public final axes:Array<WireCutJobAxisBinding>,
-      public final stock:WireCutJobStock,
-      public final wire:WireCutJobWire,
-      public final cuts:Array<WireCutJobCut>,
-      public final envelopeX:Float,
-      public final envelopeY:Float,
-      public final envelopeU:Float,
-      public final envelopeV:Float) {}
+  public final path:Null<String>;
+  public final label:String;
+  public final units:String;
+  public final assemblyName:Null<String>;
+  public final machine:Null<WireCutJobMachineBindings>;
+  public final axes:Array<WireCutJobAxisBinding>;
+  public final stock:WireCutJobStock;
+  public final wire:WireCutJobWire;
+  public final cuts:Array<WireCutJobCut>;
+  public final envelopeX:Float;
+  public final envelopeY:Float;
+  public final envelopeU:Float;
+  public final envelopeV:Float;
+
+  public function new(spec:WireCutJobAttachmentSpec) {
+    path = spec.path;
+    label = spec.label;
+    units = spec.units;
+    assemblyName = spec.assemblyName;
+    machine = spec.machine;
+    axes = spec.axes;
+    stock = spec.stock;
+    wire = spec.wire;
+    cuts = spec.cuts;
+    envelopeX = spec.envelopeX;
+    envelopeY = spec.envelopeY;
+    envelopeU = spec.envelopeU;
+    envelopeV = spec.envelopeV;
+  }
 
   /** Look up a declared tower axis binding (`"x"`, `"y"`, `"u"`, or `"v"`). */
   public function axis(name:String):Null<WireCutJobAxisBinding> {
@@ -178,9 +211,21 @@ class WireCutJobDocumentKind implements DocumentKindContribution {
       ? validateAgainstAssembly(parsed, assembly).errors
       : validateStandalone(parsed);
     if (errors.length > 0) return Err(errors.join("; "));
-    final attachment:ExtensionCapability = WireCutJobAttachment(path, parsed.label, parsed.units,
-      assembly?.name, parsed.machine, parsed.axes.copy(), parsed.stock, parsed.wire, parsed.cuts.copy(),
-      parsed.envelopeX, parsed.envelopeY, parsed.envelopeU, parsed.envelopeV);
+    final attachment:ExtensionCapability = WireCutJobAttachment({
+      path: path,
+      label: parsed.label,
+      units: parsed.units,
+      assemblyName: assembly?.name,
+      machine: parsed.machine,
+      axes: parsed.axes.copy(),
+      stock: parsed.stock,
+      wire: parsed.wire,
+      cuts: parsed.cuts.copy(),
+      envelopeX: parsed.envelopeX,
+      envelopeY: parsed.envelopeY,
+      envelopeU: parsed.envelopeU,
+      envelopeV: parsed.envelopeV
+    });
     return Ok(attachment);
   }
 

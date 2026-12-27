@@ -265,7 +265,12 @@ class PurePartComponent {
     _ = try extractTypedPorts(input.port);
 
     final partLabel = input.header.labels.length > 0 ? input.header.labels[0] : trimmedId;
-    final descriptor = ComponentDescriptor(trimmedId, partLabel, trimmedVersion, sourceKind, inputSpecs, [],
+    final descriptor = ComponentDescriptor({
+      id: trimmedId,
+      label: partLabel,
+      version: trimmedVersion,
+      sourceKind: sourceKind
+    }, inputSpecs, [],
       (resolved, _host) -> buildBlueprint(trimmedId, trimmedVersion, baseBinding, exported, resolved, ctx));
     return Ok(descriptor);
   }
@@ -283,11 +288,18 @@ class PurePartComponent {
       final prefix = keys.get(block) ?? HxonPath.blockPath(block);
       final kind = resolveOptionalString(model, block, prefix, "kind") ?? "cadkit.frame";
       final anchor = resolveOptionalString(model, block, prefix, "anchor") ?? "datum";
-      result.push(try buildPort(name, kind, anchor, resolveFloatDefault(model, prefix + ".x", 0.0),
-        resolveFloatDefault(model, prefix + ".y", 0.0), resolveFloatDefault(model, prefix + ".z", 0.0),
-        resolveFloatList(model, block, prefix, "axis"), resolveFloatList(model, block, prefix, "x_axis"),
-        resolveOptionalString(model, block, prefix, "feature"),
-        resolveOptionalString(model, block, prefix, "selector")));
+      result.push(try buildPort({
+        name: name,
+        kind: kind,
+        anchor: anchor,
+        ox: resolveFloatDefault(model, prefix + ".x", 0.0),
+        oy: resolveFloatDefault(model, prefix + ".y", 0.0),
+        oz: resolveFloatDefault(model, prefix + ".z", 0.0),
+        axis: resolveFloatList(model, block, prefix, "axis"),
+        xAxis: resolveFloatList(model, block, prefix, "x_axis"),
+        feature: resolveOptionalString(model, block, prefix, "feature"),
+        selector: resolveOptionalString(model, block, prefix, "selector")
+      }));
     }
     return Ok(result);
   }
@@ -299,30 +311,39 @@ class PurePartComponent {
       final name = headerLabel(port.header);
       if (seen.exists(name)) return Err('Duplicate port "$name"');
       seen.set(name, true);
-      result.push(try buildPort(name, port.kind, port.anchor, port.x.amount, port.y.amount, port.z.amount, port.axis,
-        port.x_axis, port.feature, port.selector));
+      result.push(try buildPort({
+        name: name,
+        kind: port.kind,
+        anchor: port.anchor,
+        ox: port.x.amount,
+        oy: port.y.amount,
+        oz: port.z.amount,
+        axis: port.axis,
+        xAxis: port.x_axis,
+        feature: port.feature,
+        selector: port.selector
+      }));
     }
     return Ok(result);
   }
 
-  static function buildPort(name:String, kind:String, anchor:String, ox:Float, oy:Float, oz:Float,
-      axis:Null<Array<Float>>, xAxis:Null<Array<Float>>, feature:Null<String>,
-      selector:Null<String>):Result<BlueprintPort, String> {
-    return switch anchor {
+  static function buildPort(spec:PortSpec):Result<BlueprintPort, String> {
+    return switch spec.anchor {
       case "datum":
-        final pose = try datumPose(name, ox, oy, oz, axis, xAxis);
-        Ok(BlueprintPort.datum(name, kind, pose));
+        final pose = try datumPose(spec.name, spec.ox, spec.oy, spec.oz, spec.axis, spec.xAxis);
+        Ok(BlueprintPort.datum(spec.name, spec.kind, pose));
       case "face", "edge", "axis":
+        final selector = spec.selector;
         if (selector == null || selector.trim() == "")
-          return Err('Topology port "$name" requires a non-empty selector');
-        final topoKind = switch anchor {
+          return Err('Topology port "${spec.name}" requires a non-empty selector');
+        final topoKind = switch spec.anchor {
           case "face": TopologyKind.Face;
           case "edge": TopologyKind.Edge;
           default: TopologyKind.Axis;
         };
-        Ok(BlueprintPort.topology(name, kind, feature ?? "", topoKind, selector.trim()));
+        Ok(BlueprintPort.topology(spec.name, spec.kind, spec.feature ?? "", topoKind, selector.trim()));
       default:
-        Err('Port "$name" has unsupported anchor "$anchor"');
+        Err('Port "${spec.name}" has unsupported anchor "${spec.anchor}"');
     };
   }
 
@@ -586,4 +607,17 @@ class PurePartComponent {
 
   static function labelOf(block:Block):String
     return block.labels.length > 0 ? block.labels[0] : (block.id ?? block.kind);
+}
+
+private typedef PortSpec = {
+  name:String,
+  kind:String,
+  anchor:String,
+  ox:Float,
+  oy:Float,
+  oz:Float,
+  axis:Null<Array<Float>>,
+  xAxis:Null<Array<Float>>,
+  feature:Null<String>,
+  selector:Null<String>
 }

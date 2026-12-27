@@ -238,24 +238,27 @@ class ScenePropertyFields {
       }, options);
   }
 
-  public static function numberProperty(scene:EditorScene, id:String,
-      key:String,
-      label:String,
-      read:(EditorSceneObject) -> Float,
-      min:Float,
-      max:Float,
-      unit:String,
-      category:String,
-      prefix:String):PropertyDescriptor {
+  public static function numberProperty(scene:EditorScene, id:String, spec:{final key:String;
+  final label:String;
+  final read:(EditorSceneObject) -> Float;
+  final min:Float;
+  final max:Float;
+  final unit:String;
+  final category:String;
+  final prefix:String;
+  }):PropertyDescriptor {
+    final label = spec.label;
+    final min = spec.min;
+    final max = spec.max;
     final options = PropertyDescriptorOptions {
-      category,
+      category = spec.category,
       minimum = min,
       maximum = max,
-      unit,
+      unit = spec.unit,
       step = 0.1
     };
-    return PropertyDescriptor(prefix + key,
-      label, PropertyType.Float, () -> PropertyValue.Float(read(scene.requiredObject(id))), (_,
+    return PropertyDescriptor(spec.prefix + spec.key,
+      label, PropertyType.Float, () -> PropertyValue.Float(spec.read(scene.requiredObject(id))), (_,
       value) -> {
         final next:Float = switch value {
           case Float(v):

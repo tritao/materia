@@ -80,12 +80,13 @@ class NativeCollisionTests {
     final tool = builder.addBody("tool");
     final rod = builder.addBody("rod");
     final z = Vec3(0.0, 0.0, 1.0);
-    builder.addJoint("shoulder", JointKind.Revolute, base, upper, Transform3.identity(), Transform3.identity(), z);
+    builder.addJoint("shoulder", JointKind.Revolute, base, upper, Transform3.identity(), Transform3.identity(),
+      {axis: z});
     builder.addJoint("elbow", JointKind.Revolute, upper, fore, Transform3.fromTranslation(1, 0, 0),
-      Transform3.identity(), z);
+      Transform3.identity(), {axis: z});
     builder.addJoint("flange", JointKind.Fixed, fore, tool, Transform3.fromTranslation(1, 0, 0), Transform3.identity());
     builder.addJoint("rod", JointKind.Revolute, base, rod, Transform3.fromTranslation(0, 1, 0), Transform3.identity(),
-      z);
+      {axis: z});
     final tip = builder.addFrame("tip", tool, Transform3.identity());
     final end = builder.addFrame("end", rod, Transform3.fromTranslation(2, -1, 0));
     builder.addClosure("loop", ClosureKind.Revolute, tip, end, z, 1e-3);
@@ -178,7 +179,7 @@ class NativeCollisionTests {
       part,
       Transform3.fromTranslation(0.2, 0, 0),
       CollisionGeometry.Sphere(0.02),
-      0.005);
+      {inflation: 0.005});
     final box = source.addObject("part/box",
       part,
       Transform3.fromTranslation(0, 0.2, 0),
@@ -506,17 +507,17 @@ class NativeCollisionTests {
     final fore = builder.addBody("fore");
     if (root != null) builder.setRootPose(base, root);
     final z = Vec3(0, 0, 1);
-    builder.addJoint("shoulder", JointKind.Revolute, base, upper, Transform3.identity(), Transform3.identity(), z, -3,
-      3);
+    builder.addJoint("shoulder", JointKind.Revolute, base, upper, Transform3.identity(), Transform3.identity(), {
+      axis: z,
+      lower: -3,
+      upper: 3
+    });
     builder.addJoint("elbow",
       JointKind.Revolute,
       upper,
       fore,
       Transform3.fromTranslation(1, 0, 0),
-      Transform3.identity(),
-      z,
-      -3,
-      3);
+      Transform3.identity(), {axis: z, lower: -3, upper: 3});
     builder.addFrame("flange", fore, Transform3.fromTranslation(1, 0, 0));
     return builder.build();
   }
@@ -538,10 +539,7 @@ class NativeCollisionTests {
       model.frameIndex("flange"),
       Transform3.fromTranslation(target.x, target.y, target.z),
       1e-6,
-      1e-6,
-      null,
-      7,
-      FrameOrientation.Free);
+      1e-6, {positionAxes: 7, orientation: FrameOrientation.Free});
     final problem = KinematicProblem(model).add(task);
     final qp = NativeQpStep(problem.layout().width);
     final limits = StepLimits.ofVelocity([1.0, 1.0]);
@@ -551,7 +549,14 @@ class NativeCollisionTests {
       final near = build.world.distances(0.1);
       for (d in near) closest = Math.min(closest, d.distance);
       final pairs = avoid ? bodies.avoidancePairs(build, near, 0.01, 0.1) : null;
-      final step = DifferentialIk.step(problem, state, 0.01, qp, limits, 0.2, 1e-3, null, 1000, pairs, 0.5);
+      final step = DifferentialIk.step(problem, state, 0.01, qp, {
+        limits: limits,
+        gain: 0.2,
+        damping: 1e-3,
+        maxIterations: 1000,
+        avoidance: pairs,
+        xi: 0.5
+      });
       for (column in 0...problem.layout().width) state.q[problem.layout().dofs[column]] += step.velocity[column] * 0.01;
     }
     bodies.place(build, state);
@@ -666,10 +671,7 @@ class NativeCollisionTests {
       model.frameIndex("flange"),
       flangePoint(model, state),
       1e-6,
-      1e-6,
-      null,
-      7,
-      FrameOrientation.Free);
+      1e-6, {positionAxes: 7, orientation: FrameOrientation.Free});
     final problem = KinematicProblem(model).add(task);
     final qp = NativeQpStep(2);
     final distances = [start];
@@ -679,14 +681,14 @@ class NativeCollisionTests {
       final step = DifferentialIk.step(problem,
         state,
         0.01,
-        qp,
-        StepLimits.ofVelocity([1.0, 1.0]),
-        0.2,
-        1e-3,
-        null,
-        1000,
-        pairs,
-        0.5);
+        qp, {
+          limits: StepLimits.ofVelocity([1.0, 1.0]),
+          gain: 0.2,
+          damping: 1e-3,
+          maxIterations: 1000,
+          avoidance: pairs,
+          xi: 0.5
+        });
       for (column in 0...2) state.q[problem.layout().dofs[column]] += step.velocity[column] * 0.01;
       bodies.place(build, state);
       distances.push(world.distances(0.1)[0].distance);
@@ -712,10 +714,7 @@ class NativeCollisionTests {
       model.frameIndex("flange"),
       flangePoint(model, state),
       1e-6,
-      1e-6,
-      null,
-      7,
-      FrameOrientation.Free);
+      1e-6, {positionAxes: 7, orientation: FrameOrientation.Free});
     final problem = KinematicProblem(model).add(task);
     final qp = NativeQpStep(2);
     // Inside the margin, but no joint may move at all.
@@ -725,19 +724,18 @@ class NativeCollisionTests {
       Vec3(2.054, 0, 0),
       Vec3(1, 0, 0),
       0.004,
-      0.01,
-      0.1);
+      {safety: 0.01, influence: 0.1});
     final step = DifferentialIk.step(problem,
       state,
       0.01,
-      qp,
-      StepLimits.ofVelocity([0.0, 0.0]),
-      0.2,
-      1e-3,
-      null,
-      1000,
-      [pair],
-      0.5);
+      qp, {
+        limits: StepLimits.ofVelocity([0.0, 0.0]),
+        gain: 0.2,
+        damping: 1e-3,
+        maxIterations: 1000,
+        avoidance: [pair],
+        xi: 0.5
+      });
     check(step.avoided.length == 1 && step.relaxed.length == 1 && step.relaxed[0] == pair,
       "the row that cannot hold is relaxed and named");
     check(Math.abs(step.velocity[0]) < 1e-9 && Math.abs(step.velocity[1]) < 1e-9, "and the limits still hold exactly");
@@ -745,14 +743,14 @@ class NativeCollisionTests {
     final free = DifferentialIk.step(problem,
       state,
       0.01,
-      qp,
-      StepLimits.ofVelocity([1.0, 1.0]),
-      0.2,
-      1e-3,
-      null,
-      1000,
-      [pair],
-      0.5);
+      qp, {
+        limits: StepLimits.ofVelocity([1.0, 1.0]),
+        gain: 0.2,
+        damping: 1e-3,
+        maxIterations: 1000,
+        avoidance: [pair],
+        xi: 0.5
+      });
     check(free.relaxed.length == 0 && !free.fallback, "a row that can hold is not relaxed");
     qp.dispose();
   }
@@ -793,9 +791,10 @@ class NativeCollisionTests {
     final tool = builder.addBody("tool");
     if (root != null) builder.setRootPose(base, root);
     final z = Vec3(0, 0, 1);
-    builder.addJoint("shoulder", JointKind.Revolute, base, upper, Transform3.identity(), Transform3.identity(), z);
+    builder.addJoint("shoulder", JointKind.Revolute, base, upper, Transform3.identity(), Transform3.identity(),
+      {axis: z});
     builder.addJoint("elbow", JointKind.Revolute, upper, fore, Transform3.fromTranslation(1, 0, 0),
-      Transform3.identity(), z);
+      Transform3.identity(), {axis: z});
     builder.addJoint("flange", JointKind.Fixed, fore, tool, Transform3.fromTranslation(1, 0, 0), Transform3.identity());
     return builder.build();
   }
@@ -820,8 +819,7 @@ class NativeCollisionTests {
         parent,
         body,
         randomTransform(rng),
-        randomTransform(rng),
-        Vec3(rng.signed(), rng.signed(), rng.signed() + 0.1));
+        randomTransform(rng), {axis: Vec3(rng.signed(), rng.signed(), rng.signed() + 0.1)});
       bodies.push(body);
     }
     builder.couple("j4", "j3", 0.75, 0.1);
@@ -833,8 +831,7 @@ class NativeCollisionTests {
       other,
       arm,
       randomTransform(rng),
-      randomTransform(rng),
-      Vec3(0, 0, 1));
+      randomTransform(rng), {axis: Vec3(0, 0, 1)});
     builder.addFrame("tip", bodies[bodies.length - 1], randomTransform(rng));
     return builder.build();
   }

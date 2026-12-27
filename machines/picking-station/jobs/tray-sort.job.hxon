@@ -11,11 +11,7 @@ robotMission "Euro Tote Tray Sort Cycle" {
     worktable_occurrence = "bench"
   }
 
-  joint "shuttle" {
-    joint = "j_tote_shuttle"
-    stage = "shuttle_stage"
-    kind = "prismatic"
-  }
+  joint "shuttle" { joint = "j_tote_shuttle" stage = "shuttle_stage" kind = "prismatic" }
 
   workspace "Tabletop Picking Envelope" {
     x = 700mm
@@ -32,11 +28,7 @@ robotMission "Euro Tote Tray Sort Cycle" {
     payload = 2.0kg
   }
 
-  cycle {
-    repeat = 1
-    approach_clearance = 35mm
-    dwell_default = 0.2s
-  }
+  cycle { repeat = 1 approach_clearance = 35mm dwell_default = 0.2s }
 
   step "Home Station" #s1 {
     kind = "home"

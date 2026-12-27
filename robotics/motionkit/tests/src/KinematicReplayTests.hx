@@ -65,12 +65,8 @@ class KinematicReplayTests {
     final made = ExecutionPlan.create(trajectory,
       limits,
       Int64.ofInt(id),
-      [start],
-      [0],
-      [0],
-      [1e-9],
-      [1e-8],
-      [1e-7],
+      {positions: [start], velocities: [0], accelerations: [0]},
+      {position: [1e-9], velocity: [1e-8], acceleration: [1e-7]},
       events);
     trajectory.dispose();
     return made;

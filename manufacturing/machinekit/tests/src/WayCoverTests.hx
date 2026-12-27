@@ -41,7 +41,7 @@ class WayCoverTests {
     final hx = plan.outerWidth() / 2 + 20, hy = plan.outerHeight() / 2 + 20;
     builder.place("base", TestSlab("BASE", [80 - hx, -hy, -20], [80 + hx, hy, 0],
       [BoltedFace.drilledToSuit("top", BoltedFace.frameOf({x: 80, y: 0, z: 0}, down, across), plan.outerWidth() + 20,
-      plan.outerHeight() + 20, 12, 20, CastIron)],
+      plan.outerHeight() + 20, 12, 20, {material: CastIron})],
       bore ? {x: 80, y: 0, diameter: 12} : null), AssemblyFrames.translation(0, 0, 0));
     final up3 = [1.0, 0, 0], along = [0.0, 0, 1];
     final length = stroke + space + 200;
@@ -51,14 +51,14 @@ class WayCoverTests {
         x: 0.0,
         y: 1.0,
         z: 0.0
-      }), 40, length + 30, 12, 40, CastIron)]),
+      }), 40, length + 30, 12, 40, {material: CastIron})]),
       AssemblyFrames.translation(0, 0, 0));
     builder.attach("rail", LinearRail.metric("MGN12C", length), AxisBuilder.orient(0, 0, 10, up3, along), "column");
     builder.slideOn({id: "z", lower: 0, upper: stroke, initial: 0}, "rail", "block", LinearRailBlock.metric("MGN12C"),
       space + 15 - 10);
     builder.attach("carriage", TestSlab("CARRIAGE", [5, -hy, space], [80 + hx, hy, space + 30],
       [BoltedFace.drilledToSuit("bottom", BoltedFace.frameOf({x: 80, y: 0, z: space}, up, across),
-      plan.outerWidth() + 20, plan.outerHeight() + 20, 12, 30, CastIron)]),
+      plan.outerWidth() + 20, plan.outerHeight() + 20, 12, 30, {material: CastIron})]),
       AssemblyFrames.translation(0, 0, 0), "block");
     final cover = WayCover.install(builder, {
       id: "cover", row: rowId, fixedParent: "base", movingParent: "carriage", leader: {
@@ -111,12 +111,16 @@ class WayCoverTests {
       final frame = AssemblyFrames.identity();
       final attachment:Null<machinekit.cover.WayCoverMount.MountAttachment> = foot ? {
         stock: [{x0: 30.0, x1: 50.0, y0: -10.0, y1: 0.0, z0: -14.0, z1: 0.0}],
-        bolted: [BoltedFace.clamped("foot", frame, [{x: 40.0, y: -5.0}], 5.5, 14, "M5", null, false)],
+        bolted: [BoltedFace.clamped("foot", frame, [{x: 40.0, y: -5.0}], 5.5, 14, {size: "M5", drawn: false})],
         pinned: [machinekit.component.BoltedFace.PinnedFace("locate", frame,
-          [{x: 35.0, y: -5.0}], 4, 7, false, false, "H7")]
+          [{x: 35.0, y: -5.0}], 4, 7)]
       } : null;
-      final mount = machinekit.cover.WayCoverMount("TEST-COVER-MOUNT" + (foot ? "-FOOT" : ""), 50, 50, 14,
-        [{x: -20.0, y: 25.0, d: 8.0}], [{x0: 10.0, x1: 25.0, y0: 0.0, y1: 18.0}], 5, attachment);
+      final mount = machinekit.cover.WayCoverMount("TEST-COVER-MOUNT" + (foot ? "-FOOT" : ""), 50, 50, 14, {
+        bores: [{x: -20.0, y: 25.0, d: 8.0}],
+        cuts: [{x0: 10.0, x1: 25.0, y0: 0.0, y1: 18.0}],
+        below: 5,
+        attachment: attachment
+      });
       // Drilled down from the top face (z = 0) through the 14 mm stock: the face frame's +Z points into the material.
       final top = AssemblyFrames.fromRotationMatrix(0, 0, 0, [1.0, 0, 0, 0, -1, 0, 0, 0, -1]);
       mount.machine([{frame: top, x: 0.0, y: -30.0, diameter: 5.0, depth: 14.0, through: true, kind: Clearance({})}]);
@@ -164,11 +168,11 @@ class WayCoverTests {
         x: 1.0,
         y: 0.0,
         z: 0.0
-      }), 40, length + 30, 12, 30, CastIron)]),
+      }), 40, length + 30, 12, 30, {material: CastIron})]),
       AssemblyFrames.translation(0, 0, 0));
     builder.attach("wall", TestSlab("WALL", [-half, -24, 0], [half, 0, wallTop],
       [BoltedFace.drilledToSuit("cover", BoltedFace.frameOf({x: 0, y: 0, z: wallTop / 2}, {x: 0.0, y: -1.0, z: 0.0},
-      across), 2 * half, wallTop, 16, 24, CastIron)]),
+      across), 2 * half, wallTop, 16, 24, {material: CastIron})]),
       AssemblyFrames.translation(0, 0, 0), "bed");
     builder.attach("rail", LinearRail.metric("MGN12C", length),
       AxisBuilder.orient(0, 10, LinearRail.metric("MGN12C", length).spec.railHeight, [
@@ -184,7 +188,7 @@ class WayCoverTests {
       space + 20);
     builder.attach("carriage", TestSlab("CARRIAGE", [-half - 40, space, 13], [half + 40, space + 60, 200],
       [BoltedFace.drilledToSuit("cover", BoltedFace.frameOf({x: 0, y: space, z: 106.5}, {x: 0.0, y: 1.0, z: 0.0},
-      across), 2 * half + 80, 187, 12, 60, CastIron)]),
+      across), 2 * half + 80, 187, 12, 60, {material: CastIron})]),
       AssemblyFrames.translation(0, 0, 0), "block");
     final cover = WayCover.install(builder, {
       id: "box", row: rowId, fixedParent: "wall", movingParent: "carriage", leader: {

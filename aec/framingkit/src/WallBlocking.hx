@@ -15,6 +15,13 @@ struct BlockFixing {
   public final targets:Array<String>;
 }
 
+private typedef ClipMount = {
+  final x:Float;
+  final h:Float;
+  final side:Float;
+  final t:Float;
+}
+
 /** Internal C60 blocking with opposed angle clips. All positions are wall-local mm. */
 class WallBlocking {
   static inline final gauge = 1.5;
@@ -70,8 +77,8 @@ class WallBlocking {
         final block = MemberSchedule(CutMember(item, "C60S30x1.5", item.width, "blocking", height, false,
           a.panel, b.component.id), []);
         run.schedule.push(block);
-        attach(run, active, block, left, x, height, 1, t);
-        attach(run, active, block, right, end, height, -1, t);
+        attach(run, active, block, left, {x: x, h: height, side: 1, t: t});
+        attach(run, active, block, right, {x: end, h: height, side: -1, t: t});
         count++;
       }
       if (count == 0) throw Exception('No supported blocking bays at $height mm on #${w.id}');
@@ -85,7 +92,11 @@ class WallBlocking {
     return m.component.along + (m.flipped ? m.component.width - t / 2 : t / 2);
 
   static function attach(run:ResolvedWallFraming, studs:Array<MemberSchedule>, block:MemberSchedule,
-      support:MemberSchedule, x:Float, h:Float, side:Float, t:Float):Void {
+      support:MemberSchedule, mount:ClipMount):Void {
+    final x = mount.x;
+    final h = mount.h;
+    final side = mount.side;
+    final t = mount.t;
     final w = run.wall;
     final rule = w.fastening ?? bimkit.core.WallFastening.defaults;
     final m = support.member;

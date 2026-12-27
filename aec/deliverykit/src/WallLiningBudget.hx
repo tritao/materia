@@ -61,6 +61,21 @@ struct BoardOfferSpec {
       6.0, 23.0, 0.0, 1);
 }
 
+/** Options for `WallLiningConfig`. */
+typedef WallLiningConfigOptions = {
+  ?rates:LayerLabourRates,
+  ?materialRates:Map<String, LayerLabourRates>,
+  ?defaultBoard:BoardOfferSpec,
+  ?materialBoards:Map<String, BoardOfferSpec>,
+  ?materialProducts:Map<String, String>,
+  ?cutWastePercent:Float,
+  ?labourVatPercent:Float,
+  ?fallbackToAnyBoardOffer:Bool,
+  ?extraLossAllowancePercent:Float,
+  ?revision:String,
+  ?option:String
+}
+
 /** Configuration for `WallLiningBudget.compute`. */
 class WallLiningConfig {
   public final rates:LayerLabourRates;
@@ -68,19 +83,25 @@ class WallLiningConfig {
   public final defaultBoard:Null<BoardOfferSpec>;
   public final materialBoards:Map<String, BoardOfferSpec>;
   public final materialProducts:Map<String, String>;
+  public final cutWastePercent:Float;
+  public final labourVatPercent:Float;
+  public final fallbackToAnyBoardOffer:Bool;
+  public final extraLossAllowancePercent:Float;
+  public final revision:String;
+  public final option:String;
 
-  public function new(?rates:LayerLabourRates, ?materialRates:Map<String, LayerLabourRates>,
-      ?defaultBoard:BoardOfferSpec, ?materialBoards:Map<String, BoardOfferSpec>,
-      ?materialProducts:Map<String, String>, public final cutWastePercent:Float = 10.0,
-      public final labourVatPercent:Float = 23.0,
-      public final fallbackToAnyBoardOffer:Bool = true, public final extraLossAllowancePercent:Float = 0.0,
-      public final revision:String = "",
-      public final option:String = "wall-linings") {
-    this.rates = rates ?? LayerLabourRates();
-    this.materialRates = materialRates ?? Map();
-    this.defaultBoard = defaultBoard;
-    this.materialBoards = materialBoards ?? Map();
-    this.materialProducts = materialProducts ?? Map();
+  public function new(?options:WallLiningConfigOptions) {
+    rates = options?.rates ?? LayerLabourRates();
+    materialRates = options?.materialRates ?? Map();
+    defaultBoard = options?.defaultBoard;
+    materialBoards = options?.materialBoards ?? Map();
+    materialProducts = options?.materialProducts ?? Map();
+    cutWastePercent = options?.cutWastePercent ?? 10.0;
+    labourVatPercent = options?.labourVatPercent ?? 23.0;
+    fallbackToAnyBoardOffer = options?.fallbackToAnyBoardOffer ?? true;
+    extraLossAllowancePercent = options?.extraLossAllowancePercent ?? 0.0;
+    revision = options?.revision ?? "";
+    option = options?.option ?? "wall-linings";
   }
 
   public function ratesFor(material:String):LayerLabourRates {

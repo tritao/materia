@@ -21,11 +21,11 @@ class ArmGripperTool implements ArmTool {
       expectedPartWidth,
       fingerLength,
       openingTravel,
-      supportStep,
-      null,
-      null,
-      fingerPadContactTimeConstantSec,
-      fingerPadContactDampingRatio);
+      {
+        supportStep: supportStep,
+        contactTimeConstantSec: fingerPadContactTimeConstantSec,
+        contactDampingRatio: fingerPadContactDampingRatio
+      });
   }
 
   public function expose(arm:MachineAssembly):Void {

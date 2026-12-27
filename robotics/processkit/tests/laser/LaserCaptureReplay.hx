@@ -66,8 +66,12 @@ class LaserCaptureReplay {
     final normal = reqFloats(cal, "normal");
     final axis = reqFloats(cal, "axis");
     final calibration = LaserCalibration(reqNumber(cal, "width").toInt(), reqNumber(cal, "height").toInt(),
-      reqNumber(cal, "fovY"), reqNumber(cal, "nearMeters"), reqNumber(cal, "farMeters"), point(normal),
-      reqNumber(cal, "offset"), point(axis), reqNumber(cal, "maxSurfaceStepMeters"));
+      reqNumber(cal, "fovY"), reqNumber(cal, "nearMeters"), reqNumber(cal, "farMeters"), {
+        normal: point(normal),
+        offsetMeters: reqNumber(cal, "offset"),
+        axis: point(axis),
+        maxSurfaceStepMeters: reqNumber(cal, "maxSurfaceStepMeters")
+      });
     final sequence = reqNumber(data, "sequence").toInt();
     final captureTime = reqNumber(data, "captureTime");
     final deliveryTime = reqNumber(data, "deliveryTime");

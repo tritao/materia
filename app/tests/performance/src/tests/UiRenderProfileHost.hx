@@ -20,7 +20,6 @@ import std.json.Json;
 
 /** Optional real GPU submission for the otherwise headless editor scenarios. */
 class UiRenderProfileHost implements std.Disposable {
-  final frameInfo:FrameInfo;
   final frames:Array<String> = [];
   var rendered = false;
   var started = 0.0;
@@ -30,9 +29,8 @@ class UiRenderProfileHost implements std.Disposable {
   var completed = false;
   var failure:Null<Exception> = null;
 
-  function new(final runtime:Runtime, final surface:Surface, final renderer:Renderer, width:Int, height:Int,
-      framebufferWidth:Int, framebufferHeight:Int, pixelScale:Float) {
-    frameInfo = FrameInfo(width, height, framebufferWidth, framebufferHeight, pixelScale);
+  function new(final runtime:Runtime, final surface:Surface, final renderer:Renderer,
+      final frameInfo:FrameInfo) {
     NativeKit.nk_surface_set_frame_mode_checked(surface.nativeHandle(), SurfaceFrameMode.OnDemand);
     surface.onFrame(onFrame);
   }
@@ -70,8 +68,8 @@ class UiRenderProfileHost implements std.Disposable {
         throw "GPU profiling requires the full-sized framebuffer";
       }
       renderer = Renderer.create();
-      return UiRenderProfileHost(runtime, surface, renderer, width, height,
-        size.out_width, size.out_height, scale.out_scale);
+      return UiRenderProfileHost(runtime, surface, renderer,
+        FrameInfo(width, height, size.out_width, size.out_height, scale.out_scale));
     } catch (error:Exception) {
       renderer?.dispose();
       runtime.dispose();

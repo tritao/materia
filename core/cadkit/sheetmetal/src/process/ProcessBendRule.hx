@@ -39,14 +39,16 @@ class ProcessBendRule {
   }
   public static function fromRecord(record:ProcessRuleRecord):ProcessBendRule {
     return ProcessBendRule(ProcessTooling.fromRecord(record.tooling),
-      CalibrationTable([for (entry in record.calibration) CalibrationEntry(entry.lot,
-      entry.thickness,
-      entry.punchId,
-      entry.dieId,
-      entry.firstAngle,
-      entry.lastAngle,
-      entry.depthOffset,
-      entry.innerRadius)]),
+      CalibrationTable([for (entry in record.calibration) CalibrationEntry({
+        lot: entry.lot,
+        thickness: entry.thickness,
+        punchId: entry.punchId,
+        dieId: entry.dieId,
+        firstAngle: entry.firstAngle,
+        lastAngle: entry.lastAngle,
+        depthOffset: entry.depthOffset,
+        innerRadius: entry.innerRadius
+      })]),
       record.lot);
   }
 }

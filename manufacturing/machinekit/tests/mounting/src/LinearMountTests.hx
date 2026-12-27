@@ -32,16 +32,20 @@ class LinearMountTests {
     final steel = {x: -20.0, y: -220.0, z: 0.0, width: 40.0, depth: 440.0, height: 20.0};
     final result = MountHoleDerivation.derive(steel,
       C45Bright,
-      rail,
-      "rail",
-      std.crypto.Sha256.digest(std.bytes.Bytes.ofString("fixture")).toHex(),
-      pose,
-      rail.mountingConnectors().map(c -> c.name),
-      rail.mountingThread(),
-      rail.mountingHole().diameter,
-      rail.mountingHole().reference,
-      [TransferAfterCasting],
-      allocation());
+      {
+        component: rail,
+        path: "rail",
+        fingerprint: std.crypto.Sha256.digest(std.bytes.Bytes.ofString("fixture")).toHex(),
+        placement: pose,
+        connectors: rail.mountingConnectors().map(c -> c.name)
+      },
+      {
+        thread: rail.mountingThread(),
+        clearanceDiameter: rail.mountingHole().diameter,
+        clearanceReference: rail.mountingHole().reference,
+        permitted: [TransferAfterCasting],
+        allocation: allocation()
+      });
     check(result.holes.length == rail.mountingConnectors().length, "rail holes follow actual connectors");
     for (i in 0...result.holes.length) {
       final h = result.holes[i];
@@ -62,45 +66,57 @@ class LinearMountTests {
     final rackSteel = {x: -25.0, y: -270.0, z: 0.0, width: 50.0, depth: 540.0, height: 20.0};
     final holes = MountHoleDerivation.derive(rackSteel,
       C45Bright,
-      rack,
-      "rack",
-      std.crypto.Sha256.digest(std.bytes.Bytes.ofString("supplier")).toHex(),
-      rackPose,
-      rack.mountingConnectors().map(c -> c.name),
-      rack.mountingThread(),
-      rack.mountingHole().diameter,
-      rack.mountingHole().reference,
-      [TransferAfterCasting],
-      allocation());
+      {
+        component: rack,
+        path: "rack",
+        fingerprint: std.crypto.Sha256.digest(std.bytes.Bytes.ofString("supplier")).toHex(),
+        placement: rackPose,
+        connectors: rack.mountingConnectors().map(c -> c.name)
+      },
+      {
+        thread: rack.mountingThread(),
+        clearanceDiameter: rack.mountingHole().diameter,
+        clearanceReference: rack.mountingHole().reference,
+        permitted: [TransferAfterCasting],
+        allocation: allocation()
+      });
     check(holes.holes.length == 4, "catalogue rack supplies four holes, not assumed 100 mm pitch");
     check(Math.abs(holes.holes[1].frame.y - holes.holes[0].frame.y - 125) < 1e-8, "supplier rack pitch retained");
     rejected(() -> {
       MountHoleDerivation.derive(steel,
         C45Bright,
-        rail,
-        "rail",
-        std.crypto.Sha256.digest(std.bytes.Bytes.ofString("fixture")).toHex(),
-        F.identity(),
-        ["mount1"],
-        rail.mountingThread(),
-        7,
-        "fixture",
-        [TransferAfterCasting],
-        allocation());
+        {
+          component: rail,
+          path: "rail",
+          fingerprint: std.crypto.Sha256.digest(std.bytes.Bytes.ofString("fixture")).toHex(),
+          placement: F.identity(),
+          connectors: ["mount1"]
+        },
+        {
+          thread: rail.mountingThread(),
+          clearanceDiameter: 7,
+          clearanceReference: "fixture",
+          permitted: [TransferAfterCasting],
+          allocation: allocation()
+        });
     }, "wrong normal fails");
     rejected(() -> {
       MountHoleDerivation.derive(steel,
         C45Bright,
-        rail,
-        "rail",
-        std.crypto.Sha256.digest(std.bytes.Bytes.ofString("fixture")).toHex(),
-        pose,
-        ["mount1", "mount1"],
-        rail.mountingThread(),
-        7,
-        "fixture",
-        [TransferAfterCasting],
-        allocation());
+        {
+          component: rail,
+          path: "rail",
+          fingerprint: std.crypto.Sha256.digest(std.bytes.Bytes.ofString("fixture")).toHex(),
+          placement: pose,
+          connectors: ["mount1", "mount1"]
+        },
+        {
+          thread: rail.mountingThread(),
+          clearanceDiameter: 7,
+          clearanceReference: "fixture",
+          permitted: [TransferAfterCasting],
+          allocation: allocation()
+        });
     }, "duplicate connector fails");
     for (pair in [
       {element: machinekit.structural.MountedElement.of(rail), holes: result},
@@ -181,8 +197,7 @@ class LinearMountTests {
       20,
       name,
       [],
-      null,
-      material);
+      {material: material});
     assembly.addComponent("pad", plate("welded pad", "steel"));
     assembly.addComponent("receiver", plate("receiver", "steel C45"));
     assembly.addComponent("layer", plate("replication fixture", "plastic"));
@@ -191,11 +206,7 @@ class LinearMountTests {
     assembly.addComponent("lock", machinekit.standard.SocketHeadCapScrew.metric("M6", 20, Steel88));
     final datum = machinekit.structural.LinearMountDatum(RelievedWeldedPad("pad", "fixture thermal relief"),
       F.identity(),
-      "receiver",
-      "receiver",
-      "layer",
-      ["push"],
-      ["lock"],
+      {sideBar: "receiver", receiver: "receiver", layer: "layer", pushes: ["push"], locks: ["lock"]},
       inputs);
     datum.validateMembers(assembly);
     check(datum.hostMember() == "pad", "welded host retains its separate identity");
@@ -207,57 +218,45 @@ class LinearMountTests {
     rejected(() -> {
       machinekit.structural.LinearMountDatum(RetainedInsert("pad", "fixture"),
         F.identity(),
-        "receiver",
-        "receiver",
-        "layer",
-        ["push"],
-        ["lock"],
+        {sideBar: "receiver", receiver: "receiver", layer: "layer", pushes: ["push"], locks: ["lock"]},
         inputs).validateMembers(assembly);
     }, "welded steel cannot masquerade as a cast insert");
     rejected(() -> {
       machinekit.structural.LinearMountDatum(RelievedWeldedPad("pad", "fixture"),
         F.identity(),
-        "layer",
-        "receiver",
-        "layer",
-        ["push"],
-        ["lock"],
+        {sideBar: "layer", receiver: "receiver", layer: "layer", pushes: ["push"], locks: ["lock"]},
         inputs).validateMembers(assembly);
     }, "compound cannot receive lateral clamp loads");
     rejected(() -> {
       machinekit.structural.LinearMountDatum(RelievedWeldedPad("pad", "fixture"),
         F.identity(),
-        "receiver",
-        "receiver",
-        "layer",
-        [],
-        ["lock"],
+        {sideBar: "receiver", receiver: "receiver", layer: "layer", pushes: [], locks: ["lock"]},
         inputs);
     }, "missing side adjustment fails");
     rejected(() -> {
       machinekit.structural.LinearMountDatum(RelievedWeldedPad("pad", "fixture"),
         F.identity(),
-        "receiver",
-        "receiver",
-        "layer",
-        ["missing"],
-        ["lock"],
+        {sideBar: "receiver", receiver: "receiver", layer: "layer", pushes: ["missing"], locks: ["lock"]},
         inputs).validateMembers(assembly);
     }, "missing support hardware fails");
     final values = machinekit.structural.CastInsert.boxValues(40, 440, 20).setToken("role",
       materia.casting.InsertSpec.InsertRole.GenericMount);
     final source = machinekit.structural.CastInsert(values);
     final castSeat = machinekit.structural.InsertMountPattern.derive(source,
-      rail,
-      "rail",
-      std.crypto.Sha256.digest(std.bytes.Bytes.ofString("fixture")).toHex(),
-      pose,
-      rail.mountingConnectors().map(c -> c.name),
-      rail.mountingThread(),
-      7,
-      "fixture",
-      [TransferAfterCasting],
-      allocation());
+      {
+        component: rail,
+        path: "rail",
+        fingerprint: std.crypto.Sha256.digest(std.bytes.Bytes.ofString("fixture")).toHex(),
+        placement: pose,
+        connectors: rail.mountingConnectors().map(c -> c.name)
+      },
+      {
+        thread: rail.mountingThread(),
+        clearanceDiameter: 7,
+        clearanceReference: "fixture",
+        permitted: [TransferAfterCasting],
+        allocation: allocation()
+      });
     check(castSeat.insertSpec().holes.length == result.holes.length, "cast adapter uses identical shared derivation");
     check(source.insertSpec().holes.length == 0, "derivation leaves the source insert unchanged");
     rejected(() -> {
@@ -269,31 +268,39 @@ class LinearMountTests {
     rejected(() -> {
       MountHoleDerivation.derive(steel,
         C45Bright,
-        rail,
-        "rail",
-        "not-a-fingerprint",
-        pose,
-        ["mount1"],
-        rail.mountingThread(),
-        7,
-        "fixture",
-        [TransferAfterCasting],
-        allocation());
+        {
+          component: rail,
+          path: "rail",
+          fingerprint: "not-a-fingerprint",
+          placement: pose,
+          connectors: ["mount1"]
+        },
+        {
+          thread: rail.mountingThread(),
+          clearanceDiameter: 7,
+          clearanceReference: "fixture",
+          permitted: [TransferAfterCasting],
+          allocation: allocation()
+        });
     }, "invalid lineage fingerprint fails on welded route too");
     final badSteel = {x: -20.0, y: -220.0, z: 0.0, width: 40.0, depth: Math.NaN, height: 20.0};
     rejected(() -> {
       MountHoleDerivation.derive(badSteel,
         C45Bright,
-        rail,
-        "rail",
-        std.crypto.Sha256.digest(std.bytes.Bytes.ofString("fixture")).toHex(),
-        pose,
-        ["mount1"],
-        rail.mountingThread(),
-        7,
-        "fixture",
-        [TransferAfterCasting],
-        allocation());
+        {
+          component: rail,
+          path: "rail",
+          fingerprint: std.crypto.Sha256.digest(std.bytes.Bytes.ofString("fixture")).toHex(),
+          placement: pose,
+          connectors: ["mount1"]
+        },
+        {
+          thread: rail.mountingThread(),
+          clearanceDiameter: 7,
+          clearanceReference: "fixture",
+          permitted: [TransferAfterCasting],
+          allocation: allocation()
+        });
     }, "nonfinite receiver geometry fails");
     final sharedReceiver = machinekit.structural.LinearMountSteel.receiver(40, 440, 20, result);
     check(sharedReceiver.mountingRequirements().length == rail.mountingConnectors().length,
@@ -304,26 +311,30 @@ class LinearMountTests {
     assembly.addComponent("washer", machinekit.standard.FlatWasher.metric("M6"));
     final ownedDatum = machinekit.structural.LinearMountDatum(RelievedWeldedPad("pad", "fixture relief"),
       F.identity(),
-      "receiver",
-      "receiver",
-      "layer",
-      ["push"],
-      ["lock"],
-      inputs,
-      ["washer", "receiver"]);
+      {
+        sideBar: "receiver",
+        receiver: "receiver",
+        layer: "layer",
+        pushes: ["push"],
+        locks: ["lock"],
+        otherMembers: ["washer", "receiver"]
+      },
+      inputs);
     check(Math.abs(ownedDatum.addedMassKg(assembly)
       - datum.addedMassKg(assembly) - machinekit.standard.FlatWasher.metric("M6").massProperties().mass) < 1e-12,
       "other hardware included once, overlapping receiver not duplicated");
     rejected(() -> {
       machinekit.structural.LinearMountDatum(RelievedWeldedPad("pad", "fixture"),
         F.identity(),
-        "receiver",
-        "receiver",
-        "layer",
-        ["push"],
-        ["lock"],
-        inputs,
-        ["pad"]).validateMembers(assembly);
+        {
+          sideBar: "receiver",
+          receiver: "receiver",
+          layer: "layer",
+          pushes: ["push"],
+          locks: ["lock"],
+          otherMembers: ["pad"]
+        },
+        inputs).validateMembers(assembly);
     }, "shared host cannot become added mount mass");
     final axial = machinekit.structural.LinearMountCompliance.axialMPerN(4, 900, 4e9);
     check(Math.abs(axial - 1.111111111111111e-9) < 1e-20, "layer axial flexibility uses SI units");

@@ -1,6 +1,14 @@
 package bimkit.core;
 
+/** Optional core thickness, opening liner, and cavity fill for `Assembly`. */
+typedef AssemblyCore = {
+  ?coreThickness:Float,
+  ?openingLiner:Layer,
+  ?cavity:Layer
+}
+
 class Assembly {
+  public final coreThickness:Float;
   public final interiorFinish:Float;
   public final exteriorFinish:Float;
   /** Infill occupies the core and adds no overall thickness. */
@@ -36,15 +44,18 @@ class Assembly {
     if (inside.length == 0 || outside.length == 0)
       return Err('Assembly #$id needs an interior and an exterior face');
     if (total > 2147483647) return Err('Assembly #$id exceeds thickness range');
-    return Ok(Assembly(id, label, total, [core].concat(inside).concat(outside), contribution, core.thickness, liner,
-      fill));
+    return Ok(Assembly(id, label, total, [core].concat(inside).concat(outside), contribution, {
+      coreThickness: core.thickness,
+      openingLiner: liner,
+      cavity: fill
+    }));
   }
 
   public function new(public final id:String, public final label:String, public final thickness:Float,
-      public final layers:Array<Layer>, public final wallContribution:String = "",
-      public final coreThickness:Float = 0, ?openingLiner:Layer, ?cavity:Layer) {
-    this.cavity = cavity;
-    this.openingLiner = openingLiner;
+      public final layers:Array<Layer>, public final wallContribution:String = "", ?core:AssemblyCore) {
+    coreThickness = core?.coreThickness ?? 0.0;
+    this.cavity = core?.cavity;
+    this.openingLiner = core?.openingLiner;
     var interior = 0.0;
     var exterior = 0.0;
     for (layer in layers) {

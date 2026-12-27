@@ -132,7 +132,13 @@ class FaceAttributeCodec {
         default:
           return Err("Damaged face attribute bytes");
       };
-      final spec = ThreadSpec(designation, majorDiameter, pitch, starts, hand, internal, toleranceClass, profile);
+      final spec = ThreadSpec(designation, majorDiameter, pitch, {
+        starts: starts,
+        hand: hand,
+        internal: internal,
+        toleranceClass: toleranceClass,
+        profile: profile
+      });
       final start = input.tryReadDouble();
       final direction = input.tryReadInt32();
       final hasLength = tryFlag(input);
@@ -185,7 +191,12 @@ class FaceAttributeCodec {
           final channel = tryReadText(input, bytes);
           final round = tryFlag(input);
           if (channel == null || round == null) return Err("Damaged face attribute bytes");
-          Display(DisplaySpec(width, height, offsetX, offsetY, source, profileName, bindings, channel, round));
+          Display(DisplaySpec(width, height, source, profileName, bindings, {
+            offsetX: offsetX,
+            offsetY: offsetY,
+            channel: channel,
+            round: round
+          }));
         default:
           return Err("Damaged face attribute bytes");
       };

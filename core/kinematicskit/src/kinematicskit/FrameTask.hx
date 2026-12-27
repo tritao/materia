@@ -4,6 +4,14 @@ import spatialkit.Transform3;
 import std.units.Angle;
 import std.units.Length;
 
+/** Optional axis mask, orientation mode, label, and extra frame offset for a `FrameTask`. */
+typedef FrameTaskOptions = {
+  ?positionAxes:Int,
+  ?orientation:FrameOrientation,
+  ?name:String,
+  ?extraOffset:Transform3
+}
+
 /**
  * Moves a point frame rigidly attached to a body (`body · offset`) to a
  * world target.
@@ -56,15 +64,18 @@ class FrameTask implements KinematicTask {
   var lastPositionError = 0.0;
   var lastOrientationError = 0.0;
 
+  public final positionAxes:Int;
+
   public function new(model:KinematicModel,
       public final body:Int,
       offset:Null<Transform3>,
       target:Transform3,
       public var positionTolerance:Float,
       public var orientationTolerance:Float,
-      public final positionAxes:Int = 7,
-      ?orientation:FrameOrientation,
-      ?name:String) {
+      ?options:FrameTaskOptions) {
+    positionAxes = options?.positionAxes ?? ALL_AXES;
+    final orientation = options?.orientation;
+    final name = options?.name;
     if (model == null || body < 0 || body >= model.bodyCount()) throw "Frame task requires a body of the model";
     if (positionAxes < 0 || positionAxes > ALL_AXES) throw "Frame task position axes must be a mask of AXIS_X/Y/Z";
     if (!(positionTolerance > 0.0) || !(orientationTolerance > 0.0)) throw "Frame task tolerances must be positive";
@@ -91,18 +102,14 @@ class FrameTask implements KinematicTask {
       target:Transform3,
       positionTolerance:Length,
       orientationTolerance:Angle,
-      positionAxes:Int = 7,
-      ?orientation:FrameOrientation,
-      ?name:String):FrameTask {
+      ?options:FrameTaskOptions):FrameTask {
     return FrameTask(model,
       body,
       offset,
       target,
       positionTolerance.toM(),
       orientationTolerance.toRad(),
-      positionAxes,
-      orientation,
-      name);
+      options);
   }
 
   /** Creates a frame task on model frame `frame` using typed `Length` and `Angle` tolerances. */
@@ -111,30 +118,25 @@ class FrameTask implements KinematicTask {
       target:Transform3,
       positionTolerance:Length,
       orientationTolerance:Angle,
-      ?extraOffset:Transform3,
-      positionAxes:Int = 7,
-      ?orientation:FrameOrientation):FrameTask {
+      ?options:FrameTaskOptions):FrameTask {
     return atFrame(model,
       frame,
       target,
       positionTolerance.toM(),
       orientationTolerance.toRad(),
-      extraOffset,
-      positionAxes,
-      orientation);
+      options);
   }
 
-  /** A task on a model frame, optionally shifted further by `extraOffset` (e.g. a tool centre point). */
+  /** A task on a model frame, optionally shifted further by `options.extraOffset` (e.g. a tool centre point). */
   public static function atFrame(model:KinematicModel,
       frame:Int,
       target:Transform3,
       positionTolerance:Float,
       orientationTolerance:Float,
-      ?extraOffset:Transform3,
-      positionAxes:Int = 7,
-      ?orientation:FrameOrientation):FrameTask {
+      ?options:FrameTaskOptions):FrameTask {
     if (frame < 0 || frame >= model.frameCount()) throw "Frame task requires a frame of the model";
     var offset = model.frameTransform(frame);
+    final extraOffset = options?.extraOffset;
     if (extraOffset != null) offset = offset.compose(extraOffset);
     return FrameTask(model,
       model.frameBody[frame],
@@ -142,9 +144,11 @@ class FrameTask implements KinematicTask {
       target,
       positionTolerance,
       orientationTolerance,
-      positionAxes,
-      orientation,
-      model.frameIds[frame]);
+      {
+        positionAxes: options?.positionAxes,
+        orientation: options?.orientation,
+        name: options?.name ?? model.frameIds[frame]
+      });
   }
 
   /**
@@ -262,16 +266,7 @@ class FrameTask implements KinematicTask {
     }
     switch orientation {
       case Full:
-        Rotations.logOfProduct(targetFlat[3],
-          targetFlat[4],
-          targetFlat[5],
-          targetFlat[6],
-          -scratch[3],
-          -scratch[4],
-          -scratch[5],
-          scratch[6],
-          scratch,
-          10);
+        Rotations.logOfProduct(targetFlat, 3, scratch, 3, scratch, 10, true);
         final wx = scratch[10];
         final wy = scratch[11];
         final wz = scratch[12];

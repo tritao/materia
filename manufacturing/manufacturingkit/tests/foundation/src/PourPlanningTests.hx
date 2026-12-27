@@ -85,17 +85,18 @@ class PourPlanningTests {
     cores: l.cores
   };
   static function cube(rate:Null<Float>, ?extra:Array<Float>):FillReport return FillAnalysis.analyze("cast",
-    "source",
-    "fill-spec",
     [{x: 0.0, y: 0, z: 0, width: 100.0, depth: 100.0, height: 100.0}],
     [],
-    [],
     100,
-    2000,
-    9.80665,
-    rate,
-    null,
-    extra);
+    {
+      sourceFingerprint: "source",
+      processFingerprint: "fill-spec",
+      densityKgM3: 2000,
+      gravityMps2: 9.80665,
+      pourRateMm3PerSecond: rate,
+      maximumAirEscapeWidthMm: null,
+      extraLevels: extra
+    });
   static function schedule(report:PourAssessment):PourSchedule {
     final result = report.schedule;
     if (result == null) throw "Expected a computed pour schedule";
@@ -167,38 +168,40 @@ class PourPlanningTests {
       && unsupported.validation.count(v -> v.status == ToolingCheckStatus.Unsupported) == 1,
       "non-box level inversion is never approximated by a line");
     final stepped = FillAnalysis.analyze("cast",
-      "source",
-      "fill-spec",
       [
         {x: 0.0, y: 0, z: 0, width: 10.0, depth: 10.0, height: 5.0},
         {x: 0.0, y: 0, z: 5, width: 20.0, depth: 10.0, height: 5.0}
       ],
       [],
-      [],
       10,
-      2000,
-      9.80665,
-      1000,
-      null);
+      {
+        sourceFingerprint: "source",
+        processFingerprint: "fill-spec",
+        densityKgM3: 2000,
+        gravityMps2: 9.80665,
+        pourRateMm3PerSecond: 1000,
+        maximumAirEscapeWidthMm: null
+      });
     final small = mixer(0.0012, 0.01, 0.01);
     final stepPlan = schedule(PourPlanning.analyze("cast", stepped, recipe, small));
     near(stepPlan.batches[0].upperHeightMm, 5.5, "batch level inversion spans a real section-area event");
     near(stepPlan.batches[1].upperHeightMm, 8.5, "subsequent batch follows the larger area");
     final trapped = FillAnalysis.analyze("cast",
-      "source",
-      "fill-spec",
       [
         {x: 0.0, y: 0, z: 0, width: 2.0, depth: 2.0, height: 10.0},
         {x: 2.0, y: 0, z: 0, width: 2.0, depth: 2.0, height: 2.0},
         {x: 4.0, y: 0, z: 0, width: 4.0, depth: 2.0, height: 6.0}
       ],
       [{id: "ceiling", box: {x: 4.0, y: 0, z: 6, width: 4.0, depth: 2.0, height: 4.0}}],
-      [],
       10,
-      2400,
-      9.80665,
-      2,
-      null);
+      {
+        sourceFingerprint: "source",
+        processFingerprint: "fill-spec",
+        densityKgM3: 2400,
+        gravityMps2: 9.80665,
+        pourRateMm3PerSecond: 2,
+        maximumAirEscapeWidthMm: null
+      });
     final trapMixer = mixer(0.00004, 0.1, 0.1);
     final trapPlan = PourPlanning.analyze("cast", trapped, recipe, trapMixer);
     near(trapPlan.totalMixMassKg, 64 * 2400 / 1e9, "weighed quantities exclude the sealed air volume");

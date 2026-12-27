@@ -53,7 +53,13 @@ class FloorPlanOverlays {
         final elevation = Math.round(s.a.z + site.frame.datum);
         if (editing && !labelled.exists(elevation) && Math.abs(x - u) + Math.abs(y - v) > 85) {
           labelled.set(elevation, true);
-          surface.label(canvas, fonts, (elevation / 1000) + " m", (x + u) / 2, (y + v) / 2 - 9, 90, ink, 11);
+          surface.label(canvas, fonts, (elevation / 1000) + " m", {
+            cx: (x + u) / 2,
+            cy: (y + v) / 2 - 9,
+            max: 90,
+            color: ink,
+            size: 11
+          });
         }
       }
       canvas.strokeTransient(path.build(), ink, editing ? 1.4 : 1);
@@ -124,8 +130,13 @@ class FloorPlanOverlays {
           final a = e.b.x - e.a.x;
           final b = e.b.y - e.a.y;
           surface.label(canvas, fonts,
-            '${i+1}' + (wide ? " · " + Math.fround(Math.sqrt(a * a + b * b)) / 1000 + " m" : ""),
-            x, y, w, border, 11);
+            '${i+1}' + (wide ? " · " + Math.fround(Math.sqrt(a * a + b * b)) / 1000 + " m" : ""), {
+              cx: x,
+              cy: y,
+              max: w,
+              color: border,
+              size: 11
+            });
         }
       }
     }
@@ -155,8 +166,13 @@ class FloorPlanOverlays {
           continue;
         }
         canvas.fillRoundedRect(Rect(x - 49, y + 8, 98, 17), 4, t.surfaceRaised);
-        surface.label(canvas, fonts, p.label + " · " + p.elevation / 1000 + " m", x, y + 16, 96,
-          active ? t.accent : t.textPrimary, 11);
+        surface.label(canvas, fonts, p.label + " · " + p.elevation / 1000 + " m", {
+          cx: x,
+          cy: y + 16,
+          max: 96,
+          color: active ? t.accent : t.textPrimary,
+          size: 11
+        });
       }
     }
   }
@@ -225,8 +241,13 @@ class FloorPlanOverlays {
         canvas.fillRoundedRect(Rect(x - 6, y - 6, 12, 12), 6, t.surfaceRaised);
         if (flow.outlets.length + flow.lows.length <= 20) {
           canvas.fillRoundedRect(Rect(x - 54, y - 30, 108, 18), 4, t.surfaceRaised);
-          surface.label(canvas, fonts, (node.outlet ? "Out " : "Low ") + node.areaM2.roundTo(1) + " m²", x,
-            y - 21, 106, ink, 11);
+          surface.label(canvas, fonts, (node.outlet ? "Out " : "Low ") + node.areaM2.roundTo(1) + " m²", {
+            cx: x,
+            cy: y - 21,
+            max: 106,
+            color: ink,
+            size: 11
+          });
         }
       }
     }
@@ -314,7 +335,13 @@ class FloorPlanOverlays {
           final u = Math.max(75, Math.min(width - 75, x));
           final v = y < 38 ? y + 22 : y - 22;
           canvas.fillRoundedRect(Rect(u - 74, v - 10, 148, 20), 4, t.surfaceRaised);
-          surface.label(canvas, fonts, p.label + " · " + archkit.SurveyCheck.difference(d), u, v, 144, color, 12);
+          surface.label(canvas, fonts, p.label + " · " + archkit.SurveyCheck.difference(d), {
+            cx: u,
+            cy: v,
+            max: 144,
+            color: color,
+            size: 12
+          });
         }
       }
     }
@@ -560,6 +587,6 @@ class FloorPlanOverlays {
   public function badge(x:Float, y:Float):Void {
     canvas.fillRoundedRect(Rect(x - 9, y - 9, 18, 18), 9, t.surfaceRaised);
     canvas.fillRoundedRect(Rect(x - 7, y - 7, 14, 14), 7, t.warning);
-    surface.label(canvas, fonts, "!", x, y, 14, t.textPrimary, 12);
+    surface.label(canvas, fonts, "!", {cx: x, cy: y, max: 14, color: t.textPrimary, size: 12});
   }
 }

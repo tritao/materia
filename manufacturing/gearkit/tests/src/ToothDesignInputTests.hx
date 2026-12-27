@@ -48,17 +48,45 @@ class ToothDesignInputTests {
     check(d4.kappa > 1.2, "D4 kappa is above the swept range");
     for (d in [d1, d2, d3, d4]) check(d.cam == "cosine", "all test designs use the cosine cam");
 
-    rejects(() -> StrainWaveInput("x", "involute", 0.3, 200, 201, 1, "cosine", 0.35), "two more teeth");
-    rejects(() -> StrainWaveInput("x", "involute", 0.3, 200, 202, 0, "cosine", 0.35), "kappa");
-    rejects(() -> StrainWaveInput("x", "involute", 0.3, 200, 202, Math.NaN, "cosine", 0.35), "kappa");
-    rejects(() -> StrainWaveInput("x", "involute", 0, 200, 202, 1, "cosine", 0.35), "module");
-    rejects(() -> StrainWaveInput("x", "involute", 0.3, 10, 12, 1, "cosine", 0.35), "twenty teeth");
-    rejects(() -> StrainWavePair(StrainWaveInput("x", "involute", 0.3, 200, 202, 1, "triangle", 0.35)),
-      "unknown cam");
-    rejects(() -> StrainWaveInput("x", "spiral", 0.3, 200, 202, 1, "cosine", 0.35), "tooth form");
-    rejects(() -> StrainWaveInput("x", "involute", 0.3, 200, 202, 1, "cosine"), "pressure angle");
-    rejects(() -> StrainWaveInput("x", "involute", 0.3, 200, 202, 1, "cosine", Math.PI / 2), "pressure angle");
-    rejects(() -> StrainWaveInput("x", "double-circular-arc", 0.5, 100, 102, 1, "cosine", 0.35), "own flank");
+    rejects(() -> StrainWaveInput({
+      name: "x", form: "involute", module: 0.3, flexTeeth: 200, circularTeeth: 201, kappa: 1, cam: "cosine",
+      pressureAngle: 0.35
+    }), "two more teeth");
+    rejects(() -> StrainWaveInput({
+      name: "x", form: "involute", module: 0.3, flexTeeth: 200, circularTeeth: 202, kappa: 0, cam: "cosine",
+      pressureAngle: 0.35
+    }), "kappa");
+    rejects(() -> StrainWaveInput({
+      name: "x", form: "involute", module: 0.3, flexTeeth: 200, circularTeeth: 202, kappa: Math.NaN, cam: "cosine",
+      pressureAngle: 0.35
+    }), "kappa");
+    rejects(() -> StrainWaveInput({
+      name: "x", form: "involute", module: 0, flexTeeth: 200, circularTeeth: 202, kappa: 1, cam: "cosine",
+      pressureAngle: 0.35
+    }), "module");
+    rejects(() -> StrainWaveInput({
+      name: "x", form: "involute", module: 0.3, flexTeeth: 10, circularTeeth: 12, kappa: 1, cam: "cosine",
+      pressureAngle: 0.35
+    }), "twenty teeth");
+    rejects(() -> StrainWavePair(StrainWaveInput({
+      name: "x", form: "involute", module: 0.3, flexTeeth: 200, circularTeeth: 202, kappa: 1, cam: "triangle",
+      pressureAngle: 0.35
+    })), "unknown cam");
+    rejects(() -> StrainWaveInput({
+      name: "x", form: "spiral", module: 0.3, flexTeeth: 200, circularTeeth: 202, kappa: 1, cam: "cosine",
+      pressureAngle: 0.35
+    }), "tooth form");
+    rejects(() -> StrainWaveInput({
+      name: "x", form: "involute", module: 0.3, flexTeeth: 200, circularTeeth: 202, kappa: 1, cam: "cosine"
+    }), "pressure angle");
+    rejects(() -> StrainWaveInput({
+      name: "x", form: "involute", module: 0.3, flexTeeth: 200, circularTeeth: 202, kappa: 1, cam: "cosine",
+      pressureAngle: Math.PI / 2
+    }), "pressure angle");
+    rejects(() -> StrainWaveInput({
+      name: "x", form: "double-circular-arc", module: 0.5, flexTeeth: 100, circularTeeth: 102, kappa: 1, cam: "cosine",
+      pressureAngle: 0.35
+    }), "own flank");
     println('ToothDesignInputTests: $assertions assertions passed');
   }
 }

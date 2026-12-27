@@ -80,12 +80,22 @@ class BendingSupportChecks {
         throw "A model-derived bend seed must match the complete mounted TCP pose";
       }
     }
-    final retained = BendingHandlingReach.solveFixed(arm, wound, original, Transform3.identity(), [], [], null);
+    final retained = BendingHandlingReach.solveFixed(arm, wound, original, {
+      rootFromPress: Transform3.identity(),
+      press: [],
+      stock: []
+    });
     for (index in 0...wound.length) {
       if (Math.abs(retained[index] - wound[index]) > 1e-8)
         throw "Ordinary carried handling must retain an already conditioned reference winding";
     }
-    final unwound = BendingHandlingReach.solveFixed(arm, wound, original, Transform3.identity(), [], [], null, true);
+    final unwound = BendingHandlingReach.solveFixed(arm, wound, original, {
+      rootFromPress: Transform3.identity(),
+      press: [],
+      stock: []
+    }, {
+      preferUnwound: true
+    });
     final unwoundPose = arm.tcpPose(unwound);
     var originalTurns = 0.0;
     var selectedTurns = 0.0;

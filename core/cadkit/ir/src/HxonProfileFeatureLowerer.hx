@@ -95,12 +95,27 @@ class HxonProfileFeatureLowerer {
         final tb = state.estimateTargetBounds(tid);
         if (tb == null) return false;
         final backMargin = hasDraft ? 0.01 : 0.25;
-        final span = switch PartFeatureSemantics.computeThroughAllSpan(tb.minX, tb.minY, tb.minZ,
-          tb.maxX, tb.maxY, tb.maxZ, planeOrigin.x, planeOrigin.y, planeOrigin.z,
-          extrudeDir.x, extrudeDir.y, extrudeDir.z, symmetric, backMargin, 0.5) {
-            case Ok(s): s;
-            case Err(_): return false;
-          };
+        final span = switch PartFeatureSemantics.computeThroughAllSpan({
+          minX: tb.minX,
+          minY: tb.minY,
+          minZ: tb.minZ,
+          maxX: tb.maxX,
+          maxY: tb.maxY,
+          maxZ: tb.maxZ
+        }, {
+          ox: planeOrigin.x,
+          oy: planeOrigin.y,
+          oz: planeOrigin.z,
+          dx: extrudeDir.x,
+          dy: extrudeDir.y,
+          dz: extrudeDir.z
+        }, symmetric, {
+          backMargin: backMargin,
+          exitMargin: 0.5
+        }) {
+          case Ok(s): s;
+          case Err(_): return false;
+        };
         startShift = span.startOffset;
         amount = span.endOffset - span.startOffset;
     }
@@ -533,13 +548,26 @@ class HxonProfileFeatureLowerer {
     final handedness:Null<String> = node.field("handedness") != null
       ? HxonLowererValues.resolveText(eval, '$prefix.handedness', "")
       : null;
-    final spec = switch PartFeatureSemantics.resolveHelixSpec(radius, endRadiusOpt, pitchOpt, heightOpt, turnsOpt,
-      node.field("profile") != null, wireRadOpt, wireDiaOpt,
-      HxonLowererValues.resolveAngleDeg(eval, '$prefix.start_angle', 0.0), explicitLeftHanded, handedness, segsOpt,
-      HxonLowererValues.resolveText(eval, '$prefix.operation', "new"), node.field("target") != null, false) {
-        case Ok(v): v;
-        case Err(_): return false;
-      };
+    final spec = switch PartFeatureSemantics.resolveHelixSpec({
+      radius: radius,
+      endRadius: endRadiusOpt,
+      pitch: pitchOpt,
+      height: heightOpt,
+      turns: turnsOpt,
+      hasProfile: node.field("profile") != null,
+      wireRadius: wireRadOpt,
+      wireDiameter: wireDiaOpt,
+      startAngleDeg: HxonLowererValues.resolveAngleDeg(eval, '$prefix.start_angle', 0.0),
+      explicitLeftHanded: explicitLeftHanded,
+      handedness: handedness,
+      segmentsPerTurn: segsOpt,
+      operation: HxonLowererValues.resolveText(eval, '$prefix.operation', "new"),
+      hasTarget: node.field("target") != null,
+      allowOpAliases: false
+    }) {
+      case Ok(v): v;
+      case Err(_): return false;
+    };
 
     final daRef = HxonLowererValues.fieldRefId(node, "datum_axis");
     final da = daRef != null ? state.resolveDatumAxisRef(daRef) : null;
@@ -734,12 +762,23 @@ class HxonProfileFeatureLowerer {
     final handedness:Null<String> = node.field("handedness") != null
       ? HxonLowererValues.resolveText(eval, '$prefix.handedness', "")
       : null;
-    final spec = switch PartFeatureSemantics.resolveThreadSpec(majorOpt, diaOpt, nomOpt, minorOpt, pitchOpt,
-      lengthOpt, internal, explicitLeftHanded, handedness, cosmetic,
-      HxonLowererValues.resolveAngleDeg(eval, '$prefix.start_angle', 0.0), segsOpt) {
-        case Ok(v): v;
-        case Err(_): return false;
-      };
+    final spec = switch PartFeatureSemantics.resolveThreadSpec({
+      majorDiameter: majorOpt,
+      diameter: diaOpt,
+      nominalDiameter: nomOpt,
+      minorDiameter: minorOpt,
+      pitch: pitchOpt,
+      length: lengthOpt,
+      internal: internal,
+      explicitLeftHanded: explicitLeftHanded,
+      handedness: handedness,
+      cosmetic: cosmetic,
+      startAngleDeg: HxonLowererValues.resolveAngleDeg(eval, '$prefix.start_angle', 0.0),
+      segmentsPerTurn: segsOpt
+    }) {
+      case Ok(v): v;
+      case Err(_): return false;
+    };
 
     final daRef = HxonLowererValues.fieldRefId(node, "datum_axis");
     final da = daRef != null ? state.resolveDatumAxisRef(daRef) : null;

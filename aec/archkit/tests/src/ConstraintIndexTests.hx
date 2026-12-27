@@ -48,7 +48,8 @@ import std.test.Expect;
 }
 
 @:test function releaseFromMiddleOfArray():Void {
-  final base = archkit.Authoring.wall(archkit.Authoring.template("Empty").unwrap(), "10", 0, 0, 0, 6000, "e0").unwrap();
+  final base = archkit.Authoring.wall(archkit.Authoring.template("Empty").unwrap(), "10",
+    {x: 0, y: 0, ex: 0, ey: 6000}, "e0").unwrap();
   final plan = archkit.Authoring.openingArray(base, base.levels[0].walls[0].id, archkit.OpeningSpec.individual(true),
     3).unwrap();
   final cuts = plan.levels[0].walls[0].openings;

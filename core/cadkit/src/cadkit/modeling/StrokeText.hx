@@ -2,6 +2,14 @@ package cadkit.modeling;
 
 import std.collections.ReadonlyMap;
 
+/** Optional 2D placement, mirroring, and rotation for `StrokeText.solid`. */
+typedef StrokeTextPlacement = {
+  ?mirror:Bool,
+  ?x:Float,
+  ?y:Float,
+  ?rotation:Float
+}
+
 /**
  * Raised or engraved lettering as a solid, from a plain stroke font: capital letters, digits and a few signs, each drawn
  * as polylines on a 4 x 6 grid and swept to a stroke width with round joins. Meant for labels on printed and moulded parts
@@ -90,20 +98,20 @@ class StrokeText {
 
   /**
    * The text as a solid from z0 to z1: its baseline on y = 0, centred on x = 0, letters `height` tall drawn with strokes
-   * `stroke` wide. `mirror` flips it left to right, for lettering read from the other side of a part. `rotation` (radians, counter-clockwise)
-   * turns it about its own origin and `placeX`, `placeY` then move that origin. `rotation` (radians,
-   * counter-clockwise) turns it about its own origin and `placeX`, `placeY` then move that origin. Each stroke is one
-   * mitred polygon, so a few letters are a handful of solids to fuse.
+   * `stroke` wide. `placement.mirror` flips it left to right, for lettering read from the other side of a part.
+   * `placement.rotation` (radians, counter-clockwise) turns it about its own origin and `placement.x`, `placement.y`
+   * then move that origin. Each stroke is one mitred polygon, so a few letters are a handful of solids to fuse.
    */
   public static function solid(text:String,
       height:Float,
       stroke:Float,
       z0:Float,
       z1:Float,
-      mirror:Bool = false,
-      placeX:Float = 0.0,
-      placeY:Float = 0.0,
-      rotation:Float = 0.0):Part {
+      ?placement:StrokeTextPlacement):Part {
+    final mirror = placement?.mirror ?? false;
+    final placeX = placement?.x ?? 0.0;
+    final placeY = placement?.y ?? 0.0;
+    final rotation = placement?.rotation ?? 0.0;
     if (!(height > 0)
       || !(stroke > 0) || !(z1 > z0) || text == "") {
       throw "Text needs a height, a stroke, a depth and characters";

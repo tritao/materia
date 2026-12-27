@@ -17,6 +17,7 @@ import std.units.Power;
 import std.units.Pressure;
 import std.units.Torque;
 import std.units.Voltage;
+import machinekit.mechanisms.MechanismHelpers.Vec3;
 
 /** Single-source parameter struct for the CNC milling spindle head blueprint. */
 struct MillHeadParams {
@@ -70,7 +71,8 @@ class MillHeadBlueprint {
       case Ok(specs): specs;
       case Err(error): throw Exception('Invalid MillHeadParams: $error');
     };
-    return ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
+    return ComponentDescriptor({id: ID, label: LABEL, version: ver, sourceKind: Code}, inputs, [],
+      (resolved, host) -> build(ver, resolved, host),
       (resolved, host) -> describe(resolved, host));
   }
 
@@ -137,15 +139,16 @@ class MillHeadBlueprint {
 
     final features:Array<BlueprintFeature> = [
       MechanismHelpers.boxFeature("head_casting", headW, headD, headH, 0.0, headD * 0.5, 0.0),
-      MechanismHelpers.cylinderFeature("spindle_cartridge", spindleD, cartridgeLen, 0.0, spindleY, 0.0, 0.0, 0.0,
-        -1.0, 0.0),
-      MechanismHelpers.cylinderFeature("taper_nose", noseD, noseLen, 0.0, spindleY, -cartridgeLen, 0.0, 0.0, -1.0,
-        0.0),
-      MechanismHelpers.cylinderFeature("spindle_motor", motorD, motorLen, 0.0, spindleY, headH, 0.0, 0.0, 1.0, 0.0)
+      MechanismHelpers.cylinderFeature("spindle_cartridge", spindleD, cartridgeLen, Vec3(0.0, spindleY, 0.0),
+        Vec3(0.0, 0.0, -1.0)),
+      MechanismHelpers.cylinderFeature("taper_nose", noseD, noseLen, Vec3(0.0, spindleY, -cartridgeLen),
+        Vec3(0.0, 0.0, -1.0)),
+      MechanismHelpers.cylinderFeature("spindle_motor", motorD, motorLen, Vec3(0.0, spindleY, headH),
+        Vec3(0.0, 0.0, 1.0))
     ];
     if (params.hasDrawbar) {
-      features.push(MechanismHelpers.cylinderFeature("power_drawbar", drawbarD, drawbarH, 0.0, spindleY,
-        headH + motorLen, 0.0, 0.0, 1.0, 0.0));
+      features.push(MechanismHelpers.cylinderFeature("power_drawbar", drawbarD, drawbarH,
+        Vec3(0.0, spindleY, headH + motorLen), Vec3(0.0, 0.0, 1.0)));
     }
 
     final ratedSpeed = ratedSpindleSpeed(maxSpeed);
@@ -185,7 +188,7 @@ class MillHeadBlueprint {
     final mountClearance = isBt30 ? Length.mm(11.0) : Length.mm(9.0);
     final mountBoltFace = BoltedFaceFacet.clamped("mount", mountPose,
       BoltedFaceFacet.rectangularHoles(Length.mm(headW - 40.0), Length.mm(headH - 44.0)), mountClearance,
-      Length.mm(24.0), mountBoltSize, null, true, true, null, "mount");
+      Length.mm(24.0), {size: mountBoltSize, washer: true, portName: "mount"});
     final motorFacet = MotorDriveFacet('spindle-${params.taper}', power, ratedTorque, peakTorque, ratedSpeed,
       maxSpeed, false, "IP54", BUS_VOLTAGE, current, "spindle_nose", "mount");
 

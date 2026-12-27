@@ -2,6 +2,12 @@ package toolpathkit.motion;
 
 import toolpathkit.setup.TravelEnvelope;
 
+typedef MachineBindingTolerances = {
+  ?positionTolerance:Float,
+  ?orientationTolerance:Float,
+  ?maxBlendTurnAngleRadians:Float
+}
+
 /** Machine axes and execution limits, independent of a G-code controller. */
 class MachineBinding {
   /* Installed runtime joint order and explicitly declared encoder timing (SI). */
@@ -16,6 +22,9 @@ class MachineBinding {
   public final heaters:Map<String, HeaterBinding> = Map<String, HeaterBinding>();
   /** Point-machine tip speed, or maximum guide speed for a wire machine. */
   public final rapidSpeed:Float;
+  public final positionTolerance:Float;
+  public final orientationTolerance:Float;
+  public final maxBlendTurnAngleRadians:Float;
   public private(set) var travel:Null<TravelEnvelope> = null;
   /**
     The acceleration the machine gives in the XY plane, metres per second squared: what bounds the speed of a rounded
@@ -42,9 +51,10 @@ class MachineBinding {
       public final zAxisId:String,
       rapidSpeed:Float,
       public final channels:ToolpathChannels,
-      public final positionTolerance:Float = 0.0005,
-      public final orientationTolerance:Float = 0.02,
-      public final maxBlendTurnAngleRadians:Float = Math.PI * 5.0 / 6.0) {
+      ?tolerances:MachineBindingTolerances) {
+    final positionTolerance = tolerances?.positionTolerance ?? 0.0005;
+    final orientationTolerance = tolerances?.orientationTolerance ?? 0.02;
+    final maxBlendTurnAngleRadians = tolerances?.maxBlendTurnAngleRadians ?? Math.PI * 5.0 / 6.0;
     if (frameId == null || frameId == "" || xAxisId == null || yAxisId == null
       || zAxisId == null || xAxisId == "" || yAxisId == "" || zAxisId == "" || xAxisId == yAxisId
       || xAxisId == zAxisId || yAxisId == zAxisId) {
@@ -58,14 +68,19 @@ class MachineBinding {
     }
     if (channels == null) throw "machine binding needs its controller channels";
     this.rapidSpeed = rapidSpeed;
+    this.positionTolerance = positionTolerance;
+    this.orientationTolerance = orientationTolerance;
+    this.maxBlendTurnAngleRadians = maxBlendTurnAngleRadians;
   }
 
   public static function forWire(frameId:String, wire:WireBinding, rapidSpeed:Float, channels:ToolpathChannels,
       positionTolerance:Float = 0.0005, orientationTolerance:Float = 0.02):MachineBinding {
     if (wire == null) throw "Wire machine needs its four-axis binding";
     // The XYZ names belong only to point bindings. Wire bindings use axisIds.
-    final result = MachineBinding(frameId, wire.axisIds[0], wire.axisIds[1], wire.axisIds[2], rapidSpeed, channels,
-      positionTolerance, orientationTolerance);
+    final result = MachineBinding(frameId, wire.axisIds[0], wire.axisIds[1], wire.axisIds[2], rapidSpeed, channels, {
+      positionTolerance: positionTolerance,
+      orientationTolerance: orientationTolerance
+    });
     result.setWire(wire);
     return result;
   }

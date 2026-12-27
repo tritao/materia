@@ -21,6 +21,14 @@ typedef HobberMount = {
   contact:Bool, precision:Bool, nativeParent:Bool
 };
 
+typedef HobberMovingAxis = {
+  final origin:AssemblyFrame;
+  final direction:Array<Float>;
+  final initial:Float;
+  final lower:Float;
+  final upper:Float;
+}
+
 /** One machine-frame unit with named mating surfaces and service ports.
  * Each unit owns its parts; the containing machine joins only these interfaces. */
 class HobberUnit extends MachineAssembly {
@@ -114,11 +122,9 @@ class HobberUnit extends MachineAssembly {
       type:AssemblyJointType,
       parent:String,
       child:String,
-      origin:AssemblyFrame,
-      d:Array<Float>,
-      initial:Float,
-      lower:Float,
-      upper:Float):Void {
+      axis:HobberMovingAxis):Void {
+    final origin = axis.origin;
+    final d = axis.direction;
     final frame = F.alongY(origin.x, origin.y, origin.z, d[0], d[1], d[2]);
     addMemberConnector(parent, id + "Parent", F.compose(F.inverse(constructionPose(parent)), frame));
     addMemberConnector(child, id + "Child", F.compose(F.inverse(constructionPose(child)), frame));
@@ -128,9 +134,11 @@ class HobberUnit extends MachineAssembly {
       id + "Parent",
       child,
       id + "Child",
-      AssemblyVector(0, 1, 0),
-      initial,
-      {lower: lower, upper: upper, velocity: null, effort: null, acceleration: 500, overtravel: 5});
+      {
+        axis: AssemblyVector(0, 1, 0),
+        value: axis.initial,
+        limits: {lower: axis.lower, upper: axis.upper, velocity: null, effort: null, acceleration: 500, overtravel: 5}
+      });
   }
   /**
    * One axis's drive from `HobberDrives`: the mount on its fixed pad, servo and coupling, the screw turning in them, the BF12

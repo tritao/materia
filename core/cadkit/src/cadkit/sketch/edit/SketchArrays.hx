@@ -133,7 +133,15 @@ class SketchArrays {
           final end = vector.second ?? throw "missing vector end";
           rule = translation(anchor, solved.x(end) - solved.x(vector.first), solved.y(end) - solved.y(vector.first));
         }
-        append(SketchDraftWriter(d), solved, rule, source, previous, seed, members, links, p.count, count);
+        append(SketchDraftWriter(d), solved, rule, {
+          source: source,
+          previous: previous,
+          seed: seed,
+          members: members,
+          links: links,
+          start: p.count,
+          count: count
+        });
       }
       d.replacePattern(SketchPattern(group, count, members, links, p.helpers));
     }, true);
@@ -171,9 +179,13 @@ class SketchArrays {
   }
 
   static function append(w:SketchDraftWriter, solution:cadkit.sketch.SolvedSketch, rule:CopyRule,
-      source:Array<String>, previous:Array<String>, seed:Array<SketchEntity>, members:Array<String>,
-      links:Array<String>, start:Int, count:Int):Void {
-    for (copy in start...count) {
+      spec:PatternAppendSpec):Void {
+    final source = spec.source;
+    final previous = spec.previous;
+    final seed = spec.seed;
+    final members = spec.members;
+    final links = spec.links;
+    for (copy in spec.start...spec.count) {
       final transform = rule.place(copy);
       final names = Map<String, String>();
       for (i in 0...source.length) {
@@ -236,7 +248,15 @@ class SketchArrays {
       final rule = start(w, group, middle, helpers);
       final members = [for (e in entities) e.id];
       final links:Array<String> = [];
-      append(w, solution, rule, pointIds, pointIds.copy(), entities, members, links, 1, count);
+      append(w, solution, rule, {
+        source: pointIds,
+        previous: pointIds.copy(),
+        seed: entities,
+        members: members,
+        links: links,
+        start: 1,
+        count: count
+      });
       made = members.slice(entities.length);
       d.addPattern(SketchPattern(group, count, members, links, helpers));
     }, true);
@@ -248,6 +268,16 @@ class SketchArrays {
     }
     return result;
   }
+}
+
+private typedef PatternAppendSpec = {
+  source:Array<String>,
+  previous:Array<String>,
+  seed:Array<SketchEntity>,
+  members:Array<String>,
+  links:Array<String>,
+  start:Int,
+  count:Int
 }
 
 /** How copies are made: where copy number k of a point lies, and the constraint that ties a copy's point to the previous copy's. */

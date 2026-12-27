@@ -66,10 +66,22 @@ class SheetProcessRuleSmoke {
   }
   public static function run():Int {
     final tools = ProcessTooling("acute", "v12", 0.6, Math.PI / 6, 12, Math.PI / 6, 0.5);
-    final table = CalibrationTable([CalibrationEntry("lot-a", 1.5, "acute", "v12", 1, 2, 0.125, 2)]);
+    final table = CalibrationTable([CalibrationEntry({
+      lot: "lot-a",
+      thickness: 1.5,
+      punchId: "acute",
+      dieId: "v12",
+      firstAngle: 1,
+      lastAngle: 2,
+      depthOffset: 0.125,
+      innerRadius: 2
+    })]);
     final setup = ProcessBendRule(tools, table, "lot-a");
-    final stock = SheetMaterial("process-steel",
-      1.5, SheetDemoParts.kFactorsA(), setup, {uts: 400, yield: 250, youngs: 205000});
+    final stock = SheetMaterial("process-steel", 1.5, {
+      kFactors: SheetDemoParts.kFactorsA(),
+      process: setup,
+      mechanical: {uts: 400, yield: 250, youngs: 205000}
+    });
     near(stock.defaultRadius(Math.PI / 2), 2, "calibrated tooling determines default radius");
     // Development uses the stock's K table (0.38) at the process radius: 2 + 0.38 * 1.5 = 2.57.
     near(BendDimensions.allowance(stock, 2, Math.PI / 2), Math.PI / 2 * 2.57,

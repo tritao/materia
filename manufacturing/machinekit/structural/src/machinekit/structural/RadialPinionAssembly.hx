@@ -23,6 +23,26 @@ import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.InsertHole;
 
+typedef RadialPinionIdentity = {
+  id:String,
+  drawingNamespace:String,
+  carrierPurchaseNumber:String,
+  motorId:String,
+  hostId:String
+}
+
+typedef RadialPinionDriveSpec = {
+  motor:MachineComponent,
+  oldFace:AssemblyFrame,
+  pinionCentre:AssemblyFrame,
+  spec:PreloadedPinionMount
+}
+
+typedef RadialPinionHostSpec = {
+  face:AssemblyFrame,
+  topMount:Bool
+}
+
 /** Builds the fixed anchor first, then a bounded passive lever carrying motor,
  * reducer and pinion. No second rigid motor support bypasses the hinge/spring. */
 class RadialPinionAssembly {
@@ -31,17 +51,20 @@ class RadialPinionAssembly {
   public static function lowerAngle():Float return -Math.asin(0.1 / ARM);
   public static function upperAngle():Float return Math.asin(0.5 / ARM);
   public static function build(builder:AxisBuilder,
-      drawingNamespace:String,
-      carrierPurchaseNumber:String,
-      id:String,
-      motorId:String,
-      hostId:String,
-      motor:MachineComponent,
-      oldFace:AssemblyFrame,
-      pinionCentre:AssemblyFrame,
-      spec:PreloadedPinionMount,
-      hostFace:AssemblyFrame,
-      topMount:Bool):Void {
+      identity:RadialPinionIdentity,
+      drive:RadialPinionDriveSpec,
+      hostSpec:RadialPinionHostSpec):Void {
+    final drawingNamespace = identity.drawingNamespace;
+    final carrierPurchaseNumber = identity.carrierPurchaseNumber;
+    final id = identity.id;
+    final motorId = identity.motorId;
+    final hostId = identity.hostId;
+    final motor = drive.motor;
+    final oldFace = drive.oldFace;
+    final pinionCentre = drive.pinionCentre;
+    final spec = drive.spec;
+    final hostFace = hostSpec.face;
+    final topMount = hostSpec.topMount;
     final shaft = F.transformVector(oldFace, 0, 0, 1);
     final up = [0.0, 0, 1];
     final face = AxisBuilder.orient(oldFace.x - 9 * shaft.x,
@@ -71,9 +94,11 @@ class RadialPinionAssembly {
       'to-$carrierId',
       carrierId,
       'attach-$carrierId',
-      AssemblyVector.of(shaft),
-      0,
-      {lower: lowerAngle(), upper: upperAngle(), velocity: null, effort: null});
+      {
+        axis: AssemblyVector.of(shaft),
+        value: 0,
+        limits: {lower: lowerAngle(), upper: upperAngle(), velocity: null, effort: null}
+      });
     builder.setPassive(id + "-preload-pivot", true);
     builder.attach(motorId, motor, face, carrierId);
     function at(local:AssemblyFrame):AssemblyFrame return F.compose(frame, local);

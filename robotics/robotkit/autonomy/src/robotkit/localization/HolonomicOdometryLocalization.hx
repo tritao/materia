@@ -4,6 +4,15 @@ import robotkit.autonomy.mobile.HolonomicOdometry;
 import robotkit.core.RobotSnapshot;
 import spatialkit.Pose2;
 
+/** Optional frames, variance rates, and initial pose for HolonomicOdometryLocalization. */
+typedef HolonomicOdometryOptions = {
+  ?referenceFrame:String,
+  ?bodyFrame:String,
+  ?variancePerMeter:Float,
+  ?yawVariancePerRadian:Float,
+  ?initialPose:Pose2
+}
+
 /**
  * Wheel odometry for a three-wheel omni/kiwi base exposed as an `odom` to
  * `base` localization service, mirroring `WheelOdometryLocalization`.
@@ -12,6 +21,10 @@ import spatialkit.Pose2;
  * joints/geometry directly from the authored holonomic role.
  */
 class HolonomicOdometryLocalization implements Localization {
+  public final referenceFrame:String;
+  public final bodyFrame:String;
+  public final variancePerMeter:Float;
+  public final yawVariancePerRadian:Float;
 
   final odometry:HolonomicOdometry;
   var varianceX:Float = 0.0;
@@ -22,16 +35,18 @@ class HolonomicOdometryLocalization implements Localization {
   public function new(wheelJoints:Array<Int>,
       wheelRadius:Float,
       baseRadius:Float,
-      public final referenceFrame:String = "odom",
-      public final bodyFrame:String = "base",
-      public final variancePerMeter:Float = 0.01,
-      public final yawVariancePerRadian:Float = 0.02,
-      ?initialPose:Pose2) {
+      ?options:HolonomicOdometryOptions) {
+    final variancePerMeter = options?.variancePerMeter ?? 0.01;
+    final yawVariancePerRadian = options?.yawVariancePerRadian ?? 0.02;
     if (!Math.isFinite(variancePerMeter) || variancePerMeter < 0.0 || !Math.isFinite(yawVariancePerRadian)
       || yawVariancePerRadian < 0.0) {
       throw "Holonomic odometry noise rates must be finite and non-negative";
     }
-    odometry = HolonomicOdometry(wheelJoints, wheelRadius, baseRadius, initialPose);
+    referenceFrame = options?.referenceFrame ?? "odom";
+    bodyFrame = options?.bodyFrame ?? "base";
+    this.variancePerMeter = variancePerMeter;
+    this.yawVariancePerRadian = yawVariancePerRadian;
+    odometry = HolonomicOdometry(wheelJoints, wheelRadius, baseRadius, options?.initialPose);
   }
 
   public function update(snapshot:RobotSnapshot):LocalizationState {
@@ -39,16 +54,13 @@ class HolonomicOdometryLocalization implements Localization {
     varianceX += variancePerMeter * Math.abs(odometry.lastDistance);
     varianceY += variancePerMeter * Math.abs(odometry.lastLateralDistance);
     varianceYaw += yawVariancePerRadian * Math.abs(odometry.lastHeadingChange);
-    currentState = LocalizationState(snapshot.sourceSequence,
-      pose,
-      referenceFrame,
-      bodyFrame,
-      PoseCovariance2(varianceX, 0.0, 0.0, varianceY, 0.0, varianceYaw),
-      LocalizationQuality.Degraded,
-      snapshot.sourceTimestampNs,
-      snapshot.receivedTimestampNs,
-      snapshot.sourceClockId,
-      snapshot.receivedClockId);
+    currentState = LocalizationState(snapshot.sourceSequence, pose, referenceFrame, bodyFrame,
+      PoseCovariance2(varianceX, 0.0, 0.0, varianceY, 0.0, varianceYaw), LocalizationQuality.Degraded, {
+        sourceTimestampNs: snapshot.sourceTimestampNs,
+        receivedTimestampNs: snapshot.receivedTimestampNs,
+        sourceClockId: snapshot.sourceClockId,
+        receivedClockId: snapshot.receivedClockId
+      });
     return currentState;
   }
 

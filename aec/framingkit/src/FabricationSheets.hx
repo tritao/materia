@@ -12,6 +12,17 @@ import framingkit.GeneralRoofFraming.EndCut;
 import framingkit.GeneralRoofFraming.RoofFrameMember;
 import framingkit.RoofTopology.RoofFaceNode;
 
+private typedef TrussSheetSpec = {
+  final label:String;
+  final host:String;
+  final span:Float;
+  final depth:Float;
+  final pattern:String;
+  final profile:String;
+  final spacing:Int;
+  final ?panel:String;
+}
+
 /** Printable floor plans and wall elevations from the same member schedule as the machining CSV. */
 class FabricationSheets {
   static inline final studInk = "#dbe6ed";
@@ -52,17 +63,31 @@ class FabricationSheets {
             sheets.push(tieDetail(building.label, unit, bearing));
           }
           sheets.push(cassettePlan(building.label, label, unit));
-          sheets.push(trussSheet(building.label, label, unit.id, unit.length, spec.thickness,
-            spec.cassettePattern, SteelPreset.DEFAULT.profile, 600, unit.schedule));
+          sheets.push(trussSheet(building.label, {
+            label: label,
+            host: unit.id,
+            span: unit.length,
+            depth: spec.thickness,
+            pattern: spec.cassettePattern,
+            profile: SteelPreset.DEFAULT.profile,
+            spacing: 600
+          }, unit.schedule));
           for (entry in unit.schedule) {
             final m = entry.member;
             if (m.role != "bottom-track" || !m.panel.startsWith("lattice/short/")) continue;
             final local = [for (e in unit.schedule) if (e.member.panel == m.panel)
               e.with(member: e.member
               .with(component: e.member.component.with(along: e.member.component.along - m.component.along)))];
-            sheets.push(trussSheet(building.label, label + " / " + m.panel, unit.id + "/" + m.panel, m.length,
-              spec.thickness,
-              spec.cassettePattern, SteelPreset.DEFAULT.profile, 600, local, m.panel));
+            sheets.push(trussSheet(building.label, {
+              label: label + " / " + m.panel,
+              host: unit.id + "/" + m.panel,
+              span: m.length,
+              depth: spec.thickness,
+              pattern: spec.cassettePattern,
+              profile: SteelPreset.DEFAULT.profile,
+              spacing: 600,
+              panel: m.panel
+            }, local));
           }
         case GeneralRoofHost(roofFrame):
           sheets.push(generalRoofPlan(building.label, roofFrame));
@@ -139,8 +164,8 @@ class FabricationSheets {
       maxY = 1000;
     }
     final scale = drawingScale(Math.max(100, maxX - minX), Math.max(100, maxY - minY));
-    final view = Viewport("roof-plan", "General roof framing plan / world XY in mm", 16, 43, scale, minX, minY,
-      maxX, maxY, 23, 18);
+    final view = Viewport("roof-plan", "General roof framing plan / world XY in mm", 16, 43, scale,
+      {left: minX, bottom: minY, right: maxX, top: maxY}, {extraRight: 23, extraBottom: 18});
     paper.views.push(view);
     final ridges = rf.membersByRole(RidgeBeam).length;
     final hips = rf.membersByRole(HipRafter).length;
@@ -210,7 +235,7 @@ class FabricationSheets {
     for (m in borderJoints) expand(m);
     final scale = drawingScale(Math.max(100, maxU - minU), Math.max(100, maxV - minV));
     final view = Viewport("roof-face", 'Face ${face.index} developed slope / dimensions in mm', 16, 43, scale,
-      minU, minV, maxU, maxV, 23, 18);
+      {left: minU, bottom: minV, right: maxU, top: maxV}, {extraRight: 23, extraBottom: 18});
     paper.views.push(view);
     paper.marks.push(Label(210, 19, '${spec.label} / Face ${face.index} (${number(face.pitchDeg)}° slope)', 5.5,
       Sheet.dark));
@@ -297,10 +322,10 @@ class FabricationSheets {
     final rise = Math.max(100, maxZ - minZ);
     final frontScale = Math.ceil(Math.max(5, Math.max(frontW / 145, rise / 70)));
     final sideScale = Math.ceil(Math.max(5, Math.max(sideW / 145, rise / 70)));
-    final frontView = Viewport("dormer-front", "Front elevation (U-Z) / mm", 16, 40, frontScale, minU, minZ, maxU,
-      maxZ, 18, 12);
-    final sideView = Viewport("dormer-side", "Cheek elevation (V-Z) / mm", 212, 40, sideScale, minV, minZ, maxV,
-      maxZ, 18, 12);
+    final frontView = Viewport("dormer-front", "Front elevation (U-Z) / mm", 16, 40, frontScale,
+      {left: minU, bottom: minZ, right: maxU, top: maxZ}, {extraRight: 18, extraBottom: 12});
+    final sideView = Viewport("dormer-side", "Cheek elevation (V-Z) / mm", 212, 40, sideScale,
+      {left: minV, bottom: minZ, right: maxV, top: maxZ}, {extraRight: 18, extraBottom: 12});
     paper.views.push(frontView);
     paper.views.push(sideView);
     paper.marks.push(Label(210, 19, '${spec.label} / Dormer #${dormer.id} framing detail', 5.5, Sheet.dark));
@@ -653,7 +678,8 @@ class FabricationSheets {
   static function cassettePlan(project:String, label:String, unit:RoofCassette):Sheet {
     final paper = Sheet(unit.id, project, label, unit.id.toUpperCase(), "A3", false);
     final scale = drawingScale(unit.length, unit.width);
-    final view = Viewport("cassette", "Developed face / mm", 16, 43, scale, 0, 0, unit.length, unit.width, 23, 18);
+    final view = Viewport("cassette", "Developed face / mm", 16, 43, scale,
+      {left: 0, bottom: 0, right: unit.length, top: unit.width}, {extraRight: 23, extraBottom: 18});
     paper.views.push(view);
     paper.marks.push(Label(210, 19, label + " / " + unit.roof.spec.pitch + "% pitch", 5, Sheet.dark));
     final cover = unit.roof.spec.cassetteCover;
@@ -730,7 +756,7 @@ class FabricationSheets {
     final ceiling = panel.ceiling;
     final view = Viewport("framing",
       ceiling == null ? "Steel floor plan / dimensions in mm" : "Ceiling plan / dimensions in mm", 15, 39,
-      scale, 0, 0, width, depth, 23, 18);
+      scale, {left: 0, bottom: 0, right: width, top: depth}, {extraRight: 23, extraBottom: 18});
     paper.views.push(view);
     paper.marks.push(Label(210, 21, ceiling == null ? "LGS floor framing plan" : "LGS ceiling framing plan", 6,
       Sheet.dark));
@@ -821,12 +847,26 @@ class FabricationSheets {
 
   static function latticeElevation(project:String, floor:ResolvedFraming.ResolvedFloorFraming):Sheet {
     final panel = floor.panel;
-    return trussSheet(project, floor.storey.label + " / " + panel.space.label, panel.id, panel.part.width,
-      panel.thickness, panel.latticePattern, panel.floorProfile, panel.braceSpacing, floor.schedule);
+    return trussSheet(project, {
+      label: floor.storey.label + " / " + panel.space.label,
+      host: panel.id,
+      span: panel.part.width,
+      depth: panel.thickness,
+      pattern: panel.latticePattern,
+      profile: panel.floorProfile,
+      spacing: panel.braceSpacing
+    }, floor.schedule);
   }
 
-  static function trussSheet(project:String, label:String, host:String, span:Float, depth:Float, pattern:String,
-      profile:String, spacing:Int, schedule:Array<MemberSchedule>, panel:String = "lattice/start"):Sheet {
+  static function trussSheet(project:String, spec:TrussSheetSpec, schedule:Array<MemberSchedule>):Sheet {
+    final label = spec.label;
+    final host = spec.host;
+    final span = spec.span;
+    final depth = spec.depth;
+    final pattern = spec.pattern;
+    final profile = spec.profile;
+    final spacing = spec.spacing;
+    final panel = spec.panel ?? "lattice/start";
     final id = host + "-truss";
     final paper = Sheet(id, project, label, id.toUpperCase(), "A3", false);
     final entries = schedule.filter(e -> e.member.panel == panel);
@@ -838,7 +878,8 @@ class FabricationSheets {
     }
     final scale = drawingScale(span, depth + below);
     final view = Viewport("elevation", "Typical lattice joist / dimensions in mm",
-      (420 - Math.max(55, span / scale + 35)) / 2, 44, scale, 0, -below, span, depth, 23, 18);
+      (420 - Math.max(55, span / scale + 35)) / 2, 44, scale, {left: 0, bottom: -below, right: span, top: depth},
+      {extraRight: 23, extraBottom: 18});
     paper.views.push(view);
     paper.marks.push(Label(210, 19, pattern + " lattice joist / " + profile, 6, Sheet.dark));
     paper.marks.push(Label(210, 28, "Brace pitch " + spacing + " mm / Allow "
@@ -928,7 +969,7 @@ class FabricationSheets {
     height = Math.max(height, storey.clearHeight);
     final scale = drawingScale(right - left, height);
     final view = Viewport("framing", "Steel framing elevation / member marks scoped to this wall", 15, 39,
-      scale, left, 0, right, height, 23, 18);
+      scale, {left: left, bottom: 0, right: right, top: height}, {extraRight: 23, extraBottom: 18});
     paper.views.push(view);
     paper.marks.push(Label(210, 21, "LGS fabrication elevation", 6, Sheet.dark));
     final rule = wall.fastening ?? bimkit.core.WallFastening.defaults;

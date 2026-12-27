@@ -26,8 +26,8 @@ class HobberXCarriage extends HobberMadePart {
    * is numbered apart.
    */
   public static function carriageType():ComponentType return carriageRecipe.get(() -> ComponentType("machinekit.hobbing.x-carriage",
-    HobberSkeleton.layoutInputs(), v -> HobberXCarriage(HobberSkeleton.withInputs(v)), false, false, null,
-    false).versioned(2)
+    HobberSkeleton.layoutInputs(), v -> HobberXCarriage(HobberSkeleton.withInputs(v)), false,
+    {materialEditable: false}).versioned(2)
     .numbered(v -> partNumber(HobberSkeleton.withInputs(v)))
     .procured(_ -> Make("steel fabrication and machining"))
     .requiring(v -> route(HobberSkeleton.withInputs(v)).requirements()));
@@ -61,7 +61,7 @@ class HobberXCarriage extends HobberMadePart {
     final cy = (pad.y0 + pad.y1) / 2;
     return BoltedFace.clamped("column-sole-" + pad.id, frame,
       [for (x in pad.boltXs) {x: x - cx, y: cy - pad.boltY}],
-      9.0, 11.0, "M8", {diameter: 15.0, depth: 9.0}, false);
+      9.0, 11.0, {size: "M8", recess: {diameter: 15.0, depth: 9.0}, drawn: false});
   }
   /** Material under the heads of the guide-block screws (the pocket is cut from the far face), mm: M6 into a 20 mm deck, M4 into the 13 and 12 mm plates. */
   public static inline final X_BLOCK_SOLE = 10.0;
@@ -157,8 +157,10 @@ class HobberXCarriage extends HobberMadePart {
     for (role in HobberCarriageRib.ROLES) {
       final rib = HobberCarriageRib(skeleton, ComponentValues().setToken("role", role));
       final b = rib.band();
-      faces.push(BoltedFace.drilledToSuit("rib-" + role, rib.interfaceFrame(1), 246, b.high - b.low, 15, 20,
-        BoltedFace.ThreadMaterial.Steel, rib.boltSize()));
+      faces.push(BoltedFace.drilledToSuit("rib-" + role, rib.interfaceFrame(1), 246, b.high - b.low, 15, 20, {
+        material: BoltedFace.ThreadMaterial.Steel,
+        size: rib.boltSize()
+      }));
     }
     return faces;
   }

@@ -1,5 +1,13 @@
 package kinematicskit;
 
+/** Solver residual, rank, free-DOF, and limit-hit diagnostics for a `KinematicSolution`. */
+typedef KinematicDiagnostics = {
+  residualNorm:Float,
+  rank:Int,
+  freeDofs:Int,
+  limitHits:Array<Int>
+}
+
 /** What a solver returns; the problem and seed are never modified. */
 class KinematicSolution {
   /** Norm of all weighted residual rows at `state`. */
@@ -14,15 +22,12 @@ class KinematicSolution {
   public function new(public final status:KinematicStatus,
       public final state:KinematicState,
       public final iterations:Int,
-      residualNorm:Float,
       public final tasks:Array<TaskResult>,
-      rank:Int,
-      freeDofs:Int,
-      limitHits:Array<Int>) {
-    this.residualNorm = residualNorm;
-    this.rank = rank;
-    this.freeDofs = freeDofs;
-    this.limitHits = limitHits;
+      diagnostics:KinematicDiagnostics) {
+    residualNorm = diagnostics.residualNorm;
+    rank = diagnostics.rank;
+    freeDofs = diagnostics.freeDofs;
+    limitHits = diagnostics.limitHits;
   }
 
   public function converged():Bool return status == KinematicStatus.Converged;

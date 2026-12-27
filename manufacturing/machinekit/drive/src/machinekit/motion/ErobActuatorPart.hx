@@ -296,10 +296,10 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
         }],
           "M4",
           D.FIXED_THREAD_DEPTH,
-          D.BODY_LENGTH - D.REAR_SPIGOT_HEIGHT + SEAT_Z,
-          false,
-          machinekit.component.BoltedFace.ThreadMaterial.Aluminium,
-          true)];
+          D.BODY_LENGTH - D.REAR_SPIGOT_HEIGHT + SEAT_Z, {
+            material: machinekit.component.BoltedFace.ThreadMaterial.Aluminium,
+            rated: true
+          })];
     }
     return [machinekit.component.BoltedFace.tapped("output",
       machinekit.component.BoltedFace.frameOf({x: 0, y: 0, z: 0}, {x: 0, y: 0, z: -1}, {x: 1, y: 0, z: 0}),
@@ -311,9 +311,7 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
       }],
         "M4",
         D.OUTPUT_THREAD_DEPTH,
-        D.PILOT_HEIGHT,
-        false,
-        machinekit.component.BoltedFace.ThreadMaterial.Steel)];
+        D.PILOT_HEIGHT, {material: machinekit.component.BoltedFace.ThreadMaterial.Steel})];
   }
 
   override public function hasGeometry():Bool return true;

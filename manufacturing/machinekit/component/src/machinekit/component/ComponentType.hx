@@ -14,6 +14,14 @@ import materialkit.MaterialLibrary;
 import std.collections.ReadonlyArray;
 import std.thread.ThreadLocal;
 
+/** Optional configuration for a `ComponentType` recipe. */
+typedef ComponentTypeOptions = {
+  ?materialInDesignation:Bool,
+  ?bomExcludedInputs:Array<String>,
+  ?materialEditable:Bool,
+  ?metadataInputs:ComponentValues
+}
+
 /** Stable recipe for one kind of single part. */
 class ComponentType {
   static final nextToken = std.thread.AtomicInt(1);
@@ -39,6 +47,7 @@ class ComponentType {
   }
   final baseline:ComponentValues;
   var settled:Null<{inputs:Array<ComponentParameter>, material:String}> = null;
+  final materialInDesignation:Bool;
   final bomExcludedInputs:Array<String>;
   public private(set) var generatorVersion:Int = 1;
   var numberFor:Null<(ComponentValues) -> String>;
@@ -62,20 +71,21 @@ class ComponentType {
       inputs:ReadonlyArray<ComponentParameter>,
       build:(ComponentValues) -> MachineComponent,
       final keepDesignation:Bool = false,
-      final materialInDesignation:Bool = false,
-      ?bomExcludedInputs:Array<String>,
-      materialEditable:Bool = true,
-      ?metadataInputs:ComponentValues) {
+      ?options:ComponentTypeOptions) {
     if (id == null || id == "" || inputs == null || build == null) throw "Incomplete component type";
     cacheIdentity = nextToken.fetchAdd(1);
-    this.materialEditable = materialEditable;
-    this.bomExcludedInputs = bomExcludedInputs == null ? [] : bomExcludedInputs.copy();
+    final editable = options?.materialEditable ?? true;
+    this.materialEditable = editable;
+    this.materialInDesignation = options?.materialInDesignation ?? false;
+    final excluded = options?.bomExcludedInputs;
+    this.bomExcludedInputs = excluded == null ? [] : excluded.copy();
     final seen:Map<String, Bool> = [];
     for (input in inputs) {
       if (seen.exists(input.name)) throw 'Duplicate component input "${input.name}"';
       seen.set(input.name, true);
     }
     baseline = ComponentValues();
+    final metadataInputs = options?.metadataInputs;
     // Required inputs can have a representative metadata instance without becoming defaults.
     for (input in inputs) {
       final sample = metadataInputs?.get(input.name);
@@ -83,12 +93,12 @@ class ComponentType {
     }
     final sourceBuild = build;
     declared = inputs.copy();
-    if (!materialEditable && seen.exists("material")) throw 'Derived material on "$id" cannot also be an input';
+    if (!editable && seen.exists("material")) throw 'Derived material on "$id" cannot also be an input';
     naturalBuild = sourceBuild;
     this.build = values -> {
       final component = sourceBuild(values);
       // A material left at the recipe's default keeps the model's own: a catalogue row's product material.
-      if (materialEditable
+      if (editable
         && values.token("material") != defaultMaterial) {
         component.setMaterial(values.token("material"));
       }

@@ -111,15 +111,29 @@ class SheetDefinitionSmoke {
     ripped.rip(seams[3].id);
     compare(ripped);
     final outline = WallOutline.rectangle(40, 20);
-    final relief = ReliefGeometry.cut(outline, outline.segment(0, 1), 0, 0, Rectangular, 1, 2, "flange");
+    final relief = ReliefGeometry.cut(outline, outline.segment(0, 1),
+      {type: Rectangular, width: 1, depth: 2}, "flange");
     final relievedPart = SheetBuilder(SheetDemoParts.materialA());
     final relieved = relievedPart.sheet;
     relievedPart.wall(relief);
     compare(relieved);
     final tooling = ProcessTooling("acute", "v12", 0.6, Math.PI / 6, 12, Math.PI / 6, 0.5);
-    final table = CalibrationTable([CalibrationEntry("lot-a", 1.5, "acute", "v12", 1, 2, 0.125, 2)]);
-    final stock = SheetMaterial("process-steel", 1.5, SheetDemoParts.kFactorsA(),
-      ProcessBendRule(tooling, table, "lot-a"), {uts: 400, yield: 250, youngs: 205000}, null, null, 0.7);
+    final table = CalibrationTable([CalibrationEntry({
+      lot: "lot-a",
+      thickness: 1.5,
+      punchId: "acute",
+      dieId: "v12",
+      firstAngle: 1,
+      lastAngle: 2,
+      depthOffset: 0.125,
+      innerRadius: 2
+    })]);
+    final stock = SheetMaterial("process-steel", 1.5, {
+      kFactors: SheetDemoParts.kFactorsA(),
+      process: ProcessBendRule(tooling, table, "lot-a"),
+      mechanical: {uts: 400, yield: 250, youngs: 205000},
+      grainAngle: 0.7
+    });
     final calibrated = SheetDemoParts.p3(stock);
     compare(calibrated);
     near(restored(calibrated).material.defaultRadius(Math.PI / 2), 2,

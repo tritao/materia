@@ -120,26 +120,26 @@ class CncRobotInterfaceBridge {
       return false;
     }
     robotInZone = readSensor(sensorIds.robotZone);
-    final input = RobotInterfaceInput(
-      cellDigital(cellInput, RobotInterfaceChannels.REQUEST_DOOR_OPEN),
-      cellDigital(cellInput, RobotInterfaceChannels.REQUEST_DOOR_CLOSE),
-      cellDigital(cellInput, RobotInterfaceChannels.REQUEST_CLAMP),
-      cellDigital(cellInput, RobotInterfaceChannels.REQUEST_UNCLAMP),
-      cellDigital(cellInput, RobotInterfaceChannels.CYCLE_START),
+    final input = RobotInterfaceInput({
+      requestDoorOpen: cellDigital(cellInput, RobotInterfaceChannels.REQUEST_DOOR_OPEN),
+      requestDoorClose: cellDigital(cellInput, RobotInterfaceChannels.REQUEST_DOOR_CLOSE),
+      requestClamp: cellDigital(cellInput, RobotInterfaceChannels.REQUEST_CLAMP),
+      requestUnclamp: cellDigital(cellInput, RobotInterfaceChannels.REQUEST_UNCLAMP),
+      cycleStart: cellDigital(cellInput, RobotInterfaceChannels.CYCLE_START),
       // The robot is clear when the machine's own zone scanner sees no robot body in its zone.
-      !robotInZone,
-      cellDigital(cellInput, RobotInterfaceChannels.FAULT_RESET),
-      readSensor(sensorIds.doorOpen),
-      readSensor(sensorIds.doorClosed),
-      readSensor(sensorIds.viseClamped),
-      readSensor(sensorIds.viseOpen),
-      readSensor(sensorIds.presence),
-      spindleStopped,
-      axesAtLoad,
-      passFinished,
-      pendingToolChange,
-      readSensor(sensorIds.airPressure)
-    );
+      clear: !robotInZone,
+      faultReset: cellDigital(cellInput, RobotInterfaceChannels.FAULT_RESET),
+      doorOpen: readSensor(sensorIds.doorOpen),
+      doorClosed: readSensor(sensorIds.doorClosed),
+      clamped: readSensor(sensorIds.viseClamped),
+      unclamped: readSensor(sensorIds.viseOpen),
+      partPresent: readSensor(sensorIds.presence),
+      spindleStopped: spindleStopped,
+      axesAtLoad: axesAtLoad,
+      cycleComplete: passFinished,
+      toolChangeRequired: pendingToolChange,
+      airPressureOk: readSensor(sensorIds.airPressure)
+    });
     final outputs = robotInterface.update(input, fixedTimestep);
     alarm = outputs.alarm;
     if (outputs.startCycle) startRequested = true;

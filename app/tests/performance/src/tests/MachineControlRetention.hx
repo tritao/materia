@@ -25,9 +25,11 @@ import tests.HeadlessEditorProfile.Target;
       model.connector(id, "axis", AssemblyFrames.identity());
       centers.set(id, [0, 0, 0]);
     }
-    model.mateOnAxis("x", "prismatic", "base", "axis", "slide", "axis", AssemblyVector(1, 0, 0), 0,
+    model.mateOnAxis("x", "prismatic", {occurrence: "base", connector: "axis"},
+      {occurrence: "slide", connector: "axis"}, AssemblyVector(1, 0, 0), 0,
       {lower: -100, upper: 100, velocity: null, effort: null});
-    model.mateOnAxis("spindle/rotor-turn", "continuous", "base", "axis", "rotor", "axis", AssemblyVector(0, 0, 1),
+    model.mateOnAxis("spindle/rotor-turn", "continuous", {occurrence: "base", connector: "axis"},
+      {occurrence: "rotor", connector: "axis"}, AssemblyVector(0, 0, 1),
       0,
       {lower: null, upper: null, velocity: null, effort: null, detents: [0, Math.PI / 2, Math.PI]});
     final data:Array<projectkit.scene.SceneObjectData> = [for (id in ids) projectkit.scene.SceneObjectData {
@@ -35,13 +37,16 @@ import tests.HeadlessEditorProfile.Target;
       depth = 0.01, collisionEnabled = false, dynamicBody = false, mass = 1.0, red = 0.5, green = 0.5, blue = 0.5,
       visible = true
     }];
-    editor.session.openGeneratedScene(data, null, null, model.definition("retained-machine"), null, centers, 0.001);
+    editor.session.openGeneratedScene(data, {
+      assemblyDefinition: model.definition("retained-machine"),
+      localCentersByDefinition: centers,
+      metresPerUnit: 0.001
+    });
     editor.documentChanged();
   }
 
   public static function run(fonts:haxeon.ui.FontCollection, output:String, cycles:Int, frames:Array<String>):Void {
-    final editor = ReferenceEditorApp(fonts, output + "/machine-workspace.json", null, null, null, null, null, null,
-      true);
+    final editor = ReferenceEditorApp(fonts, output + "/machine-workspace.json", null, {demo: true});
     final frame = LayoutFrame(900, 1100);
     function step(action:String, cycle:Int):Void {
       editor.invalidateView();

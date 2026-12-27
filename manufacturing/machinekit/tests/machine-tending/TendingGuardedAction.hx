@@ -13,6 +13,18 @@ typedef TendingGuardedActionResult = {
   var speedLimitMmPerSecond:Null<Float>;
 }
 
+/** One feedback sample observed during a guarded contact transition. */
+typedef TendingGuardedObservation = {
+  var dt:Float;
+  var travelMm:Float;
+  var contacts:Array<String>;
+  var penetrationMm:Float;
+  var arrived:Bool;
+  var separating:Bool;
+  @:optional var forceN:Null<Float>;
+  @:optional var speedMmPerSecond:Null<Float>;
+}
+
 /** Contact supervisor over an already approved path, with latched stop/hold on failure. */
 class TendingGuardedAction {
   public final expected:Array<String>;
@@ -43,15 +55,16 @@ class TendingGuardedAction {
     this.speedLimitMmPerSecond = speedLimitMmPerSecond;
   }
   public function hasForceAndSpeedLimits():Bool return forceLimitN != null && speedLimitMmPerSecond != null;
-  public function observe(dt:Float,
-      travelMm:Float,
-      contacts:Array<String>,
-      penetrationMm:Float,
-      arrived:Bool,
-      separating:Bool,
-      ?forceN:Float,
-      ?speedMmPerSecond:Float):Void {
+  public function observe(sample:TendingGuardedObservation):Void {
     if (stopped || complete) return;
+    final dt = sample.dt;
+    final travelMm = sample.travelMm;
+    final contacts = sample.contacts;
+    final penetrationMm = sample.penetrationMm;
+    final arrived = sample.arrived;
+    final separating = sample.separating;
+    final forceN = sample.forceN;
+    final speedMmPerSecond = sample.speedMmPerSecond;
     elapsed += dt;
     if (!Math.isFinite(dt) || dt <= 0 || !Math.isFinite(travelMm)
       || travelMm < 0 || !Math.isFinite(penetrationMm) || penetrationMm < 0) {
@@ -98,13 +111,27 @@ class TendingGuardedAction {
   };
   public static function checks():Int {
     final good = TendingGuardedAction(["stock/seat"], 10, 5);
-    good.observe(0.01, 10, ["stock/seat"], 0, true, false);
+    good.observe({
+      dt: 0.01,
+      travelMm: 10,
+      contacts: ["stock/seat"],
+      penetrationMm: 0,
+      arrived: true,
+      separating: false
+    });
     if (!good.complete
       || good.hasForceAndSpeedLimits()) {
       throw "Model contact completion or hardware qualification is wrong";
     }
     final separated = TendingGuardedAction(["stock/seat"], 10, 5);
-    separated.observe(0.01, 10, [], 0, true, true);
+    separated.observe({
+      dt: 0.01,
+      travelMm: 10,
+      contacts: [],
+      penetrationMm: 0,
+      arrived: true,
+      separating: true
+    });
     if (!separated.complete) throw "Guarded separation did not complete";
     for (mode in 0...10) {
       // Force/speed values are fault-test fixtures, never a hardware configuration.
@@ -113,27 +140,59 @@ class TendingGuardedAction {
         5,
         mode >= 5 ? 10 : null,
         mode == 6 || mode == 8 ? 2 : null);
-      guard.observe(mode == 0 ? 6 : 0.01,
-        mode == 1 ? 11 : 10,
-        if (mode == 2) ["robot/fixture"] else if (mode == 3) [] else ["stock/seat"],
-        if (mode == 4) 0.002 else if (mode == 9) -0.001 else 0,
-        true,
-        false,
-        if (mode == 7) null else if (mode == 5) 11 else 0,
-        if (mode == 8) null else if (mode == 6) 3 else 0);
+      guard.observe({
+        dt: mode == 0 ? 6 : 0.01,
+        travelMm: mode == 1 ? 11 : 10,
+        contacts: if (mode == 2) ["robot/fixture"] else if (mode == 3) [] else ["stock/seat"],
+        penetrationMm: if (mode == 4) 0.002 else if (mode == 9) -0.001 else 0,
+        arrived: true,
+        separating: false,
+        forceN: if (mode == 7) null else if (mode == 5) 11 else 0,
+        speedMmPerSecond: if (mode == 8) null else if (mode == 6) 3 else 0
+      });
       if (!guard.stopped || guard.complete) throw "Guarded fault did not latch";
-      guard.observe(0.01, 0, ["stock/seat"], 0, true, false, 0, 0);
+      guard.observe({
+        dt: 0.01,
+        travelMm: 0,
+        contacts: ["stock/seat"],
+        penetrationMm: 0,
+        arrived: true,
+        separating: false,
+        forceN: 0,
+        speedMmPerSecond: 0
+      });
       if (!guard.stopped) throw "Guarded failure retried itself";
     }
     final stuck = TendingGuardedAction(["stock/seat"], 10, 5);
-    stuck.observe(0.01, 10, ["stock/seat"], 0, true, true);
+    stuck.observe({
+      dt: 0.01,
+      travelMm: 10,
+      contacts: ["stock/seat"],
+      penetrationMm: 0,
+      arrived: true,
+      separating: true
+    });
     if (!stuck.stopped) throw "Guarded separation accepted persistent contact";
     final carried = TendingGuardedAction(["stock/seat"], 10, 5, null, null, false);
-    carried.observe(0.01, 10, [], 0, true, false);
+    carried.observe({
+      dt: 0.01,
+      travelMm: 10,
+      contacts: [],
+      penetrationMm: 0,
+      arrived: true,
+      separating: false
+    });
     if (!carried.complete) throw "A fully gripped placement requires support force before release";
     for (contact in ["wrong fixture", "stock/seat"]) {
       final placement = TendingGuardedAction(["stock/seat"], 10, 5, null, null, false);
-      placement.observe(0.01, 10, [contact], contact == "stock/seat" ? 0.002 : 0, true, false);
+      placement.observe({
+        dt: 0.01,
+        travelMm: 10,
+        contacts: [contact],
+        penetrationMm: contact == "stock/seat" ? 0.002 : 0,
+        arrived: true,
+        separating: false
+      });
       if (!placement.stopped) throw "Optional pre-release contact bypassed collision supervision";
     }
     return 16;

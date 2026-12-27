@@ -30,7 +30,13 @@ class HobberElectricalRack extends HobberUnit {
     exposePort("mains", "powerSupply", "mains");
     // The 48 V bus for the A actuator, from the same mains: it takes back what the actuator regenerates in a brake chopper and resistor.
     fixedPart("supply48",
-      ThreePhaseDcSupply(AcMains(ThreePhase, AcRmsVoltage(400), 50), 48, 20, 1, 125, 125, 120, 300),
+      ThreePhaseDcSupply(AcMains(ThreePhase, AcRmsVoltage(400), 50), 48, 20, {
+        outlets: 1,
+        width: 125,
+        height: 125,
+        depth: 120,
+        regenerativePower: 300
+      }),
       layout.electricalDevicePose(-105, HobberElectricalPanel.ELECTRICAL_HEIGHT - 120), "electricalPanel");
     exposePort("mains48", "supply48", "mains");
     // The three sealed scales are read by a BiSS-C master module of the controller.

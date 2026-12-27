@@ -46,10 +46,7 @@ class LinearMountSteel extends MachineComponent {
     return recipe.get(() -> ComponentType("machinekit.structural.linear-mount-steel",
       inputs(),
       v -> LinearMountSteel(v),
-      false,
-      false,
-      null,
-      false).numbered(numberFor)
+      false, {materialEditable: false}).numbered(numberFor)
       .procured(v -> Make(v.token("stock") == "C45" ? "CNC machining" : "steel fabrication and machining")));
   }
 

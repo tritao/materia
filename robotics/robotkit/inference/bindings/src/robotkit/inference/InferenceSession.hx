@@ -7,17 +7,44 @@ import std.bytes.Bytes;
 import std.text.StringBuilder;
 typedef InferenceTensor = {name:String, elementType:Int, shape:Array<Int64>, byteOffset:Int64, byteCount:Int64};
 
+/** Letterbox source dimensions, scale, and padding metadata returned with an inference result. */
+typedef InferenceImageGeometry = {
+  sourceWidth:Int,
+  sourceHeight:Int,
+  imageScale:Float,
+  padX:Float,
+  padY:Float
+}
+
+/** Optional tensor layout, normalization, and row stride settings for RGB8 submission. */
+typedef Rgb8PreprocessOptions = {
+  ?layout:Int,
+  ?padding:Float,
+  ?scale:Float,
+  ?mean:Array<Float>,
+  ?std:Array<Float>,
+  ?stride:Int
+}
+
 class InferenceResult {
+  public final sourceWidth:Int;
+  public final sourceHeight:Int;
+  public final imageScale:Float;
+  public final padX:Float;
+  public final padY:Float;
+
   public function new(public final status:Int,
       public final sequence:Int64,
       public final dropped:Int64,
       public final completedTimestampNs:Int64,
       public final output:Bytes,
-      public final sourceWidth:Int,
-      public final sourceHeight:Int,
-      public final imageScale:Float,
-      public final padX:Float,
-      public final padY:Float) {}
+      geometry:InferenceImageGeometry) {
+    sourceWidth = geometry.sourceWidth;
+    sourceHeight = geometry.sourceHeight;
+    imageScale = geometry.imageScale;
+    padX = geometry.padX;
+    padY = geometry.padY;
+  }
 }
 
 /** Caller-owned model session; its worker performs image conversion and inference. */
@@ -108,13 +135,12 @@ class InferenceSession implements std.Disposable {
       pixels:Bytes,
       targetWidth:Int,
       targetHeight:Int,
-      layout:Int = 1,
-      padding:Float = 0.0,
-      scale:Float = 1.0 / 255.0,
-      ?mean:Array<Float>,
-      ?std:Array<Float>,
-      stride:Int = 0):Void {
+      ?preprocess:Rgb8PreprocessOptions):Void {
     ensureOpen();
+    final layout = preprocess?.layout ?? 1;
+    final padding = preprocess?.padding ?? 0.0;
+    final scale = preprocess?.scale ?? (1.0 / 255.0);
+    final stride = preprocess?.stride ?? 0;
     final options = new rk_inference_image_options();
     options.set_struct_size(rk_inference_image_options.byteSize());
     options.set_target_width(targetWidth);
@@ -122,8 +148,8 @@ class InferenceSession implements std.Disposable {
     options.set_layout(layout);
     options.set_padding_value(padding);
     options.set_scale(scale);
-    final m = mean ?? [0.0, 0.0, 0.0];
-    final s = std ?? [1.0, 1.0, 1.0];
+    final m = preprocess?.mean ?? [0.0, 0.0, 0.0];
+    final s = preprocess?.std ?? [1.0, 1.0, 1.0];
     if (m.length != 3 || s.length != 3) throw "Inference mean/std need three channels";
     for (i in 0...3) {
       options.set_mean(i, m[i]);
@@ -151,11 +177,13 @@ class InferenceSession implements std.Disposable {
       meta.get_dropped(),
       meta.get_completed_timestamp_ns(),
       found.output,
-      meta.get_source_width(),
-      meta.get_source_height(),
-      meta.get_image_scale(),
-      meta.get_pad_x(),
-      meta.get_pad_y());
+      {
+        sourceWidth: meta.get_source_width(),
+        sourceHeight: meta.get_source_height(),
+        imageScale: meta.get_image_scale(),
+        padX: meta.get_pad_x(),
+        padY: meta.get_pad_y()
+      });
   }
 
   public function dispose():Void {

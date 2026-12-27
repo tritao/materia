@@ -247,12 +247,33 @@ class HxonSketchLowerer {
       return null;
     }
 
-    return switch PartFeatureSemantics.resolveSketchPrimitive(profile, cx, cy, widthOpt, heightOpt, lengthOpt,
-      radiusOpt, diaOpt, x1Opt, y1Opt, x2Opt, y2Opt, c2c, sidesOpt, afOpt, inscribedOpt, circumscribedOpt,
-      rxOpt, ryOpt, majOpt, minOpt, angleDeg) {
-        case Ok(prim): prim;
-        case Err(_): null;
-      };
+    return switch PartFeatureSemantics.resolveSketchPrimitive({
+      profile: profile,
+      cx: cx,
+      cy: cy,
+      width: widthOpt,
+      height: heightOpt,
+      length: lengthOpt,
+      radius: radiusOpt,
+      diameter: diaOpt,
+      x1: x1Opt,
+      y1: y1Opt,
+      x2: x2Opt,
+      y2: y2Opt,
+      centerToCenter: c2c,
+      sides: sidesOpt,
+      acrossFlats: afOpt,
+      inscribed: inscribedOpt,
+      circumscribed: circumscribedOpt,
+      rx: rxOpt,
+      ry: ryOpt,
+      majorRadius: majOpt,
+      minorRadius: minOpt,
+      angleDeg: angleDeg
+    }) {
+      case Ok(prim): prim;
+      case Err(_): null;
+    };
   }
 
   public static function lowerProfileBlock(eval:Evaluator, node:Block, prefixOf:Map<Block, String>,

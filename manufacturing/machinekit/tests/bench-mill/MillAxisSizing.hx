@@ -9,6 +9,15 @@ import machinekit.motion.LeadshineServo;
 import machinekit.motion.ServoMotor;
 import machinekit.transmission.TimingBelt;
 import machinekit.transmission.TimingPulley;
+/** Axis load and transmission parameters referred to the motor shaft. */
+typedef AxisMechanics = {
+  mass:Float,
+  q:Float,
+  efficiency:Float,
+  rotary:Float,
+  gravity:Float,
+  drag:Float
+}
 /** The move a sizing screen assumes: a cutting traverse at `feed` against `cuttingN`, a rapid return, a powered dwell. */
 typedef AxisDuty = {
   var rapidMmMin:Float;
@@ -214,15 +223,16 @@ class MillAxisSizing {
   /** q is metres of travel per motor radian; rotary inertia is already referred
    * to the motor. Efficiency penalizes load inertia, not the motor's own rotor.
    */
-  public static function demand(mass:Float,
-      q:Float,
-      efficiency:Float,
-      rotary:Float,
+  public static function demand(mechanics:AxisMechanics,
       rotor:Float,
-      gravity:Float,
-      drag:Float,
       stroke:Float,
       ?duty:AxisDuty):Demand {
+    final mass = mechanics.mass;
+    final q = mechanics.q;
+    final efficiency = mechanics.efficiency;
+    final rotary = mechanics.rotary;
+    final gravity = mechanics.gravity;
+    final drag = mechanics.drag;
     if (duty == null) duty = STUDY;
     if (!(mass > 0) || !(q > 0) || !(efficiency > 0
       && efficiency <= 1) || !(rotor > 0) || rotary < 0 || !Math.isFinite(mass + q + rotary + rotor + gravity + drag)
@@ -263,13 +273,13 @@ class MillAxisSizing {
   static function checks():Void {
     // Analytical inertial reflection: 100 kg on a 5 mm lead, direct drive.
     final q = 0.005 / (2 * Math.PI);
-    final d = demand(100, q, 1, 0, 0.0001, 0, 0, 50);
+    final d = demand({mass: 100, q: q, efficiency: 1, rotary: 0, gravity: 0, drag: 0}, 0.0001, 50);
     near(d.loadInertiaKgM2, 100 * q * q, "linear inertia reflection");
     final expected = (100 + GUIDE_DRAG_N + CUTTING_N) * q + 0.0001 / q;
     near(d.peakNm, expected, "force and rotor acceleration torque");
-    final heavier = demand(200, q, 1, 0, 0.0001, 0, 0, 50);
+    final heavier = demand({mass: 200, q: q, efficiency: 1, rotary: 0, gravity: 0, drag: 0}, 0.0001, 50);
     if (heavier.peakNm <= d.peakNm) throw "Payload must increase acceleration demand";
-    final vertical = demand(100, q, 0.9, 0, 0.0001, 100 * G, 0, 50);
+    final vertical = demand({mass: 100, q: q, efficiency: 0.9, rotary: 0, gravity: 100 * G, drag: 0}, 0.0001, 50);
     near(vertical.phases[vertical.phases.length - 1].torqueUpperBoundNm, 100 * G * q / 0.9, "powered gravity dwell");
     final shortCycle = cycle(1);
     var distance = 0.0;
@@ -328,7 +338,15 @@ class MillAxisSizing {
     final efficiency = relation.efficiency * beltEfficiency;
     final drag = (relation.drag ?? 0) * ratio / beltEfficiency + beltDrag;
     final gravity = data.vertical ? loaded * G : 0;
-    final d = demand(loaded, q, efficiency, rotary, motor.rating.rotorInertia, gravity, drag, data.stroke);
+    final mechanics:AxisMechanics = {
+      mass: loaded,
+      q: q,
+      efficiency: efficiency,
+      rotary: rotary,
+      gravity: gravity,
+      drag: drag
+    };
+    final d = demand(mechanics, motor.rating.rotorInertia, data.stroke);
     final sustainedCut = (gravity + GUIDE_DRAG_N + CUTTING_N) * q / efficiency + drag;
     final critical = screw.criticalSpeed(Fixed, Simple, data.bearingSpan) * 60 / (2 * Math.PI);
     final screwRpm = d.maximumRpm * ratio;
@@ -342,7 +360,7 @@ class MillAxisSizing {
     for (name in LeadshineServo.catalog().designations()) {
       final candidate = LeadshineServo.model(name);
       final r = candidate.rating;
-      final cd = demand(loaded, q, efficiency, rotary, r.rotorInertia, gravity, drag, data.stroke);
+      final cd = demand(mechanics, r.rotorInertia, data.stroke);
       final speedOK = cd.maximumRpm <= r.ratedSpeed * 60 / (2 * Math.PI);
       final passes = cd.rmsNm * RESERVE <= r.ratedTorque
         && cd.peakNm * RESERVE <= r.peakTorque && speedOK && screwRpm <= critical;

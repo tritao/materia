@@ -65,13 +65,15 @@ class ZppWorkholding extends MachineAssembly {
         id + "Guide",
         id,
         "guide",
-        AssemblyVector(side, 0, 0),
-        stockDepth / 2,
         {
-          lower: pneumatic ? stockDepth / 2 : 0,
-          upper: pneumatic ? stockDepth / 2 + RELEASE_CLEARANCE : 45,
-          velocity: null,
-          effort: null
+          axis: AssemblyVector(side, 0, 0),
+          value: stockDepth / 2,
+          limits: {
+            lower: pneumatic ? stockDepth / 2 : 0,
+            upper: pneumatic ? stockDepth / 2 + RELEASE_CLEARANCE : 45,
+            velocity: null,
+            effort: null
+          }
         });
       if (pneumatic) {
         for (kind in ["soft-jaw", "hard-jaw"]) {

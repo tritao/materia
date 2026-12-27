@@ -7,6 +7,24 @@ import spatialkit.Transform3;
 import spatialkit.Vec2;
 import spatialkit.Vec3;
 
+/** Entry/exit cut geometry, dump target, bucket pitches, and feed parameters for `DigCyclePlanner.planCycle`. */
+typedef DigCycleSpec = {
+  frameId:String,
+  entry:Vec2,
+  exit:Vec2,
+  groundZ:Float,
+  depth:Float,
+  clearanceZ:Float,
+  dump:Vec2,
+  dumpZ:Float,
+  bucketHalfWidth:Float,
+  digPitch:Float,
+  curlPitch:Float,
+  dumpPitch:Float,
+  feedRate:Float,
+  ?swingSteps:Int
+}
+
 /**
  * Plans one excavator dig cycle (entry -> cut -> curl -> lift -> swing ->
  * dump) as a `Toolpath`, for a 4-DOF chain shaped like `slew (Z) -> boom (Y)
@@ -47,20 +65,21 @@ class DigCyclePlanner {
    * authored region. This keeps the tool out of the wall and accounts for the
    * whole bucket footprint in the terrain update.
    */
-  public static function planCycle(frameId:String,
-      entry:Vec2,
-      exit:Vec2,
-      groundZ:Float,
-      depth:Float,
-      clearanceZ:Float,
-      dump:Vec2,
-      dumpZ:Float,
-      bucketHalfWidth:Float,
-      digPitch:Float,
-      curlPitch:Float,
-      dumpPitch:Float,
-      feedRate:Float,
-      swingSteps:Int = 8):DigCyclePlan {
+  public static function planCycle(spec:DigCycleSpec):DigCyclePlan {
+    final frameId = spec.frameId;
+    final entry = spec.entry;
+    final exit = spec.exit;
+    final groundZ = spec.groundZ;
+    final depth = spec.depth;
+    final clearanceZ = spec.clearanceZ;
+    final dump = spec.dump;
+    final dumpZ = spec.dumpZ;
+    final bucketHalfWidth = spec.bucketHalfWidth;
+    final digPitch = spec.digPitch;
+    final curlPitch = spec.curlPitch;
+    final dumpPitch = spec.dumpPitch;
+    final feedRate = spec.feedRate;
+    final swingSteps = spec.swingSteps ?? 8;
     if (frameId == null || frameId == "") throw "Dig cycle planning requires a non-empty frame id";
     if (entry == null || exit == null || dump == null) throw "Dig cycle planning requires entry, exit, and dump points";
     if (!Math.isFinite(groundZ)) throw "Dig cycle ground elevation must be finite";

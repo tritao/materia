@@ -33,8 +33,8 @@ class HobberYPart extends MachineComponent {
   public static function parameters():Array<ComponentParameter> return [P.choice("role", ["base", "carriage"],
     "base")];
   public static function recipeType():ComponentType return recipe.get(() -> ComponentType("machinekit.hobbing.y-module-part",
-    parameters(), v -> HobberYPart(HobberSkeleton.reference(), v), false, false, null,
-    false).versioned(22).numbered(v -> "HOBBER-Y-MODULE-" + v.token("role").toUpperCase())
+    parameters(), v -> HobberYPart(HobberSkeleton.reference(), v), false,
+    {materialEditable: false}).versioned(22).numbered(v -> "HOBBER-Y-MODULE-" + v.token("role").toUpperCase())
     .procured(v -> Make("ground plate, joint drilling")).requiring(v -> routeFor(HobberSkeleton.reference(),
     v.token("role")).requirements()));
   /** Ground stock for the role, inspected on receipt; small faces the supplier misses are finished. */
@@ -76,10 +76,14 @@ class HobberYPart extends MachineComponent {
         [for (i in 0...ErobActuatorData.OUTPUT_BOLT_COUNT) {
           x: ErobActuatorPart.outputBolt(i).x,
           y: -ErobActuatorPart.outputBolt(i).y
-        }], ErobActuatorData.OUTPUT_CLEARANCE_HOLE, grip, "M4", {
-          diameter: bolt.counterboreDiameter,
-          depth: spec.baseThickness - at.z - grip
-        }, false));
+        }], ErobActuatorData.OUTPUT_CLEARANCE_HOLE, grip, {
+          size: "M4",
+          recess: {
+            diameter: bolt.counterboreDiameter,
+            depth: spec.baseThickness - at.z - grip
+          },
+          drawn: false
+        }));
     }
     if (role == "carriage") {
       for (face in HobberYPart.yHeadFaces()) {
@@ -88,7 +92,7 @@ class HobberYPart extends MachineComponent {
             final holes = face.holes;
             if (holes == null) throw "Head interface needs its pattern";
             out.push(BoltedFace.clamped(face.id, F.compose(skeleton.headInModule(), face.frame), holes, clearance,
-              spec.carriageThickness, size, recess, false, true));
+              spec.carriageThickness, {size: size, recess: recess, drawn: false, washer: true}));
           case _: throw "Unexpected head interface";
         }
       }
@@ -101,7 +105,7 @@ class HobberYPart extends MachineComponent {
       for (face in HobberYPart.yHeadPins()) {
         out.push(PinnedFace(face.id,
           F.compose(skeleton.headInModule(), face.frame), face.holes, face.diameter,
-          face.through ? spec.carriageThickness : face.depth, face.through, false, face.fit));
+          face.through ? spec.carriageThickness : face.depth, {through: face.through, fit: face.fit}));
       }
     }
     return out;
@@ -200,7 +204,7 @@ class HobberYPart extends MachineComponent {
       ]) {
         x: y,
         y: z
-      }], 4.5, 12, "M4", null, false, true),
+      }], 4.5, 12, {size: "M4", drawn: false, washer: true}),
     BoltedFace.clamped("seat", BoltedFace.frameOf({x: HobberSpindleSeat.SEAT_X1, y: 0.0, z: 0.0}, {
       x: 1.0,
       y: 0,
@@ -209,7 +213,10 @@ class HobberYPart extends MachineComponent {
       x: 0.0,
       y: 1,
       z: 0
-    }), HobberSpindleSeat.seatBolts(), 9, 12, "M8", null, false)
+    }), HobberSpindleSeat.seatBolts(), 9, 12, {
+      size: "M8",
+      drawn: false
+    })
   ];
   public static function yHeadPins():Array<PinnedFace> return [
     HobberOutboardCarrier.outboardCarrierPins(1),
@@ -228,7 +235,7 @@ class HobberYPart extends MachineComponent {
       x: HobberSpindleSeat.SEAT_X1 + 10,
       y: HobberSpindleSeat.SEAT_PIN_Y,
       z: z
-    }], 4, 6, true)
+    }], 4, 6, {through: true})
   ];
 
 }

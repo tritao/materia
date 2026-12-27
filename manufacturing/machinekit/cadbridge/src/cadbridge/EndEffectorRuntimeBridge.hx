@@ -88,8 +88,7 @@ class EndEffectorRuntimeBridge {
       null,
       null,
       null,
-      changerLock,
-      changerLock == null ? null : configurationId);
+      changerLock == null ? null : {lock: changerLock, toolId: configurationId});
     for (control in controls) {
       switch control {
         case Gripper(channel, _, _, _):
@@ -248,11 +247,13 @@ class EndEffectorRuntimeBridge {
         if (linkId == null) throw "Robot blueprint has no flange link identity";
         final sensor = RobotRuntimeSensorBlueprint(sensorId,
           "tool_vacuum_kpa",
-          sensorId,
-          linkId,
-          flangeLinkIndex,
-          frame.positionArray(),
-          frame.rotationArray());
+          {
+            frameId: sensorId,
+            linkId: linkId,
+            link: flangeLinkIndex,
+            position: frame.positionArray(),
+            rotation: frame.rotationArray()
+          });
         blueprint.sensors.push(sensor);
         return sensor;
       }

@@ -15,41 +15,56 @@ import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 import std.collections.ReadonlyArray;
 
+private typedef SheetBodyPatchSpec = {
+  id:String,
+  wall:Int,
+  bend:Int,
+  outline:WallOutline,
+  thickness:Float,
+  allowance:Float,
+  error:Float,
+  curveError:Float,
+  maximumAngle:Float,
+  ?slice:Int
+}
+
 /** Fixed material patches for rigid simulation bodies; geometry and mass come from the developed stock. */
 class SheetBodyGeometry {
+  public final id:String;
+  public final wall:Int;
+  public final bend:Int;
   /** Developed strip partition; walls have no bend slice. */
   public final slice:Int;
   public final properties:PhysicalProperties;
   public final error:Float;
+  final allowance:Float;
+  final maximumAngle:Float;
   final center:Vector;
   final solids:Array<ConvexPrism>;
-  function new(public final id:String,
-      public final wall:Int,
-      public final bend:Int,
-      outline:WallOutline,
-      thickness:Float,
-      final allowance:Float,
-      error:Float,
-      curveError:Float,
-      final maximumAngle:Float,
-      slice:Int = -1) {
-    this.slice = slice;
-    final shape = SheetSolid.wallSolid(Wall(wall, outline), thickness);
+
+  function new(spec:SheetBodyPatchSpec) {
+    id = spec.id;
+    wall = spec.wall;
+    bend = spec.bend;
+    allowance = spec.allowance;
+    maximumAngle = spec.maximumAngle;
+    slice = spec.slice ?? -1;
+    final shape = SheetSolid.wallSolid(Wall(wall, spec.outline), spec.thickness);
     var measured:PhysicalProperties;
     {
       defer shape.close();
       measured = shape.massProperties();
     }
     properties = measured;
-    if (Math.abs(measured.volume - outline.area() * thickness) > Math.max(1e-8,
+    if (Math.abs(measured.volume - spec.outline.area() * spec.thickness) > Math.max(1e-8,
       measured.volume * 1e-9)) {
       throw SheetDiagnosis("press.body-volume",
         "Exact stock volume disagrees with developed area and thickness",
         [id]);
     }
     center = measured.centerOfMass;
-    final profile = SheetPrismProfile.of(id, outline, thickness, curveError);
-    this.error = error + profile.curveError;
+    final profile = SheetPrismProfile.of(id, spec.outline, spec.thickness, spec.curveError);
+    error = spec.error + profile.curveError;
     solids = [];
     for (piece in profile.pieces()) solids.push(piece.placed(Location.translation(center.scale(-1))));
   }
@@ -112,15 +127,17 @@ class SheetBodyGeometry {
     final thickness = sheet.thickness();
     final result:Array<SheetBodyGeometry> = [];
     for (wall in sheet.walls()) {
-      result.push(SheetBodyGeometry("wall:" + wall.id,
-        wall.id,
-        0,
-        wall.outline,
-        thickness,
-        0,
-        0,
-        maximumError,
-        Math.PI));
+      result.push(SheetBodyGeometry({
+        id: "wall:" + wall.id,
+        wall: wall.id,
+        bend: 0,
+        outline: wall.outline,
+        thickness: thickness,
+        allowance: 0,
+        error: 0,
+        curveError: maximumError,
+        maximumAngle: Math.PI
+      }));
     }
     final developed = sheet.evaluate(sheet.flat());
     for (bend in sheet.bends()) {
@@ -161,16 +178,18 @@ class SheetBodyGeometry {
             clip,
             "body-strip:" + bend.id + ":" + i)) {
             area += patch.area();
-            result.push(SheetBodyGeometry("bend:" + bend.id + ":patch:" + result.length,
-              0,
-              bend.id,
-              patch,
-              thickness,
-              length,
-              error,
-              maximumError / 2,
-              maximumAngle,
-              i));
+            result.push(SheetBodyGeometry({
+              id: "bend:" + bend.id + ":patch:" + result.length,
+              wall: 0,
+              bend: bend.id,
+              outline: patch,
+              thickness: thickness,
+              allowance: length,
+              error: error,
+              curveError: maximumError / 2,
+              maximumAngle: maximumAngle,
+              slice: i
+            }));
           }
         }
       }

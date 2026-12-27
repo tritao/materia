@@ -4,6 +4,16 @@ import app.core.ui.PerspectiveCamera;
 import app.ui.EditorScene;
 import nativekit.scene.SceneView;
 
+/** Viewport bounds, pointer position, and filter options for a placement snap pick. */
+typedef PlacementPickRequest = {
+  final width:Float;
+  final height:Float;
+  final x:Float;
+  final y:Float;
+  ?moving:String,
+  ?faceOnly:Bool
+}
+
 /** A visible target on a different occurrence. World coordinates use scene metres. */
 class PlacementSnap {
 
@@ -11,8 +21,14 @@ class PlacementSnap {
       public final point:Array<Float>, public final x:Float, public final y:Float) {}
 
   /** Pick through the moving mesh without changing visibility or selection in the document. */
-  public static function pick(scene:EditorScene, camera:PerspectiveCamera, width:Float, height:Float,
-      moving:Null<String>, x:Float, y:Float, faceOnly:Bool = false):Null<PlacementSnap> {
+  public static function pick(scene:EditorScene, camera:PerspectiveCamera,
+      request:PlacementPickRequest):Null<PlacementSnap> {
+    final width = request.width;
+    final height = request.height;
+    final moving = request.moving;
+    final x = request.x;
+    final y = request.y;
+    final faceOnly = request.faceOnly ?? false;
     if (x < 0 || y < 0 || x >= width || y >= height) return null;
     final matrix = camera.viewProjection(width / height);
     final view = SceneView().setViewProjection(matrix);
@@ -25,8 +41,7 @@ class PlacementSnap {
     final ray = camera.screenRay(x, y, width, height);
     // Parallel camera rays have no angular separation. Use the same pixel footprint at target depth.
     final tolerance = faceOnly ? 0.0 : 6 * camera.pixelSizeAt(1, height);
-    final hit = scene.pickHitRayWithView(view, ray.originX, ray.originY, ray.originZ, ray.directionX, ray.directionY,
-      ray.directionZ, tolerance);
+    final hit = scene.pickHitRayWithView(view, ray, tolerance);
     final item = scene.object(hit.id);
     if (item == null || hit.id == moving || !scene.isVisible(hit.id)) return null;
     final center = camera.projectWithMatrix(matrix, item.x, item.y, item.z, width, height);

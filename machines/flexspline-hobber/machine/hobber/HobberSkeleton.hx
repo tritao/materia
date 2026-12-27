@@ -36,6 +36,19 @@ import materia.casting.CastingFeature;
 import materia.casting.CastingPatterns as C;
 import materia.casting.InsertSpec;
 
+private typedef BoxInsertSpec = {
+  final id:String;
+  final role:InsertRole;
+  final label:String;
+  final width:Float;
+  final depth:Float;
+  final height:Float;
+  final pose:AssemblyFrame;
+  final openings:Array<String>;
+  final holes:String;
+  @:optional final scope:String;
+}
+
 typedef InsertLocation = {
   var id:String;
   var purpose:InsertRole;
@@ -374,30 +387,22 @@ class HobberSkeleton {
 
   function faces(names:Array<String>):Array<CastingOpening> return [for (name in names) C.face(name)];
 
-  function boxInsert(id:String,
-      role:InsertRole,
-      label:String,
-      w:Float,
-      d:Float,
-      h:Float,
-      pose:AssemblyFrame,
-      openings:Array<String>,
-      holes:String,
-      scope:String = "bed"):InsertLocation {
-    var stock = CastInsert.boxValues(w, d, h);
-    if (scope == "column" && role == ColumnMount) {
+  function boxInsert(spec:BoxInsertSpec):InsertLocation {
+    final scope = spec.scope ?? "bed";
+    var stock = CastInsert.boxValues(spec.width, spec.depth, spec.height);
+    if (scope == "column" && spec.role == ColumnMount) {
       stock = CastInsert.manufacturedValues(materia.casting.InsertMaterial.C45Ground).setToken("body",
         stock.token("body"));
     }
     return {
-      id: id,
-      purpose: role,
-      part: CastInsert(CastInsert.precastHoles(stock.setToken("role", role).setToken("label",
-        label).setToken("partId", "HOBBER-" + scope + "-" + id).setToken("finish",
-        scope == "column" && role == ColumnMount ? AsSupplied : GroundAfterCasting),
-        holes)),
-      pose: pose,
-      openings: faces(openings)
+      id: spec.id,
+      purpose: spec.role,
+      part: CastInsert(CastInsert.precastHoles(stock.setToken("role", spec.role).setToken("label",
+        spec.label).setToken("partId", "HOBBER-" + scope + "-" + spec.id).setToken("finish",
+        scope == "column" && spec.role == ColumnMount ? AsSupplied : GroundAfterCasting),
+        spec.holes)),
+      pose: spec.pose,
+      openings: faces(spec.openings)
     };
   }
 
@@ -430,18 +435,20 @@ class HobberSkeleton {
     final out:Array<InsertLocation> = [];
     for (x in [-1, 1]) {
       for (y in [-1, 1]) {
-        out.push(boxInsert('enclosureSeat${x+1}${y+1}',
-          EnclosureMount,
-          "enclosure frame dry-side mounting pad",
-          80,
-          80,
-          20,
-          F.fromRotationMatrix(x * (xNominal().bedLength / 2 - 100),
-          y * 380,
-          720,
-          [1.0, 0, 0, 0, 0, y, 0, -y, 0]),
-          [y < 0 ? "body.y-min" : "body.y-max"],
-          fixtureHoles(20)));
+        out.push(boxInsert({
+          id: 'enclosureSeat${x+1}${y+1}',
+          role: EnclosureMount,
+          label: "enclosure frame dry-side mounting pad",
+          width: 80,
+          depth: 80,
+          height: 20,
+          pose: F.fromRotationMatrix(x * (xNominal().bedLength / 2 - 100),
+            y * 380,
+            720,
+            [1.0, 0, 0, 0, 0, y, 0, -y, 0]),
+          openings: [y < 0 ? "body.y-min" : "body.y-max"],
+          holes: fixtureHoles(20)
+        }));
       }
     }
     return out;
@@ -456,55 +463,44 @@ class HobberSkeleton {
       Patterns.box("tray-front-ledge",
         InterfaceRecess,
         faces(["body.x-min", "body.y-min", "body.y-max", "body.z-max"]),
-        a,
-        l,
-        depth,
-        -w / 2 + a / 2,
-        0,
-        d[2] - depth,
-        "tray"),
+        {width: a, depth: l, height: depth, x: -w / 2 + a / 2, y: 0, z: d[2] - depth},
+        {owner: "tray"}),
       // The X drive channel opens through the rear end: the two rear ledges stop at its walls
       // rather than claiming the channel's cavity a second time.
       Patterns.box("tray-rear-ledge-left",
         InterfaceRecess,
         faces(["body.x-max", "body.y-min", "body.z-max"]),
-        a,
-        (l - MineralCastBed.DRIVE_CHANNEL_WIDTH) / 2,
-        depth,
-        w / 2 - a / 2,
-        -(l + MineralCastBed.DRIVE_CHANNEL_WIDTH) / 4,
-        d[2] - depth,
-        "tray"),
+        {
+          width: a,
+          depth: (l - MineralCastBed.DRIVE_CHANNEL_WIDTH) / 2,
+          height: depth,
+          x: w / 2 - a / 2,
+          y: -(l + MineralCastBed.DRIVE_CHANNEL_WIDTH) / 4,
+          z: d[2] - depth
+        },
+        {owner: "tray"}),
       Patterns.box("tray-rear-ledge-right",
         InterfaceRecess,
         faces(["body.x-max", "body.y-max", "body.z-max"]),
-        a,
-        (l - MineralCastBed.DRIVE_CHANNEL_WIDTH) / 2,
-        depth,
-        w / 2 - a / 2,
-        (l + MineralCastBed.DRIVE_CHANNEL_WIDTH) / 4,
-        d[2] - depth,
-        "tray"),
+        {
+          width: a,
+          depth: (l - MineralCastBed.DRIVE_CHANNEL_WIDTH) / 2,
+          height: depth,
+          x: w / 2 - a / 2,
+          y: (l + MineralCastBed.DRIVE_CHANNEL_WIDTH) / 4,
+          z: d[2] - depth
+        },
+        {owner: "tray"}),
       Patterns.box("tray-left-ledge",
         InterfaceRecess,
         faces(["body.y-min", "body.z-max"]),
-        w - 2 * a,
-        a,
-        depth,
-        0,
-        -l / 2 + a / 2,
-        d[2] - depth,
-        "tray"),
+        {width: w - 2 * a, depth: a, height: depth, x: 0, y: -l / 2 + a / 2, z: d[2] - depth},
+        {owner: "tray"}),
       Patterns.box("tray-right-ledge",
         InterfaceRecess,
         faces(["body.y-max", "body.z-max"]),
-        w - 2 * a,
-        a,
-        depth,
-        0,
-        l / 2 - a / 2,
-        d[2] - depth,
-        "tray")
+        {width: w - 2 * a, depth: a, height: depth, x: 0, y: l / 2 - a / 2, z: d[2] - depth},
+        {owner: "tray"})
     ];
   }
 
@@ -582,85 +578,93 @@ class HobberSkeleton {
         final alongX = i == 2;
         final opening = if (alongX) "body.x-max" else if (p.y < 0) "body.y-min" else "body.y-max";
         final edge = if (alongX) d[0] / 2 else if (p.y < 0) -d[1] / 2 else d[1] / 2;
-        cores = cores.concat(Patterns.foot({access: 'foot$i-access', stem: 'foot$i-stem'},
-          p.x,
-          p.y,
-          edge,
-          alongX,
-          MineralCastBed.FOOT_ACCESS_WIDTH,
-          MineralCastBed.FOOT_ACCESS_WIDTH,
-          MineralCastBed.FOOT_FLOOR,
-          MineralCastBed.FOOT_ROOF,
-          MineralCastBed.FOOT_STEM_CLEARANCE,
-          faces([opening]),
-          faces(["body.z-min"])));
+        cores = cores.concat(Patterns.foot({access: 'foot$i-access', stem: 'foot$i-stem'}, {
+          x: p.x,
+          y: p.y,
+          edge: edge,
+          alongX: alongX,
+          accessWidth: MineralCastBed.FOOT_ACCESS_WIDTH,
+          accessDepth: MineralCastBed.FOOT_ACCESS_WIDTH,
+          floor: MineralCastBed.FOOT_FLOOR,
+          roof: MineralCastBed.FOOT_ROOF,
+          stemSize: MineralCastBed.FOOT_STEM_CLEARANCE
+        }, {
+          access: faces([opening]),
+          stem: faces(["body.z-min"])
+        }));
       }
       cores.push(Patterns.box("work-well",
         ServiceOpening,
-        faces(["body.z-max"]),
-        MineralCastBed.WORK_WELL_WIDTH,
-        MineralCastBed.WORK_WELL_DEPTH,
-        MineralCastBed.WORK_WELL_TOP - MineralCastBed.TABLE_WELL_FLOOR_HEIGHT,
-        MineralCastBed.WORK_WELL_CENTRE_X - centre,
-        0,
-        MineralCastBed.TABLE_WELL_FLOOR_HEIGHT));
+        faces(["body.z-max"]), {
+          width: MineralCastBed.WORK_WELL_WIDTH,
+          depth: MineralCastBed.WORK_WELL_DEPTH,
+          height: MineralCastBed.WORK_WELL_TOP - MineralCastBed.TABLE_WELL_FLOOR_HEIGHT,
+          x: MineralCastBed.WORK_WELL_CENTRE_X - centre,
+          y: 0,
+          z: MineralCastBed.TABLE_WELL_FLOOR_HEIGHT
+        }));
       // This drain starts at the front chamber: the part of the former
       // rectangular cut already inside that chamber is not another feature.
       final drainFront = -MineralCastBed.TABLE_INSERT_WIDTH / 2 - MineralCastBed.SOURCE_STEEL_COVER_MM - centre;
       final drainRear = 90.0 - centre;
       cores.push(Patterns.box("chip-drain",
         ServiceOpening,
-        [C.feature("work-well"), C.feature("pocket-frontSocketEnd-leftRailInside-floor")],
-        drainRear - drainFront,
-        MineralCastBed.CHIP_DRAIN_WIDTH,
-        MineralCastBed.CHIP_DRAIN_DEPTH,
-        (drainRear + drainFront) / 2,
-        0,
-        MineralCastBed.TABLE_WELL_FLOOR_HEIGHT - MineralCastBed.CHIP_DRAIN_DEPTH));
+        [C.feature("work-well"), C.feature("pocket-frontSocketEnd-leftRailInside-floor")], {
+          width: drainRear - drainFront,
+          depth: MineralCastBed.CHIP_DRAIN_WIDTH,
+          height: MineralCastBed.CHIP_DRAIN_DEPTH,
+          x: (drainRear + drainFront) / 2,
+          y: 0,
+          z: MineralCastBed.TABLE_WELL_FLOOR_HEIGHT - MineralCastBed.CHIP_DRAIN_DEPTH
+        }));
       final channelFront = layout.deckStart - MineralCastBed.DRIVE_CHANNEL_FRONT_CLEARANCE;
       cores.push(Patterns.box("X-drive-channel",
         ServiceOpening,
-        faces(["body.x-max", "body.z-max"]),
-        layout.bedRear - channelFront,
-        MineralCastBed.DRIVE_CHANNEL_WIDTH,
-        90,
-        (layout.bedRear + channelFront) / 2 - centre,
-        0,
-        MineralCastBed.DRIVE_CHANNEL_FLOOR));
+        faces(["body.x-max", "body.z-max"]), {
+          width: layout.bedRear - channelFront,
+          depth: MineralCastBed.DRIVE_CHANNEL_WIDTH,
+          height: 90,
+          x: (layout.bedRear + channelFront) / 2 - centre,
+          y: 0,
+          z: MineralCastBed.DRIVE_CHANNEL_FLOOR
+        }));
       // The coolant reservoir and downcomer occupy the front chamber;
       // only the wall opening removes additional casting material.
       final accessFront = -305.0 - centre;
       final accessRear = -d[0] / 2 + 25;
       cores.push(Patterns.box("coolant-front-access",
         ServiceOpening,
-        faces(["body.x-min"]).concat([C.feature("pocket-frontWall-leftWebOutside-floor")]),
-        accessRear - accessFront,
-        240,
-        320,
-        (accessFront + accessRear) / 2,
-        0,
-        140));
+        faces(["body.x-min"]).concat([C.feature("pocket-frontWall-leftWebOutside-floor")]), {
+          width: accessRear - accessFront,
+          depth: 240,
+          height: 320,
+          x: (accessFront + accessRear) / 2,
+          y: 0,
+          z: 140
+        }));
       cores.push(Patterns.box("rotary-union-access",
         Clearance,
-        faces(["body.z-min"]).concat([C.feature("chip-drain")]),
-        40,
-        40,
-        MineralCastBed.TABLE_WELL_FLOOR_HEIGHT - MineralCastBed.CHIP_DRAIN_DEPTH,
-        -centre,
-        0,
-        0));
+        faces(["body.z-min"]).concat([C.feature("chip-drain")]), {
+          width: 40,
+          depth: 40,
+          height: MineralCastBed.TABLE_WELL_FLOOR_HEIGHT - MineralCastBed.CHIP_DRAIN_DEPTH,
+          x: -centre,
+          y: 0,
+          z: 0
+        }));
       cores = cores.concat(trayLedges());
       // Preserve the reviewed cable centreline. The filled outer band now
       // needs a real longitudinal duct opening at both body end faces.
       final rawCable = Patterns.box("cable-route",
         ServiceOpening,
-        faces(["body.x-min", "body.x-max"]),
-        d[0],
-        MineralCastBed.CABLE_DUCT_WIDTH,
-        MineralCastBed.CABLE_DUCT_HEIGHT,
-        0,
-        MineralCastBed.CABLE_DUCT_CENTRE_Y,
-        MineralCastBed.CABLE_DUCT_FLOOR);
+        faces(["body.x-min", "body.x-max"]), {
+          width: d[0],
+          depth: MineralCastBed.CABLE_DUCT_WIDTH,
+          height: MineralCastBed.CABLE_DUCT_HEIGHT,
+          x: 0,
+          y: MineralCastBed.CABLE_DUCT_CENTRE_Y,
+          z: MineralCastBed.CABLE_DUCT_FLOOR
+        });
       final cable:CastingFeature = {
         id: rawCable.id,
         kind: rawCable.kind,
@@ -687,23 +691,25 @@ class HobberSkeleton {
         final width = outer - MineralCastColumn.COLUMN_SPINE_HALF_WIDTH;
         cores.push(Patterns.box("head-recess-" + (side < 0 ? "left" : "right"),
           ServiceOpening,
-          faces(["body.y-max", "body.z-min", "body.z-max"]),
-          width,
-          drive ? headRear - zSpineFrontColumnY : MineralCastColumn.COLUMN_HEAD_DEPTH,
-          d[2],
-          side * (outer + MineralCastColumn.COLUMN_SPINE_HALF_WIDTH) / 2,
-          drive ? (headRear + zSpineFrontColumnY) / 2 : MineralCastColumn.COLUMN_HEAD_CENTRE_Y,
-          0));
+          faces(["body.y-max", "body.z-min", "body.z-max"]), {
+            width: width,
+            depth: drive ? headRear - zSpineFrontColumnY : MineralCastColumn.COLUMN_HEAD_DEPTH,
+            height: d[2],
+            x: side * (outer + MineralCastColumn.COLUMN_SPINE_HALF_WIDTH) / 2,
+            y: drive ? (headRear + zSpineFrontColumnY) / 2 : MineralCastColumn.COLUMN_HEAD_CENTRE_Y,
+            z: 0
+          }));
       }
       cores.push(Patterns.box("head-recess-centre",
         ServiceOpening,
-        faces(["body.y-max", "body.z-min", "body.z-max"]),
-        2 * MineralCastColumn.COLUMN_SPINE_HALF_WIDTH,
-        headRear - zSpineFrontColumnY,
-        d[2],
-        0,
-        (headRear + zSpineFrontColumnY) / 2,
-        0));
+        faces(["body.y-max", "body.z-min", "body.z-max"]), {
+          width: 2 * MineralCastColumn.COLUMN_SPINE_HALF_WIDTH,
+          depth: headRear - zSpineFrontColumnY,
+          height: d[2],
+          x: 0,
+          y: (headRear + zSpineFrontColumnY) / 2,
+          z: 0
+        }));
     }
     return ComponentValues().setNumber("width", d[0]).setNumber("depth", d[1]).setNumber("height",
       d[2]).setToken("features",
@@ -718,138 +724,136 @@ class HobberSkeleton {
   public function foundationInserts(kind:String):Array<InsertLocation> {
     foundationDimensions(kind);
     var out:Array<InsertLocation> = [];
-    function add(id:String,
-        role:InsertRole,
-        label:String,
-        w:Float,
-        d:Float,
-        h:Float,
-        x:Float,
-        y:Float,
-        z:Float,
-        openings:Array<String>,
-        holes:String):Void out.push(boxInsert(id,
-      role,
-      label,
-      w,
-      d,
-      h,
-      F.translation(x, y, z),
-      openings,
-      holes,
-      kind));
     final none = InsertHoles.fromNeutral([]);
     if (kind == "bed") {
       final layout = xNominal();
       final centre = layout.bedCentre;
       out = enclosureSeats().concat(trayClampSeats());
-      add("tablePlate",
-        TableMount,
-        "table seat",
-        MineralCastBed.TABLE_INSERT_WIDTH,
-        MineralCastBed.TABLE_INSERT_WIDTH,
-        MineralCastBed.TABLE_INSERT_THICKNESS,
-        -centre,
-        0,
-        MineralCastBed.TABLE_SEAT_HEIGHT - MineralCastBed.TABLE_INSERT_THICKNESS,
-        [],
-        fixtureHoles(MineralCastBed.TABLE_INSERT_THICKNESS,
-        InsertHoles.through(MineralCastBed.TABLE_INSERT_BORE, MineralCastBed.TABLE_INSERT_THICKNESS),
-        (MineralCastBed.TABLE_INSERT_WIDTH + MineralCastBed.TABLE_INSERT_BORE) / 4));
+      out.push(boxInsert({
+        id: "tablePlate",
+        role: TableMount,
+        label: "table seat",
+        width: MineralCastBed.TABLE_INSERT_WIDTH,
+        depth: MineralCastBed.TABLE_INSERT_WIDTH,
+        height: MineralCastBed.TABLE_INSERT_THICKNESS,
+        pose: F.translation(-centre, 0, MineralCastBed.TABLE_SEAT_HEIGHT - MineralCastBed.TABLE_INSERT_THICKNESS),
+        openings: [],
+        holes: fixtureHoles(MineralCastBed.TABLE_INSERT_THICKNESS,
+          InsertHoles.through(MineralCastBed.TABLE_INSERT_BORE, MineralCastBed.TABLE_INSERT_THICKNESS),
+          (MineralCastBed.TABLE_INSERT_WIDTH + MineralCastBed.TABLE_INSERT_BORE) / 4),
+        scope: kind
+      }));
       for (side in [-1, 1]) {
-        out.push(boxInsert(side < 0 ? "railLeft" : "railRight",
-          GuideSeat,
-          "preloaded column guide seat",
-          MineralCastBed.BED_RAIL_SEAT_WIDTH,
-          layout.railLength,
-          MineralCastBed.BED_RAIL_INSERT_THICKNESS,
-          F.fromRotationMatrix(layout.railStart + layout.railLength / 2 - centre,
-          side * bedRailCentre,
-          MineralCastBed.RAIL_SEAT_HEIGHT,
-          [0.0, 1, 0, -1, 0, 0, 0, 0, 1]),
-          ["body.z-max"],
-          none));
+        out.push(boxInsert({
+          id: side < 0 ? "railLeft" : "railRight",
+          role: GuideSeat,
+          label: "preloaded column guide seat",
+          width: MineralCastBed.BED_RAIL_SEAT_WIDTH,
+          depth: layout.railLength,
+          height: MineralCastBed.BED_RAIL_INSERT_THICKNESS,
+          pose: F.fromRotationMatrix(layout.railStart + layout.railLength / 2 - centre,
+            side * bedRailCentre,
+            MineralCastBed.RAIL_SEAT_HEIGHT,
+            [0.0, 1, 0, -1, 0, 0, 0, 0, 1]),
+          openings: ["body.z-max"],
+          holes: none
+        }));
       }
-      out.push(boxInsert("driveSeat",
-        DriveMount,
-        "central X screw channel seat",
-        100,
-        layout.motorFace - layout.deckStart,
-        20,
-        F.fromRotationMatrix((layout.motorFace + layout.deckStart) / 2 - centre,
-        0,
-        MineralCastBed.DRIVE_SEAT_HEIGHT,
-        [0.0, 1, 0, -1, 0, 0, 0, 0, 1]),
-        [],
-        fixtureHoles(20)));
+      out.push(boxInsert({
+        id: "driveSeat",
+        role: DriveMount,
+        label: "central X screw channel seat",
+        width: 100,
+        depth: layout.motorFace - layout.deckStart,
+        height: 20,
+        pose: F.fromRotationMatrix((layout.motorFace + layout.deckStart) / 2 - centre,
+          0,
+          MineralCastBed.DRIVE_SEAT_HEIGHT,
+          [0.0, 1, 0, -1, 0, 0, 0, 0, 1]),
+        openings: [],
+        holes: fixtureHoles(20)
+      }));
       for (side in [-1, 1]) {
-        add(side < 0 ? "liftLeft" : "liftRight",
-          LiftingMount,
-          "lifting point",
-          30,
-          30,
-          30,
-          -150 - centre,
-          side * MineralCastBed.LIFT_CENTRE_Y,
-          MineralCastBed.LIFT_SEAT_HEIGHT,
-          ["body.z-max"],
-          none);
+        out.push(boxInsert({
+          id: side < 0 ? "liftLeft" : "liftRight",
+          role: LiftingMount,
+          label: "lifting point",
+          width: 30,
+          depth: 30,
+          height: 30,
+          pose: F.translation(-150 - centre, side * MineralCastBed.LIFT_CENTRE_Y, MineralCastBed.LIFT_SEAT_HEIGHT),
+          openings: ["body.z-max"],
+          holes: none,
+          scope: kind
+        }));
       }
     } else {
       for (pad in columnSolePads()) {
-        out.push(boxInsert(pad.id, ColumnMount,
-          "column corner sole " + pad.id, pad.y1 - pad.y0, pad.x1 - pad.x0,
-          MineralCastColumn.COLUMN_SOLE_THICKNESS,
-          F.fromRotationMatrix((pad.y0 + pad.y1) / 2,
-          zSeatFaceNativeX + zSpineFrontColumnY - (pad.x0 + pad.x1) / 2,
-          MineralCastColumn.COLUMN_SOLE_THICKNESS / 2, [1.0, 0, 0, 0, -1, 0, 0, 0, -1]),
-          ["body.z-min"], fixtureHoles(MineralCastColumn.COLUMN_SOLE_THICKNESS), "column"));
+        out.push(boxInsert({
+          id: pad.id,
+          role: ColumnMount,
+          label: "column corner sole " + pad.id,
+          width: pad.y1 - pad.y0,
+          depth: pad.x1 - pad.x0,
+          height: MineralCastColumn.COLUMN_SOLE_THICKNESS,
+          pose: F.fromRotationMatrix((pad.y0 + pad.y1) / 2,
+            zSeatFaceNativeX + zSpineFrontColumnY - (pad.x0 + pad.x1) / 2,
+            MineralCastColumn.COLUMN_SOLE_THICKNESS / 2, [1.0, 0, 0, 0, -1, 0, 0, 0, -1]),
+          openings: ["body.z-min"],
+          holes: fixtureHoles(MineralCastColumn.COLUMN_SOLE_THICKNESS),
+          scope: "column"
+        }));
       }
       for (side in [-1, 1]) {
-        out.push(boxInsert(side < 0 ? "railLeft" : "railRight",
-          GuideSeat,
-          "Z rail seat",
-          MineralCastColumn.RAIL_SEAT_WIDTH,
-          MineralCastColumn.RAIL_SEAT_LENGTH,
-          MineralCastColumn.RAIL_INSERT_THICKNESS,
-          F.fromRotationMatrix(side * columnRailCentre, MineralCastColumn.RAIL_NATIVE_Y,
-          MineralCastColumn.RAIL_CENTRE_Z, [
-            1.0,
-            0,
-            0,
-            0,
-            0,
-            1,
-            0,
-            -1,
-            0
-          ]),
-          ["body.y-max"],
-          none,
-          "column"));
+        out.push(boxInsert({
+          id: side < 0 ? "railLeft" : "railRight",
+          role: GuideSeat,
+          label: "Z rail seat",
+          width: MineralCastColumn.RAIL_SEAT_WIDTH,
+          depth: MineralCastColumn.RAIL_SEAT_LENGTH,
+          height: MineralCastColumn.RAIL_INSERT_THICKNESS,
+          pose: F.fromRotationMatrix(side * columnRailCentre, MineralCastColumn.RAIL_NATIVE_Y,
+            MineralCastColumn.RAIL_CENTRE_Z, [
+              1.0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+              -1,
+              0
+            ]),
+          openings: ["body.y-max"],
+          holes: none,
+          scope: "column"
+        }));
       }
-      out.push(boxInsert("driveSeat",
-        DriveMount,
-        "Z drive back seat",
-        zDriveInsertWidth(),
-        460,
-        20,
-        F.fromRotationMatrix(zAxisY(), zSeatColumnNativeY, 250, [-1.0, 0, 0, 0, 0, 1, 0, 1, 0]),
-        [],
-        fixtureHoles(20),
-        "column"));
+      out.push(boxInsert({
+        id: "driveSeat",
+        role: DriveMount,
+        label: "Z drive back seat",
+        width: zDriveInsertWidth(),
+        depth: 460,
+        height: 20,
+        pose: F.fromRotationMatrix(zAxisY(), zSeatColumnNativeY, 250, [-1.0, 0, 0, 0, 0, 1, 0, 1, 0]),
+        openings: [],
+        holes: fixtureHoles(20),
+        scope: "column"
+      }));
       for (side in [-1, 1]) {
-        add(side < 0 ? "liftLeft" : "liftRight",
-          LiftingMount,
-          "lifting point",
-          25,
-          25,
-          20,
-          side * 160,
-          -40,
-          490,
-          ["body.z-max"],
-          none);
+        out.push(boxInsert({
+          id: side < 0 ? "liftLeft" : "liftRight",
+          role: LiftingMount,
+          label: "lifting point",
+          width: 25,
+          depth: 25,
+          height: 20,
+          pose: F.translation(side * 160, -40, 490),
+          openings: ["body.z-max"],
+          holes: none,
+          scope: kind
+        }));
       }
     }
     return out;
@@ -1446,8 +1450,9 @@ class HobberSkeleton {
     final cuts:Array<WayCoverMount.MountCut>= [{x0: -p.width / 2, x1: p.width / 2, y0: -1.0,
       y1: p.shape.hostMax + 1}];
     zBellowsTrimEnds(cuts, half, p.shape.hostMax);
-    return WayCoverMount("HOBBER-Z-BELLOWS-MOVING-MOUNT", half, p.shape.hostMax, 8, [], cuts, 0,
-      {
+    return WayCoverMount("HOBBER-Z-BELLOWS-MOVING-MOUNT", half, p.shape.hostMax, 8, {
+      cuts: cuts,
+      attachment: {
         stock: stock,
         bolted: [BoltedFace.clamped("saddle", BoltedFace.frameOf({
           x: 0.0,
@@ -1462,9 +1467,10 @@ class HobberSkeleton {
           y: 0,
           z: 0
         }),
-          [{x: -26.0, y: 0.0}, {x: 26.0, y: 0.0}], 4.5, 4, "M4", null, false, true)],
+          [{x: -26.0, y: 0.0}, {x: 26.0, y: 0.0}], 4.5, 4, {size: "M4", drawn: false, washer: true})],
         pinned: []
-      });
+      }
+    });
   }
   public function zBellowsFixedUpperMount():WayCoverMount {
     final p = zBellowsPlan();
@@ -1500,9 +1506,9 @@ class HobberSkeleton {
       y1: p.height
     }];
     zBellowsTrimEnds(cuts, half, p.shape.hostMax);
-    return WayCoverMount("HOBBER-Z-BELLOWS-UPPER-MOUNT", half, p.shape.hostMax, 8, [],
-      cuts, 0,
-      {
+    return WayCoverMount("HOBBER-Z-BELLOWS-UPPER-MOUNT", half, p.shape.hostMax, 8, {
+      cuts: cuts,
+      attachment: {
         stock: stock,
         bolted: [BoltedFace.clamped("column", BoltedFace.frameOf({x: 0.0, y: 0.0, z: -18.0}, {
           x: 0.0,
@@ -1513,9 +1519,11 @@ class HobberSkeleton {
           y: 0,
           z: 0
         }),
-          [for (xx in [-x, x]) for (zz in [-4.0, 4.0]) {x: xx, y: zz}], 3.4, 8, "M3", null, false, true)],
+          [for (xx in [-x, x]) for (zz in [-4.0, 4.0]) {x: xx, y: zz}], 3.4, 8,
+          {size: "M3", drawn: false, washer: true})],
         pinned: []
-      });
+      }
+    });
   }
   /** Only the end plate is relieved. The M4 legs behind it retain their
    * full width and edge distances. The side cuts end at their shoulder. */
@@ -1555,7 +1563,10 @@ class HobberSkeleton {
             0,
             0,
             -1
-          ])), 2 * mount.halfWidth, 24, 12, 13, BoltedFace.ThreadMaterial.Steel, "M4"));
+          ])), 2 * mount.halfWidth, 24, 12, 13, {
+            material: BoltedFace.ThreadMaterial.Steel,
+            size: "M4"
+          }));
       }
     }
     return out;
@@ -1577,7 +1588,7 @@ class HobberSkeleton {
           -1
         ]));
       out.push(BoltedFace.drilledToSuit("z-bellows-" + side, frame, 2 * p.fullPlateHalf(), p.shape.hostMax, 8,
-        xCarriageThickness, BoltedFace.ThreadMaterial.Steel, "M3"));
+        xCarriageThickness, {material: BoltedFace.ThreadMaterial.Steel, size: "M3"}));
     }
     return out;
   }

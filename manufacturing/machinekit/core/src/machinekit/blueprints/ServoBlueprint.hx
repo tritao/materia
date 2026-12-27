@@ -129,8 +129,10 @@ class ServoBlueprint {
     // Flange plane lies at z = 0 with +Z pointing into the motor body (-Z of servo frame).
     final flangePose = BlueprintPose(0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, -1.0);
     final holes = BoltedFaceFacet.boltCircleHoles(row.boltCircle, 4, Angle.deg(45.0));
-    return BoltedFaceFacet.clamped("flange", flangePose, holes, row.holeDiameter, row.flangeThickness, boltSize, null,
-      true, false, null, "flange");
+    return BoltedFaceFacet.clamped("flange", flangePose, holes, row.holeDiameter, row.flangeThickness, {
+      size: boltSize,
+      portName: "flange"
+    });
   }
 
   /** Decode the typed `MotorDriveFacet` attached to a servo `Blueprint`, if present. */
@@ -146,7 +148,8 @@ class ServoBlueprint {
       case Ok(specs): specs;
       case Err(error): throw Exception('Invalid ServoBlueprintParams: $error');
     };
-    return ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, delta, resolved,
+    return ComponentDescriptor({id: ID, label: LABEL, version: ver, sourceKind: Code}, inputs, [],
+      (resolved, host) -> build(ver, delta, resolved,
       host), (resolved, host) -> describe(resolved, host));
   }
 

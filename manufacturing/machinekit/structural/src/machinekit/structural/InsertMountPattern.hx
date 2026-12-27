@@ -1,8 +1,7 @@
 package machinekit.structural;
 
-import machinekit.component.MachineComponent;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.casting.InsertManufacturing.InsertHoleRoute;
+import machinekit.structural.MountHoleDerivation.MountFastenerSpec;
+import machinekit.structural.MountHoleDerivation.MountSourceSpec;
 
 typedef MountHoleErrorAllocation = {
   var placementOffsetMm:materia.casting.CastingInput;
@@ -19,16 +18,8 @@ typedef MountHoleErrorAllocation = {
  */
 class InsertMountPattern {
   public static function derive(source:CastInsert,
-      component:MachineComponent,
-      componentPath:String,
-      componentFingerprint:String,
-      componentToInsert:AssemblyFrame,
-      connectorIds:Array<String>,
-      thread:cadkit.threads.ThreadSpec,
-      clearanceDiameter:Null<Float>,
-      clearanceReference:Null<String>,
-      permitted:Array<InsertHoleRoute>,
-      allocation:MountHoleErrorAllocation):CastInsert {
+      mount:MountSourceSpec,
+      fastener:MountFastenerSpec):CastInsert {
     final spec = source.insertSpec();
     final manufacturing = switch spec.origin {
       case Fabricated(plan):
@@ -43,23 +34,15 @@ class InsertMountPattern {
         throw "Resolve mounting-hole steel: " + reason;
     };
     final stock = materia.casting.InsertFinishing.box(finished);
-    if (stock == null) throw "Unsupported non-box mounting-hole steel: " + componentPath;
+    if (stock == null) throw "Unsupported non-box mounting-hole steel: " + mount.path;
     final derived = MountHoleDerivation.derive(stock,
       source.insertMaterial().grade,
-      component,
-      componentPath,
-      componentFingerprint,
-      componentToInsert,
-      connectorIds,
-      thread,
-      clearanceDiameter,
-      clearanceReference,
-      permitted,
-      allocation);
+      mount,
+      fastener);
     for (hole in derived.holes) {
       if (spec.holes.any(existing -> existing.id
         == hole.id)) {
-        throw "Duplicate source mounting hole: " + componentPath + "/" + hole.id;
+        throw "Duplicate source mounting hole: " + mount.path + "/" + hole.id;
       }
       spec.holes.push(hole);
     }

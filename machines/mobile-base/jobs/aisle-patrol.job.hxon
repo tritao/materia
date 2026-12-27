@@ -9,10 +9,7 @@ robotMission "Warehouse Aisle Patrol Loop" {
     robot_occurrence = "chassis"
   }
 
-  joint "turret" {
-    joint = "j_turret_yaw"
-    kind = "revolute"
-  }
+  joint "turret" { joint = "j_turret_yaw" kind = "revolute" }
 
   workspace "Warehouse Aisle Corridor" {
     x = 12000mm
@@ -21,17 +18,9 @@ robotMission "Warehouse Aisle Patrol Loop" {
     origin = [0mm, 0mm, 0mm]
   }
 
-  tool "AMR Differential Drive & LiDAR" {
-    mode = "mobile"
-    speed = 800
-    payload = 25kg
-  }
+  tool "AMR Differential Drive & LiDAR" { mode = "mobile" speed = 800 payload = 25kg }
 
-  cycle {
-    repeat = 1
-    approach_clearance = 100mm
-    dwell_default = 0.2s
-  }
+  cycle { repeat = 1 approach_clearance = 100mm dwell_default = 0.2s }
 
   step "Charging Dock Origin" #s1 {
     kind = "home"

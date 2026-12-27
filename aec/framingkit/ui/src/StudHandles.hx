@@ -170,11 +170,14 @@ class StudHandles implements ViewportParameters implements std.Disposable {
             m.centerZ() else c.base;
           final z1 = if (strap != null) strap.height(m.length) else if (m.trackSlope != 0) m.flangeZ(m.length)
             else if (horizontal) m.centerZ() else c.base + c.height;
-          final segment = camera.projectSegmentWithMatrix(matrix,
-            (w.vertical ? w.x - c.offset : w.left() + x0) / 1000,
-            (w.vertical ? w.bottom() + x0 : w.y + c.offset) / 1000, (base + z0) / 1000,
-            (w.vertical ? w.x - c.offset : w.left() + x1) / 1000,
-            (w.vertical ? w.bottom() + x1 : w.y + c.offset) / 1000, (base + z1) / 1000, width, height);
+          final segment = camera.projectSegmentWithMatrix(matrix, {
+            x0: (w.vertical ? w.x - c.offset : w.left() + x0) / 1000,
+            y0: (w.vertical ? w.bottom() + x0 : w.y + c.offset) / 1000,
+            z0: (base + z0) / 1000,
+            x1: (w.vertical ? w.x - c.offset : w.left() + x1) / 1000,
+            y1: (w.vertical ? w.bottom() + x1 : w.y + c.offset) / 1000,
+            z1: (base + z1) / 1000
+          }, width, height);
           if (segment == null) continue;
           final lines = conflict ? conflicts : path;
           lines.moveTo(segment[0].x, segment[0].y).lineTo(segment[1].x, segment[1].y);
@@ -189,8 +192,14 @@ class StudHandles implements ViewportParameters implements std.Disposable {
           if (axis.length != 2) continue;
           final a = axis[0];
           final b = axis[1];
-          final segment = camera.projectSegmentWithMatrix(matrix, a.x / 1000, a.y / 1000, a.z / 1000, b.x / 1000,
-            b.y / 1000, b.z / 1000, width, height);
+          final segment = camera.projectSegmentWithMatrix(matrix, {
+            x0: a.x / 1000,
+            y0: a.y / 1000,
+            z0: a.z / 1000,
+            x1: b.x / 1000,
+            y1: b.y / 1000,
+            z1: b.z / 1000
+          }, width, height);
           if (segment == null) continue;
           path.moveTo(segment[0].x, segment[0].y).lineTo(segment[1].x, segment[1].y);
           visible = true;
@@ -275,7 +284,13 @@ class StudHandles implements ViewportParameters implements std.Disposable {
       canvas.fillRoundedRect(Rect(g.px - 3, g.py - 3, 6, 6), 3, ink);
     }
     canvas.fillRoundedRect(Rect(at.x - 47, at.y - 14, 94, 28), 7, ink);
-    surface.label(canvas, fonts, "↔ " + value + " mm", at.x, at.y, 90, Color.rgba(1, 1, 1, 1), 13);
+    surface.label(canvas, fonts, "↔ " + value + " mm", {
+      cx: at.x,
+      cy: at.y,
+      max: 90,
+      color: Color.rgba(1, 1, 1, 1),
+      size: 13
+    });
   }
 
   public function dispose():Void {

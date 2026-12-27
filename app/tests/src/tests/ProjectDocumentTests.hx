@@ -86,7 +86,7 @@ class ProjectDocumentTests {
       visual: {baseColor: [0.7, 0.35, 0.2], metallic: 0.9, roughness: 0.3},
       physical: {density: 8960, spec: "C110", friction: 0.35}
     };
-    final withCustom = SceneCodec.encode(scene, null, null, null, null, [custom]);
+    final withCustom = SceneCodec.encode(scene, null, {customMaterials: [custom]});
     check(SceneCodec.decodeCustomMaterialsRoot(SceneCodec.parse(withCustom)).length == 1,
       "project material library preserves custom materials");
   }

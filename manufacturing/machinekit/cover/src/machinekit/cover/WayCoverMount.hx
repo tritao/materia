@@ -30,6 +30,14 @@ typedef MountAttachment = {
   pinned:Array<PinnedFace>
 };
 
+/** Optional features on a `WayCoverMount`: through bores, clearance cuts, downward reach and machined foot. */
+typedef WayCoverMountOptions = {
+  ?bores:Array<MountBore>,
+  ?cuts:Array<MountCut>,
+  ?below:Float,
+  ?attachment:MountAttachment
+};
+
 private typedef MountClampRecipe = {
   id:String, frame:AssemblyFrame,
   holes:Null<Array<machinekit.component.BoltedFace.BoltHole>>, width:Float, height:Float,
@@ -60,8 +68,11 @@ class WayCoverMount extends MachineComponent {
   public final attachment:Null<MountAttachment>;
 
   public function new(drawing:String, public final halfWidth:Float, public final height:Float,
-      public final thickness:Float, ?bores:Array<MountBore>,
-      ?cuts:Array<MountCut>, below:Float = 0, ?attachment:MountAttachment) {
+      public final thickness:Float, ?options:WayCoverMountOptions) {
+    final bores = options?.bores;
+    final cuts = options?.cuts;
+    final below = options?.below ?? 0.0;
+    final attachment = options?.attachment;
     super(drawing,
       "Way cover mounting plate", "steel", true);
     if (!(halfWidth > 0) || !(height > 0)
@@ -132,9 +143,12 @@ class WayCoverMount extends MachineComponent {
       machinekit.component.ComponentRecipeSupport.text("bores", "[]"),
       machinekit.component.ComponentRecipeSupport.text("cuts", "[]"),
       machinekit.component.ComponentRecipeSupport.text("attachment", "null")
-    ], v -> WayCoverMount(v.token("drawing"), v.number("halfWidth"), v.number("height"), v.number("thickness"),
-      readBores(v.token("bores")), readCuts(v.token("cuts")), v.number("below"),
-      readAttachment(v.token("attachment"))), true).versioned(2).numbered(v -> v.token("drawing")));
+    ], v -> WayCoverMount(v.token("drawing"), v.number("halfWidth"), v.number("height"), v.number("thickness"), {
+      bores: readBores(v.token("bores")),
+      cuts: readCuts(v.token("cuts")),
+      below: v.number("below"),
+      attachment: readAttachment(v.token("attachment"))
+    }), true).versioned(2).numbered(v -> v.token("drawing")));
   }
   override public function componentType():Null<machinekit.component.ComponentType> return recipeType();
   override public function values():ComponentValues return ComponentValues()
@@ -270,18 +284,19 @@ class WayCoverMount extends MachineComponent {
         depth: requireNumber(recessObj, "depth", "Invalid recess depth")
       };
       BoltedFace.clampedRecord(requireString(f, "id", "A bolted face needs an id"),
-        readFrame(frameObj),
-        optionalString(f, "size", "Invalid bolt size"),
-        requireNumber(f, "clearance", "Invalid bolt clearance"),
-        requireNumber(f, "grip", "Invalid bolt grip"),
-        recess,
-        readHoles(f.field("holes")),
-        requireNumber(f, "width", "Invalid bolted face width"),
-        requireNumber(f, "height", "Invalid bolted face height"),
-        requireBool(f, "drawn", "Invalid bolted face drawn flag"),
-        requireBool(f, "washer", "Invalid bolted face washer flag"),
-        optionalString(f, "alternative", "Invalid bolted face alternative"),
-        requireBool(f, "rated", "Invalid bolted face rated flag"));
+        readFrame(frameObj), {
+          size: optionalString(f, "size", "Invalid bolt size"),
+          clearance: requireNumber(f, "clearance", "Invalid bolt clearance"),
+          grip: requireNumber(f, "grip", "Invalid bolt grip"),
+          recess: recess,
+          holes: readHoles(f.field("holes")),
+          width: requireNumber(f, "width", "Invalid bolted face width"),
+          height: requireNumber(f, "height", "Invalid bolted face height"),
+          drawn: requireBool(f, "drawn", "Invalid bolted face drawn flag"),
+          washer: requireBool(f, "washer", "Invalid bolted face washer flag"),
+          alternative: optionalString(f, "alternative", "Invalid bolted face alternative"),
+          rated: requireBool(f, "rated", "Invalid bolted face rated flag")
+        });
     }];
     final pins:Array<PinnedFace> = [for (item in rawPins) {
       final f = requireObject(item, "A locating face must be an object");
@@ -293,10 +308,11 @@ class WayCoverMount extends MachineComponent {
         readFrame(frameObj),
         holes,
         requireNumber(f, "diameter", "Invalid pin diameter"),
-        requireNumber(f, "depth", "Invalid pin depth"),
-        requireBool(f, "through", "Invalid pin through flag"),
-        requireBool(f, "drawn", "Invalid pin drawn flag"),
-        requireString(f, "fit", "A locating face needs a fit"));
+        requireNumber(f, "depth", "Invalid pin depth"), {
+          through: requireBool(f, "through", "Invalid pin through flag"),
+          drawn: requireBool(f, "drawn", "Invalid pin drawn flag"),
+          fit: requireString(f, "fit", "A locating face needs a fit")
+        });
     }];
     return {stock: stock, bolted: bolts, pinned: pins};
   }
@@ -363,8 +379,7 @@ class WayCoverMount extends MachineComponent {
     2 * halfWidth,
     height + below,
     thickness - 2,
-    thickness,
-    ThreadMaterial.Steel)].concat(attachment?.bolted ?? []);
+    thickness, {material: ThreadMaterial.Steel})].concat(attachment?.bolted ?? []);
 
   override public function pinnedFaces():Array<PinnedFace> return attachment?.pinned?.copy() ?? [];
 

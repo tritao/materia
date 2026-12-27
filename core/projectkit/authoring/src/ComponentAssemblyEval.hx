@@ -212,8 +212,18 @@ internal class ComponentAssemblyEval {
         final diag = ComponentDiagnostic("assembly.unknownAlias", id,
           'Component #$id references undeclared use alias "$alias"', Error, block.start);
         diagnostics.push(diag);
-        final u = UnresolvedOccurrence(id, label, alias, null, null, variantId, pose, authoredInputs, hostInputs,
-          diag);
+        final u = UnresolvedOccurrence({
+          id: id,
+          label: label,
+          alias: alias,
+          componentId: null,
+          version: null,
+          variantId: variantId,
+          pose: pose,
+          authoredInputs: authoredInputs,
+          hostInputs: hostInputs,
+          diagnostic: diag
+        });
         unresolved.push(u);
         unresolvedById.set(id, u);
         continue;
@@ -225,8 +235,18 @@ internal class ComponentAssemblyEval {
         final diag = ComponentDiagnostic(cause?.code ?? "assembly.missingPackage", id,
           cause?.message ?? 'Missing component "${useEntry.componentId}"', cause?.severity ?? Warning, block.start);
         diagnostics.push(diag);
-        final u = UnresolvedOccurrence(id, label, alias, useEntry.componentId, useEntry.version, variantId, pose,
-          authoredInputs, hostInputs, diag);
+        final u = UnresolvedOccurrence({
+          id: id,
+          label: label,
+          alias: alias,
+          componentId: useEntry.componentId,
+          version: useEntry.version,
+          variantId: variantId,
+          pose: pose,
+          authoredInputs: authoredInputs,
+          hostInputs: hostInputs,
+          diagnostic: diag
+        });
         unresolved.push(u);
         unresolvedById.set(id, u);
         continue;
@@ -286,9 +306,26 @@ internal class ComponentAssemblyEval {
           diagnostics.push(d);
       }
 
-      final occ = ResolvedOccurrence(id, label, alias, descriptor.id, descriptor.version, descriptor.sourceKind,
-        variantId, pose, descriptor, authoredInputs, resolvedInputs, hostInputs, resolvedHost, interfaceState,
-        blueprint, hash, occDiagnostics, explicitPose);
+      final occ = ResolvedOccurrence({
+        id: id,
+        label: label,
+        alias: alias,
+        componentId: descriptor.id,
+        version: descriptor.version,
+        sourceKind: descriptor.sourceKind,
+        variantId: variantId,
+        pose: pose,
+        descriptor: descriptor,
+        authoredInputs: authoredInputs,
+        resolvedInputs: resolvedInputs,
+        hostInputs: hostInputs,
+        resolvedHost: resolvedHost,
+        interfaceState: interfaceState,
+        blueprint: blueprint,
+        hash: hash,
+        diagnostics: occDiagnostics,
+        hasExplicitPose: explicitPose
+      });
       resolved.push(occ);
       resolvedById.set(id, occ);
     }
@@ -440,8 +477,24 @@ internal class ComponentAssemblyEval {
       ports.push(AssemblyPromotedPort(p.name, p.target, promoted, p.offset));
     }
 
-    return Ok(EvaluatedAssembly(assemblyName, lengthUnit, source, doc, uses, params, variants, finalResolved,
-      unresolved, mates, connections, bomItems, ports, diagnostics, restPoses, rigidResult.rigidChildren));
+    return Ok(EvaluatedAssembly({
+      name: assemblyName,
+      lengthUnit: lengthUnit,
+      source: source,
+      document: doc,
+      uses: uses,
+      params: params,
+      variants: variants,
+      resolved: finalResolved,
+      unresolved: unresolved,
+      mates: mates,
+      connections: connections,
+      bomItems: bomItems,
+      ports: ports,
+      diagnostics: diagnostics,
+      restPoses: restPoses,
+      rigidChildren: rigidResult.rigidChildren
+    }));
   }
 
   internal static function withJointValues(assembly:EvaluatedAssembly, overrides:Map<String, Float>,
@@ -516,11 +569,24 @@ internal class ComponentAssemblyEval {
       nextPorts.push(AssemblyPromotedPort(p.name, p.target, resolvedPort, p.offset));
     }
 
-    return Ok(EvaluatedAssembly(assembly.name, assembly.lengthUnit, assembly.source, assembly.document,
-      [for (u in assembly.uses) u], [for (p in assembly.params) p], [for (v in assembly.variants) v], nextResolved,
-      [for (u in assembly.unresolved) u], nextMates, [for (c in assembly.connections) c],
-      [for (b in assembly.bomItems) b], nextPorts, nextDiagnostics, assembly.restPosesById,
-      assembly.rigidChildrenById));
+    return Ok(EvaluatedAssembly({
+      name: assembly.name,
+      lengthUnit: assembly.lengthUnit,
+      source: assembly.source,
+      document: assembly.document,
+      uses: [for (u in assembly.uses) u],
+      params: [for (p in assembly.params) p],
+      variants: [for (v in assembly.variants) v],
+      resolved: nextResolved,
+      unresolved: [for (u in assembly.unresolved) u],
+      mates: nextMates,
+      connections: [for (c in assembly.connections) c],
+      bomItems: [for (b in assembly.bomItems) b],
+      ports: nextPorts,
+      diagnostics: nextDiagnostics,
+      restPoses: assembly.restPosesById,
+      rigidChildren: assembly.rigidChildrenById
+    }));
   }
 
   internal static function asDescriptor(id:String, version:String, source:String, registry:ComponentRegistry,
@@ -669,7 +735,12 @@ internal class ComponentAssemblyEval {
       return Ok(evaluated.toBlueprint(trimmedId, trimmedVersion));
     }
 
-    return Ok(ComponentDescriptor(trimmedId, displayLabel, trimmedVersion, ComponentSourceKind.Assembly,
+    return Ok(ComponentDescriptor({
+      id: trimmedId,
+      label: displayLabel,
+      version: trimmedVersion,
+      sourceKind: ComponentSourceKind.Assembly
+    },
       inputSpecs, [], buildFn, describeFn));
   }
 

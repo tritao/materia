@@ -5,6 +5,16 @@ import materia.casting.CastingProfileGeometry;
 import materia.casting.CastingProfiles;
 import spatialkit.Vec3;
 
+typedef CamCastingContourOptions = {
+  ?mirrorX:Bool,
+  ?minX:Float,
+  ?minY:Float,
+  ?widthMm:Float,
+  ?margin:Float,
+  ?z:Float,
+  ?context:String
+}
+
 /** Neutral finished line/arc profiles -> CAM contours, without compensation.
  * Profile coordinates and XY normalization are mm; tolerance, margin and Z are m.
  * The same conversion accepts panel operations and filled tooling sections.
@@ -12,13 +22,14 @@ import spatialkit.Vec3;
 class CamCastingContours {
   public static function fromProfile(profile:Array<CastingSegment>,
       tolerance:Float,
-      mirrorX:Bool = false,
-      minX:Float = 0,
-      minY:Float = 0,
-      widthMm:Float = 0,
-      margin:Float = 0,
-      z:Float = 0,
-      context:String = "Casting CAM"):CamContour {
+      ?options:CamCastingContourOptions):CamContour {
+    final mirrorX = options?.mirrorX ?? false;
+    final minX = options?.minX ?? 0.0;
+    final minY = options?.minY ?? 0.0;
+    final widthMm = options?.widthMm ?? 0.0;
+    final margin = options?.margin ?? 0.0;
+    final z = options?.z ?? 0.0;
+    final context = options?.context ?? "Casting CAM";
     if (!Math.isFinite(tolerance) || tolerance <= 0) throw context + " needs positive chord tolerance";
     if (!Math.isFinite(z)) throw context + " needs a finite work plane";
     try CastingProfileGeometry.validate(profile) catch (error:Exception) throw context + ": " + '$error';

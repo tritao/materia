@@ -6,6 +6,14 @@ import machinekit.pressbrake.ToolContactPrism;
 import machinekit.pressbrake.ToolRow;
 import materialkit.sheetmetal.SheetDiagnosis;
 
+private typedef ToolRowPlacement = {
+  final offset:Float;
+  final y:Float;
+  final z:Float;
+  final station:String;
+  final punch:Bool;
+}
+
 /** Rebuild material collision geometry at each evaluated stroke pose, in press-frame mm. */
 class PressCollisionGeometry {
   public static function sheet(source:Sheet, pose:PressSheetPose, maximumError:Float = 0.01):Array<PressCollisionBody> {
@@ -47,38 +55,34 @@ class PressCollisionGeometry {
       final offset = station.offset - press.bedLength / 2;
       row(result,
         station.punches,
-        offset,
-        contact.punchLineY,
-        contact.openTipHeight - ramTravel,
-        station.id,
-        true,
+        {offset: offset, y: contact.punchLineY, z: contact.openTipHeight - ramTravel, station: station.id, punch: true},
         maximumError);
-      row(result, station.dies, offset, contact.punchLineY, contact.dieTopHeight, station.id, false, maximumError);
+      row(result,
+        station.dies,
+        {offset: offset, y: contact.punchLineY, z: contact.dieTopHeight, station: station.id, punch: false},
+        maximumError);
     }
     return result;
   }
   static function row(result:Array<PressCollisionBody>,
       row:ToolRow,
-      offset:Float,
-      y:Float,
-      z:Float,
-      station:String,
-      punch:Bool,
+      placement:ToolRowPlacement,
       error:Float):Void {
-    final placed = row.placements(offset);
+    final placed = row.placements(placement.offset);
     for (i in 0...placed.length) {
       final segment = placed[i];
       final pieces:Array<ConvexPrism> = [];
-      final label = (punch ? "punch:" : "die:") + station + ":segment:" + i;
+      final label = (placement.punch ? "punch:" : "die:") + placement.station + ":segment:" + i;
       for (prism in segment.segment.collisionPrisms(error)) {
         final polygon = [for (point in prism.section.points()) Vector(segment.start + prism.start,
-          y + point.y,
-          z + point.z)];
+          placement.y + point.y,
+          placement.z + point.z)];
         pieces.push(ConvexPrism(label + ":piece:" + pieces.length,
           polygon,
           Vector(prism.end - prism.start, 0, 0)));
       }
-      result.push(PressCollisionBody(punch ? Punch(station, i) : Die(station, i), pieces, error));
+      result.push(PressCollisionBody(placement.punch ? Punch(placement.station, i) : Die(placement.station, i), pieces,
+        error));
     }
   }
   /** Analytic sections share the installed row placements and retain every groove and horn. */

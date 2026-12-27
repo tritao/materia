@@ -66,7 +66,6 @@ class FiducialMarker extends MachineComponent {
         ComponentRecipeSupport.length("thickness", 1)
       ],
       v -> FiducialMarker(v.integer("dictionary"), v.integer("id"), v.number("marker"), v.number("thickness")),
-      false,
       false)
       .numbered(v -> 'FIDUCIAL-${v.integer("dictionary")}-${v.integer("id")}-${Dimension.format(v.number("marker"))}MM')
       .procured(_ -> Buy(null, null, null)));

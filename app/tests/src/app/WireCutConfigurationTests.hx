@@ -143,7 +143,7 @@ class WireCutConfigurationTests {
     final definition = data.assemblyDefinition;
     if (definition == null) throw "Wire fixture has no assembly";
     final foam = cadkit.modeling.Part.box(100, 200, 100);
-    data.parts.push(machinekit.assembly.AssemblyPreview.part("foam-geometry", "Foam", foam, "eps", 0.01));
+    data.parts.push(machinekit.assembly.AssemblyPreview.part("foam-geometry", "Foam", foam, "eps", {deflection: 0.01}));
     foam.close();
     definition.definitions.push({id: "foam-geometry", connectors: []});
     definition.occurrences.push({
@@ -152,7 +152,8 @@ class WireCutConfigurationTests {
       initialPose: materia.assembly.AssemblyFrames.translation(200, 0, FoamCutterFixture.TABLE_TOP)
     });
     final reference = cadkit.modeling.Part.box(80, 180, 80);
-    data.parts.push(machinekit.assembly.AssemblyPreview.part("wire-target", "Target", reference, "eps", 0.01));
+    data.parts.push(machinekit.assembly.AssemblyPreview.part("wire-target", "Target", reference, "eps",
+      {deflection: 0.01}));
     reference.close();
     final job = FoamCutterHeatingFixture.sceneJob(cutter, "M2", ["foam"], 0.5, WireFoamThermalModel(0.2, 160, true));
     job.program.target = "wire-target";

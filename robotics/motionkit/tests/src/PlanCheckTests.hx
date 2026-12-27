@@ -102,13 +102,9 @@ class PlanCheckTests extends MotionKitTestSupport {
       acceleration:Float,
       start:Float = 0.0,
       ?events:Array<motionkit.event.TimedEvent>):ExecutionPlan {
-    final trajectory = Trajectory.generateStateToState([start],
-      [0.0],
-      [0.0],
+    final trajectory = Trajectory.generateStateToState({position: [start], velocity: [0.0], acceleration: [0.0]},
       [start + distance],
-      [velocity],
-      [acceleration],
-      [acceleration * 500.0]);
+      {velocity: [velocity], acceleration: [acceleration], jerk: [acceleration * 500.0]});
     final limits = ValidationLimits(1, Int64.ofInt(1), Int64.ofInt(1));
     limits.velocity(0, velocity * 1.01);
     limits.acceleration(0, acceleration * 1.01);
@@ -116,12 +112,8 @@ class PlanCheckTests extends MotionKitTestSupport {
     final made = ExecutionPlan.create(trajectory,
       limits,
       Int64.ofInt(1),
-      [start],
-      [0.0],
-      [0.0],
-      [0.01],
-      [0.01],
-      [0.01],
+      {positions: [start], velocities: [0.0], accelerations: [0.0]},
+      {position: [0.01], velocity: [0.01], acceleration: [0.01]},
       events);
     trajectory.dispose();
     return made;
@@ -467,7 +459,7 @@ class PlanCheckTests extends MotionKitTestSupport {
   /** Missions on an XYZ screw machine use drive caps and submit accepted runtime segments. */
   public function testHandlingUsesCoupledLimits():Void {
     final axis = motionkit.axis.MotionAxis(motionkit.axis.MotionAxisBlueprint("x", ["x"], -0.15, 0.15, 0.1, 0.2,
-      0.0, [1.0], [0.0]),
+      {homePosition: 0.0, jointScales: [1.0], jointOffsets: [0.0]}),
       ["c", "x"]);
     final planner = motionkit.robot.AxisPlanner([axis], 0.01);
     final homingMove = planner.plan([0.3,
@@ -537,11 +529,13 @@ class PlanCheckTests extends MotionKitTestSupport {
       () -> runtime.pollEvents(),
       "tool.hold",
       planning,
-      0.02,
-      0.08,
-      0.02,
-      0.02,
-      0.001);
+      {
+        approachHeight: 0.02,
+        travelSpeed: 0.08,
+        contactSpeed: 0.02,
+        dwell: 0.02,
+        pressDepth: 0.001
+      });
     check((runner.motion.compiler.jointPathPlanner is motionkit.robot.StructuredJointPathPlanner),
       "handling uses geometric ladder planning instead of legacy path solving");
     for (index in 0...3) {
@@ -555,23 +549,48 @@ class PlanCheckTests extends MotionKitTestSupport {
     // A parallel gripper may skip its opening wait only from measured, settled jaws.
     final feedbackBlueprint = robotkit.runtime.RobotRuntimeBlueprint(1, 2, 3);
     for (index in 0...2) {
-      final jaw = robotkit.runtime.RobotRuntimeJointBlueprint(index, 1, 0, index + 1,
-        index == 0 ? 0.0 : -0.01, index == 0 ? 0.01 : 0.0, null);
+      final jaw = robotkit.runtime.RobotRuntimeJointBlueprint(index, 1, 0, index + 1, {
+        lower: index == 0 ? 0.0 : -0.01,
+        upper: index == 0 ? 0.01 : 0.0,
+        maxEffort: null
+      });
       jaw.overtravel = 0.0001;
       feedbackBlueprint.joints.push(jaw);
     }
     feedbackBlueprint.couplings.push(robotkit.runtime.RobotRuntimeJointCouplingBlueprint(0, 1, -1.0, 0.0));
     feedbackBlueprint.cylinderDrives.push(robotkit.runtime.RobotRuntimeCylinderDriveBlueprint(0,
-      robotkit.model.ActuatorDrive.PneumaticDrive(0.02, 0.005, 0.01, 0.1, 600000,
-      "air", "extend", "retract", false, 1.0)));
-    feedbackBlueprint.sensors.push(robotkit.runtime.RobotRuntimeSensorBlueprint("grasp", "joint_switch",
-      "", "", 1, [0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 1.0], 0.0, 8, 10.0, 0.0, 1, 0.0, 0.0, 0));
+      robotkit.model.ActuatorDrive.PneumaticDrive({bore: 0.02, rod: 0.005, stroke: 0.01}, 0.1, 600000, {
+        supply: "air",
+        channelA: "extend",
+        channelB: "retract",
+        normallyToA: false,
+        extendSign: 1.0
+      })));
+    feedbackBlueprint.sensors.push(robotkit.runtime.RobotRuntimeSensorBlueprint("grasp", "joint_switch", {
+      frameId: "",
+      linkId: "",
+      link: 1,
+      position: [0.0, 0.0, 0.0],
+      rotation: [0.0, 0.0, 0.0, 1.0]
+    }, {
+      fieldOfViewRadians: 0.0,
+      joint: 0
+    }));
     final feedback = robotkit.control.PneumaticGripperFeedback(feedbackBlueprint, "grasp");
-    final observed = (q:Array<Float>, dq:Array<Float>) -> robotkit.runtime.RobotSnapshot(Int64.ofInt(1),
-      Int64.ofInt(1), Int64.ofInt(1), 0, 0, 0, 0, q, dq, [
-        0.0,
-        0.0
-      ]);
+    final observed = (q:Array<Float>, dq:Array<Float>) -> robotkit.runtime.RobotSnapshot(Int64.ofInt(1), Int64.ofInt(1),
+      Int64.ofInt(1), {
+        mode: 0,
+        safety: 0,
+        endpoint: 0,
+        faultCode: 0
+      }, {
+        q: q,
+        dq: dq,
+        effort: [
+          0.0,
+          0.0
+        ]
+      });
     final open = observed([-0.00005, 0.00005], [0.0, 0.0]);
     check(feedback.isOpen(open, Digital(false)), "both jaws settled in their open cushions confirm opening");
     check(!feedback.isOpen(open, Digital(true)), "a closed logical command cannot confirm opening");
@@ -590,15 +609,28 @@ class PlanCheckTests extends MotionKitTestSupport {
     check(!robotkit.control.PneumaticGripperFeedback(feedbackBlueprint, "missing").isOpen(open, Digital(false)),
       "missing feedback cannot confirm opening");
     feedbackBlueprint.cylinderDrives[0] = robotkit.runtime.RobotRuntimeCylinderDriveBlueprint(0,
-      robotkit.model.ActuatorDrive.PneumaticDrive(0.02, 0.005, 0.01, 0.1, 600000,
-      "air", "extend", "retract", false, -1.0));
+      robotkit.model.ActuatorDrive.PneumaticDrive({bore: 0.02, rod: 0.005, stroke: 0.01}, 0.1, 600000, {
+        supply: "air",
+        channelA: "extend",
+        channelB: "retract",
+        normallyToA: false,
+        extendSign: -1.0
+      }));
     final reversed = robotkit.control.PneumaticGripperFeedback(feedbackBlueprint, "grasp");
     check(reversed.isOpen(observed([0.01005, -0.01005], [0.0, 0.0]), Digital(false)),
       "reversed cylinders open at the opposite pair of stops");
     check(!reversed.isOpen(open, Digital(false)), "reversed cylinders cannot use their closing stops as open feedback");
     var ready = false;
     final physicalRunner = HandlingPlanRunner(runner.motion, runner.channel, runner.home, runner.homePose,
-      runner.approachHeight, runner.travelSpeed, runner.contactSpeed, runner.dwell, 0.0, true, () -> ready);
+      {
+        approachHeight: runner.approachHeight,
+        travelSpeed: runner.travelSpeed,
+        contactSpeed: runner.contactSpeed,
+        dwell: runner.dwell,
+        pressDepth: 0.0,
+        openBeforePick: true,
+        openReady: () -> ready
+      });
     final probe = Vec3(0.04, 0.03, 0.06);
     final waiting = physicalRunner.program(probe, true).ops;
     switch waiting[1] {
@@ -971,13 +1003,15 @@ class PlanCheckTests extends MotionKitTestSupport {
     final compiler = ProgramCompiler(solver,
       limits,
       "work",
-      speeds,
-      accelerations,
-      jerks,
-      [for (_ in jerks) "PlanCheckTests explicit scenario jerk input"],
-      StartTolerances([for (scale in scales) 0.00001 * scale],
-      [for (scale in scales) 0.02 * scale],
-      [for (scale in scales) 0.02 * scale]));
+      {
+        maxVelocity: speeds,
+        maxAcceleration: accelerations,
+        maxJerk: jerks,
+        jerkProvenance: [for (_ in jerks) "PlanCheckTests explicit scenario jerk input"],
+        startTolerances: StartTolerances([for (scale in scales) 0.00001 * scale],
+          [for (scale in scales) 0.02 * scale],
+          [for (scale in scales) 0.02 * scale])
+      });
     compiler.planCheck = PlanCheck(model, ids, PlanCheckOptions());
     final goal = [for (_ in ids) 0.0];
     for (slot in 0...blueprint.axes[0].jointIds.length) {
@@ -1116,11 +1150,13 @@ class PlanCheckTests extends MotionKitTestSupport {
       final made = ProgramCompiler(solver,
         limits,
         "work",
-        [for (_ in ids) 1e6],
-        [for (_ in ids) 1e6],
-        [for (_ in ids) 1e9],
-        [for (_ in ids) "PlanCheckTests explicit scenario jerk input"],
-        StartTolerances.uniform(ids.length, 0.00001, 0.02, 0.02));
+        {
+          maxVelocity: [for (_ in ids) 1e6],
+          maxAcceleration: [for (_ in ids) 1e6],
+          maxJerk: [for (_ in ids) 1e9],
+          jerkProvenance: [for (_ in ids) "PlanCheckTests explicit scenario jerk input"],
+          startTolerances: StartTolerances.uniform(ids.length, 0.00001, 0.02, 0.02)
+        });
       final options = PlanCheckOptions();
       options.rejects = rejects;
       made.planCheck = PlanCheck(model, ids, options);
@@ -1147,11 +1183,13 @@ class PlanCheckTests extends MotionKitTestSupport {
     final plain = ProgramCompiler(solver,
       limits,
       "work",
-      [for (_ in ids) 1e6],
-      [for (_ in ids) 1e6],
-      [for (_ in ids) 1e9],
-      [for (_ in ids) "PlanCheckTests explicit scenario jerk input"],
-      StartTolerances.uniform(ids.length, 0.00001, 0.02, 0.02));
+      {
+        maxVelocity: [for (_ in ids) 1e6],
+        maxAcceleration: [for (_ in ids) 1e6],
+        maxJerk: [for (_ in ids) 1e9],
+        jerkProvenance: [for (_ in ids) "PlanCheckTests explicit scenario jerk input"],
+        startTolerances: StartTolerances.uniform(ids.length, 0.00001, 0.02, 0.02)
+      });
     check(plain.compile(moving, start, Int64.ofInt(2)).blocks[0].plans[0].checked == null,
       "a compiler with no check leaves its plans unchecked");
     var rejected = false;

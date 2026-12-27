@@ -117,8 +117,7 @@ class TendingReleasedStockReturnCheck {
         owner,
         pose(offset),
         Convex(vertices),
-        piece.shape.inflation + RESERVE,
-        "physical collision hull");
+        {inflation: piece.shape.inflation + RESERVE, source: "physical collision hull"});
     }
     for (object in carried) {
       if (object.handle.rawValue == stock.handle.rawValue) throw "Released stock is still marked carried";
@@ -130,8 +129,7 @@ class TendingReleasedStockReturnCheck {
         body,
         pose(local),
         Convex(object.shape.convexVertices().copy()),
-        RESERVE,
-        "observed physical grasp");
+        {inflation: RESERVE, source: "observed physical grasp"});
     }
     // Self/environment pairs retain their existing reviewed route policies.
     // This additional query checks every robot/tool/payload shape against the

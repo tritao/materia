@@ -195,26 +195,24 @@ class CorePackageTests {
     {
       defer runtime.dispose();
       final duration = Int64.ofInt(1000000000);
-      final plan = ExecutionPlanSubmission(Int64.ofInt(1),
-        Int64.ofInt(blueprint.revision),
-        Int64.ofInt(blueprint.calibrationRevision),
-        RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
-        [0.0],
-        [0.0],
-        [0.0],
-        [TrajectorySegment(Int64.ofInt(0), duration, [[0.0, 0.0, 0.0, 1.0, -1.5, 0.6]])],
-        null,
-        null,
-        null,
-        null,
-        null,
-        true,
-        null,
-        false,
-        null,
-        null,
-        robotkit.execution.ExecutionPlanPurpose.Program,
-        PathClockPolicy(20, duration, 0.001));
+      final plan = ExecutionPlanSubmission(Int64.ofInt(1), Int64.ofInt(blueprint.revision),
+        Int64.ofInt(blueprint.calibrationRevision), RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE, {
+          position: [0.0],
+          velocity: [0.0],
+          acceleration: [0.0]
+        }, [TrajectorySegment(Int64.ofInt(0), duration, [[
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          -1.5,
+          0.6
+        ]])], {
+          endsAtRest: true,
+          jerkUnchecked: false,
+          purpose: robotkit.execution.ExecutionPlanPurpose.Program,
+          pathClock: PathClockPolicy(20, duration, 0.001)
+        });
       runtime.submitPlan(plan, 1);
       runtime.submitHold(2);
       runtime.submitFeedOverride(3, 0.5); // a queued override cannot release HOLD

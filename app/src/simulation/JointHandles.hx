@@ -25,7 +25,30 @@ private typedef JointAxis = {
   var direction:Array<Float>;
 }
 
+private typedef JointDragSpec = {
+  final base:RecipeDocument;
+  final joint:JointControl;
+  final camera:PerspectiveCamera;
+  final width:Float;
+  final height:Float;
+  final x:Float;
+  final y:Float;
+  final axis:JointAxis;
+  final start:Float;
+  final center:Array<Float>;
+}
+
 private class JointDrag {
+  public final base:RecipeDocument;
+  public final joint:JointControl;
+  public final camera:PerspectiveCamera;
+  public final width:Float;
+  public final height:Float;
+  public final x:Float;
+  public final y:Float;
+  public final axis:JointAxis;
+  public final start:Float;
+  public final center:Array<Float>;
   public var pointerDelta:Float = 0.0;
   public var step:Float = 0.0;
   public var input:String = "";
@@ -33,11 +56,18 @@ private class JointDrag {
   public var dx:Float = 0.0;
   public var dy:Float = 0.0;
 
-  public function new(public final base:RecipeDocument, public final joint:JointControl,
-      public final camera:PerspectiveCamera, public final width:Float, public final height:Float,
-      public final x:Float, public final y:Float, public final axis:JointAxis, public final start:Float,
-      public final center:Array<Float>) {
-    value = joint.value;
+  public function new(spec:JointDragSpec) {
+    base = spec.base;
+    joint = spec.joint;
+    camera = spec.camera;
+    width = spec.width;
+    height = spec.height;
+    x = spec.x;
+    y = spec.y;
+    axis = spec.axis;
+    start = spec.start;
+    center = spec.center;
+    value = spec.joint.value;
   }
 }
 
@@ -166,9 +196,14 @@ class JointHandles implements std.Disposable {
   }
 
   /** Millimetres along the line, or degrees about it, under the pointer. */
-  static function coordinate(joint:JointControl, axis:JointAxis, center:Array<Float>, camera:PerspectiveCamera,
-      width:Float, height:Float, x:Float, y:Float):Null<Float> {
-    final ray = camera.screenRay(x, y, width, height);
+  static function coordinate(joint:JointControl, axis:JointAxis, center:Array<Float>,
+    pointer:{final camera:PerspectiveCamera;
+  final width:Float;
+  final height:Float;
+  final x:Float;
+  final y:Float;
+  }):Null<Float> {
+    final ray = pointer.camera.screenRay(pointer.x, pointer.y, pointer.width, pointer.height);
     final origin = [ray.originX, ray.originY, ray.originZ];
     final toward = [ray.directionX, ray.directionY, ray.directionZ];
     final d = axis.direction;
@@ -202,9 +237,20 @@ class JointHandles implements std.Disposable {
       if (distance(x, y, points[i - 1], points[i]) < 9) hit = true;
     }
     if (!hit) return false;
-    final start = coordinate(joint, axis, center, camera, width, height, x, y);
+    final start = coordinate(joint, axis, center, {camera: camera, width: width, height: height, x: x, y: y});
     if (start == null) return false;
-    drag = JointDrag(project.current.source, joint, camera, width, height, x, y, axis, start, center);
+    drag = JointDrag({
+      base: project.current.source,
+      joint: joint,
+      camera: camera,
+      width: width,
+      height: height,
+      x: x,
+      y: y,
+      axis: axis,
+      start: start,
+      center: center
+    });
     return true;
   }
 
@@ -218,8 +264,13 @@ class JointHandles implements std.Disposable {
   public function move(dx:Float, dy:Float):Void {
     final active = drag;
     if (active == null || !live(active)) return;
-    final next = coordinate(active.joint, active.axis, active.center, active.camera, active.width, active.height,
-      active.x + dx, active.y + dy);
+    final next = coordinate(active.joint, active.axis, active.center, {
+      camera: active.camera,
+      width: active.width,
+      height: active.height,
+      x: active.x + dx,
+      y: active.y + dy
+    });
     if (next == null) return;
     var delta = next - active.start;
     if (!active.joint.prismatic) delta += 360 * Math.round((active.pointerDelta - delta) / 360);
@@ -335,7 +386,13 @@ class JointHandles implements std.Disposable {
     final x = Math.max(105, Math.min(width - 105, anchor.x));
     final y = Math.max(20, Math.min(height - 20, anchor.y + 86));
     canvas.fillRoundedRect(haxeon.ui.Rect(x - 102, y - 13, 204, 26), 6, Color.rgba(0.07, 0.12, 0.21, 1));
-    surface.label(canvas, fonts, amount + unit + range, x, y, 198, Color.rgba(1, 1, 1, 1), 13);
+    surface.label(canvas, fonts, amount + unit + range, {
+      cx: x,
+      cy: y,
+      max: 198,
+      color: Color.rgba(1, 1, 1, 1),
+      size: 13
+    });
   }
 
   public function dispose():Void {

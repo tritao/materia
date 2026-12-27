@@ -21,6 +21,15 @@ import materia.assembly.AssemblyFrames;
 
 private typedef Vec = {x:Float, y:Float, z:Float}
 
+private typedef PinnedOptions = {
+  ?hostDiameter:Float,
+  ?coverDiameter:Float,
+  ?hostDepth:Float,
+  ?coverDepth:Float,
+  ?fixed:Bool,
+  ?drawn:Bool
+}
+
 /** A part that only states its bolted faces, for exercising `JointFasteners`. */
 class FaceBlock extends MachineComponent {
 
@@ -105,17 +114,21 @@ class JointFastenerTests {
 
   static function cover(holes:Array<BoltHole>, ?size:String, grip:Float = 6, clearance:Float = 5.5,
       ?recess:machinekit.component.BoltedFace.BoltRecess, drawn:Bool = true, washer:Bool = false):BoltedFace
-    return BoltedFace.clamped("bottom", BoltedFace.frameOf(origin, up, across), holes, clearance, grip, size, recess,
-      drawn, washer);
+    return BoltedFace.clamped("bottom", BoltedFace.frameOf(origin, up, across), holes, clearance, grip, {
+      size: size,
+      recess: recess,
+      drawn: drawn,
+      washer: washer
+    });
 
   static function tappedHost(holes:Array<BoltHole>, size:String = "M5", depth:Float = 8, thickness:Float = 8,
       through:Bool = true):BoltedFace
-    return BoltedFace.tapped("top", frameAtTop(10), holes, size, depth, thickness, through);
+    return BoltedFace.tapped("top", frameAtTop(10), holes, size, depth, thickness, {through: through});
 
   static function suitHost(width:Float = 100, height:Float = 100, thickness:Float = 21,
       ?material:ThreadMaterial):BoltedFace
     return BoltedFace.drilledToSuit("top", frameAtTop(10), width, height, Math.min(20, thickness), thickness,
-      material ?? CastIron);
+      {material: material ?? CastIron});
 
   static function expect(builder:AxisBuilder, code:String, label:String):Void {
     final result = JointFasteners.derive(builder);
@@ -181,15 +194,19 @@ class JointFastenerTests {
   }
 
   /** A host (z -10..10) and a cover (z 10..18) located by dowels; each pin face lists its own holes. */
-  static function pinned(hostHoles:Array<BoltHole>, coverHoles:Array<BoltHole>, hostDiameter:Float = 5,
-      coverDiameter:Float = 5, hostDepth:Float = 10,
-      coverDepth:Float = 8, fixed:Bool = true, drawn:Bool = false):AxisBuilder {
+  static function pinned(hostHoles:Array<BoltHole>, coverHoles:Array<BoltHole>, ?options:PinnedOptions):AxisBuilder {
+    final hostDiameter = options?.hostDiameter ?? 5.0;
+    final coverDiameter = options?.coverDiameter ?? 5.0;
+    final hostDepth = options?.hostDepth ?? 10.0;
+    final coverDepth = options?.coverDepth ?? 8.0;
+    final fixed = options?.fixed ?? true;
+    final drawn = options?.drawn ?? false;
     final builder = AxisBuilder();
     builder.place("host", PinBlock("HOST",
-      [PinnedFace("top", frameAtTop(10), hostHoles, hostDiameter, hostDepth, false, drawn)], 20, -10),
+      [PinnedFace("top", frameAtTop(10), hostHoles, hostDiameter, hostDepth, {drawn: drawn})], 20, -10),
       AssemblyFrames.translation(0, 0, 0));
     final cover = PinBlock("COVER", [PinnedFace("bottom", BoltedFace.frameOf(origin, up, across), coverHoles,
-      coverDiameter, coverDepth, true, drawn)], 8, 0);
+      coverDiameter, coverDepth, {through: true, drawn: drawn})], 8, 0);
     if (fixed) builder.attach("cover", cover, AssemblyFrames.translation(0, 0, 10), "host");
     else builder.place("cover", cover, AssemblyFrames.translation(0, 0, 10));
     return builder;
@@ -243,12 +260,17 @@ class JointFastenerTests {
       && hostCuts[0].fit == "H7" && hostCuts[0].through != true, "the host is reamed blind: " + hostCuts);
     check(coverCuts.length == 2 && coverCuts[0].through == true, "the cover is reamed through");
     // Holes the parts draw are not cut again.
-    final drawn = JointFasteners.derive(pinned(two, two, 5, 5, 10, 8, true, true));
+    final drawn = JointFasteners.derive(pinned(two, two, {drawn: true}));
     drawn.require();
     check(drawn.dowels.length == 1 && drawn.machining.get("host") == null,
       "a part that draws its dowel holes gets no derived cuts");
     // A deeper pair takes the longer pin only as far as the holes allow; 8 mm needs 16.
-    final big = JointFasteners.derive(pinned(two, two, 8, 8, 12, 12));
+    final big = JointFasteners.derive(pinned(two, two, {
+      hostDiameter: 8,
+      coverDiameter: 8,
+      hostDepth: 12,
+      coverDepth: 12
+    }));
     big.require();
     check(big.dowels[0].length == 16 && big.dowels[0].item.partNumber == "ISO8734-8x16",
       "an 8 mm dowel in 12 mm holes is 8 x 16: " + big.dowels[0].item.partNumber);
@@ -260,14 +282,14 @@ class JointFastenerTests {
     final host = builder.components()[0].component;
     check(host.machinedCuts().length == 2, "the host machines its reamed holes");
     // Defects.
-    expect(pinned(two, two, 5, 6), "fasteners.pin-diameter", "dowel holes of different diameters");
+    expect(pinned(two, two, {coverDiameter: 6}), "fasteners.pin-diameter", "dowel holes of different diameters");
     expect(pinned(two, [{x: -20.0, y: 0.0}, {x: 20.0, y: 3.0}]), "fasteners.pin-pattern",
       "dowel holes that differ in one place");
     expect(pinned(two, [{x: -20.0, y: 0.0}]), "fasteners.pin-pattern", "dowel faces with different hole counts");
     expect(pinned(two, [{x: -30.0, y: 0.0}, {x: 30.0, y: 0.0}]), "fasteners.pin-unmatched",
       "dowel faces with no common hole");
-    expect(pinned(two, two, 5, 5, 4, 8), "fasteners.dowel-depth", "a dowel hole shallower than one diameter");
-    expect(pinned(two, two, 5, 5, 10, 8, false), "fasteners.not-fixed", "dowelled members that are not fixed together");
+    expect(pinned(two, two, {hostDepth: 4}), "fasteners.dowel-depth", "a dowel hole shallower than one diameter");
+    expect(pinned(two, two, {fixed: false}), "fasteners.not-fixed", "dowelled members that are not fixed together");
   }
 
   /** Slip of bolted and dowelled joints (`JointSlip`): friction grip without pins, pins alone with them, declared loads checked in the derivation. */
@@ -467,7 +489,8 @@ class JointFastenerTests {
   /** A clamped footprint drilled to suit takes the pattern of each tapped block face under it. */
   static function suitSeats():Void {
     function seat(width:Float, height:Float):BoltedFace
-      return BoltedFace.clampedToSuit("seat", BoltedFace.frameOf(origin, up, across), width, height, 5.5, 6, "M5");
+      return BoltedFace.clampedToSuit("seat", BoltedFace.frameOf(origin, up, across), width, height, 5.5, 6,
+        {size: "M5"});
     function two(footprint:BoltedFace, tapped:Array<BoltedFace>):AxisBuilder {
       final builder = AxisBuilder();
       builder.place("cover", FaceBlock("COVER", [footprint], 6, 0), AssemblyFrames.translation(0, 0, 10));
@@ -480,7 +503,7 @@ class JointFastenerTests {
       return builder;
     }
     function tappedAt(x:Float):BoltedFace
-      return BoltedFace.tapped("top", frameAtTop(10), square(30), "M5", 8, 8, true);
+      return BoltedFace.tapped("top", frameAtTop(10), square(30), "M5", 8, 8, {through: true});
     // One 200 x 60 seat takes two blocks, each with its own four holes; the pattern comes from the blocks.
     final good = JointFasteners.derive(two(seat(200, 60), [tappedAt(0), tappedAt(70)]));
     good.require();
@@ -495,7 +518,8 @@ class JointFastenerTests {
       "a footprint with no block under it");
     final both = AxisBuilder();
     both.place("cover", FaceBlock("COVER", [seat(60, 60)], 6, 0), AssemblyFrames.translation(0, 0, 10));
-    both.place("host", FaceBlock("HOST", [BoltedFace.drilledToSuit("top", frameAtTop(10), 60, 60, 8, 8, CastIron)],
+    both.place("host",
+      FaceBlock("HOST", [BoltedFace.drilledToSuit("top", frameAtTop(10), 60, 60, 8, 8, {material: CastIron})],
       8, 2), AssemblyFrames.translation(0, 0, 0));
     check(JointFasteners.derive(both).codes().contains("fasteners.suit"),
       "two footprints: neither knows the pattern");
@@ -561,7 +585,8 @@ class JointFastenerTests {
   static function defects():Void {
     // Missing data.
     expect(stack(suitHost(), cover(square(50)), 2), "fasteners.unmatched", "a cover 2 mm off its host");
-    expect(stack(BoltedFace.drilledToSuit("top", frameAtTop(10), 100, 100, 20, 21, CastIron), cover(square(50), null)),
+    expect(stack(BoltedFace.drilledToSuit("top", frameAtTop(10), 100, 100, 20, 21, {material: CastIron}),
+      cover(square(50), null)),
       "fasteners.size", "no side names the size");
     expect(stack(suitHost(), cover(square(50), "M7")), "fasteners.size", "a size the catalogue lacks");
     final lonely = AxisBuilder();
@@ -582,12 +607,14 @@ class JointFastenerTests {
       "M5 holes over an M6 thread");
     expect(stack(suitHost(60, 60), cover(square(50), "M5")), "fasteners.edge", "holes too near the edge of the seat");
     // A bore under part of the seat: the wall is checked where the holes are.
-    final bored = BoltedFace.drilledToSuit("top", frameAtTop(10), 100, 100, 20, 21, CastIron, null, false,
-      (u, _) -> u < 0 ? 8.0 : 21.0);
+    final bored = BoltedFace.drilledToSuit("top", frameAtTop(10), 100, 100, 20, 21, {
+      material: CastIron,
+      thicknessAt: (u, _) -> u < 0 ? 8.0 : 21.0
+    });
     expect(stack(bored, cover(square(50), "M5")), "fasteners.back-wall", "holes over a bore that leaves 8 mm");
     JointFasteners.derive(stack(bored, cover([{x: 25.0, y: 0.0}, {x: 40.0, y: 0.0}], "M5"))).require();
     // Grip and engagement.
-    expect(stack(BoltedFace.tapped("top", frameAtTop(10), square(50), "M5", 3, 8, false), cover(square(50))),
+    expect(stack(BoltedFace.tapped("top", frameAtTop(10), square(50), "M5", 3, 8), cover(square(50))),
       "fasteners.engagement", "a blind thread 3 mm deep");
     expect(stack(suitHost(100, 100, 12), cover(square(50), "M5")), "fasteners.back-wall",
       "a 12 mm wall tapped to suit");
@@ -621,7 +648,7 @@ class JointFastenerTests {
     final plane = AxisBuilder();
     plane.place("host", FaceBlock("HOST", [
       tappedHost(square(50)),
-      BoltedFace.tapped("top6", frameAtTop(10), [{x: 0.0, y: 0.0}, {x: 30.0, y: 0.0}], "M6", 8, 8, true)
+      BoltedFace.tapped("top6", frameAtTop(10), [{x: 0.0, y: 0.0}, {x: 30.0, y: 0.0}], "M6", 8, 8, {through: true})
     ]),
       AssemblyFrames.translation(0, 0, 0));
     plane.attach("cover", FaceBlock("COVER", [cover(square(50))]), AssemblyFrames.translation(0, 0, 10), "host");

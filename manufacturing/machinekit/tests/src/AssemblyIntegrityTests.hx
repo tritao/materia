@@ -268,8 +268,7 @@ class AssemblyIntegrityTests {
       builder.hang("shaft", JournalBox("SHAFT", 10, 10, 40, false), AxisBuilder.orient(10, 0, 20, up, along),
         "bearing");
       builder.addMateOnAxis("turn", "continuous", "bearing", "to-shaft", "shaft", "attach-shaft",
-        AssemblyVector(1, 0, 0),
-        0);
+        {axis: AssemblyVector(1, 0, 0), value: 0});
       builder.attach("cap", JournalBox("CAP", 10, 30, 30, true), AssemblyFrames.translation(55.5, 0, 10), "base");
       if (withMotor) {
         builder.place("mountB", GantryPlate("TEST-JOURNAL-BASE-B", "Journal base B", 90, 30, 10),
@@ -404,7 +403,17 @@ class AssemblyIntegrityTests {
         "rackFixture",
         [{first: "$rack", second: "rackFixture"}]);
       if (!reversed) {
-        builder.driveRack(spec, "pinion", "motor", pinion, pose, rackMount, "rack", rack, driver);
+        builder.driveRack({
+          axis: spec,
+          id: "pinion",
+          motor: "motor",
+          pinion: pinion,
+          pose: pose,
+          rackMount: rackMount,
+          rackId: "rack",
+          rack: rack,
+          driverForMotor: driver
+        });
       }
       else {
         final placement = builder.rackPlacement(spec, pinion, pose, rackMount, rack);
@@ -421,8 +430,7 @@ class AssemblyIntegrityTests {
           "to-pinion",
           "pinion",
           "attach-pinion",
-          AssemblyVector(0, 1, 0),
-          ratio * spec.initial);
+          {axis: AssemblyVector(0, 1, 0), value: ratio * spec.initial});
         builder.addMotor("motor", "pinion-turn", "motor", driver("motor"));
       }
       return builder;
@@ -491,8 +499,7 @@ class AssemblyIntegrityTests {
         "to-screw",
         "screw",
         "attach-screw",
-        AssemblyVector(0, 0, 1),
-        ratio * spec.initial);
+        {axis: AssemblyVector(0, 0, 1), value: ratio * spec.initial});
       return builder;
     }
     final derived =
@@ -517,7 +524,7 @@ class AssemblyIntegrityTests {
       a.addComponent("part", part, AssemblyFrames.translation(40, 30, 0));
       a.addMemberConnector("frame", "bearing", AssemblyFrames.translation(40 + offset, 30, 0));
       a.addMemberConnector("part", "journal", AssemblyFrames.translation(offset, 0, 0));
-      a.addMateOnAxis("turn", type, "frame", "bearing", "part", "journal", axis);
+      a.addMateOnAxis("turn", type, "frame", "bearing", "part", "journal", {axis: axis});
       return [for (item in a.check().items) if (item.code == "assembly.spin-axis") item].length;
     }
     check(found(LeadScrew(thread, 150), "continuous", AssemblyVector(0, 0, 1), 0) == 0,

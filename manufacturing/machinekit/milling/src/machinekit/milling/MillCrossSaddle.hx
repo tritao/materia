@@ -140,7 +140,7 @@ class MillCrossSaddle extends MachineComponent {
             y: y,
             z: h - 29
           },
-          {x: -side, y: 0, z: 0}, {x: 0, y: 1, z: 0}), 24, 40, 13, 20, CastIron));
+          {x: -side, y: 0, z: 0}, {x: 0, y: 1, z: 0}), 24, 40, 13, 20, {material: CastIron}));
       }
     }
     return faces;

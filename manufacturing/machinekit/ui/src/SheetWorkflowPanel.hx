@@ -141,8 +141,13 @@ private struct SheetDrawing implements Stateful<SheetDrawingState> {
           if (region.retained) {
             final kept = area(region.xMm, region.yMm, region.widthMm, region.heightMm);
             canvas.drawRectBorder(kept, 1.5, t.success);
-            surface.label(canvas, fonts, region.id, kept.x + kept.width / 2, kept.y + kept.height / 2, kept.width - 6,
-              t.success, 11);
+            surface.label(canvas, fonts, region.id, {
+              cx: kept.x + kept.width / 2,
+              cy: kept.y + kept.height / 2,
+              max: kept.width - 6,
+              color: t.success,
+              size: 11
+            });
           }
         }
         for (cut in checked.cutLines) {
@@ -172,8 +177,12 @@ private struct SheetDrawing implements Stateful<SheetDrawingState> {
             minY = Math.min(minY, point.y);
             maxY = Math.max(maxY, point.y);
           }
-          surface.label(canvas, fonts, '${i + 1}', left + (minX + maxX) / 2 * scale,
-            bottom - (minY + maxY) / 2 * scale, (maxX - minX) * scale, t.textPrimary);
+          surface.label(canvas, fonts, '${i + 1}', {
+            cx: left + (minX + maxX) / 2 * scale,
+            cy: bottom - (minY + maxY) / 2 * scale,
+            max: (maxX - minX) * scale,
+            color: t.textPrimary
+          });
         }
       }
       if (free == null) {
@@ -183,8 +192,12 @@ private struct SheetDrawing implements Stateful<SheetDrawingState> {
           final blank = area(item.x * unit, item.y * unit, item.width * unit, item.height * unit);
           canvas.fillRect(blank, t.surfaceRaised);
           canvas.drawRectBorder(blank, 1.5, t.accent);
-          surface.label(canvas, fonts, '${i + 1}', blank.x + blank.width / 2, blank.y + blank.height / 2,
-            blank.width, t.textPrimary);
+          surface.label(canvas, fonts, '${i + 1}', {
+            cx: blank.x + blank.width / 2,
+            cy: blank.y + blank.height / 2,
+            max: blank.width,
+            color: t.textPrimary
+          });
         }
       }
       canvas.drawRectBorder(sheet, 1.5, t.borderStrong);
@@ -294,10 +307,15 @@ class SheetWorkflowPanel {
     files.revision++;
   }
 
-  static function appendPlanSelectors(_app:WorkbenchHost, state:SheetWorkflowState, inventory:SheetInventory,
-      selectedPlanId:String, selectedPlan:SheetCutPlan, selectedPieceId:String,
-      selectedPiece:Null<materia.sheet.StockPiece>, stockSpec:materia.sheet.SheetStockSpec, path:String,
-      tokens:ThemeTokens, planningChildren:Array<Keyed>):Void {
+  static function appendPlanSelectors(ctx:SheetWorkflowContext, path:String, planningChildren:Array<Keyed>):Void {
+    final state = ctx.state;
+    final inventory = ctx.inventory;
+    final selectedPlanId = ctx.selectedPlanId;
+    final selectedPlan = ctx.selectedPlan;
+    final selectedPieceId = ctx.selectedPieceId;
+    final selectedPiece = ctx.selectedPiece;
+    final stockSpec = ctx.stockSpec;
+    final tokens = ctx.tokens;
     final planOptions = [for (plan in inventory.record.plans) SelectOption<String>(plan.id, plan.id, plan.id)];
     planningChildren.push(Keyed("plan-label", paragraph("Cutting plan", tokens.textSecondary)));
     planningChildren.push(Keyed("plan-select", Select<String>(planOptions, selectedPlanId, value -> {
@@ -332,10 +350,17 @@ class SheetWorkflowPanel {
     }
   }
 
-  static function appendLayoutAndActions(app:WorkbenchHost, state:SheetWorkflowState, inventory:SheetInventory,
-      selectedPlanId:String, selectedPlan:SheetCutPlan, selectedPieceId:String,
-      selectedPiece:Null<materia.sheet.StockPiece>, stockSpec:materia.sheet.SheetStockSpec,
-      validation:Null<SheetPlanValidation>, problem:String, tokens:ThemeTokens, planningChildren:Array<Keyed>):Void {
+  static function appendLayoutAndActions(ctx:SheetWorkflowContext, validation:Null<SheetPlanValidation>,
+      problem:String, planningChildren:Array<Keyed>):Void {
+    final app = ctx.app;
+    final state = ctx.state;
+    final inventory = ctx.inventory;
+    final selectedPlanId = ctx.selectedPlanId;
+    final selectedPlan = ctx.selectedPlan;
+    final selectedPieceId = ctx.selectedPieceId;
+    final selectedPiece = ctx.selectedPiece;
+    final stockSpec = ctx.stockSpec;
+    final tokens = ctx.tokens;
     planningChildren.push(Keyed("validation",
       problem != "" ? paragraph(problem, tokens.danger) : paragraph("Plan valid · area balance "
       + fmt(validation == null ? 0.0 : validation.areaBalanceErrorMm2) + " mm²", tokens.textPrimary)));
@@ -387,10 +412,17 @@ class SheetWorkflowPanel {
     pushResult(planningChildren, state, Planning, tokens);
   }
 
-  static function buildOperationsChildren(app:WorkbenchHost, state:SheetWorkflowState, inventory:SheetInventory,
-      selectedPlanId:String, selectedPlan:SheetCutPlan, selectedPieceId:String,
-      selectedPiece:Null<materia.sheet.StockPiece>, stockSpec:materia.sheet.SheetStockSpec,
-      validation:Null<SheetPlanValidation>, problem:String, tokens:ThemeTokens):Array<Keyed> {
+  static function buildOperationsChildren(ctx:SheetWorkflowContext, validation:Null<SheetPlanValidation>,
+      problem:String):Array<Keyed> {
+    final app = ctx.app;
+    final state = ctx.state;
+    final inventory = ctx.inventory;
+    final selectedPlanId = ctx.selectedPlanId;
+    final selectedPlan = ctx.selectedPlan;
+    final selectedPieceId = ctx.selectedPieceId;
+    final selectedPiece = ctx.selectedPiece;
+    final stockSpec = ctx.stockSpec;
+    final tokens = ctx.tokens;
     final operationsChildren:Array<Keyed> = [];
     final allocated = selectedPiece != null
       && selectedPiece.state == "allocated" && selectedPiece.allocationPlanId == selectedPlanId;
@@ -481,18 +513,42 @@ class SheetWorkflowPanel {
     final properties:Array<PropertyDescriptor> = [];
     for (placement in selectedPlan.placements) {
       final placementId = placement.id;
-      properties.push(planNumber(app, state, inventory, selectedPlanId, "placement:" + placementId + ":x",
-        placementId + " X", current -> placementValue(current, placementId, "x"),
-        (current, value) -> setPlacement(current, placementId, "x", value), selectedPlan.lengthUnit, 0, 1));
-      properties.push(planNumber(app, state, inventory, selectedPlanId, "placement:" + placementId + ":y",
-        placementId + " Y", current -> placementValue(current, placementId, "y"),
-        (current, value) -> setPlacement(current, placementId, "y", value), selectedPlan.lengthUnit, 0, 1));
-      properties.push(planNumber(app, state, inventory, selectedPlanId, "placement:" + placementId + ":width",
-        placementId + " blank width", current -> placementValue(current, placementId, "width"),
-        (current, value) -> setPlacement(current, placementId, "width", value), selectedPlan.lengthUnit, 0.001, 1));
-      properties.push(planNumber(app, state, inventory, selectedPlanId, "placement:" + placementId + ":height",
-        placementId + " blank height", current -> placementValue(current, placementId, "height"),
-        (current, value) -> setPlacement(current, placementId, "height", value), selectedPlan.lengthUnit, 0.001, 1));
+      properties.push(planNumber(app, state, inventory, selectedPlanId, {
+        id: "placement:" + placementId + ":x",
+        label: placementId + " X",
+        read: current -> placementValue(current, placementId, "x"),
+        write: (current, value) -> setPlacement(current, placementId, "x", value),
+        unit: selectedPlan.lengthUnit,
+        minimum: 0,
+        step: 1
+      }));
+      properties.push(planNumber(app, state, inventory, selectedPlanId, {
+        id: "placement:" + placementId + ":y",
+        label: placementId + " Y",
+        read: current -> placementValue(current, placementId, "y"),
+        write: (current, value) -> setPlacement(current, placementId, "y", value),
+        unit: selectedPlan.lengthUnit,
+        minimum: 0,
+        step: 1
+      }));
+      properties.push(planNumber(app, state, inventory, selectedPlanId, {
+        id: "placement:" + placementId + ":width",
+        label: placementId + " blank width",
+        read: current -> placementValue(current, placementId, "width"),
+        write: (current, value) -> setPlacement(current, placementId, "width", value),
+        unit: selectedPlan.lengthUnit,
+        minimum: 0.001,
+        step: 1
+      }));
+      properties.push(planNumber(app, state, inventory, selectedPlanId, {
+        id: "placement:" + placementId + ":height",
+        label: placementId + " blank height",
+        read: current -> placementValue(current, placementId, "height"),
+        write: (current, value) -> setPlacement(current, placementId, "height", value),
+        unit: selectedPlan.lengthUnit,
+        minimum: 0.001,
+        step: 1
+      }));
       final rotationOptions = PropertyDescriptorOptions {
         category = "Part placements",
         recordHistory = false,
@@ -526,9 +582,15 @@ class SheetWorkflowPanel {
     for (index in 0...selectedPlan.cuts.length) {
       final cutId = selectedPlan.cuts[index].id;
       final cutIndex = index;
-      properties.push(planNumber(app, state, inventory, selectedPlanId, "cut:" + cutId + ":position",
-        "Cut " + (index + 1) + " position", current -> cutPosition(current, cutId),
-        (current, value) -> setCutPosition(current, cutId, value), selectedPlan.lengthUnit, 0.001, 1));
+      properties.push(planNumber(app, state, inventory, selectedPlanId, {
+        id: "cut:" + cutId + ":position",
+        label: "Cut " + (index + 1) + " position",
+        read: current -> cutPosition(current, cutId),
+        write: (current, value) -> setCutPosition(current, cutId, value),
+        unit: selectedPlan.lengthUnit,
+        minimum: 0.001,
+        step: 1
+      }));
       planningChildren.push(Keyed("cut-order-" + cutId,
         Row([Keyed("cut-id", Text("Cut " + (index + 1) + " · " + cutId)),
         Keyed("move-up", button(app, state, Planning, "↑", () -> {
@@ -544,14 +606,38 @@ class SheetWorkflowPanel {
     for (requirementReference in selectedPlan.requirements) {
       final requirementId = requirementReference.id;
       final item = inventory.requirement(requirementId);
-      properties.push(requirementNumber(app, state, inventory, requirementId, "quantity",
-        requirementId + " quantity", "", 1, 1));
-      properties.push(requirementNumber(app, state, inventory, requirementId, "blankWidth",
-        requirementId + " blank width", item.lengthUnit, 0.001, 1));
-      properties.push(requirementNumber(app, state, inventory, requirementId, "blankHeight",
-        requirementId + " blank height", item.lengthUnit, 0.001, 1));
-      properties.push(requirementNumber(app, state, inventory, requirementId, "thickness",
-        requirementId + " thickness", item.lengthUnit, 0.001, 0.1));
+      properties.push(requirementNumber(app, state, inventory, {
+        id: requirementId,
+        field: "quantity",
+        label: requirementId + " quantity",
+        unit: "",
+        minimum: 1,
+        step: 1
+      }));
+      properties.push(requirementNumber(app, state, inventory, {
+        id: requirementId,
+        field: "blankWidth",
+        label: requirementId + " blank width",
+        unit: item.lengthUnit,
+        minimum: 0.001,
+        step: 1
+      }));
+      properties.push(requirementNumber(app, state, inventory, {
+        id: requirementId,
+        field: "blankHeight",
+        label: requirementId + " blank height",
+        unit: item.lengthUnit,
+        minimum: 0.001,
+        step: 1
+      }));
+      properties.push(requirementNumber(app, state, inventory, {
+        id: requirementId,
+        field: "thickness",
+        label: requirementId + " thickness",
+        unit: item.lengthUnit,
+        minimum: 0.001,
+        step: 0.1
+      }));
       final materialOptions = PropertyDescriptorOptions {category = "Part requirements", recordHistory = false};
       for (material in MaterialLibrary.all()) {
         materialOptions.options.push(PropertyOption(material.id,
@@ -571,11 +657,24 @@ class SheetWorkflowPanel {
             throw "Material requires a selection";
         }), materialOptions));
     }
-    properties.push(planNumber(app, state, inventory, selectedPlanId, "kerf", "Saw kerf", current -> current.kerf,
-      (current, value) -> withPlanSettings(current, value, current.edgeMargin), selectedPlan.lengthUnit, 0.001, 0.1));
-    properties.push(planNumber(app, state, inventory, selectedPlanId, "edgeMargin", "Edge margin",
-      current -> current.edgeMargin, (current, value) -> withPlanSettings(current, current.kerf, value),
-      selectedPlan.lengthUnit, 0, 1));
+    properties.push(planNumber(app, state, inventory, selectedPlanId, {
+      id: "kerf",
+      label: "Saw kerf",
+      read: current -> current.kerf,
+      write: (current, value) -> withPlanSettings(current, value, current.edgeMargin),
+      unit: selectedPlan.lengthUnit,
+      minimum: 0.001,
+      step: 0.1
+    }));
+    properties.push(planNumber(app, state, inventory, selectedPlanId, {
+      id: "edgeMargin",
+      label: "Edge margin",
+      read: current -> current.edgeMargin,
+      write: (current, value) -> withPlanSettings(current, current.kerf, value),
+      unit: selectedPlan.lengthUnit,
+      minimum: 0,
+      step: 1
+    }));
     return properties;
   }
 
@@ -621,19 +720,27 @@ class SheetWorkflowPanel {
       Keyed("saving", paragraph("Changes are saved immediately.", tokens.textSecondary)),
       Keyed("history", historyActions(app, state))
     ];
-    appendPlanSelectors(app, state, inventory, selectedPlanId, selectedPlan, selectedPieceId, selectedPiece, stockSpec,
-      path, tokens, planningChildren);
+    final ctx:SheetWorkflowContext = {
+      app: app,
+      state: state,
+      inventory: inventory,
+      selectedPlanId: selectedPlanId,
+      selectedPlan: selectedPlan,
+      selectedPieceId: selectedPieceId,
+      selectedPiece: selectedPiece,
+      stockSpec: stockSpec,
+      tokens: tokens
+    };
+    appendPlanSelectors(ctx, path, planningChildren);
 
     var validation:Null<SheetPlanValidation> = null;
     var problem = "";
     try validation = inventory.preview(selectedPlanId, selectedPieceId) catch (error:Exception)
       problem = "Plan could not be validated: " + error.message;
     if (validation != null && !validation.valid) problem = "Plan invalid · " + validation.messages.join(" · ");
-    appendLayoutAndActions(app, state, inventory, selectedPlanId, selectedPlan, selectedPieceId, selectedPiece,
-      stockSpec, validation, problem, tokens, planningChildren);
+    appendLayoutAndActions(ctx, validation, problem, planningChildren);
 
-    final operationsChildren = buildOperationsChildren(app, state, inventory, selectedPlanId, selectedPlan,
-      selectedPieceId, selectedPiece, stockSpec, validation, problem, tokens);
+    final operationsChildren = buildOperationsChildren(ctx, validation, problem);
     final properties = buildPlanProperties(app, state, inventory, selectedPlanId, selectedPlan, planningChildren);
     // Each plan has its own mount, so edited controls reset when another plan is selected.
     planningChildren.push(Keyed("numeric-editors:" + selectedPlanId,
@@ -951,13 +1058,22 @@ class SheetWorkflowPanel {
       state:SheetWorkflowState,
       inventory:SheetInventory,
       planId:String,
-      id:String,
-      label:String,
-      read:(SheetCutPlan) -> Float,
-      write:(SheetCutPlan, Float) -> SheetCutPlan,
-      unit:String,
-      minimum:Float,
-      step:Float):PropertyDescriptor {
+      spec:{
+        id:String,
+        label:String,
+        read:(SheetCutPlan) -> Float,
+        write:(SheetCutPlan, Float) -> SheetCutPlan,
+        unit:String,
+        minimum:Float,
+        step:Float
+      }):PropertyDescriptor {
+    final id = spec.id;
+    final label = spec.label;
+    final read = spec.read;
+    final write = spec.write;
+    final unit = spec.unit;
+    final minimum = spec.minimum;
+    final step = spec.step;
     final options = PropertyDescriptorOptions {
       category = "Placements and cuts",
       recordHistory = false,
@@ -1028,12 +1144,20 @@ class SheetWorkflowPanel {
   static function requirementNumber(app:WorkbenchHost,
       state:SheetWorkflowState,
       inventory:SheetInventory,
-      id:String,
-      field:String,
-      label:String,
-      unit:String,
-      minimum:Float,
-      step:Float):PropertyDescriptor {
+      spec:{
+        id:String,
+        field:String,
+        label:String,
+        unit:String,
+        minimum:Float,
+        step:Float
+      }):PropertyDescriptor {
+    final id = spec.id;
+    final field = spec.field;
+    final label = spec.label;
+    final unit = spec.unit;
+    final minimum = spec.minimum;
+    final step = spec.step;
     final options = PropertyDescriptorOptions {
       category = "Part requirements",
       recordHistory = false,
@@ -1187,4 +1311,16 @@ class SheetWorkflowPanel {
     return false;
   }
   static function fmt(value:Float):String return '${value.roundTo(3)}';
+}
+
+private typedef SheetWorkflowContext = {
+  app:WorkbenchHost,
+  state:SheetWorkflowState,
+  inventory:SheetInventory,
+  selectedPlanId:String,
+  selectedPlan:SheetCutPlan,
+  selectedPieceId:String,
+  selectedPiece:Null<materia.sheet.StockPiece>,
+  stockSpec:materia.sheet.SheetStockSpec,
+  tokens:ThemeTokens
 }

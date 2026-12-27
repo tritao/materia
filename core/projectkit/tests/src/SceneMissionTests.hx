@@ -226,7 +226,7 @@ class SceneMissionTests {
           pickupPressDepthMetres: pickupPressDepthMetres ?? s.pickupPressDepthMetres
         };
     final energyBase = withBase(base, null, null, null, false, null, false, null, energy);
-    final energyData = withData(data, null, null, null, false, null, null, null, false, energyBase);
+    final energyData = withData(data, {mobileBase: energyBase});
     final energyRestored = SceneArtifact.decode(SceneArtifact.encode(energyData)).mobileBase;
     if (energyRestored == null || energyRestored.energy == null) throw "mobile battery profile round trip lost data";
     check(energyRestored.energy.batteryOccurrence == "battery"
@@ -235,30 +235,31 @@ class SceneMissionTests {
       && energyRestored.energy.dockPose.yaw == Math.PI / 2 && energyRestored.energy.dockPositionToleranceMeters == 0.015
       && energyRestored.energy.dockHeadingToleranceRadians == 0.02 && energyRestored.energy.initialChargeFraction == 1,
       "mobile battery, conversion and CAD dock profile round trip");
-    rejects(() -> SceneArtifact.encode(withData(data, null, null, null, false, null, null, null, false,
-      withBase(energyBase, null, null, null, false, null, false, null, withEnergy(energy, "missing")))),
+    rejects(() -> SceneArtifact.encode(withData(data,
+      {mobileBase: withBase(energyBase, null, null, null, false, null, false, null, withEnergy(energy, "missing"))})),
       "mobile energy profile with no battery occurrence");
-    rejects(() -> SceneArtifact.encode(withData(data, null, null, null, false, null, null, null, false,
-      withBase(energyBase, null, null, null, false, null, false, null, withEnergy(energy, null, 0)))),
+    rejects(() -> SceneArtifact.encode(withData(data,
+      {mobileBase: withBase(energyBase, null, null, null, false, null, false, null, withEnergy(energy, null, 0))})),
       "mobile energy profile with no physical dock alignment tolerance");
-    rejects(() -> SceneArtifact.encode(withData(data, null, null, null, false, null, null, null, false,
-      withBase(energyBase, null, null, null, false, null, false, null, withEnergy(energy, null, null, Math.PI / 2)))),
+    rejects(() -> SceneArtifact.encode(withData(data, {mobileBase: withBase(energyBase, null, null, null, false, null,
+      false, null, withEnergy(energy, null, null, Math.PI / 2))})),
       "mobile energy profile with unbounded dock heading tolerance");
-    rejects(() -> SceneArtifact.encode(withData(data, null, null, null, false, null, null, null, false,
-      withBase(energyBase, "lift"))), "mobile base wheel on a sliding joint");
-    rejects(() -> SceneArtifact.encode(withData(data, null, null, null, false, null, null, null, false,
-      withBase(energyBase, "wheel_l"))), "mobile base with one wheel twice");
-    rejects(() -> SceneArtifact.encode(withData(data, null, null, null, false, null, null, null, false,
-      withBase(energyBase, "missing"))), "mobile base wheel outside the assembly");
-    rejects(() -> SceneArtifact.encode(withData(data, null, null, null, false, null, null, null, false,
-      withBase(energyBase, null, 0))), "mobile base without a track");
-    rejects(() -> SceneArtifact.encode(withData(data, null, null, null, false, null, null, null, false,
-      withBase(energyBase, null, null, null, true))), "mobile base footprint with one side");
+    rejects(() -> SceneArtifact.encode(withData(data, {mobileBase: withBase(energyBase, "lift")})),
+      "mobile base wheel on a sliding joint");
+    rejects(() -> SceneArtifact.encode(withData(data, {mobileBase: withBase(energyBase, "wheel_l")})),
+      "mobile base with one wheel twice");
+    rejects(() -> SceneArtifact.encode(withData(data, {mobileBase: withBase(energyBase, "missing")})),
+      "mobile base wheel outside the assembly");
+    rejects(() -> SceneArtifact.encode(withData(data, {mobileBase: withBase(energyBase, null, 0)})),
+      "mobile base without a track");
+    rejects(() -> SceneArtifact.encode(withData(data, {mobileBase: withBase(energyBase, null, null, null, true)})),
+      "mobile base footprint with one side");
     // A robot in a scene of its own: its subtree, where it stands, and where it drives.
-    rejects(() -> SceneArtifact.encode(withData(data, null, null, null, false, null, null, null, false,
-      withBase(energyBase, null, null, null, false, "missing"))), "mobile base robot subtree without occurrences");
+    rejects(() -> SceneArtifact.encode(withData(data,
+      {mobileBase: withBase(energyBase, null, null, null, false, "missing")})),
+      "mobile base robot subtree without occurrences");
     final placedBase = withBase(energyBase, null, null, null, false, null, true, {x: 1.0, y: -0.5, yaw: 0.25});
-    final placedData = withData(data, null, null, null, false, null, null, null, false, placedBase);
+    final placedData = withData(data, {mobileBase: placedBase});
     final jointTargets = [{joint: "lift", position: 0.02}];
     final jointStep:materia.project.SceneArtifact.SceneArtifactMissionStep = {
       kind: "moveJoints",
@@ -269,18 +270,20 @@ class SceneMissionTests {
       steps: [jointStep],
       expectedDurationSeconds: 12.5
     };
-    final timedMissions = SceneArtifact.decode(SceneArtifact.encode(withData(placedData, null, null, null, false, null,
-      null, null, false, null, false, [prediction]))).missions;
+    final timedMissions =
+      SceneArtifact.decode(SceneArtifact.encode(withData(placedData, {missions: [prediction]}))).missions;
     final timedMission = timedMissions == null ? null : timedMissions[0];
     check(timedMission != null && timedMission.expectedDurationSeconds == 12.5,
       "mission prediction survives artifact round trip");
     for (invalid in [0.0, -1.0, Math.NaN, Math.POSITIVE_INFINITY]) {
-      rejects(() -> SceneArtifact.encode(withData(placedData, null, null, null, false, null, null, null, false, null,
-        false, [{steps: [jointStep], expectedDurationSeconds: invalid}])),
+      rejects(() -> SceneArtifact.encode(withData(placedData, {missions: [{
+        steps: [jointStep],
+        expectedDurationSeconds: invalid
+      }]})),
         "mission rejects an invalid duration prediction");
     }
-    final jointBackMissions = SceneArtifact.decode(SceneArtifact.encode(withData(placedData, null, null, null, false,
-      null, null, null, false, null, false, [{steps: [jointStep]}]))).missions;
+    final jointBackMissions =
+      SceneArtifact.decode(SceneArtifact.encode(withData(placedData, {missions: [{steps: [jointStep]}]}))).missions;
     final jointBack = jointBackMissions == null ? null : jointBackMissions[0];
     final jointBackJoints = jointBack == null ? null : jointBack.steps[0].joints;
     check(jointBackJoints != null
@@ -288,45 +291,46 @@ class SceneMissionTests {
       "absolute joint mission round trip in metres");
     final pinnedStep = withStep(jointStep, null, null, false, null, false, null, false, null, false, null, false,
       {shoulder: "front", elbow: "up", wrist: "no-flip", turns: [0, 0, 0, 0, 0, 2]});
-    final pinnedMissions = SceneArtifact.decode(SceneArtifact.encode(withData(placedData, null, null, null, false, null,
-      null, null, false, null, false, [{steps: [pinnedStep]}]))).missions;
+    final pinnedMissions =
+      SceneArtifact.decode(SceneArtifact.encode(withData(placedData, {missions: [{steps: [pinnedStep]}]}))).missions;
     final pinnedMission = pinnedMissions == null ? null : pinnedMissions[0];
     if (pinnedMission == null || pinnedMission.steps[0].configuration == null) throw "Mission configuration was lost";
     final restoredPin:materia.project.SceneArtifact.SceneArtifactArmConfiguration =
       pinnedMission.steps[0].configuration ?? throw Exception("Missing restored pin");
     final restoredTurns:Array<Int> = restoredPin.turns ?? throw Exception("Missing restored turns");
     check(restoredTurns[5] == 2, "mission configuration and physical turns round trip");
-    rejects(() -> SceneArtifact.encode(withData(placedData, null, null, null, false, null, null, null, false, null,
-      false, [{steps: [withStep(jointStep, null, null, false, null, false, null, false, null, false, null, false,
-      {shoulder: "front", elbow: "up", wrist: "no-flip", turns: [0]})]}])),
+    rejects(() -> SceneArtifact.encode(withData(placedData,
+      {missions: [{steps: [withStep(jointStep, null, null, false, null, false, null, false, null, false, null, false,
+      {shoulder: "front", elbow: "up", wrist: "no-flip", turns: [0]})]}]})),
       "mission rejects malformed configuration turns");
-    rejects(() -> SceneArtifact.encode(withData(placedData, null, null, null, false, null, null, null, false, null,
-      false, [{steps: [withStep(jointStep, null, null, false, null, false, null, false, null, false, null, false,
-      {shoulder: "left", elbow: "up", wrist: "no-flip"})]}])),
+    rejects(() -> SceneArtifact.encode(withData(placedData,
+      {missions: [{steps: [withStep(jointStep, null, null, false, null, false, null, false, null, false, null, false,
+      {shoulder: "left", elbow: "up", wrist: "no-flip"})]}]})),
       "mission rejects an unknown shoulder configuration");
-    rejects(() -> SceneArtifact.encode(withData(placedData, null, null, null, false, null, null, null, false, null,
-      false, [{steps: [withStep(jointStep, null, null, false, null, false, null, false, null, false, null, false,
-      null, false, [{joint: "lift", position: 0.02}, {joint: "lift", position: 0.03}])]}])),
+    rejects(() -> SceneArtifact.encode(withData(placedData,
+      {missions: [{steps: [withStep(jointStep, null, null, false, null, false, null, false, null, false, null, false,
+      null, false, [{joint: "lift", position: 0.02}, {joint: "lift", position: 0.03}])]}]})),
       "joint mission repeats a joint");
-    rejects(() -> SceneArtifact.encode(withData(placedData, null, null, null, false, null, null, null, false, null,
-      false, [{steps: [withStep(jointStep, null, null, false, null, false, null, false, null, false, null, false,
-      null, false, [{joint: "missing", position: 0.02}])]}])), "joint mission names an unknown joint");
-    rejects(() -> SceneArtifact.encode(withData(placedData, null, null, null, false, null, null, null, false, null,
-      false, [{steps: [withStep(jointStep, null, null, false, null, false, null, false, null, false, null, false,
-      null, false, [{joint: "lift", position: Math.NaN}])]}])), "joint mission targets a nonfinite position");
-    final limitedRobot = withDef(robot, null, null, null, null, null,
-      [
-        robot.joints[0],
-        robot.joints[1],
-        withJoint(robot.joints[2], null, null, null, null, null, withLimits(robot.joints[2].limits, null, 10.0))
-      ]);
-    rejects(() -> SceneArtifact.encode(withData(placedData, null, null, limitedRobot, false, null, null, null, false,
-      null, false, [{steps: [jointStep]}])), "joint mission respects millimetre mechanical limits");
+    rejects(() -> SceneArtifact.encode(withData(placedData,
+      {missions: [{steps: [withStep(jointStep, null, null, false, null, false, null, false, null, false, null, false,
+      null, false, [{joint: "missing", position: 0.02}])]}]})), "joint mission names an unknown joint");
+    rejects(() -> SceneArtifact.encode(withData(placedData,
+      {missions: [{steps: [withStep(jointStep, null, null, false, null, false, null, false, null, false, null, false,
+      null, false, [{joint: "lift", position: Math.NaN}])]}]})), "joint mission targets a nonfinite position");
+    final limitedRobot = withDef(robot, {joints: [
+      robot.joints[0],
+      robot.joints[1],
+      withJoint(robot.joints[2], {limits: withLimits(robot.joints[2].limits, null, 10.0)})
+    ]});
+    rejects(() -> SceneArtifact.encode(withData(placedData, {
+      assemblyDefinition: limitedRobot,
+      missions: [{steps: [jointStep]}]
+    })), "joint mission respects millimetre mechanical limits");
     final mission:materia.project.SceneArtifact.SceneArtifactMission = {
       loop: true,
       steps: [{kind: "goTo", pose: {x: 2.0, y: 1.0, yaw: Math.PI}}, {kind: "goTo", pose: {x: 0.0, y: 0.0, yaw: 0.0}}]
     };
-    final missionData = withData(placedData, null, null, null, false, null, null, null, false, null, false, [mission]);
+    final missionData = withData(placedData, {missions: [mission]});
     final decoded = SceneArtifact.decode(SceneArtifact.encode(missionData));
     final placed = decoded.mobileBase;
     final decodedMissions = decoded.missions;
@@ -342,19 +346,23 @@ class SceneMissionTests {
     check(origin.yaw == 0.25 && restoredMission.steps.length == 2
       && restoredMission.steps[0].kind == "goTo" && firstPose.yaw == Math.PI && restoredMission.loop == true,
       "mobile base origin and mission round trip");
-    rejects(() -> SceneArtifact.encode(withData(placedData, null, null, null, false, null, null, null, false, null,
-      false, [{loop: true, steps: [mission.steps[0], {kind: "goTo", pose: {x: 0.0, y: Math.NaN, yaw: 0.0}}]}])),
+    rejects(() -> SceneArtifact.encode(withData(placedData, {missions: [{
+      loop: true,
+      steps: [mission.steps[0], {kind: "goTo", pose: {x: 0.0, y: Math.NaN, yaw: 0.0}}]
+    }]})),
       "mission pose that is not finite");
-    rejects(() -> SceneArtifact.encode(withData(placedData, null, null, null, false, null, null, null, false, null,
-      false, [{loop: true, steps: [mission.steps[0], {kind: "fly", pose: {x: 0.0, y: 0.0, yaw: 0.0}}]}])),
+    rejects(() -> SceneArtifact.encode(withData(placedData, {missions: [{
+      loop: true,
+      steps: [mission.steps[0], {kind: "fly", pose: {x: 0.0, y: 0.0, yaw: 0.0}}]
+    }]})),
       "mission step of an unknown kind");
     // Picking and placing name connectors of occurrences, and the tool that holds.
     final pickStep:SceneArtifactMissionStep = {
       kind: "pick", at: {occurrence: "mast", connector: "pin"}, yaw: 0.3, toolYaw: Math.PI / 2
     };
     final pickMission:SceneArtifactMission = {loop: true, steps: [mission.steps[0], mission.steps[1], pickStep]};
-    rejects(() -> SceneArtifact.encode(withData(placedData, null, null, null, false, null, null, null, false, null,
-      false, [pickMission])), "picking mission without a suction tool");
+    rejects(() -> SceneArtifact.encode(withData(placedData, {missions: [pickMission]})),
+      "picking mission without a suction tool");
     final baseSuctionTool:materia.project.SceneArtifact.SceneArtifactRobotTool = {
       kind: "suction",
       members: ["chassis"],
@@ -364,8 +372,7 @@ class SceneMissionTests {
       channel: "tool/cup.enable",
       sensor: "tool/sensor.pressureSignal"
     };
-    final pickData = withData(placedData, null, null, null, false, null, null, null, false, null, false,
-      [pickMission], false, [baseSuctionTool]);
+    final pickData = withData(placedData, {missions: [pickMission], robotTools: [baseSuctionTool]});
     final picked = SceneArtifact.decode(SceneArtifact.encode(pickData));
     final pickedMissions = picked.missions;
     final picking = pickedMissions == null ? null : pickedMissions[0];
@@ -383,8 +390,10 @@ class SceneMissionTests {
     final orientedTool = withSuctionTool(baseSuctionTool, null, model);
     final orientedStep = withStep(pickStep, null, null, true, null, true, [1.0, 0.0, 0.0, 0.0], false,
       [0.0, 0.0, -1.0]);
-    final orientedData = withData(pickData, null, null, null, false, null, null, null, false, null, false,
-      [{loop: true, steps: [mission.steps[0], mission.steps[1], orientedStep]}], false, [orientedTool]);
+    final orientedData = withData(pickData, {
+      missions: [{loop: true, steps: [mission.steps[0], mission.steps[1], orientedStep]}],
+      robotTools: [orientedTool]
+    });
     final oriented = SceneArtifact.decode(SceneArtifact.encode(orientedData));
     final orientedMissions = oriented.missions;
     final orientedTools = oriented.robotTools;
@@ -397,34 +406,34 @@ class SceneMissionTests {
       && orientedSuction != null && orientedSuction.sealedVacuumKpa == 60.0
       && orientedSuction.pickupPressDepthMetres == 0.0,
       "oriented handling retains its explicit seal model and approach");
-    rejects(() -> SceneArtifact.encode(withData(orientedData, null, null, null, false, null, null, null, false, null,
-      false, [{loop: true, steps: [mission.steps[0], mission.steps[1], withStep(orientedStep, null, null, false,
-      0.0)]}])), "quaternion handling cannot also override yaw");
-    rejects(() -> SceneArtifact.encode(withData(orientedData, null, null, null, false, null, null, null, false, null,
-      false, [{
-        loop: true,
-        steps: [
-          mission.steps[0],
-          mission.steps[1],
-          withStep(orientedStep, null, null, false,
-            null, false, [0.0, 0.0, 0.0, 2.0])
-        ]
-      }])), "handling quaternion must be unit length");
-    rejects(() -> SceneArtifact.encode(withData(orientedData, null, null, null, false, null, null, null, false, null,
-      false, [{
-        loop: true,
-        steps: [
-          mission.steps[0],
-          mission.steps[1],
-          withStep(orientedStep, null, null, false,
-            null, false, null, false, [0.0, 0.0, 0.0])
-        ]
-      }])), "handling approach must be unit length");
-    rejects(() -> SceneArtifact.encode(withData(orientedData, null, null, null, false, null, null, null, false, null,
-      false, null, false, [withSuctionTool(orientedTool, null, withSuction(model, null, 60.0))])),
+    rejects(() -> SceneArtifact.encode(withData(orientedData, {missions: [{
+      loop: true,
+      steps: [mission.steps[0], mission.steps[1], withStep(orientedStep, null, null, false,
+        0.0)]
+    }]})), "quaternion handling cannot also override yaw");
+    rejects(() -> SceneArtifact.encode(withData(orientedData, {missions: [{
+      loop: true,
+      steps: [
+        mission.steps[0],
+        mission.steps[1],
+        withStep(orientedStep, null, null, false,
+          null, false, [0.0, 0.0, 0.0, 2.0])
+      ]
+    }]})), "handling quaternion must be unit length");
+    rejects(() -> SceneArtifact.encode(withData(orientedData, {missions: [{
+      loop: true,
+      steps: [
+        mission.steps[0],
+        mission.steps[1],
+        withStep(orientedStep, null, null, false,
+          null, false, null, false, [0.0, 0.0, 0.0])
+      ]
+    }]})), "handling approach must be unit length");
+    rejects(() -> SceneArtifact.encode(withData(orientedData,
+      {robotTools: [withSuctionTool(orientedTool, null, withSuction(model, null, 60.0))]})),
       "grasp threshold must be below sealed pressure");
-    rejects(() -> SceneArtifact.encode(withData(orientedData, null, null, null, false, null, null, null, false, null,
-      false, null, false, [withSuctionTool(orientedTool, null, withSuction(model, null, null, -0.001))])),
+    rejects(() -> SceneArtifact.encode(withData(orientedData,
+      {robotTools: [withSuctionTool(orientedTool, null, withSuction(model, null, null, -0.001))]})),
       "pickup penetration cannot be negative");
     final secondCup:SceneArtifactRobotTool = {
       kind: "suction",
@@ -434,8 +443,8 @@ class SceneMissionTests {
       suctionContacts: [{occurrence: "mast", connector: "pin"}],
       channel: "tool/cup2.enable"
     };
-    final selectedData = withData(pickData, null, null, null, false, null, null, null, false, null, false,
-      [{
+    final selectedData = withData(pickData, {
+      missions: [{
         loop: true,
         steps: [
           mission.steps[0],
@@ -443,48 +452,51 @@ class SceneMissionTests {
           withStep(pickStep, null, null, false, null, false,
             null, false, null, false, "tool/cup2.enable")
         ]
-      }], false, [
+      }],
+      robotTools: [
         baseSuctionTool,
         secondCup
-      ]);
+      ]
+    });
     final selectedMissions = SceneArtifact.decode(SceneArtifact.encode(selectedData)).missions;
     final selectedTool = selectedMissions == null ? null : selectedMissions[0];
     check(selectedTool != null && selectedTool.steps[2].tool == "tool/cup2.enable",
       "handling mission can select one of multiple physical tools");
-    rejects(() -> SceneArtifact.encode(withData(selectedData, null, null, null, false, null, null, null, false, null,
-      false, [pickMission])), "multi-tool handling step must select a tool");
-    rejects(() -> SceneArtifact.encode(withData(pickData, null, null, null, false, null, null, null, false, null,
-      false, [{loop: true, steps: [mission.steps[0], mission.steps[1],
-      withStep(pickStep, null, null, false, Math.NaN)]}])), "handling mission has a finite tool yaw");
-    rejects(() -> SceneArtifact.encode(withData(pickData, null, null, null, false, null, null, null, false, null,
-      false, [{loop: true, steps: [mission.steps[0], withStep(mission.steps[1], null, null, false, 0.0),
-      pickStep]}])), "non-handling mission cannot set a tool yaw");
-    rejects(() -> SceneArtifact.encode(withData(pickData, null, null, null, false, null, null, null, false, null,
-      false, [{
-        loop: true,
-        steps: [
-          mission.steps[0],
-          mission.steps[1],
-          pickStep,
-          {kind: "place", at: {occurrence: "mast", connector: "seat"}}
-        ]
-      }])),
+    rejects(() -> SceneArtifact.encode(withData(selectedData, {missions: [pickMission]})),
+      "multi-tool handling step must select a tool");
+    rejects(() -> SceneArtifact.encode(withData(pickData, {missions: [{
+      loop: true,
+      steps: [mission.steps[0], mission.steps[1],
+        withStep(pickStep, null, null, false, Math.NaN)]
+    }]})), "handling mission has a finite tool yaw");
+    rejects(() -> SceneArtifact.encode(withData(pickData, {missions: [{
+      loop: true,
+      steps: [mission.steps[0], withStep(mission.steps[1], null, null, false, 0.0),
+        pickStep]
+    }]})), "non-handling mission cannot set a tool yaw");
+    rejects(() -> SceneArtifact.encode(withData(pickData, {missions: [{
+      loop: true,
+      steps: [
+        mission.steps[0],
+        mission.steps[1],
+        pickStep,
+        {kind: "place", at: {occurrence: "mast", connector: "seat"}}
+      ]
+    }]})),
       "placing on a connector the occurrence lacks");
-    rejects(() -> SceneArtifact.encode(withData(pickData, null, null, null, false, null, null, null, false, null,
-      false, null, false, [withSuctionTool(baseSuctionTool, "nowhere")])),
+    rejects(() -> SceneArtifact.encode(withData(pickData, {robotTools: [withSuctionTool(baseSuctionTool, "nowhere")]})),
       "suction tool touching with a missing connector");
-    rejects(() -> SceneArtifact.encode(withData(pickData, null, null, null, false, null, null, null, false, null,
-      false, null, false, [
-        baseSuctionTool,
-        {
-          kind: "suction",
-          members: ["mast"],
-          suction: SuctionModels.standard(),
-          contact: {occurrence: "mast", connector: "pin"},
-          suctionContacts: [{occurrence: "mast", connector: "pin"}],
-          channel: "tool/cup.enable"
-        }
-      ])), "two tools on one channel");
+    rejects(() -> SceneArtifact.encode(withData(pickData, {robotTools: [
+      baseSuctionTool,
+      {
+        kind: "suction",
+        members: ["mast"],
+        suction: SuctionModels.standard(),
+        contact: {occurrence: "mast", connector: "pin"},
+        suctionContacts: [{occurrence: "mast", connector: "pin"}],
+        channel: "tool/cup.enable"
+      }
+    ]})), "two tools on one channel");
     // Sensors name the connector they scan from.
     final lidarSensor:materia.project.SceneArtifact.SceneArtifactRobotSensor = {
       kind: "lidar",
@@ -493,8 +505,7 @@ class SceneMissionTests {
       updateRate: 10.0,
       lidar: {rayCount: 64, maxRange: 6.0}
     };
-    final sensedData = withData(missionData, null, null, null, false, null, null, null, false, null, false, null,
-      false, null, true, [lidarSensor]);
+    final sensedData = withData(missionData, {clearTools: true, robotSensors: [lidarSensor]});
     final sensed = SceneArtifact.decode(SceneArtifact.encode(sensedData)).robotSensors;
     if (sensed == null || sensed.length != 1) throw "robot sensor round trip lost data";
     final sensedLidar = sensed[0].lidar;
@@ -502,24 +513,22 @@ class SceneMissionTests {
       && sensedLidar != null && sensedLidar.rayCount == 64 && sensedLidar.maxRange == 6.0
       && sensed[0].updateRate == 10.0 && sensed[0].camera == null,
       "robot sensor round trip");
-    rejects(() -> SceneArtifact.encode(withData(sensedData, null, null, null, false, null, null, null, false, null,
-      false, null, false, null, false, [{
-        kind: lidarSensor.kind,
-        id: lidarSensor.id,
-        mount: {occurrence: "chassis", connector: "nowhere"},
-        updateRate: lidarSensor.updateRate,
-        lidar: lidarSensor.lidar
-      }])), "sensor mounted on a missing connector");
-    rejects(() -> SceneArtifact.encode(withData(sensedData, null, null, null, false, null, null, null, false, null,
-      false, null, false, null, false, [{
-        kind: lidarSensor.kind,
-        id: lidarSensor.id,
-        mount: lidarSensor.mount,
-        updateRate: lidarSensor.updateRate,
-        lidar: {rayCount: 361, maxRange: 6.0}
-      }])), "sensor with more rays than a runtime reports");
-    rejects(() -> SceneArtifact.encode(withData(sensedData, null, null, null, false, null, null, null, false, null,
-      false, null, false, null, false, [lidarSensor, lidarSensor])), "two sensors with one id");
+    rejects(() -> SceneArtifact.encode(withData(sensedData, {robotSensors: [{
+      kind: lidarSensor.kind,
+      id: lidarSensor.id,
+      mount: {occurrence: "chassis", connector: "nowhere"},
+      updateRate: lidarSensor.updateRate,
+      lidar: lidarSensor.lidar
+    }]})), "sensor mounted on a missing connector");
+    rejects(() -> SceneArtifact.encode(withData(sensedData, {robotSensors: [{
+      kind: lidarSensor.kind,
+      id: lidarSensor.id,
+      mount: lidarSensor.mount,
+      updateRate: lidarSensor.updateRate,
+      lidar: {rayCount: 361, maxRange: 6.0}
+    }]})), "sensor with more rays than a runtime reports");
+    rejects(() -> SceneArtifact.encode(withData(sensedData, {robotSensors: [lidarSensor, lidarSensor]})),
+      "two sensors with one id");
     // A camera carries its pinhole model, and only a camera does.
     final cameraModel:materia.project.SceneArtifact.SceneArtifactCameraModel = {
       width: 640,
@@ -542,48 +551,46 @@ class SceneMissionTests {
       updateRate: 5.0,
       camera: cameraModel
     };
-    final seen = SceneArtifact.decode(SceneArtifact.encode(withData(sensedData, null, null, null, false, null, null,
-      null, false, null, false, null, false, null, false, [lidarSensor, camSensor]))).robotSensors;
+    final seen = SceneArtifact.decode(SceneArtifact.encode(withData(sensedData,
+      {robotSensors: [lidarSensor, camSensor]}))).robotSensors;
     final seenCamera = seen == null || seen.length != 2 ? null : seen[1].camera;
     check(seen != null && seenCamera != null && seenCamera.fx == 600 && seenCamera.cy == 239.5
       && seenCamera.depthNoiseQuadratic == 0.001 && seen[1].lidar == null,
       "camera sensor round trip");
-    rejects(() -> SceneArtifact.encode(withData(sensedData, null, null, null, false, null, null, null, false, null,
-      false, null, false, null, false, [
-        lidarSensor,
-        {
-          kind: camSensor.kind,
-          id: camSensor.id,
-          mount: camSensor.mount,
-          updateRate: camSensor.updateRate,
-          camera: cameraModel,
-          lidar: {rayCount: 64, maxRange: 6.0}
+    rejects(() -> SceneArtifact.encode(withData(sensedData, {robotSensors: [
+      lidarSensor,
+      {
+        kind: camSensor.kind,
+        id: camSensor.id,
+        mount: camSensor.mount,
+        updateRate: camSensor.updateRate,
+        camera: cameraModel,
+        lidar: {rayCount: 64, maxRange: 6.0}
+      }
+    ]})), "camera carrying a lidar model");
+    rejects(() -> SceneArtifact.encode(withData(sensedData, {robotSensors: [
+      lidarSensor,
+      {
+        kind: camSensor.kind,
+        id: camSensor.id,
+        mount: camSensor.mount,
+        updateRate: camSensor.updateRate,
+        camera: {
+          width: 640,
+          height: 480,
+          fx: 0,
+          fy: 600,
+          cx: 319.5,
+          cy: 239.5,
+          nearPlane: 0.05,
+          farPlane: 2.0,
+          imageNoise: 0,
+          depthNoiseConstant: 0,
+          depthNoiseQuadratic: 0,
+          depthQuantization: 0
         }
-      ])), "camera carrying a lidar model");
-    rejects(() -> SceneArtifact.encode(withData(sensedData, null, null, null, false, null, null, null, false, null,
-      false, null, false, null, false, [
-        lidarSensor,
-        {
-          kind: camSensor.kind,
-          id: camSensor.id,
-          mount: camSensor.mount,
-          updateRate: camSensor.updateRate,
-          camera: {
-            width: 640,
-            height: 480,
-            fx: 0,
-            fy: 600,
-            cx: 319.5,
-            cy: 239.5,
-            nearPlane: 0.05,
-            farPlane: 2.0,
-            imageNoise: 0,
-            depthNoiseConstant: 0,
-            depthNoiseQuadratic: 0,
-            depthQuantization: 0
-          }
-        }
-      ])), "camera without a focal length");
+      }
+    ]})), "camera without a focal length");
     final laser:materia.project.SceneArtifact.SceneArtifactLaser = {
       width: 256,
       height: 64,
@@ -599,29 +606,28 @@ class SceneMissionTests {
     function withLaser(l:SceneArtifactLaser, ?width:Int, ?sheetNormal:Array<Float>,
         ?transverseAxis:Array<Float>, ?deliveryLatencySeconds:Float,
         ?extraLidar:SceneArtifactLidarModel):SceneArtifactData
-      return withData(sensedData, null, null, null, false, null, null, null, false, null, false, null, false, null,
-        false, [
-          lidarSensor,
-          {
-            kind: "laser",
-            id: "chassis/profiler",
-            mount: {occurrence: "chassis", connector: "pin"},
-            updateRate: 50,
-            lidar: extraLidar,
-            laser: {
-              width: width ?? l.width,
-              height: l.height,
-              fovY: l.fovY,
-              nearMeters: l.nearMeters,
-              farMeters: l.farMeters,
-              sheetNormal: sheetNormal ?? l.sheetNormal,
-              sheetOffsetMeters: l.sheetOffsetMeters,
-              transverseAxis: transverseAxis ?? l.transverseAxis,
-              maxSurfaceStepMeters: l.maxSurfaceStepMeters,
-              deliveryLatencySeconds: deliveryLatencySeconds ?? l.deliveryLatencySeconds
-            }
+      return withData(sensedData, {robotSensors: [
+        lidarSensor,
+        {
+          kind: "laser",
+          id: "chassis/profiler",
+          mount: {occurrence: "chassis", connector: "pin"},
+          updateRate: 50,
+          lidar: extraLidar,
+          laser: {
+            width: width ?? l.width,
+            height: l.height,
+            fovY: l.fovY,
+            nearMeters: l.nearMeters,
+            farMeters: l.farMeters,
+            sheetNormal: sheetNormal ?? l.sheetNormal,
+            sheetOffsetMeters: l.sheetOffsetMeters,
+            transverseAxis: transverseAxis ?? l.transverseAxis,
+            maxSurfaceStepMeters: l.maxSurfaceStepMeters,
+            deliveryLatencySeconds: deliveryLatencySeconds ?? l.deliveryLatencySeconds
           }
-        ]);
+        }
+      ]});
     final restoredSensors = SceneArtifact.decode(SceneArtifact.encode(withLaser(laser))).robotSensors;
     final restoredLaser = restoredSensors == null || restoredSensors.length != 2 ? null : restoredSensors[1].laser;
     check(restoredSensors != null && restoredSensors[1].kind == "laser" && restoredSensors[1].lidar == null
@@ -639,8 +645,13 @@ class SceneMissionTests {
       "Laser delivery preceding capture");
     // A robot zone's field is the union of its boxes, each a centre and three positive half extents.
     function zoneData(boxes:Null<Array<Float>>):SceneArtifactData
-      return withData(sensedData, null, null, withDef(robot, null, null, null, null, null, null, null, null, null,
-        [{id: "chassis/zone", kind: "robot_zone", occurrence: "chassis", connector: "pin", zoneBoxes: boxes}]));
+      return withData(sensedData, {assemblyDefinition: withDef(robot, {sensors: [{
+        id: "chassis/zone",
+        kind: "robot_zone",
+        occurrence: "chassis",
+        connector: "pin",
+        zoneBoxes: boxes
+      }]})});
     final zoneDefinition =
       SceneArtifact.decode(SceneArtifact.encode(zoneData([0, 0, 0, 10, 20, 30, 50, 0, 5, 5, 5, 5]))).assemblyDefinition;
     final zoneSensors = zoneDefinition?.sensors;
@@ -651,28 +662,36 @@ class SceneMissionTests {
     rejects(() -> SceneArtifact.encode(zoneData([0, 0, 0, 10, -20, 30])),
       "robot zone box with a negative half extent");
     rejects(() -> SceneArtifact.encode(zoneData(null)), "robot zone without boxes");
-    rejects(() -> SceneArtifact.encode(withData(sensedData, null, null, withDef(robot, null, null, null, null, null,
-      null, null, null, null, [{
+    rejects(() -> SceneArtifact.encode(withData(sensedData, {assemblyDefinition: withDef(robot, {sensors: [{
+      id: "chassis/presence",
+      kind: "presence",
+      occurrence: "chassis",
+      connector: "pin",
+      range: 0.02,
+      zoneBoxes: [0, 0, 0, 1, 1, 1]
+    }]})})), "presence sensor with zone boxes");
+    final presenceData = withData(sensedData, {
+      assemblyDefinition: withDef(robot, {sensors: [{
         id: "chassis/presence",
         kind: "presence",
         occurrence: "chassis",
         connector: "pin",
-        range: 0.02,
-        zoneBoxes: [0, 0, 0, 1, 1, 1]
-      }]))), "presence sensor with zone boxes");
-    final presenceData = withData(sensedData, null, null, withDef(robot, null, null, null, null, null, null, null, null,
-      null, [{id: "chassis/presence", kind: "presence", occurrence: "chassis", connector: "pin", range: 0.02}]),
-      false, null, null, null, false, null, false, [{
+        range: 0.02
+      }]}),
+      missions: [{
         controllerId: "robotController",
         steps: [{kind: "waitFor", waitFor: {name: "chassis/presence", value: true, timeout: 1.0}}]
-      }], false, null, false, null, false, null, [{
+      }],
+      controllers: [{
         id: "robotController",
         kind: CabinetKind.Robot,
         joints: ["wheel_l", "wheel_r", "lift"],
         sensors: ["chassis/presence"],
         channels: [],
         analogChannels: []
-      }], false, []);
+      }],
+      signals: []
+    });
     final localSensorMissions = SceneArtifact.decode(SceneArtifact.encode(presenceData)).missions;
     final localSensorMission = localSensorMissions == null ? null : localSensorMissions[0];
     var localSensorWaitName = "";
@@ -681,16 +700,15 @@ class SceneMissionTests {
       if (localSensorWait != null) localSensorWaitName = localSensorWait.name;
     }
     check(localSensorWaitName == "chassis/presence", "robot mission can wait on a locally owned field sensor");
-    final unownedInput = refusal(() -> SceneArtifact.encode(withData(presenceData, null, null, null, false, null, null,
-      null, false, null, false, [{
-        controllerId: "robotController",
-        steps: [{kind: "waitFor", waitFor: {name: "unowned/presence", value: true, timeout: 1.0}}]
-      }])));
+    final unownedInput = refusal(() -> SceneArtifact.encode(withData(presenceData, {missions: [{
+      controllerId: "robotController",
+      steps: [{kind: "waitFor", waitFor: {name: "unowned/presence", value: true, timeout: 1.0}}]
+    }]})));
     check(unownedInput.contains("reads no input signal or sensor"),
       "robot mission cannot wait on an input owned by no signal or sensor");
-    rejects(() -> SceneArtifact.encode(withData(missionData, null, null, null, false, null, null, null, false, null,
-      true)), "driving mission without a mobile base");
-    rejects(() -> SceneArtifact.encode(withData(placedData, null, null, null, true)),
+    rejects(() -> SceneArtifact.encode(withData(missionData, {clearBase: true})),
+      "driving mission without a mobile base");
+    rejects(() -> SceneArtifact.encode(withData(placedData, {clearDef: true})),
       "mobile base without its robot");
   }
 
@@ -749,9 +767,11 @@ class SceneMissionTests {
         channel: "grip-b"
       }
     ];
-    final data = withData(sceneData(), null, [withPart(sceneData().parts[0], "body")], assembly, false, null, null,
-      null,
-      false, null, false, null, false, programTools, false, null, false, null, [
+    final data = withData(sceneData(), {
+      parts: [withPart(sceneData().parts[0], "body")],
+      assemblyDefinition: assembly,
+      robotTools: programTools,
+      controllers: [
         {
           id: "handler",
           kind: CabinetKind.Robot,
@@ -761,12 +781,14 @@ class SceneMissionTests {
           analogChannels: []
         },
         {id: "driver", kind: CabinetKind.Robot, joints: ["hinge2"], sensors: [], channels: [], analogChannels: []}
-      ], false, [{
+      ],
+      signals: [{
         name: "placed",
         analog: false,
         from: {controller: "handler", port: "placed"},
         to: {controller: "driver", port: "placed"}
-      }]);
+      }]
+    });
     SceneArtifact.assignToolControllers(data);
     check(programTools[0].controller == "handler" && programTools[1].controller == "driver",
       "Each tool belongs to the controller whose arm carries it");
@@ -784,27 +806,24 @@ class SceneMissionTests {
         {kind: "pick", at: {occurrence: "fixture", connector: "pin"}}
       ]
     };
-    final pairData = withData(data, null, null, null, false, null, null, null, false, null, false,
-      [handling, driving]);
+    final pairData = withData(data, {missions: [handling, driving]});
     final back = SceneArtifact.decode(SceneArtifact.encode(pairData));
     final backTools = back.robotTools;
     check(back.missions != null && back.missions.length == 2 && back.missions[0].controllerId == "handler"
       && back.missions[1].controllerId == "driver" && backTools != null && backTools[1].controller == "driver",
       "Two robot controllers keep their own programs and tools through the wire");
-    rejects(() -> SceneArtifact.encode(withData(pairData, null, null, null, false, null, null, null, false, null,
-      false, [
-        handling,
-        {
-          controllerId: "driver",
-          steps: [driving.steps[0],
-            {kind: "pick", at: {occurrence: "fixture", connector: "pin"}, tool: "grip-a"}]
-        }
-      ])), "A program cannot use another controller's tool");
-    rejects(() -> SceneArtifact.encode(withData(pairData, null, null, null, false, null, null, null, false, null,
-      false, [
-        handling,
-        {controllerId: "handler", steps: [{kind: "pick", at: {occurrence: "fixture", connector: "pin"}}]}
-      ])), "A controller runs one program");
+    rejects(() -> SceneArtifact.encode(withData(pairData, {missions: [
+      handling,
+      {
+        controllerId: "driver",
+        steps: [driving.steps[0],
+          {kind: "pick", at: {occurrence: "fixture", connector: "pin"}, tool: "grip-a"}]
+      }
+    ]})), "A program cannot use another controller's tool");
+    rejects(() -> SceneArtifact.encode(withData(pairData, {missions: [
+      handling,
+      {controllerId: "handler", steps: [{kind: "pick", at: {occurrence: "fixture", connector: "pin"}}]}
+    ]})), "A controller runs one program");
     final badToolB:SceneArtifactRobotTool = {
       kind: programTools[1].kind,
       controller: "handler",
@@ -814,8 +833,8 @@ class SceneMissionTests {
       suctionContacts: programTools[1].suctionContacts,
       channel: programTools[1].channel
     };
-    rejects(() -> SceneArtifact.encode(withData(pairData, null, null, null, false, null, null, null, false, null,
-      false, null, false, [programTools[0], badToolB])), "A tool cannot name a controller that does not carry it");
+    rejects(() -> SceneArtifact.encode(withData(pairData, {robotTools: [programTools[0], badToolB]})),
+      "A tool cannot name a controller that does not carry it");
     final bareTools:Array<SceneArtifactRobotTool> = [for (t in programTools) {
       kind: t.kind,
       members: t.members,
@@ -824,9 +843,12 @@ class SceneMissionTests {
       suctionContacts: t.suctionContacts,
       channel: t.channel
     }];
-    rejects(() -> SceneArtifact.encode(withData(pairData, null, null, null, false, null, null, null, false, null,
-      false, [{steps: handling.steps.slice(0, 1)}, {steps: driving.steps.slice(1)}], false, bareTools, false, null,
-      false, null, null, true, null, true)), "Without controllers the scene's one robot runs one program");
+    rejects(() -> SceneArtifact.encode(withData(pairData, {
+      missions: [{steps: handling.steps.slice(0, 1)}, {steps: driving.steps.slice(1)}],
+      robotTools: bareTools,
+      clearControllers: true,
+      clearSignals: true
+    })), "Without controllers the scene's one robot runs one program");
   }
 
   public static function toolChangerMission():Void {
@@ -855,13 +877,19 @@ class SceneMissionTests {
       limits: {lower: null, upper: null, velocity: null, effort: null},
       defaultValue: 0.0
     });
-    final assembly = withDef(baseAssembly, null, null, null, null, occs, joints, null, null, null, [
-      {id: "changer/locked", kind: "presence", occurrence: "master", connector: "pin", range: 0.01},
-      {id: "changer/id0", kind: "presence", occurrence: "master", connector: "pin", range: 0.01},
-      {id: "changer/id1", kind: "presence", occurrence: "master", connector: "pin", range: 0.01}
-    ]);
-    final data = withData(baseData, null, [withPart(baseData.parts[0], "body")], assembly, false, null, null, null,
-      false, null, false, null, false, [
+    final assembly = withDef(baseAssembly, {
+      occurrences: occs,
+      joints: joints,
+      sensors: [
+        {id: "changer/locked", kind: "presence", occurrence: "master", connector: "pin", range: 0.01},
+        {id: "changer/id0", kind: "presence", occurrence: "master", connector: "pin", range: 0.01},
+        {id: "changer/id1", kind: "presence", occurrence: "master", connector: "pin", range: 0.01}
+      ]
+    });
+    final data = withData(baseData, {
+      parts: [withPart(baseData.parts[0], "body")],
+      assemblyDefinition: assembly,
+      robotTools: [
         {
           kind: "suction",
           controller: "robotController",
@@ -880,19 +908,22 @@ class SceneMissionTests {
           suctionContacts: [{occurrence: "toolB", connector: "pin"}],
           channel: "grip-b"
         }
-      ], false, null, false, null, [{
+      ],
+      controllers: [{
         id: "robotController",
         kind: CabinetKind.Robot,
         joints: ["hinge"],
         sensors: ["changer/locked", "changer/id0", "changer/id1"],
         channels: ["changer.lock"],
         analogChannels: []
-      }], false, [{
+      }],
+      signals: [{
         name: "changer.lock",
         analog: false,
         from: {controller: "robotController", port: "lock"},
         to: {controller: "robotController", port: "lock-command"}
-      }]);
+      }]
+    });
     final changer:materia.project.SceneArtifact.SceneArtifactToolChanger = {
       master: {occurrence: "master", connector: "pin"},
       lockOutput: "changer.lock",
@@ -928,8 +959,7 @@ class SceneMissionTests {
         {kind: "pick", at: {occurrence: "arm", connector: "pin"}}
       ]
     };
-    final restoredMissions = SceneArtifact.decode(SceneArtifact.encode(withData(data, null, null, null, false, null,
-      null, null, false, null, false, [mission]))).missions;
+    final restoredMissions = SceneArtifact.decode(SceneArtifact.encode(withData(data, {missions: [mission]}))).missions;
     final restored = restoredMissions == null ? null : restoredMissions[0];
     check(restored != null && restored.toolChanger != null && restored.steps.length == 3
       && restored.steps[1].kind == "changeTool" && restored.steps[1].targetToolId == "cup",
@@ -974,8 +1004,7 @@ class SceneMissionTests {
         channel: tools[1].channel
       }
     ];
-    final nestedData = withData(data, null, null, null, false, null, null, null, false, null, false, [mission], false,
-      nestedTools);
+    final nestedData = withData(data, {missions: [mission], robotTools: nestedTools});
     SceneArtifact.assignToolControllers(nestedData);
     final decodedTools = SceneArtifact.decode(SceneArtifact.encode(nestedData)).robotTools;
     check(nestedTools[1].controller == "robotController" && decodedTools != null
@@ -1003,15 +1032,18 @@ class SceneMissionTests {
           }
         ]
       };
-      return withData(nestedData, null, null, null, false, null, null, null, false, null, false, [{
-        controllerId: "robotController",
-        toolChanger: ch,
-        steps: [
-          mission.steps[0],
-          {kind: "changeTool", targetToolId: target, timeoutSeconds: 30},
-          {kind: "pick", at: {occurrence: "arm", connector: "pin"}, tool: stepTool}
-        ]
-      }], false, null, false, null, false, null, null, false, sigs);
+      return withData(nestedData, {
+        missions: [{
+          controllerId: "robotController",
+          toolChanger: ch,
+          steps: [
+            mission.steps[0],
+            {kind: "changeTool", targetToolId: target, timeoutSeconds: 30},
+            {kind: "pick", at: {occurrence: "arm", connector: "pin"}, tool: stepTool}
+          ]
+        }],
+        signals: sigs
+      });
     }
     rejects(() -> SceneArtifact.encode(changerWith("cup", "grip-a")),
       "handling step cannot select a parked physical tool channel");

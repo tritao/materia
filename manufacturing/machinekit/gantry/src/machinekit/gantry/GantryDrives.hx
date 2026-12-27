@@ -25,6 +25,15 @@ import machinekit.transmission.TimingPulley;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
+/** Fixed/moving members and world placement for a single gantry axis drive. */
+typedef GantryDrivePlacement = {
+  suffix:String,
+  fixed:String,
+  moving:String,
+  origin:Array<Float>,
+  direction:Array<Float>
+}
+
 /** Drive sizing, motor driver selection, screw/belt/rack drive builders for `Gantry`. */
 class GantryDrives {
   public static function driverPart(gantry:Gantry, part:MachineComponent):MotorDriver {
@@ -85,11 +94,12 @@ class GantryDrives {
   public static function buildDrive(gantry:Gantry,
       axis:AxisSpec,
       drive:GantryDrive,
-      suffix:String,
-      fixed:String,
-      moving:String,
-      origin:Array<Float>,
-      direction:Array<Float>):Void {
+      placement:GantryDrivePlacement):Void {
+    final suffix = placement.suffix;
+    final fixed = placement.fixed;
+    final moving = placement.moving;
+    final origin = placement.origin.copy();
+    final direction = placement.direction;
     final spec = gantry.spec;
     final railMargin = gantry.railMargin;
     final driverFor = (motorId:String) -> addDriver(gantry, motorId);
@@ -180,16 +190,18 @@ class GantryDrives {
         final screw = ball ? machinekit.motion.SfuDrawingScrew(model,
           screwLength, thread.rootDiameter()) : LeadScrew(thread,
           screwLength);
-        gantry.driveScrew(axis,
-          screwId,
-          motorId,
-          screw,
-          AxisBuilder.orient(start[0], start[1], start[2], transverse, direction),
-          direction,
-          true,
-          driverFor,
-          coupling,
-          reducer);
+        gantry.driveScrew({
+          axis: axis,
+          id: screwId,
+          motor: motorId,
+          screw: screw,
+          pose: AxisBuilder.orient(start[0], start[1], start[2], transverse, direction),
+          along: direction,
+          flangedNut: true,
+          driverForMotor: driverFor,
+          coupling: coupling,
+          reducer: reducer
+        });
         if (unit != null) {
           // The catalogue BK support on the fixed journal; its foot is carried back to the motor mounting plate.
           final bearing = point(-driveMargin - endRoom + supportCentre);
@@ -249,11 +261,13 @@ class GantryDrives {
         final supportZ = direction[2] == 0 ? gantry.zeroPose(moving).z : centre[2] - GantryNutMount.THICKNESS / 2;
         final parent = GantrySupports.supportBox(gantry, screwId + "NutSupport",
           moving,
-          centre,
-          radiusX,
-          radiusY,
-          GantryNutMount.THICKNESS,
-          supportZ);
+          {
+            point: centre,
+            radiusX: radiusX,
+            radiusY: radiusY,
+            height: GantryNutMount.THICKNESS,
+            z: supportZ
+          });
         final mountPose = AxisBuilder.orient(nutFace[0], nutFace[1], nutFace[2], transverse, direction);
         gantry.attach(screwId + "NutMount", mount, mountPose, parent);
         gantry.mountNut(screwId, screwId + "NutMount", mountPose);
@@ -307,11 +321,13 @@ class GantryDrives {
         final clampId = "clamp" + suffix;
         final clampParent = GantrySupports.supportClamp(gantry, clampId + "Support",
           moving,
-          [clampPoint.x, clampPoint.y, clampPoint.z],
-          direction,
-          transverse,
-          normal,
-          width);
+          {
+            point: [clampPoint.x, clampPoint.y, clampPoint.z],
+            direction: direction,
+            transverse: transverse,
+            normal: normal,
+            beltWidth: width
+          });
         gantry.attach(clampId,
           GantryBeltClamp(gantry.drawing(clampId), width, belt.thickness),
           AssemblyFrame(clampPoint.x, clampPoint.y, clampPoint.z, plane.qx, plane.qy, plane.qz, plane.qw),
@@ -369,17 +385,20 @@ class GantryDrives {
             hostPose.y,
             hostPose.z + host.height) : hostPose;
           machinekit.structural.RadialPinionAssembly.build(gantry,
-            gantry.drawingNamespace,
-            gantry.drawingNamespace + "-PINION-" + axis.id.toUpperCase() + "-CARRIER",
-            "pinion" + suffix,
-            motorId,
-            moving,
-            spec.motorPart(axis.id),
-            AxisBuilder.orient(face[0], face[1], face[2], transverse, normal),
-            AssemblyFrames.compose(pinionPose, AssemblyFrames.translation(0, 0, width / 2)),
-            spec.preload,
-            hostFace,
-            axis.id == "y");
+            {
+              id: "pinion" + suffix,
+              drawingNamespace: gantry.drawingNamespace,
+              carrierPurchaseNumber: gantry.drawingNamespace + "-PINION-" + axis.id.toUpperCase() + "-CARRIER",
+              motorId: motorId,
+              hostId: moving
+            },
+            {
+              motor: spec.motorPart(axis.id),
+              oldFace: AxisBuilder.orient(face[0], face[1], face[2], transverse, normal),
+              pinionCentre: AssemblyFrames.compose(pinionPose, AssemblyFrames.translation(0, 0, width / 2)),
+              spec: spec.preload
+            },
+            {face: hostFace, topMount: axis.id == "y"});
         } else {
           GantrySupports.mountMotor(gantry, motorId,
             moving,
@@ -435,16 +454,20 @@ class GantryDrives {
             [inward.x, inward.y, inward.z]);
           final built = machinekit.structural.LinearRackMount.build(gantry,
             "rackMount" + suffix,
-            axis,
-            direction,
-            pinion,
-            pinionPose,
-            run,
-            "rack" + suffix,
-            host,
-            fixed,
-            mountFace,
-            serviceFace);
+            {
+              axis: axis,
+              direction: direction,
+              pinion: pinion,
+              pinionPose: pinionPose,
+              rack: run,
+              rackId: "rack" + suffix
+            },
+            {
+              host: host,
+              tubeId: fixed,
+              hostFace: mountFace,
+              serviceFace: serviceFace
+            });
           rackMount = built.mount;
         } else {
           final host = gantry.component(fixed);
@@ -462,29 +485,35 @@ class GantryDrives {
           }
           rackMount = machinekit.structural.SimpleRackMount.build(gantry,
             "rackSupport" + suffix,
-            axis,
-            direction,
-            pinion,
-            pinionPose,
-            rackPart,
-            fixed,
-            hostWidth,
-            hostHeight,
-            axis.id == "z" ? (gantry.component(moving) as? GantryPlate
-            ?? throw Exception('Expected GantryPlate for "$moving"')).width / 2 + 10 : null);
+            {
+              axis: axis,
+              direction: direction,
+              pinion: pinion,
+              pinionPose: pinionPose,
+              rack: rackPart
+            },
+            {
+              id: fixed,
+              width: hostWidth,
+              height: hostHeight,
+              bridgeHeight: axis.id == "z" ? (gantry.component(moving) as? GantryPlate
+                ?? throw Exception('Expected GantryPlate for "$moving"')).width / 2 + 10 : null
+            });
         }
         gantry.rackMounts.set(fixed, rackMount);
-        gantry.driveRack(axis,
-          "pinion" + suffix,
-          motorId,
-          pinion,
-          pinionPose,
-          rackMount,
-          "rack" + suffix,
-          rackPart,
-          driverFor,
-          reducer,
-          spec.preload);
+        gantry.driveRack({
+          axis: axis,
+          id: "pinion" + suffix,
+          motor: motorId,
+          pinion: pinion,
+          pose: pinionPose,
+          rackMount: rackMount,
+          rackId: "rack" + suffix,
+          rack: rackPart,
+          driverForMotor: driverFor,
+          reducer: reducer,
+          preload: spec.preload
+        });
     }
   }
 }

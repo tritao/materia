@@ -6,16 +6,30 @@ import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
 
+/** Physical envelope dimensions and mass of an inverter enclosure. */
+typedef InverterEnvelope = {
+  length:Float,
+  width:Float,
+  height:Float,
+  massKg:Float
+}
+
 /** Pure-sine, single-phase inverter. It converts power; it is not a DC source or a wire bridge. */
 class Inverter extends MachineComponent {
+  public final length:Float;
+  public final width:Float;
+  public final height:Float;
+  public final massKg:Float;
+
   public function new(public final inputVolts:Float,
       public final outputVolts:Float,
       public final continuousWatts:Float,
-      public final length:Float,
-      public final width:Float,
-      public final height:Float,
-      public final massKg:Float,
+      envelope:InverterEnvelope,
       public final efficiency:Float = 0.92) {
+    final length = envelope.length;
+    final width = envelope.width;
+    final height = envelope.height;
+    final massKg = envelope.massKg;
     for (value in [inputVolts, outputVolts, continuousWatts, length, width, height, massKg]) {
       if (!Math.isFinite(value)
         || value <= 0) {
@@ -28,6 +42,10 @@ class Inverter extends MachineComponent {
       "Pure-sine single-phase inverter",
       "aluminium 6061",
       true);
+    this.length = length;
+    this.width = width;
+    this.height = height;
+    this.massKg = massKg;
     addFacet(machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.requirement("inputVoltage", "V", null, null, inputVolts),
       machinekit.component.Procurement.ProcurementCodec.requirement("outputVoltage", "V", null, null, outputVolts),

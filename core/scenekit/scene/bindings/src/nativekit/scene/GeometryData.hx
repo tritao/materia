@@ -10,6 +10,20 @@ struct GeometryStream {
   public final stride:Int;
 }
 
+/** Object-space centerline segment for the analytic GPU stroke pass. */
+typedef StrokeSegmentSpec = {
+  startX:Float,
+  startY:Float,
+  startZ:Float,
+  endX:Float,
+  endY:Float,
+  endZ:Float,
+  ?edgeIndex:Int,
+  ?step:Float,
+  ?faceA:Int,
+  ?faceB:Int
+}
+
 /** Owns the backing arrays used to describe one geometry resource. */
 class GeometryData {
   public static inline final EDGE_SUBELEMENT_TAG:Int = 0x40000000;
@@ -130,16 +144,11 @@ class GeometryData {
   }
 
   /** Adds one object-space centerline segment for the analytic GPU stroke pass. */
-  public function addStrokeSegment(startX:Float,
-      startY:Float,
-      startZ:Float,
-      endX:Float,
-      endY:Float,
-      endZ:Float,
-      edgeIndex:Int = -1,
-      step:Float = 0.0,
-      faceA:Int = -1,
-      faceB:Int = -1):GeometryData {
+  public function addStrokeSegment(spec:StrokeSegmentSpec):GeometryData {
+    final edgeIndex = spec.edgeIndex ?? -1;
+    final step = spec.step ?? 0.0;
+    final faceA = spec.faceA ?? -1;
+    final faceB = spec.faceB ?? -1;
     if (edgeIndex >= 0x3fffffff) throw "CAD edge index exceeds stroke identity range";
     if (!(step >= 0.0) || !Math.isFinite(step)) throw "Stroke step must be finite and not negative";
     // The faces the edge bounds, as the subelement ids `addSubelement` gives their triangles; -1 where unknown.
@@ -148,12 +157,12 @@ class GeometryData {
       throw "Stroke faces must be subelement ids below 2^24";
     }
     final segment = new nkscene_stroke_segment();
-    segment.set_start(0, startX);
-    segment.set_start(1, startY);
-    segment.set_start(2, startZ);
-    segment.set_end(0, endX);
-    segment.set_end(1, endY);
-    segment.set_end(2, endZ);
+    segment.set_start(0, spec.startX);
+    segment.set_start(1, spec.startY);
+    segment.set_start(2, spec.startZ);
+    segment.set_end(0, spec.endX);
+    segment.set_end(1, spec.endY);
+    segment.set_end(2, spec.endZ);
     segment.set_subelement(edgeIndex < 0 ? 0 : EDGE_SUBELEMENT_TAG | (edgeIndex + 1));
     segment.set_step(step);
     segment.set_faces(0, faceA);

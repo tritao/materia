@@ -26,13 +26,20 @@ class MobileWeldingRobotFixture extends MobileBaseFixture {
       public final tracking:Bool = false) {
     final storage = pack ?? BatteryPack(48, 25000, 1000, 600, 180, 230, 4);
     final supply = powerSource ?? WeldingPowerSource();
-    final conversion = powerInverter ?? Inverter(48, 230, 10000, 600, 400, 300, 45);
+    final conversion = powerInverter ?? Inverter(48, 230, 10000, {length: 600, width: 400, height: 300, massKg: 45});
     if (storage.nominalVolts != conversion.inputVolts
       || storage.outlets < 4) {
       throw "The mobile welding pack must match the inverter and supply four branches";
     }
     final weldingArm = RobotArmFixture(false, ArmWeldingToolFixture(45, tracking));
-    final armConversion = IsolatedDcConverter(storage.nominalVolts, 48, 75, 6, 120, 60, 30, 0.95, 2, 2500);
+    final armConversion = IsolatedDcConverter(storage.nominalVolts, 48, 75, 6, {
+      width: 120,
+      height: 60,
+      depth: 30,
+      efficiency: 0.95,
+      massKg: 2,
+      regenerativePower: 2500
+    });
     weldingArm.replaceComponent("powerSupply", armConversion);
     super(weldingArm, storage.nominalVolts, payloadLayout(storage, supply, conversion));
     source = supply;

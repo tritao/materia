@@ -22,6 +22,15 @@ typedef MillBounds = {
   var high:Array<Float>;
 }
 
+private typedef PanelSpec = {
+  var w:Float;
+  var d:Float;
+  var h:Float;
+  var x:Float;
+  var y:Float;
+  var z:Float;
+}
+
 /** The tending mill: the bare machine on its stand, with a preset vise and convex enclosure panels. */
 class EnclosedBenchMill extends MachineAssembly {
   /** Assumed air pressure switch setpoint: three quarters of the 600 kPa regulated supply. */
@@ -77,7 +86,7 @@ class EnclosedBenchMill extends MachineAssembly {
     final centreX = (left + right) / 2;
     final centreY = (front + back) / 2;
     group("Chip protection and enclosure");
-    panel("chipTray", width, depth, trayThickness, centreX, centreY, standHeight);
+    panel("chipTray", {w: width, d: depth, h: trayThickness, x: centreX, y: centreY, z: standHeight});
     group("Machine");
     include("mill", mill, AssemblyFrames.translation(0, 0, floorOffset));
     exposePort("mains", "mill/powerSupply", "mains");
@@ -129,32 +138,56 @@ class EnclosedBenchMill extends MachineAssembly {
       }
     }
     group("Chip protection and enclosure");
-    panel("enclosureLeft", panelThickness, depth, top - bottom, left - panelThickness / 2, centreY, bottom);
-    panel("enclosureRight", panelThickness, depth, top - bottom, right + panelThickness / 2, centreY, bottom);
-    panel("enclosureBack", width, panelThickness, top - bottom, centreX, back + panelThickness / 2, bottom);
-    panel("enclosureRoof", width, depth, panelThickness, centreX, centreY, top);
-    panel("frontLeft",
-      -openingWidth / 2 - left,
-      panelThickness,
-      top - bottom,
-      (left - openingWidth / 2) / 2,
-      front,
-      bottom);
-    panel("frontRight",
-      right - openingWidth / 2,
-      panelThickness,
-      top - bottom,
-      (right + openingWidth / 2) / 2,
-      front,
-      bottom);
-    panel("frontBottom", openingWidth, panelThickness, opening.z - bottom, 0, front, bottom);
-    panel("frontTop",
-      openingWidth,
-      panelThickness,
-      top - opening.z - openingHeight,
-      0,
-      front,
-      opening.z + openingHeight);
+    panel("enclosureLeft", {
+      w: panelThickness,
+      d: depth,
+      h: top - bottom,
+      x: left - panelThickness / 2,
+      y: centreY,
+      z: bottom
+    });
+    panel("enclosureRight", {
+      w: panelThickness,
+      d: depth,
+      h: top - bottom,
+      x: right + panelThickness / 2,
+      y: centreY,
+      z: bottom
+    });
+    panel("enclosureBack", {
+      w: width,
+      d: panelThickness,
+      h: top - bottom,
+      x: centreX,
+      y: back + panelThickness / 2,
+      z: bottom
+    });
+    panel("enclosureRoof", {w: width, d: depth, h: panelThickness, x: centreX, y: centreY, z: top});
+    panel("frontLeft", {
+      w: -openingWidth / 2 - left,
+      d: panelThickness,
+      h: top - bottom,
+      x: (left - openingWidth / 2) / 2,
+      y: front,
+      z: bottom
+    });
+    panel("frontRight", {
+      w: right - openingWidth / 2,
+      d: panelThickness,
+      h: top - bottom,
+      x: (right + openingWidth / 2) / 2,
+      y: front,
+      z: bottom
+    });
+    panel("frontBottom", {w: openingWidth, d: panelThickness, h: opening.z - bottom, x: 0, y: front, z: bottom});
+    panel("frontTop", {
+      w: openingWidth,
+      d: panelThickness,
+      h: top - opening.z - openingHeight,
+      x: 0,
+      y: front,
+      z: opening.z + openingHeight
+    });
     final rail = MillPanel(doorStroke + openingWidth + 20, 20, 12, "aluminium 6061");
     final railPose = AssemblyFrames.translation(doorStroke / 2, front - 16, opening.z + openingHeight + 24);
     fixed("doorRail", rail, railPose, "chipTray");
@@ -171,41 +204,65 @@ class EnclosedBenchMill extends MachineAssembly {
       "slide",
       "doorSlider",
       "slide",
-      AssemblyVector(1, 0, 0),
-      0,
-      {lower: 0, upper: doorStroke, velocity: null, effort: null, overtravel: doorCylinder.endStopCompliance});
+      {
+        axis: AssemblyVector(1, 0, 0),
+        value: 0,
+        limits: {lower: 0, upper: doorStroke, velocity: null, effort: null, overtravel: doorCylinder.endStopCompliance}
+      });
     final frameWidth = 25.0;
     final leafDepth = 4.0;
     final leafY = front - 10;
-    doorPanel("doorLeft", frameWidth, leafDepth, openingHeight, -(openingWidth - frameWidth) / 2, leafY, opening.z);
-    doorPanel("doorRight", frameWidth, leafDepth, openingHeight, (openingWidth - frameWidth) / 2, leafY, opening.z);
-    doorPanel("doorBottom", openingWidth - 2 * frameWidth, leafDepth, frameWidth, 0, leafY, opening.z);
-    doorPanel("doorTop",
-      openingWidth - 2 * frameWidth,
-      leafDepth,
-      frameWidth,
-      0,
-      leafY,
-      opening.z + openingHeight - frameWidth);
-    doorPanel("doorWindow",
-      openingWidth - 2 * frameWidth,
-      leafDepth,
-      openingHeight - 2 * frameWidth,
-      0,
-      leafY,
-      opening.z + frameWidth,
-      "polycarbonate");
+    doorPanel("doorLeft", {
+      w: frameWidth,
+      d: leafDepth,
+      h: openingHeight,
+      x: -(openingWidth - frameWidth) / 2,
+      y: leafY,
+      z: opening.z
+    });
+    doorPanel("doorRight", {
+      w: frameWidth,
+      d: leafDepth,
+      h: openingHeight,
+      x: (openingWidth - frameWidth) / 2,
+      y: leafY,
+      z: opening.z
+    });
+    doorPanel("doorBottom", {
+      w: openingWidth - 2 * frameWidth,
+      d: leafDepth,
+      h: frameWidth,
+      x: 0,
+      y: leafY,
+      z: opening.z
+    });
+    doorPanel("doorTop", {
+      w: openingWidth - 2 * frameWidth,
+      d: leafDepth,
+      h: frameWidth,
+      x: 0,
+      y: leafY,
+      z: opening.z + openingHeight - frameWidth
+    });
+    doorPanel("doorWindow", {
+      w: openingWidth - 2 * frameWidth,
+      d: leafDepth,
+      h: openingHeight - 2 * frameWidth,
+      x: 0,
+      y: leafY,
+      z: opening.z + frameWidth
+    }, "polycarbonate");
     // A closed cabinet is six panels too; it keeps its real material mass.
     group("Electrical");
     final cabinetX = right + 120;
     final cabinetY = back - 100;
     final cabinetZ = standHeight;
-    panel("cabinetLeft", 2, 200, 300, cabinetX - 100, cabinetY, cabinetZ, false);
-    panel("cabinetRight", 2, 200, 300, cabinetX + 100, cabinetY, cabinetZ, false);
-    panel("cabinetFront", 200, 2, 300, cabinetX, cabinetY - 100, cabinetZ, false);
-    panel("cabinetBack", 200, 2, 300, cabinetX, cabinetY + 100, cabinetZ, false);
-    panel("cabinetBottom", 200, 200, 2, cabinetX, cabinetY, cabinetZ, false);
-    panel("cabinetTop", 200, 200, 2, cabinetX, cabinetY, cabinetZ + 300, false);
+    panel("cabinetLeft", {w: 2, d: 200, h: 300, x: cabinetX - 100, y: cabinetY, z: cabinetZ}, false);
+    panel("cabinetRight", {w: 2, d: 200, h: 300, x: cabinetX + 100, y: cabinetY, z: cabinetZ}, false);
+    panel("cabinetFront", {w: 200, d: 2, h: 300, x: cabinetX, y: cabinetY - 100, z: cabinetZ}, false);
+    panel("cabinetBack", {w: 200, d: 2, h: 300, x: cabinetX, y: cabinetY + 100, z: cabinetZ}, false);
+    panel("cabinetBottom", {w: 200, d: 200, h: 2, x: cabinetX, y: cabinetY, z: cabinetZ}, false);
+    panel("cabinetTop", {w: 200, d: 200, h: 2, x: cabinetX, y: cabinetY, z: cabinetZ + 300}, false);
     // The cabinet has its own floor-supported welded tube legs.
     for (x in [-1, 1]) {
       for (y in [-1, 1]) {
@@ -388,17 +445,17 @@ class EnclosedBenchMill extends MachineAssembly {
     loadPosition = nearestLoadPosition();
   }
 
-  function panel(id:String, w:Float, d:Float, h:Float, x:Float, y:Float, z:Float, enclosure:Bool = true):Void {
-    final pose = AssemblyFrames.translation(x, y, z);
+  function panel(id:String, box:PanelSpec, enclosure:Bool = true):Void {
+    final pose = AssemblyFrames.translation(box.x, box.y, box.z);
     final part:MachineComponent = id
       == "chipTray" ? MillSupportTray(machinekit.component.ComponentValues().setNumber("width",
-      w).setNumber("depth",
-      d).setNumber("height",
-      h).setNumber("millX",
-      -x).setNumber("millY",
-      -y)) : MillPanel(w,
-      d,
-      h);
+      box.w).setNumber("depth",
+      box.d).setNumber("height",
+      box.h).setNumber("millX",
+      -box.x).setNumber("millY",
+      -box.y)) : MillPanel(box.w,
+      box.d,
+      box.h);
     if (id == "chipTray") {
       addComponent(id, part, pose);
       poses.set(id, pose);
@@ -407,8 +464,8 @@ class EnclosedBenchMill extends MachineAssembly {
     }
     if (enclosure) panelIds.push(id);
   }
-  function doorPanel(id:String, w:Float, d:Float, h:Float, x:Float, y:Float, z:Float, material:String = "steel"):Void {
-    fixed(id, MillPanel(w, d, h, material), AssemblyFrames.translation(x, y, z), "doorSlider");
+  function doorPanel(id:String, box:PanelSpec, material:String = "steel"):Void {
+    fixed(id, MillPanel(box.w, box.d, box.h, material), AssemblyFrames.translation(box.x, box.y, box.z), "doorSlider");
     doorIds.push(id);
   }
   function poseOf(id:String):AssemblyFrame {

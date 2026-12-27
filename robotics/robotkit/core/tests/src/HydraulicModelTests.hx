@@ -16,18 +16,24 @@ import std.bytes.Bytes;
 class HydraulicModelTests {
   static var assertions:Int = 0;
   public static function main():Void run();
-  static function drive(home:Float = 0, sign:Float = 1):HydraulicDrive return HydraulicDrive(0.160,
-    0.100,
-    0.100,
+  static function drive(home:Float = 0, sign:Float = 1):HydraulicDrive return HydraulicDrive({
+    bore: 0.160,
+    rod: 0.100,
+    stroke: 0.100
+  },
     10e6,
-    "supply",
-    0.080,
-    0.008,
-    0.070,
-    0.0685,
-    "valve/coilA",
-    "valve/coilB",
-    sign,
+    {
+      approachSpeed: 0.080,
+      workingSpeed: 0.008,
+      returnSpeed: 0.070,
+      changePoint: 0.0685
+    },
+    {
+      supply: "supply",
+      channelA: "valve/coilA",
+      channelB: "valve/coilB",
+      extendSign: sign
+    },
     home);
   static function model(home:Float = 0, type:JointType = JointType.Prismatic):RobotModel {
     final result = RobotModel("hydraulic-reference");
@@ -132,13 +138,43 @@ class HydraulicModelTests {
     final rotating = model(0, JointType.Revolute);
     diagnosed(rotating, "RK_CYLINDER_JOINT");
     reject(() -> {
-      HydraulicDrive(0.16, 0.1, 0.1, 10e6, "supply", 0.08, 0, 0.07, 0.0685, "A", "B", 1);
+      HydraulicDrive({bore: 0.16, rod: 0.1, stroke: 0.1}, 10e6, {
+        approachSpeed: 0.08,
+        workingSpeed: 0,
+        returnSpeed: 0.07,
+        changePoint: 0.0685
+      }, {
+        supply: "supply",
+        channelA: "A",
+        channelB: "B",
+        extendSign: 1
+      });
     }, "zero working speed");
     reject(() -> {
-      HydraulicDrive(0.16, 0.1, 0.1, 10e6, "supply", 0.08, 0.008, 0.07, 0.101, "A", "B", 1);
+      HydraulicDrive({bore: 0.16, rod: 0.1, stroke: 0.1}, 10e6, {
+        approachSpeed: 0.08,
+        workingSpeed: 0.008,
+        returnSpeed: 0.07,
+        changePoint: 0.101
+      }, {
+        supply: "supply",
+        channelA: "A",
+        channelB: "B",
+        extendSign: 1
+      });
     }, "change point outside stroke");
     reject(() -> {
-      HydraulicDrive(0.16, 0.1, 0.1, 10e6, "supply", 0.08, 0.008, 0.07, 0.0685, "A", "A", 1);
+      HydraulicDrive({bore: 0.16, rod: 0.1, stroke: 0.1}, 10e6, {
+        approachSpeed: 0.08,
+        workingSpeed: 0.008,
+        returnSpeed: 0.07,
+        changePoint: 0.0685
+      }, {
+        supply: "supply",
+        channelA: "A",
+        channelB: "A",
+        extendSign: 1
+      });
     }, "coils need distinct channels");
   }
   static function passiveOwnership():Void {

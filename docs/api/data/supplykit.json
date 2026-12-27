@@ -601,7 +601,7 @@
       {
        "name": "price",
        "kind": "method",
-       "signature": "(offer:OfferInput, supplier:SupplierInput, quote:Float, need:Float, perEuro:Float, vat:Float, old:Bool, shipping:Float = 0, charges:Float = 0):DeliveredOffer",
+       "signature": "(offer:OfferInput, supplier:SupplierInput, quote:Float, need:Float, context:OfferPricingContext):DeliveredOffer",
        "static": true,
        "doc": "A quote that does not say whether it includes VAT is taken without it, the dearer reading. `shipping`\nand `charges` are shares of a shipment in euros. The charges arise after the border, so they pay VAT but no duty."
       },
@@ -634,6 +634,101 @@
        "doc": "One offer delivered for the whole order, in euros. Every offer goes through `price`."
       }
      ]
+    },
+    {
+     "name": "DirectLineSpec",
+     "kind": "typedef",
+     "file": "core/supplykit/src/SupplyBudget.hx",
+     "fields": [
+      {
+       "name": "basis",
+       "kind": "var",
+       "signature": ":QuantityBasis"
+      },
+      {
+       "name": "category",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "itemPath",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "labourLabel",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "labourPath",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "labourRateExVat",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "materialRateExVat",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "materialsExVat",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "materialsIncVat",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "materialsVat",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "quantity",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "sundriesRateExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "supplyLine",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "unit",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "vatPercent",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Specification for a direct-material budget line with explicit material totals and labour/sundries."
     },
     {
      "name": "ItemSupply",
@@ -908,6 +1003,126 @@
        "doc": "What a supplier quotes for one pack. Its label is the supplier's product name. Null fields are not known yet."
       }
      ]
+    },
+    {
+     "name": "OfferPricingContext",
+     "kind": "typedef",
+     "file": "core/supplykit/src/SupplyPlan.hx",
+     "fields": [
+      {
+       "name": "charges",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "old",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "perEuro",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "shipping",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "vat",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Currency, tax, staleness, and shipment-share context for pricing a delivered offer."
+    },
+    {
+     "name": "OrderedLineSpec",
+     "kind": "typedef",
+     "file": "core/supplykit/src/SupplyBudget.hx",
+     "fields": [
+      {
+       "name": "category",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "labourPath",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "labourRateExVat",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "materialRateExVat",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "netPath",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "netQuantity",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "orderedPath",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "orderedQuantity",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "sundriesPath",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "sundriesRateExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "supplyLine",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "unit",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "vatPercent",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Specification for an ordered-material budget line with waste and net labour/sundries."
     },
     {
      "name": "PartSupply",
@@ -1830,13 +2045,13 @@
       {
        "name": "addOrderedLine",
        "kind": "method",
-       "signature": "(category:String, id:String, label:String, unit:String, netQuantity:Float, orderedQuantity:Float, materialRateExVat:Float, labourRateExVat:Float, vatPercent:Float, supplyLine:String, orderedPath:String, netPath:String, labourPath:String, sundriesRateExVat:Float = 0.0, sundriesPath:String = \"\"):Result<BudgetLine, String>",
+       "signature": "(spec:OrderedLineSpec):Result<BudgetLine, String>",
        "doc": "Adds a line priced on an `Ordered` material quantity (with waste %) and `Net` labour/sundries,\nrecording ordered supply, included net geometry, and labour entries in `account`."
       },
       {
        "name": "addDirectLine",
        "kind": "method",
-       "signature": "(category:String, id:String, label:String, unit:String, quantity:Float, basis:QuantityBasis, materialRateExVat:Float, materialsExVat:Float, materialsVat:Float, materialsIncVat:Float, labourRateExVat:Float, vatPercent:Float, supplyLine:String, itemPath:String, labourPath:String, labourLabel:String = \"\", sundriesRateExVat:Float = 0.0):Result<BudgetLine, String>",
+       "signature": "(spec:DirectLineSpec):Result<BudgetLine, String>",
        "doc": "Adds a line with explicit material totals (e.g. from a catalog `DeliveredOffer` or direct unit rate)\nand labour/sundries on a `Net` or `Lot` basis, recording material and labour entries in `account`."
       },
       {

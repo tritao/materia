@@ -10,6 +10,12 @@ import cadkit.sheetmetal.process.BendProcessResult;
 import cadkit.sheetmetal.process.ProcessTooling;
 import materialkit.sheetmetal.SheetDiagnosis;
 
+private typedef PressBendContext = {
+  final tooling:ProcessTooling;
+  final station:PressStationGeometry;
+  final orientation:BendOrientation;
+}
+
 /** Native-free sheet placement at one air-bending stroke sample. */
 class PressSheetPose {
   function new(public final evaluation:SheetEvaluation, public final placement:Location, public final depth:Float) {}
@@ -67,9 +73,7 @@ class PressSheetPose {
     return fromEvaluation(sheet,
       sheet.evaluate(state),
       bend,
-      tooling,
-      station,
-      orientation,
+      {tooling: tooling, station: station, orientation: orientation},
       process.depthOffset,
       process.loadedAngle);
   }
@@ -86,17 +90,19 @@ class PressSheetPose {
         "The bend's concave face must face the punch",
         ["bend:" + bend]);
     }
-    return fromEvaluation(sheet, sheet.evaluate(state), bend, tooling, station, orientation, 0, 1);
+    return fromEvaluation(sheet, sheet.evaluate(state), bend,
+      {tooling: tooling, station: station, orientation: orientation}, 0, 1);
   }
 
   static function fromEvaluation(sheet:Sheet,
       evaluation:SheetEvaluation,
       bend:Int,
-      tooling:ProcessTooling,
-      station:PressStationGeometry,
-      orientation:BendOrientation,
+      context:PressBendContext,
       depthOffset:Float,
       loadedAngle:Float):PressSheetPose {
+    final tooling = context.tooling;
+    final station = context.station;
+    final orientation = context.orientation;
     final zone = evaluation.bend(bend);
     final halfAngle = zone.angle / 2;
     if (Math.abs(zone.angle) >= Math.PI) {

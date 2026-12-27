@@ -32,18 +32,33 @@ typedef RackLayout = {
   @:optional var character:String;
 }
 
+private typedef RackSceneObjects = {
+  part:nativekit.sim.SimObject,
+  partStart:Array<Float>,
+  placePoint:Array<Float>,
+  rack:HumanTargetBox,
+  table:HumanTargetBox
+}
+
 /** The rack-to-table job on a bare session: a worker fetches a part from a pedestal and sets it on a table. */
 class RackScenario {
+  public final part:nativekit.sim.SimObject;
+  public final partStart:Array<Float>;
+  public final placePoint:Array<Float>;
+  public final rack:HumanTargetBox;
+  public final table:HumanTargetBox;
 
   function new(public final session:SimSession,
       final world:MujocoSimWorld,
       public final worker:HumanWorker,
-      public final part:nativekit.sim.SimObject,
-      public final partStart:Array<Float>,
-      public final placePoint:Array<Float>,
-      public final rack:HumanTargetBox,
-      public final table:HumanTargetBox,
-      public final layout:RackLayout) {}
+      objects:RackSceneObjects,
+      public final layout:RackLayout) {
+    part = objects.part;
+    partStart = objects.partStart;
+    placePoint = objects.placePoint;
+    rack = objects.rack;
+    table = objects.table;
+  }
 
   /** The limb of the hand that does the work. */
   public function limb():HumanLimb return layout.hand == "left" ? ArmL : ArmR;
@@ -118,7 +133,13 @@ class RackScenario {
       ? ',"from":"rack"' : '') + '},{"action":"place","onto":"table"' + hand + '}]}'),
       targets,
       objects);
-    return RackScenario(session, world, worker, part, partStart, placePoint, rackBox, tableBox, layout);
+    return RackScenario(session, world, worker, {
+      part: part,
+      partStart: partStart,
+      placePoint: placePoint,
+      rack: rackBox,
+      table: tableBox
+    }, layout);
   }
 
   /** Feeds the worker and runs one tick; returns where the part is afterwards. */

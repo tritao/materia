@@ -19,20 +19,31 @@ import machinekit.standard.PropertyClass;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames;
 
+/** Shared state for matching and validating bolted faces across an assembly. */
+typedef FaceJoinContext = {
+  result:FastenerDerivation,
+  tolerance:Float,
+  propertyClass:PropertyClass,
+  accessLength:Float,
+  group:Map<String, Int>,
+  members:Map<String, MachineComponent>,
+  used:Map<String, String>,
+  derived:Map<String, Array<{x:Float, y:Float, joint:String}>>
+}
+
 /** Fastener selection, hole validation, machining emission, and volume generation for a bolted face pair. */
 @:allow(machinekit.assembly.JointFasteners)
 @:allow(machinekit.assembly.JointFastenerMatching)
 class JointFastenerJoin {
-  static function joinFaces(result:FastenerDerivation,
-      a:Placed,
-      b:Placed,
-      tolerance:Float,
-      propertyClass:PropertyClass,
-      accessLength:Float,
-      group:Map<String, Int>,
-      members:Map<String, MachineComponent>,
-      used:Map<String, String>,
-      derived:Map<String, Array<{x:Float, y:Float, joint:String}>>):Null<FastenedJoint> {
+  static function joinFaces(context:FaceJoinContext, a:Placed, b:Placed):Null<FastenedJoint> {
+    final result = context.result;
+    final tolerance = context.tolerance;
+    final propertyClass = context.propertyClass;
+    final accessLength = context.accessLength;
+    final group = context.group;
+    final members = context.members;
+    final used = context.used;
+    final derived = context.derived;
     final diagnostics = result.diagnostics;
     final id = a.member + "#" + a.face.id + " -> " + b.member + "#" + b.face.id;
     final before = diagnostics.items.length;
@@ -41,19 +52,23 @@ class JointFastenerJoin {
         id,
         '$id: the members are not held together by fixed mates, so a bolted joint between them contradicts the model');
     }
-    var clampedSize:Null<String> = null, clearance = 0.0, grip = 0.0, recess:Null<BoltRecess> = null;
+    var clampedSize:Null<String> = null;
+    var clearance = 0.0;
+    var grip = 0.0;
+    var recess:Null<BoltRecess> = null;
     if (a.face.role is Clamped(size, c, g, r)) {
       clampedSize = size;
       clearance = c;
       grip = g;
       recess = r;
     }
-    var receivingSize:Null<String> = null,
-      depth = 0.0,
-      thickness = 0.0,
-      through = false,
-      material:ThreadMaterial = ThreadMaterial.Steel;
-    var nutted = false, plateClearance = 0.0;
+    var receivingSize:Null<String> = null;
+    var depth = 0.0;
+    var thickness = 0.0;
+    var through = false;
+    var material:ThreadMaterial = ThreadMaterial.Steel;
+    var nutted = false;
+    var plateClearance = 0.0;
     switch b.face.role {
       case Through(size, c, t):
         receivingSize = size;
@@ -179,10 +194,16 @@ class JointFastenerJoin {
         + '${round(recess.diameter)} dia x ${round(recess.depth)} recess');
     }
     if (hasErrorSince(diagnostics, before)) return null;
-    final washerT = nutWasher == null ? 0.0 : nutWasher.thickness,
-      washerOuter = nutWasher == null ? 0.0 : nutWasher.outerDiameter;
-    final nutHeight = nut == null ? 0.0 : nut.height, nutAcross = nut == null ? 0.0 : nut.acrossFlats;
-    var minEngagement:Float, length:Null<Float>, engagement:Float, stack = grip + lift, tipGap = 0.0, reach = 0.0;
+    final washerT = nutWasher == null ? 0.0 : nutWasher.thickness;
+    final washerOuter = nutWasher == null ? 0.0 : nutWasher.outerDiameter;
+    final nutHeight = nut == null ? 0.0 : nut.height;
+    final nutAcross = nut == null ? 0.0 : nut.acrossFlats;
+    var minEngagement:Float;
+    var length:Null<Float>;
+    var engagement:Float;
+    var stack = grip + lift;
+    var tipGap = 0.0;
+    var reach = 0.0;
     if (nutted) {
       stack += thickness + washerT;
       minEngagement = nutHeight + JointFasteners.NUT_PROTRUSION_PITCHES * spec.pitch;

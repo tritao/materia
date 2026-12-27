@@ -41,39 +41,43 @@ private class PickPlaceFastenCellFixture extends ScrewdrivingCellFixture {
   final wiredPresenters:Map<String, Bool> = [];
 
   public function new() {
-    super(ScrewdriverBit(HexSocket(5), 45, 6, 0.05),
-      0,
-      DeepGrooveBearing.metric("6003"),
-      false,
-      false,
-      30,
-      15,
-      180,
-      -450,
-      false,
-      false,
-      true,
-      FIXTURE_LIFT_MM);
+    super({
+      bit: ScrewdriverBit(HexSocket(5), 45, 6, 0.05),
+      bearing: DeepGrooveBearing.metric("6003"),
+      plateEdgeMargin: 30,
+      fixtureHeight: 15,
+      presenterX: 180,
+      presenterY: -450,
+      bearingFitted: false,
+      fieldHeads: true,
+      workSeatLiftMm: FIXTURE_LIFT_MM
+    });
     final housing = work.flange.housing;
     gripper = DualArmGripperTool(32,
       housing.face,
       60,
       16,
-      false,
-      12,
-      6,
-      null,
-      ParallelGripperSpec(32, work.plate.width, 60, 16, false, 12, 6));
+      {
+        fingerDepth: 12,
+        fingerWidth: 6,
+        secondSpec: ParallelGripperSpec(32, work.plate.width, 60, 16, {fingerDepth: 12, fingerWidth: 6})
+      });
     handling = RobotArmFixture(false, gripper);
-    housingTray = PartTray(1, 1, housing.face, housing.face, housing.face + 20, housing.face + 20, 0);
-    plateTray = PartTray(1, 1, work.plate.width, work.plate.width, work.plate.width + 20, work.plate.width + 20, 4);
+    housingTray = PartTray(1, 1, housing.face, housing.face, housing.face + 20, housing.face + 20, {firstMarkerId: 0});
+    plateTray = PartTray(1,
+      1,
+      work.plate.width,
+      work.plate.width,
+      work.plate.width + 20,
+      work.plate.width + 20,
+      {firstMarkerId: 4});
     outfeedTray = PartTray(1,
       1,
       work.plate.width,
       work.plate.width,
       work.plate.width + 20,
       work.plate.width + 20,
-      8);
+      {firstMarkerId: 8});
     replaceComponent("table", ArmTable(800, 400, RobotArmFixture.TABLE_TOP));
     group("Handling robot");
     include("handling",
@@ -168,14 +172,18 @@ private class PickPlaceFastenCellFixture extends ScrewdrivingCellFixture {
       lower: spec.lower, upper: spec.upper
     }];
     final park = machinekit.robot.ToolAxisReach.solve(state,
-      joints,
-      limits,
-      {x: -450, y: -850, z: 500},
-      {x: 0, y: 0, z: -1},
-      [for (spec in handling.specs) spec.initial],
-      "handling/tool/gripperA/body",
-      "tcp",
-      {x: -1, y: 0, z: 0});
+      {
+        joints: joints,
+        limits: limits,
+        occurrence: "handling/tool/gripperA/body",
+        connector: "tcp"
+      },
+      {
+        position: {x: -450, y: -850, z: 500},
+        direction: {x: 0, y: 0, z: -1},
+        xDirection: {x: -1, y: 0, z: 0}
+      },
+      [for (spec in handling.specs) spec.initial]);
     if (park == null) throw "Handling arm has no reachable park clear of the fastening fixture";
     handlingPark = park;
     for (i in 0...park.length) state.setJoint(joints[i], park[i]);

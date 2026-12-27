@@ -21,6 +21,7 @@ import cadkit.ui.CadDocumentSession;
 import cadkit.ui.CadSketchEditSession;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import machinekit.process.cnc.StockSimulationSession;
+import nativekit.scene.PerspectiveCamera.PerspectiveRay;
 import nativekit.scene.PickResult;
 import nativekit.scene.SceneView;
 import projectkit.scene.SceneObjectData;
@@ -511,14 +512,10 @@ class ScenePickingAndSketch {
    */
   public static function surfaceHitRayWithView(s:EditorScene,
       view:SceneView,
-      originX:Float,
-      originY:Float,
-      originZ:Float,
-      directionX:Float,
-      directionY:Float,
-      directionZ:Float):Null<Array<Float>> {
+      ray:PerspectiveRay):Null<Array<Float>> {
     s.refreshPresentationIfStale();
-    final hit = s.spatial.pickRayWithView(view, originX, originY, originZ, directionX, directionY, directionZ);
+    final hit = s.spatial.pickRayWithView(view, ray.originX, ray.originY, ray.originZ, ray.directionX, ray.directionY,
+      ray.directionZ);
     final x = hit.worldX();
     final y = hit.worldY();
     final z = hit.worldZ();
@@ -529,12 +526,7 @@ class ScenePickingAndSketch {
   /** As `pickRayWithView`, with the world point that was hit (metres). */
   public static function pickHitRayWithView(s:EditorScene,
       view:SceneView,
-      originX:Float,
-      originY:Float,
-      originZ:Float,
-      directionX:Float,
-      directionY:Float,
-      directionZ:Float, edgeAngularTolerance:Float = 0):{
+      ray:PerspectiveRay, edgeAngularTolerance:Float = 0):{
         edge:Bool,
         face:Int,
         id:String,
@@ -543,9 +535,15 @@ class ScenePickingAndSketch {
         z:Float
       } {
     s.refreshPresentationIfStale();
-    final hit = edgeAngularTolerance > 0 ? s.spatial.pickRayWithViewEdges(view, originX, originY, originZ, directionX,
-      directionY, directionZ, edgeAngularTolerance) : s.spatial.pickRayWithView(view, originX, originY, originZ,
-      directionX, directionY, directionZ);
+    final hit = edgeAngularTolerance > 0 ? s.spatial.pickRayWithViewEdges(view, {
+      originX: ray.originX,
+      originY: ray.originY,
+      originZ: ray.originZ,
+      directionX: ray.directionX,
+      directionY: ray.directionY,
+      directionZ: ray.directionZ
+    }, edgeAngularTolerance) : s.spatial.pickRayWithView(view,
+      ray.originX, ray.originY, ray.originZ, ray.directionX, ray.directionY, ray.directionZ);
     final edge = hit.subelement() >= 0 && (hit.subelement() & 0x40000000) != 0;
     return {
       edge: edge,
@@ -559,45 +557,40 @@ class ScenePickingAndSketch {
 
   public static function selectRayWithView(s:EditorScene,
       view:SceneView,
-      originX:Float,
-      originY:Float,
-      originZ:Float,
-      directionX:Float,
-      directionY:Float,
-      directionZ:Float,
+      ray:PerspectiveRay,
       edgeAngularTolerance:Float = 0.0, toggle:Bool = false):String {
     s.refreshPresentationIfStale();
-    return selectHit(s, edgeAngularTolerance > 0.0 ? s.spatial.pickRayWithViewEdges(view,
-      originX,
-      originY,
-      originZ,
-      directionX,
-      directionY,
-      directionZ,
-      edgeAngularTolerance) : s.spatial.pickRayWithView(view,
-      originX,
-      originY,
-      originZ,
-      directionX,
-      directionY,
-      directionZ), toggle);
+    return selectHit(s, edgeAngularTolerance > 0.0 ? s.spatial.pickRayWithViewEdges(view, {
+      originX: ray.originX,
+      originY: ray.originY,
+      originZ: ray.originZ,
+      directionX: ray.directionX,
+      directionY: ray.directionY,
+      directionZ: ray.directionZ
+    }, edgeAngularTolerance) : s.spatial.pickRayWithView(view,
+      ray.originX,
+      ray.originY,
+      ray.originZ,
+      ray.directionX,
+      ray.directionY,
+      ray.directionZ), toggle);
   }
 
   /** `pickRayWithView` that also selects what it hit and records the picked face (the read-only viewport's click). */
   public static function selectPickedRayWithView(s:EditorScene,
       view:SceneView,
-      originX:Float,
-      originY:Float,
-      originZ:Float,
-      directionX:Float,
-      directionY:Float,
-      directionZ:Float,
+      ray:PerspectiveRay,
       edgeAngularTolerance:Float = 0.0):String {
     s.refreshPresentationIfStale();
-    final hit = edgeAngularTolerance > 0.0 ? s.spatial.pickRayWithViewEdges(view, originX, originY, originZ, directionX,
-      directionY,
-      directionZ, edgeAngularTolerance) : s.spatial.pickRayWithView(view, originX, originY, originZ, directionX,
-      directionY, directionZ);
+    final hit = edgeAngularTolerance > 0.0 ? s.spatial.pickRayWithViewEdges(view, {
+      originX: ray.originX,
+      originY: ray.originY,
+      originZ: ray.originZ,
+      directionX: ray.directionX,
+      directionY: ray.directionY,
+      directionZ: ray.directionZ
+    }, edgeAngularTolerance) : s.spatial.pickRayWithView(view,
+      ray.originX, ray.originY, ray.originZ, ray.directionX, ray.directionY, ray.directionZ);
     final id = idForHit(s, hit);
     s.select(id);
     final previous = s.selection.pickedFace;
@@ -610,28 +603,23 @@ class ScenePickingAndSketch {
 
   public static function pickRayWithView(s:EditorScene,
       view:SceneView,
-      originX:Float,
-      originY:Float,
-      originZ:Float,
-      directionX:Float,
-      directionY:Float,
-      directionZ:Float,
+      ray:PerspectiveRay,
       edgeAngularTolerance:Float = 0.0):String {
     s.refreshPresentationIfStale();
-    return idForHit(s, edgeAngularTolerance > 0.0 ? s.spatial.pickRayWithViewEdges(view,
-      originX,
-      originY,
-      originZ,
-      directionX,
-      directionY,
-      directionZ,
-      edgeAngularTolerance) : s.spatial.pickRayWithView(view,
-      originX,
-      originY,
-      originZ,
-      directionX,
-      directionY,
-      directionZ));
+    return idForHit(s, edgeAngularTolerance > 0.0 ? s.spatial.pickRayWithViewEdges(view, {
+      originX: ray.originX,
+      originY: ray.originY,
+      originZ: ray.originZ,
+      directionX: ray.directionX,
+      directionY: ray.directionY,
+      directionZ: ray.directionZ
+    }, edgeAngularTolerance) : s.spatial.pickRayWithView(view,
+      ray.originX,
+      ray.originY,
+      ray.originZ,
+      ray.directionX,
+      ray.directionY,
+      ray.directionZ));
   }
 
   public static function selectAtXY(s:EditorScene, x:Float, y:Float):String {
@@ -818,18 +806,13 @@ class ScenePickingAndSketch {
    */
   public static function hoverHitRayWithView(s:EditorScene,
       view:SceneView,
-      originX:Float,
-      originY:Float,
-      originZ:Float,
-      directionX:Float,
-      directionY:Float,
-      directionZ:Float):{
+      ray:PerspectiveRay):{
         id:String,
         faceIndex:Int
       } {
     s.refreshPresentationIfStale();
-    return resolveHover(s, s.spatial.pickRayWithView(view, originX, originY, originZ, directionX, directionY,
-      directionZ));
+    return resolveHover(s, s.spatial.pickRayWithView(view, ray.originX, ray.originY, ray.originZ, ray.directionX,
+      ray.directionY, ray.directionZ));
   }
 
   static function resolveHover(s:EditorScene, hit:PickResult):{id:String, faceIndex:Int} {

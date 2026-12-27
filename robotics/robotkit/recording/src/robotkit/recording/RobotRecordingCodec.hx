@@ -153,26 +153,23 @@ class RobotRecordingCodec {
     finiteArray(msg.positionTolerances, "plan position tolerances");
     finiteArray(msg.velocityTolerances, "plan velocity tolerances");
     finiteArray(msg.accelerationTolerances, "plan acceleration tolerances");
-    return ExecutionPlanSubmission(msg.planId,
-      msg.modelRevision,
-      msg.calibrationRevision,
-      msg.requiredCapabilities,
-      msg.startPosition,
-      msg.startVelocity,
-      msg.startAcceleration,
-      [for (segment in msg.segments) readSegment(segment)],
-      msg.replaceAfterPlanId,
-      msg.replaceAfterTimeNs,
-      msg.positionTolerances,
-      msg.velocityTolerances,
-      msg.accelerationTolerances,
-      msg.endsAtRest,
-      [for (event in msg.events) readTimedEvent(event)],
-      msg.jerkUnchecked,
-      null,
-      msg.controlAcceleration,
-      robotkit.execution.ExecutionPlanPurpose.Program,
-      msg.pathClock?.toWorld());
+    return ExecutionPlanSubmission(msg.planId, msg.modelRevision, msg.calibrationRevision, msg.requiredCapabilities, {
+      position: msg.startPosition,
+      velocity: msg.startVelocity,
+      acceleration: msg.startAcceleration
+    }, [for (segment in msg.segments) readSegment(segment)], {
+      replaceAfterPlanId: msg.replaceAfterPlanId,
+      replaceAfterTimeNs: msg.replaceAfterTimeNs,
+      positionTolerances: msg.positionTolerances,
+      velocityTolerances: msg.velocityTolerances,
+      accelerationTolerances: msg.accelerationTolerances,
+      endsAtRest: msg.endsAtRest,
+      events: [for (event in msg.events) readTimedEvent(event)],
+      jerkUnchecked: msg.jerkUnchecked,
+      controlAcceleration: msg.controlAcceleration,
+      purpose: robotkit.execution.ExecutionPlanPurpose.Program,
+      pathClock: msg.pathClock?.toWorld()
+    });
   }
   static function timedEvent(value:ProcessTimedEvent):RecordingTimedEventMsg {
     final msg = RecordingTimedEventMsg {timeNs = value.timeNs, channel = value.channel,
@@ -264,22 +261,18 @@ class RobotRecordingCodec {
     var norm = 0.0;
     for (value in msg.mountRotation) norm += value * value;
     if (Math.abs(norm - 1.0) > 0.000001) throw "Recorded sensor mount rotation is not a unit quaternion";
-    return SensorFrame(msg.sensorId,
-      msg.kind,
-      msg.frameId,
-      msg.sequence,
-      msg.sourceTimestampNs,
-      msg.values,
-      msg.receivedTimestampNs,
-      msg.linkId,
-      msg.mountPosition,
-      msg.mountRotation,
-      msg.sourceClockId,
-      msg.receivedClockId,
-      msg.image == null ? null : CameraImage(msg.image.width,
-      msg.image.height,
-      msg.image.encoding,
-      msg.image.pixels));
+    return SensorFrame(msg.sensorId, msg.kind, msg.frameId, msg.sequence, msg.sourceTimestampNs, msg.values, {
+      receivedTimestampNs: msg.receivedTimestampNs,
+      linkId: msg.linkId,
+      mountPosition: msg.mountPosition,
+      mountRotation: msg.mountRotation,
+      sourceClockId: msg.sourceClockId,
+      receivedClockId: msg.receivedClockId,
+      image: msg.image == null ? null : CameraImage(msg.image.width,
+        msg.image.height,
+        msg.image.encoding,
+        msg.image.pixels)
+    });
   }
 
   public static function snapshot(value:RobotSnapshot):RecordingSnapshotMsg {
@@ -318,31 +311,28 @@ class RobotRecordingCodec {
     finiteArray(msg.positions, "snapshot positions");
     finiteArray(msg.velocities, "snapshot velocities");
     finiteArray(msg.efforts, "snapshot efforts");
-    return RobotSnapshot(msg.id,
-      msg.sourceSequence,
-      msg.sourceTimestampNs,
-      msg.positions,
-      msg.velocities,
-      msg.efforts,
-      msg.mode,
-      msg.faultCode,
-      msg.receivedTimestampNs,
-      [for (sensor in msg.sensors) readSensor(sensor)],
-      msg.sourceClockId,
-      msg.receivedClockId,
-      msg.safety,
-      msg.trajectoryQueueDepth,
-      msg.trajectoryActive,
-      msg.trajectoryTimeNs,
-      msg.trajectoryDurationNs,
-      msg.trajectoryTag,
-      msg.trajectoryTagTimeNs,
-      msg.sessionState,
-      msg.activePlanId,
-      msg.committedUntilNs,
-      msg.queueEndTimeNs,
-      null,
-      robotkit.protocol.StreamSequenceMsg.values(msg.streamSequences));
+    return RobotSnapshot(msg.id, msg.sourceSequence, msg.sourceTimestampNs, {
+      positions: msg.positions,
+      velocities: msg.velocities,
+      efforts: msg.efforts
+    }, msg.mode, msg.faultCode, {
+      receivedTimestampNs: msg.receivedTimestampNs,
+      sensors: [for (sensor in msg.sensors) readSensor(sensor)],
+      sourceClockId: msg.sourceClockId,
+      receivedClockId: msg.receivedClockId,
+      safety: msg.safety,
+      trajectoryQueueDepth: msg.trajectoryQueueDepth,
+      trajectoryActive: msg.trajectoryActive,
+      trajectoryTimeNs: msg.trajectoryTimeNs,
+      trajectoryDurationNs: msg.trajectoryDurationNs,
+      trajectoryTag: msg.trajectoryTag,
+      trajectoryTagTimeNs: msg.trajectoryTagTimeNs,
+      sessionState: msg.sessionState,
+      activePlanId: msg.activePlanId,
+      committedUntilNs: msg.committedUntilNs,
+      queueEndTimeNs: msg.queueEndTimeNs,
+      streamSequences: robotkit.protocol.StreamSequenceMsg.values(msg.streamSequences)
+    });
   }
 
   static function finiteArray(values:Array<Float>, label:String):Void {

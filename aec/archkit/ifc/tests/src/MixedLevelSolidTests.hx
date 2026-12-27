@@ -20,7 +20,7 @@ function groundSetting(plan:Plan, settings:String):Plan {
   final live = LiveModel(first.building);
   final before = live.exportIfc();
   final both = Authoring.polygonRoom(first, "10", outline).unwrap();
-  final plan = Authoring.wall(both, "10", 8000, 0, 8000, 5000, "e1").unwrap();
+  final plan = Authoring.wall(both, "10", {x: 8000, y: 0, ex: 8000, ey: 5000}, "e1").unwrap();
   live.apply(plan.building);
   final level = plan.levels[0];
   function volume(id:String):Float return live.element(id).shape().volume();

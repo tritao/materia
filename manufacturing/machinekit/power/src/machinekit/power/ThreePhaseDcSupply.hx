@@ -5,6 +5,15 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 
+/** Optional outlet count, envelope dimensions and regenerative rating for a three-phase DC supply. */
+typedef ThreePhaseDcSupplyOptions = {
+  ?outlets:Int,
+  ?width:Float,
+  ?height:Float,
+  ?depth:Float,
+  ?regenerativePower:Float
+}
+
 /**
  * Assumed rail-mounted supply from three-phase mains to a regulated low-voltage DC bus (24 or 48 V) that has to take back what its
  * loads regenerate: a supply of this class alone cannot, so it carries a brake chopper and resistor, and `regenerativePower` is the
@@ -15,11 +24,12 @@ class ThreePhaseDcSupply extends PowerSupply {
   public function new(public final mains:AcMains,
       volts:Float,
       amps:Float,
-      outlets:Int = 1,
-      width:Float = 125,
-      height:Float = 125,
-      depth:Float = 120,
-      regenerativePower:Float = 0) {
+      ?options:ThreePhaseDcSupplyOptions) {
+    final outlets = options?.outlets ?? 1;
+    final width = options?.width ?? 125.0;
+    final height = options?.height ?? 125.0;
+    final depth = options?.depth ?? 120.0;
+    final regenerativePower = options?.regenerativePower ?? 0.0;
     if (mains == null || mains.system != ThreePhase) throw "This supply needs three-phase mains";
     super(DcVoltage(volts), DcCurrent(amps), outlets, width, height, depth, regenerativePower);
     addPort({name: "mains",
@@ -46,11 +56,13 @@ class ThreePhaseDcSupply extends PowerSupply {
       v.number("frequency")),
       v.number("voltage"),
       v.number("current"),
-      v.integer("outlets"),
-      v.number("width"),
-      v.number("height"),
-      v.number("depth"),
-      v.number("regenerativePower")))
+      {
+        outlets: v.integer("outlets"),
+        width: v.number("width"),
+        height: v.number("height"),
+        depth: v.number("depth"),
+        regenerativePower: v.number("regenerativePower")
+      }))
       .numbered(v -> 'DCSUP-ASSUMED-${Dimension.format(v.number("lineVoltage"))}VAC-${Dimension.format(v.number("voltage"))}VDC-'
       + '${Dimension.format(v.number("current"))}A-${v.integer("outlets")}O-${Dimension.format(v.number("regenerativePower"))}W')
       .procured(_ -> Buy(null, null, null)).requiring(v -> {

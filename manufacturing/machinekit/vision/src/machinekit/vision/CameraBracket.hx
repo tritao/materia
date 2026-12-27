@@ -50,7 +50,6 @@ class CameraBracket extends MachineComponent {
         ComponentRecipeSupport.length("standoff", 60)
       ],
       v -> CameraBracket(v.number("reach"), v.number("width"), v.number("thickness"), v.number("standoff")),
-      false,
       false)
       .numbered(v -> 'CAMERA-BRACKET-${Dimension.format(v.number("reach"))}MM')
       .procured(_ -> Make("machining")));

@@ -198,7 +198,7 @@ class HxonSchemaInspectorTests {
       "schema default provenance: " + (defaultCount.description ?? ""));
 
     // Reusable renderer produces a valid PropertyInspector instance
-    final view:PropertyInspector = HxonSchemaInspector.render(descriptors, label: "Panel");
+    final view:PropertyInspector = HxonSchemaInspector.render(descriptors, null, {label: "Panel"});
     check(view != null, "render returns a PropertyInspector view");
   }
 

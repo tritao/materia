@@ -5,6 +5,7 @@ import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureId;
 import cadkit.parametric.Parameter;
 import cadkit.parametric.ParameterKind;
+import cadkit.sheetmetal.SheetCorner.SheetCornerSpec;
 import std.collections.ReadonlyArray;
 
 /** Authored corner selections and dimensions rebuild one closed, relieved material graph. */
@@ -18,25 +19,26 @@ class SheetCornerFeature extends SheetFeature implements SheetGraphEvaluator {
   public var reliefSize:Parameter {
     get return requireParameter(_reliefSize, "sheet.corner.relief-size");
   }
+  public final join:CornerJoin;
+  public final relief:CornerRelief;
   private var _gap:Null<Parameter> = null;
   private var _overlap:Null<Parameter> = null;
   private var _reliefSize:Null<Parameter> = null;
+
   public function new(public final source:SheetFeature,
       public final first:SheetEdgeReference,
       public final second:SheetEdgeReference,
-      public final join:CornerJoin,
-      gapValue:Float,
-      overlapValue:Float,
-      public final relief:CornerRelief,
-      reliefSizeValue:Float) {
+      spec:SheetCornerSpec) {
     super(source.identityLedger());
-    _gap = Parameter(this, "sheet.corner.gap", gapValue, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+    this.join = spec.join;
+    this.relief = spec.relief;
+    _gap = Parameter(this, "sheet.corner.gap", spec.gap, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
       ParameterKind.Length);
-    _overlap = Parameter(this, "sheet.corner.overlap", overlapValue, Math.NEGATIVE_INFINITY, false,
+    _overlap = Parameter(this, "sheet.corner.overlap", spec.overlap, Math.NEGATIVE_INFINITY, false,
       Math.POSITIVE_INFINITY, ParameterKind.Length);
     _reliefSize = Parameter(this,
       "sheet.corner.relief-size",
-      reliefSizeValue,
+      spec.reliefSize,
       Math.NEGATIVE_INFINITY,
       false,
       Math.POSITIVE_INFINITY,
@@ -60,11 +62,13 @@ class SheetCornerFeature extends SheetFeature implements SheetGraphEvaluator {
     return SheetCorner.apply(source.sheetForEvaluation(context),
       first,
       second,
-      join,
-      gap.value,
-      overlap.value,
-      relief,
-      reliefSize.value,
+      {
+        join: join,
+        gap: gap.value,
+        overlap: overlap.value,
+        relief: relief,
+        reliefSize: reliefSize.value
+      },
       "feature:" + id.toInt() + ":corner");
   }
 }

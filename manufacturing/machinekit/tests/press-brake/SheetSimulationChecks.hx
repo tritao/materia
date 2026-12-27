@@ -147,10 +147,14 @@ class SheetSimulationChecks {
     final tooling = ProcessTooling(punch.id, die.id, punch.tipRadius, punch.includedAngle, die.groove.vWidth,
       die.groove.includedAngle, die.groove.shoulderRadius);
     final rule = ProcessBendRule(tooling);
-    final stock = SheetMaterial(id, thickness, SheetDemoParts.kFactorsA(), rule, {
-      uts: uts,
-      yield: yield,
-      youngs: youngs
+    final stock = SheetMaterial(id, thickness, {
+      kFactors: SheetDemoParts.kFactorsA(),
+      process: rule,
+      mechanical: {
+        uts: uts,
+        yield: yield,
+        youngs: youngs
+      }
     });
     final sheet = SheetDemoParts.p1(stock);
     final bend = sheet.bends()[0];

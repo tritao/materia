@@ -9,17 +9,27 @@ import materia.tooling.process.CastingProcessAnalysis;
 import materia.tooling.process.CastingProcessSpec;
 import materia.tooling.process.FillAnalysis;
 
+/** Optional CAD review, fabrication spec, source foundation and precomputed report for `ToolingProcessExport.write`. */
+typedef ToolingProcessExportOptions = {
+  ?review:machinekit.tooling.CastingMoldCad.CastingMoldReview,
+  ?fabrication:materia.tooling.export.FabricationSpec,
+  ?foundation:machinekit.structural.MineralFoundation,
+  ?existing:materia.tooling.process.CastingProcessAnalysis.CastingProcessReport,
+  ?interfaceContext:materia.casting.CastingInterfaceContext
+}
+
 /** Neutral process results enter the same fabrication manifest/readiness gate. */
 class ToolingProcessExport {
   public static function write(p:CastingMoldPlan,
       spec:CastingProcessSpec,
       gravityMps2:Float,
       dir:String,
-      review:Null<machinekit.tooling.CastingMoldCad.CastingMoldReview>,
-      ?fabrication:materia.tooling.export.FabricationSpec,
-      ?foundation:machinekit.structural.MineralFoundation,
-      ?existing:materia.tooling.process.CastingProcessAnalysis.CastingProcessReport,
-      ?interfaceContext:materia.casting.CastingInterfaceContext):Array<ToolingValidation> {
+      ?options:ToolingProcessExportOptions):Array<ToolingValidation> {
+    final review = options?.review;
+    final fabrication = options?.fabrication;
+    final foundation = options?.foundation;
+    final existing = options?.existing;
+    final interfaceContext = options?.interfaceContext;
     final report = existing ?? CastingProcessAnalysis.analyze(p,
       spec,
       gravityMps2,

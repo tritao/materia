@@ -98,10 +98,12 @@ class SolverSupport {
     return KinematicSolution(status,
       state,
       iterations,
-      LinearAlgebra.norm(workspace.residual, rows),
       [for (task in problem.tasks) TaskResult(task)],
-      rank,
-      width - rank,
-      problem.limitHits(state.q));
+      {
+        residualNorm: LinearAlgebra.norm(workspace.residual, rows),
+        rank: rank,
+        freeDofs: width - rank,
+        limitHits: problem.limitHits(state.q)
+      });
   }
 }

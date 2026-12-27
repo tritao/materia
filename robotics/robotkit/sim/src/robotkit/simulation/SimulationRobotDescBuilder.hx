@@ -11,6 +11,20 @@ import robotkit.runtime.VirtualDeviceOptions;
 import std.Int64;
 import std.thread.Mutex;
 
+/** Optional device, collision, closure, tool, and hold settings when adding a robot to a simulation. */
+typedef AddRobotOptions = {
+  ?virtualDevice:VirtualDeviceOptions,
+  ?linkCollisionBoxes:Array<Null<Array<Float>>>,
+  ?closures:Array<SimulationClosure>,
+  ?tool:Array<CollisionShape>,
+  ?toolLink:Int,
+  ?toolMargin:Float,
+  ?toolGap:Float,
+  ?holdAtRest:Bool,
+  ?linkExcludes:Array<Int>,
+  ?restContactGroup:Int64
+}
+
 /**
  * Builds native `rk_simulation_robot_desc` descriptors, overflow convex hulls,
  * and coupling stiffness laws for `Simulation.addRobotWithPose`.
@@ -92,20 +106,21 @@ class SimulationRobotDescBuilder {
 
   static function build(blueprint:RobotRuntimeBlueprint,
       initialPose:Null<rk_simulation_pose>,
-      virtualDevice:Null<VirtualDeviceOptions>,
-      linkCollisionBoxes:Null<Array<Null<Array<Float>>>>,
-      closures:Null<Array<SimulationClosure>>,
-      tool:Null<Array<CollisionShape>>,
-      toolLink:Null<Int>,
-      toolMargin:Null<Float>,
-      toolGap:Null<Float>,
-      holdAtRest:Bool,
-      linkExcludes:Null<Array<Int>>,
-      restContactGroup:Null<Int64>,
-      interpolatePosition:Bool):{
+      ?options:AddRobotOptions,
+      interpolatePosition:Bool = false):{
         desc:Null<rk_simulation_robot_desc>,
         extraHulls:Array<rk_simulation_link_hull>
       } {
+    final virtualDevice = options?.virtualDevice;
+    final linkCollisionBoxes = options?.linkCollisionBoxes;
+    final closures = options?.closures;
+    final tool = options?.tool;
+    final toolLink = options?.toolLink;
+    final toolMargin = options?.toolMargin;
+    final toolGap = options?.toolGap;
+    final holdAtRest = options?.holdAtRest ?? false;
+    final linkExcludes = options?.linkExcludes;
+    final restContactGroup = options?.restContactGroup;
     var robotDesc:Null<rk_simulation_robot_desc> = null;
     if (initialPose != null
       || virtualDevice != null || blueprint.cylinderDrives.length > 0 || blueprint.velocityDrives.length > 0

@@ -107,7 +107,8 @@ class ExtrusionFrameBlueprint {
       case Ok(specs): specs;
       case Err(error): throw Exception('Invalid ExtrusionFrameParams: $error');
     };
-    return ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
+    return ComponentDescriptor({id: ID, label: LABEL, version: ver, sourceKind: Code}, inputs, [],
+      (resolved, host) -> build(ver, resolved, host),
       (resolved, host) -> describe(resolved, host));
   }
 
@@ -284,9 +285,9 @@ class ExtrusionFrameBlueprint {
     ];
 
     final leftBoltedFace = BoltedFaceFacet.tapped("top_rail_left", topRailLeftPose, railHoles, row.boltSize,
-      Length.mm(10.0), row.profile, false, Aluminium, false, "top_rail_left");
+      Length.mm(10.0), row.profile, {material: Aluminium, portName: "top_rail_left"});
     final rightBoltedFace = BoltedFaceFacet.tapped("top_rail_right", topRailRightPose, railHoles, row.boltSize,
-      Length.mm(10.0), row.profile, false, Aluminium, false, "top_rail_right");
+      Length.mm(10.0), row.profile, {material: Aluminium, portName: "top_rail_right"});
 
     final cutLen = totalExtrusionLength(width, depth, height, row, params.hasLevelingFeet, params.hasCrossBrace);
     final mass = estimatedMass(width, depth, height, row, params.hasLevelingFeet, params.hasCrossBrace);

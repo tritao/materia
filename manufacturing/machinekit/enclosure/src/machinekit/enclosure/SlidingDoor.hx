@@ -29,15 +29,17 @@ class SlidingDoor extends MachineAssembly {
       "slide",
       "leaf",
       "mount",
-      AssemblyVector(1, 0, 0),
-      0,
       {
-        lower: 0,
-        upper: stroke,
-        velocity: SPEED_MM_PER_SECOND,
-        acceleration: 400,
-        effort: null,
-        overtravel: SWITCH_TOLERANCE_MM
+        axis: AssemblyVector(1, 0, 0),
+        value: 0,
+        limits: {
+          lower: 0,
+          upper: stroke,
+          velocity: SPEED_MM_PER_SECOND,
+          acceleration: 400,
+          effort: null,
+          overtravel: SWITCH_TOLERANCE_MM
+        }
       });
     addSwitch("closed",
       "slide",

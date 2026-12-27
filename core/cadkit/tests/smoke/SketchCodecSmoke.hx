@@ -79,8 +79,21 @@ class SketchCodecSmoke {
       "c")).addEntity(SketchEntity.line("cd", "c", "d"))
       .addEntity(SketchEntity.line("da", "d", "a", true)).addEntity(SketchEntity.circle("ring", "o", 1.25 * scale))
       .addEntity(SketchEntity.circle("guide", "p", 0.75 * scale, true));
-    ArcAngles.addWithJoins(sketch, "sweep", "q", 2 * scale, 0.25, 2.5, true);
-    ArcAngles.addWithJoins(sketch, "sweep-ccw", "q", 1 * scale, -1.0, 1.0, false, true);
+    ArcAngles.addWithJoins(sketch, "sweep", {
+      center: "q",
+      radius: 2 * scale,
+      startAngle: 0.25,
+      endAngle: 2.5,
+      clockwise: true
+    });
+    ArcAngles.addWithJoins(sketch, "sweep-ccw", {
+      center: "q",
+      radius: 1 * scale,
+      startAngle: -1.0,
+      endAngle: 1.0,
+      clockwise: false,
+      construction: true
+    });
     sketch.addConstraint(SketchConstraint.fixed("k-fixed",
       "a")).addConstraint(SketchConstraint.coincident("k-coincident", "b", "p"))
       .addConstraint(SketchConstraint.horizontal("k-horizontal",

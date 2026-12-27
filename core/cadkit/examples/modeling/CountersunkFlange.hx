@@ -46,15 +46,18 @@ class CountersunkFlange {
       final span = builder.dimension("holes.angular-span", 2 * Math.PI);
 
       final flange = builder.cylinder(radius, thickness);
-      final hole = builder.throughCountersink(flange,
-        SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1),
-        Vector.X(),
-        localX,
-        localY,
-        boreDiameter,
-        mouthDiameter,
-        includedAngle);
-      final holes = builder.polarPattern(hole, count, circleRadius, span, Vector(), Vector.Z(), Vector.X(), false);
+      final hole = builder.throughCountersink(flange, {
+        selection: SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1),
+        xDirection: Vector.X(),
+        x: localX,
+        y: localY
+      }, boreDiameter, mouthDiameter, includedAngle);
+      final holes = builder.polarPattern(hole, count, circleRadius, span, {
+        origin: Vector(),
+        direction: Vector.Z(),
+        radialDirection: Vector.X(),
+        orientInstances: false
+      });
       final finish = builder.subtract(flange, holes);
       builder.output(finish);
       return {

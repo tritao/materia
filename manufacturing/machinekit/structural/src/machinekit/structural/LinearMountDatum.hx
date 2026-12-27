@@ -27,12 +27,24 @@ enum ReplicationAllowance {
   LayerInterval(minimumNominalMm:Float, maximumNominalMm:Float);
 }
 
+typedef LinearMountMembers = {
+  sideBar:String,
+  receiver:String,
+  layer:String,
+  pushes:Array<String>,
+  locks:Array<String>,
+  ?otherMembers:Array<String>
+}
+
 /** Shared mounted-element contract. It declares actual steel, compound and
  * adjustment members supplied by RM2 geometry. No dimensions or hole patterns
  * are inferred from a rack/rail bounding box, and no part is created here.
  */
 class LinearMountDatum {
   public final plane:AssemblyFrame;
+  public final sideBar:String;
+  public final receiver:String;
+  public final layer:String;
   public final pushes:Array<String>;
   public final locks:Array<String>;
   public final layerInputs:ReplicationLayerInputs;
@@ -41,18 +53,16 @@ class LinearMountDatum {
 
   public function new(public final host:LinearMountHost,
       plane:AssemblyFrame,
-      public final sideBar:String,
-      public final receiver:String,
-      public final layer:String,
-      pushes:Array<String>,
-      locks:Array<String>,
-      inputs:ReplicationLayerInputs,
-      ?otherMembers:Array<String>) {
+      members:LinearMountMembers,
+      inputs:ReplicationLayerInputs) {
     machinekit.design.DesignGeometry.validateFrame(plane);
     this.plane = materia.assembly.AssemblyFrames.compose(materia.assembly.AssemblyFrames.identity(), plane);
-    this.pushes = pushes.copy();
-    this.locks = locks.copy();
-    this.otherMembers = otherMembers == null ? [] : otherMembers.copy();
+    this.sideBar = members.sideBar;
+    this.receiver = members.receiver;
+    this.layer = members.layer;
+    this.pushes = members.pushes.copy();
+    this.locks = members.locks.copy();
+    this.otherMembers = members.otherMembers == null ? [] : members.otherMembers.copy();
     this.layerInputs = {
       compoundReference: inputs.compoundReference,
       minimumMm: inputs.minimumMm,

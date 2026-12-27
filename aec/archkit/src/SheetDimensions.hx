@@ -5,6 +5,35 @@ import drawingkit.Sheet;
 import drawingkit.Sheet.MarkStyle;
 import drawingkit.Sheet.Viewport;
 
+typedef SheetDimensionBounds = {
+  left:Float,
+  bottom:Float,
+  right:Float,
+  top:Float,
+  east:Float,
+  south:Float,
+  eastRow:Float,
+  southRow:Float
+}
+
+typedef DimensionLineOptions = {
+  edge:Float,
+  row:Float,
+  overall:Bool,
+  ?local:Bool,
+  ?direction:Int,
+  ?crossings:Array<Float>,
+  ?first:Float
+}
+
+private typedef AxisSpan = {
+  final vertical:Bool;
+  final low:Float;
+  final high:Float;
+  final edge:Float;
+  final first:Float;
+}
+
 /** Project jambs and wall axes separately. All offsets and pen widths are paper mm. */
 class SheetDimensions {
   /** Rows start this far from the drawing unless something is in the way. */
@@ -19,14 +48,19 @@ class SheetDimensions {
     return row;
   }
 
-  public static function draw(view:Viewport, level:Storey, left:Float, bottom:Float, right:Float, top:Float,
-      east:Float, south:Float, eastRow:Float, southRow:Float, format:DimensionFormat):Void {
-    axis(view, format, level, false, left, right, view.py(south), southRow);
-    axis(view, format, level, true, bottom, top, view.px(east), eastRow);
+  public static function draw(view:Viewport, level:Storey, bounds:SheetDimensionBounds, format:DimensionFormat):Void {
+    axis(view, format, level,
+      {vertical: false, low: bounds.left, high: bounds.right, edge: view.py(bounds.south), first: bounds.southRow});
+    axis(view, format, level,
+      {vertical: true, low: bounds.bottom, high: bounds.top, edge: view.px(bounds.east), first: bounds.eastRow});
   }
 
-  static function axis(view:Viewport, format:DimensionFormat, level:Storey, vertical:Bool, low:Float, high:Float,
-      edge:Float, first:Float):Void {
+  static function axis(view:Viewport, format:DimensionFormat, level:Storey, span:AxisSpan):Void {
+    final vertical = span.vertical;
+    final low = span.low;
+    final high = span.high;
+    final edge = span.edge;
+    final first = span.first;
     if (high <= low) return;
     final jambs = [low, high];
     final axes = [low, high];
@@ -55,7 +89,14 @@ class SheetDimensions {
 
     var row = edge + first;
     function chain(points:Array<Float>, overall:Bool):Void {
-      dimension(view, format, vertical, points, edge, row, overall, false, 1, null, first);
+      dimension(view, format, vertical, points, {
+        edge: edge,
+        row: row,
+        overall: overall,
+        local: false,
+        direction: 1,
+        first: first
+      });
       row += 8;
     }
     if (jambs.length > 2) chain(jambs, false);
@@ -64,8 +105,14 @@ class SheetDimensions {
   }
 
   internal static function dimension(view:Viewport, format:DimensionFormat, vertical:Bool, points:Array<Float>,
-      edge:Float, row:Float,
-      overall:Bool, local:Bool = false, direction:Int = 1, ?crossings:Array<Float>, first:Float = near):Void {
+      options:DimensionLineOptions):Void {
+    final edge = options.edge;
+    final row = options.row;
+    final overall = options.overall;
+    final local = options.local ?? false;
+    final direction = options.direction ?? 1;
+    final crossings = options.crossings;
+    final first = options.first ?? near;
     function paper(mm:Float):Float return vertical ? view.py(mm) : view.px(mm);
     function line(a:Float, b:Float, c:Float, d:Float, pen:Float):Void {
       view.marks.push(vertical ? Line(b, a, d, c, Sheet.dark, pen) : Line(a, b, c, d, Sheet.dark, pen));

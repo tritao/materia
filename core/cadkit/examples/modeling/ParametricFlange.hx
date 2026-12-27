@@ -38,7 +38,11 @@ class ParametricFlange {
 
       final body = builder.cylinder(radius, thickness);
       final hole = builder.cylinder(holeRadius, thickness);
-      final holes = builder.polarPattern(hole, count, circleRadius, span, Vector(), Vector.Z(), Vector.X());
+      final holes = builder.polarPattern(hole, count, circleRadius, span, {
+        origin: Vector(),
+        direction: Vector.Z(),
+        radialDirection: Vector.X()
+      });
       final finish = builder.subtract(body, holes);
       builder.output(finish);
       return {

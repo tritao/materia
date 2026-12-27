@@ -11,6 +11,17 @@ import robotkit.skill.SkillResult;
 import robotkit.skill.SkillStatus;
 import spatialkit.Transform3;
 
+/** Optional motion and IK tolerance settings for `DumpAt`. */
+typedef DumpAtOptions = {
+  ?feedRate:Float,
+  ?maxAcceleration:Float,
+  ?maxJointStep:Float,
+  ?positionTolerance:Float,
+  ?orientationTolerance:Float,
+  ?ikMaxIterations:Int,
+  ?ikDamping:Float
+}
+
 /**
  * Moves the bucket to a target TCP `pose` (chain-base frame) and holds it
  * there -- a bounded joint move to a TCP IK target through a validated plan, the
@@ -24,7 +35,13 @@ import spatialkit.Transform3;
  * best-effort IK convergence.
  */
 class DumpAt implements Skill {
-  public final planRunner:ToolpathPlanRunner;
+  public final feedRate:Float;
+  public final maxAcceleration:Float;
+  public final maxJointStep:Float;
+  public final positionTolerance:Float;
+  public final orientationTolerance:Float;
+  public final ikMaxIterations:Int;
+  public final ikDamping:Float;
 
   final lifecycle:SkillLifecycle = SkillLifecycle();
   final seed:Array<Float>;
@@ -34,21 +51,21 @@ class DumpAt implements Skill {
       public final frameId:String,
       public final pose:Transform3,
       seed:Array<Float>,
-      public final feedRate:Float = 0.4,
-      public final maxAcceleration:Float = 0.6,
-      public final maxJointStep:Float = 3.0,
-      public final positionTolerance:Float = 2e-3,
-      public final orientationTolerance:Float = 5e-3,
-      public final ikMaxIterations:Int = 300,
-      public final ikDamping:Float = 0.03,
-      ?planRunner:ToolpathPlanRunner) {
+      public final planRunner:ToolpathPlanRunner,
+      ?options:DumpAtOptions) {
     if (manipulator == null || robot == null || frameId == null || frameId == ""
       || pose == null || seed == null) {
       throw "DumpAt requires a manipulator, robot, frame id, pose, and seed";
     }
     if (planRunner == null) throw "DumpAt needs a toolpath plan runner";
-    this.planRunner = planRunner;
     this.seed = seed.copy();
+    this.feedRate = options?.feedRate ?? 0.4;
+    this.maxAcceleration = options?.maxAcceleration ?? 0.6;
+    this.maxJointStep = options?.maxJointStep ?? 3.0;
+    this.positionTolerance = options?.positionTolerance ?? 2e-3;
+    this.orientationTolerance = options?.orientationTolerance ?? 5e-3;
+    this.ikMaxIterations = options?.ikMaxIterations ?? 300;
+    this.ikDamping = options?.ikDamping ?? 0.03;
   }
 
   public function start():Void {

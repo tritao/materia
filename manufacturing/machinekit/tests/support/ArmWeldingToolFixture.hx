@@ -74,9 +74,12 @@ class ArmWeldingToolFixture implements ArmTool {
         1, 0);
       final offset =
         (normal.x * cameraProjector.x + normal.y * cameraProjector.y + normal.z * cameraProjector.z) / 1000;
-      final calibration = sensorkit.LaserCalibration(1024, 256, 0.4, 0.02, 0.25,
-        sensorkit.LaserProfile.LaserPoint(normal.x, normal.y, normal.z), offset,
-        sensorkit.LaserProfile.LaserPoint(axis.x, axis.y, axis.z), 0.01);
+      final calibration = sensorkit.LaserCalibration(1024, 256, 0.4, 0.02, 0.25, {
+        normal: sensorkit.LaserProfile.LaserPoint(normal.x, normal.y, normal.z),
+        offsetMeters: offset,
+        axis: sensorkit.LaserProfile.LaserPoint(axis.x, axis.y, axis.z),
+        maxSurfaceStepMeters: 0.01
+      });
       result.addComponent("profiler", machinekit.robot.LaserLineProfiler(calibration));
       result.addComponent("projector", machinekit.robot.LaserLineProjector());
       result.addMemberConnector("torch", "profilerMount", materia.assembly.AssemblyFrames.compose(tcp, optical));

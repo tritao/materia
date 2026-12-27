@@ -1,17 +1,40 @@
 package robotkit.safety;
 
+/** Optional tuning parameters for load-aware safety policy reductions and margins. */
+typedef LoadSafetyOptions = {
+  ?payloadSpeedReduction:Float,
+  ?payloadAccelerationReduction:Float,
+  ?raisedForkSpeedReduction:Float,
+  ?raisedForkAccelerationReduction:Float,
+  ?unknownLoadSpeedScale:Float,
+  ?unknownLoadAccelerationScale:Float,
+  ?raisedForkThresholdMeters:Float,
+  ?reactionTimeSeconds:Float,
+  ?unknownPayloadMarginMeters:Float
+}
+
 /** Tunable soft-limit reductions used by load-aware safety policy. */
 class LoadSafetyConfiguration {
+  public final payloadSpeedReduction:Float;
+  public final payloadAccelerationReduction:Float;
+  public final raisedForkSpeedReduction:Float;
+  public final raisedForkAccelerationReduction:Float;
+  public final unknownLoadSpeedScale:Float;
+  public final unknownLoadAccelerationScale:Float;
+  public final raisedForkThresholdMeters:Float;
+  public final reactionTimeSeconds:Float;
+  public final unknownPayloadMarginMeters:Float;
 
-  public function new(public final payloadSpeedReduction:Float = 0.4,
-      public final payloadAccelerationReduction:Float = 0.5,
-      public final raisedForkSpeedReduction:Float = 0.5,
-      public final raisedForkAccelerationReduction:Float = 0.5,
-      public final unknownLoadSpeedScale:Float = 0.35,
-      public final unknownLoadAccelerationScale:Float = 0.35,
-      public final raisedForkThresholdMeters:Float = 0.4,
-      public final reactionTimeSeconds:Float = 0.25,
-      public final unknownPayloadMarginMeters:Float = 0.25) {
+  public function new(?options:LoadSafetyOptions) {
+    payloadSpeedReduction = options?.payloadSpeedReduction ?? 0.4;
+    payloadAccelerationReduction = options?.payloadAccelerationReduction ?? 0.5;
+    raisedForkSpeedReduction = options?.raisedForkSpeedReduction ?? 0.5;
+    raisedForkAccelerationReduction = options?.raisedForkAccelerationReduction ?? 0.5;
+    unknownLoadSpeedScale = options?.unknownLoadSpeedScale ?? 0.35;
+    unknownLoadAccelerationScale = options?.unknownLoadAccelerationScale ?? 0.35;
+    raisedForkThresholdMeters = options?.raisedForkThresholdMeters ?? 0.4;
+    reactionTimeSeconds = options?.reactionTimeSeconds ?? 0.25;
+    unknownPayloadMarginMeters = options?.unknownPayloadMarginMeters ?? 0.25;
     for (reduction in [
       payloadSpeedReduction,
       payloadAccelerationReduction,

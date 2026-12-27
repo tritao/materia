@@ -21,7 +21,7 @@ class ToolingPanel extends MachineComponent {
     PanelCodec.encode(PanelJoints.blank("panel", 100, 100, PanelJoints.stock())))];
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.tooling.panel", parameters(), v -> ToolingPanel(v), false,
-      true)
+      {materialInDesignation: true})
       .numbered(v -> 'TOOL-PANEL-${PanelCodec.decode(v.token("plan")).id.toUpperCase()}'
       + (v.token("material") == "birch plywood"
       ? "" : "-" + materialkit.MaterialLibrary.fromSpec(v.token("material")).toUpperCase()))

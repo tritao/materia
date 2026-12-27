@@ -6,32 +6,36 @@ import toolpathkit.router.RouterCutResult;
 
 /** Qualified-input seam for SR4/SR8; all numeric cutting inputs remain assumptions. */
 class SheetRouterCutting {
-  public static function bit():RouterBit return RouterBit(1,
-    0.006,
-    0.025,
-    0.060,
-    0.120,
-    2,
-    "compression",
-    "ER32-6",
-    "ISO30",
-    0.050,
-    0.060);
+  public static function bit():RouterBit return RouterBit({
+    number: 1,
+    diameter: 0.006,
+    cuttingLength: 0.025,
+    stickOut: 0.060,
+    gaugeLength: 0.120,
+    flutes: 2,
+    helix: "compression",
+    collet: "ER32-6",
+    holder: "ISO30",
+    holderDiameter: 0.050,
+    holderLength: 0.060
+  });
   public static function cut(material:String, depthMm:Float, widthMm:Float, ?feedChipMm:Float):RouterCutResult {
     final data = MaterialLibrary.require(material).routerCutting;
     if (data == null) throw "No router cutting data: " + material;
     final row = data.chipLoads[0];
-    final result = RouterCut.evaluate(material + " profile",
-      bit(),
-      18000,
-      feedChipMm ?? row.nominalChipMm,
-      row.minChipMm,
-      row.maxChipMm,
-      data.specificEnergyJPerMm3,
-      depthMm,
-      widthMm,
-      20,
-      24000);
+    final result = RouterCut.evaluate({
+      operation: material + " profile",
+      bit: bit(),
+      rpm: 18000,
+      chipMm: feedChipMm ?? row.nominalChipMm,
+      minChipMm: row.minChipMm,
+      maxChipMm: row.maxChipMm,
+      energyJPerMm3: data.specificEnergyJPerMm3,
+      depthMm: depthMm,
+      widthMm: widthMm,
+      maxFeedMPerMinute: 20,
+      maxRpm: 24000
+    });
     // Assumed 6 kW constant-torque spindle below 24 krpm: 2.387 Nm.
     final torque = 6000 / (24000 * 2 * Math.PI / 60);
     if (result.forceEnvelopeN

@@ -468,9 +468,7 @@ class MotorMount extends MachineComponent {
       [for (b in spec.motorBolts) {x: b.x, y: b.y}],
       spec.thread,
       depth,
-      Math.max(depth, spec.flange),
-      false,
-      material));
+      Math.max(depth, spec.flange), {material: material}));
     final seat = spec.boltSeatY;
     if (seat != null && spec.baseHoles.length > 0) {
       final hole = spec.baseHoles[0];
@@ -486,8 +484,7 @@ class MotorMount extends MachineComponent {
         [for (h in spec.baseHoles) {x: h.x, y: -h.z}],
         hole.diameter,
         seat + footSpacer,
-        bolt.name,
-        recess
+        {size: bolt.name, recess: recess}
       ));
     }
     return faces;
@@ -521,7 +518,7 @@ class MotorMount extends MachineComponent {
       z: 0
     },
       {x: 1, y: 0, z: 0}), holes, SupportedScrewDrive.DOWEL_DIAMETER,
-      (model == "M60D-BK12-C" && footSpacer > 0 ? 6 : seat) + footSpacer, false, true)];
+      (model == "M60D-BK12-C" && footSpacer > 0 ? 6 : seat) + footSpacer, {drawn: true})];
   }
 
   override public function carriesJournal():Bool return true;
@@ -635,7 +632,8 @@ class MotorMount extends MachineComponent {
         footSpacer = v.number("footSpacer")
       };
       return mount;
-    }, true, false, ["geometry", "footSpacer"], false).procured(_ -> Buy(null, null, null)));
+    }, true,
+      {bomExcludedInputs: ["geometry", "footSpacer"], materialEditable: false}).procured(_ -> Buy(null, null, null)));
   }
 
   override public function componentType():Null<ComponentType> return recipeType();

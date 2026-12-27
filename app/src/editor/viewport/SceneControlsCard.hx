@@ -397,7 +397,12 @@ private struct SceneCardLayer implements View {
         owner.cardHeight);
       final accent = tokens.accent;
       final hint = StyledBox(LayoutAxis.fixed(owner.cardWidth), LayoutAxis.fixed(owner.cardHeight),
-        Color.rgba(accent.red, accent.green, accent.blue, 0.28), radius, landing.x, landing.y, 4, false);
+        Color.rgba(accent.red, accent.green, accent.blue, 0.28), radius, {
+          x: landing.x,
+          y: landing.y,
+          zIndex: 4,
+          hitTest: false
+        });
       layer.add(context.buildKeyed(Key("snap"), hint));
     }
     owner.layerNode = layer;

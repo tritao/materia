@@ -123,30 +123,29 @@ class RobotRecording implements RobotRecordingSink {
   }
 
   public static function copyRobotSnapshot(value:RobotSnapshot):RobotSnapshot return RobotSnapshot(value.id,
-    value.sourceSequence,
-    value.sourceTimestampNs,
-    value.positions.toArray(),
-    value.velocities.toArray(),
-    value.efforts.toArray(),
-    value.mode,
-    value.faultCode,
-    value.receivedTimestampNs,
-    value.sensors.toArray(),
-    value.sourceClockId,
-    value.receivedClockId,
-    value.safety,
-    value.trajectoryQueueDepth,
-    value.trajectoryActive,
-    value.trajectoryTimeNs,
-    value.trajectoryDurationNs,
-    value.trajectoryTag,
-    value.trajectoryTagTimeNs,
-    value.sessionState,
-    value.activePlanId,
-    value.committedUntilNs,
-    value.queueEndTimeNs,
-    value.setpointPositions.toArray(),
-    value.streamSequences);
+    value.sourceSequence, value.sourceTimestampNs, {
+      positions: value.positions.toArray(),
+      velocities: value.velocities.toArray(),
+      efforts: value.efforts.toArray(),
+      setpointPositions: value.setpointPositions.toArray()
+    }, value.mode, value.faultCode, {
+      receivedTimestampNs: value.receivedTimestampNs,
+      sensors: value.sensors.toArray(),
+      sourceClockId: value.sourceClockId,
+      receivedClockId: value.receivedClockId,
+      safety: value.safety,
+      trajectoryQueueDepth: value.trajectoryQueueDepth,
+      trajectoryActive: value.trajectoryActive,
+      trajectoryTimeNs: value.trajectoryTimeNs,
+      trajectoryDurationNs: value.trajectoryDurationNs,
+      trajectoryTag: value.trajectoryTag,
+      trajectoryTagTimeNs: value.trajectoryTagTimeNs,
+      sessionState: value.sessionState,
+      activePlanId: value.activePlanId,
+      committedUntilNs: value.committedUntilNs,
+      queueEndTimeNs: value.queueEndTimeNs,
+      streamSequences: value.streamSequences
+    });
 
   function pushWorldEvent(event:RobotWorldEvent, robotId:RobotId):Void {
     events.push(RobotRecordingEvent.WorldEvent(event));
@@ -172,7 +171,11 @@ class RobotRecording implements RobotRecordingSink {
       case _:
         // Event-specific fields remain zero when the source contract has none.
     }
-    entries.push(RobotRecordingEntry(nextOrdinal, robotId, event, sequence, timestamp, clock));
+    entries.push(RobotRecordingEntry(nextOrdinal, robotId, event, {
+      sourceSequence: sequence,
+      sourceTimestampNs: timestamp,
+      sourceClockId: clock
+    }));
     nextOrdinal = Int64.add(nextOrdinal, Int64.ofInt(1));
   }
 

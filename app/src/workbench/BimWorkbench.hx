@@ -23,17 +23,18 @@ class BimWorkbench {
           commands.register(Command("plan.leave-tool", "Leave the plan tool", host.leavePlanTool,
             Shortcut(UiKey.Escape), host.canLeavePlanTool), ReferenceEditorApp.PLAN_SCOPE);
         }
-      }, [], null, [DockPanelDescriptor("bim", "BIM", false, true, IconName.Building)],
-        (_workspace, contents, host) -> {
-      if (host is ReferenceEditorApp) {
-        contents.push(DockPanelContent.observingWithWidth("bim", (context, _width) -> {
-          final sections = host.activeDomain()?.projectSections(host.session, host.showDrawingPanel);
-          if (sections != null) {
-            return ProjectBrowserPanel.build(host.session.label(), sections, context.theme.tokens);
+      }, {panels: [DockPanelDescriptor("bim", "BIM", false, true, IconName.Building)],
+        registerPanels: (_workspace, contents, host) -> {
+          if (host is ReferenceEditorApp) {
+            contents.push(DockPanelContent.observingWithWidth("bim", (context, _width) -> {
+              final sections = host.activeDomain()?.projectSections(host.session, host.showDrawingPanel);
+              if (sections != null) {
+                return ProjectBrowserPanel.build(host.session.label(), sections, context.theme.tokens);
+              }
+              return Text("Open or create an .hxon building on the Start page to inspect its BIM hierarchy.");
+            }));
           }
-          return Text("Open or create an .hxon building on the Start page to inspect its BIM hierarchy.");
-        }));
-      }
+        }
     });
   }
 }

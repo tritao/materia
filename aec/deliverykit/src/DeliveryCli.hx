@@ -246,7 +246,11 @@ class DeliveryCli {
       ? try SupplyCatalog.load(try readText(positional[0]), path -> readText(path), positional[0]) : null;
     final buildingPath = positional.length == 2 ? positional[1] : positional[0];
     final plan = try loadHouse(buildingPath);
-    final cfg = WallLiningConfig(LayerLabourRates(install, tape, paint), null, null, null, null, waste, vat);
+    final cfg = WallLiningConfig({
+      rates: LayerLabourRates(install, tape, paint),
+      cutWastePercent: waste,
+      labourVatPercent: vat
+    });
     final budget = try WallLiningBudget.compute(plan, cfg, catalog, date);
     print(asCsv ? budget.csv() : budget.summary());
     return Ok();
@@ -311,7 +315,7 @@ class DeliveryCli {
     if (positional.length != 1)
       return Err("Usage: --site-budget site.hxon [--csv|--summary] [self|hired]");
     final doc = try SiteDocument.load(positional[0]);
-    final budget = try SiteBudget.compute(doc, option:);
+    final budget = try SiteBudget.compute(doc, {option: option});
     print(asCsv ? budget.csv() : budget.summary());
     return Ok();
   }

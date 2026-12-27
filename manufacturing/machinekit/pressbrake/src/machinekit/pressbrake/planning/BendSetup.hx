@@ -11,20 +11,34 @@ import machinekit.pressbrake.ToolRow;
 import machinekit.pressbrake.ToolStation;
 import materialkit.sheetmetal.SheetDiagnosis;
 
+/** Single-bend setup specification against one installed press station. */
+typedef BendSetupRequest = {
+  sheet:Sheet,
+  state:SheetState,
+  bend:Int,
+  station:ToolStation,
+  orientation:BendOrientation,
+  gaugeEdge:GaugeEdge,
+  process:BendProcess,
+  ?lot:String,
+  ?samples:Int
+}
+
 /** Single-bend manufacturing checks share the evaluated geometry used by sequence search. */
 class BendSetup {
   public function new(public final press:PressGeometry) {}
 
   /** Plan against one installed station. The sequence collision query consumes the resulting stroke poses. */
-  public function plan(sheet:Sheet,
-      state:SheetState,
-      bend:Int,
-      station:ToolStation,
-      orientation:BendOrientation,
-      gaugeEdge:GaugeEdge,
-      process:BendProcess,
-      ?lot:String,
-      samples:Int = 36):BendSetupResult {
+  public function plan(request:BendSetupRequest):BendSetupResult {
+    final sheet = request.sheet;
+    final state = request.state;
+    final bend = request.bend;
+    final station = request.station;
+    final orientation = request.orientation;
+    final gaugeEdge = request.gaugeEdge;
+    final process = request.process;
+    final lot = request.lot;
+    final samples = request.samples ?? 36;
     if (samples < 1 || samples > 3600) {
       throw SheetDiagnosis("press.stroke-samples",
         "Stroke sampling needs between 1 and 3600 intervals");
@@ -116,15 +130,17 @@ class BendSetup {
         }
       }
     }
-    return BendSetupResult(bend,
-      station.id,
-      orientation,
-      gaugeEdge,
-      registration,
-      prediction,
-      finalTravel,
-      PressEnvelope(bounds.minX, bounds.minY, bounds.minZ, bounds.maxX, bounds.maxY, bounds.maxZ),
-      stroke);
+    return BendSetupResult({
+      bend: bend,
+      station: station.id,
+      orientation: orientation,
+      gaugeEdge: gaugeEdge,
+      registration: registration,
+      process: prediction,
+      ramTravel: finalTravel,
+      sampledSwing: PressEnvelope(bounds.minX, bounds.minY, bounds.minZ, bounds.maxX, bounds.maxY, bounds.maxZ),
+      stroke: stroke
+    });
   }
   static function covered(row:ToolRow, offset:Float, low:Float, high:Float):Bool {
     var cursor = low;

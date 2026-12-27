@@ -16,6 +16,29 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materialkit.ValueBasis;
 
+/** Parameters describing how an HMI part mounts to a panel. */
+typedef HmiMountSpec = {
+  cutout:Footprint,
+  keepOut:Footprint,
+  holes:Array<{x:Float, y:Float, diameter:Float}>,
+  above:Float,
+  behind:Float,
+  body:Footprint,
+  ?maxPanelThickness:Float,
+  ?bosses:Array<PanelBoss>
+}
+
+/** Geometry of a rounded-corner block centred on `(x, y)` and extruded from `z0` to `z1`. */
+typedef RoundedBlockSpec = {
+  w:Float,
+  h:Float,
+  radius:Float,
+  z0:Float,
+  z1:Float,
+  ?x:Float,
+  ?y:Float
+}
+
 /**
  * A bought operator control for a panel. Unlike an assumed catalogue part its numbers may be a maker's drawing or a
  * measurement; the recipe's `basis` input says which, and travels in its designation and BOM line. Parts
@@ -114,12 +137,11 @@ class HmiPart extends MachineComponent {
       y:Float,
       z0:Float):cadkit.parametric.Feature return b.boxBetween(x - w / 2, x + w / 2, y - h / 2, y + h / 2, z0, z0 + d);
 
-  /** A rounded-corner block `w` x `h`, centred on (x, y), from z0 to z1. */
-  public static function roundedBlock(b:cadkit.parametric.recording.DocumentBuilder, w:Float, h:Float, radius:Float,
-      z0:Float, z1:Float, x:Float = 0,
-      y:Float = 0):cadkit.parametric.Feature
-    return b.extrude(b.roundedRectangle(w, h, radius,
-      cadkit.modeling.Plane(Vector(x, y, z0), Vector.X(), Vector.Z())), z1 - z0);
+  /** A rounded-corner block `spec.w` x `spec.h`, centred on (`spec.x`, `spec.y`), from `spec.z0` to `spec.z1`. */
+  public static function roundedBlock(b:cadkit.parametric.recording.DocumentBuilder,
+      spec:RoundedBlockSpec):cadkit.parametric.Feature
+    return b.extrude(b.roundedRectangle(spec.w, spec.h, spec.radius,
+      cadkit.modeling.Plane(Vector(spec.x ?? 0, spec.y ?? 0, spec.z0), Vector.X(), Vector.Z())), spec.z1 - spec.z0);
 
   /** A device with bodies records them fused, one labelled step each. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
@@ -157,14 +179,10 @@ class HmiPart extends MachineComponent {
       final name = i == 0 ? designation : machinekit.component.PartNumbers.geometry("HMI", spec.id, definingKey);
       assembly.addComponent(spec.id,
         DeviceBody(name,
-        spec.label,
-        spec.material,
         spec,
         this,
         i == 0,
-        n("massGrams") / 1000.0 * volumes[i] / total,
-        centres[i],
-        spec.ports));
+        {massKg: n("massGrams") / 1000.0 * volumes[i] / total, centreOfMass: centres[i]}));
     }
     for (joint in joints()) {
       assembly.addMemberConnector(joint.parent, joint.id + "-fixed", AssemblyFrames.identity());
@@ -175,9 +193,7 @@ class HmiPart extends MachineComponent {
         joint.id + "-fixed",
         joint.child,
         joint.id + "-turning",
-        AssemblyVector(0, 0, 1),
-        joint.defaultValue,
-        joint.limits);
+        {axis: AssemblyVector(0, 0, 1), value: joint.defaultValue, limits: joint.limits});
     }
     return assembly;
   }
@@ -194,20 +210,15 @@ class HmiPart extends MachineComponent {
   };
 
   /** States how the part is fixed to a panel (see PanelMountFacet), from the part's own numbers. */
-  function mount(cutout:Footprint,
-      keepOut:Footprint,
-      holes:Array<{x:Float, y:Float, diameter:Float}>,
-      above:Float,
-      behind:Float,
-      body:Footprint,
-      maxPanelThickness:Float = 1e9,
-      ?bosses:Array<PanelBoss>):Void addFacet(PanelMountFacet(cutout,
-    keepOut,
-    holes,
-    above,
-    behind,
-    body,
-    maxPanelThickness,
-    dataSource(),
-    bosses));
+  function mount(spec:HmiMountSpec):Void addFacet(PanelMountFacet({
+    cutout: spec.cutout,
+    keepOut: spec.keepOut,
+    holes: spec.holes,
+    above: spec.above,
+    behind: spec.behind,
+    body: spec.body,
+    maxPanelThickness: spec.maxPanelThickness ?? 1e9,
+    source: dataSource(),
+    bosses: spec.bosses
+  }));
 }

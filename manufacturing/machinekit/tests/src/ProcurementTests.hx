@@ -291,7 +291,12 @@ class ProcurementTests {
     }
     final converter = machinekit.power.IsolatedDcConverter(48, 24, 10, 2).bom;
     final charger = machinekit.power.BatteryCharger(48, 3000, 300).bom;
-    final inverter = machinekit.power.Inverter(48, 230, 3000, 300, 200, 100, 5).bom;
+    final inverter = machinekit.power.Inverter(48, 230, 3000, {
+      length: 300,
+      width: 200,
+      height: 100,
+      massKg: 5
+    }).bom;
     for (item in [converter, charger, inverter]) {
       if (item.procurement == null
         || ProcurementCodec.document(item.procurement).kind != "Buy" || item.requirements == null
@@ -540,7 +545,8 @@ class ProcurementTests {
         throw "Press-brake tools and clamps must remain in the engineering BOM only";
       }
     }
-    final driverBody = machinekit.screwdriving.ScrewdriverHousing("driver", 120, 25, true, 20, 62.8).bom;
+    final driverBody = machinekit.screwdriving.ScrewdriverHousing("driver", 120, 25,
+      {powered: true, maxTorque: 20, maxSpeed: 62.8}).bom;
     if (driverBody.procurement == null || driverBody.maturity != "Assumed" || driverBody.requirements == null
       || [for (term in driverBody.requirements) if (term.name == "maxTorque" && term.min == "20") term].length != 1) {
       throw "The screwdriver body must carry its required torque";

@@ -3,9 +3,28 @@ package processkit.screwdriving.feeding;
 import processkit.screwdriving.feeding.ScrewFeederDevice.ScrewFeederReading;
 import std.Int64;
 
+/** Commissioned buffering, transport timing, clock and physical nest hooks for `ScrewFeederModel`. */
+typedef ScrewFeederModelSpec = {
+  inventory:Array<String>,
+  capacity:Int,
+  trackDelay:Float,
+  deliveryDelay:Float,
+  deliveryTimeout:Float,
+  clockId:String,
+  occupied:() -> Bool,
+  deposit:(String) -> Void
+};
+
 /** Buffered bulk transport and metered delivery; pickup and nest occupancy are measured by the host. */
 class ScrewFeederModel implements ScrewFeederDevice {
   final initial:Array<String>;
+  final capacity:Int;
+  final trackDelay:Float;
+  final deliveryDelay:Float;
+  final deliveryTimeout:Float;
+  final clockId:String;
+  final occupied:() -> Bool;
+  final deposit:(String) -> Void;
   final stock:Array<String> = [];
   final buffer:Array<String> = [];
   final identities:Map<String, Bool> = [];
@@ -20,23 +39,23 @@ class ScrewFeederModel implements ScrewFeederDevice {
   var latest:Null<ScrewFeederReading> = null;
   public private(set) var delivered:Null<String> = null;
   public private(set) var deliveries:Int = 0;
-  public function new(inventory:Array<String>,
-      final capacity:Int,
-      final trackDelay:Float,
-      final deliveryDelay:Float,
-      final deliveryTimeout:Float,
-      final clockId:String,
-      final occupied:() -> Bool,
-      final deposit:(String) -> Void) {
-    if (capacity < 1 || capacity > 256 || !Math.isFinite(trackDelay)
-      || trackDelay <= 0 || !Math.isFinite(deliveryDelay) || deliveryDelay <= 0 || !Math.isFinite(deliveryTimeout)
-      || deliveryTimeout <= deliveryDelay || clockId == null || clockId == "" || occupied == null || deposit
-      == null) {
+  public function new(spec:ScrewFeederModelSpec) {
+    if (spec == null || spec.capacity < 1 || spec.capacity > 256 || !Math.isFinite(spec.trackDelay)
+      || spec.trackDelay <= 0 || !Math.isFinite(spec.deliveryDelay) || spec.deliveryDelay <= 0
+      || !Math.isFinite(spec.deliveryTimeout) || spec.deliveryTimeout <= spec.deliveryDelay
+      || spec.clockId == null || spec.clockId == "" || spec.occupied == null || spec.deposit == null) {
       throw "Screw feeder model needs explicit buffering, transport timing, source clock and physical nest callbacks";
     }
-    if (inventory == null) throw "Screw feeder initial inventory is missing";
-    initial = inventory.copy();
-    if (inventory.length > 0) refill(inventory);
+    if (spec.inventory == null) throw "Screw feeder initial inventory is missing";
+    capacity = spec.capacity;
+    trackDelay = spec.trackDelay;
+    deliveryDelay = spec.deliveryDelay;
+    deliveryTimeout = spec.deliveryTimeout;
+    clockId = spec.clockId;
+    occupied = spec.occupied;
+    deposit = spec.deposit;
+    initial = spec.inventory.copy();
+    if (spec.inventory.length > 0) refill(spec.inventory);
   }
   /** Restore the authored inventory with the physical session's reset poses; never replay a request. */
   public function reset():Void {

@@ -8,8 +8,23 @@ import robotkit.model.RobotModel;
 import spatialkit.Pose2;
 import std.Int64;
 
+/** Optional frames, fusion weight, noise, freshness, and mount settings for WheelImuLocalization. */
+typedef WheelImuOptions = {
+  ?referenceFrame:String,
+  ?bodyFrame:String,
+  ?fusionWeight:Float,
+  ?imuYawVariance:Float,
+  ?maximumAgeNs:Float,
+  ?sensorFrameId:String,
+  ?mountRotation:Array<Float>
+}
+
 /** Wheel displacement with heading increments corrected by the IMU gyro z rate. */
 class WheelImuLocalization implements Localization {
+  public final referenceFrame:String;
+  public final bodyFrame:String;
+  public final fusionWeight:Float;
+  public final imuYawVariance:Float;
   public final sensorFrameId:Null<String>;
   public final maximumAgeNs:Int64;
 
@@ -22,16 +37,17 @@ class WheelImuLocalization implements Localization {
   var varianceYaw:Float = 0.0;
   var currentState:Null<LocalizationState> = null;
 
-  /** `mountRotation` is the sensor's xyzw orientation in the body frame. */
+  /** `options.mountRotation` is the sensor's xyzw orientation in the body frame. */
   public function new(public final base:MobileBase,
       public final imuSensorId:String,
-      public final referenceFrame:String = "odom",
-      public final bodyFrame:String = "base",
-      public final fusionWeight:Float = 0.5,
-      public final imuYawVariance:Float = 0.01,
-      maximumAgeNs:Float = 200000000.0,
-      ?sensorFrameId:String,
-      ?mountRotation:Array<Float>) {
+      ?options:WheelImuOptions) {
+    final referenceFrame = options?.referenceFrame ?? "odom";
+    final bodyFrame = options?.bodyFrame ?? "base";
+    final fusionWeight = options?.fusionWeight ?? 0.5;
+    final imuYawVariance = options?.imuYawVariance ?? 0.01;
+    final maximumAgeNs = options?.maximumAgeNs ?? 200000000.0;
+    final sensorFrameId = options?.sensorFrameId;
+    final mountRotation = options?.mountRotation;
     if (base == null
       || imuSensorId == null || imuSensorId == "" || referenceFrame == null || referenceFrame == ""
       || bodyFrame == null || bodyFrame == "" || referenceFrame == bodyFrame || !Math.isFinite(fusionWeight)
@@ -50,6 +66,10 @@ class WheelImuLocalization implements Localization {
       norm += component * component;
     }
     if (norm < 1e-12) throw "IMU mount rotation must be nonzero";
+    this.referenceFrame = referenceFrame;
+    this.bodyFrame = bodyFrame;
+    this.fusionWeight = fusionWeight;
+    this.imuYawVariance = imuYawVariance;
     this.sensorFrameId = sensorFrameId;
     this.maximumAgeNs = Int64.fromFloat(maximumAgeNs);
     this.odometry = configuredOdometry;
@@ -61,11 +81,7 @@ class WheelImuLocalization implements Localization {
       model:RobotModel,
       imuSensorId:String,
       bodyLinkId:String,
-      referenceFrame:String = "odom",
-      bodyFrame:String = "base",
-      fusionWeight:Float = 0.5,
-      imuYawVariance:Float = 0.01,
-      maximumAgeNs:Float = 200000000.0):WheelImuLocalization {
+      ?options:WheelImuOptions):WheelImuLocalization {
     if (model == null || imuSensorId == null
       || imuSensorId == "") {
       throw "Model-driven IMU localization requires a robot model and sensor ID";
@@ -85,13 +101,15 @@ class WheelImuLocalization implements Localization {
     }
     return WheelImuLocalization(base,
       imuSensorId,
-      referenceFrame,
-      bodyFrame,
-      fusionWeight,
-      imuYawVariance,
-      maximumAgeNs,
-      frameId,
-      sensor.frame?.rotation);
+      {
+        referenceFrame: options?.referenceFrame,
+        bodyFrame: options?.bodyFrame,
+        fusionWeight: options?.fusionWeight,
+        imuYawVariance: options?.imuYawVariance,
+        maximumAgeNs: options?.maximumAgeNs,
+        sensorFrameId: frameId,
+        mountRotation: sensor.frame?.rotation
+      });
   }
 
   public function update(snapshot:RobotSnapshot):LocalizationState {
@@ -118,16 +136,13 @@ class WheelImuLocalization implements Localization {
       previousTimestamp = snapshot.sourceTimestampNs;
       previousClock = snapshot.sourceClockId;
     } else if (advancing) previousTimestamp = snapshot.sourceTimestampNs;
-    currentState = LocalizationState(snapshot.sourceSequence,
-      pose,
-      referenceFrame,
-      bodyFrame,
-      PoseCovariance2(variancePosition, 0.0, 0.0, variancePosition, 0.0, varianceYaw),
-      LocalizationQuality.Degraded,
-      snapshot.sourceTimestampNs,
-      snapshot.receivedTimestampNs,
-      snapshot.sourceClockId,
-      snapshot.receivedClockId);
+    currentState = LocalizationState(snapshot.sourceSequence, pose, referenceFrame, bodyFrame,
+      PoseCovariance2(variancePosition, 0.0, 0.0, variancePosition, 0.0, varianceYaw), LocalizationQuality.Degraded, {
+        sourceTimestampNs: snapshot.sourceTimestampNs,
+        receivedTimestampNs: snapshot.receivedTimestampNs,
+        sourceClockId: snapshot.sourceClockId,
+        receivedClockId: snapshot.receivedClockId
+      });
     return currentState;
   }
 

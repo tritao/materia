@@ -22,7 +22,12 @@ class Manipulator extends KinematicGroup {
       ?compiled:KinematicModel,
       ?swivel:ArmSwivel,
       ?profile:robotkit.profile.RobotProfile) {
-    super(robot, baseLink, flangeFrame, null, flangeTTcp, swivel, null, 0.3, compiled, profile);
+    super(robot, baseLink, flangeFrame, null, flangeTTcp, {
+      swivel: swivel,
+      externalWeight: 0.3,
+      compiled: compiled,
+      profile: profile
+    });
   }
 
   /** The same arm carrying a different tool; shares the compiled model. */

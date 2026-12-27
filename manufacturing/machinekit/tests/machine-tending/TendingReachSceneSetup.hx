@@ -158,12 +158,12 @@ class TendingReachSceneSetup {
       for (i in 0...(stockHull.length / 3).toInt()) Vec3(stockHull[3 * i],
         stockHull[3 * i + 1],
         stockHull[3 * i + 2])
-    ], Vec3(0, 0, 1),
-      gripper.minimumPartWidth(),
-      gripper.expectedPartWidth,
-      gripper.maximumPartWidth(),
-      gripper.fingerLength,
-      Vec3(1, 0, 0));
+    ], Vec3(0, 0, 1), {
+      minimumWidthMm: gripper.minimumPartWidth(),
+      nominalWidthMm: gripper.expectedPartWidth,
+      maximumWidthMm: gripper.maximumPartWidth(),
+      fingerLengthMm: gripper.fingerLength
+    }, Vec3(1, 0, 0));
     final graspLocal:AssemblyFrame = AssemblyFrame(grasp.contact.x, grasp.contact.y, grasp.contact.z,
       grasp.toolRotation.x, grasp.toolRotation.y, grasp.toolRotation.z, grasp.toolRotation.w);
     final graspWorld = AssemblyFrames.compose(blank, graspLocal);
@@ -521,8 +521,6 @@ class TendingReachSceneSetup {
     final clearance = TendingReachCollision.reachClearances(arm,
       TendingReachCollision.mechanismObservations(converted, toolMembers),
       source.ready(),
-      [],
-      false,
       converted.jointInterfaces)[0];
     TendingReachGeometry.memory("self collision world");
     final toolStandOff = toolLength + source.baseFlange.flangeDiameter + toolDepth

@@ -52,7 +52,8 @@ class ServiceFrameBlueprint {
       HostInputSpec("wallDepth", "quantity:length", false,
         "Available structural chase or wall thickness hosting the prefabricated frame")
     ];
-    return ComponentDescriptor(ID, LABEL, VERSION, Assembly, inputs, hostInputs, build, describe);
+    return ComponentDescriptor({id: ID, label: LABEL, version: VERSION, sourceKind: Assembly}, inputs, hostInputs,
+      build, describe);
   }
 
   public static function host(wallDepth:Float):Map<String, Value>

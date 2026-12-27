@@ -4,6 +4,13 @@ import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchNumbers;
 import cadkit.sketch.SolvedSketch;
 
+/** Optional grid step, excluded entity/point IDs, and enable toggle for `SketchInference.snap`. */
+typedef SketchSnapOptions = {
+  ?gridStep:Float,
+  ?exclude:Array<String>,
+  ?enabled:Bool
+}
+
 /**
   Snapping while drawing, in sketch coordinates and pixels. Candidates, best first: an
   existing point, a line's midpoint, a curve, alignment with another point's x or y, the grid. Ctrl (or switching
@@ -16,8 +23,10 @@ class SketchInference {
   public static inline final ALIGN_PIXELS:Float = 5.0;
 
   public static function snap(sketch:ConstrainedSketch, solved:Null<SolvedSketch>, picker:Null<SketchPicker>, x:Float,
-      y:Float, pixel:Float,
-      gridStep:Float = 0, exclude:Array<String> = null, enabled:Bool = true):SketchSnap {
+      y:Float, pixel:Float, ?options:SketchSnapOptions):SketchSnap {
+    final enabled = options?.enabled ?? true;
+    final gridStep = options?.gridStep ?? 0.0;
+    final exclude = options?.exclude;
     if (!enabled)
       return SketchSnap("free", x, y);
     final skip = exclude ?? [];

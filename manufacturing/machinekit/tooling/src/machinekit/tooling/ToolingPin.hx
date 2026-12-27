@@ -23,10 +23,8 @@ class ToolingPin extends MachineComponent {
     return recipe.get(() -> ComponentType("machinekit.tooling.plain-pin",
       parameters(),
       v -> ToolingPin(v),
-      false,
-      false,
-      null,
-      false).numbered(v -> 'TOOL-PIN-${Dimension.format(v.number("diameter"))}x${Dimension.format(v.number("length"))}'
+      false, {materialEditable: false})
+      .numbered(v -> 'TOOL-PIN-${Dimension.format(v.number("diameter"))}x${Dimension.format(v.number("length"))}'
       + (v.number("headDiameter") == 0
       ? "" : '-H${Dimension.format(v.number("headDiameter"))}x${Dimension.format(v.number("headLength"))}'))
       .procured(_ -> Buy(null, null, null)));

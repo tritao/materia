@@ -133,7 +133,8 @@ class LinearStageBlueprint {
       case Ok(specs): specs;
       case Err(error): throw Exception('Invalid LinearStageParams: $error');
     };
-    return ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
+    return ComponentDescriptor({id: ID, label: LABEL, version: ver, sourceKind: Code}, inputs, [],
+      (resolved, host) -> build(ver, resolved, host),
       (resolved, host) -> describe(resolved, host));
   }
 
@@ -306,14 +307,17 @@ class LinearStageBlueprint {
     final baseBoltSpanX = Length.mm(Math.max(40.0, innerSpan * 0.8));
     final baseBoltSpanY = Length.mm(Math.max(24.0, railW - 18.0));
     final baseBoltedFace = BoltedFaceFacet.clamped("base_mount", baseMountPose,
-      BoltedFaceFacet.rectangularHoles(baseBoltSpanX, baseBoltSpanY), row.holeClearance, Length.mm(12.0),
-      row.boltSize, null, true, true, null, "base_mount");
+      BoltedFaceFacet.rectangularHoles(baseBoltSpanX, baseBoltSpanY), row.holeClearance, Length.mm(12.0), {
+        size: row.boltSize,
+        washer: true,
+        portName: "base_mount"
+      });
 
     final carBoltSpanX = Length.mm(carLen * 0.65);
     final carBoltSpanY = Length.mm(railW * 0.65);
     final carriageBoltedFace = BoltedFaceFacet.tapped("carriage", carriagePose,
       BoltedFaceFacet.rectangularHoles(carBoltSpanX, carBoltSpanY), row.boltSize, Length.mm(10.0),
-      row.carriageHeight, false, Aluminium, false, "carriage");
+      row.carriageHeight, {material: Aluminium, portName: "carriage"});
 
     final facets:Array<BlueprintFacet> = [
       motorFacet.toFacet(),

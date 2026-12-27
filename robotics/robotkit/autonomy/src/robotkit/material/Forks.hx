@@ -68,14 +68,14 @@ class Forks {
     final snapshot = robot.snapshot();
     final tiltIdx = tiltIndex;
     final spreadIdx = spreadIndex;
-    return ForkState(robot.id(),
-      readAxis(snapshot, config.lift, liftIndex),
+    return ForkState(robot.id(), readAxis(snapshot, config.lift, liftIndex),
       config.tilt == null || tiltIdx == null ? null : readAxis(snapshot, config.tilt, tiltIdx),
-      config.spread == null || spreadIdx == null ? null : readAxis(snapshot, config.spread, spreadIdx),
-      snapshot.sourceTimestampNs,
-      snapshot.receivedTimestampNs,
-      snapshot.sourceClockId,
-      snapshot.receivedClockId);
+      config.spread == null || spreadIdx == null ? null : readAxis(snapshot, config.spread, spreadIdx), {
+        sourceTimestampNs: snapshot.sourceTimestampNs,
+        receivedTimestampNs: snapshot.receivedTimestampNs,
+        sourceClockId: snapshot.sourceClockId,
+        receivedClockId: snapshot.receivedClockId
+      });
   }
 
   public function setLoadState(value:LoadState):Void {

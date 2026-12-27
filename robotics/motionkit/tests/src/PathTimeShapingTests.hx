@@ -29,11 +29,11 @@ class PathTimeShapingTests extends MotionKitTestSupport {
       stages.push(PathTimeStage(Int64.ofInt(i * 100000000),
         Int64.ofInt(100000000),
         position,
-        velocity,
-        acceleration,
-        jerk,
-        0,
-        0));
+        {
+          speed: velocity,
+          acceleration: acceleration,
+          jerk: jerk
+        }));
       position += duration * (velocity + duration * (acceleration / 2 + duration * jerk / 6));
       velocity += duration * (acceleration + duration * jerk / 2);
       acceleration += duration * jerk;
@@ -59,7 +59,8 @@ class PathTimeShapingTests extends MotionKitTestSupport {
     }
     shaped.dispose();
     throws(() -> shaped.shaped(impulses, 128), "released laws cannot be shaped");
-    final moving = PathTimeLaw([PathTimeStage(Int64.ofInt(0), Int64.ofInt(1000000000), 0, 1, 0, 0, 0, 0)]);
+    final moving = PathTimeLaw([PathTimeStage(Int64.ofInt(0), Int64.ofInt(1000000000), 0,
+      {speed: 1, acceleration: 0, jerk: 0})]);
     throws(() -> moving.shaped(impulses, 128), "artificial moving window edges cannot become shaping stops");
     moving.dispose();
   }
@@ -68,11 +69,7 @@ class PathTimeShapingTests extends MotionKitTestSupport {
     final limits = motionkit.planner.PathTimingLimits([2.0],
       [1.0],
       [],
-      0.0,
-      0.0,
-      false,
-      [5.0],
-      ["analytic scalar-shaping fixture"]);
+      {maxJerk: [5.0], jerkProvenance: ["analytic scalar-shaping fixture"]});
     final impulses = InputShaper.named("zvd", 25, 0.01).impulses;
     final raw = motionkit.planner.AffinePathTiming(1e-8).time(geometry, limits);
     final shaped = motionkit.planner.AffinePathTiming(1e-8, null, impulses).time(geometry, limits);

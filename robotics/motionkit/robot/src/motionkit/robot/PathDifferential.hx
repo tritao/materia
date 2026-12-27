@@ -3,19 +3,34 @@ import MotionKitNative;
 import TrajectoryCore;
 import robotkit.manipulation.KinematicGroup;
 
+/** Task-space velocity and acceleration vectors along a path. */
+typedef PathDifferentialTask = {
+  velocity:Array<Float>,
+  acceleration:Array<Float>
+}
+
+/** Prescribed joint derivatives along a path for redundant coordinates. */
+typedef PathDifferentialKnown = {
+  known:Array<Bool>,
+  first:Array<Float>,
+  second:Array<Float>
+}
+
 /** Differential q'(s), q''(s) at an analytically solved configuration.
  * J comes from compiled kinematics. J' is its centred directional difference
  * along q'; joint derivatives themselves are solved from the task relation. */
 class PathDifferential {
   public static function solve(group:KinematicGroup,
       q:Array<Float>,
-      velocity:Array<Float>,
-      acceleration:Array<Float>,
-      known:Array<Bool>,
-      knownFirst:Array<Float>,
-      knownSecond:Array<Float>,
+      task:PathDifferentialTask,
+      prescribed:PathDifferentialKnown,
       differenceStep:Float = 1e-6,
       freeToolAxis:Bool = false):JointDerivatives {
+    final velocity = task?.velocity;
+    final acceleration = task?.acceleration;
+    final known = prescribed?.known;
+    final knownFirst = prescribed?.first;
+    final knownSecond = prescribed?.second;
     if (group == null || q == null || q.length != group.group.count()
       || velocity == null || velocity.length != 6 || acceleration == null || acceleration.length != 6
       || known == null || knownFirst == null || knownSecond == null || known.length != q.length

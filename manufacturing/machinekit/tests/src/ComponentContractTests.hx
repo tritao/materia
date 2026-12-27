@@ -117,7 +117,8 @@ class ComponentContractTests {
     final moving = MachineAssembly();
     moving.addComponent("a", block);
     moving.addComponent("b", block);
-    moving.addMateOnAxis("slide", "prismatic", "a", "origin", "b", "origin", AssemblyVector(1, 0, 0), 20);
+    moving.addMateOnAxis("slide", "prismatic", "a", "origin", "b", "origin",
+      {axis: AssemblyVector(1, 0, 0), value: 20});
     final model = AssemblyModel();
     moving.addTo(model, "");
     final state = model.initialState();

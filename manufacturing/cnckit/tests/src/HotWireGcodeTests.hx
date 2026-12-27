@@ -153,7 +153,7 @@ class HotWireGcodeTests {
     near(rounded[3], 0, "G61 restores exact stops");
     near(blends(good("G20 G90 G64 P0.002 G93 G1 X1 U1 F60", linux).program)[0], 0.0000508,
       "G64 P uses the block's units");
-    final constant = HotWireSettings(Mach3, mach.left, mach.right, 1000, 100, 1, cvTolerance: 0.0001);
+    final constant = HotWireSettings(Mach3, mach.left, mach.right, 1000, 100, 1, {cvTolerance: 0.0001});
     near(blends(good("G21 G90 G64 G93 G1 X10 Z10 F60", constant).program)[0], 0.0001,
       "Mach3 G64 has its configured CV distance tolerance");
     rejected("G64 P0.05", constant, "Only LinuxCNC", 1);
@@ -183,11 +183,12 @@ class HotWireGcodeTests {
         '$flavour firmware dwell resolution');
       near(duration(good("G4 P11.1", value)), 11.1, '$flavour single-precision dwell boundary');
     }
-    final tick = HotWireSettings(GrblHal, mach.left, mach.right, 1000, 100, 1, null, null, Voltage, 1);
+    final tick = HotWireSettings(GrblHal, mach.left, mach.right, 1000, 100, 1,
+      {powerScale: Voltage, grblDwellMillis: 1});
     near(duration(good("G4 P0.0011", tick)), 0.002, "grblHAL configured one-millisecond dwell ticks");
     var fluidRejected = false;
     try HotWireSettings(FluidNc, mach.left, mach.right, 1000, 100, 1,
-      ["X", "Y", "Z", "A"]) catch (_:Exception) fluidRejected = true;
+      {letters: ["X", "Y", "Z", "A"]}) catch (_:Exception) fluidRejected = true;
     check(fluidRejected, "FluidNC ABC letters cannot silently become linear inch axes");
     near(duration(good("G4 P0.00099999999", settings(FluidNc))), 0.001,
       "FluidNC rounds source P to binary32 before converting to milliseconds");

@@ -504,6 +504,44 @@
      ]
     },
     {
+     "name": "AssocDimSpec",
+     "kind": "typedef",
+     "file": "aec/archkit/src/SheetEdit.hx",
+     "fields": [
+      {
+       "name": "offsetMm",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "viewId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "x1ModelMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "x2ModelMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "y1ModelMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "y2ModelMm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
      "name": "Authoring",
      "kind": "class",
      "file": "aec/archkit/src/Authoring.hx",
@@ -544,7 +582,7 @@
       {
        "name": "stair",
        "kind": "method",
-       "signature": "(plan:Plan, index:Int, x:Int, y:Int, direction:String, run:Int, width:Int, risers:Int = 0, headroom:Int = 2000, layout:String = \"straight\", winders:Int = 0, stringerWidth:Int = 0, railHeight:Int = 0, ?railing:RailingSpec):Result<Plan, String>",
+       "signature": "(plan:Plan, index:Int, spec:StairAuthorSpec):Result<Plan, String>",
        "static": true
       },
       {
@@ -707,7 +745,7 @@
       {
        "name": "room",
        "kind": "method",
-       "signature": "(plan:Plan, levelId:String, x:Int, y:Int, width:Int, depth:Int, ?label:String, use:String = \"room\"):Result<Plan, String>",
+       "signature": "(plan:Plan, levelId:String, x:Int, y:Int, width:Int, depth:Int, ?options:RoomAuthorOptions):Result<Plan, String>",
        "static": true
       },
       {
@@ -719,7 +757,7 @@
       {
        "name": "wall",
        "kind": "method",
-       "signature": "(plan:Plan, levelId:String, x:Int, y:Int, ex:Int, ey:Int, assembly:String, ?label:String):Result<Plan, String>",
+       "signature": "(plan:Plan, levelId:String, segment:WallSegment, assembly:String, ?label:String):Result<Plan, String>",
        "static": true,
        "doc": "Draw a wall and reconcile any named rooms it divides."
       },
@@ -3463,6 +3501,46 @@
      ]
     },
     {
+     "name": "DetailCalloutSpec",
+     "kind": "typedef",
+     "file": "aec/archkit/src/SheetEdit.hx",
+     "fields": [
+      {
+       "name": "cxModelMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "cyModelMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "magnification",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "parentViewId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "radiusModelMm",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ]
+    },
+    {
      "name": "DetailNote",
      "kind": "typedef",
      "file": "aec/archkit/src/SectionDetail.hx",
@@ -3743,6 +3821,52 @@
        "name": "new",
        "kind": "method",
        "signature": "(offset:Quantity, header:BlockHeader, target:String)"
+      }
+     ]
+    },
+    {
+     "name": "DimensionLineOptions",
+     "kind": "typedef",
+     "file": "aec/archkit/src/SheetDimensions.hx",
+     "fields": [
+      {
+       "name": "crossings",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "direction",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "edge",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "first",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "local",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "overall",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "row",
+       "kind": "var",
+       "signature": ":Float"
       }
      ]
     },
@@ -7162,7 +7286,7 @@
       {
        "name": "clearY",
        "kind": "method",
-       "signature": "(boxes:Array<NoteBox>, x:Float, y:Float, halfWidth:Float, halfHeight:Float, top:Float, bottom:Float, gap:Float):Float",
+       "signature": "(boxes:Array<NoteBox>, candidate:NoteBox, top:Float, bottom:Float, gap:Float):Float",
        "static": true,
        "doc": "Keep the room label centred horizontally. Prefer the nearest clear gap within the room."
       },
@@ -8731,7 +8855,125 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, label:String, useId:String, componentId:String, version:String, containerId:String, levelId:Null<String>, spaceId:Null<String>, wallId:Null<String>, face:String, x:Float, y:Float, z:Float, yaw:Float, inputs:Map<String, Value>, hostInputs:Map<String, Value>, blueprint:Blueprint, diagnostics:Array<ComponentDiagnostic>)"
+       "signature": "(identity:PlacedComponentIdentity, host:PlacedComponentHost, pose:PlacedComponentPose, payload:PlacedComponentPayload)"
+      }
+     ]
+    },
+    {
+     "name": "PlacedComponentHost",
+     "kind": "typedef",
+     "file": "aec/archkit/src/ComponentHost.hx",
+     "fields": [
+      {
+       "name": "containerId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "face",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "levelId",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "spaceId",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "wallId",
+       "kind": "var",
+       "signature": ":Null<String>"
+      }
+     ]
+    },
+    {
+     "name": "PlacedComponentIdentity",
+     "kind": "typedef",
+     "file": "aec/archkit/src/ComponentHost.hx",
+     "fields": [
+      {
+       "name": "componentId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "useId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "version",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "PlacedComponentPayload",
+     "kind": "typedef",
+     "file": "aec/archkit/src/ComponentHost.hx",
+     "fields": [
+      {
+       "name": "blueprint",
+       "kind": "var",
+       "signature": ":Blueprint"
+      },
+      {
+       "name": "diagnostics",
+       "kind": "var",
+       "signature": ":Array<ComponentDiagnostic>"
+      },
+      {
+       "name": "hostInputs",
+       "kind": "var",
+       "signature": ":Map<String, Value>"
+      },
+      {
+       "name": "inputs",
+       "kind": "var",
+       "signature": ":Map<String, Value>"
+      }
+     ]
+    },
+    {
+     "name": "PlacedComponentPose",
+     "kind": "typedef",
+     "file": "aec/archkit/src/ComponentHost.hx",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "yaw",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float"
       }
      ]
     },
@@ -9334,6 +9576,18 @@
        "final": true
       },
       {
+       "name": "alignment",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "total",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
        "name": "MAX_TOTAL",
        "kind": "var",
        "signature": ":Int",
@@ -9371,21 +9625,9 @@
        "final": true
       },
       {
-       "name": "alignment",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "total",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(level:Storey, ids:Array<String>, dx:Int, dy:Int, copy:Bool, mirror:String, turns:Int = 0, alignment:String = \"\", total:Int = 0, ?plan:Plan)"
+       "signature": "(level:Storey, ids:Array<String>, dx:Int, dy:Int, copy:Bool, mirror:String, ?options:PlanTransformOptions)"
       },
       {
        "name": "pathPoint",
@@ -9421,6 +9663,37 @@
        "kind": "method",
        "signature": "(plan:Plan):Result<Plan, String>",
        "doc": "Allocate all IDs from one source and resolve the complete array once."
+      }
+     ]
+    },
+    {
+     "name": "PlanTransformOptions",
+     "kind": "typedef",
+     "file": "aec/archkit/src/PlanTransform.hx",
+     "fields": [
+      {
+       "name": "alignment",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "plan",
+       "kind": "var",
+       "signature": ":Plan",
+       "optional": true
+      },
+      {
+       "name": "total",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "turns",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
       }
      ]
     },
@@ -9708,7 +9981,7 @@
       {
        "name": "pick",
        "kind": "method",
-       "signature": "(level:Storey, x:Float, y:Float, scale:Float, step:Int, ?draft:Array<{x:Int, y:Int}>, ?moving:Corner, ?guides:Array<PlanGuide>):PolygonSnap",
+       "signature": "(level:Storey, x:Float, y:Float, scale:Float, step:Int, ?context:PolygonSnapContext):PolygonSnap",
        "static": true
       },
       {
@@ -9716,6 +9989,31 @@
        "kind": "method",
        "signature": "(x:Int, y:Int, label:String, guideX:Null<Float> = null, guideY:Null<Float> = null, close:Bool = false)",
        "doc": "Whole-mm polygon target. Guide witnesses are the opposite coordinates\nof the corners that supplied the X and Y alignments."
+      }
+     ]
+    },
+    {
+     "name": "PolygonSnapContext",
+     "kind": "typedef",
+     "file": "aec/archkit/src/PolygonSnap.hx",
+     "fields": [
+      {
+       "name": "draft",
+       "kind": "var",
+       "signature": ":Array<{x:Int, y:Int}>",
+       "optional": true
+      },
+      {
+       "name": "guides",
+       "kind": "var",
+       "signature": ":Array<PlanGuide>",
+       "optional": true
+      },
+      {
+       "name": "moving",
+       "kind": "var",
+       "signature": ":Corner",
+       "optional": true
       }
      ]
     },
@@ -10642,6 +10940,25 @@
      ]
     },
     {
+     "name": "RoomAuthorOptions",
+     "kind": "typedef",
+     "file": "aec/archkit/src/Authoring.hx",
+     "fields": [
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "use",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      }
+     ]
+    },
+    {
      "name": "RoomCheck",
      "kind": "class",
      "file": "aec/archkit/src/RoomNumbering.hx",
@@ -11507,6 +11824,56 @@
        "kind": "method",
        "signature": "(plan:Plan, id:String):Result<Plan, String>",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "SectionCutSpec",
+     "kind": "typedef",
+     "file": "aec/archkit/src/SheetEdit.hx",
+     "fields": [
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "lookX",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "lookY",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "viewId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "x1ModelMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "x2ModelMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "y1ModelMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "y2ModelMm",
+       "kind": "var",
+       "signature": ":Float"
       }
      ]
     },
@@ -12729,6 +13096,53 @@
      ]
     },
     {
+     "name": "SheetDimensionBounds",
+     "kind": "typedef",
+     "file": "aec/archkit/src/SheetDimensions.hx",
+     "fields": [
+      {
+       "name": "bottom",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "east",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "eastRow",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "left",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "right",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "south",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "southRow",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "top",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
      "name": "SheetDimensions",
      "kind": "class",
      "file": "aec/archkit/src/SheetDimensions.hx",
@@ -12752,7 +13166,7 @@
       {
        "name": "draw",
        "kind": "method",
-       "signature": "(view:Viewport, level:Storey, left:Float, bottom:Float, right:Float, top:Float, east:Float, south:Float, eastRow:Float, southRow:Float, format:DimensionFormat):Void",
+       "signature": "(view:Viewport, level:Storey, bounds:SheetDimensionBounds, format:DimensionFormat):Void",
        "static": true
       }
      ]
@@ -12814,23 +13228,23 @@
       {
        "name": "addAssocDim",
        "kind": "method",
-       "signature": "(plan:Plan, sheetId:String, viewId:String, x1ModelMm:Float, y1ModelMm:Float, x2ModelMm:Float, y2ModelMm:Float, offsetMm:Float = 8.0):Result<Plan, String>",
+       "signature": "(plan:Plan, sheetId:String, spec:AssocDimSpec):Result<Plan, String>",
        "static": true,
-       "doc": "Add a model-space associative linear dimension anchored to `viewId` on `sheetId`."
+       "doc": "Add a model-space associative linear dimension anchored to `spec.viewId` on `sheetId`."
       },
       {
        "name": "addDetailCallout",
        "kind": "method",
-       "signature": "(plan:Plan, sheetId:String, parentViewId:String, cxModelMm:Float, cyModelMm:Float, radiusModelMm:Float = 1200.0, magnification:Float = 2.5, ?label:String):Result<Plan, String>",
+       "signature": "(plan:Plan, sheetId:String, spec:DetailCalloutSpec):Result<Plan, String>",
        "static": true,
-       "doc": "Add a magnified circular detail callout cropped from `parentViewId` on `sheetId`."
+       "doc": "Add a magnified circular detail callout cropped from `spec.parentViewId` on `sheetId`."
       },
       {
        "name": "addSectionCut",
        "kind": "method",
-       "signature": "(plan:Plan, sheetId:String, viewId:String, x1ModelMm:Float, y1ModelMm:Float, x2ModelMm:Float, y2ModelMm:Float, lookX:Float = 0.0, lookY:Float = 1.0, ?label:String):Result<Plan, String>",
+       "signature": "(plan:Plan, sheetId:String, spec:SectionCutSpec):Result<Plan, String>",
        "static": true,
-       "doc": "Add an ISO 128-40 cutting-plane callout on `viewId` inside `sheetId`."
+       "doc": "Add an ISO 128-40 cutting-plane callout on `spec.viewId` inside `sheetId`."
       },
       {
        "name": "clearAnnotations",
@@ -13388,6 +13802,80 @@
        "name": "new",
        "kind": "method",
        "signature": "(wallFinish:Null<String>, floorFinish:Null<String>, ceilingAssembly:Null<String>, ceilingHeight:Quantity, skirtingAssembly:Null<String>, skirtingHeight:Quantity, part:Array<PartInput>, furniture:Array<FurnitureInput>, door:Array<DoorInput>, window:Array<WindowInput>, servicePoint:Array<ServicePointInput>, serviceBox:Array<ServiceBoxInput>, component:Array<ComponentInput>, header:BlockHeader, number:String = \"\", use:String, x:Quantity, y:Quantity, width:Quantity, depth:Quantity)"
+      }
+     ]
+    },
+    {
+     "name": "StairAuthorSpec",
+     "kind": "typedef",
+     "file": "aec/archkit/src/Authoring.hx",
+     "fields": [
+      {
+       "name": "direction",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "headroom",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "layout",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "railHeight",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "railing",
+       "kind": "var",
+       "signature": ":RailingSpec",
+       "optional": true
+      },
+      {
+       "name": "risers",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "run",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "stringerWidth",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "winders",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Int"
       }
      ]
     },
@@ -15042,7 +15530,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(level:Storey, source:Wall, mode:String, along:Float, x:Float, y:Float, tolerance:Float, distance:Int)"
+       "signature": "(level:Storey, source:Wall, mode:String, input:WallDraftInput)"
       },
       {
        "name": "hit",
@@ -15054,6 +15542,38 @@
        "name": "apply",
        "kind": "method",
        "signature": "(plan:Plan):Result<Plan, String>"
+      }
+     ]
+    },
+    {
+     "name": "WallDraftInput",
+     "kind": "typedef",
+     "file": "aec/archkit/src/WallDraft.hx",
+     "fields": [
+      {
+       "name": "along",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "distance",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "tolerance",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float"
       }
      ]
     },
@@ -15096,6 +15616,33 @@
        "kind": "method",
        "signature": "(plan:Plan, first:String, second:String, ?framing:FramingExtension):Result<Plan, String>",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "WallFaceSpan",
+     "kind": "typedef",
+     "file": "aec/archkit/src/WallFace.hx",
+     "fields": [
+      {
+       "name": "along",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "far",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "near",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int"
       }
      ]
     },
@@ -15424,6 +15971,33 @@
        "kind": "method",
        "signature": "(reference:Int, side:Int, across:Float)",
        "doc": "Temporary baseline dimension. The fixed witness and side stay put while typing."
+      }
+     ]
+    },
+    {
+     "name": "WallSegment",
+     "kind": "typedef",
+     "file": "aec/archkit/src/Authoring.hx",
+     "fields": [
+      {
+       "name": "ex",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "ey",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Int"
       }
      ]
     },

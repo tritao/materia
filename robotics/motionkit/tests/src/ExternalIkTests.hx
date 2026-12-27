@@ -68,13 +68,8 @@ class ExternalIkTests extends MotionKitTestSupport {
     workFrame.position = [0.07, 0.02, 0.15];
     final tcp = Transform3.from(Vec3(0.04, 0.02, 0.13), Quat.fromAxisAngle(Vec3(0, 1, 0), 0.2));
     for (withPositioner in [false, true]) {
-      final group = robotkit.manipulation.KinematicGroup(model,
-        root.id,
-        flange.id,
-        withPositioner ? workFrame.id : null,
-        tcp,
-        null,
-        ["track"]);
+      final group = robotkit.manipulation.KinematicGroup(model, root.id, flange.id,
+        withPositioner ? workFrame.id : null, tcp, {externalAxes: ["track"]});
       final analytic = EaikKinematics(group);
       final numeric = ManipulatorKinematics(group);
       final nativeSampler = motionkit.robot.SerialCandidateSampler(group);
@@ -110,8 +105,10 @@ class ExternalIkTests extends MotionKitTestSupport {
           default:
             grid;
         };
-        final candidates = nativeSampler.sample(nativeTarget, nativeSeed, policy, activeGrid, 4, 1, 4);
-        final repeated = nativeSampler.sample(nativeTarget, nativeSeed, policy, activeGrid, 4, 1, 4);
+        final candidates = nativeSampler.sample(nativeTarget, nativeSeed, policy, activeGrid,
+          {rollCount: 4, tiltRings: 1, azimuthCount: 4});
+        final repeated = nativeSampler.sample(nativeTarget, nativeSeed, policy, activeGrid,
+          {rollCount: 4, tiltRings: 1, azimuthCount: 4});
         check(candidates.length == repeated.length, "serial candidate counts are deterministic");
         check(candidates.length > 0, "combined native serial sampler has candidates");
         var original = false;
@@ -175,7 +172,7 @@ class ExternalIkTests extends MotionKitTestSupport {
         IkTolerance(1e-6, 1e-6),
         [for (_ in nativeSeed) 0.5],
         [for (_ in nativeSeed) 1.0]);
-      final options = motionkit.robot.CandidateProblem.CandidateSamplingOptions(4, 1, 4, true, null, (index,
+      final options = motionkit.robot.CandidateProblem.CandidateSamplingOptions(4, 1, 4, true, {externalRule: (index,
         distance,
         target) -> {
           final q = index == 0 ? nativeSeed : ruleEnd;
@@ -184,13 +181,15 @@ class ExternalIkTests extends MotionKitTestSupport {
             q[joint],
             q[joint],
             1)];
-        });
+        }
+      });
       final pathProblem = motionkit.robot.CandidateProblem(group, pathRequest, options);
       final boundedExternalProblem = motionkit.robot.CandidateProblem(group, pathRequest, options, true);
       check(boundedExternalProblem.samples[0].candidates.length == 1
         && boundedExternalProblem.samples[1].candidates.length > 0,
         "bounded serial construction preserves moving external rules");
-      final broadPinnedOptions = motionkit.robot.CandidateProblem.CandidateSamplingOptions(1, 1, 1, true, grid);
+      final broadPinnedOptions = motionkit.robot.CandidateProblem.CandidateSamplingOptions(1, 1, 1, true,
+        {externalRanges: grid});
       final broadPinnedProblem = motionkit.robot.CandidateProblem(group, pathRequest, broadPinnedOptions, true);
       check(broadPinnedProblem.samples[0].candidates.length == 1,
         "bounded pinned construction accepts an authored external grid wider than the joint window");
@@ -298,13 +297,8 @@ class ExternalIkTests extends MotionKitTestSupport {
     workFrame.position = [0.07, 0.02, 0.15];
     final tcp = Transform3.from(Vec3(0.04, 0.02, 0.13), Quat.fromAxisAngle(Vec3(0, 1, 0), 0.2));
     for (withPositioner in [false, true]) {
-      final group = robotkit.manipulation.KinematicGroup(model,
-        root.id,
-        flange.id,
-        withPositioner ? workFrame.id : null,
-        tcp,
-        null,
-        ["track"]);
+      final group = robotkit.manipulation.KinematicGroup(model, root.id, flange.id,
+        withPositioner ? workFrame.id : null, tcp, {externalAxes: ["track"]});
       final analytic = motionkit.robot.EaikAnalyticIk(group);
       final numeric = ManipulatorKinematics(group);
       final nativeSampler = motionkit.robot.SerialCandidateSampler(group);
@@ -382,8 +376,10 @@ class ExternalIkTests extends MotionKitTestSupport {
           default:
             grid;
         };
-        final candidates = nativeSampler.sample(nativeTarget, nativeSeed, policy, activeGrid, 4, 1, 4);
-        final repeated = nativeSampler.sample(nativeTarget, nativeSeed, policy, activeGrid, 4, 1, 4);
+        final candidates = nativeSampler.sample(nativeTarget, nativeSeed, policy, activeGrid,
+          {rollCount: 4, tiltRings: 1, azimuthCount: 4});
+        final repeated = nativeSampler.sample(nativeTarget, nativeSeed, policy, activeGrid,
+          {rollCount: 4, tiltRings: 1, azimuthCount: 4});
         check(candidates.length == repeated.length, "serial candidate counts are deterministic");
         check(candidates.length > 0, "combined native serial sampler has candidates");
         var original = false;
@@ -447,7 +443,7 @@ class ExternalIkTests extends MotionKitTestSupport {
         IkTolerance(1e-6, 1e-6),
         [for (_ in nativeSeed) 0.5],
         [for (_ in nativeSeed) 1.0]);
-      final options = motionkit.robot.CandidateProblem.CandidateSamplingOptions(4, 1, 4, true, null, (index,
+      final options = motionkit.robot.CandidateProblem.CandidateSamplingOptions(4, 1, 4, true, {externalRule: (index,
         distance,
         target) -> {
           final q = index == 0 ? nativeSeed : ruleEnd;
@@ -456,13 +452,15 @@ class ExternalIkTests extends MotionKitTestSupport {
             q[joint],
             q[joint],
             1)];
-        });
+        }
+      });
       final pathProblem = motionkit.robot.CandidateProblem(group, pathRequest, options);
       final boundedExternalProblem = motionkit.robot.CandidateProblem(group, pathRequest, options, true);
       check(boundedExternalProblem.samples[0].candidates.length == 1
         && boundedExternalProblem.samples[1].candidates.length > 0,
         "bounded serial construction preserves moving external rules");
-      final broadPinnedOptions = motionkit.robot.CandidateProblem.CandidateSamplingOptions(1, 1, 1, true, grid);
+      final broadPinnedOptions = motionkit.robot.CandidateProblem.CandidateSamplingOptions(1, 1, 1, true,
+        {externalRanges: grid});
       final broadPinnedProblem = motionkit.robot.CandidateProblem(group, pathRequest, broadPinnedOptions, true);
       check(broadPinnedProblem.samples[0].candidates.length == 1,
         "bounded pinned construction accepts an authored external grid wider than the joint window");
@@ -756,8 +754,10 @@ class ExternalIkTests extends MotionKitTestSupport {
       IkTolerance(1e-6, 1e-6, 60),
       [for (_ in seed) 0.5],
       [for (_ in seed) 1.0],
-      48,
-      [motionkit.path.OrientationPolicy.FreeAboutTool, motionkit.path.OrientationPolicy.FreeAboutTool]);
+      {
+        maxCandidates: 48,
+        freedoms: [motionkit.path.OrientationPolicy.FreeAboutTool, motionkit.path.OrientationPolicy.FreeAboutTool]
+      });
     final finiteNumeric = motionkit.robot.CandidateProblem(unsupported,
       freeNumeric,
       motionkit.robot.CandidateProblem.CandidateSamplingOptions(4, 3, 8, false));

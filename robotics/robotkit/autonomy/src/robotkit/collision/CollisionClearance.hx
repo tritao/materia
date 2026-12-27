@@ -106,10 +106,11 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
         body,
         Transform3(p[0], p[1], p[2], q[0], q[1], q[2], q[3]),
         shape.geometry,
-        shape.inflation,
-        "authored shape",
-        null,
-        isTool);
+        {
+          inflation: shape.inflation,
+          source: "authored shape",
+          tool: isTool
+        });
     }
     return result;
   }
@@ -301,14 +302,14 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
     final target = detached ? current : descriptionSnapshot().bodyPose(carrier);
     final delta = target.inverse().compose(current);
     corners[i] = placed(corners[i], delta);
-    descriptionMechanics().transfer(descriptionBuild(),
-      i,
-      current,
-      target,
-      detached || !arm.moves(link),
-      detached ? -1 : carrier,
-      contacts,
-      detached ? data : null);
+    descriptionMechanics().transfer(descriptionBuild(), i, {
+      current: current,
+      target: target,
+      fixed: detached || !arm.moves(link),
+      carrier: detached ? -1 : carrier,
+      contacts: contacts,
+      releasedPolicy: detached ? data : null
+    });
     bodyLinks[i] = link;
     moving[i] = !detached && arm.moves(link);
     invalidateMarginCaches();
@@ -481,15 +482,14 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
 
   public function motionEnvelope(lower:Array<Float>,
       upper:Array<Float>):ClearanceMotionEnvelope return ClearanceMotionEnvelope(arm.model,
-    [for (id in arm.group.jointIds) arm.model.dofIndex(id)],
     arm.stateOf([for (i in 0...lower.length) lower[i] + (upper[i] - lower[i]) * 0.5], mapping.reference.q),
-    lower,
-    upper,
-    [for (link in bodyLinks) arm.model.bodyIndex(link)],
-    corners,
-    arm.model.frameIndex(arm.flangeFrame),
-    arm.flangeTTcp,
-    arm.workFrame == null ? -1 : arm.model.frameIndex(arm.workFrame));
+    {dofs: [for (id in arm.group.jointIds) arm.model.dofIndex(id)], lower: lower, upper: upper},
+    {bodies: [for (link in bodyLinks) arm.model.bodyIndex(link)], corners: corners},
+    {
+      flangeFrame: arm.model.frameIndex(arm.flangeFrame),
+      tcpOffset: arm.flangeTTcp,
+      workFrame: arm.workFrame == null ? -1 : arm.model.frameIndex(arm.workFrame)
+    });
 
   public function tcpDisplacementBound(q:Array<Float>,
       errors:Array<Float>):Float return ClearanceMotionBounds(arm.model,

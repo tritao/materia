@@ -16,6 +16,14 @@ import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 
+private typedef WeldStepOptions = {
+  ?wire:Float,
+  ?volts:Float,
+  ?ready:Bool,
+  ?x:Float,
+  ?dt:Float
+}
+
 /**
  * The welder's arc model and the geometry it asks, with no physics backend: a steel plate whose top is the plane
  * z = 0, a wire pointing down at it, and the tip's height as the variable.
@@ -74,16 +82,13 @@ class WeldTests {
       work:GroundedWork,
       height:Float,
       arc:Bool,
-      wire:Float = 8.0,
-      volts:Float = 24.0,
-      ready:Bool = true,
-      x:Float = 0.0,
-      dt:Float = STEP):WeldReading {
-    return model.step(dt,
+      ?options:WeldStepOptions):WeldReading {
+    final x = options?.x ?? 0.0;
+    return model.step(options?.dt ?? STEP,
       WeldArcInput(arcCommanded: arc,
-      wireSpeed: wire,
-      voltageSet: volts,
-      supplyReady: ready,
+      wireSpeed: options?.wire ?? 8.0,
+      voltageSet: options?.volts ?? 24.0,
+      supplyReady: options?.ready ?? true,
       tipDistance: work.distance(x, 0.0, height),
       wireDistance: work.ray(x, 0.0, height, 0.0, 0.0, -1.0, WeldArcModel.STRIKE_REACH)));
   }
@@ -97,7 +102,7 @@ class WeldTests {
       wire:Float = 8.0,
       volts:Float = 24.0):WeldReading {
     var reading = model.reading;
-    for (_ in 0...Math.round(seconds / STEP)) reading = step(model, work, height, arc, wire, volts);
+    for (_ in 0...Math.round(seconds / STEP)) reading = step(model, work, height, arc, {wire: wire, volts: volts});
     return reading;
   }
 
@@ -190,7 +195,7 @@ class WeldTests {
     reading = hold(far, work, 0.05, true, 0.5);
     check(!reading.arc && reading.currentA == 0.0, "no arc in the air, 50 mm from the work");
     final offPlate = WeldArcModel(config());
-    for (_ in 0...30) reading = step(offPlate, work, 0.002, true, 8.0, 24.0, true, 0.5);
+    for (_ in 0...30) reading = step(offPlate, work, 0.002, true, {x: 0.5});
     check(!reading.arc, "no arc beside the plate: the work is not under the wire");
     final reach = WeldArcModel(config());
     reading = hold(reach, work, WeldArcModel.STRIKE_REACH + 0.002, true, 0.3);
@@ -269,17 +274,17 @@ class WeldTests {
   static function testTouchWithArcOff():Void {
     final work = plate();
     final model = WeldArcModel(config());
-    var reading = step(model, work, 0.0002, false, 0.0, 24.0);
+    var reading = step(model, work, 0.0002, false, {wire: 0.0});
     check(reading.touch && !reading.arc && reading.voltageV == 0.0,
       "the wire on the work closes the touch and collapses the sensing voltage");
-    reading = step(model, work, 0.01, false, 0.0, 24.0);
+    reading = step(model, work, 0.01, false, {wire: 0.0});
     check(!reading.touch && reading.voltageV == WeldArcModel.SENSE_VOLTAGE,
       "10 mm off the work the circuit is open at the sensing voltage");
-    reading = step(model, work, -0.002, false, 0.0, 24.0);
+    reading = step(model, work, -0.002, false, {wire: 0.0});
     check(reading.touch, "a wire pressed into the work touches it");
-    reading = step(model, work, 0.0002, false, 0.0, 24.0, false);
+    reading = step(model, work, 0.0002, false, {wire: 0.0, ready: false});
     check(!reading.touch, "with the supply off there is no sensing voltage and no touch");
-    reading = step(model, work, 0.0002, false, 0.0, 24.0, true, 0.5);
+    reading = step(model, work, 0.0002, false, {wire: 0.0, x: 0.5});
     check(!reading.touch, "beside the plate there is nothing to touch");
     final striking = WeldArcModel(config());
     reading = step(striking, work, 0.0, true);
@@ -326,24 +331,24 @@ class WeldTests {
     var reading = hold(model, work, 0.002, true, 0.3);
     check(reading.arc, "the arc burns");
     // Stop the wire, then the arc: burnback frees it.
-    reading = step(model, work, 0.002, true, 0.0);
+    reading = step(model, work, 0.002, true, {wire: 0.0});
     check(!reading.arc && reading.fault == 0, "stopping the wire burns the arc back and out, without a fault");
-    reading = step(model, work, 0.002, false, 0.0);
+    reading = step(model, work, 0.002, false, {wire: 0.0});
     check(!reading.arc && reading.fault == 0, "so the arc command can follow without sticking the wire");
     // The arc commanded off with the wire still feeding and the tip on the work freezes it in the pool.
     final stuck = WeldArcModel(config());
     hold(stuck, work, 0.0, true, 0.3);
-    reading = step(stuck, work, 0.0, false, 8.0);
+    reading = step(stuck, work, 0.0, false);
     check(!reading.arc && reading.fault == WeldFault.WireStuck && reading.touch,
       "arc off with the wire feeding on the work sticks the wire");
-    reading = step(stuck, work, 0.0, false, 0.0);
+    reading = step(stuck, work, 0.0, false, {wire: 0.0});
     check(reading.fault == WeldFault.WireStuck, "it stays stuck while the torch is on the work");
-    reading = step(stuck, work, 0.02, false, 0.0);
+    reading = step(stuck, work, 0.02, false, {wire: 0.0});
     check(reading.fault == 0 && !reading.touch, "and clears once the torch is freed");
     // With the tip away from the work when the arc goes off, nothing sticks.
     final clear = WeldArcModel(config());
     hold(clear, work, 0.004, true, 0.3);
-    reading = step(clear, work, 0.004, false, 8.0);
+    reading = step(clear, work, 0.004, false);
     check(!reading.arc && reading.fault == 0, "arc off with the wire clear of the work does not stick it");
   }
 
@@ -351,7 +356,7 @@ class WeldTests {
     final work = plate();
     final model = WeldArcModel(config());
     hold(model, work, 0.002, true, 0.3);
-    var reading = step(model, work, 0.002, true, 8.0, 24.0, false);
+    var reading = step(model, work, 0.002, true, {ready: false});
     check(!reading.arc && reading.fault == WeldFault.ArcLost, "the supply dropping out loses the arc");
     final down = WeldArcModel(config());
     reading = hold(down, work, 0.002, true, 0.3, 0.5);
@@ -367,7 +372,7 @@ class WeldTests {
     final work = plate();
     final model = WeldArcModel(config());
     hold(model, work, 0.002, true, 0.3);
-    final reading = step(model, work, 0.002, false, 0.0);
+    final reading = step(model, work, 0.002, false, {wire: 0.0});
     check(!reading.arc && reading.fault == 0 && reading.currentA == 0.0,
       "the arc goes out when its channel returns to off");
   }

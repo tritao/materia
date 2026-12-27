@@ -61,19 +61,22 @@ import std.Int64;
       final compiler = motionkit.robot.ProgramCompiler(solver,
         source.limits,
         source.frameId,
-        source.maxVelocity,
-        source.maxAcceleration,
-        source.maxJerk,
-        source.jerkProvenance,
-        source.startTolerances,
-        source.timing,
-        source.cartesianResolution,
-        source.maxJointJump,
-        source.positionTolerance,
-        source.orientationTolerance,
-        source.ikTolerance,
-        null,
-        source.perJointMaxJump);
+        {
+          maxVelocity: source.maxVelocity,
+          maxAcceleration: source.maxAcceleration,
+          maxJerk: source.maxJerk,
+          jerkProvenance: source.jerkProvenance,
+          startTolerances: source.startTolerances
+        },
+        {
+          timing: source.timing,
+          cartesianResolution: source.cartesianResolution,
+          maxJointJump: source.maxJointJump,
+          positionTolerance: source.positionTolerance,
+          orientationTolerance: source.orientationTolerance,
+          ikTolerance: source.ikTolerance,
+          perJointMaxJump: source.perJointMaxJump
+        });
       compiler.planCheck = source.planCheck;
       final probePlanner = ProbeMotionPlanner(arm, compiler);
       final screening = processkit.ProbePosePlanner(probePlanner);
@@ -91,8 +94,7 @@ import std.Int64;
         0.02,
         [0.0],
         WeldArcModel.TOUCH_TOLERANCE,
-        0.003,
-        1);
+        {airMargin: 0.003, rolls: 1});
       check(Math.abs(preparedProbe.approach.translation().z + 0.043 + probePlanner.airPoseReserve) < 1e-9
         && Math.abs(preparedProbe.distance - 0.043 - probePlanner.airPoseReserve) < 1e-9,
         "Prepared search covers both signs of uncertainty and the IK air-clearance reserve in metres");
@@ -107,8 +109,7 @@ import std.Int64;
         0.02,
         [0.0],
         WeldArcModel.TOUCH_TOLERANCE,
-        0.003,
-        1);
+        {airMargin: 0.003, rolls: 1});
       check(Math.abs(lifted.approach.translation().z - (minimumZ - 0.005)) < 1e-9,
         'A blocked minimum standoff selects the next checked clearance height: got ${lifted.approach.translation().z}, expected ${minimumZ - 0.005}');
       check(Math.abs(lifted.approach.translation().z + lifted.distance) < 1e-9,
@@ -118,8 +119,7 @@ import std.Int64;
         0.02,
         [0.0],
         WeldArcModel.TOUCH_TOLERANCE,
-        0.003,
-        1);
+        {airMargin: 0.003, rolls: 1});
       check(local.approachJoints != null && solver.discoveries == 0,
         "Observed-only preparation returns a checked sensing goal");
       var localRejected = false;
@@ -128,8 +128,7 @@ import std.Int64;
         0.02,
         [0.0],
         WeldArcModel.TOUCH_TOLERANCE,
-        0.003,
-        1) catch (_:Exception) localRejected = true;
+        {airMargin: 0.003, rolls: 1}) catch (_:Exception) localRejected = true;
       check(localRejected && solver.discoveries == 0, "A failed local refinement never invokes global IK discovery");
       var globalRejected = false;
       try screening.prepare(Vec3(0, 0, -0.02),
@@ -137,8 +136,7 @@ import std.Int64;
         0.02,
         [0.0],
         WeldArcModel.TOUCH_TOLERANCE,
-        0.003,
-        1) catch (_:Exception) globalRejected = true;
+        {airMargin: 0.003, rolls: 1}) catch (_:Exception) globalRejected = true;
       check(globalRejected && solver.discoveries > 0, "Full preparation retains global discovery after local failure");
       final locked = probePlanner.approachJoints(preparedProbe.approachJoints
         ?? throw Exception("Missing approach joints"), [0.0]);
@@ -156,8 +154,7 @@ import std.Int64;
         0.02,
         [0.0],
         0,
-        0.003,
-        1) catch (error:Exception) corridorRejected = '$error'.contains("corridor");
+        {airMargin: 0.003, rolls: 1}) catch (error:Exception) corridorRejected = '$error'.contains("corridor");
       check(corridorRejected, "A reachable nominal contact cannot hide an unreachable uncertainty corridor");
       final approach = probePlanner.approach(Transform3.from(Vec3(0, 0, 0.03), Quat.identity()), [0.0], 32);
       check(Math.abs(approach.endJoints[0] - 0.03) < 5e-5,
@@ -205,13 +202,12 @@ import std.Int64;
       check(clearCorridor == null && blockedCorridor != null && blockedCorridor.a == "tool" && blockedCorridor.b
         == "fixture" && Math.abs(blockedCorridor.required - CollisionClearance.CONTACT_MARGIN) < 1e-12,
         "A probe candidate proves its swept sensing corridor at the standard contact clearance");
-      final uncertainProbe = ContactProbeRequest(Transform3.identity(),
-        Vec3(0, 0, 1),
-        0.032,
-        0.01,
-        0.0005,
-        0.002,
-        0.0005);
+      final uncertainProbe = ContactProbeRequest(Transform3.identity(), Vec3(0, 0, 1), 0.032, {
+        coarseSpeed: 0.01,
+        fineSpeed: 0.0005,
+        backoff: 0.002,
+        contactOffset: 0.0005
+      });
       final precontact = uncertainProbe.precontactDistance(0.022, 0.01);
       check(Math.abs(precontact - 0.0115) < 1e-12 && checkedProbe.sensingCorridorViolation([0.0],
         Vec3(0, 0, 1),
@@ -224,14 +220,14 @@ import std.Int64;
       check(noAir, "A probe with no clearance before possible touch cannot be prepared");
       final wireScene = robotkit.collision.CollisionSceneBuilder(arm, [0.0], "probe", 0.003);
       wireScene.add("fixture", robotkit.collision.CollisionSceneBuilder.CollisionOwner.Fixture, cube(0.015));
-      final wire = processkit.ProbeWire.describe(wireScene,
-        arm,
-        tool.id,
-        Transform3.identity(),
-        0.001,
-        0.015,
-        [],
-        wireScene.memberObjects(["fixture"]));
+      final wire = processkit.ProbeWire.describe(wireScene, arm, {
+        link: tool.id,
+        tip: Transform3.identity(),
+        diameter: 0.001,
+        stickout: 0.015,
+        toolObjects: [],
+        workObjects: wireScene.memberObjects(["fixture"])
+      });
       final wireClearance = wireScene.clearance(() -> NativeCollisionWorld());
       final wireGuarded = ProbeMotionPlanner(arm, planning.compiler, wireClearance, wire);
       check(switch wireScene.description.objects[wire.object].geometry {
@@ -252,14 +248,14 @@ import std.Int64;
         robotkit.collision.CollisionSceneBuilder.CollisionOwner.Fixture,
         collisionkit.CollisionGeometry.Sphere(0.000005),
         Transform3.from(Vec3(0.000499, 0, -0.000001), Quat.identity()));
-      processkit.ProbeWire.describe(rimScene,
-        arm,
-        tool.id,
-        Transform3.identity(),
-        0.001,
-        0.015,
-        [],
-        rimScene.memberObjects(["rim obstacle"]));
+      processkit.ProbeWire.describe(rimScene, arm, {
+        link: tool.id,
+        tip: Transform3.identity(),
+        diameter: 0.001,
+        stickout: 0.015,
+        toolObjects: [],
+        workObjects: rimScene.memberObjects(["rim obstacle"])
+      });
       final rimClearance = rimScene.clearance(() -> NativeCollisionWorld());
       check(rimClearance.violation([0.0], true) != null,
         "the flat cut-end rim collides where a rounded capsule would miss the obstacle");
@@ -268,19 +264,22 @@ import std.Int64;
       final localCompiler = motionkit.robot.ProgramCompiler(localSolver,
         source.limits,
         source.frameId,
-        source.maxVelocity,
-        source.maxAcceleration,
-        source.maxJerk,
-        source.jerkProvenance,
-        source.startTolerances,
-        source.timing,
-        source.cartesianResolution,
-        source.maxJointJump,
-        source.positionTolerance,
-        source.orientationTolerance,
-        source.ikTolerance,
-        null,
-        source.perJointMaxJump);
+        {
+          maxVelocity: source.maxVelocity,
+          maxAcceleration: source.maxAcceleration,
+          maxJerk: source.maxJerk,
+          jerkProvenance: source.jerkProvenance,
+          startTolerances: source.startTolerances
+        },
+        {
+          timing: source.timing,
+          cartesianResolution: source.cartesianResolution,
+          maxJointJump: source.maxJointJump,
+          positionTolerance: source.positionTolerance,
+          orientationTolerance: source.orientationTolerance,
+          ikTolerance: source.ikTolerance,
+          perJointMaxJump: source.perJointMaxJump
+        });
       final localPlanner = ProbeMotionPlanner(arm, localCompiler);
       final locallyContinuedSpeed = localPlanner.sensingSpeed([0.0], Vec3(0, 0, 1), 0.004, 0.02, 0.0005);
       check(locallyContinuedSpeed > 0
@@ -290,19 +289,22 @@ import std.Int64;
       final unreachableCompiler = motionkit.robot.ProgramCompiler(unreachableSolver,
         source.limits,
         source.frameId,
-        source.maxVelocity,
-        source.maxAcceleration,
-        source.maxJerk,
-        source.jerkProvenance,
-        source.startTolerances,
-        source.timing,
-        source.cartesianResolution,
-        source.maxJointJump,
-        source.positionTolerance,
-        source.orientationTolerance,
-        source.ikTolerance,
-        null,
-        source.perJointMaxJump);
+        {
+          maxVelocity: source.maxVelocity,
+          maxAcceleration: source.maxAcceleration,
+          maxJerk: source.maxJerk,
+          jerkProvenance: source.jerkProvenance,
+          startTolerances: source.startTolerances
+        },
+        {
+          timing: source.timing,
+          cartesianResolution: source.cartesianResolution,
+          maxJointJump: source.maxJointJump,
+          positionTolerance: source.positionTolerance,
+          orientationTolerance: source.orientationTolerance,
+          ikTolerance: source.ikTolerance,
+          perJointMaxJump: source.perJointMaxJump
+        });
       var boundedFailure = false;
       try ProbeMotionPlanner(arm, unreachableCompiler).sensingSpeed([0.0], Vec3(0, 0, 1), 0.004, 0.02,
         0.0005) catch (error:Exception) boundedFailure = '$error'.contains("minimum continuation step");
@@ -360,23 +362,22 @@ import std.Int64;
     final blueprint = RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile());
     blueprint.sensors.push(RobotRuntimeSensorBlueprint("torch",
       WeldSensor.KIND,
-      "tip",
-      "tool",
-      1,
-      [0.0, 0.0, 0.0],
-      [0.0, 0.0, 0.0, 1.0]));
+      {
+        frameId: "tip",
+        linkId: "tool",
+        link: 1,
+        position: [0.0, 0.0, 0.0],
+        rotation: [0.0, 0.0, 0.0, 1.0]
+      }));
     final harness = SimulationHarness(0.01);
     final runtime = harness.simulation.addRobot(blueprint);
     final robot = SimulatedRobot("probe", runtime, model.name, ["base", "tool"], ["probe"]);
     final servo = ServoSession(robot, arm);
-    final runner = ContactSearchRunner(servo,
-      "torch",
-      Vec3(0, 0, -1),
-      0.04,
-      0.005,
-      0.02,
-      0.002,
-      WeldArcModel.TOUCH_TOLERANCE);
+    final runner = ContactSearchRunner(servo, "torch", Vec3(0, 0, -1), 0.04, 0.005, {
+      maxAgeSeconds: 0.02,
+      lateralTolerance: 0.002,
+      contactOffset: WeldArcModel.TOUCH_TOLERANCE
+    });
     final sensing = WeldArcModel(WeldArcConfig(maxCurrentA: 300.0, efficiency: 0.85, wireDiameterMm: 1.2,
       stickoutMm: 15.0));
     var tick = 0;
@@ -443,11 +444,13 @@ import std.Int64;
     blueprint.addTool(processkit.tool.WeldChannels(channels.arc, channels.wireSpeed, channels.voltage));
     blueprint.sensors.push(RobotRuntimeSensorBlueprint("torch",
       WeldSensor.KIND,
-      "tip",
-      "tool",
-      1,
-      [0.0, 0.0, 0.0],
-      [0.0, 0.0, 0.0, 1.0]));
+      {
+        frameId: "tip",
+        linkId: "tool",
+        link: 1,
+        position: [0.0, 0.0, 0.0],
+        rotation: [0.0, 0.0, 0.0, 1.0]
+      }));
     final harness = SimulationHarness(0.01);
     final runtime = harness.simulation.addRobot(blueprint);
     final robot = SimulatedRobot("complete-probe", runtime, model.name, ["base", "tool"], ["probe"]);
@@ -459,13 +462,12 @@ import std.Int64;
       "torch",
       () -> ServoSession(robot, arm));
     final prepared = Transform3.from(Vec3(0, 0, 0.01), arm.tcpPose([0.0]).rotation());
-    var requested = ContactProbeRequest(prepared,
-      Vec3(0, 0, -1),
-      0.04,
-      0.005,
-      0.0005,
-      0.002,
-      WeldArcModel.TOUCH_TOLERANCE);
+    var requested = ContactProbeRequest(prepared, Vec3(0, 0, -1), 0.04, {
+      coarseSpeed: 0.005,
+      fineSpeed: 0.0005,
+      backoff: 0.002,
+      contactOffset: WeldArcModel.TOUCH_TOLERANCE
+    });
     if (precision) requested = requested.withPrecision(0.000001, 0.0, ContactProbeRunner.SEARCH_AGE_SECONDS);
     final registrationRunner = ContactRegistrationRunner(probe,
       processkit.perception.ContactRegistrationSequence(processkit.perception.ContactPoseEnvelope(Transform3.identity(),
@@ -480,14 +482,13 @@ import std.Int64;
           [requested, requested, requested]);
       }));
     if (!registration) {
-      probe.start(ContactProbeRequest(prepared,
-        Vec3(0, 0, -1),
-        0.04,
-        0.005,
-        0.0005,
-        0.002,
-        WeldArcModel.TOUCH_TOLERANCE,
-        [0.05]));
+      probe.start(ContactProbeRequest(prepared, Vec3(0, 0, -1), 0.04, {
+        coarseSpeed: 0.005,
+        fineSpeed: 0.0005,
+        backoff: 0.002,
+        contactOffset: WeldArcModel.TOUCH_TOLERANCE,
+        approachJoints: [0.05]
+      }));
       check(probe.failure != null && probe.failure.contains("does not match") && !motion.running,
         "A mismatched prepared joint goal fails before any movement");
       harness.step(Int64.ofInt(0));
@@ -788,19 +789,22 @@ import std.Int64;
     final compiler = motionkit.robot.ProgramCompiler(solver,
       source.limits,
       source.frameId,
-      source.maxVelocity,
-      source.maxAcceleration,
-      source.maxJerk,
-      source.jerkProvenance,
-      source.startTolerances,
-      source.timing,
-      source.cartesianResolution,
-      source.maxJointJump,
-      source.positionTolerance,
-      source.orientationTolerance,
-      source.ikTolerance,
-      null,
-      source.perJointMaxJump);
+      {
+        maxVelocity: source.maxVelocity,
+        maxAcceleration: source.maxAcceleration,
+        maxJerk: source.maxJerk,
+        jerkProvenance: source.jerkProvenance,
+        startTolerances: source.startTolerances
+      },
+      {
+        timing: source.timing,
+        cartesianResolution: source.cartesianResolution,
+        maxJointJump: source.maxJointJump,
+        positionTolerance: source.positionTolerance,
+        orientationTolerance: source.orientationTolerance,
+        ikTolerance: source.ikTolerance,
+        perJointMaxJump: source.perJointMaxJump
+      });
     compiler.planCheck = source.planCheck;
     final motion = ProbeMotionPlanner(arm, compiler);
     final preparation = processkit.ProbePosePlanner(motion);
@@ -809,7 +813,7 @@ import std.Int64;
     final start = [0.0, 0, 0, 0, 0];
     check(preparation.hasClearObservedApproachConfiguration(point, outward, 0.01, start),
       "Five-axis contact screening constrains the wire axis without requiring independent tool spin");
-    final prepared = preparation.prepareObserved(point, outward, 0.01, start, 0.0005, 0.003, 1);
+    final prepared = preparation.prepareObserved(point, outward, 0.01, start, 0.0005, {airMargin: 0.003, rolls: 1});
     check(solver.discoveries == 0, "Five-axis preparation uses observed continuation only");
     final actual = arm.tcpPose(prepared.approachJoints ?? throw Exception("Missing approach joints"));
     check(actual.rotation().rotate(Vec3(0, 0, 1)).dot(outward.scale(-1))
@@ -843,19 +847,22 @@ import std.Int64;
     final compiler = motionkit.robot.ProgramCompiler(solver,
       source.limits,
       source.frameId,
-      source.maxVelocity,
-      source.maxAcceleration,
-      source.maxJerk,
-      source.jerkProvenance,
-      source.startTolerances,
-      source.timing,
-      source.cartesianResolution,
-      source.maxJointJump,
-      source.positionTolerance,
-      source.orientationTolerance,
-      source.ikTolerance,
-      null,
-      source.perJointMaxJump);
+      {
+        maxVelocity: source.maxVelocity,
+        maxAcceleration: source.maxAcceleration,
+        maxJerk: source.maxJerk,
+        jerkProvenance: source.jerkProvenance,
+        startTolerances: source.startTolerances
+      },
+      {
+        timing: source.timing,
+        cartesianResolution: source.cartesianResolution,
+        maxJointJump: source.maxJointJump,
+        positionTolerance: source.positionTolerance,
+        orientationTolerance: source.orientationTolerance,
+        ikTolerance: source.ikTolerance,
+        perJointMaxJump: source.perJointMaxJump
+      });
     final planner = ProbeMotionPlanner(fixture.arm, compiler);
     final goal = [0.01];
     final contact = [0.02];
@@ -882,11 +889,29 @@ private class SettlingRegistrationRobot extends SimulatedRobot {
     if (speed == null) return s;
     final velocities = s.velocities.toArray();
     velocities[0] = speed;
-    return robotkit.core.RobotSnapshot(s.id, s.sourceSequence, s.sourceTimestampNs, s.positions.toArray(),
-      velocities, s.efforts.toArray(), s.mode, s.faultCode, s.receivedTimestampNs, s.sensors.toArray(),
-      s.sourceClockId, s.receivedClockId, s.safety, s.trajectoryQueueDepth, s.trajectoryActive, s.trajectoryTimeNs,
-      s.trajectoryDurationNs, s.trajectoryTag, s.trajectoryTagTimeNs, s.sessionState, s.activePlanId,
-      s.committedUntilNs, s.queueEndTimeNs, s.setpointPositions.toArray(), s.streamSequences);
+    return robotkit.core.RobotSnapshot(s.id, s.sourceSequence, s.sourceTimestampNs, {
+      positions: s.positions.toArray(),
+      velocities: velocities,
+      efforts: s.efforts.toArray(),
+      setpointPositions: s.setpointPositions.toArray()
+    }, s.mode, s.faultCode, {
+      receivedTimestampNs: s.receivedTimestampNs,
+      sensors: s.sensors.toArray(),
+      sourceClockId: s.sourceClockId,
+      receivedClockId: s.receivedClockId,
+      safety: s.safety,
+      trajectoryQueueDepth: s.trajectoryQueueDepth,
+      trajectoryActive: s.trajectoryActive,
+      trajectoryTimeNs: s.trajectoryTimeNs,
+      trajectoryDurationNs: s.trajectoryDurationNs,
+      trajectoryTag: s.trajectoryTag,
+      trajectoryTagTimeNs: s.trajectoryTagTimeNs,
+      sessionState: s.sessionState,
+      activePlanId: s.activePlanId,
+      committedUntilNs: s.committedUntilNs,
+      queueEndTimeNs: s.queueEndTimeNs,
+      streamSequences: s.streamSequences
+    });
   }
 }
 
@@ -977,17 +1002,19 @@ private class StepLimitedProbeSolver extends motionkit.robot.ManipulatorKinemati
     }
     final snapshot = motion.robot.snapshot();
     final stamp = snapshot.sourceTimestampNs + Int64.ofInt(requests);
-    contactMeasurement = processkit.perception.ContactMeasurement(sensor,
-      sensor,
-      sensorKind,
-      coordinateFrame,
-      Int64.ofInt(requests),
-      stamp,
-      snapshot.sourceClockId,
-      stamp,
-      Int64.ofInt(0),
-      point,
-      0.000001);
+    contactMeasurement = processkit.perception.ContactMeasurement({
+      sensorId: sensor,
+      sensorFrame: sensor,
+      sensorKind: sensorKind,
+      coordinateFrame: coordinateFrame,
+      sequence: Int64.ofInt(requests),
+      sourceTimestampNs: stamp,
+      sourceClockId: snapshot.sourceClockId,
+      jointTimestampNs: stamp,
+      clockErrorNs: Int64.ofInt(0),
+      point: point,
+      uncertaintyMeters: 0.000001
+    });
   }
 
   override public function start(request:ContactProbeRequest):Void {

@@ -123,7 +123,16 @@ class PlanningScrewTests {
         "Entry qualification must occur after the actual work approach");
       prepared++;
     });
-    runner.run(ScrewPlan("joint", 1, program, pickup, entry, 1, 2, 0.01));
+    runner.run(ScrewPlan({
+      fastening: "joint",
+      slot: 1,
+      program: program,
+      pickup: pickup,
+      entry: entry,
+      leadMm: 1,
+      runDownMm: 2,
+      approach: 0.01
+    }));
     for (_ in 0...10000) {
       if (!runner.running()) break;
       final before = cell.timeSeconds;

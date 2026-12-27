@@ -104,13 +104,7 @@ import nativekit.scene.SceneView;
       "section plane reaches rendering and picking views");
     final ray = viewport.camera.screenRay(400, 300, 800, 600);
     final view = viewport.prepareRenderView(viewport.camera.viewProjection(800 / 600));
-    final hit = scene.pickHitRayWithView(view,
-      ray.originX,
-      ray.originY,
-      ray.originZ,
-      ray.directionX,
-      ray.directionY,
-      ray.directionZ);
+    final hit = scene.pickHitRayWithView(view, ray);
     check(hit.id == "part", "section picking reaches retained geometry");
     check(plane[0] * hit.x + plane[1] * hit.y + plane[2] * hit.z + plane[3] >= -1e-6,
       "section picking excludes clipped front faces");
@@ -269,13 +263,7 @@ import nativekit.scene.SceneView;
         near(moved.y, point.y - 18, "drag follows the cursor vertically");
         final ray = viewport.camera.screenRay(moved.x, moved.y, width, height);
         final view = scene.configureRenderView(SceneView(), viewport.camera.viewProjection(width / height));
-        final hit = scene.pickHitRayWithView(view,
-          ray.originX,
-          ray.originY,
-          ray.originZ,
-          ray.directionX,
-          ray.directionY,
-          ray.directionZ);
+        final hit = scene.pickHitRayWithView(view, ray);
         check(hit.id == "target", "zoom has a visible surface anchor");
         var distance = viewport.camera.distance;
         ui.scroll(bounds.x + moved.x, bounds.y + moved.y, 0, -120);

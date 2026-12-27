@@ -2,22 +2,44 @@ package motionkit.path;
 
 import spatialkit.Transform3;
 
+/** Span of a weave within its base primitive and offset along the seam. */
+typedef PoseWeaveSpan = {
+  from:Float,
+  to:Float,
+  offset:Float
+}
+
+/** Envelope parameters shaping a weave along the seam. */
+typedef PoseWeaveEnvelope = {
+  total:Float,
+  taper:Float,
+  phase:Float
+}
+
 /** A single smooth span of a weave, measured in the base primitive's seam progress. */
 class PoseWeave implements PosePrimitive {
+  public final from:Float;
+  public final to:Float;
+  public final offset:Float;
+  public final total:Float;
+  public final taper:Float;
+  public final phase:Float;
 
   public function new(public final base:PosePrimitive,
-      public final from:Float,
-      public final to:Float,
-      public final offset:Float,
+      span:PoseWeaveSpan,
       public final profile:WeaveProfile,
       final frame:WeaveFrame,
-      public final total:Float,
-      public final taper:Float,
-      public final phase:Float) {
-    if (base == null || profile == null || frame == null || from < 0.0
-      || to > base.length() || to <= from) {
+      envelope:PoseWeaveEnvelope) {
+    if (base == null || profile == null || frame == null || span == null || envelope == null || span.from < 0.0
+      || span.to > base.length() || span.to <= span.from) {
       throw "Pose weave needs a positive span inside its base primitive";
     }
+    this.from = span.from;
+    this.to = span.to;
+    this.offset = span.offset;
+    this.total = envelope.total;
+    this.taper = envelope.taper;
+    this.phase = envelope.phase;
   }
 
   public function length():Float return to - from;

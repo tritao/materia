@@ -260,15 +260,17 @@ class TendingElectricAccess {
       final toolDef = tool.assemblyDefinition;
       if (toolDef == null) throw "Missing tool scene assembly definition";
       final ts = AssemblyState(toolDef, tool.assemblyState);
-      final exact = exactVise ? TendingExactCad(fixtures,
-        fs,
-        arm,
-        armState,
-        ts,
-        layout.armPlacement,
-        reference.offset,
-        profile == "tending-top-entry",
-        args.contains("--plan-saved") ? directory + "/planner-native" : directory) : null;
+      final exact = exactVise ? TendingExactCad({
+        fixtures: fixtures,
+        fs: fs,
+        arm: arm,
+        armState: armState,
+        ts: ts,
+        placement: layout.armPlacement,
+        offset: reference.offset,
+        topEntry: profile == "tending-top-entry",
+        directory: args.contains("--plan-saved") ? directory + "/planner-native" : directory
+      }) : null;
       final world = NativeCollisionWorld();
       final names:Map<Int, String> = [];
       final env:Array<AccessBody> = [];
@@ -434,14 +436,65 @@ class TendingElectricAccess {
         return out;
       }
       if (args.contains("--plan-saved")) {
-        TendingElectricAccessPlanner.run(profile, directory, proposalFile, clearanceFirst, setback, geometrySeconds,
-          sides, stations, cell, vise, layout, reference, toolBytes, fixtureScene, fs, armScene, armState, converted,
-          carrier, manipulator, tool, ts, hullCache, exact, world, fixturePoses);
+        TendingElectricAccessPlanner.run({
+          profile: profile,
+          directory: directory,
+          proposalFile: proposalFile,
+          clearanceFirst: clearanceFirst,
+          setback: setback,
+          geometrySeconds: geometrySeconds,
+          sides: sides,
+          stations: stations,
+          cell: cell,
+          vise: vise,
+          layout: layout,
+          reference: reference,
+          toolBytes: toolBytes,
+          fixtureScene: fixtureScene,
+          fs: fs,
+          armScene: armScene,
+          armState: armState,
+          converted: converted,
+          carrier: carrier,
+          manipulator: manipulator,
+          tool: tool,
+          ts: ts,
+          hullCache: hullCache,
+          exact: exact,
+          world: world,
+          fixturePoses: fixturePoses
+        });
         return;
       }
-      final stoppedEarly = TendingElectricAccessScreen.run(profile, directory, setback, sides, stations, priorRows,
-        results, cell, arm, layout, reference, toolBytes, fixtureScene, fs, armScene, armState, manipulator, tool, ts,
-        exact, world, toolBody, armBodies, fixturePoses, toolPose, side -> activeSide = side, hits);
+      final stoppedEarly = TendingElectricAccessScreen.run({
+        profile: profile,
+        directory: directory,
+        setback: setback,
+        sides: sides,
+        stations: stations,
+        priorRows: priorRows,
+        results: results,
+        cell: cell,
+        arm: arm,
+        layout: layout,
+        reference: reference,
+        toolBytes: toolBytes,
+        fixtureScene: fixtureScene,
+        fs: fs,
+        armScene: armScene,
+        armState: armState,
+        manipulator: manipulator,
+        tool: tool,
+        ts: ts,
+        exact: exact,
+        world: world,
+        toolBody: toolBody,
+        armBodies: armBodies,
+        fixturePoses: fixturePoses,
+        toolPose: toolPose,
+        setActiveSide: side -> activeSide = side,
+        hits: hits
+      });
       if (stoppedEarly) return;
     }
     final report = {

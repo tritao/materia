@@ -449,8 +449,20 @@ class SketchExternalsSmoke {
     if (reference == null)
       throw "SketchExternalsSmoke: the external has no link";
     final good = reference.fingerprintData();
-    final nowhere = cadkit.parametric.TopologyFingerprint.fromData(CadKit.ShapeKind.Edge, CadKit.SurfaceKind.Unknown,
-      CadKit.CurveKind.Line, 500, 500, 500, 1, 0, 0, 3, true, "E(f9:nowhere)");
+    final nowhere = cadkit.parametric.TopologyFingerprint.fromData({
+      kind: CadKit.ShapeKind.Edge,
+      surfaceKind: CadKit.SurfaceKind.Unknown,
+      curveKind: CadKit.CurveKind.Line,
+      x: 500,
+      y: 500,
+      z: 500,
+      dx: 1,
+      dy: 0,
+      dz: 0,
+      measure: 3,
+      midpoint: true,
+      name: "E(f9:nowhere)"
+    });
     feature.retargetExternal("x0", nowhere);
     var failed = false;
     try document.recompute() catch (_:Exception) failed = true;

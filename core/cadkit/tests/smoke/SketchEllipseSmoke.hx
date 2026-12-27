@@ -330,7 +330,7 @@ class SketchEllipseSmoke {
   static function saved():Void {
     final sketch = base();
     sketch.addPoint(SketchPoint("s", 5, 0)).addPoint(SketchPoint("t", 0, 3));
-    sketch.addEntity(SketchEntity.ellipseArc("arc", "c", "m", 3, "s", "t", true));
+    sketch.addEntity(SketchEntity.ellipseArc("arc", "c", "m", 3, "s", "t", {clockwise: true}));
     final document = Document();
     document.add(ConstrainedSketchFeature(sketch));
     final text = DocumentCodec.encode(document);

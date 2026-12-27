@@ -42,9 +42,9 @@ class AssemblyWorkbench {
         "extrusion.mount-selected",
         "extrusion.detach",
         "motedis.browse"
-      ]), AssemblyCommands.register, [extrusionKind], null, [
-        DockPanelDescriptor("extrusions", "Extrusions", true, true, IconName.Cube)
-      ], (_workspace, contents, host) -> {
+      ]), AssemblyCommands.register, {kinds: [extrusionKind],
+      panels: [DockPanelDescriptor("extrusions", "Extrusions", true, true, IconName.Cube)],
+      registerPanels: (_workspace, contents, host) -> {
         if (host is ReferenceEditorApp) {
           host.catalogBrowser.register(ExtrusionCatalogSource(host));
           host.catalogBrowser.register(MotedisCatalogSource(host));
@@ -52,7 +52,8 @@ class AssemblyWorkbench {
           contents.push(DockPanelContent.observing("extrusions",
             context -> host.catalogBrowser.build(context, host.invalidateView)));
         }
-      }, null, null, null, (host, _width) -> {
+      },
+        viewportHudLayers: (host, _width) -> {
       if (host is ReferenceEditorApp && host.scene.part == null) {
         final bpContext = BlueprintContextBar.buildLayer(host);
         if (bpContext != null) {
@@ -63,10 +64,12 @@ class AssemblyWorkbench {
         }
       }
       return [];
-    }, null, null, null, null, (workspace, host) -> {
+    },
+      onWorkspaceChanged: (workspace, host) -> {
       if (!workspace.isOpen("extrusions") && host is app.workbench.WorkbenchCapabilities.EditorWorkbenchHost) {
         host.perspectiveViewport?.cancelPointPick();
       }
+    }
     });
   }
 }

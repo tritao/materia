@@ -26,7 +26,13 @@ private class SceneRows implements TreeViewModel {
   public function extentAt(key:String):Float return 28;
   public function revision():Int return 1;
   public function buildItem(key:String):View return SceneTreeRow(key, "Hobber " + key, IconName.Hierarchy,
-    "Part occurrence: " + key, true, true, false, () -> {}, () -> {});
+    {detail: "Part occurrence: " + key,
+    visible: true,
+    ownVisible: true,
+    mixed: false,
+    toggle: () -> {},
+    isolate: () -> {}
+  });
 }
 
 @:access(app.Main.ReferenceEditorApp)
@@ -49,7 +55,7 @@ class SceneTreeHoverTests {
         final path = arg.removePrefix("--artifact=");
         final host = app.Main.ReferenceEditorApp(fonts,
           "/tmp/materia-hover-workspace-" + std.random.Random.fromEntropy().int(1000000) + ".json",
-          null, null, null, null, path);
+          null, {projectPath: path});
         if (!host.workspace.isOpen("hierarchy")) host.workspace.open("hierarchy", "inspector");
         host.workspace.activate("hierarchy");
         host.treeModel.selectKey(host.scene.items()[0].id);

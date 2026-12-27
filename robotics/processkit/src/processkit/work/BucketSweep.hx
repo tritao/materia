@@ -2,6 +2,13 @@ package processkit.work;
 
 import spatialkit.Vec2;
 
+/** Optional design-surface clamp and planar work-region footprint bounds for `BucketSweep.apply`. */
+typedef BucketSweepOptions = {
+  ?design:HeightMap,
+  ?footprint:Polygon2,
+  ?footprintTolerance:Float
+}
+
 /**
  * Approximate material removal for a `HeightMap`: a straight cutting-edge
  * sweep from `from` to `to`, `halfWidth` wide, lowers every grid vertex
@@ -18,9 +25,10 @@ class BucketSweep {
       to:Vec2,
       halfWidth:Float,
       edgeHeight:Float,
-      ?design:HeightMap,
-      ?footprint:Polygon2,
-      footprintTolerance:Float = 0.0):BucketSweepResult {
+      ?options:BucketSweepOptions):BucketSweepResult {
+    final design = options?.design;
+    final footprint = options?.footprint;
+    final footprintTolerance = options?.footprintTolerance ?? 0.0;
     if (map == null) throw "Bucket sweep requires a height map";
     if (from == null || to == null) throw "Bucket sweep requires from/to endpoints";
     if (!Math.isFinite(halfWidth) || halfWidth <= 0.0) throw "Bucket sweep half-width must be positive and finite";

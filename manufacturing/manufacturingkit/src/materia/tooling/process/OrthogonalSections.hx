@@ -49,6 +49,16 @@ typedef OrthogonalSectionAssessment = {
   var validation:Array<ToolingValidation>;
 }
 
+private typedef SectionRayCell = {
+  var axis:Int;
+  var u:Int;
+  var v:Int;
+  var u0:Float;
+  var u1:Float;
+  var v0:Float;
+  var v1:Float;
+}
+
 /** Coordinate-compressed rays span the entire material interval between opposite
  * physical faces. Boolean partition sizes are never mistaken for wall thickness.
  */
@@ -102,24 +112,17 @@ class OrthogonalSections {
   }
 
   static function owners(boundaries:Array<FillBoundary>,
-      axis:Int,
+      cell:SectionRayCell,
       plane:Float,
-      u:Int,
-      v:Int,
-      u0:Float,
-      u1:Float,
-      v0:Float,
-      v1:Float,
       lower:Bool,
       sourceId:String):Array<String> {
     final ids:Array<String> = [];
     for (b in boundaries) {
-      final face = lo(b.box, axis) + (lower ? size(b.box, axis) : 0);
-      if (Math.abs(face - plane) > EPS || lo(b.box, u) > u0 + EPS || lo(b.box, u) + size(b.box, u) < u1 - EPS
-        || lo(b.box,
-        v) > v0 + EPS || lo(b.box,
-        v) + size(b.box,
-        v) < v1 - EPS) {
+      final face = lo(b.box, cell.axis) + (lower ? size(b.box, cell.axis) : 0);
+      if (Math.abs(face - plane) > EPS || lo(b.box, cell.u) > cell.u0 + EPS
+        || lo(b.box, cell.u) + size(b.box, cell.u) < cell.u1 - EPS
+        || lo(b.box, cell.v) > cell.v0 + EPS
+        || lo(b.box, cell.v) + size(b.box, cell.v) < cell.v1 - EPS) {
         continue;
       }
       if (!ids.contains(b.id)) ids.push(b.id);
@@ -194,9 +197,10 @@ class OrthogonalSections {
               runs[runs.length - 1] = {start: last.start, end: Math.max(last.end, interval.end)};
             }
           }
+          final cell:SectionRayCell = {axis: axis, u: u, v: v, u0: u0, u1: u1, v0: v0, v1: v1};
           for (run in runs) {
-            final lower = owners(boundaries, axis, run.start, u, v, u0, u1, v0, v1, true, sourceId);
-            final upper = owners(boundaries, axis, run.end, u, v, u0, u1, v0, v1, false, sourceId);
+            final lower = owners(boundaries, cell, run.start, true, sourceId);
+            final upper = owners(boundaries, cell, run.end, false, sourceId);
             final key = ToolingCodec.canonical({
               axis: axes[axis],
               start: run.start,

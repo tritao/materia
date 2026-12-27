@@ -127,9 +127,11 @@ class BendSequencer {
               seconds,
               seconds + remaining,
               serial,
-              action.id,
-              gripIndex,
-              action);
+              {
+                action: action.id,
+                gripIndex: gripIndex,
+                pending: action
+              });
             queue.push(next);
           }
         }
@@ -178,7 +180,16 @@ class BendSequencer {
                 attempts++;
                 final orientation = BendOrientation(bend.angle > 0, reverse, center);
                 try {
-                  final planned = setup.plan(sheet, state, bend.id, station, orientation, edge, process, lot);
+                  final planned = setup.plan({
+                    sheet: sheet,
+                    state: state,
+                    bend: bend.id,
+                    station: station,
+                    orientation: orientation,
+                    gaugeEdge: edge,
+                    process: process,
+                    lot: lot
+                  });
                   final bucketKey = planned.bend + "|" + planned.station + "|" + planned.orientation.faceAUp + "|"
                     + planned.orientation.reverse;
                   var bucket = seen.get(bucketKey);

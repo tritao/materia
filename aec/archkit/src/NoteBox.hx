@@ -12,8 +12,11 @@ struct NoteBox {
     return [for (n in notes) NoteBox(x(n.x), y(n.y), n.width(size) / 2, halfHeight)];
 
   /** Keep the room label centred horizontally. Prefer the nearest clear gap within the room. */
-  public static function clearY(boxes:Array<NoteBox>, x:Float, y:Float, halfWidth:Float, halfHeight:Float,
-      top:Float, bottom:Float, gap:Float):Float {
+  public static function clearY(boxes:Array<NoteBox>, candidate:NoteBox, top:Float, bottom:Float, gap:Float):Float {
+    final x = candidate.x;
+    final y = candidate.y;
+    final halfWidth = candidate.halfWidth;
+    final halfHeight = candidate.halfHeight;
     if (boxes.length == 0) return y;
     final nearby = boxes.filter(b -> Math.abs(b.x - x) < b.halfWidth + halfWidth + gap);
     function blocked(at:Float):Bool

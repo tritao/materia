@@ -6,6 +6,16 @@ import machinekit.pneumatic.SolenoidValve;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
+/** Mounting, finger and camera options for `DualArmGripperTool`. */
+typedef DualArmGripperOptions = {
+  ?supportStep:Bool,
+  ?fingerDepth:Float,
+  ?fingerWidth:Float,
+  ?adapterThicknessMm:Float,
+  ?secondSpec:ParallelGripperSpec,
+  ?withCamera:Bool
+}
+
 /** Two independently valved parallel grippers mounted at right angles on one wrist plate. */
 class DualArmGripperTool implements ArmTool {
   public static inline final VALVE_COUNT:Int = 2;
@@ -36,22 +46,20 @@ class DualArmGripperTool implements ArmTool {
       expectedPartWidth:Float = 60,
       fingerLength:Float = 60,
       openingTravel:Float = 16,
-      supportStep:Bool = false,
-      ?fingerDepth:Float,
-      ?fingerWidth:Float,
-      ?adapterThicknessMm:Float,
-      ?secondSpec:ParallelGripperSpec,
-      withCamera:Bool = false) {
+      ?options:DualArmGripperOptions) {
+    final withCamera = options?.withCamera ?? false;
     this.withCamera = withCamera;
     spec = ParallelGripperSpec(size,
       expectedPartWidth,
       fingerLength,
       openingTravel,
-      supportStep,
-      fingerDepth,
-      fingerWidth);
-    specB = secondSpec ?? spec;
-    this.adapterThicknessMm = adapterThicknessMm ?? 12.0;
+      {
+        supportStep: options?.supportStep ?? false,
+        fingerDepth: options?.fingerDepth,
+        fingerWidth: options?.fingerWidth
+      });
+    specB = options?.secondSpec ?? spec;
+    this.adapterThicknessMm = options?.adapterThicknessMm ?? 12.0;
     if (!Math.isFinite(this.adapterThicknessMm)
       || this.adapterThicknessMm <= 0) {
       throw "Dual gripper adapter thickness must be finite and positive";

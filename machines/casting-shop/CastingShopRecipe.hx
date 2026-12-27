@@ -275,7 +275,7 @@ class CastingShopRecipe {
         null,
         0.025,
         0.03,
-        diameters[i] * 0.001)],
+        {nominalDiameter: diameters[i] * 0.001})],
       fixtures: [],
       travel: TravelEnvelope(Vec3(-0.1, -0.1, -0.1),
         Vec3(3, 3, 0.3)),

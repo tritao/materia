@@ -98,14 +98,16 @@ class FlatPattern {
       final start = plane.toLocal(zone.frame.plane.toWorld(Vector(guide.start.x, guide.start.y)));
       final end = plane.toLocal(zone.frame.plane.toWorld(Vector(guide.end.x, guide.end.y)));
       final foldGuide = Segment.line(Vec2(start.x, start.y), Vec2(end.x, end.y));
-      bends.push(FlatBend(bend.id,
-        bend.angle,
-        bend.radius,
-        zone.allowance,
-        zone.width,
-        sheet.isRipped(bend.id),
-        foldGuide,
-        lines));
+      bends.push(FlatBend({
+        id: bend.id,
+        angle: bend.angle,
+        innerRadius: bend.radius,
+        allowance: zone.allowance,
+        nominalWidth: zone.width,
+        ripped: sheet.isRipped(bend.id),
+        guide: foldGuide,
+        segments: lines
+      }));
     }
     bends.sort(function(a:FlatBend, b:FlatBend):Int {
       return if (a.id < b.id) -1 else if (a.id > b.id) 1 else 0;

@@ -69,7 +69,6 @@ class CalibrationBoard extends MachineComponent {
       ],
       v -> CalibrationBoard(v.integer("columns"), v.integer("rows"), v.number("square"), v.number("marker"),
       v.integer("dictionary"), v.number("thickness")),
-      false,
       false)
       .numbered(v -> 'CHARUCO-${v.integer("columns")}x${v.integer("rows")}-${Dimension.format(v.number("square"))}MM')
       .procured(_ -> Buy(null, null, null)));

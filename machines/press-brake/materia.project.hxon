@@ -5,7 +5,10 @@ project "Hydraulic Servo Press Brake" {
 
   document "Press Brake Assembly" #a1 { kind = "assembly" source = "press-brake.assembly.hxon" }
   document "Backgauge Finger Stop" #p1 { kind = "part" source = "parts/backgauge-finger.part.hxon" }
-  document "U-Channel Forming Job" #j1 { kind = "press-brake-job" source = "jobs/u-channel.job.hxon" }
+  document "U-Channel Forming Job" #j1 {
+    kind = "press-brake-job"
+    source = "jobs/u-channel.job.hxon"
+  }
 
   variant "u-channel" {
     label = "90-Deg Mild Steel U-Channel"

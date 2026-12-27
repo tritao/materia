@@ -5,8 +5,17 @@ import robotkit.runtime.RobotRuntimeBlueprint;
 import robotkit.runtime.RobotRuntimeSensorBlueprint;
 import spatialkit.Pose2;
 
+/** Optional angular scan window and line-simplification tolerance for LidarObstaclePerception. */
+typedef LidarScanGeometry = {
+  ?startAngleRadians:Float,
+  ?fieldOfViewRadians:Float,
+  ?segmentToleranceMeters:Float
+}
+
 /** Groups adjacent planar LiDAR returns into circular obstacle observations. */
 class LidarObstaclePerception implements Perception {
+  public final startAngleRadians:Float;
+  public final fieldOfViewRadians:Float;
   /** How far (m) hits may stray from a straight run before it is split into two obstacles. */
   public final segmentToleranceMeters:Float;
 
@@ -22,8 +31,10 @@ class LidarObstaclePerception implements Perception {
       minRangeMeters,
       minConfidence,
       maxClusterGapMeters,
-      sensor.startAngleRadians,
-      sensor.fieldOfViewRadians);
+      {
+        startAngleRadians: sensor.startAngleRadians,
+        fieldOfViewRadians: sensor.fieldOfViewRadians
+      });
   }
 
   /** Builds perception from a sensor selected by its stable authored ID. */
@@ -44,9 +55,10 @@ class LidarObstaclePerception implements Perception {
       public final minRangeMeters:Float = 0.05,
       public final minConfidence:Float = 0.5,
       public final maxClusterGapMeters:Float = 0.1,
-      public final startAngleRadians:Float = 0.0,
-      public final fieldOfViewRadians:Float = Math.PI * 2.0,
-      segmentToleranceMeters:Float = 0.05) {
+      ?scan:LidarScanGeometry) {
+    final startAngleRadians = scan?.startAngleRadians ?? 0.0;
+    final fieldOfViewRadians = scan?.fieldOfViewRadians ?? Math.PI * 2.0;
+    final segmentToleranceMeters = scan?.segmentToleranceMeters ?? 0.05;
     if (!Math.isFinite(maxRangeMeters) || maxRangeMeters <= 0.0
       || !Math.isFinite(obstacleRadiusMeters) || obstacleRadiusMeters <= 0.0 || !Math.isFinite(minRangeMeters)
       || minRangeMeters < 0.0 || minRangeMeters >= maxRangeMeters || !Math.isFinite(minConfidence)
@@ -56,6 +68,8 @@ class LidarObstaclePerception implements Perception {
       || segmentToleranceMeters < 0.0) {
       throw "LiDAR perception configuration is invalid";
     }
+    this.startAngleRadians = startAngleRadians;
+    this.fieldOfViewRadians = fieldOfViewRadians;
     this.segmentToleranceMeters = segmentToleranceMeters;
   }
 
@@ -112,16 +126,14 @@ class LidarObstaclePerception implements Perception {
         centerX /= cluster.length;
         centerY /= cluster.length;
         final confidence = Math.min(1.0, minConfidence + (cluster.length - 1) * 0.03);
-        function detect(id:String, pose:Pose2):Detection return Detection(id,
-          "obstacle",
-          confidence,
-          pose,
-          frame.frameId,
-          frame.sequence,
-          frame.sourceTimestampNs,
-          frame.receivedTimestampNs,
-          frame.sourceClockId,
-          frame.receivedClockId);
+        function detect(id:String, pose:Pose2):Detection return Detection(id, "obstacle", confidence, pose,
+          frame.frameId, {
+            sourceSequence: frame.sequence,
+            sourceTimestampNs: frame.sourceTimestampNs,
+            receivedTimestampNs: frame.receivedTimestampNs,
+            sourceClockId: frame.sourceClockId,
+            receivedClockId: frame.receivedClockId
+          });
         final baseId = '${frame.sensorId}:${frame.sequence}:$clusterIndex';
         detections.push(detect(baseId, Pose2(centerX, centerY, 0.0)));
         // The obstacle follows the hits along the visible surface: a capsule per straight run of them, so a

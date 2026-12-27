@@ -107,12 +107,14 @@ class SheetFlatPatternSmoke {
     final stock = SheetDemoParts.materialA();
     final grained = SheetMaterial(stock.id,
       stock.thickness,
-      stock.kFactors,
-      stock.process,
-      stock.mechanical,
-      stock.defaultRadiusRatio,
-      stock.minRadiusRatio,
-      Math.PI / 2);
+      {
+        kFactors: stock.kFactors,
+        process: stock.process,
+        mechanical: stock.mechanical,
+        defaultRadiusRatio: stock.defaultRadiusRatio,
+        minRadiusRatio: stock.minRadiusRatio,
+        grainAngle: Math.PI / 2
+      });
     final document = Document();
     final profile = document.add(ConstrainedSketchFeature(rectangle(20, 10)));
     final base = document.add(SheetBaseFeature(profile, grained));
@@ -130,12 +132,14 @@ class SheetFlatPatternSmoke {
     near(angle, Math.PI / 2, "typed grain snapshot round trip");
     final diagonalStock = SheetMaterial(stock.id,
       stock.thickness,
-      stock.kFactors,
-      stock.process,
-      stock.mechanical,
-      stock.defaultRadiusRatio,
-      stock.minRadiusRatio,
-      -Math.PI / 4);
+      {
+        kFactors: stock.kFactors,
+        process: stock.process,
+        mechanical: stock.mechanical,
+        defaultRadiusRatio: stock.defaultRadiusRatio,
+        minRadiusRatio: stock.minRadiusRatio,
+        grainAngle: -Math.PI / 4
+      });
     final diagonal = diagonalStock.grainAngle;
     if (diagonal == null) throw "missing diagonal grain";
     near(diagonal, 3 * Math.PI / 4, "undirected grain normalizes modulo pi");

@@ -4,6 +4,14 @@ import machinekit.component.ComponentValues;
 import machinekit.structural.MineralFoundation.CastInsertPlacement;
 import materia.casting.InsertSpec.InsertRole;
 
+typedef AnchorPadWidthSpec = {
+  minimum:Float,
+  maximum:Float,
+  increment:Float,
+  depth:Float,
+  height:Float
+}
+
 /** Structural sizing before source realization. The result contains declared
  * insert footprints, holes and anchors; no workshop capacity is assumed. */
 class FoundationSizing {
@@ -48,19 +56,16 @@ class FoundationSizing {
    * The final placement still needs casting cover and whole-body confirmation. */
   public static function anchorPadWidth(id:String,
       prototype:CastInsert,
-      minimum:Float,
-      depth:Float,
-      height:Float,
-      maximum:Float,
-      increment:Float,
+      sizing:AnchorPadWidthSpec,
       rule:materia.casting.InsertAnchorage.InsertAnchorPatternRule):Float {
-    if (increment <= 0 || maximum < minimum) throw "No source pad width remains inside the casting: " + id;
-    final count = Math.floor((maximum - minimum) / increment);
+    if (sizing.increment <= 0 || sizing.maximum < sizing.minimum)
+      throw "No source pad width remains inside the casting: " + id;
+    final count = Math.floor((sizing.maximum - sizing.minimum) / sizing.increment);
     var last = "";
     for (index in 0...count + 1) {
-      final width = minimum + index * increment;
+      final width = sizing.minimum + index * sizing.increment;
       final part = CastInsert(prototype.values().copy().setToken("body",
-        materia.casting.InsertSpec.InsertBodyCodec.encode(Primitive(Box(width, depth, height)))));
+        materia.casting.InsertSpec.InsertBodyCodec.encode(Primitive(Box(width, sizing.depth, sizing.height)))));
       try {
         InsertAnchorGeometry.derive(id, part, rule, FootprintOnly, 0);
         return width;

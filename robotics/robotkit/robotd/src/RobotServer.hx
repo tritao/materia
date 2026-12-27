@@ -30,12 +30,34 @@ enum ControlOwner {
   RemoteController(session:Int64);
 }
 
+/** Network listener, robot identity, authorization, and rate/budget limits for RobotServer. */
+typedef RobotServerEndpoint = {
+  port:Int,
+  robotId:Int,
+  authorization:robotkit.auth.RobotAuthorization,
+  ?listenAddress:String,
+  ?bulkBudgetBytes:Int,
+  ?velocityTargetExpiryMs:Int
+}
+
+/** Optional local behavior, test tick callback, and hosted perception pipelines for RobotServer. */
+typedef RobotServerHooks = {
+  ?behavior:RobotBehavior,
+  ?fixtureTick:() -> Void,
+  ?perceptionConfigs:Array<PerceptionPipelineConfig>
+}
+
 /** Authoritative robot process boundary. RobotRuntime ownership stays off the network path. */
 @:allow(robotd)
 class RobotServer implements std.Disposable {
   public static inline final CONTROL_LEASE_TIMEOUT_MS:Int = 3000;
   public static inline final VELOCITY_TARGET_EXPIRY_MS:Int = 100;
 
+  final port:Int;
+  final robotId:Int;
+  final authorization:robotkit.auth.RobotAuthorization;
+  final listenAddress:String;
+  final bulkBudgetBytes:Int;
   final nativeRuntime:Runtime;
   final listener:OwnedListenerHandle;
   final velocityTargetExpiryNs:Int64;
@@ -79,19 +101,26 @@ class RobotServer implements std.Disposable {
       final blueprint:RobotRuntimeBlueprint,
       final runtime:RobotRuntime,
       final simulation:Null<SimulationHarness>,
-      final port:Int,
-      final robotId:Int,
-      final authorization:robotkit.auth.RobotAuthorization,
-      ?behavior:RobotBehavior,
-      final listenAddress:String = "127.0.0.1",
-      final bulkBudgetBytes:Int = 0,
-      ?fixtureTick:() -> Void,
-      ?perceptionConfigs:Array<PerceptionPipelineConfig>,
-      velocityTargetExpiryMs:Int = VELOCITY_TARGET_EXPIRY_MS) {
+      endpoint:RobotServerEndpoint,
+      ?hooks:RobotServerHooks) {
+    final port = endpoint.port;
+    final robotId = endpoint.robotId;
+    final authorization = endpoint.authorization;
+    final listenAddress = endpoint.listenAddress ?? "127.0.0.1";
+    final bulkBudgetBytes = endpoint.bulkBudgetBytes ?? 0;
+    final velocityTargetExpiryMs = endpoint.velocityTargetExpiryMs ?? VELOCITY_TARGET_EXPIRY_MS;
+    final behavior = hooks?.behavior;
+    final fixtureTick = hooks?.fixtureTick;
+    final perceptionConfigs = hooks?.perceptionConfigs;
     if (authorization == null) throw "RobotServer requires authorization configuration";
     if (velocityTargetExpiryMs <= 0 || velocityTargetExpiryMs > CONTROL_LEASE_TIMEOUT_MS) {
       throw "RobotServer velocity target expiry must be positive and within the control lease timeout";
     }
+    this.port = port;
+    this.robotId = robotId;
+    this.authorization = authorization;
+    this.listenAddress = listenAddress;
+    this.bulkBudgetBytes = bulkBudgetBytes;
     this.velocityTargetExpiryNs = Int64.fromFloat(velocityTargetExpiryMs * 1000000.0);
     hostedRobot = RuntimeRobotAdapter("robotd",
       runtime,

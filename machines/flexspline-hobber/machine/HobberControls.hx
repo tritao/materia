@@ -22,12 +22,13 @@ class HobberControls {
     machine.connectPorts("swivel-power", "supply48", "power1", "swivel/housing", "power");
     machine.addMotor("swivel-drive", FlexsplineHobber.A, "swivel/housing", "swivel/housing", 1);
     machine.exposePort("swivel.bus", "swivel/housing", "bus");
-    machine.addMotor("hob-drive", FlexsplineHobber.B_MOTOR, "spindle/motor", "hob-drive-driver", 1, null,
-      {
+    machine.addMotor("hob-drive", FlexsplineHobber.B_MOTOR, "spindle/motor", "hob-drive-driver", 1, {
+      processVelocity: {
         speedChannel: "hob.speed",
         directionChannel: "hob.direction",
         radiansPerSpeedUnit: machine.spindle.ratio * 2 * Math.PI / 60
-      });
+      }
+    });
     machine.addEncoder("table-feedback", FlexsplineHobber.C, "table/" + machine.tableSpec.encoderPart,
       "table-drive");
     machine.addEncoder("hob-angle", FlexsplineHobber.B, "spindle/encoder");

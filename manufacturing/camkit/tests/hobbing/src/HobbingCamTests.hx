@@ -76,13 +76,9 @@ class HobbingCamTests {
       "clear at both ends");
     near(pass.seconds, pass.revolutions / job.tableRpm * 60, 1e-10, "nominal cycle from work revolutions");
     var plannedSeconds = 0.0;
-    final planned = Trajectory.generateStateToState([pass.zStart / 1000],
-      [0],
-      [0],
+    final planned = Trajectory.generateStateToState({position: [pass.zStart / 1000], velocity: [0], acceleration: [0]},
       [pass.zEnd / 1000],
-      [job.axialFeed / 1000],
-      [0.2],
-      [5]);
+      {velocity: [job.axialFeed / 1000], acceleration: [0.2], jerk: [5]});
     {
       defer planned.dispose();
       plannedSeconds = planned.durationSeconds();
@@ -196,7 +192,8 @@ class HobbingCamTests {
         link));
       joint.limits = robotkit.model.JointLimits(-1, 1, 1, 10, 2);
     }
-    final axes = [for (id in ["X", "Y", "Z"]) motionkit.axis.MotionAxisBlueprint(id, [id], -1, 1, 1, 2, 0)];
+    final axes = [for (id in ["X", "Y", "Z"]) motionkit.axis.MotionAxisBlueprint(id, [id], -1, 1, 1, 2,
+      {homePosition: 0})];
     final blueprint = motionkit.robot.MotionSystemBlueprint(m,
       robotkit.runtime.RobotRuntimeBlueprint(1, 6, 7),
       axes);
@@ -211,11 +208,13 @@ class HobbingCamTests {
     final compiler = motionkit.robot.ProgramCompiler(solver,
       validation,
       "hobber-axes",
-      [for (_ in 0...6) 1.0],
-      [for (_ in 0...6) 2.0],
-      [for (_ in 0...6) 10.0],
-      [for (_ in 0...6) "HobbingCamTests explicit scenario jerk input"],
-      motionkit.robot.StartTolerances.uniform(6, 0.00001, 0.01, 0.01));
+      {
+        maxVelocity: [for (_ in 0...6) 1.0],
+        maxAcceleration: [for (_ in 0...6) 2.0],
+        maxJerk: [for (_ in 0...6) 10.0],
+        jerkProvenance: [for (_ in 0...6) "HobbingCamTests explicit scenario jerk input"],
+        startTolerances: motionkit.robot.StartTolerances.uniform(6, 0.00001, 0.01, 0.01)
+      });
     final compiled = compiler.compile(program, [0.06, 0.0, 0.0, 0.2, 0.0, 0.7], std.Int64.ofInt(1));
     var cuttingOpIndex = -1;
     var cuttingChunks = 0;

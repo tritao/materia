@@ -127,7 +127,7 @@ import std.json.JsonValue;
       projectkit.scene.RepositoryFiles.resolve("build/project-variants-"
       + std.random.Random.fromEntropy().int(100000000));
     std.fs.Files.createDirectory(dir).unwrap();
-    final editor = ReferenceEditorApp(fonts, dir + "/workspace.json", null, null, null, null, null, null, true);
+    final editor = ReferenceEditorApp(fonts, dir + "/workspace.json", null, {demo: true});
     final small = ProjectSourceLoader.load(source, null, null, "small");
     check(small.projectVariant == "small" && small.missions == null,
       "configuration load invents no missions");

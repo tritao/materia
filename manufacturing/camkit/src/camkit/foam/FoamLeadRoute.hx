@@ -41,6 +41,14 @@ class FoamLeadRoute {
         high = Math.max(high, value);
       }
     }
+    final envelope:ExitEnvelope = {
+      frame: frame,
+      axis: h,
+      low: low,
+      high: high,
+      top: stock.top,
+      clearance: settings.clearance
+    };
     var found:Null<LeadChoice> = null;
     for (index in 0...curves.spans.length) {
       for (fraction in [0.0, 0.5]) {
@@ -51,8 +59,8 @@ class FoamLeadRoute {
         final na = normal(last.a, first.a, winding);
         final nb = normal(last.b, first.b, winding);
         if (na == null || nb == null || frame.vector(na).z < -1e-10 || frame.vector(nb).z < -1e-10) continue;
-        final a = exit(start.a, na, frame, h, low, high, stock.top, settings.clearance);
-        final b = exit(start.b, nb, frame, h, low, high, stock.top, settings.clearance);
+        final a = exit(start.a, na, envelope);
+        final b = exit(start.b, nb, envelope);
         final height = Math.max(safeBase, Math.max(frame.point(a).z, frame.point(b).z)) + settings.clearance;
         final aa = raised(a, height, frame);
         final ab = raised(b, height, frame);
@@ -100,17 +108,20 @@ class FoamLeadRoute {
     return p(point.x + distance * frame.u.z, point.y + distance * frame.v.z, point.z);
   }
 
-  static function exit(point:Vec3, n:Vec3, frame:WireFrame, h:Vec3, low:Float, high:Float, top:Float,
-      clearance:Float):Vec3 {
-    final world = frame.point(point);
-    final normal = frame.vector(n);
-    final along = normal.x * h.x + normal.y * h.y;
-    final at = world.x * h.x + world.y * h.y;
+  static function exit(point:Vec3, n:Vec3, envelope:ExitEnvelope):Vec3 {
+    final world = envelope.frame.point(point);
+    final normal = envelope.frame.vector(n);
+    final along = normal.x * envelope.axis.x + normal.y * envelope.axis.y;
+    final at = world.x * envelope.axis.x + world.y * envelope.axis.y;
     var distance = Math.POSITIVE_INFINITY;
     if (Math.abs(along) > 1e-10) {
-      distance = Math.max(clearance, ((along > 0 ? high + clearance : low - clearance) - at) / along);
+      distance = Math.max(envelope.clearance,
+        ((along > 0 ? envelope.high + envelope.clearance : envelope.low - envelope.clearance) - at) / along);
     }
-    if (normal.z > 1e-10) distance = Math.min(distance, Math.max(clearance, (top + clearance - world.z) / normal.z));
+    if (normal.z > 1e-10) {
+      distance = Math.min(distance,
+        Math.max(envelope.clearance, (envelope.top + envelope.clearance - world.z) / normal.z));
+    }
     if (!Math.isFinite(distance)) throw "A foam lead needs a direction out of the block";
     return p(point.x + n.x * distance, point.y + n.y * distance, point.z);
   }
@@ -148,6 +159,15 @@ class FoamLeadRoute {
   };
 
   static function p(x:Float, y:Float, z:Float):Vec3 return Vec3(x, y, z);
+}
+
+private typedef ExitEnvelope = {
+  frame:WireFrame,
+  axis:Vec3,
+  low:Float,
+  high:Float,
+  top:Float,
+  clearance:Float
 }
 
 private struct LeadChoice {

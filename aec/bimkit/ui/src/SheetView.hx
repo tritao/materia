@@ -182,7 +182,14 @@ private struct SheetCanvas implements Stateful<SheetState> {
             editor.sheets.pendingDimStart = null;
             switch SheetToolController.resolveSnappedDim(page, snaps, first.x, first.y, paperX, paperY, 8.0) {
               case Assoc(viewId, x1, y1, x2, y2, offsetMm):
-                _ = editor.create(SheetEdit.addAssocDim(plan, id, viewId, x1, y1, x2, y2, offsetMm));
+                _ = editor.create(SheetEdit.addAssocDim(plan, id, {
+                  viewId: viewId,
+                  x1ModelMm: x1,
+                  y1ModelMm: y1,
+                  x2ModelMm: x2,
+                  y2ModelMm: y2,
+                  offsetMm: offsetMm
+                }));
               case Paper(_, _, _, _, _):
                 editor.reportSheetStatus("Pick both dimension points inside the same scaled view");
             }
@@ -197,8 +204,13 @@ private struct SheetCanvas implements Stateful<SheetState> {
             final radiusMm = tr != null && tr.scaleFactor > 1e-9
               ? Math.max(400.0, 12.0 / tr.scaleFactor)
               : 1200.0;
-            _ = editor.create(SheetEdit.addDetailCallout(plan, id, target.viewId, target.cxModel, target.cyModel,
-              radiusMm, 2.5));
+            _ = editor.create(SheetEdit.addDetailCallout(plan, id, {
+              parentViewId: target.viewId,
+              cxModelMm: target.cxModel,
+              cyModelMm: target.cyModel,
+              radiusModelMm: radiusMm,
+              magnification: 2.5
+            }));
           }
         default:
       }

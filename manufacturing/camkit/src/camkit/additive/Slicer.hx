@@ -59,6 +59,17 @@ class Slicer {
   }
 }
 
+private typedef FillPassSpec = {
+  angle:Float,
+  spacing:Float,
+  top:Float,
+  thickness:Float,
+  feature:PrintFeature,
+  layer:Int,
+  name:String,
+  speed:Float
+}
+
 /** One slice in progress: owns the regions it makes and closes them. */
 private class SliceRun implements std.Disposable {
   public final report:SliceReport = SliceReport();
@@ -265,26 +276,28 @@ private class SliceRun implements std.Disposable {
     final angle = s.infillAngles[layer % s.infillAngles.length];
     if (!solid.isEmpty()) {
       final topmost = isTop(layer, cores);
-      printFill(solid,
-        angle,
-        spacing,
-        top,
-        thickness,
-        topmost ? PrintFeature.TopSolidInfill : PrintFeature.SolidInfill,
-        layer,
-        "solid-infill",
-        if (layer == 0) s.firstLayerSpeed else if (topmost) s.topSolidInfillSpeed else s.solidInfillSpeed);
+      printFill(solid, {
+        angle: angle,
+        spacing: spacing,
+        top: top,
+        thickness: thickness,
+        feature: topmost ? PrintFeature.TopSolidInfill : PrintFeature.SolidInfill,
+        layer: layer,
+        name: "solid-infill",
+        speed: if (layer == 0) s.firstLayerSpeed else if (topmost) s.topSolidInfillSpeed else s.solidInfillSpeed
+      });
     }
     if (sparse != null && !sparse.isEmpty()) {
-      printFill(sparse,
-        angle,
-        s.lineWidth / s.infillDensity,
-        top,
-        thickness,
-        PrintFeature.Infill,
-        layer,
-        "infill",
-        layer == 0 ? s.firstLayerSpeed : s.infillSpeed);
+      printFill(sparse, {
+        angle: angle,
+        spacing: s.lineWidth / s.infillDensity,
+        top: top,
+        thickness: thickness,
+        feature: PrintFeature.Infill,
+        layer: layer,
+        name: "infill",
+        speed: layer == 0 ? s.firstLayerSpeed : s.infillSpeed
+      });
     }
   }
 
@@ -346,20 +359,12 @@ private class SliceRun implements std.Disposable {
     }
   }
 
-  function printFill(region:PlanarRegion,
-      angle:Float,
-      spacing:Float,
-      top:Float,
-      thickness:Float,
-      feature:PrintFeature,
-      layer:Int,
-      name:String,
-      speed:Float):Void {
+  function printFill(region:PlanarRegion, spec:FillPassSpec):Void {
     final scale = 0.001;
-    final tag = Provenance.cam(layer + 1, name);
-    final lines = fillLines(region, angle, spacing, top);
+    final tag = Provenance.cam(spec.layer + 1, spec.name);
+    final lines = fillLines(region, spec.angle, spec.spacing, spec.top);
     if (lines.length == 0) return;
-    ops.push(ToolpathOp.Feature(feature, tag));
+    ops.push(ToolpathOp.Feature(spec.feature, tag));
     final pending = lines;
     while (pending.length > 0) {
       var best = -1;
@@ -383,9 +388,15 @@ private class SliceRun implements std.Disposable {
       final line = pending.splice(best, 1)[0];
       final a = bestEnd ? [line[2], line[3]] : [line[0], line[1]];
       final b = bestEnd ? [line[0], line[1]] : [line[2], line[3]];
-      travelTo(a[0], a[1], top, tag);
-      final segment = PlanarSegment(false, a[0] / scale, a[1] / scale, b[0] / scale, b[1] / scale, 0, 0, 0, 0, 0);
-      extrude([segment], top, thickness, speed, tag, scale);
+      travelTo(a[0], a[1], spec.top, tag);
+      final segment = PlanarSegment({
+        arc: false,
+        x0: a[0] / scale,
+        y0: a[1] / scale,
+        x1: b[0] / scale,
+        y1: b[1] / scale
+      });
+      extrude([segment], spec.top, spec.thickness, spec.speed, tag, scale);
     }
   }
 

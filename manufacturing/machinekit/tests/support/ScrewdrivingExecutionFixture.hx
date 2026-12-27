@@ -21,17 +21,21 @@ class ScrewdrivingExecutionFixture {
       lower: spec.lower, upper: spec.upper
     }];
     final initial = machinekit.robot.ToolAxisReach.solve(state,
-      initialJoints,
-      initialLimits,
       {
-        x: initialTarget.x - initialDirection.x * 40,
-        y: initialTarget.y - initialDirection.y * 40,
-        z: initialTarget.z - initialDirection.z * 40
+        joints: initialJoints,
+        limits: initialLimits,
+        occurrence: "arm/tool/driver/carrier",
+        connector: "tcp"
       },
-      initialDirection,
-      cell.readyPose(),
-      "arm/tool/driver/carrier",
-      "tcp");
+      {
+        position: {
+          x: initialTarget.x - initialDirection.x * 40,
+          y: initialTarget.y - initialDirection.y * 40,
+          z: initialTarget.z - initialDirection.z * 40
+        },
+        direction: initialDirection
+      },
+      cell.readyPose());
     if (initial == null) throw "Drive-one presenter approach has no initial arm pose";
     for (i in 0...6) state.setJoint(initialJoints[i], initial[i]);
     final initialTcp = state.worldConnector("arm/tool/driver/carrier", "tcp");

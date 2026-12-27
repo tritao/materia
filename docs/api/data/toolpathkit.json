@@ -772,10 +772,17 @@
      "implements": [
       "SessionProvider"
      ],
-     "doc": "Runs the project's generated CNC job on the controller that owns it, once the stock it cuts exists.",
+     "doc": "Runs the project's generated or declarative CNC job on the controller that owns it.",
      "fields": [
       {
        "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DECLARATIVE_ID",
        "kind": "var",
        "signature": ":String",
        "static": true,
@@ -788,6 +795,14 @@
        "static": true,
        "final": true,
        "doc": "CNC job supplied by the host document, when the project has one."
+      },
+      {
+       "name": "DECLARATIVE_JOB",
+       "kind": "var",
+       "signature": ":SessionKey<DeclarativeCncJob>",
+       "static": true,
+       "final": true,
+       "doc": "Declarative `.job.hxon` machining job supplied by an attached overlay document."
       },
       {
        "name": "RESOLVE_SCENE_ID",
@@ -814,6 +829,13 @@
        "signature": "(members:SessionMembers):Null<CncProgramPlayer>",
        "static": true,
        "doc": "The project's CNC program player, or null when the project has no CNC job."
+      },
+      {
+       "name": "declarativePlayer",
+       "kind": "method",
+       "signature": "(members:SessionMembers):Null<DeclarativeCncPlayer>",
+       "static": true,
+       "doc": "The project's declarative CNC job player, or null when none is active."
       },
       {
        "name": "failure",
@@ -887,6 +909,846 @@
        "signature": "(section:Array<{r:Float, z:Float}>, place:(Float, Float, Float) -> Array<Float>, turn:(Float, Float, Float) -> Array<Float>, sides:Int = SIDES):GeometryData",
        "static": true,
        "doc": "Display mesh for an ordered, optionally open radial/axial section."
+      }
+     ]
+    },
+    {
+     "name": "DeclarativeCncAxis",
+     "kind": "class",
+     "file": "manufacturing/toolpathkit/motion/src/toolpathkit/motion/DeclarativeCncPlayer.hx",
+     "doc": "Axis-to-joint binding for a declarative CNC machining job.",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "stage",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, joint:Null<String>, stage:Null<String>)",
+       "doc": "Axis-to-joint binding for a declarative CNC machining job."
+      }
+     ]
+    },
+    {
+     "name": "DeclarativeCncJob",
+     "kind": "class",
+     "file": "manufacturing/toolpathkit/motion/src/toolpathkit/motion/DeclarativeCncPlayer.hx",
+     "doc": "Pure domain specification for running a declarative `.job.hxon` machining job in Play Mode.",
+     "fields": [
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "spindleOccurrence",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "axes",
+       "kind": "var",
+       "signature": ":Array<DeclarativeCncAxis>",
+       "final": true
+      },
+      {
+       "name": "stock",
+       "kind": "var",
+       "signature": ":DeclarativeCncStock",
+       "final": true
+      },
+      {
+       "name": "tools",
+       "kind": "var",
+       "signature": ":Array<DeclarativeCncTool>",
+       "final": true
+      },
+      {
+       "name": "operations",
+       "kind": "var",
+       "signature": ":Array<DeclarativeCncOperation>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(label:String, spindleOccurrence:Null<String>, axes:Array<DeclarativeCncAxis>, stock:DeclarativeCncStock, tools:Array<DeclarativeCncTool>, operations:Array<DeclarativeCncOperation>)",
+       "doc": "Pure domain specification for running a declarative `.job.hxon` machining job in Play Mode."
+      }
+     ]
+    },
+    {
+     "name": "DeclarativeCncOperation",
+     "kind": "class",
+     "file": "manufacturing/toolpathkit/motion/src/toolpathkit/motion/DeclarativeCncPlayer.hx",
+     "doc": "Cutting operation (mm, mm/min) for a declarative CNC machining job.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "toolId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "feedrateMmMin",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "depthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "stepdownMm",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "boundsXMm",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "boundsYMm",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, kind:String, toolId:String, feedrateMmMin:Float, depthMm:Float, stepdownMm:Null<Float>, boundsXMm:Null<Float>, boundsYMm:Null<Float>)",
+       "doc": "Cutting operation (mm, mm/min) for a declarative CNC machining job."
+      }
+     ]
+    },
+    {
+     "name": "DeclarativeCncPlayer",
+     "kind": "class",
+     "file": "manufacturing/toolpathkit/motion/src/toolpathkit/motion/DeclarativeCncPlayer.hx",
+     "implements": [
+      "SessionMember"
+     ],
+     "doc": "Live Play Mode & MuJoCo executor for declarative `.job.hxon` machining jobs on ADR-006 assemblies.\n\nSynthesizes 3D cutting toolpaths from declarative operations (`facing`, `pocket`, `drill`, `profile`),\nremoves volumetric material from a real `stockkit.Stock` blank on every simulation tick, and drives\nall bound kinematic joints (`j_x_axis`, `j_y_axis`, `j_z_axis`) on the simulated `AssemblyRobot`.",
+     "fields": [
+      {
+       "name": "stock",
+       "kind": "var",
+       "signature": ":Stock",
+       "final": true
+      },
+      {
+       "name": "initialVolume",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "remainingVolume",
+       "kind": "var",
+       "signature": "(get, never):Float"
+      },
+      {
+       "name": "removedVolume",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "completedSegments",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "totalSegments",
+       "kind": "var",
+       "signature": "(get, never):Int"
+      },
+      {
+       "name": "progress",
+       "kind": "var",
+       "signature": "(get, never):Float"
+      },
+      {
+       "name": "activeOperationId",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "activeToolId",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "elapsedSeconds",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "failure",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "finished",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "jointCommandsSent",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "tipPosition",
+       "kind": "var",
+       "signature": "(default, null):Vec3"
+      },
+      {
+       "name": "job",
+       "kind": "var",
+       "signature": ":DeclarativeCncJob",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(job:DeclarativeCncJob, robot:AssemblyRobot, session:SimSession, _context:Null<SessionBuildContext>)"
+      },
+      {
+       "name": "sourceText",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "feed",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Runs before each tick, to supply what that tick will consume."
+      },
+      {
+       "name": "beforeReset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "The session is about to be reset, and its robots' runtimes still answer: stop what is running through\nthem (a cancel after the reset would stop the fresh runtime, or find it unready)."
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "The session has just been reset to its start; return to it too."
+      },
+      {
+       "name": "present",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Publishes the current state to the scene: once per presented frame, and after a reset."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "(?releases:Array<() -> Void>):Void",
+       "doc": "Retires the member when its session is replaced or cleared, at the point `SessionOrder` gives its kind.\nA release that may block (a worker join, a native world) can be pushed to `releases` instead of run now."
+      }
+     ]
+    },
+    {
+     "name": "DeclarativeCncStock",
+     "kind": "class",
+     "file": "manufacturing/toolpathkit/motion/src/toolpathkit/motion/DeclarativeCncPlayer.hx",
+     "doc": "Stock blank dimensions (mm) and material for a declarative CNC machining job.",
+     "fields": [
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "xMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "yMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "zMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "originMm",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(label:String, material:String, xMm:Float, yMm:Float, zMm:Float, originMm:Array<Float>)",
+       "doc": "Stock blank dimensions (mm) and material for a declarative CNC machining job."
+      }
+     ]
+    },
+    {
+     "name": "DeclarativeCncTool",
+     "kind": "class",
+     "file": "manufacturing/toolpathkit/motion/src/toolpathkit/motion/DeclarativeCncPlayer.hx",
+     "doc": "Cutting tool definition (mm, rpm) for a declarative CNC machining job.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "diameterMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "flutes",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "rpm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, diameterMm:Float, flutes:Int, rpm:Float)",
+       "doc": "Cutting tool definition (mm, rpm) for a declarative CNC machining job."
+      }
+     ]
+    },
+    {
+     "name": "DeclarativePrintAxis",
+     "kind": "class",
+     "file": "manufacturing/toolpathkit/motion/src/toolpathkit/motion/DeclarativePrintPlayer.hx",
+     "doc": "Axis-to-joint binding for a declarative 3D print job.",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "stage",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, joint:Null<String>, stage:Null<String>)",
+       "doc": "Axis-to-joint binding for a declarative 3D print job."
+      }
+     ]
+    },
+    {
+     "name": "DeclarativePrintBed",
+     "kind": "class",
+     "file": "manufacturing/toolpathkit/motion/src/toolpathkit/motion/DeclarativePrintPlayer.hx",
+     "doc": "Build volume parameters for a declarative 3D print job.",
+     "fields": [
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "xMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "yMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "zMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "originMm",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(label:String, xMm:Float, yMm:Float, zMm:Float, originMm:Array<Float>)",
+       "doc": "Build volume parameters for a declarative 3D print job."
+      }
+     ]
+    },
+    {
+     "name": "DeclarativePrintExtruder",
+     "kind": "class",
+     "file": "manufacturing/toolpathkit/motion/src/toolpathkit/motion/DeclarativePrintPlayer.hx",
+     "doc": "Extruder parameters for a declarative 3D print job.",
+     "fields": [
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "nozzleDiameterMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "layerHeightMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "lineWidthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "printSpeedMmS",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "travelSpeedMmS",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(label:String, nozzleDiameterMm:Float, layerHeightMm:Float, lineWidthMm:Float, printSpeedMmS:Float, travelSpeedMmS:Float)",
+       "doc": "Extruder parameters for a declarative 3D print job."
+      }
+     ]
+    },
+    {
+     "name": "DeclarativePrintFilament",
+     "kind": "class",
+     "file": "manufacturing/toolpathkit/motion/src/toolpathkit/motion/DeclarativePrintPlayer.hx",
+     "doc": "Filament parameters for a declarative 3D print job.",
+     "fields": [
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "diameterMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "nozzleTempC",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "bedTempC",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(label:String, material:String, diameterMm:Float, nozzleTempC:Float, bedTempC:Float)",
+       "doc": "Filament parameters for a declarative 3D print job."
+      }
+     ]
+    },
+    {
+     "name": "DeclarativePrintJob",
+     "kind": "class",
+     "file": "manufacturing/toolpathkit/motion/src/toolpathkit/motion/DeclarativePrintPlayer.hx",
+     "doc": "Pure domain specification for running a declarative `printJob` `.job.hxon` in Play Mode.",
+     "fields": [
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "axes",
+       "kind": "var",
+       "signature": ":Array<DeclarativePrintAxis>",
+       "final": true
+      },
+      {
+       "name": "filament",
+       "kind": "var",
+       "signature": ":DeclarativePrintFilament",
+       "final": true
+      },
+      {
+       "name": "extruder",
+       "kind": "var",
+       "signature": ":DeclarativePrintExtruder",
+       "final": true
+      },
+      {
+       "name": "bed",
+       "kind": "var",
+       "signature": ":DeclarativePrintBed",
+       "final": true
+      },
+      {
+       "name": "regions",
+       "kind": "var",
+       "signature": ":Array<DeclarativePrintRegion>",
+       "final": true
+      },
+      {
+       "name": "moves",
+       "kind": "var",
+       "signature": ":Array<DeclarativePrintMove>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(label:String, axes:Array<DeclarativePrintAxis>, filament:DeclarativePrintFilament, extruder:DeclarativePrintExtruder, bed:DeclarativePrintBed, regions:Array<DeclarativePrintRegion>, moves:Array<DeclarativePrintMove>)",
+       "doc": "Pure domain specification for running a declarative `printJob` `.job.hxon` in Play Mode."
+      }
+     ]
+    },
+    {
+     "name": "DeclarativePrintMove",
+     "kind": "class",
+     "file": "manufacturing/toolpathkit/motion/src/toolpathkit/motion/DeclarativePrintPlayer.hx",
+     "doc": "Explicit linear print or travel move (mm) for a declarative 3D print job.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "fromMm",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "toMm",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "extrude",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "layer",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "feature",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, fromMm:Array<Float>, toMm:Array<Float>, extrude:Bool, layer:Int, feature:String)",
+       "doc": "Explicit linear print or travel move (mm) for a declarative 3D print job."
+      }
+     ]
+    },
+    {
+     "name": "DeclarativePrintPlayer",
+     "kind": "class",
+     "file": "manufacturing/toolpathkit/motion/src/toolpathkit/motion/DeclarativePrintPlayer.hx",
+     "implements": [
+      "SessionMember"
+     ],
+     "doc": "Live Play Mode & MuJoCo executor for declarative `printJob` overlays on ADR-006 printers.\n\nSlices declared regions/moves layer-by-layer, deposits real volumetric extruded filament beads\ninto `PrintingStock` (`stockkit.Stock`), and actuates bound kinematic joints (`j_z_bed`, etc.)\non the simulated `AssemblyRobot`.",
+     "fields": [
+      {
+       "name": "stock",
+       "kind": "var",
+       "signature": "(default, null):PrintingStock"
+      },
+      {
+       "name": "depositedVolume",
+       "kind": "var",
+       "signature": "(get, never):Float"
+      },
+      {
+       "name": "beadCount",
+       "kind": "var",
+       "signature": "(get, never):Int"
+      },
+      {
+       "name": "currentLayer",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "totalLayers",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "completedSegments",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "totalSegments",
+       "kind": "var",
+       "signature": "(get, never):Int"
+      },
+      {
+       "name": "progress",
+       "kind": "var",
+       "signature": "(get, never):Float"
+      },
+      {
+       "name": "elapsedSeconds",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "filamentFedM",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "failure",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "finished",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "jointCommandsSent",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "nozzlePosition",
+       "kind": "var",
+       "signature": "(default, null):Vec3"
+      },
+      {
+       "name": "job",
+       "kind": "var",
+       "signature": ":DeclarativePrintJob",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(job:DeclarativePrintJob, robot:AssemblyRobot, session:SimSession)"
+      },
+      {
+       "name": "feed",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Runs before each tick, to supply what that tick will consume."
+      },
+      {
+       "name": "beforeReset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "The session is about to be reset, and its robots' runtimes still answer: stop what is running through\nthem (a cancel after the reset would stop the fresh runtime, or find it unready)."
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "The session has just been reset to its start; return to it too."
+      },
+      {
+       "name": "present",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Publishes the current state to the scene: once per presented frame, and after a reset."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "(?releases:Array<() -> Void>):Void",
+       "doc": "Retires the member when its session is replaced or cleared, at the point `SessionOrder` gives its kind.\nA release that may block (a worker join, a native world) can be pushed to `releases` instead of run now."
+      }
+     ]
+    },
+    {
+     "name": "DeclarativePrintRegion",
+     "kind": "class",
+     "file": "manufacturing/toolpathkit/motion/src/toolpathkit/motion/DeclarativePrintPlayer.hx",
+     "doc": "Parametric printed region (mm) for a declarative 3D print job.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "xMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "yMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "heightMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "walls",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "infill",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "originMm",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, kind:String, xMm:Float, yMm:Float, heightMm:Float, walls:Int, infill:Float, originMm:Array<Float>)",
+       "doc": "Parametric printed region (mm) for a declarative 3D print job."
       }
      ]
     },
@@ -1051,6 +1913,24 @@
        "doc": "Point-machine tip speed, or maximum guide speed for a wire machine."
       },
       {
+       "name": "positionTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "orientationTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxBlendTurnAngleRadians",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "travel",
        "kind": "var",
        "signature": "(default, null):Null<TravelEnvelope>"
@@ -1116,24 +1996,6 @@
        "final": true
       },
       {
-       "name": "positionTolerance",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "orientationTolerance",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "maxBlendTurnAngleRadians",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
        "name": "setBlendContinuity",
        "kind": "method",
        "signature": "(value:BlendContinuity):Void"
@@ -1141,7 +2003,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(frameId:String, xAxisId:String, yAxisId:String, zAxisId:String, rapidSpeed:Float, channels:ToolpathChannels, positionTolerance:Float = 0.0005, orientationTolerance:Float = 0.02, maxBlendTurnAngleRadians:Float = Math.PI * 5.0 / 6.0)"
+       "signature": "(frameId:String, xAxisId:String, yAxisId:String, zAxisId:String, rapidSpeed:Float, channels:ToolpathChannels, ?tolerances:MachineBindingTolerances)"
       },
       {
        "name": "forWire",
@@ -1173,6 +2035,31 @@
        "name": "setWire",
        "kind": "method",
        "signature": "(value:Null<WireBinding>):Void"
+      }
+     ]
+    },
+    {
+     "name": "MachineBindingTolerances",
+     "kind": "typedef",
+     "file": "manufacturing/toolpathkit/motion/src/toolpathkit/motion/MachineBinding.hx",
+     "fields": [
+      {
+       "name": "maxBlendTurnAngleRadians",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "orientationTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "positionTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
       }
      ]
     },
@@ -1394,7 +2281,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(minimum:Array<Float>, maximum:Array<Float>, center:Array<Float>, spacing:Float, stockPart:StockPoseSource, spindlePart:StockPoseSource, ?targetMesh:{indices:Array<Int>, positions:Array<Float>}, ?stockMesh:{indices:Array<Int>, positions:Array<Float>})",
+       "signature": "(minimum:Array<Float>, maximum:Array<Float>, center:Array<Float>, spacing:Float, stockPart:StockPoseSource, spindlePart:StockPoseSource, ?meshData:{?stockMesh:{indices:Array<Int>, positions:Array<Float>}, ?targetMesh:{indices:Array<Int>, positions:Array<Float>}})",
        "doc": "`minimum` and `maximum` bound the stock in its part's frame and `center` is that part's preview\ncentre, in metres. The stock is `stockMesh` (in the part's frame, metres) when given, else that\nbox. `spacing` is the stock's ray spacing."
       },
       {
@@ -1700,10 +2587,17 @@
      "implements": [
       "SessionProvider"
      ],
-     "doc": "Runs the project's print job on the robot with the heaters. A bad print program fails the build here.",
+     "doc": "Runs the project's generated or declarative print job on the simulated printer.",
      "fields": [
       {
        "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DECLARATIVE_ID",
        "kind": "var",
        "signature": ":String",
        "static": true,
@@ -1716,6 +2610,14 @@
        "static": true,
        "final": true,
        "doc": "Print job supplied by the host document, when the project has one."
+      },
+      {
+       "name": "DECLARATIVE_JOB",
+       "kind": "var",
+       "signature": ":SessionKey<DeclarativePrintJob>",
+       "static": true,
+       "final": true,
+       "doc": "Declarative `printJob` overlay supplied by an attached `.job.hxon` document."
       },
       {
        "name": "SKIPPED",
@@ -1742,6 +2644,13 @@
        "signature": "(members:SessionMembers):Null<PrintProgramPlayer>",
        "static": true,
        "doc": "The project's print job player, or null when the project has none."
+      },
+      {
+       "name": "declarativePlayer",
+       "kind": "method",
+       "signature": "(members:SessionMembers):Null<DeclarativePrintPlayer>",
+       "static": true,
+       "doc": "The project's declarative print job player, or null when none is active."
       },
       {
        "name": "failure",
@@ -3300,8 +4209,33 @@
       {
        "name": "sample",
        "kind": "method",
-       "signature": "(compiled:CompiledProgram, solver:WireAxisKinematics, binding:WireBinding, sources:ToolpathSourceMap, material:HotWireMaterial, powerPerLength:(WireMotionContext) -> Array<Float>, stepSeconds:Float = 0.05, maxSamples:Int = 100000, ?initialJoints:Array<Float>):Array<WireKerfObservation>",
+       "signature": "(compiled:CompiledProgram, solver:WireAxisKinematics, binding:WireBinding, sources:ToolpathSourceMap, material:HotWireMaterial, powerPerLength:(WireMotionContext) -> Array<Float>, ?options:WireKerfForecastOptions):Array<WireKerfObservation>",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "WireKerfForecastOptions",
+     "kind": "typedef",
+     "file": "manufacturing/toolpathkit/motion/src/toolpathkit/motion/WireKerfForecast.hx",
+     "fields": [
+      {
+       "name": "initialJoints",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "maxSamples",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "stepSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
       }
      ]
     },
@@ -3400,6 +4334,24 @@
      "doc": "Source phase carried to the actual timed trajectory. Boxes use machine\ncoordinates; repeated CAM provenance does not erase rapid/cut boundaries.",
      "fields": [
       {
+       "name": "watts",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "ready",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "heatEpoch",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
        "name": "dwell",
        "kind": "var",
        "signature": ":Bool",
@@ -3451,27 +4403,9 @@
        "final": true
       },
       {
-       "name": "watts",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "ready",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "heatEpoch",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(kind:MoveKind, source:Provenance, stock:Fixture, fixtures:Array<Fixture>, watts:Float, ready:Bool, settlingRemaining:Float = 0, heatEpoch:Int = 0, authoredOpIndex:Int = -1, dwell:Bool = false, outputOnly:Bool = false)"
+       "signature": "(kind:MoveKind, source:Provenance, stock:Fixture, fixtures:Array<Fixture>, state:WireMotionState)"
       },
       {
        "name": "stationary",
@@ -3496,6 +4430,53 @@
        "kind": "method",
        "signature": "(positions:Array<Float>, velocities:Array<Float>, solver:WireAxisKinematics, binding:WireBinding, material:HotWireMaterial, powerPerLength:Array<Float>, ?materialPlanes:Array<Float>):Array<WireStationKerf>",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "WireMotionState",
+     "kind": "typedef",
+     "file": "manufacturing/toolpathkit/motion/src/toolpathkit/motion/WireMotionContext.hx",
+     "fields": [
+      {
+       "name": "authoredOpIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "dwell",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "heatEpoch",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "outputOnly",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "ready",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "settlingRemaining",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "watts",
+       "kind": "var",
+       "signature": ":Float"
       }
      ]
     },
@@ -4514,7 +5495,69 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(number:Int, diameter:Float, cuttingLength:Float, stickOut:Float, gaugeLength:Float, flutes:Int, helix:String, collet:String, holder:String, holderDiameter:Float, holderLength:Float)"
+       "signature": "(spec:RouterBitSpec)"
+      }
+     ]
+    },
+    {
+     "name": "RouterBitSpec",
+     "kind": "typedef",
+     "file": "manufacturing/toolpathkit/src/toolpathkit/router/RouterBit.hx",
+     "fields": [
+      {
+       "name": "collet",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "cuttingLength",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "diameter",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "flutes",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "gaugeLength",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "helix",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "holder",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "holderDiameter",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "holderLength",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "number",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "stickOut",
+       "kind": "var",
+       "signature": ":Float"
       }
      ]
     },
@@ -4527,7 +5570,7 @@
       {
        "name": "evaluate",
        "kind": "method",
-       "signature": "(operation:String, bit:RouterBit, rpm:Float, chipMm:Float, minChipMm:Float, maxChipMm:Float, energyJPerMm3:Float, depthMm:Float, widthMm:Float, maxFeedMPerMinute:Float, maxRpm:Float):RouterCutResult",
+       "signature": "(spec:RouterCutSpec):RouterCutResult",
        "static": true
       }
      ]
@@ -4594,6 +5637,68 @@
       },
       {
        "name": "torqueNm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "RouterCutSpec",
+     "kind": "typedef",
+     "file": "manufacturing/toolpathkit/src/toolpathkit/router/RouterCut.hx",
+     "fields": [
+      {
+       "name": "bit",
+       "kind": "var",
+       "signature": ":RouterBit"
+      },
+      {
+       "name": "chipMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "depthMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "energyJPerMm3",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxChipMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxFeedMPerMinute",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxRpm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minChipMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "operation",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "rpm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "widthMm",
        "kind": "var",
        "signature": ":Float"
       }
@@ -4716,19 +5821,6 @@
      "doc": "Optional stock and clamp geometry for validating a placed setup.",
      "fields": [
       {
-       "name": "fixtures",
-       "kind": "var",
-       "signature": ":Array<Fixture>",
-       "final": true
-      },
-      {
-       "name": "spoilboardPlane",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Top plane of the sacrificial spoilboard, coincident with the stock bottom."
-      },
-      {
        "name": "minX",
        "kind": "var",
        "signature": ":Float",
@@ -4771,6 +5863,19 @@
        "final": true
       },
       {
+       "name": "fixtures",
+       "kind": "var",
+       "signature": ":Array<Fixture>",
+       "final": true
+      },
+      {
+       "name": "spoilboardPlane",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Top plane of the sacrificial spoilboard, coincident with the stock bottom."
+      },
+      {
        "name": "breakthroughAllowance",
        "kind": "var",
        "signature": ":Float",
@@ -4779,7 +5884,67 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(minX:Float, maxX:Float, minY:Float, maxY:Float, top:Float, bottom:Float, safeZ:Float, ?fixtures:Array<Fixture>, ?spoilboardPlane:Float, breakthroughAllowance:Float = 0.0)"
+       "signature": "(spec:SetupStockSpec)"
+      }
+     ]
+    },
+    {
+     "name": "SetupStockSpec",
+     "kind": "typedef",
+     "file": "manufacturing/toolpathkit/src/toolpathkit/setup/SetupStock.hx",
+     "fields": [
+      {
+       "name": "bottom",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "breakthroughAllowance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "fixtures",
+       "kind": "var",
+       "signature": ":Array<Fixture>",
+       "optional": true
+      },
+      {
+       "name": "maxX",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxY",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minX",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minY",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "safeZ",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "spoilboardPlane",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "top",
+       "kind": "var",
+       "signature": ":Float"
       }
      ]
     },
@@ -5239,7 +6404,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(number:Int, length:Float, diameter:Float, ?cutter:CutterProfile, ?fluteLength:Float, ?stickOut:Float, ?nominalDiameter:Float, flutes:Int = 0)"
+       "signature": "(number:Int, length:Float, diameter:Float, ?cutter:CutterProfile, ?fluteLength:Float, ?stickOut:Float, ?options:ToolOptions)"
       },
       {
        "name": "shaped",
@@ -5282,6 +6447,25 @@
        "name": "tool",
        "kind": "method",
        "signature": "(number:Int):Tool"
+      }
+     ]
+    },
+    {
+     "name": "ToolOptions",
+     "kind": "typedef",
+     "file": "manufacturing/toolpathkit/src/toolpathkit/tool/Tool.hx",
+     "fields": [
+      {
+       "name": "flutes",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "nominalDiameter",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
       }
      ]
     }

@@ -14,31 +14,49 @@ import haxeon.ui.core.View;
 import haxeon.ui.core.ViewRoot;
 import haxeon.ui.widgets.controls.Slider;
 
+/** Range limits and step size for `MachineControlSlider`. */
+typedef MachineSliderRange = {
+  final minimum:Float;
+  final maximum:Float;
+  final step:Float;
+}
+
+/** Gesture callbacks and enabled state for `MachineControlSlider`. */
+typedef MachineSliderHandlers = {
+  final change:(Float) -> Void;
+  final begin:(UiEvent) -> Void;
+  final finish:(Bool) -> Void;
+  ?enabled:Bool,
+  ?hold:(UiEvent) -> Void,
+  ?release:() -> Void
+}
+
 /**
  * Adds pointer gesture boundaries, and the angle controls' fine and coarse keys, to the shared slider. Each key press is
  * an edit of its own; a key held down is one gesture, from `hold` to `release`.
  */
 struct MachineControlSlider implements View {
   final slider:Slider;
+  final change:(Float) -> Void;
+  final begin:(UiEvent) -> Void;
+  final finish:(Bool) -> Void;
+  public final enabled:Bool;
   final hold:Null<(UiEvent) -> Void>;
   final release:Null<() -> Void>;
   public function new(label:String,
       value:Float,
-      minimum:Float,
-      maximum:Float,
-      step:Float,
-      final change:(Float) -> Void,
-      final begin:(UiEvent) -> Void,
-      final finish:(Bool) -> Void,
-      public final enabled:Bool = true,
-      ?hold:(UiEvent) -> Void,
-      ?release:() -> Void) {
+      range:MachineSliderRange,
+      handlers:MachineSliderHandlers) {
     // The panel's width, whatever the dock's: the shared slider is otherwise wider than a narrow one.
     final style = LayoutStyle();
     style.width = LayoutAxis.grow();
-    slider = Slider(label, value, minimum, maximum, step, change, style, enabled);
-    this.hold = hold;
-    this.release = release;
+    change = handlers.change;
+    begin = handlers.begin;
+    finish = handlers.finish;
+    enabled = handlers.enabled ?? true;
+    slider = Slider(label, value, range.minimum, range.maximum, range.step, change, style, enabled);
+    hold = handlers.hold;
+    release = handlers.release;
   }
 
   /** Whether `key` moves the slider, by itself or here. */

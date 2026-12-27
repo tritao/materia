@@ -313,12 +313,34 @@ class FramingAuthoring implements FramingExtension {
       final elev = levelElev.get(pt.level) ?? 0;
       final wallId = detail.wallId;
       if (wallId != null) {
-        endpoints.push(MepEndpoint.onWall(pt.id, sys, pt.device, wallId, detail.wallAlong, pt.z - elev,
-          detail.wallSide, detail.wallOffset, detail.spaceId, pt.label, effCircuit, dia, pt.joint, pt.fixture));
+        endpoints.push(MepEndpoint.onWall(pt.id, sys, pt.device, {
+          wallId: wallId,
+          alongMm: detail.wallAlong,
+          heightMm: pt.z - elev,
+          side: detail.wallSide,
+          offsetMm: detail.wallOffset,
+          spaceId: detail.spaceId
+        }, {
+          label: pt.label,
+          circuit: effCircuit,
+          diameterMm: dia,
+          joint: pt.joint,
+          fixture: pt.fixture
+        }));
       }
       else {
-        endpoints.push(MepEndpoint.atPoint(pt.id, sys, pt.device, pt.level, pt.x, pt.y, pt.z - elev, pt.label,
-          effCircuit, dia, pt.joint, pt.fixture));
+        endpoints.push(MepEndpoint.atPoint(pt.id, sys, pt.device, {
+          levelId: pt.level,
+          xMm: pt.x,
+          yMm: pt.y,
+          zMm: pt.z - elev
+        }, {
+          label: pt.label,
+          circuit: effCircuit,
+          diameterMm: dia,
+          joint: pt.joint,
+          fixture: pt.fixture
+        }));
       }
     }
 

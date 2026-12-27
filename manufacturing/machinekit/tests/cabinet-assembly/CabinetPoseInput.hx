@@ -78,8 +78,12 @@ class CabinetPoseInput {
     var sequence = Int64.ofInt(0);
     return CabinetPoseInput(input, (members, now) -> {
       sequence = sequence + Int64.ofInt(1);
-      final frame = SensorFrame("reference-overhead", "pose_estimate", "overhead-camera", sequence, now, [], now,
-        "", null, null, "cabinet-planning", "cabinet-planning");
+      final frame = SensorFrame("reference-overhead", "pose_estimate", "overhead-camera", sequence, now, [], {
+        receivedTimestampNs: now,
+        linkId: "",
+        sourceClockId: "cabinet-planning",
+        receivedClockId: "cabinet-planning"
+      });
       final biasFn = localBias;
       return [for (member in members) {
         final bias = biasFn == null ? Transform3.identity() : biasFn(member);

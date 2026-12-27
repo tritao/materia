@@ -24,6 +24,19 @@ typedef TendingContactSearchLimits = {
   var numericalPenetrationLimitMm:Float;
 }
 
+/** One feedback sample observed during a bounded contact search. */
+typedef TendingContactSearchSample = {
+  var dt:Float;
+  var travelMm:Float;
+  var contacts:Array<String>;
+  var forceN:Float;
+  var penetrationMm:Float;
+  var speedMmPerSecond:Float;
+  var atRest:Bool;
+  @:optional var totalPointSpeedMmPerSecond:Float;
+  @:optional var observedGapMm:Null<Float>;
+}
+
 /** Bounded, one-way contact search. A contact requests a hold, never a retry. */
 class TendingContactSearchAction {
   public private(set) var holding = false;
@@ -88,17 +101,17 @@ class TendingContactSearchAction {
     if (single == null) throw "Invalid contact search identity";
     return [single];
   }
-  public function observe(dt:Float,
-      travelMm:Float,
-      contacts:Array<String>,
-      forceN:Float,
-      penetrationMm:Float,
-      speedMmPerSecond:Float,
-      atRest:Bool,
-      ?totalPointSpeedMmPerSecond:Float,
-      ?observedGapMm:Float):Void {
+  public function observe(sample:TendingContactSearchSample):Void {
     if (stopped || complete) return;
-    final totalSpeed:Float = totalPointSpeedMmPerSecond ?? speedMmPerSecond;
+    final dt = sample.dt;
+    final travelMm = sample.travelMm;
+    final contacts = sample.contacts;
+    final forceN = sample.forceN;
+    final penetrationMm = sample.penetrationMm;
+    final speedMmPerSecond = sample.speedMmPerSecond;
+    final atRest = sample.atRest;
+    final observedGapMm = sample.observedGapMm;
+    final totalSpeed:Float = sample.totalPointSpeedMmPerSecond ?? speedMmPerSecond;
     elapsed += dt;
     if (holding) holdElapsed += dt;
     if (!Math.isFinite(dt) || dt <= 0 || contacts == null) {
@@ -216,30 +229,74 @@ class TendingContactSearchAction {
       numericalPenetrationLimitMm: 0.001
     };
     final good = TendingContactSearchAction(p);
-    good.observe(0.01, 0.2, [], 0, 0, 0.005, false);
+    good.observe({
+      dt: 0.01,
+      travelMm: 0.2,
+      contacts: [],
+      forceN: 0,
+      penetrationMm: 0,
+      speedMmPerSecond: 0.005,
+      atRest: false
+    });
     if (good.holding || good.complete) throw "Free travel claimed locating contact";
-    good.observe(0.01, 0.5, [stop], 0.2, 0.0001, 0.005, false);
+    good.observe({
+      dt: 0.01,
+      travelMm: 0.5,
+      contacts: [stop],
+      forceN: 0.2,
+      penetrationMm: 0.0001,
+      speedMmPerSecond: 0.005,
+      atRest: false
+    });
     if (!good.holding || good.complete) throw "First contact must hold before completion";
-    for (_ in 0...10) good.observe(0.01, 0.5, [stop], 0.2, 0.0001, 0, true);
+    for (_ in 0...10) {
+      good.observe({
+        dt: 0.01,
+        travelMm: 0.5,
+        contacts: [stop],
+        forceN: 0.2,
+        penetrationMm: 0.0001,
+        speedMmPerSecond: 0,
+        atRest: true
+      });
+    }
     if (!good.complete || good.stopped) throw "Stable end-stop locating failed";
     for (mode in 0...8) {
       var bad = TendingContactSearchAction(p);
-      bad.observe(mode == 0 ? 181 : 0.01,
-        mode == 1 ? 0.651 : 0.5,
-        if (mode == 2) ["wrong fixture"] else if (mode == 5) [] else [stop],
-        if (mode == 3) 5.1 else if (mode == 5) 0 else 0.2,
-        mode == 4 ? 0.0011 : 0,
-        mode == 5 ? 0.011 : 0,
-        false);
+      bad.observe({
+        dt: mode == 0 ? 181 : 0.01,
+        travelMm: mode == 1 ? 0.651 : 0.5,
+        contacts: if (mode == 2) ["wrong fixture"] else if (mode == 5) [] else [stop],
+        forceN: if (mode == 3) 5.1 else if (mode == 5) 0 else 0.2,
+        penetrationMm: mode == 4 ? 0.0011 : 0,
+        speedMmPerSecond: mode == 5 ? 0.011 : 0,
+        atRest: false
+      });
       if (mode == 6) {
-        bad.observe(2.1, 0.5, [], 0, 0, 0, true);
+        bad.observe({
+          dt: 2.1,
+          travelMm: 0.5,
+          contacts: [],
+          forceN: 0,
+          penetrationMm: 0,
+          speedMmPerSecond: 0,
+          atRest: true
+        });
       }
       if (mode == 7) {
         bad = TendingContactSearchAction(p);
         bad.finishSearch();
       }
       if (!bad.stopped || bad.complete) throw "Locating fault did not latch: " + mode;
-      bad.observe(0.01, 0.5, [stop], 0.2, 0, 0, true);
+      bad.observe({
+        dt: 0.01,
+        travelMm: 0.5,
+        contacts: [stop],
+        forceN: 0.2,
+        penetrationMm: 0,
+        speedMmPerSecond: 0,
+        atRest: true
+      });
       if (!bad.stopped || bad.complete) throw "Locating fault retried itself";
     }
     if (closingPointSpeed(0.000156,
@@ -249,19 +306,64 @@ class TendingContactSearchAction {
       throw "Directional point-speed bound lost recoil or rotation";
     }
     final recoil = TendingContactSearchAction(p);
-    recoil.observe(0.01, 0.5, [], 0, 0, 0, false, 0.051);
+    recoil.observe({
+      dt: 0.01,
+      travelMm: 0.5,
+      contacts: [],
+      forceN: 0,
+      penetrationMm: 0,
+      speedMmPerSecond: 0,
+      atRest: false,
+      totalPointSpeedMmPerSecond: 0.051
+    });
     if (!recoil.stopped) throw "Outward recoil bypassed its total-speed limit";
     final settling = TendingContactSearchAction(p);
-    settling.observe(0.01, 0.5, [stop], 0.2, 0.0001, 0.005, false, 0.005);
-    settling.observe(0.01, 0.5, [stop], 0.2, 0.0001, 0.02, false, 0.03);
+    settling.observe({
+      dt: 0.01,
+      travelMm: 0.5,
+      contacts: [stop],
+      forceN: 0.2,
+      penetrationMm: 0.0001,
+      speedMmPerSecond: 0.005,
+      atRest: false,
+      totalPointSpeedMmPerSecond: 0.005
+    });
+    settling.observe({
+      dt: 0.01,
+      travelMm: 0.5,
+      contacts: [stop],
+      forceN: 0.2,
+      penetrationMm: 0.0001,
+      speedMmPerSecond: 0.02,
+      atRest: false,
+      totalPointSpeedMmPerSecond: 0.03
+    });
     if (settling.stopped
       || settling.complete || !settling.holding) {
       throw "Bounded contact settling must hold without releasing";
     }
-    settling.observe(0.01, 0.5, [stop], 0.2, 0.0001, 0.02, false, 0.051);
+    settling.observe({
+      dt: 0.01,
+      travelMm: 0.5,
+      contacts: [stop],
+      forceN: 0.2,
+      penetrationMm: 0.0001,
+      speedMmPerSecond: 0.02,
+      atRest: false,
+      totalPointSpeedMmPerSecond: 0.051
+    });
     if (!settling.stopped) throw "Contact hold bypassed its total point-speed ceiling";
     final touch = TendingContactSearchAction(p);
-    touch.observe(0.01, 0.5, [stop], 0.2, 0.0001, 0.02, false, 0.03);
+    touch.observe({
+      dt: 0.01,
+      travelMm: 0.5,
+      contacts: [stop],
+      forceN: 0.2,
+      penetrationMm: 0.0001,
+      speedMmPerSecond: 0.02,
+      atRest: false,
+      totalPointSpeedMmPerSecond: 0.03
+    });
     if (touch.stopped || !touch.holding || touch.complete) throw "First loaded contact must request a bounded hold";
     function copyPolicy():TendingContactSearchLimits return {
       contact: p.contact,
@@ -278,10 +380,28 @@ class TendingContactSearchAction {
     final support = copyPolicy();
     support.expectedContacts = ["parallel/0", "parallel/1"];
     final multiple = TendingContactSearchAction(support);
-    for (_ in 0...10) multiple.observe(0.01, 0.5, ["parallel/1"], 0.2, 0.0001, 0, true);
+    for (_ in 0...10) {
+      multiple.observe({
+        dt: 0.01,
+        travelMm: 0.5,
+        contacts: ["parallel/1"],
+        forceN: 0.2,
+        penetrationMm: 0.0001,
+        speedMmPerSecond: 0,
+        atRest: true
+      });
+    }
     if (!multiple.complete || multiple.stopped) throw "Named support subset did not establish a stable contact search";
     final wrong = TendingContactSearchAction(support);
-    wrong.observe(0.01, 0.5, ["wrong support"], 0.2, 0, 0, false);
+    wrong.observe({
+      dt: 0.01,
+      travelMm: 0.5,
+      contacts: ["wrong support"],
+      forceN: 0.2,
+      penetrationMm: 0,
+      speedMmPerSecond: 0,
+      atRest: false
+    });
     if (!wrong.stopped) throw "Support search accepted an unrelated contact";
     function measured(bodyA:Int, bodyB:Int, force:Array<Float>):SimContact return SimContact(bodyA, bodyB, 0, true,
       true, force);
@@ -307,25 +427,99 @@ class TendingContactSearchAction {
     final datum = copyPolicy();
     datum.restGapLimitMm = 0.01;
     final recoiled = TendingContactSearchAction(datum);
-    recoiled.observe(0.01, 0.5, [stop], 0.2, 0.0001, 0.005, false, 0.005, -0.0001);
-    for (_ in 0...10) recoiled.observe(0.01, 0.5, [], 0, 0, 0, true, 0, 0.002);
+    recoiled.observe({
+      dt: 0.01,
+      travelMm: 0.5,
+      contacts: [stop],
+      forceN: 0.2,
+      penetrationMm: 0.0001,
+      speedMmPerSecond: 0.005,
+      atRest: false,
+      totalPointSpeedMmPerSecond: 0.005,
+      observedGapMm: -0.0001
+    });
+    for (_ in 0...10) {
+      recoiled.observe({
+        dt: 0.01,
+        travelMm: 0.5,
+        contacts: [],
+        forceN: 0,
+        penetrationMm: 0,
+        speedMmPerSecond: 0,
+        atRest: true,
+        totalPointSpeedMmPerSecond: 0,
+        observedGapMm: 0.002
+      });
+    }
     if (!recoiled.complete
       || recoiled.stopped) {
       throw "Measured touch followed by bounded stationary recoil did not locate";
     }
     final untouched = TendingContactSearchAction(datum);
-    for (_ in 0...10) untouched.observe(0.01, 0.5, [], 0, 0, 0, true, 0, 0.002);
+    for (_ in 0...10) {
+      untouched.observe({
+        dt: 0.01,
+        travelMm: 0.5,
+        contacts: [],
+        forceN: 0,
+        penetrationMm: 0,
+        speedMmPerSecond: 0,
+        atRest: true,
+        totalPointSpeedMmPerSecond: 0,
+        observedGapMm: 0.002
+      });
+    }
     if (untouched.holding || untouched.complete) throw "Near-stop geometry fabricated a touch";
     for (gap in [0.011, 0.02]) {
       final distant = TendingContactSearchAction(datum);
-      distant.observe(0.01, 0.5, [stop], 0.2, 0, 0, false, 0, 0);
-      for (_ in 0...10) distant.observe(0.01, 0.5, [], 0, 0, 0, true, 0, gap);
+      distant.observe({
+        dt: 0.01,
+        travelMm: 0.5,
+        contacts: [stop],
+        forceN: 0.2,
+        penetrationMm: 0,
+        speedMmPerSecond: 0,
+        atRest: false,
+        totalPointSpeedMmPerSecond: 0,
+        observedGapMm: 0
+      });
+      for (_ in 0...10) {
+        distant.observe({
+          dt: 0.01,
+          travelMm: 0.5,
+          contacts: [],
+          forceN: 0,
+          penetrationMm: 0,
+          speedMmPerSecond: 0,
+          atRest: true,
+          totalPointSpeedMmPerSecond: 0,
+          observedGapMm: gap
+        });
+      }
       if (distant.complete) throw "Touch history admitted excessive recoil";
-      distant.observe(2.1, 0.5, [], 0, 0, 0, true, 0, gap);
+      distant.observe({
+        dt: 2.1,
+        travelMm: 0.5,
+        contacts: [],
+        forceN: 0,
+        penetrationMm: 0,
+        speedMmPerSecond: 0,
+        atRest: true,
+        totalPointSpeedMmPerSecond: 0,
+        observedGapMm: gap
+      });
       if (!distant.stopped) throw "Distant contact hold failed to latch a stop";
     }
     final missingGap = TendingContactSearchAction(datum);
-    missingGap.observe(0.01, 0.5, [stop], 0.2, 0, 0, true);
+    missingGap.observe({
+      dt: 0.01,
+      travelMm: 0.5,
+      contacts: [stop],
+      forceN: 0.2,
+      penetrationMm: 0,
+      speedMmPerSecond: 0,
+      atRest: true
+    });
     if (!missingGap.stopped) throw "Touch-and-rest locating admitted missing gap observation";
     return 25;
   }

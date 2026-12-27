@@ -10,6 +10,7 @@ import std.expression.Value;
 import std.units.Length;
 import std.units.Mass;
 import std.units.Volume;
+import machinekit.mechanisms.MechanismHelpers.Vec3;
 
 /** Single-source parameter struct for the modular machine safety enclosure blueprint. */
 struct EnclosureParams {
@@ -75,7 +76,8 @@ class EnclosureBlueprint {
       case Ok(specs): specs;
       case Err(error): throw Exception('Invalid EnclosureParams: $error');
     };
-    return ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
+    return ComponentDescriptor({id: ID, label: LABEL, version: ver, sourceKind: Code}, inputs, [],
+      (resolved, host) -> build(ver, resolved, host),
       (resolved, host) -> describe(resolved, host));
   }
 
@@ -150,7 +152,7 @@ class EnclosureBlueprint {
     }
     if (params.hasFumePort) {
       features.push(MechanismHelpers.cylinderFeature("fume_collar", FUME_DUCT_DIAMETER.toMm(),
-        FUME_COLLAR_HEIGHT.toMm(), 0.0, 0.0, h, 0.0, 0.0, 1.0, 0.0));
+        FUME_COLLAR_HEIGHT.toMm(), Vec3(0.0, 0.0, h), Vec3(0.0, 0.0, 1.0)));
     }
 
     final widthQty = Length.mm(w);
@@ -185,8 +187,11 @@ class EnclosureBlueprint {
     ];
 
     final floorBoltFace = BoltedFaceFacet.clamped("floor_mount", BlueprintPose.identity(),
-      BoltedFaceFacet.rectangularHoles(Length.mm(w - p), Length.mm(d - p)), Length.mm(11.0), Length.mm(12.0), "M10",
-      null, true, true, null, "floor_mount");
+      BoltedFaceFacet.rectangularHoles(Length.mm(w - p), Length.mm(d - p)), Length.mm(11.0), Length.mm(12.0), {
+        size: "M10",
+        washer: true,
+        portName: "floor_mount"
+      });
 
     final sku = 'MK-ENC-${params.series}-${Math.round(w)}X${Math.round(d)}X${Math.round(h)}';
     final bomItems:Array<Value> = [

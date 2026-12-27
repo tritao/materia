@@ -134,7 +134,7 @@ class SceneViewport implements std.Disposable {
       applyStudioLook(view);
       final revision = source.revision();
       final step = active.renderImageStep(source.snapshot(),
-        view, width, height, ViewportLook.SampleCount, 0.0, 0.0, 0.0, 0.0);
+        view, width, height, ViewportLook.SampleCount, {red: 0.0, green: 0.0, blue: 0.0, alpha: 0.0});
       host.submitFrameStep(step);
       renderedRevision = revision;
       renderedCamera = camera.revision;

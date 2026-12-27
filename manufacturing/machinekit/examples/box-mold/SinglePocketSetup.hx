@@ -18,10 +18,9 @@ class SinglePocketSetup {
     [CastingPatterns.face(bedCore ? "body.z-max" : "body.z-min")],
     100,
     80,
-    61,
-    0,
-    0,
-    bedCore ? 40 : -1)])),
+    61, {
+      z: bedCore ? 40 : -1
+    })])),
     [{
       id: "seat",
       purpose: materia.casting.InsertSpec.InsertRole.GuideSeat,

@@ -21,7 +21,7 @@ class DraftGeometryTests {
       height: 80,
       pose: F.identity()
     }];
-    final baseFeature = P.box("drafted-former", ServiceOpening, [P.face("body.z-max")], 40, 30, 61, 0, 0, 20);
+    final baseFeature = P.box("drafted-former", ServiceOpening, [P.face("body.z-max")], 40, 30, 61, {z: 20});
     var feature:CastingFeature = {
       id: baseFeature.id,
       kind: baseFeature.kind,

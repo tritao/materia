@@ -39,7 +39,17 @@ class HydraulicRuntimeTests {
     joint.axis = [1, 0, 0];
     joint.limits.lower = 0;
     joint.limits.upper = 0.1;
-    final drive = HydraulicDrive(0.16, 0.1, 0.1, 0, "supply", 0.08, 0.008, 0.07, 0.0685, "A", "B", 1);
+    final drive = HydraulicDrive({bore: 0.16, rod: 0.1, stroke: 0.1}, 0, {
+      approachSpeed: 0.08,
+      workingSpeed: 0.008,
+      returnSpeed: 0.07,
+      changePoint: 0.0685
+    }, {
+      supply: "supply",
+      channelA: "A",
+      channelB: "B",
+      extendSign: 1
+    });
     final actuator = Actuator("cylinder", 0, drive.ratedSpeed, Transmission.SimpleTransmission(joint.id, 1, 0));
     actuator.drive = drive;
     model.addActuator(actuator);
@@ -49,22 +59,13 @@ class HydraulicRuntimeTests {
       defer harness.dispose();
       final runtime = harness.simulation.addRobot(blueprint);
       final segment = TrajectorySegment(Int64.ofInt(0), Int64.ofInt(1000000000), [[0.0]]);
-      runtime.submitPlan(ExecutionPlanSubmission(Int64.ofInt(1401),
-        Int64.ofInt(blueprint.revision),
-        Int64.ofInt(blueprint.calibrationRevision),
-        RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE
-        | RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_EVENTS,
-        [0.0],
-        [0.0],
-        [0.0],
-        [segment],
-        null,
-        null,
-        null,
-        null,
-        null,
-        true,
-        [ProcessTimedEvent(Int64.ofInt(1000000), "A", ProcessEventValue.Digital(true))]),
+      runtime.submitPlan(ExecutionPlanSubmission(Int64.ofInt(1401), Int64.ofInt(blueprint.revision),
+        Int64.ofInt(blueprint.calibrationRevision), RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE
+        | RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_EVENTS, {position: [0.0], velocity: [0.0], acceleration: [0.0]},
+        [segment], {
+          endsAtRest: true,
+          events: [ProcessTimedEvent(Int64.ofInt(1000000), "A", ProcessEventValue.Digital(true))]
+        }),
         1);
       step(harness, 1, 1001);
       near(position(runtime), 0, 1e-6, 'zero pressure cannot drive the ram backend $backend');
@@ -84,7 +85,17 @@ class HydraulicRuntimeTests {
     joint.axis = [1, 0, 0];
     joint.limits.lower = 0;
     joint.limits.upper = 0.1;
-    final drive = HydraulicDrive(0.16, 0.1, 0.1, 10e6, "supply", 0.08, 0.008, 0.07, 0.0685, "A", "B", 1);
+    final drive = HydraulicDrive({bore: 0.16, rod: 0.1, stroke: 0.1}, 10e6, {
+      approachSpeed: 0.08,
+      workingSpeed: 0.008,
+      returnSpeed: 0.07,
+      changePoint: 0.0685
+    }, {
+      supply: "supply",
+      channelA: "A",
+      channelB: "B",
+      extendSign: 1
+    });
     final actuator = Actuator("cylinder",
       drive.extensionForce(),
       drive.ratedSpeed,
@@ -97,26 +108,17 @@ class HydraulicRuntimeTests {
       defer harness.dispose();
       final runtime = harness.simulation.addRobot(blueprint);
       final segment = TrajectorySegment(Int64.ofInt(0), Int64.ofInt(2000000000), [[0.0]]);
-      runtime.submitPlan(ExecutionPlanSubmission(Int64.ofInt(1400),
-        Int64.ofInt(blueprint.revision),
-        Int64.ofInt(blueprint.calibrationRevision),
-        RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE
-        | RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_EVENTS,
-        [0.0],
-        [0.0],
-        [0.0],
-        [segment],
-        null,
-        null,
-        null,
-        null,
-        null,
-        true,
-        [
-          ProcessTimedEvent(Int64.ofInt(1000000), "A", ProcessEventValue.Digital(true)),
-          ProcessTimedEvent(Int64.ofInt(1400000000), "A", ProcessEventValue.Digital(false)),
-          ProcessTimedEvent(Int64.ofInt(1600000000), "B", ProcessEventValue.Digital(true))
-        ]),
+      runtime.submitPlan(ExecutionPlanSubmission(Int64.ofInt(1400), Int64.ofInt(blueprint.revision),
+        Int64.ofInt(blueprint.calibrationRevision), RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE
+        | RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_EVENTS, {position: [0.0], velocity: [0.0], acceleration: [0.0]},
+        [segment], {
+          endsAtRest: true,
+          events: [
+            ProcessTimedEvent(Int64.ofInt(1000000), "A", ProcessEventValue.Digital(true)),
+            ProcessTimedEvent(Int64.ofInt(1400000000), "A", ProcessEventValue.Digital(false)),
+            ProcessTimedEvent(Int64.ofInt(1600000000), "B", ProcessEventValue.Digital(true))
+          ]
+        }),
         1);
       step(harness, 1, 251);
       final first = position(runtime);

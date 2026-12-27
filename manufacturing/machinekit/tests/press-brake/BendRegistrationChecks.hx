@@ -49,10 +49,14 @@ class BendRegistrationChecks {
     final station = press.toolLayout.stations()[0];
     final tooling = station.processTooling();
     final rule = ProcessBendRule(tooling);
-    final stock = SheetMaterial("registration-steel", 1.5, SheetDemoParts.kFactorsA(), rule, {
-      uts: 400,
-      yield: 250,
-      youngs: 205000
+    final stock = SheetMaterial("registration-steel", 1.5, {
+      kFactors: SheetDemoParts.kFactorsA(),
+      process: rule,
+      mechanical: {
+        uts: 400,
+        yield: 250,
+        youngs: 205000
+      }
     });
     final sheet = SheetDemoParts.p2(stock);
     final bends = sheet.bends();
@@ -124,9 +128,15 @@ class BendRegistrationChecks {
     }
     final installed = PressGeometry.of(hat.press);
     final hatStation = installed.installedTools.stations()[0];
-    final setup = machinekit.pressbrake.planning.BendSetup(installed).plan(hat.sheet, formed, 1, hatStation,
-      BendOrientation(true, false, -25), GaugeEdge(3, WallEdge(1)),
-      cadkit.sheetmetal.process.AirBending());
+    final setup = machinekit.pressbrake.planning.BendSetup(installed).plan({
+      sheet: hat.sheet,
+      state: formed,
+      bend: 1,
+      station: hatStation,
+      orientation: BendOrientation(true, false, -25),
+      gaugeEdge: GaugeEdge(3, WallEdge(1)),
+      process: cadkit.sheetmetal.process.AirBending()
+    });
     final wall = hat.sheet.wall(3);
     final plane = setup.stroke()[0].wall(3).plane;
     var rear = Math.NEGATIVE_INFINITY;

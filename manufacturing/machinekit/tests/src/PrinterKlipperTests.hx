@@ -262,12 +262,13 @@ class PrinterKlipperTests {
     final directory = "build/export";
     final written = CoreXyPrinterExportFixture.write(directory,
       printer,
-      job,
-      limits[0],
-      limits[1],
-      limits[2],
-      cartesian,
-      inscribed);
+      job, {
+        x: limits[0],
+        y: limits[1],
+        z: limits[2],
+        cartesianSpeed: cartesian,
+        cartesianAcceleration: inscribed
+      });
     check(written.length == 3, "the export writes three files");
     for (path in written) {
       check(std.fs.Files.metadata(path).isOk() && std.fs.Files.readText(path).unwrap().length > 100,

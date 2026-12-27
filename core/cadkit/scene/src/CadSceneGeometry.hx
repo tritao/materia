@@ -18,6 +18,51 @@ typedef CenteredSceneMesh = {
   final size:Array<Float>;
 }
 
+/** Float RGB tint for `CadSceneGeometry.meshRecord`. */
+typedef SceneRgbColor = {
+  red:Float,
+  green:Float,
+  blue:Float
+}
+
+/** Optional visibility and unit scale for `CadSceneGeometry.meshRecord`. */
+typedef MeshRecordOptions = {
+  ?visible:Bool,
+  ?scale:Float
+}
+
+/** Parameters for `CadSceneGeometry.staticRecordMm`. */
+typedef StaticRecordSpec = {
+  id:String,
+  label:String,
+  type:String,
+  xMm:Float,
+  yMm:Float,
+  zMm:Float,
+  widthMm:Float,
+  heightMm:Float,
+  depthMm:Float,
+  red:Float,
+  green:Float,
+  blue:Float,
+  ?meshSnapshot:String,
+  ?rotation:Array<Float>,
+  ?visible:Bool,
+  ?scale:Float
+}
+
+/** World-frame placement specification for `CadSceneGeometry.placedRecord`. */
+typedef PlacedRecordSpec = {
+  id:String,
+  label:String,
+  worldXMm:Float,
+  worldYMm:Float,
+  worldZMm:Float,
+  ?worldRotation:Array<Float>,
+  ?meshSnapshot:String,
+  ?scale:Float
+}
+
 /** Converts CadKit's millimetre mesh convention into SceneKit metres and `SceneObjectData` records. */
 class CadSceneGeometry {
   public static inline final METRES_PER_MILLIMETRE:Float = 0.001;
@@ -78,8 +123,9 @@ class CadSceneGeometry {
 
   /** Build a static `cad-preview` `SceneObjectData` record from a `CenteredSceneMesh` and float RGB tint. */
   public static function meshRecord(id:String, label:String, item:CenteredSceneMesh,
-      red:Float, green:Float, blue:Float, visible:Bool = true,
-      scale:Float = METRES_PER_MILLIMETRE):SceneObjectData {
+      color:SceneRgbColor, ?options:MeshRecordOptions):SceneObjectData {
+    final visible = options?.visible ?? true;
+    final scale = options?.scale ?? METRES_PER_MILLIMETRE;
     return SceneObjectData {
       id,
       label,
@@ -91,9 +137,9 @@ class CadSceneGeometry {
       width = item.size[0],
       height = item.size[1],
       depth = item.size[2],
-      red,
-      green,
-      blue,
+      red = color.red,
+      green = color.green,
+      blue = color.blue,
       visible,
       mass = 0.0,
       dynamicBody = false,
@@ -104,31 +150,36 @@ class CadSceneGeometry {
   /** Build a static `cad-preview` `SceneObjectData` record from a `CenteredSceneMesh` and `0xRRGGBB` color. */
   public static function tintedMeshRecord(id:String, label:String, item:CenteredSceneMesh,
       color:Int, visible:Bool = true, scale:Float = METRES_PER_MILLIMETRE):SceneObjectData {
-    return meshRecord(id, label, item, ((color >> 16) & 255) / 255.0, ((color >> 8) & 255) / 255.0,
-      (color & 255) / 255.0, visible, scale);
+    return meshRecord(id, label, item, {
+      red: ((color >> 16) & 255) / 255.0,
+      green: ((color >> 8) & 255) / 255.0,
+      blue: (color & 255) / 255.0
+    }, {
+      visible: visible,
+      scale: scale
+    });
   }
 
   /** Build a static visual `SceneObjectData` from millimetre center coordinates and extents. */
-  public static function staticRecordMm(id:String, label:String, type:String,
-      xMm:Float, yMm:Float, zMm:Float, widthMm:Float, heightMm:Float, depthMm:Float,
-      red:Float, green:Float, blue:Float, ?meshSnapshot:String, ?rotation:Array<Float>,
-      visible:Bool = true, scale:Float = METRES_PER_MILLIMETRE):SceneObjectData {
+  public static function staticRecordMm(spec:StaticRecordSpec):SceneObjectData {
+    final visible = spec.visible ?? true;
+    final scale = spec.scale ?? METRES_PER_MILLIMETRE;
     return SceneObjectData {
-      id,
-      label,
-      type,
-      meshSnapshot,
-      x = xMm * scale,
-      y = yMm * scale,
-      z = zMm * scale,
-      width = widthMm * scale,
-      height = heightMm * scale,
-      depth = depthMm * scale,
-      red,
-      green,
-      blue,
+      id = spec.id,
+      label = spec.label,
+      type = spec.type,
+      meshSnapshot = spec.meshSnapshot,
+      x = spec.xMm * scale,
+      y = spec.yMm * scale,
+      z = spec.zMm * scale,
+      width = spec.widthMm * scale,
+      height = spec.heightMm * scale,
+      depth = spec.depthMm * scale,
+      red = spec.red,
+      green = spec.green,
+      blue = spec.blue,
       visible,
-      rotation,
+      rotation = spec.rotation,
       mass = 0.0,
       dynamicBody = false,
       collisionEnabled = false
@@ -163,21 +214,21 @@ class CadSceneGeometry {
    * Clone a local `SceneObjectData` record into a world frame at `(worldXMm, worldYMm, worldZMm)`,
    * composing optional world rotation with any local rotation and remapping `meshSnapshot`.
    */
-  public static function placedRecord(local:SceneObjectData, id:String, label:String,
-      worldXMm:Float, worldYMm:Float, worldZMm:Float, ?worldRotation:Array<Float>,
-      ?meshSnapshot:String, scale:Float = METRES_PER_MILLIMETRE):SceneObjectData {
+  public static function placedRecord(local:SceneObjectData, spec:PlacedRecordSpec):SceneObjectData {
+    final scale = spec.scale ?? METRES_PER_MILLIMETRE;
+    final worldRotation = spec.worldRotation;
     final localRot = local.rotation;
     final combinedRotation = if (localRot != null && worldRotation != null) multiplyQuat(worldRotation, localRot)
       else if (localRot != null) localRot.copy()
       else if (worldRotation != null) worldRotation.copy()
       else null;
     return SceneObjectData {
-      id,
-      label,
+      id = spec.id,
+      label = spec.label,
       type = local.type,
-      x = worldXMm * scale,
-      y = worldYMm * scale,
-      z = worldZMm * scale,
+      x = spec.worldXMm * scale,
+      y = spec.worldYMm * scale,
+      z = spec.worldZMm * scale,
       width = local.width,
       height = local.height,
       depth = local.depth,
@@ -191,7 +242,7 @@ class CadSceneGeometry {
       materialId = local.materialId,
       visible = local.visible,
       rotation = combinedRotation,
-      meshSnapshot
+      meshSnapshot = spec.meshSnapshot
     };
   }
 
@@ -200,7 +251,7 @@ class CadSceneGeometry {
       meshes:Map<String, GeometryData>):SceneObjectData {
     final item = centeredShape(shape, key);
     meshes.set(item.key, item.mesh);
-    return meshRecord(id, label, item, 0.54, 0.62, 0.71);
+    return meshRecord(id, label, item, {red: 0.54, green: 0.62, blue: 0.71});
   }
 
   public static function mountingPlate(widthMetres:Float,
@@ -234,7 +285,17 @@ class CadSceneGeometry {
     final maximum = [high.get_x(), high.get_y(), high.get_z()];
     final edges = mesh.edgeSegments.length == 0 ? null : mesh.edgeSegments;
     final edgeIds = edges == null ? null : mesh.edgeIds;
-    return buildArtifactGeometry(mesh, minimum, maximum, watertight, [], [], edges, edgeIds, origin, scale);
+    return buildArtifactGeometry(mesh, {
+      minimum: minimum,
+      maximum: maximum,
+      closed: watertight,
+      threads: [],
+      details: [],
+      edges: edges,
+      edgeIds: edgeIds,
+      origin: origin,
+      scale: scale
+    });
   }
 
   /**
@@ -268,20 +329,24 @@ class CadSceneGeometry {
         maximum[axis] = Math.max(maximum[axis], sourceMaximum[axis]);
       }
     }
-    return buildArtifactGeometry(mesh, minimum, maximum, source != null && source.hasSolidBoundary(),
-      source == null ? [] : Threads.renderData(source),
-      source == null ? [] : cadkit.threads.Details.renderData(source),
-      mesh.edgeSegments, mesh.edgeIds, origin, scale);
+    return buildArtifactGeometry(mesh, {
+      minimum: minimum,
+      maximum: maximum,
+      closed: source != null && source.hasSolidBoundary(),
+      threads: source == null ? [] : Threads.renderData(source),
+      details: source == null ? [] : cadkit.threads.Details.renderData(source),
+      edges: mesh.edgeSegments,
+      edgeIds: mesh.edgeIds,
+      origin: origin,
+      scale: scale
+    });
   }
 
-  static function buildArtifactGeometry(mesh:Mesh, minimum:Array<Float>, maximum:Array<Float>,
-      closed:Bool, threads:Array<ThreadRenderData>, details:Array<SurfaceDetailRenderData>,
-      edges:Null<Bytes>, edgeIds:Null<Bytes>, origin:Null<Array<Float>>,
-      scale:Float):GeometryData {
+  static function buildArtifactGeometry(mesh:Mesh, spec:ArtifactGeometrySpec):GeometryData {
     final part:SceneArtifactPart = {
-      threads: threads,
-      details: details,
-      closed: closed,
+      threads: spec.threads,
+      details: spec.details,
+      closed: spec.closed,
       id: "cad",
       name: "cad",
       red: 0.7,
@@ -292,19 +357,31 @@ class CadSceneGeometry {
       vertices: mesh.vertices,
       normals: mesh.normals,
       indices: mesh.indices,
-      edgeSegments: edges,
-      edgeIds: edgeIds,
+      edgeSegments: spec.edges,
+      edgeIds: spec.edgeIds,
       faceRanges: [for (range in mesh.faceRanges) {
         faceIndex: range.faceIndex, firstIndex: range.firstIndex, indexCount: range.indexCount
       }]
     };
-    return origin == null ? CadPreviewGeometry.fromArtifact(part,
-      minimum, maximum, scale, false, true) : CadPreviewGeometry.fromArtifact(part,
-      minimum,
-      maximum,
-      scale,
+    return spec.origin == null ? CadPreviewGeometry.fromArtifact(part,
+      spec.minimum, spec.maximum, spec.scale, false, true) : CadPreviewGeometry.fromArtifact(part,
+      spec.minimum,
+      spec.maximum,
+      spec.scale,
       true,
       false,
-      origin);
+      spec.origin);
   }
+}
+
+private typedef ArtifactGeometrySpec = {
+  minimum:Array<Float>,
+  maximum:Array<Float>,
+  closed:Bool,
+  threads:Array<ThreadRenderData>,
+  details:Array<SurfaceDetailRenderData>,
+  edges:Null<Bytes>,
+  edgeIds:Null<Bytes>,
+  origin:Null<Array<Float>>,
+  scale:Float
 }

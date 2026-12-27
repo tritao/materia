@@ -9,10 +9,27 @@ import robotkit.runtime.LimitInputs;
 /** Limit inputs: a plain limit trips at any time, a home that is also a limit only once its joint is referenced. */
 class LimitInputsTests {
   public static function run():Void {
-    final homeAndLimit = JointSwitch("homeX", "x", "frameX", "home", -1, -0.001, 0.0002, 0.00002, 1, null, null,
-      true);
-    final farLimit = JointSwitch("limitX", "x", "frameX", "limit", 1, 0.5, 0.0002, 0.00002, 1);
-    final plainHome = JointSwitch("homeY", "y", "frameY", "home", -1, -0.001, 0.0002, 0.00002, 1);
+    final homeAndLimit = JointSwitch("homeX", "x", "frameX", "home", {
+      side: -1,
+      trip: -0.001,
+      hysteresis: 0.0002,
+      repeatability: 0.00002
+    }, {
+      seed: 1,
+      limitOnceReferenced: true
+    });
+    final farLimit = JointSwitch("limitX", "x", "frameX", "limit", {
+      side: 1,
+      trip: 0.5,
+      hysteresis: 0.0002,
+      repeatability: 0.00002
+    }, {seed: 1});
+    final plainHome = JointSwitch("homeY", "y", "frameY", "home", {
+      side: -1,
+      trip: -0.001,
+      hysteresis: 0.0002,
+      repeatability: 0.00002
+    }, {seed: 1});
     final inputs = LimitInputs([homeAndLimit, farLimit, plainHome],
       id -> if (id == "x") 0 else if (id == "y") 1 else -1);
     check(inputs.joint("homeX") == 0 && inputs.joint("limitX") == 0, "both of x's switches drive its limit input");
@@ -40,7 +57,15 @@ class LimitInputsTests {
     tripped.set("limitX", true);
     check(inputs.active(0, isTripped, isReferenced), "a plain limit trips before referencing too");
     var refused = false;
-    try JointSwitch("bad", "x", "frameX", "limit", 1, 0.5, 0.0002, 0.00002, 1, null, null, true)
+    try JointSwitch("bad", "x", "frameX", "limit", {
+      side: 1,
+      trip: 0.5,
+      hysteresis: 0.0002,
+      repeatability: 0.00002
+    }, {
+      seed: 1,
+      limitOnceReferenced: true
+    })
     catch (_:Exception) refused = true;
     check(refused, "only a home switch can also be its end's limit");
 

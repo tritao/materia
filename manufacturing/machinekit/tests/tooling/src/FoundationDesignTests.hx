@@ -211,12 +211,7 @@ class FoundationDesignTests {
       final opening = machinekit.structural.CastingFeaturePatterns.box("service",
         ServiceOpening,
         [CastingPatterns.face("body.z-min")],
-        width,
-        40,
-        35,
-        0,
-        0,
-        0);
+        {width: width, depth: 40, height: 35, x: 0, y: 0, z: 0});
       var accepted = true;
       try machinekit.structural.MineralFoundation(dimensions.setToken("features",
         CastingPatterns.encode([opening])),
@@ -247,12 +242,31 @@ class FoundationDesignTests {
     sourceGeometrySupport();
     buriedThreadExit();
     final flat = machinekit.assembly.Diagnostics();
-    machinekit.design.DesignChecks.blindFastener(flat, "flat-bottom anchor", 40, 20, 23.5, 27, 0, 30, 15.6, 1.75, 3);
+    machinekit.design.DesignChecks.blindFastener(flat, "flat-bottom anchor", {
+      length: 40,
+      grip: 20,
+      threadDepth: 23.5,
+      cylindricalDrillDepth: 27,
+      drillTip: 0,
+      thickness: 30,
+      minEngagement: 15.6,
+      minTipGap: 1.75,
+      minBack: 3
+    });
     flat.throwIfErrors();
     assertions++;
     var negativePoint = false;
-    try machinekit.design.DesignChecks.blindFastener(flat, "invalid point", 40, 20, 23.5, 27, -1, 30,
-      15.6, 1.75, 3) catch (error:Exception) negativePoint = '$error'.contains("Invalid blind drill point");
+    try machinekit.design.DesignChecks.blindFastener(flat, "invalid point", {
+      length: 40,
+      grip: 20,
+      threadDepth: 23.5,
+      cylindricalDrillDepth: 27,
+      drillTip: -1,
+      thickness: 30,
+      minEngagement: 15.6,
+      minTipGap: 1.75,
+      minBack: 3
+    }) catch (error:Exception) negativePoint = '$error'.contains("Invalid blind drill point");
     assertions++;
     if (!negativePoint) throw "A flat bottom must not admit an invalid negative drill point";
 

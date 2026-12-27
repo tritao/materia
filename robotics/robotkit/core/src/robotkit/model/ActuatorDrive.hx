@@ -68,32 +68,42 @@ class ActuatorDrive {
   public static function fromCylinderSpec(spec:CylinderDriveSpec,
       scale:Float = 1.0, ?retractedPosition:Float):CylinderDrive return switch spec.control {
         case Pneumatic(ratedSpeed, normallyToA, loadHolding):
-          PneumaticDrive(spec.bore * scale,
-            spec.rod * scale,
-            spec.stroke * scale,
+          PneumaticDrive({
+            bore: spec.bore * scale,
+            rod: spec.rod * scale,
+            stroke: spec.stroke * scale
+          },
             ratedSpeed * scale,
             spec.pressurePa,
-            spec.supply,
-            spec.channelA,
-            spec.channelB,
-            normallyToA,
-            spec.extendSign,
+            {
+              supply: spec.supply,
+              channelA: spec.channelA,
+              channelB: spec.channelB,
+              normallyToA: normallyToA,
+              extendSign: spec.extendSign
+            },
             loadHolding == true);
         case Hydraulic(approachSpeed, workingSpeed, returnSpeed, changePoint):
           final channelB = spec.channelB;
           if (channelB == null) throw "Hydraulic cylinder drive has no return coil";
-          HydraulicDrive(spec.bore * scale,
-            spec.rod * scale,
-            spec.stroke * scale,
+          HydraulicDrive({
+            bore: spec.bore * scale,
+            rod: spec.rod * scale,
+            stroke: spec.stroke * scale
+          },
             spec.pressurePa,
-            spec.supply,
-            approachSpeed * scale,
-            workingSpeed * scale,
-            returnSpeed * scale,
-            changePoint * scale,
-            spec.channelA,
-            channelB,
-            spec.extendSign,
+            {
+              approachSpeed: approachSpeed * scale,
+              workingSpeed: workingSpeed * scale,
+              returnSpeed: returnSpeed * scale,
+              changePoint: changePoint * scale
+            },
+            {
+              supply: spec.supply,
+              channelA: spec.channelA,
+              channelB: channelB,
+              extendSign: spec.extendSign
+            },
             retractedPosition ?? 0.0);
       };
 }
@@ -195,29 +205,69 @@ class ServoDrive extends ActuatorDrive {
   });
 }
 
+/** Double-acting cylinder bore, rod, and stroke dimensions in SI metres. */
+typedef CylinderGeometry = {
+  bore:Float,
+  rod:Float,
+  stroke:Float
+}
+
+/** Fluid supply, directional valve channels, and sign convention for a cylinder drive. */
+typedef CylinderValve = {
+  supply:String,
+  channelA:String,
+  ?channelB:String,
+  ?normallyToA:Bool,
+  extendSign:Float
+}
+
+/** Flow-limited approach, working, and return phase speeds plus change point for a hydraulic cylinder. */
+typedef HydraulicPhases = {
+  approachSpeed:Float,
+  workingSpeed:Float,
+  returnSpeed:Float,
+  changePoint:Float
+}
+
 /** Shared double-acting cylinder dimensions, pressure forces and process channels in SI units. */
 class CylinderDrive extends ActuatorDrive {
+  public final bore:Float;
+  public final rod:Float;
+  public final stroke:Float;
   /** The occurrence of the fluid supply that feeds this cylinder's valve; its live pressure scales the forces. */
   public final supply:String;
+  public final channelA:String;
+  public final channelB:Null<String>;
+  public final normallyToA:Bool;
+  public final extendSign:Float;
 
-  function new(public final bore:Float,
-      public final rod:Float,
-      public final stroke:Float,
+  function new(geometry:CylinderGeometry,
       public final ratedSpeed:Float,
       public final pressurePa:Float,
-      supply:String,
-      public final channelA:String,
-      public final channelB:Null<String>,
-      public final normallyToA:Bool,
-      public final extendSign:Float) {
+      valve:CylinderValve) {
     super(0.0, TorqueSpeedCurve.flat(0.0, ratedSpeed));
+    final bore = geometry.bore;
+    final rod = geometry.rod;
+    final stroke = geometry.stroke;
+    final supply = valve.supply;
+    final channelA = valve.channelA;
+    final channelB = valve.channelB;
+    final normallyToA = valve.normallyToA ?? false;
+    final extendSign = valve.extendSign;
     if (!(bore > rod && rod > 0 && stroke > 0 && ratedSpeed > 0 && pressurePa >= 0) || !Math.isFinite(bore
       + rod + stroke + ratedSpeed + pressurePa) || supply == null || supply == "" || channelA == null
       || channelA == "" || (channelB != null && channelB == "")
       || (extendSign != 1.0 && extendSign != -1.0)) {
       throw "Invalid cylinder drive";
     }
+    this.bore = bore;
+    this.rod = rod;
+    this.stroke = stroke;
     this.supply = supply;
+    this.channelA = channelA;
+    this.channelB = channelB;
+    this.normallyToA = normallyToA;
+    this.extendSign = extendSign;
     if (!Math.isFinite(extensionForce() + retractionForce())) throw "Cylinder pressure-area force overflows";
   }
 
@@ -235,18 +285,12 @@ class PneumaticDrive extends CylinderDrive {
   /** Declared cross-piloted load checks, not a rigid position lock. */
   public final loadHolding:Bool;
 
-  public function new(bore:Float,
-      rod:Float,
-      stroke:Float,
+  public function new(geometry:CylinderGeometry,
       ratedSpeed:Float,
       pressurePa:Float,
-      supply:String,
-      channelA:String,
-      channelB:Null<String>,
-      normallyToA:Bool,
-      extendSign:Float,
+      valve:CylinderValve,
       loadHolding:Bool = false) {
-    super(bore, rod, stroke, ratedSpeed, pressurePa, supply, channelA, channelB, normallyToA, extendSign);
+    super(geometry, ratedSpeed, pressurePa, valve);
     this.loadHolding = loadHolding;
   }
   /** A critically damped end stop: static deflection uses one quarter of the cushion's allowance. */
@@ -274,37 +318,41 @@ class PneumaticDrive extends CylinderDrive {
 
 /** Flow-limited hydraulic cylinder. Coincident coil states close the valve centre. */
 class HydraulicDrive extends CylinderDrive {
+  public final approachSpeed:Float;
+  public final workingSpeed:Float;
+  public final returnSpeed:Float;
+  public final changePoint:Float;
   /** Joint coordinate at which the cylinder is retracted, in metres. */
   public final retractedPosition:Float;
 
-  public function new(bore:Float,
-      rod:Float,
-      stroke:Float,
+  public function new(geometry:CylinderGeometry,
       pressurePa:Float,
-      supply:String,
-      public final approachSpeed:Float,
-      public final workingSpeed:Float,
-      public final returnSpeed:Float,
-      public final changePoint:Float,
-      channelA:String,
-      channelB:String,
-      extendSign:Float,
+      phases:HydraulicPhases,
+      valve:CylinderValve,
       retractedPosition:Float = 0.0) {
-    super(bore,
-      rod,
-      stroke,
+    final approachSpeed = phases.approachSpeed;
+    final workingSpeed = phases.workingSpeed;
+    final returnSpeed = phases.returnSpeed;
+    final changePoint = phases.changePoint;
+    super(geometry,
       Math.max(approachSpeed, Math.max(workingSpeed, returnSpeed)),
       pressurePa,
-      supply,
-      channelA,
-      channelB,
-      false,
-      extendSign);
+      {
+        supply: valve.supply,
+        channelA: valve.channelA,
+        channelB: valve.channelB,
+        normallyToA: false,
+        extendSign: valve.extendSign
+      });
     if (!(approachSpeed > 0.0 && workingSpeed > 0.0 && returnSpeed > 0.0) || changePoint < 0.0 || changePoint > stroke
       || channelB == null || channelA == channelB || !Math.isFinite(approachSpeed + workingSpeed + returnSpeed
       + changePoint + retractedPosition)) {
       throw "Invalid hydraulic phase speeds, change point or valve channels";
     }
+    this.approachSpeed = approachSpeed;
+    this.workingSpeed = workingSpeed;
+    this.returnSpeed = returnSpeed;
+    this.changePoint = changePoint;
     this.retractedPosition = retractedPosition;
   }
   override public function extensionSpeed(extension:Float):Float {

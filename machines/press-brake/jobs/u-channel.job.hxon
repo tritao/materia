@@ -3,21 +3,11 @@ pressBrakeJob "90-Deg Mild Steel U-Channel" {
   version = 1
   units = "mm"
 
-  machine {
-    die_port = "die_datum"
-    backgauge_port = "backgauge_stop"
-    ram_occurrence = "press_ram"
-  }
+  machine { die_port = "die_datum" backgauge_port = "backgauge_stop" ram_occurrence = "press_ram" }
 
-  axis "x" {
-    joint = "j_bg_x"
-    stage = "bg_x_stage"
-  }
+  axis "x" { joint = "j_bg_x" stage = "bg_x_stage" }
 
-  axis "r" {
-    joint = "j_bg_r"
-    stage = "bg_r_stage"
-  }
+  axis "r" { joint = "j_bg_r" stage = "bg_r_stage" }
 
   sheet "2mm Mild Steel U-Channel Blank" {
     material = "steel.mild"

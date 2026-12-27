@@ -3,9 +3,14 @@ package machinekit.hmi;
 import cadkit.modeling.Vector;
 import machinekit.component.BomItem;
 import machinekit.component.ComponentDetail;
-import machinekit.component.ComponentPort;
 import machinekit.component.IncludedInPurchase;
 import machinekit.component.MachineComponent;
+
+/** Mass and centre of mass for an expanded device body. */
+typedef DeviceBodyMass = {
+  massKg:Float,
+  centreOfMass:Vector
+}
 
 /**
  * One body of an expanded device. The first body is the purchase: it carries the device's bill-of-materials line, so the
@@ -15,27 +20,21 @@ import machinekit.component.MachineComponent;
 class DeviceBody extends MachineComponent {
 
   public function new(designation:String,
-      description:String,
-      material:String,
       final spec:DeviceBodySpec,
       final purchase:HmiPart,
       final carriesPurchase:Bool,
-      massKg:Float,
-      centreOfMass:Vector,
-      ?ports:Array<ComponentPort>) {
-    super(designation, description, material, true);
+      mass:DeviceBodyMass) {
+    super(designation, spec.label, spec.material, true);
     if (!carriesPurchase) addFacet(IncludedInPurchase(purchase.bom.partNumber));
-    declareMass(massKg, centreOfMass);
-    if (ports != null) {
-      for (port in ports) {
-        // The body is built in the device's frame, so a port keeps the device's frame for its terminals.
-        final conn = port.connector;
-        if (conn != null && !connectors().any(c -> c.name == conn)) {
-          final terminals = purchase.connector(conn);
-          addConnector(terminals.name, terminals.role, terminals.frame);
-        }
-        addPort(port);
+    declareMass(mass.massKg, mass.centreOfMass);
+    for (port in spec.ports) {
+      // The body is built in the device's frame, so a port keeps the device's frame for its terminals.
+      final conn = port.connector;
+      if (conn != null && !connectors().any(c -> c.name == conn)) {
+        final terminals = purchase.connector(conn);
+        addConnector(terminals.name, terminals.role, terminals.frame);
       }
+      addPort(port);
     }
   }
 

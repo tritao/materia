@@ -132,10 +132,14 @@ class HobberCarriageRib extends MachineComponent {
     final recess = screw.headHeight + 0.5;
     final faces = [BoltedFace.clamped("plate", recordedDatum("plate"),
       [for (x in boltXs()) {x: x - 263, y: 0.0}], screw.clearanceMedium,
-      HobberXCarriage.xCarriageBottom(skeleton) - b.bottom - recess, boltSize(), {
-        diameter: screw.headDiameter + 2,
-        depth: recess
-      }, false)];
+      HobberXCarriage.xCarriageBottom(skeleton) - b.bottom - recess, {
+        size: boltSize(),
+        recess: {
+          diameter: screw.headDiameter + 2,
+          depth: recess
+        },
+        drawn: false
+      })];
     if (role == "scale") faces.push(scaleHeadFace().at(recordedDatum("scale-head")));
     return faces;
   }

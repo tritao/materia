@@ -50,12 +50,10 @@ class SheetBlankChecks {
     near(tray.heightToleranceMinus, 0.3, "authored height tolerance");
     final grainedPart = SheetBuilder(SheetMaterial("blank-fixture",
       1.5,
-      SheetDemoParts.kFactorsA(),
-      null,
-      null,
-      null,
-      null,
-      Math.PI / 4));
+      {
+        kFactors: SheetDemoParts.kFactorsA(),
+        grainAngle: Math.PI / 4
+      }));
     final grained = grainedPart.sheet;
     grainedPart.wall(WallOutline.rectangle(20, 10));
     final requirement = SheetBlank.requirement(FlatPattern.of(grained), order("grain-stock"));

@@ -140,30 +140,18 @@ class MaterialHandlingAndSafetyTests {
   }
 
   static function testPerceptionSafetyPower():Void {
-    final lidar = SensorFrame("front-lidar",
-      "lidar",
-      "base",
-      Int64.ofInt(8),
-      Int64.ofInt(100),
-      [1.0, 10.0, 0.5, 0.0],
-      Int64.ofInt(120),
-      "base-link",
-      null,
-      null,
-      "robot-boot",
-      "host-clock");
-    final imu = SensorFrame("imu",
-      "imu",
-      "base",
-      Int64.ofInt(2),
-      Int64.ofInt(100),
-      [0.0, 0.0, 0.0],
-      Int64.ofInt(120),
-      "base-link",
-      null,
-      null,
-      "robot-boot",
-      "host-clock");
+    final lidar = SensorFrame("front-lidar", "lidar", "base", Int64.ofInt(8), Int64.ofInt(100), [1.0, 10.0, 0.5, 0.0], {
+      receivedTimestampNs: Int64.ofInt(120),
+      linkId: "base-link",
+      sourceClockId: "robot-boot",
+      receivedClockId: "host-clock"
+    });
+    final imu = SensorFrame("imu", "imu", "base", Int64.ofInt(2), Int64.ofInt(100), [0.0, 0.0, 0.0], {
+      receivedTimestampNs: Int64.ofInt(120),
+      linkId: "base-link",
+      sourceClockId: "robot-boot",
+      receivedClockId: "host-clock"
+    });
     final perception = LidarObstaclePerception(10.0, 0.2, 0.05, 0.85);
     final observed = perception.observe([lidar, imu]);
     final obstacles = observed.obstacles();
@@ -172,16 +160,13 @@ class MaterialHandlingAndSafetyTests {
       && Math.abs(obstacles[1].detection.pose.x + 0.5) < 1e-9 && obstacles[1].detection.frameId == "base",
       "LiDAR obstacle values retain planar coordinates and source frame");
     equal(obstacles[0].detection.sourceClockId, "robot-boot", "semantic obstacle preserves source clock identity");
-    final mapEstimate = LocalizationState(Int64.ofInt(4),
-      Pose2(5.0, 2.0, Math.PI * 0.5),
-      "map",
-      "base",
-      PoseCovariance2.zero(),
-      Good,
-      Int64.ofInt(140),
-      Int64.ofInt(150),
-      "robot-boot",
-      "host-clock");
+    final mapEstimate = LocalizationState(Int64.ofInt(4), Pose2(5.0, 2.0, Math.PI * 0.5), "map", "base",
+      PoseCovariance2.zero(), Good, {
+        sourceTimestampNs: Int64.ofInt(140),
+        receivedTimestampNs: Int64.ofInt(150),
+        sourceClockId: "robot-boot",
+        receivedClockId: "host-clock"
+      });
     final perceptionModel = RobotModel("framed-perception");
     final perceptionBase = perceptionModel.addLink(Link("base", "base"));
     final mast = perceptionModel.addLink(Link("mast", "mast"));
@@ -203,7 +188,8 @@ class MaterialHandlingAndSafetyTests {
     final articulatedBlueprint = RobotRuntimeCompiler.compile(perceptionModel, robotkit.profile.RobotProfile());
     final articulatedTree = RobotFrameTree2.fromSnapshot(perceptionModel,
       articulatedBlueprint,
-      RobotSnapshot("mast", Int64.ofInt(1), Int64.ofInt(100), [0.75], [0.0], [0.0], 1, 0),
+      RobotSnapshot("mast", Int64.ofInt(1), Int64.ofInt(100), {positions: [0.75], velocities: [0.0], efforts: [0.0]}, 1,
+      0),
       "base");
     final mastCamera = articulatedTree.lookup("base", "mast-camera");
     check(Math.abs(mastCamera.x - 0.4) < 1e-9 && Math.abs(mastCamera.y) < 1e-9,
@@ -219,7 +205,11 @@ class MaterialHandlingAndSafetyTests {
     final rotatingBlueprint = RobotRuntimeCompiler.compile(rotatingModel, robotkit.profile.RobotProfile());
     final rotatingTree = RobotFrameTree2.fromSnapshot(rotatingModel,
       rotatingBlueprint,
-      RobotSnapshot("turret", Int64.ofInt(1), Int64.ofInt(100), [Math.PI * 0.5], [0.0], [0.0], 1, 0),
+      RobotSnapshot("turret", Int64.ofInt(1), Int64.ofInt(100), {
+        positions: [Math.PI * 0.5],
+        velocities: [0.0],
+        efforts: [0.0]
+      }, 1, 0),
       "base");
     final turretSensor = rotatingTree.lookup("base", "turret-sensor");
     check(Math.abs(turretSensor.x) < 1e-9
@@ -227,30 +217,29 @@ class MaterialHandlingAndSafetyTests {
       "snapshot frame tree composes revolute joint motion with an authored sensor mount");
     final fixedLocalization = FixedLocalization(mapEstimate);
     final framed = FrameAwarePerception(perception, fixedLocalization);
-    final framedSensor = SensorFrame("front-lidar",
-      "lidar",
-      "laser",
-      Int64.ofInt(9),
-      Int64.ofInt(140),
-      [1.0, 10.0, 10.0, 10.0],
-      Int64.ofInt(150),
-      "base",
-      [0.2, 0.0, 0.3],
-      laserMount.rotation,
-      "robot-boot",
-      "host-clock");
-    final framedLidar = framed.observeRobotSnapshot(RobotSnapshot("framed-lidar",
-      Int64.ofInt(9),
-      Int64.ofInt(140),
-      [0.75],
-      [0.0],
-      [0.0],
-      1,
-      0,
-      Int64.ofInt(150),
-      [framedSensor],
-      "robot-boot",
-      "host-clock"),
+    final framedSensor = SensorFrame("front-lidar", "lidar", "laser", Int64.ofInt(9), Int64.ofInt(140), [
+      1.0,
+      10.0,
+      10.0,
+      10.0
+    ], {
+      receivedTimestampNs: Int64.ofInt(150),
+      linkId: "base",
+      mountPosition: [0.2, 0.0, 0.3],
+      mountRotation: laserMount.rotation,
+      sourceClockId: "robot-boot",
+      receivedClockId: "host-clock"
+    });
+    final framedLidar = framed.observeRobotSnapshot(RobotSnapshot("framed-lidar", Int64.ofInt(9), Int64.ofInt(140), {
+      positions: [0.75],
+      velocities: [0.0],
+      efforts: [0.0]
+    }, 1, 0, {
+      receivedTimestampNs: Int64.ofInt(150),
+      sensors: [framedSensor],
+      sourceClockId: "robot-boot",
+      receivedClockId: "host-clock"
+    }),
       perceptionModel,
       articulatedBlueprint,
       "base",
@@ -268,30 +257,29 @@ class MaterialHandlingAndSafetyTests {
     // return on free floor stays.
     final knownMap = OccupancyGrid2(0.1, Pose2(), 100, 50, "map", OccupancyCell.Free);
     knownMap.setCell(40, 22, OccupancyCell.Occupied);
-    final mappedFrame = SensorFrame("front-lidar",
-      "lidar",
-      "laser",
-      Int64.ofInt(10),
-      Int64.ofInt(140),
-      [1.0, 10.0, 2.0, 10.0],
-      Int64.ofInt(150),
-      "base",
-      [0.2, 0.0, 0.3],
-      laserMount.rotation,
-      "robot-boot",
-      "host-clock");
-    final mappedSnapshot = RobotSnapshot("framed-lidar",
-      Int64.ofInt(10),
-      Int64.ofInt(140),
-      [0.75],
-      [0.0],
-      [0.0],
-      1,
-      0,
-      Int64.ofInt(150),
-      [mappedFrame],
-      "robot-boot",
-      "host-clock");
+    final mappedFrame = SensorFrame("front-lidar", "lidar", "laser", Int64.ofInt(10), Int64.ofInt(140), [
+      1.0,
+      10.0,
+      2.0,
+      10.0
+    ], {
+      receivedTimestampNs: Int64.ofInt(150),
+      linkId: "base",
+      mountPosition: [0.2, 0.0, 0.3],
+      mountRotation: laserMount.rotation,
+      sourceClockId: "robot-boot",
+      receivedClockId: "host-clock"
+    });
+    final mappedSnapshot = RobotSnapshot("framed-lidar", Int64.ofInt(10), Int64.ofInt(140), {
+      positions: [0.75],
+      velocities: [0.0],
+      efforts: [0.0]
+    }, 1, 0, {
+      receivedTimestampNs: Int64.ofInt(150),
+      sensors: [mappedFrame],
+      sourceClockId: "robot-boot",
+      receivedClockId: "host-clock"
+    });
     final unmapped = FrameAwarePerception(perception,
       FixedLocalization(mapEstimate)).observeRobotSnapshot(mappedSnapshot,
       perceptionModel,
@@ -318,62 +306,51 @@ class MaterialHandlingAndSafetyTests {
     scanRanges[63] = 2.0;
     scanRanges[10] = 1.0;
     scanRanges[11] = 1.0;
-    final clustered = perception.observe([SensorFrame("dense-lidar",
-      "lidar",
-      "laser",
-      Int64.ofInt(9),
-      Int64.ofInt(130),
-      scanRanges,
-      Int64.ofInt(135),
-      "base-link",
-      null,
-      null,
-      "robot-boot",
-      "host-clock")]);
+    final clustered =
+      perception.observe([SensorFrame("dense-lidar", "lidar", "laser", Int64.ofInt(9), Int64.ofInt(130), scanRanges, {
+        receivedTimestampNs: Int64.ofInt(135),
+        linkId: "base-link",
+        sourceClockId: "robot-boot",
+        receivedClockId: "host-clock"
+      })]);
     final clusteredObstacles = clustered.obstacles();
     check(clusteredObstacles.length == 2 && clusteredObstacles[0].detection.confidence > perception.minConfidence
       && clusteredObstacles[0].detection.pose.x > 1.9
       && Math.abs(clusteredObstacles[0].detection.pose.y) < 0.11 && clusteredObstacles[0].halfLengthMeters > 0.0,
       "LiDAR clustering merges nearby returns across the circular scan seam");
-    final partialScan = LidarObstaclePerception(10.0,
-      0.1, 0.05, 0.5, 0.1, -Math.PI * 0.5, Math.PI).observe([SensorFrame("front-scan",
-      "lidar",
-      "laser",
-      Int64.ofInt(10),
-      Int64.ofInt(140),
-      [1.0, 10.0, 10.0],
-      Int64.ofInt(145),
-      "base-link",
-      null,
-      null,
-      "robot-boot",
-      "host-clock")]);
+    final partialScan = LidarObstaclePerception(10.0, 0.1, 0.05, 0.5, 0.1, {
+      startAngleRadians: -Math.PI * 0.5,
+      fieldOfViewRadians: Math.PI
+    }).observe([SensorFrame("front-scan", "lidar", "laser", Int64.ofInt(10), Int64.ofInt(140), [
+      1.0,
+      10.0,
+      10.0
+    ], {
+      receivedTimestampNs: Int64.ofInt(145),
+      linkId: "base-link",
+      sourceClockId: "robot-boot",
+      receivedClockId: "host-clock"
+    })]);
     check(Math.abs(partialScan.obstacles()[0].detection.pose.x) < 1e-9
       && Math.abs(partialScan.obstacles()[0].detection.pose.y + 1.0) < 1e-9,
       "LiDAR perception respects configured start angle and partial field of view");
     equal(observed.detections().length, 2, "a perception snapshot keeps its detections across later scans");
 
-    final palletDetection = Detection("pallet-1",
-      "pallet",
-      0.95,
-      Pose2(2.0, 1.0, 0.2),
-      "laser",
-      Int64.ofInt(1),
-      Int64.ofInt(200),
-      Int64.ofInt(220),
-      "camera-boot",
-      "host-clock");
+    final palletDetection = Detection("pallet-1", "pallet", 0.95, Pose2(2.0, 1.0, 0.2), "laser", {
+      sourceSequence: Int64.ofInt(1),
+      sourceTimestampNs: Int64.ofInt(200),
+      receivedTimestampNs: Int64.ofInt(220),
+      sourceClockId: "camera-boot",
+      receivedClockId: "host-clock"
+    });
     final pallet = Pallet(palletDetection, 1.2, 0.8, 0.15);
-    final dock = DockingTarget(Detection("dock-1",
-      "dock",
-      0.9,
-      Pose2(4.0, 0.0, 0.0),
-      "laser",
-      Int64.ofInt(2),
-      Int64.ofInt(210),
-      Int64.ofInt(230),
-      "camera-boot",
-      "host-clock"),
+    final dock = DockingTarget(Detection("dock-1", "dock", 0.9, Pose2(4.0, 0.0, 0.0), "laser", {
+      sourceSequence: Int64.ofInt(2),
+      sourceTimestampNs: Int64.ofInt(210),
+      receivedTimestampNs: Int64.ofInt(230),
+      sourceClockId: "camera-boot",
+      receivedClockId: "host-clock"
+    }),
       Pose2(3.0, 0.0, 0.0));
     final semantic = PerceptionSnapshot([palletDetection], [], [pallet], [dock]);
     check(semantic.pallets()[0].lengthMeters == 1.2 && semantic.dockingTargets()[0].approachPose.x == 3.0,
@@ -392,31 +369,23 @@ class MaterialHandlingAndSafetyTests {
       && Math.abs(framedPallet.detection.pose.x - 3.0) < 1e-9 && framedDock.detection.frameId == "map"
       && Math.abs(framedDock.approachPose.x - 2.0) < 1e-9 && Math.abs(framedDock.approachPose.y - 2.2) < 1e-9,
       "frame-aware perception transforms pallet poses and docking approach poses");
-    final invalidEstimate = FixedLocalization(LocalizationState(Int64.ofInt(5),
-      Pose2(),
-      "map",
-      "base",
-      PoseCovariance2.zero(),
-      Invalid,
-      Int64.ofInt(150),
-      Int64.ofInt(160),
-      "robot-boot",
-      "host-clock"));
+    final invalidEstimate = FixedLocalization(LocalizationState(Int64.ofInt(5), Pose2(), "map", "base",
+      PoseCovariance2.zero(), Invalid, {
+        sourceTimestampNs: Int64.ofInt(150),
+        receivedTimestampNs: Int64.ofInt(160),
+        sourceClockId: "robot-boot",
+        receivedClockId: "host-clock"
+      }));
     throws(() -> FrameAwarePerception(perception, invalidEstimate, perceptionFrames).observe([lidar]),
       "frame-aware perception refuses to project detections from invalid localization");
     throws(() -> FrameAwarePerception(perception,
-      FixedLocalization(mapEstimate), FrameTree2()).observe([SensorFrame("unframed-lidar",
-      "lidar",
-      "unconnected-laser",
-      Int64.ofInt(10),
-      Int64.ofInt(160),
-      [1.0],
-      Int64.ofInt(170),
-      "base-link",
-      null,
-      null,
-      "robot-boot",
-      "host-clock")]),
+      FixedLocalization(mapEstimate), FrameTree2())
+      .observe([SensorFrame("unframed-lidar", "lidar", "unconnected-laser", Int64.ofInt(10), Int64.ofInt(160), [1.0], {
+        receivedTimestampNs: Int64.ofInt(170),
+        linkId: "base-link",
+        sourceClockId: "robot-boot",
+        receivedClockId: "host-clock"
+      })]),
       "frame-aware perception refuses disconnected sensor frames");
     final tiltedModel = RobotModel("tilted-sensor");
     final tiltedBase = tiltedModel.addLink(Link("base", "base"));
@@ -437,30 +406,43 @@ class MaterialHandlingAndSafetyTests {
       0.4,
       envelope,
       restrictions,
-      Int64.ofInt(300),
-      Int64.ofInt(320),
-      "robot-boot",
-      "host-clock");
+      {
+        sourceTimestampNs: Int64.ofInt(300),
+        receivedTimestampNs: Int64.ofInt(320),
+        sourceClockId: "robot-boot",
+        receivedClockId: "host-clock"
+      });
     restrictions.pop();
     equal(safety.restrictions().length, 2, "safety state owns active restrictions");
     check(safety.speedLimitMetersPerSecond == 0.4 && safety.stoppingEnvelope.distanceMeters == 2.0,
       "safety state exposes current speed limit and stopping envelope");
     throws(() -> StoppingEnvelope(1.0, 0.0, 0.0), "stopping envelope requires positive deceleration");
 
-    final battery = BatteryState("traction-pack",
-      0.75,
-      48.0,
-      12.0,
-      31.0,
-      Int64.ofInt(400),
-      Int64.ofInt(420),
-      "battery-boot",
-      "host-clock",
-      720.0);
+    final battery = BatteryState("traction-pack", {
+      chargeFraction: 0.75,
+      voltageVolts: 48.0,
+      currentAmps: 12.0,
+      temperatureCelsius: 31.0,
+      remainingEnergyWattHours: 720.0
+    }, {
+      sourceTimestampNs: Int64.ofInt(400),
+      receivedTimestampNs: Int64.ofInt(420),
+      sourceClockId: "battery-boot",
+      receivedClockId: "host-clock"
+    });
     check(battery.chargeFraction == 0.75 && battery.currentAmps > 0.0 && battery.remainingEnergyWattHours == 720.0,
       "battery state exposes charge, electrical state, and remaining energy");
-    throws(() -> BatteryState("bad-pack", 1.1, 48.0, 0.0, 20.0, Int64.ofInt(0), Int64.ofInt(0), "battery",
-      "host"),
+    throws(() -> BatteryState("bad-pack", {
+      chargeFraction: 1.1,
+      voltageVolts: 48.0,
+      currentAmps: 0.0,
+      temperatureCelsius: 20.0
+    }, {
+      sourceTimestampNs: Int64.ofInt(0),
+      receivedTimestampNs: Int64.ofInt(0),
+      sourceClockId: "battery",
+      receivedClockId: "host"
+    }),
       "battery state rejects invalid charge fractions");
   }
 
@@ -586,16 +568,13 @@ class MaterialHandlingAndSafetyTests {
     final chargerPose = Pose2(3.4, 0.0, 0.0);
     final chargerApproach = Pose2(3.0, 0.0, 0.0);
     function detection(id:String, kind:String, pose:Pose2):Detection {
-      return Detection(id,
-        kind,
-        0.98,
-        pose,
-        "map",
-        latestSnapshot.sourceSequence,
-        latestSnapshot.sourceTimestampNs,
-        latestSnapshot.receivedTimestampNs,
-        latestSnapshot.sourceClockId,
-        latestSnapshot.receivedClockId);
+      return Detection(id, kind, 0.98, pose, "map", {
+        sourceSequence: latestSnapshot.sourceSequence,
+        sourceTimestampNs: latestSnapshot.sourceTimestampNs,
+        receivedTimestampNs: latestSnapshot.receivedTimestampNs,
+        sourceClockId: latestSnapshot.sourceClockId,
+        receivedClockId: latestSnapshot.receivedClockId
+      });
     }
     // Scene truth and a deterministic load sensor make pallet interaction
     // repeatable; chassis and fork actuation still advance through SimKit.
@@ -647,17 +626,14 @@ class MaterialHandlingAndSafetyTests {
     final payload = Payload(500.0, 1.2, 0.8, 0.15, 0.6, 0.0, 0.35);
     final pickScene = groundTruth.observe(latestSnapshot.sensors.toArray());
     final pallet = pickScene.pallets()[0];
-    final pick = PickPallet(unloadedNavigator,
-      observeNavigation,
-      forks,
-      pallet,
-      payload,
-      pickApproach,
-      0.5,
-      0.1,
-      0.45,
-      0.06,
-      0.1);
+    final pick = PickPallet(unloadedNavigator, observeNavigation, forks, pallet, payload, {
+      approachPose: pickApproach,
+      liftHeightMeters: 0.5,
+      tiltRadians: 0.1,
+      spreadMeters: 0.45,
+      positionTolerance: 0.06,
+      headingTolerance: 0.1
+    });
     observationHook = _ -> {
       if (runner.activeSkill() == pick && forks.loadState.payload == payload && !forks.loadState.secured
         && forks.state().lift.position >= 0.49) {
@@ -703,16 +679,14 @@ class MaterialHandlingAndSafetyTests {
       && loadedEstimate != null && Math.abs(loadedEstimate.pose.x - loadedGoalPose.x) <= 0.14,
       "goal-level GoTo reaches the delivery area within load-reduced speed limits");
 
-    final place = PlacePallet(loadedNavigator,
-      observeNavigation,
-      forks,
-      payload,
-      placeApproach,
-      0.0,
-      0.0,
-      0.45,
-      0.06,
-      0.1);
+    final place = PlacePallet(loadedNavigator, observeNavigation, forks, payload, {
+      approachPose: placeApproach,
+      liftHeightMeters: 0.0,
+      tiltRadians: 0.0,
+      spreadMeters: 0.45,
+      positionTolerance: 0.06,
+      headingTolerance: 0.1
+    });
     observationHook = _ -> {
       if (runner.activeSkill() == place
         && forks.loadState.secured && forks.state().lift.position <= 0.01) {
@@ -733,15 +707,17 @@ class MaterialHandlingAndSafetyTests {
     final chargingScene = groundTruth.observe(latestSnapshot.sensors.toArray());
     final chargerTarget = chargingScene.dockingTargets()[1];
     final power = FakePower();
-    power.battery = BatteryState("traction-pack",
-      0.3,
-      48.0,
-      10.0,
-      25.0,
-      latestSnapshot.sourceTimestampNs,
-      latestSnapshot.receivedTimestampNs,
-      latestSnapshot.sourceClockId,
-      latestSnapshot.receivedClockId);
+    power.battery = BatteryState("traction-pack", {
+      chargeFraction: 0.3,
+      voltageVolts: 48.0,
+      currentAmps: 10.0,
+      temperatureCelsius: 25.0
+    }, {
+      sourceTimestampNs: latestSnapshot.sourceTimestampNs,
+      receivedTimestampNs: latestSnapshot.receivedTimestampNs,
+      sourceClockId: latestSnapshot.sourceClockId,
+      receivedClockId: latestSnapshot.receivedClockId
+    });
     final charge = Charge(loadedNavigator, chargerTarget, power, 0.8, observeNavigation);
     var chargeStatus = runner.start(charge);
     var chargeTicks = 0;
@@ -766,15 +742,17 @@ class MaterialHandlingAndSafetyTests {
       default: false;
     }) && runner.activeSkill() == charge,
       "Charge docks at the detected charger and waits while the battery is low");
-    power.battery = BatteryState("traction-pack",
-      0.85,
-      48.0,
-      -4.0,
-      25.0,
-      latestSnapshot.sourceTimestampNs,
-      latestSnapshot.receivedTimestampNs,
-      latestSnapshot.sourceClockId,
-      latestSnapshot.receivedClockId);
+    power.battery = BatteryState("traction-pack", {
+      chargeFraction: 0.85,
+      voltageVolts: 48.0,
+      currentAmps: -4.0,
+      temperatureCelsius: 25.0
+    }, {
+      sourceTimestampNs: latestSnapshot.sourceTimestampNs,
+      receivedTimestampNs: latestSnapshot.receivedTimestampNs,
+      sourceClockId: latestSnapshot.sourceClockId,
+      receivedClockId: latestSnapshot.receivedClockId
+    });
     chargeStatus = runner.update(latestSnapshot, timestep);
     check((switch (chargeStatus) {
       case SkillStatus.Succeeded: true;
@@ -913,16 +891,13 @@ class MaterialHandlingAndSafetyTests {
 
     final dockStart = livePose();
     final dockPose = Pose2(dockStart.x + 0.3, dockStart.y, dockStart.yaw);
-    final dockDetection = Detection("charger-dock",
-      "dock",
-      0.95,
-      dockPose,
-      "odom",
-      liveSnapshot.sourceSequence,
-      liveSnapshot.sourceTimestampNs,
-      liveSnapshot.receivedTimestampNs,
-      liveSnapshot.sourceClockId,
-      liveSnapshot.receivedClockId);
+    final dockDetection = Detection("charger-dock", "dock", 0.95, dockPose, "odom", {
+      sourceSequence: liveSnapshot.sourceSequence,
+      sourceTimestampNs: liveSnapshot.sourceTimestampNs,
+      receivedTimestampNs: liveSnapshot.receivedTimestampNs,
+      sourceClockId: liveSnapshot.sourceClockId,
+      receivedClockId: liveSnapshot.receivedClockId
+    });
     final dock = Dock(liveNavigator, DockingTarget(dockDetection, dockPose), observeLive);
     final dockStatus = runLive(skillRunner.start(dock),
       snapshot -> skillRunner.update(snapshot, 0.01),
@@ -939,19 +914,24 @@ class MaterialHandlingAndSafetyTests {
     final pickStart = livePose();
     final pickPose = Pose2(pickStart.x + 0.3, pickStart.y, pickStart.yaw);
     liveSnapshot = simulatedRobot.snapshot();
-    final palletDetection = Detection("pallet-17",
-      "pallet",
-      0.98,
-      Pose2(pickPose.x + 0.5, pickPose.y, pickPose.yaw),
-      "odom",
-      liveSnapshot.sourceSequence,
-      liveSnapshot.sourceTimestampNs,
-      liveSnapshot.receivedTimestampNs,
-      liveSnapshot.sourceClockId,
-      liveSnapshot.receivedClockId);
+    final palletDetection = Detection("pallet-17", "pallet", 0.98, Pose2(pickPose.x + 0.5, pickPose.y, pickPose.yaw),
+      "odom", {
+        sourceSequence: liveSnapshot.sourceSequence,
+        sourceTimestampNs: liveSnapshot.sourceTimestampNs,
+        receivedTimestampNs: liveSnapshot.receivedTimestampNs,
+        sourceClockId: liveSnapshot.sourceClockId,
+        receivedClockId: liveSnapshot.receivedClockId
+      });
     final pallet = Pallet(palletDetection, 1.2, 0.8, 0.15);
     final payload = Payload(500.0, 1.2, 0.8, 0.15, 0.6, 0.0, 0.35);
-    final pick = PickPallet(liveNavigator, observeLive, forks, pallet, payload, pickPose, 0.5, 0.1, 0.45, 0.05, 0.1);
+    final pick = PickPallet(liveNavigator, observeLive, forks, pallet, payload, {
+      approachPose: pickPose,
+      liftHeightMeters: 0.5,
+      tiltRadians: 0.1,
+      spreadMeters: 0.45,
+      positionTolerance: 0.05,
+      headingTolerance: 0.1
+    });
     pick.start();
     var pickStatus = runLive(pick.status(), snapshot -> pick.update(snapshot, 0.01), liveApproachReached);
     final pickEnd = livePose();
@@ -1016,7 +996,12 @@ class MaterialHandlingAndSafetyTests {
 
     final placeStart = livePose();
     final placePose = Pose2(placeStart.x + 0.3, placeStart.y, placeStart.yaw);
-    final place = PlacePallet(liveNavigator, observeLive, forks, payload, placePose, 0.0, 0.0, 0.35);
+    final place = PlacePallet(liveNavigator, observeLive, forks, payload, {
+      approachPose: placePose,
+      liftHeightMeters: 0.0,
+      tiltRadians: 0.0,
+      spreadMeters: 0.35
+    });
     place.start();
     var placeStatus = runLive(place.status(),
       snapshot -> place.update(snapshot, 0.01),
@@ -1044,26 +1029,25 @@ class MaterialHandlingAndSafetyTests {
     final chargeStart = livePose();
     final chargePose = Pose2(chargeStart.x + 0.3, chargeStart.y, chargeStart.yaw);
     liveSnapshot = simulatedRobot.snapshot();
-    final chargeDetection = Detection("charger-1",
-      "charger",
-      0.95,
-      chargePose,
-      "odom",
-      liveSnapshot.sourceSequence,
-      liveSnapshot.sourceTimestampNs,
-      liveSnapshot.receivedTimestampNs,
-      liveSnapshot.sourceClockId,
-      liveSnapshot.receivedClockId);
+    final chargeDetection = Detection("charger-1", "charger", 0.95, chargePose, "odom", {
+      sourceSequence: liveSnapshot.sourceSequence,
+      sourceTimestampNs: liveSnapshot.sourceTimestampNs,
+      receivedTimestampNs: liveSnapshot.receivedTimestampNs,
+      sourceClockId: liveSnapshot.sourceClockId,
+      receivedClockId: liveSnapshot.receivedClockId
+    });
     final livePower = FakePower();
-    livePower.battery = BatteryState("traction-pack",
-      0.6,
-      48.0,
-      -4.0,
-      25.0,
-      liveSnapshot.sourceTimestampNs,
-      liveSnapshot.receivedTimestampNs,
-      liveSnapshot.sourceClockId,
-      liveSnapshot.receivedClockId);
+    livePower.battery = BatteryState("traction-pack", {
+      chargeFraction: 0.6,
+      voltageVolts: 48.0,
+      currentAmps: -4.0,
+      temperatureCelsius: 25.0
+    }, {
+      sourceTimestampNs: liveSnapshot.sourceTimestampNs,
+      receivedTimestampNs: liveSnapshot.receivedTimestampNs,
+      sourceClockId: liveSnapshot.sourceClockId,
+      receivedClockId: liveSnapshot.receivedClockId
+    });
     final charge = Charge(liveNavigator, DockingTarget(chargeDetection, chargePose), livePower, 0.8, observeLive);
     charge.start();
     final chargeStatus = runLive(charge.status(),
@@ -1081,15 +1065,17 @@ class MaterialHandlingAndSafetyTests {
       chargePose) <= 0.06,
       "Charge docks at the charger and then waits while the battery is below its target");
     liveSnapshot = simulatedRobot.snapshot();
-    livePower.battery = BatteryState("traction-pack",
-      0.85,
-      48.0,
-      -4.0,
-      25.0,
-      liveSnapshot.sourceTimestampNs,
-      liveSnapshot.receivedTimestampNs,
-      liveSnapshot.sourceClockId,
-      liveSnapshot.receivedClockId);
+    livePower.battery = BatteryState("traction-pack", {
+      chargeFraction: 0.85,
+      voltageVolts: 48.0,
+      currentAmps: -4.0,
+      temperatureCelsius: 25.0
+    }, {
+      sourceTimestampNs: liveSnapshot.sourceTimestampNs,
+      receivedTimestampNs: liveSnapshot.receivedTimestampNs,
+      sourceClockId: liveSnapshot.sourceClockId,
+      receivedClockId: liveSnapshot.receivedClockId
+    });
     check(switch charge.update(liveSnapshot, 0.01) {
       case Succeeded:
         true;
@@ -1211,16 +1197,13 @@ class MaterialHandlingAndSafetyTests {
     var replaySnapshot = replay.snapshot();
     final replayDockStart = replayPose();
     final replayDockPose = Pose2(replayDockStart.x + 0.3, replayDockStart.y, replayDockStart.yaw);
-    final replayDockDetection = Detection("charger-dock",
-      "dock",
-      0.95,
-      replayDockPose,
-      "odom",
-      replaySnapshot.sourceSequence,
-      replaySnapshot.sourceTimestampNs,
-      replaySnapshot.receivedTimestampNs,
-      replaySnapshot.sourceClockId,
-      replaySnapshot.receivedClockId);
+    final replayDockDetection = Detection("charger-dock", "dock", 0.95, replayDockPose, "odom", {
+      sourceSequence: replaySnapshot.sourceSequence,
+      sourceTimestampNs: replaySnapshot.sourceTimestampNs,
+      receivedTimestampNs: replaySnapshot.receivedTimestampNs,
+      sourceClockId: replaySnapshot.sourceClockId,
+      receivedClockId: replaySnapshot.receivedClockId
+    });
     final replayDock = Dock(replayNavigator, DockingTarget(replayDockDetection, replayDockPose), observeReplay);
     final replayDockStatus = runReplay(replaySkillRunner.start(replayDock),
       snapshot -> replaySkillRunner.update(snapshot, 0.01),
@@ -1235,30 +1218,25 @@ class MaterialHandlingAndSafetyTests {
     final replayPickStart = replayPose();
     final replayPickPose = Pose2(replayPickStart.x + 0.3, replayPickStart.y, replayPickStart.yaw);
     replaySnapshot = replay.snapshot();
-    final replayPallet = Pallet(Detection("pallet-17",
-      "pallet",
-      0.98,
-      Pose2(replayPickPose.x + 0.5, replayPickPose.y, replayPickPose.yaw),
-      "odom",
-      replaySnapshot.sourceSequence,
-      replaySnapshot.sourceTimestampNs,
-      replaySnapshot.receivedTimestampNs,
-      replaySnapshot.sourceClockId,
-      replaySnapshot.receivedClockId),
+    final replayPallet = Pallet(Detection("pallet-17", "pallet", 0.98,
+      Pose2(replayPickPose.x + 0.5, replayPickPose.y, replayPickPose.yaw), "odom", {
+        sourceSequence: replaySnapshot.sourceSequence,
+        sourceTimestampNs: replaySnapshot.sourceTimestampNs,
+        receivedTimestampNs: replaySnapshot.receivedTimestampNs,
+        sourceClockId: replaySnapshot.sourceClockId,
+        receivedClockId: replaySnapshot.receivedClockId
+      }),
       1.2,
       0.8,
       0.15);
-    final replayPick = PickPallet(replayNavigator,
-      observeReplay,
-      replayForks,
-      replayPallet,
-      payload,
-      replayPickPose,
-      0.5,
-      0.1,
-      0.45,
-      0.05,
-      0.1);
+    final replayPick = PickPallet(replayNavigator, observeReplay, replayForks, replayPallet, payload, {
+      approachPose: replayPickPose,
+      liftHeightMeters: 0.5,
+      tiltRadians: 0.1,
+      spreadMeters: 0.45,
+      positionTolerance: 0.05,
+      headingTolerance: 0.1
+    });
     replayPick.start();
     final replayPickStatus = runReplay(replayPick.status(),
       snapshot -> replayPick.update(snapshot, 0.01),
@@ -1308,14 +1286,12 @@ class MaterialHandlingAndSafetyTests {
     }, "FollowPath reaches the second recorded location through ReplayRobot");
     final replayPlaceStart = replayPose();
     final replayPlacePose = Pose2(replayPlaceStart.x + 0.3, replayPlaceStart.y, replayPlaceStart.yaw);
-    final replayPlace = PlacePallet(replayNavigator,
-      observeReplay,
-      replayForks,
-      payload,
-      replayPlacePose,
-      0.0,
-      0.0,
-      0.35);
+    final replayPlace = PlacePallet(replayNavigator, observeReplay, replayForks, payload, {
+      approachPose: replayPlacePose,
+      liftHeightMeters: 0.0,
+      tiltRadians: 0.0,
+      spreadMeters: 0.35
+    });
     replayPlace.start();
     final replayPlaceStatus = runReplay(replayPlace.status(),
       snapshot -> replayPlace.update(snapshot, 0.01),
@@ -1340,26 +1316,25 @@ class MaterialHandlingAndSafetyTests {
     final replayChargeStart = replayPose();
     final replayChargePose = Pose2(replayChargeStart.x + 0.3, replayChargeStart.y, replayChargeStart.yaw);
     replaySnapshot = replay.snapshot();
-    final replayChargeDetection = Detection("charger-1",
-      "charger",
-      0.95,
-      replayChargePose,
-      "odom",
-      replaySnapshot.sourceSequence,
-      replaySnapshot.sourceTimestampNs,
-      replaySnapshot.receivedTimestampNs,
-      replaySnapshot.sourceClockId,
-      replaySnapshot.receivedClockId);
+    final replayChargeDetection = Detection("charger-1", "charger", 0.95, replayChargePose, "odom", {
+      sourceSequence: replaySnapshot.sourceSequence,
+      sourceTimestampNs: replaySnapshot.sourceTimestampNs,
+      receivedTimestampNs: replaySnapshot.receivedTimestampNs,
+      sourceClockId: replaySnapshot.sourceClockId,
+      receivedClockId: replaySnapshot.receivedClockId
+    });
     final replayPower = FakePower();
-    replayPower.battery = BatteryState("traction-pack",
-      0.6,
-      48.0,
-      -4.0,
-      25.0,
-      replaySnapshot.sourceTimestampNs,
-      replaySnapshot.receivedTimestampNs,
-      replaySnapshot.sourceClockId,
-      replaySnapshot.receivedClockId);
+    replayPower.battery = BatteryState("traction-pack", {
+      chargeFraction: 0.6,
+      voltageVolts: 48.0,
+      currentAmps: -4.0,
+      temperatureCelsius: 25.0
+    }, {
+      sourceTimestampNs: replaySnapshot.sourceTimestampNs,
+      receivedTimestampNs: replaySnapshot.receivedTimestampNs,
+      sourceClockId: replaySnapshot.sourceClockId,
+      receivedClockId: replaySnapshot.receivedClockId
+    });
     final replayCharge = Charge(replayNavigator,
       DockingTarget(replayChargeDetection, replayChargePose),
       replayPower,
@@ -1379,15 +1354,17 @@ class MaterialHandlingAndSafetyTests {
       chargeEnd) < 1e-9,
       "Charge reproduces the recorded docking and waits for the battery target");
     replaySnapshot = replay.snapshot();
-    replayPower.battery = BatteryState("traction-pack",
-      0.85,
-      48.0,
-      -4.0,
-      25.0,
-      replaySnapshot.sourceTimestampNs,
-      replaySnapshot.receivedTimestampNs,
-      replaySnapshot.sourceClockId,
-      replaySnapshot.receivedClockId);
+    replayPower.battery = BatteryState("traction-pack", {
+      chargeFraction: 0.85,
+      voltageVolts: 48.0,
+      currentAmps: -4.0,
+      temperatureCelsius: 25.0
+    }, {
+      sourceTimestampNs: replaySnapshot.sourceTimestampNs,
+      receivedTimestampNs: replaySnapshot.receivedTimestampNs,
+      sourceClockId: replaySnapshot.sourceClockId,
+      receivedClockId: replaySnapshot.receivedClockId
+    });
     check(switch replayCharge.update(replaySnapshot, 0.01) {
       case Succeeded:
         true;

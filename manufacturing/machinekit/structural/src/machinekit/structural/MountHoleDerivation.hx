@@ -16,6 +16,22 @@ typedef DerivedMountHoles = {
   var routes:Array<{holeId:String, route:InsertHoleRoute}>;
 }
 
+typedef MountSourceSpec = {
+  component:MachineComponent,
+  path:String,
+  fingerprint:String,
+  placement:AssemblyFrame,
+  connectors:Array<String>
+}
+
+typedef MountFastenerSpec = {
+  thread:cadkit.threads.ThreadSpec,
+  ?clearanceDiameter:Float,
+  ?clearanceReference:String,
+  permitted:Array<InsertHoleRoute>,
+  allocation:MountHoleErrorAllocation
+}
+
 /** Shared rail/rack/scale drilling, in the receiver steel's coordinates.
  * Local +Z is the receiver face normal. The receiver may be a cast-in insert
  * or a separate steel member on a welded host; casting is not assumed here.
@@ -23,16 +39,18 @@ typedef DerivedMountHoles = {
 class MountHoleDerivation {
   public static function derive(stock:Box3,
       material:materia.casting.InsertMaterial,
-      component:MachineComponent,
-      path:String,
-      fingerprint:String,
-      placement:AssemblyFrame,
-      connectors:Array<String>,
-      thread:cadkit.threads.ThreadSpec,
-      clearance:Null<Float>,
-      reference:Null<String>,
-      permitted:Array<InsertHoleRoute>,
-      allocation:MountHoleErrorAllocation):DerivedMountHoles {
+      source:MountSourceSpec,
+      fastener:MountFastenerSpec):DerivedMountHoles {
+    final component = source.component;
+    final path = source.path;
+    final fingerprint = source.fingerprint;
+    final placement = source.placement;
+    final connectors = source.connectors;
+    final thread = fastener.thread;
+    final clearance = fastener.clearanceDiameter;
+    final reference = fastener.clearanceReference;
+    final permitted = fastener.permitted;
+    final allocation = fastener.allocation;
     if (connectors.length == 0 || path.trim() == ""
       || fingerprint.trim() == "") {
       throw "Mount holes require placed-element identity and connectors";

@@ -30,9 +30,12 @@ class InsertHoles {
 
   public static function threadSpec(record:InsertThread):cadkit.threads.ThreadSpec {
     return cadkit.threads.ThreadSpec(record.designation,
-      record.majorDiameter, record.pitch, record.starts, record.hand == Right
+      record.majorDiameter, record.pitch, {starts: record.starts,
+      hand: record.hand == Right
       ? materia.project.ThreadSpecData.ThreadHand.RightHand : materia.project.ThreadSpecData.ThreadHand.LeftHand,
-      record.internal, record.toleranceClass, switch record.profile {
+      internal: record.internal,
+      toleranceClass: record.toleranceClass,
+      profile: switch record.profile {
         case Metric:
           materia.project.ThreadSpecData.ThreadProfile.Metric;
         case Trapezoidal:
@@ -43,7 +46,8 @@ class InsertHoles {
           materia.project.ThreadSpecData.ThreadProfile.Ball;
         default:
           throw "Invalid insert thread profile";
-      });
+      }
+    });
   }
 
   public static function metricThread(thread:cadkit.threads.ThreadSpec):ThreadedHoleChoice {

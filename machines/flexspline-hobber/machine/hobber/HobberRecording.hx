@@ -7,6 +7,15 @@ import cadkit.parametric.recording.DocumentBuilder;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
+typedef RecordingBoxBounds = {
+  final x0:Float;
+  final x1:Float;
+  final y0:Float;
+  final y1:Float;
+  final z0:Float;
+  final z1:Float;
+}
+
 /**
  * Helpers for hobber parts that record in their own frame while the layout still gives their shapes in the part datum frame:
  * a datum-frame box as a box in the part's frame, and a frame as a recorded datum. As the layout moves to skeleton frames,
@@ -14,20 +23,19 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  */
 class HobberRecording {
   /**
-   * The axis-aligned box `x0..x1, y0..y1, z0..z1` of the frame `toOwn` maps from, as a box in the part's frame. The part's axes
+   * The axis-aligned box `bounds` of the frame `toOwn` maps from, as a box in the part's frame. The part's axes
    * are a permutation of that frame's, so the box stays axis-aligned.
    */
-  public static function box(b:DocumentBuilder, toOwn:AssemblyFrame, x0:Float, x1:Float, y0:Float, y1:Float, z0:Float,
-      z1:Float):Feature {
+  public static function box(b:DocumentBuilder, toOwn:AssemblyFrame, bounds:RecordingBoxBounds):Feature {
     final lo = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
     final hi = [
       Math.NEGATIVE_INFINITY,
       Math.NEGATIVE_INFINITY,
       Math.NEGATIVE_INFINITY
     ];
-    for (x in [x0, x1]) {
-      for (y in [y0, y1]) {
-        for (z in [z0, z1]) {
+    for (x in [bounds.x0, bounds.x1]) {
+      for (y in [bounds.y0, bounds.y1]) {
+        for (z in [bounds.z0, bounds.z1]) {
           final p = F.transformPoint(toOwn, x, y, z);
           final v = [p.x, p.y, p.z];
           for (i in 0...3) {

@@ -1,5 +1,14 @@
 package machinekit.robotics;
 
+/** Optional replaceable-finger geometry and pad compliance overrides for `ParallelGripperSpec`. */
+typedef ParallelGripperFingerOptions = {
+  ?supportStep:Bool,
+  ?fingerDepth:Float,
+  ?fingerWidth:Float,
+  ?contactTimeConstantSec:Float,
+  ?contactDampingRatio:Float
+}
+
 /** Assumed reference envelopes for two-jaw pneumatic grippers. Force is the
  * matched cylinder's extension force at 0.6 MPa; dimensions and speed are
  * generic catalogue values, not a vendor's verified row. */
@@ -43,16 +52,21 @@ class ParallelGripperSpec {
   public final cylinderFamily:String;
   public final cylinderBore:Float;
   public final cylinderSpeed:Float;
+  public final fingerPadContactTimeConstantSec:Float;
+  public final fingerPadContactDampingRatio:Float;
 
   public function new(public final size:Int,
       public final expectedPartWidth:Float = 60.0,
       public final fingerLength:Float = 60.0,
       public final openingTravel:Float = 16.0,
-      supportStep:Bool = false,
-      ?fingerDepth:Float,
-      ?fingerWidth:Float,
-      public final fingerPadContactTimeConstantSec:Float = FINGER_PAD_CONTACT_TIME_CONSTANT_SEC,
-      public final fingerPadContactDampingRatio:Float = 1.0) {
+      ?finger:ParallelGripperFingerOptions) {
+    final supportStep = finger?.supportStep ?? false;
+    final fingerDepth = finger?.fingerDepth;
+    final fingerWidth = finger?.fingerWidth;
+    final fingerPadContactTimeConstantSec = finger?.contactTimeConstantSec ?? FINGER_PAD_CONTACT_TIME_CONSTANT_SEC;
+    final fingerPadContactDampingRatio = finger?.contactDampingRatio ?? 1.0;
+    this.fingerPadContactTimeConstantSec = fingerPadContactTimeConstantSec;
+    this.fingerPadContactDampingRatio = fingerPadContactDampingRatio;
     if (size != 25 && size != 32 && size != 40) throw 'Unsupported assumed gripper size $size; use 25, 32 or 40 mm';
     if (!(expectedPartWidth > openingTravel)
       || !(fingerLength > 0) || !(openingTravel > 2.0) || !Math.isFinite(expectedPartWidth + fingerLength

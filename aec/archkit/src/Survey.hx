@@ -29,10 +29,14 @@ class Survey {
       points.push(SurveyPoint(try Plan.identity(p.header), p.header.labels[0],
         p.easting.amount, p.northing.amount, p.elevation.amount));
     }
-    return Ok(try Terrain.create(try Plan.identity(site.header), frame, points, site.interval.amount, site.faces,
-      site.siteBoundary, site.breaklines,
-      try parcel(site.parcel), SurveyFrame(site.buildingX.amount, site.buildingY.amount, 0, site.buildingAngle),
-      site.surveyExclusions));
+    return Ok(try Terrain.create(try Plan.identity(site.header), frame, points, site.interval.amount, {
+      connectivity: site.faces,
+      boundary: site.siteBoundary,
+      breaklines: site.breaklines,
+      parcel: try parcel(site.parcel),
+      placement: SurveyFrame(site.buildingX.amount, site.buildingY.amount, 0, site.buildingAngle),
+      exclusions: site.surveyExclusions
+    }));
   }
 
   static function point(id:String, label:String, e:Float, n:Float, z:Float, code:String = ""):String

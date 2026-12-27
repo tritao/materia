@@ -14,6 +14,16 @@ import kinematicskit.KinematicState;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 
+/** Parameters for transferring a described body and its mechanical follower. */
+typedef BodyTransferSpec = {
+  current:Transform3,
+  target:Transform3,
+  fixed:Bool,
+  carrier:Int,
+  contacts:Array<Int>,
+  ?releasedPolicy:CollisionDescription
+}
+
 /**
  * A `KinematicModel`'s bodies in a `CollisionDescription` (CL-D1, CL-D3):
  * one described body per model body, the kit's rigid, adjacent and closure
@@ -186,32 +196,25 @@ class ModelBodies {
   }
 
   /** Transfer collision geometry and its mechanical follower together. */
-  public function transfer(build:CollisionBuild,
-      body:Int,
-      current:Transform3,
-      target:Transform3,
-      fixed:Bool,
-      carrier:Int,
-      contacts:Array<Int>,
-      ?releasedPolicy:CollisionDescription):Void {
+  public function transfer(build:CollisionBuild, body:Int, spec:BodyTransferSpec):Void {
     if (build.description != description) throw "Transfer needs this mapping's live collision description";
-    if (bodies.contains(body) || carrier < -1
-      || carrier >= model.bodyCount()) {
+    if (bodies.contains(body) || spec.carrier < -1
+      || spec.carrier >= model.bodyCount()) {
       throw "Transfer needs an independent part and a valid mechanical carrier";
     }
-    build.transferBody(body, current, target, fixed, contacts, releasedPolicy);
+    build.transferBody(body, spec.current, spec.target, spec.fixed, spec.contacts, spec.releasedPolicy);
     final follower = followers.indexOf(body);
-    if (carrier < 0) {
+    if (spec.carrier < 0) {
       if (follower >= 0) {
         followers.splice(follower, 1);
         followed.splice(follower, 1);
       }
     } else if (follower >= 0) {
-      followed[follower] = carrier;
+      followed[follower] = spec.carrier;
     }
     else {
       followers.push(body);
-      followed.push(carrier);
+      followed.push(spec.carrier);
     }
   }
 
@@ -318,8 +321,7 @@ class ModelBodies {
         Vec3(d.pointB[0], d.pointB[1], d.pointB[2]),
         Vec3(d.normal[0], d.normal[1], d.normal[2]),
         d.distance,
-        safety,
-        influence));
+        {safety: safety, influence: influence}));
     }
     return pairs;
   }

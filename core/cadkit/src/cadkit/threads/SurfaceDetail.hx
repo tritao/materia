@@ -32,12 +32,22 @@ class DisplayBinding {
   }
 }
 
+/** Optional display placement offset, output channel, and circular-mask settings for `DisplaySpec`. */
+typedef DisplaySpecOptions = {
+  ?offsetX:Float,
+  ?offsetY:Float,
+  ?channel:String,
+  ?round:Bool
+}
+
 /**
  * A `width` by `height` picture whose centre is `offsetX` along the face's reference direction and `offsetY` along the face
  * normal crossed with it, from the face's centre. `source` names the driver that fills it, `profile` the operator profile that
  * driver serves, and `bindings` the joints that feed its signals; the pixels are not part of the model.
  */
 class DisplaySpec {
+  public final offsetX:Float;
+  public final offsetY:Float;
   /** Which output of the driver fills this display; empty for its main picture. */
   public final channel:String;
   /** A disc inscribed in the width and height (an indicator on a round cap), not a rectangle. */
@@ -45,14 +55,13 @@ class DisplaySpec {
 
   public function new(public final width:Float,
       public final height:Float,
-      public final offsetX:Float,
-      public final offsetY:Float,
       public final source:String,
       public final profile:String,
       public final bindings:Array<DisplayBinding>,
-      channel:String = "",
-      round:Bool = false) {
-    this.channel = channel;
-    this.round = round;
+      ?options:DisplaySpecOptions) {
+    this.offsetX = options?.offsetX ?? 0.0;
+    this.offsetY = options?.offsetY ?? 0.0;
+    this.channel = options?.channel ?? "";
+    this.round = options?.round ?? false;
   }
 }

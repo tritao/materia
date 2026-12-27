@@ -74,10 +74,10 @@ class RegionMoldPlannerTests {
         [materia.casting.CastingPatterns.face("body.x-max")],
         81,
         40,
-        40,
-        80.5,
-        0,
-        30);
+        40, {
+          x: 80.5,
+          z: 30
+        });
       var feature = withFeature(baseFeature, null, null, null, {degrees: 2, axis: {x: 1, y: 0, z: 0}}, 8);
       var nextInput = withInput(document.input, null, [feature], []);
       document = withDoc(document, nextInput);
@@ -323,11 +323,13 @@ class RegionMoldPlannerTests {
       };
       final castability = materia.tooling.process.CastabilityAnalysis.analyze(d,
         processSpec,
-        null,
-        null,
-        CastingMoldPlanner.fingerprint(plan),
-        "draft-release-fixture",
-        plan.validation);
+        {
+          fill: null,
+          sections: null,
+          expectedSourceFingerprint: CastingMoldPlanner.fingerprint(plan),
+          expectedProcessFingerprint: "draft-release-fixture",
+          plannerChecks: plan.validation
+        });
       check(castability.validation.count(row -> row.rule == "tooling.former.draft.pocket"
         && row.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass) == 1,
         "a real drafted former retains its passing source-release finding without orthogonal sections");
@@ -368,10 +370,10 @@ class RegionMoldPlannerTests {
         [materia.casting.CastingPatterns.face("body.z-min")],
         100,
         160,
-        31,
-        -140,
-        0,
-        -1));
+        31, {
+          x: -140,
+          z: -1
+        }));
       final mr = mixed.recipe;
       final mixedInput = withInput(mixed.input, mixedEnv, mixedFeatures);
       mixed = withDoc(mixed, mixedInput, withSetup(mixed.setup, ToolingCodec.inputFingerprint(mixedInput)), {

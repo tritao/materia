@@ -924,13 +924,6 @@
        "doc": "Pelvis joint to neck joint."
       },
       {
-       "name": "scale",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Uniform scale from the measured rig to this description."
-      },
-      {
        "name": "upperArm",
        "kind": "var",
        "signature": ":Float",
@@ -955,9 +948,16 @@
        "final": true
       },
       {
+       "name": "scale",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Uniform scale from the measured rig to this description."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(stature:Float, shoulderWidth:Float, hipWidth:Float, torso:Float, upperArm:Float, forearm:Float, thigh:Float, shin:Float, scale:Float = 1.0)"
+       "signature": "(stature:Float, measurements:HumanMeasurements, scale:Float = 1.0)"
       },
       {
        "name": "measure",
@@ -1198,6 +1198,49 @@
        "final": true
       }
      ]
+    },
+    {
+     "name": "HumanMeasurements",
+     "kind": "typedef",
+     "file": "sim/humankit/src/humankit/HumanDescription.hx",
+     "fields": [
+      {
+       "name": "forearm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "hipWidth",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "shin",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "shoulderWidth",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "thigh",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "torso",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "upperArm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Body segment lengths and widths in metres."
     },
     {
      "name": "HumanPosture",
@@ -2244,6 +2287,44 @@
      ]
     },
     {
+     "name": "HumanReachOptions",
+     "kind": "typedef",
+     "file": "sim/humankit/src/humankit/action/HumanReachTask.hx",
+     "fields": [
+      {
+       "name": "clip",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "fadeSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "holdSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "pole",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "rampSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Optional timing, pole vector, and animation settings for a `HumanReachTask`."
+    },
+    {
      "name": "HumanReachPhase",
      "kind": "abstract",
      "file": "sim/humankit/src/humankit/action/HumanReachTask.hx",
@@ -2300,6 +2381,18 @@
        "final": true
       },
       {
+       "name": "rampSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "holdSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "phase",
        "kind": "var",
        "signature": "(default, null):HumanReachPhase"
@@ -2317,21 +2410,9 @@
        "final": true
       },
       {
-       "name": "rampSeconds",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "holdSeconds",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(walker:HumanWalker, route:Array<Array<Float>>, metresPerSecond:Float, limb:HumanLimb, target:Array<Float>, rampSeconds:Float = 0.4, holdSeconds:Float = 0.6, ?pole:Array<Float>, ?clip:String, fadeSeconds:Float = 0.2)",
+       "signature": "(walker:HumanWalker, route:Array<Array<Float>>, metresPerSecond:Float, limb:HumanLimb, target:Array<Float>, ?options:HumanReachOptions)",
        "doc": "The legacy target remains in model space. The composed job's walk uses\nfloor-world points; its reach uses Reach.inModelSpace."
       },
       {
@@ -2971,6 +3052,34 @@
      ]
     },
     {
+     "name": "FacilityRouteDemo",
+     "kind": "class",
+     "file": "sim/humankit/facility/src/humankit/facility/FacilityRouteDemo.hx",
+     "doc": "A small built-in AutomationKit facility for the editor's character\npreview, so --character-facility-route can show a person walking a real\nFacilityRouter route without a project supplying its own facility. Two\nlanes carry a dogleg from \"dock\" through \"shelf\" to \"bench\".",
+     "fields": [
+      {
+       "name": "route",
+       "kind": "method",
+       "signature": "(fromStationId:String, toStationId:String):Array<Array<Float>>",
+       "static": true,
+       "doc": "Floor points along the FacilityRouter route from fromStationId to toStationId."
+      },
+      {
+       "name": "stationIds",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "static": true,
+       "doc": "The demo facility's station IDs, for usage and error messages."
+      },
+      {
+       "name": "demoFacility",
+       "kind": "method",
+       "signature": "():Facility",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "FacilityTargets",
      "kind": "class",
      "file": "sim/humankit/facility/src/humankit/facility/FacilityTargets.hx",
@@ -3595,6 +3704,71 @@
    "name": "humankit.sim",
    "types": [
     {
+     "name": "CharacterPreview",
+     "kind": "class",
+     "file": "sim/humankit/sim/src/humankit/sim/CharacterPreview.hx",
+     "implements": [
+      "SessionParticipant"
+     ],
+     "doc": "Runtime-only animated glTF character for previewing AnimKit and HumanKit in\nthe editor. It is not part of the document: it walks a circle around the\norigin and is re-created when the editor replaces its scene. Humanoid rigs\nbecome HumanKit characters and can hold a prop in the right hand; other\nassets play as plain animated models.\n\nA humanoid also takes part in the application simulation as a person: its\nbody proxy joins every session as a kinematic actor, and while a session is\nactive the session feeds it on simulation time, one tick ahead of the\nphysics so the actor always has a keyframe to move towards. It stands still\nwhile the simulation is paused and walks by the wall clock without one.\nA humanoid can be drawn as its mesh, its collision capsules, or its skeleton.\nIt walks a route of floor points with HumanWalker, looping round the\ndefault circle or idling at the end of a given route. Given a reach\ntarget too, it stops at the end of an open route and reaches its right\nhand for the target with a HumanReachTask, ramping the IK weight in and\nout (optionally playing a clip such as \"interact\" while it holds) before\nreleasing.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:String, ?clipName:String, ?propPath:String, display:HumanDisplay = Mesh, ?route:Array<Array<Float>>, ?reachTarget:Array<Float>, ?reachClip:String)",
+       "doc": "Loads the character, and optionally a prop for its right hand.\nA null route walks the default circle round the origin. reachTarget, if\ngiven, needs an open (non-looping) route: the character reaches its\nright hand for it once the walk arrives."
+      },
+      {
+       "name": "join",
+       "kind": "method",
+       "signature": "(joined:SimSession):Void",
+       "doc": "A humanoid's body joins a new, stopped session where the character stands."
+      },
+      {
+       "name": "leave",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Leaves the current session, which is about to be released."
+      },
+      {
+       "name": "beforeReset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "The session rewound to its start: walk again from there."
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "The session has just been reset to its start; return to it too."
+      },
+      {
+       "name": "feed",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Runs before each tick of the session: moves the character on by that tick\nand gives its actor the keyframe for the tick about to complete."
+      },
+      {
+       "name": "present",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Shows the character where the session has put it, once per frame."
+      },
+      {
+       "name": "advance",
+       "kind": "method",
+       "signature": "(scene:SessionRuntimeGeometry):Void",
+       "doc": "Keeps the preview attached to the editor's scene, and walks it by the\nwall clock while no session is active. A session drives it through feed()\nand present() instead, so it stands still while the simulation is paused."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "(?releases:Array<() -> Void>):Void",
+       "doc": "Retires the member when its session is replaced or cleared, at the point `SessionOrder` gives its kind.\nA release that may block (a worker join, a native world) can be pushed to `releases` instead of run now."
+      }
+     ]
+    },
+    {
      "name": "HumanActor",
      "kind": "class",
      "file": "sim/humankit/sim/src/humankit/sim/HumanActor.hx",
@@ -3867,7 +4041,7 @@
       {
        "name": "build",
        "kind": "method",
-       "signature": "(session:SimSession, scene:WorkforceScene, workers:Array<WorkforceWorker>, targets:HumanJobTargets, objectsById:Map<String, SimObject>, robotIds:Array<String>, robotModels:Array<RobotModel>, simulation:Simulation):HumanWorkforce",
+       "signature": "(session:SimSession, scene:WorkforceScene, workers:Array<WorkforceWorker>, targets:HumanJobTargets, objectsById:Map<String, SimObject>, robots:WorkforceRobots):HumanWorkforce",
        "static": true,
        "doc": "Builds a worker for every worker object in the scene, placed in `session`\namong the environment objects. Throws when a worker cannot be built; nothing\nmade for the workers outlives a throw."
       },
@@ -3982,6 +4156,81 @@
      ]
     },
     {
+     "name": "WorkerSceneTargets",
+     "kind": "class",
+     "file": "sim/humankit/sim/src/WorkerSceneTargets.hx",
+     "implements": [
+      "HumanJobTargets"
+     ],
+     "doc": "Resolves document object IDs to the boxes used by HumanKit jobs.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(records:Array<SceneObjectData>, ?boundsLookup:WorkerTargetBounds)"
+      },
+      {
+       "name": "obstacles",
+       "kind": "method",
+       "signature": "():Array<HumanTargetBox>",
+       "doc": "The scene's solid, fixed objects other than workers: what a walking body has to go round. Parts and the floor are filtered by height and motion."
+      },
+      {
+       "name": "box",
+       "kind": "method",
+       "signature": "(objectId:String):Null<HumanTargetBox>"
+      }
+     ]
+    },
+    {
+     "name": "WorkerTargetBounds",
+     "kind": "interface",
+     "file": "sim/humankit/sim/src/WorkerSceneTargets.hx",
+     "doc": "Optional collision-bounds lookup supplied by CAD-capable scenes for part obstacle boxes.",
+     "fields": [
+      {
+       "name": "partCollisionBounds",
+       "kind": "method",
+       "signature": "(id:String):Null<{center:Array<Float>, halfExtents:Array<Float>}>"
+      }
+     ]
+    },
+    {
+     "name": "WorkerVisual",
+     "kind": "class",
+     "file": "sim/humankit/sim/src/humankit/sim/WorkerVisual.hx",
+     "doc": "Idle skinned character attached beneath an authored worker's transform.",
+     "fields": [
+      {
+       "name": "assetPath",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "character",
+       "kind": "var",
+       "signature": ":HumanCharacter",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(scene:Scene, parent:NodeId, path:String)"
+      },
+      {
+       "name": "nodes",
+       "kind": "method",
+       "signature": "():Array<NodeId>"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "(scene:Scene, destroyNode:Bool):Void"
+      }
+     ]
+    },
+    {
      "name": "WorkforceEntry",
      "kind": "class",
      "file": "sim/humankit/sim/src/humankit/sim/HumanWorkforce.hx",
@@ -4016,6 +4265,29 @@
        "signature": "(id:String, character:HumanCharacter, asset:AnimationAsset)"
       }
      ]
+    },
+    {
+     "name": "WorkforceRobots",
+     "kind": "typedef",
+     "file": "sim/humankit/sim/src/humankit/sim/HumanWorkforce.hx",
+     "fields": [
+      {
+       "name": "ids",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "models",
+       "kind": "var",
+       "signature": ":Array<RobotModel>"
+      },
+      {
+       "name": "simulation",
+       "kind": "var",
+       "signature": ":Simulation"
+      }
+     ],
+     "doc": "Robot models and live simulation handle shared with a workforce for link clearance tracking."
     },
     {
      "name": "WorkforceScene",
@@ -4195,6 +4467,167 @@
       }
      ],
      "doc": "One authored worker: where it stands, its character asset, its job and its zones."
+    }
+   ]
+  },
+  {
+   "name": "humankit.ui",
+   "types": [
+    {
+     "name": "HumanWorkerKind",
+     "kind": "class",
+     "file": "sim/humankit/ui/src/HumanWorkerKind.hx",
+     "implements": [
+      "ObjectKindProvider"
+     ],
+     "doc": "Scene object and inspector for an authored human worker.",
+     "fields": [
+      {
+       "name": "KIND",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DEFAULT_ASSET",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true,
+       "doc": "The bundled worker re-skinned onto the library skeleton (animkit/tools/ual/reskin_worker.py): it crouches, kneels and holds its feet."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "addSection",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "addLabel",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "addCommand",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "isCad",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "supportsFaceHover",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "supportsEdgeHover",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "hasGeneratedGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "supportsSketchEdit",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "isPrimitive",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "boundsFor",
+       "kind": "method",
+       "signature": "(path:String):Array<Float>",
+       "static": true
+      },
+      {
+       "name": "createDefaultRecord",
+       "kind": "method",
+       "signature": "(id:String):SceneObjectData"
+      },
+      {
+       "name": "commands",
+       "kind": "method",
+       "signature": "(surface:SceneSurface, id:String):Array<String>"
+      },
+      {
+       "name": "commandActions",
+       "kind": "method",
+       "signature": "(_surface:SceneSurface, _id:String):Array<ObjectKindAction>",
+       "doc": "Typed Inspector action buttons for this object kind; defaults to empty for kinds without custom buttons."
+      },
+      {
+       "name": "selectStep",
+       "kind": "method",
+       "signature": "(id:String, index:Int):Void",
+       "static": true
+      },
+      {
+       "name": "command",
+       "kind": "method",
+       "signature": "(surface:SceneSurface, command:String):Bool",
+       "static": true
+      },
+      {
+       "name": "properties",
+       "kind": "method",
+       "signature": "(surface:SceneSurface, id:String, prefix:String):Array<PropertyDescriptor>"
+      }
+     ]
+    },
+    {
+     "name": "WorkerSceneSurface",
+     "kind": "interface",
+     "file": "sim/humankit/ui/src/HumanWorkerKind.hx",
+     "extends": [
+      "WorkerTargetBounds"
+     ],
+     "doc": "Minimal worker scene capability implemented directly by `app.ui.EditorScene`.",
+     "fields": [
+      {
+       "name": "workerData",
+       "kind": "method",
+       "signature": "(id:String):Null<WorkerObjectData>"
+      },
+      {
+       "name": "workerRotation",
+       "kind": "method",
+       "signature": "(id:String):Null<Array<Float>>"
+      },
+      {
+       "name": "workerVisual",
+       "kind": "method",
+       "signature": "(id:String):Null<WorkerVisual>"
+      },
+      {
+       "name": "setWorkerData",
+       "kind": "method",
+       "signature": "(id:String, worker:WorkerObjectData):Bool"
+      },
+      {
+       "name": "setWorkerYaw",
+       "kind": "method",
+       "signature": "(id:String, yaw:Float):Bool"
+      }
+     ]
     }
    ]
   }

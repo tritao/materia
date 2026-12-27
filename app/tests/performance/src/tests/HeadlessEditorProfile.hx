@@ -18,6 +18,7 @@ import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.host.FrameGcScheduler;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import materia.project.CanonicalJson;
+import nativekit.scene.PerspectiveCamera.PerspectiveRay;
 import nativekit.scene.SceneView;
 import nativekit.scene.SpatialIndex;
 import nativekit.scene.Transform;
@@ -213,8 +214,7 @@ private typedef InputProbe = {
     final fonts = FontCollection.create();
     fonts.add(fontPath);
     // The scenarios drive the starter objects ("box", "tower"); a plain editor starts with an empty scene.
-    final editor = ReferenceEditorApp(fonts, output + "/workspace.json", null, null, null, null, null, null,
-      true);
+    final editor = ReferenceEditorApp(fonts, output + "/workspace.json", null, {demo: true});
     registerCensusEditor(editor);
     final frame = LayoutFrame(1320.0, 900.0);
     final frames:Array<String> = [];
@@ -502,15 +502,8 @@ private typedef InputProbe = {
     editor.session.presentation = originalPresentation;
     // The host services can be exercised without creating a window or submitting GPU work.
     final host = haxeon.ui.host.UiHostContext.detached(fonts, events);
-    final cameraEditor = ReferenceEditorApp(fonts,
-      output + "/camera-workspace.json",
-      null,
-      null,
-      host,
-      null,
-      null,
-      null,
-      true);
+    final cameraEditor = ReferenceEditorApp(fonts, output + "/camera-workspace.json", null,
+      {hostContext: host, demo: true});
     registerCensusEditor(cameraEditor);
     try {
       final definition:materia.assembly.AssemblyDefinition = {
@@ -1138,7 +1131,7 @@ private typedef InputProbe = {
       candidate.configureRenderView(view, Transform.identity(), movingPoses);
       final viewBuildSeconds = std.time.Clock.unixTime() - started;
       started = std.time.Clock.unixTime();
-      final viewHit = candidate.pickRayWithView(view, 0.15, 0.0, 10.0, 0.0, 0.0, -1.0);
+      final viewHit = candidate.pickRayWithView(view, PerspectiveRay(0.15, 0.0, 10.0, 0.0, 0.0, -1.0));
       final viewPickSeconds = std.time.Clock.unixTime() - started;
       if (staticHit != viewHit) throw "View picking disagrees with the authored scene";
       if (sample > 0) {

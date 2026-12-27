@@ -91,12 +91,14 @@ class CameraCalibration {
       number(m, "fy"),
       number(m, "cx"),
       number(m, "cy"),
-      integer(m, "distortionModel"),
-      number(m, "k1"),
-      number(m, "k2"),
-      number(m, "p1"),
-      number(m, "p2"),
-      number(m, "k3"));
+      {
+        model: integer(m, "distortionModel"),
+        k1: number(m, "k1"),
+        k2: number(m, "k2"),
+        p1: number(m, "p1"),
+        p2: number(m, "p2"),
+        k3: number(m, "k3")
+      });
     return CameraCalibration(model,
       number(root, "rmsReprojectionError"),
       string(root, "calibrationTime"),

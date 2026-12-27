@@ -48,16 +48,20 @@ class LinearMountAssemblyTests {
     };
     final derived = MountHoleDerivation.derive(stock,
       C45Bright,
-      rack,
-      "rack",
-      source.fingerprint("rack"),
-      rackPose,
-      source.connectors.map(c -> c.name),
-      source.thread,
-      source.bore.diameter,
-      source.bore.reference,
-      [TransferAfterCasting],
-      allocation);
+      {
+        component: rack,
+        path: "rack",
+        fingerprint: source.fingerprint("rack"),
+        placement: rackPose,
+        connectors: source.connectors.map(c -> c.name)
+      },
+      {
+        thread: source.thread,
+        clearanceDiameter: source.bore.diameter,
+        clearanceReference: source.bore.reference,
+        permitted: [TransferAfterCasting],
+        allocation: allocation
+      });
     final stations = derived.holes.map(h -> h.frame.y);
     final anchors:Array<Float> = [];
     std.Comparison.sort(stations);

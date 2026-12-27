@@ -154,20 +154,25 @@ class AssemblyModelSmoke {
       model.connector(name, "a", AssemblyFrames.identity());
       model.connector(name, "b", AssemblyFrames.translation(1000, 0, 0));
     }
-    model.mateOnAxis("crank", "revolute", "ground", "a", "crank", "a", AssemblyVector(0, 0, 1), 0.6);
-    model.mateOnAxis("coupler", "revolute", "crank", "b", "coupler", "a", AssemblyVector(0, 0, 1), 0.2);
-    model.mateOnAxis("rocker", "revolute", "ground", "b", "rocker", "a", AssemblyVector(0, 0, 1), 1.4);
-    model.mateOnAxis("pin", "revolute", "coupler", "b", "rocker", "b", AssemblyVector(0, 0, 1));
+    model.mateOnAxis("crank", "revolute", {occurrence: "ground", connector: "a"},
+      {occurrence: "crank", connector: "a"}, AssemblyVector(0, 0, 1), 0.6);
+    model.mateOnAxis("coupler", "revolute", {occurrence: "crank", connector: "b"},
+      {occurrence: "coupler", connector: "a"}, AssemblyVector(0, 0, 1), 0.2);
+    model.mateOnAxis("rocker", "revolute", {occurrence: "ground", connector: "b"},
+      {occurrence: "rocker", connector: "a"}, AssemblyVector(0, 0, 1), 1.4);
+    model.mateOnAxis("pin", "revolute", {occurrence: "coupler", connector: "b"},
+      {occurrence: "rocker", connector: "b"}, AssemblyVector(0, 0, 1));
     final roles = [for (joint in model.definition().joints) joint.id + ":" + joint.role].join(",");
     if (roles
       != "crank:tree,coupler:tree,rocker:tree,pin:closure") {
       throw 'the loop-closing joint becomes a closure: $roles';
     }
     // Mating back up the tree (the parent hangs below the child) closes a loop too.
-    model.mateOnAxis("back", "revolute", "coupler", "a", "ground", "a", AssemblyVector(0, 0, 1));
+    model.mateOnAxis("back", "revolute", {occurrence: "coupler", connector: "a"},
+      {occurrence: "ground", connector: "a"}, AssemblyVector(0, 0, 1));
     if (model.definition().joints[4].role != "closure") throw "a joint whose parent hangs below its child is a closure";
-    throws(() -> model.mateOnAxis("valued", "revolute", "rocker", "b", "coupler", "b", AssemblyVector(0, 0, 1),
-      0.3),
+    throws(() -> model.mateOnAxis("valued", "revolute", {occurrence: "rocker", connector: "b"},
+      {occurrence: "coupler", connector: "b"}, AssemblyVector(0, 0, 1), 0.3),
       "no coordinate of its own");
   }
 

@@ -45,9 +45,11 @@ class SheetCornerReliefSmoke {
     final basePart = SheetBuilder(SheetDemoParts.materialA());
     final base = basePart.sheet;
     final wall = basePart.wall(WallOutline.rectangle(80, 100));
-    final first = SheetFlange.add(base, wall.id, WallEdge(1), basePart.nextWall(), basePart.nextBend(), 25,
+    final first = SheetFlange.add(base,
+      {wall: wall.id, edge: WallEdge(1), wallId: basePart.nextWall(), bendId: basePart.nextBend()}, 25,
       Math.PI / 2, 1);
-    final source = SheetFlange.add(first, wall.id, WallEdge(2), basePart.nextWall(), basePart.nextBend(), 25,
+    final source = SheetFlange.add(first,
+      {wall: wall.id, edge: WallEdge(2), wallId: basePart.nextWall(), bendId: basePart.nextBend()}, 25,
       Math.PI / 2, 1);
     for (type in [CornerRelief.Round, CornerRelief.Square]) {
       final result = CornerReliefGeometry.apply(source, 1, 2, type, 8, "corner-test");

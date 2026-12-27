@@ -26,7 +26,7 @@ class SpindleBearing extends MachineComponent {
   ]);
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.motion.spindle-bearing", parameters(),
-      v -> SpindleBearing(v), false, false, null, false)
+      v -> SpindleBearing(v), false, {materialEditable: false})
       .numbered(v -> "SKF-" + v.token("model").split(" ").join("-").split("/").join("-"))
       .procured(v -> Buy("SKF", v.token("model"), "P4A; universally matchable GA")));
   }

@@ -40,18 +40,18 @@ class MountServiceScrews {
       if (grip <= 0) throw "Element screw has no positive grip: " + id;
       final checks = Diagnostics();
       DesignChecks.coaxial(checks, id, bearing, holePose, 1e-6);
-      DesignChecks.blindFastener(checks,
-        id,
-        length,
-        grip,
-        thread.usableDepth,
-        thread.cylindricalDepth,
-        thread.point,
-        thread.stock,
-        thread.minEngagement,
-        thread.minTipGap,
-        thread.minBack,
-        hole.relief?.start);
+      DesignChecks.blindFastener(checks, id, {
+        length: length,
+        grip: grip,
+        threadDepth: thread.usableDepth,
+        cylindricalDrillDepth: thread.cylindricalDepth,
+        drillTip: thread.point,
+        thickness: thread.stock,
+        minEngagement: thread.minEngagement,
+        minTipGap: thread.minTipGap,
+        minBack: thread.minBack,
+        reliefStart: hole.relief?.start
+      });
       if (length - screw.threadLength > grip + 1e-6) {
         checks.error("design.unthreaded-shank",
           id,

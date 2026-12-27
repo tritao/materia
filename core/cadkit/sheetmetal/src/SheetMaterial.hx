@@ -8,6 +8,16 @@ import materialkit.sheetmetal.KFactorTable;
 import materialkit.sheetmetal.SheetDiagnosis;
 import materialkit.sheetmetal.SheetMechanical;
 
+/** Optional bend, process, strength, radius-ratio, and grain parameters for `SheetMaterial`. */
+typedef SheetMaterialOptions = {
+  ?kFactors:KFactorTable,
+  ?process:ProcessBendRule,
+  ?mechanical:MaterialMechanical,
+  ?defaultRadiusRatio:Float,
+  ?minRadiusRatio:Float,
+  ?grainAngle:Float
+}
+
 /**
  * Sheet stock. The K table places the neutral axis for every bend (development); an optional
  * bend process supplies the inner radius its tooling produces (SM-D3, SM-D8). Strength data is
@@ -57,23 +67,25 @@ class SheetMaterial {
     };
     return SheetMaterial(definition.id,
       thickness,
-      KFactorTable([for (row in defaults.kFactorTable) row.ratio],
-      [for (row in defaults.kFactorTable) row.k]),
-      null,
-      mechanical,
-      defaults.defaultRadiusRatio,
-      defaults.minRadiusRatio,
-      grainAngle);
+      {
+        kFactors: KFactorTable([for (row in defaults.kFactorTable) row.ratio],
+          [for (row in defaults.kFactorTable) row.k]),
+        mechanical: mechanical,
+        defaultRadiusRatio: defaults.defaultRadiusRatio,
+        minRadiusRatio: defaults.minRadiusRatio,
+        grainAngle: grainAngle
+      });
   }
 
   public function new(public final id:String,
       public final thickness:Float,
-      ?kFactors:KFactorTable,
-      ?process:ProcessBendRule,
-      ?mechanical:MaterialMechanical,
-      ?defaultRadiusRatio:Float,
-      ?minRadiusRatio:Float,
-      ?grainAngle:Float) {
+      ?options:SheetMaterialOptions) {
+    final kFactors = options?.kFactors;
+    final process = options?.process;
+    final mechanical = options?.mechanical;
+    final defaultRadiusRatio = options?.defaultRadiusRatio;
+    final minRadiusRatio = options?.minRadiusRatio;
+    final grainAngle = options?.grainAngle;
     BendDimensions.validate(thickness, 0, 0);
     if (id == null || id == "") {
       throw SheetDiagnosis("sheet.invalid-material",
@@ -106,13 +118,25 @@ class SheetMaterial {
   }
   /** The same stock bent by `process` (null: radii authored again). */
   public function withProcess(process:Null<ProcessBendRule>):SheetMaterial {
-    return SheetMaterial(id, thickness, kFactors, process, mechanical, defaultRadiusRatio, minRadiusRatio,
-      grainAngle);
+    return SheetMaterial(id, thickness, {
+      kFactors: kFactors,
+      process: process,
+      mechanical: mechanical,
+      defaultRadiusRatio: defaultRadiusRatio,
+      minRadiusRatio: minRadiusRatio,
+      grainAngle: grainAngle
+    });
   }
   /** The same stock at another thickness. */
   public function withThickness(thickness:Float):SheetMaterial {
-    return SheetMaterial(id, thickness, kFactors, process, mechanical, defaultRadiusRatio, minRadiusRatio,
-      grainAngle);
+    return SheetMaterial(id, thickness, {
+      kFactors: kFactors,
+      process: process,
+      mechanical: mechanical,
+      defaultRadiusRatio: defaultRadiusRatio,
+      minRadiusRatio: minRadiusRatio,
+      grainAngle: grainAngle
+    });
   }
   /** Neutral-axis offset from the inner surface, `K(R/T)·T` mm, for inner radius `radius`. */
   public function neutralOffset(radius:Float):Float {

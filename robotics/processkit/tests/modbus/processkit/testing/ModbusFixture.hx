@@ -42,20 +42,22 @@ class ModbusFixture {
       runtime.dispose();
       throw "Modbus fake accept timed out";
     }
-    final map = ModbusWelderMap(1,
-      100,
-      1,
-      ModbusRegister(101, 0.01),
-      ModbusRegister(102, 0.01),
-      200,
-      1,
-      2,
-      4,
-      ModbusRegister(201, 0.1),
-      ModbusRegister(202, 0.01),
-      ModbusRegister(203),
-      103,
-      1000);
+    final map = ModbusWelderMap({
+      unit: 1,
+      arcAddress: 100,
+      arcMask: 1,
+      wire: ModbusRegister(101, 0.01),
+      voltage: ModbusRegister(102, 0.01),
+      statusAddress: 200,
+      establishedMask: 1,
+      touchMask: 2,
+      faultMask: 4,
+      current: ModbusRegister(201, 0.1),
+      measuredVoltage: ModbusRegister(202, 0.01),
+      power: ModbusRegister(203),
+      leaseAddress: 103,
+      leaseMs: 1000
+    });
     final fake = FakeModbusServer(map, accepted[0]);
     var failure:Null<String> = null;
     final fixture = ModbusFixture(runtime, client, fake);

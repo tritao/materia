@@ -14,6 +14,16 @@ import toolpathkit.geometry.PathGeometry;
 import toolpathkit.tool.CutterProfile;
 import toolpathkit.tool.Tool;
 
+/** Axis-aligned stock bounds in metres for core comparison tests. */
+typedef ComparisonBox = {
+  minX:Float,
+  minY:Float,
+  minZ:Float,
+  maxX:Float,
+  maxY:Float,
+  maxZ:Float
+}
+
 /**
   Compares StockKit core stock with the references on every ray of the core's
   grid: exactly with the OCCT oracle, and by set containment with the sampled
@@ -42,18 +52,19 @@ class CoreComparison {
    **/
   public static function againstOracle(oracle:Part,
       moves:Array<CutMove>,
-      minX:Float,
-      minY:Float,
-      minZ:Float,
-      maxX:Float,
-      maxY:Float,
-      maxZ:Float,
+      stockBox:ComparisonBox,
       label:String):Void {
-    final stock = cutBox(moves, minX, minY, minZ, maxX, maxY, maxZ);
+    final stock = cutBox(moves,
+      stockBox.minX,
+      stockBox.minY,
+      stockBox.minZ,
+      stockBox.maxX,
+      stockBox.maxY,
+      stockBox.maxZ);
     {
       defer stock.dispose();
-      final min = [minX, minY, minZ];
-      final max = [maxX, maxY, maxZ];
+      final min = [stockBox.minX, stockBox.minY, stockBox.minZ];
+      final max = [stockBox.maxX, stockBox.maxY, stockBox.maxZ];
       eachRay(stock, (axis,
         u, v, actual) -> {
           final along = index(axis), before = min[along] - 0.01, length = max[along] - min[along] + 0.02;
@@ -73,7 +84,7 @@ class CoreComparison {
           raysCompared++;
         });
     }
-    contourAgainstOracle(oracle, moves, minX, minY, minZ, maxX, maxY, maxZ, label);
+    contourAgainstOracle(oracle, moves, stockBox, label);
   }
 
   /**
@@ -82,21 +93,28 @@ class CoreComparison {
    **/
   static function contourAgainstOracle(oracle:Part,
       moves:Array<CutMove>,
-      minX:Float,
-      minY:Float,
-      minZ:Float,
-      maxX:Float,
-      maxY:Float,
-      maxZ:Float,
+      stockBox:ComparisonBox,
       label:String):Void {
-    final spacing = Math.min((maxX - minX) / CELLS_ACROSS, (maxZ - minZ) / 12);
-    final lattice = StockLattice.covering(minX, minY, minZ, maxX, maxY, maxZ, spacing);
-    final stock = Stock.box(lattice, minX, minY, minZ, maxX, maxY, maxZ);
+    final spacing = Math.min((stockBox.maxX - stockBox.minX) / CELLS_ACROSS, (stockBox.maxZ - stockBox.minZ) / 12);
+    final lattice = StockLattice.covering(stockBox.minX,
+      stockBox.minY,
+      stockBox.minZ,
+      stockBox.maxX,
+      stockBox.maxY,
+      stockBox.maxZ,
+      spacing);
+    final stock = Stock.box(lattice,
+      stockBox.minX,
+      stockBox.minY,
+      stockBox.minZ,
+      stockBox.maxX,
+      stockBox.maxY,
+      stockBox.maxZ);
     try {
       stock.cut(moves);
       final mesh = stock.contour(0, 0, stock.tilesX(), stock.tilesY());
       stock.dispose();
-      final box = (maxX - minX) * (maxY - minY) * (maxZ - minZ);
+      final box = (stockBox.maxX - stockBox.minX) * (stockBox.maxY - stockBox.minY) * (stockBox.maxZ - stockBox.minZ);
       final expected = oracle.volume();
       Assert.near(enclosed(mesh), expected, '$label: contoured volume', CONTOUR_TOLERANCE * (box - expected));
     } catch (error:Exception) {
@@ -135,19 +153,20 @@ class CoreComparison {
     material.
    **/
   public static function againstSampled(moves:Array<CutMove>,
-      minX:Float,
-      minY:Float,
-      minZ:Float,
-      maxX:Float,
-      maxY:Float,
-      maxZ:Float,
+      stockBox:ComparisonBox,
       samples:Int,
       label:String):Void {
-    final stock = cutBox(moves, minX, minY, minZ, maxX, maxY, maxZ);
+    final stock = cutBox(moves,
+      stockBox.minX,
+      stockBox.minY,
+      stockBox.minZ,
+      stockBox.maxX,
+      stockBox.maxY,
+      stockBox.maxZ);
     defer stock.dispose();
     final reference = SampledReference.fromCutMoves(moves);
-    final min = [minX, minY, minZ];
-    final max = [maxX, maxY, maxZ];
+    final min = [stockBox.minX, stockBox.minY, stockBox.minZ];
+    final max = [stockBox.maxX, stockBox.maxY, stockBox.maxZ];
     eachRay(stock, (axis, u, v, actual) -> {
       final along = index(axis);
       final bounds = SampledReference.remainingAlong(referenceAxis(axis),
@@ -213,25 +232,20 @@ class CoreComparison {
    **/
   public static function sweepAgainstSampled(profile:CutterProfile,
       geometry:PathGeometry,
-      minX:Float,
-      minY:Float,
-      minZ:Float,
-      maxX:Float,
-      maxY:Float,
-      maxZ:Float,
+      stockBox:ComparisonBox,
       samples:Int,
       label:String):Void {
     final tool = Tool.shaped(1, 0.0, profile);
     final across = 11;
     final up = 9;
     for (axis in [StockAxis.X, StockAxis.Y]) {
-      final lo = axis == StockAxis.X ? minY : minX;
-      final hi = axis == StockAxis.X ? maxY : maxX;
+      final lo = axis == StockAxis.X ? stockBox.minY : stockBox.minX;
+      final hi = axis == StockAxis.X ? stockBox.maxY : stockBox.maxX;
       for (a in 0...across) {
         for (b in 0...up) {
           // Off round coordinates, like a cell-centred lattice.
           final u = lo + (a + 0.37) * (hi - lo) / across;
-          final v = minZ + (b + 0.41) * (maxZ - minZ) / up;
+          final v = stockBox.minZ + (b + 0.41) * (stockBox.maxZ - stockBox.minZ) / up;
           final actual = spans(Stock.sweep(tool, geometry, axis, u, v));
           final reference = axis == StockAxis.X ? ReferenceAxis.X : ReferenceAxis.Y;
           final bounds = SampledReference.sweepAlong(reference, profile, geometry, u, v, samples);
@@ -260,13 +274,15 @@ class CoreComparison {
     final originX = minX + 0.37 * spacing;
     final originY = minY + 0.41 * spacing;
     final originZ = minZ + 0.43 * spacing;
-    final lattice = StockLattice(originX,
-      originY,
-      originZ,
-      spacing,
-      Math.floor((maxX - originX) / spacing) + 1,
-      Math.floor((maxY - originY) / spacing) + 1,
-      Math.floor((maxZ - originZ) / spacing) + 1);
+    final lattice = StockLattice({
+      originX: originX,
+      originY: originY,
+      originZ: originZ,
+      spacing: spacing,
+      countX: Math.floor((maxX - originX) / spacing) + 1,
+      countY: Math.floor((maxY - originY) / spacing) + 1,
+      countZ: Math.floor((maxZ - originZ) / spacing) + 1
+    });
     final stock = Stock.box(lattice, minX, minY, minZ, maxX, maxY, maxZ);
     try {
       stock.cut(moves);

@@ -10,6 +10,16 @@ import cadkit.parametric.EvaluationResult;
 import cadkit.parametric.Feature;
 import cadkit.parametric.ParametricError;
 
+/** Optional placement, scale, solid selection, and asset-store inputs for `ImportFeature`. */
+typedef ImportFeatureOptions = {
+  ?origin:Vector,
+  ?xAxis:Vector,
+  ?zAxis:Vector,
+  ?scale:Float,
+  ?solid:Int,
+  ?assetStore:AssetStore
+}
+
 /**
  * First-class external geometry import feature (`block "import"` in `.part.hxon`).
  *
@@ -22,15 +32,18 @@ import cadkit.parametric.ParametricError;
 class ImportFeature extends Feature {
   public final sha256:String;
   public final format:String;
+  public final scale:Float;
+  public final solid:Int;
 
   public function new(public final asset:String, sha256:String, format:String = "step",
-      ?origin:Vector, ?xAxis:Vector, ?zAxis:Vector, public final scale:Float = 1.0,
-      public final solid:Int = -1, ?assetStore:AssetStore) {
+      ?options:ImportFeatureOptions) {
     super();
-    this.origin = origin ?? Vector(0, 0, 0);
-    this.xAxis = xAxis ?? Vector(1, 0, 0);
-    this.zAxis = zAxis ?? Vector(0, 0, 1);
-    this.assetStore = assetStore;
+    this.origin = options?.origin ?? Vector(0, 0, 0);
+    this.xAxis = options?.xAxis ?? Vector(1, 0, 0);
+    this.zAxis = options?.zAxis ?? Vector(0, 0, 1);
+    this.scale = options?.scale ?? 1.0;
+    this.solid = options?.solid ?? -1;
+    this.assetStore = options?.assetStore;
     final normFmt = switch PartFeatureSemantics.normalizeImportFormat(format) {
       case Ok(v): v;
       case Err(reason): throw ParametricError(reason);

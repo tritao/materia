@@ -57,12 +57,11 @@ class PrintingMotionBinding {
         upper * context.metresPerUnit,
         velocity,
         acceleration,
-        initial,
-        [1.0],
-        [-initial]));
+        {homePosition: initial, jointScales: [1.0], jointOffsets: [-initial]}));
     }
     blueprint = MotionSystemBlueprint(context.model, context.runtime, axes, context.fixedTimestepSeconds);
-    machine = MachineBinding("machine", job.axes[0], job.axes[1], job.axes[2], rapid, context.channels, 1e-4);
+    machine = MachineBinding("machine", job.axes[0], job.axes[1], job.axes[2], rapid, context.channels,
+      {positionTolerance: 1e-4});
     machine.setRapidsAtFeed(true);
     printer = PrinterBinding(job.extruder,
       job.filamentDiameter,

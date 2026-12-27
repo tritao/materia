@@ -1,5 +1,13 @@
 package bimkit.core;
 
+/** Primary footprint rectangle for a `Space`, in mm. */
+typedef SpaceBounds = {
+  x:Int,
+  y:Int,
+  width:Int,
+  depth:Int
+}
+
 /** One spatial identity. The public dimensions bound the union of its footprint parts. */
 class Space {
   public final x:Int;
@@ -10,13 +18,12 @@ class Space {
   public final labelPart:FootprintPart;
   public final furniture:Array<{label:String, bounds:FootprintPart, role:String}> = [];
 
-  public function new(public final id:String, public final label:String, public final use:String, x:Int, y:Int,
-      width:Int, depth:Int,
-      ?extensions:Array<FootprintPart>) {
-    final primary = FootprintPart(id, x, y, width, depth);
+  public function new(public final id:String, public final label:String, public final use:String,
+      bounds:SpaceBounds, ?extensions:Array<FootprintPart>) {
+    final primary = FootprintPart(id, bounds.x, bounds.y, bounds.width, bounds.depth);
     parts = [primary];
-    var left = x;
-    var bottom = y;
+    var left = bounds.x;
+    var bottom = bounds.y;
     var right = primary.east();
     var top = primary.north();
     var largest = primary;

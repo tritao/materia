@@ -22,6 +22,15 @@ import nativekit.scene.SelectionSet;
 import nativekit.scene.SpatialIndex;
 import nativekit.scene.Transform;
 
+/** Optional dynamic poses, hover highlight, collision pairs, and thread visibility for `configureRenderView`. */
+typedef RenderViewOptions = {
+  ?poses:Array<SimulationPoseVisual>,
+  ?hoveredId:String,
+  ?hoveredFaceIndex:Int,
+  ?collisions:Array<app.core.ui.SceneCollisionPair>,
+  ?cosmeticThreads:Bool
+}
+
 /** SceneKit resources, renderer changes, and hover presentation state. */
 class ScenePresentation {
   public final sourceFaces:SourceFacePresentation = SourceFacePresentation();
@@ -195,11 +204,12 @@ class ScenePresentation {
   public function configureRenderView(owner:EditorScene,
       view:SceneView,
       viewProjection:Transform,
-      ?poses:Array<SimulationPoseVisual>,
-      ?hoveredId:String,
-      hoveredFaceIndex:Int = -1,
-      ?collisions:Array<app.core.ui.SceneCollisionPair>,
-      cosmeticThreads:Bool = true):SceneView {
+      ?options:RenderViewOptions):SceneView {
+    final poses = options?.poses;
+    var hoveredId = options?.hoveredId;
+    var hoveredFaceIndex = options?.hoveredFaceIndex ?? -1;
+    final collisions = options?.collisions;
+    final cosmeticThreads = options?.cosmeticThreads ?? true;
     view.setViewProjection(viewProjection);
     view.clearDiagnosticTints();
     final diagnosticHighlights = owner.diagnosticHighlights;

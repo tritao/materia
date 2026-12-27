@@ -405,10 +405,7 @@ class PlanCheckOptions {
                   opIndex,
                   load.axis,
                   load.axis,
-                  begin + tau,
-                  Math.abs(velocity),
-                  limit,
-                  1));
+                  {timeSeconds: begin + tau, value: Math.abs(velocity), limit: limit, samples: 1}));
               }
             }
           }
@@ -504,10 +501,12 @@ class PlanCheckOptions {
           opIndex,
           actuator.id,
           slotAxes[slot],
-          worstTime[slot],
-          worstTorque[slot],
-          worstAvailable[slot],
-          over[slot]));
+          {
+            timeSeconds: worstTime[slot],
+            value: worstTorque[slot],
+            limit: worstAvailable[slot],
+            samples: over[slot]
+          }));
       }
       final drive = actuator.drive as? ServoDrive;
       if (drive != null && duration > 0.0) {
@@ -518,10 +517,7 @@ class PlanCheckOptions {
             opIndex,
             actuator.id,
             slotAxes[slot],
-            0.0,
-            rms,
-            rated,
-            1));
+            {timeSeconds: 0.0, value: rms, limit: rated, samples: 1}));
         }
       }
     }
@@ -553,10 +549,7 @@ class PlanCheckOptions {
             opIndex,
             load.axis,
             load.axis,
-            worstDeviationTime[axis],
-            deviation,
-            options.tolerance,
-            1));
+            {timeSeconds: worstDeviationTime[axis], value: deviation, limit: options.tolerance, samples: 1}));
         }
       } else if (load.backlash > 0.0) {
         final startsReversed = lastDirection[axis] != 0.0
@@ -571,10 +564,7 @@ class PlanCheckOptions {
             opIndex,
             load.axis,
             load.axis,
-            0.0,
-            deviation,
-            options.tolerance,
-            1));
+            {timeSeconds: 0.0, value: deviation, limit: options.tolerance, samples: 1}));
         }
       }
       if (lastSeen[axis] != 0.0) lastDirection[axis] = lastSeen[axis];

@@ -30,30 +30,26 @@ import spatialkit.Millimetres;
 
 /** Object creation, imports, extrusion mounting, transforms, appearance, worker visuals, and generated refreshes for `EditorScene`. */
 class SceneObjectMutations {
-  public static function addObject(s:EditorScene,
-      id:String,
-      label:String,
-      x:Float,
-      y:Float,
-      z:Float,
-      width:Float,
-      height:Float,
-      depth:Float,
-      red:Float,
-      green:Float,
-      blue:Float,
-      visible:Bool = true,
-      collisionEnabled:Bool = true,
-      dynamicBody:Bool = false,
-      mass:Float = 1.0,
-      kind:String = "rectangle",
-      ?cadGraph:String,
-      ?meshSnapshot:String):Void {
+  public static function addObject(s:EditorScene, data:SceneObjectData):Void {
+    final id = data.id;
+    final label = data.label;
+    final x = data.x;
+    final y = data.y;
+    final z = data.z;
+    final width = data.width;
+    final height = data.height;
+    final depth = data.depth;
+    final red = data.red;
+    final green = data.green;
+    final blue = data.blue;
+    final visible = data.visible;
+    final kind = data.type == "" ? "rectangle" : data.type;
+    final meshSnapshot = data.meshSnapshot;
     var phaseStarted = s.profileLoadStart();
     final geometry = s.scene.createGeometry();
     s.profileLoadEnd("geometryHandle", phaseStarted);
     var session:Null<CadDocumentSession> = null;
-    var storedCadGraph = cadGraph;
+    var storedCadGraph = data.cadGraph;
     var geometryData:GeometryData;
     phaseStarted = s.profileLoadStart();
     if (EditorScene.isCadKind(kind)) {
@@ -90,24 +86,8 @@ class SceneObjectMutations {
         s.profileLoadEnd("transactionCommit", phaseStarted);
         phaseStarted = s.profileLoadStart();
         s.bridge.attach(id, node, geometry, material);
-        s.appendObject(EditorSceneObject(id,
-          label,
-          kind,
-          width,
-          height,
-          depth,
-          collisionEnabled,
-          dynamicBody,
-          mass,
-          red,
-          green,
-          blue,
-          storedCadGraph,
-          x,
-          y,
-          z,
-          visible,
-          meshSnapshot));
+        if (data.type == "") data.type = kind;
+        s.appendObject(EditorSceneObject(data, storedCadGraph));
         if (session != null) s.cadSessions.set(id, session);
         s.profileLoadEnd("applicationBookkeeping", phaseStarted);
       } catch (error:Exception) {
@@ -167,29 +147,7 @@ class SceneObjectMutations {
         item.appearance,
         item.type,
         item.meshSnapshot));
-      candidates.push(EditorSceneObject(item.id,
-        item.label,
-        item.type,
-        item.width,
-        item.height,
-        item.depth,
-        item.collisionEnabled,
-        item.dynamicBody,
-        item.mass,
-        item.red,
-        item.green,
-        item.blue,
-        storedCadGraph,
-        item.x,
-        item.y,
-        item.z,
-        item.visible,
-        item.meshSnapshot,
-        item.rotation,
-        item.appearance,
-        item.materialId,
-        item.hiddenBy));
-      candidates[candidates.length - 1].worker = item.worker;
+      candidates.push(EditorSceneObject(item, storedCadGraph));
     }
     s.profileLoadEnd("geometryData", preparationStarted);
 

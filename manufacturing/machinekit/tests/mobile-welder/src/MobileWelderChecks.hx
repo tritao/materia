@@ -17,7 +17,14 @@ class MobileWelderChecks {
     final defaultBase = MobileBaseFixture(RobotArmFixture(false));
     if (!defaultBase.hasPort("compressedAir")) throw "Suction tool services must still pass through";
     final welding = RobotArmFixture(false, ArmWeldingToolFixture());
-    welding.replaceComponent("powerSupply", IsolatedDcConverter(48, 48, 75, 6, 120, 60, 30, 0.95, 2, 2500));
+    welding.replaceComponent("powerSupply", IsolatedDcConverter(48, 48, 75, 6, {
+      width: 120,
+      height: 60,
+      depth: 30,
+      efficiency: 0.95,
+      massKg: 2,
+      regenerativePower: 2500
+    }));
     final robot = MobileBaseFixture(welding,
       48,
       {
@@ -118,9 +125,7 @@ class MobileWelderChecks {
     final converted = AssemblySimulationBridge.toRobotModel(definition,
       physical,
       scene.assemblyState,
-      null,
-      null,
-      scene.mobileBase);
+      {mobileBase: scene.mobileBase});
     if (converted.partLinks.exists("work/basePlate") || !converted.partLinks
       .exists("robot/basePlate")) {
       throw "Stationary welded surroundings must stay outside the mobile robot model";
@@ -133,9 +138,7 @@ class MobileWelderChecks {
     try AssemblySimulationBridge.toRobotModel(definition,
       physical,
       scene.assemblyState,
-      ["work/upright"],
-      null,
-      scene.mobileBase) catch (_:Exception) rejected = true;
+      {freeOccurrences: ["work/upright"], mobileBase: scene.mobileBase}) catch (_:Exception) rejected = true;
     if (!rejected) throw "A genuinely dynamic part must still reject a fixed joint";
     final baseMobile:materia.project.SceneArtifact.SceneArtifactMobileBase = scene.mobileBase
       ?? throw Exception("Missing mobile base");
@@ -156,7 +159,7 @@ class MobileWelderChecks {
     };
     rejected = false;
     try AssemblySimulationBridge.toRobotModel(definition,
-      physical, scene.assemblyState, null, null, wrong) catch (_:Exception) rejected = true;
+      physical, scene.assemblyState, {mobileBase: wrong}) catch (_:Exception) rejected = true;
     if (!rejected) throw "A robot selection must reject joints crossing its boundary";
     final robotTools = scene.robotTools;
     if (robotTools == null) throw "Missing robot tools";

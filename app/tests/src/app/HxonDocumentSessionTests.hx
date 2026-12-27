@@ -1,11 +1,11 @@
 package app;
 
-import cadkit.ui.HxonPartProject;
 import app.project.DesignProject;
 import app.project.ProjectDocumentSession;
 import app.project.SceneDocumentController;
 import cadkit.ui.HxonDocumentSession;
 import cadkit.ui.HxonDocumentSession.HxonDocumentKind;
+import cadkit.ui.HxonPartProject;
 import materia.assembly.AssemblyDefinitionCodec;
 import projectkit.scene.DocumentSet;
 import std.expression.Units;
@@ -579,7 +579,9 @@ part "Mini Block" #c001 {
   }
 
   public static function drawProfile(part:HxonPartProject, tool:String, x:Float, y:Float, u:Float, v:Float,
-      ctrl:Bool = false, pixel:Float = 0.1):Void {
+      ?options:{?ctrl:Bool, ?pixel:Float}):Void {
+    final ctrl = options?.ctrl ?? false;
+    final pixel = options?.pixel ?? 0.1;
     pickTool(part, tool);
     sketchClick(part, x, y, pixel, ctrl);
     sketchClick(part, u, v, pixel, ctrl);

@@ -16,6 +16,14 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
+private typedef Sfu20BoltSpec = {
+  var size:String;
+  var length:Float;
+  var host:String;
+  var grip:Float;
+  var depth:Float;
+}
+
 /** Complete fixed/floating SFU20 axis. Purchased parts use their catalogue geometry;
  * only base, rail risers, carriage and motor bracket are fabricated.
  * DSG depths (12/10 mm), 16 mm race root and 6 mm retaining-nut height are explicit reference assumptions.
@@ -72,9 +80,11 @@ class SupportedSfu20Axis extends MachineAssembly {
       "travelSeat",
       "carriage",
       "slide",
-      AssemblyVector(0, 1, 0),
-      0,
-      {lower: 0, upper: l.travel, velocity: null, effort: null});
+      {
+        axis: AssemblyVector(0, 1, 0),
+        value: 0,
+        limits: {lower: 0, upper: l.travel, velocity: null, effort: null}
+      });
     attach("housing", housing, "carriage", AssemblyFrame(0, 0, -20, 0, 0, 1, 0));
     attach("nut", nut, "carriage", AssemblyFrame(0, -22, -40, 0, 0, -Math.sqrt(0.5), Math.sqrt(0.5)));
     for (side in ["Left", "Right"]) {
@@ -86,95 +96,68 @@ class SupportedSfu20Axis extends MachineAssembly {
     for (z in [-7.5, 7.5]) {
       for (x in [-27.0, 27]) {
         bolt('bk-$x-$z',
-          "M6",
-          45,
           "base",
           F.alongY(x, 31.5, l.fixedCentreZ() + z, 0, 1, 0),
-          "base",
-          31.5,
-          14);
+          {size: "M6", length: 45, host: "base", grip: 31.5, depth: 14});
       }
     }
     for (x in [-27.0, 27]) {
       bolt('bf-$x',
-        "M6",
-        45,
         "base",
         F.alongY(x, 31.5, l.floatingCentreZ(), 0, 1, 0),
-        "base",
-        31.5,
-        14);
+        {size: "M6", length: 45, host: "base", grip: 31.5, depth: 14});
     }
-    for (x in [-38.0, 38]) bolt('motorFoot-$x', "M6", 20, "base", F.alongY(x, 8, 30, 0, 1, 0), "base", 8, 14);
+    for (x in [-38.0, 38]) {
+      bolt('motorFoot-$x',
+        "base",
+        F.alongY(x, 8, 30, 0, 1, 0),
+        {size: "M6", length: 20, host: "base", grip: 8, depth: 14});
+    }
     for (side in [-1, 1]) {
       for (z in [150.0, 140 + l.railLength - 10]) {
         bolt('riser-$side-$z',
-          "M6",
-          25,
           "base",
           F.alongY(side * (l.railSpacing / 2 + 16), 13.5, z, 0, 1, 0),
-          "base",
-          13.5,
-          14);
+          {size: "M6", length: 25, host: "base", grip: 13.5, depth: 14});
       }
     }
     for (side in ["Left", "Right"]) {
       final x = side == "Left" ? -l.railSpacing / 2 : l.railSpacing / 2;
       for (z in rail.holePositions) {
         bolt('rail-$side-$z',
-          "M5",
-          20,
           "base",
           F.alongY(x, 29, 140 + z, 0, 1, 0),
-          "riser" + side,
-          9,
-          12);
+          {size: "M5", length: 20, host: "riser" + side, grip: 9, depth: 12});
       }
       for (dx in [-16.0, 16]) {
         for (z in [-18.0, 18]) {
           bolt('block-$side-$dx-$z',
-            "M5",
-            12,
             "carriage",
             F.alongY(x + dx, 6, z, 0, 1, 0),
-            "block" + side,
-            6,
-            6);
+            {size: "M5", length: 12, host: "block" + side, grip: 6, depth: 6});
         }
       }
     }
     for (x in [-24.0, 24]) {
       for (z in [-12.0, 12]) {
         bolt('housing-$x-$z',
-          "M6",
-          25,
           "carriage",
           F.alongY(x, 14, z, 0, 1, 0),
-          "housing",
-          14,
-          12);
+          {size: "M6", length: 25, host: "housing", grip: 14, depth: 12});
       }
     }
     for (p in housing.flangePattern()) {
       bolt('nut-${hardware.length}',
-        "M6",
-        20,
         "carriage",
         F.alongY(-p.x, -22 - p.y, -30, 0, 0, -1),
-        "housing",
-        10,
-        10);
+        {size: "M6", length: 20, host: "housing", grip: 10, depth: 10});
     }
     for (x in [-23.57, 23.57]) {
       for (y in [-23.57, 23.57]) {
         bolt('motor-$x-$y',
-          "M4",
-          10,
           "base",
           F.alongY(x, 28 + y, -5, 0, 0, -1),
-          "motorBracket",
-          5,
-          6);
+          {size: "M4", length: 10, host: "motorBracket", grip: 5, depth: 6});
       }
     }
     // Radial screws deliberately contact shaft envelopes; only their shaft-contact pairs are exempted.
@@ -195,20 +178,13 @@ class SupportedSfu20Axis extends MachineAssembly {
     addMemberConnector(id, "installation", F.identity());
     addMate(id + "Fixed", "fixed", parent, id + "Seat", id, "installation");
   }
-  function bolt(id:String,
-      size:String,
-      length:Float,
-      parent:String,
-      seat:AssemblyFrame,
-      host:String,
-      grip:Float,
-      depth:Float):Void {
-    final p = SocketHeadCapScrew.metric(size, length);
-    final engagement = length - grip;
-    if (engagement < p.diameter || engagement > depth + 1e-9) throw "Invalid SFU20 hardware engagement: " + id;
+  function bolt(id:String, parent:String, seat:AssemblyFrame, spec:Sfu20BoltSpec):Void {
+    final p = SocketHeadCapScrew.metric(spec.size, spec.length);
+    final engagement = spec.length - spec.grip;
+    if (engagement < p.diameter || engagement > spec.depth + 1e-9) throw "Invalid SFU20 hardware engagement: " + id;
     attach(id, p, parent, fastenerPose(seat));
-    hardware.push({id: id, host: host, grip: grip, engagement: engagement, depth: depth});
-    threadedPairs.push(pair(id, host));
+    hardware.push({id: id, host: spec.host, grip: spec.grip, engagement: engagement, depth: spec.depth});
+    threadedPairs.push(pair(id, spec.host));
   }
   public function setTravel(state:AssemblyState, value:Float):Void {
     if (!Math.isFinite(value) || value < 0 || value > layout.travel) throw "Travel outside SFU20 axis limits";

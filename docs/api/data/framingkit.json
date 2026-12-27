@@ -1796,7 +1796,6 @@
      "name": "GeneralRoofFraming",
      "kind": "class",
      "file": "aec/framingkit/src/GeneralRoofFraming.hx",
-     "doc": "Headless general roof framing resolver consuming `RoofTopology` (`RoofFaceGraph`).\nHandles hip, valley, pyramid, multi-wing non-rectangular faces, circular penetrations,\nrectangular openings, and shed dormers with single-owner joint members, clipped jack\nrafters with bevel/mitre cuts, deterministic piece identities, world `MemberPose`s,\nand full `ConnectionAudit` connectivity.",
      "fields": [
       {
        "name": "MIN_PENETRATION_CLEARANCE",
@@ -2460,16 +2459,92 @@
       {
        "name": "rows",
        "kind": "method",
-       "signature": "(system:SteelPreset, length:Float, width:Float, depth:Float, spacing:Float, pitch:Float, pattern:String, inset:Float = 0, ridge:Bool = false):Array<MemberSchedule>",
+       "signature": "(system:SteelPreset, spec:LatticeRowSpec):Array<MemberSchedule>",
        "static": true
       },
       {
        "name": "resolve",
        "kind": "method",
-       "signature": "(system:SteelPreset, span:Float, depth:Float, spacing:Float, pattern:String, slot:String = \"start\", offset:Float = 0, ridge:Bool = false):Array<MemberSchedule>",
+       "signature": "(system:SteelPreset, span:Float, depth:Float, spacing:Float, pattern:String, ?placement:LatticePlacement):Array<MemberSchedule>",
        "static": true
       }
      ]
+    },
+    {
+     "name": "LatticePlacement",
+     "kind": "typedef",
+     "file": "aec/framingkit/src/LatticeJoist.hx",
+     "fields": [
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "ridge",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "slot",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      }
+     ],
+     "doc": "Placement metadata for a single lattice joist row."
+    },
+    {
+     "name": "LatticeRowSpec",
+     "kind": "typedef",
+     "file": "aec/framingkit/src/LatticeJoist.hx",
+     "fields": [
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "inset",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "pattern",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "pitch",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "ridge",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "spacing",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Layout dimensions and pattern for a row of lattice joists."
     },
     {
      "name": "LorryLimits",
@@ -5478,6 +5553,48 @@
      "doc": "One straight structural steel member placed in 3D building coordinates for a general roof.",
      "fields": [
       {
+       "name": "faceIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "edgeIndex",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true
+      },
+      {
+       "name": "openingId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "end",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "startCut",
+       "kind": "var",
+       "signature": ":EndCut",
+       "final": true
+      },
+      {
+       "name": "endCut",
+       "kind": "var",
+       "signature": ":EndCut",
+       "final": true
+      },
+      {
        "name": "profile",
        "kind": "var",
        "signature": ":String",
@@ -5526,51 +5643,9 @@
        "final": true
       },
       {
-       "name": "faceIndex",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "edgeIndex",
-       "kind": "var",
-       "signature": ":Null<Int>",
-       "final": true
-      },
-      {
-       "name": "openingId",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "start",
-       "kind": "var",
-       "signature": ":Vec3",
-       "final": true
-      },
-      {
-       "name": "end",
-       "kind": "var",
-       "signature": ":Vec3",
-       "final": true
-      },
-      {
-       "name": "startCut",
-       "kind": "var",
-       "signature": ":EndCut",
-       "final": true
-      },
-      {
-       "name": "endCut",
-       "kind": "var",
-       "signature": ":EndCut",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, role:RoofMemberRole, label:String, preset:SteelPreset, faceIndex:Int, edgeIndex:Null<Int>, openingId:String, start:Vec3, end:Vec3, normalHint:Vec3, startCut:EndCut, endCut:EndCut)"
+       "signature": "(id:String, role:RoofMemberRole, label:String, preset:SteelPreset, host:RoofMemberHost, geometry:RoofMemberGeometry)"
       },
       {
        "name": "kg",
@@ -5725,6 +5800,64 @@
        "doc": "Point in a roof face's local (u along eave, v uphill) plane, in millimetres."
       }
      ]
+    },
+    {
+     "name": "RoofMemberGeometry",
+     "kind": "typedef",
+     "file": "aec/framingkit/src/GeneralRoofFraming.hx",
+     "fields": [
+      {
+       "name": "end",
+       "kind": "var",
+       "signature": ":Vec3"
+      },
+      {
+       "name": "endCut",
+       "kind": "var",
+       "signature": ":EndCut"
+      },
+      {
+       "name": "normalHint",
+       "kind": "var",
+       "signature": ":Vec3"
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Vec3"
+      },
+      {
+       "name": "startCut",
+       "kind": "var",
+       "signature": ":EndCut"
+      }
+     ],
+     "doc": "3D endpoints, orientation hint, and end-cut profiles for a `RoofFrameMember`."
+    },
+    {
+     "name": "RoofMemberHost",
+     "kind": "typedef",
+     "file": "aec/framingkit/src/GeneralRoofFraming.hx",
+     "fields": [
+      {
+       "name": "edgeIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "faceIndex",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "openingId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      }
+     ],
+     "doc": "Host topology references for a `RoofFrameMember`."
     },
     {
      "name": "RoofMemberRole",
@@ -6918,7 +7051,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(profile:String, web:Float, flange:Float, lip:Float, thickness:Float, spacing:Float, manufacturer:String = \"\", product:String = \"\")"
+       "signature": "(profile:String, web:Float, flange:Float, lip:Float, thickness:Float, spacing:Float, ?origin:ChannelOrigin)"
       },
       {
        "name": "sku",
@@ -8487,25 +8620,25 @@
       {
        "name": "onWall",
        "kind": "method",
-       "signature": "(id:String, system:String, device:String, wallId:String, alongMm:Float, heightMm:Float, side:Int = 0, offsetMm:Float = 0.0, ?spaceId:String, label:String = \"\", circuit:String = \"\", diameterMm:Float = 20.0, joint:String = \"\", fixture:String = \"\"):MepEndpoint",
+       "signature": "(id:String, system:String, device:String, at:WallEndpointPlacement, ?options:MepEndpointOptions):MepEndpoint",
        "static": true
       },
       {
        "name": "inSpace",
        "kind": "method",
-       "signature": "(id:String, system:String, device:String, spaceId:String, xMm:Float, yMm:Float, zMm:Float, fromCeiling:Bool = false, label:String = \"\", circuit:String = \"\", diameterMm:Float = 20.0, joint:String = \"\", fixture:String = \"\"):MepEndpoint",
+       "signature": "(id:String, system:String, device:String, at:SpaceEndpointPlacement, ?options:MepEndpointOptions):MepEndpoint",
        "static": true
       },
       {
        "name": "atPoint",
        "kind": "method",
-       "signature": "(id:String, system:String, device:String, levelId:String, xMm:Float, yMm:Float, zMm:Float, label:String = \"\", circuit:String = \"\", diameterMm:Float = 20.0, joint:String = \"\", fixture:String = \"\"):MepEndpoint",
+       "signature": "(id:String, system:String, device:String, at:PointEndpointPlacement, ?options:MepEndpointOptions):MepEndpoint",
        "static": true
       },
       {
        "name": "existing",
        "kind": "method",
-       "signature": "(id:String, system:String, device:String, servicePointId:String, label:String = \"\", circuit:String = \"\", diameterMm:Float = 20.0, joint:String = \"\", fixture:String = \"\"):MepEndpoint",
+       "signature": "(id:String, system:String, device:String, servicePointId:String, ?options:MepEndpointOptions):MepEndpoint",
        "static": true
       },
       {
@@ -8515,6 +8648,44 @@
        "doc": "Authored MEP device or termination endpoint."
       }
      ]
+    },
+    {
+     "name": "MepEndpointOptions",
+     "kind": "typedef",
+     "file": "aec/framingkit/authoring/src/MepIntent.hx",
+     "fields": [
+      {
+       "name": "circuit",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "diameterMm",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "fixture",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      }
+     ],
+     "doc": "Optional label, circuit, diameter, joint, and fixture metadata for `MepEndpoint` factories."
     },
     {
      "name": "MepPlanIntent",
@@ -8705,6 +8876,34 @@
        "doc": "Authored intent for a plumbing or HVAC pipe/duct run."
       }
      ]
+    },
+    {
+     "name": "PointEndpointPlacement",
+     "kind": "typedef",
+     "file": "aec/framingkit/authoring/src/MepIntent.hx",
+     "fields": [
+      {
+       "name": "levelId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "xMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "yMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "zMm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Storey-grid coordinates for `MepEndpoint.atPoint`."
     },
     {
      "name": "RoutedMep",
@@ -9067,6 +9266,43 @@
      ]
     },
     {
+     "name": "RunMeta",
+     "kind": "typedef",
+     "file": "aec/framingkit/authoring/src/MepRouter.hx",
+     "fields": [
+      {
+       "name": "corridor",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "diameterMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "level",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "system",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
      "name": "SlopeViolation",
      "kind": "class",
      "file": "aec/framingkit/authoring/src/MepRouter.hx",
@@ -9109,6 +9345,40 @@
        "doc": "Recorded slope audit violation on a gravity drain segment."
       }
      ]
+    },
+    {
+     "name": "SpaceEndpointPlacement",
+     "kind": "typedef",
+     "file": "aec/framingkit/authoring/src/MepIntent.hx",
+     "fields": [
+      {
+       "name": "fromCeiling",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "spaceId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "xMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "yMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "zMm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Room-relative coordinates for `MepEndpoint.inSpace`."
     },
     {
      "name": "SteelEdit",
@@ -9527,6 +9797,47 @@
      ]
     },
     {
+     "name": "WallEndpointPlacement",
+     "kind": "typedef",
+     "file": "aec/framingkit/authoring/src/MepIntent.hx",
+     "fields": [
+      {
+       "name": "alongMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "heightMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "offsetMm",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "side",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "spaceId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "wallId",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Wall placement coordinates for `MepEndpoint.onWall`."
+    },
+    {
      "name": "WorkshopFrame",
      "kind": "class",
      "file": "aec/framingkit/authoring/src/WorkshopFrame.hx",
@@ -9701,6 +10012,63 @@
        "doc": "Centred tapered prism with the extrusion along the eave."
       }
      ]
+    },
+    {
+     "name": "DuctSection",
+     "kind": "typedef",
+     "file": "aec/framingkit/geometry/src/SolidClashReview.hx",
+     "fields": [
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "up",
+       "kind": "var",
+       "signature": ":Vec3",
+       "optional": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Rectangular duct cross-section dimensions and optional up-axis hint."
+    },
+    {
+     "name": "FramingMemberIdentity",
+     "kind": "typedef",
+     "file": "aec/framingkit/geometry/src/SolidClashReview.hx",
+     "fields": [
+      {
+       "name": "hostId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "memberId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "pieceId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "role",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "storeyId",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Framing member identity fields for `SolidClashReview.profileTarget`."
     },
     {
      "name": "FramingSolidKind",
@@ -10033,6 +10401,39 @@
      ]
     },
     {
+     "name": "ProfileDimensions",
+     "kind": "typedef",
+     "file": "aec/framingkit/geometry/src/SolidClashReview.hx",
+     "fields": [
+      {
+       "name": "flange",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "lip",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "thickness",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "web",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Channel cross-section dimensions and length for `SolidClashReview.profileTarget`."
+    },
+    {
      "name": "PurlinGeometry",
      "kind": "class",
      "file": "aec/framingkit/geometry/src/PurlinGeometry.hx",
@@ -10095,6 +10496,38 @@
        "doc": "Validated cross-section dimensions for a `RoofFrameMember` in its local `MemberPose` frame."
       }
      ]
+    },
+    {
+     "name": "ServiceMeta",
+     "kind": "typedef",
+     "file": "aec/framingkit/geometry/src/SolidClashReview.hx",
+     "fields": [
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "level",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "segment",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "system",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      }
+     ],
+     "doc": "Optional segment, system, label, and level metadata for `ServiceVolume` factories."
     },
     {
      "name": "ServiceShape",
@@ -10173,7 +10606,7 @@
       {
        "name": "pipe",
        "kind": "method",
-       "signature": "(id:String, start:Vec3, end:Vec3, diameter:Float, segment:Int = 1, system:String = \"\", label:String = \"\", level:String = \"\"):ServiceVolume",
+       "signature": "(id:String, start:Vec3, end:Vec3, diameter:Float, ?meta:ServiceMeta):ServiceVolume",
        "static": true
       },
       {
@@ -10185,7 +10618,7 @@
       {
        "name": "duct",
        "kind": "method",
-       "signature": "(id:String, start:Vec3, end:Vec3, width:Float, height:Float, segment:Int = 1, system:String = \"\", label:String = \"\", level:String = \"\", ?up:Vec3):ServiceVolume",
+       "signature": "(id:String, start:Vec3, end:Vec3, section:DuctSection, ?meta:ServiceMeta):ServiceVolume",
        "static": true
       },
       {
@@ -10459,7 +10892,7 @@
       {
        "name": "profileTarget",
        "kind": "method",
-       "signature": "(pieceId:String, storeyId:String, hostId:String, memberId:String, role:String, web:Float, flange:Float, lip:Float, thickness:Float, length:Float, operations:Array<MachiningOperation>, pose:MemberPose):FramingSolidSpec",
+       "signature": "(identity:FramingMemberIdentity, dims:ProfileDimensions, operations:Array<MachiningOperation>, pose:MemberPose):FramingSolidSpec",
        "static": true
       },
       {
@@ -11189,6 +11622,18 @@
        "final": true
       },
       {
+       "name": "manufacturer",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "product",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
        "name": "profile",
        "kind": "var",
        "signature": ":String",
@@ -11219,21 +11664,9 @@
        "final": true
       },
       {
-       "name": "manufacturer",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "product",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(profile:String, web:Float, flange:Float, lip:Float, thickness:Float, ?grade:SteelGrade, manufacturer:String = \"\", product:String = \"\")"
+       "signature": "(profile:String, web:Float, flange:Float, lip:Float, thickness:Float, ?origin:ChannelOrigin)"
       },
       {
        "name": "lipped",
@@ -11302,6 +11735,32 @@
        "signature": "(name:String):Null<Channel>"
       }
      ]
+    },
+    {
+     "name": "ChannelOrigin",
+     "kind": "typedef",
+     "file": "aec/framingkit/src/steelkit/Channel.hx",
+     "fields": [
+      {
+       "name": "grade",
+       "kind": "var",
+       "signature": ":SteelGrade",
+       "optional": true
+      },
+      {
+       "name": "manufacturer",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "product",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      }
+     ],
+     "doc": "Optional steel grade and manufacturer catalog metadata for `Channel`."
     },
     {
      "name": "SectionProperties",

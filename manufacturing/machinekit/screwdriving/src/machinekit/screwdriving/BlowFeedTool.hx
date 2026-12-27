@@ -58,7 +58,7 @@ class BlowFeedTool extends ArmScrewdrivingTool {
       outerDiameter,
       innerDiameter,
       0.08,
-      machinekit.component.PortKind.ScrewFeed));
+      {serviceKind: machinekit.component.PortKind.ScrewFeed}));
     result.addMate("tube-mount", "fixed", "receiver", "mount", "feedTube", "mount");
     result.connectPorts("tube-to-nose", "feedTube", "output", "receiver", "feed");
     result.addPresence("screw-receipt", "receiver/receipt", screw.spec.headHeight + 4);

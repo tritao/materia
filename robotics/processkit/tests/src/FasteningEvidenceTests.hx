@@ -5,6 +5,19 @@ import robotkit.manipulation.FasteningEvidence;
 import robotkit.manipulation.FasteningPolicy;
 import std.Int64;
 
+private typedef JointOverrides = {
+  ?clockId:String,
+  ?acquiredAt:Float,
+  ?fastenerId:String,
+  ?advanceM:Float,
+  ?axialSpeedMps:Float,
+  ?clampForceN:Float,
+  ?driveStopped:Bool,
+  ?clearAdvance:Bool,
+  ?clearClamp:Bool,
+  ?clearStop:Bool
+}
+
 /** Synthetic boundary checks, not hardware or physical joint qualification. */
 class FasteningEvidenceTests {
   static function check(ok:Bool, message:String):Void {
@@ -45,19 +58,16 @@ class FasteningEvidenceTests {
         values: values ?? [0, 0, 0, 1000, 0, 0, 0] // Deliberately unrelated feed stroke.
       };
 
-  static function joint(i:Int, ?clockId:String, ?acquiredAt:Float, ?fastenerId:String,
-      ?advanceM:Float, ?axialSpeedMps:Float, ?clampForceN:Float,
-      ?driveStopped:Bool, clearAdvance:Bool = false, clearClamp:Bool = false,
-      clearStop:Bool = false):ScrewJointAcquisition return {
-        acquiredAt: acquiredAt ?? i * 0.005,
-        clockId: clockId ?? "test",
-        fastenerId: fastenerId ?? "screw",
-        present: true,
-        advanceM: clearAdvance ? null : (advanceM ?? 0.0),
-        axialSpeedMps: axialSpeedMps ?? 0.0,
-        clampForceN: clearClamp ? null : (clampForceN ?? 0.0),
-        driveStopped: clearStop ? null : (driveStopped ?? false)
-      };
+  static function joint(i:Int, ?overrides:JointOverrides):ScrewJointAcquisition return {
+    acquiredAt: overrides?.acquiredAt ?? i * 0.005,
+    clockId: overrides?.clockId ?? "test",
+    fastenerId: overrides?.fastenerId ?? "screw",
+    present: true,
+    advanceM: (overrides?.clearAdvance ?? false) ? null : (overrides?.advanceM ?? 0.0),
+    axialSpeedMps: overrides?.axialSpeedMps ?? 0.0,
+    clampForceN: (overrides?.clearClamp ?? false) ? null : (overrides?.clampForceN ?? 0.0),
+    driveStopped: (overrides?.clearStop ?? false) ? null : (overrides?.driveStopped ?? false)
+  };
 
   public static function run():Void {
     for (fault in [
@@ -92,45 +102,45 @@ class FasteningEvidenceTests {
         case "missing-joint":
           passedJoint = null;
         case "missing-motion":
-          passedJoint = joint(1, clearAdvance: true);
+          passedJoint = joint(1, {clearAdvance: true});
         case "missing-clamp":
-          passedJoint = joint(1, clearClamp: true);
+          passedJoint = joint(1, {clearClamp: true});
           a.values[5] = 1;
         case "missing-stop-ack":
-          passedJoint = joint(1, clearStop: true);
+          passedJoint = joint(1, {clearStop: true});
         case "identity":
-          passedJoint = joint(1, fastenerId: "reserve-screw");
+          passedJoint = joint(1, {fastenerId: "reserve-screw"});
         case "stale":
           now = 0.1;
         case "future":
           now = 0;
         case "clock":
-          passedJoint = joint(1, clockId: "other");
+          passedJoint = joint(1, {clockId: "other"});
         case "time":
-          passedJoint = joint(1, acquiredAt: j.acquiredAt + 0.001);
+          passedJoint = joint(1, {acquiredAt: j.acquiredAt + 0.001});
         case "receipt-clock":
           receiptClock = "other";
         case "changed-clock":
           a = acquisition(1, clockId: "other");
-          passedJoint = joint(1, clockId: "other");
+          passedJoint = joint(1, {clockId: "other"});
           receiptClock = "other";
         case "gap":
           a = acquisition(1, acquiredAt: 0.03);
-          passedJoint = joint(1, acquiredAt: 0.03);
+          passedJoint = joint(1, {acquiredAt: 0.03});
           now = 0.03;
         case "sequence":
           a = acquisition(1, sequence: Int64.ofInt(1));
         case "provenance":
           source = ProcessModel;
         case "nonfinite":
-          passedJoint = joint(1, clampForceN: Math.NaN);
+          passedJoint = joint(1, {clampForceN: Math.NaN});
         case "controller-nok":
           a.values[5] = 5;
         case "invalid-frame":
           a = acquisition(1, values: [0]);
         case "unspecified-clock":
           a = acquisition(1, clockId: "unspecified");
-          passedJoint = joint(1, clockId: "unspecified");
+          passedJoint = joint(1, {clockId: "unspecified"});
       }
       check(evidence.observe(a, passedJoint, source, {clockId: receiptClock, receivedAt: now}) == Failed,
         fault + ": unavailable/incompatible evidence accepted");
@@ -149,7 +159,7 @@ class FasteningEvidenceTests {
       final angle = Math.min(2 * Math.PI, i * 0.01);
       a.values[1] = angle;
       a.values[2] = 2;
-      final j = joint(i, advanceM: angle * 0.001 / (2 * Math.PI), axialSpeedMps: 0.001 / Math.PI);
+      final j = joint(i, {advanceM: angle * 0.001 / (2 * Math.PI), axialSpeedMps: 0.001 / Math.PI});
       check(evidence.observe(a, j, MeasuredSpindle, {clockId: "test", receivedAt: a.acquiredAt + 0.001}) != Failed,
         "Valid rundown refused");
     }
@@ -165,7 +175,7 @@ class FasteningEvidenceTests {
       // Hold that state longer than the complete settling interval, then supply
       // the owner's applied-zero acknowledgement and observe a fresh interval.
       // No OK flag is needed to establish the independently measured sequence.
-      final j = joint(i, advanceM: 0.001, clampForceN: 20, driveStopped: stoppingSamples > 25);
+      final j = joint(i, {advanceM: 0.001, clampForceN: 20, driveStopped: stoppingSamples > 25});
       evidence.observe(a, j, MeasuredSpindle, {clockId: "test", receivedAt: a.acquiredAt + 0.001});
       if (stoppingSamples > 0 && stoppingSamples <= 25)
         check(evidence.phase == Stopping, "Measured rest was substituted for applied-zero drive acknowledgement");

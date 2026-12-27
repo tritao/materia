@@ -344,22 +344,24 @@ class ToolpathMotionBinding {
     compiler = ProgramCompiler(solver,
       limits,
       machine.frameId,
-      velocity,
-      acceleration,
-      jerk,
-      sources,
-      startTolerances,
-      timing,
-      0.002,
-      0.1,
-      machine.positionTolerance,
-      machine.orientationTolerance,
-      null,
-      null,
-      jump,
-      [for (joint in blueprint.model.joints) joint.id],
-      blueprint.model.couplings,
-      blueprint.fixedTimestepSeconds);
+      {
+        maxVelocity: velocity,
+        maxAcceleration: acceleration,
+        maxJerk: jerk,
+        jerkProvenance: sources,
+        startTolerances: startTolerances
+      },
+      {
+        timing: timing,
+        cartesianResolution: 0.002,
+        maxJointJump: 0.1,
+        positionTolerance: machine.positionTolerance,
+        orientationTolerance: machine.orientationTolerance,
+        perJointMaxJump: jump,
+        jointIds: [for (joint in blueprint.model.joints) joint.id],
+        couplings: blueprint.model.couplings,
+        controllerPeriodSeconds: blueprint.fixedTimestepSeconds
+      });
     machine.setBlendContinuity(compiler.timing.boundsJerk() ? Curvature : Tangent);
     // Rounded corners, like a sliced curve, lower to thousands of segments a second, more than the robot's queue or a
     // device's link takes: runs of them are merged into one quintic each where it follows them closely, up to the

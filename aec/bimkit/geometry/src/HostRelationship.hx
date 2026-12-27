@@ -4,6 +4,13 @@ import cadkit.parametric.ElementId;
 import cadkit.parametric.ElementReference;
 import cadkit.parametric.Placement;
 
+/** Saved pre-hosting placement and depth used when unhosting an opening. */
+typedef UnhostState = {
+  ?placement:Placement,
+  ?parent:ElementReference,
+  ?depth:Float
+}
+
 /** Authoritative authored coordinates for one opening on one wall baseline. */
 class HostRelationship {
   public final unhostPlacement:Placement;
@@ -15,11 +22,9 @@ class HostRelationship {
       public final along:Float,
       public final sill:Float,
       public final outputName:String = "opening",
-      ?unhostPlacement:Placement,
-      ?unhostParent:ElementReference,
-      ?unhostDepth:Float) {
-    this.unhostPlacement = unhostPlacement ?? Placement.identity();
-    this.unhostParent = unhostParent;
-    this.unhostDepth = unhostDepth;
+      ?unhost:UnhostState) {
+    this.unhostPlacement = unhost?.placement ?? Placement.identity();
+    this.unhostParent = unhost?.parent;
+    this.unhostDepth = unhost?.depth;
   }
 }

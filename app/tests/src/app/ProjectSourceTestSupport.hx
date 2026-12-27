@@ -76,9 +76,7 @@ class ProjectSourceTestSupport {
     final model = AssemblySimulationBridge.toRobotModel(definition,
       physical,
       session.projectAssemblyState,
-      null,
-      null,
-      session.mobileBase).model;
+      {mobileBase: session.mobileBase}).model;
     final compiled = RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile());
     final found = Map<String, Array<Float>>();
     for (id in driven) {

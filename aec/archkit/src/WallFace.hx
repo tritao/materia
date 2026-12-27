@@ -4,6 +4,13 @@ import bimkit.core.Boundary.Face;
 import bimkit.core.Storey;
 import bimkit.core.Wall;
 
+typedef WallFaceSpan = {
+  along:Int,
+  width:Int,
+  near:Int,
+  far:Int
+}
+
 /** A rectangle on the plan grid, standing against a wall. */
 struct WallFootprint {
   public final level:Storey;
@@ -92,8 +99,12 @@ internal struct WallFace {
   }
 
   /** The room `width` along a wall from `near` to `far` out of its face, on the side of `space` when it is given. */
-  public static function footprint(storeys:Array<Storey>, id:String, wall:String, space:Null<String>, along:Int,
-      width:Int, near:Int, far:Int):Result<WallFootprint, String> {
+  public static function footprint(storeys:Array<Storey>, id:String, wall:String, space:Null<String>,
+      span:WallFaceSpan):Result<WallFootprint, String> {
+    final along = span.along;
+    final width = span.width;
+    final near = span.near;
+    final far = span.far;
     for (level in storeys) {
       for (w in level.walls) {
         if (w.id == wall) {

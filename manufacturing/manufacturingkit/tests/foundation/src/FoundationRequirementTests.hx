@@ -13,6 +13,16 @@ import materia.casting.InterfaceRequirement.InterfaceRequirements;
 import materia.casting.InterfaceRequirement.InterfaceRoute;
 import materia.casting.InterfaceRequirement.PrecisionGeometry;
 
+private typedef RequirementPatch = {
+  var ?geometry:PrecisionGeometry;
+  var ?route:InterfaceRoute;
+  var ?allowanceMm:Float;
+  var ?finishingProcessErrorMm:CastingInput;
+  var ?permittedFinishes:Array<InterfaceFinish>;
+  var ?positionToleranceMm:Float;
+  var ?relationshipIds:Array<String>;
+}
+
 /** Synthetic dimensions exercise contracts; none chooses a production replication layer. */
 class FoundationRequirementTests {
   static var assertions = 0;
@@ -28,22 +38,16 @@ class FoundationRequirementTests {
   static function withFrameZ(frame:AssemblyFrame, z:Float):AssemblyFrame return AssemblyFrame(frame.x, frame.y, z,
     frame.qx, frame.qy, frame.qz, frame.qw);
   static function withRequirement(r:InterfaceRequirement,
-      ?geometry:PrecisionGeometry,
-      ?route:InterfaceRoute,
-      ?allowanceMm:Float,
-      ?finishingProcessErrorMm:CastingInput,
-      ?permittedFinishes:Array<InterfaceFinish>,
-      ?positionToleranceMm:Float,
-      ?relationshipIds:Array<String>):InterfaceRequirement return {
+      patch:RequirementPatch):InterfaceRequirement return {
         id: r.id,
-        geometry: geometry ?? r.geometry,
-        route: route ?? r.route,
-        allowanceMm: allowanceMm ?? r.allowanceMm,
-        finishingProcessErrorMm: finishingProcessErrorMm ?? r.finishingProcessErrorMm,
-        permittedFinishes: permittedFinishes ?? r.permittedFinishes,
-        positionToleranceMm: positionToleranceMm ?? r.positionToleranceMm,
+        geometry: patch.geometry ?? r.geometry,
+        route: patch.route ?? r.route,
+        allowanceMm: patch.allowanceMm ?? r.allowanceMm,
+        finishingProcessErrorMm: patch.finishingProcessErrorMm ?? r.finishingProcessErrorMm,
+        permittedFinishes: patch.permittedFinishes ?? r.permittedFinishes,
+        positionToleranceMm: patch.positionToleranceMm ?? r.positionToleranceMm,
         datumReference: r.datumReference,
-        relationshipIds: relationshipIds ?? r.relationshipIds
+        relationshipIds: patch.relationshipIds ?? r.relationshipIds
       };
   static function withMetrology(m:InterfaceMetrology, uncertaintyMm:CastingInput):InterfaceMetrology return {
     method: m.method,
@@ -86,19 +90,19 @@ class FoundationRequirementTests {
   public static function main():Void {
     var r = requirement();
     check(InterfaceRequirements.fixtureBudgetMm(r) == null, "undeclared finishing allocation has no invented budget");
-    r = withRequirement(r, null, null, null, CastingInput.Known(0.003));
+    r = withRequirement(r, {finishingProcessErrorMm: CastingInput.Known(0.003)});
     final firstBudget = InterfaceRequirements.fixtureBudgetMm(r);
     check(firstBudget != null && Math.abs(firstBudget - 0.007) < 1e-12, "error share subtracts from tolerance");
     final frameBefore = InterfaceRequirements.geometryFrame(r.geometry);
-    r = withRequirement(r, null, null, null, CastingInput.Known(0.004));
+    r = withRequirement(r, {finishingProcessErrorMm: CastingInput.Known(0.004)});
     check(InterfaceRequirements.geometryFrame(r.geometry).z == frameBefore.z && r.allowanceMm == 1,
       "error share changes neither source geometry nor finishing stock");
-    r = withRequirement(r, null, null, 2);
+    r = withRequirement(r, {allowanceMm: 2});
     final secondBudget = InterfaceRequirements.fixtureBudgetMm(r);
     check(secondBudget != null && Math.abs(secondBudget - 0.006) < 1e-12,
       "geometric layer never consumes error budget");
-    r = withRequirement(r, null, null, null, CastingInput.Known(0.01));
-    r = withRequirement(r, null, null, null, CastingInput.Known(-1));
+    r = withRequirement(r, {finishingProcessErrorMm: CastingInput.Known(0.01)});
+    r = withRequirement(r, {finishingProcessErrorMm: CastingInput.Known(-1)});
     rejects(() -> InterfaceRequirements.copy([r]), "Invalid finishing process error allocation");
     r = requirement();
     final record = InterfaceRequirements.records([r]);
@@ -114,26 +118,30 @@ class FoundationRequirementTests {
     check(r.permittedFinishes.length == 2 && r.relationshipIds.length == 1, "source lists are defensive copies");
     copy = switch copy.geometry {
       case Plane(frame):
-        withRequirement(copy, Plane(withFrameZ(frame, 99)));
+        withRequirement(copy, {geometry: Plane(withFrameZ(frame, 99))});
       default:
         throw "plane expected";
     };
     check(InterfaceRequirements.geometryFrame(r.geometry).z == 20, "source frame is a defensive copy");
-    r = withRequirement(r, null, null, 0);
+    r = withRequirement(r, {allowanceMm: 0});
     check(InterfaceRequirements.lacksDeclaredAllowance(InterfaceRequirements.copy([r])[0]),
       "absent layer remains an unsatisfied design input");
-    r = withRequirement(r, null, null, 1);
+    r = withRequirement(r, {allowanceMm: 1});
     check(!InterfaceRequirements.lacksDeclaredAllowance(r), "declared layer is represented numerically");
     rejects(() -> InterfaceRequirements.copy([r, r]), "Duplicate interface requirement");
-    r = withRequirement(r, null, null, null, null, []);
+    r = withRequirement(r, {permittedFinishes: []});
     rejects(() -> InterfaceRequirements.copy([r]), "requires permitted finishes");
-    r = withRequirement(r, null, null, null, null, [InterfaceFinish.Ground]);
+    r = withRequirement(r, {permittedFinishes: [InterfaceFinish.Ground]});
     rejects(() -> InterfaceRequirements.copy([r]), "conflicts with its route");
-    r = withRequirement(requirement(), null, null, null, null, null, 0);
+    r = withRequirement(requirement(), {positionToleranceMm: 0});
     rejects(() -> InterfaceRequirements.copy([r]), "allowance or tolerance");
-    r = withRequirement(requirement(), Line(F.identity()));
+    r = withRequirement(requirement(), {geometry: Line(F.identity())});
     rejects(() -> InterfaceRequirements.copy([r]), "assembly adjustment route");
-    r = withRequirement(r, null, AdjustedAtAssembly, 0, null, [PushScrews, TaperedGib, ReplicatedEdge]);
+    r = withRequirement(r, {
+      route: AdjustedAtAssembly,
+      allowanceMm: 0,
+      permittedFinishes: [PushScrews, TaperedGib, ReplicatedEdge]
+    });
     check(InterfaceRequirements.copy([r]).length == 1, "in-plane adjustment has an explicit permitted finish list");
     final badList =
       materia.casting.CastingRecordCodec.asList(materia.casting.CastingRecordCodec.parseJsonValue(encoded));
@@ -204,7 +212,7 @@ class FoundationRequirementTests {
     rejects(() -> InterfaceRelationships.validateReferences([rel], [sources[0]], []), "Unknown relationship interface");
     sources[0] = {
       member: sources[0].member,
-      requirement: withRequirement(sources[0].requirement, null, null, null, null, null, null, [])
+      requirement: withRequirement(sources[0].requirement, {relationshipIds: []})
     };
     rejects(() -> InterfaceRelationships.validateReferences([rel], sources, []), "omits participating relationship");
     sources[0] = {member: sources[0].member, requirement: requirement()};

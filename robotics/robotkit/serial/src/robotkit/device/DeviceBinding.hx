@@ -7,39 +7,70 @@ import robotkit.model.Transmission;
 import robotkit.runtime.StepTicks;
 import robotkit.runtime.VirtualActuatorOptions;
 
+/** Joint transmission mapping and step scaling for a bound stepper channel. */
+typedef BoundChannelTransmission = {
+  jointIndex:Int,
+  ratio:Float,
+  offset:Float,
+  stepsPerUnit:Float
+}
+
+/** Step-rate, tick spacing, direction setup, and skew limits for a bound channel. */
+typedef BoundChannelTiming = {
+  maxRate:Float,
+  minStepTicks:Int,
+  directionSetupTicks:Int,
+  skewBound:Float
+}
+
+/** Physical shaft feedback mapping and motor hold dynamics for a bound channel. */
+typedef BoundChannelFeedback = {
+  jointIndex:Int,
+  ratio:Float,
+  offset:Float,
+  ?holdStiffness:Float,
+  ?holdInertia:Float
+}
+
 /** One RKD6 channel as the device sees it: a stepper actuator's transmission into a joint, in steps. */
 class BoundChannel {
+  public final jointIndex:Int;
   /** Device actuator coordinate per joint unit; negative when the driver is wired reversed. */
   public final ratio:Float;
+  public final offset:Float;
+  public final stepsPerUnit:Float;
   /** Continuous actuator-rate ceiling before `minStepTicks` quantizes it to controller periods. */
   public final maxRate:Float;
   /** The least whole step-tick periods between steps, which the device enforces (`StepTicks`). */
   public final minStepTicks:Int;
+  public final directionSetupTicks:Int;
+  public final skewBound:Float;
   /** Original physical shaft mapping, before collapsing its leader coupling. */
   public final feedbackJointIndex:Int;
+  public final feedbackRatio:Float;
+  public final feedbackOffset:Float;
   /** The stiffness the actuator holds its shaft joint with and the inertia that joint turns (see `VirtualActuatorOptions`). */
   public final holdStiffness:Float;
+  public final holdInertia:Float;
 
   public function new(public final channel:Int,
       public final actuatorId:String,
-      public final jointIndex:Int,
-      ratio:Float,
-      public final offset:Float,
-      public final stepsPerUnit:Float,
-      maxRate:Float,
-      minStepTicks:Int,
-      public final directionSetupTicks:Int,
-      public final skewBound:Float,
-      feedbackJointIndex:Int,
-      public final feedbackRatio:Float,
-      public final feedbackOffset:Float,
-      holdStiffness:Float = 0.0,
-      public final holdInertia:Float = 0.0) {
-    this.ratio = ratio;
-    this.maxRate = maxRate;
-    this.minStepTicks = minStepTicks;
-    this.feedbackJointIndex = feedbackJointIndex;
-    this.holdStiffness = holdStiffness;
+      transmission:BoundChannelTransmission,
+      timing:BoundChannelTiming,
+      feedback:BoundChannelFeedback) {
+    this.jointIndex = transmission.jointIndex;
+    this.ratio = transmission.ratio;
+    this.offset = transmission.offset;
+    this.stepsPerUnit = transmission.stepsPerUnit;
+    this.maxRate = timing.maxRate;
+    this.minStepTicks = timing.minStepTicks;
+    this.directionSetupTicks = timing.directionSetupTicks;
+    this.skewBound = timing.skewBound;
+    this.feedbackJointIndex = feedback.jointIndex;
+    this.feedbackRatio = feedback.ratio;
+    this.feedbackOffset = feedback.offset;
+    this.holdStiffness = feedback.holdStiffness ?? 0.0;
+    this.holdInertia = feedback.holdInertia ?? 0.0;
   }
 }
 
@@ -155,19 +186,25 @@ class DeviceBinding {
       }
       bound.push(BoundChannel(position,
         name,
-        jointIndex,
-        ratio * channel.direction,
-        offset,
-        stepsPerUnit,
-        rate,
-        ticks,
-        channel.directionSetupTicks,
-        channel.skewBound,
-        feedbackJoint,
-        feedbackRatio,
-        feedbackOffset,
-        holdStiffness,
-        holdInertia));
+        {
+          jointIndex: jointIndex,
+          ratio: ratio * channel.direction,
+          offset: offset,
+          stepsPerUnit: stepsPerUnit
+        },
+        {
+          maxRate: rate,
+          minStepTicks: ticks,
+          directionSetupTicks: channel.directionSetupTicks,
+          skewBound: channel.skewBound
+        },
+        {
+          jointIndex: feedbackJoint,
+          ratio: feedbackRatio,
+          offset: feedbackOffset,
+          holdStiffness: holdStiffness,
+          holdInertia: holdInertia
+        }));
       final capped = find(tightened, name);
       if (capped != null) {
         if ((stepTickHz < driverRate)
@@ -276,14 +313,16 @@ class DeviceBinding {
     channel.ratio,
     channel.offset,
     channel.stepsPerUnit,
-    channel.minStepTicks,
-    channel.directionSetupTicks,
-    channel.skewBound,
-    channel.feedbackJointIndex,
-    channel.feedbackRatio,
-    channel.feedbackOffset,
-    channel.holdStiffness,
-    channel.holdInertia)];
+    {
+      minStepTicks: channel.minStepTicks,
+      directionSetupTicks: channel.directionSetupTicks,
+      skewBound: channel.skewBound,
+      feedbackJointIndex: channel.feedbackJointIndex,
+      feedbackRatio: channel.feedbackRatio,
+      feedbackOffset: channel.feedbackOffset,
+      holdStiffness: channel.holdStiffness,
+      holdInertia: channel.holdInertia
+    })];
 
   static function find(robot:RobotModel, id:String):Null<Actuator> {
     for (actuator in robot.actuators) {

@@ -165,10 +165,7 @@ class ZppComponent extends MachineComponent {
     return recipe.get(() -> ComponentType("machinekit.milling.zpp-supplier-member",
       [P.choice("role", roles(), "body")],
       v -> ZppComponent(v.token("role")),
-      true,
-      false,
-      null,
-      false).numbered(v -> {
+      true, {materialEditable: false}).numbered(v -> {
         final member = v.token("role");
         final product = if (member == "plate96") "TS96-155" else if (member == "stud96") "PS20F"
           else if (member == "stud-link96") "TS96-M10-LINK" else if (member == "stud-link") "TS52-M8-LINK"

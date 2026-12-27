@@ -37,6 +37,18 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
+private typedef ServoScrewSpec = {
+  joint:String,
+  carriage:String,
+  id:String,
+  screw:BallScrew,
+  screwPose:AssemblyFrame,
+  axis:AssemblyVector,
+  along:AssemblyVector,
+  motorName:String,
+  outlet:Int
+}
+
 /** An assumed fabricated block. Its lower face is z=0 and its section is centred. */
 class PressBlock extends MachineComponent {
 
@@ -341,14 +353,17 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
       final rod = cylinder.movingRod();
       place('rod$name', rod, AssemblyFrames.compose(pose('cylinder$name'),
         at(0, 0, cylinder.bodyLength + cylinder.stemLength)));
-      addMateOnAxis(joint, "prismatic", 'cylinder$name', "extension", 'rod$name', "mount", AssemblyVector(0, 1, 0),
-        0, {
+      addMateOnAxis(joint, "prismatic", 'cylinder$name', "extension", 'rod$name', "mount", {
+        axis: AssemblyVector(0, 1, 0),
+        value: 0,
+        limits: {
           lower: 0,
           upper: stroke,
           velocity: null,
           effort: null,
           overtravel: 1
-        });
+        }
+      });
       setJointStop(joint, ramStopResponse());
       mounted('scale$name', LinearScale(stroke + 40, 1000), "mount", "bed", 'scale$name');
       addEncoder('ram$name', joint, 'scale$name');
@@ -437,20 +452,32 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
     mounted("depthRail", LinearRail.metric("MGN12C", 300), "base", "bed", "depthRail");
     addMemberConnector("depthRail", "block-start", AssemblyFrames.axial(0, 0, 140));
     place("depthBlock", LinearRailBlock.metric("MGN12C"), AssemblyFrames.compose(pose("depthRail"), at(0, 0, 140)));
-    addMateOnAxis("depth", "prismatic", "depthRail", "block-start", "depthBlock", "rail", AssemblyVector(0, -1, 0),
-      0, {
+    addMateOnAxis("depth", "prismatic", "depthRail", "block-start", "depthBlock", "rail", {
+      axis: AssemblyVector(0, -1, 0),
+      value: 0,
+      limits: {
         lower: 0,
         upper: stroke,
         velocity: null,
         effort: null,
         overtravel: 1
-      });
+      }
+    });
     final stop = PressBlock("PRESS-DEPTH-STOP", "Mechanical depth stop", 100, 80, 40);
     stop.seat("block", AssemblyFrame(0, 40, 20, 0, 0, 1, 0));
     stop.seat("nutBracket", at(90, 0, 40));
     mounted("depthStop", stop, "block", "depthBlock", "top");
-    servoScrew("depth", "depthStop", "depth", PressBallScrew(300), at(730, 447, 940), AssemblyVector(0, 0, -1),
-      AssemblyVector(0, 0, 1), "GENERIC-LV-SERVO-50W", 1);
+    servoScrew({
+      joint: "depth",
+      carriage: "depthStop",
+      id: "depth",
+      screw: PressBallScrew(300),
+      screwPose: at(730, 447, 940),
+      axis: AssemblyVector(0, 0, -1),
+      along: AssemblyVector(0, 0, 1),
+      motorName: "GENERIC-LV-SERVO-50W",
+      outlet: 1
+    });
     group("X backgauge");
     final carriage = PressGaugeCarriage();
     final gaugeRail = LinearRail.metric("MGN12C", 650);
@@ -463,20 +490,31 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
       throw "Backgauge block must stay on its physical rail through full X travel";
     addMemberConnector("gaugeRailLeft", "block-start", AssemblyFrames.axial(0, 0, 80));
     place("gaugeBlockLeft", block, AssemblyFrames.compose(pose("gaugeRailLeft"), at(0, 0, 80)));
-    addMateOnAxis("X", "prismatic", "gaugeRailLeft", "block-start", "gaugeBlockLeft", "rail",
-      AssemblyVector(0, 1, 0), 0, {
+    addMateOnAxis("X", "prismatic", "gaugeRailLeft", "block-start", "gaugeBlockLeft", "rail", {
+      axis: AssemblyVector(0, 1, 0),
+      value: 0,
+      limits: {
         lower: 0,
         upper: gaugeTravel,
         velocity: null,
         effort: null,
         overtravel: 1
-      });
+      }
+    });
     mounted("gaugeX", carriage, "blockLeft", "gaugeBlockLeft", "top");
     mounted("gaugeBlockRight", LinearRailBlock.metric("MGN12C"), "top", "gaugeX", "blockRight");
     final alongY = machinekit.assembly.AxisBuilder.orient(0, 180, 635, [0.0, 0.0, 1.0], [0.0, 1.0, 0.0]);
-    servoScrew("X", "gaugeX", "gaugeX", PressBallScrew(650), alongY, AssemblyVector(0, 1, 0),
-      AssemblyVector(0, 1, 0),
-      "GENERIC-LV-SERVO-200W", 2);
+    servoScrew({
+      joint: "X",
+      carriage: "gaugeX",
+      id: "gaugeX",
+      screw: PressBallScrew(650),
+      screwPose: alongY,
+      axis: AssemblyVector(0, 1, 0),
+      along: AssemblyVector(0, 1, 0),
+      motorName: "GENERIC-LV-SERVO-200W",
+      outlet: 2
+    });
     group(withR ? "R backgauge" : "X backgauge");
     final gaugeParent = withR ? "gaugeR" : "gaugeFixed";
     final lift = PressGaugeLift(fingerHalfSpacing);
@@ -489,15 +527,17 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
     if (withR) {
       place("gaugeRBlockLeft", liftBlock,
         AssemblyFrames.compose(pose("gaugeRRailLeft"), at(0, 0, gaugeBaseHeight - 750)));
-      addMateOnAxis("R", "prismatic", "gaugeRRailLeft", "lift-start", "gaugeRBlockLeft", "rail",
-        AssemblyVector(0, 1, 0), 0,
-        {
+      addMateOnAxis("R", "prismatic", "gaugeRRailLeft", "lift-start", "gaugeRBlockLeft", "rail", {
+        axis: AssemblyVector(0, 1, 0),
+        value: 0,
+        limits: {
           lower: -gaugeDownTravel,
           upper: gaugeRTravel,
           velocity: null,
           effort: null,
           overtravel: 1
-        });
+        }
+      });
     } else {
       place("gaugeRBlockLeft", liftBlock,
         AssemblyFrames.compose(pose("gaugeRRailLeft"), at(0, 0, gaugeBaseHeight - 750)));
@@ -506,22 +546,33 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
     mounted(gaugeParent, lift, "blockLeft", "gaugeRBlockLeft", "top");
     mounted("gaugeRBlockRight", LinearRailBlock.metric("MGN12C"), "top", gaugeParent, "blockRight");
     if (withR) {
-      servoScrew("R", gaugeParent, "gaugeR", PressBallScrew(400), at(450, 270, 650),
-        AssemblyVector(0, 0, 1),
-        AssemblyVector(0, 0, 1), "GENERIC-LV-SERVO-100W", 3);
+      servoScrew({
+        joint: "R",
+        carriage: gaugeParent,
+        id: "gaugeR",
+        screw: PressBallScrew(400),
+        screwPose: at(450, 270, 650),
+        axis: AssemblyVector(0, 0, 1),
+        along: AssemblyVector(0, 0, 1),
+        motorName: "GENERIC-LV-SERVO-100W",
+        outlet: 3
+      });
     }
     for (side in [-1, 1]) {
       final id = side < 0 ? "fingerLeft" : "fingerRight";
       place(id, GaugeFinger(), at(side * fingerHalfSpacing, 0, gaugeBaseHeight));
       final joint = '$id-hinge';
-      addMateOnAxis(joint, "revolute", gaugeParent, side < 0 ? "fingerLeft" : "fingerRight", id, "mount",
-        AssemblyVector(-1, 0, 0), 0, {
+      addMateOnAxis(joint, "revolute", gaugeParent, side < 0 ? "fingerLeft" : "fingerRight", id, "mount", {
+        axis: AssemblyVector(-1, 0, 0),
+        value: 0,
+        limits: {
           lower: -GaugeFinger.DROP_ANGLE,
           upper: 0,
           velocity: null,
           effort: null,
           overtravel: GaugeFinger.OVERTRAVEL
-        });
+        }
+      });
       setPassive(joint);
       setJointStop(joint, GaugeFinger.stopResponse());
       addSwitch('$id-contact', joint, GaugeFinger.contactWindow(), GaugeFinger.SWITCH_HYSTERESIS);
@@ -563,26 +614,28 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
     }
   }
 
-  function servoScrew(joint:String, carriage:String, id:String, screw:BallScrew, screwPose:AssemblyFrame,
-      axis:AssemblyVector, along:AssemblyVector, motorName:String, outlet:Int):Void {
+  function servoScrew(spec:ServoScrewSpec):Void {
+    final joint = spec.joint;
+    final id = spec.id;
+    final screw = spec.screw;
     group(switch joint {
       case "depth": "Depth stop/Drive";
       case "X": "X backgauge/Drive";
       case "R": "R backgauge/Drive";
       default: joint + "/Drive";
     });
-    final motor = ServoMotor.model(motorName);
+    final motor = ServoMotor.model(spec.motorName);
     final supportParent = joint == "R" ? "gaugeX" : "bed";
     mounted('$id-motorPlate', PressMotorPlate(), "base", supportParent,
       if (joint == "X") "gaugeMotorPlate" else if (joint == "R") "liftMotorPlate" else "depthMotorPlate");
     mounted('$id-motor', motor, "mountFace", '$id-motorPlate', "motor");
-    place('$id-screw', screw, screwPose);
+    place('$id-screw', screw, spec.screwPose);
     addMateOnAxis('$id-turn', "continuous", '$id-motor', "shaftAxis", '$id-screw', "input",
-      AssemblyVector(0, 1, 0));
+      {axis: AssemblyVector(0, 1, 0)});
 
     final nut = BallNut();
     mounted('$id-nutBracket', PressNutBracket(nut, if (joint == "X") 100 else if (joint == "R") 200 else 140,
-      joint == "X" ? 100 : 60), "mount", carriage, "nutBracket");
+      joint == "X" ? 100 : 60), "mount", spec.carriage, "nutBracket");
     mounted('$id-nut', nut, "mountFace", '$id-nutBracket', "nut");
 
     final near = ScrewSupportUnit.bk12();
@@ -594,13 +647,13 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
     mounted('$id-supportFar', far, "mount", supportParent,
       if (joint == "X") "gaugeFarSupport" else if (joint == "R") "liftFarSupport" else "depthFarSupport");
 
-    final sense = machinekit.assembly.Sense.SenseTools.fromAlignment(axis.x * along.x + axis.y * along.y
-      + axis.z * along.z);
+    final sense = machinekit.assembly.Sense.SenseTools.fromAlignment(spec.axis.x * spec.along.x
+      + spec.axis.y * spec.along.y + spec.axis.z * spec.along.z);
     addTransmission('$id-lead', joint, '$id-turn', Transmission.LeadScrew('$id-screw', '$id-nut'), sense);
     supportScrew('$id-lead', near.support, far.support, farPosition - nearPosition);
     mounted('$id-driver', MotorDriver("GENERIC-LV-SERVO-AMP", machinekit.power.PhaseRmsCurrent(32)), "mount",
-      "cabinet", 'driver$outlet');
-    connectPorts('$id-power', "power", 'power$outlet', '$id-driver', "power");
+      "cabinet", 'driver${spec.outlet}');
+    connectPorts('$id-power', "power", 'power${spec.outlet}', '$id-driver', "power");
     addMotor('$id-drive', '$id-turn', '$id-motor', '$id-driver');
   }
 

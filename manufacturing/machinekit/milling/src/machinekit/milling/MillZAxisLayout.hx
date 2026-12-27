@@ -9,6 +9,9 @@ import machinekit.motion.LinearRailBlock;
 import machinekit.motion.ShaftCoupling;
 
 typedef MillZAxisOptions = {
+  ?profile:String;
+  ?guideBlock:LinearRailBlock;
+  ?crossDriveZ:Float;
   ?blockSpan:Float;
   ?carriageWidth:Float;
   ?carriageHeight:Float;
@@ -33,6 +36,8 @@ typedef MillZAxisOptions = {
  * The drive's supplier interfaces are pinned; adapter dimensions and loads remain design assumptions.
  */
 class MillZAxisLayout {
+  public final profile:String;
+  public final crossDriveZ:Null<Float>;
   public final block:LinearRailBlock;
   public final drive:MillZDrive;
   public final spindle:MillSpindlePackage;
@@ -82,11 +87,11 @@ class MillZAxisLayout {
       public final headHeight:Float,
       public final spindleY:Float,
       public final lower:Float = -250,
-      public final profile:String = "HGH15CA",
-      guideBlock:Null<LinearRailBlock> = null,
-      public final crossDriveZ:Null<Float> = null,
       ?options:MillZAxisOptions) {
     if (options == null) options = {};
+    profile = options.profile ?? "HGH15CA";
+    final guideBlock = options.guideBlock;
+    crossDriveZ = options.crossDriveZ;
     if (frame == null) throw "Z axis needs frame datums";
     for (v in [headBottom, headHeight, spindleY, lower]) {
       if (!Math.isFinite(v)) throw "Z datums must be finite";

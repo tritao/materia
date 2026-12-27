@@ -36,7 +36,8 @@ class DocumentHxonTests {
     final outline = doc.add(SketchFeature("rounded-rectangle", 120.0, 80.0, Plane.XY(), 8.0));
     final extrude = doc.add(ExtrudeFeature.along(outline, 12.0, Vector.Z()));
     final topFace = SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1);
-    final boreTool = doc.add(HoleFeature.plain(extrude, topFace, Vector.X(), "through-all", 0.0, 0.0, 24.0));
+    final boreTool = doc.add(HoleFeature.plain(extrude,
+      {selection: topFace, xDirection: Vector.X(), x: 0.0, y: 0.0}, "through-all", 24.0));
     final bored = doc.add(BooleanFeature(extrude, boreTool, BooleanOperation.Cut));
     final topCircles = SelectionRecipe("edge", "circle", null, "max", Vector.Z(), 5);
     final chamfered = doc.add(ChamferFeature(bored, 1.5, null, null, topCircles));

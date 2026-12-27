@@ -56,14 +56,15 @@ class PanelNativeTests {
       PanelJoints.rebate("rebate", stock),
       PanelJoints.pinBolt("pins", stock),
       PanelJoints.pinBolt("diagonal",
-        stock,
-        8,
-        0.2,
-        2,
-        7,
-        6,
-        6,
-        {width: 220, height: 160, primary: {x: 40, y: 40}, secondary: {x: 140, y: 80}, bolt: {x: 90, y: 110}})
+        stock, {
+          pinDiameter: 8,
+          clearance: 0.2,
+          secondaryTravel: 2,
+          boltHole: 7,
+          router: 6,
+          ligament: 6,
+          layout: {width: 220, height: 160, primary: {x: 40, y: 40}, secondary: {x: 140, y: 80}, bolt: {x: 90, y: 110}}
+        })
     ];
     for (pair in pairs) {
       println("Checking exact panel pair: " + pair.joint.id);
@@ -153,10 +154,11 @@ class PanelNativeTests {
       Pocket,
       PanelContours.relievedRectangle(50, 50, 40, 40, 3),
       8,
-      6,
-      MachiningSide.PositiveZ,
-      false,
-      6);
+      6, {
+        side: MachiningSide.PositiveZ,
+        through: false,
+        relief: 6
+      });
     final baseFixing = PanelJoints.operation("fixing", Drill, PanelContours.circle(50, 50, 3.5),
       stock.measuredThickness,
       7);
@@ -298,9 +300,10 @@ class PanelNativeTests {
       Pocket,
       PanelContours.circle(30, 30, 10),
       4,
-      6,
-      MachiningSide.PositiveZ,
-      false));
+      6, {
+        side: MachiningSide.PositiveZ,
+        through: false
+      }));
     final shape = ToolingPanel.fromPlan(pocket).geometry();
     near(shape.volume(), 100 * 100 * 17.8 - Math.PI * 100 * 4, "explicit blind pocket depth");
     shape.close();

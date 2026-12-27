@@ -57,10 +57,11 @@ class MissionOverlayView {
         false;
     };
 
+    final view = {camera: camera, width: width, height: height};
     final wall = PathBuilder();
     var index = 0;
     while (index < edge.length) {
-      segment(wall, camera, width, height, edge[index], edge[index + 1], edge[index + 2], edge[index + 3]);
+      segment(wall, view, edge[index], edge[index + 1], edge[index + 2], edge[index + 3]);
       index += 4;
     }
     stroke(canvas, wall, Color.rgba(0.95, 0.35, 0.3, 0.55), 1.0);
@@ -72,9 +73,7 @@ class MissionOverlayView {
     final route = PathBuilder();
     for (point in 1...drawn.route.length) {
       segment(route,
-        camera,
-        width,
-        height,
+        view,
         drawn.route[point - 1].x,
         drawn.route[point - 1].y,
         drawn.route[point].x,
@@ -86,14 +85,12 @@ class MissionOverlayView {
     final corners = drawn.outline;
     for (corner in 0...corners.length) {
       final next = corners[(corner + 1) % corners.length];
-      segment(ghost, camera, width, height, corners[corner].x, corners[corner].y, next.x, next.y);
+      segment(ghost, view, corners[corner].x, corners[corner].y, next.x, next.y);
     }
     final at = drawn.odometry;
     if (at != null) {
       segment(ghost,
-        camera,
-        width,
-        height,
+        view,
         at.x,
         at.y,
         at.x + 0.3 * Math.cos(at.yaw),
@@ -104,13 +101,14 @@ class MissionOverlayView {
 
   /** An obstacle's outline: two sides along its segment and a half circle round each end. */
   function capsule(path:PathBuilder, camera:PerspectiveCamera, width:Float, height:Float, obstacle:Obstacle):Void {
+    final view = {camera: camera, width: width, height: height};
     final ends = obstacle.ends();
     final r = obstacle.radiusMeters;
     final yaw = obstacle.detection.pose.yaw;
     final nx = -Math.sin(yaw) * r;
     final ny = Math.cos(yaw) * r;
-    segment(path, camera, width, height, ends[0].x + nx, ends[0].y + ny, ends[1].x + nx, ends[1].y + ny);
-    segment(path, camera, width, height, ends[0].x - nx, ends[0].y - ny, ends[1].x - nx, ends[1].y - ny);
+    segment(path, view, ends[0].x + nx, ends[0].y + ny, ends[1].x + nx, ends[1].y + ny);
+    segment(path, view, ends[0].x - nx, ends[0].y - ny, ends[1].x - nx, ends[1].y - ny);
     for (end in 0...2) {
       // The cap runs from one side, round the outer end, to the other.
       final centre = ends[end];
@@ -119,9 +117,7 @@ class MissionOverlayView {
         final from = start + Math.PI * step / CIRCLE_SEGMENTS;
         final to = start + Math.PI * (step + 1) / CIRCLE_SEGMENTS;
         segment(path,
-          camera,
-          width,
-          height,
+          view,
           centre.x + r * Math.cos(from),
           centre.y + r * Math.sin(from),
           centre.x + r * Math.cos(to),
@@ -137,15 +133,13 @@ class MissionOverlayView {
   }
 
   function segment(path:PathBuilder,
-      camera:PerspectiveCamera,
-      width:Float,
-      height:Float,
+      view:{camera:PerspectiveCamera, width:Float, height:Float},
       x0:Float,
       y0:Float,
       x1:Float,
       y1:Float):Void {
-    final from = camera.project(x0, y0, LIFT, width, height);
-    final to = camera.project(x1, y1, LIFT, width, height);
+    final from = view.camera.project(x0, y0, LIFT, view.width, view.height);
+    final to = view.camera.project(x1, y1, LIFT, view.width, view.height);
     if (from != null && to != null) {
       path.moveTo(from.x, from.y).lineTo(to.x, to.y);
       appended++;

@@ -4,9 +4,35 @@ import robotkit.core.ImmutableFloatArray;
 
 import RobotKitRuntime;
 import std.Int64;
+/** Initial joint position, velocity, and acceleration at the start of an execution plan. */
+typedef PlanStartState = {
+  position:Array<Float>,
+  velocity:Array<Float>,
+  acceleration:Array<Float>
+}
+
+/** Optional replacement boundary, tolerances, events, flags, and payload options for ExecutionPlanSubmission. */
+typedef ExecutionPlanOptions = {
+  ?replaceAfterPlanId:Int64,
+  ?replaceAfterTimeNs:Int64,
+  ?positionTolerances:Array<Float>,
+  ?velocityTolerances:Array<Float>,
+  ?accelerationTolerances:Array<Float>,
+  ?endsAtRest:Bool,
+  ?events:Array<ProcessTimedEvent>,
+  ?jerkUnchecked:Bool,
+  ?arrays:SegmentArrays,
+  ?controlAcceleration:Array<Float>,
+  ?purpose:ExecutionPlanPurpose,
+  ?pathClock:PathClockPolicy
+}
+
 /** Immutable plan metadata and bounded polynomial payload for a runtime session. */
 class ExecutionPlanSubmission {
   public final requiredCapabilities:Int;
+  public final endsAtRest:Bool;
+  public final jerkUnchecked:Bool;
+  public final purpose:ExecutionPlanPurpose;
   public final startPosition:ImmutableFloatArray;
   public final startVelocity:ImmutableFloatArray;
   public final startAcceleration:ImmutableFloatArray;
@@ -39,22 +65,27 @@ class ExecutionPlanSubmission {
       public final modelRevision:Int64,
       public final calibrationRevision:Int64,
       requiredCapabilities:Int,
-      startPosition:Array<Float>,
-      startVelocity:Array<Float>,
-      startAcceleration:Array<Float>,
+      start:PlanStartState,
       segments:Null<Array<TrajectorySegment>>,
-      ?replaceAfterPlanId:Int64,
-      ?replaceAfterTimeNs:Int64,
-      ?positionTolerances:Array<Float>,
-      ?velocityTolerances:Array<Float>,
-      ?accelerationTolerances:Array<Float>,
-      public final endsAtRest:Bool = true,
-      ?events:Array<ProcessTimedEvent>,
-      public final jerkUnchecked:Bool = false,
-      ?arrays:SegmentArrays,
-      ?controlAcceleration:Array<Float>,
-      public final purpose:ExecutionPlanPurpose = Program,
-      ?pathClock:PathClockPolicy) {
+      ?options:ExecutionPlanOptions) {
+    final startPosition = start.position;
+    final startVelocity = start.velocity;
+    final startAcceleration = start.acceleration;
+    final replaceAfterPlanId = options?.replaceAfterPlanId;
+    final replaceAfterTimeNs = options?.replaceAfterTimeNs;
+    final positionTolerances = options?.positionTolerances;
+    final velocityTolerances = options?.velocityTolerances;
+    final accelerationTolerances = options?.accelerationTolerances;
+    final endsAtRest = options?.endsAtRest ?? true;
+    final events = options?.events;
+    final jerkUnchecked = options?.jerkUnchecked ?? false;
+    final arrays = options?.arrays;
+    final controlAcceleration = options?.controlAcceleration;
+    final purpose = options?.purpose ?? ExecutionPlanPurpose.Program;
+    final pathClock = options?.pathClock;
+    this.endsAtRest = endsAtRest;
+    this.jerkUnchecked = jerkUnchecked;
+    this.purpose = purpose;
     final payloadJoints = if (arrays != null) arrays.robotJointCount() else if (segments == null
       || segments.length == 0 || segments[0] == null) -1 else segments[0].jointCount;
     if (planId == null || Int64.compare(planId,
@@ -166,37 +197,28 @@ class ExecutionPlanSubmission {
       modelRevision:Int64,
       calibrationRevision:Int64,
       requiredCapabilities:Int,
-      startPosition:Array<Float>,
-      startVelocity:Array<Float>,
-      startAcceleration:Array<Float>,
+      start:PlanStartState,
       arrays:SegmentArrays,
-      positionTolerances:Array<Float>,
-      velocityTolerances:Array<Float>,
-      accelerationTolerances:Array<Float>,
-      endsAtRest:Bool,
-      events:Array<ProcessTimedEvent>,
-      jerkUnchecked:Bool,
-      purpose:ExecutionPlanPurpose = Program,
-      ?pathClock:PathClockPolicy):ExecutionPlanSubmission return ExecutionPlanSubmission(planId,
+      ?options:ExecutionPlanOptions):ExecutionPlanSubmission return ExecutionPlanSubmission(planId,
     modelRevision,
     calibrationRevision,
     requiredCapabilities,
-    startPosition,
-    startVelocity,
-    startAcceleration,
+    start,
     null,
-    null,
-    null,
-    positionTolerances,
-    velocityTolerances,
-    accelerationTolerances,
-    endsAtRest,
-    events,
-    jerkUnchecked,
-    arrays,
-    null,
-    purpose,
-    pathClock);
+    {
+      replaceAfterPlanId: options?.replaceAfterPlanId,
+      replaceAfterTimeNs: options?.replaceAfterTimeNs,
+      positionTolerances: options?.positionTolerances,
+      velocityTolerances: options?.velocityTolerances,
+      accelerationTolerances: options?.accelerationTolerances,
+      endsAtRest: options?.endsAtRest,
+      events: options?.events,
+      jerkUnchecked: options?.jerkUnchecked,
+      arrays: arrays,
+      controlAcceleration: options?.controlAcceleration,
+      purpose: options?.purpose,
+      pathClock: options?.pathClock
+    });
 
   /** Omit unset control limits from portable plans and existing recordings. */
   public function statedControlAcceleration():Null<Array<Float>> {
@@ -211,20 +233,24 @@ class ExecutionPlanSubmission {
     modelRevision,
     calibrationRevision,
     requiredCapabilities,
-    startPosition.toArray(),
-    startVelocity.toArray(),
-    startAcceleration.toArray(),
+    {
+      position: startPosition.toArray(),
+      velocity: startVelocity.toArray(),
+      acceleration: startAcceleration.toArray()
+    },
     arrays == null ? segments : null,
-    replaceAfterPlanId,
-    replaceAfterTimeNs,
-    positionTolerances.toArray(),
-    velocityTolerances.toArray(),
-    accelerationTolerances.toArray(),
-    endsAtRest,
-    events,
-    jerkUnchecked,
-    arrays,
-    controlAcceleration.toArray(),
-    purpose,
-    pathClock);
+    {
+      replaceAfterPlanId: replaceAfterPlanId,
+      replaceAfterTimeNs: replaceAfterTimeNs,
+      positionTolerances: positionTolerances.toArray(),
+      velocityTolerances: velocityTolerances.toArray(),
+      accelerationTolerances: accelerationTolerances.toArray(),
+      endsAtRest: endsAtRest,
+      events: events,
+      jerkUnchecked: jerkUnchecked,
+      arrays: arrays,
+      controlAcceleration: controlAcceleration.toArray(),
+      purpose: purpose,
+      pathClock: pathClock
+    });
 }

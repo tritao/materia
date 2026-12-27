@@ -5,6 +5,35 @@ import std.document.Field;
 import std.expression.Value;
 import std.json.Json;
 
+typedef AssocDimSpec = {
+  final viewId:String;
+  final x1ModelMm:Float;
+  final y1ModelMm:Float;
+  final x2ModelMm:Float;
+  final y2ModelMm:Float;
+  final ?offsetMm:Float;
+}
+
+typedef DetailCalloutSpec = {
+  final parentViewId:String;
+  final cxModelMm:Float;
+  final cyModelMm:Float;
+  final ?radiusModelMm:Float;
+  final ?magnification:Float;
+  final ?label:String;
+}
+
+typedef SectionCutSpec = {
+  final viewId:String;
+  final x1ModelMm:Float;
+  final y1ModelMm:Float;
+  final x2ModelMm:Float;
+  final y2ModelMm:Float;
+  final ?lookX:Float;
+  final ?lookY:Float;
+  final ?label:String;
+}
+
 /** Each operation returns one validated snapshot. IDs are independent of sheet numbers. */
 class SheetEdit {
   static function quote(s:String):String return Json.print(Text(s));
@@ -246,34 +275,37 @@ class SheetEdit {
     return Sheets.move(inserted, key, position.x, position.y);
   }
 
-  /** Add a model-space associative linear dimension anchored to `viewId` on `sheetId`. */
-  public static function addAssocDim(plan:Plan, sheetId:String, viewId:String, x1ModelMm:Float, y1ModelMm:Float,
-      x2ModelMm:Float, y2ModelMm:Float, offsetMm:Float = 8.0):Result<Plan, String> {
+  /** Add a model-space associative linear dimension anchored to `spec.viewId` on `sheetId`. */
+  public static function addAssocDim(plan:Plan, sheetId:String, spec:AssocDimSpec):Result<Plan, String> {
     final sheet = plan.binding.document.byId(sheetId);
     if (sheet == null || sheet.kind != "sheet") return Err("Missing sheet");
-    if (!x1ModelMm.isFinite() || !y1ModelMm.isFinite() || !x2ModelMm.isFinite() || !y2ModelMm.isFinite()
-      || !offsetMm.isFinite()) {
+    final offsetMm = spec.offsetMm ?? 8.0;
+    if (!spec.x1ModelMm.isFinite() || !spec.y1ModelMm.isFinite() || !spec.x2ModelMm.isFinite()
+      || !spec.y2ModelMm.isFinite() || !offsetMm.isFinite()) {
       return Err("Dimension coordinates must be finite");
     }
     final key = Authoring.allocator(plan)();
-    final text = 'assoc_dim ${quote(viewId.trim())} #$key { '
-      + 'x1 = ${fmt(x1ModelMm)}mm y1 = ${fmt(y1ModelMm)}mm '
-      + 'x2 = ${fmt(x2ModelMm)}mm y2 = ${fmt(y2ModelMm)}mm offset = ${fmt(offsetMm)}mm }';
+    final text = 'assoc_dim ${quote(spec.viewId.trim())} #$key { '
+      + 'x1 = ${fmt(spec.x1ModelMm)}mm y1 = ${fmt(spec.y1ModelMm)}mm '
+      + 'x2 = ${fmt(spec.x2ModelMm)}mm y2 = ${fmt(spec.y2ModelMm)}mm offset = ${fmt(offsetMm)}mm }';
     return plan.resolveBinding(try plan.binding.restructure([Insert(sheet, text)]));
   }
 
-  /** Add a magnified circular detail callout cropped from `parentViewId` on `sheetId`. */
-  public static function addDetailCallout(plan:Plan, sheetId:String, parentViewId:String, cxModelMm:Float,
-      cyModelMm:Float, radiusModelMm:Float = 1200.0, magnification:Float = 2.5, ?label:String):Result<Plan, String> {
+  /** Add a magnified circular detail callout cropped from `spec.parentViewId` on `sheetId`. */
+  public static function addDetailCallout(plan:Plan, sheetId:String, spec:DetailCalloutSpec):Result<Plan, String> {
     final sheet = plan.binding.document.byId(sheetId);
     final def = plan.binding.value.sheet.find(s -> s.header.id == sheetId);
     if (sheet == null || sheet.kind != "sheet" || def == null) return Err("Missing sheet");
-    if (!cxModelMm.isFinite() || !cyModelMm.isFinite() || !radiusModelMm.isFinite() || !magnification.isFinite())
+    final radiusModelMm = spec.radiusModelMm ?? 1200.0;
+    final magnification = spec.magnification ?? 2.5;
+    if (!spec.cxModelMm.isFinite() || !spec.cyModelMm.isFinite() || !radiusModelMm.isFinite()
+      || !magnification.isFinite()) {
       return Err("Detail parameters must be finite");
-    final chosen = nextCalloutLetter([for (d in def.detail) d.header.labels[0]], label);
+    }
+    final chosen = nextCalloutLetter([for (d in def.detail) d.header.labels[0]], spec.label);
     final key = Authoring.allocator(plan)();
     final text = 'detail ${quote(chosen)} #$key { '
-      + 'parent = ${quote(parentViewId.trim())} cx = ${fmt(cxModelMm)}mm cy = ${fmt(cyModelMm)}mm '
+      + 'parent = ${quote(spec.parentViewId.trim())} cx = ${fmt(spec.cxModelMm)}mm cy = ${fmt(spec.cyModelMm)}mm '
       + 'r = ${fmt(radiusModelMm)}mm mag = ${fmt(magnification)} }';
     final inserted = try plan.resolveBinding(try plan.binding.restructure([Insert(sheet, text)]));
     final page = try Sheets.compose(inserted, sheetId);
@@ -282,21 +314,22 @@ class SheetEdit {
     return Ok(inserted);
   }
 
-  /** Add an ISO 128-40 cutting-plane callout on `viewId` inside `sheetId`. */
-  public static function addSectionCut(plan:Plan, sheetId:String, viewId:String, x1ModelMm:Float, y1ModelMm:Float,
-      x2ModelMm:Float, y2ModelMm:Float, lookX:Float = 0.0, lookY:Float = 1.0, ?label:String):Result<Plan, String> {
+  /** Add an ISO 128-40 cutting-plane callout on `spec.viewId` inside `sheetId`. */
+  public static function addSectionCut(plan:Plan, sheetId:String, spec:SectionCutSpec):Result<Plan, String> {
     final sheet = plan.binding.document.byId(sheetId);
     final def = plan.binding.value.sheet.find(s -> s.header.id == sheetId);
     if (sheet == null || sheet.kind != "sheet" || def == null) return Err("Missing sheet");
-    if (!x1ModelMm.isFinite() || !y1ModelMm.isFinite() || !x2ModelMm.isFinite() || !y2ModelMm.isFinite()
-      || !lookX.isFinite() || !lookY.isFinite()) {
+    final lookX = spec.lookX ?? 0.0;
+    final lookY = spec.lookY ?? 1.0;
+    if (!spec.x1ModelMm.isFinite() || !spec.y1ModelMm.isFinite() || !spec.x2ModelMm.isFinite()
+      || !spec.y2ModelMm.isFinite() || !lookX.isFinite() || !lookY.isFinite()) {
       return Err("Section cut coordinates must be finite");
     }
-    final chosen = nextCalloutLetter([for (c in def.sectionCut) c.header.labels[0]], label);
+    final chosen = nextCalloutLetter([for (c in def.sectionCut) c.header.labels[0]], spec.label);
     final key = Authoring.allocator(plan)();
     final text = 'section_cut ${quote(chosen)} #$key { '
-      + 'view = ${quote(viewId.trim())} x1 = ${fmt(x1ModelMm)}mm y1 = ${fmt(y1ModelMm)}mm '
-      + 'x2 = ${fmt(x2ModelMm)}mm y2 = ${fmt(y2ModelMm)}mm lookX = ${fmt(lookX)} lookY = ${fmt(lookY)} }';
+      + 'view = ${quote(spec.viewId.trim())} x1 = ${fmt(spec.x1ModelMm)}mm y1 = ${fmt(spec.y1ModelMm)}mm '
+      + 'x2 = ${fmt(spec.x2ModelMm)}mm y2 = ${fmt(spec.y2ModelMm)}mm lookX = ${fmt(lookX)} lookY = ${fmt(lookY)} }';
     return plan.resolveBinding(try plan.binding.restructure([Insert(sheet, text)]));
   }
 

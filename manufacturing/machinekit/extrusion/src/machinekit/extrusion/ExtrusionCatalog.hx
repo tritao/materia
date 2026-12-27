@@ -33,34 +33,55 @@ class ExtrusionCatalog {
   public static function seriesIds():Array<String> return ["I5", "I6", "I8", "B6", "B8", "B10"];
 
   public static function series(id:String):ExtrusionSeries return switch id {
-    case "I5": row(id, 20, 5, 11.5, 6.35, 1.8, 4.3, ["M3", "M4", "M5"], "M4");
-    case "I6": row(id, 30, 6.2, 16.3, 9.75, 3, 5, ["M3", "M4", "M5", "M6"], "M5");
-    case "I8": row(id, 40, 8, 20, 12.25, 4.5, 6.8, ["M4", "M5", "M6", "M8"], "M8");
-    case "B6": row(id, 20, 6, 11, 5.5, 1.8, 4.2, ["M3", "M4", "M5"], "M5");
-    case "B8": row(id, 30, 8, 16.5, 9, 2.2, 6.8, ["M4", "M5", "M6", "M8"], "M6");
-    case "B10": row(id, 45, 10, 20.5, 14, 4.5, 10.2, ["M5", "M6", "M8"], "M8");
+    case "I5": {
+      id: id, grid: 20, opening: 5, undercut: 11.5, depth: 6.35, lip: 1.8, bore: 4.3, threads: [
+        "M3",
+        "M4",
+        "M5"
+      ],
+      bracketThread: "M4"
+    };
+    case "I6": {
+      id: id, grid: 30, opening: 6.2, undercut: 16.3, depth: 9.75, lip: 3, bore: 5, threads: [
+        "M3",
+        "M4",
+        "M5",
+        "M6"
+      ],
+      bracketThread: "M5"
+    };
+    case "I8": {
+      id: id, grid: 40, opening: 8, undercut: 20, depth: 12.25, lip: 4.5, bore: 6.8, threads: [
+        "M4",
+        "M5",
+        "M6",
+        "M8"
+      ],
+      bracketThread: "M8"
+    };
+    case "B6": {
+      id: id, grid: 20, opening: 6, undercut: 11, depth: 5.5, lip: 1.8, bore: 4.2, threads: ["M3", "M4", "M5"],
+      bracketThread: "M5"
+    };
+    case "B8": {
+      id: id, grid: 30, opening: 8, undercut: 16.5, depth: 9, lip: 2.2, bore: 6.8, threads: [
+        "M4",
+        "M5",
+        "M6",
+        "M8"
+      ],
+      bracketThread: "M6"
+    };
+    case "B10": {
+      id: id, grid: 45, opening: 10, undercut: 20.5, depth: 14, lip: 4.5, bore: 10.2, threads: [
+        "M5",
+        "M6",
+        "M8"
+      ],
+      bracketThread: "M8"
+    };
     default: throw 'Unknown extrusion series "$id"';
   };
-
-  static function row(id:String,
-      grid:Float,
-      opening:Float,
-      undercut:Float,
-      depth:Float,
-      lip:Float,
-      bore:Float,
-      threads:Array<String>,
-      bracketThread:String):ExtrusionSeries return {
-        id: id,
-        grid: grid,
-        opening: opening,
-        undercut: undercut,
-        depth: depth,
-        lip: lip,
-        bore: bore,
-        threads: threads,
-        bracketThread: bracketThread
-      };
 
   public static function catalog():Catalog<ExtrusionProfileSpec> {
     return profiles.get(() -> {

@@ -51,7 +51,7 @@ import std.reactive.Effect;
     final plain = Part.cylinderSpan(2.5, -30, 0);
     final threaded = Part(Threads.attach(plain.shape,
       "cyl.side",
-      ThreadSpec("M6", 6, 1, starts, hand, true),
+      ThreadSpec("M6", 6, 1, {starts: starts, hand: hand, internal: true}),
       AxisMaximum,
       length));
     plain.close();
@@ -174,7 +174,7 @@ import std.reactive.Effect;
     }
     check(minimum == 245 && maximum == 255, "roots are slightly darker than the part colour");
     check(!sameBytes(CosmeticThreadTexture.pixels(ThreadSpec("TR6x1",
-      6, 1, 1, RightHand, false, null, Trapezoidal).data(), true),
+      6, 1, {profile: Trapezoidal}).data(), true),
       normal),
       "trapezoidal flanks differ from metric flanks");
   }
@@ -247,7 +247,7 @@ import std.reactive.Effect;
       scene.prepareFrame();
       check(scene.presentation.threads.nodesFor("ball").length == 1, "ball race creates runtime visual child");
     }
-    final spec = ThreadSpec("BALL16x5", 16, 5, 1, RightHand, false, null, Ball).data();
+    final spec = ThreadSpec("BALL16x5", 16, 5, {profile: Ball}).data();
     final normal = CosmeticThreadTexture.pixels(spec, true);
     check(!sameBytes(normal, CosmeticThreadTexture.pixels(ThreadSpec("M16x5", 16, 5).data(), true)),
       "rounded groove differs from metric flanks");

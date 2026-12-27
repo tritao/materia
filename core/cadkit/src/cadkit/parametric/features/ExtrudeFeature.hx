@@ -15,6 +15,15 @@ import cadkit.parametric.ParameterKind;
 import cadkit.parametric.ParametricError;
 import std.collections.ReadonlyArray;
 
+/** Optional extrusion distance, direction/symmetry flags, wall draft angle (radians), and through-all target. */
+typedef ExtrudeOptions = {
+  ?amount:Float,
+  ?reversed:Bool,
+  ?symmetric:Bool,
+  ?draftAngle:Float,
+  ?throughAllTarget:Feature
+}
+
 /** Sweeps a face or wire feature by a translation vector, with optional wall draft angle (radians). */
 class ExtrudeFeature extends Feature {
   public var x:Parameter {
@@ -27,6 +36,9 @@ class ExtrudeFeature extends Feature {
     get return parameter("extrude.z");
   }
   public final amount:Null<Parameter>;
+  public final reversed:Bool;
+  public final symmetric:Bool;
+  public final throughAllTarget:Null<Feature>;
   public var draft:Parameter {
     get return parameter("extrude.draft");
   }
@@ -35,12 +47,13 @@ class ExtrudeFeature extends Feature {
       xValue:Float,
       yValue:Float,
       zValue:Float,
-      amountValue:Null<Float> = null,
-      public final reversed:Bool = false,
-      public final symmetric:Bool = false,
-      draftAngle:Float = 0.0,
-      public final throughAllTarget:Null<Feature> = null) {
+      ?options:ExtrudeOptions) {
     super();
+    final amountValue = options?.amount;
+    this.reversed = options?.reversed ?? false;
+    this.symmetric = options?.symmetric ?? false;
+    this.throughAllTarget = options?.throughAllTarget;
+    final draftAngle = options?.draftAngle ?? 0.0;
     // Components may be zero; the native operation rejects only a zero vector.
     Parameter(this, "extrude.x", xValue, -1.0e300);
     Parameter(this, "extrude.y", yValue, -1.0e300);
@@ -68,7 +81,12 @@ class ExtrudeFeature extends Feature {
       symmetric:Bool = false,
       draftAngle:Float = 0.0):ExtrudeFeature {
     final unit = direction.normalized();
-    return ExtrudeFeature(source, unit.x, unit.y, unit.z, amount, reversed, symmetric, draftAngle);
+    return ExtrudeFeature(source, unit.x, unit.y, unit.z, {
+      amount: amount,
+      reversed: reversed,
+      symmetric: symmetric,
+      draftAngle: draftAngle
+    });
   }
 
   public static function throughAll(source:Feature,
@@ -78,7 +96,12 @@ class ExtrudeFeature extends Feature {
       symmetric:Bool = false,
       draftAngle:Float = 0.0):ExtrudeFeature {
     final unit = direction.normalized();
-    return ExtrudeFeature(source, unit.x, unit.y, unit.z, null, reversed, symmetric, draftAngle, target);
+    return ExtrudeFeature(source, unit.x, unit.y, unit.z, {
+      reversed: reversed,
+      symmetric: symmetric,
+      draftAngle: draftAngle,
+      throughAllTarget: target
+    });
   }
 
   override public function serializationType():String {
@@ -185,8 +208,22 @@ class ExtrudeFeature extends Feature {
     final oz = 0.5 * (sMin.get_z() + sMax.get_z());
     final dir = Vector(x.value, y.value, z.value).normalized().scale(reversed ? -1.0 : 1.0);
     final backMargin = Math.abs(draft.value) > 1e-9 ? 0.01 : 0.25;
-    final span = switch PartFeatureSemantics.computeThroughAllSpan(tMin.get_x(), tMin.get_y(), tMin.get_z(),
-      tMax.get_x(), tMax.get_y(), tMax.get_z(), ox, oy, oz, dir.x, dir.y, dir.z, symmetric, backMargin, 0.5) {
+    final span = switch PartFeatureSemantics.computeThroughAllSpan({
+      minX: tMin.get_x(),
+      minY: tMin.get_y(),
+      minZ: tMin.get_z(),
+      maxX: tMax.get_x(),
+      maxY: tMax.get_y(),
+      maxZ: tMax.get_z()
+    }, {
+      ox: ox,
+      oy: oy,
+      oz: oz,
+      dx: dir.x,
+      dy: dir.y,
+      dz: dir.z
+    }, symmetric,
+      {backMargin: backMargin, exitMargin: 0.5}) {
         case Ok(s): s;
         case Err(reason): throw ParametricError('extrude through_all: $reason');
       };

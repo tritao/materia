@@ -3,21 +3,42 @@ package machinekit.pressbrake.planning;
 import machinekit.fluid.CylinderPhaseSpeeds;
 import materialkit.sheetmetal.SheetDiagnosis;
 
+/** Explicit nominal handling times, speeds and dwell assumptions for bend cycle estimation. */
+typedef BendHandlingTiming = {
+  handlingSec:Float,
+  flipSec:Float,
+  turnSec:Float,
+  regripSec:Float,
+  stationSec:Float,
+  transferSpeed:Float,
+  gaugeSpeed:Float,
+  dwellSec:Float
+}
+
 /** Explicit nominal handling assumptions plus the authored hydraulic phase speeds. */
 class BendTimeModel {
-  public function new(final phases:CylinderPhaseSpeeds,
-      final handlingSec:Float,
-      final flipSec:Float,
-      final turnSec:Float,
-      final regripSec:Float,
-      final stationSec:Float,
-      final transferSpeed:Float,
-      final gaugeSpeed:Float,
-      public final dwellSec:Float) {
+  final handlingSec:Float;
+  final flipSec:Float;
+  final turnSec:Float;
+  final regripSec:Float;
+  final stationSec:Float;
+  final transferSpeed:Float;
+  final gaugeSpeed:Float;
+  public final dwellSec:Float;
+
+  public function new(final phases:CylinderPhaseSpeeds, timing:BendHandlingTiming) {
     if (phases == null) {
       throw SheetDiagnosis("press.time-model",
         "Bend timing needs authored hydraulic phase speeds");
     }
+    handlingSec = timing.handlingSec;
+    flipSec = timing.flipSec;
+    turnSec = timing.turnSec;
+    regripSec = timing.regripSec;
+    stationSec = timing.stationSec;
+    transferSpeed = timing.transferSpeed;
+    gaugeSpeed = timing.gaugeSpeed;
+    dwellSec = timing.dwellSec;
     for (value in [handlingSec, flipSec,
       turnSec, regripSec, stationSec, dwellSec]) {
       if (!Math.isFinite(value)

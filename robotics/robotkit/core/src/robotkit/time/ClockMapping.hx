@@ -1,6 +1,16 @@
 package robotkit.time;
 
 import std.Int64;
+/** Affine offset, skew, uncertainty, and validity window for a nanosecond clock mapping. */
+typedef ClockMappingTiming = {
+  offsetNs:Int64,
+  skewPpb:Float,
+  errorBoundNs:Int64,
+  validFromNs:Int64,
+  ?skewUncertaintyPpb:Float,
+  ?validUntilNs:Int64
+}
+
 /** Explicit affine mapping between clocks whose timestamps are nanoseconds. */
 class ClockMapping {
   static final MAX_EXACT_DELTA = Int64.parseString("9007199254740991");
@@ -10,6 +20,7 @@ class ClockMapping {
   public final offsetNs:Int64;
   /** Target clock rate relative to source, in parts per billion. */
   public final skewPpb:Float;
+  public final errorBoundNs:Int64;
   /** Maximum uncertainty in skew, in parts per billion. */
   public final skewUncertaintyPpb:Float;
   /** Earliest valid timestamp in the target clock. Also the offset anchor. */
@@ -21,13 +32,14 @@ class ClockMapping {
 
   public function new(public final fromClockId:String,
       public final toClockId:String,
-      offsetNs:Int64,
-      skewPpb:Float,
-      public final errorBoundNs:Int64,
-      validFromNs:Int64,
-      source:String,
-      skewUncertaintyPpb:Float = 0.0,
-      ?validUntilNs:Int64) {
+      timing:ClockMappingTiming,
+      source:String) {
+    final offsetNs = timing.offsetNs;
+    final skewPpb = timing.skewPpb;
+    final errorBoundNs = timing.errorBoundNs;
+    final validFromNs = timing.validFromNs;
+    final skewUncertaintyPpb = timing.skewUncertaintyPpb ?? 0.0;
+    final validUntilNs = timing.validUntilNs;
     if (fromClockId == null || fromClockId == "" || toClockId == null || toClockId == ""
       || fromClockId == toClockId || source == null || source == "" || !Math.isFinite(skewPpb)
       || skewPpb <= -1000000000.0 || !Math.isFinite(skewUncertaintyPpb) || skewUncertaintyPpb < 0
@@ -38,6 +50,7 @@ class ClockMapping {
     }
     this.offsetNs = offsetNs;
     this.skewPpb = skewPpb;
+    this.errorBoundNs = errorBoundNs;
     this.validFromNs = validFromNs;
     this.skewUncertaintyPpb = skewUncertaintyPpb;
     this.validUntilNs = validUntilNs;

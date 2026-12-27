@@ -16,6 +16,21 @@ import materia.project.SceneArtifact.SceneArtifactPart;
 import spatialkit.LengthUnit;
 import std.text.StringBuilder;
 
+/** Optional tessellation, mass properties, and face-limit settings for `AssemblyPreview.part`. */
+typedef PreviewPartOptions = {
+  ?deflection:Float,
+  ?massProperties:MassProperties,
+  ?maxGeometricFaces:Int,
+  ?inspectionGeometry:Bool,
+  ?proxyHulls:Array<Array<Float>>
+}
+
+private typedef PartRenderOptions = {
+  var maxGeometricFaces:Int;
+  var inspectionGeometry:Bool;
+  var proxyHulls:Null<Array<Array<Float>>>;
+}
+
 /**
  * Builds Materia scene artifacts from MachineKit assemblies. Occurrences whose components share a
  * designation share one geometry part, so a scene definition may stand for several occurrences;
@@ -204,20 +219,23 @@ class AssemblyPreview {
             entry.component.designation,
             renderPart,
             entry.component.materialId,
-            null,
-            mass,
-            maxGeometricFaces,
-            inspectionGeometry,
-            proxyHulls);
+            {
+              massProperties: mass,
+              maxGeometricFaces: maxGeometricFaces,
+              inspectionGeometry: inspectionGeometry,
+              proxyHulls: proxyHulls
+            });
         } else {
           rendered = componentPart(definitionId,
             entry.component.designation,
             entry.component,
             mass,
-            maxGeometricFaces,
             detail,
-            inspectionGeometry,
-            proxyHulls);
+            {
+              maxGeometricFaces: maxGeometricFaces,
+              inspectionGeometry: inspectionGeometry,
+              proxyHulls: proxyHulls
+            });
         }
         final belt = entry.component as? machinekit.transmission.TimingBelt;
         if (belt != null) {
@@ -553,11 +571,12 @@ class AssemblyPreview {
       name:String,
       part:Part,
       materialId:String,
-      ?deflection:Float,
-      ?massProperties:MassProperties,
-      maxGeometricFaces:Int = 0,
-      inspectionGeometry:Bool = true,
-      ?proxyHulls:Array<Array<Float>>):SceneArtifactPart {
+      ?options:PreviewPartOptions):SceneArtifactPart {
+    final deflection = options?.deflection;
+    final massProperties = options?.massProperties;
+    final maxGeometricFaces = options?.maxGeometricFaces ?? 0;
+    final inspectionGeometry = options?.inspectionGeometry ?? true;
+    final proxyHulls = options?.proxyHulls;
     var key:Null<String> = null;
     try key = partKey(part, materialId, deflection, massProperties, maxGeometricFaces, inspectionGeometry, proxyHulls)
     catch (error:Exception) {
@@ -573,9 +592,11 @@ class AssemblyPreview {
         materialId,
         deflection,
         massProperties,
-        maxGeometricFaces,
-        inspectionGeometry,
-        proxyHulls);
+        {
+          maxGeometricFaces: maxGeometricFaces,
+          inspectionGeometry: inspectionGeometry,
+          proxyHulls: proxyHulls
+        });
     });
     if (!built) part.close();
     return withIdentity(result, id, name);
@@ -635,12 +656,14 @@ class AssemblyPreview {
       name:String,
       component:machinekit.component.MachineComponent,
       mass:MassProperties,
-      maxGeometricFaces:Int,
-      detail:ComponentDetail = Preview,
-      inspectionGeometry:Bool = true,
-      ?proxyHulls:Array<Array<Float>>):SceneArtifactPart {
+      detail:ComponentDetail,
+      options:PartRenderOptions):SceneArtifactPart {
+    final maxGeometricFaces = options.maxGeometricFaces;
+    final inspectionGeometry = options.inspectionGeometry;
+    final proxyHulls = options.proxyHulls;
     final geometry = component.geometryCacheKey(detail);
-    final proxyText = proxyHulls == null ? "" : "|proxy:" + materia.project.CanonicalJson.digest(proxyHulls);
+    final proxyText = proxyHulls == null
+      ? "" : "|proxy:" + materia.project.CanonicalJson.digest(proxyHulls);
     final key:Null<String> = if (geometry.startsWith("instance|")) null else geometry + "|" + massKey(mass) + "|"
       + maxGeometricFaces
       + (if (inspectionGeometry) "" else "|plan") + proxyText;
@@ -649,11 +672,12 @@ class AssemblyPreview {
       "part",
       component.geometry(detail),
       component.materialId,
-      null,
-      mass,
-      maxGeometricFaces,
-      inspectionGeometry,
-      proxyHulls));
+      {
+        massProperties: mass,
+        maxGeometricFaces: maxGeometricFaces,
+        inspectionGeometry: inspectionGeometry,
+        proxyHulls: proxyHulls
+      }));
     return withIdentity(result, id, name);
   }
 
@@ -705,9 +729,10 @@ class AssemblyPreview {
       materialId:String,
       deflection:Null<Float>,
       massProperties:Null<MassProperties>,
-      maxGeometricFaces:Int,
-      inspectionGeometry:Bool = true,
-      ?proxyHulls:Array<Array<Float>>):SceneArtifactPart {
+      options:PartRenderOptions):SceneArtifactPart {
+    final maxGeometricFaces = options.maxGeometricFaces;
+    final inspectionGeometry = options.inspectionGeometry;
+    final proxyHulls = options.proxyHulls;
     final material = MaterialLibrary.require(materialId);
     final color = material.visual.baseColor;
     defer part.close();

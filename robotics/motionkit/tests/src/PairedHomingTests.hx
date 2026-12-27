@@ -115,8 +115,16 @@ class PairedHomingTests {
     try PairedHomingCycle(PairedHomingFixture(), [[axes[0], axes[0]]]) catch (_:Exception) rejected = true;
     check(rejected, "Paired homing refuses duplicate independent coordinates");
     final dependent = HomingAxis("dependent", 2,
-      [JointSwitch("h2", "j2", "frame", "home", -1, -0.001, 0.0002, 0.00001, 3, null, ["j0"])],
-      0.1, 1, 0, 0.1, 0.01, 0, 0.01);
+      [JointSwitch("h2", "j2", "frame", "home", {
+        side: -1,
+        trip: -0.001,
+        hysteresis: 0.0002,
+        repeatability: 0.00001
+      }, {
+        seed: 3,
+        homeAfter: ["j0"]
+      })],
+      {velocity: 0.1, acceleration: 1, lower: 0, upper: 0.1, overtravel: 0.01, home: 0}, 0.01);
     rejected = false;
     try PairedHomingCycle(PairedHomingFixture(), [[axes[0], dependent]]) catch (_:Exception) rejected = true;
     check(rejected, "A member cannot home concurrently with its prerequisite");
@@ -158,8 +166,13 @@ private class PairedHomingFixture implements HomingGroupDriver {
   public function new() {}
   public function axes():Array<HomingAxis> return [
     for (i in 0...2) HomingAxis("a" + i, i,
-      [JointSwitch("h" + i, "j" + i, "frame", "home", -1, -0.001, 0.0002, 0.00001, i + 1)],
-      0.1, 1, 0, 0.1, 0.01, 0, 0.01)
+      [JointSwitch("h" + i, "j" + i, "frame", "home", {
+        side: -1,
+        trip: -0.001,
+        hysteresis: 0.0002,
+        repeatability: 0.00001
+      }, {seed: i + 1})],
+      {velocity: 0.1, acceleration: 1, lower: 0, upper: 0.1, overtravel: 0.01, home: 0}, 0.01)
   ];
   public function cycle():PairedHomingCycle return PairedHomingCycle(this, [axes()]);
   public function next(p:Array<Float>, a:Array<Bool>, e:Array<Int>, rest:Bool):Void {
@@ -180,7 +193,9 @@ private class PairedHomingFixture implements HomingGroupDriver {
     final edge:Null<Float> = captured && edges[joint] > 0 && !omitEdge ? -0.001 : null;
     final count:Null<Int> = captured ? edges[joint] : null;
     return HomingObservation(positions[joint], 0,
-      [HomingSwitchObservation("h" + joint, active[joint], seq, time, clock, edge, count, captured)],
+      [HomingSwitchObservation("h" + joint, active[joint],
+      {sequence: seq, timestampNs: time, clockId: clock},
+      {edgePosition: edge, closingEdges: count, capturesEdges: captured})],
       time, clock, ready);
   }
   public function moveGroup(targets:Array<HomingGroupTarget>, v:Float, a:Float):Void {

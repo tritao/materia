@@ -286,8 +286,7 @@ class TendingReachGeometry {
       tolerance,
       [for (_ in joints) HandlingPlanRunner.MAX_JOINT_JUMP],
       velocity,
-      48,
-      [for (_ in distances) OrientationPolicy.Fixed]);
+      {maxCandidates: 48, freedoms: [for (_ in distances) OrientationPolicy.Fixed]});
     try {
       final curve = StructuredJointPathPlanner(arm).plan(path, request, true);
       for (q in curve.q) {

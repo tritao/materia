@@ -137,7 +137,7 @@ class HobGeometryTests {
           "Detailed conjugate-rack hob",
           shape,
           hob.materialId,
-          0.01);
+          {deflection: 0.01});
         ownsShape = false;
         std.fs.Files.write(out + "/hob.mtrg",
           materia.project.SceneArtifact.encode({lengthUnit: "mm", metresPerUnit: 0.001, parts: [rendered]})).unwrap();

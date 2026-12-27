@@ -9,6 +9,20 @@ import stockkit.internal.NativeTool;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.tool.Tool;
 
+private typedef MeshTileWindow = {
+  tileX:Int,
+  tileY:Int,
+  tilesWide:Int,
+  tilesHigh:Int
+}
+
+private typedef MeshColorOptions = {
+  ?palette:Array<Int>,
+  ?original:Int,
+  ?rayColors:Array<Int>,
+  ?deviation:StockColoring
+}
+
 /**
   In-process stock on a `StockLattice`, held by StockKit core: a grid of rays
   along Z, and along X and Y too when the lattice is tri-dexel. Each ray keeps
@@ -415,12 +429,19 @@ class Stock implements std.Disposable {
       tilesHigh:Int,
       merge:Bool,
       bottoms:Bool,
-      ?palette:Array<Int>,
-      original:Int = -1,
-      ?rayColors:Array<Int>):StockMesh {
+      ?coloring:{?palette:Array<Int>, ?original:Int, ?rayColors:Array<Int>}):StockMesh {
     final flags = (merge
       ? StockKitNativeConstants.SK_MESH_MERGE : 0) | (bottoms ? StockKitNativeConstants.SK_MESH_BOTTOMS : 0);
-    return meshWith(flags, tileX, tileY, tilesWide, tilesHigh, palette, original, rayColors);
+    return meshWith(flags, {
+      tileX: tileX,
+      tileY: tileY,
+      tilesWide: tilesWide,
+      tilesHigh: tilesHigh
+    }, {
+      palette: coloring?.palette,
+      original: coloring?.original ?? -1,
+      rayColors: coloring?.rayColors
+    });
   }
 
   /**
@@ -441,21 +462,23 @@ class Stock implements std.Disposable {
       ?coloring:StockColoring,
       ?palette:Array<Int>):StockMesh {
     if (!lattice.triDexel) throw "stock.contour needs a tri-dexel lattice";
+    final tiles:MeshTileWindow = {
+      tileX: tileX,
+      tileY: tileY,
+      tilesWide: tilesWide,
+      tilesHigh: tilesHigh
+    };
     return switch coloring {
       case null:
-        meshWith(StockKitNativeConstants.SK_MESH_CONTOUR, tileX, tileY, tilesWide, tilesHigh, null, 0, null);
+        meshWith(StockKitNativeConstants.SK_MESH_CONTOUR, tiles);
       case BySource(color, original):
-        meshWith(StockKitNativeConstants.SK_MESH_CONTOUR,
-          tileX,
-          tileY,
-          tilesWide,
-          tilesHigh,
-          palette ?? [for (move in history) color(move)],
-          original,
-          null);
+        meshWith(StockKitNativeConstants.SK_MESH_CONTOUR, tiles, {
+          palette: palette ?? [for (move in history) color(move)],
+          original: original
+        });
       case ByDeviation(target, _, _, _, _):
         target.alive();
-        meshWith(StockKitNativeConstants.SK_MESH_CONTOUR, tileX, tileY, tilesWide, tilesHigh, null, 0, null, coloring);
+        meshWith(StockKitNativeConstants.SK_MESH_CONTOUR, tiles, {deviation: coloring});
     };
   }
 
@@ -483,21 +506,19 @@ class Stock implements std.Disposable {
     return result;
   }
 
-  function meshWith(flags:Int,
-      tileX:Int,
-      tileY:Int,
-      tilesWide:Int,
-      tilesHigh:Int,
-      palette:Null<Array<Int>>,
-      original:Int,
-      rayColors:Null<Array<Int>>,
-      ?deviation:StockColoring):StockMesh {
+  function meshWith(flags:Int, tiles:MeshTileWindow, ?colorOptions:MeshColorOptions):StockMesh {
     alive();
-    final created = StockKitNative.sk_stock_mesh(owner.borrow(), tileX, tileY, tilesWide, tilesHigh, flags);
+    final created = StockKitNative.sk_stock_mesh(owner.borrow(),
+      tiles.tileX,
+      tiles.tileY,
+      tiles.tilesWide,
+      tiles.tilesHigh,
+      flags);
     check(created.status, "stock.mesh");
     final native = created.out_mesh;
     defer native.close();
     final handle = native.borrow();
+    final deviation = colorOptions?.deviation;
     if (deviation is ByDeviation(target, tolerance, onTarget, leftover, gouge)) {
       check(StockKitNative.sk_mesh_color_by_deviation(handle,
         target.owner.borrow(),
@@ -507,6 +528,9 @@ class Stock implements std.Disposable {
         gouge),
         "mesh.colorByDeviation");
     }
+    final rayColors = colorOptions?.rayColors;
+    final palette = colorOptions?.palette;
+    final original = colorOptions?.original ?? 0;
     if (rayColors != null) {
       check(StockKitNative.sk_mesh_color_by_ray(handle, StockKitNativeConstants.SK_AXIS_Z,
         rayColors),

@@ -15,13 +15,13 @@ import std.test.Expect;
 @:test function snapToGuides():Void {
   final lines = [PlanGuide(true, 1125), PlanGuide(false, 725)];
   final level = Authoring.template("Empty").unwrap().levels[0];
-  final pick = archkit.PolygonSnap.pick(level, 1128, 720, 1, 100, null, null, lines);
+  final pick = archkit.PolygonSnap.pick(level, 1128, 720, 1, 100, {guides: lines});
   Expect.that(pick.x == 1125 && pick.y == 725);
-  Expect.equal(archkit.PolygonSnap.pick(level, 1128, 720, 3, 100, null, null, lines).x, 1100);
-  Expect.equal(archkit.PolygonSnap.pick(level, 1128, 720, 1, 1, null, null, lines).x, 1128);
+  Expect.equal(archkit.PolygonSnap.pick(level, 1128, 720, 3, 100, {guides: lines}).x, 1100);
+  Expect.equal(archkit.PolygonSnap.pick(level, 1128, 720, 1, 1, {guides: lines}).x, 1128);
   Expect.that(PlanGuide.nearest(lines, 1128, 724, 6)?.vertical == false);
   Expect.that(PlanGuide.nearest(lines, 1128, 724, 6, true)?.vertical == true);
-  final plan = Authoring.wall(Authoring.template("Empty").unwrap(), "10", 0, 0, 1000, 0, "e1").unwrap();
+  final plan = Authoring.wall(Authoring.template("Empty").unwrap(), "10", {x: 0, y: 0, ex: 1000, ey: 0}, "e1").unwrap();
   final storey = plan.levels[0];
   final group = archkit.TransformSnap(storey, [storey.walls[0].id], false, "");
   final both = group.pick(129, 721, 1, true, "", lines);

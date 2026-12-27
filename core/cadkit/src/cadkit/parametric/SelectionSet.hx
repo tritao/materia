@@ -23,7 +23,8 @@ class SelectionSet {
     picks = members.copy();
   }
 
-  public function recipe():SelectionRecipe return SelectionRecipe("edge", expectedCount: count, selectionSet: this);
+  public function recipe():SelectionRecipe return SelectionRecipe("edge", "any", null, "all", null, count,
+    {selectionSet: this});
 
   /** Distinct saved aliases can converge to one edge during regeneration. Reject the entire operation. */
   public function resolve(shape:Shape):Array<Shape> {

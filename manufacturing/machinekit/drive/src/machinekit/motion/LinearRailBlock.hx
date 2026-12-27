@@ -132,9 +132,15 @@ class LinearRailBlock extends MachineComponent {
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     if (drawing == NOMINAL) {
-      return detail == Envelope ? ProfileRailShapes.envelope(b, spec.blockWidth, 0,
-        spec.blockHeight - spec.railHeight,
-        -spec.blockLength / 2, spec.blockLength / 2, "base", "top") : ProfileRailShapes.block(b, spec);
+      return detail == Envelope ? ProfileRailShapes.envelope(b, {
+        width: spec.blockWidth,
+        bottom: 0,
+        height: spec.blockHeight - spec.railHeight,
+        z0: -spec.blockLength / 2,
+        z1: spec.blockLength / 2,
+        bottomName: "base",
+        topName: "top"
+      }) : ProfileRailShapes.block(b, spec);
     }
     final lo = HgReferenceData.low(spec.designation);
     final hi = HgReferenceData.high(spec.designation);
@@ -180,9 +186,7 @@ class LinearRailBlock extends MachineComponent {
         ComponentRecipeSupport.choice("geometry", [NOMINAL, SUPPLIER], NOMINAL)
       ],
       v -> LinearRailBlock(LinearRailSystem.catalog().get(v.token("profile")), v.token("geometry")),
-      true,
-      false,
-      ["geometry"]).numbered(v -> v.token("profile")).procured(_ -> Buy(null, null, null)));
+      true, {bomExcludedInputs: ["geometry"]}).numbered(v -> v.token("profile")).procured(_ -> Buy(null, null, null)));
   }
 
   override public function componentType():Null<ComponentType> return codeOnly ? null : recipeType();

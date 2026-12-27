@@ -148,7 +148,8 @@ class SheetHemSmoke {
         final graph = graphPart.sheet;
         final wall = graphPart.wall(WallOutline.rectangle(30, 20));
         final gap = type == Open ? 2.0 : 0.0;
-        final hem = SheetHem.add(graph, wall.id, WallEdge(1), graphPart.nextWall(), graphPart.nextBend(), type, 10,
+        final hem = SheetHem.add(graph,
+          {wall: wall.id, edge: WallEdge(1), wallId: graphPart.nextWall(), bendId: graphPart.nextBend()}, type, 10,
           gap,
           side);
         final bend = hem.bends()[0];

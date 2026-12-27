@@ -4,20 +4,27 @@ package kinematicskit;
 class Rotations {
   /**
    * Rotation vector (axis × angle, angle in [0, π]) of the normalized product
-   * `a · b`, into `out[oi..oi+2]`. Below a half-angle sine of 1e-9 it is zero.
-   * This is the orientation error RobotKit's DLS IK has always used, with `a`
-   * the target and `b` the conjugate of the current orientation.
+   * `a · b` (or `a · b*` when `conjugateB` is true), reading quaternions `(x, y, z, w)`
+   * at `a[ai..ai+3]` and `b[bi..bi+3]` into `out[oi..oi+2]`. Below a half-angle sine of
+   * 1e-9 it is zero. This is the orientation error RobotKit's DLS IK has always used,
+   * with `a` the target and `b` the current orientation (`conjugateB = true`).
    */
-  public static function logOfProduct(ax:Float,
-      ay:Float,
-      az:Float,
-      aw:Float,
-      bx:Float,
-      by:Float,
-      bz:Float,
-      bw:Float,
+  public static function logOfProduct(a:Array<Float>,
+      ai:Int,
+      b:Array<Float>,
+      bi:Int,
       out:Array<Float>,
-      oi:Int):Void {
+      oi:Int,
+      conjugateB:Bool = false):Void {
+    final ax = a[ai];
+    final ay = a[ai + 1];
+    final az = a[ai + 2];
+    final aw = a[ai + 3];
+    final sign = conjugateB ? -1.0 : 1.0;
+    final bx = sign * b[bi];
+    final by = sign * b[bi + 1];
+    final bz = sign * b[bi + 2];
+    final bw = b[bi + 3];
     var x = aw * bx + ax * bw + ay * bz - az * by;
     var y = aw * by - ax * bz + ay * bw + az * bx;
     var z = aw * bz + ax * by - ay * bx + az * bw;
@@ -125,18 +132,22 @@ class Rotations {
   }
 
   /**
-   * Applies the inverse left Jacobian of SO(3) at rotation vector `phi` to
-   * `v`, into `out[oi..oi+2]`: how the rotation vector of `R` changes when
-   * `R` is perturbed on the left by a small rotation `v`.
+   * Applies the inverse left Jacobian of SO(3) at rotation vector `phi[pi..pi+2]`
+   * to `v[vi..vi+2]`, into `out[oi..oi+2]`: how the rotation vector of `R` changes
+   * when `R` is perturbed on the left by a small rotation `v`.
    */
-  public static function inverseLeftJacobian(px:Float,
-      py:Float,
-      pz:Float,
-      vx:Float,
-      vy:Float,
-      vz:Float,
+  public static function inverseLeftJacobian(phi:Array<Float>,
+      pi:Int,
+      v:Array<Float>,
+      vi:Int,
       out:Array<Float>,
       oi:Int):Void {
+    final px = phi[pi];
+    final py = phi[pi + 1];
+    final pz = phi[pi + 2];
+    final vx = v[vi];
+    final vy = v[vi + 1];
+    final vz = v[vi + 2];
     final theta2 = px * px + py * py + pz * pz;
     // [φ]× v and [φ]×² v.
     final cx = py * vz - pz * vy;

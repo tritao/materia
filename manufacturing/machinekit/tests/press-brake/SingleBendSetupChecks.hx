@@ -46,9 +46,11 @@ class SingleBendSetupChecks {
     final tooling = station.processTooling();
     final stock = SheetMaterial("setup-steel",
       1.5,
-      SheetDemoParts.kFactorsA(),
-      ProcessBendRule(tooling),
-      {uts: 400, yield: 250, youngs: 205000});
+      {
+        kFactors: SheetDemoParts.kFactorsA(),
+        process: ProcessBendRule(tooling),
+        mechanical: {uts: 400, yield: 250, youngs: 205000}
+      });
     final planner = BendSetup(geometry);
     final process = AirBending();
     final sheet = SheetDemoParts.p2(stock);
@@ -56,7 +58,15 @@ class SingleBendSetupChecks {
     final state = sheet.flat();
     final orientation = BendOrientation(true, false, -10);
     final edge = GaugeEdge(bend.wallB, WallEdge(1));
-    final result = planner.plan(sheet, state, bend.id, station, orientation, edge, process);
+    final result = planner.plan({
+      sheet: sheet,
+      state: state,
+      bend: bend.id,
+      station: station,
+      orientation: orientation,
+      gaugeEdge: edge,
+      process: process
+    });
     final collision = PressStrokeCollision(geometry, CoalPrismQuery());
     final unretracted = diagnosis("press.collision", () -> {
       collision.check(sheet, result);
@@ -89,13 +99,15 @@ class SingleBendSetupChecks {
       expected.loadedAngle,
       "Last sample reaches exact loaded angle");
     final second = sheet.bends()[1];
-    final later = planner.plan(sheet,
-      sheet.flat().set(bend.id, bend.angle),
-      second.id,
-      station,
-      BendOrientation(true, true, -10),
-      edge,
-      process);
+    final later = planner.plan({
+      sheet: sheet,
+      state: sheet.flat().set(bend.id, bend.angle),
+      bend: second.id,
+      station: station,
+      orientation: BendOrientation(true, true, -10),
+      gaugeEdge: edge,
+      process: process
+    });
     near(later.registration.x, result.registration.x + 20, "Complete later setup follows flange difference");
     near(later.registration.r, 40, "Complete later setup lifts to the folded edge");
     for (pose in result.stroke()) {
@@ -117,65 +129,85 @@ class SingleBendSetupChecks {
     final long = fixture(stock, 40, 5000);
     final longBend = long.bends()[0];
     diagnosis("press.tonnage", () -> {
-      planner.plan(long,
-        long.flat(),
-        longBend.id,
-        station,
-        orientation,
-        GaugeEdge(longBend.wallB, WallEdge(1)),
-        process);
+      planner.plan({
+        sheet: long,
+        state: long.flat(),
+        bend: longBend.id,
+        station: station,
+        orientation: orientation,
+        gaugeEdge: GaugeEdge(longBend.wallB, WallEdge(1)),
+        process: process
+      });
     });
     final short = fixture(stock, 4, 100);
     final shortBend = short.bends()[0];
     final refusal = diagnosis("press.short-flange", () -> {
-      planner.plan(short,
-        short.flat(),
-        shortBend.id,
-        station,
-        orientation,
-        GaugeEdge(shortBend.wallB, WallEdge(1)),
-        process);
+      planner.plan({
+        sheet: short,
+        state: short.flat(),
+        bend: shortBend.id,
+        station: station,
+        orientation: orientation,
+        gaugeEdge: GaugeEdge(shortBend.wallB, WallEdge(1)),
+        process: process
+      });
     });
     if (!refusal.elements.contains("wall:" + shortBend.wallB))
       throw "Short flange diagnosis must name the failing wall";
     final wide = fixture(stock, 40, 200);
     final wideBend = wide.bends()[0];
     diagnosis("press.tool-support", () -> {
-      planner.plan(wide,
-        wide.flat(),
-        wideBend.id,
-        station,
-        orientation,
-        GaugeEdge(wideBend.wallB, WallEdge(1)),
-        process);
+      planner.plan({
+        sheet: wide,
+        state: wide.flat(),
+        bend: wideBend.id,
+        station: station,
+        orientation: orientation,
+        gaugeEdge: GaugeEdge(wideBend.wallB, WallEdge(1)),
+        process: process
+      });
     });
-    final calibration = CalibrationTable([CalibrationEntry("depth-lot",
-      1.5,
-      tooling.punchId,
-      tooling.dieId,
-      1,
-      2,
-      25,
-      2)]);
+    final calibration = CalibrationTable([CalibrationEntry({
+      lot: "depth-lot",
+      thickness: 1.5,
+      punchId: tooling.punchId,
+      dieId: tooling.dieId,
+      firstAngle: 1,
+      lastAngle: 2,
+      depthOffset: 25,
+      innerRadius: 2
+    })]);
     final deepStock = SheetMaterial("depth-stock",
       1.5,
-      SheetDemoParts.kFactorsA(),
-      ProcessBendRule(tooling, calibration, "depth-lot"),
-      stock.mechanical);
+      {
+        kFactors: SheetDemoParts.kFactorsA(),
+        process: ProcessBendRule(tooling, calibration, "depth-lot"),
+        mechanical: stock.mechanical
+      });
     final deep = fixture(deepStock, 40, 100);
     final deepBend = deep.bends()[0];
     diagnosis("press.ram-travel", () -> {
-      planner.plan(deep,
-        deep.flat(),
-        deepBend.id,
-        station,
-        orientation,
-        GaugeEdge(deepBend.wallB, WallEdge(1)),
-        AirBending(calibration),
-        "depth-lot");
+      planner.plan({
+        sheet: deep,
+        state: deep.flat(),
+        bend: deepBend.id,
+        station: station,
+        orientation: orientation,
+        gaugeEdge: GaugeEdge(deepBend.wallB, WallEdge(1)),
+        process: AirBending(calibration),
+        lot: "depth-lot"
+      });
     });
     diagnosis("press.bend-state", () -> {
-      planner.plan(sheet, state.set(bend.id, bend.angle), bend.id, station, orientation, edge, process);
+      planner.plan({
+        sheet: sheet,
+        state: state.set(bend.id, bend.angle),
+        bend: bend.id,
+        station: station,
+        orientation: orientation,
+        gaugeEdge: edge,
+        process: process
+      });
     });
     trace("Single bend setup checks passed");
   }

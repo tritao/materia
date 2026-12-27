@@ -102,7 +102,15 @@ class HandWheel extends HmiPart {
     addConnector("panel", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("terminals", Terminal, AssemblyFrames.rearward(0, 0, -n("terminalDepth")));
     for (port in terminalPorts()) addPort(port);
-    mount(panelCutout(), panelKeepOut(), panelHoles(), aboveFace(), behindFace(), rearBody(), n("maxPanelThickness"));
+    mount({
+      cutout: panelCutout(),
+      keepOut: panelKeepOut(),
+      holes: panelHoles(),
+      above: aboveFace(),
+      behind: behindFace(),
+      body: rearBody(),
+      maxPanelThickness: n("maxPanelThickness")
+    });
     declareMassOverGeometry(n("massGrams") / 1000.0);
   }
 
@@ -268,15 +276,26 @@ class HandWheel extends HmiPart {
       DeviceBodySpec("terminal-screws", "hand wheel terminal screws", "stainless A2-70", b -> {
       // A pan head with a cross recess in each pole, sitting on the base and pointing back.
       final base = Math.min(1.0, blockHeight() * 0.4), headHeight = Math.min(1.2, blockHeight() - base - 0.3);
-      b.label(b.unionAll([for (x in poleCentres()) ScrewHeads.pan(b, 2.2, headHeight, 2.8, 0.8, x, 0.0, rear - base)]),
+      b.label(b.unionAll([for (x in poleCentres()) ScrewHeads.pan(b, {
+        radius: 2.2,
+        height: headHeight,
+        recess: 2.8,
+        depth: 0.8,
+        x: x,
+        y: 0.0,
+        z: rear - base
+      })]),
         "Terminal screws");
     }),
       DeviceBodySpec("labels", "hand wheel terminal names", "ABS white", b -> {
       // Raised lettering on the boss's rear face beside the poles, mirrored so it reads from behind.
       final poles = poleCentres(), names = terminalNames();
       final y = -(n("terminalWidth") / 2 + 1.5 + 3.2);
-      b.label(b.unionAll([for (k in 0...names.length) b.strokeText(names[k], 3.2, 0.4, rear - 0.3, rear, true,
-        -poles[k], y)]), "Terminal names");
+      b.label(b.unionAll([for (k in 0...names.length) b.strokeText(names[k], 3.2, 0.4, rear - 0.3, rear, {
+        mirror: true,
+        x: -poles[k],
+        y: y
+      })]), "Terminal names");
     }),
       DeviceBodySpec("wheel", "hand wheel", materialSpec(), wheel)];
   }
@@ -397,8 +416,12 @@ class HandWheel extends HmiPart {
       final numerals:Array<Feature> = [for (k in 0...tens) {
         final a = Math.PI + 2 * Math.PI * (k * 10) / divisions;
         final baseline = radius(0.46);
-        b.strokeText('${k * 10}', 2.2, 0.24, z0, z1, false, baseline * Math.cos(a), baseline * Math.sin(a),
-          a + Math.PI / 2);
+        b.strokeText('${k * 10}', 2.2, 0.24, z0, z1, {
+          mirror: false,
+          x: baseline * Math.cos(a),
+          y: baseline * Math.sin(a),
+          rotation: a + Math.PI / 2
+        });
       }];
       pieces.push(b.label(b.intersect(skin, b.unionAll(numerals)), "Numerals"));
     }

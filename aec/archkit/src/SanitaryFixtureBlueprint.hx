@@ -52,7 +52,7 @@ class SanitaryFixtureBlueprint {
       case Ok(specs): specs;
       case Err(error): throw Exception('Invalid SanitaryFixtureBlueprintParams: $error');
     };
-    return ComponentDescriptor(ID, LABEL, VERSION, Code, inputs, [], build, describe);
+    return ComponentDescriptor({id: ID, label: LABEL, version: VERSION, sourceKind: Code}, inputs, [], build, describe);
   }
 
   static function profileOf(kind:String):FixtureProfile return switch kind {

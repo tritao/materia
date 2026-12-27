@@ -27,7 +27,7 @@ class HobberCoolantPort extends HobberMadePart {
 
   public static function portType():ComponentType return portRecipe.get(() -> ComponentType("machinekit.hobbing.coolant-port",
     inputs(),
-    v -> HobberCoolantPort(v), false, false, null, false).versioned(1).numbered(_ -> "HOBBER-GE-COOLANT")
+    v -> HobberCoolantPort(v), false, {materialEditable: false}).versioned(1).numbered(_ -> "HOBBER-GE-COOLANT")
     .procured(_ -> Make("steel fabrication and machining")).requiringInputs(["width", "height", "depth", "bore"]));
 
   /** The port's own frame in its native (Y carriage) frame: the mounting face at x 45, centred on the bore, +Z into the block. */

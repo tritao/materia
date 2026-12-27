@@ -298,8 +298,8 @@ class HobberMotorCradle extends HobberMadePart {
 
   public static function cradleType():ComponentType return cradleRecipe.get(() -> ComponentType("machinekit.hobbing.motor-cradle",
     [],
-    _ -> HobberMotorCradle(HobberSkeleton.reference()), false, false, null,
-    false).versioned(1).numbered(_ -> "HOBBER-GE-MOTOR-CRADLE")
+    _ -> HobberMotorCradle(HobberSkeleton.reference()), false,
+    {materialEditable: false}).versioned(1).numbered(_ -> "HOBBER-GE-MOTOR-CRADLE")
     .procured(_ -> Make("steel fabrication and machining")).requiring(_ -> route().requirements()));
 
   static function floorFrame(row:Float):AssemblyFrame return BoltedFace.frameOf({
@@ -403,7 +403,7 @@ class HobberMotorCradle extends HobberMadePart {
   override public function pinnedFaces():Array<PinnedFace> return {[PinnedFace.atPoints("floor-pins",
     floorFrame(CRADLE_PIN_Y),
     [for (x in CRADLE_PIN_X) {x: x, y: CRADLE_PIN_Y, z: HobberSpindleSeat.SEAT_HALF}], 8.0,
-    cradleFloorTop(CRADLE_PIN_Y) - HobberSpindleSeat.SEAT_HALF, true)
+    cradleFloorTop(CRADLE_PIN_Y) - HobberSpindleSeat.SEAT_HALF, {through: true})
     .at(recordedDatum("floor-pins"))];
   };
   override public function holes():Array<machinekit.component.ManufacturingRoute.RouteHole> return {derivedRouteHoles()
@@ -432,8 +432,11 @@ class HobberMotorCradle extends HobberMadePart {
         recordedDatum(rear ? "floor-rear" : "floor-front"),
         [for (b in cradleFloorBolts()) if (b.y == row) {x: b.x, y: 0.0}],
         machinekit.standard.SocketHeadCapScrew.catalog().get("M8").clearanceMedium,
-        rear ? floor - CRADLE_BORE_DEPTH : floor, "M8",
-        rear ? {diameter: CRADLE_BORE, depth: CRADLE_BORE_DEPTH} : null, false));
+        rear ? floor - CRADLE_BORE_DEPTH : floor, {
+          size: "M8",
+          recess: rear ? {diameter: CRADLE_BORE, depth: CRADLE_BORE_DEPTH} : null,
+          drawn: false
+        }));
     }
     // The servo's flange screws pass through the wall's vertical tension slots (drawn by `cradleHoles`) and take a washer
     // and nut on its rear face: a through plate, so the screws, washers and nuts derive while the slots stay the part's own.

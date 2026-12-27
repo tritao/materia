@@ -1,27 +1,43 @@
 package app.editor.viewport;
 
 import std.bytes.Bytes;
+/** Projection parameters for a captured `ViewportDepth` image. */
+typedef ViewportDepthProjection = {
+  final near:Float;
+  final far:Float;
+  final fovY:Float;
+  final focusDepth:Float;
+  final depthBits:Int;
+}
+
 /**
  * One captured depth image of a perspective viewport and the projection that
  * produced it. Window depth is the depth-tested pick pass's value per pixel
  * (0 near .. 1 far; 1 is background), rows from the top down.
  */
 class ViewportDepth {
+  public final near:Float;
+  public final far:Float;
+  public final fovY:Float;
   /** View depth the near plane was sized for (surface under the view centre, else the orbit distance). */
   public final focusDepth:Float;
+  public final depthBits:Int;
   /** Winning object and face per pixel of the same pass (uint32 each), when captured. */
   final objects:Null<Bytes>;
   final faces:Null<Bytes>;
 
-  public function new(public final width:Int, public final height:Int, final window:Bytes, public final near:Float,
-      public final far:Float, public final fovY:Float, focusDepth:Float,
-      public final depthBits:Int, ?objects:Bytes, ?faces:Bytes) {
+  public function new(public final width:Int, public final height:Int, final window:Bytes,
+      projection:ViewportDepthProjection, ?objects:Bytes, ?faces:Bytes) {
     if (window.length != width * height * 4) throw "Depth capture size does not match its image";
     if ((objects != null && objects.length != window.length) || (faces != null && faces.length != window.length))
       throw "Surface ids do not match the depth image";
+    this.near = projection.near;
+    this.far = projection.far;
+    this.fovY = projection.fovY;
+    this.focusDepth = projection.focusDepth;
+    this.depthBits = projection.depthBits;
     this.objects = objects;
     this.faces = faces;
-    this.focusDepth = focusDepth;
   }
 
   /** The raw window depths, float32 per pixel, rows from the top down. */

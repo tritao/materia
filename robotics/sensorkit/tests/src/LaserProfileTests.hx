@@ -14,7 +14,12 @@ class LaserProfileTests {
   }
 
   static function main():Int {
-    final c = LaserCalibration(64, 32, 0.6, 0.01, 1, LaserPoint(0, 0, 1), 0, LaserPoint(0, -1, 0), 0.01);
+    final c = LaserCalibration(64, 32, 0.6, 0.01, 1, {
+      normal: LaserPoint(0, 0, 1),
+      offsetMeters: 0,
+      axis: LaserPoint(0, -1, 0),
+      maxSurfaceStepMeters: 0.01
+    });
     final profiler = DepthLaserProfiler(c);
     final depth = Bytes.alloc(c.width * c.height * 4);
     function normalized(x:Float):Float return 0.5
@@ -94,8 +99,12 @@ class LaserProfileTests {
         "Supported curved patches retain bounded sub-pixel reconstruction error");
     }
     for (index in 0...c.width * c.height) depth.setFloat(index * 4, normalized(0.2));
-    final grazing = LaserCalibration(c.width, c.height, c.fovY, c.nearMeters, c.farMeters,
-      LaserPoint(Math.cos(0.01), 0, Math.sin(0.01)), 0.2 * Math.cos(0.01), c.axis, c.maxSurfaceStepMeters);
+    final grazing = LaserCalibration(c.width, c.height, c.fovY, c.nearMeters, c.farMeters, {
+      normal: LaserPoint(Math.cos(0.01), 0, Math.sin(0.01)),
+      offsetMeters: 0.2 * Math.cos(0.01),
+      axis: c.axis,
+      maxSurfaceStepMeters: c.maxSurfaceStepMeters
+    });
     check(DepthLaserProfiler(grazing).observe(depth, "camera", 11, 5, 5.02, "simulation").points.length == 0,
       "Nearly coplanar illumination cannot produce a reliable laser stripe");
     for (index in 0...c.width * c.height) depth.setFloat(index * 4, 1);
@@ -112,8 +121,12 @@ class LaserProfileTests {
     try LaserProfile("camera", 12, 6, 5, "simulation", []) catch (_:Exception) rejected = true;
     check(rejected, "Delivery cannot precede capture");
     rejected = false;
-    try LaserCalibration(64, 32, 0.6, 0.01, 1, LaserPoint(0, 0, 1), 0, LaserPoint(0, 0, 1),
-      0.01) catch (_:Exception) rejected = true;
+    try LaserCalibration(64, 32, 0.6, 0.01, 1, {
+      normal: LaserPoint(0, 0, 1),
+      offsetMeters: 0,
+      axis: LaserPoint(0, 0, 1),
+      maxSurfaceStepMeters: 0.01
+    }) catch (_:Exception) rejected = true;
     check(rejected, "Sheet axis must lie in the calibrated plane");
     final queue = LaserDeliveryQueue<LaserPoint>("simulation", 2);
     final pose1 = LaserPoint(0.1, 0, 0);

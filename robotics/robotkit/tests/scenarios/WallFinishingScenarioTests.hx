@@ -199,14 +199,11 @@ class WallFinishingScenarioTests {
     // in the wall's local Y range spanning both sides of Z = 0.
     final mapTSurfaceRotation = Quat.fromColumnMajorMatrix([0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0]);
     final mapTSurface = Transform3.from(Vec3(-0.47, 0.0, 0.0), mapTSurfaceRotation);
-    final design = WorkSurface("finish-wall",
-      "map",
-      mapTSurface,
-      boundary,
-      [exclusion],
-      0.002,
-      "gypsum",
-      Provenance("bim:wall-1", SourceKind.Design));
+    final design = WorkSurface("finish-wall", "map", mapTSurface, boundary, [exclusion], {
+      tolerance: 0.002,
+      materialTag: "gypsum",
+      provenance: Provenance("bim:wall-1", SourceKind.Design)
+    });
 
     // -- scan --
     final trueOffset = Transform3.from(Vec3(0.0, 0.0, 0.004), Quat.fromAxisAngle(Vec3(0.0, 1.0, 0.0), 0.005));
@@ -234,21 +231,20 @@ class WallFinishingScenarioTests {
     final registeredMapTSurface = registered.frame_T_surface;
 
     // -- patch plan --
-    final plan = WorkPatchPlanner.plan(registered,
-      registeredMapTSurface,
-      manipulator,
-      0.35,
-      0.06,
-      0.2,
-      0.03,
-      0.05,
-      0.0,
-      0.4,
-      0.55,
-      seed,
-      4,
-      5,
-      0.05);
+    final plan = WorkPatchPlanner.plan(registered, registeredMapTSurface, manipulator, seed, {
+      maxPatchWidth: 0.35,
+      toolWidth: 0.06,
+      overlap: 0.2,
+      standoff: 0.03,
+      feedRate: 0.05,
+      leadInOut: 0.0,
+      standoffDistanceMin: 0.4,
+      standoffDistanceMax: 0.55
+    }, {
+      standoffSteps: 4,
+      lateralSteps: 5,
+      clearance: 0.05
+    });
     check(plan.patches.length >= 1, "Wall splits into at least one patch");
     check(plan.fullyPlanned, "Every patch is fully reachable from its chosen base pose");
 
@@ -260,7 +256,7 @@ class WallFinishingScenarioTests {
       final batch = runtime.pollEvents();
       for (event in batch.events) writer.recordProcessEvent(robot.id(), event);
       return batch;
-    }, 0.03, PlanningLimits.ofGroup(manipulator, null, 0.3), 0.6, null, null, 0.02);
+    }, 0.03, PlanningLimits.ofGroup(manipulator, null, 0.3), 0.6, {cartesianResolution: 0.02});
     final adapter = ChannelToolAdapter();
     adapter.bindSprayerFlow("surface.process", sprayer, 0.3);
 
@@ -323,17 +319,21 @@ class WallFinishingScenarioTests {
         final simpleCompiler = ProgramCompiler(toppraCompiler.solver,
           toppraCompiler.limits,
           toppraCompiler.frameId,
-          toppraCompiler.maxVelocity,
-          toppraCompiler.maxAcceleration,
-          toppraCompiler.maxJerk,
-          toppraCompiler.jerkProvenance,
-          toppraCompiler.startTolerances,
-          SimplePathTiming(),
-          0.01,
-          toppraCompiler.maxJointJump,
-          toppraCompiler.positionTolerance,
-          toppraCompiler.orientationTolerance,
-          toppraCompiler.ikTolerance);
+          {
+            maxVelocity: toppraCompiler.maxVelocity,
+            maxAcceleration: toppraCompiler.maxAcceleration,
+            maxJerk: toppraCompiler.maxJerk,
+            jerkProvenance: toppraCompiler.jerkProvenance,
+            startTolerances: toppraCompiler.startTolerances
+          },
+          {
+            timing: SimplePathTiming(),
+            cartesianResolution: 0.01,
+            maxJointJump: toppraCompiler.maxJointJump,
+            positionTolerance: toppraCompiler.positionTolerance,
+            orientationTolerance: toppraCompiler.orientationTolerance,
+            ikTolerance: toppraCompiler.ikTolerance
+          });
         final initial = [for (index in planRunner.motion.jointIndices) robot.snapshot().positions.get(index)];
         final toppraProgram = toppraCompiler.compile(program, initial, Int64.ofInt(100000));
         final simpleProgram = simpleCompiler.compile(program, initial, Int64.ofInt(200000));

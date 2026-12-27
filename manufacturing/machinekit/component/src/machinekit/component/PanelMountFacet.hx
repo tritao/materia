@@ -3,6 +3,19 @@ package machinekit.component;
 import cadkit.modeling.Footprint;
 import cadkit.modeling.FootprintGeometry;
 
+/** Parameters describing how a part mounts to a panel (`PanelMountFacet`). */
+typedef PanelMountSpec = {
+  cutout:Footprint,
+  keepOut:Footprint,
+  holes:Array<{x:Float, y:Float, diameter:Float}>,
+  above:Float,
+  behind:Float,
+  body:Footprint,
+  maxPanelThickness:Float,
+  source:String,
+  ?bosses:Array<PanelBoss>
+}
+
 /**
  * How a part is fixed to a panel and what it takes of it: the opening it needs, the area it occupies, extra
  * holes (studs), how far it stands out and reaches back, its rear body, and the thickest panel its fixing
@@ -16,6 +29,10 @@ class PanelMountFacet implements ComponentFacet {
   public final keepOut:Footprint;
   /** Extra round holes (studs), as offsets from its centre. */
   public final holes:Array<{x:Float, y:Float, diameter:Float}>;
+  /** How far the part stands proud of the panel's front face. */
+  public final above:Float;
+  /** How far the part reaches behind the panel's front face. */
+  public final behind:Float;
   /** What it occupies behind the panel, seen from the front. */
   public final body:Footprint;
   /** The thickest panel it can be fixed to; large when the part states no limit. */
@@ -25,22 +42,16 @@ class PanelMountFacet implements ComponentFacet {
   /** "vendor-drawing", "listing", "measured" or "assumed". */
   public final source:String;
 
-  public function new(cutout:Footprint,
-      keepOut:Footprint,
-      holes:Array<{x:Float, y:Float, diameter:Float}>,
-      public final above:Float,
-      public final behind:Float,
-      body:Footprint,
-      maxPanelThickness:Float,
-      source:String,
-      ?bosses:Array<PanelBoss>) {
-    this.cutout = cutout;
-    this.keepOut = keepOut;
-    this.holes = holes.copy();
-    this.body = body;
-    this.maxPanelThickness = maxPanelThickness;
-    this.source = source;
-    this.bosses = bosses?.copy() ?? [];
+  public function new(spec:PanelMountSpec) {
+    this.cutout = spec.cutout;
+    this.keepOut = spec.keepOut;
+    this.holes = spec.holes.copy();
+    this.above = spec.above;
+    this.behind = spec.behind;
+    this.body = spec.body;
+    this.maxPanelThickness = spec.maxPanelThickness;
+    this.source = spec.source;
+    this.bosses = spec.bosses?.copy() ?? [];
   }
 
   public function check(component:MachineComponent):Void {

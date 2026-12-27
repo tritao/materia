@@ -28,7 +28,7 @@ function approx(a:Float, b:Float, eps:Float = 1e-3):Bool return Math.abs(a - b) 
 
 @:test function viewportTransformMatchesStandardProjection():Void {
   final sheet = Sheet("S1", "Test", "Plan", "A101", "A3", false);
-  final vp = Viewport("plan", "Ground Floor", 20, 20, 50, 1000, -500, 6000, 3500);
+  final vp = Viewport("plan", "Ground Floor", 20, 20, 50, {left: 1000, bottom: -500, right: 6000, top: 3500});
   sheet.views.push(vp);
 
   Expect.that(sheet.viewportById("plan") == vp);

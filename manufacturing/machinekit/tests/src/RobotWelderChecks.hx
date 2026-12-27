@@ -410,13 +410,9 @@ class RobotWelderChecks {
         for (seed in seeds(ready)) {
           if (found == null) {
             found = machinekit.robot.ToolAxisReach.solve(state,
-              JOINTS,
-              limits,
-              target,
-              {x: wire.x, y: wire.y, z: wire.z},
-              seed,
-              "arm/tool/torch",
-              "tcp");
+              {joints: JOINTS, limits: limits, occurrence: "arm/tool/torch", connector: "tcp"},
+              {position: target, direction: {x: wire.x, y: wire.y, z: wire.z}},
+              seed);
           }
         }
         if (found == null) {
@@ -452,13 +448,9 @@ class RobotWelderChecks {
               for (seed in seeds(ready)) {
                 if (found == null) {
                   found = machinekit.robot.ToolAxisReach.solve(state,
-                    JOINTS,
-                    limits,
-                    target,
-                    {x: wire.x, y: wire.y, z: wire.z},
-                    seed,
-                    "arm/tool/torch",
-                    "tcp");
+                    {joints: JOINTS, limits: limits, occurrence: "arm/tool/torch", connector: "tcp"},
+                    {position: target, direction: {x: wire.x, y: wire.y, z: wire.z}},
+                    seed);
                 }
               }
               println('chain $chainNumber side $index at $fraction, ${out} mm out: ${found == null ? "UNREACHABLE" : "reached"} (${Math.round(target.x)}, ${Math.round(target.y)}, ${Math.round(target.z)}; wire ${round2(wire.x)}, ${round2(wire.y)}, ${round2(wire.z)})');
@@ -571,13 +563,9 @@ class CellAccess implements WeldAccess {
           for (seed in RobotWelderChecks.seeds(ready)) {
             if (found == null) {
               found = machinekit.robot.ToolAxisReach.solve(state,
-                RobotWelderChecks.JOINTS,
-                limits,
-                target,
-                {x: wire.x, y: wire.y, z: wire.z},
-                seed,
-                "arm/tool/torch",
-                "tcp");
+                {joints: RobotWelderChecks.JOINTS, limits: limits, occurrence: "arm/tool/torch", connector: "tcp"},
+                {position: target, direction: {x: wire.x, y: wire.y, z: wire.z}},
+                seed);
             }
           }
           if (found == null) {

@@ -13,8 +13,37 @@ import robotkit.skill.SkillStatus;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 
+/** Physical press-clamp ownership and tool-hold feedback for `ClampRegrip`. */
+typedef ClampRegripFeedback = {
+  clamped:() -> Bool,
+  holding:() -> Bool
+};
+
+/** Old and new material grip targets and surface normals in the arm base frame for `ClampRegrip`. */
+typedef ClampRegripGrips = {
+  oldTarget:() -> Transform3,
+  newTarget:() -> Transform3,
+  oldAxis:() -> Vec3,
+  newAxis:() -> Vec3
+};
+
+/** State callbacks and optional transfer move executed during `ClampRegrip`. */
+typedef ClampRegripCallbacks = {
+  released:() -> Void,
+  picked:() -> Void,
+  ?reposition:() -> Skill
+};
+
 /** Release before retreating from clamped stock, then seal at the measured new grip without lifting it. */
 class ClampRegrip implements Skill {
+  final clamped:() -> Bool;
+  final holding:() -> Bool;
+  final oldTarget:() -> Transform3;
+  final newTarget:() -> Transform3;
+  final oldAxis:() -> Vec3;
+  final newAxis:() -> Vec3;
+  final released:() -> Void;
+  final picked:() -> Void;
   final reposition:Null<() -> Skill>;
   var transfer:Null<Skill> = null;
   final lifecycle:SkillLifecycle = SkillLifecycle();
@@ -23,20 +52,24 @@ class ClampRegrip implements Skill {
 
   /** Targets and normals are in the arm base frame; clamp ownership must come from physical feedback. */
   public function new(final runner:HandlingPlanRunner,
-      final clamped:() -> Bool,
-      final holding:() -> Bool,
-      final oldTarget:() -> Transform3,
-      final newTarget:() -> Transform3,
-      final oldAxis:() -> Vec3,
-      final newAxis:() -> Vec3,
-      final released:() -> Void,
-      final picked:() -> Void,
-      ?reposition:() -> Skill) {
-    if (runner == null || clamped == null || holding == null || oldTarget == null || newTarget == null
-      || oldAxis == null || newAxis == null || released == null || picked == null) {
+      feedback:ClampRegripFeedback,
+      grips:ClampRegripGrips,
+      callbacks:ClampRegripCallbacks) {
+    if (runner == null || feedback == null || feedback.clamped == null || feedback.holding == null
+      || grips == null || grips.oldTarget == null || grips.newTarget == null
+      || grips.oldAxis == null || grips.newAxis == null
+      || callbacks == null || callbacks.released == null || callbacks.picked == null) {
       throw "Clamp regrip needs measured ownership, tool feedback and both material grips";
     }
-    this.reposition = reposition;
+    this.clamped = feedback.clamped;
+    this.holding = feedback.holding;
+    this.oldTarget = grips.oldTarget;
+    this.newTarget = grips.newTarget;
+    this.oldAxis = grips.oldAxis;
+    this.newAxis = grips.newAxis;
+    this.released = callbacks.released;
+    this.picked = callbacks.picked;
+    this.reposition = callbacks.reposition;
   }
 
   public function start():Void {

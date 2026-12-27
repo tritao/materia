@@ -193,7 +193,7 @@ class ServoSession implements std.Disposable {
     var requested = Twist6(twist[0], twist[1], twist[2], twist[3], twist[4], twist[5]);
     final controlled = controller;
     if (live && controlled != null) requested = controlled(q.copy(), 0, dt);
-    final step = servo.step(q, requested, dt, null, 1000, 1.0, commanded);
+    final step = servo.step(q, requested, dt, {previousVelocity: commanded});
     commanded = step.velocity.copy();
     // Joint targets are sticky in the runtime: when braking, a speed below the rest threshold becomes an
     // exact zero, or the last tiny command would keep the arm creeping.
@@ -271,12 +271,12 @@ class ServoSession implements std.Disposable {
       step = servo.step(plan.armPosition(),
         requested,
         controlPeriod,
-        plan.velocityLimits,
-        1000,
-        1.0,
-        armV,
-        plan.accelerationLimits,
-        true);
+        {
+          velocityLimits: plan.velocityLimits,
+          previousVelocity: armV,
+          accelerationLimits: plan.accelerationLimits,
+          ramped: true
+        });
       final velocity = step.velocity.copy();
       var endsAtRest = !live;
       if (!live) {

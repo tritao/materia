@@ -177,14 +177,33 @@ class MateInspector {
 
   public static function appendPrismatic(rows:Array<Keyed>, session:ProjectDocumentSession, project:RecipeProject,
       joint:PrismaticJoint, blocked:() -> Bool):Void
-    appendJoint(rows, session, project, joint.mate, "Prismatic", "Position", "mm", "millimetres", blocked);
+    appendJoint(rows, session, project, joint.mate, {
+      kind: "Prismatic",
+      title: "Position",
+      unit: "mm",
+      units: "millimetres"
+    }, blocked);
 
   public static function appendRevolute(rows:Array<Keyed>, session:ProjectDocumentSession, project:RecipeProject,
       joint:RevoluteJoint, blocked:() -> Bool):Void
-    appendJoint(rows, session, project, joint.mate, "Revolute", "Angle", "°", "degrees", blocked);
+    appendJoint(rows, session, project, joint.mate, {
+      kind: "Revolute",
+      title: "Angle",
+      unit: "°",
+      units: "degrees"
+    }, blocked);
 
   static function appendJoint(rows:Array<Keyed>, session:ProjectDocumentSession, project:RecipeProject,
-      mate:CoaxialMate, kind:String, title:String, unit:String, units:String, blocked:() -> Bool):Void {
+    mate:CoaxialMate, display:{final kind:String;
+  final title:String;
+  final unit:String;
+  final units:String;
+  },
+    blocked:() -> Bool):Void {
+    final kind = display.kind;
+    final title = display.title;
+    final unit = display.unit;
+    final units = display.units;
     final view = project.current;
     final source = view.source;
     final joint = JointControls.forMate(source, mate.id);

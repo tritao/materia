@@ -33,11 +33,11 @@ class GearboxTests {
       30,
       1000));
     machine.connectPorts("servo-power", "servo-supply", "power1", "driver", "power");
-    machine.addComponent("gearbox", Gearbox(10, 0.9, 60, 40, 8, true, 0.000005, true, outputStiffness));
-    machine.addMateOnAxis("turn", "continuous", "base", "face", "motor", "stator", AssemblyVector(0, 0, 1));
+    machine.addComponent("gearbox", Gearbox(10, 0.9, 60, 40, 8, true, {outputStiffness: outputStiffness}));
+    machine.addMateOnAxis("turn", "continuous", "base", "face", "motor", "stator", {axis: AssemblyVector(0, 0, 1)});
     machine.addMate("driver-mount", "fixed", "base", "face", "driver", "mount");
     machine.addMate("gearbox-mount", "fixed", "base", "face", "gearbox", "input");
-    machine.addMotor("drive", "turn", "motor", "driver", 0.5, gearbox);
+    machine.addMotor("drive", "turn", "motor", "driver", 0.5, {gearbox: gearbox});
     return machine;
   }
   public static function run():Void {

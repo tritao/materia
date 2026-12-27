@@ -9,12 +9,21 @@ import std.json.Json;
 
 typedef PlanPoint = {x:Float, y:Float}
 
+typedef PlanTransformOptions = {
+  ?turns:Int,
+  ?alignment:String,
+  ?total:Int,
+  ?plan:Plan
+}
+
 /** One storey edit. Each selected object stays rigid through reflection,
     quarter turns, alignment in plan axes and the final translation. */
 class PlanTransform {
   public final ids:Array<String>;
   public final paths:Array<Array<PlanPoint>> = [];
   public final turns:Int;
+  public final alignment:String;
+  public final total:Int;
   public static final MAX_TOTAL = 100;
   var column:Null<bimkit.core.Column>;
   var host:Null<Wall>;
@@ -32,10 +41,13 @@ class PlanTransform {
   final names:Map<String, String> = [];
 
   public function new(public final level:Storey, ids:Array<String>, public final dx:Int, public final dy:Int,
-      public final copy:Bool, public final mirror:String, turns:Int = 0,
-      public final alignment:String = "", public final total:Int = 0, ?plan:Plan) {
+      public final copy:Bool, public final mirror:String, ?options:PlanTransformOptions) {
     this.ids = ids.copy();
-    this.turns = ((turns % 4) + 4) % 4;
+    final rawTurns = options?.turns ?? 0;
+    this.turns = ((rawTurns % 4) + 4) % 4;
+    this.alignment = options?.alignment ?? "";
+    this.total = options?.total ?? 0;
+    final plan = options?.plan;
     if (total != 0 && plan != null && ids.length == 1) {
       final id = ids[0];
       final c = plan.building.columns.find(c -> c.id == id && c.crosses(level));
@@ -342,8 +354,12 @@ class PlanTransform {
     for (i in 1...count) {
       if (Math.abs(dx * 1.0 * i) > 2147483647 || Math.abs(dy * 1.0 * i) > 2147483647)
         return Err("Array exceeds the coordinate range");
-      final edit = i == 1 ? this : PlanTransform(level, ids, dx * i, dy * i, true, mirror, turns, alignment, total,
-        plan);
+      final edit = i == 1 ? this : PlanTransform(level, ids, dx * i, dy * i, true, mirror, {
+        turns: turns,
+        alignment: alignment,
+        total: total,
+        plan: plan
+      });
       edit.nameCopies(rooms, taken);
       try edit.write(plan, fresh, inserts, bytes);
     }

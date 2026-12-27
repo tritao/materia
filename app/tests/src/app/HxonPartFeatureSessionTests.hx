@@ -6,9 +6,9 @@ import app.HxonDocumentSessionTests.near;
 import app.HxonDocumentSessionTests.pickTool;
 import app.HxonDocumentSessionTests.publishSketch;
 import app.HxonDocumentSessionTests.sketchClick;
-import cadkit.ui.HxonPartProject;
 import app.project.ProjectDocumentSession;
 import cadkit.ui.HxonDocumentSession;
+import cadkit.ui.HxonPartProject;
 import cadkit.ui.PartHoleDraft;
 import cadkit.ui.PartSolidDraft;
 import std.expression.Units;
@@ -530,7 +530,7 @@ class HxonPartFeatureSessionTests {
     near(volume(part), 20 * Math.PI * (110 + 15 * Math.PI), "edited guide length");
     check(session.document.undo() && part.current.source == source, "restore curved guide");
     check(part.beginPath("XY") && part.applySketch().isErr() && part.editingSketch, "empty path stays editable");
-    drawProfile(part, "line", 0, 0, 30, 0, true);
+    drawProfile(part, "line", 0, 0, 30, 0, {ctrl: true});
     publishSketch(part);
     check(part.activeSketch?.openPath == true && part.activeSketch?.onOutput == false, "save path without a face");
     check(part.beginSolid("sweep"), "start sweep on new guide");
@@ -1122,7 +1122,7 @@ class HxonPartFeatureSessionTests {
       check(scene.createFaceSketch(), "sketch on a stepped face " + part.sketchMessage);
       near((scene.sketchSpace() ?? throw Exception("Missing draft plane")).plane.origin.z, z,
         "correct picked level");
-      drawProfile(part, "circle", 0, 0, 2, 0, true);
+      drawProfile(part, "circle", 0, 0, 2, 0, {ctrl: true});
       publishSketch(part);
       final saved = part.current.source;
       check(saved.contains('face_name = "$name"'), "sketch and hole use the same persistent reference");
@@ -1197,13 +1197,13 @@ class HxonPartFeatureSessionTests {
     near(plane().origin.x, -60, "side origin follows body");
     near(plane().normal.x, -1, "side workplane points outwards");
     check(part.applySketch().isErr() && part.editingSketch, "empty sketch stays a draft");
-    drawProfile(part, "circle", 0, 0, 2, 0, true);
+    drawProfile(part, "circle", 0, 0, 2, 0, {ctrl: true});
     part.cancelSketch();
     check(part.current.source == source && part.activeSketch?.id == "a1" && !session.document.canUndo,
       "cancel removes unpublished sketch");
     check(part.beginFaceSketch(top) && !part.selectSketch("a1"), "lock target during creation");
     near(plane().origin.z, 12, "sketch on top");
-    drawProfile(part, "circle", 0, 0, 3, 0, true);
+    drawProfile(part, "circle", 0, 0, 3, 0, {ctrl: true});
     publishSketch(part);
     final after = part.current.source;
     check(after.contains('support = "b3"') && after.contains("face_axis") && part.activeSketch?.id == "f1",

@@ -156,8 +156,7 @@ class SceneCollision implements std.Disposable {
           body,
           Transform3.fromTranslation(box.offset[0], box.offset[1], box.offset[2]),
           CollisionGeometry.Box(box.half[0], box.half[1], box.half[2]),
-          0.0,
-          "box");
+          {inflation: 0.0, source: "box"});
         bodyObjects.push(item.id);
         bodyCentres.push(null);
       }
@@ -206,8 +205,7 @@ class SceneCollision implements std.Disposable {
           body,
           Transform3.identity(),
           CollisionGeometry.Convex([for (value in pieces[index]) value * scale]),
-          0.0,
-          "assembly hull");
+          {inflation: 0.0, source: "assembly hull"});
       }
       final centre = open.assemblyPreviewCenter(occurrence.definition);
       if (centre == null) throw 'Assembly component "${occurrence.definition}" has no preview centre';

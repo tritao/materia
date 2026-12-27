@@ -8,6 +8,14 @@ import app.simulation.ApplicationSimulation.SimulationRobotVisual;
 import nativekit.sim.SimulationFidelity;
 import robotkit.simulation.SimulationPresentationSnapshot;
 
+/** Optional presentation epoch, sheet overlays, and kinematic clock override for `ApplicationPresentationSnapshot`. */
+typedef PresentationSnapshotOptions = {
+  ?presentationEpoch:Int,
+  ?sheets:Array<SheetStockPresentation>,
+  ?geometryTime:Float,
+  ?geometryRevision:Int
+}
+
 /** Physics poses and robot stream observations captured together for one UI frame. */
 class ApplicationPresentationSnapshot implements SimulationFrameSummary {
   public final revision:Int;
@@ -19,15 +27,13 @@ class ApplicationPresentationSnapshot implements SimulationFrameSummary {
       public final robots:Array<SimulationRobotVisual>,
       public final environment:Array<SimulationPoseVisual>,
       actual:SimulationFidelity,
-      presentationEpoch:Int = 0,
-      ?sheets:Array<SheetStockPresentation>,
-      ?geometryTime:Float,
-      ?geometryRevision:Int) {
+      ?options:PresentationSnapshotOptions) {
+    final presentationEpoch = options?.presentationEpoch ?? 0;
     this.fidelity = actual;
-    this.revision = geometryRevision ?? (if (nativeSnapshot
+    this.revision = options?.geometryRevision ?? (if (nativeSnapshot
       == null) 0 else std.Int64.toInt(nativeSnapshot.stepIndex)) + presentationEpoch * 1000000;
-    this.simulationTime = geometryTime ?? (if (nativeSnapshot == null) 0.0 else nativeSnapshot.simulationTime);
-    this.sheets = sheets ?? [];
+    this.simulationTime = options?.geometryTime ?? (if (nativeSnapshot == null) 0.0 else nativeSnapshot.simulationTime);
+    this.sheets = options?.sheets ?? [];
     nativeSnapshot?.dispose();
   }
 }

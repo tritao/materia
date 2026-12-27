@@ -292,9 +292,7 @@ class SealedScalePart extends MachineComponent implements EncoderPart {
         }),
         [{x: endHole(), y: 0.0}, {x: overallLength() - endHole(), y: 0.0}],
         hole,
-        t - boreDepth + mountSpacer,
-        "M8",
-        {diameter: bore, depth: boreDepth}).lowHeaded()];
+        t - boreDepth + mountSpacer, {size: "M8", recess: {diameter: bore, depth: boreDepth}}).lowHeaded()];
     }
     final d = series.headHoleDiameter;
     final cb = series.headCounterbore;
@@ -312,9 +310,7 @@ class SealedScalePart extends MachineComponent implements EncoderPart {
       }),
       [{x: holeZ(-1), y: 0.0}, {x: holeZ(1), y: 0.0}],
       d,
-      t - cbDepth,
-      series.headThread,
-      {diameter: cb, depth: cbDepth})];
+      t - cbDepth, {size: series.headThread, recess: {diameter: cb, depth: cbDepth}})];
   }
 
   override public function hasGeometry():Bool return true;
@@ -446,7 +442,7 @@ class SealedScalePart extends MachineComponent implements EncoderPart {
 
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.motion.sealed-scale-part", parameters(),
-      v -> SealedScalePart(v), true, false, ["mountSpacer"])
+      v -> SealedScalePart(v), true, {bomExcludedInputs: ["mountSpacer"]})
       .procured(_ -> Buy(SealedScaleData.MAKER, null, null)).requiring(v -> {
         final req = machinekit.component.Procurement.ProcurementCodec.requirement;
         final choice = machinekit.component.Procurement.ProcurementCodec.choice;

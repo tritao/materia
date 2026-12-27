@@ -203,13 +203,14 @@ class ToolingFabrication {
     final coupon = PanelCoupon.make(p.document.recipe.panel, s.couponClearancesMm, p.document.recipe.routerDiameter);
     final hardware = p.document.recipe.hardware;
     final locator = PanelJoints.pinBolt("locator-coupon",
-      p.document.recipe.panel,
-      hardware.fixturePinDiameter,
-      p.document.recipe.jointClearance,
-      hardware.secondaryPinTravel,
-      hardware.supportClearanceDiameter,
-      hardware.fixtureSlotToolDiameter,
-      p.document.recipe.minimumLigament);
+      p.document.recipe.panel, {
+        pinDiameter: hardware.fixturePinDiameter,
+        clearance: p.document.recipe.jointClearance,
+        secondaryTravel: hardware.secondaryPinTravel,
+        boltHole: hardware.supportClearanceDiameter,
+        router: hardware.fixtureSlotToolDiameter,
+        ligament: p.document.recipe.minimumLigament
+      });
     final panels = [for (m in p.panels.members.concat(p.supportPanels)) m.panel].concat([
       coupon.receiver,
       coupon.plug,

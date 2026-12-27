@@ -139,7 +139,15 @@ class ToolpathKitTests {
       [Setup("1", Vec3(0, 0, 0))]);
     rejected = false;
     try Setup("1", Vec3(0, 0, 0),
-      SetupStock(-1, 1, -1, 1, 0, -0.02, 0.01)).validate(shortH.ops, measured) catch (_:Exception) rejected = true;
+      SetupStock({
+        minX: -1,
+        maxX: 1,
+        minY: -1,
+        maxY: 1,
+        top: 0,
+        bottom: -0.02,
+        safeZ: 0.01
+      })).validate(shortH.ops, measured) catch (_:Exception) rejected = true;
     if (!rejected) throw "validation must cut at the physical tip under a wrong H length";
     // A valid short finishing arc whose last subdivision rounds one ulp beyond its length.
     // Stock/fixture validation must still inspect its exact endpoint without relaxing pointAt's domain.
@@ -147,7 +155,15 @@ class ToolpathKitTests {
     finishingTools.set(Tool(1, 0.01, 0.0002));
     final finishingArc = PathGeometry.Arc(Vec3(0, 0, -0.001),
       0.0004915744041504617, -1.6057845633756542, 1.6407727999546478);
-    Setup("1", Vec3(0, 0, 0), SetupStock(-0.01, 0.01, -0.01, 0.01, 0, -0.002, 0.001))
+    Setup("1", Vec3(0, 0, 0), SetupStock({
+      minX: -0.01,
+      maxX: 0.01,
+      minY: -0.01,
+      maxY: 0.01,
+      top: 0,
+      bottom: -0.002,
+      safeZ: 0.001
+    }))
       .validate([
         ToolpathOp.ToolChange(1, Provenance.cam(10)),
         ToolpathOp.ToolLengthOffset(1, 0.01, Provenance.cam(10)),

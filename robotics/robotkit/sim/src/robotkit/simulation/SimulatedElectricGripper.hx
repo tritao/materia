@@ -3,33 +3,51 @@ package robotkit.simulation;
 import robotkit.runtime.RobotContact;
 import robotkit.runtime.RobotContactOtherKind;
 
+/** Stroke endpoints, effort cap, ramp speed, and optional initial position for a simulated electric gripper. */
+typedef ElectricGripperSpec = {
+  openPosition:Float,
+  graspPosition:Float,
+  effort:Float,
+  ?maxSpeed:Float,
+  ?initialPosition:Float
+}
+
 /** Position/effort controlled parallel jaws. Grasp feedback requires contact on both jaws;
  * a close command or nominal width alone never confirms possession. No kinematic attachment. */
 class SimulatedElectricGripper implements SimulationStepObserver implements std.Disposable {
   final jaws:Array<Int>;
+  final openPosition:Float;
+  final graspPosition:Float;
+  final effort:Float;
+  final maxSpeed:Float;
   var commanded:Float;
   var desired:Float;
   var lastTime:Null<Int64> = null;
   final observer:Int;
   public private(set) var closed = false;
   public private(set) var stopped = false;
+
   public function new(final simulation:Simulation,
       final robot:Int,
       final joint:Int,
       jaws:Array<Int>,
-      final openPosition:Float,
-      final graspPosition:Float,
-      final effort:Float,
-      final maxSpeed:Float = 0.005,
-      ?initialPosition:Float) {
+      spec:ElectricGripperSpec) {
+    final openPosition = spec.openPosition;
+    final graspPosition = spec.graspPosition;
+    final effort = spec.effort;
+    final maxSpeed = spec.maxSpeed ?? 0.005;
     if (simulation == null || joint < 0
       || jaws.length != 2 || jaws[0] == jaws[1] || !Math.isFinite(openPosition) || !Math.isFinite(graspPosition)
       || openPosition == graspPosition || !Math.isFinite(effort) || effort <= 0 || !Math.isFinite(maxSpeed)
       || maxSpeed <= 0) {
       throw "Electric gripper needs two jaws, measured positions and an effort cap";
     }
+    this.openPosition = openPosition;
+    this.graspPosition = graspPosition;
+    this.effort = effort;
+    this.maxSpeed = maxSpeed;
     this.jaws = jaws.copy();
-    commanded = initialPosition ?? openPosition;
+    commanded = spec.initialPosition ?? openPosition;
     desired = commanded;
     observer = simulation.addStepObserver(this);
   }

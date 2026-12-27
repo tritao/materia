@@ -6,6 +6,15 @@ import toolpathkit.geometry.PathGeometry;
 import toolpathkit.setup.WireFrame;
 import toolpathkit.setup.WireSet;
 
+typedef HotWireSettingsOptions = {
+  ?letters:Array<String>,
+  ?wires:WireSet,
+  ?powerScale:HotWirePowerScale,
+  ?grblDwellMillis:Int,
+  ?marlin:MarlinFoamSettings,
+  ?cvTolerance:Float
+}
+
 /**
   Four linear tower coordinates, in metres. Guide origins are their actual
   machine XYZ at zero axis coordinates, not work offsets. Mach3 A/B/C must
@@ -14,6 +23,8 @@ import toolpathkit.setup.WireSet;
 class HotWireSettings {
   public final frame:WireFrame;
   public final wires:WireSet;
+  public final powerScale:HotWirePowerScale;
+  public final grblDwellMillis:Int;
   public final marlin:Null<MarlinFoamSettings>;
   /**
     How far Mach3's constant velocity mode (G64) may leave a corner, metres: its configured CV distance tolerance. Its
@@ -29,12 +40,13 @@ class HotWireSettings {
       public final fullScaleS:Float,
       public final fullScaleWatts:Float,
       public final dwellPSeconds:Float,
-      ?letters:Array<String>,
-      ?wires:WireSet,
-      public final powerScale:HotWirePowerScale = Voltage,
-      public final grblDwellMillis:Int = 50,
-      ?marlin:MarlinFoamSettings,
-      ?cvTolerance:Float) {
+      ?options:HotWireSettingsOptions) {
+    final letters = options?.letters;
+    final wires = options?.wires;
+    final powerScale = options?.powerScale ?? Voltage;
+    final grblDwellMillis = options?.grblDwellMillis ?? 50;
+    final marlin = options?.marlin;
+    final cvTolerance = options?.cvTolerance;
     for (value in [left.x, left.y, left.z, right.x, right.y, right.z, fullScaleS, fullScaleWatts, dwellPSeconds]) {
       if (!Math.isFinite(value)) throw "Hot-wire controller settings must be finite";
     }
@@ -42,6 +54,8 @@ class HotWireSettings {
       throw "Hot-wire controller needs ordered guide planes and positive output/dwell scales";
     if ((flavour == MarlinFoam) != (marlin != null)) throw "Marlin foam requires explicit firmware settings";
     if (marlin != null && marlin.startupS > fullScaleS) throw "Marlin startup S exceeds the configured output range";
+    this.powerScale = powerScale;
+    this.grblDwellMillis = grblDwellMillis;
     this.marlin = marlin;
     if (cvTolerance != null && (flavour != Mach3 || !Math.isFinite(cvTolerance) || cvTolerance <= 0))
       throw "Only Mach3 has a configured CV distance tolerance, and it must be positive";

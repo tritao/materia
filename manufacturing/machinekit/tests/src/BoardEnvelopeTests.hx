@@ -23,7 +23,16 @@ class BoardEnvelopeTests {
   static function spec():BoardEnvelopeSpec {
     final s = BoardEnvelopeSpec {board = "sample", member = "board", topUp = true};
     final hw = EnvelopeHardware("M2.5 screw", 5.0, 1.5, EnvelopeSource.assumed("test"));
-    s.holes = [EnvelopeHole("h1", 10, 10, 2.7, false, true, hw, hw, EnvelopeSource.assumed("test"))];
+    s.holes = [EnvelopeHole("h1", {
+      x: 10,
+      y: 10,
+      drill: 2.7,
+      plated: false,
+      conductive: true,
+      top: hw,
+      bottom: hw,
+      source: EnvelopeSource.assumed("test")
+    })];
     return s;
   }
 

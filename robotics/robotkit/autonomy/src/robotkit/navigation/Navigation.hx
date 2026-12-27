@@ -10,10 +10,17 @@ import robotkit.mobile.Twist2;
 import spatialkit.Pose2;
 import std.collections.ReadonlyArray;
 
+/** Optional speed-scaled lookahead time and lateral acceleration cap for Navigation. */
+typedef NavigationTuning = {
+  ?lookaheadTime:Float,
+  ?maxLateralAcceleration:Float
+}
+
 /** Application-frequency pure-pursuit path follower over localization and MobileBase. */
 class Navigation {
   /** Additional lookahead seconds; distance grows with the recent commanded speed. */
   public final lookaheadTime:Float;
+  public final maxLateralAcceleration:Float;
   public private(set) var status:NavigationStatus = Idle;
   /**
    * Driving forward, a drive that can turn in place does so first when the route's lookahead point
@@ -46,8 +53,9 @@ class Navigation {
       public final cruiseSpeed:Float = 0.5,
       public final maxAngularSpeed:Float = 1.0,
       public final allowReverse:Bool = true,
-      lookaheadTime:Float = 0.0,
-      public final maxLateralAcceleration:Float = 1.0) {
+      ?tuning:NavigationTuning) {
+    final lookaheadTime = tuning?.lookaheadTime ?? 0.0;
+    final maxLateralAcceleration = tuning?.maxLateralAcceleration ?? 1.0;
     if (base == null || localization == null || !Math.isFinite(lookaheadDistance)
       || lookaheadDistance <= 0.0 || !Math.isFinite(cruiseSpeed) || cruiseSpeed <= 0.0
       || !Math.isFinite(maxAngularSpeed) || maxAngularSpeed <= 0.0 || !Math.isFinite(lookaheadTime)
@@ -56,6 +64,7 @@ class Navigation {
       throw "Navigation requires mobile and localization services with positive limits";
     }
     this.lookaheadTime = lookaheadTime;
+    this.maxLateralAcceleration = maxLateralAcceleration;
   }
 
   /**

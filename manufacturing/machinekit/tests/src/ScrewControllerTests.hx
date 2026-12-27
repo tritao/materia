@@ -266,17 +266,19 @@ class ScrewControllerTests {
     trace('Screw controller profile tests passed ($count checks)');
     ScrewHardwareTests.run();
   }
-  static function profile():ScrewdriverIoProfile return ScrewdriverIoProfile([0, 1],
-    [{slot: 1, code: 2}, {slot: 2, code: 1}],
-    2,
-    3,
-    4,
-    0,
-    1,
-    2,
-    true,
-    "commissioned-host-clock",
-    0.05);
+  static function profile():ScrewdriverIoProfile return ScrewdriverIoProfile({
+    programBits: [0, 1],
+    programs: [{slot: 1, code: 2}, {slot: 2, code: 1}],
+    start: 2,
+    reverse: 3,
+    vacuum: 4,
+    ready: 0,
+    ok: 1,
+    nok: 2,
+    reverseNeedsStart: true,
+    clockId: "commissioned-host-clock",
+    maximumAge: 0.05
+  });
   static function discrete():Void {
     final io = ScriptedScrewIo();
     final driver = DiscreteScrewdriver(io, profile());
@@ -364,33 +366,49 @@ class ScrewControllerTests {
     future.poll(0);
     check(future.faultDetail() != null, "Future acquisition rejected");
     rejects(() -> {
-      ScrewdriverIoProfile([0, 0],
-        [{slot: 1, code: 1}],
-        2,
-        3,
-        4,
-        0,
-        1,
-        2,
-        false,
-        "clock",
-        0.05);
+      ScrewdriverIoProfile({
+        programBits: [0, 0],
+        programs: [{slot: 1, code: 1}],
+        start: 2,
+        reverse: 3,
+        vacuum: 4,
+        ready: 0,
+        ok: 1,
+        nok: 2,
+        reverseNeedsStart: false,
+        clockId: "clock",
+        maximumAge: 0.05
+      });
     });
     rejects(() -> {
-      ScrewdriverIoProfile([0], [{slot: 1, code: 2}], 2, 3, 4, 0, 1, 2, false, "clock", 0.05);
+      ScrewdriverIoProfile({
+        programBits: [0],
+        programs: [{slot: 1, code: 2}],
+        start: 2,
+        reverse: 3,
+        vacuum: 4,
+        ready: 0,
+        ok: 1,
+        nok: 2,
+        reverseNeedsStart: false,
+        clockId: "clock",
+        maximumAge: 0.05
+      });
     });
     rejects(() -> {
-      ScrewdriverIoProfile([0],
-        [{slot: 1, code: 1}, {slot: 2, code: 1}],
-        2,
-        3,
-        4,
-        0,
-        1,
-        2,
-        false,
-        "clock",
-        0.05);
+      ScrewdriverIoProfile({
+        programBits: [0],
+        programs: [{slot: 1, code: 1}, {slot: 2, code: 1}],
+        start: 2,
+        reverse: 3,
+        vacuum: 4,
+        ready: 0,
+        ok: 1,
+        nok: 2,
+        reverseNeedsStart: false,
+        clockId: "clock",
+        maximumAge: 0.05
+      });
     });
   }
   static function tcp():Void {

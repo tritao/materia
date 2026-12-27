@@ -41,7 +41,7 @@ import std.fs.Files;
     final fonts = FontCollection.create();
     fonts.add(TestPaths.font());
     Files.createDirectory(folder).unwrap();
-    return ReferenceEditorApp(fonts, folder + "/workspace.json", null, null, null, null, null, null, true);
+    return ReferenceEditorApp(fonts, folder + "/workspace.json", null, {demo: true});
   }
 
   static function showInspector(editor:ReferenceEditorApp):Void {

@@ -52,14 +52,13 @@ class WeldingRecipeTests {
     final seam = machinekit.welding.WeldSeam({member: "plate", face: "top"},
       {member: "wall", face: "front"},
       machinekit.welding.WeldSeam.JointType.Fillet,
-      cadkit.modeling.Vector(0, 0, 0),
-      cadkit.modeling.Vector(180, 0, 0),
-      cadkit.modeling.Vector(0, 0, 1),
-      cadkit.modeling.Vector(0, 1, 0),
-      7,
-      1,
-      0,
-      0);
+      {
+        start: cadkit.modeling.Vector(0, 0, 0),
+        stop: cadkit.modeling.Vector(180, 0, 0),
+        normalA: cadkit.modeling.Vector(0, 0, 1),
+        normalB: cadkit.modeling.Vector(0, 1, 0)
+      },
+      {legSize: 7, passes: 1, travelAngle: 0, workAngle: 0});
     final single = WeldingRecipe.fillet(7, wire).step([seam], "plate", "metal", 0.001).weld;
     if (single == null) throw "single recipe lost its weld";
     check(single.passes.length == 1 && single.passes[0].weave != null, "single-pass entrypoint saves its weave");

@@ -106,10 +106,12 @@ class RobotWorldTestSupport {
     return RobotRecordingEntry(entry.ordinal,
       decoded.robotId,
       decoded.event,
-      entry.sourceSequence,
-      entry.sourceTimestampNs,
-      entry.sourceClockId,
-      entry.recordingTimestampNs);
+      {
+        sourceSequence: entry.sourceSequence,
+        sourceTimestampNs: entry.sourceTimestampNs,
+        sourceClockId: entry.sourceClockId,
+        recordingTimestampNs: entry.recordingTimestampNs
+      });
   }
 
   public static function requireLocalizationState(localization:Localization):LocalizationState {
@@ -242,14 +244,11 @@ class FakeRobot implements Robot {
     ],
     robotkit.core.ExecutionCapabilities.unavailable(),
     robotkit.core.TimingCapabilities(false, false, trajectorykit.validation.ValidationGuarantee.Unchecked));
-  public function snapshot():RobotSnapshot return RobotSnapshot(logicalId,
-    Int64.ofInt(1),
-    Int64.ofInt(10),
-    positions,
-    velocities,
-    efforts,
-    1,
-    0);
+  public function snapshot():RobotSnapshot return RobotSnapshot(logicalId, Int64.ofInt(1), Int64.ofInt(10), {
+    positions: positions,
+    velocities: velocities,
+    efforts: efforts
+  }, 1, 0);
   public function streams():robotkit.streams.SensorStreams return robotkit.streams.SensorStreams();
   public function events(afterOrdinal:Int64, max:Int):Array<robotkit.core.RobotEvent> return [];
   public function fault():Null<RobotFault> return null;
@@ -315,16 +314,13 @@ class QualityOverrideLocalization implements Localization {
 
   function applyOverride(value:LocalizationState):LocalizationState {
     final quality = hasQualityOverride ? qualityOverride : value.quality;
-    return LocalizationState(value.sequence,
-      value.pose,
-      value.referenceFrame,
-      value.bodyFrame,
-      value.covariance,
-      quality,
-      value.sourceTimestampNs,
-      value.receivedTimestampNs,
-      value.sourceClockId,
-      value.receivedClockId);
+    return LocalizationState(value.sequence, value.pose, value.referenceFrame, value.bodyFrame, value.covariance,
+      quality, {
+        sourceTimestampNs: value.sourceTimestampNs,
+        receivedTimestampNs: value.receivedTimestampNs,
+        sourceClockId: value.sourceClockId,
+        receivedClockId: value.receivedClockId
+      });
   }
 
   public function reset(?pose:Pose2):Void {

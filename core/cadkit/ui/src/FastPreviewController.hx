@@ -148,7 +148,14 @@ class FastPreviewController {
     final red = existing != null ? existing.red : DEFAULT_RED;
     final green = existing != null ? existing.green : DEFAULT_GREEN;
     final blue = existing != null ? existing.blue : DEFAULT_BLUE;
-    final item = CadSceneGeometry.meshRecord(objectId, label, centered, red, green, blue, true, scale);
+    final item = CadSceneGeometry.meshRecord(objectId, label, centered, {
+      red: red,
+      green: green,
+      blue: blue
+    }, {
+      visible: true,
+      scale: scale
+    });
     return {item: item, geometry: centered.mesh};
   }
 }

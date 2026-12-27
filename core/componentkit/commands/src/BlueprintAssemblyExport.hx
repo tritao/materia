@@ -489,8 +489,20 @@ class BlueprintAssemblyExport {
           analyticalCircles.push(transformAnalyticalCircle(c, p, edgeIdBase));
         }
         if (HoleCalloutExtractor.hasFeatures(cached.features)) {
-          worldFeatureGroups.push(HoleCalloutExtractor.transformMetadata(cached.features, p.ox, p.oy, p.oz,
-            p.xx, p.xy, p.xz, p.yx, p.yy, p.yz, p.zx, p.zy, p.zz));
+          worldFeatureGroups.push(HoleCalloutExtractor.transformMetadata(cached.features, {
+            ox: p.ox,
+            oy: p.oy,
+            oz: p.oz,
+            xx: p.xx,
+            xy: p.xy,
+            xz: p.xz,
+            yx: p.yx,
+            yy: p.yy,
+            yz: p.yz,
+            zx: p.zx,
+            zy: p.zy,
+            zz: p.zz
+          }));
         }
         if (cached.maxLocalEdgeId >= 0) edgeIdBase += cached.maxLocalEdgeId + 1;
       }
@@ -526,7 +538,10 @@ class BlueprintAssemblyExport {
       ?poseOf:(ResolvedOccurrence) -> BlueprintPose):Result<AutoComposedDrawingSheet, String> {
     final extracted = try extractDrawingSource(assembly, slug, compiledOf, poseOf);
     return AssemblyDrawingMerge.composeAutoSheet(extracted.part, extracted.metresPerUnit, extracted.boundsCenter,
-      assembly.name, extracted.bomRows, null, null, extracted.analyticalCircles, extracted.features);
+      assembly.name, extracted.bomRows, {
+        analyticalCircles: extracted.analyticalCircles,
+        features: extracted.features
+      });
   }
 
   static function extractOccurrenceFeatures(occ:ResolvedOccurrence):DrawingFeatureMetadata {

@@ -20,9 +20,7 @@ class ControllerWiringTests {
       "mount",
       "passive",
       "base",
-      AssemblyVector(0, 1, 0),
-      0,
-      {lower: 0, upper: 10, velocity: 10, effort: 10});
+      {axis: AssemblyVector(0, 1, 0), value: 0, limits: {lower: 0, upper: 10, velocity: 10, effort: 10}});
     function definition():materia.assembly.AssemblyDefinition {
       final model = cadkit.modeling.AssemblyModel("mm");
       assembly.addTo(model, "");
@@ -43,9 +41,7 @@ class ControllerWiringTests {
       "top",
       "unwiredSlide",
       "base",
-      AssemblyVector(0, 1, 0),
-      0,
-      {lower: 0, upper: 10, velocity: 10, effort: 10});
+      {axis: AssemblyVector(0, 1, 0), value: 0, limits: {lower: 0, upper: 10, velocity: 10, effort: 10}});
     var refused = false;
     try {
       ControllerWiring.of(assembly, definition());

@@ -78,7 +78,10 @@ class ViewportHandleGizmo {
 
   /** Hit-test the outer portion of a screen-space arrow shaft. */
   public static function hitShaft(px:Float, py:Float, x0:Float, y0:Float, x1:Float, y1:Float,
-      minT:Float = 0.25, maxT:Float = 1.05, hitRadius:Float = 9.0):Bool {
+      ?options:{?minT:Float, ?maxT:Float, ?hitRadius:Float}):Bool {
+    final minT = options?.minT ?? 0.25;
+    final maxT = options?.maxT ?? 1.05;
+    final hitRadius = options?.hitRadius ?? 9.0;
     final vx = x1 - x0;
     final vy = y1 - y0;
     final len2 = vx * vx + vy * vy;
@@ -102,8 +105,14 @@ class ViewportHandleGizmo {
   }
 
   /** Paint a 3D drag-handle arrow (optional emphasis halo, shaft, triangular tip, and anchor dot). */
-  public static function paintArrow(canvas:Canvas, x0:Float, y0:Float, x1:Float, y1:Float, color:Color,
-      emphasized:Bool, ?haloColor:Color, whiteRingDot:Bool = false):Void {
+  public static function paintArrow(canvas:Canvas, x0:Float, y0:Float, x1:Float, y1:Float, style:{final color:Color;
+  final emphasized:Bool;
+  ?haloColor:Color,
+    ?whiteRingDot:Bool}):Void {
+    final color = style.color;
+    final emphasized = style.emphasized;
+    final haloColor = style.haloColor;
+    final whiteRingDot = style.whiteRingDot ?? false;
     final dx = x1 - x0;
     final dy = y1 - y0;
     final len = Math.sqrt(dx * dx + dy * dy);
@@ -143,16 +152,31 @@ class ViewportHandleGizmo {
 
   /** Paint a viewport-clamped rounded readout pill with optional emphasis border. */
   public static function paintReadoutPill(canvas:Canvas, surface:DrawingSurface, fonts:Null<FontCollection>,
-      cx:Float, cy:Float, viewportWidth:Float, viewportHeight:Float, text:String, bgColor:Color,
-      ?borderColor:Color, minWidth:Float = 54.0, maxWidth:Float = 210.0):Void {
-    final pillW = Math.max(minWidth, Math.min(maxWidth, 18.0 + text.codePointCount() * 6.8));
+    spec:{final cx:Float;
+  final cy:Float;
+  final viewportWidth:Float;
+  final viewportHeight:Float;
+  final text:String;
+  final bgColor:Color;
+  ?borderColor:Color,
+    ?minWidth:Float,
+    ?maxWidth:Float}):Void {
+    final minWidth = spec.minWidth ?? 54.0;
+    final maxWidth = spec.maxWidth ?? 210.0;
+    final pillW = Math.max(minWidth, Math.min(maxWidth, 18.0 + spec.text.codePointCount() * 6.8));
     final pillH = 20.0;
-    final clampedX = Math.max(pillW * 0.5 + 8.0, Math.min(viewportWidth - pillW * 0.5 - 8.0, cx));
-    final clampedY = Math.max(pillH * 0.5 + 8.0, Math.min(viewportHeight - pillH * 0.5 - 8.0, cy));
+    final clampedX = Math.max(pillW * 0.5 + 8.0, Math.min(spec.viewportWidth - pillW * 0.5 - 8.0, spec.cx));
+    final clampedY = Math.max(pillH * 0.5 + 8.0, Math.min(spec.viewportHeight - pillH * 0.5 - 8.0, spec.cy));
     final rect = Rect(clampedX - pillW * 0.5, clampedY - pillH * 0.5, pillW, pillH);
-    canvas.fillRoundedRect(rect, 5.0, bgColor);
-    if (borderColor != null) canvas.drawRectBorder(rect, 1.5, borderColor);
-    surface.label(canvas, fonts, text, clampedX, clampedY, pillW - 10.0, Color.rgba(0.96, 0.98, 1.0, 1.0), 11.0);
+    canvas.fillRoundedRect(rect, 5.0, spec.bgColor);
+    if (spec.borderColor != null) canvas.drawRectBorder(rect, 1.5, spec.borderColor);
+    surface.label(canvas, fonts, spec.text, {
+      cx: clampedX,
+      cy: clampedY,
+      max: pillW - 10.0,
+      color: Color.rgba(0.96, 0.98, 1.0, 1.0),
+      size: 11.0
+    });
   }
 
   /** Paint the shared top-left `Fast Preview (Manifold)` HUD badge + optional live drag readout. */
@@ -172,9 +196,21 @@ class ViewportHandleGizmo {
     canvas.fillRoundedRect(Rect(x, y, badgeW, badgeH), 6.0, bg);
     canvas.drawRectBorder(Rect(x, y, badgeW, badgeH), 1.5, accent);
     canvas.fillRoundedRect(Rect(x + 10.0, y + 10.0, 8.0, 8.0), 4.0, accent);
-    surface.label(canvas, fonts, FAST_PREVIEW_BADGE, x + badgeW * 0.5 + 6.0, y + 14.0, badgeW - 28.0, white, 11.5);
+    surface.label(canvas, fonts, FAST_PREVIEW_BADGE, {
+      cx: x + badgeW * 0.5 + 6.0,
+      cy: y + 14.0,
+      max: badgeW - 28.0,
+      color: white,
+      size: 11.5
+    });
     if (readout != null) {
-      surface.label(canvas, fonts, readout, x + badgeW * 0.5, y + 34.0, badgeW - 16.0, subText, 12.0);
+      surface.label(canvas, fonts, readout, {
+        cx: x + badgeW * 0.5,
+        cy: y + 34.0,
+        max: badgeW - 16.0,
+        color: subText,
+        size: 12.0
+      });
     }
   }
 }

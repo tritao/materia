@@ -30,7 +30,8 @@ class HoleSmoke {
 
     final blindDocument = Document();
     final blindTarget = blindDocument.add(BlockFeature.corner(20, 20, 10));
-    final blindTool = blindDocument.add(HoleFeature.plain(blindTarget, top, Vector.X(), "blind", 0, 0, 4, 3));
+    final blindTool = blindDocument.add(HoleFeature.plain(blindTarget,
+      {selection: top, xDirection: Vector.X(), x: 0, y: 0}, "blind", 4, 3));
     final diameter = blindDocument.defineParameter("hole.diameter", 4);
     final depth = blindDocument.defineParameter("hole.depth", 3);
     diameter.bind(blindTool.diameter);
@@ -52,7 +53,8 @@ class HoleSmoke {
 
     final throughDocument = Document();
     final throughTarget = throughDocument.add(BlockFeature.corner(20, 20, 10));
-    final throughTool = throughDocument.add(HoleFeature.plain(throughTarget, top, Vector.X(), "through-all", 5, 0, 4));
+    final throughTool = throughDocument.add(HoleFeature.plain(throughTarget,
+      {selection: top, xDirection: Vector.X(), x: 5, y: 0}, "through-all", 4));
     final throughCut = throughDocument.add(BooleanFeature(throughTarget, throughTool, BooleanOperation.Cut));
     throughDocument.setOutput(throughCut);
     throughDocument.recompute();
@@ -66,11 +68,8 @@ class HoleSmoke {
     final counterboreDocument = Document();
     final counterboreTarget = counterboreDocument.add(BlockFeature.corner(30, 30, 10));
     final counterboreTool = counterboreDocument.add(HoleFeature.counterbore(counterboreTarget,
-      top,
-      Vector.X(),
+      {selection: top, xDirection: Vector.X(), x: 0, y: 0},
       "through-all",
-      0,
-      0,
       4,
       1,
       8,
@@ -111,11 +110,8 @@ class HoleSmoke {
     final countersinkDocument = Document();
     final countersinkTarget = countersinkDocument.add(BlockFeature.corner(30, 30, 10));
     final countersinkTool = countersinkDocument.add(HoleFeature.countersink(countersinkTarget,
-      top,
-      Vector.X(),
+      {selection: top, xDirection: Vector.X(), x: 0, y: 0},
       "through-all",
-      0,
-      0,
       4,
       1,
       10,

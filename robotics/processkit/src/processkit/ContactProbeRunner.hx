@@ -31,9 +31,32 @@ private enum ProbePhase {
   Failed;
 }
 
+/** Optional sensing speed, backoff, and CAD contact-window settings for `ContactProbeRequest`. */
+typedef ContactProbeRequestOptions = {
+  ?coarseSpeed:Float,
+  ?fineSpeed:Float,
+  ?backoff:Float,
+  ?contactOffset:Float,
+  ?approachJoints:Array<Float>,
+  ?contactToolPrefix:String,
+  ?contactTarget:String
+}
+
+/** Optional clock, sensor, frame, and safe-output settings for `ContactProbeRunner`. */
+typedef ContactProbeRunnerOptions = {
+  ?mappings:robotkit.time.ClockMappings,
+  ?sensorKind:String,
+  ?coordinateFrame:String,
+  ?safeOutputs:Array<MotionOp>
+}
+
 /** A prepared nominal search pose and bounded arc-off sensing parameters, in metres and seconds. */
 class ContactProbeRequest {
   public final direction:Vec3;
+  public final coarseSpeed:Float;
+  public final fineSpeed:Float;
+  public final backoff:Float;
+  public final contactOffset:Float;
   /** Calibrated sensor-threshold error bound in metres. */
   public private(set) var calibratedError:Float = 0.0;
   public final approachJoints:Null<Array<Float>>;
@@ -44,13 +67,14 @@ class ContactProbeRequest {
   public function new(public final approach:Transform3,
       direction:Vec3,
       public final distance:Float,
-      public final coarseSpeed:Float = 0.01,
-      public final fineSpeed:Float = 0.0005,
-      public final backoff:Float = 0.002,
-      public final contactOffset:Float = 0.0,
-      ?approachJoints:Array<Float>,
-      ?contactToolPrefix:String,
-      ?contactTarget:String) {
+      ?options:ContactProbeRequestOptions) {
+    final coarseSpeed = options?.coarseSpeed ?? 0.01;
+    final fineSpeed = options?.fineSpeed ?? 0.0005;
+    final backoff = options?.backoff ?? 0.002;
+    final contactOffset = options?.contactOffset ?? 0.0;
+    final approachJoints = options?.approachJoints;
+    final contactToolPrefix = options?.contactToolPrefix;
+    final contactTarget = options?.contactTarget;
     if (approach == null || direction == null || !Math.isFinite(direction.norm()) || direction.norm() < 1e-12
       || !Math.isFinite(distance) || !(distance > 0) || !Math.isFinite(coarseSpeed) || !(coarseSpeed > 0)
       || !Math.isFinite(fineSpeed) || !(fineSpeed > 0) || fineSpeed > coarseSpeed || !Math.isFinite(backoff)
@@ -64,6 +88,10 @@ class ContactProbeRequest {
       throw "Contact probe contact window needs both an exact tool prefix and CAD member";
     }
     this.direction = direction.normalized();
+    this.coarseSpeed = coarseSpeed;
+    this.fineSpeed = fineSpeed;
+    this.backoff = backoff;
+    this.contactOffset = contactOffset;
     calibratedError = 0.0;
     this.approachJoints = approachJoints?.copy();
     this.contactToolPrefix = contactToolPrefix;
@@ -91,32 +119,30 @@ class ContactProbeRequest {
     }
     final speed = Math.min(fineSpeed, (error - calibratedError) / maxAgeSeconds);
     final retreat = Math.min(backoff, contactOffset + 2 * coarseSpeed * maxAgeSeconds + 2 * error);
-    final result = ContactProbeRequest(approach,
-      direction,
-      distance,
-      coarseSpeed,
-      speed,
-      retreat,
-      contactOffset,
-      approachJoints,
-      contactToolPrefix,
-      contactTarget);
+    final result = ContactProbeRequest(approach, direction, distance, {
+      coarseSpeed: coarseSpeed,
+      fineSpeed: speed,
+      backoff: retreat,
+      contactOffset: contactOffset,
+      approachJoints: approachJoints,
+      contactToolPrefix: contactToolPrefix,
+      contactTarget: contactTarget
+    });
     result.calibratedError = calibratedError;
     return result;
   }
 
   /** Attach the exact CAD surface selected from the registered contact geometry. */
   public function withContactWindow(toolPrefix:String, target:String):ContactProbeRequest {
-    final result = ContactProbeRequest(approach,
-      direction,
-      distance,
-      coarseSpeed,
-      fineSpeed,
-      backoff,
-      contactOffset,
-      approachJoints,
-      toolPrefix,
-      target);
+    final result = ContactProbeRequest(approach, direction, distance, {
+      coarseSpeed: coarseSpeed,
+      fineSpeed: fineSpeed,
+      backoff: backoff,
+      contactOffset: contactOffset,
+      approachJoints: approachJoints,
+      contactToolPrefix: toolPrefix,
+      contactTarget: target
+    });
     result.calibratedError = calibratedError;
     return result;
   }
@@ -140,15 +166,19 @@ class ContactProbeRunner {
   var approachGoal:Null<Array<Float>> = null;
   var contactWindow:Null<{a:String, b:String}> = null;
 
+  public final sensorKind:String;
+  public final coordinateFrame:String;
+
   public function new(public final motion:ManipulatorMotion,
       public final planner:ProbeMotionPlanner,
       public final channels:Null<WelderChannels>,
       public final sensor:String,
       final makeServo:() -> ServoSession,
-      ?mappings:robotkit.time.ClockMappings,
-      public final sensorKind:String = processkit.tool.WeldSensor.KIND,
-      public final coordinateFrame:String = "root",
-      ?safeOutputs:Array<MotionOp>) {
+      ?options:ContactProbeRunnerOptions) {
+    final mappings = options?.mappings;
+    final sensorKind = options?.sensorKind ?? processkit.tool.WeldSensor.KIND;
+    final coordinateFrame = options?.coordinateFrame ?? "root";
+    final safeOutputs = options?.safeOutputs;
     if (motion == null
       || planner == null || motion.compiler != planner.compiler || sensor == null || sensor == "" || makeServo
       == null) {
@@ -159,6 +189,8 @@ class ContactProbeRunner {
       throw "Contact probe needs welding feedback or a digital tool-contact sensor";
     }
     if (coordinateFrame == null || coordinateFrame == "") throw "Contact probe needs a measured coordinate frame";
+    this.sensorKind = sensorKind;
+    this.coordinateFrame = coordinateFrame;
     var selectedSafe = safeOutputs?.copy() ?? [];
     if (channels != null) {
       for (name in [channels.arc, channels.wireSpeed, channels.voltage]) {
@@ -240,19 +272,16 @@ class ContactProbeRunner {
       throw "Contact probe servo factory returned a different robot or arm";
     }
     try {
-      search = ContactSearchRunner(servo,
-        sensor,
-        requested.direction,
-        distance,
-        checkedSpeed,
-        SEARCH_AGE_SECONDS,
-        0.002,
-        requested.contactOffset,
-        mappings,
-        sensorKind,
-        coordinateFrame,
-        requested.calibratedError,
-        checkedSpeed * SEARCH_AGE_SECONDS);
+      search = ContactSearchRunner(servo, sensor, requested.direction, distance, checkedSpeed, {
+        maxAgeSeconds: SEARCH_AGE_SECONDS,
+        lateralTolerance: 0.002,
+        contactOffset: requested.contactOffset,
+        mappings: mappings,
+        sensorKind: sensorKind,
+        coordinateFrame: coordinateFrame,
+        calibratedError: requested.calibratedError,
+        maximumOvershoot: checkedSpeed * SEARCH_AGE_SECONDS
+      });
     } catch (error:Exception) {
       servo.dispose();
       throw error;

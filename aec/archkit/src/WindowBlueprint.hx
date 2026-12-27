@@ -9,6 +9,15 @@ import componentkit.StructDescriptor;
 import std.expression.Value;
 import std.units.Length;
 
+private typedef FeatureBox = {
+  final x:Float;
+  final y:Float;
+  final z:Float;
+  final ox:Float;
+  final oy:Float;
+  final oz:Float;
+}
+
 /** Single-source parameter contract for the ADR-006 architectural window component. */
 struct WindowBlueprintParams {
   @:Range(min: 400mm, max: 3600mm) @:Doc("Nominal rough opening width")
@@ -60,7 +69,8 @@ class WindowBlueprint {
       HostInputSpec("wallOpeningHeight", "quantity:length", false, "Available clear height in the hosting wall"),
       HostInputSpec("wallFace", "String", false, "Exterior wall orientation or face context")
     ];
-    return ComponentDescriptor(ID, LABEL, VERSION, Code, inputs, hostInputs, build, describe);
+    return ComponentDescriptor({id: ID, label: LABEL, version: VERSION, sourceKind: Code}, inputs, hostInputs, build,
+      describe);
   }
 
   public static function host(wallDepth:Float, ?wallOpeningWidth:Float, ?wallOpeningHeight:Float,
@@ -155,8 +165,14 @@ class WindowBlueprint {
     // Perimeter frame body adapted to the host wall placement and frame depth.
     features.push(boxFeature("frame", widthMm, frameDepthGeom, heightMm, 0.0, frameStart, 0.0));
     // Clear aperture cut through the perimeter frame box.
-    features.push(cutFeature("frame_opening", "frame", clearWidth, frameDepthGeom + 2.0, clearHeight, safeFrameWidth,
-      frameStart - 1.0, safeFrameWidth));
+    features.push(cutFeature("frame_opening", "frame", {
+      x: clearWidth,
+      y: frameDepthGeom + 2.0,
+      z: clearHeight,
+      ox: safeFrameWidth,
+      oy: frameStart - 1.0,
+      oz: safeFrameWidth
+    }));
 
     if (sillThicknessMm > 0.0) {
       features.push(boxFeature("sill", widthMm, wallDepth + sillProjectionMm, sillThicknessMm, 0.0,
@@ -359,17 +375,16 @@ class WindowBlueprint {
       "oz" => Number(oz, "length")
     ]);
 
-  static function cutFeature(id:String, target:String, x:Float, y:Float, z:Float, ox:Float, oy:Float,
-      oz:Float):BlueprintFeature
+  static function cutFeature(id:String, target:String, box:FeatureBox):BlueprintFeature
     return BlueprintFeature(id, "cut", [
       "target" => Text(target),
-      "x" => Number(x, "length"),
-      "y" => Number(y, "length"),
-      "z" => Number(z, "length"),
+      "x" => Number(box.x, "length"),
+      "y" => Number(box.y, "length"),
+      "z" => Number(box.z, "length"),
       "align" => List([Text("min"), Text("min"), Text("min")]),
-      "ox" => Number(ox, "length"),
-      "oy" => Number(oy, "length"),
-      "oz" => Number(oz, "length")
+      "ox" => Number(box.ox, "length"),
+      "oy" => Number(box.oy, "length"),
+      "oz" => Number(box.oz, "length")
     ]);
 
   static function thermalUValue(finish:String, operation:String):Float {

@@ -16,6 +16,15 @@ import robotkit.core.Robot;
 import robotkit.manipulation.IkOptions;
 import robotkit.manipulation.KinematicGroup;
 
+/** IK solver and joint-continuity tolerances for `ToolpathPlanRunner.create`. */
+typedef ToolpathPlanConfig = {
+  maxJointJump:Float,
+  positionTolerance:Float,
+  orientationTolerance:Float,
+  ikMaxIterations:Int,
+  ikDamping:Float
+}
+
 /** Plans joint moves through the authored poses of a toolpath. */
 class ToolpathPlanRunner implements processkit.skill.ToolpathPlanRunner {
   var cutActive:Bool = false;
@@ -25,11 +34,12 @@ class ToolpathPlanRunner implements processkit.skill.ToolpathPlanRunner {
       manipulator:KinematicGroup,
       frameId:String,
       planning:PlanningLimits,
-      maxJointJump:Float,
-      positionTolerance:Float,
-      orientationTolerance:Float,
-      ikMaxIterations:Int,
-      ikDamping:Float):ToolpathPlanRunner {
+      config:ToolpathPlanConfig):ToolpathPlanRunner {
+    final maxJointJump = config.maxJointJump;
+    final positionTolerance = config.positionTolerance;
+    final orientationTolerance = config.orientationTolerance;
+    final ikMaxIterations = config.ikMaxIterations;
+    final ikDamping = config.ikDamping;
     final count = manipulator.group.count();
     planning.requireGroup(manipulator);
     final limits = planning.validation();
@@ -37,17 +47,20 @@ class ToolpathPlanRunner implements processkit.skill.ToolpathPlanRunner {
     final compiler = ProgramCompiler(solver,
       limits,
       frameId,
-      planning.velocity,
-      planning.acceleration,
-      planning.jerk,
-      planning.jerkProvenance,
-      planning.startTolerances(positionTolerance),
-      null,
-      0.01,
-      maxJointJump,
-      positionTolerance,
-      orientationTolerance,
-      IkTolerance(positionTolerance, orientationTolerance, ikMaxIterations, ikDamping)) {
+      {
+        maxVelocity: planning.velocity,
+        maxAcceleration: planning.acceleration,
+        maxJerk: planning.jerk,
+        jerkProvenance: planning.jerkProvenance,
+        startTolerances: planning.startTolerances(positionTolerance)
+      },
+      {
+        cartesianResolution: 0.01,
+        maxJointJump: maxJointJump,
+        positionTolerance: positionTolerance,
+        orientationTolerance: orientationTolerance,
+        ikTolerance: IkTolerance(positionTolerance, orientationTolerance, ikMaxIterations, ikDamping)
+      }) {
         planningAssumptions = planning.assumptions.copy(),
         planCheck = planning.check()
       };

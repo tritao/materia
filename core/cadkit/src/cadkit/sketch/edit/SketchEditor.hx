@@ -345,7 +345,11 @@ class SketchEditor implements std.Disposable {
     snapped to (the ones the tool is drawing); `ctrl` turns snapping off for this call.
    */
   public function snap(x:Float, y:Float, pixel:Float, ?exclude:Array<String>, ctrl:Bool = false):SketchSnap
-    return SketchInference.snap(current(), solution(), picker(), x, y, pixel, gridStep, exclude, snapping && !ctrl);
+    return SketchInference.snap(current(), solution(), picker(), x, y, pixel, {
+      gridStep: gridStep,
+      exclude: exclude,
+      enabled: snapping && !ctrl
+    });
 
   // ---- Tools and events -----------------------------------------------------------------------------------
 

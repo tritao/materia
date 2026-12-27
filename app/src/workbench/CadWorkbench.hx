@@ -54,20 +54,24 @@ class CadWorkbench {
         "sheet.create-plan",
         "scene.roll-back-to-feature",
         "scene.roll-forward"
-      ]), CadCommands.register, CadObjectKinds.all(), null, [
+      ]), CadCommands.register, {kinds: CadObjectKinds.all(),
+      panels: [
         DockPanelDescriptor("cutting-plan", "Cutting Plan", true, true, IconName.Grid),
         DockPanelDescriptor("drawing", "2D Drawing", true, true, IconName.Grid)
-      ], (_workspace, contents, host) -> {
+      ],
+      registerPanels: (_workspace, contents, host) -> {
         contents.push(DockPanelContent.observing("cutting-plan", _ -> SheetWorkflowPanel.panel(host)));
         if (host is ReferenceEditorApp) {
           contents.push(DockPanelContent.observing("drawing",
             context -> MechanicalDrawingPanel.build(host, host.drawingSession, host.scene,
             host.session.blueprintAssembly, context)));
         }
-      }, context -> {
+      },
+        viewportOverlays: context -> {
       final scene = context.scene;
       return scene is EditorScene ? [SheetBendOverlayLayer(scene)] : [];
-    }, null, host -> {
+    },
+      viewportFooter: host -> {
       if (!(host is EditorWorkbenchHost)) return null;
       final part = host.scene.part;
       if (part != null && (!part.editingSketch || part.historyStep != null) && part.timeline.length > 0) {
@@ -75,7 +79,8 @@ class CadWorkbench {
           !part.editingFeature && !host.documents.blocked() && !host.isSimulationActive(), host.invalidateView);
       }
       return null;
-    }, (host, _width) -> {
+    },
+      viewportHudLayers: (host, _width) -> {
       if (host is ReferenceEditorApp) {
         final partContext = PartContextPopover.buildLayer(host);
         if (partContext != null) {
@@ -86,23 +91,28 @@ class CadWorkbench {
         }
       }
       return [];
-    }, (host, context) -> {
+    },
+      inspectorView: (host, context) -> {
       if (!(host is ReferenceEditorApp)) return null;
       final part = host.scene.part;
       return part == null ? null : buildPartSection(host, part, context);
-    }, host -> {
+    },
+      inspectorFooterSections: host -> {
       final sheetWorkflow = SheetWorkflowPanel.inspectorSection(host);
       return sheetWorkflow == null ? [] : [{key: "sheet-workflow", view: sheetWorkflow}];
-    }, (host, selected) -> host is ReferenceEditorApp && selected is EditorSceneObject
+    },
+      inspectorSelectedObjectRows: (host, selected) -> host is ReferenceEditorApp && selected is EditorSceneObject
       ? CadInspectorSections.selectedObjectRows(host, selected) : [],
-      context -> {
+      viewportHandles: context -> {
       final scene = context.scene;
       if (!(scene is EditorScene)) return null;
       final part = scene.part;
       return part != null ? PartHandles(part, scene) : null;
-    }, null, host -> {
+    },
+      onFrameUpdate: host -> {
       if (host is ReferenceEditorApp)
         MechanicalDrawingPanel.update(host, host.drawingSession, host.scene, host.session.blueprintAssembly);
+    }
     });
   }
 
@@ -135,9 +145,13 @@ class CadWorkbench {
     if (rows.length == 0) {
       content = Text(title + " • No dimensions", family == null ? null : style);
     } else {
-      final inspector = HxonSchemaInspector.render(rows, label: title, style:,
+      final inspector = HxonSchemaInspector.render(rows, null, {
+        label: title,
+        style: style,
         controller: app.inspectorState("part:" + app.session.generation + ":" + (focus?.id ?? "")),
-        enabled:, labelWidth: 96.0);
+        enabled: enabled,
+        labelWidth: 96.0
+      });
       app.sceneInspector = inspector;
       content = inspector;
     }

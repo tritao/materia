@@ -30,10 +30,31 @@ struct Triangle {
   public final c:Int;
 }
 
+/** Optional survey mesh connectivity, boundary lines, parcel, and placement for `Terrain.create`. */
+typedef TerrainOptions = {
+  ?connectivity:String,
+  ?boundary:String,
+  ?breaklines:String,
+  ?parcel:Parcel,
+  ?placement:SurveyFrame,
+  ?exclusions:String
+}
+
+private typedef TerrainMeshData = {
+  vertices:Array<Vertex>,
+  faces:Array<Triangle>,
+  low:Vertex,
+  high:Vertex
+}
+
 /** Existing ground. All lengths are mm. Only local coordinates reach the renderer. */
 class Terrain {
   /** Building coordinates to survey grid, and building coordinates to the local site. */
   public final frame:SurveyFrame;
+  public final vertices:Array<Vertex>;
+  public final faces:Array<Triangle>;
+  public final low:Vertex;
+  public final high:Vertex;
   public private(set) var parcel:Null<Parcel>;
   public final boundary:Array<Int> = [];
   public final exclusions:Array<Array<Int>> = [];
@@ -43,15 +64,22 @@ class Terrain {
   public final contours:Array<Segment> = [];
 
   function new(public final id:String, frame:SurveyFrame, public final points:Array<SurveyPoint>,
-      public final vertices:Array<Vertex>,
-      public final faces:Array<Triangle>, public final interval:Float, public final low:Vertex,
-      public final high:Vertex, public final placement:SurveyFrame) {
+      mesh:TerrainMeshData, public final interval:Float, public final placement:SurveyFrame) {
     this.frame = frame;
+    this.vertices = mesh.vertices;
+    this.faces = mesh.faces;
+    this.low = mesh.low;
+    this.high = mesh.high;
   }
 
   public static function create(id:String, frame:SurveyFrame, points:Array<SurveyPoint>, interval:Float,
-      connectivity:String = "", boundary:String = "", breaklines:String = "", ?parcel:Parcel, ?placement:SurveyFrame,
-      exclusions:String = ""):Result<Terrain, String> {
+      ?options:TerrainOptions):Result<Terrain, String> {
+    final connectivity = options?.connectivity ?? "";
+    final boundary = options?.boundary ?? "";
+    final breaklines = options?.breaklines ?? "";
+    final parcel = options?.parcel;
+    final placement = options?.placement;
+    final exclusions = options?.exclusions ?? "";
     if (points.length < 3 || points.length > 2000) return Err("Supply 3 to 2000 survey points");
     if (!interval.isFinite() || interval < 1) return Err("Contour interval must be at least 1 mm");
     final v:Array<Vertex> = [];
@@ -154,8 +182,12 @@ class Terrain {
       }
       if (parcel != null) plot = parcel.inBuilding(pose);
     }
-    final site = Terrain(id, local, points, v, mesh, interval, Vertex(x0, y0, z0), Vertex(x1, y1, z1),
-      pose);
+    final site = Terrain(id, local, points, {
+      vertices: v,
+      faces: mesh,
+      low: Vertex(x0, y0, z0),
+      high: Vertex(x1, y1, z1)
+    }, interval, pose);
     site.parcel = plot;
     for (i in ring) site.boundary.push(i);
     for (path in paths) site.breaklines.push(path);

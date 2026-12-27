@@ -14,9 +14,20 @@ enum abstract HumanReachPhase(Int) from Int to Int {
   var Finished = 4;
 }
 
+/** Optional timing, pole vector, and animation settings for a `HumanReachTask`. */
+typedef HumanReachOptions = {
+  ?rampSeconds:Float,
+  ?holdSeconds:Float,
+  ?pole:Array<Float>,
+  ?clip:String,
+  ?fadeSeconds:Float
+}
+
 /** Legacy walk, reach, wait, and release convenience task. */
 class HumanReachTask {
   public final target:Array<Float>;
+  public final rampSeconds:Float;
+  public final holdSeconds:Float;
   public private(set) var phase:HumanReachPhase = Approaching;
 
   final job:HumanJob;
@@ -33,12 +44,15 @@ class HumanReachTask {
       metresPerSecond:Float,
       public final limb:HumanLimb,
       target:Array<Float>,
-      public final rampSeconds:Float = 0.4,
-      public final holdSeconds:Float = 0.6,
-      ?pole:Array<Float>,
-      ?clip:String,
-      fadeSeconds:Float = 0.2) {
+      ?options:HumanReachOptions) {
+    final rampSeconds = options?.rampSeconds ?? 0.4;
+    final holdSeconds = options?.holdSeconds ?? 0.6;
+    final pole = options?.pole;
+    final clip = options?.clip;
+    final fadeSeconds = options?.fadeSeconds ?? 0.2;
     if (!(rampSeconds > 0.0) || holdSeconds < 0.0) throw "A reach task needs a positive ramp and a non-negative hold";
+    this.rampSeconds = rampSeconds;
+    this.holdSeconds = holdSeconds;
     this.target = target.copy();
     if (clip != null && walker.character.asset.clipIndex(clip) < 0) throw 'The character needs a "$clip" clip';
     if (route.length == 0) throw "Reach route needs a start point";

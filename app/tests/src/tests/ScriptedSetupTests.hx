@@ -280,7 +280,7 @@ class ScriptedSetupTests {
     check(std.fs.Files.metadata(fontPath).isOk(), "scripted inspector test font is available");
     final fonts = FontCollection.create();
     fonts.add(fontPath);
-    final editor = ReferenceEditorApp(fonts, workspacePath, null, null, null, TwoRobotSetupScript.REFERENCE);
+    final editor = ReferenceEditorApp(fonts, workspacePath, null, {setupScript: TwoRobotSetupScript.REFERENCE});
     editor.workspace.activate("sensors");
     final frame = LayoutFrame(1320.0, 900.0);
     final root = editor.submit(frame);

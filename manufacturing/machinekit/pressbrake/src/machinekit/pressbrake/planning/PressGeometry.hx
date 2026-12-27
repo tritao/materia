@@ -18,41 +18,76 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materialkit.sheetmetal.SheetDiagnosis;
 import std.collections.ReadonlyArray;
 
+/** Nominal press frame dimensions and load rating. */
+typedef PressFrameDimensions = {
+  bedLength:Float,
+  bedTopHeight:Float,
+  openHeight:Float,
+  throatY:Float,
+  capacityN:Float
+}
+
+/** Prismatic travel limits for the press ram, depth stop and backgauge axes. */
+typedef PressAxisTravels = {
+  ram:PressTravel,
+  depth:PressTravel,
+  backgaugeX:PressTravel,
+  backgaugeR:PressTravel
+}
+
+/** Assembly-evaluated press members, stations and backgauge finger geometry. */
+typedef PressGeometryMembers = {
+  ramEnvelope:PressEnvelope,
+  stations:Array<PressStationGeometry>,
+  fingers:Array<PressEnvelope>,
+  contacts:Array<PressFingerDatum>,
+  members:Array<PressMachineMember>
+}
+
 /** Assembly-derived press geometry and compiled member kinematics. The assembly remains the owner of physical facts. */
 class PressGeometry {
+  public final bedLength:Float;
+  public final bedTopHeight:Float;
+  public final openHeight:Float;
+  public final throatY:Float;
+  public final capacityN:Float;
+  public final ramEnvelope:PressEnvelope;
+  public final ramTravel:PressTravel;
+  public final backgaugeX:PressTravel;
+  public final backgaugeR:PressTravel;
+  public final depthTravel:PressTravel;
   final toolStations:Array<PressStationGeometry>;
   final fingerShapes:Array<PressEnvelope>;
   final contactDatums:Array<PressFingerDatum>;
   final otherVolumes:Array<PressMachineMember>;
 
-  public function new(public final bedLength:Float,
-      public final bedTopHeight:Float,
-      public final openHeight:Float,
-      public final throatY:Float,
-      public final capacityN:Float,
+  public function new(frame:PressFrameDimensions,
       public final profile:PressBrakeProfile,
       public final installedTools:ToolLayout,
-      public final ramEnvelope:PressEnvelope,
-      public final ramTravel:PressTravel,
-      public final backgaugeX:PressTravel,
-      public final backgaugeR:PressTravel,
-      stations:Array<PressStationGeometry>,
-      fingers:Array<PressEnvelope>,
-      contacts:Array<PressFingerDatum>,
-      members:Array<PressMachineMember>,
-      public final depthTravel:PressTravel) {
+      travels:PressAxisTravels,
+      geometry:PressGeometryMembers) {
+    bedLength = frame.bedLength;
+    bedTopHeight = frame.bedTopHeight;
+    openHeight = frame.openHeight;
+    throatY = frame.throatY;
+    capacityN = frame.capacityN;
+    ramEnvelope = geometry.ramEnvelope;
+    ramTravel = travels.ram;
+    backgaugeX = travels.backgaugeX;
+    backgaugeR = travels.backgaugeR;
+    depthTravel = travels.depth;
     if (profile == null || !(bedLength > 0 && openHeight > 0 && capacityN > 0) || !Math.isFinite(bedLength
       + bedTopHeight + openHeight + throatY + capacityN)) {
       throw "Invalid press geometry dimensions or capacity";
     }
     if (installedTools == null || installedTools.bedLength != bedLength || installedTools.stations().length
-      != stations.length) {
+      != geometry.stations.length) {
       throw "Installed tooling disagrees with evaluated press stations";
     }
-    toolStations = stations.copy();
-    fingerShapes = fingers.copy();
-    contactDatums = contacts.copy();
-    otherVolumes = members.copy();
+    toolStations = geometry.stations.copy();
+    fingerShapes = geometry.fingers.copy();
+    contactDatums = geometry.contacts.copy();
+    otherVolumes = geometry.members.copy();
     for (installed in installedTools.stations()) {
       station(installed.id);
     }
@@ -176,22 +211,24 @@ class PressGeometry {
       final pieces = memberPieces(id, entry.component);
       members.push(PressMachineMember(id, pieces, (ram, x, r, depth) -> memberPose(id, ram, x, r, depth)));
     }
-    return PressGeometry(Math.abs(right.x - left.x),
-      left.z,
-      ramMount.z - left.z,
-      throat.y,
-      source.pressCapacityN(),
-      source.pressProfile(),
-      source.pressToolLayout(),
-      envelope(assembly, state, datums.ram),
-      travel(state, datums.ramJoint),
-      travel(state, datums.gaugeXJoint),
-      datums.gaugeRJoint == null ? PressTravel(0, 0) : travel(state, datums.gaugeRJoint),
-      stations,
-      fingers,
-      contacts,
-      members,
-      travel(state, datums.depthJoint));
+    return PressGeometry({
+      bedLength: Math.abs(right.x - left.x),
+      bedTopHeight: left.z,
+      openHeight: ramMount.z - left.z,
+      throatY: throat.y,
+      capacityN: source.pressCapacityN()
+    }, source.pressProfile(), source.pressToolLayout(), {
+      ram: travel(state, datums.ramJoint),
+      depth: travel(state, datums.depthJoint),
+      backgaugeX: travel(state, datums.gaugeXJoint),
+      backgaugeR: datums.gaugeRJoint == null ? PressTravel(0, 0) : travel(state, datums.gaugeRJoint)
+    }, {
+      ramEnvelope: envelope(assembly, state, datums.ram),
+      stations: stations,
+      fingers: fingers,
+      contacts: contacts,
+      members: members
+    });
   }
 
   static function point(pose:AssemblyFrame, x:Float, y:Float, z:Float):Vector {

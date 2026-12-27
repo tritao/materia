@@ -99,10 +99,7 @@ class DsgNutHousing extends MachineComponent {
         P.length("flangeThreadDepth", 10)
       ],
       v -> DsgNutHousing(v.token("model"), v.number("baseThreadDepth"), v.number("flangeThreadDepth")),
-      true,
-      false,
-      null,
-      false).procured(_ -> Buy(null, null, null))
+      true, {materialEditable: false}).procured(_ -> Buy(null, null, null))
       .requiringInputs(["model", "baseThreadDepth", "flangeThreadDepth"]));
   }
   override public function componentType():Null<ComponentType> return familyRecipeType();

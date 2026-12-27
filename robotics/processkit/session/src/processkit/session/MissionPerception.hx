@@ -249,16 +249,14 @@ class MissionPerception {
       // The search volume stands on the place, centred over it.
       final size = [for (value in site.regionMm) value * 0.001];
       final region = AssemblyFrames.compose(place, AssemblyFrames.translation(0, 0, size[2] / 2));
-      final top = BoxTopMeasurement.measure(pixels,
-        k.width,
-        k.height,
-        intrinsics,
-        transform(region).inverse().compose(targetTCamera),
-        Vec3(size[0] / 2, size[1] / 2, size[2] / 2),
-        FLOOR_CLEARANCE_M,
-        FACE_BAND_M,
-        MINIMUM_FACE_POINTS,
-        Math.POSITIVE_INFINITY);
+      final top = BoxTopMeasurement.measure({depth: pixels, width: k.width, height: k.height, intrinsics: intrinsics},
+        transform(region).inverse().compose(targetTCamera), {
+          halfExtents: Vec3(size[0] / 2, size[1] / 2, size[2] / 2),
+          floorClearance: FLOOR_CLEARANCE_M,
+          faceBand: FACE_BAND_M,
+          minimumPoints: MINIMUM_FACE_POINTS,
+          farPlane: Math.POSITIVE_INFINITY
+        });
       final part = site.part;
       if (part == null) {
         if (top != null) return PerceptionFailure('place ${site.at.occurrence} is not empty', false, true);

@@ -87,7 +87,7 @@ class CabinetScrewdrivingCell extends MachineAssembly {
             0,
             -(PartTray.SEAT_Z + CabinetBackplateLayout.CONTACT_GAP_MM));
           kit.include(id,
-            PartTray(1, 1, spec.width, spec.depth, spec.width + 28, spec.depth + 20, -1, "seat-" + id),
+            PartTray(1, 1, spec.width, spec.depth, spec.width + 28, spec.depth + 20, {seatConnector: "seat-" + id}),
             at);
           hasKit = true;
         }
@@ -176,8 +176,15 @@ class CabinetScrewdrivingCell extends MachineAssembly {
     final fitted = cell.arm.tool;
     if (fitted == null || fitted.primaryFrame == null) throw "Controller screw cell needs its declared tool frame";
     final contact = fitted.workingFrameReference(fitted.primaryFrame);
-    final initial = machinekit.robot.ToolAxisReach.solveFrame(state, joints, limits, pickup, ready,
-      "arm/tool/" + contact.instanceId, contact.connectorName);
+    final initial = machinekit.robot.ToolAxisReach.solveFrame(state,
+      {
+        joints: joints,
+        limits: limits,
+        occurrence: "arm/tool/" + contact.instanceId,
+        connector: contact.connectorName
+      },
+      pickup,
+      ready);
     if (initial == null) throw "Controller screw presenter has no initial full-frame arm pose";
     for (i in 0...6) state.setJoint('arm/j${i+1}', initial[i]);
     var stagedScene:SceneArtifact.SceneArtifactData = {
@@ -206,35 +213,37 @@ class CabinetScrewdrivingCell extends MachineAssembly {
     final jobs = [for (index in 0...candidates.length) {
       final connection = candidates[index];
       final nest = presenterId(index);
-      ScrewdrivingScene.fromFastening(
-        cell.work,
+      ScrewdrivingScene.fromFastening(cell.work,
         connection,
         "work/",
         stagedScene,
-        nest + "/nest",
-        nest + "/screw",
-        nest + "/part-present",
-        1,
         {
-          runDownSpeed: fullPhysical ? 8 : 20,
-          finalSpeed: fullPhysical ? 0.1 : 1,
-          runDownTorqueLimit: fullPhysical ? 0.003 : 0.2,
-          finalTorqueLimit: fullPhysical ? 0.02 : 2.15 * 1.3,
-          maximumRunDownAngle: 160,
-          minimumStroke: 2,
-          maximumStroke: 18
+          presenter: nest + "/nest",
+          presentedScrew: nest + "/screw",
+          presentSensor: nest + "/part-present",
+          slot: 1
         },
-        // Synthetic joint response: the 2.15 Nm catalog demonstration target is
-        // reached 0.7 rad after snug, inside the declared reference window.
-        // Neither the catalog maximum nor this stiffness qualifies a cabinet joint.
         {
-          leadInMm: 0.5,
-          maximumAxisAngle: 0.1,
-          prevailingTorque: fullPhysical ? 0.0002 : 0.05,
-          stiffnessNmPerRad: 3,
-          stripTorque: fullPhysical ? 0.025 : 2.15 * 1.5
-        }
-      );
+          policy: {
+            runDownSpeed: fullPhysical ? 8 : 20,
+            finalSpeed: fullPhysical ? 0.1 : 1,
+            runDownTorqueLimit: fullPhysical ? 0.003 : 0.2,
+            finalTorqueLimit: fullPhysical ? 0.02 : 2.15 * 1.3,
+            maximumRunDownAngle: 160,
+            minimumStroke: 2,
+            maximumStroke: 18
+          },
+          // Synthetic joint response: the 2.15 Nm catalog demonstration target is
+          // reached 0.7 rad after snug, inside the declared reference window.
+          // Neither the catalog maximum nor this stiffness qualifies a cabinet joint.
+          simulation: {
+            leadInMm: 0.5,
+            maximumAxisAngle: 0.1,
+            prevailingTorque: fullPhysical ? 0.0002 : 0.05,
+            stiffnessNmPerRad: 3,
+            stripTorque: fullPhysical ? 0.025 : 2.15 * 1.5
+          }
+        });
     }];
     stagedScene = ScrewdrivingScene.stage(stagedScene, [for (index in 0...jobs.length)
       {body: jobs[index].screw, template: presenterId(index) + "/screw", like: jobs[index].screw}]);

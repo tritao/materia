@@ -5,6 +5,17 @@ private typedef EdgeSides = {
   var normals:Array<Array<Float>>;
 }
 
+/** Mesh streams and B-rep face mapping passed to `MeshFeatureEdges` analysis functions. */
+typedef EdgeMeshInput = {
+  vertices:Bytes,
+  indices:Bytes,
+  vertexCount:Int,
+  indexCount:Int,
+  triangleFaces:Array<Int>,
+  edgeSegments:Null<Bytes>,
+  edgeIds:Null<Bytes>
+}
+
 /*
  * Which tessellated edge segments are feature edges worth drawing, without changing the topology: only a segment
  * shared by exactly two triangles whose analytic normals agree at both ends is smooth (a cylinder's seam, a face
@@ -46,8 +57,15 @@ class MeshFeatureEdges {
       indexCount:Int,
       triangleFaces:Array<Int>,
       edgeSegments:Null<Bytes>,
-      edgeIds:Null<Bytes>):Array<Float> return analyse(vertices, indices, vertexCount, indexCount, triangleFaces,
-    edgeSegments, edgeIds, false);
+      edgeIds:Null<Bytes>):Array<Float> return analyse({
+        vertices: vertices,
+        indices: indices,
+        vertexCount: vertexCount,
+        indexCount: indexCount,
+        triangleFaces: triangleFaces,
+        edgeSegments: edgeSegments,
+        edgeIds: edgeIds
+      }, false);
 
   /** Pixels an edge must span to read as a line: one smaller than this is a dot, and fades. */
   static inline final READABLE_PIXELS = 2.0;
@@ -60,26 +78,17 @@ class MeshFeatureEdges {
    * renderer's to limit, on screen. `faces`, when given, receives each segment's two faces (as
    * `triangleFaces` numbers them, -1 where fewer): what the renderer matches against the face each pixel shows.
    */
-  public static function sizes(vertices:Bytes,
-      indices:Bytes,
-      vertexCount:Int,
-      indexCount:Int,
-      triangleFaces:Array<Int>,
-      edgeSegments:Null<Bytes>,
-      edgeIds:Null<Bytes>,
-      ?faces:Array<Int>):Array<Float> return analyse(vertices, indices, vertexCount, indexCount, triangleFaces,
-    edgeSegments, edgeIds, true, faces);
+  public static function sizes(input:EdgeMeshInput, ?faces:Array<Int>):Array<Float>
+    return analyse(input, true, faces);
 
-  static function analyse(vertices:Bytes,
-      indices:Bytes,
-      vertexCount:Int,
-      indexCount:Int,
-      triangleFaces:Array<Int>,
-      edgeSegments:Null<Bytes>,
-      edgeIds:Null<Bytes>,
-      extent:Bool,
-      ?strokeFaces:Array<Int>):Array<Float> {
-    final strokes = edgeSegments;
+  static function analyse(input:EdgeMeshInput, extent:Bool, ?strokeFaces:Array<Int>):Array<Float> {
+    final vertices = input.vertices;
+    final indices = input.indices;
+    final vertexCount = input.vertexCount;
+    final indexCount = input.indexCount;
+    final triangleFaces = input.triangleFaces;
+    final edgeIds = input.edgeIds;
+    final strokes = input.edgeSegments;
     if (strokes == null) return [];
     final count = (strokes.length / 48).toInt();
     final triangleCount = (indexCount / 3).toInt();

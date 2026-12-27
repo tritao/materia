@@ -31,8 +31,8 @@ class ExtrusionMember extends ProfileMember {
       ComponentRecipeSupport.catalog("profile", ExtrusionCatalog.catalog(), "I5-1x1"),
       ComponentRecipeSupport.length("length", 100),
       ComponentRecipeSupport.scalar("station", 0.5, 0, 1)
-    ], v -> ExtrusionMember(v.token("profile"), v.number("length"), v.number("station")), true, false,
-      ["station"]));
+    ], v -> ExtrusionMember(v.token("profile"), v.number("length"), v.number("station")), true,
+      {bomExcludedInputs: ["station"]}));
   }
 
   override public function componentType():Null<ComponentType> return recipeType();

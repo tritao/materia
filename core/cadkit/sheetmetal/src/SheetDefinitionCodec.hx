@@ -54,8 +54,8 @@ class SheetDefinitionCodec {
     }
     for (bend in record.bends) {
       final cuts = [for (cut in bend.cuts) BendCut(restoreOutline(cut.region), cut.owner, cut.origin)];
-      sheet.insertConnection(Bend(bend.id, bend.wallA, restoreAttachment(bend.edgeA),
-        bend.wallB, restoreAttachment(bend.edgeB), bend.angle, bend.radius, cuts));
+      sheet.insertConnection(Bend(bend.id, {wall: bend.wallA, edge: restoreAttachment(bend.edgeA)},
+        {wall: bend.wallB, edge: restoreAttachment(bend.edgeB)}, bend.angle, bend.radius, cuts));
     }
     for (rip in record.rips) {
       sheet.rip(rip);

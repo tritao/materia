@@ -266,8 +266,7 @@ class MoldPlayback {
             "Cured casting and embedded steel",
             cured(p, frame.castingPose),
             "mineral-cast",
-            null,
-            mass);
+            {massProperties: mass});
           // Composite inertia is not inferred from uniform-density display geometry.
           part = {
             id: basePart.id,

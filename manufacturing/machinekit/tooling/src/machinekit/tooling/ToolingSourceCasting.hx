@@ -20,29 +20,28 @@ class ToolingSourceCasting extends MachineComponent {
     return recipe.get(() -> ComponentType("machinekit.tooling.source-casting",
       parameters(),
       v -> ToolingSourceCasting(v),
-      false,
-      false,
-      null,
-      false,
-      ComponentValues().setToken("source",
-      ToolingCodec.encodeInput({
-        id: "recipe-unit-sample",
-        revision: 1,
-        lengthUnit: materia.tooling.ToolingEnums.ToolingLengthUnit.Millimetres,
-        datumScheme: null,
-        interfaces: [],
-        interfaceContext: null,
-        postCureInserts: [],
-        liftingPoints: [],
-        envelope: [{
-          id: "body",
-          height: 1,
-          pose: F.identity(),
-          profile: [{x: -0.5, y: -0.5}, {x: 0.5, y: -0.5}, {x: 0.5, y: 0.5}, {x: -0.5, y: 0.5}]
-        }],
-        features: [],
-        inserts: []
-      }))).numbered(v -> 'CASTING-${ToolingCodec.decodeInput(v.token("source")).id.toUpperCase()}')
+      false, {
+        materialEditable: false,
+        metadataInputs: ComponentValues().setToken("source",
+          ToolingCodec.encodeInput({
+            id: "recipe-unit-sample",
+            revision: 1,
+            lengthUnit: materia.tooling.ToolingEnums.ToolingLengthUnit.Millimetres,
+            datumScheme: null,
+            interfaces: [],
+            interfaceContext: null,
+            postCureInserts: [],
+            liftingPoints: [],
+            envelope: [{
+              id: "body",
+              height: 1,
+              pose: F.identity(),
+              profile: [{x: -0.5, y: -0.5}, {x: 0.5, y: -0.5}, {x: 0.5, y: 0.5}, {x: -0.5, y: 0.5}]
+            }],
+            features: [],
+            inserts: []
+          }))
+      }).numbered(v -> 'CASTING-${ToolingCodec.decodeInput(v.token("source")).id.toUpperCase()}')
       .procured(_ -> Make("casting")));
   }
 

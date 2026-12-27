@@ -90,6 +90,16 @@ typedef AssemblySimulationFloatingModel = {
   var converted:AssemblySimulationModel;
 }
 
+/** Optional conversion controls for `AssemblySimulationBridge.toRobotModel`. */
+typedef RobotModelOptions = {
+  ?freeOccurrences:Array<String>,
+  ?massOf:(String) -> Null<Float>,
+  ?mobileBase:SceneArtifactMobileBase,
+  ?ownedJoints:Array<String>,
+  ?ownedSensors:Array<String>,
+  ?floatingBase:Bool
+}
+
 /** Converts an assembly's tree joints and physical parts to a RobotKit model. */
 class AssemblySimulationBridge {
 
@@ -271,7 +281,8 @@ class AssemblySimulationBridge {
       ?savedState:AssemblyStateRecord,
       ?massOf:(String) -> Null<Float>):AssemblySimulationFloatingModel {
     final isolated = subtree(definition, rootOccurrence, savedState);
-    final converted = toRobotModel(isolated.definition, artifact, isolated.state, null, massOf, null, null, null, true);
+    final converted = toRobotModel(isolated.definition, artifact, isolated.state,
+      {massOf: massOf, floatingBase: true});
     return {subtree: isolated, converted: converted};
   }
 
@@ -384,12 +395,13 @@ class AssemblySimulationBridge {
   public static function toRobotModel(definition:AssemblyDefinition,
       artifact:AssemblyPhysicalData,
       ?savedState:AssemblyStateRecord,
-      ?freeOccurrences:Array<String>,
-      ?massOf:(String) -> Null<Float>,
-      ?mobileBase:SceneArtifactMobileBase,
-      ?ownedJoints:Array<String>,
-      ?ownedSensors:Array<String>,
-      floatingBase:Bool = false):AssemblySimulationModel {
+      ?options:RobotModelOptions):AssemblySimulationModel {
+    final freeOccurrences = options?.freeOccurrences;
+    final massOf = options?.massOf;
+    final mobileBase = options?.mobileBase;
+    final ownedJoints = options?.ownedJoints;
+    final ownedSensors = options?.ownedSensors;
+    final floatingBase = options?.floatingBase ?? false;
     final free = Map<String, Bool>();
     if (freeOccurrences != null) {
       for (id in freeOccurrences) free.set(id, true);
@@ -991,14 +1003,18 @@ class AssemblySimulationBridge {
           contact.joint,
           frame.id,
           contact.role,
-          contact.side,
-          (contact.trip - placement.joint(contact.joint)) * scale,
-          contact.hysteresis * scale,
-          contact.repeatability * scale,
-          contact.seed,
-          contact.driveJoint,
-          contact.homeAfter,
-          contact.limitOnceReferenced == true);
+          {
+            side: contact.side,
+            trip: (contact.trip - placement.joint(contact.joint)) * scale,
+            hysteresis: contact.hysteresis * scale,
+            repeatability: contact.repeatability * scale
+          },
+          {
+            seed: contact.seed,
+            driveJoint: contact.driveJoint,
+            homeAfter: contact.homeAfter,
+            limitOnceReferenced: contact.limitOnceReferenced == true
+          });
         model.addSwitch(added);
         final sensor = Sensor(contact.id, "trip_switch", 0.0, contact.id);
         sensor.frame = frame;

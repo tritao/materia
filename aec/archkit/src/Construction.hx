@@ -14,6 +14,60 @@ import bimkit.core.Wall;
 
 private typedef MaterialLinks = Map<String, {definition:materialkit.MaterialDef, ref:materialkit.MaterialRef}>;
 
+private typedef FasteningSpec = {
+  final rivet:String;
+  final pitch:std.schema.Quantity;
+  final end:std.schema.Quantity;
+  final edge:std.schema.Quantity;
+  final flange:String;
+  final side:String;
+}
+
+private typedef SpaceOpeningSpec = {
+  final id:String;
+  final face:String;
+  final width:Int;
+  final along:Null<std.schema.Quantity>;
+  final fromEnd:Null<std.schema.Quantity>;
+}
+
+private typedef BuildContext = {
+  final input:BuildingInput;
+  final document:std.document.Document;
+  final assemblies:Map<String, Assembly>;
+  final links:MaterialLinks;
+  final reuse:Null<SpaceProjection>;
+  final solver:Null<OpeningConstraints>;
+  final systems:Map<String, SteelSystem>;
+  final framing:Null<FramingExtension>;
+}
+
+private typedef LevelWallContext = {
+  final level:Layout;
+  final labels:Map<String, String>;
+  final simple:Bool;
+  final hostedDoors:Map<Int, Array<{door:DoorInput, along:Int, inside:Int}>>;
+  final hostedWindows:Map<Int, Array<{window:WindowInput, along:Int, inside:Int}>>;
+  final used:Array<String>;
+}
+
+private typedef BuildingParts = {
+  final storeys:Array<Storey>;
+  final columns:Array<bimkit.core.Column>;
+  final beams:Array<bimkit.core.Beam.BeamSpec>;
+  final roofs:Array<bimkit.core.Roof.RoofSpec>;
+  final stairs:Array<bimkit.core.Stair.StairSpec>;
+  final strip:Null<bimkit.core.StripFoundation.StripSpec>;
+  final mat:Null<bimkit.core.RaftFoundation.RaftSpec>;
+}
+
+internal typedef BuildOptions = {
+  ?deferRooms:String,
+  ?reuse:SpaceProjection,
+  ?solver:OpeningConstraints,
+  ?framing:FramingExtension
+}
+
 /** Architectural rules for turning a spatial layout into a physical building. */
 internal class Construction {
   static function face(edge:Boundary):String return switch edge.face {
@@ -26,11 +80,10 @@ internal class Construction {
   static function exteriorSide(value:String, defaultPositive:Bool):Bool
     return value == "" ? defaultPositive : value == "positive";
 
-  static function fastening(id:String, rivet:String, pitch:std.schema.Quantity, end:std.schema.Quantity,
-      edge:std.schema.Quantity, flange:String, side:String,
+  static function fastening(id:String, spec:FasteningSpec,
       ?framing:FramingExtension):Result<Null<bimkit.core.WallFastening>, String> {
-    final rule = bimkit.core.WallFastening(rivet, try Plan.mm(pitch, id), try Plan.mm(end, id),
-      try Plan.mm(edge, id), flange, side);
+    final rule = bimkit.core.WallFastening(spec.rivet, try Plan.mm(spec.pitch, id), try Plan.mm(spec.end, id),
+      try Plan.mm(spec.edge, id), spec.flange, spec.side);
     final problem = framing?.wallFasteningProblem(rule) ?? "";
     if (problem != "") return Err('Wall #$id: $problem');
     return Ok(rule.same(bimkit.core.WallFastening.defaults) ? null : rule);
@@ -185,8 +238,12 @@ internal class Construction {
       }
       if (effWall == null) return Err('Service box #$id requires a wall or face');
       // The front is flush with the face, so the box fills the wall behind it.
-      final at = try WallFace.footprint(building.storeys, id, effWall, effSpace, effAlong, boxWidth,
-        -(try Plan.mm(b.depth, id, true)), 0);
+      final at = try WallFace.footprint(building.storeys, id, effWall, effSpace, {
+        along: effAlong,
+        width: boxWidth,
+        near: -(try Plan.mm(b.depth, id, true)),
+        far: 0
+      });
       if (b.spaces < 0) return Err('Service box #$id has negative spaces');
       building.serviceBoxes.push(bimkit.core.ServiceBox(id, b.header.labels[0], at.level.id, at.x, at.y,
         at.level.elevation + (try Plan.mm(b.z, id)), at.width, at.depth, try Plan.mm(b.height, id, true), b.spaces));
@@ -211,8 +268,12 @@ internal class Construction {
       ?framing:FramingExtension):Result<Void, String> {
     for (f in input.serviceFrame) {
       final id = try Plan.identity(f.header);
-      final at = try WallFace.footprint(building.storeys, id, f.wall, f.space, try Plan.mm(f.along, id),
-        try Plan.mm(f.width, id, true), 0, try Plan.mm(f.depth, id, true));
+      final at = try WallFace.footprint(building.storeys, id, f.wall, f.space, {
+        along: try Plan.mm(f.along, id),
+        width: try Plan.mm(f.width, id, true),
+        near: 0,
+        far: try Plan.mm(f.depth, id, true)
+      });
       final level = at.level;
       final height = try Plan.mm(f.height, id, true);
       if (height > level.clearHeight) return Err('Service frame #$id is taller than its storey');
@@ -363,8 +424,14 @@ internal class Construction {
       final assembly = assemblies.get(assemblyId);
       if (assembly == null) return Err('Missing framing assembly #$assemblyId');
       final system = SteelSystem(a.steelPreset, a.steelTrack, try Plan.mm(a.studSpacing, assemblyId, true),
-        try fastening(assemblyId, a.steelRivet, a.steelPitch, a.steelEndDistance, a.steelEdgeDistance,
-        a.steelFlangeSide, a.steelRowSide, framing),
+        try fastening(assemblyId, {
+          rivet: a.steelRivet,
+          pitch: a.steelPitch,
+          end: a.steelEndDistance,
+          edge: a.steelEdgeDistance,
+          flange: a.steelFlangeSide,
+          side: a.steelRowSide
+        }, framing),
         try bracing(assemblyId, a.steelBrace, a.steelBraceWidth, a.steelBraceGauge, a.steelBridgeHeight,
         a.steelBlockHeight, a.steelBlockSpacing));
       try system.validate(assembly, framing);
@@ -383,12 +450,16 @@ internal class Construction {
   }
 
   static function assignSpaceOpening(level:Layout, spaceId:String, primary:bimkit.core.FootprintPart,
-      openingId:String, openingFace:String, width:Int, along:Null<std.schema.Quantity>,
-      fromEnd:Null<std.schema.Quantity>):Result<{
+      spec:SpaceOpeningSpec):Result<{
         index:Int,
         localAlong:Int,
         inside:Int
       }, String> {
+    final openingId = spec.id;
+    final openingFace = spec.face;
+    final width = spec.width;
+    final along = spec.along;
+    final fromEnd = spec.fromEnd;
     if (openingFace == "") return Err('Opening #$openingId inside space #$spaceId requires a face');
     if (along != null && fromEnd != null) return Err('Opening #$openingId cannot specify both along and fromEnd');
     if (along == null && fromEnd == null) return Err('Opening #$openingId requires along or fromEnd');
@@ -450,8 +521,13 @@ internal class Construction {
         final primary = room.parts[0];
         for (d in sInput.door) {
           final doorId = try Plan.identity(d.header);
-          final assigned = try assignSpaceOpening(level, spaceId, primary, doorId, d.face,
-            try Plan.mm(d.width, doorId, true), d.along, d.fromEnd);
+          final assigned = try assignSpaceOpening(level, spaceId, primary, {
+            id: doorId,
+            face: d.face,
+            width: try Plan.mm(d.width, doorId, true),
+            along: d.along,
+            fromEnd: d.fromEnd
+          });
           var list = hostedDoors.get(assigned.index);
           if (list == null) {
             list = [];
@@ -461,8 +537,13 @@ internal class Construction {
         }
         for (w in sInput.window) {
           final windowId = try Plan.identity(w.header);
-          final assigned = try assignSpaceOpening(level, spaceId, primary, windowId, w.face,
-            try Plan.mm(w.width, windowId, true), w.along, w.fromEnd);
+          final assigned = try assignSpaceOpening(level, spaceId, primary, {
+            id: windowId,
+            face: w.face,
+            width: try Plan.mm(w.width, windowId, true),
+            along: w.along,
+            fromEnd: w.fromEnd
+          });
           var list = hostedWindows.get(assigned.index);
           if (list == null) {
             list = [];
@@ -475,12 +556,21 @@ internal class Construction {
     return Ok({doors: hostedDoors, windows: hostedWindows});
   }
 
-  static function buildBoundaryWall(edge:Boundary, ei:Int, level:Layout, input:BuildingInput,
-      labels:Map<String, String>, simple:Bool, assemblies:Map<String, Assembly>, links:MaterialLinks,
-      solver:Null<OpeningConstraints>, systems:Map<String, SteelSystem>, document:std.document.Document,
-      hostedDoors:Map<Int, Array<{door:DoorInput, along:Int, inside:Int}>>,
-      hostedWindows:Map<Int, Array<{window:WindowInput, along:Int, inside:Int}>>,
-      used:Array<String>, ?framing:FramingExtension):Result<Null<Wall>, String> {
+  static function buildBoundaryWall(edge:Boundary, ei:Int, ctx:BuildContext,
+      levelCtx:LevelWallContext):Result<Null<Wall>, String> {
+    final level = levelCtx.level;
+    final input = ctx.input;
+    final labels = levelCtx.labels;
+    final simple = levelCtx.simple;
+    final assemblies = ctx.assemblies;
+    final links = ctx.links;
+    final solver = ctx.solver;
+    final systems = ctx.systems;
+    final document = ctx.document;
+    final hostedDoors = levelCtx.hostedDoors;
+    final hostedWindows = levelCtx.hostedWindows;
+    final used = levelCtx.used;
+    final framing = ctx.framing;
     final side = face(edge);
     final other = edge.neighbor ?? "";
     var key = (other == "" ? input.exterior : input.partition) ?? "";
@@ -515,8 +605,14 @@ internal class Construction {
       label = w.header.labels[0];
       straps = try bracing(wallId, w.steelBrace, w.steelBraceWidth, w.steelBraceGauge, w.steelBridgeHeight,
         w.steelBlockHeight, w.steelBlockSpacing);
-      rules = try fastening(wallId, w.steelRivet, w.steelPitch, w.steelEndDistance, w.steelEdgeDistance,
-        w.steelFlangeSide, w.steelRowSide, framing);
+      rules = try fastening(wallId, {
+        rivet: w.steelRivet,
+        pitch: w.steelPitch,
+        end: w.steelEndDistance,
+        edge: w.steelEdgeDistance,
+        flange: w.steelFlangeSide,
+        side: w.steelRowSide
+      }, framing);
       bearing = w.bearing;
       if (w.open) {
         if (bearing == "yes") return Err("An open boundary cannot be load-bearing");
@@ -569,8 +665,9 @@ internal class Construction {
     if (assembly == null) return Err('Unknown assembly #$key');
     return Ok(try inheritWall(Wall(wallId, label, edge.owner, side, other, assembly, edge.x1, edge.y1,
       edge.x1 == edge.x2, edge.lengthMm(), cuts, 0, 0, machining:, steelPreset:, exteriorPositive:,
-      panelBreak: seam, backingStuds: backing, studOverrides: overrides, steelRoofHead:, steelBase:, fastening: rules,
-      bracing: straps, bearing:, steelTrack:, studSpacing:), definition, systems, document));
+      panelBreak: seam, backingStuds: backing, studOverrides: overrides, steelRoofHead:,
+      steelBase:, fastening: rules, bracing: straps, bearing:, steelTrack:, studSpacing:), definition, systems,
+      document));
   }
 
   static function buildPartitionWall(p:archkit.BuildingInput.PartitionInput, assemblies:Map<String, Assembly>,
@@ -602,16 +699,21 @@ internal class Construction {
       try steelMachining(p.steelMachining, key), p.steelPreset, exteriorSide(p.steelExterior, true),
       try panelBreak(p.panelBreak, key), try backingStuds(p.backingStud),
       try studOverrides(p.moveStud, p.suppressStud), p.steelRoofHead, p.steelBase,
-      try fastening(key, p.steelRivet, p.steelPitch, p.steelEndDistance, p.steelEdgeDistance, p.steelFlangeSide,
-      p.steelRowSide, framing),
+      try fastening(key, {
+        rivet: p.steelRivet,
+        pitch: p.steelPitch,
+        end: p.steelEndDistance,
+        edge: p.steelEdgeDistance,
+        flange: p.steelFlangeSide,
+        side: p.steelRowSide
+      }, framing),
       try bracing(key, p.steelBrace, p.steelBraceWidth, p.steelBraceGauge, p.steelBridgeHeight, p.steelBlockHeight,
       p.steelBlockSpacing), p.bearing, p.steelTrack, try Plan.mm(p.studSpacing, key, true)), key, systems, document);
   }
 
-  static function resolveLevelWalls(level:Layout, input:BuildingInput, document:std.document.Document,
-      assemblies:Map<String, Assembly>, links:MaterialLinks, reuse:Null<SpaceProjection>,
-      solver:Null<OpeningConstraints>, systems:Map<String, SteelSystem>,
-      used:Array<String>, ?framing:FramingExtension):Result<Array<Wall>, String> {
+  static function resolveLevelWalls(level:Layout, ctx:BuildContext, used:Array<String>):Result<Array<Wall>, String> {
+    final input = ctx.input;
+    final reuse = ctx.reuse;
     final existing = reuse?.unchanged?.get(level.id);
     if (existing != null) {
       for (w in input.wall) {
@@ -624,6 +726,14 @@ internal class Construction {
     for (space in level.spaces) labels.set(space.id, space.label);
     final simple = !level.spaces.exists(s -> s.parts.length > 1);
     final hosted = try collectHostedOpenings(level, input);
+    final levelCtx:LevelWallContext = {
+      level: level,
+      labels: labels,
+      simple: simple,
+      hostedDoors: hosted.doors,
+      hostedWindows: hosted.windows,
+      used: used
+    };
     var retainedOwner = "";
     for (ei in 0...level.boundaries.length) {
       final edge = level.boundaries[ei];
@@ -639,13 +749,14 @@ internal class Construction {
         }
         continue;
       }
-      final wall = try buildBoundaryWall(edge, ei, level, input, labels, simple, assemblies, links, solver, systems,
-        document, hosted.doors, hosted.windows, used, framing);
+      final wall = try buildBoundaryWall(edge, ei, ctx, levelCtx);
       if (wall != null) walls.push(wall);
     }
     // Normalize only the physical baseline. HXON retains the authored direction.
-    for (p in level.partitions)
-      walls.push(try buildPartitionWall(p, assemblies, links, solver, systems, document, framing));
+    for (p in level.partitions) {
+      walls.push(try buildPartitionWall(p, ctx.assemblies, ctx.links, ctx.solver, ctx.systems, ctx.document,
+        ctx.framing));
+    }
     return Ok(walls);
   }
 
@@ -662,7 +773,13 @@ internal class Construction {
           try Plan.mm(c.y, key), c.bearing, c.bearingSpans));
       }
       final room = try bimkit.core.PolygonRoom.create(try Plan.identity(poly.header), poly.header.labels[0],
-        corners, poly.thickness.amount, level.elevation, clear, level.slab, level.slabAssembly);
+        corners, {
+          thickness: poly.thickness.amount,
+          z: level.elevation,
+          height: clear,
+          slab: level.slab,
+          assembly: level.slabAssembly
+        });
       for (ci in 0...poly.corner.length) {
         final c = poly.corner[ci];
         final part = room.parts[ci + 1];
@@ -692,9 +809,15 @@ internal class Construction {
     if (level.slab > 0) {
       for (space in storey.spaces) {
         for (p in space.parts) {
-          final panel = Slab("slab-" + p.id, space, level.slab, p, level.slabAssembly, level.floorProfile,
-            level.joistSpacing, level.latticePattern, level.latticeDepth, level.braceSpacing,
-            floorFoundation: level.floorFoundation, turned: sourceLevel?.joistAxis == "x");
+          final panel = Slab("slab-" + p.id, space, level.slab, p, level.slabAssembly, {
+            floorProfile: level.floorProfile,
+            joistSpacing: level.joistSpacing,
+            latticePattern: level.latticePattern,
+            latticeDepth: level.latticeDepth,
+            braceSpacing: level.braceSpacing,
+            floorFoundation: level.floorFoundation,
+            turned: sourceLevel?.joistAxis == "x"
+          });
           final problem = framing?.floorFramingProblem(panel);
           if (problem != null) return Err(problem);
           slabs.push(panel);
@@ -744,10 +867,15 @@ internal class Construction {
     return Ok();
   }
 
-  static function buildStorey(levels:Array<Layout>, i:Int, input:BuildingInput, assemblies:Map<String, Assembly>,
-      links:MaterialLinks, deferRooms:Null<String>, reuse:Null<SpaceProjection>, solver:Null<OpeningConstraints>,
-      systems:Map<String, SteelSystem>, hosts:Map<String, Array<Wall>>,
-      ?framing:FramingExtension):Result<Storey, String> {
+  static function buildStorey(levels:Array<Layout>, i:Int, ctx:BuildContext, deferRooms:Null<String>,
+      hosts:Map<String, Array<Wall>>):Result<Storey, String> {
+    final input = ctx.input;
+    final assemblies = ctx.assemblies;
+    final links = ctx.links;
+    final reuse = ctx.reuse;
+    final solver = ctx.solver;
+    final systems = ctx.systems;
+    final framing = ctx.framing;
     final level = levels[i];
     final existing = reuse?.unchanged?.get(level.id);
     if (existing != null) return Ok(existing);
@@ -834,8 +962,12 @@ internal class Construction {
       final pad = enabled ? bimkit.core.PadFooting.PadSpec(try Plan.mm(c.padWidth, key),
         try Plan.mm(c.padDepth, key), try Plan.mm(c.padThickness, key, true),
         try Plan.mm(c.pedestalHeight, key), ground.slab) : null;
-      columns.push(bimkit.core.Column(key, c.header.labels[0], base, top, try Plan.mm(c.x, key),
-        try Plan.mm(c.y, key), try Plan.mm(c.width, key, true), try Plan.mm(c.depth, key, true), pad));
+      columns.push(bimkit.core.Column(key, c.header.labels[0], base, top, {
+        x: try Plan.mm(c.x, key),
+        y: try Plan.mm(c.y, key),
+        width: try Plan.mm(c.width, key, true),
+        depth: try Plan.mm(c.depth, key, true)
+      }, pad));
     }
     return Ok(columns);
   }
@@ -1004,11 +1136,8 @@ internal class Construction {
     return Ok({mat: mat, strip: strip});
   }
 
-  static function createBuildingWithSite(id:String, input:BuildingInput, storeys:Array<Storey>,
-      columns:Array<bimkit.core.Column>, beams:Array<bimkit.core.Beam.BeamSpec>,
-      roofs:Array<bimkit.core.Roof.RoofSpec>, stairs:Array<bimkit.core.Stair.StairSpec>,
-      strip:Null<bimkit.core.StripFoundation.StripSpec>,
-      mat:Null<bimkit.core.RaftFoundation.RaftSpec>):Result<Building, String> {
+  static function createBuildingWithSite(id:String, input:BuildingInput,
+      parts:BuildingParts):Result<Building, String> {
     final survey = try Survey.resolve(input);
     final site = input.terrain.length > 0 ? input.terrain[0] : null;
     final platforms:Array<terrainkit.Grading.Platform> = [];
@@ -1027,40 +1156,60 @@ internal class Construction {
         }
       }
     }
-    return Building.create(id, input.header.labels[0], storeys, columns, beams, roofs, stairs, strip, mat,
-      survey,
-      site != null && site.excavate ? site.clearance.amount : null,
-      site != null && site.gradeSite ? site.gradeLevel.amount : null,
-      site == null ? null : terrainkit.Grading(site.gradeSite && site.boundedGrade, site.platformX.amount,
-      site.platformY.amount, site.platformWidth.amount, site.platformDepth.amount, site.slopeX, site.slopeY,
-      site.platformEdge, site.platformBatter, site.wallThickness.amount, site.excavate ? site.pitBatter : 0,
-      try Survey.footprint(site.platformRings),
-      site.wallBase ? terrainkit.Grading.WallBaseSpec(site.wallBaseThickness.amount, site.wallToe.amount,
-      site.wallHeel.amount) : null), platforms, site?.earthworkStage ?? "excavation",
-      site != null && (site.showRunoff || site.cutChannels) ? terrainkit.Drainage.DrainSpec(site.drainOutlets,
-      site.drainChannels,
-      site.cutChannels ? terrainkit.ChannelCut.ChannelProfile(site.channelWidth.amount, site.channelDepth.amount,
-      site.channelBatter) : null,
-      site.showRunoff) : null);
+    return Building.create(id, input.header.labels[0], parts.storeys, {
+      members: parts.columns,
+      spans: parts.beams,
+      covers: parts.roofs,
+      flights: parts.stairs,
+      strip: parts.strip,
+      mat: parts.mat,
+      terrain: survey,
+      clearance: site != null && site.excavate ? site.clearance.amount : null,
+      grade: site != null && site.gradeSite ? site.gradeLevel.amount : null,
+      grading: site == null ? null : terrainkit.Grading(site.gradeSite && site.boundedGrade, site.platformX.amount,
+        site.platformY.amount, site.platformWidth.amount, site.platformDepth.amount, site.slopeX, site.slopeY,
+        site.platformEdge, site.platformBatter, site.wallThickness.amount, site.excavate ? site.pitBatter : 0,
+        try Survey.footprint(site.platformRings),
+        site.wallBase ? terrainkit.Grading.WallBaseSpec(site.wallBaseThickness.amount, site.wallToe.amount,
+        site.wallHeel.amount) : null),
+      platforms: platforms,
+      earthworkStage: site?.earthworkStage ?? "excavation",
+      drains: site != null && (site.showRunoff || site.cutChannels) ? terrainkit.Drainage.DrainSpec(site.drainOutlets,
+        site.drainChannels,
+        site.cutChannels ? terrainkit.ChannelCut.ChannelProfile(site.channelWidth.amount, site.channelDepth.amount,
+        site.channelBatter) : null,
+        site.showRunoff) : null
+    });
   }
 
   public static function build(id:String, input:BuildingInput, document:std.document.Document, levels:Array<Layout>,
-      assemblies:Map<String, Assembly>, links:MaterialLinks, ?deferRooms:String, ?reuse:SpaceProjection,
-      ?solver:OpeningConstraints, ?framing:FramingExtension):Result<Building, String> {
+      assemblies:Map<String, Assembly>, links:MaterialLinks, ?options:BuildOptions):Result<Building, String> {
+    final deferRooms = options?.deferRooms;
+    final reuse = options?.reuse;
+    final solver = options?.solver;
+    final framing = options?.framing;
     final systems = try resolveSteelSystems(input, document, assemblies, framing);
+    final ctx:BuildContext = {
+      input: input,
+      document: document,
+      assemblies: assemblies,
+      links: links,
+      reuse: reuse,
+      solver: solver,
+      systems: systems,
+      framing: framing
+    };
     final used:Array<String> = [];
     final storeys:Array<Storey> = [];
     // Resolve every baseline before following links. A driver may be above
     // its follower, and the previous offset may no longer fit the new wall.
     final hosts = Map<String, Array<Wall>>();
     for (level in levels) {
-      hosts.set(level.id, try resolveLevelWalls(level, input, document, assemblies, links, reuse, solver, systems,
-        used, framing));
+      hosts.set(level.id, try resolveLevelWalls(level, ctx, used));
     }
     if (OpeningAlignment.active(input)) _ = try OpeningAlignment.resolve(input, hosts, solver);
     for (i in 0...levels.length) {
-      storeys.push(try buildStorey(levels, i, input, assemblies, links, deferRooms, reuse, solver, systems, hosts,
-        framing));
+      storeys.push(try buildStorey(levels, i, ctx, deferRooms, hosts));
     }
     for (w in input.wall) {
       final key = try Plan.identity(w.header);
@@ -1076,8 +1225,15 @@ internal class Construction {
     for (r in input.roof) roofs.push(try buildRoofSpec(r, assemblies, links, wallIds, framing));
     final stairs = try buildStairs(input);
     final foundations = try buildFoundations(input, ground);
-    final building = try createBuildingWithSite(id, input, storeys, columns, beams, roofs, stairs, foundations.strip,
-      foundations.mat);
+    final building = try createBuildingWithSite(id, input, {
+      storeys: storeys,
+      columns: columns,
+      beams: beams,
+      roofs: roofs,
+      stairs: stairs,
+      strip: foundations.strip,
+      mat: foundations.mat
+    });
     _ = try FloorFinishes.resolve(building, input, assemblies);
     _ = try Skirting.resolve(building, input, assemblies);
     _ = try WallFinishes.resolve(building, input, assemblies);

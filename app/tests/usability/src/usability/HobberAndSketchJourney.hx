@@ -161,9 +161,12 @@ class HobberAndSketchJourney {
         acceleration: 1000
       }
         : {lower: -100, upper: 100, velocity: 100, effort: 500, acceleration: 1000};
-      machine.addMateOnAxis(id, turns ? "revolute" : "prismatic", parent, from, part, "mount",
-        AssemblyVector(index == 0 ? 1 : 0, index == 1 || index == 4 ? 1 : 0,
-        index == 2 || index == 3 || index == 5 ? 1 : 0), 0, limits);
+      machine.addMateOnAxis(id, turns ? "revolute" : "prismatic", parent, from, part, "mount", {
+        axis: AssemblyVector(index == 0 ? 1 : 0, index == 1 || index == 4 ? 1 : 0,
+          index == 2 || index == 3 || index == 5 ? 1 : 0),
+        value: 0,
+        limits: limits
+      });
       machine.setJointJerkLimit(id, 20000, "test fixture");
     }
     for (id in ["blank", "sleeve"]) {
@@ -172,8 +175,11 @@ class HobberAndSketchJourney {
       machine.addMate(id + "-seat", "fixed", "c-part", id, id, "mount");
     }
     block("door", 100, 5, 100);
-    machine.addMateOnAxis("door-slide", "prismatic", "base", "door", "door", "mount", AssemblyVector(1, 0, 0), 0,
-      {lower: 0, upper: 100, velocity: 100, effort: 500, acceleration: 1000});
+    machine.addMateOnAxis("door-slide", "prismatic", "base", "door", "door", "mount", {
+      axis: AssemblyVector(1, 0, 0),
+      value: 0,
+      limits: {lower: 0, upper: 100, velocity: 100, effort: 500, acceleration: 1000}
+    });
     machine.setJointJerkLimit("door-slide", 20000, "test fixture");
     machine.addSwitch("door-closed", "door-slide", {lower: 0, upper: 1, velocity: null, effort: null});
     machine.addSwitch("door-open", "door-slide", {lower: 99, upper: 100, velocity: null, effort: null});

@@ -270,8 +270,15 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
     final controller = presentation;
     final frame = presentationResult;
     if (controller == null || frame == null) throw "No assembly presentation to save";
-    return ViewportPresentation.captureView(id, label, controller, frame, scene, camera, presentationPoseById,
-      presentationScale, aspect());
+    return ViewportPresentation.captureView(id, label, {
+      controller: controller,
+      frame: frame,
+      scene: scene,
+      camera: camera,
+      poses: presentationPoseById,
+      scale: presentationScale,
+      aspect: aspect()
+    });
   }
   /** Read-only result of the last owner preparation; safe inside reactive builds. */
   public function presentationFrame():Null<PresentationFrame> {
@@ -587,7 +594,7 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
       {
         defer changes?.dispose();
         step = activeRenderer.renderImageStep(scene.renderSnapshot(),
-          view, width, height, sampleCountRequested, 0.0, 0.0, 0.0, 0.0, changes);
+          view, width, height, sampleCountRequested, {red: 0.0, green: 0.0, blue: 0.0, alpha: 0.0}, changes);
       }
       host.submitFrameStep(step);
       renderedRevision = displayRevision;
@@ -882,8 +889,8 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
       final normal = space.worldNormal();
       final origin = space.toWorld(0, 0);
       final eye = camera.eyePosition();
-      return ViewportClipPlane.keepingBehindCamera(origin.x, origin.y, origin.z, normal.x, normal.y, normal.z,
-        eye[0], eye[1], eye[2], 1e-4);
+      return ViewportClipPlane.keepingBehindCamera({x: origin.x, y: origin.y, z: origin.z},
+        {x: normal.x, y: normal.y, z: normal.z}, {x: eye[0], y: eye[1], z: eye[2]}, 1e-4);
     }
     if (sectionClip.active) {
       return sectionClip.clipPlane(camera.targetX, camera.targetY, camera.targetZ);
@@ -1340,8 +1347,13 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
       final faces = std.bytes.Bytes.alloc(width * height * 4);
       target.captureSurfaceIds(snapshot, view, width, height, objects, faces);
       final focus = centreFocusDepth();
-      result = app.editor.viewport.ViewportDepth(width, height, window, camera.clipNear, camera.clipFar, fov,
-        focus > 0.0 ? focus : camera.distance, SceneRenderer.depthBits(), objects, faces);
+      result = app.editor.viewport.ViewportDepth(width, height, window, {
+        near: camera.clipNear,
+        far: camera.clipFar,
+        fovY: fov,
+        focusDepth: focus > 0.0 ? focus : camera.distance,
+        depthBits: SceneRenderer.depthBits()
+      }, objects, faces);
     } catch (error:Exception) {
       updateViewportSize(shownWidth, shownHeight);
       fitCameraClipRange();
@@ -1374,7 +1386,8 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
     try {
       fitCameraClipRange();
       final view = prepareRenderView(camera.viewProjection(aspect(), -1, -1, readOnly ? fov : 0));
-      pixels = target.captureRgba8(scene.renderSnapshot(), view, width, height, 0.0, 0.0, 0.0, 0.0);
+      pixels = target.captureRgba8(scene.renderSnapshot(), view, width, height,
+        {red: 0.0, green: 0.0, blue: 0.0, alpha: 0.0});
       // The capture brought the render plan up to this snapshot, so the next live frame must not apply its changes again.
       final changes = scene.takeRenderChanges();
       changes?.dispose();

@@ -133,9 +133,16 @@ class BlueprintBomDocument {
     final procurementByNumber = Map<String, Int>();
 
     for (entry in entries) {
-      assemblyLines.push(encodeLine(entry.partNumber, entry.description, entry.quantity, entry.unit, entry.typeId,
-        entry.manufacturer, entry.fingerprint,
-        [{kind: entry.kind, path: entry.usePath, quantity: entry.quantity, unit: entry.unit}]));
+      assemblyLines.push(encodeLine({
+        partNumber: entry.partNumber,
+        description: entry.description,
+        quantity: entry.quantity,
+        unit: entry.unit,
+        typeId: entry.typeId,
+        manufacturer: entry.manufacturer,
+        fingerprint: entry.fingerprint,
+        uses: [{kind: entry.kind, path: entry.usePath, quantity: entry.quantity, unit: entry.unit}]
+      }));
 
       final existingIdx = procurementByNumber.get(entry.partNumber);
       if (existingIdx == null) {
@@ -171,11 +178,7 @@ class BlueprintBomDocument {
       }
     }
 
-    final procurementLines = [
-      for (line in procurementOrder)
-        encodeLine(line.partNumber, line.description, line.quantity, line.unit, line.typeId, line.manufacturer,
-        line.fingerprint, line.uses)
-    ];
+    final procurementLines = [for (line in procurementOrder) encodeLine(line)];
 
     final rootDoc = jObj([
       JsonField("schema", Text("machinekit.bom")),
@@ -193,23 +196,21 @@ class BlueprintBomDocument {
     return Ok({doc: rootDoc, procurementCount: procurementLines.length});
   }
 
-  static function encodeLine(partNumber:String, description:String, quantity:Float, unit:String, typeId:Null<String>,
-      manufacturer:Null<String>, fingerprint:String,
-      uses:Array<{kind:String, path:String, quantity:Float, unit:String}>):JsonValue {
-    final qtyObj = jObj([JsonField("value", Number(quantity)), JsonField("unit", Text(unit))]);
+  static function encodeLine(line:RolledProcurementLine):JsonValue {
+    final qtyObj = jObj([JsonField("value", Number(line.quantity)), JsonField("unit", Text(line.unit))]);
     final procurement = jObj([
       JsonField("kind", Text("Buy")),
       JsonField("process", Null),
-      JsonField("manufacturer", manufacturer == null ? Null : Text(manufacturer)),
+      JsonField("manufacturer", line.manufacturer == null ? Null : Text(line.manufacturer)),
       JsonField("mpn", Null),
       JsonField("standard", Null)
     ]);
     final itemObj = jObj([
-      JsonField("partNumber", Text(partNumber)),
-      JsonField("description", Text(description)),
+      JsonField("partNumber", Text(line.partNumber)),
+      JsonField("description", Text(line.description)),
       JsonField("quantity", qtyObj),
       JsonField("material", Null),
-      JsonField("typeId", typeId == null ? Null : Text(typeId)),
+      JsonField("typeId", line.typeId == null ? Null : Text(line.typeId)),
       JsonField("valuesKey", Null),
       JsonField("familyId", Null),
       JsonField("manufacturingVariant", Null),
@@ -220,12 +221,12 @@ class BlueprintBomDocument {
       JsonField("procurement", procurement),
       JsonField("maturity", Text("Stated")),
       JsonField("requirements", List([])),
-      JsonField("fingerprint", Text(fingerprint)),
+      JsonField("fingerprint", Text(line.fingerprint)),
       JsonField("releasedRevision", Null),
       JsonField("releaseCurrent", Null)
     ]);
     final useObjs = [
-      for (u in uses)
+      for (u in line.uses)
         jObj([
           JsonField("kind", Text(u.kind)),
           JsonField("path", Text(u.path)),

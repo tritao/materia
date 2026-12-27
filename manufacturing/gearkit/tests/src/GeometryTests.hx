@@ -206,7 +206,7 @@ class GeometryTests {
       }
     }
     profileChecks(GearSpec(0.5, 100, 15, Involute(alpha)));
-    profileChecks(GearSpec(0.3, 200, 8, Involute(25 * Math.PI / 180), false, 0, 0.075));
+    profileChecks(GearSpec(0.3, 200, 8, Involute(25 * Math.PI / 180), false, 0, {cutterTipRadius: 0.075}));
     profileChecks(GearSpec(0.3, 202, 8, Involute(alpha), true));
     rejects(() -> {
       (GearSpec(1, 40, 10, Involute(alpha), true)).profile();
@@ -224,7 +224,7 @@ class GeometryTests {
         near(p.distanceTo(tooth.flankAtRadius(p.norm())), 0, 1e-6, "common rack generates another gear");
       }
     }
-    final sharp = (GearSpec(0.3, 200, 8, Involute(alpha), false, 0, null, 0)).profile();
+    final sharp = (GearSpec(0.3, 200, 8, Involute(alpha), false, 0, {tipFilletRadius: 0})).profile();
     final sharpRack = ConjugateRack.of(sharp);
     final sharpRoot = sharpRack.rootSamples();
     near(sharpRoot[sharpRoot.length - 1].y, 0.3, 1e-10, "sharp tip normal cone gives full rack height");
@@ -242,17 +242,17 @@ class GeometryTests {
       GearSpec(1, 40, 10, Involute(alpha), false, Math.NaN);
     }, "shift");
     rejects(() -> {
-      GearSpec(1, 40, 10, Involute(alpha), false, 0, -1);
+      GearSpec(1, 40, 10, Involute(alpha), false, 0, {cutterTipRadius: -1});
     }, "cutter tip");
     rejects(() -> {
-      GearSpec(1, 40, 10, Involute(alpha), false, 0, null, -1);
+      GearSpec(1, 40, 10, Involute(alpha), false, 0, {tipFilletRadius: -1});
     }, "tip fillet");
     final range = GearEvaluationRange(29.9, 30.1, 0.4, 7.6);
-    final spec = GearSpec(0.3, 200, 8, Involute(alpha), false, 0, null, null, range);
+    final spec = GearSpec(0.3, 200, 8, Involute(alpha), false, 0, {evaluation: range});
     near(spec.evaluationRange().axialMin, 0.4, 0, "explicit evaluation range");
     rejects(() -> {
       GearSpec(0.3,
-        200, 8, Involute(alpha), false, 0, null, null, GearEvaluationRange(29.9, 30.1, 0, 9)).evaluationRange();
+        200, 8, Involute(alpha), false, 0, {evaluation: GearEvaluationRange(29.9, 30.1, 0, 9)}).evaluationRange();
     }, "evaluation window");
     println('GeometryTests: $assertions assertions passed; rack error $rackError mm; re-envelope error $envelopeError mm');
   }

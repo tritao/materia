@@ -714,7 +714,10 @@ class AecProductizationTests {
     check(editor.create(NamedElevation.save(editor.plan, null, "South Elevation", South)),
       "NamedElevation.save adds a named elevation");
     final level = editor.plan.levels[editor.floorIndex];
-    final planFrame = PlanFrame(level, 640, 480, editor.camera, null, null, editor.plan.building.columns);
+    final planFrame = PlanFrame(level, 640, 480, {
+      camera: editor.camera,
+      columns: editor.plan.building.columns
+    });
     final markers = FloorPlanRenderer.elevationMarkersFor(editor.plan, planFrame);
     check(markers.length >= 1 && markers[0].code.startsWith("S"),
       "FloorPlanRenderer.elevationMarkersFor resolves elevation marker on floor plan");

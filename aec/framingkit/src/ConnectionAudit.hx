@@ -38,6 +38,17 @@ private class AuditNode {
   }
 }
 
+private typedef FastenerCheckSpec = {
+  final p:RoofVertex;
+  final d:RoofVertex;
+  final diameter:Float;
+  final grip:Float;
+  final ?root:String;
+  final ?rivet:ConnectionPattern.Rivet;
+  final ?edge:Int;
+  final ?bearing:FrameBearing;
+}
+
 /** Snapshot connectivity, independent of capacity and of the native solid checks.
     Follow support downwards at interfaces. Within a panel links work both ways. */
 class ConnectionAudit {
@@ -185,15 +196,18 @@ class ConnectionAudit {
         check(w.id, pin.id, block != null ? [for (id in block.targets) w.id + "/" + id] : [
           w.id + "/" + pin.first,
           (pin.secondHost == "" ? w.id : pin.secondHost) + "/" + pin.second
-        ],
-          {
+        ], {
+          p: {
             x: w.vertical ? w.x - pin.y : w.left() + pin.x,
             y: w.vertical ? w.bottom() + pin.x : w.y + pin.y,
             z: run.storey.elevation + pin.z
           },
-          {x: w.vertical ? -pin.dy : pin.dx, y: w.vertical ? pin.dx : pin.dy, z: pin.dz}, pin.spec().hole, pin.grip(),
-          "",
-          pin, rule.edgeDistance);
+          d: {x: w.vertical ? -pin.dy : pin.dx, y: w.vertical ? pin.dx : pin.dy, z: pin.dz},
+          diameter: pin.spec().hole,
+          grip: pin.grip(),
+          rivet: pin,
+          edge: rule.edgeDistance
+        });
         if (pin.jointOffset != 0 && verifiedPins > before) checkedShims.set(pin.id, true);
       }
     }
@@ -209,22 +223,29 @@ class ConnectionAudit {
         final p = floor.panel;
         check(p.id, pin.id, [p.id + "/" + pin.first, (pin.secondHost == "" ? p.id : pin.secondHost) + "/" + pin.second],
           {
-            x: p.part.x + p.planX(pin.x, pin.y),
-            y: p.part.y + p.planY(pin.x, pin.y),
-            z: p.base(floor.storey.elevation) + pin.z
-          },
-          {x: p.turned ? pin.dy : pin.dx, y: p.turned ? -pin.dx : pin.dy, z: pin.dz}, ConnectionPattern.hole,
-          pin.grip(),
-          "", pin);
+            p: {
+              x: p.part.x + p.planX(pin.x, pin.y),
+              y: p.part.y + p.planY(pin.x, pin.y),
+              z: p.base(floor.storey.elevation) + pin.z
+            },
+            d: {x: p.turned ? pin.dy : pin.dx, y: p.turned ? -pin.dx : pin.dy, z: pin.dz},
+            diameter: ConnectionPattern.hole,
+            grip: pin.grip(),
+            rivet: pin
+          });
       }
     }
     for (a in frame.anchors) {
       final host = a.run.wall.id;
       final targets = [host + "/" + a.track];
       if (!a.concrete()) targets.push(a.supportId + "/" + a.target);
-      check(host, a.id, targets, {x: a.x, y: a.y, z: a.run.storey.elevation}, {x: 0.0, y: 0.0, z: 1.0},
-        a.concrete() ? BaseAnchor.bit : ConnectionPattern.hole, a.concrete() ? a.upper : a.grip(),
-        a.concrete() ? a.supportId : "");
+      check(host, a.id, targets, {
+        p: {x: a.x, y: a.y, z: a.run.storey.elevation},
+        d: {x: 0.0, y: 0.0, z: 1.0},
+        diameter: a.concrete() ? BaseAnchor.bit : ConnectionPattern.hole,
+        grip: a.concrete() ? a.upper : a.grip(),
+        root: a.concrete() ? a.supportId : ""
+      });
     }
     for (u in frame.cassettes) {
       for (r in u.rivets) {
@@ -267,7 +288,13 @@ class ConnectionAudit {
             targets.push(mate?.node?.key ?? wall + "/top-track");
           }
         }
-        check(u.id, r.id, targets, origin, axis, ConnectionPattern.hole, r.grip(), "", r);
+        check(u.id, r.id, targets, {
+          p: origin,
+          d: axis,
+          diameter: ConnectionPattern.hole,
+          grip: r.grip(),
+          rivet: r
+        });
       }
     }
     for (unit in frame.cassettes) {
@@ -295,8 +322,12 @@ class ConnectionAudit {
     for (roofFrame in frame.generalRoofs) {
       for (conn in roofFrame.connections) {
         final host = roofFrame.id;
-        check(host, conn.id, [host + "/" + conn.firstMember, host + "/" + conn.secondMember], conn.point.toVertex(),
-          conn.axis.toVertex(), conn.diameter, conn.grip, "");
+        check(host, conn.id, [host + "/" + conn.firstMember, host + "/" + conn.secondMember], {
+          p: conn.point.toVertex(),
+          d: conn.axis.toVertex(),
+          diameter: conn.diameter,
+          grip: conn.grip
+        });
       }
     }
     for (a in frame.bearings) count(a.id);
@@ -319,8 +350,13 @@ class ConnectionAudit {
           }
           final targets = [spec.frame + "/" + edge];
           if (!a.beam()) targets.push(spec.target + "/" + a.member);
-          check(spec.frame, id, targets, {x: a.x, y: a.y, z: a.z}, {x: 0.0, y: 0.0, z: 1.0}, a.bit(),
-            a.beam() ? a.gauge : a.grip(), "", bearing: a);
+          check(spec.frame, id, targets, {
+            p: {x: a.x, y: a.y, z: a.z},
+            d: {x: 0.0, y: 0.0, z: 1.0},
+            diameter: a.bit(),
+            grip: a.beam() ? a.gauge : a.grip(),
+            bearing: a
+          });
         }
         final key = spec.frame + "/" + edge;
         if (errors != before) {
@@ -343,9 +379,13 @@ class ConnectionAudit {
     for (floor in frame.floors) {
       final p = floor.panel;
       for (a in floor.foundations) {
-        check(p.id, a.id, [p.id + "/" + a.member],
-          {x: p.part.x + a.x, y: p.part.y + a.y, z: p.base(floor.storey.elevation)},
-          {x: 0.0, y: 0.0, z: 1.0}, BaseAnchor.bit, a.gauge, p.id + "/concrete");
+        check(p.id, a.id, [p.id + "/" + a.member], {
+          p: {x: p.part.x + a.x, y: p.part.y + a.y, z: p.base(floor.storey.elevation)},
+          d: {x: 0.0, y: 0.0, z: 1.0},
+          diameter: BaseAnchor.bit,
+          grip: a.gauge,
+          root: p.id + "/concrete"
+        });
       }
       if (!(seated.get(p.id + "/rim/start") == true && seated.get(p.id + "/rim/end") == true)
         && !floor.schedule.exists(e -> nodes.get(p.id + "/" + e.member.component.id)?.root == p.id + "/concrete")) {
@@ -616,8 +656,15 @@ class ConnectionAudit {
     }
   }
 
-  function check(host:String, id:String, targets:Array<String>, p:RoofVertex, d:RoofVertex, diameter:Float,
-      grip:Float, root:String, rivet:Null<ConnectionPattern.Rivet> = null, edge:Int = 8, ?bearing:FrameBearing):Void {
+  function check(host:String, id:String, targets:Array<String>, spec:FastenerCheckSpec):Void {
+    final p = spec.p;
+    final d = spec.d;
+    final diameter = spec.diameter;
+    final grip = spec.grip;
+    final root = spec.root ?? "";
+    final rivet = spec.rivet;
+    final edge = spec.edge ?? 8;
+    final bearing = spec.bearing;
     final holes = cuts.get(id) ?? [];
     if (seen.get(id) != 1) {
       issue("error", "DUPLICATE_FASTENER", host, "", id, "Fastener ID is repeated.");

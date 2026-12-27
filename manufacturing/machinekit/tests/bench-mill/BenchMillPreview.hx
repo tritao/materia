@@ -21,7 +21,8 @@ class BenchMillPreview {
     final block = BearingBlock(BenchMill.STOCK_WIDTH, BenchMill.STOCK_DEPTH, BenchMill.STOCK_HEIGHT);
     final part = block.geometry(ComponentDetail.Preview);
     final program = BearingBlockJob.program(mill, block, part);
-    scene.parts.push(AssemblyPreview.part(TARGET_PART, "Finished bearing block", part, block.materialId, 0.002));
+    scene.parts.push(AssemblyPreview.part(TARGET_PART, "Finished bearing block", part, block.materialId,
+      {deflection: 0.002}));
     final withMachining:materia.project.SceneArtifact.SceneArtifactData = {
       sheets: scene.sheets,
       lengthUnit: scene.lengthUnit,
@@ -73,7 +74,8 @@ class BenchMillPreview {
     final block = BearingBlock(BenchMill.STOCK_WIDTH, BenchMill.STOCK_DEPTH, BenchMill.STOCK_HEIGHT);
     final part = block.geometry(ComponentDetail.Preview);
     final program = BearingBlockJob.program(mill, block, part, cell.loadPosition);
-    scene.parts.push(AssemblyPreview.part(TARGET_PART, "Finished bearing block", part, block.materialId, 0.002));
+    scene.parts.push(AssemblyPreview.part(TARGET_PART, "Finished bearing block", part, block.materialId,
+      {deflection: 0.002}));
     final withMachining:materia.project.SceneArtifact.SceneArtifactData = {
       sheets: scene.sheets,
       lengthUnit: scene.lengthUnit,

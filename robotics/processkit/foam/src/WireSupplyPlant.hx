@@ -6,11 +6,25 @@ private struct FoamContact {
   public final contactLength:Float;
 }
 
+/** Optional thermal model parameters for the wire supply transformer. */
+typedef WireSupplyThermalOptions = {
+  ?ambient:Float,
+  ?transformerCapacity:Float,
+  ?transformerLoss:Float,
+  ?ratedRise:Float,
+  ?cutoutCelsius:Float
+}
+
 /** Simulation truth for parallel resistance wires on an open-loop transformer.
     No wire temperature or continuity is fed back to the controller. The supply
     rating sets I² heating, and its own thermal cutout latches wire power off. */
 class WireSupplyPlant {
   public final wires:Array<WireThermalSpec>;
+  public final ambient:Float;
+  public final transformerCapacity:Float;
+  public final transformerLoss:Float;
+  public final ratedRise:Float;
+  public final cutoutCelsius:Float;
   public private(set) var transformerCelsius:Float;
   public private(set) var tripped:Bool = false;
   public private(set) var volts:Float = 0;
@@ -26,11 +40,12 @@ class WireSupplyPlant {
   public function new(wires:Array<WireThermalSpec>,
       public final maxVolts:Float,
       public final ratedCurrent:Float,
-      public final ambient:Float = 20,
-      public final transformerCapacity:Float = 500,
-      public final transformerLoss:Float = 2,
-      public final ratedRise:Float = 40,
-      public final cutoutCelsius:Float = 100) {
+      ?thermal:WireSupplyThermalOptions) {
+    final ambient = thermal?.ambient ?? 20.0;
+    final transformerCapacity = thermal?.transformerCapacity ?? 500.0;
+    final transformerLoss = thermal?.transformerLoss ?? 2.0;
+    final ratedRise = thermal?.ratedRise ?? 40.0;
+    final cutoutCelsius = thermal?.cutoutCelsius ?? 100.0;
     if (wires.length == 0) throw "A wire supply needs wires";
     final names = Map<String, Bool>();
     for (wire in wires) {
@@ -43,6 +58,11 @@ class WireSupplyPlant {
     if (!Math.isFinite(ambient) || !Math.isFinite(cutoutCelsius) || cutoutCelsius <= ambient)
       throw "The supply cutout must be above ambient";
     this.wires = wires.copy();
+    this.ambient = ambient;
+    this.transformerCapacity = transformerCapacity;
+    this.transformerLoss = transformerLoss;
+    this.ratedRise = ratedRise;
+    this.cutoutCelsius = cutoutCelsius;
     transformerCelsius = ambient;
     temperatures = [for (_ in wires) ambient];
     connected = [for (_ in wires) true];
@@ -161,8 +181,13 @@ class WireSupplyPlant {
       if (!Math.isFinite(net) || net <= 0)
         throw 'Wire ${wire.name} cannot reach $targetCelsius C at the requested voltage';
     }
-    final forecast = WireSupplyPlant(wires, maxVolts, ratedCurrent, ambient, transformerCapacity, transformerLoss,
-      ratedRise, cutoutCelsius);
+    final forecast = WireSupplyPlant(wires, maxVolts, ratedCurrent, {
+      ambient: ambient,
+      transformerCapacity: transformerCapacity,
+      transformerLoss: transformerLoss,
+      ratedRise: ratedRise,
+      cutoutCelsius: cutoutCelsius
+    });
     var samples = 0;
     while (forecast.elapsed < maxSeconds) {
       if (++samples > maxSamples) throw "Wire preheat forecast sample budget exhausted";

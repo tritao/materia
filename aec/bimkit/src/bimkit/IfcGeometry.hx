@@ -112,7 +112,7 @@ internal class IfcPrismMesh {
         for (k in 0...m) {
           final idx = ring[k];
           if (idx == prev || idx == curr || idx == next) continue;
-          if (pointInTriangle(xs[idx], ys[idx], ax, ay, bx, by, cx, cy)) {
+          if (pointInTriangle(xs, ys, idx, prev, curr, next)) {
             inside = true;
             break;
           }
@@ -136,8 +136,15 @@ internal class IfcPrismMesh {
     return result;
   }
 
-  static function pointInTriangle(px:Float, py:Float, ax:Float, ay:Float, bx:Float, by:Float,
-      cx:Float, cy:Float):Bool {
+  static function pointInTriangle(xs:Array<Float>, ys:Array<Float>, p:Int, a:Int, b:Int, c:Int):Bool {
+    final px = xs[p];
+    final py = ys[p];
+    final ax = xs[a];
+    final ay = ys[a];
+    final bx = xs[b];
+    final by = ys[b];
+    final cx = xs[c];
+    final cy = ys[c];
     final c1 = (bx - ax) * (py - ay) - (by - ay) * (px - ax);
     final c2 = (cx - bx) * (py - by) - (cy - by) * (px - bx);
     final c3 = (ax - cx) * (py - cy) - (ay - cy) * (px - cx);

@@ -86,7 +86,15 @@ class CastingMoldAssembly {
       final face = InsertFixturePlanner.mountingFace(insert, d.setup.sourceToMold, r.hardware, result.panels.members);
       final normal = F.transformVector(face, 0, 0, 1);
       if (normal.z < -1 + 1e-8 || DatumFixtures.panelOnFace(result.panels.members, face) != null) {
-        CastingMoldFormers.addFixture(result, d, e, b, bodies, ordered, strategies, postObstacles, insert);
+        CastingMoldFormers.addFixture(result, {
+          document: d,
+          envelope: e,
+          body: b,
+          bodies: bodies,
+          ordered: ordered,
+          strategies: strategies,
+          postObstacles: postObstacles
+        }, insert);
         earlyFixtures.set(insert.id, true);
       }
     }
@@ -184,8 +192,17 @@ class CastingMoldAssembly {
     // Priority is explicit: inserts, EPS and datum supports are reserved first;
     // rigid formers then resolve by descending authored priority and sorted IDs.
     for (i in d.input.inserts) {
-      if (!earlyFixtures.exists(i.id))
-        CastingMoldFormers.addFixture(result, d, e, b, bodies, ordered, strategies, postObstacles, i);
+      if (!earlyFixtures.exists(i.id)) {
+        CastingMoldFormers.addFixture(result, {
+          document: d,
+          envelope: e,
+          body: b,
+          bodies: bodies,
+          ordered: ordered,
+          strategies: strategies,
+          postObstacles: postObstacles
+        }, i);
+      }
     }
 
     final fixtures:Array<MoldBox> = [];
@@ -319,10 +336,11 @@ class CastingMoldAssembly {
             Math.abs(c.y - a.y),
             r.routerDiameter / 2),
             t,
-            r.routerDiameter,
-            MachiningSide.PositiveZ,
-            true,
-            r.routerDiameter);
+            r.routerDiameter, {
+              side: MachiningSide.PositiveZ,
+              through: true,
+              relief: r.routerDiameter
+            });
           profiles.push({
             panelId: wall.panel.id,
             operationId: op.id,

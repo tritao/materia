@@ -418,7 +418,7 @@ class HobberEnclosureChecks {
         }
         space.close();
       }
-      final port = EnclosureCutPanel(600, 800, "steel-2", 0, 0, 0, 400, 100);
+      final port = EnclosureCutPanel(600, 800, "steel-2", {x: 0, z: 400, diameter: 100});
       final geometry = port.geometry();
       final expected = (600 * 800 - Math.PI * 2500) * 2;
       if (Math.abs(geometry.volume() - expected) > 0.01) throw "Mist hole not cut through panel";

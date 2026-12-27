@@ -98,8 +98,15 @@ class DrawingAnnotationTests {
         'Expected 1 M8x1.25 thread in metadata (got ${features.threads.length})');
 
       // Project Top (end-on bolt circle), Front (side-on), Right, and Isometric.
-      final specs = DrawingProjection.standardViewSpecs(extracted.boundsCenter, true, true, true, true, false, 1,
-        true);
+      final specs = DrawingProjection.standardViewSpecs(extracted.boundsCenter, {
+        includeFront: true,
+        includeTop: true,
+        includeRight: true,
+        includeIso: true,
+        includeSection: false,
+        sectionAxis: 1,
+        showHiddenLines: true
+      });
       final views = [
         for (spec in specs)
           DrawingProjection.project(extracted.part, 0.001, spec, analyticalCircles, features)
@@ -130,8 +137,11 @@ class DrawingAnnotationTests {
         "Isometric view omits ortho annotations");
 
       final composed = AssemblyDrawingMerge.composeAutoSheet(extracted.part, 0.001, extracted.boundsCenter,
-        "Mounting Flange", [DrawingBomRow("1", "mf01", "Mounting Flange", "1", "steel-304")], null, "M201",
-        analyticalCircles, features).unwrap();
+        "Mounting Flange", [DrawingBomRow("1", "mf01", "Mounting Flange", "1", "steel-304")], {
+          sheetNumber: "M201",
+          analyticalCircles: analyticalCircles,
+          features: features
+        }).unwrap();
       check(composed.sheet.problem() == "", 'Composed flange sheet valid: ${composed.sheet.problem()}');
 
       // Verify Isometric viewport has no overall linear dimensions while Front/Top/Right do.
@@ -217,7 +227,12 @@ class DrawingAnnotationTests {
       final circles = BlueprintAssemblyExport.extractAnalyticalCircles(shape);
       final features = HoleCalloutExtractor.extractFromHxonPart(plateSrc);
 
-      final topSpec = DrawingProjection.standardViewSpecs(extracted.boundsCenter, false, true, false, false)[0];
+      final topSpec = DrawingProjection.standardViewSpecs(extracted.boundsCenter, {
+        includeFront: false,
+        includeTop: true,
+        includeRight: false,
+        includeIso: false
+      })[0];
       final topView = DrawingProjection.project(extracted.part, 0.001, topSpec, circles, features);
       final ann = topView.annotations ?? throw Exception("Missing Top annotations");
 

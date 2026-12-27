@@ -564,9 +564,8 @@ class HobberPartTests {
       machinekit.cover.WayCoverSection.WayCoverRole.Fixed,
       machinekit.cover.WayCoverSection.WayCoverRole.Moving
     ]) {
-      final original = machinekit.cover.WayCoverSection(p.row, role,
-        role == machinekit.cover.WayCoverSection.WayCoverRole.Fixed ? p.fixedLevel() : p.movingLevel(), p.width,
-        p.height, p.stroke, p.space, p.shape);
+      final original = machinekit.cover.WayCoverSection(p, role,
+        role == machinekit.cover.WayCoverSection.WayCoverRole.Fixed ? p.fixedLevel() : p.movingLevel());
       final made = HobberZBellowsPart(original.values());
       final shape = made.geometry();
       final b = machinekit.assembly.PosedParts.boxOf(shape);

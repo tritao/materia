@@ -995,10 +995,12 @@ import materia.tooling.casting.MoldRegions;
     };
     final foam = MoldCores.singleBox(gapCore.foamEnvelope, gapCore.id);
     gapCore = materia.tooling.casting.CoreSupports.socketFoot(gapCore,
-      {x: foam.x, y: foam.y, width: foam.width, depth: foam.depth},
-      {x: 20.0, y: 20.0, width: 100.0, depth: 100.0},
-      0,
-      10,
+      {
+        foam: {x: foam.x, y: foam.y, width: foam.width, depth: foam.depth},
+        cavityContact: {x: 20.0, y: 20.0, width: 100.0, depth: 100.0},
+        baseZ: 0,
+        contactZ: 10
+      },
       recipe,
       bed,
       []);

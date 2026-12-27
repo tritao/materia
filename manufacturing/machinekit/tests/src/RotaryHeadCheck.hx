@@ -88,18 +88,10 @@ class RotaryHeadCheck {
       final gantry = Gantry(GantrySpec(300,
         300,
         150,
-        null,
-        null,
-        null,
-        true,
-        "MGN12C",
-        23,
-        "HFS5-4040",
-        "HFS5-4040",
-        false,
-        selection,
-        0.5,
-        machinekit.motion.ServoMotor.LOW_VOLTAGE_BUS));
+        {
+          head: selection,
+          supplyVoltage: machinekit.motion.ServoMotor.LOW_VOLTAGE_BUS
+        }));
       final head = gantry.head;
       if (head == null || head.hasTilt != (selection == GantryHead.CA)) throw "GantrySpec selects its rotary head";
       final flange = gantry.connector("toolFlange");

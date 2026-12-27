@@ -142,7 +142,7 @@ class MotionKitTestSupport {
     }
     return {
       model: model,
-      group: robotkit.manipulation.KinematicGroup(model, floor.id, flange.id, work.id, null, null, null)
+      group: robotkit.manipulation.KinematicGroup(model, floor.id, flange.id, work.id, null)
     };
   }
 
@@ -239,10 +239,12 @@ class MotionKitTestSupport {
       blueprint.model.name,
       [for (link in blueprint.model.links) link.name],
       [for (joint in blueprint.model.joints) joint.name],
-      false,
-      false,
-      "simulated runtime fault",
-      queueSupport ? null : robotkit.core.ExecutionCapabilities.unavailable());
+      {
+        ownsRuntime: false,
+        startRuntime: false,
+        faultMessage: "simulated runtime fault",
+        executionPolicy: queueSupport ? null : robotkit.core.ExecutionCapabilities.unavailable()
+      });
     final machine = MotionSystem.fromBlueprint(robot, blueprint);
     if (queueSupport) homeGantryFixture(blueprint, runtime, simulationHarness, robot, machine);
     if (begin == null) machine.moveAxes([AxisTarget("x", 0.15)], MotionOptions(0.05, 0.4));
@@ -383,10 +385,12 @@ class MotionKitTestSupport {
       blueprint.model.name,
       [for (link in blueprint.model.links) link.name],
       [for (joint in blueprint.model.joints) joint.name],
-      false,
-      false,
-      "simulated runtime fault",
-      queueSupport ? null : robotkit.core.ExecutionCapabilities.unavailable());
+      {
+        ownsRuntime: false,
+        startRuntime: false,
+        faultMessage: "simulated runtime fault",
+        executionPolicy: queueSupport ? null : robotkit.core.ExecutionCapabilities.unavailable()
+      });
     final machine = MotionSystem.fromBlueprint(robot, blueprint);
     if (queueSupport) homeGantryFixture(blueprint, runtime, simulationHarness, robot, machine);
     return TrialRig(machine, simulationHarness, robot);
@@ -419,7 +423,8 @@ class MotionKitTestSupport {
     rightJoint.limits.velocity = 0.2;
     rightJoint.limits.maxAcceleration = 0.8;
     final blueprint = MotionSystemBlueprint.fromRobotModel(model,
-      [MotionAxisBlueprint("x", ["x.left", "x.right"], 0.0, 0.08, 0.08, 0.4, 0.0, [1.0, -2.0], [0.0, 0.0])]);
+      [MotionAxisBlueprint("x", ["x.left", "x.right"], 0.0, 0.08, 0.08, 0.4,
+      {homePosition: 0.0, jointScales: [1.0, -2.0], jointOffsets: [0.0, 0.0]})]);
     final simulationHarness = SimulationHarness(0.01);
     final runtime = simulationHarness.simulation.addRobot(blueprint.runtime);
     final recording = RobotRecording();
@@ -428,10 +433,12 @@ class MotionKitTestSupport {
       blueprint.model.name,
       [for (link in blueprint.model.links) link.name],
       [for (joint in blueprint.model.joints) joint.name],
-      false,
-      false,
-      "simulated runtime fault",
-      queueSupport ? null : robotkit.core.ExecutionCapabilities.unavailable()),
+      {
+        ownsRuntime: false,
+        startRuntime: false,
+        faultMessage: "simulated runtime fault",
+        executionPolicy: queueSupport ? null : robotkit.core.ExecutionCapabilities.unavailable()
+      }),
       recording);
     return TrialRig(MotionSystem.fromBlueprint(robot, blueprint), simulationHarness, robot, recording);
   }
@@ -560,30 +567,28 @@ class SessionTransitionRobot implements Robot {
   public function snapshot():RobotSnapshot {
     final value = inner.snapshot();
     if (faultOverride == 0 && tagOverride == null) return value;
-    return RobotSnapshot(value.id,
-      value.sourceSequence,
-      value.sourceTimestampNs,
-      value.positions.toArray(),
-      value.velocities.toArray(),
-      value.efforts.toArray(),
-      value.mode,
-      faultOverride == 0 ? value.faultCode : faultOverride,
-      value.receivedTimestampNs,
-      value.sensors.toArray(),
-      value.sourceClockId,
-      value.receivedClockId,
-      value.safety,
-      value.trajectoryQueueDepth,
-      value.trajectoryActive,
-      value.trajectoryTimeNs,
-      value.trajectoryDurationNs,
-      tagOverride ?? value.trajectoryTag,
-      value.trajectoryTagTimeNs,
-      value.sessionState,
-      value.activePlanId,
-      value.committedUntilNs,
-      value.queueEndTimeNs,
-      value.setpointPositions.toArray());
+    return RobotSnapshot(value.id, value.sourceSequence, value.sourceTimestampNs, {
+      positions: value.positions.toArray(),
+      velocities: value.velocities.toArray(),
+      efforts: value.efforts.toArray(),
+      setpointPositions: value.setpointPositions.toArray()
+    }, value.mode, faultOverride == 0 ? value.faultCode : faultOverride, {
+      receivedTimestampNs: value.receivedTimestampNs,
+      sensors: value.sensors.toArray(),
+      sourceClockId: value.sourceClockId,
+      receivedClockId: value.receivedClockId,
+      safety: value.safety,
+      trajectoryQueueDepth: value.trajectoryQueueDepth,
+      trajectoryActive: value.trajectoryActive,
+      trajectoryTimeNs: value.trajectoryTimeNs,
+      trajectoryDurationNs: value.trajectoryDurationNs,
+      trajectoryTag: tagOverride ?? value.trajectoryTag,
+      trajectoryTagTimeNs: value.trajectoryTagTimeNs,
+      sessionState: value.sessionState,
+      activePlanId: value.activePlanId,
+      committedUntilNs: value.committedUntilNs,
+      queueEndTimeNs: value.queueEndTimeNs
+    });
   }
   public function streams():robotkit.streams.SensorStreams return inner.streams();
   public function events(afterOrdinal:Int64, max:Int):Array<robotkit.core.RobotEvent> return inner.events(afterOrdinal,
@@ -776,30 +781,28 @@ class FaultingArmRobot extends SimulatedRobot {
   override public function snapshot():RobotSnapshot {
     final value = super.snapshot();
     if (faultOverride == 0) return value;
-    return RobotSnapshot(value.id,
-      value.sourceSequence,
-      value.sourceTimestampNs,
-      value.positions.toArray(),
-      value.velocities.toArray(),
-      value.efforts.toArray(),
-      value.mode,
-      faultOverride,
-      value.receivedTimestampNs,
-      value.sensors.toArray(),
-      value.sourceClockId,
-      value.receivedClockId,
-      value.safety,
-      value.trajectoryQueueDepth,
-      value.trajectoryActive,
-      value.trajectoryTimeNs,
-      value.trajectoryDurationNs,
-      value.trajectoryTag,
-      value.trajectoryTagTimeNs,
-      value.sessionState,
-      value.activePlanId,
-      value.committedUntilNs,
-      value.queueEndTimeNs,
-      value.setpointPositions.toArray());
+    return RobotSnapshot(value.id, value.sourceSequence, value.sourceTimestampNs, {
+      positions: value.positions.toArray(),
+      velocities: value.velocities.toArray(),
+      efforts: value.efforts.toArray(),
+      setpointPositions: value.setpointPositions.toArray()
+    }, value.mode, faultOverride, {
+      receivedTimestampNs: value.receivedTimestampNs,
+      sensors: value.sensors.toArray(),
+      sourceClockId: value.sourceClockId,
+      receivedClockId: value.receivedClockId,
+      safety: value.safety,
+      trajectoryQueueDepth: value.trajectoryQueueDepth,
+      trajectoryActive: value.trajectoryActive,
+      trajectoryTimeNs: value.trajectoryTimeNs,
+      trajectoryDurationNs: value.trajectoryDurationNs,
+      trajectoryTag: value.trajectoryTag,
+      trajectoryTagTimeNs: value.trajectoryTagTimeNs,
+      sessionState: value.sessionState,
+      activePlanId: value.activePlanId,
+      committedUntilNs: value.committedUntilNs,
+      queueEndTimeNs: value.queueEndTimeNs
+    });
   }
 }
 
@@ -811,30 +814,28 @@ class SaggingArmRobot extends SimulatedRobot {
     final value = super.snapshot();
     final positions = value.positions.toArray();
     positions[0] += sag;
-    return RobotSnapshot(value.id,
-      value.sourceSequence,
-      value.sourceTimestampNs,
-      positions,
-      value.velocities.toArray(),
-      value.efforts.toArray(),
-      value.mode,
-      value.faultCode,
-      value.receivedTimestampNs,
-      value.sensors.toArray(),
-      value.sourceClockId,
-      value.receivedClockId,
-      value.safety,
-      value.trajectoryQueueDepth,
-      value.trajectoryActive,
-      value.trajectoryTimeNs,
-      value.trajectoryDurationNs,
-      value.trajectoryTag,
-      value.trajectoryTagTimeNs,
-      value.sessionState,
-      value.activePlanId,
-      value.committedUntilNs,
-      value.queueEndTimeNs,
-      value.setpointPositions.toArray());
+    return RobotSnapshot(value.id, value.sourceSequence, value.sourceTimestampNs, {
+      positions: positions,
+      velocities: value.velocities.toArray(),
+      efforts: value.efforts.toArray(),
+      setpointPositions: value.setpointPositions.toArray()
+    }, value.mode, value.faultCode, {
+      receivedTimestampNs: value.receivedTimestampNs,
+      sensors: value.sensors.toArray(),
+      sourceClockId: value.sourceClockId,
+      receivedClockId: value.receivedClockId,
+      safety: value.safety,
+      trajectoryQueueDepth: value.trajectoryQueueDepth,
+      trajectoryActive: value.trajectoryActive,
+      trajectoryTimeNs: value.trajectoryTimeNs,
+      trajectoryDurationNs: value.trajectoryDurationNs,
+      trajectoryTag: value.trajectoryTag,
+      trajectoryTagTimeNs: value.trajectoryTagTimeNs,
+      sessionState: value.sessionState,
+      activePlanId: value.activePlanId,
+      committedUntilNs: value.committedUntilNs,
+      queueEndTimeNs: value.queueEndTimeNs
+    });
   }
 }
 

@@ -92,11 +92,13 @@ class ProgramCompilerTests extends MotionKitTestSupport {
     try ProgramCompiler(solver,
       limits,
       "work",
-      speeds,
-      accelerations,
-      jerks,
-      [for (_ in jerks) "ProgramTests explicit scenario jerk input"],
-      StartTolerances([0.00001], [for (_ in ids) 0.02], [for (_ in ids) 0.02])) catch (_:Exception) rejectedLength =
+      {
+        maxVelocity: speeds,
+        maxAcceleration: accelerations,
+        maxJerk: jerks,
+        jerkProvenance: [for (_ in jerks) "ProgramTests explicit scenario jerk input"],
+        startTolerances: StartTolerances([0.00001], [for (_ in ids) 0.02], [for (_ in ids) 0.02])
+      }) catch (_:Exception) rejectedLength =
       true;
     check(rejectedLength, "program compiler rejects incomplete start tolerances");
     var rejectedNegative = false;
@@ -111,23 +113,24 @@ class ProgramCompilerTests extends MotionKitTestSupport {
     final compiler = ProgramCompiler(solver,
       limits,
       "work",
-      speeds,
-      accelerations,
-      jerks,
-      [for (_ in jerks) "ProgramTests explicit scenario jerk input"],
-      StartTolerances([for (scale in scales) 0.00001 * scale],
-      [for (scale in scales) 0.02 * scale],
-      [for (scale in scales) 0.02 * scale]),
-      null,
-      0.01,
-      0.5,
-      0.005,
-      0.02,
-      null,
-      null,
-      [for (scale in scales) 0.5 * scale],
-      ids,
-      model.couplings);
+      {
+        maxVelocity: speeds,
+        maxAcceleration: accelerations,
+        maxJerk: jerks,
+        jerkProvenance: [for (_ in jerks) "ProgramTests explicit scenario jerk input"],
+        startTolerances: StartTolerances([for (scale in scales) 0.00001 * scale],
+          [for (scale in scales) 0.02 * scale],
+          [for (scale in scales) 0.02 * scale])
+      },
+      {
+        cartesianResolution: 0.01,
+        maxJointJump: 0.5,
+        positionTolerance: 0.005,
+        orientationTolerance: 0.02,
+        perJointMaxJump: [for (scale in scales) 0.5 * scale],
+        jointIds: ids,
+        couplings: model.couplings
+      });
     final start = [for (_ in ids) 0.0];
     final goal = start.copy();
     for (slot in 0...blueprint.axes[0].jointIds.length) {
@@ -144,19 +147,16 @@ class ProgramCompilerTests extends MotionKitTestSupport {
     final segments = [for (segment in plan.segments()) TrajectorySegment(segment.timeFromStartNs,
       segment.durationNs,
       segment.coefficients)];
-    final submission = ExecutionPlanSubmission(plan.planId,
-      plan.modelRevision,
-      plan.calibrationRevision,
-      RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
-      plan.startPositions().copy(),
-      plan.startVelocities().copy(),
-      plan.startAccelerations().copy(),
-      segments,
-      null,
-      null,
-      plan.positionTolerances().copy(),
-      plan.velocityTolerances().copy(),
-      plan.accelerationTolerances().copy());
+    final submission = ExecutionPlanSubmission(plan.planId, plan.modelRevision, plan.calibrationRevision,
+      RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE, {
+        position: plan.startPositions().copy(),
+        velocity: plan.startVelocities().copy(),
+        acceleration: plan.startAccelerations().copy()
+      }, segments, {
+        positionTolerances: plan.positionTolerances().copy(),
+        velocityTolerances: plan.velocityTolerances().copy(),
+        accelerationTolerances: plan.accelerationTolerances().copy()
+      });
     var rejectedAtRuntime = false;
     try fixtureRobot.submit(robotkit.core.RobotCommand.ExecutionPlan(submission)) catch (error:Exception) {
       if ((error is RobotRuntimeError)) {
@@ -182,11 +182,13 @@ class ProgramCompilerTests extends MotionKitTestSupport {
     final compiler = ProgramCompiler(solver,
       limits,
       "work",
-      velocity,
-      acceleration,
-      jerk,
-      [for (_ in jerk) "ProgramTests explicit scenario jerk input"],
-      StartTolerances.uniform(6, 0.02, 0.02, 0.02));
+      {
+        maxVelocity: velocity,
+        maxAcceleration: acceleration,
+        maxJerk: jerk,
+        jerkProvenance: [for (_ in jerk) "ProgramTests explicit scenario jerk input"],
+        startTolerances: StartTolerances.uniform(6, 0.02, 0.02, 0.02)
+      });
     final start = [0.2, -0.4, 0.6, 0.1, 0.4, -0.2];
     final goal = start.copy();
     goal[0] += 0.05;
@@ -307,11 +309,13 @@ class ProgramCompilerTests extends MotionKitTestSupport {
     final seededPoseCompiler = ProgramCompiler(seededPoseSolver,
       limits,
       "work",
-      velocity,
-      acceleration,
-      jerk,
-      [for (_ in jerk) "ProgramTests explicit scenario jerk input"],
-      StartTolerances.uniform(6, 0.02, 0.02, 0.02));
+      {
+        maxVelocity: velocity,
+        maxAcceleration: acceleration,
+        maxJerk: jerk,
+        jerkProvenance: [for (_ in jerk) "ProgramTests explicit scenario jerk input"],
+        startTolerances: StartTolerances.uniform(6, 0.02, 0.02, 0.02)
+      });
     final poseTarget = Transform3(0.25);
     final seededPoseMove =
       seededPoseCompiler.compile(MotionProgram([MotionOp.MoveJ(MoveTarget.PoseTarget(poseTarget, "work", null),
@@ -327,11 +331,13 @@ class ProgramCompilerTests extends MotionKitTestSupport {
     final fallbackPoseCompiler = ProgramCompiler(fallbackPoseSolver,
       limits,
       "work",
-      velocity,
-      acceleration,
-      jerk,
-      [for (_ in jerk) "ProgramTests explicit scenario jerk input"],
-      StartTolerances.uniform(6, 0.02, 0.02, 0.02));
+      {
+        maxVelocity: velocity,
+        maxAcceleration: acceleration,
+        maxJerk: jerk,
+        jerkProvenance: [for (_ in jerk) "ProgramTests explicit scenario jerk input"],
+        startTolerances: StartTolerances.uniform(6, 0.02, 0.02, 0.02)
+      });
     final fallbackPoseMove =
       fallbackPoseCompiler.compile(MotionProgram([MotionOp.MoveJ(MoveTarget.PoseTarget(poseTarget, "work", null),
       MotionOptions(),
@@ -346,14 +352,17 @@ class ProgramCompilerTests extends MotionKitTestSupport {
     final branchCompiler = ProgramCompiler(branchSolver,
       limits,
       "work",
-      velocity,
-      acceleration,
-      jerk,
-      [for (_ in jerk) "ProgramTests explicit scenario jerk input"],
-      StartTolerances.uniform(6, 0.02, 0.02, 0.02),
-      null,
-      0.05,
-      0.5);
+      {
+        maxVelocity: velocity,
+        maxAcceleration: acceleration,
+        maxJerk: jerk,
+        jerkProvenance: [for (_ in jerk) "ProgramTests explicit scenario jerk input"],
+        startTolerances: StartTolerances.uniform(6, 0.02, 0.02, 0.02)
+      },
+      {
+        cartesianResolution: 0.05,
+        maxJointJump: 0.5
+      });
     final branchPath = PosePath("work",
       [PoseLine(PoseWaypoint(Transform3(0.0), 0.005, 0.02),
       PoseWaypoint(Transform3(1.0), 0.005, 0.02),
@@ -371,13 +380,16 @@ class ProgramCompilerTests extends MotionKitTestSupport {
     final linearCompiler = ProgramCompiler(linearSolver,
       limits,
       "work",
-      velocity,
-      acceleration,
-      jerk,
-      [for (_ in jerk) "ProgramTests explicit scenario jerk input"],
-      StartTolerances.uniform(6, 0.02, 0.02, 0.02),
-      null,
-      0.05);
+      {
+        maxVelocity: velocity,
+        maxAcceleration: acceleration,
+        maxJerk: jerk,
+        jerkProvenance: [for (_ in jerk) "ProgramTests explicit scenario jerk input"],
+        startTolerances: StartTolerances.uniform(6, 0.02, 0.02, 0.02)
+      },
+      {
+        cartesianResolution: 0.05
+      });
     final linearPath = PosePath("work",
       [PoseLine(PoseWaypoint(Transform3(0.0), 0.005, 0.02),
       PoseWaypoint(Transform3(0.1), 0.005, 0.02),
@@ -438,13 +450,16 @@ class ProgramCompilerTests extends MotionKitTestSupport {
     final boundedCompiler = ProgramCompiler(linearSolver,
       bounded,
       "work",
-      velocity,
-      acceleration,
-      jerk,
-      [for (_ in jerk) "ProgramTests explicit scenario jerk input"],
-      StartTolerances.uniform(6, 0.02, 0.02, 0.02),
-      null,
-      0.05);
+      {
+        maxVelocity: velocity,
+        maxAcceleration: acceleration,
+        maxJerk: jerk,
+        jerkProvenance: [for (_ in jerk) "ProgramTests explicit scenario jerk input"],
+        startTolerances: StartTolerances.uniform(6, 0.02, 0.02, 0.02)
+      },
+      {
+        cartesianResolution: 0.05
+      });
     var limitError = "";
     try boundedCompiler.compile(linearProgram,
       [0.0, 0.0, 0.0, 0.0, 0.1, 0.0], Int64.ofInt(501)) catch (error:Exception) limitError = '$error';
@@ -468,13 +483,16 @@ class ProgramCompilerTests extends MotionKitTestSupport {
     final planarCompiler = ProgramCompiler(PlanarSolver(),
       limits,
       "work",
-      velocity,
-      acceleration,
-      jerk,
-      [for (_ in jerk) "ProgramTests explicit scenario jerk input"],
-      StartTolerances.uniform(6, 0.02, 0.02, 0.02),
-      null,
-      0.005);
+      {
+        maxVelocity: velocity,
+        maxAcceleration: acceleration,
+        maxJerk: jerk,
+        jerkProvenance: [for (_ in jerk) "ProgramTests explicit scenario jerk input"],
+        startTolerances: StartTolerances.uniform(6, 0.02, 0.02, 0.02)
+      },
+      {
+        cartesianResolution: 0.005
+      });
     final blended = planarCompiler.compile(MotionProgram([
       MotionOp.MoveL(Transform3(0.05, 0.0), "work", 0.1, Blend.ToleranceBlend(0.005)),
       MotionOp.MoveL(Transform3(0.05, 0.05), "work", 0.1, Blend.ExactStop)
@@ -523,11 +541,13 @@ class ProgramCompilerTests extends MotionKitTestSupport {
     final compiler = ProgramCompiler(solver,
       limits,
       "work",
-      [for (_ in 0...6) 2.0],
-      [for (_ in 0...6) 4.0],
-      [for (_ in 0...6) 20.0],
-      [for (_ in 0...6) "ProgramTests explicit scenario jerk input"],
-      StartTolerances.uniform(6, 0.02, 0.02, 0.02));
+      {
+        maxVelocity: [for (_ in 0...6) 2.0],
+        maxAcceleration: [for (_ in 0...6) 4.0],
+        maxJerk: [for (_ in 0...6) 20.0],
+        jerkProvenance: [for (_ in 0...6) "ProgramTests explicit scenario jerk input"],
+        startTolerances: StartTolerances.uniform(6, 0.02, 0.02, 0.02)
+      });
     final start = [0.2, -0.4, 0.6, 0.1, 0.4, -0.2];
     final ops:Array<MotionOp> = [];
     for (index in 0...6) {

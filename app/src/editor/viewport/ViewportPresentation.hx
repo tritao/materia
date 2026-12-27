@@ -158,9 +158,21 @@ class ViewportPresentation {
   }
 
   /** The current camera, sections and explode as an authored view anchored to the first occurrence. */
-  public static function captureView(id:String, label:String, controller:PresentationController,
-      frame:PresentationFrame, scene:EditorScene, camera:PerspectiveCamera, poses:Map<String, SimulationPoseVisual>,
-      scale:Float, aspect:Float):PresentationView {
+  public static function captureView(id:String, label:String, context:{final controller:PresentationController;
+  final frame:PresentationFrame;
+  final scene:EditorScene;
+  final camera:PerspectiveCamera;
+  final poses:Map<String, SimulationPoseVisual>;
+  final scale:Float;
+  final aspect:Float;
+  }):PresentationView {
+    final controller = context.controller;
+    final frame = context.frame;
+    final scene = context.scene;
+    final camera = context.camera;
+    final poses = context.poses;
+    final scale = context.scale;
+    final aspect = context.aspect;
     final selected = controller.record.views.filter(v -> v.id == frame.view)[0];
     final flat = AssemblyDefinitionFlattener.flattenView(controller.definition);
     final anchor = flat.occurrences[0].id;

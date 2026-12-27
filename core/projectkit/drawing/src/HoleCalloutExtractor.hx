@@ -45,6 +45,22 @@ typedef DrawingThreadFeature = {
   final leftHanded:Bool;
 }
 
+/** Rigid 3D pose `(o, X, Y, Z)` for transforming local drawing feature metadata into world space. */
+typedef DrawingRigidPose = {
+  ox:Float,
+  oy:Float,
+  oz:Float,
+  xx:Float,
+  xy:Float,
+  xz:Float,
+  yx:Float,
+  yy:Float,
+  yz:Float,
+  zx:Float,
+  zy:Float,
+  zz:Float
+}
+
 /** Aggregated kernel-free 3D hole and thread metadata for 2D engineering drawing callout enrichment. */
 typedef DrawingFeatureMetadata = {
   final holes:Array<DrawingHoleFeature>;
@@ -141,19 +157,18 @@ class HoleCalloutExtractor {
   }
 
   /** Transform local-space feature metadata by a rigid 3D pose `(o, X, Y, Z)` into world space. */
-  public static function transformMetadata(meta:DrawingFeatureMetadata, ox:Float, oy:Float, oz:Float,
-      xx:Float, xy:Float, xz:Float, yx:Float, yy:Float, yz:Float, zx:Float, zy:Float,
-      zz:Float):DrawingFeatureMetadata {
+  public static function transformMetadata(meta:DrawingFeatureMetadata,
+      pose:DrawingRigidPose):DrawingFeatureMetadata {
     final holes:Array<DrawingHoleFeature> = [];
     for (h in meta.holes) {
       holes.push({
         name: h.name,
-        cx: ox + xx * h.cx + yx * h.cy + zx * h.cz,
-        cy: oy + xy * h.cx + yy * h.cy + zy * h.cz,
-        cz: oz + xz * h.cx + yz * h.cy + zz * h.cz,
-        nx: xx * h.nx + yx * h.ny + zx * h.nz,
-        ny: xy * h.nx + yy * h.ny + zy * h.nz,
-        nz: xz * h.nx + yz * h.ny + zz * h.nz,
+        cx: pose.ox + pose.xx * h.cx + pose.yx * h.cy + pose.zx * h.cz,
+        cy: pose.oy + pose.xy * h.cx + pose.yy * h.cy + pose.zy * h.cz,
+        cz: pose.oz + pose.xz * h.cx + pose.yz * h.cy + pose.zz * h.cz,
+        nx: pose.xx * h.nx + pose.yx * h.ny + pose.zx * h.nz,
+        ny: pose.xy * h.nx + pose.yy * h.ny + pose.zy * h.nz,
+        nz: pose.xz * h.nx + pose.yz * h.ny + pose.zz * h.nz,
         diameter: h.diameter,
         throughAll: h.throughAll,
         depth: h.depth,
@@ -169,12 +184,12 @@ class HoleCalloutExtractor {
     for (t in meta.threads) {
       threads.push({
         name: t.name,
-        cx: ox + xx * t.cx + yx * t.cy + zx * t.cz,
-        cy: oy + xy * t.cx + yy * t.cy + zy * t.cz,
-        cz: oz + xz * t.cx + yz * t.cy + zz * t.cz,
-        nx: xx * t.nx + yx * t.ny + zx * t.nz,
-        ny: xy * t.nx + yy * t.ny + zy * t.nz,
-        nz: xz * t.nx + yz * t.ny + zz * t.nz,
+        cx: pose.ox + pose.xx * t.cx + pose.yx * t.cy + pose.zx * t.cz,
+        cy: pose.oy + pose.xy * t.cx + pose.yy * t.cy + pose.zy * t.cz,
+        cz: pose.oz + pose.xz * t.cx + pose.yz * t.cy + pose.zz * t.cz,
+        nx: pose.xx * t.nx + pose.yx * t.ny + pose.zx * t.nz,
+        ny: pose.xy * t.nx + pose.yy * t.ny + pose.zy * t.nz,
+        nz: pose.xz * t.nx + pose.yz * t.ny + pose.zz * t.nz,
         majorDiameter: t.majorDiameter,
         pitch: t.pitch,
         length: t.length,

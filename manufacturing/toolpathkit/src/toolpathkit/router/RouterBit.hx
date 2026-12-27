@@ -5,21 +5,42 @@ import toolpathkit.tool.CutterSegment;
 import toolpathkit.tool.CutterZone;
 import toolpathkit.tool.Tool;
 
+typedef RouterBitSpec = {
+  number:Int,
+  diameter:Float,
+  cuttingLength:Float,
+  stickOut:Float,
+  gaugeLength:Float,
+  flutes:Int,
+  helix:String,
+  collet:String,
+  holder:String,
+  holderDiameter:Float,
+  holderLength:Float
+}
+
 /** Router tooling dimensions in metres; the holder envelope includes the collet/nut.
     Gauge length is spindle gauge plane to tip, independent of exposed cutting length. */
 class RouterBit {
   public final tool:Tool;
-  public function new(number:Int,
-      diameter:Float,
-      cuttingLength:Float,
-      stickOut:Float,
-      gaugeLength:Float,
-      public final flutes:Int,
-      public final helix:String,
-      public final collet:String,
-      public final holder:String,
-      public final holderDiameter:Float,
-      public final holderLength:Float) {
+  public final flutes:Int;
+  public final helix:String;
+  public final collet:String;
+  public final holder:String;
+  public final holderDiameter:Float;
+  public final holderLength:Float;
+  public function new(spec:RouterBitSpec) {
+    final number = spec.number;
+    final diameter = spec.diameter;
+    final cuttingLength = spec.cuttingLength;
+    final stickOut = spec.stickOut;
+    final gaugeLength = spec.gaugeLength;
+    flutes = spec.flutes;
+    helix = spec.helix;
+    collet = spec.collet;
+    holder = spec.holder;
+    holderDiameter = spec.holderDiameter;
+    holderLength = spec.holderLength;
     if (flutes < 1 || (switch helix {
       case "up" | "down" | "compression" | "straight": false;
       default: true;

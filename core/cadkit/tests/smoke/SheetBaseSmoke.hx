@@ -94,12 +94,10 @@ class SheetBaseSmoke {
     final base = builder.sheetBase(source,
       SheetMaterial("unspecified-strength",
       1,
-      KFactorTable([0], [0.4]),
-      null,
-      null,
-      null,
-      null,
-      Math.PI / 3),
+      {
+        kFactors: KFactorTable([0], [0.4]),
+        grainAngle: Math.PI / 3
+      }),
       thickness);
     builder.output(base);
     final document = builder.finish();

@@ -2,6 +2,7 @@ package app.simulation;
 
 import app.ui.EditorScene;
 import materia.project.SceneArtifact.SceneArtifactRobotSensor;
+import nativekit.scene.PerspectiveCamera.PerspectiveRay;
 import nativekit.scene.SceneView;
 import nativekit.sensor.RayCamera;
 import processkit.session.MissionPerception;
@@ -182,7 +183,7 @@ class SimulatedCameras implements SimulationStepObserver implements std.Disposab
     if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("MATERIA_CAMERA_DUMP") #end) != null) {
       final forward = Quat(at.qx, at.qy, at.qz, at.qw).rotate(Vec3(1, 0, 0));
       println('camera exposure ${camera.sequence}: pose=${[at.x, at.y, at.z, at.qx, at.qy, at.qz, at.qw]}, '
-        + 'centre=${scene.pickRayWithView(view, at.x, at.y, at.z, forward.x, forward.y, forward.z)}');
+        + 'centre=${scene.pickRayWithView(view, PerspectiveRay(at.x, at.y, at.z, forward.x, forward.y, forward.z))}');
     }
     camera.sequence = Int64.add(camera.sequence, Int64.ofInt(1));
     final frame = camera.camera.capture(scene.renderSnapshot(),

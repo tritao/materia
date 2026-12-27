@@ -38,7 +38,7 @@ class RecipeBlueprintAdapter {
     final ver = version ?? '${recipe.generatorVersion}.0.0';
     final params = recipe.parameters();
     final specs = [for (p in params) parameterToInputSpec(p)];
-    return ComponentDescriptor(recipe.id, recipe.label(), ver, Code, specs, [],
+    return ComponentDescriptor({id: recipe.id, label: recipe.label(), version: ver, sourceKind: Code}, specs, [],
       (resolved, _host) -> buildBlueprint(recipe, ver, resolved));
   }
 

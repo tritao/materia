@@ -17,6 +17,7 @@ import std.units.Power;
 import std.units.Speed;
 import std.units.Torque;
 import std.units.Voltage;
+import machinekit.mechanisms.MechanismHelpers.Vec3;
 
 /** Single-source parameter struct for the differential-drive mobile robot chassis blueprint. */
 struct MobileChassisParams {
@@ -81,7 +82,8 @@ class MobileChassisBlueprint {
       case Ok(specs): specs;
       case Err(error): throw Exception('Invalid MobileChassisParams: $error');
     };
-    return ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
+    return ComponentDescriptor({id: ID, label: LABEL, version: ver, sourceKind: Code}, inputs, [],
+      (resolved, host) -> build(ver, resolved, host),
       (resolved, host) -> describe(resolved, host));
   }
 
@@ -149,21 +151,23 @@ class MobileChassisBlueprint {
       // Full-footprint top mounting deck strictly above wheels and hull sections
       MechanismHelpers.boxFeature("top_deck_plate", lengthMmVal, widthMmVal, deckT, 0.0, 0.0, wheelD),
       // Left and right drive wheels + connecting axle stubs
-      MechanismHelpers.cylinderFeature("axle_left", axleD, wheelGap, 0.0, hullY * 0.5, wheelR, 0.0, 1.0, 0.0, 0.0),
-      MechanismHelpers.cylinderFeature("axle_right", axleD, wheelGap, 0.0, -hullY * 0.5, wheelR, 0.0, -1.0, 0.0, 0.0),
-      MechanismHelpers.cylinderFeature("drive_wheel_left", wheelD, wheelWidth, 0.0, wheelInnerY, wheelR, 0.0, 1.0, 0.0,
-        0.0),
-      MechanismHelpers.cylinderFeature("drive_wheel_right", wheelD, wheelWidth, 0.0, -wheelInnerY, wheelR, 0.0, -1.0,
-        0.0, 0.0),
+      MechanismHelpers.cylinderFeature("axle_left", axleD, wheelGap, Vec3(0.0, hullY * 0.5, wheelR),
+        Vec3(0.0, 1.0, 0.0)),
+      MechanismHelpers.cylinderFeature("axle_right", axleD, wheelGap, Vec3(0.0, -hullY * 0.5, wheelR),
+        Vec3(0.0, -1.0, 0.0)),
+      MechanismHelpers.cylinderFeature("drive_wheel_left", wheelD, wheelWidth, Vec3(0.0, wheelInnerY, wheelR),
+        Vec3(0.0, 1.0, 0.0)),
+      MechanismHelpers.cylinderFeature("drive_wheel_right", wheelD, wheelWidth, Vec3(0.0, -wheelInnerY, wheelR),
+        Vec3(0.0, -1.0, 0.0)),
       // Front and rear caster wheels + vertical stems strictly beneath chassis bays
-      MechanismHelpers.cylinderFeature("caster_front", casterD, casterW, casterOffsetX, 0.0, casterR, 0.0, 1.0, 0.0,
-        -casterW * 0.5),
-      MechanismHelpers.cylinderFeature("caster_stem_front", casterStemD, deckBottomZ - casterD, casterOffsetX, 0.0,
-        casterD, 0.0, 0.0, 1.0, 0.0),
-      MechanismHelpers.cylinderFeature("caster_rear", casterD, casterW, -casterOffsetX, 0.0, casterR, 0.0, 1.0, 0.0,
-        -casterW * 0.5),
-      MechanismHelpers.cylinderFeature("caster_stem_rear", casterStemD, deckBottomZ - casterD, -casterOffsetX, 0.0,
-        casterD, 0.0, 0.0, 1.0, 0.0)
+      MechanismHelpers.cylinderFeature("caster_front", casterD, casterW, Vec3(casterOffsetX, 0.0, casterR),
+        Vec3(0.0, 1.0, 0.0), -casterW * 0.5),
+      MechanismHelpers.cylinderFeature("caster_stem_front", casterStemD, deckBottomZ - casterD,
+        Vec3(casterOffsetX, 0.0, casterD), Vec3(0.0, 0.0, 1.0)),
+      MechanismHelpers.cylinderFeature("caster_rear", casterD, casterW, Vec3(-casterOffsetX, 0.0, casterR),
+        Vec3(0.0, 1.0, 0.0), -casterW * 0.5),
+      MechanismHelpers.cylinderFeature("caster_stem_rear", casterStemD, deckBottomZ - casterD,
+        Vec3(-casterOffsetX, 0.0, casterD), Vec3(0.0, 0.0, 1.0))
     ];
 
     final lenQty = params.lengthMm;
@@ -203,8 +207,11 @@ class MobileChassisBlueprint {
     final boltSpanX = Length.mm(Math.max(lengthMmVal - 100.0, 160.0));
     final boltSpanY = Length.mm(Math.max(widthMmVal - 100.0, 140.0));
     final topDeckBoltedFace = BoltedFaceFacet.tapped("top_deck", topDeckPose,
-      BoltedFaceFacet.rectangularHoles(boltSpanX, boltSpanY), "M6", Length.mm(12.0), DECK_THICKNESS, false, Aluminium,
-      true, "top_deck");
+      BoltedFaceFacet.rectangularHoles(boltSpanX, boltSpanY), "M6", Length.mm(12.0), DECK_THICKNESS, {
+        material: Aluminium,
+        rated: true,
+        portName: "top_deck"
+      });
     final motorFacet = MotorDriveFacet('amr-diff-${Math.round(wheelD)}mm', power, ratedTorque, peakTorque,
       ratedSpeed, maxSpeed, true, "IP54", BUS_VOLTAGE, current, "floor_contact", "top_deck");
 

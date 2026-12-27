@@ -352,13 +352,17 @@ class DocsComponents {
       final unwrapped = ThreadSurface.unwrap(thread.faceName,
         thread.spec,
         frame,
-        thread.length,
-        thread.spec.pitch,
-        thread.ringAtStart,
-        thread.ringAtEnd,
-        points,
-        normals,
-        faceTriangles);
+        {
+          length: thread.length,
+          pitch: thread.spec.pitch,
+          ringAtStart: thread.ringAtStart,
+          ringAtEnd: thread.ringAtEnd
+        },
+        {
+          points: points,
+          normals: normals,
+          triangles: faceTriangles
+        });
       outsidePoints = outsidePoints.concat(unwrapped.outsidePositions);
       outsideNormals = outsideNormals.concat(unwrapped.outsideNormals);
       for (value in unwrapped.rings) edges.push(value);

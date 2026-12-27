@@ -13,6 +13,18 @@ import materia.tooling.export.ToolingFabrication;
 import materia.tooling.export.ToolingLoads;
 import materia.tooling.panel.PanelPlan.PanelOperationKind;
 
+typedef CastingShopExportSpec = {
+  final document:materia.tooling.ToolingDocument;
+  final options:materia.tooling.casting.CastingMoldPlan.CastingMoldOptions;
+  final foundation:machinekit.structural.MineralFoundation;
+  final stem:String;
+  final processId:String;
+  final root:String;
+  @:optional final extraChecks:Null<(materia.tooling.casting.CastingMoldPlan,
+    machinekit.tooling.CastingMoldCad.CastingMoldReview) -> Void>;
+  @:optional final sourceReview:Null<(materia.tooling.casting.CastingMoldPlan) -> Array<ToolingValidation>>;
+}
+
 /** End-to-end phase 5 package; generation never grants fabrication approval. */
 class CastingShopExport {
   static function removeGenerated(path:String):Void {
@@ -72,8 +84,27 @@ class CastingShopExport {
       processId:String,
       root:String,
       ?extraChecks:(materia.tooling.casting.CastingMoldPlan,
-    machinekit.tooling.CastingMoldCad.CastingMoldReview) -> Void,
-      ?sourceReview:(materia.tooling.casting.CastingMoldPlan) -> Array<ToolingValidation>):Void {
+    machinekit.tooling.CastingMoldCad.CastingMoldReview) -> Void):Void {
+    writePackage({
+      document: document,
+      options: options,
+      foundation: foundation,
+      stem: stem,
+      processId: processId,
+      root: root,
+      extraChecks: extraChecks
+    });
+  }
+
+  public static function writePackage(spec:CastingShopExportSpec):Void {
+    final document = spec.document;
+    final options = spec.options;
+    final foundation = spec.foundation;
+    final stem = spec.stem;
+    final processId = spec.processId;
+    final root = spec.root;
+    final extraChecks = spec.extraChecks;
+    final sourceReview = spec.sourceReview;
     final recordsOnly = std.process.Environment.arguments().contains("--records-only");
     final name = stem + "-fabrication" + (recordsOnly ? "-records" : "");
     final destination = root + "/build/tooling/" + name;
@@ -315,12 +346,13 @@ class CastingShopExport {
     checks = checks.concat(machinekit.tooling.ToolingProcessExport.write(p,
       process,
       f.spec.gravityMps2,
-      dir,
-      geometricReview,
-      f.spec,
-      foundation,
-      processReport,
-      p.document.input.interfaceContext));
+      dir, {
+        review: geometricReview,
+        fabrication: f.spec,
+        foundation: foundation,
+        existing: processReport,
+        interfaceContext: p.document.input.interfaceContext
+      }));
     if (sourceReview != null) checks = checks.concat(sourceReview(p));
     ToolingPackageManifest.write(dir, f, checks, p, process);
     ToolingPackageManifest.verify(dir);

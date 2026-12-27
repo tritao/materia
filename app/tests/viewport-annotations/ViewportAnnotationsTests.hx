@@ -72,12 +72,15 @@ class ViewportAnnotationsTests {
       viewportHeight = 600
     };
     viewport.camera.frame(0, 0, 0, 3, 3, 3, 800 / 600);
-    final frame = SensorFrame("probe", "lidar", "probe-frame", Int64.ofInt(1), Int64.ofInt(0), [0.25], null, "base", [
-      0.0,
-      0.0,
-      0.0
-    ],
-      [0.0, 0.0, 0.0, 1.0]);
+    final frame = SensorFrame("probe", "lidar", "probe-frame", Int64.ofInt(1), Int64.ofInt(0), [0.25], {
+      linkId: "base",
+      mountPosition: [
+        0.0,
+        0.0,
+        0.0
+      ],
+      mountRotation: [0.0, 0.0, 0.0, 1.0]
+    });
     final robots:Array<app.simulation.ApplicationSimulation.SimulationRobotVisual> = [
       {
         id: "robot",
@@ -94,27 +97,38 @@ class ViewportAnnotationsTests {
     }
     viewport.setSimulationState(true, [], 1, robots);
     check(commands(viewport) == 0, "Play alone must not reveal sensor or link markers");
-    viewport.setAnnotations(ViewportAnnotations(true, true));
+    viewport.setAnnotations(ViewportAnnotations({sensors: true}));
     check(commands(viewport) == 0, "enclosed sensor mounts respect occlusion");
-    viewport.setAnnotations(ViewportAnnotations(true, true, false, false, true));
+    viewport.setAnnotations(ViewportAnnotations({sensors: true, throughGeometry: true}));
     check(commands(viewport) > 0, "explicit show-through reveals enclosed mounts and axes");
-    viewport.setAnnotations(ViewportAnnotations(true, false, false, false, true, "other", "probe"));
+    viewport.setAnnotations(ViewportAnnotations({throughGeometry: true, robotId: "other", sensorId: "probe"}));
     check(commands(viewport) == 0, "sensor identity includes its owning robot");
-    viewport.setAnnotations(ViewportAnnotations(true, false, false, false, true, "robot", "probe"));
+    viewport.setAnnotations(ViewportAnnotations({throughGeometry: true, robotId: "robot", sensorId: "probe"}));
     check(commands(viewport) > 0, "inspection reveals only the selected sensor without a global toggle");
     final key = viewport.paintKey();
     viewport.setAnnotations(ViewportAnnotations());
     check(viewport.paintKey() != key, "selection changes invalidate retained annotation paint");
     check(commands(viewport) == 0, "leaving inspection restores a clean viewport");
-    viewport.setAnnotations(ViewportAnnotations(true, true, true, true, true));
+    viewport.setAnnotations(ViewportAnnotations({
+      sensors: true,
+      readings: true,
+      links: true,
+      throughGeometry: true
+    }));
     viewport.setSimulationOverlays(false);
     check(commands(viewport) == 0, "the overlay master switch hides mounts, frames and readings");
     viewport.setSimulationOverlays(true);
-    viewport.setAnnotations(ViewportAnnotations(false, true, true, true, true));
+    viewport.setAnnotations(ViewportAnnotations({
+      enabled: false,
+      sensors: true,
+      readings: true,
+      links: true,
+      throughGeometry: true
+    }));
     check(commands(viewport) == 0, "disabled policy suppresses all annotation categories");
-    viewport.setAnnotations(ViewportAnnotations(true, false, false, true, true));
+    viewport.setAnnotations(ViewportAnnotations({links: true, throughGeometry: true}));
     check(commands(viewport) > 0, "link frames can be enabled independently");
-    viewport.setAnnotations(ViewportAnnotations(true, false, true, false, true));
+    viewport.setAnnotations(ViewportAnnotations({readings: true, throughGeometry: true}));
     check(commands(viewport) > 0, "readings can be enabled without mount markers");
 
     final sensors = SensorConfiguration();
@@ -123,9 +137,9 @@ class ViewportAnnotationsTests {
     check(authored[0].sensors[0].reading == null, "authored inspection never fabricates observations");
     viewport.setSimulationState(false, [], 2);
     viewport.setAnnotationRobots(authored, "authored:1");
-    viewport.setAnnotations(ViewportAnnotations(true, false, true, false, true));
+    viewport.setAnnotations(ViewportAnnotations({readings: true, throughGeometry: true}));
     check(commands(viewport) == 0, "no readings are drawn before measurements exist");
-    viewport.setAnnotations(ViewportAnnotations(true, true, false, false, true));
+    viewport.setAnnotations(ViewportAnnotations({sensors: true, throughGeometry: true}));
     check(commands(viewport) > 0, "authored mounts and orientation work independently of Play");
     final beforeMountEdit = viewport.paintKey();
     viewport.setAnnotationRobots(authored, "authored:2");
@@ -159,11 +173,11 @@ class ViewportAnnotationsTests {
     check(commands(viewport, true) == 0, "ordinary viewing hides amber proximity markers");
     scene.select("occluder");
     check(commands(viewport, true) == 0, "selected proximity markers respect geometry occlusion");
-    viewport.setAnnotations(ViewportAnnotations(true, false, false, false, true));
+    viewport.setAnnotations(ViewportAnnotations({throughGeometry: true}));
     check(commands(viewport, true) > 0, "selection reveals the related closest points with explicit show-through");
     scene.select("scene");
     check(commands(viewport, true) == 0, "deselection clears collision inspection aids");
-    viewport.setAnnotations(ViewportAnnotations(true, false, false, false, true, null, null, true));
+    viewport.setAnnotations(ViewportAnnotations({throughGeometry: true, collisions: true}));
     check(commands(viewport, true) > 0, "Collision details explicitly reveals every pair");
     viewport.setSimulationOverlays(false);
     check(commands(viewport, true) == 0, "the master overlay switch also hides collision markers");

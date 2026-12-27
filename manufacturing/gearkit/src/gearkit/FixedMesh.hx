@@ -2,6 +2,25 @@ package gearkit;
 
 import spatialkit.Vec2;
 
+typedef FixedMeshOptions = {
+  ?thetaFrom:Float,
+  ?thetaSpan:Float,
+  ?pointSamples:Int,
+  ?contactTolerance:Float,
+  ?contactOffset:Float,
+  ?sectionLimit:Float
+}
+
+private typedef ContactContext = {
+  spline:CircularSpline,
+  offset:Float,
+  tolerance:Float,
+  regions:Array<ToothRegion>,
+  kin:StrainWaveKinematics,
+  theta:Float,
+  zf:Int
+}
+
 /** A flexspline meshing with a fixed circular spline (TOOTH_DESIGN_PLAN.md TD11): unloaded, rigid teeth, planar.
     For each wave-generator angle theta the flexspline teeth sit where `StrainWaveKinematics` puts them (plus the
     `MeshErrors`), then the whole tooth ring is turned rigidly about the axis by psi, positive in the drive direction
@@ -32,12 +51,13 @@ class FixedMesh {
       pair:StrainWavePair,
       errors:MeshErrors,
       thetaSamples:Int = 24,
-      thetaFrom:Float = 0.0,
-      thetaSpan:Float = -1.0,
-      pointSamples:Int = 64,
-      contactTolerance:Float = 0.001,
-      contactOffset:Float = 0.0,
-      sectionLimit:Float = 2.0):FixedMeshReport {
+      ?options:FixedMeshOptions):FixedMeshReport {
+    final thetaFrom = options?.thetaFrom ?? 0.0;
+    final thetaSpan = options?.thetaSpan ?? -1.0;
+    final pointSamples = options?.pointSamples ?? 64;
+    final contactTolerance = options?.contactTolerance ?? 0.001;
+    final contactOffset = options?.contactOffset ?? 0.0;
+    final sectionLimit = options?.sectionLimit ?? 2.0;
     final input = pair.input;
     final zf = input.flexTeeth;
     final zc = input.circularTeeth;
@@ -145,10 +165,18 @@ class FixedMesh {
         report.drive.push(d);
         report.reverse.push(r);
         report.backlash.push(d - r);
-        final dc = contacts(drive, spline, d, contactOffset, contactTolerance, regions, kin, theta, zf);
+        final contactCtx:ContactContext = {
+          spline: spline,
+          offset: contactOffset,
+          tolerance: contactTolerance,
+          regions: regions,
+          kin: kin,
+          theta: theta,
+          zf: zf
+        };
+        final dc = contacts(drive, d, contactCtx);
         report.driveContacts.push(dc);
-        report.reverseContacts.push(contacts(reverse, spline, r, contactOffset, contactTolerance, regions, kin, theta,
-          zf));
+        report.reverseContacts.push(contacts(reverse, r, contactCtx));
         var fl = 0;
         var tp = 0;
         var best = Math.POSITIVE_INFINITY;
@@ -266,14 +294,15 @@ class FixedMesh {
   }
 
   static function contacts(set:PointSet,
-      spline:CircularSpline,
       psi:Float,
-      offset:Float,
-      tolerance:Float,
-      regions:Array<ToothRegion>,
-      kin:StrainWaveKinematics,
-      theta:Float,
-      zf:Int):Array<ToothContact> {
+      ctx:ContactContext):Array<ToothContact> {
+    final spline = ctx.spline;
+    final offset = ctx.offset;
+    final tolerance = ctx.tolerance;
+    final regions = ctx.regions;
+    final kin = ctx.kin;
+    final theta = ctx.theta;
+    final zf = ctx.zf;
     final best = [for (_ in 0...zf) Math.POSITIVE_INFINITY];
     final where = [for (_ in 0...zf) -1];
     for (k in 0...set.length()) {

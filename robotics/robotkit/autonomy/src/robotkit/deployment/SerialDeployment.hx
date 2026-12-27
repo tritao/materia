@@ -43,17 +43,21 @@ class SerialDeployment {
   public function openRobot(id:robotkit.core.RobotId):robotkit.serial.SerialRobot return robotkit.serial.SerialRobot(id,
     robot,
     profile,
-    serialPath,
-    controller,
-    layout,
-    targetError,
-    baud,
-    ownerPeriodNs,
-    processingAllowanceNs,
-    channels,
-    stepTickHz,
-    linkLossTimeoutNs,
-    clockSyncBoundNs);
+    {
+      devicePath: serialPath,
+      controllerHex: controller,
+      layout: layout,
+      maxTargetError: targetError
+    },
+    {
+      baud: baud,
+      ownerPeriodNs: ownerPeriodNs,
+      processingAllowanceNs: processingAllowanceNs,
+      channels: channels,
+      stepTickHz: stepTickHz,
+      linkLossTimeoutNs: linkLossTimeoutNs,
+      clockSyncBoundNs: clockSyncBoundNs
+    });
 
   public function new(path:String) {
     final directory = ({final _p = std.fs.Path.of(path).parent();
@@ -179,19 +183,17 @@ class SerialDeployment {
           != Math.floor(dynamicHeight)) {
           throw 'robotd: inference dimensions or threads for $id are invalid';
         }
-        perception.push(PerceptionPipelineConfig(id,
-          input,
-          pipeline,
-          modelFile,
-          digest,
-          host,
-          consumers,
-          score,
-          rate,
-          iou,
-          threads.toInt(),
-          dynamicWidth.toInt(),
-          dynamicHeight.toInt()));
+        perception.push(PerceptionPipelineConfig(id, input, pipeline, {path: modelFile, sha256: digest}, {
+          host: host,
+          consumers: consumers
+        }, {
+          scoreThreshold: score,
+          maxRateHz: rate,
+          iouThreshold: iou,
+          threads: threads.toInt(),
+          dynamicWidth: dynamicWidth.toInt(),
+          dynamicHeight: dynamicHeight.toInt()
+        }));
       }
     }
     channels = [];

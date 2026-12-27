@@ -36,7 +36,6 @@ import cadkit.ui.CadSketchEditSession;
 import cadkit.ui.HxonPartProject;
 import cadkit.ui.HxonPartProject.CadPartSceneSurface;
 import cadkit.ui.MechanicalDrawingSession.DrawingPartInput;
-import cadkit.ui.MechanicalDrawingSession.DrawingSceneSource;
 import cadkit.ui.SketchEditController;
 import haxeon.ui.core.Command.CommandContext;
 import haxeon.ui.editing.EditHistory.EditOperation;
@@ -49,6 +48,7 @@ import machinekit.process.cnc.StockSimulationSession;
 import machinekit.ui.StockSimulationKind.StockSimulationSceneSurface;
 import materia.project.Appearance;
 import materia.project.Appearance.Appearances;
+import nativekit.scene.PerspectiveCamera.PerspectiveRay;
 import materia.project.CanonicalJson;
 import nativekit.scene.ChangeSet;
 import nativekit.scene.Geometry;
@@ -480,8 +480,42 @@ class EditorScene implements CadPartSceneSurface implements StockSimulationScene
     objects = [];
     try {
       if (data == null) {
-        addObject("box", "Blue box", -1.5, 0.0, 0.0, 1.6, 1.2, 0.1, 0.22, 0.52, 0.85);
-        addObject("tower", "Orange tower", 1.1, 0.0, 0.1, 1.2, 1.8, 0.2, 0.92, 0.48, 0.22);
+        addObject(SceneObjectData {
+          id = "box",
+          label = "Blue box",
+          type = "rectangle",
+          x = -1.5,
+          y = 0.0,
+          z = 0.0,
+          width = 1.6,
+          height = 1.2,
+          depth = 0.1,
+          red = 0.22,
+          green = 0.52,
+          blue = 0.85,
+          visible = true,
+          collisionEnabled = true,
+          dynamicBody = false,
+          mass = 1.0
+        });
+        addObject(SceneObjectData {
+          id = "tower",
+          label = "Orange tower",
+          type = "rectangle",
+          x = 1.1,
+          y = 0.0,
+          z = 0.1,
+          width = 1.2,
+          height = 1.8,
+          depth = 0.2,
+          red = 0.92,
+          green = 0.48,
+          blue = 0.22,
+          visible = true,
+          collisionEnabled = true,
+          dynamicBody = false,
+          mass = 1.0
+        });
       } else {
         addObjects(data);
         syncWorkerVisuals();
@@ -623,42 +657,7 @@ class EditorScene implements CadPartSceneSurface implements StockSimulationScene
     if (!geometry.isDisposed() && !geometriesInUse().exists(geometryKey(geometry))) geometry.dispose();
   }
 
-  function addObject(id:String,
-      label:String,
-      x:Float,
-      y:Float,
-      z:Float,
-      width:Float,
-      height:Float,
-      depth:Float,
-      red:Float,
-      green:Float,
-      blue:Float,
-      visible:Bool = true,
-      collisionEnabled:Bool = true,
-      dynamicBody:Bool = false,
-      mass:Float = 1.0,
-      kind:String = "rectangle",
-      ?cadGraph:String,
-      ?meshSnapshot:String):Void SceneObjectMutations.addObject(this,
-    id,
-    label,
-    x,
-    y,
-    z,
-    width,
-    height,
-    depth,
-    red,
-    green,
-    blue,
-    visible,
-    collisionEnabled,
-    dynamicBody,
-    mass,
-    kind,
-    cadGraph,
-    meshSnapshot);
+  function addObject(data:SceneObjectData):Void SceneObjectMutations.addObject(this, data);
 
   /** Builds loaded resources in bulk, then publishes all loaded nodes in one transaction. */
   function addObjects(data:Array<SceneObjectData>):Void SceneObjectMutations.addObjects(this, data);
@@ -1074,36 +1073,18 @@ class EditorScene implements CadPartSceneSurface implements StockSimulationScene
       directionY:Float,
       directionZ:Float):Null<Array<Float>> return ScenePickingAndSketch.surfaceHitRayWithView(this,
     view,
-    originX,
-    originY,
-    originZ,
-    directionX,
-    directionY,
-    directionZ);
+    PerspectiveRay(originX, originY, originZ, directionX, directionY, directionZ));
 
   /** As `pickRayWithView`, with the world point that was hit (metres). */
   public function pickHitRayWithView(view:SceneView,
-      originX:Float,
-      originY:Float,
-      originZ:Float,
-      directionX:Float,
-      directionY:Float,
-      directionZ:Float, edgeAngularTolerance:Float = 0):{
+      ray:PerspectiveRay, edgeAngularTolerance:Float = 0):{
         edge:Bool,
         face:Int,
         id:String,
         x:Float,
         y:Float,
         z:Float
-      } return ScenePickingAndSketch.pickHitRayWithView(this,
-    view,
-    originX,
-    originY,
-    originZ,
-    directionX,
-    directionY,
-    directionZ,
-    edgeAngularTolerance);
+      } return ScenePickingAndSketch.pickHitRayWithView(this, view, ray, edgeAngularTolerance);
 
   /** A joint owns a generated occurrence's pose; direct object moves are unavailable. */
   public function canMoveObject(id:String):Bool return !viewOnly && !id.startsWith("hxon:") && part == null
@@ -1193,67 +1174,39 @@ class EditorScene implements CadPartSceneSurface implements StockSimulationScene
       cosmeticThreads:Bool = true):SceneView return presentation.configureRenderView(this,
     view,
     viewProjection,
-    poses,
-    hoveredId,
-    hoveredFaceIndex,
-    collisions,
-    cosmeticThreads);
+    {
+      poses: poses,
+      hoveredId: hoveredId,
+      hoveredFaceIndex: hoveredFaceIndex,
+      collisions: collisions,
+      cosmeticThreads: cosmeticThreads
+    });
 
   /** A sensor's view: the presentation's live poses, without any editor highlight. */
   public function configureSensorView(view:SceneView, poses:Array<SimulationPoseVisual>):SceneView
     return presentation.configureSensorView(view, poses);
 
   public function selectRayWithView(view:SceneView,
-      originX:Float,
-      originY:Float,
-      originZ:Float,
-      directionX:Float,
-      directionY:Float,
-      directionZ:Float,
+      ray:PerspectiveRay,
       edgeAngularTolerance:Float = 0.0, toggle:Bool = false):String return ScenePickingAndSketch.selectRayWithView(this,
     view,
-    originX,
-    originY,
-    originZ,
-    directionX,
-    directionY,
-    directionZ,
+    ray,
     edgeAngularTolerance,
     toggle);
 
   /** `pickRayWithView` that also selects what it hit and records the picked face (the read-only viewport's click). */
   public function selectPickedRayWithView(view:SceneView,
-      originX:Float,
-      originY:Float,
-      originZ:Float,
-      directionX:Float,
-      directionY:Float,
-      directionZ:Float,
+      ray:PerspectiveRay,
       edgeAngularTolerance:Float = 0.0):String return ScenePickingAndSketch.selectPickedRayWithView(this,
     view,
-    originX,
-    originY,
-    originZ,
-    directionX,
-    directionY,
-    directionZ,
+    ray,
     edgeAngularTolerance);
 
   public function pickRayWithView(view:SceneView,
-      originX:Float,
-      originY:Float,
-      originZ:Float,
-      directionX:Float,
-      directionY:Float,
-      directionZ:Float,
+      ray:PerspectiveRay,
       edgeAngularTolerance:Float = 0.0):String return ScenePickingAndSketch.pickRayWithView(this,
     view,
-    originX,
-    originY,
-    originZ,
-    directionX,
-    directionY,
-    directionZ,
+    ray,
     edgeAngularTolerance);
 
   internal static function poseTransform(position:Array<Float>, rotation:Array<Float>, ?target:Transform):Transform {
@@ -1442,12 +1395,7 @@ class EditorScene implements CadPartSceneSurface implements StockSimulationScene
         faceIndex:Int
       } return ScenePickingAndSketch.hoverHitRayWithView(this,
     view,
-    originX,
-    originY,
-    originZ,
-    directionX,
-    directionY,
-    directionZ);
+    PerspectiveRay(originX, originY, originZ, directionX, directionY, directionZ));
 
   internal function ensureFaceHoverPresentation(id:String, faceIndex:Int):Void presentation.ensureFaceHover(this, id,
     faceIndex);
@@ -1824,6 +1772,22 @@ class EditorScene implements CadPartSceneSurface implements StockSimulationScene
 }
 
 class EditorSceneObject implements SceneItemView implements Observable {
+  public final id:String;
+  public var label:String;
+  public var kind:String;
+  public var width:Float;
+  public var height:Float;
+  public var depth:Float;
+  public var collisionEnabled:Bool;
+  public var dynamicBody:Bool;
+  public var mass:Float;
+  public var red:Float;
+  public var green:Float;
+  public var blue:Float;
+  public var x:Float;
+  public var y:Float;
+  public var z:Float;
+  public var visible:Bool;
   public var appearance:Null<Appearance>;
   public var materialId:Null<String>;
   public var cadGraph:Null<String>;
@@ -1831,34 +1795,30 @@ class EditorSceneObject implements SceneItemView implements Observable {
   public var worker:Null<WorkerObjectData>;
   public var rotation:Null<Array<Float>>;
   public var hiddenBy:Array<String>;
-  public function new(public final id:String,
-      public var label:String,
-      public var kind:String,
-      public var width:Float,
-      public var height:Float,
-      public var depth:Float,
-      public var collisionEnabled:Bool,
-      public var dynamicBody:Bool,
-      public var mass:Float,
-      public var red:Float,
-      public var green:Float,
-      public var blue:Float,
-      ?cadGraph:String,
-      public var x:Float = 0,
-      public var y:Float = 0,
-      public var z:Float = 0,
-      public var visible:Bool = true,
-      ?meshSnapshot:String,
-      ?rotation:Array<Float>,
-      ?appearance:Appearance,
-      ?materialId:String,
-      ?hiddenBy:Array<String>) {
-    this.appearance = appearance;
-    this.materialId = materialId;
-    this.cadGraph = cadGraph;
-    this.meshSnapshot = meshSnapshot;
-    this.rotation = rotation;
-    this.hiddenBy = app.editor.viewport.SceneVisibility.masks(hiddenBy);
+  public function new(data:SceneObjectData, ?cadGraphOverride:String) {
+    id = data.id;
+    label = data.label;
+    kind = data.type;
+    width = data.width;
+    height = data.height;
+    depth = data.depth;
+    collisionEnabled = data.collisionEnabled;
+    dynamicBody = data.dynamicBody;
+    mass = data.mass;
+    red = data.red;
+    green = data.green;
+    blue = data.blue;
+    cadGraph = cadGraphOverride ?? data.cadGraph;
+    x = data.x;
+    y = data.y;
+    z = data.z;
+    visible = data.visible;
+    meshSnapshot = data.meshSnapshot;
+    rotation = data.rotation;
+    appearance = data.appearance;
+    materialId = data.materialId;
+    hiddenBy = app.editor.viewport.SceneVisibility.masks(data.hiddenBy);
+    worker = data.worker;
   }
 }
 

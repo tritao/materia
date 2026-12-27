@@ -88,7 +88,16 @@ class BearingBlockJob {
     final offset = binding.workOffset;
     final setup = Setup("1",
       Vec3(offset[0] / 1000, offset[1] / 1000, offset[2] / 1000),
-      SetupStock(0.0, width / 1000, 0.0, depth / 1000, 0.0, -height / 1000, 0.02, binding.fixtures));
+      SetupStock({
+        minX: 0.0,
+        maxX: width / 1000,
+        minY: 0.0,
+        maxY: depth / 1000,
+        top: 0.0,
+        bottom: -height / 1000,
+        safeZ: 0.02,
+        fixtures: binding.fixtures
+      }));
     // The machine starts at its initial pose, which in work coordinates is above the stock's middle.
     final start = binding.start;
     final job = CamJob(0.02,

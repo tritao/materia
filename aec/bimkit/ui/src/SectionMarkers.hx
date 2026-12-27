@@ -11,6 +11,14 @@ import haxeon.ui.Path.PathBuilder;
 import haxeon.ui.Rect;
 import haxeon.ui.theme.ThemeTokens;
 
+/** Drawing targets and theme tokens for `SectionMarkers.paint`. */
+typedef SectionPaintContext = {
+  surface:DrawingSurface,
+  canvas:Canvas,
+  fonts:Null<FontCollection>,
+  theme:ThemeTokens
+}
+
 private typedef Marker = {cut:NamedSection, at:Float, tag:Rect, lines:Array<String>}
 
 /** Marker hit areas and drawing share the same world-to-screen projection. */
@@ -48,9 +56,11 @@ class SectionMarkers {
     return null;
   }
 
-  public static function paint(plan:Plan, frame:PlanFrame, width:Float, height:Float, surface:DrawingSurface,
-      canvas:Canvas, fonts:Null<FontCollection>, t:ThemeTokens):Void {
+  public static function paint(plan:Plan, frame:PlanFrame, width:Float, height:Float,
+      ctx:SectionPaintContext):Void {
     if (plan.binding.value.section.length == 0) return;
+    final t = ctx.theme;
+    final canvas = ctx.canvas;
     final marks = layout(plan, frame, width, height);
     final ink = Color.rgba(t.accent.red, t.accent.green, t.accent.blue, 0.62);
     for (m in marks) {
@@ -68,8 +78,15 @@ class SectionMarkers {
     for (m in marks) {
       final r = m.tag;
       canvas.fillRoundedRect(r, 5, t.accent);
-      for (i in 0...m.lines.length)
-        surface.label(canvas, fonts, m.lines[i], r.x + r.width / 2, r.y + 11 + i * 14, r.width - 6, t.textOnAccent, 11);
+      for (i in 0...m.lines.length) {
+        ctx.surface.label(canvas, ctx.fonts, m.lines[i], {
+          cx: r.x + r.width / 2,
+          cy: r.y + 11 + i * 14,
+          max: r.width - 6,
+          color: t.textOnAccent,
+          size: 11
+        });
+      }
     }
   }
 }

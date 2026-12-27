@@ -276,10 +276,17 @@ class SketchSolver {
       final message = stationary
         ? "solve stopped at a locally stationary residual; the listed constraints are locally incompatible, which is not proof of global inconsistency"
         : "constraint solve exhausted its iteration limit while a local descent direction remained";
-      throw SketchSolveError(SolveDiagnostic(status, false, currentNorm, dof, iterations, badIds, message,
-        report),
-        partialSolution(x, partition, failedParts,
-        SolveDiagnostic(status, false, currentNorm, dof, iterations, badIds, message, report)));
+      final failedDiag = SolveDiagnostic({
+        status: status,
+        converged: false,
+        residual: currentNorm,
+        degreesOfFreedom: dof,
+        iterations: iterations,
+        constraintIds: badIds,
+        message: message,
+        report: report
+      });
+      throw SketchSolveError(failedDiag, partialSolution(x, partition, failedParts, failedDiag));
     }
     final redundant = report.redundantOwners();
     final status = if (redundant.length > 0) "redundant" else if (dof == 0) "fully-constrained"
@@ -288,8 +295,18 @@ class SketchSolver {
       ? "solution converged with locally redundant constraints" : "solution converged";
     if (degenerate)
       message += "; the constraints are independent in general but the solved pose is degenerate";
-    final diagnostic = SolveDiagnostic(status, true, currentNorm, dof, iterations, redundant, message, report,
-      degenerate, diagnosed);
+    final diagnostic = SolveDiagnostic({
+      status: status,
+      converged: true,
+      residual: currentNorm,
+      degreesOfFreedom: dof,
+      iterations: iterations,
+      constraintIds: redundant,
+      message: message,
+      report: report,
+      degenerate: degenerate,
+      diagnosed: diagnosed
+    });
     layout.checkCancelled();
     final rawPoints = layout.sketch.viewPoints();
     final rawEntities = layout.sketch.viewEntities();
@@ -342,8 +359,13 @@ class SketchSolver {
       if (r != null && isFree[r]) moves = true;
       if (moves) freeEntities.push(entity.id);
     }
-    return SolvedSketch(coordinates, radii, diagnostic, cache, structures, freePoints, freeEntities,
-      measureReferences(coordinates, radii));
+    return SolvedSketch(coordinates, radii, diagnostic, {
+      partCache: cache,
+      structures: structures,
+      freePoints: freePoints,
+      freeEntities: freeEntities,
+      referenceValues: measureReferences(coordinates, radii)
+    });
   }
 
   /** The pose a failed solve stopped at, with the points and entities of the failing parts named. */
@@ -372,7 +394,10 @@ class SketchSolver {
       }
       if (failedHere) failedEntities.push(entity.id);
     }
-    return SolvedSketch(coordinates, radii, diagnostic, null, null, null, null, null, failedPoints, failedEntities);
+    return SolvedSketch(coordinates, radii, diagnostic, {
+      failedPoints: failedPoints,
+      failedEntities: failedEntities
+    });
   }
 
   /**

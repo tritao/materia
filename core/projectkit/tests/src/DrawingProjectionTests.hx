@@ -640,7 +640,15 @@ class DrawingProjectionTests {
       "mm-scale section projection closes and hatches parts exceeding 32-bit scaled coordinates");
 
     // Standard view specs + DrawingSvgExporter.writeFile dispatch (.svg, .dxf, unsupported extension).
-    final stdSpecs = DrawingProjection.standardViewSpecs([0.0, 0.0, 6.0], true, true, true, true, true, 1, true);
+    final stdSpecs = DrawingProjection.standardViewSpecs([0.0, 0.0, 6.0], {
+      includeFront: true,
+      includeTop: true,
+      includeRight: true,
+      includeIso: true,
+      includeSection: true,
+      sectionAxis: 1,
+      showHiddenLines: true
+    });
     check(stdSpecs.length == 5 && stdSpecs[0].id == "Front" && stdSpecs[3].id == "Isometric"
       && stdSpecs[4].id == "Section A-A" && stdSpecs[4].section != null,
       "standardViewSpecs produces Front/Top/Right/Isometric + Section A-A");
@@ -889,8 +897,18 @@ class DrawingProjectionTests {
       flangeArcs.push({cx: hx, cy: hy, radius: 5.5, startDeg: 0.0, sweepDeg: 360.0, style: "visible"});
     }
     final flangeBounds = DrawingBounds(-55.0, -55.0, 55.0, 55.0);
-    final flangeAnn = DrawingAnnotationGenerator.generate("Top", flangeArcs, [], flangeBounds,
-      0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 1.0, extractedMeta);
+    final flangeAnn = DrawingAnnotationGenerator.generate("Top", flangeArcs, [], flangeBounds, {
+      dirX: 0.0,
+      dirY: 0.0,
+      dirZ: 1.0,
+      rightX: 1.0,
+      rightY: 0.0,
+      rightZ: 0.0,
+      upX: 0.0,
+      upY: 1.0,
+      upZ: 0.0,
+      unitScale: 1.0
+    }, extractedMeta);
     check(flangeAnn.pitchCircles.length == 1 && Math.abs(flangeAnn.pitchCircles[0].radius - 40.0) < 0.05,
       "DrawingAnnotationGenerator detects 80 mm BCD pitch circle on 6 counterbored holes");
     check(flangeAnn.centermarks.length >= 14,

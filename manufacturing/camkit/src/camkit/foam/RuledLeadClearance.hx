@@ -59,82 +59,95 @@ class RuledLeadClearance {
     final da = sub(outsideA, sa);
     final db = sub(outsideB, sb);
     final sign = winding > 0 ? 1.0 : -1.0;
-    if (!outward(derivative(last.a, 1), derivative(last.b, 1), derivative(first.a, 0), derivative(first.b, 0), da, db,
-      sign, 0, 1, 0)) {
+    final corner:CornerDirections = {
+      ia: derivative(last.a, 1),
+      ib: derivative(last.b, 1),
+      oa: derivative(first.a, 0),
+      ob: derivative(first.b, 0),
+      da: da,
+      db: db,
+      sign: sign
+    };
+    if (!outward(corner, 0, 1, 0)) {
       return false;
     }
     for (span in spans) {
       final pair = RuledGeometry.sides(span);
-      if (!separated(pair.a, pair.b, sa, sb, da, db, 0, 1, 0, 1, 0)) return false;
+      final lead:SpanLead = {a: pair.a, b: pair.b, sa: sa, sb: sb, da: da, db: db};
+      if (!separated(lead, 0, 1, 0, 1, 0)) return false;
     }
     return true;
   }
 
-  function outward(ia:Vec3, ib:Vec3, oa:Vec3, ob:Vec3, da:Vec3, db:Vec3, sign:Float, lo:Float, hi:Float,
-      depth:Int):Bool {
+  function outward(corner:CornerDirections, lo:Float, hi:Float, depth:Int):Bool {
     visit();
-    final incoming = orient(ia, ib, da, db, sign, lo, hi);
-    final outgoing = orient(oa, ob, da, db, sign, lo, hi);
-    final corner = orient(ia, ib, oa, ob, sign, lo, hi);
+    final incoming = orient(corner.ia, corner.ib, corner.da, corner.db, corner.sign, lo, hi);
+    final outgoing = orient(corner.oa, corner.ob, corner.da, corner.db, corner.sign, lo, hi);
+    final turn = orient(corner.ia, corner.ib, corner.oa, corner.ob, corner.sign, lo, hi);
     if (incoming.hi < -EPS && outgoing.hi < -EPS) return true;
-    if (corner.lo > EPS && (incoming.hi < -EPS || outgoing.hi < -EPS)) return true;
-    if ((incoming.lo > EPS && outgoing.lo > EPS) || (corner.hi < -EPS && (incoming.lo > EPS || outgoing.lo > EPS))) {
+    if (turn.lo > EPS && (incoming.hi < -EPS || outgoing.hi < -EPS)) return true;
+    if ((incoming.lo > EPS && outgoing.lo > EPS) || (turn.hi < -EPS && (incoming.lo > EPS || outgoing.lo > EPS))) {
       return false;
     }
     if (depth >= 40) return false;
     final mid = (lo + hi) / 2;
-    return outward(ia, ib, oa, ob, da, db, sign, lo, mid, depth + 1)
-      && outward(ia, ib, oa, ob, da, db, sign, mid, hi, depth + 1);
+    return outward(corner, lo, mid, depth + 1) && outward(corner, mid, hi, depth + 1);
   }
 
-  function separated(a:PathGeometry, b:PathGeometry, sa:Vec3, sb:Vec3, da:Vec3, db:Vec3, s0:Float, s1:Float, t0:Float,
-      t1:Float, depth:Int):Bool {
+  function separated(lead:SpanLead, s0:Float, s1:Float, t0:Float, t1:Float, depth:Int):Bool {
     visit();
-    final c = bound(a, b, sa, sb, da, db, s0, s1, t0, t1, true, false, false);
+    final box:DomainBox = {s0: s0, s1: s1, t0: t0, t1: t1};
+    final c = bound(lead, box, true, false, false);
     if (c.lo > EPS || c.hi < -EPS) return true;
-    final q = bound(a, b, sa, sb, da, db, s0, s1, t0, t1, false, false, false);
+    final q = bound(lead, box, false, false, false);
     if (q.hi < -EPS) return true;
-    final beyond = bound(a, b, sa, sb, da, db, s0, s1, t0, t1, false, false, true);
+    final beyond = bound(lead, box, false, false, true);
     if (beyond.lo > EPS) return true;
     // At the intended seam, prove the cross product is strictly monotone
     // away from the contact. This admits only that endpoint, not a tiny
     // untested neighborhood where a lead might enter retained material.
-    final atStart = t0 == 0 && same(GeometryTools.pointAt(a, 0), sa) && same(GeometryTools.pointAt(b, 0), sb);
-    final atEnd = t1 == 1 && same(GeometryTools.pointAt(a, GeometryTools.length(a)), sa)
-      && same(GeometryTools.pointAt(b, GeometryTools.length(b)), sb);
+    final atStart = t0 == 0 && same(GeometryTools.pointAt(lead.a, 0), lead.sa)
+      && same(GeometryTools.pointAt(lead.b, 0), lead.sb);
+    final atEnd = t1 == 1 && same(GeometryTools.pointAt(lead.a, GeometryTools.length(lead.a)), lead.sa)
+      && same(GeometryTools.pointAt(lead.b, GeometryTools.length(lead.b)), lead.sb);
     if (atStart || atEnd) {
-      final change = bound(a, b, sa, sb, da, db, s0, s1, t0, t1, true, true, false);
+      final change = bound(lead, box, true, true, false);
       if (change.lo > EPS || change.hi < -EPS) return true;
     }
-    final pathSize = (t1 - t0) * Math.max(GeometryTools.length(a), GeometryTools.length(b));
-    final stationSize = (s1 - s0) * (norm(sub(sa, sb)) + norm(sub(da, db)) + GeometryTools.length(a)
-      + GeometryTools.length(b));
+    final pathSize = (t1 - t0) * Math.max(GeometryTools.length(lead.a), GeometryTools.length(lead.b));
+    final stationSize = (s1 - s0) * (norm(sub(lead.sa, lead.sb)) + norm(sub(lead.da, lead.db))
+      + GeometryTools.length(lead.a) + GeometryTools.length(lead.b));
     if (depth >= 60 || (pathSize <= tolerance && stationSize <= tolerance)) return false;
     if (pathSize >= stationSize) {
       final mid = (t0 + t1) / 2;
-      return separated(a, b, sa, sb, da, db, s0, s1, t0, mid, depth + 1)
-        && separated(a, b, sa, sb, da, db, s0, s1, mid, t1, depth + 1);
+      return separated(lead, s0, s1, t0, mid, depth + 1) && separated(lead, s0, s1, mid, t1, depth + 1);
     }
     final mid = (s0 + s1) / 2;
-    return separated(a, b, sa, sb, da, db, s0, mid, t0, t1, depth + 1)
-      && separated(a, b, sa, sb, da, db, mid, s1, t0, t1, depth + 1);
+    return separated(lead, s0, mid, t0, t1, depth + 1) && separated(lead, mid, s1, t0, t1, depth + 1);
   }
 
   // A scalar product of two vectors linear in station has three quadratic
   // Bernstein coefficients. Each coefficient is a sum of scalar projections
   // of the two exact curves; their extrema bound the whole station interval.
-  static function bound(a:PathGeometry, b:PathGeometry, sa:Vec3, sb:Vec3, da:Vec3, db:Vec3, s0:Float, s1:Float,
-      t0:Float, t1:Float, cross:Bool, rate:Bool, beyond:Bool):LeadBound {
-    final d0 = mix(da, db, s0);
-    final d1 = mix(da, db, s1);
-    final va = [scale(d0, 1 - s0), add(scale(d1, (1 - s0) / 2), scale(d0, (1 - s1) / 2)), scale(d1, 1 - s1)];
-    final vb = [scale(d0, s0), add(scale(d1, s0 / 2), scale(d0, s1 / 2)), scale(d1, s1)];
+  static function bound(lead:SpanLead, box:DomainBox, cross:Bool, rate:Bool, beyond:Bool):LeadBound {
+    final d0 = mix(lead.da, lead.db, box.s0);
+    final d1 = mix(lead.da, lead.db, box.s1);
+    final va = [
+      scale(d0, 1 - box.s0),
+      add(scale(d1, (1 - box.s0) / 2), scale(d0, (1 - box.s1) / 2)),
+      scale(d1, 1 - box.s1)
+    ];
+    final vb = [
+      scale(d0, box.s0),
+      add(scale(d1, box.s0 / 2), scale(d0, box.s1 / 2)),
+      scale(d1, box.s1)
+    ];
     final lengths = [dot(d0, d0), dot(d0, d1), dot(d1, d1)];
     var lo = Math.POSITIVE_INFINITY;
     var hi = Math.NEGATIVE_INFINITY;
     for (i in 0...3) {
-      final left = scalar(a, sa, cross ? p(va[i].y, -va[i].x) : va[i], t0, t1, rate);
-      final right = scalar(b, sb, cross ? p(vb[i].y, -vb[i].x) : vb[i], t0, t1, rate);
+      final left = scalar(lead.a, lead.sa, cross ? p(va[i].y, -va[i].x) : va[i], box.t0, box.t1, rate);
+      final right = scalar(lead.b, lead.sb, cross ? p(vb[i].y, -vb[i].x) : vb[i], box.t0, box.t1, rate);
       final subtract = beyond ? lengths[i] : 0.0;
       lo = Math.min(lo, left.lo + right.lo - subtract);
       hi = Math.max(hi, left.hi + right.hi - subtract);
@@ -213,6 +226,32 @@ class RuledLeadClearance {
   static function scale(a:Vec3, value:Float):Vec3 return p(a.x * value, a.y * value);
 
   static function mix(a:Vec3, b:Vec3, t:Float):Vec3 return add(scale(a, 1 - t), scale(b, t));
+}
+
+private typedef CornerDirections = {
+  ia:Vec3,
+  ib:Vec3,
+  oa:Vec3,
+  ob:Vec3,
+  da:Vec3,
+  db:Vec3,
+  sign:Float
+}
+
+private typedef SpanLead = {
+  a:PathGeometry,
+  b:PathGeometry,
+  sa:Vec3,
+  sb:Vec3,
+  da:Vec3,
+  db:Vec3
+}
+
+private typedef DomainBox = {
+  s0:Float,
+  s1:Float,
+  t0:Float,
+  t1:Float
 }
 
 private struct LeadBound {

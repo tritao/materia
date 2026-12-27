@@ -74,9 +74,13 @@ class StockPreview {
           case _ if (contoured):
             stock.contour(x0, y0, x1 - x0, y1 - y0, coloring, palette);
           case BySource(_, original):
-            stock.mesh(x0, y0, x1 - x0, y1 - y0, true, false, palette, original, rayColors);
+            stock.mesh(x0, y0, x1 - x0, y1 - y0, true, false, {
+              palette: palette,
+              original: original,
+              rayColors: rayColors
+            });
           case ByDeviation(_, _, _, _, _):
-            stock.mesh(x0, y0, x1 - x0, y1 - y0, false, false, null, 0, rayColors);
+            stock.mesh(x0, y0, x1 - x0, y1 - y0, false, false, {original: 0, rayColors: rayColors});
         };
         rebuilt.push(cy * chunksX + cx);
       }

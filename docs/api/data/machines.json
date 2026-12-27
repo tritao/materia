@@ -513,6 +513,297 @@
      ]
     }
    ]
+  },
+  {
+   "name": "hobber.ui",
+   "types": [
+    {
+     "name": "HobberScenarioSelector",
+     "kind": "class",
+     "file": "machines/flexspline-hobber/ui/src/HobberScenarioSelector.hx",
+     "doc": "Compact scenario selection, independent of the simulation and document lifecycle.",
+     "fields": [
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(tokens:ThemeTokens, selected:String, enabled:Bool, select:(String) -> Void, width:Float, status:Null<String>, ?notice:String):View",
+       "static": true,
+       "doc": "`notice` says why the scenario cannot change now, or what changing it would lose."
+      }
+     ]
+    },
+    {
+     "name": "HobbingGearReport",
+     "kind": "class",
+     "file": "machines/flexspline-hobber/ui/src/HobbingGearReport.hx",
+     "implements": [
+      "Stateful<HobbingReportState>"
+     ],
+     "doc": "Scrollable report with progressive disclosure; opening details never reruns the cut.",
+     "fields": [
+      {
+       "name": "Kind",
+       "kind": "var",
+       "signature": ":StyleType",
+       "static": true,
+       "final": true,
+       "doc": "The kind of every report."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(data:HobbingReportData)"
+      },
+      {
+       "name": "kind",
+       "kind": "method",
+       "signature": "():StyleType",
+       "doc": "The component's kind, its static `Kind`: the component is placed at its parent's slot plus the kind's name, and its\nstate lives as long as each build places it there. Two components of one kind side by side need slots of their own\n(`Keyed`, `BuildContext.buildKeyed`)."
+      },
+      {
+       "name": "createState",
+       "kind": "method",
+       "signature": "(context:BuildContext):HobbingReportState",
+       "doc": "The state of a new mount, from this description and the context it mounts in. Its reads are not tracked."
+      },
+      {
+       "name": "updateState",
+       "kind": "method",
+       "signature": "(state:HobbingReportState):Void",
+       "doc": "A new measurement starts the samples on their first page, not yet copied."
+      },
+      {
+       "name": "body",
+       "kind": "method",
+       "signature": "(context:BuildContext, state:HobbingReportState):ViewRoot",
+       "doc": "Describes the component as a render node, with its mount's state; it runs inside the component's scope."
+      }
+     ]
+    },
+    {
+     "name": "HobbingReportData",
+     "kind": "class",
+     "file": "machines/flexspline-hobber/ui/src/HobbingReportData.hx",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "Presentation snapshot; numerical inspection and its qualification stay in GearKit.",
+     "fields": [
+      {
+       "name": "telemetry",
+       "kind": "var",
+       "signature": ":HobbingTelemetry"
+      },
+      {
+       "name": "measurement",
+       "kind": "var",
+       "signature": ":Null<GearMeasurement>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "quality",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "warnings",
+       "kind": "method",
+       "signature": "():Map<String, Array<String>>"
+      },
+      {
+       "name": "number",
+       "kind": "method",
+       "signature": "(value:Float):String",
+       "static": true
+      },
+      {
+       "name": "csv",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Lossless sample coverage: every tooth, both trace families, raw and filtered deviations."
+      }
+     ]
+    },
+    {
+     "name": "HobbingReportState",
+     "kind": "class",
+     "file": "machines/flexspline-hobber/ui/src/HobbingGearReport.hx",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "What a mounted report remembers: its width class, the details that are open, and the raw-sample view.",
+     "fields": [
+      {
+       "name": "wide",
+       "kind": "var",
+       "signature": ":Bool",
+       "doc": "Whether the last layout gave room for the plots side by side."
+      },
+      {
+       "name": "expanded",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "doc": "The ids of the open disclosures."
+      },
+      {
+       "name": "samplesExpanded",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "page",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "copied",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":Null<GearMeasurement>",
+       "doc": "The measurement the sample page and the copy notice are about."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(source:Null<GearMeasurement>)"
+      },
+      {
+       "name": "isExpanded",
+       "kind": "method",
+       "signature": "(id:String):Bool"
+      },
+      {
+       "name": "toggle",
+       "kind": "method",
+       "signature": "(id:String):Void"
+      }
+     ]
+    },
+    {
+     "name": "HobbingScenarioControl",
+     "kind": "class",
+     "file": "machines/flexspline-hobber/ui/src/HobbingScenarioControl.hx",
+     "doc": "Switches the hobber's scenario: a fresh runtime and stock, without editing the machine document.",
+     "fields": [
+      {
+       "name": "select",
+       "kind": "method",
+       "signature": "(simulation:SimulationControlSurface, project:MachineDocumentSurface, id:String):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "HobbingTelemetry",
+     "kind": "class",
+     "file": "machines/flexspline-hobber/ui/src/HobbingReportData.hx",
+     "implements": [
+      "Hashable",
+      "Diffable"
+     ],
+     "doc": "Reusable live readings, separate from the immutable inspection result.",
+     "fields": [
+      {
+       "name": "status",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "complete",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "failure",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "inspectionFailure",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "seconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "syncArcsec",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "contacts",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "windows",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "poses",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "buffered",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "stockKiB",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "cutting",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "radial",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "power",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "hobTorque",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "tableTorque",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "materialBasis",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      }
+     ]
+    }
+   ]
   }
  ]
 }

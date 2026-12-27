@@ -77,7 +77,8 @@ class VacuumHeadBlueprint {
       case Ok(specs): specs;
       case Err(error): throw Exception('Invalid VacuumHeadParams: $error');
     };
-    return ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
+    return ComponentDescriptor({id: ID, label: LABEL, version: ver, sourceKind: Code}, inputs, [],
+      (resolved, host) -> build(ver, resolved, host),
       (resolved, host) -> describe(resolved, host));
   }
 
@@ -195,8 +196,10 @@ class VacuumHeadBlueprint {
     ];
 
     final mountBoltedFace = BoltedFaceFacet.clamped("mount", mountPose,
-      BoltedFaceFacet.boltCircleHoles(Length.mm(50.0), 4, Angle.deg(45.0)), Length.mm(5.5), Length.mm(10.0), "M5",
-      null, true, false, null, "mount");
+      BoltedFaceFacet.boltCircleHoles(Length.mm(50.0), 4, Angle.deg(45.0)), Length.mm(5.5), Length.mm(10.0), {
+        size: "M5",
+        portName: "mount"
+      });
 
     final facets:Array<BlueprintFacet> = [for (cupFacet in cupSuctionFacets) cupFacet.toFacet()];
     facets.push(valveFacet.toFacet());

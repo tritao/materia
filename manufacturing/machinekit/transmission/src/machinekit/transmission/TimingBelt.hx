@@ -29,21 +29,36 @@ class BeltWrap {
   }
 }
 
+/** Endpoints, unit direction and length of a straight `BeltStrand`. */
+typedef BeltStrandGeometry = {
+  startX:Float,
+  startY:Float,
+  endX:Float,
+  endY:Float,
+  dx:Float,
+  dy:Float,
+  length:Float
+}
+
 /** A straight run of the belt between two wraps: where it leaves one and meets the next. */
 class BeltStrand {
+  public final startX:Float;
+  public final startY:Float;
+  public final endX:Float;
+  public final endY:Float;
   /** Unit direction of travel, from the start to the end. */
   public final dx:Float;
+  public final dy:Float;
+  public final length:Float;
 
-  public function new(public final from:Int,
-      public final to:Int,
-      public final startX:Float,
-      public final startY:Float,
-      public final endX:Float,
-      public final endY:Float,
-      dx:Float,
-      public final dy:Float,
-      public final length:Float) {
-    this.dx = dx;
+  public function new(public final from:Int, public final to:Int, geometry:BeltStrandGeometry) {
+    startX = geometry.startX;
+    startY = geometry.startY;
+    endX = geometry.endX;
+    endY = geometry.endY;
+    dx = geometry.dx;
+    dy = geometry.dy;
+    length = geometry.length;
   }
 }
 
@@ -219,7 +234,15 @@ class TimingBelt extends MachineComponent {
     final sy = first.y - rho1 * ny;
     final ex = second.x - rho2 * nx;
     final ey = second.y - rho2 * ny;
-    return BeltStrand(a, b, sx, sy, ex, ey, dx, dy, Math.sqrt(distance * distance - drho * drho));
+    return BeltStrand(a, b, {
+      startX: sx,
+      startY: sy,
+      endX: ex,
+      endY: ey,
+      dx: dx,
+      dy: dy,
+      length: Math.sqrt(distance * distance - drho * drho)
+    });
   }
 
   /**

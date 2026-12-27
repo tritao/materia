@@ -137,10 +137,8 @@ class MachineAssemblyExport {
       if (joint.role == AssemblyJointRole.Tree) {
         model.mateOnAxis(MachineAssembly.join(prefix, joint.id),
           joint.type,
-          MachineAssembly.join(prefix, joint.parent),
-          joint.parentConnector,
-          MachineAssembly.join(prefix, joint.child),
-          joint.childConnector,
+          {occurrence: MachineAssembly.join(prefix, joint.parent), connector: joint.parentConnector},
+          {occurrence: MachineAssembly.join(prefix, joint.child), connector: joint.childConnector},
           joint.axis,
           joint.defaultValue,
           joint.limits);
@@ -148,10 +146,8 @@ class MachineAssemblyExport {
       else {
         model.constrainOnAxis(MachineAssembly.join(prefix, joint.id),
           joint.type,
-          MachineAssembly.join(prefix, joint.parent),
-          joint.parentConnector,
-          MachineAssembly.join(prefix, joint.child),
-          joint.childConnector,
+          {occurrence: MachineAssembly.join(prefix, joint.parent), connector: joint.parentConnector},
+          {occurrence: MachineAssembly.join(prefix, joint.child), connector: joint.childConnector},
           joint.axis,
           joint.closureTolerance,
           joint.limits);
@@ -174,19 +170,21 @@ class MachineAssemblyExport {
           MachineAssembly.join(prefix, coupling.target),
           coupling.ratio,
           coupling.offset,
-          coupling.efficiency,
-          coupling.stiffness,
-          coupling.backlash,
-          coupling.drag,
-          coupling.assumed,
-          coupling.assumptions,
-          coupling.dampingRatio,
-          coupling.stiffnessLaw == null
-          ? null : materia.assembly.AssemblyDefinitionFlattener.copyComplianceLaw(coupling.stiffnessLaw,
-          id -> MachineAssembly.join(prefix, id)),
-          coupling.calibration == null
-          ? null : materia.assembly.BeltCalibration.BeltCalibrations.copy(coupling.calibration,
-          id -> MachineAssembly.join(prefix, id)));
+          {
+            efficiency: coupling.efficiency,
+            stiffness: coupling.stiffness,
+            backlash: coupling.backlash,
+            drag: coupling.drag,
+            assumed: coupling.assumed,
+            assumptions: coupling.assumptions,
+            dampingRatio: coupling.dampingRatio,
+            stiffnessLaw: coupling.stiffnessLaw == null
+              ? null : materia.assembly.AssemblyDefinitionFlattener.copyComplianceLaw(coupling.stiffnessLaw,
+              id -> MachineAssembly.join(prefix, id)),
+            calibration: coupling.calibration == null
+              ? null : materia.assembly.BeltCalibration.BeltCalibrations.copy(coupling.calibration,
+              id -> MachineAssembly.join(prefix, id))
+          });
       }
     }
     if (mechanical.elasticNetworks != null) {

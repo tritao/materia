@@ -82,8 +82,11 @@ class CabinetPathPlanner {
     owned.push(capacity.spindleJoint);
     initial = [for (i in 1...7) state.joint('arm/j$i')];
     final physical = prepared ?? physicalData(scene);
-    converted = AssemblySimulationBridge.toRobotModel(definition, physical, scene.assemblyState,
-      [for (job in jobs) job.screw], null, null, owned, []);
+    converted = AssemblySimulationBridge.toRobotModel(definition, physical, scene.assemblyState, {
+      freeOccurrences: [for (job in jobs) job.screw],
+      ownedJoints: owned,
+      ownedSensors: []
+    });
     final part = converted.partLinks.get("arm/toolFlange");
     if (part == null) throw "Cabinet planner lost its actual flange carrier";
     final flat = AssemblyDefinitionFlattener.flatten(definition);
@@ -323,7 +326,7 @@ class CabinetPathPlanner {
         throw reason ?? "Cabinet path blocked";
       }
       qualifiedRevision = revision;
-    }, speeds, 0.1, accelerations, routing);
+    }, speeds, {contactScale: 0.1, accelerations: accelerations, route: routing});
   }
 
   function acceptCoordinates(q:ReadonlyArray<Float>, dt:Float):Void {

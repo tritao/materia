@@ -36,18 +36,22 @@ class ParallelGripper extends MachineAssembly {
       "leftGuide",
       "jawLeft",
       "start",
-      AssemblyVector(0, 1, 0),
-      0,
-      {lower: 0, upper: spec.jawTravel(), velocity: spec.cylinderSpeed, effort: null, overtravel: cushion});
+      {
+        axis: AssemblyVector(0, 1, 0),
+        value: 0,
+        limits: {lower: 0, upper: spec.jawTravel(), velocity: spec.cylinderSpeed, effort: null, overtravel: cushion}
+      });
     addMateOnAxis("jaw-right-slide",
       "prismatic",
       "body",
       "rightGuide",
       "jawRight",
       "start",
-      AssemblyVector(0, 1, 0),
-      0,
-      {lower: -spec.jawTravel(), upper: 0, velocity: spec.cylinderSpeed, effort: null, overtravel: cushion});
+      {
+        axis: AssemblyVector(0, 1, 0),
+        value: 0,
+        limits: {lower: -spec.jawTravel(), upper: 0, velocity: spec.cylinderSpeed, effort: null, overtravel: cushion}
+      });
     addCoupling("jaw-mirror", "jaw-left-slide", "jaw-right-slide", -1);
     addMate("finger-left-mount", "fixed", "jawLeft", "fingerSeat", FINGER_LEFT, "mount");
     addMate("finger-right-mount", "fixed", "jawRight", "fingerSeat", FINGER_RIGHT, "mount");

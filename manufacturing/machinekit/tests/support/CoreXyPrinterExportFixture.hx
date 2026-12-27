@@ -10,6 +10,15 @@ import machinekit.printing.KlipperConfig;
 import machinekit.testing.CoreXyPrinterKlipperFixture.PrinterAxisLimit;
 import materia.project.SceneArtifact.SceneArtifactPrinting;
 
+/** Axis and inscribed Cartesian motion limits for exporting a CoreXY printer configuration. */
+typedef CoreXyPrinterLimits = {
+  x:PrinterAxisLimit,
+  y:PrinterAxisLimit,
+  z:PrinterAxisLimit,
+  cartesianSpeed:Float,
+  cartesianAcceleration:Float
+}
+
 /**
  * What the printer example hands to a real Klipper machine: its `printer.cfg`, the list of pins the board must supply,
  * and the demo print (a bracket for a NEMA 17) sliced for it as Klipper G-code, written together in one directory.
@@ -35,13 +44,15 @@ class CoreXyPrinterExportFixture {
   public static function write(directory:String,
       source:CoreXyPrinterFixture,
       job:SceneArtifactPrinting,
-      x:PrinterAxisLimit,
-      y:PrinterAxisLimit,
-      z:PrinterAxisLimit,
-      cartesianSpeed:Float,
-      cartesianAcceleration:Float):Array<String> {
+      limits:CoreXyPrinterLimits):Array<String> {
     if (!std.fs.Files.metadata(directory).isOk()) std.fs.Files.createDirectory(directory).unwrap();
-    final model = CoreXyPrinterKlipperFixture.printer(source, job, x, y, z, cartesianSpeed, cartesianAcceleration);
+    final model = CoreXyPrinterKlipperFixture.printer(source,
+      job,
+      limits.x,
+      limits.y,
+      limits.z,
+      limits.cartesianSpeed,
+      limits.cartesianAcceleration);
     final written:Array<String> = [];
     function save(name:String, text:String):Void {
       final path = directory + "/" + name;

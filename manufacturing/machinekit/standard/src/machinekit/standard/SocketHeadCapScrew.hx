@@ -52,16 +52,166 @@ class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
   }
 
   static function rows():Array<MetricScrewSpec> return [
-    row("M3", 3, 0.5, 5.5, 3, 2.5, 1.3, 18, 2.5, 3.2, 3.4, 3.6, 6.5, 3.4),
-    row("M4", 4, 0.7, 7, 4, 3, 2, 20, 3.3, 4.3, 4.5, 4.8, 8, 4.4),
-    row("M5", 5, 0.8, 8.5, 5, 4, 2.5, 22, 4.2, 5.3, 5.5, 5.8, 10, 5.4),
-    row("M6", 6, 1.0, 10, 6, 5, 3, 24, 5.0, 6.4, 6.6, 7, 11, 6.4),
-    row("M8", 8, 1.25, 13, 8, 6, 4, 28, 6.8, 8.4, 9, 10, 15, 8.6),
-    row("M10", 10, 1.5, 16, 10, 8, 5, 32, 8.5, 10.5, 11, 12, 18, 10.6),
-    row("M12", 12, 1.75, 18, 12, 10, 6, 36, 10.2, 13, 13.5, 14.5, 20, 12.6),
-    row("M14", 14, 2.0, 21, 14, 12, 7, 40, 12.0, 15, 15.5, 16.5, 24, 14.6),
-    row("M16", 16, 2.0, 24, 16, 14, 8, 44, 14.0, 17, 17.5, 18.5, 26, 16.6),
-    row("M20", 20, 2.5, 30, 20, 17, 10, 52, 17.5, 21, 22, 24, 33, 20.6),
+    {
+      size: "M3",
+      diameter: 3,
+      pitch: 0.5,
+      headDiameter: 5.5,
+      headHeight: 3,
+      socketSize: 2.5,
+      socketDepth: 1.3,
+      threadLength: 18,
+      tapDrill: 2.5,
+      clearanceFine: 3.2,
+      clearanceMedium: 3.4,
+      clearanceCoarse: 3.6,
+      counterboreDiameter: 6.5,
+      counterboreDepth: 3.4
+    },
+    {
+      size: "M4",
+      diameter: 4,
+      pitch: 0.7,
+      headDiameter: 7,
+      headHeight: 4,
+      socketSize: 3,
+      socketDepth: 2,
+      threadLength: 20,
+      tapDrill: 3.3,
+      clearanceFine: 4.3,
+      clearanceMedium: 4.5,
+      clearanceCoarse: 4.8,
+      counterboreDiameter: 8,
+      counterboreDepth: 4.4
+    },
+    {
+      size: "M5",
+      diameter: 5,
+      pitch: 0.8,
+      headDiameter: 8.5,
+      headHeight: 5,
+      socketSize: 4,
+      socketDepth: 2.5,
+      threadLength: 22,
+      tapDrill: 4.2,
+      clearanceFine: 5.3,
+      clearanceMedium: 5.5,
+      clearanceCoarse: 5.8,
+      counterboreDiameter: 10,
+      counterboreDepth: 5.4
+    },
+    {
+      size: "M6",
+      diameter: 6,
+      pitch: 1.0,
+      headDiameter: 10,
+      headHeight: 6,
+      socketSize: 5,
+      socketDepth: 3,
+      threadLength: 24,
+      tapDrill: 5.0,
+      clearanceFine: 6.4,
+      clearanceMedium: 6.6,
+      clearanceCoarse: 7,
+      counterboreDiameter: 11,
+      counterboreDepth: 6.4
+    },
+    {
+      size: "M8",
+      diameter: 8,
+      pitch: 1.25,
+      headDiameter: 13,
+      headHeight: 8,
+      socketSize: 6,
+      socketDepth: 4,
+      threadLength: 28,
+      tapDrill: 6.8,
+      clearanceFine: 8.4,
+      clearanceMedium: 9,
+      clearanceCoarse: 10,
+      counterboreDiameter: 15,
+      counterboreDepth: 8.6
+    },
+    {
+      size: "M10",
+      diameter: 10,
+      pitch: 1.5,
+      headDiameter: 16,
+      headHeight: 10,
+      socketSize: 8,
+      socketDepth: 5,
+      threadLength: 32,
+      tapDrill: 8.5,
+      clearanceFine: 10.5,
+      clearanceMedium: 11,
+      clearanceCoarse: 12,
+      counterboreDiameter: 18,
+      counterboreDepth: 10.6
+    },
+    {
+      size: "M12",
+      diameter: 12,
+      pitch: 1.75,
+      headDiameter: 18,
+      headHeight: 12,
+      socketSize: 10,
+      socketDepth: 6,
+      threadLength: 36,
+      tapDrill: 10.2,
+      clearanceFine: 13,
+      clearanceMedium: 13.5,
+      clearanceCoarse: 14.5,
+      counterboreDiameter: 20,
+      counterboreDepth: 12.6
+    },
+    {
+      size: "M14",
+      diameter: 14,
+      pitch: 2.0,
+      headDiameter: 21,
+      headHeight: 14,
+      socketSize: 12,
+      socketDepth: 7,
+      threadLength: 40,
+      tapDrill: 12.0,
+      clearanceFine: 15,
+      clearanceMedium: 15.5,
+      clearanceCoarse: 16.5,
+      counterboreDiameter: 24,
+      counterboreDepth: 14.6
+    },
+    {
+      size: "M16",
+      diameter: 16,
+      pitch: 2.0,
+      headDiameter: 24,
+      headHeight: 16,
+      socketSize: 14,
+      socketDepth: 8,
+      threadLength: 44,
+      tapDrill: 14.0,
+      clearanceFine: 17,
+      clearanceMedium: 17.5,
+      clearanceCoarse: 18.5,
+      counterboreDiameter: 26,
+      counterboreDepth: 16.6
+    },
+    {
+      size: "M20",
+      diameter: 20,
+      pitch: 2.5,
+      headDiameter: 30,
+      headHeight: 20,
+      socketSize: 17,
+      socketDepth: 10,
+      threadLength: 52,
+      tapDrill: 17.5,
+      clearanceFine: 21,
+      clearanceMedium: 22,
+      clearanceCoarse: 24,
+      counterboreDiameter: 33,
+      counterboreDepth: 20.6
+    }
   ];
 
   /**
@@ -413,38 +563,6 @@ class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
     };
   }
 
-  static function row(size:String,
-      diameter:Float,
-      pitch:Float,
-      headDiameter:Float,
-      headHeight:Float,
-      socketSize:Float,
-      socketDepth:Float,
-      threadLength:Float,
-      tapDrill:Float,
-      fine:Float,
-      medium:Float,
-      coarse:Float,
-      counterboreDiameter:Float,
-      counterboreDepth:Float):MetricScrewSpec {
-    return {
-      size: size,
-      diameter: diameter,
-      pitch: pitch,
-      headDiameter: headDiameter,
-      headHeight: headHeight,
-      socketSize: socketSize,
-      socketDepth: socketDepth,
-      threadLength: threadLength,
-      tapDrill: tapDrill,
-      clearanceFine: fine,
-      clearanceMedium: medium,
-      clearanceCoarse: coarse,
-      counterboreDiameter: counterboreDiameter,
-      counterboreDepth: counterboreDepth
-    };
-  }
-
   private static final recipeTypeCache = machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
@@ -457,10 +575,7 @@ class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
       v -> SocketHeadCapScrew.metric(v.token("size"),
       v.number("length"),
       PropertyClasses.parse(v.token("propertyClass"))),
-      true,
-      true,
-      null,
-      false).procured(_ -> Buy(null, null, "ISO 4762")));
+      true, {materialInDesignation: true, materialEditable: false}).procured(_ -> Buy(null, null, "ISO 4762")));
   }
 
   /** A code-only screw has no recipe: its revision is the fingerprint of the values that define it. */

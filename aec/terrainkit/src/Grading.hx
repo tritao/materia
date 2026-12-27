@@ -97,7 +97,18 @@ internal struct Surface {
   public function plus(b:Surface, k:Float):Surface return Surface(x + k * b.x, y + k * b.y, z + k * b.z);
 }
 
-internal struct Patch {
+/** Grading inputs for `Patch.form`. */
+typedef PatchGradeSpec = {
+  mx:Float,
+  my:Float,
+  grade:Null<Float>,
+  grading:Grading,
+  pits:Array<Excavation>,
+  limit:Float,
+  region:Int,
+  pads:Array<Platform>,
+  owner:Int
+} internal struct Patch {
   public final poly:Array<Vertex>;
   public final plane:Surface;
 
@@ -242,8 +253,16 @@ internal struct Patch {
     return Ok(parts);
   }
 
-  public static function form(poly:Array<Vertex>, mx:Float, my:Float, grade:Null<Float>, g:Grading,
-      pits:Array<Excavation>, limit:Float, region:Int, pads:Array<Platform>, owner:Int):Result<Array<Patch>, String> {
+  public static function form(poly:Array<Vertex>, spec:PatchGradeSpec):Result<Array<Patch>, String> {
+    final mx = spec.mx;
+    final my = spec.my;
+    final grade = spec.grade;
+    final g = spec.grading;
+    final pits = spec.pits;
+    final limit = spec.limit;
+    final region = spec.region;
+    final pads = spec.pads;
+    final owner = spec.owner;
     final ground = Surface(0, 0, 0, true);
     var parts:Array<Patch> = [];
     if (pads.length > 0) parts = try combine(poly, pads, owner);

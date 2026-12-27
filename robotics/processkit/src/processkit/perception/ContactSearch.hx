@@ -8,14 +8,29 @@ import robotkit.time.MappedTimestamp;
 import spatialkit.Vec3;
 import std.Int64;
 
+/** Optional freshness, corridor, sensor, frame, and calibration settings for `ContactSearch`. */
+typedef ContactSearchOptions = {
+  ?maxAgeSeconds:Float,
+  ?lateralTolerance:Float,
+  ?contactOffset:Float,
+  ?sensorKind:String,
+  ?coordinateFrame:String,
+  ?calibratedError:Float,
+  ?maximumOvershoot:Float
+}
+
 /** Bounded contact probing policy. Motion and joint FK remain with the caller. */
 class ContactSearch {
   public final direction:Vec3;
   public final maxAgeNs:Int64;
+  public final lateralTolerance:Float;
   /** Calibrated distance from the sensing threshold to the material, along the search direction. */
   public final contactOffset:Float;
   /** Maximum measured contact travel past the nominal endpoint while fresh feedback is stopping the servo. */
   public final maximumOvershoot:Float;
+  final sensorKind:String;
+  final coordinateFrame:String;
+  final calibratedError:Float;
   public private(set) var contact:Null<Vec3> = null;
   public private(set) var measurement:Null<ContactMeasurement> = null;
   public private(set) var failure:Null<String> = null;
@@ -33,13 +48,14 @@ class ContactSearch {
       direction:Vec3,
       public final distance:Float,
       public final speed:Float,
-      maxAgeSeconds:Float = 0.02,
-      public final lateralTolerance:Float = 0.002,
-      contactOffset:Float = 0.0,
-      final sensorKind:String = WeldSensor.KIND,
-      final coordinateFrame:String = "root",
-      final calibratedError:Float = 0.0,
-      maximumOvershoot:Float = 0.0) {
+      ?options:ContactSearchOptions) {
+    final maxAgeSeconds = options?.maxAgeSeconds ?? 0.02;
+    final lateralTolerance = options?.lateralTolerance ?? 0.002;
+    final contactOffset = options?.contactOffset ?? 0.0;
+    final sensorKind = options?.sensorKind ?? WeldSensor.KIND;
+    final coordinateFrame = options?.coordinateFrame ?? "root";
+    final calibratedError = options?.calibratedError ?? 0.0;
+    final maximumOvershoot = options?.maximumOvershoot ?? 0.0;
     if (origin == null || direction == null || !Math.isFinite(direction.norm())
       || direction.norm() < 1e-12 || !Math.isFinite(distance) || !(distance > 0) || !Math.isFinite(speed)
       || !(speed > 0) || !Math.isFinite(maxAgeSeconds) || !(maxAgeSeconds > 0) || !Math.isFinite(lateralTolerance)
@@ -52,7 +68,11 @@ class ContactSearch {
     }
     this.direction = direction.normalized();
     this.maxAgeNs = Int64.fromFloat(maxAgeSeconds * 1e9);
+    this.lateralTolerance = lateralTolerance;
     this.contactOffset = contactOffset;
+    this.sensorKind = sensorKind;
+    this.coordinateFrame = coordinateFrame;
+    this.calibratedError = calibratedError;
     this.maximumOvershoot = maximumOvershoot;
   }
 
@@ -169,17 +189,19 @@ class ContactSearch {
         contact = hit;
         final lagNs = now - mapped.valueNs;
         final uncertainty = calibratedError + speed * Int64.toFloat(Int64.add(lagNs, mapped.errorBoundNs)) * 1e-9;
-        measurement = ContactMeasurement(frame.sensorId,
-          frame.frameId,
-          frame.kind,
-          coordinateFrame,
-          frame.sequence,
-          frame.sourceTimestampNs,
-          frame.sourceClockId,
-          mapped.valueNs,
-          mapped.errorBoundNs,
-          hit,
-          uncertainty);
+        measurement = ContactMeasurement({
+          sensorId: frame.sensorId,
+          sensorFrame: frame.frameId,
+          sensorKind: frame.kind,
+          coordinateFrame: coordinateFrame,
+          sequence: frame.sequence,
+          sourceTimestampNs: frame.sourceTimestampNs,
+          sourceClockId: frame.sourceClockId,
+          jointTimestampNs: mapped.valueNs,
+          clockErrorNs: mapped.errorBoundNs,
+          point: hit,
+          uncertaintyMeters: uncertainty
+        });
         armed = false;
         return;
       }

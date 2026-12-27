@@ -126,8 +126,14 @@ class SheetWallDimensions {
             crossings.push(wall.vertical ? view.py(other.at) : view.px(other.at));
         }
       }
-      SheetDimensions.dimension(view, format, wall.vertical, points, 0, at, row.overall, true,
-        wall.vertical ? row.side : -row.side, crossings);
+      SheetDimensions.dimension(view, format, wall.vertical, points, {
+        edge: 0,
+        row: at,
+        overall: row.overall,
+        local: true,
+        direction: wall.vertical ? row.side : -row.side,
+        crossings: crossings
+      });
     }
   }
 }

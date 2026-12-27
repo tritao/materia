@@ -93,10 +93,16 @@ class LaserCadTests {
     check(Math.abs(sheetNormal.x * projected.x + sheetNormal.y * projected.y + sheetNormal.z * projected.z
       - sheetOffset) < 1e-8,
       "Calibrated sheet is derived from the physical emitter window");
-    final seam = machinekit.welding.WeldSeam({member: "base", face: "top"}, {member: "post", face: "side"},
-      machinekit.welding.WeldSeam.JointType.Fillet, cadkit.modeling.Vector(0, 0, 0),
-      cadkit.modeling.Vector(0, 40, 0), cadkit.modeling.Vector(0, 0, 1), cadkit.modeling.Vector(1, 0, 0),
-      5.0, 1, machinekit.welding.WeldSeam.PUSH_ANGLE, 0.0);
+    final seam = machinekit.welding.WeldSeam({member: "base", face: "top"},
+      {member: "post", face: "side"},
+      machinekit.welding.WeldSeam.JointType.Fillet,
+      {
+        start: cadkit.modeling.Vector(0, 0, 0),
+        stop: cadkit.modeling.Vector(0, 40, 0),
+        normalA: cadkit.modeling.Vector(0, 0, 1),
+        normalB: cadkit.modeling.Vector(1, 0, 0)
+      },
+      {legSize: 5.0, passes: 1, travelAngle: machinekit.welding.WeldSeam.PUSH_ANGLE, workAngle: 0.0});
     final seamFrame = seam.frameAtParameter(0.0).toAssemblyFrame();
     final section = AssemblyFrames.transformVector(seamFrame, sheetNormal.x, sheetNormal.y, sheetNormal.z);
     check(Math.abs(Math.abs(section.x * seam.tangent().x + section.y * seam.tangent().y + section.z * seam.tangent().z)

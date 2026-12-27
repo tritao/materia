@@ -93,7 +93,12 @@ class Enclosure {
       }
     }
     final first = panels[0];
-    return Ok(bimkit.core.Space(id, name, use, first.x, first.y, first.width, first.depth, panels.slice(1)));
+    return Ok(bimkit.core.Space(id, name, use, {
+      x: first.x,
+      y: first.y,
+      width: first.width,
+      depth: first.depth
+    }, panels.slice(1)));
   }
 
   /** Sweep horizontal bands. Only positive-width gaps connect adjacent bands. */

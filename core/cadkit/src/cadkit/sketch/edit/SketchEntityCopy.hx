@@ -38,8 +38,10 @@ class SketchEntityCopy {
       case "ellipseArc":
         final id = w.fresh("ellipse");
         w.draft.addEntity(SketchEntity.ellipseArc(id, first, copiedPoint(names, entity.second), radius,
-          copiedPoint(names, entity.third), copiedPoint(names, entity.fourth),
-          reflected ? !entity.clockwise : entity.clockwise, entity.construction));
+          copiedPoint(names, entity.third), copiedPoint(names, entity.fourth), {
+            clockwise: reflected ? !entity.clockwise : entity.clockwise,
+            construction: entity.construction
+          }));
         return id;
       default: return w.arc(first, copiedPoint(names, entity.second), copiedPoint(names, entity.third),
         reflected ? !entity.clockwise : entity.clockwise, entity.construction);

@@ -140,9 +140,7 @@ class LinearRail extends MachineComponent {
       frame,
       [for (z in holePositions) {x: 0.0, y: -z}],
       bore.through,
-      spec.railHeight - bore.depth,
-      mounting.size,
-      {diameter: bore.counterbore, depth: bore.depth})];
+      spec.railHeight - bore.depth, {size: mounting.size, recess: {diameter: bore.counterbore, depth: bore.depth}})];
   }
 
   public function mountingThread():cadkit.threads.ThreadSpec {
@@ -161,8 +159,15 @@ class LinearRail extends MachineComponent {
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     if (detail == Envelope) {
-      return ProfileRailShapes.envelope(b, spec.railWidth, -spec.railHeight, spec.railHeight, 0,
-        length, "base", "top");
+      return ProfileRailShapes.envelope(b, {
+        width: spec.railWidth,
+        bottom: -spec.railHeight,
+        height: spec.railHeight,
+        z0: 0,
+        z1: length,
+        bottomName: "base",
+        topName: "top"
+      });
     }
     if (drawing == NOMINAL) return ProfileRailShapes.rail(b, spec, length, holePositions);
     return b.label(b.holes(measuredRail(b, spec.rail, length), ProfileRailShapes.railHoles(spec, holePositions)),
@@ -228,9 +233,7 @@ class LinearRail extends MachineComponent {
         ComponentRecipeSupport.choice("geometry", [NOMINAL, MEASURED], NOMINAL)
       ],
       v -> LinearRail(LinearRailSystem.catalog().get(v.token("profile")), v.number("length"), v.token("geometry")),
-      false,
-      false,
-      ["geometry"]).numbered(v -> {
+      false, {bomExcludedInputs: ["geometry"]}).numbered(v -> {
         final profile = v.token("profile");
         final rail = LinearRailSystem.catalog().get(profile).rail;
         return rail + "-" + Dimension.format(v.number("length")) + "-" + profile;

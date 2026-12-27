@@ -8,8 +8,8 @@ import std.test.Expect;
 
 /** One standalone wall `a1`, 5000 mm long, on an empty level. */
 function bareWall(vertical:Bool = false):Plan
-  return Authoring.wall(Authoring.template("Empty").unwrap(), "10", 0, 0, vertical ? 0 : 5000, vertical ? 5000 : 0,
-    "e1").unwrap();
+  return Authoring.wall(Authoring.template("Empty").unwrap(), "10",
+    {x: 0, y: 0, ex: vertical ? 0 : 5000, ey: vertical ? 5000 : 0}, "e1").unwrap();
 
 function exampleKitchen():Plan return Plan.load(Embed.text("../../../cabinetrykit/examples/kitchen.hxon")).unwrap();
 
@@ -83,7 +83,7 @@ function refusal(result:Result<Plan, String>):String return switch result {
 }
 
 @:test function cabinetsStartClearOfWallJunction():Void {
-  final base = Authoring.wall(bareWall(), "10", 0, 0, 0, 3000, "e1").unwrap();
+  final base = Authoring.wall(bareWall(), "10", {x: 0, y: 0, ex: 0, ey: 3000}, "e1").unwrap();
   for (wall in base.levels[0].walls) {
     final placed = CabinetEdit.place(base, wall.id, 2, "positive").unwrap();
     final level = placed.levels[0];
@@ -100,7 +100,7 @@ function refusal(result:Result<Plan, String>):String return switch result {
   Expect.equal(refusal(CabinetEdit.place(base, "a1", 0, "positive")), "Enter one cabinet or more");
   Expect.equal(refusal(CabinetEdit.place(base, "a1", 3, "left")), "Choose the positive or negative side");
   Expect.equal(refusal(CabinetEdit.place(base, "missing", 3, "positive")), "Select a wall");
-  final short = Authoring.wall(Authoring.template("Empty").unwrap(), "10", 0, 0, 500, 0, "e1").unwrap();
+  final short = Authoring.wall(Authoring.template("Empty").unwrap(), "10", {x: 0, y: 0, ex: 500, ey: 0}, "e1").unwrap();
   Expect.equal(refusal(CabinetEdit.place(short, short.levels[0].walls[0].id, 1, "positive")),
     "This wall is too short for a cabinet");
   final house = Plan.load(Embed.text("../../examples/house.hxon")).unwrap();

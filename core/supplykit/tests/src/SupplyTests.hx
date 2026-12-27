@@ -70,7 +70,7 @@ function near(actual:Float, expected:Float):Void Expect.that((actual - expected)
     final quote = offer.price;
     final supplier = catalog.supplier(offer.supplier);
     if (quote == null || supplier == null) throw Exception('No price $index for $product');
-    return DeliveredOffer.price(offer, supplier, quote, need, perEuro, 23, false);
+    return DeliveredOffer.price(offer, supplier, quote, need, {perEuro: perEuro, vat: 23, old: false});
   }
 
   // Shop price with VAT: 4 × 246 / 1.23 = 800, plus 80 delivery, plus 23%.
@@ -346,11 +346,41 @@ function near(actual:Float, expected:Float):Void Expect.that((actual - expected)
 
 @:test function supplyBudgetEngineHandlesNonAecWorkshopMaterialsWasteLabourAndSundries():Void {
   final builder = SupplyBudgetBuilder("R-bench-1", "workshop");
-  builder.addOrderedLine("frame", "alu-extrusion", "4040 aluminium extrusion", "m", 12.0, 13.2, 18.5, 12.0, 23.0,
-    "ALU-4040", "frame/ordered/alu", "frame/net/alu", "frame/labour/alu", 1.5, "frame/sundries/alu").unwrap();
-  builder.addDirectLine("electronics", "stepper-kit", "NEMA23 stepper + driver", "unit", 4.0, QuantityBasis.Net,
-    65.0, 260.0, 59.8, 319.8, 25.0, 23.0, "ELEC-NEMA23", "electronics/steppers", "electronics/labour/steppers",
-    "Stepper wiring labour").unwrap();
+  builder.addOrderedLine({
+    category: "frame",
+    id: "alu-extrusion",
+    label: "4040 aluminium extrusion",
+    unit: "m",
+    netQuantity: 12.0,
+    orderedQuantity: 13.2,
+    materialRateExVat: 18.5,
+    labourRateExVat: 12.0,
+    vatPercent: 23.0,
+    supplyLine: "ALU-4040",
+    orderedPath: "frame/ordered/alu",
+    netPath: "frame/net/alu",
+    labourPath: "frame/labour/alu",
+    sundriesRateExVat: 1.5,
+    sundriesPath: "frame/sundries/alu"
+  }).unwrap();
+  builder.addDirectLine({
+    category: "electronics",
+    id: "stepper-kit",
+    label: "NEMA23 stepper + driver",
+    unit: "unit",
+    quantity: 4.0,
+    basis: QuantityBasis.Net,
+    materialRateExVat: 65.0,
+    materialsExVat: 260.0,
+    materialsVat: 59.8,
+    materialsIncVat: 319.8,
+    labourRateExVat: 25.0,
+    vatPercent: 23.0,
+    supplyLine: "ELEC-NEMA23",
+    itemPath: "electronics/steppers",
+    labourPath: "electronics/labour/steppers",
+    labourLabel: "Stepper wiring labour"
+  }).unwrap();
 
   final budget = builder.build(["frame", "electronics"], [
     "frame" => "Structural frame",
@@ -372,8 +402,21 @@ function near(actual:Float, expected:Float):Void Expect.that((actual - expected)
 
   // Stacking an extra percentage loss allowance on top of an Ordered line fails build verification.
   final bad = SupplyBudgetBuilder("R-bench-bad", "workshop");
-  bad.addOrderedLine("frame", "alu", "Extrusion", "m", 10.0, 11.0, 10.0, 5.0, 23.0, "ALU", "frame/ordered",
-    "frame/net", "frame/labour").unwrap();
+  bad.addOrderedLine({
+    category: "frame",
+    id: "alu",
+    label: "Extrusion",
+    unit: "m",
+    netQuantity: 10.0,
+    orderedQuantity: 11.0,
+    materialRateExVat: 10.0,
+    labourRateExVat: 5.0,
+    vatPercent: 23.0,
+    supplyLine: "ALU",
+    orderedPath: "frame/ordered",
+    netPath: "frame/net",
+    labourPath: "frame/labour"
+  }).unwrap();
   bad.addLossAllowance("frame/extra-loss", "Extra waste", 0.5, "m", "LOSS", "frame/ordered").unwrap();
   Expect.that(bad.build(["frame"], ["frame" => "Frame"]).isErr());
 }

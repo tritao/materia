@@ -20,7 +20,7 @@ class ThreadPreviewFixture {
       for (index in 0...3) {
         var hole:Feature = b.label(b.cylinderZ(2.5, -0.1, 30.1, (index - 1) * 15), "hole" + index);
         if (index < 2) {
-          final spec = ThreadSpec("M6", 6, 1, 1, index == 1 ? LeftHand : RightHand, true);
+          final spec = ThreadSpec("M6", 6, 1, {hand: index == 1 ? LeftHand : RightHand, internal: true});
           hole = b.thread(hole, "cyl.side", spec, AxisMaximum, (index == 0 ? 20.0 : 12.0) + 0.1);
         }
         tools.push(hole);

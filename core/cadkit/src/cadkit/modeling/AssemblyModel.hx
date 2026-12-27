@@ -14,6 +14,25 @@ import spatialkit.LengthUnit;
 import std.wire.JsonWire;
 import std.wire.WireFailure;
 
+/** One occurrence and connector name naming one side of an assembly joint. */
+typedef AssemblyJointEnd = {
+  occurrence:String,
+  connector:String
+}
+
+/** Optional efficiency, compliance, backlash, drag, assumption, and calibration settings for a joint coupling. */
+typedef AssemblyCouplingOptions = {
+  ?efficiency:Float,
+  ?stiffness:Float,
+  ?backlash:Float,
+  ?drag:Float,
+  ?assumed:Array<String>,
+  ?assumptions:Array<materia.assembly.AssemblyDefinition.QuantityAssumption>,
+  ?dampingRatio:Float,
+  ?stiffnessLaw:Array<materia.assembly.AssemblyDefinition.AssemblyComplianceSpring>,
+  ?calibration:materia.assembly.BeltCalibration
+}
+
 /** Records an assembly definition and solves its poses lazily through AssemblyState. */
 class AssemblyModel {
   final data:AssemblyDefinition;
@@ -146,7 +165,8 @@ class AssemblyModel {
       child:String,
       childConnector:String,
       value:Float = 0):Void {
-    mateOnAxis(id, kind, parent, parentConnector, child, childConnector, AssemblyVector(0, 1, 0), value);
+    mateOnAxis(id, kind, {occurrence: parent, connector: parentConnector},
+      {occurrence: child, connector: childConnector}, AssemblyVector(0, 1, 0), value);
   }
 
   /**
@@ -156,18 +176,20 @@ class AssemblyModel {
    */
   public function mateOnAxis(id:String,
       kind:String,
-      parent:String,
-      parentConnector:String,
-      child:String,
-      childConnector:String,
+      parent:AssemblyJointEnd,
+      child:AssemblyJointEnd,
       axis:AssemblyVector,
       value:Float = 0,
       ?limits:AssemblyJointLimits):Void {
-    require(parent);
-    require(child);
-    if (attached.exists(child) || isAncestor(child, parent) || AssemblyDefinitionCodec.closureOnlyType(kind)) {
+    final parentId = parent.occurrence;
+    final parentConnector = parent.connector;
+    final childId = child.occurrence;
+    final childConnector = child.connector;
+    require(parentId);
+    require(childId);
+    if (attached.exists(childId) || isAncestor(childId, parentId) || AssemblyDefinitionCodec.closureOnlyType(kind)) {
       if (value != 0) throw 'Joint "$id" closes a loop, so it has no coordinate of its own; its value must be 0';
-      constrainOnAxis(id, kind, parent, parentConnector, child, childConnector, axis, null, limits);
+      constrainOnAxis(id, kind, parent, child, axis, null, limits);
       return;
     }
     if (!validJointKind(kind)) throw 'Unsupported assembly joint "$kind"';
@@ -175,17 +197,17 @@ class AssemblyModel {
     if (kind == "fixed" && value != 0) throw "Fixed assembly joints do not have a coordinate";
     validateAxis(axis);
     validateLimits(limits, value);
-    requireConnector(parent, parentConnector);
-    requireConnector(child, childConnector);
-    if (require(child).grounded == true) throw 'Grounded instance "$child" cannot hang from joint "$id"';
-    attached.set(child, true);
+    requireConnector(parentId, parentConnector);
+    requireConnector(childId, childConnector);
+    if (require(childId).grounded == true) throw 'Grounded instance "$childId" cannot hang from joint "$id"';
+    attached.set(childId, true);
     data.joints.push({
       id: id,
       type: kind,
       role: AssemblyJointRole.Tree,
-      parent: parent,
+      parent: parentId,
       parentConnector: parentConnector,
-      child: child,
+      child: childId,
       childConnector: childConnector,
       defaultValue: value,
       axis: axis,
@@ -340,16 +362,15 @@ class AssemblyModel {
       child:String,
       childConnector:String,
       ?tolerance:Float):Void {
-    constrainOnAxis(id, kind, parent, parentConnector, child, childConnector, AssemblyVector(0, 1, 0), tolerance);
+    constrainOnAxis(id, kind, {occurrence: parent, connector: parentConnector},
+      {occurrence: child, connector: childConnector}, AssemblyVector(0, 1, 0), tolerance);
   }
 
   /** Records a closure using its explicit unit axis in the parent connector frame. */
   public function constrainOnAxis(id:String,
       kind:String,
-      parent:String,
-      parentConnector:String,
-      child:String,
-      childConnector:String,
+      parent:AssemblyJointEnd,
+      child:AssemblyJointEnd,
       axis:AssemblyVector,
       ?tolerance:Float,
       ?limits:AssemblyJointLimits):Void {
@@ -360,16 +381,16 @@ class AssemblyModel {
       throw "Assembly tolerance must be finite and nonnegative";
     }
     validateLimits(limits, 0);
-    requireConnector(parent, parentConnector);
-    requireConnector(child, childConnector);
+    requireConnector(parent.occurrence, parent.connector);
+    requireConnector(child.occurrence, child.connector);
     final joint:materia.assembly.AssemblyDefinition.KinematicJoint = {
       id: id,
       type: kind,
       role: AssemblyJointRole.Closure,
-      parent: parent,
-      parentConnector: parentConnector,
-      child: child,
-      childConnector: childConnector,
+      parent: parent.occurrence,
+      parentConnector: parent.connector,
+      child: child.occurrence,
+      childConnector: child.connector,
       defaultValue: 0,
       axis: axis,
       limits: limits ?? noLimits(),
@@ -380,10 +401,10 @@ class AssemblyModel {
   }
 
   /**
-   * Couples a target coordinate to a source using target = source × ratio + offset. `efficiency`
+   * Couples a target coordinate to a source using target = source × ratio + offset. `options.efficiency`
    * is the share of power the coupling passes on, such as a lead screw's; null means lossless.
-   * `stiffness` (force per unit of source travel) with its `dampingRatio` (of critical damping; null is critical), `backlash` (lost motion in the source's units)
-   * and `drag` (constant resisting effort at the target) describe a compliant or loose drive; null
+   * `options.stiffness` (force per unit of source travel) with its `options.dampingRatio` (of critical damping; null is critical), `options.backlash` (lost motion in the source's units)
+   * and `options.drag` (constant resisting effort at the target) describe a compliant or loose drive; null
    * means rigid, tight and free-running.
    */
   public function couple(id:String,
@@ -391,31 +412,27 @@ class AssemblyModel {
       target:String,
       ratio:Float,
       offset:Float = 0,
-      ?efficiency:Float,
-      ?stiffness:Float,
-      ?backlash:Float,
-      ?drag:Float,
-      ?assumed:Array<String>,
-      ?assumptions:Array<materia.assembly.AssemblyDefinition.QuantityAssumption>,
-      ?dampingRatio:Float,
-      ?stiffnessLaw:Array<materia.assembly.AssemblyDefinition.AssemblyComplianceSpring>,
-      ?calibration:materia.assembly.BeltCalibration):Void {
+      ?options:AssemblyCouplingOptions):Void {
+    final calibration = options?.calibration;
+    final stiffnessLaw = options?.stiffnessLaw;
+    final assumed = options?.assumed;
+    final assumptions = options?.assumptions;
     final coupling:materia.assembly.AssemblyDefinition.AssemblyJointCoupling = {
       id: id,
       source: source,
       target: target,
       ratio: ratio,
       offset: offset,
-      efficiency: efficiency,
-      stiffness: stiffness,
+      efficiency: options?.efficiency,
+      stiffness: options?.stiffness,
       calibration: calibration == null ? null : materia.assembly.BeltCalibration.BeltCalibrations.copy(calibration,
         key -> key),
       stiffnessLaw: stiffnessLaw == null
         ? null : materia.assembly.AssemblyDefinitionFlattener.copyComplianceLaw(stiffnessLaw,
         key -> key),
-      dampingRatio: dampingRatio,
-      backlash: backlash,
-      drag: drag,
+      dampingRatio: options?.dampingRatio,
+      backlash: options?.backlash,
+      drag: options?.drag,
       assumed: assumed != null && assumed.length > 0 ? [for (label in assumed) label] : null,
       assumptions: assumptions != null && assumptions.length > 0 ? [for (entry in assumptions) {
         quantity: entry.quantity, label: entry.label

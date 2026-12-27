@@ -23,10 +23,23 @@ class BendingCellTime {
 
   public function new(arm:Manipulator, ready:Array<Float>) {
     final limits = PlanningLimits.ofGroup(arm, null, BendingCellMotion.ARM_ACCELERATION);
-    compiler = ProgramCompiler(ManipulatorKinematics(arm), limits.validation(), HandlingPlanRunner.FRAME,
-      limits.velocity, limits.acceleration, limits.jerk, limits.jerkProvenance, limits.startTolerances(0.005), null,
-      HandlingPlanRunner.CARTESIAN_RESOLUTION, HandlingPlanRunner.MAX_JOINT_JUMP, 0.002, 0.02,
-      HandlingPlanRunner.gripperTolerance());
+    compiler = ProgramCompiler(ManipulatorKinematics(arm),
+      limits.validation(),
+      HandlingPlanRunner.FRAME,
+      {
+        maxVelocity: limits.velocity,
+        maxAcceleration: limits.acceleration,
+        maxJerk: limits.jerk,
+        jerkProvenance: limits.jerkProvenance,
+        startTolerances: limits.startTolerances(0.005)
+      },
+      {
+        cartesianResolution: HandlingPlanRunner.CARTESIAN_RESOLUTION,
+        maxJointJump: HandlingPlanRunner.MAX_JOINT_JUMP,
+        positionTolerance: 0.002,
+        orientationTolerance: 0.02,
+        ikTolerance: HandlingPlanRunner.gripperTolerance()
+      });
     jointTiming = motionkit.robot.JointPathTiming([for (i in 0...limits.velocity.length)
       JointMotionRates(velocity: limits.velocity[i],
       acceleration: limits.acceleration[i],

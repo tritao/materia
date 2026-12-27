@@ -151,7 +151,7 @@ class FoundationRelationshipTests {
       "mount",
       "right",
       "mount",
-      AssemblyVector(0, 0, 1));
+      {axis: AssemblyVector(0, 0, 1)});
     check(!AssemblyDesignChecks.check(rotating).hasErrors(),
       "machine axis resolves to an explicitly named directed joint");
     final station = MachineAssembly();

@@ -77,7 +77,10 @@ class HobberSpindleRelief {
     final r = result(skeleton);
     if (r == null) return [];
     final openings = [for (face in r.faces) C.face("body." + face)];
-    return [Patterns.box("spindle-motor-relief", Clearance, openings, r.width, r.depth, r.height, r.x, r.y, r.z0)];
+    return [Patterns.box("spindle-motor-relief",
+      Clearance,
+      openings,
+      {width: r.width, depth: r.depth, height: r.height, x: r.x, y: r.y, z: r.z0})];
   }
 
   /** The relief for the servo turned `clocking` quarter turns about the spindle axis, to choose among the four (`HobSpindle.MOTOR_CLOCKING`). */

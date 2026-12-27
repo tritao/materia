@@ -38,15 +38,14 @@ class JointCurveTask {
       upper[j] += lowering[j];
     }
     envelope = ClearanceMotionEnvelope(arm.model,
-      [for (id in arm.group.jointIds) arm.model.dofIndex(id)],
       arm.stateOf([for (i in 0...lower.length) lower[i] + (upper[i] - lower[i]) * 0.5]),
-      lower,
-      upper,
-      [],
-      [],
-      arm.model.frameIndex(arm.flangeFrame),
-      arm.flangeTTcp,
-      arm.workFrame == null ? -1 : arm.model.frameIndex(arm.workFrame));
+      {dofs: [for (id in arm.group.jointIds) arm.model.dofIndex(id)], lower: lower, upper: upper},
+      {bodies: [], corners: []},
+      {
+        flangeFrame: arm.model.frameIndex(arm.flangeFrame),
+        tcpOffset: arm.flangeTTcp,
+        workFrame: arm.workFrame == null ? -1 : arm.model.frameIndex(arm.workFrame)
+      });
   }
 
   public static function prove(arm:KinematicGroup,

@@ -87,14 +87,14 @@ class CamToolingPanels {
       margin:Float = 0):CamContour {
     if (!Math.isFinite(tolerance) || tolerance <= 0) throw "Panel CAM needs positive chord tolerance";
     return CamCastingContours.fromProfile(PanelContours.operation(op),
-      tolerance,
-      mirrorX,
-      minX,
-      minY,
-      widthMm,
-      margin,
-      0,
-      "Panel CAM");
+      tolerance, {
+        mirrorX: mirrorX,
+        minX: minX,
+        minY: minY,
+        widthMm: widthMm,
+        margin: margin,
+        context: "Panel CAM"
+      });
   }
 
   /** Extend only outside the finished panel; neutral operation geometry is untouched. */
@@ -171,7 +171,7 @@ class CamToolingPanels {
           tool.cutter,
           tool.fluteLength,
           tool.stickOut,
-          nominal[0].diameter);
+          {nominalDiameter: nominal[0].diameter});
         matchedTools.set(tool.number, found);
       }
       return found;
@@ -277,16 +277,18 @@ class CamToolingPanels {
           <= 0)) {
           throw "Panel CAM multi-tool programs require measured positive tool lengths";
         }
-        final stock = SetupStock(0,
-          LengthUnit.mmToMetres(bounds.width) + 2 * settings.blankMargin,
-          0,
-          LengthUnit.mmToMetres(bounds.height) + 2 * settings.blankMargin,
-          0,
-          -LengthUnit.mmToMetres(p.stock.measuredThickness),
-          settings.safeZ,
-          settings.fixtures,
-          settings.spoilboardPlane,
-          ordered.any(op -> op.through) ? settings.breakthroughAllowance : 0);
+        final stock = SetupStock({
+          minX: 0,
+          maxX: LengthUnit.mmToMetres(bounds.width) + 2 * settings.blankMargin,
+          minY: 0,
+          maxY: LengthUnit.mmToMetres(bounds.height) + 2 * settings.blankMargin,
+          top: 0,
+          bottom: -LengthUnit.mmToMetres(p.stock.measuredThickness),
+          safeZ: settings.safeZ,
+          fixtures: settings.fixtures,
+          spoilboardPlane: settings.spoilboardPlane,
+          breakthroughAllowance: ordered.any(op -> op.through) ? settings.breakthroughAllowance : 0
+        });
         final setup = Setup("1", settings.workOrigin, stock);
         var longest = 0.0;
         for (tool in selected) longest = Math.max(longest, tool.length);

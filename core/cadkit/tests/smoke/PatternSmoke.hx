@@ -99,9 +99,7 @@ class PatternSmoke {
       6,
       20,
       2 * Math.PI,
-      Vector(),
-      Vector.Z(),
-      Vector.X()));
+      {origin: Vector(), direction: Vector.Z(), radialDirection: Vector.X()}));
     final boltCount = polarDocument.defineParameter("bolts.count", 6);
     final boltRadius = polarDocument.defineParameter("bolts.circle-radius", 20);
     final boltSpan = polarDocument.defineParameter("bolts.angular-span", 2 * Math.PI);
@@ -134,18 +132,12 @@ class PatternSmoke {
       2,
       10,
       Math.PI / 2,
-      Vector(),
-      Vector.Z(),
-      Vector.X(),
-      false));
+      {origin: Vector(), direction: Vector.Z(), radialDirection: Vector.X(), orientInstances: false}));
     final rotatingOrientation = orientationDocument.add(PolarPatternFeature(orientationSeed,
       2,
       10,
       Math.PI / 2,
-      Vector(),
-      Vector.Z(),
-      Vector.X(),
-      true));
+      {origin: Vector(), direction: Vector.Z(), radialDirection: Vector.X(), orientInstances: true}));
     orientationDocument.setOutput(rotatingOrientation);
     orientationDocument.recompute();
     near(shapeOf(fixedOrientation).bounds().get_max().get_y(), 11);

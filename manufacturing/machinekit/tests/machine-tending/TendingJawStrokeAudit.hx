@@ -17,6 +17,21 @@ typedef TendingFingerEnvelopeCheck = {
   var cachedStepDifferenceMm3:Null<Float>;
 }
 
+/** Inputs for auditing the full jaw translation stroke at a fixed wrist pose. */
+typedef TendingJawStrokeInput = {
+  var tool:SceneArtifactData;
+  var ts:AssemblyState;
+  var wrist:AssemblyFrame;
+  var arm:AssemblyState;
+  var placement:AssemblyFrame;
+  var fixtures:AssemblyState;
+  var hulls:Map<String, Array<Array<Float>>>;
+  var hidden:Null<String>;
+  var side:String;
+  var prefix:String;
+  var offset:Array<Float>;
+}
+
 /** Full translation sweeps, not a sampling of the open and closed endpoints. Units: mm. */
 class TendingJawStrokeAudit {
   public static function checkConstruction():Array<TendingFingerEnvelopeCheck> {
@@ -99,17 +114,18 @@ class TendingJawStrokeAudit {
     }
     return out;
   }
-  public static function run(tool:SceneArtifactData,
-      ts:AssemblyState,
-      wrist:AssemblyFrame,
-      arm:AssemblyState,
-      placement:AssemblyFrame,
-      fixtures:AssemblyState,
-      hulls:Map<String, Array<Array<Float>>>,
-      hidden:Null<String>,
-      side:String,
-      prefix:String,
-      offset:Array<Float>):TendingJawStroke {
+  public static function run(input:TendingJawStrokeInput):TendingJawStroke {
+    final tool = input.tool;
+    final ts = input.ts;
+    final wrist = input.wrist;
+    final arm = input.arm;
+    final placement = input.placement;
+    final fixtures = input.fixtures;
+    final hulls = input.hulls;
+    final hidden = input.hidden;
+    final side = input.side;
+    final prefix = input.prefix;
+    final offset = input.offset;
     final world = NativeCollisionWorld();
     final fixed = world.addBody(0);
     world.setBodyStatic(fixed, true);

@@ -535,11 +535,13 @@ class ApplicationSimulation implements Observable implements SimulationControlSu
         candidate,
         createdSpace.session,
         timestep,
-        scene,
-        candidateSignals,
-        virtualWelder,
-        virtualNutrunner,
-        welderSupplyFactory);
+        {
+          geometry: scene,
+          signals: candidateSignals,
+          virtualWelder: virtualWelder,
+          virtualNutrunner: virtualNutrunner,
+          welderSupplyFactory: welderSupplyFactory
+        });
       candidateBuild = build;
       if (candidateToolRuntimes != null) build.add(TOOL_RUNTIMES_ID, candidateToolRuntimes, SessionOrder.TOOL_RUNTIMES);
       if (candidateSignals != null) build.add(SIGNALS_ID, candidateSignals, SessionOrder.SIGNALS);
@@ -598,17 +600,17 @@ class ApplicationSimulation implements Observable implements SimulationControlSu
           final built = AssemblyRobotBuilder.add(candidate,
             scene,
             session,
-            candidateToolRuntimes?.partition?.armDefinition ?? assembly,
-            backend == MUJOCO,
-            appliedRevision + 1,
-            robotIndex,
-            processChannels,
-            virtualWelder,
-            sessionControl,
-            restContactGroup,
-            virtualNutrunner,
-            null,
-            candidateToolRuntimes?.partition?.armState);
+            candidateToolRuntimes?.partition?.armDefinition ?? assembly, {
+              supportsClosures: backend == MUJOCO,
+              revision: appliedRevision + 1,
+              robotIndex: robotIndex,
+              channels: processChannels,
+              virtualWelder: virtualWelder,
+              control: sessionControl,
+              restContactGroup: restContactGroup,
+              virtualNutrunner: virtualNutrunner,
+              savedState: candidateToolRuntimes?.partition?.armState
+            });
           candidateRobots.push(built.robot);
           final holding = ServoGravityFeedforward.of(candidate, robotIndex, built.runtime, built.model,
             built.blueprint);
@@ -654,16 +656,16 @@ class ApplicationSimulation implements Observable implements SimulationControlSu
             final built = AssemblyRobotBuilder.add(candidate,
               scene,
               session,
-              entry.source.definition,
-              backend == MUJOCO,
-              appliedRevision + 1,
-              robotIndex,
-              null,
-              virtualWelder,
-              owner,
-              restContactGroup,
-              virtualNutrunner,
-              entry.source);
+              entry.source.definition, {
+                supportsClosures: backend == MUJOCO,
+                revision: appliedRevision + 1,
+                robotIndex: robotIndex,
+                virtualWelder: virtualWelder,
+                control: owner,
+                restContactGroup: restContactGroup,
+                virtualNutrunner: virtualNutrunner,
+                floating: entry.source
+              });
             if (world.robot(built.robot.id()) != null
               && !simulatedIds.contains(built.robot.id())) {
               throw 'Robot "${built.robot.id()}" is remote and read-only';
@@ -858,11 +860,15 @@ class ApplicationSimulation implements Observable implements SimulationControlSu
         // A machine's robot zone watches every other robot's simulated links and the parts they carry.
         if (hasZone) {
           final zone = SimulatedRobotZoneAdapter(candidate, candidateRuntimes[index],
-            candidateBlueprints[index], index, [for (other in 0...candidateBlueprints.length) if (other != index) {
-              robotIndex: other, shapes: candidateBlueprints[other].linkCollisionShapes
-            }], freeObjects,
-            robotkit.collision.CollisionClearance.MARGIN, () -> collisionkit.native.NativeCollisionWorld(),
-            candidateTools.grippers);
+            candidateBlueprints[index], index, {
+              mechanisms: [for (other in 0...candidateBlueprints.length) if (other != index) {
+                robotIndex: other, shapes: candidateBlueprints[other].linkCollisionShapes
+              }],
+              objects: freeObjects,
+              margin: robotkit.collision.CollisionClearance.MARGIN,
+              makeWorld: () -> collisionkit.native.NativeCollisionWorld(),
+              grippers: candidateTools.grippers
+            });
           candidateZones.push(zone);
           candidate.addStepObserver(zone);
         }
@@ -1674,9 +1680,7 @@ class ApplicationSimulation implements Observable implements SimulationControlSu
       robots,
       orderedEnvironment,
       if (active == null)(if (backend == DETERMINISTIC) nativekit.sim.SimulationFidelity.Test else fidelity)
-      else active.session.fidelity,
-      presentationEpoch,
-      sheets);
+      else active.session.fidelity, {presentationEpoch: presentationEpoch, sheets: sheets});
   }
 
   /**

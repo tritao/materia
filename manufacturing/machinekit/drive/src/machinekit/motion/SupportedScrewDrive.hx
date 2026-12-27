@@ -222,7 +222,7 @@ class SupportedScrewDrive {
       "to-" + screwId,
       screwId,
       "attach-" + screwId,
-      AssemblyVector(axis.direction[0], axis.direction[1], axis.direction[2]));
+      {axis: AssemblyVector(axis.direction[0], axis.direction[1], axis.direction[2])});
     builder.attach("coupling" + suffix, coupling, need(at, "coupling"), screwId);
     builder.attach("motorShaft" + suffix, motor.shaft(), need(at, "motor"), "coupling" + suffix);
     builder.attach("floatingBearing" + suffix, floating, need(at, "floating"), hosts.floatingHost);

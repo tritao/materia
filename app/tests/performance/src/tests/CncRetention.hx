@@ -27,7 +27,8 @@ import toolpathkit.motion.CncSessionProvider;
     }
     model.ground("base");
     for (index in 0...3) {
-      model.mateOnAxis(ids[index + 1], "prismatic", ids[index], "axis", ids[index + 1], "axis",
+      model.mateOnAxis(ids[index + 1], "prismatic", {occurrence: ids[index], connector: "axis"},
+        {occurrence: ids[index + 1], connector: "axis"},
         AssemblyVector(index == 0 ? 1 : 0, index == 1 ? 1 : 0, index == 2 ? 1 : 0), 0,
         {
           lower: -0.1,
@@ -76,7 +77,12 @@ import toolpathkit.motion.CncSessionProvider;
         ]
       }]
     };
-    editor.session.openGeneratedScene(data, null, null, model.definition("cnc-retention"), null, centers, 1, physical);
+    editor.session.openGeneratedScene(data, {
+      assemblyDefinition: model.definition("cnc-retention"),
+      localCentersByDefinition: centers,
+      metresPerUnit: 1,
+      physical: physical
+    });
     editor.session.cncJob = {
       source: "G21 G90\n" + [for (index in 0...32) 'G53 G0 X${index % 2}\nG4 P0.01'].join("\n") + "\nM2",
       axes: ["x", "y", "z"], spindle: "z", channelScope: "fixture", workOffset: [0, 0, 0],
@@ -86,8 +92,7 @@ import toolpathkit.motion.CncSessionProvider;
   }
 
   public static function run(fonts:haxeon.ui.FontCollection, output:String, cycles:Int, frames:Array<String>):Void {
-    final editor = ReferenceEditorApp(fonts,
-      output + "/cnc-workspace.json", null, null, null, null, null, null, true);
+    final editor = ReferenceEditorApp(fonts, output + "/cnc-workspace.json", null, {demo: true});
     HeadlessEditorProfile.registerCensusEditor(editor);
     final frame = LayoutFrame(900, 620);
     function step(action:String, cycle:Int):Void {

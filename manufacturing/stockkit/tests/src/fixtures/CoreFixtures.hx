@@ -56,7 +56,15 @@ class CoreFixtures {
       12000, Vec3(0, 0, 0.005)).pocket(contour, tool, -0.004, 0.01, 0.0015, 0.002).finish();
     final moves = CutMoves.fromProgram(program);
     Assert.check(moves.length > 20, "pocket has enough moves to scrub");
-    final lattice = StockLattice(0, 0, -STOCK_Z + 0.0002, 0.0004, 101, 51, 25);
+    final lattice = StockLattice({
+      originX: 0,
+      originY: 0,
+      originZ: -STOCK_Z + 0.0002,
+      spacing: 0.0004,
+      countX: 101,
+      countY: 51,
+      countZ: 25
+    });
     function fresh(count:Int):Stock {
       final stock = Stock.box(lattice, 0, 0, -STOCK_Z, STOCK_X, STOCK_Y, 0);
       stock.cut(moves.slice(0, count));
@@ -229,7 +237,15 @@ class CoreFixtures {
     final mesh = part.shape.tessellate(1e-6, 0.1);
     for (p in [blank, pocketTool, pocket, part]) p.close();
     // Rays off the pocket's round coordinates.
-    final lattice = StockLattice(0.00013, 0.00017, -STOCK_Z + 0.00019, 0.0005, 80, 40, 20);
+    final lattice = StockLattice({
+      originX: 0.00013,
+      originY: 0.00017,
+      originZ: -STOCK_Z + 0.00019,
+      spacing: 0.0005,
+      countX: 80,
+      countY: 40,
+      countZ: 20
+    });
     final target = stockkit.cad.CadStock.fromMesh(lattice, mesh);
     final stock = Stock.box(lattice, 0, 0, -STOCK_Z, STOCK_X, STOCK_Y, 0);
     stock.cut(moves);
@@ -360,12 +376,23 @@ class CoreFixtures {
       }
     }
     Assert.check(ramped, "CamKit ramps into this pocket");
-    CoreComparison.againstSampled(moves, 0, 0, -STOCK_Z, STOCK_X, STOCK_Y, 0, SAMPLES, "ramped CAM pocket");
+    CoreComparison.againstSampled(moves,
+      {minX: 0, minY: 0, minZ: -STOCK_Z, maxX: STOCK_X, maxY: STOCK_Y, maxZ: 0},
+      SAMPLES,
+      "ramped CAM pocket");
   }
 
   /** Stock cast from CadKit tessellations matches the analytic solids. */
   static function meshStock():Void {
-    final lattice = StockLattice(-0.0198, -0.0098, -0.00018, 0.0004, 100, 50, 32);
+    final lattice = StockLattice({
+      originX: -0.0198,
+      originY: -0.0098,
+      originZ: -0.00018,
+      spacing: 0.0004,
+      countX: 100,
+      countY: 50,
+      countZ: 32
+    });
     final grid = lattice.grid(Z);
     final part = Part.box(0.03, 0.015, 0.01, Center, Center, Min);
     final mesh = part.shape.tessellate(1e-5, 0.1);
@@ -413,7 +440,15 @@ class CoreFixtures {
       CutMove(tool, Path(Line(Vec3(0.01, 0.01, -0.002), Vec3(0.03, 0.01, -0.002))), Cut, 0, span),
       CutMove(tool, Path(Line(Vec3(0.02, 0.002, -0.001), Vec3(0.02, 0.018, -0.001))), Rapid, 1, span)
     ];
-    final lattice = StockLattice(0, 0, -STOCK_Z + 0.00025, 0.0005, 81, 41, 20);
+    final lattice = StockLattice({
+      originX: 0,
+      originY: 0,
+      originZ: -STOCK_Z + 0.00025,
+      spacing: 0.0005,
+      countX: 81,
+      countY: 41,
+      countZ: 20
+    });
     final stock = Stock.box(lattice, 0, 0, -STOCK_Z, STOCK_X, STOCK_Y, 0);
     final report = stock.cut(moves);
     final removed = report.removed();
@@ -446,12 +481,7 @@ class CoreFixtures {
   /** Cuts `geometry` and checks the stock, then sweeps each move along X and Y rays. */
   static function sampled(profile:CutterProfile, geometry:Array<PathGeometry>, label:String):Void {
     CoreComparison.againstSampled(ExactOracle.pathMoves(profile, geometry),
-      0,
-      0,
-      -STOCK_Z,
-      STOCK_X,
-      STOCK_Y,
-      0,
+      {minX: 0, minY: 0, minZ: -STOCK_Z, maxX: STOCK_X, maxY: STOCK_Y, maxZ: 0},
       SAMPLES,
       label);
     horizontal(profile, geometry, label);
@@ -460,12 +490,7 @@ class CoreFixtures {
   static function horizontal(profile:CutterProfile,
       geometry:Array<PathGeometry>, label:String):Void for (g in geometry) CoreComparison.sweepAgainstSampled(profile,
     g,
-    0,
-    0,
-    -STOCK_Z,
-    STOCK_X,
-    STOCK_Y,
-    0.004,
+    {minX: 0, minY: 0, minZ: -STOCK_Z, maxX: STOCK_X, maxY: STOCK_Y, maxZ: 0.004},
     SAMPLES,
     '$label (horizontal rays)');
 

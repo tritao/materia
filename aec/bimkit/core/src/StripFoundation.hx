@@ -130,8 +130,12 @@ class StripFoundation {
         if (!part.floor && part.depth > spec.width)
           return Err('Strip width must cover wall #${part.id}');
       }
-      rings.push(try PolygonRoom.create(room.id, room.label, room.corners, width,
-        level.elevation, level.clearHeight, spec.slab));
+      rings.push(try PolygonRoom.create(room.id, room.label, room.corners, {
+        thickness: width,
+        z: level.elevation,
+        height: level.clearHeight,
+        slab: spec.slab
+      }));
     }
     try PolygonNetwork.resolve(rings);
     return Ok([for (room in rings) for (part in room.parts) if (!part.floor) part.path]);

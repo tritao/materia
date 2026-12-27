@@ -301,23 +301,25 @@ class FlexsplineHobberBudget {
       cross.dispose();
       blank.dispose();
       final span = Math.ceil(machine.hob.parameterNumber("height") / (2 * machine.hob.design.axialPitch)) + 2;
-      final endJob = HobbingErrorJob(s,
-        machine.hob.design,
-        motion.axesAt,
-        passes,
-        sources,
-        wall.wall,
-        radialStep,
-        axialStep,
-        -span,
-        span,
-        tolerance,
-        inspection,
-        knots,
-        threads,
-        false,
-        true,
-        leadGrid);
+      final endJob = HobbingErrorJob({
+        spec: s,
+        hob: machine.hob.design,
+        at: motion.axesAt,
+        passes: passes,
+        sources: sources,
+        wall: wall.wall,
+        radialStep: radialStep,
+        axialStep: axialStep,
+        firstTooth: -span,
+        lastTooth: span,
+        tolerance: tolerance,
+        inspection: inspection,
+        motionKnots: knots,
+        threads: threads,
+        inspectionCross: false,
+        faceEndpoints: true,
+        stockGrid: leadGrid
+      });
       if (mode != "lead-ends") {
         final label = mode.removePrefix("lead-");
         final ids = if (label == "baseline") [] else if (label == "combined") [for (source in sources) source.id]
@@ -505,22 +507,24 @@ class FlexsplineHobberBudget {
     }
     final span = Math.ceil(machine.hob.parameterNumber("height") / (2 * machine.hob.design.axialPitch)) + 2;
     final useCross = std.process.Environment.variable("HOBBER_BUDGET_DENSE") != "1";
-    final job = HobbingErrorJob(s,
-      machine.hob.design,
-      motion.axesAt,
-      passes,
-      sources,
-      wall.wall,
-      radialStep,
-      axialStep,
-      -span,
-      span,
-      tolerance,
-      inspection,
-      knots,
-      threads,
-      useCross,
-      faceEndpoints);
+    final job = HobbingErrorJob({
+      spec: s,
+      hob: machine.hob.design,
+      at: motion.axesAt,
+      passes: passes,
+      sources: sources,
+      wall: wall.wall,
+      radialStep: radialStep,
+      axialStep: axialStep,
+      firstTooth: -span,
+      lastTooth: span,
+      tolerance: tolerance,
+      inspection: inspection,
+      motionKnots: knots,
+      threads: threads,
+      inspectionCross: useCross,
+      faceEndpoints: faceEndpoints
+    });
     function runCut(ids:Array<String>):GearMeasurement {
       final label = if (ids.length == 0) "baseline" else if (ids.length == 1) ids[0] else "combined";
       final measured = job.run(ids);

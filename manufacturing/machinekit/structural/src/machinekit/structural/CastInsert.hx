@@ -49,11 +49,8 @@ class CastInsert extends MachineComponent {
     return recipe.get(() -> ComponentType("machinekit.structural.cast-in-steel-insert",
       parameters(),
       v -> CastInsert(v),
-      false,
-      false,
-      null,
-      false,
-      ComponentValues().setToken("role", InsertRole.GenericMount)).numbered(v -> {
+      false, {materialEditable: false,
+      metadataInputs: ComponentValues().setToken("role", InsertRole.GenericMount)}).numbered(v -> {
         final id = v.token("partId");
         return 'CAST-INSERT-${(id == "" ? v.token("label") : id).toUpperCase().split(" ").join("-")}';
       }).procured(v -> {
@@ -377,7 +374,7 @@ class CastInsert extends MachineComponent {
         var depth = first.threadDepth ?? first.depth;
         for (hole in holes) depth = Math.min(depth, hole.threadDepth ?? hole.depth);
         faces.push(BoltedFace.tapped("seat" + (++index), group.frame, points, size, depth, first.depth,
-          first.extent == materia.casting.InsertHole.HoleExtent.Through));
+          {through: first.extent == materia.casting.InsertHole.HoleExtent.Through}));
       }
     }
     return faces;

@@ -2,6 +2,7 @@ package cadkit.parametric.features;
 
 import cadkit.Geometry;
 import cadkit.Operation;
+import cadkit.modeling.Vector;
 import cadkit.parametric.EvaluationContext;
 import cadkit.parametric.EvaluationResult;
 import cadkit.parametric.Feature;
@@ -35,21 +36,17 @@ class RevolveFeature extends Feature {
   }
 
   public function new(public final source:Feature,
-      originXValue:Float,
-      originYValue:Float,
-      originZValue:Float,
-      axisXValue:Float,
-      axisYValue:Float,
-      axisZValue:Float,
+      origin:Vector,
+      axis:Vector,
       angleValue:Float) {
     super();
     // Axis components may be zero; OCCT validates that the complete axis is non-zero.
-    Parameter(this, "revolve.originX", originXValue, -1.0e300, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
-    Parameter(this, "revolve.originY", originYValue, -1.0e300, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
-    Parameter(this, "revolve.originZ", originZValue, -1.0e300, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
-    Parameter(this, "revolve.axisX", axisXValue, -1.0e300);
-    Parameter(this, "revolve.axisY", axisYValue, -1.0e300);
-    Parameter(this, "revolve.axisZ", axisZValue, -1.0e300);
+    Parameter(this, "revolve.originX", origin.x, -1.0e300, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    Parameter(this, "revolve.originY", origin.y, -1.0e300, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    Parameter(this, "revolve.originZ", origin.z, -1.0e300, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    Parameter(this, "revolve.axisX", axis.x, -1.0e300);
+    Parameter(this, "revolve.axisY", axis.y, -1.0e300);
+    Parameter(this, "revolve.axisZ", axis.z, -1.0e300);
     Parameter(this, "revolve.angle", angleValue, -1.0e300, false, Math.POSITIVE_INFINITY, ParameterKind.Angle);
   }
 

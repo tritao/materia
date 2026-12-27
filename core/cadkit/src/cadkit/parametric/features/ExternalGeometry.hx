@@ -5,6 +5,13 @@ import cadkit.parametric.Feature;
 import cadkit.parametric.TopologyFingerprint;
 import cadkit.parametric.TopologyReference;
 
+/** Optional axis index, saved topology fingerprint, and outline group for `ExternalGeometry`. */
+typedef ExternalGeometryOptions = {
+  ?axis:Int,
+  ?fingerprint:TopologyFingerprint,
+  ?group:String
+}
+
 /**
   Geometry in a sketch that comes from the model: a model edge or vertex projected onto the sketch
   plane, or the model's origin or an axis. It is made of ordinary sketch points and entities, held where they were projected by
@@ -35,17 +42,16 @@ class ExternalGeometry {
   /** The id of the outline this external is one edge of (`addExternalFaceOutline`), or "". Mode, link breaking and removal act on the whole group. */
   public final group:String;
 
-  public function new(id:String, kind:String, shape:String, source:Null<Feature>, mode:String, axis:Int = 0,
-      ?fingerprint:TopologyFingerprint,
-      group:String = "") {
+  public function new(id:String, kind:String, shape:String, source:Null<Feature>, mode:String,
+      ?options:ExternalGeometryOptions) {
     this.id = id;
     this.kind = kind;
     this.shape = shape;
     this.source = source;
     this.mode = mode;
-    this.axis = axis;
-    this.fingerprint = fingerprint;
-    this.group = group;
+    this.axis = options?.axis ?? 0;
+    this.fingerprint = options?.fingerprint;
+    this.group = options?.group ?? "";
   }
 
   /** Makes the link to the model (a no-op for the origin and axes, and when it exists). */
@@ -67,7 +73,11 @@ class ExternalGeometry {
   }
 
   public function copy():ExternalGeometry {
-    final result = ExternalGeometry(id, kind, shape, source, mode, axis, fingerprint, group) {
+    final result = ExternalGeometry(id, kind, shape, source, mode, {
+      axis: axis,
+      fingerprint: fingerprint,
+      group: group
+    }) {
       state,
       message,
       reference

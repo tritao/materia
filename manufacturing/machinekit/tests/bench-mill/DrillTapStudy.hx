@@ -124,7 +124,7 @@ class DrillTapStudy {
     a.addMate("cabinet-on-floor", Fixed, "frame/base/casting", "cabinetSeat", "cabinet/body", "mount");
     a.exposePort("mains", "cabinet/supply", "mains");
     for (s in servos) {
-      a.addMotor(s.id, s.joint, s.motor, 'cabinet/${s.id}Amplifier', 0.5, s.gearbox);
+      a.addMotor(s.id, s.joint, s.motor, 'cabinet/${s.id}Amplifier', 0.5, {gearbox: s.gearbox});
       // The axes read their servos' own encoders; the rotary's sits behind the worm, in the bought unit.
       if (s.gearbox == null) a.addEncoder(s.id + "Encoder", s.joint, s.motor, s.id);
     }

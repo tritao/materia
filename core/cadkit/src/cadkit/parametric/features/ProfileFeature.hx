@@ -72,8 +72,12 @@ class ProfileFeature extends Feature {
         } else {
           while (sweep <= 0) sweep += 2 * Math.PI;
         }
-        ProfileCurve(edge.name, point(centre, radius, start), point(centre, radius, end), centre, radius, start,
-          sweep);
+        ProfileCurve(edge.name, point(centre, radius, start), point(centre, radius, end), {
+          center: centre,
+          radius: radius,
+          startAngle: start,
+          sweep: sweep
+        });
       case Spline(points): ProfileCurve.spline(edge.name, points);
       case Named(_, _): throw ParametricError('profile edge "${edge.name}" is named twice');
     }];

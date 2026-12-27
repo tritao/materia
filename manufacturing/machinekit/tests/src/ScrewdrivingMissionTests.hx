@@ -35,7 +35,7 @@ class ScrewdrivingMissionTests {
   }
   public static function run():Void {
     count = 0;
-    final cell = ScrewdrivingCellFixture(null, 0, machinekit.standard.DeepGrooveBearing.metric("6003"));
+    final cell = ScrewdrivingCellFixture({bearing: machinekit.standard.DeepGrooveBearing.metric("6003")});
     final unqualified = cell.work.fastenings().require();
     for (fastening in unqualified) {
       cell.work.declareFastening(fastening.screw.member,
@@ -49,20 +49,30 @@ class ScrewdrivingMissionTests {
       fastening,
       "work/",
       scene,
-      "presenter/nest",
-      "presenter/screw",
-      "presenter/part-present",
-      1,
       {
-        runDownSpeed: 20,
-        finalSpeed: 2,
-        runDownTorqueLimit: 1,
-        finalTorqueLimit: 19.5,
-        maximumRunDownAngle: 180,
-        minimumStroke: 2,
-        maximumStroke: 18
+        presenter: "presenter/nest",
+        presentedScrew: "presenter/screw",
+        presentSensor: "presenter/part-present",
+        slot: 1
       },
-      {leadInMm: 0.5, maximumAxisAngle: 0.1, prevailingTorque: 0.2, stiffnessNmPerRad: 40, stripTorque: 22});
+      {
+        policy: {
+          runDownSpeed: 20,
+          finalSpeed: 2,
+          runDownTorqueLimit: 1,
+          finalTorqueLimit: 19.5,
+          maximumRunDownAngle: 180,
+          minimumStroke: 2,
+          maximumStroke: 18
+        },
+        simulation: {
+          leadInMm: 0.5,
+          maximumAxisAngle: 0.1,
+          prevailingTorque: 0.2,
+          stiffnessNmPerRad: 40,
+          stripTorque: 22
+        }
+      });
     final mission = ScrewdrivingMission.generate(found, job);
     check(mission.require().length == 4, "Every current flange fastening produces a presenter trip");
     check([for (request in jobs(mission))

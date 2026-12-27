@@ -20,6 +20,15 @@ typedef RobotZoneMechanism = {
   var shapes:Array<RobotRuntimeLinkShape>;
 }
 
+/** Watched mechanisms, scene parts, margin, collision factory, and gripper contact sources for a robot zone. */
+typedef RobotZoneConfig = {
+  mechanisms:Array<RobotZoneMechanism>,
+  objects:Array<SimObject>,
+  margin:Float,
+  makeWorld:() -> CollisionWorld,
+  ?grippers:Array<SimulatedGripperContacts>
+}
+
 /**
  * Samples a controller's `zone_input` sensors after each physics tick, like a safety area scanner:
  * a zone is occupied while a link of another robot, or a part one of them carries, comes within
@@ -27,6 +36,7 @@ typedef RobotZoneMechanism = {
  * The zone's own machine and parts lying free (the stock in the vise) never occupy it.
  */
 class SimulatedRobotZoneAdapter implements SimulationStepObserver implements std.Disposable {
+  final margin:Float;
   final world:CollisionWorld;
   final sensors:Array<RobotRuntimeSensorBlueprint>;
   final zones:Array<Int> = [];
@@ -42,16 +52,18 @@ class SimulatedRobotZoneAdapter implements SimulationStepObserver implements std
       final runtime:RobotRuntime,
       blueprint:RobotRuntimeBlueprint,
       final robotIndex:Int,
-      mechanisms:Array<RobotZoneMechanism>,
-      objects:Array<SimObject>,
-      final margin:Float,
-      makeWorld:() -> CollisionWorld,
-      ?grippers:Array<SimulatedGripperContacts>) {
+      config:RobotZoneConfig) {
+    final mechanisms = config.mechanisms;
+    final objects = config.objects;
+    final margin = config.margin;
+    final makeWorld = config.makeWorld;
+    final grippers = config.grippers;
     if (simulation == null || runtime == null || blueprint == null || robotIndex < 0
       || mechanisms == null || objects == null || !(margin >= 0.0) || !Math.isFinite(margin) || makeWorld
       == null) {
       throw "Simulated robot zones need a simulation, runtime, blueprint, robots, scene objects and a margin";
     }
+    this.margin = margin;
     // Keep the shared list: the cell installs its tool observers after zones.
     this.grippers = grippers ?? [];
     world = makeWorld();

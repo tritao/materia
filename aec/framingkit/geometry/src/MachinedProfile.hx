@@ -8,6 +8,15 @@ import framingkit.FramingMachining.MachiningOperation;
 import framingkit.MemberPose;
 import framingkit.MemberPose.Vec3;
 
+private typedef StripSection = {
+  final x0:Float;
+  final x1:Float;
+  final z0:Float;
+  final z1:Float;
+  final left:Int;
+  final right:Int;
+}
+
 /** Local profile axes are across the web, along the member, and up the flange. */
 class MachinedProfile {
   public static function toVector(v:Vec3):Vector return Vector(v.x, v.y, v.z);
@@ -149,12 +158,11 @@ class MachinedProfile {
     return points;
   }
 
-  static function strip(x0:Float, x1:Float, z0:Float, z1:Float, length:Float, left:Int, right:Int,
-      swages:Array<MachiningOperation>):Part {
-    final a = edge(x0, length, left, left == 0 ? [] : swages);
-    final b = edge(x1, length, right, right == 0 ? [] : swages);
+  static function strip(section:StripSection, length:Float, swages:Array<MachiningOperation>):Part {
+    final a = edge(section.x0, length, section.left, section.left == 0 ? [] : swages);
+    final b = edge(section.x1, length, section.right, section.right == 0 ? [] : swages);
     b.reverse();
-    return Part.prism(a.concat(b), z0, z1);
+    return Part.prism(a.concat(b), section.z0, section.z1);
   }
 
   static function box(x0:Float, x1:Float, y:Float, length:Float, z0:Float, z1:Float):Part {
@@ -175,12 +183,20 @@ class MachinedProfile {
     swages.sort((a, b) -> std.Comparison.compare(a.station, b.station));
     final strips:Array<Part> = [];
     defer close(strips);
-    strips.push(strip(0, web, 0, thickness, length, 1, -1, swages));
-    strips.push(strip(0, thickness, thickness, flange, length, 1, 1, swages));
-    strips.push(strip(web - thickness, web, thickness, flange, length, -1, -1, swages));
+    strips.push(strip({x0: 0, x1: web, z0: 0, z1: thickness, left: 1, right: -1}, length, swages));
+    strips.push(strip({x0: 0, x1: thickness, z0: thickness, z1: flange, left: 1, right: 1}, length, swages));
+    strips.push(strip({x0: web - thickness, x1: web, z0: thickness, z1: flange, left: -1, right: -1}, length, swages));
     if (lip > 0) {
-      strips.push(strip(thickness, lip, flange - thickness, flange, length, 1, 0, swages));
-      strips.push(strip(web - lip, web - thickness, flange - thickness, flange, length, 0, -1, swages));
+      strips.push(strip({x0: thickness, x1: lip, z0: flange - thickness, z1: flange, left: 1, right: 0}, length,
+        swages));
+      strips.push(strip({
+        x0: web - lip,
+        x1: web - thickness,
+        z0: flange - thickness,
+        z1: flange,
+        left: 0,
+        right: -1
+      }, length, swages));
     }
     final blank = Part.fuseAll(strips);
     defer blank.close();

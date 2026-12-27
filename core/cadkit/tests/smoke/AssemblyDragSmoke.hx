@@ -27,8 +27,19 @@ class AssemblyDragSmoke {
       final scale = unit == "mm" ? 1000.0 : 1.0;
       final base = AssemblyLoopSmoke.definition("slide",
         [AssemblyLoopSmoke.bar("base", 0), AssemblyLoopSmoke.bar("carriage", 0)],
-        [AssemblyLoopSmoke.joint("slide", AssemblyJointType.Prismatic, AssemblyJointRole.Tree,
-        "base", "a", "carriage", "a", 0, -scale, scale, true)]);
+        [AssemblyLoopSmoke.joint({
+          id: "slide",
+          type: AssemblyJointType.Prismatic,
+          role: AssemblyJointRole.Tree,
+          parent: "base",
+          parentConnector: "a",
+          child: "carriage",
+          childConnector: "a",
+          value: 0,
+          lower: -scale,
+          upper: scale,
+          alongX: true
+        })]);
       final definition:AssemblyDefinition = {
         schemaVersion: base.schemaVersion,
         id: base.id,
@@ -69,32 +80,38 @@ class AssemblyDragSmoke {
     return AssemblyLoopSmoke.definition("planar-arm",
       [AssemblyLoopSmoke.bar("base", 0), AssemblyLoopSmoke.bar("upper", 400), AssemblyLoopSmoke.bar("fore", 300), tip],
       [
-        AssemblyLoopSmoke.joint("shoulder",
-          AssemblyJointType.Revolute,
-          AssemblyJointRole.Tree,
-          "base",
-          "a",
-          "upper",
-          "a",
-          0.3),
-        AssemblyLoopSmoke.joint("elbow",
-          AssemblyJointType.Revolute,
-          AssemblyJointRole.Tree,
-          "upper",
-          "b",
-          "fore",
-          "a",
-          0.6,
-          limit == null ? null : -limit,
-          limit),
-        AssemblyLoopSmoke.joint("wrist",
-          AssemblyJointType.Revolute,
-          AssemblyJointRole.Tree,
-          "fore",
-          "b",
-          "tip-link",
-          "a",
-          -0.4)
+        AssemblyLoopSmoke.joint({
+          id: "shoulder",
+          type: AssemblyJointType.Revolute,
+          role: AssemblyJointRole.Tree,
+          parent: "base",
+          parentConnector: "a",
+          child: "upper",
+          childConnector: "a",
+          value: 0.3
+        }),
+        AssemblyLoopSmoke.joint({
+          id: "elbow",
+          type: AssemblyJointType.Revolute,
+          role: AssemblyJointRole.Tree,
+          parent: "upper",
+          parentConnector: "b",
+          child: "fore",
+          childConnector: "a",
+          value: 0.6,
+          lower: limit == null ? null : -limit,
+          upper: limit
+        }),
+        AssemblyLoopSmoke.joint({
+          id: "wrist",
+          type: AssemblyJointType.Revolute,
+          role: AssemblyJointRole.Tree,
+          parent: "fore",
+          parentConnector: "b",
+          child: "tip-link",
+          childConnector: "a",
+          value: -0.4
+        })
       ]);
   }
 

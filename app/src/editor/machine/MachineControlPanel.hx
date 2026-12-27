@@ -376,10 +376,9 @@ class MachineControlPanel implements Observable {
 
     if (rotary) {
       final clicks = freeAxes.exists(id) ? [] : axis.detents;
-      final dial = MachineAngleControl(title + " dial", axis.value, true, preview, begin, finish, minimum, maximum,
-        accepted, clicks);
-      final scrub = MachineAngleControl(title + " scrubber", axis.value, false, preview, begin, finish, minimum,
-        maximum, accepted, clicks);
+      final angleOptions = {minimum: minimum, maximum: maximum, accepted: accepted, detents: clicks};
+      final dial = MachineAngleControl(title + " dial", axis.value, true, preview, begin, finish, angleOptions);
+      final scrub = MachineAngleControl(title + " scrubber", axis.value, false, preview, begin, finish, angleOptions);
       dial.enabled = editable;
       scrub.enabled = editable;
       dial.initial = wrapped ? MachineControlModel.wrapDegrees(axis.initial) : axis.initial;
@@ -408,14 +407,31 @@ class MachineControlPanel implements Observable {
       controls.push(Keyed("angle", Row([Keyed("dial", dialColumn), Keyed("strip", strip)],
         angleStyle)));
     } else if (minimum != null && maximum != null && maximum > minimum) {
-      controls.push(Keyed("slider", MachineControlSlider(id + " position (" + axis.unit + ")", axis.value,
-        minimum, maximum, Math.min(axis.step, (maximum - minimum) / 1000), preview, begin, finish, editable, hold,
-        release)));
+      controls.push(Keyed("slider", MachineControlSlider(id + " position (" + axis.unit + ")", axis.value, {
+        minimum: minimum,
+        maximum: maximum,
+        step: Math.min(axis.step, (maximum - minimum) / 1000)
+      }, {
+        change: preview,
+        begin: begin,
+        finish: finish,
+        enabled: editable,
+        hold: hold,
+        release: release
+      })));
     }
 
     if (axis.detents.length > 0) appendAxisDetents(app, axis, id, editable, controls);
-    appendAxisValueAndButtons(app, axis, id, title, rotary, position, unit, range, viewport, editable, tokens, set,
-      controls);
+    appendAxisValueAndButtons(app, axis, {
+      id: id,
+      title: title,
+      rotary: rotary,
+      position: position,
+      unit: unit,
+      range: range,
+      editable: editable,
+      tokens: tokens
+    }, viewport, set, controls);
 
     final axisStyle = LayoutStyle {width = LayoutAxis.grow(), childGap = 8, padding = Insets(12, 12, 12, 12)};
     if (carriesSelection) {
@@ -447,9 +463,23 @@ class MachineControlPanel implements Observable {
     }, enabled: editable)));
   }
 
-  function appendAxisValueAndButtons(app:ReferenceEditorApp, axis:MachineControlAxis, id:String, title:String,
-      rotary:Bool, position:String, unit:String, range:String, viewport:Null<EditorPerspectiveViewport>, editable:Bool,
-      tokens:haxeon.ui.theme.ThemeTokens, set:(Float) -> Void, controls:Array<Keyed>):Void {
+  function appendAxisValueAndButtons(app:ReferenceEditorApp, axis:MachineControlAxis, section:{final id:String;
+  final title:String;
+  final rotary:Bool;
+  final position:String;
+  final unit:String;
+  final range:String;
+  final editable:Bool;
+  final tokens:haxeon.ui.theme.ThemeTokens;
+  }, viewport:Null<EditorPerspectiveViewport>, set:(Float) -> Void, controls:Array<Keyed>):Void {
+    final id = section.id;
+    final title = section.title;
+    final rotary = section.rotary;
+    final position = section.position;
+    final unit = section.unit;
+    final range = section.range;
+    final editable = section.editable;
+    final tokens = section.tokens;
     function applyPosition():Void {
       if (!editable) return;
       try {

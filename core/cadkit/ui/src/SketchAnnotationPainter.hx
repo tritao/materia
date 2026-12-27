@@ -136,14 +136,15 @@ class SketchAnnotationPainter implements std.Disposable {
       if (at == null) continue;
       if (item.dimension) {
         if (editing != null && item.constraintId == editing) {
-          final rect = pill(canvas, editText + "|", at.x, at.y, DIMENSION_COLOR, "dim", true, true);
+          final rect = pill(canvas, editText + "|", at.x, at.y, DIMENSION_COLOR, "dim",
+            {outlined: true, dimension: true});
           if (editError != "") pill(canvas, editError, at.x, rect.y + 1.5 * rect.height + 4.0, ERROR_COLOR, "err");
           addHit(item.constraintId, rect, true);
         } else {
           final rect = pill(canvas, item.label, at.x, at.y,
             if (item.inactive) INACTIVE_COLOR else if (item.reference) REFERENCE_COLOR else DIMENSION_COLOR,
             if (item.inactive) "off" else if (item.reference) "ref" else "dim",
-            selected != null && selected.contains(item.constraintId), true);
+            {outlined: selected != null && selected.contains(item.constraintId), dimension: true});
           addHit(item.constraintId, rect, true);
         }
       } else if (item.glyph == "o") {
@@ -151,15 +152,17 @@ class SketchAnnotationPainter implements std.Disposable {
       } else {
         final rect = pill(canvas, displayGlyph(item.glyph), at.x + 12.0 + item.slot * 20.0, at.y - 12.0,
           item.inactive ? INACTIVE_COLOR : GLYPH_COLOR, item.inactive ? "off" : "glyph",
-          selected != null && selected.contains(item.constraintId));
+          {outlined: selected != null && selected.contains(item.constraintId)});
         addHit(item.constraintId, rect, false);
       }
     }
   }
 
   /** `text` centred on (x, y) on a light rounded backing. */
-  function pill(canvas:Canvas, text:String, x:Float, y:Float, color:Color, kind:String, outlined:Bool = false,
-      dimension:Bool = false):Rect {
+  function pill(canvas:Canvas, text:String, x:Float, y:Float, color:Color, kind:String,
+      ?options:{?outlined:Bool, ?dimension:Bool}):Rect {
+    final outlined = options?.outlined ?? false;
+    final dimension = options?.dimension ?? false;
     final shaped = layout(text, color, kind + ":");
     final size = shaped.measure();
     final ink = text.codePointCount() * 6.8;
@@ -208,7 +211,7 @@ class SketchAnnotationPainter implements std.Disposable {
       if (field.locked) text += " *";
       final rect = pill(canvas, text, x + 70.0, y + 18.0 + index * 24.0,
         field.error != "" ? ERROR_COLOR : DIMENSION_COLOR, field.error != "" ? "err" : "dim",
-        index == focus);
+        {outlined: index == focus});
       if (field.error != "")
         pill(canvas, field.error, rect.x + rect.width / 2, rect.y + rect.height + 12.0, ERROR_COLOR, "err");
     }

@@ -39,6 +39,33 @@ import std.json.JsonValue;
 import std.wire.JsonWire;
 import toolpathkit.motion.CncJob;
 
+/** Optional manifest, geometry, assembly, and simulation payload for `openGeneratedScene`. */
+typedef GeneratedSceneOptions = {
+  ?manifestPath:String,
+  ?geometryBySnapshot:Map<String, GeometryData>,
+  ?assemblyDefinition:AssemblyDefinition,
+  ?assemblyState:AssemblyStateRecord,
+  ?localCentersByDefinition:Map<String, Array<Float>>,
+  ?metresPerUnit:Float,
+  ?physical:AssemblyPhysicalData,
+  ?recipeText:String,
+  ?motions:Array<RobotMotionTrack>,
+  ?faceDescriptors:Map<String, String>,
+  ?cnc:CncJob,
+  ?mobile:SceneArtifactMobileBase,
+  ?work:Array<SceneArtifactMission>,
+  ?tools:Array<SceneArtifactRobotTool>,
+  ?sensors:Array<SceneArtifactRobotSensor>,
+  ?machine:materia.project.SceneArtifact.SceneArtifactMachineMotion,
+  ?model:cadkit.modeling.CompiledAssembly,
+  ?cellControllers:Array<materia.project.SceneArtifact.SceneArtifactCellController>,
+  ?cellSignals:Array<materia.project.SceneArtifact.SceneArtifactCellSignal>,
+  ?sheetStocks:Array<materia.project.SceneArtifactSheet>,
+  ?print:materia.project.SceneArtifact.SceneArtifactPrinting,
+  ?wire:WireCutJob,
+  ?patternTexturesBySnapshot:Map<String, PatternTexture>
+}
+
 /** Generated project loading, delta materialization, saving, and live-reload state for `ProjectDocumentSession`. */
 class ProjectPersistence {
   static final EDITABLE_FIELDS:ReadonlyArray<String> = [
@@ -92,13 +119,14 @@ class ProjectPersistence {
       JsonField("path", session.path == null ? JsonValue.Null : JsonValue.Text(session.path)),
       JsonField("destination", JsonValue.Text(destination)),
       JsonField("content", JsonValue.Text(SceneCodec.encode(session.scene,
-        session.sensors,
-        session.scriptOwnership?.record(),
-        project?.record,
-        project?.authored,
-        session.customMaterials,
-        ProjectDocumentSession.encodeRecipe(session.recipeDocument),
-        session.robotMotions))),
+        session.sensors, {
+          script: session.scriptOwnership?.record(),
+          project: project?.record,
+          authoredObjects: project?.authored,
+          customMaterials: session.customMaterials,
+          recipeDocument: ProjectDocumentSession.encodeRecipe(session.recipeDocument),
+          robotMotions: session.robotMotions
+        }))),
       JsonField("dirty", JsonValue.Bool(session.isDirty()))
     ])));
   }
@@ -181,31 +209,31 @@ class ProjectPersistence {
   /** Open everything a project's generator made, retaining its source manifest. */
   public static function openGeneratedProject(session:ProjectDocumentSession,
       generated:GeneratedAssemblyScene, manifestPath:Null<String>):Void {
-    openGeneratedScene(session,
-      generated.objects,
-      manifestPath,
-      generated.geometryBySnapshot,
-      generated.assemblyDefinition,
-      generated.assemblyState,
-      generated.localCentersByDefinition,
-      generated.metresPerUnit,
-      generated.physical,
-      generated.recipeDocument,
-      generated.robotMotions,
-      generated.faceDescriptorsByDefinition,
-      generated.cncJob,
-      generated.mobileBase,
-      generated.missions,
-      generated.robotTools,
-      generated.robotSensors,
-      generated.machineMotion,
-      generated.assemblyModel,
-      generated.controllers,
-      generated.signals,
-      generated.sheets,
-      generated.printJob,
-      generated.wireJob,
-      generated.patternTexturesBySnapshot);
+    openGeneratedScene(session, generated.objects, {
+      manifestPath: manifestPath,
+      geometryBySnapshot: generated.geometryBySnapshot,
+      assemblyDefinition: generated.assemblyDefinition,
+      assemblyState: generated.assemblyState,
+      localCentersByDefinition: generated.localCentersByDefinition,
+      metresPerUnit: generated.metresPerUnit,
+      physical: generated.physical,
+      recipeText: generated.recipeDocument,
+      motions: generated.robotMotions,
+      faceDescriptors: generated.faceDescriptorsByDefinition,
+      cnc: generated.cncJob,
+      mobile: generated.mobileBase,
+      work: generated.missions,
+      tools: generated.robotTools,
+      sensors: generated.robotSensors,
+      machine: generated.machineMotion,
+      model: generated.assemblyModel,
+      cellControllers: generated.controllers,
+      cellSignals: generated.signals,
+      sheetStocks: generated.sheets,
+      print: generated.printJob,
+      wire: generated.wireJob,
+      patternTexturesBySnapshot: generated.patternTexturesBySnapshot
+    });
     session.setProjectVariant(generated.projectVariant);
     session.setPresentationGeometryFingerprint(generated.presentationGeometryFingerprint ?? "");
     session.scene.sourceMap = generated.sourceMap;
@@ -249,29 +277,16 @@ class ProjectPersistence {
   /** Open generated geometry while retaining its source manifest. */
   public static function openGeneratedScene(session:ProjectDocumentSession,
       data:Array<SceneObjectData>,
-      ?manifestPath:String,
-      ?geometryBySnapshot:Map<String, GeometryData>,
-      ?assemblyDefinition:AssemblyDefinition,
-      ?assemblyState:AssemblyStateRecord,
-      ?localCentersByDefinition:Map<String, Array<Float>>,
-      metresPerUnit:Float = 1.0,
-      ?physical:AssemblyPhysicalData,
-      ?recipeText:String,
-      ?motions:Array<RobotMotionTrack>,
-      ?faceDescriptors:Map<String, String>,
-      ?cnc:CncJob,
-      ?mobile:SceneArtifactMobileBase,
-      ?work:Array<SceneArtifactMission>,
-      ?tools:Array<SceneArtifactRobotTool>,
-      ?sensors:Array<SceneArtifactRobotSensor>,
-      ?machine:materia.project.SceneArtifact.SceneArtifactMachineMotion,
-      ?model:cadkit.modeling.CompiledAssembly,
-      ?cellControllers:Array<materia.project.SceneArtifact.SceneArtifactCellController>,
-      ?cellSignals:Array<materia.project.SceneArtifact.SceneArtifactCellSignal>,
-      ?sheetStocks:Array<materia.project.SceneArtifactSheet>,
-      ?print:materia.project.SceneArtifact.SceneArtifactPrinting,
-      ?wire:WireCutJob,
-      ?patternTexturesBySnapshot:Map<String, PatternTexture>):Void {
+      ?options:GeneratedSceneOptions):Void {
+    final manifestPath = options?.manifestPath;
+    final geometryBySnapshot = options?.geometryBySnapshot;
+    final assemblyDefinition = options?.assemblyDefinition;
+    final assemblyState = options?.assemblyState;
+    final localCentersByDefinition = options?.localCentersByDefinition;
+    final metresPerUnit = options?.metresPerUnit ?? 1.0;
+    final recipeText = options?.recipeText;
+    final model = options?.model;
+    final patternTexturesBySnapshot = options?.patternTexturesBySnapshot;
     if (data == null || data.length == 0) throw "Generated project preview contains no scene objects";
     // A generated project with no manifest on disk (a preview, a test's artifact) has no reference to save or reload.
     final reference = (manifestPath == null
@@ -309,21 +324,22 @@ class ProjectPersistence {
       runtime,
       localCentersByDefinition,
       metresPerUnit,
-      null,
-      faceDescriptors);
-    session.setGeneratedSimulationData(physical,
-      motions,
-      cnc,
-      mobile,
-      work,
-      tools,
-      sensors,
-      machine,
-      cellControllers,
-      cellSignals,
-      sheetStocks,
-      print,
-      wire);
+      {faceDescriptors: options?.faceDescriptors});
+    session.setGeneratedSimulationData({
+      physical: options?.physical,
+      motions: options?.motions,
+      cnc: options?.cnc,
+      mobile: options?.mobile,
+      work: options?.work,
+      tools: options?.tools,
+      sensors: options?.sensors,
+      machine: options?.machine,
+      cellControllers: options?.cellControllers,
+      cellSignals: options?.cellSignals,
+      sheetStocks: options?.sheetStocks,
+      print: options?.print,
+      wire: options?.wire
+    });
     if (reference != null) {
       session.setProjectReference(reference);
       session.projectBaseline = data;
@@ -470,25 +486,29 @@ class ProjectPersistence {
       generated.assemblyDefinition,
       runtime,
       generated.localCentersByDefinition,
-      generated.metresPerUnit,
-      dependentJoints,
-      generated.faceDescriptorsByDefinition,
-      suspended ? original : overlaid.overlay,
-      generatedDefinition,
-      suspended ? "Joint editing paused until the generator is repaired. " + overlaid.problem : overlaid.problem);
-    session.setGeneratedSimulationData(generated.physical,
-      generated.robotMotions,
-      generated.cncJob,
-      generated.mobileBase,
-      generated.missions,
-      generated.robotTools,
-      generated.robotSensors,
-      generated.machineMotion,
-      generated.controllers,
-      generated.signals,
-      generated.sheets,
-      generated.printJob,
-      generated.wireJob);
+      generated.metresPerUnit, {
+        dependentJointIds: dependentJoints,
+        faceDescriptors: generated.faceDescriptorsByDefinition,
+        mates: suspended ? original : overlaid.overlay,
+        generated: generatedDefinition,
+        mateProblem: suspended
+          ? "Joint editing paused until the generator is repaired. " + overlaid.problem : overlaid.problem
+      });
+    session.setGeneratedSimulationData({
+      physical: generated.physical,
+      motions: generated.robotMotions,
+      cnc: generated.cncJob,
+      mobile: generated.mobileBase,
+      work: generated.missions,
+      tools: generated.robotTools,
+      sensors: generated.robotSensors,
+      machine: generated.machineMotion,
+      cellControllers: generated.controllers,
+      cellSignals: generated.signals,
+      sheetStocks: generated.sheets,
+      print: generated.printJob,
+      wire: generated.wireJob
+    });
   }
 
   public static function save(session:ProjectDocumentSession, ?file:String):Void {
@@ -574,13 +594,14 @@ class ProjectPersistence {
     final project = session.projectReference == null ? null : projectSaveData(session, absolute);
     AtomicWrite.text(absolute,
       SceneCodec.encode(session.scene,
-      session.sensors,
-      session.scriptOwnership?.record(),
-      project?.record,
-      project?.authored,
-      session.customMaterials,
-      ProjectDocumentSession.encodeRecipe(session.recipeDocument),
-      session.robotMotions));
+      session.sensors, {
+        script: session.scriptOwnership?.record(),
+        project: project?.record,
+        authoredObjects: project?.authored,
+        customMaterials: session.customMaterials,
+        recipeDocument: ProjectDocumentSession.encodeRecipe(session.recipeDocument),
+        robotMotions: session.robotMotions
+      }));
     // Do not move the savepoint or change the document path until publication succeeds.
     session.setPath(absolute);
     session.document.markSaved();
@@ -793,12 +814,13 @@ class ProjectPersistence {
       generated.assemblyDefinition,
       nextState,
       generated.localCentersByDefinition,
-      generated.metresPerUnit,
-      dependentJoints,
-      generated.faceDescriptorsByDefinition,
-      overlaid.overlay,
-      generatedDefinition,
-      overlaid.problem);
+      generated.metresPerUnit, {
+        dependentJointIds: dependentJoints,
+        faceDescriptors: generated.faceDescriptorsByDefinition,
+        mates: overlaid.overlay,
+        generated: generatedDefinition,
+        mateProblem: overlaid.problem
+      });
   }
 
   public static function projectSaveData(session:ProjectDocumentSession,

@@ -142,21 +142,23 @@ class PressBrakeInterface {
       || phase == Decompressing;
     final extractionReady = alarm == None && phase == AwaitingExtraction && input.decompressed && input.ramStationary;
     extractionReadyPublished = extractionReady;
-    return PressBrakeOutputs(phase,
-      alarm,
-      command,
-      alarm == None && phase == Idle && input.atTop && input.decompressed && input.axesInPosition
-      && input.depthStopInPosition && input.programStep == input.configuredStep,
-      input.axesInPosition,
-      input.atTop,
-      owned,
-      input.atBottom,
-      input.decompressed,
-      (owned && phase != Clamped) || phase == Opening,
-      input.ramPositionMm,
-      input.fingerLeft,
-      input.fingerRight,
-      extractionReady);
+    return PressBrakeOutputs({
+      phase: phase,
+      alarm: alarm,
+      command: command,
+      ready: alarm == None && phase == Idle && input.atTop && input.decompressed && input.axesInPosition
+        && input.depthStopInPosition && input.programStep == input.configuredStep,
+      backgaugeInPosition: input.axesInPosition,
+      atTop: input.atTop,
+      clamping: owned,
+      atBottom: input.atBottom,
+      decompressed: input.decompressed,
+      retractBackgauge: (owned && phase != Clamped) || phase == Opening,
+      ramPositionMm: input.ramPositionMm,
+      fingerLeft: input.fingerLeft,
+      fingerRight: input.fingerRight,
+      extractionReady: extractionReady
+    });
   }
 
   /** Hosting faults enter the same latched hold state as an interlock failure. */

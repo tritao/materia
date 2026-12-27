@@ -37,13 +37,17 @@ class CosmeticThreadMesh {
     final surface = ThreadSurface.unwrap(thread.source.faceName,
       thread.source.spec,
       thread.frame,
-      thread.length,
-      thread.pitch,
-      thread.source.ringAtStart,
-      thread.source.ringAtEnd,
-      points,
-      normalValues,
-      triangles);
+      {
+        length: thread.length,
+        pitch: thread.pitch,
+        ringAtStart: thread.source.ringAtStart,
+        ringAtEnd: thread.source.ringAtEnd
+      },
+      {
+        points: points,
+        normals: normalValues,
+        triangles: triangles
+      });
     final result = GeometryData();
     for (triangle in 0...(surface.triangles.length / 3).toInt()) {
       result.addTriangle(surface.triangles[triangle * 3],
@@ -52,12 +56,14 @@ class CosmeticThreadMesh {
     }
     final rings = surface.rings;
     for (segment in 0...(rings.length / 6).toInt()) {
-      result.addStrokeSegment(rings[segment * 6],
-        rings[segment * 6 + 1],
-        rings[segment * 6 + 2],
-        rings[segment * 6 + 3],
-        rings[segment * 6 + 4],
-        rings[segment * 6 + 5]);
+      result.addStrokeSegment({
+        startX: rings[segment * 6],
+        startY: rings[segment * 6 + 1],
+        startZ: rings[segment * 6 + 2],
+        endX: rings[segment * 6 + 3],
+        endY: rings[segment * 6 + 4],
+        endZ: rings[segment * 6 + 5]
+      });
     }
     final count = surface.vertexCount;
     final positionBytes = Bytes.alloc(count * 12);

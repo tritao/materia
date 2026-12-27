@@ -56,7 +56,7 @@ class GeneratedEnclosure extends MachineAssembly {
       EnclosurePanel(d, h, "compact-laminate-6"),
       F.fromRotationMatrix(layout.highX + 20, cy, floor, [0, -1, 0, 1, 0, 0, 0, 0, 1]));
     add("rearMistPanel",
-      EnclosureCutPanel(w, h, "compact-laminate-6", 0, 0, 0, h - 120, 100),
+      EnclosureCutPanel(w, h, "compact-laminate-6", {x: 0, z: h - 120, diameter: 100}),
       F.translation(cx, layout.rearY + 20, floor));
     // X width and Z height become machine X/Y; the sheet thickness becomes machine Z.
     add("roof",

@@ -177,14 +177,15 @@ class ProcessTests extends MotionKitTestSupport {
     final simulationHarness = SimulationHarness(0.01);
     final simulation = simulationHarness.simulation;
     final runtime = simulation.addRobot(limited);
-    final plan = ExecutionPlanSubmission(Int64.ofInt(1),
-      Int64.ofInt(limited.revision),
-      Int64.ofInt(limited.calibrationRevision),
-      RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
-      [0.0],
-      [0.0],
-      [0.0],
-      [TrajectorySegment(Int64.ofInt(0), Int64.ofInt(1000000000), [[0.0, 0.03]])]);
+    final plan = ExecutionPlanSubmission(Int64.ofInt(1), Int64.ofInt(limited.revision),
+      Int64.ofInt(limited.calibrationRevision), RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE, {
+        position: [0.0],
+        velocity: [0.0],
+        acceleration: [0.0]
+      }, [TrajectorySegment(Int64.ofInt(0), Int64.ofInt(1000000000), [[
+        0.0,
+        0.03
+      ]])]);
     var rejectedForLimit = false;
     try runtime.submitPlan(plan, 1) catch (error:Exception) {
       if ((error is RobotRuntimeError)) {
@@ -395,23 +396,24 @@ class ProcessTests extends MotionKitTestSupport {
     final compiler = ProgramCompiler(axisSolver,
       limits,
       "work",
-      velocity,
-      acceleration,
-      jerk,
-      [for (_ in jerk) "ProcessTests explicit scenario jerk input"],
-      StartTolerances([for (scale in scales) 0.02 * scale],
-      [for (scale in scales) 0.02 * scale],
-      [for (scale in scales) 0.02 * scale]),
-      null,
-      0.005,
-      0.5,
-      0.005,
-      0.02,
-      null,
-      null,
-      [for (scale in scales) 0.5 * scale],
-      ids,
-      blueprint.model.couplings);
+      {
+        maxVelocity: velocity,
+        maxAcceleration: acceleration,
+        maxJerk: jerk,
+        jerkProvenance: [for (_ in jerk) "ProcessTests explicit scenario jerk input"],
+        startTolerances: StartTolerances([for (scale in scales) 0.02 * scale],
+          [for (scale in scales) 0.02 * scale],
+          [for (scale in scales) 0.02 * scale])
+      },
+      {
+        cartesianResolution: 0.005,
+        maxJointJump: 0.5,
+        positionTolerance: 0.005,
+        orientationTolerance: 0.02,
+        perJointMaxJump: [for (scale in scales) 0.5 * scale],
+        jointIds: ids,
+        couplings: blueprint.model.couplings
+      });
     final pose = (point:PathPoint) -> PoseWaypoint(Transform3(point.x, point.y, point.z), 0.005, 0.02);
     final programPath = PosePath("work",
       [

@@ -90,8 +90,18 @@ class ConstrainedSlottedBracket {
       .addEntity(SketchEntity.circle("hole.leftCircle", "hole.left", holeRadius))
       .addEntity(SketchEntity.circle("hole.rightCircle", "hole.right", holeRadius));
     // Each arc end is joined to the slot line it meets, so the slot is one closed loop.
-    ArcAngles.addWithJoins(sketch, "slot.rightArc", "slot.right", 5, -Math.PI / 2, Math.PI / 2);
-    ArcAngles.addWithJoins(sketch, "slot.leftArc", "slot.left", 5, Math.PI / 2, 3 * Math.PI / 2);
+    ArcAngles.addWithJoins(sketch, "slot.rightArc", {
+      center: "slot.right",
+      radius: 5,
+      startAngle: -Math.PI / 2,
+      endAngle: Math.PI / 2
+    });
+    ArcAngles.addWithJoins(sketch, "slot.leftArc", {
+      center: "slot.left",
+      radius: 5,
+      startAngle: Math.PI / 2,
+      endAngle: 3 * Math.PI / 2
+    });
 
     for (id in [
       "axis.x0",

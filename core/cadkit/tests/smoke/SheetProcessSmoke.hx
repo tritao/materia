@@ -50,15 +50,21 @@ class SheetProcessSmoke {
   }
 
   public static function run():Int {
-    final steel = SheetMaterial("material-a", 1.5, SheetDemoParts.kFactorsA(), null, {
-      uts: 400,
-      yield: 250,
-      youngs: 205000
+    final steel = SheetMaterial("material-a", 1.5, {
+      kFactors: SheetDemoParts.kFactorsA(),
+      mechanical: {
+        uts: 400,
+        yield: 250,
+        youngs: 205000
+      }
     });
-    final aluminium = SheetMaterial("material-b", 1, KFactorTable([0], [0.4]), null, {
-      uts: 228,
-      yield: 193,
-      youngs: 70000
+    final aluminium = SheetMaterial("material-b", 1, {
+      kFactors: KFactorTable([0], [0.4]),
+      mechanical: {
+        uts: 228,
+        yield: 193,
+        youngs: 70000
+      }
     });
     final process:BendProcess = AirBending();
     near(AirBending.defaultOpening(1.5), 12, 1e-12, "thin-stock default die opening");
@@ -176,7 +182,16 @@ class SheetProcessSmoke {
       AirBending.depth(2, 8, largeTip, 1);
     });
     final calibratedTools = ProcessTooling("acute", "v12", 0.5, Math.PI / 6, 12, Math.PI / 6, 0.5);
-    final entry = CalibrationEntry("lot-a", 1.5, "acute", "v12", 1, 2, 0.125, 2);
+    final entry = CalibrationEntry({
+      lot: "lot-a",
+      thickness: 1.5,
+      punchId: "acute",
+      dieId: "v12",
+      firstAngle: 1,
+      lastAngle: 2,
+      depthOffset: 0.125,
+      innerRadius: 2
+    });
     final rows = [entry];
     final table = CalibrationTable(rows);
     rows.pop();
@@ -203,26 +218,46 @@ class SheetProcessSmoke {
     final unmeasured = measuredProcess.predict(steel, calibratedTools, Math.PI / 2, 120);
     check(!unmeasured.calibrated, "unspecified lot does not inherit a calibration");
     near(unmeasured.depth, unmeasured.analyticDepth, 1e-12, "uncalibrated depth is analytic");
-    final adjacent = CalibrationEntry("lot-a", 1.5, "acute", "v12", 2, 2.5, -0.1, 2.1);
+    final adjacent = CalibrationEntry({
+      lot: "lot-a",
+      thickness: 1.5,
+      punchId: "acute",
+      dieId: "v12",
+      firstAngle: 2,
+      lastAngle: 2.5,
+      depthOffset: -0.1,
+      innerRadius: 2.1
+    });
     final adjacentTable = CalibrationTable([entry, adjacent]);
     check(adjacentTable.find("lot-a", 1.5, calibratedTools, 2) == adjacent, "adjacent bands meet without ambiguity");
     diagnosis("sheet.ambiguous-calibration", () -> {
       CalibrationTable([entry, entry]);
     });
     diagnosis("sheet.invalid-calibration", () -> {
-      CalibrationEntry("lot-a", 1.5, "p", "d", 2, 1, 0, 2);
+      CalibrationEntry({
+        lot: "lot-a",
+        thickness: 1.5,
+        punchId: "p",
+        dieId: "d",
+        firstAngle: 2,
+        lastAngle: 1,
+        depthOffset: 0,
+        innerRadius: 2
+      });
     });
     diagnosis("sheet.invalid-calibration-key", () -> {
       table.find("", 1.5, calibratedTools, 1.5);
     });
-    final impossible = AirBending(CalibrationTable([CalibrationEntry("lot-a",
-      1.5,
-      "radius-punch",
-      "v16",
-      1,
-      2,
-      0,
-      2)]));
+    final impossible = AirBending(CalibrationTable([CalibrationEntry({
+      lot: "lot-a",
+      thickness: 1.5,
+      punchId: "radius-punch",
+      dieId: "v16",
+      firstAngle: 1,
+      lastAngle: 2,
+      depthOffset: 0,
+      innerRadius: 2
+    })]));
     diagnosis("sheet.calibration-tool-radius", () -> {
       impossible.predict(steel, largeTip, Math.PI / 2, 120, "lot-a");
     });

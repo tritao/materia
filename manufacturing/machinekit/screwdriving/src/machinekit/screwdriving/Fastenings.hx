@@ -268,19 +268,18 @@ class Fastenings {
         }
         if (valid && tightening != null) {
           fastenings.push(Fastening({
-            member: id,
-            faceName: external.attribute.faceName
+            screw: {member: id, faceName: external.attribute.faceName},
+            clamped: {member: clamp, faceName: clearance.name},
+            threaded: {member: target.member, faceName: target.thread.attribute.faceName}
           },
-            {member: clamp, faceName: clearance.name},
-            {member: target.member, faceName: target.thread.attribute.faceName},
-            Plane(origin.add(axis.scale(target.bore.minimum)), external.frame.xDirection, axis),
-            origin.add(axis.scale(tip)),
-            engagement,
-            minimum,
-            external.attribute.spec,
-            tightening,
-            policy?.angleWindow,
-            torqueTarget));
+            {
+              frame: Plane(origin.add(axis.scale(target.bore.minimum)), external.frame.xDirection, axis),
+              tip: origin.add(axis.scale(tip)),
+              length: engagement,
+              minimumLength: minimum,
+              thread: external.attribute.spec
+            },
+            {tightening: tightening, angleWindow: policy?.angleWindow, torqueTarget: torqueTarget}));
         }
       }
       if (policies != null) {

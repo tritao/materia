@@ -3,6 +3,7 @@ package cadkit.sheetmetal;
 import cadkit.parametric.EvaluationContext;
 import cadkit.parametric.Parameter;
 import cadkit.parametric.ParameterKind;
+import cadkit.sheetmetal.SheetFlange.FlangeOptions;
 
 /** Edge flanges consume graph edge references and derive their walls and bends on every rebuild. */
 class SheetEdgeFlangeFeature extends SheetEdgeFeature implements SheetGraphEvaluator {
@@ -31,6 +32,10 @@ class SheetEdgeFlangeFeature extends SheetEdgeFeature implements SheetGraphEvalu
     get return requireParameter(_extend2, "sheet.extend2");
   }
   public final useMaterialRadius:Bool;
+  public final lengthSpec:LengthSpec;
+  public final position:FlangePosition;
+  public final reliefType:ReliefType;
+  public final reliefSizing:ReliefSizing;
   public var reliefWidth:Parameter {
     get return requireParameter(_reliefWidth, "sheet.relief.width");
   }
@@ -54,20 +59,23 @@ class SheetEdgeFlangeFeature extends SheetEdgeFeature implements SheetGraphEvalu
       lengthValue:Float,
       angleValue:Float,
       ?radiusValue:Float,
-      public final lengthSpec:LengthSpec = Leg,
-      public final position:FlangePosition = BendOutside,
-      offsetValue:Float = 0,
-      gap1Value:Float = 0,
-      gap2Value:Float = 0,
-      extend1Value:Float = 0,
-      extend2Value:Float = 0,
-      ?savedWallIds:Array<Int>,
-      ?savedBendIds:Array<Int>,
-      public final reliefType:ReliefType = None,
-      public final reliefSizing:ReliefSizing = Absolute,
-      reliefWidthValue:Float = 0,
-      reliefDepthValue:Float = 0) {
-    super(source, edges, savedWallIds, savedBendIds);
+      ?options:FlangeOptions) {
+    final lengthSpec = options?.lengthSpec ?? Leg;
+    final position = options?.position ?? BendOutside;
+    final offsetValue = options?.offset ?? 0.0;
+    final gap1Value = options?.gap1 ?? 0.0;
+    final gap2Value = options?.gap2 ?? 0.0;
+    final extend1Value = options?.extend1 ?? 0.0;
+    final extend2Value = options?.extend2 ?? 0.0;
+    final reliefType = options?.reliefType ?? None;
+    final reliefSizing = options?.reliefSizing ?? Absolute;
+    final reliefWidthValue = options?.reliefWidth ?? 0.0;
+    final reliefDepthValue = options?.reliefDepth ?? 0.0;
+    super(source, edges, options?.savedWallIds, options?.savedBendIds);
+    this.lengthSpec = lengthSpec;
+    this.position = position;
+    this.reliefType = reliefType;
+    this.reliefSizing = reliefSizing;
     useMaterialRadius = radiusValue == null;
     final reliefKind = reliefSizing == Absolute ? ParameterKind.Length : ParameterKind.Scalar;
     _reliefWidth = Parameter(this, "sheet.relief.width", reliefWidthValue, Math.NEGATIVE_INFINITY, false,
@@ -116,23 +124,27 @@ class SheetEdgeFlangeFeature extends SheetEdgeFeature implements SheetGraphEvalu
       final selection = selected[slot];
       final attachment = selection.resolve(graph);
       graph = SheetFlange.add(graph,
-        selection.wall,
-        attachment,
-        walls[slot],
-        bends[slot],
+        {
+          wall: selection.wall,
+          edge: attachment,
+          wallId: walls[slot],
+          bendId: bends[slot]
+        },
         length.value,
         angle.value,
         bendRadius,
-        lengthSpec,
-        position,
-        offset.value,
-        gap1.value,
-        gap2.value,
-        extend1.value,
-        extend2.value,
-        reliefType,
-        reliefWidth.value * scale,
-        reliefDepth.value * scale);
+        {
+          lengthSpec: lengthSpec,
+          position: position,
+          offset: offset.value,
+          gap1: gap1.value,
+          gap2: gap2.value,
+          extend1: extend1.value,
+          extend2: extend2.value,
+          reliefType: reliefType,
+          reliefWidth: reliefWidth.value * scale,
+          reliefDepth: reliefDepth.value * scale
+        });
     }
     return graph;
   }

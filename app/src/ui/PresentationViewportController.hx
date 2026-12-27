@@ -38,11 +38,10 @@ class PresentationViewportController {
       app.activeFramePresentation = ApplicationPresentationSnapshot(null,
         [],
         preview.poses(),
-        nativekit.sim.SimulationFidelity.Kinematic,
-        0,
-        null,
-        preview.cursor.time,
-        preview.cursor.revision);
+        nativekit.sim.SimulationFidelity.Kinematic, {
+          geometryTime: preview.cursor.time,
+          geometryRevision: preview.cursor.revision
+        });
     } else if (app.simulation.isActive()) app.activeFramePresentation = app.simulation.capturePresentationSnapshot();
     else app.idleFramePresentation = app.simulation.capturePresentationSnapshot();
     app.session.workbenches().updateFrame(app);
@@ -67,14 +66,16 @@ class PresentationViewportController {
       final inspectedSensor = ViewportAnnotations.panelVisible(app.workspace.root, "sensors")
         ? app.sensors.selected() : null;
       final annotationSettings = app.preferences.store;
-      viewport.setAnnotations(ViewportAnnotations(app.simulationOverlaysVisible,
-        annotationSettings.getBool(AppSettings.SENSOR_MOUNTS),
-        annotationSettings.getBool(AppSettings.SENSOR_READINGS),
-        annotationSettings.getBool(AppSettings.LINK_FRAMES),
-        annotationSettings.getBool(AppSettings.ANNOTATIONS_THROUGH_GEOMETRY),
-        inspectedSensor == null ? null : app.sensors.robotId,
-        inspectedSensor?.id,
-        annotationSettings.getBool(AppSettings.COLLISION_DETAILS)));
+      viewport.setAnnotations(ViewportAnnotations({
+        enabled: app.simulationOverlaysVisible,
+        sensors: annotationSettings.getBool(AppSettings.SENSOR_MOUNTS),
+        readings: annotationSettings.getBool(AppSettings.SENSOR_READINGS),
+        links: annotationSettings.getBool(AppSettings.LINK_FRAMES),
+        throughGeometry: annotationSettings.getBool(AppSettings.ANNOTATIONS_THROUGH_GEOMETRY),
+        robotId: inspectedSensor == null ? null : app.sensors.robotId,
+        sensorId: inspectedSensor?.id,
+        collisions: annotationSettings.getBool(AppSettings.COLLISION_DETAILS)
+      }));
       if (viewport.annotationsRequested()) {
         final previewKey = app.session.generation + ":" + app.sensors.document.revision + ":"
           + app.scene.visualRevision;

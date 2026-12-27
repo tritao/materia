@@ -109,8 +109,16 @@ class DimensionEdit implements Observable {
     for (horizontal in [true, false]) {
       final px = horizontal ? frame.x(section.west) : layout.depthX;
       final py = horizontal ? layout.widthY : frame.y(section.south);
-      final item = PlanDimension(plan, index, id, horizontal, horizontal ? section.width() : section.depth(),
-        "extent", "", px, py, !horizontal && layout.onRight, selected);
+      final item = PlanDimension(plan, index, {
+        horizontal: horizontal,
+        length: horizontal ? section.width() : section.depth(),
+        kind: "extent",
+        target: "",
+        x: px,
+        y: py,
+        reverse: !horizontal && layout.onRight,
+        selected: selected
+      }, {roomId: id});
       if (!item.hit(x, y, frame.view.scale)) continue;
       if (!clear) return DimensionEdit(item, frame.view.scale, editor);
       return switch ClearDimension.bind(plan, index, id, horizontal) {

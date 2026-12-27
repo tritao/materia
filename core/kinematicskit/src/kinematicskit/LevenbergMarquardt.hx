@@ -1,5 +1,15 @@
 package kinematicskit;
 
+/** Optional solver settings for `LevenbergMarquardt.solve`. */
+typedef LmOptions = {
+  ?maxIterations:Int,
+  ?initialDamping:Float,
+  ?rankTolerance:Float,
+  ?translationScale:Float,
+  ?workspace:SolverWorkspace,
+  ?levenberg:Bool
+}
+
 /**
  * Levenberg-Marquardt with trial steps: solve
  * `(JᵀJ + μ·diag(max(JᵀJ, 1e-12))) Δ = Jᵀe` over the active DOFs, limit the
@@ -27,12 +37,13 @@ class LevenbergMarquardt {
 
   public static function solve(problem:KinematicProblem,
       seed:KinematicState,
-      maxIterations:Int = 100,
-      initialDamping:Float = 1e-3,
-      rankTolerance:Float = 1e-8,
-      translationScale:Float = 1.0,
-      ?workspace:SolverWorkspace,
-      levenberg:Bool = false):KinematicSolution {
+      ?options:LmOptions):KinematicSolution {
+    final maxIterations = options?.maxIterations ?? 100;
+    final initialDamping = options?.initialDamping ?? 1e-3;
+    final rankTolerance = options?.rankTolerance ?? 1e-8;
+    final translationScale = options?.translationScale ?? 1.0;
+    final workspace = options?.workspace;
+    final levenberg = options?.levenberg ?? false;
     if (problem == null || seed == null
       || seed.model != problem.model) {
       throw "Levenberg-Marquardt requires a problem and a seed state of its model";

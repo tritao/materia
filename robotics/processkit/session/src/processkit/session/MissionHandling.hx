@@ -30,6 +30,18 @@ typedef HandlingToolKinematics = {
   var tip:AssemblyFrame;
 };
 
+/** Simulation, assembly and localization context for `MissionHandling`. */
+typedef MissionHandlingContext = {
+  robot:AssemblyRobot,
+  simulation:Simulation,
+  robotIndex:Int,
+  project:SessionBuildContext,
+  assembly:Null<AssemblyDefinition>,
+  metres:Float,
+  assemblyParts:SimulationAssemblyParts,
+  localization:Localization
+};
+
 /**
  * A mission robot's handling tools: suction cups or physical grippers on logical channels, each planning its arm moves,
  * and what each one carries. A gripper's grasp is planned from the part's faces; each jaw keeps its own workpiece and
@@ -47,6 +59,14 @@ class MissionHandling {
   /** The part each channel picked, and whether it carries it now. */
   public final heldParts:Map<String, SceneArtifactPlace> = Map();
   public final carrying:Map<String, Bool> = Map();
+  final robot:AssemblyRobot;
+  final simulation:Simulation;
+  final robotIndex:Int;
+  final project:SessionBuildContext;
+  final assembly:Null<AssemblyDefinition>;
+  final metres:Float;
+  final assemblyParts:SimulationAssemblyParts;
+  final localization:Localization;
   final runners:Map<String, HandlingPlanRunner> = Map();
   final makeRunner:Map<String, Void -> HandlingPlanRunner> = Map();
   final currentGrasps:Map<String, GraspFrame> = Map();
@@ -63,17 +83,18 @@ class MissionHandling {
    * tool, and `acceleration` caps its joints where their drives give no limit.
    */
   public function new(definitions:Array<SceneArtifactRobotTool>,
-      final robot:AssemblyRobot,
-      final simulation:Simulation,
-      final robotIndex:Int,
-      final project:SessionBuildContext,
-      final assembly:Null<AssemblyDefinition>,
-      final metres:Float,
-      final assemblyParts:SimulationAssemblyParts,
-      final localization:Localization,
+      context:MissionHandlingContext,
       toolArm:(SceneArtifactRobotTool) -> Manipulator,
       acceleration:Float,
       ?orientedTool:(String) -> Bool) {
+    this.robot = context.robot;
+    this.simulation = context.simulation;
+    this.robotIndex = context.robotIndex;
+    this.project = context.project;
+    this.assembly = context.assembly;
+    this.metres = context.metres;
+    this.assemblyParts = context.assemblyParts;
+    this.localization = context.localization;
     final suctions = [for (tool in definitions) if (tool.kind == "suction") tool].length;
     final physical = [for (tool in definitions) if (tool.kind == "gripper") tool].length;
     if (suctions > 0 && physical > 0) throw "A handling mission cannot mix suction and physical gripper tools";
@@ -118,14 +139,16 @@ class MissionHandling {
           null,
           state.modelRevision,
           state.calibrationRevision),
-          HandlingPlanRunner.DEFAULT_APPROACH_HEIGHT,
-          0.3,
-          0.08,
-          0.4,
-          isGripper ? 0.0 : suctionPickupDepth(selectedTool),
-          isGripper,
-          isGripper || isOriented ? HandlingPlanRunner.gripperTolerance() : null,
-          openCheck);
+          {
+            approachHeight: HandlingPlanRunner.DEFAULT_APPROACH_HEIGHT,
+            travelSpeed: 0.3,
+            contactSpeed: 0.08,
+            dwell: 0.4,
+            pressDepth: isGripper ? 0.0 : suctionPickupDepth(selectedTool),
+            openBeforePick: isGripper,
+            ikTolerance: isGripper || isOriented ? HandlingPlanRunner.gripperTolerance() : null,
+            openReady: openCheck
+          });
       };
       tools.set(selectedTool.channel, selectedTool);
       if (isGripper) grippers.set(selectedTool.channel, selectedTool);
@@ -525,13 +548,12 @@ class MissionHandling {
     // Face connectors define their outward normal on local +Y (ConnectorRole.Face),
     // including the top face's +Z normal. +Z is the gripper finger insertion axis.
     final outward = AssemblyFrames.transformVector(connector, 0, 1, 0);
-    return Grasp.find(faces,
-      hull,
-      Vec3(outward.x, outward.y, outward.z),
-      limit.minimumPartWidthMm,
-      limit.nominalPartWidthMm,
-      limit.maximumPartWidthMm,
-      limit.fingerLengthMm);
+    return Grasp.find(faces, hull, Vec3(outward.x, outward.y, outward.z), {
+      minimumWidthMm: limit.minimumPartWidthMm,
+      nominalWidthMm: limit.nominalPartWidthMm,
+      maximumWidthMm: limit.maximumPartWidthMm,
+      fingerLengthMm: limit.fingerLengthMm
+    });
   }
 
   public function captureHeldTransform(channel:String):Void {

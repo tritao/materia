@@ -107,8 +107,8 @@ class WorkshopFrame {
       final d = s.alongX() ? x - s.x : y - s.y;
       return flip ? run - d : d;
     }
-    final view = Viewport(v.header.id ?? "", v.header.labels[0], v.x.amount, v.y.amount, v.scale, 0, -150, run,
-      s.height + 40.0, TABLE);
+    final view = Viewport(v.header.id ?? "", v.header.labels[0], v.x.amount, v.y.amount, v.scale,
+      {left: 0, bottom: -150, right: run, top: s.height + 40.0}, {extraRight: TABLE});
     for (p in steel.parts) {
       final box = ServiceFrameSteel.box(p);
       final z = box.low[2] - s.elevation;

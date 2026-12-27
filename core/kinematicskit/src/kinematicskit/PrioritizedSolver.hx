@@ -1,5 +1,16 @@
 package kinematicskit;
 
+/** Optional solver settings for `PrioritizedSolver.solve`. */
+typedef PrioritizedSolveOptions = {
+  ?maxIterations:Int,
+  ?damping:Float,
+  ?rankTolerance:Float,
+  ?workspace:SolverWorkspace,
+  ?maxStep:Float,
+  ?translationScale:Float,
+  ?stepTolerance:Float
+}
+
 /**
  * Hard tasks exactly, soft tasks as well as they allow (KINEMATICS.md
  * KK-D16). Each iteration takes the step Δ that
@@ -23,13 +34,14 @@ package kinematicskit;
 class PrioritizedSolver {
   public static function solve(problem:KinematicProblem,
       seed:KinematicState,
-      maxIterations:Int = 100,
-      damping:Float = 0.02,
-      rankTolerance:Float = 1e-8,
-      ?workspace:SolverWorkspace,
-      maxStep:Float = Math.POSITIVE_INFINITY,
-      translationScale:Float = 1.0,
-      stepTolerance:Float = 1e-10):KinematicSolution {
+      ?options:PrioritizedSolveOptions):KinematicSolution {
+    final maxIterations = options?.maxIterations ?? 100;
+    final damping = options?.damping ?? 0.02;
+    final rankTolerance = options?.rankTolerance ?? 1e-8;
+    final workspace = options?.workspace;
+    final maxStep = options?.maxStep ?? Math.POSITIVE_INFINITY;
+    final translationScale = options?.translationScale ?? 1.0;
+    final stepTolerance = options?.stepTolerance ?? 1e-10;
     if (problem == null || seed == null
       || seed.model != problem.model) {
       throw "Prioritized solver requires a problem and a seed state of its model";
@@ -90,19 +102,18 @@ class PrioritizedSolver {
         pinned[i] = false;
         delta[i] = 0.0;
       }
-      if (!stepWithin(problem,
-        state,
-        layout,
-        normal,
-        gradient,
-        jacobian,
-        residual,
-        hard,
-        width,
-        dofCount,
-        m,
-        delta,
-        pinned)) {
+      if (!stepWithin(problem, state, layout, {
+        normal: normal,
+        gradient: gradient,
+        jacobian: jacobian,
+        residual: residual,
+        hard: hard,
+        width: width,
+        dofCount: dofCount,
+        m: m,
+        delta: delta,
+        pinned: pinned
+      })) {
         return SolverSupport.finish(problem,
           state,
           work,
@@ -132,23 +143,24 @@ class PrioritizedSolver {
   }
 
   /**
-   * The constrained step into `delta`, pinning DOFs whose step leaves their
+   * The constrained step into `system.delta`, pinning DOFs whose step leaves their
    * range and re-solving the rest, at most once per column. False when the
    * KKT system cannot be solved.
    */
   static function stepWithin(problem:KinematicProblem,
       state:KinematicState,
       layout:JacobianLayout,
-      normal:Array<Float>,
-      gradient:Array<Float>,
-      jacobian:Array<Float>,
-      residual:Array<Float>,
-      hard:Array<Int>,
-      width:Int,
-      dofCount:Int,
-      m:Int,
-      delta:Array<Float>,
-      pinned:Array<Bool>):Bool {
+      system:KktStepSystem):Bool {
+    final normal = system.normal;
+    final gradient = system.gradient;
+    final jacobian = system.jacobian;
+    final residual = system.residual;
+    final hard = system.hard;
+    final width = system.width;
+    final dofCount = system.dofCount;
+    final m = system.m;
+    final delta = system.delta;
+    final pinned = system.pinned;
     // A small regularization of the constraint block: rank-deficient hard rows still solve, as a
     // least-squares fit of the constraint at weight 1/ε.
     final epsilon = 1e-10;
@@ -208,4 +220,17 @@ class PrioritizedSolver {
     }
     return true;
   }
+}
+
+private typedef KktStepSystem = {
+  normal:Array<Float>,
+  gradient:Array<Float>,
+  jacobian:Array<Float>,
+  residual:Array<Float>,
+  hard:Array<Int>,
+  width:Int,
+  dofCount:Int,
+  m:Int,
+  delta:Array<Float>,
+  pinned:Array<Bool>
 }

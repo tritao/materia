@@ -1,5 +1,16 @@
 package machinekit.operator;
 
+/** Configuration of a machine's operator panel and jog pendant. */
+typedef OperatorProfileSpec = {
+  axes:Array<OperatorAxis>,
+  pendantAxes:Array<Null<String>>,
+  keys:Array<OperatorKey>,
+  modes:Array<OperatorMode>,
+  hasSpindle:Bool,
+  hasDoor:Bool,
+  ?jogRules:Array<JogRule>
+}
+
 /**
  * What the operator panel and the jog pendant need to know about one machine. The pendant itself
  * is identical on every machine: its selector positions are printed numbers and this profile gives
@@ -16,18 +27,19 @@ class OperatorProfile {
   public final pendantAxes:Array<Null<String>>;
   public final keys:Array<OperatorKey>;
   public final modes:Array<OperatorMode>;
+  public final hasSpindle:Bool;
   /** True when the machine has a powered door the operator can open and close from the pendant. */
   public final hasDoor:Bool;
   public final jogRules:Array<JogRule>;
 
-  public function new(public final name:String,
-      axes:Array<OperatorAxis>,
-      pendantAxes:Array<Null<String>>,
-      keys:Array<OperatorKey>,
-      modes:Array<OperatorMode>,
-      public final hasSpindle:Bool,
-      hasDoor:Bool,
-      jogRules:Array<JogRule>) {
+  public function new(public final name:String, spec:OperatorProfileSpec) {
+    final axes = spec.axes;
+    final pendantAxes = spec.pendantAxes;
+    final keys = spec.keys;
+    final modes = spec.modes;
+    final hasSpindle = spec.hasSpindle;
+    final hasDoor = spec.hasDoor;
+    final jogRules = spec.jogRules ?? [];
     requireId(name, "profile name");
     if (axes == null || axes.length == 0) throw "A profile needs at least one axis";
     final ids:Array<String> = [];
@@ -59,6 +71,7 @@ class OperatorProfile {
     this.pendantAxes = pendantAxes.copy();
     this.keys = keys.copy();
     this.modes = modes.copy();
+    this.hasSpindle = hasSpindle;
     this.hasDoor = hasDoor;
     this.jogRules = jogRules.copy();
   }

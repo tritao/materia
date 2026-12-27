@@ -53,10 +53,8 @@ class AssemblySimulationBridgeTests {
     assembly.connector("slider", "mount", AssemblyFrames.identity());
     assembly.mateOnAxis("slide",
       "prismatic",
-      "base",
-      "mount",
-      "slider",
-      "mount",
+      {occurrence: "base", connector: "mount"},
+      {occurrence: "slider", connector: "mount"},
       AssemblyVector(0, 1, 0),
       0,
       {
@@ -163,10 +161,8 @@ class AssemblySimulationBridgeTests {
     driven.connector("slider", "mount", AssemblyFrames.identity());
     driven.mateOnAxis("slide",
       "prismatic",
-      "base",
-      "mount",
-      "slider",
-      "mount",
+      {occurrence: "base", connector: "mount"},
+      {occurrence: "slider", connector: "mount"},
       AssemblyVector(0, 1, 0),
       0,
       {lower: 0, upper: 100, velocity: 20, effort: 50});
@@ -215,10 +211,8 @@ class AssemblySimulationBridgeTests {
     geared.connector("slider", "mount", AssemblyFrames.identity());
     geared.mateOnAxis("turn",
       "revolute",
-      "base",
-      "mount",
-      "slider",
-      "mount",
+      {occurrence: "base", connector: "mount"},
+      {occurrence: "slider", connector: "mount"},
       AssemblyVector(0, 1, 0),
       0,
       {lower: -3, upper: 3, velocity: 100, effort: 1000});
@@ -262,10 +256,8 @@ class AssemblySimulationBridgeTests {
     sensed.connector("slider", "mount", AssemblyFrames.identity());
     sensed.mateOnAxis("slide",
       "prismatic",
-      "base",
-      "mount",
-      "slider",
-      "mount",
+      {occurrence: "base", connector: "mount"},
+      {occurrence: "slider", connector: "mount"},
       AssemblyVector(0, 1, 0),
       0,
       {lower: 0, upper: 100, velocity: 20, effort: 50});
@@ -301,23 +293,24 @@ class AssemblySimulationBridgeTests {
     }
     screwed.mateOnAxis("slide",
       "prismatic",
-      "base",
-      "mount",
-      "slider",
-      "mount",
+      {occurrence: "base", connector: "mount"},
+      {occurrence: "slider", connector: "mount"},
       AssemblyVector(0, 1, 0),
       0,
       {lower: 0, upper: 100, velocity: 20, effort: 50});
     screwed.mateOnAxis("turn",
       "continuous",
-      "base",
-      "mount",
-      "screw",
-      "mount",
+      {occurrence: "base", connector: "mount"},
+      {occurrence: "screw", connector: "mount"},
       AssemblyVector(0, 1, 0),
       0,
       {lower: null, upper: null, velocity: 70, effort: 0});
-    screwed.couple("lead", "slide", "turn", Math.PI, 0, 0.4, 100.0, 0.05, 0.02);
+    screwed.couple("lead", "slide", "turn", Math.PI, 0, {
+      efficiency: 0.4,
+      stiffness: 100.0,
+      backlash: 0.05,
+      drag: 0.02
+    });
     final screwParts = AssemblyPhysicalPartView.fromSceneArtifact({
       metresPerUnit: 0.001,
       parts: [for (id in [
@@ -364,7 +357,7 @@ class AssemblySimulationBridgeTests {
       switches: rawSharedSupport.switches
     };
     for (joint in ["slide", "turn"]) {
-      final domain = AssemblySimulationBridge.toRobotModel(sharedSupport, screwParts, null, null, null, null, [joint]);
+      final domain = AssemblySimulationBridge.toRobotModel(sharedSupport, screwParts, null, {ownedJoints: [joint]});
       check(domain.model.joints.length == 1 && domain.model.joints[0].id == joint,
         "shared support retains each controller's own joint and its root anchor");
       check(!domain.partLinks.exists("base")
@@ -414,10 +407,8 @@ class AssemblySimulationBridgeTests {
     tipped.connector("tip", "mount", AssemblyFrames.identity());
     tipped.mateOnAxis("slide",
       "prismatic",
-      "base",
-      "mount",
-      "slider",
-      "mount",
+      {occurrence: "base", connector: "mount"},
+      {occurrence: "slider", connector: "mount"},
       AssemblyVector(0, 1, 0),
       0,
       {lower: 0, upper: 100, velocity: 20, effort: 50});
@@ -674,10 +665,8 @@ class AssemblySimulationBridgeTests {
     assembly.mate("robot-tool-mount", "fixed", "arm", "flange", "toolBase", "mount");
     assembly.mateOnAxis("jaw-axis",
       "revolute",
-      "toolBase",
-      "hinge",
-      "jaw",
-      "hinge",
+      {occurrence: "toolBase", connector: "hinge"},
+      {occurrence: "jaw", connector: "hinge"},
       AssemblyVector(0, 0, 1),
       0,
       {lower: -1, upper: 1, velocity: 2, effort: 5});
@@ -782,12 +771,7 @@ class AssemblySimulationBridgeTests {
       final converted = AssemblySimulationBridge.toRobotModel(tool.definition,
         familyPhysical,
         tool.state,
-        null,
-        null,
-        null,
-        null,
-        null,
-        true);
+        {floatingBase: true});
       for (link in converted.model.links) splitMass += link.mass;
     }
     check(Math.abs(wholeMass - splitMass) < 1e-12,
@@ -804,9 +788,11 @@ class AssemblySimulationBridgeTests {
         "end",
         'link${index + 1}',
         "mount",
-        AssemblyVector(0.0, 0.0, 1.0),
-        0.0,
-        {lower: -2.0, upper: 2.0, velocity: 1.0, effort: 100.0});
+        {
+          axis: AssemblyVector(0.0, 0.0, 1.0),
+          value: 0.0,
+          limits: {lower: -2.0, upper: 2.0, velocity: 1.0, effort: 100.0}
+        });
     }
     arm.addComponent("baseFlange", machinekit.robotics.RobotFlange(63));
     arm.addMate("baseFace", "fixed", "link0", "mount", "baseFlange", "face");
@@ -823,9 +809,11 @@ class AssemblySimulationBridgeTests {
       "end",
       "carriage",
       "mount",
-      AssemblyVector(1.0, 0.0, 0.0),
-      0.0,
-      {lower: 0.0, upper: 1000.0, velocity: 100.0, effort: 1000.0});
+      {
+        axis: AssemblyVector(1.0, 0.0, 0.0),
+        value: 0.0,
+        limits: {lower: 0.0, upper: 1000.0, velocity: 100.0, effort: 1000.0}
+      });
     cell.include("arm", arm);
     cell.addMate("armMount", "fixed", "carriage", "end", "arm/link0", "mount");
     final outer = MachineAssembly();
@@ -883,7 +871,8 @@ class AssemblySimulationBridgeTests {
     final target = manipulator.tcpPose(destination);
     final tracking = robotkit.manipulation.IkOptions(1e-6, 1e-6, 1);
     final damped = manipulator.solve(target, seed, tracking);
-    final undamped = robotkit.manipulation.KinematicGroup(model, model.links[0].id, tcp.id, null, null, null, []);
+    final undamped = robotkit.manipulation.KinematicGroup(model, model.links[0].id, tcp.id, null, null,
+      {externalAxes: []});
     final control = undamped.solve(target, seed, tracking);
     check(damped.q[0] > seed[0] && damped.q[0] < control.q[0] - 1e-4,
       "an assembly-derived external track receives damping during a tracking solve");
@@ -925,9 +914,7 @@ class AssemblySimulationBridgeTests {
     final converted = AssemblySimulationBridge.toRobotModel(definition,
       AssemblyPhysicalPartView.fromSceneArtifact(scene),
       scene.assemblyState,
-      null,
-      null,
-      drive);
+      {mobileBase: drive});
     final model = converted.model;
     check(model.links.length == 3 && [for (joint in model.joints) joint.id].join(",") == "wheel_l,wheel_r",
       "the mobile base is its chassis and two wheel links on the wheel joints");

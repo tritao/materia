@@ -54,13 +54,50 @@ interface CadPartSceneSurface extends SceneSurface, DrawingSceneSource {
   public function sketchKey(name:String):Bool;
 }
 
+private typedef FastTemplateSpec = {
+  final draftId:String;
+  final draftKind:String;
+  final prepared:PreparedManifoldGraph;
+  final toolOpIndex:Int;
+  final isPrefixCache:Bool;
+  final symmetric:Bool;
+  final planeOrigin:Vector;
+  final planeNormal:Vector;
+  final nudge:Float;
+}
+
+private typedef PartProjectionOptions = {
+  ?preferred:String,
+  ?withSketch:Bool,
+  ?historyId:String,
+  ?serial:Int,
+  ?support:cadkit.parametric.DocumentHxon,
+  ?overrideShape:cadkit.Shape
+}
+
 /** Cached reusable Manifold op template for zero-reparse live drag ticks. */
 private class CachedFastTemplate {
+  public final draftId:String;
+  public final draftKind:String;
+  public final prepared:PreparedManifoldGraph;
+  public final toolOpIndex:Int;
+  public final isPrefixCache:Bool;
+  public final symmetric:Bool;
+  public final planeOrigin:Vector;
+  public final planeNormal:Vector;
+  public final nudge:Float;
 
-  public function new(public final draftId:String, public final draftKind:String,
-      public final prepared:PreparedManifoldGraph, public final toolOpIndex:Int,
-      public final isPrefixCache:Bool, public final symmetric:Bool, public final planeOrigin:Vector,
-      public final planeNormal:Vector, public final nudge:Float) {}
+  public function new(spec:FastTemplateSpec) {
+    draftId = spec.draftId;
+    draftKind = spec.draftKind;
+    prepared = spec.prepared;
+    toolOpIndex = spec.toolOpIndex;
+    isPrefixCache = spec.isPrefixCache;
+    symmetric = spec.symmetric;
+    planeOrigin = spec.planeOrigin;
+    planeNormal = spec.planeNormal;
+    nudge = spec.nudge;
+  }
 }
 
 /** A refused edit, kept until it is repaired, replaced or discarded. */
@@ -145,7 +182,7 @@ class HxonPartProject implements std.Observable {
     final end = index == timeline.length - 1;
     try {
       part.document.rollTo(end ? -1 : timeline[index].nativeIndex);
-      final preview = project(current, revision, null, false);
+      final preview = project(current, revision, {withSketch: false});
       final nextFaces = part.faceIndex();
       final guide = end ? null : solvedFeature(current, timeline[index].id);
       final path = (guide != null
@@ -257,7 +294,7 @@ class HxonPartProject implements std.Observable {
         openSupport(source, recovery);
     };
     try {
-      final preview = project(session, 0, null, recovery.length == 0);
+      final preview = project(session, 0, {withSketch: recovery.length == 0});
       final faces = (session.partDocument ?? throw Exception("Missing part")).faceIndex();
       final scene = createScene(preview.item, owner, preview.meshes);
       final part = HxonPartProject(owner, session, scene, preview.activeSketch, preview.item.id, faces);
@@ -350,9 +387,13 @@ class HxonPartProject implements std.Observable {
     return [(low.get_x() + high.get_x()) / 2, (low.get_y() + high.get_y()) / 2, (low.get_z() + high.get_z()) / 2];
   }
 
-  static function project(session:HxonDocumentSession, revision:Int, ?preferred:String, withSketch:Bool = true,
-      ?historyId:String, serial:Int = 0,
-      ?support:cadkit.parametric.DocumentHxon, ?overrideShape:cadkit.Shape) {
+  static function project(session:HxonDocumentSession, revision:Int, ?options:PartProjectionOptions) {
+    final preferred = options?.preferred;
+    final withSketch = options?.withSketch ?? true;
+    final historyId = options?.historyId;
+    final serial = options?.serial ?? 0;
+    final support = options?.support;
+    final overrideShape = options?.overrideShape;
     final part = support ?? session.partDocument ?? throw Exception("Missing part projection");
     final root = session.sceneTree()[0];
     final id = "part:" + root.id;
@@ -456,7 +497,11 @@ class HxonPartProject implements std.Observable {
   }
 
   function showReferenceSource(input:PartReferenceDraft):Void {
-    final preview = project(current, revision, null, false, null, ++previewSerial, input.repair.support);
+    final preview = project(current, revision, {
+      withSketch: false,
+      serial: ++previewSerial,
+      support: input.repair.support
+    });
     scene.replacePartGeometry(preview.item, preview.meshes);
     input.index = -1;
     input.picking = true;
@@ -599,7 +644,7 @@ class HxonPartProject implements std.Observable {
 
   /** Only the mesh is temporary. Keep the live CAD document and undo stack at the committed tip. */
   function showFeature(session:HxonDocumentSession, id:String):Void {
-    final preview = project(session, revision, null, false, id, ++previewSerial);
+    final preview = project(session, revision, {withSketch: false, historyId: id, serial: ++previewSerial});
     scene.replacePartGeometry(preview.item, preview.meshes);
   }
 
@@ -721,8 +766,17 @@ class HxonPartProject implements std.Observable {
       };
     prefixCacheHits++;
     final lp = solvedProf.profile.plane;
-    return CachedFastTemplate(length.id, length.kind, prepared, 1, true, false,
-      Vector(lp.ox, lp.oy, lp.oz), Vector(lp.nx, lp.ny, lp.nz), isPocket ? 0.02 : 0.01);
+    return CachedFastTemplate({
+      draftId: length.id,
+      draftKind: length.kind,
+      prepared: prepared,
+      toolOpIndex: 1,
+      isPrefixCache: true,
+      symmetric: false,
+      planeOrigin: Vector(lp.ox, lp.oy, lp.oz),
+      planeNormal: Vector(lp.nx, lp.ny, lp.nz),
+      nudge: isPocket ? 0.02 : 0.01
+    });
   }
 
   function tryCacheLoweredTemplate(doc:cadkit.parametric.DocumentHxon, draft:PartFeatureDraft,
@@ -746,8 +800,17 @@ class HxonPartProject implements std.Observable {
     final baseOrigin = symmetric
       ? opOriginVec.add(normal.scale(amt * 0.5))
       : opOriginVec.add(normal.scale(sign * nudge));
-    return CachedFastTemplate(length.id, length.kind, prepared, toolIdx, false, symmetric, baseOrigin, normal,
-      nudge);
+    return CachedFastTemplate({
+      draftId: length.id,
+      draftKind: length.kind,
+      prepared: prepared,
+      toolOpIndex: toolIdx,
+      isPrefixCache: false,
+      symmetric: symmetric,
+      planeOrigin: baseOrigin,
+      planeNormal: normal,
+      nudge: nudge
+    });
   }
 
   function applyFastPreviewResult(result:Result<FastPreviewMesh, String>, draft:PartFeatureDraft,
@@ -943,7 +1006,7 @@ class HxonPartProject implements std.Observable {
         showFeature(trial, draft.input.id);
       }
       else {
-        final preview = project(trial, revision, null, false, null, ++previewSerial);
+        final preview = project(trial, revision, {withSketch: false, serial: ++previewSerial});
         scene.replacePartGeometry(preview.item, preview.meshes);
         replacement.picking = false;
       }
@@ -978,7 +1041,7 @@ class HxonPartProject implements std.Observable {
     };
     defer part.close();
     try {
-      final preview = project(current, revision, null, false, null, ++previewSerial, part);
+      final preview = project(current, revision, {withSketch: false, serial: ++previewSerial, support: part});
       scene.replacePartGeometry(preview.item, preview.meshes);
       return true;
     } catch (_:Exception) return false;
@@ -1005,7 +1068,7 @@ class HxonPartProject implements std.Observable {
     clearFastPreviewCache();
     fastPreviewActive = false;
     if (historyStep == null && featureDraft == null) return;
-    final preview = project(current, revision, null, false);
+    final preview = project(current, revision, {preferred: null, withSketch: false});
     scene.replacePartGeometry(preview.item, preview.meshes);
     historyStep = null;
     releaseDraft();
@@ -1172,10 +1235,14 @@ class HxonPartProject implements std.Observable {
         final flatShape = SheetHxon.flatShape(doc);
         if (flatShape == null) return false;
         defer flatShape.close();
-        final preview = project(current, revision, null, false, null, ++previewSerial, null, flatShape);
+        final preview = project(current, revision, {
+          withSketch: false,
+          serial: ++previewSerial,
+          overrideShape: flatShape
+        });
         scene.replacePartGeometry(preview.item, preview.meshes);
       } else {
-        final preview = project(current, revision, null, false, null, ++previewSerial);
+        final preview = project(current, revision, {withSketch: false, serial: ++previewSerial});
         scene.replacePartGeometry(preview.item, preview.meshes);
       }
       sheetFlatView = flat;
@@ -1635,9 +1702,13 @@ class HxonPartProject implements std.Observable {
         support = HxonFaceSupport(doc, scene.pickedFaceInfo()?.index ?? -1, FaceWorkplane.xForNormal);
         attachment = 'source = "${source.id}" ${support.fields()} ';
       }
-      final input = PartSolidDraft(current, timeline, id, kind, fields -> appendOutput(doc, id,
-        HxonBlockWriter.block(kind, '$label $number', id).rawFields(attachment).rawFields(fields).build()),
-        preferred, support, edgeSource);
+      final input = PartSolidDraft(current, timeline, id, kind, {
+        create: fields -> appendOutput(doc, id,
+          HxonBlockWriter.block(kind, '$label $number', id).rawFields(attachment).rawFields(fields).build()),
+        preferred: preferred,
+        support: support,
+        edgeSource: edgeSource
+      });
       focusStep(-1);
       holdFailure();
       featureDraft = PartFeatureDraft(input);
@@ -1876,7 +1947,7 @@ class HxonPartProject implements std.Observable {
           throw Exception("The saved sketch would differ from the preview");
         }
       }
-      final preview = project(next, revision + 1, preferred, !partial);
+      final preview = project(next, revision + 1, {preferred: preferred, withSketch: !partial});
       final candidate = next.partDocument ?? throw Exception("Missing part");
       final steps = candidate.timeline();
       if (order != null) {

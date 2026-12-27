@@ -4,6 +4,40 @@ import bimkit.core.FootprintPart;
 import std.document.StructureEdit;
 import std.json.Json;
 
+typedef StairAuthorSpec = {
+  x:Int,
+  y:Int,
+  direction:String,
+  run:Int,
+  width:Int,
+  ?risers:Int,
+  ?headroom:Int,
+  ?layout:String,
+  ?winders:Int,
+  ?stringerWidth:Int,
+  ?railHeight:Int,
+  ?railing:bimkit.core.Stair.RailingSpec
+}
+
+typedef RoomAuthorOptions = {
+  ?label:String,
+  ?use:String
+}
+
+typedef WallSegment = {
+  x:Int,
+  y:Int,
+  ex:Int,
+  ey:Int
+}
+
+private typedef SpaceRect = {
+  final x:Int;
+  final y:Int;
+  final width:Int;
+  final depth:Int;
+}
+
 /** Structural edits build one validated snapshot. Keep the original plan for undo. */
 class Authoring {
   public static function template(name:String):Result<Plan, String> {
@@ -80,16 +114,25 @@ class Authoring {
     return "";
   }
 
-  static function spaceText(id:String, label:String, use:String, x:Int, y:Int, width:Int, depth:Int,
-      finish:String = ""):String
-    return 'space ${quote(label)} #$id {\n  use = ${quote(use)}${finish}\n  x = ${x}mm\n  y = ${y}mm\n  width = ${width}mm\n  depth = ${depth}mm\n}';
+  static function spaceText(id:String, label:String, use:String, rect:SpaceRect, finish:String = ""):String
+    return 'space ${quote(label)} #$id {\n  use = ${quote(use)}${finish}\n  x = ${rect.x}mm\n  y = ${rect.y}mm\n  width = ${rect.width}mm\n  depth = ${rect.depth}mm\n}';
 
   static function partText(id:String, label:String, p:FootprintPart):String
     return 'part ${quote(label)} #$id { x = ${p.x}mm y = ${p.y}mm width = ${p.width}mm depth = ${p.depth}mm }';
 
-  public static function stair(plan:Plan, index:Int, x:Int, y:Int, direction:String, run:Int, width:Int,
-      risers:Int = 0, headroom:Int = 2000, layout:String = "straight", winders:Int = 0,
-      stringerWidth:Int = 0, railHeight:Int = 0, ?railing:bimkit.core.Stair.RailingSpec):Result<Plan, String> {
+  public static function stair(plan:Plan, index:Int, spec:StairAuthorSpec):Result<Plan, String> {
+    final x = spec.x;
+    final y = spec.y;
+    final direction = spec.direction;
+    final run = spec.run;
+    final width = spec.width;
+    final risers = spec.risers ?? 0;
+    final headroom = spec.headroom ?? 2000;
+    final layout = spec.layout ?? "straight";
+    final winders = spec.winders ?? 0;
+    final stringerWidth = spec.stringerWidth ?? 0;
+    final railHeight = spec.railHeight ?? 0;
+    final railing = spec.railing;
     if (index < 0 || index + 1 >= plan.levels.length) return Err("Add a storey above before drawing stairs");
     final id = allocator(plan)();
     final base = plan.levels[index].id;
@@ -424,13 +467,15 @@ class Authoring {
   }
 
   public static function room(plan:Plan, levelId:String, x:Int, y:Int, width:Int, depth:Int,
-      ?label:String, use:String = "room"):Result<Plan, String> {
+      ?options:RoomAuthorOptions):Result<Plan, String> {
+    final label = options?.label;
+    final use = options?.use ?? "room";
     final parent = plan.binding.document.byId(levelId);
     if (parent == null || parent.kind != "level") return Err("Select a storey");
     final id = allocator(plan)();
     final level = plan.levels.find(l -> l.id == levelId);
     if (level == null) return Err("Missing storey");
-    final text = spaceText(id, label ?? RoomNames(level).next(), use, x, y, width, depth);
+    final text = spaceText(id, label ?? RoomNames(level).next(), use, {x: x, y: y, width: width, depth: depth});
     return apply(plan, [Insert(parent, text)]);
   }
 
@@ -449,12 +494,12 @@ class Authoring {
     return 'partition ${quote(label)} #$id {\n  startX = ${x}mm startY = ${y}mm\n  endX = ${ex}mm endY = ${ey}mm\n  assembly = ${quote(assembly)}';
 
   /** Draw a wall and reconcile any named rooms it divides. */
-  public static function wall(plan:Plan, levelId:String, x:Int, y:Int, ex:Int, ey:Int,
+  public static function wall(plan:Plan, levelId:String, segment:WallSegment,
       assembly:String, ?label:String):Result<Plan, String> {
     final parent = plan.binding.document.byId(levelId);
     if (parent == null || parent.kind != "level") return Err("Select a storey");
     final id = allocator(plan)();
-    final text = wallText(id, label ?? ("Wall " + id), x, y, ex, ey, assembly);
+    final text = wallText(id, label ?? ("Wall " + id), segment.x, segment.y, segment.ex, segment.ey, assembly);
     return PlanTransaction.restructure(plan, levelId, try plan.binding.restructure([Insert(parent, text + "\n}")]));
   }
 
@@ -472,8 +517,12 @@ class Authoring {
               return Err("Start inside the room");
             final assembly = plan.binding.value.partition;
             if (assembly == null) return Err("Set a partition assembly or draw a wall");
-            final next = try wall(plan, level.id, vertical ? at : span.low, vertical ? span.low : at,
-              vertical ? at : span.high, vertical ? span.high : at, assembly);
+            final next = try wall(plan, level.id, {
+              x: vertical ? at : span.low,
+              y: vertical ? span.low : at,
+              ex: vertical ? at : span.high,
+              ey: vertical ? span.high : at
+            }, assembly);
             final updated = next.levels.find(l -> l.id == level.id);
             if (updated == null || updated.spaces.length <= level.spaces.length)
               return Err("Partition must divide the room");
@@ -490,8 +539,12 @@ class Authoring {
           final parent = binding.document.byId(level.id);
           if (parent == null) return Err("Missing storey");
           final key = allocator(plan)();
-          final text = spaceText(key, RoomNames(level).next(), s.use, vertical ? at : s.x, vertical ? s.y : at,
-            vertical ? high - at : s.width, vertical ? s.depth : high - at, finishOf(plan, s.id, true));
+          final text = spaceText(key, RoomNames(level).next(), s.use, {
+            x: vertical ? at : s.x,
+            y: vertical ? s.y : at,
+            width: vertical ? high - at : s.width,
+            depth: vertical ? s.depth : high - at
+          }, finishOf(plan, s.id, true));
           final next = try plan.resolveBinding(try binding.restructure([Insert(parent, text)]), plan.idHighWater);
           return preserveOutline(plan, next);
         }
@@ -814,8 +867,8 @@ class Authoring {
           final id = fresh();
           ids.set(s.id, id);
           final primary = s.parts[0];
-          var room = spaceText(id, s.label, s.use, primary.x, primary.y, primary.width, primary.depth,
-            finishOf(plan, s.id));
+          var room = spaceText(id, s.label, s.use,
+            {x: primary.x, y: primary.y, width: primary.width, depth: primary.depth}, finishOf(plan, s.id));
           final sInput = spec.space.find(item -> item.header.id == s.id);
           if (s.parts.length > 1 || s.furniture.length > 0
             || (sInput != null && (sInput.door.length > 0 || sInput.window.length > 0))) {

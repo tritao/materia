@@ -101,6 +101,26 @@ class HxonSchemaFieldPolicy {
   }
 }
 
+/** Display and interaction options for `HxonSchemaInspector.render`. */
+typedef SchemaInspectorRenderOptions = {
+  ?label:String,
+  ?style:LayoutStyle,
+  ?controller:PropertyInspectorController,
+  ?enabled:Bool,
+  ?labelWidth:Float,
+  ?scrollable:Bool
+}
+
+private typedef ResetFieldTarget = {
+  block:Block,
+  name:String,
+  spec:FieldRule,
+  provenance:Null<FieldProvenance>,
+  current:PropertyValue,
+  isDropdown:Bool,
+  isReference:Bool
+}
+
 /**
  * Reusable `std.schema`-driven HXON inspector.
  *
@@ -240,7 +260,15 @@ class HxonSchemaInspector {
       ? policy.labelFor(block, name, spec, provenance, isFormula)
       : defaultLabel(name, provenance, isFormula);
 
-    wireReset(block, name, spec, provenance, current, isDropdown, refKind != null, options, policy);
+    wireReset({
+      block: block,
+      name: name,
+      spec: spec,
+      provenance: provenance,
+      current: current,
+      isDropdown: isDropdown,
+      isReference: refKind != null
+    }, options, policy);
 
     final descriptorId = policy.descriptorIdFor != null ? policy.descriptorIdFor(block, name, key) : key;
     options.commit = (_, value, _) -> policy.onCommit(block, name, spec, value);
@@ -262,11 +290,11 @@ class HxonSchemaInspector {
 
   /** Render a list of descriptors or sections inside a standard `PropertyInspector` view. */
   public static function render(?descriptors:Array<PropertyDescriptor>, ?sections:Array<PropertyInspectorSection>,
-      ?label:String, ?style:LayoutStyle, ?controller:PropertyInspectorController, enabled:Bool = true,
-      labelWidth:Float = 112.0, scrollable:Bool = true):PropertyInspector {
-    final inspectorStyle = style ?? LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
-    return PropertyInspector(descriptors, inspectorStyle, null, sections, controller, label ?? "HXON properties",
-      enabled:, labelWidth:, scrollable:);
+      ?options:SchemaInspectorRenderOptions):PropertyInspector {
+    final inspectorStyle = options?.style ?? LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
+    return PropertyInspector(descriptors, inspectorStyle, null, sections, options?.controller,
+      options?.label ?? "HXON properties", enabled: options?.enabled ?? true,
+      labelWidth: options?.labelWidth ?? 112.0, scrollable: options?.scrollable ?? true);
   }
 
   /** Build dropdown options for a `reference:KIND` schema field, with optional filtering and label customization. */
@@ -444,22 +472,22 @@ class HxonSchemaInspector {
     }
   }
 
-  static function wireReset(block:Block, name:String, spec:FieldRule, provenance:Null<FieldProvenance>,
-      current:PropertyValue, isDropdown:Bool, isReference:Bool, options:PropertyDescriptorOptions,
+  static function wireReset(target:ResetFieldTarget, options:PropertyDescriptorOptions,
       policy:HxonSchemaFieldPolicy):Void {
     final resetHandler = policy.onReset;
     if (resetHandler == null || options.readOnly) return;
-    if (provenance == null || !provenance.match(Explicit(_))) return;
-    final inherited = block.inherited(name);
-    final hasFallback = inherited != null || spec.fallback != null || !spec.required;
+    if (target.provenance == null || !target.provenance.match(Explicit(_))) return;
+    final inherited = target.block.inherited(target.name);
+    final hasFallback = inherited != null || target.spec.fallback != null || !target.spec.required;
     if (!hasFallback) return;
-    if (policy.canResetFor != null && !policy.canResetFor(block, name, spec, provenance)) return;
-    final fallbackExpr = inherited?.expression ?? spec.fallback;
+    if (policy.canResetFor != null && !policy.canResetFor(target.block, target.name, target.spec, target.provenance))
+      return;
+    final fallbackExpr = inherited?.expression ?? target.spec.fallback;
     final fallbackVal = fallbackExpr == null ? null
-      : literalPropertyValue(fallbackExpr, spec, isDropdown, isReference);
-    options.defaultValue = fallbackVal ?? (if (isDropdown) PropertyValue.Enum(NONE_KEY) else current);
+      : literalPropertyValue(fallbackExpr, target.spec, target.isDropdown, target.isReference);
+    options.defaultValue = fallbackVal ?? (if (target.isDropdown) PropertyValue.Enum(NONE_KEY) else target.current);
     options.modified = () -> true;
-    options.reset = () -> resetHandler(block, name, spec);
+    options.reset = () -> resetHandler(target.block, target.name, target.spec);
   }
 
   static function literalPropertyValue(expr:Expression, spec:FieldRule, isDropdown:Bool,

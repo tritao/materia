@@ -10,24 +10,45 @@ import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
 
+/** 2D geometry parameters for constructing a `ProjectedCurve`. */
+typedef ProjectedCurveSpec = {
+  shape:String,
+  x0:Float,
+  y0:Float,
+  ?x1:Float,
+  ?y1:Float,
+  ?cx:Float,
+  ?cy:Float,
+  ?radius:Float,
+  ?clockwise:Bool
+}
+
 /** A model curve, vertex or axis as it lies in the sketch: sketch coordinates in the sketch's unit. */
 class ProjectedCurve {
   /** "line", "circle", "arc", "point" or "axis". */
   public final shape:String;
   /** A line's or axis's start, an arc's start, a point's position, a circle's centre. */
   public final x0:Float;
+  public final y0:Float;
   /** A line's or axis's end, an arc's end. */
   public final x1:Float;
+  public final y1:Float;
   /** An arc's centre. */
   public final cx:Float;
+  public final cy:Float;
+  public final radius:Float;
+  public final clockwise:Bool;
 
-  public function new(shape:String, x0:Float, public final y0:Float, x1:Float = 0, public final y1:Float = 0,
-      cx:Float = 0, public final cy:Float = 0,
-      public final radius:Float = 0, public final clockwise:Bool = false) {
-    this.shape = shape;
-    this.x0 = x0;
-    this.x1 = x1;
-    this.cx = cx;
+  public function new(spec:ProjectedCurveSpec) {
+    this.shape = spec.shape;
+    this.x0 = spec.x0;
+    this.y0 = spec.y0;
+    this.x1 = spec.x1 ?? 0.0;
+    this.y1 = spec.y1 ?? 0.0;
+    this.cx = spec.cx ?? 0.0;
+    this.cy = spec.cy ?? 0.0;
+    this.radius = spec.radius ?? 0.0;
+    this.clockwise = spec.clockwise ?? false;
   }
 }
 
@@ -49,7 +70,7 @@ class ExternalProjection {
     if (kind == CadKit.CurveKind.Line) {
       if (distance(start, end) < 1e-9 * Math.max(1, Math.abs(start[0]) + Math.abs(start[1])))
         throw ParametricError("the edge is perpendicular to the sketch plane, so it projects to a point: use its vertex");
-      return ProjectedCurve("line", start[0], start[1], end[0], end[1]);
+      return ProjectedCurve({shape: "line", x0: start[0], y0: start[1], x1: end[0], y1: end[1]});
     }
     if (kind == CadKit.CurveKind.Circle) {
       final axis = edge.edgeAxis();
@@ -59,11 +80,29 @@ class ExternalProjection {
         throw ParametricError("the circle is tilted to the sketch plane, so it projects to an ellipse (not supported yet)");
       final centre = local(plane, factor, axis.get_origin());
       final radius = axis.get_radius() / factor;
-      if (distance(start, end) <= 1e-9 * radius)
-        return ProjectedCurve("circle", centre[0], centre[1], 0, 0, centre[0], centre[1], radius);
+      if (distance(start, end) <= 1e-9 * radius) {
+        return ProjectedCurve({
+          shape: "circle",
+          x0: centre[0],
+          y0: centre[1],
+          cx: centre[0],
+          cy: centre[1],
+          radius: radius
+        });
+      }
       // Start, middle, end turn counterclockwise exactly when the arc does.
       final turn = (middle[0] - start[0]) * (end[1] - start[1]) - (middle[1] - start[1]) * (end[0] - start[0]);
-      return ProjectedCurve("arc", start[0], start[1], end[0], end[1], centre[0], centre[1], radius, !(turn > 0));
+      return ProjectedCurve({
+        shape: "arc",
+        x0: start[0],
+        y0: start[1],
+        x1: end[0],
+        y1: end[1],
+        cx: centre[0],
+        cy: centre[1],
+        radius: radius,
+        clockwise: !(turn > 0)
+      });
     }
     throw ParametricError("only lines, circles and arcs can be projected so far");
   }
@@ -95,13 +134,13 @@ class ExternalProjection {
 
   public static function vertex(vertex:Shape, plane:Plane, factor:Float):ProjectedCurve {
     final at = local(plane, factor, vertex.position());
-    return ProjectedCurve("point", at[0], at[1]);
+    return ProjectedCurve({shape: "point", x0: at[0], y0: at[1]});
   }
 
   /** The model's origin on the sketch plane. */
   public static function origin(plane:Plane, factor:Float):ProjectedCurve {
     final at = local(plane, factor, Geometry.vec3(0, 0, 0));
-    return ProjectedCurve("point", at[0], at[1]);
+    return ProjectedCurve({shape: "point", x0: at[0], y0: at[1]});
   }
 
   /** The model's x, y or z axis (0, 1, 2) on the sketch plane, as a line through the projected origin. */
@@ -114,8 +153,13 @@ class ExternalProjection {
     if (length < 1e-9)
       throw ParametricError("that axis is perpendicular to the sketch plane, so it projects to a point");
     final reach = AXIS_LENGTH / factor;
-    return ProjectedCurve("axis", from[0] - dx / length * reach, from[1] - dy / length * reach,
-      from[0] + dx / length * reach, from[1] + dy / length * reach);
+    return ProjectedCurve({
+      shape: "axis",
+      x0: from[0] - dx / length * reach,
+      y0: from[1] - dy / length * reach,
+      x1: from[0] + dx / length * reach,
+      y1: from[1] + dy / length * reach
+    });
   }
 
   /** Adds the external's points, entity and hidden constraints to `sketch`, where `projected` puts them. */

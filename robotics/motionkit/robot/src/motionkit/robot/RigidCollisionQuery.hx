@@ -139,10 +139,12 @@ class RigidCollisionQuery {
         representative[shape.body],
         shape.offset,
         shape.geometry,
-        shape.inflation,
-        shape.source,
-        shape.member,
-        shape.tool);
+        {
+          inflation: shape.inflation,
+          source: shape.source,
+          member: shape.member,
+          tool: shape.tool
+        });
     }
     return result;
   }

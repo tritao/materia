@@ -27,17 +27,18 @@ class PanelLayoutTests {
   }
 
   /** A small panel with a wheel, an E-stop, a rotary switch and a button: 160 x 100 mm, 48 mm deep. */
-  static function panel():PanelLayout return PanelLayout(160.0,
-    100.0,
-    3.0,
-    3.0,
-    48.0,
-    [
-      PlacedPart("wheel", PartPresets.yumoIsm6045(), 45.0, 0.0),
-      PlacedPart("estop", PartPresets.xb2Es542(), -50.0, 25.0),
-      PlacedPart("axis", PartPresets.rotarySwitch(12), -55.0, -15.0),
-      PlacedPart("button", PartPresets.pushButton16(), -20.0, -15.0)
-    ]);
+  static function panel():PanelLayout return PanelLayout({
+    width: 160.0,
+    height: 100.0,
+    thickness: 3.0,
+    wall: 3.0,
+    caseInnerDepth: 48.0
+  }, [
+    PlacedPart("wheel", PartPresets.yumoIsm6045(), 45.0, 0.0),
+    PlacedPart("estop", PartPresets.xb2Es542(), -50.0, 25.0),
+    PlacedPart("axis", PartPresets.rotarySwitch(12), -55.0, -15.0),
+    PlacedPart("button", PartPresets.pushButton16(), -20.0, -15.0)
+  ]);
 
   public static function run():Void {
     final layout = panel();
@@ -64,28 +65,44 @@ class PanelLayoutTests {
       38));
     check(hasProblem(layout.withControl(PlacedPart("estop", deep, -50.0, 25.0)), "estop reaches 57 mm"),
       "An E-stop with a long block is too deep for the case");
-    final overlapping = PanelLayout(160.0,
-      100.0,
-      3.0,
-      3.0,
-      48.0,
-      [
-        PlacedPart("a", PartPresets.pushButton16(), 0.0, 0.0),
-        PlacedPart("b", PartPresets.pushButton16(), 23.0, 0.0)
-      ]);
+    final overlapping = PanelLayout({
+      width: 160.0,
+      height: 100.0,
+      thickness: 3.0,
+      wall: 3.0,
+      caseInnerDepth: 48.0
+    }, [
+      PlacedPart("a", PartPresets.pushButton16(), 0.0, 0.0),
+      PlacedPart("b", PartPresets.pushButton16(), 23.0, 0.0)
+    ]);
     check(hasProblem(overlapping, "bodies of a and b overlap"), "Rear bodies that overlap");
-    final thick = PanelLayout(160.0,
-      100.0,
-      4.0,
-      3.0,
-      48.0,
-      [PlacedPart("wheel", PartPresets.vallderMpg(), 0.0, 0.0)]);
+    final thick = PanelLayout({
+      width: 160.0,
+      height: 100.0,
+      thickness: 4.0,
+      wall: 3.0,
+      caseInnerDepth: 48.0
+    }, [PlacedPart("wheel", PartPresets.vallderMpg(), 0.0, 0.0)]);
     check(hasProblem(thick, "wheel allows 3"), "A panel thicker than the Vallder studs allow");
-    check(PanelLayout(160.0,
-      100.0, 6.0, 3.0, 48.0, [PlacedPart("wheel", PartPresets.yumoIsm6045(), 0.0, 0.0)]).problems().length == 0,
+    check(PanelLayout({
+      width: 160.0,
+      height: 100.0,
+      thickness: 6.0,
+      wall: 3.0,
+      caseInnerDepth: 48.0
+    }, [PlacedPart("wheel", PartPresets.yumoIsm6045(), 0.0, 0.0)]).problems().length == 0,
       "The YUMO studs allow 6 mm");
     check(PanelLayout.gapBetween(wheel, layout.control("estop")) > 5.0, "Wheel and E-stop gap");
-    rejects("duplicate ids", () -> PanelLayout(160.0, 100.0, 3.0, 3.0, 48.0, [wheel, wheel]));
+    rejects("duplicate ids", () -> PanelLayout({
+      width: 160.0,
+      height: 100.0,
+      thickness: 3.0,
+      wall: 3.0,
+      caseInnerDepth: 48.0
+    }, [
+      wheel,
+      wheel
+    ]));
     rejects("no part",
       () -> PlacedPart("x", machinekit.testing.MissingValue.like(PartPresets.pushButton16()), 0.0, 0.0));
     rejects("a part that states no panel mount",
@@ -114,15 +131,16 @@ class PanelLayoutTests {
       Built(() -> PanelFacePlate.part(layout))));
     check(report.errors().length == 0, "Interference: " + [for (e in report.errors()) e.message].join(" | "));
     // Two buttons on top of each other are an error the assembly check reports.
-    final stacked = PanelLayout(160.0,
-      100.0,
-      3.0,
-      3.0,
-      48.0,
-      [
-        PlacedPart("a", PartPresets.pushButton16(), 0.0, 0.0),
-        PlacedPart("b", PartPresets.pushButton16(), 10.0, 0.0)
-      ]);
+    final stacked = PanelLayout({
+      width: 160.0,
+      height: 100.0,
+      thickness: 3.0,
+      wall: 3.0,
+      caseInnerDepth: 48.0
+    }, [
+      PlacedPart("a", PartPresets.pushButton16(), 0.0, 0.0),
+      PlacedPart("b", PartPresets.pushButton16(), 10.0, 0.0)
+    ]);
     check(AssemblyIntegrity.check(PanelAssemblyBuilder.build(stacked,
       Built(() -> PanelFacePlate.part(stacked)))).errors().length > 0,
       "Overlapping parts are reported");

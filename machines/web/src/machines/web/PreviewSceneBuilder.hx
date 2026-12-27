@@ -30,6 +30,42 @@ private typedef Vec3 = {
   final z:Float;
 }
 
+private typedef SceneAccum = {
+  final registry:ComponentRegistry;
+  final primitives:Array<JsonValue>;
+  final occurrences:Array<JsonValue>;
+  final parts:Array<JsonValue>;
+  final bounds:BoundsAccum;
+  final importedMeshesBySha:Null<Map<String, FeatureGraphImportedMesh>>;
+}
+
+private typedef OccurrenceTarget = {
+  final pathId:String;
+  final label:String;
+  final componentId:String;
+  final worldPose:BlueprintPose;
+}
+
+private typedef PrimitiveStyle = {
+  final occPath:String;
+  final color:String;
+  final opacity:Float;
+  final primitives:Array<JsonValue>;
+}
+
+private typedef ProgramEmitContext = {
+  final style:PrimitiveStyle;
+  final program:FeatureGraphProgramData;
+  final loopOffsets:Array<Int>;
+}
+
+private typedef CylinderGeom = {
+  final radius:Float;
+  final length:Float;
+  final origin:Vec3;
+  final axis:Vec3;
+}
+
 /**
  * Pure-data 3D preview scene builder for the Wasm-GC web configurator.
  *
@@ -51,12 +87,24 @@ class PreviewSceneBuilder {
     final occurrences:Array<JsonValue> = [];
     final parts:Array<JsonValue> = [];
     final bounds = BoundsAccum();
+    final scene:SceneAccum = {
+      registry: registry,
+      primitives: primitives,
+      occurrences: occurrences,
+      parts: parts,
+      bounds: bounds,
+      importedMeshesBySha: importedMeshesBySha
+    };
 
     for (occ in assembly.resolved) {
       occurrences.push(occurrenceJson(occ.id, occ.label, occ.componentId, occ.pose, null));
       if (occ.blueprint != null) {
-        emitBlueprint(occ.id, occ.label, occ.componentId, occ.pose, occ.blueprint, registry, 0, primitives, occurrences,
-          parts, bounds, importedMeshesBySha);
+        emitBlueprint({
+          pathId: occ.id,
+          label: occ.label,
+          componentId: occ.componentId,
+          worldPose: occ.pose
+        }, occ.blueprint, 0, scene);
       }
     }
 
@@ -80,10 +128,11 @@ class PreviewSceneBuilder {
     ]));
   }
 
-  static function emitBlueprint(pathId:String, label:String, componentId:String, worldPose:BlueprintPose,
-      blueprint:Blueprint, registry:ComponentRegistry, depth:Int, primitives:Array<JsonValue>,
-      occurrences:Array<JsonValue>, parts:Array<JsonValue>, bounds:BoundsAccum,
-      ?importedMeshesBySha:Map<String, FeatureGraphImportedMesh>):Void {
+  static function emitBlueprint(target:OccurrenceTarget, blueprint:Blueprint, depth:Int, scene:SceneAccum):Void {
+    final pathId = target.pathId;
+    final label = target.label;
+    final componentId = target.componentId;
+    final worldPose = target.worldPose;
     final color = colorForComponent(componentId);
     final opacity = opacityForComponent(componentId);
 
@@ -92,40 +141,55 @@ class PreviewSceneBuilder {
         FeatureGraphProgramEncoder.encodeFeatures(features) ?? fallbackProgram(blueprint);
 
       case HxonPart(_, source, params):
-        FeatureGraphProgramEncoder.lowerHxonPart(source, params, importedMeshesBySha) ?? fallbackProgram(blueprint);
+        FeatureGraphProgramEncoder.lowerHxonPart(source, params, scene.importedMeshesBySha)
+          ?? fallbackProgram(blueprint);
 
       case SubAssembly(children):
         if (depth >= MAX_SUBASSEMBLY_DEPTH) return;
         for (child in children) {
           final childPose = worldPose.compose(child.pose);
           final childPath = '$pathId/${child.id}';
-          occurrences.push(occurrenceJson(childPath, child.id, child.componentId, childPose, pathId));
-          if (registry.resolve(child.componentId, child.version) is Ok(desc)) {
+          scene.occurrences.push(occurrenceJson(childPath, child.id, child.componentId, childPose, pathId));
+          if (scene.registry.resolve(child.componentId, child.version) is Ok(desc)) {
             if (desc.build(child.inputs) is Ok(childBp)) {
-              emitBlueprint(childPath, child.id, child.componentId, childPose, childBp, registry, depth + 1,
-                primitives, occurrences, parts, bounds, importedMeshesBySha);
+              emitBlueprint({
+                pathId: childPath,
+                label: child.id,
+                componentId: child.componentId,
+                worldPose: childPose
+              }, childBp, depth + 1, scene);
             }
           }
         }
         return;
     };
 
-    parts.push(partProgramJson(pathId, label, componentId, worldPose, color, opacity, program));
+    scene.parts.push(partProgramJson(pathId, label, componentId, worldPose, color, opacity, program));
 
     final localBounds = FeatureGraphProgram.estimateBounds(program);
     if (localBounds != null) {
-      expandTransformedBounds(bounds, localBounds.minX, localBounds.minY, localBounds.minZ, localBounds.maxX,
-        localBounds.maxY, localBounds.maxZ, worldPose);
+      expandTransformedBounds(scene.bounds,
+        {x: localBounds.minX, y: localBounds.minY, z: localBounds.minZ},
+        {x: localBounds.maxX, y: localBounds.maxY, z: localBounds.maxZ},
+        worldPose);
     }
 
-    final emitted = emitProgramPrimitives(pathId, program, worldPose, color, opacity, primitives);
+    final style:PrimitiveStyle = {
+      occPath: pathId,
+      color: color,
+      opacity: opacity,
+      primitives: scene.primitives
+    };
+    final emitted = emitProgramPrimitives(style, program, worldPose);
     if (emitted == 0 && localBounds != null) {
       final sx = Math.max(1.0, localBounds.maxX - localBounds.minX);
       final sy = Math.max(1.0, localBounds.maxY - localBounds.minY);
       final sz = Math.max(1.0, localBounds.maxZ - localBounds.minZ);
-      emitBox(pathId, "bounds", sx, sy, sz, (localBounds.minX + localBounds.maxX) * 0.5,
-        (localBounds.minY + localBounds.maxY) * 0.5, (localBounds.minZ + localBounds.maxZ) * 0.5, worldPose, color,
-        opacity, primitives);
+      emitBox(style, "bounds", {x: sx, y: sy, z: sz}, {
+        x: (localBounds.minX + localBounds.maxX) * 0.5,
+        y: (localBounds.minY + localBounds.maxY) * 0.5,
+        z: (localBounds.minZ + localBounds.maxZ) * 0.5
+      }, worldPose);
     }
   }
 
@@ -166,8 +230,8 @@ class PreviewSceneBuilder {
     return FeatureGraphProgramEncoder.encodeFallbackBox(sx, sy, sz, cx, cy, cz);
   }
 
-  static function emitProgramPrimitives(occPath:String, program:FeatureGraphProgramData, worldPose:BlueprintPose,
-      color:String, opacity:Float, primitives:Array<JsonValue>):Int {
+  static function emitProgramPrimitives(style:PrimitiveStyle, program:FeatureGraphProgramData,
+      worldPose:BlueprintPose):Int {
     final opCount = program.ops.length;
     if (opCount == 0) return 0;
 
@@ -178,31 +242,38 @@ class PreviewSceneBuilder {
       cursor += count;
     }
 
+    final ctx:ProgramEmitContext = {
+      style: style,
+      program: program,
+      loopOffsets: loopOffsets
+    };
+
     if (program.outputOpIndex >= 0 && program.outputOpIndex < opCount) {
-      return emitProgramOp(occPath, program, loopOffsets, program.outputOpIndex, worldPose, color, opacity, primitives,
-        0);
+      return emitProgramOp(ctx, program.outputOpIndex, worldPose, 0);
     }
 
     var emitted = 0;
     for (i in 0...opCount) {
       if (!program.consumed.exists(i)) {
-        emitted += emitProgramOp(occPath, program, loopOffsets, i, worldPose, color, opacity, primitives, 0);
+        emitted += emitProgramOp(ctx, i, worldPose, 0);
       }
     }
     return emitted;
   }
 
-  static function emitProgramOp(occPath:String, program:FeatureGraphProgramData, loopOffsets:Array<Int>, opIdx:Int,
-      pose:BlueprintPose, color:String, opacity:Float, primitives:Array<JsonValue>, depth:Int):Int {
-    if (depth > MAX_OP_DEPTH || opIdx < 0 || opIdx >= program.ops.length) return 0;
-    final op = program.ops[opIdx];
+  static function emitProgramOp(ctx:ProgramEmitContext, opIdx:Int, pose:BlueprintPose, depth:Int):Int {
+    if (depth > MAX_OP_DEPTH || opIdx < 0 || opIdx >= ctx.program.ops.length) return 0;
+    final op = ctx.program.ops[opIdx];
     final featureId = op.tag != "" ? op.tag : 'op_$opIdx';
 
     return switch op.opcode {
       case FeatureGraphOpCode.BOX:
         if (op.bx > 0.0 && op.by > 0.0 && op.bz > 0.0) {
-          emitBox(occPath, featureId, op.bx, op.by, op.bz, op.ax + op.bx * 0.5, op.ay + op.by * 0.5,
-            op.az + op.bz * 0.5, pose, color, opacity, primitives);
+          emitBox(ctx.style, featureId, {x: op.bx, y: op.by, z: op.bz}, {
+            x: op.ax + op.bx * 0.5,
+            y: op.ay + op.by * 0.5,
+            z: op.az + op.bz * 0.5
+          }, pose);
           1;
         } else {
           0;
@@ -214,8 +285,12 @@ class PreviewSceneBuilder {
         if (radius > 0.0 && len > 1e-6) {
           final axis = norm3(op.bx, op.by, op.bz);
           final start = Math.min(op.p0, op.p1);
-          emitCylinder(occPath, featureId, radius, len, op.ax + axis.x * start, op.ay + axis.y * start,
-            op.az + axis.z * start, axis.x, axis.y, axis.z, pose, color, opacity, primitives);
+          emitCylinder(ctx.style, featureId, {
+            radius: radius,
+            length: len,
+            origin: {x: op.ax + axis.x * start, y: op.ay + axis.y * start, z: op.az + axis.z * start},
+            axis: axis
+          }, pose);
           1;
         } else {
           0;
@@ -224,7 +299,7 @@ class PreviewSceneBuilder {
       case FeatureGraphOpCode.SPHERE:
         if (op.p0 > 0.0) {
           final d = op.p0 * 2.0;
-          emitBox(occPath, featureId, d, d, d, op.ax, op.ay, op.az, pose, color, opacity, primitives);
+          emitBox(ctx.style, featureId, {x: d, y: d, z: d}, {x: op.ax, y: op.ay, z: op.az}, pose);
           1;
         } else {
           0;
@@ -233,8 +308,8 @@ class PreviewSceneBuilder {
       case FeatureGraphOpCode.IMPORT_MESH:
         final meshIdx = Math.round(op.p0);
         final scale = op.p1;
-        if (meshIdx >= 0 && meshIdx < program.importedMeshes.length && Math.isFinite(scale) && scale > 1e-12) {
-          final mesh = program.importedMeshes[meshIdx];
+        if (meshIdx >= 0 && meshIdx < ctx.program.importedMeshes.length && Math.isFinite(scale) && scale > 1e-12) {
+          final mesh = ctx.program.importedMeshes[meshIdx];
           final vertCount = Math.floor(mesh.xyz.length / 3);
           if (vertCount >= 4) {
             var minX = mesh.xyz[0] * scale;
@@ -256,12 +331,16 @@ class PreviewSceneBuilder {
             }
             final hasFrame = (op.bx * op.bx + op.by * op.by + op.bz * op.bz > 1e-24)
               || (op.cx * op.cx + op.cy * op.cy + op.cz * op.cz > 1e-24);
-            final localXf = hasFrame
-              ? framePose(op.ax, op.ay, op.az, op.bx, op.by, op.bz, op.cx, op.cy, op.cz)
-              : BlueprintPose.translate(op.ax, op.ay, op.az);
-            emitBox(occPath, featureId, Math.max(1e-3, maxX - minX), Math.max(1e-3, maxY - minY),
-              Math.max(1e-3, maxZ - minZ), (minX + maxX) * 0.5, (minY + maxY) * 0.5, (minZ + maxZ) * 0.5,
-              pose.compose(localXf), color, opacity, primitives);
+            final localXf = hasFrame ? opFramePose(op) : BlueprintPose.translate(op.ax, op.ay, op.az);
+            emitBox(ctx.style, featureId, {
+              x: Math.max(1e-3, maxX - minX),
+              y: Math.max(1e-3, maxY - minY),
+              z: Math.max(1e-3, maxZ - minZ)
+            }, {
+              x: (minX + maxX) * 0.5,
+              y: (minY + maxY) * 0.5,
+              z: (minZ + maxZ) * 0.5
+            }, pose.compose(localXf));
             1;
           } else {
             0;
@@ -271,16 +350,14 @@ class PreviewSceneBuilder {
         }
 
       case FeatureGraphOpCode.FUSE:
-        final left = emitProgramOp(occPath, program, loopOffsets, op.target, pose, color, opacity, primitives,
-          depth + 1);
-        final right = emitProgramOp(occPath, program, loopOffsets, op.tool, pose, color, opacity, primitives,
-          depth + 1);
+        final left = emitProgramOp(ctx, op.target, pose, depth + 1);
+        final right = emitProgramOp(ctx, op.tool, pose, depth + 1);
         left + right;
 
       case FeatureGraphOpCode.CUT, FeatureGraphOpCode.HOLE, FeatureGraphOpCode.COMMON,
         FeatureGraphOpCode.FILLET, FeatureGraphOpCode.CHAMFER, FeatureGraphOpCode.SHELL, FeatureGraphOpCode.DRAFT,
         FeatureGraphOpCode.SPLIT:
-        emitProgramOp(occPath, program, loopOffsets, op.target, pose, color, opacity, primitives, depth + 1);
+        emitProgramOp(ctx, op.target, pose, depth + 1);
 
       case FeatureGraphOpCode.MIRROR:
         final n = norm3(op.bx, op.by, op.bz);
@@ -291,41 +368,37 @@ class PreviewSceneBuilder {
           -2.0 * n.x * n.z, -2.0 * n.y * n.z, 1.0 - 2.0 * n.z * n.z);
         var count = 0;
         if ((op.flags & FeatureGraphOpCode.FLAG_MIRROR_KEEP_ORIGINAL) != 0) {
-          count += emitProgramOp(occPath, program, loopOffsets, op.target, pose, color, opacity, primitives,
-            depth + 1);
+          count += emitProgramOp(ctx, op.target, pose, depth + 1);
         }
-        count += emitProgramOp(occPath, program, loopOffsets, op.target, pose.compose(mirrorXf), color, opacity,
-          primitives, depth + 1);
+        count += emitProgramOp(ctx, op.target, pose.compose(mirrorXf), depth + 1);
         count;
 
       case FeatureGraphOpCode.TRANSLATE:
         final nextPose = pose.compose(BlueprintPose.translate(op.ax, op.ay, op.az));
-        emitProgramOp(occPath, program, loopOffsets, op.target, nextPose, color, opacity, primitives, depth + 1);
+        emitProgramOp(ctx, op.target, nextPose, depth + 1);
 
       case FeatureGraphOpCode.TRANSFORM:
-        final localXf = framePose(op.ax, op.ay, op.az, op.bx, op.by, op.bz, op.cx, op.cy, op.cz);
-        emitProgramOp(occPath, program, loopOffsets, op.target, pose.compose(localXf), color, opacity, primitives,
-          depth + 1);
+        final localXf = opFramePose(op);
+        emitProgramOp(ctx, op.target, pose.compose(localXf), depth + 1);
 
       case FeatureGraphOpCode.EXTRUDE:
-        emitExtrudeOp(occPath, featureId, program, loopOffsets, op, pose, color, opacity, primitives);
+        emitExtrudeOp(ctx, featureId, op, pose);
 
       case FeatureGraphOpCode.REVOLVE:
-        emitRevolveOp(occPath, featureId, program, loopOffsets, op, pose, color, opacity, primitives);
+        emitRevolveOp(ctx, featureId, op, pose);
 
       case FeatureGraphOpCode.LOFT:
-        emitLoftOp(occPath, featureId, program, loopOffsets, op, pose, color, opacity, primitives);
+        emitLoftOp(ctx, featureId, op, pose);
 
       case FeatureGraphOpCode.SWEEP:
-        emitSweepOp(occPath, featureId, program, loopOffsets, op, pose, color, opacity, primitives);
+        emitSweepOp(ctx, featureId, op, pose);
 
       case FeatureGraphOpCode.RIB:
         var ribCount = 0;
         if (op.target >= 0) {
-          ribCount += emitProgramOp(occPath, program, loopOffsets, op.target, pose, color, opacity, primitives,
-            depth + 1);
+          ribCount += emitProgramOp(ctx, op.target, pose, depth + 1);
         }
-        ribCount += emitRibOp(occPath, featureId, program, loopOffsets, op, pose, color, opacity, primitives);
+        ribCount += emitRibOp(ctx, featureId, op, pose);
         ribCount;
 
       case FeatureGraphOpCode.LINEAR_PATTERN:
@@ -339,8 +412,7 @@ class PreviewSceneBuilder {
             final dx = op.cx + op.ax * i + op.bx * j;
             final dy = op.cy + op.ay * i + op.by * j;
             final dz = op.cz + op.az * i + op.bz * j;
-            count += emitProgramOp(occPath, program, loopOffsets, op.target,
-              pose.compose(BlueprintPose.translate(dx, dy, dz)), color, opacity, primitives, depth + 1);
+            count += emitProgramOp(ctx, op.target, pose.compose(BlueprintPose.translate(dx, dy, dz)), depth + 1);
           }
         }
         count;
@@ -365,8 +437,7 @@ class PreviewSceneBuilder {
             ? BlueprintPose(rot.ox + orb.x, rot.oy + orb.y, rot.oz + orb.z, rot.xx, rot.xy, rot.xz, rot.yx,
             rot.yy, rot.yz, rot.zx, rot.zy, rot.zz)
             : BlueprintPose.translate(orb.x, orb.y, orb.z);
-          count += emitProgramOp(occPath, program, loopOffsets, op.target, pose.compose(instXf), color, opacity,
-            primitives, depth + 1);
+          count += emitProgramOp(ctx, op.target, pose.compose(instXf), depth + 1);
         }
         count;
 
@@ -375,15 +446,15 @@ class PreviewSceneBuilder {
     };
   }
 
-  static function emitExtrudeOp(occPath:String, featureId:String, program:FeatureGraphProgramData,
-      loopOffsets:Array<Int>, op:FeatureGraphOpData, pose:BlueprintPose, color:String, opacity:Float,
-      primitives:Array<JsonValue>):Int {
+  static function emitExtrudeOp(ctx:ProgramEmitContext, featureId:String, op:FeatureGraphOpData,
+      pose:BlueprintPose):Int {
+    final program = ctx.program;
     if (op.profileLoopCount <= 0 || op.profileLoopOffset < 0
       || op.profileLoopOffset >= program.profileLoopCounts.length) {
       return 0;
     }
     final vertCount = program.profileLoopCounts[op.profileLoopOffset];
-    final baseVert = loopOffsets[op.profileLoopOffset];
+    final baseVert = ctx.loopOffsets[op.profileLoopOffset];
     if (vertCount < 3 || (baseVert + vertCount) * 2 > program.profileXy.length) return 0;
 
     var minU = program.profileXy[baseVert * 2];
@@ -403,21 +474,24 @@ class PreviewSceneBuilder {
     final sz = Math.abs(op.p0);
     if (sx <= 1e-6 || sy <= 1e-6 || sz <= 1e-6) return 0;
 
-    final localXf = framePose(op.ax, op.ay, op.az, op.bx, op.by, op.bz, op.cx, op.cy, op.cz);
-    emitBox(occPath, featureId, sx, sy, sz, (minU + maxU) * 0.5, (minW + maxW) * 0.5, op.p0 * 0.5,
-      pose.compose(localXf), color, opacity, primitives);
+    final localXf = opFramePose(op);
+    emitBox(ctx.style, featureId, {x: sx, y: sy, z: sz}, {
+      x: (minU + maxU) * 0.5,
+      y: (minW + maxW) * 0.5,
+      z: op.p0 * 0.5
+    }, pose.compose(localXf));
     return 1;
   }
 
-  static function emitRevolveOp(occPath:String, featureId:String, program:FeatureGraphProgramData,
-      loopOffsets:Array<Int>, op:FeatureGraphOpData, pose:BlueprintPose, color:String, opacity:Float,
-      primitives:Array<JsonValue>):Int {
+  static function emitRevolveOp(ctx:ProgramEmitContext, featureId:String, op:FeatureGraphOpData,
+      pose:BlueprintPose):Int {
+    final program = ctx.program;
     if (op.profileLoopCount <= 0 || op.profileLoopOffset < 0
       || op.profileLoopOffset >= program.profileLoopCounts.length) {
       return 0;
     }
     final vertCount = program.profileLoopCounts[op.profileLoopOffset];
-    final baseVert = loopOffsets[op.profileLoopOffset];
+    final baseVert = ctx.loopOffsets[op.profileLoopOffset];
     if (vertCount < 3 || (baseVert + vertCount) * 2 > program.profileXy.length) return 0;
 
     var maxR = 0.0;
@@ -434,14 +508,18 @@ class PreviewSceneBuilder {
     if (maxR <= 1e-6 || len <= 1e-6) return 0;
 
     final axis = norm3(op.bx, op.by, op.bz);
-    emitCylinder(occPath, featureId, maxR, len, op.ax + axis.x * minZ, op.ay + axis.y * minZ, op.az + axis.z * minZ,
-      axis.x, axis.y, axis.z, pose, color, opacity, primitives);
+    emitCylinder(ctx.style, featureId, {
+      radius: maxR,
+      length: len,
+      origin: {x: op.ax + axis.x * minZ, y: op.ay + axis.y * minZ, z: op.az + axis.z * minZ},
+      axis: axis
+    }, pose);
     return 1;
   }
 
-  static function emitLoftOp(occPath:String, featureId:String, program:FeatureGraphProgramData,
-      loopOffsets:Array<Int>, op:FeatureGraphOpData, pose:BlueprintPose, color:String, opacity:Float,
-      primitives:Array<JsonValue>):Int {
+  static function emitLoftOp(ctx:ProgramEmitContext, featureId:String, op:FeatureGraphOpData,
+      pose:BlueprintPose):Int {
+    final program = ctx.program;
     if (op.profileLoopCount < 2 || op.profileLoopOffset < 0
       || op.profileLoopOffset + op.profileLoopCount > program.profileLoopCounts.length
       || op.profileLoopOffset + op.profileLoopCount > program.profileLoopZ.length) {
@@ -458,7 +536,7 @@ class PreviewSceneBuilder {
     for (l in 0...op.profileLoopCount) {
       final loopIdx = op.profileLoopOffset + l;
       final vertCount = program.profileLoopCounts[loopIdx];
-      final baseVert = loopOffsets[loopIdx];
+      final baseVert = ctx.loopOffsets[loopIdx];
       final z = program.profileLoopZ[loopIdx];
       if (vertCount < 3 || (baseVert + vertCount) * 2 > program.profileXy.length || !Math.isFinite(z)) continue;
       for (v in 0...vertCount) {
@@ -488,21 +566,24 @@ class PreviewSceneBuilder {
     final sz = maxZ - minZ;
     if (sx <= 1e-6 || sy <= 1e-6 || sz <= 1e-6) return 0;
 
-    final localXf = framePose(op.ax, op.ay, op.az, op.bx, op.by, op.bz, op.cx, op.cy, op.cz);
-    emitBox(occPath, featureId, sx, sy, sz, (minU + maxU) * 0.5, (minW + maxW) * 0.5, (minZ + maxZ) * 0.5,
-      pose.compose(localXf), color, opacity, primitives);
+    final localXf = opFramePose(op);
+    emitBox(ctx.style, featureId, {x: sx, y: sy, z: sz}, {
+      x: (minU + maxU) * 0.5,
+      y: (minW + maxW) * 0.5,
+      z: (minZ + maxZ) * 0.5
+    }, pose.compose(localXf));
     return 1;
   }
 
-  static function emitSweepOp(occPath:String, featureId:String, program:FeatureGraphProgramData,
-      loopOffsets:Array<Int>, op:FeatureGraphOpData, pose:BlueprintPose, color:String, opacity:Float,
-      primitives:Array<JsonValue>):Int {
+  static function emitSweepOp(ctx:ProgramEmitContext, featureId:String, op:FeatureGraphOpData,
+      pose:BlueprintPose):Int {
+    final program = ctx.program;
     if (op.profileLoopCount <= 0 || op.profileLoopOffset < 0
       || op.profileLoopOffset >= program.profileLoopCounts.length) {
       return 0;
     }
     final vertCount = program.profileLoopCounts[op.profileLoopOffset];
-    final baseVert = loopOffsets[op.profileLoopOffset];
+    final baseVert = ctx.loopOffsets[op.profileLoopOffset];
     final pathOff = Math.round(op.p0);
     final pathCnt = Math.round(op.p1);
     final closed = (op.flags & FeatureGraphOpCode.FLAG_SWEEP_CLOSED) != 0;
@@ -536,8 +617,12 @@ class PreviewSceneBuilder {
       final dz = program.pathXyz[i1 + 2] - z0;
       final len = Math.sqrt(dx * dx + dy * dy + dz * dz);
       if (len > 1e-6) {
-        emitCylinder(occPath, '$featureId#$emitted', maxR, len, x0, y0, z0, dx / len, dy / len, dz / len, pose, color,
-          opacity, primitives);
+        emitCylinder(ctx.style, '$featureId#$emitted', {
+          radius: maxR,
+          length: len,
+          origin: {x: x0, y: y0, z: z0},
+          axis: {x: dx / len, y: dy / len, z: dz / len}
+        }, pose);
         emitted++;
       }
       k = kEnd;
@@ -545,15 +630,15 @@ class PreviewSceneBuilder {
     return emitted;
   }
 
-  static function emitRibOp(occPath:String, featureId:String, program:FeatureGraphProgramData,
-      loopOffsets:Array<Int>, op:FeatureGraphOpData, pose:BlueprintPose, color:String, opacity:Float,
-      primitives:Array<JsonValue>):Int {
+  static function emitRibOp(ctx:ProgramEmitContext, featureId:String, op:FeatureGraphOpData,
+      pose:BlueprintPose):Int {
+    final program = ctx.program;
     if (op.profileLoopCount <= 0 || op.profileLoopOffset < 0
       || op.profileLoopOffset >= program.profileLoopCounts.length) {
       return 0;
     }
     final vertCount = program.profileLoopCounts[op.profileLoopOffset];
-    final baseVert = loopOffsets[op.profileLoopOffset];
+    final baseVert = ctx.loopOffsets[op.profileLoopOffset];
     final openWeb = (op.flags & FeatureGraphOpCode.RIB_FLAG_OPEN_WEB) != 0;
     final sidePos = (op.flags & FeatureGraphOpCode.RIB_FLAG_SIDE_POSITIVE) != 0;
     final sideNeg = (op.flags & FeatureGraphOpCode.RIB_FLAG_SIDE_NEGATIVE) != 0;
@@ -602,10 +687,13 @@ class PreviewSceneBuilder {
     final sz = Math.abs(height);
     if (sx <= 1e-6 || sy <= 1e-6 || sz <= 1e-6) return 0;
 
-    final localXf = framePose(op.ax, op.ay, op.az, op.bx, op.by, op.bz, op.cx, op.cy, op.cz);
+    final localXf = opFramePose(op);
     final zMid = openWeb ? (height * 0.5) : (zStart + op.p0 * 0.5);
-    emitBox(occPath, featureId, sx, sy, sz, (minU + maxU) * 0.5, (minW + maxW) * 0.5, zMid,
-      pose.compose(localXf), color, opacity, primitives);
+    emitBox(ctx.style, featureId, {x: sx, y: sy, z: sz}, {
+      x: (minU + maxU) * 0.5,
+      y: (minW + maxW) * 0.5,
+      z: zMid
+    }, pose.compose(localXf));
     return 1;
   }
 
@@ -623,15 +711,15 @@ class PreviewSceneBuilder {
     return Object(JsonObject.of(fields));
   }
 
-  static function emitBox(occPath:String, featureId:String, sx:Float, sy:Float, sz:Float, localCx:Float, localCy:Float,
-      localCz:Float, worldPose:BlueprintPose, color:String, opacity:Float, primitives:Array<JsonValue>):Void {
-    final center = worldPose.transformPoint(localCx, localCy, localCz);
-    primitives.push(Object(JsonObject.of([
+  static function emitBox(style:PrimitiveStyle, featureId:String, size:Vec3, localCenter:Vec3,
+      worldPose:BlueprintPose):Void {
+    final center = worldPose.transformPoint(localCenter.x, localCenter.y, localCenter.z);
+    style.primitives.push(Object(JsonObject.of([
       JsonField("kind", Text("box")),
-      JsonField("occurrenceId", Text(occPath)),
+      JsonField("occurrenceId", Text(style.occPath)),
       JsonField("featureId", Text(featureId)),
       JsonField("center", List([num(center.x), num(center.y), num(center.z)])),
-      JsonField("size", List([num(sx), num(sy), num(sz)])),
+      JsonField("size", List([num(size.x), num(size.y), num(size.z)])),
       JsonField("basis", List([
         num(worldPose.xx),
         num(worldPose.xy),
@@ -643,30 +731,29 @@ class PreviewSceneBuilder {
         num(worldPose.zy),
         num(worldPose.zz)
       ])),
-      JsonField("color", Text(color)),
-      JsonField("opacity", num(opacity))
+      JsonField("color", Text(style.color)),
+      JsonField("opacity", num(style.opacity))
     ])));
   }
 
-  static function emitCylinder(occPath:String, featureId:String, radius:Float, length:Float, localOx:Float,
-      localOy:Float, localOz:Float, localAx:Float, localAy:Float, localAz:Float, worldPose:BlueprintPose, color:String,
-      opacity:Float, primitives:Array<JsonValue>):Void {
-    final p0 = worldPose.transformPoint(localOx, localOy, localOz);
-    final p1 = worldPose.transformPoint(localOx + localAx * length, localOy + localAy * length,
-      localOz + localAz * length);
-    final dir = worldPose.transformVector(localAx, localAy, localAz);
+  static function emitCylinder(style:PrimitiveStyle, featureId:String, cyl:CylinderGeom,
+      worldPose:BlueprintPose):Void {
+    final p0 = worldPose.transformPoint(cyl.origin.x, cyl.origin.y, cyl.origin.z);
+    final p1 = worldPose.transformPoint(cyl.origin.x + cyl.axis.x * cyl.length,
+      cyl.origin.y + cyl.axis.y * cyl.length, cyl.origin.z + cyl.axis.z * cyl.length);
+    final dir = worldPose.transformVector(cyl.axis.x, cyl.axis.y, cyl.axis.z);
 
-    primitives.push(Object(JsonObject.of([
+    style.primitives.push(Object(JsonObject.of([
       JsonField("kind", Text("cylinder")),
-      JsonField("occurrenceId", Text(occPath)),
+      JsonField("occurrenceId", Text(style.occPath)),
       JsonField("featureId", Text(featureId)),
       JsonField("start", List([num(p0.x), num(p0.y), num(p0.z)])),
       JsonField("end", List([num(p1.x), num(p1.y), num(p1.z)])),
       JsonField("axis", List([num(dir.x), num(dir.y), num(dir.z)])),
-      JsonField("radius", num(radius)),
-      JsonField("length", num(length)),
-      JsonField("color", Text(color)),
-      JsonField("opacity", num(opacity))
+      JsonField("radius", num(cyl.radius)),
+      JsonField("length", num(cyl.length)),
+      JsonField("color", Text(style.color)),
+      JsonField("opacity", num(style.opacity))
     ])));
   }
 
@@ -698,15 +785,14 @@ class PreviewSceneBuilder {
     ]));
   }
 
-  static function framePose(ox:Float, oy:Float, oz:Float, xAxisX:Float, xAxisY:Float, xAxisZ:Float, zAxisX:Float,
-      zAxisY:Float, zAxisZ:Float):BlueprintPose {
-    final dz = norm3(zAxisX, zAxisY, zAxisZ);
-    final rawX:Vec3 = (xAxisX * xAxisX + xAxisY * xAxisY + xAxisZ * xAxisZ > 1e-24)
-      ? norm3(xAxisX, xAxisY, xAxisZ)
+  static function opFramePose(op:FeatureGraphOpData):BlueprintPose {
+    final dz = norm3(op.cx, op.cy, op.cz);
+    final rawX:Vec3 = (op.bx * op.bx + op.by * op.by + op.bz * op.bz > 1e-24)
+      ? norm3(op.bx, op.by, op.bz)
       : canonicalPerp(dz);
     final dy = norm3(dz.y * rawX.z - dz.z * rawX.y, dz.z * rawX.x - dz.x * rawX.z, dz.x * rawX.y - dz.y * rawX.x);
     final dx = norm3(dy.y * dz.z - dy.z * dz.y, dy.z * dz.x - dy.x * dz.z, dy.x * dz.y - dy.y * dz.x);
-    return BlueprintPose(ox, oy, oz, dx.x, dx.y, dx.z, dy.x, dy.y, dy.z, dz.x, dz.y, dz.z);
+    return BlueprintPose(op.ax, op.ay, op.az, dx.x, dx.y, dx.z, dy.x, dy.y, dy.z, dz.x, dz.y, dz.z);
   }
 
   static function resolvePatternRadial(unitAxis:Vec3, rx:Float, ry:Float, rz:Float):Vec3 {
@@ -732,11 +818,10 @@ class PreviewSceneBuilder {
       : {x: 0.0, y: 0.0, z: 1.0};
   }
 
-  static function expandTransformedBounds(b:BoundsAccum, minX:Float, minY:Float, minZ:Float, maxX:Float, maxY:Float,
-      maxZ:Float, worldPose:BlueprintPose):Void {
-    final xs = [minX, maxX];
-    final ys = [minY, maxY];
-    final zs = [minZ, maxZ];
+  static function expandTransformedBounds(b:BoundsAccum, min:Vec3, max:Vec3, worldPose:BlueprintPose):Void {
+    final xs = [min.x, max.x];
+    final ys = [min.y, max.y];
+    final zs = [min.z, max.z];
     for (x in xs) {
       for (y in ys) {
         for (z in zs) {

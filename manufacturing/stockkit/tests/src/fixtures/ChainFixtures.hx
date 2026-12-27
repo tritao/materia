@@ -154,12 +154,14 @@ class ChainFixtures {
       final removed = stock.volume() - result.volume();
       CoreComparison.againstOracle(result,
         cutMoves,
-        origin.x,
-        origin.y,
-        origin.z - thickness,
-        origin.x + width,
-        origin.y + height,
-        origin.z,
+        {
+          minX: origin.x,
+          minY: origin.y,
+          minZ: origin.z - thickness,
+          maxX: origin.x + width,
+          maxY: origin.y + height,
+          maxZ: origin.z
+        },
         label);
       result.close();
       stock.close();

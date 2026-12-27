@@ -1,5 +1,10 @@
 package toolpathkit.tool;
 
+typedef ToolOptions = {
+  ?nominalDiameter:Float,
+  ?flutes:Int
+}
+
 /** Declared cutter dimensions in metres, with an optional exact shape. */
 class Tool {
   /** Flute length assumed for a tool with neither a shape nor a length. */
@@ -22,8 +27,9 @@ class Tool {
       ?cutter:CutterProfile,
       ?fluteLength:Float,
       ?stickOut:Float,
-      ?nominalDiameter:Float,
-      flutes:Int = 0) {
+      ?options:ToolOptions) {
+    final nominalDiameter = options?.nominalDiameter;
+    final flutes = options?.flutes ?? 0;
     if (number < 0 || !Math.isFinite(length) || !Math.isFinite(diameter) || diameter < 0.0
       || flutes < 0) {
       throw "CNC tool needs a non-negative number, finite dimensions and a flute count";
@@ -54,8 +60,7 @@ class Tool {
     cutter,
     null,
     null,
-    null,
-    flutes);
+    {flutes: flutes});
 
   /**
     The shape to simulate. Without an explicit shape this is a flat end mill
@@ -77,6 +82,5 @@ class Tool {
     cutter,
     fluteLength,
     stickOut,
-    nominalDiameter,
-    flutes);
+    {nominalDiameter: nominalDiameter, flutes: flutes});
 }

@@ -100,7 +100,7 @@ class MissionBending {
     final snapshot = host.robot.robot.snapshot();
     final safe = snapshot.faultCode == 0 && snapshot.safety == RobotKitRuntimeConstants.RK_SAFETY_READY;
     final device = PressBrakeDevice(host.signals.read, write);
-    device.request(PressBrakeRobotRequest(false, false, false, programStep, false, false, false, safe));
+    device.request(PressBrakeRobotRequest({programStep: programStep, safetyReady: safe}));
   }
 
   /** Handling channel allowed to release its tool right now during a bend or regrip, or null. */

@@ -32,6 +32,14 @@ import std.units.Length;
 import std.units.Speed;
 import std.units.Time;
 
+private typedef AssemblySimHandles = {
+  nodesByBodyId:Map<String, NodeId>,
+  bodiesById:Map<String, Body>,
+  jointsById:Map<String, Joint>,
+  specsByJointId:Map<String, AssemblyJointSpec>,
+  shapes:Array<Shape>
+}
+
 /**
  * Live SimKit / MuJoCo simulation bridge built directly from an `EvaluatedAssembly` or `AssemblySimModel`.
  *
@@ -40,15 +48,24 @@ import std.units.Time;
  * live body poses and joint states.
  */
 class AssemblySimBridge implements std.Disposable {
+  final nodesByBodyId:Map<String, NodeId>;
+  final bodiesById:Map<String, Body>;
+  final jointsById:Map<String, Joint>;
+  final specsByJointId:Map<String, AssemblyJointSpec>;
+  final shapes:Array<Shape>;
 
   var totalSteps:Int = 0;
   var simTimeSec:Float = 0.0;
   var disposed:Bool = false;
 
   private function new(public final model:AssemblySimModel, public final backend:AssemblyBackend, final scene:Scene,
-      final world:SimWorld,
-      final nodesByBodyId:Map<String, NodeId>, final bodiesById:Map<String, Body>, final jointsById:Map<String, Joint>,
-      final specsByJointId:Map<String, AssemblyJointSpec>, final shapes:Array<Shape>, final worldTimestepSec:Float) {}
+      final world:SimWorld, handles:AssemblySimHandles, final worldTimestepSec:Float) {
+    nodesByBodyId = handles.nodesByBodyId;
+    bodiesById = handles.bodiesById;
+    jointsById = handles.jointsById;
+    specsByJointId = handles.specsByJointId;
+    shapes = handles.shapes;
+  }
 
   /** Compiles an `EvaluatedAssembly` and instantiates a live headless SimKit / MuJoCo simulation. */
   public static function fromEvaluated(assembly:EvaluatedAssembly, ?registry:ComponentRegistry,
@@ -170,8 +187,13 @@ class AssemblySimBridge implements std.Disposable {
 
       final timestepSec = (effectiveWorldOpts.timestep != null && Math.isFinite(effectiveWorldOpts.timestep)
         && effectiveWorldOpts.timestep > 0.0) ? effectiveWorldOpts.timestep : 0.005;
-      return Ok(AssemblySimBridge(model, chosenBackend, liveScene, liveWorld, nodesByBodyId, bodiesById, jointsById,
-        specsByJointId, shapes, timestepSec));
+      return Ok(AssemblySimBridge(model, chosenBackend, liveScene, liveWorld, {
+        nodesByBodyId: nodesByBodyId,
+        bodiesById: bodiesById,
+        jointsById: jointsById,
+        specsByJointId: specsByJointId,
+        shapes: shapes
+      }, timestepSec));
     } catch (error:Exception) {
       if (world != null && !world.isDisposed()) world.dispose();
       if (scene != null && !scene.isDisposed()) scene.dispose();

@@ -192,7 +192,7 @@ class ShapeKeySmoke {
     final part = Part.cylinderSpan(3, -length, 0);
     final attached = Threads.attach(part.shape,
       "cyl.side",
-      ThreadSpec("M6", 6, pitch, 1, RightHand, false),
+      ThreadSpec("M6", 6, pitch, {starts: 1, hand: RightHand, internal: false}),
       AxisMaximum,
       18,
       22);

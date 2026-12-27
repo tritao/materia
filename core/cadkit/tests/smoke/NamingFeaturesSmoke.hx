@@ -115,7 +115,7 @@ class NamingFeaturesSmoke {
     }
     if (model == "revolve") {
       final plane = Plane(Vector(15, 0, 0), Vector.X(), Vector(0, -1, 0));
-      return d.add(RevolveFeature(d.add(SketchFeature("rectangle", 10, 20, plane)), 0, 0, 0, 0, 0, 1, Math.PI));
+      return d.add(RevolveFeature(d.add(SketchFeature("rectangle", 10, 20, plane)), Vector(), Vector.Z(), Math.PI));
     }
     if (model == "loft") {
       final wire = d.add(WireFeature(d.add(SketchFeature("rectangle", 10, 10))));
@@ -128,28 +128,26 @@ class NamingFeaturesSmoke {
     if (model == "shell") return d.add(ShellFeature(d.add(BlockFeature.corner(10, 10, 10)), -1, top));
     if (model == "pocket") {
       final box = d.add(BlockFeature.corner(20, 30, 10));
-      final profile = d.add(cadkit.parametric.features.ConstrainedSketchFeature(rectangle(8,
-        6), box, top, Vector.X()));
+      final profile = d.add(cadkit.parametric.features.ConstrainedSketchFeature(rectangle(8, 6), {
+        support: box,
+        selection: top,
+        xDirection: Vector.X()
+      }));
       return d.add(PocketFeature.blind(box, profile, 3));
     }
     if (model == "hole" || model == "counterbore" || model == "countersink" || model == "counterbore pattern") {
       final target = d.add(BlockFeature.corner(30, 30, 10));
+      final place = {selection: top, xDirection: Vector.X(), x: 0.0, y: 0.0};
       var tool:Feature = if (model == "hole") d.add(HoleFeature.plain(target,
-        top, Vector.X(), "blind", 0, 0, 4, 3)) else if (model == "countersink") d.add(HoleFeature.countersink(target,
-        top,
-        Vector.X(),
+        place, "blind", 4, 3)) else if (model == "countersink") d.add(HoleFeature.countersink(target,
+        place,
         "through-all",
-        0,
-        0,
         4,
         1,
         8,
         Math.PI / 2)) else d.add(HoleFeature.counterbore(target,
-        top,
-        Vector.X(),
+        place,
         "through-all",
-        0,
-        0,
         4,
         1,
         8,
@@ -177,9 +175,7 @@ class NamingFeaturesSmoke {
         4,
         20,
         2 * Math.PI,
-        Vector(),
-        Vector.Z(),
-        Vector.X()));
+        {origin: Vector(), direction: Vector.Z(), radialDirection: Vector.X()}));
     }
     if (model == "grid") {
       return d.add(BooleanFeature(plate,

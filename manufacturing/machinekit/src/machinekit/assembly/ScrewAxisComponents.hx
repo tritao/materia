@@ -9,26 +9,45 @@ import machinekit.motion.MotorMount;
 import machinekit.motion.NemaStepper;
 import machinekit.motion.ScrewSupportUnit;
 
+/** Selected parts for an RBK12/SFU16 linear axis (`ScrewAxisComponents`). */
+typedef ScrewAxisPartSelection = {
+  mount:MotorMount,
+  motor:NemaStepper,
+  screw:LeadScrew,
+  nut:LeadScrewNut,
+  support:ScrewSupportUnit,
+  rail:LinearRail,
+  block:LinearRailBlock,
+  ?motorWasher:Bool
+}
+
 /** Selected engineering parts, independent of supplier offers.
  * This template supports the drawing-checked RBK12/SFU16 end stack; it does not
  * treat all products called BF12 or NEMA23 as interchangeable.
  */
 class ScrewAxisComponents {
+  public final mount:MotorMount;
+  public final motor:NemaStepper;
+  public final screw:LeadScrew;
+  public final nut:LeadScrewNut;
+  public final support:ScrewSupportUnit;
+  public final rail:LinearRail;
+  public final block:LinearRailBlock;
   /** The carriage's tapped mounting depth from its table, NaN when the table gives none. */
   public final blockThreadDepth:Float;
   /** Optional ISO7089 M4 washers; the selected motor must clear their 9 mm outside diameter. */
   public final motorWasher:Bool;
-  public function new(public final mount:MotorMount,
-      public final motor:NemaStepper,
-      public final screw:LeadScrew,
-      public final nut:LeadScrewNut,
-      public final support:ScrewSupportUnit,
-      public final rail:LinearRail,
-      public final block:LinearRailBlock,
-      motorWasher:Bool = true) {
+  public function new(parts:ScrewAxisPartSelection) {
+    this.mount = parts.mount;
+    this.motor = parts.motor;
+    this.screw = parts.screw;
+    this.nut = parts.nut;
+    this.support = parts.support;
+    this.rail = parts.rail;
+    this.block = parts.block;
     final depth = block.mountThreadDepth();
     this.blockThreadDepth = depth ?? Math.NaN;
-    this.motorWasher = motorWasher;
+    this.motorWasher = parts.motorWasher ?? true;
   }
   static function same(a:Float, b:Float, label:String):Void {
     if (!Math.isFinite(a) || Math.abs(a - b) > 1e-6) throw "Incompatible axis " + label;

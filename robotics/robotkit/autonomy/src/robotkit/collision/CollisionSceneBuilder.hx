@@ -82,10 +82,12 @@ class CollisionSceneBuilder {
           before.body,
           before.offset,
           before.geometry,
-          before.inflation,
-          before.source,
-          before.member,
-          before.tool);
+          {
+            inflation: before.inflation,
+            source: before.source,
+            member: before.member,
+            tool: before.tool
+          });
       }
     }
     // The other coordinates are held by this snapshot. In particular a
@@ -117,10 +119,12 @@ class CollisionSceneBuilder {
       object.body,
       object.offset,
       object.geometry,
-      object.inflation,
-      object.source,
-      object.member,
-      toolClass(object));
+      {
+        inflation: object.inflation,
+        source: object.source,
+        member: object.member,
+        tool: toolClass(object)
+      });
     memberBodies.set(description.objects[index].member, description.objects[index].body);
   }
 
@@ -193,7 +197,12 @@ class CollisionSceneBuilder {
     }
     memberBodies.set(physical, body);
     objects.set(id,
-      description.addObject(id, body, offset, geometry, 0, "cell CAD/simulation hull", physical, tool));
+      description.addObject(id, body, offset, geometry, {
+        inflation: 0,
+        source: "cell CAD/simulation hull",
+        member: physical,
+        tool: tool
+      }));
     ownership.set(id, {owner: owner});
   }
 
@@ -263,10 +272,12 @@ class CollisionSceneBuilder {
         object.body,
         object.offset,
         object.geometry,
-        object.inflation,
-        object.source,
-        object.member,
-        toolClass(object));
+        {
+          inflation: object.inflation,
+          source: object.source,
+          member: object.member,
+          tool: toolClass(object)
+        });
       memberBodies.set(object.member, object.body);
     }
   }

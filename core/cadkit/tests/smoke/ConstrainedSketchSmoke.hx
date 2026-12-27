@@ -228,7 +228,14 @@ class ConstrainedSketchSmoke {
       1)).addEntity(SketchEntity.circle("mcircle3",
       "mc1",
       1));
-    ArcAngles.addWithJoins(mixed, "marc", "mc1", 1, 0, Math.PI, false, true);
+    ArcAngles.addWithJoins(mixed, "marc", {
+      center: "mc1",
+      radius: 1,
+      startAngle: 0,
+      endAngle: Math.PI,
+      clockwise: false,
+      construction: true
+    });
     mixed.addConstraint(SketchConstraint.equal("equal.lines", "ml1",
       "ml2")).addConstraint(SketchConstraint.parallel("parallel",
       "ml1",
@@ -307,8 +314,18 @@ class ConstrainedSketchSmoke {
       1)).addEntity(SketchEntity.circle("cap.islandCircle",
       "cap.island",
       0.4));
-    ArcAngles.addWithJoins(capsule, "cap.rightArc", "cap.right", 2, -Math.PI / 2, Math.PI / 2);
-    ArcAngles.addWithJoins(capsule, "cap.leftArc", "cap.left", 2, Math.PI / 2, 3 * Math.PI / 2);
+    ArcAngles.addWithJoins(capsule, "cap.rightArc", {
+      center: "cap.right",
+      radius: 2,
+      startAngle: -Math.PI / 2,
+      endAngle: Math.PI / 2
+    });
+    ArcAngles.addWithJoins(capsule, "cap.leftArc", {
+      center: "cap.left",
+      radius: 2,
+      startAngle: Math.PI / 2,
+      endAngle: 3 * Math.PI / 2
+    });
     final capsuleFace = SketchProfile.build(capsule, capsule.solve());
     near(capsuleFace.shape.area(), 24 + 4 * Math.PI - Math.PI + 0.16 * Math.PI);
     capsuleFace.close();
@@ -617,17 +634,19 @@ class ConstrainedSketchSmoke {
     final topSelection = SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1);
     final attachedDocument = Document();
     final attachedBox = attachedDocument.add(BlockFeature.corner(20, 30, 10));
-    final attachedFeature = attachedDocument.add(ConstrainedSketchFeature(attachedModel,
-      attachedBox,
-      topSelection,
-      Vector.X(),
-      2));
-    final flippedFeature = attachedDocument.add(ConstrainedSketchFeature(attachedModel,
-      attachedBox,
-      topSelection,
-      Vector.X(),
-      2,
-      true));
+    final attachedFeature = attachedDocument.add(ConstrainedSketchFeature(attachedModel, {
+      support: attachedBox,
+      selection: topSelection,
+      xDirection: Vector.X(),
+      offset: 2
+    }));
+    final flippedFeature = attachedDocument.add(ConstrainedSketchFeature(attachedModel, {
+      support: attachedBox,
+      selection: topSelection,
+      xDirection: Vector.X(),
+      offset: 2,
+      flipped: true
+    }));
     attachedDocument.setOutput(attachedFeature);
     attachedDocument.recompute();
     near(attachedDocument.result().center().get_z(), 12);
@@ -646,10 +665,11 @@ class ConstrainedSketchSmoke {
     final ambiguousDocument = Document();
     final ambiguousBox = ambiguousDocument.add(BlockFeature.corner(20, 30, 10));
     final ambiguousFaces = SelectionRecipe("face", "plane", Vector.Z(), "all", Vector.Z(), 1);
-    final ambiguousAttached = ambiguousDocument.add(ConstrainedSketchFeature(attachedModel,
-      ambiguousBox,
-      ambiguousFaces,
-      Vector.X()));
+    final ambiguousAttached = ambiguousDocument.add(ConstrainedSketchFeature(attachedModel, {
+      support: ambiguousBox,
+      selection: ambiguousFaces,
+      xDirection: Vector.X()
+    }));
     ambiguousDocument.setOutput(ambiguousAttached);
     failed = false;
     try ambiguousDocument.recompute() catch (_:Exception) failed = true;
@@ -658,10 +678,11 @@ class ConstrainedSketchSmoke {
 
     final pocketDocument = Document();
     final pocketBox = pocketDocument.add(BlockFeature.corner(20, 30, 10));
-    final pocketProfile = pocketDocument.add(ConstrainedSketchFeature(fixedRectangle(8, 6),
-      pocketBox,
-      topSelection,
-      Vector.X()));
+    final pocketProfile = pocketDocument.add(ConstrainedSketchFeature(fixedRectangle(8, 6), {
+      support: pocketBox,
+      selection: topSelection,
+      xDirection: Vector.X()
+    }));
     final blindPocket = pocketDocument.add(PocketFeature.blind(pocketBox, pocketProfile, 3));
     final pocketDepth = pocketDocument.defineParameter("pocket.depth", 3);
     pocketDepth.bind(blindPocket.depth);
@@ -689,10 +710,11 @@ class ConstrainedSketchSmoke {
 
     final throughDocument = Document();
     final throughBox = throughDocument.add(BlockFeature.corner(20, 30, 10));
-    final throughProfile = throughDocument.add(ConstrainedSketchFeature(fixedRectangle(8, 6),
-      throughBox,
-      topSelection,
-      Vector.X()));
+    final throughProfile = throughDocument.add(ConstrainedSketchFeature(fixedRectangle(8, 6), {
+      support: throughBox,
+      selection: topSelection,
+      xDirection: Vector.X()
+    }));
     final throughPocket = throughDocument.add(PocketFeature.throughAll(throughBox, throughProfile));
     throughDocument.setOutput(throughPocket);
     throughDocument.recompute();
@@ -725,10 +747,11 @@ class ConstrainedSketchSmoke {
     final changingSupport = selectionFailureDocument.add(BooleanFeature(selectionBase,
       movingCutter,
       BooleanOperation.Cut));
-    final failureProfile = selectionFailureDocument.add(ConstrainedSketchFeature(fixedRectangle(4, 4),
-      changingSupport,
-      topSelection,
-      Vector.X()));
+    final failureProfile = selectionFailureDocument.add(ConstrainedSketchFeature(fixedRectangle(4, 4), {
+      support: changingSupport,
+      selection: topSelection,
+      xDirection: Vector.X()
+    }));
     final failurePocket = selectionFailureDocument.add(PocketFeature.blind(changingSupport, failureProfile, 2));
     selectionFailureDocument.setOutput(failurePocket);
     selectionFailureDocument.recompute();

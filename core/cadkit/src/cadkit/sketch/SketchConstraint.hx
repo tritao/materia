@@ -1,5 +1,10 @@
 package cadkit.sketch;
 
+private typedef ConstraintFlags = {
+  ?reference:Bool,
+  ?inactive:Bool
+}
+
 /** Generic stable constraint record. Factory methods document the supported reference combinations. */
 class SketchConstraint {
   /**
@@ -15,22 +20,22 @@ class SketchConstraint {
 
   private function new(public final id:String, public final kind:String, public final first:String,
       public final second:Null<String>, public final third:Null<String>, public final value:Float,
-      reference:Bool = false, inactive:Bool = false) {
-    this.reference = reference;
-    this.inactive = inactive;
+      ?flags:ConstraintFlags) {
+    this.reference = flags?.reference ?? false;
+    this.inactive = flags?.inactive ?? false;
   }
 
   /** This constraint with another value (a dimension edit); everything else, its flags included, stays. */
   public function withValue(value:Float):SketchConstraint
-    return SketchConstraint(id, kind, first, second, third, value, reference, inactive);
+    return SketchConstraint(id, kind, first, second, third, value, {reference: reference, inactive: inactive});
 
   /** This constraint as a reference (measured) dimension, or back as a driving one. */
   public function asReference(reference:Bool = true):SketchConstraint
-    return SketchConstraint(id, kind, first, second, third, value, reference, inactive);
+    return SketchConstraint(id, kind, first, second, third, value, {reference: reference, inactive: inactive});
 
   /** This constraint switched off, or back on. */
   public function asInactive(inactive:Bool = true):SketchConstraint
-    return SketchConstraint(id, kind, first, second, third, value, reference, inactive);
+    return SketchConstraint(id, kind, first, second, third, value, {reference: reference, inactive: inactive});
 
   /** The kinds that have a value to drive or to measure. */
   public static function isDimension(kind:String):Bool

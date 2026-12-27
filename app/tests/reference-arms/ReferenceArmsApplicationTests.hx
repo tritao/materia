@@ -21,15 +21,7 @@ class ReferenceArmsApplicationTests {
     final path = root + "/build/arm-design/zeroerr-braked.mtrg";
     final loaded = ProjectSourceLoader.load(path);
     check(loaded.robotMotions == null || loaded.robotMotions.length == 0, "Inspection must have no motion program");
-    final editor = ReferenceEditorApp(null,
-      root + "/build/braked-test-workspace.json",
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      true);
+    final editor = ReferenceEditorApp(null, root + "/build/braked-test-workspace.json", null, {demo: true});
     try {
       editor.session.openGeneratedProject(loaded, path);
       check(editor.simulation.rebuild(editor.sensors, editor.scene, editor.session),
@@ -61,15 +53,7 @@ class ReferenceArmsApplicationTests {
     final root = projectkit.scene.RepositoryFiles.resolve("manufacturing/machinekit/examples/reference-arms");
     final path = root + "/build/arm-design/zeroerr-slow.mtrg";
     final loaded = ProjectSourceLoader.load(path);
-    final editor = ReferenceEditorApp(null,
-      root + "/build/slow-test-workspace.json",
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      true);
+    final editor = ReferenceEditorApp(null, root + "/build/slow-test-workspace.json", null, {demo: true});
     defer editor.dispose();
     editor.session.openGeneratedProject(loaded, path);
     check(editor.simulation.rebuild(editor.sensors, editor.scene, editor.session),
@@ -216,15 +200,7 @@ class ReferenceArmsApplicationTests {
             "Playback coordinates must start at the saved pose without a jump");
         }
       }
-      final editor = ReferenceEditorApp(null,
-        root + "/build/test-workspace.json",
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        true);
+      final editor = ReferenceEditorApp(null, root + "/build/test-workspace.json", null, {demo: true});
       defer editor.dispose();
       editor.session.openGeneratedProject(moving, path);
       check(editor.simulation.rebuild(editor.sensors, editor.scene, editor.session),

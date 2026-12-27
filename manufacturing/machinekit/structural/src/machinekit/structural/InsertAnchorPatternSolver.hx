@@ -13,6 +13,13 @@ import materia.casting.InsertAnchorage;
 import materia.casting.InsertAnchorage.InsertAnchorageCodec as C;
 import materia.casting.InsertSpec;
 
+private typedef PatternSelectionContext = {
+  stock:materia.casting.Box3,
+  choices:Array<InsertAnchorStockChoice>,
+  failures:Array<String>,
+  window:Null<AnchorWindow>
+}
+
 /** Memoized anchor pattern derivation, window cropping, and native containment confirmation. */
 @:allow(machinekit.structural.InsertAnchorGeometry)
 @:allow(machinekit.structural.InsertAnchorHardware)
@@ -113,23 +120,27 @@ class InsertAnchorPatternSolver {
     defer {
       window?.region?.close();
     }
-    return selectPattern(source, spec, rule, context, stock, choices, failures, liftingShareN, window);
+    return selectPattern(source, spec, rule, context, liftingShareN, {
+      stock: stock,
+      choices: choices,
+      failures: failures,
+      window: window
+    });
   }
 
   static function selectPattern(source:CastInsert,
       spec:InsertSpec,
       rule:InsertAnchorPatternRule,
       context:InsertAnchorContext,
-      stock:materia.casting.Box3,
-      choices:Array<InsertAnchorStockChoice>,
-      failures:Array<String>,
       liftingShareN:Float,
-      window:Null<AnchorWindow>):CastInsert {
+      selection:PatternSelectionContext):CastInsert {
+    final stock = selection.stock;
+    final window = selection.window;
     final boundary = window == null ? [] : InsertAnchorCadReview.planarBoundary(window.region);
     final tested = Map<String, Bool>();
     final screws = Map<String, InsertAnchorScrew>();
     final candidate = InsertAnchorSelection.select(spec, rule, InsertAnchorHardware.demand(spec,
-      rule.id, rule.demandFactor, liftingShareN, []), choices, failures, item -> {
+      rule.id, rule.demandFactor, liftingShareN, []), selection.choices, selection.failures, item -> {
         for (point in item.points) {
           final selected = {
             id: point.id,

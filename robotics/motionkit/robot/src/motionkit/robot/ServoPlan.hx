@@ -136,22 +136,19 @@ class ServoPlan {
     final accelerationTolerance = [for (j in 0...jointCount) Math.abs(2.0
       * coefficients[j][2] - endAcceleration[j]) + 1e-5];
     final tight = [for (_ in 0...jointCount) 1e-6];
-    return ExecutionPlanSubmission(ids.take(),
-      options.modelRevision,
-      options.calibrationRevision,
-      RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
-      endPosition.copy(),
-      endVelocity.copy(),
-      endAcceleration.copy(),
-      [TrajectorySegment(Int64.ofInt(0), durationNs, coefficients)],
-      null,
-      null,
-      tight,
-      tight,
-      accelerationTolerance,
-      endsAtRest,
-      events,
-      true);
+    return ExecutionPlanSubmission(ids.take(), options.modelRevision, options.calibrationRevision,
+      RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE, {
+        position: endPosition.copy(),
+        velocity: endVelocity.copy(),
+        acceleration: endAcceleration.copy()
+      }, [TrajectorySegment(Int64.ofInt(0), durationNs, coefficients)], {
+        positionTolerances: tight,
+        velocityTolerances: tight,
+        accelerationTolerances: accelerationTolerance,
+        endsAtRest: endsAtRest,
+        events: events,
+        jerkUnchecked: true
+      });
   }
 
   /** Records a chunk the robot accepted: the queue now ends where it does. */

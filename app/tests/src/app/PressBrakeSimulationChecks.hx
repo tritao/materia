@@ -176,7 +176,7 @@ class PressBrakeSimulationChecks {
     check(pressSignal(touching, "press/fingerLeft-contact") == 1
       && pressSignal(touching, "press/fingerRight-contact") == 1,
       'scripted fixture closes both measured registration switches: left=${pressSignal(touching, "press/fingerLeft-contact")} right=${pressSignal(touching, "press/fingerRight-contact")} X=${touching.positions.get(gaugeX)} R=${touching.positions.get(gaugeR)}');
-    request(simulation, PressBrakeRobotRequest(true, false, false, 0, false, true));
+    request(simulation, PressBrakeRobotRequest({requestStroke: true, holding: true}));
     final phases:Array<PressBrakePhase> = [];
     final phaseTimes:Array<Float> = [];
     final phasePositions:Array<Float> = [];
@@ -191,8 +191,15 @@ class PressBrakeSimulationChecks {
     final stockMaterial = referenceStock.withProcess(ProcessBendRule(tooling));
     final blank = SheetDemoParts.p1(stockMaterial);
     final bend = blank.bends()[0];
-    final part = withSheet ? SimulatedSheet.atContact(clock, blank, blank.flat(), bend.id, tooling, installed,
-      BendOrientation(true, false, 0), Transform3.identity(), 7850) : null;
+    final part = withSheet ? SimulatedSheet.atContact(clock, blank, blank.flat(), {
+      bend: bend.id,
+      tooling: tooling,
+      station: installed,
+      orientation: BendOrientation(true, false, 0),
+      pressFrame: Transform3.identity()
+    }, {
+      density: 7850
+    }) : null;
     final nativeSimulation:Null<Simulation> = simulation.simulation;
     if (nativeSimulation == null) throw "Controlled press lost its simulation";
     final bedId = press.pressGeometryDatums().bed;
@@ -262,7 +269,7 @@ class PressBrakeSimulationChecks {
       check(image.alarm == PressBrakeAlarm.None,
         'working stroke has no interlock alarm: ${image.alarm}, phase=${image.phase}, ram=${image.ramPositionMm}; ${player.failure}');
       if (image.phase == PressBrakePhase.Withdrawing)
-        request(simulation, PressBrakeRobotRequest(true, false, false, 0, true, false));
+        request(simulation, PressBrakeRobotRequest({requestStroke: true, clear: true}));
       if (image.phase == PressBrakePhase.Bottom) break;
     }
     check(player.failure == null && player.outputs != null && player.outputs.phase == PressBrakePhase.Bottom,
@@ -305,7 +312,7 @@ class PressBrakeSimulationChecks {
     }
     var released:Null<Float> = null;
     var checkedReleased = false;
-    request(simulation, PressBrakeRobotRequest(false, false, true, 0, true, extraction));
+    request(simulation, PressBrakeRobotRequest({requestOpen: true, clear: true, holding: extraction}));
     final returnStarted = clock.simulationTime();
     final returnSnapshot = robot.robot.snapshot();
     final returnPosition = returnSnapshot.positions.get(ramIndex);
@@ -350,10 +357,10 @@ class PressBrakeSimulationChecks {
             "the neutral ram stays in its acknowledged hold band");
           holdReadyTicks++;
           if (holdReadyTicks >= 10 && !droppedEarlyClear) {
-            request(simulation, PressBrakeRobotRequest(false, false, false, 0, false, true));
+            request(simulation, PressBrakeRobotRequest({holding: true}));
             droppedEarlyClear = true;
           } else if (droppedEarlyClear && player.inputs != null && !player.inputs.clear && !resumedExtraction) {
-            request(simulation, PressBrakeRobotRequest(false, false, false, 0, true, false));
+            request(simulation, PressBrakeRobotRequest({clear: true}));
             resumedExtraction = true;
           }
         }
@@ -411,7 +418,7 @@ class PressBrakeSimulationChecks {
     }
     check(player.outputs != null && player.outputs.ready,
       'reset repositions the press before a fresh request: ${player.failure}; image=${player.outputs == null ? "missing" : '${player.outputs.phase}'}, alarm=${player.outputs == null ? "missing" : '${player.outputs.alarm}'}; ticks=$ticks');
-    request(simulation, PressBrakeRobotRequest(true));
+    request(simulation, PressBrakeRobotRequest({requestStroke: true}));
     simulation.step();
     check(player.outputs != null && player.outputs.alarm == PressBrakeAlarm.StrokeInterlock,
       "an unregistered request latches its interlock cause");

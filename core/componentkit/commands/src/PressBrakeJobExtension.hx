@@ -48,22 +48,51 @@ struct PressBrakeBendStation {
   public final requiredTonnageT:Float;
 }
 
+/** Construction payload for `PressBrakeJobAttachment`. */
+typedef PressBrakeJobAttachmentSpec = {
+  path:Null<String>,
+  label:String,
+  units:String,
+  assemblyName:Null<String>,
+  machine:Null<PressBrakeMachineBindings>,
+  axes:Array<PressBrakeAxisBinding>,
+  sheet:PressBrakeSheet,
+  bends:Array<PressBrakeBendStation>,
+  maxTonnageT:Float,
+  maxStrokeMm:Float,
+  maxBendLengthMm:Float
+}
+
 /**
  * Pure-data runtime attachment capability produced when a `pressBrakeJob` `.job.hxon` / `.bend.hxon`
  * document is attached to a project session, ready for Play Mode and MuJoCo press-brake execution.
  */
 class PressBrakeJobAttachment implements ExtensionCapability {
-  public function new(public final path:Null<String>,
-      public final label:String,
-      public final units:String,
-      public final assemblyName:Null<String>,
-      public final machine:Null<PressBrakeMachineBindings>,
-      public final axes:Array<PressBrakeAxisBinding>,
-      public final sheet:PressBrakeSheet,
-      public final bends:Array<PressBrakeBendStation>,
-      public final maxTonnageT:Float,
-      public final maxStrokeMm:Float,
-      public final maxBendLengthMm:Float) {}
+  public final path:Null<String>;
+  public final label:String;
+  public final units:String;
+  public final assemblyName:Null<String>;
+  public final machine:Null<PressBrakeMachineBindings>;
+  public final axes:Array<PressBrakeAxisBinding>;
+  public final sheet:PressBrakeSheet;
+  public final bends:Array<PressBrakeBendStation>;
+  public final maxTonnageT:Float;
+  public final maxStrokeMm:Float;
+  public final maxBendLengthMm:Float;
+
+  public function new(spec:PressBrakeJobAttachmentSpec) {
+    path = spec.path;
+    label = spec.label;
+    units = spec.units;
+    assemblyName = spec.assemblyName;
+    machine = spec.machine;
+    axes = spec.axes;
+    sheet = spec.sheet;
+    bends = spec.bends;
+    maxTonnageT = spec.maxTonnageT;
+    maxStrokeMm = spec.maxStrokeMm;
+    maxBendLengthMm = spec.maxBendLengthMm;
+  }
 
   /** Look up a declared axis binding (`"x"`, `"r"`, or `"ram"`). */
   public function axis(name:String):Null<PressBrakeAxisBinding> {
@@ -160,9 +189,19 @@ class PressBrakeJobDocumentKind implements DocumentKindContribution {
       ? validateAgainstAssembly(parsed, assembly).errors
       : validateStandalone(parsed);
     if (errors.length > 0) return Err(errors.join("; "));
-    final attachment:ExtensionCapability = PressBrakeJobAttachment(path, parsed.label, parsed.units,
-      assembly?.name, parsed.machine, parsed.axes.copy(), parsed.sheet, parsed.bends.copy(),
-      parsed.maxTonnageT, parsed.maxStrokeMm, parsed.maxBendLengthMm);
+    final attachment:ExtensionCapability = PressBrakeJobAttachment({
+      path: path,
+      label: parsed.label,
+      units: parsed.units,
+      assemblyName: assembly?.name,
+      machine: parsed.machine,
+      axes: parsed.axes.copy(),
+      sheet: parsed.sheet,
+      bends: parsed.bends.copy(),
+      maxTonnageT: parsed.maxTonnageT,
+      maxStrokeMm: parsed.maxStrokeMm,
+      maxBendLengthMm: parsed.maxBendLengthMm
+    });
     return Ok(attachment);
   }
 
@@ -366,7 +405,7 @@ class PressBrakeJobDocumentKind implements DocumentKindContribution {
           final tensileMpa = tensileRaw ?? defaultTensileMpa(material);
           sheet = PressBrakeSheet(sLabel, material, thickness, width, length, tensileMpa);
         case "bend":
-          final bid = child.id ?? (if (child.labels.length > 0) child.labels[0].trim() else "");
+          final bid = if (child.id != null) child.id else if (child.labels.length > 0) child.labels[0].trim() else "";
           if (bid == "") return Err("bend block requires a label or #id");
           if (seenBends.exists(bid)) return Err('Duplicate bend "$bid"');
           seenBends.set(bid, true);

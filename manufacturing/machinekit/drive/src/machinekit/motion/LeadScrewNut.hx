@@ -224,11 +224,9 @@ class LeadScrewNut extends MachineComponent {
     });
     return [
       machinekit.component.BoltedFace.clamped("barrel", barrel, [for (p in pattern) {x: p.x, y: p.y}],
-        screw.clearanceMedium, flangeThickness,
-        mountScrew, null, true, false, "flange"),
+        screw.clearanceMedium, flangeThickness, {size: mountScrew, alternative: "flange"}),
       machinekit.component.BoltedFace.clamped("back", back, [for (p in pattern) {x: p.x, y: -p.y}],
-        screw.clearanceMedium, flangeThickness,
-        mountScrew, null, true, false, "flange")
+        screw.clearanceMedium, flangeThickness, {size: mountScrew, alternative: "flange"})
     ];
   }
 
@@ -338,8 +336,7 @@ class LeadScrewNut extends MachineComponent {
       v.integer("boltCount"),
       v.boolean("flanged"),
       parseKind(v.token("kind"))),
-      false,
-      true).numbered(v -> {
+      false, {materialInDesignation: true}).numbered(v -> {
         final kind = switch v.token("kind") {
           case "PlainBronze": "PLAIN";
           case "AntiBacklash": "ANTI";

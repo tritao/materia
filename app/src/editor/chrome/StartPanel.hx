@@ -76,9 +76,14 @@ class StartPanel {
     shortcuts.push(commandCard("open-folder", "editor.open-folder", "Open folder...", IconName.FolderOpen,
       ["Open a design with the files it uses"], app, actionWidth));
     #else
-    shortcuts.push(Keyed("new-project", card(app, "New project...", IconName.NewFile,
-      ["Start from an HXON design"], null, interactive && app.files != null && !app.simulation.isActive(),
-      () -> TabSessionController.requestNewProject(app), actionWidth)));
+    shortcuts.push(Keyed("new-project", card(app, {
+      title: "New project...",
+      icon: IconName.NewFile,
+      lines: ["Start from an HXON design"],
+      enabled: interactive && app.files != null && !app.simulation.isActive(),
+      onClick: () -> TabSessionController.requestNewProject(app),
+      width: actionWidth
+    })));
     #end
     rows.push(Keyed("new", cardGrid(shortcuts, actionColumns)));
     rows.push(Keyed("buildings", buildingRow(app, interactive)));
@@ -87,12 +92,30 @@ class StartPanel {
     final canCreate = interactive && app.files != null && !app.simulation.isActive();
     rows.push(Keyed("templates-heading", app.sectionHeading("NEW PROJECT FROM TEMPLATE")));
     rows.push(Keyed("templates", cardRow([
-      Keyed("building", card(app, "Building", IconName.Building, ["Empty ground floor"], null,
-        canCreate, () -> TabSessionController.requestProjectTemplate(app, Building, "Building"), actionWidth)),
-      Keyed("assembly", card(app, "Assembly", IconName.Hierarchy, ["Motor and mounting plate"], null,
-        canCreate, () -> TabSessionController.requestProjectTemplate(app, Assembly, "Assembly"), actionWidth)),
-      Keyed("part", card(app, "Part", IconName.Cube, ["Pivot lug with editable sketch"], null,
-        canCreate, () -> TabSessionController.requestProjectTemplate(app, Part, "Part"), actionWidth))
+      Keyed("building", card(app, {
+        title: "Building",
+        icon: IconName.Building,
+        lines: ["Empty ground floor"],
+        enabled: canCreate,
+        onClick: () -> TabSessionController.requestProjectTemplate(app, Building, "Building"),
+        width: actionWidth
+      })),
+      Keyed("assembly", card(app, {
+        title: "Assembly",
+        icon: IconName.Hierarchy,
+        lines: ["Motor and mounting plate"],
+        enabled: canCreate,
+        onClick: () -> TabSessionController.requestProjectTemplate(app, Assembly, "Assembly"),
+        width: actionWidth
+      })),
+      Keyed("part", card(app, {
+        title: "Part",
+        icon: IconName.Cube,
+        lines: ["Pivot lug with editable sketch"],
+        enabled: canCreate,
+        onClick: () -> TabSessionController.requestProjectTemplate(app, Part, "Part"),
+        width: actionWidth
+      }))
     ])));
     #end
 
@@ -288,7 +311,16 @@ class StartPanel {
     final lines = [shorten(parent?.toString() ?? "", 34)];
     var open = () -> app.requestOpenPath(path);
     final image = app.thumbnails.load(path);
-    if (image == null) return card(app, name, IconName.NewFile, lines, null, enabled, open, width);
+    if (image == null) {
+      return card(app, {
+        title: name,
+        icon: IconName.NewFile,
+        lines: lines,
+        enabled: enabled,
+        onClick: open,
+        width: width
+      });
+    }
     final tokens = app.appearance.theme.tokens;
     final title = shorten(name, 28);
     final details = [Keyed("title",
@@ -417,17 +449,18 @@ class StartPanel {
     return result;
   }
 
-  static function card(app:ReferenceEditorApp,
-      title:String,
-      icon:IconName,
-      lines:Array<String>,
-      tag:Null<String>,
-      enabled:Bool,
-      onClick:() -> Void,
-      width:Float):View {
-    final button = Button(shorten(title, 28), null, onClick, enabled, ButtonVariant.Secondary, null, null, icon);
-    final rows = [Keyed("action", button)].concat(description(app, lines, tag));
-    return Column(rows, cardStyle(app, width));
+  static function card(app:ReferenceEditorApp, spec:{final title:String;
+  final icon:IconName;
+  final lines:Array<String>;
+  ?tag:String,
+    final enabled:Bool;
+  final onClick:() -> Void;
+  final width:Float;
+  }):View {
+    final button = Button(shorten(spec.title, 28), null, spec.onClick, spec.enabled, ButtonVariant.Secondary, null,
+      null, spec.icon);
+    final rows = [Keyed("action", button)].concat(description(app, spec.lines, spec.tag));
+    return Column(rows, cardStyle(app, spec.width));
   }
 
   static function commandCard(key:String,

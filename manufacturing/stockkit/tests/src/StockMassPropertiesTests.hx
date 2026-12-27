@@ -56,7 +56,15 @@ class StockMassPropertiesTests {
       Assert.near(retained.inertia[0], retained.mass * (0.04 * 0.04 + 0.029 * 0.029) / 12,
         "Offcut inertia comes from its remaining shape", 1e-18);
     }
-    final empty = Stock.empty(StockLattice(0, 0, 0, 0.001, 2, 2, 2));
+    final empty = Stock.empty(StockLattice({
+      originX: 0,
+      originY: 0,
+      originZ: 0,
+      spacing: 0.001,
+      countX: 2,
+      countY: 2,
+      countZ: 2
+    }));
     final props = empty.massProperties(20);
     empty.dispose();
     Assert.check(props.mass == 0 && props.volume == 0, "Empty represented material cannot invent dynamic mass");

@@ -1,5 +1,19 @@
 package gearkit;
 
+typedef StrainWaveInputSpec = {
+  name:String,
+  form:String,
+  module:Float,
+  flexTeeth:Int,
+  circularTeeth:Int,
+  kappa:Float,
+  cam:String,
+  ?pressureAngle:Float,
+  ?addendumFactor:Float,
+  ?profileShift:Float,
+  ?tipRelief:TipRelief
+}
+
 /** Inputs of one strain-wave tooth design (TOOTH_DESIGN_PLAN.md, TD-D1): tooth counts, module,
     deflection coefficient, cam, and the flexspline tooth form by name. The cam name is resolved by `Cams.make` when
     a `StrainWavePair` is built. Lengths in mm, angles in
@@ -8,24 +22,31 @@ package gearkit;
 class StrainWaveInput {
   public static final FORMS = ["involute", "double-circular-arc"];
 
+  public final name:String;
+  public final form:String;
+  public final module:Float;
+  public final flexTeeth:Int;
+  public final circularTeeth:Int;
+  public final kappa:Float;
+  public final cam:String;
   /** Involute pressure angle; null for forms that define their own flank. */
   public final pressureAngle:Null<Float>;
   /** Involute flexspline tooth variants (defaults: full-depth, unshifted, no relief): addendum in modules, profile shift in
       modules, tip relief. Only the involute form takes them. */
   public final addendumFactor:Float;
+  public final profileShift:Float;
   public final tipRelief:Null<TipRelief>;
 
-  public function new(public final name:String,
-      public final form:String,
-      public final module:Float,
-      public final flexTeeth:Int,
-      public final circularTeeth:Int,
-      public final kappa:Float,
-      public final cam:String,
-      ?pressureAngle:Float,
-      addendumFactor:Float = 1.0,
-      public final profileShift:Float = 0,
-      ?tipRelief:TipRelief) {
+  public function new(spec:StrainWaveInputSpec) {
+    final form = spec.form;
+    final module = spec.module;
+    final flexTeeth = spec.flexTeeth;
+    final circularTeeth = spec.circularTeeth;
+    final kappa = spec.kappa;
+    final pressureAngle = spec.pressureAngle;
+    final addendumFactor = spec.addendumFactor ?? 1.0;
+    final profileShift = spec.profileShift ?? 0.0;
+    final tipRelief = spec.tipRelief;
     if (!FORMS.contains(form)) throw 'tooth form "$form" is not one of ${FORMS.join(", ")}';
     if (!Math.isFinite(module) || module <= 0) throw "module must be finite and positive";
     if (flexTeeth < 20) throw "flexspline needs at least twenty teeth";
@@ -42,8 +63,16 @@ class StrainWaveInput {
       || tipRelief != null)) {
       throw 'tooth form "$form" defines its own tooth height, shift and tip; they are not inputs';
     }
+    this.name = spec.name;
+    this.form = form;
+    this.module = module;
+    this.flexTeeth = flexTeeth;
+    this.circularTeeth = circularTeeth;
+    this.kappa = kappa;
+    this.cam = spec.cam;
     this.pressureAngle = pressureAngle;
     this.addendumFactor = addendumFactor;
+    this.profileShift = profileShift;
     this.tipRelief = tipRelief;
   }
 

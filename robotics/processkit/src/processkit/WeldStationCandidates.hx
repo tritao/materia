@@ -4,6 +4,13 @@ import processkit.WeldStationPlanner.WeldStationCandidate;
 import spatialkit.Pose2;
 import spatialkit.Vec3;
 
+/** Optional polar-position and heading grid resolution for `WeldStationCandidates.aroundWithHeadings`. */
+typedef WeldStationGridOptions = {
+  ?radialSteps:Int,
+  ?positionSectors:Int,
+  ?headingSamples:Int
+}
+
 /**
  * Parking candidates around the bounds of CAD seam endpoints in their work frame.
  * Standoff is measured from the mounted arm, not the chassis: a long carrier can park its
@@ -21,9 +28,10 @@ class WeldStationCandidates {
       chassis_T_arm:Vec3,
       minimumStandoff:Float,
       maximumStandoff:Float,
-      radialSteps:Int = 3,
-      positionSectors:Int = 12,
-      headingSamples:Int = 4):Array<WeldStationCandidate> {
+      ?grid:WeldStationGridOptions):Array<WeldStationCandidate> {
+    final radialSteps = grid?.radialSteps ?? 3;
+    final positionSectors = grid?.positionSectors ?? 12;
+    final headingSamples = grid?.headingSamples ?? 4;
     if (headingSamples < 1) throw "Station heading grid needs at least one heading";
     final sites = around(points,
       map_T_work,

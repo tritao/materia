@@ -25,6 +25,12 @@ typedef PartTrayCollisionPiece = {
   var height:Float;
 }
 
+/** Optional fiducial marker and seat connector settings for `PartTray`. */
+typedef PartTrayOptions = {
+  ?firstMarkerId:Int,
+  ?seatConnector:String
+}
+
 /**
  * A fixed grid tray built from separate seat rails and chamfered corner pads. When `firstMarkerId >= 0`,
  * it sits on a base plate that also carries four fiducial markers beyond the rails' ends, one at each corner,
@@ -64,9 +70,10 @@ class PartTray extends MachineAssembly {
       public final partDepth:Float,
       public final pitchX:Float,
       public final pitchY:Float,
-      firstMarkerId:Int = -1,
-      seatConnector:String = "seat") {
+      ?options:PartTrayOptions) {
     super();
+    final firstMarkerId = options?.firstMarkerId ?? -1;
+    final seatConnector = options?.seatConnector ?? "seat";
     if (firstMarkerId >= 0 && firstMarkerId + 4 > 50)
       throw "Part tray markers need four ids of the 4x4_50 dictionary";
     if (rows < 1 || columns < 1 || !positive(partWidth) || !positive(partDepth)
@@ -295,7 +302,7 @@ class PartTraySeatPad extends MachineComponent {
 
 class PartTrayChecks {
   public static function run():Void {
-    final tray = PartTray(2, 3, 60, 60, 80, 80, 0);
+    final tray = PartTray(2, 3, 60, 60, 80, 80, {firstMarkerId: 0});
     if (tray.width != 260 || tray.depth != 180 || tray.connectorNames().length != 6 || tray.collisionPieces().length
       != 35) {
       throw 'Part tray frame, seats or separate collision pieces changed: ${tray.width}x${tray.depth}, '
@@ -316,7 +323,7 @@ class PartTrayChecks {
     final unmarked = PartTray(2, 3, 60, 60, 80, 80);
     if (unmarked.collisionPieces().length != 30) throw "Unmarked part tray lost its 30 rail/seat bodies";
     var rejected = false;
-    try PartTray(2, 2, 60, 60, 71, 80, 0) catch (_:Exception) rejected = true;
+    try PartTray(2, 2, 60, 60, 71, 80, {firstMarkerId: 0}) catch (_:Exception) rejected = true;
     if (!rejected) throw "Part tray accepted overlapping seat frames";
   }
 }

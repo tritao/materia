@@ -34,6 +34,22 @@ internal typedef RegisteredWorkEvidence = {
   var measurements:Array<ContactMeasurement>;
 }
 
+/** Mission subsystems, localization and probe settings for `MissionRegistration`. */
+internal typedef MissionRegistrationContext = {
+  mission:SceneArtifactMission,
+  robot:AssemblyRobot,
+  project:SessionBuildContext,
+  services:MissionCellServices,
+  ownTools:Array<SceneArtifactRobotTool>,
+  handling:MissionHandling,
+  collision:MissionCollision,
+  fastening:MissionFastening,
+  localization:Localization,
+  wheels:Null<WheelOdometryLocalization>,
+  welding:Null<MissionWelding>,
+  weldAcceleration:Float
+};
+
 /**
  * Contact registration of a mission's work frames: `findWork` steps touch the work with the welding torch or the
  * screwdriver, and the accepted frames stay valid until the robot leaves the station.
@@ -43,24 +59,38 @@ internal class MissionRegistration {
   public private(set) var work = Map<String, RegisteredWorkEvidence>();
   /** What the last probe was planned clear of, when a mission without a welding torch probes. */
   public private(set) var clearance:Null<CollisionClearance> = null;
+  final mission:SceneArtifactMission;
+  final robot:AssemblyRobot;
+  final project:SessionBuildContext;
+  final services:MissionCellServices;
+  final ownTools:Array<SceneArtifactRobotTool>;
+  final handling:MissionHandling;
+  final collision:MissionCollision;
+  final fastening:MissionFastening;
+  final localization:Localization;
+  final wheels:Null<WheelOdometryLocalization>;
+  final welding:Null<MissionWelding>;
+  final weldAcceleration:Float;
   var joints:ReadonlyArray<Int> = [];
   final newRegistration:Null<(SceneContactWork) -> processkit.ContactRegistrationRunner>;
 
-  /** `welding` does the probing when the mission welds; otherwise the tool at the steps' connector does. */
-  public function new(final mission:SceneArtifactMission,
-      final robot:AssemblyRobot,
-      final project:SessionBuildContext,
-      final services:MissionCellServices,
-      final ownTools:Array<SceneArtifactRobotTool>,
-      final handling:MissionHandling,
-      final collision:MissionCollision,
-      final fastening:MissionFastening,
-      final localization:Localization,
-      final wheels:Null<WheelOdometryLocalization>,
-      final welding:Null<MissionWelding>,
-      final weldAcceleration:Float) {
+  /** `context.welding` does the probing when the mission welds; otherwise the tool at the steps' connector does. */
+  public function new(context:MissionRegistrationContext) {
+    this.mission = context.mission;
+    this.robot = context.robot;
+    this.project = context.project;
+    this.services = context.services;
+    this.ownTools = context.ownTools;
+    this.handling = context.handling;
+    this.collision = context.collision;
+    this.fastening = context.fastening;
+    this.localization = context.localization;
+    this.wheels = context.wheels;
+    this.welding = context.welding;
+    this.weldAcceleration = context.weldAcceleration;
     final steps = [for (step in mission.steps) if (step.kind == "findWork") step];
-    newRegistration = if (welding != null) job -> welding.registration(job) else if (steps.length == 0) null
+    final activeWelding = context.welding;
+    newRegistration = if (activeWelding != null) job -> activeWelding.registration(job) else if (steps.length == 0) null
       else probeRegistration(steps);
   }
 
@@ -197,14 +227,14 @@ internal class MissionRegistration {
         final kinematics = selectedKinematics;
         if (kinematics == null) throw "Contact registration lost the torch TCP collision link";
         final tcp = kinematics.tip;
-        wire = processkit.ProbeWire.describe(scene,
-          probeArm,
-          robot.model.links[kinematics.link].id,
-          Transform3.from(Vec3(tcp.x, tcp.y, tcp.z), Quat(tcp.qx, tcp.qy, tcp.qz, tcp.qw)),
-          capability.wireDiameterMm * 0.001,
-          capability.stickoutMm * 0.001,
-          scene.memberObjects(selectedTool.members),
-          scene.memberObjects(MissionWelding.members(mission)));
+        wire = processkit.ProbeWire.describe(scene, probeArm, {
+          link: robot.model.links[kinematics.link].id,
+          tip: Transform3.from(Vec3(tcp.x, tcp.y, tcp.z), Quat(tcp.qx, tcp.qy, tcp.qz, tcp.qw)),
+          diameter: capability.wireDiameterMm * 0.001,
+          stickout: capability.stickoutMm * 0.001,
+          toolObjects: scene.memberObjects(selectedTool.members),
+          workObjects: scene.memberObjects(MissionWelding.members(mission))
+        });
       }
       final planned = scene.clearance(() -> NativeCollisionWorld());
       clearance = planned;
@@ -227,10 +257,12 @@ internal class MissionRegistration {
         selectedChannels,
         selectedSensor,
         () -> motionkit.robot.ServoSession(robot.robot, probeArm),
-        null,
-        selectedKind,
-        robot.rootLink,
-        selectedSafe);
+        {
+          mappings: null,
+          sensorKind: selectedKind,
+          coordinateFrame: robot.rootLink,
+          safeOutputs: selectedSafe
+        });
       return processkit.ContactRegistrationRunner(probe, selection.sequence(rootWork));
     };
   }

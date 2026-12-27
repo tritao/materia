@@ -29,6 +29,18 @@ struct CamWaterlineTool {
   public final holderRadius:Float;
 }
 
+/** Common geometry, levels and cutter parameters shared by waterline clearing and finishing passes. */
+typedef CamWaterlineSpec = {
+  part:Shape,
+  ?fixture:Shape,
+  stock:Shape,
+  top:Float,
+  levels:Array<Float>,
+  tool:CamWaterlineTool,
+  allowance:Float,
+  ?sampling:Float
+}
+
 /**
   Z-level (waterline) machining of `stock` around `part` with a flat end mill, in work coordinates with the tool along +Z.
 
@@ -56,16 +68,14 @@ class CamWaterline {
     `link` step-overs of where the last one ended. A ring whose start is not `ENTRY_MARGIN` inside the region the level
     above cleared comes down beside it, inside both levels' regions, or guarded.
    **/
-  public static function clear(part:Shape, fixture:Null<Shape>, stock:Shape, top:Float, levels:Array<Float>,
-      tool:CamWaterlineTool,
-      stepOver:Float, allowance:Float, sampling:Float = 1.0, link:Float = 1.5):Array<CamLevel> {
+  public static function clear(spec:CamWaterlineSpec, stepOver:Float, link:Float = 1.5):Array<CamLevel> {
     if (!(stepOver > 0)
-      || stepOver > 2 * tool.radius) {
+      || stepOver > 2 * spec.tool.radius) {
       throw "Waterline step-over must be positive and at most the cutter diameter";
     }
     // Tool-centre region the level above cleared, shrunk by the entry margin; null above the stock top.
     var cleared:Null<Array<Array<{x:Float, y:Float}>>> = null;
-    return run(part, fixture, stock, top, levels, tool, allowance, sampling, (limits, level) -> {
+    return run(spec, (limits, level) -> {
       var region = limits.reach;
       for (keep in [limits.keep, limits.fixture]) {
         if (keep != null) {
@@ -129,11 +139,9 @@ class CamWaterline {
     the lap is cut into runs that stop short of it, checked every `spacing` millimetres. Each lap or run is entered from
     `leadIn` millimetres off the wall, away from the part, where it comes down clear of what roughing left on the wall.
    **/
-  public static function finish(part:Shape, fixture:Null<Shape>, stock:Shape, top:Float, levels:Array<Float>,
-      tool:CamWaterlineTool,
-      allowance:Float, sampling:Float = 1.0, spacing:Float = 0.5, leadIn:Float = 1.0):Array<CamLevel> {
+  public static function finish(spec:CamWaterlineSpec, spacing:Float = 0.5, leadIn:Float = 1.0):Array<CamLevel> {
     if (!(spacing > 0)) throw "Waterline finishing spacing must be positive";
-    return run(part, fixture, stock, top, levels, tool, allowance, sampling, (limits, level) -> {
+    return run(spec, (limits, level) -> {
       final keep = limits.keep;
       if (keep == null) return [];
       final allowed = limits.fixture == null ? limits.reach : limits.reach.cut(limits.fixture);
@@ -205,9 +213,16 @@ class CamWaterline {
     });
   }
 
-  static function run(part:Shape, fixture:Null<Shape>, stock:Shape, top:Float, levels:Array<Float>,
-      tool:CamWaterlineTool, allowance:Float,
-      sampling:Float, cutLevel:(WaterlineLimits, Float) -> Array<CamLevelLoop>):Array<CamLevel> {
+  static function run(spec:CamWaterlineSpec,
+      cutLevel:(WaterlineLimits, Float) -> Array<CamLevelLoop>):Array<CamLevel> {
+    final part = spec.part;
+    final fixture = spec.fixture;
+    final stock = spec.stock;
+    final top = spec.top;
+    final levels = spec.levels;
+    final tool = spec.tool;
+    final allowance = spec.allowance;
+    final sampling = spec.sampling ?? 1.0;
     if (part == null || stock == null || levels == null || levels.length == 0 || tool == null)
       throw "Waterline needs a part, stock, levels and a tool";
     if (!(tool.radius > 0) || !(tool.stickout > 0) || !(tool.holderRadius > 0) || !(allowance >= 0) || !(sampling > 0))

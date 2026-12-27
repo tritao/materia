@@ -7,6 +7,17 @@ import cadkit.parametric.recording.Outline;
 import machinekit.fluid.FluidBodies;
 import materia.assembly.AssemblyFrames;
 
+/** Envelope, spool, coil and port dimensions for `PneumaticBodies.valve`. */
+typedef PneumaticValveBodySpec = {
+  width:Float,
+  depth:Float,
+  height:Float,
+  spool:Float,
+  coils:Int,
+  ports:Array<Float>,
+  portDiameter:Float
+}
+
 /**
  * Drawings of purchased pneumatic parts inside their envelope, frame x across (centred), y through (centred, front
  * at -y), z up from the mounting face at 0: valves with solenoid coils, manifolds, vacuum generators and sensors,
@@ -15,13 +26,18 @@ import materia.assembly.AssemblyFrames;
  */
 class PneumaticBodies {
   /**
-   * A spool valve: a chamfered body over the spool length `spool`, solenoid coil blocks beyond it at one end, or
-   * both when `coils` is 2, and ports of `portDiameter` drilled into the top at `ports` (x). A push-in port's bore is the
-   * tube's outside diameter, so a tube started at the port's mouth sits on its rim.
+   * A spool valve: a chamfered body over the spool length `spec.spool`, solenoid coil blocks beyond it at one end, or
+   * both when `spec.coils` is 2, and ports of `spec.portDiameter` drilled into the top at `spec.ports` (x). A push-in
+   * port's bore is the tube's outside diameter, so a tube started at the port's mouth sits on its rim.
    */
-  public static function valve(b:DocumentBuilder, width:Float, depth:Float, height:Float, spool:Float, coils:Int,
-      ports:Array<Float>,
-      portDiameter:Float):Feature {
+  public static function valve(b:DocumentBuilder, spec:PneumaticValveBodySpec):Feature {
+    final width = spec.width;
+    final depth = spec.depth;
+    final height = spec.height;
+    final spool = spec.spool;
+    final coils = spec.coils;
+    final ports = spec.ports;
+    final portDiameter = spec.portDiameter;
     final c = Math.min(depth, height) * 0.08;
     final coil = (width - spool) / coils;
     final pieces = [b.label(FluidBodies.chamferedBox(b, spool, depth, height, c, -spool / 2), "Spool body")];

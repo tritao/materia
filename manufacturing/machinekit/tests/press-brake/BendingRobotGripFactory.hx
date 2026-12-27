@@ -29,8 +29,12 @@ class BendingRobotGripFactory implements BendingGripCheckFactory {
   }
 
   public function create(press:PressGeometry, patch:GeometricGripCheck):GripCheck {
-    final check = BendingRobotGripCheck(BendingToolGripCheck(press, patch, mounted), press, arm, ready,
-      baseFromPress, gripFromTcp, fixtures, initialFaceAUp);
+    final check = BendingRobotGripCheck(BendingToolGripCheck(press, patch, mounted), press, arm, ready, {
+      baseFromPress: baseFromPress,
+      gripFromTcp: gripFromTcp,
+      cellFixtures: fixtures,
+      initialFaceAUp: initialFaceAUp
+    });
     checks.push(check);
     return check;
   }
@@ -103,8 +107,17 @@ class BendingRobotGripFactory implements BendingGripCheckFactory {
     final reason = placement.rejection(evaluation, previous, next.grip);
     if (reason != null) return reason;
     final allFixtures = BendingHandlingReach.fixtures(cell, baseFromPress.compose(cell.cellFromPress.inverse()));
-    try placement.place(evaluation, previous, next.grip, cell.regripSupports(), "transition-check", arm, ready,
-      allFixtures, false)
+    try placement.place({
+      evaluation: evaluation,
+      held: previous,
+      next: next.grip,
+      options: cell.regripSupports(),
+      name: "transition-check",
+      arm: arm,
+      reference: ready,
+      fixtures: allFixtures,
+      authorSeat: false
+    })
     catch (failure:Exception) return '$failure';
     return null;
   }

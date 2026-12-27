@@ -136,7 +136,7 @@ class HxonLowererValues {
         || Math.sqrt(FeatureGraphCurveOps.dot3(normal, normal)) < 1e-12) {
         return null;
       }
-      result = LoweredPlane3D.fromOriginXNormal(p0.x, p0.y, p0.z, vx.x, vx.y, vx.z, normal.x, normal.y, normal.z);
+      result = LoweredPlane3D.fromOriginXNormal(p0, vx, normal);
     } else {
       if (node.field("support") != null) return null;
       final base:Null<LoweredPlane3D> = if (node.field("from") != null) {
@@ -168,15 +168,14 @@ class HxonLowererValues {
             rotAxis, theta));
           final newX = FeatureGraphCurveOps.norm3(rotateAround({x: shifted.xx, y: shifted.xy, z: shifted.xz},
             rotAxis, theta));
-          LoweredPlane3D.fromOriginXNormal(shifted.ox, shifted.oy, shifted.oz, newX.x, newX.y, newX.z,
-            newNormal.x, newNormal.y, newNormal.z);
+          LoweredPlane3D.fromOriginXNormal({x: shifted.ox, y: shifted.oy, z: shifted.oz}, newX, newNormal);
         default:
           return null;
       };
     }
     return flipped
-      ? LoweredPlane3D.fromOriginXNormal(result.ox, result.oy, result.oz, result.xx, result.xy, result.xz,
-      -result.nx, -result.ny, -result.nz)
+      ? LoweredPlane3D.fromOriginXNormal({x: result.ox, y: result.oy, z: result.oz},
+      {x: result.xx, y: result.xy, z: result.xz}, {x: -result.nx, y: -result.ny, z: -result.nz})
       : result;
   }
 

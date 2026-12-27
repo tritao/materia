@@ -699,13 +699,18 @@ class EditorSceneTree implements TreeViewModel {
     final base = rowName(key);
     final actionLabel:Null<String> = accessible != null && accessible != base && label.startsWith(base)
       ? accessible + label.removePrefix(base) : null;
-    return SceneTreeRow(key, label, icon, detail, shown > 0 || members.length == 0,
-      own, shown > 0 && shown < members.length, members.length == 0 ? null : () -> {
+    return SceneTreeRow(key, label, icon, {detail: detail,
+      visible: shown > 0 || members.length == 0,
+      ownVisible: own,
+      mixed: shown > 0 && shown < members.length,
+      toggle: members.length == 0 ? null : () -> {
         toggleVisibility(key);
-      }, isGroup(key) && members.length > 0 ? () -> {
+      },
+        isolate: isGroup(key) && members.length > 0 ? () -> {
       selectKey(key);
       isolateSelected();
-    } : null, actionLabel);
+    } : null,
+      actionLabel: actionLabel});
   }
   public function buildItem(key:String):View {
     syncProvider();

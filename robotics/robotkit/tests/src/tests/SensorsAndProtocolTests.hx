@@ -219,22 +219,23 @@ import tests.RobotWorldTestSupport.throws;
   static function testCameraFrameProtocol():Void {
     final pixels = std.bytes.Bytes.alloc(12);
     for (index in 0...pixels.length) pixels.set(index, index + 1);
-    final metadata = CameraFrame(Int64.ofInt(42),
-      "camera/front",
-      "camera",
-      "robot/base/camera",
-      Int64.ofInt(8),
-      Int64.ofInt(100),
-      Int64.ofInt(105),
-      2,
-      2,
-      PixelFormat.RGB8,
-      null,
-      "base",
-      [0.2, 0.0, 0.8],
-      [0.0, 0.0, 0.0, 1.0],
-      "robot.boot-1",
-      "sensor.monotonic");
+    final metadata = CameraFrame({
+      robotId: Int64.ofInt(42),
+      sensorId: "camera/front",
+      kind: "camera",
+      frameId: "robot/base/camera",
+      sequence: Int64.ofInt(8),
+      sourceTimestampNs: Int64.ofInt(100),
+      receivedTimestampNs: Int64.ofInt(105),
+      width: 2,
+      height: 2,
+      format: PixelFormat.RGB8,
+      linkId: "base",
+      mountPosition: [0.2, 0.0, 0.8],
+      mountRotation: [0.0, 0.0, 0.0, 1.0],
+      sourceClockId: "robot.boot-1",
+      receivedClockId: "sensor.monotonic"
+    });
     final outgoing = RobotProtocol.cameraFrame(metadata, pixels, Int64.ofInt(7), Int64.ofInt(8), Int64.ofInt(110));
     equal(outgoing.attachments.length, 1, "camera frame stores pixels in a separate RobotFrame attachment");
     equal(metadata.pixels.length, 0, "camera frame encoding does not mutate caller-owned metadata");
@@ -274,78 +275,88 @@ import tests.RobotWorldTestSupport.throws;
 
     final padded = std.bytes.Bytes.alloc(16);
     for (index in 0...12) padded.set(index + 2, index + 21);
-    final offsetMetadata = CameraFrame(Int64.ofInt(42),
-      "camera/offset",
-      "camera",
-      "camera-frame",
-      Int64.ofInt(1),
-      Int64.ofInt(2),
-      Int64.ofInt(3),
-      2,
-      2,
-      PixelFormat.RGB8,
-      BufferRef(0, 2, 12),
-      "base");
+    final offsetMetadata = CameraFrame({
+      robotId: Int64.ofInt(42),
+      sensorId: "camera/offset",
+      kind: "camera",
+      frameId: "camera-frame",
+      sequence: Int64.ofInt(1),
+      sourceTimestampNs: Int64.ofInt(2),
+      receivedTimestampNs: Int64.ofInt(3),
+      width: 2,
+      height: 2,
+      format: PixelFormat.RGB8,
+      pixels: BufferRef(0, 2, 12),
+      linkId: "base"
+    });
     final offsetFrame = RobotFrame(RobotMessageType.CameraFrame, MessagePack.encode(offsetMetadata), 0, [padded]);
     equal(RobotProtocol.decodeCameraFrame(offsetFrame).pixels().get(0),
       21,
       "camera protocol resolves a valid byte range inside an attachment");
 
-    throws(() -> RobotProtocol.cameraFrame(CameraFrame(Int64.ofInt(42),
-      "camera/bad",
-      "camera",
-      "camera-frame",
-      Int64.ofInt(1),
-      Int64.ofInt(2),
-      Int64.ofInt(3),
-      2,
-      2,
-      PixelFormat.RGB8),
+    throws(() -> RobotProtocol.cameraFrame(CameraFrame({
+      robotId: Int64.ofInt(42),
+      sensorId: "camera/bad",
+      kind: "camera",
+      frameId: "camera-frame",
+      sequence: Int64.ofInt(1),
+      sourceTimestampNs: Int64.ofInt(2),
+      receivedTimestampNs: Int64.ofInt(3),
+      width: 2,
+      height: 2,
+      format: PixelFormat.RGB8
+    }),
       std.bytes.Bytes.alloc(11)),
       "camera protocol rejects pixel lengths inconsistent with dimensions");
-    final outside = CameraFrame(Int64.ofInt(42),
-      "camera/outside",
-      "camera",
-      "camera-frame",
-      Int64.ofInt(1),
-      Int64.ofInt(2),
-      Int64.ofInt(3),
-      2,
-      2,
-      PixelFormat.RGB8,
-      BufferRef(0, 8, 12));
+    final outside = CameraFrame({
+      robotId: Int64.ofInt(42),
+      sensorId: "camera/outside",
+      kind: "camera",
+      frameId: "camera-frame",
+      sequence: Int64.ofInt(1),
+      sourceTimestampNs: Int64.ofInt(2),
+      receivedTimestampNs: Int64.ofInt(3),
+      width: 2,
+      height: 2,
+      format: PixelFormat.RGB8,
+      pixels: BufferRef(0, 8, 12)
+    });
     throws(() -> RobotProtocol.decodeCameraFrame(RobotFrame(RobotMessageType.CameraFrame,
       MessagePack.encode(outside),
       0,
       [std.bytes.Bytes.alloc(16)])),
       "camera protocol rejects buffer ranges outside their attachments");
-    final missing = CameraFrame(Int64.ofInt(42),
-      "camera/missing",
-      "camera",
-      "camera-frame",
-      Int64.ofInt(1),
-      Int64.ofInt(2),
-      Int64.ofInt(3),
-      2,
-      2,
-      PixelFormat.RGB8,
-      BufferRef(1, 0, 12));
+    final missing = CameraFrame({
+      robotId: Int64.ofInt(42),
+      sensorId: "camera/missing",
+      kind: "camera",
+      frameId: "camera-frame",
+      sequence: Int64.ofInt(1),
+      sourceTimestampNs: Int64.ofInt(2),
+      receivedTimestampNs: Int64.ofInt(3),
+      width: 2,
+      height: 2,
+      format: PixelFormat.RGB8,
+      pixels: BufferRef(1, 0, 12)
+    });
     throws(() -> RobotProtocol.decodeCameraFrame(RobotFrame(RobotMessageType.CameraFrame,
       MessagePack.encode(missing),
       0,
       [std.bytes.Bytes.alloc(12)])),
       "camera protocol rejects references to missing attachments");
-    final wrongLength = CameraFrame(Int64.ofInt(42),
-      "camera/wrong-size",
-      "camera",
-      "camera-frame",
-      Int64.ofInt(1),
-      Int64.ofInt(2),
-      Int64.ofInt(3),
-      2,
-      2,
-      PixelFormat.RGB8,
-      BufferRef(0, 0, 11));
+    final wrongLength = CameraFrame({
+      robotId: Int64.ofInt(42),
+      sensorId: "camera/wrong-size",
+      kind: "camera",
+      frameId: "camera-frame",
+      sequence: Int64.ofInt(1),
+      sourceTimestampNs: Int64.ofInt(2),
+      receivedTimestampNs: Int64.ofInt(3),
+      width: 2,
+      height: 2,
+      format: PixelFormat.RGB8,
+      pixels: BufferRef(0, 0, 11)
+    });
     throws(() -> RobotProtocol.decodeCameraFrame(RobotFrame(RobotMessageType.CameraFrame,
       MessagePack.encode(wrongLength),
       0,
@@ -633,26 +644,20 @@ import tests.RobotWorldTestSupport.throws;
       "joint switch opens after crossing its hysteresis boundary");
 
     final spinSegment = TrajectorySegment(Int64.ofInt(0), Int64.ofInt(400000000), [[0.27, 0.0], [0.0, 0.0]]);
-    runtime.submitPlan(ExecutionPlanSubmission(Int64.ofInt(1300),
-      Int64.ofInt(blueprint.revision),
-      Int64.ofInt(blueprint.calibrationRevision),
-      RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE
-      | RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_EVENTS,
-      [0.27, 0.0],
-      [0.0, 0.0],
-      [0.0, 0.0],
-      [spinSegment],
-      null,
-      null,
-      null,
-      null,
-      null,
-      true,
-      [
-        ProcessTimedEvent(Int64.ofInt(0), "spindle.speed", ProcessEventValue.Analog(5.0)),
-        ProcessTimedEvent(Int64.ofInt(0), "spindle.direction", ProcessEventValue.Analog(1.0)),
-        ProcessTimedEvent(Int64.ofInt(200000000), "spindle.speed", ProcessEventValue.Analog(8.0))
-      ]),
+    runtime.submitPlan(ExecutionPlanSubmission(Int64.ofInt(1300), Int64.ofInt(blueprint.revision),
+      Int64.ofInt(blueprint.calibrationRevision), RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE
+      | RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_EVENTS, {
+        position: [0.27, 0.0],
+        velocity: [0.0, 0.0],
+        acceleration: [0.0, 0.0]
+      }, [spinSegment], {
+        endsAtRest: true,
+        events: [
+          ProcessTimedEvent(Int64.ofInt(0), "spindle.speed", ProcessEventValue.Analog(5.0)),
+          ProcessTimedEvent(Int64.ofInt(0), "spindle.direction", ProcessEventValue.Analog(1.0)),
+          ProcessTimedEvent(Int64.ofInt(200000000), "spindle.speed", ProcessEventValue.Analog(8.0))
+        ]
+      }),
       4);
     for (tick in 94...104) simulationHarness.step(Int64.ofInt(tick));
     final firstSpeed = robot.snapshot().velocities.get(1);
@@ -703,22 +708,25 @@ import tests.RobotWorldTestSupport.throws;
   static function testSensorAndClockContracts():Void {
     final input = [0.0, 0.0, 0.0, 0.0, 0.0, 9.81];
     final sourceFrames = [
-      SensorFrame("enc", "joint_encoder", "base", Int64.ofInt(2), Int64.ofInt(3), [], Int64.ofInt(4)),
-      SensorFrame("imu", "imu", "base", Int64.ofInt(2), Int64.ofInt(3), input, Int64.ofInt(4)),
-      SensorFrame("lidar", "lidar", "base", Int64.ofInt(2), Int64.ofInt(3), [for (_ in 0...8) 2.0], Int64.ofInt(4))
+      SensorFrame("enc", "joint_encoder", "base", Int64.ofInt(2), Int64.ofInt(3), [],
+        {receivedTimestampNs: Int64.ofInt(4)}),
+      SensorFrame("imu", "imu", "base", Int64.ofInt(2), Int64.ofInt(3), input, {receivedTimestampNs: Int64.ofInt(4)}),
+      SensorFrame("lidar", "lidar", "base", Int64.ofInt(2), Int64.ofInt(3), [for (_ in 0...8) 2.0],
+        {receivedTimestampNs: Int64.ofInt(4)})
     ];
-    final snapshot = robotkit.runtime.RobotSnapshot(Int64.ofInt(1),
-      Int64.ofInt(2),
-      Int64.ofInt(3),
-      0,
-      0,
-      1,
-      0,
-      [],
-      [],
-      [],
-      Int64.ofInt(4),
-      sourceFrames);
+    final snapshot = robotkit.runtime.RobotSnapshot(Int64.ofInt(1), Int64.ofInt(2), Int64.ofInt(3), {
+      mode: 0,
+      safety: 0,
+      endpoint: 1,
+      faultCode: 0
+    }, {
+      q: [],
+      dq: [],
+      effort: []
+    }, {
+      receivedTimestampNs: Int64.ofInt(4),
+      sensors: sourceFrames
+    });
     input[5] = -1.0;
     equal(snapshot.sensors.get(1).values.get(5), 9.81, "runtime sensor payload owns a copy");
     final copy = snapshot.withRobotId(Int64.ofInt(5));
@@ -728,16 +736,16 @@ import tests.RobotWorldTestSupport.throws;
     mutable[5] = 0.0;
     equal(frames[1].values.get(5), 9.81, "sensor frames expose defensive copies");
     equal(frames[1].receivedTimestampNs, Int64.ofInt(4), "projection preserves receive time");
-    final absent = robotkit.runtime.RobotSnapshot(Int64.ofInt(1),
-      Int64.ofInt(0),
-      Int64.ofInt(999),
-      0,
-      0,
-      1,
-      0,
-      [],
-      [],
-      []);
+    final absent = robotkit.runtime.RobotSnapshot(Int64.ofInt(1), Int64.ofInt(0), Int64.ofInt(999), {
+      mode: 0,
+      safety: 0,
+      endpoint: 1,
+      faultCode: 0
+    }, {
+      q: [],
+      dq: [],
+      effort: []
+    });
     equal(absent.receivedTimestampNs, Int64.ofInt(0), "unknown receipt is not source time");
     equal(robotkit.core.RobotSensorFrames.fromRuntimeSnapshot(absent).length,
       0,

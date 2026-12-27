@@ -18,6 +18,23 @@ import machinekit.testing.RobotArmFixture.ArmBlock;
 import machinekit.testing.RobotArmFixture.ArmTable;
 import materia.assembly.AssemblyFrames;
 
+/** Optional overrides for constructing a `ScrewdrivingCellFixture`. */
+typedef ScrewdrivingCellFixtureOptions = {
+  ?bit:ScrewdriverBit,
+  ?workX:Float,
+  ?bearing:DeepGrooveBearing,
+  ?automaticSupply:Bool,
+  ?blowSupply:Bool,
+  ?plateEdgeMargin:Float,
+  ?fixtureHeight:Float,
+  ?presenterX:Float,
+  ?presenterY:Float,
+  ?registrationDatums:Bool,
+  ?bearingFitted:Bool,
+  ?fieldHeads:Bool,
+  ?workSeatLiftMm:Float
+}
+
 /** Equipment cell fixture for the SD3 flange workpiece; screws remain seated until the driving step exists. */
 class ScrewdrivingCellFixture extends MachineAssembly {
   public final work:FlangeBearingMount;
@@ -26,24 +43,27 @@ class ScrewdrivingCellFixture extends MachineAssembly {
   public final controller:TighteningController;
   public final presenter:ScrewPresenter;
   public final workSeatZMm:Float;
+  public final fieldHeads:Bool;
   static inline final DATUM_STOP_WIDTH = 80.0;
   public static inline final DATUM_BEVEL_RUN = 60.0;
   public static inline final DATUM_BEVEL_DROP = 35.0;
 
-  public function new(?bit:ScrewdriverBit,
-      workX:Float = 0,
-      ?bearing:DeepGrooveBearing,
-      automaticSupply:Bool = false,
-      blowSupply:Bool = false,
-      plateEdgeMargin:Float = 10,
-      fixtureHeight:Float = 15,
-      presenterX:Float = 180,
-      presenterY:Float = -450,
-      registrationDatums:Bool = false,
-      bearingFitted:Bool = true,
-      public final fieldHeads:Bool = false,
-      workSeatLiftMm:Float = 0) {
+  public function new(?options:ScrewdrivingCellFixtureOptions) {
     super();
+    final bit = options?.bit;
+    final workX = options?.workX ?? 0.0;
+    final bearing = options?.bearing;
+    final automaticSupply = options?.automaticSupply ?? false;
+    final blowSupply = options?.blowSupply ?? false;
+    final plateEdgeMargin = options?.plateEdgeMargin ?? 10.0;
+    final fixtureHeight = options?.fixtureHeight ?? 15.0;
+    final presenterX = options?.presenterX ?? 180.0;
+    final presenterY = options?.presenterY ?? -450.0;
+    final registrationDatums = options?.registrationDatums ?? false;
+    final bearingFitted = options?.bearingFitted ?? true;
+    final fieldHeads = options?.fieldHeads ?? false;
+    final workSeatLiftMm = options?.workSeatLiftMm ?? 0.0;
+    this.fieldHeads = fieldHeads;
     if (!Math.isFinite(workSeatLiftMm) || workSeatLiftMm < 0) throw "Fixture lift must be finite and nonnegative";
     workSeatZMm = RobotArmFixture.TABLE_TOP + workSeatLiftMm;
     work = FlangeBearingMount(bearing ?? DeepGrooveBearing.metric("608"),

@@ -456,9 +456,11 @@ class CellCollisionCorpus {
       original.body,
       original.offset,
       original.geometry,
-      0.001,
-      "independent geometric padding fixture",
-      original.member);
+      {
+        inflation: 0.001,
+        source: "independent geometric padding fixture",
+        member: original.member
+      });
     final clearance = scene.clearance(() -> NativeCollisionWorld());
     final before = clearance.closest([0.0]);
     final expected = Math.sqrt(2) * 0.005 - 0.001;

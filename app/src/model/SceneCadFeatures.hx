@@ -67,13 +67,14 @@ class SceneCadFeatures {
     final normal = Vector.fromNative(face.faceNormal()).normalized();
     final xDirection = cadkit.sketch.FaceWorkplane.xForNormal(normal);
     final fallback = cadkit.sketch.FaceWorkplane.selectionForFace(supportShape, face, normal);
-    final feature = ConstrainedSketchFeature(SketchEditController.starterSketch(6),
-      support,
-      fallback,
-      xDirection,
-      0,
-      false,
-      face);
+    final feature = ConstrainedSketchFeature(SketchEditController.starterSketch(6), {
+      support: support,
+      selection: fallback,
+      xDirection: xDirection,
+      offset: 0,
+      flipped: false,
+      face: face
+    });
     if (!addCadFeature(scene, id, "Create face sketch", feature, false)) return false;
     final featureIndex = selectCadFeature(scene, id, feature);
     scene.clearSelectedCadFace();

@@ -134,8 +134,6 @@ class MotionAxisCouplings {
       axes[i].upperLimit,
       axes[i].maxVelocity,
       axes[i].maxAcceleration,
-      axes[i].homePosition,
-      ratios[i],
-      zeros[i])];
+      {homePosition: axes[i].homePosition, jointScales: ratios[i], jointOffsets: zeros[i]})];
   }
 }

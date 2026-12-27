@@ -294,11 +294,13 @@ private class PolarPatternCodec extends ModelingCodec {
 
   override public function decode(data:JsonObject, context:FeatureCodecContext):Feature
     return PolarPatternFeature(context.feature(context.integer(data, "source")), context.number(data, "count"),
-      context.number(data, "radius"), context.number(data, "angularSpan"),
-      context.decodeVector(context.field(data, "axisOrigin")),
-      context.decodeVector(context.field(data, "axisDirection")),
-      context.decodeVector(context.field(data, "radialDirection")),
-      context.boolean(data, "orientInstances"), context.number(data, "startAngle"));
+      context.number(data, "radius"), context.number(data, "angularSpan"), {
+        origin: context.decodeVector(context.field(data, "axisOrigin")),
+        direction: context.decodeVector(context.field(data, "axisDirection")),
+        radialDirection: context.decodeVector(context.field(data, "radialDirection")),
+        orientInstances: context.boolean(data, "orientInstances"),
+        startAngle: context.number(data, "startAngle")
+      });
 }
 
 private class HoleCodec extends ModelingCodec {
@@ -339,14 +341,24 @@ private class HoleCodec extends ModelingCodec {
         case Err(error): throw ParametricError('document field is invalid: thread ($error)');
       }
     return HoleFeature(context.feature(context.integer(data, "target")),
-      context.decodeSelection(context.field(data, "selection")),
-      context.decodeVector(context.field(data, "xDirection")), context.string(data, "style"),
+      {
+        selection: context.decodeSelection(context.field(data, "selection")),
+        xDirection: context.decodeVector(context.field(data, "xDirection")),
+        x: context.number(data, "x"),
+        y: context.number(data, "y"),
+        offset: context.number(data, "offset"),
+        flipped: context.boolean(data, "flipped")
+      },
+      context.string(data, "style"),
       context.string(data, "mode"),
-      context.number(data, "x"), context.number(data, "y"), context.number(data, "diameter"),
-      context.number(data, "depth"),
-      context.number(data, "recessDiameter"), context.number(data, "recessDepth"), context.number(data, "offset"),
-      context.boolean(data, "flipped"), context.number(data, "includedAngle"),
-      thread == null ? null : ThreadSpec.fromData(thread),
-      context.number(data, "threadDepth"));
+      context.number(data, "diameter"),
+      {
+        depth: context.number(data, "depth"),
+        recessDiameter: context.number(data, "recessDiameter"),
+        recessDepth: context.number(data, "recessDepth"),
+        includedAngle: context.number(data, "includedAngle"),
+        thread: thread == null ? null : ThreadSpec.fromData(thread),
+        threadDepth: context.number(data, "threadDepth")
+      });
   }
 }

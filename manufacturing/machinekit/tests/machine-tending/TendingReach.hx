@@ -186,12 +186,12 @@ class TendingReach {
     BenchMill.STOCK_WIDTH,
     FINGER_LENGTH_MM,
     OPENING_TRAVEL_MM,
-    false,
-    BenchMill.STOCK_DEPTH - 4 * CollisionClearance.MARGIN * 1000,
-    FINGER_WIDTH_MM,
-    ADAPTER_THICKNESS_MM,
-    null,
-    true);
+    {
+      fingerDepth: BenchMill.STOCK_DEPTH - 4 * CollisionClearance.MARGIN * 1000,
+      fingerWidth: FINGER_WIDTH_MM,
+      adapterThicknessMm: ADAPTER_THICKNESS_MM,
+      withCamera: true
+    });
 
   /** Keep the sensor outside the blank edge with the global margin and its mount allowance. */
   public static function presenceHeadOffsetX():Float {
@@ -388,7 +388,7 @@ class TendingReach {
       BenchMill.STOCK_DEPTH,
       spacing.x,
       spacing.y,
-      infeed ? 0 : 4);
+      {firstMarkerId: infeed ? 0 : 4});
 
   static function prioritizePlacement(candidates:Array<ReachPlacementCandidate>,
       p:Null<AssemblyFrame>,

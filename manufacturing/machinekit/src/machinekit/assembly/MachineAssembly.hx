@@ -17,6 +17,7 @@ import machinekit.component.BomItem;
 import machinekit.component.ComponentRegistry;
 import machinekit.component.MachineComponent;
 import machinekit.component.MassProperties;
+import machinekit.contracts.AxisDriveBuilder.AxisMateSpec;
 import machinekit.fluid.CylinderPhaseSpeeds;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyJointLimits;
@@ -78,6 +79,39 @@ typedef MachineAssemblyMassProperties = {
   var inertia:Null<InertiaTensor>;
   var unaccounted:Array<String>;
   var unaccountedInertia:Array<String>;
+}
+/** Axis direction, closure tolerance, and optional limits for a closure constraint joint. */
+typedef ConstraintAxisSpec = {
+  axis:AssemblyVector,
+  ?tolerance:Float,
+  ?limits:AssemblyJointLimits
+}
+/** Optional compliance, offset, efficiency, and calibration properties for a joint coupling. */
+typedef CouplingOptions = {
+  ?offset:Float,
+  ?efficiency:Float,
+  ?stiffness:Float,
+  ?backlash:Float,
+  ?drag:Float,
+  ?assumed:Array<String>,
+  ?assumptions:Array<materia.assembly.AssemblyDefinition.QuantityAssumption>,
+  ?dampingRatio:Float,
+  ?stiffnessLaw:Array<materia.assembly.AssemblyDefinition.AssemblyComplianceSpring>,
+  ?calibration:materia.assembly.BeltCalibration
+}
+/** Optional gearbox, process velocity, and servo tuning parameters for `MachineAssembly.addMotor`. */
+typedef MotorDriveOptions = {
+  ?gearbox:String,
+  ?processVelocity:materia.assembly.AssemblyDefinition.AssemblyProcessVelocityDrive,
+  ?servoBandwidthHz:Float,
+  ?servoDampingRatio:Float
+}
+/** Optional role, seed, drive joint, and post-homing limit flag for a physical trip switch. */
+typedef TripSwitchOptions = {
+  ?role:String,
+  ?seed:Int,
+  ?driveJoint:String,
+  ?limitOnceReferenced:Bool
 }
 
 /**
@@ -187,9 +221,12 @@ typedef MachineAssemblyMassProperties = {
 
   public function addMate(id:String, kind:AssemblyJointType, parent:String, parentConnector:String, child:String,
       childConnector:String, value:Float = 0):Void
-    addMateOnAxis(id, kind, parent, parentConnector, child, childConnector, AssemblyVector(0, 1, 0), value);
+    addMateOnAxis(id, kind, parent, parentConnector, child, childConnector, {
+      axis: AssemblyVector(0, 1, 0),
+      value: value
+    });
   public function addMateOnAxis(id:String, kind:AssemblyJointType, parent:String, parentConnector:String, child:String,
-      childConnector:String, axis:AssemblyVector, value:Float = 0, ?limits:AssemblyJointLimits):Void
+      childConnector:String, mate:AxisMateSpec):Void
     addJoint({
       id: id,
       type: kind,
@@ -198,16 +235,18 @@ typedef MachineAssemblyMassProperties = {
       parentConnector: parentConnector,
       child: child,
       childConnector: childConnector,
-      axis: axis,
-      limits: MachineAssemblyMechanical.resolvedLimits(limits),
-      defaultValue: value
+      axis: mate.axis,
+      limits: MachineAssemblyMechanical.resolvedLimits(mate.limits),
+      defaultValue: mate.value ?? 0
     });
   public function addConstraint(id:String, kind:AssemblyJointType, parent:String, parentConnector:String, child:String,
       childConnector:String, ?tolerance:Float):Void
-    addConstraintOnAxis(id, kind, parent, parentConnector, child, childConnector, AssemblyVector(0, 1, 0),
-      tolerance);
+    addConstraintOnAxis(id, kind, parent, parentConnector, child, childConnector, {
+      axis: AssemblyVector(0, 1, 0),
+      tolerance: tolerance
+    });
   public function addConstraintOnAxis(id:String, kind:AssemblyJointType, parent:String, parentConnector:String,
-      child:String, childConnector:String, axis:AssemblyVector, ?tolerance:Float, ?limits:AssemblyJointLimits):Void
+      child:String, childConnector:String, constraint:ConstraintAxisSpec):Void
     addJoint({
       id: id,
       type: kind,
@@ -216,10 +255,10 @@ typedef MachineAssemblyMassProperties = {
       parentConnector: parentConnector,
       child: child,
       childConnector: childConnector,
-      axis: axis,
-      limits: MachineAssemblyMechanical.resolvedLimits(limits),
+      axis: constraint.axis,
+      limits: MachineAssemblyMechanical.resolvedLimits(constraint.limits),
       defaultValue: 0
-    }, tolerance);
+    }, constraint.tolerance);
   function addJoint(joint:KinematicJoint, ?tolerance:Float):Void
     MachineAssemblyMechanical.addJoint(this, joint, tolerance);
   public function setJointJerkLimit(jointId:String, maximum:Float, source:String):Void
@@ -228,13 +267,8 @@ typedef MachineAssemblyMassProperties = {
     MachineAssemblyMechanical.setPassive(this, jointId, passive);
   public function setJointStop(jointId:String, stop:materia.assembly.AssemblyJointStop):Void
     MachineAssemblyMechanical.setJointStop(this, jointId, stop);
-  public function addCoupling(id:String, source:String, target:String, ratio:Float, offset:Float = 0,
-      ?efficiency:Float, ?stiffness:Float, ?backlash:Float, ?drag:Float, ?assumed:Array<String>,
-      ?assumptions:Array<materia.assembly.AssemblyDefinition.QuantityAssumption>, ?dampingRatio:Float,
-      ?stiffnessLaw:Array<materia.assembly.AssemblyDefinition.AssemblyComplianceSpring>,
-      ?calibration:materia.assembly.BeltCalibration):Void
-    MachineAssemblyMechanical.addCoupling(this, id, source, target, ratio, offset, efficiency, stiffness, backlash,
-      drag, assumed, assumptions, dampingRatio, stiffnessLaw, calibration);
+  public function addCoupling(id:String, source:String, target:String, ratio:Float, ?options:CouplingOptions):Void
+    MachineAssemblyMechanical.addCoupling(this, id, source, target, ratio, options);
   public function addMemberConnector(instanceId:String, name:String, frame:AssemblyFrame):Void
     MachineAssemblyMechanical.addMemberConnector(this, instanceId, name, frame);
   public function exposeConnector(name:String, instanceId:String, connectorName:String):Void
@@ -247,7 +281,8 @@ typedef MachineAssemblyMassProperties = {
 
   public function connectPorts(id:String, fromInstance:String, fromPort:String, toInstance:String, toPort:String,
       ?line:BomItem, lineMass:AssemblyBomMass = Unknown):Void
-    MachineAssemblyMechanical.connectPorts(this, id, fromInstance, fromPort, toInstance, toPort, line, lineMass);
+    MachineAssemblyMechanical.connectPorts(this, id, {instanceId: fromInstance, portName: fromPort},
+      {instanceId: toInstance, portName: toPort}, line, lineMass);
   public function exposePort(name:String, instanceId:String, portName:String):Void
     MachineAssemblyMechanical.exposePort(this, name, instanceId, portName);
   public function portNames():Array<String> return [for (port in services.exposures) port.name];
@@ -292,19 +327,18 @@ typedef MachineAssemblyMassProperties = {
   public function transmissionFor(id:String):Null<TransmissionRecord>
     return MachineAssemblyDrives.transmissionFor(this, id);
   public function addBeltPath(path:BeltPathRecord):Void MachineAssemblyDrives.addBeltPath(this, path);
-  public function addMotor(id:String, joint:String, motor:String, driver:String, margin:Float = 0.5, ?gearbox:String,
-      ?processVelocity:materia.assembly.AssemblyDefinition.AssemblyProcessVelocityDrive, ?servoBandwidthHz:Float,
-      ?servoDampingRatio:Float):Void
+  public function addMotor(id:String, joint:String, motor:String, driver:String, margin:Float = 0.5,
+      ?options:MotorDriveOptions):Void
     addMotorRecord({
       actuator: id,
       joint: joint,
       motor: motor,
       driver: driver,
       margin: margin,
-      gearbox: gearbox,
-      processVelocity: processVelocity,
-      servoBandwidthHz: servoBandwidthHz,
-      servoDampingRatio: servoDampingRatio
+      gearbox: options?.gearbox,
+      processVelocity: options?.processVelocity,
+      servoBandwidthHz: options?.servoBandwidthHz,
+      servoDampingRatio: options?.servoDampingRatio
     });
   function addMotorRecord(record:MotorRecord):Void MachineAssemblyDrives.addMotorRecord(this, record);
   public function actuatorFor(id:String):materia.assembly.AssemblyDefinition.AssemblyActuator
@@ -330,10 +364,8 @@ typedef MachineAssemblyMassProperties = {
   // Sensors & switches -----------------------------------------------------------------------
 
   public function addTripSwitch(id:String, joint:String, part:String,
-      trigger:{instanceId:String, connectorName:String}, side:Int, role:String = "home", seed:Int = 1,
-      ?driveJoint:String, limitOnceReferenced:Bool = false):Void
-    MachineAssemblySensors.addTripSwitch(this, id, joint, part, trigger, side, role, seed, driveJoint,
-      limitOnceReferenced);
+      trigger:{instanceId:String, connectorName:String}, side:Int, ?options:TripSwitchOptions):Void
+    MachineAssemblySensors.addTripSwitch(this, id, joint, part, trigger, side, options);
   public function homeAfter(joint:String, prerequisites:Array<String>):Void
     MachineAssemblySensors.homeAfter(this, joint, prerequisites);
   public function addSwitch(id:String, joint:String, window:AssemblyJointLimits, hysteresis:Float = 0):Void

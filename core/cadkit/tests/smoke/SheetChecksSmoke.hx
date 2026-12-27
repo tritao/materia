@@ -104,8 +104,13 @@ class SheetChecksSmoke {
       }
     }
     check(freeStrip, "ripped strip does not borrow the detached wall's return length");
-    final limitedPart = SheetBuilder(SheetMaterial(stock.id, stock.thickness, stock.kFactors, stock.process,
-      stock.mechanical, 2, 1));
+    final limitedPart = SheetBuilder(SheetMaterial(stock.id, stock.thickness, {
+      kFactors: stock.kFactors,
+      process: stock.process,
+      mechanical: stock.mechanical,
+      defaultRadiusRatio: 2,
+      minRadiusRatio: 1
+    }));
     final limited = limitedPart.sheet;
     final root = limitedPart.wall(WallOutline.rectangle(30, 30));
     limitedPart.flange(root, 1, 20, Math.PI / 2, 1);
@@ -114,12 +119,12 @@ class SheetChecksSmoke {
     check(SheetChecks.of(limited).findings().length == 0, "radius equal to the material minimum is accepted");
     final grainedPart = SheetBuilder(SheetMaterial(stock.id,
       stock.thickness,
-      stock.kFactors,
-      stock.process,
-      stock.mechanical,
-      null,
-      null,
-      Math.PI / 2));
+      {
+        kFactors: stock.kFactors,
+        process: stock.process,
+        mechanical: stock.mechanical,
+        grainAngle: Math.PI / 2
+      }));
     final grained = grainedPart.sheet;
     final grainRoot = grainedPart.wall(WallOutline.rectangle(30, 30));
     grainedPart.flange(grainRoot, 1, 20, Math.PI / 2);
@@ -127,12 +132,12 @@ class SheetChecksSmoke {
     for (offset in [0.0, 0.001]) {
       final angledPart = SheetBuilder(SheetMaterial(stock.id,
         stock.thickness,
-        stock.kFactors,
-        stock.process,
-        stock.mechanical,
-        null,
-        null,
-        Math.PI / 2 - Math.PI / 12 - offset));
+        {
+          kFactors: stock.kFactors,
+          process: stock.process,
+          mechanical: stock.mechanical,
+          grainAngle: Math.PI / 2 - Math.PI / 12 - offset
+        }));
       final angled = angledPart.sheet;
       final angledRoot = angledPart.wall(WallOutline.rectangle(30, 30));
       angledPart.flange(angledRoot, 1, 20, Math.PI / 2);
@@ -167,7 +172,8 @@ class SheetChecksSmoke {
     final relievedPart = SheetBuilder(stock);
     final relieved = relievedPart.sheet;
     final raw = WallOutline.rectangle(30, 30);
-    final reliefRoot = relievedPart.wall(ReliefGeometry.cut(raw, raw.segment(0, 1), 0, 0, Rectangular, 1, 2, "relief"));
+    final reliefRoot = relievedPart.wall(ReliefGeometry.cut(raw, raw.segment(0, 1),
+      {type: Rectangular, width: 1, depth: 2}, "relief"));
     var selected = -1;
     final identities = reliefRoot.outline.identities()[0];
     for (i in 0...identities.length) {

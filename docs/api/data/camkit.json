@@ -5,6 +5,55 @@
    "name": "camkit",
    "types": [
     {
+     "name": "CamCastingContourOptions",
+     "kind": "typedef",
+     "file": "manufacturing/camkit/src/camkit/CamCastingContours.hx",
+     "fields": [
+      {
+       "name": "context",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "margin",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "minX",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "minY",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "mirrorX",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "widthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ]
+    },
+    {
      "name": "CamCastingContours",
      "kind": "class",
      "file": "manufacturing/camkit/src/camkit/CamCastingContours.hx",
@@ -13,7 +62,7 @@
       {
        "name": "fromProfile",
        "kind": "method",
-       "signature": "(profile:Array<CastingSegment>, tolerance:Float, mirrorX:Bool = false, minX:Float = 0, minY:Float = 0, widthMm:Float = 0, margin:Float = 0, z:Float = 0, context:String = \"Casting CAM\"):CamContour",
+       "signature": "(profile:Array<CastingSegment>, tolerance:Float, ?options:CamCastingContourOptions):CamContour",
        "static": true
       }
      ]
@@ -1206,18 +1255,68 @@
       {
        "name": "clear",
        "kind": "method",
-       "signature": "(part:Shape, fixture:Null<Shape>, stock:Shape, top:Float, levels:Array<Float>, tool:CamWaterlineTool, stepOver:Float, allowance:Float, sampling:Float = 1.0, link:Float = 1.5):Array<CamLevel>",
+       "signature": "(spec:CamWaterlineSpec, stepOver:Float, link:Float = 1.5):Array<CamLevel>",
        "static": true,
        "doc": "Clears the stock at each level, from the middle of the material outwards to the stock edge and in to the part, with\nrings `stepOver` apart, leaving `allowance` on the part. `levels` descend from below `top` (the stock top); the part\nis sampled every `sampling` millimetres for its shadow. A ring is reached by feeding across when it starts within\n`link` step-overs of where the last one ended. A ring whose start is not `ENTRY_MARGIN` inside the region the level\nabove cleared comes down beside it, inside both levels' regions, or guarded."
       },
       {
        "name": "finish",
        "kind": "method",
-       "signature": "(part:Shape, fixture:Null<Shape>, stock:Shape, top:Float, levels:Array<Float>, tool:CamWaterlineTool, allowance:Float, sampling:Float = 1.0, spacing:Float = 0.5, leadIn:Float = 1.0):Array<CamLevel>",
+       "signature": "(spec:CamWaterlineSpec, spacing:Float = 0.5, leadIn:Float = 1.0):Array<CamLevel>",
        "static": true,
        "doc": "Finishing laps at each level, climb milling: the tool centre runs the part's shadow grown by the cutter radius and\n`allowance` wherever the cutter reaches stock and clears the fixture, and its holder clears both. Where it may not,\nthe lap is cut into runs that stop short of it, checked every `spacing` millimetres. Each lap or run is entered from\n`leadIn` millimetres off the wall, away from the part, where it comes down clear of what roughing left on the wall."
       }
      ]
+    },
+    {
+     "name": "CamWaterlineSpec",
+     "kind": "typedef",
+     "file": "manufacturing/camkit/src/camkit/CamWaterline.hx",
+     "fields": [
+      {
+       "name": "allowance",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "fixture",
+       "kind": "var",
+       "signature": ":Shape",
+       "optional": true
+      },
+      {
+       "name": "levels",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "part",
+       "kind": "var",
+       "signature": ":Shape"
+      },
+      {
+       "name": "sampling",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "stock",
+       "kind": "var",
+       "signature": ":Shape"
+      },
+      {
+       "name": "tool",
+       "kind": "var",
+       "signature": ":CamWaterlineTool"
+      },
+      {
+       "name": "top",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Common geometry, levels and cutter parameters shared by waterline clearing and finishing passes."
     },
     {
      "name": "CamWaterlineTool",
@@ -1496,7 +1595,59 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(depth:Float, shift:Float, centreDistance:Float, engagement:HobbingEngagement, zStart:Float, zEnd:Float, revolutions:Float, seconds:Float, tablePhase:Float)"
+       "signature": "(spec:HobbingPassSpec)"
+      }
+     ]
+    },
+    {
+     "name": "HobbingPassSpec",
+     "kind": "typedef",
+     "file": "manufacturing/camkit/src/camkit/HobbingPass.hx",
+     "fields": [
+      {
+       "name": "centreDistance",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "engagement",
+       "kind": "var",
+       "signature": ":HobbingEngagement"
+      },
+      {
+       "name": "revolutions",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "seconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "shift",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "tablePhase",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "zEnd",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "zStart",
+       "kind": "var",
+       "signature": ":Float"
       }
      ]
     },
@@ -1991,6 +2142,18 @@
        "doc": "Height and width of the purge bead."
       },
       {
+       "name": "purgeWidth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "purgeSpeed",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "purgePrimeLength",
        "kind": "var",
        "signature": ":Float",
@@ -2003,6 +2166,12 @@
        "signature": ":Vec3",
        "final": true,
        "doc": "Where homing leaves the nozzle, and where it goes when the print is done (after lifting `parkLift`)."
+      },
+      {
+       "name": "parkLift",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "bedCenterX",
@@ -2023,27 +2192,9 @@
        "final": true
       },
       {
-       "name": "purgeWidth",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "purgeSpeed",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "parkLift",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(bedCenterX:Float, bedCenterY:Float, purgeStart:Vec3, purgeEnd:Vec3, purgeHeight:Float = 0.0003, purgeWidth:Float = 0.00045, purgeSpeed:Float = 0.02, ?home:Vec3, parkLift:Float = 0.02, purgePrimeLength:Float = 0.0015)"
+       "signature": "(bedCenterX:Float, bedCenterY:Float, purgeStart:Vec3, purgeEnd:Vec3, ?options:PrinterProfileOptions)"
       },
       {
        "name": "bed220",
@@ -2051,6 +2202,49 @@
        "signature": "():PrinterProfile",
        "static": true,
        "doc": "A 220 x 220 mm bed with the purge line 5 mm from its front edge."
+      }
+     ]
+    },
+    {
+     "name": "PrinterProfileOptions",
+     "kind": "typedef",
+     "file": "manufacturing/camkit/src/camkit/additive/PrinterProfile.hx",
+     "fields": [
+      {
+       "name": "home",
+       "kind": "var",
+       "signature": ":Vec3",
+       "optional": true
+      },
+      {
+       "name": "parkLift",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "purgeHeight",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "purgePrimeLength",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "purgeSpeed",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "purgeWidth",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
       }
      ]
     },
@@ -2460,6 +2654,31 @@
      ]
     },
     {
+     "name": "FoamCompensationOptions",
+     "kind": "typedef",
+     "file": "manufacturing/camkit/src/camkit/foam/FoamVariableCompensation.hx",
+     "fields": [
+      {
+       "name": "maxCalculations",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "maxSegments",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "tolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ]
+    },
+    {
      "name": "FoamCopies",
      "kind": "class",
      "file": "manufacturing/camkit/src/camkit/foam/FoamCopies.hx",
@@ -2480,7 +2699,81 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(setup:Setup, initial:StationPoints, settings:FoamCutSettings, a:FoamProfile, b:FoamProfile, passes:Array<Vec3>, ?sync:Array<ProfileSync>, featureRef:String = \"copies\")"
+       "signature": "(setup:Setup, initial:StationPoints, settings:FoamCutSettings, a:FoamProfile, b:FoamProfile, passes:Array<Vec3>, ?options:FoamCopiesOptions)"
+      }
+     ]
+    },
+    {
+     "name": "FoamCopiesOptions",
+     "kind": "typedef",
+     "file": "manufacturing/camkit/src/camkit/foam/FoamCopies.hx",
+     "fields": [
+      {
+       "name": "featureRef",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "sync",
+       "kind": "var",
+       "signature": ":Array<ProfileSync>",
+       "optional": true
+      }
+     ]
+    },
+    {
+     "name": "FoamCutOptions",
+     "kind": "typedef",
+     "file": "manufacturing/camkit/src/camkit/foam/FoamCutSettings.hx",
+     "fields": [
+      {
+       "name": "blend",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "clearance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "kerfA",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "kerfB",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "kerfField",
+       "kind": "var",
+       "signature": ":FoamKerfField",
+       "optional": true
+      },
+      {
+       "name": "maxCalculations",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "maxSegments",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "tolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
       }
      ]
     },
@@ -2507,6 +2800,30 @@
        "name": "kerfB",
        "kind": "var",
        "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "clearance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "tolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxSegments",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "maxCalculations",
+       "kind": "var",
+       "signature": ":Int",
        "final": true
       },
       {
@@ -2542,33 +2859,9 @@
        "final": true
       },
       {
-       "name": "clearance",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "tolerance",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "maxSegments",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "maxCalculations",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(feed:Float, power:Float, wireDiameter:Float, warmupSeconds:Float, ?kerfA:Float, ?kerfB:Float, clearance:Float = 0.01, tolerance:Float = 0.00001, maxSegments:Int = 100000, ?kerfField:FoamKerfField, maxCalculations:Int = 1000000, blend:Float = 0)"
+       "signature": "(feed:Float, power:Float, wireDiameter:Float, warmupSeconds:Float, ?options:FoamCutOptions)"
       },
       {
        "name": "radius",
@@ -2584,7 +2877,7 @@
       {
        "name": "forMaterial",
        "kind": "method",
-       "signature": "(feed:Float, power:Float, warmupSeconds:Float, field:FoamKerfField, clearance:Float = 0.01, tolerance:Float = 0.00001, maxSegments:Int = 100000, maxCalculations:Int = 1000000, blend:Float = 0):FoamCutSettings",
+       "signature": "(feed:Float, power:Float, warmupSeconds:Float, field:FoamKerfField, ?options:FoamCutOptions):FoamCutSettings",
        "static": true
       }
      ]
@@ -3040,7 +3333,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(root:FoamProfile, tip:FoamProfile, field:FoamKerfField, feed:Float, ?syncPoints:Array<ProfileSync>, tolerance:Float = 0.00001, maxSegments:Int = 100000, maxCalculations:Int = 1000000)"
+       "signature": "(root:FoamProfile, tip:FoamProfile, field:FoamKerfField, feed:Float, ?syncPoints:Array<ProfileSync>, ?options:FoamCompensationOptions)"
       }
      ]
     },
@@ -3207,9 +3500,40 @@
       {
        "name": "fromPart",
        "kind": "method",
-       "signature": "(part:Part, frame:Plane, stationA:Float, stationB:Float, tolerance:Float = 0.00005, intermediatePlanes:Int = 9, maxSamples:Int = 100000, maxCandidates:Int = 256):RuledSolid",
+       "signature": "(part:Part, frame:Plane, stationA:Float, stationB:Float, ?options:RuledSolidOptions):RuledSolid",
        "static": true,
        "doc": "CAD part/frame origin in mm; station coordinates and tolerance in m.\nCandidate seam alignments are ranked geometrically, then accepted only\nby the independent CAD section check. Budgets never silently truncate a\nfailed search into a claim that the solid is non-ruled."
+      }
+     ]
+    },
+    {
+     "name": "RuledSolidOptions",
+     "kind": "typedef",
+     "file": "manufacturing/camkit/src/camkit/foam/RuledSolid.hx",
+     "fields": [
+      {
+       "name": "intermediatePlanes",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "maxCandidates",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "maxSamples",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "tolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
       }
      ]
     },

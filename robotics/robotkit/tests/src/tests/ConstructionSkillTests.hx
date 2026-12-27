@@ -198,18 +198,18 @@ class ConstructionSkillTests {
       spec.feedRate,
       PlanningLimits.ofGroup(manipulator, null, spec.maxAcceleration),
       spec.maxJointStep);
-    final paint = Paint(navigator,
-      manipulator,
-      robot,
-      registered.frame_T_surface,
-      registered,
-      spec,
-      observe,
-      sprayer,
-      0.3,
-      2.0,
-      seed,
-      paintMotion);
+    final paint = Paint({
+      navigator: navigator,
+      manipulator: manipulator,
+      robot: robot,
+      observePerception: observe,
+      runner: paintMotion,
+      seed: seed
+    }, {
+      map_T_surface: registered.frame_T_surface,
+      surface: registered,
+      spec: spec
+    }, sprayer, 0.3, 2.0);
     check((switch (runToCompletion(paint)) {
       case SkillStatus.Succeeded: true;
       default: false;
@@ -231,18 +231,18 @@ class ConstructionSkillTests {
       spec.feedRate,
       PlanningLimits.ofGroup(manipulator, null, spec.maxAcceleration),
       spec.maxJointStep);
-    final sand = Sand(navigator,
-      manipulator,
-      robot,
-      registered.frame_T_surface,
-      registered,
-      spec,
-      observe,
-      sander,
-      8000.0,
-      15.0,
-      seed,
-      sandMotion);
+    final sand = Sand({
+      navigator: navigator,
+      manipulator: manipulator,
+      robot: robot,
+      observePerception: observe,
+      runner: sandMotion,
+      seed: seed
+    }, {
+      map_T_surface: registered.frame_T_surface,
+      surface: registered,
+      spec: spec
+    }, sander, 8000.0, 15.0);
     check((switch (runToCompletion(sand)) {
       case SkillStatus.Succeeded: true;
       default: false;
@@ -267,20 +267,19 @@ class ConstructionSkillTests {
       return NativeCollisionWorld();
     });
     final preparedBeforeSkill = cell.obstacles.objects.length;
-    final blockedPaint = Paint(navigator,
-      manipulator,
-      robot,
-      registered.frame_T_surface,
-      registered,
-      spec,
-      observe,
-      SimulatedSprayer(),
-      0.3,
-      2.0,
-      seed,
-      paintMotion,
-      null,
-      cell);
+    final blockedPaint = Paint({
+      navigator: navigator,
+      manipulator: manipulator,
+      robot: robot,
+      observePerception: observe,
+      runner: paintMotion,
+      seed: seed
+    }, {
+      map_T_surface: registered.frame_T_surface,
+      surface: registered,
+      spec: spec,
+      toolPlanning: cell
+    }, SimulatedSprayer(), 0.3, 2.0);
     final blockedStatus = runToCompletion(blockedPaint);
     check(cell.obstacles.objects.length == preparedBeforeSkill && worlds > 0,
       "FinishSurface preserves the planning description and uses its collision backend");
@@ -298,20 +297,19 @@ class ConstructionSkillTests {
       ToolGeometry.box(Vec3(0.05, 0.05, 0.05)));
     var rejected = false;
     try {
-      Paint(navigator,
-        manipulator,
-        robot,
-        registered.frame_T_surface,
-        registered,
-        spec,
-        observe,
-        SimulatedSprayer(),
-        0.3,
-        2.0,
-        seed,
-        paintMotion,
-        null,
-        ToolPlanningContext(wrongTcp, cell.obstacles, cell.makeWorld));
+      Paint({
+        navigator: navigator,
+        manipulator: manipulator,
+        robot: robot,
+        observePerception: observe,
+        runner: paintMotion,
+        seed: seed
+      }, {
+        map_T_surface: registered.frame_T_surface,
+        surface: registered,
+        spec: spec,
+        toolPlanning: ToolPlanningContext(wrongTcp, cell.obstacles, cell.makeWorld)
+      }, SimulatedSprayer(), 0.3, 2.0);
     } catch (_:Exception) rejected = true;
     check(rejected, "Paint rejects a tool whose TCP differs from the manipulator TCP");
 
@@ -335,12 +333,8 @@ class ConstructionSkillTests {
         robotkit.core.JointTargetMode.Effort
       ],
       robotkit.core.ExecutionCapabilities(true,
-      5,
-      64,
-      4096,
-      true,
-      true,
-      true,
+      {maximumPolynomialDegree: 5, maximumJoints: 64, maximumSegments: 4096},
+      {timedEvents: true, replacementBoundaries: true, holdResume: true},
       trajectorykit.validation.ValidationGuarantee.Unchecked),
       robotkit.core.TimingCapabilities(false, false, trajectorykit.validation.ValidationGuarantee.Unchecked));
     final replay = ReplayRobot("construction-robot", recording, replayDescription, replayCapabilities);

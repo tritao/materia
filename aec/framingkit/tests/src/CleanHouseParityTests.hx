@@ -360,18 +360,22 @@ function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelK
   Expect.equal(upgraded.updatedIds[0], "10/component/c_ac_liv");
   Expect.that(KitLockfile.verifyPlan(mutated, upgraded.lockSource).unwrap().clean);
 
-  final opts = BlueprintBomOptions(supplyLines: [
-    WindowBlueprint.ID => "LOT-WINDOWS",
-    DoorBlueprint.ID => "LOT-DOORS",
-    ElectricalCabinetBlueprint.ID => "LOT-ELEC-ITED",
-    HvacUnitBlueprint.ID => "LOT-HVAC",
-    SanitaryFixtureBlueprint.ID => "LOT-SANITARY",
-    KitchenCabinetBlueprint.ID => "LOT-KITCHEN",
-    ServiceFrameBlueprint.ID => "LOT-PREFAB-SF"
-  ], includedOwners: [
-    "10/component/c_sf_bath/basin" => "LOT-PREFAB-SF",
-    "10/component/c_sf_bath/wc" => "LOT-PREFAB-SF"
-  ], revision: "t2-R1");
+  final opts = BlueprintBomOptions({
+    supplyLines: [
+      WindowBlueprint.ID => "LOT-WINDOWS",
+      DoorBlueprint.ID => "LOT-DOORS",
+      ElectricalCabinetBlueprint.ID => "LOT-ELEC-ITED",
+      HvacUnitBlueprint.ID => "LOT-HVAC",
+      SanitaryFixtureBlueprint.ID => "LOT-SANITARY",
+      KitchenCabinetBlueprint.ID => "LOT-KITCHEN",
+      ServiceFrameBlueprint.ID => "LOT-PREFAB-SF"
+    ],
+    includedOwners: [
+      "10/component/c_sf_bath/basin" => "LOT-PREFAB-SF",
+      "10/component/c_sf_bath/wc" => "LOT-PREFAB-SF"
+    ],
+    revision: "t2-R1"
+  });
   final account = BlueprintBomBridge.fromPlan(plan, opts).unwrap();
   Expect.that(account.verifyComplete().isOk());
   Expect.equal(account.items.length, 33);
@@ -397,10 +401,40 @@ function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelK
 
   // Route an explicit cross-girder MEP intent over the Z-purlin roof: automatically hops girders with 0 clashes!
   final zIntent = MepPlanIntent([
-    MepEndpoint.inSpace("zt_w", "electrical", "board", "a1", 2500.0, 3050.0, -230.0, true, "Loft trunk west"),
-    MepEndpoint.inSpace("zt_e", "electrical", "appliance", "a1", 8500.0, 3050.0, -230.0, true, "Loft trunk east", "04"),
-    MepEndpoint.inSpace("zt_w2", "electrical", "board", "a1", 2500.0, 3300.0, -230.0, true, "Loft lights west"),
-    MepEndpoint.inSpace("zt_b2", "electrical", "light", "a6", 1800.0, 2100.0, 0.0, true, "Bed 2 light", "01")
+    MepEndpoint.inSpace("zt_w", "electrical", "board", {
+      spaceId: "a1",
+      xMm: 2500.0,
+      yMm: 3050.0,
+      zMm: -230.0,
+      fromCeiling: true
+    }, {label: "Loft trunk west"}),
+    MepEndpoint.inSpace("zt_e", "electrical", "appliance", {
+      spaceId: "a1",
+      xMm: 8500.0,
+      yMm: 3050.0,
+      zMm: -230.0,
+      fromCeiling: true
+    }, {
+      label: "Loft trunk east",
+      circuit: "04"
+    }),
+    MepEndpoint.inSpace("zt_w2", "electrical", "board", {
+      spaceId: "a1",
+      xMm: 2500.0,
+      yMm: 3300.0,
+      zMm: -230.0,
+      fromCeiling: true
+    }, {label: "Loft lights west"}),
+    MepEndpoint.inSpace("zt_b2", "electrical", "light", {
+      spaceId: "a6",
+      xMm: 1800.0,
+      yMm: 2100.0,
+      zMm: 0.0,
+      fromCeiling: true
+    }, {
+      label: "Bed 2 light",
+      circuit: "01"
+    })
   ], [
     CircuitIntent("z_span", "electrical", "zt_w", ["zt_e"], 20.0, LoftTrunk(-230.0, 30.0), "Living loft span",
       "04"),

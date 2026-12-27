@@ -36,8 +36,11 @@ class BendFollowChecks {
     final station = geometry.station(installed.id);
     final tooling = installed.processTooling();
     final reference = SheetDemoParts.materialA();
-    final stock = SheetMaterial(reference.id, reference.thickness, SheetDemoParts.kFactorsA(),
-      ProcessBendRule(tooling), reference.mechanical);
+    final stock = SheetMaterial(reference.id, reference.thickness, {
+      kFactors: SheetDemoParts.kFactorsA(),
+      process: ProcessBendRule(tooling),
+      mechanical: reference.mechanical
+    });
     final planner = BendSetup(geometry);
     var count = 0;
     var rotatedCount = 0;
@@ -55,8 +58,15 @@ class BendFollowChecks {
             for (edge in 0...wall.outline.loops()[0].length) {
               if (setup == null) {
                 try {
-                  setup = planner.plan(sheet, initial, bend.id, installed, orientation,
-                    GaugeEdge(wall.id, WallEdge(edge)), AirBending());
+                  setup = planner.plan({
+                    sheet: sheet,
+                    state: initial,
+                    bend: bend.id,
+                    station: installed,
+                    orientation: orientation,
+                    gaugeEdge: GaugeEdge(wall.id, WallEdge(edge)),
+                    process: AirBending()
+                  });
                 } catch (failure:SheetDiagnosis) {
                   if (failure.code != "press.gauge-travel" && failure.code != "press.gauge-edge-direction"
                     && failure.code != "press.gauge-edge-miss" && failure.code != "press.gauge-incompatible") {

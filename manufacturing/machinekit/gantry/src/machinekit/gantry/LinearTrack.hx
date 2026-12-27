@@ -108,11 +108,8 @@ class LinearTrack extends AxisBuilder {
     attach("armAdapter",
       GantryBoredBracket(drawing("armAdapter"),
       "track arm adapter",
-      280,
-      280,
-      adapterHeight,
-      AssemblyFrames.identity(),
-      flange.pilotDiameter + 0.5),
+      {width: 280, depth: 280, height: adapterHeight},
+      {face: AssemblyFrames.identity(), clearanceDiameter: flange.pilotDiameter + 0.5}),
       flangeZero,
       "armMount");
     addMemberConnector("armAdapter", "floor", AssemblyFrames.axial(0, 0, adapterHeight));
@@ -161,25 +158,28 @@ class LinearTrack extends AxisBuilder {
     final pinionPose = AxisBuilder.orient(0, pinionY, motorFace.z, up, [0.0, 1, 0]);
     final rackMount = machinekit.structural.SimpleRackMount.build(this,
       "rackSupport",
-      axis,
-      along,
-      pinion,
-      pinionPose,
-      rack,
-      "frameLeft",
-      80,
-      80);
+      {axis: axis, direction: along, pinion: pinion, pinionPose: pinionPose, rack: rack},
+      {id: "frameLeft", width: 80, height: 80});
     attach("powerSupply",
       PowerSupply(machinekit.power.DcVoltage(48), machinekit.power.DcCurrent(10), 1),
       AssemblyFrames.translation(start, 550, 0),
       "frameLeft");
-    driveRack(axis, "pinion", "motor", pinion, pinionPose, rackMount, "rack", rack, _ -> {
-      attach("driver",
-        MotorDriver("GENERIC-DM542", machinekit.power.PhaseRmsCurrent(driverCurrent), 16),
-        AssemblyFrames.translation(start + 150, 550, 0),
-        "frameLeft");
-      connectPorts("driver-power", "powerSupply", "power1", "driver", "power");
-      return "driver";
+    driveRack({axis: axis,
+      id: "pinion",
+      motor: "motor",
+      pinion: pinion,
+      pose: pinionPose,
+      rackMount: rackMount,
+      rackId: "rack",
+      rack: rack,
+      driverForMotor: _ -> {
+        attach("driver",
+          MotorDriver("GENERIC-DM542", machinekit.power.PhaseRmsCurrent(driverCurrent), 16),
+          AssemblyFrames.translation(start + 150, 550, 0),
+          "frameLeft");
+        connectPorts("driver-power", "powerSupply", "power1", "driver", "power");
+        return "driver";
+      }
     });
   }
 

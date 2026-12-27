@@ -4,6 +4,39 @@ import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyFrames;
 
+private typedef PlanarPoint = {
+  x:Float,
+  z:Float
+}
+
+private typedef PinRef = {
+  part:String,
+  pin:String
+}
+
+private typedef CylinderSpec = {
+  label:String,
+  support:PinRef,
+  target:PinRef,
+  outer:String,
+  inner:String,
+  outerPin:PlanarPoint,
+  outerEnd:PlanarPoint,
+  innerPin:PlanarPoint,
+  innerEnd:PlanarPoint
+}
+
+private typedef AimedMateSpec = {
+  joint:String,
+  parent:String,
+  parentConnector:String,
+  child:String,
+  childConnector:String,
+  localStart:PlanarPoint,
+  localEnd:PlanarPoint,
+  target:PlanarPoint
+}
+
 /** A posed excavator mechanism. Coordinates are millimetres in each part's CAD frame. */
 class ProceduralExcavatorAssembly {
   static inline final DEG:Float = Math.PI / 180;
@@ -81,80 +114,61 @@ class ProceduralExcavatorAssembly {
     final length1 = distance(link1Root.x, link1Root.z, link1Tip.x, link1Tip.z);
     final length2 = distance(link2Root.x, link2Root.z, link2Tip.x, link2Tip.z);
     final middle = circleIntersection(start.x, start.z, end.x, end.z, length1, length2);
-    mateAimed(model,
-      "link-one-hinge",
-      id("Stick"),
-      "link",
-      id("BucketLink1"),
-      "root",
-      link1Root.x,
-      link1Root.z,
-      link1Tip.x,
-      link1Tip.z,
-      middle.x,
-      middle.z);
-    mateAimed(model,
-      "link-two-hinge",
-      id("BucketLink1"),
-      "tip",
-      id("BucketLink2"),
-      "root",
-      link2Root.x,
-      link2Root.z,
-      link2Tip.x,
-      link2Tip.z,
-      end.x,
-      end.z);
+    mateAimed(model, {
+      joint: "link-one-hinge",
+      parent: id("Stick"),
+      parentConnector: "link",
+      child: id("BucketLink1"),
+      childConnector: "root",
+      localStart: link1Root,
+      localEnd: link1Tip,
+      target: middle
+    });
+    mateAimed(model, {
+      joint: "link-two-hinge",
+      parent: id("BucketLink1"),
+      parentConnector: "tip",
+      child: id("BucketLink2"),
+      childConnector: "root",
+      localStart: link2Root,
+      localEnd: link2Tip,
+      target: {x: end.x, z: end.z}
+    });
     model.constrain("bucket-link-closure", "revolute", id("Bucket"), "link", id("BucketLink2"), "tip");
 
-    cylinder(model,
-      "Boom",
-      "Base",
-      "boomCylinder",
-      "Boom",
-      "boomCylinder",
-      "BoomCylinderOuter",
-      "BoomCylinderInner",
-      -14,
-      53,
-      39.75,
-      214.25,
-      11,
-      128,
-      77,
-      295);
-    cylinder(model,
-      "Stick",
-      "Boom",
-      "stickCylinder",
-      "Stick",
-      "stickCylinder",
-      "StickCylinderOuter",
-      "StickCylinderInner",
-      39,
-      174,
-      209,
-      134,
-      84,
-      132,
-      257,
-      92);
-    cylinder(model,
-      "Bucket",
-      "Stick",
-      "bucketCylinder",
-      "Bucket",
-      "bucketCylinder",
-      "BucketCylinderOuter",
-      "BucketCylinderInner",
-      87,
-      150,
-      245,
-      83,
-      128,
-      119,
-      291,
-      52);
+    cylinder(model, {
+      label: "Boom",
+      support: {part: "Base", pin: "boomCylinder"},
+      target: {part: "Boom", pin: "boomCylinder"},
+      outer: "BoomCylinderOuter",
+      inner: "BoomCylinderInner",
+      outerPin: {x: -14, z: 53},
+      outerEnd: {x: 39.75, z: 214.25},
+      innerPin: {x: 11, z: 128},
+      innerEnd: {x: 77, z: 295}
+    });
+    cylinder(model, {
+      label: "Stick",
+      support: {part: "Boom", pin: "stickCylinder"},
+      target: {part: "Stick", pin: "stickCylinder"},
+      outer: "StickCylinderOuter",
+      inner: "StickCylinderInner",
+      outerPin: {x: 39, z: 174},
+      outerEnd: {x: 209, z: 134},
+      innerPin: {x: 84, z: 132},
+      innerEnd: {x: 257, z: 92}
+    });
+    cylinder(model, {
+      label: "Bucket",
+      support: {part: "Stick", pin: "bucketCylinder"},
+      target: {part: "Bucket", pin: "bucketCylinder"},
+      outer: "BucketCylinderOuter",
+      inner: "BucketCylinderInner",
+      outerPin: {x: 87, z: 150},
+      outerEnd: {x: 245, z: 83},
+      innerPin: {x: 128, z: 119},
+      innerEnd: {x: 291, z: 52}
+    });
 
     return model;
   }
@@ -163,48 +177,35 @@ class ProceduralExcavatorAssembly {
     name,
     AssemblyFrames.translation(x, 0, z));
 
-  static function cylinder(model:AssemblyModel,
-      label:String,
-      support:String,
-      supportPin:String,
-      target:String,
-      targetPin:String,
-      outer:String,
-      inner:String,
-      outerX:Float,
-      outerZ:Float,
-      outerEndX:Float,
-      outerEndZ:Float,
-      innerX:Float,
-      innerZ:Float,
-      innerEndX:Float,
-      innerEndZ:Float):Void {
-    final outerId = id(outer);
-    final innerId = id(inner);
-    point(model, outer, "hinge", outerX, outerZ);
-    final outerSlide = planarSlide(outerX, outerZ, outerEndX - outerX, outerEndZ - outerZ);
+  static function cylinder(model:AssemblyModel, spec:CylinderSpec):Void {
+    final outerId = id(spec.outer);
+    final innerId = id(spec.inner);
+    point(model, spec.outer, "hinge", spec.outerPin.x, spec.outerPin.z);
+    final outerSlide = planarSlide(spec.outerPin.x, spec.outerPin.z,
+      spec.outerEnd.x - spec.outerPin.x, spec.outerEnd.z - spec.outerPin.z);
     model.connector(outerId, "slide", outerSlide);
-    model.connector(innerId, "slide", planarSlide(innerEndX, innerEndZ, innerEndX - innerX, innerEndZ - innerZ));
-    point(model, inner, "eye", innerEndX, innerEndZ);
-    final end = model.worldPoint(id(target), targetPin);
-    mateAimed(model,
-      label + "-cylinder-hinge",
-      id(support),
-      supportPin,
-      outerId,
-      "hinge",
-      outerX,
-      outerZ,
-      outerEndX,
-      outerEndZ,
-      end.x,
-      end.z);
+    model.connector(innerId, "slide",
+      planarSlide(spec.innerEnd.x, spec.innerEnd.z,
+      spec.innerEnd.x - spec.innerPin.x, spec.innerEnd.z - spec.innerPin.z));
+    point(model, spec.inner, "eye", spec.innerEnd.x, spec.innerEnd.z);
+    final end = model.worldPoint(id(spec.target.part), spec.target.pin);
+    mateAimed(model, {
+      joint: spec.label + "-cylinder-hinge",
+      parent: id(spec.support.part),
+      parentConnector: spec.support.pin,
+      child: outerId,
+      childConnector: "hinge",
+      localStart: spec.outerPin,
+      localEnd: spec.outerEnd,
+      target: {x: end.x, z: end.z}
+    });
     final slideWorld = AssemblyFrames.compose(model.pose(outerId), outerSlide);
     final slideAxis = AssemblyFrames.transformPoint(slideWorld, 0, 1, 0);
     final travel = (end.x
       - slideWorld.x) * (slideAxis.x - slideWorld.x) + (end.z - slideWorld.z) * (slideAxis.z - slideWorld.z);
-    model.mate(label + "-cylinder-slide", "prismatic", outerId, "slide", innerId, "slide", travel);
-    model.constrain(label + "-cylinder-rod-pin", "revolute", id(target), targetPin, innerId, "eye");
+    model.mate(spec.label + "-cylinder-slide", "prismatic", outerId, "slide", innerId, "slide", travel);
+    model.constrain(spec.label + "-cylinder-rod-pin", "revolute", id(spec.target.part), spec.target.pin, innerId,
+      "eye");
   }
 
   /** Shared slide frame twist keeps both eye axes parallel to the pin axes. */
@@ -215,24 +216,14 @@ class ProceduralExcavatorAssembly {
     return AssemblyFrames.compose(AssemblyFrames.translation(x, 0, z), rotation);
   }
 
-  static function mateAimed(model:AssemblyModel,
-      joint:String,
-      parent:String,
-      parentConnector:String,
-      child:String,
-      childConnector:String,
-      localX:Float,
-      localZ:Float,
-      localEndX:Float,
-      localEndZ:Float,
-      targetX:Float,
-      targetZ:Float):Void {
-    final start = model.worldPoint(parent, parentConnector);
-    final localAngle = Math.atan2(localEndZ - localZ, localEndX - localX);
-    final worldAngle = Math.atan2(targetZ - start.z, targetX - start.x);
-    final parentPose = model.pose(parent);
+  static function mateAimed(model:AssemblyModel, spec:AimedMateSpec):Void {
+    final start = model.worldPoint(spec.parent, spec.parentConnector);
+    final localAngle = Math.atan2(spec.localEnd.z - spec.localStart.z, spec.localEnd.x - spec.localStart.x);
+    final worldAngle = Math.atan2(spec.target.z - start.z, spec.target.x - start.x);
+    final parentPose = model.pose(spec.parent);
     final parentYaw = 2 * Math.atan2(parentPose.qy, parentPose.qw);
-    model.mate(joint, "revolute", parent, parentConnector, child, childConnector, localAngle - worldAngle - parentYaw);
+    model.mate(spec.joint, "revolute", spec.parent, spec.parentConnector, spec.child, spec.childConnector,
+      localAngle - worldAngle - parentYaw);
   }
 
   static function circleIntersection(ax:Float, az:Float, bx:Float, bz:Float, firstRadius:Float, secondRadius:Float):{

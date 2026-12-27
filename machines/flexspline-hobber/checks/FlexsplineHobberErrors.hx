@@ -1,6 +1,15 @@
 import stockkit.hobbing.errors.HobbingErrorSource;
 import stockkit.hobbing.errors.RingCompliance;
 
+typedef HobberBudgetOptions = {
+  @:optional final radialStep:Float;
+  @:optional final axialStep:Float;
+  @:optional final tolerance:Float;
+  @:optional final inspection:Null<gearkit.GearInspection>;
+  @:optional final motionKnots:Null<Array<Float>>;
+  @:optional final threads:Int;
+}
+
 /** HB11 adapter: amplitudes read from installed parts. Runout fields interpreted
     as TIR, eccentricity fields as offset amplitude. Harmonic shapes/phases assumed.
     Runtime sync and supported blank compliance must be supplied explicitly. */
@@ -157,26 +166,29 @@ class FlexsplineHobberErrors {
       radialForce:(Float) -> Float,
       wall:RingCompliance,
       sync:HobbingErrorSource,
-      radialStep:Float = 0.005,
-      axialStep:Float = 0.1,
-      tolerance:Float = 0.000025,
-      ?inspection:gearkit.GearInspection,
-      ?motionKnots:Array<Float>,
-      threads:Int = 8):gearkit.ErrorBudget {
+      ?options:HobberBudgetOptions):gearkit.ErrorBudget {
+    final radialStep = options?.radialStep ?? 0.005;
+    final axialStep = options?.axialStep ?? 0.1;
+    final tolerance = options?.tolerance ?? 0.000025;
+    final inspection = options?.inspection;
+    final motionKnots = options?.motionKnots;
+    final threads = options?.threads ?? 8;
     final span = Math.ceil(machine.hob.parameterNumber("height") / (2 * machine.hob.design.axialPitch)) + 2;
-    return stockkit.hobbing.errors.HobbingErrorJob(machine.spec,
-      machine.hob.design,
-      at,
-      passes,
-      sources(machine, radialForce, wall, sync),
-      wall.wall,
-      radialStep,
-      axialStep,
-      -span,
-      span,
-      tolerance,
-      inspection,
-      motionKnots,
-      threads).budget();
+    return stockkit.hobbing.errors.HobbingErrorJob({
+      spec: machine.spec,
+      hob: machine.hob.design,
+      at: at,
+      passes: passes,
+      sources: sources(machine, radialForce, wall, sync),
+      wall: wall.wall,
+      radialStep: radialStep,
+      axialStep: axialStep,
+      firstTooth: -span,
+      lastTooth: span,
+      tolerance: tolerance,
+      inspection: inspection,
+      motionKnots: motionKnots,
+      threads: threads
+    }).budget();
   }
 }

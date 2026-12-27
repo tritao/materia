@@ -83,6 +83,33 @@ typedef MissionProgress = {
   final failure:Null<String>;
 }
 
+/** Simulation, cell robots, environment geometry and services for `MissionPlayer`. */
+typedef MissionPlayerCell = {
+  simulation:Simulation,
+  robotIndex:Int,
+  timestep:Float,
+  obstacles:Array<FloorObstacle>,
+  objects:Array<GripObject>,
+  project:SessionBuildContext,
+  cellRobots:Array<AssemblyRobot>,
+  services:MissionCellServices
+};
+
+/** Optional cell signals, process devices, motion policy and adapters for `MissionPlayer`. */
+typedef MissionPlayerOptions = {
+  ?cellInput:(String) -> Null<EventValue>,
+  ?cellOutput:(String, Bool) -> Void,
+  ?cellValueOutput:(String, EventValue) -> Void,
+  ?jointMotionPolicy:JointMotionPolicy,
+  ?weldAcceleration:Float,
+  ?energyPower:MissionPower,
+  ?screwdrivers:Array<SimulatedScrewdriver>,
+  ?screwFeeders:Array<SimulatedScrewFeeder>,
+  ?blowFeeds:Array<SimulatedBlowFeed>,
+  ?partCarriers:Map<String, SimulationAssemblyParts.SimulationPartCarrier>,
+  ?bendingAdapter:MissionBending.MissionBendingAdapter
+};
+
 /**
  * The project's mission, run by its assembly robot when the simulation runs: each step becomes a
  * RobotKit skill, advanced one tick at a time by a `SkillRunner`, and the next starts when it
@@ -227,40 +254,35 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   var recoveryStep:Int = -1;
   /** A mobile welder's dock trips, when the robot has a battery model. */
   public final energy:Null<MissionEnergyTransfer>;
+  final simulation:Simulation;
+  final robotIndex:Int;
+  final timestep:Float;
+  final project:SessionBuildContext;
 
   public function new(public final mission:SceneArtifactMission,
       final robot:AssemblyRobot,
-      final simulation:Simulation,
-      final robotIndex:Int,
-      final timestep:Float,
-      obstacles:Array<FloorObstacle>,
-      objects:Array<GripObject>,
-      final project:SessionBuildContext,
-      cellRobots:Array<AssemblyRobot>,
-      services:MissionCellServices,
-      ?cellInput:(String) -> Null<EventValue>,
-      ?cellOutput:(String, Bool) -> Void,
-      ?jointMotionPolicy:JointMotionPolicy,
-      weldAcceleration:Float = ARM_ACCELERATION,
-      ?energyPower:MissionPower,
-      ?screwdrivers:Array<SimulatedScrewdriver>,
-      ?screwFeeders:Array<SimulatedScrewFeeder>,
-      ?blowFeeds:Array<SimulatedBlowFeed>,
-      ?partCarriers:Map<String, SimulationAssemblyParts.SimulationPartCarrier>,
-      ?cellValueOutput:(String, EventValue) -> Void,
-      ?bendingAdapter:MissionBending.MissionBendingAdapter) {
+      cell:MissionPlayerCell,
+      ?options:MissionPlayerOptions) {
+    final weldAcceleration = options?.weldAcceleration ?? ARM_ACCELERATION;
     if (!Math.isFinite(weldAcceleration)
       || weldAcceleration <= 0.0 || weldAcceleration > ARM_ACCELERATION) {
       throw "Invalid welding planning acceleration";
     }
     if (mission.steps.length == 0) throw "A mission needs steps";
-    final allRobots = cellRobots.copy();
+    this.simulation = cell.simulation;
+    this.robotIndex = cell.robotIndex;
+    this.timestep = cell.timestep;
+    this.project = cell.project;
+    final obstacles = cell.obstacles;
+    final objects = cell.objects;
+    final services = cell.services;
+    final allRobots = cell.cellRobots.copy();
     if (!allRobots.contains(robot)) allRobots.push(robot);
-    signals = MissionCellSignals(robot, cellInput, cellOutput, cellValueOutput);
+    signals = MissionCellSignals(robot, options?.cellInput, options?.cellOutput, options?.cellValueOutput);
     this.obstacles = standing(obstacles);
     ownTools = [for (tool in project.robotTools()) if (tool.controller == mission.controllerId) tool];
     final driverArm = MissionFastening.missionArm(mission, ownTools, robot);
-    assemblyParts = SimulationAssemblyParts(simulation, allRobots, objects, project, partCarriers);
+    assemblyParts = SimulationAssemblyParts(simulation, allRobots, objects, project, options?.partCarriers);
     final physical = project.physical();
     final metres = physical?.metresPerUnit ?? 1.0;
     final definition = project.assemblyDefinition();
@@ -284,32 +306,36 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     final grippers = [for (tool in ownTools) if (tool.kind == "gripper") tool];
     final torches = [for (tool in ownTools) if (tool.kind == "torch") tool];
     handling = MissionHandling(handles ? suctions.concat(grippers) : [],
-      robot,
-      simulation,
-      robotIndex,
-      project,
-      assembly,
-      metres,
-      assemblyParts,
-      localization,
+      {
+        robot: robot,
+        simulation: simulation,
+        robotIndex: robotIndex,
+        project: project,
+        assembly: assembly,
+        metres: metres,
+        assemblyParts: assemblyParts,
+        localization: localization
+      },
       tool -> toolArmOf(robot, tool),
       ARM_ACCELERATION,
       channel -> orientedHandlingTool(channel));
-    collision = MissionCollision(mission,
-      robot,
-      robotIndex,
-      allRobots,
-      simulation,
-      objects,
-      ownTools,
-      services,
-      assemblyParts,
-      handling,
-      () -> depositedWeldHulls());
+    collision = MissionCollision({
+      mission: mission,
+      robot: robot,
+      robotIndex: robotIndex,
+      cellRobots: allRobots,
+      simulation: simulation,
+      objects: objects,
+      ownTools: ownTools,
+      services: services,
+      assemblyParts: assemblyParts,
+      handling: handling,
+      depositedWeldHulls: () -> depositedWeldHulls()
+    });
     jointMotions = MissionJointMotions(robot,
       signals,
       collision,
-      jointMotionPolicy ?? JointMotionPolicy.mission(),
+      options?.jointMotionPolicy ?? JointMotionPolicy.mission(),
       assembly,
       placement,
       metres);
@@ -326,7 +352,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       signals: signals,
       viaMove: jointMotions.viaMove,
       configurationFor: step -> configurationFor(step)
-    }, bendingAdapter);
+    }, options?.bendingAdapter);
     if (handles && suctions.length + grippers.length == 0)
       throw "A handling mission needs a suction tool or physical gripper";
     final machine = project.machineMotion();
@@ -348,61 +374,75 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
           tip.rotation[2], tip.rotation[3])
       };
       torchKinematics = {channel: tool.channel, kinematics: weldKinematics};
-      welding = MissionWelding(tool,
-        mission,
-        robot,
-        toolArmOf(robot, tool),
-        weldKinematics,
-        weldAcceleration,
-        localization,
-        wheels,
-        assemblyParts,
-        project,
-        drive.rootEstimate,
-        services,
-        collision.scene);
+      welding = MissionWelding({
+        tool: tool,
+        arm: toolArmOf(robot, tool),
+        kinematics: weldKinematics,
+        acceleration: weldAcceleration
+      }, {
+        mission: mission,
+        robot: robot,
+        localization: localization,
+        wheels: wheels,
+        assemblyParts: assemblyParts,
+        project: project,
+        rootEstimate: drive.rootEstimate,
+        services: services,
+        scene: collision.scene
+      });
     }
     fastening = MissionFastening(driverArm,
-      screwdrivers?.copy() ?? [],
-      screwFeeders?.copy() ?? [],
-      blowFeeds?.copy() ?? [],
-      mission,
-      robot,
-      project,
-      ownTools,
-      assemblyParts,
-      localization,
-      signals,
-      collision,
-      jointMotions,
-      frame -> registeredWork.get(frame));
+      {
+        screwdrivers: options?.screwdrivers?.copy() ?? [],
+        screwFeeders: options?.screwFeeders?.copy() ?? [],
+        blowFeeds: options?.blowFeeds?.copy() ?? []
+      },
+      {
+        mission: mission,
+        robot: robot,
+        project: project,
+        ownTools: ownTools,
+        assemblyParts: assemblyParts,
+        localization: localization,
+        signals: signals,
+        collision: collision,
+        jointMotions: jointMotions,
+        registeredWork: frame -> registeredWork.get(frame)
+      });
     screwResults = fastening.results;
     screwRuns = fastening.runs;
-    registration = MissionRegistration(mission,
-      robot,
-      project,
-      services,
-      ownTools,
-      handling,
-      collision,
-      fastening,
-      localization,
-      wheels,
-      welding,
-      weldAcceleration);
+    registration = MissionRegistration({
+      mission: mission,
+      robot: robot,
+      project: project,
+      services: services,
+      ownTools: ownTools,
+      handling: handling,
+      collision: collision,
+      fastening: fastening,
+      localization: localization,
+      wheels: wheels,
+      welding: welding,
+      weldAcceleration: weldAcceleration
+    });
     startup = MissionHoming(robot, simulation, robotIndex, timestep);
     bending.initializePressMission();
+    final energyPower = options?.energyPower;
     energy = energyPower == null ? null : MissionEnergyTransfer(energyPower,
-      project,
-      ownTools,
-      robot,
-      drive.navigator,
-      localization,
-      wheels,
-      timestep,
-      () -> torch().stow(),
-      snapshot -> observe(snapshot),
-      frame -> welding != null && welding.workRegistered(frame));
+      {
+        project: project,
+        ownTools: ownTools,
+        robot: robot,
+        navigator: drive.navigator,
+        localization: localization,
+        wheels: wheels,
+        timestep: timestep
+      },
+      {
+        stow: () -> torch().stow(),
+        observe: snapshot -> observe(snapshot),
+        registered: frame -> welding != null && welding.workRegistered(frame)
+      });
     // The mission can describe itself only once every field is set, these two included.
     final blank = MissionStatus.blank();
     presentation = MissionPresentation(blank);

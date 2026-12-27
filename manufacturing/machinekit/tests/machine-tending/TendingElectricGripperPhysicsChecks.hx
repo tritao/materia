@@ -80,7 +80,11 @@ class TendingElectricGripperPhysicsChecks {
     final floor = harness.spawnPlane();
     harness.simulation.setJointPositions(0, [0, -0.025, -0.025]);
     runtime.submitTargets([JointTarget.servo(0, 0, 0, 1000, 20, 0)], 1);
-    final grip = SimulatedElectricGripper(harness.simulation, 0, 1, [2, 3], -0.025, 0, 70);
+    final grip = SimulatedElectricGripper(harness.simulation, 0, 1, [2, 3], {
+      openPosition: -0.025,
+      graspPosition: 0,
+      effort: 70
+    });
     grip.command(true);
     var confirmed = false;
     var earlyContact = false;
@@ -172,7 +176,13 @@ class TendingElectricGripperPhysicsChecks {
     println("Wrist roll drift degrees: " + rollDrift);
     if (rollDrift > 0.1) throw "Wrist-roll drift exceeds the handling model's orientation budget";
     // Separate instance is an explicit new run, never automatic fault recovery.
-    final release = SimulatedElectricGripper(harness.simulation, 0, 1, [2, 3], -0.025, 0, 70, 0.005, 0);
+    final release = SimulatedElectricGripper(harness.simulation, 0, 1, [2, 3], {
+      openPosition: -0.025,
+      graspPosition: 0,
+      effort: 70,
+      maxSpeed: 0.005,
+      initialPosition: 0
+    });
     release.command(false);
     var released = false;
     for (_ in 0...2000) {
@@ -196,11 +206,13 @@ class TendingElectricGripperPhysicsChecks {
       0,
       1,
       [2, 3],
-      -0.025,
-      -0.017,
-      70,
-      0.005,
-      releasedPosition);
+      {
+        openPosition: -0.025,
+        graspPosition: -0.017,
+        effort: 70,
+        maxSpeed: 0.005,
+        initialPosition: releasedPosition
+      });
     empty.command(true);
     for (_ in 0...500) {
       harness.step();

@@ -9,22 +9,30 @@ private class BufferRevision {
   public function new() {}
 }
 
+private typedef TimedMotionChunkWindow = {
+  startNs:Int64,
+  endNs:Int64,
+  finalChunk:Bool,
+  shaped:Bool
+}
+
 /** Independently owned output and speculative retained context. */
 @:allow(motionkit.robot.TimedMotionBuffer) class TimedMotionChunk implements std.Disposable {
   public final startNs:Int64;
   public final endNs:Int64;
+  public final finalChunk:Bool;
+  public final shaped:Bool;
   var disposed = false;
 
   function new(public final trajectory:Trajectory,
-      start:Int64,
-      end:Int64,
-      public final finalChunk:Bool,
-      public final shaped:Bool,
+      window:TimedMotionChunkWindow,
       final revision:BufferRevision,
       final retainedFrom:Int64,
       var nextBuffer:Null<Trajectory>) {
-    startNs = start;
-    endNs = end;
+    startNs = window.startNs;
+    endNs = window.endNs;
+    finalChunk = window.finalChunk;
+    shaped = window.shaped;
   }
 
   public function dispose():Void {
@@ -329,7 +337,11 @@ class TimedMotionBuffer implements std.Disposable {
       if (Int64.compare(keep, origin) < 0 || Int64.compare(keep, taperNs) < 0) keep = origin;
       if (complete) keep = end;
       else retained = source.sliceTicks(Int64.sub(keep, origin), source.durationNanoseconds());
-      final result = TimedMotionChunk(output, published, wanted, complete, impulses != null, current, keep, retained);
+      final result = TimedMotionChunk(output,
+        {startNs: published, endNs: wanted, finalChunk: complete, shaped: impulses != null},
+        current,
+        keep,
+        retained);
       revision = current;
       for (part in owned) part.dispose();
       return result;

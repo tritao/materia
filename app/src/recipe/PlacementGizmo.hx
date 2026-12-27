@@ -11,6 +11,18 @@ import haxeon.ui.FontCollection;
 import haxeon.ui.Path.PathBuilder;
 import haxeon.ui.Rect;
 
+/** Live drag and readout state rendered by `PlacementGizmo.paint`. */
+typedef PlacementPaintState = {
+  final active:Int;
+  final value:Float;
+  final input:String;
+  final step:Float;
+  final target:Null<PlacementSnap>;
+  final gap:Bool;
+  final valid:Bool;
+  final persistent:Bool;
+}
+
 /** World or parent-frame axes and a rotation ring about their Z. Geometry and picking share the same projection. */
 class PlacementGizmo {
   public static final axes = ["x", "y", "z", "yaw"];
@@ -129,10 +141,25 @@ class PlacementGizmo {
 
   public function snap(scene:EditorScene, moving:Null<String>, x:Float, y:Float,
       faceOnly:Bool = false):Null<PlacementSnap>
-    return PlacementSnap.pick(scene, camera, width, height, moving, x, y, faceOnly);
+    return PlacementSnap.pick(scene, camera, {
+      width: width,
+      height: height,
+      moving: moving,
+      x: x,
+      y: y,
+      faceOnly: faceOnly
+    });
 
-  public function paint(canvas:Canvas, fonts:Null<FontCollection>, surface:DrawingSurface, active:Int,
-      value:Float, input:String, step:Float, target:Null<PlacementSnap>, gap:Bool, valid:Bool, persistent:Bool):Void {
+  public function paint(canvas:Canvas, fonts:Null<FontCollection>, surface:DrawingSurface,
+      state:PlacementPaintState):Void {
+    final active = state.active;
+    final value = state.value;
+    final input = state.input;
+    final step = state.step;
+    final target = state.target;
+    final gap = state.gap;
+    final valid = state.valid;
+    final persistent = state.persistent;
     final at = center;
     if (at == null) return;
     final colors = [
@@ -164,7 +191,13 @@ class PlacementGizmo {
       stroke(PathBuilder().moveTo(at.x, at.y).lineTo(x, y), i);
       canvas.fillTransient(PathBuilder().moveTo(tip.x, tip.y).lineTo(x - 6 * v, y + 6 * u).lineTo(x + 6 * v,
         y - 6 * u).close().build(), colors[i]);
-      surface.label(canvas, fonts, axes[i].toUpperCase(), tip.x + 12 * u, tip.y + 12 * v, 22, ink, 13);
+      surface.label(canvas, fonts, axes[i].toUpperCase(), {
+        cx: tip.x + 12 * u,
+        cy: tip.y + 12 * v,
+        max: 22,
+        color: ink,
+        size: 13
+      });
     }
     canvas.fillRoundedRect(Rect(at.x - 5, at.y - 5, 10, 10), 5, ink);
     canvas.fillRoundedRect(Rect(at.x - 3, at.y - 3, 6, 6), 3, white);
@@ -185,8 +218,13 @@ class PlacementGizmo {
       final label = if (!gap) axes[active].toUpperCase() + " " + amount + unit + suffix else if (!valid)
         (if (input != "" && target != null) "Check gap or face" else "Pick parallel outer face")
         else (if (persistent) "Mate · " else "Gap ") + (if (input == "") "0" else input + "|") + " mm";
-      surface.label(canvas, fonts, label, x, y, 198,
-        input == "" ? white : Color.rgba(0.55, 0.87, 1, 1), 13);
+      surface.label(canvas, fonts, label, {
+        cx: x,
+        cy: y,
+        max: 198,
+        color: input == "" ? white : Color.rgba(0.55, 0.87, 1, 1),
+        size: 13
+      });
     }
   }
 }

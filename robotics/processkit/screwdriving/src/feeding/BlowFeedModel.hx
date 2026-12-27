@@ -2,10 +2,26 @@ package processkit.screwdriving.feeding;
 
 import processkit.screwdriving.feeding.ScrewFeederDevice.ScrewFeederReading;
 
+/** Commissioned buffering, transport/air timing, clock and receiver hooks for `BlowFeedModel`. */
+typedef BlowFeedModelSpec = {
+  inventory:Array<String>,
+  capacity:Int,
+  trackDelay:Float,
+  deliveryDelay:Float,
+  timeout:Float,
+  airPulse:Float,
+  clockId:String,
+  receiverReady:() -> Bool,
+  received:() -> Bool,
+  deposit:(String) -> Void
+};
+
 /** Metered bulk transport into an idle tool; air pulse and receipt are separate observations. */
 class BlowFeedModel implements ScrewFeederDevice {
   public final transport:ScrewFeederModel;
   final receiptTimeout:Float;
+  final airPulse:Float;
+  final receiverReady:() -> Bool;
   var now = -1.0;
   var requestedAt = -1.0;
   var inflight = false;
@@ -14,25 +30,26 @@ class BlowFeedModel implements ScrewFeederDevice {
   var noseJam = false;
   var transitLoss = false;
   public private(set) var airOn:Bool = false;
-  public function new(inventory:Array<String>,
-      capacity:Int,
-      trackDelay:Float,
-      deliveryDelay:Float,
-      timeout:Float,
-      final airPulse:Float,
-      clockId:String,
-      final receiverReady:() -> Bool,
-      received:() -> Bool,
-      deposit:(String) -> Void) {
-    if (receiverReady == null || !Math.isFinite(airPulse) || airPulse <= 0 || airPulse
-      >= timeout) {
+  public function new(spec:BlowFeedModelSpec) {
+    if (spec == null || spec.receiverReady == null || !Math.isFinite(spec.airPulse) || spec.airPulse <= 0
+      || spec.airPulse >= spec.timeout) {
       throw "Blow feed needs receiver readiness and a commissioned finite air pulse shorter than its timeout";
     }
-    receiptTimeout = timeout;
-    transport = ScrewFeederModel(inventory, capacity,
-      trackDelay, deliveryDelay, timeout, clockId, received, (identity) -> {
-        if (!transitLoss) deposit(identity);
-      });
+    airPulse = spec.airPulse;
+    receiverReady = spec.receiverReady;
+    receiptTimeout = spec.timeout;
+    final depositCallback = spec.deposit;
+    transport = ScrewFeederModel({inventory: spec.inventory,
+      capacity: spec.capacity,
+      trackDelay: spec.trackDelay,
+      deliveryDelay: spec.deliveryDelay,
+      deliveryTimeout: spec.timeout,
+      clockId: spec.clockId,
+      occupied: spec.received,
+      deposit: (identity) -> {
+        if (!transitLoss) depositCallback(identity);
+      }
+    });
   }
   public function faultDetail():Null<String> return fault ?? transport.faultDetail();
   public function reading():Null<ScrewFeederReading> {

@@ -82,10 +82,12 @@ class SheetHemFeature extends SheetEdgeFeature implements SheetGraphEvaluator {
     for (i in 0...selected.length) {
       final edge = selected[i];
       graph = SheetHem.add(graph,
-        edge.wall,
-        edge.resolve(graph),
-        walls[i],
-        bends[i],
+        {
+          wall: edge.wall,
+          edge: edge.resolve(graph),
+          wallId: walls[i],
+          bendId: bends[i]
+        },
         type,
         length.value,
         gapValue(),

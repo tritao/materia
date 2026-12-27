@@ -98,7 +98,7 @@ import terrainkit.Terrain.SurveyPoint;
       case "warehouse-500.hxon": Ok(Embed.text("../../examples/warehouse-500.hxon"));
       default: Err('Unexpected site import $path');
     }).unwrap();
-  final siteBudget = SiteBudget.compute(siteDoc, option: "self", revision: "S-WASM").unwrap();
+  final siteBudget = SiteBudget.compute(siteDoc, {option: "self", revision: "S-WASM"}).unwrap();
   Expect.equal(siteBudget.buildings.length, 3);
   Expect.that(siteBudget.account.verifyComplete().isOk());
   final sitePack = SitePackage.build(siteDoc, "self", "S-WASM").unwrap();

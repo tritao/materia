@@ -24,6 +24,12 @@ private class WireMaterialBody {
       public var hulls:Null<Array<Array<Float>>>, public var revision:Int) {}
 }
 
+private typedef SimplexPoints = {
+  final x:Array<Float>;
+  final y:Array<Float>;
+  final z:Array<Float>;
+}
+
 private typedef HullRecord = {
   final minX:Float;
   final maxX:Float;
@@ -349,8 +355,17 @@ class WireOffcutPhysics {
     ];
   }
 
-  static function closestOnTriangle(ax:Float, ay:Float, az:Float, bx:Float, by:Float, bz:Float,
-      cx:Float, cy:Float, cz:Float, outPos:Array<Float>, outMask:Array<Int>):Void {
+  static function closestOnTriangle(simplex:SimplexPoints, i0:Int, i1:Int, i2:Int,
+      outPos:Array<Float>, outMask:Array<Int>):Void {
+    final ax = simplex.x[i0];
+    final ay = simplex.y[i0];
+    final az = simplex.z[i0];
+    final bx = simplex.x[i1];
+    final by = simplex.y[i1];
+    final bz = simplex.z[i1];
+    final cx = simplex.x[i2];
+    final cy = simplex.y[i2];
+    final cz = simplex.z[i2];
     final abx = bx - ax;
     final aby = by - ay;
     final abz = bz - az;
@@ -501,6 +516,7 @@ class WireOffcutPhysics {
     final sx = [0.0, 0.0, 0.0, 0.0];
     final sy = [0.0, 0.0, 0.0, 0.0];
     final sz = [0.0, 0.0, 0.0, 0.0];
+    final simplex:SimplexPoints = {x: sx, y: sy, z: sz};
     final wBuf = [0.0, 0.0, 0.0];
     var dirX = 0.5 * ((b.minX + b.maxX) - (a.minX + a.maxX));
     final dirY = 0.5 * ((b.minY + b.maxY) - (a.minY + a.maxY));
@@ -571,7 +587,7 @@ class WireOffcutPhysics {
           vz = sz[0] + t * abz;
         }
       } else if (count == 3) {
-        closestOnTriangle(sx[0], sy[0], sz[0], sx[1], sy[1], sz[1], sx[2], sy[2], sz[2], triPos, triMask);
+        closestOnTriangle(simplex, 0, 1, 2, triPos, triMask);
         vx = triPos[0];
         vy = triPos[1];
         vz = triPos[2];
@@ -610,8 +626,7 @@ class WireOffcutPhysics {
           final signP = (-sx[i0]) * nx + (-sy[i0]) * ny + (-sz[i0]) * nz;
           if (signO == 0.0 || signP * signO < 0.0) {
             anyOutside = true;
-            closestOnTriangle(sx[i0], sy[i0], sz[i0], sx[i1], sy[i1], sz[i1], sx[i2], sy[i2], sz[i2],
-              triPos, triMask);
+            closestOnTriangle(simplex, i0, i1, i2, triPos, triMask);
             final d2 = triPos[0] * triPos[0] + triPos[1] * triPos[1] + triPos[2] * triPos[2];
             if (d2 < bestD2) {
               bestD2 = d2;

@@ -5,6 +5,24 @@
    "name": "kinematicskit",
    "types": [
     {
+     "name": "AvoidanceMargins",
+     "kind": "typedef",
+     "file": "core/kinematicskit/src/kinematicskit/AvoidancePair.hx",
+     "fields": [
+      {
+       "name": "influence",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "safety",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Safety margin `ds` and influence distance `di` for an `AvoidancePair`."
+    },
+    {
      "name": "AvoidancePair",
      "kind": "class",
      "file": "core/kinematicskit/src/kinematicskit/AvoidancePair.hx",
@@ -13,6 +31,18 @@
      ],
      "doc": "Two bodies within the influence distance of each other (COLLISION.md\nCL-D4, CL5), as a collision world reports them: the closest points on each\n(world frame), the unit normal from `a` toward `b`, the signed distance,\nand the pair's safety margin `ds` and influence distance `di`. A side that\nis not a body of the solved model (the environment, another robot) is -1:\nit does not move with the solve.",
      "fields": [
+      {
+       "name": "safety",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "influence",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
       {
        "name": "bodyA",
        "kind": "var",
@@ -50,21 +80,9 @@
        "final": true
       },
       {
-       "name": "safety",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "influence",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(bodyA:Int, bodyB:Int, pointA:Vec3, pointB:Vec3, normal:Vec3, distance:Float, safety:Float, influence:Float)"
+       "signature": "(bodyA:Int, bodyB:Int, pointA:Vec3, pointB:Vec3, normal:Vec3, distance:Float, margins:AvoidanceMargins)"
       }
      ]
     },
@@ -179,6 +197,71 @@
      ]
     },
     {
+     "name": "ClearanceFrameSpec",
+     "kind": "typedef",
+     "file": "core/kinematicskit/src/kinematicskit/ClearanceMotionEnvelope.hx",
+     "fields": [
+      {
+       "name": "flangeFrame",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "tcpOffset",
+       "kind": "var",
+       "signature": ":Transform3"
+      },
+      {
+       "name": "workFrame",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      }
+     ],
+     "doc": "Flange, TCP offset, and optional moving work frame for `ClearanceMotionEnvelope`."
+    },
+    {
+     "name": "ClearanceHullData",
+     "kind": "typedef",
+     "file": "core/kinematicskit/src/kinematicskit/ClearanceMotionEnvelope.hx",
+     "fields": [
+      {
+       "name": "bodies",
+       "kind": "var",
+       "signature": ":Array<Int>"
+      },
+      {
+       "name": "corners",
+       "kind": "var",
+       "signature": ":Array<Array<Float>>"
+      }
+     ],
+     "doc": "Tracked collision hull bodies and their local corner coordinates for `ClearanceMotionEnvelope`."
+    },
+    {
+     "name": "ClearanceJointBox",
+     "kind": "typedef",
+     "file": "core/kinematicskit/src/kinematicskit/ClearanceMotionEnvelope.hx",
+     "fields": [
+      {
+       "name": "dofs",
+       "kind": "var",
+       "signature": ":Array<Int>"
+      },
+      {
+       "name": "lower",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "upper",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      }
+     ],
+     "doc": "Active DOFs and finite joint box bounds for `ClearanceMotionEnvelope`."
+    },
+    {
      "name": "ClearanceMotionBounds",
      "kind": "class",
      "file": "core/kinematicskit/src/kinematicskit/ClearanceMotionBounds.hx",
@@ -218,7 +301,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(model:KinematicModel, dofs:Array<Int>, state:KinematicState, lower:Array<Float>, upper:Array<Float>, bodies:Array<Int>, corners:Array<Array<Float>>, flangeFrame:Int, tcpOffset:Transform3, workFrame:Int = -1)"
+       "signature": "(model:KinematicModel, state:KinematicState, box:ClearanceJointBox, hullData:ClearanceHullData, frames:ClearanceFrameSpec)"
       },
       {
        "name": "tcpLinearizationRemainder",
@@ -408,7 +491,7 @@
       {
        "name": "solve",
        "kind": "method",
-       "signature": "(problem:KinematicProblem, seed:KinematicState, maxIterations:Int = 100, damping:Float = 0.02, rankTolerance:Float = 1e-8, ?workspace:SolverWorkspace, maxStep:Float = Math.POSITIVE_INFINITY, translationScale:Float = 1.0):KinematicSolution",
+       "signature": "(problem:KinematicProblem, seed:KinematicState, ?options:DlsOptions):KinematicSolution",
        "static": true
       },
       {
@@ -419,6 +502,50 @@
        "doc": "1 for an angular column, `translationScale` for a translational one (prismatic DOF, root v)."
       }
      ]
+    },
+    {
+     "name": "DlsOptions",
+     "kind": "typedef",
+     "file": "core/kinematicskit/src/kinematicskit/DampedLeastSquares.hx",
+     "fields": [
+      {
+       "name": "damping",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "maxIterations",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "maxStep",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "rankTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "translationScale",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "workspace",
+       "kind": "var",
+       "signature": ":SolverWorkspace",
+       "optional": true
+      }
+     ],
+     "doc": "Optional solver settings for `DampedLeastSquares.solve`."
     },
     {
      "name": "DofDampingTask",
@@ -603,6 +730,12 @@
        "signature": ":Float"
       },
       {
+       "name": "positionAxes",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
        "name": "body",
        "kind": "var",
        "signature": ":Int",
@@ -619,36 +752,30 @@
        "signature": ":Float"
       },
       {
-       "name": "positionAxes",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(model:KinematicModel, body:Int, offset:Null<Transform3>, target:Transform3, positionTolerance:Float, orientationTolerance:Float, positionAxes:Int = 7, ?orientation:FrameOrientation, ?name:String)"
+       "signature": "(model:KinematicModel, body:Int, offset:Null<Transform3>, target:Transform3, positionTolerance:Float, orientationTolerance:Float, ?options:FrameTaskOptions)"
       },
       {
        "name": "withTolerances",
        "kind": "method",
-       "signature": "(model:KinematicModel, body:Int, offset:Null<Transform3>, target:Transform3, positionTolerance:Length, orientationTolerance:Angle, positionAxes:Int = 7, ?orientation:FrameOrientation, ?name:String):FrameTask",
+       "signature": "(model:KinematicModel, body:Int, offset:Null<Transform3>, target:Transform3, positionTolerance:Length, orientationTolerance:Angle, ?options:FrameTaskOptions):FrameTask",
        "static": true,
        "doc": "Creates a frame task on `body` using typed `Length` and `Angle` tolerances."
       },
       {
        "name": "atFrameWithTolerances",
        "kind": "method",
-       "signature": "(model:KinematicModel, frame:Int, target:Transform3, positionTolerance:Length, orientationTolerance:Angle, ?extraOffset:Transform3, positionAxes:Int = 7, ?orientation:FrameOrientation):FrameTask",
+       "signature": "(model:KinematicModel, frame:Int, target:Transform3, positionTolerance:Length, orientationTolerance:Angle, ?options:FrameTaskOptions):FrameTask",
        "static": true,
        "doc": "Creates a frame task on model frame `frame` using typed `Length` and `Angle` tolerances."
       },
       {
        "name": "atFrame",
        "kind": "method",
-       "signature": "(model:KinematicModel, frame:Int, target:Transform3, positionTolerance:Float, orientationTolerance:Float, ?extraOffset:Transform3, positionAxes:Int = 7, ?orientation:FrameOrientation):FrameTask",
+       "signature": "(model:KinematicModel, frame:Int, target:Transform3, positionTolerance:Float, orientationTolerance:Float, ?options:FrameTaskOptions):FrameTask",
        "static": true,
-       "doc": "A task on a model frame, optionally shifted further by `extraOffset` (e.g. a tool centre point)."
+       "doc": "A task on a model frame, optionally shifted further by `options.extraOffset` (e.g. a tool centre point)."
       },
       {
        "name": "relativeTo",
@@ -737,6 +864,38 @@
        "doc": "Writes rows `row .. row + rowCount()` of `residual` and of the row-major\n`jacobian` (`layout.width` columns) for the evaluated `snapshot` of\n`state`, and records the errors reported below."
       }
      ]
+    },
+    {
+     "name": "FrameTaskOptions",
+     "kind": "typedef",
+     "file": "core/kinematicskit/src/kinematicskit/FrameTask.hx",
+     "fields": [
+      {
+       "name": "extraOffset",
+       "kind": "var",
+       "signature": ":Transform3",
+       "optional": true
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "orientation",
+       "kind": "var",
+       "signature": ":FrameOrientation",
+       "optional": true
+      },
+      {
+       "name": "positionAxes",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      }
+     ],
+     "doc": "Optional axis mask, orientation mode, label, and extra frame offset for a `FrameTask`."
     },
     {
      "name": "FrameVelocityTask",
@@ -931,6 +1090,44 @@
      ]
     },
     {
+     "name": "JointOptions",
+     "kind": "typedef",
+     "file": "core/kinematicskit/src/kinematicskit/KinematicModelBuilder.hx",
+     "fields": [
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":Vec3",
+       "optional": true
+      },
+      {
+       "name": "continuous",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "defaultValue",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "lower",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "upper",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Optional axis, limits, default coordinate, and wrap flag for `KinematicModelBuilder.addJoint`."
+    },
+    {
      "name": "JointValue",
      "kind": "enum",
      "file": "core/kinematicskit/src/kinematicskit/JointValue.hx",
@@ -969,6 +1166,34 @@
        "doc": "Per body: the top body of the group it is rigidly fixed to (through fixed joints)."
       }
      ]
+    },
+    {
+     "name": "KinematicDiagnostics",
+     "kind": "typedef",
+     "file": "core/kinematicskit/src/kinematicskit/KinematicSolution.hx",
+     "fields": [
+      {
+       "name": "freeDofs",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "limitHits",
+       "kind": "var",
+       "signature": ":Array<Int>"
+      },
+      {
+       "name": "rank",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "residualNorm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Solver residual, rank, free-DOF, and limit-hit diagnostics for a `KinematicSolution`."
     },
     {
      "name": "KinematicModel",
@@ -1392,19 +1617,19 @@
       {
        "name": "addJoint",
        "kind": "method",
-       "signature": "(id:String, kind:JointKind, parent:Int, child:Int, parentTJoint:Transform3, jointTChild:Transform3, ?axis:Vec3, ?lower:Float, ?upper:Float, defaultValue:Float = 0.0, continuous:Bool = false):Int",
+       "signature": "(id:String, kind:JointKind, parent:Int, child:Int, parentTJoint:Transform3, jointTChild:Transform3, ?options:JointOptions):Int",
        "doc": "A tree joint: `child = parent · parentTJoint · motion(axis, value) · jointTChild`.\n`axis` is expressed in the joint frame and normalized here. Limits default\nto unbounded; `continuous` marks a revolute joint whose value may wrap."
       },
       {
        "name": "addRevoluteJoint",
        "kind": "method",
-       "signature": "(id:String, parent:Int, child:Int, parentTJoint:Transform3, jointTChild:Transform3, axis:Vec3, ?lower:Angle, ?upper:Angle, ?defaultValue:Angle, continuous:Bool = false):Int",
+       "signature": "(id:String, parent:Int, child:Int, parentTJoint:Transform3, jointTChild:Transform3, axis:Vec3, ?limits:RevoluteJointLimits):Int",
        "doc": "Typed builder for a revolute joint with `Angle` limits and default coordinate."
       },
       {
        "name": "addPrismaticJoint",
        "kind": "method",
-       "signature": "(id:String, parent:Int, child:Int, parentTJoint:Transform3, jointTChild:Transform3, axis:Vec3, ?lower:Length, ?upper:Length, ?defaultValue:Length):Int",
+       "signature": "(id:String, parent:Int, child:Int, parentTJoint:Transform3, jointTChild:Transform3, axis:Vec3, ?limits:PrismaticJointLimits):Int",
        "doc": "Typed builder for a prismatic joint with `Length` limits and default travel."
       },
       {
@@ -1771,7 +1996,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(status:KinematicStatus, state:KinematicState, iterations:Int, residualNorm:Float, tasks:Array<TaskResult>, rank:Int, freeDofs:Int, limitHits:Array<Int>)"
+       "signature": "(status:KinematicStatus, state:KinematicState, iterations:Int, tasks:Array<TaskResult>, diagnostics:KinematicDiagnostics)"
       },
       {
        "name": "converged",
@@ -1977,7 +2202,7 @@
       {
        "name": "solve",
        "kind": "method",
-       "signature": "(problem:KinematicProblem, seed:KinematicState, maxIterations:Int = 100, initialDamping:Float = 1e-3, rankTolerance:Float = 1e-8, translationScale:Float = 1.0, ?workspace:SolverWorkspace, levenberg:Bool = false):KinematicSolution",
+       "signature": "(problem:KinematicProblem, seed:KinematicState, ?options:LmOptions):KinematicSolution",
        "static": true
       }
      ]
@@ -2045,6 +2270,50 @@
        "doc": "Euclidean norm of the first `count` values (required, not optional: an optional Int is boxed per call)."
       }
      ]
+    },
+    {
+     "name": "LmOptions",
+     "kind": "typedef",
+     "file": "core/kinematicskit/src/kinematicskit/LevenbergMarquardt.hx",
+     "fields": [
+      {
+       "name": "initialDamping",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "levenberg",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "maxIterations",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "rankTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "translationScale",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "workspace",
+       "kind": "var",
+       "signature": ":SolverWorkspace",
+       "optional": true
+      }
+     ],
+     "doc": "Optional solver settings for `LevenbergMarquardt.solve`."
     },
     {
      "name": "LookAtTask",
@@ -2241,6 +2510,56 @@
      ]
     },
     {
+     "name": "PrioritizedSolveOptions",
+     "kind": "typedef",
+     "file": "core/kinematicskit/src/kinematicskit/PrioritizedSolver.hx",
+     "fields": [
+      {
+       "name": "damping",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "maxIterations",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "maxStep",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "rankTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "stepTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "translationScale",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "workspace",
+       "kind": "var",
+       "signature": ":SolverWorkspace",
+       "optional": true
+      }
+     ],
+     "doc": "Optional solver settings for `PrioritizedSolver.solve`."
+    },
+    {
      "name": "PrioritizedSolver",
      "kind": "class",
      "file": "core/kinematicskit/src/kinematicskit/PrioritizedSolver.hx",
@@ -2249,10 +2568,36 @@
       {
        "name": "solve",
        "kind": "method",
-       "signature": "(problem:KinematicProblem, seed:KinematicState, maxIterations:Int = 100, damping:Float = 0.02, rankTolerance:Float = 1e-8, ?workspace:SolverWorkspace, maxStep:Float = Math.POSITIVE_INFINITY, translationScale:Float = 1.0, stepTolerance:Float = 1e-10):KinematicSolution",
+       "signature": "(problem:KinematicProblem, seed:KinematicState, ?options:PrioritizedSolveOptions):KinematicSolution",
        "static": true
       }
      ]
+    },
+    {
+     "name": "PrismaticJointLimits",
+     "kind": "typedef",
+     "file": "core/kinematicskit/src/kinematicskit/KinematicModelBuilder.hx",
+     "fields": [
+      {
+       "name": "defaultValue",
+       "kind": "var",
+       "signature": ":Length",
+       "optional": true
+      },
+      {
+       "name": "lower",
+       "kind": "var",
+       "signature": ":Length",
+       "optional": true
+      },
+      {
+       "name": "upper",
+       "kind": "var",
+       "signature": ":Length",
+       "optional": true
+      }
+     ],
+     "doc": "Optional typed length limits and default travel for `KinematicModelBuilder.addPrismaticJoint`."
     },
     {
      "name": "RelativeMotionReach",
@@ -2278,6 +2623,38 @@
        "doc": "Dot these nonnegative coefficients with per-DOF travel to bound the change\nof pair separation. Each radius encloses its complete geometry in its body frame."
       }
      ]
+    },
+    {
+     "name": "RevoluteJointLimits",
+     "kind": "typedef",
+     "file": "core/kinematicskit/src/kinematicskit/KinematicModelBuilder.hx",
+     "fields": [
+      {
+       "name": "continuous",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "defaultValue",
+       "kind": "var",
+       "signature": ":Angle",
+       "optional": true
+      },
+      {
+       "name": "lower",
+       "kind": "var",
+       "signature": ":Angle",
+       "optional": true
+      },
+      {
+       "name": "upper",
+       "kind": "var",
+       "signature": ":Angle",
+       "optional": true
+      }
+     ],
+     "doc": "Optional typed angle limits, default coordinate, and wrap flag for `KinematicModelBuilder.addRevoluteJoint`."
     },
     {
      "name": "RootDampingTask",
@@ -2393,9 +2770,9 @@
       {
        "name": "logOfProduct",
        "kind": "method",
-       "signature": "(ax:Float, ay:Float, az:Float, aw:Float, bx:Float, by:Float, bz:Float, bw:Float, out:Array<Float>, oi:Int):Void",
+       "signature": "(a:Array<Float>, ai:Int, b:Array<Float>, bi:Int, out:Array<Float>, oi:Int, conjugateB:Bool = false):Void",
        "static": true,
-       "doc": "Rotation vector (axis × angle, angle in [0, π]) of the normalized product\n`a · b`, into `out[oi..oi+2]`. Below a half-angle sine of 1e-9 it is zero.\nThis is the orientation error RobotKit's DLS IK has always used, with `a`\nthe target and `b` the conjugate of the current orientation."
+       "doc": "Rotation vector (axis × angle, angle in [0, π]) of the normalized product\n`a · b` (or `a · b*` when `conjugateB` is true), reading quaternions `(x, y, z, w)`\nat `a[ai..ai+3]` and `b[bi..bi+3]` into `out[oi..oi+2]`. Below a half-angle sine of\n1e-9 it is zero. This is the orientation error RobotKit's DLS IK has always used,\nwith `a` the target and `b` the current orientation (`conjugateB = true`)."
       },
       {
        "name": "relativeRotationVector",
@@ -2414,9 +2791,9 @@
       {
        "name": "inverseLeftJacobian",
        "kind": "method",
-       "signature": "(px:Float, py:Float, pz:Float, vx:Float, vy:Float, vz:Float, out:Array<Float>, oi:Int):Void",
+       "signature": "(phi:Array<Float>, pi:Int, v:Array<Float>, vi:Int, out:Array<Float>, oi:Int):Void",
        "static": true,
-       "doc": "Applies the inverse left Jacobian of SO(3) at rotation vector `phi` to\n`v`, into `out[oi..oi+2]`: how the rotation vector of `R` changes when\n`R` is perturbed on the left by a small rotation `v`."
+       "doc": "Applies the inverse left Jacobian of SO(3) at rotation vector `phi[pi..pi+2]`\nto `v[vi..vi+2]`, into `out[oi..oi+2]`: how the rotation vector of `R` changes\nwhen `R` is perturbed on the left by a small rotation `v`."
       }
      ]
     },
@@ -2616,6 +2993,44 @@
      ]
     },
     {
+     "name": "SwivelArmPoints",
+     "kind": "typedef",
+     "file": "core/kinematicskit/src/kinematicskit/SwivelTask.hx",
+     "fields": [
+      {
+       "name": "elbow",
+       "kind": "var",
+       "signature": ":Vec3"
+      },
+      {
+       "name": "elbowBody",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "shoulder",
+       "kind": "var",
+       "signature": ":Vec3"
+      },
+      {
+       "name": "shoulderBody",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "wrist",
+       "kind": "var",
+       "signature": ":Vec3"
+      },
+      {
+       "name": "wristBody",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "Shoulder, elbow, and wrist body indices and local point offsets for a `SwivelTask`."
+    },
+    {
      "name": "SwivelTask",
      "kind": "class",
      "file": "core/kinematicskit/src/kinematicskit/SwivelTask.hx",
@@ -2642,7 +3057,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(model:KinematicModel, shoulderBody:Int, shoulder:Vec3, elbowBody:Int, elbow:Vec3, wristBody:Int, wrist:Vec3, target:Float, tolerance:Float, ?reference:Vec3, soft:Bool = false, ?name:String)"
+       "signature": "(model:KinematicModel, arm:SwivelArmPoints, target:Float, tolerance:Float, ?options:SwivelTaskOptions)"
       },
       {
        "name": "label",
@@ -2690,6 +3105,32 @@
        "doc": "Writes rows `row .. row + rowCount()` of `residual` and of the row-major\n`jacobian` (`layout.width` columns) for the evaluated `snapshot` of\n`state`, and records the errors reported below."
       }
      ]
+    },
+    {
+     "name": "SwivelTaskOptions",
+     "kind": "typedef",
+     "file": "core/kinematicskit/src/kinematicskit/SwivelTask.hx",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "reference",
+       "kind": "var",
+       "signature": ":Vec3",
+       "optional": true
+      },
+      {
+       "name": "soft",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      }
+     ],
+     "doc": "Optional reference direction, softness, and label for a `SwivelTask`."
     },
     {
      "name": "TaskResult",
@@ -2821,10 +3262,60 @@
       {
        "name": "step",
        "kind": "method",
-       "signature": "(problem:KinematicProblem, state:KinematicState, dt:Float, qp:NativeQpStep, ?limits:StepLimits, gain:Float = 1.0, damping:Float = 1e-3, ?workspace:SolverWorkspace, maxIterations:Int = 1000, ?avoidance:Array<AvoidancePair>, xi:Float = 0.1):DifferentialStep",
+       "signature": "(problem:KinematicProblem, state:KinematicState, dt:Float, qp:NativeQpStep, ?options:DifferentialIkOptions):DifferentialStep",
        "static": true
       }
      ]
+    },
+    {
+     "name": "DifferentialIkOptions",
+     "kind": "typedef",
+     "file": "core/kinematicskit/native/bindings/src/kinematicskit/native/DifferentialIk.hx",
+     "fields": [
+      {
+       "name": "avoidance",
+       "kind": "var",
+       "signature": ":Array<AvoidancePair>",
+       "optional": true
+      },
+      {
+       "name": "damping",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "gain",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "limits",
+       "kind": "var",
+       "signature": ":StepLimits",
+       "optional": true
+      },
+      {
+       "name": "maxIterations",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "workspace",
+       "kind": "var",
+       "signature": ":SolverWorkspace",
+       "optional": true
+      },
+      {
+       "name": "xi",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Optional limits, tuning, workspace, and avoidance settings for `DifferentialIk.step`."
     },
     {
      "name": "DifferentialStep",
@@ -2969,8 +3460,8 @@
       {
        "name": "solveRows",
        "kind": "method",
-       "signature": "(jacobian:Array<Float>, residual:Array<Float>, lower:Array<Float>, upper:Array<Float>, constraint:Array<Float>, rowLower:Array<Float>, rowUpper:Array<Float>, damping:Float, tolerance:Float = 1e-9, maxIterations:Int = 1000):Result<QpStepResult, QpSolveError>",
-       "doc": "As `solve`, with general rows `rowLower <= C·Δ <= rowUpper` (`constraint` row-major, `width` columns).\nWhen they and the bounds admit no step, every row is relaxed by a heavily penalized slack, and\n`relaxed` lists the rows that needed it."
+       "signature": "(jacobian:Array<Float>, residual:Array<Float>, lower:Array<Float>, upper:Array<Float>, rows:QpLinearRows, options:QpSolveOptions):Result<QpStepResult, QpSolveError>",
+       "doc": "As `solve`, with general rows `rows.lower <= rows.constraint·Δ <= rows.upper` (`constraint` row-major,\n`width` columns). When they and the bounds admit no step, every row is relaxed by a heavily penalized slack,\nand `relaxed` lists the rows that needed it."
       },
       {
        "name": "dispose",
@@ -2979,6 +3470,29 @@
        "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
+    },
+    {
+     "name": "QpLinearRows",
+     "kind": "typedef",
+     "file": "core/kinematicskit/native/bindings/src/kinematicskit/native/NativeQpStep.hx",
+     "fields": [
+      {
+       "name": "constraint",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "lower",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "upper",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      }
+     ],
+     "doc": "General linear inequality rows `lower <= constraint * Δ <= upper` for `NativeQpStep.solveRows`."
     },
     {
      "name": "QpSolveError",
@@ -3005,6 +3519,31 @@
        "doc": "The solver stopped with a solver failure (`KK_QP_FAILED` or `KK_ERROR_SOLVER`)."
       }
      ]
+    },
+    {
+     "name": "QpSolveOptions",
+     "kind": "typedef",
+     "file": "core/kinematicskit/native/bindings/src/kinematicskit/native/NativeQpStep.hx",
+     "fields": [
+      {
+       "name": "damping",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxIterations",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "tolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Damping, tolerance, and iteration settings for `NativeQpStep.solveRows`."
     },
     {
      "name": "QpStepResult",

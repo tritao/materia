@@ -5,7 +5,6 @@ import app.core.workbench.WorkbenchRegistry;
 import archkit.BuildingSceneMesh;
 import archkit.BuildingSceneStyle;
 import archkit.BuildingSceneStyle.BuildingAppearanceKind;
-import bimkit.ui.ArchitectureWorkbenchHooks.ArchitectureProjector;
 import bimkit.core.Building;
 import bimkit.core.WallContribution;
 import bimkit.geometry.FastPreviewModel;
@@ -14,6 +13,7 @@ import bimkit.geometry.FastPreviewModel.FastPreviewStats;
 import bimkit.geometry.FastPreviewModel.PreviewMeshEntry;
 import bimkit.geometry.GeometryIndex;
 import bimkit.geometry.LiveModel;
+import bimkit.ui.ArchitectureWorkbenchHooks.ArchitectureProjector;
 import cabinetrykit.BaseCabinets;
 import cadkit.modeling.Plane;
 import cadkit.parametric.CompiledBlueprintCache;
@@ -29,6 +29,14 @@ import framingkit.geometry.MachinedProfile;
 import framingkit.geometry.PurlinGeometry;
 import nativekit.scene.GeometryData;
 import projectkit.scene.SceneObjectData;
+
+typedef TerrainRecordSpec = {
+  final meshPrefix:String;
+  final terrainId:String;
+  final terrainLabel:String;
+  final retainingId:String;
+  final retainingLabel:String;
+}
 
 class ArchitectureGeometry {
   static final wallContributions:Map<String, WallContribution> = [SteelFraming.ID => SteelFraming()];
@@ -159,18 +167,25 @@ class ArchitectureGeometry {
 
   /** Project terrain soil and optional retaining walls into `records` and `meshes`. */
   public static function appendTerrainRecords(site:terrainkit.Terrain, work:Null<terrainkit.Earthworks>,
-      meshPrefix:String, terrainId:String, terrainLabel:String, retainingId:String, retainingLabel:String,
-      records:Array<SceneObjectData>, meshes:Map<String, GeometryData>):Void {
+      spec:TerrainRecordSpec, records:Array<SceneObjectData>, meshes:Map<String, GeometryData>):Void {
     final soil = work?.soil;
     if (soil == null || soil.faces.length > 0) {
-      final item = buildTerrainMesh(meshPrefix + ":site", site, work, false);
+      final item = buildTerrainMesh(spec.meshPrefix + ":site", site, work, false);
       meshes.set(item.key, item.mesh);
-      records.push(CadSceneGeometry.meshRecord(terrainId, terrainLabel, item, 0.51, 0.64, 0.39));
+      records.push(CadSceneGeometry.meshRecord(spec.terrainId, spec.terrainLabel, item, {
+        red: 0.51,
+        green: 0.64,
+        blue: 0.39
+      }));
     }
     if (work != null && work.wallFaces.length > 0) {
-      final wall = buildTerrainMesh(meshPrefix + ":retaining", site, work, true);
+      final wall = buildTerrainMesh(spec.meshPrefix + ":retaining", site, work, true);
       meshes.set(wall.key, wall.mesh);
-      records.push(CadSceneGeometry.meshRecord(retainingId, retainingLabel, wall, 0.41, 0.46, 0.53));
+      records.push(CadSceneGeometry.meshRecord(spec.retainingId, spec.retainingLabel, wall, {
+        red: 0.41,
+        green: 0.46,
+        blue: 0.53
+      }));
     }
   }
 
@@ -216,9 +231,13 @@ class ArchitectureGeometry {
     }
     final site = building.terrain;
     if (site != null) {
-      appendTerrainRecords(site, building.earthworks, 'archkit:$revision',
-        "hxon:" + site.id, building.earthworks?.label() ?? "Existing terrain",
-        "hxon:" + site.id + ":derived:retaining", "Retaining walls", records, meshes);
+      appendTerrainRecords(site, building.earthworks, {
+        meshPrefix: 'archkit:$revision',
+        terrainId: "hxon:" + site.id,
+        terrainLabel: building.earthworks?.label() ?? "Existing terrain",
+        retainingId: "hxon:" + site.id + ":derived:retaining",
+        retainingLabel: "Retaining walls"
+      }, records, meshes);
     }
     for (s in building.stairs) {
       for (group in s.groups) {
@@ -277,10 +296,21 @@ class ArchitectureGeometry {
                 nextSections.set(key, mesh);
                 meshes.set(key, mesh);
               }
-              records.push(CadSceneGeometry.staticRecordMm("hxon:" + r.spec.id + ":derived:" + prefix + id,
-                r.spec.label + " / Cassette " + unit.index + " / " + label, "cad-preview",
-                center.x, center.y, center.z, size.x, size.y, size.z,
-                eps ? 0.90 : 0.53, eps ? 0.87 : 0.62, eps ? 0.79 : 0.67, key));
+              records.push(CadSceneGeometry.staticRecordMm({
+                id: "hxon:" + r.spec.id + ":derived:" + prefix + id,
+                label: r.spec.label + " / Cassette " + unit.index + " / " + label,
+                type: "cad-preview",
+                xMm: center.x,
+                yMm: center.y,
+                zMm: center.z,
+                widthMm: size.x,
+                heightMm: size.y,
+                depthMm: size.z,
+                red: eps ? 0.90 : 0.53,
+                green: eps ? 0.87 : 0.62,
+                blue: eps ? 0.79 : 0.67,
+                meshSnapshot: key
+              }));
             }
             for (entry in unit.schedule) {
               final m = entry.member, item = m.component;
@@ -330,7 +360,7 @@ class ArchitectureGeometry {
       nextSections.set(key, mesh);
       meshes.set(key, mesh);
       records.push(CadSceneGeometry.meshRecord(id, owner + " / " + p.label + " / " + p.section.profile,
-        {key: key, mesh: mesh, center: frame.center, size: frame.size}, 0.53, 0.62, 0.67));
+        {key: key, mesh: mesh, center: frame.center, size: frame.size}, {red: 0.53, green: 0.62, blue: 0.67}));
     }
     if (connected != null) {
       for (steel in connected.purlins) {
@@ -409,8 +439,21 @@ class ArchitectureGeometry {
           nextSections.set(key, mesh);
           meshes.set(key, mesh);
         }
-        records.push(CadSceneGeometry.staticRecordMm(id, label, "cad-preview",
-          x, y, z, width, depth, height, 0.54, 0.62, 0.67, key));
+        records.push(CadSceneGeometry.staticRecordMm({
+          id: id,
+          label: label,
+          type: "cad-preview",
+          xMm: x,
+          yMm: y,
+          zMm: z,
+          widthMm: width,
+          heightMm: depth,
+          depthMm: height,
+          red: 0.54,
+          green: 0.62,
+          blue: 0.67,
+          meshSnapshot: key
+        }));
       }
       for (b in building.serviceBoxes) {
         if (b.level == l.id) {
@@ -534,14 +577,20 @@ class ArchitectureGeometry {
           for (piece in resolvedFloor.finishes) {
             final c = piece.component;
             final wool = piece.face == "insulation";
-            records.push(CadSceneGeometry.staticRecordMm("hxon:" + panel.id + ":derived:" + c.id,
-              panel.space.label + " / " + piece.material, "rectangle",
-              p.x + panel.planX(c.along + c.width / 2, c.base + c.height / 2),
-              p.y + panel.planY(c.along + c.width / 2, c.base + c.height / 2),
-              panel.base(l.elevation) + c.offset,
-              panel.turned ? c.height : c.width,
-              panel.turned ? c.width : c.height,
-              c.depth, wool ? 0.79 : 0.91, wool ? 0.69 : 0.88, wool ? 0.43 : 0.82));
+            records.push(CadSceneGeometry.staticRecordMm({
+              id: "hxon:" + panel.id + ":derived:" + c.id,
+              label: panel.space.label + " / " + piece.material,
+              type: "rectangle",
+              xMm: p.x + panel.planX(c.along + c.width / 2, c.base + c.height / 2),
+              yMm: p.y + panel.planY(c.along + c.width / 2, c.base + c.height / 2),
+              zMm: panel.base(l.elevation) + c.offset,
+              widthMm: panel.turned ? c.height : c.width,
+              heightMm: panel.turned ? c.width : c.height,
+              depthMm: c.depth,
+              red: wool ? 0.79 : 0.91,
+              green: wool ? 0.69 : 0.88,
+              blue: wool ? 0.43 : 0.82
+            }));
           }
         }
         final floorSchedule = resolvedFloor == null ? framingkit.FloorFraming.machining(panel) : resolvedFloor.schedule;
@@ -556,15 +605,21 @@ class ArchitectureGeometry {
             nextSections.set(key, mesh);
             meshes.set(key, mesh);
           }
-          records.push(CadSceneGeometry.staticRecordMm("hxon:" + panel.id + ":derived:" + item.id,
-            panel.space.label + " / " + item.label, "cad-preview",
-            panel.part.x + panel.planX(member.centerX(), lattice ? item.offset : item.base + item.height / 2),
-            panel.part.y + panel.planY(member.centerX(), lattice ? item.offset : item.base + item.height / 2),
-            panel.base(l.elevation) + (lattice ? member.centerZ() : item.depth / 2),
-            panel.turned ? item.height : member.extentX(),
-            if (panel.turned) member.extentX() else if (lattice) item.depth else item.height,
-            lattice ? member.extentZ() : item.depth,
-            0.53, 0.62, 0.67, key));
+          records.push(CadSceneGeometry.staticRecordMm({
+            id: "hxon:" + panel.id + ":derived:" + item.id,
+            label: panel.space.label + " / " + item.label,
+            type: "cad-preview",
+            xMm: panel.part.x + panel.planX(member.centerX(), lattice ? item.offset : item.base + item.height / 2),
+            yMm: panel.part.y + panel.planY(member.centerX(), lattice ? item.offset : item.base + item.height / 2),
+            zMm: panel.base(l.elevation) + (lattice ? member.centerZ() : item.depth / 2),
+            widthMm: panel.turned ? item.height : member.extentX(),
+            heightMm: if (panel.turned) member.extentX() else if (lattice) item.depth else item.height,
+            depthMm: lattice ? member.extentZ() : item.depth,
+            red: 0.53,
+            green: 0.62,
+            blue: 0.67,
+            meshSnapshot: key
+          }));
         }
       }
       var sheathingNetwork:Null<bimkit.core.WallNetwork> = null;
@@ -655,13 +710,21 @@ class ArchitectureGeometry {
           }
           final box = BuildingSceneStyle.wallComponentPlacement(l.elevation, w, item);
           final color = skinColors.get(item.id);
-          records.push(CadSceneGeometry.staticRecordMm("hxon:" + w.id + ":derived:" + item.id,
-            w.label + " / " + item.label, meshKey == null ? "rectangle" : "cad-preview",
-            box.cx, box.cy, box.cz, box.sx, box.sy, box.sz,
-            if (color != null) BuildingSceneStyle.red(color) else if (section == null) 0.78 else 0.53,
-            if (color != null) BuildingSceneStyle.green(color) else if (section == null) 0.66 else 0.62,
-            if (color != null) BuildingSceneStyle.blue(color) else if (section == null) 0.50 else 0.67,
-            meshKey));
+          records.push(CadSceneGeometry.staticRecordMm({
+            id: "hxon:" + w.id + ":derived:" + item.id,
+            label: w.label + " / " + item.label,
+            type: meshKey == null ? "rectangle" : "cad-preview",
+            xMm: box.cx,
+            yMm: box.cy,
+            zMm: box.cz,
+            widthMm: box.sx,
+            heightMm: box.sy,
+            depthMm: box.sz,
+            red: if (color != null) BuildingSceneStyle.red(color) else if (section == null) 0.78 else 0.53,
+            green: if (color != null) BuildingSceneStyle.green(color) else if (section == null) 0.66 else 0.62,
+            blue: if (color != null) BuildingSceneStyle.blue(color) else if (section == null) 0.50 else 0.67,
+            meshSnapshot: meshKey
+          }));
         }
         addOpenings(w.openings, w.assembly.thickness);
       }
@@ -744,9 +807,13 @@ class ArchitectureGeometry {
 
     final site = building.terrain;
     if (site != null) {
-      appendTerrainRecords(site, building.earthworks, 'archkit:preview:$previewRevision',
-        "hxon:" + site.id, building.earthworks?.label() ?? "Existing terrain",
-        "hxon:" + site.id + ":derived:retaining", "Retaining walls", records, meshes);
+      appendTerrainRecords(site, building.earthworks, {
+        meshPrefix: 'archkit:preview:$previewRevision',
+        terrainId: "hxon:" + site.id,
+        terrainLabel: building.earthworks?.label() ?? "Existing terrain",
+        retainingId: "hxon:" + site.id + ":derived:retaining",
+        retainingLabel: "Retaining walls"
+      }, records, meshes);
     }
 
     for (s in building.stairs) {
@@ -815,9 +882,20 @@ class ArchitectureGeometry {
         for (provider in additiveWallContributions) {
           for (item in provider.resolve(w, l)) {
             final box = BuildingSceneStyle.wallComponentPlacement(l.elevation, w, item);
-            records.push(CadSceneGeometry.staticRecordMm("hxon:" + w.id + ":derived:" + item.id,
-              w.label + " / " + item.label, "rectangle",
-              box.cx, box.cy, box.cz, box.sx, box.sy, box.sz, 0.78, 0.66, 0.50));
+            records.push(CadSceneGeometry.staticRecordMm({
+              id: "hxon:" + w.id + ":derived:" + item.id,
+              label: w.label + " / " + item.label,
+              type: "rectangle",
+              xMm: box.cx,
+              yMm: box.cy,
+              zMm: box.cz,
+              widthMm: box.sx,
+              heightMm: box.sy,
+              depthMm: box.sz,
+              red: 0.78,
+              green: 0.66,
+              blue: 0.50
+            }));
           }
         }
         addPreviewOpenings(w.openings, w.assembly.thickness);

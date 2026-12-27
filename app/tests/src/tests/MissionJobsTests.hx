@@ -69,7 +69,7 @@ import projectkit.scene.ProjectVariants;
       manifestText.replace('manifest = "haxeon.toml"', 'manifest = "missing-haxeon.toml"')).unwrap();
     final fonts = haxeon.ui.FontCollection.create();
     fonts.add(TestPaths.font());
-    final editor = ReferenceEditorApp(fonts, directory + "/workspace.json", null, null, null, null, null, null, true);
+    final editor = ReferenceEditorApp(fonts, directory + "/workspace.json", null, {demo: true});
     final generated = GeneratedAssemblyScene {
       objects = editor.scene.records(),
       geometryBySnapshot = Map(),

@@ -21,7 +21,28 @@ import machinekit.authoring.RecipeDocument;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 
+private typedef PlacementDragSpec = {
+  final base:RecipeDocument;
+  final id:String;
+  final axis:Int;
+  final gizmo:PlacementGizmo;
+  final x:Float;
+  final y:Float;
+  final start:Float;
+  final initial:Float;
+  final center:Array<Float>;
+}
+
 private class PlacementDrag {
+  public final base:RecipeDocument;
+  public final id:String;
+  public final axis:Int;
+  public final gizmo:PlacementGizmo;
+  public final x:Float;
+  public final y:Float;
+  public final start:Float;
+  public final initial:Float;
+  public final center:Array<Float>;
   public var insertion:Null<PartInsertion>;
   public var value:Float;
   public var pointerDelta:Float = 0.0;
@@ -35,10 +56,17 @@ private class PlacementDrag {
   public var dy:Float = 0.0;
   public var target:Null<PlacementSnap> = null;
 
-  public function new(public final base:RecipeDocument, public final id:String, public final axis:Int,
-      public final gizmo:PlacementGizmo, public final x:Float, public final y:Float, public final start:Float,
-      public final initial:Float, public final center:Array<Float>) {
-    value = initial;
+  public function new(spec:PlacementDragSpec) {
+    base = spec.base;
+    id = spec.id;
+    axis = spec.axis;
+    gizmo = spec.gizmo;
+    x = spec.x;
+    y = spec.y;
+    start = spec.start;
+    initial = spec.initial;
+    center = spec.center;
+    value = spec.initial;
   }
 
   /** From the accepted pose to the displayed one. */
@@ -102,9 +130,16 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
     PatternGhosts.paint(canvas, session, camera, width, height);
     final id = selected();
     if (id != null) {
-      gizmo(id, camera, width, height).paint(canvas, fonts, surface, drag?.axis ?? -1, drag?.value ?? 0,
-        drag?.input ?? "", drag?.step ?? 0, drag?.target, drag?.alignment != null, canAccept(),
-        drag?.persistent == true);
+      gizmo(id, camera, width, height).paint(canvas, fonts, surface, {
+        active: drag?.axis ?? -1,
+        value: drag?.value ?? 0,
+        input: drag?.input ?? "",
+        step: drag?.step ?? 0,
+        target: drag?.target,
+        gap: drag?.alignment != null,
+        valid: canAccept(),
+        persistent: drag?.persistent == true
+      });
     }
   }
 
@@ -121,7 +156,17 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
     final start = tool.coordinate(axis, x, y);
     final initial = draft == null ? base.editablePlacementValue(id, PlacementGizmo.axes[axis]) : draft.pose[axis];
     if (start == null || initial == null) return false;
-    drag = PlacementDrag(base, id, axis, tool, x, y, start, initial, item == null ? [] : [item.x, item.y, item.z]);
+    drag = PlacementDrag({
+      base: base,
+      id: id,
+      axis: axis,
+      gizmo: tool,
+      x: x,
+      y: y,
+      start: start,
+      initial: initial,
+      center: item == null ? [] : [item.x, item.y, item.z]
+    });
     drag.insertion = draft;
     return true;
   }

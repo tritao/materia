@@ -38,6 +38,12 @@ private class IfcEncodingContext {
   }
 }
 
+private typedef RivetPlacement = {
+  final placement:Plane;
+  final offset:Vector;
+  final ?vertical:Bool;
+}
+
 /** IFC projection of the native architectural wall model and its catalog parts. */
 class BuildingIfc {
   static inline function toPoint(v:Vector):IfcPoint3 return IfcPoint3(v.x, v.y, v.z);
@@ -229,9 +235,8 @@ class BuildingIfc {
     return children;
   }
 
-  static function addRivet(ctx:IfcEncodingContext, pin:framingkit.ConnectionPattern.Rivet, placement:Plane,
-      offset:Vector, joint:framingkit.geometry.SolidInterference, children:Array<IfcWallPart>, guid:(String) -> String,
-      vertical:Bool = false):Void {
+  static function addRivet(ctx:IfcEncodingContext, pin:framingkit.ConnectionPattern.Rivet, place:RivetPlacement,
+      joint:framingkit.geometry.SolidInterference, children:Array<IfcWallPart>, guid:(String) -> String):Void {
     final shapeKey = pin.key();
     var solid = ctx.stockByKey.get(shapeKey);
     if (solid == null) {
@@ -243,9 +248,9 @@ class BuildingIfc {
       });
     }
     final data = ctx.machined.get(shapeKey) ?? throw Exception("Missing rivet mesh");
-    joint.add(pin.id, pin.id, solid, WallInterference.world(offset, vertical, placement));
+    joint.add(pin.id, pin.id, solid, WallInterference.world(place.offset, place.vertical ?? false, place.placement));
     children.push(IfcWallPart(guid(pin.id), pin.id, "Connection rivet", "rivet",
-      Rivet(pin.spec().diameter, pin.grip()), "Steel", toIfcPlane(placement), data.geometry,
+      Rivet(pin.spec().diameter, pin.grip()), "Steel", toIfcPlane(place.placement), data.geometry,
       length: pin.grip(), volume: data.volume, geometryKey: shapeKey));
   }
 
@@ -294,7 +299,7 @@ class BuildingIfc {
     for (pin in unit.rivets) {
       final axes = CassetteGeometry.orient(unit, CassetteGeometry.rivetAxes(pin));
       final placement = Plane(origin(pin.x, pin.y, pin.z - roof.spec.thickness), axes.xDirection, axes.normal);
-      addRivet(ctx, pin, placement, Vector(0, 0, 0), joint, children, guid);
+      addRivet(ctx, pin, {placement: placement, offset: Vector(0, 0, 0)}, joint, children, guid);
     }
     for (p in unit.panels) {
       final name = "eps/" + p.index;
@@ -407,7 +412,7 @@ class BuildingIfc {
       final placement = framingkit.geometry.HorizontalPlacement.place(panel,
         Plane(Vector(pin.x, pin.y, pin.z), axes.xDirection, axes.normal));
       final base = Vector(floor.panel.part.x, floor.panel.part.y, panel.base(floor.storey.elevation));
-      addRivet(ctx, pin, placement, base, bases, children,
+      addRivet(ctx, pin, {placement: placement, offset: base}, bases, children,
         id -> IfcExporter.guidFor('archkit:${ctx.building.id}:floor-part:$host:$id'));
     }
     if (floor.foundations.length > 0) encodeFloorFoundation(ctx, floor, host, bases, children);
@@ -510,7 +515,7 @@ class BuildingIfc {
         wall.vertical ? wall.bottom() : wall.y - baseline, run.storey.elevation);
       final axes = CassetteGeometry.rivetAxes(pin);
       final placement = Plane(Vector(pin.x, baseline + pin.y, pin.z), axes.xDirection, axes.normal);
-      addRivet(ctx, pin, placement, base, bases, children, guid, wall.vertical);
+      addRivet(ctx, pin, {placement: placement, offset: base, vertical: wall.vertical}, bases, children, guid);
     }
     encodeWallSheathing(wall, baseline, run.sheathing, guid, children);
     encodeWallOpenings(ctx, wall, guid);

@@ -175,16 +175,12 @@ class PoseFusionLocalization implements Localization {
       odom.covariance.yy + correctionCovariance.yy,
       odom.covariance.yYaw + correctionCovariance.yYaw,
       odom.covariance.yawYaw + correctionCovariance.yawYaw);
-    currentState = LocalizationState(odom.sequence,
-      pose,
-      referenceFrame,
-      bodyFrame,
-      covariance,
-      quality,
-      odom.sourceTimestampNs,
-      odom.receivedTimestampNs,
-      odom.sourceClockId,
-      odom.receivedClockId);
+    currentState = LocalizationState(odom.sequence, pose, referenceFrame, bodyFrame, covariance, quality, {
+      sourceTimestampNs: odom.sourceTimestampNs,
+      receivedTimestampNs: odom.receivedTimestampNs,
+      sourceClockId: odom.sourceClockId,
+      receivedClockId: odom.receivedClockId
+    });
     return currentState;
   }
 

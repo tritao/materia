@@ -9,6 +9,18 @@ import robotkit.manipulation.KinematicGroup;
 import robotkit.manipulation.Manipulator;
 import spatialkit.Transform3;
 
+/** Optional IK solver tolerances and tool-clearance settings for `ReachabilityChecker.check`. */
+typedef ReachabilityCheckOptions = {
+  ?positionTolerance:Float,
+  ?orientationTolerance:Float,
+  ?maxIterations:Int,
+  ?damping:Float,
+  ?toolClearance:CollisionClearance,
+  ?toolJointStep:Float,
+  ?maxToolStep:Float,
+  ?checkApproach:Bool
+}
+
 /**
  * Outcome of `ReachabilityChecker.check`: the fraction of a `Toolpath`'s
  * points a `Manipulator` could reach from one base placement, the index of
@@ -57,14 +69,15 @@ class ReachabilityChecker {
       toolpath:Toolpath,
       base_T_work:Transform3,
       seed:Array<Float>,
-      positionTolerance:Float = 1e-4,
-      orientationTolerance:Float = 1e-3,
-      maxIterations:Int = 100,
-      damping:Float = 0.02,
-      ?toolClearance:CollisionClearance,
-      ?toolJointStep:Float,
-      maxToolStep:Float = 0.005,
-      checkApproach:Bool = false):ReachabilityResult {
+      ?options:ReachabilityCheckOptions):ReachabilityResult {
+    final positionTolerance = options?.positionTolerance ?? 1e-4;
+    final orientationTolerance = options?.orientationTolerance ?? 1e-3;
+    final maxIterations = options?.maxIterations ?? 100;
+    final damping = options?.damping ?? 0.02;
+    final toolClearance = options?.toolClearance;
+    final toolJointStep = options?.toolJointStep;
+    final maxToolStep = options?.maxToolStep ?? 0.005;
+    final checkApproach = options?.checkApproach ?? false;
     if (manipulator == null || toolpath == null
       || base_T_work == null) {
       throw "Reachability check requires a manipulator, toolpath, and base_T_work transform";

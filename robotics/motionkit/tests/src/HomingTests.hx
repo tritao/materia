@@ -31,12 +31,19 @@ class HomingTests {
   }
   public static function run():Void {
     // Fast switch release must not create a long precision-speed return.
-    final contact = JointSwitch("home", "z", "frame", "home", -1, -0.001, 0.0002, 0.00002, 1);
-    final axis = HomingAxis("z", 0, [contact], 1.0, 2.0, 0.0, 0.5, 0.01, 0.0, 0.02);
+    final contact = JointSwitch("home", "z", "frame", "home", {
+      side: -1,
+      trip: -0.001,
+      hysteresis: 0.0002,
+      repeatability: 0.00002
+    }, {seed: 1});
+    final axis = HomingAxis("z", 0, [contact],
+      {velocity: 1.0, acceleration: 2.0, lower: 0.0, upper: 0.5, overtravel: 0.01, home: 0.0}, 0.02);
     check(axis.positionTolerance == 0.00002 && axis.home == 0.0,
       "A homed axis rests at its authored home, the one coordinate the motion system knows as its home");
-    final counted = HomingAxis("z", 0, [contact], 1.0, 2.0, 0.0, 0.5, 0.01, 0.0, 0.02,
-      null, null, null, 0.00005);
+    final counted = HomingAxis("z", 0, [contact],
+      {velocity: 1.0, acceleration: 2.0, lower: 0.0, upper: 0.5, overtravel: 0.01, home: 0.0}, 0.02,
+      {positionResolution: 0.00005});
     check(Math.abs(counted.positionTolerance - 0.00007) < 1e-12 && counted.releaseDistance >= 0.0001
       && counted.latchSpeed == axis.latchSpeed,
       "Counter resolution bounds attainable home and backoff positions without relaxing switch capture speed");
@@ -44,14 +51,17 @@ class HomingTests {
       "Search speed accounts for latency, acceleration and jerk before the end stop");
     check(axis.capturedApproachSpeed > axis.latchSpeed,
       "Captured edges permit a faster approach than sampled positions");
-    final capped = HomingAxis("z", 0, [contact], 1.0, 2.0, 0.0, 0.5, 0.01, 0.0, 0.02, null, null, 0.0001);
+    final capped = HomingAxis("z", 0, [contact],
+      {velocity: 1.0, acceleration: 2.0, lower: 0.0, upper: 0.5, overtravel: 0.01, home: 0.0}, 0.02,
+      {captureSpeedLimit: 0.0001});
     check(capped.capturedApproachSpeed == 0.0001
       && capped.seekSpeed == axis.seekSpeed && capped.positionTolerance == axis.positionTolerance,
       "Commissioned capture cap slows only the final pass and retains physical precision");
     for (limit in [0.0, -1.0, Math.NaN, Math.POSITIVE_INFINITY]) {
       var rejected = false;
-      try HomingAxis("z",
-        0, [contact], 1.0, 2.0, 0.0, 0.5, 0.01, 0.0, 0.02, null, null, limit) catch (_:Exception) rejected = true;
+      try HomingAxis("z", 0, [contact],
+        {velocity: 1.0, acceleration: 2.0, lower: 0.0, upper: 0.5, overtravel: 0.01, home: 0.0}, 0.02,
+        {captureSpeedLimit: limit}) catch (_:Exception) rejected = true;
       check(rejected, "Invalid homing capture caps are rejected");
     }
     final slow = motionkit.robot.HomingDynamics(2.0, 20.0, 0.1, 0.02);
@@ -60,13 +70,16 @@ class HomingTests {
     function home(id:String, after:Array<String>):HomingAxis {
       return HomingAxis("axis-" + id,
         if (id == "lift") 0 else if (id == "rail") 1 else 2,
-        [JointSwitch("switch-" + id, id, "frame", "home", -1, -0.001, 0.0002, 0.00002, 1, null, after)],
-        0.1,
-        1.0,
-        0.0,
-        0.5,
-        0.01,
-        0.0,
+        [JointSwitch("switch-" + id, id, "frame", "home", {
+          side: -1,
+          trip: -0.001,
+          hysteresis: 0.0002,
+          repeatability: 0.00002
+        }, {
+          seed: 1,
+          homeAfter: after
+        })],
+        {velocity: 0.1, acceleration: 1.0, lower: 0.0, upper: 0.5, overtravel: 0.01, home: 0.0},
         0.01);
     }
     final ordered = motionkit.robot.HomingSequence.order([home("rail", ["lift"]), home("lift", [])]);
@@ -293,10 +306,27 @@ class HomingFixture implements HomingDriver implements HomingSideControl {
   public function new() {}
   public function cycle():HomingCycle {
     final contacts = [
-      JointSwitch("left", "y", "leftFrame", "home", -1, -0.001, 0.0002, 0.00001, 1, "leftMotor"),
-      JointSwitch("right", "y", "rightFrame", "home", -1, -0.001, 0.0002, 0.00001, 2, "rightMotor")
+      JointSwitch("left", "y", "leftFrame", "home", {
+        side: -1,
+        trip: -0.001,
+        hysteresis: 0.0002,
+        repeatability: 0.00001
+      }, {
+        seed: 1,
+        driveJoint: "leftMotor"
+      }),
+      JointSwitch("right", "y", "rightFrame", "home", {
+        side: -1,
+        trip: -0.001,
+        hysteresis: 0.0002,
+        repeatability: 0.00001
+      }, {
+        seed: 2,
+        driveJoint: "rightMotor"
+      })
     ];
-    return HomingCycle(this, [HomingAxis("y", 0, contacts, 0.1, 1.0, 0.0, 0.1, 0.01, 0.0, 0.01)], this);
+    return HomingCycle(this, [HomingAxis("y", 0, contacts,
+      {velocity: 0.1, acceleration: 1.0, lower: 0.0, upper: 0.1, overtravel: 0.01, home: 0.0}, 0.01)], this);
   }
   public function next(position:Float, left:Bool, right:Bool, leftEdges:Int, rightEdges:Int, rest:Bool = false):Void {
     if (rest) moving = false;
@@ -315,20 +345,20 @@ class HomingFixture implements HomingDriver implements HomingSideControl {
       [
         HomingSwitchObservation("left",
           left,
-          sequence,
-          time,
-          "fixture",
-          captured && !omitCapture && leftEdges > 0 ? -0.001 : null,
-          captured ? leftEdges : null,
-          captured),
+          {sequence: sequence, timestampNs: time, clockId: "fixture"},
+          {
+            edgePosition: captured && !omitCapture && leftEdges > 0 ? -0.001 : null,
+            closingEdges: captured ? leftEdges : null,
+            capturesEdges: captured
+          }),
         HomingSwitchObservation("right",
           right,
-          sequence,
-          time,
-          "fixture",
-          captured && !omitCapture && rightEdges > 0 ? -0.002 : null,
-          captured ? rightEdges : null,
-          captured)
+          {sequence: sequence, timestampNs: time, clockId: "fixture"},
+          {
+            edgePosition: captured && !omitCapture && rightEdges > 0 ? -0.002 : null,
+            closingEdges: captured ? rightEdges : null,
+            capturesEdges: captured
+          })
       ],
       time,
       "fixture",

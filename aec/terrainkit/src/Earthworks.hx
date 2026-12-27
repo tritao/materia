@@ -79,6 +79,29 @@ struct StageVolumes {
 }
 
 /** Proposed formation, independent of the surveyed vertices. Coordinates in local mm. */
+typedef EarthworkGrading = {
+  grade:Null<Float>,
+  ?settings:Grading,
+  ?additional:Array<Platform>
+}
+
+/** Optional trench, drainage channel, and polygon-pit cuts for `Earthworks.create` and `Earthworks.staged`. */
+typedef EarthworkCutOptions = {
+  ?trench:PolygonTrench,
+  ?channels:ChannelCut,
+  ?extraTrenches:Array<PolygonTrench>,
+  ?polygonPits:Array<PolygonPit>
+}
+
+private typedef EarthworkCuts = {
+  pits:Array<Excavation>,
+  trenches:Array<PolygonTrench>,
+  polyPits:Array<PolygonPit>,
+  channels:Null<ChannelCut>,
+  layout:Null<Earthworks>,
+  baseCut:Null<ChannelCut>
+}
+
 class Earthworks {
   public final vertices:Array<Vertex> = [];
   public final faces:Array<Triangle> = [];
@@ -569,23 +592,38 @@ class Earthworks {
   /** The dig and final surface use identical survey and grading inputs.
       Their signed volume difference includes working clearance and pit
       batters, even where an excavation crosses from cut to fill. */
-  public static function staged(site:Terrain, pits:Array<Excavation>, grade:Null<Float>, settings:Null<Grading>,
-      additional:Null<Array<Platform>>, solids:Array<FoundationSolid>, stage:String, ?trench:PolygonTrench,
-      ?channels:ChannelCut, ?extraTrenches:Array<PolygonTrench>,
-      ?polygonPits:Array<PolygonPit>):Result<Earthworks, String> {
+  public static function staged(site:Terrain, pits:Array<Excavation>, grading:EarthworkGrading,
+      solids:Array<FoundationSolid>, stage:String, ?cuts:EarthworkCutOptions):Result<Earthworks, String> {
     if (stage != "excavation" && stage != "finished") return Err("Choose excavation or finished terrain");
-    final allTrenches = collectTrenches(trench, extraTrenches);
-    final polyPits = polygonPits ?? [];
+    final grade = grading.grade;
+    final settings = grading.settings;
+    final additional = grading.additional;
+    final channels = cuts?.channels;
+    final allTrenches = collectTrenches(cuts?.trench, cuts?.extraTrenches);
+    final polyPits = cuts?.polygonPits ?? [];
     // Resolve the wall once against undisturbed grades. A later trench
     // must never extend the stem or move its base down into the trench.
     final bases = settings?.base != null || (additional != null && additional.exists(p -> p.spec.base != null));
     final layout = bases ? try create(site, [], grade, settings, additional) : null;
     final cut = (layout == null
       || layout.wallBases.length == 0) ? null : ChannelCut.bases(layout.wallBases, layout.baseRings);
-    final dig = try form(site, pits, grade, settings, additional, allTrenches, polyPits, channels, layout, cut);
+    final dig = try form(site, grading, {
+      pits: pits,
+      trenches: allTrenches,
+      polyPits: polyPits,
+      channels: channels,
+      layout: layout,
+      baseCut: cut
+    });
     if (allTrenches.length == 0 && polyPits.length == 0 && pits.length == 0 && cut == null) return Ok(dig);
-    final finalGrade = layout != null && channels == null ? layout
-      : try form(site, [], grade, settings, additional, [], [], channels, layout, null);
+    final finalGrade = layout != null && channels == null ? layout : try form(site, grading, {
+      pits: [],
+      trenches: [],
+      polyPits: [],
+      channels: channels,
+      layout: layout,
+      baseCut: null
+    });
     final space = (dig.cutM3 - finalGrade.cutM3) + (finalGrade.fillM3 - dig.fillM3);
     final buried = finalGrade.buriedM3(solids, allTrenches, cut);
     if (buried > space + 1e-7 * Math.max(1, space)) return Err("Foundation volume exceeds excavated space");
@@ -602,16 +640,27 @@ class Earthworks {
   }
 
   public static function create(site:Terrain, pits:Array<Excavation>, grade:Null<Float>, ?settings:Grading,
-      ?additional:Array<Platform>, ?trench:PolygonTrench, ?channels:ChannelCut,
-      ?extraTrenches:Array<PolygonTrench>, ?polygonPits:Array<PolygonPit>):Result<Earthworks, String> {
-    return form(site, pits, grade, settings, additional, collectTrenches(trench, extraTrenches), polygonPits ?? [],
-      channels, null, null);
+      ?additional:Array<Platform>, ?cuts:EarthworkCutOptions):Result<Earthworks, String> {
+    return form(site, {grade: grade, settings: settings, additional: additional}, {
+      pits: pits,
+      trenches: collectTrenches(cuts?.trench, cuts?.extraTrenches),
+      polyPits: cuts?.polygonPits ?? [],
+      channels: cuts?.channels,
+      layout: null,
+      baseCut: null
+    });
   }
 
-  static function form(site:Terrain, pits:Array<Excavation>, grade:Null<Float>, settings:Null<Grading>,
-      additional:Null<Array<Platform>>,
-      trenches:Array<PolygonTrench>, polyPits:Array<PolygonPit>, channels:Null<ChannelCut>, layout:Null<Earthworks>,
-      baseCut:Null<ChannelCut>):Result<Earthworks, String> {
+  static function form(site:Terrain, grading:EarthworkGrading, cuts:EarthworkCuts):Result<Earthworks, String> {
+    final pits = cuts.pits;
+    final grade = grading.grade;
+    final settings = grading.settings;
+    final additional = grading.additional;
+    final trenches = cuts.trenches;
+    final polyPits = cuts.polyPits;
+    final channels = cuts.channels;
+    final layout = cuts.layout;
+    final baseCut = cuts.baseCut;
     final work = Earthworks();
     if (layout != null) {
       work.fixedWalls = true;
@@ -823,7 +872,17 @@ class Earthworks {
                 limit = Math.min(limit, pp.bottom);
               }
             }
-            var parts = try Patch.form(cell, mx, my, grade, g, pits, limit, region, pads, owner);
+            var parts = try Patch.form(cell, {
+              mx: mx,
+              my: my,
+              grade: grade,
+              grading: g,
+              pits: pits,
+              limit: limit,
+              region: region,
+              pads: pads,
+              owner: owner
+            });
             if (g.pitBatter > 0) {
               for (trench in trenches) {
                 final inTrench = trench.dig.region(cell) == -1;

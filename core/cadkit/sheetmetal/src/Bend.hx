@@ -3,17 +3,30 @@ package cadkit.sheetmetal;
 import materialkit.sheetmetal.SheetDiagnosis;
 import std.collections.ReadonlyArray;
 
+/** One wall and seam attachment side of a sheet bend. */
+typedef BendSide = {
+  wall:Int,
+  edge:BendAttachment
+}
+
 /** A permanent connection between two nominal straight wall seams, with angle in radians. */
 class Bend {
+  public final wallA:Int;
+  public final edgeA:BendAttachment;
+  public final wallB:Int;
+  public final edgeB:BendAttachment;
   final cuts:Array<BendCut>;
+
   public function new(public final id:Int,
-      public final wallA:Int,
-      public final edgeA:BendAttachment,
-      public final wallB:Int,
-      public final edgeB:BendAttachment,
+      sideA:BendSide,
+      sideB:BendSide,
       public final angle:Float,
       public final radius:Float,
       ?cuts:ReadonlyArray<BendCut>) {
+    this.wallA = sideA.wall;
+    this.edgeA = sideA.edge;
+    this.wallB = sideB.wall;
+    this.edgeB = sideB.edge;
     this.cuts = cuts?.copy() ?? [];
   }
   public function cutTools():ReadonlyArray<BendCut> {

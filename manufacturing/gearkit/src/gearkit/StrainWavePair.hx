@@ -23,8 +23,10 @@ class StrainWavePair {
       form = Involute(angle, input.addendumFactor, input.tipRelief);
     } else if (input.form == "double-circular-arc") form = DoubleCircularArc.liu(input.module);
     else throw 'tooth form "${input.form}" is not implemented';
-    flex = GearSpec(input.module, input.flexTeeth, 8, form, false, input.profileShift, cutterTipRadius,
-      tipFilletRadius);
+    flex = GearSpec(input.module, input.flexTeeth, 8, form, false, input.profileShift, {
+      cutterTipRadius: cutterTipRadius,
+      tipFilletRadius: tipFilletRadius
+    });
     profile = flex.profile();
     wall = 0.01 * input.module * input.flexTeeth;
     final rn = flex.rootRadius() - wall / 2;
@@ -61,9 +63,15 @@ class StrainWavePair {
     if (cached != null) return cached;
     final theta = Math.PI / 2 * input.flexTeeth / input.circularTeeth;
     final rHi = reach() - 1e-6 * input.module;
-    cached = CircularSplineEnvelope.derive(boundary(32), boundary(64), t -> kinematics.pose(0, t), -theta, theta,
-      coarseSteps, input.circularTeeth,
-      circularTipRadius(), rHi, coarseBins);
+    cached = CircularSplineEnvelope.derive(boundary(32), boundary(64), t -> kinematics.pose(0, t), {
+      from: -theta,
+      to: theta,
+      steps: coarseSteps,
+      circularTeeth: input.circularTeeth,
+      rLo: circularTipRadius(),
+      rHi: rHi,
+      bins: coarseBins
+    });
     return cached;
   }
 }

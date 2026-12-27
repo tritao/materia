@@ -20,6 +20,13 @@ import machinekit.standard.ScrewFastener;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
+private typedef DesignCheckContext = {
+  var out:Diagnostics;
+  var members:Map<String, MachineComponent>;
+  var state:AssemblyState;
+  var cache:PosedParts;
+}
+
 /** No machine names, dimensions or member IDs: evaluates component facets and
  * portable assembly requirements. Assembly phases explicitly name installed
  * parts; service requirements see the entire containing machine by default.
@@ -89,7 +96,7 @@ class AssemblyDesignChecks {
           if (!Math.isFinite(tolerance) || tolerance <= 0) throw "Invalid nominal coaxial tolerance";
           nominalCoaxial(out, id, axisPose(first, members, initial), axisPose(second, members, initial), tolerance);
         case FastenerJoint(_, screw, target, through):
-          fastener(out, id, screw, target, through, members, initial, cache);
+          fastener({out: out, members: members, state: initial, cache: cache}, id, screw, target, through);
         case AccessPath(_, anchor, envelopes, pose, selection):
           final state = AssemblyState(definition);
           for (j in pose) state.setJoint(j.joint, j.value);
@@ -276,14 +283,15 @@ class AssemblyDesignChecks {
         host);
     }
   }
-  static function fastener(out:Diagnostics,
+  static function fastener(context:DesignCheckContext,
       id:String,
       screwId:String,
       target:DesignReference,
-      through:Array<DesignReference>,
-      members:Map<String, MachineComponent>,
-      state:AssemblyState,
-      cache:PosedParts):Void {
+      through:Array<DesignReference>):Void {
+    final out = context.out;
+    final members = context.members;
+    final state = context.state;
+    final cache = context.cache;
     final component = members.get(screwId);
     final screw = component as? ScrewFastener ?? throw 'Unsupported screw "$screwId"';
     final h = facet(target, members).hole(target.feature);
@@ -316,18 +324,18 @@ class AssemblyDesignChecks {
         t.minEngagement);
     }
     else {
-      DesignChecks.blindFastener(out,
-        id,
-        screw.shankLength(),
-        threadedGrip,
-        usable,
-        t.cylindricalDepth - threadStart,
-        t.point,
-        t.stock - threadStart,
-        t.minEngagement,
-        t.minTipGap,
-        t.minBack,
-        h.relief == null ? null : h.relief.start - threadStart);
+      DesignChecks.blindFastener(out, id, {
+        length: screw.shankLength(),
+        grip: threadedGrip,
+        threadDepth: usable,
+        cylindricalDrillDepth: t.cylindricalDepth - threadStart,
+        drillTip: t.point,
+        thickness: t.stock - threadStart,
+        minEngagement: t.minEngagement,
+        minTipGap: t.minTipGap,
+        minBack: t.minBack,
+        reliefStart: h.relief == null ? null : h.relief.start - threadStart
+      });
     }
     if (screw.shankLength() - screw.threadedLength() > threadedGrip + 1e-6) {
       out.error("design.unthreaded-shank",

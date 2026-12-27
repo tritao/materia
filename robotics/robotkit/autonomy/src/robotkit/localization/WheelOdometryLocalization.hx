@@ -37,16 +37,14 @@ class WheelOdometryLocalization implements Localization {
     varianceX += variancePerMeter * Math.abs(odometry.lastDistance);
     varianceY += variancePerMeter * Math.abs(odometry.lastDistance);
     varianceYaw += yawVariancePerRadian * Math.abs(odometry.lastHeadingChange);
-    currentState = LocalizationState(snapshot.sourceSequence,
-      pose,
-      referenceFrame,
-      bodyFrame,
+    currentState = LocalizationState(snapshot.sourceSequence, pose, referenceFrame, bodyFrame,
       PoseCovariance2(varianceX, covarianceXY, covarianceXYaw, varianceY, covarianceYYaw, varianceYaw),
-      LocalizationQuality.Degraded,
-      snapshot.sourceTimestampNs,
-      snapshot.receivedTimestampNs,
-      snapshot.sourceClockId,
-      snapshot.receivedClockId);
+      LocalizationQuality.Degraded, {
+        sourceTimestampNs: snapshot.sourceTimestampNs,
+        receivedTimestampNs: snapshot.receivedTimestampNs,
+        sourceClockId: snapshot.sourceClockId,
+        receivedClockId: snapshot.receivedClockId
+      });
     return currentState;
   }
 

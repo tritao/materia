@@ -95,8 +95,37 @@ private typedef RetainedEngagement = {
   var fixture:SimulationObjectFixture;
 };
 
+/** Robot link, joints and bit geometry where a `SimulatedScrewdriver` is mounted. */
+typedef SimulatedScrewdriverMount = {
+  robotIndex:Int,
+  linkIndex:Int,
+  feedJoint:Int,
+  spindleJoint:Int,
+  tipPosition:Array<Float>,
+  axis:Array<Float>,
+  spindleAxisAlignment:Float
+};
+
+/** Mechanical ratings and inertia for a `SimulatedScrewdriver`. */
+typedef SimulatedScrewdriverRatings = {
+  strokeLimitMm:Float,
+  maxSpeed:Float,
+  maxTorque:Float,
+  springRate:Float,
+  spindleInertia:Float,
+  feedMass:Float
+};
+
 /** Deterministic screw process on a compliant tool; only its two tool joints are driven. */
 class SimulatedScrewdriver implements SimulationStepObserver implements ScrewdriverFeedback {
+  public final robotIndex:Int;
+  final linkIndex:Int;
+  public final feedJoint:Int;
+  public final spindleJoint:Int;
+  final strokeLimitMm:Float;
+  final maxSpeed:Float;
+  final maxTorque:Float;
+  final springRate:Float;
   public final holding:SimulatedSuctionTool;
   public private(set) var model:Null<TighteningModel> = null;
   public var supply:Null<SimulationScrewdriverSupply> = null;
@@ -133,45 +162,50 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
 
   public function new(public final simulation:Simulation,
       public final runtime:RobotRuntime,
-      public final robotIndex:Int,
-      final linkIndex:Int,
-      public final feedJoint:Int,
-      public final spindleJoint:Int,
-      tipPosition:Array<Float>,
-      axis:Array<Float>,
+      mount:SimulatedScrewdriverMount,
       public final channels:ScrewdriverChannelNames,
       public final sensorId:String,
-      final strokeLimitMm:Float,
-      final maxSpeed:Float,
-      final maxTorque:Float,
-      final springRate:Float,
-      spindleAxisAlignment:Float,
-      spindleInertia:Float,
-      feedMass:Float) {
-    if (simulation == null
-      || runtime == null || channels == null || sensorId == null || robotIndex < 0 || linkIndex < 0 || feedJoint < 0
-      || spindleJoint < 0 || feedJoint == spindleJoint || tipPosition == null || tipPosition.length != 3 || axis == null
-      || axis.length != 3) {
+      ratings:SimulatedScrewdriverRatings) {
+    if (simulation == null || runtime == null || mount == null || channels == null || sensorId == null
+      || ratings == null || mount.robotIndex < 0 || mount.linkIndex < 0 || mount.feedJoint < 0
+      || mount.spindleJoint < 0 || mount.feedJoint == mount.spindleJoint || mount.tipPosition == null
+      || mount.tipPosition.length != 3 || mount.axis == null || mount.axis.length != 3) {
       throw "Simulated screwdriver needs its mounted tool, joints, channels and sensor";
     }
-    for (value in [strokeLimitMm, maxSpeed, maxTorque, springRate, spindleInertia, feedMass]) {
+    for (value in [
+      ratings.strokeLimitMm,
+      ratings.maxSpeed,
+      ratings.maxTorque,
+      ratings.springRate,
+      ratings.spindleInertia,
+      ratings.feedMass
+    ]) {
       if (!Math.isFinite(value)
         || value <= 0) {
         throw "Simulated screwdriver needs positive finite ratings and spindle inertia";
       }
     }
-    final norm = Math.sqrt(axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2]);
+    final norm = Math.sqrt(mount.axis[0] * mount.axis[0] + mount.axis[1] * mount.axis[1]
+      + mount.axis[2] * mount.axis[2]);
     if (!Math.isFinite(norm) || norm <= 0) throw "Simulated screwdriver needs a finite tool axis";
-    if (!Math.isFinite(spindleAxisAlignment) || Math.abs(spindleAxisAlignment)
+    if (!Math.isFinite(mount.spindleAxisAlignment) || Math.abs(mount.spindleAxisAlignment)
       > 1.0 + 1e-8) {
       throw "Simulated screwdriver needs a finite spindle-axis alignment";
     }
-    this.tipPosition = tipPosition.copy();
-    this.spindleInertia = spindleInertia;
-    this.feedMass = feedMass;
-    this.axis = [for (value in axis) value / norm];
-    this.spindleAxisAlignment = Math.max(-1, Math.min(1, spindleAxisAlignment));
-    holding = SimulatedSuctionTool(simulation, runtime, robotIndex, linkIndex, null, [], 80.0);
+    robotIndex = mount.robotIndex;
+    linkIndex = mount.linkIndex;
+    feedJoint = mount.feedJoint;
+    spindleJoint = mount.spindleJoint;
+    strokeLimitMm = ratings.strokeLimitMm;
+    maxSpeed = ratings.maxSpeed;
+    maxTorque = ratings.maxTorque;
+    springRate = ratings.springRate;
+    tipPosition = mount.tipPosition.copy();
+    spindleInertia = ratings.spindleInertia;
+    feedMass = ratings.feedMass;
+    axis = [for (value in mount.axis) value / norm];
+    spindleAxisAlignment = Math.max(-1, Math.min(1, mount.spindleAxisAlignment));
+    holding = SimulatedSuctionTool(simulation, runtime, robotIndex, linkIndex, null, [], {sealedKpa: 80.0});
     observed = ScrewdriverSensor.idle();
   }
   public function configure(slot:Int,
@@ -527,15 +561,17 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
         spindleJoint,
         member,
         screw,
-        leadPoint.toArray(),
-        holeAxis.toArray(),
-        lead,
-        -span,
-        span,
-        spindleAxisAlignment < 0 ? -1 : 1,
-        stiffness,
-        1.0,
-        threadArmature(lead / (2 * Math.PI))));
+        {
+          axisPoint: leadPoint.toArray(),
+          axis: holeAxis.toArray(),
+          lead: lead,
+          lowerLimit: -span,
+          upperLimit: span,
+          socketRatio: spindleAxisAlignment < 0 ? -1 : 1,
+          threadStiffness: stiffness,
+          threadDampingRatio: 1.0,
+          advanceArmature: threadArmature(lead / (2 * Math.PI))
+        }));
       anchoredBody = referenceHead.inverse().compose(actualBody);
     } catch (error:Exception) {
       grip(screw, actualBody);

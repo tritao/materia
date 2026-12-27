@@ -55,8 +55,8 @@ class SheetNamedEdgeSmoke {
     final base = b.sheetBase(b.polygonSketch(outline()), SheetDemoParts.materialA(), b.length("thickness", 2));
     final up = b.sheetFlange(base, [SheetSelectedEdge(wall: 1, identity: "sketch:e0")], b.length("up", 10),
       b.angle("upAngle", Math.PI / 2), b.length("r", 2));
-    final down = b.sheetFlange(up, [SheetSelectedEdge(wall: 1, identity: "sketch:e2")], 20, -Math.PI / 2, 2, Leg,
-      BendOutside, 0, 30, 40);
+    final down = b.sheetFlange(up, [SheetSelectedEdge(wall: 1, identity: "sketch:e2")], 20, -Math.PI / 2, 2,
+      {lengthSpec: Leg, position: BendOutside, offset: 0, gap1: 30, gap2: 40});
     final tip = b.sheetFlange(down, [SheetSelectedEdge(wall: up.wallIds()[0], identity: "flange:tip")], 5,
       Math.PI / 2, 2);
     b.output(tip);
@@ -71,8 +71,7 @@ class SheetNamedEdgeSmoke {
     SheetMetalSmoke.docOf(pickedBase).recompute();
     final picked = p.sheetEdgeFlange(pickedBase, [pick(pickedBase, 1, "sketch:e0")], 10, Math.PI / 2, 2);
     final pickedDown = p.sheetFlange(picked, [SheetSelectedEdge(wall: 1, identity: "sketch:e2")], 20, -Math.PI / 2, 2,
-      Leg, BendOutside, 0,
-      30, 40);
+      {lengthSpec: Leg, position: BendOutside, offset: 0, gap1: 30, gap2: 40});
     final pickedTip = p.sheetFlange(pickedDown,
       [SheetSelectedEdge(wall: picked.wallIds()[0], identity: "flange:tip")], 5, Math.PI / 2, 2);
     p.output(pickedTip);

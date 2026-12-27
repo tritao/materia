@@ -63,7 +63,16 @@ class BendingPartPlan {
       BendingVacuumTool.PITCH_Y + BendingVacuumTool.CUP_DIAMETER,
       BendingVacuumTool.BAR_HEIGHT + BendingVacuumTool.CUP_HEIGHT + BendingVacuumTool.SUPPORT_THICKNESS),
       query);
-    final timing = BendTimeModel(press.phaseSpeeds, 1, 3, 1, 4, 2, 200, 100, 0.3);
+    final timing = BendTimeModel(press.phaseSpeeds, {
+      handlingSec: 1,
+      flipSec: 3,
+      turnSec: 1,
+      regripSec: 4,
+      stationSec: 2,
+      transferSpeed: 200,
+      gaugeSpeed: 100,
+      dwellSec: 0.3
+    });
     final checker = factory?.create(geometry, grip) ?? BendingToolGripCheck(geometry, grip);
     final planner = BendSequencer(geometry, AirBending(), timing, checker, query, transition);
     final candidates = grip.candidates(sheet, [0.0, Math.PI / 2, Math.PI, 3 * Math.PI / 2]);

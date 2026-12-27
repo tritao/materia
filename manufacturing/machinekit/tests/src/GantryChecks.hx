@@ -43,15 +43,14 @@ class GantryChecks {
     final table = Gantry(GantrySpec(200,
       150,
       100,
-      drives[1],
-      drives[1],
-      drives[0],
-      false,
-      "MGN12C",
-      17,
-      "HFS5-4040",
-      "HFS5-4040",
-      true));
+      {
+        driveX: drives[1],
+        driveY: drives[1],
+        driveZ: drives[0],
+        dualY: false,
+        motorFrame: 17,
+        tableMounted: true
+      }));
     for (member in table.components()) {
       check(!member.id.startsWith("post"),
         "table-mounted variant omits posts");
@@ -116,7 +115,7 @@ class GantryChecks {
   }
 
   static function runDrive(drive:GantryDrive):Void {
-    final gantry = Gantry(GantrySpec(200, 150, 100, drive, drive, drive));
+    final gantry = Gantry(GantrySpec(200, 150, 100, {driveX: drive, driveY: drive, driveZ: drive}));
     check(!gantry.check().hasErrors(), "the assembly validates");
     check(gantry.spec.racking == 0.5 && gantry.spec.rackingBasis == ValueBasis.Assumed,
       "the default racking tolerance has assumption provenance");

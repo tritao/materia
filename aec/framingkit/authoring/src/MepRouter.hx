@@ -21,6 +21,24 @@ import framingkit.authoring.MepIntent.MepEndpoint;
 import framingkit.authoring.MepIntent.MepPlanIntent;
 import std.text.StringBuilder;
 
+private typedef WallAnchorSpec = {
+  final wallId:String;
+  final alongMm:Float;
+  final heightMm:Float;
+  final side:Int;
+  final offsetMm:Float;
+  final spaceId:Null<String>;
+}
+
+typedef RunMeta = {
+  final id:String;
+  final label:String;
+  final system:String;
+  final diameterMm:Float;
+  final level:String;
+  final corridor:String;
+}
+
 /** Extracted physical obstacle envelope used for routing and clash screening. */
 struct RoutingObstacle {
   public final id:String;
@@ -411,7 +429,14 @@ class MepRouter {
     final label = ep.label == "" ? ep.id : ep.label;
     switch ep.anchor {
       case OnWall(wallId, alongMm, heightMm, side, offsetMm, spaceId):
-        return resolveOnWall(ep, label, wallId, alongMm, heightMm, side, offsetMm, spaceId);
+        return resolveOnWall(ep, label, {
+          wallId: wallId,
+          alongMm: alongMm,
+          heightMm: heightMm,
+          side: side,
+          offsetMm: offsetMm,
+          spaceId: spaceId
+        });
       case InSpace(spaceId, xMm, yMm, zMm, fromCeiling):
         return resolveInSpace(ep, label, spaceId, xMm, yMm, zMm, fromCeiling);
       case AtPoint(levelId, xMm, yMm, zMm):
@@ -438,8 +463,13 @@ class MepRouter {
     }
   }
 
-  function resolveOnWall(ep:MepEndpoint, label:String, wallId:String, alongMm:Float, heightMm:Float, side:Int,
-      offsetMm:Float, spaceId:Null<String>):Result<ResolvedEndpoint, String> {
+  function resolveOnWall(ep:MepEndpoint, label:String, anchor:WallAnchorSpec):Result<ResolvedEndpoint, String> {
+    final wallId = anchor.wallId;
+    final alongMm = anchor.alongMm;
+    final heightMm = anchor.heightMm;
+    final side = anchor.side;
+    final offsetMm = anchor.offsetMm;
+    final spaceId = anchor.spaceId;
     for (storey in plan.levels) {
       for (w in storey.walls) {
         if (w.id != wallId && plan.wallBlock(w.id)?.id != wallId) continue;
@@ -519,16 +549,27 @@ class MepRouter {
         pts.push(Pt3(w.x, w.y, w.z, pid, true));
       }
     }
-    final built = finalizeRun(manual.id, manual.label == "" ? manual.id : manual.label, manual.system,
-      manual.diameterMm, storey.id, "manual", pts, [], true);
+    final built = finalizeRun({
+      id: manual.id,
+      label: manual.label == "" ? manual.id : manual.label,
+      system: manual.system,
+      diameterMm: manual.diameterMm,
+      level: storey.id,
+      corridor: "manual"
+    }, pts, [], true);
     runs.push(built);
     if (manual.system == "waste" || manual.system == "condensate" || manual.system == "rain")
       requiredSlopeByRun.set(manual.id, 1.0);
     return Ok();
   }
 
-  internal function finalizeRun(id:String, label:String, system:String, diameterMm:Float, level:String,
-      corridor:String, raw:Array<Pt3>, hops:Array<GirderHop>, manual:Bool):RoutedRun {
+  internal function finalizeRun(meta:RunMeta, raw:Array<Pt3>, hops:Array<GirderHop>, manual:Bool):RoutedRun {
+    final id = meta.id;
+    final label = meta.label;
+    final system = meta.system;
+    final diameterMm = meta.diameterMm;
+    final level = meta.level;
+    final corridor = meta.corridor;
     final clean = manual ? raw : MepRoutingGeometry.simplifyPolyline(raw);
     final points:Array<RoutedPoint> = [];
     for (i in 0...clean.length) {

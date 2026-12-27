@@ -19,8 +19,24 @@ class WeldEntry {
       public final moves:Array<Transform3>) {}
 }
 
+/** Construction specification for `PlannedWeld`. */
+typedef PlannedWeldSpec = {
+  plan:WeldPlan,
+  rolls:Array<Float>,
+  styles:ReadonlyArray<Int>,
+  entry:WeldEntry,
+  retreat:Transform3,
+  exitName:String,
+  checked:Int,
+  endJoints:Array<Float>,
+  ?selected:Bool
+}
+
 /** A weld planned for an arm: the plan with the torch's rolls chosen, and how it comes in and leaves. */
 class PlannedWeld {
+  public final plan:WeldPlan;
+  public final entry:WeldEntry;
+  public final exitName:String;
   /** Continuous joint selection has no single constant roll per segment. */
   public final selected:Bool;
   /** The roll of the torch about its wire chosen for each segment, in radians. */
@@ -34,21 +50,16 @@ class PlannedWeld {
   /** Verified joint configuration after retreat, for planning the next motion on the same branch. */
   public final endJoints:Array<Float>;
 
-  public function new(public final plan:WeldPlan,
-      rolls:Array<Float>,
-      styles:ReadonlyArray<Int>,
-      public final entry:WeldEntry,
-      retreat:Transform3,
-      public final exitName:String,
-      checked:Int,
-      endJoints:Array<Float>,
-      selected:Bool = false) {
-    this.selected = selected;
-    this.styles = styles;
-    this.rolls = rolls;
-    this.retreat = retreat;
-    this.checked = checked;
-    this.endJoints = endJoints.copy();
+  public function new(spec:PlannedWeldSpec) {
+    this.plan = spec.plan;
+    this.selected = spec.selected ?? false;
+    this.styles = spec.styles;
+    this.rolls = spec.rolls;
+    this.entry = spec.entry;
+    this.retreat = spec.retreat;
+    this.exitName = spec.exitName;
+    this.checked = spec.checked;
+    this.endJoints = spec.endJoints.copy();
   }
 }
 
@@ -199,7 +210,7 @@ class WeldPathPlanner {
     collisions.splice(0, collisions.length);
     unreachable.splice(0, unreachable.length);
     path = [for (item in requested.segments)({from: item.start.translation(), to: item.stop.translation()}:Segment3)];
-    var found = search(requested, start, 0, [], [], [], null, 0.0, null);
+    var found = searchFromStart(requested, start);
     // A closed run has no required starting corner. The CAD tour's nearest corner may strand the wrist later in the run.
     if (found == null && requested.segments.length > 1
       && requested.stop().translation().sub(requested.start().translation()).norm() <= WeldPlan.JOIN) {
@@ -207,21 +218,21 @@ class WeldPathPlanner {
         final segments = requested.segments.slice(corner).concat(requested.segments.slice(0, corner));
         final rotated = WeldPlan(segments, requested.parameters);
         budget = BUDGET;
-        found = search(rotated, start, 0, [], [], [], null, 0.0, null);
+        found = searchFromStart(rotated, start);
         if (found != null) break;
       }
     }
     if (found == null) {
       final reversed = requested.reversed();
       budget = BUDGET;
-      found = search(reversed, start, 0, [], [], [], null, 0.0, null);
+      found = searchFromStart(reversed, start);
       if (found == null && reversed.segments.length > 1
         && reversed.stop().translation().sub(reversed.start().translation()).norm() <= WeldPlan.JOIN) {
         for (corner in 1...reversed.segments.length) {
           final rotated = WeldPlan(reversed.segments.slice(corner).concat(reversed.segments.slice(0, corner)),
             reversed.parameters);
           budget = BUDGET;
-          found = search(rotated, start, 0, [], [], [], null, 0.0, null);
+          found = searchFromStart(rotated, start);
           if (found != null) break;
         }
       }
@@ -252,16 +263,29 @@ class WeldPathPlanner {
     return found;
   }
 
-  /** The search over segment `index` and the ones after: null when no choice of rolls gets through them. */
-  function search(requested:WeldPlan,
-      start:Array<Float>,
-      index:Int,
-      rolled:Array<WeldSegment>,
-      rolls:Array<Float>,
-      styles:Array<Int>,
-      carry:Null<Array<Float>>,
-      previous:Float,
-      entry:Null<WeldEntry>):Null<PlannedWeld> {
+  function searchFromStart(requested:WeldPlan, start:Array<Float>):Null<PlannedWeld> {
+    return search({
+      requested: requested,
+      start: start,
+      index: 0,
+      rolled: [],
+      rolls: [],
+      styles: [],
+      carry: null,
+      previous: 0.0,
+      entry: null
+    });
+  }
+
+  /** The search over segment `state.index` and the ones after: null when no choice of rolls gets through them. */
+  function search(state:WeldSearchState):Null<PlannedWeld> {
+    final requested = state.requested;
+    final start = state.start;
+    final index = state.index;
+    final rolled = state.rolled;
+    final carry = state.carry;
+    final previous = state.previous;
+    final entry = state.entry;
     final segments = requested.segments;
     final segment = segments[index];
     var candidates = ROLLS.copy();
@@ -290,24 +314,14 @@ class WeldPathPlanner {
           // the whole weld; no earlier entry consumes the budget of the configurations that follow it.
           budget = BUDGET;
           attempts++;
-          return follow(requested, start, index, turned, rolled, rolls, styles, q, roll, chosen, label);
+          return follow(state, turned, q, roll, chosen, label);
         });
         if (found != null) return found;
       } else {
         final activeCarry = carry;
         final activeEntry = entry;
         if (activeCarry == null || activeEntry == null) return null;
-        final found = follow(requested,
-          start,
-          index,
-          turned,
-          rolled,
-          rolls,
-          styles,
-          activeCarry,
-          roll,
-          activeEntry,
-          label);
+        final found = follow(state, turned, activeCarry, roll, activeEntry, label);
         if (found != null) return found;
       }
     }
@@ -315,17 +329,18 @@ class WeldPathPlanner {
   }
 
   /** Follow a segment and the rest of the chain from this entry or the preceding segment's IK branch. */
-  function follow(requested:WeldPlan,
-      start:Array<Float>,
-      index:Int,
+  function follow(state:WeldSearchState,
       turned:WeldSegment,
-      rolled:Array<WeldSegment>,
-      rolls:Array<Float>,
-      styles:Array<Int>,
       q:Array<Float>,
       roll:Float,
       entry:WeldEntry,
       label:String):Null<PlannedWeld> {
+    final requested = state.requested;
+    final start = state.start;
+    final index = state.index;
+    final rolled = state.rolled;
+    final rolls = state.rolls;
+    final styles = state.styles;
     for (style in 0...(index == 0 ? 1 : WeldCorner.STYLES)) {
       if (entryMotionBlocked) return null;
       if (budget <= 0) return null;
@@ -342,19 +357,40 @@ class WeldPathPlanner {
       if (index == requested.segments.length - 1) {
         final out = leave(requested, turned, done.q, label);
         if (out == null) continue;
-        final candidate = PlannedWeld(WeldPlan(finished, requested.parameters),
-          rollsNow,
-          stylesNow,
-          entry,
-          out.retreat,
-          out.name,
-          checked,
-          out.q);
+        final candidate = PlannedWeld({
+          plan: WeldPlan(finished, requested.parameters),
+          rolls: rollsNow,
+          styles: stylesNow,
+          entry: entry,
+          retreat: out.retreat,
+          exitName: out.name,
+          checked: checked,
+          endJoints: out.q
+        });
         final end = verify(candidate, start, label);
         if (end == null) continue;
-        return PlannedWeld(candidate.plan, rollsNow, stylesNow, entry, out.retreat, out.name, checked, end);
+        return PlannedWeld({
+          plan: candidate.plan,
+          rolls: rollsNow,
+          styles: stylesNow,
+          entry: entry,
+          retreat: out.retreat,
+          exitName: out.name,
+          checked: checked,
+          endJoints: end
+        });
       }
-      final rest = search(requested, start, index + 1, finished, rollsNow, stylesNow, done.q, roll, entry);
+      final rest = search({
+        requested: requested,
+        start: start,
+        index: index + 1,
+        rolled: finished,
+        rolls: rollsNow,
+        styles: stylesNow,
+        carry: done.q,
+        previous: roll,
+        entry: entry
+      });
       if (rest != null) return rest;
     }
     return null;
@@ -553,31 +589,18 @@ class WeldPathPlanner {
         steps,
         false);
       // The two halves of the turn, the wire swinging along the shortest arc (`WeldCorner.orientationAt`).
+      final cornerTurn:CornerTurn = {
+        r1: before.stop.rotation(),
+        r2: segment.start.rotation(),
+        travelA: back,
+        travelB: forward,
+        style: style
+      };
       if (outer > 0.0) {
-        turn(corner.sub(back.scale(outer)),
-          corner,
-          before.stop.rotation(),
-          segment.start.rotation(),
-          0.0,
-          0.5,
-          back,
-          forward,
-          style,
-          steps,
-          true);
+        turn(corner.sub(back.scale(outer)), corner, cornerTurn, 0.0, 0.5, steps, true);
       }
       if (inner > 0.0) {
-        turn(a,
-          a.add(forward.scale(inner)),
-          before.stop.rotation(),
-          segment.start.rotation(),
-          0.5,
-          1.0,
-          back,
-          forward,
-          style,
-          steps,
-          true);
+        turn(a, a.add(forward.scale(inner)), cornerTurn, 0.5, 1.0, steps, true);
         from = a.add(forward.scale(inner));
       }
     }
@@ -586,16 +609,12 @@ class WeldPathPlanner {
     return steps;
   }
 
-  /** The poses along a stretch of a turn from `r1` to `r2` at a corner between travel directions `travelA` and `travelB`, from fraction `s0` of it to `s1`. */
+  /** The poses along a stretch of a turn at a corner, from fraction `s0` of it to `s1`. */
   function turn(from:Vec3,
       to:Vec3,
-      r1:Quat,
-      r2:Quat,
+      corner:CornerTurn,
       s0:Float,
       s1:Float,
-      travelA:Vec3,
-      travelB:Vec3,
-      style:Int,
       into:Array<Step>,
       skipFirst:Bool):Void {
     final steps = Math.max(1.0, Math.ceil(to.sub(from).norm() / STEP)).toInt();
@@ -603,7 +622,12 @@ class WeldPathPlanner {
       final fraction = step / steps;
       final at = from.add(to.sub(from).scale(fraction));
       into.push(Step(pose: Transform3.from(at,
-        WeldCorner.orientationAt(r1, r2, s0 + (s1 - s0) * fraction, travelA, travelB, style)),
+        WeldCorner.orientationAt(corner.r1,
+        corner.r2,
+        s0 + (s1 - s0) * fraction,
+        corner.travelA,
+        corner.travelB,
+        corner.style)),
         contact: near(at)));
     }
   }
@@ -702,4 +726,24 @@ class WeldPathPlanner {
 private typedef Segment3 = {
   var from:Vec3;
   var to:Vec3;
+}
+
+private typedef WeldSearchState = {
+  var requested:WeldPlan;
+  var start:Array<Float>;
+  var index:Int;
+  var rolled:Array<WeldSegment>;
+  var rolls:Array<Float>;
+  var styles:Array<Int>;
+  var carry:Null<Array<Float>>;
+  var previous:Float;
+  var entry:Null<WeldEntry>;
+}
+
+private typedef CornerTurn = {
+  var r1:Quat;
+  var r2:Quat;
+  var travelA:Vec3;
+  var travelB:Vec3;
+  var style:Int;
 }

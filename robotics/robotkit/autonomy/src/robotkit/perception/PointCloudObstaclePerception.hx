@@ -3,19 +3,40 @@ package robotkit.perception;
 import robotkit.core.SensorFrame;
 import spatialkit.Pose2;
 
+/** Optional range, confidence, height, clustering, and sensor-kind settings for PointCloudObstaclePerception. */
+typedef PointCloudObstacleOptions = {
+  ?minRangeMeters:Float,
+  ?minConfidence:Float,
+  ?clusterDistanceMeters:Float,
+  ?minHeightMeters:Float,
+  ?maxHeightMeters:Float,
+  ?minClusterPoints:Int,
+  ?maxPointCount:Int,
+  ?sensorKind:String
+}
+
 /** Extracts planar obstacle clusters from XYZ point-cloud sensor frames. */
 class PointCloudObstaclePerception implements Perception {
+  public final minRangeMeters:Float;
+  public final minConfidence:Float;
+  public final clusterDistanceMeters:Float;
+  public final minHeightMeters:Float;
+  public final maxHeightMeters:Float;
+  public final minClusterPoints:Int;
+  public final maxPointCount:Int;
+  public final sensorKind:String;
 
   public function new(public final maxRangeMeters:Float,
       public final obstacleRadiusMeters:Float,
-      public final minRangeMeters:Float = 0.05,
-      public final minConfidence:Float = 0.85,
-      public final clusterDistanceMeters:Float = 0.25,
-      public final minHeightMeters:Float = -0.25,
-      public final maxHeightMeters:Float = 2.5,
-      public final minClusterPoints:Int = 3,
-      public final maxPointCount:Int = 100000,
-      public final sensorKind:String = "point_cloud") {
+      ?options:PointCloudObstacleOptions) {
+    final minRangeMeters = options?.minRangeMeters ?? 0.05;
+    final minConfidence = options?.minConfidence ?? 0.85;
+    final clusterDistanceMeters = options?.clusterDistanceMeters ?? 0.25;
+    final minHeightMeters = options?.minHeightMeters ?? -0.25;
+    final maxHeightMeters = options?.maxHeightMeters ?? 2.5;
+    final minClusterPoints = options?.minClusterPoints ?? 3;
+    final maxPointCount = options?.maxPointCount ?? 100000;
+    final sensorKind = options?.sensorKind ?? "point_cloud";
     if (!Math.isFinite(maxRangeMeters) || maxRangeMeters <= 0.0
       || !Math.isFinite(obstacleRadiusMeters) || obstacleRadiusMeters <= 0.0 || !Math.isFinite(minRangeMeters)
       || minRangeMeters < 0.0 || minRangeMeters >= maxRangeMeters || !Math.isFinite(minConfidence)
@@ -25,6 +46,14 @@ class PointCloudObstaclePerception implements Perception {
       || sensorKind == null || sensorKind == "") {
       throw "Point-cloud perception configuration is invalid";
     }
+    this.minRangeMeters = minRangeMeters;
+    this.minConfidence = minConfidence;
+    this.clusterDistanceMeters = clusterDistanceMeters;
+    this.minHeightMeters = minHeightMeters;
+    this.maxHeightMeters = maxHeightMeters;
+    this.minClusterPoints = minClusterPoints;
+    this.maxPointCount = maxPointCount;
+    this.sensorKind = sensorKind;
   }
 
   public function observe(frames:Array<SensorFrame>):PerceptionSnapshot {
@@ -117,16 +146,14 @@ class PointCloudObstaclePerception implements Perception {
         }
         final point = Pose2(centerX, centerY);
         final outputFrame = frame.frameId;
-        final detection = Detection('${frame.sensorId}:${frame.sequence}:$firstIndex',
-          "obstacle",
-          minConfidence,
-          point,
-          outputFrame,
-          frame.sequence,
-          frame.sourceTimestampNs,
-          frame.receivedTimestampNs,
-          frame.sourceClockId,
-          frame.receivedClockId);
+        final detection = Detection('${frame.sensorId}:${frame.sequence}:$firstIndex', "obstacle", minConfidence, point,
+          outputFrame, {
+            sourceSequence: frame.sequence,
+            sourceTimestampNs: frame.sourceTimestampNs,
+            receivedTimestampNs: frame.receivedTimestampNs,
+            sourceClockId: frame.sourceClockId,
+            receivedClockId: frame.receivedClockId
+          });
         detections.push(detection);
         obstacles.push(Obstacle(detection, obstacleRadiusMeters + extent));
       }

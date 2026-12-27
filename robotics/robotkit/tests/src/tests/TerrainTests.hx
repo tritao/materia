@@ -124,14 +124,11 @@ class TerrainTests {
       }
     }
 
-    final result = BucketSweep.apply(map,
-      Vec2(0.0, 0.0),
-      Vec2(3.0, 0.0),
-      0.4,
-      -0.8,
-      design,
-      footprint,
-      cellSize * 0.5);
+    final result = BucketSweep.apply(map, Vec2(0.0, 0.0), Vec2(3.0, 0.0), 0.4, -0.8, {
+      design: design,
+      footprint: footprint,
+      footprintTolerance: cellSize * 0.5
+    });
     check(result.verticesLowered > 0, "Clamped bucket sweep lowers vertices inside its design footprint");
     for (row in 0...map.rows) {
       for (col in 0...map.columns) {

@@ -3,6 +3,12 @@ package archkit;
 import bimkit.core.PolygonRoom.Corner;
 import bimkit.core.Storey;
 
+typedef PolygonSnapContext = {
+  ?draft:Array<{x:Int, y:Int}>,
+  ?moving:Corner,
+  ?guides:Array<PlanGuide>
+}
+
 /** Whole-mm polygon target. Guide witnesses are the opposite coordinates
     of the corners that supplied the X and Y alignments. */
 struct PolygonSnap {
@@ -82,7 +88,10 @@ struct PolygonSnap {
   }
 
   public static function pick(level:Storey, x:Float, y:Float, scale:Float, step:Int,
-      ?draft:Array<{x:Int, y:Int}>, ?moving:Corner, ?guides:Array<PlanGuide>):PolygonSnap {
+      ?context:PolygonSnapContext):PolygonSnap {
+    final draft = context?.draft;
+    final moving = context?.moving;
+    final guides = context?.guides;
     final radius = 8 / scale;
     if (draft != null && draft.length >= 3 && Math.abs(x - draft[0].x) <= radius && Math.abs(y - draft[0].y) <= radius)
       return PolygonSnap(draft[0].x, draft[0].y, "Close outline", null, null, true);
@@ -90,10 +99,12 @@ struct PolygonSnap {
     final hit = geometry(level, x, y, radius, moving,
       draft == null || draft.length == 0 ? null : draft[draft.length - 1]);
     if (hit != null) return hit;
-    final ox = moving?.x ?? 0.0, oy = moving?.y ?? 0.0;
+    final ox = moving?.x ?? 0.0;
+    final oy = moving?.y ?? 0.0;
     var u = Math.round(ox + Math.fround((x - ox) / step) * step);
     var v = Math.round(oy + Math.fround((y - oy) / step) * step);
-    var gx:Null<Float> = null, gy:Null<Float> = null;
+    var gx:Null<Float> = null;
+    var gy:Null<Float> = null;
     function align(a:Float, b:Float):Void {
       if (moving != null && a == ox && b == oy) return;
       final dx = Math.abs(a - x);

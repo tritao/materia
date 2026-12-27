@@ -10,6 +10,18 @@ import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 
+/** Inputs required to generate a robot mission for a planned bending program. */
+typedef BendingMissionRequest = {
+  cell:BendingCell,
+  part:BendingPartPlan,
+  program:BendProgram,
+  robot:BendingRobotGeometry,
+  factory:BendingRobotGripFactory,
+  transfers:BendingTransfers,
+  channel:String,
+  ?clampPickup:machinekit.pressbrake.planning.SheetGrip
+}
+
 /** Execute each accepted bend branch, retaining the released material state between operations. */
 class BendingMission {
   public static inline final APPROACH_METRES:Float = 0.100;
@@ -21,9 +33,15 @@ class BendingMission {
   public static inline final MAXIMUM_CREEP_METRES:Float = 0.025;
   public static inline final DEADLINE_SECONDS:Float = 90;
 
-  public static function generate(cell:BendingCell, part:BendingPartPlan, program:BendProgram,
-      robot:BendingRobotGeometry, factory:BendingRobotGripFactory, transfers:BendingTransfers, channel:String,
-      ?clampPickup:machinekit.pressbrake.planning.SheetGrip):SceneArtifactMission {
+  public static function generate(request:BendingMissionRequest):SceneArtifactMission {
+    final cell = request.cell;
+    final part = request.part;
+    final program = request.program;
+    final robot = request.robot;
+    final factory = request.factory;
+    final transfers = request.transfers;
+    final channel = request.channel;
+    final clampPickup = request.clampPickup;
     final steps = program.steps();
     if (steps.length == 0) throw "Bending cell needs at least one planned bend";
     final firstGrip = clampPickup ?? steps[0].grip;
@@ -76,8 +94,16 @@ class BendingMission {
         .compose(BendingVacuumTool.gripFromTcp());
       if (step.regrip && clampEntry == null) {
         if (previous == null) throw "An initial pickup cannot require a previous grip";
-        final placement = supportPlacement.place(before, previous, grip, cell.regripSupports(), 'regrip-$index',
-          robot.arm, reference, fixtures);
+        final placement = supportPlacement.place({
+          evaluation: before,
+          held: previous,
+          next: grip,
+          options: cell.regripSupports(),
+          name: 'regrip-$index',
+          arm: robot.arm,
+          reference: reference,
+          fixtures: fixtures
+        });
         final table = placement.above;
         timing.via([table]);
         timing.handling(placement.heldTool, false, placement.heldAxis);
@@ -118,8 +144,11 @@ class BendingMission {
       final registrationEntry = contactGrip.translation().sub(Vec3(0, REGISTRATION_GAP_METRES, 0));
       final approach = Transform3.from(first.translation().sub(gaugeAxis.scale(REGISTRATION_GAP_METRES))
         .add(vertical.scale(REGISTRATION_HEIGHT_METRES)), first.rotation());
-      var entry = BendingHandlingReach.solve(robot.arm, entryJoints, approach, cell.baseFromPress, fixtures, part.sheet,
-        local, before);
+      var entry = BendingHandlingReach.solve(robot.arm, entryJoints, approach, cell.baseFromPress, fixtures, {
+        sheet: part.sheet,
+        blankFromTool: local,
+        evaluation: before
+      });
       var strokeSamples = checked.samples();
       if (index > 0 && entryGrip == grip) {
         final winding = BendingStrokeWinding.choose(robot.arm, BendingRobotGeometry.lifts(robot.arm), entry,
@@ -192,7 +221,11 @@ class BendingMission {
       final carried = transformLocation(after.wall(grip.wall).compose(grip.localFrame(part.sheet)))
         .compose(BendingVacuumTool.gripFromTcp());
       reference = BendingHandlingReach.solve(robot.arm, strokeSamples[strokeSamples.length - 1], retract,
-        cell.baseFromPress, fixtures, part.sheet, carried, after);
+        cell.baseFromPress, fixtures, {
+          sheet: part.sheet,
+          blankFromTool: carried,
+          evaluation: after
+        });
       timing.bend(step, reference);
     }
     final grip = steps[steps.length - 1].grip;
@@ -208,16 +241,27 @@ class BendingMission {
         Math.PI)));
       landingTool = cell.baseFromPress.compose(cell.cellFromPress.inverse()).compose(landing).compose(local);
     } else {
-      final placement = supportPlacement.place(folded, grip, grip, cell.outfeedSupports(), "outfeed", robot.arm,
-        reference, fixtures);
+      final placement = supportPlacement.place({
+        evaluation: folded,
+        held: grip,
+        next: grip,
+        options: cell.outfeedSupports(),
+        name: "outfeed",
+        arm: robot.arm,
+        reference: reference,
+        fixtures: fixtures
+      });
       landingTool = placement.heldTool;
       outfeedSeat = placement.seat;
       landingAxis = placement.heldAxis;
     }
     final above = Transform3.from(landingTool.translation().add(landingAxis.scale(APPROACH_METRES)),
       landingTool.rotation());
-    final outfeed = BendingHandlingReach.solve(robot.arm, reference, above, cell.baseFromPress, fixtures, part.sheet,
-      local, folded);
+    final outfeed = BendingHandlingReach.solve(robot.arm, reference, above, cell.baseFromPress, fixtures, {
+      sheet: part.sheet,
+      blankFromTool: local,
+      evaluation: folded
+    });
     timing.via([outfeed]);
     timing.handling(landingTool, false, landingAxis);
     mission.push({

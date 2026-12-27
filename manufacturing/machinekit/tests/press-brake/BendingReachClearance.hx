@@ -16,6 +16,13 @@ import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 
+/** Optional cell fixtures and stock-contact policy for reach clearance checks. */
+typedef BendingReachClearanceOptions = {
+  ?fixtures:CollisionDescription,
+  ?supportContact:String,
+  ?carrySheet:Bool
+}
+
 /** Full mounted arm/tool hulls and optional rigidly carried stock against the measured press state. */
 class BendingReachClearance implements std.Disposable {
   final description:CollisionDescription;
@@ -23,8 +30,11 @@ class BendingReachClearance implements std.Disposable {
   final space:ManipulatorPlannerSpace;
 
   public function new(arm:Manipulator, reference:Array<Float>, baseFromPress:Transform3,
-      press:Array<PressCollisionBody>, sheet:Array<PressCollisionBody>, ?fixtures:CollisionDescription,
-      ?supportContact:String, carrySheet:Bool = false) {
+      press:Array<PressCollisionBody>, sheet:Array<PressCollisionBody>,
+      ?clearanceOptions:BendingReachClearanceOptions) {
+    final fixtures = clearanceOptions?.fixtures;
+    final supportContact = clearanceOptions?.supportContact;
+    final carrySheet = clearanceOptions?.carrySheet ?? false;
     description = CollisionDescription();
     final options = RobotCollisionOptions("bending-arm") {
       reference = arm.stateOf(reference).q,
@@ -74,7 +84,10 @@ class BendingReachClearance implements std.Disposable {
   public static function carrying(arm:Manipulator, reference:Array<Float>, baseFromPress:Transform3,
       press:Array<PressCollisionBody>, sheet:Array<PressCollisionBody>,
       ?fixtures:CollisionDescription):BendingReachClearance
-    return BendingReachClearance(arm, reference, baseFromPress, press, sheet, fixtures, null, true);
+    return BendingReachClearance(arm, reference, baseFromPress, press, sheet, {
+      fixtures: fixtures,
+      carrySheet: true
+    });
 
   static function addFixtures(description:CollisionDescription, bodies:Array<PressCollisionBody>,
       baseFromPress:Transform3, group:Int, carrier:Int = -1,
@@ -96,7 +109,7 @@ class BendingReachClearance implements std.Disposable {
         }
         else {
           description.addObject(name, carrier, Transform3.identity(), CollisionGeometry.Convex(vertices),
-            body.error * 0.001, "complete carried sheet at its measured reference");
+            {inflation: body.error * 0.001, source: "complete carried sheet at its measured reference"});
         }
       }
     }

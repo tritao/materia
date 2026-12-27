@@ -68,11 +68,7 @@ class EndEffectorContactMuJoCo {
     final runtime = simulation.addRobotAtPose(RobotRuntimeBlueprint(1, 0, 1),
       [0, 0, 0],
       [0, 0, 0, 1],
-      null,
-      null,
-      null,
-      tool.collision,
-      0);
+      {tool: tool.collision, toolLink: 0});
     final obstacle = simulationHarness.spawnBox([cup.centre.x, cup.centre.y, cup.centre.z + cup.halfExtents.z + 0.007],
       [0.005, 0.005, 0.005]);
     simulationHarness.step(Int64.ofInt(0));
@@ -129,13 +125,12 @@ class EndEffectorContactMuJoCo {
     final robot = simulation.addRobotAtPose(blueprint,
       [0, 0, 0],
       [0, 0, 0, 1],
-      null,
-      null,
-      null,
-      bundle.runtime.tool.collision,
-      0,
-      0,
-      0.01);
+      {
+        tool: bundle.runtime.tool.collision,
+        toolLink: 0,
+        toolMargin: 0,
+        toolGap: 0.01
+      });
     final selection = ToolRuntimeSelection();
     selection.select(bundle.runtime, simulation.sourceTimestampNs(), robot.sourceClockId);
     final feedback = EndEffectorVacuumFeedback(set, "sensed", selection, bundle, robot, 55);

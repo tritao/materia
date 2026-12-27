@@ -120,21 +120,23 @@ class DistanceDriveCompilerTests extends MotionKitTestSupport {
     return ProgramCompiler(PlanarSolver(),
       limits,
       "work",
-      velocity,
-      acceleration,
-      jerk,
-      [for (_ in jerk) "DistanceDriveCompilerTests explicit scenario jerk input"],
-      StartTolerances.uniform(6, 1e-6, 1e-6, 1e-6),
-      ToppraPathTiming(),
-      0.01,
-      0.5,
-      1e-5,
-      1e-5,
-      null,
-      planner,
-      null,
-      ["x", "y", "unused2", "unused3", "e", "motor"],
-      coupled ? [JointCoupling("process-gear", "e", "motor", 3, 0.1)] : null);
+      {
+        maxVelocity: velocity,
+        maxAcceleration: acceleration,
+        maxJerk: jerk,
+        jerkProvenance: [for (_ in jerk) "DistanceDriveCompilerTests explicit scenario jerk input"],
+        startTolerances: StartTolerances.uniform(6, 1e-6, 1e-6, 1e-6)
+      },
+      {
+        timing: ToppraPathTiming(),
+        cartesianResolution: 0.01,
+        maxJointJump: 0.5,
+        positionTolerance: 1e-5,
+        orientationTolerance: 1e-5,
+        jointPathPlanner: planner,
+        jointIds: ["x", "y", "unused2", "unused3", "e", "motor"],
+        couplings: coupled ? [JointCoupling("process-gear", "e", "motor", 3, 0.1)] : null
+      });
   }
   static function program(path:PosePath):MotionProgram return MotionProgram([MotionOp.FollowPath(path,
     "work",

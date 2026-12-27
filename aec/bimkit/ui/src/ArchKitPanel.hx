@@ -43,6 +43,13 @@ import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
 import std.Exception;
 
+private typedef PlanBarStyles = {
+  final tokens:ThemeTokens;
+  final picker:LayoutStyle;
+  final floors:LayoutStyle;
+  final contextBar:LayoutStyle;
+}
+
 class ArchKitPanel {
   /** The plan pane width from which the view, level and labelled level buttons fit on one row. */
   static inline final WIDE_PLAN = 460.0;
@@ -482,8 +489,11 @@ class ArchKitPanel {
   }
 
   static function floorPlanView(state:ArchitectureSession, session:DocumentSessionSurface,
-      files:Null<SceneFileDialogs>, level:bimkit.core.Storey, tokens:ThemeTokens, picker:LayoutStyle,
-      floors:LayoutStyle, contextBar:LayoutStyle):View {
+      files:Null<SceneFileDialogs>, level:bimkit.core.Storey, styles:PlanBarStyles):View {
+    final tokens = styles.tokens;
+    final picker = styles.picker;
+    final floors = styles.floors;
+    final contextBar = styles.contextBar;
     final warnings = state.allWarnings();
     final topControls = floorPlanTopControls(state, level, warnings, tokens, floors);
     final contextControls = PlanToolbars.contextControls(state, session, level, files, tokens);
@@ -572,7 +582,12 @@ class ArchKitPanel {
     if (state.tool == "Sheet") return sheetPlanView(state, tokens, picker);
     if (state.tool == "Elevation") return elevationPlanView(state, session, tokens, floors, contextBar);
     if (state.tool == "Section") return sectionPlanView(state, session, tokens, picker, floors, contextBar);
-    return floorPlanView(state, session, files, level, tokens, picker, floors, contextBar);
+    return floorPlanView(state, session, files, level, {
+      tokens: tokens,
+      picker: picker,
+      floors: floors,
+      contextBar: contextBar
+    });
   }
 
   /** A small raised card that shows one measurement under its label. */
@@ -699,7 +714,7 @@ class ArchKitPanel {
 
     bodyRows.push(Keyed("inspector",
       HxonSchemaInspector.render(sections: ArchitectureInspector.sections(state, scene.selectedId),
-      label: "HXON properties", labelWidth: 112.0)));
+      options: {label: "HXON properties", labelWidth: 112.0})));
     rows.push(Keyed("body", Column(bodyRows, bodyWrap)));
     return Column(rows, growStyle());
   }

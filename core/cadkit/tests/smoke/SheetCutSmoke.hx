@@ -88,7 +88,13 @@ class SheetCutSmoke {
       final base = document.add(SheetBaseFeature(profile, SheetDemoParts.materialA()));
       document.recompute();
       final face = pick(base, side);
-      final hole = document.add(ConstrainedSketchFeature(circle(), base, null, plane.xDirection, 0, false, face));
+      final hole = document.add(ConstrainedSketchFeature(circle(), {
+        support: base,
+        xDirection: plane.xDirection,
+        offset: 0,
+        flipped: false,
+        face: face
+      }));
       face.close();
       final cut = document.add(SheetCutFeature(base, hole, 1, side));
       document.setOutput(cut);

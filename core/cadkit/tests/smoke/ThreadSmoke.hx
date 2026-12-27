@@ -26,7 +26,7 @@ class ThreadSmoke {
 
   public static function main():Void run();
   public static function run():Void {
-    final spec = ThreadSpec("M6", 6, 1, 1, RightHand, true);
+    final spec = ThreadSpec("M6", 6, 1, {internal: true});
     near(spec.mating().externalMinorDiameter(), 4.773131);
     var internalRootRejected = false;
     try spec.externalMinorDiameter() catch (_:Exception) internalRootRejected = true;
@@ -34,9 +34,12 @@ class ThreadSmoke {
     final top = SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1);
     final d = Document();
     final plate = d.add(BlockFeature.corner(60, 40, 30));
-    final a = d.add(HoleFeature.tapped(plate, top, Vector.X(), "blind", -15, 0, 5, 25, spec, 20));
-    final b = d.add(HoleFeature.tapped(plate, top, Vector.X(), "blind", 0, 0, 5, 25, spec, 12));
-    final plain = d.add(HoleFeature.plain(plate, top, Vector.X(), "blind", 15, 0, 5, 25));
+    final a = d.add(HoleFeature.tapped(plate, {selection: top, xDirection: Vector.X(), x: -15, y: 0}, "blind",
+      5, 25, spec, 20));
+    final b = d.add(HoleFeature.tapped(plate, {selection: top, xDirection: Vector.X(), x: 0, y: 0}, "blind",
+      5, 25, spec, 12));
+    final plain = d.add(HoleFeature.plain(plate, {selection: top, xDirection: Vector.X(), x: 15, y: 0}, "blind",
+      5, 25));
     final cutA = d.add(BooleanFeature(plate, a, BooleanOperation.Cut));
     final cutB = d.add(BooleanFeature(cutA, b, BooleanOperation.Cut));
     final cut = d.add(BooleanFeature(cutB, plain, BooleanOperation.Cut));
@@ -64,7 +67,8 @@ class ThreadSmoke {
 
     final patterned = Document();
     final target = patterned.add(BlockFeature.corner(40, 40, 8));
-    final tool = patterned.add(HoleFeature.tapped(target, top, Vector.X(), "through-all", 0, 0, 5, 1, spec, 20));
+    final tool = patterned.add(HoleFeature.tapped(target, {selection: top, xDirection: Vector.X(), x: 0, y: 0},
+      "through-all", 5, 1, spec, 20));
     final pattern = patterned.add(LinearPatternFeature(tool, 2, 12, Vector.X(), 2, 12, Vector.Y()));
     final finalCut = patterned.add(BooleanFeature(target, pattern, BooleanOperation.Cut));
     patterned.setOutput(finalCut);
@@ -146,21 +150,18 @@ class ThreadSmoke {
     stock.close();
     var rejected = false;
     try HoleFeature(plate,
-      top,
-      Vector.X(),
+      {selection: top, xDirection: Vector.X(), x: 0, y: 0, offset: 0, flipped: false},
       "counterbore",
       "blind",
-      0,
-      0,
       5,
-      10,
-      9,
-      2,
-      0,
-      false,
-      Math.PI / 2,
-      spec,
-      5) catch (_:Exception) rejected = true;
+      {
+        depth: 10,
+        recessDiameter: 9,
+        recessDepth: 2,
+        includedAngle: Math.PI / 2,
+        thread: spec,
+        threadDepth: 5
+      }) catch (_:Exception) rejected = true;
     check(rejected, "counterbored tapped hole rejected");
     println("Named thread tests passed");
   }

@@ -34,6 +34,18 @@ import cadkit.sketch.SolvedSketch;
 import spatialkit.LengthUnit;
 import std.collections.ReadonlyArray;
 
+/** Support-face attachment and open-path options for `ConstrainedSketchFeature`. */
+typedef SketchSupportOptions = {
+  ?support:Feature,
+  ?selection:SelectionRecipe,
+  ?xDirection:Vector,
+  ?offset:Float,
+  ?flipped:Bool,
+  ?face:Shape,
+  ?savedFaceFingerprint:TopologyFingerprint,
+  ?openPath:Bool
+}
+
 /** Serializable document feature backed by an authored constrained sketch. */
 class ConstrainedSketchFeature extends Feature {
   private var authored:ConstrainedSketch;
@@ -60,16 +72,25 @@ class ConstrainedSketchFeature extends Feature {
   /** Model geometry linked into the sketch (see `ExternalGeometry`). */
   private var externalList:Array<ExternalGeometry> = [];
   private var pendingExternals:Array<ExternalRefresh> = [];
+  public private(set) var supportOffset:Float;
+  public private(set) var supportFlipped:Bool;
+  public final openPath:Bool;
   public private(set) var supportFaceReference:Null<TopologyReference>;
   private var pendingSupportFace:Null<Shape>;
   private var pendingSupportFaceFingerprint:Null<TopologyFingerprint>;
 
-  public function new(authored:ConstrainedSketch, ?support:Feature, ?supportSelection:SelectionRecipe,
-      ?supportXDirection:Vector,
-      public private(set) var supportOffset:Float = 0, public private(set) var supportFlipped:Bool = false,
-      ?supportFace:Shape,
-      ?savedSupportFaceFingerprint:TopologyFingerprint, public final openPath:Bool = false) {
+  public function new(authored:ConstrainedSketch, ?options:SketchSupportOptions) {
     super();
+    final support = options?.support;
+    final supportSelection = options?.selection;
+    final supportXDirection = options?.xDirection;
+    final supportOffset = options?.offset ?? 0.0;
+    final supportFlipped = options?.flipped ?? false;
+    final supportFace = options?.face;
+    final savedSupportFaceFingerprint = options?.savedFaceFingerprint;
+    this.supportOffset = supportOffset;
+    this.supportFlipped = supportFlipped;
+    this.openPath = options?.openPath ?? false;
     this.authored = authored.copy();
     dimensionSlots = Map();
     dimensionKinds = Map();
@@ -811,8 +832,10 @@ class ConstrainedSketchFeature extends Feature {
         default: ExternalProjection.axis(plane, factor, request.axis);
       };
       final id = freshExternalId(next, after, "x");
-      final external = ExternalGeometry(id, request.kind, projected.shape, request.source, mode, request.axis, null,
-        group);
+      final external = ExternalGeometry(id, request.kind, projected.shape, request.source, mode, {
+        axis: request.axis,
+        group: group
+      });
       final reqSource = request.source;
       if (reqElement != null && reqSource != null)
         external.reference = TopologyReference.fromShape(this, reqElement.cloneShape(), reqSource);

@@ -13,6 +13,11 @@ private class Vertex {
   }
 }
 
+private typedef Point2 = {
+  final x:Float;
+  final y:Float;
+}
+
 private typedef Edge = {a:Vertex, b:Vertex}
 private class Link {
   public function new(public final edge:Edge, public final v:Vertex, public var t:Float) {}
@@ -217,13 +222,13 @@ internal class PolygonEdit {
     return Ok();
   }
 
-  static function intersection(ax:Float, ay:Float, px:Float, py:Float, dx:Float, dy:Float,
-      length:Float, old:Float):Result<Float, String> {
-    final squared = dx * dx + dy * dy;
+  static function intersection(center:Point2, origin:Point2, delta:Point2, length:Float,
+      old:Float):Result<Float, String> {
+    final squared = delta.x * delta.x + delta.y * delta.y;
     if (squared == 0) return Err("The host wall has collapsed");
-    final foot = ((ax - px) * dx + (ay - py) * dy) / squared;
-    final x = px + foot * dx - ax;
-    final y = py + foot * dy - ay;
+    final foot = ((center.x - origin.x) * delta.x + (center.y - origin.y) * delta.y) / squared;
+    final x = origin.x + foot * delta.x - center.x;
+    final y = origin.y + foot * delta.y - center.y;
     final gap = length * length - x * x - y * y;
     if (gap < -0.000001) return Err("The requested length cannot reach the adjoining wall");
     final offset = Math.sqrt(Math.max(0, gap) / squared);
@@ -279,7 +284,7 @@ internal class PolygonEdit {
     } else if (host != null) {
       final p = host.edge.a;
       final q = host.edge.b;
-      final t = try intersection(a.x, a.y, p.x, p.y, q.x - p.x, q.y - p.y, length, host.t);
+      final t = try intersection({x: a.x, y: a.y}, {x: p.x, y: p.y}, {x: q.x - p.x, y: q.y - p.y}, length, host.t);
       try slide(host, t, conflict);
     } else if (lock.radians != 0) {
       b.x = Math.round(a.x + length * ux);
@@ -383,7 +388,8 @@ internal class PolygonEdit {
       final q = host.b.p;
       final dx = q.x - p.x;
       final dy = q.y - p.y;
-      final chosen = try intersection(a.x, a.y, p.x, p.y, dx, dy, length, projection(host, b.x, b.y));
+      final chosen = try intersection({x: a.x, y: a.y}, {x: p.x, y: p.y}, {x: dx, y: dy}, length,
+        projection(host, b.x, b.y));
       ux = (p.x + chosen * dx - a.x) / length;
       uy = (p.y + chosen * dy - a.y) / length;
     } else if (host != null) {

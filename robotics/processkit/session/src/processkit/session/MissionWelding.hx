@@ -44,6 +44,27 @@ import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 
+/** Torch definition, arm kinematics and acceleration cap for `MissionWelding`. */
+typedef MissionWeldingTorch = {
+  tool:SceneArtifactRobotTool,
+  arm:Manipulator,
+  kinematics:HandlingToolKinematics,
+  acceleration:Float
+};
+
+/** Mission, localization and collision-scene context for `MissionWelding`. */
+typedef MissionWeldingContext = {
+  mission:SceneArtifactMission,
+  robot:AssemblyRobot,
+  localization:Localization,
+  wheels:Null<WheelOdometryLocalization>,
+  assemblyParts:SimulationAssemblyParts,
+  project:SessionBuildContext,
+  rootEstimate:(RobotSnapshot) -> Null<Transform3>,
+  services:MissionCellServices,
+  scene:(Manipulator, Array<String>) -> CollisionSceneBuilder
+};
+
 /**
  * A mission robot's welding torch: each pass planned clear of the cell by a fresh welding runner, touch registration of
  * work that is not where it was designed, the clearance-checked stow, and the work frames registered at this station.
@@ -57,6 +78,16 @@ class MissionWelding {
   /** Rendered laser profiler host supplied by the application session, when mounted. */
   public var laserHost:Null<MissionLaserHost> = null;
   var laserSubscription:Null<MissionLaserSubscription> = null;
+  final mission:SceneArtifactMission;
+  final robot:AssemblyRobot;
+  final arm:Manipulator;
+  final acceleration:Float;
+  final localization:Localization;
+  final wheels:Null<WheelOdometryLocalization>;
+  final assemblyParts:SimulationAssemblyParts;
+  final project:SessionBuildContext;
+  final rootEstimate:(RobotSnapshot) -> Null<Transform3>;
+  final scene:(Manipulator, Array<String>) -> CollisionSceneBuilder;
   final makeRunner:() -> WeldingPlanRunner;
   final makeTracked:(SceneArtifactWeld) -> TrackedWeldingRunner;
   final makeRegistration:(SceneContactWork) -> ContactRegistrationRunner;
@@ -69,22 +100,23 @@ class MissionWelding {
   var clearance:Null<CollisionClearance> = null;
 
   /**
-   * `tool` is the robot's torch, worked by `arm` with its contact at `kinematics`; `scene` describes the cell's collision
-   * bodies for an arm, without the occurrences it is given.
+   * `tooling` is the robot's torch, arm, tip kinematics and acceleration cap; `context.scene` describes the cell's
+   * collision bodies for an arm, without the occurrences it is given.
    */
-  public function new(tool:SceneArtifactRobotTool,
-      final mission:SceneArtifactMission,
-      final robot:AssemblyRobot,
-      final arm:Manipulator,
-      kinematics:HandlingToolKinematics,
-      final acceleration:Float,
-      final localization:Localization,
-      final wheels:Null<WheelOdometryLocalization>,
-      final assemblyParts:SimulationAssemblyParts,
-      final project:SessionBuildContext,
-      final rootEstimate:(RobotSnapshot) -> Null<Transform3>,
-      services:MissionCellServices,
-      final scene:(Manipulator, Array<String>) -> CollisionSceneBuilder) {
+  public function new(tooling:MissionWeldingTorch, context:MissionWeldingContext) {
+    final tool = tooling.tool;
+    final kinematics = tooling.kinematics;
+    final services = context.services;
+    this.mission = context.mission;
+    this.robot = context.robot;
+    this.arm = tooling.arm;
+    this.acceleration = tooling.acceleration;
+    this.localization = context.localization;
+    this.wheels = context.wheels;
+    this.assemblyParts = context.assemblyParts;
+    this.project = context.project;
+    this.rootEstimate = context.rootEstimate;
+    this.scene = context.scene;
     final torchProcess = tool.torch;
     final sensorId = tool.sensor;
     if (torchProcess == null || sensorId == null) throw "The robot's torch needs its welder and weld sensor";
@@ -151,29 +183,27 @@ class MissionWelding {
       final planned = plannedClearance();
       final source = laserHost;
       if (source == null) throw "Tracked welding has no laser source";
-      final activeTracked = TrackedWeldingRunner(robot.robot,
-        arm,
-        trackingSensor,
-        () -> {
+      final activeTracked = TrackedWeldingRunner(robot.robot, arm, {sensorFrame: trackingSensor,
+        capture: () -> {
           final host = laserHost;
           if (host == null) throw "Tracked welding has no laser source";
           final estimate = rootEstimate(robot.robot.snapshot());
           if (estimate == null) throw "Tracked welding has no synchronized wheel estimate";
           return host.latestObservation(activeTrackingSensor, WeldingPlanRunner.FRAME, estimate);
         },
-          () -> robot.runtime.pollEvents(),
-          channels,
-          PlanningLimits.ofGroup(arm,
+          eventSource: () -> robot.runtime.pollEvents(),
+          channels: channels,
+          limits: PlanningLimits.ofGroup(arm,
           SteadyLoads(),
           acceleration,
           null,
           state.modelRevision,
           state.calibrationRevision),
-          activeTorchProcess.wireDiameterMm * 0.001,
-          planned,
-          3,
-          viewRolls,
-          LaserSeamLimits.forFillet(weld.legSize));
+          wireDiameterMeters: activeTorchProcess.wireDiameterMm * 0.001,
+          clearance: planned,
+          maxRestarts: 3,
+          viewRolls: viewRolls,
+          seamLimits: LaserSeamLimits.forFillet(weld.legSize)});
       laserSubscription = source.acquire(trackingSensor);
       return activeTracked;
     };
@@ -186,14 +216,14 @@ class MissionWelding {
         .compose(Transform3(nominal.x, nominal.y, nominal.z, nominal.qx, nominal.qy, nominal.qz, nominal.qw));
       final described = collisionScene();
       final tip = kinematics.tip;
-      final wire = ProbeWire.describe(described,
-        arm,
-        robot.model.links[kinematics.link].id,
-        Transform3(tip.x, tip.y, tip.z, tip.qx, tip.qy, tip.qz, tip.qw),
-        activeTorchProcess.wireDiameterMm * 0.001,
-        activeTorchProcess.stickoutMm * 0.001,
-        described.memberObjects(tool.members),
-        described.memberObjects(members(mission)));
+      final wire = ProbeWire.describe(described, arm, {
+        link: robot.model.links[kinematics.link].id,
+        tip: Transform3(tip.x, tip.y, tip.z, tip.qx, tip.qy, tip.qz, tip.qw),
+        diameter: activeTorchProcess.wireDiameterMm * 0.001,
+        stickout: activeTorchProcess.stickoutMm * 0.001,
+        toolObjects: described.memberObjects(tool.members),
+        workObjects: described.memberObjects(members(mission))
+      });
       final planned = described.clearance(() -> NativeCollisionWorld());
       clearance = planned;
       final planning = WeldingPlanRunner.planning(arm, acceleration, planned);
@@ -213,9 +243,11 @@ class MissionWelding {
         channels,
         activeSensorId,
         () -> ServoSession(robot.robot, arm),
-        null,
-        WeldSensor.KIND,
-        robot.rootLink);
+        {
+          mappings: null,
+          sensorKind: WeldSensor.KIND,
+          coordinateFrame: robot.rootLink
+        });
       return ContactRegistrationRunner(probe, selection.sequence(rootWork));
     };
   }

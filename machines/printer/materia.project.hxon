@@ -7,7 +7,10 @@ project "Enclosed CoreXY 3D Printer" {
 
   document "Heated Print Bed Plate" #bed { kind = "part" source = "parts/print-bed.part.hxon" }
 
-  document "Calibration Cube Job" #j1 { kind = "print-job" source = "jobs/calibration-cube.job.hxon" }
+  document "Calibration Cube Job" #j1 {
+    kind = "print-job"
+    source = "jobs/calibration-cube.job.hxon"
+  }
 
   variant "calibration-cube" {
     label = "20mm Calibration Cube"

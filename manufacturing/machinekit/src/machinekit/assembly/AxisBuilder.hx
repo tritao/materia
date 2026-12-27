@@ -61,6 +61,87 @@ typedef TwoPulleyAxis = {
   driverForMotor:(String) -> String
 };
 
+/** Optional multi-block poses and extra overtravel reserve for `AxisBuilder.slide`. */
+typedef AxisSlideOptions = {
+  ?additionalBlockPoses:Array<AssemblyFrame>,
+  ?overtravelLimit:Float
+}
+
+/** Specification for driving a linear axis through a motor-coupled lead screw (`AxisBuilder.driveScrew`). */
+typedef ScrewDriveSpec = {
+  axis:AxisSpec,
+  id:String,
+  motor:String,
+  screw:LeadScrew,
+  pose:AssemblyFrame,
+  along:Array<Float>,
+  flangedNut:Bool,
+  driverForMotor:(String) -> String,
+  ?coupling:ShaftCoupling,
+  ?reducer:MachineComponent
+}
+
+/** CoreXY pulley placement and initial carriage coordinates (`AxisBuilder.turnCoreXyPulley`). */
+typedef CoreXyPulleySpec = {
+  id:String,
+  parent:String,
+  beltId:String,
+  belt:TimingBelt,
+  wrap:BeltWrap,
+  onFrame:Bool,
+  driving:Bool,
+  ?initialX:Float,
+  ?initialY:Float
+}
+
+/** Specification for driving a linear axis through a rack and pinion (`AxisBuilder.driveRack`). */
+typedef RackDriveSpec = {
+  axis:AxisSpec,
+  id:String,
+  motor:String,
+  pinion:MachineComponent,
+  pose:AssemblyFrame,
+  rackMount:RackMount,
+  rackId:String,
+  rack:MachineComponent,
+  driverForMotor:(String) -> String,
+  ?reducer:MachineComponent,
+  ?preload:PreloadedPinionMount
+}
+
+/** Geometry, mounting, and registration options for an axis home or limit switch. */
+typedef AxisSwitchSpec = {
+  drawingNamespace:String,
+  axis:AxisSpec,
+  suffix:String,
+  fixed:String,
+  moving:String,
+  point:Array<Float>,
+  size:Array<Float>,
+  direction:Array<Float>,
+  side:Int,
+  transverse:Array<Float>,
+  ?inductive:Bool,
+  ?shaft:String,
+  ?seed:Int,
+  ?host:{min:Array<Float>, max:Array<Float>}
+}
+
+/** Geometry and mounting specification for an axis cable chain (`AxisBuilder.addCableChain`). */
+typedef CableChainSpec = {
+  axis:AxisSpec,
+  id:String,
+  chain:machinekit.motion.CableChain,
+  start:Array<Float>,
+  bend:Array<Float>,
+  length:Float,
+  fixedAt:Float,
+  moving:String,
+  bracket:Array<{min:Array<Float>, max:Array<Float>}>,
+  ?host:String,
+  ?margin:Float
+}
+
 /** Shared member placement and rail travel for assemblies built from linear axes. */
 class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDriveBuilder {
   /** Poses with all axes at zero; these determine the mate connectors. */
@@ -199,20 +280,22 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
       seatName,
       id,
       "rail",
-      AssemblyVector(0, sense, 0),
-      spec.initial,
       {
-        lower: spec.lower,
-        upper: spec.upper,
-        velocity: (spec.motion?.velocity),
-        acceleration: (spec.motion?.acceleration),
-        effort: null,
-        overtravel: room,
-        rackingTolerance: spec.rackingTolerance,
-        assumptions: spec.rackingTolerance == null ? null : [{
-          quantity: "racking tolerance",
-          label: "stated axis design assumption"
-        }]
+        axis: AssemblyVector(0, sense, 0),
+        value: spec.initial,
+        limits: {
+          lower: spec.lower,
+          upper: spec.upper,
+          velocity: (spec.motion?.velocity),
+          acceleration: (spec.motion?.acceleration),
+          effort: null,
+          overtravel: room,
+          rackingTolerance: spec.rackingTolerance,
+          assumptions: spec.rackingTolerance == null ? null : [{
+            quantity: "racking tolerance",
+            label: "stated axis design assumption"
+          }]
+        }
       });
   }
 
@@ -243,8 +326,9 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
       component:MachineComponent,
       pose:AssemblyFrame,
       axis:{x:Float, y:Float, z:Float},
-      ?additionalBlockPoses:Array<AssemblyFrame>,
-      ?overtravelLimit:Float):Void {
+      ?options:AxisSlideOptions):Void {
+    final additionalBlockPoses = options?.additionalBlockPoses;
+    final overtravelLimit = options?.overtravelLimit;
     final rail = [for (entry in components()) if (entry.id == parent) entry.component][0];
     final guide = rail as? LinearRail ?? throw Exception('Axis ${spec.id} must slide on a rail');
     final railFrame = AssemblyFrames.inverse(zeroPose(parent));
@@ -289,20 +373,22 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
       'to-$id',
       id,
       'attach-$id',
-      AssemblyVector.of(axis),
-      spec.initial,
       {
-        lower: spec.lower,
-        upper: spec.upper,
-        velocity: (spec.motion?.velocity),
-        acceleration: (spec.motion?.acceleration),
-        effort: null,
-        overtravel: room,
-        rackingTolerance: spec.rackingTolerance,
-        assumptions: spec.rackingTolerance == null ? null : [{
-          quantity: "racking tolerance",
-          label: "stated axis design assumption"
-        }]
+        axis: AssemblyVector.of(axis),
+        value: spec.initial,
+        limits: {
+          lower: spec.lower,
+          upper: spec.upper,
+          velocity: (spec.motion?.velocity),
+          acceleration: (spec.motion?.acceleration),
+          effort: null,
+          overtravel: room,
+          rackingTolerance: spec.rackingTolerance,
+          assumptions: spec.rackingTolerance == null ? null : [{
+            quantity: "racking tolerance",
+            label: "stated axis design assumption"
+          }]
+        }
       });
   }
 
@@ -340,16 +426,18 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
       'to-$id',
       id,
       'attach-$id',
-      AssemblyVector.of(axis),
-      spec.initial,
       {
-        lower: spec.lower,
-        upper: spec.upper,
-        velocity: (spec.motion?.velocity),
-        acceleration: (spec.motion?.acceleration),
-        effort: null,
-        overtravel: room,
-        rackingTolerance: null
+        axis: AssemblyVector.of(axis),
+        value: spec.initial,
+        limits: {
+          lower: spec.lower,
+          upper: spec.upper,
+          velocity: (spec.motion?.velocity),
+          acceleration: (spec.motion?.acceleration),
+          effort: null,
+          overtravel: room,
+          rackingTolerance: null
+        }
       });
   }
 
@@ -378,16 +466,17 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
    * sense follows from the thread and from the direction the axis slides (`slide` comes first).
    * The coupling is centred on the shaft tip and turns inside the mount's pilot bore.
    */
-  public function driveScrew(axis:AxisSpec,
-      id:String,
-      motor:String,
-      screw:LeadScrew,
-      pose:AssemblyFrame,
-      along:Array<Float>,
-      flangedNut:Bool,
-      driverForMotor:(String) -> String,
-      ?coupling:ShaftCoupling,
-      ?reducer:MachineComponent):Void {
+  public function driveScrew(drive:ScrewDriveSpec):Void {
+    final axis = drive.axis;
+    final id = drive.id;
+    final motor = drive.motor;
+    final screw = drive.screw;
+    final pose = drive.pose;
+    final along = drive.along;
+    final flangedNut = drive.flangedNut;
+    final driverForMotor = drive.driverForMotor;
+    var coupling = drive.coupling;
+    final reducer = drive.reducer;
     final mount = AxisMotor.of(component(motor));
     final stage = mountReducer(id, motor, pose, reducer);
     final gearing = reducer?.reducerSpec();
@@ -424,13 +513,12 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
       'to-$couplingId',
       couplingId,
       'attach-$couplingId',
-      AssemblyVector(along[0], along[1], along[2]),
-      ratio * axis.initial);
+      {axis: AssemblyVector(along[0], along[1], along[2]), value: ratio * axis.initial});
     // The input is fixed and the far end free; the moving nut is no bending support. Use the whole
     // shaft as a conservative unsupported length. Ball-screw layouts must also place the physical
     // fixed bearing whose axial load path is resolved by ScrewStretch.
     supportScrew('$id-lead', Fixed, Free);
-    addMotor(motor, '$id-turn', motor, driverForMotor(motor), 0.5, stage.id);
+    addMotor(motor, '$id-turn', motor, driverForMotor(motor), 0.5, {gearbox: stage.id});
     mountOutputShaft(id, couplingId, pose, stage.id, mount);
   }
 
@@ -495,8 +583,7 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
       'to-$id',
       id,
       'attach-$id',
-      AssemblyVector(about[0], about[1], about[2]),
-      defaultAngle ?? angle);
+      {axis: AssemblyVector(about[0], about[1], about[2]), value: defaultAngle ?? angle});
   }
 
   /**
@@ -506,15 +593,16 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
    * gantry sees only the carriage moving, so follows `x` alone; a pulley on the frame follows both. `driving` is
    * the motor's own pulley, which carries torque; every other pulley is an idler.
    */
-  public function turnCoreXyPulley(id:String,
-      parent:String,
-      beltId:String,
-      belt:TimingBelt,
-      wrap:BeltWrap,
-      onFrame:Bool,
-      driving:Bool,
-      initialX:Float = 0.0,
-      initialY:Float = 0.0):Void {
+  public function turnCoreXyPulley(spec:CoreXyPulleySpec):Void {
+    final id = spec.id;
+    final parent = spec.parent;
+    final beltId = spec.beltId;
+    final belt = spec.belt;
+    final wrap = spec.wrap;
+    final onFrame = spec.onFrame;
+    final driving = spec.driving;
+    final initialX = spec.initialX ?? 0.0;
+    final initialY = spec.initialY ?? 0.0;
     final strands = belt.strands();
     final signs = [coreXySign(strands[0].dx)];
     if (onFrame) signs.push(coreXySign(strands[1].dy));
@@ -577,17 +665,18 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
    * side declared by the mount face. The rack's pose comes from `rackPlacement`, and the coupling's sense from the pinion rolling
    * on it as the axis slides (`slide` comes first).
    */
-  public function driveRack(axis:AxisSpec,
-      id:String,
-      motor:String,
-      pinion:MachineComponent,
-      pose:AssemblyFrame,
-      rackMount:RackMount,
-      rackId:String,
-      rack:MachineComponent,
-      driverForMotor:(String) -> String,
-      ?reducer:MachineComponent,
-      ?preload:PreloadedPinionMount):Void {
+  public function driveRack(drive:RackDriveSpec):Void {
+    final axis = drive.axis;
+    final id = drive.id;
+    final motor = drive.motor;
+    final pinion = drive.pinion;
+    final pose = drive.pose;
+    final rackMount = drive.rackMount;
+    final rackId = drive.rackId;
+    final rack = drive.rack;
+    final driverForMotor = drive.driverForMotor;
+    final reducer = drive.reducer;
+    final preload = drive.preload;
     final placement = rackPlacement(axis, pinion, pose, rackMount, rack);
     final mount = AxisMotor.of(component(motor));
     final wheel = RackGeometry.pinion(pinion);
@@ -602,9 +691,9 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
       Transmission.RackAndPinion(id, rackId),
       placement.sense);
     final about = AssemblyFrames.transformVector(pose, 0, 0, 1);
-    addMateOnAxis('$id-turn', "continuous", stage.parent, 'to-$id', id, 'attach-$id', AssemblyVector.of(about),
-      ratio * axis.initial);
-    addMotor(motor, '$id-turn', motor, driverForMotor(motor), 0.5, stage.id);
+    addMateOnAxis('$id-turn', "continuous", stage.parent, 'to-$id', id, 'attach-$id',
+      {axis: AssemblyVector.of(about), value: ratio * axis.initial});
+    addMotor(motor, '$id-turn', motor, driverForMotor(motor), 0.5, {gearbox: stage.id});
     mountOutputShaft(id, id, tip, stage.id, mount);
     if (preload != null) {
       if (preload.n("shaftClearance") < mount.shaftDiameter + 0.5) throw "Preloaded mount does not clear pinion shaft";
@@ -677,20 +766,21 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
    * zero) of the part of `fixed` the mount is bolted to, when that is not the whole member (one tube of a welded frame).
    * Returns the switch's member id, `home<suffix>`.
    */
-  public function addHomeSwitch(drawingNamespace:String,
-      axis:AxisSpec,
-      suffix:String,
-      fixed:String,
-      moving:String,
-      point:Array<Float>,
-      size:Array<Float>,
-      direction:Array<Float>,
-      side:Int,
-      transverse:Array<Float>,
-      inductive:Bool = false,
-      ?shaft:String,
-      seed:Int = 1,
-      ?host:{min:Array<Float>, max:Array<Float>}):String {
+  public function addHomeSwitch(spec:AxisSwitchSpec):String {
+    final drawingNamespace = spec.drawingNamespace;
+    final axis = spec.axis;
+    final suffix = spec.suffix;
+    final fixed = spec.fixed;
+    final moving = spec.moving;
+    final point = spec.point;
+    final size = spec.size;
+    final direction = spec.direction;
+    final side = spec.side;
+    final transverse = spec.transverse;
+    final inductive = spec.inductive ?? false;
+    final shaft = spec.shaft;
+    final seed = spec.seed ?? 1;
+    var host = spec.host;
     final room = axisOvertravel(axis.id);
     var sensor:MachineComponent;
     var repeatability:Float;
@@ -731,12 +821,17 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
     final switchBox = posedBounds(sensor, pose);
     final blocks = switchBracket(switchBox, normal, host);
     final corner = blocks[0].min;
-    final id = "home" + suffix, mount = id + "Mount";
+    final id = "home" + suffix;
+    final mount = id + "Mount";
     attach(mount, machinekit.component.BlockBracket("Home switch bracket " + axis.id, [for (block in blocks) {
       min: [for (i in 0...3) block.min[i] - corner[i]], max: [for (i in 0...3) block.max[i] - corner[i]]
     }]), AssemblyFrames.translation(corner[0], corner[1], corner[2]), fixed);
     attach(id, sensor, pose, mount);
-    addTripSwitch(id, axis.id, id, {instanceId: trigger, connectorName: "trip"}, side, "home", seed, shaft);
+    addTripSwitch(id, axis.id, id, {instanceId: trigger, connectorName: "trip"}, side, {
+      role: "home",
+      seed: seed,
+      driveJoint: shaft
+    });
     return id;
   }
 
@@ -750,21 +845,21 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
    * and `transverse` the switch's up. The switch is held by a bracket (`switchBracket`). Returns `home<suffix>` or
    * `limit<suffix>`.
    */
-  public function addAxisSwitch(drawingNamespace:String,
-      axis:AxisSpec,
-      role:AxisSwitchRole,
-      suffix:String,
-      fixed:String,
-      moving:String,
-      point:Array<Float>,
-      size:Array<Float>,
-      direction:Array<Float>,
-      side:Int,
-      transverse:Array<Float>,
-      inductive:Bool = false,
-      ?shaft:String,
-      seed:Int = 1,
-      ?host:{min:Array<Float>, max:Array<Float>}):String {
+  public function addAxisSwitch(role:AxisSwitchRole, spec:AxisSwitchSpec):String {
+    final drawingNamespace = spec.drawingNamespace;
+    final axis = spec.axis;
+    final suffix = spec.suffix;
+    final fixed = spec.fixed;
+    final moving = spec.moving;
+    final point = spec.point;
+    final size = spec.size;
+    final direction = spec.direction;
+    final side = spec.side;
+    final transverse = spec.transverse;
+    final inductive = spec.inductive ?? false;
+    final shaft = spec.shaft;
+    final seed = spec.seed ?? 1;
+    var host = spec.host;
     final room = axisOvertravel(axis.id);
     var sensor:MachineComponent;
     var repeatability:Float;
@@ -782,10 +877,12 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
     }
     if (!Math.isFinite(room) || room <= 4 * repeatability)
       throw 'Switch of axis ${axis.id}: its uncertainty does not fit the guide overtravel';
-    final home = role != Limit, kind = home ? "home" : "limit";
+    final home = role != Limit;
+    final kind = home ? "home" : "limit";
     // One flag per axis side (`suffix`) trips the switches at both ends of its travel, each with its own face, the way a
     // machine's cam does: the first switch makes it, the next reuses it with the same size and place.
-    final trigger = "switchFlag" + suffix, tripFace = side < 0 ? "tripLow" : "tripHigh";
+    final trigger = "switchFlag" + suffix;
+    final tripFace = side < 0 ? "tripLow" : "tripHigh";
     final flagPose = AssemblyFrames.translation(point[0], point[1], point[2] - size[2] / 2);
     if (!hasMember(trigger)) {
       final flag = machinekit.component.MachinedPlate(drawingNamespace + "-SW-" + suffix.toUpperCase(),
@@ -817,15 +914,20 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
     final switchBox = posedBounds(sensor, pose);
     final blocks = switchBracket(switchBox, normal, host);
     final corner = blocks[0].min;
-    final id = kind + suffix, mount = id + "Mount";
+    final id = kind + suffix;
+    final mount = id + "Mount";
     attach(mount, machinekit.component.BlockBracket((home ? "Home" : "Limit") + " switch bracket " + axis.id,
       [for (block in blocks) {
         min: [for (i in 0...3) block.min[i] - corner[i]],
         max: [for (i in 0...3) block.max[i] - corner[i]]
       }]), AssemblyFrames.translation(corner[0], corner[1], corner[2]), fixed);
     attach(id, sensor, pose, mount);
-    addTripSwitch(id, axis.id, id, {instanceId: trigger, connectorName: tripFace}, side, kind, seed, shaft,
-      role == HomeAndLimit);
+    addTripSwitch(id, axis.id, id, {instanceId: trigger, connectorName: tripFace}, side, {
+      role: kind,
+      seed: seed,
+      driveJoint: shaft,
+      limitOnceReferenced: role == HomeAndLimit
+    });
     return id;
   }
 
@@ -839,17 +941,18 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
    * chain's fold goes half as far as its end) always stays ahead of the bracket. The runs are not members: their lengths
    * change, and the trough's walls keep them. Returns the fold's joint.
    */
-  public function addCableChain(axis:AxisSpec,
-      id:String,
-      chain:machinekit.motion.CableChain,
-      start:Array<Float>,
-      bend:Array<Float>,
-      length:Float,
-      fixedAt:Float,
-      moving:String,
-      bracket:Array<{min:Array<Float>, max:Array<Float>}>,
-      ?host:String,
-      margin:Float = 50):String {
+  public function addCableChain(spec:CableChainSpec):String {
+    final axis = spec.axis;
+    final id = spec.id;
+    final chain = spec.chain;
+    final start = spec.start;
+    final bend = spec.bend;
+    final length = spec.length;
+    final fixedAt = spec.fixedAt;
+    final moving = spec.moving;
+    final bracket = spec.bracket;
+    final host = spec.host;
+    final margin = spec.margin ?? 50;
     final along = axisDirection(axis.id);
     if (Math.abs(dot(along, bend)) > 1e-9) throw 'Cable chain $id must bend square to its travel';
     final across = cross(bend, along);
@@ -862,19 +965,22 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
     // Along the trough: the moving end reaches movingAt + lower .. movingAt + upper; the straight length is the farthest
     // that end goes from the fixed end, with room for the bracket and the fold's margin.
     if (bracket.length == 0) throw 'Cable chain $id needs a bracket';
-    final low = bracket[0].min.copy(), high = bracket[0].max.copy();
+    final low = bracket[0].min.copy();
+    final high = bracket[0].max.copy();
     for (block in bracket) {
       for (i in 0...3) {
         low[i] = Math.min(low[i], block.min[i]);
         high[i] = Math.max(high[i], block.max[i]);
       }
     }
-    var bracketHalf = 0.0, movingAt = 0.0;
+    var bracketHalf = 0.0;
+    var movingAt = 0.0;
     for (i in 0...3) {
       bracketHalf += Math.abs(along[i]) * (high[i] - low[i]) / 2;
       movingAt += along[i] * ((low[i] + high[i]) / 2 - start[i]);
     }
-    final nearest = movingAt + axis.lower, farthest = movingAt + axis.upper;
+    final nearest = movingAt + axis.lower;
+    final farthest = movingAt + axis.upper;
     final straight = Math.max(Math.abs(farthest - fixedAt), Math.abs(nearest - fixedAt)) + bracketHalf + margin;
     // The fold's centre lies halfway between the two ends, pushed on by the straight length.
     function foldAt(q:Float):Float return (fixedAt + movingAt + q + straight) / 2;
@@ -890,20 +996,25 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
       [0.0, 1, 0, -1, 0, 0, 0, 0, 1]);
     final seatName = 'fold-$id';
     seat(troughId, seatName, foldSeat);
-    final foldId = id + "Fold", fold = machinekit.motion.CableChainFold(chain);
+    final foldId = id + "Fold";
+    final fold = machinekit.motion.CableChainFold(chain);
     addComponent(foldId, fold);
     zeroPoses.set(foldId, AssemblyFrames.compose(AssemblyFrames.compose(zeroPose(troughId), foldSeat),
       AssemblyFrames.inverse(fold.connector("center").frame)));
     final jointId = id + "FoldTravel";
     // Its own coordinate counts from where it is with the axis at its initial value.
-    addMateOnAxis(jointId, "prismatic", troughId, seatName, foldId, "center", AssemblyVector(0, 1, 0), 0, {
-      lower: (axis.lower - axis.initial) / 2,
-      upper: (axis.upper - axis.initial) / 2,
-      velocity: null,
-      effort: null,
-      overtravel: room / 2
+    addMateOnAxis(jointId, "prismatic", troughId, seatName, foldId, "center", {
+      axis: AssemblyVector(0, 1, 0),
+      value: 0,
+      limits: {
+        lower: (axis.lower - axis.initial) / 2,
+        upper: (axis.upper - axis.initial) / 2,
+        velocity: null,
+        effort: null,
+        overtravel: room / 2
+      }
     });
-    addCoupling(id + "FoldCoupling", axis.id, jointId, 0.5, -axis.initial / 2);
+    addCoupling(id + "FoldCoupling", axis.id, jointId, 0.5, {offset: -axis.initial / 2});
     attach(id + "Bracket", machinekit.component.BlockBracket("Cable chain bracket " + axis.id,
       [for (block in bracket) {
         min: [for (i in 0...3) block.min[i] - low[i]],

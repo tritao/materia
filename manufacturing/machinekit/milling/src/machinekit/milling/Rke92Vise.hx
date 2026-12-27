@@ -49,9 +49,11 @@ class Rke92Vise extends MachineAssembly {
       "jawGuide",
       "slide",
       "guide",
-      AssemblyVector(0, 1, 0),
-      stockDepth,
-      {lower: 0, upper: OPENING, velocity: null, effort: null});
+      {
+        axis: AssemblyVector(0, 1, 0),
+        value: stockDepth,
+        limits: {lower: 0, upper: OPENING, velocity: null, effort: null}
+      });
     fixed("movingPlate",
       Rke92VisePart("jaw-plate"),
       F.fromRotationMatrix(0, FIXED_FACE + stockDepth, BED_HEIGHT, reverse),
@@ -88,8 +90,7 @@ class Rke92Vise extends MachineAssembly {
       "screwSeat",
       "screw",
       "seat",
-      AssemblyVector(0, 0, 1),
-      stockDepth * 2 * Math.PI / SCREW_LEAD);
+      {axis: AssemblyVector(0, 0, 1), value: stockDepth * 2 * Math.PI / SCREW_LEAD});
     addCoupling("nominal-jaw-lead", "opening", "screw-turn", 2 * Math.PI / SCREW_LEAD);
     fixed("drive", Rke92VisePart("drive"), F.translation(0, BODY_LENGTH, 48), "screw");
     // Local X=+/-80 maps onto the mill's +/-80 mm table slots after installation.

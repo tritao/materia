@@ -423,7 +423,8 @@ class PartCadParityTests {
     check(Math.isFinite(mmPerPx) && mmPerPx > 0.0, "computeMmPerPixel returns positive finite scale");
 
     // 2. Generalized ViewportClipPlane & SectionClipState.
-    final kept = ViewportClipPlane.keepingBehindCamera(0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0);
+    final kept = ViewportClipPlane.keepingBehindCamera({x: 0.0, y: 0.0, z: 0.0}, {x: 0.0, y: 0.0, z: 1.0},
+      {x: 0.0, y: 0.0, z: 1.0}, 0.0);
     check(kept != null && kept.nz < -0.99, "keepingBehindCamera faces away from +Z camera");
     final sec = SectionClipState();
     check(!sec.active && sec.clipPlane(0.0, 0.0, 0.0) == null, "SectionClipState starts inactive");
@@ -621,7 +622,12 @@ class PartCadParityTests {
     final origX = beforeSec.x;
     drawing.moveViewport("Section A-A", 12.0, 5.0);
     _ = drawing.addBalloon("1", 120.0, 45.0, 100.0, 60.0);
-    _ = drawing.addGdtFrame(140.0, 80.0, 110.0, 95.0, "⌖", "∅0.1", "A", "B");
+    _ = drawing.addGdtFrame(140.0, 80.0, 110.0, 95.0, {
+      symbol: "⌖",
+      tolerance: "∅0.1",
+      datumA: "A",
+      datumB: "B"
+    });
     _ = drawing.addLinearDimension(30.0, 40.0, 70.0, 40.0, 8.0);
     drawing.setTool(DrawingTool.Gdt);
     check(drawing.balloons.length == 1 && drawing.gdtFrames.length == 1 && drawing.dimensions.length == 1,

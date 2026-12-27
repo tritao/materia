@@ -13,6 +13,28 @@ import spatialkit.Transform3;
 import spatialkit.Vec3;
 import std.collections.ReadonlyArray;
 
+/** Sheet and tool-to-blank frame carried during a handling reach query. */
+typedef BendingCarriedStock = {
+  sheet:Sheet,
+  blankFromTool:Transform3,
+  ?evaluation:SheetEvaluation
+}
+
+/** Press, stock and cell fixture geometry checked during a reach query. */
+typedef BendingReachEnvironment = {
+  rootFromPress:Transform3,
+  press:Array<PressCollisionBody>,
+  stock:Array<PressCollisionBody>,
+  ?fixtures:collisionkit.CollisionDescription
+}
+
+/** Branch selection and contact policy for a handling reach query. */
+typedef BendingReachOptions = {
+  ?preferUnwound:Bool,
+  ?supportContact:String,
+  ?stockCarried:Bool
+}
+
 /** Select a conditioned table branch with the full mounted tool, carried stock and cell fixtures. */
 class BendingHandlingReach {
   /** Every installed fixture participates, including curtains, cabinets and services. */
@@ -49,24 +71,35 @@ class BendingHandlingReach {
   }
 
   public static function solve(arm:Manipulator, reference:ReadonlyArray<Float>, target:Transform3,
-      rootFromPress:Transform3,
-      fixtures:collisionkit.CollisionDescription, sheet:Sheet, blankFromTool:Transform3, ?evaluation:SheetEvaluation,
+      rootFromPress:Transform3, fixtures:collisionkit.CollisionDescription, stock:BendingCarriedStock,
       preferUnwound:Bool = false):Array<Float> {
-    final pressFromBlank = rootFromPress.inverse().compose(target).compose(blankFromTool.inverse());
-    final actual = evaluation ?? sheet.evaluate(sheet.flat());
-    final stock = PressCollisionGeometry.placed(sheet, actual, millimetres(pressFromBlank));
-    return solveFixed(arm, reference, target, rootFromPress, [], stock, fixtures, preferUnwound, null, true);
+    final pressFromBlank = rootFromPress.inverse().compose(target).compose(stock.blankFromTool.inverse());
+    final actual = stock.evaluation ?? stock.sheet.evaluate(stock.sheet.flat());
+    final placedStock = PressCollisionGeometry.placed(stock.sheet, actual, millimetres(pressFromBlank));
+    return solveFixed(arm, reference, target, {
+      rootFromPress: rootFromPress,
+      press: [],
+      stock: placedStock,
+      fixtures: fixtures
+    }, {
+      preferUnwound: preferUnwound,
+      stockCarried: true
+    });
   }
 
   /** A fixture-held sheet stays fixed while the released tool approaches a different material face. */
   public static function solveFixed(arm:Manipulator, reference:ReadonlyArray<Float>, target:Transform3,
-      rootFromPress:Transform3, press:Array<PressCollisionBody>, stock:Array<PressCollisionBody>,
-      fixtures:Null<collisionkit.CollisionDescription>, preferUnwound:Bool = false, ?supportContact:String,
-      stockCarried:Bool = false):Array<Float> {
+      environment:BendingReachEnvironment, ?reachOptions:BendingReachOptions):Array<Float> {
+    final preferUnwound = reachOptions?.preferUnwound ?? false;
+    final supportContact = reachOptions?.supportContact;
+    final stockCarried = reachOptions?.stockCarried ?? false;
     if (stockCarried && supportContact != null) throw "Carried stock needs its own checked material contact policy";
     final entry = reference.copy();
     var clearance:Null<BendingReachClearance> = stockCarried ? null
-      : BendingReachClearance(arm, entry, rootFromPress, press, stock, fixtures, supportContact);
+      : BendingReachClearance(arm, entry, environment.rootFromPress, environment.press, environment.stock, {
+        fixtures: environment.fixtures,
+        supportContact: supportContact
+      });
     final starts = [entry];
     final reasons:Array<String> = [];
     final lifts = BendingRobotGeometry.lifts(arm);
@@ -106,7 +139,8 @@ class BendingHandlingReach {
           }
           // The stock was placed at this Cartesian target. Attach it at this
           // converged branch, so other IK windings cannot move its reference.
-          clearance = BendingReachClearance.carrying(arm, q, rootFromPress, press, stock, fixtures);
+          clearance = BendingReachClearance.carrying(arm, q, environment.rootFromPress, environment.press,
+            environment.stock, environment.fixtures);
         }
         if (clearance == null) throw "Handling reach lost its clearance world";
         final reason = clearance.violation(q);

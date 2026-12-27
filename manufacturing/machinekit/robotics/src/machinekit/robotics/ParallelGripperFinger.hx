@@ -52,9 +52,11 @@ class ParallelGripperFinger extends MachineComponent {
       v.number("expectedPartWidth"),
       v.number("fingerLength"),
       v.number("openingTravel"),
-      v.boolean("supportStep"),
-      v.optionalNumber("fingerDepth"),
-      v.optionalNumber("fingerWidth")),
+      {
+        supportStep: v.boolean("supportStep"),
+        fingerDepth: v.optionalNumber("fingerDepth"),
+        fingerWidth: v.optionalNumber("fingerWidth")
+      }),
       v.token("side") == "left" ? -1 : 1),
       true));
   }

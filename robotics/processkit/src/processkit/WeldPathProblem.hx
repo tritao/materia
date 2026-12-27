@@ -21,11 +21,33 @@ import spatialkit.Transform3;
 import spatialkit.Vec3;
 import std.collections.ReadonlyArray;
 
+/** Optional approach speed, restart offset, air clearance, and orientation policy for `WeldPathProblem`. */
+typedef WeldPathProblemOptions = {
+  ?approachSpeed:Float,
+  ?startDistance:Float,
+  ?airClearance:Float,
+  ?orientationPolicy:OrientationPolicy
+}
+
+/** Optional sampling, clearance, entry/exit checks, weights, and kinematics preferences for `WeldPathProblem.select`. */
+typedef WeldPathSelectOptions = {
+  ?sampling:CandidateSamplingOptions,
+  ?clearance:ClearanceWorld,
+  ?entryCheck:(Array<Float>, Array<Float>) -> Null<ClearanceViolation>,
+  ?exitCheck:(Array<Float>) -> Null<ClearanceViolation>,
+  ?retreatJoints:Array<Float>,
+  ?weights:Array<Float>,
+  ?rollWeight:Float,
+  ?preferences:ManipulatorKinematics
+}
+
 /** Authored geometry for one weld alternative. Construction performs no IK or
  * collision queries. select delegates the complete problem to the shared ladder;
  * timing and process engagement remain the caller's responsibilities. */
 class WeldPathProblem {
   final styles:Array<Int>;
+  final approachSpeed:Float;
+  final airClearance:Float;
   public final orientationPolicy:OrientationPolicy;
   public final seam:PosePath;
   public final path:PosePath;
@@ -47,10 +69,11 @@ class WeldPathProblem {
       final wrist:WristLimits,
       styles:Array<Int>,
       frame:String,
-      final approachSpeed:Float = 0.05,
-      startDistance:Float = 0.0,
-      final airClearance:Float = 0.0,
-      ?orientationPolicy:OrientationPolicy) {
+      ?options:WeldPathProblemOptions) {
+    final approachSpeed = options?.approachSpeed ?? 0.05;
+    final startDistance = options?.startDistance ?? 0.0;
+    final airClearance = options?.airClearance ?? 0.0;
+    final orientationPolicy = options?.orientationPolicy;
     if (plan == null || wrist == null || styles == null || styles.length != plan.segments.length || frame == null
       || frame == "" || !Math.isFinite(approachSpeed) || approachSpeed <= 0 || !Math.isFinite(airClearance)
       || airClearance < 0) {
@@ -59,6 +82,8 @@ class WeldPathProblem {
     for (style in styles) {
       if (style < 0 || style >= WeldCorner.STYLES) throw "Unknown weld corner style";
     }
+    this.approachSpeed = approachSpeed;
+    this.airClearance = airClearance;
     this.styles = styles.copy();
     this.orientationPolicy = orientationPolicy ?? OrientationPolicy.FreeAboutTool;
     final authored = PosePath(frame,
@@ -139,10 +164,12 @@ class WeldPathProblem {
     wrist,
     styles,
     path.frameId,
-    approachSpeed,
-    startDistance,
-    distance,
-    orientationPolicy);
+    {
+      approachSpeed: approachSpeed,
+      startDistance: startDistance,
+      airClearance: distance,
+      orientationPolicy: orientationPolicy
+    });
 
   static function openAtOf(plan:WeldPlan, pose:Transform3):Null<Vec3> {
     final point = Vec3(pose.x, pose.y, pose.z);
@@ -176,17 +203,23 @@ class WeldPathProblem {
     wrist,
     styles,
     path.frameId,
-    approachSpeed,
-    distance,
-    airClearance,
-    orientationPolicy);
+    {
+      approachSpeed: approachSpeed,
+      startDistance: distance,
+      airClearance: airClearance,
+      orientationPolicy: orientationPolicy
+    });
 
   /** The opposite travel alternative, preserving each physical corner style. */
   public function reversed():WeldPathProblem {
     final reversedStyles = [WeldCorner.AROUND];
     for (index in 1...styles.length) reversedStyles.push(styles[styles.length - index]);
-    return WeldPathProblem(plan.reversed(), wrist, reversedStyles, path.frameId, approachSpeed, 0, airClearance,
-      orientationPolicy);
+    return WeldPathProblem(plan.reversed(), wrist, reversedStyles, path.frameId, {
+      approachSpeed: approachSpeed,
+      startDistance: 0.0,
+      airClearance: airClearance,
+      orientationPolicy: orientationPolicy
+    });
   }
 
   /** Author a corner alternative as geometry, without enumerating roll/entry
@@ -195,66 +228,50 @@ class WeldPathProblem {
     wrist,
     alternative,
     path.frameId,
-    approachSpeed,
-    0,
-    airClearance,
-    orientationPolicy);
+    {
+      approachSpeed: approachSpeed,
+      startDistance: 0.0,
+      airClearance: airClearance,
+      orientationPolicy: orientationPolicy
+    });
 
   /** Select this complete geometry from the measured robot state. The default
    * leaves the approach start free; external lattice/rules and motion weights
    * remain explicit inputs from the cell/process. No candidate is timed. */
   public function select(group:KinematicGroup,
       request:PathRequest,
-      ?sampling:CandidateSamplingOptions,
-      ?clearance:ClearanceWorld,
-      ?entryCheck:(Array<Float>, Array<Float>) -> Null<ClearanceViolation>,
-      ?exitCheck:(Array<Float>) -> Null<ClearanceViolation>,
-      ?retreatJoints:Array<Float>,
-      ?weights:Array<Float>,
-      rollWeight:Float = 0,
-      ?preferences:ManipulatorKinematics):Array<JointPathSamples> {
-    return selectWithCost(group,
-      request,
-      sampling,
-      clearance,
-      entryCheck,
-      exitCheck,
-      retreatJoints,
-      weights,
-      rollWeight,
-      preferences).curves;
+      ?options:WeldPathSelectOptions):Array<JointPathSamples> {
+    return selectWithCost(group, request, options).curves;
   }
 
   public function selectWithCost(group:KinematicGroup,
       request:PathRequest,
-      ?sampling:CandidateSamplingOptions,
-      ?clearance:ClearanceWorld,
-      ?entryCheck:(Array<Float>, Array<Float>) -> Null<ClearanceViolation>,
-      ?exitCheck:(Array<Float>) -> Null<ClearanceViolation>,
-      ?retreatJoints:Array<Float>,
-      ?weights:Array<Float>,
-      rollWeight:Float = 0,
-      ?preferences:ManipulatorKinematics):WeldPathSelection {
-    final options = sampling ?? CandidateSamplingOptions(8, 3, 8, false);
-    var source = preferences;
+      ?options:WeldPathSelectOptions):WeldPathSelection {
+    final samplingOptions = options?.sampling ?? CandidateSamplingOptions(8, 3, 8, false);
+    final clearance = options?.clearance;
+    final entryCheck = options?.entryCheck;
+    final exitCheck = options?.exitCheck;
+    final retreatJoints = options?.retreatJoints;
+    final weights = options?.weights;
+    final rollWeight = options?.rollWeight ?? 0.0;
+    var source = options?.preferences;
     if (source == null) {
       source = ManipulatorKinematics(group);
       source.preferTargetOrientation = true;
       source.limitClearance = WeldPathPlanner.limitClearance(group);
     }
     final planner = StructuredJointPathPlanner(group,
-      options,
+      samplingOptions,
       null,
       clearance,
-      8,
-      false,
-      null,
-      retreatJoints,
-      weights,
-      rollWeight,
-      source,
-      contact,
-      contactNeighborhood);
+      {
+        retreat: retreatJoints,
+        weights: weights,
+        rollWeight: rollWeight,
+        preferenceSource: source,
+        contactPose: contact,
+        contactGuard: contactNeighborhood
+      });
     final curves = planner.planSections(sections, request, null, entryCheck, exitCheck);
     final cost = planner.selectionCost;
     if (cost == null) throw "Weld joint path selection produced no cost";
@@ -331,9 +348,12 @@ class WeldPathProblem {
       tolerance,
       jump,
       velocity,
-      48,
-      freedoms,
-      acceleration == null ? null : motionkit.kinematics.PathDriveLimits(acceleration, feeds, null, fixedFeeds));
+      {
+        maxCandidates: 48,
+        freedoms: freedoms,
+        drives: acceleration == null
+          ? null : motionkit.kinematics.PathDriveLimits(acceleration, feeds, null, fixedFeeds)
+      });
   }
 
   static function displaced(frame:Transform3, distance:Float):Transform3 {

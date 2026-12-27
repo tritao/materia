@@ -20,14 +20,14 @@ class PathsVsTrajectories {
 
   public static function compute():JsonValue {
     final path = ToppraPathTiming().time(arc(), PathTimingLimits(MAX_VELOCITY, MAX_ACCELERATION));
-    final free = Trajectory.generateStateToState([RADIUS, 0.0],
-      [0.0, 0.0],
-      [0.0, 0.0],
+    final free = Trajectory.generateStateToState({
+      position: [RADIUS, 0.0],
+      velocity: [0.0, 0.0],
+      acceleration: [0.0, 0.0]
+    },
       [0.0, RADIUS],
-      MAX_VELOCITY,
-      MAX_ACCELERATION,
-      MAX_JERK,
-      true);
+      {velocity: MAX_VELOCITY, acceleration: MAX_ACCELERATION, jerk: MAX_JERK},
+      {phase: true});
     final result = JsonValue.Object(JsonObject.of([
       JsonField("figure", JsonValue.Text("paths-vs-trajectories")),
       JsonField("generator", JsonValue.Text("docs/figures/src/PathsVsTrajectories.hx")),

@@ -53,6 +53,7 @@ class SketchPicker {
         result.points.push(point.id);
     }
     final lines = geometry.polylines(Math.max(pixel * 0.25, 1e-9));
+    final bounds:Box2 = {left: left, bottom: bottom, right: right, top: top};
     for (index in 0...geometry.entityIds.length) {
       final line = lines[index];
       var inside = 0;
@@ -63,7 +64,7 @@ class SketchPicker {
         final py = line[2 * k + 1];
         if (px >= left && px <= right && py >= bottom && py <= top)
           inside++;
-        if (k > 0 && !touches && segmentMeetsBox(line[2 * k - 2], line[2 * k - 1], px, py, left, bottom, right, top))
+        if (k > 0 && !touches && segmentMeetsBox({ax: line[2 * k - 2], ay: line[2 * k - 1], bx: px, by: py}, bounds))
           touches = true;
       }
       if (crossing ? (touches || inside > 0) : inside == count)
@@ -145,23 +146,41 @@ class SketchPicker {
   private function isFree(pointId:String):Bool
     return solved.freePoints.contains(pointId);
 
-  /** Whether the segment (ax, ay)-(bx, by) meets the box: an end inside, or a crossing of one of its sides. */
-  private static function segmentMeetsBox(ax:Float, ay:Float, bx:Float, by:Float, left:Float, bottom:Float, right:Float,
-      top:Float):Bool {
-    if ((ax >= left && ax <= right && ay >= bottom && ay <= top)
-      || (bx >= left && bx <= right && by >= bottom && by <= top)) {
+  /** Whether the segment `seg` meets `box`: an end inside, or a crossing of one of its sides. */
+  private static function segmentMeetsBox(seg:Segment2, box:Box2):Bool {
+    if ((seg.ax >= box.left && seg.ax <= box.right && seg.ay >= box.bottom && seg.ay <= box.top)
+      || (seg.bx >= box.left && seg.bx <= box.right && seg.by >= box.bottom && seg.by <= box.top)) {
       return true;
     }
-    return crosses(ax, ay, bx, by, left, bottom, right, bottom) || crosses(ax, ay, bx, by, right, bottom, right, top)
-      || crosses(ax, ay, bx, by, right, top, left, top) || crosses(ax, ay, bx, by, left, top, left, bottom);
+    return crosses(seg, {ax: box.left, ay: box.bottom, bx: box.right, by: box.bottom})
+      || crosses(seg, {ax: box.right, ay: box.bottom, bx: box.right, by: box.top})
+      || crosses(seg, {ax: box.right, ay: box.top, bx: box.left, by: box.top})
+      || crosses(seg, {ax: box.left, ay: box.top, bx: box.left, by: box.bottom});
   }
 
-  private static function crosses(ax:Float, ay:Float, bx:Float, by:Float, cx:Float, cy:Float, dx:Float, dy:Float):Bool {
-    final denominator = (bx - ax) * (dy - cy) - (by - ay) * (dx - cx);
+  private static function crosses(first:Segment2, second:Segment2):Bool {
+    final denominator = (first.bx - first.ax) * (second.by - second.ay)
+      - (first.by - first.ay) * (second.bx - second.ax);
     if (Math.abs(denominator) < 1e-18)
       return false;
-    final t = ((cx - ax) * (dy - cy) - (cy - ay) * (dx - cx)) / denominator;
-    final u = ((cx - ax) * (by - ay) - (cy - ay) * (bx - ax)) / denominator;
+    final t = ((second.ax - first.ax) * (second.by - second.ay)
+      - (second.ay - first.ay) * (second.bx - second.ax)) / denominator;
+    final u = ((second.ax - first.ax) * (first.by - first.ay)
+      - (second.ay - first.ay) * (first.bx - first.ax)) / denominator;
     return t >= 0 && t <= 1 && u >= 0 && u <= 1;
   }
+}
+
+private typedef Segment2 = {
+  ax:Float,
+  ay:Float,
+  bx:Float,
+  by:Float
+}
+
+private typedef Box2 = {
+  left:Float,
+  bottom:Float,
+  right:Float,
+  top:Float
 }

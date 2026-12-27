@@ -2,8 +2,27 @@ package motionkit.robot;
 
 import robotkit.model.JointSwitch;
 
+/** Drive limits, travel range, overtravel and home coordinate for a homing axis. */
+typedef HomingAxisLimits = {
+  velocity:Float,
+  acceleration:Float,
+  lower:Float,
+  upper:Float,
+  overtravel:Float,
+  home:Float
+}
+
+/** Optional dynamics, capture limits and drive resolution for a homing axis. */
+typedef HomingAxisOptions = {
+  ?dynamics:HomingDynamics,
+  ?maximumCaptureOverrun:Float,
+  ?captureSpeedLimit:Float,
+  ?positionResolution:Float
+}
+
 /** Physical limits and home switches for one independent coordinate, in SI units. */
 class HomingAxis {
+  public final acceleration:Float;
   public final switches:Array<JointSwitch>;
   public final seekSpeed:Float;
   public final latchSpeed:Float;
@@ -26,21 +45,24 @@ class HomingAxis {
   public function new(public final id:String,
       public final joint:Int,
       switches:Array<JointSwitch>,
-      velocity:Float,
-      public final acceleration:Float,
-      lower:Float,
-      upper:Float,
-      overtravel:Float,
-      home:Float,
+      limits:HomingAxisLimits,
       public final timestep:Float,
-      ?dynamics:HomingDynamics,
-      ?maximumCaptureOverrun:Float,
-      ?captureSpeedLimit:Float,
-      positionResolution:Float = 0.0) {
+      ?options:HomingAxisOptions) {
     if (id == null || id == "" || joint < 0
-      || switches == null || switches.length == 0) {
-      throw "Homing axis requires an ID, joint and physical home switches";
+      || switches == null || switches.length == 0 || limits == null) {
+      throw "Homing axis requires an ID, joint, limits and physical home switches";
     }
+    final velocity = limits.velocity;
+    final acceleration = limits.acceleration;
+    final lower = limits.lower;
+    final upper = limits.upper;
+    final overtravel = limits.overtravel;
+    final home = limits.home;
+    final dynamics = options?.dynamics;
+    final maximumCaptureOverrun = options?.maximumCaptureOverrun;
+    final captureSpeedLimit = options?.captureSpeedLimit;
+    final positionResolution = options?.positionResolution ?? 0.0;
+    this.acceleration = acceleration;
     for (value in [velocity, acceleration, overtravel, timestep]) {
       if (!Math.isFinite(value)
         || value <= 0) {

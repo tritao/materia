@@ -216,8 +216,12 @@ class KinematicProgramReplay implements std.Disposable {
       evaluated.accelerations.copy(),
       evaluated.jerks.copy());
     distance = at;
-    return KinematicReplaySample(time, Int64.sub(time, previous), id, local, opIndex, distance, evaluated, due,
-      boundary);
+    return KinematicReplaySample({
+      timeNs: time,
+      elapsedNs: Int64.sub(time, previous),
+      planId: id,
+      localTimeNs: local
+    }, opIndex, distance, evaluated, due, boundary);
   }
 
   static function minimum(a:Int64, b:Int64):Int64 return Int64.compare(a, b) < 0 ? a : b;

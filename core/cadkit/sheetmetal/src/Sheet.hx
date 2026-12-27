@@ -79,10 +79,8 @@ class Sheet {
       wallA:Int, edgeA:WallEdge, wallB:Int, edgeB:WallEdge, angle:Float, radius:Float):Bend {
     validateNewBendIdentity(id);
     return appendConnection(Bend(id,
-      wallA,
-      BendAttachment.fromOutline(wall(wallA).outline, edgeA),
-      wallB,
-      BendAttachment.fromOutline(wall(wallB).outline, edgeB),
+      {wall: wallA, edge: BendAttachment.fromOutline(wall(wallA).outline, edgeA)},
+      {wall: wallB, edge: BendAttachment.fromOutline(wall(wallB).outline, edgeB)},
       angle,
       radius));
   }
@@ -200,7 +198,8 @@ class Sheet {
         if (b.wallA != id && b.wallB != id) continue;
         final a = b.wallA == id ? remappedEdge(previous.outline, outline, b.edgeA, b.id) : b.edgeA;
         final c = b.wallB == id ? remappedEdge(previous.outline, outline, b.edgeB, b.id) : b.edgeB;
-        final replacement = Bend(b.id, b.wallA, a, b.wallB, c, b.angle, b.radius, b.cutTools());
+        final replacement = Bend(b.id, {wall: b.wallA, edge: a}, {wall: b.wallB, edge: c}, b.angle, b.radius,
+          b.cutTools());
         validateBend(replacement);
         bendData[i] = replacement;
       }
@@ -251,10 +250,8 @@ class Sheet {
   public function updateBend(id:Int, angle:Float, radius:Float):Bend {
     final previous = bend(id);
     final result = Bend(id,
-      previous.wallA,
-      previous.edgeA,
-      previous.wallB,
-      previous.edgeB,
+      {wall: previous.wallA, edge: previous.edgeA},
+      {wall: previous.wallB, edge: previous.edgeB},
       angle,
       radius,
       previous.cutTools());
@@ -267,10 +264,8 @@ class Sheet {
     final previous = bend(id);
     final cuts = previous.cutTools().concat([BendCut(region, owner, origin)]);
     final result = Bend(id,
-      previous.wallA,
-      previous.edgeA,
-      previous.wallB,
-      previous.edgeB,
+      {wall: previous.wallA, edge: previous.edgeA},
+      {wall: previous.wallB, edge: previous.edgeB},
       previous.angle,
       previous.radius,
       cuts);

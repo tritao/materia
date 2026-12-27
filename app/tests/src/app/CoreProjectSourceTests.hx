@@ -75,8 +75,7 @@ class CoreProjectSourceTests {
     simulation.addRobotAtPose(RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile()),
       [0.0, 0.0, 0.0],
       [0.0, 0.0, 0.0, 1.0],
-      null,
-      [enabled ? [0.5, 0.5, 0.5] : null]);
+      {linkCollisionBoxes: [enabled ? [0.5, 0.5, 0.5] : null]});
     final box = simulationHarness.spawnBox([0.0, 0.0, 1.25], [0.1, 0.1, 0.1], true, 1.0);
     for (index in 0...200) simulationHarness.step(Int64.ofInt(index));
     final height = simulationHarness.objectPose(box).position[2];
@@ -265,34 +264,24 @@ class CoreProjectSourceTests {
     final shortPlan = [for (i in 0...2) TrajectorySegment(Int64.ofInt(i * 100000000),
       Int64.ofInt(100000000),
       [for (_ in stationary) [0.0]])];
-    final defaultStops = ExecutionPlanSubmission(Int64.ofInt(1),
-      Int64.ofInt(1),
-      Int64.ofInt(0),
-      RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
-      stationary,
-      stationary,
-      stationary,
-      shortPlan);
+    final defaultStops = ExecutionPlanSubmission(Int64.ofInt(1), Int64.ofInt(1), Int64.ofInt(0),
+      RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE, {
+        position: stationary,
+        velocity: stationary,
+        acceleration: stationary
+      }, shortPlan);
     check(defaultStops.controlAcceleration.length == 4,
       "default stopping acceleration has one entry per joint, independent of segment count");
-    final explicitStops = ExecutionPlanSubmission(Int64.ofInt(2),
-      Int64.ofInt(1),
-      Int64.ofInt(0),
-      RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
-      stationary,
-      stationary,
-      stationary,
-      shortPlan,
-      null,
-      null,
-      null,
-      null,
-      null,
-      true,
-      null,
-      false,
-      null,
-      [1.0, 2.0, 3.0, 4.0]);
+    final explicitStops = ExecutionPlanSubmission(Int64.ofInt(2), Int64.ofInt(1), Int64.ofInt(0),
+      RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE, {
+        position: stationary,
+        velocity: stationary,
+        acceleration: stationary
+      }, shortPlan, {
+        endsAtRest: true,
+        jerkUnchecked: false,
+        controlAcceleration: [1.0, 2.0, 3.0, 4.0]
+      });
     check(explicitStops.controlAcceleration.get(3) == 4.0,
       "explicit stopping acceleration accepts all four joints in a two-segment plan");
     final flat = Bytes.alloc(4 * 24);
@@ -362,15 +351,16 @@ class CoreProjectSourceTests {
     final machineSession = ProjectDocumentSession(false);
     final machineWorld = RobotWorld();
     final machineSimulation = ApplicationSimulation(machineWorld);
-    machineSession.openGeneratedScene(machineScene.objects,
-      machineManifest,
-      machineScene.geometryBySnapshot,
-      machineScene.assemblyDefinition,
-      machineScene.assemblyState,
-      machineScene.localCentersByDefinition,
-      machineScene.metresPerUnit,
-      machineScene.physical,
-      machineScene.recipeDocument);
+    machineSession.openGeneratedScene(machineScene.objects, {
+      manifestPath: machineManifest,
+      geometryBySnapshot: machineScene.geometryBySnapshot,
+      assemblyDefinition: machineScene.assemblyDefinition,
+      assemblyState: machineScene.assemblyState,
+      localCentersByDefinition: machineScene.localCentersByDefinition,
+      metresPerUnit: machineScene.metresPerUnit,
+      physical: machineScene.physical,
+      recipeText: machineScene.recipeDocument
+    });
     check(machineSession.sensors.robotModels().length == 0,
       "generated assembly starts without an unrelated sensor robot");
     check(machineSimulation.rebuild(machineSession.sensors, machineSession.scene, machineSession),
@@ -529,15 +519,16 @@ class CoreProjectSourceTests {
     final output = "/tmp/materia-project-source-" + std.process.Environment.id() + ".materia.json";
     var stage = "open generated scene";
     try {
-      session.openGeneratedScene(generated,
-        manifest,
-        generatedScene.geometryBySnapshot,
-        generatedScene.assemblyDefinition,
-        generatedScene.assemblyState,
-        generatedScene.localCentersByDefinition,
-        generatedScene.metresPerUnit,
-        generatedScene.physical,
-        generatedScene.recipeDocument);
+      session.openGeneratedScene(generated, {
+        manifestPath: manifest,
+        geometryBySnapshot: generatedScene.geometryBySnapshot,
+        assemblyDefinition: generatedScene.assemblyDefinition,
+        assemblyState: generatedScene.assemblyState,
+        localCentersByDefinition: generatedScene.localCentersByDefinition,
+        metresPerUnit: generatedScene.metresPerUnit,
+        physical: generatedScene.physical,
+        recipeText: generatedScene.recipeDocument
+      });
       session.scene.select(base.id);
       check(!session.scene.canMoveObject(base.id), "assembly-owned part moves through its joints");
       session.scene.setName(base.id, "Edited generated base");

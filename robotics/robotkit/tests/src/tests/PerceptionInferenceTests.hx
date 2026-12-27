@@ -36,19 +36,14 @@ class PerceptionInferenceTests {
   static function frame(sequence:Int):SensorFrame {
     final pixels = Bytes.alloc(8 * 4 * 3);
     for (i in 0...pixels.length) pixels.set(i, 51);
-    return SensorFrame("front_camera",
-      "camera",
-      "frame/front-camera",
-      Int64.ofInt(sequence),
-      Int64.ofInt(100 + sequence),
-      [],
-      Int64.fromFloat(200 + sequence * 100000000.0),
-      "link/base",
-      null,
-      null,
-      "camera.clock",
-      "host.monotonic",
-      CameraImage(8, 4, "rgb8", pixels));
+    return SensorFrame("front_camera", "camera", "frame/front-camera", Int64.ofInt(sequence),
+      Int64.ofInt(100 + sequence), [], {
+        receivedTimestampNs: Int64.fromFloat(200 + sequence * 100000000.0),
+        linkId: "link/base",
+        sourceClockId: "camera.clock",
+        receivedClockId: "host.monotonic",
+        image: CameraImage(8, 4, "rgb8", pixels)
+      });
   }
   static function wait(host:PerceptionHost):ImageDetectionObservation {
     for (_ in 0...500) {
@@ -133,7 +128,7 @@ class PerceptionInferenceTests {
     for (row in 0...4) {
       for (column in 0...24) padded.set(row * stride + column, 51);
     }
-    nhwc.submitRgb8(Int64.ofInt(1), 8, 4, padded, 4, 4, 2, 0.0, 1.0 / 255.0, null, null, stride);
+    nhwc.submitRgb8(Int64.ofInt(1), 8, 4, padded, 4, 4, {layout: 2, padding: 0.0, scale: 1.0 / 255.0, stride: stride});
     var nhwcResult:Null<robotkit.inference.InferenceSession.InferenceResult> = null;
     for (_ in 0...500) {
       nhwcResult = nhwc.poll();
@@ -152,7 +147,7 @@ class PerceptionInferenceTests {
       "model",
       config.modelPath,
       config.modelSha256,
-      0.95);
+      {scoreThreshold: 0.95});
     final highHost = PerceptionHost([high]);
     highHost.submit(frame(8));
     check(wait(highHost).detections.length == 0, "threshold produces an empty result");
@@ -164,19 +159,13 @@ class PerceptionInferenceTests {
       "model",
       config.modelPath,
       config.modelSha256);
-    final jpeg = SensorFrame("front_camera",
-      "camera",
-      "frame/front-camera",
-      Int64.ofInt(1),
-      Int64.ofInt(1),
-      [],
-      Int64.ofInt(2),
-      "link/base",
-      null,
-      null,
-      "camera.clock",
-      "host.monotonic",
-      CameraImage(8, 4, "jpeg", Bytes.ofString("jpeg")));
+    final jpeg = SensorFrame("front_camera", "camera", "frame/front-camera", Int64.ofInt(1), Int64.ofInt(1), [], {
+      receivedTimestampNs: Int64.ofInt(2),
+      linkId: "link/base",
+      sourceClockId: "camera.clock",
+      receivedClockId: "host.monotonic",
+      image: CameraImage(8, 4, "jpeg", Bytes.ofString("jpeg"))
+    });
     throws(() -> bad.submit(jpeg), "rgb8");
     bad.dispose();
 
@@ -184,18 +173,16 @@ class PerceptionInferenceTests {
     for (sequence in 7...10) {
       final recordedFrame = frame(sequence);
       recording.recordSensor("robot-a", recordedFrame);
-      recording.recordSnapshot(RobotSnapshot("robot-a",
-        Int64.ofInt(sequence),
-        Int64.ofInt(100 + sequence),
-        [],
-        [],
-        [],
-        1,
-        0,
-        Int64.ofInt(200 + sequence),
-        [recordedFrame],
-        "robot.clock",
-        "host.monotonic"));
+      recording.recordSnapshot(RobotSnapshot("robot-a", Int64.ofInt(sequence), Int64.ofInt(100 + sequence), {
+        positions: [],
+        velocities: [],
+        efforts: []
+      }, 1, 0, {
+        receivedTimestampNs: Int64.ofInt(200 + sequence),
+        sensors: [recordedFrame],
+        sourceClockId: "robot.clock",
+        receivedClockId: "host.monotonic"
+      }));
     }
     final replay = ReplayRobot("robot-a", recording);
     final replayHost = PerceptionHost([PerceptionPipelineRegistry.create(config, "robotd/front_objects")]);

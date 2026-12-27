@@ -130,8 +130,11 @@ class BlueprintSessionEdits {
     final euler = occ.pose.toEulerDeg();
     final hasRot = Math.abs(euler.yaw) > 1e-6 || Math.abs(euler.pitch) > 1e-6 || Math.abs(euler.roll) > 1e-6;
     return hasRot
-      ? ComponentAssembly.setPose(source, occurrenceId, occ.pose.ox, occ.pose.oy, occ.pose.oz, euler.yaw, euler.pitch,
-      euler.roll)
+      ? ComponentAssembly.setPose(source, occurrenceId, occ.pose.ox, occ.pose.oy, occ.pose.oz, {
+        yaw: euler.yaw,
+        pitch: euler.pitch,
+        roll: euler.roll
+      })
       : ComponentAssembly.setPose(source, occurrenceId, occ.pose.ox, occ.pose.oy, occ.pose.oz);
   }
 

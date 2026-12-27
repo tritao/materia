@@ -38,9 +38,11 @@ class MachineAssemblyDriveTests {
       "face",
       "slider",
       "face",
-      AssemblyVector(1, 0, 0),
-      0,
-      {lower: 0, upper: 10, velocity: null, effort: null, overtravel: 2, rackingTolerance: 0.5});
+      {
+        axis: AssemblyVector(1, 0, 0),
+        value: 0,
+        limits: {lower: 0, upper: 10, velocity: null, effort: null, overtravel: 2, rackingTolerance: 0.5}
+      });
     final state = AssemblyState(inner.definition());
     final trigger = state.worldConnector("slider", "face");
     final axis = AssemblyFrames.transformVector(state.worldConnector("base", "face"), 1, 0, 0);
@@ -126,8 +128,8 @@ class MachineAssemblyDriveTests {
     assembly.addComponent("motor", motor);
     assembly.addComponent("screw", LeadScrew(thread, 100));
     assembly.addComponent("nut", LeadScrewNut(thread));
-    assembly.addMateOnAxis("slide", "prismatic", "base", "face", "slider", "face", AssemblyVector(0, 1, 0));
-    assembly.addMateOnAxis("turn", "continuous", "base", "face", "screw", "input", AssemblyVector(0, 1, 0));
+    assembly.addMateOnAxis("slide", "prismatic", "base", "face", "slider", "face", {axis: AssemblyVector(0, 1, 0)});
+    assembly.addMateOnAxis("turn", "continuous", "base", "face", "screw", "input", {axis: AssemblyVector(0, 1, 0)});
     assembly.addTransmission("lead", "slide", "turn", Transmission.LeadScrew("screw", "nut"), Same);
     assembly.addComponent("driver",
       MotorDriver("GENERIC-DM542",
@@ -270,7 +272,7 @@ class MachineAssemblyDriveTests {
     final servoMachine = MachineAssembly();
     servoMachine.addComponent("base", RobotFlange(50));
     servoMachine.addComponent("servo", TestServo());
-    servoMachine.addMateOnAxis("turn", "continuous", "base", "face", "servo", "shaft", AssemblyVector(0, 1, 0));
+    servoMachine.addMateOnAxis("turn", "continuous", "base", "face", "servo", "shaft", {axis: AssemblyVector(0, 1, 0)});
     servoMachine.addComponent("driver",
       MotorDriver("GENERIC-LV-SERVO-AMP", machinekit.power.PhaseRmsCurrent(40)));
     servoMachine.addComponent("supply",
@@ -332,7 +334,7 @@ class MachineAssemblyDriveTests {
     closed.addComponent("base", RobotFlange(50));
     closed.addComponent("motor", motor);
     closed.addComponent("encoder", machinekit.motion.ShaftEncoder(1024, false, false));
-    closed.addMateOnAxis("turn", "continuous", "base", "face", "motor", "shaftAxis", AssemblyVector(0, 1, 0));
+    closed.addMateOnAxis("turn", "continuous", "base", "face", "motor", "shaftAxis", {axis: AssemblyVector(0, 1, 0)});
     closed.addMate("encoder-mount", "fixed", "motor", "mountFace", "encoder", "mount");
     closed.addComponent("driver",
       MotorDriver("GENERIC-DM542",
@@ -367,7 +369,7 @@ class MachineAssemblyDriveTests {
     railed.addComponent("base", RobotFlange(50));
     railed.addComponent("slider", RobotFlange(50));
     railed.addComponent("scale", machinekit.motion.LinearScale(300, 200, true, false));
-    railed.addMateOnAxis("slide", "prismatic", "base", "face", "slider", "face", AssemblyVector(0, 1, 0));
+    railed.addMateOnAxis("slide", "prismatic", "base", "face", "slider", "face", {axis: AssemblyVector(0, 1, 0)});
     railed.addMate("scale-mount", "fixed", "base", "face", "scale", "mount");
     railed.addEncoder("scale-encoder", "slide", "scale");
     final scaleEncoders = definition(railed).encoders;
@@ -538,7 +540,8 @@ class MachineAssemblyDriveTests {
         assembly.addComponent(driver,
           MotorDriver("GENERIC-AC-SERVO-AMP", machinekit.power.PhaseRmsCurrent(10)));
         assembly.connectPorts('power$i', "supply", 'power${i + 1}', driver, "power");
-        assembly.addMateOnAxis('turn$i', "continuous", "base", "face", id, "shaftAxis", AssemblyVector(0, 1, 0));
+        assembly.addMateOnAxis('turn$i', "continuous", "base", "face", id, "shaftAxis",
+          {axis: AssemblyVector(0, 1, 0)});
         assembly.addMotor(id, 'turn$i', id, driver);
       }
       return assembly;

@@ -21,7 +21,7 @@ class MotionCncRig {
       zAxisId,
       rapidSpeed,
       toolpathkit.motion.ToolpathChannels(""),
-      positionTolerance);
+      {positionTolerance: positionTolerance});
     final initial = initialPosition ?? [0.0, 0.0, 0.0];
     start = Vec3(initial[0], initial[1], initial[2]);
   }

@@ -7,6 +7,14 @@ import toolpathkit.motion.MachineBinding;
 import toolpathkit.setup.TravelEnvelope;
 import toolpathkit.tool.ToolLibrary;
 
+typedef CncTestRigOptions = {
+  ?initialPosition:Array<Float>,
+  ?positionTolerance:Float,
+  ?orientationTolerance:Float,
+  ?dialect:CncDialect,
+  ?maxBlendTurnAngleRadians:Float
+}
+
 /** Test fixture that keeps controller settings separate from physical binding. */
 class CncTestRig {
   public final controller:CncController;
@@ -21,22 +29,23 @@ class CncTestRig {
       yAxisId:String,
       zAxisId:String,
       rapidSpeed:Float,
-      ?initialPosition:Array<Float>,
-      positionTolerance:Float = 0.0005,
-      orientationTolerance:Float = 0.02,
-      dialect:CncDialect = LinuxCnc,
-      maxBlendTurnAngleRadians:Float = Math.PI * 5.0 / 6.0) {
+      ?options:CncTestRigOptions) {
+    final dialect = options?.dialect ?? CncDialect.LinuxCnc;
+    final positionTolerance = options?.positionTolerance ?? 0.0005;
+    final orientationTolerance = options?.orientationTolerance ?? 0.02;
+    final maxBlendTurnAngleRadians = options?.maxBlendTurnAngleRadians ?? (Math.PI * 5.0 / 6.0);
     controller = CncController(dialect);
     binding = MachineBinding(frameId,
       xAxisId,
       yAxisId,
       zAxisId,
       rapidSpeed,
-      toolpathkit.motion.ToolpathChannels(""),
-      positionTolerance,
-      orientationTolerance,
-      maxBlendTurnAngleRadians);
-    final initial = initialPosition ?? [0.0, 0.0, 0.0];
+      toolpathkit.motion.ToolpathChannels(""), {
+        positionTolerance: positionTolerance,
+        orientationTolerance: orientationTolerance,
+        maxBlendTurnAngleRadians: maxBlendTurnAngleRadians
+      });
+    final initial = options?.initialPosition ?? [0.0, 0.0, 0.0];
     if (initial.length != 3) throw "CNC test start needs three coordinates";
     start = Vec3(initial[0], initial[1], initial[2]);
   }

@@ -267,11 +267,16 @@ class HumanWorkerKind implements ObjectKindProvider {
       scene:WorkerSceneSurface,
       id:String,
       prefix:String,
-      index:Int,
-      category:String,
-      field:String,
-      axis:Int):Void {
-    final options = settings(category);
+      spec:{
+        index:Int,
+        category:String,
+        field:String,
+        axis:Int
+      }):Void {
+    final index = spec.index;
+    final field = spec.field;
+    final axis = spec.axis;
+    final options = settings(spec.category);
     options.step = 0.1;
     options.unit = "m";
     result.push(PropertyDescriptor(prefix + 'worker-step-$index-$field-$axis',
@@ -618,14 +623,7 @@ class HumanWorkerKind implements ObjectKindProvider {
         }
       } else {
         for (axis in 0...(action == "press" ? 3 : 2)) {
-          pointProperty(result,
-            scene,
-            id,
-            prefix,
-            index,
-            category,
-            "target",
-            axis);
+          pointProperty(result, scene, id, prefix, {index: index, category: category, field: "target", axis: axis});
         }
       }
       if (action == "walkTo") {
@@ -663,14 +661,7 @@ class HumanWorkerKind implements ObjectKindProvider {
       handProperty(result, scene, id, prefix, index, category);
       if (action == "place") {
         for (axis in 0...2) {
-          pointProperty(result,
-            scene,
-            id,
-            prefix,
-            index,
-            category,
-            "offset",
-            axis);
+          pointProperty(result, scene, id, prefix, {index: index, category: category, field: "offset", axis: axis});
         }
       }
     }

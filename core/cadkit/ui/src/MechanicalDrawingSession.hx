@@ -316,12 +316,12 @@ class MechanicalDrawingSession implements Observable implements Disposable {
   }
 
   /** Place an ISO 1101 GD&T feature-control frame at `(x, y)` with leader to `(targetX, targetY)` in paper mm. */
-  public function addGdtFrame(x:Float, y:Float, targetX:Float, targetY:Float, ?symbol:String,
-      ?tolerance:String, ?datumA:String, ?datumB:String):String {
+  public function addGdtFrame(x:Float, y:Float, targetX:Float, targetY:Float,
+      ?options:{?symbol:String, ?tolerance:String, ?datumA:String, ?datumB:String}):String {
     pushUndo();
     final id = "gdt_" + (nextAnnotationId++);
-    gdtFrames.push(GdtSpec(id, symbol ?? gdtSymbol, tolerance ?? gdtTolerance, datumA ?? gdtDatumA,
-      datumB ?? gdtDatumB, x, y, targetX, targetY));
+    gdtFrames.push(GdtSpec(id, options?.symbol ?? gdtSymbol, options?.tolerance ?? gdtTolerance,
+      options?.datumA ?? gdtDatumA, options?.datumB ?? gdtDatumB, x, y, targetX, targetY));
     invalidateSheet();
     return id;
   }
@@ -401,8 +401,15 @@ class MechanicalDrawingSession implements Observable implements Disposable {
         final partSheetNum = sheetNumber + '-P$pageIndex';
         final extracted = CadExportHelpers.shapeToSceneArtifactPart(detail.componentId, detail.label, detail.shape);
         final partCircles = BlueprintAssemblyExport.extractAnalyticalCircles(detail.shape);
-        final specs = DrawingProjection.standardViewSpecs(extracted.boundsCenter, true, true, true, true, false, 1,
-          showHiddenLines);
+        final specs = DrawingProjection.standardViewSpecs(extracted.boundsCenter, {
+          includeFront: true,
+          includeTop: true,
+          includeRight: true,
+          includeIso: true,
+          includeSection: false,
+          sectionAxis: 1,
+          showHiddenLines: showHiddenLines
+        });
         final partViews:Array<ProjectedDrawingView> = [];
         for (spec in specs) {
           try {
@@ -945,8 +952,15 @@ class MechanicalDrawingSession implements Observable implements Disposable {
   }
 
   function buildViewSpecs(center:Array<Float>):Array<DrawingViewSpec> {
-    return DrawingProjection.standardViewSpecs(center, includeFront, includeTop, includeRight, includeIso,
-      includeSection, sectionAxis, showHiddenLines);
+    return DrawingProjection.standardViewSpecs(center, {
+      includeFront: includeFront,
+      includeTop: includeTop,
+      includeRight: includeRight,
+      includeIso: includeIso,
+      includeSection: includeSection,
+      sectionAxis: sectionAxis,
+      showHiddenLines: showHiddenLines
+    });
   }
 
   /** Cheaply inspect the active source identity key before tessellating anything. */

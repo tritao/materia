@@ -81,18 +81,16 @@ class ContactWorkTests {
         wireCutting: data.wireCutting
       };
 
-  static function withWork(w:SceneContactWork, ?frame:String, ?nominal:AssemblyFrame,
-      ?translation:Array<Float>, ?rotation:Array<Float>, ?measurementError:Float, ?calibratedError:Float,
-      ?contactOffset:Float, ?faces:Array<SceneContactFace>):SceneContactWork return {
-        frame: frame ?? w.frame,
-        nominal: nominal ?? w.nominal,
-        translation: translation ?? w.translation,
-        rotation: rotation ?? w.rotation,
-        measurementError: measurementError ?? w.measurementError,
-        calibratedError: calibratedError ?? w.calibratedError,
-        contactOffset: contactOffset ?? w.contactOffset,
-        faces: faces ?? w.faces
-      };
+  static function withWork(w:SceneContactWork, patch:ContactWorkPatch):SceneContactWork return {
+    frame: patch.frame ?? w.frame,
+    nominal: patch.nominal ?? w.nominal,
+    translation: patch.translation ?? w.translation,
+    rotation: patch.rotation ?? w.rotation,
+    measurementError: patch.measurementError ?? w.measurementError,
+    calibratedError: patch.calibratedError ?? w.calibratedError,
+    contactOffset: patch.contactOffset ?? w.contactOffset,
+    faces: patch.faces ?? w.faces
+  };
 
   static function withFace(f:SceneContactFace, ?member:String, ?face:String, ?target:Bool, ?normal:Array<Float>,
       ?chords:Array<Array<Array<Float>>>):SceneContactFace return {
@@ -130,40 +128,44 @@ class ContactWorkTests {
       rejects(() -> SceneArtifact.encode(badScene), message);
     }
     final base = job();
-    bad(withWork(base, "missing"), "Unknown registration frame is rejected");
-    bad(withWork(base, null, AssemblyFrame(base.nominal.x, base.nominal.y, base.nominal.z, base.nominal.qx,
-      base.nominal.qy, base.nominal.qz, 2)), "Non-unit nominal frame rotation is rejected");
-    bad(withWork(base, null, null, [-0.02, base.translation[1], base.translation[2]]),
+    bad(withWork(base, {frame: "missing"}), "Unknown registration frame is rejected");
+    bad(withWork(base, {
+      nominal: AssemblyFrame(base.nominal.x, base.nominal.y, base.nominal.z, base.nominal.qx,
+        base.nominal.qy, base.nominal.qz, 2)
+    }), "Non-unit nominal frame rotation is rejected");
+    bad(withWork(base, {translation: [-0.02, base.translation[1], base.translation[2]]}),
       "Negative parking uncertainty is rejected");
-    bad(withWork(base, null, null, null, [base.rotation[0], base.rotation[1], Math.PI / 2]),
+    bad(withWork(base, {rotation: [base.rotation[0], base.rotation[1], Math.PI / 2]}),
       "Unsupported angular intervals are rejected");
-    bad(withWork(base, null, null, null, null, 0), "Zero observation tolerance is rejected");
-    bad(withWork(base, null, null, null, null, null, base.measurementError),
+    bad(withWork(base, {measurementError: 0}), "Zero observation tolerance is rejected");
+    bad(withWork(base, {calibratedError: base.measurementError}),
       "Sensor threshold error cannot consume the entire observation budget");
-    bad(withWork(base, null, null, null, null, null, null, 0.003), "Unbounded contact calibration offset is rejected");
-    bad(withWork(base, null, null, null, null, null, null, null,
-      [withFace(base.faces[0], "missing"), base.faces[1], base.faces[2]]), "Unknown face occurrence is rejected");
-    bad(withWork(base, null, null, null, null, null, null, null,
-      [base.faces[0], withFace(base.faces[1], null, base.faces[0].face), base.faces[2]]),
+    bad(withWork(base, {contactOffset: 0.003}), "Unbounded contact calibration offset is rejected");
+    bad(withWork(base, {faces: [withFace(base.faces[0], "missing"), base.faces[1], base.faces[2]]}),
+      "Unknown face occurrence is rejected");
+    bad(withWork(base, {faces: [base.faces[0], withFace(base.faces[1], null, base.faces[0].face), base.faces[2]]}),
       "Repeated CAD face identity is rejected");
-    bad(withWork(base, null, null, null, null, null, null, null,
-      [
+    bad(withWork(base, {
+      faces: [
         withFace(base.faces[0], null, null, null, [2.0, base.faces[0].normal[1], base.faces[0].normal[2]]),
         base.faces[1],
         base.faces[2]
-      ]), "Non-unit CAD plane normal is rejected");
+      ]
+    }), "Non-unit CAD plane normal is rejected");
     final offChords = base.faces[0].chords.copy();
     offChords[0] = [[0.001, offChords[0][0][1], offChords[0][0][2]], offChords[0][1]];
-    bad(withWork(base, null, null, null, null, null, null, null,
-      [withFace(base.faces[0], null, null, null, null, offChords), base.faces[1], base.faces[2]]),
+    bad(withWork(base, {faces: [
+      withFace(base.faces[0], null, null, null, null, offChords),
+      base.faces[1],
+      base.faces[2]
+    ]}),
       "Boundary vertices off the CAD plane are rejected");
     final openChords = base.faces[0].chords.copy();
     openChords.pop();
-    bad(withWork(base, null, null, null, null, null, null, null,
-      [withFace(base.faces[0], null, null, null, null, openChords), base.faces[1], base.faces[2]]),
-      "Open CAD contour is rejected");
-    bad(withWork(base, null, null, null, null, null, null, null,
-      [withFace(base.faces[0], null, null, false), base.faces[1], base.faces[2]]),
+    bad(withWork(base, {
+      faces: [withFace(base.faces[0], null, null, null, null, openChords), base.faces[1], base.faces[2]]
+    }), "Open CAD contour is rejected");
+    bad(withWork(base, {faces: [withFace(base.faces[0], null, null, false), base.faces[1], base.faces[2]]}),
       "Unobservable target plane basis is rejected");
     final wrongAtScene = withData(data, [torch],
       [{steps: [{kind: "findWork", at: {occurrence: "plate", connector: "tcp"}, contactWork: job()}]}]);
@@ -182,4 +184,15 @@ class ContactWorkTests {
       "Numeric strings are rejected by the saved contact decoder");
     println('Contact work saved format: $checks assertions passed');
   }
+}
+
+private typedef ContactWorkPatch = {
+  ?frame:String,
+  ?nominal:AssemblyFrame,
+  ?translation:Array<Float>,
+  ?rotation:Array<Float>,
+  ?measurementError:Float,
+  ?calibratedError:Float,
+  ?contactOffset:Float,
+  ?faces:Array<SceneContactFace>
 }

@@ -115,10 +115,30 @@ class FoamComponentsTests {
     final rail = machinekit.motion.LinearRail.metric("MGN12C", 300);
     builder.attach("rail", rail, AxisBuilder.orient(0, 0, 10 + rail.spec.railHeight, [0.0, 0, 1], [1.0, 0, 0]), "base");
     builder.slideOn(axis, "rail", "block", machinekit.motion.LinearRailBlock.metric("MGN12C"), 80);
-    builder.addAxisSwitch("TEST", axis, AxisSwitchRole.HomeAndLimit, "X", "base", "block", [80.0, 20.0, 20.0],
-      [10.0, 10.0, 10.0], [1.0, 0, 0], -1, [0.0, 0, 1]);
-    builder.addAxisSwitch("TEST", axis, AxisSwitchRole.Limit, "X", "base", "block", [80.0, 20.0, 20.0],
-      [10.0, 10.0, 10.0], [1.0, 0, 0], 1, [0.0, 0, 1]);
+    builder.addAxisSwitch(AxisSwitchRole.HomeAndLimit, {
+      drawingNamespace: "TEST",
+      axis: axis,
+      suffix: "X",
+      fixed: "base",
+      moving: "block",
+      point: [80.0, 20.0, 20.0],
+      size: [10.0, 10.0, 10.0],
+      direction: [1.0, 0, 0],
+      side: -1,
+      transverse: [0.0, 0, 1]
+    });
+    builder.addAxisSwitch(AxisSwitchRole.Limit, {
+      drawingNamespace: "TEST",
+      axis: axis,
+      suffix: "X",
+      fixed: "base",
+      moving: "block",
+      point: [80.0, 20.0, 20.0],
+      size: [10.0, 10.0, 10.0],
+      direction: [1.0, 0, 0],
+      side: 1,
+      transverse: [0.0, 0, 1]
+    });
     final sw = builder.definition().switches;
     check(sw != null && sw.length == 2 && sw[0].limitOnceReferenced == true && sw[1].role == "limit",
       "addAxisSwitch registers shared-flag HomeAndLimit and far-end Limit switches");

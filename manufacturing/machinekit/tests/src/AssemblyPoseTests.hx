@@ -45,18 +45,12 @@ class AssemblyPoseTests {
     final time = Int64.parseString("9007199254740993");
     return {
       member: member,
-      frame: SensorFrame("camera-1",
-        "pose_estimate",
-        "camera",
-        sequence,
-        time,
-        [],
-        time,
-        "",
-        null,
-        null,
-        "scene",
-        "scene"),
+      frame: SensorFrame("camera-1", "pose_estimate", "camera", sequence, time, [], {
+        receivedTimestampNs: time,
+        linkId: "",
+        sourceClockId: "scene",
+        receivedClockId: "scene"
+      }),
       frameTmember: Transform3.from(Vec3(0.1, 0.2, 0.7), Quat.fromRollPitchYaw(0.1, 0.2, 0.3)),
       confidence: 0.95,
       positionErrorM: 0.000003,
@@ -106,18 +100,13 @@ class AssemblyPoseTests {
       final baseBad = observation();
       final bad:AssemblyPoseObservation = {
         member: baseBad.member,
-        frame: SensorFrame(fault == "source" ? "other" : f.sensorId,
-          fault == "kind" ? "lidar" : f.kind,
-          fault == "frame" ? "other" : f.frameId,
-          seq,
-          sourceTime,
-          [],
-          received,
-          "",
-          null,
-          null,
-          fault == "clock" ? "other" : f.sourceClockId,
-          fault == "receipt-clock" ? "other" : f.receivedClockId),
+        frame: SensorFrame(fault == "source" ? "other" : f.sensorId, fault == "kind" ? "lidar" : f.kind,
+          fault == "frame" ? "other" : f.frameId, seq, sourceTime, [], {
+            receivedTimestampNs: received,
+            linkId: "",
+            sourceClockId: fault == "clock" ? "other" : f.sourceClockId,
+            receivedClockId: fault == "receipt-clock" ? "other" : f.receivedClockId
+          }),
         frameTmember: baseBad.frameTmember,
         confidence: fault == "confidence" ? 0.1 : baseBad.confidence,
         positionErrorM: if (fault == "position") 0.001 else if (fault == "nan") Math.NaN else baseBad.positionErrorM,
@@ -178,18 +167,13 @@ class AssemblyPoseTests {
     final baseLater = observation();
     final later:AssemblyPoseObservation = {
       member: baseLater.member,
-      frame: SensorFrame("camera-1",
-        "pose_estimate",
-        "camera",
-        raw.frame.sequence + Int64.ofInt(1),
-        now - Int64.ofInt(1),
-        [],
-        now,
-        "",
-        null,
-        null,
-        "scene",
-        "scene"),
+      frame: SensorFrame("camera-1", "pose_estimate", "camera", raw.frame.sequence + Int64.ofInt(1),
+        now - Int64.ofInt(1), [], {
+          receivedTimestampNs: now,
+          linkId: "",
+          sourceClockId: "scene",
+          receivedClockId: "scene"
+        }),
       frameTmember: baseLater.frameTmember,
       confidence: baseLater.confidence,
       positionErrorM: baseLater.positionErrorM,

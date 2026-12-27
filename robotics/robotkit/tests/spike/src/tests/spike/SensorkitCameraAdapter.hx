@@ -44,19 +44,15 @@ class SensorkitCameraAdapter {
     }
     final frameId = sensor.frame == null ? "" : sensor.frame.id;
     final linkId = sensor.frame == null ? "" : sensor.frame.link.id;
-    return SensorFrame(sensorId,
-      "camera",
-      frameId,
-      packed.sequence,
-      timestampNs(packed.captureTime),
-      [],
-      timestampNs(packed.deliveryTime),
-      linkId,
-      sensor.frame?.position,
-      sensor.frame?.rotation,
-      "sensorkit.sim",
-      "sensorkit.sim",
-      CameraImage(width, height, "rgb8", rgb));
+    return SensorFrame(sensorId, "camera", frameId, packed.sequence, timestampNs(packed.captureTime), [], {
+      receivedTimestampNs: timestampNs(packed.deliveryTime),
+      linkId: linkId,
+      mountPosition: sensor.frame?.position,
+      mountRotation: sensor.frame?.rotation,
+      sourceClockId: "sensorkit.sim",
+      receivedClockId: "sensorkit.sim",
+      image: CameraImage(width, height, "rgb8", rgb)
+    });
   }
 
   static function checkedDimension(value:Int64):Int {

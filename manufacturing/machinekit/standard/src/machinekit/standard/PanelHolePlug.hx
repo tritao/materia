@@ -25,7 +25,7 @@ class PanelHolePlug extends MachineComponent {
   public static function parameters():Array<ComponentParameter> return EngineeringMetadata.parameters();
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.standard.panel-hole-plug", parameters(),
-      v -> PanelHolePlug(v), false, false, null, false)
+      v -> PanelHolePlug(v), false, {materialEditable: false})
       .numbered(_ -> "HOLE-PLUG-ASSUMED-D10-P2-NBR").procured(_ -> Buy(null, null, null)).requiring(_ -> {
         final out = [for (p in [
           {name: "holeDiameter", value: HOLE},

@@ -81,7 +81,19 @@ class ModifiedInvoluteStudy {
 
   static function flexInput(spec:String, kappa:Float):StrainWaveInput {
     final v = parse(spec);
-    return StrainWaveInput("D1mod", "involute", M, 200, 202, kappa, "cosine", 20 * DEG, v.ha, v.x, v.relief);
+    return StrainWaveInput({
+      name: "D1mod",
+      form: "involute",
+      module: M,
+      flexTeeth: 200,
+      circularTeeth: 202,
+      kappa: kappa,
+      cam: "cosine",
+      pressureAngle: 20 * DEG,
+      addendumFactor: v.ha,
+      profileShift: v.x,
+      tipRelief: v.relief
+    });
   }
 
   static function flexPair(spec:String, kappa:Float):StrainWavePair return StrainWavePair(flexInput(spec, kappa),
@@ -93,7 +105,11 @@ class ModifiedInvoluteStudy {
     final v = parse(spec);
     final t = parseTip(v.ctip);
     return CircularSpline.involute('nominal ha ${v.cha} x ${f(v.x + delta, 3)} ${v.ctip}', M, 202, 20 * DEG,
-      v.x + delta, null, t.rounding, v.cha, t.relief);
+      v.x + delta, {
+        tipFilletRadius: t.rounding,
+        addendumFactor: v.cha,
+        tipRelief: t.relief
+      });
   }
 
   static function row(tag:String, spec:String, spline:CircularSpline, flexK:Float, amp:Float):Void {
@@ -156,8 +172,10 @@ class ModifiedInvoluteStudy {
       final rootEnd = p.rootFillet(1);
       final rootThick = 2 * g.rootRadius() * Math.atan2(rootEnd.x, rootEnd.y);
       final space = 2 * Math.PI * g.rootRadius() / g.teeth - rootThick;
-      final maxCorner = maxCutterTipRadius(r -> GearSpec(M, 200, 8, g.form, false, g.profileShift, r,
-        g.tipFilletRadius).profile());
+      final maxCorner = maxCutterTipRadius(r -> GearSpec(M, 200, 8, g.form, false, g.profileShift, {
+        cutterTipRadius: r,
+        tipFilletRadius: g.tipFilletRadius
+      }).profile());
       final rack = ConjugateRack.of(p, 256);
       final fl = rack.flankSamples();
       final slope = -Math.tan(20 * DEG);

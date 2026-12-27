@@ -54,6 +54,20 @@ private class TrackingFeedback implements WelderFeedback {
   public function reading():WeldReading return value;
 }
 
+/** Sensor, channel, planning, and clearance configuration for `TrackedWeldingRunner`. */
+typedef TrackedWeldingConfig = {
+  sensorFrame:String,
+  capture:() -> Null<LaserProfileCapture>,
+  eventSource:() -> {events:Array<FiredProcessEvent>, overflow:Bool},
+  channels:WelderChannels,
+  limits:PlanningLimits,
+  wireDiameterMeters:Float,
+  ?clearance:ClearanceWorld,
+  ?maxRestarts:Int,
+  ?viewRolls:Array<Float>,
+  ?seamLimits:processkit.perception.LaserSeamEstimator.LaserSeamLimits
+}
+
 /** Checked air motion and measured welding share one exclusive arm owner.
  * The process lifecycle is ProcessRun's; laser failures fail safely, while arc
  * interruptions use its ordinary stopped-state backoff and re-engagement. */
@@ -89,16 +103,31 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
   /** The mounted profiler must retain its authored transverse sheet orientation. */
   public static final ORIENTATION_POLICY:OrientationPolicy = OrientationPolicy.Interpolated;
 
-  public function new(robot:Robot, final group:Manipulator, sensorFrame:String,
-      capture:() -> Null<LaserProfileCapture>,
-      final eventSource:() -> {events:Array<FiredProcessEvent>, overflow:Bool}, final channels:WelderChannels,
-      limits:PlanningLimits, final wireDiameterMeters:Float, ?clearance:ClearanceWorld, final maxRestarts:Int = 3,
-      ?viewRolls:Array<Float>, ?seamLimits:processkit.perception.LaserSeamEstimator.LaserSeamLimits) {
+  final eventSource:() -> {events:Array<FiredProcessEvent>, overflow:Bool};
+  final channels:WelderChannels;
+  final wireDiameterMeters:Float;
+  final maxRestarts:Int;
+
+  public function new(robot:Robot, final group:Manipulator, config:TrackedWeldingConfig) {
+    final sensorFrame = config.sensorFrame;
+    final capture = config.capture;
+    final eventSource = config.eventSource;
+    final channels = config.channels;
+    final limits = config.limits;
+    final wireDiameterMeters = config.wireDiameterMeters;
+    final clearance = config.clearance;
+    final maxRestarts = config.maxRestarts ?? 3;
+    final viewRolls = config.viewRolls;
+    final seamLimits = config.seamLimits;
     if (robot == null || group == null || eventSource == null || channels == null || limits == null || maxRestarts < 0)
       throw "Tracked welding needs its robot, arm, observation, events, channels and planning limits";
     if (!Math.isFinite(wireDiameterMeters) || wireDiameterMeters <= 0)
       throw "Tracked welding needs its CAD wire diameter";
     limits.requireGroup(group);
+    this.eventSource = eventSource;
+    this.channels = channels;
+    this.wireDiameterMeters = wireDiameterMeters;
+    this.maxRestarts = maxRestarts;
     this.clearance = clearance;
     this.viewRolls = viewRolls?.copy() ?? [0.0];
     checked = WeldingPlanRunner.planningWithLimits(group, limits, clearance);
@@ -175,11 +204,22 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
     final travel = parameters.travelSpeed;
     final exit = WeldEngagementPolicy.crater(parameters, channels);
     exit.push(MotionOp.SetOutput(channels.arc, EventValue.Digital(false)));
-    final recipe = ProcessRecipe(travel * 0.5, travel * 2, travel, 0.0, OrientationPolicy.Interpolated, 0.001,
-      parameters.wireSpeed / travel, 0.0, WeldingPlanRunner.BACKOFF, FeedChangePolicy.Reject,
-      ProcessEngagement(WeldEngagementPolicy.ignition(parameters, channels), exit,
-      WeldEngagementPolicy.ignition(parameters, channels, true)), WeldingPlanRunner.APPROACH_SPEED,
-      WeldingPlanRunner.PREPARE_TIMEOUT);
+    final recipe = ProcessRecipe({
+      minSpeed: travel * 0.5,
+      maxSpeed: travel * 2,
+      nominalSpeed: travel,
+      standoff: 0.0,
+      orientationPolicy: OrientationPolicy.Interpolated,
+      passSpacing: 0.001,
+      quantityPerDistance: parameters.wireSpeed / travel,
+      triggerLeadSeconds: 0.0,
+      recoveryBackoff: WeldingPlanRunner.BACKOFF,
+      feedChangePolicy: FeedChangePolicy.Reject,
+      engagement: ProcessEngagement(WeldEngagementPolicy.ignition(parameters, channels), exit,
+        WeldEngagementPolicy.ignition(parameters, channels, true)),
+      approachSpeed: WeldingPlanRunner.APPROACH_SPEED,
+      prepareTimeout: WeldingPlanRunner.PREPARE_TIMEOUT
+    });
     final trackedState = tracking.processMotionState();
     final run = ProcessRun(recipe, selection.problem.seam,
       WelderProcessDevice(outputs, feedback, channels, {voltage: parameters.voltage}), channels.wireSpeed,
@@ -405,7 +445,11 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
       future = advance -> (WeldTrackingReference(pose: reference, linear:, angular:));
       events = null;
     }
-    final result = tracking.update(reference, tangent, joint.faceA, joint.faceB, linear, angular, root, future, events);
+    final result = tracking.update(reference, tangent, joint.faceA, joint.faceB, linear, angular, {
+      jointReference: root,
+      plannedReference: future,
+      queuedEvents: events
+    });
     if (tracking.failure != null) throw tracking.failure;
     if (result != null) lastCorrection = result.correction;
     return result;
@@ -431,8 +475,8 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
         [line(lift, target, WeldingPlanRunner.APPROACH_SPEED)]), WeldingPlanRunner.FRAME,
         WeldingPlanRunner.APPROACH_SPEED, []));
     }
-    final planner = StructuredJointPathPlanner(group, null, null, clearance, 8, false, null, null, null, 0, null,
-      selected.contact, selected.contactNeighborhood);
+    final planner = StructuredJointPathPlanner(group, null, null, clearance,
+      {contactPose: selected.contact, contactGuard: selected.contactNeighborhood});
     final compiler = checked.compiler.withJointPathPlanner(planner);
     final program = MotionProgram(ops, configuration);
     final compiled = compiler.compile(program, positions(), motion.compilationPlanId());

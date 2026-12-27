@@ -123,15 +123,10 @@ class PublishedPathRestart {
       }
       joined = Trajectory.concatenate(geometry);
       map = Trajectory.concatenate(distances);
-      clockMotion = Trajectory.generateStateToState([0.0],
-        [0.0],
-        [0.0],
+      clockMotion = Trajectory.generateStateToState({position: [0.0], velocity: [0.0], acceleration: [0.0]},
         [sourceSeconds],
-        [1.0],
-        [acceleration],
-        [jerk],
-        false,
-        [endsAtRest ? 0.0 : 1.0]);
+        {velocity: [1.0], acceleration: [acceleration], jerk: [jerk]},
+        {phase: false, targetVelocity: [endsAtRest ? 0.0 : 1.0]});
       final scalarLimits = motionkit.trajectory.ValidationLimits(1, source.modelRevision, source.calibrationRevision);
       scalarLimits.position(0, 0, sourceSeconds);
       scalarLimits.velocity(0, 1);
@@ -200,13 +195,15 @@ class PublishedPathRestart {
         motion,
         events,
         first.path,
-        positions,
-        times,
-        first.referencePolyline(),
-        first.blendTolerance,
-        [positions[0], positions[positions.length - 1]],
-        positions,
-        times) {
+        {
+          distances: positions,
+          times: times,
+          authoredPolyline: first.referencePolyline(),
+          blendTolerance: first.blendTolerance,
+          taskSampleDistances: [positions[0], positions[positions.length - 1]],
+          checkDistances: positions,
+          checkTimes: times
+        }) {
           startVelocity = start.velocities,
           startAcceleration = start.accelerations,
           continues = !endsAtRest,
@@ -219,15 +216,19 @@ class PublishedPathRestart {
       // clearance certificate or the history of an unexecuted nominal clock.
       pending.geometryCurve = first.curve;
       resultContext = PathExecutionContext(progress,
-        first.path,
-        first.curve,
-        first.distanceOffset,
-        first.feed,
-        first.opIndex,
-        first.shaped,
-        first.referencePolyline(),
-        first.blendTolerance,
-        spent);
+        {
+          path: first.path,
+          curve: first.curve,
+          distanceOffset: first.distanceOffset,
+          feed: first.feed,
+          authoredPolyline: first.referencePolyline(),
+          blendTolerance: first.blendTolerance
+        },
+        {
+          opIndex: first.opIndex,
+          shaped: first.shaped,
+          retimingBudget: spent
+        });
       progress = null;
       final retained = resultContext;
       pending.retainContext = executed -> retained.retain();

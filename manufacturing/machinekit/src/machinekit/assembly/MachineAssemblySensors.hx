@@ -3,6 +3,7 @@ package machinekit.assembly;
 import cadkit.modeling.AssemblyState;
 import machinekit.assembly.MachineAssembly.MachineAssemblyConnector;
 import machinekit.assembly.MachineAssembly.RobotZoneBox;
+import machinekit.assembly.MachineAssembly.TripSwitchOptions;
 import machinekit.assembly.MachineAssemblySnapshot.same;
 import materia.assembly.AssemblyDefinition.AssemblyJointLimits;
 
@@ -15,11 +16,12 @@ class MachineAssemblySensors {
       part:String,
       trigger:{instanceId:String, connectorName:String},
       side:Int,
-      role:String = "home",
-      seed:Int = 1,
-      ?driveJoint:String,
-      limitOnceReferenced:Bool = false):Void {
+      ?options:TripSwitchOptions):Void {
     if (trigger == null) throw "Switch registration requires a trigger connector";
+    final role = options?.role ?? "home";
+    final seed = options?.seed ?? 1;
+    final driveJoint = options?.driveJoint;
+    final limitOnceReferenced = options?.limitOnceReferenced ?? false;
     final member = assembly.requireMember(part);
     final source = member as? machinekit.motion.SwitchPart ?? throw 'Part "$part" is not a switch';
     assembly.requireConnector(trigger.instanceId, trigger.connectorName);

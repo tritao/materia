@@ -72,9 +72,7 @@ class CncProgramCompilerSupport {
         upper * metresPerUnit,
         coupled.velocity,
         coupled.maxAcceleration,
-        initial,
-        [1.0],
-        [-initial]));
+        {homePosition: initial, jointScales: [1.0], jointOffsets: [-initial]}));
     }
     return {axes: axes, start: start, rapid: rapid};
   }

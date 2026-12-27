@@ -69,10 +69,7 @@ class OffsetGripperFinger extends MachineComponent {
           ComponentRecipeSupport.choice("variant", ["cnc-aluminium", "sls-pa12"], "cnc-aluminium")
         ],
         v -> OffsetGripperFinger(v.token("side") == "left", v.token("variant")),
-        true,
-        false,
-        null,
-        false)
+        true, {materialEditable: false})
         .numbered(v -> 'OFFSET-FINGER-${v.token("side") == "left" ? "L" : "R"}-${v.token("variant").toUpperCase()}')
         .procured(v -> Make(lookup(v.token("variant")).process));
       return ComponentFamily(recipe.id, OffsetFingerSpec.INTERFACE_ID, recipe, variants());

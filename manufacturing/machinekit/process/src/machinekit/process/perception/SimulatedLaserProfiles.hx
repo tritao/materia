@@ -116,10 +116,12 @@ class SimulatedLaserProfiles implements SessionMember implements SessionOwnerThr
         c.fovY,
         c.nearMeters,
         c.farMeters,
-        point(c.sheetNormal),
-        c.sheetOffsetMeters,
-        point(c.transverseAxis),
-        c.maxSurfaceStepMeters);
+        {
+          normal: point(c.sheetNormal),
+          offsetMeters: c.sheetOffsetMeters,
+          axis: point(c.transverseAxis),
+          maxSurfaceStepMeters: c.maxSurfaceStepMeters
+        });
       sources.set(configuration.id,
         SceneLaserSource(SceneLaserProfiler(calibration, 1),
         configuration.id,

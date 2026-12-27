@@ -147,8 +147,10 @@ class PlannerTests extends MotionKitTestSupport {
       [[2.0], [2.0], [2.0]]);
     final path = NativeJointPath(samples);
     final law = PathTimeLaw([
-      PathTimeStage(Trajectory.nanoseconds(0.0), Trajectory.nanoseconds(1.0), 0.0, 1.0, 0.0, 0.0, 0.0, 0.0),
-      PathTimeStage(Trajectory.nanoseconds(1.0), Trajectory.nanoseconds(1.0), 1.0, 1.0, 0.0, 0.0, 0.0, 0.0)
+      PathTimeStage(Trajectory.nanoseconds(0.0), Trajectory.nanoseconds(1.0), 0.0,
+        {speed: 1.0, acceleration: 0.0, jerk: 0.0}),
+      PathTimeStage(Trajectory.nanoseconds(1.0), Trajectory.nanoseconds(1.0), 1.0,
+        {speed: 1.0, acceleration: 0.0, jerk: 0.0})
     ]);
     near(law.distanceToTime(1.0), 1.0, "native path time law preserves knots");
     // Unit speed over two one-second stages, so distance equals time; times outside the law clamp to its ends.
@@ -170,11 +172,13 @@ class PlannerTests extends MotionKitTestSupport {
     final quartic = PathTimeLaw([PathTimeStage(Trajectory.nanoseconds(0.0),
       Trajectory.nanoseconds(1.0),
       0.0,
-      0.0,
-      0.0,
-      0.0,
-      48.0,
-      0.0)]);
+      {
+        speed: 0.0,
+        acceleration: 0.0,
+        jerk: 0.0,
+        snap: 48.0,
+        crackle: 0.0
+      })]);
     near(quartic.distanceToTime(0.125), 0.5, "quartic time law inverts its actual polynomial", 1e-12);
     near(quartic.timesToDistances([0.5])[0], 0.125, "quartic time law crosses the native binding intact", 1e-12);
     final curved = path.lower(quartic, 1e-7);
@@ -198,11 +202,13 @@ class PlannerTests extends MotionKitTestSupport {
       [0.0],
       [0.0]
     ]),
-      PathTimingLimits([1.0], [2.0], [], 0, 0, false, [10.0], ["Retained source fixture explicit jerk"]),
+      PathTimingLimits([1.0], [2.0], [],
+      {maxJerk: [10.0], jerkProvenance: ["Retained source fixture explicit jerk"]}),
       2);
     final geometry = stream.retainGeometry();
     stream.dispose();
-    final source = PathTimeLaw([PathTimeStage(Int64.ofInt(0), Trajectory.nanoseconds(1), 0, 1, 0, 0, 0, 0)]);
+    final source = PathTimeLaw([PathTimeStage(Int64.ofInt(0), Trajectory.nanoseconds(1), 0,
+      {speed: 1, acceleration: 0, jerk: 0})]);
     final lowered = geometry.lower(source, 1e-10);
     near(lowered.evaluate(0.5).positions[0],
       0.5,
@@ -213,7 +219,8 @@ class PlannerTests extends MotionKitTestSupport {
     geometry.dispose();
     final series = motionkit.planner.TimedPathSeries();
     for (i in 0...2) {
-      final law = PathTimeLaw([PathTimeStage(Int64.ofInt(0), Trajectory.nanoseconds(1), i, 1, 0, 0, 0, 0)]);
+      final law = PathTimeLaw([PathTimeStage(Int64.ofInt(0), Trajectory.nanoseconds(1), i,
+        {speed: 1, acceleration: 0, jerk: 0})]);
       final trajectory = Trajectory.fromSegments([{
         timeFromStartNs: Int64.ofInt(0),
         durationNs: Trajectory.nanoseconds(1),
@@ -248,7 +255,7 @@ class PlannerTests extends MotionKitTestSupport {
     throws(() -> copy.retainAt(Int64.ofInt(-1)), "snapshot refuses times before retained context");
     throws(() -> copy.retainAt(Trajectory.nanoseconds(2.1)), "snapshot refuses times beyond retained context");
     final changed = PathTimeLaw([PathTimeStage(Int64.ofInt(0),
-      Trajectory.nanoseconds(1), 1.25, 0.5, 0, 0, 0, 0)]);
+      Trajectory.nanoseconds(1), 1.25, {speed: 0.5, acceleration: 0, jerk: 0})]);
     throws(() -> copy.replaceTail(Trajectory.nanoseconds(1.25), changed, Trajectory.nanoseconds(1), 2),
       "timing replacement reserves a bounded window for the new law before retaining owners");
     throws(() -> copy.replaceTail(Int64.ofInt(-1), changed, Trajectory.nanoseconds(1), 3),
@@ -261,7 +268,7 @@ class PlannerTests extends MotionKitTestSupport {
     for (i in 0...2) {
       final distance = 1.25 + i * 0.5;
       final law = PathTimeLaw([PathTimeStage(Int64.ofInt(0),
-        Trajectory.nanoseconds(1), distance, 0.5, 0, 0, 0, 0)]);
+        Trajectory.nanoseconds(1), distance, {speed: 0.5, acceleration: 0, jerk: 0})]);
       final trajectory = Trajectory.fromSegments([{
         timeFromStartNs: Int64.ofInt(0),
         durationNs: Trajectory.nanoseconds(1),
@@ -341,7 +348,8 @@ class PlannerTests extends MotionKitTestSupport {
       [0.0],
       [0.0]
     ]),
-      PathTimingLimits([1.0], [2.0], [], 0, 0, false, [10.0], ["Retained affine preparation fixture"]),
+      PathTimingLimits([1.0], [2.0], [],
+      {maxJerk: [10.0], jerkProvenance: ["Retained affine preparation fixture"]}),
       2);
     stream.shapeDistance(motionkit.trajectory.ShaperImpulses([0.0, 0.02, 0.04], [1.0, 2.0, 1.0]), 8192);
     final captured:Array<motionkit.planner.PathTimingSource> = [];
@@ -396,7 +404,8 @@ class PlannerTests extends MotionKitTestSupport {
       source.dispose();
       throws(() -> source.block(0), "disposed source owners cannot expose preparation");
     }
-    final manual = PathTimeLaw([PathTimeStage(Int64.ofInt(0), Trajectory.nanoseconds(1), 0, 1, 0, 0, 0, 0)]);
+    final manual = PathTimeLaw([PathTimeStage(Int64.ofInt(0), Trajectory.nanoseconds(1), 0,
+      {speed: 1, acceleration: 0, jerk: 0})]);
     check(manual.retainSource() == null, "manual laws do not invent affine control provenance");
     manual.dispose();
   }
@@ -406,7 +415,8 @@ class PlannerTests extends MotionKitTestSupport {
       [[0.2, 0.002], [0.5, 0.0125], [0.9, 0.0405]],
       [[1.0, 0.02], [1.0, 0.05], [1.0, 0.09]],
       [[0.0, 0.1], [0.0, 0.1], [0.0, 0.1]]));
-    var law = PathTimeLaw([PathTimeStage(Int64.ofInt(0), Trajectory.nanoseconds(1), 0.2, 0.6, 0.2, 0, 0, 0)]);
+    var law = PathTimeLaw([PathTimeStage(Int64.ofInt(0), Trajectory.nanoseconds(1), 0.2,
+      {speed: 0.6, acceleration: 0.2, jerk: 0})]);
     final sourcePath = path;
     path = sourcePath.retain();
     sourcePath.dispose();
@@ -466,7 +476,7 @@ class PlannerTests extends MotionKitTestSupport {
       [[0.0], [0.4], [1.0]],
       [[1.0], [1.0], [1.0]],
       [[0.0], [0.0], [0.0]]);
-    final limits = PathTimingLimits([0.4], [0.8], [0.3, 0.25], 0.0, 0.0);
+    final limits = PathTimingLimits([0.4], [0.8], [0.3, 0.25]);
     final backend:PathTimingBackend = SimplePathTiming(0.01);
     final timed = backend.time(path, limits);
     near(timed.trajectory.evaluate(0.0).positions[0],
@@ -738,12 +748,8 @@ class PlannerTests extends MotionKitTestSupport {
     final longPlan = ExecutionPlan.create(longTrajectory,
       longLimits,
       Int64.ofInt(45),
-      [0.0],
-      [0.0],
-      [0.0],
-      [0.01],
-      [0.01],
-      [0.01]);
+      {positions: [0.0], velocities: [0.0], accelerations: [0.0]},
+      {position: [0.01], velocity: [0.01], acceleration: [0.01]});
     near(longPlan.evaluate(2.5).positions[0], 2.5, "long execution plan evaluates beyond 2.147 seconds");
     longPlan.dispose();
     longTrajectory.dispose();
@@ -798,13 +804,11 @@ class PlannerTests extends MotionKitTestSupport {
     PathTimingLimits([1, 1, 1],
       [3, 3, 3],
       null,
-      0,
-      0,
-      false,
-      [79, 79, 79],
-      ["test", "test", "test"],
-      null,
-      policy);
+      {
+        maxJerk: [79, 79, 79],
+        jerkProvenance: ["test", "test", "test"],
+        clockAdmission: policy
+      });
     function refuses(action:() -> Void, label:String):Void {
       var rejected = false;
       try action() catch (_:Exception) rejected = true;
@@ -829,7 +833,7 @@ class PlannerTests extends MotionKitTestSupport {
       trajectorykit.validation.ClockStepAdmission(Int64.ofInt(5), Int64.ofInt(1), [x]);
     }, "short clock groups still fit at most four executor ticks");
     refuses(() -> {
-      PathTimingLimits([1], [3], null, 0, 0, false, null, null, null, policy);
+      PathTimingLimits([1], [3], null, {clockAdmission: policy});
     }, "path timing cannot borrow a differently indexed clock allocation");
     refuses(() -> {
       ValidationLimits(1, Int64.ofInt(1), Int64.ofInt(1)).admitClockSteps(policy);
@@ -916,7 +920,11 @@ class PlannerTests extends MotionKitTestSupport {
     check(report.unresolvedAssumptions.length > 0 && report.unresolvedAssumptions[0] != "",
       "unresolved assumptions are available to Haxe callers");
     try {
-      ExecutionPlan.create(trajectory, limits, Int64.ofInt(44), [0.0], [0.0], [0.0], [0.01], [0.01], [0.01]);
+      ExecutionPlan.create(trajectory,
+        limits,
+        Int64.ofInt(44),
+        {positions: [0.0], velocities: [0.0], accelerations: [0.0]},
+        {position: [0.01], velocity: [0.01], acceleration: [0.01]});
       throw "expected plan limit rejection";
     } catch (error:PlanLimitError) {
       check(error.report.hasFailure(), "plan rejection carries validation report");
@@ -929,12 +937,8 @@ class PlannerTests extends MotionKitTestSupport {
     final plan = ExecutionPlan.create(trajectory,
       limits,
       Int64.ofInt(44),
-      [0.0],
-      [0.0],
-      [0.0],
-      [0.01],
-      [0.01],
-      [0.01],
+      {positions: [0.0], velocities: [0.0], accelerations: [0.0]},
+      {position: [0.01], velocity: [0.01], acceleration: [0.01]},
       [timed]);
     check(!plan.report.hasFailure(), "valid plan has no failed check");
     check(plan.events.length == 1 && plan.events[0].channel == "sprayer.flow",
@@ -968,13 +972,17 @@ class PlannerTests extends MotionKitTestSupport {
 
   public function testPlannerIsDeterministicAndBounded():Void {
     final limits = MotionLimits(1.0, 2.0, 10.0);
-    function generate():Trajectory return Trajectory.generateStateToState([0.0, 0.0],
-      [0.0, 0.0],
-      [0.0, 0.0],
+    function generate():Trajectory return Trajectory.generateStateToState({
+      position: [0.0, 0.0],
+      velocity: [0.0, 0.0],
+      acceleration: [0.0, 0.0]
+    },
       [1.0, -0.25],
-      [limits.maxVelocity, limits.maxVelocity],
-      [limits.maxAcceleration, limits.maxAcceleration],
-      [limits.maxJerk, limits.maxJerk]);
+      {
+        velocity: [limits.maxVelocity, limits.maxVelocity],
+        acceleration: [limits.maxAcceleration, limits.maxAcceleration],
+        jerk: [limits.maxJerk, limits.maxJerk]
+      });
     final first = generate();
     final second = generate();
     check(first.durationSeconds() > 0.0, "planner produces a timed trajectory");
@@ -1017,13 +1025,9 @@ class PlannerTests extends MotionKitTestSupport {
       speed += acceleration * dt;
     }
     final ramp = Trajectory.fromSegments(segments);
-    final merged = ramp.mergeSegments([1e-6, 2e-6],
-      [0.01, 0.02],
-      [1.0, 2.0],
-      [100.0, 200.0],
-      [1000.0, 2000.0],
-      [-1e9, -1e9],
-      [1e9, 1e9],
+    final merged = ramp.mergeSegments({position: [1e-6, 2e-6], velocity: [0.01, 0.02], acceleration: [1.0, 2.0]},
+      {velocity: [100.0, 200.0], acceleration: [1000.0, 2000.0], positionLower: [-1e9, -1e9],
+      positionUpper: [1e9, 1e9]},
       0.01);
     check(merged.segments().length <= 8,
       'the ramp merges to a few segments, got ${merged.segments().length} of $pieces');
@@ -1045,13 +1049,8 @@ class PlannerTests extends MotionKitTestSupport {
       'the merged ramp follows the original: $worst m, $worstSpeed m/s, $worstAcceleration m/s^2');
     // A limit the original keeps to is kept: the ramp accelerates at exactly its acceleration limits (10 and 20), and no
     // merged quintic may overshoot them where it turns from speeding up to slowing down.
-    final limited = ramp.mergeSegments([1e-6, 2e-6],
-      [0.01, 0.02],
-      [1.0, 2.0],
-      [100.0, 200.0],
-      [10.0, 20.0],
-      [-1e9, -1e9],
-      [1e9, 1e9],
+    final limited = ramp.mergeSegments({position: [1e-6, 2e-6], velocity: [0.01, 0.02], acceleration: [1.0, 2.0]},
+      {velocity: [100.0, 200.0], acceleration: [10.0, 20.0], positionLower: [-1e9, -1e9], positionUpper: [1e9, 1e9]},
       0.01);
     final peak = [0.0, 0.0];
     for (step in 0...4000) {
@@ -1068,13 +1067,9 @@ class PlannerTests extends MotionKitTestSupport {
       ]
     }];
     final saw = Trajectory.fromSegments(zigzag);
-    final kept = saw.mergeSegments([1e-6, 1e-6],
-      [0.01, 0.01],
-      [1.0, 1.0],
-      [100.0, 100.0],
-      [1000.0, 1000.0],
-      [-1e9, -1e9],
-      [1e9, 1e9],
+    final kept = saw.mergeSegments({position: [1e-6, 1e-6], velocity: [0.01, 0.01], acceleration: [1.0, 1.0]},
+      {velocity: [100.0, 100.0], acceleration: [1000.0, 1000.0], positionLower: [-1e9, -1e9],
+      positionUpper: [1e9, 1e9]},
       0.01);
     check(kept.segments().length > 40, 'a zigzag stays mostly as it was, ${kept.segments().length} of 100 segments');
     ramp.dispose();
@@ -1713,25 +1708,23 @@ class PlannerTests extends MotionKitTestSupport {
       final quantized = [for (_ in measured) 1e-5];
       for (first in 0...2) {
         final plain = stream.motionSubmission(timed,
-          first,
-          first + 1,
-          Int64.ofInt(1),
-          pieces[first].timeFromStartNs,
-          Int64.ofInt(1),
-          Int64.ofInt(0),
-          true,
-          ordinary);
+          {first: first, last: first + 1, tag: Int64.ofInt(1), startNs: pieces[first].timeFromStartNs},
+          {
+            modelRevision: Int64.ofInt(1),
+            calibrationRevision: Int64.ofInt(0),
+            jerkUnchecked: true,
+            jointTolerances: ordinary
+          });
         final bounded = stream.motionSubmission(timed,
-          first,
-          first + 1,
-          Int64.ofInt(1),
-          pieces[first].timeFromStartNs,
-          Int64.ofInt(1),
-          Int64.ofInt(0),
-          true,
-          ordinary,
-          robotkit.execution.ExecutionPlanPurpose.Program,
-          quantized);
+          {first: first, last: first + 1, tag: Int64.ofInt(1), startNs: pieces[first].timeFromStartNs},
+          {
+            modelRevision: Int64.ofInt(1),
+            calibrationRevision: Int64.ofInt(0),
+            jerkUnchecked: true,
+            jointTolerances: ordinary,
+            purpose: robotkit.execution.ExecutionPlanPurpose.Program,
+            positionTolerances: quantized
+          });
         for (joint in 0...measured.length) {
           near(bounded.positionTolerances.get(joint),
             first == 0 ? quantized[joint] : ordinary[joint],
@@ -1806,23 +1799,24 @@ class PlannerTests extends MotionKitTestSupport {
       final compiler = ProgramCompiler(solver,
         limits,
         "work",
-        velocity,
-        acceleration,
-        jerk,
-        [for (_ in jerk) "PlannerTests explicit scenario jerk input"],
-        StartTolerances([for (scale in scales) 0.0005 * scale],
-        [for (scale in scales) 0.004 * scale],
-        [for (scale in scales) 0.01 * scale]),
-        null,
-        0.01,
-        0.5,
-        0.005,
-        0.02,
-        null,
-        null,
-        [for (scale in scales) 0.5 * scale],
-        ids,
-        blueprint.model.couplings);
+        {
+          maxVelocity: velocity,
+          maxAcceleration: acceleration,
+          maxJerk: jerk,
+          jerkProvenance: [for (_ in jerk) "PlannerTests explicit scenario jerk input"],
+          startTolerances: StartTolerances([for (scale in scales) 0.0005 * scale],
+            [for (scale in scales) 0.004 * scale],
+            [for (scale in scales) 0.01 * scale])
+        },
+        {
+          cartesianResolution: 0.01,
+          maxJointJump: 0.5,
+          positionTolerance: 0.005,
+          orientationTolerance: 0.02,
+          perJointMaxJump: [for (scale in scales) 0.5 * scale],
+          jointIds: ids,
+          couplings: blueprint.model.couplings
+        });
       final primitive = TestCircularPosePrimitive(circular, 0.05);
       final path = PosePath("work", [primitive]).withAuthoredGeometry(authored, 0.001);
       final compiled = compiler.compile(MotionProgram([MotionOp.FollowPath(path, "work", 0.05, [])]),

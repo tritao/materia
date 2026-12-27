@@ -176,6 +176,30 @@
        "final": true
       },
       {
+       "name": "coarseSpeed",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "fineSpeed",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "backoff",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "contactOffset",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "calibratedError",
        "kind": "var",
        "signature": "(default, null):Float",
@@ -213,33 +237,9 @@
        "final": true
       },
       {
-       "name": "coarseSpeed",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "fineSpeed",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "backoff",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "contactOffset",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(approach:Transform3, direction:Vec3, distance:Float, coarseSpeed:Float = 0.01, fineSpeed:Float = 0.0005, backoff:Float = 0.002, contactOffset:Float = 0.0, ?approachJoints:Array<Float>, ?contactToolPrefix:String, ?contactTarget:String)"
+       "signature": "(approach:Transform3, direction:Vec3, distance:Float, ?options:ContactProbeRequestOptions)"
       },
       {
        "name": "precontactDistance",
@@ -260,6 +260,56 @@
        "doc": "Attach the exact CAD surface selected from the registered contact geometry."
       }
      ]
+    },
+    {
+     "name": "ContactProbeRequestOptions",
+     "kind": "typedef",
+     "file": "robotics/processkit/src/processkit/ContactProbeRunner.hx",
+     "fields": [
+      {
+       "name": "approachJoints",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "backoff",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "coarseSpeed",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "contactOffset",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "contactTarget",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "contactToolPrefix",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "fineSpeed",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Optional sensing speed, backoff, and CAD contact-window settings for `ContactProbeRequest`."
     },
     {
      "name": "ContactProbeRunner",
@@ -290,6 +340,18 @@
        "signature": "(default, null):Null<String>"
       },
       {
+       "name": "sensorKind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "coordinateFrame",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
        "name": "motion",
        "kind": "var",
        "signature": ":ManipulatorMotion",
@@ -314,21 +376,9 @@
        "final": true
       },
       {
-       "name": "sensorKind",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "coordinateFrame",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(motion:ManipulatorMotion, planner:ProbeMotionPlanner, channels:Null<WelderChannels>, sensor:String, makeServo:() -> ServoSession, ?mappings:ClockMappings, sensorKind:String = processkit.tool.WeldSensor.KIND, coordinateFrame:String = \"root\", ?safeOutputs:Array<MotionOp>)"
+       "signature": "(motion:ManipulatorMotion, planner:ProbeMotionPlanner, channels:Null<WelderChannels>, sensor:String, makeServo:() -> ServoSession, ?options:ContactProbeRunnerOptions)"
       },
       {
        "name": "running",
@@ -356,6 +406,38 @@
        "signature": "():Void"
       }
      ]
+    },
+    {
+     "name": "ContactProbeRunnerOptions",
+     "kind": "typedef",
+     "file": "robotics/processkit/src/processkit/ContactProbeRunner.hx",
+     "fields": [
+      {
+       "name": "coordinateFrame",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "mappings",
+       "kind": "var",
+       "signature": ":ClockMappings",
+       "optional": true
+      },
+      {
+       "name": "safeOutputs",
+       "kind": "var",
+       "signature": ":Array<MotionOp>",
+       "optional": true
+      },
+      {
+       "name": "sensorKind",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      }
+     ],
+     "doc": "Optional clock, sensor, frame, and safe-output settings for `ContactProbeRunner`."
     },
     {
      "name": "ContactRegistrationRunner",
@@ -449,7 +531,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(servo:ServoSession, sensor:String, direction:Vec3, distance:Float, speed:Float, maxAgeSeconds:Float = 0.02, lateralTolerance:Float = 0.002, contactOffset:Float = 0.0, ?mappings:ClockMappings, sensorKind:String = processkit.tool.WeldSensor.KIND, coordinateFrame:String = \"root\", calibratedError:Float = 0.0, maximumOvershoot:Float = 0.0)",
+       "signature": "(servo:ServoSession, sensor:String, direction:Vec3, distance:Float, speed:Float, ?options:ContactSearchRunnerOptions)",
        "doc": "A fresh servo session takes over after the caller approaches the CAD region with arc and wire off."
       },
       {
@@ -469,6 +551,62 @@
        "signature": "():Bool"
       }
      ]
+    },
+    {
+     "name": "ContactSearchRunnerOptions",
+     "kind": "typedef",
+     "file": "robotics/processkit/src/processkit/ContactSearchRunner.hx",
+     "fields": [
+      {
+       "name": "calibratedError",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "contactOffset",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "coordinateFrame",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "lateralTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "mappings",
+       "kind": "var",
+       "signature": ":ClockMappings",
+       "optional": true
+      },
+      {
+       "name": "maxAgeSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "maximumOvershoot",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "sensorKind",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      }
+     ],
+     "doc": "Optional freshness, corridor, clock, and calibration settings for `ContactSearchRunner`."
     },
     {
      "name": "FeedChangePolicy",
@@ -520,6 +658,24 @@
      "doc": "A weld planned for an arm: the plan with the torch's rolls chosen, and how it comes in and leaves.",
      "fields": [
       {
+       "name": "plan",
+       "kind": "var",
+       "signature": ":WeldPlan",
+       "final": true
+      },
+      {
+       "name": "entry",
+       "kind": "var",
+       "signature": ":WeldEntry",
+       "final": true
+      },
+      {
+       "name": "exitName",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
        "name": "selected",
        "kind": "var",
        "signature": ":Bool",
@@ -562,29 +718,65 @@
        "doc": "Verified joint configuration after retreat, for planning the next motion on the same branch."
       },
       {
-       "name": "plan",
+       "name": "new",
+       "kind": "method",
+       "signature": "(spec:PlannedWeldSpec)"
+      }
+     ]
+    },
+    {
+     "name": "PlannedWeldSpec",
+     "kind": "typedef",
+     "file": "robotics/processkit/src/processkit/WeldPathPlanner.hx",
+     "fields": [
+      {
+       "name": "checked",
        "kind": "var",
-       "signature": ":WeldPlan",
-       "final": true
+       "signature": ":Int"
+      },
+      {
+       "name": "endJoints",
+       "kind": "var",
+       "signature": ":Array<Float>"
       },
       {
        "name": "entry",
        "kind": "var",
-       "signature": ":WeldEntry",
-       "final": true
+       "signature": ":WeldEntry"
       },
       {
        "name": "exitName",
        "kind": "var",
-       "signature": ":String",
-       "final": true
+       "signature": ":String"
       },
       {
-       "name": "new",
-       "kind": "method",
-       "signature": "(plan:WeldPlan, rolls:Array<Float>, styles:ReadonlyArray<Int>, entry:WeldEntry, retreat:Transform3, exitName:String, checked:Int, endJoints:Array<Float>, selected:Bool = false)"
+       "name": "plan",
+       "kind": "var",
+       "signature": ":WeldPlan"
+      },
+      {
+       "name": "retreat",
+       "kind": "var",
+       "signature": ":Transform3"
+      },
+      {
+       "name": "rolls",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "selected",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "styles",
+       "kind": "var",
+       "signature": ":ReadonlyArray<Int>"
       }
-     ]
+     ],
+     "doc": "Construction specification for `PlannedWeld`."
     },
     {
      "name": "PolledWelderDevice",
@@ -827,6 +1019,32 @@
      ]
     },
     {
+     "name": "ProbePoseOptions",
+     "kind": "typedef",
+     "file": "robotics/processkit/src/processkit/ProbePosePlanner.hx",
+     "fields": [
+      {
+       "name": "airMargin",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "initialLift",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "rolls",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      }
+     ],
+     "doc": "Optional air-margin, roll-search, and initial-lift settings for `ProbePosePlanner`."
+    },
+    {
      "name": "ProbePosePlanner",
      "kind": "class",
      "file": "robotics/processkit/src/processkit/ProbePosePlanner.hx",
@@ -870,13 +1088,13 @@
       {
        "name": "prepare",
        "kind": "method",
-       "signature": "(point:Vec3, outward:Vec3, normalTravel:Float, start:Array<Float>, contactOffset:Float, airMargin:Float = 0.003, rolls:Int = 16, initialLift:Float = 0.0):ContactProbeRequest",
+       "signature": "(point:Vec3, outward:Vec3, normalTravel:Float, start:Array<Float>, contactOffset:Float, ?options:ProbePoseOptions):ContactProbeRequest",
        "doc": "Wire +Z points inward; roll is chosen by reach and clearance, nearest the observed torch orientation first."
       },
       {
        "name": "prepareObserved",
        "kind": "method",
-       "signature": "(point:Vec3, outward:Vec3, normalTravel:Float, start:Array<Float>, contactOffset:Float, airMargin:Float = 0.003, rolls:Int = 16, initialLift:Float = 0.0):ContactProbeRequest",
+       "signature": "(point:Vec3, outward:Vec3, normalTravel:Float, start:Array<Float>, contactOffset:Float, ?options:ProbePoseOptions):ContactProbeRequest",
        "doc": "Local refinement must not trigger global discovery when a checked continuation fails."
       }
      ]
@@ -909,7 +1127,7 @@
       {
        "name": "describe",
        "kind": "method",
-       "signature": "(scene:CollisionSceneBuilder, arm:Manipulator, link:LinkId, tip:Transform3, diameter:Float, stickout:Float, toolObjects:Array<Int>, workObjects:Array<Int>, airMargin:Float = WeldPathPlanner.AIR_MARGIN):ProbeWire",
+       "signature": "(scene:CollisionSceneBuilder, arm:Manipulator, spec:ProbeWireSpec):ProbeWire",
        "static": true,
        "doc": "The welder cuts a flat end; cylinder length and diameter equal the declared CAD wire."
       },
@@ -920,6 +1138,50 @@
        "doc": "Distal lever bound of the same flat-ended cylinder used by native point and continuous collision queries."
       }
      ]
+    },
+    {
+     "name": "ProbeWireSpec",
+     "kind": "typedef",
+     "file": "robotics/processkit/src/processkit/ProbeWire.hx",
+     "fields": [
+      {
+       "name": "airMargin",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "diameter",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "link",
+       "kind": "var",
+       "signature": ":LinkId"
+      },
+      {
+       "name": "stickout",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "tip",
+       "kind": "var",
+       "signature": ":Transform3"
+      },
+      {
+       "name": "toolObjects",
+       "kind": "var",
+       "signature": ":Array<Int>"
+      },
+      {
+       "name": "workObjects",
+       "kind": "var",
+       "signature": ":Array<Int>"
+      }
+     ],
+     "doc": "CAD wire dimensions, attachment link, tip pose, and collision pairing rules for `ProbeWire.describe`."
     },
     {
      "name": "ProcessDevice",
@@ -1033,7 +1295,7 @@
       {
        "name": "timedSection",
        "kind": "method",
-       "signature": "(channel:String, quantity:Float, distances:Array<Float>, times:Array<Float>, authored:Array<PathEvent>, last:Bool, endRate:Float, coveredPrefix:Float = 0.0, maintenanceRate:Float = 0.0):Array<PathEvent>",
+       "signature": "(rate:ProcessRateSpec, distances:Array<Float>, times:Array<Float>, authored:Array<PathEvent>, last:Bool):Array<PathEvent>",
        "static": true,
        "doc": "Schedule one final compiler section without compiling its motion again."
       },
@@ -1047,7 +1309,7 @@
       {
        "name": "apply",
        "kind": "method",
-       "signature": "(program:MotionProgram, compiled:CompiledProgram, op:Int, channel:String, quantity:Float, endRate:Float, coveredPrefix:Float = 0.0, maintenanceRate:Float = 0.0):MotionProgram",
+       "signature": "(program:MotionProgram, compiled:CompiledProgram, op:Int, rate:ProcessRateSpec):MotionProgram",
        "static": true,
        "doc": "Schedule a continuously active process; other channels and the engagement stay intact."
       },
@@ -1061,32 +1323,46 @@
      ]
     },
     {
+     "name": "ProcessRateSpec",
+     "kind": "typedef",
+     "file": "robotics/processkit/src/processkit/ProcessRateSchedule.hx",
+     "fields": [
+      {
+       "name": "channel",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "coveredPrefix",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "endRate",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maintenanceRate",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "quantity",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Channel, dose quantity per metre, terminal rate, and optional overlap policy for `ProcessRateSchedule`."
+    },
+    {
      "name": "ProcessRecipe",
      "kind": "class",
      "file": "robotics/processkit/src/processkit/ProcessRecipe.hx",
      "doc": "Process limits and the analog output rate required per path speed.",
      "fields": [
-      {
-       "name": "engagement",
-       "kind": "var",
-       "signature": ":Null<ProcessEngagement>",
-       "final": true,
-       "doc": "What engages the process before its path and disengages it after, or null for none."
-      },
-      {
-       "name": "approachSpeed",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "final": true,
-       "doc": "Feed of the move that brings the tool to the start of the path, or null for the process feed."
-      },
-      {
-       "name": "prepareTimeout",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "final": true,
-       "doc": "How long the device may take to become ready, in seconds, or null to wait for ever."
-      },
       {
        "name": "minSpeed",
        "kind": "var",
@@ -1148,9 +1424,30 @@
        "final": true
       },
       {
+       "name": "engagement",
+       "kind": "var",
+       "signature": ":Null<ProcessEngagement>",
+       "final": true,
+       "doc": "What engages the process before its path and disengages it after, or null for none."
+      },
+      {
+       "name": "approachSpeed",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Feed of the move that brings the tool to the start of the path, or null for the process feed."
+      },
+      {
+       "name": "prepareTimeout",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "How long the device may take to become ready, in seconds, or null to wait for ever."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(minSpeed:Float, maxSpeed:Float, nominalSpeed:Float, standoff:Float, orientationPolicy:OrientationPolicy, passSpacing:Float, quantityPerDistance:Float, triggerLeadSeconds:Float, recoveryBackoff:Float, feedChangePolicy:FeedChangePolicy, ?engagement:ProcessEngagement, ?approachSpeed:Float, ?prepareTimeout:Float)"
+       "signature": "(spec:ProcessRecipeSpec)"
       },
       {
        "name": "rateForSpeed",
@@ -1158,6 +1455,82 @@
        "signature": "(speed:Float):Float"
       }
      ]
+    },
+    {
+     "name": "ProcessRecipeSpec",
+     "kind": "typedef",
+     "file": "robotics/processkit/src/processkit/ProcessRecipe.hx",
+     "fields": [
+      {
+       "name": "approachSpeed",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "engagement",
+       "kind": "var",
+       "signature": ":ProcessEngagement",
+       "optional": true
+      },
+      {
+       "name": "feedChangePolicy",
+       "kind": "var",
+       "signature": ":FeedChangePolicy"
+      },
+      {
+       "name": "maxSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "nominalSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "orientationPolicy",
+       "kind": "var",
+       "signature": ":OrientationPolicy"
+      },
+      {
+       "name": "passSpacing",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "prepareTimeout",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "quantityPerDistance",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "recoveryBackoff",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "standoff",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "triggerLeadSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Process limits, deposition rate, and optional engagement/recovery settings for `ProcessRecipe`."
     },
     {
      "name": "ProcessRun",
@@ -1382,6 +1755,68 @@
      ]
     },
     {
+     "name": "TrackedWeldingConfig",
+     "kind": "typedef",
+     "file": "robotics/processkit/src/processkit/TrackedWeldingRunner.hx",
+     "fields": [
+      {
+       "name": "capture",
+       "kind": "var",
+       "signature": ":() -> Null<LaserProfileCapture>"
+      },
+      {
+       "name": "channels",
+       "kind": "var",
+       "signature": ":WelderChannels"
+      },
+      {
+       "name": "clearance",
+       "kind": "var",
+       "signature": ":ClearanceWorld",
+       "optional": true
+      },
+      {
+       "name": "eventSource",
+       "kind": "var",
+       "signature": ":() -> {events:Array<FiredProcessEvent>, overflow:Bool}"
+      },
+      {
+       "name": "limits",
+       "kind": "var",
+       "signature": ":PlanningLimits"
+      },
+      {
+       "name": "maxRestarts",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "seamLimits",
+       "kind": "var",
+       "signature": ":LaserSeamLimits",
+       "optional": true
+      },
+      {
+       "name": "sensorFrame",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "viewRolls",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "wireDiameterMeters",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Sensor, channel, planning, and clearance configuration for `TrackedWeldingRunner`."
+    },
+    {
      "name": "TrackedWeldingRunner",
      "kind": "class",
      "file": "robotics/processkit/src/processkit/TrackedWeldingRunner.hx",
@@ -1456,7 +1891,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(robot:Robot, group:Manipulator, sensorFrame:String, capture:() -> Null<LaserProfileCapture>, eventSource:() -> {events:Array<FiredProcessEvent>, overflow:Bool}, channels:WelderChannels, limits:PlanningLimits, wireDiameterMeters:Float, ?clearance:ClearanceWorld, maxRestarts:Int = 3, ?viewRolls:Array<Float>, ?seamLimits:LaserSeamLimits)"
+       "signature": "(robot:Robot, group:Manipulator, config:TrackedWeldingConfig)"
       },
       {
        "name": "running",
@@ -2065,7 +2500,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(plan:WeldPlan, wrist:WristLimits, styles:Array<Int>, frame:String, approachSpeed:Float = 0.05, startDistance:Float = 0.0, airClearance:Float = 0.0, ?orientationPolicy:OrientationPolicy)"
+       "signature": "(plan:WeldPlan, wrist:WristLimits, styles:Array<Int>, frame:String, ?options:WeldPathProblemOptions)"
       },
       {
        "name": "cornerStyles",
@@ -2099,13 +2534,13 @@
       {
        "name": "select",
        "kind": "method",
-       "signature": "(group:KinematicGroup, request:PathRequest, ?sampling:CandidateSamplingOptions, ?clearance:ClearanceWorld, ?entryCheck:(Array<Float>, Array<Float>) -> Null<ClearanceViolation>, ?exitCheck:(Array<Float>) -> Null<ClearanceViolation>, ?retreatJoints:Array<Float>, ?weights:Array<Float>, rollWeight:Float = 0, ?preferences:ManipulatorKinematics):Array<JointPathSamples>",
+       "signature": "(group:KinematicGroup, request:PathRequest, ?options:WeldPathSelectOptions):Array<JointPathSamples>",
        "doc": "Select this complete geometry from the measured robot state. The default\nleaves the approach start free; external lattice/rules and motion weights\nremain explicit inputs from the cell/process. No candidate is timed."
       },
       {
        "name": "selectWithCost",
        "kind": "method",
-       "signature": "(group:KinematicGroup, request:PathRequest, ?sampling:CandidateSamplingOptions, ?clearance:ClearanceWorld, ?entryCheck:(Array<Float>, Array<Float>) -> Null<ClearanceViolation>, ?exitCheck:(Array<Float>) -> Null<ClearanceViolation>, ?retreatJoints:Array<Float>, ?weights:Array<Float>, rollWeight:Float = 0, ?preferences:ManipulatorKinematics):WeldPathSelection"
+       "signature": "(group:KinematicGroup, request:PathRequest, ?options:WeldPathSelectOptions):WeldPathSelection"
       },
       {
        "name": "contact",
@@ -2126,6 +2561,38 @@
        "doc": "One global sample grid, retaining every primitive boundary and timing stop."
       }
      ]
+    },
+    {
+     "name": "WeldPathProblemOptions",
+     "kind": "typedef",
+     "file": "robotics/processkit/src/processkit/WeldPathProblem.hx",
+     "fields": [
+      {
+       "name": "airClearance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "approachSpeed",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "orientationPolicy",
+       "kind": "var",
+       "signature": ":OrientationPolicy",
+       "optional": true
+      },
+      {
+       "name": "startDistance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Optional approach speed, restart offset, air clearance, and orientation policy for `WeldPathProblem`."
     },
     {
      "name": "WeldPathProgram",
@@ -2200,6 +2667,62 @@
        "signature": "(phase:WeldExecutionPhase, seamDistance:Float)"
       }
      ]
+    },
+    {
+     "name": "WeldPathSelectOptions",
+     "kind": "typedef",
+     "file": "robotics/processkit/src/processkit/WeldPathProblem.hx",
+     "fields": [
+      {
+       "name": "clearance",
+       "kind": "var",
+       "signature": ":ClearanceWorld",
+       "optional": true
+      },
+      {
+       "name": "entryCheck",
+       "kind": "var",
+       "signature": ":(Array<Float>, Array<Float>) -> Null<ClearanceViolation>",
+       "optional": true
+      },
+      {
+       "name": "exitCheck",
+       "kind": "var",
+       "signature": ":(Array<Float>) -> Null<ClearanceViolation>",
+       "optional": true
+      },
+      {
+       "name": "preferences",
+       "kind": "var",
+       "signature": ":ManipulatorKinematics",
+       "optional": true
+      },
+      {
+       "name": "retreatJoints",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "rollWeight",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "sampling",
+       "kind": "var",
+       "signature": ":CandidateSamplingOptions",
+       "optional": true
+      },
+      {
+       "name": "weights",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      }
+     ],
+     "doc": "Optional sampling, clearance, entry/exit checks, weights, and kinematics preferences for `WeldPathProblem.select`."
     },
     {
      "name": "WeldPathSelection",
@@ -2377,7 +2900,7 @@
       {
        "name": "aroundWithHeadings",
        "kind": "method",
-       "signature": "(points:Array<Vec3>, map_T_work:Pose2, chassis_T_arm:Vec3, minimumStandoff:Float, maximumStandoff:Float, radialSteps:Int = 3, positionSectors:Int = 12, headingSamples:Int = 4):Array<WeldStationCandidate>",
+       "signature": "(points:Array<Vec3>, map_T_work:Pose2, chassis_T_arm:Vec3, minimumStandoff:Float, maximumStandoff:Float, ?grid:WeldStationGridOptions):Array<WeldStationCandidate>",
        "static": true,
        "doc": "Propose a polar grid of arm-mount positions with an independent base-heading grid.\nThe original `around` form remains useful when the base should face the work centre."
       },
@@ -2388,6 +2911,32 @@
        "static": true
       }
      ]
+    },
+    {
+     "name": "WeldStationGridOptions",
+     "kind": "typedef",
+     "file": "robotics/processkit/src/processkit/WeldStationCandidates.hx",
+     "fields": [
+      {
+       "name": "headingSamples",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "positionSectors",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "radialSteps",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      }
+     ],
+     "doc": "Optional polar-position and heading grid resolution for `WeldStationCandidates.aroundWithHeadings`."
     },
     {
      "name": "WeldStationPlan",
@@ -2613,7 +3162,7 @@
       {
        "name": "update",
        "kind": "method",
-       "signature": "(reference:Transform3, tangent:Vec3, faceA:Vec3, faceB:Vec3, linearFeed:Vec3, angularFeed:Vec3, ?jointReference:Vec3, ?plannedReference:(Float) -> WeldTrackingReference, ?queuedEvents:(Float, Float) -> Array<ProcessTimedEvent>):Null<WeldTrackingTick>",
+       "signature": "(reference:Transform3, tangent:Vec3, faceA:Vec3, faceB:Vec3, linearFeed:Vec3, angularFeed:Vec3, ?options:WeldTrackingUpdateOptions):Null<WeldTrackingTick>",
        "doc": "Zero feed aligns the measured start; deposition supplies the intended\nfeed and full orientation. MotionKit enforces joint velocity/acceleration."
       },
       {
@@ -2745,6 +3294,32 @@
        "signature": "(capture:LaserProfileCapture, correction:Vec3, positionErrorMeters:Float, orientationErrorRadians:Float, atTarget:Bool)"
       }
      ]
+    },
+    {
+     "name": "WeldTrackingUpdateOptions",
+     "kind": "typedef",
+     "file": "robotics/processkit/src/processkit/WeldTrackingMotion.hx",
+     "fields": [
+      {
+       "name": "jointReference",
+       "kind": "var",
+       "signature": ":Vec3",
+       "optional": true
+      },
+      {
+       "name": "plannedReference",
+       "kind": "var",
+       "signature": ":(Float) -> WeldTrackingReference",
+       "optional": true
+      },
+      {
+       "name": "queuedEvents",
+       "kind": "var",
+       "signature": ":(Float, Float) -> Array<ProcessTimedEvent>",
+       "optional": true
+      }
+     ],
+     "doc": "Optional joint-root reference, lookahead trajectory, and process-event callbacks for `WeldTrackingMotion.update`."
     },
     {
      "name": "WeldWireRate",
@@ -3575,6 +4150,36 @@
        "final": true
       },
       {
+       "name": "ambient",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "transformerCapacity",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "transformerLoss",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "ratedRise",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "cutoutCelsius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "transformerCelsius",
        "kind": "var",
        "signature": "(default, null):Float"
@@ -3617,39 +4222,9 @@
        "final": true
       },
       {
-       "name": "ambient",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "transformerCapacity",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "transformerLoss",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "ratedRise",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "cutoutCelsius",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(wires:Array<WireThermalSpec>, maxVolts:Float, ratedCurrent:Float, ambient:Float = 20, transformerCapacity:Float = 500, transformerLoss:Float = 2, ratedRise:Float = 40, cutoutCelsius:Float = 100)"
+       "signature": "(wires:Array<WireThermalSpec>, maxVolts:Float, ratedCurrent:Float, ?thermal:WireSupplyThermalOptions)"
       },
       {
        "name": "setConnected",
@@ -3733,6 +4308,44 @@
        "doc": "The thermal cutout may be reset only after cooling below the rated rise."
       }
      ]
+    },
+    {
+     "name": "WireSupplyThermalOptions",
+     "kind": "typedef",
+     "file": "robotics/processkit/foam/src/WireSupplyPlant.hx",
+     "fields": [
+      {
+       "name": "ambient",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "cutoutCelsius",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "ratedRise",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "transformerCapacity",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "transformerLoss",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Optional thermal model parameters for the wire supply transformer."
     },
     {
      "name": "WireSweepKerf",
@@ -4139,6 +4752,62 @@
    "name": "processkit.manipulation",
    "types": [
     {
+     "name": "ReachabilityCheckOptions",
+     "kind": "typedef",
+     "file": "robotics/processkit/src/processkit/manipulation/ReachabilityChecker.hx",
+     "fields": [
+      {
+       "name": "checkApproach",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "damping",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "maxIterations",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "maxToolStep",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "orientationTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "positionTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "toolClearance",
+       "kind": "var",
+       "signature": ":CollisionClearance",
+       "optional": true
+      },
+      {
+       "name": "toolJointStep",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Optional IK solver tolerances and tool-clearance settings for `ReachabilityChecker.check`."
+    },
+    {
      "name": "ReachabilityChecker",
      "kind": "class",
      "file": "robotics/processkit/src/processkit/manipulation/ReachabilityChecker.hx",
@@ -4154,7 +4823,7 @@
       {
        "name": "check",
        "kind": "method",
-       "signature": "(manipulator:Manipulator, toolpath:Toolpath, base_T_work:Transform3, seed:Array<Float>, positionTolerance:Float = 1e-4, orientationTolerance:Float = 1e-3, maxIterations:Int = 100, damping:Float = 0.02, ?toolClearance:CollisionClearance, ?toolJointStep:Float, maxToolStep:Float = 0.005, checkApproach:Bool = false):ReachabilityResult",
+       "signature": "(manipulator:Manipulator, toolpath:Toolpath, base_T_work:Transform3, seed:Array<Float>, ?options:ReachabilityCheckOptions):ReachabilityResult",
        "static": true
       }
      ]
@@ -4233,6 +4902,92 @@
      ]
     },
     {
+     "name": "WorkPatchPlanOptions",
+     "kind": "typedef",
+     "file": "robotics/processkit/src/processkit/manipulation/WorkPatchPlanner.hx",
+     "fields": [
+      {
+       "name": "checkApproach",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "clearance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "lateralSteps",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "makeWorld",
+       "kind": "var",
+       "signature": ":() -> CollisionWorld",
+       "optional": true
+      },
+      {
+       "name": "maxToolStep",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "obstacles",
+       "kind": "var",
+       "signature": ":CollisionDescription",
+       "optional": true
+      },
+      {
+       "name": "orientationTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "positionTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "standoffSteps",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "toolClearance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "toolCollision",
+       "kind": "var",
+       "signature": ":Array<CollisionShape>",
+       "optional": true
+      },
+      {
+       "name": "toolJointStep",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "toolObstacles",
+       "kind": "var",
+       "signature": ":CollisionDescription",
+       "optional": true
+      }
+     ],
+     "doc": "Optional base search grid, obstacle clearance, IK tolerance, and tool collision settings for `WorkPatchPlanner.plan`."
+    },
+    {
      "name": "WorkPatchPlanResult",
      "kind": "class",
      "file": "robotics/processkit/src/processkit/manipulation/WorkPatchPlanResult.hx",
@@ -4258,6 +5013,54 @@
      ]
     },
     {
+     "name": "WorkPatchPlanSpec",
+     "kind": "typedef",
+     "file": "robotics/processkit/src/processkit/manipulation/WorkPatchPlanner.hx",
+     "fields": [
+      {
+       "name": "feedRate",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "leadInOut",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxPatchWidth",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "overlap",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "standoff",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "standoffDistanceMax",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "standoffDistanceMin",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "toolWidth",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Required patch-splitting, raster, and standoff-band specification for `WorkPatchPlanner.plan`."
+    },
+    {
      "name": "WorkPatchPlanner",
      "kind": "class",
      "file": "robotics/processkit/src/processkit/manipulation/WorkPatchPlanner.hx",
@@ -4266,7 +5069,7 @@
       {
        "name": "plan",
        "kind": "method",
-       "signature": "(design:WorkSurface, map_T_surface:Transform3, manipulator:Manipulator, maxPatchWidth:Float, toolWidth:Float, overlap:Float, standoff:Float, feedRate:Float, leadInOut:Float, standoffDistanceMin:Float, standoffDistanceMax:Float, seed:Array<Float>, standoffSteps:Int = 3, lateralSteps:Int = 5, clearance:Float = 0.4, ?obstacles:CollisionDescription, positionTolerance:Float = 1e-4, orientationTolerance:Float = 1e-3, ?toolCollision:Array<CollisionShape>, ?toolObstacles:CollisionDescription, toolClearance:Float = 0.0, ?toolJointStep:Float, maxToolStep:Float = 0.005, ?makeWorld:() -> CollisionWorld, checkApproach:Bool = false):WorkPatchPlanResult",
+       "signature": "(design:WorkSurface, map_T_surface:Transform3, manipulator:Manipulator, seed:Array<Float>, spec:WorkPatchPlanSpec, ?options:WorkPatchPlanOptions):WorkPatchPlanResult",
        "static": true
       }
      ]
@@ -4517,13 +5320,13 @@
       {
        "name": "trySendBody",
        "kind": "method",
-       "signature": "(method:String, target:String, contentType:Null<String>, body:Null<Bytes>, complete:(HttpResponse) -> Void, accept:String = \"application/json\", ?failed:(MoonrakerError) -> Void, ?lane:MoonrakerLane):Result<MoonrakerRequest, MoonrakerError>",
-       "doc": "Sends a request with a body of `contentType` (none when null) when its lane (`Query` unless given) is free."
+       "signature": "(method:String, target:String, complete:(HttpResponse) -> Void, ?options:MoonrakerRequestOptions):Result<MoonrakerRequest, MoonrakerError>",
+       "doc": "Sends a request with an optional body and headers when its lane (`Query` unless given) is free."
       },
       {
        "name": "sendBody",
        "kind": "method",
-       "signature": "(method:String, target:String, contentType:Null<String>, body:Null<Bytes>, complete:(HttpResponse) -> Void, accept:String = \"application/json\", ?failed:(MoonrakerError) -> Void, ?lane:MoonrakerLane):MoonrakerRequest",
+       "signature": "(method:String, target:String, complete:(HttpResponse) -> Void, ?options:MoonrakerRequestOptions):MoonrakerRequest",
        "doc": "As `trySendBody`, throwing why the request cannot be queued."
       },
       {
@@ -4768,6 +5571,12 @@
      "doc": "One request, from when it is queued until it is answered, fails or is aborted.",
      "fields": [
       {
+       "name": "lane",
+       "kind": "var",
+       "signature": ":MoonrakerLane",
+       "final": true
+      },
+      {
        "name": "bodyBytes",
        "kind": "var",
        "signature": ":Int",
@@ -4787,18 +5596,99 @@
        "doc": "Seconds it may take once it is sent."
       },
       {
-       "name": "lane",
-       "kind": "var",
-       "signature": ":MoonrakerLane",
-       "final": true
-      },
-      {
        "name": "progress",
        "kind": "method",
        "signature": "():Float",
        "doc": "The part of the body that has gone out, 0 to 1."
       }
      ]
+    },
+    {
+     "name": "MoonrakerRequestInit",
+     "kind": "typedef",
+     "file": "robotics/processkit/moonraker/src/MoonrakerClient.hx",
+     "fields": [
+      {
+       "name": "body",
+       "kind": "var",
+       "signature": ":Bytes"
+      },
+      {
+       "name": "complete",
+       "kind": "var",
+       "signature": ":(HttpResponse) -> Void"
+      },
+      {
+       "name": "failed",
+       "kind": "var",
+       "signature": ":(MoonrakerError) -> Void",
+       "optional": true
+      },
+      {
+       "name": "headers",
+       "kind": "var",
+       "signature": ":Map<String, String>"
+      },
+      {
+       "name": "lane",
+       "kind": "var",
+       "signature": ":MoonrakerLane"
+      },
+      {
+       "name": "method",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "timeout",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Internal initialization parameters for a queued `MoonrakerRequest`."
+    },
+    {
+     "name": "MoonrakerRequestOptions",
+     "kind": "typedef",
+     "file": "robotics/processkit/moonraker/src/MoonrakerClient.hx",
+     "fields": [
+      {
+       "name": "accept",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "body",
+       "kind": "var",
+       "signature": ":Bytes",
+       "optional": true
+      },
+      {
+       "name": "contentType",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "failed",
+       "kind": "var",
+       "signature": ":(MoonrakerError) -> Void",
+       "optional": true
+      },
+      {
+       "name": "lane",
+       "kind": "var",
+       "signature": ":MoonrakerLane",
+       "optional": true
+      }
+     ],
+     "doc": "Optional payload, headers, error callback and lane for a Moonraker HTTP request."
     },
     {
      "name": "MoonrakerSocket",
@@ -4922,6 +5812,12 @@
        "doc": "`standby`, `printing`, `paused`, `complete`, `cancelled` or `error`."
       },
       {
+       "name": "filename",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
        "name": "progress",
        "kind": "var",
        "signature": ":Float",
@@ -4943,11 +5839,29 @@
        "doc": "The toolhead's speed and the extruder's, millimetres per second (`live_velocity`, `live_extruder_velocity`)."
       },
       {
+       "name": "extruderVelocity",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "queuedPosition",
        "kind": "var",
        "signature": ":Array<Float>",
        "final": true,
        "doc": "Where the last queued move ends (`toolhead.position`): ahead of `position`."
+      },
+      {
+       "name": "extruder",
+       "kind": "var",
+       "signature": ":MoonrakerHeater",
+       "final": true
+      },
+      {
+       "name": "bed",
+       "kind": "var",
+       "signature": ":MoonrakerHeater",
+       "final": true
       },
       {
        "name": "message",
@@ -4962,30 +5876,6 @@
        "signature": ":String",
        "final": true,
        "doc": "Klipper's own state (`ready`, `startup`, `shutdown`, `error`; empty when it is not reported) and its explanation."
-      },
-      {
-       "name": "filename",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "extruderVelocity",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "extruder",
-       "kind": "var",
-       "signature": ":MoonrakerHeater",
-       "final": true
-      },
-      {
-       "name": "bed",
-       "kind": "var",
-       "signature": ":MoonrakerHeater",
-       "final": true
       },
       {
        "name": "klippyMessage",
@@ -5004,7 +5894,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(state:String, filename:String, progress:Float, position:Array<Float>, velocity:Float, extruderVelocity:Float, queuedPosition:Array<Float>, extruder:MoonrakerHeater, bed:MoonrakerHeater, message:String, klippyState:String = \"\", klippyMessage:String = \"\")"
+       "signature": "(spec:MoonrakerStatusSpec)"
       },
       {
        "name": "busy",
@@ -5040,6 +5930,76 @@
        "doc": "Reads a reply to `QUERY`; a malformed reply is refused."
       }
      ]
+    },
+    {
+     "name": "MoonrakerStatusSpec",
+     "kind": "typedef",
+     "file": "robotics/processkit/moonraker/src/MoonrakerStatus.hx",
+     "fields": [
+      {
+       "name": "bed",
+       "kind": "var",
+       "signature": ":MoonrakerHeater"
+      },
+      {
+       "name": "extruder",
+       "kind": "var",
+       "signature": ":MoonrakerHeater"
+      },
+      {
+       "name": "extruderVelocity",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "filename",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "klippyMessage",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "klippyState",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "position",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "progress",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "queuedPosition",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "state",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "velocity",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Snapshot fields for constructing a `MoonrakerStatus`."
     },
     {
      "name": "MoonrakerUpload",
@@ -5424,10 +6384,48 @@
       {
        "name": "read",
        "kind": "method",
-       "signature": "(client:MoonrakerClient, root:String, spectrum:String, decay:String, axis:String, start:Float, end:Float, complete:(ResonanceMeasurement) -> Void, ?failed:(MoonrakerError) -> Void):Void",
+       "signature": "(client:MoonrakerClient, spec:ResonanceImportSpec, complete:(ResonanceMeasurement) -> Void, ?failed:(MoonrakerError) -> Void):Void",
        "static": true
       }
      ]
+    },
+    {
+     "name": "ResonanceImportSpec",
+     "kind": "typedef",
+     "file": "robotics/processkit/moonraker/src/ResonanceImport.hx",
+     "fields": [
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "decay",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "end",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "root",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "spectrum",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Artifact paths and analysis window for importing a recorded Klipper resonance measurement."
     }
    ]
   },
@@ -5470,7 +6468,7 @@
       {
        "name": "create",
        "kind": "method",
-       "signature": "(robot:Robot, manipulator:KinematicGroup, eventSource:() -> {events:Array<FiredProcessEvent>, overflow:Bool}, feed:Float, planning:PlanningLimits, maxJointJump:Float, ?modelRevision:std.Int64, ?calibrationRevision:std.Int64, cartesianResolution:Float = 0.01):SurfacePlanRunner",
+       "signature": "(robot:Robot, manipulator:KinematicGroup, eventSource:() -> {events:Array<FiredProcessEvent>, overflow:Bool}, feed:Float, planning:PlanningLimits, maxJointJump:Float, ?options:SurfacePlanRunnerOptions):SurfacePlanRunner",
        "static": true
       },
       {
@@ -5536,6 +6534,65 @@
      ]
     },
     {
+     "name": "SurfacePlanRunnerOptions",
+     "kind": "typedef",
+     "file": "robotics/processkit/src/processkit/motion/SurfacePlanRunner.hx",
+     "fields": [
+      {
+       "name": "calibrationRevision",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "cartesianResolution",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "modelRevision",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      }
+     ],
+     "doc": "Optional revision pins and Cartesian sampling resolution for `SurfacePlanRunner.create`."
+    },
+    {
+     "name": "ToolpathPlanConfig",
+     "kind": "typedef",
+     "file": "robotics/processkit/src/processkit/motion/ToolpathPlanRunner.hx",
+     "fields": [
+      {
+       "name": "ikDamping",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "ikMaxIterations",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "maxJointJump",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "orientationTolerance",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "positionTolerance",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "IK solver and joint-continuity tolerances for `ToolpathPlanRunner.create`."
+    },
+    {
      "name": "ToolpathPlanRunner",
      "kind": "class",
      "file": "robotics/processkit/src/processkit/motion/ToolpathPlanRunner.hx",
@@ -5589,7 +6646,7 @@
       {
        "name": "create",
        "kind": "method",
-       "signature": "(robot:Robot, manipulator:KinematicGroup, frameId:String, planning:PlanningLimits, maxJointJump:Float, positionTolerance:Float, orientationTolerance:Float, ikMaxIterations:Int, ikDamping:Float):ToolpathPlanRunner",
+       "signature": "(robot:Robot, manipulator:KinematicGroup, frameId:String, planning:PlanningLimits, config:ToolpathPlanConfig):ToolpathPlanRunner",
        "static": true
       },
       {
@@ -5794,12 +6851,6 @@
      "doc": "One fresh contact observation, with the clock and coordinate facts used by registration.",
      "fields": [
       {
-       "name": "unit",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
        "name": "sensorId",
        "kind": "var",
        "signature": ":String",
@@ -5866,11 +6917,80 @@
        "final": true
       },
       {
+       "name": "unit",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(sensorId:String, sensorFrame:String, sensorKind:String, coordinateFrame:String, sequence:std.Int64, sourceTimestampNs:std.Int64, sourceClockId:String, jointTimestampNs:std.Int64, clockErrorNs:std.Int64, point:Vec3, uncertaintyMeters:Float)"
+       "signature": "(spec:ContactMeasurementSpec)"
       }
      ]
+    },
+    {
+     "name": "ContactMeasurementSpec",
+     "kind": "typedef",
+     "file": "robotics/processkit/src/processkit/perception/ContactMeasurement.hx",
+     "fields": [
+      {
+       "name": "clockErrorNs",
+       "kind": "var",
+       "signature": ":std.Int64"
+      },
+      {
+       "name": "coordinateFrame",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "jointTimestampNs",
+       "kind": "var",
+       "signature": ":std.Int64"
+      },
+      {
+       "name": "point",
+       "kind": "var",
+       "signature": ":Vec3"
+      },
+      {
+       "name": "sensorFrame",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sensorId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sensorKind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sequence",
+       "kind": "var",
+       "signature": ":std.Int64"
+      },
+      {
+       "name": "sourceClockId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sourceTimestampNs",
+       "kind": "var",
+       "signature": ":std.Int64"
+      },
+      {
+       "name": "uncertaintyMeters",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Source identity, clock facts, metre-valued contact point, and uncertainty for `ContactMeasurement`."
     },
     {
      "name": "ContactPoseEnvelope",
@@ -6215,6 +7335,12 @@
        "final": true
       },
       {
+       "name": "lateralTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "contactOffset",
        "kind": "var",
        "signature": ":Float",
@@ -6262,15 +7388,9 @@
        "final": true
       },
       {
-       "name": "lateralTolerance",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(origin:Vec3, direction:Vec3, distance:Float, speed:Float, maxAgeSeconds:Float = 0.02, lateralTolerance:Float = 0.002, contactOffset:Float = 0.0, sensorKind:String = WeldSensor.KIND, coordinateFrame:String = \"root\", calibratedError:Float = 0.0, maximumOvershoot:Float = 0.0)"
+       "signature": "(origin:Vec3, direction:Vec3, distance:Float, speed:Float, ?options:ContactSearchOptions)"
       },
       {
        "name": "running",
@@ -6294,6 +7414,56 @@
        "doc": "Point is measured joint FK on now's clock; the maximum sensor skew bounds contact-position error."
       }
      ]
+    },
+    {
+     "name": "ContactSearchOptions",
+     "kind": "typedef",
+     "file": "robotics/processkit/src/processkit/perception/ContactSearch.hx",
+     "fields": [
+      {
+       "name": "calibratedError",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "contactOffset",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "coordinateFrame",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "lateralTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "maxAgeSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "maximumOvershoot",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "sensorKind",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      }
+     ],
+     "doc": "Optional freshness, corridor, sensor, frame, and calibration settings for `ContactSearch`."
     },
     {
      "name": "LaserProfileCapture",
@@ -6673,7 +7843,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(robot:Robot, arm:Manipulator, target:BendFollowTarget, plans:ServoPlanOptions, period:Float, gain:Float, maximumLinearSpeed:Float, maximumAngularSpeed:Float)",
+       "signature": "(robot:Robot, arm:Manipulator, target:BendFollowTarget, plans:ServoPlanOptions, control:BendFollowControl)",
        "doc": "Targets and measured TCP poses share the manipulator base frame; speeds are m/s and rad/s."
       },
       {
@@ -6712,6 +7882,34 @@
        "doc": "Release the servo solver after braking has completed."
       }
      ]
+    },
+    {
+     "name": "BendFollowControl",
+     "kind": "typedef",
+     "file": "robotics/processkit/pressbrake/src/BendFollow.hx",
+     "fields": [
+      {
+       "name": "gain",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumAngularSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumLinearSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "period",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Closed-loop Cartesian tracking settings for `BendFollow`, in seconds, m/s and rad/s."
     },
     {
      "name": "BendFollowObservation",
@@ -6837,7 +8035,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(robot:Robot, arm:Manipulator, press:PressBrakeDevice, programStep:Int, target:BendFollowTarget, plans:ServoPlanOptions, settings:BendRunnerSettings, holding:() -> Bool, releasedPose:() -> Transform3, registrationEntry:Transform3, withdrawalTranslation:Vec3, ?clampWork:() -> Skill, ?clamped:() -> Bool)",
+       "signature": "(robot:Robot, arm:Manipulator, press:PressBrakeDevice, spec:BendRunnerSpec)",
        "doc": "The caller supplies actual tool holding feedback and the unloaded stock's grip pose."
       },
       {
@@ -6965,9 +8163,132 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(registrationAxis:Vec3, creepSpeed:Float, maximumCreep:Float, phaseTimeout:Float, period:Float, gain:Float, maximumLinearSpeed:Float, maximumAngularSpeed:Float, maximumFollowDeviation:Float, registrationDistance:Float, registrationAngle:Float)"
+       "signature": "(spec:BendRunnerSettingsSpec)"
       }
      ]
+    },
+    {
+     "name": "BendRunnerSettingsSpec",
+     "kind": "typedef",
+     "file": "robotics/processkit/pressbrake/src/BendRunner.hx",
+     "fields": [
+      {
+       "name": "creepSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "gain",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumAngularSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumCreep",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumFollowDeviation",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumLinearSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "period",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "phaseTimeout",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "registrationAngle",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "registrationAxis",
+       "kind": "var",
+       "signature": ":Vec3"
+      },
+      {
+       "name": "registrationDistance",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Explicit registration bounds and streamed follow settings for `BendRunnerSettings`, in metres and seconds."
+    },
+    {
+     "name": "BendRunnerSpec",
+     "kind": "typedef",
+     "file": "robotics/processkit/pressbrake/src/BendRunner.hx",
+     "fields": [
+      {
+       "name": "clampWork",
+       "kind": "var",
+       "signature": ":() -> Skill",
+       "optional": true
+      },
+      {
+       "name": "clamped",
+       "kind": "var",
+       "signature": ":() -> Bool",
+       "optional": true
+      },
+      {
+       "name": "holding",
+       "kind": "var",
+       "signature": ":() -> Bool"
+      },
+      {
+       "name": "plans",
+       "kind": "var",
+       "signature": ":ServoPlanOptions"
+      },
+      {
+       "name": "programStep",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "registrationEntry",
+       "kind": "var",
+       "signature": ":Transform3"
+      },
+      {
+       "name": "releasedPose",
+       "kind": "var",
+       "signature": ":() -> Transform3"
+      },
+      {
+       "name": "settings",
+       "kind": "var",
+       "signature": ":BendRunnerSettings"
+      },
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":BendFollowTarget"
+      },
+      {
+       "name": "withdrawalTranslation",
+       "kind": "var",
+       "signature": ":Vec3"
+      }
+     ],
+     "doc": "Per-bend program, targets, observers and optional clamped handoff for `BendRunner`."
     },
     {
      "name": "PressBrakeAlarm",
@@ -7431,9 +8752,84 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(ready:Bool, backgaugeInPosition:Bool, atTop:Bool, clamping:Bool, atBottom:Bool, decompressed:Bool, alarm:Bool, alarmCode:Int, ramPositionMm:Float, fingerLeft:Bool, fingerRight:Bool, configuredStep:Int = -1, extractionReady:Bool = false)"
+       "signature": "(image:PressBrakeFeedbackImage)"
       }
      ]
+    },
+    {
+     "name": "PressBrakeFeedbackImage",
+     "kind": "typedef",
+     "file": "robotics/processkit/pressbrake/src/PressBrakeDevice.hx",
+     "fields": [
+      {
+       "name": "alarm",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "alarmCode",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "atBottom",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "atTop",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "backgaugeInPosition",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "clamping",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "configuredStep",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "decompressed",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "extractionReady",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "fingerLeft",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "fingerRight",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "ramPositionMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "ready",
+       "kind": "var",
+       "signature": ":Bool"
+      }
+     ],
+     "doc": "Sampled wired press feedback fields for `PressBrakeFeedback`."
     },
     {
      "name": "PressBrakeInput",
@@ -7441,20 +8837,6 @@
      "file": "robotics/processkit/pressbrake/src/PressBrakeInput.hx",
      "doc": "One immutable controller image; ram travel is millimetres downward from top.",
      "fields": [
-      {
-       "name": "holdAfterDecompression",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "Return mode latched on the open request: pause after unloading until fresh robot clearance."
-      },
-      {
-       "name": "ramStationary",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "Measured standstill; absence of a measurement cannot acknowledge extraction."
-      },
       {
        "name": "requestStroke",
        "kind": "var",
@@ -7570,11 +8952,140 @@
        "final": true
       },
       {
+       "name": "holdAfterDecompression",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Return mode latched on the open request: pause after unloading until fresh robot clearance."
+      },
+      {
+       "name": "ramStationary",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Measured standstill; absence of a measurement cannot acknowledge extraction."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(requestStroke:Bool, requestClampOnly:Bool, requestOpen:Bool, programStep:Int, clear:Bool, holding:Bool, faultReset:Bool, safetyReady:Bool, fingerLeft:Bool, fingerRight:Bool, configuredStep:Int, axesInPosition:Bool, depthStopInPosition:Bool, backgaugeWithdrawn:Bool, atTop:Bool, atClamp:Bool, atBottom:Bool, decompressed:Bool, ramPositionMm:Float, holdAfterDecompression:Bool = false, ramStationary:Bool = false)"
+       "signature": "(image:PressBrakeInputImage)"
       }
      ]
+    },
+    {
+     "name": "PressBrakeInputImage",
+     "kind": "typedef",
+     "file": "robotics/processkit/pressbrake/src/PressBrakeInput.hx",
+     "fields": [
+      {
+       "name": "atBottom",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "atClamp",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "atTop",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "axesInPosition",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "backgaugeWithdrawn",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "clear",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "configuredStep",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "decompressed",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "depthStopInPosition",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "faultReset",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "fingerLeft",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "fingerRight",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "holdAfterDecompression",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "holding",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "programStep",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "ramPositionMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "ramStationary",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "requestClampOnly",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "requestOpen",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "requestStroke",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "safetyReady",
+       "kind": "var",
+       "signature": ":Bool"
+      }
+     ],
+     "doc": "Sampled controller input fields for `PressBrakeInput`; ram travel is millimetres downward from top."
     },
     {
      "name": "PressBrakeInterface",
@@ -7618,13 +9129,6 @@
      "file": "robotics/processkit/pressbrake/src/PressBrakeOutputs.hx",
      "doc": "The complete handshake image and requests after one controller update.",
      "fields": [
-      {
-       "name": "extractionReady",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "Unloaded neutral hold with measured ram standstill, distinct from the top switch."
-      },
       {
        "name": "phase",
        "kind": "var",
@@ -7704,11 +9208,97 @@
        "final": true
       },
       {
+       "name": "extractionReady",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Unloaded neutral hold with measured ram standstill, distinct from the top switch."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(phase:PressBrakePhase, alarm:PressBrakeAlarm, command:PressBrakeCommand, ready:Bool, backgaugeInPosition:Bool, atTop:Bool, clamping:Bool, atBottom:Bool, decompressed:Bool, retractBackgauge:Bool, ramPositionMm:Float, fingerLeft:Bool, fingerRight:Bool, extractionReady:Bool = false)"
+       "signature": "(image:PressBrakeOutputsImage)"
       }
      ]
+    },
+    {
+     "name": "PressBrakeOutputsImage",
+     "kind": "typedef",
+     "file": "robotics/processkit/pressbrake/src/PressBrakeOutputs.hx",
+     "fields": [
+      {
+       "name": "alarm",
+       "kind": "var",
+       "signature": ":PressBrakeAlarm"
+      },
+      {
+       "name": "atBottom",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "atTop",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "backgaugeInPosition",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "clamping",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "command",
+       "kind": "var",
+       "signature": ":PressBrakeCommand"
+      },
+      {
+       "name": "decompressed",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "extractionReady",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "fingerLeft",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "fingerRight",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "phase",
+       "kind": "var",
+       "signature": ":PressBrakePhase"
+      },
+      {
+       "name": "ramPositionMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "ready",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "retractBackgauge",
+       "kind": "var",
+       "signature": ":Bool"
+      }
+     ],
+     "doc": "Handshake image and command fields for `PressBrakeOutputs`."
     },
     {
      "name": "PressBrakePhase",
@@ -7831,9 +9421,65 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(requestStroke:Bool = false, requestClampOnly:Bool = false, requestOpen:Bool = false, programStep:Int = 0, clear:Bool = false, holding:Bool = false, faultReset:Bool = false, safetyReady:Bool = true)"
+       "signature": "(?options:PressBrakeRobotRequestOptions)"
       }
      ]
+    },
+    {
+     "name": "PressBrakeRobotRequestOptions",
+     "kind": "typedef",
+     "file": "robotics/processkit/pressbrake/src/PressBrakeRobotRequest.hx",
+     "fields": [
+      {
+       "name": "clear",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "faultReset",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "holding",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "programStep",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "requestClampOnly",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "requestOpen",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "requestStroke",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "safetyReady",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      }
+     ],
+     "doc": "Optional overrides for a `PressBrakeRobotRequest`; omitted fields default to a safe idle image."
     }
    ]
   },
@@ -8106,70 +9752,6 @@
        "doc": "The CAD entry pose in the robot root: x and y span the hole plane, z advances into the hole."
       },
       {
-       "name": "controller",
-       "kind": "var",
-       "signature": "(default, null):Null<ScrewEntryController>"
-      },
-      {
-       "name": "feed",
-       "kind": "var",
-       "signature": ":Null<{axisAtTcp:Vec3, joint:Int}>",
-       "final": true,
-       "doc": "The tool's compliant feed: its robot joint and its axis at the TCP; the measured tip includes its travel."
-      },
-      {
-       "name": "regionHalfU",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Lateral reach of the registered region around the approach axis."
-      },
-      {
-       "name": "complete",
-       "kind": "var",
-       "signature": "(default, null):Bool"
-      },
-      {
-       "name": "failure",
-       "kind": "var",
-       "signature": "(default, null):Null<String>"
-      },
-      {
-       "name": "peakForceN",
-       "kind": "var",
-       "signature": "(default, null):Float",
-       "doc": "Peak measured force during this search, excluding later fastening loads."
-      },
-      {
-       "name": "lastMeasurement",
-       "kind": "var",
-       "signature": "(default, null):Null<ForceTorqueMeasurement>"
-      },
-      {
-       "name": "measuredEntry",
-       "kind": "var",
-       "signature": "(default, null):Null<Transform3>",
-       "doc": "The measured TCP at rest after a seated entry."
-      },
-      {
-       "name": "origin",
-       "kind": "var",
-       "signature": "(default, null):Null<Transform3>",
-       "doc": "The measured TCP when the search started: the approach pose."
-      },
-      {
-       "name": "servo",
-       "kind": "var",
-       "signature": ":ServoSession",
-       "final": true
-      },
-      {
-       "name": "limits",
-       "kind": "var",
-       "signature": ":ScrewEntryLimits",
-       "final": true
-      },
-      {
        "name": "depthTolerance",
        "kind": "var",
        "signature": ":Float",
@@ -8230,9 +9812,73 @@
        "final": true
       },
       {
+       "name": "controller",
+       "kind": "var",
+       "signature": "(default, null):Null<ScrewEntryController>"
+      },
+      {
+       "name": "feed",
+       "kind": "var",
+       "signature": ":Null<ForceGuidedScrewEntryFeed>",
+       "final": true,
+       "doc": "The tool's compliant feed: its robot joint and its axis at the TCP; the measured tip includes its travel."
+      },
+      {
+       "name": "regionHalfU",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Lateral reach of the registered region around the approach axis."
+      },
+      {
        "name": "regionHalfV",
        "kind": "var",
        "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "complete",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "failure",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "peakForceN",
+       "kind": "var",
+       "signature": "(default, null):Float",
+       "doc": "Peak measured force during this search, excluding later fastening loads."
+      },
+      {
+       "name": "lastMeasurement",
+       "kind": "var",
+       "signature": "(default, null):Null<ForceTorqueMeasurement>"
+      },
+      {
+       "name": "measuredEntry",
+       "kind": "var",
+       "signature": "(default, null):Null<Transform3>",
+       "doc": "The measured TCP at rest after a seated entry."
+      },
+      {
+       "name": "origin",
+       "kind": "var",
+       "signature": "(default, null):Null<Transform3>",
+       "doc": "The measured TCP when the search started: the approach pose."
+      },
+      {
+       "name": "servo",
+       "kind": "var",
+       "signature": ":ServoSession",
+       "final": true
+      },
+      {
+       "name": "limits",
+       "kind": "var",
+       "signature": ":ScrewEntryLimits",
        "final": true
       },
       {
@@ -8245,7 +9891,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(servo:ServoSession, limits:ScrewEntryLimits, admittance:CartesianAdmittance, entry:Transform3, depthTolerance:Float, sensorId:String, sensorFrame:String, tcpFromSensor:Transform3, maximumAgeNs:std.Int64, maximumForceN:Float, maximumTorqueNm:Float, maximumTravelMeters:Float, maximumTravelRadians:Float, maximumRunSeconds:Float, regionHalfU:Float, regionHalfV:Float, mappings:Null<ClockMappings>, ?feed:{axisAtTcp:Vec3, joint:Int})"
+       "signature": "(servo:ServoSession, limits:ScrewEntryLimits, admittance:CartesianAdmittance, entry:Transform3, sensor:ForceGuidedScrewEntrySensor, bounds:ForceGuidedScrewEntryBounds, ?feed:ForceGuidedScrewEntryFeed)"
       },
       {
        "name": "start",
@@ -8292,6 +9938,106 @@
        "signature": "():Void"
       }
      ]
+    },
+    {
+     "name": "ForceGuidedScrewEntryBounds",
+     "kind": "typedef",
+     "file": "robotics/processkit/screwdriving/src/ForceGuidedScrewEntry.hx",
+     "fields": [
+      {
+       "name": "depthTolerance",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumForceN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumRunSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumTorqueNm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumTravelMeters",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumTravelRadians",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "regionHalfU",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "regionHalfV",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Hard safety, travel, runtime and registered search-region bounds for `ForceGuidedScrewEntry`."
+    },
+    {
+     "name": "ForceGuidedScrewEntryFeed",
+     "kind": "typedef",
+     "file": "robotics/processkit/screwdriving/src/ForceGuidedScrewEntry.hx",
+     "fields": [
+      {
+       "name": "axisAtTcp",
+       "kind": "var",
+       "signature": ":Vec3"
+      },
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "Compliant feed slide joint and axis at the TCP."
+    },
+    {
+     "name": "ForceGuidedScrewEntrySensor",
+     "kind": "typedef",
+     "file": "robotics/processkit/screwdriving/src/ForceGuidedScrewEntry.hx",
+     "fields": [
+      {
+       "name": "mappings",
+       "kind": "var",
+       "signature": ":ClockMappings",
+       "optional": true
+      },
+      {
+       "name": "maximumAgeNs",
+       "kind": "var",
+       "signature": ":std.Int64"
+      },
+      {
+       "name": "sensorFrame",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sensorId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "tcpFromSensor",
+       "kind": "var",
+       "signature": ":Transform3"
+      }
+     ],
+     "doc": "Force/torque sensor identity, transform and clock freshness bounds for `ForceGuidedScrewEntry`."
     },
     {
      "name": "PolledScrewdriverDevice",
@@ -8540,11 +10286,29 @@
        "doc": "Compression that, held for `confirmationSamples`, confirms contact."
       },
       {
+       "name": "confirmationSamples",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
        "name": "approachSpeed",
        "kind": "var",
        "signature": ":Float",
        "final": true,
        "doc": "Free-space descent speed: the guarded move before and between contacts."
+      },
+      {
+       "name": "maximumLinearSpeed",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "spiralRadius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "spiralPitch",
@@ -8559,6 +10323,12 @@
        "signature": ":Float",
        "final": true,
        "doc": "Path speed of the spiral reference while the tool keeps up with it."
+      },
+      {
+       "name": "trackingGainPerSecond",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "trackingTolerance",
@@ -8582,35 +10352,79 @@
        "doc": "Time the spiral may make no progress before the search fails."
       },
       {
+       "name": "new",
+       "kind": "method",
+       "signature": "(spec:ScrewEntryLimitsSpec)"
+      }
+     ]
+    },
+    {
+     "name": "ScrewEntryLimitsSpec",
+     "kind": "typedef",
+     "file": "robotics/processkit/screwdriving/src/ScrewEntryController.hx",
+     "fields": [
+      {
+       "name": "approachSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
        "name": "confirmationSamples",
        "kind": "var",
-       "signature": ":Int",
-       "final": true
+       "signature": ":Int"
+      },
+      {
+       "name": "contactForceN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "contactThresholdN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "entryAdvance",
+       "kind": "var",
+       "signature": ":Float"
       },
       {
        "name": "maximumLinearSpeed",
        "kind": "var",
-       "signature": ":Float",
-       "final": true
+       "signature": ":Float"
+      },
+      {
+       "name": "spiralPitch",
+       "kind": "var",
+       "signature": ":Float"
       },
       {
        "name": "spiralRadius",
        "kind": "var",
-       "signature": ":Float",
-       "final": true
+       "signature": ":Float"
+      },
+      {
+       "name": "spiralSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "stallSeconds",
+       "kind": "var",
+       "signature": ":Float"
       },
       {
        "name": "trackingGainPerSecond",
        "kind": "var",
-       "signature": ":Float",
-       "final": true
+       "signature": ":Float"
       },
       {
-       "name": "new",
-       "kind": "method",
-       "signature": "(contactForceN:Float, contactThresholdN:Float, confirmationSamples:Int, approachSpeed:Float, maximumLinearSpeed:Float, spiralRadius:Float, spiralPitch:Float, spiralSpeed:Float, trackingGainPerSecond:Float, trackingTolerance:Float, entryAdvance:Float, stallSeconds:Float)"
+       "name": "trackingTolerance",
+       "kind": "var",
+       "signature": ":Float"
       }
-     ]
+     ],
+     "doc": "Commissioned numbers for constructing `ScrewEntryLimits`."
     },
     {
      "name": "ScrewEntryPhase",
@@ -8828,25 +10642,6 @@
      "doc": "One qualified fastening in the arm's reference frame; distances are metres.",
      "fields": [
       {
-       "name": "entry",
-       "kind": "var",
-       "signature": ":Transform3",
-       "final": true,
-       "doc": "Socket frame at thread entry, with +Z into the threaded member."
-      },
-      {
-       "name": "strokeMm",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "finalContact",
-       "kind": "var",
-       "signature": ":Null<ScrewFinalContact>",
-       "final": true
-      },
-      {
        "name": "fastening",
        "kind": "var",
        "signature": ":String",
@@ -8871,6 +10666,13 @@
        "final": true
       },
       {
+       "name": "entry",
+       "kind": "var",
+       "signature": ":Transform3",
+       "final": true,
+       "doc": "Socket frame at thread entry, with +Z into the threaded member."
+      },
+      {
        "name": "leadMm",
        "kind": "var",
        "signature": ":Float",
@@ -8889,6 +10691,18 @@
        "final": true
       },
       {
+       "name": "strokeMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "finalContact",
+       "kind": "var",
+       "signature": ":Null<ScrewFinalContact>",
+       "final": true
+      },
+      {
        "name": "toolFed",
        "kind": "var",
        "signature": ":Bool",
@@ -8897,7 +10711,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(fastening:String, slot:Int, program:TighteningProgram, pickup:Null<Transform3>, entry:Transform3, leadMm:Float, runDownMm:Float, approach:Float = 0.04, ?finalContact:ScrewFinalContact, toolFed:Bool = false)"
+       "signature": "(spec:ScrewPlanSpec)"
       },
       {
        "name": "pickupPose",
@@ -8917,6 +10731,68 @@
        "doc": "Offset a socket frame along its +Z without changing its orientation."
       }
      ]
+    },
+    {
+     "name": "ScrewPlanSpec",
+     "kind": "typedef",
+     "file": "robotics/processkit/screwdriving/src/ScrewPlan.hx",
+     "fields": [
+      {
+       "name": "approach",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "entry",
+       "kind": "var",
+       "signature": ":Transform3"
+      },
+      {
+       "name": "fastening",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "finalContact",
+       "kind": "var",
+       "signature": ":ScrewFinalContact",
+       "optional": true
+      },
+      {
+       "name": "leadMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "pickup",
+       "kind": "var",
+       "signature": ":Transform3",
+       "optional": true
+      },
+      {
+       "name": "program",
+       "kind": "var",
+       "signature": ":TighteningProgram"
+      },
+      {
+       "name": "runDownMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "slot",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "toolFed",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      }
+     ],
+     "doc": "Parameters defining one qualified fastening plan."
     },
     {
      "name": "ScrewScenePlan",
@@ -9313,13 +11189,6 @@
        "final": true
       },
       {
-       "name": "reverseNeedsStart",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "Commissioned reverse may require the start output as well."
-      },
-      {
        "name": "start",
        "kind": "var",
        "signature": ":Int",
@@ -9356,6 +11225,13 @@
        "final": true
       },
       {
+       "name": "reverseNeedsStart",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Commissioned reverse may require the start output as well."
+      },
+      {
        "name": "clockId",
        "kind": "var",
        "signature": ":String",
@@ -9370,7 +11246,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(programBits:Array<Int>, programs:Array<ScrewdriverIoProgram>, start:Int, reverse:Int, vacuum:Int, ready:Int, ok:Int, nok:Int, reverseNeedsStart:Bool, clockId:String, maximumAge:Float)"
+       "signature": "(spec:ScrewdriverIoProfileSpec)"
       },
       {
        "name": "code",
@@ -9383,6 +11259,69 @@
        "signature": "():ScrewdriverIoProfile"
       }
      ]
+    },
+    {
+     "name": "ScrewdriverIoProfileSpec",
+     "kind": "typedef",
+     "file": "robotics/processkit/screwdriving/src/ScrewdriverIoProfile.hx",
+     "fields": [
+      {
+       "name": "clockId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "maximumAge",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "nok",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "ok",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "programBits",
+       "kind": "var",
+       "signature": ":Array<Int>"
+      },
+      {
+       "name": "programs",
+       "kind": "var",
+       "signature": ":Array<ScrewdriverIoProgram>"
+      },
+      {
+       "name": "ready",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "reverse",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "reverseNeedsStart",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "vacuum",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "Commissioned pinout, program table and timing for `ScrewdriverIoProfile`."
     },
     {
      "name": "ScrewdriverIoProgram",
@@ -10179,7 +12118,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(inventory:Array<String>, capacity:Int, trackDelay:Float, deliveryDelay:Float, timeout:Float, airPulse:Float, clockId:String, receiverReady:() -> Bool, received:() -> Bool, deposit:(String) -> Void)"
+       "signature": "(spec:BlowFeedModelSpec)"
       },
       {
        "name": "faultDetail",
@@ -10243,6 +12182,64 @@
        "signature": "(time:Float):Void"
       }
      ]
+    },
+    {
+     "name": "BlowFeedModelSpec",
+     "kind": "typedef",
+     "file": "robotics/processkit/screwdriving/src/feeding/BlowFeedModel.hx",
+     "fields": [
+      {
+       "name": "airPulse",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "capacity",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "clockId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "deliveryDelay",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "deposit",
+       "kind": "var",
+       "signature": ":(String) -> Void"
+      },
+      {
+       "name": "inventory",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "received",
+       "kind": "var",
+       "signature": ":() -> Bool"
+      },
+      {
+       "name": "receiverReady",
+       "kind": "var",
+       "signature": ":() -> Bool"
+      },
+      {
+       "name": "timeout",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "trackDelay",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Commissioned buffering, transport/air timing, clock and receiver hooks for `BlowFeedModel`."
     },
     {
      "name": "DiscreteBlowFeed",
@@ -10455,7 +12452,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(enablePin:Int, requestPin:Int, readyPin:Int, presentPin:Int, emptyPin:Null<Int>, jamPin:Null<Int>, clockId:String, maximumAge:Float, deliveryTimeout:Float)"
+       "signature": "(spec:ScrewFeederIoProfileSpec)"
       },
       {
        "name": "copy",
@@ -10463,6 +12460,61 @@
        "signature": "():ScrewFeederIoProfile"
       }
      ]
+    },
+    {
+     "name": "ScrewFeederIoProfileSpec",
+     "kind": "typedef",
+     "file": "robotics/processkit/screwdriving/src/feeding/ScrewFeederIoProfile.hx",
+     "fields": [
+      {
+       "name": "clockId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "deliveryTimeout",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "emptyPin",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "enablePin",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "jamPin",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "maximumAge",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "presentPin",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "readyPin",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "requestPin",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "Commissioned pins and timing for `ScrewFeederIoProfile`; omit uninstalled diagnostic inputs."
     },
     {
      "name": "ScrewFeederIoSample",
@@ -10513,7 +12565,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(inventory:Array<String>, capacity:Int, trackDelay:Float, deliveryDelay:Float, deliveryTimeout:Float, clockId:String, occupied:() -> Bool, deposit:(String) -> Void)"
+       "signature": "(spec:ScrewFeederModelSpec)"
       },
       {
        "name": "reset",
@@ -10588,6 +12640,54 @@
        "signature": "(now:Float):Void"
       }
      ]
+    },
+    {
+     "name": "ScrewFeederModelSpec",
+     "kind": "typedef",
+     "file": "robotics/processkit/screwdriving/src/feeding/ScrewFeederModel.hx",
+     "fields": [
+      {
+       "name": "capacity",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "clockId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "deliveryDelay",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "deliveryTimeout",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "deposit",
+       "kind": "var",
+       "signature": ":(String) -> Void"
+      },
+      {
+       "name": "inventory",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "occupied",
+       "kind": "var",
+       "signature": ":() -> Bool"
+      },
+      {
+       "name": "trackDelay",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Commissioned buffering, transport timing, clock and physical nest hooks for `ScrewFeederModel`."
     },
     {
      "name": "ScrewFeederReading",
@@ -11202,7 +13302,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(read:() -> Array<Float>, write:(Array<Float>, Float) -> Void, solve:(Transform3) -> Array<Float>, qualify:(Array<Float>, Array<Float>, Bool) -> Void, speeds:Array<Float>, contactScale:Float = 0.1, ?accelerations:Array<Float>, ?route:(Array<Float>, Array<Float>, Bool) -> Array<Array<Float>>)"
+       "signature": "(read:() -> Array<Float>, write:(Array<Float>, Float) -> Void, solve:(Transform3) -> Array<Float>, qualify:(Array<Float>, Array<Float>, Bool) -> Void, speeds:Array<Float>, ?options:JointScrewdrivingMotionOptions)"
       },
       {
        "name": "move",
@@ -11260,6 +13360,32 @@
        "signature": "():Void"
       }
      ]
+    },
+    {
+     "name": "JointScrewdrivingMotionOptions",
+     "kind": "typedef",
+     "file": "robotics/processkit/screwdriving/src/simulation/JointScrewdrivingMotion.hx",
+     "fields": [
+      {
+       "name": "accelerations",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "contactScale",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "route",
+       "kind": "var",
+       "signature": ":(Array<Float>, Array<Float>, Bool) -> Array<Array<Float>>",
+       "optional": true
+      }
+     ],
+     "doc": "Optional timing and routing overrides for `JointScrewdrivingMotion`."
     },
     {
      "name": "KinematicScrewdrivingMotion",
@@ -11683,6 +13809,24 @@
      "doc": "Deterministic screw process on a compliant tool; only its two tool joints are driven.",
      "fields": [
       {
+       "name": "robotIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "feedJoint",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "spindleJoint",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
        "name": "holding",
        "kind": "var",
        "signature": ":SimulatedSuctionTool",
@@ -11711,24 +13855,6 @@
        "final": true
       },
       {
-       "name": "robotIndex",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "feedJoint",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "spindleJoint",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
        "name": "channels",
        "kind": "var",
        "signature": ":ScrewdriverChannelNames",
@@ -11743,7 +13869,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(simulation:Simulation, runtime:RobotRuntime, robotIndex:Int, linkIndex:Int, feedJoint:Int, spindleJoint:Int, tipPosition:Array<Float>, axis:Array<Float>, channels:ScrewdriverChannelNames, sensorId:String, strokeLimitMm:Float, maxSpeed:Float, maxTorque:Float, springRate:Float, spindleAxisAlignment:Float, spindleInertia:Float, feedMass:Float)"
+       "signature": "(simulation:Simulation, runtime:RobotRuntime, mount:SimulatedScrewdriverMount, channels:ScrewdriverChannelNames, sensorId:String, ratings:SimulatedScrewdriverRatings)"
       },
       {
        "name": "configure",
@@ -11810,6 +13936,87 @@
      ]
     },
     {
+     "name": "SimulatedScrewdriverMount",
+     "kind": "typedef",
+     "file": "robotics/processkit/screwdriving/src/simulation/SimulatedScrewdriver.hx",
+     "fields": [
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "feedJoint",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "linkIndex",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "robotIndex",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "spindleAxisAlignment",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "spindleJoint",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "tipPosition",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      }
+     ],
+     "doc": "Robot link, joints and bit geometry where a `SimulatedScrewdriver` is mounted."
+    },
+    {
+     "name": "SimulatedScrewdriverRatings",
+     "kind": "typedef",
+     "file": "robotics/processkit/screwdriving/src/simulation/SimulatedScrewdriver.hx",
+     "fields": [
+      {
+       "name": "feedMass",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxTorque",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "spindleInertia",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "springRate",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "strokeLimitMm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Mechanical ratings and inertia for a `SimulatedScrewdriver`."
+    },
+    {
      "name": "SimulationScrewdriverSupply",
      "kind": "interface",
      "file": "robotics/processkit/screwdriving/src/simulation/SimulationScrewdriverSupply.hx",
@@ -11848,6 +14055,50 @@
      ]
     },
     {
+     "name": "VirtualNutrunnerBinding",
+     "kind": "typedef",
+     "file": "robotics/processkit/screwdriving/src/simulation/VirtualNutrunnerSupply.hx",
+     "fields": [
+      {
+       "name": "blueprint",
+       "kind": "var",
+       "signature": ":RobotRuntimeBlueprint"
+      },
+      {
+       "name": "channels",
+       "kind": "var",
+       "signature": ":ScrewdriverChannelNames"
+      },
+      {
+       "name": "feedJoint",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "robotIndex",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "sensorId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sensorSlot",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "spindleJoint",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "Hardware-in-loop mounting and channel binding for `VirtualNutrunnerSupply`."
+    },
+    {
      "name": "VirtualNutrunnerSupply",
      "kind": "class",
      "file": "robotics/processkit/screwdriving/src/simulation/VirtualNutrunnerSupply.hx",
@@ -11859,7 +14110,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(simulation:Simulation, runtime:RobotRuntime, robotIndex:Int, sensorId:String, blueprint:RobotRuntimeBlueprint, channels:ScrewdriverChannelNames, feedJoint:Int, spindleJoint:Int, sensorSlot:Int = 0)"
+       "signature": "(simulation:Simulation, runtime:RobotRuntime, binding:VirtualNutrunnerBinding)"
       },
       {
        "name": "configure",
@@ -12326,6 +14577,13 @@
        "doc": "The runtime blueprint the robot was compiled to, for motion planners that need its limits."
       },
       {
+       "name": "parts",
+       "kind": "var",
+       "signature": ":Array<AssemblyPart>",
+       "final": true,
+       "doc": "The simulated parts carried by the robot's links."
+      },
+      {
        "name": "shapes",
        "kind": "var",
        "signature": ":Array<RobotRuntimeLinkShape>",
@@ -12407,12 +14665,6 @@
        "final": true
       },
       {
-       "name": "parts",
-       "kind": "var",
-       "signature": ":Array<AssemblyPart>",
-       "final": true
-      },
-      {
        "name": "missionFrameName",
        "kind": "method",
        "signature": "(at:SceneArtifactPlace):String",
@@ -12421,7 +14673,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(robot:SimulatedRobot, runtime:RobotRuntime, model:RobotModel, blueprint:RobotRuntimeBlueprint, parts:Array<AssemblyPart>, shapes:Array<RobotRuntimeLinkShape>, warnings:Array<String>, mobile:Null<MobileBase>, toolFrames:Map<String, Frame>, missionFrames:Map<String, Frame>, heaters:Null<VirtualHeaters>, ?sensorFrames:Map<String, Frame>, ?jointPlacements:Map<String, Float>)"
+       "signature": "(robot:SimulatedRobot, runtime:RobotRuntime, model:RobotModel, blueprint:RobotRuntimeBlueprint, spec:AssemblyRobotSpec)"
       },
       {
        "name": "part",
@@ -12479,6 +14731,61 @@
        "doc": "The id the assembly's robot takes in the world."
       }
      ]
+    },
+    {
+     "name": "AssemblyRobotSpec",
+     "kind": "typedef",
+     "file": "robotics/processkit/session/src/processkit/session/AssemblyRobot.hx",
+     "fields": [
+      {
+       "name": "heaters",
+       "kind": "var",
+       "signature": ":Null<VirtualHeaters>"
+      },
+      {
+       "name": "jointPlacements",
+       "kind": "var",
+       "signature": ":Map<String, Float>",
+       "optional": true
+      },
+      {
+       "name": "missionFrames",
+       "kind": "var",
+       "signature": ":Map<String, Frame>"
+      },
+      {
+       "name": "mobile",
+       "kind": "var",
+       "signature": ":Null<MobileBase>"
+      },
+      {
+       "name": "parts",
+       "kind": "var",
+       "signature": ":Array<AssemblyPart>"
+      },
+      {
+       "name": "sensorFrames",
+       "kind": "var",
+       "signature": ":Map<String, Frame>",
+       "optional": true
+      },
+      {
+       "name": "shapes",
+       "kind": "var",
+       "signature": ":Array<RobotRuntimeLinkShape>"
+      },
+      {
+       "name": "toolFrames",
+       "kind": "var",
+       "signature": ":Map<String, Frame>"
+      },
+      {
+       "name": "warnings",
+       "kind": "var",
+       "signature": ":Array<String>"
+      }
+     ],
+     "doc": "Parts, collision hulls, named frames and optional subsystems of an `AssemblyRobot`."
     },
     {
      "name": "BendOperation",
@@ -12629,6 +14936,390 @@
        "kind": "method",
        "signature": "(?releases:Array<() -> Void>):Void",
        "doc": "Nothing to retire: the session's own release takes what this member holds."
+      }
+     ]
+    },
+    {
+     "name": "DeclarativeMissionJob",
+     "kind": "class",
+     "file": "robotics/processkit/session/src/processkit/session/DeclarativeMissionPlayer.hx",
+     "doc": "Pure domain specification for running a declarative `robotMission` `.job.hxon` in Play Mode.",
+     "fields": [
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "joints",
+       "kind": "var",
+       "signature": ":Array<DeclarativeMissionJoint>",
+       "final": true
+      },
+      {
+       "name": "tool",
+       "kind": "var",
+       "signature": ":DeclarativeMissionTool",
+       "final": true
+      },
+      {
+       "name": "repeatCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "approachClearanceMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "dwellDefaultS",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "steps",
+       "kind": "var",
+       "signature": ":Array<DeclarativeMissionStep>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(label:String, joints:Array<DeclarativeMissionJoint>, tool:DeclarativeMissionTool, repeatCount:Int, approachClearanceMm:Float, dwellDefaultS:Float, steps:Array<DeclarativeMissionStep>)",
+       "doc": "Pure domain specification for running a declarative `robotMission` `.job.hxon` in Play Mode."
+      }
+     ]
+    },
+    {
+     "name": "DeclarativeMissionJoint",
+     "kind": "class",
+     "file": "robotics/processkit/session/src/processkit/session/DeclarativeMissionPlayer.hx",
+     "doc": "Joint/stage binding for a declarative robotic mission.",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "stage",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, joint:Null<String>, stage:Null<String>, kind:String)",
+       "doc": "Joint/stage binding for a declarative robotic mission."
+      }
+     ]
+    },
+    {
+     "name": "DeclarativeMissionJointTarget",
+     "kind": "class",
+     "file": "robotics/processkit/session/src/processkit/session/DeclarativeMissionPlayer.hx",
+     "doc": "Named joint target coordinate (mm for prismatic, deg for revolute) inside a mission step.",
+     "fields": [
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(axis:String, value:Float)",
+       "doc": "Named joint target coordinate (mm for prismatic, deg for revolute) inside a mission step."
+      }
+     ]
+    },
+    {
+     "name": "DeclarativeMissionPlayer",
+     "kind": "class",
+     "file": "robotics/processkit/session/src/processkit/session/DeclarativeMissionPlayer.hx",
+     "implements": [
+      "SessionMember"
+     ],
+     "doc": "Live Play Mode & MuJoCo executor for declarative `robotMission` overlays on ADR-006 robotic\nworkcells, gantries, picking stations, mobile AMRs, and machine-tending cells.\n\nAdvances declared mission steps in sequence across simulation ticks, interpolates pose and joint\ntargets onto bound kinematic joints via `RobotCommand.JointTargets`, tracks active step/process\nstate (`welding`, `fastening`, `gripping`, `navigating`, `tending`), and supports clean reset.",
+     "fields": [
+      {
+       "name": "completedSteps",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "totalSteps",
+       "kind": "var",
+       "signature": "(get, never):Int"
+      },
+      {
+       "name": "progress",
+       "kind": "var",
+       "signature": "(get, never):Float"
+      },
+      {
+       "name": "currentCycle",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "activeStepId",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "activeStepKind",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "processState",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "toolActive",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "currentPoseMm",
+       "kind": "var",
+       "signature": "(default, null):Array<Float>"
+      },
+      {
+       "name": "elapsedSeconds",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "failure",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "finished",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "jointCommandsSent",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "boundJointCount",
+       "kind": "var",
+       "signature": "(get, never):Int"
+      },
+      {
+       "name": "lastJointPositions",
+       "kind": "var",
+       "signature": ":Map<String, Float>",
+       "final": true
+      },
+      {
+       "name": "job",
+       "kind": "var",
+       "signature": ":DeclarativeMissionJob",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(job:DeclarativeMissionJob, robot:AssemblyRobot, session:SimSession)"
+      },
+      {
+       "name": "feed",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Runs before each tick, to supply what that tick will consume."
+      },
+      {
+       "name": "beforeReset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "The session is about to be reset, and its robots' runtimes still answer: stop what is running through\nthem (a cancel after the reset would stop the fresh runtime, or find it unready)."
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "The session has just been reset to its start; return to it too."
+      },
+      {
+       "name": "present",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Publishes the current state to the scene: once per presented frame, and after a reset."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "(?releases:Array<() -> Void>):Void",
+       "doc": "Retires the member when its session is replaced or cleared, at the point `SessionOrder` gives its kind.\nA release that may block (a worker join, a native world) can be pushed to `releases` instead of run now."
+      }
+     ]
+    },
+    {
+     "name": "DeclarativeMissionStep",
+     "kind": "class",
+     "file": "robotics/processkit/session/src/processkit/session/DeclarativeMissionPlayer.hx",
+     "doc": "Single declarative robotic mission step.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "poseMm",
+       "kind": "var",
+       "signature": ":Null<Array<Float>>",
+       "final": true
+      },
+      {
+       "name": "jointTargets",
+       "kind": "var",
+       "signature": ":Array<DeclarativeMissionJointTarget>",
+       "final": true
+      },
+      {
+       "name": "speedMmS",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "durationS",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "torqueNm",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "toolActive",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, kind:String, poseMm:Null<Array<Float>>, jointTargets:Array<DeclarativeMissionJointTarget>, speedMmS:Float, durationS:Null<Float>, torqueNm:Null<Float>, toolActive:Bool)",
+       "doc": "Single declarative robotic mission step."
+      }
+     ]
+    },
+    {
+     "name": "DeclarativeMissionTool",
+     "kind": "class",
+     "file": "robotics/processkit/session/src/processkit/session/DeclarativeMissionPlayer.hx",
+     "doc": "End-effector / tool process profile for a declarative robotic mission.",
+     "fields": [
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "mode",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "defaultSpeedMmS",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxTorqueNm",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "vacuumKpa",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "payloadKg",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "weldCurrentA",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "weldVoltageV",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "wireFeedMMin",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(label:String, mode:String, defaultSpeedMmS:Float, maxTorqueNm:Null<Float>, vacuumKpa:Null<Float>, payloadKg:Null<Float>, weldCurrentA:Null<Float>, weldVoltageV:Null<Float>, wireFeedMMin:Null<Float>)",
+       "doc": "End-effector / tool process profile for a declarative robotic mission."
       }
      ]
     },
@@ -13054,8 +15745,8 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(power:MissionPower, project:SessionBuildContext, ownTools:Array<SceneArtifactRobotTool>, robot:AssemblyRobot, navigator:Null<Navigator>, localization:Localization, wheels:Null<WheelOdometryLocalization>, timestep:Float, stow:() -> Skill, observe:(RobotSnapshot) -> PerceptionSnapshot, registered:(String) -> Bool)",
-       "doc": "`stow` plans the torch's clearance-checked stow; `registered` says whether a work frame was contact-registered."
+       "signature": "(power:MissionPower, context:MissionEnergyTransferContext, hooks:MissionEnergyTransferHooks)",
+       "doc": "`hooks.stow` plans the torch's clearance-checked stow; `hooks.registered` says whether a work frame was contact-registered."
       },
       {
        "name": "active",
@@ -13092,6 +15783,72 @@
        "doc": "Advances the trip one tick; `stepIndex` is the weld it serves."
       }
      ]
+    },
+    {
+     "name": "MissionEnergyTransferContext",
+     "kind": "typedef",
+     "file": "robotics/processkit/session/src/processkit/session/MissionEnergyTransfer.hx",
+     "fields": [
+      {
+       "name": "localization",
+       "kind": "var",
+       "signature": ":Localization"
+      },
+      {
+       "name": "navigator",
+       "kind": "var",
+       "signature": ":Null<Navigator>"
+      },
+      {
+       "name": "ownTools",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactRobotTool>"
+      },
+      {
+       "name": "project",
+       "kind": "var",
+       "signature": ":SessionBuildContext"
+      },
+      {
+       "name": "robot",
+       "kind": "var",
+       "signature": ":AssemblyRobot"
+      },
+      {
+       "name": "timestep",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "wheels",
+       "kind": "var",
+       "signature": ":Null<WheelOdometryLocalization>"
+      }
+     ],
+     "doc": "Robot, navigation and localization context for `MissionEnergyTransfer`."
+    },
+    {
+     "name": "MissionEnergyTransferHooks",
+     "kind": "typedef",
+     "file": "robotics/processkit/session/src/processkit/session/MissionEnergyTransfer.hx",
+     "fields": [
+      {
+       "name": "observe",
+       "kind": "var",
+       "signature": ":(RobotSnapshot) -> PerceptionSnapshot"
+      },
+      {
+       "name": "registered",
+       "kind": "var",
+       "signature": ":(String) -> Bool"
+      },
+      {
+       "name": "stow",
+       "kind": "var",
+       "signature": ":() -> Skill"
+      }
+     ],
+     "doc": "Mission callbacks used during a dock energy-transfer trip."
     },
     {
      "name": "MissionHandling",
@@ -13146,7 +15903,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(definitions:Array<SceneArtifactRobotTool>, robot:AssemblyRobot, simulation:Simulation, robotIndex:Int, project:SessionBuildContext, assembly:Null<AssemblyDefinition>, metres:Float, assemblyParts:SimulationAssemblyParts, localization:Localization, toolArm:(SceneArtifactRobotTool) -> Manipulator, acceleration:Float, ?orientedTool:(String) -> Bool)",
+       "signature": "(definitions:Array<SceneArtifactRobotTool>, context:MissionHandlingContext, toolArm:(SceneArtifactRobotTool) -> Manipulator, acceleration:Float, ?orientedTool:(String) -> Bool)",
        "doc": "`definitions` are the robot's suction and gripper tools (never both kinds); `toolArm` makes the arm that works a\ntool, and `acceleration` caps its joints where their drives give no limit."
       },
       {
@@ -13285,6 +16042,54 @@
        "doc": "The connector named by `at`, in its occurrence's frame and CAD units."
       }
      ]
+    },
+    {
+     "name": "MissionHandlingContext",
+     "kind": "typedef",
+     "file": "robotics/processkit/session/src/processkit/session/MissionHandling.hx",
+     "fields": [
+      {
+       "name": "assembly",
+       "kind": "var",
+       "signature": ":Null<AssemblyDefinition>"
+      },
+      {
+       "name": "assemblyParts",
+       "kind": "var",
+       "signature": ":SimulationAssemblyParts"
+      },
+      {
+       "name": "localization",
+       "kind": "var",
+       "signature": ":Localization"
+      },
+      {
+       "name": "metres",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "project",
+       "kind": "var",
+       "signature": ":SessionBuildContext"
+      },
+      {
+       "name": "robot",
+       "kind": "var",
+       "signature": ":AssemblyRobot"
+      },
+      {
+       "name": "robotIndex",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "simulation",
+       "kind": "var",
+       "signature": ":Simulation"
+      }
+     ],
+     "doc": "Simulation, assembly and localization context for `MissionHandling`."
     },
     {
      "name": "MissionLaserHost",
@@ -13744,7 +16549,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(mission:SceneArtifactMission, robot:AssemblyRobot, simulation:Simulation, robotIndex:Int, timestep:Float, obstacles:Array<FloorObstacle>, objects:Array<GripObject>, project:SessionBuildContext, cellRobots:Array<AssemblyRobot>, services:MissionCellServices, ?cellInput:(String) -> Null<EventValue>, ?cellOutput:(String, Bool) -> Void, ?jointMotionPolicy:JointMotionPolicy, weldAcceleration:Float = ARM_ACCELERATION, ?energyPower:MissionPower, ?screwdrivers:Array<SimulatedScrewdriver>, ?screwFeeders:Array<SimulatedScrewFeeder>, ?blowFeeds:Array<SimulatedBlowFeed>, ?partCarriers:Map<String, SimulationPartCarrier>, ?cellValueOutput:(String, EventValue) -> Void, ?bendingAdapter:MissionBendingAdapter)"
+       "signature": "(mission:SceneArtifactMission, robot:AssemblyRobot, cell:MissionPlayerCell, ?options:MissionPlayerOptions)"
       },
       {
        "name": "clearanceViolation",
@@ -13929,6 +16734,128 @@
      ]
     },
     {
+     "name": "MissionPlayerCell",
+     "kind": "typedef",
+     "file": "robotics/processkit/session/src/processkit/session/MissionPlayer.hx",
+     "fields": [
+      {
+       "name": "cellRobots",
+       "kind": "var",
+       "signature": ":Array<AssemblyRobot>"
+      },
+      {
+       "name": "objects",
+       "kind": "var",
+       "signature": ":Array<GripObject>"
+      },
+      {
+       "name": "obstacles",
+       "kind": "var",
+       "signature": ":Array<FloorObstacle>"
+      },
+      {
+       "name": "project",
+       "kind": "var",
+       "signature": ":SessionBuildContext"
+      },
+      {
+       "name": "robotIndex",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "services",
+       "kind": "var",
+       "signature": ":MissionCellServices"
+      },
+      {
+       "name": "simulation",
+       "kind": "var",
+       "signature": ":Simulation"
+      },
+      {
+       "name": "timestep",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Simulation, cell robots, environment geometry and services for `MissionPlayer`."
+    },
+    {
+     "name": "MissionPlayerOptions",
+     "kind": "typedef",
+     "file": "robotics/processkit/session/src/processkit/session/MissionPlayer.hx",
+     "fields": [
+      {
+       "name": "bendingAdapter",
+       "kind": "var",
+       "signature": ":MissionBendingAdapter",
+       "optional": true
+      },
+      {
+       "name": "blowFeeds",
+       "kind": "var",
+       "signature": ":Array<SimulatedBlowFeed>",
+       "optional": true
+      },
+      {
+       "name": "cellInput",
+       "kind": "var",
+       "signature": ":(String) -> Null<EventValue>",
+       "optional": true
+      },
+      {
+       "name": "cellOutput",
+       "kind": "var",
+       "signature": ":(String, Bool) -> Void",
+       "optional": true
+      },
+      {
+       "name": "cellValueOutput",
+       "kind": "var",
+       "signature": ":(String, EventValue) -> Void",
+       "optional": true
+      },
+      {
+       "name": "energyPower",
+       "kind": "var",
+       "signature": ":MissionPower",
+       "optional": true
+      },
+      {
+       "name": "jointMotionPolicy",
+       "kind": "var",
+       "signature": ":JointMotionPolicy",
+       "optional": true
+      },
+      {
+       "name": "partCarriers",
+       "kind": "var",
+       "signature": ":Map<String, SimulationPartCarrier>",
+       "optional": true
+      },
+      {
+       "name": "screwFeeders",
+       "kind": "var",
+       "signature": ":Array<SimulatedScrewFeeder>",
+       "optional": true
+      },
+      {
+       "name": "screwdrivers",
+       "kind": "var",
+       "signature": ":Array<SimulatedScrewdriver>",
+       "optional": true
+      },
+      {
+       "name": "weldAcceleration",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Optional cell signals, process devices, motion policy and adapters for `MissionPlayer`."
+    },
+    {
      "name": "MissionPower",
      "kind": "interface",
      "file": "robotics/processkit/session/src/processkit/session/MissionCellServices.hx",
@@ -14047,6 +16974,13 @@
        "final": true
       },
       {
+       "name": "DECLARATIVE_ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
        "name": "BEADS_ID",
        "kind": "var",
        "signature": ":String",
@@ -14059,6 +16993,14 @@
        "signature": ":String",
        "static": true,
        "final": true
+      },
+      {
+       "name": "DECLARATIVE_JOB",
+       "kind": "var",
+       "signature": ":SessionKey<DeclarativeMissionJob>",
+       "static": true,
+       "final": true,
+       "doc": "Declarative `robotMission` overlay supplied by an attached `.job.hxon` document."
       },
       {
        "name": "SERVICES",
@@ -14117,6 +17059,20 @@
        "signature": "(members:SessionMembers, ?controllerId:String):Null<MissionPlayer>",
        "static": true,
        "doc": "The cell's one program, or null when its project ships none; a cell with several programs names one."
+      },
+      {
+       "name": "declarativePlayer",
+       "kind": "method",
+       "signature": "(members:SessionMembers):Null<DeclarativeMissionPlayer>",
+       "static": true,
+       "doc": "The project's declarative robotic mission player, or null when none is active."
+      },
+      {
+       "name": "declarativeFailure",
+       "kind": "method",
+       "signature": "(members:SessionMembers):Null<String>",
+       "static": true,
+       "doc": "Why the project's declarative mission stopped, or null while it runs or when there is none."
       },
       {
        "name": "power",
@@ -14211,6 +17167,26 @@
      ]
     },
     {
+     "name": "MissionStepPresentation",
+     "kind": "class",
+     "file": "robotics/processkit/session/src/processkit/session/MissionStepPresentation.hx",
+     "doc": "Shared user-facing labels and scene targets for mission views.",
+     "fields": [
+      {
+       "name": "targetOf",
+       "kind": "method",
+       "signature": "(step:SceneArtifactMissionStep):Null<String>",
+       "static": true
+      },
+      {
+       "name": "label",
+       "kind": "method",
+       "signature": "(step:SceneArtifactMissionStep):String",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "MissionWelding",
      "kind": "class",
      "file": "robotics/processkit/session/src/processkit/session/MissionWelding.hx",
@@ -14237,8 +17213,8 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(tool:SceneArtifactRobotTool, mission:SceneArtifactMission, robot:AssemblyRobot, arm:Manipulator, kinematics:HandlingToolKinematics, acceleration:Float, localization:Localization, wheels:Null<WheelOdometryLocalization>, assemblyParts:SimulationAssemblyParts, project:SessionBuildContext, rootEstimate:(RobotSnapshot) -> Null<Transform3>, services:MissionCellServices, scene:(Manipulator, Array<String>) -> CollisionSceneBuilder)",
-       "doc": "`tool` is the robot's torch, worked by `arm` with its contact at `kinematics`; `scene` describes the cell's collision\nbodies for an arm, without the occurrences it is given."
+       "signature": "(tooling:MissionWeldingTorch, context:MissionWeldingContext)",
+       "doc": "`tooling` is the robot's torch, arm, tip kinematics and acceleration cap; `context.scene` describes the cell's\ncollision bodies for an arm, without the occurrences it is given."
       },
       {
        "name": "members",
@@ -14326,6 +17302,87 @@
      ]
     },
     {
+     "name": "MissionWeldingContext",
+     "kind": "typedef",
+     "file": "robotics/processkit/session/src/processkit/session/MissionWelding.hx",
+     "fields": [
+      {
+       "name": "assemblyParts",
+       "kind": "var",
+       "signature": ":SimulationAssemblyParts"
+      },
+      {
+       "name": "localization",
+       "kind": "var",
+       "signature": ":Localization"
+      },
+      {
+       "name": "mission",
+       "kind": "var",
+       "signature": ":SceneArtifactMission"
+      },
+      {
+       "name": "project",
+       "kind": "var",
+       "signature": ":SessionBuildContext"
+      },
+      {
+       "name": "robot",
+       "kind": "var",
+       "signature": ":AssemblyRobot"
+      },
+      {
+       "name": "rootEstimate",
+       "kind": "var",
+       "signature": ":(RobotSnapshot) -> Null<Transform3>"
+      },
+      {
+       "name": "scene",
+       "kind": "var",
+       "signature": ":(Manipulator, Array<String>) -> CollisionSceneBuilder"
+      },
+      {
+       "name": "services",
+       "kind": "var",
+       "signature": ":MissionCellServices"
+      },
+      {
+       "name": "wheels",
+       "kind": "var",
+       "signature": ":Null<WheelOdometryLocalization>"
+      }
+     ],
+     "doc": "Mission, localization and collision-scene context for `MissionWelding`."
+    },
+    {
+     "name": "MissionWeldingTorch",
+     "kind": "typedef",
+     "file": "robotics/processkit/session/src/processkit/session/MissionWelding.hx",
+     "fields": [
+      {
+       "name": "acceleration",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "arm",
+       "kind": "var",
+       "signature": ":Manipulator"
+      },
+      {
+       "name": "kinematics",
+       "kind": "var",
+       "signature": ":HandlingToolKinematics"
+      },
+      {
+       "name": "tool",
+       "kind": "var",
+       "signature": ":SceneArtifactRobotTool"
+      }
+     ],
+     "doc": "Torch definition, arm kinematics and acceleration cap for `MissionWelding`."
+    },
+    {
      "name": "NativePartFixture",
      "kind": "class",
      "file": "robotics/processkit/session/src/processkit/session/SimulationAssemblyParts.hx",
@@ -14390,6 +17447,29 @@
      ]
     },
     {
+     "name": "PatternTexture",
+     "kind": "typedef",
+     "file": "robotics/processkit/session/src/processkit/session/PrintedPatternTextures.hx",
+     "fields": [
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "pixels",
+       "kind": "var",
+       "signature": ":Bytes"
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "A gray texture, rows top first."
+    },
+    {
      "name": "PerceptionFailure",
      "kind": "class",
      "file": "robotics/processkit/session/src/processkit/session/MissionPerception.hx",
@@ -14419,6 +17499,46 @@
        "signature": "(message:String, missingPart:Bool = false, unexpectedPart:Bool = false)"
       }
      ]
+    },
+    {
+     "name": "PrintedPatternTextures",
+     "kind": "class",
+     "file": "robotics/processkit/session/src/processkit/session/PrintedPatternTextures.hx",
+     "doc": "Prints a part's patterns onto its own mesh: each printed face (the mesh's vertices on a pattern's plane whose\nnormals face out of it) maps onto its own region of one texture, white where the face extends past the\npattern, and every other face onto a white strip. The part then shows its patterns wherever it is drawn or seen.",
+     "fields": [
+      {
+       "name": "PIXELS_PER_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Texture resolution on the printed face: fine enough for a camera at a few hundred millimetres."
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(part:SceneArtifactPart, patterns:Array<SceneArtifactPrintedPattern>):PrintedSurface",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "PrintedSurface",
+     "kind": "typedef",
+     "file": "robotics/processkit/session/src/processkit/session/PrintedPatternTextures.hx",
+     "fields": [
+      {
+       "name": "texcoords",
+       "kind": "var",
+       "signature": ":Bytes"
+      },
+      {
+       "name": "texture",
+       "kind": "var",
+       "signature": ":PatternTexture"
+      }
+     ],
+     "doc": "A part's printed faces as texture coordinates for its mesh, one per vertex (float32 u, v), and their texture."
     },
     {
      "name": "RigidObjectCarrier",
@@ -14871,6 +17991,20 @@
        "doc": "Run the welders and nutrunners as virtual devices."
       },
       {
+       "name": "virtualNutrunner",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Run nutrunners as virtual devices."
+      },
+      {
+       "name": "welderSupplyFactory",
+       "kind": "var",
+       "signature": ":Null<(SimulatedWelder) -> SimulationWelderSupply>",
+       "final": true,
+       "doc": "Optional external welder supply factory."
+      },
+      {
        "name": "signals",
        "kind": "var",
        "signature": ":Null<CellSignals>",
@@ -14944,21 +18078,9 @@
        "final": true
       },
       {
-       "name": "virtualNutrunner",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "welderSupplyFactory",
-       "kind": "var",
-       "signature": ":Null<(SimulatedWelder) -> SimulationWelderSupply>",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(context:Null<SessionBuildContext>, world:RobotWorld, simulation:Simulation, session:SimSession, timestep:Float, geometry:SessionRuntimeGeometry, signals:Null<CellSignals>, virtualWelder:Bool, virtualNutrunner:Bool, welderSupplyFactory:Null<(SimulatedWelder) -> SimulationWelderSupply>)"
+       "signature": "(context:Null<SessionBuildContext>, world:RobotWorld, simulation:Simulation, session:SimSession, timestep:Float, options:SessionBuildOptions)"
       },
       {
        "name": "add",
@@ -15168,6 +18290,12 @@
        "doc": "Whether the scene has object `id`."
       },
       {
+       "name": "assemblySceneId",
+       "kind": "method",
+       "signature": "(occurrenceId:String):String",
+       "doc": "Scene object id corresponding to assembly occurrence `occurrenceId`."
+      },
+      {
        "name": "sceneObjectRotation",
        "kind": "method",
        "signature": "(id:String):Null<Array<Float>>",
@@ -15180,6 +18308,39 @@
        "doc": "The scene's runtime geometry."
       }
      ]
+    },
+    {
+     "name": "SessionBuildOptions",
+     "kind": "typedef",
+     "file": "robotics/processkit/session/src/processkit/session/SessionBuild.hx",
+     "fields": [
+      {
+       "name": "geometry",
+       "kind": "var",
+       "signature": ":SessionRuntimeGeometry"
+      },
+      {
+       "name": "signals",
+       "kind": "var",
+       "signature": ":Null<CellSignals>"
+      },
+      {
+       "name": "virtualNutrunner",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "virtualWelder",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "welderSupplyFactory",
+       "kind": "var",
+       "signature": ":Null<(SimulatedWelder) -> SimulationWelderSupply>"
+      }
+     ],
+     "doc": "Runtime geometry, wired signals and virtual-device configuration for `SessionBuild`."
     },
     {
      "name": "SessionClaimConflict",
@@ -15845,6 +19006,12 @@
        "doc": "Replaces object `id`'s displayed geometry."
       },
       {
+       "name": "setRuntimeGeometries",
+       "kind": "method",
+       "signature": "(changed:Map<String, GeometryData>):Void",
+       "doc": "Publishes related display geometry updates in one batch."
+      },
+      {
        "name": "clearRuntimeGeometry",
        "kind": "method",
        "signature": "(id:String):Void",
@@ -15861,6 +19028,12 @@
        "kind": "method",
        "signature": "(id:String, index:Int, transform:Transform):Void",
        "doc": "Moves or scales part `index` of object `id` without replacing its mesh."
+      },
+      {
+       "name": "setRuntimeGeometryPartTransforms",
+       "kind": "method",
+       "signature": "(changed:Map<String, Map<Int, Transform>>):Void",
+       "doc": "Moves parts of several objects in one batch."
       }
      ]
     },
@@ -16839,36 +20012,6 @@
      "doc": "A MIG/MAG welder on one link of a simulated robot, worked by its channels as a real supply is: the arc\n(digital), the wire speed (metres per minute) and the voltage (volts). After each step it finds where the wire\ntip is, asks the grounded work how far away that is, lets `WeldArcModel` say what the circuit does (see there for\nthe arc, the current and voltage, touch and faults) and publishes the result as one `tool_weld` frame on its\nsensor, as the suction tool publishes its vacuum.\n\n**Geometry.** The physics engine reports contacts of the robot's collision shapes, and the wire is not one of\nthem: it is a few millimetres of metal beyond the nozzle, and the arc strikes across a gap, which a contact\nwould not report. So the welder asks the work itself, in the world frame: the distance of the wire tip from\nthe grounded solids (`WeldWork.distance`) and a ray along the wire (`WeldWork.ray`). The work is convex solids\non the links that carry them (`GroundedWork`), so it follows them when they move.\n\nThe tip is the tool point: `tipPosition` and `wireDirection` are in the frame of the link that carries the torch\n(metres), the direction being the torch's +Z, along the wire out of the nozzle.\n\nAdd it to the simulation as a step observer; it acts after each step. Its arc channel is not a `keepOnStop`\nchannel, so a stop or a fault takes it to its safe value, off, and the arc goes out.",
      "fields": [
       {
-       "name": "model",
-       "kind": "var",
-       "signature": ":WeldArcModel",
-       "final": true
-      },
-      {
-       "name": "supplyReady",
-       "kind": "var",
-       "signature": ":Bool",
-       "doc": "The supply is on and healthy; clear it to model a dropout of the mains or the gas."
-      },
-      {
-       "name": "supply",
-       "kind": "var",
-       "signature": ":Null<SimulationWelderSupply>",
-       "doc": "Optional device supply; its real feedback also controls the bead model."
-      },
-      {
-       "name": "simulation",
-       "kind": "var",
-       "signature": ":Simulation",
-       "final": true
-      },
-      {
-       "name": "runtime",
-       "kind": "var",
-       "signature": ":RobotRuntime",
-       "final": true
-      },
-      {
        "name": "robotIndex",
        "kind": "var",
        "signature": ":Int",
@@ -16905,9 +20048,39 @@
        "final": true
       },
       {
+       "name": "model",
+       "kind": "var",
+       "signature": ":WeldArcModel",
+       "final": true
+      },
+      {
+       "name": "supplyReady",
+       "kind": "var",
+       "signature": ":Bool",
+       "doc": "The supply is on and healthy; clear it to model a dropout of the mains or the gas."
+      },
+      {
+       "name": "supply",
+       "kind": "var",
+       "signature": ":Null<SimulationWelderSupply>",
+       "doc": "Optional device supply; its real feedback also controls the bead model."
+      },
+      {
+       "name": "simulation",
+       "kind": "var",
+       "signature": ":Simulation",
+       "final": true
+      },
+      {
+       "name": "runtime",
+       "kind": "var",
+       "signature": ":RobotRuntime",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(simulation:Simulation, runtime:RobotRuntime, robotIndex:Int, linkIndex:Int, tipPosition:Array<Float>, wireDirection:Array<Float>, work:WeldWork, arcChannel:String, wireSpeedChannel:String, voltageChannel:String, sensorId:String, config:WeldArcConfig)"
+       "signature": "(simulation:Simulation, runtime:RobotRuntime, mount:SimulatedWelderMount, work:WeldWork, io:SimulatedWelderIo, config:WeldArcConfig)"
       },
       {
        "name": "reading",
@@ -16945,6 +20118,62 @@
        "doc": "The session reset restored the robot's channels: forget the arc and any fault."
       }
      ]
+    },
+    {
+     "name": "SimulatedWelderIo",
+     "kind": "typedef",
+     "file": "robotics/processkit/src/processkit/simulation/SimulatedWelder.hx",
+     "fields": [
+      {
+       "name": "arcChannel",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sensorId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "voltageChannel",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "wireSpeedChannel",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Robot runtime channels and sensor id bound to a `SimulatedWelder`."
+    },
+    {
+     "name": "SimulatedWelderMount",
+     "kind": "typedef",
+     "file": "robotics/processkit/src/processkit/simulation/SimulatedWelder.hx",
+     "fields": [
+      {
+       "name": "linkIndex",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "robotIndex",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "tipPosition",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "wireDirection",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      }
+     ],
+     "doc": "Where the simulated torch is mounted on its robot and how its wire points in the link frame."
     },
     {
      "name": "SimulationWelderSupply",
@@ -17023,7 +20252,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(runner:HandlingPlanRunner, clamped:() -> Bool, holding:() -> Bool, oldTarget:() -> Transform3, newTarget:() -> Transform3, oldAxis:() -> Vec3, newAxis:() -> Vec3, released:() -> Void, picked:() -> Void, ?reposition:() -> Skill)",
+       "signature": "(runner:HandlingPlanRunner, feedback:ClampRegripFeedback, grips:ClampRegripGrips, callbacks:ClampRegripCallbacks)",
        "doc": "Targets and normals are in the arm base frame; clamp ownership must come from physical feedback."
       },
       {
@@ -17052,6 +20281,76 @@
        "signature": "():Null<SkillResult>"
       }
      ]
+    },
+    {
+     "name": "ClampRegripCallbacks",
+     "kind": "typedef",
+     "file": "robotics/processkit/src/processkit/skill/ClampRegrip.hx",
+     "fields": [
+      {
+       "name": "picked",
+       "kind": "var",
+       "signature": ":() -> Void"
+      },
+      {
+       "name": "released",
+       "kind": "var",
+       "signature": ":() -> Void"
+      },
+      {
+       "name": "reposition",
+       "kind": "var",
+       "signature": ":() -> Skill",
+       "optional": true
+      }
+     ],
+     "doc": "State callbacks and optional transfer move executed during `ClampRegrip`."
+    },
+    {
+     "name": "ClampRegripFeedback",
+     "kind": "typedef",
+     "file": "robotics/processkit/src/processkit/skill/ClampRegrip.hx",
+     "fields": [
+      {
+       "name": "clamped",
+       "kind": "var",
+       "signature": ":() -> Bool"
+      },
+      {
+       "name": "holding",
+       "kind": "var",
+       "signature": ":() -> Bool"
+      }
+     ],
+     "doc": "Physical press-clamp ownership and tool-hold feedback for `ClampRegrip`."
+    },
+    {
+     "name": "ClampRegripGrips",
+     "kind": "typedef",
+     "file": "robotics/processkit/src/processkit/skill/ClampRegrip.hx",
+     "fields": [
+      {
+       "name": "newAxis",
+       "kind": "var",
+       "signature": ":() -> Vec3"
+      },
+      {
+       "name": "newTarget",
+       "kind": "var",
+       "signature": ":() -> Transform3"
+      },
+      {
+       "name": "oldAxis",
+       "kind": "var",
+       "signature": ":() -> Vec3"
+      },
+      {
+       "name": "oldTarget",
+       "kind": "var",
+       "signature": ":() -> Transform3"
+      }
+     ],
+     "doc": "Old and new material grip targets and surface normals in the arm base frame for `ClampRegrip`."
     },
     {
      "name": "DigTrench",
@@ -17093,24 +20392,6 @@
        "doc": "Cumulative removed volume reported by `BucketSweep`, cubic meters."
       },
       {
-       "name": "manipulator",
-       "kind": "var",
-       "signature": ":Manipulator",
-       "final": true
-      },
-      {
-       "name": "robot",
-       "kind": "var",
-       "signature": ":Robot",
-       "final": true
-      },
-      {
-       "name": "heightMap",
-       "kind": "var",
-       "signature": ":HeightMap",
-       "final": true
-      },
-      {
        "name": "frameId",
        "kind": "var",
        "signature": ":String",
@@ -17147,6 +20428,24 @@
        "final": true
       },
       {
+       "name": "manipulator",
+       "kind": "var",
+       "signature": ":Manipulator",
+       "final": true
+      },
+      {
+       "name": "robot",
+       "kind": "var",
+       "signature": ":Robot",
+       "final": true
+      },
+      {
+       "name": "heightMap",
+       "kind": "var",
+       "signature": ":HeightMap",
+       "final": true
+      },
+      {
        "name": "spec",
        "kind": "var",
        "signature": ":DigTrenchSpec",
@@ -17161,7 +20460,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(manipulator:Manipulator, robot:Robot, heightMap:HeightMap, frameId:String, lineFrom:Vec2, lineTo:Vec2, width:Float, depth:Float, gradeTolerance:Float, spec:DigTrenchSpec, seed:Array<Float>, planRunner:ToolpathPlanRunner, ?designMap:HeightMap, ?footprint:Polygon2, footprintTolerance:Float = -1.0)"
+       "signature": "(manipulator:Manipulator, robot:Robot, heightMap:HeightMap, target:TrenchTarget, spec:DigTrenchSpec, seed:Array<Float>, planRunner:ToolpathPlanRunner)"
       },
       {
        "name": "start",
@@ -17299,36 +20598,6 @@
      "doc": "Moves the bucket to a target TCP `pose` (chain-base frame) and holds it\nthere -- a bounded joint move to a TCP IK target through a validated plan, the\nsame machinery `DigTrench`/`GradeRegion` use for their own dump legs,\nexposed standalone for a caller that already holds a loaded bucket (e.g.\nafter a manual or externally-commanded dig) and just needs to relocate and\nrelease. Unlike `DigTrench`/`GradeRegion`, `pose` is not required to lie\non the excavator chain's reachable orientation manifold (see\n`DigCyclePlanner.poseAt`) -- a caller building one with that helper gets\nan exact solve; an arbitrary pose gets the manipulator's ordinary\nbest-effort IK convergence.",
      "fields": [
       {
-       "name": "planRunner",
-       "kind": "var",
-       "signature": ":ToolpathPlanRunner",
-       "final": true
-      },
-      {
-       "name": "manipulator",
-       "kind": "var",
-       "signature": ":Manipulator",
-       "final": true
-      },
-      {
-       "name": "robot",
-       "kind": "var",
-       "signature": ":Robot",
-       "final": true
-      },
-      {
-       "name": "frameId",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "pose",
-       "kind": "var",
-       "signature": ":Transform3",
-       "final": true
-      },
-      {
        "name": "feedRate",
        "kind": "var",
        "signature": ":Float",
@@ -17371,9 +20640,39 @@
        "final": true
       },
       {
+       "name": "manipulator",
+       "kind": "var",
+       "signature": ":Manipulator",
+       "final": true
+      },
+      {
+       "name": "robot",
+       "kind": "var",
+       "signature": ":Robot",
+       "final": true
+      },
+      {
+       "name": "frameId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "pose",
+       "kind": "var",
+       "signature": ":Transform3",
+       "final": true
+      },
+      {
+       "name": "planRunner",
+       "kind": "var",
+       "signature": ":ToolpathPlanRunner",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(manipulator:Manipulator, robot:Robot, frameId:String, pose:Transform3, seed:Array<Float>, feedRate:Float = 0.4, maxAcceleration:Float = 0.6, maxJointStep:Float = 3.0, positionTolerance:Float = 2e-3, orientationTolerance:Float = 5e-3, ikMaxIterations:Int = 300, ikDamping:Float = 0.03, ?planRunner:ToolpathPlanRunner)"
+       "signature": "(manipulator:Manipulator, robot:Robot, frameId:String, pose:Transform3, seed:Array<Float>, planRunner:ToolpathPlanRunner, ?options:DumpAtOptions)"
       },
       {
        "name": "start",
@@ -17401,6 +20700,56 @@
        "signature": "():Null<SkillResult>"
       }
      ]
+    },
+    {
+     "name": "DumpAtOptions",
+     "kind": "typedef",
+     "file": "robotics/processkit/src/processkit/skill/DumpAt.hx",
+     "fields": [
+      {
+       "name": "feedRate",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "ikDamping",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "ikMaxIterations",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "maxAcceleration",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "maxJointStep",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "orientationTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "positionTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Optional motion and IK tolerance settings for `DumpAt`."
     },
     {
      "name": "FindContactWork",
@@ -17442,6 +20791,44 @@
        "signature": "():Null<SkillResult>"
       }
      ]
+    },
+    {
+     "name": "FinishPlatform",
+     "kind": "typedef",
+     "file": "robotics/processkit/src/processkit/skill/FinishSurface.hx",
+     "fields": [
+      {
+       "name": "manipulator",
+       "kind": "var",
+       "signature": ":Manipulator"
+      },
+      {
+       "name": "navigator",
+       "kind": "var",
+       "signature": ":Navigator"
+      },
+      {
+       "name": "observePerception",
+       "kind": "var",
+       "signature": ":(RobotSnapshot) -> PerceptionSnapshot"
+      },
+      {
+       "name": "robot",
+       "kind": "var",
+       "signature": ":Robot"
+      },
+      {
+       "name": "runner",
+       "kind": "var",
+       "signature": ":SurfacePlanRunner"
+      },
+      {
+       "name": "seed",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      }
+     ],
+     "doc": "Shared robot, navigation, perception, and motion-runner context for surface-finishing skills."
     },
     {
      "name": "FinishSpec",
@@ -17521,30 +20908,6 @@
      "doc": "Splits the surface into patches, navigates the base, and runs each patch\nthrough a motion plan. Process events drive the tool adapter. Coverage is\nmeasured from observed joint positions and the current base localization.",
      "fields": [
       {
-       "name": "seed",
-       "kind": "var",
-       "signature": ":Array<Float>",
-       "final": true
-      },
-      {
-       "name": "obstacles",
-       "kind": "var",
-       "signature": ":CollisionDescription",
-       "final": true
-      },
-      {
-       "name": "toolPlanning",
-       "kind": "var",
-       "signature": ":Null<ToolPlanningContext>",
-       "final": true
-      },
-      {
-       "name": "coverage",
-       "kind": "var",
-       "signature": "(default, null):Null<CoverageMap>",
-       "doc": "Cumulative coverage across every executed patch; available once planning succeeds."
-      },
-      {
        "name": "navigator",
        "kind": "var",
        "signature": ":Navigator",
@@ -17593,6 +20956,30 @@
        "final": true
       },
       {
+       "name": "seed",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "obstacles",
+       "kind": "var",
+       "signature": ":CollisionDescription",
+       "final": true
+      },
+      {
+       "name": "toolPlanning",
+       "kind": "var",
+       "signature": ":Null<ToolPlanningContext>",
+       "final": true
+      },
+      {
+       "name": "coverage",
+       "kind": "var",
+       "signature": "(default, null):Null<CoverageMap>",
+       "doc": "Cumulative coverage across every executed patch; available once planning succeeds."
+      },
+      {
        "name": "toolAdapter",
        "kind": "var",
        "signature": ":ChannelToolAdapter",
@@ -17607,7 +20994,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(navigator:Navigator, manipulator:Manipulator, robot:Robot, map_T_surface:Transform3, surface:WorkSurface, spec:FinishSpec, observePerception:(RobotSnapshot) -> PerceptionSnapshot, runner:SurfacePlanRunner, toolAdapter:ChannelToolAdapter, processChannel:String, seed:Array<Float>, ?obstacles:CollisionDescription, ?toolPlanning:ToolPlanningContext)"
+       "signature": "(platform:FinishPlatform, target:FinishTarget, toolAdapter:ChannelToolAdapter, processChannel:String)"
       },
       {
        "name": "start",
@@ -17645,6 +21032,41 @@
        "signature": "():Null<SkillResult>"
       }
      ]
+    },
+    {
+     "name": "FinishTarget",
+     "kind": "typedef",
+     "file": "robotics/processkit/src/processkit/skill/FinishSurface.hx",
+     "fields": [
+      {
+       "name": "map_T_surface",
+       "kind": "var",
+       "signature": ":Transform3"
+      },
+      {
+       "name": "obstacles",
+       "kind": "var",
+       "signature": ":CollisionDescription",
+       "optional": true
+      },
+      {
+       "name": "spec",
+       "kind": "var",
+       "signature": ":FinishSpec"
+      },
+      {
+       "name": "surface",
+       "kind": "var",
+       "signature": ":WorkSurface"
+      },
+      {
+       "name": "toolPlanning",
+       "kind": "var",
+       "signature": ":ToolPlanningContext",
+       "optional": true
+      }
+     ],
+     "doc": "Surface placement, process spec, and optional collision context for surface-finishing skills."
     },
     {
      "name": "GradeRegion",
@@ -17844,7 +21266,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(navigator:Navigator, manipulator:Manipulator, robot:Robot, map_T_surface:Transform3, surface:WorkSurface, spec:FinishSpec, observePerception:(RobotSnapshot) -> PerceptionSnapshot, sprayer:Sprayer, litersPerMinute:Float, pressureBar:Float, seed:Array<Float>, runner:SurfacePlanRunner, ?obstacles:CollisionDescription, ?toolPlanning:ToolPlanningContext)"
+       "signature": "(platform:FinishPlatform, target:FinishTarget, sprayer:Sprayer, litersPerMinute:Float, pressureBar:Float)"
       },
       {
        "name": "coverage",
@@ -18042,7 +21464,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(navigator:Navigator, manipulator:Manipulator, robot:Robot, map_T_surface:Transform3, surface:WorkSurface, spec:FinishSpec, observePerception:(RobotSnapshot) -> PerceptionSnapshot, sander:Sander, speedRpm:Float, contactForceNewtons:Float, seed:Array<Float>, runner:SurfacePlanRunner, ?obstacles:CollisionDescription, ?toolPlanning:ToolPlanningContext)"
+       "signature": "(platform:FinishPlatform, target:FinishTarget, sander:Sander, speedRpm:Float, contactForceNewtons:Float)"
       },
       {
        "name": "coverage",
@@ -18245,6 +21667,62 @@
        "signature": "():Bool"
       }
      ]
+    },
+    {
+     "name": "TrenchTarget",
+     "kind": "typedef",
+     "file": "robotics/processkit/src/processkit/skill/DigTrench.hx",
+     "fields": [
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "designMap",
+       "kind": "var",
+       "signature": ":HeightMap",
+       "optional": true
+      },
+      {
+       "name": "footprint",
+       "kind": "var",
+       "signature": ":Polygon2",
+       "optional": true
+      },
+      {
+       "name": "footprintTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "frameId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "gradeTolerance",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "lineFrom",
+       "kind": "var",
+       "signature": ":Vec2"
+      },
+      {
+       "name": "lineTo",
+       "kind": "var",
+       "signature": ":Vec2"
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Trench geometry, grade tolerance, and optional design-surface/footprint bounds for `DigTrench`."
     },
     {
      "name": "WeldParameters",
@@ -19574,10 +23052,36 @@
       {
        "name": "apply",
        "kind": "method",
-       "signature": "(map:HeightMap, from:Vec2, to:Vec2, halfWidth:Float, edgeHeight:Float, ?design:HeightMap, ?footprint:Polygon2, footprintTolerance:Float = 0.0):BucketSweepResult",
+       "signature": "(map:HeightMap, from:Vec2, to:Vec2, halfWidth:Float, edgeHeight:Float, ?options:BucketSweepOptions):BucketSweepResult",
        "static": true
       }
      ]
+    },
+    {
+     "name": "BucketSweepOptions",
+     "kind": "typedef",
+     "file": "robotics/processkit/src/processkit/work/BucketSweep.hx",
+     "fields": [
+      {
+       "name": "design",
+       "kind": "var",
+       "signature": ":HeightMap",
+       "optional": true
+      },
+      {
+       "name": "footprint",
+       "kind": "var",
+       "signature": ":Polygon2",
+       "optional": true
+      },
+      {
+       "name": "footprintTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Optional design-surface clamp and planar work-region footprint bounds for `BucketSweep.apply`."
     },
     {
      "name": "BucketSweepResult",
@@ -19799,11 +23303,90 @@
       {
        "name": "planCycle",
        "kind": "method",
-       "signature": "(frameId:String, entry:Vec2, exit:Vec2, groundZ:Float, depth:Float, clearanceZ:Float, dump:Vec2, dumpZ:Float, bucketHalfWidth:Float, digPitch:Float, curlPitch:Float, dumpPitch:Float, feedRate:Float, swingSteps:Int = 8):DigCyclePlan",
+       "signature": "(spec:DigCycleSpec):DigCyclePlan",
        "static": true,
        "doc": "`entry`/`exit` are the cutting edge's XY (chain-base frame) at the start\nand end of the cut; `groundZ` the terrain elevation there before this\ncycle; `depth` how far below `groundZ` to cut. The bucket lifts clear at\n`clearanceZ`, swings through `swingSteps` intermediate waypoints (each\nbuilt from `poseAt`, so the swing stays on the reachable manifold) to\n`dump` at `dumpZ`, then opens to `dumpPitch`. Returns both the\n`Toolpath` and the full swept-segment parameters\n(`BucketSweep.apply(heightMap, sweepFrom, sweepTo, sweepHalfWidth,\nsweepEdgeHeight)`) a caller applies once the cycle's execution succeeds.\nThe engaged cutting edge is inset by half the bucket width at each\nlongitudinal trench wall, while the material sweep remains clipped to the\nauthored region. This keeps the tool out of the wall and accounts for the\nwhole bucket footprint in the terrain update."
       }
      ]
+    },
+    {
+     "name": "DigCycleSpec",
+     "kind": "typedef",
+     "file": "robotics/processkit/src/processkit/work/DigCyclePlanner.hx",
+     "fields": [
+      {
+       "name": "bucketHalfWidth",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "clearanceZ",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "curlPitch",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "digPitch",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "dump",
+       "kind": "var",
+       "signature": ":Vec2"
+      },
+      {
+       "name": "dumpPitch",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "dumpZ",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "entry",
+       "kind": "var",
+       "signature": ":Vec2"
+      },
+      {
+       "name": "exit",
+       "kind": "var",
+       "signature": ":Vec2"
+      },
+      {
+       "name": "feedRate",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "frameId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "groundZ",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "swingSteps",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      }
+     ],
+     "doc": "Entry/exit cut geometry, dump target, bucket pitches, and feed parameters for `DigCyclePlanner.planCycle`."
     },
     {
      "name": "EarthworkRegion",
@@ -20181,6 +23764,18 @@
      "doc": "A planar region of design/observed/work geometry to run a surface process\nover. `frameId` is the frame this surface is registered against (e.g. a\nBIM wall's frame or a robot's world frame); `surfaceFrameId` names this\nsurface's own local plane frame (+Z outward normal), and `frame_T_surface`\nis the `frameId -> surfaceFrameId` edge a caller registers into a\n`FrameTree3` (see `frameEdge()`). `boundary`/`exclusions`, and every\n`Toolpath` a generator builds over this surface, are expressed directly\nin `surfaceFrameId`.",
      "fields": [
       {
+       "name": "tolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "materialTag",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
        "name": "surfaceFrameId",
        "kind": "var",
        "signature": ":String",
@@ -20223,21 +23818,9 @@
        "final": true
       },
       {
-       "name": "tolerance",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "materialTag",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(id:WorkSurfaceId, frameId:String, frame_T_surface:Transform3, boundary:Polygon2, ?exclusions:Array<Polygon2>, tolerance:Float = 0.002, materialTag:String = \"\", ?provenance:Provenance, ?surfaceFrameId:String)"
+       "signature": "(id:WorkSurfaceId, frameId:String, frame_T_surface:Transform3, boundary:Polygon2, ?exclusions:Array<Polygon2>, ?options:WorkSurfaceOptions)"
       },
       {
        "name": "frameEdge",
@@ -20253,6 +23836,38 @@
      "file": "robotics/processkit/src/processkit/work/WorkSurfaceId.hx",
      "alias": "String",
      "doc": "Stable work surface identity; never a runtime index."
+    },
+    {
+     "name": "WorkSurfaceOptions",
+     "kind": "typedef",
+     "file": "robotics/processkit/src/processkit/work/WorkSurface.hx",
+     "fields": [
+      {
+       "name": "materialTag",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "provenance",
+       "kind": "var",
+       "signature": ":Provenance",
+       "optional": true
+      },
+      {
+       "name": "surfaceFrameId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "tolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Optional tolerance, material tag, provenance, and local frame name for `WorkSurface`."
     }
    ]
   }

@@ -104,9 +104,15 @@ class FeatureGraphProfileOps {
       FeatureGraphGeometry2D.appendProfileLoop(state.profileXy, state.profileLoopCounts, state.profileLoopZ,
         sectionLoops[k], stations[k]);
     }
-    return Ok(state.pushOp(FeatureGraphOpBuilders.makeOp(FeatureGraphOpCode.LOFT, FeatureGraphOpCode.NO_INPUT,
-      FeatureGraphOpCode.NO_INPUT, ox, oy, oz, xDir.x, xDir.y, xDir.z, zDir.x, zDir.y, zDir.z,
-      0.0, 0.0, 0.0, 0.0, loopOffset, sectionLoops.length, opFlags, tag)));
+    return Ok(state.pushOp(FeatureGraphOpBuilders.makeOp(FeatureGraphOpCode.LOFT, {
+      a: {x: ox, y: oy, z: oz},
+      b: xDir,
+      c: zDir,
+      profileLoopOffset: loopOffset,
+      profileLoopCount: sectionLoops.length,
+      flags: opFlags,
+      tag: tag
+    })));
   }
 
   public static function encodeSweep(state:FeatureGraphBuildState, f:BlueprintFeature,
@@ -145,9 +151,15 @@ class FeatureGraphProfileOps {
     }
     final pathOffset = state.appendPath(pathPts);
     final opFlags = closed ? FeatureGraphOpCode.FLAG_SWEEP_CLOSED : 0;
-    return Ok(state.pushOp(FeatureGraphOpBuilders.makeOp(FeatureGraphOpCode.SWEEP, FeatureGraphOpCode.NO_INPUT,
-      FeatureGraphOpCode.NO_INPUT, xHint.x, xHint.y, xHint.z, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, pathOffset,
-      pathPts.length, 0.0, 0.0, loopOffset, 1 + holeLoops.length, opFlags, tag)));
+    return Ok(state.pushOp(FeatureGraphOpBuilders.makeOp(FeatureGraphOpCode.SWEEP, {
+      a: xHint,
+      p0: pathOffset,
+      p1: pathPts.length,
+      profileLoopOffset: loopOffset,
+      profileLoopCount: 1 + holeLoops.length,
+      flags: opFlags,
+      tag: tag
+    })));
   }
 
   public static function encodeHelix(state:FeatureGraphBuildState, f:BlueprintFeature,
@@ -220,9 +232,18 @@ class FeatureGraphProfileOps {
         case Err(reason): return Err('FeatureGraph $helixOwner: $reason');
       };
 
-    final generated = try FeatureGraphCurveOps.generateHelixPath(helixOrigin.x, helixOrigin.y, helixOrigin.z,
-      helixAxis.x, helixAxis.y, helixAxis.z, dims.radius, dims.endRadius, dims.height, dims.turns, startAngleDeg,
-      leftHanded, segsPerTurn, helixXOpt?.x, helixXOpt?.y, helixXOpt?.z);
+    final generated = try FeatureGraphCurveOps.generateHelixPath({
+      origin: helixOrigin,
+      axis: helixAxis,
+      radius: dims.radius,
+      endRadius: dims.endRadius,
+      height: dims.height,
+      turns: dims.turns,
+      startAngleDeg: startAngleDeg,
+      leftHanded: leftHanded,
+      segmentsPerTurn: segsPerTurn,
+      xAxis: helixXOpt
+    });
     final pathPts = generated.points;
     final xHint = generated.initialXAxis;
 
@@ -260,35 +281,58 @@ class FeatureGraphProfileOps {
         FeatureGraphGeometry2D.normalizeLoopWinding(holeLoop, false), 0.0);
     }
     final pathOffset = state.appendPath(pathPts);
-    final sweepIdx = state.pushOp(FeatureGraphOpBuilders.makeOp(FeatureGraphOpCode.SWEEP, FeatureGraphOpCode.NO_INPUT,
-      FeatureGraphOpCode.NO_INPUT, xHint.x, xHint.y, xHint.z, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, pathOffset,
-      pathPts.length, 0.0, 0.0, loopOffset, 1 + holeLoops.length, 0, boolOpcode == 0 ? tag : ""));
+    final sweepIdx = state.pushOp(FeatureGraphOpBuilders.makeOp(FeatureGraphOpCode.SWEEP, {
+      a: xHint,
+      p0: pathOffset,
+      p1: pathPts.length,
+      profileLoopOffset: loopOffset,
+      profileLoopCount: 1 + holeLoops.length,
+      tag: boolOpcode == 0 ? tag : ""
+    }));
     if (boolOpcode != 0) {
       state.consumed.set(targetIdx, true);
       state.consumed.set(sweepIdx, true);
-      return Ok(state.pushOp(FeatureGraphOpBuilders.makeOp(boolOpcode, targetIdx, sweepIdx, 0.0, 0.0, 0.0,
-        0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0, 0, 0, tag)));
+      return Ok(state.pushOp(FeatureGraphOpBuilders.makeOp(boolOpcode, {
+        target: targetIdx,
+        tool: sweepIdx,
+        tag: tag
+      })));
     }
     return Ok(sweepIdx);
   }
 
   public static function buildThreadToolProgram(spec:PartFeatureSemantics.ResolvedThreadSpec,
-      originX:Float, originY:Float, originZ:Float, axisX:Float, axisY:Float, axisZ:Float,
-      ?xAxisX:Float, ?xAxisY:Float, ?xAxisZ:Float):Result<FeatureGraphProgram.FeatureGraphProgramData, String> {
+      origin:Vec3, axis:Vec3, ?xAxis:Vec3):Result<FeatureGraphProgram.FeatureGraphProgramData, String> {
     final groove = PartFeatureSemantics.buildThreadGrooveProfile(spec);
-    final generated = try FeatureGraphCurveOps.generateHelixPath(originX, originY, originZ, axisX, axisY, axisZ,
-      groove.spineRadius, groove.spineRadius, spec.length, spec.turns, spec.startAngleDeg, spec.leftHanded,
-      spec.segmentsPerTurn, xAxisX, xAxisY, xAxisZ);
+    final generated = try FeatureGraphCurveOps.generateHelixPath({
+      origin: origin,
+      axis: axis,
+      radius: groove.spineRadius,
+      endRadius: groove.spineRadius,
+      height: spec.length,
+      turns: spec.turns,
+      startAngleDeg: spec.startAngleDeg,
+      leftHanded: spec.leftHanded,
+      segmentsPerTurn: spec.segmentsPerTurn,
+      xAxis: xAxis
+    });
     final state = FeatureGraphBuildState(FeatureGraphOpCode.DEFAULT_PROFILE_SEGMENTS);
     final loopOffset = state.profileLoopCounts.length;
     FeatureGraphGeometry2D.appendProfileLoop(state.profileXy, state.profileLoopCounts, state.profileLoopZ,
       FeatureGraphGeometry2D.normalizeLoopWinding(groove.profile, true), 0.0);
     final pathOffset = state.appendPath(generated.points);
     final xHint = generated.initialXAxis;
-    final sweepIdx = state.pushOp(FeatureGraphOpBuilders.makeOp(FeatureGraphOpCode.SWEEP,
-      FeatureGraphOpCode.NO_INPUT, FeatureGraphOpCode.NO_INPUT, xHint.x, xHint.y, xHint.z,
-      axisX, axisY, axisZ, originX, originY, originZ, pathOffset, generated.points.length, 0.0, 0.0,
-      loopOffset, 1, FeatureGraphOpCode.FLAG_SWEEP_LOCK_AXIS, "thread-groove"));
+    final sweepIdx = state.pushOp(FeatureGraphOpBuilders.makeOp(FeatureGraphOpCode.SWEEP, {
+      a: xHint,
+      b: axis,
+      c: origin,
+      p0: pathOffset,
+      p1: generated.points.length,
+      profileLoopOffset: loopOffset,
+      profileLoopCount: 1,
+      flags: FeatureGraphOpCode.FLAG_SWEEP_LOCK_AXIS,
+      tag: "thread-groove"
+    }));
     return Ok(FeatureGraphProgram.FeatureGraphProgramData(state.ops, state.profileXy, state.profileLoopCounts,
       state.profileLoopZ, state.pathXyz, state.pathPointCounts, sweepIdx, Map(), Map()));
   }
@@ -336,11 +380,23 @@ class FeatureGraphProfileOps {
     final segsOpt = FeatureGraphFieldReader.readOptionalScalar(fields,
       ["segmentsPerTurn", "segments_per_turn", "threadSegments", "thread_segments"]);
 
-    final spec = switch PartFeatureSemantics.resolveThreadSpec(majorOpt, diaOpt, nomOpt, minorOpt, pitchOpt,
-      lengthOpt, internal, explicitLeft, handedness, cosmetic, startAngleDeg, segsOpt) {
-        case Ok(v): v;
-        case Err(reason): return Err('FeatureGraph $threadOwner: $reason');
-      };
+    final spec = switch PartFeatureSemantics.resolveThreadSpec({
+      majorDiameter: majorOpt,
+      diameter: diaOpt,
+      nominalDiameter: nomOpt,
+      minorDiameter: minorOpt,
+      pitch: pitchOpt,
+      length: lengthOpt,
+      internal: internal,
+      explicitLeftHanded: explicitLeft,
+      handedness: handedness,
+      cosmetic: cosmetic,
+      startAngleDeg: startAngleDeg,
+      segmentsPerTurn: segsOpt
+    }) {
+      case Ok(v): v;
+      case Err(reason): return Err('FeatureGraph $threadOwner: $reason');
+    };
 
     final threadOrigin:Vec3 = if (fields.exists("origin")) {
       try FeatureGraphFieldReader.readRawVec3(fields, ["origin"], {x: 0.0, y: 0.0, z: 0.0}, '$threadOwner origin');
@@ -367,9 +423,18 @@ class FeatureGraphProfileOps {
     }
 
     final groove = PartFeatureSemantics.buildThreadGrooveProfile(spec);
-    final generated = try FeatureGraphCurveOps.generateHelixPath(threadOrigin.x, threadOrigin.y, threadOrigin.z,
-      threadAxis.x, threadAxis.y, threadAxis.z, groove.spineRadius, groove.spineRadius, spec.length, spec.turns,
-      spec.startAngleDeg, spec.leftHanded, spec.segmentsPerTurn, threadXOpt?.x, threadXOpt?.y, threadXOpt?.z);
+    final generated = try FeatureGraphCurveOps.generateHelixPath({
+      origin: threadOrigin,
+      axis: threadAxis,
+      radius: groove.spineRadius,
+      endRadius: groove.spineRadius,
+      height: spec.length,
+      turns: spec.turns,
+      startAngleDeg: spec.startAngleDeg,
+      leftHanded: spec.leftHanded,
+      segmentsPerTurn: spec.segmentsPerTurn,
+      xAxis: threadXOpt
+    });
     final pathPts = generated.points;
     final xHint = generated.initialXAxis;
 
@@ -377,14 +442,23 @@ class FeatureGraphProfileOps {
     FeatureGraphGeometry2D.appendProfileLoop(state.profileXy, state.profileLoopCounts, state.profileLoopZ,
       FeatureGraphGeometry2D.normalizeLoopWinding(groove.profile, true), 0.0);
     final pathOffset = state.appendPath(pathPts);
-    final sweepIdx = state.pushOp(FeatureGraphOpBuilders.makeOp(FeatureGraphOpCode.SWEEP,
-      FeatureGraphOpCode.NO_INPUT, FeatureGraphOpCode.NO_INPUT, xHint.x, xHint.y, xHint.z,
-      threadAxis.x, threadAxis.y, threadAxis.z, threadOrigin.x, threadOrigin.y, threadOrigin.z,
-      pathOffset, pathPts.length, 0.0, 0.0, loopOffset, 1, FeatureGraphOpCode.FLAG_SWEEP_LOCK_AXIS, ""));
+    final sweepIdx = state.pushOp(FeatureGraphOpBuilders.makeOp(FeatureGraphOpCode.SWEEP, {
+      a: xHint,
+      b: threadAxis,
+      c: threadOrigin,
+      p0: pathOffset,
+      p1: pathPts.length,
+      profileLoopOffset: loopOffset,
+      profileLoopCount: 1,
+      flags: FeatureGraphOpCode.FLAG_SWEEP_LOCK_AXIS
+    }));
     state.consumed.set(targetIdx, true);
     state.consumed.set(sweepIdx, true);
-    return Ok(state.pushOp(FeatureGraphOpBuilders.makeOp(FeatureGraphOpCode.CUT, targetIdx, sweepIdx,
-      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0, 0, 0, tag)));
+    return Ok(state.pushOp(FeatureGraphOpBuilders.makeOp(FeatureGraphOpCode.CUT, {
+      target: targetIdx,
+      tool: sweepIdx,
+      tag: tag
+    })));
   }
 
   public static function encodeRib(state:FeatureGraphBuildState, kind:String, f:BlueprintFeature,
@@ -526,22 +600,52 @@ class FeatureGraphProfileOps {
 
     if (boolOpcode == FeatureGraphOpCode.FUSE && targetIdx >= 0) {
       state.consumed.set(targetIdx, true);
-      return Ok(state.pushOp(FeatureGraphOpBuilders.makeOp(FeatureGraphOpCode.RIB, targetIdx,
-        FeatureGraphOpCode.NO_INPUT, ribOrigin.x, ribOrigin.y, ribOrigin.z, xDir.x, xDir.y, xDir.z,
-        zDir.x, zDir.y, zDir.z, thickness, depthVal, draftDeg, 0.0, loopOffset, loopCount, ribFlags, tag)));
+      return Ok(state.pushOp(FeatureGraphOpBuilders.makeOp(FeatureGraphOpCode.RIB, {
+        target: targetIdx,
+        a: ribOrigin,
+        b: xDir,
+        c: zDir,
+        p0: thickness,
+        p1: depthVal,
+        p2: draftDeg,
+        profileLoopOffset: loopOffset,
+        profileLoopCount: loopCount,
+        flags: ribFlags,
+        tag: tag
+      })));
     }
     if (boolOpcode != 0 && targetIdx >= 0) {
-      final ribIdx = state.pushOp(FeatureGraphOpBuilders.makeOp(FeatureGraphOpCode.RIB, FeatureGraphOpCode.NO_INPUT,
-        FeatureGraphOpCode.NO_INPUT, ribOrigin.x, ribOrigin.y, ribOrigin.z, xDir.x, xDir.y, xDir.z,
-        zDir.x, zDir.y, zDir.z, thickness, depthVal, draftDeg, 0.0, loopOffset, loopCount, ribFlags, ""));
+      final ribIdx = state.pushOp(FeatureGraphOpBuilders.makeOp(FeatureGraphOpCode.RIB, {
+        a: ribOrigin,
+        b: xDir,
+        c: zDir,
+        p0: thickness,
+        p1: depthVal,
+        p2: draftDeg,
+        profileLoopOffset: loopOffset,
+        profileLoopCount: loopCount,
+        flags: ribFlags
+      }));
       state.consumed.set(targetIdx, true);
       state.consumed.set(ribIdx, true);
-      return Ok(state.pushOp(FeatureGraphOpBuilders.makeOp(boolOpcode, targetIdx, ribIdx, 0.0, 0.0, 0.0,
-        0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0, 0, 0, tag)));
+      return Ok(state.pushOp(FeatureGraphOpBuilders.makeOp(boolOpcode, {
+        target: targetIdx,
+        tool: ribIdx,
+        tag: tag
+      })));
     }
-    return Ok(state.pushOp(FeatureGraphOpBuilders.makeOp(FeatureGraphOpCode.RIB, FeatureGraphOpCode.NO_INPUT,
-      FeatureGraphOpCode.NO_INPUT, ribOrigin.x, ribOrigin.y, ribOrigin.z, xDir.x, xDir.y, xDir.z,
-      zDir.x, zDir.y, zDir.z, thickness, depthVal, draftDeg, 0.0, loopOffset, loopCount, ribFlags, tag)));
+    return Ok(state.pushOp(FeatureGraphOpBuilders.makeOp(FeatureGraphOpCode.RIB, {
+      a: ribOrigin,
+      b: xDir,
+      c: zDir,
+      p0: thickness,
+      p1: depthVal,
+      p2: draftDeg,
+      profileLoopOffset: loopOffset,
+      profileLoopCount: loopCount,
+      flags: ribFlags,
+      tag: tag
+    })));
   }
 
   public static function encodeExtrude(state:FeatureGraphBuildState, f:BlueprintFeature,
@@ -629,8 +733,22 @@ class FeatureGraphProfileOps {
         return Err('FeatureGraph extrude "${f.id}" could not estimate target bounds for through_all');
       }
       final backMargin = Math.abs(draftDeg) > 1e-9 ? 0.01 : 0.25;
-      final span = switch PartFeatureSemantics.computeThroughAllSpan(tb.minX, tb.minY, tb.minZ,
-        tb.maxX, tb.maxY, tb.maxZ, ox, oy, oz, zDir.x, zDir.y, zDir.z, symmetric, backMargin, 0.5) {
+      final span = switch PartFeatureSemantics.computeThroughAllSpan({
+        minX: tb.minX,
+        minY: tb.minY,
+        minZ: tb.minZ,
+        maxX: tb.maxX,
+        maxY: tb.maxY,
+        maxZ: tb.maxZ
+      }, {
+        ox: ox,
+        oy: oy,
+        oz: oz,
+        dx: zDir.x,
+        dy: zDir.y,
+        dz: zDir.z
+      }, symmetric,
+        {backMargin: backMargin, exitMargin: 0.5}) {
           case Ok(s): s;
           case Err(reason): return Err('FeatureGraph extrude "${f.id}": $reason');
         };
@@ -653,14 +771,24 @@ class FeatureGraphProfileOps {
         FeatureGraphGeometry2D.normalizeLoopWinding(holeLoop, false), 0.0);
     }
     final extTag = combineOpCode != 0 ? "" : tag;
-    final extIdx = state.pushOp(FeatureGraphOpBuilders.makeOp(FeatureGraphOpCode.EXTRUDE, FeatureGraphOpCode.NO_INPUT,
-      FeatureGraphOpCode.NO_INPUT, ox, oy, oz, xDir.x, xDir.y, xDir.z, zDir.x, zDir.y, zDir.z,
-      height, draftDeg, 0.0, 0.0, loopOffset, 1 + holeLoops.length, 0, extTag));
+    final extIdx = state.pushOp(FeatureGraphOpBuilders.makeOp(FeatureGraphOpCode.EXTRUDE, {
+      a: {x: ox, y: oy, z: oz},
+      b: xDir,
+      c: zDir,
+      p0: height,
+      p1: draftDeg,
+      profileLoopOffset: loopOffset,
+      profileLoopCount: 1 + holeLoops.length,
+      tag: extTag
+    }));
     if (combineOpCode != 0 && targetIdx >= 0) {
       state.consumed.set(targetIdx, true);
       state.consumed.set(extIdx, true);
-      return Ok(state.pushOp(FeatureGraphOpBuilders.makeOp(combineOpCode, targetIdx, extIdx,
-        0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0, 0, 0, tag)));
+      return Ok(state.pushOp(FeatureGraphOpBuilders.makeOp(combineOpCode, {
+        target: targetIdx,
+        tool: extIdx,
+        tag: tag
+      })));
     }
     return Ok(extIdx);
   }
@@ -709,8 +837,15 @@ class FeatureGraphProfileOps {
       FeatureGraphGeometry2D.appendProfileLoop(state.profileXy, state.profileLoopCounts, state.profileLoopZ,
         FeatureGraphGeometry2D.normalizeLoopWinding(holeLoop, false), 0.0);
     }
-    return Ok(state.pushOp(FeatureGraphOpBuilders.makeOp(FeatureGraphOpCode.REVOLVE, FeatureGraphOpCode.NO_INPUT,
-      FeatureGraphOpCode.NO_INPUT, ox, oy, oz, axisDir.x, axisDir.y, axisDir.z, xDir.x, xDir.y, xDir.z,
-      angleDeg, segs, 0.0, 0.0, loopOffset, 1 + holeLoops.length, 0, tag)));
+    return Ok(state.pushOp(FeatureGraphOpBuilders.makeOp(FeatureGraphOpCode.REVOLVE, {
+      a: {x: ox, y: oy, z: oz},
+      b: axisDir,
+      c: xDir,
+      p0: angleDeg,
+      p1: segs,
+      profileLoopOffset: loopOffset,
+      profileLoopCount: 1 + holeLoops.length,
+      tag: tag
+    })));
   }
 }

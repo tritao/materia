@@ -80,7 +80,14 @@ class EmergencyStop extends HmiPart {
     require(n("blockThickness") * count("blocks") <= n("baseDepth") + 1e-9 && n("blockWidth") <= n("baseWidth"),
       "the blocks fit the base");
     addConnector("panel", Mount, AssemblyFrames.axial(0, 0, 0));
-    mount(panelCutout(), panelKeepOut(), [], aboveFace(), behindFace(), rearBody(), 1e9);
+    mount({
+      cutout: panelCutout(),
+      keepOut: panelKeepOut(),
+      holes: [],
+      above: aboveFace(),
+      behind: behindFace(),
+      body: rearBody()
+    });
     for (i in 1...count("blocks") + 1) {
       addConnector("block" + i,
         Terminal,
@@ -140,8 +147,13 @@ class EmergencyStop extends HmiPart {
       b.label(b.unionAll([
         b.label(HmiPart.post(b, n("panelHole") / 2, -t - nut, 0.0), "Stem"),
         b.label(HmiPart.post(b, postRadius(), -1.0, postTop()), "Post"),
-        b.label(HmiPart.roundedBlock(b, n("baseWidth"), n("baseDepth"), 3.0, -t - nut - n("baseLength"), -t - nut),
-          "Latching base")
+        b.label(HmiPart.roundedBlock(b, {
+          w: n("baseWidth"),
+          h: n("baseDepth"),
+          radius: 3.0,
+          z0: -t - nut - n("baseLength"),
+          z1: -t - nut
+        }), "Latching base")
       ]), "Operator");
     }),
       DeviceBodySpec("nut", "emergency stop ring nut", "stainless A2-70",
@@ -171,8 +183,17 @@ class EmergencyStop extends HmiPart {
       DeviceBodySpec("contact-screws", "emergency stop terminal screws", "stainless A2-70", b -> {
       final heads:Array<Feature> = [];
       for (i in 0...count("blocks")) {
-        for (spot in terminalSpots())
-          heads.push(ScrewHeads.pan(b, 2.2, 1.2, 2.6, 0.7, spot.x, blockY(i) + spot.y, blockRear() + TERMINAL_POCKET));
+        for (spot in terminalSpots()) {
+          heads.push(ScrewHeads.pan(b, {
+            radius: 2.2,
+            height: 1.2,
+            recess: 2.6,
+            depth: 0.7,
+            x: spot.x,
+            y: blockY(i) + spot.y,
+            z: blockRear() + TERMINAL_POCKET
+          }));
+        }
       }
       b.label(b.unionAll(heads), "Terminal screws");
     }),
@@ -207,7 +228,7 @@ class EmergencyStop extends HmiPart {
 
   /** A block's terminal numbers, 0.3 mm deep in its rear face at `rear`, centred on y: 11 and 12, the NC pair, mirrored to read from behind. */
   function legend(b:DocumentBuilder, y:Float, rear:Float):Feature return b.strokeText("11 12", 2.4, 0.3, rear,
-    rear + 0.3, true, 0.0, y - 1.2);
+    rear + 0.3, {mirror: true, x: 0.0, y: y - 1.2});
 
   /** One block's centre across the base's depth. */
   function blockY(i:Int):Float return (i - (count("blocks") - 1) / 2) * n("blockThickness");

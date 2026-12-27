@@ -10,21 +10,38 @@ import machinekit.transmission.RackGeometry;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.assembly.AssemblyFrames as F;
 
+typedef SimpleRackDriveSpec = {
+  axis:AxisSpec,
+  direction:Array<Float>,
+  pinion:MachineComponent,
+  pinionPose:AssemblyFrame,
+  rack:MachineComponent
+}
+
+typedef SimpleRackHostSpec = {
+  id:String,
+  width:Float,
+  height:Float,
+  ?bridgeHeight:Float
+}
+
 /** Continuous steel back bracket for nominal/example racks without catalogue
  * drilling. The bracket physically reaches the explicitly dimensioned host side.
  * This does not assign invented supplier holes, ratings or RM2 qualification. */
 class SimpleRackMount {
   public static function build(builder:AxisBuilder,
       id:String,
-      axis:AxisSpec,
-      direction:Array<Float>,
-      pinion:MachineComponent,
-      pinionPose:AssemblyFrame,
-      rack:MachineComponent,
-      host:String,
-      width:Float,
-      height:Float,
-      ?bridgeHeight:Float):RackMount {
+      drive:SimpleRackDriveSpec,
+      hostSpec:SimpleRackHostSpec):RackMount {
+    final axis = drive.axis;
+    final direction = drive.direction;
+    final pinion = drive.pinion;
+    final pinionPose = drive.pinionPose;
+    final rack = drive.rack;
+    final host = hostSpec.id;
+    var width = hostSpec.width;
+    var height = hostSpec.height;
+    final bridgeHeight = hostSpec.bridgeHeight;
     final hostFrame = builder.zeroPose(host);
     final shaft = F.transformVector(pinionPose, 0, 0, 1);
     final localShaft = F.transformVector(F.inverse(hostFrame), shaft.x, shaft.y, shaft.z);

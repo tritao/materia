@@ -86,9 +86,7 @@ class MobileWeldStationsFixture {
     final converted = AssemblySimulationBridge.toRobotModel(definition,
       physical,
       scene.assemblyState,
-      null,
-      null,
-      scene.mobileBase);
+      {mobileBase: scene.mobileBase});
     final flat = AssemblyDefinitionFlattener.flatten(definition);
     final tools = scene.robotTools;
     if (tools == null || tools.length != 1) throw "Mobile station planning needs one installed torch";
@@ -192,9 +190,11 @@ class MobileWeldStationsFixture {
       armMount.translation(),
       0.45,
       0.85,
-      5,
-      12,
-      4);
+      {
+        radialSteps: 5,
+        positionSectors: 12,
+        headingSamples: 4
+      });
     final poses = [for (candidate in candidates) candidate.pose];
     poses.push(start);
     final length = base.footprintLength;
@@ -298,14 +298,14 @@ class MobileWeldStationsFixture {
         scene.memberObjects(workMembers),
         processkit.WeldPathPlanner.AIR_MARGIN,
         CollisionClearance.CONTACT_MARGIN);
-      final wire = ProbeWire.describe(scene,
-        arm,
-        probeLink,
-        probeTip,
-        probeWireDiameter,
-        probeStickout,
-        scene.toolObjects(),
-        scene.memberObjects(workMembers));
+      final wire = ProbeWire.describe(scene, arm, {
+        link: probeLink,
+        tip: probeTip,
+        diameter: probeWireDiameter,
+        stickout: probeStickout,
+        toolObjects: scene.toolObjects(),
+        workObjects: scene.memberObjects(workMembers)
+      });
       final clearance = scene.clearance(() -> NativeCollisionWorld());
       final probes = ProbeMotionPlanner(arm, selected.compiler, clearance, wire);
       registrationJoints = ready.copy();
@@ -349,17 +349,19 @@ class MobileWeldStationsFixture {
         if (request.approachJoints == null) throw "CAD registration plan has no checked probe posture";
         registrationJoints = request.approachJoints.copy();
         final timestamp = Int64.ofInt(contacts);
-        request = sequence.observeMeasurement(ContactMeasurement("registration-preflight",
-          "preflight/tool-tcp",
-          processkit.tool.WeldSensor.KIND,
-          "robot/root",
-          timestamp,
-          timestamp,
-          "nominal-preflight",
-          timestamp,
-          Int64.ofInt(0),
-          measured,
-          contactWork().measurementError));
+        request = sequence.observeMeasurement(ContactMeasurement({
+          sensorId: "registration-preflight",
+          sensorFrame: "preflight/tool-tcp",
+          sensorKind: processkit.tool.WeldSensor.KIND,
+          coordinateFrame: "robot/root",
+          sequence: timestamp,
+          sourceTimestampNs: timestamp,
+          sourceClockId: "nominal-preflight",
+          jointTimestampNs: timestamp,
+          clockErrorNs: Int64.ofInt(0),
+          point: measured,
+          uncertaintyMeters: contactWork().measurementError
+        }));
         if (request == null && sequence.stageTransitionPending) {
           request = sequence.selectNextStage();
           final nextStage = sequence.activeStage();

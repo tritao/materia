@@ -47,6 +47,12 @@
        "final": true
       },
       {
+       "name": "assets",
+       "kind": "var",
+       "signature": ":ReadonlyArray<PinnedAssetRef>",
+       "final": true
+      },
+      {
        "name": "port",
        "kind": "method",
        "signature": "(name:String):Null<BlueprintPort>"
@@ -74,7 +80,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(componentId:String, version:String, body:BlueprintBody, ports:ReadonlyArray<BlueprintPort>, facets:ReadonlyArray<BlueprintFacet>, findings:ReadonlyArray<ComponentDiagnostic>)",
+       "signature": "(componentId:String, version:String, body:BlueprintBody, ports:ReadonlyArray<BlueprintPort>, facets:ReadonlyArray<BlueprintFacet>, findings:ReadonlyArray<ComponentDiagnostic>, assets:ReadonlyArray<PinnedAssetRef> = [])",
        "doc": "Pure-data output of evaluating a component. Contains no callbacks, native handles or solids."
       }
      ]
@@ -94,11 +100,6 @@
        "name": "HxonPart",
        "kind": "case",
        "signature": "(documentId:String, source:String, params:Map<String, Value>)"
-      },
-      {
-       "name": "PinnedAsset",
-       "kind": "case",
-       "signature": "(path:String, sha256:String, format:String)"
       },
       {
        "name": "SubAssembly",
@@ -547,18 +548,6 @@
      "doc": "Neutral, domain-independent definition of any component (code, CAD part, pinned asset or assembly).\nImplements the ADR-006 two-function pure protocol: `describe()` and `build()`.",
      "fields": [
       {
-       "name": "inputs",
-       "kind": "var",
-       "signature": ":ReadonlyArray<InputSpec>",
-       "final": true
-      },
-      {
-       "name": "hostInputs",
-       "kind": "var",
-       "signature": ":ReadonlyArray<HostInputSpec>",
-       "final": true
-      },
-      {
        "name": "id",
        "kind": "var",
        "signature": ":String",
@@ -583,9 +572,21 @@
        "final": true
       },
       {
+       "name": "inputs",
+       "kind": "var",
+       "signature": ":ReadonlyArray<InputSpec>",
+       "final": true
+      },
+      {
+       "name": "hostInputs",
+       "kind": "var",
+       "signature": ":ReadonlyArray<HostInputSpec>",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, label:String, version:String, sourceKind:ComponentSourceKind, inputs:Array<InputSpec>, hostInputs:Array<HostInputSpec>, buildFn:(Map<String, Value>, Map<String, Value>) -> Result<Blueprint, String>, ?describeFn:(Map<String, Value>, Map<String, Value>) -> InterfaceState)"
+       "signature": "(meta:ComponentMeta, inputs:Array<InputSpec>, hostInputs:Array<HostInputSpec>, buildFn:(Map<String, Value>, Map<String, Value>) -> Result<Blueprint, String>, ?describeFn:(Map<String, Value>, Map<String, Value>) -> InterfaceState)"
       },
       {
        "name": "input",
@@ -665,6 +666,34 @@
        "doc": "An empty ID denotes a document-wide finding. Offsets are source bytes."
       }
      ]
+    },
+    {
+     "name": "ComponentMeta",
+     "kind": "typedef",
+     "file": "core/componentkit/src/ComponentDescriptor.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sourceKind",
+       "kind": "var",
+       "signature": ":ComponentSourceKind"
+      },
+      {
+       "name": "version",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Identity metadata for a `ComponentDescriptor`."
     },
     {
      "name": "ComponentRegistry",
@@ -1065,6 +1094,38 @@
        "kind": "method",
        "signature": "(spec:ParameterSpec, value:Value, source:ParameterSource, formula:Bool, canReset:Bool)",
        "doc": "A read from a validated binding. Presence is independent of value equality."
+      }
+     ]
+    },
+    {
+     "name": "PinnedAssetRef",
+     "kind": "class",
+     "file": "core/componentkit/src/Blueprint.hx",
+     "doc": "Content-addressed external geometry asset reference declared by a blueprint (`import` block).",
+     "fields": [
+      {
+       "name": "asset",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "sha256",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "format",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(asset:String, sha256:String, format:String)",
+       "doc": "Content-addressed external geometry asset reference declared by a blueprint (`import` block)."
       }
      ]
     },
@@ -2086,6 +2147,11 @@
        "name": "boundsCenter",
        "kind": "var",
        "signature": ":Array<Float>"
+      },
+      {
+       "name": "features",
+       "kind": "var",
+       "signature": ":DrawingFeatureMetadata"
       },
       {
        "name": "metresPerUnit",
@@ -3424,7 +3490,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(path:Null<String>, label:String, units:String, assemblyName:Null<String>, machine:Null<MachiningJobMachineBindings>, axes:Array<MachiningJobAxisBinding>, stock:MachiningJobStock, tools:Array<MachiningJobTool>, operations:Array<MachiningJobOperation>, envelopeX:Float, envelopeY:Float, envelopeZ:Float)"
+       "signature": "(spec:MachiningJobAttachmentSpec)"
       },
       {
        "name": "toolById",
@@ -3439,6 +3505,74 @@
        "doc": "Look up a declared axis binding (`\"x\"`, `\"y\"`, or `\"z\"`)."
       }
      ]
+    },
+    {
+     "name": "MachiningJobAttachmentSpec",
+     "kind": "typedef",
+     "file": "core/componentkit/commands/src/MachiningJobExtension.hx",
+     "fields": [
+      {
+       "name": "assemblyName",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "axes",
+       "kind": "var",
+       "signature": ":Array<MachiningJobAxisBinding>"
+      },
+      {
+       "name": "envelopeX",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "envelopeY",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "envelopeZ",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "machine",
+       "kind": "var",
+       "signature": ":Null<MachiningJobMachineBindings>"
+      },
+      {
+       "name": "operations",
+       "kind": "var",
+       "signature": ":Array<MachiningJobOperation>"
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "stock",
+       "kind": "var",
+       "signature": ":MachiningJobStock"
+      },
+      {
+       "name": "tools",
+       "kind": "var",
+       "signature": ":Array<MachiningJobTool>"
+      },
+      {
+       "name": "units",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Construction payload for `MachiningJobAttachment`."
     },
     {
      "name": "MachiningJobAxisBinding",
@@ -3813,6 +3947,2179 @@
        "kind": "method",
        "signature": "():Array<DocumentKindContribution>",
        "doc": "Optional open HXON document kinds and project attachment validators contributed by this extension."
+      }
+     ]
+    },
+    {
+     "name": "MissionJobAttachment",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/MissionJobExtension.hx",
+     "implements": [
+      "ExtensionCapability"
+     ],
+     "doc": "Pure-data runtime attachment capability produced when a `robotMission` `.job.hxon` / `.mission.hxon`\ndocument is attached to a project session, ready for Play Mode and MuJoCo execution without UI\nor physics coupling.",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "units",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "assemblyName",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "machine",
+       "kind": "var",
+       "signature": ":Null<MissionJobMachineBindings>",
+       "final": true
+      },
+      {
+       "name": "joints",
+       "kind": "var",
+       "signature": ":Array<MissionJobJointBinding>",
+       "final": true
+      },
+      {
+       "name": "workspace",
+       "kind": "var",
+       "signature": ":MissionJobWorkspace",
+       "final": true
+      },
+      {
+       "name": "tool",
+       "kind": "var",
+       "signature": ":MissionJobTool",
+       "final": true
+      },
+      {
+       "name": "cycle",
+       "kind": "var",
+       "signature": ":MissionJobCycle",
+       "final": true
+      },
+      {
+       "name": "steps",
+       "kind": "var",
+       "signature": ":Array<MissionJobStep>",
+       "final": true
+      },
+      {
+       "name": "envelopeX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "envelopeY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "envelopeZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxRadiusMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(spec:MissionJobAttachmentSpec)"
+      },
+      {
+       "name": "joint",
+       "kind": "method",
+       "signature": "(name:String):Null<MissionJobJointBinding>",
+       "doc": "Look up a declared joint binding by logical axis/joint name."
+      }
+     ]
+    },
+    {
+     "name": "MissionJobAttachmentSpec",
+     "kind": "typedef",
+     "file": "core/componentkit/commands/src/MissionJobExtension.hx",
+     "fields": [
+      {
+       "name": "assemblyName",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "cycle",
+       "kind": "var",
+       "signature": ":MissionJobCycle"
+      },
+      {
+       "name": "envelopeX",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "envelopeY",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "envelopeZ",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "joints",
+       "kind": "var",
+       "signature": ":Array<MissionJobJointBinding>"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "machine",
+       "kind": "var",
+       "signature": ":Null<MissionJobMachineBindings>"
+      },
+      {
+       "name": "maxRadiusMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "steps",
+       "kind": "var",
+       "signature": ":Array<MissionJobStep>"
+      },
+      {
+       "name": "tool",
+       "kind": "var",
+       "signature": ":MissionJobTool"
+      },
+      {
+       "name": "units",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "workspace",
+       "kind": "var",
+       "signature": ":MissionJobWorkspace"
+      }
+     ],
+     "doc": "Construction payload for `MissionJobAttachment`."
+    },
+    {
+     "name": "MissionJobCycle",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/MissionJobExtension.hx",
+     "doc": "Mission cycle execution parameters declared inside a `robotMission` document.",
+     "fields": [
+      {
+       "name": "repeatCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "approachClearanceMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "dwellDefaultS",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(repeatCount:Int, approachClearanceMm:Float, dwellDefaultS:Float)",
+       "doc": "Mission cycle execution parameters declared inside a `robotMission` document."
+      }
+     ]
+    },
+    {
+     "name": "MissionJobDocumentKind",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/MissionJobExtension.hx",
+     "implements": [
+      "DocumentKindContribution"
+     ],
+     "doc": "`DocumentKindContribution` for `\"robot-mission\"` (`*.job.hxon` / `*.mission.hxon`, root block `robotMission`).",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "kind",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Canonical open document kind identifier matching `document { kind = \"...\" }` in `.project.hxon`."
+      },
+      {
+       "name": "matchesPath",
+       "kind": "method",
+       "signature": "(path:String):Bool",
+       "doc": "True when `path` uses a filename suffix owned by this document kind (e.g. `.job.hxon`)."
+      },
+      {
+       "name": "matchesRoot",
+       "kind": "method",
+       "signature": "(rootKind:String):Bool",
+       "doc": "True when an HXON document whose single root block is `rootKind` belongs to this document kind."
+      },
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "(path:Null<String>, source:String):Result<DocumentKindCheckResult, String>",
+       "doc": "Standalone headless validation of `source` (syntax, structure, and domain invariants)."
+      },
+      {
+       "name": "inspect",
+       "kind": "method",
+       "signature": "(path:Null<String>, source:String):Result<JsonValue, String>",
+       "doc": "Structured JSON inspection summary of `source`."
+      },
+      {
+       "name": "validateAttachment",
+       "kind": "method",
+       "signature": "(path:Null<String>, source:String, assembly:EvaluatedAssembly):Result<DocumentKindCheckResult, String>",
+       "doc": "Validate this document as a project attachment bound to an evaluated ADR-006 root assembly\n(verifying referenced ports, occurrences, kinematic joints, and working envelope).\nDefaults to standalone `check` when no assembly-specific bindings apply."
+      },
+      {
+       "name": "buildAttachmentPayload",
+       "kind": "method",
+       "signature": "(path:Null<String>, source:String, assembly:Null<EvaluatedAssembly>):Result<Null<ExtensionCapability>, String>",
+       "doc": "Build an optional pure-data runtime attachment capability (`ExtensionCapability`) for this\ndocument, validated against `assembly` when attached to an evaluated ADR-006 root assembly\n(or standalone when `assembly` is null). Returns `Ok(null)` when this document kind contributes\nno runtime payload beyond validation and inspection."
+      }
+     ]
+    },
+    {
+     "name": "MissionJobExtension",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/MissionJobExtension.hx",
+     "implements": [
+      "MateriaExtension"
+     ],
+     "doc": "Built-in pure-data `MateriaExtension` for `\"robot-mission\"` (`*.job.hxon` / `*.mission.hxon` with\n`robotMission` root) overlay documents.\n\nParses cleanly via `std.document.Document.parse` with zero OCCT requirement and validates robotic\nmission steps, end-effector process modes, reach/workspace envelopes, and kinematic joint limits\nagainst an evaluated ADR-006 `EvaluatedAssembly`.",
+     "fields": [
+      {
+       "name": "EXTENSION_ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DOCUMENT_KIND",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Stable unique identifier for this extension (e.g. `\"cadkit.sheetmetal\"`, `\"framingkit.authoring\"`)."
+      },
+      {
+       "name": "documentKinds",
+       "kind": "method",
+       "signature": "():Array<DocumentKindContribution>",
+       "doc": "Optional open HXON document kinds and project attachment validators contributed by this extension."
+      }
+     ]
+    },
+    {
+     "name": "MissionJobJointBinding",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/MissionJobExtension.hx",
+     "doc": "Kinematic joint/stage binding declared inside a `robotMission` document.",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "stage",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, joint:Null<String>, stage:Null<String>, kind:String)",
+       "doc": "Kinematic joint/stage binding declared inside a `robotMission` document."
+      }
+     ]
+    },
+    {
+     "name": "MissionJobJointTarget",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/MissionJobExtension.hx",
+     "doc": "Named joint target coordinate (mm for prismatic, deg for revolute) inside a mission step.",
+     "fields": [
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(axis:String, value:Float)",
+       "doc": "Named joint target coordinate (mm for prismatic, deg for revolute) inside a mission step."
+      }
+     ]
+    },
+    {
+     "name": "MissionJobMachineBindings",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/MissionJobExtension.hx",
+     "doc": "Machine port and occurrence bindings declared inside a `robotMission` document.",
+     "fields": [
+      {
+       "name": "toolPort",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "workOriginPort",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "robotOccurrence",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "toolOccurrence",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "worktableOccurrence",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(toolPort:String, workOriginPort:String, robotOccurrence:Null<String>, toolOccurrence:Null<String>, worktableOccurrence:Null<String>)",
+       "doc": "Machine port and occurrence bindings declared inside a `robotMission` document."
+      }
+     ]
+    },
+    {
+     "name": "MissionJobStep",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/MissionJobExtension.hx",
+     "doc": "Single declarative robotic mission step declared inside a `robotMission` document.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "pose",
+       "kind": "var",
+       "signature": ":Null<Array<Float>>",
+       "final": true
+      },
+      {
+       "name": "jointTargets",
+       "kind": "var",
+       "signature": ":Array<MissionJobJointTarget>",
+       "final": true
+      },
+      {
+       "name": "speedMmS",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "durationS",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "torqueNm",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "toolActive",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, kind:String, pose:Null<Array<Float>>, jointTargets:Array<MissionJobJointTarget>, speedMmS:Float, durationS:Null<Float>, torqueNm:Null<Float>, toolActive:Bool)",
+       "doc": "Single declarative robotic mission step declared inside a `robotMission` document."
+      }
+     ]
+    },
+    {
+     "name": "MissionJobTool",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/MissionJobExtension.hx",
+     "doc": "End-effector / tool process profile declared inside a `robotMission` document.",
+     "fields": [
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "mode",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "defaultSpeedMmS",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxTorqueNm",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "vacuumKpa",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "payloadKg",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "weldCurrentA",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "weldVoltageV",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "wireFeedMMin",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(label:String, mode:String, defaultSpeedMmS:Float, maxTorqueNm:Null<Float>, vacuumKpa:Null<Float>, payloadKg:Null<Float>, weldCurrentA:Null<Float>, weldVoltageV:Null<Float>, wireFeedMMin:Null<Float>)",
+       "doc": "End-effector / tool process profile declared inside a `robotMission` document."
+      }
+     ]
+    },
+    {
+     "name": "MissionJobWorkspace",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/MissionJobExtension.hx",
+     "doc": "Workspace dimensions (in mm) and optional radial reach limit declared inside a `robotMission` document.",
+     "fields": [
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxReachMm",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "origin",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(label:String, x:Float, y:Float, z:Float, maxReachMm:Null<Float>, origin:Array<Float>)",
+       "doc": "Workspace dimensions (in mm) and optional radial reach limit declared inside a `robotMission` document."
+      }
+     ]
+    },
+    {
+     "name": "PressBrakeAxisBinding",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/PressBrakeJobExtension.hx",
+     "doc": "Kinematic backgauge/ram axis-to-joint/stage binding declared inside a `pressBrakeJob` document.",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "stage",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, joint:Null<String>, stage:Null<String>)",
+       "doc": "Kinematic backgauge/ram axis-to-joint/stage binding declared inside a `pressBrakeJob` document."
+      }
+     ]
+    },
+    {
+     "name": "PressBrakeBendStation",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/PressBrakeJobExtension.hx",
+     "doc": "Single bending station (angles in deg, dimensions in mm, tonnage in metric tonnes).",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "angleDeg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "bendLengthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "vDieOpeningMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "punchRadiusMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "backgaugeXMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "backgaugeRMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "ramStrokeMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "bendSpeedMmS",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "dwellS",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "requiredTonnageT",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, angleDeg:Float, bendLengthMm:Float, vDieOpeningMm:Float, punchRadiusMm:Float, backgaugeXMm:Float, backgaugeRMm:Float, ramStrokeMm:Float, bendSpeedMmS:Float, dwellS:Float, requiredTonnageT:Float)",
+       "doc": "Single bending station (angles in deg, dimensions in mm, tonnage in metric tonnes)."
+      }
+     ]
+    },
+    {
+     "name": "PressBrakeJobAttachment",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/PressBrakeJobExtension.hx",
+     "implements": [
+      "ExtensionCapability"
+     ],
+     "doc": "Pure-data runtime attachment capability produced when a `pressBrakeJob` `.job.hxon` / `.bend.hxon`\ndocument is attached to a project session, ready for Play Mode and MuJoCo press-brake execution.",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "units",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "assemblyName",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "machine",
+       "kind": "var",
+       "signature": ":Null<PressBrakeMachineBindings>",
+       "final": true
+      },
+      {
+       "name": "axes",
+       "kind": "var",
+       "signature": ":Array<PressBrakeAxisBinding>",
+       "final": true
+      },
+      {
+       "name": "sheet",
+       "kind": "var",
+       "signature": ":PressBrakeSheet",
+       "final": true
+      },
+      {
+       "name": "bends",
+       "kind": "var",
+       "signature": ":Array<PressBrakeBendStation>",
+       "final": true
+      },
+      {
+       "name": "maxTonnageT",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxStrokeMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxBendLengthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(spec:PressBrakeJobAttachmentSpec)"
+      },
+      {
+       "name": "axis",
+       "kind": "method",
+       "signature": "(name:String):Null<PressBrakeAxisBinding>",
+       "doc": "Look up a declared axis binding (`\"x\"`, `\"r\"`, or `\"ram\"`)."
+      }
+     ]
+    },
+    {
+     "name": "PressBrakeJobAttachmentSpec",
+     "kind": "typedef",
+     "file": "core/componentkit/commands/src/PressBrakeJobExtension.hx",
+     "fields": [
+      {
+       "name": "assemblyName",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "axes",
+       "kind": "var",
+       "signature": ":Array<PressBrakeAxisBinding>"
+      },
+      {
+       "name": "bends",
+       "kind": "var",
+       "signature": ":Array<PressBrakeBendStation>"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "machine",
+       "kind": "var",
+       "signature": ":Null<PressBrakeMachineBindings>"
+      },
+      {
+       "name": "maxBendLengthMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxStrokeMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxTonnageT",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "sheet",
+       "kind": "var",
+       "signature": ":PressBrakeSheet"
+      },
+      {
+       "name": "units",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Construction payload for `PressBrakeJobAttachment`."
+    },
+    {
+     "name": "PressBrakeJobDocumentKind",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/PressBrakeJobExtension.hx",
+     "implements": [
+      "DocumentKindContribution"
+     ],
+     "doc": "`DocumentKindContribution` for `\"press-brake-job\"` (`*.job.hxon` / `*.bend.hxon`, root block `pressBrakeJob`).",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "kind",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Canonical open document kind identifier matching `document { kind = \"...\" }` in `.project.hxon`."
+      },
+      {
+       "name": "matchesPath",
+       "kind": "method",
+       "signature": "(path:String):Bool",
+       "doc": "True when `path` uses a filename suffix owned by this document kind (e.g. `.job.hxon`)."
+      },
+      {
+       "name": "matchesRoot",
+       "kind": "method",
+       "signature": "(rootKind:String):Bool",
+       "doc": "True when an HXON document whose single root block is `rootKind` belongs to this document kind."
+      },
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "(path:Null<String>, source:String):Result<DocumentKindCheckResult, String>",
+       "doc": "Standalone headless validation of `source` (syntax, structure, and domain invariants)."
+      },
+      {
+       "name": "inspect",
+       "kind": "method",
+       "signature": "(path:Null<String>, source:String):Result<JsonValue, String>",
+       "doc": "Structured JSON inspection summary of `source`."
+      },
+      {
+       "name": "validateAttachment",
+       "kind": "method",
+       "signature": "(path:Null<String>, source:String, assembly:EvaluatedAssembly):Result<DocumentKindCheckResult, String>",
+       "doc": "Validate this document as a project attachment bound to an evaluated ADR-006 root assembly\n(verifying referenced ports, occurrences, kinematic joints, and working envelope).\nDefaults to standalone `check` when no assembly-specific bindings apply."
+      },
+      {
+       "name": "buildAttachmentPayload",
+       "kind": "method",
+       "signature": "(path:Null<String>, source:String, assembly:Null<EvaluatedAssembly>):Result<Null<ExtensionCapability>, String>",
+       "doc": "Build an optional pure-data runtime attachment capability (`ExtensionCapability`) for this\ndocument, validated against `assembly` when attached to an evaluated ADR-006 root assembly\n(or standalone when `assembly` is null). Returns `Ok(null)` when this document kind contributes\nno runtime payload beyond validation and inspection."
+      },
+      {
+       "name": "computeAirBendTonnageT",
+       "kind": "method",
+       "signature": "(tensileMpa:Float, bendLengthMm:Float, thicknessMm:Float, vDieOpeningMm:Float):Float",
+       "static": true,
+       "doc": "Standard metric air-bending force in metric tonnes: `(1.33 * UTS_MPa * L_mm * t_mm^2) / (1000 * V_mm * 9.80665)`."
+      }
+     ]
+    },
+    {
+     "name": "PressBrakeJobExtension",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/PressBrakeJobExtension.hx",
+     "implements": [
+      "MateriaExtension"
+     ],
+     "doc": "Built-in pure-data `MateriaExtension` for `\"press-brake-job\"` (`*.job.hxon` / `*.bend.hxon` with\n`pressBrakeJob` root) overlay documents.\n\nParses cleanly via `std.document.Document.parse` with zero OCCT requirement and validates sheet-metal\nair-bending tonnage, V-die opening ratio, bed length, ram stroke, and backgauge X/R travel envelopes\nagainst an evaluated ADR-006 `EvaluatedAssembly`.",
+     "fields": [
+      {
+       "name": "EXTENSION_ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DOCUMENT_KIND",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Stable unique identifier for this extension (e.g. `\"cadkit.sheetmetal\"`, `\"framingkit.authoring\"`)."
+      },
+      {
+       "name": "documentKinds",
+       "kind": "method",
+       "signature": "():Array<DocumentKindContribution>",
+       "doc": "Optional open HXON document kinds and project attachment validators contributed by this extension."
+      }
+     ]
+    },
+    {
+     "name": "PressBrakeMachineBindings",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/PressBrakeJobExtension.hx",
+     "doc": "Machine port and occurrence bindings declared inside a `pressBrakeJob` document.",
+     "fields": [
+      {
+       "name": "diePort",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "backgaugePort",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "ramOccurrence",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(diePort:String, backgaugePort:String, ramOccurrence:Null<String>)",
+       "doc": "Machine port and occurrence bindings declared inside a `pressBrakeJob` document."
+      }
+     ]
+    },
+    {
+     "name": "PressBrakeSheet",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/PressBrakeJobExtension.hx",
+     "doc": "Sheet-metal blank specification (dimensions in mm, UTS in MPa) declared inside a `pressBrakeJob` document.",
+     "fields": [
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "thicknessMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "widthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "lengthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "tensileMpa",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(label:String, material:String, thicknessMm:Float, widthMm:Float, lengthMm:Float, tensileMpa:Float)",
+       "doc": "Sheet-metal blank specification (dimensions in mm, UTS in MPa) declared inside a `pressBrakeJob` document."
+      }
+     ]
+    },
+    {
+     "name": "PrintJobAttachment",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/PrintJobExtension.hx",
+     "implements": [
+      "ExtensionCapability"
+     ],
+     "doc": "Pure-data runtime attachment capability produced when a `printJob` `.job.hxon` / `.print.hxon`\ndocument is attached to a project session, ready for Play Mode and MuJoCo filament deposition.",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "units",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "assemblyName",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "machine",
+       "kind": "var",
+       "signature": ":Null<PrintJobMachineBindings>",
+       "final": true
+      },
+      {
+       "name": "axes",
+       "kind": "var",
+       "signature": ":Array<PrintJobAxisBinding>",
+       "final": true
+      },
+      {
+       "name": "filament",
+       "kind": "var",
+       "signature": ":PrintJobFilament",
+       "final": true
+      },
+      {
+       "name": "extruder",
+       "kind": "var",
+       "signature": ":PrintJobExtruder",
+       "final": true
+      },
+      {
+       "name": "bed",
+       "kind": "var",
+       "signature": ":PrintJobBed",
+       "final": true
+      },
+      {
+       "name": "regions",
+       "kind": "var",
+       "signature": ":Array<PrintJobRegion>",
+       "final": true
+      },
+      {
+       "name": "moves",
+       "kind": "var",
+       "signature": ":Array<PrintJobMove>",
+       "final": true
+      },
+      {
+       "name": "envelopeX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "envelopeY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "envelopeZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(spec:PrintJobAttachmentSpec)"
+      },
+      {
+       "name": "axis",
+       "kind": "method",
+       "signature": "(name:String):Null<PrintJobAxisBinding>",
+       "doc": "Look up a declared axis binding (`\"x\"`, `\"y\"`, or `\"z\"`)."
+      }
+     ]
+    },
+    {
+     "name": "PrintJobAttachmentSpec",
+     "kind": "typedef",
+     "file": "core/componentkit/commands/src/PrintJobExtension.hx",
+     "fields": [
+      {
+       "name": "assemblyName",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "axes",
+       "kind": "var",
+       "signature": ":Array<PrintJobAxisBinding>"
+      },
+      {
+       "name": "bed",
+       "kind": "var",
+       "signature": ":PrintJobBed"
+      },
+      {
+       "name": "envelopeX",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "envelopeY",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "envelopeZ",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "extruder",
+       "kind": "var",
+       "signature": ":PrintJobExtruder"
+      },
+      {
+       "name": "filament",
+       "kind": "var",
+       "signature": ":PrintJobFilament"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "machine",
+       "kind": "var",
+       "signature": ":Null<PrintJobMachineBindings>"
+      },
+      {
+       "name": "moves",
+       "kind": "var",
+       "signature": ":Array<PrintJobMove>"
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "regions",
+       "kind": "var",
+       "signature": ":Array<PrintJobRegion>"
+      },
+      {
+       "name": "units",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Construction payload for `PrintJobAttachment`."
+    },
+    {
+     "name": "PrintJobAxisBinding",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/PrintJobExtension.hx",
+     "doc": "Kinematic axis-to-joint/stage binding declared inside a `printJob` document.",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "stage",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, joint:Null<String>, stage:Null<String>)",
+       "doc": "Kinematic axis-to-joint/stage binding declared inside a `printJob` document."
+      }
+     ]
+    },
+    {
+     "name": "PrintJobBed",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/PrintJobExtension.hx",
+     "doc": "Print bed build volume (in mm) and origin declared inside a `printJob` document.",
+     "fields": [
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "origin",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(label:String, x:Float, y:Float, z:Float, origin:Array<Float>)",
+       "doc": "Print bed build volume (in mm) and origin declared inside a `printJob` document."
+      }
+     ]
+    },
+    {
+     "name": "PrintJobDocumentKind",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/PrintJobExtension.hx",
+     "implements": [
+      "DocumentKindContribution"
+     ],
+     "doc": "`DocumentKindContribution` for `\"print-job\"` (`*.job.hxon` / `*.print.hxon`, root block `printJob`).",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "kind",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Canonical open document kind identifier matching `document { kind = \"...\" }` in `.project.hxon`."
+      },
+      {
+       "name": "matchesPath",
+       "kind": "method",
+       "signature": "(path:String):Bool",
+       "doc": "True when `path` uses a filename suffix owned by this document kind (e.g. `.job.hxon`)."
+      },
+      {
+       "name": "matchesRoot",
+       "kind": "method",
+       "signature": "(rootKind:String):Bool",
+       "doc": "True when an HXON document whose single root block is `rootKind` belongs to this document kind."
+      },
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "(path:Null<String>, source:String):Result<DocumentKindCheckResult, String>",
+       "doc": "Standalone headless validation of `source` (syntax, structure, and domain invariants)."
+      },
+      {
+       "name": "inspect",
+       "kind": "method",
+       "signature": "(path:Null<String>, source:String):Result<JsonValue, String>",
+       "doc": "Structured JSON inspection summary of `source`."
+      },
+      {
+       "name": "validateAttachment",
+       "kind": "method",
+       "signature": "(path:Null<String>, source:String, assembly:EvaluatedAssembly):Result<DocumentKindCheckResult, String>",
+       "doc": "Validate this document as a project attachment bound to an evaluated ADR-006 root assembly\n(verifying referenced ports, occurrences, kinematic joints, and working envelope).\nDefaults to standalone `check` when no assembly-specific bindings apply."
+      },
+      {
+       "name": "buildAttachmentPayload",
+       "kind": "method",
+       "signature": "(path:Null<String>, source:String, assembly:Null<EvaluatedAssembly>):Result<Null<ExtensionCapability>, String>",
+       "doc": "Build an optional pure-data runtime attachment capability (`ExtensionCapability`) for this\ndocument, validated against `assembly` when attached to an evaluated ADR-006 root assembly\n(or standalone when `assembly` is null). Returns `Ok(null)` when this document kind contributes\nno runtime payload beyond validation and inspection."
+      }
+     ]
+    },
+    {
+     "name": "PrintJobExtension",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/PrintJobExtension.hx",
+     "implements": [
+      "MateriaExtension"
+     ],
+     "doc": "Built-in pure-data `MateriaExtension` for `\"print-job\"` (`*.job.hxon` / `*.print.hxon` with\n`printJob` root) overlay documents.\n\nParses cleanly via `std.document.Document.parse` with zero OCCT requirement and validates\nprint bed, nozzle/layer invariants, port/occurrence/joint bindings, and build-volume envelope\nlimits against an evaluated ADR-006 `EvaluatedAssembly`.",
+     "fields": [
+      {
+       "name": "EXTENSION_ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DOCUMENT_KIND",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Stable unique identifier for this extension (e.g. `\"cadkit.sheetmetal\"`, `\"framingkit.authoring\"`)."
+      },
+      {
+       "name": "documentKinds",
+       "kind": "method",
+       "signature": "():Array<DocumentKindContribution>",
+       "doc": "Optional open HXON document kinds and project attachment validators contributed by this extension."
+      }
+     ]
+    },
+    {
+     "name": "PrintJobExtruder",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/PrintJobExtension.hx",
+     "doc": "Extruder and slicing parameters (lengths in mm, speeds in mm/s) declared inside a `printJob` document.",
+     "fields": [
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "nozzleDiameter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "layerHeight",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "lineWidth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "printSpeed",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "travelSpeed",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(label:String, nozzleDiameter:Float, layerHeight:Float, lineWidth:Float, printSpeed:Float, travelSpeed:Float)",
+       "doc": "Extruder and slicing parameters (lengths in mm, speeds in mm/s) declared inside a `printJob` document."
+      }
+     ]
+    },
+    {
+     "name": "PrintJobFilament",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/PrintJobExtension.hx",
+     "doc": "Filament spool specification declared inside a `printJob` document.",
+     "fields": [
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "diameter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "nozzleTemp",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "bedTemp",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(label:String, material:String, diameter:Float, nozzleTemp:Float, bedTemp:Float)",
+       "doc": "Filament spool specification declared inside a `printJob` document."
+      }
+     ]
+    },
+    {
+     "name": "PrintJobMachineBindings",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/PrintJobExtension.hx",
+     "doc": "Machine port and occurrence bindings declared inside a `printJob` document.",
+     "fields": [
+      {
+       "name": "buildSurfacePort",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "gantryOccurrence",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "bedOccurrence",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(buildSurfacePort:String, gantryOccurrence:Null<String>, bedOccurrence:Null<String>)",
+       "doc": "Machine port and occurrence bindings declared inside a `printJob` document."
+      }
+     ]
+    },
+    {
+     "name": "PrintJobMove",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/PrintJobExtension.hx",
+     "doc": "Explicit linear print or travel move (coordinates in mm) declared inside a `printJob` document.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "from",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "to",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "extrude",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "layer",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "feature",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, from:Array<Float>, to:Array<Float>, extrude:Bool, layer:Int, feature:String)",
+       "doc": "Explicit linear print or travel move (coordinates in mm) declared inside a `printJob` document."
+      }
+     ]
+    },
+    {
+     "name": "PrintJobRegion",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/PrintJobExtension.hx",
+     "doc": "Parametric printed region (dimensions in mm) declared inside a `printJob` document.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "walls",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "infill",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "origin",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, kind:String, x:Float, y:Float, height:Float, walls:Int, infill:Float, origin:Array<Float>)",
+       "doc": "Parametric printed region (dimensions in mm) declared inside a `printJob` document."
+      }
+     ]
+    },
+    {
+     "name": "WireCutJobAttachment",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/WireCutJobExtension.hx",
+     "implements": [
+      "ExtensionCapability"
+     ],
+     "doc": "Pure-data runtime attachment capability produced when a `wireCutJob` `.job.hxon` / `.wirecut.hxon`\ndocument is attached to a project session, ready for Play Mode and MuJoCo hot-wire cutting.",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "units",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "assemblyName",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "machine",
+       "kind": "var",
+       "signature": ":Null<WireCutJobMachineBindings>",
+       "final": true
+      },
+      {
+       "name": "axes",
+       "kind": "var",
+       "signature": ":Array<WireCutJobAxisBinding>",
+       "final": true
+      },
+      {
+       "name": "stock",
+       "kind": "var",
+       "signature": ":WireCutJobStock",
+       "final": true
+      },
+      {
+       "name": "wire",
+       "kind": "var",
+       "signature": ":WireCutJobWire",
+       "final": true
+      },
+      {
+       "name": "cuts",
+       "kind": "var",
+       "signature": ":Array<WireCutJobCut>",
+       "final": true
+      },
+      {
+       "name": "envelopeX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "envelopeY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "envelopeU",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "envelopeV",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(spec:WireCutJobAttachmentSpec)"
+      },
+      {
+       "name": "axis",
+       "kind": "method",
+       "signature": "(name:String):Null<WireCutJobAxisBinding>",
+       "doc": "Look up a declared tower axis binding (`\"x\"`, `\"y\"`, `\"u\"`, or `\"v\"`)."
+      }
+     ]
+    },
+    {
+     "name": "WireCutJobAttachmentSpec",
+     "kind": "typedef",
+     "file": "core/componentkit/commands/src/WireCutJobExtension.hx",
+     "fields": [
+      {
+       "name": "assemblyName",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "axes",
+       "kind": "var",
+       "signature": ":Array<WireCutJobAxisBinding>"
+      },
+      {
+       "name": "cuts",
+       "kind": "var",
+       "signature": ":Array<WireCutJobCut>"
+      },
+      {
+       "name": "envelopeU",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "envelopeV",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "envelopeX",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "envelopeY",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "machine",
+       "kind": "var",
+       "signature": ":Null<WireCutJobMachineBindings>"
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "stock",
+       "kind": "var",
+       "signature": ":WireCutJobStock"
+      },
+      {
+       "name": "units",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "wire",
+       "kind": "var",
+       "signature": ":WireCutJobWire"
+      }
+     ],
+     "doc": "Construction payload for `WireCutJobAttachment`."
+    },
+    {
+     "name": "WireCutJobAxisBinding",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/WireCutJobExtension.hx",
+     "doc": "Kinematic tower axis-to-joint/stage binding (`x`, `y`, `u`, `v`) declared inside a `wireCutJob` document.",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "stage",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, joint:Null<String>, stage:Null<String>)",
+       "doc": "Kinematic tower axis-to-joint/stage binding (`x`, `y`, `u`, `v`) declared inside a `wireCutJob` document."
+      }
+     ]
+    },
+    {
+     "name": "WireCutJobCut",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/WireCutJobExtension.hx",
+     "doc": "Named synchronized 4-axis cut path declared inside a `wireCutJob` document.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "waypoints",
+       "kind": "var",
+       "signature": ":Array<WireCutJobWaypoint>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, waypoints:Array<WireCutJobWaypoint>)",
+       "doc": "Named synchronized 4-axis cut path declared inside a `wireCutJob` document."
+      }
+     ]
+    },
+    {
+     "name": "WireCutJobDocumentKind",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/WireCutJobExtension.hx",
+     "implements": [
+      "DocumentKindContribution"
+     ],
+     "doc": "`DocumentKindContribution` for `\"wirecut-job\"` (`*.job.hxon` / `*.wirecut.hxon`, root block `wireCutJob`).",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "kind",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Canonical open document kind identifier matching `document { kind = \"...\" }` in `.project.hxon`."
+      },
+      {
+       "name": "matchesPath",
+       "kind": "method",
+       "signature": "(path:String):Bool",
+       "doc": "True when `path` uses a filename suffix owned by this document kind (e.g. `.job.hxon`)."
+      },
+      {
+       "name": "matchesRoot",
+       "kind": "method",
+       "signature": "(rootKind:String):Bool",
+       "doc": "True when an HXON document whose single root block is `rootKind` belongs to this document kind."
+      },
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "(path:Null<String>, source:String):Result<DocumentKindCheckResult, String>",
+       "doc": "Standalone headless validation of `source` (syntax, structure, and domain invariants)."
+      },
+      {
+       "name": "inspect",
+       "kind": "method",
+       "signature": "(path:Null<String>, source:String):Result<JsonValue, String>",
+       "doc": "Structured JSON inspection summary of `source`."
+      },
+      {
+       "name": "validateAttachment",
+       "kind": "method",
+       "signature": "(path:Null<String>, source:String, assembly:EvaluatedAssembly):Result<DocumentKindCheckResult, String>",
+       "doc": "Validate this document as a project attachment bound to an evaluated ADR-006 root assembly\n(verifying referenced ports, occurrences, kinematic joints, and working envelope).\nDefaults to standalone `check` when no assembly-specific bindings apply."
+      },
+      {
+       "name": "buildAttachmentPayload",
+       "kind": "method",
+       "signature": "(path:Null<String>, source:String, assembly:Null<EvaluatedAssembly>):Result<Null<ExtensionCapability>, String>",
+       "doc": "Build an optional pure-data runtime attachment capability (`ExtensionCapability`) for this\ndocument, validated against `assembly` when attached to an evaluated ADR-006 root assembly\n(or standalone when `assembly` is null). Returns `Ok(null)` when this document kind contributes\nno runtime payload beyond validation and inspection."
+      }
+     ]
+    },
+    {
+     "name": "WireCutJobExtension",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/WireCutJobExtension.hx",
+     "implements": [
+      "MateriaExtension"
+     ],
+     "doc": "Built-in pure-data `MateriaExtension` for `\"wirecut-job\"` (`*.job.hxon` / `*.wirecut.hxon` with\n`wireCutJob` root) overlay documents.\n\nParses cleanly via `std.document.Document.parse` with zero OCCT requirement and validates\n4-axis XY/UV synchronized cut paths, hot-wire kerf/temperature parameters, bow span, and tower\ntravel envelopes against an evaluated ADR-006 `EvaluatedAssembly`.",
+     "fields": [
+      {
+       "name": "EXTENSION_ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DOCUMENT_KIND",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Stable unique identifier for this extension (e.g. `\"cadkit.sheetmetal\"`, `\"framingkit.authoring\"`)."
+      },
+      {
+       "name": "documentKinds",
+       "kind": "method",
+       "signature": "():Array<DocumentKindContribution>",
+       "doc": "Optional open HXON document kinds and project attachment validators contributed by this extension."
+      }
+     ]
+    },
+    {
+     "name": "WireCutJobMachineBindings",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/WireCutJobExtension.hx",
+     "doc": "Machine port and occurrence bindings declared inside a `wireCutJob` document.",
+     "fields": [
+      {
+       "name": "wirePort",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "workOriginPort",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "bowOccurrence",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "tableOccurrence",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(wirePort:String, workOriginPort:String, bowOccurrence:Null<String>, tableOccurrence:Null<String>)",
+       "doc": "Machine port and occurrence bindings declared inside a `wireCutJob` document."
+      }
+     ]
+    },
+    {
+     "name": "WireCutJobStock",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/WireCutJobExtension.hx",
+     "doc": "Foam block blank dimensions (in mm) and material declared inside a `wireCutJob` document.",
+     "fields": [
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "span",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "origin",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(label:String, material:String, x:Float, y:Float, span:Float, origin:Array<Float>)",
+       "doc": "Foam block blank dimensions (in mm) and material declared inside a `wireCutJob` document."
+      }
+     ]
+    },
+    {
+     "name": "WireCutJobWaypoint",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/WireCutJobExtension.hx",
+     "doc": "Synchronized 4-axis waypoint: left tower `[x, y]` and right tower `[u, v]` in mm.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "left",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "right",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, left:Array<Float>, right:Array<Float>)",
+       "doc": "Synchronized 4-axis waypoint: left tower `[x, y]` and right tower `[u, v]` in mm."
+      }
+     ]
+    },
+    {
+     "name": "WireCutJobWire",
+     "kind": "class",
+     "file": "core/componentkit/commands/src/WireCutJobExtension.hx",
+     "doc": "Hot-wire process parameters (diameter/kerf in mm, temperature in °C, feedrate in mm/min).",
+     "fields": [
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "diameter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "temperature",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "kerf",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "feedrate",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(label:String, diameter:Float, temperature:Float, kerf:Float, feedrate:Float)",
+       "doc": "Hot-wire process parameters (diameter/kerf in mm, temperature in °C, feedrate in mm/min)."
       }
      ]
     }

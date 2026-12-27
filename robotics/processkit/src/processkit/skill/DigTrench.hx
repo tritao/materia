@@ -39,6 +39,19 @@ typedef DigTrenchSpec = {
   var progressSamples:Int;
 }
 
+/** Trench geometry, grade tolerance, and optional design-surface/footprint bounds for `DigTrench`. */
+typedef TrenchTarget = {
+  frameId:String,
+  lineFrom:Vec2,
+  lineTo:Vec2,
+  width:Float,
+  depth:Float,
+  gradeTolerance:Float,
+  ?designMap:HeightMap,
+  ?footprint:Polygon2,
+  ?footprintTolerance:Float
+}
+
 private enum DigTrenchStage {
   PreparingCycle;
   ExecutingCycle;
@@ -84,21 +97,29 @@ class DigTrench implements Skill {
   var minObservedCutZ:Float = Math.POSITIVE_INFINITY;
   final jointIndices:Array<Int>;
 
+  public final frameId:String;
+  public final lineFrom:Vec2;
+  public final lineTo:Vec2;
+  public final width:Float;
+  public final depth:Float;
+  public final gradeTolerance:Float;
+
   public function new(public final manipulator:Manipulator,
       public final robot:Robot,
       public final heightMap:HeightMap,
-      public final frameId:String,
-      public final lineFrom:Vec2,
-      public final lineTo:Vec2,
-      public final width:Float,
-      public final depth:Float,
-      public final gradeTolerance:Float,
+      target:TrenchTarget,
       public final spec:DigTrenchSpec,
       seed:Array<Float>,
-      public final planRunner:ToolpathPlanRunner,
-      ?designMap:HeightMap,
-      ?footprint:Polygon2,
-      footprintTolerance:Float = -1.0) {
+      public final planRunner:ToolpathPlanRunner) {
+    final frameId = target.frameId;
+    final lineFrom = target.lineFrom;
+    final lineTo = target.lineTo;
+    final width = target.width;
+    final depth = target.depth;
+    final gradeTolerance = target.gradeTolerance;
+    final designMap = target.designMap;
+    final footprint = target.footprint;
+    final footprintTolerance = target.footprintTolerance ?? -1.0;
     if (manipulator == null || robot == null || heightMap == null
       || frameId == null || frameId == "" || lineFrom == null || lineTo == null || spec == null
       || seed == null) {
@@ -111,8 +132,14 @@ class DigTrench implements Skill {
       throw "DigTrench grade tolerance must be finite and non-negative";
     }
     if (planRunner == null) throw "DigTrench needs a toolpath plan runner";
+    this.frameId = frameId;
+    this.lineFrom = lineFrom;
+    this.lineTo = lineTo;
+    this.width = width;
+    this.depth = depth;
+    this.gradeTolerance = gradeTolerance;
     this.initialSeed = seed.copy();
-    this.jointIndices = [for (target in manipulator.toJointTargets(seed)) target.joint];
+    this.jointIndices = [for (targetJoint in manipulator.toJointTargets(seed)) targetJoint.joint];
     if (designMap != null) HeightMap.ensureSameGrid(heightMap, designMap);
     if (!Math.isFinite(footprintTolerance)
       || footprintTolerance < -1.0) {
@@ -194,19 +221,21 @@ class DigTrench implements Skill {
       final targetZ = designMap?.bilinearSample(lineFrom.x, lineFrom.y) ?? originalGroundZ - depth;
       final remaining = currentZ - targetZ;
       final cut = remaining < spec.maxCutPerPass ? remaining : spec.maxCutPerPass;
-      final plan = DigCyclePlanner.planCycle(frameId,
-        lineFrom,
-        lineTo,
-        currentZ,
-        cut,
-        spec.clearanceZ,
-        Vec2(spec.dumpX, spec.dumpY),
-        spec.dumpZ,
-        width * 0.5,
-        spec.digPitch,
-        spec.curlPitch,
-        spec.dumpPitch,
-        spec.feedRate);
+      final plan = DigCyclePlanner.planCycle({
+        frameId: frameId,
+        entry: lineFrom,
+        exit: lineTo,
+        groundZ: currentZ,
+        depth: cut,
+        clearanceZ: spec.clearanceZ,
+        dump: Vec2(spec.dumpX, spec.dumpY),
+        dumpZ: spec.dumpZ,
+        bucketHalfWidth: width * 0.5,
+        digPitch: spec.digPitch,
+        curlPitch: spec.curlPitch,
+        dumpPitch: spec.dumpPitch,
+        feedRate: spec.feedRate
+      });
       planRunner.run(plan.toolpath, initialSeed);
       if (!planRunner.running()) {
         lifecycle.fail('dig cycle $cyclesCompleted plan failed: ${planRunner.failure()}');
@@ -251,9 +280,11 @@ class DigTrench implements Skill {
         Vec2(to.translation().x, to.translation().y),
         sweep.sweepHalfWidth + 0.001,
         minObservedCutZ,
-        designMap,
-        footprint,
-        footprintTolerance).removedVolume;
+        {
+          design: designMap,
+          footprint: footprint,
+          footprintTolerance: footprintTolerance
+        }).removedVolume;
       cyclesCompleted++;
       stage = PreparingCycle;
       beginNextCycle();

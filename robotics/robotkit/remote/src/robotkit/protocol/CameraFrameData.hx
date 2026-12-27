@@ -15,22 +15,24 @@ class CameraFrameData {
       || resolvedLength > pixels.length - offset) {
       throw "Camera frame data references bytes outside the pixel buffer";
     }
-    this.frame = CameraFrame(frame.robotId,
-      frame.sensorId,
-      frame.kind,
-      frame.frameId,
-      frame.sequence,
-      frame.sourceTimestampNs,
-      frame.receivedTimestampNs,
-      frame.width,
-      frame.height,
-      frame.format,
-      frame.pixels,
-      frame.linkId,
-      frame.mountPosition,
-      frame.mountRotation,
-      frame.sourceClockId,
-      frame.receivedClockId);
+    this.frame = CameraFrame({
+      robotId: frame.robotId,
+      sensorId: frame.sensorId,
+      kind: frame.kind,
+      frameId: frame.frameId,
+      sequence: frame.sequence,
+      sourceTimestampNs: frame.sourceTimestampNs,
+      receivedTimestampNs: frame.receivedTimestampNs,
+      width: frame.width,
+      height: frame.height,
+      format: frame.format,
+      pixels: frame.pixels,
+      linkId: frame.linkId,
+      mountPosition: frame.mountPosition,
+      mountRotation: frame.mountRotation,
+      sourceClockId: frame.sourceClockId,
+      receivedClockId: frame.receivedClockId
+    });
     pixelBytes = copySlice(pixels, offset, resolvedLength);
   }
 

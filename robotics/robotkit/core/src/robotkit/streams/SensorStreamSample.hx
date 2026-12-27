@@ -2,45 +2,51 @@ package robotkit.streams;
 
 import robotkit.core.SensorFrame;
 
+private typedef SampleTiming = {
+  var sourceTimestampNs:Int64;
+  var receivedTimestampNs:Int64;
+  var sourceClockId:String;
+  var receivedClockId:String;
+}
+
 /** One immutable timestamped sample, independent of control snapshot cadence. */
 class SensorStreamSample {
-  public final streamId:String;
   public final sourceTimestampNs:Int64;
   public final receivedTimestampNs:Int64;
   public final sourceClockId:String;
   public final receivedClockId:String;
 
-  function new(id:String,
+  function new(public final streamId:String,
       public final kind:String,
       public final sequence:Int64,
-      source:Int64,
-      received:Int64,
-      sourceClock:String,
-      receivedClock:String,
+      timing:SampleTiming,
       public final frame:Null<SensorFrame>,
       public final detection:Null<ImageDetectionObservation>) {
-    this.streamId = id;
-    sourceTimestampNs = source;
-    receivedTimestampNs = received;
-    sourceClockId = sourceClock;
-    receivedClockId = receivedClock;
+    sourceTimestampNs = timing.sourceTimestampNs;
+    receivedTimestampNs = timing.receivedTimestampNs;
+    sourceClockId = timing.sourceClockId;
+    receivedClockId = timing.receivedClockId;
   }
   public static function sensor(value:SensorFrame):SensorStreamSample return SensorStreamSample(value.sensorId,
     value.kind,
     value.sequence,
-    value.sourceTimestampNs,
-    value.receivedTimestampNs,
-    value.sourceClockId,
-    value.receivedClockId,
+    {
+      sourceTimestampNs: value.sourceTimestampNs,
+      receivedTimestampNs: value.receivedTimestampNs,
+      sourceClockId: value.sourceClockId,
+      receivedClockId: value.receivedClockId
+    },
     value.copy(),
     null);
   public static function inference(value:ImageDetectionObservation):SensorStreamSample return SensorStreamSample('inference/${value.pipelineId}',
     "inference",
     value.sequence,
-    value.sourceTimestampNs,
-    value.receivedTimestampNs,
-    value.sourceClockId,
-    value.receivedClockId,
+    {
+      sourceTimestampNs: value.sourceTimestampNs,
+      receivedTimestampNs: value.receivedTimestampNs,
+      sourceClockId: value.sourceClockId,
+      receivedClockId: value.receivedClockId
+    },
     null,
     value);
   public static function smallControlFrame(value:SensorFrame):Bool return value.image == null && value.values.length

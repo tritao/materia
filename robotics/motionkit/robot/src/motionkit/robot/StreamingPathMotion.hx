@@ -22,6 +22,26 @@ class StreamingPathGeometry {
   }
 }
 
+/** Path geometry, starting configuration and event setup for `StreamingPathMotion`. */
+typedef StreamingPathSpec = {
+  path:PosePath,
+  prepared:StreamingPathGeometry,
+  startQ:Array<Float>,
+  index:Int,
+  feed:Float,
+  offset:Float,
+  authored:Array<PathEvent>,
+  affine:Bool
+}
+
+/** Optional merging, blend reference and retiming budget for `StreamingPathMotion`. */
+typedef StreamingPathOptions = {
+  ?mergeBudget:PathMergeBudget,
+  ?referencePolyline:Array<spatialkit.Transform3>,
+  ?blendTolerance:Float,
+  ?retimingBudget:RetimingErrorBudget
+}
+
 /** One worker's unpublished raw timing and continuous filter context. A step either
  * prepares one timing window or offers one independently certified execution chunk.
  */
@@ -54,37 +74,26 @@ class StreamingPathMotion implements std.Disposable {
 
   public function new(timing:PathTimingStream,
       buffer:TimedMotionBuffer,
-      path:PosePath,
-      prepared:StreamingPathGeometry,
-      startQ:Array<Float>,
-      index:Int,
-      feed:Float,
-      offset:Float,
-      authored:Array<PathEvent>,
-      affine:Bool,
-      ?mergeBudget:PathMergeBudget,
-      ?referencePolyline:Array<spatialkit.Transform3>,
-      blendTolerance:Float = 0.0,
-      ?retimingBudget:RetimingErrorBudget) {
+      spec:StreamingPathSpec,
+      ?options:StreamingPathOptions) {
     this.timing = timing;
     this.buffer = buffer;
-    this.path = path;
-    this.prepared = prepared;
-    this.startQ = startQ.copy();
-    startV = [for (_ in startQ) 0.0];
+    this.path = spec.path;
+    this.prepared = spec.prepared;
+    this.startQ = spec.startQ.copy();
+    startV = [for (_ in spec.startQ) 0.0];
     startA = startV.copy();
-    this.index = index;
-    this.feed = feed;
-    this.offset = offset;
-    this.affine = affine;
-    this.mergeBudget = mergeBudget;
-    this.retimingBudget = retimingBudget;
-    this.referencePolyline = referencePolyline?.copy();
-    this.blendTolerance = blendTolerance;
-    this.authored = authored.copy();
-    assigned = [for (_ in authored) false];
-    eventClocks = [for (_ in authored) null];
-
+    this.index = spec.index;
+    this.feed = spec.feed;
+    this.offset = spec.offset;
+    this.affine = spec.affine;
+    this.mergeBudget = options?.mergeBudget;
+    this.retimingBudget = options?.retimingBudget;
+    this.referencePolyline = options?.referencePolyline?.copy();
+    this.blendTolerance = options?.blendTolerance ?? 0.0;
+    this.authored = spec.authored.copy();
+    assigned = [for (_ in spec.authored) false];
+    eventClocks = [for (_ in spec.authored) null];
   }
 
   /** Null means this bounded step has not produced publishable execution yet. */
@@ -220,13 +229,15 @@ class StreamingPathMotion implements std.Disposable {
       candidate.trajectory,
       selected,
       path,
-      distances.copy(),
-      times.copy(),
-      referencePolyline,
-      blendTolerance,
-      sampled,
-      distances,
-      times) {
+      {
+        distances: distances.copy(),
+        times: times.copy(),
+        authoredPolyline: referencePolyline,
+        blendTolerance: blendTolerance,
+        taskSampleDistances: sampled,
+        checkDistances: distances,
+        checkTimes: times
+      }) {
         startVelocity = startV.copy(),
         startAcceleration = startA.copy(),
         continues = !candidate.finalChunk,
@@ -263,18 +274,20 @@ class StreamingPathMotion implements std.Disposable {
     final clocks = timingSnapshot(covered(Int64.sub(candidate.startNs, lag)), covered(Int64.sub(candidate.endNs, lag)));
     defer clocks.dispose();
     final result = PathExecutionContext.capture(clocks,
-      candidate.startNs,
-      candidate.endNs,
-      lag,
-      path,
-      prepared.jointPath,
-      offset,
-      feed,
-      index,
-      candidate.shaped,
-      referencePolyline,
-      blendTolerance,
-      retimingBudget);
+      {beginNs: candidate.startNs, endNs: candidate.endNs, lagNs: lag},
+      {
+        path: path,
+        curve: prepared.jointPath,
+        distanceOffset: offset,
+        feed: feed,
+        authoredPolyline: referencePolyline,
+        blendTolerance: blendTolerance
+      },
+      {
+        opIndex: index,
+        shaped: candidate.shaped,
+        retimingBudget: retimingBudget
+      });
     return result;
   }
 

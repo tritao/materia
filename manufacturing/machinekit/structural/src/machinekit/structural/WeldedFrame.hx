@@ -23,6 +23,17 @@ typedef FrameWeld = {
   var legSize:Float;
 }
 
+typedef WeldedFrameSpec = {
+  members:Array<String>,
+  seats:Array<FrameSeat>,
+  welds:Array<FrameWeld>
+}
+
+typedef WeldedFrameRevision = {
+  inputs:Array<Float>,
+  generatorVersion:Int
+}
+
 /**
  * A welded structural frame: members of a `FrameAssembly` cut and welded into one rigid part, in the frame's own
  * coordinates, carrying the seats its design gives the parts that mount on it. A weldment is one body, so it is one
@@ -37,16 +48,19 @@ class WeldedFrame extends MachineComponent {
   public final seats:Array<FrameSeat>;
   public final welds:Array<FrameWeld>;
   final revisionInputs:Array<Float>;
+  final generatorVersion:Int;
 
   public function new(drawing:String,
       name:String,
       public final frame:FrameAssembly,
-      members:Array<String>,
-      seats:Array<FrameSeat>,
-      welds:Array<FrameWeld>,
-      revisionInputs:Array<Float>,
-      final generatorVersion:Int,
+      spec:WeldedFrameSpec,
+      revision:WeldedFrameRevision,
       material:String = "steel") {
+    final revisionInputs = revision.inputs;
+    final generatorVersion = revision.generatorVersion;
+    final members = spec.members;
+    final seats = spec.seats;
+    final welds = spec.welds;
     if (revisionInputs == null || revisionInputs.length == 0 || generatorVersion < 1)
       throw "Welded frame needs its design inputs and generator version";
     if (members.length == 0) throw 'Welded frame "$name" needs members';
@@ -61,6 +75,7 @@ class WeldedFrame extends MachineComponent {
     this.seats = seats.copy();
     this.welds = welds.copy();
     this.revisionInputs = revisionInputs.copy();
+    this.generatorVersion = generatorVersion;
     declareDrawingNumber(drawing);
     addFacet(ProcurementIntent(Make("welding")));
     addFacet(EngineeringMetadata(ComponentValues().setToken("errorsBasis", "Assumed").setToken("source",

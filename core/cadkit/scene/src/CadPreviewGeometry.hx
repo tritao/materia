@@ -103,15 +103,17 @@ class CadPreviewGeometry {
     // Each edge's size on screen to draw fully: sub-pixel steps and edges under a couple of pixels long fade instead of
     // drawing full lines (app/plans/EDGE_SIGNIFICANCE.md, EDGE_DENSITY.md).
     final strokeFaces:Array<Int> = [];
-    final steps = cadkit.MeshFeatureEdges.sizes(part.vertices,
-      part.indices,
-      part.vertexCount,
-      part.indexCount,
-      cadkit.MeshFeatureEdges.triangleFaces(part.indexCount, [for (range in part.faceRanges) range.faceIndex],
-      [for (range in part.faceRanges) range.firstIndex], [for (range in part.faceRanges) range.indexCount]),
-      edges,
-      edgeIds,
-      strokeFaces);
+    final steps = cadkit.MeshFeatureEdges.sizes({
+      vertices: part.vertices,
+      indices: part.indices,
+      vertexCount: part.vertexCount,
+      indexCount: part.indexCount,
+      triangleFaces: cadkit.MeshFeatureEdges.triangleFaces(part.indexCount,
+        [for (range in part.faceRanges) range.faceIndex],
+        [for (range in part.faceRanges) range.firstIndex], [for (range in part.faceRanges) range.indexCount]),
+      edgeSegments: edges,
+      edgeIds: edgeIds
+    }, strokeFaces);
     if (edges != null) {
       for (index in 0...(edges.length / 48).toInt()) {
         final offset = index * 48;

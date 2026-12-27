@@ -56,41 +56,47 @@ class ClosureKindsSmoke {
         AssemblyLoopSmoke.bar("slider", 0)
       ],
       [
-        AssemblyLoopSmoke.joint("crank",
-          AssemblyJointType.Revolute,
-          AssemblyJointRole.Tree,
-          "ground",
-          "a",
-          "crank",
-          "a",
-          0.9),
-        AssemblyLoopSmoke.joint("rod",
-          AssemblyJointType.Revolute,
-          AssemblyJointRole.Tree,
-          "crank",
-          "b",
-          "rod",
-          "a",
-          -0.5),
-        AssemblyLoopSmoke.joint("swivel",
-          AssemblyJointType.Revolute,
-          AssemblyJointRole.Tree,
-          "rod",
-          "b",
-          "slider",
-          "a",
-          -0.4),
-        AssemblyLoopSmoke.joint("guide",
-          AssemblyJointType.Cylindrical,
-          AssemblyJointRole.Closure,
-          "slider",
-          "a",
-          "ground",
-          "a",
-          0.0,
-          null,
-          null,
-          true)
+        AssemblyLoopSmoke.joint({
+          id: "crank",
+          type: AssemblyJointType.Revolute,
+          role: AssemblyJointRole.Tree,
+          parent: "ground",
+          parentConnector: "a",
+          child: "crank",
+          childConnector: "a",
+          value: 0.9
+        }),
+        AssemblyLoopSmoke.joint({
+          id: "rod",
+          type: AssemblyJointType.Revolute,
+          role: AssemblyJointRole.Tree,
+          parent: "crank",
+          parentConnector: "b",
+          child: "rod",
+          childConnector: "a",
+          value: -0.5
+        }),
+        AssemblyLoopSmoke.joint({
+          id: "swivel",
+          type: AssemblyJointType.Revolute,
+          role: AssemblyJointRole.Tree,
+          parent: "rod",
+          parentConnector: "b",
+          child: "slider",
+          childConnector: "a",
+          value: -0.4
+        }),
+        AssemblyLoopSmoke.joint({
+          id: "guide",
+          type: AssemblyJointType.Cylindrical,
+          role: AssemblyJointRole.Closure,
+          parent: "slider",
+          parentConnector: "a",
+          child: "ground",
+          childConnector: "a",
+          value: 0.0,
+          alongX: true
+        })
       ]);
     replaceJoint(slider, 0, null, true);
     solveAndCheck("cylindrical slider", slider, "redundant(guide)-2");
@@ -117,38 +123,46 @@ class ClosureKindsSmoke {
         AssemblyLoopSmoke.bar("foot", 0)
       ],
       [
-        AssemblyLoopSmoke.joint("hip",
-          AssemblyJointType.Revolute,
-          AssemblyJointRole.Tree,
-          "ground",
-          "a",
-          "thigh",
-          "a",
-          0.6),
-        AssemblyLoopSmoke.joint("knee",
-          AssemblyJointType.Revolute,
-          AssemblyJointRole.Tree,
-          "thigh",
-          "b",
-          "shin",
-          "a",
-          -1.2),
-        AssemblyLoopSmoke.joint("ankle",
-          AssemblyJointType.Revolute,
-          AssemblyJointRole.Tree,
-          "shin",
-          "b",
-          "foot",
-          "a",
-          0.5),
-        AssemblyLoopSmoke.joint("stand",
-          AssemblyJointType.Planar,
-          AssemblyJointRole.Closure,
-          "ground",
-          "floor",
-          "foot",
-          "a",
-          0.0)
+        AssemblyLoopSmoke.joint({
+          id: "hip",
+          type: AssemblyJointType.Revolute,
+          role: AssemblyJointRole.Tree,
+          parent: "ground",
+          parentConnector: "a",
+          child: "thigh",
+          childConnector: "a",
+          value: 0.6
+        }),
+        AssemblyLoopSmoke.joint({
+          id: "knee",
+          type: AssemblyJointType.Revolute,
+          role: AssemblyJointRole.Tree,
+          parent: "thigh",
+          parentConnector: "b",
+          child: "shin",
+          childConnector: "a",
+          value: -1.2
+        }),
+        AssemblyLoopSmoke.joint({
+          id: "ankle",
+          type: AssemblyJointType.Revolute,
+          role: AssemblyJointRole.Tree,
+          parent: "shin",
+          parentConnector: "b",
+          child: "foot",
+          childConnector: "a",
+          value: 0.5
+        }),
+        AssemblyLoopSmoke.joint({
+          id: "stand",
+          type: AssemblyJointType.Planar,
+          role: AssemblyJointRole.Closure,
+          parent: "ground",
+          parentConnector: "floor",
+          child: "foot",
+          childConnector: "a",
+          value: 0.0
+        })
       ]);
     for (i in 0...leg.joints.length) {
       if (leg.joints[i].id == "stand")

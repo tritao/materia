@@ -176,7 +176,10 @@ class SketchDraftCodec {
           final end = optionalString(record, "fourth");
           if (second == null || start == null || end == null)
             throw "elliptic arc sketch entity needs a major-axis end, a start and an end point";
-          sketch.addEntity(SketchEntity.ellipseArc(id, first, second, radius, start, end, clockwise, construction));
+          sketch.addEntity(SketchEntity.ellipseArc(id, first, second, radius, start, end, {
+            clockwise: clockwise,
+            construction: construction
+          }));
         default:
           throw "unsupported sketch entity kind: " + kind;
       }

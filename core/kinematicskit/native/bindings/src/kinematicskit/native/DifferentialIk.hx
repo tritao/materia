@@ -43,6 +43,17 @@ class DifferentialStep {
   }
 }
 
+/** Optional limits, tuning, workspace, and avoidance settings for `DifferentialIk.step`. */
+typedef DifferentialIkOptions = {
+  ?limits:StepLimits,
+  ?gain:Float,
+  ?damping:Float,
+  ?workspace:SolverWorkspace,
+  ?maxIterations:Int,
+  ?avoidance:Array<AvoidancePair>,
+  ?xi:Float
+}
+
 /**
  * Differential IK in the shape of mink: each step evaluates the problem's
  * tasks at `state` (residuals `e`, Jacobians `J`, already weighted), then
@@ -68,13 +79,14 @@ class DifferentialIk {
       state:KinematicState,
       dt:Float,
       qp:NativeQpStep,
-      ?limits:StepLimits,
-      gain:Float = 1.0,
-      damping:Float = 1e-3,
-      ?workspace:SolverWorkspace,
-      maxIterations:Int = 1000,
-      ?avoidance:Array<AvoidancePair>,
-      xi:Float = 0.1):DifferentialStep {
+      ?options:DifferentialIkOptions):DifferentialStep {
+    final limits = options?.limits;
+    final gain = options?.gain ?? 1.0;
+    final damping = options?.damping ?? 1e-3;
+    final workspace = options?.workspace;
+    final maxIterations = options?.maxIterations ?? 1000;
+    final avoidance = options?.avoidance;
+    final xi = options?.xi ?? 0.1;
     if (problem == null || state == null || state.model != problem.model
       || qp == null) {
       throw "Differential IK requires a problem, a state of its model and a QP step";
@@ -115,12 +127,8 @@ class DifferentialIk {
       residual,
       lower,
       upper,
-      avoidRows.matrix,
-      avoidRows.lower,
-      avoidRows.upper,
-      damping,
-      1e-9,
-      maxIterations);
+      {constraint: avoidRows.matrix, lower: avoidRows.lower, upper: avoidRows.upper},
+      {damping: damping, tolerance: 1e-9, maxIterations: maxIterations});
     switch outcome {
       case Ok(solved):
         status = solved.status;

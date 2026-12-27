@@ -16,33 +16,62 @@ import robotkit.skill.SkillStatus;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 
+/** Explicit registration bounds and streamed follow settings for `BendRunnerSettings`, in metres and seconds. */
+typedef BendRunnerSettingsSpec = {
+  registrationAxis:Vec3,
+  creepSpeed:Float,
+  maximumCreep:Float,
+  phaseTimeout:Float,
+  period:Float,
+  gain:Float,
+  maximumLinearSpeed:Float,
+  maximumAngularSpeed:Float,
+  maximumFollowDeviation:Float,
+  registrationDistance:Float,
+  registrationAngle:Float
+}
+
 /** Explicit registration bounds and streamed follow settings, in metres and seconds. */
 class BendRunnerSettings {
+  public final registrationAxis:Vec3;
+  public final creepSpeed:Float;
+  public final maximumCreep:Float;
+  public final phaseTimeout:Float;
+  public final period:Float;
+  public final gain:Float;
+  public final maximumLinearSpeed:Float;
+  public final maximumAngularSpeed:Float;
+  public final maximumFollowDeviation:Float;
+  public final registrationDistance:Float;
+  public final registrationAngle:Float;
 
-  public function new(public final registrationAxis:Vec3,
-      public final creepSpeed:Float,
-      public final maximumCreep:Float,
-      public final phaseTimeout:Float,
-      public final period:Float,
-      public final gain:Float,
-      public final maximumLinearSpeed:Float,
-      public final maximumAngularSpeed:Float,
-      public final maximumFollowDeviation:Float,
-      public final registrationDistance:Float,
-      public final registrationAngle:Float) {
+  public function new(spec:BendRunnerSettingsSpec) {
+    if (spec == null || spec.registrationAxis == null)
+      throw "Bend runner settings require a registration axis and control parameters";
     final control:SceneArtifactBendControl = {
-      creepSpeedMetresPerSecond: creepSpeed,
-      maximumCreepMetres: maximumCreep,
-      phaseTimeoutSeconds: phaseTimeout,
-      gain: gain,
-      maximumLinearSpeed: maximumLinearSpeed,
-      maximumAngularSpeed: maximumAngularSpeed,
-      maximumFollowDeviationMetres: maximumFollowDeviation,
-      registrationDistanceMetres: registrationDistance,
-      registrationAngleRadians: registrationAngle
+      creepSpeedMetresPerSecond: spec.creepSpeed,
+      maximumCreepMetres: spec.maximumCreep,
+      phaseTimeoutSeconds: spec.phaseTimeout,
+      gain: spec.gain,
+      maximumLinearSpeed: spec.maximumLinearSpeed,
+      maximumAngularSpeed: spec.maximumAngularSpeed,
+      maximumFollowDeviationMetres: spec.maximumFollowDeviation,
+      registrationDistanceMetres: spec.registrationDistance,
+      registrationAngleRadians: spec.registrationAngle
     };
-    SceneBending.validateControl(control, [registrationAxis.x, registrationAxis.y, registrationAxis.z]);
-    if (!Math.isFinite(period) || period <= 0) throw "Bend runner period must be finite and positive";
+    SceneBending.validateControl(control, [spec.registrationAxis.x, spec.registrationAxis.y, spec.registrationAxis.z]);
+    if (!Math.isFinite(spec.period) || spec.period <= 0) throw "Bend runner period must be finite and positive";
+    registrationAxis = spec.registrationAxis;
+    creepSpeed = spec.creepSpeed;
+    maximumCreep = spec.maximumCreep;
+    phaseTimeout = spec.phaseTimeout;
+    period = spec.period;
+    gain = spec.gain;
+    maximumLinearSpeed = spec.maximumLinearSpeed;
+    maximumAngularSpeed = spec.maximumAngularSpeed;
+    maximumFollowDeviation = spec.maximumFollowDeviation;
+    registrationDistance = spec.registrationDistance;
+    registrationAngle = spec.registrationAngle;
   }
 }
 
@@ -60,6 +89,20 @@ private enum BendRunnerPhase {
   Braking;
 }
 
+/** Per-bend program, targets, observers and optional clamped handoff for `BendRunner`. */
+typedef BendRunnerSpec = {
+  programStep:Int,
+  target:BendFollowTarget,
+  plans:ServoPlanOptions,
+  settings:BendRunnerSettings,
+  holding:() -> Bool,
+  releasedPose:() -> Transform3,
+  registrationEntry:Transform3,
+  withdrawalTranslation:Vec3,
+  ?clampWork:() -> Skill,
+  ?clamped:() -> Bool
+}
+
 /** Registration and one bend use measured cabinet feedback; no cycle time selects a pose. */
 class BendRunner implements Skill {
   public private(set) var maximumDeviationMetres:Float = 0;
@@ -67,6 +110,13 @@ class BendRunner implements Skill {
   public private(set) var registeredTravelMetres:Float = 0;
   public private(set) var preparationTravelMetres:Float = 0;
   public private(set) var observation:Null<BendFollowObservation> = null;
+  public final registrationEntry:Transform3;
+  final programStep:Int;
+  final plans:ServoPlanOptions;
+  final settings:BendRunnerSettings;
+  final holding:() -> Bool;
+  final releasedPose:() -> Transform3;
+  final withdrawalTranslation:Vec3;
   final clampWork:Null<() -> Skill>;
   final clamped:Null<() -> Bool>;
   var handoff:Null<Skill> = null;
@@ -83,25 +133,23 @@ class BendRunner implements Skill {
   public function new(final robot:Robot,
       final arm:Manipulator,
       final press:PressBrakeDevice,
-      final programStep:Int,
-      target:BendFollowTarget,
-      final plans:ServoPlanOptions,
-      final settings:BendRunnerSettings,
-      final holding:() -> Bool,
-      final releasedPose:() -> Transform3,
-      public final registrationEntry:Transform3,
-      final withdrawalTranslation:Vec3,
-      ?clampWork:() -> Skill,
-      ?clamped:() -> Bool) {
-    if (robot == null || arm == null || press == null || target == null || plans == null || settings == null
-      || holding == null || releasedPose == null || programStep < 0) {
+      spec:BendRunnerSpec) {
+    if (robot == null || arm == null || press == null || spec == null || spec.target == null || spec.plans == null
+      || spec.settings == null || spec.holding == null || spec.releasedPose == null || spec.programStep < 0) {
       throw "Bend runner requires a robot, wired press, checked targets and explicit control settings";
     }
-    if ((clampWork == null) != (clamped == null))
+    if ((spec.clampWork == null) != (spec.clamped == null))
       throw "A clamped handoff needs both its skill and physical ownership observer";
-    this.clampWork = clampWork;
-    this.clamped = clamped;
-    this.target = BendRunnerTarget(target);
+    programStep = spec.programStep;
+    plans = spec.plans;
+    settings = spec.settings;
+    holding = spec.holding;
+    releasedPose = spec.releasedPose;
+    registrationEntry = spec.registrationEntry;
+    withdrawalTranslation = spec.withdrawalTranslation;
+    clampWork = spec.clampWork;
+    clamped = spec.clamped;
+    target = BendRunnerTarget(spec.target);
     for (value in [registrationEntry.x, registrationEntry.y, registrationEntry.z]) {
       if (!Math.isFinite(value)) throw "Bend registration entry is not finite";
     }
@@ -127,14 +175,12 @@ class BendRunner implements Skill {
       if (!lastHolding) throw "Bend registration requires a measured tool hold";
       final snapshot = robot.snapshot();
       target.pose = arm.tcpPose([for (index in arm.jointIndices()) snapshot.positions.get(index)]);
-      follow = BendFollow(robot,
-        arm,
-        target,
-        plans,
-        settings.period,
-        settings.gain,
-        settings.maximumLinearSpeed,
-        settings.maximumAngularSpeed);
+      follow = BendFollow(robot, arm, target, plans, {
+        period: settings.period,
+        gain: settings.gain,
+        maximumLinearSpeed: settings.maximumLinearSpeed,
+        maximumAngularSpeed: settings.maximumAngularSpeed
+      });
       request(false, false, true);
     } catch (failure:Exception) fail('$failure');
   }
@@ -210,14 +256,12 @@ class BendRunner implements Skill {
           if (stream.halted()) {
             stream.dispose();
             target.pose = arm.tcpPose([for (index in arm.jointIndices()) snapshot.positions.get(index)]);
-            follow = BendFollow(robot,
-              arm,
-              target,
-              plans,
-              settings.period,
-              settings.gain,
-              settings.maximumLinearSpeed,
-              settings.maximumAngularSpeed);
+            follow = BendFollow(robot, arm, target, plans, {
+              period: settings.period,
+              gain: settings.gain,
+              maximumLinearSpeed: settings.maximumLinearSpeed,
+              maximumAngularSpeed: settings.maximumAngularSpeed
+            });
             request(clampWork == null, false, true, clampWork != null);
             enter(Closing);
           }
@@ -257,14 +301,12 @@ class BendRunner implements Skill {
               clampRegripCompleted = true;
               target.pose = arm.tcpPose([for (index in arm.jointIndices()) snapshot.positions.get(index)]);
               target.following = true;
-              follow = BendFollow(robot,
-                arm,
-                target,
-                plans,
-                settings.period,
-                settings.gain,
-                settings.maximumLinearSpeed,
-                settings.maximumAngularSpeed);
+              follow = BendFollow(robot, arm, target, plans, {
+                period: settings.period,
+                gain: settings.gain,
+                maximumLinearSpeed: settings.maximumLinearSpeed,
+                maximumAngularSpeed: settings.maximumAngularSpeed
+              });
               request(true, false, true);
               enter(Following);
             case Failed(reason):
@@ -365,7 +407,16 @@ class BendRunner implements Skill {
   }
 
   function request(stroke:Bool, open:Bool, safe:Bool, clampOnly:Bool = false):Void
-    press.request(PressBrakeRobotRequest(stroke, clampOnly, open, programStep, false, lastHolding, false, safe));
+    press.request(PressBrakeRobotRequest({
+      requestStroke: stroke,
+      requestClampOnly: clampOnly,
+      requestOpen: open,
+      programStep: programStep,
+      clear: false,
+      holding: lastHolding,
+      faultReset: false,
+      safetyReady: safe
+    }));
 
   function stop():Void {
     // Safety loss asks the press's own interface to hold; the robot never commands a ram actuator.

@@ -1,5 +1,15 @@
 package cadkit.sketch;
 
+/** Centre point ID, radius, angular endpoints, and flags for adding an arc by angles. */
+typedef ArcAnglesSpec = {
+  center:String,
+  radius:Float,
+  startAngle:Float,
+  endAngle:Float,
+  ?clockwise:Bool,
+  ?construction:Bool
+}
+
 /**
   Arcs described by centre, radius and angles, the way sketches stored them before every curve end became a
   point. `add` turns one into an arc with end points, so older documents and drafts load, and examples and tests
@@ -7,14 +17,18 @@ package cadkit.sketch;
  */
 class ArcAngles {
   /**
-    Adds the arc `id` about the existing point `center`: its start and end points (`<id>.start`, `<id>.end`,
+    Adds the arc `id` about the existing point `spec.center`: its start and end points (`<id>.start`, `<id>.end`,
     renamed if taken), then the arc. Returns the constraints that join each end to a point already at that
     spot (a line's end, say), which the caller adds after its own constraints; an old arc's end met its
     neighbours without a constraint, and the join keeps it there.
    */
-  public static function add(sketch:ConstrainedSketch, id:String, center:String, radius:Float, startAngle:Float,
-      endAngle:Float,
-      clockwise:Bool = false, construction:Bool = false):Array<SketchConstraint> {
+  public static function add(sketch:ConstrainedSketch, id:String, spec:ArcAnglesSpec):Array<SketchConstraint> {
+    final center = spec.center;
+    final radius = spec.radius;
+    final startAngle = spec.startAngle;
+    final endAngle = spec.endAngle;
+    final clockwise = spec.clockwise ?? false;
+    final construction = spec.construction ?? false;
     var centre:Null<SketchPoint> = null;
     for (point in sketch.points()) {
       if (point.id == center)
@@ -45,10 +59,8 @@ class ArcAngles {
   }
 
   /** Adds the arc and its joins to the sketch now. */
-  public static function addWithJoins(sketch:ConstrainedSketch, id:String, center:String, radius:Float,
-      startAngle:Float, endAngle:Float,
-      clockwise:Bool = false, construction:Bool = false):Void {
-    for (join in add(sketch, id, center, radius, startAngle, endAngle, clockwise, construction))
+  public static function addWithJoins(sketch:ConstrainedSketch, id:String, spec:ArcAnglesSpec):Void {
+    for (join in add(sketch, id, spec))
       sketch.addConstraint(join);
   }
 

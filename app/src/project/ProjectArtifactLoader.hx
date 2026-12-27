@@ -199,15 +199,16 @@ class ProjectArtifactLoader {
       for (occurrence in assembly.occurrences) {
         var component = parts.get(occurrence.definition);
         if (component == null) throw 'Missing geometry definition "${occurrence.definition}"';
-        addOccurrenceRecord(records,
-          component,
-          occurrence.id,
-          occurrence.definition,
-          poses.get(occurrence.id),
-          labels.get(occurrence.id),
-          boundsByDefinition,
-          geometryKeyByDefinition,
-          scale);
+        addOccurrenceRecord(records, {
+          component: component,
+          occurrenceId: occurrence.id,
+          definitionId: occurrence.definition,
+          pose: poses.get(occurrence.id),
+          label: labels.get(occurrence.id),
+          boundsByDefinition: boundsByDefinition,
+          geometryKeyByDefinition: geometryKeyByDefinition,
+          scale: scale
+        });
         partNumbers.set("project:" + occurrence.id, component.name);
         if (occurrence.visible == false) records[records.length - 1].visible = false;
         // Empty authored hulls explicitly mark a visual-only assembly component.
@@ -216,15 +217,16 @@ class ProjectArtifactLoader {
     } else {
       for (component in artifact.parts) {
         partNumbers.set("project:" + component.id, component.name);
-        addOccurrenceRecord(records,
-          component,
-          component.id,
-          component.id,
-          null,
-          labels.get(component.id),
-          boundsByDefinition,
-          geometryKeyByDefinition,
-          scale);
+        addOccurrenceRecord(records, {
+          component: component,
+          occurrenceId: component.id,
+          definitionId: component.id,
+          pose: null,
+          label: labels.get(component.id),
+          boundsByDefinition: boundsByDefinition,
+          geometryKeyByDefinition: geometryKeyByDefinition,
+          scale: scale
+        });
       }
     }
 
@@ -427,15 +429,23 @@ class ProjectArtifactLoader {
     return {positions: positions, indices: indices};
   }
 
-  static function addOccurrenceRecord(records:Array<SceneObjectData>,
-      component:SceneArtifactPart,
-      occurrenceId:String,
-      definitionId:String,
-      pose:Null<AssemblyFrame>,
-      label:Null<String>,
-      boundsByDefinition:Map<String, {minimum:Array<Float>, maximum:Array<Float>}>,
-      geometryKeyByDefinition:Map<String, String>,
-      scale:Float):Void {
+  static function addOccurrenceRecord(records:Array<SceneObjectData>, spec:{final component:SceneArtifactPart;
+  final occurrenceId:String;
+  final definitionId:String;
+  final pose:Null<AssemblyFrame>;
+  final label:Null<String>;
+  final boundsByDefinition:Map<String, {minimum:Array<Float>, maximum:Array<Float>}>;
+  final geometryKeyByDefinition:Map<String, String>;
+  final scale:Float;
+  }):Void {
+    final component = spec.component;
+    final occurrenceId = spec.occurrenceId;
+    final definitionId = spec.definitionId;
+    final pose = spec.pose;
+    final label = spec.label;
+    final boundsByDefinition = spec.boundsByDefinition;
+    final geometryKeyByDefinition = spec.geometryKeyByDefinition;
+    final scale = spec.scale;
     final bounds = boundsByDefinition.get(definitionId);
     if (bounds == null) throw 'Missing bounds for geometry definition "$definitionId"';
     final minimum = bounds.minimum, maximum = bounds.maximum;

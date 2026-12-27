@@ -150,9 +150,10 @@ class CncStockController {
       source.center,
       job.stockSpacing ?? STOCK_SPACING,
       selected.part,
-      spindlePart,
-      targetForStock(job, occurrence),
-      source.mesh);
+      spindlePart, {
+        targetMesh: targetForStock(job, occurrence),
+        stockMesh: source.mesh
+      });
     if (loadedTool >= 0) cut.load(toolsByNumber.get(loadedTool));
     shown = cut;
     active = cut;

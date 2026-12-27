@@ -129,10 +129,7 @@ class FoundationDatumTests {
       [materia.casting.CastingPatterns.face("body.z-min")],
       20,
       20,
-      20,
-      0,
-      0,
-      0);
+      20);
     s = scheme();
     s = withScheme(s,
       withDatum(s.primary, null, null, F.fromRotationMatrix(30, 0, 0, [1, 0, 0, 0, -1, 0, 0, 0, -1])),

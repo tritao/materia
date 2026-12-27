@@ -110,12 +110,14 @@ class SimulatedToolsSessionProvider implements SessionProvider {
             if (sensor == null) throw 'Screwdriver tool "${tool.channel}" has no sensor';
             driver.supply = processkit.screwdriving.simulation.VirtualNutrunnerSupply(build.simulation,
               toolRobot.runtime,
-              toolIndex,
-              sensor,
-              toolRobot.blueprint,
-              driver.channels,
-              driver.feedJoint,
-              driver.spindleJoint);
+              {
+                robotIndex: toolIndex,
+                sensorId: sensor,
+                blueprint: toolRobot.blueprint,
+                channels: driver.channels,
+                feedJoint: driver.feedJoint,
+                spindleJoint: driver.spindleJoint
+              });
           }
           build.simulation.addStepObserver(tools.addScrewdriver(driver));
           driverByChannel.set(tool.channel, driver);
@@ -164,10 +166,12 @@ class SimulatedToolsSessionProvider implements SessionProvider {
           carrier.linkIndex,
           tool.channel,
           payloads,
-          sealedKpa,
-          tool.sensor,
-          SimulatedTools.suctionContactFrames(toolRobot, tool, context),
-          suction?.holdGapMetres)));
+          {
+            sealedKpa: sealedKpa,
+            sensorId: tool.sensor,
+            contactFrames: SimulatedTools.suctionContactFrames(toolRobot, tool, context),
+            holdGap: suction?.holdGapMetres
+          })));
       }
     }
     build.put(DRIVERS, driverByChannel);

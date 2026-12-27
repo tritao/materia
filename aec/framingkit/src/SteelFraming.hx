@@ -116,7 +116,33 @@ private struct StudAnchor {
   public final flipped:Bool;
 }
 
+private typedef MemberPlacement = {
+  final x:Float;
+  final z:Float;
+  final length:Float;
+  final role:String;
+  final flipped:Bool;
+  final ?bayEnd:String;
+}
+
+private typedef WallFrameLayout = {
+  extensionStart:Float,
+  span:Float,
+  height:Float,
+  seam:Null<bimkit.core.WallPanelBreak>,
+  boundary:Float,
+  ridge:Null<Float>,
+  ridgeAtPanelBreak:Bool
+}
+
 private class WallFrameBuilder {
+  final extensionStart:Float;
+  final span:Float;
+  final height:Float;
+  final seam:Null<bimkit.core.WallPanelBreak>;
+  final boundary:Float;
+  final ridge:Null<Float>;
+  final ridgeAtPanelBreak:Bool;
   final flange:Float;
   final thickness:Float;
   final spacing:Float;
@@ -126,10 +152,14 @@ private class WallFrameBuilder {
   final openings:Array<bimkit.core.Opening>;
   public var parts:Array<CutMember> = [];
 
-  public function new(final wall:Wall, final system:SteelPreset, final rail:SteelPreset, final extensionStart:Float,
-      final span:Float, final height:Float,
-      final seam:Null<bimkit.core.WallPanelBreak>, final boundary:Float, final ridge:Null<Float>,
-      final ridgeAtPanelBreak:Bool) {
+  public function new(final wall:Wall, final system:SteelPreset, final rail:SteelPreset, layout:WallFrameLayout) {
+    this.extensionStart = layout.extensionStart;
+    this.span = layout.span;
+    this.height = layout.height;
+    this.seam = layout.seam;
+    this.boundary = layout.boundary;
+    this.ridge = layout.ridge;
+    this.ridgeAtPanelBreak = layout.ridgeAtPanelBreak;
     this.flange = system.flange;
     this.thickness = system.thickness;
     this.spacing = wall.studSpacing;
@@ -142,25 +172,35 @@ private class WallFrameBuilder {
 
   function panelAt(x:Float):String return if (!split) "" else if (x < boundary) wall.id + "/start" else seamId;
 
-  function append(id:String, label:String, x:Float, z:Float, length:Float, role:String, flipped:Bool,
-      bayEnd:String):Void {
+  function append(id:String, label:String, placement:MemberPlacement):Void {
+    final length = placement.length;
     if (length <= 0) return;
+    final role = placement.role;
+    final flipped = placement.flipped;
+    final x = placement.x;
+    final z = placement.z;
     final horizontal = role != "stud";
     final lower = horizontal && flipped ? z - flange : z;
     final stock = horizontal ? rail : system;
     final section = bimkit.core.WallContribution.WallSection(stock.thickness, stock.lip, horizontal, flipped);
     final component = WallComponent(id, label, x - extensionStart, lower, horizontal ? length : flange,
       horizontal ? flange : length, stock.web, section);
-    parts.push(CutMember(component, stock.profile, length, role, z, flipped, panelAt(x), bayEnd));
+    parts.push(CutMember(component, stock.profile, length, role, z, flipped, panelAt(x), placement.bayEnd ?? ""));
   }
 
   function panelMember(id:String, label:String, x:Float, z:Float, length:Float, role:String, flipped:Bool):Void {
     if (split && (role == "top-track" || role == "bottom-track") && x < boundary && x + length > boundary
       && !(role == "top-track" && ridgeAtPanelBreak)) {
-      append(id, label, x, z, boundary - x, role, flipped, "");
-      append(id + "/panel-right/" + seamId, label, boundary, z, x + length - boundary, role, flipped, "");
+      append(id, label, {x: x, z: z, length: boundary - x, role: role, flipped: flipped});
+      append(id + "/panel-right/" + seamId, label, {
+        x: boundary,
+        z: z,
+        length: x + length - boundary,
+        role: role,
+        flipped: flipped
+      });
     } else {
-      append(id, label, x, z, length, role, flipped, "");
+      append(id, label, {x: x, z: z, length: length, role: role, flipped: flipped});
     }
   }
 
@@ -243,7 +283,14 @@ private class WallFrameBuilder {
   function addStud(anchor:StudAnchor, bayEnd:String, jackTops:Map<String, Float>):Void {
     final jack = jackTops.get(anchor.id);
     if (jack != null) {
-      append(anchor.id, anchor.label, anchor.along, thickness, jack - thickness, "stud", anchor.flipped, bayEnd);
+      append(anchor.id, anchor.label, {
+        x: anchor.along,
+        z: thickness,
+        length: jack - thickness,
+        role: "stud",
+        flipped: anchor.flipped,
+        bayEnd: bayEnd
+      });
       return;
     }
     for (opening in openings) {
@@ -262,7 +309,14 @@ private class WallFrameBuilder {
         - (opening.cutBase() == 0 && !opening.steelReinforced ? thickness : 0), "stud", anchor.flipped);
       return;
     }
-    append(anchor.id, anchor.label, anchor.along, thickness, height - 2 * thickness, "stud", anchor.flipped, bayEnd);
+    append(anchor.id, anchor.label, {
+      x: anchor.along,
+      z: thickness,
+      length: height - 2 * thickness,
+      role: "stud",
+      flipped: anchor.flipped,
+      bayEnd: bayEnd
+    });
   }
 
   public function addStuds(anchors:Array<StudAnchor>, jackTops:Map<String, Float>):Void {
@@ -493,8 +547,15 @@ class SteelFraming implements WallContribution {
     if (ridge != null && split && !ridgeAtPanelBreak && Math.abs(ridge - boundary) < 2 * flange)
       throw Exception('Panel break #$seamId is too close to the roof ridge on wall #${wall.id}');
 
-    final builder = WallFrameBuilder(wall, system, rail, extension.start, span, height, seam, boundary, ridge,
-      ridgeAtPanelBreak);
+    final builder = WallFrameBuilder(wall, system, rail, {
+      extensionStart: extension.start,
+      span: span,
+      height: height,
+      seam: seam,
+      boundary: boundary,
+      ridge: ridge,
+      ridgeAtPanelBreak: ridgeAtPanelBreak
+    });
     final layout = builder.addOpeningsAndTracks();
     builder.addStuds(layout.anchors, layout.jackTops);
     builder.applyStudOverrides();

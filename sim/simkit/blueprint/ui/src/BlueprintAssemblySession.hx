@@ -68,6 +68,55 @@ private typedef SessionSnapshot = {
   final previousLockfileSource:Null<String>;
 }
 
+/** Optional variant, parameter overrides, label, pose, and host inputs when adding a component occurrence. */
+typedef AddComponentOptions = {
+  ?variantName:String,
+  ?inputs:Map<String, Value>,
+  ?label:String,
+  ?x:Float,
+  ?y:Float,
+  ?z:Float,
+  ?yaw:Float,
+  ?pitch:Float,
+  ?roll:Float,
+  ?host:Map<String, Value>
+}
+
+/** Optional metadata and alignment settings when snapping a fixed mate between two occurrence ports. */
+typedef SnapMateOptions = {
+  ?label:String,
+  ?id:String,
+  ?autoClearPose:Bool,
+  ?align:String,
+  ?roll:Float,
+  ?offset:Array<Float>
+}
+
+/** Optional length, specification, and label metadata for an assembly service connection. */
+typedef AddConnectionOptions = {
+  ?length:String,
+  ?spec:String,
+  ?label:String
+}
+
+/** Optional unit, description, category, manufacturer, and target occurrence for a BOM item. */
+typedef AddBomItemOptions = {
+  ?unit:String,
+  ?description:String,
+  ?category:String,
+  ?manufacturer:String,
+  ?forOccurrence:String
+}
+
+private typedef CommitRevisionOptions = {
+  ?historyLabel:String,
+  ?replaceLockfile:Bool,
+  ?nextLockSource:String,
+  ?nextPreviousLock:String,
+  ?clearClashAndOverlay:Bool,
+  ?promotedPreview:Map<String, CompiledBlueprint>
+}
+
 /**
  * Live editor session controller for fixed-grammar ADR-006 `.assembly.hxon` documents.
  *
@@ -570,11 +619,8 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     return applyIdEdit(() -> ComponentAssembly.insertComponent(source, registry, componentId, label, options));
 
   /** Add a `component` occurrence referencing an existing `use` alias as one undo step. */
-  public function addComponent(id:String, alias:String, ?variantName:String, ?inputs:Map<String, Value>,
-      ?label:String, x:Float = 0.0, y:Float = 0.0, z:Float = 0.0, yaw:Float = 0.0, pitch:Float = 0.0,
-      roll:Float = 0.0, ?host:Map<String, Value>):Result<Bool, String>
-    return applyEdit(() -> ComponentAssembly.addComponent(source, id, alias, variantName, inputs, label, x, y, z, yaw,
-      pitch, roll, host));
+  public function addComponent(id:String, alias:String, ?options:AddComponentOptions):Result<Bool, String>
+    return applyEdit(() -> ComponentAssembly.addComponent(source, id, alias, options));
 
   /** Remove component `#id` (and optionally its dangling mates/connections/ports/bomItems) as one undo step. */
   public function removeComponent(id:String, pruneReferences:Bool = true):Result<Bool, String>
@@ -583,7 +629,11 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
   /** Update an occurrence's pose (`x`, `y`, `z`, optional rotation) as one undo step. */
   public function setPose(occurrenceId:String, x:Float, y:Float, z:Float, ?yaw:Float, ?pitch:Float,
       ?roll:Float):Result<Bool, String>
-    return applyEdit(() -> ComponentAssembly.setPose(source, occurrenceId, x, y, z, yaw, pitch, roll));
+    return applyEdit(() -> ComponentAssembly.setPose(source, occurrenceId, x, y, z, {
+      yaw: yaw,
+      pitch: pitch,
+      roll: roll
+    }));
 
   /** Losslessly remove authored pose fields on `#occurrenceId` as one undo step so rigid mates own its placement. */
   public function clearPose(occurrenceId:String):Result<Bool, String>
@@ -598,10 +648,8 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
 
   /** Atomically add a `fixed` mate and optionally clear manual pose fields on `#toInstance` as one undo step. */
   public function snapMate(fromInstance:String, fromPort:String, toInstance:String, toPort:String,
-      ?label:String, ?id:String, autoClearPose:Bool = true, ?align:String, ?roll:Float,
-      ?offset:Array<Float>):Result<String, String>
-    return applyIdEdit(() -> ComponentAssembly.snapMate(source, fromInstance, fromPort, toInstance, toPort, label, id,
-      autoClearPose, align, roll, offset));
+      ?options:SnapMateOptions):Result<String, String>
+    return applyIdEdit(() -> ComponentAssembly.snapMate(source, fromInstance, fromPort, toInstance, toPort, options));
 
   /** Notify reactive inspector and viewport subscribers that 3D authoring tool state changed. */
   public function notifyAuthoringToolChanged():Void authoringToolRevision++;
@@ -782,8 +830,11 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
   /** Add a `mate` block connecting `fromInstance.fromPort` to `toInstance.toPort` as one undo step. */
   public function addMate(fromInstance:String, fromPort:String, toInstance:String, toPort:String,
       kind:String = "fixed", ?label:String, ?id:String):Result<String, String>
-    return applyIdEdit(() -> ComponentAssembly.addMate(source, fromInstance, fromPort, toInstance, toPort, kind, label,
-      id));
+    return applyIdEdit(() -> ComponentAssembly.addMate(source, fromInstance, fromPort, toInstance, toPort, {
+      kind: kind,
+      label: label,
+      id: id
+    }));
 
   /** Remove the `mate` block at 0-based `index` as one undo step. */
   public function removeMate(index:Int):Result<Bool, String>
@@ -800,19 +851,31 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
 
   /** Add a `connection` block routing a service between two occurrence ports as one undo step. */
   public function addConnection(id:String, fromInstance:String, fromPort:String, toInstance:String, toPort:String,
-      kind:String, ?length:String, ?spec:String, ?label:String):Result<String, String>
-    return applyIdEdit(() -> ComponentAssembly.addConnectionBetween(source, id, fromInstance, fromPort, toInstance,
-      toPort, kind, length, spec, label));
+      kind:String, ?options:AddConnectionOptions):Result<String, String>
+    return applyIdEdit(() -> ComponentAssembly.addConnectionBetween(source, id, {
+      fromInstance: fromInstance,
+      fromPort: fromPort,
+      toInstance: toInstance,
+      toPort: toPort
+    }, kind, {
+      length: options?.length,
+      spec: options?.spec,
+      label: options?.label
+    }));
 
   /** Remove the `connection` block with `#id` as one undo step. */
   public function removeConnection(id:String):Result<Bool, String>
     return applyEdit(() -> ComponentAssembly.removeConnection(source, id));
 
   /** Add a parts-list-only `bomItem` block (`sku` stored as `partNumber`) as one undo step. */
-  public function addBomItem(id:String, sku:String, qty:Float, unit:String = "ea", ?description:String,
-      category:String = "consumable", ?manufacturer:String, ?forOccurrence:String):Result<String, String>
-    return applyIdEdit(() -> ComponentAssembly.addBomItem(source, description ?? sku, sku, qty, unit, category,
-      manufacturer, forOccurrence, id));
+  public function addBomItem(id:String, sku:String, qty:Float, ?options:AddBomItemOptions):Result<String, String>
+    return applyIdEdit(() -> ComponentAssembly.addBomItem(source, options?.description ?? sku, sku, qty, {
+      unit: options?.unit,
+      category: options?.category,
+      manufacturer: options?.manufacturer,
+      forOccurrence: options?.forOccurrence,
+      id: id
+    }));
 
   /** Remove the `bomItem` block with `#id` as one undo step. */
   public function removeBomItem(id:String):Result<Bool, String>
@@ -889,7 +952,11 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
           lastError = reason;
           return Err(reason);
       };
-    commitBuiltRevision(candidate, built, label, false, null, null, true, built.promotedFromPreview);
+    commitBuiltRevision(candidate, built, {
+      historyLabel: label,
+      clearClashAndOverlay: true,
+      promotedPreview: built.promotedFromPreview
+    });
     return Ok(true);
   }
 
@@ -987,7 +1054,13 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     return switch outcome {
       case AlreadyClean(tr): Ok(tr);
       case Upgraded(built, tr, capturedLock, currentLock):
-        commitBuiltRevision(tr.assemblySource, built, "Upgrade lockfile", true, capturedLock, currentLock, false, null);
+        commitBuiltRevision(tr.assemblySource, built, {
+          historyLabel: "Upgrade lockfile",
+          replaceLockfile: true,
+          nextLockSource: capturedLock,
+          nextPreviousLock: currentLock,
+          clearClashAndOverlay: false
+        });
         Ok(tr);
     };
   }
@@ -1420,9 +1493,12 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     syncLockfileFields();
   }
 
-  function commitBuiltRevision(candidateSource:String, built:CompiledRevision, historyLabel:Null<String>,
-      replaceLockfile:Bool, nextLockSource:Null<String>, nextPreviousLock:Null<String>,
-      clearClashAndOverlay:Bool, promotedPreview:Null<Map<String, CompiledBlueprint>>):Void {
+  function commitBuiltRevision(candidateSource:String, built:CompiledRevision,
+      ?options:CommitRevisionOptions):Void {
+    final historyLabel = options?.historyLabel;
+    final replaceLockfile = options?.replaceLockfile ?? false;
+    final clearClashAndOverlay = options?.clearClashAndOverlay ?? true;
+    final promotedPreview = options?.promotedPreview;
     final before = historyLabel == null ? null : currentSnapshot();
     source = candidateSource;
     final oldPreviewOwned = clearPreviewState();
@@ -1430,7 +1506,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
     compilation.installCompiled(built, false);
     compileCount = compilation.compileCount;
     if (replaceLockfile) {
-      lockfile.restore(nextLockSource, nextPreviousLock, authoredAssembly ?? assembly);
+      lockfile.restore(options?.nextLockSource, options?.nextPreviousLock, authoredAssembly ?? assembly);
       syncLockfileFields();
     } else {
       refreshLockfileCache();
@@ -1471,8 +1547,12 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
         throw Exception(reason);
     };
     clearAllParameterErrors();
-    commitBuiltRevision(target.source, built, null, true, target.lockfileSource, target.previousLockfileSource, true,
-      null);
+    commitBuiltRevision(target.source, built, {
+      replaceLockfile: true,
+      nextLockSource: target.lockfileSource,
+      nextPreviousLock: target.previousLockfileSource,
+      clearClashAndOverlay: true
+    });
   }
 
   function recordHistoryStep(label:String, before:SessionSnapshot, after:SessionSnapshot):Void {
@@ -1491,8 +1571,13 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
         lastError = reason;
         return Err(reason);
     };
-    commitBuiltRevision(candidateSource, built, "Blueprint assembly transition", true, nextLockSource,
-      nextPreviousLock, true, null);
+    commitBuiltRevision(candidateSource, built, {
+      historyLabel: "Blueprint assembly transition",
+      replaceLockfile: true,
+      nextLockSource: nextLockSource,
+      nextPreviousLock: nextPreviousLock,
+      clearClashAndOverlay: true
+    });
     return Ok(true);
   }
 
@@ -1511,7 +1596,10 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
         lastError = reason;
         return Err(reason);
     };
-    commitBuiltRevision(candidateSource, built, "Edit blueprint assembly", false, null, null, true, null);
+    commitBuiltRevision(candidateSource, built, {
+      historyLabel: "Edit blueprint assembly",
+      clearClashAndOverlay: true
+    });
     return Ok(true);
   }
 

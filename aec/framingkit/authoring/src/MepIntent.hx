@@ -45,6 +45,42 @@ struct MepWaypoint {
     return MepWaypoint(x, y, z, id, level);
 }
 
+/** Optional label, circuit, diameter, joint, and fixture metadata for `MepEndpoint` factories. */
+typedef MepEndpointOptions = {
+  ?label:String,
+  ?circuit:String,
+  ?diameterMm:Float,
+  ?joint:String,
+  ?fixture:String
+}
+
+/** Wall placement coordinates for `MepEndpoint.onWall`. */
+typedef WallEndpointPlacement = {
+  wallId:String,
+  alongMm:Float,
+  heightMm:Float,
+  ?side:Int,
+  ?offsetMm:Float,
+  ?spaceId:String
+}
+
+/** Room-relative coordinates for `MepEndpoint.inSpace`. */
+typedef SpaceEndpointPlacement = {
+  spaceId:String,
+  xMm:Float,
+  yMm:Float,
+  zMm:Float,
+  ?fromCeiling:Bool
+}
+
+/** Storey-grid coordinates for `MepEndpoint.atPoint`. */
+typedef PointEndpointPlacement = {
+  levelId:String,
+  xMm:Float,
+  yMm:Float,
+  zMm:Float
+}
+
 /** Authored MEP device or termination endpoint. */
 struct MepEndpoint {
   public final id:String;
@@ -57,28 +93,39 @@ struct MepEndpoint {
   public final joint:String = "";
   public final fixture:String = "";
 
-  public static function onWall(id:String, system:String, device:String, wallId:String, alongMm:Float,
-      heightMm:Float, side:Int = 0, offsetMm:Float = 0.0, ?spaceId:String, label:String = "", circuit:String = "",
-      diameterMm:Float = 20.0, joint:String = "", fixture:String = ""):MepEndpoint
-    return MepEndpoint(id, system, device, OnWall(wallId, alongMm, heightMm, side, offsetMm, spaceId),
-      label == "" ? id : label, circuit, diameterMm, joint, fixture);
+  public static function onWall(id:String, system:String, device:String, at:WallEndpointPlacement,
+      ?options:MepEndpointOptions):MepEndpoint {
+    final label = options?.label ?? "";
+    return MepEndpoint(id, system, device,
+      OnWall(at.wallId, at.alongMm, at.heightMm, at.side ?? 0, at.offsetMm ?? 0.0, at.spaceId),
+      label == "" ? id : label, options?.circuit ?? "", options?.diameterMm ?? 20.0, options?.joint ?? "",
+      options?.fixture ?? "");
+  }
 
-  public static function inSpace(id:String, system:String, device:String, spaceId:String, xMm:Float, yMm:Float,
-      zMm:Float, fromCeiling:Bool = false, label:String = "", circuit:String = "", diameterMm:Float = 20.0,
-      joint:String = "", fixture:String = ""):MepEndpoint
-    return MepEndpoint(id, system, device, InSpace(spaceId, xMm, yMm, zMm, fromCeiling),
-      label == "" ? id : label, circuit, diameterMm, joint, fixture);
+  public static function inSpace(id:String, system:String, device:String, at:SpaceEndpointPlacement,
+      ?options:MepEndpointOptions):MepEndpoint {
+    final label = options?.label ?? "";
+    return MepEndpoint(id, system, device,
+      InSpace(at.spaceId, at.xMm, at.yMm, at.zMm, at.fromCeiling ?? false),
+      label == "" ? id : label, options?.circuit ?? "", options?.diameterMm ?? 20.0, options?.joint ?? "",
+      options?.fixture ?? "");
+  }
 
-  public static function atPoint(id:String, system:String, device:String, levelId:String, xMm:Float, yMm:Float,
-      zMm:Float, label:String = "", circuit:String = "", diameterMm:Float = 20.0, joint:String = "",
-      fixture:String = ""):MepEndpoint
-    return MepEndpoint(id, system, device, AtPoint(levelId, xMm, yMm, zMm), label == "" ? id : label, circuit,
-      diameterMm, joint, fixture);
+  public static function atPoint(id:String, system:String, device:String, at:PointEndpointPlacement,
+      ?options:MepEndpointOptions):MepEndpoint {
+    final label = options?.label ?? "";
+    return MepEndpoint(id, system, device, AtPoint(at.levelId, at.xMm, at.yMm, at.zMm),
+      label == "" ? id : label, options?.circuit ?? "", options?.diameterMm ?? 20.0, options?.joint ?? "",
+      options?.fixture ?? "");
+  }
 
-  public static function existing(id:String, system:String, device:String, servicePointId:String, label:String = "",
-      circuit:String = "", diameterMm:Float = 20.0, joint:String = "", fixture:String = ""):MepEndpoint
-    return MepEndpoint(id, system, device, ExistingPoint(servicePointId), label == "" ? id : label, circuit,
-      diameterMm, joint, fixture);
+  public static function existing(id:String, system:String, device:String, servicePointId:String,
+      ?options:MepEndpointOptions):MepEndpoint {
+    final label = options?.label ?? "";
+    return MepEndpoint(id, system, device, ExistingPoint(servicePointId),
+      label == "" ? id : label, options?.circuit ?? "", options?.diameterMm ?? 20.0, options?.joint ?? "",
+      options?.fixture ?? "");
+  }
 }
 
 /** Distribution topology for an electrical or telecom circuit. */

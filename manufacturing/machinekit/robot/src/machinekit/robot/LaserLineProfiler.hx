@@ -27,8 +27,12 @@ class LaserLineProfiler extends MachineComponent {
     addFacet(ProcurementIntent(Buy(null, null, null)));
     addConnector("mount", Mount, AssemblyFrames.identity());
     addConnector("camera", Mount, AssemblyFrames.identity());
-    final optical = calibration ?? LaserCalibration(256, 64, 0.4, 0.02, 0.25, LaserPoint(0, 0, 1), 0,
-      LaserPoint(0, -1, 0), 0.01);
+    final optical = calibration ?? LaserCalibration(256, 64, 0.4, 0.02, 0.25, {
+      normal: LaserPoint(0, 0, 1),
+      offsetMeters: 0,
+      axis: LaserPoint(0, -1, 0),
+      maxSurfaceStepMeters: 0.01
+    });
     addFacet(LaserLineProfilerFacet("camera", optical, 50, 0.02));
     declareMass(MASS, Vector(-LENGTH / 2, WIDTH / 2 - WINDOW_INSET, 0));
   }

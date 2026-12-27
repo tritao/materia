@@ -143,6 +143,46 @@ struct BudgetCategoryRollup {
   public final totalIncVat:Float;
 }
 
+/** Specification for an ordered-material budget line with waste and net labour/sundries. */
+typedef OrderedLineSpec = {
+  category:String,
+  id:String,
+  label:String,
+  unit:String,
+  netQuantity:Float,
+  orderedQuantity:Float,
+  materialRateExVat:Float,
+  labourRateExVat:Float,
+  vatPercent:Float,
+  supplyLine:String,
+  orderedPath:String,
+  netPath:String,
+  labourPath:String,
+  ?sundriesRateExVat:Float,
+  ?sundriesPath:String
+}
+
+/** Specification for a direct-material budget line with explicit material totals and labour/sundries. */
+typedef DirectLineSpec = {
+  category:String,
+  id:String,
+  label:String,
+  unit:String,
+  quantity:Float,
+  basis:QuantityBasis,
+  materialRateExVat:Float,
+  materialsExVat:Float,
+  materialsVat:Float,
+  materialsIncVat:Float,
+  labourRateExVat:Float,
+  vatPercent:Float,
+  supplyLine:String,
+  itemPath:String,
+  labourPath:String,
+  ?labourLabel:String,
+  ?sundriesRateExVat:Float
+}
+
 /**
  * Domain-agnostic builder that accumulates materials, waste, explicit labour, sundries, and VAT
  * lines alongside a single verified `QuantityAccount`. Shared by AEC buildings/sites and non-AEC
@@ -160,40 +200,40 @@ class SupplyBudgetBuilder {
    * Adds a line priced on an `Ordered` material quantity (with waste %) and `Net` labour/sundries,
    * recording ordered supply, included net geometry, and labour entries in `account`.
    */
-  public function addOrderedLine(category:String, id:String, label:String, unit:String, netQuantity:Float,
-      orderedQuantity:Float, materialRateExVat:Float, labourRateExVat:Float, vatPercent:Float, supplyLine:String,
-      orderedPath:String, netPath:String, labourPath:String, sundriesRateExVat:Float = 0.0,
-      sundriesPath:String = ""):Result<BudgetLine, String> {
-    final vatRate = vatPercent / 100.0;
-    final wastePct = netQuantity > 0
-      ? SupplyBudget.round2(Math.max(0.0, orderedQuantity - netQuantity) / netQuantity * 100.0) : 0.0;
-    final matEx = SupplyBudget.money(orderedQuantity * materialRateExVat);
+  public function addOrderedLine(spec:OrderedLineSpec):Result<BudgetLine, String> {
+    final sundriesRateExVat = spec.sundriesRateExVat ?? 0.0;
+    final sundriesPath = spec.sundriesPath ?? "";
+    final vatRate = spec.vatPercent / 100.0;
+    final wastePct = spec.netQuantity > 0
+      ? SupplyBudget.round2(Math.max(0.0, spec.orderedQuantity - spec.netQuantity) / spec.netQuantity * 100.0) : 0.0;
+    final matEx = SupplyBudget.money(spec.orderedQuantity * spec.materialRateExVat);
     final matVat = SupplyBudget.money(matEx * vatRate);
     final matInc = SupplyBudget.money(matEx + matVat);
-    final labEx = SupplyBudget.money(netQuantity * labourRateExVat);
+    final labEx = SupplyBudget.money(spec.netQuantity * spec.labourRateExVat);
     final labVat = SupplyBudget.money(labEx * vatRate);
     final labInc = SupplyBudget.money(labEx + labVat);
-    final sunEx = SupplyBudget.money(netQuantity * sundriesRateExVat);
+    final sunEx = SupplyBudget.money(spec.netQuantity * sundriesRateExVat);
     final sunVat = SupplyBudget.money(sunEx * vatRate);
     final sunInc = SupplyBudget.money(sunEx + sunVat);
-    final line = BudgetLine(category, id, label, unit, SupplyBudget.round6(netQuantity),
-      SupplyBudget.round6(orderedQuantity), wastePct, QuantityBasis.Ordered, SupplyBudget.round2(materialRateExVat),
-      SupplyBudget.round2(labourRateExVat), SupplyBudget.round2(sundriesRateExVat), matEx, matVat, matInc, labEx,
-      labVat, labInc, sunEx, sunVat, sunInc, SupplyBudget.money(matEx + labEx + sunEx),
-      SupplyBudget.money(matInc + labInc + sunInc), supplyLine);
+    final line = BudgetLine(spec.category, spec.id, spec.label, spec.unit, SupplyBudget.round6(spec.netQuantity),
+      SupplyBudget.round6(spec.orderedQuantity), wastePct, QuantityBasis.Ordered,
+      SupplyBudget.round2(spec.materialRateExVat), SupplyBudget.round2(spec.labourRateExVat),
+      SupplyBudget.round2(sundriesRateExVat), matEx, matVat, matInc, labEx, labVat, labInc, sunEx, sunVat, sunInc,
+      SupplyBudget.money(matEx + labEx + sunEx), SupplyBudget.money(matInc + labInc + sunInc), spec.supplyLine);
     lines.push(line);
 
-    try account.add(AccountedItem(orderedPath, '$label (ordered)',
-      MeasuredQuantity(line.orderedQuantity, unit, QuantityBasis.Ordered), SupplyStatus.Supplied(supplyLine)));
-    try account.add(AccountedItem(netPath, '$label (net geometry)',
-      MeasuredQuantity(line.netQuantity, unit, QuantityBasis.Net), SupplyStatus.Included(supplyLine)));
-    try account.add(AccountedItem(labourPath, '$label labour',
-      MeasuredQuantity(line.netQuantity, 'labour/$unit', QuantityBasis.Net),
-      labourRateExVat > 0 ? SupplyStatus.Supplied('labour-$id') : SupplyStatus.NotSupplied));
+    try account.add(AccountedItem(spec.orderedPath, '${spec.label} (ordered)',
+      MeasuredQuantity(line.orderedQuantity, spec.unit, QuantityBasis.Ordered),
+      SupplyStatus.Supplied(spec.supplyLine)));
+    try account.add(AccountedItem(spec.netPath, '${spec.label} (net geometry)',
+      MeasuredQuantity(line.netQuantity, spec.unit, QuantityBasis.Net), SupplyStatus.Included(spec.supplyLine)));
+    try account.add(AccountedItem(spec.labourPath, '${spec.label} labour',
+      MeasuredQuantity(line.netQuantity, 'labour/${spec.unit}', QuantityBasis.Net),
+      spec.labourRateExVat > 0 ? SupplyStatus.Supplied('labour-${spec.id}') : SupplyStatus.NotSupplied));
     if (sundriesPath != "") {
-      try account.add(AccountedItem(sundriesPath, '$label sundries',
-        MeasuredQuantity(line.netQuantity, 'sundries/$unit', QuantityBasis.Net),
-        sundriesRateExVat > 0 ? SupplyStatus.Supplied('sundries-$id') : SupplyStatus.NotSupplied));
+      try account.add(AccountedItem(sundriesPath, '${spec.label} sundries',
+        MeasuredQuantity(line.netQuantity, 'sundries/${spec.unit}', QuantityBasis.Net),
+        sundriesRateExVat > 0 ? SupplyStatus.Supplied('sundries-${spec.id}') : SupplyStatus.NotSupplied));
     }
     return Ok(line);
   }
@@ -202,31 +242,30 @@ class SupplyBudgetBuilder {
    * Adds a line with explicit material totals (e.g. from a catalog `DeliveredOffer` or direct unit rate)
    * and labour/sundries on a `Net` or `Lot` basis, recording material and labour entries in `account`.
    */
-  public function addDirectLine(category:String, id:String, label:String, unit:String, quantity:Float,
-      basis:QuantityBasis, materialRateExVat:Float, materialsExVat:Float, materialsVat:Float, materialsIncVat:Float,
-      labourRateExVat:Float, vatPercent:Float, supplyLine:String, itemPath:String, labourPath:String,
-      labourLabel:String = "", sundriesRateExVat:Float = 0.0):Result<BudgetLine, String> {
-    final vatRate = vatPercent / 100.0;
-    final labEx = SupplyBudget.money(quantity * labourRateExVat);
+  public function addDirectLine(spec:DirectLineSpec):Result<BudgetLine, String> {
+    final labourLabel = spec.labourLabel ?? "";
+    final sundriesRateExVat = spec.sundriesRateExVat ?? 0.0;
+    final vatRate = spec.vatPercent / 100.0;
+    final labEx = SupplyBudget.money(spec.quantity * spec.labourRateExVat);
     final labVat = SupplyBudget.money(labEx * vatRate);
     final labInc = SupplyBudget.money(labEx + labVat);
-    final sunEx = SupplyBudget.money(quantity * sundriesRateExVat);
+    final sunEx = SupplyBudget.money(spec.quantity * sundriesRateExVat);
     final sunVat = SupplyBudget.money(sunEx * vatRate);
     final sunInc = SupplyBudget.money(sunEx + sunVat);
-    final roundedQty = SupplyBudget.round6(quantity);
-    final line = BudgetLine(category, id, label, unit, roundedQty, roundedQty, 0.0, basis,
-      SupplyBudget.round2(materialRateExVat), SupplyBudget.round2(labourRateExVat),
-      SupplyBudget.round2(sundriesRateExVat), SupplyBudget.money(materialsExVat), SupplyBudget.money(materialsVat),
-      SupplyBudget.money(materialsIncVat), labEx, labVat, labInc, sunEx, sunVat, sunInc,
-      SupplyBudget.money(materialsExVat + labEx + sunEx), SupplyBudget.money(materialsIncVat + labInc + sunInc),
-      supplyLine);
+    final roundedQty = SupplyBudget.round6(spec.quantity);
+    final line = BudgetLine(spec.category, spec.id, spec.label, spec.unit, roundedQty, roundedQty, 0.0, spec.basis,
+      SupplyBudget.round2(spec.materialRateExVat), SupplyBudget.round2(spec.labourRateExVat),
+      SupplyBudget.round2(sundriesRateExVat), SupplyBudget.money(spec.materialsExVat),
+      SupplyBudget.money(spec.materialsVat), SupplyBudget.money(spec.materialsIncVat), labEx, labVat, labInc, sunEx,
+      sunVat, sunInc, SupplyBudget.money(spec.materialsExVat + labEx + sunEx),
+      SupplyBudget.money(spec.materialsIncVat + labInc + sunInc), spec.supplyLine);
     lines.push(line);
 
-    try account.add(AccountedItem(itemPath, label, MeasuredQuantity(roundedQty, unit, basis),
-      SupplyStatus.Supplied(supplyLine)));
-    try account.add(AccountedItem(labourPath, labourLabel != "" ? labourLabel : '$label labour',
-      MeasuredQuantity(roundedQty, 'labour/$unit', QuantityBasis.Net),
-      labourRateExVat > 0 ? SupplyStatus.Supplied('labour-$id') : SupplyStatus.NotSupplied));
+    try account.add(AccountedItem(spec.itemPath, spec.label, MeasuredQuantity(roundedQty, spec.unit, spec.basis),
+      SupplyStatus.Supplied(spec.supplyLine)));
+    try account.add(AccountedItem(spec.labourPath, labourLabel != "" ? labourLabel : '${spec.label} labour',
+      MeasuredQuantity(roundedQty, 'labour/${spec.unit}', QuantityBasis.Net),
+      spec.labourRateExVat > 0 ? SupplyStatus.Supplied('labour-${spec.id}') : SupplyStatus.NotSupplied));
     return Ok(line);
   }
 
@@ -433,7 +472,11 @@ class SupplyBudget {
       }
       final perEuro = catalog.perEuro(offer.currency);
       final evalNeed = need > 0 ? need : offer.packed();
-      final candidate = DeliveredOffer.price(offer, supplier, quote, evalNeed, perEuro, catalog.input.vat, old);
+      final candidate = DeliveredOffer.price(offer, supplier, quote, evalNeed, {
+        perEuro: perEuro,
+        vat: catalog.input.vat,
+        old: old
+      });
       if (!candidate.usable()) continue;
       final better = best == null
         || (old == best.old ? candidate.unit() < best.delivered.unit() : !old);
@@ -466,8 +509,11 @@ class SupplyBudget {
   public static function orderCatalogSheets(match:CatalogOfferMatch, netAreaM2:Float,
       cutWastePercent:Float):SheetOrderQuote {
     final needWithWaste = netAreaM2 * (1.0 + cutWastePercent / 100.0);
-    final delivered = DeliveredOffer.price(match.offer, match.supplier, match.offer.price ?? 0.0, needWithWaste,
-      match.perEuro, match.vat, match.old);
+    final delivered = DeliveredOffer.price(match.offer, match.supplier, match.offer.price ?? 0.0, needWithWaste, {
+      perEuro: match.perEuro,
+      vat: match.vat,
+      old: match.old
+    });
     final widthMm = match.offer.width?.amount ?? 0.0;
     final lengthMm = match.offer.length?.amount ?? 0.0;
     final sheetArea = match.offer.sheet() ?? 0.0;

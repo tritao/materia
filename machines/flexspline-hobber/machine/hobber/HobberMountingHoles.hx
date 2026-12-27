@@ -23,23 +23,27 @@ class HobberMountingHoles {
       final clearance = placed.rail.mountingHole();
       final toInsert = F.compose(F.inverse(F.compose(skeleton.foundationDatum(kind), row.pose)), placed.pose);
       final part = InsertMountPattern.derive(row.part,
-        placed.rail,
-        "hobber-" + kind + "/" + placed.memberId,
-        skeleton.railFingerprint(placed),
-        toInsert,
-        [for (connector in placed.rail.mountingConnectors()) connector.name],
-        placed.rail.mountingThread(),
-        clearance?.diameter,
-        clearance?.reference,
-        [BeforeCasting, TransferAfterCasting],
         {
-          placementOffsetMm: Unresolved("RM0 insert placement offset"),
-          placementAngleRad: Unresolved("RM0 insert angular placement"),
-          assemblyAdjustmentMm: Unresolved("RM0 assembly lateral adjustment"),
-          cureBowMm: Unresolved("RM0 cure bow"),
-          machiningErrorMm: Unresolved("RM0 drill and guide accuracy"),
-          pitchAccumulationMm: Unresolved("RM0 mounting pitch accumulation"),
-          requiredMarginMm: Unresolved("RM0 required clearance margin")
+          component: placed.rail,
+          path: "hobber-" + kind + "/" + placed.memberId,
+          fingerprint: skeleton.railFingerprint(placed),
+          placement: toInsert,
+          connectors: [for (connector in placed.rail.mountingConnectors()) connector.name]
+        },
+        {
+          thread: placed.rail.mountingThread(),
+          clearanceDiameter: clearance?.diameter,
+          clearanceReference: clearance?.reference,
+          permitted: [BeforeCasting, TransferAfterCasting],
+          allocation: {
+            placementOffsetMm: Unresolved("RM0 insert placement offset"),
+            placementAngleRad: Unresolved("RM0 insert angular placement"),
+            assemblyAdjustmentMm: Unresolved("RM0 assembly lateral adjustment"),
+            cureBowMm: Unresolved("RM0 cure bow"),
+            machiningErrorMm: Unresolved("RM0 drill and guide accuracy"),
+            pitchAccumulationMm: Unresolved("RM0 mounting pitch accumulation"),
+            requiredMarginMm: Unresolved("RM0 required clearance margin")
+          }
         });
       result[index] = {
         id: row.id,

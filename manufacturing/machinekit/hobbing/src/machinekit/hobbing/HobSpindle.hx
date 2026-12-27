@@ -132,20 +132,22 @@ class HobSpindle extends MachineAssembly {
       "gaugeLine",
       "shaft",
       "toolFace",
-      AssemblyVector(0, 1, 0),
-      0,
       {
-        lower: null,
-        upper: null,
-        velocity: maxSpeed(),
-        effort: jointTorque(this.motor.rating.peakTorque),
-        assumptions: [{
-          quantity: "speed limit",
-          label: "4000 rpm operating cap (design choice), below catalogue 6000 rpm"
-        }].concat(this.motor.ratingsBasis == Assumed ? [{
-          quantity: "effort limit",
-          label: "assumed peak servo torque"
-        }] : [])
+        axis: AssemblyVector(0, 1, 0),
+        value: 0,
+        limits: {
+          lower: null,
+          upper: null,
+          velocity: maxSpeed(),
+          effort: jointTorque(this.motor.rating.peakTorque),
+          assumptions: [{
+            quantity: "speed limit",
+            label: "4000 rpm operating cap (design choice), below catalogue 6000 rpm"
+          }].concat(this.motor.ratingsBasis == Assumed ? [{
+            quantity: "effort limit",
+            label: "assumed peak servo torque"
+          }] : [])
+        }
       });
     // The spindle encoder stands on the housing rear face (stator), its housing toward -z, and reads the shaft through its bore.
     final back = F.fromRotationMatrix(0, 0, 0, [1.0, 0, 0, 0, -1, 0, 0, 0, -1]);
@@ -233,11 +235,15 @@ class HobSpindle extends MachineAssembly {
     if (parentPose == null) throw 'Missing solved pose for "$parent"';
     addMemberConnector(parent, 'to-$id', F.compose(F.inverse(parentPose), frame));
     addMemberConnector(id, "seat", F.compose(F.inverse(pose), frame));
-    addMateOnAxis(joint, Continuous, parent, 'to-$id', id, "seat", AssemblyVector(0, 0, 1), 0, {
-      lower: null,
-      upper: null,
-      velocity: speed,
-      effort: null
+    addMateOnAxis(joint, Continuous, parent, 'to-$id', id, "seat", {
+      axis: AssemblyVector(0, 0, 1),
+      value: 0,
+      limits: {
+        lower: null,
+        upper: null,
+        velocity: speed,
+        effort: null
+      }
     });
   }
   /** B speed limit: the lower of the servo's maximum seen through the belt and the cartridge rating. */

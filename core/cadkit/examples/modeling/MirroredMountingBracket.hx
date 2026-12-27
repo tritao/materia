@@ -48,14 +48,12 @@ class MirroredMountingBracket {
 
       final half = builder.box(halfWidth, depth, height);
       final body = builder.mirror(half, Vector(), Vector.X(), "fuse");
-      final counterbore = builder.throughCounterbore(half,
-        SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1),
-        Vector.X(),
-        holeLocalX,
-        holeLocalY,
-        boreDiameter,
-        recessDiameter,
-        recessDepth);
+      final counterbore = builder.throughCounterbore(half, {
+        selection: SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1),
+        xDirection: Vector.X(),
+        x: holeLocalX,
+        y: holeLocalY
+      }, boreDiameter, recessDiameter, recessDepth);
       final counterbores = builder.mirror(counterbore, Vector(), Vector.X(), "both");
       final finish = builder.subtract(body, counterbores);
       builder.output(finish);

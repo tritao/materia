@@ -15,14 +15,15 @@ class OperatorProfileTests {
       ?keys:Array<OperatorKey>,
       ?rules:Array<JogRule>,
       hasDoor = false,
-      spindle = true):OperatorProfile return OperatorProfile("test",
-    [OperatorAxis("x", "X"), OperatorAxis("z", "Z")],
-    pendant ?? ["x", "z", null, null, null, null, null, null, null, null, null],
-    keys ?? [OperatorKey(Unused, ""), OperatorKey(Unused, ""), OperatorKey(Unused, "")],
-    [Auto, Jog],
-    spindle,
-    hasDoor,
-    rules ?? []);
+      spindle = true):OperatorProfile return OperatorProfile("test", {
+        axes: [OperatorAxis("x", "X"), OperatorAxis("z", "Z")],
+        pendantAxes: pendant ?? ["x", "z", null, null, null, null, null, null, null, null, null],
+        keys: keys ?? [OperatorKey(Unused, ""), OperatorKey(Unused, ""), OperatorKey(Unused, "")],
+        modes: [Auto, Jog],
+        hasSpindle: spindle,
+        hasDoor: hasDoor,
+        jogRules: rules ?? []
+      });
 
   public static function run():Void {
     for (p in [ReferenceOperatorProfiles.drillTap(), ReferenceOperatorProfiles.hobber()]) {
@@ -58,14 +59,15 @@ class OperatorProfileTests {
     rejects("labelled unused key", () -> OperatorKey(Unused, "No"));
     rejects("non-ASCII label", () -> OperatorAxis("x", "Ä"));
     rejects("no jog mode",
-      () -> OperatorProfile("t",
-      [OperatorAxis("x", "X")],
-      ["x", null, null, null, null, null, null, null, null, null, null],
-      [OperatorKey(Unused, ""), OperatorKey(Unused, ""), OperatorKey(Unused, "")],
-      [Auto],
-      false,
-      false,
-      []));
+      () -> OperatorProfile("t", {
+        axes: [OperatorAxis("x", "X")],
+        pendantAxes: ["x", null, null, null, null, null, null, null, null, null, null],
+        keys: [OperatorKey(Unused, ""), OperatorKey(Unused, ""), OperatorKey(Unused, "")],
+        modes: [Auto],
+        hasSpindle: false,
+        hasDoor: false,
+        jogRules: []
+      }));
 
     final record = materia.casting.CastingRecordCodec.withField(OperatorProfileCodec.toRecord(hobber), "schemaVersion",
       2);

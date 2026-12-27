@@ -14,6 +14,17 @@ import materia.casting.InsertOrigin.InsertOriginCodec;
 import materia.casting.InsertSpec.InsertBody;
 import materia.casting.InsertSpec.InsertBodyCodec;
 
+private typedef HolePatch = {
+  var ?diameter:Float;
+  var ?extent:materia.casting.InsertHole.HoleExtent;
+  var ?thread:materia.casting.InsertHole.InsertThread;
+  var ?tapDrill:Float;
+  var ?threadDepth:Float;
+  var ?clearanceDiameter:Float;
+  var ?relief:materia.casting.InsertHole.InsertBoreRelief;
+  var ?limits:materia.casting.InsertHole.InsertHoleLimits;
+}
+
 class FoundationModelTests {
   static var assertions = 0;
 
@@ -57,26 +68,20 @@ class FoundationModelTests {
         adjustable: f.adjustable
       };
 
-  static function withHole(h:materia.casting.InsertHole, ?diameter:Float,
-      ?extent:materia.casting.InsertHole.HoleExtent,
-      ?thread:materia.casting.InsertHole.InsertThread, ?setThread:Bool,
-      ?tapDrill:Float, ?setTapDrill:Bool,
-      ?threadDepth:Float, ?setThreadDepth:Bool,
-      ?clearanceDiameter:Float,
-      ?relief:materia.casting.InsertHole.InsertBoreRelief, ?setRelief:Bool,
-      ?limits:materia.casting.InsertHole.InsertHoleLimits):materia.casting.InsertHole return {
+  static function withHole(h:materia.casting.InsertHole,
+      patch:HolePatch):materia.casting.InsertHole return {
         id: h.id,
         frame: h.frame,
-        diameter: diameter ?? h.diameter,
+        diameter: patch.diameter ?? h.diameter,
         depth: h.depth,
-        extent: extent ?? h.extent,
-        thread: setThread == true ? thread : h.thread,
-        tapDrill: setTapDrill == true ? tapDrill : h.tapDrill,
-        threadDepth: setThreadDepth == true ? threadDepth : h.threadDepth,
-        clearanceDiameter: clearanceDiameter ?? h.clearanceDiameter,
+        extent: patch.extent ?? h.extent,
+        thread: patch.thread ?? h.thread,
+        tapDrill: patch.tapDrill ?? h.tapDrill,
+        threadDepth: patch.threadDepth ?? h.threadDepth,
+        clearanceDiameter: patch.clearanceDiameter ?? h.clearanceDiameter,
         counterbore: h.counterbore,
-        relief: setRelief == true ? relief : h.relief,
-        limits: limits ?? h.limits
+        relief: patch.relief ?? h.relief,
+        limits: patch.limits ?? h.limits
       };
 
   static function withLimits(l:materia.casting.InsertHole.InsertHoleLimits,
@@ -127,12 +132,9 @@ class FoundationModelTests {
       [P.face("body.z-min")],
       40,
       30,
-      25,
-      0,
-      0,
-      0,
-      null,
-      [CastingDimension.Width, CastingDimension.Depth, CastingDimension.Height]);
+      25, {
+        adjustable: [CastingDimension.Width, CastingDimension.Depth, CastingDimension.Height]
+      });
     final encoded = CastingFeatureCodec.encode([cut]);
     check(CastingFeatureCodec.encode(CastingFeatureCodec.decode(encoded)) == encoded, "typed feature codec roundtrip");
     final derived = CastingCavities.derive(body, [cut])[0];
@@ -173,15 +175,16 @@ class FoundationModelTests {
     }
     check(Math.abs(BoxAlgebra.volume(nearPlanes) - 8000) < 1e-8,
       "near-coincident partition planes preserve union volume");
-    final touchParent = P.box("touch-parent", Lightening, [], 10, 10, 10, 0, 0, 10);
-    var touchAccess = P.box("touch-access", ServiceOpening, [P.feature(touchParent.id)], 10, 10, 10, 10, 10, 10);
+    final touchParent = P.box("touch-parent", Lightening, [], 10, 10, 10, {z: 10});
+    var touchAccess = P.box("touch-access", ServiceOpening, [P.feature(touchParent.id)], 10, 10, 10,
+      {x: 10, y: 10, z: 10});
     rejects(() -> CastingCavities.derive(body, [touchParent, touchAccess]),
       "Unreached feature opening: touch-access touch-parent");
     touchAccess = withFeature(touchAccess, null, withGeometry(touchAccess.geometry, null,
       withFrame(touchAccess.geometry.pose, null, 0)));
     check(CastingCavities.derive(body, [touchParent, touchAccess]).length == 2,
       "feature openings require positive area instead of edge-only contact");
-    var tilted = P.box("almost-axis", Lightening, [], 10, 10, 10, 0, 0, 10);
+    var tilted = P.box("almost-axis", Lightening, [], 10, 10, 10, {z: 10});
     final angle = 1e-5;
     final cosine = Math.cos(angle);
     final sine = Math.sin(angle);
@@ -191,7 +194,7 @@ class FoundationModelTests {
       10,
       [cosine, -sine, 0, sine, cosine, 0, 0, 0, 1])));
     rejects(() -> CastingCavities.derive(body, [tilted]), "Unsupported casting feature: almost-axis");
-    var drafted = P.box("drafted-intent", Lightening, [], 10, 10, 10, 0, 0, 10);
+    var drafted = P.box("drafted-intent", Lightening, [], 10, 10, 10, {z: 10});
     drafted = withFeature(drafted, null, null, null, {degrees: 2, axis: drafted.draft.axis});
     final draftIntent = CastingCavities.derive(body, [drafted])[0];
     check(!CastingCavities.supportsBoxes(draftIntent),
@@ -202,8 +205,8 @@ class FoundationModelTests {
     rejects(() -> CastingFeatureCodec.decode(materia.project.CanonicalJson.write(legacy)),
       "Unsupported casting feature schema");
     final holes = TestInsertHoles.through(6, 20);
-    holes[0] = withHole(holes[0], null, null,
-      {
+    holes[0] = withHole(holes[0], {
+      thread: {
         designation: "M7",
         majorDiameter: 7,
         pitch: 1,
@@ -212,19 +215,18 @@ class FoundationModelTests {
         internal: true,
         toleranceClass: "6H",
         profile: Metric
-      }, true,
-      6, true,
-      holes[0].depth, true,
-      7.5,
-      null, false,
-      withLimits(holes[0].limits, {minEngagement: 7, minTipGap: 1}, true));
+      },
+      tapDrill: 6,
+      threadDepth: holes[0].depth,
+      clearanceDiameter: 7.5,
+      limits: withLimits(holes[0].limits, {minEngagement: 7, minTipGap: 1}, true)
+    });
     final copied = materia.casting.InsertHole.InsertHoleCodec
       .snapshot(materia.project.CanonicalJson.toJsonValue(holes));
     check(copied[0].thread != null && copied[0].thread.designation == "M7", "thread data has portable typed tokens");
-    copied[0] = withHole(copied[0], 5);
+    copied[0] = withHole(copied[0], {diameter: 5});
     check(holes[0].diameter == 6, "hole snapshots are detached");
-    holes[0] = withHole(holes[0], null, null, null, false, null, false, null, false, null, null, false,
-      withLimits(holes[0].limits, null, false, 0));
+    holes[0] = withHole(holes[0], {limits: withLimits(holes[0].limits, null, false, 0)});
     rejects(() -> materia.casting.InsertHole.InsertHoleCodec
       .snapshot(materia.project.CanonicalJson.toJsonValue(holes)), "Invalid insert hole limit: minWall");
     final near = 20.000000000000057;
@@ -272,10 +274,7 @@ class FoundationModelTests {
       [],
       8,
       8,
-      40,
-      0,
-      0,
-      0);
+      40);
     cut = withFeature(cut, null, withGeometry(cut.geometry,
       materia.casting.CastingFeature.CastingGeometrySolid.Insert(Primitive(cylinder))));
     rejects(() -> CastingFeatureCodec.copy([cut]), "Design cut cannot use insert retention geometry");
@@ -358,8 +357,9 @@ class FoundationModelTests {
 
   static function threadRelief():Void {
     final base = TestInsertHoles.through(5, 25)[0];
-    var hole = withHole(base, null, Blind,
-      {
+    var hole = withHole(base, {
+      extent: Blind,
+      thread: {
         designation: "M6",
         majorDiameter: 6,
         pitch: 1,
@@ -368,33 +368,31 @@ class FoundationModelTests {
         internal: true,
         toleranceClass: "6H",
         profile: Metric
-      }, true,
-      5, true,
-      6, true,
-      6.6,
-      {diameter: 6.2, start: 6.0}, true,
-      withLimits(base.limits, {minEngagement: 6, minTipGap: 1}, true));
+      },
+      tapDrill: 5,
+      threadDepth: 6,
+      clearanceDiameter: 6.6,
+      relief: {diameter: 6.2, start: 6.0},
+      limits: withLimits(base.limits, {minEngagement: 6, minTipGap: 1}, true)
+    });
     final copy = materia.casting.InsertHole.InsertHoleCodec
       .snapshot(materia.project.CanonicalJson.toJsonValue([hole]))[0];
     check(copy.threadDepth == 6
       && copy.depth == 25 && copy.relief != null && copy.relief.start == 6 && copy.relief.diameter == 6.2,
       "short thread and deeper clearance bore remain distinct");
-    hole = withHole(hole, null, null, null, false, null, false, null, false, null,
-      {diameter: 6.2, start: 5.0}, true);
+    hole = withHole(hole, {relief: {diameter: 6.2, start: 5.0}});
     rejects(() -> materia.casting.InsertHole.InsertHoleCodec
       .snapshot(materia.project.CanonicalJson.toJsonValue([hole])), "Invalid insert thread relief");
-    hole = withHole(hole, null, null, null, false, null, false, null, false, null,
-      {diameter: 6.0, start: 6.0}, true);
+    hole = withHole(hole, {relief: {diameter: 6.0, start: 6.0}});
     rejects(() -> materia.casting.InsertHole.InsertHoleCodec
       .snapshot(materia.project.CanonicalJson.toJsonValue([hole])), "Invalid insert thread relief");
-    hole = withHole(hole, null, Through, null, false, null, false, null, false, null,
-      {diameter: 6.2, start: 6.0}, true);
+    hole = withHole(hole, {extent: Through, relief: {diameter: 6.2, start: 6.0}});
     rejects(() -> materia.casting.InsertHole.InsertHoleCodec
       .snapshot(materia.project.CanonicalJson.toJsonValue([hole])), "Invalid insert thread relief");
   }
 
   static function solidFeatures():Void {
-    var feature = P.box("round-port", ServiceOpening, [P.face("body.z-max")], 1, 1, 1, 0, 0, 80);
+    var feature = P.box("round-port", ServiceOpening, [P.face("body.z-max")], 1, 1, 1, {z: 80});
     feature = withFeature(feature, null, withGeometry(feature.geometry,
       materia.casting.CastingFeature.CastingGeometrySolid.Cut(materia.casting.CastingSolid.Cylinder(8, 40))));
     final encoded = CastingFeatureCodec.encode([feature]);

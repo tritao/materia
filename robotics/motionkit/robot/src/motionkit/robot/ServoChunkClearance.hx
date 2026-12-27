@@ -5,6 +5,14 @@ import robotkit.manipulation.ClearanceWorld;
 import std.Int64;
 import std.collections.ReadonlyArray;
 
+private typedef ServoClearanceContext = {
+  var world:ClearanceWorld;
+  var coefficients:Array<Array<Float>>;
+  var reserve:Array<Float>;
+  var contact:Bool;
+  var contactAt:Null<(Array<Float>, Float) -> Bool>;
+}
+
 /** Certifies each quadratic servo chunk with joint interval bounds and
  * per-body displacement inflation and a synchronized abort braking reserve;
  * uncertain intervals are subdivided. */
@@ -38,7 +46,10 @@ class ServoChunkClearance {
         stopDuration = Math.max(stopDuration, speeds[i] / acceleration);
       }
       final reserve = [for (speed in speeds) speed * (periodSeconds + 0.5 * stopDuration)];
-      certify(world, coefficients, reserve, 0, duration, contact, contactAt, 0);
+      certify({world: world, coefficients: coefficients, reserve: reserve, contact: contact, contactAt: contactAt},
+        0,
+        duration,
+        0);
     }
   }
 
@@ -52,28 +63,28 @@ class ServoChunkClearance {
     return result;
   }
 
-  static function certify(world:ClearanceWorld, coefficients:Array<Array<Float>>, reserve:Array<Float>, from:Float,
-      to:Float, contact:Bool, contactAt:Null<(Array<Float>, Float) -> Bool>, depth:Int):Void {
+  static function certify(context:ServoClearanceContext, from:Float, to:Float, depth:Int):Void {
     final middle = (from + to) * 0.5;
-    final q = [for (c in coefficients) value(c, middle)];
+    final q = [for (c in context.coefficients) value(c, middle)];
     final errors:Array<Float> = [];
-    for (i in 0...coefficients.length) {
-      final c = coefficients[i];
+    for (i in 0...context.coefficients.length) {
+      final c = context.coefficients[i];
       var error = Math.max(Math.abs(value(c, from) - q[i]), Math.abs(value(c, to) - q[i]));
       if (c.length > 2 && c[2] != 0) {
         final extremum = -c[1] / (2 * c[2]);
         if (extremum > from && extremum < to) error = Math.max(error, Math.abs(value(c, extremum) - q[i]));
       }
-      errors.push(error + reserve[i]);
+      errors.push(error + context.reserve[i]);
     }
-    final allowed = contactAt == null ? contact : contactAt(q, world.tcpDisplacementBound(q, errors));
-    final found = world.violation(q, allowed, null, world.displacementBounds(q, errors));
+    final allowed = context.contactAt == null ? context.contact
+      : context.contactAt(q, context.world.tcpDisplacementBound(q, errors));
+    final found = context.world.violation(q, allowed, null, context.world.displacementBounds(q, errors));
     if (found == null) return;
     if (depth >= 12) {
       final failure = found;
       throw 'Servo clearance cannot certify ${failure.a} against ${failure.b}: ${failure.distance} m, needs ${failure.required} m';
     }
-    certify(world, coefficients, reserve, from, middle, contact, contactAt, depth + 1);
-    certify(world, coefficients, reserve, middle, to, contact, contactAt, depth + 1);
+    certify(context, from, middle, depth + 1);
+    certify(context, middle, to, depth + 1);
   }
 }

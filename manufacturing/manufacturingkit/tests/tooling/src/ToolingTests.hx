@@ -45,6 +45,43 @@ import materia.tooling.panel.PanelAssemblyPlan.PanelPlacement;
 import materia.tooling.panel.PanelPlan;
 import materia.tooling.panel.PanelStockSpec;
 
+private typedef HolePatch = {
+  var ?id:String;
+  var ?frame:AssemblyFrame;
+  var ?diameter:Float;
+  var ?depth:Float;
+  var ?extent:HoleExtent;
+  var ?thread:InsertThread;
+  var ?tapDrill:Float;
+  var ?threadDepth:Float;
+  var ?clearanceDiameter:Float;
+  var ?counterbore:InsertCounterbore;
+  var ?relief:InsertBoreRelief;
+  var ?limits:InsertHoleLimits;
+}
+
+private typedef InsertPatch = {
+  var ?body:InsertBody;
+  var ?holes:Array<InsertHole>;
+  var ?origin:InsertOrigin;
+  var ?interfaces:Array<InterfaceRequirement>;
+  var ?material:InsertMaterialSpec;
+  var ?pose:AssemblyFrame;
+  var ?role:InsertRole;
+  var ?finish:InsertFinish;
+}
+
+private typedef RecipePatch = {
+  var ?former:FormerRecipe;
+  var ?featureRules:Array<CastingStrategyRule>;
+  var ?panel:PanelStockSpec;
+  var ?core:CoreStockSpec;
+  var ?hardware:ToolingHardware;
+  var ?minimumLigament:Float;
+  var ?releaseSystem:ReleaseSystem;
+  var ?processEvidence:Array<String>;
+}
+
 /** Pure records/codec tests: this target has no CAD or MachineKit dependency. */
 class ToolingTests {
   static var assertions = 0;
@@ -105,23 +142,20 @@ class ToolingTests {
         overrides: l.overrides
       };
 
-  static function withHole(h:InsertHole, ?id:String, ?frame:AssemblyFrame, ?diameter:Float, ?depth:Float,
-      ?extent:HoleExtent, ?thread:InsertThread, ?tapDrill:Float, ?threadDepth:Float,
-      ?clearanceDiameter:Float, ?counterbore:InsertCounterbore, ?relief:InsertBoreRelief,
-      ?limits:InsertHoleLimits):InsertHole return {
-        id: id ?? h.id,
-        frame: frame ?? h.frame,
-        diameter: diameter ?? h.diameter,
-        depth: depth ?? h.depth,
-        extent: extent ?? h.extent,
-        thread: thread ?? h.thread,
-        tapDrill: tapDrill ?? h.tapDrill,
-        threadDepth: threadDepth ?? h.threadDepth,
-        clearanceDiameter: clearanceDiameter ?? h.clearanceDiameter,
-        counterbore: counterbore ?? h.counterbore,
-        relief: relief ?? h.relief,
-        limits: limits ?? h.limits
-      };
+  static function withHole(h:InsertHole, patch:HolePatch):InsertHole return {
+    id: patch.id ?? h.id,
+    frame: patch.frame ?? h.frame,
+    diameter: patch.diameter ?? h.diameter,
+    depth: patch.depth ?? h.depth,
+    extent: patch.extent ?? h.extent,
+    thread: patch.thread ?? h.thread,
+    tapDrill: patch.tapDrill ?? h.tapDrill,
+    threadDepth: patch.threadDepth ?? h.threadDepth,
+    clearanceDiameter: patch.clearanceDiameter ?? h.clearanceDiameter,
+    counterbore: patch.counterbore ?? h.counterbore,
+    relief: patch.relief ?? h.relief,
+    limits: patch.limits ?? h.limits
+  };
 
   static function withManufacturing(m:InsertManufacturing, ?material:InsertMaterialSpec,
       ?holeRoutes:Array<{holeId:String, route:InsertHoleRoute}>):InsertManufacturing return {
@@ -145,22 +179,20 @@ class ToolingTests {
         evidence: c.evidence
       };
 
-  static function withInsert(i:CastingToolingInsert, ?body:InsertBody, ?holes:Array<InsertHole>,
-      ?origin:InsertOrigin, ?interfaces:Array<InterfaceRequirement>, ?material:InsertMaterialSpec,
-      ?pose:AssemblyFrame, ?role:InsertRole, ?finish:InsertFinish):CastingToolingInsert return {
-        id: i.id,
-        body: body ?? i.body,
-        holes: holes ?? i.holes,
-        origin: origin ?? i.origin,
-        anchorage: i.anchorage,
-        interfaces: interfaces ?? i.interfaces,
-        material: material ?? i.material,
-        pose: pose ?? i.pose,
-        role: role ?? i.role,
-        label: i.label,
-        positionTolerance: i.positionTolerance,
-        finish: finish ?? i.finish
-      };
+  static function withInsert(i:CastingToolingInsert, patch:InsertPatch):CastingToolingInsert return {
+    id: i.id,
+    body: patch.body ?? i.body,
+    holes: patch.holes ?? i.holes,
+    origin: patch.origin ?? i.origin,
+    anchorage: i.anchorage,
+    interfaces: patch.interfaces ?? i.interfaces,
+    material: patch.material ?? i.material,
+    pose: patch.pose ?? i.pose,
+    role: patch.role ?? i.role,
+    label: i.label,
+    positionTolerance: i.positionTolerance,
+    finish: patch.finish ?? i.finish
+  };
 
   static function withInput(i:CastingToolingInput, ?envelope:Array<CastingPrism>,
       ?features:Array<CastingFeature>, ?inserts:Array<CastingToolingInsert>):CastingToolingInput return {
@@ -271,34 +303,31 @@ class ToolingTests {
     cutters: f.cutters
   };
 
-  static function withRecipe(r:ToolingRecipe, ?former:FormerRecipe,
-      ?featureRules:Array<CastingStrategyRule>, ?panel:PanelStockSpec, ?core:CoreStockSpec,
-      ?hardware:ToolingHardware, ?minimumLigament:Float, ?releaseSystem:ReleaseSystem,
-      ?processEvidence:Array<String>):ToolingRecipe return {
-        former: former ?? r.former,
-        featureRules: featureRules ?? r.featureRules,
-        designReview: r.designReview,
-        id: r.id,
-        revision: r.revision,
-        panel: panel ?? r.panel,
-        core: core ?? r.core,
-        jointClearance: r.jointClearance,
-        jointLiningAllowance: r.jointLiningAllowance,
-        jointMachiningAllowance: r.jointMachiningAllowance,
-        hardware: hardware ?? r.hardware,
-        coreWireAxis: r.coreWireAxis,
-        adhesiveLineThickness: r.adhesiveLineThickness,
-        mixDensityKgM3: r.mixDensityKgM3,
-        steelDensityKgM3: r.steelDensityKgM3,
-        handlingLoadFactor: r.handlingLoadFactor,
-        linerThickness: r.linerThickness,
-        routerDiameter: r.routerDiameter,
-        minimumLigament: minimumLigament ?? r.minimumLigament,
-        resinSpec: r.resinSpec,
-        releaseSystem: releaseSystem ?? r.releaseSystem,
-        adhesiveSpec: r.adhesiveSpec,
-        processEvidence: processEvidence ?? r.processEvidence
-      };
+  static function withRecipe(r:ToolingRecipe, patch:RecipePatch):ToolingRecipe return {
+    former: patch.former ?? r.former,
+    featureRules: patch.featureRules ?? r.featureRules,
+    designReview: r.designReview,
+    id: r.id,
+    revision: r.revision,
+    panel: patch.panel ?? r.panel,
+    core: patch.core ?? r.core,
+    jointClearance: r.jointClearance,
+    jointLiningAllowance: r.jointLiningAllowance,
+    jointMachiningAllowance: r.jointMachiningAllowance,
+    hardware: patch.hardware ?? r.hardware,
+    coreWireAxis: r.coreWireAxis,
+    adhesiveLineThickness: r.adhesiveLineThickness,
+    mixDensityKgM3: r.mixDensityKgM3,
+    steelDensityKgM3: r.steelDensityKgM3,
+    handlingLoadFactor: r.handlingLoadFactor,
+    linerThickness: r.linerThickness,
+    routerDiameter: r.routerDiameter,
+    minimumLigament: patch.minimumLigament ?? r.minimumLigament,
+    resinSpec: r.resinSpec,
+    releaseSystem: patch.releaseSystem ?? r.releaseSystem,
+    adhesiveSpec: r.adhesiveSpec,
+    processEvidence: patch.processEvidence ?? r.processEvidence
+  };
 
   static function withDoc(d:ToolingDocument, ?input:CastingToolingInput, ?setup:CastingSetup,
       ?recipe:ToolingRecipe):ToolingDocument return {
@@ -373,31 +402,38 @@ class ToolingTests {
   static function relievedFixing():Void {
     final baseHole = TestInsertHoles.through(5, 25)[0];
     final threadedLimits = {minEngagement: 6.0, minTipGap: 1.0};
-    var hole = withHole(baseHole, null, F.identity(), null, null, Blind, {
-      designation: "M6",
-      majorDiameter: 6,
-      pitch: 1,
-      starts: 1,
-      hand: Right,
-      internal: true,
-      toleranceClass: "6H",
-      profile: Metric
-    }, 5, 6, 6.6, null, null, withHoleLimits(baseHole.limits, null, threadedLimits));
+    var hole = withHole(baseHole, {
+      frame: F.identity(),
+      extent: Blind,
+      thread: {
+        designation: "M6",
+        majorDiameter: 6,
+        pitch: 1,
+        starts: 1,
+        hand: Right,
+        internal: true,
+        toleranceClass: "6H",
+        profile: Metric
+      },
+      tapDrill: 5,
+      threadDepth: 6,
+      clearanceDiameter: 6.6,
+      limits: withHoleLimits(baseHole.limits, null, threadedLimits)
+    });
     final hardware = fixture().recipe.hardware;
     check(materia.tooling.casting.InsertFixturePlanner.select(hole,
       F.identity(),
       F.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, -1, 0, 0, 0, -1]),
       hardware) == null,
       "short blind thread has no tip clearance without an explicit relief");
-    hole = withHole(hole, null, null, null, null, null, null, null, null, null, null, {diameter: 6.2, start: 6});
+    hole = withHole(hole, {relief: {diameter: 6.2, start: 6}});
     final fixing = materia.tooling.casting.InsertFixturePlanner.select(hole,
       F.identity(),
       F.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, -1, 0, 0, 0, -1]),
       hardware);
     check(fixing != null && fixing.engagement == 6 && fixing.clearanceDiameter == 6.6 && fixing.plug == null,
       "source relief permits short-thread fixing without a buried plug");
-    hole = withHole(hole, null, null, null, null, null, null, null, null, null, null, null,
-      withHoleLimits(hole.limits, null, {minEngagement: 7.0, minTipGap: 1.0}));
+    hole = withHole(hole, {limits: withHoleLimits(hole.limits, null, {minEngagement: 7.0, minTipGap: 1.0})});
     check(materia.tooling.casting.InsertFixturePlanner.select(hole,
       F.identity(),
       F.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, -1, 0, 0, 0, -1]),
@@ -411,9 +447,9 @@ class ToolingTests {
     var document = withDoc(baseDoc,
       withInput(baseDoc.input, null, [feature, baseDoc.input.features[1]]),
       null,
-      withRecipe(baseDoc.recipe, null, [
-        for (rule in baseDoc.recipe.featureRules) withStrategyRule(rule, null, true)
-      ]));
+      withRecipe(baseDoc.recipe, {
+        featureRules: [for (rule in baseDoc.recipe.featureRules) withStrategyRule(rule, null, true)]
+      }));
 
     var selected = materia.tooling.casting.CastingStrategies.resolve(document)[0];
     check(selected.strategy == SacrificialEPS,
@@ -444,7 +480,7 @@ class ToolingTests {
     document = withDoc(document,
       withInput(document.input, null, [feature, document.input.features[1]]),
       null,
-      withRecipe(document.recipe, withFormer(document.recipe.former, updatedStocks)));
+      withRecipe(document.recipe, {former: withFormer(document.recipe.former, updatedStocks)}));
     selected = materia.tooling.casting.CastingStrategies.resolve(document)[0];
     check(selected.strategy == ReusableFormer,
       "Changing declared stock thickness changes the rule, not source geometry");
@@ -472,9 +508,9 @@ class ToolingTests {
     var document = withDoc(baseDoc,
       input,
       withSetup(baseDoc.setup, ToolingCodec.inputFingerprint(input)),
-      withRecipe(baseDoc.recipe, null, [
-        for (rule in baseDoc.recipe.featureRules) withStrategyRule(rule, X)
-      ]));
+      withRecipe(baseDoc.recipe, {
+        featureRules: [for (rule in baseDoc.recipe.featureRules) withStrategyRule(rule, X)]
+      }));
     final selected = materia.tooling.casting.CastingStrategies.resolve(document);
     check(selected[0].withdrawal != null && selected[0].withdrawal.z == 1,
       "EPS with a fill-face opening uses that declared portal despite other open sides");
@@ -498,7 +534,7 @@ class ToolingTests {
     ];
     for (rotation in rotations) {
       for (positive in [false, true]) {
-        final r = withRecipe(fixture().recipe, null, null, null, null, null, 2);
+        final r = withRecipe(fixture().recipe, {minimumLigament: 2});
         final basePanel = materia.tooling.panel.PanelJoints.blank("socket-receiver",
           100,
           100,
@@ -551,19 +587,29 @@ class ToolingTests {
   static function fixtureFaces():Void {
     final document = fixture();
     final baseHole = document.input.inserts[0].holes[0];
-    final hole = withHole(baseHole, null, F.fromRotationMatrix(0, 0, 20, [1, 0, 0, 0, -1, 0, 0, 0, -1]), 5, 12, Blind, {
-      designation: "M6",
-      majorDiameter: 6,
-      pitch: 1,
-      starts: 1,
-      hand: Right,
-      internal: true,
-      toleranceClass: "6H",
-      profile: Metric
-    }, 5, 9, 6.6, null, null, withHoleLimits(baseHole.limits, null, {
-      minEngagement: 6,
-      minTipGap: 1
-    }));
+    final hole = withHole(baseHole, {
+      frame: F.fromRotationMatrix(0, 0, 20, [1, 0, 0, 0, -1, 0, 0, 0, -1]),
+      diameter: 5,
+      depth: 12,
+      extent: Blind,
+      thread: {
+        designation: "M6",
+        majorDiameter: 6,
+        pitch: 1,
+        starts: 1,
+        hand: Right,
+        internal: true,
+        toleranceClass: "6H",
+        profile: Metric
+      },
+      tapDrill: 5,
+      threadDepth: 9,
+      clearanceDiameter: 6.6,
+      limits: withHoleLimits(baseHole.limits, null, {
+        minEngagement: 6,
+        minTipGap: 1
+      })
+    });
     final rotations = [
       [1.0, 0, 0, 0, 1, 0, 0, 0, 1],
       [1.0, 0, 0, 0, -1, 0, 0, 0, -1],
@@ -622,9 +668,10 @@ class ToolingTests {
             null;
         };
         final thin = diameter != null && diameter == 8;
-        final source = withInsert(baseSource,
-          materia.casting.InsertSpec.InsertBody.Primitive(shape),
-          thin ? [withHole(baseSource.holes[0], null, null, 6, null, null, null, null, null, 6.6)] : baseSource.holes);
+        final source = withInsert(baseSource, {
+          body: materia.casting.InsertSpec.InsertBody.Primitive(shape),
+          holes: thin ? [withHole(baseSource.holes[0], {diameter: 6, clearanceDiameter: 6.6})] : baseSource.holes
+        });
         final transform = F.fromRotationMatrix(31, -27, 92, rotation);
         final stock = F.compose(transform, source.pose);
         final face = F.compose(stock,
@@ -639,9 +686,10 @@ class ToolingTests {
           materia.tooling.panel.PanelPlan.PanelOperationKind.Drill,
           materia.tooling.panel.PanelContours.circle(50, 50, thin ? 3.3 : 4.5),
           thickness,
-          thin ? 6.6 : 9,
-          materia.tooling.ToolingEnums.MachiningSide.PositiveZ,
-          true));
+          thin ? 6.6 : 9, {
+            side: materia.tooling.ToolingEnums.MachiningSide.PositiveZ,
+            through: true
+          }));
         final location = materia.tooling.casting.DatumFixtureLocation.onPanel(source,
           transform,
           face,
@@ -686,30 +734,40 @@ class ToolingTests {
     final d = fixture();
     final baseInsert = d.input.inserts[0];
     final baseHole = baseInsert.holes[0];
-    final hole = withHole(baseHole, null, F.fromRotationMatrix(0, 0, 20, [1, 0, 0, 0, -1, 0, 0, 0, -1]), 5, 12, Blind, {
-      designation: "M6",
-      majorDiameter: 6,
-      pitch: 1,
-      starts: 1,
-      hand: Right,
-      internal: true,
-      toleranceClass: "6H",
-      profile: Metric
-    }, 5, 9, 6.6, null, null, withHoleLimits(baseHole.limits, null, {
-      minEngagement: 6,
-      minTipGap: 1
-    }));
+    final hole = withHole(baseHole, {
+      frame: F.fromRotationMatrix(0, 0, 20, [1, 0, 0, 0, -1, 0, 0, 0, -1]),
+      diameter: 5,
+      depth: 12,
+      extent: Blind,
+      thread: {
+        designation: "M6",
+        majorDiameter: 6,
+        pitch: 1,
+        starts: 1,
+        hand: Right,
+        internal: true,
+        toleranceClass: "6H",
+        profile: Metric
+      },
+      tapDrill: 5,
+      threadDepth: 9,
+      clearanceDiameter: 6.6,
+      limits: withHoleLimits(baseHole.limits, null, {
+        minEngagement: 6,
+        minTipGap: 1
+      })
+    });
     final origin:InsertOrigin = switch baseInsert.origin {
       case Fabricated(manufacturing):
         Fabricated(withManufacturing(manufacturing, null, []));
       case Catalogue(_):
         throw "Fabricated fixture expected";
     };
-    final insert = withInsert(baseInsert,
-      materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Box(40, 30, 21)),
-      [hole],
-      origin,
-      [{
+    final insert = withInsert(baseInsert, {
+      body: materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Box(40, 30, 21)),
+      holes: [hole],
+      origin: origin,
+      interfaces: [{
         id: "finished-top",
         geometry: materia.casting.InterfaceRequirement.PrecisionGeometry.Plane(F.translation(0, 0, 20)),
         route: materia.casting.InterfaceRequirement.InterfaceRoute.Ground,
@@ -719,7 +777,8 @@ class ToolingTests {
         positionToleranceMm: 0.01,
         datumReference: "primary",
         relationshipIds: []
-      }]);
+      }]
+    });
     final pose = F.fromRotationMatrix(0, 0, 21, [1, 0, 0, 0, -1, 0, 0, 0, -1]);
     final face = F.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, -1, 0, 0, 0, -1]);
     final decision = materia.tooling.casting.InsertFixturePlanner.missingFixing(insert, pose, face, d.recipe.hardware);
@@ -740,20 +799,29 @@ class ToolingTests {
     final baseDoc = fixture();
     final baseInsert = baseDoc.input.inserts[0];
     final baseHole = baseInsert.holes[0];
-    final hole = withHole(baseHole, null, null, 6.8, 16, Blind, {
-      designation: "M8",
-      majorDiameter: 8,
-      pitch: 1.25,
-      starts: 1,
-      hand: Right,
-      internal: true,
-      toleranceClass: "6H",
-      profile: Metric
-    }, 6.8, 12, 9, null, null, withHoleLimits(baseHole.limits, null, {
-      minEngagement: 8,
-      minTipGap: 1
-    }));
-    final insert = withInsert(baseInsert, null, [hole], null, null, null, withFrame(baseInsert.pose, null, 80));
+    final hole = withHole(baseHole, {
+      diameter: 6.8,
+      depth: 16,
+      extent: Blind,
+      thread: {
+        designation: "M8",
+        majorDiameter: 8,
+        pitch: 1.25,
+        starts: 1,
+        hand: Right,
+        internal: true,
+        toleranceClass: "6H",
+        profile: Metric
+      },
+      tapDrill: 6.8,
+      threadDepth: 12,
+      clearanceDiameter: 9,
+      limits: withHoleLimits(baseHole.limits, null, {
+        minEngagement: 8,
+        minTipGap: 1
+      })
+    });
+    final insert = withInsert(baseInsert, {holes: [hole], pose: withFrame(baseInsert.pose, null, 80)});
     final features = [
       for (feature in baseDoc.input.features) feature.owner == "seat"
         ? withFeature(feature, null, withGeometry(feature.geometry, null, withFrame(feature.geometry.pose, null, 80)))
@@ -790,9 +858,8 @@ class ToolingTests {
       "nominal fixture geometry does not qualify seal and accuracy");
     final baseCounterbored = ToolingCodec.copy(d);
     final cbInsert = baseCounterbored.input.inserts[0];
-    final cbHole = withHole(cbInsert.holes[0], null, null, null, null, null, null, null, 14, null,
-      {diameter: 12, depth: 4});
-    final cbInput = withInput(baseCounterbored.input, null, null, [withInsert(cbInsert, null, [cbHole])]);
+    final cbHole = withHole(cbInsert.holes[0], {threadDepth: 14, counterbore: {diameter: 12, depth: 4}});
+    final cbInput = withInput(baseCounterbored.input, null, null, [withInsert(cbInsert, {holes: [cbHole]})]);
     final counterbored = withDoc(baseCounterbored, cbInput,
       withSetup(baseCounterbored.setup, ToolingCodec.inputFingerprint(cbInput)));
     options = withPlateOptions(options, null, [withScrewStock(options.screwStock[0], [30, 32])]);
@@ -813,8 +880,12 @@ class ToolingTests {
     options = withPlateOptions(options, ["seat"]);
     final baseSide = materia.casting.InsertHole.InsertHoleCodec
       .snapshot(CanonicalJson.toJsonValue([hole]))[0];
-    final side = withHole(baseSide, "side.service", F.fromRotationMatrix(20, 0, 10, [0, 0, -1, 0, 1, 0, 1, 0, 0]),
-      null, 12, null, null, null, 10);
+    final side = withHole(baseSide, {
+      id: "side.service",
+      frame: F.fromRotationMatrix(20, 0, 10, [0, 0, -1, 0, 1, 0, 1, 0, 0]),
+      depth: 12,
+      threadDepth: 10
+    });
     d.input.inserts[0].holes.push(side);
     TestInsertHoles.beforeCasting(d.input.inserts[0]);
     d = withDoc(d, null, withSetup(d.setup, ToolingCodec.inputFingerprint(d.input)));
@@ -822,7 +893,7 @@ class ToolingTests {
     check(withMask.sites.length == 1 && withMask.masks.length == 1
       && withMask.masks[0].protection.sourceHoleId == side.id,
       "unused source hole retains protection, including a valid derived ID for a dotted hole ID");
-    final emptyInsert = withInsert(d.input.inserts[0], null, []);
+    final emptyInsert = withInsert(d.input.inserts[0], {holes: []});
     TestInsertHoles.beforeCasting(emptyInsert);
     final emptyInput = withInput(d.input, null, null, [emptyInsert]);
     d = withDoc(d, emptyInput, withSetup(d.setup, ToolingCodec.inputFingerprint(emptyInput)));
@@ -846,7 +917,7 @@ class ToolingTests {
     };
     function docWithProduct(p:CatalogueInsert):ToolingDocument {
       final input = withInput(baseDoc.input, null, null,
-        [withInsert(baseDoc.input.inserts[0], null, null, Catalogue(p))]);
+        [withInsert(baseDoc.input.inserts[0], {origin: Catalogue(p)})]);
       return withDoc(baseDoc, input, withSetup(baseDoc.setup, ToolingCodec.inputFingerprint(input)));
     }
     var document = docWithProduct(product);
@@ -864,8 +935,9 @@ class ToolingTests {
     check(ToolingCodec.inputFingerprint(document.input) != fingerprint,
       "catalogue revision enters the source fingerprint");
     final badPolicyInput = withInput(baseDoc.input, null, null,
-      [withInsert(baseDoc.input.inserts[0], null, null,
-      Catalogue(withCatalogue(product, null, null, "other-policy")))]);
+      [withInsert(baseDoc.input.inserts[0], {
+        origin: Catalogue(withCatalogue(product, null, null, "other-policy"))
+      })]);
     final badPolicyDoc = withDoc(baseDoc, badPolicyInput, baseDoc.setup);
     rejects(() -> ToolingCodec.copy(badPolicyDoc), "Catalogue insert hole policy differs from product declaration");
     document = docWithProduct(product);
@@ -1076,13 +1148,13 @@ class ToolingTests {
     final d = fixture();
     for (role in materia.casting.InsertSpec.InsertRoles.values()) {
       final input = withInput(d.input, null, null,
-        [withInsert(d.input.inserts[0], null, null, null, null, null, null, role)]);
+        [withInsert(d.input.inserts[0], {role: role})]);
       check(ToolingCodec.decodeInput(ToolingCodec.encodeInput(input)).inserts[0].role == role,
         "Every insert role token survives the source codec");
     }
     for (finish in materia.casting.InsertSpec.InsertFinishes.values()) {
       final input = withInput(d.input, null, null,
-        [withInsert(d.input.inserts[0], null, null, null, null, null, null, null, finish)]);
+        [withInsert(d.input.inserts[0], {finish: finish})]);
       check(ToolingCodec.decodeInput(ToolingCodec.encodeInput(input)).inserts[0].finish == finish,
         "Every insert finish token survives the source codec");
     }
@@ -1100,12 +1172,9 @@ class ToolingTests {
         [],
         10,
         10,
-        10,
-        0,
-        0,
-        0,
-        null,
-        materia.casting.CastingFeature.CastingDimensions.values());
+        10, {
+          adjustable: materia.casting.CastingFeature.CastingDimensions.values()
+        });
       if (kind == CastingFeatureKind.InsertRecess) {
         feature = withFeature(feature, null, withGeometry(feature.geometry,
           materia.casting.CastingFeature.CastingGeometrySolid.Insert(materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Box(10,
@@ -1140,20 +1209,30 @@ class ToolingTests {
     final d = fixture();
     final baseInsert = d.input.inserts[0];
     final baseHole = baseInsert.holes[0];
-    final hole = withHole(baseHole, null, F.identity(), 5, 12, Blind, {
-      designation: "M6",
-      majorDiameter: 6,
-      pitch: 1,
-      starts: 1,
-      hand: Right,
-      internal: true,
-      toleranceClass: "6H",
-      profile: Metric
-    }, 5, 10, 6.6, null, null, withHoleLimits(baseHole.limits, "fixture-end-test", {
-      minEngagement: 7.8,
-      minTipGap: 1
-    }));
-    final insert = withInsert(baseInsert, null, [hole]);
+    final hole = withHole(baseHole, {
+      frame: F.identity(),
+      diameter: 5,
+      depth: 12,
+      extent: Blind,
+      thread: {
+        designation: "M6",
+        majorDiameter: 6,
+        pitch: 1,
+        starts: 1,
+        hand: Right,
+        internal: true,
+        toleranceClass: "6H",
+        profile: Metric
+      },
+      tapDrill: 5,
+      threadDepth: 10,
+      clearanceDiameter: 6.6,
+      limits: withHoleLimits(baseHole.limits, "fixture-end-test", {
+        minEngagement: 7.8,
+        minTipGap: 1
+      })
+    });
+    final insert = withInsert(baseInsert, {holes: [hole]});
     TestInsertHoles.beforeCasting(insert);
     final face = materia.tooling.casting.InsertFixturePlanner.mountingFace(insert, F.identity(), d.recipe.hardware);
     final normal = F.transformVector(face, 0, 0, 1);
@@ -1182,9 +1261,10 @@ class ToolingTests {
         false;
     }, "Manufacturer timing remains an explicit unresolved source input after JSON roundtrip");
     final before = ToolingCodec.recipeFingerprint(source.recipe);
-    restored = withDoc(restored, null, null, withRecipe(restored.recipe, null, null, null, null, null, null,
-      withReleaseSystem(restored.recipe.releaseSystem,
-      withReleaseAgent(restored.recipe.releaseSystem.agent, restored.recipe.releaseSystem.agent.coats + 1))));
+    restored = withDoc(restored, null, null, withRecipe(restored.recipe, {
+      releaseSystem: withReleaseSystem(restored.recipe.releaseSystem,
+        withReleaseAgent(restored.recipe.releaseSystem.agent, restored.recipe.releaseSystem.agent.coats + 1))
+    }));
     check(ToolingCodec.recipeFingerprint(restored.recipe) != before,
       "Release process changes enter the recipe fingerprint");
     final raw = ToolingCodec.documentRecord(source);
@@ -1202,8 +1282,9 @@ class ToolingTests {
       materia.tooling.ToolingRecipe.FixtureReceiver.IndependentDatums,
       materia.tooling.ToolingRecipe.FixtureReceiver.PanelWhenCoplanar
     ]) {
-      source = withDoc(source, null, null, withRecipe(source.recipe, null, null, null, null,
-        withHardware(source.recipe.hardware, choice)));
+      source = withDoc(source, null, null, withRecipe(source.recipe, {
+        hardware: withHardware(source.recipe.hardware, choice)
+      }));
       final restored = ToolingCodec.decode(ToolingCodec.encode(source));
       check(restored.recipe.hardware.fixtureReceiver == choice, "Fixture receiver choices survive the source boundary");
     }
@@ -1225,8 +1306,9 @@ class ToolingTests {
 
   static function insertEnvelopeRecords():Void {
     final baseDoc = fixture();
-    final source = withInsert(baseDoc.input.inserts[0],
-      materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Cylinder(40, 20)));
+    final source = withInsert(baseDoc.input.inserts[0], {
+      body: materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Cylinder(40, 20))
+    });
     final document = withDoc(baseDoc, withInput(baseDoc.input, null, null, [source]));
     final before = ToolingCodec.canonical(source);
     final region = materia.tooling.casting.MoldRegions.insert(document, source.id);
@@ -1269,7 +1351,7 @@ class ToolingTests {
     fixturePanelFaces();
     if (std.process.Environment.variable("TOOLING_ONLY") == "castability") {
       final baseDoc = fixture();
-      final document = withDoc(baseDoc, null, null, withRecipe(baseDoc.recipe, null, null, null, null, null, 2)); // Same mold fixture as CastingMoldTests.run.
+      final document = withDoc(baseDoc, null, null, withRecipe(baseDoc.recipe, {minimumLigament: 2})); // Same mold fixture as CastingMoldTests.run.
       final plan = materia.tooling.casting.CastingMoldPlanner.plan(document, CastingMoldTests.options(document));
       CastabilityTests.run(plan, SpecFixtures.process());
       return;
@@ -1305,7 +1387,7 @@ class ToolingTests {
     final baseStock = fixture();
     final groundMat = materia.casting.InsertMaterial.InsertMaterials.specification(C45Ground);
     var stock = withDoc(baseStock, withInput(baseStock.input, null, null,
-      [withInsert(baseStock.input.inserts[0], null, null, null, null, groundMat)]));
+      [withInsert(baseStock.input.inserts[0], {material: groundMat})]));
     rejects(() -> ToolingCodec.copyInput(stock.input), "Insert manufacturing grade differs from source stock");
     final stockOrigin:InsertOrigin = switch stock.input.inserts[0].origin {
       case Fabricated(manufacturing):
@@ -1314,7 +1396,7 @@ class ToolingTests {
         throw "Fabricated fixture expected";
     };
     stock = withDoc(stock, withInput(stock.input, null, null,
-      [withInsert(stock.input.inserts[0], null, null, stockOrigin)]));
+      [withInsert(stock.input.inserts[0], {origin: stockOrigin})]));
     check(ToolingCodec.inputFingerprint(stock.input) != ToolingCodec.inputFingerprint(original.input),
       "insert stock condition enters the source fingerprint");
     final boreRules = decoded.input.inserts[0].holes[0].limits;
@@ -1335,8 +1417,7 @@ class ToolingTests {
     decoded = withDoc(decoded, withInput(decoded.input,
       [withPrism(decodedEnvelope0, decodedProfile)],
       null,
-      [withInsert(decoded.input.inserts[0], null, null, null, null, null,
-      withFrame(decoded.input.inserts[0].pose, -999))]));
+      [withInsert(decoded.input.inserts[0], {pose: withFrame(decoded.input.inserts[0].pose, -999)})]));
     decoded.recipe.core.evidence.push("changed");
     check(original.input.envelope[0].profile[0].x == -100
       && original.input.inserts[0].pose.x == 80 && original.recipe.core.evidence.length == 0,
@@ -1362,7 +1443,7 @@ class ToolingTests {
     check(rules[0].strategy == ReusableFormer && rules[0].withdrawal != null && rules[0].withdrawal.z == 1,
       "body opening and mold orientation derive a default former withdrawal");
     ordered = withDoc(ordered, null, null,
-      withRecipe(ordered.recipe, null, null, withStock(ordered.recipe.panel, null, 17.6)));
+      withRecipe(ordered.recipe, {panel: withStock(ordered.recipe.panel, null, 17.6)}));
     check(ToolingCodec.recipeFingerprint(ordered.recipe) != before, "measured stock changes recipe fingerprint");
     final size = materia.casting.CastingFeature.CastingGeometrySolids.box(ordered.input.features[1].geometry.solid,
       "pocket");
@@ -1472,9 +1553,10 @@ class ToolingTests {
     final restoredDirection = materia.tooling.casting.CastingStrategies
       .resolve(ToolingCodec.decode(ToolingCodec.encode(reusable)))[0].withdrawal;
     check(restoredDirection != null && restoredDirection.z == 1, "explicit reusable former direction");
-    reusable = withDoc(reusable, null, null, withRecipe(reusable.recipe, null, null, null,
-      withCore(reusable.recipe.core, 25, 100000, 0.1, 60, ["test-only supplier reference"]),
-      null, null, null, ["test-only trial reference"]));
+    reusable = withDoc(reusable, null, null, withRecipe(reusable.recipe, {
+      core: withCore(reusable.recipe.core, 25, 100000, 0.1, 60, ["test-only supplier reference"]),
+      processEvidence: ["test-only trial reference"]
+    }));
     check(ToolingReview.inspect(reusable).count(d -> d.ruleId == "tooling.process" && d.status == "pending")
       == 1,
       "evidence references alone never qualify process");

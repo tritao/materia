@@ -222,19 +222,47 @@ class GantryNutMount extends MachineComponent {
   }
 }
 
+/** Envelope dimensions (mm) of a machined gantry bracket or tab. */
+typedef GantryBracketSize = {
+  width:Float,
+  depth:Float,
+  height:Float
+}
+
+/** Mounting bore frame and clearance diameter (mm) for a bored bracket. */
+typedef GantryBoreSpec = {
+  face:AssemblyFrame,
+  clearanceDiameter:Float
+}
+
+/** Optional multi-section geometry and shaft clearance override for a motor support bracket. */
+typedef GantryMotorSupportOptions = {
+  ?sections:Array<Array<Float>>,
+  ?clearanceDiameter:Float
+}
+
+/** Bridge dimensions and offset (mm) for a stepped Z switch trigger. */
+typedef GantrySwitchBridge = {
+  width:Float,
+  depth:Float,
+  x:Float,
+  y:Float
+}
+
 /** Connected bracket sections with a bored mounting interface. */
 class GantryBoredBracket extends MachinedPlate {
+  public final boreFace:AssemblyFrame;
+  public final clearanceDiameter:Float;
   public final sections:Array<Array<Float>>;
   public function new(drawing:Null<String>,
       name:String,
-      width:Float,
-      depth:Float,
-      height:Float,
-      public final boreFace:AssemblyFrame,
-      public final clearanceDiameter:Float,
+      size:GantryBracketSize,
+      bore:GantryBoreSpec,
       ?sections:Array<Array<Float>>) {
+    boreFace = bore.face;
+    clearanceDiameter = bore.clearanceDiameter;
     if (!Math.isFinite(clearanceDiameter) || clearanceDiameter <= 0) throw "Bracket needs a positive bore diameter";
-    super(drawing, name + "-BORE" + Dimension.format(clearanceDiameter), width, depth, height);
+    super(drawing, name + "-BORE" + Dimension.format(clearanceDiameter), size.width, size.depth, size.height);
     this.sections = sections == null ? [[-width / 2,
       -depth / 2, 0.0, width / 2, depth / 2, height]] : [for (section in sections) section.copy()];
     if (isExactly(GantryBoredBracket)) {
@@ -282,19 +310,16 @@ class GantryMotorSupport extends GantryBoredBracket {
   public final mountedMotor:MachineComponent;
   public function new(drawing:Null<String>,
       name:String,
-      width:Float,
-      depth:Float,
-      height:Float,
+      size:GantryBracketSize,
       motor:MachineComponent,
       public final shaftFace:AssemblyFrame,
-      ?sections:Array<Array<Float>>,
-      ?clearanceDiameter:Float) {
-    final bore = clearanceDiameter ?? machinekit.motion.AxisMotor.of(motor).shaftDiameter + 0.5;
+      ?options:GantryMotorSupportOptions) {
+    final bore = options?.clearanceDiameter ?? machinekit.motion.AxisMotor.of(motor).shaftDiameter + 0.5;
     if (!Math.isFinite(bore) || bore
       < machinekit.motion.AxisMotor.of(motor).shaftDiameter + 0.5) {
       throw "Motor support clearance must cover its shaft";
     }
-    super(drawing, name, width, depth, height, shaftFace, bore, sections);
+    super(drawing, name, size, {face: shaftFace, clearanceDiameter: bore}, options?.sections);
     mountedMotor = motor;
     addFacet(machinekit.component.ProcurementIntent(Make("CNC machining")));
     addFacet(machinekit.component.EngineeringMetadata(machinekit.component.ComponentValues()
@@ -304,14 +329,21 @@ class GantryMotorSupport extends GantryBoredBracket {
 
 /** Side tab and front bridge around a column wider than its Z carriage. */
 class GantrySwitchTrigger extends MachineComponent {
-  public function new(drawing:String,
-      final width:Float,
-      final depth:Float,
-      final height:Float,
-      final bridgeWidth:Float,
-      final bridgeDepth:Float,
-      final bridgeX:Float,
-      final bridgeY:Float) {
+  final width:Float;
+  final depth:Float;
+  final height:Float;
+  final bridgeWidth:Float;
+  final bridgeDepth:Float;
+  final bridgeX:Float;
+  final bridgeY:Float;
+  public function new(drawing:String, tab:GantryBracketSize, bridge:GantrySwitchBridge) {
+    width = tab.width;
+    depth = tab.depth;
+    height = tab.height;
+    bridgeWidth = bridge.width;
+    bridgeDepth = bridge.depth;
+    bridgeX = bridge.x;
+    bridgeY = bridge.y;
     super(drawing,
       "Gantry stepped Z switch trigger",
       "steel",

@@ -239,8 +239,28 @@ class PressBrakeInterfaceTests {
     image.holding = false;
     image.clear = true;
     fault(tick(fsm, image), RobotHoldLost, "clearance during decompression cannot excuse lost ownership");
-    final unknown = PressBrakeInput(false, false, false, 0, false, true, false, true, true, true, 0, true, true,
-      false, true, false, false, true, 0, true);
+    final unknown = PressBrakeInput({
+      requestStroke: false,
+      requestClampOnly: false,
+      requestOpen: false,
+      programStep: 0,
+      clear: false,
+      holding: true,
+      faultReset: false,
+      safetyReady: true,
+      fingerLeft: true,
+      fingerRight: true,
+      configuredStep: 0,
+      axesInPosition: true,
+      depthStopInPosition: true,
+      backgaugeWithdrawn: false,
+      atTop: true,
+      atClamp: false,
+      atBottom: false,
+      decompressed: true,
+      ramPositionMm: 0,
+      holdAfterDecompression: true
+    });
     check(!unknown.ramStationary, "an omitted standstill measurement remains unacknowledged");
     for (code in 0...23) {
       final alarm = PressBrakeChannels.alarmFromCode(code);
@@ -615,8 +635,27 @@ private class PressImage {
 
   public function new() {}
 
-  public function sample():PressBrakeInput return PressBrakeInput(requestStroke, requestClampOnly, requestOpen,
-    programStep, clear, holding, faultReset, safetyReady, fingerLeft, fingerRight, configuredStep, axesInPosition,
-    depthStopInPosition, backgaugeWithdrawn, atTop, atClamp, atBottom, decompressed, ramPositionMm,
-    holdAfterDecompression, ramStationary);
+  public function sample():PressBrakeInput return PressBrakeInput({
+    requestStroke: requestStroke,
+    requestClampOnly: requestClampOnly,
+    requestOpen: requestOpen,
+    programStep: programStep,
+    clear: clear,
+    holding: holding,
+    faultReset: faultReset,
+    safetyReady: safetyReady,
+    fingerLeft: fingerLeft,
+    fingerRight: fingerRight,
+    configuredStep: configuredStep,
+    axesInPosition: axesInPosition,
+    depthStopInPosition: depthStopInPosition,
+    backgaugeWithdrawn: backgaugeWithdrawn,
+    atTop: atTop,
+    atClamp: atClamp,
+    atBottom: atBottom,
+    decompressed: decompressed,
+    ramPositionMm: ramPositionMm,
+    holdAfterDecompression: holdAfterDecompression,
+    ramStationary: ramStationary
+  });
 }

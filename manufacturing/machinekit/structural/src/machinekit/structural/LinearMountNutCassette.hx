@@ -46,14 +46,14 @@ class LinearMountNutCassette extends MachineComponent {
     return recipe.get(() -> ComponentType("machinekit.structural.linear-mount-nut-cassette",
       inputs(),
       v -> LinearMountNutCassette(v),
-      false,
-      false,
-      null,
-      false,
-      ComponentValues().setToken("sourceFingerprint",
-      std.crypto.Sha256.digest(std.bytes.Bytes.ofString("metadata-only; derive production source from MountedElement"))
-      .toHex()).setToken("stations",
-      '[{"connector":"metadata-example","x":0,"y":0}]'))
+      false, {
+        materialEditable: false,
+        metadataInputs: ComponentValues().setToken("sourceFingerprint",
+          std.crypto.Sha256
+          .digest(std.bytes.Bytes.ofString("metadata-only; derive production source from MountedElement"))
+          .toHex()).setToken("stations",
+          '[{"connector":"metadata-example","x":0,"y":0}]')
+      })
       .numbered(v -> 'NUT-CASSETTE-${v.token("size")}-${v.token("layout").toUpperCase()}').purchaseKeyed(v -> {
         final rows = JsonText.parse(v.token("stations"), "nut cassette stations").asList();
         if (rows == null) throw "Nut cassette needs actual element connectors";

@@ -74,26 +74,61 @@ struct MissionJobStep {
   public final toolActive:Bool;
 }
 
+/** Construction payload for `MissionJobAttachment`. */
+typedef MissionJobAttachmentSpec = {
+  path:Null<String>,
+  label:String,
+  units:String,
+  assemblyName:Null<String>,
+  machine:Null<MissionJobMachineBindings>,
+  joints:Array<MissionJobJointBinding>,
+  workspace:MissionJobWorkspace,
+  tool:MissionJobTool,
+  cycle:MissionJobCycle,
+  steps:Array<MissionJobStep>,
+  envelopeX:Float,
+  envelopeY:Float,
+  envelopeZ:Float,
+  maxRadiusMm:Float
+}
+
 /**
  * Pure-data runtime attachment capability produced when a `robotMission` `.job.hxon` / `.mission.hxon`
  * document is attached to a project session, ready for Play Mode and MuJoCo execution without UI
  * or physics coupling.
  */
 class MissionJobAttachment implements ExtensionCapability {
-  public function new(public final path:Null<String>,
-      public final label:String,
-      public final units:String,
-      public final assemblyName:Null<String>,
-      public final machine:Null<MissionJobMachineBindings>,
-      public final joints:Array<MissionJobJointBinding>,
-      public final workspace:MissionJobWorkspace,
-      public final tool:MissionJobTool,
-      public final cycle:MissionJobCycle,
-      public final steps:Array<MissionJobStep>,
-      public final envelopeX:Float,
-      public final envelopeY:Float,
-      public final envelopeZ:Float,
-      public final maxRadiusMm:Float) {}
+  public final path:Null<String>;
+  public final label:String;
+  public final units:String;
+  public final assemblyName:Null<String>;
+  public final machine:Null<MissionJobMachineBindings>;
+  public final joints:Array<MissionJobJointBinding>;
+  public final workspace:MissionJobWorkspace;
+  public final tool:MissionJobTool;
+  public final cycle:MissionJobCycle;
+  public final steps:Array<MissionJobStep>;
+  public final envelopeX:Float;
+  public final envelopeY:Float;
+  public final envelopeZ:Float;
+  public final maxRadiusMm:Float;
+
+  public function new(spec:MissionJobAttachmentSpec) {
+    path = spec.path;
+    label = spec.label;
+    units = spec.units;
+    assemblyName = spec.assemblyName;
+    machine = spec.machine;
+    joints = spec.joints;
+    workspace = spec.workspace;
+    tool = spec.tool;
+    cycle = spec.cycle;
+    steps = spec.steps;
+    envelopeX = spec.envelopeX;
+    envelopeY = spec.envelopeY;
+    envelopeZ = spec.envelopeZ;
+    maxRadiusMm = spec.maxRadiusMm;
+  }
 
   /** Look up a declared joint binding by logical axis/joint name. */
   public function joint(name:String):Null<MissionJobJointBinding> {
@@ -210,9 +245,22 @@ class MissionJobDocumentKind implements DocumentKindContribution {
       ? validateAgainstAssembly(parsed, assembly).errors
       : validateStandalone(parsed);
     if (errors.length > 0) return Err(errors.join("; "));
-    final attachment:ExtensionCapability = MissionJobAttachment(path, parsed.label, parsed.units,
-      assembly?.name, parsed.machine, parsed.joints.copy(), parsed.workspace, parsed.tool, parsed.cycle,
-      parsed.steps.copy(), parsed.envelopeX, parsed.envelopeY, parsed.envelopeZ, parsed.maxRadiusMm);
+    final attachment:ExtensionCapability = MissionJobAttachment({
+      path: path,
+      label: parsed.label,
+      units: parsed.units,
+      assemblyName: assembly?.name,
+      machine: parsed.machine,
+      joints: parsed.joints.copy(),
+      workspace: parsed.workspace,
+      tool: parsed.tool,
+      cycle: parsed.cycle,
+      steps: parsed.steps.copy(),
+      envelopeX: parsed.envelopeX,
+      envelopeY: parsed.envelopeY,
+      envelopeZ: parsed.envelopeZ,
+      maxRadiusMm: parsed.maxRadiusMm
+    });
     return Ok(attachment);
   }
 
@@ -480,7 +528,7 @@ class MissionJobDocumentKind implements DocumentKindContribution {
             ?? 0.25;
           cycle = MissionJobCycle(repeat, clearance, dwellDefault);
         case "step":
-          final sid = child.id ?? (if (child.labels.length > 0) child.labels[0].trim() else "");
+          final sid = if (child.id != null) child.id else if (child.labels.length > 0) child.labels[0].trim() else "";
           if (sid == "") return Err("step block requires a label or #id");
           if (seenSteps.exists(sid)) return Err('Duplicate step "$sid"');
           seenSteps.set(sid, true);

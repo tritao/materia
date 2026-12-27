@@ -11,6 +11,19 @@ import robotkit.manipulation.ClearanceViolation;
 import robotkit.manipulation.ClearanceWorld;
 import robotkit.manipulation.KinematicGroup;
 
+/** Optional collision, cost, retreat and contact policies for `StructuredJointPathPlanner`. */
+typedef StructuredPlannerOptions = {
+  ?collisionRounds:Int,
+  ?contact:Bool,
+  ?stateCost:(Int, motionkit.robot.CartesianCandidateSampler.LatticeCandidate) -> Float,
+  ?retreat:Array<Float>,
+  ?weights:Array<Float>,
+  ?rollWeight:Float,
+  ?preferenceSource:ManipulatorKinematics,
+  ?contactPose:(spatialkit.Transform3) -> Bool,
+  ?contactGuard:(spatialkit.Transform3, Float) -> Bool
+}
+
 /** Native ladder selection followed by analytic geometric refinement.
  * Unsupported families use explicitly diagnosed numeric continuation.
  * contactPose is a pure worker-safe policy over TCP poses in the task frame;
@@ -37,15 +50,16 @@ class StructuredJointPathPlanner implements JointPathPlanner {
       ?sampling:CandidateSamplingOptions,
       ?coarse:CoarseSearchOptions,
       ?clearance:ClearanceWorld,
-      collisionRounds:Int = 8,
-      contact:Bool = false,
-      ?stateCost:(Int, motionkit.robot.CartesianCandidateSampler.LatticeCandidate) -> Float,
-      ?retreat:Array<Float>,
-      ?weights:Array<Float>,
-      rollWeight:Float = 0,
-      ?preferenceSource:ManipulatorKinematics,
-      ?contactPose:(spatialkit.Transform3) -> Bool,
-      ?contactGuard:(spatialkit.Transform3, Float) -> Bool) {
+      ?options:StructuredPlannerOptions) {
+    final collisionRounds = options?.collisionRounds ?? 8;
+    final contact = options?.contact ?? false;
+    final stateCost = options?.stateCost;
+    final retreat = options?.retreat;
+    final weights = options?.weights;
+    final rollWeight = options?.rollWeight ?? 0;
+    final preferenceSource = options?.preferenceSource;
+    final contactPose = options?.contactPose;
+    final contactGuard = options?.contactGuard;
     if (group == null
       || collisionRounds < 1) {
       throw "Joint path planner requires a compiled group and positive collision round budget";
@@ -98,11 +112,11 @@ class StructuredJointPathPlanner implements JointPathPlanner {
    * positioner turns. `preferences` supplies posture and orientation costs.
    */
   public static function forGroup(group:KinematicGroup, ?preferences:ManipulatorKinematics):StructuredJointPathPlanner {
-    final sampling = CandidateSamplingOptions(12, 3, 8, true, null, null, null, true);
+    final sampling = CandidateSamplingOptions(12, 3, 8, true, {searchExternals: true});
     final weights = !group.external.contains(true) ? null : [
       for (external in group.external) external ? EXTERNAL_MOTION_COST : 1.0
     ];
-    return StructuredJointPathPlanner(group, sampling, null, null, 8, false, null, null, weights, 0, preferences);
+    return StructuredJointPathPlanner(group, sampling, null, null, {weights: weights, preferenceSource: preferences});
   }
   public function withConfiguration(configuration:motionkit.kinematics.SixAxisConfiguration):JointPathPlanner {
     if (configuration == null) throw "Configuration pin is required";
@@ -123,15 +137,17 @@ class StructuredJointPathPlanner implements JointPathPlanner {
       settings,
       coarse,
       clearance,
-      collisionRounds,
-      contact,
-      stateCost,
-      retreat,
-      weights,
-      rollWeight,
-      preferenceSource,
-      contactPose,
-      contactGuard);
+      {
+        collisionRounds: collisionRounds,
+        contact: contact,
+        stateCost: stateCost,
+        retreat: retreat,
+        weights: weights,
+        rollWeight: rollWeight,
+        preferenceSource: preferenceSource,
+        contactPose: contactPose,
+        contactGuard: contactGuard
+      });
   }
   public function withSolver(solver:motionkit.kinematics.KinematicsSolver):JointPathPlanner {
     var workerGroup:KinematicGroup;
@@ -147,16 +163,18 @@ class StructuredJointPathPlanner implements JointPathPlanner {
       sampling,
       coarse,
       clearance?.withGroup(workerGroup),
-      collisionRounds,
-      contact,
-      stateCost,
-      retreat,
-      weights,
-      rollWeight,
-      if (preferenceSource == null) null else if (solver is ManipulatorKinematics) solver
-      else throw "Planner preference worker requires manipulator kinematics",
-      contactPose,
-      contactGuard);
+      {
+        collisionRounds: collisionRounds,
+        contact: contact,
+        stateCost: stateCost,
+        retreat: retreat,
+        weights: weights,
+        rollWeight: rollWeight,
+        preferenceSource: if (preferenceSource == null) null else if (solver is ManipulatorKinematics) solver
+          else throw "Planner preference worker requires manipulator kinematics",
+        contactPose: contactPose,
+        contactGuard: contactGuard
+      });
   }
   public static function sameFreedom(a:motionkit.path.OrientationPolicy, b:motionkit.path.OrientationPolicy):Bool {
     return switch a {
@@ -250,10 +268,12 @@ class StructuredJointPathPlanner implements JointPathPlanner {
       trajectory,
       velocity,
       contact,
-      contactPose == null ? null : contactAt,
-      neighbourhood,
-      events,
-      depthLimit);
+      {
+        contactAt: contactPose == null ? null : contactAt,
+        neighbourhood: neighbourhood,
+        events: events,
+        depthLimit: depthLimit
+      });
   }
   public function clearanceWorld():Null<ClearanceWorld> return clearance;
   public function checkMotion(trajectory:motionkit.trajectory.Trajectory):Null<ClearanceViolation> return clearance
@@ -485,8 +505,12 @@ class StructuredJointPathPlanner implements JointPathPlanner {
         ? null : (from, to) -> activeWorld.sweep(from, to, contact, 0.02, null, contactAt, true);
       final activeEntry = entry;
       final activeExitCheck = exitCheck;
-      selected = LazyCollisionLadder.selectWithChecks(problem, candidateCheck, collisionRounds, candidateSweep, coarse,
-        route -> {
+      selected = LazyCollisionLadder.selectWithChecks(problem,
+        candidateCheck,
+        collisionRounds,
+        {sweep: candidateSweep,
+        coarse: coarse,
+        refinedCheck: route -> {
           final refinementStarted = profile ? std.time.Clock.unixTime() : 0.0;
           final curves = refine(route);
           if (profile) {
@@ -560,7 +584,12 @@ class StructuredJointPathPlanner implements JointPathPlanner {
           }
           refined = curves;
           return null;
-        }, cost, entry, exitCheck, weights, rollWeight);
+        },
+          stateCost: cost,
+          entrySweep: entry,
+          exitCheck: exitCheck,
+          weights: weights,
+          rollWeight: rollWeight});
     }
     if (selected.diagnostic != null)
       throw 'Joint path selection failed at sample ${selected.failedSample}, distance ${selected.failedDistance}: ${selected.diagnostic}';

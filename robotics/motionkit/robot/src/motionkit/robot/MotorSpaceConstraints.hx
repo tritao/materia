@@ -326,7 +326,9 @@ class MotorSpaceConstraints {
     final speed = bounds.velocity * sourceScale;
     final accel = (bounds.acceleration * sourceScale) * sourceScale;
     final jolt = ((bounds.jerk * sourceScale) * sourceScale) * sourceScale;
-    final progress = Trajectory.generateStateToState([0.0], [0.0], [0.0], [1.0], [speed], [accel], [jolt]);
+    final progress = Trajectory.generateStateToState({position: [0.0], velocity: [0.0], acceleration: [0.0]},
+      [1.0],
+      {velocity: [speed], acceleration: [accel], jerk: [jolt]});
     defer progress.dispose();
     final segments = [for (segment in progress.segments()) {
       timeFromStartNs: segment.timeFromStartNs, durationNs: segment.durationNs,
@@ -390,12 +392,18 @@ class MotorSpaceConstraints {
         augment(path.qDoublePrimeBefore),
         path.pieces),
       limits: PathTimingLimits(limits.maxVelocity.concat(rates),
-        limits.maxAcceleration.concat(rowAccelerations), limits.speedCaps, limits.startPathSpeed, limits.endPathSpeed,
-        limits.requireFeasiblePath, limits.maxJerk.length == 0 ? null : limits.maxJerk.concat(rowJerks),
-        limits.maxJerk.length == 0 ? null : limits.jerkProvenance.concat(jerkProvenance),
-        limits.positionBounds.concat([for (_ in rows) {
-          lower: Math.NEGATIVE_INFINITY, upper: Math.POSITIVE_INFINITY
-        }]))
+        limits.maxAcceleration.concat(rowAccelerations),
+        limits.speedCaps,
+        {
+          startPathSpeed: limits.startPathSpeed,
+          endPathSpeed: limits.endPathSpeed,
+          requireFeasiblePath: limits.requireFeasiblePath,
+          maxJerk: limits.maxJerk.length == 0 ? null : limits.maxJerk.concat(rowJerks),
+          jerkProvenance: limits.maxJerk.length == 0 ? null : limits.jerkProvenance.concat(jerkProvenance),
+          positionBounds: limits.positionBounds.concat([for (_ in rows) {
+            lower: Math.NEGATIVE_INFINITY, upper: Math.POSITIVE_INFINITY
+          }])
+        })
     };
   }
 

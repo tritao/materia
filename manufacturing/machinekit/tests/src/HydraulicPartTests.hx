@@ -154,9 +154,11 @@ class HydraulicPartTests {
       "guide",
       "carriage",
       "guide",
-      AssemblyVector(0, 0, 1),
-      0,
-      {lower: 0, upper: 100, velocity: null, effort: null, overtravel: 0});
+      {
+        axis: AssemblyVector(0, 0, 1),
+        value: 0,
+        limits: {lower: 0, upper: 100, velocity: null, effort: null, overtravel: 0}
+      });
     final cylinder = HydraulicCylinder(160, 100, 100);
     result.addComponent("cylinder",
       cylinder,

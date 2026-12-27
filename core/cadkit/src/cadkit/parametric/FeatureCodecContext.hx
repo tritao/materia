@@ -216,10 +216,12 @@ class FeatureCodecContext {
     return SelectionRecipe(string(record, "kind"), string(record, "geometry"),
       parallel == null ? null : decodeVector(parallel),
       string(record, "position"), decodeVector(field(record, "axis")), integer(record, "expectedCount"),
-      number(record, "tolerance"), optionalString(record, "elementName"),
-      picks == null ? null : SelectionSet([for (item in picks) {
+      {tolerance: number(record, "tolerance"),
+      elementName: optionalString(record, "elementName"),
+      selectionSet: picks == null ? null : SelectionSet([for (item in picks) {
         final pick = item.asObject() ?? throw ParametricError("Missing edge pick");
-        SelectionRecipe("edge", string(pick, "geometry"), elementName: string(pick, "name"));
-      }]));
+        SelectionRecipe("edge", string(pick, "geometry"), null, "all", null, 1,
+          {elementName: string(pick, "name")});
+      }])});
   }
 }

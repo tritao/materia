@@ -7,6 +7,18 @@ import processkit.screwdriving.TighteningModel.TighteningJoint;
 import robotkit.tool.ScrewdriverContract;
 import machinekit.standard.SocketHeadCapScrew;
 
+private typedef TighteningInputPatch = {
+  ?screwPresent:Bool,
+  ?vacuum:Bool,
+  ?start:Bool,
+  ?angle:Float,
+  ?strokeMm:Float,
+  ?radialErrorMm:Float,
+  ?axialErrorMm:Float,
+  ?axisAngle:Float,
+  ?damagedLeadIn:Bool
+}
+
 /** Explicit test qualification, never a production program inferred from the torque catalog. */
 class ScrewdriverProcessTests {
   static var count = 0;
@@ -50,17 +62,17 @@ class ScrewdriverProcessTests {
     axialErrorMm: 0,
     axisAngle: 0,
     damagedLeadIn: false);
-  static function withInput(s:TighteningInput, ?screwPresent:Bool, ?vacuum:Bool, ?start:Bool, ?angle:Float,
-      ?strokeMm:Float, ?radialErrorMm:Float, ?axialErrorMm:Float, ?axisAngle:Float,
-      ?damagedLeadIn:Bool):TighteningInput return TighteningInput(screwPresent: screwPresent ?? s.screwPresent,
-    vacuum: vacuum ?? s.vacuum,
-    start: start ?? s.start,
-    angle: angle ?? s.angle,
-    strokeMm: strokeMm ?? s.strokeMm,
-    radialErrorMm: radialErrorMm ?? s.radialErrorMm,
-    axialErrorMm: axialErrorMm ?? s.axialErrorMm,
-    axisAngle: axisAngle ?? s.axisAngle,
-    damagedLeadIn: damagedLeadIn ?? s.damagedLeadIn);
+  static function withInput(s:TighteningInput,
+      patch:TighteningInputPatch):TighteningInput return TighteningInput(screwPresent: patch.screwPresent
+    ?? s.screwPresent,
+    vacuum: patch.vacuum ?? s.vacuum,
+    start: patch.start ?? s.start,
+    angle: patch.angle ?? s.angle,
+    strokeMm: patch.strokeMm ?? s.strokeMm,
+    radialErrorMm: patch.radialErrorMm ?? s.radialErrorMm,
+    axialErrorMm: patch.axialErrorMm ?? s.axialErrorMm,
+    axisAngle: patch.axisAngle ?? s.axisAngle,
+    damagedLeadIn: patch.damagedLeadIn ?? s.damagedLeadIn);
   static function withJoint(j:TighteningJoint, ?prevailingTorque:Float, ?stiffnessNmPerRad:Float,
       ?stripTorque:Float, ?runDownMm:Float):TighteningJoint return {
         leadMm: j.leadMm,
@@ -76,7 +88,7 @@ class ScrewdriverProcessTests {
     var result = ScrewdriverSensor.idle();
     for (i in 0...4000) {
       if (result.result == 0) {
-        sample = withInput(sample, null, null, null, i * 0.01);
+        sample = withInput(sample, {angle: i * 0.01});
         result = model.step(sample);
       }
     }
@@ -93,25 +105,25 @@ class ScrewdriverProcessTests {
       "M6 steel reaches its published torque in the explicitly qualified half-radian window");
     check(Math.abs(ok.angle - 4 * Math.PI - 0.5) < 1e-9 && ok.speed == 0,
       "Final angle is measured from snug and the spindle stops at target");
-    var sample = withInput(input(0), false);
+    var sample = withInput(input(0), {screwPresent: false});
     check(TighteningModel(program(), joint()).step(sample).result == ScrewdriverContract.NO_SCREW, "No screw");
-    sample = withInput(input(0), null, null, null, null, null, 1);
+    sample = withInput(input(0), {radialErrorMm: 1});
     final misaligned = TighteningModel(program(), joint());
     check(runToEnd(misaligned, sample).result == ScrewdriverContract.NO_START && misaligned.advanceMm == 0,
       "Misaligned screw slips without advance");
-    sample = withInput(input(0), null, null, null, null, null, null, 10);
+    sample = withInput(input(0), {axialErrorMm: 10});
     check(runToEnd(TighteningModel(program(), joint()), sample).result == ScrewdriverContract.NO_START,
       "A tip outside the thread's axial lead-in cannot start");
-    sample = withInput(input(0), null, null, null, null, null, null, null, 0.2);
+    sample = withInput(input(0), {axisAngle: 0.2});
     check(runToEnd(TighteningModel(program(), joint()), sample).result == ScrewdriverContract.NO_START,
       "Tilted start");
-    sample = withInput(input(0), null, null, null, null, 0.5);
+    sample = withInput(input(0), {strokeMm: 0.5});
     check(runToEnd(TighteningModel(program(), joint()), sample).result == ScrewdriverContract.NO_START,
       "Insufficient spring force");
-    sample = withInput(input(0), null, null, null, null, 16);
+    sample = withInput(input(0), {strokeMm: 16});
     check(runToEnd(TighteningModel(program(), joint()), sample).result == ScrewdriverContract.NO_START,
       "Excess spring force");
-    sample = withInput(input(0), null, null, null, null, null, null, null, null, true);
+    sample = withInput(input(0), {damagedLeadIn: true});
     final crossed = TighteningModel(program(), joint());
     check(runToEnd(crossed, sample).result == ScrewdriverContract.CROSS_THREAD && crossed.advanceMm == 0,
       "Damaged lead-in raises torque before run-down");
@@ -133,13 +145,13 @@ class ScrewdriverProcessTests {
       "Run-down watchdog");
     final lost = TighteningModel(program(), joint());
     lost.step(input(0));
-    sample = withInput(input(1), null, false);
+    sample = withInput(input(1), {vacuum: false});
     final lostReading = lost.step(sample);
     check(lostReading.result == ScrewdriverContract.SCREW_LOST && lostReading.angle == 1 && lostReading.speed == 0,
       "Lost vacuum stops at the current measured spindle angle");
     for (offset in [-0.2, 0.2]) {
       final actualStart = TighteningModel(program(), joint());
-      final measured = withInput(input(0), null, null, null, null, null, null, offset);
+      final measured = withInput(input(0), {axialErrorMm: offset});
       final seated = runToEnd(actualStart, measured);
       check(seated.result == ScrewdriverContract.OK && Math.abs(actualStart.advanceMm + offset - 2) < 1e-9,
         "Measured lead-in contact offset changes travel while retaining the CAD seat");
@@ -193,10 +205,10 @@ class ScrewdriverProcessTests {
     check(longResult.result == ScrewdriverContract.RUN_DOWN_TOO_LONG && longResult.angle == 30
       && coarseLong.advanceMm < 10,
       "A coarse sample cannot seat the screw beyond the run-down watchdog");
-    final slipping = withInput(input(100), null, null, null, null, null, 1);
+    final slipping = withInput(input(100), {radialErrorMm: 1});
     check(TighteningModel(program(), joint()).step(slipping).angle == 30,
       "Slipping stops at the programmed angle watchdog");
-    final damaged = withInput(input(100), null, null, null, null, null, null, null, null, true);
+    final damaged = withInput(input(100), {damagedLeadIn: true});
     final crossResult = TighteningModel(program(), joint()).step(damaged);
     check(crossResult.result == ScrewdriverContract.CROSS_THREAD && crossResult.torqueNm == 1 && crossResult.angle < 30,
       "A coarse damaged-lead sample stops at its first phase torque limit");
@@ -240,28 +252,27 @@ class ScrewdriverProcessTests {
         });
     });
     final fastening = cell.work.fastenings().require()[0];
-    final qualified = machinekit.screwdriving.Fastening(fastening.screw,
-      fastening.clamped,
-      fastening.threaded,
-      fastening.frame,
-      fastening.tip,
-      fastening.engagementLength,
-      fastening.minimumEngagement,
-      fastening.thread,
-      fastening.tightening,
-      {minimum: 0.4, maximum: 0.6},
-      {torqueNm: 2.5, source: "test:joint-target"});
-    final noAngle = machinekit.screwdriving.Fastening(fastening.screw,
-      fastening.clamped,
-      fastening.threaded,
-      fastening.frame,
-      fastening.tip,
-      fastening.engagementLength,
-      fastening.minimumEngagement,
-      fastening.thread,
-      fastening.tightening,
-      null,
-      {torqueNm: 2.5, source: "test:joint-target"});
+    final faces = {screw: fastening.screw, clamped: fastening.clamped, threaded: fastening.threaded};
+    final engagement = {
+      frame: fastening.frame,
+      tip: fastening.tip,
+      length: fastening.engagementLength,
+      minimumLength: fastening.minimumEngagement,
+      thread: fastening.thread
+    };
+    final qualified = machinekit.screwdriving.Fastening(faces,
+      engagement,
+      {
+        tightening: fastening.tightening,
+        angleWindow: {minimum: 0.4, maximum: 0.6},
+        torqueTarget: {torqueNm: 2.5, source: "test:joint-target"}
+      });
+    final noAngle = machinekit.screwdriving.Fastening(faces,
+      engagement,
+      {
+        tightening: fastening.tightening,
+        torqueTarget: {torqueNm: 2.5, source: "test:joint-target"}
+      });
     rejects(() -> {
       machinekit.process.screwdriving.TighteningPrograms.fromFastening(noAngle,
         {
@@ -274,16 +285,12 @@ class ScrewdriverProcessTests {
           maximumStroke: 15
         });
     });
-    final noTarget = machinekit.screwdriving.Fastening(fastening.screw,
-      fastening.clamped,
-      fastening.threaded,
-      fastening.frame,
-      fastening.tip,
-      fastening.engagementLength,
-      fastening.minimumEngagement,
-      fastening.thread,
-      fastening.tightening,
-      {minimum: 0.4, maximum: 0.6});
+    final noTarget = machinekit.screwdriving.Fastening(faces,
+      engagement,
+      {
+        tightening: fastening.tightening,
+        angleWindow: {minimum: 0.4, maximum: 0.6}
+      });
     rejects(() -> {
       machinekit.process.screwdriving.TighteningPrograms.fromFastening(noTarget,
         {

@@ -14,6 +14,13 @@ import robotkit.execution.ExecutionPlanPurpose;
 import robotkit.runtime.RobotRuntime;
 import std.Int64;
 
+/** Optional stop hook, coupling projection and trajectory check for `RuntimeHomingDriver`. */
+typedef RuntimeHomingOptions = {
+  ?deviceStop:() -> Bool,
+  ?derived:CouplingProjection,
+  ?trajectoryCheck:(Trajectory) -> Void
+}
+
 /** Execute seek/backoff/approach as bounded homing plans and native controlled stops. */
 class RuntimeHomingDriver implements HomingGroupDriver {
   static final tags = PlanTagCounter(Int64.ofInt(200000000));
@@ -30,15 +37,14 @@ class RuntimeHomingDriver implements HomingGroupDriver {
       homes:Array<HomingAxis>,
       motionAxes:Array<MotionAxis>,
       final afterLatch:() -> Void,
-      ?deviceStop:() -> Bool,
-      ?derived:CouplingProjection,
-      ?trajectoryCheck:(Trajectory) -> Void) {
+      ?options:RuntimeHomingOptions) {
     if (robot == null || runtime == null || homes == null || homes.length == 0
       || motionAxes == null || afterLatch == null) {
       throw "Homing driver requires runtime, axes and latch monitor reset";
     }
-    this.deviceStop = deviceStop;
-    this.trajectoryCheck = trajectoryCheck;
+    this.deviceStop = options?.deviceStop;
+    this.trajectoryCheck = options?.trajectoryCheck;
+    final derived = options?.derived;
     final expanded:Array<MotionAxis> = [];
     final names = robot.description().joints;
     if (homes[0] == null) throw "Homing driver has a null home axis";
@@ -64,9 +70,11 @@ class RuntimeHomingDriver implements HomingGroupDriver {
         home == null ? axis.upperLimit : home.upperTravel - axis.jointOffset(0),
         axis.maxVelocity,
         axis.maxAcceleration,
-        axis.homePosition,
-        [for (i in 0...axis.jointIndices.length) axis.jointScale(i)],
-        [for (i in 0...axis.jointIndices.length) axis.jointOffset(i)]),
+        {
+          homePosition: axis.homePosition,
+          jointScales: [for (i in 0...axis.jointIndices.length) axis.jointScale(i)],
+          jointOffsets: [for (i in 0...axis.jointIndices.length) axis.jointOffset(i)]
+        }),
         names));
     }
     for (home in homes) {
@@ -172,15 +180,14 @@ class RuntimeHomingDriver implements HomingGroupDriver {
       final tag = tags.take();
       final tolerances = [for (_ in snapshot.positions.toArray()) 1e-6];
       final plan = stream.motionSubmission(trajectory,
-        0,
-        segments.length,
-        tag,
-        Int64.ofInt(0),
-        native.modelRevision,
-        native.calibrationRevision,
-        false,
-        tolerances,
-        ExecutionPlanPurpose.Homing);
+        {first: 0, last: segments.length, tag: tag, startNs: Int64.ofInt(0)},
+        {
+          modelRevision: native.modelRevision,
+          calibrationRevision: native.calibrationRevision,
+          jerkUnchecked: false,
+          jointTolerances: tolerances,
+          purpose: ExecutionPlanPurpose.Homing
+        });
       robot.submit(RobotCommand.ExecutionPlan(plan));
     } catch (error:Exception) {
       trajectory.dispose();

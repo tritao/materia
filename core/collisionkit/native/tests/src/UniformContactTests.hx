@@ -20,23 +20,27 @@ class UniformContactTests {
     final supports = [];
     for (i in 0...60) {
       panels.push(source.addObject('panel$i', panel, Transform3.fromTranslation(i * 0.02, 0, 0),
-        Box(0.004, 0.004, 0.004), 0, "fixture", "panel"));
+        Box(0.004, 0.004, 0.004), {inflation: 0, source: "fixture", member: "panel"}));
     }
     for (i in 0...32) {
       supports.push(source.addObject('support$i', support, Transform3.fromTranslation(i * 0.02, 0.008,
-        0), Box(0.004, 0.004, 0.004), 0, "fixture", "support"));
+        0), Box(0.004, 0.004, 0.004), {
+          inflation: 0,
+          source: "fixture",
+          member: "support"
+        }));
     }
-    final cup = source.addObject("cup", tool, Transform3.fromTranslation(0, 0, 0.008), Box(0.004, 0.004, 0.004), 0,
-      "fixture", "cup");
-    source.addObject("frame", tool, Transform3.fromTranslation(0.2, 0, 0.012), Box(0.004, 0.004, 0.004), 0,
-      "fixture", "frame");
-    final obstacle = source.addObject("obstacle", other, Transform3.fromTranslation(0.4, 0.03, 0), Sphere(0.002), 0,
-      "fixture", "obstacle");
+    final cup = source.addObject("cup", tool, Transform3.fromTranslation(0, 0, 0.008), Box(0.004, 0.004, 0.004),
+      {inflation: 0, source: "fixture", member: "cup"});
+    source.addObject("frame", tool, Transform3.fromTranslation(0.2, 0, 0.012), Box(0.004, 0.004, 0.004),
+      {inflation: 0, source: "fixture", member: "frame"});
+    final obstacle = source.addObject("obstacle", other, Transform3.fromTranslation(0.4, 0.03, 0), Sphere(0.002),
+      {inflation: 0, source: "fixture", member: "obstacle"});
     final split = [];
     for (i in 0...2) {
       final body = source.addBody('split$i', 2, false);
-      split.push(source.addObject('split$i', body, Transform3.fromTranslation(i * 0.1, 0, 0.1), Sphere(0.002), 0,
-        "fixture", "split"));
+      split.push(source.addObject('split$i', body, Transform3.fromTranslation(i * 0.1, 0, 0.1), Sphere(0.002),
+        {inflation: 0, source: "fixture", member: "split"}));
     }
     source.setObjectMargins(panels[0], obstacle, 0.011, 0.012);
     source.setObjectRule(panels[0], supports[0], Check, Checked);

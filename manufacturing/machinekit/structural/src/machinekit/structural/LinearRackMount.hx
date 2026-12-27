@@ -45,6 +45,22 @@ typedef RackConnectionScreen = {
   var result:RackConnectionResult;
 }
 
+typedef LinearRackDriveSpec = {
+  axis:AxisSpec,
+  direction:Array<Float>,
+  pinion:MachineComponent,
+  pinionPose:AssemblyFrame,
+  rack:GearRackRun,
+  rackId:String
+}
+
+typedef LinearRackHostSpec = {
+  host:String,
+  tubeId:String,
+  hostFace:AssemblyFrame,
+  serviceFace:AssemblyFrame
+}
+
 /** Physical welded-host rack mount, assembled from the shared RM2 steel,
  * replication and source-hole derivation. Dimensions are engineering inputs.
  * Host face is explicit; this factory never guesses a side from a bounding box. */
@@ -75,16 +91,18 @@ class LinearRackMount {
   }
   public static function build(builder:AxisBuilder,
       id:String,
-      axis:AxisSpec,
-      direction:Array<Float>,
-      pinion:MachineComponent,
-      pinionPose:AssemblyFrame,
-      rack:GearRackRun,
-      rackId:String,
-      host:String,
-      tubeId:String,
-      hostFace:AssemblyFrame,
-      serviceFace:AssemblyFrame):LinearRackMount {
+      drive:LinearRackDriveSpec,
+      hostSpec:LinearRackHostSpec):LinearRackMount {
+    final axis = drive.axis;
+    final direction = drive.direction;
+    final pinion = drive.pinion;
+    final pinionPose = drive.pinionPose;
+    final rack = drive.rack;
+    final rackId = drive.rackId;
+    final host = hostSpec.host;
+    final tubeId = hostSpec.tubeId;
+    final hostFace = hostSpec.hostFace;
+    final serviceFace = hostSpec.serviceFace;
     RackGeometry.relation(pinion, rack, 1);
     final up = F.transformVector(hostFace, 0, 1, 0);
     final wheel = RackGeometry.pinion(pinion);
@@ -216,16 +234,20 @@ class LinearRackMount {
         height: 18.0
       },
         C45Bright,
-        rack,
-        rackId,
-        source.fingerprint(rackId),
-        localRun,
-        sectionConnectors.map(c -> c.name),
-        source.thread,
-        source.bore.diameter,
-        source.bore.reference,
-        [TransferAfterCasting],
-        allocation);
+        {
+          component: rack,
+          path: rackId,
+          fingerprint: source.fingerprint(rackId),
+          placement: localRun,
+          connectors: sectionConnectors.map(c -> c.name)
+        },
+        {
+          thread: source.thread,
+          clearanceDiameter: source.bore.diameter,
+          clearanceReference: source.bore.reference,
+          permitted: [TransferAfterCasting],
+          allocation: allocation
+        });
       final holes = derived.holes.copy();
       final anchors = [-220.0, -125.0, 0.0, 125.0, 220.0];
       final locating:Array<{frame:AssemblyFrame, id:String}> = [];

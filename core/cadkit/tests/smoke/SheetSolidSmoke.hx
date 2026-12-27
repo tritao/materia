@@ -102,7 +102,7 @@ class SheetSolidSmoke {
     near(half.volume(), 50 * Math.PI * 1.5, "partial arc outline volume");
     names(half);
     half.close();
-    final centeredPart = SheetBuilder(SheetMaterial("neutral-midplane", 1.5, KFactorTable([0], [0.5]), null));
+    final centeredPart = SheetBuilder(SheetMaterial("neutral-midplane", 1.5, {kFactors: KFactorTable([0], [0.5])}));
     final centered = centeredPart.sheet;
     final base = centeredPart.wall(WallOutline.rectangle(30, 20));
     centeredPart.flange(base, 1, 15, Math.PI / 2);

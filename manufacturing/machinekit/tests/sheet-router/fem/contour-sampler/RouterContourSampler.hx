@@ -258,20 +258,21 @@ class RouterContourSampler {
     final compiler = ProgramCompiler(solver,
       limits,
       "work",
-      [40 / 60, 40 / 60, 40 / 60],
-      [3, 3, 3],
-      jerks,
-      [for (_ in 0...3) config.jerkSource],
-      StartTolerances.uniform(3, 1e-8, 1e-6, 1e-6),
-      backend,
-      0.005,
-      0.5,
-      1e-6,
-      1e-6,
-      null,
-      null,
-      null,
-      ["x", "y", "z"]) {
+      {
+        maxVelocity: [40 / 60, 40 / 60, 40 / 60],
+        maxAcceleration: [3, 3, 3],
+        maxJerk: jerks,
+        jerkProvenance: [for (_ in 0...3) config.jerkSource],
+        startTolerances: StartTolerances.uniform(3, 1e-8, 1e-6, 1e-6)
+      },
+      {
+        timing: backend,
+        cartesianResolution: 0.005,
+        maxJointJump: 0.5,
+        positionTolerance: 1e-6,
+        orientationTolerance: 1e-6,
+        jointIds: ["x", "y", "z"]
+      }) {
         maximumPathPlanSeconds = publicationSeconds,
         publicationClock = reserveSettings
       };

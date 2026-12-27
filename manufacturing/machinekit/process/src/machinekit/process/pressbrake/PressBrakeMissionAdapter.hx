@@ -106,19 +106,21 @@ class PressBrakeMissionAdapter implements MissionBendingAdapter {
     final worldFromGrip = stock.wallFrame(grip.wall).compose(wallGripFrame(source, grip));
     final gripFromTcp = worldFromGrip.inverse().compose(worldFromTcp);
     final control = job.control;
-    final stroke = SimulatedSheetStroke(source,
-      stock,
-      job.bend,
-      tooling,
-      PressStationGeometry(station.id, station.dieTopHeightMm, station.punchLineYmm, station.openTipHeightMm),
-      BendOrientation(job.orientation.faceAUp, job.orientation.reverse, job.orientation.bedCenterMm),
-      worldFromPress,
-      baseFromWorld,
-      carrier,
-      grip,
-      gripFromTcp,
-      control.registrationDistanceMetres,
-      control.registrationAngleRadians);
+    final stroke = SimulatedSheetStroke(source, stock, {
+      bend: job.bend,
+      tooling: tooling,
+      station: PressStationGeometry(station.id, station.dieTopHeightMm, station.punchLineYmm, station.openTipHeightMm),
+      orientation: BendOrientation(job.orientation.faceAUp, job.orientation.reverse, job.orientation.bedCenterMm),
+      worldFromPress: worldFromPress,
+      baseFromWorld: baseFromWorld,
+      carrier: carrier
+    }, {
+      grip: grip,
+      gripFromTcp: gripFromTcp
+    }, {
+      distance: control.registrationDistanceMetres,
+      angle: control.registrationAngleRadians
+    });
     final channel = host.handling.channelFor(step);
     final tool = host.handling.tools.get(channel);
     if (tool == null) throw "Bend mission lost its selected handling tool";
@@ -127,17 +129,19 @@ class PressBrakeMissionAdapter implements MissionBendingAdapter {
     final baseFromPress = baseFromWorld.compose(worldFromPress);
     final registrationAxis = baseFromPress.rotation()
       .rotate(Vec3(job.registrationAxis[0], job.registrationAxis[1], job.registrationAxis[2]));
-    final settings = BendRunnerSettings(registrationAxis,
-      control.creepSpeedMetresPerSecond,
-      control.maximumCreepMetres,
-      control.phaseTimeoutSeconds,
-      host.timestep,
-      control.gain,
-      control.maximumLinearSpeed,
-      control.maximumAngularSpeed,
-      control.maximumFollowDeviationMetres,
-      control.registrationDistanceMetres,
-      control.registrationAngleRadians);
+    final settings = BendRunnerSettings({
+      registrationAxis: registrationAxis,
+      creepSpeed: control.creepSpeedMetresPerSecond,
+      maximumCreep: control.maximumCreepMetres,
+      phaseTimeout: control.phaseTimeoutSeconds,
+      period: host.timestep,
+      gain: control.gain,
+      maximumLinearSpeed: control.maximumLinearSpeed,
+      maximumAngularSpeed: control.maximumAngularSpeed,
+      maximumFollowDeviation: control.maximumFollowDeviationMetres,
+      registrationDistance: control.registrationDistanceMetres,
+      registrationAngle: control.registrationAngleRadians
+    });
     final contactGrip = stroke.contactGripPose();
     final registrationEntry = Transform3.from(baseFromPress.transformPoint(job.registrationEntry[0],
       job.registrationEntry[1],
@@ -175,14 +179,18 @@ class PressBrakeMissionAdapter implements MissionBendingAdapter {
         final handling = host.handling.runnerFor(step, channel);
         handling.configuration = host.configurationFor(step);
         return ClampRegrip(handling,
-          ownership,
-          () -> MissionHandling.sensorActive(host.robot.robot.snapshot(), bendTool),
-          () -> materialTarget(grip),
-          () -> materialTarget(nextGrip),
-          () -> materialAxis(grip),
-          () -> materialAxis(nextGrip),
-          () -> host.handling.forgetHeld(channel),
-          () -> {
+          {
+            clamped: ownership,
+            holding: () -> MissionHandling.sensorActive(host.robot.robot.snapshot(), bendTool)
+          },
+          {
+            oldTarget: () -> materialTarget(grip),
+            newTarget: () -> materialTarget(nextGrip),
+            oldAxis: () -> materialAxis(grip),
+            newAxis: () -> materialAxis(nextGrip)
+          },
+          {released: () -> host.handling.forgetHeld(channel),
+          picked: () -> {
             final datum = host.handling.liveConnectorFrame(bendAt);
             final observed = Transform3.from(Vec3(datum.x, datum.y, datum.z), frameRotation(datum));
             final material = bendStock.wallFrame(nextGrip.wall).compose(wallGripFrame(source, nextGrip));
@@ -191,30 +199,29 @@ class PressBrakeMissionAdapter implements MissionBendingAdapter {
             host.handling.carrying.set(channel, true);
             host.handling.captureHeldTransform(channel);
           },
-            clampApproach == null ? null : () -> host.viaMove({
+            reposition: clampApproach == null ? null : () -> host.viaMove({
               kind: "moveVia",
               at: bendTool.contact,
               poses: [{joints: clampApproach}]
-            }));
+            })});
       };
     }
-    final bendRunner = BendRunner(host.robot.robot,
-      arm,
-      device,
-      bendJob.programStep,
-      stroke,
-      ServoPlanOptions(Int64.ofInt(host.robot.blueprint.revision),
-      Int64.ofInt(host.robot.blueprint.calibrationRevision)),
-      settings,
-      () -> host.handling.carrying.get(channel) == true && MissionHandling.sensorActive(host.robot.robot.snapshot(),
-      bendTool),
-      stroke.releasedGripPose,
-      registrationEntry,
-      baseFromPress.rotation()
-      .rotate(Vec3(bendJob.withdrawalTranslation[0], bendJob.withdrawalTranslation[1],
-      bendJob.withdrawalTranslation[2])),
-      clampWork,
-      clampObserved);
+    final bendRunner = BendRunner(host.robot.robot, arm, device, {
+      programStep: bendJob.programStep,
+      target: stroke,
+      plans: ServoPlanOptions(Int64.ofInt(host.robot.blueprint.revision),
+        Int64.ofInt(host.robot.blueprint.calibrationRevision)),
+      settings: settings,
+      holding: () -> host.handling.carrying.get(channel) == true
+        && MissionHandling.sensorActive(host.robot.robot.snapshot(), bendTool),
+      releasedPose: stroke.releasedGripPose,
+      registrationEntry: registrationEntry,
+      withdrawalTranslation: baseFromPress.rotation()
+        .rotate(Vec3(bendJob.withdrawalTranslation[0], bendJob.withdrawalTranslation[1],
+        bendJob.withdrawalTranslation[2])),
+      clampWork: clampWork,
+      clamped: clampObserved
+    });
     final length = source.bend(bendJob.bend).edgeA.span.length();
     final pressFromWorld = worldFromPress.inverse();
     return BendMissionSkill(bendRunner, stroke, device, () -> {

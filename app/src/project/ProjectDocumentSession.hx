@@ -32,7 +32,6 @@ import cadkit.modeling.AssemblyState;
 import cadkit.parametric.AssetStore;
 import cadkit.parametric.CompiledBlueprintCache;
 import cadkit.parametric.GeometricConnectors.PlanarFaceDescriptor;
-import cadkit.parametric.InstanceElement;
 import cadkit.ui.HxonPartProject;
 import componentkit.commands.DocumentKindContribution.AttachedDocumentRecord;
 import componentkit.commands.ExtensionCatalog.ExtensionCapability;
@@ -52,14 +51,11 @@ import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.presentation.AssemblyPresentation;
-import materia.project.CanonicalJson;
-import materia.project.FileAccess;
 import materia.project.SceneArtifact.SceneArtifactMission;
 import materia.project.SceneArtifact.SceneArtifactMobileBase;
 import materia.project.SceneArtifact.SceneArtifactRobotSensor;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
 import materialkit.MaterialDef;
-import nativekit.scene.GeometryData;
 import processkit.foam.WireCutJob;
 import processkit.session.RobotMotionTrack;
 import processkit.session.SessionBuildContext;
@@ -324,33 +320,35 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
   internal function setAssemblyMateProblem(value:Null<String>):Void assemblyMateProblem = value;
   internal function bumpGeneration():Void generation++;
 
-  internal function setGeneratedSimulationData(physical:Null<AssemblyPhysicalData>,
-      motions:Null<Array<RobotMotionTrack>>,
-      cnc:Null<CncJob>,
-      mobile:Null<SceneArtifactMobileBase>,
-      work:Null<Array<SceneArtifactMission>>,
-      tools:Null<Array<SceneArtifactRobotTool>>,
-      sensors:Null<Array<SceneArtifactRobotSensor>>,
-      machine:Null<materia.project.SceneArtifact.SceneArtifactMachineMotion>,
-      cellControllers:Null<Array<materia.project.SceneArtifact.SceneArtifactCellController>>,
-      cellSignals:Null<Array<materia.project.SceneArtifact.SceneArtifactCellSignal>>,
-      sheetStocks:Null<Array<materia.project.SceneArtifactSheet>>,
-      print:Null<materia.project.SceneArtifact.SceneArtifactPrinting>,
-      wire:Null<WireCutJob>):Void {
-    projectPhysical = physical;
-    robotMotions = motions == null ? [] : motions.copy();
-    cncJob = cnc;
-    mobileBase = mobile;
-    missions = work?.copy();
-    robotTools = tools == null ? [] : tools.copy();
-    robotSensors = sensors == null ? [] : sensors.copy();
-    machineMotion = machine;
-    hobbingScenario = machine == null || machine.hobbing == null ? null : machine.hobbing.scenario;
-    controllers = cellControllers == null ? [] : cellControllers.copy();
-    signals = cellSignals == null ? [] : cellSignals.copy();
-    sheets = sheetStocks == null ? [] : sheetStocks.copy();
-    printJob = print;
-    wireJob = wire;
+  internal function setGeneratedSimulationData(data:{
+    ?physical:AssemblyPhysicalData,
+    ?motions:Array<RobotMotionTrack>,
+    ?cnc:CncJob,
+    ?mobile:SceneArtifactMobileBase,
+    ?work:Array<SceneArtifactMission>,
+    ?tools:Array<SceneArtifactRobotTool>,
+    ?sensors:Array<SceneArtifactRobotSensor>,
+    ?machine:materia.project.SceneArtifact.SceneArtifactMachineMotion,
+    ?cellControllers:Array<materia.project.SceneArtifact.SceneArtifactCellController>,
+    ?cellSignals:Array<materia.project.SceneArtifact.SceneArtifactCellSignal>,
+    ?sheetStocks:Array<materia.project.SceneArtifactSheet>,
+    ?print:materia.project.SceneArtifact.SceneArtifactPrinting,
+    ?wire:WireCutJob
+  }):Void {
+    projectPhysical = data.physical;
+    robotMotions = data.motions == null ? [] : data.motions.copy();
+    cncJob = data.cnc;
+    mobileBase = data.mobile;
+    missions = data.work?.copy();
+    robotTools = data.tools == null ? [] : data.tools.copy();
+    robotSensors = data.sensors == null ? [] : data.sensors.copy();
+    machineMotion = data.machine;
+    hobbingScenario = data.machine == null || data.machine.hobbing == null ? null : data.machine.hobbing.scenario;
+    controllers = data.cellControllers == null ? [] : data.cellControllers.copy();
+    signals = data.cellSignals == null ? [] : data.cellSignals.copy();
+    sheets = data.sheetStocks == null ? [] : data.sheetStocks.copy();
+    printJob = data.print;
+    wireJob = data.wire;
   }
 
   /** Application-owned runtime cleanup invoked only after replacement data validates. */
@@ -714,51 +712,8 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
 
   /** Open generated geometry while retaining its source manifest. */
   public function openGeneratedScene(data:Array<SceneObjectData>,
-      ?manifestPath:String,
-      ?geometryBySnapshot:Map<String, GeometryData>,
-      ?assemblyDefinition:AssemblyDefinition,
-      ?assemblyState:AssemblyStateRecord,
-      ?localCentersByDefinition:Map<String, Array<Float>>,
-      metresPerUnit:Float = 1.0,
-      ?physical:AssemblyPhysicalData,
-      ?recipeText:String,
-      ?motions:Array<RobotMotionTrack>,
-      ?faceDescriptors:Map<String, String>,
-      ?cnc:CncJob,
-      ?mobile:SceneArtifactMobileBase,
-      ?work:Array<SceneArtifactMission>,
-      ?tools:Array<SceneArtifactRobotTool>,
-      ?sensors:Array<SceneArtifactRobotSensor>,
-      ?machine:materia.project.SceneArtifact.SceneArtifactMachineMotion,
-      ?model:cadkit.modeling.CompiledAssembly,
-      ?cellControllers:Array<materia.project.SceneArtifact.SceneArtifactCellController>,
-      ?cellSignals:Array<materia.project.SceneArtifact.SceneArtifactCellSignal>,
-      ?sheetStocks:Array<materia.project.SceneArtifactSheet>,
-      ?print:materia.project.SceneArtifact.SceneArtifactPrinting,
-      ?wire:WireCutJob):Void ProjectPersistence.openGeneratedScene(this,
-    data,
-    manifestPath,
-    geometryBySnapshot,
-    assemblyDefinition,
-    assemblyState,
-    localCentersByDefinition,
-    metresPerUnit,
-    physical,
-    recipeText,
-    motions,
-    faceDescriptors,
-    cnc,
-    mobile,
-    work,
-    tools,
-    sensors,
-    machine,
-    model,
-    cellControllers,
-    cellSignals,
-    sheetStocks,
-    print,
-    wire);
+      ?options:ProjectPersistence.GeneratedSceneOptions):Void
+    ProjectPersistence.openGeneratedScene(this, data, options);
 
   public static function projectFile(absolute:String, reference:String):String
     return ProjectDocumentLoader.projectFile(absolute, reference);
@@ -774,20 +729,8 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
       state:Null<AssemblyState>,
       centers:Null<Map<String, Array<Float>>>,
       metresPerUnit:Float,
-      ?dependentJointIds:Array<String>,
-      ?faceDescriptors:Map<String, String>,
-      ?mates:ProjectAssemblyMates,
-      ?generated:AssemblyDefinition,
-      ?mateProblem:String):Void ProjectAssemblyController.installAssemblyRuntime(this,
-    definition,
-    state,
-    centers,
-    metresPerUnit,
-    dependentJointIds,
-    faceDescriptors,
-    mates,
-    generated,
-    mateProblem);
+      ?options:ProjectAssemblyController.AssemblyRuntimeOptions):Void
+    ProjectAssemblyController.installAssemblyRuntime(this, definition, state, centers, metresPerUnit, options);
 
   internal static function overlayDefinition(generated:Null<AssemblyDefinition>,
       overlay:ProjectAssemblyMates,

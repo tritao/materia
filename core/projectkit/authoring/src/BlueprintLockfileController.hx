@@ -29,6 +29,15 @@ typedef SiblingLockfileCheck = {
   final findings:Array<String>;
 }
 
+/** Lockfile context and optional target selector for `BlueprintLockfileController.computeRollback`. */
+typedef RollbackRequest = {
+  verification:Null<LockVerification>,
+  lockfileSource:Null<String>,
+  previousLockfileSource:Null<String>,
+  ?componentId:String,
+  ?targetLockSource:String
+}
+
 /**
  * Lockfile sibling discovery, verification, upgrade planning, and rollback resolution shared by
  * `BlueprintAssemblySession` (desktop app) and `BlueprintCommandHandler` (headless CLI/MCP).
@@ -184,13 +193,17 @@ class BlueprintLockfileController {
     return {changed: changed, unchanged: unchanged};
   }
 
-  /** Compute a rollback transition against `targetLockSource`, `previousLockfileSource`, or current drifted lockfile. */
+  /** Compute a rollback transition against `request.targetLockSource`, `request.previousLockfileSource`, or current drifted lockfile. */
   public static function computeRollback(source:String, current:EvaluatedAssembly, registry:ComponentRegistry,
-      verification:Null<LockVerification>, lockfileSource:Null<String>, previousLockfileSource:Null<String>,
-      ?componentId:String, ?targetLockSource:String):Result<{
+      request:RollbackRequest):Result<{
         transition:LockTransition,
         nextPreviousLock:Null<String>
       }, String> {
+    final verification = request.verification;
+    final lockfileSource = request.lockfileSource;
+    final previousLockfileSource = request.previousLockfileSource;
+    final componentId = request.componentId;
+    final targetLockSource = request.targetLockSource;
     final currentDrifted = verification != null && !verification.clean;
     final hasVersionDrift = verification != null && !verification.clean
       && verification.findingsOf(VersionMismatch).length > 0;

@@ -850,6 +850,12 @@
      "file": "aec/bimkit/core/src/Assembly.hx",
      "fields": [
       {
+       "name": "coreThickness",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "interiorFinish",
        "kind": "var",
        "signature": ":Float",
@@ -905,12 +911,6 @@
        "final": true
       },
       {
-       "name": "coreThickness",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
        "name": "framed",
        "kind": "method",
        "signature": "(id:String, label:String, contribution:String, core:Layer, parts:Array<Layer>):Result<Assembly, String>",
@@ -920,9 +920,35 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, label:String, thickness:Float, layers:Array<Layer>, wallContribution:String = \"\", coreThickness:Float = 0, ?openingLiner:Layer, ?cavity:Layer)"
+       "signature": "(id:String, label:String, thickness:Float, layers:Array<Layer>, wallContribution:String = \"\", ?core:AssemblyCore)"
       }
      ]
+    },
+    {
+     "name": "AssemblyCore",
+     "kind": "typedef",
+     "file": "aec/bimkit/core/src/Assembly.hx",
+     "fields": [
+      {
+       "name": "cavity",
+       "kind": "var",
+       "signature": ":Layer",
+       "optional": true
+      },
+      {
+       "name": "coreThickness",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "openingLiner",
+       "kind": "var",
+       "signature": ":Layer",
+       "optional": true
+      }
+     ],
+     "doc": "Optional core thickness, opening liner, and cavity fill for `Assembly`."
     },
     {
      "name": "Beam",
@@ -1227,24 +1253,6 @@
        "final": true
       },
       {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "label",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "storeys",
-       "kind": "var",
-       "signature": ":Array<Storey>",
-       "final": true
-      },
-      {
        "name": "columns",
        "kind": "var",
        "signature": ":Array<Column>",
@@ -1299,6 +1307,24 @@
        "final": true
       },
       {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "storeys",
+       "kind": "var",
+       "signature": ":Array<Storey>",
+       "final": true
+      },
+      {
        "name": "polygonParts",
        "kind": "method",
        "signature": "(level:Storey):Array<PolygonPart>"
@@ -1306,7 +1332,7 @@
       {
        "name": "create",
        "kind": "method",
-       "signature": "(id:String, label:String, storeys:Array<Storey>, ?members:Array<Column>, ?spans:Array<BeamSpec>, ?covers:Array<RoofSpec>, ?flights:Array<StairSpec>, ?strip:StripSpec, ?mat:RaftSpec, ?terrain:Terrain, ?clearance:Float, ?grade:Float, ?grading:Grading, ?platforms:Array<Platform>, earthworkStage:String = \"excavation\", ?drains:DrainSpec):Result<Building, String>",
+       "signature": "(id:String, label:String, storeys:Array<Storey>, ?options:BuildingOptions):Result<Building, String>",
        "static": true
       },
       {
@@ -1388,6 +1414,92 @@
        "doc": "Pairwise building-to-building overlap and clear separation check in site coordinates."
       }
      ]
+    },
+    {
+     "name": "BuildingOptions",
+     "kind": "typedef",
+     "file": "aec/bimkit/core/src/Building.hx",
+     "fields": [
+      {
+       "name": "clearance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "covers",
+       "kind": "var",
+       "signature": ":Array<RoofSpec>",
+       "optional": true
+      },
+      {
+       "name": "drains",
+       "kind": "var",
+       "signature": ":DrainSpec",
+       "optional": true
+      },
+      {
+       "name": "earthworkStage",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "flights",
+       "kind": "var",
+       "signature": ":Array<StairSpec>",
+       "optional": true
+      },
+      {
+       "name": "grade",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "grading",
+       "kind": "var",
+       "signature": ":Grading",
+       "optional": true
+      },
+      {
+       "name": "mat",
+       "kind": "var",
+       "signature": ":RaftSpec",
+       "optional": true
+      },
+      {
+       "name": "members",
+       "kind": "var",
+       "signature": ":Array<Column>",
+       "optional": true
+      },
+      {
+       "name": "platforms",
+       "kind": "var",
+       "signature": ":Array<Platform>",
+       "optional": true
+      },
+      {
+       "name": "spans",
+       "kind": "var",
+       "signature": ":Array<BeamSpec>",
+       "optional": true
+      },
+      {
+       "name": "strip",
+       "kind": "var",
+       "signature": ":StripSpec",
+       "optional": true
+      },
+      {
+       "name": "terrain",
+       "kind": "var",
+       "signature": ":Terrain",
+       "optional": true
+      }
+     ],
+     "doc": "Optional structural members, foundations, terrain, grading, and drainage inputs for `Building.create`."
     },
     {
      "name": "BuildingSetbackCheck",
@@ -1574,24 +1686,6 @@
        "final": true
       },
       {
-       "name": "pad",
-       "kind": "var",
-       "signature": ":Null<PadSpec>",
-       "final": true
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "label",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
        "name": "x",
        "kind": "var",
        "signature": ":Int",
@@ -1616,9 +1710,27 @@
        "final": true
       },
       {
+       "name": "pad",
+       "kind": "var",
+       "signature": ":Null<PadSpec>",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, label:String, base:Storey, top:Storey, x:Int, y:Int, width:Int, depth:Int, ?pad:PadSpec)"
+       "signature": "(id:String, label:String, base:Storey, top:Storey, section:ColumnSection, ?pad:PadSpec)"
       },
       {
        "name": "left",
@@ -1641,6 +1753,34 @@
        "signature": "(level:Storey):Bool"
       }
      ]
+    },
+    {
+     "name": "ColumnSection",
+     "kind": "typedef",
+     "file": "aec/bimkit/core/src/Column.hx",
+     "fields": [
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "Plan position and cross-section dimensions for a `Column`, in mm."
     },
     {
      "name": "ConcreteBox",
@@ -2059,6 +2199,61 @@
        "name": "new",
        "kind": "method",
        "signature": "(foot:Vertex, surveyed:Bool, route:Array<FlowNode>)"
+      }
+     ]
+    },
+    {
+     "name": "DrainageContext",
+     "kind": "typedef",
+     "file": "aec/bimkit/core/src/RoofDrainage.hx",
+     "fields": [
+      {
+       "name": "ends",
+       "kind": "var",
+       "signature": ":Array<RoofEnd>"
+      },
+      {
+       "name": "exposure",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "flow",
+       "kind": "var",
+       "signature": ":Drainage",
+       "optional": true
+      },
+      {
+       "name": "ground",
+       "kind": "var",
+       "signature": ":Earthworks",
+       "optional": true
+      },
+      {
+       "name": "level",
+       "kind": "var",
+       "signature": ":Storey"
+      },
+      {
+       "name": "levels",
+       "kind": "var",
+       "signature": ":Array<Storey>"
+      },
+      {
+       "name": "low",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "spec",
+       "kind": "var",
+       "signature": ":RoofSpec"
+      },
+      {
+       "name": "surface",
+       "kind": "var",
+       "signature": ":RoofSurface"
       }
      ]
     },
@@ -3738,6 +3933,40 @@
      ]
     },
     {
+     "name": "PolygonElevation",
+     "kind": "typedef",
+     "file": "aec/bimkit/core/src/PolygonRoom.hx",
+     "fields": [
+      {
+       "name": "assembly",
+       "kind": "var",
+       "signature": ":Assembly",
+       "optional": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "slab",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "thickness",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "Wall thickness, vertical levels, and optional slab assembly for `PolygonRoom.create`."
+    },
+    {
      "name": "PolygonMat",
      "kind": "class",
      "file": "aec/bimkit/core/src/PolygonMat.hx",
@@ -4077,7 +4306,7 @@
       {
        "name": "create",
        "kind": "method",
-       "signature": "(id:String, label:String, path:Array<Corner>, thickness:Float, z:Int, height:Int, slab:Int, ?assembly:Assembly):Result<PolygonRoom, String>",
+       "signature": "(id:String, label:String, path:Array<Corner>, elevation:PolygonElevation):Result<PolygonRoom, String>",
        "static": true
       }
      ]
@@ -4862,7 +5091,7 @@
       {
        "name": "build",
        "kind": "method",
-       "signature": "(s:RoofSpec, surface:RoofSurface, low:Float, level:Storey, levels:Array<Storey>, ends:Array<RoofEnd>, ?ground:Earthworks, ?flow:Drainage, exposure:Int = 0):Result<Array<RoofTrim>, String>"
+       "signature": "(ctx:DrainageContext):Result<Array<RoofTrim>, String>"
       },
       {
        "name": "new",
@@ -6193,24 +6422,6 @@
      "doc": "Multi-building site snapshot sitting above Building.\nOwns shared terrain, benchmarks, property parcel/setbacks, site grading,\nmerged earthworks, and site-wide drainage across 1..N placed buildings.",
      "fields": [
       {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "label",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "terrain",
-       "kind": "var",
-       "signature": ":Terrain",
-       "final": true
-      },
-      {
        "name": "parcel",
        "kind": "var",
        "signature": ":Null<Parcel>",
@@ -6220,12 +6431,6 @@
        "name": "benchmarks",
        "kind": "var",
        "signature": ":Array<SiteBenchmark>",
-       "final": true
-      },
-      {
-       "name": "buildings",
-       "kind": "var",
-       "signature": ":Array<PlacedBuilding>",
        "final": true
       },
       {
@@ -6271,9 +6476,33 @@
        "final": true
       },
       {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "terrain",
+       "kind": "var",
+       "signature": ":Terrain",
+       "final": true
+      },
+      {
+       "name": "buildings",
+       "kind": "var",
+       "signature": ":Array<PlacedBuilding>",
+       "final": true
+      },
+      {
        "name": "create",
        "kind": "method",
-       "signature": "(id:String, label:String, terrain:Terrain, buildings:Array<PlacedBuilding>, ?parcel:Parcel, ?benchmarks:Array<SiteBenchmark>, ?platforms:Array<Platform>, ?grade:Float, ?grading:Grading, ?defaultClearance:Float, earthworkStage:String = \"excavation\", ?drains:DrainSpec, minBuildingSeparationMm:Float = 0.0):Result<Site, String>",
+       "signature": "(id:String, label:String, terrain:Terrain, buildings:Array<PlacedBuilding>, ?options:SiteOptions):Result<Site, String>",
        "static": true
       },
       {
@@ -6522,6 +6751,68 @@
      ]
     },
     {
+     "name": "SiteOptions",
+     "kind": "typedef",
+     "file": "aec/bimkit/core/src/Site.hx",
+     "fields": [
+      {
+       "name": "benchmarks",
+       "kind": "var",
+       "signature": ":Array<SiteBenchmark>",
+       "optional": true
+      },
+      {
+       "name": "defaultClearance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "drains",
+       "kind": "var",
+       "signature": ":DrainSpec",
+       "optional": true
+      },
+      {
+       "name": "earthworkStage",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "grade",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "grading",
+       "kind": "var",
+       "signature": ":Grading",
+       "optional": true
+      },
+      {
+       "name": "minBuildingSeparationMm",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "parcel",
+       "kind": "var",
+       "signature": ":Parcel",
+       "optional": true
+      },
+      {
+       "name": "platforms",
+       "kind": "var",
+       "signature": ":Array<Platform>",
+       "optional": true
+      }
+     ],
+     "doc": "Optional parcel, benchmarks, grading, earthworks, drainage, and separation rules for `Site.create`."
+    },
+    {
      "name": "SiteReview",
      "kind": "class",
      "file": "aec/bimkit/core/src/SiteReview.hx",
@@ -6631,6 +6922,54 @@
      "doc": "One rectangular floor panel below its storey datum.",
      "fields": [
       {
+       "name": "floorProfile",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "joistSpacing",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "latticePattern",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "latticeDepth",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "braceSpacing",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "floorFoundation",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "turned",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "subdivided",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
        "name": "assembly",
        "kind": "var",
        "signature": ":Null<Assembly>",
@@ -6682,54 +7021,6 @@
        "name": "thickness",
        "kind": "var",
        "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "floorProfile",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "joistSpacing",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "latticePattern",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "latticeDepth",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "braceSpacing",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "floorFoundation",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "turned",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "subdivided",
-       "kind": "var",
-       "signature": ":Bool",
        "final": true
       },
       {
@@ -6796,9 +7087,83 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, space:Space, thickness:Int, ?part:FootprintPart, ?assembly:Assembly, floorProfile:String = \"\", joistSpacing:Int = 600, latticePattern:String = \"\", latticeDepth:Int = 300, braceSpacing:Int = 600, ?cuts:Array<ThresholdPocket>, floorFoundation:Int = 0, ?ceiling:Ceiling, turned:Bool = false, ?frameCuts:Array<FootprintPart>, subdivided:Bool = false)"
+       "signature": "(id:String, space:Space, thickness:Int, ?part:FootprintPart, ?assembly:Assembly, ?options:SlabOptions)"
       }
      ]
+    },
+    {
+     "name": "SlabOptions",
+     "kind": "typedef",
+     "file": "aec/bimkit/core/src/Slab.hx",
+     "fields": [
+      {
+       "name": "braceSpacing",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "ceiling",
+       "kind": "var",
+       "signature": ":Ceiling",
+       "optional": true
+      },
+      {
+       "name": "cuts",
+       "kind": "var",
+       "signature": ":Array<ThresholdPocket>",
+       "optional": true
+      },
+      {
+       "name": "floorFoundation",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "floorProfile",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "frameCuts",
+       "kind": "var",
+       "signature": ":Array<FootprintPart>",
+       "optional": true
+      },
+      {
+       "name": "joistSpacing",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "latticeDepth",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "latticePattern",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "subdivided",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "turned",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      }
+     ],
+     "doc": "Optional framing, lattice, pocket, ceiling, and subdivision properties for a `Slab`."
     },
     {
      "name": "SlopeSpec",
@@ -6905,7 +7270,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, label:String, use:String, x:Int, y:Int, width:Int, depth:Int, ?extensions:Array<FootprintPart>)"
+       "signature": "(id:String, label:String, use:String, bounds:SpaceBounds, ?extensions:Array<FootprintPart>)"
       },
       {
        "name": "east",
@@ -6928,6 +7293,34 @@
        "signature": "():Result<Void, String>"
       }
      ]
+    },
+    {
+     "name": "SpaceBounds",
+     "kind": "typedef",
+     "file": "aec/bimkit/core/src/Space.hx",
+     "fields": [
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "Primary footprint rectangle for a `Space`, in mm."
     },
     {
      "name": "Stair",
@@ -7109,7 +7502,6 @@
      "name": "StairPiece",
      "kind": "class",
      "file": "aec/bimkit/core/src/StairPiece.hx",
-     "doc": "One prism shared by the CAD model and section views. Profiles are in XZ or YZ,\nexcept for horizontal profiles whose XY polygons are swept upwards.",
      "fields": [
       {
        "name": "role",
@@ -8841,6 +9233,40 @@
    "name": "bimkit.geometry",
    "types": [
     {
+     "name": "BlueprintHostPlacement",
+     "kind": "typedef",
+     "file": "aec/bimkit/geometry/src/Materialize.hx",
+     "fields": [
+      {
+       "name": "along",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sill",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "spec",
+       "kind": "var",
+       "signature": ":Opening",
+       "optional": true
+      }
+     ],
+     "doc": "Placement and identity metadata for `Materialize.hostedBlueprint`."
+    },
+    {
      "name": "CadProjectionHooks",
      "kind": "typedef",
      "file": "aec/bimkit/geometry/src/CadProjection.hx",
@@ -9157,9 +9583,39 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(openingId:ElementId, wallId:ElementId, along:Float, sill:Float, outputName:String = \"opening\", ?unhostPlacement:Placement, ?unhostParent:ElementReference, ?unhostDepth:Float)"
+       "signature": "(openingId:ElementId, wallId:ElementId, along:Float, sill:Float, outputName:String = \"opening\", ?unhost:UnhostState)"
       }
      ]
+    },
+    {
+     "name": "LevelSpan",
+     "kind": "typedef",
+     "file": "aec/bimkit/geometry/src/CadProjection.hx",
+     "fields": [
+      {
+       "name": "base",
+       "kind": "var",
+       "signature": ":ElementReference"
+      },
+      {
+       "name": "baseOffset",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "top",
+       "kind": "var",
+       "signature": ":ElementReference"
+      },
+      {
+       "name": "topOffset",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Vertical level references and offsets for `CadProjection.stageLevelWall`."
     },
     {
      "name": "LiveModel",
@@ -9321,22 +9777,22 @@
       {
        "name": "opening",
        "kind": "method",
-       "signature": "(cad:Document, buildingId:String, storey:Element, wall:Element, w:Wall, o:Opening, types:Map<String, Definition>, ?cache:CompiledBlueprintCache):InstanceElement",
+       "signature": "(host:OpeningHostContext, w:Wall, o:Opening):InstanceElement",
        "static": true
       },
       {
        "name": "hostedBlueprint",
        "kind": "method",
-       "signature": "(cad:Document, buildingId:String, storey:Element, wall:Element, along:Float, sill:Float, id:String, label:String, blueprint:Blueprint, types:Map<String, Definition>, ?spec:Opening, ?cache:CompiledBlueprintCache):Result<InstanceElement, String>",
+       "signature": "(host:OpeningHostContext, placement:BlueprintHostPlacement, blueprint:Blueprint):Result<InstanceElement, String>",
        "static": true,
-       "doc": "Compile and host an ADR-006 opening `Blueprint` (`WindowBlueprint` or `DoorBlueprint`)\nonto `wall` via `BlueprintCompiler`, preserving wall boolean cuts and IFC GUID parity."
+       "doc": "Compile and host an ADR-006 opening `Blueprint` (`WindowBlueprint` or `DoorBlueprint`)\nonto `host.wall` via `BlueprintCompiler`, preserving wall boolean cuts and IFC GUID parity."
       },
       {
        "name": "hostedOpeningBlueprint",
        "kind": "method",
-       "signature": "(cad:Document, buildingId:String, storey:Element, wall:Element, wallDepth:Float, along:Float, o:Opening, types:Map<String, Definition>, ?wallFace:String, ?cache:CompiledBlueprintCache):Result<InstanceElement, String>",
+       "signature": "(host:OpeningHostContext, wallDepth:Float, along:Float, o:Opening, ?wallFace:String):Result<InstanceElement, String>",
        "static": true,
-       "doc": "Bridge a `bimkit.core.Opening` through `OpeningBlueprint` + `BlueprintCompiler` and host it on `wall`."
+       "doc": "Bridge a `bimkit.core.Opening` through `OpeningBlueprint` + `BlueprintCompiler` and host it on `host.wall`."
       },
       {
        "name": "build",
@@ -9396,6 +9852,45 @@
        "doc": "Whether an evaluated opening `Blueprint` represents a door (`IfcDoor` / `archkit.door`)."
       }
      ]
+    },
+    {
+     "name": "OpeningHostContext",
+     "kind": "typedef",
+     "file": "aec/bimkit/geometry/src/Materialize.hx",
+     "fields": [
+      {
+       "name": "buildingId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "cache",
+       "kind": "var",
+       "signature": ":CompiledBlueprintCache",
+       "optional": true
+      },
+      {
+       "name": "cad",
+       "kind": "var",
+       "signature": ":Document"
+      },
+      {
+       "name": "storey",
+       "kind": "var",
+       "signature": ":Element"
+      },
+      {
+       "name": "types",
+       "kind": "var",
+       "signature": ":Map<String, Definition>"
+      },
+      {
+       "name": "wall",
+       "kind": "var",
+       "signature": ":Element"
+      }
+     ],
+     "doc": "Target CAD document, host storey/wall elements, and definition cache for `Materialize` opening helpers."
     },
     {
      "name": "PreviewBackend",
@@ -9481,6 +9976,32 @@
        "doc": "World-space triangle mesh and summary for one AEC element in fast-preview mode."
       }
      ]
+    },
+    {
+     "name": "UnhostState",
+     "kind": "typedef",
+     "file": "aec/bimkit/geometry/src/HostRelationship.hx",
+     "fields": [
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "parent",
+       "kind": "var",
+       "signature": ":ElementReference",
+       "optional": true
+      },
+      {
+       "name": "placement",
+       "kind": "var",
+       "signature": ":Placement",
+       "optional": true
+      }
+     ],
+     "doc": "Saved pre-hosting placement and depth used when unhosting an opening."
     },
     {
      "name": "WallLayers",
@@ -9728,7 +10249,7 @@
       {
        "name": "appendTerrainRecords",
        "kind": "method",
-       "signature": "(site:Terrain, work:Null<Earthworks>, meshPrefix:String, terrainId:String, terrainLabel:String, retainingId:String, retainingLabel:String, records:Array<SceneObjectData>, meshes:Map<String, GeometryData>):Void",
+       "signature": "(site:Terrain, work:Null<Earthworks>, spec:TerrainRecordSpec, records:Array<SceneObjectData>, meshes:Map<String, GeometryData>):Void",
        "static": true,
        "doc": "Project terrain soil and optional retaining walls into `records` and `meshes`."
       },
@@ -9796,6 +10317,27 @@
        "name": "dispose",
        "kind": "method",
        "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "ArchitectureHierarchy",
+     "kind": "class",
+     "file": "aec/bimkit/ui/src/ArchitectureHierarchy.hx",
+     "implements": [
+      "SceneHierarchyProvider"
+     ],
+     "doc": "Semantic tree grouping provider for architecture (HXON) scenes:\nStoreys -> Spaces -> Slabs & Walls -> Openings & derived parts,\nplus building-level Roofs, Stairs, Structure and Services groups.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(buildingProvider:() -> Null<Building>, servicesProvider:() -> Null<ServiceRoutes>)"
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(objectIds:Array<String>, labelOf:(String) -> String):Null<SceneHierarchySnapshot>"
       }
      ]
     },
@@ -11422,6 +11964,29 @@
      ]
     },
     {
+     "name": "DragPointer",
+     "kind": "typedef",
+     "file": "aec/bimkit/ui/src/FloorPlanEdit.hx",
+     "fields": [
+      {
+       "name": "step",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
      "name": "ElevationSettings",
      "kind": "class",
      "file": "aec/bimkit/ui/src/ElevationSettings.hx",
@@ -11509,6 +12074,24 @@
        "final": true
       },
       {
+       "name": "horizontal",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "origin",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "boundary",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
        "name": "input",
        "kind": "var",
        "signature": "(default, null):String"
@@ -11572,24 +12155,6 @@
        "final": true
       },
       {
-       "name": "horizontal",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "origin",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "boundary",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
        "name": "corner",
        "kind": "method",
        "signature": "(base:Plan, frame:PlanFrame, p:Corner, x:Float, y:Float, step:Int):FloorPlanEdit",
@@ -11604,25 +12169,25 @@
       {
        "name": "edge",
        "kind": "method",
-       "signature": "(base:Plan, room:Space, frame:PlanFrame, face:Face, x:Float, y:Float, step:Int = 100, resize:Bool = false):FloorPlanEdit",
+       "signature": "(base:Plan, room:Space, frame:PlanFrame, face:Face, pointer:DragPointer, resize:Bool = false):FloorPlanEdit",
        "static": true
       },
       {
        "name": "baseline",
        "kind": "method",
-       "signature": "(base:Plan, wall:Wall, frame:PlanFrame, finish:Null<Bool>, x:Float, y:Float, step:Int = 100, ?roomId:String):FloorPlanEdit",
+       "signature": "(base:Plan, wall:Wall, frame:PlanFrame, finish:Null<Bool>, pointer:DragPointer, ?roomId:String):FloorPlanEdit",
        "static": true
       },
       {
        "name": "opening",
        "kind": "method",
-       "signature": "(base:Plan, wall:Wall, cut:Opening, frame:PlanFrame, width:Bool, x:Float, y:Float, step:Int = 100):FloorPlanEdit",
+       "signature": "(base:Plan, wall:Wall, cut:Opening, frame:PlanFrame, width:Bool, pointer:DragPointer):FloorPlanEdit",
        "static": true
       },
       {
        "name": "aperture",
        "kind": "method",
-       "signature": "(base:Plan, wall:Wall, cut:Opening, frame:PlanFrame, finish:Null<Bool>, x:Float, y:Float, step:Int):FloorPlanEdit",
+       "signature": "(base:Plan, wall:Wall, cut:Opening, frame:PlanFrame, finish:Null<Bool>, pointer:DragPointer):FloorPlanEdit",
        "static": true
       },
       {
@@ -12545,42 +13110,6 @@
        "final": true
       },
       {
-       "name": "polygon",
-       "kind": "var",
-       "signature": ":Null<PolygonAngle>",
-       "final": true
-      },
-      {
-       "name": "preferred",
-       "kind": "var",
-       "signature": ":Face",
-       "final": true
-      },
-      {
-       "name": "clear",
-       "kind": "var",
-       "signature": ":Null<ClearDimension>",
-       "final": true
-      },
-      {
-       "name": "position",
-       "kind": "var",
-       "signature": ":Null<OpeningPosition>",
-       "final": true
-      },
-      {
-       "name": "placement",
-       "kind": "var",
-       "signature": ":Null<OpeningSpec>",
-       "final": true
-      },
-      {
-       "name": "index",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
        "name": "roomId",
        "kind": "var",
        "signature": ":Null<String>",
@@ -12641,6 +13170,42 @@
        "final": true
       },
       {
+       "name": "polygon",
+       "kind": "var",
+       "signature": ":Null<PolygonAngle>",
+       "final": true
+      },
+      {
+       "name": "preferred",
+       "kind": "var",
+       "signature": ":Face",
+       "final": true
+      },
+      {
+       "name": "clear",
+       "kind": "var",
+       "signature": ":Null<ClearDimension>",
+       "final": true
+      },
+      {
+       "name": "position",
+       "kind": "var",
+       "signature": ":Null<OpeningPosition>",
+       "final": true
+      },
+      {
+       "name": "placement",
+       "kind": "var",
+       "signature": ":Null<OpeningSpec>",
+       "final": true
+      },
+      {
+       "name": "index",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
        "name": "unit",
        "kind": "method",
        "signature": "():String"
@@ -12653,7 +13218,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(plan:Plan, index:Int, roomId:Null<String>, horizontal:Bool, length:Float, kind:String, target:String, x:Float, y:Float, reverse:Bool, selected:String, ?clear:ClearDimension, ?position:OpeningPosition, ?placement:OpeningSpec, gapDriver:String = \"\", ?polygon:PolygonAngle)"
+       "signature": "(plan:Plan, index:Int, geometry:PlanDimensionGeometry, ?binding:PlanDimensionBinding)"
       },
       {
        "name": "room",
@@ -12715,6 +13280,98 @@
        "signature": "(mm:Float, side:Face, lock:Bool, centre:Bool = false, midpoint:Bool = false, ?previous:String):Result<Plan, String>"
       }
      ]
+    },
+    {
+     "name": "PlanDimensionBinding",
+     "kind": "typedef",
+     "file": "aec/bimkit/ui/src/PlanDimension.hx",
+     "fields": [
+      {
+       "name": "clear",
+       "kind": "var",
+       "signature": ":ClearDimension",
+       "optional": true
+      },
+      {
+       "name": "gapDriver",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "placement",
+       "kind": "var",
+       "signature": ":OpeningSpec",
+       "optional": true
+      },
+      {
+       "name": "polygon",
+       "kind": "var",
+       "signature": ":PolygonAngle",
+       "optional": true
+      },
+      {
+       "name": "position",
+       "kind": "var",
+       "signature": ":OpeningPosition",
+       "optional": true
+      },
+      {
+       "name": "roomId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      }
+     ],
+     "doc": "Optional semantic bindings attached to a `PlanDimension`."
+    },
+    {
+     "name": "PlanDimensionGeometry",
+     "kind": "typedef",
+     "file": "aec/bimkit/ui/src/PlanDimension.hx",
+     "fields": [
+      {
+       "name": "horizontal",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "reverse",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "selected",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Screen geometry and target metadata for a `PlanDimension`."
     },
     {
      "name": "PlanFeature",
@@ -12818,7 +13475,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(level:Storey, width:Float, height:Float, ?camera:DrawingCamera, ?basis:Storey, ?reference:Storey, ?columns:Array<Column>, ?site:Terrain, placing:Bool = false, ?guides:Array<PlanGuide>)"
+       "signature": "(level:Storey, width:Float, height:Float, ?options:PlanFrameOptions)"
       },
       {
        "name": "x",
@@ -12836,6 +13493,56 @@
        "signature": "(level:Storey, px:Float, py:Float):Null<Space>"
       }
      ]
+    },
+    {
+     "name": "PlanFrameOptions",
+     "kind": "typedef",
+     "file": "aec/bimkit/ui/src/FloorPlanEdit.hx",
+     "fields": [
+      {
+       "name": "basis",
+       "kind": "var",
+       "signature": ":Storey",
+       "optional": true
+      },
+      {
+       "name": "camera",
+       "kind": "var",
+       "signature": ":DrawingCamera",
+       "optional": true
+      },
+      {
+       "name": "columns",
+       "kind": "var",
+       "signature": ":Array<Column>",
+       "optional": true
+      },
+      {
+       "name": "guides",
+       "kind": "var",
+       "signature": ":Array<PlanGuide>",
+       "optional": true
+      },
+      {
+       "name": "placing",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "reference",
+       "kind": "var",
+       "signature": ":Storey",
+       "optional": true
+      },
+      {
+       "name": "site",
+       "kind": "var",
+       "signature": ":Terrain",
+       "optional": true
+      }
+     ],
+     "doc": "Optional camera, reference storeys, columns, site, and guides for `PlanFrame`."
     },
     {
      "name": "PlanHandles",
@@ -13681,10 +14388,38 @@
       {
        "name": "paint",
        "kind": "method",
-       "signature": "(plan:Plan, frame:PlanFrame, width:Float, height:Float, surface:DrawingSurface, canvas:Canvas, fonts:Null<FontCollection>, t:ThemeTokens):Void",
+       "signature": "(plan:Plan, frame:PlanFrame, width:Float, height:Float, ctx:SectionPaintContext):Void",
        "static": true
       }
      ]
+    },
+    {
+     "name": "SectionPaintContext",
+     "kind": "typedef",
+     "file": "aec/bimkit/ui/src/SectionMarkers.hx",
+     "fields": [
+      {
+       "name": "canvas",
+       "kind": "var",
+       "signature": ":Canvas"
+      },
+      {
+       "name": "fonts",
+       "kind": "var",
+       "signature": ":Null<FontCollection>"
+      },
+      {
+       "name": "surface",
+       "kind": "var",
+       "signature": ":DrawingSurface"
+      },
+      {
+       "name": "theme",
+       "kind": "var",
+       "signature": ":ThemeTokens"
+      }
+     ],
+     "doc": "Drawing targets and theme tokens for `SectionMarkers.paint`."
     },
     {
      "name": "SectionSettings",
@@ -14604,6 +15339,38 @@
        "signature": "(state:ArchitectureSession, selected:String, result:Array<PropertyDescriptor>, inspect:(String) -> Void):Bool",
        "static": true,
        "doc": "Adds the rows for the site when it is what the Inspector shows: a drainage edit in progress, the building's\nplacement, or the terrain itself. `inspect` adds the authored fields of a block. False means nothing was added."
+      }
+     ]
+    },
+    {
+     "name": "TerrainRecordSpec",
+     "kind": "typedef",
+     "file": "aec/bimkit/ui/src/ArchitectureGeometry.hx",
+     "fields": [
+      {
+       "name": "meshPrefix",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "retainingId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "retainingLabel",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "terrainId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "terrainLabel",
+       "kind": "var",
+       "signature": ":String"
       }
      ]
     },

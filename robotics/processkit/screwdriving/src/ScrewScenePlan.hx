@@ -31,16 +31,18 @@ class ScrewScenePlan {
       case BlowFeed(_):
         toolFed = true;
     }
-    return ScrewPlan(job.fastening,
-      slot == 0 ? job.slot : slot,
-      TighteningProgram(job.program, stopAtSeat),
-      pickup,
-      work.compose(frame(job.entry)),
-      job.leadMm,
-      SceneScrewDefinition.runDownMm(job),
-      job.approach,
-      finalContact,
-      toolFed);
+    return ScrewPlan({
+      fastening: job.fastening,
+      slot: slot == 0 ? job.slot : slot,
+      program: TighteningProgram(job.program, stopAtSeat),
+      pickup: pickup,
+      entry: work.compose(frame(job.entry)),
+      leadMm: job.leadMm,
+      runDownMm: SceneScrewDefinition.runDownMm(job),
+      approach: job.approach,
+      finalContact: finalContact,
+      toolFed: toolFed
+    });
   }
   public static function joint(job:SceneScrew, springRate:Float):TighteningJoint {
     final response = job.simulation;

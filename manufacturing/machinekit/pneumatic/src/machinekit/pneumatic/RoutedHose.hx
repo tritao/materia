@@ -23,6 +23,14 @@ typedef HoseStockRow = {
   var material:String;
 }
 
+/** Optional service, material, recipe-visibility and catalogue metadata for `RoutedHose`. */
+typedef RoutedHoseOptions = {
+  ?serviceKind:PortKind,
+  ?material:String,
+  ?codeOnly:Bool,
+  ?stockRow:HoseStockRow
+}
+
 /** One cut hose with an authored centreline in its member frame (millimetres): cut from a maker's stock
  * (`stock`) or from custom tube sizes. The solid envelope follows the route; mass follows centreline length. */
 class RoutedHose extends MachineComponent {
@@ -68,10 +76,7 @@ class RoutedHose extends MachineComponent {
       row.outerDiameterMm,
       row.innerDiameterMm,
       row.massPerMetreKg,
-      serviceKind,
-      row.material,
-      false,
-      row);
+      {serviceKind: serviceKind, material: row.material, codeOnly: false, stockRow: row});
   }
 
   /** The stock it is cut from, or null for a custom hose. */
@@ -79,16 +84,19 @@ class RoutedHose extends MachineComponent {
   static inline final COLLISION_SIDES:Int = 12;
   public final route:Array<Vector>;
   public final lengthMm:Float;
+  public final serviceKind:PortKind;
 
   public function new(designation:String,
       route:Array<Vector>,
       public final outerDiameterMm:Float,
       public final innerDiameterMm:Float,
       public final massPerMetreKg:Float,
-      public final serviceKind:PortKind = Vacuum,
-      material:String = "polyurethane PU",
-      codeOnly:Bool = true,
-      ?stockRow:HoseStockRow) {
+      ?options:RoutedHoseOptions) {
+    final serviceKind = options?.serviceKind ?? PortKind.Vacuum;
+    final material = options?.material ?? "polyurethane PU";
+    final codeOnly = options?.codeOnly ?? true;
+    final stockRow = options?.stockRow;
+    this.serviceKind = serviceKind;
     if (route == null || route.length < 2 || !Math.isFinite(outerDiameterMm) || outerDiameterMm <= 0
       || !Math.isFinite(innerDiameterMm) || innerDiameterMm <= 0 || innerDiameterMm >= outerDiameterMm
       || !Math.isFinite(massPerMetreKg) || massPerMetreKg <= 0 || (serviceKind != Vacuum && serviceKind != Pneumatic
@@ -238,10 +246,8 @@ class RoutedHose extends MachineComponent {
         v.number("outerDiameterMm"),
         v.number("innerDiameterMm"),
         v.number("massPerMetreKg"),
-        service,
-        "polyurethane PU",
-        false);
-    }, true, false, ["route"]).procured(v -> {
+        {serviceKind: service, material: "polyurethane PU", codeOnly: false});
+    }, true, {bomExcludedInputs: ["route"]}).procured(v -> {
       final selected = v.token("stock");
       if (selected == CUSTOM) return Buy(null, null, null);
       final row = catalog().get(selected);

@@ -567,61 +567,66 @@ class SensorConfiguration implements Observable implements std.Disposable {
     // Nothing images a camera added here, so rate and noise would promise data that never comes.
     final mountOnly = isMountOnly(sensor);
     if (mountOnly) result.push(readonlyText(sensor, "output", "Output", "None (mount only)"));
-    else result.push(number(sensor,
-      "rate",
-      "Update rate",
-      () -> sensor.updateRate,
-      value -> sensor.updateRate = value,
-      0.0,
-      10000.0,
-      "Hz",
-      0.1,
-      "0 Hz measures at every simulation step"));
+    else result.push(number(sensor, {
+      id: "rate",
+      label: "Update rate",
+      read: () -> sensor.updateRate,
+      write: value -> sensor.updateRate = value,
+      min: 0.0,
+      max: 10000.0,
+      unit: "Hz",
+      step: 0.1,
+      description: "0 Hz measures at every simulation step"
+    }));
     if (sensor.kind == "lidar") {
-      result.push(integer(sensor,
-        "rays",
-        "Ray count",
-        () -> sensor.rayCount,
-        value -> sensor.rayCount = value,
-        1,
-        360,
-        true));
-      result.push(number(sensor,
-        "range",
-        "Maximum range",
-        () -> sensor.maxRange,
-        value -> sensor.maxRange = value,
-        0.000001,
-        1000000.0,
-        "m",
-        0.1));
+      result.push(integer(sensor, {
+        id: "rays",
+        label: "Ray count",
+        read: () -> sensor.rayCount,
+        write: value -> sensor.rayCount = value,
+        min: 1,
+        max: 360,
+        slider: true
+      }));
+      result.push(number(sensor, {
+        id: "range",
+        label: "Maximum range",
+        read: () -> sensor.maxRange,
+        write: value -> sensor.maxRange = value,
+        min: 0.000001,
+        max: 1000000.0,
+        unit: "m",
+        step: 0.1
+      }));
       result.push(scanAngle(sensor, "start-angle", "Start angle", () -> sensor.startAngleRadians,
         value -> sensor.startAngleRadians = value, -360.0, "Direction of the first ray, from the sensor's X axis"));
       result.push(scanAngle(sensor, "field-of-view", "Field of view", () -> sensor.fieldOfViewRadians,
         value -> sensor.fieldOfViewRadians = value, 0.0, null));
     }
     if (!mountOnly) {
-      result.push(number(sensor,
-        "noise",
-        "Noise σ",
-        () -> sensor.noiseStddev,
-        value -> sensor.noiseStddev = value,
-        0.0,
-        1000000.0,
-        noiseUnit(sensor.kind),
-        0.001,
-        sensor.kind == "imu" ? "Standard deviation, in rad/s for turning and m/s² for acceleration"
-        : "Standard deviation of each measured value"));
+      result.push(number(sensor, {
+        id: "noise",
+        label: "Noise σ",
+        read: () -> sensor.noiseStddev,
+        write: value -> sensor.noiseStddev = value,
+        min: 0.0,
+        max: 1000000.0,
+        unit: noiseUnit(sensor.kind),
+        step: 0.001,
+        description: sensor.kind == "imu" ? "Standard deviation, in rad/s for turning and m/s² for acceleration"
+          : "Standard deviation of each measured value"
+      }));
     }
     if (!mountOnly) {
-      result.push(integer(sensor,
-        "seed",
-        "Noise seed",
-        () -> sensor.noiseSeed,
-        value -> sensor.noiseSeed = value,
-        0,
-        2147483647,
-        false));
+      result.push(integer(sensor, {
+        id: "seed",
+        label: "Noise seed",
+        read: () -> sensor.noiseSeed,
+        write: value -> sensor.noiseSeed = value,
+        min: 0,
+        max: 2147483647,
+        slider: false
+      }));
     }
     result.push(mountChoice(owner,
       sensor,
@@ -640,11 +645,17 @@ class SensorConfiguration implements Observable implements std.Disposable {
       [for (link in owner.links) PropertyOption(link.id, link.name)]));
     // A mount change gives the sensor another frame, so these rows look it up at every read and write.
     for (axis in 0...3) {
-      result.push(number(sensor, "position-" + ["x", "y", "z"][axis],
-        "Mount " + ["X", "Y", "Z"][axis], () -> {
+      result.push(number(sensor, {id: "position-" + ["x", "y", "z"][axis],
+        label: "Mount " + ["X", "Y", "Z"][axis],
+        read: () -> {
           final frame = sensor.frame;
           return frame == null ? 0.0 : frame.position[axis];
-        }, value -> mountFrame(sensor).position[axis] = value, -1000000.0, 1000000.0, "m", 0.01));
+        },
+          write: value -> mountFrame(sensor).position[axis] = value,
+          min: -1000000.0,
+          max: 1000000.0,
+          unit: "m",
+          step: 0.01}));
     }
     for (axis in 0...3) result.push(mountAngle(sensor, axis));
     return result;
@@ -849,18 +860,22 @@ class SensorConfiguration implements Observable implements std.Disposable {
    * A typed number. The limits only refuse impossible values and are far apart, so the row has no slider: the inspector
    * draws one for a descriptor that gives both of its bounds.
    */
-  function number(sensor:Sensor,
-      id:String,
-      label:String,
-      read:() -> Float,
-      write:(Float) -> Void,
-      min:Float,
-      max:Float,
-      unit:Null<String>,
-      step:Float,
-      ?description:String):PropertyDescriptor {
-    final options = settings(id.startsWith("position") ? "Mount" : "Acquisition", null, null, unit, step);
-    options.description = description;
+  function number(sensor:Sensor, spec:{final id:String;
+  final label:String;
+  final read:() -> Float;
+  final write:(Float) -> Void;
+  final min:Float;
+  final max:Float;
+  final unit:Null<String>;
+  final step:Float;
+  ?description:String}):PropertyDescriptor {
+    final id = spec.id;
+    final label = spec.label;
+    final min = spec.min;
+    final max = spec.max;
+    final unit = spec.unit;
+    final options = settings(id.startsWith("position") ? "Mount" : "Acquisition", null, null, unit, spec.step);
+    options.description = spec.description;
     options.validator = (_, value) -> {
       final next = floatValue(value);
       final suffix = unit == null ? "" : " " + unit;
@@ -870,16 +885,22 @@ class SensorConfiguration implements Observable implements std.Disposable {
     return PropertyDescriptor(sensor.id + ":" + id, label, PropertyType.Float, () -> {
       // A mount change moves the sensor to another frame, whose values the row then shows.
       final _ = document.revision;
-      return PropertyValue.Float(read());
-    }, (_, value) -> write(floatValue(value)), options);
+      return PropertyValue.Float(spec.read());
+    }, (_, value) -> spec.write(floatValue(value)), options);
   }
-  static function integer(sensor:Sensor, id:String, label:String, read:() -> Int,
-      write:(Int) -> Void, min:Int, max:Int, slider:Bool):PropertyDescriptor {
-    final options = settings("Acquisition", min, slider ? max : null, null, 1);
-    return PropertyDescriptor(sensor.id + ":" + id, label, PropertyType.Int, () -> PropertyValue.Int(read()),
-      (_, value) -> switch value {
+  static function integer(sensor:Sensor, spec:{final id:String;
+  final label:String;
+  final read:() -> Int;
+  final write:(Int) -> Void;
+  final min:Int;
+  final max:Int;
+  final slider:Bool;
+  }):PropertyDescriptor {
+    final options = settings("Acquisition", spec.min, spec.slider ? spec.max : null, null, 1);
+    return PropertyDescriptor(sensor.id + ":" + spec.id, spec.label, PropertyType.Int,
+      () -> PropertyValue.Int(spec.read()), (_, value) -> switch value {
         case Int(next):
-          write(next);
+          spec.write(next);
         default:
           throw "Integer sensor value required";
       }, options);

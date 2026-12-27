@@ -61,27 +61,69 @@ struct SiteEarthworksSummary {
   public final platformOutsideM2:Float;
 }
 
+/** Optional pricing, catalog, and metadata settings for `SiteBudget.compute`. */
+typedef SiteBudgetOptions = {
+  ?prices:HousingPrices,
+  ?option:String,
+  ?wallConfig:WallLiningConfig,
+  ?catalog:SupplyCatalog,
+  ?date:DateTime,
+  ?revision:String,
+  ?buildingConfig:BuildingBudgetConfig
+}
+
+private typedef SiteBudgetTotals = {
+  totalFootprintM2:Float,
+  totalFloorAreaM2:Float,
+  totalSelfEur:Float,
+  totalHiredEur:Float,
+  totalWallLiningEur:Float,
+  totalSteelKg:Float,
+  totalConcreteM3:Float,
+  housingCount:Int,
+  generalCount:Int
+}
+
 /**
  * Multi-building site budget and unified QuantityAccount across all placed buildings and shared earthworks.
  * Prefixes every building's accounted items with `building/<id>/` so paths stay unique and quantities never double-count.
  */
 class SiteBudget {
   public final buildings:ReadonlyArray<BuildingBudgetEntry>;
+  public final totalFootprintM2:Float;
+  public final totalFloorAreaM2:Float;
+  public final totalSelfEur:Float;
+  public final totalHiredEur:Float;
+  public final totalWallLiningEur:Float;
+  public final totalSteelKg:Float;
+  public final totalConcreteM3:Float;
+  public final housingCount:Int;
+  public final generalCount:Int;
 
   function new(public final site:Site, public final revision:String, public final option:String,
-      buildings:Array<BuildingBudgetEntry>,
-      public final earthworks:SiteEarthworksSummary, public final account:QuantityAccount,
-      public final totalFootprintM2:Float, public final totalFloorAreaM2:Float,
-      public final totalSelfEur:Float, public final totalHiredEur:Float, public final totalWallLiningEur:Float,
-      public final totalSteelKg:Float, public final totalConcreteM3:Float,
-      public final housingCount:Int, public final generalCount:Int) {
+      buildings:Array<BuildingBudgetEntry>, public final earthworks:SiteEarthworksSummary,
+      public final account:QuantityAccount, totals:SiteBudgetTotals) {
     this.buildings = buildings;
+    totalFootprintM2 = totals.totalFootprintM2;
+    totalFloorAreaM2 = totals.totalFloorAreaM2;
+    totalSelfEur = totals.totalSelfEur;
+    totalHiredEur = totals.totalHiredEur;
+    totalWallLiningEur = totals.totalWallLiningEur;
+    totalSteelKg = totals.totalSteelKg;
+    totalConcreteM3 = totals.totalConcreteM3;
+    housingCount = totals.housingCount;
+    generalCount = totals.generalCount;
   }
 
   /** Compute a site-wide budget and unified reconciled QuantityAccount for a loaded SiteDocument. */
-  public static function compute(doc:SiteDocument, ?prices:HousingPrices, option:String = "self",
-      ?wallConfig:WallLiningConfig, ?catalog:SupplyCatalog, ?date:DateTime,
-      revision:String = "", ?buildingConfig:BuildingBudgetConfig):Result<SiteBudget, String> {
+  public static function compute(doc:SiteDocument, ?options:SiteBudgetOptions):Result<SiteBudget, String> {
+    final prices = options?.prices;
+    final option = options?.option ?? "self";
+    final wallConfig = options?.wallConfig;
+    final catalog = options?.catalog;
+    final date = options?.date;
+    final revision = options?.revision ?? "";
+    final buildingConfig = options?.buildingConfig;
     if (option != "self" && option != "hired")
       return Err('Unknown assembly option "$option" (expected "self" or "hired")');
     final resolvedWallCfg = wallConfig ?? WallLiningConfig();
@@ -147,8 +189,17 @@ class SiteBudget {
     try addEarthworksAccount(account, earthworks);
     try account.verify();
 
-    return Ok(SiteBudget(site, revision, option, entries, earthworks, account, totalFootprint, totalFloor,
-      totalSelf, totalHired, totalWallLining, totalSteel, totalConcrete, housingCount, generalCount));
+    return Ok(SiteBudget(site, revision, option, entries, earthworks, account, {
+      totalFootprintM2: totalFootprint,
+      totalFloorAreaM2: totalFloor,
+      totalSelfEur: totalSelf,
+      totalHiredEur: totalHired,
+      totalWallLiningEur: totalWallLining,
+      totalSteelKg: totalSteel,
+      totalConcreteM3: totalConcrete,
+      housingCount: housingCount,
+      generalCount: generalCount
+    }));
   }
 
   static function summariseEarthworks(site:Site):SiteEarthworksSummary {

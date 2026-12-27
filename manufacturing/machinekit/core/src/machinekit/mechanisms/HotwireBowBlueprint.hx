@@ -13,6 +13,7 @@ import std.units.Length;
 import std.units.Mass;
 import std.units.Power;
 import std.units.Voltage;
+import machinekit.mechanisms.MechanismHelpers.Vec3;
 
 /** Single-source parameter struct for the CNC hotwire foam-cutting bow blueprint. */
 struct HotwireBowParams {
@@ -79,7 +80,8 @@ class HotwireBowBlueprint {
       case Ok(specs): specs;
       case Err(error): throw Exception('Invalid HotwireBowParams: $error');
     };
-    return ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
+    return ComponentDescriptor({id: ID, label: LABEL, version: ver, sourceKind: Code}, inputs, [],
+      (resolved, host) -> build(ver, resolved, host),
       (resolved, host) -> describe(resolved, host));
   }
 
@@ -139,7 +141,7 @@ class HotwireBowBlueprint {
         -armSection * 0.5),
       MechanismHelpers.boxFeature("tension_spine", armSection, spineLen, armSection, spineCenterX, 0.0,
         -armSection * 0.5),
-      MechanismHelpers.cylinderFeature("hot_wire", renderedWireD, span, 0.0, -halfSpan, 0.0, 0.0, 1.0, 0.0, 0.0)
+      MechanismHelpers.cylinderFeature("hot_wire", renderedWireD, span, Vec3(0.0, -halfSpan, 0.0), Vec3(0.0, 1.0, 0.0))
     ];
 
     final resistance = wireResistanceOhm(spanQty, diaQty);
@@ -173,11 +175,15 @@ class HotwireBowBlueprint {
     ];
 
     final leftBoltFace = BoltedFaceFacet.clamped("mount_left", mountLeftPose,
-      BoltedFaceFacet.rectangularHoles(Length.mm(28.0), Length.mm(24.0)), Length.mm(5.5), Length.mm(12.0), "M5", null,
-      true, false, null, "mount_left");
+      BoltedFaceFacet.rectangularHoles(Length.mm(28.0), Length.mm(24.0)), Length.mm(5.5), Length.mm(12.0), {
+        size: "M5",
+        portName: "mount_left"
+      });
     final rightBoltFace = BoltedFaceFacet.clamped("mount_right", mountRightPose,
-      BoltedFaceFacet.rectangularHoles(Length.mm(28.0), Length.mm(24.0)), Length.mm(5.5), Length.mm(12.0), "M5", null,
-      true, false, null, "mount_right");
+      BoltedFaceFacet.rectangularHoles(Length.mm(28.0), Length.mm(24.0)), Length.mm(5.5), Length.mm(12.0), {
+        size: "M5",
+        portName: "mount_right"
+      });
 
     final sku = 'MK-HWB-${Math.round(span)}MM-${Math.round(wirePowerWVal)}W';
     final bomItems:Array<Value> = [

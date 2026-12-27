@@ -3,8 +3,24 @@ package visionkit;
 import VisionKitNative;
 import spatialkit.Transform3;
 
+/** Optional lens distortion model and radial/tangential coefficients. */
+typedef CameraDistortion = {
+  ?model:Int,
+  ?k1:Float,
+  ?k2:Float,
+  ?p1:Float,
+  ?p2:Float,
+  ?k3:Float
+}
+
 /** Materia camera convention: +X forward, +Y left, +Z up. */
 class CameraModel {
+  public final distortionModel:Int;
+  public final k1:Float;
+  public final k2:Float;
+  public final p1:Float;
+  public final p2:Float;
+  public final k3:Float;
 
   public function new(public final width:Int,
       public final height:Int,
@@ -12,18 +28,25 @@ class CameraModel {
       public final fy:Float,
       public final cx:Float,
       public final cy:Float,
-      public final distortionModel:Int = 0,
-      public final k1:Float = 0,
-      public final k2:Float = 0,
-      public final p1:Float = 0,
-      public final p2:Float = 0,
-      public final k3:Float = 0) {
+      ?distortion:CameraDistortion) {
+    final distortionModel = distortion?.model ?? 0;
+    final k1 = distortion?.k1 ?? 0.0;
+    final k2 = distortion?.k2 ?? 0.0;
+    final p1 = distortion?.p1 ?? 0.0;
+    final p2 = distortion?.p2 ?? 0.0;
+    final k3 = distortion?.k3 ?? 0.0;
     if (width <= 0
       || height <= 0 || !Math.isFinite(fx) || !Math.isFinite(fy) || !Math.isFinite(cx) || !Math.isFinite(cy)
       || !Math.isFinite(k1) || !Math.isFinite(k2) || !Math.isFinite(p1) || !Math.isFinite(p2) || !Math.isFinite(k3)
       || fx <= 0 || fy <= 0 || (distortionModel != 0 && distortionModel != 1)) {
       throw "Invalid camera model";
     }
+    this.distortionModel = distortionModel;
+    this.k1 = k1;
+    this.k2 = k2;
+    this.p1 = p1;
+    this.p2 = p2;
+    this.k3 = k3;
   }
 
   public function native():vk_camera_model {
@@ -51,12 +74,14 @@ class CameraModel {
       n.get_fy(),
       n.get_cx(),
       n.get_cy(),
-      n.get_distortion_model(),
-      n.get_k1(),
-      n.get_k2(),
-      n.get_p1(),
-      n.get_p2(),
-      n.get_k3());
+      {
+        model: n.get_distortion_model(),
+        k1: n.get_k1(),
+        k2: n.get_k2(),
+        p1: n.get_p1(),
+        p2: n.get_p2(),
+        k3: n.get_k3()
+      });
   }
 
   /** Projects metre points in the Materia camera frame into pixels. */

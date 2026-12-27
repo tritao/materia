@@ -21,8 +21,33 @@ import cadkit.threads.ThreadedFace.ThreadStart;
 import cadkit.threads.Threads;
 import std.collections.ReadonlyArray;
 
+/** Face attachment and local 2D hole centre for `HoleFeature`. */
+typedef HoleFacePlacement = {
+  selection:SelectionRecipe,
+  xDirection:Vector,
+  x:Float,
+  y:Float,
+  ?offset:Float,
+  ?flipped:Bool
+}
+
+/** Optional depth, recess, countersink angle, and internal thread settings for `HoleFeature`. */
+typedef HoleDetailOptions = {
+  ?depth:Float,
+  ?recessDiameter:Float,
+  ?recessDepth:Float,
+  ?includedAngle:Float,
+  ?thread:ThreadSpec,
+  ?threadDepth:Float
+}
+
 /** Face-attached cutting tool for plain, recessed and tapped holes. */
 class HoleFeature extends Feature {
+  public final selection:SelectionRecipe;
+  public final xDirection:Vector;
+  public final offset:Float;
+  public final flipped:Bool;
+  public final thread:Null<ThreadSpec>;
   public var x:Parameter {
     get return parameter("hole.x");
   }
@@ -49,22 +74,23 @@ class HoleFeature extends Feature {
   }
 
   public function new(public final target:Feature,
-      public final selection:SelectionRecipe,
-      public final xDirection:Vector,
+      placement:HoleFacePlacement,
       public final style:String,
       public final mode:String,
-      xValue:Float,
-      yValue:Float,
       diameterValue:Float,
-      depthValue:Float = 1,
-      recessDiameterValue:Float = 1,
-      recessDepthValue:Float = 1,
-      public final offset:Float = 0,
-      public final flipped:Bool = false,
-      includedAngleValue:Float = Math.PI / 2,
-      public final thread:Null<ThreadSpec> = null,
-      threadDepthValue:Float = 1) {
+      ?details:HoleDetailOptions) {
     super();
+    this.selection = placement.selection;
+    this.xDirection = placement.xDirection;
+    this.offset = placement.offset ?? 0.0;
+    this.flipped = placement.flipped ?? false;
+    final thread = details?.thread;
+    this.thread = thread;
+    final depthValue = details?.depth ?? 1.0;
+    final recessDiameterValue = details?.recessDiameter ?? 1.0;
+    final recessDepthValue = details?.recessDepth ?? 1.0;
+    final includedAngleValue = details?.includedAngle ?? (Math.PI / 2);
+    final threadDepthValue = details?.threadDepth ?? 1.0;
     if (style != "plain" && style != "counterbore" && style != "countersink"
       && style != "tapped") {
       throw ParametricError("hole style must be plain, counterbore, countersink, or tapped");
@@ -80,8 +106,8 @@ class HoleFeature extends Feature {
       throw ParametricError("tapped hole needs an internal thread");
     }
     Parameter(this, "hole.threadDepth", threadDepthValue, 0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
-    Parameter(this, "hole.x", xValue, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
-    Parameter(this, "hole.y", yValue, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    Parameter(this, "hole.x", placement.x, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    Parameter(this, "hole.y", placement.y, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
     Parameter(this, "hole.diameter", diameterValue, 0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
     Parameter(this, "hole.depth", depthValue, 0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
     Parameter(this,
@@ -97,102 +123,54 @@ class HoleFeature extends Feature {
   }
 
   public static function plain(target:Feature,
-      selection:SelectionRecipe,
-      xDirection:Vector,
+      placement:HoleFacePlacement,
       mode:String,
-      x:Float,
-      y:Float,
       diameter:Float,
-      depth:Float = 1,
-      offset:Float = 0,
-      flipped:Bool = false):HoleFeature {
-    return HoleFeature(target, selection, xDirection, "plain", mode, x, y, diameter, depth, 1, 1, offset, flipped);
+      depth:Float = 1):HoleFeature {
+    return HoleFeature(target, placement, "plain", mode, diameter, {depth: depth});
   }
 
   /** The tap drill cuts the bore; nominal thread dimensions and depth remain semantic. */
   public static function tapped(target:Feature,
-      selection:SelectionRecipe,
-      xDirection:Vector,
+      placement:HoleFacePlacement,
       mode:String,
-      x:Float,
-      y:Float,
       tapDrill:Float,
       depth:Float,
       thread:ThreadSpec,
-      threadDepth:Float,
-      offset:Float = 0,
-      flipped:Bool = false):HoleFeature {
-    return HoleFeature(target,
-      selection,
-      xDirection,
-      "tapped",
-      mode,
-      x,
-      y,
-      tapDrill,
-      depth,
-      1,
-      1,
-      offset,
-      flipped,
-      Math.PI / 2,
-      thread,
-      threadDepth);
+      threadDepth:Float):HoleFeature {
+    return HoleFeature(target, placement, "tapped", mode, tapDrill, {
+      depth: depth,
+      thread: thread,
+      threadDepth: threadDepth
+    });
   }
 
   public static function counterbore(target:Feature,
-      selection:SelectionRecipe,
-      xDirection:Vector,
+      placement:HoleFacePlacement,
       mode:String,
-      x:Float,
-      y:Float,
       diameter:Float,
       depth:Float,
       recessDiameter:Float,
-      recessDepth:Float,
-      offset:Float = 0,
-      flipped:Bool = false):HoleFeature {
-    return HoleFeature(target,
-      selection,
-      xDirection,
-      "counterbore",
-      mode,
-      x,
-      y,
-      diameter,
-      depth,
-      recessDiameter,
-      recessDepth,
-      offset,
-      flipped);
+      recessDepth:Float):HoleFeature {
+    return HoleFeature(target, placement, "counterbore", mode, diameter, {
+      depth: depth,
+      recessDiameter: recessDiameter,
+      recessDepth: recessDepth
+    });
   }
 
   public static function countersink(target:Feature,
-      selection:SelectionRecipe,
-      xDirection:Vector,
+      placement:HoleFacePlacement,
       mode:String,
-      x:Float,
-      y:Float,
       diameter:Float,
       depth:Float,
       mouthDiameter:Float,
-      includedAngle:Float,
-      offset:Float = 0,
-      flipped:Bool = false):HoleFeature {
-    return HoleFeature(target,
-      selection,
-      xDirection,
-      "countersink",
-      mode,
-      x,
-      y,
-      diameter,
-      depth,
-      mouthDiameter,
-      1,
-      offset,
-      flipped,
-      includedAngle);
+      includedAngle:Float):HoleFeature {
+    return HoleFeature(target, placement, "countersink", mode, diameter, {
+      depth: depth,
+      recessDiameter: mouthDiameter,
+      includedAngle: includedAngle
+    });
   }
 
   override public function serializationType():String {

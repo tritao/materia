@@ -76,7 +76,8 @@ class GantryWelderBlueprint {
       case Ok(specs): specs;
       case Err(error): throw Exception('Invalid GantryWelderParams: $error');
     };
-    return ComponentDescriptor(ID, LABEL, ver, Assembly, inputs, [], (resolved, host) -> build(ver, delta,
+    return ComponentDescriptor({id: ID, label: LABEL, version: ver, sourceKind: Assembly}, inputs, [],
+      (resolved, host) -> build(ver, delta,
       resolved, host), (resolved, host) -> describe(resolved, host));
   }
 
@@ -209,8 +210,11 @@ class GantryWelderBlueprint {
 
     final sku = partNumber(params);
     final baseAnchorFace = BoltedFaceFacet.clamped("base_mount", BlueprintPose.translate(torchTipX, midY, 0.0),
-      BoltedFaceFacet.rectangularHoles(spanX, travelY), Length.mm(11.0), Length.mm(16.0), "M10", null, true, true,
-      null, "base_mount");
+      BoltedFaceFacet.rectangularHoles(spanX, travelY), Length.mm(11.0), Length.mm(16.0), {
+        size: "M10",
+        washer: true,
+        portName: "base_mount"
+      });
     final arcTorchFacet = WeldingFacet.arcTorch("torch_tip", "power_in", NOMINAL_STICKOUT, torchCurrent, cooling);
 
     final facets:Array<BlueprintFacet> = [
@@ -260,7 +264,12 @@ class GantryWelderBlueprint {
       case Number(n, _): n;
       default: fallback;
     };
-    return [ComponentDescriptor("machinekit.gantry.frame", "Gantry Frame", DEFAULT_VERSION, Code, [], [],
+    return [ComponentDescriptor({
+      id: "machinekit.gantry.frame",
+      label: "Gantry Frame",
+      version: DEFAULT_VERSION,
+      sourceKind: Code
+    }, [], [],
       (inputs, _h) -> {
         final fx = readFloat(inputs, "footprintX", 1440.0);
         final fy = readFloat(inputs, "footprintY", 1240.0);
@@ -274,7 +283,12 @@ class GantryWelderBlueprint {
           BlueprintPort.datum("mount", "machinekit.mount", BlueprintPose.identity())
         ], [], []));
       }),
-        ComponentDescriptor("machinekit.gantry.ball-screw-axis", "Ball Screw Axis", DEFAULT_VERSION, Code, [], [],
+        ComponentDescriptor({
+          id: "machinekit.gantry.ball-screw-axis",
+          label: "Ball Screw Axis",
+          version: DEFAULT_VERSION,
+          sourceKind: Code
+        }, [], [],
         (inputs, _h) -> {
       final travel = readFloat(inputs, "travel", 1000.0);
       final dia = readFloat(inputs, "screwDiameter", 16.0);
@@ -287,7 +301,12 @@ class GantryWelderBlueprint {
         BlueprintPort.datum("drive_end", "machinekit.shaft", BlueprintPose.identity())
       ], [], []));
     }),
-      ComponentDescriptor("machinekit.welding.ca-torch-head", "CA Torch Head", DEFAULT_VERSION, Code, [], [],
+      ComponentDescriptor({
+        id: "machinekit.welding.ca-torch-head",
+        label: "CA Torch Head",
+        version: DEFAULT_VERSION,
+        sourceKind: Code
+      }, [], [],
       (_inputs, _h) -> {
       Ok(Blueprint("machinekit.welding.ca-torch-head", DEFAULT_VERSION, FeatureGraph([
         BlueprintFeature("nozzle", "cylinder", [
@@ -298,7 +317,12 @@ class GantryWelderBlueprint {
         BlueprintPort.datum("tcp", "welding.tcp", BlueprintPose.translate(0.0, 0.0, 120.0))
       ], [], []));
     }),
-      ComponentDescriptor("machinekit.welding.wire-feeder", "Wire Feeder", DEFAULT_VERSION, Code, [], [],
+      ComponentDescriptor({
+        id: "machinekit.welding.wire-feeder",
+        label: "Wire Feeder",
+        version: DEFAULT_VERSION,
+        sourceKind: Code
+      }, [], [],
       (_inputs, _h) -> {
       Ok(Blueprint("machinekit.welding.wire-feeder", DEFAULT_VERSION, FeatureGraph([
         BlueprintFeature("housing", "box", [

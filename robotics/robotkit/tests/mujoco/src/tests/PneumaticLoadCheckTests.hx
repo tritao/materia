@@ -22,7 +22,13 @@ class PneumaticLoadCheckTests {
     joint.axis = [0.0, 0.0, 1.0];
     joint.limits.lower = -0.2;
     joint.limits.upper = 0.2;
-    final drive = PneumaticDrive(0.032, 0.012, 0.4, 0.03, 600000, "air", "valve/a", "valve/b", false, 1, true);
+    final drive = PneumaticDrive({bore: 0.032, rod: 0.012, stroke: 0.4}, 0.03, 600000, {
+      supply: "air",
+      channelA: "valve/a",
+      channelB: "valve/b",
+      normallyToA: false,
+      extendSign: 1
+    }, true);
     final actuator = Actuator("cylinder",
       drive.extensionForce(),
       drive.ratedSpeed,

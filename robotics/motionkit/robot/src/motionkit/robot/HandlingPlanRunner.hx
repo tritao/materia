@@ -15,6 +15,19 @@ import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 
+/** Optional approach, speed, dwell and gripper parameters for `HandlingPlanRunner`. */
+typedef HandlingMotionParams = {
+  ?approachHeight:Float,
+  ?travelSpeed:Float,
+  ?contactSpeed:Float,
+  ?dwell:Float,
+  ?pressDepth:Float,
+  ?openBeforePick:Bool,
+  ?ikTolerance:IkTolerance,
+  ?openReady:() -> Bool,
+  ?pickupLiftAxis:Vec3
+}
+
 /**
  * Picks and places with an arm: a motion program that comes to the contact point along an approach
  * at `approachHeight`, sets the tool's hold channel there, dwells while it seals or lets go, then
@@ -44,6 +57,11 @@ class HandlingPlanRunner implements robotkit.autonomy.skill.HandlingRunner {
   public var configuration:Null<motionkit.kinematics.SixAxisConfiguration> = null;
   /** The arm's home joints, in its chain order, and the tool's pose there in the base frame. */
   public final home:Array<Float>;
+  public final approachHeight:Float;
+  public final travelSpeed:Float;
+  public final contactSpeed:Float;
+  public final dwell:Float;
+  public final pressDepth:Float;
   /** Open a physical gripper and allow its valve/stroke dwell before approaching a new part. */
   public final openBeforePick:Bool;
   /** Optional arm-base lift direction after sealing; approach still follows the contact normal. */
@@ -55,14 +73,8 @@ class HandlingPlanRunner implements robotkit.autonomy.skill.HandlingRunner {
       eventSource:() -> {events:Array<FiredProcessEvent>, overflow:Bool},
       channel:String,
       planning:PlanningLimits,
-      approachHeight:Float = DEFAULT_APPROACH_HEIGHT,
-      travelSpeed:Float = DEFAULT_TRAVEL_SPEED,
-      contactSpeed:Float = DEFAULT_CONTACT_SPEED,
-      dwell:Float = DEFAULT_DWELL,
-      pressDepth:Float = 0.003,
-      openBeforePick:Bool = false,
-      ?ikTolerance:IkTolerance,
-      ?openReady:() -> Bool):HandlingPlanRunner {
+      ?params:HandlingMotionParams):HandlingPlanRunner {
+    final ikTolerance = params?.ikTolerance;
     final count = manipulator.group.count();
     planning.requireGroup(manipulator);
     final limits = planning.validation();
@@ -76,59 +88,57 @@ class HandlingPlanRunner implements robotkit.autonomy.skill.HandlingRunner {
     // task leaves the tool free, in the ladder and its refinement alike;
     // omitted external ranges hold independent station axes.
     solver.preferredOrientation = solver.forward(home);
-    final pathPlanner = StructuredJointPathPlanner(manipulator, null, null, null, 8, false, null, null, null, 0,
-      solver);
+    final pathPlanner = StructuredJointPathPlanner(manipulator, null, null, null, {preferenceSource: solver});
     final compiler = ProgramCompiler(solver,
       limits,
       FRAME,
-      planning.velocity,
-      planning.acceleration,
-      planning.jerk,
-      planning.jerkProvenance,
-      planning.startTolerances(0.005),
-      null,
-      CARTESIAN_RESOLUTION,
-      MAX_JOINT_JUMP,
-      0.002,
-      0.02,
-      ikTolerance ?? IkTolerance(2e-3, 5e-3, 300, 0.03),
-      pathPlanner) {
+      {
+        maxVelocity: planning.velocity,
+        maxAcceleration: planning.acceleration,
+        maxJerk: planning.jerk,
+        jerkProvenance: planning.jerkProvenance,
+        startTolerances: planning.startTolerances(0.005)
+      },
+      {
+        cartesianResolution: CARTESIAN_RESOLUTION,
+        maxJointJump: MAX_JOINT_JUMP,
+        positionTolerance: 0.002,
+        orientationTolerance: 0.02,
+        ikTolerance: ikTolerance ?? IkTolerance(2e-3, 5e-3, 300, 0.03),
+        jointPathPlanner: pathPlanner
+      }) {
         planningAssumptions = planning.assumptions.copy(),
         angularResolution = ANGULAR_RESOLUTION,
         planCheck = planning.check()
       };
     final motion = ManipulatorMotion(robot, compiler, _ -> null, eventSource, indices);
     // Arm joint values are relative to the robot's starting pose.
-    return HandlingPlanRunner(motion,
-      channel,
-      home,
-      solver.forward(home),
-      approachHeight,
-      travelSpeed,
-      contactSpeed,
-      dwell,
-      pressDepth,
-      openBeforePick,
-      openReady);
+    return HandlingPlanRunner(motion, channel, home, solver.forward(home), params);
   }
 
   public function new(public final motion:ManipulatorMotion,
       public final channel:String,
       home:Array<Float>,
       public final homePose:Transform3,
-      public final approachHeight:Float,
-      public final travelSpeed:Float,
-      public final contactSpeed:Float,
-      public final dwell:Float,
-      public final pressDepth:Float,
-      openBeforePick:Bool = false,
-      ?openReady:() -> Bool,
-      ?pickupLiftAxis:Vec3) {
+      ?params:HandlingMotionParams) {
+    final approachHeight = params?.approachHeight ?? DEFAULT_APPROACH_HEIGHT;
+    final travelSpeed = params?.travelSpeed ?? DEFAULT_TRAVEL_SPEED;
+    final contactSpeed = params?.contactSpeed ?? DEFAULT_CONTACT_SPEED;
+    final dwell = params?.dwell ?? DEFAULT_DWELL;
+    final pressDepth = params?.pressDepth ?? 0.003;
+    final openBeforePick = params?.openBeforePick ?? false;
+    final openReady = params?.openReady;
+    final pickupLiftAxis = params?.pickupLiftAxis;
     if (motion == null || channel == null || channel == "" || home == null
       || !(approachHeight > 0) || !(travelSpeed > 0) || !(contactSpeed > 0) || !(dwell >= 0) || !(pressDepth >= 0)
       || !Math.isFinite(approachHeight + travelSpeed + contactSpeed + dwell + pressDepth)) {
       throw "HandlingPlanRunner needs motion, a channel, a home pose and positive speeds";
     }
+    this.approachHeight = approachHeight;
+    this.travelSpeed = travelSpeed;
+    this.contactSpeed = contactSpeed;
+    this.dwell = dwell;
+    this.pressDepth = pressDepth;
     this.home = home.copy();
     this.openBeforePick = openBeforePick;
     this.openReady = openReady;
@@ -213,14 +223,16 @@ class HandlingPlanRunner implements robotkit.autonomy.skill.HandlingRunner {
       channel,
       home,
       homePose,
-      height,
-      travel,
-      contact,
-      dwell,
-      pressDepth,
-      openBeforePick,
-      openReady,
-      liftAxis);
+      {
+        approachHeight: height,
+        travelSpeed: travel,
+        contactSpeed: contact,
+        dwell: dwell,
+        pressDepth: pressDepth,
+        openBeforePick: openBeforePick,
+        openReady: openReady,
+        pickupLiftAxis: liftAxis
+      });
     result.configuration = configuration;
     return result;
   }

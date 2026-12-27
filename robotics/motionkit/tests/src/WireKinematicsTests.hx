@@ -74,7 +74,8 @@ class WireKinematicsTests {
     final over = wire.forward([0.3, 0.2, 1.8, 0.9]);
     check(wire.solvePose(over, q, tolerance) == null, "a line tapered past the spring's stroke has no solution");
     var message = "";
-    try wire.solvePath(PathRequest([0.0, 1.0], [tapered, over], q, tolerance, [1.0, 1, 1, 1], [1.0, 1, 1, 1], 1))
+    try wire.solvePath(PathRequest([0.0, 1.0], [tapered, over], q, tolerance, [1.0, 1, 1, 1], [1.0, 1, 1, 1],
+      {maxCandidates: 1}))
     catch (error:Exception) message = '$error';
     check(message.contains("springSlot0") && message.contains("sample 1"),
       'the diagnostic names the spring and the sample: $message');

@@ -45,9 +45,19 @@ struct PlanOpening {
     };
     final offset = labelOffset(frame);
     final p = archkit.OpeningPosition(wall.length, spec.width, (along).toInt());
-    final first = PlanDimension(editor.plan, editor.floorIndex, null, !wall.vertical, along, "offset", wall.id,
-      frame.x(wall.x) + (wall.vertical ? offset : 0), frame.y(wall.y) + (wall.vertical ? 0 : offset),
-      offset > 0, "", null, p, spec);
+    final first = PlanDimension(editor.plan, editor.floorIndex, {
+      horizontal: !wall.vertical,
+      length: along,
+      kind: "offset",
+      target: wall.id,
+      x: frame.x(wall.x) + (wall.vertical ? offset : 0),
+      y: frame.y(wall.y) + (wall.vertical ? 0 : offset),
+      reverse: offset > 0,
+      selected: ""
+    }, {
+      position: p,
+      placement: spec
+    });
     final scale = frame.view.scale;
     for (item in [first, first.oppositeOffset(scale)]) {
       if (item.hit(x, y, scale)) {

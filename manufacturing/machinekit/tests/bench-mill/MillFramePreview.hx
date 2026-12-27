@@ -79,9 +79,11 @@ class MillFramePreview {
       reference.head.height,
       spindle.y,
       reference.specs[2].lower,
-      BenchMill.RAIL,
-      guideBlock,
-      layout.railPlane + machinekit.motion.LinearRailBlock.metric(BenchMill.RAIL).spec.blockHeight);
+      {
+        profile: BenchMill.RAIL,
+        guideBlock: guideBlock,
+        crossDriveZ: layout.railPlane + machinekit.motion.LinearRailBlock.metric(BenchMill.RAIL).spec.blockHeight
+      });
   }
 
   /** Both the axis-only study and full concept use this same mechanical assembly. */

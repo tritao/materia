@@ -12,6 +12,13 @@ import spatialkit.Vec3;
 import std.Int64;
 import std.collections.ReadonlyArray;
 
+/** Optional joint-root reference, lookahead trajectory, and process-event callbacks for `WeldTrackingMotion.update`. */
+typedef WeldTrackingUpdateOptions = {
+  ?jointReference:Vec3,
+  ?plannedReference:(Float) -> WeldTrackingReference,
+  ?queuedEvents:(Float, Float) -> Array<robotkit.execution.ProcessTimedEvent>
+}
+
 struct WeldTrackingReference {
   public final pose:Transform3;
   public final linear:Vec3;
@@ -105,8 +112,10 @@ class WeldTrackingMotion {
   /** Zero feed aligns the measured start; deposition supplies the intended
    * feed and full orientation. MotionKit enforces joint velocity/acceleration. */
   public function update(reference:Transform3, tangent:Vec3, faceA:Vec3, faceB:Vec3, linearFeed:Vec3,
-      angularFeed:Vec3, ?jointReference:Vec3, ?plannedReference:(Float) -> WeldTrackingReference,
-      ?queuedEvents:(Float, Float) -> Array<robotkit.execution.ProcessTimedEvent>):Null<WeldTrackingTick> {
+      angularFeed:Vec3, ?options:WeldTrackingUpdateOptions):Null<WeldTrackingTick> {
+    final jointReference = options?.jointReference;
+    final plannedReference = options?.plannedReference;
+    final queuedEvents = options?.queuedEvents;
     if (failure != null) return null;
     if (!active) throw "Tracking motion has not acquired the arm";
     try {

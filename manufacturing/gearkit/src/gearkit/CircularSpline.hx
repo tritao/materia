@@ -2,6 +2,13 @@ package gearkit;
 
 import spatialkit.Vec2;
 
+typedef InvoluteSplineOptions = {
+  ?cutterTipRadius:Float,
+  ?tipFilletRadius:Float,
+  ?addendumFactor:Float,
+  ?tipRelief:TipRelief
+}
+
 /** A concrete circular-spline tooth: one internal tooth, as a `ToothProfile`, plus the signed clearance of any point
     from the ring of teeth it makes. This is the part the fixed-circular-spline mesh solver meshes against
     (TOOTH_DESIGN_PLAN.md TD11), and what a later EDM / shaper output and metrology read through `profile`.
@@ -81,12 +88,12 @@ class CircularSpline {
       teeth:Int,
       pressureAngle:Float,
       profileShift:Float = 0,
-      ?cutterTipRadius:Float,
-      ?tipFilletRadius:Float,
-      addendumFactor:Float = 1.0,
-      ?tipRelief:TipRelief):CircularSpline {
-    final spec = GearSpec(module, teeth, 8, Involute(pressureAngle, addendumFactor, tipRelief), true,
-      profileShift, cutterTipRadius, tipFilletRadius);
+      ?options:InvoluteSplineOptions):CircularSpline {
+    final spec = GearSpec(module, teeth, 8,
+      Involute(pressureAngle, options?.addendumFactor ?? 1.0, options?.tipRelief), true, profileShift, {
+        cutterTipRadius: options?.cutterTipRadius,
+        tipFilletRadius: options?.tipFilletRadius
+      });
     return CircularSpline(label, spec.profile(), 0);
   }
 

@@ -66,7 +66,7 @@ class LinearMountAccessTests {
           final p = F.compose(railPose,
             c.frame);
           return {x: p.x, y: p.y, diameter: 7.0};
-        })}], null, "steel");
+        })}], {material: "steel"});
       final padBody = own(pad.geometry());
       final compound = own(PartRecordings.evaluate(b -> b.cutAll(b.translate(b.block(40, 440, 4), 0, 0, 8),
         [for (p in holePositions) b.cylinderZ(3.5, 7.9, 12.1, p.x, p.y)])));

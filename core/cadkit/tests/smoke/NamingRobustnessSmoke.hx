@@ -154,7 +154,11 @@ class NamingRobustnessSmoke {
     final bodyShape = shapeOf(body);
     final top = bodyShape.subshape(CadKit.ShapeKind.Face,
       find(bodyShape, CadKit.ShapeKind.Face, s -> planeAt(s, 10, 1)));
-    final sketch = document.add(ConstrainedSketchFeature(rectangle(8, 6), body, null, Vector.X(), 0, false, top));
+    final sketch = document.add(ConstrainedSketchFeature(rectangle(8, 6), {
+      support: body,
+      xDirection: Vector.X(),
+      face: top
+    }));
     top.close();
     document.recompute();
     var splits = false;
@@ -184,7 +188,7 @@ class NamingRobustnessSmoke {
     final document = Document();
     final plane = Plane(Vector(15, 0, 0), Vector.X(), Vector(0, -1, 0));
     final profile = document.add(SketchFeature("rectangle", 10, 20, plane));
-    final ring = document.add(RevolveFeature(profile, 0, 0, 0, 0, 0, 1, Math.PI * 2));
+    final ring = document.add(RevolveFeature(profile, Vector(), Vector.Z(), Math.PI * 2));
     document.recompute();
     final shape = shapeOf(ring);
     final edge = Edge(shape.subshape(CadKit.ShapeKind.Edge,
@@ -292,7 +296,11 @@ class NamingRobustnessSmoke {
     final blockShape = shapeOf(block);
     final side = blockShape.subshape(CadKit.ShapeKind.Face,
       find(blockShape, CadKit.ShapeKind.Face, s -> planeNormalX(s, 10)));
-    final sketch = document.add(ConstrainedSketchFeature(rectangle(2, 2), block, null, Vector.Y(), 0, false, side));
+    final sketch = document.add(ConstrainedSketchFeature(rectangle(2, 2), {
+      support: block,
+      xDirection: Vector.Y(),
+      face: side
+    }));
     side.close();
     document.recompute();
     var x = 10.0;

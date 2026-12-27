@@ -20,13 +20,14 @@ import haxeon.ui.widgets.layout.Stack.StackChild;
 class SketchWorkbench {
   public static function create():Workbench {
     return DeclaredWorkbench(WorkbenchDescriptor("sketch", "Sketch", Sketch,
-      "Draw and constrain the profiles of part features", true, commandIds()), SketchCommands.register, null, null, [
-        DockPanelDescriptor("sketch", "Sketch", true, true, IconName.Grid)
-      ], (_workspace, contents, host) -> {
+      "Draw and constrain the profiles of part features", true, commandIds()), SketchCommands.register,
+      {panels: [DockPanelDescriptor("sketch", "Sketch", true, true, IconName.Grid)],
+      registerPanels: (_workspace, contents, host) -> {
         if (host is ReferenceEditorApp) {
           contents.push(DockPanelContent.observing("sketch", context -> SketchPanel.build(host, context)));
         }
-      }, null, null, null, (host, availableWidth) -> {
+      },
+        viewportHudLayers: (host, availableWidth) -> {
       if (host is ReferenceEditorApp) {
         final sketchCorner = SketchPanel.corner(host);
         final sketchStrip = SketchPanel.strip(host);
@@ -42,6 +43,7 @@ class SketchWorkbench {
         }
       }
       return [];
+    }
     });
   }
 

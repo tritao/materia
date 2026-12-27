@@ -26,7 +26,10 @@ class MachineAssemblyDrives {
     final record:TransmissionRecord = {coupling: id, source: source, sense: sense, leaderZero: leaderZero};
     final relation = DriveSystem.resolve(assembly.derived(), record, leader, false, follower);
     final ratio = relation.ratio;
-    assembly.addCoupling(id, leader, follower, ratio, -ratio * leaderZero, relation.efficiency);
+    assembly.addCoupling(id, leader, follower, ratio, {
+      offset: -ratio * leaderZero,
+      efficiency: relation.efficiency
+    });
     DriveSystem.write(assembly.mechanical.couplings, assembly.mechanical.joints, record, relation);
     assembly.drives.transmissions.push(record);
     assembly.changed();

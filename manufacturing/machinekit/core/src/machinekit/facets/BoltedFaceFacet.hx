@@ -81,6 +81,39 @@ enum BoltedFaceRole {
   Through(size:Null<String>, clearance:Length, thickness:Length);
 }
 
+/** Options for `BoltedFaceFacet.clamped` and `BoltedFaceFacet.clampedToSuit`. */
+typedef BoltedFaceClampedOptions = {
+  ?size:String,
+  ?recess:BoltRecessSpec,
+  ?drawn:Bool,
+  ?washer:Bool,
+  ?alternative:String,
+  ?portName:String
+}
+
+/** Options for `BoltedFaceFacet.tapped`. */
+typedef BoltedFaceTappedOptions = {
+  ?through:Bool,
+  ?material:ThreadMaterialKind,
+  ?rated:Bool,
+  ?portName:String
+}
+
+/** Options for `BoltedFaceFacet.drilledToSuit`. */
+typedef BoltedFaceDrilledOptions = {
+  ?material:ThreadMaterialKind,
+  ?size:String,
+  ?through:Bool,
+  ?portName:String
+}
+
+/** Options for `BoltedFaceFacet.through`. */
+typedef BoltedFaceThroughOptions = {
+  ?size:String,
+  ?drawn:Bool,
+  ?portName:String
+}
+
 /**
  * Pure-data bolted mounting face facet (`machinekit.bolted-face`).
  *
@@ -139,36 +172,36 @@ struct BoltedFaceFacet {
   }
 
   public static function clamped(id:String, pose:BlueprintPose, holes:Array<BoltHole2D>, clearance:Length, grip:Length,
-      ?size:String, ?recess:BoltRecessSpec, drawn:Bool = true, washer:Bool = false, ?alternative:String,
-      ?portName:String):BoltedFaceFacet {
-    return BoltedFaceFacet(id, pose, Clamped(size, clearance, grip, recess), holes, Length.zero(), Length.zero(),
-      drawn, washer, alternative, false, false, null, portName);
+      ?options:BoltedFaceClampedOptions):BoltedFaceFacet {
+    return BoltedFaceFacet(id, pose, Clamped(options?.size, clearance, grip, options?.recess), holes, Length.zero(),
+      Length.zero(), options?.drawn ?? true, options?.washer ?? false, options?.alternative, false, false, null,
+      options?.portName);
   }
 
   public static function clampedToSuit(id:String, pose:BlueprintPose, width:Length, height:Length, clearance:Length,
-      grip:Length, ?size:String, ?recess:BoltRecessSpec, washer:Bool = false, ?portName:String):BoltedFaceFacet {
-    return BoltedFaceFacet(id, pose, Clamped(size, clearance, grip, recess), null, width, height, false, washer,
-      null, false, false, null, portName);
+      grip:Length, ?options:BoltedFaceClampedOptions):BoltedFaceFacet {
+    return BoltedFaceFacet(id, pose, Clamped(options?.size, clearance, grip, options?.recess), null, width, height,
+      false, options?.washer ?? false, null, false, false, null, options?.portName);
   }
 
   public static function tapped(id:String, pose:BlueprintPose, holes:Array<BoltHole2D>, size:String, depth:Length,
-      thickness:Length, through:Bool = false, ?material:ThreadMaterialKind, rated:Bool = false,
-      ?portName:String):BoltedFaceFacet {
-    return BoltedFaceFacet(id, pose, Receiving(size, depth, thickness, through, material ?? Steel), holes,
-      Length.zero(), Length.zero(), true, false, null, rated, false, null, portName);
+      thickness:Length, ?options:BoltedFaceTappedOptions):BoltedFaceFacet {
+    return BoltedFaceFacet(id, pose,
+      Receiving(size, depth, thickness, options?.through ?? false, options?.material ?? Steel), holes, Length.zero(),
+      Length.zero(), true, false, null, options?.rated ?? false, false, null, options?.portName);
   }
 
   public static function drilledToSuit(id:String, pose:BlueprintPose, width:Length, height:Length, depth:Length,
-      thickness:Length, ?material:ThreadMaterialKind, ?size:String, through:Bool = false,
-      ?portName:String):BoltedFaceFacet {
-    return BoltedFaceFacet(id, pose, Receiving(size, depth, thickness, through, material ?? Steel), null, width,
-      height, true, false, null, false, false, null, portName);
+      thickness:Length, ?options:BoltedFaceDrilledOptions):BoltedFaceFacet {
+    return BoltedFaceFacet(id, pose,
+      Receiving(options?.size, depth, thickness, options?.through ?? false, options?.material ?? Steel), null, width,
+      height, true, false, null, false, false, null, options?.portName);
   }
 
   public static function through(id:String, pose:BlueprintPose, holes:Array<BoltHole2D>, clearance:Length,
-      thickness:Length, ?size:String, drawn:Bool = true, ?portName:String):BoltedFaceFacet {
-    return BoltedFaceFacet(id, pose, Through(size, clearance, thickness), holes, Length.zero(), Length.zero(),
-      drawn, false, null, false, false, null, portName);
+      thickness:Length, ?options:BoltedFaceThroughOptions):BoltedFaceFacet {
+    return BoltedFaceFacet(id, pose, Through(options?.size, clearance, thickness), holes, Length.zero(), Length.zero(),
+      options?.drawn ?? true, false, null, false, false, null, options?.portName);
   }
 
   public function isClamped():Bool {

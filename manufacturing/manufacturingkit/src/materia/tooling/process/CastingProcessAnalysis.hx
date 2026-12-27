@@ -125,12 +125,14 @@ class CastingProcessAnalysis {
     if (aggregate != null) aggregate = AggregateGate.withFill(p.document.input.id, aggregate, fill);
     final castability = CastabilityAnalysis.analyze(p.document,
       spec,
-      fill,
-      sections,
-      sourceFingerprint,
-      fingerprint,
-      p.validation,
-      aggregate);
+      {
+        fill: fill,
+        sections: sections,
+        expectedSourceFingerprint: sourceFingerprint,
+        expectedProcessFingerprint: fingerprint,
+        plannerChecks: p.validation,
+        aggregate: aggregate
+      });
     final pour = fill == null ? null : PourPlanning.analyze(p.document.input.id, fill, spec.mixComposition, spec.mixer);
     var compound = compoundCheck(p.document.input.id, spec, sections, pour, fabrication);
     if (compound.status == Unsupported && sections == null) {

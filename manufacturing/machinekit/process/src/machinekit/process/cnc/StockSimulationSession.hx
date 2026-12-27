@@ -67,7 +67,9 @@ class StockSimulationSession implements std.Disposable {
     }
     final program = demoProgram(width, height, depth);
     final controller = CncController(LinuxCnc, program.program.tools);
-    final setup = Setup("1", Vec3(0, 0, 0), SetupStock(0, width, 0, height, 0, -depth, program.safeZ));
+    final setup = Setup("1", Vec3(0, 0, 0), SetupStock({
+      minX: 0, maxX: width, minY: 0, maxY: height, top: 0, bottom: -depth, safeZ: program.safeZ
+    }));
     final authored = ToolpathProgram(program.program.ops, program.program.tools, [setup]);
     final text = CncWriter.write(authored, controller);
     gcode = text.split("\n");

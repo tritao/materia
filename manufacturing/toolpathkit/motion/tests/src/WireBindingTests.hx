@@ -76,7 +76,7 @@ class WireBindingTests {
       joint.limits.setJerk(20.0, "wire-bench test drive");
       model.addActuator(Actuator(spec.id + ".motor", 50.0, 0.25,
         Transmission.SimpleTransmission(spec.id, 1.0, 0.0)));
-      axes.push(MotionAxisBlueprint(spec.id, [spec.id], spec.lower, spec.upper, 0.25, 2.0, 0.0));
+      axes.push(MotionAxisBlueprint(spec.id, [spec.id], spec.lower, spec.upper, 0.25, 2.0, {homePosition: 0.0}));
     }
     final runtime = RobotRuntimeCompiler.compile(model, RobotProfile(), 1);
     runtime.addTool(robotkit.tool.HeaterChannels("heater.wire.target", null, 70.0));
@@ -142,7 +142,11 @@ class WireBindingTests {
       var widest = 0.0;
       final kerfs:Array<Float> = [];
       for (sample in WireKerfForecast.sample(detailed.compiled, cast(binding.solver, WireAxisKinematics), wire,
-        detailed.sourceMap, material, _ -> [25.0], 0.005, 100000, start)) {
+        detailed.sourceMap, material, _ -> [25.0], {
+          stepSeconds: 0.005,
+          maxSamples: 100000,
+          initialJoints: start
+        })) {
         // The wire speeds up from rest and stops outside the stock.
         if (sample.source.line < 7 || sample.source.line > facets - 4) continue;
         kerfs.push(sample.wires[0].span.maxKerf);
@@ -178,8 +182,16 @@ class WireBindingTests {
     final machine = wireMachine(kinematics);
     final binding = ToolpathMotionBinding(machine, blueprint);
     final solver = cast(binding.solver, WireAxisKinematics);
-    final stock = SetupStock(0.05, 0.35, -0.2, 0.2, 0.2, 0.0, 0.35,
-      [Fixture("clamp", 0.18, 0.22, -0.02, 0.02, 0.25, 0.30)]);
+    final stock = SetupStock({
+      minX: 0.05,
+      maxX: 0.35,
+      minY: -0.2,
+      maxY: 0.2,
+      top: 0.2,
+      bottom: 0.0,
+      safeZ: 0.35,
+      fixtures: [Fixture("clamp", 0.18, 0.22, -0.02, 0.02, 0.25, 0.30)]
+    });
     final setup = Setup("cut", p(0, 0, 0), stock, wireFrame());
     final origin = Provenance.cam(1, "slab");
 
@@ -197,7 +209,11 @@ class WireBindingTests {
     if (wire == null) throw "missing wire binding";
     final material = HotWireMaterial.eps();
     final observations = WireKerfForecast.sample(detailed.compiled, solver, wire, detailed.sourceMap, material,
-      _ -> [25.0], 0.5, 10000, startQ);
+      _ -> [25.0], {
+        stepSeconds: 0.5,
+        maxSamples: 10000,
+        initialJoints: startQ
+      });
     check(observations.length >= 3, 'kerf forecast sampled cutting phase (${observations.length})');
     for (obs in observations) {
       check(obs.wires.length == 1 && obs.wires[0].withinEnvelope, "cut kerf stays within process envelope");
@@ -289,8 +305,18 @@ class WireBindingTests {
     final setBinding = ToolpathMotionBinding(setMachine, blueprint);
     final setWire = setMachine.wire;
     if (setWire == null) throw "missing set wire binding";
-    final multiSetup = Setup("multi", p(0, 0, 0), SetupStock(0.05, 0.35, -0.2, 0.2, 0.2, 0.0, 0.3), wireFrame(),
-      WireSet([p(0, 0, 0), p(0, -0.05, 0)]));
+    final multiSetup = Setup("multi", p(0, 0, 0), SetupStock({
+      minX: 0.05,
+      maxX: 0.35,
+      minY: -0.2,
+      maxY: 0.2,
+      top: 0.2,
+      bottom: 0.0,
+      safeZ: 0.3
+    }), wireFrame(), WireSet([
+      p(0, 0, 0),
+      p(0, -0.05, 0)
+    ]));
     check(setWire.validateSet(multiSetup) == 2, "multi-wire setup matches installed wire set");
     final multiProgram = ToolpathProgram([
       ToolpathOp.Heat("wire", HeatSetpoint.Power(25.0), false, Provenance.cam(50)),
@@ -300,7 +326,11 @@ class WireBindingTests {
     final multiDetailed = setBinding.compileDetailed(multiProgram, [0.0, 0.05, 0.0, 0.05], Int64.ofInt(200));
     final multiObs = WireKerfForecast.sample(multiDetailed.compiled,
       cast(setBinding.solver, WireAxisKinematics), setWire,
-      multiDetailed.sourceMap, material, _ -> [25.0, 25.0], 0.5, 10000, [0.0, 0.05, 0.0, 0.05]);
+      multiDetailed.sourceMap, material, _ -> [25.0, 25.0], {
+        stepSeconds: 0.5,
+        maxSamples: 10000,
+        initialJoints: [0.0, 0.05, 0.0, 0.05]
+      });
     check(multiObs.length >= 3 && multiObs[0].wires.length == 2, "multi-wire kerf forecast reports both wires");
     multiDetailed.compiled.dispose();
 

@@ -59,8 +59,13 @@ class WallTools implements std.Observable {
       editor.reportPreviewError("");
       return;
     }
-    final draft = WallDraft(frame.level, first, mode, along, x, y, tolerance,
-      archkit.DraftDistance.parse(distance.trim()));
+    final draft = WallDraft(frame.level, first, mode, {
+      along: along,
+      x: x,
+      y: y,
+      tolerance: tolerance,
+      distance: archkit.DraftDistance.parse(distance.trim())
+    });
     preview = draft;
     if (click) {
       if (editor.create(draft.apply(editor.plan))) editor.fit();

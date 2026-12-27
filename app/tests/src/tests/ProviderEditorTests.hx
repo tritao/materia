@@ -46,9 +46,9 @@ class ProviderEditorTests {
     defer fonts.dispose();
     fonts.add(TestPaths.font());
     final frame = LayoutFrame(1320, 1400);
-    function host(?startup:String):ReferenceEditorApp return ReferenceEditorApp(fonts,
-      directory + "/workspace.json",
-      projectPath: startup, recipeRegistry: registry);
+    function host(?startup:String):ReferenceEditorApp return ReferenceEditorApp(fonts, directory + "/workspace.json",
+      null,
+      {projectPath: startup, recipeRegistry: registry});
 
     final editor = host(manifest);
     defer editor.dispose();

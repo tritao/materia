@@ -314,11 +314,8 @@ class AnalyticPathRefiner {
           spins.push(taskFirst.slice(3));
           columns.push(PathDifferential.solve(group,
             q,
-            taskFirst,
-            [0.0, 0, 0, 0, 0, 0],
-            known,
-            first,
-            [for (_ in q) 0.0]).first);
+            {velocity: taskFirst, acceleration: [0.0, 0, 0, 0, 0, 0]},
+            {known: known, first: first, second: [for (_ in q) 0.0]}).first);
         }
         final actual = refinedDerivatives(distances[i],
           q,
@@ -426,8 +423,8 @@ class AnalyticPathRefiner {
           }
         }
       }
-      final fit = ConstrainedRefinement.fit(distances, lower, upper, velocity, acceleration, controlDrives, bounds,
-        costs);
+      final fit = ConstrainedRefinement.fit(distances,
+        {lower: lower, upper: upper, velocity: velocity, acceleration: acceleration}, controlDrives, bounds, costs);
       install(fit);
       // The first unreachable pose, or else the first broken drive limit.
       var geometry:Null<String> = null, rate:Null<String> = null, failed = -1;
@@ -589,7 +586,12 @@ class AnalyticPathRefiner {
       first[j] = state.first;
       second[j] = state.second;
     }
-    return PathDifferential.solve(group, q, taskVelocity, taskAcceleration, known, first, second, 1e-6, freeToolAxis);
+    return PathDifferential.solve(group,
+      q,
+      {velocity: taskVelocity, acceleration: taskAcceleration},
+      {known: known, first: first, second: second},
+      1e-6,
+      freeToolAxis);
   }
   public function orientationMotion(distance:Float,
       target:Transform3,
@@ -754,12 +756,8 @@ class AnalyticPathRefiner {
         internalJoints)) LatticeCandidate(c.q,
         [for (_ in c.q) 0],
         [for (_ in problem.externalJoints) 0],
-        0,
-        0,
-        0,
-        c.branch,
-        0,
-        false)];
+        {roll: 0, tilt: 0, azimuth: 0},
+        {branch: c.branch, singular: 0, singularityKnown: false})];
     } else if (cartesian != null) {
       candidates = cartesian.sample(refined, q, OrientationPolicy.Fixed, 1, 1, 1);
     } else if (sampler != null) {
@@ -767,10 +765,12 @@ class AnalyticPathRefiner {
         q,
         OrientationPolicy.Fixed,
         ranges,
-        1,
-        1,
-        1,
-        allowRelocation ? null : problem.request.maxJump);
+        {
+          rollCount: 1,
+          tiltRings: 1,
+          azimuthCount: 1,
+          maxJump: allowRelocation ? null : problem.request.maxJump
+        });
     } else {
       throw "Analytic path refiner has no candidate sampler";
     }

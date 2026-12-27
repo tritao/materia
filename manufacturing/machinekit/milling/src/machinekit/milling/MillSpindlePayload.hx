@@ -24,8 +24,11 @@ class MillSpindlePayload extends MachineAssembly {
     final frame = F.translation(pose.x, pose.y, pose.z);
     addMemberConnector(parent, 'to-$id', F.compose(F.inverse(requirePose(positions, parent)), frame));
     addMemberConnector(id, "seat", F.compose(F.inverse(pose), frame));
-    addMateOnAxis(joint, "continuous", parent, 'to-$id', id, "seat", AssemblyVector(0, 0, 1), 0,
-      {lower: null, upper: null, velocity: maximumSpeed, effort: null});
+    addMateOnAxis(joint, "continuous", parent, 'to-$id', id, "seat", {
+      axis: AssemblyVector(0, 0, 1),
+      value: 0,
+      limits: {lower: null, upper: null, velocity: maximumSpeed, effort: null}
+    });
   }
 
   function fixed(id:String, part:MachineComponent, pose:AssemblyFrame, parent:String):Void {
@@ -42,7 +45,10 @@ class MillSpindlePayload extends MachineAssembly {
     final positions = solvedPoses();
     addMemberConnector(parent, 'to-$id', F.compose(F.inverse(requirePose(positions, parent)), pose));
     addMemberConnector(id, "seat", F.identity());
-    addMateOnAxis('$id-release', "prismatic", parent, 'to-$id', id, "seat", AssemblyVector(0, 0, -1), 0,
-      {lower: 0, upper: stroke, velocity: null, effort: null});
+    addMateOnAxis('$id-release', "prismatic", parent, 'to-$id', id, "seat", {
+      axis: AssemblyVector(0, 0, -1),
+      value: 0,
+      limits: {lower: 0, upper: stroke, velocity: null, effort: null}
+    });
   }
 }

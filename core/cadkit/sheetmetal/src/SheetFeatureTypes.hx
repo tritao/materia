@@ -159,19 +159,21 @@ private class SheetEdgeFlangeCodec extends SheetCodec {
       data.length,
       data.angle,
       data.radius,
-      data.lengthSpec,
-      data.position,
-      data.offset,
-      data.gap1,
-      data.gap2,
-      data.extend1,
-      data.extend2,
-      data.walls,
-      data.bends,
-      data.reliefType,
-      data.reliefSizing,
-      data.reliefWidth,
-      data.reliefDepth);
+      {
+        lengthSpec: data.lengthSpec,
+        position: data.position,
+        offset: data.offset,
+        gap1: data.gap1,
+        gap2: data.gap2,
+        extend1: data.extend1,
+        extend2: data.extend2,
+        savedWallIds: data.walls,
+        savedBendIds: data.bends,
+        reliefType: data.reliefType,
+        reliefSizing: data.reliefSizing,
+        reliefWidth: data.reliefWidth,
+        reliefDepth: data.reliefDepth
+      });
   }
 }
 
@@ -260,11 +262,13 @@ private class SheetCornerCodec extends SheetCodec {
     return SheetCornerFeature(SheetFeatureTypes.sheetSource(context, data.source, "corner"),
       SheetFeatureTypes.decodeEdge(data.first),
       SheetFeatureTypes.decodeEdge(data.second),
-      data.join,
-      data.gap,
-      data.overlap,
-      data.relief,
-      data.reliefSize);
+      {
+        join: data.join,
+        gap: data.gap,
+        overlap: data.overlap,
+        relief: data.relief,
+        reliefSize: data.reliefSize
+      });
   }
 }
 

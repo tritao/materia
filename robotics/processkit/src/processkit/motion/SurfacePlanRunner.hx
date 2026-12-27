@@ -25,6 +25,13 @@ import spatialkit.Transform3;
 import spatialkit.Vec3;
 import std.collections.ReadonlyArray;
 
+/** Optional revision pins and Cartesian sampling resolution for `SurfacePlanRunner.create`. */
+typedef SurfacePlanRunnerOptions = {
+  ?modelRevision:Int64,
+  ?calibrationRevision:Int64,
+  ?cartesianResolution:Float
+}
+
 /** Lowers one raster patch into approach, process and retract plans. */
 class SurfacePlanRunner implements processkit.skill.SurfacePlanRunner {
 
@@ -34,9 +41,10 @@ class SurfacePlanRunner implements processkit.skill.SurfacePlanRunner {
       feed:Float,
       planning:PlanningLimits,
       maxJointJump:Float,
-      ?modelRevision:Int64,
-      ?calibrationRevision:Int64,
-      cartesianResolution:Float = 0.01):SurfacePlanRunner {
+      ?options:SurfacePlanRunnerOptions):SurfacePlanRunner {
+    final modelRevision = options?.modelRevision;
+    final calibrationRevision = options?.calibrationRevision;
+    final cartesianResolution = options?.cartesianResolution ?? 0.01;
     final count = manipulator.group.count();
     planning.requireGroup(manipulator);
     final limits = planning.validation(modelRevision, calibrationRevision);
@@ -44,18 +52,21 @@ class SurfacePlanRunner implements processkit.skill.SurfacePlanRunner {
     final compiler = ProgramCompiler(solver,
       limits,
       "arm-base",
-      planning.velocity,
-      planning.acceleration,
-      planning.jerk,
-      planning.jerkProvenance,
-      planning.startTolerances(0.005),
-      null,
-      Math.min(cartesianResolution, 0.0075),
-      maxJointJump,
-      0.005,
-      0.02,
-      IkTolerance(2e-3, 5e-3, 300, 0.03),
-      StructuredJointPathPlanner(manipulator)) {
+      {
+        maxVelocity: planning.velocity,
+        maxAcceleration: planning.acceleration,
+        maxJerk: planning.jerk,
+        jerkProvenance: planning.jerkProvenance,
+        startTolerances: planning.startTolerances(0.005)
+      },
+      {
+        cartesianResolution: Math.min(cartesianResolution, 0.0075),
+        maxJointJump: maxJointJump,
+        positionTolerance: 0.005,
+        orientationTolerance: 0.02,
+        ikTolerance: IkTolerance(2e-3, 5e-3, 300, 0.03),
+        jointPathPlanner: StructuredJointPathPlanner(manipulator)
+      }) {
         planningAssumptions = planning.assumptions.copy(),
         planCheck = planning.check()
       };

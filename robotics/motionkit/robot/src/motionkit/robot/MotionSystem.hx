@@ -183,21 +183,25 @@ class MotionSystem {
         homingAxes.push(HomingAxis(axis.id,
           joint,
           homes,
-          physical.maxRate,
-          physical.maxAcceleration,
-          physical.lowerLimit,
-          physical.upperLimit,
-          physical.overtravel,
-          axis.jointOffset(0) + axis.jointScale(0) * axis.homePosition,
+          {
+            velocity: physical.maxRate,
+            acceleration: physical.maxAcceleration,
+            lower: physical.lowerLimit,
+            upper: physical.upperLimit,
+            overtravel: physical.overtravel,
+            home: axis.jointOffset(0) + axis.jointScale(0) * axis.homePosition
+          },
           fixedTimestepSeconds,
-          HomingDynamics(physical.maxAcceleration,
-          jerk == null ? physical.maxAcceleration / fixedTimestepSeconds : Math.min(jerk,
-          physical.maxAcceleration / fixedTimestepSeconds),
-          response,
-          fixedTimestepSeconds),
-          homes.length > 1 && racking > 0 ? racking : null,
-          blueprint.homingCaptureSpeedLimits.get(axis.id),
-          positionResolution));
+          {
+            dynamics: HomingDynamics(physical.maxAcceleration,
+              jerk == null ? physical.maxAcceleration / fixedTimestepSeconds : Math.min(jerk,
+              physical.maxAcceleration / fixedTimestepSeconds),
+              response,
+              fixedTimestepSeconds),
+            maximumCaptureOverrun: homes.length > 1 && racking > 0 ? racking : null,
+            captureSpeedLimit: blueprint.homingCaptureSpeedLimits.get(axis.id),
+            positionResolution: positionResolution
+          }));
       }
     }
     for (contact in blueprint.runtime.switches) {
@@ -594,7 +598,11 @@ class MotionSystem {
     refreshRevision();
     refreshHomeRevision = refreshRevision;
     final driver = RuntimeHomingDriver(robot, runtime, homingAxes, axes, afterLatch,
-      resolved == null ? scopedStop : null, derivedJoints, trajectoryCheck);
+      {
+        deviceStop: resolved == null ? scopedStop : null,
+        derived: derivedJoints,
+        trajectoryCheck: trajectoryCheck
+      });
     // Validate pair dependencies before replacing a working runtime configuration.
     if (resolved != null) PairedHomingCycle(driver, resolved);
     homingDriver = driver;
@@ -715,11 +723,14 @@ class MotionSystem {
     final tag = stream.submitSmoothReplacement(planned,
       state,
       observation,
-      anchorNs,
-      modelRevision,
-      calibrationRevision,
-      jointTolerances,
-      jogAxis == null ? robotkit.execution.ExecutionPlanPurpose.Program : robotkit.execution.ExecutionPlanPurpose.Jog);
+      {
+        anchorNs: anchorNs,
+        modelRevision: modelRevision,
+        calibrationRevision: calibrationRevision,
+        jointTolerances: jointTolerances,
+        purpose: jogAxis == null
+          ? robotkit.execution.ExecutionPlanPurpose.Program : robotkit.execution.ExecutionPlanPurpose.Jog
+      });
     if (jogAxis != null) jogTrajectories.set(planned, true);
     setActive(planned, jogAxis);
     bufferedTotalSeconds = planned.durationSeconds();
@@ -863,17 +874,16 @@ class MotionSystem {
     try {
       stream.fill(session,
         (first, last, tag, startNs, _) -> stream.motionSubmission(trajectoryValue,
-        first,
-        last,
-        tag,
-        startNs,
-        modelRevision,
-        calibrationRevision,
-        jerkUnchecked,
-        jointTolerances,
-        jogTrajectories.exists(trajectoryValue)
-        ? robotkit.execution.ExecutionPlanPurpose.Jog : robotkit.execution.ExecutionPlanPurpose.Program,
-        jointPositionTolerances),
+        {first: first, last: last, tag: tag, startNs: startNs},
+        {
+          modelRevision: modelRevision,
+          calibrationRevision: calibrationRevision,
+          jerkUnchecked: jerkUnchecked,
+          jointTolerances: jointTolerances,
+          purpose: jogTrajectories.exists(trajectoryValue)
+            ? robotkit.execution.ExecutionPlanPurpose.Jog : robotkit.execution.ExecutionPlanPurpose.Program,
+          positionTolerances: jointPositionTolerances
+        }),
         (first, last, error) -> 'plan chunk [$first,$last] of ${trajectoryValue.segments().length}: $error');
     } catch (error:Exception) {
       session.reject();

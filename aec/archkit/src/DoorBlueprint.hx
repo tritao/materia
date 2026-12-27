@@ -59,7 +59,8 @@ class DoorBlueprint {
       HostInputSpec("wallOpeningHeight", "quantity:length", false, "Available clear height in the hosting wall"),
       HostInputSpec("wallFace", "String", false, "Exterior wall orientation or face context")
     ];
-    return ComponentDescriptor(ID, LABEL, VERSION, Code, inputs, hostInputs, build, describe);
+    return ComponentDescriptor({id: ID, label: LABEL, version: VERSION, sourceKind: Code}, inputs, hostInputs, build,
+      describe);
   }
 
   public static function host(wallDepth:Float, ?wallOpeningWidth:Float, ?wallOpeningHeight:Float,

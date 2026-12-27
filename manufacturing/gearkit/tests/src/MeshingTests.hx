@@ -67,7 +67,16 @@ class MeshingTests {
 
     // Flank engagement and tip edge contact versus kappa for D1 (informational; see TOOTH_DESIGN_PLAN.md).
     for (k in [1.0, 1.1, 1.2]) {
-      final input = StrainWaveInput("D1k", "involute", 0.3, 200, 202, k, "cosine", 20 * ToothDesigns.DEG);
+      final input = StrainWaveInput({
+        name: "D1k",
+        form: "involute",
+        module: 0.3,
+        flexTeeth: 200,
+        circularTeeth: 202,
+        kappa: k,
+        cam: "cosine",
+        pressureAngle: 20 * ToothDesigns.DEG
+      });
       final r = MeshingAnalysis.run(StrainWavePair(input), THRESHOLD, 16);
       println('    D1 kappa $k: flank engaged ${f(r.flankEngagedFraction * 100, 1)}%, tip edge ${f(r.tipContactFraction * 100, 1)}%, rootClr ${f(r.rootClearance * 1000, 1)} um, derivedTip ${f(r.derivedTipRadius, 4)}');
       check(r.interference.length == 0 && r.flankEngagedFraction > 0 && r.flankEngagedFraction < 1,

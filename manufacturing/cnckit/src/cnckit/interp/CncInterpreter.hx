@@ -15,6 +15,26 @@ import toolpathkit.path.Provenance;
 import toolpathkit.path.SpindleDirection;
 import toolpathkit.path.ToolpathOp;
 
+private typedef CncMoveWords = {
+  x:Null<CncWord>,
+  y:Null<CncWord>,
+  z:Null<CncWord>,
+  i:Null<CncWord>,
+  j:Null<CncWord>,
+  k:Null<CncWord>,
+  r:Null<CncWord>
+}
+
+private typedef CncDrillWords = {
+  x:Null<CncWord>,
+  y:Null<CncWord>,
+  z:Null<CncWord>,
+  r:Null<CncWord>,
+  q:Null<CncWord>,
+  p:Null<CncWord>,
+  l:Null<CncWord>
+}
+
 /** Interprets LinuxCNC blocks into plain metre geometry and ordered CNC ops. */
 class CncInterpreter {
   public private(set) var state:CncState;
@@ -398,14 +418,14 @@ class CncInterpreter {
           column(i, column(j, column(k, 1))),
           "I/J/K are unsupported in drilling cycles");
       }
-      drill(state.cycleCode, x, y, z, r, q, p, l, state.cycleSpan ?? block.span, line);
+      drill(state.cycleCode, {x: x, y: y, z: z, r: r, q: q, p: p, l: l}, state.cycleSpan ?? block.span, line);
     } else if (values.get("A") != null) {
       final a = values.get("A");
       if (a == null) throw "unreachable";
       index(line, a, hasCoordinates, machineCoordinates, block.span);
     } else if (hasCoordinates) {
       if (state.motionMode < 0) fail(line, words[0].column, "axis words need G0-G3 motion mode");
-      move(line, state.motionMode, x, y, z, i, j, k, r, machineCoordinates, block.span);
+      move(line, state.motionMode, {x: x, y: y, z: z, i: i, j: j, k: k, r: r}, machineCoordinates, block.span);
     } else if (machineCoordinates) {
       fail(line, gWords[0].column, "G53 requires axis words");
     }
@@ -451,15 +471,16 @@ class CncInterpreter {
 
   function move(line:Int,
       mode:Int,
-      x:Null<CncWord>,
-      y:Null<CncWord>,
-      z:Null<CncWord>,
-      i:Null<CncWord>,
-      j:Null<CncWord>,
-      k:Null<CncWord>,
-      r:Null<CncWord>,
+      cmd:CncMoveWords,
       machineCoordinates:Bool,
       span:Provenance):Void {
+    final x = cmd.x;
+    final y = cmd.y;
+    final z = cmd.z;
+    final i = cmd.i;
+    final j = cmd.j;
+    final k = cmd.k;
+    final r = cmd.r;
     final start = Vec3(state.position[0], state.position[1], state.position[2]);
     final offset = controller.workOffset(state.wcs);
     final words = [x, y, z];
@@ -577,15 +598,16 @@ class CncInterpreter {
   }
 
   function drill(code:Int,
-      x:Null<CncWord>,
-      y:Null<CncWord>,
-      z:Null<CncWord>,
-      r:Null<CncWord>,
-      q:Null<CncWord>,
-      p:Null<CncWord>,
-      l:Null<CncWord>,
+      cmd:CncDrillWords,
       span:Provenance,
       line:Int):Void {
+    final x = cmd.x;
+    final y = cmd.y;
+    final z = cmd.z;
+    final r = cmd.r;
+    final q = cmd.q;
+    final p = cmd.p;
+    final l = cmd.l;
     final offset = controller.workOffset(state.wcs);
     final scale = unitScale();
     if (r != null) {

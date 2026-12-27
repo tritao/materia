@@ -6,6 +6,15 @@ import robotkit.model.JointId;
 import robotkit.model.LinkId;
 import robotkit.model.SensorId;
 
+/** Optional frame and geometry metadata attached to a compiled runtime identity. */
+typedef RobotRuntimeIdentityMetadata = {
+  ?frames:Array<FrameId>,
+  ?frameLinks:Array<LinkId>,
+  ?visuals:Array<Null<String>>,
+  ?collisions:Array<Null<String>>,
+  ?collisionApproximation:CollisionApproximation
+}
+
 /** Immutable semantic-ID mapping for one compiled model revision.
  * Sensor indices identify model slots, not SensorKit backend registrations.
  */
@@ -22,19 +31,15 @@ class RobotRuntimeIdentity {
   public function new(links:Array<LinkId>,
       joints:Array<JointId>,
       sensors:Array<SensorId>,
-      ?frames:Array<FrameId>,
-      ?frameLinks:Array<LinkId>,
-      ?visuals:Array<Null<String>>,
-      ?collisions:Array<Null<String>>,
-      ?collisionApproximation:CollisionApproximation) {
+      ?metadata:RobotRuntimeIdentityMetadata) {
     this.links = links.copy();
     this.joints = joints.copy();
     this.sensors = sensors.copy();
-    this.frames = frames?.copy() ?? [];
-    this.frameLinks = frameLinks?.copy() ?? [];
-    this.visuals = visuals?.copy() ?? [];
-    this.collisions = collisions?.copy() ?? [];
-    this.collisionApproximation = collisionApproximation ?? CollisionApproximation.BoundsBox;
+    this.frames = metadata?.frames?.copy() ?? [];
+    this.frameLinks = metadata?.frameLinks?.copy() ?? [];
+    this.visuals = metadata?.visuals?.copy() ?? [];
+    this.collisions = metadata?.collisions?.copy() ?? [];
+    this.collisionApproximation = metadata?.collisionApproximation ?? CollisionApproximation.BoundsBox;
   }
 
   public function linkId(index:Int):Null<LinkId> return index < 0 || index >= links.length ? null : links[index];

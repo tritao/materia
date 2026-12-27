@@ -43,16 +43,16 @@ class SimulationIntegrationLevelTests {
     final stopStep = Math.sqrt(0.01 * 0.0001 / (600000.0 * Math.PI * 0.02 * 0.02 / 4.0)) / 4.0;
     slide.limitTimeConstant = 2.0 * stopStep;
     final pneumatic = Actuator("cylinder", null, null, SimpleTransmission("cylinder", 1.0, 0.0));
-    pneumatic.drive = robotkit.model.ActuatorDrive.PneumaticDrive(0.02,
-      0.008,
-      0.02,
+    pneumatic.drive = robotkit.model.ActuatorDrive.PneumaticDrive({bore: 0.02, rod: 0.008, stroke: 0.02},
       0.2,
       600000.0,
-      "air",
-      "extend",
-      "retract",
-      true,
-      1.0);
+      {
+        supply: "air",
+        channelA: "extend",
+        channelB: "retract",
+        normallyToA: true,
+        extendSign: 1.0
+      });
     model.addActuator(pneumatic);
     final blueprint = RobotRuntimeCompiler.compile(model, robotkit.profile.RobotProfile());
     checkLevels(blueprint, includeMujoco, Math.ceil(0.01 / stopStep));

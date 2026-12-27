@@ -52,8 +52,11 @@ class HobberPadBolts {
     }
     final spec = SocketHeadCapScrew.catalog().get(thread(d, support));
     final recess = spec.headHeight + 0.5;
-    return BoltedFace.clamped("insert", frame, points, spec.clearanceMedium, HobberDrives.barThickness(d) - recess,
-      spec.size, {diameter: spec.headDiameter + 2, depth: recess}, false);
+    return BoltedFace.clamped("insert", frame, points, spec.clearanceMedium, HobberDrives.barThickness(d) - recess, {
+      size: spec.size,
+      recess: {diameter: spec.headDiameter + 2, depth: recess},
+      drawn: false
+    });
   }
   public static function points(d:HobberDriveAxis, support:String):Array<{x:Float, y:Float, z:Float}> {
     final f = face(d, support);

@@ -16,6 +16,15 @@ class SessionEntry {
   public function new(public final id:String, public final member:SessionMember, public final order:Int) {}
 }
 
+/** Runtime geometry, wired signals and virtual-device configuration for `SessionBuild`. */
+typedef SessionBuildOptions = {
+  geometry:SessionRuntimeGeometry,
+  signals:Null<CellSignals>,
+  virtualWelder:Bool,
+  virtualNutrunner:Bool,
+  welderSupplyFactory:Null<(processkit.simulation.SimulatedWelder) -> processkit.simulation.SimulationWelderSupply>
+};
+
 /**
  * One session being built: what providers read (the project, the simulation and the robots built so far)
  * and where they put what they build. The session's builder fills it in phase by phase; nothing in it is
@@ -30,6 +39,10 @@ class SessionBuild {
   public final geometry:SessionRuntimeGeometry;
   /** Run the welders and nutrunners as virtual devices. */
   public final virtualWelder:Bool;
+  /** Run nutrunners as virtual devices. */
+  public final virtualNutrunner:Bool;
+  /** Optional external welder supply factory. */
+  public final welderSupplyFactory:Null<(processkit.simulation.SimulatedWelder) -> processkit.simulation.SimulationWelderSupply>;
   /** The cell's wired signals, when it has any. */
   public final signals:Null<CellSignals>;
   /** The assembly robot programs without a controller run on, once the controllers are built. */
@@ -59,16 +72,14 @@ class SessionBuild {
       public final simulation:Simulation,
       public final session:SimSession,
       public final timestep:Float,
-      geometry:SessionRuntimeGeometry,
-      signals:Null<CellSignals>,
-      virtualWelder:Bool,
-      public final virtualNutrunner:Bool,
-      public final welderSupplyFactory:Null<(processkit.simulation.SimulatedWelder) -> processkit.simulation.SimulationWelderSupply>) {
+      options:SessionBuildOptions) {
     this.context = context;
     this.world = world;
-    this.geometry = geometry;
-    this.signals = signals;
-    this.virtualWelder = virtualWelder;
+    this.geometry = options.geometry;
+    this.signals = options.signals;
+    this.virtualWelder = options.virtualWelder;
+    this.virtualNutrunner = options.virtualNutrunner;
+    this.welderSupplyFactory = options.welderSupplyFactory;
   }
 
   /** Adds `member` under provider `id`, fed and retired as `order` (a `SessionOrder` kind) says. */

@@ -14,9 +14,7 @@ class RuntimeEndpointTests {
       RobotKitRuntimeConstants.RK_RUNTIME_JOINT_REVOLUTE,
       0,
       1,
-      -1.0,
-      1.0,
-      1.0));
+      {lower: -1.0, upper: 1.0, maxEffort: 1.0}));
     final result = RobotKitRuntime.rk_robot_runtime_create(blueprint.nativeValue());
     RobotRuntime.check(result.status, "endpointTest.create");
     final endpoint = TrackingEndpoint(result.out_runtime);
@@ -88,34 +86,20 @@ class RuntimeEndpointTests {
     final authoredPosition = [1.0, 2.0, 3.0];
     final mount = robotkit.core.SensorMount(authoredPosition, [0.0, 0.0, 0.0, 1.0]);
     final values = [0.25];
-    final firstFrame = robotkit.core.SensorFrame("sensor",
-      "imu",
-      "frame",
-      std.Int64.ofInt(1),
-      std.Int64.ofInt(10),
-      values,
-      null,
-      "link",
-      null,
-      null,
-      "source",
-      "received",
-      null,
-      mount);
-    final secondFrame = robotkit.core.SensorFrame("sensor",
-      "imu",
-      "frame",
-      std.Int64.ofInt(2),
-      std.Int64.ofInt(20),
-      [0.5],
-      null,
-      "link",
-      null,
-      null,
-      "source",
-      "received",
-      null,
-      mount);
+    final firstFrame = robotkit.core.SensorFrame("sensor", "imu", "frame", std.Int64.ofInt(1), std.Int64.ofInt(10),
+      values, {
+        linkId: "link",
+        sourceClockId: "source",
+        receivedClockId: "received",
+        sharedMount: mount
+      });
+    final secondFrame = robotkit.core.SensorFrame("sensor", "imu", "frame", std.Int64.ofInt(2), std.Int64.ofInt(20),
+      [0.5], {
+        linkId: "link",
+        sourceClockId: "source",
+        receivedClockId: "received",
+        sharedMount: mount
+      });
     authoredPosition[0] = 999.0;
     values[0] = 999.0;
     final exposedMount = firstFrame.mountPosition.toArray();
@@ -158,25 +142,24 @@ class RuntimeEndpointTests {
       "bounded",
       [],
       ["joint"],
-      false,
-      false,
-      "bounded fault",
-      robotkit.core.ExecutionCapabilities(true,
-      0,
-      1,
-      1,
-      false,
-      false,
-      false,
-      trajectorykit.validation.ValidationGuarantee.Unchecked));
-    final tooLarge = robotkit.execution.ExecutionPlanSubmission(std.Int64.ofInt(1),
-      std.Int64.ofInt(1),
-      std.Int64.ofInt(1),
-      0,
-      [0.0],
-      [0.0],
-      [0.0],
-      [robotkit.execution.TrajectorySegment(std.Int64.ofInt(0), std.Int64.ofInt(1000000), [[0.0, 0.1]])]);
+      {
+        ownsRuntime: false,
+        startRuntime: false,
+        faultMessage: "bounded fault",
+        executionPolicy: robotkit.core.ExecutionCapabilities(true,
+          {maximumPolynomialDegree: 0, maximumJoints: 1, maximumSegments: 1},
+          {timedEvents: false, replacementBoundaries: false, holdResume: false},
+          trajectorykit.validation.ValidationGuarantee.Unchecked)
+      });
+    final tooLarge = robotkit.execution.ExecutionPlanSubmission(std.Int64.ofInt(1), std.Int64.ofInt(1),
+      std.Int64.ofInt(1), 0, {
+        position: [0.0],
+        velocity: [0.0],
+        acceleration: [0.0]
+      }, [robotkit.execution.TrajectorySegment(std.Int64.ofInt(0), std.Int64.ofInt(1000000), [[
+        0.0,
+        0.1
+      ]])]);
     var limitRejected = false;
     try bounded.submit(robotkit.core.RobotCommand.ExecutionPlan(tooLarge)) catch (_:Exception) limitRejected = true;
     if (!limitRejected) throw "Adapter accepted a plan above its advertised polynomial degree";
@@ -186,17 +169,15 @@ class RuntimeEndpointTests {
       "inflated",
       [],
       ["joint"],
-      false,
-      false,
-      "inflated fault",
-      robotkit.core.ExecutionCapabilities(true,
-      6,
-      64,
-      4096,
-      true,
-      true,
-      true,
-      trajectorykit.validation.ValidationGuarantee.Unchecked)) catch (_:Exception) inflatedRejected = true;
+      {
+        ownsRuntime: false,
+        startRuntime: false,
+        faultMessage: "inflated fault",
+        executionPolicy: robotkit.core.ExecutionCapabilities(true,
+          {maximumPolynomialDegree: 6, maximumJoints: 64, maximumSegments: 4096},
+          {timedEvents: true, replacementBoundaries: true, holdResume: true},
+          trajectorykit.validation.ValidationGuarantee.Unchecked)
+      }) catch (_:Exception) inflatedRejected = true;
     if (!inflatedRejected) throw "Adapter allowed a policy to invent endpoint capabilities";
     if (bounded.status() != robotkit.core.RobotStatus.Ready) throw "Adapter lost ready status";
     endpoint.forceSafetyFault = true;

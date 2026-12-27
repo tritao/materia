@@ -7,6 +7,18 @@ import robotkit.core.SensorFrame;
 import spatialkit.Vec3;
 import std.Int64;
 
+/** Optional freshness, corridor, clock, and calibration settings for `ContactSearchRunner`. */
+typedef ContactSearchRunnerOptions = {
+  ?maxAgeSeconds:Float,
+  ?lateralTolerance:Float,
+  ?contactOffset:Float,
+  ?mappings:robotkit.time.ClockMappings,
+  ?sensorKind:String,
+  ?coordinateFrame:String,
+  ?calibratedError:Float,
+  ?maximumOvershoot:Float
+}
+
 /** Executes one prepared arc-off probe through the arm's exclusive servo owner. */
 class ContactSearchRunner {
   public final search:ContactSearch;
@@ -23,20 +35,13 @@ class ContactSearchRunner {
       direction:Vec3,
       distance:Float,
       speed:Float,
-      maxAgeSeconds:Float = 0.02,
-      lateralTolerance:Float = 0.002,
-      contactOffset:Float = 0.0,
-      ?mappings:robotkit.time.ClockMappings,
-      sensorKind:String = processkit.tool.WeldSensor.KIND,
-      coordinateFrame:String = "root",
-      calibratedError:Float = 0.0,
-      maximumOvershoot:Float = 0.0) {
+      ?options:ContactSearchRunnerOptions) {
     if (servo == null
       || sensor == null || sensor == "") {
       throw "Contact search runner needs a servo owner and the torch sensor";
     }
     if (servo.robot.snapshot().trajectoryActive) throw "Contact search cannot take over an active motion program";
-    this.mappings = mappings;
+    this.mappings = options?.mappings;
     final snapshot = servo.robot.snapshot();
     sourceClock = snapshot.sourceClockId;
     final joints = [for (index in servo.manipulator.jointIndices()) snapshot.positions.get(index)];
@@ -44,13 +49,15 @@ class ContactSearchRunner {
       direction,
       distance,
       speed,
-      maxAgeSeconds,
-      lateralTolerance,
-      contactOffset,
-      sensorKind,
-      coordinateFrame,
-      calibratedError,
-      maximumOvershoot);
+      options == null ? null : {
+        maxAgeSeconds: options.maxAgeSeconds,
+        lateralTolerance: options.lateralTolerance,
+        contactOffset: options.contactOffset,
+        sensorKind: options.sensorKind,
+        coordinateFrame: options.coordinateFrame,
+        calibratedError: options.calibratedError,
+        maximumOvershoot: options.maximumOvershoot
+      });
   }
 
   /** Contact is captured before braking from measured FK, rather than the stopping setpoint. */

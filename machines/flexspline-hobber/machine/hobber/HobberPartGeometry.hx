@@ -13,7 +13,9 @@ class HobberPartGeometry {
       thickness:Float, sole:Float):BoltedFace {
     final screw = machinekit.standard.SocketHeadCapScrew.catalog().get(block.spec.blockMountThread);
     final side = Math.max(block.spec.blockHoleSpacingAcross, block.spec.blockHoleSpacingAlong) + 4 * screw.diameter;
-    return BoltedFace.clampedToSuit(id, frame, side, side, screw.clearanceMedium, sole, block.spec.blockMountThread,
-      {diameter: screw.headDiameter + 2, depth: thickness - sole});
+    return BoltedFace.clampedToSuit(id, frame, side, side, screw.clearanceMedium, sole, {
+      size: block.spec.blockMountThread,
+      recess: {diameter: screw.headDiameter + 2, depth: thickness - sole}
+    });
   }
 }

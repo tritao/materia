@@ -5,6 +5,34 @@ import trajectorykit.validation.ValidationGuarantee;
 
 import TrajectoryCore;
 
+/** Measured clearance timing and margin for a collision validation record. */
+typedef CollisionClearance = {
+  distance:Float,
+  required:Float,
+  timeSeconds:Float,
+  resolutionNs:Int64
+}
+
+/** Named body pair and segment span for a collision validation record. */
+typedef CollisionPairInput = {
+  segmentStart:Float,
+  segmentEnd:Float,
+  nameA:String,
+  nameB:String,
+  ?objectA:Int,
+  ?objectB:Int
+}
+
+/** Quantitative limits and margins for a single validation check. */
+typedef ValidationCheckBounds = {
+  value:Float,
+  timeSeconds:Float,
+  limit:Float,
+  margin:Float,
+  tolerance:Float,
+  resolutionNs:Int64
+}
+
 /** Snapshot of native extrema and their claimed limits. */
 class ValidationReport {
   public final modelRevision:Int64;
@@ -53,29 +81,21 @@ class ValidationReport {
    */
   public function setCollision(status:Int,
       method:Int,
-      distance:Float,
-      required:Float,
-      timeSeconds:Float,
-      segmentStart:Float,
-      segmentEnd:Float,
-      resolutionNs:Int64,
-      nameA:String,
-      nameB:String,
-      objectA:Int = -1,
-      objectB:Int = -1):Void {
+      clearance:CollisionClearance,
+      pair:CollisionPairInput):Void {
     final result = TrajectoryCore.mk_report_set_collision(native,
       status,
       method,
-      distance,
-      required,
-      timeSeconds,
-      segmentStart,
-      segmentEnd,
-      resolutionNs,
-      objectA,
-      objectB,
-      utf8(nameA),
-      utf8(nameB));
+      clearance.distance,
+      clearance.required,
+      clearance.timeSeconds,
+      pair.segmentStart,
+      pair.segmentEnd,
+      clearance.resolutionNs,
+      pair.objectA ?? -1,
+      pair.objectB ?? -1,
+      utf8(pair.nameA),
+      utf8(pair.nameB));
     if (result
       != TrajectoryCoreConstants.MK_OK) {
       throw 'validationReport.setCollision failed with MotionKit error $result';
@@ -137,28 +157,38 @@ class ValidationReport {
 }
 
 class ValidationCheck {
+  public final value:Float;
+  public final timeSeconds:Float;
+  public final limit:Float;
+  public final margin:Float;
+  public final tolerance:Float;
+  public final resolutionNs:Int64;
 
   public function new(public final status:Int,
       public final joint:Int,
       public final derivativeOrder:Int,
       public final method:Int,
-      public final value:Float,
-      public final timeSeconds:Float,
-      public final limit:Float,
-      public final margin:Float,
-      public final tolerance:Float,
-      public final resolutionNs:Int64) {}
+      bounds:ValidationCheckBounds) {
+    this.value = bounds.value;
+    this.timeSeconds = bounds.timeSeconds;
+    this.limit = bounds.limit;
+    this.margin = bounds.margin;
+    this.tolerance = bounds.tolerance;
+    this.resolutionNs = bounds.resolutionNs;
+  }
 
   public static function fromNative(native:mk_validation_check):ValidationCheck return ValidationCheck(native.get_status(),
     native.get_joint(),
     native.get_derivative_order(),
     native.get_method(),
-    native.get_value(),
-    native.get_time_seconds(),
-    native.get_limit(),
-    native.get_margin(),
-    native.get_tolerance(),
-    native.get_resolution_ns());
+    {
+      value: native.get_value(),
+      timeSeconds: native.get_time_seconds(),
+      limit: native.get_limit(),
+      margin: native.get_margin(),
+      tolerance: native.get_tolerance(),
+      resolutionNs: native.get_resolution_ns()
+    });
 }
 
 /** The pair and segment a clearance check names; object ids are -1 when unknown. */

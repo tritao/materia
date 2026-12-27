@@ -32,6 +32,14 @@ typedef AxisHardware = {
   var minimumEngagement:Float;
 }
 
+private typedef AxisBoltSpec = {
+  var size:String;
+  var length:Float;
+  var grip:Float;
+  var depth:Float;
+  var pair:String;
+}
+
 /** Reusable purchased-support twin-rail axis for the checked RBK12/SFU16/HGR15 interface.
  * Component selection and fabrication layout are explicit inputs; supplier selection stays in the separate sourcing layer.
  * Unlike the generic LinearAxis rod/rail envelope, this template includes the actual support stack
@@ -86,9 +94,11 @@ class TwinRailScrewAxis extends MachineAssembly {
       "travel",
       "bracket",
       "slide",
-      AssemblyVector(0, 1, 0),
-      0,
-      {lower: 0, upper: layout.travel, velocity: null, effort: null});
+      {
+        axis: AssemblyVector(0, 1, 0),
+        value: 0,
+        limits: {lower: 0, upper: layout.travel, velocity: null, effort: null}
+      });
     addComponent("carriage", fabricate("carriage"));
     addMate("plate-bracket", "fixed", "bracket", "plate", "carriage", "base");
     addComponent("ballNut", nut);
@@ -111,30 +121,20 @@ class TwinRailScrewAxis extends MachineAssembly {
       if (top == null) throw "Mount base hole has no measured seat height";
       final grip:Float = top - recess;
       tappedBolt("rbkBolt" + i,
-        "M6",
-        h.z == 40 ? 40 : 45,
         "base",
         F.alongY(h.x, grip, h.z, 0, 1, 0),
-        grip,
-        12,
-        "rbk/base",
+        {size: "M6", length: h.z == 40 ? 40 : 45, grip: grip, depth: 12, pair: "rbk/base"},
         h.z == 40);
     }
     for (i in 0...2) {
       tappedBolt("bfBolt" + i,
-        "M6",
-        40,
         "base",
         F.alongY(i == 0 ? -23 : 23, 31, layout.floatingZ(), 0, 1, 0),
-        31,
-        12,
-        "bf12/base");
+        {size: "M6", length: 40, grip: 31, depth: 12, pair: "bf12/base"});
     }
     for (side in [-1, 1]) {
       for (z in layout.riserBolts()) {
         tappedBolt('riser-$side-$z',
-          "M6",
-          40,
           "base",
           F.alongY(side * (layout.halfSpacing() + ScrewAxisPart.RISER_BOLT_OFFSET),
           ScrewAxisPart.riserBoltSeat(),
@@ -142,21 +142,26 @@ class TwinRailScrewAxis extends MachineAssembly {
           0,
           1,
           0),
-          ScrewAxisPart.riserBoltSeat(),
-          12,
-          "riser/base");
+          {size: "M6", length: 40, grip: ScrewAxisPart.riserBoltSeat(), depth: 12, pair: "riser/base"});
       }
     }
     for (side in ["Left", "Right"]) {
       for (z in selected.rail.holePositions) {
         final x = side == "Left" ? -layout.halfSpacing() : layout.halfSpacing();
-        bolt('rail-$side-$z', "M4", 20, "base", F.alongY(x, 46.7, z + 100, 0, 1, 0), 9.7, 12, "rail/riser", 6);
+        bolt('rail-$side-$z',
+          "base",
+          F.alongY(x, 46.7, z + 100, 0, 1, 0),
+          {size: "M4", length: 20, grip: 9.7, depth: 12, pair: "rail/riser"},
+          6);
       }
     }
     for (p in selected.motor.boltPattern()) {
       final id = 'motor-${hardware.length}';
       final grip = selected.motor.variant.mountHoleDepth + (selected.motorWasher ? 0.8 : 0);
-      bolt(id, "M4", 12, "base", F.alongY(p.x, 25 + p.y, -grip, 0, 0, -1), grip, 12, "motor/rbk");
+      bolt(id,
+        "base",
+        F.alongY(p.x, 25 + p.y, -grip, 0, 0, -1),
+        {size: "M4", length: 12, grip: grip, depth: 12, pair: "motor/rbk"});
       if (selected.motorWasher) {
         attach(id + "-washer",
           FlatWasher.metric("M4"),
@@ -167,37 +172,39 @@ class TwinRailScrewAxis extends MachineAssembly {
     final points = nut.boltPattern();
     for (i in 0...points.length) {
       final p = points[i];
-      tappedBolt("nutBolt" + i, "M5", 20, "bracket", F.alongY(p.x, 25 + p.y, 0, 0, 0, -1), 10, 10, "nut/bracket", true);
+      tappedBolt("nutBolt" + i,
+        "bracket",
+        F.alongY(p.x, 25 + p.y, 0, 0, 0, -1),
+        {size: "M5", length: 20, grip: 10, depth: 10, pair: "nut/bracket"},
+        true);
     }
     for (x in [-30.0, 30]) {
       for (z in [-10.0, 10]) {
         tappedBolt('foot-$x-$z',
-          "M6",
-          20,
           "carriage",
           F.alongY(x, 10, z, 0, 1, 0),
-          10,
-          10,
-          "carriage/bracket");
+          {size: "M6", length: 20, grip: 10, depth: 10, pair: "carriage/bracket"});
       }
     }
     for (side in [-layout.halfSpacing(), layout.halfSpacing()]) {
       for (x in [-13.0, 13]) {
         for (z in [-13.0, 13]) {
           bolt('block-$side-$x-$z',
-            "M4",
-            12,
             "carriage",
             F.alongY(side + x, 7.5, z, 0, 1, 0),
-            7.5,
-            selected.blockThreadDepth,
-            "carriage/block",
+            {size: "M4", length: 12, grip: 7.5, depth: selected.blockThreadDepth, pair: "carriage/block"},
             4);
         }
       }
     }
-    bolt("clampA", "M4", 10, "coupling", F.alongY(0, 12.5, 6, 0, 1, 0), 9.825, 10, "coupling/motor shaft contact");
-    bolt("clampB", "M4", 8, "coupling", F.alongY(0, 12.5, 34, 0, 1, 0), 7.5, 8, "coupling/screw shaft contact");
+    bolt("clampA",
+      "coupling",
+      F.alongY(0, 12.5, 6, 0, 1, 0),
+      {size: "M4", length: 10, grip: 9.825, depth: 10, pair: "coupling/motor shaft contact"});
+    bolt("clampB",
+      "coupling",
+      F.alongY(0, 12.5, 34, 0, 1, 0),
+      {size: "M4", length: 8, grip: 7.5, depth: 8, pair: "coupling/screw shaft contact"});
     for (h in hardware) {
       if (!h.interfacePair.startsWith("coupling/") && (h.engagement < h.minimumEngagement
         || h.engagement > h.availableDepth)) {
@@ -211,48 +218,35 @@ class TwinRailScrewAxis extends MachineAssembly {
     addMemberConnector(id, "installation", F.axial(0, 0, 0));
     addMate(id + "-fixed", "fixed", parent, id + "-seat", id, "installation");
   }
-  function bolt(id:String,
-      size:String,
-      length:Float,
-      parent:String,
-      seat:AssemblyFrame,
-      grip:Float,
-      depth:Float,
-      pair:String,
-      minimum:Float = 0):Void {
-    final part = SocketHeadCapScrew.metric(size, length);
+  function bolt(id:String, parent:String, seat:AssemblyFrame, spec:AxisBoltSpec, minimum:Float = 0):Void {
+    final part = SocketHeadCapScrew.metric(spec.size, spec.length);
     attach(id, part, parent, seat);
     hardware.push({
       id: id,
-      size: size,
-      length: length,
-      grip: grip,
-      engagement: length - grip,
-      availableDepth: depth,
-      interfacePair: pair,
+      size: spec.size,
+      length: spec.length,
+      grip: spec.grip,
+      engagement: spec.length - spec.grip,
+      availableDepth: spec.depth,
+      interfacePair: spec.pair,
       minimumEngagement: minimum == 0 ? 1.3 * part.diameter : minimum
     });
   }
   /** Threads live in the fabricated receiving part; the purchased part keeps its clearance holes. */
-  function tappedBolt(id:String,
-      size:String,
-      length:Float,
-      parent:String,
-      seat:AssemblyFrame,
-      grip:Float,
-      depth:Float,
-      pair:String,
-      washer:Bool = false):Void {
+  function tappedBolt(id:String, parent:String, seat:AssemblyFrame, spec:AxisBoltSpec, washer:Bool = false):Void {
     var headSeat = seat;
-    var stack = grip;
+    var stack = spec.grip;
     if (washer) {
-      final flat = FlatWasher.metric(size);
+      final flat = FlatWasher.metric(spec.size);
       attach(id + "-washer", flat, parent, seat);
       stack += flat.thickness;
       headSeat = F.compose(seat, F.translation(0, flat.thickness, 0));
     }
     bolt(id,
-      size, length, parent, headSeat, stack, depth, pair, 1.5 * SocketHeadCapScrew.metric(size, length).diameter);
+      parent,
+      headSeat,
+      {size: spec.size, length: spec.length, grip: stack, depth: spec.depth, pair: spec.pair},
+      1.5 * SocketHeadCapScrew.metric(spec.size, spec.length).diameter);
   }
   /** Nominal solid intersections at start, midpoint and end. Thread penetration is intentional;
    * only installation pairs which must clear are tested. This is not a load/preload qualification.

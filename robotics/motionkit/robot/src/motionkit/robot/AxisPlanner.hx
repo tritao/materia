@@ -186,13 +186,13 @@ class AxisPlanner {
         throw 'Moving joint $joint needs a logical axis mapping';
       }
     }
-    final native = Trajectory.generateStateToState(logicalStart,
-      logicalVelocity,
-      logicalAcceleration,
+    final native = Trajectory.generateStateToState({
+      position: logicalStart,
+      velocity: logicalVelocity,
+      acceleration: logicalAcceleration
+    },
       logicalTarget,
-      maxVelocity,
-      maxAcceleration,
-      maxJerk);
+      {velocity: maxVelocity, acceleration: maxAcceleration, jerk: maxJerk});
     final lowered = native.segments();
     final physical:Array<{timeFromStartNs:Int64, durationNs:Int64, coefficients:Array<Array<Float>>}> = [];
     for (segment in lowered) {

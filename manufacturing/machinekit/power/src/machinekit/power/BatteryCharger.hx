@@ -7,6 +7,16 @@ import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
+/** Optional envelope dimensions, mass and docking tolerances for a battery charger. */
+typedef BatteryChargerOptions = {
+  ?length:Float,
+  ?width:Float,
+  ?height:Float,
+  ?massKg:Float,
+  ?dockPositionToleranceMm:Float,
+  ?dockHeadingToleranceRad:Float
+}
+
 /** A floor-mounted charging station with a rated DC output and a CAD docking marker. */
 class BatteryCharger extends MachineComponent {
   public static inline final DEFAULT_LENGTH:Float = 300;
@@ -14,20 +24,26 @@ class BatteryCharger extends MachineComponent {
   public static inline final DEFAULT_HEIGHT:Float = 100;
   public static inline final DEFAULT_MASS_KG:Float = 18;
 
+  public final length:Float;
+  public final width:Float;
+  public final height:Float;
+  public final massKg:Float;
   /** CAD-derived carrier base pose that clears the station footprint while docked. */
   public final dockApproach:AssemblyFrame;
   /** Maximum docking translation and heading error accepted by the charging contacts. */
   public final dockPositionToleranceMm:Float;
+  public final dockHeadingToleranceRad:Float;
 
   public function new(public final nominalVolts:Float,
       public final outputWatts:Float,
       dockStandoff:Float,
-      public final length:Float = DEFAULT_LENGTH,
-      public final width:Float = DEFAULT_WIDTH,
-      public final height:Float = DEFAULT_HEIGHT,
-      public final massKg:Float = DEFAULT_MASS_KG,
-      dockPositionToleranceMm:Float = 15,
-      public final dockHeadingToleranceRad:Float = 0.02) {
+      ?options:BatteryChargerOptions) {
+    final length = options?.length ?? DEFAULT_LENGTH;
+    final width = options?.width ?? DEFAULT_WIDTH;
+    final height = options?.height ?? DEFAULT_HEIGHT;
+    final massKg = options?.massKg ?? DEFAULT_MASS_KG;
+    final dockPositionToleranceMm = options?.dockPositionToleranceMm ?? 15.0;
+    final dockHeadingToleranceRad = options?.dockHeadingToleranceRad ?? 0.02;
     for (value in [
       nominalVolts,
       outputWatts,
@@ -49,7 +65,12 @@ class BatteryCharger extends MachineComponent {
       "Floor mounted mobile battery charger",
       "painted steel",
       true);
+    this.length = length;
+    this.width = width;
+    this.height = height;
+    this.massKg = massKg;
     this.dockPositionToleranceMm = dockPositionToleranceMm;
+    this.dockHeadingToleranceRad = dockHeadingToleranceRad;
     dockApproach = AssemblyFrame(-dockStandoff, 0, 0, 0, 0, Math.sin(Math.PI / 4), Math.cos(Math.PI / 4));
     addFacet(machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.requirement("outputVoltage", "V", null, null, nominalVolts),

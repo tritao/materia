@@ -349,12 +349,8 @@ class DocumentDefinitions {
     doc.recordDocumentChange(DefinitionDefaultChange(doc,
       definition,
       name,
-      before,
-      beforeEditedByUser,
-      revision,
-      canonical,
-      afterEditedByUser,
-      revision + 1));
+      {value: before, editedByUser: beforeEditedByUser, revision: revision},
+      {value: canonical, editedByUser: afterEditedByUser, revision: revision + 1}));
   }
 
   public static function setInstanceOverride(doc:Document,

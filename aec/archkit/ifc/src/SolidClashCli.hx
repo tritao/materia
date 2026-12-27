@@ -17,7 +17,7 @@ class SolidClashCli {
     final segments = try ServiceLayout.resolve(plan);
     final volumes:Array<ServiceVolume> = [
       for (s in segments) ServiceVolume.pipe(s.id, Vec3(s.a.x, s.a.y, s.a.z), Vec3(s.b.x, s.b.y, s.b.z),
-        s.diameter * 1.0, segment: s.index, system: s.system, label: s.label, level: s.a.level)
+        s.diameter * 1.0, {segment: s.index, system: s.system, label: s.label, level: s.a.level})
     ];
     for (box in SolidClashReview.serviceBoxVolumes(plan.building)) volumes.push(box);
     return Ok(volumes);

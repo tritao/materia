@@ -505,7 +505,13 @@ class DesignProjectTests {
       600) ?? throw Exception("Missing snap projection");
     function pick(x:Float, y:Float, z:Float) {
       final point = screen(x, y, z);
-      return app.recipe.PlacementSnap.pick(session.scene, camera, 800, 600, "recipe:c1", point.x, point.y);
+      return app.recipe.PlacementSnap.pick(session.scene, camera, {
+        width: 800,
+        height: 600,
+        moving: "recipe:c1",
+        x: point.x,
+        y: point.y
+      });
     }
     check(pick(records[0].x, 0, 0.012) == null, "Moving part snapped to itself");
     final face = pick(0.008, 0, 0.012);
@@ -516,9 +522,14 @@ class DesignProjectTests {
     final centre = pick(right.x, right.y, right.z);
     check(centre != null && centre.kind == "Centre", "Missing centre snap");
     final atBore = screen(0.05, 0.008, 0.008);
-    final bore = app.recipe.PlacementSnap.pick(session.scene, camera, 800, 600, "recipe:c1", atBore.x, atBore.y,
-      true)
-      ?? throw Exception("Missing cylinder");
+    final bore = app.recipe.PlacementSnap.pick(session.scene, camera, {
+      width: 800,
+      height: 600,
+      moving: "recipe:c1",
+      x: atBore.x,
+      y: atBore.y,
+      faceOnly: true
+    }) ?? throw Exception("Missing cylinder");
     tiltedInsertion(session, bore.face);
     session.scene.select("recipe:c1");
     // An uncommitted occurrence has no scene node to hide. Align at a nonzero pose, then mate it.

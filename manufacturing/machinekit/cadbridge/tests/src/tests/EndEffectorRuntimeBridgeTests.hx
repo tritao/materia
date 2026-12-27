@@ -186,17 +186,11 @@ class EndEffectorRuntimeBridgeTests {
       Int64.ofInt(1),
       Int64.ofInt(2),
       1));
-    final frame = SensorFrame(sensedVacuumSensorId,
-      "tool_vacuum_kpa",
-      "tool",
-      Int64.ofInt(1),
-      Int64.ofInt(3),
-      [45.0],
-      Int64.ofInt(3),
-      "",
-      null,
-      null,
-      "robotkit.monotonic");
+    final frame = SensorFrame(sensedVacuumSensorId, "tool_vacuum_kpa", "tool", Int64.ofInt(1), Int64.ofInt(3), [45.0], {
+      receivedTimestampNs: Int64.ofInt(3),
+      linkId: "",
+      sourceClockId: "robotkit.monotonic"
+    });
     check(sensorAdapter.apply(frame) && sensedVacuum.isHolding(),
       "derived pressure sensor feeds active vacuum capability");
 

@@ -48,19 +48,34 @@ struct InterfaceState {
   public final findings:ReadonlyArray<ComponentDiagnostic>;
 }
 
+/** Identity metadata for a `ComponentDescriptor`. */
+typedef ComponentMeta = {
+  id:String,
+  label:String,
+  version:String,
+  sourceKind:ComponentSourceKind
+}
+
 /** Neutral, domain-independent definition of any component (code, CAD part, pinned asset or assembly).
     Implements the ADR-006 two-function pure protocol: `describe()` and `build()`. */
 class ComponentDescriptor {
+  public final id:String;
+  public final label:String;
+  public final version:String;
+  public final sourceKind:ComponentSourceKind;
   public final inputs:ReadonlyArray<InputSpec>;
   public final hostInputs:ReadonlyArray<HostInputSpec>;
   final describeFn:Null<(Map<String, Value>, Map<String, Value>) -> InterfaceState>;
   final byName:Map<String, InputSpec>;
 
-  public function new(public final id:String, public final label:String, public final version:String,
-      public final sourceKind:ComponentSourceKind,
+  public function new(meta:ComponentMeta,
       inputs:Array<InputSpec>, hostInputs:Array<HostInputSpec>,
       final buildFn:(Map<String, Value>, Map<String, Value>) -> Result<Blueprint, String>,
       ?describeFn:(Map<String, Value>, Map<String, Value>) -> InterfaceState) {
+    id = meta.id;
+    label = meta.label;
+    version = meta.version;
+    sourceKind = meta.sourceKind;
     this.inputs = inputs;
     this.hostInputs = hostInputs;
     this.describeFn = describeFn;

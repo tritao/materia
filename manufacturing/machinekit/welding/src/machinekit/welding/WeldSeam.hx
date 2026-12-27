@@ -71,6 +71,22 @@ class SeamFrame {
   }
 }
 
+/** Edge endpoints and outward face normals for a `WeldSeam`, in workpiece millimetres. */
+typedef WeldSeamGeometry = {
+  start:Vector,
+  stop:Vector,
+  normalA:Vector,
+  normalB:Vector
+}
+
+/** Weld sizing, pass count and torch angles (radians) for a `WeldSeam`. */
+typedef WeldSeamProcess = {
+  legSize:Float,
+  passes:Int,
+  travelAngle:Float,
+  workAngle:Float
+}
+
 /**
  * A weld seam found where two members meet: a straight edge between a face of each, in the frame of the
  * workpiece. It is never authored. The faces are named by their topological names, so the seam keeps
@@ -88,32 +104,36 @@ class WeldSeam {
 
   /** `a` and `b` are ordered by member then face name, so the same pair always gives the same seam name. */
   public final a:SeamFace;
+  public final start:Vector;
+  public final stop:Vector;
   /** The faces' outward normals, along the seam. */
   public final normalA:Vector;
   public final normalB:Vector;
   /** Intended leg size in millimetres: how far the weld reaches along each face. */
   public final legSize:Float;
+  public final passes:Int;
+  public final travelAngle:Float;
+  public final workAngle:Float;
   /** Which of several seams between the same two faces this is, in order along the faces; 0 when there is one. */
   public final piece:Int;
 
   public function new(a:SeamFace,
       public final b:SeamFace,
       public final joint:JointType,
-      public final start:Vector,
-      public final stop:Vector,
-      normalA:Vector,
-      normalB:Vector,
-      legSize:Float,
-      public final passes:Int,
-      public final travelAngle:Float,
-      public final workAngle:Float,
+      geometry:WeldSeamGeometry,
+      process:WeldSeamProcess,
       piece:Int = 0) {
-    if (!(stop.subtract(start).length() > 1e-6)) throw "A weld seam needs a start and a stop apart";
-    if (!(legSize >= 0) || passes < 1) throw "A weld seam needs a leg size and at least one pass";
+    if (!(geometry.stop.subtract(geometry.start).length() > 1e-6)) throw "A weld seam needs a start and a stop apart";
+    if (!(process.legSize >= 0) || process.passes < 1) throw "A weld seam needs a leg size and at least one pass";
     this.a = a;
-    this.normalA = normalA.normalized();
-    this.normalB = normalB.normalized();
-    this.legSize = legSize;
+    this.start = geometry.start;
+    this.stop = geometry.stop;
+    this.normalA = geometry.normalA.normalized();
+    this.normalB = geometry.normalB.normalized();
+    this.legSize = process.legSize;
+    this.passes = process.passes;
+    this.travelAngle = process.travelAngle;
+    this.workAngle = process.workAngle;
     this.piece = piece;
   }
 
@@ -142,28 +162,21 @@ class WeldSeam {
   public function reversed():WeldSeam return WeldSeam(a,
     b,
     joint,
-    stop,
-    start,
-    normalA,
-    normalB,
-    legSize,
-    passes,
-    travelAngle,
-    workAngle,
+    {start: stop, stop: start, normalA: normalA, normalB: normalB},
+    {legSize: legSize, passes: passes, travelAngle: travelAngle, workAngle: workAngle},
     piece);
 
   /** The same seam with other process settings; an argument left out keeps its value. */
   public function configured(?leg:Float, ?passCount:Int, ?travel:Float, ?work:Float):WeldSeam return WeldSeam(a,
     b,
     joint,
-    start,
-    stop,
-    normalA,
-    normalB,
-    leg ?? legSize,
-    passCount ?? passes,
-    travel ?? travelAngle,
-    work ?? workAngle,
+    {start: start, stop: stop, normalA: normalA, normalB: normalB},
+    {
+      legSize: leg ?? legSize,
+      passes: passCount ?? passes,
+      travelAngle: travel ?? travelAngle,
+      workAngle: work ?? workAngle
+    },
     piece);
 
   /** The torch frame `distance` along the seam from its start, clamped to the seam. */
@@ -200,14 +213,8 @@ class WeldSeam {
     return WeldSeam(a,
       b,
       joint,
-      point(start),
-      point(stop),
-      direction(normalA),
-      direction(normalB),
-      legSize,
-      passes,
-      travelAngle,
-      workAngle,
+      {start: point(start), stop: point(stop), normalA: direction(normalA), normalB: direction(normalB)},
+      {legSize: legSize, passes: passes, travelAngle: travelAngle, workAngle: workAngle},
       piece);
   }
 }

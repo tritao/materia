@@ -55,14 +55,14 @@ class HobbingForces implements std.Disposable {
     final change = previous.compareStock(stock);
     if (change.gougeVolume() > 1e-9) throw "force observer stock gained material";
     final travel = hobRadius * Math.abs(end.b - start.b);
-    final sample = HobbingForceSample(pass,
-      change.leftoverVolume(),
-      travel,
-      hobRadius,
-      workRadius,
-      edgeWidth,
-      pressureAngle,
-      material);
+    final sample = HobbingForceSample(pass, {
+      volume: change.leftoverVolume(),
+      travel: travel,
+      radius: hobRadius,
+      workRadius: workRadius,
+      edgeWidth: edgeWidth,
+      pressureAngle: pressureAngle
+    }, material);
     save();
     passes++;
     volume += sample.removedVolume;

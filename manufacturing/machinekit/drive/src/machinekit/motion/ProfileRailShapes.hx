@@ -12,6 +12,17 @@ import machinekit.motion.LinearRailProfile.LinearRailProfileSpec;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames;
 
+/** Dimensions and named faces of a profile-rail or carriage-block envelope box. */
+typedef ProfileEnvelopeSpec = {
+  width:Float,
+  bottom:Float,
+  height:Float,
+  z0:Float,
+  z1:Float,
+  bottomName:String,
+  topName:String
+}
+
 /**
  * Nominal profile-rail and carriage-block drawings from catalogue data (`LinearRail.NOMINAL`, the nominal carriage).
  * Rail frame: section centred on x = 0, y from -railHeight to the rail top at 0, running along +Z. Block frame:
@@ -24,12 +35,11 @@ class ProfileRailShapes {
   public static function sectionAt(z:Float):Plane return Plane(Vector(0, 0, z), Vector.X(), Vector.Z());
 
   /** A `width` x `height` box section from y = `bottom`, its bottom edge named `bottomName` and top edge `topName`, from z0 to z1. */
-  public static function envelope(b:DocumentBuilder, width:Float, bottom:Float, height:Float, z0:Float, z1:Float,
-      bottomName:String,
-      topName:String):Feature {
-    final section = Outline(-width / 2, bottom).to(bottomName, width / 2, bottom).line(width / 2, bottom + height)
-      .to(topName, -width / 2, bottom + height).close();
-    return b.label(section.extruded(b, sectionAt(z0), z1 - z0), "Envelope");
+  public static function envelope(b:DocumentBuilder, spec:ProfileEnvelopeSpec):Feature {
+    final section = Outline(-spec.width / 2, spec.bottom).to(spec.bottomName, spec.width / 2, spec.bottom)
+      .line(spec.width / 2, spec.bottom + spec.height)
+      .to(spec.topName, -spec.width / 2, spec.bottom + spec.height).close();
+    return b.label(section.extruded(b, sectionAt(spec.z0), spec.z1 - spec.z0), "Envelope");
   }
 
   /**

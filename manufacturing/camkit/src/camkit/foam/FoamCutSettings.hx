@@ -1,5 +1,16 @@
 package camkit.foam;
 
+typedef FoamCutOptions = {
+  ?kerfA:Float,
+  ?kerfB:Float,
+  ?clearance:Float,
+  ?tolerance:Float,
+  ?maxSegments:Int,
+  ?kerfField:FoamKerfField,
+  ?maxCalculations:Int,
+  ?blend:Float
+}
+
 /** SI cutting settings. Power is watts per wire. Null kerfs compensate the
     physical wire diameter; explicit zero traces nominal geometry. Calibrated
     thermal kerfs can be supplied independently at the two material faces. */
@@ -11,6 +22,10 @@ class FoamCutSettings {
 
   public final kerfA:Float;
   public final kerfB:Float;
+  public final clearance:Float;
+  public final tolerance:Float;
+  public final maxSegments:Int;
+  public final maxCalculations:Int;
   /** How far the wire may round a cut's corners to keep moving, metres. A stopped hot wire melts a pocket
       as wide as the material's largest kerf. Zero stops at every corner. */
   public final blend:Float;
@@ -19,10 +34,15 @@ class FoamCutSettings {
   public final kerfField:Null<FoamKerfField>;
 
   public function new(public final feed:Float, public final power:Float, public final wireDiameter:Float,
-      warmupSeconds:Float, ?kerfA:Float, ?kerfB:Float,
-      public final clearance:Float = 0.01, public final tolerance:Float = 0.00001,
-      public final maxSegments:Int = 100000, ?kerfField:FoamKerfField,
-      public final maxCalculations:Int = 1000000, blend:Float = 0) {
+      warmupSeconds:Float, ?options:FoamCutOptions) {
+    final kerfA = options?.kerfA;
+    final kerfB = options?.kerfB;
+    final clearance = options?.clearance ?? 0.01;
+    final tolerance = options?.tolerance ?? 0.00001;
+    final maxSegments = options?.maxSegments ?? 100000;
+    final kerfField = options?.kerfField;
+    final maxCalculations = options?.maxCalculations ?? 1000000;
+    final blend = options?.blend ?? 0.0;
     if (!Math.isFinite(feed) || feed <= 0 || !Math.isFinite(power) || power <= 0 || !Math.isFinite(wireDiameter)
       || wireDiameter <= 0 || !Math.isFinite(warmupSeconds) || warmupSeconds <= 0 || !Math.isFinite(clearance)
       || !Math.isFinite(tolerance) || tolerance <= 0 || clearance <= wireDiameter / 2 + tolerance || maxSegments < 1
@@ -37,6 +57,10 @@ class FoamCutSettings {
     this.warmupSeconds = warmupSeconds;
     this.kerfA = kerfA ?? wireDiameter;
     this.kerfB = kerfB ?? this.kerfA;
+    this.clearance = clearance;
+    this.tolerance = tolerance;
+    this.maxSegments = maxSegments;
+    this.maxCalculations = maxCalculations;
     for (kerf in [this.kerfA, this.kerfB]) {
       if (!Math.isFinite(kerf) || kerf < 0 || (kerf > 0 && kerf < wireDiameter)) {
         throw "A thermal kerf must cover the physical wire, or be explicitly zero for nominal geometry";
@@ -64,9 +88,14 @@ class FoamCutSettings {
   }
 
   public static function forMaterial(feed:Float, power:Float, warmupSeconds:Float, field:FoamKerfField,
-      clearance:Float = 0.01, tolerance:Float = 0.00001, maxSegments:Int = 100000,
-      maxCalculations:Int = 1000000, blend:Float = 0):FoamCutSettings {
-    return FoamCutSettings(feed, power, field.wireDiameter, warmupSeconds, null, null, clearance, tolerance,
-      maxSegments, field, maxCalculations, blend);
+      ?options:FoamCutOptions):FoamCutSettings {
+    return FoamCutSettings(feed, power, field.wireDiameter, warmupSeconds, {
+      clearance: options?.clearance,
+      tolerance: options?.tolerance,
+      maxSegments: options?.maxSegments,
+      kerfField: field,
+      maxCalculations: options?.maxCalculations,
+      blend: options?.blend
+    });
   }
 }

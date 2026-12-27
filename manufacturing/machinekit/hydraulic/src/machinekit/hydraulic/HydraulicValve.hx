@@ -41,11 +41,16 @@ class HydraulicValve extends MachineComponent implements ValveSpec {
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, 120, 60,
-      60) : machinekit.pneumatic.PneumaticBodies.valve(b, 120, 60, 60, 70, 2, [
-        -22,
-        0,
-        22
-      ], 7);
+      60) : machinekit.pneumatic.PneumaticBodies.valve(b,
+      {
+        width: 120,
+        depth: 60,
+        height: 60,
+        spool: 70,
+        coils: 2,
+        ports: [-22.0, 0.0, 22.0],
+        portDiameter: 7
+      });
   }
 
   override public function massGeometry():Null<Part> return geometry(Envelope);

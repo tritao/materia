@@ -37,8 +37,13 @@ class HobberXAxis extends HobberUnit {
         final top = F.alongY(-side * layout.bedRailCentre, centre + row, heights.xCarriageBottomZ, 0, 0, 1);
         if (id == "blockXLeft") {
           addComponent(id, block, pose);
-          moving("X", Prismatic, "railXLeft", id, layout.alignedAt(0, 0, heights.xGuideOriginZ), [0.0, 1, 0],
-            cutDistance, minX, layout.xRetract);
+          moving("X", Prismatic, "railXLeft", id, {
+            origin: layout.alignedAt(0, 0, heights.xGuideOriginZ),
+            direction: [0.0, 1, 0],
+            initial: cutDistance,
+            lower: minX,
+            upper: layout.xRetract
+          });
           fixedPart("Xbridge", HobberXCarriage(layout), layout.inMachine(layout.xCarriageSeat()), id, top);
         } else {
           fixedPart(id, block, pose, "Xbridge", top);

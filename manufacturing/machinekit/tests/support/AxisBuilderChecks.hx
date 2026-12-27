@@ -50,8 +50,15 @@ class AxisBuilderChecks {
       AxisBuilder.orient(0, 0, 10, up, along),
       "rackFixture",
       [{first: "$rack", second: "rackFixture"}]);
-    builder.driveRack(axis, "pinion",
-      "motor", pinion, AxisBuilder.orient(60, 30, 10, up, [0, 1, 0]), rackMount, "rack", rack, _ -> {
+    builder.driveRack({axis: axis,
+      id: "pinion",
+      motor: "motor",
+      pinion: pinion,
+      pose: AxisBuilder.orient(60, 30, 10, up, [0, 1, 0]),
+      rackMount: rackMount,
+      rackId: "rack",
+      rack: rack,
+      driverForMotor: _ -> {
         builder.attach("driver",
           MotorDriver("GENERIC-TMC2209",
           machinekit.power.PhaseRmsCurrent(1.5),
@@ -60,7 +67,8 @@ class AxisBuilderChecks {
           AssemblyFrames.translation(0, -100, 0),
           "rail");
         return "driver";
-      });
+      }
+    });
     builder.setJointStop("x", {timeConstantSec: 0.002, dampingRatio: 1.0});
     final model = AssemblyModel("mm");
     builder.addTo(model, "");
@@ -112,7 +120,7 @@ class AxisBuilderChecks {
       LinearRailBlock.metric("MGN12C"),
       AxisBuilder.orient(60, 0, -20, up, along),
       {x: 1.0, y: 0.0, z: 0.0},
-      [AxisBuilder.orient(250, 0, -20, up, along)]) catch (_:Exception) multiRejected = true;
+      {additionalBlockPoses: [AxisBuilder.orient(250, 0, -20, up, along)]}) catch (_:Exception) multiRejected = true;
     check(multiRejected && builder.components().length == 7,
       "a trailing block overrun rejects the whole carriage atomically");
     final pair = AxisBuilder();
@@ -123,7 +131,7 @@ class AxisBuilderChecks {
       LinearRailBlock.metric("MGN12C"),
       AxisBuilder.orient(60, 0, 0, up, along),
       {x: 1.0, y: 0.0, z: 0.0},
-      [AxisBuilder.orient(150, 0, 0, up, along)]);
+      {additionalBlockPoses: [AxisBuilder.orient(150, 0, 0, up, along)]});
     check(Math.abs(pair.axisOvertravel("x") - 22.65) < 1e-9,
       "the block nearest the far stop limits the complete carriage to 22.65 mm reserve");
     final capped = AxisBuilder();
@@ -136,8 +144,7 @@ class AxisBuilderChecks {
         LinearRailBlock.metric("MGN12C"),
         AxisBuilder.orient(60, 0, 0, up, along),
         {x: 1.0, y: 0.0, z: 0.0},
-        null,
-        limit) catch (_:Exception) badLimit = true;
+        {overtravelLimit: limit}) catch (_:Exception) badLimit = true;
       check(badLimit && capped.components().length == 1, "invalid hardware reserve rejected before mutation");
     }
     capped.slide({id: "x", lower: 0, upper: 100, initial: 0},
@@ -146,8 +153,7 @@ class AxisBuilderChecks {
       LinearRailBlock.metric("MGN12C"),
       AxisBuilder.orient(60, 0, 0, up, along),
       {x: 1.0, y: 0.0, z: 0.0},
-      null,
-      0.5);
+      {overtravelLimit: 0.5});
     check(Math.abs(capped.axisOvertravel("x") - 0.5) < 1e-9, "hardware can constrain rail reserve");
     final cappedModel = AssemblyModel("mm");
     capped.addTo(cappedModel, "");

@@ -4,6 +4,12 @@ import robotkit.execution.ProcessChannelDeclaration;
 import robotkit.execution.ProcessEventValue;
 import std.collections.ReadonlyArray;
 
+/** Physical tool changer lock and expected mounted tool identity. */
+typedef ToolChangerBinding = {
+  lock:ChangerLock,
+  toolId:String
+}
+
 /**
  * One mounted tool and its independently controlled capabilities. A physical
  * end effector can provide both a gripper and vacuum pickup at the same TCP.
@@ -27,9 +33,10 @@ class ToolRuntime {
       ?surface:SurfaceTool,
       ?sprayer:Sprayer,
       ?sander:Sander,
-      ?changerLock:ChangerLock,
-      ?changerToolId:String) {
+      ?changer:ToolChangerBinding) {
     if (tool == null) throw "Tool runtime requires a mounted tool";
+    final changerLock = changer?.lock;
+    final changerToolId = changer?.toolId;
     if (changerLock != null && (changerToolId == null
       || changerToolId == "")) {
       throw "Changer-backed tool runtime requires its physical tool ID";

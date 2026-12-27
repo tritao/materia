@@ -24,6 +24,22 @@ import std.document.DocumentVariant;
 import std.fs.Files;
 import std.fs.Path;
 
+private typedef LineStripSegment = {
+  final axMm:Float;
+  final ayMm:Float;
+  final bxMm:Float;
+  final byMm:Float;
+  final zMm:Float;
+}
+
+private typedef LineStripStyle = {
+  final widthM:Float;
+  final depthM:Float;
+  final red:Float;
+  final green:Float;
+  final blue:Float;
+}
+
 typedef PreparedSiteScene = {
   final records:Array<SceneObjectData>;
   final meshes:Map<String, GeometryData>;
@@ -421,8 +437,20 @@ class SiteSession implements Observable implements std.Disposable {
       final h = maxY - minY;
       final d = maxZ - minZ;
       if (w <= 1.0 || h <= 1.0 || d <= 1.0) return;
-      out.push(CadSceneGeometry.staticRecordMm("hxon:" + id, label, "rectangle",
-        (minX + maxX) * 0.5, (minY + maxY) * 0.5, (minZ + maxZ) * 0.5, w, h, d, red, green, blue));
+      out.push(CadSceneGeometry.staticRecordMm({
+        id: "hxon:" + id,
+        label: label,
+        type: "rectangle",
+        xMm: (minX + maxX) * 0.5,
+        yMm: (minY + maxY) * 0.5,
+        zMm: (minZ + maxZ) * 0.5,
+        widthMm: w,
+        heightMm: h,
+        depthMm: d,
+        red: red,
+        green: green,
+        blue: blue
+      }));
     }
     final raft = building.raft;
     if (raft != null) {
@@ -488,9 +516,13 @@ class SiteSession implements Observable implements std.Disposable {
       meshes:Map<String, GeometryData>):Void {
     final terrain = site.terrain;
     final work = site.earthworks;
-    ArchitectureGeometry.appendTerrainRecords(terrain, work, 'site:$rev',
-      'site:terrain:${terrain.id}', work?.label() ?? "Site terrain",
-      'site:terrain:${terrain.id}:retaining', "Site retaining walls", records, meshes);
+    ArchitectureGeometry.appendTerrainRecords(terrain, work, {
+      meshPrefix: 'site:$rev',
+      terrainId: 'site:terrain:${terrain.id}',
+      terrainLabel: work?.label() ?? "Site terrain",
+      retainingId: 'site:terrain:${terrain.id}:retaining',
+      retainingLabel: "Site retaining walls"
+    }, records, meshes);
   }
 
   static function appendPlacedBuilding(placed:PlacedBuilding, key:String, localRecords:Array<SceneObjectData>,
@@ -507,9 +539,15 @@ class SiteSession implements Observable implements std.Disposable {
       }
       final worldPos = placed.toSite(rec.x / CadSceneGeometry.METRES_PER_MILLIMETRE,
         rec.y / CadSceneGeometry.METRES_PER_MILLIMETRE, rec.z / CadSceneGeometry.METRES_PER_MILLIMETRE);
-      out.push(CadSceneGeometry.placedRecord(rec, prefix + rec.id.removePrefix("hxon:"), labelPrefix + rec.label,
-        worldPos.x, worldPos.y, worldPos.z, worldRot,
-        rec.meshSnapshot == null ? null : siteMeshKey(key, rec.meshSnapshot)));
+      out.push(CadSceneGeometry.placedRecord(rec, {
+        id: prefix + rec.id.removePrefix("hxon:"),
+        label: labelPrefix + rec.label,
+        worldXMm: worldPos.x,
+        worldYMm: worldPos.y,
+        worldZMm: worldPos.z,
+        worldRotation: worldRot,
+        meshSnapshot: rec.meshSnapshot == null ? null : siteMeshKey(key, rec.meshSnapshot)
+      }));
     }
   }
 
@@ -520,10 +558,19 @@ class SiteSession implements Observable implements std.Disposable {
       // Lot boundary perimeter
       var edgeIdx = 0;
       for (edge in parcel.boundary.edges) {
-        appendLineStrip(out, '${GUIDE_PREFIX}parcel:edge-$edgeIdx', 'Lot boundary ${edgeIdx + 1}',
-          edge.a.x, edge.a.y, edge.b.x, edge.b.y,
-          surfaceElevationMm(site, edge.a.x, edge.a.y, edge.b.x, edge.b.y) + 80.0,
-          0.18, 0.08, 0.16, 0.24, 0.34);
+        appendLineStrip(out, '${GUIDE_PREFIX}parcel:edge-$edgeIdx', 'Lot boundary ${edgeIdx + 1}', {
+          axMm: edge.a.x,
+          ayMm: edge.a.y,
+          bxMm: edge.b.x,
+          byMm: edge.b.y,
+          zMm: surfaceElevationMm(site, edge.a.x, edge.a.y, edge.b.x, edge.b.y) + 80.0
+        }, {
+          widthM: 0.18,
+          depthM: 0.08,
+          red: 0.16,
+          green: 0.24,
+          blue: 0.34
+        });
         edgeIdx++;
       }
       // Setback / buildable envelope perimeter
@@ -531,10 +578,19 @@ class SiteSession implements Observable implements std.Disposable {
       if (buildable != null) {
         var sbIdx = 0;
         for (edge in buildable.edges) {
-          appendLineStrip(out, '${GUIDE_PREFIX}setback:edge-$sbIdx', 'Setback line ${sbIdx + 1}',
-            edge.a.x, edge.a.y, edge.b.x, edge.b.y,
-            surfaceElevationMm(site, edge.a.x, edge.a.y, edge.b.x, edge.b.y) + 95.0,
-            0.12, 0.05, 0.14, 0.62, 0.44);
+          appendLineStrip(out, '${GUIDE_PREFIX}setback:edge-$sbIdx', 'Setback line ${sbIdx + 1}', {
+            axMm: edge.a.x,
+            ayMm: edge.a.y,
+            bxMm: edge.b.x,
+            byMm: edge.b.y,
+            zMm: surfaceElevationMm(site, edge.a.x, edge.a.y, edge.b.x, edge.b.y) + 95.0
+          }, {
+            widthM: 0.12,
+            depthM: 0.05,
+            red: 0.14,
+            green: 0.62,
+            blue: 0.44
+          });
           sbIdx++;
         }
       }
@@ -553,7 +609,8 @@ class SiteSession implements Observable implements std.Disposable {
         final pb = route.points[j];
         final zMm = surfaceElevationMm(site, pa.x, pa.y, pb.x, pb.y) + 60.0;
         appendLineStrip(out, '${GUIDE_PREFIX}access:${route.id}:seg-${j - 1}', '${route.label} segment $j',
-          pa.x, pa.y, pb.x, pb.y, zMm, route.widthMm / 1000.0, 0.04, r, g, b);
+          {axMm: pa.x, ayMm: pa.y, bxMm: pb.x, byMm: pb.y, zMm: zMm},
+          {widthM: route.widthMm / 1000.0, depthM: 0.04, red: r, green: g, blue: b});
       }
       if (route.turningRadiusMm > 0) {
         final segments = 16;
@@ -567,7 +624,8 @@ class SiteSession implements Observable implements std.Disposable {
           final y1 = route.apronY + Math.sin(a1) * radius;
           final zMm = surfaceElevationMm(site, x0, y0, x1, y1) + 75.0;
           appendLineStrip(out, '${GUIDE_PREFIX}access:${route.id}:apron-$s', '${route.label} turning apron',
-            x0, y0, x1, y1, zMm, 0.18, 0.05, r, g, b);
+            {axMm: x0, ayMm: y0, bxMm: x1, byMm: y1, zMm: zMm},
+            {widthM: 0.18, depthM: 0.05, red: r, green: g, blue: b});
         }
       }
     }
@@ -588,8 +646,9 @@ class SiteSession implements Observable implements std.Disposable {
         var segIdx = 0;
         for (curr in ring) {
           appendLineStrip(out, '${GUIDE_PREFIX}footprint:${placed.id}:$ringIdx-$segIdx',
-            '${placed.displayLabel()} footprint', prev.x, prev.y, curr.x, curr.y, placed.elevation + 30.0,
-            0.14, 0.05, r, g, b);
+            '${placed.displayLabel()} footprint',
+            {axMm: prev.x, ayMm: prev.y, bxMm: curr.x, byMm: curr.y, zMm: placed.elevation + 30.0},
+            {widthM: 0.14, depthM: 0.05, red: r, green: g, blue: b});
           prev = curr;
           segIdx++;
         }
@@ -598,19 +657,28 @@ class SiteSession implements Observable implements std.Disposable {
     }
   }
 
-  static function appendLineStrip(out:Array<SceneObjectData>, id:String, label:String, axMm:Float, ayMm:Float,
-      bxMm:Float, byMm:Float, zMm:Float, stripWidthM:Float, stripDepthM:Float, red:Float, green:Float,
-      blue:Float):Void {
-    final dx = bxMm - axMm;
-    final dy = byMm - ayMm;
+  static function appendLineStrip(out:Array<SceneObjectData>, id:String, label:String, segment:LineStripSegment,
+      style:LineStripStyle):Void {
+    final dx = segment.bxMm - segment.axMm;
+    final dy = segment.byMm - segment.ayMm;
     final lenMm = Math.sqrt(dx * dx + dy * dy);
     if (lenMm < 1.0) return;
     final yawDeg = Math.atan2(dy, dx) * 180.0 / Math.PI;
-    out.push(CadSceneGeometry.staticRecordMm(id, label, "rectangle",
-      (axMm + bxMm) * 0.5, (ayMm + byMm) * 0.5, zMm,
-      lenMm, stripWidthM / CadSceneGeometry.METRES_PER_MILLIMETRE,
-      stripDepthM / CadSceneGeometry.METRES_PER_MILLIMETRE, red, green, blue, null,
-      Math.abs(yawDeg) > 1e-6 ? CadSceneGeometry.yawQuaternion(yawDeg) : null));
+    out.push(CadSceneGeometry.staticRecordMm({
+      id: id,
+      label: label,
+      type: "rectangle",
+      xMm: (segment.axMm + segment.bxMm) * 0.5,
+      yMm: (segment.ayMm + segment.byMm) * 0.5,
+      zMm: segment.zMm,
+      widthMm: lenMm,
+      heightMm: style.widthM / CadSceneGeometry.METRES_PER_MILLIMETRE,
+      depthMm: style.depthM / CadSceneGeometry.METRES_PER_MILLIMETRE,
+      red: style.red,
+      green: style.green,
+      blue: style.blue,
+      rotation: Math.abs(yawDeg) > 1e-6 ? CadSceneGeometry.yawQuaternion(yawDeg) : null
+    }));
   }
 
   static function surfaceElevationMm(site:Site, ax:Float, ay:Float, bx:Float, by:Float):Float {

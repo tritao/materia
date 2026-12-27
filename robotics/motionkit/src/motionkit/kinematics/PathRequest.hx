@@ -3,6 +3,13 @@ package motionkit.kinematics;
 import motionkit.path.OrientationPolicy;
 import spatialkit.Transform3;
 
+/** Optional candidate budget, per-sample orientation freedoms and drive limits for `PathRequest`. */
+typedef PathRequestOptions = {
+  ?maxCandidates:Int,
+  ?freedoms:Array<OrientationPolicy>,
+  ?drives:PathDriveLimits
+}
+
 /**
  * What `KinematicsSolver.solvePath` is asked for: one joint configuration
  * per sample of a Cartesian path (`poses` at `distances`), starting at
@@ -14,6 +21,7 @@ class PathRequest {
   public final startQ:Array<Float>;
   public final maxJump:Array<Float>;
   public final velocity:Array<Float>;
+  public final maxCandidates:Int;
   public final drives:Null<PathDriveLimits>;
   /** One hard orientation policy per sample. */
   public final freedoms:Array<OrientationPolicy>;
@@ -24,15 +32,17 @@ class PathRequest {
       public final tolerance:IkTolerance,
       maxJump:Array<Float>,
       velocity:Array<Float>,
-      public final maxCandidates:Int = 32,
-      ?freedoms:Array<OrientationPolicy>,
-      ?drives:PathDriveLimits) {
+      ?options:PathRequestOptions) {
+    final maxCandidates = options?.maxCandidates ?? 32;
+    final freedoms = options?.freedoms;
+    final drives = options?.drives;
     if (distances == null || poses == null
       || distances.length != poses.length || distances.length == 0 || startQ == null || tolerance == null
       || maxJump == null || velocity == null || maxJump.length != startQ.length || velocity.length != startQ.length
       || maxCandidates < 1) {
       throw "A path request needs aligned samples, a start, a tolerance and per-joint limits";
     }
+    this.maxCandidates = maxCandidates;
     this.startQ = startQ.copy();
     this.maxJump = maxJump.copy();
     this.velocity = velocity.copy();

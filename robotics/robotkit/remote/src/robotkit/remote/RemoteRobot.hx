@@ -50,7 +50,8 @@ class RemoteRobot implements Robot implements std.Disposable {
     logicalId = id;
     client = RobotClient("materia-world-" + id, "controller", credentials);
     bulkClient = RobotClient("materia-streams-" + id, "stream", credentials);
-    currentSnapshot = RobotSnapshot(id, Int64.ofInt(0), Int64.ofInt(0), [], [], [], 0, 0);
+    currentSnapshot = RobotSnapshot(id, Int64.ofInt(0), Int64.ofInt(0), {positions: [], velocities: [], efforts: []}, 0,
+      0);
     client.stateListener = onState;
     client.faultListener = onFault;
     client.statusListener = onStatus;
@@ -128,31 +129,29 @@ class RemoteRobot implements Robot implements std.Disposable {
       logicalId);
   }
 
-  public function snapshot():RobotSnapshot return RobotSnapshot(currentSnapshot.id,
-    currentSnapshot.sourceSequence,
-    currentSnapshot.sourceTimestampNs,
-    currentSnapshot.positions.toArray(),
-    currentSnapshot.velocities.toArray(),
-    currentSnapshot.efforts.toArray(),
-    currentSnapshot.mode,
-    currentSnapshot.faultCode,
-    currentSnapshot.receivedTimestampNs,
-    currentSensors,
-    currentSnapshot.sourceClockId,
-    currentSnapshot.receivedClockId,
-    currentSnapshot.safety,
-    currentSnapshot.trajectoryQueueDepth,
-    currentSnapshot.trajectoryActive,
-    currentSnapshot.trajectoryTimeNs,
-    currentSnapshot.trajectoryDurationNs,
-    currentSnapshot.trajectoryTag,
-    currentSnapshot.trajectoryTagTimeNs,
-    currentSnapshot.sessionState,
-    currentSnapshot.activePlanId,
-    currentSnapshot.committedUntilNs,
-    currentSnapshot.queueEndTimeNs,
-    null,
-    currentSnapshot.streamSequences);
+  public function snapshot():RobotSnapshot return RobotSnapshot(currentSnapshot.id, currentSnapshot.sourceSequence,
+    currentSnapshot.sourceTimestampNs, {
+      positions: currentSnapshot.positions.toArray(),
+      velocities: currentSnapshot.velocities.toArray(),
+      efforts: currentSnapshot.efforts.toArray()
+    }, currentSnapshot.mode, currentSnapshot.faultCode, {
+      receivedTimestampNs: currentSnapshot.receivedTimestampNs,
+      sensors: currentSensors,
+      sourceClockId: currentSnapshot.sourceClockId,
+      receivedClockId: currentSnapshot.receivedClockId,
+      safety: currentSnapshot.safety,
+      trajectoryQueueDepth: currentSnapshot.trajectoryQueueDepth,
+      trajectoryActive: currentSnapshot.trajectoryActive,
+      trajectoryTimeNs: currentSnapshot.trajectoryTimeNs,
+      trajectoryDurationNs: currentSnapshot.trajectoryDurationNs,
+      trajectoryTag: currentSnapshot.trajectoryTag,
+      trajectoryTagTimeNs: currentSnapshot.trajectoryTagTimeNs,
+      sessionState: currentSnapshot.sessionState,
+      activePlanId: currentSnapshot.activePlanId,
+      committedUntilNs: currentSnapshot.committedUntilNs,
+      queueEndTimeNs: currentSnapshot.queueEndTimeNs,
+      streamSequences: currentSnapshot.streamSequences
+    });
 
   public function streams():robotkit.streams.SensorStreams return sensorStreams;
 
@@ -224,31 +223,28 @@ class RemoteRobot implements Robot implements std.Disposable {
 
   function onState(value:RobotStateMsg):Void {
     connectBulk();
-    currentSnapshot = RobotSnapshot(logicalId,
-      value.sequence,
-      value.sourceTimestampNs,
-      value.q,
-      value.dq,
-      value.effort,
-      value.mode,
-      value.fault,
-      NativeKit.nk_time_now_ns(),
-      currentSensors,
-      "unspecified",
-      "robotkit.monotonic",
-      value.safety,
-      value.trajectoryQueueDepth,
-      value.trajectoryActive,
-      value.trajectoryTimeNs,
-      value.trajectoryDurationNs,
-      value.trajectoryTag,
-      value.trajectoryTagTimeNs,
-      value.sessionState,
-      value.activePlanId,
-      value.committedUntilNs,
-      value.queueEndTimeNs,
-      null,
-      robotkit.protocol.StreamSequenceMsg.values(value.streamSequences));
+    currentSnapshot = RobotSnapshot(logicalId, value.sequence, value.sourceTimestampNs, {
+      positions: value.q,
+      velocities: value.dq,
+      efforts: value.effort
+    }, value.mode, value.fault, {
+      receivedTimestampNs: NativeKit.nk_time_now_ns(),
+      sensors: currentSensors,
+      sourceClockId: "unspecified",
+      receivedClockId: "robotkit.monotonic",
+      safety: value.safety,
+      trajectoryQueueDepth: value.trajectoryQueueDepth,
+      trajectoryActive: value.trajectoryActive,
+      trajectoryTimeNs: value.trajectoryTimeNs,
+      trajectoryDurationNs: value.trajectoryDurationNs,
+      trajectoryTag: value.trajectoryTag,
+      trajectoryTagTimeNs: value.trajectoryTagTimeNs,
+      sessionState: value.sessionState,
+      activePlanId: value.activePlanId,
+      committedUntilNs: value.committedUntilNs,
+      queueEndTimeNs: value.queueEndTimeNs,
+      streamSequences: robotkit.protocol.StreamSequenceMsg.values(value.streamSequences)
+    });
     notifyChanged();
   }
 
@@ -260,16 +256,13 @@ class RemoteRobot implements Robot implements std.Disposable {
   function onSensor(value:SensorFrameMsg):Void {
     final welcome = client.welcome;
     if (welcome != null && Int64.compare(value.robotId, welcome.robotId) != 0) return;
-    final frame = SensorFrame(value.sensorId,
-      value.kind,
-      value.frameId,
-      value.sequence,
-      value.sourceTimestampNs,
-      value.values,
-      NativeKit.nk_time_now_ns(),
-      value.linkId,
-      value.mountPosition,
-      value.mountRotation);
+    final frame = SensorFrame(value.sensorId, value.kind, value.frameId, value.sequence, value.sourceTimestampNs,
+      value.values, {
+        receivedTimestampNs: NativeKit.nk_time_now_ns(),
+        linkId: value.linkId,
+        mountPosition: value.mountPosition,
+        mountRotation: value.mountRotation
+      });
     updateSensor(frame, value.receivedTimestampNs);
   }
 
@@ -278,19 +271,16 @@ class RemoteRobot implements Robot implements std.Disposable {
     final welcome = client.welcome;
     if (welcome != null && Int64.compare(metadata.robotId, welcome.robotId) != 0) return;
     final image = value.image();
-    final frame = SensorFrame(metadata.sensorId,
-      metadata.kind,
-      metadata.frameId,
-      metadata.sequence,
-      metadata.sourceTimestampNs,
-      [],
-      NativeKit.nk_time_now_ns(),
-      metadata.linkId,
-      metadata.mountPosition,
-      metadata.mountRotation,
-      metadata.sourceClockId,
-      "robotkit.monotonic",
-      image);
+    final frame = SensorFrame(metadata.sensorId, metadata.kind, metadata.frameId, metadata.sequence,
+      metadata.sourceTimestampNs, [], {
+        receivedTimestampNs: NativeKit.nk_time_now_ns(),
+        linkId: metadata.linkId,
+        mountPosition: metadata.mountPosition,
+        mountRotation: metadata.mountRotation,
+        sourceClockId: metadata.sourceClockId,
+        receivedClockId: "robotkit.monotonic",
+        image: image
+      });
     updateSensor(frame, metadata.receivedTimestampNs);
   }
 

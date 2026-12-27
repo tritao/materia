@@ -71,10 +71,11 @@ class WorkforceSessionProvider implements SessionProvider {
       input.scene,
       input.workers,
       input.targets,
-      objectsById,
-      build.robotIds,
-      build.robotModels,
-      build.simulation);
+      objectsById, {
+        ids: build.robotIds,
+        models: build.robotModels,
+        simulation: build.simulation
+      });
     for (warning in workforce.warnings) build.warnings.push(warning);
     build.add(ID, workforce, SessionOrder.WORKFORCE);
   }

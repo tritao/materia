@@ -35,6 +35,15 @@ private struct Beam {
   public final end:Int;
 }
 
+private typedef PostSpan = {
+  final run:Float;
+  final line:Float;
+  final low:Float;
+  final high:Float;
+  final from:Float;
+  final to:Float;
+}
+
 /** Purlins, the beams and posts that carry them, and the ceiling carriers they hold up.
     This places and measures the steel. Connections, bracing and sizes stay with the engineer. */
 class PurlinRoof {
@@ -144,8 +153,14 @@ class PurlinRoof {
         }
         else {
           supports.push(g.at);
-          post(face, row, g.id, g.at, across, g.start, g.end, plate + find(RoofSection.girders, g.profile).depth,
-            base.z);
+          post(face, row, g.id, {
+            run: g.at,
+            line: across,
+            low: g.start,
+            high: g.end,
+            from: plate + find(RoofSection.girders, g.profile).depth,
+            to: base.z
+          });
         }
       }
     }
@@ -157,7 +172,7 @@ class PurlinRoof {
         if (across < low || across > high) continue;
         final at = alongX ? w.x : w.y;
         supports.push(at);
-        post(face, row, id, at, across, low, high, plate, base.z);
+        post(face, row, id, {run: at, line: across, low: low, high: high, from: plate, to: base.z});
       }
     }
     supports.sort((a, b) -> std.Comparison.compare(a, b));
@@ -183,22 +198,21 @@ class PurlinRoof {
   }
 
   /** Beam offcut standing on its support, short enough to take a packer under the sloping purlin. */
-  function post(face:RoofFace, row:Int, host:String, run:Float, line:Float, low:Float, high:Float, from:Float,
-      to:Float):Void {
+  function post(face:RoofFace, row:Int, host:String, span:PostSpan):Void {
     final steel = RoofSection.girders[0];
     final id = '${face.id}/$row/$host';
     // The two ridge lines are closer together than a post is deep, so they share one.
     final ridge = (roof.start() + roof.end()) / 2;
-    final shared = row == rows.length - 1 && low < ridge - steel.depth / 2 && high > ridge + steel.depth / 2;
+    final shared = row == rows.length - 1 && span.low < ridge - steel.depth / 2 && span.high > ridge + steel.depth / 2;
     if (shared && face.index > 1) return;
-    final across = shared ? ridge : line;
+    final across = shared ? ridge : span.line;
     final slope = roof.spec.pitch / 100;
-    final top = to - slope * steel.width / 2 - PACKER;
-    if (top - from < 20) fail('no room for the post under $id');
+    final top = span.to - slope * steel.width / 2 - PACKER;
+    if (top - span.from < 20) fail('no room for the post under $id');
     // Web along the beam, so the post stands over the flanges.
-    final start = vertex(run, across + (alongX ? -1 : 1) * steel.depth / 2, from);
+    final start = vertex(span.run, across + (alongX ? -1 : 1) * steel.depth / 2, span.from);
     parts.push(RoofSteelPart(id, "Post", "post", steel, start, vertex(1, 0, 0), {x: 0.0, y: 0.0, z: 1.0},
-      top - from));
+      top - span.from));
   }
 
   function carriers(south:Float, north:Float, west:Float, east:Float, plate:Float):Void {

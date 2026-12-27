@@ -26,8 +26,8 @@ class HobberDriveBar extends HobberMadePart {
   /** Its own recipe: which axis and which end; every dimension follows from the drive and its support. */
   public static function barType():ComponentType return barRecipe.get(() -> ComponentType("machinekit.hobbing.drive-bar",
     [P.choice("axis", ["X", "Z"], "X"), P.choice("support", ["fixed", "floating"], "fixed")],
-    v -> HobberDriveBar(HobberSkeleton.reference(), v.token("axis"), v.token("support")), false, false, null,
-    false).versioned(1)
+    v -> HobberDriveBar(HobberSkeleton.reference(), v.token("axis"), v.token("support")), false,
+    {materialEditable: false}).versioned(1)
     .numbered(v -> 'HOBBER-GE-${v.token("axis")}-${v.token("support").toUpperCase()}-DRIVE-BAR')
     .procured(_ -> Make("steel fabrication and machining")).requiring(v -> route(v.token("axis") == "X"
     ? HobberDrives.x(HobberSkeleton.reference()) : HobberDrives.z(HobberSkeleton.reference())).requirements()));
@@ -67,8 +67,7 @@ class HobberDriveBar extends HobberMadePart {
         z: into[2]
       },
       {x: across[0], y: across[1], z: across[2]}), b[ai + 3] - b[ai], b[ci + 3] - b[ci],
-      Math.min(thickness, 20.0), thickness, BoltedFace.ThreadMaterial.Steel,
-      null, thickness <= 15);
+      Math.min(thickness, 20.0), thickness, {material: BoltedFace.ThreadMaterial.Steel, through: thickness <= 15});
   }
   /** The nut block's base end on the carriage, saddle or seat that carries it: two clearance holes for the block's tapped base, `grip` of material, in this part's frame (`origin` is the part frame's origin in the work frame). */
   public static function nutBlockFace(axis:HobberDriveAxis, grip:Float, origin:Array<Float>,
@@ -78,8 +77,11 @@ class HobberDriveBar extends HobberMadePart {
     return BoltedFace.clamped("nut-block", nutBlockFrame(axis, origin), [for (u in block.baseHoleXs()) {
       x: u,
       y: 0.0
-    }], screw.clearanceMedium, grip,
-      machinekit.motion.NutBlock.BASE_THREAD, recess, false);
+    }], screw.clearanceMedium, grip, {
+      size: machinekit.motion.NutBlock.BASE_THREAD,
+      recess: recess,
+      drawn: false
+    });
   }
   /** The face frame of the nut block's base end on its carrier (this part's frame; `origin` is the part frame's origin in the work frame). */
   public static function nutBlockFrame(axis:HobberDriveAxis,
@@ -116,7 +118,7 @@ class HobberDriveBar extends HobberMadePart {
       if (holes.length == 0) continue;
       faces.push(PinnedFace.atPoints("pins-" + support, seatFace(axis, support, thickness, clip).frame,
         [for (h in holes) {x: h.position[0], y: h.position[1], z: h.position[2]}], holes[0].nominal,
-        holes[0].depth, holes[0].depth >= thickness - 1e-6));
+        holes[0].depth, {through: holes[0].depth >= thickness - 1e-6}));
     }
     return faces;
   }

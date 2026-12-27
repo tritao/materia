@@ -35,6 +35,32 @@ class DrawingRects {
   }
 }
 
+/** Placement, width limit, color, and font size for `DrawingSurface.label`. */
+typedef LabelSpec = {
+  cx:Float,
+  cy:Float,
+  max:Float,
+  color:Color,
+  ?size:Float
+}
+
+/** Viewport bounds, color, and optional exclusions for `DrawingSurface.guide`. */
+typedef GuideOptions = {
+  width:Float,
+  height:Float,
+  color:Color,
+  ?marker:Bool,
+  ?labels:Array<Rect>
+}
+
+/** Ink, background fill, and witness options for `DrawingSurface.dimension`. */
+typedef DimensionStyle = {
+  ink:Color,
+  paper:Color,
+  ?reverseWitness:Bool,
+  ?chain:Bool
+}
+
 /** Screen-space drafting primitives with text resources retained for the viewport lifetime. */
 class DrawingSurface implements Disposable {
   final labels:Array<TextLayout> = [];
@@ -47,8 +73,9 @@ class DrawingSurface implements Disposable {
     rectangles.clear();
   }
 
-  public function label(canvas:Canvas, fonts:Null<FontCollection>, text:String, cx:Float, cy:Float,
-      max:Float, color:Color, size:Float = 12):Void {
+  public function label(canvas:Canvas, fonts:Null<FontCollection>, text:String, spec:LabelSpec):Void {
+    final size = spec.size ?? 12.0;
+    final max = spec.max;
     if (fonts == null || max < 8) return;
     if (used == labels.length)
       labels.push(TextLayout.create(fonts, text, 4096, TextStyle(size), ParagraphStyle(TextWrap.None)));
@@ -58,7 +85,7 @@ class DrawingSurface implements Disposable {
         ParagraphStyle(TextWrap.None));
     }
     else if (layout.text != text) layout.setText(text);
-    layout.setColor(color);
+    layout.setColor(spec.color);
     var metrics = layout.measure();
     if (metrics.width > max && max >= 24) {
       final count = (text.codePointCount() * (max - 12) / metrics.width).toInt();
@@ -72,7 +99,7 @@ class DrawingSurface implements Disposable {
       layout.setText(text.slice(text.startIndex(), end) + "…");
       metrics = layout.measure();
     }
-    if (metrics.width <= max) canvas.drawText(layout, cx - metrics.width / 2, cy - metrics.height / 2);
+    if (metrics.width <= max) canvas.drawText(layout, spec.cx - metrics.width / 2, spec.cy - metrics.height / 2);
   }
 
   public function grid(canvas:Canvas, frame:DrawingFrame, width:Float, height:Float, interval:Float,
@@ -95,14 +122,14 @@ class DrawingSurface implements Disposable {
   }
 
   public function guide(canvas:Canvas, frame:DrawingFrame, mark:SnapTarget, horizontal:Bool,
-      width:Float, height:Float, color:Color, marker:Bool = true, ?labels:Array<Rect>):Void {
+      options:GuideOptions):Void {
     final witness = mark.at + mark.guideOffset;
     final x = frame.x(horizontal ? witness : mark.across);
     final y = frame.y(horizontal ? mark.across : witness);
-    final length = horizontal ? height : width;
+    final length = horizontal ? options.height : options.width;
     final path = PathBuilder();
     // A guide should remain legible across solid walls without striking through room names.
-    final gaps = labels?.filter(r -> horizontal
+    final gaps = options.labels?.filter(r -> horizontal
       ? x >= r.x && x <= r.x + r.width : y >= r.y && y <= r.y + r.height);
     var i = 0.0;
     while (i < length) {
@@ -124,13 +151,15 @@ class DrawingSurface implements Disposable {
       else path.moveTo(i, y).lineTo(i + 5, y);
       i += 9;
     }
-    canvas.strokeTransient(path.build(), color, 1.5);
-    if (marker) canvas.drawRectBorder(Rect(x - 5, y - 5, 10, 10), 2, color);
+    canvas.strokeTransient(path.build(), options.color, 1.5);
+    if (options.marker ?? true) canvas.drawRectBorder(Rect(x - 5, y - 5, 10, 10), 2, options.color);
   }
 
   /** A horizontal dimension in local coordinates. Rotate the canvas for vertical spans. */
-  public function dimension(canvas:Canvas, fonts:Null<FontCollection>, span:Float, text:String, ink:Color,
-      paper:Color, reverseWitness:Bool = false, chain:Bool = false):Void {
+  public function dimension(canvas:Canvas, fonts:Null<FontCollection>, span:Float, text:String,
+      style:DimensionStyle):Void {
+    final reverseWitness = style.reverseWitness ?? false;
+    final chain = style.chain ?? false;
     if (span < (chain ? 1 : 42)) return;
     final path = PathBuilder();
     path.moveTo(0, 0).lineTo(span, 0);
@@ -138,11 +167,17 @@ class DrawingSurface implements Disposable {
       path.moveTo(x, reverseWitness ? 6 : -6).lineTo(x, reverseWitness ? -21 : 21);
       path.moveTo(x - 4, 4).lineTo(x + 4, -4);
     }
-    canvas.strokeTransient(path.build(), ink, 1);
+    canvas.strokeTransient(path.build(), style.ink, 1);
     if (text == "" || span < 28) return;
     final gap = Math.min(span - (chain ? 4 : 12), 14 + text.codePointCount() * 8);
-    canvas.fillRect(Rect((span - gap) / 2, -9, gap, 18), paper);
-    label(canvas, fonts, text, span / 2, 0, gap, ink, if (span >= 52) 13 else if (span >= 42) 11 else 10);
+    canvas.fillRect(Rect((span - gap) / 2, -9, gap, 18), style.paper);
+    label(canvas, fonts, text, {
+      cx: span / 2,
+      cy: 0,
+      max: gap,
+      color: style.ink,
+      size: if (span >= 52) 13 else if (span >= 42) 11 else 10
+    });
   }
 
   public function dispose():Void {

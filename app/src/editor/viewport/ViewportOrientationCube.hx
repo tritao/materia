@@ -302,8 +302,13 @@ class ViewportOrientationCube implements std.Disposable {
       canvas.strokeTransient(outline.build(), Color.rgba(0.18, 0.22, 0.28, 0.85), 1.0);
       final dot = face.spec.nx * b.bx + face.spec.ny * b.by + face.spec.nz * b.bz;
       if (dot > 0.32) {
-        surface.label(canvas, fonts, face.spec.target.label, face.cx, face.cy, 36.0,
-          hovered ? Color.rgba(1.0, 1.0, 1.0, 1.0) : Color.rgba(0.13, 0.16, 0.21, 0.95), 9.0);
+        surface.label(canvas, fonts, face.spec.target.label, {
+          cx: face.cx,
+          cy: face.cy,
+          max: 36.0,
+          color: hovered ? Color.rgba(1.0, 1.0, 1.0, 1.0) : Color.rgba(0.13, 0.16, 0.21, 0.95),
+          size: 9.0
+        });
       }
     }
 
@@ -314,8 +319,13 @@ class ViewportOrientationCube implements std.Disposable {
     pill.roundRect(iso.x, iso.y, iso.width, iso.height, 4.0);
     canvas.fillTransient(pill.build(),
       isoHovered ? Color.rgba(0.27, 0.54, 0.95, 0.96) : Color.rgba(0.14, 0.17, 0.22, 0.78));
-    surface.label(canvas, fonts, "ISO", iso.x + iso.width * 0.5, iso.y + iso.height * 0.5, iso.width - 4.0,
-      Color.rgba(0.95, 0.97, 1.0, 0.95), 9.5);
+    surface.label(canvas, fonts, "ISO", {
+      cx: iso.x + iso.width * 0.5,
+      cy: iso.y + iso.height * 0.5,
+      max: iso.width - 4.0,
+      color: Color.rgba(0.95, 0.97, 1.0, 0.95),
+      size: 9.5
+    });
   }
 
   public function dispose():Void {

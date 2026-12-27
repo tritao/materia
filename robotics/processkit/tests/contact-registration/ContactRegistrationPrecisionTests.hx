@@ -47,7 +47,12 @@ class ContactRegistrationPrecisionTests {
           "Bounded contact errors must preserve the work-point accuracy through the rank-six rigid fit");
       }
     }
-    final request = ContactProbeRequest(Transform3.identity(), Vec3(0, 0, -1), 0.1, 0.01, 0.0005, 0.002, 0.0005);
+    final request = ContactProbeRequest(Transform3.identity(), Vec3(0, 0, -1), 0.1, {
+      coarseSpeed: 0.01,
+      fineSpeed: 0.0005,
+      backoff: 0.002,
+      contactOffset: 0.0005
+    });
     final calibratedError = errors[0] * 0.5;
     final refined = request.withPrecision(errors[0], calibratedError, 0.02);
     check(refined.fineSpeed * 0.02 <= errors[0] - calibratedError + 1e-15,

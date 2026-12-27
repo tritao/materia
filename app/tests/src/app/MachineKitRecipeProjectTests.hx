@@ -256,15 +256,16 @@ class MachineKitRecipeProjectTests {
     std.fs.Files.writeText(manifest, text).unwrap();
     final session = ProjectDocumentSession();
     try {
-      session.openGeneratedScene(generated.objects,
-        manifest,
-        generated.geometryBySnapshot,
-        generated.assemblyDefinition,
-        generated.assemblyState,
-        generated.localCentersByDefinition,
-        generated.metresPerUnit,
-        generated.physical,
-        generated.recipeDocument);
+      session.openGeneratedScene(generated.objects, {
+        manifestPath: manifest,
+        geometryBySnapshot: generated.geometryBySnapshot,
+        assemblyDefinition: generated.assemblyDefinition,
+        assemblyState: generated.assemblyState,
+        localCentersByDefinition: generated.localCentersByDefinition,
+        metresPerUnit: generated.metresPerUnit,
+        physical: generated.physical,
+        recipeText: generated.recipeDocument
+      });
       final target:InstanceElement = Present.of(occurrence(Present.of(session.recipeDocument), "bearingB"));
       // The bearings differ in outside diameter; mesh keys also change between equal rebuilds.
       function size():Float {
@@ -335,15 +336,16 @@ class MachineKitRecipeProjectTests {
     final destination = "/tmp/materia-machinekit-recipe-" + std.process.Environment.id() + ".materia.json";
     final tracePath = destination + ".reconcile-trace";
     try {
-      session.openGeneratedScene(generated.objects,
-        manifest,
-        generated.geometryBySnapshot,
-        generated.assemblyDefinition,
-        generated.assemblyState,
-        generated.localCentersByDefinition,
-        generated.metresPerUnit,
-        generated.physical,
-        generated.recipeDocument);
+      session.openGeneratedScene(generated.objects, {
+        manifestPath: manifest,
+        geometryBySnapshot: generated.geometryBySnapshot,
+        assemblyDefinition: generated.assemblyDefinition,
+        assemblyState: generated.assemblyState,
+        localCentersByDefinition: generated.localCentersByDefinition,
+        metresPerUnit: generated.metresPerUnit,
+        physical: generated.physical,
+        recipeText: generated.recipeDocument
+      });
       final recipe = session.recipeDocument ?? throw Exception("Missing generated recipe");
       final bearing = occurrence(recipe, "bearingB");
       check(bearing != null, "bearing instance is editable");

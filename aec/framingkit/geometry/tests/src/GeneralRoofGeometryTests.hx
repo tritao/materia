@@ -152,8 +152,12 @@ function assertAllRoofSolidsValid(rf:GeneralRoofFraming):Int {
   Expect.equal(withoutRoofs.length, 0);
 
   // A vertical Ø200 pipe routed cleanly through the framed circular penetration at (4000, 1400) must have 0 clashes!
-  final clearPipe = ServiceVolume.pipe("flue-clear", Vec3(4000, 1400, 2600), Vec3(4000, 1400, 4400), 200,
-    segment: 1, system: "vent", label: "Framed flue pipe", level: "10");
+  final clearPipe = ServiceVolume.pipe("flue-clear", Vec3(4000, 1400, 2600), Vec3(4000, 1400, 4400), 200, {
+    segment: 1,
+    system: "vent",
+    label: "Framed flue pipe",
+    level: "10"
+  });
   final clearReport = SolidClashReview.checkFrame(hipVentFrame, [clearPipe]).unwrap();
   Expect.equal(clearReport.clashes.length, 0);
   Expect.equal(clearReport.memberCount, ventRf.members.length);
@@ -162,15 +166,23 @@ function assertAllRoofSolidsValid(rf:GeneralRoofFraming):Int {
   final hipRafter = ventRf.membersByRole(HipRafter)[0];
   final hipMid = hipRafter.pose.toWorld(Vec3(0, hipRafter.length * 0.5, hipRafter.preset.web * 0.5));
   final hipHitPipe = ServiceVolume.pipe("pipe-hit-hip", Vec3(hipMid.x, hipMid.y, hipMid.z - 400),
-    Vec3(hipMid.x, hipMid.y, hipMid.z + 400), 100, segment: 1, system: "vent", label: "Colliding hip pipe",
-    level: "10");
+    Vec3(hipMid.x, hipMid.y, hipMid.z + 400), 100, {
+      segment: 1,
+      system: "vent",
+      label: "Colliding hip pipe",
+      level: "10"
+    });
 
   // And a pipe driven straight through a jack rafter midpoint must also be caught!
   final jackRafter = ventRf.membersByRole(JackRafter)[0];
   final jackMid = jackRafter.pose.toWorld(Vec3(0, jackRafter.length * 0.5, jackRafter.preset.web * 0.5));
   final jackHitPipe = ServiceVolume.pipe("pipe-hit-jack", Vec3(jackMid.x, jackMid.y, jackMid.z - 400),
-    Vec3(jackMid.x, jackMid.y, jackMid.z + 400), 100, segment: 1, system: "vent", label: "Colliding jack pipe",
-    level: "10");
+    Vec3(jackMid.x, jackMid.y, jackMid.z + 400), 100, {
+      segment: 1,
+      system: "vent",
+      label: "Colliding jack pipe",
+      level: "10"
+    });
 
   final clashReport = SolidClashReview.checkFrame(hipVentFrame, [clearPipe, hipHitPipe, jackHitPipe]).unwrap();
   Expect.that(clashReport.clashes.length >= 2);

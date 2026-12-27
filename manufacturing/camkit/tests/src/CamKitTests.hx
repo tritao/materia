@@ -107,7 +107,7 @@ class CamKitTests {
     assertions += CamCastingContourTests.run();
     // One tooth of a two-flute 6 mm mill at 8000 rpm and 1200 mm/min removes a 0.075 mm chip; 2 mm deep
     // in a material of 800 N/mm² that takes 120 N.
-    final twoFlute = Tool(1, 0.03, 0.006, null, null, null, null, 2);
+    final twoFlute = Tool(1, 0.03, 0.006, null, null, null, {flutes: 2});
     near(MillingForces.peakToothForce(800, twoFlute, 0.02, 8000, 0.002), 120, "milling tooth force is kc · ap · fz");
     final unknownFlutes = Tool(2, 0.03, 0.006);
     var refused = false;
@@ -324,7 +324,9 @@ class CamKitTests {
       ToolLibrary(),
       [Setup("1", Vec3(0.1, 0, 0)), Setup("2", Vec3(0.2, 0, 0))]);
     final switchCode = switchMachine.export(switchedProgram,
-      Setup("1", Vec3(0.1, 0, 0), SetupStock(-0.2, 0.2, -0.1, 0.1, 0.0, -0.01, 0.005)));
+      Setup("1", Vec3(0.1, 0, 0), SetupStock({
+        minX: -0.2, maxX: 0.2, minY: -0.1, maxY: 0.1, top: 0.0, bottom: -0.01, safeZ: 0.005
+      })));
     check(switchCode.contains("G54") && switchCode.contains("G55"), "setup switches write G54 and G55");
     final switchedBack = switchMachine.compileDetailed(switchCode);
     check(switchedBack.diagnostics.length == 0, 'G54/G55 round trip recompiles: ${switchedBack.diagnostics}');

@@ -10,10 +10,7 @@ robotMission "CNC Billet Load-Unload Cycle" {
     worktable_occurrence = "infeed_table"
   }
 
-  joint "drawer" {
-    joint = "j_tending_drawer"
-    kind = "prismatic"
-  }
+  joint "drawer" { joint = "j_tending_drawer" kind = "prismatic" }
 
   workspace "Tending Cell Work Envelope" {
     x = 600mm
@@ -23,17 +20,9 @@ robotMission "CNC Billet Load-Unload Cycle" {
     origin = [0mm, 0mm, 0mm]
   }
 
-  tool "Electric 2-Jaw Tending Gripper" {
-    mode = "tending"
-    speed = 250
-    payload = 3.5kg
-  }
+  tool "Electric 2-Jaw Tending Gripper" { mode = "tending" speed = 250 payload = 3.5kg }
 
-  cycle {
-    repeat = 1
-    approach_clearance = 40mm
-    dwell_default = 0.2s
-  }
+  cycle { repeat = 1 approach_clearance = 40mm dwell_default = 0.2s }
 
   step "Home Tending Arm" #s1 {
     kind = "home"

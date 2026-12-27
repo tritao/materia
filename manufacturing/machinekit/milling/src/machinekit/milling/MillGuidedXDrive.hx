@@ -74,7 +74,7 @@ class MillGuidedXDrive {
     stage.connect("fixedBearingX", "screwX");
     // The stage's connectors are world-aligned, so the screw turns about its own axis given in world terms: -X.
     stage.addMateOnAxis("screwX-turn", "continuous", "fixedBearingX", "to-screwX", "screwX", "attach-screwX",
-      AssemblyVector(-1, 0, 0));
+      {axis: AssemblyVector(-1, 0, 0)});
     stage.attach("motorShaftX", drive.motor.shaft(), along(face, -1), "screwX");
     stage.attach("couplingX", drive.coupling, along(face - drive.couplingTop, -1), "screwX");
     stage.attach("nutBracketX",

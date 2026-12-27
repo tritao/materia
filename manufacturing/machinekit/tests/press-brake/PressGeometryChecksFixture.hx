@@ -74,14 +74,29 @@ class PressGeometryChecksFixture {
         fingerTop + 1),
         Vector()).pieces()));
     }
-    return PressGeometry(1600, 800, 320, 230, 40 * 1000 * 9.80665, StopControlled, layout,
-      PressEnvelope(-775, -25, 1120, 775, 25, 1340), PressTravel(0, 100), PressTravel(0, 500),
-      PressTravel(0, withR ? 120 : 0), stations, [
+    return PressGeometry({
+      bedLength: 1600,
+      bedTopHeight: 800,
+      openHeight: 320,
+      throatY: 230,
+      capacityN: 40 * 1000 * 9.80665
+    }, StopControlled, layout, {
+      ram: PressTravel(0, 100),
+      depth: PressTravel(0, 100),
+      backgaugeX: PressTravel(0, 500),
+      backgaugeR: PressTravel(0, withR ? 120 : 0)
+    }, {
+      ramEnvelope: PressEnvelope(-775, -25, 1120, 775, 25, 1340),
+      stations: stations,
+      fingers: [
         PressEnvelope(-fingerHalfSpacing - 10, 0, fingerTop - 20, -fingerHalfSpacing + 10, 60, fingerTop + 1),
         PressEnvelope(fingerHalfSpacing - 10, 0, fingerTop - 20, fingerHalfSpacing + 10, 60, fingerTop + 1)
-      ], [
+      ],
+      contacts: [
         PressFingerDatum("fingerLeft", -fingerHalfSpacing, 0, fingerTop),
         PressFingerDatum("fingerRight", fingerHalfSpacing, 0, fingerTop)
-      ], members, PressTravel(0, 100));
+      ],
+      members: members
+    });
   }
 }

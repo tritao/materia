@@ -10,6 +10,15 @@ import haxeon.ui.properties.PropertyValue.PropertyOption;
 import haxeon.ui.properties.PropertyValue.PropertyType;
 import std.expression.Value;
 
+/** Row metadata for `ComponentInspector.scalar`. */
+typedef ScalarFieldSpec = {
+  id:String,
+  label:String,
+  category:String,
+  locked:Bool,
+  ?step:Float
+}
+
 /** Snapshot rows. The host checks freshness and owns validation and history. */
 class ComponentInspector {
   static function settings(field:ParameterState, category:String, locked:Bool):PropertyDescriptorOptions {
@@ -36,15 +45,15 @@ class ComponentInspector {
     return options;
   }
 
-  public static function scalar(contract:ComponentContract, field:ParameterState, id:String, label:String,
-      category:String, locked:Bool, escaping submit:(Value) -> PropertyEditResult, ?step:Float):PropertyDescriptor {
-    final options = settings(field, category, locked);
+  public static function scalar(contract:ComponentContract, field:ParameterState, spec:ScalarFieldSpec,
+      escaping submit:(Value) -> PropertyEditResult):PropertyDescriptor {
+    final options = settings(field, spec.category, spec.locked);
     final hints = field.spec.hints;
     final integer = field.spec.type == "Int" || field.spec.type == "Null<Int>";
     var type = PropertyType.Text;
     final current:PropertyValue = switch field.value {
       case Number(n, dimension):
-        if (dimension == "length") options.step = step;
+        if (dimension == "length") options.step = spec.step;
         options.unit = contract.unitSuffix(dimension);
         options.minimum = hints.minimum;
         options.maximum = hints.maximum;
@@ -82,7 +91,7 @@ class ComponentInspector {
         default: Rejected("Invalid value for " + field.spec.key);
       };
     };
-    return PropertyDescriptor(id, label, type, () -> current, (_, _) -> {}, options);
+    return PropertyDescriptor(spec.id, spec.label, type, () -> current, (_, _) -> {}, options);
   }
 
   /** Presence changes independently of value equality. */

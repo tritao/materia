@@ -28,9 +28,21 @@ typedef BendFollowObservation = {
   var maximumQpIterations:Int;
 }
 
+/** Closed-loop Cartesian tracking settings for `BendFollow`, in seconds, m/s and rad/s. */
+typedef BendFollowControl = {
+  period:Float,
+  gain:Float,
+  maximumLinearSpeed:Float,
+  maximumAngularSpeed:Float
+}
+
 /** A measured-ram tool follow, streamed as execution plans with bounded Cartesian feedback. */
 class BendFollow implements std.Disposable {
   public final session:ServoSession;
+  final period:Float;
+  final gain:Float;
+  final maximumLinearSpeed:Float;
+  final maximumAngularSpeed:Float;
   var qpFailures:Int = 0;
   var maximumQpIterations:Int = 0;
   public private(set) var deviationMetres:Float = 0;
@@ -45,14 +57,16 @@ class BendFollow implements std.Disposable {
       arm:Manipulator,
       final target:BendFollowTarget,
       plans:ServoPlanOptions,
-      final period:Float,
-      final gain:Float,
-      final maximumLinearSpeed:Float,
-      final maximumAngularSpeed:Float) {
-    if (target == null || plans == null) throw "Bend follow requires a target and execution-plan streaming options";
-    for (value in [period, gain, maximumLinearSpeed, maximumAngularSpeed]) {
+      control:BendFollowControl) {
+    if (target == null || plans == null || control == null)
+      throw "Bend follow requires a target and execution-plan streaming options";
+    for (value in [control.period, control.gain, control.maximumLinearSpeed, control.maximumAngularSpeed]) {
       if (!Math.isFinite(value) || value <= 0) throw "Bend follow control settings must be finite and positive";
     }
+    period = control.period;
+    gain = control.gain;
+    maximumLinearSpeed = control.maximumLinearSpeed;
+    maximumAngularSpeed = control.maximumAngularSpeed;
     // Normalize linear and angular tracking by their declared speed caps.
     // Equal fractional errors then have equal cost instead of mixing metres and radians.
     session = ServoSession(robot, arm, period, 1e-3, 1e-4, plans, maximumLinearSpeed / maximumAngularSpeed);

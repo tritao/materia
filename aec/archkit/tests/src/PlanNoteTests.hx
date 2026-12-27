@@ -71,9 +71,9 @@ import std.test.Expect;
 
 @:test function noteClearance():Void {
   final boxes = [archkit.NoteBox(30, 50, 12, 10), archkit.NoteBox(30, 26, 12, 10)];
-  Expect.equal(archkit.NoteBox.clearY(boxes, 30, 50, 15, 10, 0, 100, 4), 74.0);
-  Expect.equal(archkit.NoteBox.clearY(boxes, 70, 50, 15, 10, 0, 100, 4), 50.0);
-  Expect.equal(archkit.NoteBox.clearY(boxes, 30, 50, 15, 10, 20, 80, 4), 50.0);
+  Expect.equal(archkit.NoteBox.clearY(boxes, archkit.NoteBox(30, 50, 15, 10), 0, 100, 4), 74.0);
+  Expect.equal(archkit.NoteBox.clearY(boxes, archkit.NoteBox(70, 50, 15, 10), 0, 100, 4), 50.0);
+  Expect.equal(archkit.NoteBox.clearY(boxes, archkit.NoteBox(30, 50, 15, 10), 20, 80, 4), 50.0);
   final plan = Plan.load(Embed.text("../../examples/enclosure.hxon")).unwrap();
   final pinned = archkit.WallDimensions.set(plan, "10", "a1", true).unwrap();
   final before = archkit.SheetWallDimensions(pinned, pinned.levels[0], 50, true);

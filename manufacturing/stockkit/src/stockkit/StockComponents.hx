@@ -155,8 +155,16 @@ class StockComponents {
         final areas = [for (samples in n.supportSamples) samples * cellArea];
         var area = 0.0;
         for (value in areas) area += value;
-        result.push(StockComponent(n.seedRay, n.seedZ, area, n.volume, n.min.copy(), n.max.copy(), n.samples,
-          areas));
+        result.push(StockComponent({
+          seedRay: n.seedRay,
+          seedZ: n.seedZ,
+          supportArea: area,
+          volume: n.volume,
+          min: n.min.copy(),
+          max: n.max.copy(),
+          samples: n.samples,
+          regions: areas
+        }));
       }
     }
     result.sort((a,

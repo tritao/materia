@@ -47,12 +47,13 @@ class HobberZAxis extends HobberUnit implements machinekit.cover.WayCover.CoverM
           0, -1, 0);
         if (id == "blockZLeft") {
           addComponent(id, block, pose);
-          moving("Z", Prismatic, "railZLeft", id,
-            layout.alignedAt(0, centre + heights.zGuideOriginY, heights.hobCentreZ), [
-              0.0,
-              0,
-              1
-            ], 0, layout.zTravelMin, layout.zTravelMax);
+          moving("Z", Prismatic, "railZLeft", id, {
+            origin: layout.alignedAt(0, centre + heights.zGuideOriginY, heights.hobCentreZ),
+            direction: [0.0, 0, 1],
+            initial: 0,
+            lower: layout.zTravelMin,
+            upper: layout.zTravelMax
+          });
           fixedPart("Zplate", HobberZSaddle(layout), layout.alignedAt(0, centre, heights.hobCentreZ), id,
             face);
         } else {
@@ -153,7 +154,7 @@ class HobberZAxis extends HobberUnit implements machinekit.cover.WayCover.CoverM
         addMemberConnector(cover.movingMember, "end-guide",
           F.compose(F.inverse(constructionPose(cover.movingMember)), movingPose));
         addConstraintOnAxis(id + "-end-guide", "prismatic", last, "end-guide", cover.movingMember, "end-guide",
-          AssemblyVector(0.0, 0, 1));
+          {axis: AssemblyVector(0.0, 0, 1)});
       }
     }
   }

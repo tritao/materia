@@ -47,24 +47,22 @@ import projectkit.scene.SceneObjectData;
     }
     model.mateOnAxis("x",
       "prismatic",
-      "base",
-      "axis",
-      "slide",
-      "axis",
+      {occurrence: "base", connector: "axis"},
+      {occurrence: "slide", connector: "axis"},
       AssemblyVector(1, 0, 0),
       0,
       {lower: unit == "mm" ? -100 : -0.1, upper: unit == "mm" ? 100 : 0.1, velocity: null, effort: null});
-    model.mateOnAxis("screw-turn", "continuous", "base", "axis", "screw", "axis", AssemblyVector(0, 0, 1));
+    model.mateOnAxis("screw-turn", "continuous", {occurrence: "base", connector: "axis"},
+      {occurrence: "screw", connector: "axis"}, AssemblyVector(0, 0, 1));
     model.mateOnAxis("tilt",
       "revolute",
-      "slide",
-      "axis",
-      "head",
-      "axis",
+      {occurrence: "slide", connector: "axis"},
+      {occurrence: "head", connector: "axis"},
       AssemblyVector(0, 0, 1),
       0,
       {lower: -Math.PI / 2, upper: Math.PI / 2, velocity: null, effort: null});
-    model.mateOnAxis("spindle/rotor-turn", "continuous", "base", "axis", "rotor", "axis", AssemblyVector(0, 0, 1));
+    model.mateOnAxis("spindle/rotor-turn", "continuous", {occurrence: "base", connector: "axis"},
+      {occurrence: "rotor", connector: "axis"}, AssemblyVector(0, 0, 1));
     model.couple("drive", "x", "screw-turn", unit == "mm" ? Math.PI * 2 / 5 : Math.PI * 2 / 0.005);
     final data:Array<SceneObjectData> = [for (id in ["base", "slide", "screw", "head", "rotor"]) SceneObjectData {
       id = "project:" + id, label = id, type = "rectangle", x = 0.0, y = 0.0, z = 0.0, width = 0.01, height = 0.01,
@@ -74,13 +72,11 @@ import projectkit.scene.SceneObjectData;
     final centers:Map<String, Array<Float>> = [];
     for (id in ["base", "slide", "screw", "head", "rotor"]) centers.set(id, [0, 0, 0]);
     final session = existing ?? ProjectDocumentSession(false);
-    session.openGeneratedScene(data,
-      null,
-      null,
-      model.definition("machine-controls"),
-      null,
-      centers,
-      unit == "mm" ? 0.001 : 1.0);
+    session.openGeneratedScene(data, {
+      assemblyDefinition: model.definition("machine-controls"),
+      localCentersByDefinition: centers,
+      metresPerUnit: unit == "mm" ? 0.001 : 1.0
+    });
     return session;
   }
   static function gestureChecks(session:ProjectDocumentSession):Void {
@@ -127,19 +123,23 @@ import projectkit.scene.SceneObjectData;
     final frame = haxeon.ui.LayoutFrame(256, 100);
     function slider():app.core.ui.MachineControlSlider {
       final value = MachineControlModel.axes(session).filter(a -> a.id == "x")[0].value;
-      return app.core.ui.MachineControlSlider("X", value, -100, 100, 0.1, next -> {
-        final current = edit;
-        if (current == null) MachineControlModel.set(session, "x", next, true);
-        else current.update(next);
-      }, _ -> {
+      return app.core.ui.MachineControlSlider("X", value, {minimum: -100, maximum: 100, step: 0.1},
+        {change: next -> {
+          final current = edit;
+          if (current == null) MachineControlModel.set(session, "x", next, true);
+          else current.update(next);
+        },
+          begin: _ -> {
         edit = session.beginAssemblyJointEdit("x");
-      }, commit -> {
+      },
+        finish: commit -> {
         final current = edit;
         edit = null;
         if (current != null) {
           if (commit) current.commit();
           else current.cancel();
         }
+      }
       });
     }
     defer {
@@ -210,7 +210,7 @@ import projectkit.scene.SceneObjectData;
           if (commit) current.commit();
           else current.cancel();
         }
-      }, minimum, maximum);
+      }, {minimum: minimum, maximum: maximum});
       result.enabled = enabled;
       return result;
     }
@@ -325,8 +325,11 @@ import projectkit.scene.SceneObjectData;
           ? app.core.ui.MachineAngleControl("Angle", value.value, false,
           next -> value.value = next,
           _ -> begins++, _ -> finishes++)
-          : app.core.ui.MachineControlSlider("Position", value.value, -100, 100, 1,
-          next -> value.value = next, _ -> begins++, _ -> finishes++);
+          : app.core.ui.MachineControlSlider("Position", value.value, {minimum: -100, maximum: 100, step: 1}, {
+            change: next -> value.value = next,
+            begin: _ -> begins++,
+            finish: _ -> finishes++
+          });
         return context.build(control, listener);
       });
       function submit():haxeon.ui.core.RenderNode return ui.submit(KeyedRoot("machine-control", view), frame);
@@ -393,7 +396,7 @@ import projectkit.scene.SceneObjectData;
   static function orientationPanel():Void {
     final fonts = haxeon.ui.FontCollection.create();
     fonts.add(TestPaths.font());
-    final editor = app.Main.ReferenceEditorApp(fonts, null, null, null, null, null, null, null, true);
+    final editor = app.Main.ReferenceEditorApp(fonts, null, null, {demo: true});
     final session = fixture("mm",
       editor.session);
     final panel = app.editor.machine.MachineControlPanel();
@@ -442,7 +445,7 @@ import projectkit.scene.SceneObjectData;
   static function simulatedPanel():Void {
     final fonts = haxeon.ui.FontCollection.create();
     fonts.add(TestPaths.font());
-    final editor = app.Main.ReferenceEditorApp(fonts, null, null, null, null, null, null, null, true);
+    final editor = app.Main.ReferenceEditorApp(fonts, null, null, {demo: true});
     final session = fixture("mm", editor.session);
     final panel = editor.machineControlPanel;
     final frame = haxeon.ui.LayoutFrame(1600, 2400);
@@ -507,7 +510,7 @@ import projectkit.scene.SceneObjectData;
     final generated = app.project.ProjectSourceLoader.load(path);
     final fonts = haxeon.ui.FontCollection.create();
     fonts.add(TestPaths.font());
-    final editor = app.Main.ReferenceEditorApp(fonts, null, null, null, null, null, null, null, true);
+    final editor = app.Main.ReferenceEditorApp(fonts, null, null, {demo: true});
     final session = editor.session;
     final panel = app.editor.machine.MachineControlPanel();
     final frame = haxeon.ui.LayoutFrame(320,
@@ -594,7 +597,7 @@ import projectkit.scene.SceneObjectData;
   static function spindleViewWithEvents(path:String, events:haxeon.platform.event.EventPump):Void {
     final fonts = haxeon.ui.FontCollection.create();
     fonts.add(TestPaths.font());
-    final editor = app.Main.ReferenceEditorApp(fonts, null, null, null, null, null, null, null, true);
+    final editor = app.Main.ReferenceEditorApp(fonts, null, null, {demo: true});
     final session = editor.session;
     final panel = app.editor.machine.MachineControlPanel();
     final frame = haxeon.ui.LayoutFrame(360,

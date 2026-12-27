@@ -422,7 +422,7 @@ class FoamCutterFixture extends AxisBuilder {
         frame: AssemblyFrames.translation(STOCK_ORIGIN_X, STOCK_ORIGIN_Y, TABLE_THICKNESS),
         holes: []
       }
-    ], null, "birch plywood");
+    ], {material: "birch plywood"});
     final seats:Array<FrameSeat> = [
       {name: "table", frame: connectorAt(AssemblyFrames.translation(0, 0, BEAM_TOP), table, "base")}
     ];
@@ -539,8 +539,17 @@ class FoamCutterFixture extends AxisBuilder {
       "frame",
       [{first: "$rack", second: "frame"}]);
     final driver = addDriver(motorId);
-    driveRack(axis, 'pinion$name', motorId, sign < 0 ? pinion : pinionPart(),
-      AxisBuilder.orient(X_ZERO, sign * pinionY, faceZ, up, inward), rackMount, 'rack$name', rack, _ -> driver);
+    driveRack({
+      axis: axis,
+      id: 'pinion$name',
+      motor: motorId,
+      pinion: sign < 0 ? pinion : pinionPart(),
+      pose: AxisBuilder.orient(X_ZERO, sign * pinionY, faceZ, up, inward),
+      rackMount: rackMount,
+      rackId: 'rack$name',
+      rack: rack,
+      driverForMotor: _ -> driver
+    });
   }
 
   // ---- a side's column, vertical slide and comb ----------------------------------------------------------------------
@@ -644,7 +653,8 @@ class FoamCutterFixture extends AxisBuilder {
         });
       }
       mount('insulator$which$name', SeatedPlate("FOAM-INS-" + which.toUpperCase() + "-" + name.toUpperCase(),
-        comb.width, comb.thickness, INSULATOR_THICKNESS, "Comb insulator", insulatorSeats, null, "phenolic laminate"),
+        comb.width, comb.thickness, INSULATOR_THICKNESS, "Comb insulator", insulatorSeats,
+        {material: "phenolic laminate"}),
         "arm", 'arm$which$name', "insulator");
     }
     mount('comb$name', sign < 0 ? comb : WireComb(comb.pitch, comb.slots, comb.width, comb.thickness), "mount",
@@ -679,7 +689,7 @@ class FoamCutterFixture extends AxisBuilder {
             frame: AxisBuilder.localFrame(anchorPose, connectorAt(entry.springPose, spring, "anchor")),
             holes: []
           }
-        ], null, "phenolic laminate"), "slide", plate, entry.seat);
+        ], {material: "phenolic laminate"}), "slide", plate, entry.seat);
       mount(entry.spring, spring, "anchor", entry.seat, "spring");
     }
 
@@ -722,7 +732,7 @@ class FoamCutterFixture extends AxisBuilder {
     final ratio = addTransmission(screwId + "-lead", axis.id, screwId + "-turn", Transmission.LeadScrew(screwId, nutId),
       screwSense(axis.id, down));
     addMateOnAxis(screwId + "-turn", "continuous", motorId, 'to-$couplingId', couplingId, 'attach-$couplingId',
-      AssemblyVector(0, 0, -1), ratio * axis.initial);
+      {axis: AssemblyVector(0, 0, -1), value: ratio * axis.initial});
     supportScrew(screwId + "-lead", near.support, far.support);
     addMotor(motorId, screwId + "-turn", motorId, addDriver(motorId));
   }
@@ -886,8 +896,17 @@ class FoamCutterFixture extends AxisBuilder {
       };
       // The fixed end under the middle of the bracket's travel.
       final fixedAt = bracketX + X_TRAVEL / 2 - troughStart;
-      addCableChain(along, 'chain$name', chain, [troughStart, y, 0], [0.0, 0, 1], 2400, fixedAt, 'carriage$name',
-        [arm, drop]);
+      addCableChain({
+        axis: along,
+        id: 'chain$name',
+        chain: chain,
+        start: [troughStart, y, 0],
+        bend: [0.0, 0, 1],
+        length: 2400,
+        fixedAt: fixedAt,
+        moving: 'carriage$name',
+        bracket: [arm, drop]
+      });
 
       // Up the column: the trough stands on the column's rear face, opening away from it, outboard of the switch flag.
       // The bracket carries on from the slide plate's back edge behind the column within the plate's own thickness,
@@ -915,8 +934,18 @@ class FoamCutterFixture extends AxisBuilder {
       final homeRoom = axisOvertravel(up.id);
       final verticalTrough = 1350.0 + 2 * homeRoom;
       final verticalStart = z - 20 - homeRoom;
-      addCableChain(up, 'chain${name}Up', chain, [floorX, columnY, verticalStart], [-1.0, 0, 0], verticalTrough,
-        z + Y_TRAVEL / 2 - verticalStart, 'slide$name', [behind, outboard, into], 'column$name');
+      addCableChain({
+        axis: up,
+        id: 'chain${name}Up',
+        chain: chain,
+        start: [floorX, columnY, verticalStart],
+        bend: [-1.0, 0, 0],
+        length: verticalTrough,
+        fixedAt: z + Y_TRAVEL / 2 - verticalStart,
+        moving: 'slide$name',
+        bracket: [behind, outboard, into],
+        host: 'column$name'
+      });
     }
   }
 
@@ -938,17 +967,50 @@ class FoamCutterFixture extends AxisBuilder {
       // Along: a flag hanging under the carriage's rear edge, outboard of the beam where nothing else runs.
       final alongFlag = [X_ZERO - CARRIAGE_LENGTH / 2 + 10, sign * (SIDE_Y + BEAM_WIDTH / 2 + 22), carriageBottom - 35];
       for (end in [-1, 1]) {
-        switches.push(addAxisSwitch("FOAM", along, end < 0 ? HomeAndLimit : Limit, name + "X", "frame",
-          'carriage$name', alongFlag, [10.0, 10.0, 70.0], [1.0, 0, 0], end, [0.0, 0, 1], false, null, 1,
-          frame.memberBounds('beam$name')));
+        switches.push(addAxisSwitch(end < 0 ? HomeAndLimit : Limit, {
+          drawingNamespace: "FOAM",
+          axis: along,
+          suffix: name + "X",
+          fixed: "frame",
+          moving: 'carriage$name',
+          point: alongFlag,
+          size: [10.0, 10.0, 70.0],
+          direction: [1.0, 0, 0],
+          side: end,
+          transverse: [0.0, 0, 1],
+          inductive: false,
+          shaft: null,
+          seed: 1,
+          host: frame.memberBounds('beam$name')
+        }));
       }
       // Up, homed at the top of travel (the wire rises clear first).
       final upFlag = [X_ZERO - SLIDE_BACK + 4, sign * (slideBack + 20), slideFoot + slideHeight - 5];
       final upFlagSize = [8.0, 40.0, 10.0];
-      switches.push(addAxisSwitch("FOAM", up, HomeAndLimit, name + "Y", 'motorPlate${name}V', 'slide$name', upFlag,
-        upFlagSize, [0.0, 0, 1], 1, [-sign, 0, 0]));
-      switches.push(addAxisSwitch("FOAM", up, Limit, name + "Y", 'column$name', 'slide$name', upFlag, upFlagSize,
-        [0.0, 0, 1], -1, [-sign, 0, 0]));
+      switches.push(addAxisSwitch(HomeAndLimit, {
+        drawingNamespace: "FOAM",
+        axis: up,
+        suffix: name + "Y",
+        fixed: 'motorPlate${name}V',
+        moving: 'slide$name',
+        point: upFlag,
+        size: upFlagSize,
+        direction: [0.0, 0, 1],
+        side: 1,
+        transverse: [-sign, 0, 0]
+      }));
+      switches.push(addAxisSwitch(Limit, {
+        drawingNamespace: "FOAM",
+        axis: up,
+        suffix: name + "Y",
+        fixed: 'column$name',
+        moving: 'slide$name',
+        point: upFlag,
+        size: upFlagSize,
+        direction: [0.0, 0, 1],
+        side: -1,
+        transverse: [-sign, 0, 0]
+      }));
     }
     // Each switch to its own controller input, as the Mach3 board's pins.
     for (index in 0...switches.length)

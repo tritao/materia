@@ -411,8 +411,15 @@ class BlueprintIntegrity {
 
     final allowedVolumes = buildAllowedVolumes(assembly, opts, meshOverlapLimit);
     final overlaps = checkInterference(checkedIds, posedParts, boxes, overlapLimit, allowedVolumes, diagnostics);
-    final mateContacts = checkSupport(assembly, checkedIds, posedParts, boxes, contactTolerance, floorZ, diagnostics,
-      sweepMode);
+    final mateContacts = checkSupport({
+      assembly: assembly,
+      ids: checkedIds,
+      parts: posedParts,
+      boxes: boxes,
+      contactTolerance: contactTolerance,
+      floorZ: floorZ,
+      sweepMode: sweepMode
+    }, diagnostics);
 
     return BlueprintIntegrityReport(diagnostics, checkedIds.length, overlaps, mateContacts);
   }
@@ -477,9 +484,15 @@ class BlueprintIntegrity {
     return overlaps;
   }
 
-  static function checkSupport(assembly:EvaluatedAssembly, ids:Array<String>, parts:Map<String, Part>,
-      boxes:Map<String, BlueprintPartBox>, contactTolerance:Float, floorZ:Null<Float>,
-      diagnostics:BlueprintIntegrityDiagnostics, sweepMode:Bool = false):Array<BlueprintMateContact> {
+  static function checkSupport(ctx:SupportCheckContext,
+      diagnostics:BlueprintIntegrityDiagnostics):Array<BlueprintMateContact> {
+    final assembly = ctx.assembly;
+    final ids = ctx.ids;
+    final parts = ctx.parts;
+    final boxes = ctx.boxes;
+    final contactTolerance = ctx.contactTolerance;
+    final floorZ = ctx.floorZ;
+    final sweepMode = ctx.sweepMode;
     final parent = Map<String, String>();
     function find(id:String):String {
       var current = id;
@@ -626,4 +639,14 @@ class BlueprintIntegrity {
   }
 
   static function round(value:Float):Float return value.roundTo(3);
+}
+
+private typedef SupportCheckContext = {
+  assembly:EvaluatedAssembly,
+  ids:Array<String>,
+  parts:Map<String, Part>,
+  boxes:Map<String, BlueprintPartBox>,
+  contactTolerance:Float,
+  floorZ:Null<Float>,
+  sweepMode:Bool
 }

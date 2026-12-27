@@ -34,23 +34,17 @@ class GantryPickerFixture extends Gantry {
     super(GantrySpec(1500,
       1000,
       500,
-      belt,
-      belt,
-      belt,
-      true,
-      "MGN12C",
-      23,
-      "HFS5-4040",
-      "HFS5-4040",
-      false,
-      headKind,
-      0.5,
-      driveBus,
-      16,
-      200,
-      100,
-      50,
-      headKind == GantryHead.None ? 60 : 60 + BOX_WIDTH * (Math.sqrt(2) - 1) / 2), "GPK");
+      {
+        driveX: belt,
+        driveY: belt,
+        driveZ: belt,
+        head: headKind,
+        supplyVoltage: driveBus,
+        frontExtension: 200,
+        sideExtension: 100,
+        frameLift: 50,
+        toolReach: headKind == GantryHead.None ? 60 : 60 + BOX_WIDTH * (Math.sqrt(2) - 1) / 2
+      }), "GPK");
     final flange:RobotFlange = head?.flange ?? RobotFlange(50);
     tool = SuctionTool(flange);
     if (head == null && component("flange").designation != flange.designation) throw "Gantry flange mismatch";

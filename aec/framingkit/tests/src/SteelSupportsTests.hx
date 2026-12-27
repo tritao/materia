@@ -70,8 +70,9 @@ function sample():String return Embed.text("../../examples/automatic-walls.hxon"
   final run = layout.frame.walls.find(r -> r.wall.id == "a2") ?? throw Exception("Missing divider");
   final slab = run.storey.slabs[0];
   final partial = bimkit.core.Slab(slab.id, slab.space, slab.thickness, slab.part.with(width: 3000));
-  final pocket = bimkit.core.Slab(slab.id, slab.space, slab.thickness, slab.part,
-    cuts: [bimkit.core.Slab.ThresholdPocket(3500, 1800, 1200, 600, 30)]);
+  final pocket = bimkit.core.Slab(slab.id, slab.space, slab.thickness, slab.part, null, {
+    cuts: [bimkit.core.Slab.ThresholdPocket(3500, 1800, 1200, 600, 30)]
+  });
   for (panel in [partial, pocket]) {
     final reserved = layout.frame.anchors.copy();
     final branch = run.with(storey: run.storey.with(slabs: [panel]));

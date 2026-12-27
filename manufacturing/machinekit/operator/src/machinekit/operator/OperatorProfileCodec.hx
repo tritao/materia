@@ -72,18 +72,19 @@ class OperatorProfileCodec {
           throw "Invalid OperatorProfile pendant axis";
       }
     }
-    return OperatorProfile(text(record, "name"),
-      [for (a in list(record, "axes")) OperatorAxis(text(requireObj(a, "axes"), "id"),
-      text(requireObj(a, "axes"), "label"))],
-      pendant,
-      [for (k in list(record, "keys")) OperatorKey(readAction(text2(requireObj(k, "keys"), "action")),
-      text2(requireObj(k, "keys"), "label"))],
-      [for (m in list(record, "modes")) readMode(name(m))],
-      flag(record, "hasSpindle"),
-      flag(record, "hasDoor"),
-      [for (r in list(record, "jogRules")) JogRule(text(requireObj(r, "jogRules"), "axis"),
-      readCondition(text(requireObj(r, "jogRules"), "blockedWhen")),
-      text(requireObj(r, "jogRules"), "reason"))]);
+    return OperatorProfile(text(record, "name"), {
+      axes: [for (a in list(record, "axes")) OperatorAxis(text(requireObj(a, "axes"), "id"),
+        text(requireObj(a, "axes"), "label"))],
+      pendantAxes: pendant,
+      keys: [for (k in list(record, "keys")) OperatorKey(readAction(text2(requireObj(k, "keys"), "action")),
+        text2(requireObj(k, "keys"), "label"))],
+      modes: [for (m in list(record, "modes")) readMode(name(m))],
+      hasSpindle: flag(record, "hasSpindle"),
+      hasDoor: flag(record, "hasDoor"),
+      jogRules: [for (r in list(record, "jogRules")) JogRule(text(requireObj(r, "jogRules"), "axis"),
+        readCondition(text(requireObj(r, "jogRules"), "blockedWhen")),
+        text(requireObj(r, "jogRules"), "reason"))]
+    });
   }
 
   static function actionName(a:KeyAction):String return switch a {

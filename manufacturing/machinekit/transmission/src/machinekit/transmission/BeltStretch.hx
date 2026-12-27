@@ -17,15 +17,20 @@ typedef BeltPath = {
   var wraps:Array<BeltConnectorRef>;
 }
 
+/** Joints and pulley occurrences linked by a belt reduction stage. */
+typedef BeltReductionEnds = {
+  leader:String,
+  follower:String,
+  driver:String,
+  driven:String
+}
+
 /** Elastic energy in the two paths from an attached clamp to the held driving pulley. */
 class BeltStretch {
   /** Two loaded pulley attachments, with every intermediate wrap free to turn. */
   public static function reduction(belt:TimingBelt,
       path:BeltPath,
-      leader:String,
-      follower:String,
-      driver:String,
-      driven:String,
+      ends:BeltReductionEnds,
       mechanical:AssemblyDefinition,
       relation:TransmissionRelation,
       ?context:BeltPoseContext):Float {
@@ -38,15 +43,15 @@ class BeltStretch {
       > 1e-4) {
       throw TransmissionDesignError("Belt length does not match its wrap attachments");
     }
-    final first = wrapIndex(path, driver);
-    final second = wrapIndex(path, driven);
+    final first = wrapIndex(path, ends.driver);
+    final second = wrapIndex(path, ends.driven);
     final contact = contactDirection(belt, first, second);
     if (relation.ratio * contact
       < 0) {
       throw TransmissionDesignError('Belt "${path.belt}" Sense disagrees with its pulley contact sides');
     }
-    final driverSign = axisSign(definition, state, path.belt, leader, driver);
-    final drivenSign = axisSign(definition, state, path.belt, follower, driven);
+    final driverSign = axisSign(definition, state, path.belt, ends.leader, ends.driver);
+    final drivenSign = axisSign(definition, state, path.belt, ends.follower, ends.driven);
     relation.ratio = Math.abs(relation.ratio) * contact * driverSign * drivenSign;
     final paths = posed.freePaths(first, second);
     final radius = posed.wraps()[first].radius;

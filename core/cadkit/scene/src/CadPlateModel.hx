@@ -72,7 +72,12 @@ class CadPlateModel implements CadSessionModel {
     try {
       final base = result.add(BlockFeature.corner(width, height, thickness));
       final top = SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1);
-      final hole = result.add(HoleFeature.plain(base, top, Vector.X(), "through-all", holeX, holeY, diameter));
+      final hole = result.add(HoleFeature.plain(base, {
+        selection: top,
+        xDirection: Vector.X(),
+        x: holeX,
+        y: holeY
+      }, "through-all", diameter));
       final cut = result.add(BooleanFeature(base, hole, BooleanOperation.Cut));
       result.setOutput(cut);
       result.defineTypedParameter(WIDTH, width, ParameterKind.Length, "mm").bind(base.x);
@@ -159,11 +164,13 @@ class CadPlateModel implements CadSessionModel {
     final transaction = document.beginTransaction();
     try {
       final hole = document.add(HoleFeature.plain(source,
-        top,
-        Vector.X(),
+        {
+          selection: top,
+          xDirection: Vector.X(),
+          x: xMetres * scale,
+          y: yMetres * scale
+        },
         "through-all",
-        xMetres * scale,
-        yMetres * scale,
         diameterMetres * scale));
       document.trackFeatureCreation(hole);
       final cut = document.add(BooleanFeature(source, hole, BooleanOperation.Cut));

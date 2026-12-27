@@ -12,6 +12,13 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
+private typedef ScrewDriveMounts = {
+  final fixedAt:Float;
+  final floatingAt:Float;
+  final width:Float;
+  final shaftHeight:Float;
+}
+
 /** Supported nested Y saddle / X table. Each real prismatic joint drives its screw;
  * motors and bearing housings stay on their carrying structure, rotors follow the screws.
  */
@@ -23,7 +30,9 @@ class MillXYStage extends MillGuidedXYStage {
     final l = layout;
     final y = machinekit.assembly.AxisBuilder.orient(0, l.yScrewStart, l.yScrewZ, [0, 0, 1], [0, -1, 0]);
     if (l.supplierY) supplierYDrive(y);
-    else drive("Y", y, l.yScrew, l.yScrewStart - l.yFixedY, l.yScrewStart - l.yFloatingY, 100, 40, "railYLeft");
+    else drive("Y", y, l.yScrew,
+      {fixedAt: l.yScrewStart - l.yFixedY, floatingAt: l.yScrewStart - l.yFloatingY, width: 100, shaftHeight: 40},
+      "railYLeft");
     final yFace = l.centreY - l.saddleDepth / 2;
     final nutMountPose = F.compose(y, F.translation(0, 0, l.yScrewStart - yFace));
     attach("nutBracketY",
@@ -202,7 +211,7 @@ class MillXYStage extends MillGuidedXYStage {
       "to-screwY",
       "screwY",
       "attach-screwY",
-      AssemblyVector(0, -1, 0));
+      {axis: AssemblyVector(0, -1, 0)});
     attach("motorShaftY", l.yMotor.shaft(), motorPose, "screwY");
     attach("couplingY", d.coupling, F.compose(motorPose, F.translation(0, 0, d.couplingSeat)), "screwY");
     final floatingPose = F.compose(machinekit.assembly.AxisBuilder.orient(0, l.yFloatingY + d.floatingBoltZ,
@@ -321,7 +330,7 @@ class MillXYStage extends MillGuidedXYStage {
       "to-screwX",
       "screwX",
       "attach-screwX",
-      AssemblyVector(1, 0, 0));
+      {axis: AssemblyVector(1, 0, 0)});
     final screwPulley = TimingPulley(HTD5M, 20, 12, 15);
     final motorPulley = TimingPulley(HTD5M, 20, 14, 15);
     attach("screwPulleyX",
@@ -340,7 +349,7 @@ class MillXYStage extends MillGuidedXYStage {
       "to-motorPulleyX",
       "motorPulleyX",
       "attach-motorPulleyX",
-      AssemblyVector(-1, 0, 0));
+      {axis: AssemblyVector(-1, 0, 0)});
     attach("motorShaftX", l.motor.shaft(), motor, "motorPulleyX");
     final belt = TimingBelt.twoPulley(HTD5M, 20, 20, l.xScrewZ - l.xMotorZ, 15, 5000);
     attach("beltX",
@@ -375,23 +384,20 @@ class MillXYStage extends MillGuidedXYStage {
   function drive(a:String,
       axis:AssemblyFrame,
       screw:BallScrew,
-      fixedAt:Float,
-      floatingAt:Float,
-      width:Float,
-      shaftHeight:Float,
+      mounts:ScrewDriveMounts,
       parent:Null<String>):Void {
     final l = layout;
-    final h = shaftHeight - 25;
+    final h = mounts.shaftHeight - 25;
     final pedestalRotation = F.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, 0, 1, 0, -1, 0]);
     for (end in ["fixed", "floating"]) {
       final fixed = end == "fixed";
-      final station = fixed ? fixedAt : floatingAt;
+      final station = fixed ? mounts.fixedAt : mounts.floatingAt;
       final bearing = fixed ? l.fixed : l.floating;
-      final part = MillScrewPedestal(ComponentValues().setNumber("width", width).setNumber("depth",
+      final part = MillScrewPedestal(ComponentValues().setNumber("width", mounts.width).setNumber("depth",
         bearing.length).setNumber("height",
         h).setBoolean("motorAnchors",
         fixed));
-      final pose = F.compose(axis, F.compose(F.translation(0, -shaftHeight, station), pedestalRotation));
+      final pose = F.compose(axis, F.compose(F.translation(0, -mounts.shaftHeight, station), pedestalRotation));
       if (parent == null && fixed) place('fixedPedestal$a', part, pose);
       else attach('${end}Pedestal$a', part, pose, parent ?? 'fixedPedestal$a');
       attach('${end}Bearing$a', bearing, F.compose(axis, F.translation(0, 0, station)), '${end}Pedestal$a');
@@ -399,15 +405,15 @@ class MillXYStage extends MillGuidedXYStage {
     final mountRotation = F.fromRotationMatrix(0, 0, 0, [-1, 0, 0, 0, 1, 0, 0, 0, -1]);
     attach('motorMount$a',
       MillServoMount(ComponentValues().setNumber("width",
-      width).setNumber("shaftHeight", shaftHeight).setNumber("pedestalHeight",
+      mounts.width).setNumber("shaftHeight", mounts.shaftHeight).setNumber("pedestalHeight",
       h)),
-      F.compose(axis, F.compose(F.translation(0, 0, fixedAt - l.fixed.length / 2), mountRotation)),
+      F.compose(axis, F.compose(F.translation(0, 0, mounts.fixedAt - l.fixed.length / 2), mountRotation)),
       'fixedPedestal$a');
     attach('motor$a', l.motor, F.compose(axis, F.translation(0, 0, -l.motor.rating.shaftLength)), 'motorMount$a');
     hang('screw$a', screw, axis, 'fixedBearing$a');
     final along = F.transformVector(axis, 0, 0, 1);
     addMateOnAxis('screw$a-turn', "continuous", 'fixedBearing$a', 'to-screw$a', 'screw$a', 'attach-screw$a',
-      AssemblyVector.of(along));
+      {axis: AssemblyVector.of(along)});
     attach('motorShaft$a',
       l.motor.shaft(),
       F.compose(axis, F.translation(0, 0, -l.motor.rating.shaftLength)),

@@ -1,5 +1,16 @@
 package cadkit.sketch;
 
+/** Optional incremental cache, freedom, reference-measurement, and failure metadata for `SolvedSketch`. */
+typedef SolvedSketchExtras = {
+  ?partCache:Map<String, CachedPart>,
+  ?structures:Map<String, PartStructure>,
+  ?freePoints:Array<String>,
+  ?freeEntities:Array<String>,
+  ?referenceValues:Map<String, Float>,
+  ?failedPoints:Array<String>,
+  ?failedEntities:Array<String>
+}
+
 class SolvedSketch {
   /** Solved parts by structure, for incremental solves seeded from this one (see `CachedPart`). */
   public final partCache:Map<String, CachedPart>;
@@ -19,17 +30,14 @@ class SolvedSketch {
   public final failedEntities:Array<String>;
 
   public function new(private final coordinates:Map<String, Array<Float>>, private final radii:Map<String, Float>,
-      public final diagnostic:SolveDiagnostic,
-      ?partCache:Map<String, CachedPart>, ?structures:Map<String, PartStructure>, ?freePoints:Array<String>,
-      ?freeEntities:Array<String>, ?referenceValues:Map<String, Float>, ?failedPoints:Array<String>,
-      ?failedEntities:Array<String>) {
-    this.failedPoints = failedPoints ?? [];
-    this.failedEntities = failedEntities ?? [];
-    this.partCache = partCache ?? Map();
-    this.structures = structures ?? Map();
-    this.freePoints = freePoints ?? [];
-    this.freeEntities = freeEntities ?? [];
-    this.referenceValues = referenceValues ?? Map();
+      public final diagnostic:SolveDiagnostic, ?extras:SolvedSketchExtras) {
+    this.failedPoints = extras?.failedPoints ?? [];
+    this.failedEntities = extras?.failedEntities ?? [];
+    this.partCache = extras?.partCache ?? Map();
+    this.structures = extras?.structures ?? Map();
+    this.freePoints = extras?.freePoints ?? [];
+    this.freeEntities = extras?.freeEntities ?? [];
+    this.referenceValues = extras?.referenceValues ?? Map();
   }
 
   /** A reference dimension's measured value: the distance or radius in the sketch's unit, or the angle in radians. */

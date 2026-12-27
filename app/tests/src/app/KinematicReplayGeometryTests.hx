@@ -73,7 +73,7 @@ class KinematicReplayGeometryTests {
     model.addJoint(e);
     // Compile data only: no native RuntimeSession or virtual device is opened.
     final runtime = RobotRuntimeCompiler.compile(model, RobotProfile());
-    final axes = [for (id in ["x", "y", "z"]) MotionAxisBlueprint(id, [id], -0.1, 0.1, 0.1, 1.0, 0.0)];
+    final axes = [for (id in ["x", "y", "z"]) MotionAxisBlueprint(id, [id], -0.1, 0.1, 0.1, 1.0, {homePosition: 0.0})];
     final blueprint = MotionSystemBlueprint(model, runtime, axes);
     final solver = AxisKinematics(blueprint);
     final limits = ValidationLimits(4, Int64.ofInt(1), Int64.ofInt(0));
@@ -86,11 +86,13 @@ class KinematicReplayGeometryTests {
     final compiler = ProgramCompiler(solver,
       limits,
       "stock",
-      [0.1, 0.1, 0.1, 100],
-      [1, 1, 1, 100],
-      [10, 10, 10, 1000],
-      ["test", "test", "test", "test"],
-      StartTolerances.uniform(4, 1e-9, 1e-8, 1e-7));
+      {
+        maxVelocity: [0.1, 0.1, 0.1, 100],
+        maxAcceleration: [1, 1, 1, 100],
+        maxJerk: [10, 10, 10, 1000],
+        jerkProvenance: ["test", "test", "test", "test"],
+        startTolerances: StartTolerances.uniform(4, 1e-9, 1e-8, 1e-7)
+      });
     return {model: model, solver: solver, compiler: compiler, blueprint: blueprint};
   }
 
@@ -122,7 +124,8 @@ class KinematicReplayGeometryTests {
     final f = fixture();
     final initial = [0.0, 0.0, 0.001, 0.0];
     final channels = toolpathkit.motion.ToolpathChannels("");
-    final machine = toolpathkit.motion.MachineBinding("stock", "x", "y", "z", 0.1, channels, 1e-4);
+    final machine = toolpathkit.motion.MachineBinding("stock", "x", "y", "z", 0.1, channels,
+      {positionTolerance: 1e-4});
     machine.setPrinter(toolpathkit.motion.PrinterBinding("e", 0.00175, 0.004, 1e-8));
     final binding = toolpathkit.motion.ToolpathMotionBinding(machine, f.blueprint);
     binding.compiler.maximumPathPlanSeconds = 0.25;

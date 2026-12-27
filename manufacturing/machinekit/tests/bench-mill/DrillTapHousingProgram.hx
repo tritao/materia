@@ -315,18 +315,43 @@ class DrillTapHousingProgram {
               PosedParts.closeAll([above, outside, up]);
             }
             final cuts = switch op.tool {
-              case "T01": CamWaterline.clear(part.shape, holding.shape, stock.shape, top,
-                levels(top, bottom, FACE_DOWN, []), waterlineTool,
-                DrillTapProcessPlan.FACE_STEP, 0);
-              case "T02": CamWaterline.clear(part.shape, holding.shape, stock.shape, top,
-                levels(top, bottom, ROUGH_DOWN, floors(part)), waterlineTool,
-                ROUGH_OVER, ALLOWANCE);
-              case _ if (tabs): CamWaterline.clear(part.shape, holding.shape, stock.shape, top,
-                levels(top, bottom, TAB_DOWN, floors(part),
-                {above: ReferenceHousing.RADIUS + BLEND_BAND, step: BLEND_DOWN}),
-                waterlineTool, 0.4 * spec.diameter, 0);
-              case _: CamWaterline.finish(part.shape, holding.shape, stock.shape, top,
-                levels(top, bottom, FINISH_DOWN, floors(part)), waterlineTool, 0);
+              case "T01": CamWaterline.clear({
+                part: part.shape,
+                fixture: holding.shape,
+                stock: stock.shape,
+                top: top,
+                levels: levels(top, bottom, FACE_DOWN, []),
+                tool: waterlineTool,
+                allowance: 0
+              }, DrillTapProcessPlan.FACE_STEP);
+              case "T02": CamWaterline.clear({
+                part: part.shape,
+                fixture: holding.shape,
+                stock: stock.shape,
+                top: top,
+                levels: levels(top, bottom, ROUGH_DOWN, floors(part)),
+                tool: waterlineTool,
+                allowance: ALLOWANCE
+              }, ROUGH_OVER);
+              case _ if (tabs): CamWaterline.clear({
+                part: part.shape,
+                fixture: holding.shape,
+                stock: stock.shape,
+                top: top,
+                levels: levels(top, bottom, TAB_DOWN, floors(part),
+                  {above: ReferenceHousing.RADIUS + BLEND_BAND, step: BLEND_DOWN}),
+                tool: waterlineTool,
+                allowance: 0
+              }, 0.4 * spec.diameter);
+              case _: CamWaterline.finish({
+                part: part.shape,
+                fixture: holding.shape,
+                stock: stock.shape,
+                top: top,
+                levels: levels(top, bottom, FINISH_DOWN, floors(part)),
+                tool: waterlineTool,
+                allowance: 0
+              });
             };
             final feed = switch op.tool {
               case "T01": DrillTapProcessPlan.FACE_FEED;

@@ -1,5 +1,21 @@
 package cadkit.sketch;
 
+/** Boundary piece parameters for constructing a `SketchRegionPiece`. */
+typedef SketchRegionPieceData = {
+  entityId:String,
+  kind:Int,
+  loop:Int,
+  startX:Float,
+  startY:Float,
+  midX:Float,
+  midY:Float,
+  endX:Float,
+  endY:Float,
+  t:Float,
+  ?startT:Float,
+  ?endT:Float
+}
+
 /** One piece of a region's boundary: part of an entity between two meeting points, or a whole circle. */
 class SketchRegionPiece {
   public static inline final LINE:Int = 1;
@@ -17,21 +33,33 @@ class SketchRegionPiece {
   public final kind:Int;
   /** 0 for the outer boundary of its region, 1 and up for the holes. */
   public final loop:Int;
+  public final startX:Float;
+  public final startY:Float;
+  public final midX:Float;
+  public final midY:Float;
+  public final endX:Float;
+  public final endY:Float;
   /** Where the piece's middle lies along its entity, 0..1. */
   public final t:Float;
   /** Where the piece starts and ends along its entity (a spline's parameter, 0..1; start is greater than end when the walk runs against the curve). */
   public final startT:Float;
+  public final endT:Float;
   /** The entity's id, with `.k` after it when the entity is split into several pieces (k counts along the entity from 1). */
   public var token:String;
 
-  public function new(entityId:String, kind:Int, loop:Int, public final startX:Float, public final startY:Float,
-      public final midX:Float, public final midY:Float,
-      public final endX:Float, public final endY:Float, t:Float, startT:Float = 0, public final endT:Float = 1) {
-    this.entityId = entityId;
-    this.kind = kind;
-    this.loop = loop;
-    this.t = t;
-    this.startT = startT;
-    this.token = entityId;
+  public function new(data:SketchRegionPieceData) {
+    this.entityId = data.entityId;
+    this.kind = data.kind;
+    this.loop = data.loop;
+    this.startX = data.startX;
+    this.startY = data.startY;
+    this.midX = data.midX;
+    this.midY = data.midY;
+    this.endX = data.endX;
+    this.endY = data.endY;
+    this.t = data.t;
+    this.startT = data.startT ?? 0.0;
+    this.endT = data.endT ?? 1.0;
+    this.token = data.entityId;
   }
 }

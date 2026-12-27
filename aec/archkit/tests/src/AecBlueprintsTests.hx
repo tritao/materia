@@ -98,7 +98,8 @@ function expectAllPosesValid(bp:Blueprint):Void {
 
   // Scoped registry fork isolates project-local registrations.
   final forked = registry.fork();
-  final custom = ComponentDescriptor("archkit.custom_probe", "Probe", "1.0", Code, [], [],
+  final custom = ComponentDescriptor({id: "archkit.custom_probe", label: "Probe", version: "1.0", sourceKind: Code}, [],
+    [],
     (_, _) -> Ok(Blueprint("archkit.custom_probe", "1.0", FeatureGraph([]), [], [], [])));
   Expect.that(forked.register(custom).isOk());
   Expect.that(forked.has("archkit.custom_probe"));

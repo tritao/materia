@@ -39,25 +39,29 @@ class SimulatedMobilePower implements MissionPowerMember implements Power implem
     }
     final storage = BatteryStorage(profile.nominalVolts,
       profile.capacityWh,
-      profile.fullVoltage,
-      profile.emptyVoltage,
-      profile.cutoffVoltage,
-      profile.internalResistanceOhms,
-      profile.maxDischargeCurrentA,
-      profile.maxChargePowerW,
-      profile.chargeEfficiency);
+      {
+        fullVoltage: profile.fullVoltage,
+        emptyVoltage: profile.emptyVoltage,
+        cutoffVoltage: profile.cutoffVoltage,
+        internalResistanceOhms: profile.internalResistanceOhms,
+        maxDischargeCurrentA: profile.maxDischargeCurrentA,
+        maxChargePowerW: profile.maxChargePowerW,
+        chargeEfficiency: profile.chargeEfficiency
+      });
     battery = BatterySimulator(profile.batteryOccurrence, storage, profile.initialChargeFraction);
     final initial = battery.reading();
-    latest = BatteryState(initial.batteryId,
-      initial.chargeFraction,
-      initial.voltageVolts,
-      initial.currentAmps,
-      initial.temperatureCelsius,
-      initial.sourceTimestampNs,
-      initial.sourceTimestampNs,
-      "simulation",
-      "simulation",
-      initial.remainingEnergyWattHours);
+    latest = BatteryState(initial.batteryId, {
+      chargeFraction: initial.chargeFraction,
+      voltageVolts: initial.voltageVolts,
+      currentAmps: initial.currentAmps,
+      temperatureCelsius: initial.temperatureCelsius,
+      remainingEnergyWattHours: initial.remainingEnergyWattHours
+    }, {
+      sourceTimestampNs: initial.sourceTimestampNs,
+      receivedTimestampNs: initial.sourceTimestampNs,
+      sourceClockId: "simulation",
+      receivedClockId: "simulation"
+    });
   }
 
   public function batteryState():Null<BatteryState> return latest;
@@ -106,16 +110,18 @@ class SimulatedMobilePower implements MissionPowerMember implements Power implem
     packLoadWatts = armDc + driveDc + computerDc + weldDc;
     final chargerWatts = charging && atDock() ? profile.chargerPowerWatts : 0.0;
     final result = battery.advance(packLoadWatts, chargerWatts, timestep, snapshot.sourceTimestampNs);
-    latest = BatteryState(result.batteryId,
-      result.chargeFraction,
-      result.voltageVolts,
-      result.currentAmps,
-      result.temperatureCelsius,
-      result.sourceTimestampNs,
-      snapshot.receivedTimestampNs,
-      snapshot.sourceClockId,
-      snapshot.receivedClockId,
-      result.remainingEnergyWattHours);
+    latest = BatteryState(result.batteryId, {
+      chargeFraction: result.chargeFraction,
+      voltageVolts: result.voltageVolts,
+      currentAmps: result.currentAmps,
+      temperatureCelsius: result.temperatureCelsius,
+      remainingEnergyWattHours: result.remainingEnergyWattHours
+    }, {
+      sourceTimestampNs: result.sourceTimestampNs,
+      receivedTimestampNs: snapshot.receivedTimestampNs,
+      sourceClockId: snapshot.sourceClockId,
+      receivedClockId: snapshot.receivedClockId
+    });
     welder.supplyReady = battery.supplyAvailable && reading.powerW <= profile.inverterContinuousWatts;
   }
 
@@ -132,16 +138,18 @@ class SimulatedMobilePower implements MissionPowerMember implements Power implem
     charging = false;
     battery.reset();
     final initial = battery.reading();
-    latest = BatteryState(initial.batteryId,
-      initial.chargeFraction,
-      initial.voltageVolts,
-      initial.currentAmps,
-      initial.temperatureCelsius,
-      initial.sourceTimestampNs,
-      initial.sourceTimestampNs,
-      "simulation",
-      "simulation",
-      initial.remainingEnergyWattHours);
+    latest = BatteryState(initial.batteryId, {
+      chargeFraction: initial.chargeFraction,
+      voltageVolts: initial.voltageVolts,
+      currentAmps: initial.currentAmps,
+      temperatureCelsius: initial.temperatureCelsius,
+      remainingEnergyWattHours: initial.remainingEnergyWattHours
+    }, {
+      sourceTimestampNs: initial.sourceTimestampNs,
+      receivedTimestampNs: initial.sourceTimestampNs,
+      sourceClockId: "simulation",
+      receivedClockId: "simulation"
+    });
     armMechanicalWatts = 0;
     driveMechanicalWatts = 0;
     weldAcWatts = 0;

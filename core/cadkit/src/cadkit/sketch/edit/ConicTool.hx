@@ -95,11 +95,17 @@ class ConicTool implements SketchTool {
     } else if (points.length >= 3) {
       final rho = points.length == 4 ? rhoFor(points[3]) : 0.5;
       final w = SketchConic.weight(rho);
-      var previous = SketchConic.point(points[0].x, points[0].y, points[2].x, points[2].y, points[1].x, points[1].y, w,
-        0);
+      final control = {
+        sx: points[0].x,
+        sy: points[0].y,
+        px: points[2].x,
+        py: points[2].y,
+        ex: points[1].x,
+        ey: points[1].y
+      };
+      var previous = SketchConic.point(control, w, 0);
       for (step in 1...49) {
-        final next = SketchConic.point(points[0].x, points[0].y, points[2].x, points[2].y, points[1].x, points[1].y, w,
-          step / 48);
+        final next = SketchConic.point(control, w, step / 48);
         result.line(previous[0], previous[1], next[0], next[1]);
         previous = next;
       }

@@ -162,8 +162,7 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
       v -> v.token("winding") == "assumed" && LeadshineServo.catalog().exists(v.token("designation"))
       ? LeadshineServo.driven(v.token("designation")) : model(v.token("designation")),
       true,
-      false,
-      ["winding"]).numbered(partNumberFor).procured(procurementFor).requiring(requirementsFor));
+      {bomExcludedInputs: ["winding"]}).numbered(partNumberFor).procured(procurementFor).requiring(requirementsFor));
   }
 
   /** Selection data comes from the same rating row used by the motor. */
@@ -373,8 +372,7 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
       machinekit.component.BoltedFace.frameOf({x: 0, y: 0, z: 0}, {x: 0, y: 0, z: -1}, {x: 1, y: 0, z: 0}),
       [for (hole in flange.holes) {x: hole.x, y: -hole.y}],
       flange.holeDiameter,
-      flange.flangeThickness,
-      flange.screw)];
+      flange.flangeThickness, {size: flange.screw})];
   }
 
   /** Explicit, unverified flange rows for the generic motor families. */

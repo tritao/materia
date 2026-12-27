@@ -226,14 +226,19 @@ class MachineAssemblyDescriptionTests {
       30,
       2000));
     spindle.connectPorts("servo-power", "supply", "power1", "driver", "power");
-    spindle.addMateOnAxis("turn", "continuous", "base", "face", "servo", "shaftAxis", AssemblyVector(0, 1, 0));
+    spindle.addMateOnAxis("turn", "continuous", "base", "face", "servo", "shaftAxis", {axis: AssemblyVector(0, 1, 0)});
     spindle.addMotor("spindle",
       "turn",
       "servo",
       "driver",
       0.5,
-      null,
-      {speedChannel: "spindle.speed", directionChannel: "spindle.direction", radiansPerSpeedUnit: 1.0});
+      {
+        processVelocity: {
+          speedChannel: "spindle.speed",
+          directionChannel: "spindle.direction",
+          radiansPerSpeedUnit: 1.0
+        }
+      });
     final outer = MachineAssembly();
     outer.include("mill", spindle);
     final restored = MachineAssembly.decode(outer.encode());
@@ -403,8 +408,8 @@ class MachineAssemblyDescriptionTests {
   static function mechanicalRecords():Void {
     final assembly = MachineAssembly();
     for (id in ["a", "b", "c"]) assembly.addComponent(id, RobotFlange(50));
-    assembly.addMateOnAxis("second", "prismatic", "b", "face", "c", "face", AssemblyVector(0, 1, 0));
-    assembly.addMateOnAxis("first", "prismatic", "a", "face", "b", "face", AssemblyVector(0, 1, 0));
+    assembly.addMateOnAxis("second", "prismatic", "b", "face", "c", "face", {axis: AssemblyVector(0, 1, 0)});
+    assembly.addMateOnAxis("first", "prismatic", "a", "face", "b", "face", {axis: AssemblyVector(0, 1, 0)});
     assembly.addCoupling("linked", "first", "second", 2);
     final definition = assembly.describe().mechanical;
     final defCouplings = definition.couplings;

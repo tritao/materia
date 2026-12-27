@@ -302,10 +302,7 @@ class HexBolt extends MachineComponent implements ScrewFastener {
         ComponentRecipeSupport.choice("propertyClass", PropertyClasses.tokens(), "8.8")
       ],
       v -> HexBolt.metric(v.token("size"), v.number("length"), PropertyClasses.parse(v.token("propertyClass"))),
-      true,
-      true,
-      null,
-      false).procured(_ -> Buy(null, null, "ISO 4017")));
+      true, {materialInDesignation: true, materialEditable: false}).procured(_ -> Buy(null, null, "ISO 4017")));
   }
 
   override public function componentType():Null<ComponentType> return codeOnly ? null : recipeType();

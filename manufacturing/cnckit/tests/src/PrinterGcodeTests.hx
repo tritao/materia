@@ -456,7 +456,7 @@ class PrinterGcodeTests {
     check(PrinterWriter.write(program, controller(), Marlin).contains('M486 S0 A"tab"'), "Marlin numbers them");
     // A controller without arcs gets chords, with the volume still right.
     final flat = PrinterWriter.write(program,
-      controller(PrinterSettings(0.00175, 0.0008, 0.035, 0.0, 0.035, 0.005, 0.0001, 0.0002, false)));
+      controller(PrinterSettings(0.00175, {arcs: false})));
     final withArcs = PrinterWriter.write(program, controller());
     check(!("\n" + flat).contains("\nG3 ") && !("\n" + flat).contains("\nG2 ")
       && withArcs.contains("\nG3 ") && !withArcs.startsWith("\nG3 "),

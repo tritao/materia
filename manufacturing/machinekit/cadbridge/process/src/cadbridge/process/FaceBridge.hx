@@ -95,10 +95,12 @@ class FaceBridge {
       frame_T_surface,
       polygons[outerIndex],
       exclusions,
-      0.002,
-      "",
-      provenance,
-      surfaceFrameId);
+      {
+        tolerance: 0.002,
+        materialTag: "",
+        provenance: provenance,
+        surfaceFrameId: surfaceFrameId
+      });
   }
 
   static function wirePoints(wireShape:Shape, center:Vec3, basisU:Vec3, basisV:Vec3, scale:Float):Array<Vec2> {

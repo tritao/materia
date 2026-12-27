@@ -37,8 +37,16 @@ class FixedMeshTests {
   }
 
   static function d1(kappa:Float = 1.0,
-      cam:String = "cosine"):StrainWavePair return StrainWavePair(StrainWaveInput("D1", "involute", M, 200, 202,
-    kappa, cam, ALPHA));
+      cam:String = "cosine"):StrainWavePair return StrainWavePair(StrainWaveInput({
+        name: "D1",
+        form: "involute",
+        module: M,
+        flexTeeth: 200,
+        circularTeeth: 202,
+        kappa: kappa,
+        cam: cam,
+        pressureAngle: ALPHA
+      }));
 
   public static function run():Void {
     rigidLimit();
@@ -64,9 +72,17 @@ class FixedMeshTests {
     final sf = GearSpec(M, 200, 8, Involute(ALPHA)).pitchToothThickness();
     for (shift in [0.0, 0.1, 0.25]) {
       final cs = CircularSpline.involute("involute 202 shift " + shift, M, 202, ALPHA, shift);
-      final pair = StrainWavePair(StrainWaveInput("rigid", "involute", M, 200, 202, 1e-7, "cosine", ALPHA));
-      final r = FixedMesh.run(cs, pair, MeshErrors(0, 0, [FlexOffset(Carrier, M, 0)]), 6, 0.0, -1.0, 64, 0.001,
-        0.0, 0.3);
+      final pair = StrainWavePair(StrainWaveInput({
+        name: "rigid",
+        form: "involute",
+        module: M,
+        flexTeeth: 200,
+        circularTeeth: 202,
+        kappa: 1e-7,
+        cam: "cosine",
+        pressureAngle: ALPHA
+      }));
+      final r = FixedMesh.run(cs, pair, MeshErrors(0, 0, [FlexOffset(Carrier, M, 0)]), 6, {sectionLimit: 0.3});
       final sc = cs.profile.gearSpec().pitchToothThickness();
       final analytic = (Math.PI * M - sc - sf) / rc;
       check(r.unresolved == 0, 'rigid shift $shift: every angle resolved');
@@ -146,9 +162,9 @@ class FixedMeshTests {
     final pair = d1(1.05);
     final cs = CircularSpline.derived("D1 cosine kappa 1", d1());
     final pitch = 2 * Math.PI / 202;
-    final base = FixedMesh.run(cs, pair, MeshErrors.none(), 3, 0.0003);
-    final later = FixedMesh.run(cs, pair, MeshErrors.none(), 3, 0.0003 + pitch);
-    final far = FixedMesh.run(cs, pair, MeshErrors.none(), 3, 0.0003 + 57 * pitch);
+    final base = FixedMesh.run(cs, pair, MeshErrors.none(), 3, {thetaFrom: 0.0003});
+    final later = FixedMesh.run(cs, pair, MeshErrors.none(), 3, {thetaFrom: 0.0003 + pitch});
+    final far = FixedMesh.run(cs, pair, MeshErrors.none(), 3, {thetaFrom: 0.0003 + 57 * pitch});
     for (k in 0...3) {
       near(later.drive[k], base.drive[k], 1e-8, "drive angle repeats one circular pitch later");
       near(far.drive[k], base.drive[k], 1e-8,
@@ -158,9 +174,20 @@ class FixedMeshTests {
   }
 
   static function planet(offsets:Array<FlexOffset>, samples:Int, span:Float, cs:CircularSpline):FixedMeshReport {
-    final pair = StrainWavePair(StrainWaveInput("rigid", "involute", M, 200, 202, 1e-7, "cosine", ALPHA));
-    return FixedMesh.run(cs, pair, MeshErrors(0, 0, [FlexOffset(Carrier, M, 0)].concat(offsets)), samples, 0.0,
-      span, 64, 0.001, 0.0, 0.3);
+    final pair = StrainWavePair(StrainWaveInput({
+      name: "rigid",
+      form: "involute",
+      module: M,
+      flexTeeth: 200,
+      circularTeeth: 202,
+      kappa: 1e-7,
+      cam: "cosine",
+      pressureAngle: ALPHA
+    }));
+    return FixedMesh.run(cs, pair, MeshErrors(0, 0, [FlexOffset(Carrier, M, 0)].concat(offsets)), samples, {
+      thetaSpan: span,
+      sectionLimit: 0.3
+    });
   }
 
   /** (c) Runout. An eccentricity e of the flexspline tooth ring about its own axis (rotating with it) moves the contact along

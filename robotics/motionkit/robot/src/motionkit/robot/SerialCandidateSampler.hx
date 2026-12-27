@@ -8,6 +8,15 @@ import motionkit.robot.ExternalAxisGrid.ExternalAxisRange;
 import robotkit.manipulation.KinematicGroup;
 import spatialkit.Transform3;
 
+/** Orientation lattice resolution and optional joint jump/interval bounds for `SerialCandidateSampler.sample`. */
+typedef SerialSamplingOptions = {
+  ?rollCount:Int,
+  ?tiltRings:Int,
+  ?azimuthCount:Int,
+  ?maxJump:Array<Float>,
+  ?jointBounds:{lower:Array<Float>, upper:Array<Float>}
+}
+
 /** Combined native serial-arm sampling, including model-derived external transforms. */
 class SerialCandidateSampler {
   final model:SerialCellModel;
@@ -34,12 +43,13 @@ class SerialCandidateSampler {
       seed:Array<Float>,
       freedom:OrientationPolicy,
       ranges:Array<ExternalAxisRange>,
-      rollCount:Int = 12,
-      tiltRings:Int = 3,
-      azimuthCount:Int = 8,
-      ?maxJump:Array<Float>,
-      ?jointBounds:{lower:Array<Float>, upper:Array<Float>}):Array<LatticeCandidate> {
+      ?options:SerialSamplingOptions):Array<LatticeCandidate> {
     if (target == null) throw "Serial candidate sampling requires a target";
+    final rollCount = options?.rollCount ?? 12;
+    final tiltRings = options?.tiltRings ?? 3;
+    final azimuthCount = options?.azimuthCount ?? 8;
+    final maxJump = options?.maxJump;
+    final jointBounds = options?.jointBounds;
     final planningSeed = ExternalAxisGrid.normalizeSeed(group, seed);
     var liftLimits = limits;
     if (maxJump != null || jointBounds != null) {
@@ -57,7 +67,8 @@ class SerialCandidateSampler {
           throw "Serial jump bounds must be finite and positive";
         }
         final bound = group.group.limitsOf(j);
-        var lower = bound.lower, upper = bound.upper;
+        var lower = bound.lower;
+        var upper = bound.upper;
         if (maxJump != null) {
           lower = Math.max(lower, planningSeed[j] - maxJump[j] - 1e-12);
           upper = Math.min(upper, planningSeed[j] + maxJump[j] + 1e-12);
@@ -88,7 +99,8 @@ class SerialCandidateSampler {
     final centre = OrientationLattice.centre(target, freedom);
     final pose = new mk_analytic_pose();
     pose.set_struct_size(mk_analytic_pose.byteSize());
-    final p = [centre.x, centre.y, centre.z], r = [centre.qx, centre.qy, centre.qz, centre.qw];
+    final p = [centre.x, centre.y, centre.z];
+    final r = [centre.qx, centre.qy, centre.qz, centre.qw];
     for (i in 0...3) pose.set_position(i, p[i]);
     for (i in 0...4) pose.set_quaternion(i, r[i]);
     final result = MotionKitNative.mk_create_eaik_candidate_batch(eaik.chain.solver,

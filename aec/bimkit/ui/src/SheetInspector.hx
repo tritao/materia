@@ -30,16 +30,23 @@ import std.Exception;
 import std.fs.Files;
 import std.time.DateTime;
 
+private typedef SheetExportDialog = {
+  final formatName:String;
+  final dialogTitle:String;
+  final suggestedFile:String;
+  final requiredSuffix:String;
+  final progressLabel:String;
+}
+
 class SheetInspector {
   /** Shared chooser, stale-draft guard, and off-thread dispatch for PDF, DXF, and batch ZIP sheet exports. */
-  static function runSheetExport(editor:ArchitectureSession, files:Null<SceneFileDialogs>, formatName:String,
-      dialogTitle:String, suggestedFile:String, requiredSuffix:String, progressLabel:String,
+  static function runSheetExport(editor:ArchitectureSession, files:Null<SceneFileDialogs>, dialog:SheetExportDialog,
       work:(source:String, path:String, sourcePath:Null<String>) -> Result<Void, String>):Void {
     final settings = editor.sheets;
     if (settings.exporting) return;
     settings.exported = "";
     if (files == null) {
-      editor.reportSheetStatus('$formatName export requires the desktop file chooser');
+      editor.reportSheetStatus('${dialog.formatName} export requires the desktop file chooser');
       return;
     }
     if (editor.draft != editor.accepted) {
@@ -50,7 +57,7 @@ class SheetInspector {
     if (!settings.settle(editor)) return;
     final dialogs = files;
     final plan = editor.plan;
-    dialogs.chooseExport(dialogTitle, suggestedFile, (path, error) -> {
+    dialogs.chooseExport(dialog.dialogTitle, dialog.suggestedFile, (path, error) -> {
       if (settings.exporting) return;
       if (error != null) editor.reportSheetStatus(error);
       else if (path != null) {
@@ -58,14 +65,14 @@ class SheetInspector {
           editor.reportSheetStatus("The drawing changed. Start export again.");
           return;
         }
-        if (!path.toLowerCase().endsWith(requiredSuffix)) {
-          editor.reportSheetStatus('Choose a $formatName filename');
+        if (!path.toLowerCase().endsWith(dialog.requiredSuffix)) {
+          editor.reportSheetStatus('Choose a ${dialog.formatName} filename');
           return;
         }
         editor.reportSheetStatus("");
         final source = editor.accepted;
         final sourcePath = editor.sourcePath;
-        settings.export(dialogs, progressLabel, () -> work(source, path, sourcePath),
+        settings.export(dialogs, dialog.progressLabel, () -> work(source, path, sourcePath),
           result -> finish(editor, plan, path, [], result));
       }
     });
@@ -74,8 +81,13 @@ class SheetInspector {
   /** Writes the active sheet or the whole set. The editor stays usable while a worker does it. */
   static function exportPdf(editor:ArchitectureSession, files:Null<SceneFileDialogs>, all:Bool):Void {
     final id = all ? null : editor.sheets.active;
-    runSheetExport(editor, files, "PDF", "Export PDF", all ? "Drawing set.pdf" : "Sheet.pdf", ".pdf",
-      "Exporting PDF…", (source, path, sourcePath) -> savePdf(source, id, path, sourcePath));
+    runSheetExport(editor, files, {
+      formatName: "PDF",
+      dialogTitle: "Export PDF",
+      suggestedFile: all ? "Drawing set.pdf" : "Sheet.pdf",
+      requiredSuffix: ".pdf",
+      progressLabel: "Exporting PDF…"
+    }, (source, path, sourcePath) -> savePdf(source, id, path, sourcePath));
   }
 
   static function loadPlanForExport(source:String, sourcePath:Null<String>):Result<Plan, String> {
@@ -101,8 +113,13 @@ class SheetInspector {
     final id = editor.sheets.active;
     final sheet = editor.sheets.current(editor.plan);
     final suggested = sheet == null ? "Sheet.dxf" : '${sheet.number}.dxf';
-    runSheetExport(editor, files, "DXF", "Export DXF", suggested, ".dxf", "Exporting DXF…",
-      (source, path, sourcePath) -> saveDxf(source, id, path, sourcePath));
+    runSheetExport(editor, files, {
+      formatName: "DXF",
+      dialogTitle: "Export DXF",
+      suggestedFile: suggested,
+      requiredSuffix: ".dxf",
+      progressLabel: "Exporting DXF…"
+    }, (source, path, sourcePath) -> saveDxf(source, id, path, sourcePath));
   }
 
   /** Runs on the worker, so it takes only values that no edit changes. */
@@ -120,8 +137,13 @@ class SheetInspector {
   /** Writes one named PDF per sheet into a single ZIP archive via `SheetExport.review`. */
   static function exportBatchZip(editor:ArchitectureSession, files:Null<SceneFileDialogs>):Void {
     final selection = editor.sheets.batchSheetIds(editor.plan);
-    runSheetExport(editor, files, "ZIP", "Export batch PDF ZIP", "Drawing set.zip", ".zip", "Exporting batch ZIP…",
-      (source, path, sourcePath) -> saveBatchZip(source, selection, path, sourcePath));
+    runSheetExport(editor, files, {
+      formatName: "ZIP",
+      dialogTitle: "Export batch PDF ZIP",
+      suggestedFile: "Drawing set.zip",
+      requiredSuffix: ".zip",
+      progressLabel: "Exporting batch ZIP…"
+    }, (source, path, sourcePath) -> saveBatchZip(source, selection, path, sourcePath));
   }
 
   /** Runs on the worker, writing a batch PDF ZIP archive for `selection`. */

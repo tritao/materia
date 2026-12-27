@@ -116,7 +116,7 @@ struct TypedPhysicalParams {
 }
 
 @:test function descriptorDescribeBuildAndHostInputs():Void {
-  final window = ComponentDescriptor("archkit.window", "Studio Window", "1.0", Code, [
+  final window = ComponentDescriptor({id: "archkit.window", label: "Studio Window", version: "1.0", sourceKind: Code}, [
     InputSpec("width", "quantity:length", Number(1200, "length"), "mm", ParameterHints([], 400, 3000)),
     InputSpec("style", "String", Text("fixed"), null, ParameterHints(["fixed", "casement"]))
   ], [
@@ -170,7 +170,7 @@ struct TypedPhysicalParams {
 }
 
 @:test function descriptorAppliesDynamicDefaultsForUnauthoredFields():Void {
-  final motor = ComponentDescriptor("acme.motor", "Motor", "1.0", Code, [
+  final motor = ComponentDescriptor({id: "acme.motor", label: "Motor", version: "1.0", sourceKind: Code}, [
     InputSpec("series", "String", Text("60mm"), null, ParameterHints(["40mm", "60mm"], null, null, true)),
     InputSpec("power", "quantity:power", Number(400, "power"), "W", ParameterHints([], 50, 1000))
   ], [], (inputs, _) -> Ok(Blueprint("acme.motor", "1.0", FeatureGraph([]), [], [
@@ -252,7 +252,7 @@ struct TypedPhysicalParams {
 
 @:test function scopedRegistryIsolatesForksAndVersions():Void {
   final base = ComponentRegistry();
-  final d1 = ComponentDescriptor("acme.lug", "Lug", "1.0", HxonPart, [], [],
+  final d1 = ComponentDescriptor({id: "acme.lug", label: "Lug", version: "1.0", sourceKind: HxonPart}, [], [],
     (_, _) -> Ok(Blueprint("acme.lug", "1.0",
     HxonPart("lug", 'part "Lug" { import "Body" #a1 { asset = "lug.step" sha256 = "abc" } }', Map()),
     [], [], [], [PinnedAssetRef("lug.step", "abc", "step")])));
@@ -261,7 +261,7 @@ struct TypedPhysicalParams {
 
   final projectA = base.fork();
   final projectB = base.fork();
-  final d2 = ComponentDescriptor("acme.lug", "Lug", "2.0", HxonPart, [], [],
+  final d2 = ComponentDescriptor({id: "acme.lug", label: "Lug", version: "2.0", sourceKind: HxonPart}, [], [],
     (_, _) -> Ok(Blueprint("acme.lug", "2.0",
     HxonPart("lug2", 'part "Lug" { import "Body" #a1 { asset = "lug2.step" sha256 = "def" } }', Map()),
     [], [], [], [PinnedAssetRef("lug2.step", "def", "step")])));
@@ -467,7 +467,7 @@ part "Mount Plate" #p0 {
   Expect.that(decodedHxon.shaftDiameter.approxEqual(19mm, 1e-6mm));
   Expect.that(decodedHxon.vacuum.approxEqual(70kPa, 1e-3Pa));
 
-  final desc = ComponentDescriptor("test.typed", "Typed", "1.0", Code, inputs, [],
+  final desc = ComponentDescriptor({id: "test.typed", label: "Typed", version: "1.0", sourceKind: Code}, inputs, [],
     (_, _) -> Ok(Blueprint("test.typed", "1.0", FeatureGraph([]), [], [], [])));
   final contract = desc.contract("typedType", "typed").unwrap();
   Expect.equal(contract.parameters.length, 14);

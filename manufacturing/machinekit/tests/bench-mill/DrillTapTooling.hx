@@ -28,15 +28,40 @@ enum DrillTapCutter {
   Probe;
 }
 
+/** Geometric and catalogue specification of one BT30 tool assembly. */
+typedef DrillTapToolSpec = {
+  var id:String;
+  var label:String;
+  var cutter:DrillTapCutter;
+  var diameter:Float;
+  var holder:String;
+  var holderDiameter:Float;
+  var length:Float;
+  var stickout:Float;
+}
+
 /** One BT30 tool assembly. `length` runs from the gauge line to the tip; the cutter stands `stickout` out of a holder
  * nose of `holderDiameter`, and above the nose the holder is treated as that cylinder up to the gauge line.
  */
 class DrillTapTool {
+  public final id:String;
+  public final label:String;
+  public final cutter:DrillTapCutter;
+  public final diameter:Float;
+  public final holder:String;
+  public final holderDiameter:Float;
+  public final length:Float;
+  public final stickout:Float;
 
-  public function new(public final id:String, public final label:String, public final cutter:DrillTapCutter,
-      public final diameter:Float, public final holder:String,
-      public final holderDiameter:Float, public final length:Float,
-      public final stickout:Float, public final basis:ValueBasis, public final source:String) {
+  public function new(spec:DrillTapToolSpec, public final basis:ValueBasis, public final source:String) {
+    id = spec.id;
+    label = spec.label;
+    cutter = spec.cutter;
+    diameter = spec.diameter;
+    holder = spec.holder;
+    holderDiameter = spec.holderDiameter;
+    length = spec.length;
+    stickout = spec.stickout;
     if (!(diameter > 0) || !(holderDiameter > 0) || !(stickout > 0) || !(length > stickout))
       throw 'Tool $id needs a positive cutter inside its gauge length';
   }
@@ -94,33 +119,174 @@ class DrillTapTooling {
 
   public function new() {
     tools = [
-      tool("T01", "Ø50 face mill", EndMill, 50, "BT30-FMB22-45 arbor", 50, 85, 40),
-      tool("T02", "Ø16 roughing end mill, long", EndMill, 16, "BT30-SF16-70 shrink", 32, 140, 70),
+      tool({
+        id: "T01",
+        label: "Ø50 face mill",
+        cutter: EndMill,
+        diameter: 50,
+        holder: "BT30-FMB22-45 arbor",
+        holderDiameter: 50,
+        length: 85,
+        stickout: 40
+      }),
+      tool({
+        id: "T02",
+        label: "Ø16 roughing end mill, long",
+        cutter: EndMill,
+        diameter: 16,
+        holder: "BT30-SF16-70 shrink",
+        holderDiameter: 32,
+        length: 140,
+        stickout: 70
+      }),
       // The finisher takes every bore wall the rougher leaves, the bearing shoulder 60 mm down included: a longer holder.
-      tool("T03", "Ø16 finishing end mill", EndMill, 16, "BT30-SF16-85 shrink", 32, 140, 55),
-      tool("T04", "Ø8 finishing end mill", EndMill, 8, "BT30-SF08-70 shrink", 21, 100, 30),
+      tool({
+        id: "T03",
+        label: "Ø16 finishing end mill",
+        cutter: EndMill,
+        diameter: 16,
+        holder: "BT30-SF16-85 shrink",
+        holderDiameter: 32,
+        length: 140,
+        stickout: 55
+      }),
+      tool({
+        id: "T04",
+        label: "Ø8 finishing end mill",
+        cutter: EndMill,
+        diameter: 8,
+        holder: "BT30-SF08-70 shrink",
+        holderDiameter: 21,
+        length: 100,
+        stickout: 30
+      }),
       // Long neck: the holder stays above the socket face while the ball works the drum–stem junction from the socket index.
-      tool("T05", "Ø6 ball end mill, 50 mm neck", Ball, 6, "BT30-SF06-70 shrink", 21, 120, 50),
-      tool("T06", "Ø6 90° spot and chamfer", Spot(90), 6, "BT30-ER16-70 collet", 28, 95, 25),
-      tool("T07", "Ø2.8 drill, M3 form-tap size", Drill(118), 2.8, "BT30-ER16-70 collet", 28, 100, 30),
-      tool("T08", "Ø3.3 drill", Drill(118), 3.3, "BT30-ER16-70 collet", 28, 100, 30),
-      tool("T09", "Ø3.4 drill with 90° countersink", CountersinkDrill(118, 6.6, 7), 3.4, "BT30-ER16-70 collet", 28, 100,
-        30),
-      tool("T10", "Ø5.8 counterbore", EndMill, 5.8, "BT30-ER16-70 collet", 28, 95, 25),
-      tool("T11", "M3 form tap, rigid", FormTap(0.5, 2.8), 3, "BT30-ER16-70 synchronised tapping", 28, 105, 35),
+      tool({
+        id: "T05",
+        label: "Ø6 ball end mill, 50 mm neck",
+        cutter: Ball,
+        diameter: 6,
+        holder: "BT30-SF06-70 shrink",
+        holderDiameter: 21,
+        length: 120,
+        stickout: 50
+      }),
+      tool({
+        id: "T06",
+        label: "Ø6 90° spot and chamfer",
+        cutter: Spot(90),
+        diameter: 6,
+        holder: "BT30-ER16-70 collet",
+        holderDiameter: 28,
+        length: 95,
+        stickout: 25
+      }),
+      tool({
+        id: "T07",
+        label: "Ø2.8 drill, M3 form-tap size",
+        cutter: Drill(118),
+        diameter: 2.8,
+        holder: "BT30-ER16-70 collet",
+        holderDiameter: 28,
+        length: 100,
+        stickout: 30
+      }),
+      tool({
+        id: "T08",
+        label: "Ø3.3 drill",
+        cutter: Drill(118),
+        diameter: 3.3,
+        holder: "BT30-ER16-70 collet",
+        holderDiameter: 28,
+        length: 100,
+        stickout: 30
+      }),
+      tool({
+        id: "T09",
+        label: "Ø3.4 drill with 90° countersink",
+        cutter: CountersinkDrill(118, 6.6, 7),
+        diameter: 3.4,
+        holder: "BT30-ER16-70 collet",
+        holderDiameter: 28,
+        length: 100,
+        stickout: 30
+      }),
+      tool({
+        id: "T10",
+        label: "Ø5.8 counterbore",
+        cutter: EndMill,
+        diameter: 5.8,
+        holder: "BT30-ER16-70 collet",
+        holderDiameter: 28,
+        length: 95,
+        stickout: 25
+      }),
+      tool({
+        id: "T11",
+        label: "M3 form tap, rigid",
+        cutter: FormTap(0.5, 2.8),
+        diameter: 3,
+        holder: "BT30-ER16-70 synchronised tapping",
+        holderDiameter: 28,
+        length: 105,
+        stickout: 35
+      }),
       // One preset bar per precision bore: a tended cell cannot reset a boring head between bores.
-      tool("T12", "Fine-boring bar Ø66, preset", BoringBar, 66, "BT30 fine-boring shank and head", 50, 150, 65),
-      tool("T13", "Spindle probe", Probe, 6, "BT30 probe shank", 40, 125, 50),
-      tool("T14", "Fine-boring bar Ø58, preset", BoringBar, 58, "BT30 fine-boring shank and head", 50, 150, 65),
-      tool("T15", "Fine-boring bar Ø50, preset", BoringBar, 50, "BT30 fine-boring shank and head", 50, 150, 65),
-      tool("T16", "Fine-boring bar Ø42, preset", BoringBar, 42, "BT30 fine-boring shank and head", 50, 150, 65)
+      tool({
+        id: "T12",
+        label: "Fine-boring bar Ø66, preset",
+        cutter: BoringBar,
+        diameter: 66,
+        holder: "BT30 fine-boring shank and head",
+        holderDiameter: 50,
+        length: 150,
+        stickout: 65
+      }),
+      tool({
+        id: "T13",
+        label: "Spindle probe",
+        cutter: Probe,
+        diameter: 6,
+        holder: "BT30 probe shank",
+        holderDiameter: 40,
+        length: 125,
+        stickout: 50
+      }),
+      tool({
+        id: "T14",
+        label: "Fine-boring bar Ø58, preset",
+        cutter: BoringBar,
+        diameter: 58,
+        holder: "BT30 fine-boring shank and head",
+        holderDiameter: 50,
+        length: 150,
+        stickout: 65
+      }),
+      tool({
+        id: "T15",
+        label: "Fine-boring bar Ø50, preset",
+        cutter: BoringBar,
+        diameter: 50,
+        holder: "BT30 fine-boring shank and head",
+        holderDiameter: 50,
+        length: 150,
+        stickout: 65
+      }),
+      tool({
+        id: "T16",
+        label: "Fine-boring bar Ø42, preset",
+        cutter: BoringBar,
+        diameter: 42,
+        holder: "BT30 fine-boring shank and head",
+        holderDiameter: 50,
+        length: 150,
+        stickout: 65
+      })
     ];
   }
 
-  static function tool(id:String, label:String, cutter:DrillTapCutter, diameter:Float, holder:String,
-      holderDiameter:Float, length:Float,
-      stickout:Float):DrillTapTool
-    return DrillTapTool(id, label, cutter, diameter, holder, holderDiameter, length, stickout, Assumed, HOLDERS);
+  static function tool(spec:DrillTapToolSpec):DrillTapTool
+    return DrillTapTool(spec, Assumed, HOLDERS);
 
   public function get(id:String):DrillTapTool {
     for (tool in tools) {

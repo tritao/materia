@@ -196,7 +196,15 @@ class ScrewdriverSimulationTests {
     final runner = ScrewdrivingRunner(motion, device, () -> true);
     final pickup = Transform3.from(Vec3(0.1, 0, 0.2), Quat.identity());
     final entry = Transform3.from(Vec3(0.2, 0, 0.2), Quat.identity());
-    final plan = ScrewPlan("probe-fastening", 1, program(), pickup, entry, 1, 2);
+    final plan = ScrewPlan({
+      fastening: "probe-fastening",
+      slot: 1,
+      program: program(),
+      pickup: pickup,
+      entry: entry,
+      leadMm: 1,
+      runDownMm: 2
+    });
     runner.run(plan);
     for (_ in 0...20) {
       if (!device.running) {
@@ -246,11 +254,13 @@ class ScrewdriverSimulationTests {
     final compiler = ProgramCompiler(ManipulatorKinematics(arm),
       ValidationLimits(1, Int64.ofInt(1), Int64.ofInt(0)),
       "world",
-      [0.1],
-      [1.0],
-      [10.0],
-      ["Synthetic arm fixture"],
-      StartTolerances.uniform(1, 1e-6, 1e-6, 1e-6));
+      {
+        maxVelocity: [0.1],
+        maxAcceleration: [1.0],
+        maxJerk: [10.0],
+        jerkProvenance: ["Synthetic arm fixture"],
+        startTolerances: StartTolerances.uniform(1, 1e-6, 1e-6, 1e-6)
+      });
     final motion = ManipulatorMotion(robot,
       compiler,
       _ -> null,
@@ -333,21 +343,25 @@ class ScrewdriverSimulationTests {
     };
     final observer = SimulatedScrewdriver(harness.simulation,
       runtime,
-      0,
-      3,
-      1,
-      2,
-      [0, 0, 0.103],
-      [0, 0, 1],
+      {
+        robotIndex: 0,
+        linkIndex: 3,
+        feedJoint: 1,
+        spindleJoint: 2,
+        tipPosition: [0, 0, 0.103],
+        axis: [0, 0, 1],
+        spindleAxisAlignment: 1
+      },
       channels,
       "driver",
-      20,
-      60,
-      20,
-      2,
-      1,
-      model.turningInertia(spindle),
-      model.turningInertia(feed));
+      {
+        strokeLimitMm: 20,
+        maxSpeed: 60,
+        maxTorque: 20,
+        springRate: 2,
+        spindleInertia: model.turningInertia(spindle),
+        feedMass: model.turningInertia(feed)
+      });
     final head = Transform3(0.02, 0, 0.1, 0, 0, 0, 1);
     final body = Transform3(0.02, 0, 0.101, 0, 0, 0, 1);
     var fixture = SimulationAssemblyPart("work-fixture",
@@ -723,13 +737,15 @@ class ScrewdriverSimulationTests {
     final localization = robotkit.simulation.SimulationTruthLocalization(harness.simulation, 0);
     localization.update(state);
     final checked = ScrewdrivingRunner(DriverMotionFixture(), DriverDeviceFixture(), () -> true);
-    final samplePlan = ScrewPlan("sensor-freshness",
-      1,
-      program(),
-      Transform3.identity(),
-      Transform3.identity(),
-      1,
-      2);
+    final samplePlan = ScrewPlan({
+      fastening: "sensor-freshness",
+      slot: 1,
+      program: program(),
+      pickup: Transform3.identity(),
+      entry: Transform3.identity(),
+      leadMm: 1,
+      runDownMm: 2
+    });
     refusesUnusableArmSpeeds(planningArm, adapter);
     refuses(() -> {
       processkit.screwdriving.skill.DriveScrew(checked, localization, () -> samplePlan, "");
@@ -783,21 +799,25 @@ class ScrewdriverSimulationTests {
     };
     final observer = SimulatedScrewdriver(harness.simulation,
       runtime,
-      0,
-      3,
-      1,
-      2,
-      [0, 0, 0.103],
-      [0, 0, 1],
+      {
+        robotIndex: 0,
+        linkIndex: 3,
+        feedJoint: 1,
+        spindleJoint: 2,
+        tipPosition: [0, 0, 0.103],
+        axis: [0, 0, 1],
+        spindleAxisAlignment: 1
+      },
       channels,
       "driver",
-      20,
-      60,
-      20,
-      2,
-      1,
-      model.turningInertia(spindle),
-      model.turningInertia(feed));
+      {
+        strokeLimitMm: 20,
+        maxSpeed: 60,
+        maxTorque: 20,
+        springRate: 2,
+        spindleInertia: model.turningInertia(spindle),
+        feedMass: model.turningInertia(feed)
+      });
     final head = Transform3(0, 0, 0.1, 0, 0, 0, 1);
     final bodyPose = Transform3(0, 0, 0.101, 0, 0, 0, 1);
     var armOwns = false;

@@ -80,9 +80,10 @@ class Hob extends MachineComponent {
       v.number("faceWidth"),
       Involute(v.number("pressureAngle")),
       false,
-      v.number("profileShift"),
-      v.number("cutterTipRadius"),
-      v.number("tipFilletRadius"));
+      v.number("profileShift"), {
+        cutterTipRadius: v.number("cutterTipRadius"),
+        tipFilletRadius: v.number("tipFilletRadius")
+      });
     design = HobDesign(ConjugateRack.of(target.profile()),
       v.integer("starts"),
       v.number("outside"),

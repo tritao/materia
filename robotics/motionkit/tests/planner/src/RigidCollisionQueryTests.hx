@@ -32,8 +32,11 @@ class RigidCollisionQueryTests {
       final builder = KinematicModelBuilder();
       final base = builder.addBody("base");
       final slider = builder.addBody("slider");
-      builder.addJoint("slide", JointKind.Prismatic, base, slider, Transform3.identity(), Transform3.identity(),
-        Vec3(1, 0, 0), -2, 2);
+      builder.addJoint("slide", JointKind.Prismatic, base, slider, Transform3.identity(), Transform3.identity(), {
+        axis: Vec3(1, 0, 0),
+        lower: -2,
+        upper: 2
+      });
       final model = builder.build();
       final source = CollisionDescription(0.005);
       final mapping = ModelBodies.describe(source, model, "rigid-query", 0, KinematicState(model, [-0.5]), "start",

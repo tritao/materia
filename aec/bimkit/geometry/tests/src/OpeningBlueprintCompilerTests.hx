@@ -122,11 +122,11 @@ function propText(prop:Null<TypedProperty>):String {
 
   final types = Map<String, Definition>();
 
+  final host = {cad: live.cad, buildingId: "studio-1", storey: storey, wall: wall, types: types};
   // Host a WindowBlueprint (1200x1200, sill 900, sillThickness 40, lintelHeight 120) via OpeningBlueprint bridge.
   final winSpec = Opening("win-1", "South Window", "window", 800, 1200, 1200, 900, 55, 1, 0, "fixed",
     frameFinish: "aluminium", frameDepth: 90, lintelHeight: 120, sillThickness: 40, sillProjection: 50);
-  final winInstance = Materialize.hostedOpeningBlueprint(live.cad, "studio-1", storey, wall, 200.0, 800.0, winSpec,
-    types, "south").unwrap();
+  final winInstance = Materialize.hostedOpeningBlueprint(host, 200.0, 800.0, winSpec, "south").unwrap();
 
   // Host a DoorBlueprint (900x2100, hinged, timber) directly via Materialize.hostedBlueprint.
   final doorBp = DoorBlueprint.descriptor().build([
@@ -137,8 +137,12 @@ function propText(prop:Null<TypedProperty>):String {
     "operation" => Text("hinged"),
     "finish" => Text("timber")
   ], DoorBlueprint.host(200.0, null, null, "south")).unwrap();
-  final doorInstance = Materialize.hostedBlueprint(live.cad, "studio-1", storey, wall, 3200.0, 0.0, "door-1",
-    "Entry Door", doorBp, types).unwrap();
+  final doorInstance = Materialize.hostedBlueprint(host, {
+    along: 3200.0,
+    sill: 0.0,
+    id: "door-1",
+    label: "Entry Door"
+  }, doorBp).unwrap();
 
   // Verify exact wall boolean cuts match Opening.cutArea() * wallDepth.
   final expectedCutVol = (winSpec.cutArea() + 900.0 * 2100.0) * 200.0;

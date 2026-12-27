@@ -31,10 +31,8 @@ class LinearMountReplication extends MachineComponent {
     return recipe.get(() -> ComponentType("machinekit.structural.linear-mount-replication",
       inputs(),
       v -> LinearMountReplication(v),
-      false,
-      false,
-      null,
-      false).numbered(numberFor).purchaseKeyed(purchaseKey).procured(_ -> Make("casting replication compound"))
+      false, {materialEditable: false}).numbered(numberFor).purchaseKeyed(purchaseKey)
+      .procured(_ -> Make("casting replication compound"))
       .requiringInputs(["width", "length", "thickness"], [], []));
   }
   static function purchaseKey(v:ComponentValues):String {

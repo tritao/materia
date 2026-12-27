@@ -249,9 +249,10 @@ class DatumFixtures {
         index == 1 ? Pocket : Drill,
         receiver,
         receiverDepth,
-        index == 1 ? h.fixtureSlotToolDiameter : d,
-        MachiningSide.NegativeZ,
-        Math.abs(floor + receiverDepth - face.z) < 1e-7);
+        index == 1 ? h.fixtureSlotToolDiameter : d, {
+          side: MachiningSide.NegativeZ,
+          through: Math.abs(floor + receiverDepth - face.z) < 1e-7
+        });
       datum.cuts.push({operation: machining, pose: F.translation(0, 0, floor)});
       p.hardware.push({
         id: operationId,
@@ -342,9 +343,10 @@ class DatumFixtures {
           Drill,
           PanelContours.circle(entry.x, entry.y, diameter / 2),
           depth,
-          diameter,
-          MachiningSide.NegativeZ,
-          true);
+          diameter, {
+            side: MachiningSide.NegativeZ,
+            through: true
+          });
         datum.cuts.push({operation: receiver, pose: F.translation(0, 0, floor)});
       }
       final fixingLength = entry.z - bed.pose.z + selected.insertion;
@@ -470,9 +472,10 @@ class DatumFixtures {
         Drill,
         PanelContours.circle(point.x, point.y, diameter / 2),
         thickness,
-        diameter,
-        MachiningSide.PositiveZ,
-        true);
+        diameter, {
+          side: MachiningSide.PositiveZ,
+          through: true
+        });
       final bounds = materia.casting.CastingProfileGeometry.bounds(baseOp.contour);
       final parents = panel.panel.operations.filter(parent -> !parent.through && (parent.kind == Pocket
         || parent.kind == Rebate) && Math.abs((parent.side == MachiningSide.PositiveZ ? thickness - parent.depth

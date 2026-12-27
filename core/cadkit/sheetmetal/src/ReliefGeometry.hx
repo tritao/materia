@@ -6,16 +6,26 @@ import materia.sheetmetal.BoundaryOrigin;
 import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 
+/** Relief slot geometry and end gaps for `ReliefGeometry.cut`. */
+typedef ReliefCutSpec = {
+  type:ReliefType,
+  width:Float,
+  depth:Float,
+  ?gap1:Float,
+  ?gap2:Float
+}
+
 /** Exact slots into the parent material at either end of a flange attachment. */
 class ReliefGeometry {
   public static function cut(outline:WallOutline,
       boundary:Segment,
-      gap1:Float,
-      gap2:Float,
-      type:ReliefType,
-      width:Float,
-      depth:Float,
+      relief:ReliefCutSpec,
       owner:String):WallOutline {
+    final type = relief.type;
+    final width = relief.width;
+    final depth = relief.depth;
+    final gap1 = relief.gap1 ?? 0.0;
+    final gap2 = relief.gap2 ?? 0.0;
     if (type == None) return outline;
     validate(boundary, gap1, gap2, type, width, depth);
     var result = outline;

@@ -54,18 +54,14 @@ class LidarMapFilter implements ScanFilter {
       }
     }
     if (explained == 0) return frame;
-    return SensorFrame(frame.sensorId,
-      frame.kind,
-      frame.frameId,
-      frame.sequence,
-      frame.sourceTimestampNs,
-      values,
-      frame.receivedTimestampNs,
-      frame.linkId,
-      frame.mountPosition.toArray(),
-      frame.mountRotation.toArray(),
-      frame.sourceClockId,
-      frame.receivedClockId,
-      frame.image);
+    return SensorFrame(frame.sensorId, frame.kind, frame.frameId, frame.sequence, frame.sourceTimestampNs, values, {
+      receivedTimestampNs: frame.receivedTimestampNs,
+      linkId: frame.linkId,
+      mountPosition: frame.mountPosition.toArray(),
+      mountRotation: frame.mountRotation.toArray(),
+      sourceClockId: frame.sourceClockId,
+      receivedClockId: frame.receivedClockId,
+      image: frame.image
+    });
   }
 }

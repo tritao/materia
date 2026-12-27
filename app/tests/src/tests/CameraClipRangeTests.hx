@@ -170,7 +170,13 @@ import nativekit.scene.SceneRenderer;
       final ndc = d < 0.0 ? 1.0 : ((far + near) * d - 2.0 * far * near) / ((far - near) * d);
       window.setFloat(index * 4, d < 0.0 ? 1.0 : (ndc + 1.0) * 0.5);
     }
-    final image = app.editor.viewport.ViewportDepth(2, 2, window, near, far, 50.0, 2.0, 24);
+    final image = app.editor.viewport.ViewportDepth(2, 2, window, {
+      near: near,
+      far: far,
+      fovY: 50.0,
+      focusDepth: 2.0,
+      depthBits: 24
+    });
     check(Math.abs(image.viewDepth(0, 0) - 0.5) < 1e-4 && Math.abs(image.viewDepth(1, 0) - 2.0) < 1e-3,
       "view depth inverts the projection");
     check(!image.covered(0, 1) && image.covered(1, 1), "window depth 1 is background");

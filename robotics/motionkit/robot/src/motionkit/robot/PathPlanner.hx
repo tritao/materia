@@ -275,7 +275,7 @@ class PathPlanner {
       }
       // Leave room for nanosecond stage rounding and Hermite coefficient
       // roundoff before the runtime validates exact polynomial extrema.
-      final limits = PathTimingLimits(limitVelocity, limitAcceleration, speedCaps, 0.0, 0.0);
+      final limits = PathTimingLimits(limitVelocity, limitAcceleration, speedCaps);
       final loweringTolerance = options.exactStop ? 1e-6 : Math.min(1e-6, options.blendTolerance * 0.01);
       final timed = ToppraPathTiming(loweringTolerance).time(jointPath, limits);
       final pieceDuration = timed.trajectory.durationSeconds();

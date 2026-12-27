@@ -68,7 +68,11 @@ class RingMetrologyTests {
     final job = IdealHobbingJob(spec, hob, 3000, 1.1, 0, 4);
     final sweep = HobbingSweep(hob, -28, 28, 0.00005);
     final began = std.time.Clock.unixTime();
-    final cfg = GearInspection(spec, lo + 0.015 * (hi - lo), null, 4, 4, hi - 0.015 * (hi - lo));
+    final cfg = GearInspection(spec, lo + 0.015 * (hi - lo), {
+      pitchZ: 4,
+      profileZ: 4,
+      tipFormRadius: hi - 0.015 * (hi - lo)
+    });
     final cross = InspectionRingStock.create(grid, cfg);
     if (cross == null) {
       stock.dispose();

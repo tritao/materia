@@ -36,14 +36,14 @@ class SheetBendOverlayLayer implements ViewportOverlayLayer {
       for (line in bend.lines()) {
         final a = flat.plane.toWorld(Vector(line.start.x, line.start.y, 0));
         final b = flat.plane.toWorld(Vector(line.end.x, line.end.y, 0));
-        final projected = camera.projectSegment(item.x + a.x * 0.001,
-          item.y + a.y * 0.001,
-          item.z + a.z * 0.001,
-          item.x + b.x * 0.001,
-          item.y + b.y * 0.001,
-          item.z + b.z * 0.001,
-          width,
-          height);
+        final projected = camera.projectSegment({
+          x0: item.x + a.x * 0.001,
+          y0: item.y + a.y * 0.001,
+          z0: item.z + a.z * 0.001,
+          x1: item.x + b.x * 0.001,
+          y1: item.y + b.y * 0.001,
+          z1: item.z + b.z * 0.001
+        }, width, height);
         if (projected == null) continue;
         path.moveTo(projected[0].x, projected[0].y).lineTo(projected[1].x, projected[1].y);
         visible = true;

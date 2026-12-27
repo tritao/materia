@@ -78,13 +78,14 @@ class EnclosureRuleChecks {
       [{materialId: "stainless-sheet", thicknessMm: 2}],
       PressBrakeFold,
       "welded",
-      None,
-      {
-        coolantRecord: "fixture: coolant-A",
-        impactRecord: "fixture: demand-A/mount-A",
-        heatLimitC: {value: 80, basis: Catalog, source: "fixture"},
-        fireClass: "fixture",
-        fireRecord: "fixture"
+      None, {
+        qualifications: {
+          coolantRecord: "fixture: coolant-A",
+          impactRecord: "fixture: demand-A/mount-A",
+          heatLimitC: {value: 80, basis: Catalog, source: "fixture"},
+          fireClass: "fixture",
+          fireRecord: "fixture"
+        }
       });
     final qualifiedUse = withUse(use, qualified, [Splash, Impact], true, true);
     if (EnclosureRules.check([qualifiedUse],

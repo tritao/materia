@@ -136,29 +136,7 @@ class SceneReconciler {
           prepared.bridgeEntries.set(record.id, EditorSceneRuntimeObject(node, geometry, material));
           prepared.nodeEntries.set(SceneBridge.nodeKey(node), record.id);
           owner.failIfInjected("prepare.bridge-attach");
-          item = EditorSceneObject(record.id,
-            record.label,
-            record.type,
-            record.width,
-            record.height,
-            record.depth,
-            record.collisionEnabled,
-            record.dynamicBody,
-            record.mass,
-            record.red,
-            record.green,
-            record.blue,
-            storedGraph,
-            record.x,
-            record.y,
-            record.z,
-            record.visible,
-            record.meshSnapshot,
-            record.rotation,
-            record.appearance,
-            record.materialId,
-            record.hiddenBy);
-          item.worker = record.worker;
+          item = EditorSceneObject(record, storedGraph);
           prepared.objects.push(item);
           owner.failIfInjected("prepare.new-object");
           prepared.changed = true;

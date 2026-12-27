@@ -44,10 +44,11 @@ class FixtureExport {
       BenchMill.STOCK_WIDTH,
       60,
       16,
-      false,
-      BenchMill.STOCK_DEPTH - 4 * CollisionClearance.MARGIN * 1000,
-      6,
-      10);
+      {
+        fingerDepth: BenchMill.STOCK_DEPTH - 4 * CollisionClearance.MARGIN * 1000,
+        fingerWidth: 6,
+        adapterThicknessMm: 10
+      });
     final effector = tool.build(RobotFlange(50));
     final assembly = MachineAssembly();
     assembly.group("Tool and fixtures");
@@ -139,8 +140,12 @@ class FixtureExport {
         normal: Vec3(face.normal.x, face.normal.y, face.normal.z))
     ], [for (i in 0...(hull.length / 3).toInt()) Vec3(hull[i * 3], hull[i * 3 + 1], hull[i * 3 + 2])], Vec3(0,
       0,
-      1), tool.spec.minimumPartWidth(),
-      tool.spec.expectedPartWidth, tool.spec.maximumPartWidth(), tool.spec.fingerLength, Vec3(1,
+      1), {
+        minimumWidthMm: tool.spec.minimumPartWidth(),
+        nominalWidthMm: tool.spec.expectedPartWidth,
+        maximumWidthMm: tool.spec.maximumPartWidth(),
+        fingerLengthMm: tool.spec.fingerLength
+      }, Vec3(1,
       0,
       0));
     final graspLocal = AssemblyFrame(grasp.contact.x, grasp.contact.y, grasp.contact.z, grasp.toolRotation.x,
@@ -154,7 +159,13 @@ class FixtureExport {
     final offset = StudyInput.number(config, "trayBankOffsetMm");
     final rows = StudyInput.integer(config, "trayRows");
     final columns = StudyInput.integer(config, "trayColumns");
-    final bank = PartTray(rows, columns, BenchMill.STOCK_WIDTH, BenchMill.STOCK_DEPTH, pitch[0], pitch[1], 0);
+    final bank = PartTray(rows,
+      columns,
+      BenchMill.STOCK_WIDTH,
+      BenchMill.STOCK_DEPTH,
+      pitch[0],
+      pitch[1],
+      {firstMarkerId: 0});
     trays.include("table",
       TendingCellTable(bank.width, bank.depth, top, offset),
       AssemblyFrames.translation(centre[0], centre[1], centre[2]));
@@ -162,7 +173,13 @@ class FixtureExport {
       final name = index == 0 ? "infeed" : "outfeed";
       final placement = AssemblyFrames.translation(centre[0] + (index == 0 ? -offset : offset), centre[1], top);
       trays.include(name,
-        PartTray(rows, columns, BenchMill.STOCK_WIDTH, BenchMill.STOCK_DEPTH, pitch[0], pitch[1], index * 4),
+        PartTray(rows,
+        columns,
+        BenchMill.STOCK_WIDTH,
+        BenchMill.STOCK_DEPTH,
+        pitch[0],
+        pitch[1],
+        {firstMarkerId: index * 4}),
         placement);
       for (row in 0...rows) {
         for (column in 0...columns) {

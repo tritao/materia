@@ -9,6 +9,16 @@ private class JointBin {
   public function new(public var lower:Float, public var upper:Float) {}
 }
 
+private typedef LadderSearchRequest = {
+  var problem:CandidateProblem;
+  var weights:Null<Array<Float>>;
+  var rollWeight:Float;
+  var stateCost:Null<(Int, LatticeCandidate) -> Float>;
+  var coarse:Null<CoarseSearchOptions>;
+  var blockedEdges:Null<Array<BlockedLadderEdge>>;
+  var maxPacketBytes:Int;
+}
+
 /** Native structured selection over all candidates retained by CandidateProblem. */
 class StructuredLadder {
   /** Cheapest complete routes with distinct entry configurations, including current-state cost. */
@@ -58,14 +68,15 @@ class StructuredLadder {
       > 268435456) {
       throw "Ladder packet budget must hold a candidate and stay within the FFI safety limit";
     }
-    return searchRegion(problem,
-      weights,
-      rollWeight,
-      stateCost,
-      coarse,
-      blockedEdges,
-      candidate -> true,
-      maxPacketBytes);
+    return searchRegion({
+      problem: problem,
+      weights: weights,
+      rollWeight: rollWeight,
+      stateCost: stateCost,
+      coarse: coarse,
+      blockedEdges: blockedEdges,
+      maxPacketBytes: maxPacketBytes
+    }, _ -> true);
   }
 
   public static function packetCandidateBytes(problem:CandidateProblem):Int {
@@ -75,14 +86,14 @@ class StructuredLadder {
   // A gap wider than the jump bound in any joint disconnects the graph.
   // Search those components separately when compact candidate arrays would
   // exceed the FFI packet limit. Every state/edge and its cost is retained.
-  static function searchRegion(problem:CandidateProblem,
-      weights:Null<Array<Float>>,
-      rollWeight:Float,
-      stateCost:Null<(Int, LatticeCandidate) -> Float>,
-      coarse:Null<CoarseSearchOptions>,
-      blockedEdges:Null<Array<BlockedLadderEdge>>,
-      allowed:(LatticeCandidate) -> Bool,
-      maxPacketBytes:Int):LadderSelection {
+  static function searchRegion(spec:LadderSearchRequest, allowed:(LatticeCandidate) -> Bool):LadderSelection {
+    final problem = spec.problem;
+    final weights = spec.weights;
+    final rollWeight = spec.rollWeight;
+    final stateCost = spec.stateCost;
+    final coarse = spec.coarse;
+    final blockedEdges = spec.blockedEdges;
+    final maxPacketBytes = spec.maxPacketBytes;
     if (problem == null || problem.samples.length == 0) throw "Ladder search requires candidate layers";
     var count = 0;
     for (layer in problem.samples) {
@@ -153,14 +164,8 @@ class StructuredLadder {
           final lower = part == 0 ? Math.NEGATIVE_INFINITY : boundaries[part - 1];
           final upper = part == boundaries.length ? Math.POSITIVE_INFINITY : boundaries[part];
           final axis = joint;
-          final result = searchRegion(problem,
-            weights,
-            rollWeight,
-            stateCost,
-            coarse,
-            blockedEdges,
-            candidate -> allowed(candidate) && candidate.q[axis] >= lower && candidate.q[axis] < upper,
-            maxPacketBytes);
+          final result = searchRegion(spec,
+            candidate -> allowed(candidate) && candidate.q[axis] >= lower && candidate.q[axis] < upper);
           if (result.diagnostic != null) {
             if (failure == null || result.failedSample > failure.failedSample) failure = result;
             continue;

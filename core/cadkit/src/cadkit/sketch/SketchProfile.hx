@@ -194,7 +194,12 @@ class SketchProfile {
       final center = solved.point(entity.first);
       final radius = solved.radius(entity.id);
       final start = Vector(center[0] + radius, center[1]);
-      return [ProfileCurve(entity.id, start, start, Vector(center[0], center[1]), radius, 0, 2 * Math.PI)];
+      return [ProfileCurve(entity.id, start, start, {
+        center: Vector(center[0], center[1]),
+        radius: radius,
+        startAngle: 0,
+        sweep: 2 * Math.PI
+      })];
     }
     final segments = boundary.segments;
     if (segments == null)
@@ -211,8 +216,12 @@ class SketchProfile {
         final center = solved.point(entity.first);
         final delta = arcDelta(entity, solved);
         final startAngle = arcAngle(entity, solved, segment.reversed);
-        result.push(ProfileCurve(entity.id, start, end, Vector(center[0], center[1]),
-          solved.radius(entity.id), startAngle, segment.reversed ? -delta : delta));
+        result.push(ProfileCurve(entity.id, start, end, {
+          center: Vector(center[0], center[1]),
+          radius: solved.radius(entity.id),
+          startAngle: startAngle,
+          sweep: segment.reversed ? -delta : delta
+        }));
       }
     }
     return result;

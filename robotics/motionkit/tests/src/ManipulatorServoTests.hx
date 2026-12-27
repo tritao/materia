@@ -36,7 +36,7 @@ class ManipulatorServoTests extends MotionKitTestSupport {
     final unlimited = [for (_ in 0...6) Math.POSITIVE_INFINITY];
 
     // Far from every bound it is the damped least-squares step at the same damping.
-    final free = servo.step(q, twist, 0.01, unlimited);
+    final free = servo.step(q, twist, 0.01, {velocityLimits: unlimited});
     final expected = LinearAlgebra.dampedStep(arm.tcpJacobian(q),
       6,
       6,
@@ -54,7 +54,7 @@ class ManipulatorServoTests extends MotionKitTestSupport {
 
     // Velocity limits hold exactly.
     final fast = Twist6(2.0, -1.0, 1.5, 3.0, -2.0, 2.5);
-    final capped = servo.step(q, fast, 0.01, [for (_ in 0...6) 0.5]);
+    final capped = servo.step(q, fast, 0.01, {velocityLimits: [for (_ in 0...6) 0.5]});
     for (joint in 0...6) {
       check(Math.abs(capped.velocity[joint]) <= 0.5 + 1e-12,
         "servo velocities stay within their limits");
@@ -68,7 +68,7 @@ class ManipulatorServoTests extends MotionKitTestSupport {
     for (_ in 0...1200) {
       final tcp = arm.tcpPose(state).translation();
       final yaw = Twist6(-tcp.y, tcp.x, 0.0, 0.0, 0.0, 1.0);
-      final tick = servo.step(state, yaw, 0.01, [for (_ in 0...6) 2.0]);
+      final tick = servo.step(state, yaw, 0.01, {velocityLimits: [for (_ in 0...6) 2.0]});
       for (joint in 0...6) {
         state[joint] += tick.velocity[joint] * 0.01;
         final limits = arm.group.limitsOf(joint);
@@ -85,16 +85,14 @@ class ManipulatorServoTests extends MotionKitTestSupport {
       final tick = servo.step(soft,
         Twist6(-tcp.y, tcp.x, 0.0, 0.0, 0.0, 1.0),
         0.01,
-        [for (_ in 0...6) 2.0],
-        1000,
-        0.3);
+        {velocityLimits: [for (_ in 0...6) 2.0], limitGain: 0.3});
       for (joint in 0...6) soft[joint] += tick.velocity[joint] * 0.01;
     }
     check(soft[0] < 2.0 * Math.PI && 2.0 * Math.PI - soft[0] < 1e-6,
       "a limit gain slows the base into its stop without touching it");
 
     // A QP that runs out of iterations falls back to the clamped damped step, still within limits.
-    final starved = servo.step(q, fast, 0.01, [for (_ in 0...6) 0.5], 1);
+    final starved = servo.step(q, fast, 0.01, {velocityLimits: [for (_ in 0...6) 0.5], maxIterations: 1});
     if (starved.fallback) {
       for (joint in 0...6) {
         check(Math.abs(starved.velocity[joint]) <= 0.5 + 1e-12,
@@ -182,14 +180,11 @@ class ManipulatorServoTests extends MotionKitTestSupport {
       [from[j], 0.0, 0.0, 10.0 * d / Math.pow(span, 3), -15.0 * d / Math.pow(span, 4), 6.0 * d / Math.pow(span, 5)];
     }];
     final zero = [for (_ in 0...6) 0.0];
-    robot.submit(RobotCommand.ExecutionPlan(ExecutionPlanSubmission(Int64.ofInt(1),
-      model,
-      calibration,
-      1,
-      from,
-      zero,
-      zero,
-      [TrajectorySegment(Int64.ofInt(0), Int64.fromFloat(span * 1e9), coefficients)])));
+    robot.submit(RobotCommand.ExecutionPlan(ExecutionPlanSubmission(Int64.ofInt(1), model, calibration, 1, {
+      position: from,
+      velocity: zero,
+      acceleration: zero
+    }, [TrajectorySegment(Int64.ofInt(0), Int64.fromFloat(span * 1e9), coefficients)])));
     for (_ in 0...260) harness.step(Int64.ofInt(++tick));
     for (j in 0...6) near(positions()[j], start[j], '$label: the arm reaches its start (joint $j)', 2.0 * quantumStart);
 

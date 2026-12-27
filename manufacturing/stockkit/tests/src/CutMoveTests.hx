@@ -25,7 +25,15 @@ class CutMoveTests {
     stock's side; an indexed program's moves take the frame of each index.
    **/
   static function framed():Void {
-    final lattice = stockkit.StockLattice(-0.0101, -0.0102, -0.0103, 0.0002, 100, 100, 100);
+    final lattice = stockkit.StockLattice({
+      originX: -0.0101,
+      originY: -0.0102,
+      originZ: -0.0103,
+      spacing: 0.0002,
+      countX: 100,
+      countY: 100,
+      countZ: 100
+    });
     final mill = Tool(1, 0.05, 0.006);
     final source = Provenance.cam(1);
     final angle = 0.7;
@@ -100,7 +108,15 @@ class CutMoveTests {
     union of overlapping beads, a second layer standing on the first, and the move that made each surface.
    **/
   static function additive():Void {
-    final lattice = stockkit.StockLattice(-0.001043, -0.001037, -0.000553, 0.0001, 140, 80, 40);
+    final lattice = stockkit.StockLattice({
+      originX: -0.001043,
+      originY: -0.001037,
+      originZ: -0.000553,
+      spacing: 0.0001,
+      countX: 140,
+      countY: 80,
+      countZ: 40
+    });
     final stock = stockkit.Stock.empty(lattice);
     Assert.near(stock.volume(), 0.0, "empty stock holds nothing", 1e-18);
     final height = 0.0002;

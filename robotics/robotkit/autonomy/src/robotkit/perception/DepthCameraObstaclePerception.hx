@@ -3,11 +3,38 @@ package robotkit.perception;
 import robotkit.core.SensorFrame;
 import robotkit.model.RobotModel;
 
+/** 3D camera mount translation and xyzw quaternion relative to the body link. */
+typedef DepthCameraMount = {
+  position:Array<Float>,
+  rotation:Array<Float>
+}
+
+/** Valid optical depth range bounds in metres. */
+typedef DepthCameraRange = {
+  minMeters:Float,
+  maxMeters:Float
+}
+
+/** Range, obstacle radius, confidence, and point-cloud clustering parameters for depth-camera obstacles. */
+typedef DepthCameraObstacleOptions = {
+  maxRangeMeters:Float,
+  obstacleRadiusMeters:Float,
+  ?minRangeMeters:Float,
+  ?minConfidence:Float,
+  ?clusterDistanceMeters:Float,
+  ?minHeightMeters:Float,
+  ?maxHeightMeters:Float,
+  ?minClusterPoints:Int,
+  ?maxPointCount:Int
+}
+
 /**
  * Unprojects calibrated depth images into a mounted 3D point cloud, then
  * clusters the points into planar obstacle observations.
  */
 class DepthCameraObstaclePerception implements Perception {
+  public final minRangeMeters:Float;
+  public final maxRangeMeters:Float;
 
   final mountPosition:Array<Float>;
   final mountRotation:Array<Float>;
@@ -17,10 +44,12 @@ class DepthCameraObstaclePerception implements Perception {
       public final bodyLinkId:String,
       public final intrinsics:PinholeCameraIntrinsics,
       public final pointCloudPerception:PointCloudObstaclePerception,
-      mountPosition:Array<Float>,
-      mountRotation:Array<Float>,
-      public final minRangeMeters:Float,
-      public final maxRangeMeters:Float) {
+      mount:DepthCameraMount,
+      range:DepthCameraRange) {
+    final mountPosition = mount.position;
+    final mountRotation = mount.rotation;
+    final minRangeMeters = range.minMeters;
+    final maxRangeMeters = range.maxMeters;
     if (sensorId == null || sensorId == "" || sensorFrameId == null || sensorFrameId == ""
       || bodyLinkId == null || bodyLinkId == "" || intrinsics == null || pointCloudPerception
       == null) {
@@ -43,6 +72,8 @@ class DepthCameraObstaclePerception implements Perception {
       || maxRangeMeters <= minRangeMeters) {
       throw "Depth camera range must be finite, non-negative, and ordered";
     }
+    this.minRangeMeters = minRangeMeters;
+    this.maxRangeMeters = maxRangeMeters;
     this.mountPosition = mountPosition.copy();
     this.mountRotation = mountRotation.copy();
   }
@@ -54,15 +85,16 @@ class DepthCameraObstaclePerception implements Perception {
       bodyFrameId:String,
       outputFrameId:String,
       intrinsics:PinholeCameraIntrinsics,
-      maxRangeMeters:Float,
-      obstacleRadiusMeters:Float,
-      minRangeMeters:Float = 0.05,
-      minConfidence:Float = 0.85,
-      clusterDistanceMeters:Float = 0.25,
-      minHeightMeters:Float = -0.25,
-      maxHeightMeters:Float = 2.5,
-      minClusterPoints:Int = 3,
-      maxPointCount:Int = 100000):DepthCameraObstaclePerception {
+      options:DepthCameraObstacleOptions):DepthCameraObstaclePerception {
+    final maxRangeMeters = options.maxRangeMeters;
+    final obstacleRadiusMeters = options.obstacleRadiusMeters;
+    final minRangeMeters = options.minRangeMeters ?? 0.05;
+    final minConfidence = options.minConfidence ?? 0.85;
+    final clusterDistanceMeters = options.clusterDistanceMeters ?? 0.25;
+    final minHeightMeters = options.minHeightMeters ?? -0.25;
+    final maxHeightMeters = options.maxHeightMeters ?? 2.5;
+    final minClusterPoints = options.minClusterPoints ?? 3;
+    final maxPointCount = options.maxPointCount ?? 100000;
     if (model == null || sensorId == null
       || sensorId == "") {
       throw "Model-driven depth perception requires a robot model and camera sensor ID";
@@ -97,23 +129,23 @@ class DepthCameraObstaclePerception implements Perception {
       throw "Depth camera maximum range and mount must have a finite combined range";
     final cloud = PointCloudObstaclePerception(bodyPointCloudMaxRange,
       obstacleRadiusMeters,
-      0.0,
-      minConfidence,
-      clusterDistanceMeters,
-      minHeightMeters,
-      maxHeightMeters,
-      minClusterPoints,
-      maxPointCount,
-      "point_cloud");
+      {
+        minRangeMeters: 0.0,
+        minConfidence: minConfidence,
+        clusterDistanceMeters: clusterDistanceMeters,
+        minHeightMeters: minHeightMeters,
+        maxHeightMeters: maxHeightMeters,
+        minClusterPoints: minClusterPoints,
+        maxPointCount: maxPointCount,
+        sensorKind: "point_cloud"
+      });
     return DepthCameraObstaclePerception(sensorId,
       sourceFrame,
       bodyLinkId,
       intrinsics,
       cloud,
-      position,
-      rotation,
-      minRangeMeters,
-      maxRangeMeters);
+      {position: position, rotation: rotation},
+      {minMeters: minRangeMeters, maxMeters: maxRangeMeters});
   }
 
   public function observe(frames:Array<SensorFrame>):PerceptionSnapshot {
@@ -151,18 +183,15 @@ class DepthCameraObstaclePerception implements Perception {
         }
       }
       if (points.length == 0) continue;
-      final bodyCloud = SensorFrame(sensorId,
-        "point_cloud",
-        bodyLinkId,
-        frame.sequence,
-        frame.sourceTimestampNs,
-        points,
-        frame.receivedTimestampNs,
-        bodyLinkId,
-        [0.0, 0.0, 0.0],
-        [0.0, 0.0, 0.0, 1.0],
-        frame.sourceClockId,
-        frame.receivedClockId);
+      final bodyCloud = SensorFrame(sensorId, "point_cloud", bodyLinkId, frame.sequence, frame.sourceTimestampNs,
+        points, {
+          receivedTimestampNs: frame.receivedTimestampNs,
+          linkId: bodyLinkId,
+          mountPosition: [0.0, 0.0, 0.0],
+          mountRotation: [0.0, 0.0, 0.0, 1.0],
+          sourceClockId: frame.sourceClockId,
+          receivedClockId: frame.receivedClockId
+        });
       final result = pointCloudPerception.observe([bodyCloud]);
       for (detection in result.detections()) detections.push(detection);
       for (obstacle in result.obstacles()) obstacles.push(obstacle);

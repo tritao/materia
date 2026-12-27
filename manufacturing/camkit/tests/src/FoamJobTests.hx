@@ -47,12 +47,21 @@ class FoamJobTests {
   static function p(x:Float, y:Float, z:Float):Vec3 return Vec3(x, y, z);
 
   static function setup(length:Float, ?fixtures:Array<Fixture>):Setup return Setup("wire", p(0, 0, 0),
-    SetupStock(-0.2, 0.4, 0, length, 0.35, -0.05, 0.45, fixtures),
+    SetupStock({
+      minX: -0.2,
+      maxX: 0.4,
+      minY: 0,
+      maxY: length,
+      top: 0.35,
+      bottom: -0.05,
+      safeZ: 0.45,
+      fixtures: fixtures
+    }),
     WireFrame(p(0, 0, 0), p(1, 0, 0), p(0, 0, -1), 0, length));
 
   static function job(length:Float, kerf:Float = 0, ?fixtures:Array<Fixture>):FoamJob
     return FoamJob(setup(length, fixtures), {a: p(-0.3, -0.45, 0), b: p(-0.3, -0.45, length)},
-      FoamCutSettings(0.01, 30, 0.0004, 2, kerf, kerf, 0.01, 0.00005));
+      FoamCutSettings(0.01, 30, 0.0004, 2, {kerfA: kerf, kerfB: kerf, clearance: 0.01, tolerance: 0.00005}));
 
   static function refuses(action:() -> Void, fragment:String):Void {
     var message = "";
@@ -135,14 +144,28 @@ class FoamJobTests {
       limits.acceleration(i, 1);
       limits.jerk(i, 50);
     }
-    final compiler = ProgramCompiler(geometry, limits, "wire", [0.2, 0.2, 0.2, 0.2], [1.0, 1, 1, 1], [
-      50.0,
-      50,
-      50,
-      50
-    ],
-      ["foam-job test", "foam-job test", "foam-job test", "foam-job test"],
-      StartTolerances.uniform(4, 1e-6, 1e-6, 1e-6), ToppraPathTiming(), 0.005, 0.1, 0.00005, 0.001);
+    final compiler = ProgramCompiler(geometry,
+      limits,
+      "wire",
+      {
+        maxVelocity: [0.2, 0.2, 0.2, 0.2],
+        maxAcceleration: [1.0, 1, 1, 1],
+        maxJerk: [
+          50.0,
+          50,
+          50,
+          50
+        ],
+        jerkProvenance: ["foam-job test", "foam-job test", "foam-job test", "foam-job test"],
+        startTolerances: StartTolerances.uniform(4, 1e-6, 1e-6, 1e-6)
+      },
+      {
+        timing: ToppraPathTiming(),
+        cartesianResolution: 0.005,
+        maxJointJump: 0.1,
+        positionTolerance: 0.00005,
+        orientationTolerance: 0.001
+      });
     final compiled = compiler.compile(program, q, Int64.ofInt(500));
     var plans = 0;
     for (block in compiled.blocks) {
@@ -181,7 +204,12 @@ class FoamJobTests {
     final materialPart = HotWireTestParts.frustum();
     final field = FoamKerfField(HotWireMaterial.eps(), 20, 0.0004);
     final materialJob = FoamJob(setup(0.4), {a: p(-0.3, -0.45, 0), b: p(-0.3, -0.45, 0.4)},
-      FoamCutSettings(0.005, 30, 0.0004, 2, null, null, 0.01, 0.00005, 100000, field));
+      FoamCutSettings(0.005, 30, 0.0004, 2, {
+        clearance: 0.01,
+        tolerance: 0.00005,
+        maxSegments: 100000,
+        kerfField: field
+      }));
     verifyProgram(materialJob.fromSolid(materialPart, "material-frustum").finish(), 0.4);
     check(materialJob.reports.length == 1, "material-dependent CAM borrows and checks the CAD solid");
     materialPart.close();
@@ -213,7 +241,7 @@ class FoamJobTests {
       FoamJob(setup(0.4), {a: p(0, -0.1, 0), b: p(0, -0.1, 0.4)}, FoamCutSettings(0.01, 30, 0.0004, 2));
     }, "Cold wire");
     refuses(() -> {
-      FoamCutSettings(0.01, 30, 0.0004, 2, 0.0001);
+      FoamCutSettings(0.01, 30, 0.0004, 2, {kerfA: 0.0001});
     }, "physical wire");
     refuses(() -> {
       FoamCutSettings(0.01, 30, 0.0004, 0);

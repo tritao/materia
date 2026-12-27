@@ -99,13 +99,13 @@ class Simulation implements std.Disposable {
     return addRobotWithPose(blueprint,
       initialPose == null ? null : SimulationRobotDescBuilder.makePose([initialPose.x, initialPose.y, 0.0],
       [0.0, 0.0, Math.sin(initialPose.yaw * 0.5), Math.cos(initialPose.yaw * 0.5)]),
-      virtualDevice,
-      null,
-      null,
-      tool,
-      toolLink,
-      toolMargin,
-      toolGap);
+      {
+        virtualDevice: virtualDevice,
+        tool: tool,
+        toolLink: toolLink,
+        toolMargin: toolMargin,
+        toolGap: toolGap
+      });
   }
 
   /** Adds a robot with a resettable 3D pose. Tool padding defaults to a proximity
@@ -114,48 +114,22 @@ class Simulation implements std.Disposable {
   @:borrowed public function addRobotAtPose(blueprint:RobotRuntimeBlueprint,
       position:Array<Float>,
       rotation:Array<Float>,
-      ?virtualDevice:VirtualDeviceOptions,
-      ?linkCollisionBoxes:Array<Null<Array<Float>>>,
-      ?closures:Array<SimulationClosure>,
-      ?tool:Array<CollisionShape>,
-      ?toolLink:Int,
-      ?toolMargin:Float,
-      ?toolGap:Float,
-      holdAtRest:Bool = false,
-      ?linkExcludes:Array<Int>,
-      ?restContactGroup:Int64):RobotRuntime {
+      ?options:SimulationRobotDescBuilder.AddRobotOptions):RobotRuntime {
     if (position == null || position.length != 3 || rotation == null || rotation.length
       != 4) {
       throw "Simulation.addRobotAtPose requires a three-component position and four-component rotation";
     }
     return addRobotWithPose(blueprint,
       SimulationRobotDescBuilder.makePose(position, rotation),
-      virtualDevice,
-      linkCollisionBoxes,
-      closures,
-      tool,
-      toolLink,
-      toolMargin,
-      toolGap,
-      holdAtRest,
-      linkExcludes,
-      restContactGroup);
+      options);
   }
 
   function addRobotWithPose(blueprint:RobotRuntimeBlueprint,
       initialPose:Null<rk_simulation_pose>,
-      ?virtualDevice:VirtualDeviceOptions,
-      ?linkCollisionBoxes:Array<Null<Array<Float>>>,
-      ?closures:Array<SimulationClosure>,
-      ?tool:Array<CollisionShape>,
-      ?toolLink:Int,
-      ?toolMargin:Float,
-      ?toolGap:Float,
-      holdAtRest:Bool = false,
-      ?linkExcludes:Array<Int>,
-      ?restContactGroup:Int64):RobotRuntime {
+      ?options:SimulationRobotDescBuilder.AddRobotOptions):RobotRuntime {
     ensureLive();
     if (blueprint == null) throw "Simulation requires a robot blueprint";
+    final virtualDevice = options?.virtualDevice;
     if (virtualDevice == null && blueprint.switches.length > 0) SimulatedSwitchSensorAdapter.bindingIndices(blueprint);
     final currentSpace = space;
     if (currentSpace != null) {
@@ -182,16 +156,7 @@ class Simulation implements std.Disposable {
       final added = try {
         final built = SimulationRobotDescBuilder.build(blueprint,
           initialPose,
-          virtualDevice,
-          linkCollisionBoxes,
-          closures,
-          tool,
-          toolLink,
-          toolMargin,
-          toolGap,
-          holdAtRest,
-          linkExcludes,
-          restContactGroup,
+          options,
           interpolatePosition);
         RobotKitSimKit.rk_simulation_add_robot_with_hulls(owner.borrow(),
           blueprint.nativeValue(),
@@ -448,8 +413,14 @@ class Simulation implements std.Disposable {
   public function setDifferentialDrive(robotIndex:Int, leftWheelJoint:Int, rightWheelJoint:Int, wheelRadius:Float,
       trackWidth:Float, leftDirection:Int = 1, rightDirection:Int = 1):Void {
     ensureLive();
-    SimulationDriveControl.setDifferentialDrive(owner, robotIndex, leftWheelJoint, rightWheelJoint, wheelRadius,
-      trackWidth, leftDirection, rightDirection);
+    SimulationDriveControl.setDifferentialDrive(owner, robotIndex, {
+      leftWheelJoint: leftWheelJoint,
+      rightWheelJoint: rightWheelJoint,
+      wheelRadius: wheelRadius,
+      trackWidth: trackWidth,
+      leftDirection: leftDirection,
+      rightDirection: rightDirection
+    });
   }
 
   public function clearDifferentialDrive(robotIndex:Int):Void {
@@ -533,12 +504,10 @@ class Simulation implements std.Disposable {
   }
 
   public function createObjectScrewJoint(robotIndex:Int, spindleJointIndex:Int, member:nksim_body,
-      screw:nativekit.sim.SimObject, axisPoint:Array<Float>, axis:Array<Float>, lead:Float, lowerLimit:Float,
-      upperLimit:Float, socketRatio:Float, threadStiffness:Float, threadDampingRatio:Float,
-      advanceArmature:Float):nksim_joint {
+      screw:nativekit.sim.SimObject, spec:SimulationAttachments.ObjectScrewJointSpec):nksim_joint {
     ensureLive();
     return SimulationAttachments.createObjectScrewJoint(owner, session, robotIndex, spindleJointIndex, member, screw,
-      axisPoint, axis, lead, lowerLimit, upperLimit, socketRatio, threadStiffness, threadDampingRatio, advanceArmature);
+      spec);
   }
 
   public function createObjectFixedFollower(robotIndex:Int, parentLinkIndex:Int,

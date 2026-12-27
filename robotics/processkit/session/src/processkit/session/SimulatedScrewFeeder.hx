@@ -27,9 +27,14 @@ class SimulatedScrewFeeder implements SimulationStepObserver implements ScrewFee
     for (id in definition.inventory) {
       parts.get("project:" + id).freeBody();
     }
-    model = ScrewFeederModel(definition.inventory, definition.bufferCapacity,
-      definition.trackDelay, definition.deliveryDelay, definition.deliveryTimeout, runtime.sourceClockId, present,
-      (id) -> {
+    model = ScrewFeederModel({inventory: definition.inventory,
+      capacity: definition.bufferCapacity,
+      trackDelay: definition.trackDelay,
+      deliveryDelay: definition.deliveryDelay,
+      deliveryTimeout: definition.deliveryTimeout,
+      clockId: runtime.sourceClockId,
+      occupied: present,
+      deposit: (id) -> {
         final part = parts.get("project:" + id), nest = parts.get("project:" + definition.presenter).pose();
         final frame = Transform3.from(Vec3.fromArray(nest.position),
           Quat(nest.rotation[0], nest.rotation[1], nest.rotation[2], nest.rotation[3]));
@@ -37,7 +42,8 @@ class SimulatedScrewFeeder implements SimulationStepObserver implements ScrewFee
           frame.compose(ScrewScenePlan.frame(definition.deposit)).compose(Transform3.from(Vec3.fromArray(part.center),
           Quat.identity()));
         part.freeBody().setPoseForNextTick(target);
-      });
+      }
+    });
   }
   public function select(identity:String):ScrewFeederDevice {
     if (!definition.inventory.contains(identity)) throw 'Feeder "${definition.id}" does not supply "$identity"';

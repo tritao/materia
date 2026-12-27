@@ -50,9 +50,7 @@ class ParallelGripperJaw extends MachineComponent {
       v.number("expectedPartWidth"),
       60,
       v.number("openingTravel"),
-      false,
-      null,
-      v.optionalNumber("fingerWidth")),
+      {fingerWidth: v.optionalNumber("fingerWidth")}),
       v.token("side") == "left" ? -1 : 1),
       true));
   }

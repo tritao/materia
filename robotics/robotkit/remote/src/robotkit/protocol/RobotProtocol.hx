@@ -134,22 +134,24 @@ class RobotProtocol {
     // CameraImage applies the same dimension and raw-format size checks used by
     // the world model before bytes cross the process boundary.
     validateCameraImage(value, pixels.length);
-    final wireValue = CameraFrame(value.robotId,
-      value.sensorId,
-      value.kind,
-      value.frameId,
-      value.sequence,
-      value.sourceTimestampNs,
-      value.receivedTimestampNs,
-      value.width,
-      value.height,
-      value.format,
-      BufferRef(0, 0, pixels.length),
-      value.linkId,
-      value.mountPosition,
-      value.mountRotation,
-      value.sourceClockId,
-      value.receivedClockId);
+    final wireValue = CameraFrame({
+      robotId: value.robotId,
+      sensorId: value.sensorId,
+      kind: value.kind,
+      frameId: value.frameId,
+      sequence: value.sequence,
+      sourceTimestampNs: value.sourceTimestampNs,
+      receivedTimestampNs: value.receivedTimestampNs,
+      width: value.width,
+      height: value.height,
+      format: value.format,
+      pixels: BufferRef(0, 0, pixels.length),
+      linkId: value.linkId,
+      mountPosition: value.mountPosition,
+      mountRotation: value.mountRotation,
+      sourceClockId: value.sourceClockId,
+      receivedClockId: value.receivedClockId
+    });
     return RobotFrame(RobotMessageType.CameraFrame,
       MessagePack.encode(wireValue),
       0,

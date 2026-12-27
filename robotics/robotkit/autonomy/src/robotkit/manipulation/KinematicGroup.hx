@@ -47,6 +47,15 @@ class IkErrors {
   };
 }
 
+/** Optional swivel, external-axis damping, compiled kinematics, and profile for KinematicGroup. */
+typedef KinematicGroupOptions = {
+  ?swivel:ArmSwivel,
+  ?externalAxes:Array<JointId>,
+  ?externalWeight:Float,
+  ?compiled:KinematicModel,
+  ?profile:robotkit.profile.RobotProfile
+}
+
 /**
  * The joints that move a tool, solved together: those from `rootLink` to
  * the link carrying the `flangeFrame` (a rail under an arm, then the arm),
@@ -111,7 +120,7 @@ class KinematicGroup {
   var swivelReference:Null<Vec3> = null;
 
   /**
-   * `externalAxes` names further joints on the flange path to treat as
+   * `options.externalAxes` names further joints on the flange path to treat as
    * external (a rail under the arm); the work path's joints always are.
    */
   public function new(public final robot:RobotModel,
@@ -119,11 +128,12 @@ class KinematicGroup {
       public final flangeFrame:FrameId,
       ?workFrame:FrameId,
       ?flangeTTcp:Transform3,
-      ?swivel:ArmSwivel,
-      ?externalAxes:Array<JointId>,
-      externalWeight:Float = 0.3,
-      ?compiled:KinematicModel,
-      ?profile:robotkit.profile.RobotProfile) {
+      ?options:KinematicGroupOptions) {
+    final swivel = options?.swivel;
+    final externalAxes = options?.externalAxes;
+    final externalWeight = options?.externalWeight ?? 0.3;
+    final compiled = options?.compiled;
+    final profile = options?.profile;
     if (robot == null) throw "A kinematic group requires a robot model";
     this.profile = profile ?? robotkit.profile.RobotProfile();
     if (!(externalWeight >= 0.0) || !Math.isFinite(externalWeight)) throw "External axis weight must be non-negative";
@@ -520,11 +530,27 @@ class KinematicGroup {
       o:IkOptions, method:IkMethod, workspace:SolverWorkspace):kinematicskit.KinematicSolution return switch method {
         case Reaching:
           LevenbergMarquardt.solve(problem,
-            seed, o.maxIterations, o.damping > 0.0 ? o.damping : 1e-3, 1e-8, 1.0, workspace);
+            seed, {
+              maxIterations: o.maxIterations,
+              initialDamping: o.damping > 0.0 ? o.damping : 1e-3,
+              rankTolerance: 1e-8,
+              translationScale: 1.0,
+              workspace: workspace
+            });
         case Prioritized:
-          PrioritizedSolver.solve(problem, seed, o.maxIterations, o.damping > 0.0 ? o.damping : 0.02, 1e-8, workspace);
+          PrioritizedSolver.solve(problem, seed, {
+            maxIterations: o.maxIterations,
+            damping: o.damping > 0.0 ? o.damping : 0.02,
+            rankTolerance: 1e-8,
+            workspace: workspace
+          });
         default:
-          DampedLeastSquares.solve(problem, seed, o.maxIterations, o.damping, 1e-8, workspace);
+          DampedLeastSquares.solve(problem, seed, {
+            maxIterations: o.maxIterations,
+            damping: o.damping,
+            rankTolerance: 1e-8,
+            workspace: workspace
+          });
       };
 
   /**
@@ -541,10 +567,11 @@ class KinematicGroup {
       flangeFrameIndex,
       target,
       o.positionTolerance,
-      o.orientationTolerance,
-      o.atFlange ? null : flangeTTcp,
-      o.positionAxes,
-      o.orientation));
+      o.orientationTolerance, {
+        extraOffset: o.atFlange ? null : flangeTTcp,
+        positionAxes: o.positionAxes,
+        orientation: o.orientation
+      }));
     if (hasExternal()) problem.add(DofDampingTask(model, damping));
     final motion = baseMotion();
     if (motion != RootMotion.Fixed) {
@@ -558,17 +585,18 @@ class KinematicGroup {
     problem.clamp(seedState.q);
     if (o.orientationPreference != null) problem.add(orientationPreferenceTask(target, o, d, true));
     final solution = o.orientationPreference == null ? LevenbergMarquardt.solve(problem,
-      seedState,
-      o.maxIterations,
-      1e-3,
-      1e-8,
-      1.0,
-      d.workspace) : PrioritizedSolver.solve(problem,
-      seedState,
-      o.maxIterations,
-      o.damping > 0 ? o.damping : 0.02,
-      1e-8,
-      d.workspace);
+      seedState, {
+        maxIterations: o.maxIterations,
+        initialDamping: 1e-3,
+        rankTolerance: 1e-8,
+        translationScale: 1.0,
+        workspace: d.workspace
+      }) : PrioritizedSolver.solve(problem, seedState, {
+        maxIterations: o.maxIterations,
+        damping: o.damping > 0 ? o.damping : 0.02,
+        rankTolerance: 1e-8,
+        workspace: d.workspace
+      });
     final tip = solution.tasks[0];
     return IKResult(solution.status == KinematicStatus.Converged,
       [for (dof in dofs) solution.state.q[dof]],
@@ -591,19 +619,14 @@ class KinematicGroup {
         flangeFrameIndex,
         referencePose(d).compose(target),
         o.positionTolerance,
-        o.orientationTolerance,
-        offset,
-        o.positionAxes,
-        o.orientation);
+        o.orientationTolerance, {extraOffset: offset, positionAxes: o.positionAxes, orientation: o.orientation});
     }
     return FrameTask.atFrame(model,
       flangeFrameIndex,
       target,
       o.positionTolerance,
       o.orientationTolerance,
-      offset,
-      o.positionAxes,
-      o.orientation).relativeTo(model,
+      {extraOffset: offset, positionAxes: o.positionAxes, orientation: o.orientation}).relativeTo(model,
       referenceBody,
       referenceOffset);
   }
@@ -617,10 +640,11 @@ class KinematicGroup {
       flangeFrameIndex,
       preferred,
       o.positionTolerance,
-      o.orientationTolerance,
-      o.atFlange ? null : flangeTTcp,
-      0,
-      kinematicskit.FrameOrientation.Full) : toolTask(preferred,
+      o.orientationTolerance, {
+        extraOffset: o.atFlange ? null : flangeTTcp,
+        positionAxes: 0,
+        orientation: kinematicskit.FrameOrientation.Full
+      }) : toolTask(preferred,
       soft,
       d);
     task.orientationWeight = o.orientationPreferenceWeight;
@@ -634,18 +658,18 @@ class KinematicGroup {
     return false;
   }
 
-  function swivelTask(target:Float, tolerance:Float, soft:Bool):SwivelTask return SwivelTask(model,
-    swivelBodies[0],
-    swivelPoints[0],
-    swivelBodies[1],
-    swivelPoints[1],
-    swivelBodies[2],
-    swivelPoints[2],
-    target,
-    tolerance,
-    swivelReference,
-    soft,
-    "swivel");
+  function swivelTask(target:Float, tolerance:Float, soft:Bool):SwivelTask return SwivelTask(model, {
+    shoulderBody: swivelBodies[0],
+    shoulder: swivelPoints[0],
+    elbowBody: swivelBodies[1],
+    elbow: swivelPoints[1],
+    wristBody: swivelBodies[2],
+    wrist: swivelPoints[2]
+  }, target, tolerance, {
+    reference: swivelReference,
+    soft: soft,
+    name: "swivel"
+  });
 
   /** A problem over the group's DOFs (but `excluded` ones) within their limits. */
   function limitedProblem(?excluded:Array<Bool>):KinematicProblem {

@@ -309,59 +309,63 @@ class DocumentHxonCompiler {
               ? offsetPlane(datumPlaneByRef(data.datum_plane, 'sketch "$path" datum_plane'),
               data.x.value / mmPerUnit, data.y.value / mmPerUnit, data.z.value / mmPerUnit)
               : resolvePlane(data.plane, data.x.value / mmPerUnit, data.y.value / mmPerUnit, data.z.value / mmPerUnit);
-            final outerPrim = switch PartFeatureSemantics.resolveSketchPrimitive(data.profile,
-              0.0,
-              0.0,
-              data.width == null ? null : data.width.value / mmPerUnit,
-              data.height == null ? null : data.height.value / mmPerUnit,
-              data.length == null ? null : data.length.value / mmPerUnit,
-              data.radius == null ? null : data.radius.value / mmPerUnit,
-              data.diameter == null ? null : data.diameter.value / mmPerUnit,
-              data.x1 == null ? null : data.x1.value / mmPerUnit,
-              data.y1 == null ? null : data.y1.value / mmPerUnit,
-              data.x2 == null ? null : data.x2.value / mmPerUnit,
-              data.y2 == null ? null : data.y2.value / mmPerUnit,
-              data.center_to_center,
-              data.sides == null ? null : data.sides * 1.0,
-              data.across_flats == null ? null : data.across_flats.value / mmPerUnit,
-              data.inscribed,
-              data.circumscribed,
-              data.rx == null ? null : data.rx.value / mmPerUnit,
-              data.ry == null ? null : data.ry.value / mmPerUnit,
-              data.major_radius == null ? null : data.major_radius.value / mmPerUnit,
-              data.minor_radius == null ? null : data.minor_radius.value / mmPerUnit,
-              data.angle.value * (180.0 / Math.PI)) {
-                case Ok(p): p;
-                case Err(reason): throw ParametricError('sketch "${labelOf(data.header)}": $reason');
-              };
+            final outerPrim = switch PartFeatureSemantics.resolveSketchPrimitive({
+              profile: data.profile,
+              cx: 0.0,
+              cy: 0.0,
+              width: data.width == null ? null : data.width.value / mmPerUnit,
+              height: data.height == null ? null : data.height.value / mmPerUnit,
+              length: data.length == null ? null : data.length.value / mmPerUnit,
+              radius: data.radius == null ? null : data.radius.value / mmPerUnit,
+              diameter: data.diameter == null ? null : data.diameter.value / mmPerUnit,
+              x1: data.x1 == null ? null : data.x1.value / mmPerUnit,
+              y1: data.y1 == null ? null : data.y1.value / mmPerUnit,
+              x2: data.x2 == null ? null : data.x2.value / mmPerUnit,
+              y2: data.y2 == null ? null : data.y2.value / mmPerUnit,
+              centerToCenter: data.center_to_center,
+              sides: data.sides == null ? null : data.sides * 1.0,
+              acrossFlats: data.across_flats == null ? null : data.across_flats.value / mmPerUnit,
+              inscribed: data.inscribed,
+              circumscribed: data.circumscribed,
+              rx: data.rx == null ? null : data.rx.value / mmPerUnit,
+              ry: data.ry == null ? null : data.ry.value / mmPerUnit,
+              majorRadius: data.major_radius == null ? null : data.major_radius.value / mmPerUnit,
+              minorRadius: data.minor_radius == null ? null : data.minor_radius.value / mmPerUnit,
+              angleDeg: data.angle.value * (180.0 / Math.PI)
+            }) {
+              case Ok(p): p;
+              case Err(reason): throw ParametricError('sketch "${labelOf(data.header)}": $reason');
+            };
             final cutouts:Array<PartFeatureSemantics.ResolvedSketchPrimitive2D> = [];
             for (cut in data.cutout) {
               if (!cut.active) continue;
-              final cPrim = switch PartFeatureSemantics.resolveSketchPrimitive(cut.profile,
-                cut.x.value / mmPerUnit,
-                cut.y.value / mmPerUnit,
-                cut.width == null ? null : cut.width.value / mmPerUnit,
-                cut.height == null ? null : cut.height.value / mmPerUnit,
-                cut.length == null ? null : cut.length.value / mmPerUnit,
-                cut.radius == null ? null : cut.radius.value / mmPerUnit,
-                cut.diameter == null ? null : cut.diameter.value / mmPerUnit,
-                cut.x1 == null ? null : cut.x1.value / mmPerUnit,
-                cut.y1 == null ? null : cut.y1.value / mmPerUnit,
-                cut.x2 == null ? null : cut.x2.value / mmPerUnit,
-                cut.y2 == null ? null : cut.y2.value / mmPerUnit,
-                cut.center_to_center,
-                cut.sides == null ? null : cut.sides * 1.0,
-                cut.across_flats == null ? null : cut.across_flats.value / mmPerUnit,
-                cut.inscribed,
-                cut.circumscribed,
-                cut.rx == null ? null : cut.rx.value / mmPerUnit,
-                cut.ry == null ? null : cut.ry.value / mmPerUnit,
-                cut.major_radius == null ? null : cut.major_radius.value / mmPerUnit,
-                cut.minor_radius == null ? null : cut.minor_radius.value / mmPerUnit,
-                cut.angle.value * (180.0 / Math.PI)) {
-                  case Ok(p): p;
-                  case Err(reason): throw ParametricError('cutout "${labelOf(cut.header)}": $reason');
-                };
+              final cPrim = switch PartFeatureSemantics.resolveSketchPrimitive({
+                profile: cut.profile,
+                cx: cut.x.value / mmPerUnit,
+                cy: cut.y.value / mmPerUnit,
+                width: cut.width == null ? null : cut.width.value / mmPerUnit,
+                height: cut.height == null ? null : cut.height.value / mmPerUnit,
+                length: cut.length == null ? null : cut.length.value / mmPerUnit,
+                radius: cut.radius == null ? null : cut.radius.value / mmPerUnit,
+                diameter: cut.diameter == null ? null : cut.diameter.value / mmPerUnit,
+                x1: cut.x1 == null ? null : cut.x1.value / mmPerUnit,
+                y1: cut.y1 == null ? null : cut.y1.value / mmPerUnit,
+                x2: cut.x2 == null ? null : cut.x2.value / mmPerUnit,
+                y2: cut.y2 == null ? null : cut.y2.value / mmPerUnit,
+                centerToCenter: cut.center_to_center,
+                sides: cut.sides == null ? null : cut.sides * 1.0,
+                acrossFlats: cut.across_flats == null ? null : cut.across_flats.value / mmPerUnit,
+                inscribed: cut.inscribed,
+                circumscribed: cut.circumscribed,
+                rx: cut.rx == null ? null : cut.rx.value / mmPerUnit,
+                ry: cut.ry == null ? null : cut.ry.value / mmPerUnit,
+                majorRadius: cut.major_radius == null ? null : cut.major_radius.value / mmPerUnit,
+                minorRadius: cut.minor_radius == null ? null : cut.minor_radius.value / mmPerUnit,
+                angleDeg: cut.angle.value * (180.0 / Math.PI)
+              }) {
+                case Ok(p): p;
+                case Err(reason): throw ParametricError('cutout "${labelOf(cut.header)}": $reason');
+              };
               cutouts.push(cPrim);
             }
             final hasSimpleLegacyParams = cutouts.length == 0
@@ -422,9 +426,14 @@ class DocumentHxonCompiler {
             final projections = [for (p in data.projectEdge) {
               final key = p.header.id ?? throw ParametricError("Missing persistent ID on projectEdge");
               final source = compileByRef(p.source, 'projectEdge #$key');
-              final recipe = buildEdgeSelection(p.edge_geometry, p.edge_name, p.edge_parallel, p.edge_position,
-                p.edge_axis, 1,
-                'projectEdge #$key') ?? throw ParametricError('Missing selector for projectEdge #$key');
+              final recipe = buildEdgeSelection({
+                geometry: p.edge_geometry,
+                name: p.edge_name,
+                parallel: p.edge_parallel,
+                position: p.edge_position,
+                axis: p.edge_axis,
+                expectedCount: 1
+              }, 'projectEdge #$key') ?? throw ParametricError('Missing selector for projectEdge #$key');
               {
                 key: key, source: source, recipe: recipe
               };
@@ -500,15 +509,28 @@ class DocumentHxonCompiler {
             final data = imports.get(path);
             if (data == null) throw ParametricError('Missing bound import at $path');
             final impLabel = labelOf(data.header);
-            final spec = switch PartFeatureSemantics.resolveImportSpec(data.asset, data.sha256, data.format,
-              data.origin, data.axis, data.x_axis, data.scale, data.solid, true) {
-                case Ok(v): v;
-                case Err(reason): throw ParametricError('import "$impLabel": $reason');
-              };
-            final feat = cadDoc.add(ImportFeature(spec.asset, spec.sha256, spec.format,
-              Vector(spec.ox / mmPerUnit, spec.oy / mmPerUnit, spec.oz / mmPerUnit),
-              Vector(spec.xx, spec.xy, spec.xz), Vector(spec.zx, spec.zy, spec.zz),
-              spec.scale, spec.solid, assetStore));
+            final spec = switch PartFeatureSemantics.resolveImportSpec({
+              asset: data.asset,
+              sha256: data.sha256,
+              format: data.format,
+              origin: data.origin,
+              axis: data.axis,
+              xAxis: data.x_axis,
+              scale: data.scale,
+              solid: data.solid,
+              requireFullSha256: true
+            }) {
+              case Ok(v): v;
+              case Err(reason): throw ParametricError('import "$impLabel": $reason');
+            };
+            final feat = cadDoc.add(ImportFeature(spec.asset, spec.sha256, spec.format, {
+              origin: Vector(spec.ox / mmPerUnit, spec.oy / mmPerUnit, spec.oz / mmPerUnit),
+              xAxis: Vector(spec.xx, spec.xy, spec.xz),
+              zAxis: Vector(spec.zx, spec.zy, spec.zz),
+              scale: spec.scale,
+              solid: spec.solid,
+              assetStore: assetStore
+            }));
             {
               header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
             };
@@ -612,7 +634,7 @@ class DocumentHxonCompiler {
             final ox = datum != null ? datum.origin.x : data.origin_x.value / mmPerUnit;
             final oy = datum != null ? datum.origin.y : data.origin_y.value / mmPerUnit;
             final oz = datum != null ? datum.origin.z : data.origin_z.value / mmPerUnit;
-            final feat = cadDoc.add(RevolveFeature(src, ox, oy, oz, axis.x, axis.y, axis.z, data.angle.value));
+            final feat = cadDoc.add(RevolveFeature(src, Vector(ox, oy, oz), axis, data.angle.value));
             {
               header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
             };
@@ -666,12 +688,21 @@ class DocumentHxonCompiler {
               || node.field("included_angle") != null)
               ? data.included_angle.value * (180.0 / Math.PI)
               : null;
-            final resolvedRecess = switch PartFeatureSemantics.resolveHoleRecess(boreDia * 0.5, availableDepth,
-              data.style, legacyRecessDia, legacyRecessDep, legacyIncAngleDeg, cbRadOpt, cbDiaOpt, cbDepOpt,
-              csRadOpt, csDiaOpt, csAngOpt) {
-                case Ok(r): r;
-                case Err(reason): throw ParametricError('hole "$label": $reason');
-              };
+            final resolvedRecess = switch PartFeatureSemantics.resolveHoleRecess(boreDia * 0.5, availableDepth, {
+              style: data.style,
+              recessDiameter: legacyRecessDia,
+              recessDepth: legacyRecessDep,
+              includedAngleDeg: legacyIncAngleDeg,
+              cboreRadius: cbRadOpt,
+              cboreDiameter: cbDiaOpt,
+              cboreDepth: cbDepOpt,
+              csinkRadius: csRadOpt,
+              csinkDiameter: csDiaOpt,
+              csinkAngleDeg: csAngOpt
+            }) {
+              case Ok(r): r;
+              case Err(reason): throw ParametricError('hole "$label": $reason');
+            };
             final bcdOpt:Null<Float> = data.bolt_circle_diameter == null
               ? null
               : data.bolt_circle_diameter.value / mmPerUnit;
@@ -703,19 +734,23 @@ class DocumentHxonCompiler {
             final centerY = data.y.value / mmPerUnit;
             if (boltCircle == null) {
               final holeTool = cadDoc.add(HoleFeature(target,
-                faceSel,
-                xDir,
+                {
+                  selection: faceSel,
+                  xDirection: xDir,
+                  x: centerX,
+                  y: centerY,
+                  offset: 0.0,
+                  flipped: false
+                },
                 holeStyle,
                 effMode,
-                centerX,
-                centerY,
                 boreDia,
-                boreDepth,
-                holeRecessDia,
-                holeRecessDep,
-                0.0,
-                false,
-                holeIncAngleRad));
+                {
+                  depth: boreDepth,
+                  recessDiameter: holeRecessDia,
+                  recessDepth: holeRecessDep,
+                  includedAngle: holeIncAngleRad
+                }));
               holeTool.label = label + (data.cut ? ".tool" : "");
               if (bodyName != null) holeTool.group = bodyName;
               final outFeat:Feature = data.cut
@@ -731,19 +766,23 @@ class DocumentHxonCompiler {
               for (idx in 0...centers.length) {
                 final c = centers[idx];
                 final tool = cadDoc.add(HoleFeature(target,
-                  faceSel,
-                  xDir,
+                  {
+                    selection: faceSel,
+                    xDirection: xDir,
+                    x: c.x,
+                    y: c.y,
+                    offset: 0.0,
+                    flipped: false
+                  },
                   holeStyle,
                   effMode,
-                  c.x,
-                  c.y,
                   boreDia,
-                  boreDepth,
-                  holeRecessDia,
-                  holeRecessDep,
-                  0.0,
-                  false,
-                  holeIncAngleRad));
+                  {
+                    depth: boreDepth,
+                    recessDiameter: holeRecessDia,
+                    recessDepth: holeRecessDep,
+                    includedAngle: holeIncAngleRad
+                  }));
                 tool.label = '$label.bc$idx';
                 if (bodyName != null) tool.group = bodyName;
                 combinedTool = combinedTool == null
@@ -768,13 +807,15 @@ class DocumentHxonCompiler {
                 case Ok(v): v;
                 case Err(reason): throw ParametricError('fillet "${labelOf(data.header)}" $reason');
               };
-            final sel = buildEdgeSelection(data.edge_geometry,
-              data.edge_name,
-              data.edge_parallel,
-              data.edge_position,
-              data.edge_axis,
-              data.expected_count,
-              'fillet "${labelOf(data.header)}"', data.edge);
+            final sel = buildEdgeSelection({
+              geometry: data.edge_geometry,
+              name: data.edge_name,
+              parallel: data.edge_parallel,
+              position: data.edge_position,
+              axis: data.edge_axis,
+              expectedCount: data.expected_count,
+              edges: data.edge
+            }, 'fillet "${labelOf(data.header)}"');
             final feat = cadDoc.add(FilletFeature(src, radiusVal, null, null, sel));
             {
               header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
@@ -788,13 +829,15 @@ class DocumentHxonCompiler {
                 case Ok(v): v;
                 case Err(reason): throw ParametricError('chamfer "${labelOf(data.header)}" $reason');
               };
-            final sel = buildEdgeSelection(data.edge_geometry,
-              data.edge_name,
-              data.edge_parallel,
-              data.edge_position,
-              data.edge_axis,
-              data.expected_count,
-              'chamfer "${labelOf(data.header)}"', data.edge);
+            final sel = buildEdgeSelection({
+              geometry: data.edge_geometry,
+              name: data.edge_name,
+              parallel: data.edge_parallel,
+              position: data.edge_position,
+              axis: data.edge_axis,
+              expectedCount: data.expected_count,
+              edges: data.edge
+            }, 'chamfer "${labelOf(data.header)}"');
             final feat = cadDoc.add(ChamferFeature(src, distVal, null, null, sel));
             {
               header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
@@ -835,8 +878,13 @@ class DocumentHxonCompiler {
               final d = PartFeatureSemantics.defaultPatternRadial(axis.x, axis.y, axis.z);
               Vector(d.x, d.y, d.z);
             };
-            final feat = cadDoc.add(PolarPatternFeature(source, countVal, patRadius, spanRad, origin, axis,
-              radial, data.orient, data.start.value));
+            final feat = cadDoc.add(PolarPatternFeature(source, countVal, patRadius, spanRad, {
+              origin: origin,
+              direction: axis,
+              radialDirection: radial,
+              orientInstances: data.orient,
+              startAngle: data.start.value
+            }));
             {
               header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
             };
@@ -878,13 +926,25 @@ class DocumentHxonCompiler {
             final heightOpt:Null<Float> = data.height == null ? null : data.height.value / mmPerUnit;
             final wireRadOpt:Null<Float> = data.wire_radius == null ? null : data.wire_radius.value / mmPerUnit;
             final wireDiaOpt:Null<Float> = data.wire_diameter == null ? null : data.wire_diameter.value / mmPerUnit;
-            final spec = switch PartFeatureSemantics.resolveHelixSpec(data.radius.value / mmPerUnit, endRadiusOpt,
-              pitchOpt, heightOpt, data.turns, data.profile != null, wireRadOpt, wireDiaOpt,
-              data.start_angle.value * (180.0 / Math.PI), data.left_handed, null, data.segments_per_turn,
-              data.operation, data.target != null, false) {
-                case Ok(v): v;
-                case Err(reason): throw ParametricError('helix "$label": $reason');
-              };
+            final spec = switch PartFeatureSemantics.resolveHelixSpec({
+              radius: data.radius.value / mmPerUnit,
+              endRadius: endRadiusOpt,
+              pitch: pitchOpt,
+              height: heightOpt,
+              turns: data.turns,
+              hasProfile: data.profile != null,
+              wireRadius: wireRadOpt,
+              wireDiameter: wireDiaOpt,
+              startAngleDeg: data.start_angle.value * (180.0 / Math.PI),
+              explicitLeftHanded: data.left_handed,
+              segmentsPerTurn: data.segments_per_turn,
+              operation: data.operation,
+              hasTarget: data.target != null,
+              allowOpAliases: false
+            }) {
+              case Ok(v): v;
+              case Err(reason): throw ParametricError('helix "$label": $reason');
+            };
             final profFeat:Null<Feature> = switch spec.section {
               case ProfileSection:
                 final profKey = data.profile ?? throw ParametricError('helix "$label" missing profile');
@@ -896,9 +956,21 @@ class DocumentHxonCompiler {
               case ProfileSection: null;
               case WireSection(r): r;
             };
-            final helixTool = cadDoc.add(HelixFeature(spec.dims.radius, spec.dims.endRadius, spec.dims.pitch,
-              spec.dims.height, spec.dims.turns, wireRad, profFeat, origin, axis, xAxis, spec.startAngleDeg,
-              spec.leftHanded, spec.segmentsPerTurn));
+            final helixTool = cadDoc.add(HelixFeature({
+              radius: spec.dims.radius,
+              endRadius: spec.dims.endRadius,
+              pitch: spec.dims.pitch,
+              height: spec.dims.height,
+              turns: spec.dims.turns,
+              wireRadius: wireRad,
+              profile: profFeat,
+              origin: origin,
+              axis: axis,
+              xAxis: xAxis,
+              startAngleDeg: spec.startAngleDeg,
+              leftHanded: spec.leftHanded,
+              segmentsPerTurn: spec.segmentsPerTurn
+            }));
             final outFeat:Feature = switch spec.operation {
               case NewSolid:
                 helixTool;
@@ -977,12 +1049,22 @@ class DocumentHxonCompiler {
             if (data.is_internal != null && node.field("side") != null && isInternal != sideIsInternal) {
               throw ParametricError('thread "$label": conflicting side="${data.side}" and is_internal=$isInternal');
             }
-            final spec = switch PartFeatureSemantics.resolveThreadSpec(majorOpt, diaOpt, nomOpt, minorOpt,
-              data.pitch.value / mmPerUnit, data.length.value / mmPerUnit, isInternal, data.left_handed, null,
-              data.cosmetic, data.start_angle.value * (180.0 / Math.PI), data.segments_per_turn) {
-                case Ok(v): v;
-                case Err(reason): throw ParametricError('thread "$label": $reason');
-              };
+            final spec = switch PartFeatureSemantics.resolveThreadSpec({
+              majorDiameter: majorOpt,
+              diameter: diaOpt,
+              nominalDiameter: nomOpt,
+              minorDiameter: minorOpt,
+              pitch: data.pitch.value / mmPerUnit,
+              length: data.length.value / mmPerUnit,
+              internal: isInternal,
+              explicitLeftHanded: data.left_handed,
+              cosmetic: data.cosmetic,
+              startAngleDeg: data.start_angle.value * (180.0 / Math.PI),
+              segmentsPerTurn: data.segments_per_turn
+            }) {
+              case Ok(v): v;
+              case Err(reason): throw ParametricError('thread "$label": $reason');
+            };
             if (spec.cosmetic) {
               final feat = cadDoc.add(ThreadFeature(spec, origin, axis, xAxis, targetFeat));
               {
@@ -1067,15 +1149,29 @@ class DocumentHxonCompiler {
             final hasExplicitNormal = node.field("normal") != null;
             final rawNorm = data.normal;
             if (rawNorm.length != 3) throw ParametricError('split "$splitLabel" normal requires 3 components');
-            final resolved = switch PartFeatureSemantics.resolveSplitPlane(datum != null,
-              datum != null ? datum.origin.x : 0.0, datum != null ? datum.origin.y : 0.0,
-              datum != null ? datum.origin.z : 0.0, datum != null ? datum.normal.x : 0.0,
-              datum != null ? datum.normal.y : 0.0, datum != null ? datum.normal.z : 1.0,
-              hasExplicitOrigin, rawOx, rawOy, rawOz,
-              hasExplicitNormal, rawNorm[0], rawNorm[1], rawNorm[2], data.offset.value / mmPerUnit, data.keep) {
-                case Ok(v): v;
-                case Err(reason): throw ParametricError('split "$splitLabel": $reason');
-              };
+            final resolved = switch PartFeatureSemantics.resolveSplitPlane({
+              datum: datum != null ? {
+                ox: datum.origin.x,
+                oy: datum.origin.y,
+                oz: datum.origin.z,
+                nx: datum.normal.x,
+                ny: datum.normal.y,
+                nz: datum.normal.z
+              } : null,
+              hasExplicitOrigin: hasExplicitOrigin,
+              rawOx: rawOx,
+              rawOy: rawOy,
+              rawOz: rawOz,
+              hasExplicitNormal: hasExplicitNormal,
+              rawNx: rawNorm[0],
+              rawNy: rawNorm[1],
+              rawNz: rawNorm[2],
+              offset: data.offset.value / mmPerUnit,
+              rawKeep: data.keep
+            }) {
+              case Ok(v): v;
+              case Err(reason): throw ParametricError('split "$splitLabel": $reason');
+            };
             final feat = cadDoc.add(SplitFeature(target, Vector(resolved.ox, resolved.oy, resolved.oz),
               Vector(resolved.nx, resolved.ny, resolved.nz), resolved.keepNegative));
             {
@@ -1275,13 +1371,22 @@ class DocumentHxonCompiler {
     }
   }
 
-  static function buildEdgeSelection(geometry:Null<String>,
-      name:Null<String>,
-      parallel:Null<Array<Float>>,
-      position:Null<String>,
-      axis:Null<Array<Float>>,
-      expectedCount:Null<Int>,
-      owner:String, ?edges:Array<cadkit.parametric.DocumentHxonSchema.HxonPartEdge>):Null<SelectionRecipe> {
+  static function buildEdgeSelection(input:{
+    ?geometry:String,
+    ?name:String,
+    ?parallel:Array<Float>,
+    ?position:String,
+    ?axis:Array<Float>,
+    ?expectedCount:Int,
+    ?edges:Array<cadkit.parametric.DocumentHxonSchema.HxonPartEdge>
+  }, owner:String):Null<SelectionRecipe> {
+    final geometry = input.geometry;
+    final name = input.name;
+    final parallel = input.parallel;
+    final position = input.position;
+    final axis = input.axis;
+    final expectedCount = input.expectedCount;
+    final edges = input.edges;
     if (edges != null && edges.length > 0) {
       if (name != null || geometry != null || parallel != null || position != null || axis != null
         || (expectedCount != null && expectedCount != edges.length)) {

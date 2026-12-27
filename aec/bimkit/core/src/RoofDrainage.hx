@@ -38,6 +38,18 @@ private typedef Run = {
   horizontal:Bool, sign:Int, at:Float, first:Float, last:Float, wall:Float
 }
 
+typedef DrainageContext = {
+  final spec:RoofSpec;
+  final surface:RoofSurface;
+  final low:Float;
+  final level:Storey;
+  final levels:Array<Storey>;
+  final ends:Array<RoofEnd>;
+  final ?ground:terrainkit.Earthworks;
+  final ?flow:terrainkit.Drainage;
+  final ?exposure:Int;
+}
+
 /** Level channels and hollow square drops. Work in a local section with U
     positive outwards and Z zero at the channel rim. */
 struct RoofDrainage {
@@ -190,9 +202,16 @@ struct RoofDrainage {
     return result;
   }
 
-  public function build(s:RoofSpec, surface:RoofSurface, low:Float, level:Storey, levels:Array<Storey>,
-      ends:Array<RoofEnd>, ?ground:terrainkit.Earthworks, ?flow:terrainkit.Drainage,
-      exposure:Int = 0):Result<Array<RoofTrim>, String> {
+  public function build(ctx:DrainageContext):Result<Array<RoofTrim>, String> {
+    final s = ctx.spec;
+    final surface = ctx.surface;
+    final low = ctx.low;
+    final level = ctx.level;
+    final levels = ctx.levels;
+    final ends = ctx.ends;
+    final ground = ctx.ground;
+    final flow = ctx.flow;
+    final exposure = ctx.exposure ?? 0;
     final t = gutter.thickness;
     final gauge = pipe.thickness;
     if (t <= 0 || width <= 2 * t || (!round && depth <= t)) return Err("Gutter dimensions must leave an open channel");

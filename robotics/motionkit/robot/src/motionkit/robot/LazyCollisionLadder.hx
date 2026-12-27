@@ -7,6 +7,18 @@ import motionkit.robot.StructuredLadder.LadderSelection;
 import robotkit.manipulation.ClearanceViolation;
 import robotkit.manipulation.ClearanceWorld;
 
+/** Optional sweep, refinement, transition checks and weighting for `LazyCollisionLadder.selectWithChecks`. */
+typedef LazyCollisionOptions = {
+  ?sweep:(Array<Float>, Array<Float>) -> Null<ClearanceViolation>,
+  ?coarse:CoarseSearchOptions,
+  ?refinedCheck:(LadderSelection) -> Null<RefinedCollision>,
+  ?stateCost:(Int, LatticeCandidate) -> Float,
+  ?entrySweep:(Array<Float>, Array<Float>) -> Null<ClearanceViolation>,
+  ?exitCheck:(Array<Float>) -> Null<ClearanceViolation>,
+  ?weights:Array<Float>,
+  ?rollWeight:Float
+}
+
 /** Check only winning routes and disable colliding sample candidates.
  * Failed sweeps exclude transitions; final sweeps report sampled clearance. */
 class LazyCollisionLadder {
@@ -19,8 +31,10 @@ class LazyCollisionLadder {
     final selected = selectWithChecks(problem,
       q -> clearance.violation(q, contact),
       rounds,
-      (from, to) -> clearance.sweep(from, to, contact),
-      coarse);
+      {
+        sweep: (from, to) -> clearance.sweep(from, to, contact),
+        coarse: coarse
+      });
     if (selected.diagnostic != null) return selected;
     var closest:Null<ClearanceViolation> = null;
     for (i in 0...selected.candidates.length) {
@@ -35,14 +49,15 @@ class LazyCollisionLadder {
   public static function selectWithChecks(problem:CandidateProblem,
       check:(Array<Float>) -> Null<ClearanceViolation>,
       rounds:Int = 8,
-      ?sweep:(Array<Float>, Array<Float>) -> Null<ClearanceViolation>,
-      ?coarse:CoarseSearchOptions,
-      ?refinedCheck:(LadderSelection) -> Null<RefinedCollision>,
-      ?stateCost:(Int, LatticeCandidate) -> Float,
-      ?entrySweep:(Array<Float>, Array<Float>) -> Null<ClearanceViolation>,
-      ?exitCheck:(Array<Float>) -> Null<ClearanceViolation>,
-      ?weights:Array<Float>,
-      rollWeight:Float = 0):LadderSelection {
+      ?options:LazyCollisionOptions):LadderSelection {
+    final sweep = options?.sweep;
+    final coarse = options?.coarse;
+    final refinedCheck = options?.refinedCheck;
+    final stateCost = options?.stateCost;
+    final entrySweep = options?.entrySweep;
+    final exitCheck = options?.exitCheck;
+    final weights = options?.weights;
+    final rollWeight = options?.rollWeight ?? 0;
     if (problem == null || check == null
       || rounds < 1) {
       throw "Lazy collision selection requires a problem, checker and positive round budget";

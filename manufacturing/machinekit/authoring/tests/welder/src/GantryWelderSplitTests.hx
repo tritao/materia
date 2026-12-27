@@ -17,35 +17,41 @@ import std.units.Power;
 import std.units.Volume;
 
 function weldingTableDescriptor():ComponentDescriptor {
-  return ComponentDescriptor("user.welding-table", "Welding Table", "1.0.0", HxonPart, [
-    InputSpec("length", "quantity:length", Number(900.0, "length"), "mm", ParameterHints([], 400.0, 2400.0)),
-    InputSpec("width", "quantity:length", Number(500.0, "length"), "mm", ParameterHints([], 300.0, 1500.0)),
-    InputSpec("height", "quantity:length", Number(800.0, "length"), "mm", ParameterHints([], 600.0, 1100.0))
-  ], [], (inputs, _) -> {
-    final len = readFloat(inputs, "length", 900.0);
-    final wid = readFloat(inputs, "width", 500.0);
-    final h = readFloat(inputs, "height", 800.0);
-    Ok(Blueprint("user.welding-table", "1.0.0", HxonPart("table-doc", 'part "Welding Table" {}', inputs), [
-      BlueprintPort.datum("base", "machinekit.mount", BlueprintPose.identity()),
-      BlueprintPort.datum("top_surface", "machinekit.mount", BlueprintPose.translate(0.0, 0.0, h), [
-        "length" => Number(len, "length"),
-        "width" => Number(wid, "length")
-      ])
-    ], [
-      BlueprintFacet("machinekit.purchasing", [
-        "partNumber" => Text("CELL-TBL-900X500"),
-        "description" => Text("Steel Welding Table 900x500"),
-        "quantity" => Number(1.0, ""),
-        "unit" => Text("ea"),
-        "category" => Text("workholding"),
-        "manufacturer" => Text("Siegmund")
-      ])
-    ], []));
-  });
+  return ComponentDescriptor({id: "user.welding-table", label: "Welding Table", version: "1.0.0", sourceKind: HxonPart},
+    [
+      InputSpec("length", "quantity:length", Number(900.0, "length"), "mm", ParameterHints([], 400.0, 2400.0)),
+      InputSpec("width", "quantity:length", Number(500.0, "length"), "mm", ParameterHints([], 300.0, 1500.0)),
+      InputSpec("height", "quantity:length", Number(800.0, "length"), "mm", ParameterHints([], 600.0, 1100.0))
+    ], [], (inputs, _) -> {
+      final len = readFloat(inputs, "length", 900.0);
+      final wid = readFloat(inputs, "width", 500.0);
+      final h = readFloat(inputs, "height", 800.0);
+      Ok(Blueprint("user.welding-table", "1.0.0", HxonPart("table-doc", 'part "Welding Table" {}', inputs), [
+        BlueprintPort.datum("base", "machinekit.mount", BlueprintPose.identity()),
+        BlueprintPort.datum("top_surface", "machinekit.mount", BlueprintPose.translate(0.0, 0.0, h), [
+          "length" => Number(len, "length"),
+          "width" => Number(wid, "length")
+        ])
+      ], [
+        BlueprintFacet("machinekit.purchasing", [
+          "partNumber" => Text("CELL-TBL-900X500"),
+          "description" => Text("Steel Welding Table 900x500"),
+          "quantity" => Number(1.0, ""),
+          "unit" => Text("ea"),
+          "category" => Text("workholding"),
+          "manufacturer" => Text("Siegmund")
+        ])
+      ], []));
+    });
 }
 
 function fixtureClampDescriptor():ComponentDescriptor {
-  return ComponentDescriptor("user.plate-fixture", "Workpiece Edge Fixture", "1.0.0", HxonPart, [
+  return ComponentDescriptor({
+    id: "user.plate-fixture",
+    label: "Workpiece Edge Fixture",
+    version: "1.0.0",
+    sourceKind: HxonPart
+  }, [
     InputSpec("length", "quantity:length", Number(240.0, "length"), "mm", ParameterHints([], 50.0, 600.0))
   ], [], (inputs, _) -> {
     Ok(Blueprint("user.plate-fixture", "1.0.0", HxonPart("fixture-doc", 'part "Edge Fixture" {}', inputs), [
@@ -64,7 +70,12 @@ function fixtureClampDescriptor():ComponentDescriptor {
 }
 
 function gasCylinderDescriptor():ComponentDescriptor {
-  return ComponentDescriptor("supplier.gas-cylinder", "Shielding Gas Cylinder", "1.0.0", PinnedAsset, [
+  return ComponentDescriptor({
+    id: "supplier.gas-cylinder",
+    label: "Shielding Gas Cylinder",
+    version: "1.0.0",
+    sourceKind: PinnedAsset
+  }, [
     InputSpec("mixture", "String", Text("Ar/CO2 82/18"), null,
       ParameterHints(["Ar/CO2 82/18", "Ar/CO2 92/8", "100% Ar"]))
   ], [], (inputs, _) -> {
@@ -95,7 +106,12 @@ function gasCylinderDescriptor():ComponentDescriptor {
 }
 
 function powerSourceDescriptor():ComponentDescriptor {
-  return ComponentDescriptor("supplier.mig-power-source", "MIG Welding Power Source", "1.0.0", PinnedAsset, [
+  return ComponentDescriptor({
+    id: "supplier.mig-power-source",
+    label: "MIG Welding Power Source",
+    version: "1.0.0",
+    sourceKind: PinnedAsset
+  }, [
     InputSpec("maxCurrent", "quantity:current", Number(350.0, "current"), "A",
       ParameterHints([], 200.0, 500.0))
   ], [], (inputs, _) -> {
@@ -260,18 +276,37 @@ function findBomLine(bom:Array<BomLine>, partNumber:String):Null<BomLine> {
     InsertComponentOptions("psu", "power_source", null, null, null, -800.0, 100.0, 0.0)).unwrap().source;
 
   // 3. Route service connections (shielding gas hose & weld power cable).
-  source = ComponentAssembly.addConnection(source, "Shielding Gas Hose", "fluid.gas", "gas.outlet", "gantry.gas_in",
-    "6mm PU hose", 3000.0, "gas_hose").unwrap().source;
+  source = ComponentAssembly.addConnection(source, "Shielding Gas Hose", "fluid.gas", "gas.outlet", "gantry.gas_in", {
+    spec: "6mm PU hose",
+    lengthMm: 3000.0,
+    id: "gas_hose"
+  }).unwrap().source;
   source = ComponentAssembly.addConnection(source, "MIG Power Cable", "electrical.power", "psu.weld_out",
-    "gantry.power_in", "35mm2 Cu weld cable", 3500.0, "weld_cable").unwrap().source;
+    "gantry.power_in", {spec: "35mm2 Cu weld cable", lengthMm: 3500.0, id: "weld_cable"}).unwrap().source;
 
   // 4. Add parts-list-only consumable bomItems (ER70S-6 wire spool + M6 contact tips).
   source = ComponentAssembly.addBomItem(source, "ER70S-6 1.2mm MIG Wire Spool (15kg)", "WLD-WIRE-ER70S6-1.2-15KG",
-    2.0, "spool", "consumable", "ESAB", "gantry", "wire_spool").unwrap().source;
-  source = ComponentAssembly.addBomItem(source, "M6 Contact Tip 1.2mm (Pack)", "WLD-TIP-M6-1.2", 10.0, "ea",
-    "consumable", "Binzel", "gantry", "tips_primary").unwrap().source;
-  source = ComponentAssembly.addBomItem(source, "M6 Contact Tip 1.2mm (Spares)", "WLD-TIP-M6-1.2", 5.0, "ea",
-    "consumable", "Binzel", "gantry", "tips_spare").unwrap().source;
+    2.0, {
+      unit: "spool",
+      category: "consumable",
+      manufacturer: "ESAB",
+      forOccurrence: "gantry",
+      id: "wire_spool"
+    }).unwrap().source;
+  source = ComponentAssembly.addBomItem(source, "M6 Contact Tip 1.2mm (Pack)", "WLD-TIP-M6-1.2", 10.0, {
+    unit: "ea",
+    category: "consumable",
+    manufacturer: "Binzel",
+    forOccurrence: "gantry",
+    id: "tips_primary"
+  }).unwrap().source;
+  source = ComponentAssembly.addBomItem(source, "M6 Contact Tip 1.2mm (Spares)", "WLD-TIP-M6-1.2", 5.0, {
+    unit: "ea",
+    category: "consumable",
+    manufacturer: "Binzel",
+    forOccurrence: "gantry",
+    id: "tips_spare"
+  }).unwrap().source;
 
   // Evaluate initial split cell.
   final before = ComponentAssembly.open(source, reg).unwrap();

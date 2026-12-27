@@ -7,6 +7,25 @@ import framingkit.FramingMachining.MachiningOperation;
 import framingkit.FramingMachining.MemberSchedule;
 import framingkit.SteelFraming.CutMember;
 
+/** Placement metadata for a single lattice joist row. */
+typedef LatticePlacement = {
+  ?slot:String,
+  ?offset:Float,
+  ?ridge:Bool
+}
+
+/** Layout dimensions and pattern for a row of lattice joists. */
+typedef LatticeRowSpec = {
+  length:Float,
+  width:Float,
+  depth:Float,
+  spacing:Float,
+  pitch:Float,
+  pattern:String,
+  ?inset:Float,
+  ?ridge:Bool
+}
+
 /** FreeCAD C+C lattice elevations. The cut origin of a diagonal is on its web. */
 class LatticeJoist {
   public static function present(building:bimkit.core.Building):Bool
@@ -29,17 +48,31 @@ class LatticeJoist {
   public static function floor(panel:Slab, system:SteelPreset):Array<MemberSchedule> {
     final error = problem(panel, system);
     if (error != null) throw Exception(error);
-    return rows(system, panel.part.width, panel.part.depth, panel.latticeDepth, panel.joistSpacing,
-      panel.braceSpacing, panel.latticePattern);
+    return rows(system, {
+      length: panel.part.width,
+      width: panel.part.depth,
+      depth: panel.latticeDepth,
+      spacing: panel.joistSpacing,
+      pitch: panel.braceSpacing,
+      pattern: panel.latticePattern
+    });
   }
 
-  public static function rows(system:SteelPreset, length:Float, width:Float, depth:Float, spacing:Float,
-      pitch:Float, pattern:String, inset:Float = 0, ridge:Bool = false):Array<MemberSchedule> {
+  public static function rows(system:SteelPreset, spec:LatticeRowSpec):Array<MemberSchedule> {
+    final width = spec.width;
+    final spacing = spec.spacing;
+    final inset = spec.inset ?? 0.0;
+    final ridge = spec.ridge ?? false;
     if (width < 2 * system.web || spacing < system.web) throw Exception("Invalid lattice row spacing or width");
     final result:Array<MemberSchedule> = [];
     function append(slot:String, y:Float):Void {
-      for (entry in resolve(system, length, depth, pitch, pattern, slot, y + inset, ridge && slot == "end"))
+      for (entry in resolve(system, spec.length, spec.depth, spec.pitch, spec.pattern, {
+        slot: slot,
+        offset: y + inset,
+        ridge: ridge && slot == "end"
+      })) {
         result.push(entry);
+      }
     }
     append("start", 0);
     var index = 1;
@@ -52,7 +85,10 @@ class LatticeJoist {
   }
 
   public static function resolve(system:SteelPreset, span:Float, depth:Float, spacing:Float,
-      pattern:String, slot:String = "start", offset:Float = 0, ridge:Bool = false):Array<MemberSchedule> {
+      pattern:String, ?placement:LatticePlacement):Array<MemberSchedule> {
+    final slot = placement?.slot ?? "start";
+    final offset = placement?.offset ?? 0.0;
+    final ridge = placement?.ridge ?? false;
     final f = system.flange;
     final t = system.thickness;
     if (!patterns().contains(pattern) || span < 2 * f || spacing < 4 * f || depth < 2 * (f * 1.05 + t + 2))

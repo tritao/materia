@@ -66,7 +66,15 @@ class MachiningRunTests {
       Vec3(0.012, 0.012, 0.01),
       Vec3(0.004, 0.012, 0.01)
     ]);
-    final setup = Setup("1", Vec3(0, 0, 0), SetupStock(0.0, 0.02, 0.0, 0.02, 0.01, 0.008, 0.014));
+    final setup = Setup("1", Vec3(0, 0, 0), SetupStock({
+      minX: 0.0,
+      maxX: 0.02,
+      minY: 0.0,
+      maxY: 0.02,
+      top: 0.01,
+      bottom: 0.008,
+      safeZ: 0.014
+    }));
     final cam = CamJob(0.014, 12000).pocket(contour, Tool(3, 0.0, 0.002), 0.009, 0.01, 0.001).finish(setup);
     final baseline = ToolpathMotion.lower(cam, binding);
     final controlledOps = cam.ops.copy();

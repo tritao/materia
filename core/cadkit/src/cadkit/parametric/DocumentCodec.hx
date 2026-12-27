@@ -866,18 +866,20 @@ class DocumentCodec {
     final anchor = obj.string("anchor");
     if (kind == CadKit.ShapeKind.Edge && anchor != "midpoint" && anchor != "start")
       throw ParametricError("Edge fingerprint requires a stated anchor");
-    return TopologyFingerprint.fromData(kind,
-      surfaceKind(stringField(obj, "surface")),
-      curveKind(stringField(obj, "curve")),
-      numberField(obj, "x"),
-      numberField(obj, "y"),
-      numberField(obj, "z"),
-      numberField(obj, "dx"),
-      numberField(obj, "dy"),
-      numberField(obj, "dz"),
-      numberField(obj, "measure"),
-      anchor == "midpoint",
-      currentName(obj));
+    return TopologyFingerprint.fromData({
+      kind: kind,
+      surfaceKind: surfaceKind(stringField(obj, "surface")),
+      curveKind: curveKind(stringField(obj, "curve")),
+      x: numberField(obj, "x"),
+      y: numberField(obj, "y"),
+      z: numberField(obj, "z"),
+      dx: numberField(obj, "dx"),
+      dy: numberField(obj, "dy"),
+      dz: numberField(obj, "dz"),
+      measure: numberField(obj, "measure"),
+      midpoint: anchor == "midpoint",
+      name: currentName(obj)
+    });
   }
 
   private static function encodeVector(value:Vector):JsonObject
@@ -984,18 +986,20 @@ class DocumentCodec {
       throw ParametricError("Edge fingerprint requires a stated anchor");
     final validName = (record.name != null && record.naming != null && record.naming == cadkit.Shape.namingScheme())
       ? record.name : null;
-    return TopologyFingerprint.fromData(kind,
-      surfaceKind(record.surface),
-      curveKind(record.curve),
-      record.x,
-      record.y,
-      record.z,
-      record.dx,
-      record.dy,
-      record.dz,
-      record.measure,
-      record.anchor == "midpoint",
-      validName);
+    return TopologyFingerprint.fromData({
+      kind: kind,
+      surfaceKind: surfaceKind(record.surface),
+      curveKind: curveKind(record.curve),
+      x: record.x,
+      y: record.y,
+      z: record.z,
+      dx: record.dx,
+      dy: record.dy,
+      dz: record.dz,
+      measure: record.measure,
+      midpoint: record.anchor == "midpoint",
+      name: validName
+    });
   }
 
   private static function shapeKindName(kind:CadKit.ShapeKind):String {

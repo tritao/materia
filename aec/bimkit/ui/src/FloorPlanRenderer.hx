@@ -20,6 +20,13 @@ import haxeon.ui.Path.PathBuilder;
 import haxeon.ui.Rect;
 import haxeon.ui.theme.ThemeTokens;
 
+private typedef TempDimStyle = {
+  final alongWall:Bool;
+  final active:Bool;
+  final input:String;
+  final invalid:Bool;
+}
+
 /** Room annotations use model coordinates for placement and pixels for text clearance. */
 struct RoomLabel {
   public final y:Float;
@@ -162,7 +169,13 @@ class FloorPlanRenderer {
     final pos = line.vertical ? frame.x(line.at) : frame.y(line.at);
     if (pos < 0 || pos > (line.vertical ? frame.width : frame.height)) return;
     surface.guide(canvas, frame.view, projectkit.drawing.DrawingSnap.SnapTarget(line.at, 0, Guide),
-      line.vertical, frame.width, frame.height, color, false, preview ? null : labelBounds);
+      line.vertical, {
+        width: frame.width,
+        height: frame.height,
+        color: color,
+        marker: false,
+        labels: preview ? null : labelBounds
+      });
   }
 
   function snapMarker(x:Float, y:Float, label:String, ink:Color):Void {
@@ -228,11 +241,30 @@ class FloorPlanRenderer {
         labelBounds.push(Rect(cx - (full ? 54 : 31), cy - (full ? 26 : 10),
           full ? 108 : 62, full ? 52 : 20));
       }
-      if (full) surface.label(canvas, fonts, "Enclosure " + (i + 1), cx, cy - 17, w - 12, t.textPrimary, 13);
-      surface.label(canvas, fonts, area.roundTo(2) + " m²", cx, cy, w - 10, t.accent, 12);
       if (full) {
-        surface.label(canvas, fonts, perimeter.roundTo(2) + " m perimeter",
-          cx, cy + 17, w - 12, t.textSecondary, 11);
+        surface.label(canvas, fonts, "Enclosure " + (i + 1), {
+          cx: cx,
+          cy: cy - 17,
+          max: w - 12,
+          color: t.textPrimary,
+          size: 13
+        });
+      }
+      surface.label(canvas, fonts, area.roundTo(2) + " m²", {
+        cx: cx,
+        cy: cy,
+        max: w - 10,
+        color: t.accent,
+        size: 12
+      });
+      if (full) {
+        surface.label(canvas, fonts, perimeter.roundTo(2) + " m perimeter", {
+          cx: cx,
+          cy: cy + 17,
+          max: w - 12,
+          color: t.textSecondary,
+          size: 11
+        });
       }
     }
   }
@@ -285,7 +317,15 @@ class FloorPlanRenderer {
           canvas.fillRect(Rect(frame.x(a.x), frame.y(b.y), (b.x - a.x) * scale, (b.y - a.y) * scale), ink);
         }
       }
-      if (w > 60 && h > 25) surface.label(canvas, fonts, deck.label, x + w / 2, y + h / 2, w - 12, ink, 12);
+      if (w > 60 && h > 25) {
+        surface.label(canvas, fonts, deck.label, {
+          cx: x + w / 2,
+          cy: y + h / 2,
+          max: w - 12,
+          color: ink,
+          size: 12
+        });
+      }
     }
     for (s in level.spaces) {
       // Preserve label and marker clearance at the clip edge.
@@ -330,7 +370,15 @@ class FloorPlanRenderer {
         final h = b.depth * scale;
         canvas.fillRect(Rect(x, y, w, h), t.textSecondary);
         if (w > 2 && h > 2) canvas.fillRect(Rect(x + 1, y + 1, w - 2, h - 2), t.surfaceRaised);
-        if (w > 24 && h > 15) surface.label(canvas, fonts, item.label, x + w / 2, y + h / 2, w - 4, t.textPrimary, 11);
+        if (w > 24 && h > 15) {
+          surface.label(canvas, fonts, item.label, {
+            cx: x + w / 2,
+            cy: y + h / 2,
+            max: w - 4,
+            color: t.textPrimary,
+            size: 11
+          });
+        }
       }
       if (editingWall || (s.furniture.length > 0 && !clearMode && !picked)) continue;
       final label = RoomLabel.place(frame, strip, pointY);
@@ -348,13 +396,23 @@ class FloorPlanRenderer {
         final space = labelWidth - (tight ? 6 : 12);
         final half = Math.min(nameCount * NAME_ADVANCE, space) / 2;
         roomLabelBounds.set(s.id, Rect(cx - half, cy - (area ? 18 : 9), half * 2, area ? 37 : 18));
-        surface.label(canvas, fonts, name, cx, cy - (area ? 9 : 0), space, picked ? t.accent : t.textPrimary,
-          tight ? 11 : 13);
+        surface.label(canvas, fonts, name, {
+          cx: cx,
+          cy: cy - (area ? 9 : 0),
+          max: space,
+          color: picked ? t.accent : t.textPrimary,
+          size: tight ? 11 : 13
+        });
       }
       if (area) {
         surface.label(canvas, fonts,
-          (measure == null ? s.areaM2() : measure.areaM2).roundTo(2) + " m²", cx, cy + 10,
-          labelWidth - 10, t.textSecondary, 12);
+          (measure == null ? s.areaM2() : measure.areaM2).roundTo(2) + " m²", {
+            cx: cx,
+            cy: cy + 10,
+            max: labelWidth - 10,
+            color: t.textSecondary,
+            size: 12
+          });
       }
     }
   }
@@ -523,7 +581,13 @@ class FloorPlanRenderer {
           canvas.fillRoundedRect(Rect(left + 1, top + 1, tag.width - 2, tag.height - 2), 3,
             t.surfaceRaised);
         }
-        surface.label(canvas, fonts, tag.text, cx, cy, tag.width - 2, active ? t.textOnAccent : t.textSecondary, 11);
+        surface.label(canvas, fonts, tag.text, {
+          cx: cx,
+          cy: cy,
+          max: tag.width - 2,
+          color: active ? t.textOnAccent : t.textSecondary,
+          size: 11
+        });
       }
     }
   }
@@ -558,7 +622,7 @@ class FloorPlanRenderer {
         final box = Rect(left, top, size, 16);
         occupied.push(box);
         canvas.fillRoundedRect(box, 4, t.surfaceRaised);
-        surface.label(canvas, fonts, text, cx, cy, size, t.success, 11);
+        surface.label(canvas, fonts, text, {cx: cx, cy: cy, max: size, color: t.success, size: 11});
         return;
       }
     }
@@ -592,7 +656,11 @@ class FloorPlanRenderer {
           final cross = wall.vertical ? wall.x : wall.y;
           final at = start + archkit.OpeningAlignment.inset(side, cut.width) + link.offset.amount;
           final mark = projectkit.drawing.DrawingSnap.SnapTarget(at, cross, Alignment);
-          surface.guide(canvas, frame.view, mark, !wall.vertical, width, height, t.success);
+          surface.guide(canvas, frame.view, mark, !wall.vertical, {
+            width: width,
+            height: height,
+            color: t.success
+          });
           final span = cut.width * frame.view.scale;
           final rect = wall.vertical ? Rect(frame.x(cross) - 1, frame.y(start + cut.width), 2, span)
             : Rect(frame.x(start), frame.y(cross) - 1, span, 2);
@@ -610,8 +678,11 @@ class FloorPlanRenderer {
     final ink = opening.problem == "" ? t.accent : t.danger;
     final mark = opening.mark;
     if (mark != null && view.drag == null) {
-      surface.guide(canvas, frame.view, mark, !wall.vertical, width, height,
-        opening.problem == "" ? t.success : t.danger);
+      surface.guide(canvas, frame.view, mark, !wall.vertical, {
+        width: width,
+        height: height,
+        color: opening.problem == "" ? t.success : t.danger
+      });
     }
     final x = frame.x(wall.x);
     final y = frame.y(wall.y);
@@ -646,13 +717,22 @@ class FloorPlanRenderer {
       var start = 0.0;
       for (at in positions) {
         for (mm in [at - start, opening.width]) {
-          surface.dimension(canvas, fonts, mm * scale, fmt.value(mm), ink, t.surfaceSunken, outside, true);
+          surface.dimension(canvas, fonts, mm * scale, fmt.value(mm), {
+            ink: ink,
+            paper: t.surfaceSunken,
+            reverseWitness: outside,
+            chain: true
+          });
           canvas.translate(mm * scale, 0);
         }
         start = at + opening.width;
       }
-      surface.dimension(canvas, fonts, (wall.length - start) * scale, fmt.value(wall.length - start), ink,
-        t.surfaceSunken, outside, true);
+      surface.dimension(canvas, fonts, (wall.length - start) * scale, fmt.value(wall.length - start), {
+        ink: ink,
+        paper: t.surfaceSunken,
+        reverseWitness: outside,
+        chain: true
+      });
     }
     canvas.restore();
   }
@@ -696,13 +776,19 @@ class FloorPlanRenderer {
     final fmt = view.plan.dimensions;
     canvas.save();
     canvas.translate(frame.x(section.west), layout.widthY);
-    surface.dimension(canvas, fonts, dx * scale, fmt.value(dx) + (widthLock ? " L" : ""), dim, t.surfaceSunken);
+    surface.dimension(canvas, fonts, dx * scale, fmt.value(dx) + (widthLock ? " L" : ""), {
+      ink: dim,
+      paper: t.surfaceSunken
+    });
     canvas.restore();
     canvas.save();
     canvas.translate(layout.depthX, frame.y(section.south));
     canvas.rotate(-Math.PI / 2);
-    surface.dimension(canvas, fonts, dy * scale, fmt.value(dy) + (depthLock ? " L" : ""), dim, t.surfaceSunken,
-      layout.onRight);
+    surface.dimension(canvas, fonts, dy * scale, fmt.value(dy) + (depthLock ? " L" : ""), {
+      ink: dim,
+      paper: t.surfaceSunken,
+      reverseWitness: layout.onRight
+    });
     canvas.restore();
   }
 
@@ -722,7 +808,12 @@ class FloorPlanRenderer {
         default: " L";
       };
       final label = if (hide) "" else fmt.value(item.length) + (if (locked && span >= 42) suffix else "");
-      surface.dimension(canvas, fonts, span, label, locked ? t.success : t.accent, t.surfaceSunken, item.reverse, true);
+      surface.dimension(canvas, fonts, span, label, {
+        ink: locked ? t.success : t.accent,
+        paper: t.surfaceSunken,
+        reverseWitness: item.reverse,
+        chain: true
+      });
       canvas.restore();
     }
   }
@@ -758,24 +849,42 @@ class FloorPlanRenderer {
       final cuts = wall.openings.copy();
       cuts.sort((a, b) -> std.Comparison.compare(a.along, b.along));
       if (cuts.length == 0) {
-        surface.dimension(canvas, fonts, wall.length * scale, fmt.value(wall.length), ink, t.surfaceSunken, reverse,
-          true);
+        surface.dimension(canvas, fonts, wall.length * scale, fmt.value(wall.length), {
+          ink: ink,
+          paper: t.surfaceSunken,
+          reverseWitness: reverse,
+          chain: true
+        });
       } else {
         var cursor = 0.0;
         for (cut in cuts) {
           final before = cut.along - cursor;
           if (before > 0) {
-            surface.dimension(canvas, fonts, before * scale, fmt.value(before), ink, t.surfaceSunken, reverse, true);
+            surface.dimension(canvas, fonts, before * scale, fmt.value(before), {
+              ink: ink,
+              paper: t.surfaceSunken,
+              reverseWitness: reverse,
+              chain: true
+            });
             canvas.translate(before * scale, 0);
           }
-          surface.dimension(canvas, fonts, cut.width * scale, fmt.value(cut.width), ink, t.surfaceSunken, reverse,
-            true);
+          surface.dimension(canvas, fonts, cut.width * scale, fmt.value(cut.width), {
+            ink: ink,
+            paper: t.surfaceSunken,
+            reverseWitness: reverse,
+            chain: true
+          });
           canvas.translate(cut.width * scale, 0);
           cursor = cut.along + cut.width;
         }
         final tail = wall.length - cursor;
         if (tail > 0) {
-          surface.dimension(canvas, fonts, tail * scale, fmt.value(tail), ink, t.surfaceSunken, reverse, true);
+          surface.dimension(canvas, fonts, tail * scale, fmt.value(tail), {
+            ink: ink,
+            paper: t.surfaceSunken,
+            reverseWitness: reverse,
+            chain: true
+          });
         }
       }
       canvas.restore();
@@ -799,7 +908,7 @@ class FloorPlanRenderer {
       canvas.fillRoundedRect(Rect(cx - r, cy - r, r * 2, r * 2), r, t.accent);
       canvas.fillRoundedRect(Rect(cx - r + 1.5, cy - r + 1.5, (r - 1.5) * 2, (r - 1.5) * 2), r - 1.5,
         t.surfaceRaised);
-      surface.label(canvas, fonts, marker.code, cx, cy, r * 1.8, t.accent, 11);
+      surface.label(canvas, fonts, marker.code, {cx: cx, cy: cy, max: r * 1.8, color: t.accent, size: 11});
     }
   }
 
@@ -837,7 +946,13 @@ class FloorPlanRenderer {
       final box = Rect(cx - boxW / 2, cy - boxH / 2, boxW, boxH);
       canvas.fillRoundedRect(box, 4, t.surfaceRaised);
       canvas.drawRectBorder(box, active ? 1.5 : 1.0, active ? t.accent : t.borderStrong);
-      surface.label(canvas, fonts, note.text, cx, cy, boxW - 6, active ? t.accent : t.textPrimary, textSize);
+      surface.label(canvas, fonts, note.text, {
+        cx: cx,
+        cy: cy,
+        max: boxW - 6,
+        color: active ? t.accent : t.textPrimary,
+        size: textSize
+      });
     }
   }
 
@@ -853,7 +968,7 @@ class FloorPlanRenderer {
     arrow.moveTo(pts[0].x, pts[0].y);
     for (i in 1...pts.length) arrow.lineTo(pts[i].x, pts[i].y);
     canvas.fillTransient(arrow.close().build(), t.textPrimary);
-    surface.label(canvas, fonts, "N", cx, cy + r + 11, 24, t.textSecondary, 10);
+    surface.label(canvas, fonts, "N", {cx: cx, cy: cy + r + 11, max: 24, color: t.textSecondary, size: 10});
   }
 
   function drawScaleBar(width:Float, height:Float):Void {
@@ -869,8 +984,14 @@ class FloorPlanRenderer {
     canvas.fillRect(Rect(left, top, half, barHeight), t.textPrimary);
     canvas.fillRect(Rect(left + half, top, half, barHeight), t.surfaceRaised);
     canvas.drawRectBorder(Rect(left, top, bar.span, barHeight), 1.0, t.textPrimary);
-    surface.label(canvas, fonts, "0", left + 2, top - 8, 24, t.textSecondary, 10);
-    surface.label(canvas, fonts, bar.label(), left + bar.span, top - 8, 60, t.textPrimary, 10);
+    surface.label(canvas, fonts, "0", {cx: left + 2, cy: top - 8, max: 24, color: t.textSecondary, size: 10});
+    surface.label(canvas, fonts, bar.label(), {
+      cx: left + bar.span,
+      cy: top - 8,
+      max: 60,
+      color: t.textPrimary,
+      size: 10
+    });
   }
 
   function drawPolygonLabel(item:PlanDimension):Void {
@@ -902,37 +1023,52 @@ class FloorPlanRenderer {
       canvas.fillRoundedRect(Rect(x - 2, y - 4.5, 4, 6), 2, t.surfaceRaised);
       canvas.fillRoundedRect(Rect(x - 5, y - 1, 10, 7), 1.5, ink);
     }
-    surface.label(canvas, fonts, '${item.length}' + item.unit(), item.x + (locked ? 8 : 0), item.y,
-      width - (locked ? 20 : 4), ink, 12);
+    surface.label(canvas, fonts, '${item.length}' + item.unit(), {
+      cx: item.x + (locked ? 8 : 0),
+      cy: item.y,
+      max: width - (locked ? 20 : 4),
+      color: ink,
+      size: 12
+    });
   }
 
   /** Keep the value upright even when the dimension line runs north. */
-  function temporaryDimension(horizontal:Bool, a:Int, b:Int, across:Float, alongWall:Bool,
-      active:Bool, input:String, invalid:Bool):Void {
+  function temporaryDimension(horizontal:Bool, a:Int, b:Int, across:Float, style:TempDimStyle):Void {
     final frame = view.frame;
     final mm = Math.abs(b * 1.0 - a);
     final span = mm * frame.view.scale;
-    if (span < 1 && input == "") return;
+    if (span < 1 && style.input == "") return;
     final low = Math.min(a, b);
-    final lift = alongWall ? 26.0 : 0.0;
+    final lift = style.alongWall ? 26.0 : 0.0;
     final x = horizontal ? frame.x(low) : frame.x(across) - lift;
     final y = horizontal ? frame.y(across) - lift : frame.y(low);
-    final color = if (invalid) t.danger else if (active) t.accent else t.textSecondary;
+    final color = if (style.invalid) t.danger else if (style.active) t.accent else t.textSecondary;
     canvas.save();
     canvas.translate(x, y);
     if (!horizontal) canvas.rotate(-Math.PI / 2);
-    surface.dimension(canvas, fonts, span, "", color, t.surfaceSunken, false, true);
+    surface.dimension(canvas, fonts, span, "", {
+      ink: color,
+      paper: t.surfaceSunken,
+      reverseWitness: false,
+      chain: true
+    });
     canvas.restore();
-    final text = input == "" ? mm + " mm" : input;
+    final text = style.input == "" ? mm + " mm" : style.input;
     final size = 16 + text.codePointCount() * 7;
     // At overview zoom omit secondary values that would overlap the wall.
-    if (!active && span < (horizontal ? size + 8 : 30)) return;
+    if (!style.active && span < (horizontal ? size + 8 : 30)) return;
     final cx = horizontal ? x + span / 2 : x;
     final cy = horizontal ? y : y - span / 2;
     final bx = Math.max(size / 2 + 2, Math.min(frame.width - size / 2 - 2, cx));
     final by = Math.max(12, Math.min(frame.height - 12, cy));
-    canvas.fillRoundedRect(Rect(bx - size / 2, by - 10, size, 20), 4, active ? color : t.surfaceRaised);
-    surface.label(canvas, fonts, text, bx, by, size - 4, active ? t.textOnAccent : color, 12);
+    canvas.fillRoundedRect(Rect(bx - size / 2, by - 10, size, 20), 4, style.active ? color : t.surfaceRaised);
+    surface.label(canvas, fonts, text, {
+      cx: bx,
+      cy: by,
+      max: size - 4,
+      color: style.active ? t.textOnAccent : color,
+      size: 12
+    });
   }
 
   function drawEntry(entry:DimensionEdit, width:Float, height:Float):Void {
@@ -947,7 +1083,12 @@ class FloorPlanRenderer {
       canvas.save();
       canvas.translate(axis.x, axis.y);
       if (!axis.horizontal) canvas.rotate(-Math.PI / 2);
-      surface.dimension(canvas, fonts, axis.span, "", t.accent, t.surfaceSunken, item.reverse, true);
+      surface.dimension(canvas, fonts, axis.span, "", {
+        ink: t.accent,
+        paper: t.surfaceSunken,
+        reverseWitness: item.reverse,
+        chain: true
+      });
       canvas.restore();
       lift = (item.reverse ? 1 : -1) * (axis.horizontal ? 22 : 56);
     }
@@ -955,7 +1096,13 @@ class FloorPlanRenderer {
     final y = Math.max(14, Math.min(height - 44, axis.centreY() + (axis.horizontal ? lift : 0)));
     final value = entry.input == "" ? '${entry.distance()}' : entry.input;
     canvas.fillRoundedRect(Rect(x - 48, y - 12, 96, 24), 4, entry.problem == "" ? t.accent : t.danger);
-    surface.label(canvas, fonts, value + item.unit() + (entry.locked ? " L" : ""), x, y, 92, t.textOnAccent, 12);
+    surface.label(canvas, fonts, value + item.unit() + (entry.locked ? " L" : ""), {
+      cx: x,
+      cy: y,
+      max: 92,
+      color: t.textOnAccent,
+      size: 12
+    });
   }
 
   public function paint(width:Float, height:Float):Void {
@@ -1019,9 +1166,20 @@ class FloorPlanRenderer {
         final cx = frame.x(polygon.center.x);
         final cy = frame.y(polygon.center.y);
         if (frame.guides.length > 0) labelBounds.push(Rect(cx - 75, cy - 20, 150, 40));
-        surface.label(canvas, fonts, polygon.label, cx, cy - 9, 150, t.textPrimary, 13);
-        surface.label(canvas, fonts, polygon.usableM2.roundTo(2) + " m²", cx, cy + 10, 140,
-          t.textSecondary, 12);
+        surface.label(canvas, fonts, polygon.label, {
+          cx: cx,
+          cy: cy - 9,
+          max: 150,
+          color: t.textPrimary,
+          size: 13
+        });
+        surface.label(canvas, fonts, polygon.usableM2.roundTo(2) + " m²", {
+          cx: cx,
+          cy: cy + 10,
+          max: 140,
+          color: t.textSecondary,
+          size: 12
+        });
       }
     }
     if (tool == "Polygon" && view.polygonDraft.length > 0) {
@@ -1201,7 +1359,11 @@ class FloorPlanRenderer {
       }
       if (mark != null) {
         ink = drag.problem == "" ? t.success : t.danger;
-        surface.guide(canvas, frame.view, mark, drag.horizontal, width, height - 30, ink);
+        surface.guide(canvas, frame.view, mark, drag.horizontal, {
+          width: width,
+          height: height - 30,
+          color: ink
+        });
         caption = mark.label() + "  ·  " + action + "  ·  Move " + distance + " mm";
       }
       if (active != null && drag.problem == "") {
@@ -1287,8 +1449,12 @@ class FloorPlanRenderer {
         caption = creation.caption;
         final gx = creation.guideX;
         final gy = creation.guideY;
-        if (gx != null) surface.guide(canvas, frame.view, gx, true, width, height - 30, t.success);
-        if (gy != null) surface.guide(canvas, frame.view, gy, false, width, height - 30, t.success);
+        if (gx != null) {
+          surface.guide(canvas, frame.view, gx, true, {width: width, height: height - 30, color: t.success});
+        }
+        if (gy != null) {
+          surface.guide(canvas, frame.view, gy, false, {width: width, height: height - 30, color: t.success});
+        }
         if (gx != null || gy != null) {
           caption = (if (gx?.kind == Guide || gy?.kind == Guide) "Guide" else if (gx?.kind == Midpoint
             || gy?.kind == Midpoint) "Midpoint" else "Align")
@@ -1409,7 +1575,12 @@ class FloorPlanRenderer {
           if (caption == "No clear entrance" && width >= 350) caption += "  ·  Add or clear a door";
           canvas.restore();
           overlays.badge(15, height - 14);
-          surface.label(canvas, fonts, caption, width / 2 + 12, height - 14, width - 32, ink);
+          surface.label(canvas, fonts, caption, {
+            cx: width / 2 + 12,
+            cy: height - 14,
+            max: width - 32,
+            color: ink
+          });
           return;
         }
       }
@@ -1480,8 +1651,12 @@ class FloorPlanRenderer {
     if (stroke != null && stroke.tool == "Wall") {
       final horizontal = stroke.y == stroke.startY;
       temporaryDimension(horizontal, horizontal ? stroke.startX : stroke.startY,
-        horizontal ? stroke.x : stroke.y, horizontal ? stroke.startY : stroke.startX, true, true,
-        stroke.input, stroke.wallDistance() < 0);
+        horizontal ? stroke.x : stroke.y, horizontal ? stroke.startY : stroke.startX, {
+          alongWall: true,
+          active: true,
+          input: stroke.input,
+          invalid: stroke.wallDistance() < 0
+        });
     }
     if (drag != null) {
       if (drag.feature is WallBaseline(wall, finish)) {
@@ -1489,13 +1664,21 @@ class FloorPlanRenderer {
         for (i in 0...drag.measures.length) {
           if (editing >= 0 && editing != i) continue;
           final measure = drag.measures[i];
-          temporaryDimension(drag.horizontal, measure.reference, drag.target, measure.across, finish != null,
-            editing == i, editing == i ? drag.input : "", drag.problem != "");
+          temporaryDimension(drag.horizontal, measure.reference, drag.target, measure.across, {
+            alongWall: finish != null,
+            active: editing == i,
+            input: editing == i ? drag.input : "",
+            invalid: drag.problem != ""
+          });
         }
         if (finish == null && drag.measures.length == 0 && drag.target != drag.origin) {
           final middle = (wall.vertical ? wall.y : wall.x) + wall.length / 2;
-          temporaryDimension(drag.horizontal, drag.origin, drag.target, middle, false, true,
-            (drag.target - drag.origin) + " mm", drag.problem != "");
+          temporaryDimension(drag.horizontal, drag.origin, drag.target, middle, {
+            alongWall: false,
+            active: true,
+            input: (drag.target - drag.origin) + " mm",
+            invalid: drag.problem != ""
+          });
         }
         if (drag.problem == "" && drag.measures.length > 0) {
           final kind = finish == null ? "Centre spacing" : "Total length";
@@ -1516,11 +1699,11 @@ class FloorPlanRenderer {
       final gy = snap.guideY;
       if (gx != null) {
         surface.guide(canvas, frame.view, projectkit.drawing.DrawingSnap.SnapTarget(gx.x, gx.y, Alignment),
-          true, width, height - 30, t.success);
+          true, {width: width, height: height - 30, color: t.success});
       }
       if (gy != null) {
         surface.guide(canvas, frame.view, projectkit.drawing.DrawingSnap.SnapTarget(gy.y, gy.x, Alignment),
-          false, width, height - 30, t.success);
+          false, {width: width, height: height - 30, color: t.success});
       }
       if (gx != null && gy != null
         && (snap.label == "Endpoint" || snap.label == "Midpoint" || snap.label == "Intersection")) {
@@ -1536,11 +1719,11 @@ class FloorPlanRenderer {
       final gy = pick.guideY;
       if (gx != null) {
         surface.guide(canvas, frame.view, projectkit.drawing.DrawingSnap.SnapTarget(pick.x, gx, Alignment),
-          true, width, height - 30, color);
+          true, {width: width, height: height - 30, color: color});
       }
       if (gy != null) {
         surface.guide(canvas, frame.view, projectkit.drawing.DrawingSnap.SnapTarget(pick.y, gy, Alignment),
-          false, width, height - 30, color);
+          false, {width: width, height: height - 30, color: color});
       }
       snapMarker(frame.x(pick.x), frame.y(pick.y), pick.label, color);
       if (!invalid && pick.label != "") caption = pick.label + "  ·  " + caption;
@@ -1557,6 +1740,6 @@ class FloorPlanRenderer {
     if (view.showNorthArrow) drawNorthArrow(width, height - 30, placing);
     if (view.showScaleBar) drawScaleBar(width, height);
     canvas.restore();
-    surface.label(canvas, fonts, caption, width / 2, height - 14, width - 4, ink);
+    surface.label(canvas, fonts, caption, {cx: width / 2, cy: height - 14, max: width - 4, color: ink});
   }
 }

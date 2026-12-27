@@ -53,7 +53,9 @@ class VirtualServoOptions {
           final ticks = coarsened ? 1 : StepTicks.forLimit(rate * encoderCountsPerUnit, tickHz);
           // The virtual board starts its counters at zero in the loaded CAD joint frame.
           // Physical encoder offsets remain in the model; applying them again would move the loaded pose.
-          options.actuators.push(VirtualActuatorOptions(actuator.id, index, ratio, 0.0, countsPerUnit, ticks));
+          options.actuators.push(VirtualActuatorOptions(actuator.id, index, ratio, 0.0, countsPerUnit, {
+            minStepTicks: ticks
+          }));
           options.targetError = Math.max(options.targetError, 1.0 / (countsPerUnit * Math.abs(ratio)));
       }
     }

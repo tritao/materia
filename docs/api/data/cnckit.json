@@ -342,11 +342,23 @@
        "doc": "The firmware retract `G10` pulls back and `G11` pushes forward again."
       },
       {
+       "name": "retractSpeed",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "unretractExtraLength",
        "kind": "var",
        "signature": ":Float",
        "final": true,
        "doc": "Extra filament `G11` pushes, which `G10` did not pull."
+      },
+      {
+       "name": "unretractSpeed",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "ratioTolerance",
@@ -377,27 +389,70 @@
        "doc": "May the controller draw `G2`/`G3` arcs? Otherwise the writer draws them as short lines."
       },
       {
-       "name": "retractSpeed",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "unretractSpeed",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(filamentDiameter:Float = 0.00175, retractLength:Float = 0.0008, retractSpeed:Float = 0.035, unretractExtraLength:Float = 0.0, unretractSpeed:Float = 0.035, ratioTolerance:Float = 0.005, pathTolerance:Float = 0.0001, defaultLayerHeight:Float = 0.0002, arcs:Bool = true)"
+       "signature": "(filamentDiameter:Float = 0.00175, ?options:PrinterSettingsOptions)"
       },
       {
        "name": "filamentArea",
        "kind": "method",
        "signature": "():Float",
        "doc": "Cross-section of the filament, in m^2."
+      }
+     ]
+    },
+    {
+     "name": "PrinterSettingsOptions",
+     "kind": "typedef",
+     "file": "manufacturing/cnckit/src/cnckit/PrinterSettings.hx",
+     "fields": [
+      {
+       "name": "arcs",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "defaultLayerHeight",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "pathTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "ratioTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "retractLength",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "retractSpeed",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "unretractExtraLength",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "unretractSpeed",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
       }
      ]
     }
@@ -971,13 +1026,6 @@
      "doc": "One sampled PLC input image. Times are seconds from the controller cycle.",
      "fields": [
       {
-       "name": "airPressureOk",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "The machine's air pressure switch: the supply holds enough pressure for the vise and door."
-      },
-      {
        "name": "requestDoorOpen",
        "kind": "var",
        "signature": ":Bool",
@@ -1074,9 +1122,109 @@
        "final": true
       },
       {
+       "name": "airPressureOk",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "The machine's air pressure switch: the supply holds enough pressure for the vise and door."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(requestDoorOpen:Bool, requestDoorClose:Bool, requestClamp:Bool, requestUnclamp:Bool, cycleStart:Bool, clear:Bool, faultReset:Bool, doorOpen:Bool, doorClosed:Bool, clamped:Bool, unclamped:Bool, partPresent:Bool, spindleStopped:Bool, axesAtLoad:Bool, cycleComplete:Bool, toolChangeRequired:Bool, airPressureOk:Bool = true)"
+       "signature": "(spec:RobotInterfaceInputSpec)"
+      }
+     ]
+    },
+    {
+     "name": "RobotInterfaceInputSpec",
+     "kind": "typedef",
+     "file": "manufacturing/cnckit/src/cnckit/controller/RobotInterfaceInput.hx",
+     "fields": [
+      {
+       "name": "airPressureOk",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "axesAtLoad",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "clamped",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "clear",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "cycleComplete",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "cycleStart",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "doorClosed",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "doorOpen",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "faultReset",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "partPresent",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "requestClamp",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "requestDoorClose",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "requestDoorOpen",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "requestUnclamp",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "spindleStopped",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "toolChangeRequired",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "unclamped",
+       "kind": "var",
+       "signature": ":Bool"
       }
      ]
     },
@@ -1179,7 +1327,89 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(ready:Bool, doorOpen:Bool, doorClosed:Bool, clamped:Bool, unclamped:Bool, partPresent:Bool, inCycle:Bool, cycleComplete:Bool, alarm:RobotInterfaceAlarm, doorCoilA:Bool, doorCoilB:Bool, viseCoilA:Bool, viseCoilB:Bool, startCycle:Bool, holdCycle:Bool)"
+       "signature": "(spec:RobotInterfaceOutputsSpec)"
+      }
+     ]
+    },
+    {
+     "name": "RobotInterfaceOutputsSpec",
+     "kind": "typedef",
+     "file": "manufacturing/cnckit/src/cnckit/controller/RobotInterfaceOutputs.hx",
+     "fields": [
+      {
+       "name": "alarm",
+       "kind": "var",
+       "signature": ":RobotInterfaceAlarm"
+      },
+      {
+       "name": "clamped",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "cycleComplete",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "doorClosed",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "doorCoilA",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "doorCoilB",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "doorOpen",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "holdCycle",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "inCycle",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "partPresent",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "ready",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "startCycle",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "unclamped",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "viseCoilA",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "viseCoilB",
+       "kind": "var",
+       "signature": ":Bool"
       }
      ]
     },
@@ -1397,6 +1627,18 @@
        "final": true
       },
       {
+       "name": "powerScale",
+       "kind": "var",
+       "signature": ":HotWirePowerScale",
+       "final": true
+      },
+      {
+       "name": "grblDwellMillis",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
        "name": "marlin",
        "kind": "var",
        "signature": ":Null<MarlinFoamSettings>",
@@ -1446,21 +1688,9 @@
        "final": true
       },
       {
-       "name": "powerScale",
-       "kind": "var",
-       "signature": ":HotWirePowerScale",
-       "final": true
-      },
-      {
-       "name": "grblDwellMillis",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(flavour:HotWireFlavour, left:Vec3, right:Vec3, fullScaleS:Float, fullScaleWatts:Float, dwellPSeconds:Float, ?letters:Array<String>, ?wires:WireSet, powerScale:HotWirePowerScale = Voltage, grblDwellMillis:Int = 50, ?marlin:MarlinFoamSettings, ?cvTolerance:Float)"
+       "signature": "(flavour:HotWireFlavour, left:Vec3, right:Vec3, fullScaleS:Float, fullScaleWatts:Float, dwellPSeconds:Float, ?options:HotWireSettingsOptions)"
       },
       {
        "name": "axisLetters",
@@ -1530,6 +1760,49 @@
        "kind": "method",
        "signature": "(q:Array<Float>):Void",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "HotWireSettingsOptions",
+     "kind": "typedef",
+     "file": "manufacturing/cnckit/src/cnckit/hotwire/HotWireSettings.hx",
+     "fields": [
+      {
+       "name": "cvTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "grblDwellMillis",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "letters",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "optional": true
+      },
+      {
+       "name": "marlin",
+       "kind": "var",
+       "signature": ":MarlinFoamSettings",
+       "optional": true
+      },
+      {
+       "name": "powerScale",
+       "kind": "var",
+       "signature": ":HotWirePowerScale",
+       "optional": true
+      },
+      {
+       "name": "wires",
+       "kind": "var",
+       "signature": ":WireSet",
+       "optional": true
       }
      ]
     },

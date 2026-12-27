@@ -1,5 +1,19 @@
 package robotkit.protocol;
 
+/** Optional field initializer for a Welcome wire message. */
+typedef WelcomeInit = {
+  ?protocolVersion:Int,
+  ?serverName:String,
+  ?sessionId:Int64,
+  ?robotId:Int64,
+  ?controlGranted:Bool,
+  ?leaseId:Int64,
+  ?leaseTimeoutMs:Int,
+  ?capabilities:Array<String>,
+  ?identity:String,
+  ?permissions:Array<String>
+}
+
 @:wire class Welcome {
   @:id(1) public var protocolVersion:Int;
   @:id(2) public var serverName:String;
@@ -13,25 +27,16 @@ package robotkit.protocol;
   @:id(9) public var identity:String;
   @:id(10) public var permissions:Array<String>;
 
-  public function new(protocolVersion:Int = RobotFrame.VERSION,
-      serverName:String = "robotd",
-      ?sessionId:Int64 = null,
-      ?robotId:Int64 = null,
-      controlGranted:Bool = false,
-      ?leaseId:Int64 = null,
-      leaseTimeoutMs:Int = 0,
-      ?capabilities:Array<String>,
-      identity:String = "",
-      ?permissions:Array<String>) {
-    this.identity = identity;
-    this.permissions = permissions?.copy() ?? [];
-    this.protocolVersion = protocolVersion;
-    this.serverName = serverName;
-    this.sessionId = sessionId ?? std.Int64.ofInt(0);
-    this.robotId = robotId ?? std.Int64.ofInt(0);
-    this.controlGranted = controlGranted;
-    this.leaseId = leaseId ?? std.Int64.ofInt(0);
-    this.leaseTimeoutMs = leaseTimeoutMs;
-    this.capabilities = capabilities ?? [];
+  public function new(?init:WelcomeInit) {
+    this.identity = init?.identity ?? "";
+    this.permissions = init?.permissions?.copy() ?? [];
+    this.protocolVersion = init?.protocolVersion ?? RobotFrame.VERSION;
+    this.serverName = init?.serverName ?? "robotd";
+    this.sessionId = init?.sessionId ?? std.Int64.ofInt(0);
+    this.robotId = init?.robotId ?? std.Int64.ofInt(0);
+    this.controlGranted = init?.controlGranted ?? false;
+    this.leaseId = init?.leaseId ?? std.Int64.ofInt(0);
+    this.leaseTimeoutMs = init?.leaseTimeoutMs ?? 0;
+    this.capabilities = init?.capabilities ?? [];
   }
 }

@@ -132,11 +132,13 @@ class HeaterDeviceTests {
     for (name in ["hotend", "bed"]) {
       blueprint.sensors.push(RobotRuntimeSensorBlueprint(name,
         HeaterSensor.KIND,
-        "tip",
-        "tool",
-        1,
-        [0.0, 0.0, 0.0],
-        [0.0, 0.0, 0.0, 1.0]));
+        {
+          frameId: "tip",
+          linkId: "tool",
+          link: 1,
+          position: [0.0, 0.0, 0.0],
+          rotation: [0.0, 0.0, 0.0, 1.0]
+        }));
     }
     final options = VirtualDeviceOptions();
     options.stepsPerUnit = [1000.0];
@@ -148,26 +150,17 @@ class HeaterDeviceTests {
     for (_ in 1...21) harness.step(Int64.ofInt(++tick));
     final segment = TrajectorySegment(Int64.ofInt(0),
       Int64.fromFloat(seconds * 1e9), [joint ?? [0.0]]);
-    runtime.submitPlan(ExecutionPlanSubmission(Int64.ofInt(900),
-      Int64.ofInt(blueprint.revision),
-      Int64.ofInt(blueprint.calibrationRevision),
-      RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE
-      | RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_EVENTS,
-      [0.0],
-      [0.0],
-      [0.0],
-      [segment],
-      null,
-      null,
-      null,
-      null,
-      null,
-      true,
-      [
-        ProcessTimedEvent(Int64.ofInt(0), HOTEND, ProcessEventValue.Analog(hotendTarget)),
-        ProcessTimedEvent(Int64.ofInt(0), BED, ProcessEventValue.Analog(bedTarget)),
-        ProcessTimedEvent(Int64.ofInt(0), FAN, ProcessEventValue.Analog(fan))
-      ]),
+    runtime.submitPlan(ExecutionPlanSubmission(Int64.ofInt(900), Int64.ofInt(blueprint.revision),
+      Int64.ofInt(blueprint.calibrationRevision), RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE
+      | RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_EVENTS, {position: [0.0], velocity: [0.0], acceleration: [0.0]},
+      [segment], {
+        endsAtRest: true,
+        events: [
+          ProcessTimedEvent(Int64.ofInt(0), HOTEND, ProcessEventValue.Analog(hotendTarget)),
+          ProcessTimedEvent(Int64.ofInt(0), BED, ProcessEventValue.Analog(bedTarget)),
+          ProcessTimedEvent(Int64.ofInt(0), FAN, ProcessEventValue.Analog(fan))
+        ]
+      }),
       1);
     return {harness: harness, runtime: runtime, heaters: heaters, ticks: tick};
   }

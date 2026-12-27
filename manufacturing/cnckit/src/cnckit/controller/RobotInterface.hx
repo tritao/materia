@@ -150,22 +150,24 @@ class RobotInterface {
       && !cycleHeld && ((alarmCode == RobotInterfaceAlarm.RobotInZone && !holdRequested)
       || (alarmCode != RobotInterfaceAlarm.None && !input.clear));
 
-    return RobotInterfaceOutputs(alarmCode == RobotInterfaceAlarm.None
-      && state == IDLE && !activeCycle && input.spindleStopped && input.axesAtLoad,
-      input.doorOpen,
-      input.doorClosed,
-      input.clamped,
-      input.unclamped,
-      input.partPresent,
-      activeCycle,
-      complete,
-      alarmCode,
-      (alarmCode == RobotInterfaceAlarm.None && state == OPENING_DOOR) || reverseClosingDoor,
-      alarmCode == RobotInterfaceAlarm.None && state == CLOSING_DOOR,
-      alarmCode == RobotInterfaceAlarm.None && state == CLAMPING,
-      alarmCode == RobotInterfaceAlarm.None && state == UNCLAMPING,
-      startCycle,
-      holdRequested);
+    return RobotInterfaceOutputs({
+      ready: alarmCode == RobotInterfaceAlarm.None
+        && state == IDLE && !activeCycle && input.spindleStopped && input.axesAtLoad,
+      doorOpen: input.doorOpen,
+      doorClosed: input.doorClosed,
+      clamped: input.clamped,
+      unclamped: input.unclamped,
+      partPresent: input.partPresent,
+      inCycle: activeCycle,
+      cycleComplete: complete,
+      alarm: alarmCode,
+      doorCoilA: (alarmCode == RobotInterfaceAlarm.None && state == OPENING_DOOR) || reverseClosingDoor,
+      doorCoilB: alarmCode == RobotInterfaceAlarm.None && state == CLOSING_DOOR,
+      viseCoilA: alarmCode == RobotInterfaceAlarm.None && state == CLAMPING,
+      viseCoilB: alarmCode == RobotInterfaceAlarm.None && state == UNCLAMPING,
+      startCycle: startCycle,
+      holdCycle: holdRequested
+    });
   }
 
   function begin(next:Int):Void {

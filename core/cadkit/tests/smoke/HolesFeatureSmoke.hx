@@ -25,8 +25,8 @@ class HolesFeatureSmoke {
     return shape;
   }
 
-  static function m8():cadkit.threads.ThreadSpec return cadkit.threads.ThreadSpec("M8", 8, 1.25, 1, RightHand,
-    true);
+  static function m8():cadkit.threads.ThreadSpec return cadkit.threads.ThreadSpec("M8", 8, 1.25,
+    {starts: 1, hand: RightHand, internal: true});
 
   static function specs():Array<HoleSpec> {
     // The plate's top face, +Z into the material (pointing down), as a joint's face frame is.

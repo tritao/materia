@@ -92,16 +92,15 @@ class KinematicsKitTests {
     final slide = builder.addBody("slide");
     final work = builder.addBody("work");
     final z = Vec3(0, 0, 1);
-    builder.addJoint("rotate", Revolute, base, rotary, Transform3.identity(), Transform3.identity(), z);
+    builder.addJoint("rotate", Revolute, base, rotary, Transform3.identity(), Transform3.identity(), {axis: z});
     builder.addJoint("slide",
       Prismatic,
       rotary,
       slide,
       Transform3.fromTranslation(0.5, 0, 0),
-      Transform3.identity(),
-      Vec3(1, 0, 0));
+      Transform3.identity(), {axis: Vec3(1, 0, 0)});
     builder.addJoint("work rotate", Revolute, base, work, Transform3.fromTranslation(-0.3, 0, 0), Transform3.identity(),
-      z);
+      {axis: z});
     final flange = builder.addFrame("flange", slide, Transform3.fromTranslation(0.2, 0, 0));
     final reference = builder.addFrame("reference", work, Transform3.fromTranslation(0.1, 0, 0));
     final model = builder.build();
@@ -112,15 +111,10 @@ class KinematicsKitTests {
     final offset = Transform3.fromTranslation(0.15, 0.02, 0);
     final bounds = kinematicskit.ClearanceMotionBounds(model, dofs, state, error, flange, offset, reference);
     final envelope = kinematicskit.ClearanceMotionEnvelope(model,
-      dofs,
       state,
-      [0.3, -0.27],
-      [0.5, -0.13],
-      [slide],
-      [[0.35, 0.02, 0]],
-      flange,
-      offset,
-      reference);
+      {dofs: dofs, lower: [0.3, -0.27], upper: [0.5, -0.13]},
+      {bodies: [slide], corners: [[0.35, 0.02, 0]]},
+      {flangeFrame: flange, tcpOffset: offset, workFrame: reference});
     final first = KinematicSnapshot.of(state);
     final p = first.bodyPose(slide).transformPoint(0.35, 0.02, 0);
     final tcp = first.framePose(reference).inverse().compose(first.framePose(flange)).compose(offset);
@@ -152,15 +146,21 @@ class KinematicsKitTests {
     final foreign = builder.addBody("foreign");
     final z = Vec3(0, 0, 1);
     builder.addJoint("shared rotation", Revolute, root, shared, Transform3.fromTranslation(3, 0, 0),
-      Transform3.identity(), z, -3, 3);
-    builder.addJoint("a rotation", Revolute, shared, a, Transform3.fromTranslation(0.5, 0, 0), Transform3.identity(), z,
-      -2, 2);
-    builder.addJoint("b slide", Prismatic, shared, b, Transform3.fromTranslation(-0.5, 0, 0), Transform3.identity(),
-      Vec3(1, 0, 0), -0.4, 0.4);
+      Transform3.identity(), {axis: z, lower: -3, upper: 3});
+    builder.addJoint("a rotation", Revolute, shared, a, Transform3.fromTranslation(0.5, 0, 0), Transform3.identity(), {
+      axis: z,
+      lower: -2,
+      upper: 2
+    });
+    builder.addJoint("b slide", Prismatic, shared, b, Transform3.fromTranslation(-0.5, 0, 0), Transform3.identity(), {
+      axis: Vec3(1, 0, 0),
+      lower: -0.4,
+      upper: 0.4
+    });
     builder.addJoint("payload mount", Fixed, a, carried, Transform3.fromTranslation(0.2, 0, 0), Transform3.identity(),
-      z);
+      {axis: z});
     builder.addJoint("foreign rotation", Revolute, root, foreign, Transform3.fromTranslation(-1, 0, 0),
-      Transform3.identity(), z, -2, 2);
+      Transform3.identity(), {axis: z, lower: -2, upper: 2});
     // Sharing a source DOF is not sharing an ancestor transform: retain the follower below it.
     builder.couple("a rotation", "shared rotation", 0.25, 0.1);
     builder.couple("a rotation", "foreign rotation", -0.5, 0);
@@ -209,10 +209,16 @@ class KinematicsKitTests {
       final root = b.addBody("root");
       final drive = b.addBody("drive");
       final gear = b.addBody("gear");
-      b.addJoint("drive", Revolute, root, drive, Transform3.identity(), Transform3.identity(), Vec3(0, 0, 1), -20,
-        20);
-      b.addJoint("gear", Revolute, drive, gear, Transform3.fromTranslation(0.2, 0, 0), Transform3.identity(),
-        Vec3(0, 0, 1), -20, 20);
+      b.addJoint("drive", Revolute, root, drive, Transform3.identity(), Transform3.identity(), {
+        axis: Vec3(0, 0, 1),
+        lower: -20,
+        upper: 20
+      });
+      b.addJoint("gear", Revolute, drive, gear, Transform3.fromTranslation(0.2, 0, 0), Transform3.identity(), {
+        axis: Vec3(0, 0, 1),
+        lower: -20,
+        upper: 20
+      });
       b.couple("gear", "drive", ratio, 0.1);
       final model = b.build();
       check(kinematicskit.KinematicPeriods.equivalent(model, [0.0], [2 * Math.PI]) == (ratio == 1),
@@ -234,10 +240,16 @@ class KinematicsKitTests {
     final root = b.addBody("root");
     final drive = b.addBody("drive");
     final slide = b.addBody("slide");
-    b.addJoint("drive", Revolute, root, drive, Transform3.identity(), Transform3.identity(), Vec3(0, 0, 1), -20,
-      20);
-    b.addJoint("slide", Prismatic, drive, slide, Transform3.identity(), Transform3.identity(), Vec3(1, 0, 0), -1,
-      1);
+    b.addJoint("drive", Revolute, root, drive, Transform3.identity(), Transform3.identity(), {
+      axis: Vec3(0, 0, 1),
+      lower: -20,
+      upper: 20
+    });
+    b.addJoint("slide", Prismatic, drive, slide, Transform3.identity(), Transform3.identity(), {
+      axis: Vec3(1, 0, 0),
+      lower: -1,
+      upper: 1
+    });
     b.couple("slide", "drive", 0.01, 0);
     final model = b.build();
     check(!kinematicskit.KinematicPeriods.equivalent(model, [0.0], [2 * Math.PI]),
@@ -257,14 +269,13 @@ class KinematicsKitTests {
     final link1 = builder.addBody("link1");
     final link2 = builder.addBody("link2");
     final z = Vec3(0.0, 0.0, 1.0);
-    builder.addJoint("j1", JointKind.Revolute, base, link1, Transform3.identity(), Transform3.identity(), z);
+    builder.addJoint("j1", JointKind.Revolute, base, link1, Transform3.identity(), Transform3.identity(), {axis: z});
     builder.addJoint("j2",
       JointKind.Revolute,
       link1,
       link2,
       Transform3.fromTranslation(1.0, 0.0, 0.0),
-      Transform3.identity(),
-      z);
+      Transform3.identity(), {axis: z});
     final tip = builder.addFrame("tip", link2, Transform3.fromTranslation(0.7, 0.0, 0.0));
     final model = builder.build();
     check(model.dofCount() == 2, "planar 2R has two DOFs");
@@ -295,10 +306,7 @@ class KinematicsKitTests {
       base,
       carriage,
       Transform3.axisAngle(0.0, 0.0, 1.0, Math.PI * 0.5),
-      Transform3.fromTranslation(0.0, 0.0, -1.0),
-      Vec3(2.0, 0.0, 0.0),
-      -5.0,
-      5.0);
+      Transform3.fromTranslation(0.0, 0.0, -1.0), {axis: Vec3(2.0, 0.0, 0.0), lower: -5.0, upper: 5.0});
     final model = builder.build();
     check(model.dofLower[0] == -5.0 && model.dofUpper[0] == 5.0, "prismatic limits become the DOF range");
     final state = KinematicState(model, [3.0]);
@@ -322,8 +330,7 @@ class KinematicsKitTests {
       base,
       carriage,
       Transform3.identity(),
-      Transform3.identity(),
-      Vec3(1.0, 0.0, 0.0));
+      Transform3.identity(), {axis: Vec3(1.0, 0.0, 0.0)});
     final tip = builder.addFrame("tip", carriage, Transform3.fromTranslation(0.0, 0.2, 0.0));
     final model = builder.build();
     final state = KinematicState(model, [0.3]);
@@ -386,23 +393,20 @@ class KinematicsKitTests {
       torso,
       left,
       Transform3.fromTranslation(0.0, 0.5, 0.0),
-      Transform3.identity(),
-      z);
+      Transform3.identity(), {axis: z});
     builder.addJoint("right_shoulder",
       JointKind.Revolute,
       torso,
       right,
       Transform3.fromTranslation(0.0, -0.5, 0.0),
-      Transform3.identity(),
-      z);
+      Transform3.identity(), {axis: z});
     builder.setRootPose(table, Transform3.fromTranslation(3.0, 0.0, 0.0));
     builder.addJoint("hinge",
       JointKind.Revolute,
       table,
       lid,
       Transform3.identity(),
-      Transform3.identity(),
-      Vec3(1.0, 0.0, 0.0));
+      Transform3.identity(), {axis: Vec3(1.0, 0.0, 0.0)});
     final leftHand = builder.addFrame("left_hand", left, Transform3.fromTranslation(1.0, 0.0, 0.0));
     final rightHand = builder.addFrame("right_hand", right, Transform3.fromTranslation(1.0, 0.0, 0.0));
     final model = builder.build();
@@ -424,23 +428,23 @@ class KinematicsKitTests {
     final gearB = builder.addBody("gear_b");
     final gearC = builder.addBody("gear_c");
     final z = Vec3(0.0, 0.0, 1.0);
-    builder.addJoint("a", JointKind.Revolute, base, gearA, Transform3.identity(), Transform3.identity(), z, -2.0, 2.0);
+    builder.addJoint("a", JointKind.Revolute, base, gearA, Transform3.identity(), Transform3.identity(), {
+      axis: z,
+      lower: -2.0,
+      upper: 2.0
+    });
     builder.addJoint("b",
       JointKind.Revolute,
       base,
       gearB,
       Transform3.fromTranslation(1.0, 0.0, 0.0),
-      Transform3.identity(),
-      z,
-      -1.0,
-      3.0);
+      Transform3.identity(), {axis: z, lower: -1.0, upper: 3.0});
     builder.addJoint("c",
       JointKind.Revolute,
       base,
       gearC,
       Transform3.fromTranslation(2.0, 0.0, 0.0),
-      Transform3.identity(),
-      z);
+      Transform3.identity(), {axis: z});
     // Chain c <- b <- a, declared target-first to exercise ordering.
     builder.couple("c", "b", 2.0, 0.5);
     builder.couple("b", "a", -0.5, 0.0);
@@ -459,8 +463,16 @@ class KinematicsKitTests {
     final tb = tight.addBody("base");
     final t1 = tight.addBody("one");
     final t2 = tight.addBody("two");
-    tight.addJoint("p", JointKind.Revolute, tb, t1, Transform3.identity(), Transform3.identity(), z, -2.0, 2.0);
-    tight.addJoint("q", JointKind.Revolute, tb, t2, Transform3.identity(), Transform3.identity(), z, 0.0, 1.0);
+    tight.addJoint("p", JointKind.Revolute, tb, t1, Transform3.identity(), Transform3.identity(), {
+      axis: z,
+      lower: -2.0,
+      upper: 2.0
+    });
+    tight.addJoint("q", JointKind.Revolute, tb, t2, Transform3.identity(), Transform3.identity(), {
+      axis: z,
+      lower: 0.0,
+      upper: 1.0
+    });
     tight.couple("q", "p", 1.0, 0.0);
     final tightModel = tight.build();
     check(tightModel.dofLower[0] == 0.0 && tightModel.dofUpper[0] == 1.0, "tighter coupled limits win");
@@ -481,22 +493,16 @@ class KinematicsKitTests {
       base,
       bx,
       Transform3.identity(),
-      Transform3.identity(),
-      Vec3(1.0, 0.0, 0.0),
-      -1.0,
-      1.0);
+      Transform3.identity(), {axis: Vec3(1.0, 0.0, 0.0), lower: -1.0, upper: 1.0});
     builder.addJoint("y",
       JointKind.Prismatic,
       bx,
       head,
       Transform3.identity(),
-      Transform3.identity(),
-      Vec3(0.0, 1.0, 0.0),
-      -1.0,
-      1.0);
-    builder.addJoint("a", JointKind.Revolute, base, ba, Transform3.identity(), Transform3.identity(), z);
-    builder.addJoint("b", JointKind.Revolute, base, bb, Transform3.identity(), Transform3.identity(), z);
-    builder.addJoint("c", JointKind.Revolute, base, bc, Transform3.identity(), Transform3.identity(), z);
+      Transform3.identity(), {axis: Vec3(0.0, 1.0, 0.0), lower: -1.0, upper: 1.0});
+    builder.addJoint("a", JointKind.Revolute, base, ba, Transform3.identity(), Transform3.identity(), {axis: z});
+    builder.addJoint("b", JointKind.Revolute, base, bb, Transform3.identity(), Transform3.identity(), {axis: z});
+    builder.addJoint("c", JointKind.Revolute, base, bc, Transform3.identity(), Transform3.identity(), {axis: z});
     final tip = builder.addFrame("tip", ba, Transform3.fromTranslation(1.0, 0.0, 0.0));
     builder.couple("a", "x", 1.0, 0.0);
     builder.couple("a", "y", 1.0, 0.25);
@@ -538,8 +544,8 @@ class KinematicsKitTests {
     final tb = twice.addBody("base");
     final t1 = twice.addBody("one");
     final t2 = twice.addBody("two");
-    twice.addJoint("p", JointKind.Revolute, tb, t1, Transform3.identity(), Transform3.identity(), z);
-    twice.addJoint("q", JointKind.Revolute, tb, t2, Transform3.identity(), Transform3.identity(), z);
+    twice.addJoint("p", JointKind.Revolute, tb, t1, Transform3.identity(), Transform3.identity(), {axis: z});
+    twice.addJoint("q", JointKind.Revolute, tb, t2, Transform3.identity(), Transform3.identity(), {axis: z});
     twice.couple("p", "q", 1.0, 0.0);
     twice.couple("q", "p", 1.0, 0.0);
     try twice.build() catch (_:Exception) threw = true;
@@ -568,8 +574,7 @@ class KinematicsKitTests {
         parent,
         body,
         randomTransform(rng),
-        randomTransform(rng),
-        Vec3(rng.signed(), rng.signed(), rng.signed() + 0.1));
+        randomTransform(rng), {axis: Vec3(rng.signed(), rng.signed(), rng.signed() + 0.1)});
       bodies.push(body);
     }
     builder.couple("j4", "j3", 0.75, 0.1);
@@ -655,13 +660,13 @@ class KinematicsKitTests {
     rejects(() -> {
       final b = KinematicModelBuilder();
       final a = b.addBody("a"), c = b.addBody("c");
-      b.addJoint("one", JointKind.Revolute, a, c, Transform3.identity(), Transform3.identity(), Vec3(0, 0, 0));
+      b.addJoint("one", JointKind.Revolute, a, c, Transform3.identity(), Transform3.identity(), {axis: Vec3(0, 0, 0)});
     }, "a zero axis is rejected");
     rejects(() -> {
       final b = KinematicModelBuilder();
       final a = b.addBody("a"), c = b.addBody("c"), d = b.addBody("d");
-      b.addJoint("one", JointKind.Revolute, a, c, Transform3.identity(), Transform3.identity(), z);
-      b.addJoint("two", JointKind.Revolute, a, d, Transform3.identity(), Transform3.identity(), z);
+      b.addJoint("one", JointKind.Revolute, a, c, Transform3.identity(), Transform3.identity(), {axis: z});
+      b.addJoint("two", JointKind.Revolute, a, d, Transform3.identity(), Transform3.identity(), {axis: z});
       b.couple("two", "one", 1.0, 0.0);
       b.couple("two", "one", 2.0, 0.0);
       b.build();
@@ -669,8 +674,8 @@ class KinematicsKitTests {
     rejects(() -> {
       final b = KinematicModelBuilder();
       final a = b.addBody("a"), c = b.addBody("c"), d = b.addBody("d");
-      b.addJoint("one", JointKind.Revolute, a, c, Transform3.identity(), Transform3.identity(), z);
-      b.addJoint("two", JointKind.Revolute, a, d, Transform3.identity(), Transform3.identity(), z);
+      b.addJoint("one", JointKind.Revolute, a, c, Transform3.identity(), Transform3.identity(), {axis: z});
+      b.addJoint("two", JointKind.Revolute, a, d, Transform3.identity(), Transform3.identity(), {axis: z});
       b.couple("two", "one", 1.0, 0.0);
       b.couple("one", "two", 1.0, 0.0);
       b.build();
@@ -692,7 +697,8 @@ class KinematicsKitTests {
     final ground = builder.addBody("ground");
     final crank = builder.addBody("crank");
     final z = Vec3(0.0, 0.0, 1.0);
-    builder.addJoint("pivot", JointKind.Revolute, ground, crank, Transform3.identity(), Transform3.identity(), z);
+    builder.addJoint("pivot", JointKind.Revolute, ground, crank, Transform3.identity(), Transform3.identity(),
+      {axis: z});
     final pin = builder.addFrame("pin", crank, Transform3.fromTranslation(1.0, 0.0, 0.0));
     final anchor = builder.addFrame("anchor", ground, Transform3.fromTranslation(1.0, 0.0, 0.0));
     builder.addClosure("loop", ClosureKind.Revolute, pin, anchor, z, 1e-3);
@@ -719,10 +725,7 @@ class KinematicsKitTests {
         previous,
         body,
         Transform3.fromTranslation(reach, 0.0, 0.0),
-        Transform3.identity(),
-        z,
-        -3.0,
-        3.0);
+        Transform3.identity(), {axis: z, lower: -3.0, upper: 3.0});
       reach = links[i];
       previous = body;
     }
@@ -735,7 +738,10 @@ class KinematicsKitTests {
     final tip = model.frameIndex("tip");
     final truth = KinematicSnapshot.of(KinematicState(model, [0.5, -0.8])).framePose(tip);
     final problem = KinematicProblem(model).add(FrameTask.atFrame(model, tip, truth, 1e-6, 1e-6));
-    final solution = DampedLeastSquares.solve(problem, KinematicState(model, [0.3, -0.4]), 200, 0.01);
+    final solution = DampedLeastSquares.solve(problem, KinematicState(model, [0.3, -0.4]), {
+      maxIterations: 200,
+      damping: 0.01
+    });
     check(solution.status == KinematicStatus.Converged && solution.tasks[0].positionError <= 1e-6,
       "DLS reaches a reachable planar pose");
     check(solution.rank == 2 && solution.freeDofs == 0, "a planar pose task has full rank over two DOFs");
@@ -745,13 +751,8 @@ class KinematicsKitTests {
       tip,
       far,
       1e-6,
-      1e-6,
-      null,
-      FrameTask.AXIS_X | FrameTask.AXIS_Y,
-      FrameOrientation.Free)),
-      KinematicState(model, [0.3, 0.2]),
-      25,
-      0.02);
+      1e-6, {positionAxes: FrameTask.AXIS_X | FrameTask.AXIS_Y, orientation: FrameOrientation.Free})),
+      KinematicState(model, [0.3, 0.2]), {maxIterations: 25, damping: 0.02});
     check(unreachable.status == KinematicStatus.IterationLimit && unreachable.iterations == 25,
       "an unreachable target reports the iteration limit");
     check(unreachable.unsatisfied()[0] == "tip", "the solution names the unmet task");
@@ -770,10 +771,7 @@ class KinematicsKitTests {
       tip,
       target,
       1e-8,
-      1e-8,
-      null,
-      FrameTask.AXIS_X | FrameTask.AXIS_Y,
-      FrameOrientation.Free)),
+      1e-8, {positionAxes: FrameTask.AXIS_X | FrameTask.AXIS_Y, orientation: FrameOrientation.Free})),
       KinematicState(model, [0.2, 0.3, 0.1]));
     final pose = KinematicSnapshot.of(solution.state).framePose(tip);
     check(solution.converged() && near(pose.x, 1.2, 1e-7) && near(pose.y, 0.9, 1e-7), "a position-only task converges");
@@ -798,8 +796,7 @@ class KinematicsKitTests {
         bodies[i],
         body,
         Transform3.fromTranslation(i == 1 ? 0.0 : 0.3, 0.0, i == 0 ? 0.4 : 0.0),
-        Transform3.identity(),
-        axes[i]);
+        Transform3.identity(), {axis: axes[i]});
       bodies.push(body);
     }
     final tool = builder.addFrame("tool", bodies[6], Transform3.fromTranslation(0.1, 0.0, 0.0));
@@ -810,10 +807,7 @@ class KinematicsKitTests {
       tool,
       rolled,
       1e-8,
-      1e-8,
-      null,
-      FrameTask.ALL_AXES,
-      FrameOrientation.Axis(0, 0, 1))),
+      1e-8, {positionAxes: FrameTask.ALL_AXES, orientation: FrameOrientation.Axis(0, 0, 1)})),
       KinematicState(arm, [0.3, -0.2, 0.5, 0.0, -0.4, 0.2]));
     final reached = KinematicSnapshot.of(aligned.state).framePose(tool);
     final z = reached.transformVector(0, 0, 1);
@@ -833,12 +827,13 @@ class KinematicsKitTests {
         target,
         1e-6,
         1e-6,
-        null,
-        FrameTask.AXIS_X | FrameTask.AXIS_Y,
-        FrameOrientation.Free)).add(PostureTask(model,
+        {positionAxes: FrameTask.AXIS_X | FrameTask.AXIS_Y, orientation: FrameOrientation.Free})).add(PostureTask(model,
         posture,
         1e-3));
-      final solution = DampedLeastSquares.solve(problem, KinematicState(model, posture), 500, 0.01);
+      final solution = DampedLeastSquares.solve(problem, KinematicState(model, posture), {
+        maxIterations: 500,
+        damping: 0.01
+      });
       check(solution.converged(), "a soft posture task does not block convergence");
       return solution.state.q;
     }
@@ -860,22 +855,19 @@ class KinematicsKitTests {
         root,
         left,
         randomTransform(rng),
-        randomTransform(rng),
-        Vec3(0, 0, 1));
+        randomTransform(rng), {axis: Vec3(0, 0, 1)});
       builder.addJoint("l2",
         JointKind.Prismatic,
         left,
         leftTip,
         randomTransform(rng),
-        randomTransform(rng),
-        Vec3(1, 0, 0));
+        randomTransform(rng), {axis: Vec3(1, 0, 0)});
       builder.addJoint("r1",
         JointKind.Revolute,
         root,
         right,
         randomTransform(rng),
-        randomTransform(rng),
-        Vec3(0, 1, 0));
+        randomTransform(rng), {axis: Vec3(0, 1, 0)});
       final a = builder.addFrame("a", leftTip, randomTransform(rng));
       final b = builder.addFrame("b", right, randomTransform(rng));
       builder.addClosure("loop", kind, a, b, Vec3(0.2, -0.4, 1.0));
@@ -927,23 +919,20 @@ class KinematicsKitTests {
     final coupler = builder.addBody("coupler");
     final rocker = builder.addBody("rocker");
     final z = Vec3(0.0, 0.0, 1.0);
-    builder.addJoint("crank", JointKind.Revolute, ground, crank, Transform3.identity(), Transform3.identity(), z);
+    builder.addJoint("crank", JointKind.Revolute, ground, crank, Transform3.identity(), Transform3.identity(),
+      {axis: z});
     builder.addJoint("coupler",
       JointKind.Revolute,
       crank,
       coupler,
       Transform3.fromTranslation(1.0, 0.0, 0.0),
-      Transform3.identity(),
-      z);
+      Transform3.identity(), {axis: z});
     builder.addJoint("rocker",
       JointKind.Revolute,
       ground,
       rocker,
       Transform3.fromTranslation(2.0, 0.0, 0.0),
-      Transform3.identity(),
-      z,
-      rockerLower,
-      rockerUpper);
+      Transform3.identity(), {axis: z, lower: rockerLower, upper: rockerUpper});
     final couplerEnd = builder.addFrame("coupler_end", coupler, Transform3.fromTranslation(2.2, 0.0, 0.0));
     final rockerEnd = builder.addFrame("rocker_end", rocker, Transform3.fromTranslation(1.5, 0.0, 0.0));
     builder.addClosure("pin", ClosureKind.Revolute, couplerEnd, rockerEnd, z);
@@ -973,7 +962,8 @@ class KinematicsKitTests {
     final ground = builder.addBody("ground");
     final link = builder.addBody("link");
     final z = Vec3(0.0, 0.0, 1.0);
-    builder.addJoint("swing", JointKind.Revolute, ground, link, Transform3.identity(), Transform3.identity(), z);
+    builder.addJoint("swing", JointKind.Revolute, ground, link, Transform3.identity(), Transform3.identity(),
+      {axis: z});
     final end = builder.addFrame("end", link, Transform3.fromTranslation(1.0, 0.0, 0.0));
     final anchor = builder.addFrame("anchor", ground, Transform3.fromTranslation(5.0, 0.0, 0.0));
     builder.addClosure("pin", ClosureKind.Revolute, end, anchor, z);
@@ -1005,10 +995,7 @@ class KinematicsKitTests {
       base,
       torso,
       Transform3.fromTranslation(0, 0, 1.0),
-      Transform3.identity(),
-      z,
-      -1.5,
-      1.5);
+      Transform3.identity(), {axis: z, lower: -1.5, upper: 1.5});
     for (side in ["left", "right"]) {
       var previous = torso;
       final offsets = [
@@ -1024,10 +1011,7 @@ class KinematicsKitTests {
           previous,
           body,
           offsets[i],
-          Transform3.identity(),
-          axes[i],
-          -2.5,
-          2.5);
+          Transform3.identity(), {axis: axes[i], lower: -2.5, upper: 2.5});
         previous = body;
       }
       builder.addFrame('${side}_hand', previous, Transform3.fromTranslation(0.2, 0, 0));
@@ -1051,17 +1035,11 @@ class KinematicsKitTests {
       left,
       leftGoal,
       1e-8,
-      1e-8,
-      null,
-      position,
-      FrameOrientation.Free)).add(FrameTask.atFrame(model,
+      1e-8, {positionAxes: position, orientation: FrameOrientation.Free})).add(FrameTask.atFrame(model,
       right,
       rightGoal,
       1e-8,
-      1e-8,
-      null,
-      position,
-      FrameOrientation.Free)),
+      1e-8, {positionAxes: position, orientation: FrameOrientation.Free})),
       seed);
     check(both.converged() && both.tasks[0].satisfied && both.tasks[1].satisfied,
       "one solve reaches both hand targets");
@@ -1075,10 +1053,7 @@ class KinematicsKitTests {
       right,
       rightGoal,
       1e-8,
-      1e-8,
-      null,
-      position,
-      FrameOrientation.Free)),
+      1e-8, {positionAxes: position, orientation: FrameOrientation.Free})),
       KinematicState(model, [0.2, 0.4, -0.5, 0.9, -0.2, 0.4, -0.6]));
     check(rightOnly.converged() && rightOnly.state.q[0] == 0.2 && rightOnly.state.q[1] == 0.4,
       "an arm solved alone leaves the torso and the other arm at the seed");
@@ -1095,10 +1070,7 @@ class KinematicsKitTests {
       left,
       Transform3.fromTranslation(0, 0, 1.2),
       1e-8,
-      1e-8,
-      null,
-      FrameTask.AXIS_Z,
-      FrameOrientation.Free);
+      1e-8, {positionAxes: FrameTask.AXIS_Z, orientation: FrameOrientation.Free});
     final look = LookAtTask.atFrame(model, left, Vec3(1, 0, 0), part, 1e-8);
     final solution = LevenbergMarquardt.solve(KinematicProblem(model).setActiveJoints([
       "torso",
@@ -1130,27 +1102,25 @@ class KinematicsKitTests {
         ground,
         plate,
         Transform3.fromTranslation(10.0 + i, 0.0, 0.0),
-        Transform3.identity(),
-        z);
+        Transform3.identity(), {axis: z});
     }
     final crank = builder.addBody("crank");
     final coupler = builder.addBody("coupler");
     final rocker = builder.addBody("rocker");
-    builder.addJoint("crank", JointKind.Revolute, ground, crank, Transform3.identity(), Transform3.identity(), z);
+    builder.addJoint("crank", JointKind.Revolute, ground, crank, Transform3.identity(), Transform3.identity(),
+      {axis: z});
     builder.addJoint("coupler",
       JointKind.Revolute,
       crank,
       coupler,
       Transform3.fromTranslation(1.0, 0.0, 0.0),
-      Transform3.identity(),
-      z);
+      Transform3.identity(), {axis: z});
     builder.addJoint("rocker",
       JointKind.Revolute,
       ground,
       rocker,
       Transform3.fromTranslation(2.0, 0.0, 0.0),
-      Transform3.identity(),
-      z);
+      Transform3.identity(), {axis: z});
     final a = builder.addFrame("coupler_end", coupler, Transform3.fromTranslation(2.2, 0.0, 0.0));
     final b = builder.addFrame("rocker_end", rocker, Transform3.fromTranslation(1.5, 0.0, 0.0));
     builder.addClosure("pin", ClosureKind.Revolute, a, b, z);
@@ -1162,12 +1132,13 @@ class KinematicsKitTests {
     final workspace = SolverWorkspace();
     final solution = LevenbergMarquardt.solve(KinematicProblem(large).setActiveJoints(["coupler",
       "rocker"]).add(ClosureTask(large, 0, 1e-9, 1e-9)),
-      KinematicState(large, seed),
-      100,
-      1e-3,
-      1e-8,
-      1.0,
-      workspace);
+      KinematicState(large, seed), {
+        maxIterations: 100,
+        initialDamping: 1e-3,
+        rankTolerance: 1e-8,
+        translationScale: 1.0,
+        workspace: workspace
+      });
     check(solution.converged() && solution.freeDofs == 0, "the linkage closes inside a 203-DOF model");
     check(workspace.jacobian.length == 5 * 2,
       'the Jacobian holds 5 rows x 2 active columns (${workspace.jacobian.length})');
@@ -1193,11 +1164,7 @@ class KinematicsKitTests {
     final seed = KinematicState(arm, [0.2, 0.3, 0.1]);
     final workspace = SolverWorkspace();
     var perIteration = bytesPerIteration(maxIterations -> DampedLeastSquares.solve(dlsProblem,
-      seed,
-      maxIterations,
-      0.02,
-      1e-8,
-      workspace).iterations);
+      seed, {maxIterations: maxIterations, damping: 0.02, rankTolerance: 1e-8, workspace: workspace}).iterations);
     check(perIteration == 0.0, 'DLS allocates nothing per iteration ($perIteration bytes)');
 
     // LM on a four-bar whose limit stops it short of closing also runs its whole budget.
@@ -1208,12 +1175,13 @@ class KinematicsKitTests {
       1e-9));
     final lmSeed = KinematicState(limited, [0.6, 0.2, 1.9]);
     perIteration = bytesPerIteration(maxIterations -> LevenbergMarquardt.solve(lmProblem,
-      lmSeed,
-      maxIterations,
-      1e-3,
-      1e-8,
-      1.0,
-      workspace).iterations);
+      lmSeed, {
+        maxIterations: maxIterations,
+        initialDamping: 1e-3,
+        rankTolerance: 1e-8,
+        translationScale: 1.0,
+        workspace: workspace
+      }).iterations);
     check(perIteration == 0.0, 'LM allocates nothing per iteration ($perIteration bytes)');
   }
 
@@ -1256,10 +1224,7 @@ class KinematicsKitTests {
         previous,
         body,
         Transform3.fromTranslation(0, 0, i == 0 ? 0.0 : offsets[i - 1]),
-        Transform3.identity(),
-        i % 2 == 0 ? z : y,
-        -2.9,
-        2.9);
+        Transform3.identity(), {axis: i % 2 == 0 ? z : y, lower: -2.9, upper: 2.9});
       previous = body;
     }
     builder.addFrame("flange", previous, Transform3.fromTranslation(0, 0, 0.126));
@@ -1270,16 +1235,14 @@ class KinematicsKitTests {
     final model = sevenAxisArm();
     final origin = Vec3(0, 0, 0);
     // Shoulder at link1's origin, elbow at link3's, wrist at link5's.
-    final task = SwivelTask(model,
-      model.bodyIndex("link1"),
-      origin,
-      model.bodyIndex("link3"),
-      origin,
-      model.bodyIndex("link5"),
-      origin,
-      0.0,
-      1e-9,
-      Vec3(1, 0, 0));
+    final task = SwivelTask(model, {
+      shoulderBody: model.bodyIndex("link1"),
+      shoulder: origin,
+      elbowBody: model.bodyIndex("link3"),
+      elbow: origin,
+      wristBody: model.bodyIndex("link5"),
+      wrist: origin
+    }, 0.0, 1e-9, {reference: Vec3(1, 0, 0)});
     final q = [0.3, 0.6, 0.5, -1.2, 0.3, 0.8, 0.2];
     final layout = JacobianLayout.all(model);
     final snapshot = KinematicSnapshot.of(KinematicState(model, q));
@@ -1317,20 +1280,18 @@ class KinematicsKitTests {
       base,
       shoulder,
       Transform3.fromTranslation(0, 0, 0.4),
-      Transform3.identity(),
-      z,
-      -3,
-      3);
-    builder.addJoint("a1", JointKind.Revolute, shoulder, upper, Transform3.identity(), Transform3.identity(), y, -3, 3);
+      Transform3.identity(), {axis: z, lower: -3, upper: 3});
+    builder.addJoint("a1", JointKind.Revolute, shoulder, upper, Transform3.identity(), Transform3.identity(), {
+      axis: y,
+      lower: -3,
+      upper: 3
+    });
     builder.addJoint("a2",
       JointKind.Revolute,
       upper,
       fore,
       Transform3.fromTranslation(0.5, 0, 0),
-      Transform3.identity(),
-      y,
-      -3,
-      3);
+      Transform3.identity(), {axis: y, lower: -3, upper: 3});
     builder.addFrame("tool", fore, Transform3.fromTranslation(0.4, 0, 0));
     final table = builder.addBody("table");
     builder.addJoint("p0",
@@ -1338,10 +1299,7 @@ class KinematicsKitTests {
       base,
       table,
       Transform3.fromTranslation(0.7, 0.2, 0.1),
-      Transform3.identity(),
-      z,
-      -3,
-      3);
+      Transform3.identity(), {axis: z, lower: -3, upper: 3});
     builder.addFrame("work", table, Transform3.fromTranslation(0.1, 0.05, 0.05));
     return builder.build();
   }
@@ -1356,10 +1314,7 @@ class KinematicsKitTests {
       tool,
       goal,
       1e-9,
-      1e-9,
-      null,
-      FrameTask.ALL_AXES,
-      FrameOrientation.Free).relativeTo(model,
+      1e-9, {positionAxes: FrameTask.ALL_AXES, orientation: FrameOrientation.Free}).relativeTo(model,
       model.frameBody[work],
       model.frameTransform(work));
     final probe = task();
@@ -1401,7 +1356,7 @@ class KinematicsKitTests {
     // Solved with both sides free, the tool lands on the workpiece target and the turntable helps.
     final solve = task();
     final problem = KinematicProblem(model).add(solve);
-    final solution = DampedLeastSquares.solve(problem, KinematicState(model, q), 200);
+    final solution = DampedLeastSquares.solve(problem, KinematicState(model, q), {maxIterations: 200});
     check(solution.converged(), 'the relative target is reached (${solution.status})');
     final reached = solve.relativePose(KinematicSnapshot.of(solution.state));
     check(Math.abs(reached.x - goal.x) < 1e-8 && Math.abs(reached.y - goal.y) < 1e-8
@@ -1419,21 +1374,18 @@ class KinematicsKitTests {
     // The preferred posture is another solution of the same tool pose, at a different swivel: reachable only by
     // moving along the arm's self-motion, which the tool target leaves free.
     final origin = Vec3(0, 0, 0);
-    final swivel = SwivelTask(model,
-      model.bodyIndex("link1"),
-      origin,
-      model.bodyIndex("link3"),
-      origin,
-      model.bodyIndex("link5"),
-      origin,
-      0.0,
-      1e-9,
-      Vec3(1, 0, 0));
+    final swivel = SwivelTask(model, {
+      shoulderBody: model.bodyIndex("link1"),
+      shoulder: origin,
+      elbowBody: model.bodyIndex("link3"),
+      elbow: origin,
+      wristBody: model.bodyIndex("link5"),
+      wrist: origin
+    }, 0.0, 1e-9, {reference: Vec3(1, 0, 0)});
     swivel.target = swivel.angle(KinematicSnapshot.of(KinematicState(model, reach))) + 0.6;
     final other = DampedLeastSquares.solve(KinematicProblem(model).add(FrameTask.atFrame(model, flange, goal, 1e-10,
       1e-10)).add(swivel),
-      KinematicState(model, reach),
-      400);
+      KinematicState(model, reach), {maxIterations: 400});
     check(other.converged(), "the same tool pose solves at another swivel");
     final preferred = other.state.q.copy();
     function distance(q:Array<Float>):Float {
@@ -1447,13 +1399,12 @@ class KinematicsKitTests {
     }
     final plain =
       DampedLeastSquares.solve(KinematicProblem(model).add(FrameTask.atFrame(model, flange, goal, 1e-9, 1e-9)),
-      seed,
-      200);
+      seed, {maxIterations: 200});
     final problem = KinematicProblem(model).add(FrameTask.atFrame(model,
       flange, goal, 1e-9, 1e-9)).add(PostureTask(model,
       preferred,
       0.1));
-    final solution = PrioritizedSolver.solve(problem, seed, 400);
+    final solution = PrioritizedSolver.solve(problem, seed, {maxIterations: 400});
     check(solution.converged(), 'the prioritized solve meets the tool target (${solution.status})');
     check(frameError(solution.state) < 1e-9,
       'the posture does not pull the tool off (${frameError(solution.state)} m)');
@@ -1465,7 +1416,7 @@ class KinematicsKitTests {
       [1.5, 0.6, 0.5, -1.2, 0.3, 0.8, 0.2],
       0.1));
     limited.setLimits(0, -2.9, 0.4);
-    final bounded = PrioritizedSolver.solve(limited, seed, 400);
+    final bounded = PrioritizedSolver.solve(limited, seed, {maxIterations: 400});
     check(bounded.converged() && frameError(bounded.state) < 1e-9,
       'limits and the tool target hold together (${bounded.status})');
     check(bounded.state.q[0] <= 0.4 + 1e-12, 'the joint stays inside its limit (${bounded.state.q[0]})');
@@ -1485,10 +1436,7 @@ class KinematicsKitTests {
         previous,
         body,
         Transform3.fromTranslation(reach, 0, i == 0 ? 0.5 : 0.0),
-        Transform3.identity(),
-        z,
-        -2.8,
-        2.8);
+        Transform3.identity(), {axis: z, lower: -2.8, upper: 2.8});
       reach = [1.0, 0.8, 0.5][i];
       previous = body;
     }
@@ -1546,10 +1494,7 @@ class KinematicsKitTests {
       tool,
       far,
       1e-7,
-      1e-7,
-      null,
-      FrameTask.ALL_AXES,
-      FrameOrientation.Free);
+      1e-7, {positionAxes: FrameTask.ALL_AXES, orientation: FrameOrientation.Free});
     final armOnly = LevenbergMarquardt.solve(KinematicProblem(model).add(task()), seed);
     check(!armOnly.converged(), "a 2.3 m arm cannot reach 5 m on its own");
     final driving = LevenbergMarquardt.solve(KinematicProblem(model).setRootMotion(cart,
@@ -1570,12 +1515,9 @@ class KinematicsKitTests {
         tool,
         near,
         1e-7,
-        1e-7,
-        null,
-        FrameTask.ALL_AXES,
-        FrameOrientation.Free));
+        1e-7, {positionAxes: FrameTask.ALL_AXES, orientation: FrameOrientation.Free}));
       if (damping > 0.0) problem.add(RootDampingTask(model, cart, damping));
-      final solution = DampedLeastSquares.solve(problem, seed, 400, 0.02);
+      final solution = DampedLeastSquares.solve(problem, seed, {maxIterations: 400, damping: 0.02});
       check(solution.converged(), 'the near target is reached (base damping $damping)');
       final p = solution.state.rootPose(cart);
       return Math.sqrt(p.x * p.x + p.y * p.y);
@@ -1603,12 +1545,9 @@ class KinematicsKitTests {
         model.frameIndex('corner$i'),
         target,
         1e-10,
-        1e-10,
-        null,
-        FrameTask.ALL_AXES,
-        FrameOrientation.Free));
+        1e-10, {positionAxes: FrameTask.ALL_AXES, orientation: FrameOrientation.Free}));
     }
-    final solution = LevenbergMarquardt.solve(problem, KinematicState(model, []), 200);
+    final solution = LevenbergMarquardt.solve(problem, KinematicState(model, []), {maxIterations: 200});
     final placed = solution.state.rootPose(box);
     final dot = Math.abs(placed.qx * truth.qx + placed.qy * truth.qy + placed.qz * truth.qz + placed.qw * truth.qw);
     check(solution.converged() && Math.abs(placed.x - truth.x) < 1e-9
@@ -1624,12 +1563,12 @@ class KinematicsKitTests {
     final problem = KinematicProblem(model).add(FrameTask.atFrame(model, tip, goal, 1e-8, 1e-8));
     final seed = KinematicState(model, [0.3, 0.2]);
     // How many steps it needs, then exactly that budget: the last step lands inside the tolerance.
-    final needed = DampedLeastSquares.solve(problem, seed, 200, 0.02).iterations;
+    final needed = DampedLeastSquares.solve(problem, seed, {maxIterations: 200, damping: 0.02}).iterations;
     check(needed > 2, 'fixture needs several steps ($needed)');
-    final exact = DampedLeastSquares.solve(problem, seed, needed, 0.02);
+    final exact = DampedLeastSquares.solve(problem, seed, {maxIterations: needed, damping: 0.02});
     check(exact.status == KinematicStatus.Converged && exact.iterations == needed,
       'a solve whose last step converges reports it (${exact.status} after ${exact.iterations})');
-    final short = DampedLeastSquares.solve(problem, seed, needed - 1, 0.02);
+    final short = DampedLeastSquares.solve(problem, seed, {maxIterations: needed - 1, damping: 0.02});
     check(short.status == KinematicStatus.IterationLimit, "one step fewer is still the iteration limit");
   }
 
@@ -1649,28 +1588,19 @@ class KinematicsKitTests {
       turret,
       Transform3.identity(),
       Transform3.identity(),
-      zAxis,
-      -90deg,
-      90deg,
-      15deg);
+      zAxis, {lower: -90deg, upper: 90deg, defaultValue: 15deg});
     final jSlide = builder.addPrismaticJoint("slide",
       turret,
       carriage,
       Transform3.fromTranslation(0.2, 0.0, 0.0),
       Transform3.identity(),
-      xAxis,
-      0mm,
-      250mm,
-      50mm);
+      xAxis, {lower: 0mm, upper: 250mm, defaultValue: 50mm});
     final jFollower = builder.addRevoluteJoint("follower",
       carriage,
       wrist,
       Transform3.identity(),
       Transform3.identity(),
-      zAxis,
-      -60deg,
-      60deg,
-      0deg);
+      zAxis, {lower: -60deg, upper: 60deg, defaultValue: 0deg});
     final jWeld = builder.addFixedJoint("tool_weld",
       wrist,
       tool,
@@ -1783,16 +1713,13 @@ class KinematicsKitTests {
       tipFrame,
       goalPose,
       0.5mm,
-      0.2deg,
-      null,
-      FrameTask.ALL_AXES,
-      FrameOrientation.Free);
+      0.2deg, {positionAxes: FrameTask.ALL_AXES, orientation: FrameOrientation.Free});
     problem.add(task);
 
     final seed = KinematicState(model);
     seed.setAngle("shoulder", 10deg).unwrap();
     seed.setLength("slide", 40mm).unwrap();
-    final solution = DampedLeastSquares.solve(problem, seed, 200, 0.02);
+    final solution = DampedLeastSquares.solve(problem, seed, {maxIterations: 200, damping: 0.02});
     check(solution.converged(), "typed IK problem converges");
     check(task.positionErrorLength() <= 0.5mm, "FrameTask positionErrorLength within 0.5mm");
     check(task.orientationErrorAngle() <= 0.2deg, "FrameTask orientationErrorAngle within 0.2deg");

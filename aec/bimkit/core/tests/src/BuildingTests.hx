@@ -5,22 +5,22 @@ import bimkit.core.Storey;
 import std.test.Expect;
 
 function floor(id:String, panelSpace:Space):Storey {
-  final room = Space("office", "Office", "work", 0, 0, 6000, 4000);
+  final room = Space("office", "Office", "work", {x: 0, y: 0, width: 6000, depth: 4000});
   return Storey(id, "Ground", 0, 3000, 3000, [room], [], [Slab("floor", panelSpace, 200)], []);
 }
 
 @:test function directBuilding():Void {
-  final room = Space("office", "Office", "work", 0, 0, 6000, 4000);
+  final room = Space("office", "Office", "work", {x: 0, y: 0, width: 6000, depth: 4000});
   final level = Storey("level", "Ground", 0, 3000, 3000, [room], [], [Slab("floor", room, 200)], []);
   final model = Building.create("site-a", "Office", [level]).unwrap();
   Expect.that(model.areaM2() == 24);
   Expect.that(Building.create("office", "Duplicate", [level]).isErr());
   Expect.that(Building.create("site-a", "Orphan",
-    [floor("level", Space("other", "Other", "work", 0, 0, 4, 4))]).isErr());
+    [floor("level", Space("other", "Other", "work", {x: 0, y: 0, width: 4, depth: 4}))]).isErr());
 }
 
 function wallModel(offset:Int):Result<Building, String> {
-  final room = Space("office", "Office", "work", 0, 0, 6000, 4000);
+  final room = Space("office", "Office", "work", {x: 0, y: 0, width: 6000, depth: 4000});
   final type = bimkit.core.Assembly("type", "Partition", 120, [bimkit.core.Layer("layer", "Block", 120)]);
   final door = bimkit.core.Opening("door", "Entry", "door", offset, 900, 2100, 0);
   final wall = bimkit.core.Wall("front", "Front", room.id, "south", "", type, 0, 0, false, 6000, [door], 0, 0);
@@ -58,9 +58,9 @@ function wallModel(offset:Int):Result<Building, String> {
 
 @:test function connectedFootprint():Void {
   final wing = bimkit.core.FootprintPart("wing", -2000, 0, 2000, 1500);
-  final room = Space("office", "Office", "work", 0, 0, 3000, 3000, [wing]);
+  final room = Space("office", "Office", "work", {x: 0, y: 0, width: 3000, depth: 3000}, [wing]);
   Expect.that(room.validateFootprint().isOk() && room.x == -2000 && room.width == 5000 && room.areaM2() == 12);
-  final corner = Space("office", "Office", "work", 0, 1500, 3000, 3000, [wing]);
+  final corner = Space("office", "Office", "work", {x: 0, y: 1500, width: 3000, depth: 3000}, [wing]);
   Expect.that(corner.validateFootprint().isErr());
   final foreign = bimkit.core.FootprintPart("other", -2000, 0, 2000, 1500);
   final level = Storey("level", "Ground", 0, 3000, 3000, [room], [], [Slab("floor", room, 200, foreign)], []);

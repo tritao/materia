@@ -71,10 +71,7 @@ class LinearMountCleat extends MachineComponent {
     return recipe.get(() -> ComponentType("machinekit.structural.linear-mount-cleat",
       inputs(),
       v -> LinearMountCleat(v),
-      false,
-      false,
-      null,
-      false).numbered(numberFor).procured(_ -> Make("machining")));
+      false, {materialEditable: false}).numbered(numberFor).procured(_ -> Make("machining")));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;

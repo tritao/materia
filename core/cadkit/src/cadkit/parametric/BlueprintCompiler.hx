@@ -36,16 +36,38 @@ struct ResolvedPort {
   public final metadata:Map<String, Value>;
 }
 
+/** Inputs used to construct a `CompiledBlueprint`. */
+typedef CompiledBlueprintData = {
+  componentId:String,
+  version:String,
+  blueprintHash:String,
+  part:Part,
+  document:Null<Document>,
+  ports:Map<String, ResolvedPort>,
+  facets:ReadonlyArray<BlueprintFacet>,
+  ?children:Map<String, CompiledBlueprint>
+}
+
 /** Materialized CadKit solid and resolved 3D port frames for a compiled `Blueprint`. */
 class CompiledBlueprint implements std.Disposable {
+  public final componentId:String;
+  public final version:String;
+  public final blueprintHash:String;
+  public final part:Part;
+  public final document:Null<Document>;
+  public final ports:Map<String, ResolvedPort>;
+  public final facets:ReadonlyArray<BlueprintFacet>;
   public final children:Map<String, CompiledBlueprint>;
 
-  public function new(public final componentId:String, public final version:String, public final blueprintHash:String,
-      public final part:Part,
-      public final document:Null<Document>, public final ports:Map<String, ResolvedPort>,
-      public final facets:ReadonlyArray<BlueprintFacet>,
-      ?children:Map<String, CompiledBlueprint>) {
-    this.children = children ?? Map();
+  public function new(data:CompiledBlueprintData) {
+    this.componentId = data.componentId;
+    this.version = data.version;
+    this.blueprintHash = data.blueprintHash;
+    this.part = data.part;
+    this.document = data.document;
+    this.ports = data.ports;
+    this.facets = data.facets;
+    this.children = data.children ?? Map();
   }
 
   public function port(name:String):Null<ResolvedPort> return ports.get(name);
@@ -83,6 +105,26 @@ struct FastPreviewMesh {
   public final watertight:Bool;
 }
 
+private typedef FastPreviewRequest = {
+  componentId:String,
+  version:String,
+  hash:String,
+  features:ReadonlyArray<BlueprintFeature>,
+  tagPrefix:String,
+  explicitOutputId:Null<String>,
+  circularSegments:Int,
+  strictBrepOps:Bool,
+  ?importedMeshes:ReadonlyArray<FeatureGraphImportedMesh>
+}
+
+private typedef FastPreviewContext = {
+  registry:Null<ComponentRegistry>,
+  circularSegments:Int,
+  strictBrepOps:Bool,
+  assetStore:Null<AssetStore>,
+  inPassCache:Map<String, FastPreviewMesh>
+}
+
 /**
  * Compiles pure-data ADR-006 `Blueprint`s (`HxonPart`, `FeatureGraph`, or recursive `SubAssembly`)
  * into CadKit B-rep solids (`Part`) and resolves all `BlueprintPort`s (`DatumFrame` and
@@ -109,7 +151,13 @@ class BlueprintCompiler {
    */
   public static function compileFastPreviewMesh(blueprint:Blueprint, circularSegments:Int = 0,
       strictBrepOps:Bool = false, ?assetStore:AssetStore):Result<FastPreviewMesh, String> {
-    return compileFastPreviewInternal(blueprint, null, circularSegments, strictBrepOps, assetStore, 16, [], Map());
+    return compileFastPreviewInternal(blueprint, {
+      registry: null,
+      circularSegments: circularSegments,
+      strictBrepOps: strictBrepOps,
+      assetStore: assetStore,
+      inPassCache: Map()
+    }, 16, []);
   }
 
   /**
@@ -121,13 +169,22 @@ class BlueprintCompiler {
   public static function compileFastPreviewMeshWithRegistry(blueprint:Blueprint, registry:ComponentRegistry,
       circularSegments:Int = 0, strictBrepOps:Bool = false, maxDepth:Int = 16,
       ?assetStore:AssetStore):Result<FastPreviewMesh, String> {
-    return compileFastPreviewInternal(blueprint, registry, circularSegments, strictBrepOps, assetStore, maxDepth, [],
-      Map());
+    return compileFastPreviewInternal(blueprint, {
+      registry: registry,
+      circularSegments: circularSegments,
+      strictBrepOps: strictBrepOps,
+      assetStore: assetStore,
+      inPassCache: Map()
+    }, maxDepth, []);
   }
 
-  static function compileFastPreviewInternal(blueprint:Blueprint, registry:Null<ComponentRegistry>,
-      circularSegments:Int, strictBrepOps:Bool, assetStore:Null<AssetStore>, maxDepth:Int,
-      activeStack:Array<String>, inPassCache:Map<String, FastPreviewMesh>):Result<FastPreviewMesh, String> {
+  static function compileFastPreviewInternal(blueprint:Blueprint, ctx:FastPreviewContext, maxDepth:Int,
+      activeStack:Array<String>):Result<FastPreviewMesh, String> {
+    final registry = ctx.registry;
+    final circularSegments = ctx.circularSegments;
+    final strictBrepOps = ctx.strictBrepOps;
+    final assetStore = ctx.assetStore;
+    final inPassCache = ctx.inPassCache;
     if (maxDepth < 0)
       return Err('Blueprint "${blueprint.componentId}" exceeded maximum SubAssembly recursion depth');
     final componentKey = blueprint.componentId + "@" + blueprint.version;
@@ -222,8 +279,7 @@ class BlueprintCompiler {
             case Ok(bp): bp;
             case Err(e): return Err('SubAssembly "${blueprint.componentId}" child "${child.id}" build failed: $e');
           };
-          final childPreview = compileFastPreviewInternal(childBp, registry, circularSegments, strictBrepOps,
-            assetStore, maxDepth - 1, nextStack, inPassCache)?;
+          final childPreview = compileFastPreviewInternal(childBp, ctx, maxDepth - 1, nextStack)?;
           final p = child.pose;
           items.push({
             mesh: childPreview.mesh,
@@ -253,8 +309,17 @@ class BlueprintCompiler {
         return Ok(combined);
     }
 
-    final result = try executeManifoldFastPreview(blueprint.componentId, blueprint.version, hash, features, tagPrefix,
-      explicitOutputId, circularSegments, strictBrepOps, importedMeshes);
+    final result = try executeManifoldFastPreview({
+      componentId: blueprint.componentId,
+      version: blueprint.version,
+      hash: hash,
+      features: features,
+      tagPrefix: tagPrefix,
+      explicitOutputId: explicitOutputId,
+      circularSegments: circularSegments,
+      strictBrepOps: strictBrepOps,
+      importedMeshes: importedMeshes
+    });
     inPassCache.set(hash, result);
     return Ok(result);
   }
@@ -301,8 +366,17 @@ class BlueprintCompiler {
    */
   public static function compileLoweredFastPreviewMesh(componentId:String, lowered:LoweredFeatureGraph,
       circularSegments:Int = 0, strictBrepOps:Bool = false):Result<FastPreviewMesh, String> {
-    return executeManifoldFastPreview(componentId, "preview", componentId, lowered.features, lowered.tagPrefix,
-      lowered.outputFeatureId, circularSegments, strictBrepOps, lowered.importedMeshes);
+    return executeManifoldFastPreview({
+      componentId: componentId,
+      version: "preview",
+      hash: componentId,
+      features: lowered.features,
+      tagPrefix: lowered.tagPrefix,
+      explicitOutputId: lowered.outputFeatureId,
+      circularSegments: circularSegments,
+      strictBrepOps: strictBrepOps,
+      importedMeshes: lowered.importedMeshes
+    });
   }
 
   /**
@@ -314,18 +388,30 @@ class BlueprintCompiler {
     final built = try buildFeatureGraphOps(componentId, lowered.features, lowered.tagPrefix, lowered.outputFeatureId,
       circularSegments, lowered.importedMeshes);
     final flags = strictBrepOps ? FLAG_STRICT_BREP_OPS : 0;
-    return Ok(PreparedManifoldGraph(componentId, "preview", componentId, built.ops, built.idToOpIndex,
-      built.profileXy, built.profileLoops, built.pathXyz, built.inputMeshXyz, built.inputMeshIndices,
-      built.outputOpIndex, flags));
+    return Ok(PreparedManifoldGraph({
+      componentId: componentId,
+      version: "preview",
+      hash: componentId,
+      ops: built.ops,
+      idToOpIndex: built.idToOpIndex,
+      profileXy: built.profileXy,
+      profileLoops: built.profileLoops,
+      pathXyz: built.pathXyz,
+      inputMeshXyz: built.inputMeshXyz,
+      inputMeshIndices: built.inputMeshIndices,
+      outputOpIndex: built.outputOpIndex,
+      flags: flags
+    }));
   }
 
-  static function executeManifoldFastPreview(componentId:String, version:String, hash:String,
-      features:ReadonlyArray<BlueprintFeature>, tagPrefix:String, explicitOutputId:Null<String>,
-      circularSegments:Int, strictBrepOps:Bool,
-      ?importedMeshes:ReadonlyArray<FeatureGraphImportedMesh>):Result<FastPreviewMesh, String> {
-    final built = try buildFeatureGraphOps(componentId, features, tagPrefix, explicitOutputId,
-      circularSegments, importedMeshes);
-    final flags = strictBrepOps ? FLAG_STRICT_BREP_OPS : 0;
+  static function executeManifoldFastPreview(req:FastPreviewRequest):Result<FastPreviewMesh, String> {
+    final componentId = req.componentId;
+    final version = req.version;
+    final hash = req.hash;
+    final circularSegments = req.circularSegments;
+    final built = try buildFeatureGraphOps(componentId, req.features, req.tagPrefix, req.explicitOutputId,
+      circularSegments, req.importedMeshes);
+    final flags = req.strictBrepOps ? FLAG_STRICT_BREP_OPS : 0;
     try {
       if (built.inputMeshXyz.length > 0 && built.inputMeshIndices.length > 0) {
         final opts = CadKit.FeatureMeshOptions();
@@ -555,8 +641,16 @@ class BlueprintCompiler {
         resolvedPorts.set(bpPort.name, resolved);
       }
 
-      return Ok(CompiledBlueprint(blueprint.componentId, blueprint.version, hash, part, compiledDoc,
-        resolvedPorts, blueprint.facets, compiledChildren));
+      return Ok(CompiledBlueprint({
+        componentId: blueprint.componentId,
+        version: blueprint.version,
+        blueprintHash: hash,
+        part: part,
+        document: compiledDoc,
+        ports: resolvedPorts,
+        facets: blueprint.facets,
+        children: compiledChildren
+      }));
     } catch (error:Exception) {
       closeOwned();
       return Err('Blueprint "${blueprint.componentId}" compile failed: ${error.message}');

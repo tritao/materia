@@ -18,6 +18,20 @@ typedef DrawingLinearDimension = {
   final label:String;
 }
 
+/** Orthonormal 3D projection frame and unit scale for `DrawingAnnotationGenerator.generate`. */
+typedef DrawingProjectionBasis = {
+  dirX:Float,
+  dirY:Float,
+  dirZ:Float,
+  rightX:Float,
+  rightY:Float,
+  rightZ:Float,
+  upX:Float,
+  upY:Float,
+  upZ:Float,
+  unitScale:Float
+}
+
 /** Structured 2D engineering annotations generated for an orthographic view. */
 typedef DrawingViewAnnotations = {
   final centermarks:Array<DrawingLine>;
@@ -81,8 +95,7 @@ class DrawingAnnotationGenerator {
    * pitch dimensions for a projected orthographic view.
    */
   public static function generate(viewId:String, arcs:Array<DrawingArc>, existingCallouts:Array<DrawingCallout>,
-      geomBounds:DrawingBounds, dirX:Float, dirY:Float, dirZ:Float, rightX:Float, rightY:Float, rightZ:Float,
-      upX:Float, upY:Float, upZ:Float, unitScale:Float,
+      geomBounds:DrawingBounds, basis:DrawingProjectionBasis,
       ?features:DrawingFeatureMetadata):DrawingViewAnnotations {
     if (viewId == "Isometric" || viewId.toLowerCase().contains("iso")) return empty();
 
@@ -100,13 +113,12 @@ class DrawingAnnotationGenerator {
 
     // 2. Match optional `.part.hxon` hole metadata onto end-on projected hole groups.
     if (features != null && features.holes.length > 0) {
-      matchHoleMetadata(groups, features.holes, dirX, dirY, dirZ, rightX, rightY, rightZ, upX, upY, upZ, unitScale);
+      matchHoleMetadata(groups, features.holes, basis);
     }
 
     // 3. Emit parametric `.part.hxon` thread callouts (avoiding duplicates with existing ThreadRenderData callouts).
     if (features != null && features.threads.length > 0) {
-      appendMetadataThreadCallouts(holeCallouts, groups, existingCallouts, features.threads,
-        dirX, dirY, dirZ, rightX, rightY, rightZ, upX, upY, upZ, unitScale, geomBounds);
+      appendMetadataThreadCallouts(holeCallouts, groups, existingCallouts, features.threads, basis, geomBounds);
     }
 
     // 4. Emit one merged centermark per concentric circle center at the largest outer radius.
@@ -448,14 +460,13 @@ class DrawingAnnotationGenerator {
   }
 
   static function matchHoleMetadata(groups:Array<ConcentricCircleGroup>, holes:Array<DrawingHoleFeature>,
-      dirX:Float, dirY:Float, dirZ:Float, rightX:Float, rightY:Float, rightZ:Float,
-      upX:Float, upY:Float, upZ:Float, unitScale:Float):Void {
+      basis:DrawingProjectionBasis):Void {
     final unmatchedHoles:Array<{h:DrawingHoleFeature, px:Float, py:Float}> = [];
     for (h in holes) {
-      final dotDir = Math.abs(h.nx * dirX + h.ny * dirY + h.nz * dirZ);
+      final dotDir = Math.abs(h.nx * basis.dirX + h.ny * basis.dirY + h.nz * basis.dirZ);
       if (dotDir < 0.995) continue;
-      final px = (h.cx * rightX + h.cy * rightY + h.cz * rightZ) * unitScale;
-      final py = (h.cx * upX + h.cy * upY + h.cz * upZ) * unitScale;
+      final px = (h.cx * basis.rightX + h.cy * basis.rightY + h.cz * basis.rightZ) * basis.unitScale;
+      final py = (h.cx * basis.upX + h.cy * basis.upY + h.cz * basis.upZ) * basis.unitScale;
 
       var best:Null<ConcentricCircleGroup> = null;
       var bestDist = META_MATCH_CENTER_TOL_MM;
@@ -512,8 +523,7 @@ class DrawingAnnotationGenerator {
   static function appendMetadataThreadCallouts(out:Array<DrawingCallout>, groups:Array<ConcentricCircleGroup>,
       existingCallouts:Array<DrawingCallout>,
       threads:Array<projectkit.drawing.HoleCalloutExtractor.DrawingThreadFeature>,
-      dirX:Float, dirY:Float, dirZ:Float, rightX:Float, rightY:Float, rightZ:Float,
-      upX:Float, upY:Float, upZ:Float, unitScale:Float, geomBounds:DrawingBounds):Void {
+      basis:DrawingProjectionBasis, geomBounds:DrawingBounds):Void {
     final grouped = Map<String, {
       majorDia:Float,
       pitch:Float,
@@ -526,13 +536,13 @@ class DrawingAnnotationGenerator {
     final order:Array<String> = [];
 
     for (t in threads) {
-      final dotDir = Math.abs(t.nx * dirX + t.ny * dirY + t.nz * dirZ);
+      final dotDir = Math.abs(t.nx * basis.dirX + t.ny * basis.dirY + t.nz * basis.dirZ);
       final isEndOn = dotDir >= 0.92;
       final isSideOn = dotDir <= 0.1;
       if (!isEndOn && !isSideOn) continue;
 
-      final px = (t.cx * rightX + t.cy * rightY + t.cz * rightZ) * unitScale;
-      final py = (t.cx * upX + t.cy * upY + t.cz * upZ) * unitScale;
+      final px = (t.cx * basis.rightX + t.cy * basis.rightY + t.cz * basis.rightZ) * basis.unitScale;
+      final py = (t.cx * basis.upX + t.cy * basis.upY + t.cz * basis.upZ) * basis.unitScale;
 
       // Skip if an OCCT ThreadRenderData callout already covers this thread location.
       var alreadyCovered = false;

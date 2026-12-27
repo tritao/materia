@@ -27,6 +27,29 @@ private enum SheetStrokePhase {
   Released;
 }
 
+/** Installed tooling, orientation and press carrier for one physical bend stroke. */
+typedef SimulatedStrokeBend = {
+  bend:Int,
+  tooling:ProcessTooling,
+  station:PressStationGeometry,
+  orientation:BendOrientation,
+  worldFromPress:Transform3,
+  baseFromWorld:Transform3,
+  carrier:PressCarrier
+}
+
+/** Initial robot grip and measured TCP-to-grip offset for a bend stroke. */
+typedef SimulatedStrokeGrip = {
+  grip:SheetGrip,
+  gripFromTcp:Transform3
+}
+
+/** Allowed wall-registration displacement (m) and angle (rad) at punch contact. */
+typedef SimulatedStrokeRegistration = {
+  distance:Float,
+  angle:Float
+}
+
 /** One physical stroke and its robot target share measured depth and the same manufactured sheet motion. */
 class SimulatedSheetStroke implements BendFollowTarget {
   public private(set) var releasedAngle:Null<Float> = null;
@@ -34,34 +57,46 @@ class SimulatedSheetStroke implements BendFollowTarget {
   public private(set) var deepestDepthMm:Null<Float> = null;
   public private(set) var loadedAngleBeforeRelease:Null<Float> = null;
   final source:Sheet;
+  final tooling:ProcessTooling;
+  final station:PressStationGeometry;
+  final orientation:BendOrientation;
+  final worldFromPress:Transform3;
+  final baseFromWorld:Transform3;
+  final carrier:PressCarrier;
+  final registrationDistance:Float;
+  final registrationAngle:Float;
   final motion:ManufacturedSheetMotion;
+  var grip:SheetGrip;
+  var gripFromTcp:Transform3;
   var phase:SheetStrokePhase = WaitingForContact;
 
   /** Placements and registration limits use SI; tooling and measured ram travel use millimetres. */
   public function new(source:Sheet,
       final stock:SimulatedSheet,
-      bend:Int,
-      final tooling:ProcessTooling,
-      final station:PressStationGeometry,
-      final orientation:BendOrientation,
-      final worldFromPress:Transform3,
-      final baseFromWorld:Transform3,
-      final carrier:PressCarrier,
-      var grip:SheetGrip,
-      var gripFromTcp:Transform3,
-      final registrationDistance:Float,
-      final registrationAngle:Float) {
-    if (source == null || stock == null || tooling == null || station == null || orientation == null || grip == null
-      || carrier == null) {
+      bendSpec:SimulatedStrokeBend,
+      gripSpec:SimulatedStrokeGrip,
+      registration:SimulatedStrokeRegistration) {
+    if (source == null || stock == null || bendSpec.tooling == null || bendSpec.station == null
+      || bendSpec.orientation == null || gripSpec.grip == null || bendSpec.carrier == null) {
       throw SheetDiagnosis("press.sheet-stroke-binding",
         "Physical bending needs stock, installed tools, explicit frames and a press carrier");
     }
-    for (value in [registrationDistance, registrationAngle]) {
+    for (value in [registration.distance, registration.angle]) {
       if (!Math.isFinite(value) || value <= 0)
         throw SheetDiagnosis("press.sheet-registration-limit", "Registration limits must be finite and positive");
     }
+    tooling = bendSpec.tooling;
+    station = bendSpec.station;
+    orientation = bendSpec.orientation;
+    worldFromPress = bendSpec.worldFromPress;
+    baseFromWorld = bendSpec.baseFromWorld;
+    carrier = bendSpec.carrier;
+    grip = gripSpec.grip;
+    gripFromTcp = gripSpec.gripFromTcp;
+    registrationDistance = registration.distance;
+    registrationAngle = registration.angle;
     this.source = source.copy();
-    motion = ManufacturedSheetMotion(this.source, stock.state(), bend, tooling, station, orientation);
+    motion = ManufacturedSheetMotion(this.source, stock.state(), bendSpec.bend, tooling, station, orientation);
     this.source.wall(grip.wall);
   }
 

@@ -7,6 +7,17 @@ import robotkit.manipulation.FasteningPhase;
 import robotkit.manipulation.FasteningPolicy;
 import robotkit.manipulation.FasteningPolicy.FasteningConfig;
 
+private typedef FasteningObservationPatch = {
+  ?sourceClock:String,
+  ?fastenerId:String,
+  ?angleRad:Float,
+  ?advanceM:Float,
+  ?angularSpeedRadps:Float,
+  ?axialSpeedMps:Float,
+  ?torqueNm:Float,
+  ?clampForceN:Float
+}
+
 /** Observer boundary tests using synthetic observations; separate from physics. */
 class FasteningMonitorTests {
   static function check(ok:Bool, message:String):Void {
@@ -68,21 +79,19 @@ class FasteningMonitorTests {
         reverseToleranceRad: c.reverseToleranceRad
       };
 
-  static function withObs(s:FasteningObservation, ?sourceClock:String, ?fastenerId:String, ?angleRad:Float,
-      ?advanceM:Float, ?angularSpeedRadps:Float, ?axialSpeedMps:Float, ?torqueNm:Float,
-      ?clampForceN:Float):FasteningObservation return {
-        sourceClock: sourceClock ?? s.sourceClock,
-        fastenerId: fastenerId ?? s.fastenerId,
-        timeSeconds: s.timeSeconds,
-        present: s.present,
-        driveStopped: s.driveStopped,
-        angleRad: angleRad ?? s.angleRad,
-        advanceM: advanceM ?? s.advanceM,
-        angularSpeedRadps: angularSpeedRadps ?? s.angularSpeedRadps,
-        axialSpeedMps: axialSpeedMps ?? s.axialSpeedMps,
-        torqueNm: torqueNm ?? s.torqueNm,
-        clampForceN: clampForceN ?? s.clampForceN
-      };
+  static function withObs(s:FasteningObservation, patch:FasteningObservationPatch):FasteningObservation return {
+    sourceClock: patch.sourceClock ?? s.sourceClock,
+    fastenerId: patch.fastenerId ?? s.fastenerId,
+    timeSeconds: s.timeSeconds,
+    present: s.present,
+    driveStopped: s.driveStopped,
+    angleRad: patch.angleRad ?? s.angleRad,
+    advanceM: patch.advanceM ?? s.advanceM,
+    angularSpeedRadps: patch.angularSpeedRadps ?? s.angularSpeedRadps,
+    axialSpeedMps: patch.axialSpeedMps ?? s.axialSpeedMps,
+    torqueNm: patch.torqueNm ?? s.torqueNm,
+    clampForceN: patch.clampForceN ?? s.clampForceN
+  };
 
   public static function run():Void {
     for (fault in [
@@ -106,19 +115,19 @@ class FasteningMonitorTests {
         case "duplicate": monitor.observe(sample(0), 0);
         case "gap": monitor.observe(sample(0.03), 0.03);
         case "clock":
-          s = withObs(s, "other");
+          s = withObs(s, {sourceClock: "other"});
           monitor.observe(s, s.timeSeconds);
         case "identity":
-          s = withObs(s, null, "other-screw");
+          s = withObs(s, {fastenerId: "other-screw"});
           monitor.observe(s, s.timeSeconds);
         case "reverse":
-          s = withObs(s, null, null, -0.2);
+          s = withObs(s, {angleRad: -0.2});
           monitor.observe(s, s.timeSeconds);
         case "nonfinite":
-          s = withObs(s, null, null, null, null, null, null, Math.NaN);
+          s = withObs(s, {torqueNm: Math.NaN});
           monitor.observe(s, s.timeSeconds);
         case "overclamp":
-          s = withObs(s, null, null, null, null, null, null, null, 101);
+          s = withObs(s, {clampForceN: 101});
           monitor.observe(s, s.timeSeconds);
         case "cancel": monitor.cancel();
       }
@@ -145,11 +154,16 @@ class FasteningMonitorTests {
     for (i in 1...630) {
       t += 0.005;
       final angle = Math.min(2 * Math.PI, i * 0.01);
-      final s = withObs(sample(t), null, null, angle, angle * 0.001 / (2 * Math.PI), 2, 0.001 / Math.PI);
+      final s = withObs(sample(t), {
+        angleRad: angle,
+        advanceM: angle * 0.001 / (2 * Math.PI),
+        angularSpeedRadps: 2,
+        axialSpeedMps: 0.001 / Math.PI
+      });
       monitor.observe(s, t);
     }
     function tightened(time:Float):FasteningObservation
-      return withObs(sample(time), null, null, 2 * Math.PI, 0.001, null, null, 0.1, 20);
+      return withObs(sample(time), {angleRad: 2 * Math.PI, advanceM: 0.001, torqueNm: 0.1, clampForceN: 20});
     t += 0.005;
     monitor.observe(tightened(t), t);
     check(monitor.stableSeconds == 0, "An unobserved interval was credited to tightening");
@@ -157,7 +171,7 @@ class FasteningMonitorTests {
       t += 0.005;
       monitor.observe(tightened(t), t);
     }
-    final interrupted = withObs(tightened(t + 0.005), null, null, null, null, null, null, 0.08);
+    final interrupted = withObs(tightened(t + 0.005), {torqueNm: 0.08});
     t += 0.005;
     monitor.observe(interrupted, t);
     check(monitor.stableSeconds == 0 && monitor.phase == Tightening, "Out-of-band torque retained old stable evidence");
@@ -172,7 +186,7 @@ class FasteningMonitorTests {
     }
     check(monitor.phase == Stopping, "A stable tightening interval failed to request drive stop");
     t += 0.005;
-    final lost = withObs(tightened(t), null, null, null, null, null, null, null, 0);
+    final lost = withObs(tightened(t), {clampForceN: 0});
     check(monitor.observe(lost, t) == Failed && monitor.phase == Failed, "Loss of clamp after stopping was accepted");
     final adapter = FasteningMonitor(FasteningPolicy(config()), "test-screw");
     check(adapter.update(sample(0), 0) == 2, "The fixture adapter lost its bounded drive request");

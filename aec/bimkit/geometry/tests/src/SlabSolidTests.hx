@@ -10,8 +10,8 @@ import cadkit.parametric.features.ToolCollectionFeature;
 import std.test.Expect;
 
 function floors(deck:Int, finish:Int, reverse:Bool = false, label:String = "Oak"):Building {
-  final room = Space("office", "Office", "work", 100, 200, 6000, 4000);
-  final hall = Space("hall", "Hall", "work", 6100, 200, 3000, 4000);
+  final room = Space("office", "Office", "work", {x: 100, y: 200, width: 6000, depth: 4000});
+  final hall = Space("hall", "Hall", "work", {x: 6100, y: 200, width: 3000, depth: 4000});
   final layers = [Layer("deck", "Deck", deck), Layer("finish", label, finish)];
   if (reverse) layers.reverse();
   final assembly = Assembly("floor", "Floor", deck + finish, layers);
@@ -80,7 +80,13 @@ function checkStack(live:LiveModel):Void {
       Layer("deck", "Deck", deck),
       Layer("oak", "Oak", 200 - deck)
     ]);
-    final room = bimkit.core.PolygonRoom.create("floor", "Studio", path, 200, 3200, 3000, 200, assembly).unwrap();
+    final room = bimkit.core.PolygonRoom.create("floor", "Studio", path, {
+      thickness: 200,
+      z: 3200,
+      height: 3000,
+      slab: 200,
+      assembly: assembly
+    }).unwrap();
     return Building.create("building", "Studio",
       [Storey("level", "Upper", 3200, 3000, 3000, [], [], [], [], [room])]).unwrap();
   }

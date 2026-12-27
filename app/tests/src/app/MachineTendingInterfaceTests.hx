@@ -345,21 +345,13 @@ class MachineTendingInterfaceTests {
       [for (position in pose) [position, 0.0]]);
     final outputEvent = ProcessTimedEvent(Int64.ofInt(10000000), first.name, ProcessEventValue.Digital(true));
     source.submit(robotkit.core.RobotCommand.ExecutionPlan(ExecutionPlanSubmission(Int64.ofInt(1801),
-      Int64.ofInt(simulation.appliedRevision),
-      Int64.ofInt(0),
+      Int64.ofInt(simulation.appliedRevision), Int64.ofInt(0),
       RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE
-      | RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_EVENTS,
-      pose,
-      zero,
-      zero,
-      [hold],
-      null,
-      null,
-      null,
-      null,
-      null,
-      true,
-      [outputEvent])));
+      | RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_EVENTS, {position: pose, velocity: zero, acceleration: zero},
+      [hold], {
+        endsAtRest: true,
+        events: [outputEvent]
+      })));
     var fired = false;
     for (_ in 0...100) {
       simulation.step();

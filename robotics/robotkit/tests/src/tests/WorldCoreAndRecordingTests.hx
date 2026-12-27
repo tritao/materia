@@ -54,42 +54,23 @@ class WorldCoreAndRecordingTests {
 
   static function testPolynomialExecutionPlan():Void {
     final segment = TrajectorySegment(Int64.ofInt(0), Int64.ofInt(100000000), [[0.0, 1.0], [0.0, -1.0]]);
-    final plan = ExecutionPlanSubmission(Int64.ofInt(7),
-      Int64.ofInt(1),
-      Int64.ofInt(1),
-      0,
-      [0.0, 0.0],
-      [0.0, 0.0],
-      [0.0, 0.0],
-      [segment],
-      null,
-      null,
-      null,
-      null,
-      null,
-      false);
+    final plan = ExecutionPlanSubmission(Int64.ofInt(7), Int64.ofInt(1), Int64.ofInt(1), 0, {
+      position: [0.0, 0.0],
+      velocity: [0.0, 0.0],
+      acceleration: [0.0, 0.0]
+    }, [segment], {endsAtRest: false});
     check(plan.segments.length == 1, "execution plan uses polynomial payload");
     check(plan.copy().segments[0].coefficients[1][1] == -1.0, "execution plan copy keeps coefficients");
-    final controlled = ExecutionPlanSubmission(Int64.ofInt(9),
-      Int64.ofInt(1),
-      Int64.ofInt(1),
-      0,
-      [0.0, 0.0],
-      [0.0, 0.0],
-      [0.0, 0.0],
-      [segment],
-      null,
-      null,
-      null,
-      null,
-      null,
-      false,
-      null,
-      false,
-      null,
-      null,
-      robotkit.execution.ExecutionPlanPurpose.Program,
-      robotkit.execution.PathClockPolicy(20, Int64.ofInt(50000000), 0.001));
+    final controlled = ExecutionPlanSubmission(Int64.ofInt(9), Int64.ofInt(1), Int64.ofInt(1), 0, {
+      position: [0.0, 0.0],
+      velocity: [0.0, 0.0],
+      acceleration: [0.0, 0.0]
+    }, [segment], {
+      endsAtRest: false,
+      jerkUnchecked: false,
+      purpose: robotkit.execution.ExecutionPlanPurpose.Program,
+      pathClock: robotkit.execution.PathClockPolicy(20, Int64.ofInt(50000000), 0.001)
+    });
     final portable = robotkit.protocol.PlanSubmission.fromWorld(Int64.ofInt(1), controlled);
     final restored = portable.toWorld();
     check(restored.pathClock != null && restored.pathClock.widthPeriods == 20 && restored.pathClock.primaryDurationNs
@@ -110,32 +91,25 @@ class WorldCoreAndRecordingTests {
         throw "Expected recorded controlled-clock plan";
     }
     var gapRejected = false;
-    try ExecutionPlanSubmission(Int64.ofInt(8),
-      Int64.ofInt(1),
-      Int64.ofInt(1),
-      0,
-      [0.0, 0.0],
-      [0.0, 0.0],
-      [0.0, 0.0],
-      [segment, TrajectorySegment(Int64.ofInt(100000001), Int64.ofInt(100000000), [[0.1, 1.0], [-0.1, -1.0]])])
+    try ExecutionPlanSubmission(Int64.ofInt(8), Int64.ofInt(1), Int64.ofInt(1), 0, {
+      position: [0.0, 0.0],
+      velocity: [0.0, 0.0],
+      acceleration: [0.0, 0.0]
+    }, [
+      segment,
+      TrajectorySegment(Int64.ofInt(100000001), Int64.ofInt(100000000), [[0.1, 1.0], [-0.1, -1.0]])
+    ])
     catch (_:Exception) gapRejected = true;
     check(gapRejected, "execution plan rejects a one-nanosecond segment gap");
     var eventRejected = false;
-    try ExecutionPlanSubmission(Int64.ofInt(8),
-      Int64.ofInt(1),
-      Int64.ofInt(1),
-      0,
-      [0.0, 0.0],
-      [0.0, 0.0],
-      [0.0, 0.0],
-      [segment],
-      null,
-      null,
-      null,
-      null,
-      null,
-      false,
-      [ProcessTimedEvent(Int64.ofInt(100000001), "test", ProcessEventValue.Digital(true))]) catch (_:Exception)
+    try ExecutionPlanSubmission(Int64.ofInt(8), Int64.ofInt(1), Int64.ofInt(1), 0, {
+      position: [0.0, 0.0],
+      velocity: [0.0, 0.0],
+      acceleration: [0.0, 0.0]
+    }, [segment], {
+      endsAtRest: false,
+      events: [ProcessTimedEvent(Int64.ofInt(100000001), "test", ProcessEventValue.Digital(true))]
+    }) catch (_:Exception)
       eventRejected = true;
     check(eventRejected, "execution plan rejects an event beyond its payload duration");
     final recording = RobotRecording();
@@ -303,60 +277,51 @@ class WorldCoreAndRecordingTests {
   static function testReplayCorrectness():Void {
     final recording = RobotRecording();
     recording.recordCommand(RobotCommand.JointTargets([robotkit.core.JointTarget.position(0, 99.0)], null), "robot-a");
-    recording.recordSnapshot(RobotSnapshot("robot-a",
-      Int64.ofInt(7),
-      Int64.ofInt(100),
-      [1.0],
-      [],
-      [],
-      1,
-      0,
-      Int64.ofInt(200),
-      [],
-      "robot-a.boot-1",
-      "host"));
-    recording.recordSnapshot(RobotSnapshot("robot-b",
-      Int64.ofInt(7),
-      Int64.ofInt(100),
-      [9.0],
-      [],
-      [],
-      1,
-      0,
-      Int64.ofInt(200),
-      [],
-      "robot-b.boot-1",
-      "host"));
+    recording.recordSnapshot(RobotSnapshot("robot-a", Int64.ofInt(7), Int64.ofInt(100), {
+      positions: [1.0],
+      velocities: [],
+      efforts: []
+    }, 1, 0, {
+      receivedTimestampNs: Int64.ofInt(200),
+      sensors: [],
+      sourceClockId: "robot-a.boot-1",
+      receivedClockId: "host"
+    }));
+    recording.recordSnapshot(RobotSnapshot("robot-b", Int64.ofInt(7), Int64.ofInt(100), {
+      positions: [9.0],
+      velocities: [],
+      efforts: []
+    }, 1, 0, {
+      receivedTimestampNs: Int64.ofInt(200),
+      sensors: [],
+      sourceClockId: "robot-b.boot-1",
+      receivedClockId: "host"
+    }));
     recording.recordSensor("robot-b",
-      SensorFrame("wrong", "imu", "b/frame", Int64.ofInt(1), Int64.ofInt(101), [9.0], Int64.ofInt(201), "b/link"));
+      SensorFrame("wrong", "imu", "b/frame", Int64.ofInt(1), Int64.ofInt(101), [9.0], {
+        receivedTimestampNs: Int64.ofInt(201),
+        linkId: "b/link"
+      }));
     recording.recordSensor("robot-a",
-      SensorFrame("imu",
-      "imu",
-      "a/frame",
-      Int64.ofInt(1),
-      Int64.ofInt(101),
-      [1.0],
-      Int64.ofInt(201),
-      "a/link",
-      null,
-      null,
-      "robot-a.boot-1",
-      "host"));
+      SensorFrame("imu", "imu", "a/frame", Int64.ofInt(1), Int64.ofInt(101), [1.0], {
+        receivedTimestampNs: Int64.ofInt(201),
+        linkId: "a/link",
+        sourceClockId: "robot-a.boot-1",
+        receivedClockId: "host"
+      }));
     recording.recordFault(RobotFault("robot-b", 90, "wrong robot", true));
     recording.recordFault(RobotFault("robot-a", 12, "selected fault", false));
     // The source sequence repeats after a reset; clock identity distinguishes the observation.
-    recording.recordSnapshot(RobotSnapshot("robot-a",
-      Int64.ofInt(7),
-      Int64.ofInt(1),
-      [2.0],
-      [],
-      [],
-      1,
-      0,
-      Int64.ofInt(300),
-      [],
-      "robot-a.boot-2",
-      "host"));
+    recording.recordSnapshot(RobotSnapshot("robot-a", Int64.ofInt(7), Int64.ofInt(1), {
+      positions: [2.0],
+      velocities: [],
+      efforts: []
+    }, 1, 0, {
+      receivedTimestampNs: Int64.ofInt(300),
+      sensors: [],
+      sourceClockId: "robot-a.boot-2",
+      receivedClockId: "host"
+    }));
 
     final originalCommandCount = recording.commands.length;
     final replay = ReplayRobot("robot-a", recording);
@@ -445,33 +410,29 @@ class WorldCoreAndRecordingTests {
   static function testMcapRoundTrip():Void {
     final path = '/tmp/robotkit-${std.process.Environment.id()}-roundtrip.mcap';
     final writer = McapRobotRecording(path, 1024 * 1024);
-    final sensor = SensorFrame("lidar/front",
-      "lidar",
-      "frame/front",
-      Int64.parseString("9007199254740993"),
-      Int64.parseString("9223372036854775000"),
-      [1.25, 2.5],
-      Int64.parseString("9223372036854775001"),
-      "link/base",
-      [0.1, 0.2, 0.3],
-      [0.0, 0.0, 0.0, 1.0],
-      "robot-a.reset-2",
-      "host.monotonic");
+    final sensor = SensorFrame("lidar/front", "lidar", "frame/front", Int64.parseString("9007199254740993"),
+      Int64.parseString("9223372036854775000"), [
+        1.25,
+        2.5
+      ], {
+        receivedTimestampNs: Int64.parseString("9223372036854775001"),
+        linkId: "link/base",
+        mountPosition: [0.1, 0.2, 0.3],
+        mountRotation: [0.0, 0.0, 0.0, 1.0],
+        sourceClockId: "robot-a.reset-2",
+        receivedClockId: "host.monotonic"
+      });
     final cameraBytes = std.bytes.Bytes.alloc(6);
     for (index in 0...6) cameraBytes.set(index, index + 1);
-    final camera = SensorFrame("camera/front",
-      "camera",
-      "frame/camera-front",
-      Int64.ofInt(9),
-      Int64.ofInt(150),
-      [],
-      Int64.ofInt(160),
-      "link/base",
-      [0.2, 0.0, 0.8],
-      [0.0, 0.0, 0.0, 1.0],
-      "robot-a.reset-2",
-      "host.monotonic",
-      CameraImage(2, 1, "rgb8", cameraBytes));
+    final camera = SensorFrame("camera/front", "camera", "frame/camera-front", Int64.ofInt(9), Int64.ofInt(150), [], {
+      receivedTimestampNs: Int64.ofInt(160),
+      linkId: "link/base",
+      mountPosition: [0.2, 0.0, 0.8],
+      mountRotation: [0.0, 0.0, 0.0, 1.0],
+      sourceClockId: "robot-a.reset-2",
+      receivedClockId: "host.monotonic",
+      image: CameraImage(2, 1, "rgb8", cameraBytes)
+    });
     final corruptSensor = robotkit.recording.RobotRecordingCodec.sensor(camera, "robot-a");
     corruptSensor.mountPosition = [0.0, 0.0];
     var decodeError = "";
@@ -484,37 +445,34 @@ class WorldCoreAndRecordingTests {
     try robotkit.recording.RobotRecordingCodec.readSensor(corruptSensor) catch (error:Exception) decodeError =
       '$error';
     check(decodeError.contains("unit quaternion"), "recorded sensor mount rotation requires unit length");
-    final first = RobotSnapshot("robot-a",
-      Int64.parseString("9007199254740995"),
-      Int64.parseString("9223372036854775000"),
-      [0.5],
-      [0.25],
-      [0.125],
-      1,
-      0,
-      Int64.parseString("9223372036854775002"),
-      [sensor, camera],
-      "robot-a.reset-2",
-      "host.monotonic",
-      RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP);
+    final first = RobotSnapshot("robot-a", Int64.parseString("9007199254740995"),
+      Int64.parseString("9223372036854775000"), {
+        positions: [0.5],
+        velocities: [0.25],
+        efforts: [0.125]
+      }, 1, 0, {
+        receivedTimestampNs: Int64.parseString("9223372036854775002"),
+        sensors: [sensor, camera],
+        sourceClockId: "robot-a.reset-2",
+        receivedClockId: "host.monotonic",
+        safety: RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP
+      });
     final corruptSnapshot = robotkit.recording.RobotRecordingCodec.snapshot(first);
     corruptSnapshot.positions = [Math.sqrt(-1.0)];
     decodeError = "";
     try robotkit.recording.RobotRecordingCodec.readSnapshot(corruptSnapshot) catch (error:Exception) decodeError =
       '$error';
     check(decodeError.contains("not finite"), "recorded snapshot rejects non-finite joint values");
-    final second = RobotSnapshot("robot-b",
-      Int64.ofInt(3),
-      Int64.ofInt(10),
-      [0.75],
-      [],
-      [],
-      1,
-      0,
-      Int64.ofInt(20),
-      [],
-      "robot-b.boot-1",
-      "host.monotonic");
+    final second = RobotSnapshot("robot-b", Int64.ofInt(3), Int64.ofInt(10), {
+      positions: [0.75],
+      velocities: [],
+      efforts: []
+    }, 1, 0, {
+      receivedTimestampNs: Int64.ofInt(20),
+      sensors: [],
+      sourceClockId: "robot-b.boot-1",
+      receivedClockId: "host.monotonic"
+    });
     writer.recordCommand(RobotCommand.JointTargets([
       robotkit.core.JointTarget.position(0, 0.75),
       robotkit.core.JointTarget.velocity(1, -0.25),
@@ -616,19 +574,13 @@ class WorldCoreAndRecordingTests {
       for (index in 0...pixels.length) pixels.set(index, index % 251);
       final variant = McapRobotRecording(variantPath, 2 * 1024 * 1024, false, compression, channels);
       variant.recordSensor("camera-robot",
-        SensorFrame("camera",
-        "camera",
-        "optical",
-        Int64.ofInt(1),
-        Int64.ofInt(2),
-        [],
-        Int64.ofInt(3),
-        "mount",
-        null,
-        null,
-        "clock",
-        "host",
-        CameraImage(512, 1024, "rgb8", pixels)));
+        SensorFrame("camera", "camera", "optical", Int64.ofInt(1), Int64.ofInt(2), [], {
+          receivedTimestampNs: Int64.ofInt(3),
+          linkId: "mount",
+          sourceClockId: "clock",
+          receivedClockId: "host",
+          image: CameraImage(512, 1024, "rgb8", pixels)
+        }));
       final custom = TestRecordingPayload {robotId = "camera-robot", value = 42};
       variant.recordChannel("camera-robot", "custom", custom);
       variant.close();
@@ -674,18 +626,16 @@ class WorldCoreAndRecordingTests {
     final writer = McapRobotRecording(longPath, 16 * 1024 * 1024, false);
     equal(writer.memory, null, "file-only recording disables in-memory retention");
     for (index in 0...1000) {
-      writer.recordSnapshot(RobotSnapshot("long",
-        Int64.ofInt(index),
-        Int64.ofInt(index),
-        [index],
-        [],
-        [],
-        1,
-        0,
-        Int64.ofInt(index),
-        [],
-        "long.clock",
-        "host"));
+      writer.recordSnapshot(RobotSnapshot("long", Int64.ofInt(index), Int64.ofInt(index), {
+        positions: [index],
+        velocities: [],
+        efforts: []
+      }, 1, 0, {
+        receivedTimestampNs: Int64.ofInt(index),
+        sensors: [],
+        sourceClockId: "long.clock",
+        receivedClockId: "host"
+      }));
     }
     writer.close();
     final terminal = McapRecordingReader.status(longPath);
@@ -710,14 +660,11 @@ class WorldCoreAndRecordingTests {
 
     final overflowPath = '/tmp/robotkit-${std.process.Environment.id()}-overflow.mcap';
     final overflow = McapRobotRecording(overflowPath, 1, false);
-    throws(() -> overflow.recordSnapshot(RobotSnapshot("overflow",
-      Int64.ofInt(1),
-      Int64.ofInt(1),
-      [1.0],
-      [],
-      [],
-      1,
-      0)),
+    throws(() -> overflow.recordSnapshot(RobotSnapshot("overflow", Int64.ofInt(1), Int64.ofInt(1), {
+      positions: [1.0],
+      velocities: [],
+      efforts: []
+    }, 1, 0)),
       "byte-bounded queue reports oversized payload overflow");
     throws(overflow.close, "close reports prior recording drop");
     final overflowStatus = McapRecordingReader.status(overflowPath);

@@ -89,22 +89,13 @@ class MachineDigitalProgramPlayer implements SessionMember {
       final zero = [for (_ in anchor) 0.0];
       final segment = TrajectorySegment(Int64.ofInt(0), duration, [for (position in anchor) [position]]);
       try {
-        final plan = ExecutionPlanSubmission(planId,
-          snapshot.modelRevision,
-          snapshot.calibrationRevision,
+        final plan = ExecutionPlanSubmission(planId, snapshot.modelRevision, snapshot.calibrationRevision,
           RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE
-          | RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_EVENTS,
-          anchor,
-          zero,
-          zero,
-          [segment],
-          null,
-          null,
-          null,
-          null,
-          null,
-          true,
-          events);
+          | RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_EVENTS, {position: anchor, velocity: zero, acceleration: zero},
+          [segment], {
+            endsAtRest: true,
+            events: events
+          });
         robot.robot.submit(RobotCommand.ExecutionPlan(plan));
       } catch (error:Exception) {
         fail('Machine output plan submission failed: ${error}');

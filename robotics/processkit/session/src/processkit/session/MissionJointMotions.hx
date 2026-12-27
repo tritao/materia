@@ -155,11 +155,13 @@ internal class MissionJointMotions {
       final compiler = ProgramCompiler(ManipulatorKinematics(arm, 1e-8),
         limits,
         MissionPlayer.FRAME,
-        velocities,
-        accelerations,
-        jerks,
-        [for (_ in jerks) "MissionPlayer configured joint-motion policy jerk input"],
-        StartTolerances.uniform(count, 0.005, 0.02, 0.2));
+        {
+          maxVelocity: velocities,
+          maxAcceleration: accelerations,
+          maxJerk: jerks,
+          jerkProvenance: [for (_ in jerks) "MissionPlayer configured joint-motion policy jerk input"],
+          startTolerances: StartTolerances.uniform(count, 0.005, 0.02, 0.2)
+        });
       motion = ManipulatorMotion(robot.robot,
         compiler,
         signals.wired,

@@ -114,7 +114,9 @@ class GantryLayout {
       LinearRailBlock.metric(spec.railProfileY),
       AxisBuilder.orient(left, spec.yBlockSpacing == 0 ? 0 : -spec.yBlockSpacing / 2, railYTop, up, alongY),
       {x: 0.0, y: 1.0, z: 0.0},
-      spec.yBlockSpacing == 0 ? null : [AxisBuilder.orient(left, spec.yBlockSpacing / 2, railYTop, up, alongY)]);
+      spec.yBlockSpacing == 0 ? null : {
+        additionalBlockPoses: [AxisBuilder.orient(left, spec.yBlockSpacing / 2, railYTop, up, alongY)]
+      });
     final feetZ = railYTop + guideY.blockHeight - guideY.railHeight;
     final footDepth = spec.yBlockSpacing == 0 ? spec.driveFootprint("y", 60) : Math.max(spec.driveFootprint("y", 60),
       spec.yBlockSpacing + guideY.blockLength);
@@ -174,7 +176,7 @@ class GantryLayout {
         LinearRailBlock.metric(spec.railProfile),
         first,
         {x: 1.0, y: 0.0, z: 0.0},
-        [AxisBuilder.orient(layout.xBlockSpacing / 2, railY, first.z, [0.0, -1, 0], alongX)]);
+        {additionalBlockPoses: [AxisBuilder.orient(layout.xBlockSpacing / 2, railY, first.z, [0.0, -1, 0], alongX)]});
       final plateWidth = Math.max(layout.xBlockSpacing + guide.blockLength + 30,
         layout.zRailSpacing + guide.blockWidth + 30);
       final guideOffset:Float = layout.zGuideOffset ?? 0;
@@ -347,25 +349,34 @@ class GantryLayout {
       headRegen + power.regeneration),
       AssemblyFrames.translation(left - 180, front, 30),
       "frameFront");
-    GantryDrives.buildDrive(gantry, axes[1], spec.driveY, "YLeft", "frameLeft", "beamFootLeft",
-      [left - 70, 0.0, feetZ + 6], alongY);
+    GantryDrives.buildDrive(gantry, axes[1], spec.driveY, {
+      suffix: "YLeft",
+      fixed: "frameLeft",
+      moving: "beamFootLeft",
+      origin: [left - 70, 0.0, feetZ + 6],
+      direction: alongY
+    });
     if (spec.dualY) {
       GantryDrives.buildDrive(gantry,
         axes[1],
         spec.driveY,
-        "YRight",
-        "frameRight",
-        "beamFootRight",
-        [right + 70, 0.0, feetZ + 6],
-        alongY);
+        {
+          suffix: "YRight",
+          fixed: "frameRight",
+          moving: "beamFootRight",
+          origin: [right + 70, 0.0, feetZ + 6],
+          direction: alongY
+        });
     }
     GantryDrives.buildDrive(gantry, axes[0],
       spec.driveX,
-      "X",
-      "beam",
-      "xCarriage",
-      [0.0, 70, spec.frontGuides == null ? xPlateZ + 6 : beamZ + 150],
-      alongX);
+      {
+        suffix: "X",
+        fixed: "beam",
+        moving: "xCarriage",
+        origin: [0.0, 70, spec.frontGuides == null ? xPlateZ + 6 : beamZ + 150],
+        direction: alongX
+      });
     // Belt endpoints fit the column's full length; the clamp remains on the
     // carriage's upper edge. The screw nut and rack pinion sit 40 mm lower.
     final zDriveDrop = switch spec.driveZ {
@@ -377,11 +388,13 @@ class GantryLayout {
     // Leave the corner bracket's 12 mm arm outside the 80 mm carriage.
     GantryDrives.buildDrive(gantry, axes[2],
       spec.driveZ,
-      "Z",
-      spec.frontGuides == null ? "zColumn" : "xCarriage",
-      "zCarriage",
-      [zDriveX, zPlateY, xPlateZ - railMargin - zDriveDrop],
-      [0.0, 0, -1]);
+      {
+        suffix: "Z",
+        fixed: spec.frontGuides == null ? "zColumn" : "xCarriage",
+        moving: "zCarriage",
+        origin: [zDriveX, zPlateY, xPlateZ - railMargin - zDriveDrop],
+        direction: [0.0, 0, -1]
+      });
     if (head != null) {
       final drivers:Array<String> = [];
       for (joint in head.rotaryJoints) {
@@ -396,14 +409,40 @@ class GantryLayout {
       }
       head.bindDrives(gantry, "head", drivers);
     }
-    GantrySwitches.buildSwitches(gantry, axes[1], "YLeft", "frameLeft", "beamFootLeft", 0, -1, alongY);
+    GantrySwitches.buildSwitches(gantry, axes[1], {
+      suffix: "YLeft",
+      fixed: "frameLeft",
+      moving: "beamFootLeft",
+      outboardAxis: 0,
+      sign: -1,
+      direction: alongY
+    });
     if (spec.dualY) {
-      GantrySwitches.buildSwitches(gantry, axes[1], "YRight", "frameRight", "beamFootRight", 0, 1,
-        alongY);
+      GantrySwitches.buildSwitches(gantry, axes[1], {
+        suffix: "YRight",
+        fixed: "frameRight",
+        moving: "beamFootRight",
+        outboardAxis: 0,
+        sign: 1,
+        direction: alongY
+      });
     }
-    GantrySwitches.buildSwitches(gantry, axes[0], "X", "beam", "xCarriage", 1, -1, alongX);
-    GantrySwitches.buildSwitches(gantry, axes[2], "Z", spec.frontGuides == null ? "zColumn" : "xCarriage",
-      "zCarriage", 0, -1, [0.0, 0, -1]);
+    GantrySwitches.buildSwitches(gantry, axes[0], {
+      suffix: "X",
+      fixed: "beam",
+      moving: "xCarriage",
+      outboardAxis: 1,
+      sign: -1,
+      direction: alongX
+    });
+    GantrySwitches.buildSwitches(gantry, axes[2], {
+      suffix: "Z",
+      fixed: spec.frontGuides == null ? "zColumn" : "xCarriage",
+      moving: "zCarriage",
+      outboardAxis: 0,
+      sign: -1,
+      direction: [0.0, 0, -1]
+    });
     gantry.homeAfter("x", ["z"]);
     gantry.homeAfter("y", ["z"]);
     if (spec.cableChain != null) buildCableChains(gantry);

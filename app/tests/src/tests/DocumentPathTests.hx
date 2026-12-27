@@ -32,7 +32,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     return null;
   }
   static function toolbarLayout(fonts:haxeon.ui.FontCollection):Void {
-    final editor = app.Main.ReferenceEditorApp(fonts, null, null, null, null, null, null, null, true);
+    final editor = app.Main.ReferenceEditorApp(fonts, null, null, {demo: true});
     defer editor.dispose();
     final source = "/home/user/work/machines/hobber/no-guards-mechanical-preview.mtrg";
     editor.session.projectReference = source;

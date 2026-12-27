@@ -72,6 +72,39 @@ enum ServiceShape {
   OrientedBox(pose:MemberPose, size:Vec3);
 }
 
+/** Optional segment, system, label, and level metadata for `ServiceVolume` factories. */
+typedef ServiceMeta = {
+  ?segment:Int,
+  ?system:String,
+  ?label:String,
+  ?level:String
+}
+
+/** Rectangular duct cross-section dimensions and optional up-axis hint. */
+typedef DuctSection = {
+  width:Float,
+  height:Float,
+  ?up:Vec3
+}
+
+/** Framing member identity fields for `SolidClashReview.profileTarget`. */
+typedef FramingMemberIdentity = {
+  pieceId:String,
+  storeyId:String,
+  hostId:String,
+  memberId:String,
+  role:String
+}
+
+/** Channel cross-section dimensions and length for `SolidClashReview.profileTarget`. */
+typedef ProfileDimensions = {
+  web:Float,
+  flange:Float,
+  lip:Float,
+  thickness:Float,
+  length:Float
+}
+
 /** A service segment or enclosure screened against machined steel framing solids. */
 struct ServiceVolume {
   public final id:String;
@@ -81,17 +114,17 @@ struct ServiceVolume {
   public final shape:ServiceShape;
   public final level:String = "";
 
-  public static function pipe(id:String, start:Vec3, end:Vec3, diameter:Float, segment:Int = 1, system:String = "",
-      label:String = "", level:String = ""):ServiceVolume
-    return ServiceVolume(id, segment, system, label, Pipe(start, end, diameter), level);
+  public static function pipe(id:String, start:Vec3, end:Vec3, diameter:Float, ?meta:ServiceMeta):ServiceVolume
+    return ServiceVolume(id, meta?.segment ?? 1, meta?.system ?? "", meta?.label ?? "", Pipe(start, end, diameter),
+      meta?.level ?? "");
 
   public static function box(id:String, origin:Vec3, size:Vec3, segment:Int = 0, system:String = "",
       label:String = "", level:String = ""):ServiceVolume
     return ServiceVolume(id, segment, system, label, Box(origin, size), level);
 
-  public static function duct(id:String, start:Vec3, end:Vec3, width:Float, height:Float, segment:Int = 1,
-      system:String = "", label:String = "", level:String = "", ?up:Vec3):ServiceVolume
-    return ServiceVolume(id, segment, system, label, Duct(start, end, width, height, up), level);
+  public static function duct(id:String, start:Vec3, end:Vec3, section:DuctSection, ?meta:ServiceMeta):ServiceVolume
+    return ServiceVolume(id, meta?.segment ?? 1, meta?.system ?? "", meta?.label ?? "",
+      Duct(start, end, section.width, section.height, section.up), meta?.level ?? "");
 
   public static function orientedBox(id:String, pose:MemberPose, size:Vec3, segment:Int = 0, system:String = "",
       label:String = "", level:String = ""):ServiceVolume
@@ -372,11 +405,10 @@ class SolidClashReview {
   public static function serviceBoxVolumes(building:Building):Array<ServiceVolume>
     return [for (box in building.serviceBoxes) ServiceVolume.fromServiceBox(box)];
 
-  public static function profileTarget(pieceId:String, storeyId:String, hostId:String, memberId:String, role:String,
-      web:Float, flange:Float, lip:Float, thickness:Float, length:Float, operations:Array<MachiningOperation>,
-      pose:MemberPose):FramingSolidSpec
-    return FramingSolidSpec(pieceId, storeyId, hostId, memberId, role,
-      Profile(web, flange, lip, thickness, length, operations, pose));
+  public static function profileTarget(identity:FramingMemberIdentity, dims:ProfileDimensions,
+      operations:Array<MachiningOperation>, pose:MemberPose):FramingSolidSpec
+    return FramingSolidSpec(identity.pieceId, identity.storeyId, identity.hostId, identity.memberId, identity.role,
+      Profile(dims.web, dims.flange, dims.lip, dims.thickness, dims.length, operations, pose));
 
   public static function wallTargets(run:ResolvedWallFraming):Array<FramingSolidSpec>
     return [for (entry in run.schedule) FramingSolidSpec(entry.member.pieceId(run.storey.id, run.wall.id),

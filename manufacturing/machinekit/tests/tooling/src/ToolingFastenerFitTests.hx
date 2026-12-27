@@ -156,11 +156,13 @@ class ToolingFastenerFitTests {
     final fine = cadkit.threads.ThreadSpec("M6x0.75",
       6,
       0.75,
-      1,
-      materia.project.ThreadSpecData.ThreadHand.RightHand,
-      true,
-      "6H",
-      materia.project.ThreadSpecData.ThreadProfile.Metric);
+      {
+        starts: 1,
+        hand: materia.project.ThreadSpecData.ThreadHand.RightHand,
+        internal: true,
+        toleranceClass: "6H",
+        profile: materia.project.ThreadSpecData.ThreadProfile.Metric
+      });
     final differentPitch = HexNut.custom(nut.spec, fine);
     rejects(() -> Fit.nutOverlap(screw, origin, differentPitch, pose), "threads do not match");
     final shortScrew = SocketHeadCapScrew.metric("M6", 12, Steel88);

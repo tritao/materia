@@ -49,7 +49,7 @@ class OutboardSupport extends MachineComponent {
     {x: 1, y: 0, z: 0}, {x: 0, y: 0, z: 1});
   public static function housingPins():PinnedFace return PinnedFace.atPoints("carrier-pins",
     OutboardSupport.housingMountFrame(),
-    [for (y in [-22.0, 22.0]) {x: -30.0, y: y, z: 15.0}], 4, 6, false);
+    [for (y in [-22.0, 22.0]) {x: -30.0, y: y, z: 15.0}], 4, 6);
 
   static final recipe = machinekit.cache.Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return EngineeringMetadata.parameters().concat([
@@ -58,7 +58,7 @@ class OutboardSupport extends MachineComponent {
   ]);
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.hobbing.outboard-support", parameters(),
-      v -> OutboardSupport(v), false, false, null, false)
+      v -> OutboardSupport(v), false, {materialEditable: false})
       .versioned(2).numbered(_ -> "HOB-OUTBOARD-HOUSING-D40-DB7002")
       .procured(_ -> Make("CNC milling and bore finishing")).requiring(_ -> route().requirements()));
   }
@@ -82,8 +82,9 @@ class OutboardSupport extends MachineComponent {
   override public function componentType():Null<ComponentType> return recipeType();
   override public function fasteningFaces():Array<BoltedFace> return [
     BoltedFace.drilledToSuit("carrier", OutboardSupport.housingMountFrame(), 30, 60, 8, 15,
-      BoltedFace.ThreadMaterial.Steel),
-    BoltedFace.drilledToSuit("cap", OutboardBearingPart.capFrame(-1), 60, 60, 10, 30, BoltedFace.ThreadMaterial.Steel)
+      {material: BoltedFace.ThreadMaterial.Steel}),
+    BoltedFace.drilledToSuit("cap", OutboardBearingPart.capFrame(-1), 60, 60, 10, 30,
+      {material: BoltedFace.ThreadMaterial.Steel})
   ];
   override public function pinnedFaces():Array<PinnedFace> return [OutboardSupport.housingPins()];
   override public function hasGeometry():Bool return true;

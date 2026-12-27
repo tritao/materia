@@ -96,7 +96,12 @@ class SketchJacobianSmoke {
       .addEntity(SketchEntity.circle("ring", "c3", 7))
       .addEntity(SketchEntity.line("top", "q0", "q1")).addEntity(SketchEntity.line("side", "q3", "q4"));
     // The arc's own rows (its start and end on its circle) are checked with the rest.
-    ArcAngles.add(sketch, "outer", "c2", 4, 0.2, 2.4);
+    ArcAngles.add(sketch, "outer", {
+      center: "c2",
+      radius: 4,
+      startAngle: 0.2,
+      endAngle: 2.4
+    });
     sketch.addConstraint(SketchConstraint.radius("radius", "big", 5))
       .addConstraint(SketchConstraint.equal("equal-circles", "inner", "outer"))
       .addConstraint(SketchConstraint.equal("equal-line-circle", "side", "ring"))
@@ -292,7 +297,7 @@ class SketchJacobianSmoke {
     sketch.addEntity(SketchEntity.ellipse("ell", "e0", "e1", 2.4)).addEntity(SketchEntity.ellipseArc("arc", "e2", "e4",
       3.1, "e5", "e6"))
       .addEntity(SketchEntity.line("tan", "e3", "e8")).addEntity(SketchEntity.ellipseArc("back", "e0", "e1", 2.4, "e7",
-      "e2", true));
+      "e2", {clockwise: true}));
     sketch.addConstraint(SketchConstraint.pointOn("on", "e7", "ell"))
       .addConstraint(SketchConstraint.pointOn("on-arc", "e8", "arc"))
       .addConstraint(SketchConstraint.tangent("touch", "tan", "ell"))
@@ -316,7 +321,7 @@ class SketchJacobianSmoke {
           entity.second ?? throw Exception("Missing second point"), entity.radius * factor,
           entity.third ?? throw Exception("Missing third point"),
           entity.fourth ?? throw Exception("Missing fourth point"),
-          entity.clockwise);
+          {clockwise: entity.clockwise});
         default: entity;
       });
     }

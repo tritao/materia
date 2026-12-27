@@ -124,13 +124,13 @@ Building "Override" #1 {
 
   // Delete an interior ID (#a2) and add a new room -> must NOT reuse #a2 (must be #a4).
   final withoutA2 = Authoring.remove(base, "a2").unwrap();
-  final added1 = Authoring.room(withoutA2, "10", 4000, 0, 4000, 3000, "D").unwrap();
+  final added1 = Authoring.room(withoutA2, "10", 4000, 0, 4000, 3000, {label: "D"}).unwrap();
   final id1 = added1.levels[0].spaces.find(s -> s.label == "D")?.id ?? "";
   Expect.equal(id1, "a4");
 
   // Delete the highest ID (#a4) and add another room -> must NOT reuse #a4 (must be #a5).
   final withoutA4 = Authoring.remove(added1, "a4").unwrap();
-  final added2 = Authoring.room(withoutA4, "10", 4000, 0, 4000, 3000, "E").unwrap();
+  final added2 = Authoring.room(withoutA4, "10", 4000, 0, 4000, 3000, {label: "E"}).unwrap();
   final id2 = added2.levels[0].spaces.find(s -> s.label == "E")?.id ?? "";
   Expect.equal(id2, "a5");
 }

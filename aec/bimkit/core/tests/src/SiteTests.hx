@@ -41,9 +41,9 @@ function roofDrainageSpec():TrimSpec {
     with perimeter walls, raft foundation, and roof with gutter + downpipes. */
 function makeT2House(prefix:String, label:String, withRoof:Bool = true):Building {
   final wt = wallType(prefix + "-w", 200);
-  final living = Space(prefix + "-living", "Living & Kitchen", "living", 0, 0, 6000, 8000);
-  final bed1 = Space(prefix + "-bed1", "Bedroom 1", "bedroom", 6000, 0, 6000, 4000);
-  final bed2 = Space(prefix + "-bed2", "Bedroom 2", "bedroom", 6000, 4000, 6000, 4000);
+  final living = Space(prefix + "-living", "Living & Kitchen", "living", {x: 0, y: 0, width: 6000, depth: 8000});
+  final bed1 = Space(prefix + "-bed1", "Bedroom 1", "bedroom", {x: 6000, y: 0, width: 6000, depth: 4000});
+  final bed2 = Space(prefix + "-bed2", "Bedroom 2", "bedroom", {x: 6000, y: 4000, width: 6000, depth: 4000});
   final door = Opening(prefix + "-entry", "Entry", "door", 2500, 900, 2100, 0);
   final walls = [
     Wall(prefix + "-ws", "South", living.id, "south", "", wt, 0, 0, false, 12000, [door], 0, 0),
@@ -61,14 +61,14 @@ function makeT2House(prefix:String, label:String, withRoof:Bool = true):Building
   final roofs:Null<Array<RoofSpec>> = withRoof
     ? [RoofSpec(prefix + "-roof", "Roof", level.id, "gable", "x", 20, 200, 300, trim: roofDrainageSpec())]
     : null;
-  return Building.create(prefix, label, [level], null, null, roofs, null, null, raft).unwrap();
+  return Building.create(prefix, label, [level], {covers: roofs, mat: raft}).unwrap();
 }
 
 /** Single-storey 500 m² warehouse: 25m x 20m clear-span hall with perimeter strip foundation
     and structural columns on pad footings. */
 function makeWarehouse(prefix:String, label:String, withRoof:Bool = true):Building {
   final wt = wallType(prefix + "-w", 250);
-  final hall = Space(prefix + "-hall", "Warehouse Hall", "industrial", 0, 0, 25000, 20000);
+  final hall = Space(prefix + "-hall", "Warehouse Hall", "industrial", {x: 0, y: 0, width: 25000, depth: 20000});
   final gate = Opening(prefix + "-gate", "Loading Door", "door", 10000, 4000, 4200, 0);
   final walls = [
     Wall(prefix + "-ws", "South", hall.id, "south", "", wt, 0, 0, false, 25000, [gate], 0, 0),
@@ -80,14 +80,14 @@ function makeWarehouse(prefix:String, label:String, withRoof:Bool = true):Buildi
     walls);
   final padSpec = PadSpec(1400, 1400, 500, 0, 250);
   final columns = [
-    Column(prefix + "-c1", "Col 1", level, level, 8000, 10000, 300, 300, padSpec),
-    Column(prefix + "-c2", "Col 2", level, level, 17000, 10000, 300, 300, padSpec)
+    Column(prefix + "-c1", "Col 1", level, level, {x: 8000, y: 10000, width: 300, depth: 300}, padSpec),
+    Column(prefix + "-c2", "Col 2", level, level, {x: 17000, y: 10000, width: 300, depth: 300}, padSpec)
   ];
   final strip = StripSpec(level.id, 800, 450, 250);
   final roofs:Null<Array<RoofSpec>> = withRoof
     ? [RoofSpec(prefix + "-roof", "Warehouse Roof", level.id, "gable", "x", 15, 220, 400, trim: roofDrainageSpec())]
     : null;
-  return Building.create(prefix, label, [level], columns, null, roofs, null, strip).unwrap();
+  return Building.create(prefix, label, [level], {members: columns, covers: roofs, strip: strip}).unwrap();
 }
 
 /** 70m x 50m sloped plot (3,500 m²) falling smoothly from NW (2.4m) to SE (0.4m),
@@ -118,7 +118,7 @@ function slopedMultiPlot():Terrain {
     5000.0,
     4000.0
   ]).unwrap();
-  return Terrain.create("plot-terrain", SurveyFrame(0, 0, 0, 0), pts, 250, "", "", "", parcel).unwrap();
+  return Terrain.create("plot-terrain", SurveyFrame(0, 0, 0, 0), pts, 250, {parcel: parcel}).unwrap();
 }
 
 function flatSquarePlot(size:Float = 30000, z:Float = 1000):Terrain
@@ -158,8 +158,14 @@ function flatSquarePlot(size:Float = 30000, z:Float = 1000):Terrain
   // South perimeter swale channel from SW Head (sp0) through sp1 to SE Outfall (sp2), well clear of buildings.
   final drains = DrainSpec("sp2", "sp0 sp1 sp2", ChannelProfile(600, 350, 1.0));
 
-  final site = Site.create("estate-1", "Mixed Residential & Warehouse Plot", terrain, placed, null, benchmarks, pads,
-    null, null, 500, "excavation", drains, 3000.0).unwrap();
+  final site = Site.create("estate-1", "Mixed Residential & Warehouse Plot", terrain, placed, {
+    benchmarks: benchmarks,
+    platforms: pads,
+    defaultClearance: 500,
+    earthworkStage: "excavation",
+    drains: drains,
+    minBuildingSeparationMm: 3000.0
+  }).unwrap();
 
   // Areas and ratios.
   Expect.equal(site.buildings.length, 3);
@@ -218,7 +224,7 @@ function flatSquarePlot(size:Float = 30000, z:Float = 1000):Terrain
   final terrain = flatSquarePlot(30000, 1000);
   final wt = wallType("sw", 200);
   function unit(id:String):Building {
-    final s = Space(id + "-s", "Room", "living", 0, 0, 4000, 4000);
+    final s = Space(id + "-s", "Room", "living", {x: 0, y: 0, width: 4000, depth: 4000});
     final walls = [
       Wall(id + "-ws", "S", s.id, "south", "", wt, 0, 0, false, 4000, [], 0, 0),
       Wall(id + "-wn", "N", s.id, "north", "", wt, 0, 4000, false, 4000, [], 0, 0),
@@ -227,7 +233,7 @@ function flatSquarePlot(size:Float = 30000, z:Float = 1000):Terrain
     ];
     final lvl = Storey(id + "-g", "Ground", 0, 3000, 2800, [s], [], [Slab(id + "-sl", s, 200)], walls);
     final raft = RaftSpec(lvl.id, 300, 200, 500, 300, 200);
-    return Building.create(id, id, [lvl], null, null, null, null, null, raft).unwrap();
+    return Building.create(id, id, [lvl], {mat: raft}).unwrap();
   }
 
   final u1 = unit("u1");
@@ -237,9 +243,9 @@ function flatSquarePlot(size:Float = 30000, z:Float = 1000):Terrain
   final p1 = PlacedBuilding("b1", u1, 5000, 10000, 1000, 0, "Unit 1");
   final p2 = PlacedBuilding("b2", u2, 10000, 10000, 1000, 0, "Unit 2");
 
-  final site1 = Site.create("s1", "One", terrain, [p1], null, null, null, null, null, 1000).unwrap();
-  final site2 = Site.create("s2", "Two", terrain, [p2], null, null, null, null, null, 1000).unwrap();
-  final combined = Site.create("s12", "Combined", terrain, [p1, p2], null, null, null, null, null, 1000).unwrap();
+  final site1 = Site.create("s1", "One", terrain, [p1], {defaultClearance: 1000}).unwrap();
+  final site2 = Site.create("s2", "Two", terrain, [p2], {defaultClearance: 1000}).unwrap();
+  final combined = Site.create("s12", "Combined", terrain, [p1, p2], {defaultClearance: 1000}).unwrap();
 
   final w1 = site1.earthworks ?? throw Exception("Missing w1");
   final w2 = site2.earthworks ?? throw Exception("Missing w2");
@@ -262,9 +268,9 @@ function flatSquarePlot(size:Float = 30000, z:Float = 1000):Terrain
   // Also test rotated placements (30 deg) with overlapping clearances (exercising PolygonPit merging).
   final r1 = PlacedBuilding("r1", u1, 8000, 10000, 1000, 30, "Rotated 1");
   final r2 = PlacedBuilding("r2", u2, 13000, 10000, 1000, 30, "Rotated 2");
-  final rot1 = Site.create("sr1", "R1", terrain, [r1], null, null, null, null, null, 1000).unwrap();
-  final rot2 = Site.create("sr2", "R2", terrain, [r2], null, null, null, null, null, 1000).unwrap();
-  final rotBoth = Site.create("sr12", "R12", terrain, [r1, r2], null, null, null, null, null, 1000).unwrap();
+  final rot1 = Site.create("sr1", "R1", terrain, [r1], {defaultClearance: 1000}).unwrap();
+  final rot2 = Site.create("sr2", "R2", terrain, [r2], {defaultClearance: 1000}).unwrap();
+  final rotBoth = Site.create("sr12", "R12", terrain, [r1, r2], {defaultClearance: 1000}).unwrap();
   final rw1 = rot1.earthworks ?? throw Exception("Missing rw1");
   final rw2 = rot2.earthworks ?? throw Exception("Missing rw2");
   final rwc = rotBoth.earthworks ?? throw Exception("Missing rwc");
@@ -283,7 +289,7 @@ function flatSquarePlot(size:Float = 30000, z:Float = 1000):Terrain
   final badSite = Site.create("conflict-site", "Conflicts", terrain, [
     PlacedBuilding("h1", h1, 2000, 20000, 1600),
     PlacedBuilding("h2", h2, 10000, 24000, 1600)
-  ], null, null, null, null, null, 500).unwrap();
+  ], {defaultClearance: 500}).unwrap();
 
   Expect.that(!badSite.allSetbacksCompliant());
   final c1 = badSite.setbackCheck("h1") ?? throw Exception("Missing h1 check");
@@ -301,7 +307,10 @@ function flatSquarePlot(size:Float = 30000, z:Float = 1000):Terrain
   final closeSite = Site.create("close-site", "Close", terrain, [
     PlacedBuilding("h1", h1, 6000, 20000, 1600),
     PlacedBuilding("h2", h2, 20200, 20000, 1500)
-  ], null, null, null, null, null, null, "excavation", null, 3000.0).unwrap();
+  ], {
+    earthworkStage: "excavation",
+    minBuildingSeparationMm: 3000.0
+  }).unwrap();
 
   Expect.that(closeSite.allSetbacksCompliant());
   Expect.that(closeSite.hasBuildingConflicts());
@@ -330,7 +339,11 @@ function flatSquarePlot(size:Float = 30000, z:Float = 1000):Terrain
   final site = Site.create("drain-test", "Drainage Conflict", terrain, [
     PlacedBuilding("upper", upper, 24000, 6000, 1500, 0, "Upper House"),
     PlacedBuilding("lower", lower, 6000, 6000, 600, 0, "Lower House")
-  ], null, null, null, null, null, 400, "excavation", drains).unwrap();
+  ], {
+    defaultClearance: 400,
+    earthworkStage: "excavation",
+    drains: drains
+  }).unwrap();
 
   // Channel cuts through both buildings' footprints and rafts.
   Expect.that(site.drainageIssues.exists(i -> i.kind == "channelBuilding" && i.buildingId == "upper"));
@@ -342,7 +355,11 @@ function flatSquarePlot(size:Float = 30000, z:Float = 1000):Terrain
   final noChannelSite = Site.create("runoff-test", "Runoff Conflict", terrain, [
     PlacedBuilding("upper", upper, 24000, 6000, 1500, 0, "Upper House"),
     PlacedBuilding("lower", lower, 6000, 6000, 600, 0, "Lower House")
-  ], null, null, null, null, null, 400, "excavation", DrainSpec("p0 p3 p4", "")).unwrap();
+  ], {
+    defaultClearance: 400,
+    earthworkStage: "excavation",
+    drains: DrainSpec("p0 p3 p4", "")
+  }).unwrap();
 
   Expect.that(noChannelSite.drainageIssues.exists(i -> (i.kind == "downpipeFoundation" || i.kind == "foundation")
     && i.targetBuildingId == "lower"));
@@ -364,5 +381,8 @@ function flatSquarePlot(size:Float = 30000, z:Float = 1000):Terrain
   ]).isErr());
   Expect.that(Site.create("s", "BadSep", terrain, [
     PlacedBuilding("b1", house, 1000, 1000, 1000)
-  ], null, null, null, null, null, null, "excavation", null, -50).isErr());
+  ], {
+    earthworkStage: "excavation",
+    minBuildingSeparationMm: -50
+  }).isErr());
 }

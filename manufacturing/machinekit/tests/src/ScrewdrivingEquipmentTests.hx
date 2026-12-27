@@ -264,9 +264,9 @@ class ScrewdrivingEquipmentTests {
     check(ScrewdriverBit(HexSocket(5)).matches(HexSocket(5))
       && !ScrewdriverBit(HexSocket(5)).matches(HexHead(5)),
       "Drive kind and size both determine bit fit");
-    rejects(() -> ScrewdrivingChecksFixture.check(ScrewdrivingCellFixture(ScrewdriverBit(HexSocket(99)))),
+    rejects(() -> ScrewdrivingChecksFixture.check(ScrewdrivingCellFixture({bit: ScrewdriverBit(HexSocket(99))})),
       "Bit does not match fastening:");
-    rejects(() -> ScrewdrivingChecksFixture.check(ScrewdrivingCellFixture(null, 2000)), "unreachable");
+    rejects(() -> ScrewdrivingChecksFixture.check(ScrewdrivingCellFixture({workX: 2000})), "unreachable");
     final declarations = robotkit.tool.ScrewdriverChannels("start", "reverse", "program", "vacuum").declarations();
     check(declarations.length == 4 && !declarations[0].keepOnStop
       && !declarations[1].keepOnStop && !declarations[2].keepOnStop && declarations[3].keepOnStop,

@@ -261,10 +261,66 @@
      ]
     },
     {
+     "name": "EarthworkCutOptions",
+     "kind": "typedef",
+     "file": "aec/terrainkit/src/Earthworks.hx",
+     "fields": [
+      {
+       "name": "channels",
+       "kind": "var",
+       "signature": ":ChannelCut",
+       "optional": true
+      },
+      {
+       "name": "extraTrenches",
+       "kind": "var",
+       "signature": ":Array<PolygonTrench>",
+       "optional": true
+      },
+      {
+       "name": "polygonPits",
+       "kind": "var",
+       "signature": ":Array<PolygonPit>",
+       "optional": true
+      },
+      {
+       "name": "trench",
+       "kind": "var",
+       "signature": ":PolygonTrench",
+       "optional": true
+      }
+     ],
+     "doc": "Optional trench, drainage channel, and polygon-pit cuts for `Earthworks.create` and `Earthworks.staged`."
+    },
+    {
+     "name": "EarthworkGrading",
+     "kind": "typedef",
+     "file": "aec/terrainkit/src/Earthworks.hx",
+     "fields": [
+      {
+       "name": "additional",
+       "kind": "var",
+       "signature": ":Array<Platform>",
+       "optional": true
+      },
+      {
+       "name": "grade",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
+       "name": "settings",
+       "kind": "var",
+       "signature": ":Grading",
+       "optional": true
+      }
+     ],
+     "doc": "Proposed formation, independent of the surveyed vertices. Coordinates in local mm."
+    },
+    {
      "name": "Earthworks",
      "kind": "class",
      "file": "aec/terrainkit/src/Earthworks.hx",
-     "doc": "Proposed formation, independent of the surveyed vertices. Coordinates in local mm.",
      "fields": [
       {
        "name": "vertices",
@@ -464,14 +520,14 @@
       {
        "name": "staged",
        "kind": "method",
-       "signature": "(site:Terrain, pits:Array<Excavation>, grade:Null<Float>, settings:Null<Grading>, additional:Null<Array<Platform>>, solids:Array<FoundationSolid>, stage:String, ?trench:PolygonTrench, ?channels:ChannelCut, ?extraTrenches:Array<PolygonTrench>, ?polygonPits:Array<PolygonPit>):Result<Earthworks, String>",
+       "signature": "(site:Terrain, pits:Array<Excavation>, grading:EarthworkGrading, solids:Array<FoundationSolid>, stage:String, ?cuts:EarthworkCutOptions):Result<Earthworks, String>",
        "static": true,
        "doc": "The dig and final surface use identical survey and grading inputs.\nTheir signed volume difference includes working clearance and pit\nbatters, even where an excavation crosses from cut to fill."
       },
       {
        "name": "create",
        "kind": "method",
-       "signature": "(site:Terrain, pits:Array<Excavation>, grade:Null<Float>, ?settings:Grading, ?additional:Array<Platform>, ?trench:PolygonTrench, ?channels:ChannelCut, ?extraTrenches:Array<PolygonTrench>, ?polygonPits:Array<PolygonPit>):Result<Earthworks, String>",
+       "signature": "(site:Terrain, pits:Array<Excavation>, grade:Null<Float>, ?settings:Grading, ?additional:Array<Platform>, ?cuts:EarthworkCutOptions):Result<Earthworks, String>",
        "static": true
       }
      ]
@@ -1039,6 +1095,59 @@
      ]
     },
     {
+     "name": "PatchGradeSpec",
+     "kind": "typedef",
+     "file": "aec/terrainkit/src/Grading.hx",
+     "fields": [
+      {
+       "name": "grade",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
+       "name": "grading",
+       "kind": "var",
+       "signature": ":Grading"
+      },
+      {
+       "name": "limit",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "mx",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "my",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "owner",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "pads",
+       "kind": "var",
+       "signature": ":Array<Platform>"
+      },
+      {
+       "name": "pits",
+       "kind": "var",
+       "signature": ":Array<Excavation>"
+      },
+      {
+       "name": "region",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "Grading inputs for `Patch.form`."
+    },
+    {
      "name": "Platform",
      "kind": "class",
      "file": "aec/terrainkit/src/Grading.hx",
@@ -1329,6 +1438,30 @@
        "doc": "Building coordinates to survey grid, and building coordinates to the local site."
       },
       {
+       "name": "vertices",
+       "kind": "var",
+       "signature": ":Array<Vertex>",
+       "final": true
+      },
+      {
+       "name": "faces",
+       "kind": "var",
+       "signature": ":Array<Triangle>",
+       "final": true
+      },
+      {
+       "name": "low",
+       "kind": "var",
+       "signature": ":Vertex",
+       "final": true
+      },
+      {
+       "name": "high",
+       "kind": "var",
+       "signature": ":Vertex",
+       "final": true
+      },
+      {
        "name": "parcel",
        "kind": "var",
        "signature": "(default, null):Null<Parcel>"
@@ -1381,33 +1514,9 @@
        "final": true
       },
       {
-       "name": "vertices",
-       "kind": "var",
-       "signature": ":Array<Vertex>",
-       "final": true
-      },
-      {
-       "name": "faces",
-       "kind": "var",
-       "signature": ":Array<Triangle>",
-       "final": true
-      },
-      {
        "name": "interval",
        "kind": "var",
        "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "low",
-       "kind": "var",
-       "signature": ":Vertex",
-       "final": true
-      },
-      {
-       "name": "high",
-       "kind": "var",
-       "signature": ":Vertex",
        "final": true
       },
       {
@@ -1419,7 +1528,7 @@
       {
        "name": "create",
        "kind": "method",
-       "signature": "(id:String, frame:SurveyFrame, points:Array<SurveyPoint>, interval:Float, connectivity:String = \"\", boundary:String = \"\", breaklines:String = \"\", ?parcel:Parcel, ?placement:SurveyFrame, exclusions:String = \"\"):Result<Terrain, String>",
+       "signature": "(id:String, frame:SurveyFrame, points:Array<SurveyPoint>, interval:Float, ?options:TerrainOptions):Result<Terrain, String>",
        "static": true
       },
       {
@@ -1438,6 +1547,50 @@
        "signature": "(x:Float, y:Float):Null<Float>"
       }
      ]
+    },
+    {
+     "name": "TerrainOptions",
+     "kind": "typedef",
+     "file": "aec/terrainkit/src/Terrain.hx",
+     "fields": [
+      {
+       "name": "boundary",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "breaklines",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "connectivity",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "exclusions",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "parcel",
+       "kind": "var",
+       "signature": ":Parcel",
+       "optional": true
+      },
+      {
+       "name": "placement",
+       "kind": "var",
+       "signature": ":SurveyFrame",
+       "optional": true
+      }
+     ],
+     "doc": "Optional survey mesh connectivity, boundary lines, parcel, and placement for `Terrain.create`."
     },
     {
      "name": "TrenchBand",

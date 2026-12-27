@@ -19,6 +19,25 @@ import robotkit.model.RobotModel;
 import robotkit.runtime.RobotRuntimeBlueprint;
 import robotkit.runtime.RobotRuntimeCompiler;
 
+/** Physical serial board target, controller identity, wiring layout, and error budget. */
+typedef SerialRobotDevice = {
+  devicePath:String,
+  controllerHex:String,
+  layout:DeviceLayout,
+  maxTargetError:Float
+}
+
+/** Optional serial link, runtime timing, process channel, and step-tick settings for SerialRobot. */
+typedef SerialRobotOptions = {
+  ?baud:Int,
+  ?ownerPeriodNs:Int64,
+  ?processingAllowanceNs:Int64,
+  ?channels:Array<ProcessChannelDeclaration>,
+  ?stepTickHz:Int,
+  ?linkLossTimeoutNs:Int64,
+  ?clockSyncBoundNs:Int64
+}
+
 /**
  * RobotWorld adapter that owns and starts a serial runtime for one board, wired to the model's
  * actuators by a device layout.
@@ -29,17 +48,19 @@ class SerialRobot implements Robot implements std.Disposable {
   public function new(id:RobotId,
       model:RobotModel,
       profile:robotkit.profile.RobotProfile,
-      devicePath:String,
-      controllerHex:String,
-      layout:DeviceLayout,
-      maxTargetError:Float,
-      baud:Int = 115200,
-      ?ownerPeriodNs:Int64,
-      ?processingAllowanceNs:Int64,
-      ?channels:Array<ProcessChannelDeclaration>,
-      stepTickHz:Int = 40000,
-      ?linkLossTimeoutNs:Int64,
-      ?clockSyncBoundNs:Int64) {
+      device:SerialRobotDevice,
+      ?options:SerialRobotOptions) {
+    final devicePath = device.devicePath;
+    final controllerHex = device.controllerHex;
+    final layout = device.layout;
+    final maxTargetError = device.maxTargetError;
+    final baud = options?.baud ?? 115200;
+    final ownerPeriodNs = options?.ownerPeriodNs;
+    final processingAllowanceNs = options?.processingAllowanceNs;
+    final channels = options?.channels;
+    final stepTickHz = options?.stepTickHz ?? 40000;
+    final linkLossTimeoutNs = options?.linkLossTimeoutNs;
+    final clockSyncBoundNs = options?.clockSyncBoundNs;
     if (id == null || id == "") throw "SerialRobot requires a non-empty logical ID";
     if (model == null) throw "SerialRobot requires a robot model";
     if (layout == null) throw "SerialRobot requires a device layout";
@@ -56,17 +77,21 @@ class SerialRobot implements Robot implements std.Disposable {
       controllerHex,
       binding,
       maxTargetError,
-      baud,
-      linkLossTimeoutNs,
-      clockSyncBoundNs);
+      {
+        baud: baud,
+        linkLossTimeoutNs: linkLossTimeoutNs,
+        clockSyncBoundNs: clockSyncBoundNs
+      });
     adapter = RuntimeRobotAdapter(id,
       runtime,
       model.name,
       [for (link in model.links) link.id],
       [for (joint in model.joints) joint.id],
-      true,
-      true,
-      "serial endpoint fault");
+      {
+        ownsRuntime: true,
+        startRuntime: true,
+        faultMessage: "serial endpoint fault"
+      });
   }
 
   public function id():RobotId return adapter.id();

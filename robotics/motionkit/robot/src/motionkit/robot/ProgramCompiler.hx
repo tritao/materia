@@ -23,12 +23,40 @@ import spatialkit.Transform3;
 import std.Int64;
 import std.collections.ReadonlyArray;
 
+/** Per-joint velocity, acceleration, jerk limits, jerk provenance and start tolerances for `ProgramCompiler`. */
+typedef ProgramCompilerLimits = {
+  maxVelocity:Array<Float>,
+  maxAcceleration:Array<Float>,
+  maxJerk:Array<Float>,
+  jerkProvenance:Array<String>,
+  startTolerances:StartTolerances
+}
+
+/** Optional timing backend, resolutions, tolerances, planner and couplings for `ProgramCompiler`. */
+typedef ProgramCompilerOptions = {
+  ?timing:PathTimingBackend,
+  ?cartesianResolution:Float,
+  ?maxJointJump:Float,
+  ?positionTolerance:Float,
+  ?orientationTolerance:Float,
+  ?ikTolerance:IkTolerance,
+  ?jointPathPlanner:JointPathPlanner,
+  ?perJointMaxJump:Array<Float>,
+  ?jointIds:Array<String>,
+  ?couplings:Array<JointCoupling>,
+  ?controllerPeriodSeconds:Float
+}
+
 /** Lowers an authored program to validated, exact-stop plans. */
 @:allow(motionkit.robot.ProgramJointMoves)
 @:allow(motionkit.robot.ProgramPathLowering)
 @:allow(motionkit.robot.ProgramSectionLowering)
 @:allow(motionkit.robot.ProgramPlanBuilder)
 class ProgramCompiler {
+  public final cartesianResolution:Float;
+  public final positionTolerance:Float;
+  public final orientationTolerance:Float;
+  final controllerPeriodSeconds:Float;
   public final timing:PathTimingBackend;
   public final maxVelocity:Array<Float>;
   public final maxAcceleration:Array<Float>;
@@ -178,22 +206,26 @@ class ProgramCompiler {
     final result = ProgramCompiler(solver,
       limits,
       frameId,
-      maxVelocity,
-      maxAcceleration,
-      maxJerk,
-      jerkProvenance,
-      startTolerances,
-      timing,
-      cartesianResolution,
-      maxJointJump,
-      positionTolerance,
-      orientationTolerance,
-      ikTolerance,
-      planner,
-      perJointMaxJump,
-      jointIds,
-      couplings,
-      controllerPeriodSeconds);
+      {
+        maxVelocity: maxVelocity,
+        maxAcceleration: maxAcceleration,
+        maxJerk: maxJerk,
+        jerkProvenance: jerkProvenance,
+        startTolerances: startTolerances
+      },
+      {
+        timing: timing,
+        cartesianResolution: cartesianResolution,
+        maxJointJump: maxJointJump,
+        positionTolerance: positionTolerance,
+        orientationTolerance: orientationTolerance,
+        ikTolerance: ikTolerance,
+        jointPathPlanner: planner,
+        perJointMaxJump: perJointMaxJump,
+        jointIds: jointIds,
+        couplings: couplings,
+        controllerPeriodSeconds: controllerPeriodSeconds
+      });
     copySettings(result);
     result.configurationConstraint = configurationConstraint;
     return result;
@@ -209,22 +241,26 @@ class ProgramCompiler {
     final worker = ProgramCompiler(forked,
       limits,
       frameId,
-      maxVelocity,
-      maxAcceleration,
-      maxJerk,
-      jerkProvenance,
-      startTolerances,
-      timing,
-      cartesianResolution,
-      maxJointJump,
-      positionTolerance,
-      orientationTolerance,
-      ikTolerance,
-      jointPathPlanner?.withSolver(forked),
-      perJointMaxJump,
-      jointIds,
-      couplings,
-      controllerPeriodSeconds);
+      {
+        maxVelocity: maxVelocity,
+        maxAcceleration: maxAcceleration,
+        maxJerk: maxJerk,
+        jerkProvenance: jerkProvenance,
+        startTolerances: startTolerances
+      },
+      {
+        timing: timing,
+        cartesianResolution: cartesianResolution,
+        maxJointJump: maxJointJump,
+        positionTolerance: positionTolerance,
+        orientationTolerance: orientationTolerance,
+        ikTolerance: ikTolerance,
+        jointPathPlanner: jointPathPlanner?.withSolver(forked),
+        perJointMaxJump: perJointMaxJump,
+        jointIds: jointIds,
+        couplings: couplings,
+        controllerPeriodSeconds: controllerPeriodSeconds
+      });
     // The worker plans one program in order, so it remembers which way each axis last moved (`planningAssumptions`).
     copySettings(worker);
     worker.configurationConstraint = configurationConstraint == null ? null : ConfigurationConstraint(forked,
@@ -235,22 +271,29 @@ class ProgramCompiler {
   public function new(public final solver:KinematicsSolver,
       public final limits:ValidationLimits,
       public final frameId:String,
-      maxVelocity:Array<Float>,
-      maxAcceleration:Array<Float>,
-      maxJerk:Array<Float>,
-      jerkProvenance:Array<String>,
-      startTolerances:StartTolerances,
-      ?timing:PathTimingBackend,
-      public final cartesianResolution:Float = 0.01,
-      maxJointJump:Float = 0.5,
-      public final positionTolerance:Float = 0.005,
-      public final orientationTolerance:Float = 0.02,
-      ?ikTolerance:IkTolerance,
-      ?jointPathPlanner:JointPathPlanner,
-      ?perJointMaxJump:Array<Float>,
-      ?jointIds:Array<String>,
-      ?couplings:Array<JointCoupling>,
-      final controllerPeriodSeconds:Float = 0.01) {
+      jointLimits:ProgramCompilerLimits,
+      ?options:ProgramCompilerOptions) {
+    if (jointLimits == null) throw "Program compiler joint limits are required";
+    final maxVelocity = jointLimits.maxVelocity;
+    final maxAcceleration = jointLimits.maxAcceleration;
+    final maxJerk = jointLimits.maxJerk;
+    final jerkProvenance = jointLimits.jerkProvenance;
+    final startTolerances = jointLimits.startTolerances;
+    final timing = options?.timing;
+    final cartesianResolution = options?.cartesianResolution ?? 0.01;
+    final maxJointJump = options?.maxJointJump ?? 0.5;
+    final positionTolerance = options?.positionTolerance ?? 0.005;
+    final orientationTolerance = options?.orientationTolerance ?? 0.02;
+    final ikTolerance = options?.ikTolerance;
+    final jointPathPlanner = options?.jointPathPlanner;
+    final perJointMaxJump = options?.perJointMaxJump;
+    final jointIds = options?.jointIds;
+    final couplings = options?.couplings;
+    final controllerPeriodSeconds = options?.controllerPeriodSeconds ?? 0.01;
+    this.cartesianResolution = cartesianResolution;
+    this.positionTolerance = positionTolerance;
+    this.orientationTolerance = orientationTolerance;
+    this.controllerPeriodSeconds = controllerPeriodSeconds;
     if (solver == null || limits == null || solver.jointCount()
       != limits.jointCount) {
       throw "Program compiler needs matching kinematics and validation limits";
@@ -467,9 +510,11 @@ class ProgramCompiler {
         case MoveJ(target, options, blend):
           ProgramSectionLowering.lowerMoveJ(this, c, index, target, options, blend);
         case MoveL(pose, requestedFrame, feed, blend, freedom):
-          ProgramSectionLowering.lowerMoveL(this, c, index, pose, requestedFrame, feed, blend, freedom);
+          ProgramSectionLowering.lowerMoveL(this, c, index, pose,
+            {requestedFrame: requestedFrame, feed: feed, blend: blend, freedom: freedom});
         case MoveC(via, endPose, requestedFrame, feed, blend, freedom):
-          ProgramSectionLowering.lowerMoveC(this, c, index, via, endPose, requestedFrame, feed, blend, freedom);
+          ProgramSectionLowering.lowerMoveC(this, c, index, via, endPose,
+            {requestedFrame: requestedFrame, feed: feed, blend: blend, freedom: freedom});
         case FollowPath(path, requestedFrame, feed, events):
           ProgramSectionLowering.lowerFollowPath(this, c, index, path, requestedFrame, feed, events);
         case SetOutput(channel, value):
@@ -532,6 +577,17 @@ typedef PreparedProgramPath = {
   var refined:Bool;
 }
 
+/** Optional path sampling, blend reference and check timelines for a `PendingMotion`. */
+typedef PendingMotionDetails = {
+  ?distances:Array<Float>,
+  ?times:Array<Float>,
+  ?authoredPolyline:Array<Transform3>,
+  ?blendTolerance:Float,
+  ?taskSampleDistances:Array<Float>,
+  ?checkDistances:Array<Float>,
+  ?checkTimes:Array<Float>
+}
+
 class PendingMotion {
   public final startQ:Array<Float>;
   public final endQ:Array<Float>;
@@ -560,29 +616,26 @@ class PendingMotion {
   public var geometryCurve:Null<JointPathSamples> = null;
   public var geometryMergeBudget:Null<PathMergeBudget> = null;
 
+  public final blendTolerance:Float;
+
   public function new(public final opIndex:Int,
       startQ:ReadonlyArray<Float>,
       endQ:Array<Float>,
       public final trajectory:Trajectory,
       public final events:Array<TimedEvent>,
       public final path:Null<PosePath>,
-      distances:Null<Array<Float>>,
-      ?times:Array<Float>,
-      ?authoredPolyline:Array<Transform3>,
-      public final blendTolerance:Float = 0.0,
-      ?taskSampleDistances:Array<Float>,
-      ?checkDistances:Array<Float>,
-      ?checkTimes:Array<Float>) {
+      ?details:PendingMotionDetails) {
     this.startQ = startQ.copy();
     this.endQ = endQ.copy();
     startVelocity = [for (_ in startQ) 0.0];
     startAcceleration = startVelocity.copy();
-    this.distances = distances ?? [];
-    this.times = times ?? [];
-    this.taskSampleDistances = taskSampleDistances ?? [];
-    this.checkDistances = checkDistances ?? [];
-    this.checkTimes = checkTimes ?? [];
-    this.authoredPolyline = authoredPolyline?.copy();
+    this.distances = details?.distances ?? [];
+    this.times = details?.times ?? [];
+    this.blendTolerance = details?.blendTolerance ?? 0.0;
+    this.taskSampleDistances = details?.taskSampleDistances ?? [];
+    this.checkDistances = details?.checkDistances ?? [];
+    this.checkTimes = details?.checkTimes ?? [];
+    this.authoredPolyline = details?.authoredPolyline?.copy();
   }
 
   /** Path distances along the whole op. */

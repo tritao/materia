@@ -37,6 +37,43 @@ import std.schema.FieldProvenance;
 import std.schema.Schema;
 import std.schema.Schema.FieldRule;
 
+private typedef InspectContext = {
+  final state:ArchitectureSession;
+  final plan:Plan;
+  final schema:Schema;
+  final revision:Int;
+  final result:Array<PropertyDescriptor>;
+}
+
+private typedef FieldVisibilityFlags = {
+  final id:String;
+  final automaticRidge:Bool;
+  final outgoing:Bool;
+  final framedDeck:Bool;
+  final circular:Bool;
+  final opening:Bool;
+  final scuppers:Bool;
+}
+
+private typedef FieldChoiceContext = {
+  final roof:Null<bimkit.core.Roof>;
+  final upstand:Null<bimkit.core.Parapet>;
+  final scuppers:Bool;
+  final boardMaterial:Bool;
+  final deckSurface:Bool;
+}
+
+private typedef FieldLabelFlags = {
+  final id:String;
+  final field:Null<Field>;
+  final readOnly:Bool;
+  final scuppers:Bool;
+  final circular:Bool;
+  final opening:Bool;
+  final shared:Bool;
+  final inherited:Bool;
+}
+
 class ArchitectureInspector {
   static inline final FOUNDATIONS = "Foundations";
 
@@ -289,9 +326,15 @@ class ArchitectureInspector {
     };
   }
 
-  static function fieldVisible(state:ArchitectureSession, plan:Plan, block:Block, id:String, name:String,
-      automaticRidge:Bool, outgoing:Bool, framedDeck:Bool, circular:Bool, opening:Bool,
-      scuppers:Bool):Bool {
+  static function fieldVisible(state:ArchitectureSession, plan:Plan, block:Block, name:String,
+      flags:FieldVisibilityFlags):Bool {
+    final id = flags.id;
+    final automaticRidge = flags.automaticRidge;
+    final outgoing = flags.outgoing;
+    final framedDeck = flags.framedDeck;
+    final circular = flags.circular;
+    final opening = flags.opening;
+    final scuppers = flags.scuppers;
     if (name == "floorFinish" || name == "ceilingAssembly" || name == "ceilingHeight" || name == "skirtingAssembly"
       || name == "skirtingHeight") {
       return false;
@@ -413,9 +456,13 @@ class ArchitectureInspector {
     return !(block.kind == "roof" && field == null && (name == "assembly" || name == "thickness"));
   }
 
-  static function fieldChoices(plan:Plan, block:Block, name:String, roof:Null<bimkit.core.Roof>,
-      upstand:Null<bimkit.core.Parapet>, scuppers:Bool, boardMaterial:Bool,
-      deckSurface:Bool):Null<Array<PropertyOption>> {
+  static function fieldChoices(plan:Plan, block:Block, name:String,
+      choiceCtx:FieldChoiceContext):Null<Array<PropertyOption>> {
+    final roof = choiceCtx.roof;
+    final upstand = choiceCtx.upstand;
+    final scuppers = choiceCtx.scuppers;
+    final boardMaterial = choiceCtx.boardMaterial;
+    final deckSurface = choiceCtx.deckSurface;
     final opts:Array<PropertyOption> = [];
     if (name == "floorProfile") {
       opts.push(PropertyOption("none", "No framing"));
@@ -472,9 +519,16 @@ class ArchitectureInspector {
     return (definition ? "Shared type · " : "") + block.labels[0];
   }
 
-  static function fieldLabel(state:ArchitectureSession, plan:Plan, block:Block, id:String, name:String,
-      field:Null<Field>, readOnly:Bool, scuppers:Bool, circular:Bool, opening:Bool, shared:Bool,
-      inherited:Bool):String {
+  static function fieldLabel(state:ArchitectureSession, plan:Plan, block:Block, name:String,
+      flags:FieldLabelFlags):String {
+    final id = flags.id;
+    final field = flags.field;
+    final readOnly = flags.readOnly;
+    final scuppers = flags.scuppers;
+    final circular = flags.circular;
+    final opening = flags.opening;
+    final shared = flags.shared;
+    final inherited = flags.inherited;
     final prettyName = OpeningFields.label(name);
     final drainage = name == "scupperEdge" || name.startsWith("gutter") || name.startsWith("downpipe");
     if (scuppers && drainage) {
@@ -581,8 +635,13 @@ class ArchitectureInspector {
   }
 
   /** Project a single HXON block via the reusable `HxonSchemaInspector` with architecture-specific rules. */
-  static function inspectBlock(state:ArchitectureSession, plan:Plan, schema:Schema, revision:Int,
-      result:Array<PropertyDescriptor>, id:String, automaticRidge:Bool = false, outgoing:Bool = false):Void {
+  static function inspectBlock(ctx:InspectContext, id:String, automaticRidge:Bool = false,
+      outgoing:Bool = false):Void {
+    final state = ctx.state;
+    final plan = ctx.plan;
+    final schema = ctx.schema;
+    final revision = ctx.revision;
+    final result = ctx.result;
     final block = plan.binding.document.byId(id);
     if (block == null) return;
     final framedDeck = block.kind == "deck" && plan.levels.exists(l -> l.decks.exists(d -> d.id == id && d.framed()));
@@ -604,8 +663,16 @@ class ArchitectureInspector {
         return state.message == "" ? Applied : Rejected(state.message);
       }) {referencePickers = false,
         readOnlyAll = state.draft != state.accepted,
-        includeField = (b, name, _) -> fieldVisible(state, plan, b, id, name, automaticRidge, outgoing, framedDeck,
-        circular, opening, scuppers),
+        includeField = (b, name, _) -> fieldVisible(state, plan, b, name,
+        {
+          id: id,
+          automaticRidge: automaticRidge,
+          outgoing: outgoing,
+          framedDeck: framedDeck,
+          circular: circular,
+          opening: opening,
+          scuppers: scuppers
+        }),
         categoryFor = (b, name, _) -> fieldCategory(b, name, definition),
         customDescriptor = (b, name, _, key) -> {
       final shared = archkit.OpeningTypes.shared(b.kind, name);
@@ -619,20 +686,30 @@ class ArchitectureInspector {
         case Err(reason): throw Exception('Could not read $name of #$id: $reason');
       };
       final suffix = if (inherited)(if (field == null) " (type)" else " (override)") else "";
-      return ComponentInspector.scalar(contract, parameter, key, OpeningFields.label(name) + suffix,
-        fieldCategory(b, name, definition), state.draft != state.accepted || (inherited && field == null), value -> {
-          if (state.plan != plan || state.revision() != revision || state.draft != state.accepted)
-            return Rejected("Select the opening again");
-          return state.create(archkit.OpeningTypes.setProperty(plan, id, name, value))
-            ? Applied : Rejected(state.message);
-        }, 10);
+      return ComponentInspector.scalar(contract, parameter, {
+        id: key,
+        label: OpeningFields.label(name) + suffix,
+        category: fieldCategory(b, name, definition),
+        locked: state.draft != state.accepted || (inherited && field == null),
+        step: 10
+      }, value -> {
+        if (state.plan != plan || state.revision() != revision || state.draft != state.accepted)
+          return Rejected("Select the opening again");
+        return state.create(archkit.OpeningTypes.setProperty(plan, id, name, value))
+          ? Applied : Rejected(state.message);
+      });
     },
       choicesFor = (b, name, _) -> {
       final shared = archkit.OpeningTypes.shared(b.kind, name);
       final boardMaterial = name.endsWith("Material") && (shared || penetration || b.kind == "skylight"
         || b.kind == "dormer" || (b.kind == "roof" && archkit.Authoring.isRoofTrim(name)));
-      return fieldChoices(plan, b, name, roof, upstand, scuppers, boardMaterial,
-        b.kind == "deck" && name == "surface");
+      return fieldChoices(plan, b, name, {
+        roof: roof,
+        upstand: upstand,
+        scuppers: scuppers,
+        boardMaterial: boardMaterial,
+        deckSurface: b.kind == "deck" && name == "surface"
+      });
     },
       unitFor = (b, name, spec) -> {
       if (name == "openPercent") return "%";
@@ -677,8 +754,13 @@ class ArchitectureInspector {
       final inherited = hasOpeningType && shared;
       final boardMaterial = name.endsWith("Material") && (shared || penetration || b.kind == "skylight"
         || b.kind == "dormer" || (b.kind == "roof" && archkit.Authoring.isRoofTrim(name)));
-      final opts = fieldChoices(plan, b, name, roof, upstand, scuppers, boardMaterial,
-        b.kind == "deck" && name == "surface");
+      final opts = fieldChoices(plan, b, name, {
+        roof: roof,
+        upstand: upstand,
+        scuppers: scuppers,
+        boardMaterial: boardMaterial,
+        deckSurface: b.kind == "deck" && name == "surface"
+      });
       return fieldReadOnly(state, b, name, spec, field, opts != null && opts.length > 0, inherited);
     },
       labelFor = (b, name, spec, _, _) -> {
@@ -687,10 +769,25 @@ class ArchitectureInspector {
       final field = b.field(name);
       final boardMaterial = name.endsWith("Material") && (shared || penetration || b.kind == "skylight"
         || b.kind == "dormer" || (b.kind == "roof" && archkit.Authoring.isRoofTrim(name)));
-      final opts = fieldChoices(plan, b, name, roof, upstand, scuppers, boardMaterial,
-        b.kind == "deck" && name == "surface");
+      final opts = fieldChoices(plan, b, name, {
+        roof: roof,
+        upstand: upstand,
+        scuppers: scuppers,
+        boardMaterial: boardMaterial,
+        deckSurface: b.kind == "deck" && name == "surface"
+      });
       final ro = fieldReadOnly(state, b, name, spec, field, opts != null && opts.length > 0, inherited);
-      return fieldLabel(state, plan, b, id, name, field, ro, scuppers, circular, opening, shared, inherited);
+      return fieldLabel(state, plan, b, name,
+        {
+          id: id,
+          field: field,
+          readOnly: ro,
+          scuppers: scuppers,
+          circular: circular,
+          opening: opening,
+          shared: shared,
+          inherited: inherited
+        });
     },
       onReset = (_, name, _) -> resetField(state, plan, id, name),
       canResetFor = (b, name, _, _) -> b.kind != "polygonRoom"
@@ -801,9 +898,11 @@ class ArchitectureInspector {
       appendSurfacePicker(state, plan, result, room, level, field);
   }
 
-  static function appendLayerQuantity(state:ArchitectureSession, plan:Plan, schema:Schema, revision:Int,
-      result:Array<PropertyDescriptor>, ownerId:String, layer:bimkit.core.Layer, label:String, volume:Float):Void {
-    inspectBlock(state, plan, schema, revision, result, layer.id);
+  static function appendLayerQuantity(ctx:InspectContext, ownerId:String, layer:bimkit.core.Layer, label:String,
+      volume:Float):Void {
+    final plan = ctx.plan;
+    final result = ctx.result;
+    inspectBlock(ctx, layer.id);
     final block = plan.binding.document.byId(layer.id);
     final group = (block == null ? layer.material : block.labels[0]) + "  #" + layer.id;
     final material = layer.definition;
@@ -816,9 +915,11 @@ class ArchitectureInspector {
     reading(result, ownerId + ".volume." + layer.id, label, Math.fround(volume / 1e6) / 1000 + " m³", group);
   }
 
-  static function appendRoof(state:ArchitectureSession, plan:Plan, schema:Schema, revision:Int,
-      result:Array<PropertyDescriptor>, id:String, r:bimkit.core.Roof):Void {
-    inspectBlock(state, plan, schema, revision, result, id, r.spec.form == "hip");
+  static function appendRoof(ctx:InspectContext, id:String, r:bimkit.core.Roof):Void {
+    final state = ctx.state;
+    final plan = ctx.plan;
+    final result = ctx.result;
+    inspectBlock(ctx, id, r.spec.form == "hip");
     if (r.layers.length > 0) {
       reading(result, id + ".total", "Total thickness", r.spec.thickness + " mm",
         "Roof measurements");
@@ -851,8 +952,7 @@ class ArchitectureInspector {
       }
     }
     for (part in r.layers) {
-      appendLayerQuantity(state, plan, schema, revision, result, id, part.layer, "Volume",
-        part.volume);
+      appendLayerQuantity(ctx, id, part.layer, "Volume", part.volume);
     }
     for (part in r.trim) {
       final group = if (r.owner(part) != id) "Roof openings" else if (part.runs.length > 0
@@ -922,18 +1022,21 @@ class ArchitectureInspector {
     }
   }
 
-  static function appendPolygonRoom(state:ArchitectureSession, plan:Plan, schema:Schema, revision:Int,
-      result:Array<PropertyDescriptor>, l:bimkit.core.Storey, polygon:bimkit.core.PolygonRoom, id:String):Void {
+  static function appendPolygonRoom(ctx:InspectContext, l:bimkit.core.Storey, polygon:bimkit.core.PolygonRoom,
+      id:String):Void {
+    final state = ctx.state;
+    final plan = ctx.plan;
+    final result = ctx.result;
     if (polygon.id == id) appendFinishPickers(state, plan, result, id, l);
     reading(result, polygon.id + ".usable", "Usable area", areaText(polygon.usableM2));
     reading(result, polygon.id + ".axis", "Centreline area", areaText(polygon.areaM2));
     reading(result, polygon.id + ".length", "Perimeter", polygon.perimeterM.roundTo(3) + " m");
-    inspectBlock(state, plan, schema, revision, result, polygon.id);
+    inspectBlock(ctx, polygon.id);
     if (polygon.id == id) {
       final floor = polygon.parts[0];
       reading(result, id + ".total", "Slab thickness", floor.height + " mm");
       for (course in floor.layers())
-        appendLayerQuantity(state, plan, schema, revision, result, id, course.layer, "Panel volume", course.volume);
+        appendLayerQuantity(ctx, id, course.layer, "Panel volume", course.volume);
     }
     for (part in polygon.parts) {
       if (part.id == id && !part.floor) {
@@ -989,15 +1092,19 @@ class ArchitectureInspector {
         };
         result.push(PropertyDescriptor("polygon.angle." + id, "Start angle", PropertyType.Float,
           () -> PropertyValue.Float(angle.shown()), (_, _) -> {}, options));
-        inspectBlock(state, plan, schema, revision, result, part.start.id, false, true);
-        inspectBlock(state, plan, schema, revision, result, part.end.id);
+        inspectBlock(ctx, part.start.id, false, true);
+        inspectBlock(ctx, part.end.id);
       }
     }
-    inspectBlock(state, plan, schema, revision, result, l.id);
+    inspectBlock(ctx, l.id);
   }
 
-  static function appendWall(state:ArchitectureSession, plan:Plan, schema:Schema, revision:Int, selected:String,
-      result:Array<PropertyDescriptor>, l:bimkit.core.Storey, w:bimkit.core.Wall, id:String):Void {
+  static function appendWall(ctx:InspectContext, selected:String, l:bimkit.core.Storey, w:bimkit.core.Wall,
+      id:String):Void {
+    final state = ctx.state;
+    final plan = ctx.plan;
+    final revision = ctx.revision;
+    final result = ctx.result;
     final run = w.cabinetRun;
     final cabinets = run == null || selected == "hxon:" + id ? null
       : CabinetRunView(l, w, run, state.generation(), revision);
@@ -1038,30 +1145,29 @@ class ArchitectureInspector {
     if (neighbors.length == 1) detail("neighbor." + neighbors[0], "Connected", neighbors[0]);
     else for (i in 0...neighbors.length)
       detail("neighbor." + neighbors[i], "Connected " + (i + 1), neighbors[i]);
-    inspectBlock(state, plan, schema, revision, result, plan.wallBlock(id)?.id ?? id);
-    inspectBlock(state, plan, schema, revision, result, w.owner);
-    inspectBlock(state, plan, schema, revision, result, l.id);
-    inspectBlock(state, plan, schema, revision, result, w.assembly.id);
+    inspectBlock(ctx, plan.wallBlock(id)?.id ?? id);
+    inspectBlock(ctx, w.owner);
+    inspectBlock(ctx, l.id);
+    inspectBlock(ctx, w.assembly.id);
     if (run != null) {
       // Its cabinets select the wall they stand on, so the run is named among its own properties.
       final runName = renameField(state, run.id, "Cabinet run name");
       if (runName != null) result.push(runName);
-      inspectBlock(state, plan, schema, revision, result, run.id);
+      inspectBlock(ctx, run.id);
     }
-    for (stud in w.backingStuds) inspectBlock(state, plan, schema, revision, result, stud.id);
-    for (change in w.studOverrides) inspectBlock(state, plan, schema, revision, result, change.id);
+    for (stud in w.backingStuds) inspectBlock(ctx, stud.id);
+    for (change in w.studOverrides) inspectBlock(ctx, change.id);
     final machining = w.machining;
     if (machining != null) {
-      for (studRun in machining.studRuns) inspectBlock(state, plan, schema, revision, result, studRun.id);
-      for (trackRun in machining.trackRuns) inspectBlock(state, plan, schema, revision, result, trackRun.id);
-      for (chamfer in machining.chamfers) inspectBlock(state, plan, schema, revision, result, chamfer.id);
+      for (studRun in machining.studRuns) inspectBlock(ctx, studRun.id);
+      for (trackRun in machining.trackRuns) inspectBlock(ctx, trackRun.id);
+      for (chamfer in machining.chamfers) inspectBlock(ctx, chamfer.id);
     }
     final head = bimkit.core.Roof.headFor(plan.building, w);
     final parts = bimkit.core.WallLayer.ordered(w);
     if (parts.length > 0 && parts[0].layer.id != w.assembly.layers[0].id) parts.reverse();
     for (part in parts) {
-      appendLayerQuantity(state, plan, schema, revision, result, id, part.layer, "Net volume",
-        part.volume(w, l.clearHeight, head));
+      appendLayerQuantity(ctx, id, part.layer, "Net volume", part.volume(w, l.clearHeight, head));
     }
   }
 
@@ -1070,6 +1176,7 @@ class ArchitectureInspector {
     final plan = state.plan;
     final revision = state.revision();
     final schema = plan.binding.schema;
+    final ctx:InspectContext = {state: state, plan: plan, schema: schema, revision: revision, result: result};
     final named = nameField(state, selected);
     if (named != null) result.push(named);
     final sourceLoc = sourceLinkTarget(state, selected);
@@ -1078,7 +1185,7 @@ class ArchitectureInspector {
         : '#${sourceLoc.blockId} · line ${sourceLoc.line}';
       reading(result, "source." + sourceLoc.blockId, "Source location", compact, "Identity", sourceLoc.describe());
     }
-    function inspect(id:String):Void inspectBlock(state, plan, schema, revision, result, id);
+    function inspect(id:String):Void inspectBlock(ctx, id);
     state.workbenches.collectInspectorProperties(state.workbenchContext(), selected, result);
     final id = ArchitectureGeometry.sourceId(selected);
     for (level in plan.levels) {
@@ -1205,7 +1312,7 @@ class ArchitectureInspector {
     }
     for (r in plan.building.roofs) {
       if (r.spec.id == id) {
-        appendRoof(state, plan, schema, revision, result, id, r);
+        appendRoof(ctx, id, r);
         return result;
       }
     }
@@ -1270,7 +1377,7 @@ class ArchitectureInspector {
       }
       for (polygon in l.polygons) {
         if (polygon.parts.exists(part -> part.id == id)) {
-          appendPolygonRoom(state, plan, schema, revision, result, l, polygon, id);
+          appendPolygonRoom(ctx, l, polygon, id);
           return result;
         }
       }
@@ -1318,14 +1425,14 @@ class ArchitectureInspector {
           if (panel.assembly != null) {
             reading(result, panel.id + ".total", "Slab thickness", panel.thickness + " mm");
             for (part in panel.layers)
-              appendLayerQuantity(state, plan, schema, revision, result, id, part.layer, "Panel volume", part.volume);
+              appendLayerQuantity(ctx, id, part.layer, "Panel volume", part.volume);
           }
           return result;
         }
       }
       for (w in l.walls) {
         if (w.id == id) {
-          appendWall(state, plan, schema, revision, selected, result, l, w, id);
+          appendWall(ctx, selected, l, w, id);
           return result;
         }
         for (o in w.openings) {

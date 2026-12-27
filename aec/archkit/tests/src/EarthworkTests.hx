@@ -507,7 +507,7 @@ function exposedArea(work:Earthworks):Float {
   // average is 0.5 m. The extra metre west of the survey is excluded.
   final pit = Excavation(-2000, -2500, 9000, 7500, -500);
   final solid = terrainkit.Earthworks.FoundationSolid(-2000, -2500, -500, 9000, 7500, 500);
-  final restored = Earthworks.staged(site, [pit, pit], null, null, null, [solid], "finished").unwrap();
+  final restored = Earthworks.staged(site, [pit, pit], {grade: null}, [solid], "finished").unwrap();
   final s = restored.stages ?? throw Exception("Missing backfill");
   closeVolume(restored.outsideM2, 10);
   closeVolume(exposedArea(restored), 50);
@@ -520,7 +520,7 @@ function exposedArea(work:Earthworks):Float {
   final battered = terrainkit.Grading(false, 0, 0, 0, 0, 0, 0, "vertical", 0, 0, 1);
   final cut = Excavation(3000, 1500, 5000, 3500, -1000);
   final base = terrainkit.Earthworks.FoundationSolid(3000, 1500, -1000, 5000, 3500, 0);
-  final work = Earthworks.staged(grade, [cut], null, battered, null, [base], "excavation").unwrap();
+  final work = Earthworks.staged(grade, [cut], {grade: null, settings: battered}, [base], "excavation").unwrap();
   closeVolume(work.stages?.backfillM3 ?? -1, 28 / 3 - 4);
 }
 
@@ -629,7 +629,7 @@ function exposedArea(work:Earthworks):Float {
   final g = spec(250, 300, 500);
   for (grade in [1000, -1000]) {
     for (stage in ["finished", "excavation"]) {
-      final work = Earthworks.staged(site, [], grade, g, [], [], stage).unwrap();
+      final work = Earthworks.staged(site, [], {grade: grade, settings: g, additional: []}, [], stage).unwrap();
       final outer = grade > 0 ? 4.8 : 5.2;
       final inner = grade > 0 ? 2.8 : 3.2;
       final area = outer * outer - inner * inner;
@@ -647,12 +647,12 @@ function exposedArea(work:Earthworks):Float {
   }
   // A deeper pit under one metre of base already removes the toe and heel.
   final pit = Excavation(2600, 2500, 3600, 3500, -500);
-  final shared = Earthworks.staged(site, [pit], 1000, g, [], [], "finished").unwrap();
+  final shared = Earthworks.staged(site, [pit], {grade: 1000, settings: g, additional: []}, [], "finished").unwrap();
   closeVolume(shared.wallBaseCutM3, 3.8 + 16 - 2.8 * 2.8 - 0.85);
   closeVolume(shared.stages?.foundationM3 ?? 0, 3.8);
   final shape = Survey.footprint("3000,1500:retained 7000,1500 7000,5500 3000,5500").unwrap();
   final single = terrainkit.Grading(true, 0, 0, 0, 0, 0, 0, "vertical", 1, 200, 0, shape, g.base);
-  final strip = Earthworks.staged(site, [], 1000, single, [], [], "excavation").unwrap();
+  final strip = Earthworks.staged(site, [], {grade: 1000, settings: single, additional: []}, [], "excavation").unwrap();
   closeVolume(strip.wallBaseM3, 1);
   closeVolume(strip.wallBaseCutM3, 3.4);
   Expect.that(spec(0, 0, 0).validate().isErr());
@@ -705,7 +705,7 @@ function exposedArea(work:Earthworks):Float {
   closeVolume(area, 96);
   final pit = Excavation(0, 0, 1000, 1000, -1200);
   for (stage in ["excavation", "finished"]) {
-    final staged = Earthworks.staged(ground, [pit], -200, null, null, [], stage).unwrap();
+    final staged = Earthworks.staged(ground, [pit], {grade: -200}, [], stage).unwrap();
     closeVolume(staged.cutM3, stage == "finished" ? 0 : 1);
     Expect.that((staged.cutZones.length == 0) == (stage == "finished"));
     closeVolume(staged.stages?.excavationM3 ?? 0, 1);

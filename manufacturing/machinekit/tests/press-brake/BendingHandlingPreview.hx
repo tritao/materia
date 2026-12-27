@@ -68,7 +68,10 @@ class BendingHandlingPreview {
     final ready = cell.arm.ready();
     final fixtures = BendingHandlingReach.fixtures(cell, rootFromPress);
     final approach = BendingHandlingReach.solve(robot.arm, ready, Transform3.from(landingApproach, orientation),
-      rootFromPress, fixtures, part.sheet, local);
+      rootFromPress, fixtures, {
+        sheet: part.sheet,
+        blankFromTool: local
+      });
 
     var scene = cell.scene(program);
     final robotTools = scene.robotTools;

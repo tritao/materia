@@ -104,8 +104,14 @@ class BuildingBudgetConfig {
       public final option:String = "general",
       ?prices:HousingPrices) {
     this.rates = rates ?? BuildingBudgetRates();
-    this.wallLining = wallLining ?? WallLiningConfig(null, null, null, null, null, 10.0, this.rates.vatPercent,
-      true, 0.0, revision, option);
+    this.wallLining = wallLining ?? WallLiningConfig({
+      cutWastePercent: 10.0,
+      labourVatPercent: this.rates.vatPercent,
+      fallbackToAnyBoardOffer: true,
+      extraLossAllowancePercent: 0.0,
+      revision: revision,
+      option: option
+    });
     this.prices = prices;
   }
 }
@@ -161,6 +167,18 @@ private class AreaGroup {
   public function new(public final id:String, public final label:String) {}
 }
 
+private typedef BuildingBudgetTotals = {
+  floorAreaM2:Float,
+  shopSteelKg:Float,
+  roofSteelKg:Float,
+  totalConcreteM3:Float,
+  totalFloorFinishM2:Float,
+  totalRoofAreaM2:Float,
+  totalWallCladdingM2:Float,
+  totalWallLiningM2:Float,
+  totalOpenings:Int
+}
+
 /**
  * Generalized, Pataias-independent materials + waste + explicit labour budget for both residential
  * and industrial/warehouse buildings. Covers structural steel framing (shop + bought-in roof purlins/beams
@@ -201,26 +219,27 @@ class BuildingBudget {
   public final grandTotalExVat:Float;
   public final grandTotalIncVat:Float;
 
-  function new(public final buildingId:String, public final buildingLabel:String, floorAreaM2:Float,
-      public final measures:HousingMeasures,
-      public final rateSheet:Null<HousingCost>, public final supplyBudget:SupplyBudget,
-      public final wallLining:Null<WallLiningBudget>, shopSteelKg:Float,
-      roofSteelKg:Float, totalConcreteM3:Float, totalFloorFinishM2:Float, totalRoofAreaM2:Float,
-      totalWallCladdingM2:Float, totalWallLiningM2:Float, public final totalOpenings:Int) {
-    this.floorAreaM2 = round3(floorAreaM2);
+  public final totalOpenings:Int;
+
+  function new(public final buildingId:String, public final buildingLabel:String,
+      public final measures:HousingMeasures, public final rateSheet:Null<HousingCost>,
+      public final supplyBudget:SupplyBudget, public final wallLining:Null<WallLiningBudget>,
+      totals:BuildingBudgetTotals) {
+    this.floorAreaM2 = round3(totals.floorAreaM2);
     this.lines = [for (l in supplyBudget.lines) toBudgetLineItem(l)];
     this.byCategory = [for (c in supplyBudget.byCategory) BudgetCategorySummary(BudgetCategory.fromRaw(c.category)
       ?? Openings, c.title, c.lineCount, c.materialsExVat, c.materialsVat,
       c.materialsIncVat, c.labourExVat, c.labourVat, c.labourIncVat, c.totalExVat, c.totalIncVat)];
     this.account = supplyBudget.account;
-    this.shopSteelKg = round3(shopSteelKg);
-    this.roofSteelKg = round3(roofSteelKg);
-    this.totalSteelKg = round3(shopSteelKg + roofSteelKg);
-    this.totalConcreteM3 = round3(totalConcreteM3);
-    this.totalFloorFinishM2 = round3(totalFloorFinishM2);
-    this.totalRoofAreaM2 = round3(totalRoofAreaM2);
-    this.totalWallCladdingM2 = round3(totalWallCladdingM2);
-    this.totalWallLiningM2 = round3(totalWallLiningM2);
+    this.shopSteelKg = round3(totals.shopSteelKg);
+    this.roofSteelKg = round3(totals.roofSteelKg);
+    this.totalSteelKg = round3(totals.shopSteelKg + totals.roofSteelKg);
+    this.totalConcreteM3 = round3(totals.totalConcreteM3);
+    this.totalFloorFinishM2 = round3(totals.totalFloorFinishM2);
+    this.totalRoofAreaM2 = round3(totals.totalRoofAreaM2);
+    this.totalWallCladdingM2 = round3(totals.totalWallCladdingM2);
+    this.totalWallLiningM2 = round3(totals.totalWallLiningM2);
+    this.totalOpenings = totals.totalOpenings;
     totalMaterialsExVat = supplyBudget.totalMaterialsExVat;
     totalMaterialsVat = supplyBudget.totalMaterialsVat;
     totalMaterialsIncVat = supplyBudget.totalMaterialsIncVat;
@@ -286,9 +305,21 @@ class BuildingBudget {
 
     if (shopSteelKg > 1e-6) {
       final ordered = shopSteelKg * (1.0 + rates.steelWastePercent / 100.0);
-      try builder.addOrderedLine(StructuralSteel.rawValue, "steel-shop", "Shop-cut structural steel framing", "kg",
-        shopSteelKg, ordered, rates.steelSupplyPerKg, rates.steelLabourPerKg, rates.vatPercent, "steel-shop",
-        "steel/ordered/shop", "steel/net/shop", "steel/labour/shop");
+      try builder.addOrderedLine({
+        category: StructuralSteel.rawValue,
+        id: "steel-shop",
+        label: "Shop-cut structural steel framing",
+        unit: "kg",
+        netQuantity: shopSteelKg,
+        orderedQuantity: ordered,
+        materialRateExVat: rates.steelSupplyPerKg,
+        labourRateExVat: rates.steelLabourPerKg,
+        vatPercent: rates.vatPercent,
+        supplyLine: "steel-shop",
+        orderedPath: "steel/ordered/shop",
+        netPath: "steel/net/shop",
+        labourPath: "steel/labour/shop"
+      });
       if (cfg.extraLossAllowancePercent > 0) {
         final lossKg = shopSteelKg * cfg.extraLossAllowancePercent / 100.0;
         try builder.addLossAllowance("steel/loss/shop", "Duplicate steel waste allowance", lossKg, "kg",
@@ -297,10 +328,21 @@ class BuildingBudget {
     }
     if (roofSteelKg > 1e-6) {
       final ordered = roofSteelKg * (1.0 + rates.steelWastePercent / 100.0);
-      try builder.addOrderedLine(StructuralSteel.rawValue, "steel-roof-bought",
-        "Roof steel purlins, girders & carriers", "kg", roofSteelKg, ordered, rates.steelSupplyPerKg,
-        rates.steelLabourPerKg, rates.vatPercent, "steel-roof-bought", "steel/ordered/roof-bought",
-        "steel/net/roof-bought", "steel/labour/roof-bought");
+      try builder.addOrderedLine({
+        category: StructuralSteel.rawValue,
+        id: "steel-roof-bought",
+        label: "Roof steel purlins, girders & carriers",
+        unit: "kg",
+        netQuantity: roofSteelKg,
+        orderedQuantity: ordered,
+        materialRateExVat: rates.steelSupplyPerKg,
+        labourRateExVat: rates.steelLabourPerKg,
+        vatPercent: rates.vatPercent,
+        supplyLine: "steel-roof-bought",
+        orderedPath: "steel/ordered/roof-bought",
+        netPath: "steel/net/roof-bought",
+        labourPath: "steel/labour/roof-bought"
+      });
     }
 
     // 2. Foundations & slabs concrete (raft, strip footings, column pads, plain slabs).
@@ -309,9 +351,21 @@ class BuildingBudget {
     for (part in concreteParts) {
       totalConcreteM3 += part.volumeM3;
       final ordered = part.volumeM3 * (1.0 + rates.concreteWastePercent / 100.0);
-      try builder.addOrderedLine(FoundationsAndSlabs.rawValue, part.id, part.label, "m³", part.volumeM3, ordered,
-        rates.concreteSupplyPerM3, rates.concreteLabourPerM3, rates.vatPercent, part.id,
-        'foundations/ordered/${part.id}', 'foundations/net/${part.id}', 'foundations/labour/${part.id}');
+      try builder.addOrderedLine({
+        category: FoundationsAndSlabs.rawValue,
+        id: part.id,
+        label: part.label,
+        unit: "m³",
+        netQuantity: part.volumeM3,
+        orderedQuantity: ordered,
+        materialRateExVat: rates.concreteSupplyPerM3,
+        labourRateExVat: rates.concreteLabourPerM3,
+        vatPercent: rates.vatPercent,
+        supplyLine: part.id,
+        orderedPath: 'foundations/ordered/${part.id}',
+        netPath: 'foundations/net/${part.id}',
+        labourPath: 'foundations/labour/${part.id}'
+      });
     }
 
     // 3. Floor finishes (room clear floor finish areas grouped by assembly).
@@ -322,9 +376,21 @@ class BuildingBudget {
       final key = slug(group.id);
       final lineId = 'floor-$key';
       final ordered = group.areaM2 * (1.0 + rates.floorFinishWastePercent / 100.0);
-      try builder.addOrderedLine(FloorFinishes.rawValue, lineId, group.label, "m²", group.areaM2, ordered,
-        rates.floorFinishSupplyPerM2, rates.floorFinishLabourPerM2, rates.vatPercent, lineId,
-        'floors/ordered/$key', 'floors/net/$key', 'floors/labour/$key');
+      try builder.addOrderedLine({
+        category: FloorFinishes.rawValue,
+        id: lineId,
+        label: group.label,
+        unit: "m²",
+        netQuantity: group.areaM2,
+        orderedQuantity: ordered,
+        materialRateExVat: rates.floorFinishSupplyPerM2,
+        labourRateExVat: rates.floorFinishLabourPerM2,
+        vatPercent: rates.vatPercent,
+        supplyLine: lineId,
+        orderedPath: 'floors/ordered/$key',
+        netPath: 'floors/net/$key',
+        labourPath: 'floors/labour/$key'
+      });
     }
 
     // 4. Roof panels & exterior wall cladding.
@@ -338,9 +404,21 @@ class BuildingBudget {
       final lineId = 'roof-$key';
       final coverLabel = roof.spec.cassetteCover?.label ?? roof.spec.assembly?.label ?? roof.spec.label;
       final ordered = areaM2 * (1.0 + rates.roofPanelWastePercent / 100.0);
-      try builder.addOrderedLine(RoofAndCladding.rawValue, lineId, 'Roof covering · $coverLabel', "m²", areaM2,
-        ordered, rates.roofPanelSupplyPerM2, rates.roofPanelLabourPerM2, rates.vatPercent, lineId,
-        'roof/ordered/$key', 'roof/net/$key', 'roof/labour/$key');
+      try builder.addOrderedLine({
+        category: RoofAndCladding.rawValue,
+        id: lineId,
+        label: 'Roof covering · $coverLabel',
+        unit: "m²",
+        netQuantity: areaM2,
+        orderedQuantity: ordered,
+        materialRateExVat: rates.roofPanelSupplyPerM2,
+        labourRateExVat: rates.roofPanelLabourPerM2,
+        vatPercent: rates.vatPercent,
+        supplyLine: lineId,
+        orderedPath: 'roof/ordered/$key',
+        netPath: 'roof/net/$key',
+        labourPath: 'roof/labour/$key'
+      });
     }
 
     final claddingGroups = measureExteriorWallCladding(building);
@@ -350,9 +428,21 @@ class BuildingBudget {
       final key = slug(group.id);
       final lineId = 'cladding-$key';
       final ordered = group.areaM2 * (1.0 + rates.wallCladdingWastePercent / 100.0);
-      try builder.addOrderedLine(RoofAndCladding.rawValue, lineId, 'Exterior wall cladding · ${group.label}', "m²",
-        group.areaM2, ordered, rates.wallCladdingSupplyPerM2, rates.wallCladdingLabourPerM2, rates.vatPercent, lineId,
-        'cladding/ordered/$key', 'cladding/net/$key', 'cladding/labour/$key');
+      try builder.addOrderedLine({
+        category: RoofAndCladding.rawValue,
+        id: lineId,
+        label: 'Exterior wall cladding · ${group.label}',
+        unit: "m²",
+        netQuantity: group.areaM2,
+        orderedQuantity: ordered,
+        materialRateExVat: rates.wallCladdingSupplyPerM2,
+        labourRateExVat: rates.wallCladdingLabourPerM2,
+        vatPercent: rates.vatPercent,
+        supplyLine: lineId,
+        orderedPath: 'cladding/ordered/$key',
+        netPath: 'cladding/net/$key',
+        labourPath: 'cladding/labour/$key'
+      });
     }
 
     // 5. Interior wall linings (delegated to WallLiningBudget when Building.wallFinishes is populated).
@@ -423,9 +513,24 @@ class BuildingBudget {
         matInc = money(matEx + matVat);
       }
 
-      try builder.addDirectLine(Openings.rawValue, lineId, label, "units", g.count * 1.0, QuantityBasis.Net,
-        matRate, matEx, matVat, matInc, labRate, rates.vatPercent, supplyLine, 'openings/$key',
-        'openings/labour/$key', '$label installation labour');
+      try builder.addDirectLine({
+        category: Openings.rawValue,
+        id: lineId,
+        label: label,
+        unit: "units",
+        quantity: g.count * 1.0,
+        basis: QuantityBasis.Net,
+        materialRateExVat: matRate,
+        materialsExVat: matEx,
+        materialsVat: matVat,
+        materialsIncVat: matInc,
+        labourRateExVat: labRate,
+        vatPercent: rates.vatPercent,
+        supplyLine: supplyLine,
+        itemPath: 'openings/$key',
+        labourPath: 'openings/labour/$key',
+        labourLabel: '$label installation labour'
+      });
     }
 
     final titles = [for (cat in categoryOrder) cat.rawValue => cat.title()];
@@ -440,9 +545,17 @@ class BuildingBudget {
       null;
     };
 
-    return Ok(BuildingBudget(building.id, building.label, building.areaM2(), measures, rateSheet, built,
-      wallLiningBudget, shopSteelKg, roofSteelKg, totalConcreteM3, totalFloorFinishM2, totalRoofAreaM2,
-      totalWallCladdingM2, totalWallLiningM2, totalOpenings));
+    return Ok(BuildingBudget(building.id, building.label, measures, rateSheet, built, wallLiningBudget, {
+      floorAreaM2: building.areaM2(),
+      shopSteelKg: shopSteelKg,
+      roofSteelKg: roofSteelKg,
+      totalConcreteM3: totalConcreteM3,
+      totalFloorFinishM2: totalFloorFinishM2,
+      totalRoofAreaM2: totalRoofAreaM2,
+      totalWallCladdingM2: totalWallCladdingM2,
+      totalWallLiningM2: totalWallLiningM2,
+      totalOpenings: totalOpenings
+    }));
   }
 
   /** Renders a deterministic CSV breakdown of all line items, category totals, and grand total. */

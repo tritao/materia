@@ -142,7 +142,7 @@ class MillCasting extends MachineComponent {
             y: 0,
             z: 0
           }),
-            30, depth, Math.min(SEAT_TAP_DEPTH, wall), wall, CastIron);
+            30, depth, Math.min(SEAT_TAP_DEPTH, wall), wall, {material: CastIron});
         case Saddle:
           // The nut bore runs under the pad at x = 0: the wall above it is thin only where the bore is.
           final radius = nut.flangeDiameter / 2 + 1;
@@ -155,8 +155,11 @@ class MillCasting extends MachineComponent {
             y: 0,
             z: 0
           }),
-            width, 30, SEAT_TAP_DEPTH, height, CastIron, null, false,
-            (u, _) -> Math.abs(u) < radius ? height - screwHeight - Math.sqrt(radius * radius - u * u) : height);
+            width, 30, SEAT_TAP_DEPTH, height, {
+              material: CastIron,
+              thicknessAt: (u, _) -> Math.abs(u) < radius
+                ? height - screwHeight - Math.sqrt(radius * radius - u * u) : height
+            });
         default:
           BoltedFace.drilledToSuit(name, BoltedFace.frameOf({x: side * railSpacing / 2, y: -depth / 2, z: height / 2}, {
             x: 0,
@@ -167,7 +170,7 @@ class MillCasting extends MachineComponent {
             y: 0,
             z: 0
           }),
-            30, height, Math.min(SEAT_TAP_DEPTH, wall), wall, CastIron);
+            30, height, Math.min(SEAT_TAP_DEPTH, wall), wall, {material: CastIron});
       });
     }
     return faces;
@@ -183,30 +186,30 @@ class MillCasting extends MachineComponent {
     if (kind == Base) {
       faces.push(BoltedFace.drilledToSuit("coverFrontMount",
         BoltedFace.frameOf({x: 0, y: -depth / 2, z: height - 20}, {x: 0, y: 1, z: 0}, {x: 1, y: 0, z: 0}),
-        264, 32, 12, 20, CastIron));
+        264, 32, 12, 20, {material: CastIron}));
       final columnFront = depth / 2 - dimensions(Column)[1];
       faces.push(BoltedFace.drilledToSuit("coverRearMount",
         BoltedFace.frameOf({x: 0, y: columnFront - 11, z: height - BODY_PAD}, {x: 0, y: 0, z: -1}, {x: 1, y: 0, z: 0}),
-        264, 28, 12, 21 - BODY_PAD, CastIron));
+        264, 28, 12, 21 - BODY_PAD, {material: CastIron}));
     }
     if (kind == Column || kind == Head) {
       faces.push(BoltedFace.drilledToSuit("coverMount",
         BoltedFace.frameOf({x: width / 2, y: 0, z: height / 2}, {x: -1, y: 0, z: 0}, {x: 0, y: 1, z: 0}),
-        depth, height, 12, 20, CastIron));
+        depth, height, 12, 20, {material: CastIron}));
     }
 
     if (kind == Saddle) {
       for (side in [-1, 1]) {
         faces.push(BoltedFace.drilledToSuit(side < 0 ? "coverFront" : "coverRear",
           BoltedFace.frameOf({x: 0, y: side * depth / 2, z: height / 2}, {x: 0, y: -side, z: 0}, {x: 1, y: 0, z: 0}),
-          340, height, COVER_TAP_DEPTH, 40, CastIron));
+          340, height, COVER_TAP_DEPTH, 40, {material: CastIron}));
       }
     }
     if (kind == Table) {
       for (side in [-1, 1]) {
         faces.push(BoltedFace.drilledToSuit(side < 0 ? "coverLeft" : "coverRight",
           BoltedFace.frameOf({x: side * width / 2, y: 0, z: height / 2}, {x: -side, y: 0, z: 0}, {x: 0, y: 1, z: 0}),
-          depth, height, COVER_TAP_DEPTH, 30, CastIron));
+          depth, height, COVER_TAP_DEPTH, 30, {material: CastIron}));
       }
     }
   }
@@ -347,8 +350,10 @@ class MillCasting extends MachineComponent {
         default:
           BoltedFace.frameOf({x: at, y: depth / 2, z: height / 2}, {x: 0, y: -1, z: 0}, {x: 1, y: 0, z: 0});
       };
-      faces.push(BoltedFace.clampedToSuit(name, frame, seatWidth, along, screw.clearanceMedium, BLOCK_SOLE,
-        block.spec.blockMountThread, recess));
+      faces.push(BoltedFace.clampedToSuit(name, frame, seatWidth, along, screw.clearanceMedium, BLOCK_SOLE, {
+        size: block.spec.blockMountThread,
+        recess: recess
+      }));
     }
   }
 

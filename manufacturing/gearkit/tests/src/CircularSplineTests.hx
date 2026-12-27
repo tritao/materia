@@ -24,7 +24,16 @@ class CircularSplineTests {
 
   /** The circular spline as a tooth profile: closed outline, radii, regions, and a clearance that agrees with the profile it is built from. */
   static function profile():Void {
-    final pair = StrainWavePair(StrainWaveInput("D1", "involute", M, 200, 202, 1.0, "cosine", ALPHA));
+    final pair = StrainWavePair(StrainWaveInput({
+      name: "D1",
+      form: "involute",
+      module: M,
+      flexTeeth: 200,
+      circularTeeth: 202,
+      kappa: 1.0,
+      cam: "cosine",
+      pressureAngle: ALPHA
+    }));
     final cs = CircularSpline.derived("D1 cosine kappa 1", pair);
     final p = cs.profile;
     final spec = p.gearSpec();

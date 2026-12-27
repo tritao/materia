@@ -4,24 +4,42 @@ import CadKit;
 import std.bytes.Bytes;
 import std.bytes.BytesBuffer;
 
+private typedef MeshData = {
+  vertices:Bytes,
+  normals:Bytes,
+  indices:Bytes,
+  edgeSegments:Bytes,
+  edgeIds:Bytes,
+  vertexCount:Int,
+  indexCount:Int,
+  faceRanges:Array<cadkit.MeshFaceRange>,
+  linearDeflection:Float
+}
+
 /** Bulk tessellation streams owned by Haxeon. Buffers use native ABI layout. */
 class Mesh {
+  public final vertices:Bytes;
+  public final normals:Bytes;
+  public final indices:Bytes;
   /** Consecutive pairs of 3D points in the same units as vertices. */
   public final edgeSegments:Bytes;
+  public final edgeIds:Bytes;
+  public final vertexCount:Int;
+  public final indexCount:Int;
+  public final faceRanges:Array<cadkit.MeshFaceRange>;
   /** Maximum linear tessellation deflection, in the mesh's length units. */
   public final linearDeflection:Float;
 
-  private function new(public final vertices:Bytes,
-      public final normals:Bytes,
-      public final indices:Bytes,
-      edgeSegments:Bytes,
-      public final edgeIds:Bytes,
-      public final vertexCount:Int,
-      public final indexCount:Int,
-      public final faceRanges:Array<cadkit.MeshFaceRange>,
-      linearDeflection:Float) {
-    this.edgeSegments = edgeSegments;
-    this.linearDeflection = linearDeflection;
+  private function new(data:MeshData) {
+    this.vertices = data.vertices;
+    this.normals = data.normals;
+    this.indices = data.indices;
+    this.edgeSegments = data.edgeSegments;
+    this.edgeIds = data.edgeIds;
+    this.vertexCount = data.vertexCount;
+    this.indexCount = data.indexCount;
+    this.faceRanges = data.faceRanges;
+    this.linearDeflection = data.linearDeflection;
   }
 
   public static function fromShape(shape:CadKit.ShapeHandle, options:CadKit.MeshOptions, linearDeflection:Float):Mesh {
@@ -47,15 +65,17 @@ class Mesh {
         nativeRange.get_firstIndex(),
         nativeRange.get_indexCount()));
     }
-    return Mesh(vertices,
-      normals,
-      indices,
-      edgeSegments,
-      edgeIds,
-      vertexCount,
-      indexCount,
-      faceRanges,
-      linearDeflection);
+    return Mesh({
+      vertices: vertices,
+      normals: normals,
+      indices: indices,
+      edgeSegments: edgeSegments,
+      edgeIds: edgeIds,
+      vertexCount: vertexCount,
+      indexCount: indexCount,
+      faceRanges: faceRanges,
+      linearDeflection: linearDeflection
+    });
   }
 
   static inline final FORMAT = 0x4d455301;
@@ -114,15 +134,17 @@ class Mesh {
     final ranges:Array<cadkit.MeshFaceRange> = [];
     for (_ in 0...count) ranges.push(cadkit.MeshFaceRange(readInt32(), readInt32(), readInt32()));
     if (pos != bytes.length) throw "stored mesh has trailing bytes";
-    return Mesh(streams[0],
-      streams[1],
-      streams[2],
-      streams[3],
-      streams[4],
-      vertexCount,
-      indexCount,
-      ranges,
-      linearDeflection);
+    return Mesh({
+      vertices: streams[0],
+      normals: streams[1],
+      indices: streams[2],
+      edgeSegments: streams[3],
+      edgeIds: streams[4],
+      vertexCount: vertexCount,
+      indexCount: indexCount,
+      faceRanges: ranges,
+      linearDeflection: linearDeflection
+    });
   }
 
   /** Return the index range for a face from the tessellated shape snapshot. */
@@ -275,8 +297,17 @@ class Mesh {
     bounds.set_min(Geometry.vec3(minX, minY, minZ));
     bounds.set_max(Geometry.vec3(maxX, maxY, maxZ));
     return {
-      mesh: Mesh(vertices, normals, indices, edgeSegments, edgeIds, totalVertices, totalIndices, faceRanges,
-        maxDeflection),
+      mesh: Mesh({
+        vertices: vertices,
+        normals: normals,
+        indices: indices,
+        edgeSegments: edgeSegments,
+        edgeIds: edgeIds,
+        vertexCount: totalVertices,
+        indexCount: totalIndices,
+        faceRanges: faceRanges,
+        linearDeflection: maxDeflection
+      }),
       bounds: bounds
     };
   }

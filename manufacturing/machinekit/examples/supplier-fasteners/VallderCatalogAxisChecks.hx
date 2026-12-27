@@ -63,14 +63,16 @@ class VallderCatalogAxisChecks {
     // All 20 support sizes bind to the one screw-support recipe; SFU1605 lengths and nut to the SFU family recipes.
     check(bound == 65, "Expected 65 supplier bindings");
     final layout = ScrewAxisLayout(250, 500, 400, 160);
-    final selected = ScrewAxisComponents(MotorMount.of("RBK12-57", null, "vallder"),
-      NemaStepper.model("23HS22-2804S"),
-      SfuDrawingScrew("SFU1605", 500, BallScrew.RACE_ROOT_DIAMETER),
-      SfuNut("SFU1605", 13),
-      ScrewSupportUnit.model("BF12", "vallder"),
-      LinearRail.metric("HGH15CA", 400, LinearRail.MEASURED),
-      LinearRailBlock.metric("HGH15CA", LinearRailBlock.SUPPLIER),
-      false);
+    final selected = ScrewAxisComponents({
+      mount: MotorMount.of("RBK12-57", null, "vallder"),
+      motor: NemaStepper.model("23HS22-2804S"),
+      screw: SfuDrawingScrew("SFU1605", 500, BallScrew.RACE_ROOT_DIAMETER),
+      nut: SfuNut("SFU1605", 13),
+      support: ScrewSupportUnit.model("BF12", "vallder"),
+      rail: LinearRail.metric("HGH15CA", 400, LinearRail.MEASURED),
+      block: LinearRailBlock.metric("HGH15CA", LinearRailBlock.SUPPLIER),
+      motorWasher: false
+    });
     final axis = TwinRailScrewAxis(layout, selected);
     check(SourcingDocuments.procurement(axis).length > 0, "Axis exports a version-one procurement view");
     axis.validate();

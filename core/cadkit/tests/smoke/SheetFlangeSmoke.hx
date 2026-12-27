@@ -89,8 +89,7 @@ class SheetFlangeSmoke {
       length,
       angle,
       null,
-      LengthSpec.OuterSharp,
-      position));
+      {lengthSpec: LengthSpec.OuterSharp, position: position}));
     document.setOutput(result);
     document.recompute();
     return result;
@@ -255,20 +254,24 @@ class SheetFlangeSmoke {
     final flangeBend = plainPart.nextBend();
     for (ends in [[0.0, 0.0, 0.0, 0.0], [3.0, 4.0, 0.0, 0.0], [3.0, 4.0, 2.0, 5.0], [0.0, 0.0, 2.0, 5.0]]) {
       final graph = SheetFlange.add(plain,
-        1,
-        WallEdge(1),
-        flangeWall,
-        flangeBend,
+        {
+          wall: 1,
+          edge: WallEdge(1),
+          wallId: flangeWall,
+          bendId: flangeBend
+        },
         40,
         Math.PI / 2,
         1,
-        LengthSpec.Leg,
-        FlangePosition.BendOutside,
-        0,
-        ends[0],
-        ends[1],
-        ends[2],
-        ends[3]);
+        {
+          lengthSpec: LengthSpec.Leg,
+          position: FlangePosition.BendOutside,
+          offset: 0,
+          gap1: ends[0],
+          gap2: ends[1],
+          extend1: ends[2],
+          extend2: ends[3]
+        });
       near(graph.wall(2).outline.area(),
         40 * (100 - ends[0] - ends[1] + ends[2] + ends[3]),
         "gap and extension wall area");
@@ -293,8 +296,7 @@ class SheetFlangeSmoke {
       length,
       angle,
       radius,
-      LengthSpec.OuterSharp,
-      FlangePosition.MaterialInside);
+      {lengthSpec: LengthSpec.OuterSharp, position: FlangePosition.MaterialInside});
     builder.output(output);
     final built = builder.finish();
     final saved = DocumentCodec.decode(DocumentCodec.encode(built));
@@ -355,10 +357,12 @@ private class SheetVariableTopologySource extends SheetFeature implements SheetG
     final root = graph.addWall(rootWall, WallOutline.rectangle(60, 100));
     if (extra.value == 1) {
       graph = SheetFlange.add(graph,
-        root.id,
-        WallEdge(3),
-        extraWall,
-        extraBend,
+        {
+          wall: root.id,
+          edge: WallEdge(3),
+          wallId: extraWall,
+          bendId: extraBend
+        },
         40,
         Math.PI / 2,
         1);

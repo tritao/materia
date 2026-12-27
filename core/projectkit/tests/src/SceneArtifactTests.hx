@@ -39,10 +39,11 @@ class SceneArtifactTests {
     final nav:Array<materia.project.SceneSourceMap.SceneNavigation> = [
       {occurrence: "base", label: "Open mold", variant: "fixture-mold", target: "finished-casting"}
     ];
-    final data = withData(base, null,
-      [withPart(base.parts[0], "body", [{faceIndex: 0, firstIndex: 0, indexCount: 12}])],
-      definition(), false, null, null, null, false, null, false, null, false, null, false, null, false, null, null,
-      false, null, false, {dynamicParts: [], motions: [], sources: map, navigation: nav});
+    final data = withData(base, {
+      parts: [withPart(base.parts[0], "body", [{faceIndex: 0, firstIndex: 0, indexCount: 12}])],
+      assemblyDefinition: definition(),
+      project: {dynamicParts: [], motions: [], sources: map, navigation: nav}
+    });
     final encoded = SceneArtifact.encode(data);
     final decoded = SceneArtifact.decode(encoded);
     final project:materia.project.SceneArtifact.SceneArtifactProject = decoded.project
@@ -56,8 +57,7 @@ class SceneArtifactTests {
     check(copied.features[0].faces[0] == 0 && projectNav != null && projectNav[0].target == "finished-casting",
       "Face and navigation links round trip");
     function withSrcMap(s:materia.project.SceneSourceMap):SceneArtifactData
-      return withData(data, null, null, null, false, null, null, null, false, null, false, null, false, null, false,
-        null, false, null, null, false, null, false, {dynamicParts: [], motions: [], sources: s, navigation: nav});
+      return withData(data, {project: {dynamicParts: [], motions: [], sources: s, navigation: nav}});
     rejects(() -> SceneArtifact.encode(withSrcMap({
       features: [{id: "seat", label: "Guide seat", occurrence: "base", faces: [1], whole: false}],
       members: map.members
@@ -74,13 +74,12 @@ class SceneArtifactTests {
       features: map.features,
       members: [{occurrence: "arm", sources: ["seat"], shared: true}]
     })), "Shared hardware cannot claim source ownership");
-    rejects(() -> SceneArtifact.encode(withData(data, null, null, null, false, null, null, null, false, null, false,
-      null, false, null, false, null, false, null, null, false, null, false, {
-        dynamicParts: [],
-        motions: [],
-        sources: map,
-        navigation: [{occurrence: "missing", label: "Open mold", variant: "fixture-mold", target: "finished-casting"}]
-      })), "Dangling navigation occurrence rejected");
+    rejects(() -> SceneArtifact.encode(withData(data, {project: {
+      dynamicParts: [],
+      motions: [],
+      sources: map,
+      navigation: [{occurrence: "missing", label: "Open mold", variant: "fixture-mold", target: "finished-casting"}]
+    }})), "Dangling navigation occurrence rejected");
   }
 
   public static function scene():Void {
@@ -95,27 +94,25 @@ class SceneArtifactTests {
     check(oldRefusal.contains('schema v$rejectedVersion is unsupported')
       && oldRefusal.contains('expected v${SceneArtifact.VERSION}'),
       "clean scene format break rejects the previous schema and names the current version");
-    final bodyData = withData(data, null, [withPart(data.parts[0], "body")], definition());
+    final bodyData = withData(data, {parts: [withPart(data.parts[0], "body")], assemblyDefinition: definition()});
     final contactSensor:materia.project.SceneArtifact.SceneArtifactRobotSensor = {
       kind: "tool_contact",
       id: "arm/tool/tip-contact",
       mount: {occurrence: "base", connector: "pin"}
     };
-    final contactData = withData(bodyData, null, null, null, false, null, null, null, false, null, false, null, false,
-      null, false, [contactSensor]);
+    final contactData = withData(bodyData, {robotSensors: [contactSensor]});
     final decodedContactSensors = SceneArtifact.decode(SceneArtifact.encode(contactData)).robotSensors;
     if (decodedContactSensors == null || decodedContactSensors.length == 0) throw "Contact sensor was lost";
     final decodedContact = decodedContactSensors[0];
     check(decodedContact.kind == "tool_contact" && decodedContact.id == "arm/tool/tip-contact"
       && decodedContact.mount.occurrence == "base" && decodedContact.lidar == null && decodedContact.camera == null,
       "A mounted digital contact source round trips without LiDAR scan fields");
-    rejects(() -> SceneArtifact.encode(withData(contactData, null, null, null, false, null, null, null, false, null,
-      false, null, false, null, false, [{
-        kind: contactSensor.kind,
-        id: contactSensor.id,
-        mount: contactSensor.mount,
-        updateRate: 10
-      }])), "Digital contact sources cannot carry LiDAR scan settings");
+    rejects(() -> SceneArtifact.encode(withData(contactData, {robotSensors: [{
+      kind: contactSensor.kind,
+      id: contactSensor.id,
+      mount: contactSensor.mount,
+      updateRate: 10
+    }]})), "Digital contact sources cannot carry LiDAR scan settings");
     final threadSpec:materia.project.ThreadSpecData = {
       designation: "M6",
       majorDiameter: 6,
@@ -160,8 +157,8 @@ class SceneArtifactTests {
         ringAtStart: thread.ringAtStart,
         ringAtEnd: thread.ringAtEnd
       };
-      return withData(data, null,
-        [withPart(data.parts[0], null, [{faceIndex: 7, firstIndex: 0, indexCount: 12}], [t])]);
+      return withData(data,
+        {parts: [withPart(data.parts[0], null, [{faceIndex: 7, firstIndex: 0, indexCount: 12}], [t])]});
     }
     final threadData = withThread();
     final threaded = SceneArtifact.decodeView(SceneArtifact.encode(threadData)).parts[0].threads;
@@ -225,8 +222,8 @@ class SceneArtifactTests {
         round: baseDetail.round,
         bindings: bindings ?? baseDetail.bindings
       };
-      return withData(data, null,
-        [withPart(data.parts[0], null, [{faceIndex: 7, firstIndex: 0, indexCount: 12}], null, [det])]);
+      return withData(data,
+        {parts: [withPart(data.parts[0], null, [{faceIndex: 7, firstIndex: 0, indexCount: 12}], null, [det])]});
     }
     final detailed = SceneArtifact.decodeView(SceneArtifact.encode(withDetail(detail))).parts[0].details;
     check(detailed != null && detailed.length == 1 && detailed[0].faceName == detail.faceName
@@ -274,16 +271,20 @@ class SceneArtifactTests {
       [{signal: "axis", joint: ""}])), "a binding needs a joint");
     rejects(() -> SceneArtifact.encode(withDetail(display, null, null, null, null, 0)),
       "a display needs a positive size");
-    SceneScrewTests.namedFace(withData(data, null,
-      [withPart(data.parts[0], null, [{faceIndex: 7, firstIndex: 0, indexCount: 12}], [thread], [])]), thread);
-    final bundledData = withData(data, null, null, null, false, null, null, null, false, null, false, null, false, null,
-      false, null, false, null, null, false, null, false, {variant: "fixture", dynamicParts: ["part"], motions: []});
+    SceneScrewTests.namedFace(withData(data, {parts: [withPart(data.parts[0], null, [{
+      faceIndex: 7,
+      firstIndex: 0,
+      indexCount: 12
+    }], [thread], [])]}), thread);
+    final bundledData = withData(data, {project: {variant: "fixture", dynamicParts: ["part"], motions: []}});
     final bundled = SceneArtifact.decode(SceneArtifact.encode(bundledData));
     check(bundled.project != null && bundled.project.variant == "fixture" && bundled.project.dynamicParts[0] == "part",
       "published project variant and dynamic parts round trip");
-    rejects(() -> SceneArtifact.encode(withData(data, null, null, null, false, null, null, null, false, null, false,
-      null, false, null, false, null, false, null, null, false, null, false,
-      {variant: "fixture", dynamicParts: ["missing"], motions: []})),
+    rejects(() -> SceneArtifact.encode(withData(data, {project: {
+      variant: "fixture",
+      dynamicParts: ["missing"],
+      motions: []
+    }})),
       "project settings reject unknown dynamic parts");
     final movingBase = SceneArtifact.decode(encoded);
     final publishedMotion:materia.project.SceneArtifact.SceneArtifactProject = {
@@ -294,28 +295,28 @@ class SceneArtifactTests {
         keys: [{time: 0.0, position: 0.0}, {time: 1.0, position: 0.25}, {time: 2.0, position: 0.0}]
       }]
     };
-    final moving = withData(movingBase, null, [withPart(movingBase.parts[0], "body")], definition(), false, null, null,
-      null, false, null, false, null, false, null, false, null, false, null, null, false, null, false,
-      publishedMotion);
+    final moving = withData(movingBase, {
+      parts: [withPart(movingBase.parts[0], "body")],
+      assemblyDefinition: definition(),
+      project: publishedMotion
+    });
     final moved = SceneArtifact.decode(SceneArtifact.encode(moving));
     final movedProject:materia.project.SceneArtifact.SceneArtifactProject = moved.project
       ?? throw Exception("Missing moved project");
     check(movedProject.motions[0].joint == "hinge" && movedProject.motions[0].keys[1].position == 0.25,
       "published joint motion round trips");
-    rejects(() -> SceneArtifact.encode(withData(moving, null, null, null, false, null, null, null, false, null, false,
-      null, false, null, false, null, false, null, null, false, null, false, {
-        dynamicParts: ["arm"],
-        motions: [{joint: "missing", loop: true, keys: publishedMotion.motions[0].keys}]
-      })), "project settings reject unknown joints");
-    rejects(() -> SceneArtifact.encode(withData(moving, null, null, null, false, null, null, null, false, null, false,
-      null, false, null, false, null, false, null, null, false, null, false, {
-        dynamicParts: ["arm"],
-        motions: [{
-          joint: "hinge",
-          loop: true,
-          keys: [{time: 0.0, position: 0.0}, {time: 1.0, position: 0.25}, {time: 2.0, position: 0.3}]
-        }]
-      })), "project settings reject discontinuous loops");
+    rejects(() -> SceneArtifact.encode(withData(moving, {project: {
+      dynamicParts: ["arm"],
+      motions: [{joint: "missing", loop: true, keys: publishedMotion.motions[0].keys}]
+    }})), "project settings reject unknown joints");
+    rejects(() -> SceneArtifact.encode(withData(moving, {project: {
+      dynamicParts: ["arm"],
+      motions: [{
+        joint: "hinge",
+        loop: true,
+        keys: [{time: 0.0, position: 0.0}, {time: 1.0, position: 0.25}, {time: 2.0, position: 0.3}]
+      }]
+    }})), "project settings reject discontinuous loops");
     final restored = SceneArtifact.decode(encoded);
     check(restored.parts[0].id == "part", "scene part round trip");
     final inertia = restored.parts[0].physicalInertiaKgM2;
@@ -368,7 +369,7 @@ class SceneArtifactTests {
     check(AssemblyDefinitionCodec.encode(original) == beforeValidation, "validation leaves its input unchanged");
     check(AssemblyDefinitionFlattener.flattenView(original) == original,
       "flat read-only view borrows the definition");
-    final independent = withDef(AssemblyDefinitionFlattener.flatten(original), null, "edited");
+    final independent = withDef(AssemblyDefinitionFlattener.flatten(original), {id: "edited"});
     _ = independent;
     check(original.id == "fixture", "flatten still returns an independent editable copy");
     final nestedAssemblies = [{
@@ -390,7 +391,7 @@ class SceneArtifactTests {
     final expanded = AssemblyDefinitionFlattener.flattenView(nested);
     check(expanded != nested && expanded.occurrences[0].id == "cell/base", "nested views still expand members");
     check(AssemblyDefinitionCodec.encode(nested) == nestedBefore, "nested view leaves its source unchanged");
-    final badNested = withDef(nested, null, null, null, null, null, null, null, [{
+    final badNested = withDef(nested, {assemblies: [{
       id: "unit",
       definitions: original.definitions,
       occurrences: original.occurrences,
@@ -406,11 +407,11 @@ class SceneArtifactTests {
         limits: original.joints[0].limits,
         defaultValue: original.joints[0].defaultValue
       }]
-    }]);
+    }]});
     rejects(() -> AssemblyDefinitionCodec.validate(badNested), "nested views still reject missing joint members");
 
     final sheetBase = SceneArtifact.decode(encoded);
-    final sheetDef = withDef(definition(), null, null, null, null, null, []);
+    final sheetDef = withDef(definition(), {joints: []});
     final sheetProject:materia.project.SceneArtifact.SceneArtifactProject = {dynamicParts: ["arm"], motions: []};
     final points = [{x: 0.0, y: 0.0}, {x: 10.0, y: 0.0}, {x: 10.0, y: 20.0}, {x: 0.0, y: 20.0}];
     function makeStock(?occurrence:String, ?maximumErrorMm:Float,
@@ -450,8 +451,12 @@ class SceneArtifactTests {
           }
         };
     final stock = makeStock();
-    final sheetScene = withData(sheetBase, [stock], [withPart(sheetBase.parts[0], "body")], sheetDef, false, null, null,
-      null, false, null, false, null, false, null, false, null, false, null, null, false, null, false, sheetProject);
+    final sheetScene = withData(sheetBase, {
+      sheets: [stock],
+      parts: [withPart(sheetBase.parts[0], "body")],
+      assemblyDefinition: sheetDef,
+      project: sheetProject
+    });
     final sheetBytes = SceneArtifact.encode(sheetScene);
     final sheetCopy = SceneArtifact.decode(sheetBytes);
     final sheetView = SceneArtifact.decodeView(sheetBytes);
@@ -461,18 +466,19 @@ class SceneArtifactTests {
       "typed authored sheet metadata round trips with its occurrence");
     check(viewSheets != null && copySheets != null && JsonWire.encode(viewSheets) == JsonWire.encode(copySheets),
       "borrowed scene decoding retains the same typed authored sheet records");
-    rejects(() -> SceneArtifact.encode(withData(sheetScene, [stock, stock])), "duplicate sheet occurrence");
-    rejects(() -> SceneArtifact.encode(withData(sheetScene, [makeStock("missing")])), "unknown sheet occurrence");
-    rejects(() -> SceneArtifact.encode(withData(sheetScene, null, null, null, false, null, null, null, false, null,
-      false, null, false, null, false, null, false, null, null, false, null, false,
-      {dynamicParts: [], motions: []})), "sheet stock cannot be static");
-    rejects(() -> SceneArtifact.encode(withData(sheetScene, null, null, definition())),
+    rejects(() -> SceneArtifact.encode(withData(sheetScene, {sheets: [stock, stock]})), "duplicate sheet occurrence");
+    rejects(() -> SceneArtifact.encode(withData(sheetScene, {sheets: [makeStock("missing")]})),
+      "unknown sheet occurrence");
+    rejects(() -> SceneArtifact.encode(withData(sheetScene, {project: {dynamicParts: [], motions: []}})),
+      "sheet stock cannot be static");
+    rejects(() -> SceneArtifact.encode(withData(sheetScene, {assemblyDefinition: definition()})),
       "sheet stock cannot be a joint member");
-    rejects(() -> SceneArtifact.encode(withData(sheetScene, [makeStock(null, Math.NaN)])),
+    rejects(() -> SceneArtifact.encode(withData(sheetScene, {sheets: [makeStock(null, Math.NaN)]})),
       "sheet patch resolution must be finite");
-    rejects(() -> SceneArtifact.encode(withData(sheetScene, [makeStock(null, null, [{bend: 99, angle: 0.2}])])),
+    rejects(() -> SceneArtifact.encode(withData(sheetScene,
+      {sheets: [makeStock(null, null, [{bend: 99, angle: 0.2}])]})),
       "actual sheet angle must name an authored bend");
-    rejects(() -> SceneArtifact.encode(withData(sheetScene, [makeStock(null, null, null, 0)])),
+    rejects(() -> SceneArtifact.encode(withData(sheetScene, {sheets: [makeStock(null, null, null, 0)]})),
       "old authored sheet graph format is rejected");
 
     data.parts.push(data.parts[0]);

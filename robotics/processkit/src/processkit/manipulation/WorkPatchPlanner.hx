@@ -18,6 +18,35 @@ import spatialkit.Transform3;
 import spatialkit.Vec2;
 import spatialkit.Vec3;
 
+/** Required patch-splitting, raster, and standoff-band specification for `WorkPatchPlanner.plan`. */
+typedef WorkPatchPlanSpec = {
+  maxPatchWidth:Float,
+  toolWidth:Float,
+  overlap:Float,
+  standoff:Float,
+  feedRate:Float,
+  leadInOut:Float,
+  standoffDistanceMin:Float,
+  standoffDistanceMax:Float
+}
+
+/** Optional base search grid, obstacle clearance, IK tolerance, and tool collision settings for `WorkPatchPlanner.plan`. */
+typedef WorkPatchPlanOptions = {
+  ?standoffSteps:Int,
+  ?lateralSteps:Int,
+  ?clearance:Float,
+  ?obstacles:CollisionDescription,
+  ?positionTolerance:Float,
+  ?orientationTolerance:Float,
+  ?toolCollision:Array<CollisionShape>,
+  ?toolObstacles:CollisionDescription,
+  ?toolClearance:Float,
+  ?toolJointStep:Float,
+  ?maxToolStep:Float,
+  ?makeWorld:() -> CollisionWorld,
+  ?checkApproach:Bool
+}
+
 /**
  * Splits a `WorkSurface` into axis-aligned column patches (no wider than
  * `maxPatchWidth`, mirroring `RasterToolpathGenerator`'s axis-aligned
@@ -33,28 +62,30 @@ class WorkPatchPlanner {
   public static function plan(design:WorkSurface,
       map_T_surface:Transform3,
       manipulator:Manipulator,
-      maxPatchWidth:Float,
-      toolWidth:Float,
-      overlap:Float,
-      standoff:Float,
-      feedRate:Float,
-      leadInOut:Float,
-      standoffDistanceMin:Float,
-      standoffDistanceMax:Float,
       seed:Array<Float>,
-      standoffSteps:Int = 3,
-      lateralSteps:Int = 5,
-      clearance:Float = 0.4,
-      ?obstacles:CollisionDescription,
-      positionTolerance:Float = 1e-4,
-      orientationTolerance:Float = 1e-3,
-      ?toolCollision:Array<CollisionShape>,
-      ?toolObstacles:CollisionDescription,
-      toolClearance:Float = 0.0,
-      ?toolJointStep:Float,
-      maxToolStep:Float = 0.005,
-      ?makeWorld:() -> CollisionWorld,
-      checkApproach:Bool = false):WorkPatchPlanResult {
+      spec:WorkPatchPlanSpec,
+      ?options:WorkPatchPlanOptions):WorkPatchPlanResult {
+    final maxPatchWidth = spec.maxPatchWidth;
+    final toolWidth = spec.toolWidth;
+    final overlap = spec.overlap;
+    final standoff = spec.standoff;
+    final feedRate = spec.feedRate;
+    final leadInOut = spec.leadInOut;
+    final standoffDistanceMin = spec.standoffDistanceMin;
+    final standoffDistanceMax = spec.standoffDistanceMax;
+    final standoffSteps = options?.standoffSteps ?? 3;
+    final lateralSteps = options?.lateralSteps ?? 5;
+    final clearance = options?.clearance ?? 0.4;
+    final obstacles = options?.obstacles;
+    final positionTolerance = options?.positionTolerance ?? 1e-4;
+    final orientationTolerance = options?.orientationTolerance ?? 1e-3;
+    final toolCollision = options?.toolCollision;
+    final toolObstacles = options?.toolObstacles;
+    final toolClearance = options?.toolClearance ?? 0.0;
+    final toolJointStep = options?.toolJointStep;
+    final maxToolStep = options?.maxToolStep ?? 0.005;
+    final makeWorld = options?.makeWorld;
+    final checkApproach = options?.checkApproach ?? false;
     if (design == null) throw "Work patch planning requires a design work surface";
     if (map_T_surface == null) throw "Work patch planning requires a map_T_surface transform";
     if (manipulator == null) throw "Work patch planning requires a manipulator";
@@ -115,10 +146,12 @@ class WorkPatchPlanner {
         design.frame_T_surface,
         patchBoundary,
         patchExclusions,
-        design.tolerance,
-        design.materialTag,
-        Provenance(design.provenance.designElementId, SourceKind.Work),
-        '${design.surfaceFrameId}:patch$col');
+        {
+          tolerance: design.tolerance,
+          materialTag: design.materialTag,
+          provenance: Provenance(design.provenance.designElementId, SourceKind.Work),
+          surfaceFrameId: '${design.surfaceFrameId}:patch$col'
+        });
       final patchToolpath = RasterToolpathGenerator.generate(patchSurface,
         toolWidth,
         overlap,
@@ -192,18 +225,16 @@ class WorkPatchPlanner {
             defer {
               collisionChecker?.world?.dispose();
             }
-            result = ReachabilityChecker.check(manipulator,
-              patchToolpath,
-              base_T_work,
-              seed,
-              positionTolerance,
-              orientationTolerance,
-              100,
-              0.02,
-              collisionChecker,
-              toolJointStep,
-              maxToolStep,
-              checkApproach);
+            result = ReachabilityChecker.check(manipulator, patchToolpath, base_T_work, seed, {
+              positionTolerance: positionTolerance,
+              orientationTolerance: orientationTolerance,
+              maxIterations: 100,
+              damping: 0.02,
+              toolClearance: collisionChecker,
+              toolJointStep: toolJointStep,
+              maxToolStep: maxToolStep,
+              checkApproach: checkApproach
+            });
           }
 
           if (best == null || result.reachableFraction > best.reachableFraction) {

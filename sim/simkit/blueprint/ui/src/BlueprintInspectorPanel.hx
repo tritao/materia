@@ -38,6 +38,18 @@ import projectkit.authoring.ComponentLockfile.LockDriftKind;
 import std.collections.ReadonlyArray;
 import std.expression.Value;
 
+private typedef InspectorStyle = {
+  final tokens:ThemeTokens;
+  final wrap:TextStyleOverride;
+  final caption:TextStyleOverride;
+}
+
+private typedef TargetHeaderTarget = {
+  final resolved:Null<projectkit.authoring.ComponentAssembly.ResolvedOccurrence>;
+  final unresolved:Null<projectkit.authoring.ComponentAssembly.UnresolvedOccurrence>;
+  final variant:Null<projectkit.authoring.ComponentAssembly.AssemblyVariant>;
+}
+
 /**
  * Compact inspector panel for ADR-006 fixed-grammar `ComponentAssembly` targets driven by
  * `BlueprintAssemblySession`. Renders uniform parameter rows across all component kinds
@@ -83,12 +95,14 @@ class BlueprintInspectorPanel {
     return BlueprintQuantityInput.formatValue(value, system, unit);
   }
 
-  static function appendTargetHeader(session:BlueprintAssemblySession,
-      assembly:EvaluatedAssembly,
-      resolved:Null<projectkit.authoring.ComponentAssembly.ResolvedOccurrence>,
-      unresolved:Null<projectkit.authoring.ComponentAssembly.UnresolvedOccurrence>,
-      variant:Null<projectkit.authoring.ComponentAssembly.AssemblyVariant>, enabled:Bool, onRetry:Null<() -> Void>,
-      tokens:ThemeTokens, wrap:TextStyleOverride, caption:TextStyleOverride, rows:Array<Keyed>):Void {
+  static function appendTargetHeader(session:BlueprintAssemblySession, assembly:EvaluatedAssembly,
+      target:TargetHeaderTarget, enabled:Bool, onRetry:Null<() -> Void>, style:InspectorStyle,
+      rows:Array<Keyed>):Void {
+    final resolved = target.resolved;
+    final unresolved = target.unresolved;
+    final variant = target.variant;
+    final tokens = style.tokens;
+    final caption = style.caption;
     if (resolved != null) {
       rows.push(Keyed("header",
         buildHeader(resolved.label, '#${resolved.id} · ${resolved.componentId}@${resolved.version}',
@@ -109,7 +123,7 @@ class BlueprintInspectorPanel {
         buildHeader(unresolved.label, '#${unresolved.id} · $pkgLabel$verSuffix', "Unresolved", tokens.warning,
         tokens)));
       rows.push(Keyed("unresolved-banner", buildUnresolvedBanner(unresolved.componentId ?? unresolved.alias,
-        unresolved.version, unresolved.diagnostic.message, enabled, onRetry, tokens, wrap, caption)));
+        unresolved.version, unresolved.diagnostic.message, enabled, onRetry, style)));
     } else if (variant != null) {
       rows.push(Keyed("header",
         buildHeader(variant.label, 'Variant #${variant.id} · alias "${variant.alias}"', "Variant", tokens.info,
@@ -238,7 +252,9 @@ class BlueprintInspectorPanel {
       return Column(rows, panelStyle);
     }
 
-    appendTargetHeader(session, assembly, resolved, unresolved, variant, enabled, onRetry, tokens, wrap, caption, rows);
+    final style:InspectorStyle = {tokens: tokens, wrap: wrap, caption: caption};
+    appendTargetHeader(session, assembly, {resolved: resolved, unresolved: unresolved, variant: variant}, enabled,
+      onRetry, style, rows);
     if (resolved != null) {
       rows.push(Keyed("pose-mode",
         BlueprintInspectorSections.buildPoseModeRow(session, resolved, enabled, tokens, caption)));
@@ -278,7 +294,7 @@ class BlueprintInspectorPanel {
     }
 
     // Assembly-level Joints, Mates, Lockfile, BOM, Production Export, and Physical Integrity sections
-    appendAssemblySections(rows, session, assembly, enabled, onExport, tokens, wrap, caption);
+    appendAssemblySections(rows, session, assembly, enabled, onExport, style);
 
     final viewportStyle = LayoutStyle {
       width = LayoutAxis.stretch(),
@@ -340,7 +356,7 @@ class BlueprintInspectorPanel {
       rows.push(Keyed("last-error", Text(session.lastError ?? "", null, tokens.danger, wrap)));
     }
 
-    appendAssemblySections(rows, session, assembly, enabled, onExport, tokens, wrap, caption);
+    appendAssemblySections(rows, session, assembly, enabled, onExport, {tokens: tokens, wrap: wrap, caption: caption});
 
     final viewportStyle = LayoutStyle {
       width = LayoutAxis.stretch(),
@@ -351,8 +367,11 @@ class BlueprintInspectorPanel {
   }
 
   static function appendAssemblySections(rows:Array<Keyed>, session:BlueprintAssemblySession,
-      assembly:EvaluatedAssembly, enabled:Bool, onExport:Null<(BlueprintExportKind) -> Void>, tokens:ThemeTokens,
-      wrap:TextStyleOverride, caption:TextStyleOverride):Void {
+      assembly:EvaluatedAssembly, enabled:Bool, onExport:Null<(BlueprintExportKind) -> Void>,
+      style:InspectorStyle):Void {
+    final tokens = style.tokens;
+    final wrap = style.wrap;
+    final caption = style.caption;
     final jointsSection = BlueprintInspectorSections.buildJointsSection(session, enabled, tokens, caption);
     if (jointsSection != null) {
       rows.push(Keyed("joints-divider", divider(tokens)));
@@ -544,7 +563,10 @@ class BlueprintInspectorPanel {
   }
 
   static function buildUnresolvedBanner(componentId:String, version:Null<String>, message:String, enabled:Bool,
-      onRetry:Null<() -> Void>, tokens:ThemeTokens, wrap:TextStyleOverride, caption:TextStyleOverride):View {
+      onRetry:Null<() -> Void>, style:InspectorStyle):View {
+    final tokens = style.tokens;
+    final wrap = style.wrap;
+    final caption = style.caption;
     final verText = (version != null && version != "") ? ("@" + version) : "";
     final bannerRows:Array<Keyed> = [
       Keyed("title", Text('Unresolved package: $componentId$verText', null, tokens.warning, wrap)),

@@ -19,17 +19,14 @@ class ForceTorqueMeasurementTests {
       sequence:Int = 1,
       timestamp:Int = 100000,
       ?values:Array<Float>):SensorFrame {
-    return SensorFrame(sensor,
-      kind,
-      frameId,
-      Int64.ofInt(sequence),
-      Int64.ofInt(timestamp),
-      values ?? [1, 2, 3, 4, 5, 6],
-      null,
-      null,
-      null,
-      null,
-      clock);
+    return SensorFrame(sensor, kind, frameId, Int64.ofInt(sequence), Int64.ofInt(timestamp), values ?? [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ], {sourceClockId: clock});
   }
   static function read(sample:SensorFrame,
       now:Int, maximumAge:Int,
@@ -51,10 +48,12 @@ class ForceTorqueMeasurementTests {
     final mappings = ClockMappings();
     mappings.add(ClockMapping("sensor.clock",
       "robot.clock",
-      Int64.ofInt(1000),
-      0,
-      Int64.ofInt(500),
-      Int64.ofInt(0),
+      {
+        offsetNs: Int64.ofInt(1000),
+        skewPpb: 0,
+        errorBoundNs: Int64.ofInt(500),
+        validFromNs: Int64.ofInt(0)
+      },
       "commissioned force/torque clock map"));
     final measured = read(frame(), 102000, 5000, mappings);
     check(measured.forceUnit == "N" && measured.torqueUnit == "N*m" && measured.wrench.force.x == 1

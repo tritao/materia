@@ -36,6 +36,14 @@ typedef DocumentTab = {
   final missionController:MissionController;
 }
 
+/** Tab selection, close, new-tab, and icon callbacks for `DocumentTabBar.build`. */
+typedef DocumentTabBarCallbacks = {
+  final onSelect:(Int) -> Void;
+  final onClose:(Int) -> Void;
+  final onNew:() -> Void;
+  ?iconOf:(ProjectDocumentSession) -> IconName
+}
+
 /**
  * Top-bar per-file document tab strip (Fusion / SolidCraft / VS Code style):
  * each open file is a unified tab container with icon, title, dirty indicator, and close button inside.
@@ -50,11 +58,12 @@ class DocumentTabBar {
   public static function build(tabs:Array<DocumentTab>,
       activeIndex:Int,
       tokens:ThemeTokens,
-      onSelect:(Int) -> Void,
-      onClose:(Int) -> Void,
-      onNew:() -> Void,
       newTabHint:String,
-      ?iconOf:(ProjectDocumentSession) -> IconName):View {
+      callbacks:DocumentTabBarCallbacks):View {
+    final onSelect = callbacks.onSelect;
+    final onClose = callbacks.onClose;
+    final onNew = callbacks.onNew;
+    final iconOf = callbacks.iconOf;
     final stripStyle = LayoutStyle {
       width = LayoutAxis.grow(),
       direction = LayoutDirection.LeftToRight,

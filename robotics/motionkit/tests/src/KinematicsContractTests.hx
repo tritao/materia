@@ -230,11 +230,8 @@ class KinematicsContractTests extends MotionKitTestSupport {
       ].concat([for (i in 0...3)(after[i] - before[i]) / (2 * h)]);
       final rates = motionkit.robot.PathDifferential.solve(group,
         joints(t),
-        velocity,
-        acceleration,
-        [false, false, false, false, false],
-        [0.0, 0, 0, 0, 0],
-        [0.0, 0, 0, 0, 0],
+        {velocity: velocity, acceleration: acceleration},
+        {known: [false, false, false, false, false], first: [0.0, 0, 0, 0, 0], second: [0.0, 0, 0, 0, 0]},
         1e-6,
         true);
       final expectedFirst = [0.2 + 0.06 * t, 0.1 - 0.08 * t, -0.1 + 0.04 * t, 0.5 + 0.12 * t, -0.3 + 0.1 * t];
@@ -393,9 +390,7 @@ class KinematicsContractTests extends MotionKitTestSupport {
       0.08,
       0.08,
       0.4,
-      0.0,
-      [1.0, -3.0],
-      [0.0, 0.02]);
+      {homePosition: 0.0, jointScales: [1.0, -3.0], jointOffsets: [0.0, 0.02]});
     final overridden = MotionSystemBlueprint.fromRobotModel(model, [explicit]);
     near(overridden.axes[0].jointScales[1], -3.0, "deprecated explicit scale still overrides the transmission");
     near(overridden.axes[0].jointOffsets[1], 0.02, "deprecated explicit offset still overrides the transmission");
@@ -468,9 +463,7 @@ class KinematicsContractTests extends MotionKitTestSupport {
           0.05,
           0.1,
           0.4,
-          0,
-          [0.001, -0.0015],
-          [1e12, -1.5e12 + 0.02]),
+          {homePosition: 0, jointScales: [0.001, -0.0015], jointOffsets: [1e12, -1.5e12 + 0.02]}),
         blueprint.axes[1],
         blueprint.axes[2]
       ]));
@@ -497,11 +490,11 @@ class KinematicsContractTests extends MotionKitTestSupport {
             0.05,
             0.1,
             0.4,
-            0,
-            [scale, -1.5 * scale],
-            [0.0, 0.02]),
-          MotionAxisBlueprint("y", ["y"], -0.05, 0.05, 0.1, 0.4, 0, [scale], [0.0]),
-          MotionAxisBlueprint("z", ["z"], -0.05, 0.05, 0.1, 0.4, 0, [scale], [0.0])
+            {homePosition: 0, jointScales: [scale, -1.5 * scale], jointOffsets: [0.0, 0.02]}),
+          MotionAxisBlueprint("y", ["y"], -0.05, 0.05, 0.1, 0.4,
+            {homePosition: 0, jointScales: [scale], jointOffsets: [0.0]}),
+          MotionAxisBlueprint("z", ["z"], -0.05, 0.05, 0.1, 0.4,
+            {homePosition: 0, jointScales: [scale], jointOffsets: [0.0]})
         ]));
       final map = scaled.affineMap();
       if (map == null) throw "Scaled axes lost their affine declaration";
@@ -547,8 +540,7 @@ class KinematicsContractTests extends MotionKitTestSupport {
       IkTolerance(),
       [for (_ in 0...4) 0.1],
       [for (_ in 0...4) 0.1],
-      32,
-      [OrientationPolicy.Fixed, OrientationPolicy.Fixed]));
+      {maxCandidates: 32, freedoms: [OrientationPolicy.Fixed, OrientationPolicy.Fixed]}));
     near(curve.q[1][1], -0.025, "axis path retains follower offset");
     near(curve.qPrime[1][0], 1.0, "axis path has exact leader derivative");
     near(curve.qPrime[1][1], -1.5, "axis path has exact follower derivative");
@@ -567,17 +559,18 @@ class KinematicsContractTests extends MotionKitTestSupport {
       IkTolerance(),
       [for (_ in 0...4) 0.1],
       [for (_ in 0...4) 0.1],
-      32,
-      [OrientationPolicy.Free, OrientationPolicy.Free]));
+      {maxCandidates: 32, freedoms: [OrientationPolicy.Free, OrientationPolicy.Free]}));
     near(freeCurve.q[1][0], 0.03, "axis free-orientation path ignores authored rotation");
     final axisCompiler = ProgramCompiler(solver,
       ValidationLimits(4, Int64.ofInt(1), Int64.ofInt(0)),
       "work",
-      [for (_ in 0...4) 0.1],
-      [for (_ in 0...4) 0.4],
-      [for (_ in 0...4) 4.0],
-      [for (_ in 0...4) "KinematicsTests explicit scenario jerk input"],
-      StartTolerances.uniform(4, 0.001, 0.001, 0.001));
+      {
+        maxVelocity: [for (_ in 0...4) 0.1],
+        maxAcceleration: [for (_ in 0...4) 0.4],
+        maxJerk: [for (_ in 0...4) 4.0],
+        jerkProvenance: [for (_ in 0...4) "KinematicsTests explicit scenario jerk input"],
+        startTolerances: StartTolerances.uniform(4, 0.001, 0.001, 0.001)
+      });
     check((axisCompiler.jointPathPlanner is motionkit.robot.AxisJointPathPlanner),
       "compiler defaults to the exact logical-axis planner");
     check(axisCompiler.forWorker().jointPathPlanner != axisCompiler.jointPathPlanner,
@@ -614,8 +607,7 @@ class KinematicsContractTests extends MotionKitTestSupport {
       IkTolerance(0.0001, 0.0001),
       [for (_ in 0...4) 0.1],
       [for (_ in 0...4) 0.1],
-      32,
-      [OrientationPolicy.Fixed, OrientationPolicy.Fixed]));
+      {maxCandidates: 32, freedoms: [OrientationPolicy.Fixed, OrientationPolicy.Fixed]}));
     near(measuredCurve.q[0][0], measured[0], "axis planner preserves an admissible measured leader start");
     near(measuredCurve.q[0][1], measured[1], "axis planner preserves the measured follower in logical tolerance");
     final arcStart = Transform3(0.02, 0.0, 0.0);
@@ -642,8 +634,7 @@ class KinematicsContractTests extends MotionKitTestSupport {
       IkTolerance(),
       [for (_ in 0...4) 0.1],
       [for (_ in 0...4) 0.1],
-      32,
-      [for (_ in distances) OrientationPolicy.Fixed]));
+      {maxCandidates: 32, freedoms: [for (_ in distances) OrientationPolicy.Fixed]}));
     near(joinedCurve.qDoublePrime[1][0], -50.0, "axis arc preserves exact outgoing curvature", 1e-6);
     near(joinedCurve.qDoublePrime[1][1], 75.0, "axis arc scales follower curvature", 1e-6);
     near(joinedCurve.qDoublePrimeBefore[1][1], 0.0, "axis join retains incoming line curvature");
@@ -657,8 +648,8 @@ class KinematicsContractTests extends MotionKitTestSupport {
       IkTolerance(),
       [for (_ in 0...4) 0.1],
       [for (_ in 0...4) 0.1],
-      32,
-      [OrientationPolicy.Fixed, OrientationPolicy.Fixed])) catch (error:Exception) failure = '$error';
+      {maxCandidates: 32, freedoms: [OrientationPolicy.Fixed, OrientationPolicy.Fixed]})) catch (error:Exception)
+      failure = '$error';
     check(failure.contains("joint mapping"), "axis planner rejects an inconsistent pinned follower");
     check(solver.solvePose(Transform3(0.06), q, IkTolerance(), null) == null,
       "axis IK rejects poses beyond logical limits");

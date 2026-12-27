@@ -26,6 +26,14 @@ import cadkit.parametric.features.DefinitionOutputFeature;
 import cadkit.parametric.features.LevelBoxFeature;
 import cadkit.parametric.features.ToolCollectionFeature;
 
+/** Vertical level references and offsets for `CadProjection.stageLevelWall`. */
+typedef LevelSpan = {
+  base:ElementReference,
+  top:ElementReference,
+  ?baseOffset:Float,
+  ?topOffset:Float
+}
+
 /** Recompute hook handles registered on a CadKit document by `LiveModel`. */
 typedef CadProjectionHooks = {
   final before:Int;
@@ -230,9 +238,10 @@ internal class CadProjection {
   }
 
   public static function stageLevelWall(cad:Document, name:String, length:Float, thickness:Float,
-      base:ElementReference, top:ElementReference, baseOffset:Float = 0, topOffset:Float = 0):Element {
+      span:LevelSpan):Element {
     if (!cad.hasActiveTransaction()) throw BimError("wall creation requires an active transaction");
-    final body = cad.add(LevelBoxFeature(length, thickness, base, top, baseOffset, topOffset));
+    final body = cad.add(LevelBoxFeature(length, thickness, span.base, span.top, span.baseOffset ?? 0,
+      span.topOffset ?? 0));
     cad.trackFeatureCreation(body);
     final wall = cad.createElement(name, body);
     installWall(cad, wall.id, body);
@@ -370,8 +379,11 @@ internal class CadProjection {
       sill:Float):Void {
     if (hostRelationshipForOpening(cad, opening.id) != null)
       throw BimError("opening is already hosted: " + opening.id.value);
-    applyHosting(cad, opening, HostRelationship(opening.id, wallId, along, sill, "opening",
-      opening.localPlacement, opening.placementParent, opening.overrideValue("depth")));
+    applyHosting(cad, opening, HostRelationship(opening.id, wallId, along, sill, "opening", {
+      placement: opening.localPlacement,
+      parent: opening.placementParent,
+      depth: opening.overrideValue("depth")
+    }));
   }
 
   public static function stageOpeningDimension(cad:Document, opening:InstanceElement, name:String, mm:Float):Void {
@@ -492,7 +504,11 @@ internal class CadProjection {
       depth = depthProperty.value.asFloat();
     }
     return HostRelationship(openingId, wallId, hostLength(relationship, "along"), hostLength(relationship, "sill"),
-      outputProperty.value.asString(), unhostPlacementProperty.value.asPlacement(), parent, depth);
+      outputProperty.value.asString(), {
+        placement: unhostPlacementProperty.value.asPlacement(),
+        parent: parent,
+        depth: depth
+      });
   }
 
   static function hostLength(relationship:Relationship, name:String):Float {

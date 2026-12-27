@@ -26,7 +26,7 @@ class HobberScaleSeat extends HobberMadePart {
   /** Its own recipe: which axis; the bar follows from the scale and its housing. */
   public static function seatType():ComponentType return seatRecipe.get(() -> ComponentType("machinekit.hobbing.scale-seat",
     [P.choice("axis", ["X", "Z"], "X")], v -> HobberScaleSeat(HobberSkeleton.reference(), v.token("axis")),
-    false, false, null, false).versioned(1)
+    false, {materialEditable: false}).versioned(1)
     .numbered(v -> 'HOBBER-GE-${v.token("axis")}-SCALE-SEAT').procured(_ -> Make("steel fabrication and machining"))
     .requiring(_ -> route(HobberSkeleton.reference()).requirements()));
 

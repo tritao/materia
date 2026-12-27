@@ -23,31 +23,29 @@ class WorldSnapshot {
       final value = entry;
       if (value != null) {
         robotMap.set(id,
-          RobotSnapshot(value.id,
-          value.sourceSequence,
-          value.sourceTimestampNs,
-          value.positions.toArray(),
-          value.velocities.toArray(),
-          value.efforts.toArray(),
-          value.mode,
-          value.faultCode,
-          value.receivedTimestampNs,
-          value.sensors.toArray(),
-          value.sourceClockId,
-          value.receivedClockId,
-          value.safety,
-          value.trajectoryQueueDepth,
-          value.trajectoryActive,
-          value.trajectoryTimeNs,
-          value.trajectoryDurationNs,
-          value.trajectoryTag,
-          value.trajectoryTagTimeNs,
-          value.sessionState,
-          value.activePlanId,
-          value.committedUntilNs,
-          value.queueEndTimeNs,
-          value.setpointPositions.toArray(),
-          value.streamSequences));
+          RobotSnapshot(value.id, value.sourceSequence, value.sourceTimestampNs, {
+            positions: value.positions.toArray(),
+            velocities: value.velocities.toArray(),
+            efforts: value.efforts.toArray(),
+            setpointPositions: value.setpointPositions.toArray()
+          }, value.mode, value.faultCode, {
+            receivedTimestampNs: value.receivedTimestampNs,
+            sensors: value.sensors.toArray(),
+            sourceClockId: value.sourceClockId,
+            receivedClockId: value.receivedClockId,
+            safety: value.safety,
+            trajectoryQueueDepth: value.trajectoryQueueDepth,
+            trajectoryActive: value.trajectoryActive,
+            trajectoryTimeNs: value.trajectoryTimeNs,
+            trajectoryDurationNs: value.trajectoryDurationNs,
+            trajectoryTag: value.trajectoryTag,
+            trajectoryTagTimeNs: value.trajectoryTagTimeNs,
+            sessionState: value.sessionState,
+            activePlanId: value.activePlanId,
+            committedUntilNs: value.committedUntilNs,
+            queueEndTimeNs: value.queueEndTimeNs,
+            streamSequences: value.streamSequences
+          }));
       }
     }
   }

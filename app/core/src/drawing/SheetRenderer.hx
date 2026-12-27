@@ -9,6 +9,28 @@ import haxeon.ui.FontCollection;
 import haxeon.ui.Path.PathBuilder;
 import haxeon.ui.Rect;
 
+/** Paper-space origin and uniform scale for `SheetRenderer.drawMarks`. */
+typedef SheetPlacement = {
+  left:Float,
+  top:Float,
+  scale:Float
+}
+
+private typedef StrokeStyle = {
+  ?dashSpec:String,
+  scale:Float,
+  color:Color,
+  strokeWidth:Float
+}
+
+private typedef ArcGeometry = {
+  cx:Float,
+  cy:Float,
+  r:Float,
+  startDeg:Float,
+  sweepDeg:Float
+}
+
 /**
  * Shared 2D paper sheet mark painter for `drawingkit.Sheet` documents.
  * Used by both architectural drawing sheets (`SheetView`) and mechanical 2D engineering
@@ -21,9 +43,12 @@ class SheetRenderer {
     return Color.fromBytes(n >> 16, (n >> 8) & 255, n & 255);
   }
 
-  /** Paint an array of `drawingkit.Sheet.Mark`s at paper origin `(left, top)` scaled by `scale`. */
+  /** Paint an array of `drawingkit.Sheet.Mark`s at `placement` (`left`, `top`, `scale`). */
   public static function drawMarks(canvas:Canvas, fonts:Null<FontCollection>, surface:DrawingSurface,
-      marks:Array<Mark>, left:Float, top:Float, scale:Float, ?styles:Map<Int, MarkStyle>):Void {
+      marks:Array<Mark>, placement:SheetPlacement, ?styles:Map<Int, MarkStyle>):Void {
+    final left = placement.left;
+    final top = placement.top;
+    final scale = placement.scale;
     for (index in 0...marks.length) {
       final style = styles?.get(index);
       switch marks[index] {
@@ -48,7 +73,7 @@ class SheetRenderer {
           final c = parseHex(ink);
           final dash = style?.dashArray;
           if (dash != null && dash != "") {
-            strokeDashed(canvas, x0, y0, x1, y1, dash, scale, c, sw);
+            strokeDashed(canvas, x0, y0, x1, y1, {dashSpec: dash, scale: scale, color: c, strokeWidth: sw});
           }
           else {
             final path = PathBuilder();
@@ -71,7 +96,8 @@ class SheetRenderer {
               final sw = Math.max(0.6, stroke * scale);
               final c = parseHex(ink);
               final dash = style?.dashArray;
-              strokeArc(canvas, px, py, pr, 0.0, 360.0, dash, scale, c, sw);
+              strokeArc(canvas, {cx: px, cy: py, r: pr, startDeg: 0.0, sweepDeg: 360.0},
+                {dashSpec: dash, scale: scale, color: c, strokeWidth: sw});
             }
           }
         case Arc(cx, cy, r, startDeg, sweepDeg, ink, stroke):
@@ -82,17 +108,29 @@ class SheetRenderer {
             final sw = Math.max(0.6, stroke * scale);
             final c = parseHex(ink);
             final dash = style?.dashArray;
-            strokeArc(canvas, px, py, pr, startDeg, sweepDeg, dash, scale, c, sw);
+            strokeArc(canvas, {cx: px, cy: py, r: pr, startDeg: startDeg, sweepDeg: sweepDeg},
+              {dashSpec: dash, scale: scale, color: c, strokeWidth: sw});
           }
         case VerticalLabel(x, y, text, size, ink):
           canvas.save();
           canvas.translate(left + x * scale, top + y * scale);
           canvas.rotate(-Math.PI / 2);
-          surface.label(canvas, fonts, text, 0, 0, 4096, parseHex(ink), Math.max(6.0, size * scale));
+          surface.label(canvas, fonts, text, {
+            cx: 0,
+            cy: 0,
+            max: 4096,
+            color: parseHex(ink),
+            size: Math.max(6.0, size * scale)
+          });
           canvas.restore();
         case Label(x, y, text, size, ink):
-          surface.label(canvas, fonts, text, left + x * scale, top + y * scale, 4096, parseHex(ink),
-            Math.max(6.0, size * scale));
+          surface.label(canvas, fonts, text, {
+            cx: left + x * scale,
+            cy: top + y * scale,
+            max: 4096,
+            color: parseHex(ink),
+            size: Math.max(6.0, size * scale)
+          });
       }
     }
   }
@@ -111,17 +149,16 @@ class SheetRenderer {
     return pattern;
   }
 
-  static function strokeDashed(canvas:Canvas, x0:Float, y0:Float, x1:Float, y1:Float, dashSpec:String,
-      scale:Float, color:Color, strokeWidth:Float):Void {
+  static function strokeDashed(canvas:Canvas, x0:Float, y0:Float, x1:Float, y1:Float, style:StrokeStyle):Void {
     final dx = x1 - x0;
     final dy = y1 - y0;
     final len = Math.sqrt(dx * dx + dy * dy);
     if (len < 1e-4) return;
-    final pattern = parseDashPattern(dashSpec, scale);
+    final pattern = style.dashSpec != null ? parseDashPattern(style.dashSpec, style.scale) : [];
     if (pattern.length < 2) {
       final path = PathBuilder();
       path.moveTo(x0, y0).lineTo(x1, y1);
-      canvas.strokeTransient(path.build(), color, strokeWidth);
+      canvas.strokeTransient(path.build(), style.color, style.strokeWidth);
       return;
     }
     final ux = dx / len;
@@ -142,7 +179,7 @@ class SheetRenderer {
       idx++;
       drawOn = !drawOn;
     }
-    if (hasSeg) canvas.strokeTransient(path.build(), color, strokeWidth);
+    if (hasSeg) canvas.strokeTransient(path.build(), style.color, style.strokeWidth);
   }
 
   static function appendArcBezier(path:PathBuilder, cx:Float, cy:Float, r:Float, startRad:Float,
@@ -173,21 +210,22 @@ class SheetRenderer {
     }
   }
 
-  static function strokeArc(canvas:Canvas, cx:Float, cy:Float, r:Float, startDeg:Float, sweepDeg:Float,
-      dashSpec:Null<String>, scale:Float, color:Color, strokeWidth:Float):Void {
-    final clampedSweep = if (Math.abs(sweepDeg) >= 360.0)(if (sweepDeg >= 0.0) 360.0 else -360.0) else sweepDeg;
-    if (Math.abs(clampedSweep) < 1e-4 || r < 1e-4) return;
-    final startRad = startDeg * Math.PI / 180.0;
+  static function strokeArc(canvas:Canvas, arc:ArcGeometry, style:StrokeStyle):Void {
+    final clampedSweep = if (Math.abs(arc.sweepDeg) >= 360.0)(if (arc.sweepDeg >= 0.0) 360.0 else -360.0)
+      else arc.sweepDeg;
+    if (Math.abs(clampedSweep) < 1e-4 || arc.r < 1e-4) return;
+    final startRad = arc.startDeg * Math.PI / 180.0;
     final sweepRad = clampedSweep * Math.PI / 180.0;
-    final pattern = dashSpec != null && dashSpec != "" ? parseDashPattern(dashSpec, scale) : [];
+    final dashSpec = style.dashSpec;
+    final pattern = dashSpec != null && dashSpec != "" ? parseDashPattern(dashSpec, style.scale) : [];
     if (pattern.length < 2) {
       final path = PathBuilder();
-      appendArcBezier(path, cx, cy, r, startRad, sweepRad, true);
+      appendArcBezier(path, arc.cx, arc.cy, arc.r, startRad, sweepRad, true);
       if (Math.abs(clampedSweep) >= 359.999) path.close();
-      canvas.strokeTransient(path.build(), color, strokeWidth);
+      canvas.strokeTransient(path.build(), style.color, style.strokeWidth);
       return;
     }
-    final totalLen = r * Math.abs(sweepRad);
+    final totalLen = arc.r * Math.abs(sweepRad);
     final dir = sweepRad >= 0.0 ? 1.0 : -1.0;
     final path = PathBuilder();
     var pos = 0.0;
@@ -198,15 +236,15 @@ class SheetRenderer {
       final segLen = pattern[idx % pattern.length];
       final end = Math.min(totalLen, pos + segLen);
       if (drawOn && end > pos + 0.1) {
-        final a0 = startRad + dir * (pos / r);
-        final dA = dir * ((end - pos) / r);
-        appendArcBezier(path, cx, cy, r, a0, dA, true);
+        final a0 = startRad + dir * (pos / arc.r);
+        final dA = dir * ((end - pos) / arc.r);
+        appendArcBezier(path, arc.cx, arc.cy, arc.r, a0, dA, true);
         hasSeg = true;
       }
       pos = end;
       idx++;
       drawOn = !drawOn;
     }
-    if (hasSeg) canvas.strokeTransient(path.build(), color, strokeWidth);
+    if (hasSeg) canvas.strokeTransient(path.build(), style.color, style.strokeWidth);
   }
 }

@@ -5,6 +5,19 @@ import spatialkit.Transform3;
 import std.units.Angle;
 import std.units.Length;
 
+/** Row-major 3x3 orthonormal rotation matrix entries. */
+typedef RotationMatrix3 = {
+  r00:Float,
+  r01:Float,
+  r02:Float,
+  r10:Float,
+  r11:Float,
+  r12:Float,
+  r20:Float,
+  r21:Float,
+  r22:Float
+}
+
 /**
  * Pure-math conversions between authoring `BlueprintPose` (millimetres + orthonormal 3x3 basis)
  * and simulation `Transform3` (SI metres + xyzw unit quaternion).
@@ -29,7 +42,17 @@ class AssemblyPoseMath {
 
   /** Converts a millimetre `BlueprintPose` into an SI metre `Transform3` with normalized xyzw quaternion. */
   public static function blueprintPoseToTransform3(pose:BlueprintPose):Transform3 {
-    final q = rotationMatrixToQuat(pose.xx, pose.yx, pose.zx, pose.xy, pose.yy, pose.zy, pose.xz, pose.yz, pose.zz);
+    final q = rotationMatrixToQuat({
+      r00: pose.xx,
+      r01: pose.yx,
+      r02: pose.zx,
+      r10: pose.xy,
+      r11: pose.yy,
+      r12: pose.zy,
+      r20: pose.xz,
+      r21: pose.yz,
+      r22: pose.zz
+    });
     return Transform3(Length.mm(pose.ox).toM(), Length.mm(pose.oy).toM(), Length.mm(pose.oz).toM(), q.x, q.y, q.z,
       q.w);
   }
@@ -99,43 +122,42 @@ class AssemblyPoseMath {
 
   /**
    * Shepperd's method converting a row-major 3x3 orthonormal rotation matrix
-   * `(r00, r01, r02, r10, r11, r12, r20, r21, r22)` to a unit xyzw quaternion.
+   * to a unit xyzw quaternion.
    */
-  public static function rotationMatrixToQuat(r00:Float, r01:Float, r02:Float, r10:Float, r11:Float, r12:Float,
-      r20:Float, r21:Float, r22:Float):{
-        x:Float,
-        y:Float,
-        z:Float,
-        w:Float
-      } {
+  public static function rotationMatrixToQuat(m:RotationMatrix3):{
+    x:Float,
+    y:Float,
+    z:Float,
+    w:Float
+  } {
     var qx:Float;
     var qy:Float;
     var qz:Float;
     var qw:Float;
-    final trace = r00 + r11 + r22;
+    final trace = m.r00 + m.r11 + m.r22;
     if (trace > 0.0) {
       final s = Math.sqrt(trace + 1.0) * 2.0;
       qw = 0.25 * s;
-      qx = (r21 - r12) / s;
-      qy = (r02 - r20) / s;
-      qz = (r10 - r01) / s;
-    } else if (r00 > r11 && r00 > r22) {
-      final s = Math.sqrt(1.0 + r00 - r11 - r22) * 2.0;
-      qw = (r21 - r12) / s;
+      qx = (m.r21 - m.r12) / s;
+      qy = (m.r02 - m.r20) / s;
+      qz = (m.r10 - m.r01) / s;
+    } else if (m.r00 > m.r11 && m.r00 > m.r22) {
+      final s = Math.sqrt(1.0 + m.r00 - m.r11 - m.r22) * 2.0;
+      qw = (m.r21 - m.r12) / s;
       qx = 0.25 * s;
-      qy = (r01 + r10) / s;
-      qz = (r02 + r20) / s;
-    } else if (r11 > r22) {
-      final s = Math.sqrt(1.0 + r11 - r00 - r22) * 2.0;
-      qw = (r02 - r20) / s;
-      qx = (r01 + r10) / s;
+      qy = (m.r01 + m.r10) / s;
+      qz = (m.r02 + m.r20) / s;
+    } else if (m.r11 > m.r22) {
+      final s = Math.sqrt(1.0 + m.r11 - m.r00 - m.r22) * 2.0;
+      qw = (m.r02 - m.r20) / s;
+      qx = (m.r01 + m.r10) / s;
       qy = 0.25 * s;
-      qz = (r12 + r21) / s;
+      qz = (m.r12 + m.r21) / s;
     } else {
-      final s = Math.sqrt(1.0 + r22 - r00 - r11) * 2.0;
-      qw = (r10 - r01) / s;
-      qx = (r02 + r20) / s;
-      qy = (r12 + r21) / s;
+      final s = Math.sqrt(1.0 + m.r22 - m.r00 - m.r11) * 2.0;
+      qw = (m.r10 - m.r01) / s;
+      qx = (m.r02 + m.r20) / s;
+      qy = (m.r12 + m.r21) / s;
       qz = 0.25 * s;
     }
     final norm = Math.sqrt(qx * qx + qy * qy + qz * qz + qw * qw);

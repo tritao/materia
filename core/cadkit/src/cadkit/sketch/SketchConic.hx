@@ -1,5 +1,15 @@
 package cadkit.sketch;
 
+/** Control polygon (start, apex, end) of a quadratic rational conic arc. */
+typedef ConicControl = {
+  sx:Float,
+  sy:Float,
+  px:Float,
+  py:Float,
+  ex:Float,
+  ey:Float
+}
+
 /**
   Conic arcs by rho: a rational quadratic Bezier from S to E whose control point is the apex P, where the tangents at S and E
   meet. The weight of P is w = rho / (1 - rho), so rho = 1/2 is a parabola, less is an ellipse (a circular arc for the right value) and more a hyperbola.
@@ -29,36 +39,33 @@ class SketchConic {
     return [b0, b1, b2, b0 + b1 + b2];
   }
 
-  /** The point of the curve at u, for S = (sx, sy), apex (px, py), E = (ex, ey) and weight w. */
-  public static function point(sx:Float, sy:Float, px:Float, py:Float, ex:Float, ey:Float, w:Float,
-      u:Float):Array<Float> {
+  /** The point of the curve at u, for control polygon `c` and weight `w`. */
+  public static function point(c:ConicControl, w:Float, u:Float):Array<Float> {
     final t = terms(u, w);
-    return [(t[0] * sx + t[1] * px + t[2] * ex) / t[3], (t[0] * sy + t[1] * py + t[2] * ey) / t[3]];
+    return [(t[0] * c.sx + t[1] * c.px + t[2] * c.ex) / t[3], (t[0] * c.sy + t[1] * c.py + t[2] * c.ey) / t[3]];
   }
 
   /** The derivative with respect to u: (N' D - N D') / D^2. */
-  public static function tangent(sx:Float, sy:Float, px:Float, py:Float, ex:Float, ey:Float, w:Float,
-      u:Float):Array<Float> {
+  public static function tangent(c:ConicControl, w:Float, u:Float):Array<Float> {
     final t = terms(u, w);
     final d0 = -2 * (1 - u);
     final d1 = 2 * w * (1 - 2 * u);
     final d2 = 2 * u;
     final dd = d0 + d1 + d2;
-    final nx = t[0] * sx + t[1] * px + t[2] * ex;
-    final ny = t[0] * sy + t[1] * py + t[2] * ey;
-    final dnx = d0 * sx + d1 * px + d2 * ex;
-    final dny = d0 * sy + d1 * py + d2 * ey;
+    final nx = t[0] * c.sx + t[1] * c.px + t[2] * c.ex;
+    final ny = t[0] * c.sy + t[1] * c.py + t[2] * c.ey;
+    final dnx = d0 * c.sx + d1 * c.px + d2 * c.ex;
+    final dny = d0 * c.sy + d1 * c.py + d2 * c.ey;
     return [(dnx * t[3] - nx * dd) / (t[3] * t[3]), (dny * t[3] - ny * dd) / (t[3] * t[3])];
   }
 
   /** The parameter of the point of the curve nearest (qx, qy): the best of a sampling, refined by golden-section search; `hint` is tried too. */
-  public static function nearest(sx:Float, sy:Float, px:Float, py:Float, ex:Float, ey:Float, w:Float, qx:Float,
-      qy:Float, hint:Float = -1):Float {
+  public static function nearest(c:ConicControl, w:Float, qx:Float, qy:Float, hint:Float = -1):Float {
     final samples = 48;
     var best = 0.0;
     var bestDistance = Math.POSITIVE_INFINITY;
     final gap = function(u:Float):Float {
-      final at = point(sx, sy, px, py, ex, ey, w, u);
+      final at = point(c, w, u);
       return (at[0] - qx) * (at[0] - qx) + (at[1] - qy) * (at[1] - qy);
     };
     for (i in 0...samples + 1) {
@@ -73,8 +80,8 @@ class SketchConic {
     var low = Math.max(0.0, best - 1.0 / samples);
     var high = Math.min(1.0, best + 1.0 / samples);
     final slope = function(u:Float):Float {
-      final at = point(sx, sy, px, py, ex, ey, w, u);
-      final d = tangent(sx, sy, px, py, ex, ey, w, u);
+      final at = point(c, w, u);
+      final d = tangent(c, w, u);
       return (at[0] - qx) * d[0] + (at[1] - qy) * d[1];
     };
     if (slope(low) < 0 && slope(high) > 0) {
@@ -95,12 +102,11 @@ class SketchConic {
     How far the curve is from a point, as `SketchSpline.foot` does for splines: the signed distance (Q - C(u*)) . n at the nearest point, with its gradient
     over [Q.x, Q.y, S.x, S.y, P.x, P.y, E.x, E.y, rho]. The foot is optimal, so the gradient is n for Q and -n . dC/dparameter for the others.
    */
-  public static function foot(sx:Float, sy:Float, px:Float, py:Float, ex:Float, ey:Float, rho:Float, qx:Float, qy:Float,
-      hint:Float = -1):ConicFoot {
+  public static function foot(c:ConicControl, rho:Float, qx:Float, qy:Float, hint:Float = -1):ConicFoot {
     final w = weight(rho);
-    final u = nearest(sx, sy, px, py, ex, ey, w, qx, qy, hint);
-    final at = point(sx, sy, px, py, ex, ey, w, u);
-    final d = tangent(sx, sy, px, py, ex, ey, w, u);
+    final u = nearest(c, w, qx, qy, hint);
+    final at = point(c, w, u);
+    final d = tangent(c, w, u);
     final speed = Math.sqrt(d[0] * d[0] + d[1] * d[1]);
     final gapX = qx - at[0];
     final gapY = qy - at[1];
@@ -130,14 +136,13 @@ class SketchConic {
       -wP * ny,
       -wE * nx,
       -wE * ny,
-      -dw * ((px - at[0]) * nx + (py - at[1]) * ny)
+      -dw * ((c.px - at[0]) * nx + (c.py - at[1]) * ny)
     ];
     return ConicFoot(signed, u, g);
   }
 
   /** The parameter where the curve touches the line through A and B (a stationary point of its distance from the line), with the point and its distance. */
-  public static function contact(sx:Float, sy:Float, px:Float, py:Float, ex:Float, ey:Float, rho:Float, ax:Float,
-      ay:Float, bx:Float, by:Float):ConicContact {
+  public static function contact(c:ConicControl, rho:Float, ax:Float, ay:Float, bx:Float, by:Float):ConicContact {
     final w = weight(rho);
     final tx = bx - ax;
     final ty = by - ay;
@@ -145,11 +150,11 @@ class SketchConic {
     final ux = tx / length;
     final uy = ty / length;
     final distance = function(u:Float):Float {
-      final at = point(sx, sy, px, py, ex, ey, w, u);
+      final at = point(c, w, u);
       return (at[0] - ax) * uy - (at[1] - ay) * ux;
     };
     final slope = function(u:Float):Float {
-      final d = tangent(sx, sy, px, py, ex, ey, w, u);
+      final d = tangent(c, w, u);
       return d[0] * uy - d[1] * ux;
     };
     final samples = 64;
@@ -192,7 +197,7 @@ class SketchConic {
       }
     }
     final t = terms(best, w);
-    final at = point(sx, sy, px, py, ex, ey, w, best);
+    final at = point(c, w, best);
     return ConicContact(best, at[0], at[1], t[0] / t[3], t[1] / t[3], t[2] / t[3], 2 * best * (1 - best) / t[3]);
   }
 }

@@ -89,11 +89,13 @@ class MachineProgramPlayer implements SessionMember {
     compiler = ProgramCompiler(JointKinematics(indices.length),
       limits,
       "machine-axes",
-      velocities,
-      accelerations,
-      jerks,
-      sources,
-      StartTolerances.uniform(indices.length, tolerance, 0.02, 0.02));
+      {
+        maxVelocity: velocities,
+        maxAcceleration: accelerations,
+        maxJerk: jerks,
+        jerkProvenance: sources,
+        startTolerances: StartTolerances.uniform(indices.length, tolerance, 0.02, 0.02)
+      });
     compiler.motorSpace = MotorSpaceConstraints.of(robot.model, authored.axes, LIMIT_SHARE);
     compiler.planCheck = PlanCheck(robot.model, authored.axes);
     // The program names axis coordinates as the machine does; the robot's joints count from where the assembly was placed.

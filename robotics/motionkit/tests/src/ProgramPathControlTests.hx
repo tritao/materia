@@ -224,22 +224,24 @@ class ProgramPathControlTests extends MotionKitTestSupport {
             final compiler = ProgramCompiler(solver,
               limits,
               "work",
-              v,
-              a,
-              j,
-              [for (_ in ids) curve?.jerkSource ?? "Program path-control fixture explicit jerk"],
-              StartTolerances.uniform(ids.length, curve == null ? 1e-6 : 1e-8, 1e-6, 1e-6),
-              timing,
-              curve == null ? 0.01 : 0.005,
-              0.5,
-              curve == null ? 0.005 : 1e-6,
-              curve == null ? 0.02 : 1e-6,
-              null,
-              null,
-              [for (scale in scales) 0.5 * scale],
-              ids,
-              blueprint.model.couplings,
-              0.001) {
+              {
+                maxVelocity: v,
+                maxAcceleration: a,
+                maxJerk: j,
+                jerkProvenance: [for (_ in ids) curve?.jerkSource ?? "Program path-control fixture explicit jerk"],
+                startTolerances: StartTolerances.uniform(ids.length, curve == null ? 1e-6 : 1e-8, 1e-6, 1e-6)
+              },
+              {
+                timing: timing,
+                cartesianResolution: curve == null ? 0.01 : 0.005,
+                maxJointJump: 0.5,
+                positionTolerance: curve == null ? 0.005 : 1e-6,
+                orientationTolerance: curve == null ? 0.02 : 1e-6,
+                perJointMaxJump: [for (scale in scales) 0.5 * scale],
+                jointIds: ids,
+                couplings: blueprint.model.couplings,
+                controllerPeriodSeconds: 0.001
+              }) {
                 maximumPathPlanSeconds = (exportDirectory != null
                   || curve != null || starvation || movingOverride) ? 1.0 : 0.25,
                 planCheck = motionkit.robot.PlanCheck(blueprint.model, ids)

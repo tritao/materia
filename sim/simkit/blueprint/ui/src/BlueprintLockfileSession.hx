@@ -231,7 +231,12 @@ class BlueprintLockfileSession {
         transition:LockTransition,
         nextPreviousLock:Null<String>
       }, String> {
-    return BlueprintLockfileController.computeRollback(source, current, registry, cachedLockVerification,
-      lockfileSource, previousLockfileSource, componentId, targetLockSource);
+    return BlueprintLockfileController.computeRollback(source, current, registry, {
+      verification: cachedLockVerification,
+      lockfileSource: lockfileSource,
+      previousLockfileSource: previousLockfileSource,
+      componentId: componentId,
+      targetLockSource: targetLockSource
+    });
   }
 }

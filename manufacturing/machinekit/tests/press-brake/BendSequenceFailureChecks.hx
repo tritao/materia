@@ -31,9 +31,11 @@ class BendSequenceFailureChecks {
     final press = PressBrake(true, ToolLayout(1600, [station]), null, 30);
     final stock = SheetMaterial("sequence-steel",
       1.5,
-      SheetDemoParts.kFactorsA(),
-      ProcessBendRule(station.processTooling()),
-      {uts: 400, yield: 250, youngs: 205000});
+      {
+        kFactors: SheetDemoParts.kFactorsA(),
+        process: ProcessBendRule(station.processTooling()),
+        mechanical: {uts: 400, yield: 250, youngs: 205000}
+      });
     final part = SheetBuilder(stock);
     final sheet = part.sheet;
     final root = part.wall(WallOutline.rectangle(15, 120));
@@ -43,7 +45,16 @@ class BendSequenceFailureChecks {
     final geometry = PressGeometry.of(press);
     final prisms = CoalPrismQuery();
     final grips = GeometricGripCheck(geometry, GripperBox(10, 10, 15), prisms);
-    final timing = BendTimeModel(press.phaseSpeeds, 1, 3, 1, 4, 2, 200, 100, 0.3);
+    final timing = BendTimeModel(press.phaseSpeeds, {
+      handlingSec: 1,
+      flipSec: 3,
+      turnSec: 1,
+      regripSec: 4,
+      stationSec: 2,
+      transferSpeed: 200,
+      gaugeSpeed: 100,
+      dwellSec: 0.3
+    });
     final search = BendSequencer(geometry, AirBending(), timing, grips, prisms);
     switch search.plan(sheet, grips.candidates(sheet), 20) {
       case NoSequence(failures):

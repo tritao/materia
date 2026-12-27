@@ -78,12 +78,13 @@ class AssemblyKinematics {
           bodyOf(bodies, joint.parent),
           bodyOf(bodies, joint.child),
           AssemblyFrames.toTransform(parentFrame),
-          AssemblyFrames.toTransform(childFrame).inverse(),
-          axis,
-          lower,
-          upper,
-          kind == JointKind.Fixed ? 0.0 : joint.defaultValue,
-          joint.type == AssemblyJointType.Continuous);
+          AssemblyFrames.toTransform(childFrame).inverse(), {
+            axis: axis,
+            lower: lower,
+            upper: upper,
+            defaultValue: kind == JointKind.Fixed ? 0.0 : joint.defaultValue,
+            continuous: joint.type == AssemblyJointType.Continuous
+          });
       }
     }
     for (occurrence in definition.occurrences) {

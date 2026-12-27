@@ -160,33 +160,26 @@ class MachineTendingProjectTests {
     final blueprint = robotkit.runtime.RobotRuntimeBlueprint(1, 0, 1);
     blueprint.sensors.push(robotkit.runtime.RobotRuntimeSensorBlueprint(sensors[0].id,
       "zone_input",
-      "probe",
-      "base",
-      0,
-      [0, 0, 0],
-      [0, 0, 0, 1],
-      0,
-      8,
-      10,
-      0,
-      1,
-      0,
-      Math.PI * 2,
-      -1,
-      0,
-      0,
-      0,
-      [local.x, local.y, local.z, 0.002, 0.002, 0.002]));
+      {
+        frameId: "probe",
+        linkId: "base",
+        link: 0,
+        position: [0, 0, 0],
+        rotation: [0, 0, 0, 1]
+      },
+      {zoneBoxes: [local.x, local.y, local.z, 0.002, 0.002, 0.002]}));
     final probeRuntime = robotkit.runtime.RobotRuntime.create(blueprint);
     final probe = robotkit.simulation.SimulatedRobotZoneAdapter(physics,
       probeRuntime,
       blueprint,
       machineIndex,
-      [{robotIndex: mission.robotIndex, shapes: mission.robot.blueprint.linkCollisionShapes}],
-      [blank],
-      0,
-      () -> collisionkit.native.NativeCollisionWorld(),
-      tools.grippers);
+      {
+        mechanisms: [{robotIndex: mission.robotIndex, shapes: mission.robot.blueprint.linkCollisionShapes}],
+        objects: [blank],
+        margin: 0,
+        makeWorld: () -> collisionkit.native.NativeCollisionWorld(),
+        grippers: tools.grippers
+      });
     defer {
       probe.dispose();
       probeRuntime.dispose();

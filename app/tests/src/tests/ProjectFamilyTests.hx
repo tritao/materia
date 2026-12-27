@@ -92,7 +92,8 @@ class ProjectFamilyTests {
     Files.writeText(directory + "/mixed.assembly.hxon", mixed).unwrap();
     Files.writeText(partRoot, Files.readText(path).unwrap().replace('root = "a1"',
       'root = "b1"\n  document "Mixed" #a2 { kind = "assembly" source = "mixed.assembly.hxon" }')).unwrap();
-    final publisher = ReferenceEditorApp(TestPaths.hostFonts(), directory + "/publish.json", projectPath: partRoot);
+    final publisher = ReferenceEditorApp(TestPaths.hostFonts(), directory + "/publish.json", null,
+      {projectPath: partRoot});
     defer publisher.dispose();
     final origin = publisher.session;
     final draft = origin.familyDraft() ?? throw Exception("Missing publication controls");
@@ -147,7 +148,8 @@ class ProjectFamilyTests {
     var refused = false;
     try restricted.openLinked(manifest.read("a1")) catch (_:Exception) refused = true;
     check(refused && restricted.scene.part != null, "Manifest bypassed the host registry");
-    final restart = ReferenceEditorApp(TestPaths.hostFonts(), directory + "/restart.json", projectPath: partRoot);
+    final restart = ReferenceEditorApp(TestPaths.hostFonts(), directory + "/restart.json", null,
+      {projectPath: partRoot});
     defer restart.dispose();
     final restored = restart.session.designProject ?? throw Exception("Missing restored manifest");
     check(restart.session.familyDraft()?.published == true, "Publication lost on restart");
@@ -227,8 +229,8 @@ class ProjectFamilyTests {
     session.save();
     check(Files.readText(directory + "/spacer.part.hxon").unwrap() == publishedPart, "Edited the part template");
     check(Files.readText(directory + "/spacer-pair.assembly.hxon").unwrap() == saved, "Lost assembly edits");
-    final editor = ReferenceEditorApp(TestPaths.hostFonts(), directory + "/workspace.json",
-      projectPath: path, recipeRegistry: selection());
+    final editor = ReferenceEditorApp(TestPaths.hostFonts(), directory + "/workspace.json", null,
+      {projectPath: path, recipeRegistry: selection()});
     defer editor.dispose();
     final next = editor.session;
     final reopened = next.mechanical ?? throw Exception("Missing reopened assembly");

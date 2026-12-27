@@ -69,7 +69,14 @@ class SketchBuilder {
       ?id:String,
       construction:Bool = false):String {
     final name = next("arc", id);
-    ArcAngles.addWithJoins(result, name, center, radius, startAngle, endAngle, clockwise, construction);
+    ArcAngles.addWithJoins(result, name, {
+      center: center,
+      radius: radius,
+      startAngle: startAngle,
+      endAngle: endAngle,
+      clockwise: clockwise,
+      construction: construction
+    });
     return name;
   }
 

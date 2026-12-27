@@ -12,6 +12,20 @@ import framingkit.authoring.MepRouter.Pt3;
 import framingkit.authoring.MepRouter.ResolvedEndpoint;
 import framingkit.authoring.MepRouter.SkirtingEntry;
 
+private typedef CabinetTapExit = {
+  final slot:Int;
+  final trunkZ:Float;
+  final radius:Float;
+}
+
+private typedef CabinetFanExit = {
+  final index:Int;
+  final total:Int;
+  final lanePitch:Float;
+  final trunkZ:Float;
+  final radius:Float;
+}
+
 /**
  * Discipline-specific MEP route planners for electrical/telecom circuits (star, skirting, loft trunk)
  * and plumbing/HVAC pipes (gravity sloped drains and pressurized distribution runs).
@@ -78,8 +92,14 @@ internal class MepRoutePlanners {
         cur = MepRoutingGeometry.appendPt(cur, Pt3(source.point.x, source.point.y, exitZ), path);
         cur = MepRoutingGeometry.appendOrthogonalXY(cur, target.point.x, target.point.y, exitZ, path);
         MepRoutingGeometry.appendPt(cur, MepRoutingGeometry.endpointPt(target), path);
-        router.runs.push(router.finalizeRun(runId, runLabel, circuit.system, circuit.diameterMm, storey.id,
-          "wall-entry", path, [], false));
+        router.runs.push(router.finalizeRun({
+          id: runId,
+          label: runLabel,
+          system: circuit.system,
+          diameterMm: circuit.diameterMm,
+          level: storey.id,
+          corridor: "wall-entry"
+        }, path, [], false));
         continue;
       }
 
@@ -106,8 +126,14 @@ internal class MepRoutePlanners {
         cur = MepRoutingGeometry.appendPt(cur, stepPt, path);
         cur = MepRoutingGeometry.appendPt(cur, Pt3(target.point.x, target.point.y, plenumZ), path);
         MepRoutingGeometry.appendPt(cur, MepRoutingGeometry.endpointPt(target), path);
-        router.runs.push(router.finalizeRun(runId, runLabel, circuit.system, circuit.diameterMm, storey.id,
-          corridorName, path, hops, false));
+        router.runs.push(router.finalizeRun({
+          id: runId,
+          label: runLabel,
+          system: circuit.system,
+          diameterMm: circuit.diameterMm,
+          level: storey.id,
+          corridor: corridorName
+        }, path, hops, false));
         router.requiredClearanceByRun.set(runId, loft.clearance);
         continue;
       }
@@ -125,8 +151,13 @@ internal class MepRoutePlanners {
       if (targetWall != null) {
         targetPlenumZ = MepRoutingGeometry.safePlenumZ(router, storey, targetWall, target.point.x, target.point.y,
           radius);
-        safeAlong = MepRoutingGeometry.chooseSafeVerticalAlong(router, storey, targetWall, target.wallAlong,
-          Math.min(target.point.z, targetPlenumZ), targetPlenumZ, radius);
+        safeAlong = MepRoutingGeometry.chooseSafeVerticalAlong(router, storey, {
+          wall: targetWall,
+          preferredAlong: target.wallAlong,
+          lowZ: Math.min(target.point.z, targetPlenumZ),
+          highZ: targetPlenumZ,
+          radius: radius
+        });
       }
 
       var bestPath:Array<Pt3> = [];
@@ -143,23 +174,43 @@ internal class MepRoutePlanners {
         var cursor:Pt3;
         if (tapInfo != null) {
           trialPath.push(tapInfo.pt);
-          cursor = cabinetTapExitSequence(router, source, tapInfo.pt, tapInfo.along, slot, candZ, radius, trialPath);
+          cursor = cabinetTapExitSequence(router, source, tapInfo, {slot: slot, trunkZ: candZ, radius: radius},
+            trialPath);
         } else {
           trialPath.push(MepRoutingGeometry.endpointPt(source));
-          cursor = cabinetExitSequence(router, source, slot, totalUpward, lanePitch, candZ, radius, trialPath);
+          cursor = cabinetExitSequence(router, source, {
+            index: slot,
+            total: totalUpward,
+            lanePitch: lanePitch,
+            trunkZ: candZ,
+            radius: radius
+          }, trialPath);
         }
 
+        final trialCtx = {
+          router: router,
+          storey: storey,
+          radius: radius,
+          clearanceMm: loft.clearance,
+          hops: trialHops,
+          path: trialPath
+        };
         // Honour any pinned via waypoints verbatim.
         for (vw in circuit.via) {
           final vPt = MepRoutingGeometry.waypointPt(vw);
-          cursor = MepRoutingGeometry.appendOrthogonalWithHops(router, cursor, vPt, radius, loft.clearance, storey,
-            trialHops, trialPath);
+          cursor = MepRoutingGeometry.appendOrthogonalWithHops(trialCtx, cursor, vPt);
         }
 
         // Drop cleanly from loft to target device (stepping down before sloped eaves when needed).
         if (targetWall != null) {
-          cursor = MepRoutingGeometry.approachWallDrop(router, cursor, targetWall, target.wallSide, safeAlong,
-            targetPlenumZ, candZ, laneShift, radius, loft.clearance, storey, trialHops, trialPath);
+          cursor = MepRoutingGeometry.approachWallDrop(trialCtx, cursor, {
+            wall: targetWall,
+            side: target.wallSide,
+            safeAlong: safeAlong,
+            plenumZ: targetPlenumZ,
+            trunkZ: candZ,
+            laneShift: laneShift
+          });
           final endPt = MepRoutingGeometry.endpointPt(target);
           if (Math.abs(safeAlong - target.wallAlong) > 0.5) {
             final safeShaft = MepRoutingGeometry.wallAt(targetWall, safeAlong, target.wallSide, target.wallOffset);
@@ -173,8 +224,7 @@ internal class MepRoutePlanners {
         } else {
           final targetDrop = MepRoutingGeometry.targetLoftEntry(target, candZ, radius);
           final midTarget = Pt3(targetDrop.x, targetDrop.y, candZ);
-          cursor = MepRoutingGeometry.routeLoftSpan(router, cursor, midTarget, laneShift, radius, loft.clearance,
-            storey, trialHops, trialPath);
+          cursor = MepRoutingGeometry.routeLoftSpan(trialCtx, cursor, midTarget, laneShift);
           MepRoutingGeometry.appendDropToEndpoint(router, cursor, target, circuit.corridor, radius, trialPath);
         }
 
@@ -192,8 +242,14 @@ internal class MepRoutePlanners {
       if (targetWall != null) MepRoutingGeometry.recordWallDrop(router, targetWall.id, safeAlong);
       if (chosenTrunkZ + radius > router.highestLoftTopZ) router.highestLoftTopZ = chosenTrunkZ + radius;
 
-      final built = router.finalizeRun(runId, runLabel, circuit.system, circuit.diameterMm, storey.id, corridorName,
-        bestPath, bestHops, false);
+      final built = router.finalizeRun({
+        id: runId,
+        label: runLabel,
+        system: circuit.system,
+        diameterMm: circuit.diameterMm,
+        level: storey.id,
+        corridor: corridorName
+      }, bestPath, bestHops, false);
       router.runs.push(built);
       router.requiredClearanceByRun.set(runId, loft.clearance);
     }
@@ -267,32 +323,46 @@ internal class MepRoutePlanners {
     if (leftTaps.length > 0) {
       final path:Array<Pt3> = [MepRoutingGeometry.endpointPt(source)];
       for (t in leftTaps) path.push(t.pt);
-      router.runs.push(router.finalizeRun('${source.point.id}_bus_l', '${source.point.label} left bus', circuit.system,
-        Math.min(circuit.diameterMm, 25.0), storey.id, "cabinet-bus", path, [], false));
+      router.runs.push(router.finalizeRun({
+        id: '${source.point.id}_bus_l',
+        label: '${source.point.label} left bus',
+        system: circuit.system,
+        diameterMm: Math.min(circuit.diameterMm, 25.0),
+        level: storey.id,
+        corridor: "cabinet-bus"
+      }, path, [], false));
     }
     if (rightTaps.length > 0) {
       final path:Array<Pt3> = [MepRoutingGeometry.endpointPt(source)];
       for (t in rightTaps) path.push(t.pt);
-      router.runs.push(router.finalizeRun('${source.point.id}_bus_r', '${source.point.label} right bus', circuit.system,
-        Math.min(circuit.diameterMm, 25.0), storey.id, "cabinet-bus", path, [], false));
+      router.runs.push(router.finalizeRun({
+        id: '${source.point.id}_bus_r',
+        label: '${source.point.label} right bus',
+        system: circuit.system,
+        diameterMm: Math.min(circuit.diameterMm, 25.0),
+        level: storey.id,
+        corridor: "cabinet-bus"
+      }, path, [], false));
     }
     router.starBusTaps.set(source.point.id, taps);
     return taps[slot < taps.length ? slot : taps.length - 1];
   }
 
-  static function cabinetTapExitSequence(router:MepRouter, source:ResolvedEndpoint, tap:Pt3, tapAlong:Float, slot:Int,
-      trunkZ:Float, radius:Float, path:Array<Pt3>):Pt3 {
+  static function cabinetTapExitSequence(router:MepRouter, source:ResolvedEndpoint, tap:{pt:Pt3, along:Float},
+      exit:CabinetTapExit, path:Array<Pt3>):Pt3 {
     final storey = source.storey;
     final wall = source.wall;
-    if (wall == null) return MepRoutingGeometry.appendPt(tap, Pt3(tap.x, tap.y, trunkZ), path);
-    final plenumZ = MepRoutingGeometry.safePlenumZ(router, storey, wall, tap.x, tap.y, radius);
-    var cur = tap;
+    final trunkZ = exit.trunkZ;
+    final radius = exit.radius;
+    if (wall == null) return MepRoutingGeometry.appendPt(tap.pt, Pt3(tap.pt.x, tap.pt.y, trunkZ), path);
+    final plenumZ = MepRoutingGeometry.safePlenumZ(router, storey, wall, tap.pt.x, tap.pt.y, radius);
+    var cur = tap.pt;
     if (source.wallOffset < 0) cur = MepRoutingGeometry.appendPt(cur, Pt3(cur.x, cur.y, plenumZ), path);
-    final baseInward = MepRouter.ROOM_EXIT_OFFSET + 200.0 + slot * (radius * 2 + 24.0);
+    final baseInward = MepRouter.ROOM_EXIT_OFFSET + 200.0 + exit.slot * (radius * 2 + 24.0);
     var chosenInward = baseInward;
     for (step in 0...32) {
       final dist = baseInward + step * 120.0;
-      final out = MepRoutingGeometry.wallAt(wall, tapAlong, source.wallSide, dist);
+      final out = MepRoutingGeometry.wallAt(wall, tap.along, source.wallSide, dist);
       final pPlenum = Pt3(out.x, out.y, plenumZ);
       final pLoft = Pt3(out.x, out.y, trunkZ);
       if (MepRoutingGeometry.segmentHasNoClash(router, cur, pPlenum, radius)
@@ -304,7 +374,7 @@ internal class MepRoutePlanners {
         break;
       }
     }
-    final room = MepRoutingGeometry.wallAt(wall, tapAlong, source.wallSide, chosenInward);
+    final room = MepRoutingGeometry.wallAt(wall, tap.along, source.wallSide, chosenInward);
     cur = MepRoutingGeometry.appendPt(cur, Pt3(room.x, room.y, source.wallOffset < 0 ? plenumZ : cur.z), path);
     cur = MepRoutingGeometry.appendPt(cur, Pt3(room.x, room.y, trunkZ), path);
     return cur;
@@ -343,16 +413,29 @@ internal class MepRoutePlanners {
       final viaHops:Array<GirderHop> = [];
       final viaPath:Array<Pt3> = [boardRoot];
       var cur = boardRoot;
+      final viaCtx = {
+        router: router,
+        storey: storey,
+        radius: radius,
+        clearanceMm: loft.clearance,
+        hops: viaHops,
+        path: viaPath
+      };
       for (vw in circuit.via) {
         final vPt = MepRoutingGeometry.waypointPt(vw);
-        cur = MepRoutingGeometry.appendOrthogonalWithHops(router, cur, vPt, radius, loft.clearance, storey, viaHops,
-          viaPath);
+        cur = MepRoutingGeometry.appendOrthogonalWithHops(viaCtx, cur, vPt);
       }
       final anchorId = '${circuit.id}_via_end';
       final pinnedEnd = Pt3(cur.x, cur.y, cur.z, anchorId, true);
       viaPath[viaPath.length - 1] = pinnedEnd;
-      router.runs.push(router.finalizeRun('${circuit.id}_trunk', '$labelBase trunk', circuit.system, circuit.diameterMm,
-        storey.id, "loft-skirting", viaPath, viaHops, false));
+      router.runs.push(router.finalizeRun({
+        id: '${circuit.id}_trunk',
+        label: '$labelBase trunk',
+        system: circuit.system,
+        diameterMm: circuit.diameterMm,
+        level: storey.id,
+        corridor: "loft-skirting"
+      }, viaPath, viaHops, false));
       router.requiredClearanceByRun.set('${circuit.id}_trunk', loft.clearance);
       trunkAnchor = pinnedEnd;
     }
@@ -372,8 +455,16 @@ internal class MepRoutePlanners {
     final dropSpecs = [for (item in allChains) {
       final first = item.chain[0];
       final dropHint = MepRoutingGeometry.skirtingDropHint(item.space, item.chain, radius);
-      final spec = MepRoutingGeometry.chooseSafeWallDrop(router, storey, first.wall, first.endpoint.wallSide,
-        dropHint.preferred, skirtingZ, insetMm, trunkZ, radius, dropHint.avoid);
+      final spec = MepRoutingGeometry.chooseSafeWallDrop(router, storey, {
+        wall: first.wall,
+        side: first.endpoint.wallSide,
+        preferredAlong: dropHint.preferred,
+        skirtingZ: skirtingZ,
+        insetMm: insetMm,
+        trunkZ: trunkZ,
+        radius: radius,
+        avoidAlongs: dropHint.avoid
+      });
       MepRoutingGeometry.recordWallDrop(router, first.wall.id, spec.along);
       spec;
     }];
@@ -389,8 +480,17 @@ internal class MepRoutePlanners {
       final rootNode = Math.abs(trunkAnchor.z - trunkZ) > 0.5
         ? Pt3(rootX, spineY, trunkZ, '${circuit.id}_hub', true) : trunkAnchor;
       if (Math.abs(trunkAnchor.z - trunkZ) > 0.5) {
-        router.runs.push(router.finalizeRun('${circuit.id}_rise', '$labelBase loft riser', circuit.system,
-          circuit.diameterMm, storey.id, "loft-trunk", [trunkAnchor, rootNode], [], false));
+        router.runs.push(router.finalizeRun({
+          id: '${circuit.id}_rise',
+          label: '$labelBase loft riser',
+          system: circuit.system,
+          diameterMm: circuit.diameterMm,
+          level: storey.id,
+          corridor: "loft-trunk"
+        }, [
+          trunkAnchor,
+          rootNode
+        ], [], false));
         router.requiredClearanceByRun.set('${circuit.id}_rise', loft.clearance);
       }
       final leftIndices:Array<Int> = [];
@@ -412,8 +512,14 @@ internal class MepRoutePlanners {
           final jx = Math.round(dropSpecs[ci].roomX) * 1.0;
           final targetSpine = Pt3(jx, spineY, trunkZ);
           if (Math.abs(targetSpine.x - spineCur.x) >= 1.0) {
-            spineCur = MepRoutingGeometry.routeLoftSpan(router, spineCur, targetSpine, 0.0, radius, loft.clearance,
-              storey, spineHops, spinePath);
+            spineCur = MepRoutingGeometry.routeLoftSpan({
+              router: router,
+              storey: storey,
+              radius: radius,
+              clearanceMm: loft.clearance,
+              hops: spineHops,
+              path: spinePath
+            }, spineCur, targetSpine, 0.0);
           }
           final jId = '${circuit.id}_tj${ci + 1}';
           final jNode = Pt3(spineCur.x, spineCur.y, spineCur.z, jId, true);
@@ -423,8 +529,14 @@ internal class MepRoutePlanners {
         }
         if (spinePath.length >= 2) {
           final spineId = '${circuit.id}_spine$suffix';
-          router.runs.push(router.finalizeRun(spineId, '$labelBase loft trunk', circuit.system, circuit.diameterMm,
-            storey.id, "loft-trunk", spinePath, spineHops, false));
+          router.runs.push(router.finalizeRun({
+            id: spineId,
+            label: '$labelBase loft trunk',
+            system: circuit.system,
+            diameterMm: circuit.diameterMm,
+            level: storey.id,
+            corridor: "loft-trunk"
+          }, spinePath, spineHops, false));
           router.requiredClearanceByRun.set(spineId, loft.clearance);
         }
       }
@@ -446,8 +558,21 @@ internal class MepRoutePlanners {
       final hops:Array<GirderHop> = [];
       final startAnchor = chainAnchors[ci];
       final path:Array<Pt3> = [startAnchor];
-      var cur = MepRoutingGeometry.approachWallDrop(router, startAnchor, first.wall, first.endpoint.wallSide,
-        dropSpec.along, dropSpec.plenumZ, trunkZ, 0.0, radius, loft.clearance, storey, hops, path);
+      var cur = MepRoutingGeometry.approachWallDrop({
+        router: router,
+        storey: storey,
+        radius: radius,
+        clearanceMm: loft.clearance,
+        hops: hops,
+        path: path
+      }, startAnchor, {
+        wall: first.wall,
+        side: first.endpoint.wallSide,
+        safeAlong: dropSpec.along,
+        plenumZ: dropSpec.plenumZ,
+        trunkZ: trunkZ,
+        laneShift: 0.0
+      });
 
       // Step into stud bay -> drop to skirting -> step to skirting.
       cur = MepRoutingGeometry.appendPt(cur, Pt3(dropSpec.shaftX, dropSpec.shaftY, dropSpec.plenumZ), path);
@@ -459,8 +584,8 @@ internal class MepRoutePlanners {
       for (idx in 0...chain.length) {
         final entry = chain[idx];
         if (space != null) {
-          cur = MepRoutingGeometry.appendSkirtingWalk(router, cur, space, entry.footX, entry.footY, skirtingZ, insetMm,
-            path);
+          cur = MepRoutingGeometry.appendSkirtingWalk(router, cur, space,
+            {x: entry.footX, y: entry.footY, z: skirtingZ}, insetMm, path);
         }
         else {
           cur = MepRoutingGeometry.appendOrthogonalXY(cur, entry.footX, entry.footY, skirtingZ, path);
@@ -476,8 +601,14 @@ internal class MepRoutePlanners {
       // Terminate the main skirting run into the final device in the chain.
       final lastEntry = chain[chain.length - 1];
       MepRoutingGeometry.appendSkirtingRiser(cur, lastEntry, skirtingZ, path);
-      router.runs.push(router.finalizeRun(chainId, chainLabel, circuit.system, circuit.diameterMm, storey.id,
-        "hollow-skirting", path, hops, false));
+      router.runs.push(router.finalizeRun({
+        id: chainId,
+        label: chainLabel,
+        system: circuit.system,
+        diameterMm: circuit.diameterMm,
+        level: storey.id,
+        corridor: "hollow-skirting"
+      }, path, hops, false));
       router.requiredClearanceByRun.set(chainId, loft.clearance);
 
       // Emit short orthogonal riser branches for earlier sockets in the chain (strict tree: each socket is a leaf).
@@ -486,8 +617,14 @@ internal class MepRoutePlanners {
         final branchPath:Array<Pt3> = [footNodes[idx]];
         MepRoutingGeometry.appendSkirtingRiser(footNodes[idx], entry, skirtingZ, branchPath);
         final branchId = '${chainId}_s${idx + 1}';
-        router.runs.push(router.finalizeRun(branchId, '${entry.endpoint.point.label} riser', circuit.system,
-          circuit.diameterMm, storey.id, "hollow-skirting", branchPath, [], false));
+        router.runs.push(router.finalizeRun({
+          id: branchId,
+          label: '${entry.endpoint.point.label} riser',
+          system: circuit.system,
+          diameterMm: circuit.diameterMm,
+          level: storey.id,
+          corridor: "hollow-skirting"
+        }, branchPath, [], false));
         router.requiredClearanceByRun.set(branchId, loft.clearance);
       }
     }
@@ -520,8 +657,17 @@ internal class MepRoutePlanners {
       var rootNode = startNode;
       if (Math.abs(rootNode.z - trunkZ) > 0.5) {
         final risen = Pt3(rootNode.x, rootNode.y, trunkZ, '${circuit.id}_root', true);
-        router.runs.push(router.finalizeRun('${circuit.id}_rise', '$labelBase loft riser', circuit.system,
-          circuit.diameterMm, storey.id, corridorName, [rootNode, risen], [], false));
+        router.runs.push(router.finalizeRun({
+          id: '${circuit.id}_rise',
+          label: '$labelBase loft riser',
+          system: circuit.system,
+          diameterMm: circuit.diameterMm,
+          level: storey.id,
+          corridor: corridorName
+        }, [
+          rootNode,
+          risen
+        ], [], false));
         router.requiredClearanceByRun.set('${circuit.id}_rise', loft.clearance);
         rootNode = risen;
       }
@@ -559,27 +705,51 @@ internal class MepRoutePlanners {
 
         final edgeHops:Array<GirderHop> = [];
         final edgePath:Array<Pt3> = [parentNode];
-        final cur = MepRoutingGeometry.routeLoftSpan(router, parentNode, destPt, 0.0, radius, loft.clearance, storey,
-          edgeHops, edgePath);
+        final cur = MepRoutingGeometry.routeLoftSpan({
+          router: router,
+          storey: storey,
+          radius: radius,
+          clearanceMm: loft.clearance,
+          hops: edgeHops,
+          path: edgePath
+        }, parentNode, destPt, 0.0);
         if (!targetAtLoft) {
           final jNode = Pt3(cur.x, cur.y, cur.z, jId, true);
           edgePath[edgePath.length - 1] = jNode;
           treeNodes.push(jNode);
           final edgeId = edgeIndex == 1 ? circuit.id : '${circuit.id}_t$edgeIndex';
-          router.runs.push(router.finalizeRun(edgeId, edgeIndex == 1 ? labelBase : '$labelBase (${target.point.label})',
-            circuit.system, circuit.diameterMm, storey.id, corridorName, edgePath, edgeHops, false));
+          router.runs.push(router.finalizeRun({
+            id: edgeId,
+            label: edgeIndex == 1 ? labelBase : '$labelBase (${target.point.label})',
+            system: circuit.system,
+            diameterMm: circuit.diameterMm,
+            level: storey.id,
+            corridor: corridorName
+          }, edgePath, edgeHops, false));
           router.requiredClearanceByRun.set(edgeId, loft.clearance);
 
           final dropPath:Array<Pt3> = [jNode];
           MepRoutingGeometry.appendDropToEndpoint(router, jNode, target, circuit.corridor, radius, dropPath);
           final dropId = '${circuit.id}_b$edgeIndex';
-          router.runs.push(router.finalizeRun(dropId, '${target.point.label} drop', circuit.system, circuit.diameterMm,
-            storey.id, corridorName, dropPath, [], false));
+          router.runs.push(router.finalizeRun({
+            id: dropId,
+            label: '${target.point.label} drop',
+            system: circuit.system,
+            diameterMm: circuit.diameterMm,
+            level: storey.id,
+            corridor: corridorName
+          }, dropPath, [], false));
           router.requiredClearanceByRun.set(dropId, loft.clearance);
         } else {
           final edgeId = edgeIndex == 1 ? circuit.id : '${circuit.id}_t$edgeIndex';
-          router.runs.push(router.finalizeRun(edgeId, edgeIndex == 1 ? labelBase : '$labelBase (${target.point.label})',
-            circuit.system, circuit.diameterMm, storey.id, corridorName, edgePath, edgeHops, false));
+          router.runs.push(router.finalizeRun({
+            id: edgeId,
+            label: edgeIndex == 1 ? labelBase : '$labelBase (${target.point.label})',
+            system: circuit.system,
+            diameterMm: circuit.diameterMm,
+            level: storey.id,
+            corridor: corridorName
+          }, edgePath, edgeHops, false));
           router.requiredClearanceByRun.set(edgeId, loft.clearance);
         }
       }
@@ -590,11 +760,18 @@ internal class MepRoutePlanners {
     final trunkPath:Array<Pt3> = [startNode];
     var cur = startNode;
 
+    final trunkCtx = {
+      router: router,
+      storey: storey,
+      radius: radius,
+      clearanceMm: loft.clearance,
+      hops: hops,
+      path: trunkPath
+    };
     // Honour pinned via waypoints verbatim along the main trunk.
     for (vw in circuit.via) {
       final vPt = MepRoutingGeometry.waypointPt(vw);
-      cur = MepRoutingGeometry.appendOrthogonalWithHops(router, cur, vPt, radius, loft.clearance, storey, hops,
-        trunkPath);
+      cur = MepRoutingGeometry.appendOrthogonalWithHops(trunkCtx, cur, vPt);
     }
 
     final junctions:Array<Pt3> = [];
@@ -603,7 +780,7 @@ internal class MepRoutePlanners {
       final entry = MepRoutingGeometry.targetLoftEntry(target, trunkZ, radius);
       final targetAtLoft = Math.abs(target.point.z - trunkZ) < 1.0 && target.wall == null;
       final destPt = targetAtLoft ? MepRoutingGeometry.endpointPt(target) : Pt3(entry.x, entry.y, trunkZ);
-      cur = MepRoutingGeometry.routeLoftSpan(router, cur, destPt, 0.0, radius, loft.clearance, storey, hops, trunkPath);
+      cur = MepRoutingGeometry.routeLoftSpan(trunkCtx, cur, destPt, 0.0);
       if (i < ordered.length - 1) {
         final jId = '${circuit.id}_j${i + 1}';
         final jNode = Pt3(cur.x, cur.y, cur.z, jId, true);
@@ -615,8 +792,14 @@ internal class MepRoutePlanners {
       }
     }
 
-    router.runs.push(router.finalizeRun(circuit.id, labelBase, circuit.system, circuit.diameterMm, storey.id,
-      corridorName, trunkPath, hops, false));
+    router.runs.push(router.finalizeRun({
+      id: circuit.id,
+      label: labelBase,
+      system: circuit.system,
+      diameterMm: circuit.diameterMm,
+      level: storey.id,
+      corridor: corridorName
+    }, trunkPath, hops, false));
     router.requiredClearanceByRun.set(circuit.id, loft.clearance);
 
     // Emit drop branches for intermediate targets.
@@ -625,8 +808,14 @@ internal class MepRoutePlanners {
       final branchPath:Array<Pt3> = [junctions[i]];
       MepRoutingGeometry.appendDropToEndpoint(router, junctions[i], target, circuit.corridor, radius, branchPath);
       final branchId = '${circuit.id}_b${i + 1}';
-      router.runs.push(router.finalizeRun(branchId, '${target.point.label} drop', circuit.system, circuit.diameterMm,
-        storey.id, corridorName, branchPath, [], false));
+      router.runs.push(router.finalizeRun({
+        id: branchId,
+        label: '${target.point.label} drop',
+        system: circuit.system,
+        diameterMm: circuit.diameterMm,
+        level: storey.id,
+        corridor: corridorName
+      }, branchPath, [], false));
       router.requiredClearanceByRun.set(branchId, loft.clearance);
     }
     return Ok();
@@ -675,8 +864,14 @@ internal class MepRoutePlanners {
         hubs.push(hubPt);
       }
       final riserId = '${source.point.id}_riser';
-      router.runs.push(router.finalizeRun(riserId, '${source.point.label} riser', circuit.system, circuit.diameterMm,
-        storey.id, "loft-riser", path, [], false));
+      router.runs.push(router.finalizeRun({
+        id: riserId,
+        label: '${source.point.label} riser',
+        system: circuit.system,
+        diameterMm: circuit.diameterMm,
+        level: storey.id,
+        corridor: "loft-riser"
+      }, path, [], false));
       router.requiredClearanceByRun.set(riserId, clearance);
       router.boardHubs.set(source.point.id, hubs);
       router.boardHubBaseZ.set(source.point.id, baseZ);
@@ -724,18 +919,29 @@ internal class MepRoutePlanners {
     else path.push(rootPt);
     if (path.length >= 2) {
       final riserId = '${source.point.id}_riser';
-      router.runs.push(router.finalizeRun(riserId, '${source.point.label} riser', circuit.system, circuit.diameterMm,
-        storey.id, "loft-riser", path, [], false));
+      router.runs.push(router.finalizeRun({
+        id: riserId,
+        label: '${source.point.label} riser',
+        system: circuit.system,
+        diameterMm: circuit.diameterMm,
+        level: storey.id,
+        corridor: "loft-riser"
+      }, path, [], false));
       router.requiredClearanceByRun.set(riserId, clearance);
     }
     router.boardLoftRoots.set(source.point.id, rootPt);
     return rootPt;
   }
 
-  static function cabinetExitSequence(router:MepRouter, source:ResolvedEndpoint, index:Int, total:Int, lanePitch:Float,
-      trunkZ:Float, radius:Float, path:Array<Pt3>):Pt3 {
+  static function cabinetExitSequence(router:MepRouter, source:ResolvedEndpoint, exit:CabinetFanExit,
+      path:Array<Pt3>):Pt3 {
     final storey = source.storey;
     final wall = source.wall;
+    final index = exit.index;
+    final total = exit.total;
+    final lanePitch = exit.lanePitch;
+    final trunkZ = exit.trunkZ;
+    final radius = exit.radius;
     var cur = path[0];
     final c = index - (total - 1) / 2.0;
     if (wall != null) {
@@ -830,8 +1036,14 @@ internal class MepRoutePlanners {
       if (lastH > 1e-3 && (prev.z - endPt.z) / lastH * 100.0 < minSlopePercent - 1e-6)
         return Err('Gravity ${pipe.system} pipe #${pipe.id} final segment falls below ${minSlopePercent}% slope');
       path.push(endPt);
-      router.runs.push(router.finalizeRun(pipe.id, label, pipe.system, pipe.diameterMm, storey.id, corridorName, path,
-        [], false));
+      router.runs.push(router.finalizeRun({
+        id: pipe.id,
+        label: label,
+        system: pipe.system,
+        diameterMm: pipe.diameterMm,
+        level: storey.id,
+        corridor: corridorName
+      }, path, [], false));
       router.requiredSlopeByRun.set(pipe.id, minSlopePercent);
       return Ok();
     }
@@ -898,8 +1110,14 @@ internal class MepRoutePlanners {
         path.push(MepRoutingGeometry.endpointPt(to));
     }
 
-    router.runs.push(router.finalizeRun(pipe.id, label, pipe.system, pipe.diameterMm, storey.id, corridorName, path, [],
-      false));
+    router.runs.push(router.finalizeRun({
+      id: pipe.id,
+      label: label,
+      system: pipe.system,
+      diameterMm: pipe.diameterMm,
+      level: storey.id,
+      corridor: corridorName
+    }, path, [], false));
     router.requiredSlopeByRun.set(pipe.id, minSlopePercent);
     return Ok();
   }
@@ -919,14 +1137,27 @@ internal class MepRoutePlanners {
         case LoftTrunk(_, c): c;
         default: MepRouter.DEFAULT_GIRDER_CLEARANCE;
       };
+      final pipeCtx = {
+        router: router,
+        storey: storey,
+        radius: radius,
+        clearanceMm: clearance,
+        hops: hops,
+        path: path
+      };
       for (vw in pipe.via) {
         final vPt = MepRoutingGeometry.waypointPt(vw);
-        cur = MepRoutingGeometry.appendOrthogonalWithHops(router, cur, vPt, radius, clearance, storey, hops, path);
+        cur = MepRoutingGeometry.appendOrthogonalWithHops(pipeCtx, cur, vPt);
       }
-      cur = MepRoutingGeometry.appendOrthogonalWithHops(router, cur, MepRoutingGeometry.endpointPt(to), radius,
-        clearance, storey, hops, path);
-      router.runs.push(router.finalizeRun(pipe.id, label, pipe.system, pipe.diameterMm, storey.id, corridorName, path,
-        hops, false));
+      cur = MepRoutingGeometry.appendOrthogonalWithHops(pipeCtx, cur, MepRoutingGeometry.endpointPt(to));
+      router.runs.push(router.finalizeRun({
+        id: pipe.id,
+        label: label,
+        system: pipe.system,
+        diameterMm: pipe.diameterMm,
+        level: storey.id,
+        corridor: corridorName
+      }, path, hops, false));
       router.requiredClearanceByRun.set(pipe.id, clearance);
       return Ok();
     }
@@ -945,8 +1176,14 @@ internal class MepRoutePlanners {
         }
         cur = MepRoutingGeometry.appendPt(cur, Pt3(startLoft.x, startLoft.y, trunkZ), path);
         final endLoft = MepRoutingGeometry.targetLoftEntry(to, trunkZ, radius);
-        cur = MepRoutingGeometry.routeLoftSpan(router, cur, Pt3(endLoft.x, endLoft.y, trunkZ), 0.0, radius,
-          clearanceMm, storey, hops, path);
+        cur = MepRoutingGeometry.routeLoftSpan({
+          router: router,
+          storey: storey,
+          radius: radius,
+          clearanceMm: clearanceMm,
+          hops: hops,
+          path: path
+        }, cur, Pt3(endLoft.x, endLoft.y, trunkZ), 0.0);
         MepRoutingGeometry.appendDropToEndpoint(router, cur, to, pipe.corridor, radius, path);
         router.requiredClearanceByRun.set(pipe.id, clearanceMm);
       case ServiceChase(wallId):
@@ -974,8 +1211,14 @@ internal class MepRoutePlanners {
         cur = MepRoutingGeometry.appendPt(cur, MepRoutingGeometry.endpointPt(to), path);
     }
 
-    router.runs.push(router.finalizeRun(pipe.id, label, pipe.system, pipe.diameterMm, storey.id, corridorName, path,
-      hops, false));
+    router.runs.push(router.finalizeRun({
+      id: pipe.id,
+      label: label,
+      system: pipe.system,
+      diameterMm: pipe.diameterMm,
+      level: storey.id,
+      corridor: corridorName
+    }, path, hops, false));
     return Ok();
   }
 

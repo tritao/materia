@@ -73,25 +73,60 @@ struct PrintJobMove {
   public final feature:String;
 }
 
+/** Construction payload for `PrintJobAttachment`. */
+typedef PrintJobAttachmentSpec = {
+  path:Null<String>,
+  label:String,
+  units:String,
+  assemblyName:Null<String>,
+  machine:Null<PrintJobMachineBindings>,
+  axes:Array<PrintJobAxisBinding>,
+  filament:PrintJobFilament,
+  extruder:PrintJobExtruder,
+  bed:PrintJobBed,
+  regions:Array<PrintJobRegion>,
+  moves:Array<PrintJobMove>,
+  envelopeX:Float,
+  envelopeY:Float,
+  envelopeZ:Float
+}
+
 /**
  * Pure-data runtime attachment capability produced when a `printJob` `.job.hxon` / `.print.hxon`
  * document is attached to a project session, ready for Play Mode and MuJoCo filament deposition.
  */
 class PrintJobAttachment implements ExtensionCapability {
-  public function new(public final path:Null<String>,
-      public final label:String,
-      public final units:String,
-      public final assemblyName:Null<String>,
-      public final machine:Null<PrintJobMachineBindings>,
-      public final axes:Array<PrintJobAxisBinding>,
-      public final filament:PrintJobFilament,
-      public final extruder:PrintJobExtruder,
-      public final bed:PrintJobBed,
-      public final regions:Array<PrintJobRegion>,
-      public final moves:Array<PrintJobMove>,
-      public final envelopeX:Float,
-      public final envelopeY:Float,
-      public final envelopeZ:Float) {}
+  public final path:Null<String>;
+  public final label:String;
+  public final units:String;
+  public final assemblyName:Null<String>;
+  public final machine:Null<PrintJobMachineBindings>;
+  public final axes:Array<PrintJobAxisBinding>;
+  public final filament:PrintJobFilament;
+  public final extruder:PrintJobExtruder;
+  public final bed:PrintJobBed;
+  public final regions:Array<PrintJobRegion>;
+  public final moves:Array<PrintJobMove>;
+  public final envelopeX:Float;
+  public final envelopeY:Float;
+  public final envelopeZ:Float;
+
+  public function new(spec:PrintJobAttachmentSpec) {
+    path = spec.path;
+    label = spec.label;
+    units = spec.units;
+    assemblyName = spec.assemblyName;
+    machine = spec.machine;
+    axes = spec.axes;
+    filament = spec.filament;
+    extruder = spec.extruder;
+    bed = spec.bed;
+    regions = spec.regions;
+    moves = spec.moves;
+    envelopeX = spec.envelopeX;
+    envelopeY = spec.envelopeY;
+    envelopeZ = spec.envelopeZ;
+  }
 
   /** Look up a declared axis binding (`"x"`, `"y"`, or `"z"`). */
   public function axis(name:String):Null<PrintJobAxisBinding> {
@@ -197,10 +232,22 @@ class PrintJobDocumentKind implements DocumentKindContribution {
       ? validateAgainstAssembly(parsed, assembly).errors
       : validateStandalone(parsed);
     if (errors.length > 0) return Err(errors.join("; "));
-    final attachment:ExtensionCapability = PrintJobAttachment(path, parsed.label, parsed.units,
-      assembly?.name, parsed.machine, parsed.axes.copy(), parsed.filament, parsed.extruder,
-      parsed.bed, parsed.regions.copy(), parsed.moves.copy(), parsed.envelopeX, parsed.envelopeY,
-      parsed.envelopeZ);
+    final attachment:ExtensionCapability = PrintJobAttachment({
+      path: path,
+      label: parsed.label,
+      units: parsed.units,
+      assemblyName: assembly?.name,
+      machine: parsed.machine,
+      axes: parsed.axes.copy(),
+      filament: parsed.filament,
+      extruder: parsed.extruder,
+      bed: parsed.bed,
+      regions: parsed.regions.copy(),
+      moves: parsed.moves.copy(),
+      envelopeX: parsed.envelopeX,
+      envelopeY: parsed.envelopeY,
+      envelopeZ: parsed.envelopeZ
+    });
     return Ok(attachment);
   }
 

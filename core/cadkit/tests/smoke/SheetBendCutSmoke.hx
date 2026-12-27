@@ -96,7 +96,8 @@ class SheetBendCutSmoke {
       final sourcePart = SheetBuilder(SheetDemoParts.materialA());
       final source = sourcePart.sheet;
       final base = sourcePart.wall(WallOutline.rectangle(30, 100));
-      final hem = SheetHem.add(source, base.id, WallEdge(1), sourcePart.nextWall(), sourcePart.nextBend(),
+      final hem = SheetHem.add(source,
+        {wall: base.id, edge: WallEdge(1), wallId: sourcePart.nextWall(), bendId: sourcePart.nextBend()},
         HemType.Closed, 10, 0, side);
       final bend = hem.bends()[0];
       final allowance = hem.bendAllowance(bend);
@@ -134,7 +135,8 @@ class SheetBendCutSmoke {
         final source = sourcePart.sheet;
         final base = sourcePart.wall(WallOutline.rectangle(30, 100));
         final radius:Null<Float> = type == HemType.Open ? null : 1.0;
-        final hem = SheetHem.add(source, base.id, WallEdge(1), sourcePart.nextWall(), sourcePart.nextBend(), type, 10,
+        final hem = SheetHem.add(source,
+          {wall: base.id, edge: WallEdge(1), wallId: sourcePart.nextWall(), bendId: sourcePart.nextBend()}, type, 10,
           type == HemType.Open ? 1 : 0.4, side, radius);
         final bend = hem.bends()[0];
         final allowance = hem.bendAllowance(bend);

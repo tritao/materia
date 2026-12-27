@@ -70,7 +70,14 @@ class PushButton extends HmiPart {
     addConnector("panel", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("terminals", Terminal, AssemblyFrames.rearward(0, 0, -n("behindDepth")));
     for (port in terminalPorts()) addPort(port);
-    mount(panelCutout(), panelKeepOut(), [], aboveFace(), behindFace(), rearBody(), 1e9);
+    mount({
+      cutout: panelCutout(),
+      keepOut: panelKeepOut(),
+      holes: [],
+      above: aboveFace(),
+      behind: behindFace(),
+      body: rearBody()
+    });
     declareMassOverGeometry(n("massGrams") / 1000.0);
   }
 
@@ -138,7 +145,10 @@ class PushButton extends HmiPart {
    */
   public function lit(source:String, profile:String, bindings:Array<DisplayBinding>, output:String):PushButton {
     final size = n("capDiameter") * 0.8;
-    light = DisplaySpec(size, size, 0.0, 0.0, source, profile, bindings, output, true);
+    light = DisplaySpec(size, size, source, profile, bindings, {
+      channel: output,
+      round: true
+    });
     return this;
   }
 

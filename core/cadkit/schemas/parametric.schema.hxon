@@ -497,8 +497,16 @@ schema "part" {
 
   block "extrude" {
     labels = 1
-    field "operation" { type = "String" default = "new" values = ["new", "pad", "pocket", "cut", "fuse", "common"] }
-    field "mode" { type = "String" required = false values = ["new", "pad", "pocket", "cut", "fuse", "common"] }
+    field "operation" {
+      type = "String"
+      default = "new"
+      values = ["new", "pad", "pocket", "cut", "fuse", "common"]
+    }
+    field "mode" {
+      type = "String"
+      required = false
+      values = ["new", "pad", "pocket", "cut", "fuse", "common"]
+    }
     field "source" { type = "reference" }
     field "target" { type = "reference" required = false }
     field "amount" { type = "quantity:length" required = false }

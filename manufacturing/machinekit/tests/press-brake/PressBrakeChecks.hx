@@ -53,15 +53,17 @@ class PressBrakeChecks {
     final recipeFixture = MachineAssembly();
     recipeFixture.addComponent("finger", GaugeFinger());
     recipeFixture.addComponent("base", GaugeFinger());
-    recipeFixture.addMateOnAxis("contact-hinge", "revolute", "base", "mount", "finger", "mount",
-      AssemblyVector(-1, 0, 0), 0,
-      {
+    recipeFixture.addMateOnAxis("contact-hinge", "revolute", "base", "mount", "finger", "mount", {
+      axis: AssemblyVector(-1, 0, 0),
+      value: 0,
+      limits: {
         lower: -GaugeFinger.DROP_ANGLE,
         upper: 0,
         velocity: null,
         effort: null,
         overtravel: GaugeFinger.OVERTRAVEL
-      });
+      }
+    });
     recipeFixture.setPassive("contact-hinge");
     recipeFixture.setJointStop("contact-hinge", GaugeFinger.stopResponse());
     recipeFixture.addSwitch("contact-observed", "contact-hinge", GaugeFinger.contactWindow(), 0);

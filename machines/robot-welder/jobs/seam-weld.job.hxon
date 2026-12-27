@@ -26,23 +26,11 @@ robotMission "Dual-Pass Fixture Seam Weld" {
     wire_feed = 6.5
   }
 
-  cycle {
-    repeat = 1
-    approach_clearance = 40mm
-    dwell_default = 0.2s
-  }
+  cycle { repeat = 1 approach_clearance = 40mm dwell_default = 0.2s }
 
-  step "Home Park" #s1 {
-    kind = "home"
-    pose = [0mm, 0mm, 200mm]
-    speed = 250
-  }
+  step "Home Park" #s1 { kind = "home" pose = [0mm, 0mm, 200mm] speed = 250 }
 
-  step "Approach Seam A Start" #s2 {
-    kind = "move"
-    pose = [-180mm, -80mm, 60mm]
-    speed = 200
-  }
+  step "Approach Seam A Start" #s2 { kind = "move" pose = [-180mm, -80mm, 60mm] speed = 200 }
 
   step "MIG Seam Pass A" #s3 {
     kind = "weld"
@@ -51,11 +39,7 @@ robotMission "Dual-Pass Fixture Seam Weld" {
     duration = 0.25s
   }
 
-  step "Index to Seam B Start" #s4 {
-    kind = "move"
-    pose = [180mm, 80mm, 60mm]
-    speed = 200
-  }
+  step "Index to Seam B Start" #s4 { kind = "move" pose = [180mm, 80mm, 60mm] speed = 200 }
 
   step "MIG Seam Pass B" #s5 {
     kind = "weld"
@@ -64,9 +48,5 @@ robotMission "Dual-Pass Fixture Seam Weld" {
     duration = 0.25s
   }
 
-  step "Retract Home" #s6 {
-    kind = "home"
-    pose = [0mm, 0mm, 200mm]
-    speed = 250
-  }
+  step "Retract Home" #s6 { kind = "home" pose = [0mm, 0mm, 200mm] speed = 250 }
 }

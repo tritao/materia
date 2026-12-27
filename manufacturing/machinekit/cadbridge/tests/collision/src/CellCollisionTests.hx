@@ -215,10 +215,8 @@ class CellCollisionTests {
     assembly.connector("slider", "mount", AssemblyFrames.identity());
     assembly.mateOnAxis("slide",
       "prismatic",
-      "base",
-      "mount",
-      "slider",
-      "mount",
+      {occurrence: "base", connector: "mount"},
+      {occurrence: "slider", connector: "mount"},
       AssemblyVector(0, 1, 0),
       0,
       {lower: 0, upper: 100, velocity: 20, effort: 50});
@@ -366,8 +364,7 @@ class CellCollisionTests {
       0.001,
       CadPartCollision.Decomposed(part, 0.1, 8),
       3,
-      decomposer,
-      cache);
+      {decomposer: decomposer, cache: cache});
     check(pieces.length >= 2, 'the L needs several pieces (${pieces.length})');
     final inflation = description.objects[pieces[0]].inflation;
     check(inflation > 0 && inflation < 0.005, 'the inflation is small against the part ($inflation)');
@@ -381,8 +378,7 @@ class CellCollisionTests {
       0.001,
       CadPartCollision.Decomposed(part, 0.1, 8),
       3,
-      decomposer,
-      cache);
+      {decomposer: decomposer, cache: cache});
     check(cache.decompositions == 1, "a part is decomposed once");
 
     // Every tessellation vertex, and points across its triangles, lies inside the inflated pieces.

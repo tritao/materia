@@ -50,7 +50,8 @@ class WeldTrackingSchedule implements std.Disposable {
             }
             caps.push(cap);
           }
-          final limits = PathTimingLimits(compiler.maxVelocity, compiler.maxAcceleration, caps, 0, 0, true);
+          final limits = PathTimingLimits(compiler.maxVelocity, compiler.maxAcceleration, caps,
+            {requireFeasiblePath: true});
           final motors = compiler.motorSpace;
           final timed = motors?.time(compiler.timing, curve, limits) ?? compiler.timing.time(curve, limits);
           if (!timed.hasDirectInverse()) {

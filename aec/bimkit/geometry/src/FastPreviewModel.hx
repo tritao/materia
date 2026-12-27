@@ -26,6 +26,26 @@ import componentkit.BlueprintHash;
 import std.collections.ReadonlyArray;
 import std.expression.Value;
 
+private typedef HostedOpeningPlacement = {
+  final wallDepth:Float;
+  final ox:Float;
+  final oy:Float;
+  final oz:Float;
+  final xDir:Vector;
+  final contentKey:String;
+}
+
+private typedef HostedOpeningContext = {
+  final circularSegments:Int;
+  final includeOpeningParts:Bool;
+  final cache:Null<FastPreviewCache>;
+  final blueprintCache:Null<CompiledBlueprintCache>;
+  final buildOrCache:(String, String, () -> Result<MeshExecOutput, String>,
+    ? () -> Null<{ox:Float, oy:Float, oz:Float, sx:Float, sy:Float, sz:Float}>,
+    ? () -> Result<MeshExecOutput, String>) -> Void;
+  final openingParts:Map<String, Map<String, PreviewMeshEntry>>;
+}
+
 /** Geometry backend that produced a `PreviewMeshEntry`. */
 enum PreviewBackend {
   Manifold;
@@ -206,12 +226,12 @@ private class ManifoldGraphBuilder {
     return idx;
   }
 
-  public function cylinder(ox:Float, oy:Float, oz:Float, ax:Float, ay:Float, az:Float,
+  public function cylinder(origin:{x:Float, y:Float, z:Float}, axis:{x:Float, y:Float, z:Float},
       fromVal:Float, toVal:Float, radius:Float):Int {
     final idx = ops.length;
     final op = pushOp(OP_CYLINDER);
-    op.set_a(Geometry.vec3(ox, oy, oz));
-    op.set_b(Geometry.vec3(ax, ay, az));
+    op.set_a(Geometry.vec3(origin.x, origin.y, origin.z));
+    op.set_b(Geometry.vec3(axis.x, axis.y, axis.z));
     op.set_p0(fromVal);
     op.set_p1(toVal);
     op.set_p2(radius);
@@ -642,6 +662,14 @@ class FastPreviewModel {
     }
 
     // 5. Storeys: polygon parts, slabs, walls, and hosted blueprint openings
+    final openingCtx:HostedOpeningContext = {
+      circularSegments: circularSegments,
+      includeOpeningParts: includeOpeningParts,
+      cache: cache,
+      blueprintCache: blueprintCache,
+      buildOrCache: buildOrCache,
+      openingParts: openingParts
+    };
     for (level in building.storeys) {
       for (part in building.polygonParts(level)) {
         buildOrCache(part.id, part.key(), () -> buildPolygonPart(part, circularSegments), null,
@@ -653,8 +681,8 @@ class FastPreviewModel {
           final oy = origin.y + part.uy() * o.along;
           final oz = part.bottom + o.sill;
           final openKey = 'poly-open:${part.key()}:${o.id}:${o.layoutKey(part.depth)}:$ox:$oy:$oz';
-          buildHostedOpening(o, part.depth, ox, oy, oz, xDir, openKey, circularSegments, includeOpeningParts,
-            cache, blueprintCache, buildOrCache, openingParts);
+          buildHostedOpening(o, {wallDepth: part.depth, ox: ox, oy: oy, oz: oz, xDir: xDir, contentKey: openKey},
+            openingCtx);
         }
       }
 
@@ -688,8 +716,14 @@ class FastPreviewModel {
           final oz = (level.elevation + o.sill) * 1.0;
           final openKey =
             'open:${w.id}:$ox:$oy:$oz:${w.vertical}:${w.assembly.thickness}:${o.kind}:${o.width}:${o.height}:${o.frame()}:${o.layoutKey(w.assembly.thickness)}';
-          buildHostedOpening(o, w.assembly.thickness, ox, oy, oz, xDir, openKey, circularSegments,
-            includeOpeningParts, cache, blueprintCache, buildOrCache, openingParts);
+          buildHostedOpening(o, {
+            wallDepth: w.assembly.thickness,
+            ox: ox,
+            oy: oy,
+            oz: oz,
+            xDir: xDir,
+            contentKey: openKey
+          }, openingCtx);
         }
       }
     }
@@ -959,7 +993,8 @@ class FastPreviewModel {
 
     for (s in r.openings) {
       final tool = if (s.round) {
-        g.cylinder(s.x, s.y, r.low, 0.0, 0.0, 1.0, -1.0, r.rise + r.spec.thickness + 1.0, s.width * 0.5);
+        g.cylinder({x: s.x, y: s.y, z: r.low}, {x: 0.0, y: 0.0, z: 1.0}, -1.0, r.rise + r.spec.thickness + 1.0,
+          s.width * 0.5);
       } else {
         final pts = [for (p in s.polygon()) {x: p.x, y: p.y}];
         g.extrude(0.0, 0.0, r.low - 1.0, Vector.X(), Vector.Z(), r.rise + r.spec.thickness + 2.0, pts);
@@ -985,13 +1020,14 @@ class FastPreviewModel {
         return g.verticalPanel([pt(-w, -d), pt(w, -d), pt(w, d), pt(-w, d)], h);
       }
       var solid = s.round
-        ? g.cylinder(s.x, s.y, 0.0, 0.0, 0.0, 1.0, s.base - margin, s.base + s.height + margin, s.width * 0.5)
+        ? g.cylinder({x: s.x, y: s.y, z: 0.0}, {x: 0.0, y: 0.0, z: 1.0}, s.base - margin, s.base + s.height + margin,
+        s.width * 0.5)
         : sleevePanel(s.width * 0.5, s.depth * 0.5, s.base, s.height);
       if (solid < 0) return Err('Failed lowering roof sleeve ${part.id}');
       if (s.innerWidth > 0.0) {
         final bore = s.round
-          ? g.cylinder(s.x, s.y, 0.0, 0.0, 0.0, 1.0, s.base - margin - 1.0, s.base + s.height + margin + 1.0,
-          s.innerWidth * 0.5)
+          ? g.cylinder({x: s.x, y: s.y, z: 0.0}, {x: 0.0, y: 0.0, z: 1.0}, s.base - margin - 1.0,
+          s.base + s.height + margin + 1.0, s.innerWidth * 0.5)
           : sleevePanel(s.innerWidth * 0.5, s.innerDepth * 0.5, s.base - 1.0, s.height + 2.0);
         if (bore < 0) return Err('Failed lowering roof sleeve bore ${part.id}');
         solid = g.cut(solid, bore);
@@ -1045,13 +1081,20 @@ class FastPreviewModel {
     return g.execute(placed, circularSegments);
   }
 
-  static function buildHostedOpening(o:Opening, wallDepth:Float, ox:Float, oy:Float, oz:Float,
-      xDir:Vector, contentKey:String, circularSegments:Int, includeOpeningParts:Bool,
-      cache:Null<FastPreviewCache>, blueprintCache:Null<CompiledBlueprintCache>,
-      buildOrCache:(String, String, () -> Result<MeshExecOutput, String>,
-    ? () -> Null<{ox:Float, oy:Float, oz:Float, sx:Float, sy:Float, sz:Float}>,
-    ? () -> Result<MeshExecOutput, String>) -> Void,
-      openingParts:Map<String, Map<String, PreviewMeshEntry>>):Void {
+  static function buildHostedOpening(o:Opening, placement:HostedOpeningPlacement,
+      ctx:HostedOpeningContext):Void {
+    final wallDepth = placement.wallDepth;
+    final ox = placement.ox;
+    final oy = placement.oy;
+    final oz = placement.oz;
+    final xDir = placement.xDir;
+    final contentKey = placement.contentKey;
+    final circularSegments = ctx.circularSegments;
+    final includeOpeningParts = ctx.includeOpeningParts;
+    final cache = ctx.cache;
+    final blueprintCache = ctx.blueprintCache;
+    final buildOrCache = ctx.buildOrCache;
+    final openingParts = ctx.openingParts;
     final bpResult = OpeningBlueprint.fromOpening(o, wallDepth);
     final bp = switch bpResult {
       case Ok(b): b;
@@ -1189,7 +1232,7 @@ class FastPreviewModel {
           final cx = readBpLength(fields, ["x", "ox", "origin_x"]) ?? 0.0;
           final cy = readBpLength(fields, ["y", "oy", "origin_y"]) ?? 0.0;
           final cz = readBpLength(fields, ["z", "oz", "origin_z"]) ?? 0.0;
-          opIdx = g.cylinder(cx, cy, cz, 0.0, 0.0, 1.0, fromVal, toVal, radius);
+          opIdx = g.cylinder({x: cx, y: cy, z: cz}, {x: 0.0, y: 0.0, z: 1.0}, fromVal, toVal, radius);
         case "cut", "fuse", "add", "union", "common", "intersect", "boolean":
           final opName = kind == "boolean" ? (readBpText(fields, "operation") ?? "fuse") : kind;
           final firstId = readBpText(fields, "first") ?? readBpText(fields, "target");

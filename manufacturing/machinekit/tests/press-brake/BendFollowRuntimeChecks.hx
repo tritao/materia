@@ -92,9 +92,12 @@ class BendFollowRuntimeChecks {
       ];
     }];
     final zero = [for (_ in 0...6) 0.0];
-    robot.submit(RobotCommand.ExecutionPlan(ExecutionPlanSubmission(Int64.ofInt(1),
-      Int64.ofInt(blueprint.revision), Int64.ofInt(blueprint.calibrationRevision), 1, from, zero, zero,
-      [TrajectorySegment(Int64.ofInt(0), Int64.fromFloat(span * 1e9), coefficients)])));
+    robot.submit(RobotCommand.ExecutionPlan(ExecutionPlanSubmission(Int64.ofInt(1), Int64.ofInt(blueprint.revision),
+      Int64.ofInt(blueprint.calibrationRevision), 1, {
+        position: from,
+        velocity: zero,
+        acceleration: zero
+      }, [TrajectorySegment(Int64.ofInt(0), Int64.fromFloat(span * 1e9), coefficients)])));
     for (_ in 0...450) harness.step(Int64.ofInt(++tick));
     var measured = false;
     final snapshot = robot.snapshot();
@@ -105,8 +108,12 @@ class BendFollowRuntimeChecks {
     }
     if (!measured) throw "Native analog wire changed the measured ram value";
     final follow = BendFollow(robot, arm, ReachableFollowTarget(arm, start),
-      ServoPlanOptions(Int64.ofInt(blueprint.revision), Int64.ofInt(blueprint.calibrationRevision)), 0.01, 20, 0.1,
-      0.5);
+      ServoPlanOptions(Int64.ofInt(blueprint.revision), Int64.ofInt(blueprint.calibrationRevision)), {
+        period: 0.01,
+        gain: 20,
+        maximumLinearSpeed: 0.1,
+        maximumAngularSpeed: 0.5
+      });
     var worst = 0.0;
     for (sample in 0...400) {
       // The first half changes the measured coordinate; the second holds it steady.
@@ -164,12 +171,29 @@ class BendFollowRuntimeChecks {
     final device = PressBrakeDevice(id -> input.get(id), (id, value) -> output.set(id, value));
     final measured = robot.snapshot();
     final q = [for (index in arm.jointIndices()) measured.positions.get(index)];
-    final runner = BendRunner(robot, arm, device, 2, ReachableFollowTarget(arm, q),
-      ServoPlanOptions(Int64.ofInt(revision), Int64.ofInt(calibrationRevision)),
-      BendRunnerSettings(Vec3(0, 0, 1), 0.001, 0.003, 10, 0.01, 20, 0.1, 0.5, 0.001, 0.00005, 0.0001),
-      () -> true, () -> arm.tcpPose([for (index in arm.jointIndices()) robot.snapshot().positions.get(index)]),
-      Transform3.from(arm.tcpPose(q).translation().add(Vec3(0, 0, 0.0001)), arm.tcpPose(q).rotation()),
-      Vec3(0, 0, 0.001));
+    final runner = BendRunner(robot, arm, device, {
+      programStep: 2,
+      target: ReachableFollowTarget(arm, q),
+      plans: ServoPlanOptions(Int64.ofInt(revision), Int64.ofInt(calibrationRevision)),
+      settings: BendRunnerSettings({
+        registrationAxis: Vec3(0, 0, 1),
+        creepSpeed: 0.001,
+        maximumCreep: 0.003,
+        phaseTimeout: 10,
+        period: 0.01,
+        gain: 20,
+        maximumLinearSpeed: 0.1,
+        maximumAngularSpeed: 0.5,
+        maximumFollowDeviation: 0.001,
+        registrationDistance: 0.00005,
+        registrationAngle: 0.0001
+      }),
+      holding: () -> true,
+      releasedPose: () -> arm.tcpPose([for (index in arm.jointIndices()) robot.snapshot().positions.get(index)]),
+      registrationEntry: Transform3.from(arm.tcpPose(q).translation().add(Vec3(0, 0, 0.0001)),
+        arm.tcpPose(q).rotation()),
+      withdrawalTranslation: Vec3(0, 0, 0.001)
+    });
     final clock = [initialTick];
 
     function step():Void {
@@ -300,11 +324,28 @@ class BendFollowRuntimeChecks {
     }
     input.set(PressBrakeChannels.FINGER_LEFT, Digital(false));
     input.set(PressBrakeChannels.FINGER_RIGHT, Digital(false));
-    final missingContact = BendRunner(robot, arm, device, 2, ReachableFollowTarget(arm, q),
-      ServoPlanOptions(Int64.ofInt(revision), Int64.ofInt(calibrationRevision)),
-      BendRunnerSettings(Vec3(0, 0, 1), 0.001, 0.00001, 10, 0.01, 20, 0.1, 0.5, 0.001, 0.00005, 0.0001),
-      () -> true, () -> arm.tcpPose(q),
-      arm.tcpPose([for (index in arm.jointIndices()) robot.snapshot().positions.get(index)]), Vec3.zero());
+    final missingContact = BendRunner(robot, arm, device, {
+      programStep: 2,
+      target: ReachableFollowTarget(arm, q),
+      plans: ServoPlanOptions(Int64.ofInt(revision), Int64.ofInt(calibrationRevision)),
+      settings: BendRunnerSettings({
+        registrationAxis: Vec3(0, 0, 1),
+        creepSpeed: 0.001,
+        maximumCreep: 0.00001,
+        phaseTimeout: 10,
+        period: 0.01,
+        gain: 20,
+        maximumLinearSpeed: 0.1,
+        maximumAngularSpeed: 0.5,
+        maximumFollowDeviation: 0.001,
+        registrationDistance: 0.00005,
+        registrationAngle: 0.0001
+      }),
+      holding: () -> true,
+      releasedPose: () -> arm.tcpPose(q),
+      registrationEntry: arm.tcpPose([for (index in arm.jointIndices()) robot.snapshot().positions.get(index)]),
+      withdrawalTranslation: Vec3.zero()
+    });
     missingContact.start();
     for (_ in 0...4) {
       missingContact.update(robot.snapshot(), 0.01);

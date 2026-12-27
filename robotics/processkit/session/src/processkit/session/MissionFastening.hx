@@ -45,6 +45,27 @@ import spatialkit.Transform3;
 import spatialkit.Vec3;
 import std.Int64;
 
+/** Simulated fastening devices serving a mission robot. */
+internal typedef MissionFasteningDevices = {
+  screwdrivers:Array<SimulatedScrewdriver>,
+  screwFeeders:Array<SimulatedScrewFeeder>,
+  blowFeeds:Array<SimulatedBlowFeed>
+};
+
+/** Mission, robot and collision-planning context for `MissionFastening`. */
+internal typedef MissionFasteningContext = {
+  mission:SceneArtifactMission,
+  robot:AssemblyRobot,
+  project:SessionBuildContext,
+  ownTools:Array<SceneArtifactRobotTool>,
+  assemblyParts:SimulationAssemblyParts,
+  localization:Localization,
+  signals:MissionCellSignals,
+  collision:MissionCollision,
+  jointMotions:MissionJointMotions,
+  registeredWork:(String) -> Null<RegisteredWorkEvidence>
+};
+
 /**
  * A mission robot's screwdriving: each `screw` step picks its screw, finds the entry (by force when the mission asks for
  * it), and tightens to the joint's program, replacing a rejected screw when the job declares a recovery. Keeps the
@@ -58,26 +79,41 @@ internal class MissionFastening {
   public private(set) var screwArm:Null<Manipulator>;
   /** The runner of the attempt running now, or of the last one. */
   public private(set) var screwing:Null<ScrewdrivingRunner> = null;
+  final screwdrivers:Array<SimulatedScrewdriver>;
+  final screwFeeders:Array<SimulatedScrewFeeder>;
+  final blowFeeds:Array<SimulatedBlowFeed>;
+  final mission:SceneArtifactMission;
+  final robot:AssemblyRobot;
+  final project:SessionBuildContext;
+  final ownTools:Array<SceneArtifactRobotTool>;
+  final assemblyParts:SimulationAssemblyParts;
+  final localization:Localization;
+  final signals:MissionCellSignals;
+  final collision:MissionCollision;
+  final jointMotions:MissionJointMotions;
+  final registeredWork:(String) -> Null<RegisteredWorkEvidence>;
   var screwRun:Null<FasteningExecution> = null;
   var recordedScrewRun:Null<FasteningExecution> = null;
   var recordedScrew:Null<ScrewdrivingRunner> = null;
 
-  /** `screwArm` is `missionArm`'s, and `registeredWork` finds the accepted contact registration of a work frame. */
+  /** `screwArm` is `missionArm`'s, and `context.registeredWork` finds the accepted contact registration of a work frame. */
   public function new(screwArm:Null<Manipulator>,
-      final screwdrivers:Array<SimulatedScrewdriver>,
-      final screwFeeders:Array<SimulatedScrewFeeder>,
-      final blowFeeds:Array<SimulatedBlowFeed>,
-      final mission:SceneArtifactMission,
-      final robot:AssemblyRobot,
-      final project:SessionBuildContext,
-      final ownTools:Array<SceneArtifactRobotTool>,
-      final assemblyParts:SimulationAssemblyParts,
-      final localization:Localization,
-      final signals:MissionCellSignals,
-      final collision:MissionCollision,
-      final jointMotions:MissionJointMotions,
-      final registeredWork:(String) -> Null<RegisteredWorkEvidence>) {
+      devices:MissionFasteningDevices,
+      context:MissionFasteningContext) {
     this.screwArm = screwArm;
+    this.screwdrivers = devices.screwdrivers;
+    this.screwFeeders = devices.screwFeeders;
+    this.blowFeeds = devices.blowFeeds;
+    this.mission = context.mission;
+    this.robot = context.robot;
+    this.project = context.project;
+    this.ownTools = context.ownTools;
+    this.assemblyParts = context.assemblyParts;
+    this.localization = context.localization;
+    this.signals = context.signals;
+    this.collision = context.collision;
+    this.jointMotions = context.jointMotions;
+    this.registeredWork = context.registeredWork;
   }
 
   /** The arm that works the mission's screwdriver, or null when no step drives a screw or probes with one. */
@@ -364,18 +400,20 @@ internal class MissionFastening {
         halfV = Math.min(halfV, registered.halfV);
         depthTolerance += registered.normalTravel;
       }
-      final limits = ScrewEntryLimits(activeProfile.contactForceN,
-        activeProfile.contactThresholdN,
-        activeProfile.confirmationSamples,
-        activeProfile.approachSpeed,
-        activeProfile.maximumLinearSpeed,
-        activeProfile.spiralRadiusMeters,
-        activeProfile.spiralPitchMeters,
-        activeProfile.spiralSpeed,
-        activeProfile.spiralTrackingGainPerSecond,
-        activeProfile.spiralTrackingToleranceMeters,
-        activeProfile.entryAdvanceMeters,
-        activeProfile.stallSeconds);
+      final limits = ScrewEntryLimits({
+        contactForceN: activeProfile.contactForceN,
+        contactThresholdN: activeProfile.contactThresholdN,
+        confirmationSamples: activeProfile.confirmationSamples,
+        approachSpeed: activeProfile.approachSpeed,
+        maximumLinearSpeed: activeProfile.maximumLinearSpeed,
+        spiralRadius: activeProfile.spiralRadiusMeters,
+        spiralPitch: activeProfile.spiralPitchMeters,
+        spiralSpeed: activeProfile.spiralSpeed,
+        trackingGainPerSecond: activeProfile.spiralTrackingGainPerSecond,
+        trackingTolerance: activeProfile.spiralTrackingToleranceMeters,
+        entryAdvance: activeProfile.entryAdvanceMeters,
+        stallSeconds: activeProfile.stallSeconds
+      });
       final admittance = CartesianAdmittance(Wrench3(Vec3(0, 0, -activeProfile.contactForceN),
         Vec3.zero()),
         activeProfile.virtualMass,
@@ -406,19 +444,22 @@ internal class MissionFastening {
         limits,
         admittance,
         plan.entry,
-        depthTolerance,
-        activeProfile.sensor,
-        sensorFrame.id,
-        tcpFromSensor,
-        Int64.fromFloat(activeProfile.maximumAgeSeconds * 1e9),
-        activeProfile.maximumForceN,
-        activeProfile.maximumTorqueNm,
-        activeProfile.maximumTravelMeters,
-        activeProfile.maximumTravelRadians,
-        activeProfile.maximumRunSeconds,
-        halfU,
-        halfV,
-        null,
+        {
+          sensorId: activeProfile.sensor,
+          sensorFrame: sensorFrame.id,
+          tcpFromSensor: tcpFromSensor,
+          maximumAgeNs: Int64.fromFloat(activeProfile.maximumAgeSeconds * 1e9)
+        },
+        {
+          depthTolerance: depthTolerance,
+          maximumForceN: activeProfile.maximumForceN,
+          maximumTorqueNm: activeProfile.maximumTorqueNm,
+          maximumTravelMeters: activeProfile.maximumTravelMeters,
+          maximumTravelRadians: activeProfile.maximumTravelRadians,
+          maximumRunSeconds: activeProfile.maximumRunSeconds,
+          regionHalfU: halfU,
+          regionHalfV: halfV
+        },
         feed);
     };
   }
@@ -490,17 +531,20 @@ internal class MissionFastening {
     final compiler = ProgramCompiler(solver,
       planning.validation(),
       MissionPlayer.FRAME,
-      planning.velocity,
-      planning.acceleration,
-      planning.jerk,
-      planning.jerkProvenance,
-      planning.startTolerances(0.005),
-      null,
-      0.002,
-      0.2,
-      0.00005,
-      0.02,
-      IkTolerance(0.00005, 0.001, 300, 0.03)) {
+      {
+        maxVelocity: planning.velocity,
+        maxAcceleration: planning.acceleration,
+        maxJerk: planning.jerk,
+        jerkProvenance: planning.jerkProvenance,
+        startTolerances: planning.startTolerances(0.005)
+      },
+      {
+        cartesianResolution: 0.002,
+        maxJointJump: 0.2,
+        positionTolerance: 0.00005,
+        orientationTolerance: 0.02,
+        ikTolerance: IkTolerance(0.00005, 0.001, 300, 0.03)
+      }) {
         planningAssumptions = planning.assumptions.copy(),
         planCheck = planning.check()
       };

@@ -55,6 +55,26 @@ typedef LoweredSheetModel = {
   final nextBendId:Int;
 }
 
+/** Cohesive flange/hem attachment inputs passed to `HxonSheetLowerer.appendFlangeToModel`. */
+private typedef SheetFlangeAppendSpec = {
+  sourceId:String,
+  featId:String,
+  wallId:Int,
+  edgeId:String,
+  leg:Float,
+  angleRad:Float,
+  innerRadius:Float,
+  kFactor:Float,
+  shift:Float,
+  gap1:Float,
+  gap2:Float,
+  extend1:Float,
+  extend2:Float,
+  relief:SheetReliefKind,
+  reliefWidth:Float,
+  reliefDepth:Float
+}
+
 /**
  * Pure-data Layer-1 lowerer for `.part.hxon` sheet-metal features (`sheetBase`, `sheetFlange`,
  * `sheetCut`, `sheetHem`) into exact 3D `FeatureGraph` ops (`extrude`, `revolve`, `fuse`, `cut`)
@@ -224,8 +244,24 @@ class HxonSheetLowerer {
         case Err(_): return false;
       };
 
-    return appendFlangeToModel(state, srcModel, sourceId, featId, wallId, edgeId, leg, angleRad, innerRadius,
-      kFactor, shift, gap1, gap2, extend1, extend2, relief, reliefWidth, reliefDepth);
+    return appendFlangeToModel(state, srcModel, {
+      sourceId: sourceId,
+      featId: featId,
+      wallId: wallId,
+      edgeId: edgeId,
+      leg: leg,
+      angleRad: angleRad,
+      innerRadius: innerRadius,
+      kFactor: kFactor,
+      shift: shift,
+      gap1: gap1,
+      gap2: gap2,
+      extend1: extend1,
+      extend2: extend2,
+      relief: relief,
+      reliefWidth: reliefWidth,
+      reliefDepth: reliefDepth
+    });
   }
 
   public static function lowerSheetHem(state:HxonLowererState, node:Block, prefix:String, featId:String):Bool {
@@ -275,8 +311,24 @@ class HxonSheetLowerer {
         case Err(_): return false;
       };
 
-    return appendFlangeToModel(state, srcModel, sourceId, featId, wallId, edgeId, hemLength, angleRad, innerRadius,
-      kFactor, 0.0, 0.0, 0.0, 0.0, 0.0, SheetReliefKind.SheetReliefNone, 0.0, 0.0);
+    return appendFlangeToModel(state, srcModel, {
+      sourceId: sourceId,
+      featId: featId,
+      wallId: wallId,
+      edgeId: edgeId,
+      leg: hemLength,
+      angleRad: angleRad,
+      innerRadius: innerRadius,
+      kFactor: kFactor,
+      shift: 0.0,
+      gap1: 0.0,
+      gap2: 0.0,
+      extend1: 0.0,
+      extend2: 0.0,
+      relief: SheetReliefKind.SheetReliefNone,
+      reliefWidth: 0.0,
+      reliefDepth: 0.0
+    });
   }
 
   public static function lowerSheetCut(state:HxonLowererState, node:Block, prefix:String, featId:String):Bool {
@@ -348,10 +400,24 @@ class HxonSheetLowerer {
     return true;
   }
 
-  static function appendFlangeToModel(state:HxonLowererState, srcModel:LoweredSheetModel, sourceId:String,
-      featId:String, wallId:Int, edgeId:String, leg:Float, angleRad:Float, innerRadius:Float, kFactor:Float,
-      shift:Float, gap1:Float, gap2:Float, extend1:Float, extend2:Float, relief:SheetReliefKind,
-      reliefWidth:Float, reliefDepth:Float):Bool {
+  static function appendFlangeToModel(state:HxonLowererState, srcModel:LoweredSheetModel,
+      spec:SheetFlangeAppendSpec):Bool {
+    final sourceId = spec.sourceId;
+    final featId = spec.featId;
+    final wallId = spec.wallId;
+    final edgeId = spec.edgeId;
+    final leg = spec.leg;
+    final angleRad = spec.angleRad;
+    final innerRadius = spec.innerRadius;
+    final kFactor = spec.kFactor;
+    final shift = spec.shift;
+    final gap1 = spec.gap1;
+    final gap2 = spec.gap2;
+    final extend1 = spec.extend1;
+    final extend2 = spec.extend2;
+    final relief = spec.relief;
+    final reliefWidth = spec.reliefWidth;
+    final reliefDepth = spec.reliefDepth;
     final targetWallIdx = findWallIndex(srcModel.walls, wallId);
     if (targetWallIdx < 0) return false;
     final parentWall = srcModel.walls[targetWallIdx];
@@ -744,8 +810,9 @@ class HxonSheetLowerer {
     final frameA = edgeLocalFrame(b.edgeAStart, b.edgeAEnd, false);
     final frameB = edgeLocalFrame(b.edgeBStart, b.edgeBEnd, true);
     if (frameA == null || frameB == null) return null;
-    final endLocal = LoweredPlane3D.fromOriginXNormal(kin.endLocalX, 0.0, kin.endLocalZ,
-      kin.endXAxisX, 0.0, kin.endXAxisZ, kin.endZAxisX, 0.0, kin.endZAxisZ);
+    final endLocal = LoweredPlane3D.fromOriginXNormal({x: kin.endLocalX, y: 0.0, z: kin.endLocalZ},
+      {x: kin.endXAxisX, y: 0.0, z: kin.endXAxisZ},
+      {x: kin.endZAxisX, y: 0.0, z: kin.endZAxisZ});
     return composePlanes(composePlanes(frameA, endLocal), invertPlane(frameB));
   }
 
@@ -762,7 +829,8 @@ class HxonSheetLowerer {
     // outward = tangent × Z = (ty, -tx, 0)
     final xx = isChild ? -ty : ty;
     final xy = isChild ? tx : -tx;
-    return LoweredPlane3D.fromOriginXNormal(ox, oy, 0.0, xx, xy, 0.0, 0.0, 0.0, 1.0);
+    return LoweredPlane3D.fromOriginXNormal({x: ox, y: oy, z: 0.0}, {x: xx, y: xy, z: 0.0},
+      {x: 0.0, y: 0.0, z: 1.0});
   }
 
   static function composePlanes(parent:LoweredPlane3D, local:LoweredPlane3D):LoweredPlane3D {
@@ -775,7 +843,7 @@ class HxonSheetLowerer {
     final nx = parent.xx * local.nx + parent.yx * local.ny + parent.nx * local.nz;
     final ny = parent.xy * local.nx + parent.yy * local.ny + parent.ny * local.nz;
     final nz = parent.xz * local.nx + parent.yz * local.ny + parent.nz * local.nz;
-    return LoweredPlane3D.fromOriginXNormal(ox, oy, oz, xx, xy, xz, nx, ny, nz);
+    return LoweredPlane3D.fromOriginXNormal({x: ox, y: oy, z: oz}, {x: xx, y: xy, z: xz}, {x: nx, y: ny, z: nz});
   }
 
   static function invertPlane(p:LoweredPlane3D):LoweredPlane3D {
@@ -783,7 +851,8 @@ class HxonSheetLowerer {
     final ox = -(p.xx * p.ox + p.xy * p.oy + p.xz * p.oz);
     final oy = -(p.yx * p.ox + p.yy * p.oy + p.yz * p.oz);
     final oz = -(p.nx * p.ox + p.ny * p.oy + p.nz * p.oz);
-    return LoweredPlane3D.fromOriginXNormal(ox, oy, oz, p.xx, p.yx, p.nx, p.xz, p.yz, p.nz);
+    return LoweredPlane3D.fromOriginXNormal({x: ox, y: oy, z: oz}, {x: p.xx, y: p.yx, z: p.nx},
+      {x: p.xz, y: p.yz, z: p.nz});
   }
 
   static function projectPointBetweenPlanes(pt:LoweredPoint2D, src:LoweredPlane3D,

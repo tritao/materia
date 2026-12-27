@@ -761,14 +761,11 @@ private class AutomationFakeRobot implements Robot {
       ],
       robotkit.core.ExecutionCapabilities.unavailable(),
       robotkit.core.TimingCapabilities(false, false, trajectorykit.validation.ValidationGuarantee.Unchecked));
-    snapshotValue = RobotSnapshot(logicalId,
-      Int64.ofInt(0),
-      Int64.ofInt(0),
-      [for (_ in joints) 0.0],
-      [for (_ in joints) 0.0],
-      [for (_ in joints) 0.0],
-      0,
-      0);
+    snapshotValue = RobotSnapshot(logicalId, Int64.ofInt(0), Int64.ofInt(0), {
+      positions: [for (_ in joints) 0.0],
+      velocities: [for (_ in joints) 0.0],
+      efforts: [for (_ in joints) 0.0]
+    }, 0, 0);
   }
   public function id():RobotId return logicalId;
   public function status():RobotStatus return Ready;
@@ -863,16 +860,13 @@ private class FixedPoseLocalization implements Localization {
   public function new(pose:Pose2) this.pose = pose;
 
   public function update(snapshot:RobotSnapshot):LocalizationState {
-    currentState = LocalizationState(snapshot.sourceSequence,
-      pose,
-      "map",
-      "base",
-      PoseCovariance2.zero(),
-      LocalizationQuality.Good,
-      snapshot.sourceTimestampNs,
-      snapshot.receivedTimestampNs,
-      snapshot.sourceClockId,
-      snapshot.receivedClockId);
+    currentState = LocalizationState(snapshot.sourceSequence, pose, "map", "base", PoseCovariance2.zero(),
+      LocalizationQuality.Good, {
+        sourceTimestampNs: snapshot.sourceTimestampNs,
+        receivedTimestampNs: snapshot.receivedTimestampNs,
+        sourceClockId: snapshot.sourceClockId,
+        receivedClockId: snapshot.receivedClockId
+      });
     return currentState;
   }
 

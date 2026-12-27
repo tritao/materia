@@ -60,12 +60,16 @@ class CapabilityCodec {
       value.jointCount,
       modes,
       robotkit.core.ExecutionCapabilities(e.plans,
-      e.maximumPolynomialDegree,
-      e.maximumJoints,
-      e.maximumSegments,
-      e.timedEvents,
-      e.replacementBoundaries,
-      e.holdResume,
+      {
+        maximumPolynomialDegree: e.maximumPolynomialDegree,
+        maximumJoints: e.maximumJoints,
+        maximumSegments: e.maximumSegments
+      },
+      {
+        timedEvents: e.timedEvents,
+        replacementBoundaries: e.replacementBoundaries,
+        holdResume: e.holdResume
+      },
       guarantee(e.polynomialLimits, e.samplingResolutionNs)),
       robotkit.core.TimingCapabilities(t.deadlines,
       t.clockMapping, guarantee(t.prediction, t.samplingResolutionNs)),

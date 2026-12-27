@@ -21,8 +21,8 @@ class OrbitFrameTests {
     final directory = "build/orbit-frame-tests";
     std.fs.Files.createDirectory(directory).unwrap();
     final fonts = TestPaths.hostFonts();
-    final editor = ReferenceEditorApp(fonts, directory + "/workspace.json", null, null,
-      UiHostContext.detached(fonts, events));
+    final editor = ReferenceEditorApp(fonts, directory + "/workspace.json", null,
+      {hostContext: UiHostContext.detached(fonts, events)});
     defer editor.dispose();
     editor.workspace.close("start");
     final frame = LayoutFrame(1320, 900);

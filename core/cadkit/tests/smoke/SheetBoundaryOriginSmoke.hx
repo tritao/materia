@@ -64,7 +64,8 @@ class SheetBoundaryOriginSmoke {
         }
       }
     }
-    final relief = ReliefGeometry.cut(stock, stock.segment(0, 1), 0, 0, Rectangular, 1, 2, "flange");
+    final relief = ReliefGeometry.cut(stock, stock.segment(0, 1),
+      {type: Rectangular, width: 1, depth: 2}, "flange");
     check(count(relief, false) > 0 && count(relief, true) == 0, "relief slots retain their explicit purpose");
     final roles = stock.origins();
     roles[0][1] = Cut("selected");

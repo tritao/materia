@@ -88,16 +88,18 @@ class RobotServerAuth {
     final principal = principalFor(s, transport);
     s.sendTo(transport,
       observerSession,
-      RobotProtocol.welcome(robotkit.protocol.Welcome(RobotFrame.VERSION,
-      "robotd",
-      observerSession,
-      Int64.ofInt(s.robotId),
-      false,
-      Int64.ofInt(0),
-      0,
-      OutboundPolicy.capabilities(),
-      principal.identity,
-      grants(principal)),
+      RobotProtocol.welcome(robotkit.protocol.Welcome({
+        protocolVersion: RobotFrame.VERSION,
+        serverName: "robotd",
+        sessionId: observerSession,
+        robotId: Int64.ofInt(s.robotId),
+        controlGranted: false,
+        leaseId: Int64.ofInt(0),
+        leaseTimeoutMs: 0,
+        capabilities: OutboundPolicy.capabilities(),
+        identity: principal.identity,
+        permissions: grants(principal)
+      }),
       observerSession));
     s.sendTo(transport,
       observerSession,
@@ -215,16 +217,18 @@ class RobotServerAuth {
       s.controlOwner = RemoteController(s.sessionId);
       s.lastLeaseRenewalNs = NativeKit.nk_time_now_ns();
     }
-    s.send(RobotProtocol.welcome(robotkit.protocol.Welcome(RobotFrame.VERSION,
-      "robotd",
-      s.sessionId,
-      Int64.ofInt(s.robotId),
-      s.controllerGranted,
-      s.controllerGranted ? s.sessionId : Int64.ofInt(0),
-      s.controllerGranted ? RobotServer.CONTROL_LEASE_TIMEOUT_MS : 0,
-      OutboundPolicy.capabilities(),
-      principalFor(s, s.client).identity,
-      grants(principalFor(s, s.client))),
+    s.send(RobotProtocol.welcome(robotkit.protocol.Welcome({
+      protocolVersion: RobotFrame.VERSION,
+      serverName: "robotd",
+      sessionId: s.sessionId,
+      robotId: Int64.ofInt(s.robotId),
+      controlGranted: s.controllerGranted,
+      leaseId: s.controllerGranted ? s.sessionId : Int64.ofInt(0),
+      leaseTimeoutMs: s.controllerGranted ? RobotServer.CONTROL_LEASE_TIMEOUT_MS : 0,
+      capabilities: OutboundPolicy.capabilities(),
+      identity: principalFor(s, s.client).identity,
+      permissions: grants(principalFor(s, s.client))
+    }),
       s.sessionId));
     s.send(RobotProtocol.description(RobotDescription(Int64.ofInt(s.robotId),
       s.robot.name,

@@ -3,6 +3,14 @@ package archkit;
 import bimkit.core.Storey;
 import bimkit.core.Wall;
 
+typedef WallDraftInput = {
+  along:Float,
+  x:Float,
+  y:Float,
+  tolerance:Float,
+  distance:Int
+}
+
 /** Centreline geometry for a two-click wall edit on one storey. */
 class WallDraft {
   var merge = "";
@@ -40,9 +48,12 @@ class WallDraft {
     else resize(w, pick < target, target);
   }
 
-  public function new(public final level:Storey, public final source:Wall, mode:String, along:Float, x:Float, y:Float,
-      tolerance:Float,
-      distance:Int) {
+  public function new(public final level:Storey, public final source:Wall, mode:String, input:WallDraftInput) {
+    final along = input.along;
+    final x = input.x;
+    final y = input.y;
+    final tolerance = input.tolerance;
+    final distance = input.distance;
     if (mode == "Offset") {
       if (distance <= 0) {
         problem = "Enter a positive distance in mm or metres";
@@ -137,7 +148,6 @@ class WallDraft {
       for (edit in edits) next = try WallEdit.resize(next, edit.id, edit.finish, edit.target);
       return Ok(next);
     }
-    final p = lines[0];
-    return Authoring.wall(plan, level.id, p.x, p.y, p.ex, p.ey, source.assembly.id);
+    return Authoring.wall(plan, level.id, lines[0], source.assembly.id);
   }
 }

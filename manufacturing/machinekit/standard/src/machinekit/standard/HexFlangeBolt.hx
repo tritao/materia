@@ -40,13 +40,90 @@ class HexFlangeBolt extends MachineComponent implements ScrewFastener {
     return table.get(() -> Catalog("ISO 4162 flange bolt",
       row -> row.size,
       [
-        row("M5", 5, 0.8, 7, 5.6, 11.4, 1, 5.7, 9.4, 16),
-        row("M6", 6, 1, 8, 6.8, 13.6, 1.1, 6.8, 11.6, 18),
-        row("M8", 8, 1.25, 10, 8.5, 17, 1.2, 9.2, 14.9, 22),
-        row("M10", 10, 1.5, 13, 9.7, 20.8, 1.5, 11.2, 18.7, 26),
-        row("M12", 12, 1.75, 15, 11.9, 24.7, 1.8, 13.7, 22.5, 30),
-        row("M14", 14, 2, 18, 12.9, 28.6, 2.1, 15.7, 26.4, 34),
-        row("M16", 16, 2, 21, 15.1, 32.8, 2.4, 17.7, 30.6, 38)
+        {
+          size: "M5",
+          diameter: 5,
+          pitch: 0.8,
+          acrossFlats: 7,
+          headHeight: 5.6,
+          flangeDiameter: 11.4,
+          flangeThickness: 1,
+          bearingInnerDiameter: 5.7,
+          bearingOuterDiameter: 9.4,
+          threadLength: 16
+        },
+        {
+          size: "M6",
+          diameter: 6,
+          pitch: 1,
+          acrossFlats: 8,
+          headHeight: 6.8,
+          flangeDiameter: 13.6,
+          flangeThickness: 1.1,
+          bearingInnerDiameter: 6.8,
+          bearingOuterDiameter: 11.6,
+          threadLength: 18
+        },
+        {
+          size: "M8",
+          diameter: 8,
+          pitch: 1.25,
+          acrossFlats: 10,
+          headHeight: 8.5,
+          flangeDiameter: 17,
+          flangeThickness: 1.2,
+          bearingInnerDiameter: 9.2,
+          bearingOuterDiameter: 14.9,
+          threadLength: 22
+        },
+        {
+          size: "M10",
+          diameter: 10,
+          pitch: 1.5,
+          acrossFlats: 13,
+          headHeight: 9.7,
+          flangeDiameter: 20.8,
+          flangeThickness: 1.5,
+          bearingInnerDiameter: 11.2,
+          bearingOuterDiameter: 18.7,
+          threadLength: 26
+        },
+        {
+          size: "M12",
+          diameter: 12,
+          pitch: 1.75,
+          acrossFlats: 15,
+          headHeight: 11.9,
+          flangeDiameter: 24.7,
+          flangeThickness: 1.8,
+          bearingInnerDiameter: 13.7,
+          bearingOuterDiameter: 22.5,
+          threadLength: 30
+        },
+        {
+          size: "M14",
+          diameter: 14,
+          pitch: 2,
+          acrossFlats: 18,
+          headHeight: 12.9,
+          flangeDiameter: 28.6,
+          flangeThickness: 2.1,
+          bearingInnerDiameter: 15.7,
+          bearingOuterDiameter: 26.4,
+          threadLength: 34
+        },
+        {
+          size: "M16",
+          diameter: 16,
+          pitch: 2,
+          acrossFlats: 21,
+          headHeight: 15.1,
+          flangeDiameter: 32.8,
+          flangeThickness: 2.4,
+          bearingInnerDiameter: 17.7,
+          bearingOuterDiameter: 30.6,
+          threadLength: 38
+        }
       ],
       s -> ({
         source: DIMENSION_SOURCE,
@@ -68,20 +145,6 @@ class HexFlangeBolt extends MachineComponent implements ScrewFastener {
         ]
       })));
   }
-  static function row(size:String,
-      d:Float, p:Float, s:Float, k:Float, dc:Float, c:Float, da:Float, dw:Float, b:Float):HexFlangeBoltSpec return {
-        size: size,
-        diameter: d,
-        pitch: p,
-        acrossFlats: s,
-        headHeight: k,
-        flangeDiameter: dc,
-        flangeThickness: c,
-        bearingInnerDiameter: da,
-        bearingOuterDiameter: dw,
-        threadLength: b
-      };
-
   public static function metric(size:String,
       length:Float, propertyClass:PropertyClass = Steel88):HexFlangeBolt return HexFlangeBolt(catalog().get(size),
     length,
@@ -150,10 +213,7 @@ class HexFlangeBolt extends MachineComponent implements ScrewFastener {
     return recipe.get(() -> ComponentType("machinekit.standard.hex-flange-bolt",
       [P.catalog("size", catalog(), "M6"), P.length("length", 20), P.choice("propertyClass", ["8.8", "10.9"], "8.8")],
       v -> metric(v.token("size"), v.number("length"), PropertyClasses.parse(v.token("propertyClass"))),
-      true,
-      true,
-      null,
-      false).procured(_ -> Buy(null, null, "ISO 4162")));
+      true, {materialInDesignation: true, materialEditable: false}).procured(_ -> Buy(null, null, "ISO 4162")));
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function values():ComponentValues return ComponentValues().setToken("size",

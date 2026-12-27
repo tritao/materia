@@ -248,9 +248,7 @@ class DesignInterfaceTests {
         "cover-slide",
         "service-cover",
         "mount",
-        AssemblyVector(0, 1, 0),
-        0,
-        {lower: 0, upper: 100, effort: null, velocity: null});
+        {axis: AssemblyVector(0, 1, 0), value: 0, limits: {lower: 0, upper: 100, effort: null, velocity: null}});
     }
     a.addDesignRequirement(AccessPath("lubrication",
       {member: "housing", feature: "lubrication"},

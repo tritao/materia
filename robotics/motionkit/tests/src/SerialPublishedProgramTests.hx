@@ -100,12 +100,16 @@ import std.Int64;
     final compiler = ProgramCompiler(solver,
       limits,
       "work",
-      [0.04, 0.04, 0.04],
-      [1.0, 1.0, 1.0],
-      [10.0, 10.0, 10.0],
-      [for (_ in 0...3) "Synthetic serial runner drive envelope"],
-      StartTolerances.uniform(3, 2e-6, 1e-6, 1e-6),
-      AffinePathTiming(1e-9, solver.affineMap()));
+      {
+        maxVelocity: [0.04, 0.04, 0.04],
+        maxAcceleration: [1.0, 1.0, 1.0],
+        maxJerk: [10.0, 10.0, 10.0],
+        jerkProvenance: [for (_ in 0...3) "Synthetic serial runner drive envelope"],
+        startTolerances: StartTolerances.uniform(3, 2e-6, 1e-6, 1e-6)
+      },
+      {
+        timing: AffinePathTiming(1e-9, solver.affineMap())
+      });
     compiler.maximumPathPlanSeconds = 1;
     if (shaped) compiler.shapeJoints([for (_ in 0...3) InputShaper.named("zv", 25, 0.01)]);
     final motion = ManipulatorMotion(robot,
@@ -361,12 +365,16 @@ import std.Int64;
     final compiler = ProgramCompiler(solver,
       limits,
       "work",
-      [0.04, 0.04, 0.04],
-      [1.0, 1.0, 1.0],
-      [10.0, 10.0, 10.0],
-      [for (_ in 0...3) "Synthetic serial rapid drive envelope; not a hardware rating"],
-      StartTolerances.uniform(3, 2e-6, 1e-6, 1e-6),
-      AffinePathTiming(1e-9, solver.affineMap()));
+      {
+        maxVelocity: [0.04, 0.04, 0.04],
+        maxAcceleration: [1.0, 1.0, 1.0],
+        maxJerk: [10.0, 10.0, 10.0],
+        jerkProvenance: [for (_ in 0...3) "Synthetic serial rapid drive envelope; not a hardware rating"],
+        startTolerances: StartTolerances.uniform(3, 2e-6, 1e-6, 1e-6)
+      },
+      {
+        timing: AffinePathTiming(1e-9, solver.affineMap())
+      });
     final settings = PublishedPathClockSettings(0.001, 60, 0.001);
     final motion = ManipulatorMotion(robot,
       compiler,
@@ -385,13 +393,13 @@ import std.Int64;
       final program = MotionProgram([MotionOp.MoveJ(motionkit.program.MoveTarget.JointTarget([0.04, 0.01, 0]),
         motionkit.MotionOptions(),
         motionkit.program.Blend.ExactStop)]);
-      final reference = Trajectory.generateStateToState([0, 0, 0],
-        [0, 0, 0],
-        [0, 0, 0],
+      final reference = Trajectory.generateStateToState({
+        position: [0, 0, 0],
+        velocity: [0, 0, 0],
+        acceleration: [0, 0, 0]
+      },
         [0.04, 0.01, 0],
-        [0.04, 0.04, 0.04],
-        [1, 1, 1],
-        [10, 10, 10]);
+        {velocity: [0.04, 0.04, 0.04], acceleration: [1, 1, 1], jerk: [10, 10, 10]});
       final originalSeconds = reference.durationSeconds();
       reference.dispose();
       motion.run(program);

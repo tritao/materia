@@ -1,5 +1,15 @@
 package kinematicskit;
 
+/** Optional solver settings for `DampedLeastSquares.solve`. */
+typedef DlsOptions = {
+  ?maxIterations:Int,
+  ?damping:Float,
+  ?rankTolerance:Float,
+  ?workspace:SolverWorkspace,
+  ?maxStep:Float,
+  ?translationScale:Float
+}
+
 /**
  * Fixed-damping least squares: each iteration takes the full step
  * `(JᵀJ + λ²I) Δq = Jᵀe` over the active DOFs, then clamps them into their
@@ -21,12 +31,13 @@ package kinematicskit;
 class DampedLeastSquares {
   public static function solve(problem:KinematicProblem,
       seed:KinematicState,
-      maxIterations:Int = 100,
-      damping:Float = 0.02,
-      rankTolerance:Float = 1e-8,
-      ?workspace:SolverWorkspace,
-      maxStep:Float = Math.POSITIVE_INFINITY,
-      translationScale:Float = 1.0):KinematicSolution {
+      ?options:DlsOptions):KinematicSolution {
+    final maxIterations = options?.maxIterations ?? 100;
+    final damping = options?.damping ?? 0.02;
+    final rankTolerance = options?.rankTolerance ?? 1e-8;
+    final workspace = options?.workspace;
+    final maxStep = options?.maxStep ?? Math.POSITIVE_INFINITY;
+    final translationScale = options?.translationScale ?? 1.0;
     if (problem == null || seed == null
       || seed.model != problem.model) {
       throw "Damped least squares requires a problem and a seed state of its model";

@@ -186,14 +186,16 @@ class TendingElectricPhysicsPlayback {
       if (match.length != 1 || match[0].registration == null) throw "Vise pickup needs reviewed grasp registration";
       seed = review.park;
     }
-    final cell = TendingElectricSimCell(scene,
-      SceneArtifact.decode(fixtureBytes),
-      seed,
-      placement,
-      proposal.numbers("millLoadPosition"),
-      backend,
-      if (smoke) "a" else if (pickupSide != null)(if (pickupSide == "a") "b" else "a") else traySide ?? locatingSide,
-      locatingSide != null);
+    final cell = TendingElectricSimCell(scene, {
+      fixturesScene: SceneArtifact.decode(fixtureBytes),
+      park: seed,
+      placement: placement,
+      load: proposal.numbers("millLoadPosition"),
+      backend: backend,
+      initialOpenSide: if (smoke) "a" else if (pickupSide != null)(if (pickupSide == "a") "b" else "a")
+        else traySide ?? locatingSide,
+      initialDoorOpen: locatingSide != null
+    });
     if (smoke) cell.progressPath = root + "electric-physics-withdrawal-progress.json";
     if (placementSmoke) cell.progressPath = root + "electric-physics-placement-progress.json";
     final progressOverride = std.process.Environment.variable("MATERIA_TENDING_PROGRESS_PATH");

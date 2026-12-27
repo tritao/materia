@@ -23,6 +23,12 @@ import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materialkit.MaterialLibrary;
 
+private typedef FlangeTrim = {
+  final start:Float;
+  final end:Float;
+  final mirrored:Bool;
+}
+
 /** Fixed and moving chip shields, formed from one 2 mm blank per role; no welding.
  * Mounting holes are cut only by JointFasteners. Tool ports follow PanelHolePlug
  * and the foot-bolt axes. The rear flat lid is laser cut; other roles are formed. */
@@ -45,7 +51,7 @@ class HobberChipCover extends MachineComponent {
     .choice("role", MADE, "XleftFront")];
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.hobbing.chip-cover", parameters(),
-      v -> HobberChipCover(HobberSkeleton.reference(), v), false, false, null, false)
+      v -> HobberChipCover(HobberSkeleton.reference(), v), false, {materialEditable: false})
       .versioned(2).numbered(v -> "HOBBER-GUARD-" + v.token("role").toUpperCase())
       .procured(v -> Make(v.token("role") == "Xrear" ? "cut plate" : "cut and formed sheet"))
       .requiring(v -> routeFor(v.token("role")).requirements()));
@@ -163,10 +169,13 @@ class HobberChipCover extends MachineComponent {
     1
   ])
     BoltedFace.drilledToSuit("chip-" + (front ? "front" : "rear") + side, plane(footX(skeleton, front),
-    side * footY(skeleton), footZ(skeleton), -1), 12, 12, 12, 20, BoltedFace.ThreadMaterial.Steel, "M3")];
+    side * footY(skeleton), footZ(skeleton), -1), 12, 12, 12, 20, {
+      material: BoltedFace.ThreadMaterial.Steel,
+      size: "M3"
+    })];
   public static function carriageReceivers():Array<BoltedFace> {
     final faces = [for (x in [170.0, 350.0]) for (side in [-1, 1]) BoltedFace.drilledToSuit("skirt-" + x + "-" + side,
-      plane(x, side * 100, 260, 1), 14, 14, 10, 20, BoltedFace.ThreadMaterial.Steel, "M4")];
+      plane(x, side * 100, 260, 1), 14, 14, 10, 20, {material: BoltedFace.ThreadMaterial.Steel, size: "M4"})];
     return faces;
   }
   override public function fasteningFaces():Array<BoltedFace> {
@@ -175,9 +184,12 @@ class HobberChipCover extends MachineComponent {
       final front = role.endsWith("Front");
       return [
         BoltedFace.clamped("pad", plane(footX(skeleton, front), side * footY(skeleton), footZ(skeleton), 1),
-          zero, 4.0, 2, "M3", null, false, true),
-        front ? BoltedFace.clamped("lid", plane(242, side * lidY(skeleton), 222, -1), zero, 4.0, 2, "M3", null,
-          false, true)
+          zero, 4.0, 2, {size: "M3", drawn: false, washer: true}),
+        front ? BoltedFace.clamped("lid", plane(242, side * lidY(skeleton), 222, -1), zero, 4.0, 2, {
+          size: "M3",
+          drawn: false,
+          washer: true
+        })
           : BoltedFace.through("lid", plane(rearLidCentre(skeleton), side * lidY(skeleton), 232, -1),
           rearLidHoles(skeleton), 4.0, 2, "M3", false)
       ];
@@ -190,12 +202,15 @@ class HobberChipCover extends MachineComponent {
         ? BoltedFace.through("side" + wing, plane(242, wing * lidY(skeleton), 222, 1), zero, 4.0, 2, "M3",
         false)
         : BoltedFace.clamped("side" + wing, plane(rearLidCentre(skeleton), wing * lidY(skeleton), 232, 1),
-        rearLidHoles(skeleton), 4.0, 2, "M3", null, false, true)];
+        rearLidHoles(skeleton), 4.0, 2, {size: "M3", drawn: false, washer: true})];
     }
     if (role == "Xskirt") {
       return [for (x in [170.0, 350.0]) for (wing in [-1, 1])
-        BoltedFace.clamped("tab" + x + "-" + wing, plane(x, wing * 100, 260, -1), zero, 5.0, 2, "M4", null, false,
-        true)];
+        BoltedFace.clamped("tab" + x + "-" + wing, plane(x, wing * 100, 260, -1), zero, 5.0, 2, {
+          size: "M4",
+          drawn: false,
+          washer: true
+        })];
     }
     throw "Unknown X chip cover role: " + role;
   }
@@ -256,14 +271,21 @@ class HobberChipCover extends MachineComponent {
     return {base: base, edge: i -> "sketch:e" + (mirrored ? (2 * n - 2 - i) % n : i)};
   }
 
-  /** A flange on the right-hand polygon's edge `i`, its span cut back by `start` and `end` along that edge. */
+  /** A flange on the right-hand polygon's edge `i`, its span cut back by `trim` along that edge. */
   static function flange(b:DocumentBuilder, from:SheetFeature, wall:Int, edge:String, leg:Float, up:Bool,
-      start:Float = 0, end:Float = 0,
-      mirrored:Bool = false):SheetEdgeFlangeFeature
+      ?trim:FlangeTrim):SheetEdgeFlangeFeature {
+    final start = trim?.start ?? 0.0;
+    final end = trim?.end ?? 0.0;
+    final mirrored = trim?.mirrored ?? false;
     return b.sheetFlange(from, [SheetSelectedEdge(wall:, identity: edge)], leg,
-      up ? Math.PI / 2 : -Math.PI / 2, RADIUS, Leg,
-      BendOutside, 0,
-      mirrored ? end : start, mirrored ? start : end);
+      up ? Math.PI / 2 : -Math.PI / 2, RADIUS, {
+        lengthSpec: Leg,
+        position: BendOutside,
+        offset: 0,
+        gap1: mirrored ? end : start,
+        gap2: mirrored ? start : end
+      });
+  }
 
   /** Side cover: a roof with an upstand on its outer edge, and a web down its inner edge to a foot on the drive seat. */
   static function side(skeleton:HobberSkeleton, b:DocumentBuilder, front:Bool, mirrored:Bool):Feature {
@@ -275,8 +297,11 @@ class HobberChipCover extends MachineComponent {
     final inner = footY(skeleton) + 11;
     final s = sheet(b, [[x0, inner], [x1, inner], [x1, 66], [x0, 66]], roof + THICKNESS, mirrored);
     final upstand = b.label(flange(b, s.base, 1, s.edge(2), top - (roof + 4), true), "Upstand");
-    final down = b.label(flange(b, upstand, 1, s.edge(0), roof - 2 - (footZ(skeleton) + 4), false, web - x0,
-      x1 - (web + 100), mirrored), "Web");
+    final down = b.label(flange(b, upstand, 1, s.edge(0), roof - 2 - (footZ(skeleton) + 4), false, {
+      start: web - x0,
+      end: x1 - (web + 100),
+      mirrored: mirrored
+    }), "Web");
     return b.label(flange(b, down, down.wallIds()[0], "flange:tip", 10, true), "Foot");
   }
 

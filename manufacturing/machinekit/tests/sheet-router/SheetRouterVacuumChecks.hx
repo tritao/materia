@@ -45,7 +45,7 @@ class SheetRouterVacuumChecks {
       final vacuum = SheetRouterVacuum(SheetRouter(SheetRouterSpec(bed)));
       check(Math.abs(vacuum.spoilThicknessM - 0.025) < 1e-12 && Math.abs(vacuum.spoilPermeabilityM2 - 1e-12) < 1e-24,
         "vacuum inputs follow the CAD spoilboard recipe in SI");
-      final stock = Stock.box(StockLattice.covering(0, 0, 0, 0.4, 0.4, 0.018, 0.001, false), 0, 0, 0, 0.4, 0.4, 0.018);
+      final stock = Stock.box(StockLattice.coveringZ(0, 0, 0, 0.4, 0.4, 0.018, 0.001), 0, 0, 0, 0.4, 0.4, 0.018);
       stock.setThreads(1);
       final snapshot = stock.snapshot();
       defer {

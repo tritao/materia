@@ -1573,8 +1573,12 @@ class HumanKitTests {
     final reachLength = description.upperArm + description.forearm;
     final direction = Mat4.normalize([1.0, -0.2, -0.3]);
     final target = [for (axis in 0...3) shoulder[axis] + direction[axis] * reachLength * 0.8];
-    final task = HumanReachTask(walker, [[0.0, 0.0], [1.5, 0.0]], 1.2, ArmR, target, 0.3, 0.4, null, "interact",
-      0.2);
+    final task = HumanReachTask(walker, [[0.0, 0.0], [1.5, 0.0]], 1.2, ArmR, target, {
+      rampSeconds: 0.3,
+      holdSeconds: 0.4,
+      clip: "interact",
+      fadeSeconds: 0.2
+    });
     final step = 1.0 / 60.0;
     var checkedHold = false;
     for (_ in 0...400) {
@@ -1605,7 +1609,10 @@ class HumanKitTests {
       target) < 0.02) {
       throw "The reach did not release cleanly; the wrist is still pinned to the target";
     }
-    final resetRoute = HumanReachTask(walker, [[2.0, 1.0], [2.5, 1.0]], 1.0, ArmR, target, 0.2, 0.1);
+    final resetRoute = HumanReachTask(walker, [[2.0, 1.0], [2.5, 1.0]], 1.0, ArmR, target, {
+      rampSeconds: 0.2,
+      holdSeconds: 0.1
+    });
     final resetRoot = walker.rootTransform();
     if (Math.abs(resetRoot[12] - 2.0) > 1e-5
       || Math.abs(resetRoot[13] - 1.0) > 1e-5) {

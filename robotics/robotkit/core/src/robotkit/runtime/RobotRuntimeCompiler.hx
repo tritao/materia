@@ -43,11 +43,13 @@ class RobotRuntimeCompiler {
       RobotRuntimeIdentity([for (link in robot.links) link.id],
       [for (joint in robot.joints) joint.id],
       sensorIdentityIds,
-      [for (frame in robot.frames) frame.id],
-      [for (frame in robot.frames) frame.link.id],
-      [for (link in robot.links) link.visualGeometry],
-      [for (link in robot.links) link.collisionGeometry],
-      robot.collisionApproximation),
+      {
+        frames: [for (frame in robot.frames) frame.id],
+        frameLinks: [for (frame in robot.frames) frame.link.id],
+        visuals: [for (link in robot.links) link.visualGeometry],
+        collisions: [for (link in robot.links) link.collisionGeometry],
+        collisionApproximation: robot.collisionApproximation
+      }),
       RobotRuntimeProfileCompiler.compileConfiguration(robot, profile),
       calibrationRevision);
     for (actuator in robot.actuators) {
@@ -71,14 +73,18 @@ class RobotRuntimeCompiler {
         contact.joint,
         contact.frameId,
         contact.role,
-        contact.side,
-        contact.trip,
-        contact.hysteresis,
-        contact.repeatability,
-        contact.seed,
-        contact.driveJoint,
-        contact.homeAfter,
-        contact.limitOnceReferenced));
+        {
+          side: contact.side,
+          trip: contact.trip,
+          hysteresis: contact.hysteresis,
+          repeatability: contact.repeatability
+        },
+        {
+          seed: contact.seed,
+          driveJoint: contact.driveJoint,
+          homeAfter: contact.homeAfter,
+          limitOnceReferenced: contact.limitOnceReferenced
+        }));
     }
     result.floatingBase = robot.floatingBase;
     result.collisionApproximation = switch (robot.collisionApproximation) {
@@ -115,17 +121,21 @@ class RobotRuntimeCompiler {
         nativeType,
         parent,
         child,
-        joint.limits.lower,
-        joint.limits.upper,
-        joint.limits.effort,
-        joint.limits.velocity,
-        joint.parentFramePosition,
-        joint.parentFrameRotation,
-        joint.childFramePosition,
-        joint.childFrameRotation,
-        joint.axis,
-        joint.limits.maxAcceleration,
-        joint.limits.maxJerk) {
+        {
+          lower: joint.limits.lower,
+          upper: joint.limits.upper,
+          maxEffort: joint.limits.effort,
+          maxRate: joint.limits.velocity,
+          maxAcceleration: joint.limits.maxAcceleration,
+          maxJerk: joint.limits.maxJerk
+        },
+        {
+          parentPosition: joint.parentFramePosition,
+          parentRotation: joint.parentFrameRotation,
+          childPosition: joint.childFramePosition,
+          childRotation: joint.childFrameRotation,
+          axis: joint.axis
+        }) {
           overtravel = joint.limits.overtravel,
           passive = joint.passive
         };
@@ -265,25 +275,29 @@ class RobotRuntimeCompiler {
       }
       result.sensors.push(RobotRuntimeSensorBlueprint(sensor.id,
         sensor.kind,
-        frame?.id ?? link.id,
-        link.id,
-        robot.links.indexOf(link),
-        frame?.position ?? [0.0, 0.0, 0.0],
-        frame?.rotation ?? [0.0, 0.0, 0.0, 1.0],
-        sensor.updateRate,
-        sensor.rayCount,
-        sensor.maxRange,
-        sensor.noiseStddev,
-        sensor.noiseSeed,
-        sensor.startAngleRadians,
-        sensor.fieldOfViewRadians,
-        sensorJoint,
-        sensor.windowLower,
-        sensor.windowUpper,
-        sensor.hysteresis,
-        sensor.zoneBoxes,
-        sensor.supply,
-        sensor.camera));
+        {
+          frameId: frame?.id ?? link.id,
+          linkId: link.id,
+          link: robot.links.indexOf(link),
+          position: frame?.position ?? [0.0, 0.0, 0.0],
+          rotation: frame?.rotation ?? [0.0, 0.0, 0.0, 1.0]
+        },
+        {
+          updateRate: sensor.updateRate,
+          rayCount: sensor.rayCount,
+          maxRange: sensor.maxRange,
+          noiseStddev: sensor.noiseStddev,
+          noiseSeed: sensor.noiseSeed,
+          startAngleRadians: sensor.startAngleRadians,
+          fieldOfViewRadians: sensor.fieldOfViewRadians,
+          joint: sensorJoint,
+          windowLower: sensor.windowLower,
+          windowUpper: sensor.windowUpper,
+          hysteresis: sensor.hysteresis,
+          zoneBoxes: sensor.zoneBoxes,
+          supply: sensor.supply,
+          camera: sensor.camera
+        }));
     }
     for (brake in robot.brakes) {
       var jointIndex = -1;

@@ -12,21 +12,32 @@ import machinekit.component.Dimension;
 import machinekit.panels.PanelCatalogue;
 import std.collections.ReadonlyArray;
 
+/** Geometry of one through opening in a cut panel: rectangular (`width`, `height`) or round (`diameter`), centred at (`x`, `z`), mm. */
+typedef PanelOpening = {
+  ?width:Float,
+  ?height:Float,
+  x:Float,
+  z:Float,
+  ?diameter:Float
+}
+
 /** One through opening in a panel blank: rectangular interface or round extraction port. */
 class EnclosureCutPanel extends EnclosurePanel {
   public final openingWidth:Float;
   public final openingHeight:Float;
   public final openingX:Float;
   public final openingZ:Float;
+  public final diameter:Float;
   static final cutRecipe = machinekit.cache.Once<ComponentType>();
   public function new(width:Float,
       height:Float,
       construction:String,
-      ow:Float,
-      oh:Float,
-      ox:Float,
-      oz:Float,
-      public final diameter:Float = 0) {
+      opening:PanelOpening) {
+    final ow = opening.width ?? 0.0;
+    final oh = opening.height ?? 0.0;
+    final ox = opening.x;
+    final oz = opening.z;
+    final diameter = opening.diameter ?? 0.0;
     if (!Math.isFinite(ow + oh + ox + oz + diameter) || diameter < 0 || (diameter == 0 && (!(ow > 0)
       || !(oh > 0))) || (diameter > 0 && (ow != 0 || oh != 0))) {
       throw "Panel opening needs one valid shape";
@@ -42,6 +53,7 @@ class EnclosureCutPanel extends EnclosurePanel {
     openingHeight = oh;
     openingX = ox;
     openingZ = oz;
+    this.diameter = diameter;
     final removed = diameter > 0 ? Math.PI * diameter * diameter / 4 : ow * oh;
     final base = massProperties();
     final ratio = removed / (width * height);
@@ -122,16 +134,14 @@ class EnclosureCutPanel extends EnclosurePanel {
       ],
       v -> EnclosureCutPanel(v.number("width"),
       v.number("height"),
-      v.token("construction"),
-      v.number("openingWidth"),
-      v.number("openingHeight"),
-      v.number("openingX"),
-      v.number("openingZ"),
-      v.number("diameter")),
-      false,
-      false,
-      null,
-      false).numbered(v -> {
+      v.token("construction"), {
+        width: v.number("openingWidth"),
+        height: v.number("openingHeight"),
+        x: v.number("openingX"),
+        z: v.number("openingZ"),
+        diameter: v.number("diameter")
+      }),
+      false, {materialEditable: false}).numbered(v -> {
         final opening = v.number("diameter") > 0 ? 'D${Dimension.format(v.number("diameter"))}'
           : 'R${Dimension.format(v.number("openingWidth"))}x${Dimension.format(v.number("openingHeight"))}';
         return '${EnclosurePanel.numberFor(v)}-$opening-X${Dimension.format(v.number("openingX"))}-Z${Dimension.format(v.number("openingZ"))}';

@@ -71,8 +71,13 @@ class WireCutConfiguration {
     material = HotWireMaterial(law.name, law.k0, law.k1, law.minKerf, law.maxKerf, law.assumed);
     heater = HeaterBinding(supply.nominalResistance, supply.maxVolts, supply.ratedCurrent, installed.length);
     heaterChannels = HeaterChannels(channels.heaterTarget(heaterName), null, supply.maxVolts);
-    plantTemplate = WireSupplyPlant(thermal, supply.maxVolts, supply.ratedCurrent, supply.ambient,
-      supply.transformerCapacity, supply.transformerLoss, supply.ratedRise, supply.cutoutCelsius);
+    plantTemplate = WireSupplyPlant(thermal, supply.maxVolts, supply.ratedCurrent, {
+      ambient: supply.ambient,
+      transformerCapacity: supply.transformerCapacity,
+      transformerLoss: supply.transformerLoss,
+      ratedRise: supply.ratedRise,
+      cutoutCelsius: supply.cutoutCelsius
+    });
     final base = installed[0];
     final settings = job.mach3;
     final left = Vec3(base.left.x0, base.left.plane, base.left.z0);
@@ -80,8 +85,12 @@ class WireCutConfiguration {
     frame = WireFrame(Vec3(0, 0, 0), Vec3(1, 0, 0), Vec3(0, 0, -1), left.y, right.y);
     final set = WireBinding(geometry, axes).installedSet(frame);
     post = HotWireSettings(Mach3, left, right, settings.fullScaleS, settings.fullScaleWatts,
-      settings.dwellPSeconds, settings.axisLetters, set, settings.powerScale == "voltage" ? Voltage : Power,
-      cvTolerance: settings.cvTolerance > 0 ? settings.cvTolerance : null);
+      settings.dwellPSeconds, {
+        letters: settings.axisLetters,
+        wires: set,
+        powerScale: settings.powerScale == "voltage" ? Voltage : Power,
+        cvTolerance: settings.cvTolerance > 0 ? settings.cvTolerance : null
+      });
     for (i in 0...6) post.setWorkOffset(54 + i, settings.workOffsets[i]);
   }
 
@@ -99,15 +108,25 @@ class WireCutConfiguration {
 
   public function newController():CncController {
     final settings = HotWireSettings(Mach3, post.left, post.right, post.fullScaleS, post.fullScaleWatts,
-      post.dwellPSeconds, post.axisLetters().copy(), post.wires, post.powerScale, cvTolerance: post.cvTolerance);
+      post.dwellPSeconds, {
+        letters: post.axisLetters().copy(),
+        wires: post.wires,
+        powerScale: post.powerScale,
+        cvTolerance: post.cvTolerance
+      });
     for (i in 0...6) settings.setWorkOffset(54 + i, post.workOffset(54 + i).copy());
     return CncController(HotWire, null, null, settings);
   }
 
   public function newPlant():WireSupplyPlant {
     final value = plantTemplate;
-    final plant = WireSupplyPlant(value.wires, value.maxVolts, value.ratedCurrent, value.ambient,
-      value.transformerCapacity, value.transformerLoss, value.ratedRise, value.cutoutCelsius);
+    final plant = WireSupplyPlant(value.wires, value.maxVolts, value.ratedCurrent, {
+      ambient: value.ambient,
+      transformerCapacity: value.transformerCapacity,
+      transformerLoss: value.transformerLoss,
+      ratedRise: value.ratedRise,
+      cutoutCelsius: value.cutoutCelsius
+    });
     for (i in 0...wireLengths.length) plant.setFoamContact(i, heatTransfer, wireLengths[i], 0);
     return plant;
   }

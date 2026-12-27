@@ -1,6 +1,21 @@
 package machinekit.hmi;
 
 import cadkit.modeling.FootprintGeometry;
+/** Outer dimensions and wall/depth geometry of a panel enclosure, in millimetres. */
+typedef PanelDimensions = {
+  width:Float,
+  height:Float,
+  thickness:Float,
+  wall:Float,
+  caseInnerDepth:Float
+}
+
+/** Optional layout spacing rules for a panel. */
+typedef PanelLayoutOptions = {
+  ?edgeMargin:Float,
+  ?minGap:Float
+}
+
 /**
  * A panel (a pendant face, a door panel) and what sits on it. `problems()` is the layout check: every
  * part inside the usable face with an edge margin, no two parts closer than the minimum gap, the
@@ -10,6 +25,8 @@ import cadkit.modeling.FootprintGeometry;
 class PanelLayout {
   /** Outer size of the face plate and its thickness. */
   public final width:Float;
+  public final height:Float;
+  public final thickness:Float;
   /** Case wall thickness; the usable face is inside it. */
   public final wall:Float;
   /** Free depth inside the case behind the face plate. */
@@ -20,28 +37,36 @@ class PanelLayout {
   /** Smallest gap between the footprints of two parts. */
   public final minGap:Float;
 
-  public function new(width:Float,
-      public final height:Float,
-      public final thickness:Float,
-      wall:Float,
-      caseInnerDepth:Float,
+  public function new(dimensions:PanelDimensions,
       controls:Array<PlacedPart>,
-      edgeMargin:Float = 2.0,
-      minGap:Float = 5.0,
-      _maxPanelThickness:Float = 3.0) {
-    for (v in [width, height, thickness, wall, caseInnerDepth,
-      edgeMargin, minGap]) {
+      ?options:PanelLayoutOptions) {
+    final edgeMargin = options?.edgeMargin ?? 2.0;
+    final minGap = options?.minGap ?? 5.0;
+    for (v in [
+      dimensions.width,
+      dimensions.height,
+      dimensions.thickness,
+      dimensions.wall,
+      dimensions.caseInnerDepth,
+      edgeMargin,
+      minGap
+    ]) {
       if (!(v > 0) || !Math.isFinite(v)) throw "Pendant face dimensions must be positive";
     }
-    if (wall * 2 >= width || wall * 2 >= height) throw "Wall is thicker than the face";
+    if (dimensions.wall * 2 >= dimensions.width
+      || dimensions.wall * 2 >= dimensions.height) {
+      throw "Wall is thicker than the face";
+    }
     final ids:Array<String> = [];
     for (c in controls) {
       if (ids.contains(c.id)) throw 'Duplicate control ${c.id}';
       ids.push(c.id);
     }
-    this.width = width;
-    this.wall = wall;
-    this.caseInnerDepth = caseInnerDepth;
+    this.width = dimensions.width;
+    this.height = dimensions.height;
+    this.thickness = dimensions.thickness;
+    this.wall = dimensions.wall;
+    this.caseInnerDepth = dimensions.caseInnerDepth;
     this.controls = controls.copy();
     this.edgeMargin = edgeMargin;
     this.minGap = minGap;
@@ -55,14 +80,16 @@ class PanelLayout {
   }
 
   /** A copy with one control moved, for layout search. */
-  public function withControl(moved:PlacedPart):PanelLayout return PanelLayout(width,
-    height,
-    thickness,
-    wall,
-    caseInnerDepth,
-    [for (c in controls) c.id == moved.id ? moved : c],
-    edgeMargin,
-    minGap);
+  public function withControl(moved:PlacedPart):PanelLayout return PanelLayout({
+    width: width,
+    height: height,
+    thickness: thickness,
+    wall: wall,
+    caseInnerDepth: caseInnerDepth
+  }, [for (c in controls) c.id == moved.id ? moved : c], {
+    edgeMargin: edgeMargin,
+    minGap: minGap
+  });
 
   public function usableHalfWidth():Float return width / 2 - wall - edgeMargin;
   public function usableHalfHeight():Float return height / 2 - wall - edgeMargin;

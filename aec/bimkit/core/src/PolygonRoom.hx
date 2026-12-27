@@ -110,6 +110,15 @@ struct PolygonPart {
     .join("");
 }
 
+/** Wall thickness, vertical levels, and optional slab assembly for `PolygonRoom.create`. */
+typedef PolygonElevation = {
+  thickness:Float,
+  z:Int,
+  height:Int,
+  slab:Int,
+  ?assembly:Assembly
+}
+
 /** Simple closed centreline, symmetric constant-thickness wall offsets. */
 class PolygonRoom {
   public final corners:Array<Corner>;
@@ -229,24 +238,27 @@ class PolygonRoom {
   }
 
   function new(public final id:String, public final label:String, path:Array<Corner>, public final inner:Array<Corner>,
-      public final outer:Array<Corner>,
-      perimeter:Float, z:Int, height:Int, slab:Int, thickness:Float, assembly:Null<Assembly>) {
+      public final outer:Array<Corner>, perimeter:Float, elevation:PolygonElevation) {
     corners = path;
     areaM2 = Math.abs(area(path)) / 1e6;
     usableM2 = Math.abs(area(inner)) / 1e6;
     perimeterM = perimeter / 1000;
     center = anchor(inner);
-    parts.push(PolygonPart(id, label, true, outer, z - slab, slab, path[0], path[1], 0, assembly:));
+    parts.push(PolygonPart(id, label, true, outer, elevation.z - elevation.slab, elevation.slab, path[0], path[1], 0,
+      assembly: elevation.assembly));
     for (i in 0...path.length) {
       final j = (i + 1) % path.length;
       supports.push(BearingSpan(path[i], "", path[i], path[j], path[i].bearing, ""));
-      parts.push(PolygonPart(path[i].id, path[i].label, false, [outer[i], outer[j], inner[j], inner[i]], z, height,
-        path[i], path[j], thickness));
+      parts.push(PolygonPart(path[i].id, path[i].label, false, [outer[i], outer[j], inner[j], inner[i]], elevation.z,
+        elevation.height, path[i], path[j], elevation.thickness));
     }
   }
 
-  public static function create(id:String, label:String, path:Array<Corner>, thickness:Float, z:Int, height:Int,
-      slab:Int, ?assembly:Assembly):Result<PolygonRoom, String> {
+  public static function create(id:String, label:String, path:Array<Corner>,
+      elevation:PolygonElevation):Result<PolygonRoom, String> {
+    final thickness = elevation.thickness;
+    final height = elevation.height;
+    final slab = elevation.slab;
     final n = path.length;
     if (n < 3 || n > 512) return Err("Supply 3 to 512 polygon corners");
     if (!thickness.isFinite() || thickness <= 0 || slab <= 0
@@ -300,6 +312,6 @@ class PolygonRoom {
         }
       }
     }
-    return Ok(PolygonRoom(id, label, path, inner, outer, perimeter, z, height, slab, thickness, assembly));
+    return Ok(PolygonRoom(id, label, path, inner, outer, perimeter, elevation));
   }
 }

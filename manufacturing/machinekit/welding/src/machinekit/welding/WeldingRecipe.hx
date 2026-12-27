@@ -26,6 +26,14 @@ typedef WeldingPassRecipe = {
   var interpassDwell:Float;
 }
 
+/** Arc start/crater dwells, burnback time (seconds) and approach distance (mm) for `WeldingRecipe`. */
+typedef WeldingRecipeTiming = {
+  startDwell:Float,
+  craterDwell:Float,
+  burnback:Float,
+  approach:Float
+}
+
 /**
  * How a weld is run, derived from the seam and the wire: the settings of a MIG fillet in solid steel wire that lay a leg
  * of the size the weldment asks for. Nothing in it is a seam's geometry; that comes from the CAD (`WeldSeam`). The
@@ -63,10 +71,11 @@ class WeldingRecipe {
       voltage:Float,
       travelSpeed:Float,
       legSize:Float,
-      startDwell:Float,
-      craterDwell:Float,
-      burnback:Float,
-      approach:Float) {
+      timing:WeldingRecipeTiming) {
+    final startDwell = timing.startDwell;
+    final craterDwell = timing.craterDwell;
+    final burnback = timing.burnback;
+    final approach = timing.approach;
     if (!(wireSpeed > 0) || !(voltage > 0) || !(travelSpeed > 0)
       || !(legSize > 0) || !(startDwell >= 0) || !(craterDwell >= 0) || !(burnback >= 0.05) || !(approach
       > 0)) {
@@ -101,10 +110,7 @@ class WeldingRecipe {
       voltage,
       feed * wireArea * wire.depositionEfficiency / area,
       leg,
-      0.15,
-      0.15,
-      0.1,
-      40);
+      {startDwell: 0.15, craterDwell: 0.15, burnback: 0.1, approach: 40});
   }
 
   /** Equal-leg fillet area is conserved across root, fill and cap; offsets target the previous bead's surface. */

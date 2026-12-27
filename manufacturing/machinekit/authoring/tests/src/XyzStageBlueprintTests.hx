@@ -18,7 +18,12 @@ import std.units.Power;
 import std.units.Volume;
 
 function fixturePartDescriptor():ComponentDescriptor {
-  return ComponentDescriptor("user.work-fixture", "Workpiece Fixture", "1.0.0", HxonPart, [
+  return ComponentDescriptor({
+    id: "user.work-fixture",
+    label: "Workpiece Fixture",
+    version: "1.0.0",
+    sourceKind: HxonPart
+  }, [
     InputSpec("plateWidth", "quantity:length", Number(80.0, "length"), "mm",
       ParameterHints([], 20.0, 300.0)),
     InputSpec("clampCount", "Int", Number(2.0, ""), null, ParameterHints([], 1.0, 8.0))

@@ -1,5 +1,22 @@
 package cadkit.sketch;
 
+/** 2D line segment endpoints for `SketchEllipse.tangentLine`. */
+typedef EllipseTangentLine = {
+  ax:Float,
+  ay:Float,
+  bx:Float,
+  by:Float
+}
+
+/** Centre, major-axis endpoint, and minor semi-axis of an ellipse. */
+typedef EllipseGeometry = {
+  cx:Float,
+  cy:Float,
+  mx:Float,
+  my:Float,
+  minor:Float
+}
+
 /**
   Residuals that involve an ellipse, with their gradients (see `SketchGrad`). An ellipse is its centre C, the end M of its major
   semi-axis and its minor semi-axis b: with d = M − C, a = |d|, u = d/a and v the quarter turn of u, a point q = P − C is on the ellipse
@@ -40,14 +57,13 @@ class SketchEllipse {
     half-width across the line (its support function √((a n·u)² + (b n·v)²) for the line's unit normal n). Zero when the line is tangent,
     on the side the centre lies on when `side` was chosen.
    */
-  public static function tangentLine(ax:Float, ay:Float, bx:Float, by:Float, cx:Float, cy:Float, mx:Float, my:Float,
-      minor:Float, side:Float):SketchGrad {
+  public static function tangentLine(line:EllipseTangentLine, ellipse:EllipseGeometry, side:Float):SketchGrad {
     final n = TANGENT_VARIABLES;
-    final a = [SketchGrad.variable(ax, 0, n), SketchGrad.variable(ay, 1, n)];
-    final b = [SketchGrad.variable(bx, 2, n), SketchGrad.variable(by, 3, n)];
-    final c = [SketchGrad.variable(cx, 4, n), SketchGrad.variable(cy, 5, n)];
-    final m = [SketchGrad.variable(mx, 6, n), SketchGrad.variable(my, 7, n)];
-    final bb = SketchGrad.variable(minor, 8, n);
+    final a = [SketchGrad.variable(line.ax, 0, n), SketchGrad.variable(line.ay, 1, n)];
+    final b = [SketchGrad.variable(line.bx, 2, n), SketchGrad.variable(line.by, 3, n)];
+    final c = [SketchGrad.variable(ellipse.cx, 4, n), SketchGrad.variable(ellipse.cy, 5, n)];
+    final m = [SketchGrad.variable(ellipse.mx, 6, n), SketchGrad.variable(ellipse.my, 7, n)];
+    final bb = SketchGrad.variable(ellipse.minor, 8, n);
     final tx = b[0].sub(a[0]);
     final ty = b[1].sub(a[1]);
     final length = tx.square().add(ty.square()).sqrt();

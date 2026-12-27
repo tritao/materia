@@ -15,6 +15,12 @@ import machinekit.component.Procurement.ProcurementRequirement;
 import machinekit.cover.WayCoverCatalog.WayCoverRow;
 import machinekit.cover.WayCoverPlan.CoverShape;
 
+private typedef SectionRect = {
+  final halfWidth:Float;
+  final y0:Float;
+  final y1:Float;
+}
+
 /** Which piece of a way cover a `WayCoverSection` is. */
 enum WayCoverRole {
   /** The flange that bolts to the fixed member, with the first skin. */
@@ -34,12 +40,13 @@ enum WayCoverRole {
  * at z = 0 and runs along +Z. The flange's holes are a clamped `BoltedFace` drilled to suit the host.
  */
 class WayCoverSection extends MachineComponent {
-  public final plan:WayCoverPlan;
 
-  public function new(row:WayCoverRow, public final role:WayCoverRole, public final level:Int, width:Float,
-      height:Float, stroke:Float,
-      space:Float, ?shape:CoverShape) {
-    final plan = WayCoverPlan(row, width, height, stroke, space, shape);
+  public function new(public final plan:WayCoverPlan, public final role:WayCoverRole, public final level:Int) {
+    final row = plan.row;
+    final width = plan.width;
+    final height = plan.height;
+    final stroke = plan.stroke;
+    final space = plan.space;
     if (level < 0 || level > plan.levels) throw 'Way cover ${row.id} has skins 0 to ${plan.levels}, not $level';
     if (role == Fixed && level != plan.fixedLevel()) throw 'The fixed flange carries skin ${plan.fixedLevel()}';
     if (role == Moving && level != plan.movingLevel()) throw 'The moving flange carries skin ${plan.movingLevel()}';
@@ -52,7 +59,6 @@ class WayCoverSection extends MachineComponent {
       + (if (role == Fixed) "" else if (role == Moving) " (moving flange and skin)" else ' (skin $level)'),
       row.material,
       true);
-    this.plan = plan;
     addFacet(machinekit.component.ProcurementIntent(Buy(null, null, null),
       selectionRequirements(row.id, width, height, stroke, space, plan.shape.open, plan.shape.reversed)));
     addFacet(machinekit.component.EngineeringMetadata.assumed(row.basis));
@@ -134,11 +140,7 @@ class WayCoverSection extends MachineComponent {
       BoltedFace.frameOf({x: 0, y: 0, z: 0}, {x: 0, y: 0, z: 1}, {x: 1, y: 0, z: 0}),
       holes(),
       row.clearance,
-      row.flangeThickness,
-      row.screw,
-      null,
-      false,
-      true)];
+      row.flangeThickness, {size: row.screw, drawn: false, washer: true})];
   }
 
   /** Half the width of this flange's plate: the largest skin and its lip; the moving flange is cut back to its host face if that is narrower. */
@@ -192,21 +194,20 @@ class WayCoverSection extends MachineComponent {
   override public function machinable():Bool return role != Sleeve;
 
   /** A box centred across the frame (x), `y0` to `y1` up and `z0` to `z1` along. */
-  static function slab(b:DocumentBuilder, halfWidth:Float, y0:Float, y1:Float, z0:Float, z1:Float):Feature
-    return b.boxBetween(-halfWidth, halfWidth, y0, y1, z0, z1);
+  static function slab(b:DocumentBuilder, rect:SectionRect, z0:Float, z1:Float):Feature
+    return b.boxBetween(-rect.halfWidth, rect.halfWidth, rect.y0, rect.y1, z0, z1);
 
   /** The solid between an outer and an inner section: both rectangles are given by their half width and height range. */
-  static function ring(b:DocumentBuilder, outerHalf:Float, oy0:Float, oy1:Float, innerHalf:Float, iy0:Float, iy1:Float,
-      z0:Float, z1:Float,
+  static function ring(b:DocumentBuilder, outer:SectionRect, inner:SectionRect, z0:Float, z1:Float,
       name:String):Feature
-    return b.label(b.cutAll(slab(b, outerHalf, oy0, oy1, z0, z1), [slab(b, innerHalf, iy0, iy1, z0 - 1, z1 + 1)],
+    return b.label(b.cutAll(slab(b, outer, z0, z1), [slab(b, inner, z0 - 1, z1 + 1)],
       [name + " opening"]), name);
 
   function skin(b:DocumentBuilder, z0:Float, z1:Float):Feature {
     final row = plan.row;
     final w = plan.innerHalfWidth(level);
-    return ring(b, w + row.wall, plan.outerLow(level), plan.outerHigh(level), w, plan.innerLow(level),
-      plan.innerHigh(level), z0, z1, "Skin");
+    return ring(b, {halfWidth: w + row.wall, y0: plan.outerLow(level), y1: plan.outerHigh(level)},
+      {halfWidth: w, y0: plan.innerLow(level), y1: plan.innerHigh(level)}, z0, z1, "Skin");
   }
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
@@ -219,25 +220,42 @@ class WayCoverSection extends MachineComponent {
       final shell = skin(b, 0, plan.looseSkin());
       final lip = plan.shape
         .reversed // Nesting that grows toward the fixed end: the parent is the larger skin, so the lip is on the outside of this one.
-        ?ring(b, w + row.wall + g, open ? WayCoverPlan.FLOOR_GAP : plan.outerLow(level) - g, plan.outerHigh(level) + g,
-        w + row.wall,
-        open ? WayCoverPlan.FLOOR_GAP - 1 : plan.outerLow(level), plan.outerHigh(level), 0, WayCoverPlan.LIP,
-        "Slide lip"):ring(b, w, open ? WayCoverPlan.FLOOR_GAP : plan.innerLow(level), plan.innerHigh(level), w - g,
-        open ? WayCoverPlan.FLOOR_GAP - 1 : plan.innerLow(level) + g, plan.innerHigh(level) - g, 0, WayCoverPlan.LIP,
-        "Slide lip");
+        ?ring(b, {
+          halfWidth: w + row.wall + g,
+          y0: open ? WayCoverPlan.FLOOR_GAP : plan.outerLow(level) - g,
+          y1: plan.outerHigh(level) + g
+        }, {
+          halfWidth: w + row.wall,
+          y0: open ? WayCoverPlan.FLOOR_GAP - 1 : plan.outerLow(level),
+          y1: plan.outerHigh(level)
+        }, 0, WayCoverPlan.LIP, "Slide lip"):ring(b, {
+          halfWidth: w,
+          y0: open ? WayCoverPlan.FLOOR_GAP : plan.innerLow(level),
+          y1: plan.innerHigh(level)
+        }, {
+          halfWidth: w - g,
+          y0: open ? WayCoverPlan.FLOOR_GAP - 1 : plan.innerLow(level) + g,
+          y1: plan.innerHigh(level) - g
+        }, 0, WayCoverPlan.LIP, "Slide lip");
       return b.label(b.unionAll([shell, lip]), "Loose skin");
     }
     final parts = [
-      ring(b, plateHalf(), plan.plateLow(), plan.plateHigh(), plan.width / 2, plan.openingLow(), plan.openingHigh(), 0,
-        row.flangeThickness, "Plate"),
+      ring(b, {halfWidth: plateHalf(), y0: plan.plateLow(), y1: plan.plateHigh()},
+        {halfWidth: plan.width / 2, y0: plan.openingLow(), y1: plan.openingHigh()}, 0, row.flangeThickness, "Plate"),
       skin(b, row.flangeThickness, row.flangeThickness + plan.flangeSkin())
     ];
     // The wiper pad: a lip hugging the protected profile, from the opening out to the first skin, standing on the plate's inner face.
     if (role == Moving) {
-      parts.push(ring(b, plan.innerHalfWidth(0),
-        plan.shape.open ? WayCoverPlan.FLOOR_GAP : plan.innerLow(0), plan.innerHigh(0),
-        plan.width / 2, plan.openingLow(), plan.openingHigh(), row.flangeThickness, row.flangeThickness + row.wiper,
-        "Wiper pad"));
+      parts.push(ring(b, {
+        halfWidth: plan.innerHalfWidth(0),
+        y0: plan.shape.open ? WayCoverPlan.FLOOR_GAP : plan.innerLow(0),
+        y1: plan.innerHigh(0)
+      }, {
+        halfWidth: plan.width / 2,
+        y0: plan.openingLow(),
+        y1: plan.openingHigh()
+      },
+        row.flangeThickness, row.flangeThickness + row.wiper, "Wiper pad"));
     }
     return b.label(b.unionAll(parts), role == Moving ? "Moving flange" : "Fixed flange");
   }
@@ -277,10 +295,8 @@ class WayCoverSection extends MachineComponent {
           default: Fixed;
         };
         // The defaults describe the fixed flange; the other roles name the skin they are.
-        return WayCoverSection(row, role,
-          if (role == Fixed) plan.fixedLevel() else if (role == Moving) plan.movingLevel() else v.integer("level"),
-          v.number("width"), v.number("height"),
-          v.number("stroke"), v.number("space"), shape);
+        return WayCoverSection(plan, role,
+          if (role == Fixed) plan.fixedLevel() else if (role == Moving) plan.movingLevel() else v.integer("level"));
       },
         true).numbered(v -> {
       final row = WayCoverCatalog.get(v.token("row"));

@@ -50,6 +50,23 @@ typedef AccessBody = {
   var objects:Array<Int>;
 }
 
+/** Inputs for exporting a static scene snapshot with highlighted collision hits. */
+typedef AccessSnapshotRequest = {
+  var path:String;
+  var fixtures:SceneArtifactData;
+  var fs:AssemblyState;
+  var arm:SceneArtifactData;
+  var armState:AssemblyState;
+  var placement:AssemblyFrame;
+  var tool:SceneArtifactData;
+  var ts:AssemblyState;
+  var wrist:AssemblyFrame;
+  var hits:Array<AccessHit>;
+  var includeArm:Bool;
+  var hidden:Null<String>;
+  @:optional var work:TendingElectricApproach;
+}
+
 /** Shared frame, scene, snapshot and doorway-routing helpers for `TendingElectricAccess`. */
 class TendingElectricAccessSupport {
   public static function digest(bytes:Bytes):String {
@@ -153,19 +170,20 @@ class TendingElectricAccessSupport {
     faceRanges: p.faceRanges
   };
 
-  public static function snapshot(path:String,
-      fixtures:SceneArtifactData,
-      fs:AssemblyState,
-      arm:SceneArtifactData,
-      as_:AssemblyState,
-      placement:AssemblyFrame,
-      tool:SceneArtifactData,
-      ts:AssemblyState,
-      wrist:AssemblyFrame,
-      hits:Array<AccessHit>,
-      includeArm:Bool,
-      hidden:Null<String>,
-      ?work:TendingElectricApproach):Void {
+  public static function snapshot(req:AccessSnapshotRequest):Void {
+    final path = req.path;
+    final fixtures = req.fixtures;
+    final fs = req.fs;
+    final arm = req.arm;
+    final armState = req.armState;
+    final placement = req.placement;
+    final tool = req.tool;
+    final ts = req.ts;
+    final wrist = req.wrist;
+    final hits = req.hits;
+    final includeArm = req.includeArm;
+    final hidden = req.hidden;
+    final work = req.work;
     final parts:Array<SceneArtifactPart> = [];
     final model = AssemblyModel("mm");
     function add(scene:SceneArtifactData, state:AssemblyState, prefix:String, root:AssemblyFrame):Void {
@@ -187,7 +205,7 @@ class TendingElectricAccessSupport {
       }
     }
     add(fixtures, fs, "cell/", AssemblyFrames.identity());
-    if (includeArm) add(arm, as_, "arm/", placement);
+    if (includeArm) add(arm, armState, "arm/", placement);
     add(tool, ts, "tool/", wrist);
     final definition:materia.assembly.AssemblyDefinition =
       {final raw = model.definition("electric-access-static-snapshot");

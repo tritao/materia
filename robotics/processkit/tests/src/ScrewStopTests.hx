@@ -64,18 +64,26 @@ class ScrewStopTests {
     if (!value) throw message;
   }
 
-  static function plan():ScrewPlan return ScrewPlan("connection", 1, TighteningProgram({
-    runDownSpeed: 2,
-    finalSpeed: 1,
-    targetTorque: 0.1,
-    minimumAngle: 0,
-    maximumAngle: 2,
-    runDownTorqueLimit: 0.05,
-    finalTorqueLimit: 0.2,
-    maximumRunDownAngle: 20,
-    minimumStroke: 1,
-    maximumStroke: 3
-  }), Transform3.identity(), Transform3.identity(), 1, 2);
+  static function plan():ScrewPlan return ScrewPlan({
+    fastening: "connection",
+    slot: 1,
+    program: TighteningProgram({
+      runDownSpeed: 2,
+      finalSpeed: 1,
+      targetTorque: 0.1,
+      minimumAngle: 0,
+      maximumAngle: 2,
+      runDownTorqueLimit: 0.05,
+      finalTorqueLimit: 0.2,
+      maximumRunDownAngle: 20,
+      minimumStroke: 1,
+      maximumStroke: 3
+    }),
+    pickup: Transform3.identity(),
+    entry: Transform3.identity(),
+    leadMm: 1,
+    runDownMm: 2
+  });
 
   static function started(runner:ScrewdrivingRunner, outputs:StopOutputs):Void {
     runner.run(plan());

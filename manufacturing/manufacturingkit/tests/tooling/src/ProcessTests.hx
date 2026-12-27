@@ -7,6 +7,16 @@ import materia.tooling.process.CastingProcessSpec;
 import materia.tooling.process.CastingProcessSpec.ProcessSpecs;
 import materia.tooling.process.FillAnalysis;
 
+private typedef SpecPatch = {
+  var ?recipeFingerprint:String;
+  var ?pourRateMm3PerSecond:Float;
+  var ?mixComposition:materia.tooling.process.PourPlanning.MixComposition;
+  var ?mixer:materia.tooling.process.PourPlanning.PourMixerSpec;
+  var ?clearMixer:Bool;
+  var ?castability:CastabilityLimits;
+  var ?compound:CompoundDatasheet;
+}
+
 class ProcessTests {
   static var assertions = 0;
 
@@ -34,20 +44,17 @@ class ProcessTests {
     height: height
   };
 
-  static function withSpec(s:CastingProcessSpec, ?recipeFingerprint:String, ?pourRateMm3PerSecond:Float,
-      ?mixComposition:materia.tooling.process.PourPlanning.MixComposition, ?setMixComposition:Bool,
-      ?mixer:materia.tooling.process.PourPlanning.PourMixerSpec, ?setMixer:Bool,
-      ?castability:CastabilityLimits, ?compound:CompoundDatasheet):CastingProcessSpec return {
-        id: s.id,
-        revision: s.revision,
-        recipeFingerprint: recipeFingerprint ?? s.recipeFingerprint,
-        pourRateMm3PerSecond: pourRateMm3PerSecond ?? s.pourRateMm3PerSecond,
-        maximumAirEscapeWidthMm: s.maximumAirEscapeWidthMm,
-        mixComposition: setMixComposition == true ? mixComposition : s.mixComposition,
-        mixer: setMixer == true ? mixer : s.mixer,
-        castability: castability ?? s.castability,
-        compound: compound ?? s.compound
-      };
+  static function withSpec(s:CastingProcessSpec, patch:SpecPatch):CastingProcessSpec return {
+    id: s.id,
+    revision: s.revision,
+    recipeFingerprint: patch.recipeFingerprint ?? s.recipeFingerprint,
+    pourRateMm3PerSecond: patch.pourRateMm3PerSecond ?? s.pourRateMm3PerSecond,
+    maximumAirEscapeWidthMm: s.maximumAirEscapeWidthMm,
+    mixComposition: patch.mixComposition ?? s.mixComposition,
+    mixer: patch.clearMixer == true ? null : (patch.mixer ?? s.mixer),
+    castability: patch.castability ?? s.castability,
+    compound: patch.compound ?? s.compound
+  };
   static function withCastability(c:CastabilityLimits,
       evidence:Array<String>):CastabilityLimits return {
         maximumAggregateSizeMm: c.maximumAggregateSizeMm,
@@ -152,17 +159,19 @@ class ProcessTests {
     final boundaries = [{id: "ceiling-feature", box: box(4, 6, 4, 4)}];
     final cores = [{id: "foam", geometry: materia.tooling.casting.MoldRegions.box(box(10, 1, 2, 3))}];
     function fill(cells:Array<MoldBox>, ?extra:Array<Float>):FillReport return FillAnalysis.analyze("body",
-      "source",
-      "process",
       cells,
       boundaries,
-      cores,
       10,
-      2400,
-      10,
-      2,
-      null,
-      extra);
+      {
+        sourceFingerprint: "source",
+        processFingerprint: "process",
+        cores: cores,
+        densityKgM3: 2400,
+        gravityMps2: 10,
+        pourRateMm3PerSecond: 2,
+        maximumAirEscapeWidthMm: null,
+        extraLevels: extra
+      });
     final trapped = fill(region);
     check(trapped.trappedPockets.length == 1, "downward-ceiling pocket caught");
     final pocket = trapped.trappedPockets[0];
@@ -205,27 +214,35 @@ class ProcessTests {
       "dense independent graph agrees on nested ceilings");
     final twoTops = [box(0, 0, 2, 10), box(2, 0, 2, 2), box(4, 0, 2, 10)];
     final covered = FillAnalysis.analyze("body",
-      "s",
-      "p",
       twoTops,
       [],
-      [],
       10,
-      2400,
-      10,
-      null,
-      null,
-      [5],
-      [box(4, 0, 2, 1)],
-      [{id: "low-wall", bottomMm: 0}, {id: "high-wall", bottomMm: 4}]);
+      {
+        sourceFingerprint: "s",
+        processFingerprint: "p",
+        densityKgM3: 2400,
+        gravityMps2: 10,
+        pourRateMm3PerSecond: null,
+        maximumAirEscapeWidthMm: null,
+        extraLevels: [5],
+        fillObstructions: [box(4, 0, 2, 1)],
+        panels: [{id: "low-wall", bottomMm: 0}, {id: "high-wall", bottomMm: 4}]
+      });
     near(covered.openFillAreaMm2, 4, 1e-9, "bridge footprint is subtracted from open fill area");
     check(covered.trappedPockets.length == 1, "tool-covered top cannot vent an isolated pocket");
     near(covered.trappedPockets[0].sealedAtMm, 2, 1e-9, "covered top seals at side neck");
     final halfway = covered.levels.filter(v -> v.heightMm == 5)[0];
     near(halfway.panelHeads.filter(v -> v.id == "low-wall")[0].headPa, 120, 1e-9, "per-level low panel head");
     near(halfway.panelHeads.filter(v -> v.id == "high-wall")[0].headPa, 24, 1e-9, "per-level elevated panel head");
-    rejects(() -> FillAnalysis.analyze("body", "s", "p", twoTops, [], [], 10, 2400, 10, null, null, null,
-      [box(0, 0, 6, 1)]),
+    rejects(() -> FillAnalysis.analyze("body", twoTops, [], 10, {
+      sourceFingerprint: "s",
+      processFingerprint: "p",
+      densityKgM3: 2400,
+      gravityMps2: 10,
+      pourRateMm3PerSecond: null,
+      maximumAirEscapeWidthMm: null,
+      fillObstructions: [box(0, 0, 6, 1)]
+    }),
       "Fill face has zero open area");
     region.reverse();
     check(ToolingCodec.canonical(fill(region)) == ToolingCodec.canonical(trapped), "fill independent of member order");
@@ -237,10 +254,24 @@ class ProcessTests {
     check(trapped.validation.count(r -> r.rule == "process.fill.air-escape-width" && r.status == "pending")
       == 1,
       "unknown ceiling width stays pending");
-    final widthFail = FillAnalysis.analyze("body", "s", "p", region, boundaries, [], 10, 2400, 10, null, 1);
+    final widthFail = FillAnalysis.analyze("body", region, boundaries, 10, {
+      sourceFingerprint: "s",
+      processFingerprint: "p",
+      densityKgM3: 2400,
+      gravityMps2: 10,
+      pourRateMm3PerSecond: null,
+      maximumAirEscapeWidthMm: 1
+    });
     check(widthFail.validation.count(r -> r.rule == "process.fill.air-escape-width" && r.status == "fail") == 1,
       "wide ceiling fails declared limit");
-    final widthPass = FillAnalysis.analyze("body", "s", "p", region, boundaries, [], 10, 2400, 10, null, 100);
+    final widthPass = FillAnalysis.analyze("body", region, boundaries, 10, {
+      sourceFingerprint: "s",
+      processFingerprint: "p",
+      densityKgM3: 2400,
+      gravityMps2: 10,
+      pourRateMm3PerSecond: null,
+      maximumAirEscapeWidthMm: 100
+    });
     check(widthPass.validation.count(r -> r.rule == "process.fill.air-escape-width" && r.status == "pass") == 1,
       "ceiling passes declared large limit");
     for (level in trapped.levels) {
@@ -253,7 +284,14 @@ class ProcessTests {
     near(atSubmersion.cores[0].grossUpliftN, finalLevel.cores[0].grossUpliftN, 1e-12, "uplift peaks at submersion");
     near(finalLevel.maximumHeadPa, 240, 1e-10, "final liquid head pressure");
     rejects(() -> fill(region, [11]), "Invalid extra fill height");
-    rejects(() -> FillAnalysis.analyze("body", "s", "p", region, boundaries, [], 5, 2400, 10, null, null),
+    rejects(() -> FillAnalysis.analyze("body", region, boundaries, 5, {
+      sourceFingerprint: "s",
+      processFingerprint: "p",
+      densityKgM3: 2400,
+      gravityMps2: 10,
+      pourRateMm3PerSecond: null,
+      maximumAirEscapeWidthMm: null
+    }),
       "insufficient fill height");
     final edgeOnly:Array<MoldBox> = [box(0, 0, 2, 10), {x: 2, y: 2, z: 0, width: 2, depth: 2, height: 6}];
     check(fill(edgeOnly).trappedPockets.length == 1, "edge-only contact cannot vent an air region");
@@ -263,39 +301,49 @@ class ProcessTests {
       {x: 2, y: 0, z: 0, width: 1, depth: 4, height: 6},
       {x: 3, y: 0, z: 0, width: 1, depth: 4, height: 6}
     ];
-    final combinedCeiling = FillAnalysis.analyze("body", "s", "p", ceilingFragments, [], [], 10, 2400, 10, null, 2.5);
+    final combinedCeiling = FillAnalysis.analyze("body", ceilingFragments, [], 10, {
+      sourceFingerprint: "s",
+      processFingerprint: "p",
+      densityKgM3: 2400,
+      gravityMps2: 10,
+      pourRateMm3PerSecond: null,
+      maximumAirEscapeWidthMm: 2.5
+    });
     check(combinedCeiling.validation.count(v -> v.rule == "process.fill.air-escape-width"
       && v.status == "fail") == 1,
       "artificial cell fragments cannot make a wide connected ceiling pass");
     final overlapCore = FillAnalysis.analyze("body",
-      "s",
-      "p",
       region,
       boundaries,
-      [{
-        id: "overlap",
-        geometry: materia.casting.CastingRegion.Union([
-          materia.tooling.casting.MoldRegions.box(box(10, 1, 2, 3)),
-          materia.tooling.casting.MoldRegions.box(box(10, 2, 2, 2))
-        ])
-      }],
       10,
-      2400,
-      10,
-      null,
-      null);
+      {
+        sourceFingerprint: "s",
+        processFingerprint: "p",
+        cores: [{
+          id: "overlap",
+          geometry: materia.casting.CastingRegion.Union([
+            materia.tooling.casting.MoldRegions.box(box(10, 1, 2, 3)),
+            materia.tooling.casting.MoldRegions.box(box(10, 2, 2, 2))
+          ])
+        }],
+        densityKgM3: 2400,
+        gravityMps2: 10,
+        pourRateMm3PerSecond: null,
+        maximumAirEscapeWidthMm: null
+      });
     near(overlapCore.levels[overlapCore.levels.length - 1].cores[0].submergedVolumeMm3,
       12,
       1e-10,
       "overlapping core displacement counted once");
-    var s = withSpec(SpecFixtures.process(), ToolingCodec.recipeFingerprint(p.document.recipe));
+    var s = withSpec(SpecFixtures.process(), {recipeFingerprint: ToolingCodec.recipeFingerprint(p.document.recipe)});
     check(ToolingCodec.canonical(ProcessSpecs.fromRecord(materia.casting.CastingRecordCodec
       .parseJsonValue(ToolingCodec.canonical(s))))
       == ToolingCodec.canonical(s),
       "delivered process shop records parse without an intermediate format");
     var tooMany = ProcessSpecs.copy(s);
-    tooMany = withSpec(tooMany, null, null, null, false, null, false,
-      withCastability(tooMany.castability, [for (_ in 0...513) "fixture"]));
+    tooMany = withSpec(tooMany, {
+      castability: withCastability(tooMany.castability, [for (_ in 0...513) "fixture"])
+    });
     rejects(() -> ProcessSpecs.copy(tooMany), "Casting process array exceeds limit");
     final highRate = materia.casting.CastingRecordCodec
       .withField(materia.casting.CastingRecordCodec.parseJsonValue(ToolingCodec.canonical(s)),
@@ -344,15 +392,13 @@ class ProcessTests {
       workingTimeSeconds: 100000,
       workingTimeReference: "fixture"
     };
-    s = withSpec(s,
-      null,
-      1e9,
-      mixComposition,
-      true,
-      mixer,
-      true,
-      null,
-      withCompound(s.compound, materia.casting.CastingInput.CastingTextInput.Known(fabrication.resinReference)));
+    s = withSpec(s, {
+      pourRateMm3PerSecond: 1e9,
+      mixComposition: mixComposition,
+      mixer: mixer,
+      compound: withCompound(s.compound,
+        materia.casting.CastingInput.CastingTextInput.Known(fabrication.resinReference))
+    });
     final batched = CastingProcessAnalysis.analyze(p, s, 9.80665, fabrication);
     if (batched.pour == null || batched.sections == null) throw "Missing box schedule/sections";
     final batchedPour:materia.tooling.process.PourPlanning.PourAssessment = batched.pour
@@ -368,13 +414,13 @@ class ProcessTests {
         && ToolingCodec.canonical(v) == ToolingCodec.canonical(row)) == 1,
         "aggregate retains pour rule " + row.rule);
     }
-    s = withSpec(s, null, null, null, false, null, false, null,
-      withCompound(s.compound, null, CompoundThicknessLimit.Section(batchedSections.junction.upperDiameterMm),
-      materia.casting.CastingInput.Known(mass)));
+    s = withSpec(s, {
+      compound: withCompound(s.compound, null, CompoundThicknessLimit.Section(batchedSections.junction.upperDiameterMm),
+        materia.casting.CastingInput.Known(mass))
+    });
     check(CastingProcessAnalysis.analyze(p, s, 9.80665, fabrication).compound.status == "pass",
       "declared datasheet section and lift mass pass");
-    s = withSpec(s, null, null, null, false, null, false, null,
-      withCompound(s.compound, null, CompoundThicknessLimit.Section(0.1)));
+    s = withSpec(s, {compound: withCompound(s.compound, null, CompoundThicknessLimit.Section(0.1))});
     final thick = CastingProcessAnalysis.analyze(p, s, 9.80665, fabrication);
     check(thick.compound.status == "fail", "section over datasheet limit fails");
     check(thick.castability.proposals.any(v -> v.rule == "process.compound.datasheet"
@@ -382,35 +428,38 @@ class ProcessTests {
       "section finding keeps the existing design proposal");
     final maximumLayer = batchPlan.batches[batchPlan.batches.length
       - 1].upperHeightMm - batchPlan.batches[0].lowerHeightMm;
-    s = withSpec(s, null, null, null, false, null, false, null,
-      withCompound(s.compound, null, CompoundThicknessLimit.Layer(maximumLayer)));
+    s = withSpec(s, {compound: withCompound(s.compound, null, CompoundThicknessLimit.Layer(maximumLayer))});
     check(CastingProcessAnalysis.analyze(p, s, 9.80665, fabrication).compound.status == "pass",
       "continuous batch level range satisfies layer limit");
-    s = withSpec(s, null, null, null, false, null, false, null,
-      withCompound(s.compound, null, CompoundThicknessLimit.Layer(maximumLayer / 2)));
+    s = withSpec(s, {compound: withCompound(s.compound, null, CompoundThicknessLimit.Layer(maximumLayer / 2))});
     check(CastingProcessAnalysis.analyze(p, s, 9.80665, fabrication).compound.status == "fail",
       "layer over supplier maximum fails");
-    s = withSpec(s, null, null, null, false, null, false, null,
-      withCompound(s.compound, null, CompoundThicknessLimit.Layer(maximumLayer),
-      materia.casting.CastingInput.Known(mass / 2)));
+    s = withSpec(s, {
+      compound: withCompound(s.compound, null, CompoundThicknessLimit.Layer(maximumLayer),
+        materia.casting.CastingInput.Known(mass / 2))
+    });
     check(CastingProcessAnalysis.analyze(p, s, 9.80665, fabrication).compound.status == "fail",
       "splitting mixer batches does not relax the full lift mass limit");
-    s = withSpec(s, null, null, null, false, null, false, null,
-      withCompound(s.compound, materia.casting.CastingInput.CastingTextInput.Known("different compound"), null,
-      materia.casting.CastingInput.Known(mass)));
+    s = withSpec(s, {
+      compound: withCompound(s.compound, materia.casting.CastingInput.CastingTextInput.Known("different compound"),
+        null, materia.casting.CastingInput.Known(mass))
+    });
     check(CastingProcessAnalysis.analyze(p, s, 9.80665, fabrication).compound.status == "fail",
       "datasheet, weighed mix and fabrication identities agree");
-    s = withSpec(s, null, null, withMixRef(mixComposition, "different weighed system"), true, null, false, null,
-      withCompound(s.compound, materia.casting.CastingInput.CastingTextInput.Known(fabrication.resinReference)));
+    s = withSpec(s, {
+      mixComposition: withMixRef(mixComposition, "different weighed system"),
+      compound: withCompound(s.compound,
+        materia.casting.CastingInput.CastingTextInput.Known(fabrication.resinReference))
+    });
     check(CastingProcessAnalysis.analyze(p, s, 9.80665, fabrication).compound.status == "fail",
       "weighed mix identity cannot differ from the declared compound");
-    s = withSpec(s, null, null, withMixRef(mixComposition, fabrication.resinReference), true, null, true);
+    s = withSpec(s, {mixComposition: withMixRef(mixComposition, fabrication.resinReference), clearMixer: true});
     check(CastingProcessAnalysis.analyze(p, s, 9.80665, fabrication).compound.status == "pending",
       "missing mixer leaves lift checks pending");
     final raw = materia.casting.CastingRecordCodec
       .withField(materia.casting.CastingRecordCodec.parseJsonValue(ToolingCodec.canonical(s)), "solver", {});
     rejects(() -> ProcessSpecs.fromRecord(raw), "Unexpected casting record fields");
-    s = withSpec(s, std.crypto.Sha256.digest(std.bytes.Bytes.ofString("stale")).toHex());
+    s = withSpec(s, {recipeFingerprint: std.crypto.Sha256.digest(std.bytes.Bytes.ofString("stale")).toHex()});
     rejects(() -> CastingProcessAnalysis.analyze(p, s, 9.80665), "Stale process recipe");
     JunctionTests.run();
     CastabilityTests.run(p, SpecFixtures.process());

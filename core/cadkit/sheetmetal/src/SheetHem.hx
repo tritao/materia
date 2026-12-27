@@ -1,12 +1,11 @@
 package cadkit.sheetmetal;
 
+import cadkit.sheetmetal.SheetFlange.FlangeTarget;
+
 /** Return hems edit an isolated sheet graph and derive their bend from the authored hem dimensions. */
 class SheetHem {
   public static function add(source:Sheet,
-      wall:Int,
-      edge:WallEdge,
-      wallId:Int,
-      bendId:Int,
+      target:FlangeTarget,
       type:HemType,
       length:Float,
       gap:Float = 0,
@@ -16,10 +15,7 @@ class SheetHem {
     final bulb = type == Teardrop && radius == null ? source.material.defaultRadius(Math.PI) : radius;
     final dimensions = HemGeometry.derive(type, length, gap, source.thickness(), bulb);
     return SheetFlange.add(source,
-      wall,
-      edge,
-      wallId,
-      bendId,
+      target,
       length,
       side == A ? dimensions.angle : -dimensions.angle,
       dimensions.radius);

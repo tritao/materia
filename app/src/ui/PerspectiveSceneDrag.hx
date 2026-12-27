@@ -2,8 +2,37 @@ package app.ui;
 
 import app.core.ui.PerspectiveCamera;
 
+/** Pointer coordinates and viewport dimensions where a perspective drag starts. */
+typedef PerspectiveDragPointer = {
+  final x:Float;
+  final y:Float;
+  final width:Float;
+  final height:Float;
+}
+
+private typedef PerspectiveDragState = {
+  final scene:EditorScene;
+  final id:String;
+  final planeZ:Float;
+  final startX:Float;
+  final startY:Float;
+  final offsetX:Float;
+  final offsetY:Float;
+  final snap:Bool;
+  final gridStep:Float;
+}
+
 /** One previewed perspective move constrained to the object's world-Z plane. */
 class PerspectiveSceneDrag {
+  final scene:EditorScene;
+  final id:String;
+  final planeZ:Float;
+  final startX:Float;
+  final startY:Float;
+  final offsetX:Float;
+  final offsetY:Float;
+  final snap:Bool;
+  final gridStep:Float;
   var currentX:Float;
   var currentY:Float;
   var finished:Bool = false;
@@ -11,38 +40,38 @@ class PerspectiveSceneDrag {
   public static function begin(scene:EditorScene,
       camera:PerspectiveCamera,
       id:String,
-      x:Float,
-      y:Float,
-      width:Float,
-      height:Float,
+      pointer:PerspectiveDragPointer,
       snap:Bool,
       gridStep:Float):Null<PerspectiveSceneDrag> {
     final item = scene.object(id);
     if (item == null || !scene.canMoveObject(id)) return null;
-    final point = camera.intersectPlaneZ(x, y, width, height, item.z);
+    final point = camera.intersectPlaneZ(pointer.x, pointer.y, pointer.width, pointer.height, item.z);
     if (point == null) return null;
-    return PerspectiveSceneDrag(scene,
-      id,
-      item.z,
-      item.x,
-      item.y,
-      item.x - point.x,
-      item.y - point.y,
-      snap,
-      gridStep);
+    return PerspectiveSceneDrag({
+      scene: scene,
+      id: id,
+      planeZ: item.z,
+      startX: item.x,
+      startY: item.y,
+      offsetX: item.x - point.x,
+      offsetY: item.y - point.y,
+      snap: snap,
+      gridStep: gridStep
+    });
   }
 
-  function new(final scene:EditorScene,
-      final id:String,
-      final planeZ:Float,
-      final startX:Float,
-      final startY:Float,
-      final offsetX:Float,
-      final offsetY:Float,
-      final snap:Bool,
-      final gridStep:Float) {
-    currentX = startX;
-    currentY = startY;
+  function new(state:PerspectiveDragState) {
+    scene = state.scene;
+    id = state.id;
+    planeZ = state.planeZ;
+    startX = state.startX;
+    startY = state.startY;
+    offsetX = state.offsetX;
+    offsetY = state.offsetY;
+    snap = state.snap;
+    gridStep = state.gridStep;
+    currentX = state.startX;
+    currentY = state.startY;
   }
 
   public function update(camera:PerspectiveCamera, x:Float, y:Float, width:Float, height:Float):Bool {

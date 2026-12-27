@@ -82,10 +82,9 @@ class CastingDraftSectionTests {
       [materia.casting.CastingPatterns.face("body.z-max")],
       40,
       30,
-      61,
-      0,
-      0,
-      20);
+      61, {
+        z: 20
+      });
     feature = withFeature(feature, null, null, withDraft(feature.draft, 2));
     var sections = materia.casting.CastingDraftSections.derive(body,
       feature);
@@ -111,10 +110,10 @@ class CastingDraftSectionTests {
       [materia.casting.CastingPatterns.face("body.x-max")],
       61,
       30,
-      30,
-      30.5,
-      0,
-      25);
+      30, {
+        x: 30.5,
+        z: 25
+      });
     feature = withFeature(feature, null, null, {degrees: 2, axis: {x: 1, y: 0, z: 0}});
     sections = materia.casting.CastingDraftSections.derive(body, feature);
     near(sections.depth, 60, "side withdrawal respects source-coordinate axis");

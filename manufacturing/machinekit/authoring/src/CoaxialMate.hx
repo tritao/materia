@@ -36,12 +36,31 @@ class Insertion {
   };
 }
 
+/** Cylinder face references, alignment and insertion settings for a `CoaxialMate`. */
+typedef CoaxialMateSpec = {
+  parentFace:String,
+  childFace:String,
+  twist:Null<Float>,
+  offset:Null<Float>,
+  insertion:Insertion
+}
+
 /** The stored axis is the independent world coordinate along the line of travel. */
 class CoaxialMate {
+  public final parentFace:String;
+  public final childFace:String;
+  public final twist:Null<Float>;
+  public final offset:Null<Float>;
+  public final insertion:Insertion;
 
   internal function new(public final id:String, public final parent:String, public final child:String,
-      public final axis:String, public final parentFace:String, public final childFace:String,
-      public final twist:Null<Float>, public final offset:Null<Float>, public final insertion:Insertion) {}
+      public final axis:String, spec:CoaxialMateSpec) {
+    parentFace = spec.parentFace;
+    childFace = spec.childFace;
+    twist = spec.twist;
+    offset = spec.offset;
+    insertion = spec.insertion;
+  }
 
   static function cylinder(shape:Shape, index:Int):CadKit.GeometricAxis {
     if (index < 0 || index >= shape.faces().count()) throw Exception("Pick a cylindrical face");

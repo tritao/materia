@@ -87,7 +87,13 @@ class SheetCornerFeatureSmoke {
         final gap = builder.length("corner.gap", 0.5);
         final size = builder.length("corner.relief", 8);
         final overlap:Null<Dimension> = join == Gap ? null : builder.length("corner.overlap", 2);
-        final corner = builder.sheetCorner(second, targetA, targetB, gap, relief, size, join, overlap);
+        final corner = builder.sheetCorner(second, targetA, targetB, {
+          gap: gap,
+          relief: relief,
+          reliefSize: size,
+          join: join,
+          overlap: overlap
+        });
         builder.output(corner);
         final document = builder.finish();
         defer document.close();

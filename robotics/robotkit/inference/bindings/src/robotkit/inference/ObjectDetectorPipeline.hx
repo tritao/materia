@@ -19,6 +19,18 @@ private class FrameMeta {
   public function new(public final frame:SensorFrame, public final nativeSequence:Int64) {}
 }
 
+/** Optional threshold, rate-limit, runtime sizing, and calibration settings for ObjectDetectorPipeline. */
+typedef ObjectDetectorOptions = {
+  ?scoreThreshold:Float,
+  ?iouThreshold:Float,
+  ?maxRateHz:Float,
+  ?threads:Int,
+  ?dynamicWidth:Int,
+  ?dynamicHeight:Int,
+  ?calibration:CameraModel,
+  ?rectifyInput:Bool
+}
+
 /** YOLO-style [cx,cy,w,h,score,class] detector over one rgb8 camera.
  * With calibration, output boxes use ideal pinhole pixels. A rectified-input model
  * uses UndistortMap.rectified intrinsics; otherwise the original K is retained.
@@ -32,12 +44,14 @@ class ObjectDetectorPipeline implements PerceptionPipeline implements std.Dispos
       config.id,
       config.modelPath,
       config.modelSha256,
-      config.scoreThreshold,
-      config.iouThreshold,
-      config.maxRateHz,
-      config.threads,
-      config.dynamicWidth,
-      config.dynamicHeight));
+      {
+        scoreThreshold: config.scoreThreshold,
+        iouThreshold: config.iouThreshold,
+        maxRateHz: config.maxRateHz,
+        threads: config.threads,
+        dynamicWidth: config.dynamicWidth,
+        dynamicHeight: config.dynamicHeight
+      }));
   }
 
   final inputSensorId:String;
@@ -46,6 +60,8 @@ class ObjectDetectorPipeline implements PerceptionPipeline implements std.Dispos
   final calibration:Null<CameraModel>;
   final rectification:Null<UndistortMap>;
   final threshold:Float;
+  final iouThreshold:Float;
+  final maxRateHz:Float;
   final targetWidth:Int;
   final targetHeight:Int;
   final submitted:Array<FrameMeta> = [];
@@ -62,14 +78,17 @@ class ObjectDetectorPipeline implements PerceptionPipeline implements std.Dispos
       final modelId:String,
       modelPath:String,
       expectedDigest:String,
-      scoreThreshold:Float = 0.4,
-      final iouThreshold:Float = 0.5,
-      final maxRateHz:Float = 0.0,
-      threads:Int = 1,
-      dynamicWidth:Int = 0,
-      dynamicHeight:Int = 0,
-      ?calibration:CameraModel,
-      rectifyInput:Bool = false) {
+      ?options:ObjectDetectorOptions) {
+    final scoreThreshold = options?.scoreThreshold ?? 0.4;
+    final iouThreshold = options?.iouThreshold ?? 0.5;
+    final maxRateHz = options?.maxRateHz ?? 0.0;
+    final threads = options?.threads ?? 1;
+    final dynamicWidth = options?.dynamicWidth ?? 0;
+    final dynamicHeight = options?.dynamicHeight ?? 0;
+    final calibration = options?.calibration;
+    final rectifyInput = options?.rectifyInput ?? false;
+    this.iouThreshold = iouThreshold;
+    this.maxRateHz = maxRateHz;
     if (producerId == null || producerId == "" || pipelineId == null
       || pipelineId == "" || sensorId == null || sensorId == "" || modelId == null || modelId == ""
       || modelPath == null || modelPath == "" || !Math.isFinite(scoreThreshold) || scoreThreshold < 0
@@ -162,19 +181,23 @@ class ObjectDetectorPipeline implements PerceptionPipeline implements std.Dispos
     final dropped = Int64.toInt(ready.dropped) + filtered + carriedDrops;
     filtered = 0;
     carriedDrops = 0;
-    return [ImageDetectionObservation(producerId,
-      pipelineId,
-      inputSensorId,
-      modelId,
-      modelDigest,
-      frame.frameId,
-      frame.sequence,
-      frame.sourceTimestampNs,
-      frame.receivedTimestampNs,
-      frame.sourceClockId,
-      frame.receivedClockId,
-      ready.completedTimestampNs,
-      "robotkit.monotonic",
+    return [ImageDetectionObservation({
+      producerId: producerId,
+      pipelineId: pipelineId,
+      sensorId: inputSensorId,
+      modelId: modelId,
+      modelDigest: modelDigest,
+      sourceFrameId: frame.frameId
+    },
+      {
+        sequence: frame.sequence,
+        sourceTimestampNs: frame.sourceTimestampNs,
+        receivedTimestampNs: frame.receivedTimestampNs,
+        sourceClockId: frame.sourceClockId,
+        receivedClockId: frame.receivedClockId,
+        completedTimestampNs: ready.completedTimestampNs,
+        completedClockId: "robotkit.monotonic"
+      },
       detections,
       dropped)];
   }

@@ -432,16 +432,16 @@ class LiveModel implements std.Disposable {
     level.setElevation(z);
   }
 
-  static function updateMember(member:Element, label:String, x:Float, y:Float, z:Float,
-      sizeX:Float, sizeY:Float, sizeZ:Float):Void {
+  static function updateMember(member:Element, label:String,
+      bounds:{x:Float, y:Float, z:Float, sizeX:Float, sizeY:Float, sizeZ:Float}):Void {
     member.rename(label);
     final output = member.output;
     if (output == null) throw Exception("Missing member output for " + label);
     final box = output as? BlockFeature ?? throw Exception("Expected block output for " + label);
-    box.x.set(sizeX);
-    box.y.set(sizeY);
-    box.z.set(sizeZ);
-    Materialize.place(member, x, y, z, false);
+    box.x.set(bounds.sizeX);
+    box.y.set(bounds.sizeY);
+    box.z.set(bounds.sizeZ);
+    Materialize.place(member, bounds.x, bounds.y, bounds.z, false);
   }
 
   function stage(next:Building):Void {
@@ -502,15 +502,35 @@ class LiveModel implements std.Disposable {
       for (b in next.beams) {
         if (b.spec.level == l.id) {
           final member = lookup(b.spec.id);
-          if (member == null) register(b.spec.id, Materialize.beam(cad, element(l.id), b));
-          else updateMember(member, b.spec.label, b.left, b.south, b.bottom, b.sizeX(), b.sizeY(), b.spec.depth);
+          if (member == null) {
+            register(b.spec.id, Materialize.beam(cad, element(l.id), b));
+          } else {
+            updateMember(member, b.spec.label, {
+              x: b.left,
+              y: b.south,
+              z: b.bottom,
+              sizeX: b.sizeX(),
+              sizeY: b.sizeY(),
+              sizeZ: b.spec.depth
+            });
+          }
         }
       }
       for (c in next.columns) {
         if (c.base == l.id) {
           final member = lookup(c.id);
-          if (member == null) register(c.id, Materialize.column(cad, element(l.id), c));
-          else updateMember(member, c.label, c.left(), c.south(), c.bottom, c.width, c.depth, c.height);
+          if (member == null) {
+            register(c.id, Materialize.column(cad, element(l.id), c));
+          } else {
+            updateMember(member, c.label, {
+              x: c.left(),
+              y: c.south(),
+              z: c.bottom,
+              sizeX: c.width,
+              sizeY: c.depth,
+              sizeZ: c.height
+            });
+          }
         }
       }
       for (pad in next.pads) {
@@ -528,8 +548,14 @@ class LiveModel implements std.Disposable {
           final member = Materialize.polygonPart(cad, element(l.id), part);
           register(part.id, member);
           for (o in part.openings) {
-            elements().set(o.id,
-              Materialize.hosted(cad, next.id, element(l.id), member, part.depth, o.along, o, types, blueprintCache));
+            elements().set(o.id, Materialize.hosted({
+              cad: cad,
+              buildingId: next.id,
+              storey: element(l.id),
+              wall: member,
+              types: types,
+              cache: blueprintCache
+            }, part.depth, o.along, o));
           }
         }
       }
@@ -542,9 +568,12 @@ class LiveModel implements std.Disposable {
         final existing = lookup(w.id);
         final wall = if (existing != null) existing else {
           final created = CadProjection.stageLevelWall(cad, w.assembly.label + " " + w.id, w.span(),
-            w.assembly.thickness,
-            ElementReference(cad.id, element(":base:" + l.id).id),
-            ElementReference(cad.id, element(":top:" + l.id).id), 0, l.clearHeight - l.height);
+            w.assembly.thickness, {
+              base: ElementReference(cad.id, element(":base:" + l.id).id),
+              top: ElementReference(cad.id, element(":top:" + l.id).id),
+              baseOffset: 0,
+              topOffset: l.clearHeight - l.height
+            });
           register(w.id, created);
           _ = CadProjection.stageAddToStorey(cad, element(l.id).id, created.id);
           created;
@@ -569,8 +598,16 @@ class LiveModel implements std.Disposable {
           CadProjection.stageOpeningPosition(cad, instance.id, o.along - w.startTrim, o.sill);
         }
         for (o in w.openings) {
-          if (lookup(o.id) == null)
-            elements().set(o.id, Materialize.opening(cad, next.id, element(l.id), wall, w, o, types, blueprintCache));
+          if (lookup(o.id) == null) {
+            elements().set(o.id, Materialize.opening({
+              cad: cad,
+              buildingId: next.id,
+              storey: element(l.id),
+              wall: wall,
+              types: types,
+              cache: blueprintCache
+            }, w, o));
+          }
         }
         Materialize.layers(cad, wall, w, l.clearHeight, head);
       }

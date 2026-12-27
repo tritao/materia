@@ -199,9 +199,11 @@ class Sheets {
     final def = plan.binding.value.sheet.find(s -> s.header.id == id);
     if (def == null) return Err('Unknown sheet #$id');
     final latest = def.revision.length == 0 ? null : def.revision[def.revision.length - 1];
-    final page = Sheet(id, plan.label, def.header.labels[0], def.number, def.paper, def.portrait, block,
-      SheetDetails(def.drawnBy, def.checkedBy, def.status),
-      latest == null ? null : DrawingRevision(latest.header.labels[0], latest.date, latest.description));
+    final page = Sheet(id, plan.label, def.header.labels[0], def.number, def.paper, def.portrait, {
+      block: block,
+      details: SheetDetails(def.drawnBy, def.checkedBy, def.status),
+      revision: latest == null ? null : DrawingRevision(latest.header.labels[0], latest.date, latest.description)
+    });
     var quantities:Null<bimkit.core.QuantitySchedule> = null;
     for (v in def.viewport) {
       if (v.view == registerView) {
@@ -298,14 +300,15 @@ class Sheets {
 
   static function frame(v:ViewportInput, format:DimensionFormat, left:Float, bottom:Float, right:Float, top:Float,
       ?widthSpan:{left:Float, right:Float}):Viewport {
-    final view = Viewport(v.header.id ?? "", v.header.labels[0], v.x.amount, v.y.amount, v.scale, left, bottom,
-      right, top, captionInset: widthSpan == null ? null : planInset);
+    final view = Viewport(v.header.id ?? "", v.header.labels[0], v.x.amount, v.y.amount, v.scale,
+      {left: left, bottom: bottom, right: right, top: top},
+      {captionInset: widthSpan == null ? null : planInset});
     final y = view.py(bottom) + 6;
     final start = widthSpan?.left ?? left;
     final finish = widthSpan?.right ?? right;
     final a = view.px(start), b = view.px(finish);
     if (v.services == "" && b - a > 20) {
-      SheetDimensions.dimension(view, format, false, [start, finish], 0, y, true, true);
+      SheetDimensions.dimension(view, format, false, [start, finish], {edge: 0, row: y, overall: true, local: true});
     }
     return view;
   }
@@ -470,8 +473,11 @@ class Sheets {
       final eastRow = SheetDimensions.firstRow([for (t in tags) t.x + t.width / 2 - east / v.scale]);
       final southRow = SheetDimensions.firstRow([for (t in tags) t.y + t.height / 2 + south / v.scale]);
       view = Viewport(v.header.id ?? "", v.header.labels[0], v.x.amount, v.y.amount, v.scale,
-        west, south, east, north, 22 + eastRow - SheetDimensions.near, 16 + southRow - SheetDimensions.near,
-        captionInset: planInset);
+        {left: west, bottom: south, right: east, top: north}, {
+          extraRight: 22 + eastRow - SheetDimensions.near,
+          extraBottom: 16 + southRow - SheetDimensions.near,
+          captionInset: planInset
+        });
       // Terraces belong on the drawing. The overall figures are for the house, from wall face to wall face.
       if (level.walls.length > 0) {
         final house = PlanDrawing.bounds([level], plan.building.columns, false);
@@ -486,10 +492,19 @@ class Sheets {
           top = Math.max(top, w.top());
         }
       }
-      SheetDimensions.draw(view, level, left, bottom, right, top, east, south, eastRow, southRow, plan.dimensions);
+      SheetDimensions.draw(view, level, {
+        left: left,
+        bottom: bottom,
+        right: right,
+        top: top,
+        east: east,
+        south: south,
+        eastRow: eastRow,
+        southRow: southRow
+      }, plan.dimensions);
     } else if (pins.empty()) view = frame(v, plan.dimensions, minX, minY, maxX, maxY, widthSpan);
-    else view = Viewport(v.header.id ?? "", v.header.labels[0], v.x.amount, v.y.amount, v.scale, minX, minY, maxX,
-      maxY, captionInset: planInset);
+    else view = Viewport(v.header.id ?? "", v.header.labels[0], v.x.amount, v.y.amount, v.scale,
+      {left: minX, bottom: minY, right: maxX, top: maxY}, {captionInset: planInset});
     final mid = view.height - 5;
     view.marks.push(Polygon(PlanNorth.arrow(PlanNorth.degrees(plan), 4, mid, 3.6), Sheet.accent, 0));
     view.label(10, mid, "N", 3, 5);
@@ -575,7 +590,7 @@ class Sheets {
               final h = xy(hinge, c);
               final open = xy(hinge, c + side * radius);
               final closed = xy(hinge + dir * radius, c);
-              addDoorSwing(view, h.x, h.y, open.x, open.y, closed.x, closed.y, radius / v.scale);
+              addDoorSwing(view, h, open, closed, radius / v.scale);
             }
           }
         }
@@ -610,7 +625,8 @@ class Sheets {
         view.label(view.px(b.x + b.width / 2), view.py(b.y + b.depth / 2), item.label, 2.1, b.width / v.scale - 1);
       }
       if (s.furniture.length == 0 && p.depth / v.scale > 12) {
-        final y = NoteBox.clearY(boxes, x, centre, Math.min(limit / 2, 20), 4, view.py(p.north()), view.py(p.y), 1);
+        final y = NoteBox.clearY(boxes, NoteBox(x, centre, Math.min(limit / 2, 20), 4), view.py(p.north()),
+          view.py(p.y), 1);
         view.label(x, y - 2, plan.roomTag(s.id, plan.roomLabel(level, s)), 3.2, limit);
         view.label(x, y + 2, Numbers.fixed(s.areaM2(), 1) + " m²", 2.7, limit, Sheet.accent);
       } else if (s.furniture.length > 0 && p.depth / v.scale > 12 && limit > 6) {
@@ -631,7 +647,7 @@ class Sheets {
         var placed = false;
         for (candX in candidatesX) {
           if (candX - halfW < leftX || candX + halfW > rightX) continue;
-          final candY = NoteBox.clearY(obstacles, candX, centre, halfW, halfH, topY, bottomY, 0.8);
+          final candY = NoteBox.clearY(obstacles, NoteBox(candX, centre, halfW, halfH), topY, bottomY, 0.8);
           final clear = candY - halfH >= topY && candY + halfH <= bottomY
             && !obstacles.exists(b -> Math.abs(b.x - candX) < b.halfWidth + halfW + 0.6
             && Math.abs(b.y - candY) < b.halfHeight + halfH + 0.6);
@@ -724,7 +740,7 @@ class Sheets {
           final openY = y + (w.vertical ? 0.0 : radius * symbol.side);
           final closedX = x + (w.vertical ? 0.0 : radius * dir);
           final closedY = y + (w.vertical ? -radius * dir : 0.0);
-          addDoorSwing(view, x, y, openX, openY, closedX, closedY, radius);
+          addDoorSwing(view, {x: x, y: y}, {x: openX, y: openY}, {x: closedX, y: closedY}, radius);
         }
       }
     }
@@ -958,15 +974,15 @@ class Sheets {
     return view;
   }
 
-  static function addDoorSwing(view:Viewport, hx:Float, hy:Float, openX:Float, openY:Float,
-      closedX:Float, closedY:Float, radius:Float):Void {
-    view.marks.push(Line(hx, hy, openX, openY, Sheet.dark, 0.35));
-    final startDeg = Math.atan2(openY - hy, openX - hx) * 180.0 / Math.PI;
-    final endDeg = Math.atan2(closedY - hy, closedX - hx) * 180.0 / Math.PI;
+  static function addDoorSwing(view:Viewport, hinge:{x:Float, y:Float}, open:{x:Float, y:Float},
+      closed:{x:Float, y:Float}, radius:Float):Void {
+    view.marks.push(Line(hinge.x, hinge.y, open.x, open.y, Sheet.dark, 0.35));
+    final startDeg = Math.atan2(open.y - hinge.y, open.x - hinge.x) * 180.0 / Math.PI;
+    final endDeg = Math.atan2(closed.y - hinge.y, closed.x - hinge.x) * 180.0 / Math.PI;
     var sweepDeg = endDeg - startDeg;
     while (sweepDeg <= -180.0) sweepDeg += 360.0;
     while (sweepDeg > 180.0) sweepDeg -= 360.0;
-    view.addMark(Arc(hx, hy, radius, startDeg, sweepDeg, Sheet.dark, 0.12),
+    view.addMark(Arc(hinge.x, hinge.y, radius, startDeg, sweepDeg, Sheet.dark, 0.12),
       MarkStyle(styleName: "door-swing"));
   }
 }

@@ -14,37 +14,66 @@ import stockkit.hobbing.HobbingSweep;
 import stockkit.ring.RingGrid;
 import stockkit.ring.RingStock;
 
+typedef HobbingErrorJobSpec = {
+  spec:GearSpec,
+  hob:HobDesign,
+  at:(Float) -> HobbingAxes,
+  passes:Array<GashPass>,
+  sources:Array<HobbingErrorSource>,
+  wall:Float,
+  radialStep:Float,
+  axialStep:Float,
+  firstTooth:Int,
+  lastTooth:Int,
+  tolerance:Float,
+  ?inspection:GearInspection,
+  ?motionKnots:Array<Float>,
+  ?threads:Int,
+  ?inspectionCross:Bool,
+  ?faceEndpoints:Bool,
+  ?stockGrid:RingGrid
+}
+
 /** Repeats physical rake subtraction and HB4 inspection from a fresh blank for
     every budget run. at() may be ideal motion or recorded HB7 actual observations;
     measured sync must not be injected a second time. No target-boundary shortcuts. */
 class HobbingErrorJob {
   public final sources:Array<HobbingErrorSource>;
+  public final threads:Int;
+  final spec:GearSpec;
+  final hob:HobDesign;
+  final at:(Float) -> HobbingAxes;
   final passes:Array<GashPass>;
+  final wall:Float;
+  final radialStep:Float;
+  final axialStep:Float;
+  final firstTooth:Int;
+  final lastTooth:Int;
+  final tolerance:Float;
   final inspection:Null<GearInspection>;
   final motionKnots:Null<Array<Float>>;
+  final inspectionCross:Bool;
+  final faceEndpoints:Bool;
   final stockGrid:Null<RingGrid>;
-  public function new(final spec:GearSpec,
-      final hob:HobDesign,
-      final at:(Float) -> HobbingAxes,
-      passes:Array<GashPass>,
-      sources:Array<HobbingErrorSource>,
-      final wall:Float,
-      final radialStep:Float,
-      final axialStep:Float,
-      final firstTooth:Int,
-      final lastTooth:Int,
-      final tolerance:Float,
-      ?inspection:GearInspection,
-      ?motionKnots:Array<Float>,
-      public final threads:Int = 4,
-      final inspectionCross:Bool = false,
-      final faceEndpoints:Bool = false,
-      ?stockGrid:RingGrid) {
+  public function new(job:HobbingErrorJobSpec) {
+    final threads = job.threads ?? 4;
     if (threads < 1 || threads > 128) throw "hobbing error threads must be 1..128";
-    this.stockGrid = stockGrid;
-    this.passes = passes.copy();
-    this.sources = sources.copy();
-    this.motionKnots = motionKnots?.copy();
+    this.spec = job.spec;
+    this.hob = job.hob;
+    this.at = job.at;
+    this.wall = job.wall;
+    this.radialStep = job.radialStep;
+    this.axialStep = job.axialStep;
+    this.firstTooth = job.firstTooth;
+    this.lastTooth = job.lastTooth;
+    this.tolerance = job.tolerance;
+    this.threads = threads;
+    this.inspectionCross = job.inspectionCross ?? false;
+    this.faceEndpoints = job.faceEndpoints ?? false;
+    this.stockGrid = job.stockGrid;
+    this.passes = job.passes.copy();
+    this.sources = job.sources.copy();
+    this.motionKnots = job.motionKnots?.copy();
     if (this.motionKnots != null) {
       for (t in this.motionKnots) {
         if (!Math.isFinite(t)) throw "motion knots must be finite";
@@ -76,9 +105,9 @@ class HobbingErrorJob {
       }
       for (i in 0...n) this.motionKnots[i] = a[i];
     }
-    this.inspection = inspection;
+    this.inspection = job.inspection;
     final ids:Array<String> = [];
-    for (source in sources) {
+    for (source in job.sources) {
       if (ids.contains(source.id)) throw "duplicate hobbing error source";
       ids.push(source.id);
     }

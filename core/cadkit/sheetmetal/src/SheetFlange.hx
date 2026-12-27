@@ -3,27 +3,54 @@ package cadkit.sheetmetal;
 import cadkit.sheetmetal.FlangeGeometry.FlangeBoundary;
 import materialkit.sheetmetal.SheetDiagnosis;
 
+/** Target wall edge and ledger IDs for adding a flange or hem. */
+typedef FlangeTarget = {
+  wall:Int,
+  edge:WallEdge,
+  wallId:Int,
+  bendId:Int
+}
+
+/** Optional setback, trim/extension, relief, and saved-ID settings for sheet-metal edge flanges. */
+typedef FlangeOptions = {
+  ?lengthSpec:LengthSpec,
+  ?position:FlangePosition,
+  ?offset:Float,
+  ?gap1:Float,
+  ?gap2:Float,
+  ?extend1:Float,
+  ?extend2:Float,
+  ?reliefType:ReliefType,
+  ?reliefSizing:ReliefSizing,
+  ?reliefWidth:Float,
+  ?reliefDepth:Float,
+  ?savedWallIds:Array<Int>,
+  ?savedBendIds:Array<Int>
+}
+
 /** Exact edge flange construction; all dimensions edit a fresh graph, never the source solid. */
 class SheetFlange {
-  /** `wallId` and `bendId` name the new flange wall and its bend; they come from the chain's ledger. */
+  /** `target.wallId` and `target.bendId` name the new flange wall and its bend; they come from the chain's ledger. */
   public static function add(source:Sheet,
-      wall:Int,
-      edge:WallEdge,
-      wallId:Int,
-      bendId:Int,
+      target:FlangeTarget,
       length:Float,
       angle:Float,
       radius:Float,
-      lengthSpec:LengthSpec = Leg,
-      position:FlangePosition = BendOutside,
-      offset:Float = 0,
-      gap1:Float = 0,
-      gap2:Float = 0,
-      extend1:Float = 0,
-      extend2:Float = 0,
-      reliefType:ReliefType = None,
-      reliefWidth:Float = 0,
-      reliefDepth:Float = 0):Sheet {
+      ?options:FlangeOptions):Sheet {
+    final wall = target.wall;
+    final edge = target.edge;
+    final wallId = target.wallId;
+    final bendId = target.bendId;
+    final lengthSpec = options?.lengthSpec ?? Leg;
+    final position = options?.position ?? BendOutside;
+    final offset = options?.offset ?? 0.0;
+    final gap1 = options?.gap1 ?? 0.0;
+    final gap2 = options?.gap2 ?? 0.0;
+    final extend1 = options?.extend1 ?? 0.0;
+    final extend2 = options?.extend2 ?? 0.0;
+    final reliefType = options?.reliefType ?? None;
+    final reliefWidth = options?.reliefWidth ?? 0.0;
+    final reliefDepth = options?.reliefDepth ?? 0.0;
     final leg = BendDimensions.leg(length, lengthSpec, source.thickness(), radius, angle);
     if (angle == 0) throw SheetDiagnosis("sheet.invalid-angle", "An edge flange requires a nonzero bend angle");
     final shift = switch (position) {
@@ -49,11 +76,13 @@ class SheetFlange {
     var span = FlangeGeometry.span(outline, edge, gap1 + relief, gap2 + relief);
     final relieved = ReliefGeometry.cut(span.outline,
       outline.segment(edge.loop, edge.segment),
-      gap1,
-      gap2,
-      reliefType,
-      reliefWidth,
-      reliefDepth,
+      {
+        type: reliefType,
+        width: reliefWidth,
+        depth: reliefDepth,
+        gap1: gap1,
+        gap2: gap2
+      },
       "bend:" + bendId + ":wall:" + wall + ":edge:" + original.identity(edge.loop, edge.segment));
     final identity = span.outline.identity(span.edge.loop, span.edge.segment);
     var attachment:Null<WallEdge> = null;

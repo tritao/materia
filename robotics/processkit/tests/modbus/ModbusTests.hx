@@ -42,51 +42,57 @@ class ModbusTests {
     rejects(() -> ModbusFrame.readHolding(0, 126));
     rejects(() -> ModbusFrame.decode(Bytes.alloc(7)));
     rejects(() -> r.encode(Math.POSITIVE_INFINITY));
-    final map = ModbusWelderMap(1,
-      100,
-      1,
-      ModbusRegister(101, 0.01),
-      ModbusRegister(102, 0.01),
-      200,
-      1,
-      2,
-      4,
-      ModbusRegister(201, 0.1),
-      ModbusRegister(202, 0.01),
-      ModbusRegister(203),
-      103,
-      200);
+    final map = ModbusWelderMap({
+      unit: 1,
+      arcAddress: 100,
+      arcMask: 1,
+      wire: ModbusRegister(101, 0.01),
+      voltage: ModbusRegister(102, 0.01),
+      statusAddress: 200,
+      establishedMask: 1,
+      touchMask: 2,
+      faultMask: 4,
+      current: ModbusRegister(201, 0.1),
+      measuredVoltage: ModbusRegister(202, 0.01),
+      power: ModbusRegister(203),
+      leaseAddress: 103,
+      leaseMs: 200
+    });
     check(map.wire.encode(8) == 800);
     check(map.current.decode(2400) == 240);
     check(map.leaseMs == 200);
-    rejects(() -> ModbusWelderMap(1,
-      100,
-      1,
-      map.wire,
-      map.voltage,
-      200,
-      1,
-      1,
-      4,
-      map.current,
-      map.measuredVoltage,
-      map.power,
-      103,
-      200));
-    rejects(() -> ModbusWelderMap(1,
-      100,
-      1,
-      map.wire,
-      map.voltage,
-      200,
-      1,
-      2,
-      4,
-      map.current,
-      map.measuredVoltage,
-      map.power,
-      103,
-      5000));
+    rejects(() -> ModbusWelderMap({
+      unit: 1,
+      arcAddress: 100,
+      arcMask: 1,
+      wire: map.wire,
+      voltage: map.voltage,
+      statusAddress: 200,
+      establishedMask: 1,
+      touchMask: 1,
+      faultMask: 4,
+      current: map.current,
+      measuredVoltage: map.measuredVoltage,
+      power: map.power,
+      leaseAddress: 103,
+      leaseMs: 200
+    }));
+    rejects(() -> ModbusWelderMap({
+      unit: 1,
+      arcAddress: 100,
+      arcMask: 1,
+      wire: map.wire,
+      voltage: map.voltage,
+      statusAddress: 200,
+      establishedMask: 1,
+      touchMask: 2,
+      faultMask: 4,
+      current: map.current,
+      measuredVoltage: map.measuredVoltage,
+      power: map.power,
+      leaseAddress: 103,
+      leaseMs: 5000
+    }));
     final encoded = ModbusFrame(42, 1, ModbusFrame.writeHolding(100, 1)).encode();
     for (split in 1...encoded.length) {
       final stream = ModbusFrameStream();

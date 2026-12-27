@@ -22,7 +22,13 @@ class SketchGeometrySmoke {
       0));
     sketch.addEntity(SketchEntity.line("ab", "a", "b")).addEntity(SketchEntity.line("cd", "c", "d", true))
       .addEntity(SketchEntity.circle("ring", "e", 3.5));
-    ArcAngles.addWithJoins(sketch, "bowl", "f", 4.5, 0, Math.PI, true);
+    ArcAngles.addWithJoins(sketch, "bowl", {
+      center: "f",
+      radius: 4.5,
+      startAngle: 0,
+      endAngle: Math.PI,
+      clockwise: true
+    });
     for (id in ["a", "b", "c", "d", "f"])
       sketch.addConstraint(SketchConstraint.fixed("fix-" + id, id));
     // The centre starts off the crossing and the radii off their values: the upload must use the solved ones.

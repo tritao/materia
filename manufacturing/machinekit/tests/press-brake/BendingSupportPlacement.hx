@@ -14,6 +14,27 @@ import spatialkit.Transform3;
 import spatialkit.Vec2;
 import spatialkit.Vec3;
 
+/** Request to place a formed sheet onto a gravity-supported fixture surface. */
+typedef BendingSupportPlacementRequest = {
+  evaluation:SheetEvaluation,
+  held:SheetGrip,
+  next:SheetGrip,
+  options:Array<SceneArtifactPlace>,
+  name:String,
+  arm:robotkit.manipulation.Manipulator,
+  reference:Array<Float>,
+  fixtures:collisionkit.CollisionDescription,
+  ?authorSeat:Bool
+}
+
+private typedef HandlingCheckRequest = {
+  target:Transform3,
+  hold:Bool,
+  axis:Vec3,
+  ?lift:Vec3,
+  ?supportContact:String
+}
+
 /** Select a gravity-supported stock pose from real support surfaces. Units inside this search are mm. */
 class BendingSupportPlacement {
   final supports:Map<String, SupportGeometry> = [];
@@ -57,12 +78,15 @@ class BendingSupportPlacement {
 
   /** Fixture access is checked over the actual generated curve, separately from stock grip clearance. */
   static function checkHandling(arm:robotkit.manipulation.Manipulator, reference:Array<Float>,
-      fixtures:collisionkit.CollisionDescription, timing:BendingCellTime, target:Transform3, hold:Bool, axis:Vec3,
-      ?lift:Vec3, ?supportContact:String):Void {
-    final clearance = BendingReachClearance(arm, reference, Transform3.identity(), [], [], fixtures, supportContact);
+      fixtures:collisionkit.CollisionDescription, timing:BendingCellTime, request:HandlingCheckRequest):Void {
+    final clearance = BendingReachClearance(arm, reference, Transform3.identity(), [], [], {
+      fixtures: fixtures,
+      supportContact: request.supportContact
+    });
     final velocity = motionkit.robot.PlanningLimits.ofGroup(arm, null, BendingCellMotion.ARM_ACCELERATION).velocity;
     defer clearance.dispose();
-    timing.handling(target, hold, axis, lift, plan -> clearance.checkMotion(plan, velocity));
+    timing.handling(request.target, request.hold, request.axis, request.lift,
+      plan -> clearance.checkMotion(plan, velocity));
   }
 
   public function rejection(evaluation:SheetEvaluation, held:SheetGrip, next:SheetGrip):Null<String> {
@@ -70,16 +94,23 @@ class BendingSupportPlacement {
       ? "No support has a contact polygon carrying the stock centre of mass with both grips accessible" : null;
   }
 
-  public function place(evaluation:SheetEvaluation, held:SheetGrip, next:SheetGrip, options:Array<SceneArtifactPlace>,
-      name:String, arm:robotkit.manipulation.Manipulator, reference:Array<Float>,
-      fixtures:collisionkit.CollisionDescription, authorSeat:Bool = true):{
-        seat:SceneArtifactPlace,
-        heldTool:Transform3,
-        above:Array<Float>,
-        nextAbove:Array<Float>,
-        nextAxis:Vec3,
-        heldAxis:Vec3
-      } {
+  public function place(request:BendingSupportPlacementRequest):{
+    seat:SceneArtifactPlace,
+    heldTool:Transform3,
+    above:Array<Float>,
+    nextAbove:Array<Float>,
+    nextAxis:Vec3,
+    heldAxis:Vec3
+  } {
+    final evaluation = request.evaluation;
+    final held = request.held;
+    final next = request.next;
+    final options = request.options;
+    final name = request.name;
+    final arm = request.arm;
+    final reference = request.reference;
+    final fixtures = request.fixtures;
+    final authorSeat = request.authorSeat ?? true;
     final baseFromCell = cell.baseFromPress.compose(cell.cellFromPress.inverse());
     final heldLocal = transform(evaluation.wall(held.wall).compose(held.localFrame(sheet)))
       .compose(BendingVacuumTool.gripFromTcp());
@@ -99,23 +130,47 @@ class BendingSupportPlacement {
         final fixedStock = PressCollisionGeometry.placed(sheet, evaluation,
           location(cell.cellFromPress.inverse().compose(root)), BendingCell.SHEET_ERROR_MM);
         // Reject obstructed endpoint configurations before compiling either Cartesian path.
-        BendingHandlingReach.solveFixed(arm, reference, target, cell.baseFromPress, [], fixedStock, fixtures, true,
-          candidate.support.occurrence);
+        BendingHandlingReach.solveFixed(arm, reference, target, {
+          rootFromPress: cell.baseFromPress,
+          press: [],
+          stock: fixedStock,
+          fixtures: fixtures
+        }, {
+          preferUnwound: true,
+          supportContact: candidate.support.occurrence
+        });
         if (name != "outfeed") {
-          BendingHandlingReach.solveFixed(arm, reference,
-            baseFromCell.compose(root).compose(nextLocal), cell.baseFromPress, [], fixedStock, fixtures, true,
-            candidate.support.occurrence);
+          BendingHandlingReach.solveFixed(arm, reference, baseFromCell.compose(root).compose(nextLocal), {
+            rootFromPress: cell.baseFromPress,
+            press: [],
+            stock: fixedStock,
+            fixtures: fixtures
+          }, {
+            preferUnwound: true,
+            supportContact: candidate.support.occurrence
+          });
         }
         above = BendingHandlingReach.solve(arm, reference,
           Transform3.from(target.translation().add(vertical.scale(BendingMission.APPROACH_METRES)), target.rotation()),
-          cell.baseFromPress, fixtures, sheet, heldLocal, evaluation, true);
+          cell.baseFromPress, fixtures, {
+            sheet: sheet,
+            blankFromTool: heldLocal,
+            evaluation: evaluation
+          }, true);
         final handling = BendingCellTime(arm, above);
-        checkHandling(arm, above, fixtures, handling, target, false, vertical, null, candidate.support.occurrence);
+        checkHandling(arm, above, fixtures, handling, {
+          target: target,
+          hold: false,
+          axis: vertical,
+          supportContact: candidate.support.occurrence
+        });
         // A regrip must also have a reachable Cartesian pickup, including the change in tool orientation.
         if (name != "outfeed") {
           final pickup = baseFromCell.compose(root).compose(nextLocal);
           final ready = cell.arm.ready();
-          final clearance = BendingReachClearance(arm, ready, cell.baseFromPress, [], fixedStock, fixtures);
+          final clearance = BendingReachClearance(arm, ready, cell.baseFromPress, [], fixedStock, {
+            fixtures: fixtures
+          });
           var violation:Null<String>;
           {
             defer clearance.dispose();
@@ -123,15 +178,30 @@ class BendingSupportPlacement {
           }
           if (violation != null) throw "Regrip ready waypoint is obstructed: " + violation;
           nextAbove = BendingHandlingReach.solveFixed(arm, ready,
-            Transform3.from(pickup.translation().add(axis.scale(BendingMission.APPROACH_METRES)), pickup.rotation()),
-            cell.baseFromPress, [], fixedStock, fixtures, true);
+            Transform3.from(pickup.translation().add(axis.scale(BendingMission.APPROACH_METRES)), pickup.rotation()), {
+              rootFromPress: cell.baseFromPress,
+              press: [],
+              stock: fixedStock,
+              fixtures: fixtures
+            }, {
+              preferUnwound: true
+            });
           handling.via([ready, nextAbove]);
           BendingHandlingReach.solve(arm, nextAbove,
             Transform3.from(pickup.translation().add(vertical.scale(BendingMission.APPROACH_METRES)),
             pickup.rotation()),
-            cell.baseFromPress, fixtures, sheet, nextLocal, evaluation);
-          checkHandling(arm, nextAbove, fixtures, handling, pickup, true, axis, vertical,
-            candidate.support.occurrence);
+            cell.baseFromPress, fixtures, {
+              sheet: sheet,
+              blankFromTool: nextLocal,
+              evaluation: evaluation
+            });
+          checkHandling(arm, nextAbove, fixtures, handling, {
+            target: pickup,
+            hold: true,
+            axis: axis,
+            lift: vertical,
+            supportContact: candidate.support.occurrence
+          });
         }
       } catch (failure:Exception) {
         final reason = '$failure';

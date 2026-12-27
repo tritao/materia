@@ -67,20 +67,20 @@ class WelderBindingTests {
       RobotKitRuntime.RobotKitRuntimeConstants.RK_RUNTIME_JOINT_REVOLUTE,
       0,
       1,
-      -1.0,
-      1.0,
-      1.0));
+      {lower: -1.0, upper: 1.0, maxEffort: 1.0}));
     for (channel in processkit.tool.WeldContract.declarations("torch",
       "wire", "voltage")) {
       blueprint.channels.push(channel);
     }
     blueprint.sensors.push(robotkit.runtime.RobotRuntimeSensorBlueprint("weld",
       "tool_weld",
-      "tip",
-      "torch_link",
-      1,
-      [0.01, 0.02, 0.03],
-      [0.0, 0.0, 0.0, 1.0]));
+      {
+        frameId: "tip",
+        linkId: "torch_link",
+        link: 1,
+        position: [0.01, 0.02, 0.03],
+        rotation: [0.0, 0.0, 0.0, 1.0]
+      }));
     final runtime = robotkit.runtime.RobotRuntime.create(blueprint,
       robotkit.runtime.RuntimeEndpoints.inMemory(blueprint));
     final supply = Supply();

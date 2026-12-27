@@ -14,6 +14,21 @@ import materia.project.SceneScrewDefinition.SceneScrew;
 import materia.project.SceneScrewDefinition.ScrewSimulationSettings;
 import materia.project.ThreadRenderData;
 
+/** Presented screw supply source for `ScrewdrivingScene.fromFastening`. */
+typedef ScrewSupplySource = {
+  presenter:String,
+  presentedScrew:String,
+  presentSensor:String,
+  slot:Int
+}
+
+/** Tightening policy, simulation model and approach distance for `ScrewdrivingScene.fromFastening`. */
+typedef ScrewJobSettings = {
+  policy:TighteningPolicy,
+  simulation:ScrewSimulationSettings,
+  ?approach:Float
+}
+
 /** Fresh mission geometry from a qualified connection and the exported named thread packet. */
 class ScrewdrivingScene {
   static function hole(thread:ThreadRenderData, metres:Float):AssemblyFrame {
@@ -29,13 +44,15 @@ class ScrewdrivingScene {
       fastening:Fastening,
       prefix:String,
       scene:SceneArtifactData,
-      presenter:String,
-      presentedScrew:String,
-      presentSensor:String,
-      slot:Int,
-      policy:TighteningPolicy,
-      simulation:ScrewSimulationSettings,
-      approach:Float = 0.04):SceneScrew {
+      supply:ScrewSupplySource,
+      settings:ScrewJobSettings):SceneScrew {
+    final presenter = supply.presenter;
+    final presentedScrew = supply.presentedScrew;
+    final presentSensor = supply.presentSensor;
+    final slot = supply.slot;
+    final policy = settings.policy;
+    final simulation = settings.simulation;
+    final approach = settings.approach ?? 0.04;
     final definition = scene.assemblyDefinition;
     if (definition == null) throw '${fastening.name()}: screw mission needs an exported assembly';
     final flat = AssemblyDefinitionFlattener.flatten(definition);

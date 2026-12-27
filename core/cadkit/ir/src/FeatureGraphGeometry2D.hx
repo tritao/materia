@@ -507,17 +507,31 @@ class FeatureGraphGeometry2D {
         final x2Opt = FeatureGraphFieldReader.readOptionalLength(fields, ["x2"]);
         final y2Opt = FeatureGraphFieldReader.readOptionalLength(fields, ["y2"]);
         final c2c = FeatureGraphFieldReader.readBool(fields, ["center_to_center", "centerToCenter"], false);
-        final resolvedSlot = switch PartFeatureSemantics.resolveSlot2D(0.0, 0.0, wOpt, hOpt, lenOpt, rOpt,
-          x1Opt, y1Opt, x2Opt, y2Opt, c2c, 0.0) {
-            case Ok(s): s;
-            case Err(reason): return Err('$owner $reason');
-          };
+        final resolvedSlot = switch PartFeatureSemantics.resolveSlot2D({
+          cx: 0.0,
+          cy: 0.0,
+          width: wOpt,
+          height: hOpt,
+          length: lenOpt,
+          radius: rOpt,
+          x1: x1Opt,
+          y1: y1Opt,
+          x2: x2Opt,
+          y2: y2Opt,
+          centerToCenter: c2c,
+          angleDeg: 0.0
+        }) {
+          case Ok(s): s;
+          case Err(reason): return Err('$owner $reason');
+        };
         PartFeatureSemantics.tessellateSlot2D(resolvedSlot, effectiveSegs);
 
       case "polygon", "ngon", "regular_polygon", "regular-polygon", "hex", "hexagon":
         final normKind = shapeKind.trim().toLowerCase();
-        final sidesOpt = FeatureGraphFieldReader.readOptionalScalar(fields, ["sides", "n"])
-          ?? ((normKind == "hex" || normKind == "hexagon") ? 6.0 : null);
+        final rawSidesOpt = FeatureGraphFieldReader.readOptionalScalar(fields, ["sides", "n"]);
+        final sidesOpt:Null<Float> = if (rawSidesOpt != null) rawSidesOpt
+          else if (normKind == "hex" || normKind == "hexagon") 6.0
+          else null;
         final rOpt = FeatureGraphFieldReader.readOptionalLength(fields, ["radius", "r"]);
         final afOpt = FeatureGraphFieldReader.readOptionalLength(fields, ["across_flats", "acrossFlats", "af"]);
         final inscribedOpt:Null<Bool> = fields.exists("inscribed")
@@ -526,11 +540,19 @@ class FeatureGraphGeometry2D {
         final circumscribedOpt:Null<Bool> = fields.exists("circumscribed")
           ? FeatureGraphFieldReader.readBool(fields, ["circumscribed"], true)
           : null;
-        final resolvedPoly = switch PartFeatureSemantics.resolvePolygon2D(0.0, 0.0, sidesOpt, rOpt, afOpt,
-          inscribedOpt, circumscribedOpt, 0.0) {
-            case Ok(p): p;
-            case Err(reason): return Err('$owner $reason');
-          };
+        final resolvedPoly = switch PartFeatureSemantics.resolvePolygon2D({
+          cx: 0.0,
+          cy: 0.0,
+          sides: sidesOpt,
+          radius: rOpt,
+          acrossFlats: afOpt,
+          inscribed: inscribedOpt,
+          circumscribed: circumscribedOpt,
+          angleDeg: 0.0
+        }) {
+          case Ok(p): p;
+          case Err(reason): return Err('$owner $reason');
+        };
         PartFeatureSemantics.polygonVertices2D(resolvedPoly);
 
       case "ellipse", "oval":
@@ -540,11 +562,20 @@ class FeatureGraphGeometry2D {
         final minOpt = FeatureGraphFieldReader.readOptionalLength(fields, ["minor_radius", "minorRadius"]);
         final wOpt = FeatureGraphFieldReader.readOptionalLength(fields, ["width", "w"]);
         final hOpt = FeatureGraphFieldReader.readOptionalLength(fields, ["height", "h"]);
-        final resolvedEll = switch PartFeatureSemantics.resolveEllipse2D(0.0, 0.0, rxOpt, ryOpt, majOpt, minOpt,
-          wOpt, hOpt, 0.0) {
-            case Ok(e): e;
-            case Err(reason): return Err('$owner $reason');
-          };
+        final resolvedEll = switch PartFeatureSemantics.resolveEllipse2D({
+          cx: 0.0,
+          cy: 0.0,
+          rx: rxOpt,
+          ry: ryOpt,
+          majorRadius: majOpt,
+          minorRadius: minOpt,
+          width: wOpt,
+          height: hOpt,
+          angleDeg: 0.0
+        }) {
+          case Ok(e): e;
+          case Err(reason): return Err('$owner $reason');
+        };
         PartFeatureSemantics.tessellateEllipse2D(resolvedEll, effectiveSegs);
 
       case "circle":

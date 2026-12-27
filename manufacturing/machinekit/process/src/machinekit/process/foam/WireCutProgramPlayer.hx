@@ -115,8 +115,8 @@ class WireCutProgramPlayer extends ToolpathPlayer {
       final upper = bounds.upper + origin;
       jointMap.set(id, index[0]);
       axes.push(MotionAxisBlueprint(id, [id], lower, upper,
-        limits.requireVelocity(), limits.requireAcceleration(), HomingDatum.forAxis(model, id, lower, upper),
-        [1.0], [-origin]));
+        limits.requireVelocity(), limits.requireAcceleration(),
+        {homePosition: HomingDatum.forAxis(model, id, lower, upper), jointScales: [1.0], jointOffsets: [-origin]}));
       rapid = Math.max(rapid, limits.requireVelocity());
     }
     final localBlueprint = MotionSystemBlueprint(model, robot.blueprint, axes, session.fixedTimestep());

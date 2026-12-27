@@ -202,7 +202,12 @@ class GearMeasurement {
       for (t in 0...s.teeth) {
         for (f in 0...2) {
           final ys = [for (k in 0...data.length) data[k][2 * t + f] * (f == 0 ? -1 : 1) * levers[k] * 1000];
-          final trace = GearTrace(t, f, xs, ys, cfg.profileCutoff, amin, amax, cfg.rollTip - cfg.rollStart);
+          final trace = GearTrace(t, f, xs, ys, {
+            cutoff: cfg.profileCutoff,
+            start: amin,
+            end: amax,
+            slopeLength: cfg.rollTip - cfg.rollStart
+          });
           out.profiles.push(trace);
           out.maximum("Falpha", trace.total);
           out.maximum("ffalpha", trace.form);
@@ -234,7 +239,12 @@ class GearMeasurement {
       for (t in 0...s.teeth) {
         for (f in 0...2) {
           final ys = [for (v in data) v[2 * t + f] * (f == 0 ? -1 : 1) * lever * 1000];
-          final trace = GearTrace(t, f, xs, ys, cfg.helixCutoff, cfg.axialStart, cfg.axialEnd, s.faceWidth);
+          final trace = GearTrace(t, f, xs, ys, {
+            cutoff: cfg.helixCutoff,
+            start: cfg.axialStart,
+            end: cfg.axialEnd,
+            slopeLength: s.faceWidth
+          });
           out.helices.push(trace);
           out.maximum("Fbeta", trace.total);
           out.maximum("ffbeta", trace.form);

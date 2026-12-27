@@ -1,5 +1,6 @@
 package collisionkit;
 
+import collisionkit.DescribedObject.DescribedObjectOptions;
 import spatialkit.Transform3;
 
 private struct DescriptionPairMargin {
@@ -63,10 +64,12 @@ class CollisionDescription {
       object.body < 0 ? -1 : bodyIds[object.body],
       object.offset,
       object.geometry,
-      object.inflation,
-      object.source,
-      object.member,
-      object.tool)];
+      {
+        inflation: object.inflation,
+        source: object.source,
+        member: object.member,
+        tool: object.tool
+      })];
     for (rule in other.bodyRules) {
       setBodyRule(rule.a < 0 ? -1 : bodyIds[rule.a],
         rule.b < 0 ? -1 : bodyIds[rule.b],
@@ -118,21 +121,19 @@ class CollisionDescription {
     return bodies.length - 1;
   }
 
-  /** Adds a shape on `body` (-1: the world) at `offset`; `source` says what it approximates. */
+  /** Adds a shape on `body` (-1: the world) at `offset`; `options.source` says what it approximates. */
   public function addObject(name:String,
       body:Int,
       offset:Transform3,
       geometry:CollisionGeometry,
-      inflation:Float = 0.0,
-      source:String = "primitive",
-      ?member:String,
-      tool:Bool = false):Int {
+      ?options:DescribedObjectOptions):Int {
+    final inflation = options?.inflation ?? 0.0;
     if (body < -1 || body >= bodies.length) throw 'Collision object "$name" is on an unknown body $body';
     if (!Math.isFinite(inflation)
       || inflation < 0) {
       throw 'Collision object "$name" needs a finite, nonnegative inflation';
     }
-    objects.push(DescribedObject(name, body, offset, geometry, inflation, source, member, tool));
+    objects.push(DescribedObject(name, body, offset, geometry, options));
     return objects.length - 1;
   }
 
@@ -144,7 +145,7 @@ class CollisionDescription {
       inflation:Float = 0.0,
       source:String = "primitive"):Int {
     final body = addBody(name, group, true, pose);
-    return addObject(name, body, Transform3.identity(), geometry, inflation, source);
+    return addObject(name, body, Transform3.identity(), geometry, {inflation: inflation, source: source});
   }
 
   public function setBodyRule(a:Int, b:Int, rule:CollisionPairRule, reason:CollisionPairStatus):Void {

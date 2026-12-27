@@ -240,19 +240,19 @@ class SheetHxon implements PartHxonExtension {
       data.length.value / mmPerUnit,
       data.angle.value,
       radiusVal,
-      parseLengthSpec(data.length_spec),
-      parseFlangePosition(data.position),
-      data.offset.value / mmPerUnit,
-      data.gap1.value / mmPerUnit,
-      data.gap2.value / mmPerUnit,
-      data.extend1.value / mmPerUnit,
-      data.extend2.value / mmPerUnit,
-      null,
-      null,
-      parseReliefType(data.relief),
-      ReliefSizing.Absolute,
-      data.relief_width.value / mmPerUnit,
-      data.relief_depth.value / mmPerUnit));
+      {
+        lengthSpec: parseLengthSpec(data.length_spec),
+        position: parseFlangePosition(data.position),
+        offset: data.offset.value / mmPerUnit,
+        gap1: data.gap1.value / mmPerUnit,
+        gap2: data.gap2.value / mmPerUnit,
+        extend1: data.extend1.value / mmPerUnit,
+        extend2: data.extend2.value / mmPerUnit,
+        reliefType: parseReliefType(data.relief),
+        reliefSizing: ReliefSizing.Absolute,
+        reliefWidth: data.relief_width.value / mmPerUnit,
+        reliefDepth: data.relief_depth.value / mmPerUnit
+      }));
     return {
       header: data.header,
       outputFeature: feat,
@@ -323,12 +323,13 @@ class SheetHxon implements PartHxonExtension {
     final source = sheetInput(compileRef, data.source, 'sheetCorner "$path" source');
     final first = SheetEdgeReference(data.first_wall, data.first_edge);
     final second = SheetEdgeReference(data.second_wall, data.second_edge);
-    final feat = doc.add(SheetCornerFeature(source, first, second,
-      parseCornerJoin(data.join),
-      data.gap.value / mmPerUnit,
-      data.overlap.value / mmPerUnit,
-      parseCornerRelief(data.relief),
-      data.relief_size.value / mmPerUnit));
+    final feat = doc.add(SheetCornerFeature(source, first, second, {
+      join: parseCornerJoin(data.join),
+      gap: data.gap.value / mmPerUnit,
+      overlap: data.overlap.value / mmPerUnit,
+      relief: parseCornerRelief(data.relief),
+      reliefSize: data.relief_size.value / mmPerUnit
+    }));
     return {
       header: data.header,
       outputFeature: feat,
@@ -451,8 +452,14 @@ class SheetHxon implements PartHxonExtension {
     final unitDir = dir.normalized();
     final isThrough = ext.throughAllTarget != null;
     final amt = ext.amount?.value ?? dirLen;
-    final sMin = isThrough ? Math.NEGATIVE_INFINITY : (ext.symmetric ? -amt * 0.5 : (ext.reversed ? -amt : 0.0));
-    final sMax = isThrough ? Math.POSITIVE_INFINITY : (ext.symmetric ? amt * 0.5 : (ext.reversed ? 0.0 : amt));
+    final sMin = if (isThrough) Math.NEGATIVE_INFINITY
+      else if (ext.symmetric) -amt * 0.5
+      else if (ext.reversed) -amt
+      else 0.0;
+    final sMax = if (isThrough) Math.POSITIVE_INFINITY
+      else if (ext.symmetric) amt * 0.5
+      else if (ext.reversed) 0.0
+      else amt;
 
     final folded = sheet.evaluate(sheet.folded());
     final thickness = sheet.thickness();
@@ -543,15 +550,24 @@ class SheetHxon implements PartHxonExtension {
       final effMin = (customRatio != null && stock.minRadiusRatio != null && customRatio < stock.minRadiusRatio)
         ? customRatio
         : stock.minRadiusRatio;
-      return SheetMaterial(stock.id, thickness,
-        kFactor != null ? KFactorTable([0], [kFactor]) : stock.kFactors, null, stock.mechanical,
-        effRatio, effMin, stock.grainAngle);
+      return SheetMaterial(stock.id, thickness, {
+        kFactors: kFactor != null ? KFactorTable([0], [kFactor]) : stock.kFactors,
+        mechanical: stock.mechanical,
+        defaultRadiusRatio: effRatio,
+        minRadiusRatio: effMin,
+        grainAngle: stock.grainAngle
+      });
     }
     final k = kFactor ?? 0.44;
     final effRatio = customRatio ?? 1.0;
     final effMin = Math.min(0.5, effRatio);
-    return SheetMaterial(materialId, thickness, KFactorTable([0], [k]), null,
-      def?.mechanical, effRatio, effMin, grainAngle);
+    return SheetMaterial(materialId, thickness, {
+      kFactors: KFactorTable([0], [k]),
+      mechanical: def?.mechanical,
+      defaultRadiusRatio: effRatio,
+      minRadiusRatio: effMin,
+      grainAngle: grainAngle
+    });
   }
 
   static function parseLengthSpec(value:String):LengthSpec return switch value {

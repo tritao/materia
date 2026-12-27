@@ -61,19 +61,24 @@ class BlueprintInspectorSections {
     final dim = BlueprintQuantityInput.dimensionOfParam(param) ?? "";
     final clamped = Math.max(min, Math.min(max, currentNum));
 
-    return MachineControlSlider(param.spec.name, clamped, min, max, step, next -> {
+    return MachineControlSlider(param.spec.name, clamped, {minimum: min, maximum: max, step: step}, {change: next -> {
       if (!editable) return;
       final snapped = isInt ? Math.round(next) : next;
       session.clearParameterError(targetId, param.spec.name);
       _ = session.previewParameter(targetId, param.spec.name, Value.Number(snapped, dim));
-    }, _ -> {}, committed -> {
+    },
+      begin: _ -> {},
+      finish: committed -> {
       if (!editable) return;
       if (committed) _ = session.commitParameterPreview('Edit ${param.spec.name}');
       else session.cancelParameterPreview();
-    }, editable, null, () -> {
+    },
+      enabled: editable,
+      release: () -> {
       if (editable && session.fastPreviewActive) {
         _ = session.commitParameterPreview('Edit ${param.spec.name}');
       }
+    }
     });
   }
 

@@ -21,14 +21,10 @@ class WeavePath {
       cuts.push(primitive.length());
       for (i in 0...(cuts.length - 1)) {
         primitives.push(PoseWeave(primitive,
-          cuts[i],
-          cuts[i + 1],
-          offset,
+          {from: cuts[i], to: cuts[i + 1], offset: offset},
           profile,
           frame,
-          base.length(),
-          taper,
-          phaseDistance));
+          {total: base.length(), taper: taper, phase: phaseDistance}));
       }
       offset += primitive.length();
     }

@@ -175,7 +175,7 @@ class PrinterProjectTests {
         joint.limits.upper,
         limits.requireVelocity(),
         limits.requireAcceleration(),
-        joint.id == "z" ? joint.limits.upper : joint.limits.lower);
+        {homePosition: joint.id == "z" ? joint.limits.upper : joint.limits.lower});
     }];
     final blueprint = motionkit.robot.MotionSystemBlueprint.fromRobotModel(planning, axes);
     final harness = SimulationHarness(0.01, 1, SimulationSpace.DETERMINISTIC);
@@ -1084,9 +1084,18 @@ class PrinterProjectTests {
     if (upper == null) throw "the printer's X axis has no upper limit";
     function status(x:Float):MoonrakerStatus {
       final cold = processkit.moonraker.MoonrakerStatus.MoonrakerHeater(temperature: 20.0, target: 0.0);
-      return MoonrakerStatus("printing", "part.gcode", 0.5, [x, 20.0, 5.0, 3.0], 0.0, 0.0, [x, 20.0, 5.0, 3.0],
-        cold,
-        cold, "");
+      return MoonrakerStatus({
+        state: "printing",
+        filename: "part.gcode",
+        progress: 0.5,
+        position: [x, 20.0, 5.0, 3.0],
+        velocity: 0.0,
+        extruderVelocity: 0.0,
+        queuedPosition: [x, 20.0, 5.0, 3.0],
+        extruder: cold,
+        bed: cold,
+        message: ""
+      });
     }
     final mirror = PrinterMirror(session);
     final first = mirror.follow(status(1.0e5));

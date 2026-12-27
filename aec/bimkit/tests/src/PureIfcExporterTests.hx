@@ -35,8 +35,8 @@ function twoStoreyBuilding():Building {
   final part = Assembly("part", "Interior Partition", 100, [Layer("stud", "Timber Stud", 100)]);
   final floorAsm = Assembly("slab-asm", "Concrete Floor", 200, [Layer("conc", "Concrete", 200)]);
 
-  final lobby = Space("lobby", "Lobby", "entry", 0, 0, 6000, 5000);
-  final office = Space("office", "Office", "work", 0, 0, 6000, 5000);
+  final lobby = Space("lobby", "Lobby", "entry", {x: 0, y: 0, width: 6000, depth: 5000});
+  final office = Space("office", "Office", "work", {x: 0, y: 0, width: 6000, depth: 5000});
 
   final win1 = Opening("win-1", "North Window 01", "window", 900, 1200, 1400, 900, 80);
   final win2 = Opening("win-2", "North Window 02", "window", 3600, 1200, 1400, 900, 80);
@@ -117,14 +117,19 @@ function twoStoreyBuilding():Building {
     Layer("tile", "Clay Tile", 40)
   ]);
 
-  final lowerSpace = Space("s1", "Ground Hall", "living", 0, 0, 8000, 6000);
-  final upperSpace = Space("s2", "Upper Hall", "living", 0, 0, 8000, 6000);
+  final lowerSpace = Space("s1", "Ground Hall", "living", {x: 0, y: 0, width: 8000, depth: 6000});
+  final upperSpace = Space("s2", "Upper Hall", "living", {x: 0, y: 0, width: 8000, depth: 6000});
   final poly = PolygonRoom.create("poly1", "Octagon", [
     Corner("p1", "Edge 1", 10000, 0),
     Corner("p2", "Edge 2", 14000, 0),
     Corner("p3", "Edge 3", 14000, 4000),
     Corner("p4", "Edge 4", 10000, 4000)
-  ], 200, 0, 3000, 200).unwrap();
+  ], {
+    thickness: 200,
+    z: 0,
+    height: 3000,
+    slab: 200
+  }).unwrap();
 
   final ground = Storey("g", "Ground", 0, 3200, 3000, [lowerSpace], [],
     [Slab("slab-g", lowerSpace, 200)], [
@@ -133,15 +138,21 @@ function twoStoreyBuilding():Building {
   final upper = Storey("u", "Upper", 3200, 3000, 3000, [upperSpace], [],
     [Slab("slab-u", upperSpace, 200)], []);
 
-  final c1 = Column("c1", "Column 1", ground, upper, 2000, 3000, 300, 300, PadSpec(1200, 1200, 400));
-  final c2 = Column("c2", "Column 2", ground, upper, 6000, 3000, 300, 300, PadSpec(1200, 1200, 400));
+  final c1 = Column("c1", "Column 1", ground, upper, {x: 2000, y: 3000, width: 300, depth: 300},
+    PadSpec(1200, 1200, 400));
+  final c2 = Column("c2", "Column 2", ground, upper, {x: 6000, y: 3000, width: 300, depth: 300},
+    PadSpec(1200, 1200, 400));
   final beam = BeamSpec("b1", "Main Beam", "g", "c1", "c2", 300, 400);
   final roof = RoofSpec("r1", "Hip Roof", "u", "hip", "x", 30, 240, 300, assembly: roofAsm);
   final stair = StairSpec("st1", "Main Stair", "g", "u", 1000, 1000, "east", 3600, 1000, 16, 2100,
     "straight", 0, 0, 40, 0, 1000, 0, false, RailingSpec.preset("none", "match", "none", false));
 
-  final building = Building.create("full-house", "Full House", [ground, upper], [c1, c2], [beam], [roof], [stair])
-    .unwrap();
+  final building = Building.create("full-house", "Full House", [ground, upper], {
+    members: [c1, c2],
+    spans: [beam],
+    covers: [roof],
+    flights: [stair]
+  }).unwrap();
   final ifc = IfcExporter.exportBuilding(building).unwrap();
 
   Expect.equal(countEntities(ifc, "IFCCOLUMN"), 2);
@@ -161,7 +172,7 @@ function twoStoreyBuilding():Building {
 
 @:test function pureDataWallPartsCeilingsAndSolidMeshWelding():Void {
   final asm = Assembly("w", "Framed Wall", 150, [Layer("core", "Steel", 150)]);
-  final room = Space("r1", "Room", "work", 0, 0, 4000, 3000);
+  final room = Space("r1", "Room", "work", {x: 0, y: 0, width: 4000, depth: 3000});
   final wall = Wall("w1", "Wall 1", "r1", "south", "", asm, 0, 0, false, 4000, [], 0, 0);
   final storey = Storey("g", "Ground", 0, 3000, 3000, [room], [], [Slab("sl1", room, 200)], [wall]);
   final building = Building.create("parts-demo", "Parts Demo", [storey]).unwrap();

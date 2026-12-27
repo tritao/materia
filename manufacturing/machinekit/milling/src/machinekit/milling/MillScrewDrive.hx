@@ -146,7 +146,7 @@ class MillScrewDrive implements MillZDrive {
       "to-screw",
       "screw",
       "attach-screw",
-      AssemblyVector(0, 0, -1));
+      {axis: AssemblyVector(0, 0, -1)});
     axis.attach("motorShaft", drive.motor.shaft(), MillZAxis.down(0, l.screwY, l.motorFace), "screw");
     axis.attach("coupling", drive.coupling, MillZAxis.down(0, l.screwY, l.motorFace - drive.couplingSeat), "screw");
   }

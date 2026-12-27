@@ -5,6 +5,20 @@ import machinekit.contracts.Diagnostics;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
+/** Stack dimensions and minimum allowances for a blind threaded fastener check, in mm. */
+typedef BlindFastenerStack = {
+  length:Float,
+  grip:Float,
+  threadDepth:Float,
+  cylindricalDrillDepth:Float,
+  drillTip:Float,
+  thickness:Float,
+  minEngagement:Float,
+  minTipGap:Float,
+  minBack:Float,
+  ?reliefStart:Float
+}
+
 /** Geometric/process limits supplied by the designer, in mm; not strength qualification.
  * Callers own every shape. Access envelopes must include approach/withdrawal, not only the seated tool.
  */
@@ -20,16 +34,17 @@ class DesignChecks {
 
   public static function blindFastener(out:Diagnostics,
       subject:String,
-      length:Float,
-      grip:Float,
-      threadDepth:Float,
-      cylindricalDrillDepth:Float,
-      drillTip:Float,
-      thickness:Float,
-      minEngagement:Float,
-      minTipGap:Float,
-      minBack:Float,
-      ?reliefStart:Float):Void {
+      stack:BlindFastenerStack):Void {
+    final length = stack.length;
+    final grip = stack.grip;
+    final threadDepth = stack.threadDepth;
+    final cylindricalDrillDepth = stack.cylindricalDrillDepth;
+    final drillTip = stack.drillTip;
+    final thickness = stack.thickness;
+    final minEngagement = stack.minEngagement;
+    final minTipGap = stack.minTipGap;
+    final minBack = stack.minBack;
+    final reliefStart = stack.reliefStart;
     // Zero is a physical flat-bottom bore, not an unknown drill point.
     if (!Math.isFinite(drillTip) || drillTip < 0) throw "Invalid blind drill point";
     for (v in [length, grip, threadDepth, cylindricalDrillDepth, thickness,

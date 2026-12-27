@@ -37,6 +37,17 @@ import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.text.MiddleEllipsisText;
 import haxeon.ui.widgets.text.Text;
 
+/** Visibility state and row action callbacks for a `SceneTreeRow`. */
+typedef SceneTreeRowOptions = {
+  final visible:Bool;
+  final ownVisible:Bool;
+  final mixed:Bool;
+  final toggle:Null<() -> Void>;
+  ?detail:String,
+  ?isolate:() -> Void,
+  ?actionLabel:String
+}
+
 /**
  * Scene row presentation, including an independent, accessible visibility hit target. A row is a component: hover and focus
  * change only how it looks, so they run its body again and leave the tree that lists it as it was.
@@ -47,22 +58,21 @@ struct SceneTreeRow implements Component implements Equatable {
   /** The class the row's box is styled by, beside the row type it shares with layout rows. */
   public static final RowClass = StyleClass("row");
 
+  final detail:Null<String>;
+  final visible:Bool;
+  final ownVisible:Bool;
+  final mixed:Bool;
   final toggle:Null<Handler<() -> Void>>;
   final isolate:Null<Handler<() -> Void>>;
   final actionLabel:Null<String>;
-  public function new(final key:String,
-      final label:String,
-      final icon:IconName,
-      final detail:Null<String>,
-      final visible:Bool,
-      final ownVisible:Bool,
-      final mixed:Bool,
-      toggle:Null<() -> Void>,
-      ?isolate:() -> Void,
-      ?actionLabel:String) {
-    this.toggle = toggle == null ? null : Handler(toggle);
-    this.isolate = isolate == null ? null : Handler(isolate);
-    this.actionLabel = actionLabel;
+  public function new(final key:String, final label:String, final icon:IconName, options:SceneTreeRowOptions) {
+    this.detail = options.detail;
+    this.visible = options.visible;
+    this.ownVisible = options.ownVisible;
+    this.mixed = options.mixed;
+    this.toggle = options.toggle == null ? null : Handler(options.toggle);
+    this.isolate = options.isolate == null ? null : Handler(options.isolate);
+    this.actionLabel = options.actionLabel;
   }
   public function kind():StyleType
     return Kind;

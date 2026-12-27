@@ -134,15 +134,7 @@ class CollisionMuJoCoTests {
       final runtime = simulation.addRobotAtPose(blueprint,
         [0, 0, 0],
         [0, 0, 0, 1],
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        false,
-        shared ? excludes : null);
+        {holdAtRest: false, linkExcludes: shared ? excludes : null});
       final objects = [for (box in BOXES) harness.spawnBox([box[0], box[1], box[2]], [box[3], box[4], box[5]])];
       simulation.setJointPositions(0, q);
       harness.step();

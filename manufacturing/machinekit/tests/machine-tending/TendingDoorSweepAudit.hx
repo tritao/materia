@@ -7,17 +7,30 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact.SceneArtifactData;
 import spatialkit.Transform3;
 
+/** Inputs for auditing robot and tool clearance across the full prismatic door stroke. */
+typedef TendingDoorSweepInput = {
+  var fixtures:AssemblyState;
+  var arm:AssemblyState;
+  var placement:AssemblyFrame;
+  var tool:SceneArtifactData;
+  var ts:AssemblyState;
+  var hulls:Map<String, Array<Array<Float>>>;
+  var park:Array<Float>;
+  var stroke:Float;
+}
+
 /** Robot/tool clearance through the entire prismatic door stroke, at park. Units: mm. */
 class TendingDoorSweepAudit {
   static function pose(f:AssemblyFrame):Transform3 return Transform3(f.x, f.y, f.z, f.qx, f.qy, f.qz, f.qw);
-  public static function run(fixtures:AssemblyState,
-      arm:AssemblyState,
-      placement:AssemblyFrame,
-      tool:SceneArtifactData,
-      ts:AssemblyState,
-      hulls:Map<String, Array<Array<Float>>>,
-      park:Array<Float>,
-      stroke:Float):TendingDoorSweep {
+  public static function run(input:TendingDoorSweepInput):TendingDoorSweep {
+    final fixtures = input.fixtures;
+    final arm = input.arm;
+    final placement = input.placement;
+    final tool = input.tool;
+    final ts = input.ts;
+    final hulls = input.hulls;
+    final park = input.park;
+    final stroke = input.stroke;
     final world = NativeCollisionWorld();
     final fixed = world.addBody(0);
     final moving = world.addBody(0);

@@ -52,29 +52,18 @@ class AssemblyLoopSmoke {
     connectors: [{name: "a", frame: frame(0, 0, 0)}, {name: "b", frame: frame(length, 0, 0)}]
   };
 
-  public static function joint(id:String,
-      type:AssemblyJointType,
-      role:AssemblyJointRole,
-      parent:String,
-      parentConnector:String,
-      child:String,
-      childConnector:String,
-      value:Float,
-      ?lower:Float,
-      ?upper:Float,
-      alongX:Bool = false):KinematicJoint return {
-        id: id,
-        type: type,
-        role: role,
-        parent: parent,
-        parentConnector: parentConnector,
-        child: child,
-        childConnector: childConnector,
-        axis: alongX ? AssemblyVector(1.0, 0.0, 0.0)
-          : AssemblyVector(0.0, 0.0, 1.0),
-        limits: {lower: lower, upper: upper, velocity: null, effort: null},
-        defaultValue: value
-      };
+  public static function joint(spec:SmokeJointSpec):KinematicJoint return {
+    id: spec.id,
+    type: spec.type,
+    role: spec.role,
+    parent: spec.parent,
+    parentConnector: spec.parentConnector,
+    child: spec.child,
+    childConnector: spec.childConnector,
+    axis: spec.alongX == true ? AssemblyVector(1.0, 0.0, 0.0) : AssemblyVector(0.0, 0.0, 1.0),
+    limits: {lower: spec.lower, upper: spec.upper, velocity: null, effort: null},
+    defaultValue: spec.value
+  };
 
   public static function definition(id:String, parts:Array<AssemblyComponentDefinition>,
       joints:Array<KinematicJoint>):AssemblyDefinition return {
@@ -93,38 +82,96 @@ class AssemblyLoopSmoke {
       lower:Null<Float>, upper:Null<Float>, rocker:Float):AssemblyDefinition return definition("four-bar",
     [bar("ground", 2000), bar("crank", 1000), bar("coupler", coupler), bar("rocker", 1500)],
     [
-      joint("crank", AssemblyJointType.Revolute, AssemblyJointRole.Tree, "ground", "a", "crank", "a", 0.6),
-      joint("coupler", AssemblyJointType.Revolute, AssemblyJointRole.Tree, "crank", "b", "coupler", "a", 0.2),
-      joint("rocker",
-        AssemblyJointType.Revolute,
-        AssemblyJointRole.Tree,
-        "ground",
-        "b",
-        "rocker",
-        "a",
-        rocker,
-        lower,
-        upper),
-      joint("pin", AssemblyJointType.Revolute, AssemblyJointRole.Closure, "coupler", "b", "rocker", "b", 0.0)
+      joint({
+        id: "crank",
+        type: AssemblyJointType.Revolute,
+        role: AssemblyJointRole.Tree,
+        parent: "ground",
+        parentConnector: "a",
+        child: "crank",
+        childConnector: "a",
+        value: 0.6
+      }),
+      joint({
+        id: "coupler",
+        type: AssemblyJointType.Revolute,
+        role: AssemblyJointRole.Tree,
+        parent: "crank",
+        parentConnector: "b",
+        child: "coupler",
+        childConnector: "a",
+        value: 0.2
+      }),
+      joint({
+        id: "rocker",
+        type: AssemblyJointType.Revolute,
+        role: AssemblyJointRole.Tree,
+        parent: "ground",
+        parentConnector: "b",
+        child: "rocker",
+        childConnector: "a",
+        value: rocker,
+        lower: lower,
+        upper: upper
+      }),
+      joint({
+        id: "pin",
+        type: AssemblyJointType.Revolute,
+        role: AssemblyJointRole.Closure,
+        parent: "coupler",
+        parentConnector: "b",
+        child: "rocker",
+        childConnector: "b",
+        value: 0.0
+      })
     ]);
 
   public static function sliderCrankDefinition():AssemblyDefinition return definition("slider-crank",
     [bar("ground", 0), bar("crank", 500), bar("rod", 1500), bar("slider", 0)],
     [
-      joint("crank", AssemblyJointType.Revolute, AssemblyJointRole.Tree, "ground", "a", "crank", "a", 0.9),
-      joint("rod", AssemblyJointType.Revolute, AssemblyJointRole.Tree, "crank", "b", "rod", "a", -0.5),
-      joint("slide",
-        AssemblyJointType.Prismatic,
-        AssemblyJointRole.Tree,
-        "ground",
-        "b",
-        "slider",
-        "a",
-        1500,
-        0,
-        3000,
-        true),
-      joint("pin", AssemblyJointType.Revolute, AssemblyJointRole.Closure, "rod", "b", "slider", "a", 0.0)
+      joint({
+        id: "crank",
+        type: AssemblyJointType.Revolute,
+        role: AssemblyJointRole.Tree,
+        parent: "ground",
+        parentConnector: "a",
+        child: "crank",
+        childConnector: "a",
+        value: 0.9
+      }),
+      joint({
+        id: "rod",
+        type: AssemblyJointType.Revolute,
+        role: AssemblyJointRole.Tree,
+        parent: "crank",
+        parentConnector: "b",
+        child: "rod",
+        childConnector: "a",
+        value: -0.5
+      }),
+      joint({
+        id: "slide",
+        type: AssemblyJointType.Prismatic,
+        role: AssemblyJointRole.Tree,
+        parent: "ground",
+        parentConnector: "b",
+        child: "slider",
+        childConnector: "a",
+        value: 1500,
+        lower: 0,
+        upper: 3000,
+        alongX: true
+      }),
+      joint({
+        id: "pin",
+        type: AssemblyJointType.Revolute,
+        role: AssemblyJointRole.Closure,
+        parent: "rod",
+        parentConnector: "b",
+        child: "slider",
+        childConnector: "a",
+        value: 0.0
+      })
     ]);
 
   /** Three links welded at their tip to a ground connector placed where q = (0.5, -0.9, 0.7) puts it. */
@@ -146,10 +193,46 @@ class AssemblyLoopSmoke {
     return definition("fixed-chain",
       [ground, bar("l1", 800), bar("l2", 600), bar("l3", 400)],
       [
-        joint("j1", AssemblyJointType.Revolute, AssemblyJointRole.Tree, "ground", "a", "l1", "a", 0.45),
-        joint("j2", AssemblyJointType.Revolute, AssemblyJointRole.Tree, "l1", "b", "l2", "a", -0.8),
-        joint("j3", AssemblyJointType.Revolute, AssemblyJointRole.Tree, "l2", "b", "l3", "a", 0.6),
-        joint("weld", AssemblyJointType.Fixed, AssemblyJointRole.Closure, "l3", "b", "ground", "b", 0.0)
+        joint({
+          id: "j1",
+          type: AssemblyJointType.Revolute,
+          role: AssemblyJointRole.Tree,
+          parent: "ground",
+          parentConnector: "a",
+          child: "l1",
+          childConnector: "a",
+          value: 0.45
+        }),
+        joint({
+          id: "j2",
+          type: AssemblyJointType.Revolute,
+          role: AssemblyJointRole.Tree,
+          parent: "l1",
+          parentConnector: "b",
+          child: "l2",
+          childConnector: "a",
+          value: -0.8
+        }),
+        joint({
+          id: "j3",
+          type: AssemblyJointType.Revolute,
+          role: AssemblyJointRole.Tree,
+          parent: "l2",
+          parentConnector: "b",
+          child: "l3",
+          childConnector: "a",
+          value: 0.6
+        }),
+        joint({
+          id: "weld",
+          type: AssemblyJointType.Fixed,
+          role: AssemblyJointRole.Closure,
+          parent: "l3",
+          parentConnector: "b",
+          child: "ground",
+          childConnector: "b",
+          value: 0.0
+        })
       ]);
   }
 
@@ -297,4 +380,19 @@ class AssemblyLoopSmoke {
     try action() catch (_:Exception) threw = true;
     if (!threw) throw label;
   }
+}
+
+/** Parameters for building a planar smoke-test kinematic joint. */
+typedef SmokeJointSpec = {
+  id:String,
+  type:AssemblyJointType,
+  role:AssemblyJointRole,
+  parent:String,
+  parentConnector:String,
+  child:String,
+  childConnector:String,
+  value:Float,
+  ?lower:Float,
+  ?upper:Float,
+  ?alongX:Bool
 }

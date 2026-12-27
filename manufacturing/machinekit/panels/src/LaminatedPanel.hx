@@ -56,6 +56,13 @@ enum PanelFabrication {
   BoughtFinished;
 }
 
+/** Optional qualification records and planning properties for a `LaminatedPanel`. */
+typedef LaminatedPanelOptions = {
+  ?qualifications:PanelQualifications,
+  ?stiffnessPa:PanelProperty,
+  ?costPerM2:PanelProperty
+}
+
 /** A layer stack with planning mass, explicit provenance and no inferred protective properties. */
 class LaminatedPanel {
   public final layers:Array<PanelLayer>;
@@ -68,17 +75,15 @@ class LaminatedPanel {
       public final fabrication:PanelFabrication,
       public final jointMethod:String,
       public final coating:PanelCoating = None,
-      ?qualifications:PanelQualifications,
-      ?stiffnessPa:PanelProperty,
-      ?costPerM2:PanelProperty) {
+      ?options:LaminatedPanelOptions) {
     this.layers = [for (layer in layers) {
       materialId: layer.materialId, thicknessMm: layer.thicknessMm
     }];
-    this.qualifications = qualifications ?? {
+    this.qualifications = options?.qualifications ?? {
       coolantRecord: null, heatLimitC: null, fireClass: null, fireRecord: null, impactRecord: null
     };
-    this.stiffnessPa = stiffnessPa;
-    this.costPerM2 = costPerM2;
+    this.stiffnessPa = options?.stiffnessPa;
+    this.costPerM2 = options?.costPerM2;
     validate();
   }
 

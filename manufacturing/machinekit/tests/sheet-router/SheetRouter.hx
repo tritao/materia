@@ -36,6 +36,28 @@ import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import cadkit.modeling.Vector;
 
+private typedef SheetLiftSpec = {
+  var joint:String;
+  var id:String;
+  var part:MachineComponent;
+  var pose:AssemblyFrame;
+  var parent:String;
+  var cylinder:PneumaticCylinder;
+  var stroke:Float;
+  var initial:Float;
+}
+
+private typedef SheetBaseBounds = {
+  var left:Float;
+  var right:Float;
+  var front:Float;
+  var back:Float;
+  var top:Float;
+  var bed:Float;
+  var workOriginY:Float;
+  var workY:Float;
+}
+
 /** Full-sheet reference machine; dimensions and bought-part ratings remain assumed. */
 class SheetRouter extends Gantry {
   public final routerSpec:SheetRouterSpec;
@@ -66,8 +88,16 @@ class SheetRouter extends Gantry {
     final right = requiredPose(zeroPoses, "frameRight").x;
     final front = requiredPose(zeroPoses, "frameFront").y;
     final back = requiredPose(zeroPoses, "frameBack").y;
-    base = buildBase(left, right, front, back, requiredPose(zeroPoses, "frameFront").z - 50, bedBottom,
-      workOrigin.y, routerSpec.workY);
+    base = buildBase({
+      left: left,
+      right: right,
+      front: front,
+      back: back,
+      top: requiredPose(zeroPoses, "frameFront").z - 50,
+      bed: bedBottom,
+      workOriginY: workOrigin.y,
+      workY: routerSpec.workY
+    });
     rack = ToolRack(ComponentValues().setNumber("pitch", 220).setNumber("forkHeight",
       160).setNumber("coverStroke",
       600));
@@ -175,18 +205,29 @@ class SheetRouter extends Gantry {
     attach("airManifold", FluidManifold(Pneumatic, 2), F.translation(right + 300, front, 230), "base");
     connectPorts("airFeed", "airSupply", "air", "airManifold", "input");
     final shoeZero = F.compose(gaugeZero, F.translation(0, 0, 40));
-    lift("shoeLift", "shoe", shoe, shoeZero, "spindle", shoe.liftCylinder(), shoe.n("liftStroke"), 0);
+    lift({
+      joint: "shoeLift",
+      id: "shoe",
+      part: shoe,
+      pose: shoeZero,
+      parent: "spindle",
+      cylinder: shoe.liftCylinder(),
+      stroke: shoe.n("liftStroke"),
+      initial: 0
+    });
     final coverZ = Math.max(rackPose.z + rack.n("forkHeight") + 60,
       zeroPose("frameBack").z + spec.frameSection().height / 2 + 5);
     final cover = SheetRouterAtcCover("SRT-ATC-COVER", rack.parameterCount("pockets") * rack.n("pitch") + 20);
-    lift("rackCoverLift",
-      "rackCover",
-      cover,
-      F.translation(rackPose.x, rackPose.y + rack.n("coverStroke"), coverZ),
-      "toolRack",
-      rack.coverCylinder(),
-      rack.n("coverStroke"),
-      0);
+    lift({
+      joint: "rackCoverLift",
+      id: "rackCover",
+      part: cover,
+      pose: F.translation(rackPose.x, rackPose.y + rack.n("coverStroke"), coverZ),
+      parent: "toolRack",
+      cylinder: rack.coverCylinder(),
+      stroke: rack.n("coverStroke"),
+      initial: 0
+    });
     final cabinetPose = F.translation(right + 600, front + 600, 0);
     attach("vfd", machinekit.power.Vfd(), F.compose(cabinetPose, F.translation(-180, 0, 200)), "base");
     attach("brakeResistor",
@@ -238,14 +279,15 @@ class SheetRouter extends Gantry {
 
     SheetRouterSizing.applyDriveJerkAssumptions(this);
   }
-  function lift(joint:String,
-      id:String,
-      part:MachineComponent,
-      pose:AssemblyFrame,
-      parent:String,
-      cylinder:PneumaticCylinder,
-      stroke:Float,
-      initial:Float):Void {
+  function lift(liftSpec:SheetLiftSpec):Void {
+    final joint = liftSpec.joint;
+    final id = liftSpec.id;
+    final part = liftSpec.part;
+    final pose = liftSpec.pose;
+    final parent = liftSpec.parent;
+    final cylinder = liftSpec.cylinder;
+    final stroke = liftSpec.stroke;
+    final initial = liftSpec.initial;
     final along = joint == "rackCoverLift" ? [0.0, -1.0, 0.0] : [0.0, 0.0, -1.0];
     final anchorX = joint == "rackCoverLift" ? 120.0 : -150.0;
     final anchorZ = joint == "rackCoverLift" ? 60.0 : 40.0;
@@ -259,9 +301,11 @@ class SheetRouter extends Gantry {
       joint + "Axis",
       id,
       joint + "Axis",
-      AssemblyVector(along[0], along[1], along[2]),
-      initial,
-      {lower: 0.0, upper: stroke, velocity: null, effort: null});
+      {
+        axis: AssemblyVector(along[0], along[1], along[2]),
+        value: initial,
+        limits: {lower: 0.0, upper: stroke, velocity: null, effort: null}
+      });
     final c = joint + "Cylinder";
     final v = joint + "Valve";
     // Cylinder and guided tip share the same axis and default extension.
@@ -370,8 +414,15 @@ class SheetRouter extends Gantry {
     if (pose == null) throw 'Missing zero pose for $id';
     return pose;
   }
-  static function buildBase(left:Float, right:Float, front:Float, back:Float, top:Float, bed:Float,
-      workOriginY:Float, workY:Float):WeldedFrame {
+  static function buildBase(bounds:SheetBaseBounds):WeldedFrame {
+    final left = bounds.left;
+    final right = bounds.right;
+    final front = bounds.front;
+    final back = bounds.back;
+    final top = bounds.top;
+    final bed = bounds.bed;
+    final workOriginY = bounds.workOriginY;
+    final workY = bounds.workY;
     final frame = FrameAssembly();
     final ids:Array<String> = [];
     final welds:Array<FrameWeld> = [];
@@ -458,8 +509,9 @@ class SheetRouter extends Gantry {
         }
       }
     }
-    return WeldedFrame("SRT-BASE-FRAME", 'sheet-router-$workY', frame, ids, [], welds,
-      [left, right, front, back, top, bed, workOriginY, workY], 1);
+    return WeldedFrame("SRT-BASE-FRAME", 'sheet-router-$workY', frame,
+      {members: ids, seats: [], welds: welds},
+      {inputs: [left, right, front, back, top, bed, workOriginY, workY], generatorVersion: 1});
   }
   /** Axis coordinate needed to bring the spindle gauge to a world position. */
   public function gaugeCoordinates(world:AssemblyFrame):Array<Float> return [

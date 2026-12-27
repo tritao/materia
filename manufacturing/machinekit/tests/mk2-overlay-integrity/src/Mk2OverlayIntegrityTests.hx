@@ -76,10 +76,10 @@ class Mk2OverlayIntegrityTests {
     final up = {x: 0.0, y: 0.0, z: 1.0};
     final across = {x: 1.0, y: 0.0, z: 0.0};
     final hostFace = BoltedFace.drilledToSuit("top", BoltedFace.frameOf({x: 0.0, y: 0.0, z: 20.0}, down, across),
-      100.0, 100.0, 18.0, 20.0, ThreadMaterial.Steel);
+      100.0, 100.0, 18.0, 20.0, {material: ThreadMaterial.Steel});
     final clearance = size == "M6" ? 6.6 : 5.5;
     final coverFace = BoltedFace.clamped("bottom", BoltedFace.frameOf({x: 0.0, y: 0.0, z: 0.0}, up, across), holes,
-      clearance, 8.0, size, null, false, false);
+      clearance, 8.0, {size: size, drawn: false});
 
     final host = OverlayPlate("HOST", 100.0, 100.0, 20.0, 0.0, [hostFace]);
     final cover = OverlayPlate("COVER", 80.0, 80.0, 8.0, 0.0, [coverFace]);
@@ -446,7 +446,7 @@ class Mk2OverlayIntegrityTests {
   }
 
   static function boxDescriptor(id:String, sx:Float, sy:Float, sz:Float, ox:Float = 0.0):ComponentDescriptor {
-    return ComponentDescriptor(id, id, "1.0.0", Code, [], [], (_, _) -> {
+    return ComponentDescriptor({id: id, label: id, version: "1.0.0", sourceKind: Code}, [], [], (_, _) -> {
       Ok(Blueprint(id, "1.0.0", FeatureGraph([
         BlueprintFeature("body", "box", [
           "x" => Number(sx, "length"),
@@ -582,7 +582,12 @@ class Mk2OverlayIntegrityTests {
     final beforeCounts = CadKit.resourceCountsGetChecked();
     final reg = ComponentRegistry();
 
-    final pedestalDesc = ComponentDescriptor("rigid.occt.pedestal", "Parametric Pedestal", "1.0.0", Code, [
+    final pedestalDesc = ComponentDescriptor({
+      id: "rigid.occt.pedestal",
+      label: "Parametric Pedestal",
+      version: "1.0.0",
+      sourceKind: Code
+    }, [
       InputSpec("height", "quantity:length", Number(120.0, "length"), "mm")
     ], [], (inputs, _) -> {
       final h = switch inputs.get("height") {

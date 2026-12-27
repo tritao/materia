@@ -91,11 +91,13 @@ class FidelityPreviewTests {
     final compiler = ProgramCompiler(JointKinematics(1),
       limits,
       "preview",
-      [1],
-      [10],
-      [1000],
-      ["test"],
-      StartTolerances.uniform(1, 1e-9, 1e-8, 1e-7));
+      {
+        maxVelocity: [1],
+        maxAcceleration: [10],
+        maxJerk: [1000],
+        jerkProvenance: ["test"],
+        startTolerances: StartTolerances.uniform(1, 1e-9, 1e-8, 1e-7)
+      });
     final program = MotionProgram([
       MotionOp.MoveJ(MoveTarget.JointTarget([0.1]), MotionOptions(), Blend.ExactStop),
       MotionOp.WaitInput("ready", Equals(motionkit.event.EventValue.Digital(true)), 10.0),

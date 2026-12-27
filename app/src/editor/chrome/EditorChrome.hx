@@ -94,14 +94,18 @@ class EditorChrome {
     }
     final _ = app.tabRevision;
     items.push(Keyed("doc-tabs", DocumentTabBar.build(app.openTabs, app.activeTabIndex,
-      app.appearance.theme.tokens, index -> TabSessionController.requestTab(app, index), app.closeTab, app.openNewTab,
-      "New tab" + shortcutHint(app, "editor.new-tab"), session -> {
+      app.appearance.theme.tokens, "New tab" + shortcutHint(app, "editor.new-tab"),
+      {onSelect: index -> TabSessionController.requestTab(app, index),
+      onClose: app.closeTab,
+      onNew: app.openNewTab,
+      iconOf: session -> {
         for (domain in app.domains) {
           final custom = domain.tabIcon(session);
           if (custom != null) return custom;
         }
         return IconName.Cube;
-      })));
+      }
+    })));
     final more = Button(compact ? "" : "More", null, () -> {
       app.toolbarMenuVisible = !app.toolbarMenuVisible;
       app.invalidateView();

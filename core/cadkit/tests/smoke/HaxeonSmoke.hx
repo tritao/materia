@@ -5,6 +5,7 @@ import cadkit.Operation;
 import cadkit.SelectionError;
 import cadkit.SelectionErrorKind;
 import cadkit.Shape;
+import cadkit.modeling.Vector;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.RecomputeError;
@@ -359,7 +360,7 @@ class HaxeonSmoke {
     final toolFeature = document.add(PlaceFeature.offset(rawToolFeature, 5.0, 10.0, 0.0));
     final resultFeature = document.add(BooleanFeature(baseFeature, toolFeature, BooleanOperation.Cut));
     final extrudePrototype = ExtrudeFeature(baseFeature, 0.0, 0.0, 5.0);
-    final revolvePrototype = RevolveFeature(baseFeature, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.5707963267948966);
+    final revolvePrototype = RevolveFeature(baseFeature, Vector(), Vector.Z(), 1.5707963267948966);
     if (extrudePrototype.serializationType() != "extrude"
       || revolvePrototype.serializationType() != "revolve") {
       return 68;
@@ -388,16 +389,18 @@ class HaxeonSmoke {
     if (!baseReference.isResolved()) return 27;
     final weakReference = TopologyReference.fromFingerprint(baseFeature,
       CadKit.ShapeKind.Vertex,
-      TopologyFingerprint.fromData(CadKit.ShapeKind.Vertex,
-      CadKit.SurfaceKind.Unknown,
-      CadKit.CurveKind.Unknown,
-      5.0,
-      10.0,
-      15.0,
-      0.0,
-      0.0,
-      0.0,
-      0.0));
+      TopologyFingerprint.fromData({
+        kind: CadKit.ShapeKind.Vertex,
+        surfaceKind: CadKit.SurfaceKind.Unknown,
+        curveKind: CadKit.CurveKind.Unknown,
+        x: 5.0,
+        y: 10.0,
+        z: 15.0,
+        dx: 0.0,
+        dy: 0.0,
+        dz: 0.0,
+        measure: 0.0
+      }));
     baseFeature.remapTopologyReferences();
     if (weakReference.state != ReferenceState.Unresolved || weakReference.isResolved()) return 51;
     weakReference.close();
@@ -486,12 +489,8 @@ class HaxeonSmoke {
       sweepNormal.get_y() * 5.0,
       sweepNormal.get_z() * 5.0));
     final sweepRevolve = sweepDocument.add(RevolveFeature(sweepProfile,
-      0.0,
-      0.0,
-      0.0,
-      0.0,
-      0.0,
-      1.0,
+      Vector(),
+      Vector.Z(),
       1.5707963267948966));
     final sweepFillet = sweepDocument.add(FilletFeature(sweepBase, 1.0));
     final sweepChamfer = sweepDocument.add(ChamferFeature(sweepBase, 1.0));
@@ -680,16 +679,18 @@ class HaxeonSmoke {
       CadKit.ShapeKind.Edge).state != ReferenceState.Resolved) {
       return 98;
     }
-    final farFingerprint = TopologyFingerprint.fromData(CadKit.ShapeKind.Edge,
-      CadKit.SurfaceKind.Unknown,
-      CadKit.CurveKind.Circle,
-      1.0e6,
-      1.0e6,
-      1.0e6,
-      ambiguousFingerprint.dx,
-      ambiguousFingerprint.dy,
-      ambiguousFingerprint.dz,
-      ambiguousFingerprint.measure);
+    final farFingerprint = TopologyFingerprint.fromData({
+      kind: CadKit.ShapeKind.Edge,
+      surfaceKind: CadKit.SurfaceKind.Unknown,
+      curveKind: CadKit.CurveKind.Circle,
+      x: 1.0e6,
+      y: 1.0e6,
+      z: 1.0e6,
+      dx: ambiguousFingerprint.dx,
+      dy: ambiguousFingerprint.dy,
+      dz: ambiguousFingerprint.dz,
+      measure: ambiguousFingerprint.measure
+    });
     final farResolution = TopologyResolver.resolve(ambiguousShape, farFingerprint, CadKit.ShapeKind.Edge);
     if (farResolution.state != ReferenceState.Unresolved) return 99;
     final nearbyShape = Shape.cylinder(10.0, 100.0);
@@ -704,16 +705,18 @@ class HaxeonSmoke {
     final nearbyFingerprint = TopologyFingerprint.capture(nearbyFingerprintShape);
     nearbyFingerprintShape.close();
     nearbyCircle.close();
-    final shiftedNearbyFingerprint = TopologyFingerprint.fromData(CadKit.ShapeKind.Edge,
-      CadKit.SurfaceKind.Unknown,
-      CadKit.CurveKind.Circle,
-      nearbyFingerprint.x,
-      nearbyFingerprint.y,
-      nearbyFingerprint.z + 0.01,
-      nearbyFingerprint.dx,
-      nearbyFingerprint.dy,
-      nearbyFingerprint.dz,
-      nearbyFingerprint.measure);
+    final shiftedNearbyFingerprint = TopologyFingerprint.fromData({
+      kind: CadKit.ShapeKind.Edge,
+      surfaceKind: CadKit.SurfaceKind.Unknown,
+      curveKind: CadKit.CurveKind.Circle,
+      x: nearbyFingerprint.x,
+      y: nearbyFingerprint.y,
+      z: nearbyFingerprint.z + 0.01,
+      dx: nearbyFingerprint.dx,
+      dy: nearbyFingerprint.dy,
+      dz: nearbyFingerprint.dz,
+      measure: nearbyFingerprint.measure
+    });
     final nearbyResolution = TopologyResolver.resolve(nearbyShape, shiftedNearbyFingerprint, CadKit.ShapeKind.Edge);
     nearbyShape.close();
     if (nearbyResolution.state != ReferenceState.Unresolved) return 101;

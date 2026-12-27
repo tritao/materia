@@ -47,6 +47,17 @@ typedef ReachHoldingPath = {
   var exterior:Array<Array<Float>>;
 }
 
+/** Optional work-contact, payload and seat-clearance policy inputs for `TendingReachCollision.reachClearances`. */
+typedef ReachClearanceOptions = {
+  ?contactNames:Array<String>,
+  ?contact:Bool,
+  ?payloads:Array<ReachPayload>,
+  ?pressureTargets:Array<String>,
+  ?contactTools:Array<String>,
+  ?contactPads:Array<String>,
+  ?seatMembers:Array<String>
+}
+
 /** These worlds are fixed for the lifetime of one placement evaluation. */
 class ReachCachedSpace extends motionkit.planner.CachedPlannerSpace implements std.Disposable {
 
@@ -77,14 +88,15 @@ class TendingReachCollision {
   public static function reachClearances(arm:Manipulator,
       data:Array<CellHullObservation>,
       reference:Array<Float>,
-      contactNames:Array<String>,
-      contact:Bool,
       interfaces:Array<cadbridge.AssemblySimulationBridge.AssemblyJointInterface>,
-      ?payloads:Array<ReachPayload>,
-      ?pressureTargets:Array<String>,
-      ?contactTools:Array<String>,
-      ?contactPads:Array<String>,
-      ?seatMembers:Array<String>):Array<ReachClearanceCheck> {
+      ?options:ReachClearanceOptions):Array<ReachClearanceCheck> {
+    final contactNames = options?.contactNames ?? [];
+    final contact = options?.contact ?? false;
+    final payloads = options?.payloads;
+    final pressureTargets = options?.pressureTargets;
+    final contactTools = options?.contactTools;
+    final contactPads = options?.contactPads;
+    final seatMembers = options?.seatMembers;
     final snapshot = reachSnapshot(data);
     final scene = snapshot.describe(arm, reference, CollisionClearance.MARGIN);
     final description = scene.description;

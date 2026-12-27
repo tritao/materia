@@ -257,14 +257,7 @@ class CamIslandPocketFixture {
       "neutral-plain").finish();
     check(machine.export(plain, CamTestSetup.standard()) == machine.export(empty, CamTestSetup.standard()),
       "an empty island list preserves the existing pocket's complete CNC program");
-    final raised = CamCastingContours.fromProfile(CastingProfiles.rectangle(15, 11, 10, 8),
-      0.00005,
-      false,
-      0,
-      0,
-      0,
-      0,
-      0.001);
+    final raised = CamCastingContours.fromProfile(CastingProfiles.rectangle(15, 11, 10, 8), 0.00005, {z: 0.001});
     final wrongPlane = CamJob(0.005, 10000);
     var message = "";
     try wrongPlane.pocketContours(outer,
@@ -326,7 +319,15 @@ class CamIslandPocketFixture {
     solids.push(pocket);
     solids.push(part);
     // Rays off the part's round coordinates.
-    final lattice = StockLattice(-0.00487, -0.00491, -0.00987, 0.00025, 200, 160, 40);
+    final lattice = StockLattice({
+      originX: -0.00487,
+      originY: -0.00491,
+      originZ: -0.00987,
+      spacing: 0.00025,
+      countX: 200,
+      countY: 160,
+      countZ: 40
+    });
     final target = stockkit.cad.CadStock.fromMesh(lattice, mesh);
     final stock = Stock.box(lattice, -0.005, -0.005, -0.01, 0.045, 0.035, 0);
     final report = stock.cut(CutMoves.fromProgram(program));

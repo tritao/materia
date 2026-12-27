@@ -30,12 +30,11 @@ class MarlinFoamTests {
     p(0, 0.75, 0),
     1000,
     100,
-    0.001,
-    null,
-    null,
-    Voltage,
-    50,
-    MarlinFoamSettings(0.01, 500, mode));
+    0.001, {
+      powerScale: Voltage,
+      grblDwellMillis: 50,
+      marlin: MarlinFoamSettings(0.01, 500, mode)
+    });
 
   static function controller(value:HotWireSettings):CncController return CncController(HotWire, null, null, value);
 

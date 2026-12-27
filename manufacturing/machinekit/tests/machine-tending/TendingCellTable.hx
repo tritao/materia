@@ -23,17 +23,18 @@ class TendingCellTable extends MachineAssembly {
         depth,
         topHeight,
         "HFS5-4040",
-        TOP_THICKNESS,
-        100,
-        30,
-        220,
-        null,
-        true,
         {
-          width: baseWidth,
-          depth: baseDepth,
-          offsetX: bank * (baseWidth - bankWidth) / 2,
-          offsetY: (depth - baseDepth) / 2
+          topThickness: TOP_THICKNESS,
+          frontInset: 100,
+          footHeight: 30,
+          lowerRailHeight: 220,
+          rearBrace: true,
+          footprint: {
+            width: baseWidth,
+            depth: baseDepth,
+            offsetX: bank * (baseWidth - bankWidth) / 2,
+            offsetY: (depth - baseDepth) / 2
+          }
         });
       tables.push(table);
       include(bank < 0 ? "left-table" : "right-table", table, AssemblyFrames.translation(bank * bankOffsetX, 0, 0));

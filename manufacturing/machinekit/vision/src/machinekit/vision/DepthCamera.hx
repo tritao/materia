@@ -62,8 +62,7 @@ class DepthCamera extends MachineComponent {
   }
 
   public static function recipeType():ComponentType {
-    return recipe.get(() -> ComponentType("machinekit.vision.depth-camera", [], _ -> DepthCamera(), false,
-      false)
+    return recipe.get(() -> ComponentType("machinekit.vision.depth-camera", [], _ -> DepthCamera(), false)
       .numbered(_ -> "DEPTH-CAMERA-D405-STYLE")
       .procured(_ -> Buy(null, null, null)));
   }

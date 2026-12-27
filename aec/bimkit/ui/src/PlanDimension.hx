@@ -9,9 +9,41 @@ import archkit.WallEdit;
 import bimkit.core.Boundary.Face;
 import bimkit.ui.FloorPlanEdit.PlanFrame;
 
+/** Screen geometry and target metadata for a `PlanDimension`. */
+typedef PlanDimensionGeometry = {
+  horizontal:Bool,
+  length:Float,
+  kind:String,
+  target:String,
+  x:Float,
+  y:Float,
+  reverse:Bool,
+  selected:String
+}
+
+/** Optional semantic bindings attached to a `PlanDimension`. */
+typedef PlanDimensionBinding = {
+  ?roomId:String,
+  ?clear:ClearDimension,
+  ?position:archkit.OpeningPosition,
+  ?placement:archkit.OpeningSpec,
+  ?gapDriver:String,
+  ?polygon:archkit.PolygonAngle
+}
+
 /** One displayed measurement. Drawing and picking use the same screen endpoints. */
 class PlanDimension {
   public final base:Plan;
+  public final roomId:Null<String>;
+  public final horizontal:Bool;
+  public final length:Float;
+  public final kind:String;
+  public final target:String;
+  public final x:Float;
+  public final y:Float;
+  public final reverse:Bool;
+  public final selected:String;
+  public final gapDriver:String;
   public final polygon:Null<archkit.PolygonAngle>;
   public function unit():String return kind == "wallAngle" ? "°" : " mm";
   public function labelWidth():Float return (kind == "wallAngle" ? 46.0 : 68.0) + (locked() ? 16 : 0);
@@ -20,22 +52,40 @@ class PlanDimension {
   public final position:Null<archkit.OpeningPosition>;
   public final placement:Null<archkit.OpeningSpec>;
 
-  public function new(plan:Plan, public final index:Int, public final roomId:Null<String>, public final horizontal:Bool,
-      public final length:Float,
-      public final kind:String, public final target:String, public final x:Float, public final y:Float,
-      public final reverse:Bool, public final selected:String, ?clear:ClearDimension,
-      ?position:archkit.OpeningPosition, ?placement:archkit.OpeningSpec, public final gapDriver:String = "",
-      ?polygon:archkit.PolygonAngle) {
-    this.polygon = polygon;
-    this.position = position;
-    this.placement = placement;
+  public function new(plan:Plan, public final index:Int, geometry:PlanDimensionGeometry,
+      ?binding:PlanDimensionBinding) {
+    horizontal = geometry.horizontal;
+    length = geometry.length;
+    kind = geometry.kind;
+    target = geometry.target;
+    x = geometry.x;
+    y = geometry.y;
+    reverse = geometry.reverse;
+    selected = geometry.selected;
+    roomId = binding?.roomId;
+    this.polygon = binding?.polygon;
+    this.position = binding?.position;
+    this.placement = binding?.placement;
+    gapDriver = binding?.gapDriver ?? "";
     base = plan;
-    this.clear = clear;
+    this.clear = binding?.clear;
     preferred = if (clear != null) clear.preferred else if (horizontal) East else North;
   }
 
   public static function room(d:ClearDimension, x:Float, y:Float):PlanDimension
-    return PlanDimension(d.base, d.index, d.roomId, d.horizontal, d.length, "clear", "", x, y, false, "", d);
+    return PlanDimension(d.base, d.index, {
+      horizontal: d.horizontal,
+      length: d.length,
+      kind: "clear",
+      target: "",
+      x: x,
+      y: y,
+      reverse: false,
+      selected: ""
+    }, {
+      roomId: d.roomId,
+      clear: d
+    });
 
   public function canLock():Bool return kind == "clear" ? roomId != null : kind != "extent"
     && (kind != "gap" || gapDriver != "");
@@ -70,8 +120,20 @@ class PlanDimension {
     if (p == null) return this;
     final end = kind != "end";
     final shift = (p.along + p.width) * scale * (end ? 1 : -1);
-    return PlanDimension(base, index, roomId, horizontal, p.distance(end, false), end ? "end" : "offset",
-      target, x + (horizontal ? shift : 0), y - (horizontal ? 0 : shift), reverse, selected, null, p, placement);
+    return PlanDimension(base, index, {
+      horizontal: horizontal,
+      length: p.distance(end, false),
+      kind: end ? "end" : "offset",
+      target: target,
+      x: x + (horizontal ? shift : 0),
+      y: y - (horizontal ? 0 : shift),
+      reverse: reverse,
+      selected: selected
+    }, {
+      roomId: roomId,
+      position: p,
+      placement: placement
+    });
   }
 
   /** Pixel centres and visibility are shared by drawing, hover and click. */
@@ -86,8 +148,16 @@ class PlanDimension {
           if (wall.length() * scale > 125) {
             final inset = wall.depth * scale / 2 + 16 + Math.abs(wall.uy()) * 32;
             final p = wall.point(wall.length() / 2, (angle.sweep < 0 ? inset : -inset) / scale);
-            result.push(PlanDimension(plan, index, null, true, Math.round(wall.length()), "wallLength", wall.id,
-              frame.x(p.x), frame.y(p.y), false, selected, polygon: angle));
+            result.push(PlanDimension(plan, index, {
+              horizontal: true,
+              length: Math.round(wall.length()),
+              kind: "wallLength",
+              target: wall.id,
+              x: frame.x(p.x),
+              y: frame.y(p.y),
+              reverse: false,
+              selected: selected
+            }, {polygon: angle}));
           }
           final radius = Math.min(34.0, angle.reach * scale * 0.32);
           if (radius >= 15 && radius >= wall.depth * scale * 0.75) {
@@ -95,8 +165,16 @@ class PlanDimension {
             final x = frame.x(wall.start.x) + (radius + 24) * Math.cos(mid);
             final y = frame.y(wall.start.y) - (radius + 24) * Math.sin(mid);
             if (!result.exists(d -> Math.abs(d.x - x) < (d.labelWidth() + 62) / 2 && Math.abs(d.y - y) < 23)) {
-              result.push(PlanDimension(plan, index, null, true, angle.shown(), "wallAngle", wall.id, x, y, false,
-                selected, polygon: angle));
+              result.push(PlanDimension(plan, index, {
+                horizontal: true,
+                length: angle.shown(),
+                kind: "wallAngle",
+                target: wall.id,
+                x: x,
+                y: y,
+                reverse: false,
+                selected: selected
+              }, {polygon: angle}));
             }
           }
           break;
@@ -142,9 +220,19 @@ class PlanDimension {
         final stacked = opposite && (positive ? extent - cross : cross) > margin + 36;
         final side = opposite && !stacked ? !positive : positive;
         final offset = (side ? 1 : -1) * (stacked ? margin + 25 : margin);
-        result.push(PlanDimension(plan, index, null, horizontal, size, kind, target,
-          x + (horizontal ? at * scale : offset), y + (horizontal ? offset : -at * scale), side, selected, null,
-          position, null, driver));
+        result.push(PlanDimension(plan, index, {
+          horizontal: horizontal,
+          length: size,
+          kind: kind,
+          target: target,
+          x: x + (horizontal ? at * scale : offset),
+          y: y + (horizontal ? offset : -at * scale),
+          reverse: side,
+          selected: selected
+        }, {
+          position: position,
+          gapDriver: driver
+        }));
       }
       final cuts = item == null ? wall.openings.copy() : [item];
       cuts.sort((a, b) -> std.Comparison.compare(a.along, b.along));

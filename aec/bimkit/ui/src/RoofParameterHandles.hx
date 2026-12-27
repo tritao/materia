@@ -98,7 +98,13 @@ class RoofParameterHandles implements ViewportParameters implements std.Disposab
       canvas.fillRoundedRect(Rect(g.x - 39, g.y - 12, 78, 24), 6, ink);
       final amount = active != null && current ? active.value : value(roof, g);
       final text = g.overhang ? "↔ " + amount + " mm" : "↕ " + amount + "%";
-      surface.label(canvas, fonts, text, g.x, g.y, 74, Color.rgba(1, 1, 1, 1), 13);
+      surface.label(canvas, fonts, text, {
+        cx: g.x,
+        cy: g.y,
+        max: 74,
+        color: Color.rgba(1, 1, 1, 1),
+        size: 13
+      });
     }
   }
 

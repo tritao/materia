@@ -227,8 +227,11 @@ class SheetMetalAndAssemblyJourney {
     machine.addComponent("base", ToolingBlock.fromBox({x: 0, y: 0, z: 0, width: 80, depth: 60, height: 20}, "steel"));
     machine.addComponent("cover", ToolingBlock.fromBox({x: 0, y: 0, z: 0, width: 40, depth: 60, height: 10}, "steel"));
     machine.addMemberConnector("base", "guide", AssemblyFrames.translation(0, 0, 20));
-    machine.addMateOnAxis("slide", "prismatic", "base", "guide", "cover", "mount", AssemblyVector(1, 0, 0), 0,
-      {lower: 0, upper: 40, velocity: 100, effort: 500, acceleration: 1000});
+    machine.addMateOnAxis("slide", "prismatic", "base", "guide", "cover", "mount", {
+      axis: AssemblyVector(1, 0, 0),
+      value: 0,
+      limits: {lower: 0, upper: 40, velocity: 100, effort: 500, acceleration: 1000}
+    });
     final scene = AssemblyPreview.scene(machine, "guarded-base");
     final definition = scene.assemblyDefinition ?? throw "The scene has no assembly";
     final assembled = Presentations.assembled(definition);

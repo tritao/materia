@@ -137,6 +137,34 @@
      ]
     },
     {
+     "name": "ClearColor",
+     "kind": "typedef",
+     "file": "core/scenekit/scene_render/bindings/src/nativekit/scene/SceneRenderer.hx",
+     "fields": [
+      {
+       "name": "alpha",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "blue",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "green",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "red",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "RGBA clear color for offscreen scene capture and image rendering."
+    },
+    {
      "name": "DepthPrecision",
      "kind": "class",
      "file": "core/scenekit/scene/bindings/src/nativekit/scene/DepthPrecision.hx",
@@ -274,7 +302,7 @@
       {
        "name": "addStrokeSegment",
        "kind": "method",
-       "signature": "(startX:Float, startY:Float, startZ:Float, endX:Float, endY:Float, endZ:Float, edgeIndex:Int = -1, step:Float = 0.0, faceA:Int = -1, faceB:Int = -1):GeometryData",
+       "signature": "(spec:StrokeSegmentSpec):GeometryData",
        "doc": "Adds one object-space centerline segment for the analytic GPU stroke pass."
       },
       {
@@ -845,13 +873,13 @@
       {
        "name": "projectSegment",
        "kind": "method",
-       "signature": "(x0:Float, y0:Float, z0:Float, x1:Float, y1:Float, z1:Float, width:Float, height:Float):Null<Array<PerspectiveScreenPoint>>",
+       "signature": "(segment:Segment3D, width:Float, height:Float):Null<Array<PerspectiveScreenPoint>>",
        "doc": "Projects the visible part of a world-space line after clipping it to the camera frustum."
       },
       {
        "name": "projectSegmentWithMatrix",
        "kind": "method",
-       "signature": "(matrix:Transform, x0:Float, y0:Float, z0:Float, x1:Float, y1:Float, z1:Float, width:Float, height:Float):Null<Array<PerspectiveScreenPoint>>",
+       "signature": "(matrix:Transform, segment:Segment3D, width:Float, height:Float):Null<Array<PerspectiveScreenPoint>>",
        "doc": "Uses one frame's projection for multiple lines in the same viewport."
       },
       {
@@ -1475,7 +1503,7 @@
       {
        "name": "captureRgba8",
        "kind": "method",
-       "signature": "(snapshot:SceneSnapshot, view:SceneView, width:Int, height:Int, clearRed:Float = 0.025, clearGreen:Float = 0.035, clearBlue:Float = 0.055, clearAlpha:Float = 1.0):Bytes",
+       "signature": "(snapshot:SceneSnapshot, view:SceneView, width:Int, height:Int, ?clear:ClearColor):Bytes",
        "doc": "Renders through the GPU into tightly packed RGBA8 pixels."
       },
       {
@@ -1493,7 +1521,7 @@
       {
        "name": "renderImageStep",
        "kind": "method",
-       "signature": "(snapshot:SceneSnapshot, view:SceneView, width:Int, height:Int, sampleCount:Int, clearRed:Float = 0.025, clearGreen:Float = 0.035, clearBlue:Float = 0.055, clearAlpha:Float = 1.0, ?changes:ChangeSet):SurfaceFrameStep",
+       "signature": "(snapshot:SceneSnapshot, view:SceneView, width:Int, height:Int, sampleCount:Int, ?clear:ClearColor, ?changes:ChangeSet):SurfaceFrameStep",
        "doc": "Queues a render of the scene into this renderer's retained GPU image, at `sampleCount` samples clamped to what the\nGPU supports, and returns it as a frame step. Submit the step with the next frame of the surface whose GPU renderer\nthis one borrows, ahead of the work that draws the image (`UiHostContext.submitFrameStep`): it runs on the render\nexecutor, which owns that renderer, and renders the scene as it is now. `renderedImage()` gives what it rendered."
       },
       {
@@ -2230,6 +2258,44 @@
      ]
     },
     {
+     "name": "Segment3D",
+     "kind": "typedef",
+     "file": "core/scenekit/scene/bindings/src/nativekit/scene/PerspectiveCamera.hx",
+     "fields": [
+      {
+       "name": "x0",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "x1",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "y0",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "y1",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "z0",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "z1",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "World-space 3D line segment endpoints for camera projection."
+    },
+    {
      "name": "SelectionSet",
      "kind": "class",
      "file": "core/scenekit/scene/bindings/src/nativekit/scene/SelectionSet.hx",
@@ -2342,7 +2408,7 @@
       {
        "name": "pickRayWithViewEdges",
        "kind": "method",
-       "signature": "(view:SceneView, originX:Float, originY:Float, originZ:Float, directionX:Float, directionY:Float, directionZ:Float, angularTolerance:Float):PickResult"
+       "signature": "(view:SceneView, ray:SpatialRay, angularTolerance:Float):PickResult"
       },
       {
        "name": "dispose",
@@ -2356,6 +2422,106 @@
        "signature": "():Bool"
       }
      ]
+    },
+    {
+     "name": "SpatialRay",
+     "kind": "typedef",
+     "file": "core/scenekit/scene_render/bindings/src/nativekit/scene/SpatialIndex.hx",
+     "fields": [
+      {
+       "name": "directionX",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "directionY",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "directionZ",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "originX",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "originY",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "originZ",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "3D ray origin and direction for spatial queries."
+    },
+    {
+     "name": "StrokeSegmentSpec",
+     "kind": "typedef",
+     "file": "core/scenekit/scene/bindings/src/nativekit/scene/GeometryData.hx",
+     "fields": [
+      {
+       "name": "edgeIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "endX",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "endY",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "endZ",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "faceA",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "faceB",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "startX",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "startY",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "startZ",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "step",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Object-space centerline segment for the analytic GPU stroke pass."
     },
     {
      "name": "Texture",
@@ -2699,6 +2865,18 @@
        "final": true
       },
       {
+       "name": "near",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "far",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "eye",
        "kind": "var",
        "signature": ":Vec3",
@@ -2717,21 +2895,9 @@
        "final": true
       },
       {
-       "name": "near",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "far",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(eye:Vec3, target:Vec3, worldUp:Vec3, width:Float, height:Float, fovDegrees:Float = 50, near:Float = 0.000001, far:Float = Math.POSITIVE_INFINITY)"
+       "signature": "(eye:Vec3, target:Vec3, worldUp:Vec3, width:Float, height:Float, ?lens:GizmoCameraLens)"
       },
       {
        "name": "depth",
@@ -2759,6 +2925,32 @@
        "signature": "(x:Float, y:Float):Vec3"
       }
      ]
+    },
+    {
+     "name": "GizmoCameraLens",
+     "kind": "typedef",
+     "file": "core/scenekit/scene_interaction/gizmo/src/nativekit/scene/gizmo/GizmoCamera.hx",
+     "fields": [
+      {
+       "name": "far",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "fovDegrees",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "near",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Optional perspective lens and depth clipping bounds for `GizmoCamera`."
     },
     {
      "name": "GizmoPoint",

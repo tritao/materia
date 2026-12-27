@@ -8,11 +8,42 @@ import motionkit.trajectory.Trajectory;
 import spatialkit.Transform3;
 import std.Int64;
 
+/** Materialized path geometry and feed metadata for a published execution context. */
+typedef PathExecutionGeometry = {
+  path:Null<PosePath>,
+  curve:Null<JointPathSamples>,
+  distanceOffset:Float,
+  feed:Float,
+  ?authoredPolyline:Array<Transform3>,
+  ?blendTolerance:Float
+}
+
+/** Operation and budget metadata for a published execution context. */
+typedef PathExecutionMetadata = {
+  opIndex:Int,
+  shaped:Bool,
+  ?retimingBudget:RetimingErrorBudget
+}
+
+/** Output-clock interval and shaping lag for flattening a timing snapshot. */
+typedef PathCaptureWindow = {
+  beginNs:Int64,
+  endNs:Int64,
+  lagNs:Int64
+}
+
 /** Flat progress metadata for one materialized publication. Geometry is owned
  * by ExecutionPlan, not reconstructed from the generating path on restart.
  * No previous plan, planner, generating limits or filter history is retained.
  */
 class PathExecutionContext implements ExecutionPlanContext implements std.Disposable {
+  public final path:Null<PosePath>;
+  public final curve:Null<JointPathSamples>;
+  public final distanceOffset:Float;
+  public final feed:Float;
+  public final opIndex:Int;
+  public final shaped:Bool;
+  public final blendTolerance:Float;
   /** Immutable reserved/consumed geometry allowance in each joint's own units. */
   public final retimingBudget:Null<RetimingErrorBudget>;
   final authoredPolyline:Null<Array<Transform3>>;
@@ -21,21 +52,33 @@ class PathExecutionContext implements ExecutionPlanContext implements std.Dispos
 
   /** Owns normalized distance coefficients on success only. */
   public function new(final distance:Trajectory,
-      public final path:Null<PosePath>,
-      public final curve:Null<JointPathSamples>,
-      public final distanceOffset:Float,
-      public final feed:Float,
-      public final opIndex:Int,
-      public final shaped:Bool,
-      ?authoredPolyline:Array<Transform3>,
-      public final blendTolerance:Float = 0.0,
-      ?retimingBudget:RetimingErrorBudget) {
-    if (distance == null || distance.jointCount() != 1 || (path == null) != (curve == null)
+      geometry:PathExecutionGeometry,
+      metadata:PathExecutionMetadata) {
+    if (distance == null || geometry == null || metadata == null) {
+      throw "Path publication needs scalar progress, exact geometry metadata and finite bounds";
+    }
+    final path = geometry.path;
+    final curve = geometry.curve;
+    final distanceOffset = geometry.distanceOffset;
+    final feed = geometry.feed;
+    final authoredPolyline = geometry.authoredPolyline;
+    final blendTolerance = geometry.blendTolerance ?? 0.0;
+    final opIndex = metadata.opIndex;
+    final shaped = metadata.shaped;
+    final retimingBudget = metadata.retimingBudget;
+    if (distance.jointCount() != 1 || (path == null) != (curve == null)
       || !Math.isFinite(distanceOffset) || !Math.isFinite(feed) || (path == null ? feed != 0 : feed <= 0)
       || (retimingBudget != null && curve != null && retimingBudget.jointCount()
       != curve.jointCount)) {
       throw "Path publication needs scalar progress, exact geometry metadata and finite bounds";
     }
+    this.path = path;
+    this.curve = curve;
+    this.distanceOffset = distanceOffset;
+    this.feed = feed;
+    this.opIndex = opIndex;
+    this.shaped = shaped;
+    this.blendTolerance = blendTolerance;
     this.retimingBudget = retimingBudget;
     this.authoredPolyline = authoredPolyline?.copy();
   }
@@ -50,7 +93,9 @@ class PathExecutionContext implements ExecutionPlanContext implements std.Dispos
       durationNs: durationNs,
       coefficients: [[0.0]]
     }]);
-    try return PathExecutionContext(distance, null, null, 0, 0, opIndex, shaped, null, 0, retimingBudget);
+    try return PathExecutionContext(distance,
+      {path: null, curve: null, distanceOffset: 0, feed: 0},
+      {opIndex: opIndex, shaped: shaped, retimingBudget: retimingBudget});
     catch (error:Exception) {
       distance.dispose();
       throw error;
@@ -61,24 +106,15 @@ class PathExecutionContext implements ExecutionPlanContext implements std.Dispos
    * producer is alive. Constant leading/final tails preserve the output clock.
    */
   public static function capture(timing:PathTimingSnapshot,
-      beginNs:Int64,
-      endNs:Int64,
-      lagNs:Int64,
-      path:PosePath,
-      curve:JointPathSamples,
-      distanceOffset:Float,
-      feed:Float,
-      opIndex:Int,
-      shaped:Bool,
-      ?authoredPolyline:Array<Transform3>,
-      blendTolerance:Float = 0.0,
-      ?retimingBudget:RetimingErrorBudget):PathExecutionContext {
-    if (timing == null || Int64.compare(beginNs, endNs) >= 0 || Int64.compare(lagNs,
-      Int64.ofInt(0)) < 0) {
+      window:PathCaptureWindow,
+      geometry:PathExecutionGeometry,
+      metadata:PathExecutionMetadata):PathExecutionContext {
+    if (timing == null || window == null || Int64.compare(window.beginNs, window.endNs) >= 0
+      || Int64.compare(window.lagNs, Int64.ofInt(0)) < 0) {
       throw "Path publication needs a positive output-clock interval";
     }
-    final begin = Int64.sub(beginNs, lagNs);
-    final end = Int64.sub(endNs, lagNs);
+    final begin = Int64.sub(window.beginNs, window.lagNs);
+    final end = Int64.sub(window.endNs, window.lagNs);
     final parts:Array<Trajectory> = [];
     function constant(duration:Int64, at:Int64):Void {
       if (Int64.compare(duration, Int64.ofInt(0)) <= 0) return;
@@ -104,16 +140,7 @@ class PathExecutionContext implements ExecutionPlanContext implements std.Dispos
       }
       final flattened = Trajectory.concatenate(parts);
       for (part in parts) part.dispose();
-      try return PathExecutionContext(flattened,
-        path,
-        curve,
-        distanceOffset,
-        feed,
-        opIndex,
-        shaped,
-        authoredPolyline,
-        blendTolerance,
-        retimingBudget);
+      try return PathExecutionContext(flattened, geometry, metadata);
       catch (error:Exception) {
         flattened.dispose();
         throw error;
@@ -145,15 +172,19 @@ class PathExecutionContext implements ExecutionPlanContext implements std.Dispos
     final copy = copyDistance();
     try {
       final result = PathExecutionContext(copy,
-        path,
-        curve,
-        distanceOffset,
-        feed,
-        opIndex,
-        shaped,
-        authoredPolyline,
-        blendTolerance,
-        retimingBudget);
+        {
+          path: path,
+          curve: curve,
+          distanceOffset: distanceOffset,
+          feed: feed,
+          authoredPolyline: authoredPolyline,
+          blendTolerance: blendTolerance
+        },
+        {
+          opIndex: opIndex,
+          shaped: shaped,
+          retimingBudget: retimingBudget
+        });
       result.checkHistory = checkHistory;
       return result;
     } catch (error:Exception) {

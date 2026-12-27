@@ -54,8 +54,8 @@ class LinkedCatalogTests {
     final fonts = FontCollection.create();
     defer fonts.dispose();
     fonts.add(TestPaths.font());
-    function host():ReferenceEditorApp return ReferenceEditorApp(fonts, directory + "/workspace.json",
-      recipeRegistry: registry);
+    function host():ReferenceEditorApp return ReferenceEditorApp(fonts, directory + "/workspace.json", null,
+      {recipeRegistry: registry});
 
     final editor = host();
     defer editor.dispose();
@@ -73,8 +73,14 @@ class LinkedCatalogTests {
     camera.setTarget(0, 0, 0, 0.3);
     session.scene.select("recipe:c1");
     final point = camera.project(0.05, 0.008, 0.008, 800, 600) ?? throw Exception("Missing bore projection");
-    final bore = app.recipe.PlacementSnap.pick(session.scene, camera, 800, 600, "recipe:c1", point.x, point.y, true)
-      ?? throw Exception("Missing cylinder");
+    final bore = app.recipe.PlacementSnap.pick(session.scene, camera, {
+      width: 800,
+      height: 600,
+      moving: "recipe:c1",
+      x: point.x,
+      y: point.y,
+      faceOnly: true
+    }) ?? throw Exception("Missing cylinder");
 
     final insertion = app.recipe.PartInsertion.begin(session, project,
       app.recipe.SubassemblyEdit.parts(session)[0]).unwrap();

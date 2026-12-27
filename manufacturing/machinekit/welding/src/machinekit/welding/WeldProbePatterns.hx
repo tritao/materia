@@ -16,6 +16,15 @@ class WeldProbeStage {
   }
 }
 
+/** Optional lattice, clearance and reach-screening settings for `WeldProbePatterns.stages`. */
+typedef WeldProbeStageOptions = {
+  ?clearance:Float,
+  ?divisions:Int,
+  ?possible:(WeldProbeFace, Vector, WeldProbeRegionBounds) -> Bool,
+  ?onlyFace:WeldProbeFace,
+  ?approachClearance:Float
+}
+
 /** Select geometrically observable contact patterns from patches large enough for the current uncertainty. */
 class WeldProbePatterns {
   static inline final ALTERNATE_PAIR_COUNT = 4;
@@ -52,11 +61,12 @@ class WeldProbePatterns {
       count:Int,
       previousNormals:Array<Vector>,
       uncertainty:WeldProbeUncertainty,
-      clearance:Float = 3,
-      divisions:Int = 33,
-      ?possible:(WeldProbeFace, Vector, WeldProbeRegionBounds) -> Bool,
-      ?onlyFace:WeldProbeFace,
-      approachClearance:Float = 0):Array<WeldProbeStage> {
+      ?options:WeldProbeStageOptions):Array<WeldProbeStage> {
+    final clearance = options?.clearance ?? 3.0;
+    final divisions = options?.divisions ?? 33;
+    final possible = options?.possible;
+    final onlyFace = options?.onlyFace;
+    final approachClearance = options?.approachClearance ?? 0.0;
     if (geometry == null
       || uncertainty == null || previousNormals == null || count < 1 || count > 3 || previousNormals.length != 3 - count
       || !Math.isFinite(clearance) || !(clearance > 0) || !Math.isFinite(approachClearance) || approachClearance

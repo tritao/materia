@@ -12,6 +12,11 @@ import toolpathkit.setup.Setup;
 import toolpathkit.setup.WireSet;
 import toolpathkit.tool.ToolLibrary;
 
+typedef FoamCopiesOptions = {
+  ?sync:Array<ProfileSync>,
+  ?featureRef:String
+}
+
 /** Stacked copies from a shared wire program, optionally over several
     indexed passes. Per-wire protected target boxes prevent one wire or lead
     from cutting another copy. Mandatory stops permit removal between passes.
@@ -21,7 +26,9 @@ class FoamCopies {
   public final placements:Array<Vec3>;
 
   public function new(setup:Setup, initial:StationPoints, settings:FoamCutSettings, a:FoamProfile, b:FoamProfile,
-      passes:Array<Vec3>, ?sync:Array<ProfileSync>, featureRef:String = "copies") {
+      passes:Array<Vec3>, ?options:FoamCopiesOptions) {
+    final sync = options?.sync;
+    final featureRef = options?.featureRef ?? "copies";
     final frame = setup.wireFrame;
     if (frame == null || passes.length == 0) throw "Profile copies need a wire frame and indexed passes";
     final wires = setup.wireSet ?? WireSet.single();

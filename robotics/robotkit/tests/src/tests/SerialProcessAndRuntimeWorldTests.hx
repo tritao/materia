@@ -100,32 +100,40 @@ import tests.RobotWorldTestSupport.throws;
     try robot = SerialRobot("serial-probe",
       model,
       robotkit.profile.RobotProfile(),
-      '/dev/robotkit-missing-${std.process.Environment.id()}',
-      "000102030405060708090a0b0c0d0e0f",
-      layout,
-      1e-6) catch (_:Exception) failed = true;
+      {
+        devicePath: '/dev/robotkit-missing-${std.process.Environment.id()}',
+        controllerHex: "000102030405060708090a0b0c0d0e0f",
+        layout: layout,
+        maxTargetError: 1e-6
+      }) catch (_:Exception) failed = true;
     robot?.close();
     check(failed, "serial adapter reports an unavailable device path through Haxe FFI");
     var timingMessage = "";
     try SerialRobot("under-period",
       model,
       robotkit.profile.RobotProfile(),
-      '/dev/robotkit-missing-${std.process.Environment.id()}',
-      "000102030405060708090a0b0c0d0e0f",
-      layout,
-      1e-6,
-      115200,
-      Int64.ofInt(1000000),
-      Int64.ofInt(2000000)) catch (error:Exception) timingMessage = '$error';
+      {
+        devicePath: '/dev/robotkit-missing-${std.process.Environment.id()}',
+        controllerHex: "000102030405060708090a0b0c0d0e0f",
+        layout: layout,
+        maxTargetError: 1e-6
+      },
+      {
+        baud: 115200,
+        ownerPeriodNs: Int64.ofInt(1000000),
+        processingAllowanceNs: Int64.ofInt(2000000)
+      }) catch (error:Exception) timingMessage = '$error';
     check(timingMessage.contains("serialEndpoint.create"), "serial construction reports an unavailable device");
     var unwiredMessage = "";
     try SerialRobot("unwired",
       model,
       robotkit.profile.RobotProfile(),
-      '/dev/robotkit-missing-${std.process.Environment.id()}',
-      "000102030405060708090a0b0c0d0e0f",
-      DeviceLayout([]),
-      1e-6) catch (error:Exception) unwiredMessage = '$error';
+      {
+        devicePath: '/dev/robotkit-missing-${std.process.Environment.id()}',
+        controllerHex: "000102030405060708090a0b0c0d0e0f",
+        layout: DeviceLayout([]),
+        maxTargetError: 1e-6
+      }) catch (error:Exception) unwiredMessage = '$error';
     check(unwiredMessage.contains("from 1 to 64"), "a serial robot needs a wired layout, not a default one");
   }
 
@@ -230,27 +238,21 @@ import tests.RobotWorldTestSupport.throws;
     final simulation = simulationHarness.simulation;
     final runtime = simulation.addRobot(blueprint);
     final segment = TrajectorySegment(Int64.ofInt(0), Int64.ofInt(500000000), [[0.0, 0.0]]);
-    final plan = ExecutionPlanSubmission(Int64.ofInt(700),
-      Int64.ofInt(blueprint.revision),
-      Int64.ofInt(blueprint.calibrationRevision),
-      RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
-      [0.0],
-      [0.0],
-      [0.0],
-      [segment],
-      null,
-      null,
-      null,
-      null,
-      null,
-      true,
-      [
-        ProcessTimedEvent(Int64.ofInt(100000000),
-          "sprayer.flow",
-          ProcessEventValue.Digital(true),
-          ProcessHoldPolicy.RestoreOnResume),
-        ProcessTimedEvent(Int64.ofInt(300000000), "sprayer.flow", ProcessEventValue.Digital(false))
-      ]);
+    final plan = ExecutionPlanSubmission(Int64.ofInt(700), Int64.ofInt(blueprint.revision),
+      Int64.ofInt(blueprint.calibrationRevision), RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE, {
+        position: [0.0],
+        velocity: [0.0],
+        acceleration: [0.0]
+      }, [segment], {
+        endsAtRest: true,
+        events: [
+          ProcessTimedEvent(Int64.ofInt(100000000),
+            "sprayer.flow",
+            ProcessEventValue.Digital(true),
+            ProcessHoldPolicy.RestoreOnResume),
+          ProcessTimedEvent(Int64.ofInt(300000000), "sprayer.flow", ProcessEventValue.Digital(false))
+        ]
+      });
     runtime.submitPlan(plan, 1);
     final sprayer = SimulatedSprayer();
     final adapter = ChannelToolAdapter();
@@ -297,24 +299,18 @@ import tests.RobotWorldTestSupport.throws;
         false;
     };
     final holdSegment = TrajectorySegment(Int64.ofInt(0), Int64.ofInt(500000000), [[0.0, 0.0]]);
-    holdRuntime.submitPlan(ExecutionPlanSubmission(Int64.ofInt(701),
-      Int64.ofInt(holdBlueprint.revision),
-      Int64.ofInt(holdBlueprint.calibrationRevision),
-      RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
-      [0.0],
-      [0.0],
-      [0.0],
-      [holdSegment],
-      null,
-      null,
-      null,
-      null,
-      null,
-      true,
-      [
-        ProcessTimedEvent(Int64.ofInt(50000000), "sprayer.flow", ProcessEventValue.Digital(true)),
-        ProcessTimedEvent(Int64.ofInt(50000000), "tool.vacuum", ProcessEventValue.Digital(true))
-      ]),
+    holdRuntime.submitPlan(ExecutionPlanSubmission(Int64.ofInt(701), Int64.ofInt(holdBlueprint.revision),
+      Int64.ofInt(holdBlueprint.calibrationRevision), RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE, {
+        position: [0.0],
+        velocity: [0.0],
+        acceleration: [0.0]
+      }, [holdSegment], {
+        endsAtRest: true,
+        events: [
+          ProcessTimedEvent(Int64.ofInt(50000000), "sprayer.flow", ProcessEventValue.Digital(true)),
+          ProcessTimedEvent(Int64.ofInt(50000000), "tool.vacuum", ProcessEventValue.Digital(true))
+        ]
+      }),
       1);
     for (tick in 1...11) simulationHarness.step(Int64.ofInt(tick * 10000000));
     check(on("sprayer.flow") && on("tool.vacuum"), "both channels turn on with the plan");
@@ -368,32 +364,32 @@ import tests.RobotWorldTestSupport.throws;
     viseJoint.limits.lower = 0.0;
     viseJoint.limits.upper = 0.006;
     viseJoint.axis = [1.0, 0.0, 0.0];
-    final drive = PneumaticDrive(0.025,
-      0.010,
-      0.460,
+    final drive = PneumaticDrive({bore: 0.025, rod: 0.010, stroke: 0.460},
       0.300,
       600000.0,
-      "airSupply",
-      "door-valve/coilA",
-      "door-valve/coilB",
-      false,
-      1.0);
+      {
+        supply: "airSupply",
+        channelA: "door-valve/coilA",
+        channelB: "door-valve/coilB",
+        normallyToA: false,
+        extendSign: 1.0
+      });
     final actuator = Actuator("door-cylinder",
       drive.extensionForce(),
       drive.ratedSpeed,
       Transmission.SimpleTransmission(joint.id, 1.0, 0.0));
     actuator.drive = drive;
     model.addActuator(actuator);
-    final viseDrive = PneumaticDrive(0.032,
-      0.012,
-      0.006,
+    final viseDrive = PneumaticDrive({bore: 0.032, rod: 0.012, stroke: 0.006},
       0.030,
       600000.0,
-      "airSupply",
-      "vise-valve/coilA",
-      "vise-valve/coilB",
-      false,
-      1.0);
+      {
+        supply: "airSupply",
+        channelA: "vise-valve/coilA",
+        channelB: "vise-valve/coilB",
+        normallyToA: false,
+        extendSign: 1.0
+      });
     final viseActuator = Actuator("vise-cylinder",
       viseDrive.extensionForce(),
       viseDrive.ratedSpeed,
@@ -419,25 +415,19 @@ import tests.RobotWorldTestSupport.throws;
     check(Math.abs(pressureForce(0)) < 1e-9 && Math.abs(pressureForce(1)) < 1e-9,
       "cylinders start with no reported force before first tick");
     final segment = TrajectorySegment(Int64.ofInt(0), Int64.ofInt(100000000), [[0.0, 0.0], [0.0, 0.0]]);
-    runtime.submitPlan(ExecutionPlanSubmission(Int64.ofInt(1200),
-      Int64.ofInt(blueprint.revision),
-      Int64.ofInt(blueprint.calibrationRevision),
-      RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE
-      | RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_EVENTS,
-      [0.0, 0.0],
-      [0.0, 0.0],
-      [0.0, 0.0],
-      [segment],
-      null,
-      null,
-      null,
-      null,
-      null,
-      true,
-      [
-        ProcessTimedEvent(Int64.ofInt(20000000), "door-valve/coilA", ProcessEventValue.Digital(true)),
-        ProcessTimedEvent(Int64.ofInt(20000000), "vise-valve/coilA", ProcessEventValue.Digital(true))
-      ]),
+    runtime.submitPlan(ExecutionPlanSubmission(Int64.ofInt(1200), Int64.ofInt(blueprint.revision),
+      Int64.ofInt(blueprint.calibrationRevision), RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE
+      | RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_EVENTS, {
+        position: [0.0, 0.0],
+        velocity: [0.0, 0.0],
+        acceleration: [0.0, 0.0]
+      }, [segment], {
+        endsAtRest: true,
+        events: [
+          ProcessTimedEvent(Int64.ofInt(20000000), "door-valve/coilA", ProcessEventValue.Digital(true)),
+          ProcessTimedEvent(Int64.ofInt(20000000), "vise-valve/coilA", ProcessEventValue.Digital(true))
+        ]
+      }),
       1);
     for (tick in 1...5) simulationHarness.step(Int64.ofInt(tick * 10000000));
     check(Math.abs(pressureForce(0) - drive.extensionForce()) < 1e-6
@@ -478,20 +468,12 @@ import tests.RobotWorldTestSupport.throws;
     rejected = false;
     try {
       final moving = TrajectorySegment(Int64.ofInt(0), Int64.ofInt(100000000), [[0.0, 1.0], [0.0, 0.0]]);
-      runtime.submitPlan(ExecutionPlanSubmission(Int64.ofInt(1201),
-        Int64.ofInt(blueprint.revision),
-        Int64.ofInt(blueprint.calibrationRevision),
-        RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
-        [0.0, 0.0],
-        [0.0, 0.0],
-        [0.0, 0.0],
-        [moving],
-        null,
-        null,
-        null,
-        null,
-        null,
-        true),
+      runtime.submitPlan(ExecutionPlanSubmission(Int64.ofInt(1201), Int64.ofInt(blueprint.revision),
+        Int64.ofInt(blueprint.calibrationRevision), RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE, {
+          position: [0.0, 0.0],
+          velocity: [0.0, 0.0],
+          acceleration: [0.0, 0.0]
+        }, [moving], {endsAtRest: true}),
         3);
     } catch (_:Exception) rejected = true;
     check(rejected, "trajectory validation rejects a moving process-driven joint");
@@ -510,7 +492,13 @@ import tests.RobotWorldTestSupport.throws;
       joint.axis = mass > 1 ? [0.0, 0.0, 1.0] : [1.0, 0.0, 0.0];
       joint.limits.lower = -0.2;
       joint.limits.upper = 0.2;
-      final drive = PneumaticDrive(0.032, 0.012, 0.4, 0.03, 600000, "air", "valve/a", "valve/b", false, 1, held);
+      final drive = PneumaticDrive({bore: 0.032, rod: 0.012, stroke: 0.4}, 0.03, 600000, {
+        supply: "air",
+        channelA: "valve/a",
+        channelB: "valve/b",
+        normallyToA: false,
+        extendSign: 1
+      }, held);
       final actuator = Actuator("cylinder",
         drive.extensionForce(),
         drive.ratedSpeed,
@@ -590,14 +578,12 @@ import tests.RobotWorldTestSupport.throws;
     final runtime = simulation.addRobot(blueprint, null, options);
     for (tick in 1...21) simulationHarness.step(Int64.ofInt(tick));
     final segment = TrajectorySegment(Int64.ofInt(0), Int64.ofInt(1000000000), [[0.0, 0.0, 0.0, 5.0, -7.5, 3.0]]);
-    final plan = ExecutionPlanSubmission(Int64.ofInt(900),
-      Int64.ofInt(blueprint.revision),
-      Int64.ofInt(blueprint.calibrationRevision),
-      RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
-      [0.0],
-      [0.0],
-      [0.0],
-      [segment]);
+    final plan = ExecutionPlanSubmission(Int64.ofInt(900), Int64.ofInt(blueprint.revision),
+      Int64.ofInt(blueprint.calibrationRevision), RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE, {
+        position: [0.0],
+        velocity: [0.0],
+        acceleration: [0.0]
+      }, [segment]);
     runtime.submitPlan(plan, 1);
     for (tick in 21...140) simulationHarness.step(Int64.ofInt(tick));
     check(Math.abs(runtime.snapshot().q.get(0) - 0.5) <= 0.0011,
@@ -763,16 +749,18 @@ import tests.RobotWorldTestSupport.throws;
     final remote = host.addRemoteRobot("worldd-camera", false, SerialDeployment(deploymentPath));
     final pixels = std.bytes.Bytes.alloc(8 * 4 * 3);
     for (index in 0...pixels.length) pixels.set(index, 51);
-    remote.onCamera(robotkit.protocol.CameraFrameData(CameraFrame(Int64.ofInt(42),
-      "front_camera",
-      "camera",
-      "frame/front",
-      Int64.ofInt(1),
-      Int64.ofInt(10),
-      Int64.ofInt(20),
-      8,
-      4,
-      PixelFormat.RGB8),
+    remote.onCamera(robotkit.protocol.CameraFrameData(CameraFrame({
+      robotId: Int64.ofInt(42),
+      sensorId: "front_camera",
+      kind: "camera",
+      frameId: "frame/front",
+      sequence: Int64.ofInt(1),
+      sourceTimestampNs: Int64.ofInt(10),
+      receivedTimestampNs: Int64.ofInt(20),
+      width: 8,
+      height: 4,
+      format: PixelFormat.RGB8
+    }),
       pixels));
     var worldObservation = false;
     for (index in 0...500) {
@@ -795,16 +783,12 @@ import tests.RobotWorldTestSupport.throws;
       RobotKitRuntimeConstants.RK_RUNTIME_JOINT_REVOLUTE,
       0,
       1,
-      -3.14,
-      3.14,
-      100.0));
+      {lower: -3.14, upper: 3.14, maxEffort: 100.0}));
     blueprint.addJoint(RobotRuntimeJointBlueprint(1,
       RobotKitRuntimeConstants.RK_RUNTIME_JOINT_REVOLUTE,
       1,
       2,
-      -3.14,
-      3.14,
-      100.0));
+      {lower: -3.14, upper: 3.14, maxEffort: 100.0}));
     final simulationHarness = SimulationHarness();
 
     final simulation = simulationHarness.simulation;
@@ -932,14 +916,15 @@ import tests.RobotWorldTestSupport.throws;
 
     final segmentSimulation = segmentSimulationHarness.simulation;
     final segmentRuntime = segmentSimulation.addRobot(blueprint);
-    segmentRuntime.submitPlan(ExecutionPlanSubmission(Int64.ofInt(1),
-      Int64.ofInt(blueprint.revision),
-      Int64.ofInt(blueprint.calibrationRevision),
-      RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
-      [0.0],
-      [0.0],
-      [0.0],
-      [TrajectorySegment(Int64.ofInt(0), Int64.ofInt(200000000), [[0.0, 0.5]])]),
+    segmentRuntime.submitPlan(ExecutionPlanSubmission(Int64.ofInt(1), Int64.ofInt(blueprint.revision),
+      Int64.ofInt(blueprint.calibrationRevision), RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE, {
+        position: [0.0],
+        velocity: [0.0],
+        acceleration: [0.0]
+      }, [TrajectorySegment(Int64.ofInt(0), Int64.ofInt(200000000), [[
+        0.0,
+        0.5
+      ]])]),
       1);
     segmentSimulationHarness.step(Int64.ofInt(100));
     check(segmentRuntime.snapshot().trajectoryQueueDepth == 1, "Haxe segment submission reaches native knot queue");
@@ -957,24 +942,22 @@ import tests.RobotWorldTestSupport.throws;
     final recorded = RecordingRobot(SimulatedRobot("plan-session", planRuntime, model.name, ["base", "tool"],
       ["shoulder"]),
       writer);
-    final plan = ExecutionPlanSubmission(Int64.ofInt(77),
-      Int64.ofInt(blueprint.revision),
-      Int64.ofInt(blueprint.calibrationRevision),
-      RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
-      [0.0],
-      [0.0],
-      [0.0],
-      [TrajectorySegment(Int64.ofInt(0), Int64.ofInt(200000000), [[0.0, 0.5]])],
-      null,
-      null,
-      [0.0001],
-      [0.0002],
-      [0.0003],
-      true,
-      null,
-      false,
-      null,
-      [0.4]);
+    final plan = ExecutionPlanSubmission(Int64.ofInt(77), Int64.ofInt(blueprint.revision),
+      Int64.ofInt(blueprint.calibrationRevision), RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE, {
+        position: [0.0],
+        velocity: [0.0],
+        acceleration: [0.0]
+      }, [TrajectorySegment(Int64.ofInt(0), Int64.ofInt(200000000), [[
+        0.0,
+        0.5
+      ]])], {
+        positionTolerances: [0.0001],
+        velocityTolerances: [0.0002],
+        accelerationTolerances: [0.0003],
+        endsAtRest: true,
+        jerkUnchecked: false,
+        controlAcceleration: [0.4]
+      });
     final portable = robotkit.protocol.PlanSubmission.fromWorld(Int64.ofInt(1), plan);
     final decodedPortable:robotkit.protocol.PlanSubmission =
       MessagePack.decode<robotkit.protocol.PlanSubmission>(MessagePack.encode(portable)).unwrap();

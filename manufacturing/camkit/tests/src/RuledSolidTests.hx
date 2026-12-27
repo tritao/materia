@@ -43,9 +43,18 @@ class RuledSolidTests {
     result = verify(frustum, 0.4, "frustum");
     check(Math.abs(result.a.signedArea - 0.04) < 1e-10 && Math.abs(result.b.signedArea - 0.01) < 1e-10,
       "extracted frustum areas are square metres");
-    refuses(() -> RuledSolid.fromPart(frustum, Plane.XZ(), 0, -0.4, 0.00005, 9, 100000, 1), "correspondence budget");
+    refuses(() -> RuledSolid.fromPart(frustum, Plane.XZ(), 0, -0.4, {
+      tolerance: 0.00005,
+      intermediatePlanes: 9,
+      maxSamples: 100000,
+      maxCandidates: 1
+    }), "correspondence budget");
     refuses(() -> RuledSolid.fromPart(frustum, Plane.XZ(), 0, 0), "distinct finite stations");
-    refuses(() -> RuledSolid.fromPart(frustum, Plane.XZ(), 0, -0.4, 0.00005, 9, 1), "budget");
+    refuses(() -> RuledSolid.fromPart(frustum, Plane.XZ(), 0, -0.4, {
+      tolerance: 0.00005,
+      intermediatePlanes: 9,
+      maxSamples: 1
+    }), "budget");
     frustum.close();
     final wing = HotWireTestParts.wingPanel();
     result = verify(wing, 0.6, "wing");

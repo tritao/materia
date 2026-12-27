@@ -1,6 +1,7 @@
 package cadkit.parametric.features;
 
 import cadkit.modeling.StrokeText;
+import cadkit.modeling.StrokeText.StrokeTextPlacement;
 import cadkit.parametric.EvaluationContext;
 import cadkit.parametric.EvaluationResult;
 import cadkit.parametric.Feature;
@@ -35,26 +36,34 @@ class StrokeTextFeature extends Feature {
     get return parameter("text.rotation");
   }
 
+  public final mirror:Bool;
+
   public function new(public final text:String, height:Float, stroke:Float, z0:Float, z1:Float,
-      public final mirror:Bool = false, x:Float = 0,
-      y:Float = 0, rotation:Float = 0) {
+      ?placement:StrokeTextPlacement) {
     super();
     if (text == "") throw ParametricError("stroke text needs characters");
+    this.mirror = placement?.mirror ?? false;
     Parameter(this, "text.height", height, 0.0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
     Parameter(this, "text.stroke", stroke, 0.0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
     Parameter(this, "text.z0", z0, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
     Parameter(this, "text.z1", z1, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
-    Parameter(this, "text.x", x, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
-    Parameter(this, "text.y", y, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
-    Parameter(this, "text.rotation", rotation, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+    Parameter(this, "text.x", placement?.x ?? 0.0, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+      ParameterKind.Length);
+    Parameter(this, "text.y", placement?.y ?? 0.0, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+      ParameterKind.Length);
+    Parameter(this, "text.rotation", placement?.rotation ?? 0.0, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
       ParameterKind.Angle);
   }
 
   override public function serializationType():String return "stroke-text";
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
-    final part = StrokeText.solid(text, height.value, stroke.value, z0.value, z1.value, mirror, x.value, y.value,
-      rotation.value);
+    final part = StrokeText.solid(text, height.value, stroke.value, z0.value, z1.value, {
+      mirror: mirror,
+      x: x.value,
+      y: y.value,
+      rotation: rotation.value
+    });
     defer part.close();
     final shape = part.shape.cloneShape();
     return EvaluationResult.fromShape(shape);

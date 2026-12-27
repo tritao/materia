@@ -353,8 +353,14 @@ class SketchEquations {
         final pp = point(needEntityPoint(o.second, owner), x);
         final e = point(needEntityPoint(o.third, owner), x);
         final rho = radius(conicId, x, owner);
-        final found = SketchConic.contact(s[0], s[1], pp[0], pp[1], e[0], e[1], rho, l[0][0], l[0][1], l[1][0],
-          l[1][1]);
+        final found = SketchConic.contact({
+          sx: s[0],
+          sy: s[1],
+          px: pp[0],
+          py: pp[1],
+          ex: e[0],
+          ey: e[1]
+        }, rho, l[0][0], l[0][1], l[1][0], l[1][1]);
         out.push(splineTouch(l, SplineContact(found.u, 0, [], found.x, found.y)).v);
         return;
       }
@@ -389,8 +395,18 @@ class SketchEquations {
       final round = entity(circleId, owner);
       if (round.kind == "ellipse" || round.kind == "ellipseArc") {
         final m = pointVar(needEntityPoint(round.second, owner));
-        out.push(SketchEllipse.tangentLine(x[e0], x[e0 + 1], x[e1], x[e1 + 1], x[cc], x[cc + 1],
-          x[m], x[m + 1], radius(circleId, x, owner), side).v);
+        out.push(SketchEllipse.tangentLine({
+          ax: x[e0],
+          ay: x[e0 + 1],
+          bx: x[e1],
+          by: x[e1 + 1]
+        }, {
+          cx: x[cc],
+          cy: x[cc + 1],
+          mx: x[m],
+          my: x[m + 1],
+          minor: radius(circleId, x, owner)
+        }, side).v);
       } else {
         out.push(signedDistance - side * radius(circleId, x, owner));
       }
@@ -520,9 +536,16 @@ class SketchEquations {
           row += 2;
         case "pointOn":
           final e = entity(needSecond(c), c.id);
-          if (e.kind == "line")
-            pointLineRow(w, x, pointVar(c.first), 1, 1, needSecond(c), 0, c.id);
-          else if (e.kind == "spline")
+          if (e.kind == "line") {
+            pointLineRow(w, x, {
+              point: pointVar(c.first),
+              pointWeight: 1,
+              axisWeight: 1,
+              lineId: needSecond(c),
+              row: 0,
+              owner: c.id
+            });
+          } else if (e.kind == "spline")
             splineOnRow(w, x, c.first, e, c.id);
           else if (e.kind == "conic")
             conicOnRow(w, x, c.first, e, c.id);
@@ -541,8 +564,8 @@ class SketchEquations {
           final a = pointVar(c.first);
           final b = pointVar(needSecond(c));
           // Row 0: the midpoint lies on the axis; each point carries half the weight.
-          pointLineRow(w, x, a, 0.5, 0, needThird(c), 0, c.id);
-          pointLineRow(w, x, b, 0.5, 0, needThird(c), 0, c.id);
+          pointLineRow(w, x, {point: a, pointWeight: 0.5, axisWeight: 0, lineId: needThird(c), row: 0, owner: c.id});
+          pointLineRow(w, x, {point: b, pointWeight: 0.5, axisWeight: 0, lineId: needThird(c), row: 0, owner: c.id});
           pointLineAxisTerms(w, x, (x[a] + x[b]) / 2, (x[a + 1] + x[b + 1]) / 2, needThird(c), 0, c.id);
           // Row 1: (b − a)·d / |d| = 0.
           alongRow(w, x, a, b, needThird(c), 1, c.id);
@@ -553,7 +576,14 @@ class SketchEquations {
           w.entry(0, pointVar(c.first) + offset, -1);
           row += 1;
         case "lineDistance":
-          pointLineRow(w, x, pointVar(c.first), 1, 1, needSecond(c), 0, c.id);
+          pointLineRow(w, x, {
+            point: pointVar(c.first),
+            pointWeight: 1,
+            axisWeight: 1,
+            lineId: needSecond(c),
+            row: 0,
+            owner: c.id
+          });
           row += 1;
         case "diameter":
           w.entry(0, radiusVar(c.first), 2);
@@ -574,8 +604,22 @@ class SketchEquations {
           row += 2;
         case "collinear":
           final other = entity(needSecond(c), c.id);
-          pointLineRow(w, x, pointVar(other.first), 1, 1, c.first, 0, c.id);
-          pointLineRow(w, x, pointVar(needEntityPoint(other.second, c.id)), 1, 1, c.first, 1, c.id);
+          pointLineRow(w, x, {
+            point: pointVar(other.first),
+            pointWeight: 1,
+            axisWeight: 1,
+            lineId: c.first,
+            row: 0,
+            owner: c.id
+          });
+          pointLineRow(w, x, {
+            point: pointVar(needEntityPoint(other.second, c.id)),
+            pointWeight: 1,
+            axisWeight: 1,
+            lineId: c.first,
+            row: 1,
+            owner: c.id
+          });
           row += 2;
         case "pointSymmetric":
           final a = pointVar(c.first);
@@ -728,21 +772,19 @@ class SketchEquations {
     (a midpoint gives each end half). With `axisWeight` 1 the line's own
     terms are added here; symmetric rows add them once via `pointLineAxisTerms`.
    */
-  function pointLineRow(w:SketchRowWriter, x:Array<Float>, p:Int, pointWeight:Float, axisWeight:Float, lineId:String,
-      r:Int,
-      owner:String):Void {
-    final e = entity(lineId, owner);
+  function pointLineRow(w:SketchRowWriter, x:Array<Float>, spec:PointLineRowSpec):Void {
+    final e = entity(spec.lineId, spec.owner);
     final e0 = pointVar(e.first);
-    final e1 = pointVar(needEntityPoint(e.second, owner));
+    final e1 = pointVar(needEntityPoint(e.second, spec.owner));
     final dx = x[e1] - x[e0];
     final dy = x[e1 + 1] - x[e0 + 1];
     final dd = dx * dx + dy * dy;
     final length = Math.sqrt(dd);
     if (length < 1e-12) return;
-    w.entry(r, p, pointWeight * dy / length);
-    w.entry(r, p + 1, -pointWeight * dx / length);
-    if (axisWeight != 0)
-      pointLineAxisTerms(w, x, x[p], x[p + 1], lineId, r, owner);
+    w.entry(spec.row, spec.point, spec.pointWeight * dy / length);
+    w.entry(spec.row, spec.point + 1, -spec.pointWeight * dx / length);
+    if (spec.axisWeight != 0)
+      pointLineAxisTerms(w, x, x[spec.point], x[spec.point + 1], spec.lineId, spec.row, spec.owner);
   }
 
   /** The line's part of ∂f/∂(e0, e1) for f = (p − e0)×d/|d| at a fixed point (px, py). */
@@ -885,7 +927,14 @@ class SketchEquations {
     final ev = pointVar(needEntityPoint(e.third, owner));
     final rho = radius(e.id, x, owner);
     final hint = conicHints.exists(owner) ? conicHints.get(owner) : -1.0;
-    final found = SketchConic.foot(x[sv], x[sv + 1], x[pv], x[pv + 1], x[ev], x[ev + 1], rho, px, py, hint);
+    final found = SketchConic.foot({
+      sx: x[sv],
+      sy: x[sv + 1],
+      px: x[pv],
+      py: x[pv + 1],
+      ex: x[ev],
+      ey: x[ev + 1]
+    }, rho, px, py, hint);
     conicHints.set(owner, found.u);
     return found;
   }
@@ -917,7 +966,14 @@ class SketchEquations {
     final pp = point(needEntityPoint(o.second, owner), x);
     final en = point(needEntityPoint(o.third, owner), x);
     final rho = radius(conicId, x, owner);
-    final found = SketchConic.contact(s[0], s[1], pp[0], pp[1], en[0], en[1], rho, l[0][0], l[0][1], l[1][0], l[1][1]);
+    final found = SketchConic.contact({
+      sx: s[0],
+      sy: s[1],
+      px: pp[0],
+      py: pp[1],
+      ex: en[0],
+      ey: en[1]
+    }, rho, l[0][0], l[0][1], l[1][0], l[1][1]);
     final g = splineTouch(l, SplineContact(found.u, 0, [], found.x, found.y)).g;
     final a = pointVar(le.first);
     final b = pointVar(needEntityPoint(le.second, owner));
@@ -988,7 +1044,18 @@ class SketchEquations {
       final signed = (x[c] - x[a]) * (x[b + 1] - x[a + 1]) - (x[c + 1] - x[a + 1]) * (x[b] - x[a]);
       side = signed < 0 ? -1 : 1;
     }
-    final g = SketchEllipse.tangentLine(x[a], x[a + 1], x[b], x[b + 1], x[c], x[c + 1], x[m], x[m + 1], x[r], side).g;
+    final g = SketchEllipse.tangentLine({
+      ax: x[a],
+      ay: x[a + 1],
+      bx: x[b],
+      by: x[b + 1]
+    }, {
+      cx: x[c],
+      cy: x[c + 1],
+      mx: x[m],
+      my: x[m + 1],
+      minor: x[r]
+    }, side).g;
     final variables = [a, a + 1, b, b + 1, c, c + 1, m, m + 1, r];
     for (k in 0...variables.length)
       w.entry(0, variables[k], g[k]);
@@ -1013,7 +1080,14 @@ class SketchEquations {
       final lineId = first.kind == "line" ? aid : bid;
       final circleId = first.kind == "line" ? bid : aid;
       final circle = entity(circleId, owner);
-      pointLineRow(w, x, pointVar(circle.first), 1, 1, lineId, 0, owner);
+      pointLineRow(w, x, {
+        point: pointVar(circle.first),
+        pointWeight: 1,
+        axisWeight: 1,
+        lineId: lineId,
+        row: 0,
+        owner: owner
+      });
       final storedSide = tangentSides.get(owner);
       var side:Float = storedSide ?? 1;
       if (storedSide == null) {
@@ -1080,6 +1154,15 @@ class SketchEquations {
   }
   static inline function dotXY(ax:Float, ay:Float, bx:Float, by:Float):Float return ax * bx + ay * by;
   static inline function crossXY(ax:Float, ay:Float, bx:Float, by:Float):Float return ax * by - ay * bx;
+}
+
+private typedef PointLineRowSpec = {
+  point:Int,
+  pointWeight:Float,
+  axisWeight:Float,
+  lineId:String,
+  row:Int,
+  owner:String
 }
 
 private class JoinRows {

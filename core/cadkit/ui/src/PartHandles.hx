@@ -102,8 +102,12 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
       final px = -dy;
       final py = dx;
 
-      ViewportHandleGizmo.paintArrow(canvas, projected.ox, projected.oy, projected.tx, projected.ty, accent,
-        isActive || isInline, Color.rgba(1.0, 1.0, 1.0, 0.30), false);
+      ViewportHandleGizmo.paintArrow(canvas, projected.ox, projected.oy, projected.tx, projected.ty, {
+        color: accent,
+        emphasized: isActive || isInline,
+        haloColor: Color.rgba(1.0, 1.0, 1.0, 0.30),
+        whiteRingDot: false
+      });
 
       // Optional flip button behind origin for reversible extrusions.
       if (spec.canFlip) {
@@ -112,7 +116,13 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
         final flipBg = PathBuilder();
         flipBg.roundRect(fx - 9.0, fy - 9.0, 18.0, 18.0, 9.0);
         canvas.fillTransient(flipBg.build(), Color.rgba(0.14, 0.17, 0.22, 0.84));
-        surface.label(canvas, fonts, "⇄", fx, fy, 16.0, Color.rgba(0.95, 0.97, 1.0, 0.95), 11.0);
+        surface.label(canvas, fonts, "⇄", {
+          cx: fx,
+          cy: fy,
+          max: 16.0,
+          color: Color.rgba(0.95, 0.97, 1.0, 0.95),
+          size: 11.0
+        });
       }
 
       // Live readout pill beside the tip (clickable for direct inline dimension entry).
@@ -131,12 +141,25 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
       final pillX = Math.max(8.0, Math.min(width - pillW - 8.0, lx - pillW * 0.5));
       final pillY = Math.max(8.0, Math.min(height - pillH - 8.0, ly - pillH * 0.5));
       pillRects.set(spec.id, Rect(pillX, pillY, pillW, pillH));
-      ViewportHandleGizmo.paintReadoutPill(canvas, surface, fonts, lx, ly, width, height, shown,
-        (isActive || isInline) ? Color.rgba(0.18, 0.14, 0.08, 0.94) : Color.rgba(0.12, 0.15, 0.20, 0.86),
-        (isActive || isInline) ? accent : null);
+      ViewportHandleGizmo.paintReadoutPill(canvas, surface, fonts, {
+        cx: lx,
+        cy: ly,
+        viewportWidth: width,
+        viewportHeight: height,
+        text: shown,
+        bgColor: (isActive || isInline) ? Color.rgba(0.18, 0.14, 0.08, 0.94) : Color.rgba(0.12, 0.15, 0.20, 0.86),
+        borderColor: (isActive || isInline) ? accent : null
+      });
       if (isInline && inlineError != "") {
-        ViewportHandleGizmo.paintReadoutPill(canvas, surface, fonts, lx, ly + 24.0, width, height, inlineError,
-          Color.rgba(0.45, 0.08, 0.08, 0.94), Color.rgba(0.95, 0.30, 0.30, 1.0));
+        ViewportHandleGizmo.paintReadoutPill(canvas, surface, fonts, {
+          cx: lx,
+          cy: ly + 24.0,
+          viewportWidth: width,
+          viewportHeight: height,
+          text: inlineError,
+          bgColor: Color.rgba(0.45, 0.08, 0.08, 0.94),
+          borderColor: Color.rgba(0.95, 0.30, 0.30, 1.0)
+        });
       }
     }
     if (part.fastPreviewActive) {

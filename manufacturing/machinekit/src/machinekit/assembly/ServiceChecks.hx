@@ -8,6 +8,26 @@ import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
+/** Shared assembly, state, tolerance, and clearance context for `ServiceChecks.run`. */
+typedef ServiceCheckContext = {
+  flat:FlatAssembly,
+  state:AssemblyState,
+  posed:PosedParts,
+  diagnostics:Diagnostics,
+  overlapLimit:Float,
+  runningGap:Null<Float>,
+  rest:Map<String, Float>,
+  ?allowed:(String, String) -> Float
+}
+
+private typedef ServiceRemovalSpec = {
+  var id:String;
+  var members:Array<String>;
+  var steps:Array<ServiceStep>;
+  var prerequisites:Array<String>;
+  var pose:Array<{joint:String, value:Float}>;
+}
+
 /**
  * The service checks `AssemblyIntegrity` runs on the assembly's declared requirements:
  *
@@ -31,10 +51,9 @@ class ServiceChecks {
   /** Least fall of a channel floor toward its drain, mm per mm. */
   public static inline final MIN_FALL:Float = 0.01;
 
-  public static function run(_assembly:MachineAssembly, flat:FlatAssembly, state:AssemblyState, posed:PosedParts,
-      diagnostics:Diagnostics, overlapLimit:Float, runningGap:Null<Float>, rest:Map<String, Float>,
-      ?allowed:(String, String) -> Float,
-      ?procedures:Array<String>):Void {
+  public static function run(context:ServiceCheckContext, ?procedures:Array<String>):Void {
+    final flat = context.flat;
+    final diagnostics = context.diagnostics;
     if (procedures != null) {
       final known = Map<String, Bool>();
       for (requirement in flat.designRequirements) {
@@ -53,13 +72,17 @@ class ServiceChecks {
       switch requirement {
         case ServiceRemoval(id, members, steps, prerequisites,
           pose) if (procedures == null || procedures.contains(id)):
-          try removal(flat, state, posed, diagnostics, overlapLimit, runningGap, rest, id, members, steps,
-            prerequisites,
-            pose, allowed) catch (error:Exception)
+          try removal(context, {
+            id: id,
+            members: members,
+            steps: steps,
+            prerequisites: prerequisites,
+            pose: pose
+          }) catch (error:Exception)
             diagnostics.error("integrity.service." + id, id,
             'Service removal "$id" could not be checked: ' + '$error');
         case GuardedChannel(id, channel, covers, drain):
-          try channelDrain(flat, state, posed, diagnostics, id, channel, covers, drain) catch (error:Exception)
+          try channelDrain(context, id, channel, covers, drain) catch (error:Exception)
             diagnostics.error("integrity.drain." + id, id,
             'Guarded channel "$id" could not be checked: ' + '$error');
         case _:
@@ -67,10 +90,20 @@ class ServiceChecks {
     }
   }
 
-  static function removal(flat:FlatAssembly, state:AssemblyState, posed:PosedParts, diagnostics:Diagnostics,
-      overlapLimit:Float,
-      runningGap:Null<Float>, rest:Map<String, Float>, id:String, members:Array<String>, steps:Array<ServiceStep>,
-      prerequisites:Array<String>, pose:Array<{joint:String, value:Float}>, ?allowed:(String, String) -> Float):Void {
+  static function removal(context:ServiceCheckContext, spec:ServiceRemovalSpec):Void {
+    final flat = context.flat;
+    final state = context.state;
+    final posed = context.posed;
+    final diagnostics = context.diagnostics;
+    final overlapLimit = context.overlapLimit;
+    final runningGap = context.runningGap;
+    final rest = context.rest;
+    final allowed = context.allowed;
+    final id = spec.id;
+    final members = spec.members;
+    final steps = spec.steps;
+    final prerequisites = spec.prerequisites;
+    final pose = spec.pose;
     final code = "integrity.service." + id;
     if (members.length == 0 || steps.length == 0) throw "a removal needs members and at least one step";
     final known = Map<String, Bool>();
@@ -106,7 +139,8 @@ class ServiceChecks {
       // that can possibly come near any mover along the entire removal path.
       final stepMeta:Array<{unit:Array<Float>, distance:Float, count:Int, origin:Array<Float>, end:Array<Float>}> = [];
       var curOff = [0.0, 0.0, 0.0];
-      final minOff = [0.0, 0.0, 0.0], maxOff = [0.0, 0.0, 0.0];
+      final minOff = [0.0, 0.0, 0.0];
+      final maxOff = [0.0, 0.0, 0.0];
       for (step in steps) {
         final length = Math.sqrt(step.direction[0] * step.direction[0] + step.direction[1] * step.direction[1]
           + step.direction[2] * step.direction[2]);
@@ -275,9 +309,13 @@ class ServiceChecks {
     state.forwardKinematics();
   }
 
-  static function channelDrain(flat:FlatAssembly, state:AssemblyState, posed:PosedParts, diagnostics:Diagnostics,
+  static function channelDrain(context:ServiceCheckContext,
       id:String,
       channel:String, covers:Array<String>, drain:Array<ChannelDrain>):Void {
+    final flat = context.flat;
+    final state = context.state;
+    final posed = context.posed;
+    final diagnostics = context.diagnostics;
     final code = "integrity.drain." + id;
     final known = Map<String, Bool>();
     for (member in flat.members) known.set(member.id, true);

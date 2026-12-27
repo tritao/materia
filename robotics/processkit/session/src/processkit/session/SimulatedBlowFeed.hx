@@ -28,9 +28,16 @@ class SimulatedBlowFeed implements ScrewFeederDevice implements SimulationStepOb
     for (id in definition.inventory) {
       parts.get("project:" + id).freeBody();
     }
-    model = BlowFeedModel(definition.inventory,
-      definition.bufferCapacity, definition.trackDelay, definition.deliveryDelay, definition.deliveryTimeout,
-      definition.airPulse, runtime.sourceClockId, ready, present, (identity) -> {
+    model = BlowFeedModel({inventory: definition.inventory,
+      capacity: definition.bufferCapacity,
+      trackDelay: definition.trackDelay,
+      deliveryDelay: definition.deliveryDelay,
+      timeout: definition.deliveryTimeout,
+      airPulse: definition.airPulse,
+      clockId: runtime.sourceClockId,
+      receiverReady: ready,
+      received: present,
+      deposit: (identity) -> {
         final job = selected;
         if (job == null
           || identity != job.screw) {
@@ -43,7 +50,8 @@ class SimulatedBlowFeed implements ScrewFeederDevice implements SimulationStepOb
           .compose(Transform3.from(Vec3.fromArray(part.center),
           Quat.identity()));
         part.freeBody().setPoseForNextTick(body);
-      });
+      }
+    });
   }
   public function select(job:SceneScrew):ScrewFeederDevice {
     if (!definition.inventory.contains(job.screw)) throw 'Blow-feed "${definition.id}" does not own "${job.screw}"';

@@ -154,14 +154,65 @@ function clashSummary(routed:framingkit.authoring.MepRouter.RoutedMep):String
 
   final intent = MepPlanIntent([
     // Distribution board on Living south wall, west of the entry door.
-    MepEndpoint.onWall("db1", "electrical", "board", "w1", 900.0, 1550.0, 0, -49.0, "a1", "Distribution board"),
+    MepEndpoint.onWall("db1", "electrical", "board", {
+      wallId: "w1",
+      alongMm: 900.0,
+      heightMm: 1550.0,
+      offsetMm: -49.0,
+      spaceId: "a1"
+    }, {label: "Distribution board"}),
     // 3 sockets in Living (west wall below/beside window + north wall).
-    MepEndpoint.onWall("sk1", "electrical", "socket", "w2", 900.0, 450.0, 0, -49.0, "a1", "Living west south", "04"),
-    MepEndpoint.onWall("sk2", "electrical", "socket", "w2", 3300.0, 450.0, 0, -49.0, "a1", "Living west north", "04"),
-    MepEndpoint.onWall("sk3", "electrical", "socket", "w3", 2100.0, 450.0, 0, -49.0, "a1", "Living north", "04"),
+    MepEndpoint.onWall("sk1", "electrical", "socket", {
+      wallId: "w2",
+      alongMm: 900.0,
+      heightMm: 450.0,
+      offsetMm: -49.0,
+      spaceId: "a1"
+    }, {
+      label: "Living west south",
+      circuit: "04"
+    }),
+    MepEndpoint.onWall("sk2", "electrical", "socket", {
+      wallId: "w2",
+      alongMm: 3300.0,
+      heightMm: 450.0,
+      offsetMm: -49.0,
+      spaceId: "a1"
+    }, {
+      label: "Living west north",
+      circuit: "04"
+    }),
+    MepEndpoint.onWall("sk3", "electrical", "socket", {
+      wallId: "w3",
+      alongMm: 2100.0,
+      heightMm: 450.0,
+      offsetMm: -49.0,
+      spaceId: "a1"
+    }, {
+      label: "Living north",
+      circuit: "04"
+    }),
     // 2 sockets in Bedroom (south wall beside window + east wall).
-    MepEndpoint.onWall("sk4", "electrical", "socket", "w5", 750.0, 450.0, 0, -49.0, "a2", "Bedroom south", "04"),
-    MepEndpoint.onWall("sk5", "electrical", "socket", "w6", 2100.0, 450.0, 0, -49.0, "a2", "Bedroom east", "04")
+    MepEndpoint.onWall("sk4", "electrical", "socket", {
+      wallId: "w5",
+      alongMm: 750.0,
+      heightMm: 450.0,
+      offsetMm: -49.0,
+      spaceId: "a2"
+    }, {
+      label: "Bedroom south",
+      circuit: "04"
+    }),
+    MepEndpoint.onWall("sk5", "electrical", "socket", {
+      wallId: "w6",
+      alongMm: 2100.0,
+      heightMm: 450.0,
+      offsetMm: -49.0,
+      spaceId: "a2"
+    }, {
+      label: "Bedroom east",
+      circuit: "04"
+    })
   ], [
     CircuitIntent("c04", "electrical", "db1", ["sk1", "sk2", "sk3", "sk4", "sk5"], 20.0,
       HollowSkirting(190.0, 10.0), "Power sockets", "04", 8)
@@ -212,9 +263,23 @@ function clashSummary(routed:framingkit.authoring.MepRouter.RoutedMep):String
   // Route a living-room loft trunk straight across both IPE160 girders (ff2 at x=3600 and ff3 at x=7200)
   // at drop = -230mm (z = 3030mm), which intersects the girders' z = [3000, 3160]mm band.
   final intent = MepPlanIntent([
-    MepEndpoint.inSpace("trunk_west", "electrical", "board", "a1", 2500.0, 3050.0, -230.0, true, "Loft trunk west"),
-    MepEndpoint.inSpace("trunk_east", "electrical", "appliance", "a1", 8500.0, 3050.0, -230.0, true, "Loft trunk east",
-      "09")
+    MepEndpoint.inSpace("trunk_west", "electrical", "board", {
+      spaceId: "a1",
+      xMm: 2500.0,
+      yMm: 3050.0,
+      zMm: -230.0,
+      fromCeiling: true
+    }, {label: "Loft trunk west"}),
+    MepEndpoint.inSpace("trunk_east", "electrical", "appliance", {
+      spaceId: "a1",
+      xMm: 8500.0,
+      yMm: 3050.0,
+      zMm: -230.0,
+      fromCeiling: true
+    }, {
+      label: "Loft trunk east",
+      circuit: "09"
+    })
   ], [
     CircuitIntent("z_trunk", "electrical", "trunk_west", ["trunk_east"], 20.0, LoftTrunk(-230.0, 30.0),
       "Living room loft trunk", "09")
@@ -248,9 +313,23 @@ function clashSummary(routed:framingkit.authoring.MepRouter.RoutedMep):String
   // Also test a trunk closer to the south eave (y=900mm) where the sloped roof panel sits low,
   // verifying the router still achieves 0 clashes (automatically stepping under if over hits the roof).
   final eaveIntent = MepPlanIntent([
-    MepEndpoint.inSpace("eave_w", "electrical", "board", "a1", 2500.0, 900.0, -230.0, true, "Eave trunk west"),
-    MepEndpoint.inSpace("eave_e", "electrical", "appliance", "a1", 8500.0, 900.0, -230.0, true, "Eave trunk east",
-      "10")
+    MepEndpoint.inSpace("eave_w", "electrical", "board", {
+      spaceId: "a1",
+      xMm: 2500.0,
+      yMm: 900.0,
+      zMm: -230.0,
+      fromCeiling: true
+    }, {label: "Eave trunk west"}),
+    MepEndpoint.inSpace("eave_e", "electrical", "appliance", {
+      spaceId: "a1",
+      xMm: 8500.0,
+      yMm: 900.0,
+      zMm: -230.0,
+      fromCeiling: true
+    }, {
+      label: "Eave trunk east",
+      circuit: "10"
+    })
   ], [
     CircuitIntent("eave_trunk", "electrical", "eave_w", ["eave_e"], 20.0, LoftTrunk(-230.0, 30.0),
       "South eave trunk", "10")
@@ -267,10 +346,34 @@ function clashSummary(routed:framingkit.authoring.MepRouter.RoutedMep):String
   final framing = ResolvedFraming(plan.building);
 
   final intent = MepPlanIntent([
-    MepEndpoint.onWall("ati", "telecom", "cabinet", "w1", 900.0, 1200.0, 0, -49.0, "a1", "ATI cabinet"),
-    MepEndpoint.onWall("zap", "telecom", "main-outlet", "w3", 2100.0, 450.0, 0, -49.0, "a1", "Living ZAP"),
-    MepEndpoint.onWall("d_bed1", "telecom", "outlet", "w5", 750.0, 450.0, 0, -49.0, "a2", "Bedroom south data"),
-    MepEndpoint.onWall("d_bed2", "telecom", "outlet", "w6", 2100.0, 450.0, 0, -49.0, "a2", "Bedroom east data")
+    MepEndpoint.onWall("ati", "telecom", "cabinet", {
+      wallId: "w1",
+      alongMm: 900.0,
+      heightMm: 1200.0,
+      offsetMm: -49.0,
+      spaceId: "a1"
+    }, {label: "ATI cabinet"}),
+    MepEndpoint.onWall("zap", "telecom", "main-outlet", {
+      wallId: "w3",
+      alongMm: 2100.0,
+      heightMm: 450.0,
+      offsetMm: -49.0,
+      spaceId: "a1"
+    }, {label: "Living ZAP"}),
+    MepEndpoint.onWall("d_bed1", "telecom", "outlet", {
+      wallId: "w5",
+      alongMm: 750.0,
+      heightMm: 450.0,
+      offsetMm: -49.0,
+      spaceId: "a2"
+    }, {label: "Bedroom south data"}),
+    MepEndpoint.onWall("d_bed2", "telecom", "outlet", {
+      wallId: "w6",
+      alongMm: 2100.0,
+      heightMm: 450.0,
+      offsetMm: -49.0,
+      spaceId: "a2"
+    }, {label: "Bedroom east data"})
   ], [
     CircuitIntent("ited", "telecom", "ati", ["zap", "d_bed1", "d_bed2"], 25.0, LoftTrunk(-230.0, 30.0),
       "ITED star network")
@@ -300,18 +403,67 @@ function clashSummary(routed:framingkit.authoring.MepRouter.RoutedMep):String
 
   final intent = MepPlanIntent([
     // AC indoor unit -> outdoor condenser on Living north exterior wall w3 (between studs at along=2100mm).
-    MepEndpoint.onWall("ac_in", "refrigerant", "", "w3", 2100.0, 2400.0, 0, 10.0, "a1", "AC indoor refrigerant"),
-    MepEndpoint.onWall("ac_out", "refrigerant", "outdoor-unit", "w3", 2100.0, 350.0, 0, -450.0, "a1",
-      "AC outdoor unit"),
-    MepEndpoint.onWall("cond_in", "condensate", "", "w3", 2180.0, 2370.0, 0, 10.0, "a1", "AC condensate start"),
-    MepEndpoint.onWall("cond_out", "condensate", "", "w3", 2180.0, -50.0, 0, -450.0, "a1", "AC condensate drain"),
+    MepEndpoint.onWall("ac_in", "refrigerant", "", {
+      wallId: "w3",
+      alongMm: 2100.0,
+      heightMm: 2400.0,
+      offsetMm: 10.0,
+      spaceId: "a1"
+    }, {label: "AC indoor refrigerant"}),
+    MepEndpoint.onWall("ac_out", "refrigerant", "outdoor-unit", {
+      wallId: "w3",
+      alongMm: 2100.0,
+      heightMm: 350.0,
+      offsetMm: -450.0,
+      spaceId: "a1"
+    }, {label: "AC outdoor unit"}),
+    MepEndpoint.onWall("cond_in", "condensate", "", {
+      wallId: "w3",
+      alongMm: 2180.0,
+      heightMm: 2370.0,
+      offsetMm: 10.0,
+      spaceId: "a1"
+    }, {label: "AC condensate start"}),
+    MepEndpoint.onWall("cond_out", "condensate", "", {
+      wallId: "w3",
+      alongMm: 2180.0,
+      heightMm: -50.0,
+      offsetMm: -450.0,
+      spaceId: "a1"
+    }, {label: "AC condensate drain"}),
     // Wet-core manifold -> basin cold/hot along north wall chase + under-slab gravity waste drain.
-    MepEndpoint.onWall("cold_man", "cold", "", "w3", 900.0, 600.0, 0, 40.0, "a1", "Cold manifold"),
-    MepEndpoint.onWall("cold_tap", "cold", "", "w3", 3200.0, 600.0, 0, 40.0, "a1", "Basin cold"),
-    MepEndpoint.onWall("hot_man", "hot", "", "w3", 900.0, 700.0, 0, 40.0, "a1", "Hot manifold"),
-    MepEndpoint.onWall("hot_tap", "hot", "", "w3", 3200.0, 700.0, 0, 40.0, "a1", "Basin hot"),
-    MepEndpoint.inSpace("waste_in", "waste", "", "a1", 3200.0, 3800.0, 450.0, false, "Basin trap"),
-    MepEndpoint.inSpace("waste_out", "waste", "", "a1", 900.0, 3800.0, -400.0, false, "Main drain stack")
+    MepEndpoint.onWall("cold_man", "cold", "", {
+      wallId: "w3",
+      alongMm: 900.0,
+      heightMm: 600.0,
+      offsetMm: 40.0,
+      spaceId: "a1"
+    }, {label: "Cold manifold"}),
+    MepEndpoint.onWall("cold_tap", "cold", "", {
+      wallId: "w3",
+      alongMm: 3200.0,
+      heightMm: 600.0,
+      offsetMm: 40.0,
+      spaceId: "a1"
+    }, {label: "Basin cold"}),
+    MepEndpoint.onWall("hot_man", "hot", "", {
+      wallId: "w3",
+      alongMm: 900.0,
+      heightMm: 700.0,
+      offsetMm: 40.0,
+      spaceId: "a1"
+    }, {label: "Hot manifold"}),
+    MepEndpoint.onWall("hot_tap", "hot", "", {
+      wallId: "w3",
+      alongMm: 3200.0,
+      heightMm: 700.0,
+      offsetMm: 40.0,
+      spaceId: "a1"
+    }, {label: "Basin hot"}),
+    MepEndpoint.inSpace("waste_in", "waste", "", {spaceId: "a1", xMm: 3200.0, yMm: 3800.0, zMm: 450.0},
+      {label: "Basin trap"}),
+    MepEndpoint.inSpace("waste_out", "waste", "", {spaceId: "a1", xMm: 900.0, yMm: 3800.0, zMm: -400.0},
+      {label: "Main drain stack"})
   ], [], [
     PipeIntent("p_ref", "refrigerant", "ac_in", "ac_out", 40.0, WallCavity, "AC refrigerant"),
     PipeIntent("p_cond", "condensate", "cond_in", "cond_out", 20.0, WallCavity, "AC condensate", 2.0),
@@ -340,8 +492,20 @@ function clashSummary(routed:framingkit.authoring.MepRouter.RoutedMep):String
 
   // Impossible uphill condensate drain must be rejected with typed Err.
   final uphillIntent = MepPlanIntent([
-    MepEndpoint.onWall("c_low", "condensate", "", "w3", 2180.0, 500.0, 0, 10.0, "a1", "Low start"),
-    MepEndpoint.onWall("c_high", "condensate", "", "w3", 2180.0, 900.0, 0, -450.0, "a1", "High end")
+    MepEndpoint.onWall("c_low", "condensate", "", {
+      wallId: "w3",
+      alongMm: 2180.0,
+      heightMm: 500.0,
+      offsetMm: 10.0,
+      spaceId: "a1"
+    }, {label: "Low start"}),
+    MepEndpoint.onWall("c_high", "condensate", "", {
+      wallId: "w3",
+      alongMm: 2180.0,
+      heightMm: 900.0,
+      offsetMm: -450.0,
+      spaceId: "a1"
+    }, {label: "High end"})
   ], [], [
     PipeIntent("p_bad_uphill", "condensate", "c_low", "c_high", 20.0, WallCavity, "Impossible uphill", 2.0)
   ]);
@@ -352,8 +516,9 @@ function clashSummary(routed:framingkit.authoring.MepRouter.RoutedMep):String
 
   // Insufficient drop for required 2% slope over 3000mm (needs 60mm, only 20mm available) must also return Err.
   final flatIntent = MepPlanIntent([
-    MepEndpoint.inSpace("w_a", "waste", "", "a1", 500.0, 2000.0, 400.0, false, "Start"),
-    MepEndpoint.inSpace("w_b", "waste", "", "a1", 3500.0, 2000.0, 380.0, false, "Too shallow")
+    MepEndpoint.inSpace("w_a", "waste", "", {spaceId: "a1", xMm: 500.0, yMm: 2000.0, zMm: 400.0}, {label: "Start"}),
+    MepEndpoint.inSpace("w_b", "waste", "", {spaceId: "a1", xMm: 3500.0, yMm: 2000.0, zMm: 380.0},
+      {label: "Too shallow"})
   ], [], [
     PipeIntent("p_bad_slope", "waste", "w_a", "w_b", 50.0, UnderSlab(100.0), "Too shallow", 2.0)
   ]);
@@ -369,9 +534,33 @@ function clashSummary(routed:framingkit.authoring.MepRouter.RoutedMep):String
 
   final pinnedVia = MepWaypoint.at(2400.0, 2100.0, 3030.0, "pinned_hub");
   final fullIntent = MepPlanIntent([
-    MepEndpoint.onWall("db1", "electrical", "board", "w1", 900.0, 1550.0, 0, -49.0, "a1", "Board"),
-    MepEndpoint.onWall("l_a1", "electrical", "socket", "w3", 2100.0, 450.0, 0, -49.0, "a1", "Living socket", "04"),
-    MepEndpoint.onWall("l_a2", "electrical", "socket", "w6", 2100.0, 450.0, 0, -49.0, "a2", "Bedroom socket", "04")
+    MepEndpoint.onWall("db1", "electrical", "board", {
+      wallId: "w1",
+      alongMm: 900.0,
+      heightMm: 1550.0,
+      offsetMm: -49.0,
+      spaceId: "a1"
+    }, {label: "Board"}),
+    MepEndpoint.onWall("l_a1", "electrical", "socket", {
+      wallId: "w3",
+      alongMm: 2100.0,
+      heightMm: 450.0,
+      offsetMm: -49.0,
+      spaceId: "a1"
+    }, {
+      label: "Living socket",
+      circuit: "04"
+    }),
+    MepEndpoint.onWall("l_a2", "electrical", "socket", {
+      wallId: "w6",
+      alongMm: 2100.0,
+      heightMm: 450.0,
+      offsetMm: -49.0,
+      spaceId: "a2"
+    }, {
+      label: "Bedroom socket",
+      circuit: "04"
+    })
   ], [
     CircuitIntent("c_via", "electrical", "db1", ["l_a1", "l_a2"], 20.0, LoftTrunk(-230.0, 30.0),
       "Pinned loft circuit", "04", 4, [pinnedVia], CircuitTopology.TrunkAndBranch)
@@ -447,8 +636,8 @@ function clashSummary(routed:framingkit.authoring.MepRouter.RoutedMep):String
 
   // Existing ServicePoints from the real housing plan resolve cleanly and route deterministically.
   final intent = MepPlanIntent([
-    MepEndpoint.existing("src_pt", "electrical", "board", "lp_west", "West trunk start"),
-    MepEndpoint.existing("dst_pt", "electrical", "appliance", "lp_east", "East trunk end", "08")
+    MepEndpoint.existing("src_pt", "electrical", "board", "lp_west", {label: "West trunk start"}),
+    MepEndpoint.existing("dst_pt", "electrical", "appliance", "lp_east", {label: "East trunk end", circuit: "08"})
   ], [
     CircuitIntent("det_trunk", "electrical", "src_pt", ["dst_pt"], 20.0, LoftTrunk(-230.0, 30.0),
       "Deterministic Z-roof trunk", "08")

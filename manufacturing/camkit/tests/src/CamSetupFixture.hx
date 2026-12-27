@@ -26,7 +26,9 @@ class CamSetupFixture {
     final machine = CamTestRig();
     machine.toolLibrary.set(tool);
     final program = CamJob(0.008, 12000).profile(contour, tool, -0.002, 0.01, "on").finish();
-    final clear = Setup("1", Vec3(0, 0, 0), SetupStock(-0.01, 0.05, -0.01, 0.04, 0.0, -0.003, 0.008));
+    final clear = Setup("1", Vec3(0, 0, 0), SetupStock({
+      minX: -0.01, maxX: 0.05, minY: -0.01, maxY: 0.04, top: 0.0, bottom: -0.003, safeZ: 0.008
+    }));
     final withSetup = CamJob(0.008, 12000).profile(contour, tool, -0.002, 0.01, "on").finish(clear);
     check(switch withSetup.ops[0] {
       case ToolpathOp.SetSetup("1", _):
@@ -38,18 +40,24 @@ class CamSetupFixture {
     final clamp = Fixture("edge-clamp", 0.018, 0.022, 0.0005, 0.005, -0.003, 0.006);
     final occupied = Setup("1",
       Vec3(0, 0, 0),
-      SetupStock(-0.01, 0.05, -0.01, 0.04, 0.0, -0.003, 0.008, [clamp]));
+      SetupStock({
+        minX: -0.01, maxX: 0.05, minY: -0.01, maxY: 0.04, top: 0.0, bottom: -0.003, safeZ: 0.008, fixtures: [clamp]
+      }));
     var collision = "";
     try machine.export(program, occupied) catch (error:Exception) collision = '$error';
     check(collision.contains("line 1") && collision.contains("edge-clamp"),
       "tool radius catches the edge clamp and names the CAM operation");
-    final tooShallow = Setup("1", Vec3(0, 0, 0), SetupStock(-0.01, 0.05, -0.01, 0.04, 0.0, -0.001, 0.008));
+    final tooShallow = Setup("1", Vec3(0, 0, 0), SetupStock({
+      minX: -0.01, maxX: 0.05, minY: -0.01, maxY: 0.04, top: 0.0, bottom: -0.001, safeZ: 0.008
+    }));
     var depthError = "";
     try machine.export(program, tooShallow) catch (error:Exception) depthError = '$error';
     check(depthError.contains("below stock bottom"), "setup rejects a cut below planned stock depth");
     final highClearance = Setup("1",
       Vec3(0, 0, 0),
-      SetupStock(-0.01, 0.05, -0.01, 0.04, 0.0, -0.003, 0.009));
+      SetupStock({
+        minX: -0.01, maxX: 0.05, minY: -0.01, maxY: 0.04, top: 0.0, bottom: -0.003, safeZ: 0.009
+      }));
     var rapidError = "";
     final traverse = ToolpathProgram([
       ToolpathOp.Move(MoveKind.Rapid,
@@ -66,15 +74,16 @@ class CamSetupFixture {
     var blockedSafeZ = false;
     try Setup("1",
       Vec3(0, 0, 0),
-      SetupStock(
-      -0.01,
-      0.05,
-      -0.01,
-      0.04,
-      0.0,
-      -0.003,
-      0.008,
-      [Fixture("tall-clamp", 0.01, 0.02, 0.01, 0.02, 0.0, 0.009)])) catch (_:Exception) blockedSafeZ = true;
+      SetupStock({
+        minX: -0.01,
+        maxX: 0.05,
+        minY: -0.01,
+        maxY: 0.04,
+        top: 0.0,
+        bottom: -0.003,
+        safeZ: 0.008,
+        fixtures: [Fixture("tall-clamp", 0.01, 0.02, 0.01, 0.02, 0.0, 0.009)]
+      })) catch (_:Exception) blockedSafeZ = true;
     check(blockedSafeZ, "setup rejects a safe Z below a fixture top");
     final arcProgram = ToolpathProgram([
       ToolpathOp.ToolChange(7, Provenance(4, 1, 1)),
@@ -89,15 +98,16 @@ class CamSetupFixture {
       [clear]);
     final arcClamp = Setup("1",
       Vec3(0, 0, 0),
-      SetupStock(
-      -0.01,
-      0.05,
-      -0.01,
-      0.04,
-      0.0,
-      -0.003,
-      0.008,
-      [Fixture("arc-clamp", 0.019, 0.021, 0.029, 0.031, -0.003, 0.006)]));
+      SetupStock({
+        minX: -0.01,
+        maxX: 0.05,
+        minY: -0.01,
+        maxY: 0.04,
+        top: 0.0,
+        bottom: -0.003,
+        safeZ: 0.008,
+        fixtures: [Fixture("arc-clamp", 0.019, 0.021, 0.029, 0.031, -0.003, 0.006)]
+      }));
     var arcError = "";
     try machine.export(arcProgram, arcClamp) catch (error:Exception) arcError = '$error';
     check(arcError.contains("line 5") && arcError.contains("arc-clamp"),

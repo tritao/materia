@@ -243,8 +243,7 @@ class ToolFreedomTests extends MotionKitTestSupport {
       IkTolerance(),
       [for (_ in start) 0.5],
       [for (_ in start) 1.0],
-      8,
-      policies);
+      {maxCandidates: 8, freedoms: policies});
     solver.preferredOrientation = poses[poses.length - 1];
     final result = solver.solvePathWithRates(request);
     check(result.configurations.length == poses.length, "External-axis path search preserves aligned freedom samples");
@@ -353,13 +352,11 @@ class ToolFreedomTests extends MotionKitTestSupport {
     final clock = Quat.fromAxisAngle(Vec3(0, 0, 1), Math.PI / 4);
     final offset = Transform3.from(clock.rotate(Vec3(0.1365, 0, 0.3105)),
       clock.multiply(Quat.fromAxisAngle(Vec3(0, 1, 0), Math.PI / 4)));
-    final solver = ManipulatorKinematics(KinematicGroup(model,
-      base.id,
-      flange.id,
-      null,
-      offset,
-      null,
-      ["ca-joint-0", "ca-joint-1", "ca-joint-2"]));
+    final solver = ManipulatorKinematics(KinematicGroup(model, base.id, flange.id, null, offset, {externalAxes: [
+      "ca-joint-0",
+      "ca-joint-1",
+      "ca-joint-2"
+    ]}));
     solver.preferTargetOrientation = true;
     final goal = [0.9081, 0.5779, 0.0922, -2.91185, -0.02117];
     final target = solver.forward(goal);
@@ -391,8 +388,7 @@ class ToolFreedomTests extends MotionKitTestSupport {
       tolerance,
       [for (_ in goal) 0.2],
       [for (_ in goal) 1.0],
-      12,
-      policies));
+      {maxCandidates: 12, freedoms: policies}));
     check(route.redundancyRates == null, "A fully constrained CA path has no external-axis redundancy curve");
     for (i in 0...poses.length) {
       final q = route.configurations[i];
@@ -420,17 +416,20 @@ class ToolFreedomTests extends MotionKitTestSupport {
     return ProgramCompiler(solver,
       limits,
       "work",
-      [for (_ in 0...count) 1.0],
-      [for (_ in 0...count) 2.0],
-      [for (_ in 0...count) 20.0],
-      [for (_ in 0...count) "ToolFreedomTests explicit scenario jerk input"],
-      StartTolerances.uniform(count, 0.001, 0.001, 0.001),
-      null,
-      0.01,
-      0.5,
-      1e-4,
-      1e-4,
-      IkTolerance(1e-5, 1e-5, 200, 0.01));
+      {
+        maxVelocity: [for (_ in 0...count) 1.0],
+        maxAcceleration: [for (_ in 0...count) 2.0],
+        maxJerk: [for (_ in 0...count) 20.0],
+        jerkProvenance: [for (_ in 0...count) "ToolFreedomTests explicit scenario jerk input"],
+        startTolerances: StartTolerances.uniform(count, 0.001, 0.001, 0.001)
+      },
+      {
+        cartesianResolution: 0.01,
+        maxJointJump: 0.5,
+        positionTolerance: 1e-4,
+        orientationTolerance: 1e-4,
+        ikTolerance: IkTolerance(1e-5, 1e-5, 200, 0.01)
+      });
   }
 
   function cartesian(rotary:Bool, track:Bool = false):ManipulatorKinematics {
@@ -453,12 +452,7 @@ class ToolFreedomTests extends MotionKitTestSupport {
       parent = child;
     }
     final flange = model.addFrame(Frame("flange", parent));
-    return ManipulatorKinematics(KinematicGroup(model,
-      base.id,
-      flange.id,
-      null,
-      null,
-      null,
-      track ? ["joint-0"] : null));
+    return ManipulatorKinematics(KinematicGroup(model, base.id, flange.id, null, null,
+      {externalAxes: track ? ["joint-0"] : null}));
   }
 }

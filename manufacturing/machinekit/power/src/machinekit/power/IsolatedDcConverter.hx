@@ -2,23 +2,39 @@ package machinekit.power;
 
 import cadkit.modeling.Vector;
 
+/** Optional envelope dimensions, efficiency, mass and regenerative rating for an isolated DC converter. */
+typedef IsolatedDcConverterOptions = {
+  ?width:Float,
+  ?height:Float,
+  ?depth:Float,
+  ?efficiency:Float,
+  ?massKg:Float,
+  ?regenerativePower:Float
+}
+
 /** An isolated DC supply whose input is explicitly wired to the floating pack. */
 class IsolatedDcConverter extends PowerSupply {
+  public final efficiency:Float;
+  public final massKg:Float;
+
   public function new(public final inputVolts:Float,
       outputVolts:Float,
       outputAmps:Float,
       outlets:Int,
-      width:Float = 120,
-      height:Float = 60,
-      depth:Float = 30,
-      public final efficiency:Float = 0.95,
-      public final massKg:Float = 2,
-      regenerativePower:Float = 0) {
+      ?options:IsolatedDcConverterOptions) {
+    final width = options?.width ?? 120.0;
+    final height = options?.height ?? 60.0;
+    final depth = options?.depth ?? 30.0;
+    final efficiency = options?.efficiency ?? 0.95;
+    final massKg = options?.massKg ?? 2.0;
+    final regenerativePower = options?.regenerativePower ?? 0.0;
     if (!Math.isFinite(inputVolts) || inputVolts <= 0 || !Math.isFinite(efficiency) || efficiency <= 0
       || efficiency > 1 || !Math.isFinite(massKg) || massKg <= 0) {
       throw "Invalid isolated DC converter ratings";
     }
     super(DcVoltage(outputVolts), DcCurrent(outputAmps), outlets, width, height, depth, regenerativePower);
+    this.efficiency = efficiency;
+    this.massKg = massKg;
     addFacet(machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.requirement("inputVoltage", "V", null, null, inputVolts),
       machinekit.component.Procurement.ProcurementCodec.requirement("outputVoltage", "V", null, null, outputVolts),

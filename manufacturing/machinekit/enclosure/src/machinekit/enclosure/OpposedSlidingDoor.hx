@@ -97,15 +97,17 @@ class OpposedSlidingDoor extends MachineAssembly {
         joint,
         id,
         "mount",
-        AssemblyVector(1, 0, 0),
-        0,
         {
-          lower: left ? -stroke : 0,
-          upper: left ? 0 : stroke,
-          velocity: SlidingDoor.SPEED_MM_PER_SECOND,
-          acceleration: 400,
-          effort: null,
-          overtravel: SlidingDoor.SWITCH_TOLERANCE_MM
+          axis: AssemblyVector(1, 0, 0),
+          value: 0,
+          limits: {
+            lower: left ? -stroke : 0,
+            upper: left ? 0 : stroke,
+            velocity: SlidingDoor.SPEED_MM_PER_SECOND,
+            acceleration: 400,
+            effort: null,
+            overtravel: SlidingDoor.SWITCH_TOLERANCE_MM
+          }
         });
       final prefix = left ? "left" : "right";
       fixed(prefix + "LowerChannel",

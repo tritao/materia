@@ -219,21 +219,27 @@ class AssemblyDefinitionFlattener {
       source.sensors != null,
       source.elasticNetworks != null);
     final active = Map<String, Bool>();
-    final rootMembers = expand("",
-      AssemblyFrames.identity(),
-      source.definitions,
-      source.occurrences,
-      source.joints,
-      source.couplings ?? [],
-      source.mates,
-      library,
-      flat,
-      active,
-      source.actuators,
-      source.encoders,
-      source.sensors,
-      source.elasticNetworks,
-      source.switches);
+    final rootMembers = expand({
+      prefix: "",
+      pose: AssemblyFrames.identity(),
+      parentVisible: true,
+      groupPrefix: ""
+    }, {
+      definitions: source.definitions,
+      occurrences: source.occurrences,
+      joints: source.joints,
+      couplings: source.couplings ?? [],
+      mates: source.mates,
+      actuators: source.actuators,
+      encoders: source.encoders,
+      sensors: source.sensors,
+      networks: source.elasticNetworks,
+      switches: source.switches
+    }, {
+      library: library,
+      flat: flat,
+      active: active
+    });
     exposed(source.exposedConnectors ?? [], rootMembers, source.id);
     for (entry in sourceAssemblies) {
       final unused = FlatBuilder(source.schemaVersion,
@@ -244,21 +250,27 @@ class AssemblyDefinitionFlattener {
         entry.sensors != null,
         entry.elasticNetworks != null);
       active.set(entry.id, true);
-      final members = expand("",
-        AssemblyFrames.identity(),
-        entry.definitions,
-        entry.occurrences,
-        entry.joints,
-        entry.couplings ?? [],
-        entry.mates,
-        library,
-        unused,
-        active,
-        entry.actuators,
-        entry.encoders,
-        entry.sensors,
-        entry.elasticNetworks,
-        entry.switches);
+      final members = expand({
+        prefix: "",
+        pose: AssemblyFrames.identity(),
+        parentVisible: true,
+        groupPrefix: ""
+      }, {
+        definitions: entry.definitions,
+        occurrences: entry.occurrences,
+        joints: entry.joints,
+        couplings: entry.couplings ?? [],
+        mates: entry.mates,
+        actuators: entry.actuators,
+        encoders: entry.encoders,
+        sensors: entry.sensors,
+        networks: entry.elasticNetworks,
+        switches: entry.switches
+      }, {
+        library: library,
+        flat: unused,
+        active: active
+      });
       active.remove(entry.id);
       exposed(entry.exposedConnectors ?? [], members, entry.id);
       AssemblyDefinitionCodec.validate(unused.toDefinition());
@@ -414,23 +426,26 @@ class AssemblyDefinitionFlattener {
         }]
       };
 
-  static function expand(prefix:String,
-      pose:AssemblyFrame,
-      definitions:Array<AssemblyComponentDefinition>,
-      occurrences:Array<AssemblyComponentOccurrence>,
-      joints:Array<KinematicJoint>,
-      couplings:Array<AssemblyJointCoupling>,
-      mates:Null<Array<AssemblyMate>>,
-      library:Map<String, AssemblySubdefinition>,
-      flat:FlatBuilder,
-      active:Map<String, Bool>,
-      ?actuators:Array<AssemblyActuator>,
-      ?encoders:Array<AssemblyEncoder>,
-      ?sensors:Array<AssemblySensor>,
-      ?networks:Array<materia.assembly.AssemblyDefinition.AssemblyElasticNetwork>,
-      ?switches:Array<materia.assembly.AssemblyDefinition.AssemblySwitch>,
-      parentVisible:Bool = true,
-      groupPrefix:String = ""):Map<String, FlatMember> {
+  static function expand(placement:FlattenPlacement,
+      scope:FlattenScope,
+      ctx:FlattenContext):Map<String, FlatMember> {
+    final prefix = placement.prefix;
+    final pose = placement.pose;
+    final parentVisible = placement.parentVisible;
+    final groupPrefix = placement.groupPrefix;
+    final definitions = scope.definitions;
+    final occurrences = scope.occurrences;
+    final joints = scope.joints;
+    final couplings = scope.couplings;
+    final mates = scope.mates;
+    final actuators = scope.actuators;
+    final encoders = scope.encoders;
+    final sensors = scope.sensors;
+    final networks = scope.networks;
+    final switches = scope.switches;
+    final library = ctx.library;
+    final flat = ctx.flat;
+    final active = ctx.active;
     if (definitions == null
       || occurrences == null || joints == null) {
       throw "Nested assembly has missing members or joints";
@@ -473,23 +488,23 @@ class AssemblyDefinitionFlattener {
         final nested = library.get(occurrence.assembly);
         if (nested == null) throw 'Assembly "$path" references a missing nested definition';
         active.set(nested.id, true);
-        final children = expand(path,
-          worldPose,
-          nested.definitions,
-          nested.occurrences,
-          nested.joints,
-          nested.couplings ?? [],
-          nested.mates,
-          library,
-          flat,
-          active,
-          nested.actuators,
-          nested.encoders,
-          nested.sensors,
-          nested.elasticNetworks,
-          nested.switches,
-          parentVisible && occurrence.visible != false,
-          includeGroup(groupPrefix, occurrence));
+        final children = expand({
+          prefix: path,
+          pose: worldPose,
+          parentVisible: parentVisible && occurrence.visible != false,
+          groupPrefix: includeGroup(groupPrefix, occurrence)
+        }, {
+          definitions: nested.definitions,
+          occurrences: nested.occurrences,
+          joints: nested.joints,
+          couplings: nested.couplings ?? [],
+          mates: nested.mates,
+          actuators: nested.actuators,
+          encoders: nested.encoders,
+          sensors: nested.sensors,
+          networks: nested.elasticNetworks,
+          switches: nested.switches
+        }, ctx);
         active.remove(nested.id);
         connectors = exposed(nested.exposedConnectors ?? [], children, path);
       } else {
@@ -745,4 +760,30 @@ class AssemblyDefinitionFlattener {
   /** Public connector labels may be paths; only occurrence and definition IDs are local segments. */
   static function validExposedName(name:String):Bool return name != null
     && name.trim() != "" && !AssemblyCodec.containsNul(name);
+}
+
+private typedef FlattenPlacement = {
+  prefix:String,
+  pose:AssemblyFrame,
+  parentVisible:Bool,
+  groupPrefix:String
+}
+
+private typedef FlattenScope = {
+  definitions:Array<AssemblyComponentDefinition>,
+  occurrences:Array<AssemblyComponentOccurrence>,
+  joints:Array<KinematicJoint>,
+  couplings:Array<AssemblyJointCoupling>,
+  mates:Null<Array<AssemblyMate>>,
+  ?actuators:Array<AssemblyActuator>,
+  ?encoders:Array<AssemblyEncoder>,
+  ?sensors:Array<AssemblySensor>,
+  ?networks:Array<materia.assembly.AssemblyDefinition.AssemblyElasticNetwork>,
+  ?switches:Array<materia.assembly.AssemblyDefinition.AssemblySwitch>
+}
+
+private typedef FlattenContext = {
+  library:Map<String, AssemblySubdefinition>,
+  flat:FlatBuilder,
+  active:Map<String, Bool>
 }

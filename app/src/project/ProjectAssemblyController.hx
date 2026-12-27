@@ -34,6 +34,15 @@ import projectkit.presentation.PresentationEdits.AuthoredPresentation;
 import projectkit.scene.PresentationCopies;
 import spatialkit.LengthUnit;
 
+/** Optional runtime metadata when installing an assembly definition and state onto a session. */
+typedef AssemblyRuntimeOptions = {
+  ?dependentJointIds:Array<String>,
+  ?faceDescriptors:Map<String, String>,
+  ?mates:ProjectAssemblyMates,
+  ?generated:AssemblyDefinition,
+  ?mateProblem:String
+}
+
 /** Assembly kinematics, mates, drag preview, and presentation authoring for `ProjectDocumentSession`. */
 class ProjectAssemblyController {
   public static function configureAssembly(session:ProjectDocumentSession, target:EditorScene,
@@ -52,11 +61,12 @@ class ProjectAssemblyController {
       state:Null<AssemblyState>,
       centers:Null<Map<String, Array<Float>>>,
       metresPerUnit:Float,
-      ?dependentJointIds:Array<String>,
-      ?faceDescriptors:Map<String, String>,
-      ?mates:ProjectAssemblyMates,
-      ?generated:AssemblyDefinition,
-      ?mateProblem:String):Void {
+      ?options:AssemblyRuntimeOptions):Void {
+    final dependentJointIds = options?.dependentJointIds;
+    final faceDescriptors = options?.faceDescriptors;
+    final mates = options?.mates;
+    final generated = options?.generated;
+    final mateProblem = options?.mateProblem;
     session.assemblyOccurrenceIds.clear();
     session.assemblyFaceDescriptors = faceDescriptors ?? Map();
     session.assemblyDefinitionRevision++;
@@ -255,14 +265,14 @@ class ProjectAssemblyController {
     final secondSide = firstSide.overlay.faceConnector(secondOccurrence.definition,
       secondFace,
       session.assemblyFaceDescriptors.get(secondOccurrence.definition), reserved(secondOccurrence.definition));
-    return addMateTo(session,
-      secondSide.overlay,
-      kind,
-      firstOccurrence.id,
-      firstSide.name,
-      secondOccurrence.id,
-      secondSide.name,
-      value);
+    return addMateTo(session, secondSide.overlay, {
+      kind: kind,
+      first: firstOccurrence.id,
+      firstConnector: firstSide.name,
+      second: secondOccurrence.id,
+      secondConnector: secondSide.name,
+      value: value
+    });
   }
 
   /** Mates two existing connectors (named on the components of `first` and `second`), as one undoable edit. */
@@ -274,14 +284,14 @@ class ProjectAssemblyController {
       secondConnector:String,
       ?value:Float):String {
     final definition = requireMateDefinition(session);
-    return addMateTo(session,
-      session.assemblyMates,
-      kind,
-      mateOccurrence(definition, first).id,
-      firstConnector,
-      mateOccurrence(definition, second).id,
-      secondConnector,
-      value);
+    return addMateTo(session, session.assemblyMates, {
+      kind: kind,
+      first: mateOccurrence(definition, first).id,
+      firstConnector: firstConnector,
+      second: mateOccurrence(definition, second).id,
+      secondConnector: secondConnector,
+      value: value
+    });
   }
 
   /** Removes mate `id` (and the face connectors only it named), as one undoable edit; the parts stay where they are. */
@@ -344,13 +354,20 @@ class ProjectAssemblyController {
   }
 
   static function addMateTo(session:ProjectDocumentSession,
-      overlay:ProjectAssemblyMates,
-      kind:AssemblyMateKind,
-      first:String,
-      firstConnector:String,
-      second:String,
-      secondConnector:String,
-      value:Null<Float>):String {
+    overlay:ProjectAssemblyMates,
+    spec:{final kind:AssemblyMateKind;
+  final first:String;
+  final firstConnector:String;
+  final second:String;
+  final secondConnector:String;
+  final value:Null<Float>;
+  }):String {
+    final kind = spec.kind;
+    final first = spec.first;
+    final firstConnector = spec.firstConnector;
+    final second = spec.second;
+    final secondConnector = spec.secondConnector;
+    final value = spec.value;
     _ = requireMateDefinition(session);
     final state = session.assemblyRuntime;
     if (state == null) throw "This project has no editable assembly state";

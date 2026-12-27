@@ -313,14 +313,15 @@ class InsertFixturePlanner {
     final hardware = recipe.hardware;
     final thickness = recipe.panel.measuredThickness;
     var pair = materia.tooling.panel.PanelJoints.pinBolt(options.id,
-      recipe.panel,
-      hardware.fixturePinDiameter,
-      recipe.jointClearance,
-      hardware.secondaryPinTravel,
-      hardware.supportClearanceDiameter,
-      hardware.fixtureSlotToolDiameter,
-      recipe.minimumLigament,
-      {width: width, height: depth, primary: primary, secondary: secondary, bolt: clamps[0]});
+      recipe.panel, {
+        pinDiameter: hardware.fixturePinDiameter,
+        clearance: recipe.jointClearance,
+        secondaryTravel: hardware.secondaryPinTravel,
+        boltHole: hardware.supportClearanceDiameter,
+        router: hardware.fixtureSlotToolDiameter,
+        ligament: recipe.minimumLigament,
+        layout: {width: width, height: depth, primary: primary, secondary: secondary, bolt: clamps[0]}
+      });
     final baseJoint = pair.joint;
     pair = {
       fixed: pair.fixed,

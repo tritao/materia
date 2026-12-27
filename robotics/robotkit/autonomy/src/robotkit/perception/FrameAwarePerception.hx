@@ -87,16 +87,14 @@ class FrameAwarePerception implements Perception {
   }
 
   function transformDetection(value:Detection, estimate:LocalizationState):Detection {
-    return Detection(value.id,
-      value.kind,
-      value.confidence,
-      transformPose(value.pose, value.frameId, estimate),
-      estimate.referenceFrame,
-      value.sourceSequence,
-      value.sourceTimestampNs,
-      value.receivedTimestampNs,
-      value.sourceClockId,
-      value.receivedClockId);
+    return Detection(value.id, value.kind, value.confidence, transformPose(value.pose, value.frameId, estimate),
+      estimate.referenceFrame, {
+        sourceSequence: value.sourceSequence,
+        sourceTimestampNs: value.sourceTimestampNs,
+        receivedTimestampNs: value.receivedTimestampNs,
+        sourceClockId: value.sourceClockId,
+        receivedClockId: value.receivedClockId
+      });
   }
 
   function transformPose(pose:Pose2, sourceFrame:String, estimate:LocalizationState):Pose2 {

@@ -497,7 +497,7 @@
       {
        "name": "mesh",
        "kind": "method",
-       "signature": "(tileX:Int, tileY:Int, tilesWide:Int, tilesHigh:Int, merge:Bool, bottoms:Bool, ?palette:Array<Int>, original:Int = -1, ?rayColors:Array<Int>):StockMesh",
+       "signature": "(tileX:Int, tileY:Int, tilesWide:Int, tilesHigh:Int, merge:Bool, bottoms:Bool, ?coloring:{?original:Int, ?palette:Array<Int>, ?rayColors:Array<Int>}):StockMesh",
        "doc": "A column mesh of `tilesWide` by `tilesHigh` Z tiles from tile (tileX,\ntileY): each Z ray drawn as a square column spacing wide with exact\ndepths. With `merge`, equal faces along rows are joined (not with\n`rayColors`); `bottoms` closes the columns. Colours come from `rayColors`\n(one 0xRRGGBBAA per ray of the Z grid) if given, else from `palette`\nindexed by source with `original` for untouched stock."
       },
       {
@@ -705,18 +705,6 @@
      "doc": "One material component on the dexel lattice. Areas/volumes are sampled,\njust as Stock.volume is; supportArea is material crossing supportPlaneZ.",
      "fields": [
       {
-       "name": "intervalSamples",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "supportByRegion",
-       "kind": "var",
-       "signature": ":Array<Float>",
-       "final": true
-      },
-      {
        "name": "seedRay",
        "kind": "var",
        "signature": ":Int",
@@ -753,9 +741,68 @@
        "final": true
       },
       {
+       "name": "intervalSamples",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "supportByRegion",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(seedRay:Int, seedZ:Float, supportArea:Float, volume:Float, min:Array<Float>, max:Array<Float>, samples:Int, regions:Array<Float>)"
+       "signature": "(data:StockComponentData)"
+      }
+     ]
+    },
+    {
+     "name": "StockComponentData",
+     "kind": "typedef",
+     "file": "manufacturing/stockkit/src/stockkit/StockComponent.hx",
+     "fields": [
+      {
+       "name": "max",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "min",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "regions",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "samples",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "seedRay",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "seedZ",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "supportArea",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "volume",
+       "kind": "var",
+       "signature": ":Float"
       }
      ]
     },
@@ -1016,14 +1063,21 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(originX:Float, originY:Float, originZ:Float, spacing:Float, countX:Int, countY:Int, countZ:Int, triDexel:Bool = true)"
+       "signature": "(spec:StockLatticeSpec)"
       },
       {
        "name": "covering",
        "kind": "method",
-       "signature": "(minX:Float, minY:Float, minZ:Float, maxX:Float, maxY:Float, maxZ:Float, spacing:Float, triDexel:Bool = true):StockLattice",
+       "signature": "(minX:Float, minY:Float, minZ:Float, maxX:Float, maxY:Float, maxZ:Float, spacing:Float):StockLattice",
        "static": true,
        "doc": "Nodes at the centres of `spacing` cells covering the box with one cell\nto spare on every side, so no ray lies in a face of the box and the\nstock's outside is always sampled."
+      },
+      {
+       "name": "coveringZ",
+       "kind": "method",
+       "signature": "(minX:Float, minY:Float, minZ:Float, maxX:Float, maxY:Float, maxZ:Float, spacing:Float):StockLattice",
+       "static": true,
+       "doc": "Single-grid (Z-only) covering lattice for sheet-scale cutting where X/Y grids are omitted."
       },
       {
        "name": "has",
@@ -1050,6 +1104,54 @@
        "name": "z",
        "kind": "method",
        "signature": "(k:Int):Float"
+      }
+     ]
+    },
+    {
+     "name": "StockLatticeSpec",
+     "kind": "typedef",
+     "file": "manufacturing/stockkit/src/stockkit/StockLattice.hx",
+     "fields": [
+      {
+       "name": "countX",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "countY",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "countZ",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "originX",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "originY",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "originZ",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "spacing",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "triDexel",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
       }
      ]
     },
@@ -2270,7 +2372,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(spec:GearSpec, hob:HobDesign, at:(Float) -> HobbingAxes, passes:Array<GashPass>, sources:Array<HobbingErrorSource>, wall:Float, radialStep:Float, axialStep:Float, firstTooth:Int, lastTooth:Int, tolerance:Float, ?inspection:GearInspection, ?motionKnots:Array<Float>, threads:Int = 4, inspectionCross:Bool = false, faceEndpoints:Bool = false, ?stockGrid:RingGrid)"
+       "signature": "(job:HobbingErrorJobSpec)"
       },
       {
        "name": "run",
@@ -2281,6 +2383,104 @@
        "name": "budget",
        "kind": "method",
        "signature": "(relativeTolerance:Float = 0.25, absoluteTolerance:Float = 0.1):ErrorBudget"
+      }
+     ]
+    },
+    {
+     "name": "HobbingErrorJobSpec",
+     "kind": "typedef",
+     "file": "manufacturing/stockkit/src/stockkit/hobbing/errors/HobbingErrorJob.hx",
+     "fields": [
+      {
+       "name": "at",
+       "kind": "var",
+       "signature": ":(Float) -> HobbingAxes"
+      },
+      {
+       "name": "axialStep",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "faceEndpoints",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "firstTooth",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "hob",
+       "kind": "var",
+       "signature": ":HobDesign"
+      },
+      {
+       "name": "inspection",
+       "kind": "var",
+       "signature": ":GearInspection",
+       "optional": true
+      },
+      {
+       "name": "inspectionCross",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "lastTooth",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "motionKnots",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "passes",
+       "kind": "var",
+       "signature": ":Array<GashPass>"
+      },
+      {
+       "name": "radialStep",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "sources",
+       "kind": "var",
+       "signature": ":Array<HobbingErrorSource>"
+      },
+      {
+       "name": "spec",
+       "kind": "var",
+       "signature": ":GearSpec"
+      },
+      {
+       "name": "stockGrid",
+       "kind": "var",
+       "signature": ":RingGrid",
+       "optional": true
+      },
+      {
+       "name": "threads",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "tolerance",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "wall",
+       "kind": "var",
+       "signature": ":Float"
       }
      ]
     },
@@ -2615,6 +2815,43 @@
      ]
     },
     {
+     "name": "HobbingForceInput",
+     "kind": "typedef",
+     "file": "manufacturing/stockkit/src/stockkit/hobbing/forces/HobbingForceSample.hx",
+     "fields": [
+      {
+       "name": "edgeWidth",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "pressureAngle",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "radius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "travel",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "volume",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "workRadius",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
      "name": "HobbingForceSample",
      "kind": "class",
      "file": "manufacturing/stockkit/src/stockkit/hobbing/forces/HobbingForceSample.hx",
@@ -2683,7 +2920,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(pass:GashPass, volume:Float, travel:Float, radius:Float, workRadius:Float, edgeWidth:Float, pressureAngle:Float, material:KienzleMaterial)"
+       "signature": "(pass:GashPass, input:HobbingForceInput, material:KienzleMaterial)"
       },
       {
        "name": "fits",

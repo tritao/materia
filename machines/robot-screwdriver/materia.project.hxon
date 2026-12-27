@@ -11,7 +11,10 @@ project "Robotic Auto-Feed Screwdriving Cell" {
     kind = "part"
     source = "parts/screw-feeder-bowl.part.hxon"
   }
-  document "Fastener Grid Mission" #j1 { kind = "robot-mission" source = "jobs/fastener-grid.job.hxon" }
+  document "Fastener Grid Mission" #j1 {
+    kind = "robot-mission"
+    source = "jobs/fastener-grid.job.hxon"
+  }
 
   variant "fastener-grid" {
     label = "M4 4-Point Fastener Grid"

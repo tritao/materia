@@ -685,7 +685,12 @@ class ModelCodecAndImportTests {
     motor.positionLoopRate = 2000;
     final contact = model.addSensor(Sensor("released", "brake_released", 0, "released"));
     contact.joint = joint.id;
-    model.brakes.push(robotkit.model.Brake("brake", joint.id, "brake.release", contact.id, 4, 0.05, 0.03, 250, 30));
+    model.brakes.push(robotkit.model.Brake("brake", joint.id, "brake.release", contact.id, 4, {
+      releaseDelay: 0.05,
+      applicationDelay: 0.03,
+      releaseTimeoutMs: 250,
+      feedbackMaxAgeMs: 30
+    }));
     final profile = robotkit.profile.RobotProfile();
     final blueprint = RobotRuntimeCompiler.compile(model, profile);
     check(blueprint.brakes.length == 1 && blueprint.brakePhysics.length == 1
@@ -707,7 +712,12 @@ class ModelCodecAndImportTests {
     throws(() -> RobotModelCodec.encode(model), "saved brake data rejects a contact on another joint");
     contact.joint = joint.id;
     model.brakes.push(robotkit.model.Brake("second",
-      joint.id, "second.release", contact.id, 4, 0.05, 0.03, 250, 30));
+      joint.id, "second.release", contact.id, 4, {
+        releaseDelay: 0.05,
+        applicationDelay: 0.03,
+        releaseTimeoutMs: 250,
+        feedbackMaxAgeMs: 30
+      }));
     check(RobotRuntimeCompiler.validate(model, profile).length > 0,
       "duplicate physical joint and contact ownership are rejected");
     throws(() -> RobotModelCodec.encode(model), "saved brake data rejects duplicate mechanical ownership");

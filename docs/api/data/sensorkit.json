@@ -187,11 +187,23 @@
      "doc": "Pinhole and laser-sheet calibration, with all distances in metres.",
      "fields": [
       {
+       "name": "normal",
+       "kind": "var",
+       "signature": ":LaserPoint",
+       "final": true
+      },
+      {
        "name": "offsetMeters",
        "kind": "var",
        "signature": ":Float",
        "final": true,
        "doc": "Sheet equation normal dot point = offsetMeters in the camera frame."
+      },
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":LaserPoint",
+       "final": true
       },
       {
        "name": "maxSurfaceStepMeters",
@@ -231,21 +243,9 @@
        "final": true
       },
       {
-       "name": "normal",
-       "kind": "var",
-       "signature": ":LaserPoint",
-       "final": true
-      },
-      {
-       "name": "axis",
-       "kind": "var",
-       "signature": ":LaserPoint",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(width:Int, height:Int, fovY:Float, nearMeters:Float, farMeters:Float, normal:LaserPoint, offsetMeters:Float, axis:LaserPoint, maxSurfaceStepMeters:Float)"
+       "signature": "(width:Int, height:Int, fovY:Float, nearMeters:Float, farMeters:Float, sheet:LaserSheetSpec)"
       },
       {
        "name": "dot",
@@ -411,12 +411,73 @@
        "signature": "(frame:String, sequence:Int, captureTime:Float, deliveryTime:Float, clock:String, points:ReadonlyArray<LaserPoint>)"
       }
      ]
+    },
+    {
+     "name": "LaserSheetSpec",
+     "kind": "typedef",
+     "file": "robotics/sensorkit/laser/src/sensorkit/LaserCalibration.hx",
+     "fields": [
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":LaserPoint"
+      },
+      {
+       "name": "maxSurfaceStepMeters",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "normal",
+       "kind": "var",
+       "signature": ":LaserPoint"
+      },
+      {
+       "name": "offsetMeters",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Laser-sheet plane and continuity parameters in the camera frame."
     }
    ]
   },
   {
    "name": "sensorkit.render",
    "types": [
+    {
+     "name": "LaserCaptureStamp",
+     "kind": "typedef",
+     "file": "robotics/sensorkit/render/src/sensorkit/render/SceneLaserProfiler.hx",
+     "fields": [
+      {
+       "name": "captureTime",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "clock",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "deliveryTime",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sequence",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "Frame and timing metadata attached to a captured laser profile."
+    },
     {
      "name": "SceneLaserProfiler",
      "kind": "class",
@@ -443,7 +504,7 @@
       {
        "name": "capture",
        "kind": "method",
-       "signature": "(renderer:SceneRenderer, snapshot:SceneSnapshot, cameraWorld:Transform, frame:String, sequence:Int, captureTime:Float, deliveryTime:Float, clock:String, ?captureView:SceneView):LaserProfile",
+       "signature": "(renderer:SceneRenderer, snapshot:SceneSnapshot, cameraWorld:Transform, stamp:LaserCaptureStamp, ?captureView:SceneView):LaserProfile",
        "doc": "Camera pose belongs to the capture instant, not the later delivery instant.\nA supplied view carries the host's capture-time plant poses. Its camera\nprojection is replaced by this sensor's calibration before rendering."
       },
       {

@@ -14,7 +14,9 @@ class HxonEdgeProjection {
   public function new(id:String, sourceId:String, source:Feature, edge:Shape, sketch:ConstrainedSketch) {
     final shape = source.currentShape() ?? throw ParametricError("Missing projection source");
     final curve = ExternalProjection.edge(edge, sketch.plane, 1);
-    external = ExternalGeometry(id, "edge", curve.shape, source, "reference", 0, TopologyFingerprint.capture(edge));
+    external = ExternalGeometry(id, "edge", curve.shape, source, "reference", {
+      fingerprint: TopologyFingerprint.capture(edge)
+    });
     items = ConstrainedSketch(sketch.plane, sketch.units);
     ExternalProjection.build(external, curve, items);
     block = 'projectEdge #$id { source = "$sourceId" ${HxonEdgeSelector.fields(shape, edge)} }';

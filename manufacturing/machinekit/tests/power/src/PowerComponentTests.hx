@@ -37,7 +37,7 @@ class PowerComponentTests {
     check(storage.fullVoltage > storage.nominalVolts
       && storage.cutoffVoltage > storage.emptyVoltage && storage.internalResistanceOhms > 0,
       "Battery CAD carries a voltage curve, cutoff, and resistance for its runtime model");
-    final inverter = Inverter(48, 230, 10000, 600, 400, 300, 45);
+    final inverter = Inverter(48, 230, 10000, {length: 600, width: 400, height: 300, massKg: 45});
     check(Math.abs(inverter.inputPower(9200) - 10000) < 1e-9, "Losses increase battery demand");
     rejects(() -> {
       inverter.inputPower(10001);
@@ -65,13 +65,21 @@ class PowerComponentTests {
       BatteryPack(48, 25000, Math.POSITIVE_INFINITY, 600, 300, 230);
     }, "Infinite envelope is rejected");
     rejects(() -> {
-      Inverter(48, 230, 10000, 600, 400, 300, 45, 1.1);
+      Inverter(48, 230, 10000, {length: 600, width: 400, height: 300, massKg: 45}, 1.1);
     }, "Impossible efficiency is rejected");
     rejects(() -> {
-      BatteryStorage(48, 1000, 40, 35, 38);
+      BatteryStorage(48, 1000, {fullVoltage: 40, emptyVoltage: 35, cutoffVoltage: 38});
     }, "Invalid battery voltage curves are rejected");
 
-    final profile = BatteryStorage(48, 100, 54.6, 40, 42, 0.02, 250, 5000, 0.95);
+    final profile = BatteryStorage(48, 100, {
+      fullVoltage: 54.6,
+      emptyVoltage: 40,
+      cutoffVoltage: 42,
+      internalResistanceOhms: 0.02,
+      maxDischargeCurrentA: 250,
+      maxChargePowerW: 5000,
+      chargeEfficiency: 0.95
+    });
     final discharging = BatterySimulator("pack", profile, 0.8);
     final loaded = discharging.advance(1000, 0, 36, Int64.ofInt(1_000_000_000));
     final initialVoltage = profile.emptyVoltage + (profile.fullVoltage - profile.emptyVoltage) * 0.8;
@@ -101,7 +109,7 @@ class PowerComponentTests {
     motor.addComponent("base", RobotFlange(50));
     motor.addComponent("motor", NemaStepper.frame(23));
     motor.addComponent("driver", MotorDriver("GENERIC-DM542", machinekit.power.PhaseRmsCurrent(2.8), 16));
-    motor.addMateOnAxis("turn", "continuous", "base", "face", "motor", "mountFace", AssemblyVector(0, 0, 1));
+    motor.addMateOnAxis("turn", "continuous", "base", "face", "motor", "mountFace", {axis: AssemblyVector(0, 0, 1)});
     motor.addMate("driver-mount", "fixed", "base", "face", "driver", "mount");
     motor.addMotor("drive", "turn", "motor", "driver");
     motor.addComponent("supply",

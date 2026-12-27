@@ -122,20 +122,20 @@ class MechanismHelpers {
     ]);
   }
 
-  /** Cylinder along unit `axis` from station `from` to `from + length` starting at `(ox, oy, oz)`. */
-  public static function cylinderFeature(id:String, diameter:Float, length:Float, ox:Float, oy:Float, oz:Float,
-      ax:Float, ay:Float, az:Float, from:Float = 0.0):BlueprintFeature {
+  /** Cylinder along unit `axis` from station `from` to `from + length` starting at `origin`. */
+  public static function cylinderFeature(id:String, diameter:Float, length:Float, origin:Vec3, axis:Vec3,
+      from:Float = 0.0):BlueprintFeature {
     return BlueprintFeature(id, "cylinder", [
       "diameter" => Number(round3(diameter), Length.DIMENSION),
       "from" => Number(round3(from), Length.DIMENSION),
       "length" => Number(round3(length), Length.DIMENSION),
-      "ox" => Number(round3(ox), Length.DIMENSION),
-      "oy" => Number(round3(oy), Length.DIMENSION),
-      "oz" => Number(round3(oz), Length.DIMENSION),
+      "ox" => Number(round3(origin.x), Length.DIMENSION),
+      "oy" => Number(round3(origin.y), Length.DIMENSION),
+      "oz" => Number(round3(origin.z), Length.DIMENSION),
       "axis" => List([
-        Number(round6(ax), ""),
-        Number(round6(ay), ""),
-        Number(round6(az), "")
+        Number(round6(axis.x), ""),
+        Number(round6(axis.y), ""),
+        Number(round6(axis.z), "")
       ])
     ]);
   }

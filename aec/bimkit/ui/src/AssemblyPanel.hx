@@ -25,6 +25,20 @@ import haxeon.ui.widgets.text.TextField;
 import materia.project.Patterns;
 import std.Observable;
 
+private typedef AssemblyViewContext = {
+  final editor:ArchitectureSession;
+  final scene:SceneSurface;
+  final plan:Plan;
+  final rows:Array<Keyed>;
+}
+
+private typedef AssemblyTargetState = {
+  final target:String;
+  final assigned:String;
+  final floor:Bool;
+  final eligible:Bool;
+}
+
 /** Drafts belong to one plan snapshot. Undo and document edits dismiss them. */
 class AssemblyPanel implements Observable {
   public var open = false;
@@ -150,9 +164,16 @@ class AssemblyPanel implements Observable {
     }
   }
 
-  function appendAssemblyDetails(editor:ArchitectureSession, scene:SceneSurface, plan:Plan,
-      items:Array<archkit.BuildingInput.AssemblyInput>, current:archkit.BuildingInput.AssemblyInput, id:String,
-      target:String, assigned:String, floor:Bool, eligible:Bool, rows:Array<Keyed>):Void {
+  function appendAssemblyDetails(ctx:AssemblyViewContext, items:Array<archkit.BuildingInput.AssemblyInput>,
+      current:archkit.BuildingInput.AssemblyInput, id:String, sel:AssemblyTargetState):Void {
+    final editor = ctx.editor;
+    final scene = ctx.scene;
+    final plan = ctx.plan;
+    final rows = ctx.rows;
+    final target = sel.target;
+    final assigned = sel.assigned;
+    final floor = sel.floor;
+    final eligible = sel.eligible;
     final options = [for (a in items) SelectOption<String>(a.header.id ?? "",
       a.header.labels[0] + "  #" + a.header.id, a.header.id ?? "")];
     rows.push(Keyed("library",
@@ -199,12 +220,14 @@ class AssemblyPanel implements Observable {
     pushText(rows, "order",
       custom ? "Each face runs from the core outwards. Fill and opening liners add no wall thickness." : order);
     final names = [for (part in current.layer) part.header.labels[0] ?? ""];
-    for (i in 0...current.layer.length) appendLayerRow(editor, plan, id, current.layer, i, names, custom, rows);
+    for (i in 0...current.layer.length) appendLayerRow(ctx, id, current.layer, i, names, custom);
   }
 
-  function appendLayerRow(editor:ArchitectureSession, plan:Plan, id:String,
-      layers:Array<archkit.BuildingInput.LayerInput>, i:Int, names:Array<String>, custom:Bool,
-      rows:Array<Keyed>):Void {
+  function appendLayerRow(ctx:AssemblyViewContext, id:String, layers:Array<archkit.BuildingInput.LayerInput>,
+      i:Int, names:Array<String>, custom:Bool):Void {
+    final editor = ctx.editor;
+    final plan = ctx.plan;
+    final rows = ctx.rows;
     final part = layers[i];
     final key = part.header.id ?? "";
     final label = names[i];
@@ -249,7 +272,8 @@ class AssemblyPanel implements Observable {
     if (editor.draft != editor.accepted) pushText(rows, "pending", "Apply or revert the HXON draft first.");
     else if (editing) appendEditForm(editor, plan, current, id, rows);
     else if (current == null) pushText(rows, "empty", "Create an assembly to start adding layers.");
-    else appendAssemblyDetails(editor, scene, plan, items, current, id, target, assigned, floor, eligible, rows);
+    else appendAssemblyDetails({editor: editor, scene: scene, plan: plan, rows: rows}, items, current, id,
+      {target: target, assigned: assigned, floor: floor, eligible: eligible});
     if (editor.message != "") pushText(rows, "status", editor.message);
     final viewport = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     // Escape leaves the form as Cancel does; without one it stays the plan's.

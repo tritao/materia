@@ -2,6 +2,16 @@ package gearkit;
 
 import spatialkit.Vec2;
 
+typedef EnvelopeSweepDomain = {
+  from:Float,
+  to:Float,
+  steps:Int,
+  circularTeeth:Int,
+  rLo:Float,
+  rHi:Float,
+  bins:Int
+}
+
 /** Derives the circular-spline tooth space as the swept union of one rigid flexspline tooth
     (TOOTH_DESIGN_PLAN.md TD-D3). `motion(t)` places the tooth in the circular-spline frame at
     parameter t; the space axis is +Y. For each radius the space half-angle is the largest angular
@@ -13,13 +23,14 @@ class CircularSplineEnvelope {
   /** `boundary` is the open tooth outline in the tooth frame (tooth centred on +Y). */
   public static function sweep(boundary:Array<Vec2>,
       motion:(Float) -> ToothPose,
-      from:Float,
-      to:Float,
-      steps:Int,
-      circularTeeth:Int,
-      rLo:Float,
-      rHi:Float,
-      bins:Int):SweptSpace {
+      domain:EnvelopeSweepDomain):SweptSpace {
+    final from = domain.from;
+    final to = domain.to;
+    final steps = domain.steps;
+    final circularTeeth = domain.circularTeeth;
+    final rLo = domain.rLo;
+    final rHi = domain.rHi;
+    final bins = domain.bins;
     final radii = [for (k in 0...bins) rLo + (rHi - rLo) * k / (bins - 1)];
     final pos = [for (_ in 0...bins) Math.NEGATIVE_INFINITY];
     final neg = [for (_ in 0...bins) Math.NEGATIVE_INFINITY];
@@ -90,20 +101,22 @@ class CircularSplineEnvelope {
   public static function derive(boundary:Array<Vec2>,
       refined:Array<Vec2>,
       motion:(Float) -> ToothPose,
-      from:Float,
-      to:Float,
-      steps:Int,
-      circularTeeth:Int,
-      rLo:Float,
-      rHi:Float,
-      bins:Int):SweptSpace {
-    final coarse = sweep(boundary, motion, from, to, steps, circularTeeth, rLo, rHi, bins);
-    final fine = sweep(refined, motion, from, to, 2 * steps, circularTeeth, rLo, rHi, 2 * bins - 1);
+      domain:EnvelopeSweepDomain):SweptSpace {
+    final coarse = sweep(boundary, motion, domain);
+    final fine = sweep(refined, motion, {
+      from: domain.from,
+      to: domain.to,
+      steps: 2 * domain.steps,
+      circularTeeth: domain.circularTeeth,
+      rLo: domain.rLo,
+      rHi: domain.rHi,
+      bins: 2 * domain.bins - 1
+    });
     var bound = 0.0;
     for (k in 0...coarse.radii.length) {
       final r = coarse.radii[k];
       bound = Math.max(bound, Math.abs(coarse.halfAngleAt(r) - fine.halfAngleAt(r)) * r);
     }
-    return SweptSpace(circularTeeth, fine.radii, fine.halfAngles, 4 * bound, fine.asymmetry);
+    return SweptSpace(domain.circularTeeth, fine.radii, fine.halfAngles, 4 * bound, fine.asymmetry);
   }
 }

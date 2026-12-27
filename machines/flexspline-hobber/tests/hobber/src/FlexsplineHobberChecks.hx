@@ -8,6 +8,17 @@ import machinekit.structural.FoundationIntegrity;
 import materia.assembly.AssemblyFrames as F;
 import stockkit.hobbing.HobbingAxes;
 
+private typedef SupportSensitivityInput = {
+  final meanForceBound:Float;
+  final rangeForceBound:Float;
+  final peakForce:Float;
+  final basis:String;
+  final meanMeasured:Bool;
+  @:optional final history:Null<std.json.JsonValue>;
+  @:optional final forceValidated:Bool;
+  @:optional final forceSettings:Null<std.json.JsonValue>;
+}
+
 class FlexsplineHobberChecks {
   static var assertions = 0;
   static function check(ok:Bool, label:String):Void {
@@ -351,18 +362,20 @@ class FlexsplineHobberChecks {
     final force = 100 * Math.tan(spec.form.pressureAngle());
     final rows:Array<{factor:Float, thicknessChangeUm:Float, profileUm:Float}> = [];
     final inspection = gearkit.GearInspection(spec, spec.pitchRadius());
-    final baseline = stockkit.hobbing.errors.HobbingErrorJob(spec,
-      hob,
-      motion.axesAt,
-      passes,
-      [],
-      0.6,
-      0.1,
-      0.2,
-      -6,
-      6,
-      0.0001,
-      inspection).run([]);
+    final baseline = stockkit.hobbing.errors.HobbingErrorJob({
+      spec: spec,
+      hob: hob,
+      at: motion.axesAt,
+      passes: passes,
+      sources: [],
+      wall: 0.6,
+      radialStep: 0.1,
+      axialStep: 0.2,
+      firstTooth: -6,
+      lastTooth: 6,
+      tolerance: 0.0001,
+      inspection: inspection
+    }).run([]);
     for (factor in [0.3, 1.0, 3.0]) {
       final ring = stockkit.hobbing.errors.RingCompliance(machine.spec.rootRadius() - 0.3,
         0.6,
@@ -370,18 +383,20 @@ class FlexsplineHobberChecks {
         210000,
         support.stiffness * factor,
         support.basis);
-      final job = stockkit.hobbing.errors.HobbingErrorJob(spec,
-        hob,
-        motion.axesAt,
-        passes,
-        [ring.source("assumed reference support", t -> force)],
-        0.6,
-        0.1,
-        0.2,
-        -6,
-        6,
-        0.0001,
-        inspection);
+      final job = stockkit.hobbing.errors.HobbingErrorJob({
+        spec: spec,
+        hob: hob,
+        at: motion.axesAt,
+        passes: passes,
+        sources: [ring.source("assumed reference support", t -> force)],
+        wall: 0.6,
+        radialStep: 0.1,
+        axialStep: 0.2,
+        firstTooth: -6,
+        lastTooth: 6,
+        tolerance: 0.0001,
+        inspection: inspection
+      });
       final measured = job.run(["wall"]);
       var delta = 0.0;
       for (i in 0...measured.thickness.length) {
@@ -412,14 +427,15 @@ class FlexsplineHobberChecks {
     check(Math.abs(pose.x) + Math.abs(pose.y) < 1e-8, "rim and mandrel axes coincide");
     return MandrelRadialSupport(machine.mandrel, machine.spec.faceWidth, pose.z, blank.parameterNumber("bore") / 2);
   }
-  static function supportSensitivity(meanForceBound:Float,
-      rangeForceBound:Float,
-      peakForce:Float,
-      basis:String,
-      meanMeasured:Bool,
-      ?history:std.json.JsonValue,
-      forceValidated:Bool = true,
-      ?forceSettings:std.json.JsonValue):Void {
+  static function supportSensitivity(input:SupportSensitivityInput):Void {
+    final meanForceBound = input.meanForceBound;
+    final rangeForceBound = input.rangeForceBound;
+    final peakForce = input.peakForce;
+    final basis = input.basis;
+    final meanMeasured = input.meanMeasured;
+    final history = input.history;
+    final forceValidated = input.forceValidated ?? true;
+    final forceSettings = input.forceSettings;
     final machine = FlexsplineHobber();
     final estimate = installedSupport(machine);
     final s = machine.spec;
@@ -593,15 +609,17 @@ class FlexsplineHobberChecks {
       forceStudyValidated: validated,
       acceptanceBasis: acceptanceBasis
     }));
-    supportSensitivity(meanKnown && thicknessMean != null ? thicknessMean : number("radialN"),
-      range,
-      number("radialN"),
-      meanKnown ? thicknessMeanBasis
-      : "legacy peak-only report: mean and varying range conservatively bounded by radial peak; actual mean unavailable",
-      meanKnown,
-      history,
-      validated,
-      materia.project.CanonicalJson.toJsonValue(settings));
+    supportSensitivity({
+      meanForceBound: meanKnown && thicknessMean != null ? thicknessMean : number("radialN"),
+      rangeForceBound: range,
+      peakForce: number("radialN"),
+      basis: meanKnown ? thicknessMeanBasis
+        : "legacy peak-only report: mean and varying range conservatively bounded by radial peak; actual mean unavailable",
+      meanMeasured: meanKnown,
+      history: history,
+      forceValidated: validated,
+      forceSettings: materia.project.CanonicalJson.toJsonValue(settings)
+    });
     final b = machine.spindle.motor.rating;
     final c = machine.tableSpec;
     final bTorque = machine.spindle.jointTorque(b.ratedTorque) * reserve;
@@ -707,13 +725,15 @@ class FlexsplineHobberChecks {
     }
     if (std.process.Environment.arguments().length == 1
       && std.process.Environment.arguments()[0] == "support-sensitivity") {
-      supportSensitivity(100 * Math.tan(20 * Math.PI / 180),
-        100 * Math.tan(20 * Math.PI / 180),
-        100 * Math.tan(20 * Math.PI / 180),
-        "provisional assumed Fc=100 N design load; not a safe bound on the running cut; radial components conditional on this assumption",
-        false,
-        null,
-        false);
+      final designRadial = 100 * Math.tan(20 * Math.PI / 180);
+      supportSensitivity({
+        meanForceBound: designRadial,
+        rangeForceBound: designRadial,
+        peakForce: designRadial,
+        basis: "provisional assumed Fc=100 N design load; not a safe bound on the running cut; radial components conditional on this assumption",
+        meanMeasured: false,
+        forceValidated: false
+      });
       return;
     }
     if (std.process.Environment.arguments().length == 2

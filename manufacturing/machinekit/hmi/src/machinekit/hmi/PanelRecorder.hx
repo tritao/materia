@@ -7,6 +7,15 @@ import cadkit.parametric.Feature;
 import cadkit.parametric.recording.Dimension;
 import cadkit.parametric.recording.DocumentBuilder;
 
+/** Geometry and placement of a cylinder rotated from +Z about `axis` by `angle`, then translated to `position`. */
+typedef TurnedCylinderSpec = {
+  radius:Float,
+  length:Float,
+  axis:Vector,
+  angle:Float,
+  position:Vector
+}
+
 /**
  * Placement helpers for recording an enclosure part as labelled parametric features. Primitives sit at their origin
  * corner and point along +Z, so a placement is a translate and a sideways hole tool is a rotate then a translate.
@@ -21,18 +30,11 @@ class PanelRecorder {
   public function cylinderZ(text:String, radius:Float, z0:Float, z1:Float, x:Float, y:Float):Feature
     return b.label(b.translate(b.label(b.cylinder(radius, z1 - z0), text + " cylinder"), x, y, z0), text);
 
-  /** A cylinder turned from +Z onto `axis` by `angle`, then placed at (x, y, z). */
-  public function cylinderTurned(text:String,
-      radius:Float,
-      length:Float,
-      axis:Vector,
-      angle:Float,
-      x:Float,
-      y:Float,
-      z:Float):Feature {
-    final solid = b.label(b.cylinder(radius, length), text + " cylinder");
-    final turned = b.label(b.rotate(solid, Vector(), axis, angle), text + " turn");
-    return b.label(b.translate(turned, x, y, z), text);
+  /** A cylinder turned from +Z onto `spec.axis` by `spec.angle`, then placed at `spec.position`. */
+  public function cylinderTurned(text:String, spec:TurnedCylinderSpec):Feature {
+    final solid = b.label(b.cylinder(spec.radius, spec.length), text + " cylinder");
+    final turned = b.label(b.rotate(solid, Vector(), spec.axis, spec.angle), text + " turn");
+    return b.label(b.translate(turned, spec.position.x, spec.position.y, spec.position.z), text);
   }
 
   /** A footprint extruded from z0 to z1, centred at (x, y). */

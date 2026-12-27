@@ -224,37 +224,133 @@ class AssemblyVariant {
       public final offset:Int) {}
 }
 
+/** Construction fields for a `ResolvedOccurrence`. */
+typedef ResolvedOccurrenceSpec = {
+  id:String,
+  label:String,
+  alias:String,
+  componentId:String,
+  version:String,
+  sourceKind:ComponentSourceKind,
+  variantId:Null<String>,
+  pose:BlueprintPose,
+  descriptor:ComponentDescriptor,
+  authoredInputs:Map<String, AuthoredAssignment>,
+  resolvedInputs:Map<String, Value>,
+  hostInputs:Map<String, AuthoredAssignment>,
+  resolvedHost:Map<String, Value>,
+  interfaceState:InterfaceState,
+  blueprint:Null<Blueprint>,
+  hash:Null<String>,
+  diagnostics:Array<ComponentDiagnostic>,
+  ?hasExplicitPose:Bool
+}
+
 /** One placed occurrence whose `use` package resolved against the scoped ComponentRegistry. */
 class ResolvedOccurrence {
+  public final id:String;
+  public final label:String;
+  public final alias:String;
+  public final componentId:String;
+  public final version:String;
+  public final sourceKind:ComponentSourceKind;
+  public final variantId:Null<String>;
+  public final pose:BlueprintPose;
+  public final descriptor:ComponentDescriptor;
+  public final authoredInputs:Map<String, AuthoredAssignment>;
+  public final resolvedInputs:Map<String, Value>;
+  public final hostInputs:Map<String, AuthoredAssignment>;
+  public final resolvedHost:Map<String, Value>;
+  public final interfaceState:InterfaceState;
+  public final blueprint:Null<Blueprint>;
+  public final hash:Null<String>;
   public final diagnostics:ReadonlyArray<ComponentDiagnostic>;
+  public final hasExplicitPose:Bool;
 
-  public function new(public final id:String, public final label:String, public final alias:String,
-      public final componentId:String, public final version:String,
-      public final sourceKind:ComponentSourceKind, public final variantId:Null<String>, public final pose:BlueprintPose,
-      public final descriptor:ComponentDescriptor,
-      public final authoredInputs:Map<String, AuthoredAssignment>, public final resolvedInputs:Map<String, Value>,
-      public final hostInputs:Map<String, AuthoredAssignment>, public final resolvedHost:Map<String, Value>,
-      public final interfaceState:InterfaceState,
-      public final blueprint:Null<Blueprint>, public final hash:Null<String>, diagnostics:Array<ComponentDiagnostic>,
-      public final hasExplicitPose:Bool = true) {
-    this.diagnostics = diagnostics;
+  public function new(spec:ResolvedOccurrenceSpec) {
+    id = spec.id;
+    label = spec.label;
+    alias = spec.alias;
+    componentId = spec.componentId;
+    version = spec.version;
+    sourceKind = spec.sourceKind;
+    variantId = spec.variantId;
+    pose = spec.pose;
+    descriptor = spec.descriptor;
+    authoredInputs = spec.authoredInputs;
+    resolvedInputs = spec.resolvedInputs;
+    hostInputs = spec.hostInputs;
+    resolvedHost = spec.resolvedHost;
+    interfaceState = spec.interfaceState;
+    blueprint = spec.blueprint;
+    hash = spec.hash;
+    diagnostics = spec.diagnostics;
+    hasExplicitPose = spec.hasExplicitPose ?? true;
   }
 
   internal function withPose(nextPose:BlueprintPose):ResolvedOccurrence {
-    return ResolvedOccurrence(id, label, alias, componentId, version, sourceKind, variantId, nextPose, descriptor,
-      authoredInputs, resolvedInputs, hostInputs, resolvedHost, interfaceState, blueprint, hash,
-      [for (d in diagnostics) d], hasExplicitPose);
+    return ResolvedOccurrence({
+      id: id,
+      label: label,
+      alias: alias,
+      componentId: componentId,
+      version: version,
+      sourceKind: sourceKind,
+      variantId: variantId,
+      pose: nextPose,
+      descriptor: descriptor,
+      authoredInputs: authoredInputs,
+      resolvedInputs: resolvedInputs,
+      hostInputs: hostInputs,
+      resolvedHost: resolvedHost,
+      interfaceState: interfaceState,
+      blueprint: blueprint,
+      hash: hash,
+      diagnostics: [for (d in diagnostics) d],
+      hasExplicitPose: hasExplicitPose
+    });
   }
+}
+
+/** Construction fields for an `UnresolvedOccurrence`. */
+typedef UnresolvedOccurrenceSpec = {
+  id:String,
+  label:String,
+  alias:String,
+  componentId:Null<String>,
+  version:Null<String>,
+  variantId:Null<String>,
+  pose:BlueprintPose,
+  authoredInputs:Map<String, AuthoredAssignment>,
+  hostInputs:Map<String, AuthoredAssignment>,
+  diagnostic:ComponentDiagnostic
 }
 
 /** One placed occurrence whose package is missing or unresolved, preserved intact for editing and retry. */
 class UnresolvedOccurrence {
+  public final id:String;
+  public final label:String;
+  public final alias:String;
+  public final componentId:Null<String>;
+  public final version:Null<String>;
+  public final variantId:Null<String>;
+  public final pose:BlueprintPose;
+  public final authoredInputs:Map<String, AuthoredAssignment>;
+  public final hostInputs:Map<String, AuthoredAssignment>;
+  public final diagnostic:ComponentDiagnostic;
 
-  public function new(public final id:String, public final label:String, public final alias:String,
-      public final componentId:Null<String>, public final version:Null<String>,
-      public final variantId:Null<String>, public final pose:BlueprintPose,
-      public final authoredInputs:Map<String, AuthoredAssignment>,
-      public final hostInputs:Map<String, AuthoredAssignment>, public final diagnostic:ComponentDiagnostic) {}
+  public function new(spec:UnresolvedOccurrenceSpec) {
+    id = spec.id;
+    label = spec.label;
+    alias = spec.alias;
+    componentId = spec.componentId;
+    version = spec.version;
+    variantId = spec.variantId;
+    pose = spec.pose;
+    authoredInputs = spec.authoredInputs;
+    hostInputs = spec.hostInputs;
+    diagnostic = spec.diagnostic;
+  }
 }
 
 /** One port-to-port mate connecting two occurrences (fixed or kinematic joint). */
@@ -351,31 +447,121 @@ struct AssemblyParameterState {
 }
 
 /** Optional placement, identity, variant and initial assignments for `ComponentAssembly.insertComponent`. */
-class InsertComponentOptions {
-  public final id:Null<String>;
-  public final alias:Null<String>;
-  public final version:Null<String>;
-  public final sha256:Null<String>;
-  public final variantId:Null<String>;
-  public final inputs:Null<Map<String, Value>>;
-  public final host:Null<Map<String, Value>>;
+struct InsertComponentOptions {
+  public final id:Null<String> = null;
+  public final alias:Null<String> = null;
+  public final version:Null<String> = null;
+  public final sha256:Null<String> = null;
+  public final variantId:Null<String> = null;
+  public final x:Float = 0.0;
+  public final y:Float = 0.0;
+  public final z:Float = 0.0;
+  public final yaw:Float = 0.0;
+  public final pitch:Float = 0.0;
+  public final roll:Float = 0.0;
+  public final inputs:Null<Map<String, Value>> = null;
+  public final host:Null<Map<String, Value>> = null;
+}
 
-  public function new(?id:String, ?alias:String, ?version:String, ?sha256:String, ?variantId:String,
-      public final x:Float = 0.0, public final y:Float = 0.0, public final z:Float = 0.0, public final yaw:Float = 0.0,
-      public final pitch:Float = 0.0, public final roll:Float = 0.0,
-      ?inputs:Map<String, Value>, ?host:Map<String, Value>) {
-    this.id = id;
-    this.alias = alias;
-    this.version = version;
-    this.sha256 = sha256;
-    this.variantId = variantId;
-    this.inputs = inputs;
-    this.host = host;
-  }
+/** Optional variant, pose, label, and input bindings for `ComponentAssembly.addComponent`. */
+typedef AssemblyComponentOptions = {
+  ?variantName:String,
+  ?inputs:Map<String, Value>,
+  ?label:String,
+  ?x:Float,
+  ?y:Float,
+  ?z:Float,
+  ?yaw:Float,
+  ?pitch:Float,
+  ?roll:Float,
+  ?host:Map<String, Value>
+}
+
+/** Optional Euler rotation angles in degrees for `ComponentAssembly.setPose`. */
+typedef AssemblyPoseRotation = {
+  ?yaw:Float,
+  ?pitch:Float,
+  ?roll:Float
+}
+
+/** Optional label, ID, pose clearing, alignment, roll, and offset for `ComponentAssembly.snapMate`. */
+typedef AssemblySnapMateOptions = {
+  ?label:String,
+  ?id:String,
+  ?autoClearPose:Bool,
+  ?align:String,
+  ?roll:Float,
+  ?offset:Array<Float>
+}
+
+/** Optional kind, metadata, kinematic limits, and alignment for `ComponentAssembly.addMate`. */
+typedef AssemblyMateOptions = {
+  ?kind:String,
+  ?label:String,
+  ?id:String,
+  ?axis:String,
+  ?min:Float,
+  ?max:Float,
+  ?value:Float,
+  ?home:Float,
+  ?align:String,
+  ?roll:Float,
+  ?offset:Array<Float>
+}
+
+/** Source and target occurrence port endpoints for a service connection. */
+typedef AssemblyConnectionEndpoints = {
+  fromInstance:String,
+  fromPort:String,
+  toInstance:String,
+  toPort:String
+}
+
+/** Optional length, specification, label, and ID for assembly connections. */
+typedef AssemblyConnectionOptions = {
+  ?length:String,
+  ?lengthMm:Float,
+  ?spec:String,
+  ?label:String,
+  ?id:String
+}
+
+/** Optional unit, description, category, manufacturer, occurrence scope, and ID for assembly BOM items. */
+typedef AssemblyBomItemOptions = {
+  ?unit:String,
+  ?description:String,
+  ?category:String,
+  ?manufacturer:String,
+  ?forOccurrence:String,
+  ?id:String
+}
+
+/** Internal data bundle used to construct an `EvaluatedAssembly`. */
+typedef EvaluatedAssemblyData = {
+  name:String,
+  lengthUnit:String,
+  source:String,
+  document:Document,
+  uses:Array<AssemblyUse>,
+  params:Array<AssemblyParam>,
+  variants:Array<AssemblyVariant>,
+  resolved:Array<ResolvedOccurrence>,
+  unresolved:Array<UnresolvedOccurrence>,
+  mates:Array<AssemblyMate>,
+  connections:Array<AssemblyConnection>,
+  bomItems:Array<AssemblyBomItem>,
+  ports:Array<AssemblyPromotedPort>,
+  diagnostics:Array<ComponentDiagnostic>,
+  ?restPoses:Map<String, BlueprintPose>,
+  ?rigidChildren:Map<String, Array<String>>
 }
 
 /** Pure-data evaluated view of a fixed-grammar HXON assembly against a scoped ComponentRegistry. */
 class EvaluatedAssembly {
+  public final name:String;
+  public final lengthUnit:String;
+  public final source:String;
+  public final document:Document;
   public final uses:ReadonlyArray<AssemblyUse>;
   public final params:ReadonlyArray<AssemblyParam>;
   public final variants:ReadonlyArray<AssemblyVariant>;
@@ -396,51 +582,52 @@ class EvaluatedAssembly {
   internal final restPosesById:Map<String, BlueprintPose>;
   internal final rigidChildrenById:Map<String, Array<String>>;
 
-  internal function new(public final name:String, public final lengthUnit:String, public final source:String,
-      public final document:Document, uses:Array<AssemblyUse>,
-      params:Array<AssemblyParam>, variants:Array<AssemblyVariant>, resolved:Array<ResolvedOccurrence>,
-      unresolved:Array<UnresolvedOccurrence>, mates:Array<AssemblyMate>, connections:Array<AssemblyConnection>,
-      bomItems:Array<AssemblyBomItem>, ports:Array<AssemblyPromotedPort>, diagnostics:Array<ComponentDiagnostic>,
-      ?restPoses:Map<String, BlueprintPose>, ?rigidChildren:Map<String, Array<String>>) {
-    this.uses = uses;
-    this.params = params;
-    this.variants = variants;
-    this.resolved = resolved;
-    this.unresolved = unresolved;
-    this.mates = mates;
-    this.connections = connections;
-    this.bomItems = bomItems;
-    this.ports = ports;
-    this.diagnostics = diagnostics;
+  internal function new(data:EvaluatedAssemblyData) {
+    name = data.name;
+    lengthUnit = data.lengthUnit;
+    source = data.source;
+    document = data.document;
+    uses = data.uses;
+    params = data.params;
+    variants = data.variants;
+    resolved = data.resolved;
+    unresolved = data.unresolved;
+    mates = data.mates;
+    connections = data.connections;
+    bomItems = data.bomItems;
+    ports = data.ports;
+    diagnostics = data.diagnostics;
     usesByAlias = Map();
-    for (u in uses) {
+    for (u in data.uses) {
       if (!usesByAlias.exists(u.alias)) usesByAlias.set(u.alias, u);
     }
     paramsByName = Map();
     paramsById = Map();
-    for (p in params) {
+    for (p in data.params) {
       if (!paramsByName.exists(p.name)) paramsByName.set(p.name, p);
       if (p.id != null && !paramsById.exists(p.id)) paramsById.set(p.id, p);
     }
     variantsById = Map();
-    for (v in variants) {
+    for (v in data.variants) {
       if (!variantsById.exists(v.id)) variantsById.set(v.id, v);
     }
     resolvedById = Map();
-    for (r in resolved) {
+    for (r in data.resolved) {
       if (!resolvedById.exists(r.id)) resolvedById.set(r.id, r);
     }
     unresolvedById = Map();
-    for (u in unresolved) {
+    for (u in data.unresolved) {
       if (!unresolvedById.exists(u.id)) unresolvedById.set(u.id, u);
     }
     restPosesById = Map();
+    final restPoses = data.restPoses;
     if (restPoses != null) {
       for (k => p in restPoses) restPosesById.set(k, p);
     } else {
-      for (r in resolved) restPosesById.set(r.id, r.pose);
+      for (r in data.resolved) restPosesById.set(r.id, r.pose);
     }
     rigidChildrenById = Map();
+    final rigidChildren = data.rigidChildren;
     if (rigidChildren != null) {
       for (k => kids in rigidChildren) rigidChildrenById.set(k, kids.copy());
     }
@@ -634,11 +821,8 @@ class EvaluatedAssembly {
   }
 
   /** Losslessly add a `component` occurrence referencing an existing `use` alias. */
-  public function addComponent(id:String, alias:String, ?variantName:String, ?inputs:Map<String, Value>,
-      ?label:String, x:Float = 0.0, y:Float = 0.0, z:Float = 0.0, yaw:Float = 0.0, pitch:Float = 0.0,
-      roll:Float = 0.0, ?host:Map<String, Value>):Result<String, String> {
-    return ComponentAssembly.addComponent(source, id, alias, variantName, inputs, label, x, y, z, yaw, pitch, roll,
-      host);
+  public function addComponent(id:String, alias:String, ?options:AssemblyComponentOptions):Result<String, String> {
+    return ComponentAssembly.addComponent(source, id, alias, options);
   }
 
   /**
@@ -652,7 +836,7 @@ class EvaluatedAssembly {
   /** Losslessly update the pose fields (`x`, `y`, `z`, and optional rotation) of component `#occurrenceId`. */
   public function setPose(occurrenceId:String, x:Float, y:Float, z:Float, ?yaw:Float, ?pitch:Float,
       ?roll:Float):Result<String, String> {
-    return ComponentAssembly.setPose(source, occurrenceId, x, y, z, yaw, pitch, roll);
+    return ComponentAssembly.setPose(source, occurrenceId, x, y, z, {yaw: yaw, pitch: pitch, roll: roll});
   }
 
   /** Losslessly remove authored pose fields (`x`/`y`/`z`/`yaw`/`pitch`/`roll`) on `#occurrenceId` for auto-solving. */
@@ -666,18 +850,16 @@ class EvaluatedAssembly {
    * mate solving immediately snaps `#toInstance` flush onto `fromInstance.fromPort`.
    */
   public function snapMate(fromInstance:String, fromPort:String, toInstance:String, toPort:String,
-      ?label:String, ?id:String, autoClearPose:Bool = true, ?align:String, ?roll:Float,
-      ?offset:Array<Float>):Result<String, String> {
-    return ComponentAssembly.snapMate(source, fromInstance, fromPort, toInstance, toPort, label, id, autoClearPose,
-      align, roll, offset).map(result -> result.source);
+      ?options:AssemblySnapMateOptions):Result<String, String> {
+    return ComponentAssembly.snapMate(source, fromInstance, fromPort, toInstance, toPort, options)
+      .map(result -> result.source);
   }
 
   /** Losslessly add a `mate` block connecting `fromInstance.fromPort` to `toInstance.toPort`. */
   public function addMate(fromInstance:String, fromPort:String, toInstance:String, toPort:String,
-      kind:String = "fixed", ?label:String, ?id:String, ?align:String, ?roll:Float,
-      ?offset:Array<Float>):Result<String, String> {
-    return ComponentAssembly.addMate(source, fromInstance, fromPort, toInstance, toPort, kind, label, id, null, null,
-      null, null, null, align, roll, offset).map(result -> result.source);
+      ?options:AssemblyMateOptions):Result<String, String> {
+    return ComponentAssembly.addMate(source, fromInstance, fromPort, toInstance, toPort, options)
+      .map(result -> result.source);
   }
 
   /** Losslessly remove the `mate` block at 0-based `index`. */
@@ -697,10 +879,9 @@ class EvaluatedAssembly {
   }
 
   /** Losslessly add a `connection` block routing a service between two occurrence ports. */
-  public function addConnection(id:String, fromInstance:String, fromPort:String, toInstance:String, toPort:String,
-      kind:String, ?length:String, ?spec:String, ?label:String):Result<String, String> {
-    return ComponentAssembly.addConnectionBetween(source, id, fromInstance, fromPort, toInstance, toPort, kind,
-      length, spec, label).map(result -> result.source);
+  public function addConnection(id:String, endpoints:AssemblyConnectionEndpoints, kind:String,
+      ?options:AssemblyConnectionOptions):Result<String, String> {
+    return ComponentAssembly.addConnectionBetween(source, id, endpoints, kind, options).map(result -> result.source);
   }
 
   /** Losslessly remove the `connection` block with `#id` (or matching label). */
@@ -709,10 +890,15 @@ class EvaluatedAssembly {
   }
 
   /** Losslessly add a parts-list-only `bomItem` block (`sku` stored as `partNumber`). */
-  public function addBomItem(id:String, sku:String, qty:Float, unit:String = "ea", ?description:String,
-      category:String = "consumable", ?manufacturer:String, ?forOccurrence:String):Result<String, String> {
-    return ComponentAssembly.addBomItem(source, description ?? sku, sku, qty, unit, category, manufacturer,
-      forOccurrence, id).map(result -> result.source);
+  public function addBomItem(id:String, sku:String, qty:Float,
+      ?options:AssemblyBomItemOptions):Result<String, String> {
+    return ComponentAssembly.addBomItem(source, options?.description ?? sku, sku, qty, {
+      unit: options?.unit,
+      category: options?.category,
+      manufacturer: options?.manufacturer,
+      forOccurrence: options?.forOccurrence,
+      id: id
+    }).map(result -> result.source);
   }
 
   /** Losslessly remove the `bomItem` block with `#id` (or matching label). */
@@ -805,11 +991,9 @@ class ComponentAssembly {
    * Losslessly add a `component` occurrence referencing an already-declared `use` alias,
    * preserving surrounding formatting and comments.
    */
-  public static function addComponent(source:String, id:String, alias:String, ?variantName:String,
-      ?inputs:Map<String, Value>, ?label:String, x:Float = 0.0, y:Float = 0.0, z:Float = 0.0, yaw:Float = 0.0,
-      pitch:Float = 0.0, roll:Float = 0.0, ?host:Map<String, Value>):Result<String, String> {
-    return ComponentAssemblyEdits.addComponent(source, id, alias, variantName, inputs, label, x, y, z, yaw, pitch,
-      roll, host);
+  public static function addComponent(source:String, id:String, alias:String,
+      ?options:AssemblyComponentOptions):Result<String, String> {
+    return ComponentAssemblyEdits.addComponent(source, id, alias, options);
   }
 
   /**
@@ -825,9 +1009,9 @@ class ComponentAssembly {
   /**
    * Losslessly update the pose fields (`x`, `y`, `z`, and optional `yaw`/`pitch`/`roll`) on component `#occurrenceId`.
    */
-  public static function setPose(source:String, occurrenceId:String, x:Float, y:Float, z:Float, ?yaw:Float,
-      ?pitch:Float, ?roll:Float):Result<String, String> {
-    return ComponentAssemblyEdits.setPose(source, occurrenceId, x, y, z, yaw, pitch, roll);
+  public static function setPose(source:String, occurrenceId:String, x:Float, y:Float, z:Float,
+      ?rotation:AssemblyPoseRotation):Result<String, String> {
+    return ComponentAssemblyEdits.setPose(source, occurrenceId, x, y, z, rotation);
   }
 
   /**
@@ -844,14 +1028,12 @@ class ComponentAssembly {
    * so `solveRigidMates` immediately snaps `#toInstance` flush onto `fromInstance.fromPort` with 0.000mm gap.
    */
   public static function snapMate(source:String, fromInstance:String, fromPort:String, toInstance:String,
-      toPort:String, ?label:String, ?id:String, autoClearPose:Bool = true, ?align:String, ?roll:Float,
-      ?offset:Array<Float>):Result<{
+      toPort:String, ?options:AssemblySnapMateOptions):Result<{
         id:String,
         source:String,
         poseCleared:Bool
       }, String> {
-    return ComponentAssemblyEdits.snapMate(source, fromInstance, fromPort, toInstance, toPort, label, id,
-      autoClearPose, align, roll, offset);
+    return ComponentAssemblyEdits.snapMate(source, fromInstance, fromPort, toInstance, toPort, options);
   }
 
   /**
@@ -866,13 +1048,11 @@ class ComponentAssembly {
    * Losslessly insert a `mate` block connecting `fromInstance.fromPort` to `toInstance.toPort`.
    */
   public static function addMate(source:String, fromInstance:String, fromPort:String, toInstance:String,
-      toPort:String, kind:String = "fixed", ?label:String, ?id:String, ?axis:String, ?min:Float, ?max:Float,
-      ?value:Float, ?home:Float, ?align:String, ?roll:Float, ?offset:Array<Float>):Result<{
+      toPort:String, ?options:AssemblyMateOptions):Result<{
         id:String,
         source:String
       }, String> {
-    return ComponentAssemblyEdits.addMate(source, fromInstance, fromPort, toInstance, toPort, kind, label, id, axis,
-      min, max, value, home, align, roll, offset);
+    return ComponentAssemblyEdits.addMate(source, fromInstance, fromPort, toInstance, toPort, options);
   }
 
   /** Losslessly remove the `mate` block at 0-based `index` (matching `EvaluatedAssembly.mates[index]`). */
@@ -892,16 +1072,15 @@ class ComponentAssembly {
   }
 
   /**
-   * Losslessly add a `connection` block by explicit `(id, fromInstance, fromPort, toInstance, toPort, kind, ?length)`.
+   * Losslessly add a `connection` block by explicit `(id, endpoints, kind, ?options)`.
    * Accepts physical length strings like `"3000mm"`, `"2.5m"`, `"12in"`, or plain numbers in mm.
    */
-  public static function addConnectionBetween(source:String, id:String, fromInstance:String, fromPort:String,
-      toInstance:String, toPort:String, kind:String, ?length:String, ?spec:String, ?label:String):Result<{
+  public static function addConnectionBetween(source:String, id:String, endpoints:AssemblyConnectionEndpoints,
+      kind:String, ?options:AssemblyConnectionOptions):Result<{
         id:String,
         source:String
       }, String> {
-    return ComponentAssemblyEdits.addConnectionBetween(source, id, fromInstance, fromPort, toInstance, toPort, kind,
-      length, spec, label);
+    return ComponentAssemblyEdits.addConnectionBetween(source, id, endpoints, kind, options);
   }
 
   /** Losslessly remove a `connection` block by `#id` (or matching label when un-ID'd). */
@@ -942,24 +1121,22 @@ class ComponentAssembly {
    * between two occurrence ports in `<occurrenceId>.<portName>` form.
    */
   public static function addConnection(source:String, label:String, kind:String, from:String, to:String,
-      ?spec:String, ?lengthMm:Float, ?id:String):Result<{
+      ?options:AssemblyConnectionOptions):Result<{
         id:String,
         source:String
       }, String> {
-    return ComponentAssemblyEdits.addConnection(source, label, kind, from, to, spec, lengthMm, id);
+    return ComponentAssemblyEdits.addConnection(source, label, kind, from, to, options);
   }
 
   /**
    * Losslessly insert a parts-list-only `bomItem` block (consumables, bulk items, spares with no 3D geometry).
    */
   public static function addBomItem(source:String, description:String, partNumber:String, quantity:Float = 1.0,
-      unit:String = "ea", category:String = "consumable", ?manufacturer:String, ?forOccurrence:String,
-      ?id:String):Result<{
+      ?options:AssemblyBomItemOptions):Result<{
         id:String,
         source:String
       }, String> {
-    return ComponentAssemblyEdits.addBomItem(source, description, partNumber, quantity, unit, category, manufacturer,
-      forOccurrence, id);
+    return ComponentAssemblyEdits.addBomItem(source, description, partNumber, quantity, options);
   }
 
   /**

@@ -14,7 +14,14 @@ import visionkit.VisionKit;
 class VisionKitSmokeTests {
   static function main():Void {
     if (VisionKit.version() != 1) throw "unexpected VisionKit ABI version";
-    final model = CameraModel(64, 48, 40, 40, 32, 24, 1, -0.1, 0.01, 0.002, -0.001, 0.003);
+    final model = CameraModel(64, 48, 40, 40, 32, 24, {
+      model: 1,
+      k1: -0.1,
+      k2: 0.01,
+      p1: 0.002,
+      p2: -0.001,
+      k3: 0.003
+    });
     final centre = model.project([{x: 1.0, y: 0.0, z: 0.0}])[0];
     if (centre.x < 31.9 || centre.x > 32.1 || centre.y < 23.9 || centre.y > 24.1) throw "projection failed";
     final ray = model.unproject([centre])[0];

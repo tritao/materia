@@ -37,8 +37,13 @@ class SceneLaserSource<T> {
       captureView:SceneView, context:T):Bool {
     if (!captureDue(now)) return false;
     if (context == null) throw "Rendered laser source needs capture-time plant view and context";
-    final profile = sensor.capture(renderer, snapshot, cameraWorld, frame, sequence + 1, now, now + latencySeconds,
-      clock, captureView);
+    final profile = sensor.capture(renderer, snapshot, cameraWorld, {
+      frame: frame,
+      sequence: sequence + 1,
+      captureTime: now,
+      deliveryTime: now + latencySeconds,
+      clock: clock
+    }, captureView);
     queue.enqueue(profile, context);
     sequence++;
     // Restart pacing at the actual capture instant; never replay missed history.

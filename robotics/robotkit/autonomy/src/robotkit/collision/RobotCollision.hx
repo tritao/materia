@@ -52,6 +52,12 @@ class RobotCollisionOptions {
   public function new(public final name:String) {}
 }
 
+/** Tool body index and described tool shape object IDs for RobotCollisionBodies. */
+typedef RobotCollisionTool = {
+  body:Int,
+  objects:Array<Int>
+}
+
 /** A robot in a `CollisionDescription`: its model bodies, and the described objects of its shapes, hulls and tool. */
 class RobotCollisionBodies {
   /** Per link, the described objects of its shapes, in `collisionShapes` order. */
@@ -60,18 +66,19 @@ class RobotCollisionBodies {
   public final sourceObjects:Array<Int>;
   /** The tool's described body (following its flange link), or -1. */
   public final toolBody:Int;
+  public final toolObjects:Array<Int>;
 
   public function new(public final robot:RobotModel,
       public final model:KinematicModel,
       public final bodies:ModelBodies,
       shapes:Array<Array<Int>>,
       public final hulls:Array<Int>,
-      toolBody:Int,
-      public final toolObjects:Array<Int>,
+      tool:RobotCollisionTool,
       sourceObjects:Array<Int>) {
     this.shapes = shapes;
     this.sourceObjects = sourceObjects;
-    this.toolBody = toolBody;
+    this.toolBody = tool.body;
+    this.toolObjects = tool.objects;
   }
 
   /** The described body of a link. */
@@ -128,12 +135,14 @@ class RobotCollision {
       for (index in 0...(options.linkShapes == null ? link.collisionShapes.length : 0)) {
         final shape = link.collisionShapes[index];
         final object = description.addObject(shape.name == "" ? '$name/${link.id}/shape$index' : '$name/${shape.name}',
-          body, offsetOf(shape), shape.geometry, shape.inflation, switch shape.geometry {
+          body, offsetOf(shape), shape.geometry, {inflation: shape.inflation,
+          source: switch shape.geometry {
             case Convex(_):
               "hull";
             case _:
               "primitive";
-          });
+          }
+        });
         objects.push(object);
         if (shape.geometry is Convex(_)) {
           hulls.push(object);
@@ -188,9 +197,11 @@ class RobotCollision {
         hull.shape.rotation[2],
         hull.shape.rotation[3]),
         hull.shape.geometry,
-        hull.shape.inflation,
-        "source shape",
-        hull.member));
+        {
+          inflation: hull.shape.inflation,
+          source: "source shape",
+          member: hull.member
+        }));
     }
 
     var toolBody = -1;
@@ -222,14 +233,16 @@ class RobotCollision {
           toolBody,
           flange.compose(local),
           shape.geometry,
-          shape.inflation,
-          "tool shape",
-          null,
-          true));
+          {
+            inflation: shape.inflation,
+            source: "tool shape",
+            tool: true
+          }));
       }
     }
     if (options.declareArticulation) bodies.declare();
-    return RobotCollisionBodies(robot, model, bodies, shapes, hulls, toolBody, toolObjects, sourceObjects);
+    return RobotCollisionBodies(robot, model, bodies, shapes, hulls, {body: toolBody, objects: toolObjects},
+      sourceObjects);
   }
 
   /** Adds another description's carried shapes to this robot's model/tool bodies. */
@@ -258,20 +271,24 @@ class RobotCollision {
           on,
           object.offset,
           object.geometry,
-          object.inflation,
-          object.source,
-          object.member,
-          object.tool);
+          {
+            inflation: object.inflation,
+            source: object.source,
+            member: object.member,
+            tool: object.tool
+          });
         existing;
       } else {
         description.addObject(name,
           on,
           object.offset,
           object.geometry,
-          object.inflation,
-          object.source,
-          object.member,
-          object.tool);
+          {
+            inflation: object.inflation,
+            source: object.source,
+            member: object.member,
+            tool: object.tool
+          });
       }
     }];
   }

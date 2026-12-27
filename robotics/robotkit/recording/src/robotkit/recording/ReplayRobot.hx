@@ -211,41 +211,38 @@ class ReplayRobot implements Robot implements std.Disposable {
 
   function emptySnapshot():RobotSnapshot return emptySnapshotOf(logicalId);
 
-  static function emptySnapshotOf(logicalId:RobotId):RobotSnapshot return RobotSnapshot(logicalId,
-    std.Int64.ofInt(0),
-    std.Int64.ofInt(0),
-    [],
-    [],
-    [],
-    0,
-    0);
+  static function emptySnapshotOf(logicalId:RobotId):RobotSnapshot return RobotSnapshot(logicalId, std.Int64.ofInt(0),
+    std.Int64.ofInt(0), {
+      positions: [],
+      velocities: [],
+      efforts: []
+    }, 0, 0);
 
   static function copyWith(value:RobotSnapshot,
-      sensors:Array<SensorFrame>, faultCode:Int):RobotSnapshot return RobotSnapshot(value.id,
-    value.sourceSequence,
-    value.sourceTimestampNs,
-    value.positions.toArray(),
-    value.velocities.toArray(),
-    value.efforts.toArray(),
-    value.mode,
-    faultCode,
-    value.receivedTimestampNs,
-    sensors,
-    value.sourceClockId,
-    value.receivedClockId,
-    value.safety,
-    value.trajectoryQueueDepth,
-    value.trajectoryActive,
-    value.trajectoryTimeNs,
-    value.trajectoryDurationNs,
-    value.trajectoryTag,
-    value.trajectoryTagTimeNs,
-    value.sessionState,
-    value.activePlanId,
-    value.committedUntilNs,
-    value.queueEndTimeNs,
-    value.setpointPositions.toArray(),
-    mergeSequences(value.streamSequences, sensors));
+      sensors:Array<SensorFrame>, faultCode:Int):RobotSnapshot return RobotSnapshot(value.id, value.sourceSequence,
+    value.sourceTimestampNs, {
+      positions: value.positions.toArray(),
+      velocities: value.velocities.toArray(),
+      efforts: value.efforts.toArray(),
+      setpointPositions: value.setpointPositions.toArray()
+    }, value.mode, faultCode, {
+      receivedTimestampNs: value.receivedTimestampNs,
+      sensors: sensors,
+      sourceClockId: value.sourceClockId,
+      receivedClockId: value.receivedClockId,
+      safety: value.safety,
+      trajectoryQueueDepth: value.trajectoryQueueDepth,
+      trajectoryActive: value.trajectoryActive,
+      trajectoryTimeNs: value.trajectoryTimeNs,
+      trajectoryDurationNs: value.trajectoryDurationNs,
+      trajectoryTag: value.trajectoryTag,
+      trajectoryTagTimeNs: value.trajectoryTagTimeNs,
+      sessionState: value.sessionState,
+      activePlanId: value.activePlanId,
+      committedUntilNs: value.committedUntilNs,
+      queueEndTimeNs: value.queueEndTimeNs,
+      streamSequences: mergeSequences(value.streamSequences, sensors)
+    });
 
   static function mergeFrames(previous:ReadonlyArray<SensorFrame>, updates:Array<SensorFrame>):Array<SensorFrame> {
     final frames = [for (frame in previous) frame.copy()];

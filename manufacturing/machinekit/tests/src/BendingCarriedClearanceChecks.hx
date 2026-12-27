@@ -68,7 +68,7 @@ class BendingCarriedClearanceChecks {
       check(!carried.edgeClear(start, finish),
         "continuous certification rejects the carried-wall crossing between clear endpoints");
     }
-    final fixed = BendingReachClearance(arm, start, Transform3.identity(), [], stock, fixture);
+    final fixed = BendingReachClearance(arm, start, Transform3.identity(), [], stock, {fixtures: fixture});
     {
       defer fixed.dispose();
       check(fixed.edgeClear(start, finish), "a fixture-held sheet stays fixed for released-tool checks");
@@ -87,14 +87,24 @@ class BendingCarriedClearanceChecks {
     final blocked = CollisionDescription();
     blocked.addFixed("material-overlap", Transform3(branch.x, branch.y, branch.z),
       CollisionGeometry.Box(0.005, 0.005, 0.005), 1);
-    final fixedPose = BendingHandlingReach.solveFixed(arm, start, arm.tcpPose(start), Transform3.identity(), [], stock,
-      blocked);
+    final fixedPose = BendingHandlingReach.solveFixed(arm, start, arm.tcpPose(start), {
+      rootFromPress: Transform3.identity(),
+      press: [],
+      stock: stock,
+      fixtures: blocked
+    });
     check(fixedPose.length == start.length,
       "released-tool pose selection permits a fixture-held sheet away from the tool");
     var refused = false;
-    try BendingHandlingReach.solveFixed(arm, start, arm.tcpPose(start), Transform3.identity(), [], stock, blocked,
-      false,
-      null, true)
+    try BendingHandlingReach.solveFixed(arm, start, arm.tcpPose(start), {
+      rootFromPress: Transform3.identity(),
+      press: [],
+      stock: stock,
+      fixtures: blocked
+    }, {
+      preferUnwound: false,
+      stockCarried: true
+    })
     catch (failure:materialkit.sheetmetal.SheetDiagnosis) {
       final detail = failure.toString();
       refused = detail.contains("SheetWall(2)") && detail.contains("material-overlap");

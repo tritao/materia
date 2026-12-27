@@ -56,19 +56,22 @@ class SimulationWorkbench {
       ], [
         Cad,
         Assembly
-      ]), SimulationCommands.register, [workerKind], [
+      ]), SimulationCommands.register, {kinds: [workerKind],
+      providers: [
         RobotMotionSessionProvider(),
         SimulatedToolsSessionProvider(),
         MissionSessionProvider(),
         LaserProfileSessionProvider(),
         WorkforceSessionProvider()
-      ], [
+      ],
+      panels: [
         DockPanelDescriptor("machine-control", "Machine", true, true, IconName.Settings),
         DockPanelDescriptor("inspection-camera", "Inspection camera", true, true, IconName.Inspect),
         DockPanelDescriptor("sensors", "Sensors", false, true, IconName.Radar),
         DockPanelDescriptor("telemetry", "Telemetry", true, true, IconName.Activity),
         DockPanelDescriptor("mission", "Mission", true, true, IconName.Activity)
-      ], (_workspace, contents, host) -> {
+      ],
+      registerPanels: (_workspace, contents, host) -> {
         if (host is ReferenceEditorApp) {
           contents.push(DockPanelContent.observing("machine-control",
             context -> host.kinematicPreview != null ? machinePreviewLock(host, context)
@@ -95,7 +98,8 @@ class SimulationWorkbench {
               host.invalidateView();
             })));
         }
-      }, null, null, null, (host, availableWidth) -> {
+      },
+        viewportHudLayers: (host, availableWidth) -> {
       if (host is ReferenceEditorApp && host.mode == EditorMode.Simulate && host.inspectionCamera.overlay) {
         final cameraWidth = Math.min(480.0, Math.max(260.0, availableWidth > 0 ? availableWidth * 0.4 : 360));
         final cameraLayer = ReferenceEditorApp.fillStyle();
@@ -116,7 +120,8 @@ class SimulationWorkbench {
         ];
       }
       return [];
-    }, null, null, null, null, null, host -> {
+    },
+      onFrameUpdate: host -> {
       if (host is ReferenceEditorApp) {
         if (host.workspace.isOpen("machine-control")) host.machineControlPanel.update(host);
         else host.machineControlPanel.cancelGesture();
@@ -126,15 +131,18 @@ class SimulationWorkbench {
           host.inspectionCamera.update(host);
         }
       }
-    }, (host, deltaSeconds) -> {
+    },
+      onPresentationTick: (host, deltaSeconds) -> {
       if (host is ReferenceEditorApp
         && (host.workspace.isOpen("inspection-camera") || host.inspectionCamera.overlay)) {
         if (host.inspectionCamera.advancePresentation(deltaSeconds)) host.invalidateView();
         host.inspectionCamera.preparePresentationFrame();
         if (!host.inspectionCamera.requestPaintPatch()) host.invalidateView();
       }
-    }, host -> {
+    },
+      onDispose: host -> {
       if (host is ReferenceEditorApp) host.inspectionCamera.dispose();
+    }
     });
   }
 

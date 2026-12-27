@@ -484,16 +484,22 @@ private class PrinterFixture {
     machine.addMemberConnector("carriage", "top", AssemblyFrames.translation(10, 10, 24));
     machine.addMate("print-seat", "fixed", "bed", "surface", "printed", "mount");
     function slide(id:String, parent:String, connector:String, child:String, axis:AssemblyVector, at:Float):Void {
-      machine.addMateOnAxis(id, "prismatic", parent, connector, child, "mount", axis, at,
-        {lower: 0, upper: TRAVEL, velocity: 200, effort: 500, acceleration: 2000});
+      machine.addMateOnAxis(id, "prismatic", parent, connector, child, "mount", {
+        axis: axis,
+        value: at,
+        limits: {lower: 0, upper: TRAVEL, velocity: 200, effort: 500, acceleration: 2000}
+      });
       machine.setJointJerkLimit(id, 100000, "test fixture");
     }
     slide("y", "frame", "rail", "gantry", AssemblyVector(0, 1, 0), 20);
     slide("x", "gantry", "rail", "carriage", AssemblyVector(1, 0, 0), 20);
     slide("z", "frame", "column", "bed", AssemblyVector(0, 0, -1), 5);
     function turn(id:String, parent:String, connector:String, child:String):Void {
-      machine.addMateOnAxis(id, "revolute", parent, connector, child, "mount", AssemblyVector(0, 0, 1), 0,
-        {lower: null, upper: null, velocity: 50, effort: 50, acceleration: 2000});
+      machine.addMateOnAxis(id, "revolute", parent, connector, child, "mount", {
+        axis: AssemblyVector(0, 0, 1),
+        value: 0,
+        limits: {lower: null, upper: null, velocity: 50, effort: 50, acceleration: 2000}
+      });
       machine.setJointJerkLimit(id, 200000, "test fixture");
     }
     turn("e", "carriage", "top", "gear");

@@ -315,11 +315,11 @@ class CharacterPreview implements SessionParticipant {
         route,
         walkSpeed,
         HumanLimb.ArmR,
-        reachTarget,
-        0.4,
-        0.6,
-        null,
-        reachClip);
+        reachTarget, {
+          rampSeconds: 0.4,
+          holdSeconds: 0.6,
+          clip: reachClip
+        });
     }
     else {
       reachTask = null;

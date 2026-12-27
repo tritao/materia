@@ -26,11 +26,15 @@ class SwitchSourceChecks {
     final result = MachineAssembly();
     result.addComponent("base", GaugeFinger());
     result.addComponent("finger", GaugeFinger());
-    result.addMateOnAxis("hinge", "revolute", "base", "mount", "finger", "mount", AssemblyVector(1, 0, 0), 0, {
-      lower: -0.1,
-      upper: 0,
-      velocity: null,
-      effort: null
+    result.addMateOnAxis("hinge", "revolute", "base", "mount", "finger", "mount", {
+      axis: AssemblyVector(1, 0, 0),
+      value: 0,
+      limits: {
+        lower: -0.1,
+        upper: 0,
+        velocity: null,
+        effort: null
+      }
     });
     result.setPassive("hinge");
     result.addSwitch("contact", "hinge", {lower: -0.01, upper: 0, velocity: null, effort: null}, 0.001);

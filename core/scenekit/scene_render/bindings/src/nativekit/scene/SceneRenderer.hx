@@ -10,6 +10,14 @@ import nativekit.ffi.NativeKitGpu;
 import nativekit.ffi.NativeKitTypes.GraphicsImage;
 import std.bytes.Bytes;
 
+/** RGBA clear color for offscreen scene capture and image rendering. */
+typedef ClearColor = {
+  red:Float,
+  green:Float,
+  blue:Float,
+  alpha:Float
+}
+
 /**
  * Keeps render-plan and NativeKit GPU synchronization behind one explicit
  * render boundary. Scene snapshots and change sets are owned by the caller.
@@ -67,10 +75,11 @@ class SceneRenderer implements std.Disposable {
       view:SceneView,
       width:Int,
       height:Int,
-      clearRed:Float = 0.025,
-      clearGreen:Float = 0.035,
-      clearBlue:Float = 0.055,
-      clearAlpha:Float = 1.0):Bytes {
+      ?clear:ClearColor):Bytes {
+    final clearRed = clear?.red ?? 0.025;
+    final clearGreen = clear?.green ?? 0.035;
+    final clearBlue = clear?.blue ?? 0.055;
+    final clearAlpha = clear?.alpha ?? 1.0;
     ensureLive();
     if (width <= 0 || height <= 0 || width > (536870911 / height).toInt()) throw "Scene capture dimensions are invalid";
     final plan = prepare(snapshot, view, null);
@@ -166,11 +175,12 @@ class SceneRenderer implements std.Disposable {
       width:Int,
       height:Int,
       sampleCount:Int,
-      clearRed:Float = 0.025,
-      clearGreen:Float = 0.035,
-      clearBlue:Float = 0.055,
-      clearAlpha:Float = 1.0,
+      ?clear:ClearColor,
       ?changes:ChangeSet):SurfaceFrameStep {
+    final clearRed = clear?.red ?? 0.025;
+    final clearGreen = clear?.green ?? 0.035;
+    final clearBlue = clear?.blue ?? 0.055;
+    final clearAlpha = clear?.alpha ?? 1.0;
     ensureLive();
     if (width <= 0 || height <= 0) throw "Scene image dimensions are invalid";
     if (sampleCount < 1) throw "Sample count must be at least one";

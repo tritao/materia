@@ -26,8 +26,11 @@ class OpaqueForm implements ToothForm {
   public function validate(spec:GearSpec):Void inner.validate(spec);
   public function profile(spec:GearSpec):ToothProfile {
     // The wrapped involute computes on a twin spec that carries the real involute form.
-    final twin = GearSpec(spec.module, spec.teeth, spec.faceWidth, inner, spec.internal, spec.profileShift,
-      spec.cutterTipRadius, spec.tipFilletRadius, spec.evaluation);
+    final twin = GearSpec(spec.module, spec.teeth, spec.faceWidth, inner, spec.internal, spec.profileShift, {
+      cutterTipRadius: spec.cutterTipRadius,
+      tipFilletRadius: spec.tipFilletRadius,
+      evaluation: spec.evaluation
+    });
     return OpaqueProfile(spec, inner.profile(twin));
   }
 }

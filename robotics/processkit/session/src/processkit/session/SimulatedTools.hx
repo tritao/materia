@@ -153,15 +153,19 @@ class SimulatedTools implements SessionMember implements SessionStopSafety imple
     }
     return SimulatedWelder(simulation,
       robot.runtime,
-      robotIndex,
-      part.linkIndex,
-      [tip.x, tip.y, tip.z],
-      wire,
+      {
+        robotIndex: robotIndex,
+        linkIndex: part.linkIndex,
+        tipPosition: [tip.x, tip.y, tip.z],
+        wireDirection: wire
+      },
       work,
-      tool.channel,
-      welding.wireSpeedChannel,
-      welding.voltageChannel,
-      sensor,
+      {
+        arcChannel: tool.channel,
+        wireSpeedChannel: welding.wireSpeedChannel,
+        voltageChannel: welding.voltageChannel,
+        sensorId: sensor
+      },
       WeldArcConfig(maxCurrentA: welding.maxCurrentA,
       efficiency: welding.efficiency,
       wireDiameterMm: welding.wireDiameterMm,
@@ -297,12 +301,15 @@ class SimulatedTools implements SessionMember implements SessionStopSafety imple
     }
     return processkit.screwdriving.simulation.SimulatedScrewdriver(simulation,
       robot.runtime,
-      robotIndex,
-      part.linkIndex,
-      feed,
-      spindle,
-      [tip.x, tip.y, tip.z],
-      toolAxisLocal,
+      {
+        robotIndex: robotIndex,
+        linkIndex: part.linkIndex,
+        feedJoint: feed,
+        spindleJoint: spindle,
+        tipPosition: [tip.x, tip.y, tip.z],
+        axis: toolAxisLocal,
+        spindleAxisAlignment: spindleAxisAlignment
+      },
       {
         start: tool.channel,
         direction: driver.directionChannel,
@@ -310,13 +317,14 @@ class SimulatedTools implements SessionMember implements SessionStopSafety imple
         vacuum: driver.vacuumChannel
       },
       sensor,
-      driver.strokeMm,
-      driver.maxSpeed,
-      driver.maxTorque,
-      driver.springRate,
-      spindleAxisAlignment,
-      robot.model.turningInertia(robot.model.joints[spindle]),
-      robot.model.turningInertia(robot.model.joints[feed]));
+      {
+        strokeLimitMm: driver.strokeMm,
+        maxSpeed: driver.maxSpeed,
+        maxTorque: driver.maxTorque,
+        springRate: driver.springRate,
+        spindleInertia: robot.model.turningInertia(robot.model.joints[spindle]),
+        feedMass: robot.model.turningInertia(robot.model.joints[feed])
+      });
   }
 
   /** Tool contact links below the sensor, stopping at the named sensor-bearing link. */

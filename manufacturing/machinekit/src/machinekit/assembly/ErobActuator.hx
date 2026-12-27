@@ -40,19 +40,21 @@ class ErobActuator extends MachineAssembly {
       "rotation",
       "output",
       "axis",
-      AssemblyVector(0, 1, 0),
-      0,
       {
-        lower: range == null ? null : -range,
-        upper: range,
-        velocity: housing.ratedSpeed(),
-        effort: row.peakTorque,
-        acceleration: acceleration,
-        assumptions: [{
-          quantity: "acceleration limit",
-          label: acceleration == null
-            ? "not published; set by the controller profile" : "not published; stated by the application (assumed)"
-        }]
+        axis: AssemblyVector(0, 1, 0),
+        value: 0,
+        limits: {
+          lower: range == null ? null : -range,
+          upper: range,
+          velocity: housing.ratedSpeed(),
+          effort: row.peakTorque,
+          acceleration: acceleration,
+          assumptions: [{
+            quantity: "acceleration limit",
+            label: acceleration == null
+              ? "not published; set by the controller profile" : "not published; stated by the application (assumed)"
+          }]
+        }
       });
     addEncoder(joint + "-encoder", joint, "housing");
     exposeConnector("seat", "housing", "seat");

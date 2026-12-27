@@ -105,7 +105,7 @@ function configured(plan:Plan, settings:String):Result<Plan, String> {
 @:test function wallInsidePolygonRoom():Void {
   final room = mixed();
   // Drawn between wall centrelines, the wall stops at both faces.
-  final plan = Authoring.wall(room, "10", 8000, 0, 8000, 5000, "e1").unwrap();
+  final plan = Authoring.wall(room, "10", {x: 8000, y: 0, ex: 8000, ey: 5000}, "e1").unwrap();
   final wall = standalone(plan);
   Expect.equal(wall.startTrim, 100.0);
   Expect.equal(wall.endTrim, 100.0);
@@ -119,15 +119,15 @@ function configured(plan:Plan, settings:String):Result<Plan, String> {
   Expect.equal(pick(fitted, 7000, 2500), polygon.id);
   Expect.that(Authoring.opening(plan, wall.id, "door", 50, 900, 2100).isErr());
   // A wall up to the slanted side is cut where its whole width is clear.
-  final slanted = Authoring.wall(room, "10", 6000, 4000, 10000, 4000, "e1").unwrap();
+  final slanted = Authoring.wall(room, "10", {x: 6000, y: 4000, ex: 10000, ey: 4000}, "e1").unwrap();
   final cut = standalone(slanted);
   Expect.that(Math.abs(cut.endTrim - 100 * Math.sqrt(2) - cut.assembly.thickness / 2) < 0.01);
   // The slab, the polygon wall and the end of a wall outside also meet without overlap.
-  Expect.that(Authoring.wall(room, "10", 11000, 1000, 13000, 1000, "e1").isOk());
+  Expect.that(Authoring.wall(room, "10", {x: 11000, y: 1000, ex: 13000, ey: 1000}, "e1").isOk());
 }
 
 @:test function cabinetsInPolygonRoom():Void {
-  final plan = Authoring.wall(mixed(), "10", 8000, 0, 8000, 5000, "e1").unwrap();
+  final plan = Authoring.wall(mixed(), "10", {x: 8000, y: 0, ex: 8000, ey: 5000}, "e1").unwrap();
   final wall = standalone(plan);
   final source = plan.binding.document.source;
   final marker = '#${wall.id} ';
@@ -159,8 +159,8 @@ function configured(plan:Plan, settings:String):Result<Plan, String> {
   refused(Authoring.polygonRoom(Authoring.room(empty(), "10", 0, 0, 5000, 4000).unwrap(), "10", shared), "overlaps");
   // The corner that the slanted wall leaves free takes a room.
   Expect.that(Authoring.room(plan, "10", 11000, 5000, 2000, 2000).isOk());
-  refused(Authoring.wall(plan, "10", 5500, 2000, 8000, 2000, "e1"), "crosses polygon wall");
-  refused(Authoring.wall(plan, "10", 6000, 1000, 6000, 3000, "e1"), "polygon wall");
+  refused(Authoring.wall(plan, "10", {x: 5500, y: 2000, ex: 8000, ey: 2000}, "e1"), "crosses polygon wall");
+  refused(Authoring.wall(plan, "10", {x: 6000, y: 1000, ex: 6000, ey: 3000}, "e1"), "polygon wall");
   // Edits of an accepted plan are checked too.
   final room = plan.levels[0].spaces[0].id;
   refused(plan.setLength(room, "width", 7000), "overlaps");

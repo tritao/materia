@@ -76,8 +76,12 @@ class MachiningStock implements std.Disposable {
       spacing:Float,
       final stockPart:StockPoseSource,
       final spindlePart:StockPoseSource,
-      ?targetMesh:{positions:Array<Float>, indices:Array<Int>},
-      ?stockMesh:{positions:Array<Float>, indices:Array<Int>}) {
+      ?meshData:{
+        ?targetMesh:{positions:Array<Float>, indices:Array<Int>},
+        ?stockMesh:{positions:Array<Float>, indices:Array<Int>}
+      }) {
+    final targetMesh = meshData?.targetMesh;
+    final stockMesh = meshData?.stockMesh;
     this.center = center.copy();
     final low = [for (axis in 0...3) minimum[axis] - center[axis]];
     final high = [for (axis in 0...3) maximum[axis] - center[axis]];

@@ -26,9 +26,15 @@ class EdgeStepSmoke {
     final mesh:Mesh = part.shape.tessellate(0.1, 0.5);
     final faces = MeshFeatureEdges.triangleFaces(mesh.indexCount, [for (r in mesh.faceRanges) r.faceIndex],
       [for (r in mesh.faceRanges) r.firstIndex], [for (r in mesh.faceRanges) r.indexCount]);
-    return MeshFeatureEdges.sizes(mesh.vertices, mesh.indices, mesh.vertexCount, mesh.indexCount, faces,
-      mesh.edgeSegments,
-      mesh.edgeIds);
+    return MeshFeatureEdges.sizes({
+      vertices: mesh.vertices,
+      indices: mesh.indices,
+      vertexCount: mesh.vertexCount,
+      indexCount: mesh.indexCount,
+      triangleFaces: faces,
+      edgeSegments: mesh.edgeSegments,
+      edgeIds: mesh.edgeIds
+    });
   }
 
   static function near(value:Float, expected:Float):Bool return Math.abs(value - expected) < 1e-6;

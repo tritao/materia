@@ -9,6 +9,16 @@ import machinekit.motion.VallderSupportSeats;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
+/** Rail plane, base and travel datums needed to place the guided Y screw drive (stage frame, mm). */
+typedef MillGuidedYEnvelope = {
+  railPlane:Float,
+  baseTop:Float,
+  centreY:Float,
+  halfTravel:Float,
+  overtravel:Float,
+  frontY:Float
+}
+
 /** Where the guided cross-slide's Y drive sits (stage frame, mm), derived from the drive, the rails and the travel. */
 typedef MillGuidedYPlace = {
   var axisZ:Float;
@@ -35,20 +45,20 @@ class MillGuidedYDrive {
   public static inline final FRONT_WALL:Float = 15;
   public static inline final TROUGH_MARGIN:Float = 12;
 
-  public static function place(drive:MillSupportedScrewDrive, block:LinearRailBlock, railPlane:Float, baseTop:Float,
-      centreY:Float,
-      halfTravel:Float, overtravel:Float, frontY:Float):MillGuidedYPlace {
+  public static function place(drive:MillSupportedScrewDrive, block:LinearRailBlock,
+      envelope:MillGuidedYEnvelope):MillGuidedYPlace {
     final nut = SfsNut(drive.screwModel);
     final reference = SfsDrawingScrew(drive.screwModel);
     final fixed = drive.fixed;
     final floating = drive.floating;
-    final axisZ = railPlane + block.spec.blockHeight - nut.flangeDiameter / 2 - CLEARANCE;
-    final fixedY = frontY + FRONT_WALL + fixed.spec.length / 2;
+    final axisZ = envelope.railPlane + block.spec.blockHeight - nut.flangeDiameter / 2 - CLEARANCE;
+    final fixedY = envelope.frontY + FRONT_WALL + fixed.spec.length / 2;
     // The BK25's retaining-nut side faces the servo (-Y); the screw runs +Y from its coupling end.
     final topY = fixedY - VallderSupportSeats.datum("BK25", "raceShoulder") - reference.fixedEnd;
     final faceY = topY - drive.screwTop;
-    final floatingY = centreY + halfTravel + overtravel + nut.overallLength + CLEARANCE + floating.spec.length / 2;
-    final nutFront = centreY - halfTravel - overtravel - BRACKET;
+    final floatingY = envelope.centreY + envelope.halfTravel + envelope.overtravel + nut.overallLength + CLEARANCE
+      + floating.spec.length / 2;
+    final nutFront = envelope.centreY - envelope.halfTravel - envelope.overtravel - BRACKET;
     if (fixedY + fixed.spec.length / 2 + CLEARANCE > nutFront) throw "Y nut bracket reaches the BK25 at its front stop";
     return {
       axisZ: axisZ,
@@ -59,7 +69,7 @@ class MillGuidedYDrive {
       screwLength: floatingY - topY + reference.floatingBearing,
       trough: {
         width: fixed.spec.width + 2 * TROUGH_MARGIN,
-        depth: baseTop - (axisZ - fixed.spec.shaftHeight),
+        depth: envelope.baseTop - (axisZ - fixed.spec.shaftHeight),
         rearY: floatingY + floating.spec.length / 2 + CLEARANCE
       }
     };
@@ -70,7 +80,14 @@ class MillGuidedYDrive {
     final l = stage.guidedLayout;
     final mounting = drive.motor.mounting();
     if (mounting == null) throw "Y servo needs catalogue mounting data";
-    final p = place(drive, l.block, l.yRailPlane, baseTop, l.centreY, l.yHalfTravel, l.yOvertravel, frontY);
+    final p = place(drive, l.block, {
+      railPlane: l.yRailPlane,
+      baseTop: baseTop,
+      centreY: l.centreY,
+      halfTravel: l.yHalfTravel,
+      overtravel: l.yOvertravel,
+      frontY: frontY
+    });
     final saddleBottom = l.yRailPlane + l.block.spec.blockHeight;
     final nut = SfsNut(drive.screwModel);
     final screw = SfsDrawingScrew(drive.screwModel, p.screwLength);
@@ -91,7 +108,7 @@ class MillGuidedYDrive {
     stage.connect("fixedBearingY", "screwY");
     // The stage's connectors are world-aligned, so the screw turns about its own axis given in world terms: +Y.
     stage.addMateOnAxis("screwY-turn", "continuous", "fixedBearingY", "to-screwY", "screwY", "attach-screwY",
-      AssemblyVector(0, 1, 0));
+      {axis: AssemblyVector(0, 1, 0)});
     stage.attach("motorShaftY", drive.motor.shaft(), along(p.faceY, 1), "screwY");
     stage.attach("couplingY", drive.coupling, along(p.faceY + drive.couplingTop, 1), "screwY");
     stage.attach("nutBracketY",

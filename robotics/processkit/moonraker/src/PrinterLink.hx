@@ -377,8 +377,14 @@ class PrinterLink {
       end:Float,
       complete:(ResonanceMeasurement) -> Void):Void {
     if (installer != null) throw "Wait for the configuration install before importing resonance data";
-    processkit.moonraker.ResonanceImport.read(requests(), root, spectrum, decay, axis, start, end, complete,
-      refused("Reading the resonance measurement"));
+    processkit.moonraker.ResonanceImport.read(requests(), {
+      root: root,
+      spectrum: spectrum,
+      decay: decay,
+      axis: axis,
+      start: start,
+      end: end
+    }, complete, refused("Reading the resonance measurement"));
     begin("Reading resonance measurement");
   }
 

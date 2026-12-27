@@ -121,7 +121,7 @@ class RobotArmAnalyticTests {
               [for (_ in 0...6) 1.0]);
             final problem = motionkit.robot.CandidateProblem(arm,
               request,
-              motionkit.robot.CandidateProblem.CandidateSamplingOptions(1, 1, 1, true, null, null, pin));
+              motionkit.robot.CandidateProblem.CandidateSamplingOptions(1, 1, 1, true, {configuration: pin}));
             check(problem.family == "EAIK", "Authored industrial ladder must use the analytic backend");
             for (layer in problem.samples) {
               check(layer.candidates.length > 0, 'Authored configuration pin lost slot $slot');

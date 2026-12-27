@@ -21,10 +21,10 @@ class ChannelCatalog {
   /** FERMAC Light Steel Framing catalog p. 3, https://fermac.pt/download/Catalogo.pdf.
       Nominal dimensions only. Grade and coating depend on the order. */
   public static final fermac = ChannelCatalog([
-    Channel("FERMAC-LSF01", 93, 43, 0, 1.5, null, "FERMAC", "LSF01"),
-    Channel("FERMAC-LSF02", 90, 43, 15, 1.5, null, "FERMAC", "LSF02"),
-    Channel("FERMAC-LSF03", 153, 43, 0, 1.5, null, "FERMAC", "LSF03"),
-    Channel("FERMAC-LSF04", 150, 43, 15, 1.5, null, "FERMAC", "LSF04")
+    Channel("FERMAC-LSF01", 93, 43, 0, 1.5, {manufacturer: "FERMAC", product: "LSF01"}),
+    Channel("FERMAC-LSF02", 90, 43, 15, 1.5, {manufacturer: "FERMAC", product: "LSF02"}),
+    Channel("FERMAC-LSF03", 153, 43, 0, 1.5, {manufacturer: "FERMAC", product: "LSF03"}),
+    Channel("FERMAC-LSF04", 150, 43, 15, 1.5, {manufacturer: "FERMAC", product: "LSF04"})
   ]);
 
   /** Dimensions transcribed from FreeCAD-LightSteelFraming Settings.py at 48e841d. */

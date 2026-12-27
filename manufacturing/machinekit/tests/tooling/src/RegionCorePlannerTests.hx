@@ -79,10 +79,10 @@ class RegionCorePlannerTests {
       [materia.casting.CastingPatterns.face("body.x-min"), materia.casting.CastingPatterns.feature("pocket")],
       100,
       20,
-      30,
-      -71,
-      0,
-      20);
+      30, {
+        x: -71,
+        z: 20
+      });
     mixed.input.features.push(service);
     ToolingTestRules.set(mixed, service.id, ReusableFormer, 10, {x: -1, y: 0, z: 0});
     final ms = mixed.setup;
@@ -163,10 +163,7 @@ class RegionCorePlannerTests {
       process.spec,
       9.80665,
       directory,
-      null,
-      SpecFixtures.fabrication(),
-      null,
-      process));
+      {fabrication: SpecFixtures.fabrication(), existing: process}));
     final castability = materia.casting.CastingRecordCodec
       .parseJsonValue(std.fs.Files.readText(directory + "/castability-analysis.json").unwrap());
     check(materia.casting.CastingRecordCodec.array(castability, "proposals").length > 0,
@@ -195,10 +192,7 @@ class RegionCorePlannerTests {
       staleProcess.spec,
       9.80665,
       directory,
-      null,
-      SpecFixtures.fabrication(),
-      null,
-      staleProcess),
+      {fabrication: SpecFixtures.fabrication(), existing: staleProcess}),
       "Stale process export report");
     process = {
       sourceFingerprint: process.sourceFingerprint,

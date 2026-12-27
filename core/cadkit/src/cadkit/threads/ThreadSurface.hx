@@ -5,6 +5,21 @@ import cadkit.modeling.Vector;
 import materia.project.ThreadSpecData;
 import materia.project.ThreadSpecData.ThreadHand;
 
+/** Span length, pitch, and interior ring-edge flags for `ThreadSurface.unwrap`. */
+typedef ThreadSpanSpec = {
+  length:Float,
+  pitch:Float,
+  ringAtStart:Bool,
+  ringAtEnd:Bool
+}
+
+/** Tessellated face vertex positions, normals, and triangle indices for `ThreadSurface.unwrap`. */
+typedef ThreadFaceMesh = {
+  points:Array<Float>,
+  normals:Array<Float>,
+  triangles:Array<Int>
+}
+
 private typedef ThreadVertex = {
   var point:Vector;
   var normal:Vector;
@@ -60,20 +75,22 @@ class ThreadSurface {
   }
 
   /**
-   * Unwraps one face's triangles (`points` and `normals` flat xyz per vertex, `faceTriangles` three indices per
-   * triangle) for a thread whose axis frame is `frame` (origin on the axis at the thread's start, normal along
-   * the axis) running `length` along it, with `pitch` in the same units.
+   * Unwraps one face's triangles (`mesh.points` and `mesh.normals` flat xyz per vertex, `mesh.triangles` three indices
+   * per triangle) for a thread whose axis frame is `frame` (origin on the axis at the thread's start, normal along
+   * the axis) running `span.length` along it, with `span.pitch` in the same units.
    */
   public static function unwrap(faceName:String,
       spec:ThreadSpecData,
       frame:Plane,
-      length:Float,
-      pitch:Float,
-      ringAtStart:Bool,
-      ringAtEnd:Bool,
-      points:Array<Float>,
-      normals:Array<Float>,
-      faceTriangles:Array<Int>):ThreadSurface {
+      span:ThreadSpanSpec,
+      mesh:ThreadFaceMesh):ThreadSurface {
+    final length = span.length;
+    final pitch = span.pitch;
+    final ringAtStart = span.ringAtStart;
+    final ringAtEnd = span.ringAtEnd;
+    final points = mesh.points;
+    final normals = mesh.normals;
+    final faceTriangles = mesh.triangles;
     final result = ThreadSurface();
     final vertexMap:Map<Int, Int> = [];
     final phaseOffset = phase(faceName);

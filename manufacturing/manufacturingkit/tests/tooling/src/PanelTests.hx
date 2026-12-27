@@ -198,9 +198,10 @@ class PanelTests {
       Pocket,
       PanelContours.circle(30, 30, 10),
       4,
-      6,
-      MachiningSide.NegativeZ,
-      false));
+      6, {
+        side: MachiningSide.NegativeZ,
+        through: false
+      }));
     check(PanelCodec.decode(PanelCodec.encode(pocket)).operations.length == 2, "explicit back-side pocket and setup");
     pocket.operations[1] = withOperation(pocket.operations[1], null, null, "front");
     rejects(() -> PanelCodec.encode(pocket), "Setup contains opposite machining faces");
@@ -208,14 +209,15 @@ class PanelTests {
     rejects(() -> CastingProfileGeometry.validate(PanelContours.rectangle(0, 0, 1e200, 1e200)),
       "Profile contour must have finite positive CCW area");
     final diagonal = PanelJoints.pinBolt("diagonal",
-      stock,
-      8,
-      0.2,
-      2,
-      7,
-      6,
-      6,
-      {width: 220, height: 160, primary: {x: 40, y: 40}, secondary: {x: 140, y: 80}, bolt: {x: 90, y: 110}});
+      stock, {
+        pinDiameter: 8,
+        clearance: 0.2,
+        secondaryTravel: 2,
+        boltHole: 7,
+        router: 6,
+        ligament: 6,
+        layout: {width: 220, height: 160, primary: {x: 40, y: 40}, secondary: {x: 140, y: 80}, bolt: {x: 90, y: 110}}
+      });
     PanelAssemblyPlan.validate(PanelAssemblyPlan.pair(diagonal));
     check(diagonal.moving.operations.filter(o -> o.id == "secondary-pin")[0].contour[0].start.y
       != diagonal.moving.operations.filter(o -> o.id == "secondary-pin")[0].contour[0].end.y,
@@ -232,44 +234,55 @@ class PanelTests {
       Pocket,
       PanelContours.rectangle(30, 30, 20, 20),
       4,
-      6,
-      MachiningSide.NegativeZ,
-      false));
+      6, {
+        side: MachiningSide.NegativeZ,
+        through: false
+      }));
     rejects(() -> PanelCodec.encode(sharp), "Cutter cannot cut sharp internal corner");
-    rejects(() -> PanelJoints.pinBolt("oversized", stock, 4, 0.1, 2, 7, 6), "Cutter does not fit slot");
+    rejects(() -> PanelJoints.pinBolt("oversized", stock, {
+      pinDiameter: 4,
+      clearance: 0.1,
+      secondaryTravel: 2,
+      boltHole: 7,
+      router: 6
+    }), "Cutter does not fit slot");
     final rebateLigament = PanelJoints.blank("rebate-ligament", 120, 120, stock);
     rebateLigament.operations.push(PanelJoints.operation("edge",
       Rebate,
       PanelContours.rectangle(0, 0, 10, 120),
       4,
-      6,
-      MachiningSide.NegativeZ,
-      false));
+      6, {
+        side: MachiningSide.NegativeZ,
+        through: false
+      }));
     rebateLigament.operations.push(PanelJoints.operation("nearby",
       Pocket,
       PanelContours.circle(15, 40, 3),
       4,
-      6,
-      MachiningSide.NegativeZ,
-      false));
+      6, {
+        side: MachiningSide.NegativeZ,
+        through: false
+      }));
     rejects(() -> PanelCodec.encode(rebateLigament), "Insufficient ligament between cuts");
     final reliefRadius = PanelJoints.blank("small-radius", 120, 120, stock);
     reliefRadius.operations.push(PanelJoints.operation("small-radius",
       Pocket,
       PanelContours.relievedRectangle(40, 40, 30, 20, 2),
       4,
-      6,
-      MachiningSide.NegativeZ,
-      false));
+      6, {
+        side: MachiningSide.NegativeZ,
+        through: false
+      }));
     rejects(() -> PanelCodec.encode(reliefRadius), "Cutter exceeds internal radius");
     final smallArc = PanelJoints.blank("small-arc", 120, 120, stock);
     smallArc.operations.push(PanelJoints.operation("circle",
       Pocket,
       PanelContours.circle(40, 40, 2),
       4,
-      6,
-      MachiningSide.NegativeZ,
-      false));
+      6, {
+        side: MachiningSide.NegativeZ,
+        through: false
+      }));
     rejects(() -> PanelCodec.encode(smallArc), "Cutter does not fit slot");
     final fit = PanelJoints.tabSlot({
       id: "fit",

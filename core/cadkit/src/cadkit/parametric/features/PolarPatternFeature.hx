@@ -14,10 +14,21 @@ import cadkit.parametric.ParameterKind;
 import cadkit.parametric.ParametricError;
 import std.collections.ReadonlyArray;
 
+/** Axis frame, orientation flag, and optional start angle for `PolarPatternFeature`. */
+typedef PolarAxisSpec = {
+  origin:Vector,
+  direction:Vector,
+  radialDirection:Vector,
+  ?orientInstances:Bool,
+  ?startAngle:Float
+}
+
 /** Copies a source around an arbitrary axis without duplicating full-circle endpoints. */
 class PolarPatternFeature extends Feature {
+  public final axisOrigin:Vector;
   public final axisDirection:Vector;
   public final radialDirection:Vector;
+  public final orientInstances:Bool;
   public var count:Parameter {
     get return parameter("polar.count");
   }
@@ -35,18 +46,17 @@ class PolarPatternFeature extends Feature {
       countValue:Float,
       radiusValue:Float,
       angularSpanValue:Float,
-      public final axisOrigin:Vector,
-      axisDirection:Vector,
-      radialDirection:Vector,
-      public final orientInstances:Bool = true,
-      startAngleValue:Float = 0) {
+      axis:PolarAxisSpec) {
     super();
-    this.axisDirection = normalized(axisDirection, "polar pattern axis");
-    final projected = radialDirection.subtract(this.axisDirection.scale(radialDirection.dot(this.axisDirection)));
+    this.axisOrigin = axis.origin;
+    this.axisDirection = normalized(axis.direction, "polar pattern axis");
+    final projected =
+      axis.radialDirection.subtract(this.axisDirection.scale(axis.radialDirection.dot(this.axisDirection)));
     this.radialDirection = normalized(projected, "polar pattern radial direction");
+    this.orientInstances = axis.orientInstances ?? true;
     Parameter(this, "polar.count", countValue, 0, true, 10000, ParameterKind.Count);
     Parameter(this, "polar.radius", radiusValue, 0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
-    Parameter(this, "polar.startAngle", startAngleValue, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+    Parameter(this, "polar.startAngle", axis.startAngle ?? 0.0, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
       ParameterKind.Angle);
     Parameter(this, "polar.angularSpan", angularSpanValue, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
       ParameterKind.Angle);

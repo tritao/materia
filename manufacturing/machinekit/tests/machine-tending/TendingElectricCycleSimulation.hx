@@ -54,22 +54,24 @@ class TendingElectricCycleSimulation {
     if (!value) throw message;
   }
   function tick(request:Int = 0, complete:Bool = false):RobotInterfaceOutputs {
-    final output = plc.update(RobotInterfaceInput(request == 1,
-      request == 2,
-      request == 3,
-      request == 4,
-      request == 5,
-      !inside,
-      false,
-      doorOpen,
-      !doorOpen,
-      clamped,
-      !clamped,
-      part != null,
-      !running,
-      !running,
-      complete,
-      false),
+    final output = plc.update(RobotInterfaceInput({
+      requestDoorOpen: request == 1,
+      requestDoorClose: request == 2,
+      requestClamp: request == 3,
+      requestUnclamp: request == 4,
+      cycleStart: request == 5,
+      clear: !inside,
+      faultReset: false,
+      doorOpen: doorOpen,
+      doorClosed: !doorOpen,
+      clamped: clamped,
+      unclamped: !clamped,
+      partPresent: part != null,
+      spindleStopped: !running,
+      axesAtLoad: !running,
+      cycleComplete: complete,
+      toolChangeRequired: false
+    }),
       0.01);
     require(output.alarm == 0, 'PLC interlock alarm ${output.alarm}');
     return output;
@@ -99,19 +101,23 @@ class TendingElectricCycleSimulation {
       null,
       null,
       limits.approach.requireContactAtArrival != false);
-    action.observe(0.01,
-      0,
-      if (inject) ["unexpected robot/fixture"] else if (separating) [expected[0]] else [],
-      0,
-      false,
-      separating);
+    action.observe({
+      dt: 0.01,
+      travelMm: 0,
+      contacts: if (inject) ["unexpected robot/fixture"] else if (separating) [expected[0]] else [],
+      penetrationMm: 0,
+      arrived: false,
+      separating: separating
+    });
     if (!action.stopped) {
-      action.observe(0.01,
-        Math.min(action.maxTravelMm, maxTravelMm),
-        separating ? [] : [expected[0]],
-        0,
-        true,
-        separating);
+      action.observe({
+        dt: 0.01,
+        travelMm: Math.min(action.maxTravelMm, maxTravelMm),
+        contacts: separating ? [] : [expected[0]],
+        penetrationMm: 0,
+        arrived: true,
+        separating: separating
+      });
     }
     if (inject) injected = true;
     require(action.complete && !action.stopped, 'Guarded action stopped: ${action.failure}');

@@ -24,6 +24,19 @@ typedef TendingExactCadCheck = {
   var secondPose:TendingFrameRecord;
 }
 
+/** Live assembly states and CAD options for exact narrow-phase queries. */
+typedef TendingExactCadConfig = {
+  var fixtures:MachineAssembly;
+  var fs:AssemblyState;
+  var arm:MachineAssembly;
+  var armState:AssemblyState;
+  var ts:AssemblyState;
+  var placement:AssemblyFrame;
+  var offset:Array<Float>;
+  var topEntry:Bool;
+  var directory:String;
+}
+
 /** Narrow phase for coarse flags, using the same live states as the access study. */
 class TendingExactCad {
   final local:Map<String, Shape> = [];
@@ -31,16 +44,22 @@ class TendingExactCad {
   final factories:Map<String, Void -> Shape> = [];
   public final sources:Array<{id:String, sha256:String}> = [];
   var wrist:AssemblyFrame;
+  final fs:AssemblyState;
+  final armState:AssemblyState;
+  final ts:AssemblyState;
+  final placement:AssemblyFrame;
+  final directory:String;
   public final checks:Array<TendingExactCadCheck> = [];
-  public function new(fixtures:MachineAssembly,
-      final fs:AssemblyState,
-      arm:MachineAssembly,
-      final armState:AssemblyState,
-      final ts:AssemblyState,
-      final placement:AssemblyFrame,
-      offset:Array<Float>,
-      topEntry:Bool,
-      final directory:String) {
+  public function new(config:TendingExactCadConfig) {
+    fs = config.fs;
+    armState = config.armState;
+    ts = config.ts;
+    placement = config.placement;
+    directory = config.directory;
+    final fixtures = config.fixtures;
+    final arm = config.arm;
+    final offset = config.offset;
+    final topEntry = config.topEntry;
     wrist = AssemblyFrames.identity();
     for (e in fixtures.components()) {
       final component = e.component;

@@ -16,6 +16,12 @@ struct WireKerfObservation {
   public final wires:Array<WireStationKerf>;
 }
 
+typedef WireKerfForecastOptions = {
+  ?stepSeconds:Float,
+  ?maxSamples:Int,
+  ?initialJoints:Array<Float>
+}
+
 /** Sample actual compiled motion through the shared quasi-steady kerf law.
     Samples include both ends and an interior point of every cutting phase, with a bounded
     time step and total count. Cold/rapid phases are excluded; incomplete
@@ -25,7 +31,10 @@ struct WireKerfObservation {
 class WireKerfForecast {
   public static function sample(compiled:CompiledProgram, solver:WireAxisKinematics, binding:WireBinding,
       sources:ToolpathSourceMap, material:HotWireMaterial, powerPerLength:(WireMotionContext) -> Array<Float>,
-      stepSeconds:Float = 0.05, maxSamples:Int = 100000, ?initialJoints:Array<Float>):Array<WireKerfObservation> {
+      ?options:WireKerfForecastOptions):Array<WireKerfObservation> {
+    final stepSeconds = options?.stepSeconds ?? 0.05;
+    final maxSamples = options?.maxSamples ?? 100000;
+    final initialJoints = options?.initialJoints;
     if (compiled == null || solver == null || binding == null || binding.process == null || sources == null
       || material == null || powerPerLength == null || !Math.isFinite(stepSeconds) || stepSeconds <= 0
       || maxSamples < 1) {

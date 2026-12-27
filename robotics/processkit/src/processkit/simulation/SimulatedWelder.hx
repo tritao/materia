@@ -12,6 +12,22 @@ import robotkit.execution.ProcessEventValue;
 import robotkit.simulation.Simulation;
 import robotkit.simulation.SimulationStepObserver;
 
+/** Where the simulated torch is mounted on its robot and how its wire points in the link frame. */
+typedef SimulatedWelderMount = {
+  robotIndex:Int,
+  linkIndex:Int,
+  tipPosition:Array<Float>,
+  wireDirection:Array<Float>
+};
+
+/** Robot runtime channels and sensor id bound to a `SimulatedWelder`. */
+typedef SimulatedWelderIo = {
+  arcChannel:String,
+  wireSpeedChannel:String,
+  voltageChannel:String,
+  sensorId:String
+};
+
 /**
  * A MIG/MAG welder on one link of a simulated robot, worked by its channels as a real supply is: the arc
  * (digital), the wire speed (metres per minute) and the voltage (volts). After each step it finds where the wire
@@ -32,6 +48,12 @@ import robotkit.simulation.SimulationStepObserver;
  * channel, so a stop or a fault takes it to its safe value, off, and the arc goes out.
  */
 class SimulatedWelder implements SimulationStepObserver {
+  public final robotIndex:Int;
+  public final linkIndex:Int;
+  public final arcChannel:String;
+  public final wireSpeedChannel:String;
+  public final voltageChannel:String;
+  public final sensorId:String;
   public final model:WeldArcModel;
   /** The supply is on and healthy; clear it to model a dropout of the mains or the gas. */
   public var supplyReady:Bool = true;
@@ -47,28 +69,31 @@ class SimulatedWelder implements SimulationStepObserver {
 
   public function new(public final simulation:Simulation,
       public final runtime:RobotRuntime,
-      public final robotIndex:Int,
-      public final linkIndex:Int,
-      tipPosition:Array<Float>,
-      wireDirection:Array<Float>,
+      mount:SimulatedWelderMount,
       work:WeldWork,
-      public final arcChannel:String,
-      public final wireSpeedChannel:String,
-      public final voltageChannel:String,
-      public final sensorId:String,
+      io:SimulatedWelderIo,
       config:WeldArcConfig) {
-    if (simulation == null || runtime == null || robotIndex < 0 || linkIndex < 0 || work == null
-      || tipPosition == null || tipPosition.length != 3 || wireDirection == null || wireDirection.length != 3
-      || arcChannel == null || wireSpeedChannel == null || voltageChannel == null || sensorId
+    if (simulation == null || runtime == null || mount == null || io == null
+      || mount.robotIndex < 0 || mount.linkIndex < 0 || work == null
+      || mount.tipPosition == null || mount.tipPosition.length != 3
+      || mount.wireDirection == null || mount.wireDirection.length != 3
+      || io.arcChannel == null || io.wireSpeedChannel == null || io.voltageChannel == null || io.sensorId
       == null) {
       throw "Simulated welder needs a simulation, robot, link, tip, wire direction, work, channels and sensor";
     }
-    final length = Math.sqrt(wireDirection[0]
-      * wireDirection[0] + wireDirection[1] * wireDirection[1] + wireDirection[2] * wireDirection[2]);
+    final length = Math.sqrt(mount.wireDirection[0]
+      * mount.wireDirection[0] + mount.wireDirection[1] * mount.wireDirection[1] + mount.wireDirection[2]
+      * mount.wireDirection[2]);
     if (!(length > 0)) throw "Simulated welder needs a wire direction";
+    this.robotIndex = mount.robotIndex;
+    this.linkIndex = mount.linkIndex;
+    this.arcChannel = io.arcChannel;
+    this.wireSpeedChannel = io.wireSpeedChannel;
+    this.voltageChannel = io.voltageChannel;
+    this.sensorId = io.sensorId;
     this.work = processkit.tool.GroundedWork().addWork(work);
-    this.tipPosition = tipPosition.copy();
-    this.wireDirection = [for (axis in wireDirection) axis / length];
+    this.tipPosition = mount.tipPosition.copy();
+    this.wireDirection = [for (axis in mount.wireDirection) axis / length];
     this.model = WeldArcModel(config);
   }
 

@@ -100,9 +100,9 @@ function flatPlot():Terrain
   final pA = PolygonPit(GradeFootprint([rotatedRectRing(9000, 10000, 4000, 4000, 45)]), 0);
   final pB = PolygonPit(GradeFootprint([rotatedRectRing(11000, 10000, 4000, 4000, 45)]), 0);
 
-  final aloneA = Earthworks.create(site, [], null, null, null, null, null, null, [pA]).unwrap();
-  final aloneB = Earthworks.create(site, [], null, null, null, null, null, null, [pB]).unwrap();
-  final merged = Earthworks.create(site, [], null, null, null, null, null, null, [pA, pB]).unwrap();
+  final aloneA = Earthworks.create(site, [], null, null, null, {polygonPits: [pA]}).unwrap();
+  final aloneB = Earthworks.create(site, [], null, null, null, {polygonPits: [pB]}).unwrap();
+  final merged = Earthworks.create(site, [], null, null, null, {polygonPits: [pA, pB]}).unwrap();
 
   Expect.that(Math.abs(aloneA.excavationAreaM2 - 16.0) < 1e-6);
   Expect.that(Math.abs(aloneB.excavationAreaM2 - 16.0) < 1e-6);
@@ -114,7 +114,7 @@ function flatPlot():Terrain
 
   // Axis-aligned deeper pit overlapping a polygonal pit: deeper bottom wins in overlap.
   final deep = Excavation(8000, 9000, 12000, 11000, -500);
-  final combo = Earthworks.create(site, [deep], null, null, null, null, null, null, [pA]).unwrap();
+  final combo = Earthworks.create(site, [deep], null, null, null, {polygonPits: [pA]}).unwrap();
   Expect.that(combo.outsideM2 < 1e-6);
   final deepAlone = Earthworks.create(site, [deep], null).unwrap();
   Expect.that(combo.cutM3 > Math.max(aloneA.cutM3, deepAlone.cutM3));

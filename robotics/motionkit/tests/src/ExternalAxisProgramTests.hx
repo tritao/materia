@@ -147,7 +147,7 @@ class ExternalAxisProgramTests extends MotionKitTestSupport {
         tolerance,
         [for (_ in 0...7) 0.5],
         [for (_ in 0...7) 2.0],
-        48));
+        {maxCandidates: 48}));
       final exact = solved.redundancyRates;
       check(exact != null && exact.length == 36 && exact[0].length == 1, "a redundant path reports its swivel rates");
       if (exact != null) {
@@ -175,11 +175,13 @@ class ExternalAxisProgramTests extends MotionKitTestSupport {
     final compiler = ProgramCompiler(solver,
       limits,
       "work",
-      [for (_ in 0...7) 2.0],
-      [for (_ in 0...7) 4.0],
-      [for (_ in 0...7) 20.0],
-      [for (_ in 0...7) "ProgramTests explicit scenario jerk input"],
-      StartTolerances.uniform(7, 0.02, 0.02, 0.02));
+      {
+        maxVelocity: [for (_ in 0...7) 2.0],
+        maxAcceleration: [for (_ in 0...7) 4.0],
+        maxJerk: [for (_ in 0...7) 20.0],
+        jerkProvenance: [for (_ in 0...7) "ProgramTests explicit scenario jerk input"],
+        startTolerances: StartTolerances.uniform(7, 0.02, 0.02, 0.02)
+      });
     final line = compiler.compile(MotionProgram([MotionOp.MoveL(endPose, "work", 0.1, Blend.ExactStop)]),
       start,
       Int64.ofInt(400));
@@ -220,12 +222,7 @@ class ExternalAxisProgramTests extends MotionKitTestSupport {
     // The last wrist axis is local +Y; make it the tool's free wire axis.
     flange.rotation = [-Math.sqrt(0.5), 0.0, 0.0, Math.sqrt(0.5)];
     final work = [for (frame in fixture.model.frames) if (frame.name == "work") frame][0];
-    final group = robotkit.manipulation.KinematicGroup(fixture.model,
-      fixture.model.links[0].id,
-      flange.id,
-      work.id,
-      null,
-      null,
+    final group = robotkit.manipulation.KinematicGroup(fixture.model, fixture.model.links[0].id, flange.id, work.id,
       null);
     final solver = ManipulatorKinematics(group, 1e-8);
     final preferred = [0.75, 1.57, -1.2, 1.6, -1.97, -1.57, 0.0, 0.0];
@@ -243,8 +240,7 @@ class ExternalAxisProgramTests extends MotionKitTestSupport {
       IkTolerance(),
       [for (_ in 0...8) 1.0],
       [for (_ in 0...8) 1.0],
-      4,
-      [for (_ in 0...count) OrientationPolicy.FreeAboutTool]));
+      {maxCandidates: 4, freedoms: [for (_ in 0...count) OrientationPolicy.FreeAboutTool]}));
     final end = route[count - 1];
     check(end != null && Math.abs(end[6]) < 0.01,
       "whole-path external redundancy retains the requested arm posture instead of the seed's wrist winding");
@@ -330,13 +326,16 @@ class ExternalAxisProgramTests extends MotionKitTestSupport {
     final compiler = ProgramCompiler(solver,
       limits,
       "work",
-      [for (_ in 0...8) 1.0],
-      [for (_ in 0...8) 2.0],
-      [for (_ in 0...8) 20.0],
-      [for (_ in 0...8) "ProgramTests explicit scenario jerk input"],
-      StartTolerances.uniform(8, 0.02, 0.02, 0.02),
-      null,
-      0.0025);
+      {
+        maxVelocity: [for (_ in 0...8) 1.0],
+        maxAcceleration: [for (_ in 0...8) 2.0],
+        maxJerk: [for (_ in 0...8) 20.0],
+        jerkProvenance: [for (_ in 0...8) "ProgramTests explicit scenario jerk input"],
+        startTolerances: StartTolerances.uniform(8, 0.02, 0.02, 0.02)
+      },
+      {
+        cartesianResolution: 0.0025
+      });
     final compiled = compiler.compile(MotionProgram([MotionOp.FollowPath(path, "work", 0.05, [])]),
       entry,
       Int64.ofInt(500));

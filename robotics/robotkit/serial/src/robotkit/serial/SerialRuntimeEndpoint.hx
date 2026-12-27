@@ -6,6 +6,13 @@ import robotkit.runtime.NativeRuntimeEndpoint;
 import robotkit.runtime.RobotRuntime;
 import robotkit.runtime.RobotRuntimeBlueprint;
 import robotkit.runtime.RuntimeEndpoint;
+/** Optional serial link baud rate and timeout/clock-sync bounds. */
+typedef SerialLinkOptions = {
+  ?baud:Int,
+  ?linkLossTimeoutNs:Int64,
+  ?clockSyncBoundNs:Int64
+}
+
 /** Factory for a serial generation-6 endpoint; transport selection stays outside RobotRuntime. */
 class SerialRuntimeEndpoint {
   /**
@@ -19,9 +26,10 @@ class SerialRuntimeEndpoint {
       controllerHex:String,
       binding:DeviceBinding,
       maxTargetError:Float,
-      baud:Int = 115200,
-      ?linkLossTimeoutNs:Int64,
-      ?clockSyncBoundNs:Int64):RuntimeEndpoint {
+      ?options:SerialLinkOptions):RuntimeEndpoint {
+    final baud = options?.baud ?? 115200;
+    final linkLossTimeoutNs = options?.linkLossTimeoutNs ?? std.Int64.ofInt(500000000);
+    final clockSyncBoundNs = options?.clockSyncBoundNs ?? std.Int64.ofInt(30000000);
     if (blueprint == null) throw "Serial runtime requires a compiled blueprint";
     if (devicePath == null || devicePath.trim() == "") throw "Serial runtime requires a device path";
     if (binding == null) throw "Serial runtime requires a device binding";
@@ -34,8 +42,6 @@ class SerialRuntimeEndpoint {
       || maxTargetError < 0.0) {
       throw "Serial runtime requires a finite nonnegative target error budget";
     }
-    if (linkLossTimeoutNs == null) linkLossTimeoutNs = std.Int64.ofInt(500000000);
-    if (clockSyncBoundNs == null) clockSyncBoundNs = std.Int64.ofInt(30000000);
     final device = new rk_serial_device_desc();
     device.set_struct_size(rk_serial_device_desc.byteSize());
     device.set_actuator_count(binding.channels.length);
@@ -98,17 +104,13 @@ class SerialRuntimeEndpoint {
       controllerHex:String,
       binding:DeviceBinding,
       maxTargetError:Float,
-      baud:Int = 115200,
-      ?linkLossTimeoutNs:Int64,
-      ?clockSyncBoundNs:Int64):RobotRuntime {
+      ?options:SerialLinkOptions):RobotRuntime {
     final endpoint = create(blueprint,
       devicePath,
       controllerHex,
       binding,
       maxTargetError,
-      baud,
-      linkLossTimeoutNs,
-      clockSyncBoundNs);
+      options);
     final runtime = RobotRuntime.create(blueprint, endpoint);
     try {
       final switches = robotkit.device.DeviceSwitchSensorAdapter(blueprint, runtime, binding);

@@ -82,15 +82,14 @@ class SceneMachineTests {
     check(restoredContacts[0].surface.filter == materia.project.SceneContactFilter.PairsAndEnvironment,
       "typed hull contact filter round trip");
     near(restoredContacts[0].surface.contactTimeConstant, 0.002, "typed hull compliance round trip");
-    final motion = withMotion(baseMotion, null, true, false);
+    final motion = withMotion(baseMotion, {clearProgram: true, virtualDevice: false});
     final digital:materia.project.SceneArtifact.SceneArtifactDigitalProgram = {
       durationSec: 2,
       loop: false,
       events: [{timeSec: 0.1, channel: "valve/A", value: true}, {timeSec: 1.5, channel: "valve/A", value: false}]
     };
-    final digitalMotion = withMotion(motion, null, false, null, null, digital);
-    final digitalData = withData(data, null, null, null, false, null, null, null, false, null, false, null, false, null,
-      false, null, false, digitalMotion);
+    final digitalMotion = withMotion(motion, {digitalProgram: digital});
+    final digitalData = withData(data, {machineMotion: digitalMotion});
     final saved = SceneArtifact.decode(SceneArtifact.encode(digitalData)).machineMotion;
     if (saved == null) throw "Digital program disappeared";
     final savedProgram = saved.digitalProgram;
@@ -98,53 +97,56 @@ class SceneMachineTests {
     check(savedProgram.events[1].channel == "valve/A" && !savedProgram.events[1].value,
       "typed digital terminal output round trip");
     near(savedProgram.durationSec, 2, "typed digital duration round trip");
-    rejects(() -> SceneArtifact.encode(withData(digitalData, null, null, null, false, null, null, null, false, null,
-      false, null, false, null, false, null, false, withMotion(digitalMotion, null, false, null,
-      [contacts[0], contacts[0]]))), "duplicate hull contact occurrence");
-    rejects(() -> SceneArtifact.encode(withData(digitalData, null, null, null, false, null, null, null, false, null,
-      false, null, false, null, false, null, false, withMotion(digitalMotion, null, false, null,
-      [{occurrence: "absent", surface: surface}]))), "unknown hull contact occurrence");
-    rejects(() -> SceneArtifact.encode(withData(digitalData, null, null, null, false, null, null, null, false, null,
-      false, null, false, null, false, null, false, withMotion(digitalMotion, null, false, null, [{
-        occurrence: "arm",
-        surface: {
-          friction: surface.friction,
-          frictionDimensions: 2,
-          contactTimeConstant: surface.contactTimeConstant,
-          contactDampingRatio: surface.contactDampingRatio,
-          filter: surface.filter
-        }
-      }]))), "unsupported contact friction dimensions");
-    rejects(() -> SceneArtifact.encode(withData(digitalData, null, null, null, false, null, null, null, false, null,
-      false, null, false, null, false, null, false, withMotion(digitalMotion, null, false, null, [{
-        occurrence: "arm",
-        surface: {
-          friction: surface.friction,
-          frictionDimensions: 3,
-          contactTimeConstant: -1,
-          contactDampingRatio: surface.contactDampingRatio,
-          filter: surface.filter
-        }
-      }]))), "negative contact compliance");
+    rejects(() -> SceneArtifact.encode(withData(digitalData, {machineMotion: withMotion(digitalMotion, {contacts: [
+      contacts[0],
+      contacts[0]
+    ]})})), "duplicate hull contact occurrence");
+    rejects(() -> SceneArtifact.encode(withData(digitalData, {machineMotion: withMotion(digitalMotion, {contacts: [{
+      occurrence: "absent",
+      surface: surface
+    }]})})), "unknown hull contact occurrence");
+    rejects(() -> SceneArtifact.encode(withData(digitalData, {machineMotion: withMotion(digitalMotion, {contacts: [{
+      occurrence: "arm",
+      surface: {
+        friction: surface.friction,
+        frictionDimensions: 2,
+        contactTimeConstant: surface.contactTimeConstant,
+        contactDampingRatio: surface.contactDampingRatio,
+        filter: surface.filter
+      }
+    }]})})), "unsupported contact friction dimensions");
+    rejects(() -> SceneArtifact.encode(withData(digitalData, {machineMotion: withMotion(digitalMotion, {contacts: [{
+      occurrence: "arm",
+      surface: {
+        friction: surface.friction,
+        frictionDimensions: 3,
+        contactTimeConstant: -1,
+        contactDampingRatio: surface.contactDampingRatio,
+        filter: surface.filter
+      }
+    }]})})), "negative contact compliance");
     function withDigital(t1:Float):SceneArtifactData
-      return withData(digitalData, null, null, null, false, null, null, null, false, null, false, null, false, null,
-        false, null, false, withMotion(digitalMotion, null, false, null, null, {
-          durationSec: 2,
-          loop: false,
-          events: [{timeSec: 0.1, channel: "valve/A", value: true}, {timeSec: t1, channel: "valve/A", value: false}]
-        }));
+      return withData(digitalData, {machineMotion: withMotion(digitalMotion, {digitalProgram: {
+        durationSec: 2,
+        loop: false,
+        events: [{timeSec: 0.1, channel: "valve/A", value: true}, {timeSec: t1, channel: "valve/A", value: false}]
+      }})});
     rejects(() -> SceneArtifact.encode(withDigital(0.05)), "digital events out of order");
     rejects(() -> SceneArtifact.encode(withDigital(2)), "digital terminal event at program end");
     rejects(() -> SceneArtifact.encode(withDigital(0.1)), "digital output assigned twice at one time");
-    rejects(() -> SceneArtifact.encode(withData(digitalData, null, null, null, false, null, null, null, false, null,
-      false, null, false, null, false, null, false,
-      withMotion(digitalMotion, {axes: ["hinge"], waypoints: [[0.2]], loop: false}))),
+    rejects(() -> SceneArtifact.encode(withData(digitalData, {machineMotion: withMotion(digitalMotion, {program: {
+      axes: ["hinge"],
+      waypoints: [[0.2]],
+      loop: false
+    }})})),
       "axis and digital program execution conflict");
     final basePressDef = definition();
     final frame = AssemblyFrames.identity();
     final pressOccs = basePressDef.occurrences.copy();
-    final pressJoints = [withJoint(basePressDef.joints[0], null, AssemblyJointType.Prismatic, null, null, null,
-      withLimits(basePressDef.joints[0].limits, null, 300))];
+    final pressJoints = [withJoint(basePressDef.joints[0], {
+      type: AssemblyJointType.Prismatic,
+      limits: withLimits(basePressDef.joints[0].limits, null, 300)
+    })];
     for (id in ["depth", "X"]) {
       pressOccs.push({id: id, definition: "body", initialPose: frame});
       pressJoints.push({
@@ -163,8 +165,7 @@ class SceneMachineTests {
     final pressSensors:Array<AssemblySensor> = [for (id in ["top", "left", "right"]) {
       id: id, kind: "joint_switch", joint: "hinge", windowLower: -0.1, windowUpper: 0.1, hysteresis: 0.001
     }];
-    final pressAssembly = withDef(basePressDef, null, null, null, null, pressOccs, pressJoints, null, null, null,
-      pressSensors);
+    final pressAssembly = withDef(basePressDef, {occurrences: pressOccs, joints: pressJoints, sensors: pressSensors});
     function withPress(p:SceneArtifactPressBrake, ?depthAxis:String, ?fingerSwitches:Array<String>,
         ?steps:Array<SceneArtifactPressBrakeStep>, ?extraction:SceneArtifactPressExtraction,
         clearExtraction:Bool = false, ?gaugeR:String, clearGaugeR:Bool = false, ?gaugeClearanceRmm:Float,
@@ -218,9 +219,12 @@ class SceneMachineTests {
     function pressScene(p:SceneArtifactPressBrake, ?def:AssemblyDefinition,
         ?d:SceneArtifactDigitalProgram, ?ctrls:Array<SceneArtifactCellController>,
         ?sigs:Array<SceneArtifactCellSignal>):SceneArtifactData
-      return withData(data, null, null, def ?? pressAssembly, false, null, null, null, false, null, false, null,
-        false, null, false, null, false, withMotion(motion, null, false, null, null, d, d == null, p), ctrls, false,
-        sigs);
+      return withData(data, {
+        assemblyDefinition: def ?? pressAssembly,
+        machineMotion: withMotion(motion, {digitalProgram: d, clearDigital: d == null, pressBrake: p}),
+        controllers: ctrls,
+        signals: sigs
+      });
     final pressData = pressScene(press);
     final pressSaved = SceneArtifact.decode(SceneArtifact.encode(pressData)).machineMotion;
     if (pressSaved == null || pressSaved.pressBrake == null) throw "Press controller disappeared";
@@ -256,9 +260,9 @@ class SceneMachineTests {
       [withPressStep(baseStep, null, null, 78)]))), "press depth must follow clamp travel");
     rejects(() -> SceneArtifact.encode(pressScene(withPress(press, null, null,
       [withPressStep(baseStep, null, 1)]))), "press cannot program an absent R axis");
-    final rAssembly = withDef(pressAssembly, null, null, null, null,
-      pressOccs.concat([{id: "R", definition: "body", initialPose: frame}]),
-      pressJoints.concat([{
+    final rAssembly = withDef(pressAssembly, {
+      occurrences: pressOccs.concat([{id: "R", definition: "body", initialPose: frame}]),
+      joints: pressJoints.concat([{
         id: "R",
         type: AssemblyJointType.Prismatic,
         role: AssemblyJointRole.Tree,
@@ -269,7 +273,8 @@ class SceneMachineTests {
         axis: AssemblyVector(0.0, 0.0, 1.0),
         limits: {lower: -25.0, upper: 120.0, velocity: null, effort: null},
         defaultValue: 0.0
-      }]));
+      }])
+    });
     final lowStep = withPressStep(baseStep, null, -18.5);
     final rPress = withPress(press, null, null, [lowStep], null, false, "R");
     rejects(() -> SceneArtifact.encode(pressScene(rPress, rAssembly)),
@@ -449,7 +454,7 @@ class SceneMachineTests {
           programSha256: programSha256 ?? j.programSha256
         };
     function jobScene(j:SceneArtifactMachining, clearDef:Bool = false):SceneArtifactData
-      return withData(data, null, null, null, clearDef, null, null, j);
+      return withData(data, {clearDef: clearDef, machining: j});
     final restored = SceneArtifact.decode(SceneArtifact.encode(data)).machining;
     if (restored == null) throw "machining job round trip lost the job";
     final restoredSacrificial = restored.sacrificial;
@@ -680,8 +685,7 @@ class SceneMachineTests {
         };
     function printScene(j:SceneArtifactPrinting, ?m:SceneArtifactMachining,
         clearDef:Bool = false):SceneArtifactData
-      return withData(data, null, null, null, clearDef, null, null, m, m == null, null, false, null, false, null,
-        false, null, false, null, null, false, null, false, null, false, j);
+      return withData(data, {clearDef: clearDef, machining: m, clearMachining: m == null, printing: j});
     final hotend = heater("hotend", 0, "sensor", "fan.part");
     final restored = SceneArtifact.decode(SceneArtifact.encode(data)).printing;
     if (restored == null) throw "print job round trip lost the job";

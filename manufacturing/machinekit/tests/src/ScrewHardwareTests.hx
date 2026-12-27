@@ -142,17 +142,19 @@ class ScrewHardwareTests {
     try f() catch (_:Exception) refused = true;
     check(refused, "Unsafe hardware output must be refused");
   }
-  static function profile(reverseNeedsStart:Bool = true):ScrewdriverIoProfile return ScrewdriverIoProfile([0, 1],
-    [{slot: 1, code: 1}, {slot: 2, code: 2}],
-    2,
-    3,
-    4,
-    0,
-    1,
-    2,
-    reverseNeedsStart,
-    "hardware-test-clock",
-    0.05);
+  static function profile(reverseNeedsStart:Bool = true):ScrewdriverIoProfile return ScrewdriverIoProfile({
+    programBits: [0, 1],
+    programs: [{slot: 1, code: 1}, {slot: 2, code: 2}],
+    start: 2,
+    reverse: 3,
+    vacuum: 4,
+    ready: 0,
+    ok: 1,
+    nok: 2,
+    reverseNeedsStart: reverseNeedsStart,
+    clockId: "hardware-test-clock",
+    maximumAge: 0.05
+  });
   static function event(channel:String,
       value:ProcessEventValue):FiredProcessEvent return FiredProcessEvent(Int64.ofInt(0),
     channel,
@@ -317,16 +319,16 @@ class ScrewHardwareTests {
       RobotKitRuntimeConstants.RK_RUNTIME_JOINT_REVOLUTE,
       0,
       1,
-      -1,
-      1,
-      1));
+      {lower: -1, upper: 1, maxEffort: 1}));
     blueprint.sensors.push(RobotRuntimeSensorBlueprint("driver",
       "tool_screwdriver",
-      "driver_frame",
-      "base_link",
-      0,
-      [0, 0, 0],
-      [0, 0, 0, 1]));
+      {
+        frameId: "driver_frame",
+        linkId: "base_link",
+        link: 0,
+        position: [0, 0, 0],
+        rotation: [0, 0, 0, 1]
+      }));
     for (name in ["start", "reverse", "vacuum"]) {
       blueprint.addChannel(ProcessChannelDeclaration(name,
         Digital(false),

@@ -48,52 +48,28 @@ class ProjectKitTestSupport {
     return "";
   }
 
-  public static function withData(d:SceneArtifactData,
-      ?sheets:Array<materia.project.SceneArtifactSheet>,
-      ?parts:Array<SceneArtifactPart>,
-      ?assemblyDefinition:AssemblyDefinition,
-      clearDef:Bool = false,
-      ?assemblyState:AssemblyStateRecord,
-      ?presentation:materia.presentation.AssemblyPresentation,
-      ?machining:SceneArtifactMachining,
-      clearMachining:Bool = false,
-      ?mobileBase:SceneArtifactMobileBase,
-      clearBase:Bool = false,
-      ?missions:Array<SceneArtifactMission>,
-      clearMissions:Bool = false,
-      ?robotTools:Array<SceneArtifactRobotTool>,
-      clearTools:Bool = false,
-      ?robotSensors:Array<SceneArtifactRobotSensor>,
-      clearSensors:Bool = false,
-      ?machineMotion:SceneArtifactMachineMotion,
-      ?controllers:Array<SceneArtifactCellController>,
-      clearControllers:Bool = false,
-      ?signals:Array<SceneArtifactCellSignal>,
-      clearSignals:Bool = false,
-      ?project:SceneArtifactProject,
-      clearProject:Bool = false,
-      ?printing:SceneArtifactPrinting):SceneArtifactData return {
-        sheets: sheets ?? d.sheets,
-        lengthUnit: d.lengthUnit,
-        metresPerUnit: d.metresPerUnit,
-        parts: parts ?? d.parts,
-        assemblyDefinition: clearDef ? null : (assemblyDefinition ?? d.assemblyDefinition),
-        assemblyState: assemblyState ?? d.assemblyState,
-        presentation: presentation ?? d.presentation,
-        recipeDocument: d.recipeDocument,
-        recipeDiagnostics: d.recipeDiagnostics,
-        machining: clearMachining ? null : (machining ?? d.machining),
-        mobileBase: clearBase ? null : (mobileBase ?? d.mobileBase),
-        missions: clearMissions ? null : (missions ?? d.missions),
-        robotTools: clearTools ? null : (robotTools ?? d.robotTools),
-        robotSensors: clearSensors ? null : (robotSensors ?? d.robotSensors),
-        machineMotion: machineMotion ?? d.machineMotion,
-        controllers: clearControllers ? null : (controllers ?? d.controllers),
-        signals: clearSignals ? null : (signals ?? d.signals),
-        project: clearProject ? null : (project ?? d.project),
-        printing: printing ?? d.printing,
-        wireCutting: d.wireCutting
-      };
+  public static function withData(d:SceneArtifactData, patch:SceneDataPatch):SceneArtifactData return {
+    sheets: patch.sheets ?? d.sheets,
+    lengthUnit: d.lengthUnit,
+    metresPerUnit: d.metresPerUnit,
+    parts: patch.parts ?? d.parts,
+    assemblyDefinition: patch.clearDef == true ? null : (patch.assemblyDefinition ?? d.assemblyDefinition),
+    assemblyState: patch.assemblyState ?? d.assemblyState,
+    presentation: patch.presentation ?? d.presentation,
+    recipeDocument: d.recipeDocument,
+    recipeDiagnostics: d.recipeDiagnostics,
+    machining: patch.clearMachining == true ? null : (patch.machining ?? d.machining),
+    mobileBase: patch.clearBase == true ? null : (patch.mobileBase ?? d.mobileBase),
+    missions: patch.clearMissions == true ? null : (patch.missions ?? d.missions),
+    robotTools: patch.clearTools == true ? null : (patch.robotTools ?? d.robotTools),
+    robotSensors: patch.clearSensors == true ? null : (patch.robotSensors ?? d.robotSensors),
+    machineMotion: patch.machineMotion ?? d.machineMotion,
+    controllers: patch.clearControllers == true ? null : (patch.controllers ?? d.controllers),
+    signals: patch.clearSignals == true ? null : (patch.signals ?? d.signals),
+    project: patch.clearProject == true ? null : (patch.project ?? d.project),
+    printing: patch.printing ?? d.printing,
+    wireCutting: d.wireCutting
+  };
 
   public static function withPart(p:SceneArtifactPart, ?id:String, ?faceRanges:Array<SceneArtifactFaceRange>,
       ?threads:Array<materia.project.ThreadRenderData>,
@@ -127,49 +103,42 @@ class ProjectKitTestSupport {
         details: details ?? p.details
       };
 
-  public static function withDef(d:AssemblyDefinition, ?schemaVersion:Int, ?id:String, ?lengthUnit:String,
-      ?definitions:Array<AssemblyComponentDefinition>, ?occurrences:Array<AssemblyComponentOccurrence>,
-      ?joints:Array<KinematicJoint>, ?couplings:Array<AssemblyJointCoupling>,
-      ?assemblies:Array<AssemblySubdefinition>, ?actuators:Array<AssemblyActuator>,
-      ?sensors:Array<AssemblySensor>, clearSensors:Bool = false,
-      ?switches:Array<AssemblySwitch>):AssemblyDefinition return {
-        schemaVersion: schemaVersion ?? d.schemaVersion,
-        id: id ?? d.id,
-        lengthUnit: lengthUnit ?? d.lengthUnit,
-        definitions: definitions ?? d.definitions,
-        occurrences: occurrences ?? d.occurrences,
-        joints: joints ?? d.joints,
-        couplings: couplings ?? d.couplings,
-        assemblies: assemblies ?? d.assemblies,
-        exposedConnectors: d.exposedConnectors,
-        mates: d.mates,
-        actuators: actuators ?? d.actuators,
-        encoders: d.encoders,
-        elasticNetworks: d.elasticNetworks,
-        sensors: clearSensors ? null : (sensors ?? d.sensors),
-        switches: switches ?? d.switches
-      };
+  public static function withDef(d:AssemblyDefinition, patch:AssemblyDefPatch):AssemblyDefinition return {
+    schemaVersion: patch.schemaVersion ?? d.schemaVersion,
+    id: patch.id ?? d.id,
+    lengthUnit: patch.lengthUnit ?? d.lengthUnit,
+    definitions: patch.definitions ?? d.definitions,
+    occurrences: patch.occurrences ?? d.occurrences,
+    joints: patch.joints ?? d.joints,
+    couplings: patch.couplings ?? d.couplings,
+    assemblies: patch.assemblies ?? d.assemblies,
+    exposedConnectors: d.exposedConnectors,
+    mates: d.mates,
+    actuators: patch.actuators ?? d.actuators,
+    encoders: d.encoders,
+    elasticNetworks: d.elasticNetworks,
+    sensors: patch.clearSensors == true ? null : (patch.sensors ?? d.sensors),
+    switches: patch.switches ?? d.switches
+  };
 
-  public static function withJoint(j:KinematicJoint, ?id:String, ?type:AssemblyJointType, ?role:AssemblyJointRole,
-      ?child:String, ?axis:AssemblyVector, ?limits:AssemblyJointLimits, ?driven:Bool, ?passive:Bool,
-      ?stop:AssemblyJointStop):KinematicJoint return {
-        id: id ?? j.id,
-        type: type ?? j.type,
-        role: role ?? j.role,
-        parent: j.parent,
-        parentConnector: j.parentConnector,
-        child: child ?? j.child,
-        childConnector: j.childConnector,
-        axis: axis ?? j.axis,
-        limits: limits ?? j.limits,
-        defaultValue: j.defaultValue,
-        driven: driven ?? j.driven,
-        passive: passive ?? j.passive,
-        closureTolerance: j.closureTolerance,
-        stop: stop ?? j.stop,
-        biasForce: j.biasForce,
-        includePath: j.includePath
-      };
+  public static function withJoint(j:KinematicJoint, patch:JointPatch):KinematicJoint return {
+    id: patch.id ?? j.id,
+    type: patch.type ?? j.type,
+    role: patch.role ?? j.role,
+    parent: j.parent,
+    parentConnector: j.parentConnector,
+    child: patch.child ?? j.child,
+    childConnector: j.childConnector,
+    axis: patch.axis ?? j.axis,
+    limits: patch.limits ?? j.limits,
+    defaultValue: j.defaultValue,
+    driven: patch.driven ?? j.driven,
+    passive: patch.passive ?? j.passive,
+    closureTolerance: j.closureTolerance,
+    stop: patch.stop ?? j.stop,
+    biasForce: j.biasForce,
+    includePath: j.includePath
+  };
 
   public static function withLimits(l:AssemblyJointLimits, ?lower:Float, ?upper:Float,
       clearUpper:Bool = false,
@@ -202,16 +171,14 @@ class ProjectKitTestSupport {
         includeFolder: o.includeFolder
       };
 
-  public static function withMotion(m:SceneArtifactMachineMotion, ?program:SceneArtifactAxisProgram,
-      clearProgram:Bool = false, ?virtualDevice:Bool, ?contacts:Array<SceneArtifactHullContact>,
-      ?digitalProgram:SceneArtifactDigitalProgram, clearDigital:Bool = false,
-      ?pressBrake:SceneArtifactPressBrake):SceneArtifactMachineMotion return {
+  public static function withMotion(m:SceneArtifactMachineMotion,
+      patch:MachineMotionPatch):SceneArtifactMachineMotion return {
         belts: m.belts,
-        program: clearProgram ? null : (program ?? m.program),
-        virtualDevice: virtualDevice ?? m.virtualDevice,
-        contacts: contacts ?? m.contacts,
-        digitalProgram: clearDigital ? null : (digitalProgram ?? m.digitalProgram),
-        pressBrake: pressBrake ?? m.pressBrake,
+        program: patch.clearProgram == true ? null : (patch.program ?? m.program),
+        virtualDevice: patch.virtualDevice ?? m.virtualDevice,
+        contacts: patch.contacts ?? m.contacts,
+        digitalProgram: patch.clearDigital == true ? null : (patch.digitalProgram ?? m.digitalProgram),
+        pressBrake: patch.pressBrake ?? m.pressBrake,
         hobbing: m.hobbing,
         enclosureGuard: m.enclosureGuard,
         cableChains: m.cableChains,
@@ -283,4 +250,72 @@ class ProjectKitTestSupport {
     };
     return data;
   }
+}
+
+/** Optional field overrides for `ProjectKitTestSupport.withData`. */
+typedef SceneDataPatch = {
+  ?sheets:Array<materia.project.SceneArtifactSheet>,
+  ?parts:Array<SceneArtifactPart>,
+  ?assemblyDefinition:AssemblyDefinition,
+  ?clearDef:Bool,
+  ?assemblyState:AssemblyStateRecord,
+  ?presentation:materia.presentation.AssemblyPresentation,
+  ?machining:SceneArtifactMachining,
+  ?clearMachining:Bool,
+  ?mobileBase:SceneArtifactMobileBase,
+  ?clearBase:Bool,
+  ?missions:Array<SceneArtifactMission>,
+  ?clearMissions:Bool,
+  ?robotTools:Array<SceneArtifactRobotTool>,
+  ?clearTools:Bool,
+  ?robotSensors:Array<SceneArtifactRobotSensor>,
+  ?clearSensors:Bool,
+  ?machineMotion:SceneArtifactMachineMotion,
+  ?controllers:Array<SceneArtifactCellController>,
+  ?clearControllers:Bool,
+  ?signals:Array<SceneArtifactCellSignal>,
+  ?clearSignals:Bool,
+  ?project:SceneArtifactProject,
+  ?clearProject:Bool,
+  ?printing:SceneArtifactPrinting
+}
+
+/** Optional field overrides for `ProjectKitTestSupport.withDef`. */
+typedef AssemblyDefPatch = {
+  ?schemaVersion:Int,
+  ?id:String,
+  ?lengthUnit:String,
+  ?definitions:Array<AssemblyComponentDefinition>,
+  ?occurrences:Array<AssemblyComponentOccurrence>,
+  ?joints:Array<KinematicJoint>,
+  ?couplings:Array<AssemblyJointCoupling>,
+  ?assemblies:Array<AssemblySubdefinition>,
+  ?actuators:Array<AssemblyActuator>,
+  ?sensors:Array<AssemblySensor>,
+  ?clearSensors:Bool,
+  ?switches:Array<AssemblySwitch>
+}
+
+/** Optional field overrides for `ProjectKitTestSupport.withJoint`. */
+typedef JointPatch = {
+  ?id:String,
+  ?type:AssemblyJointType,
+  ?role:AssemblyJointRole,
+  ?child:String,
+  ?axis:AssemblyVector,
+  ?limits:AssemblyJointLimits,
+  ?driven:Bool,
+  ?passive:Bool,
+  ?stop:AssemblyJointStop
+}
+
+/** Optional field overrides for `ProjectKitTestSupport.withMotion`. */
+typedef MachineMotionPatch = {
+  ?program:SceneArtifactAxisProgram,
+  ?clearProgram:Bool,
+  ?virtualDevice:Bool,
+  ?contacts:Array<SceneArtifactHullContact>,
+  ?digitalProgram:SceneArtifactDigitalProgram,
+  ?clearDigital:Bool,
+  ?pressBrake:SceneArtifactPressBrake
 }

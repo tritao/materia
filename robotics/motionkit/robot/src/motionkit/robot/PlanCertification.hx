@@ -42,6 +42,16 @@ typedef PlanCertificationContext = {
   var mergeRefused:(String) -> Void;
 }
 
+private typedef ClearanceRecord = {
+  status:Int,
+  method:Int,
+  pair:Null<robotkit.manipulation.ClearanceViolation>,
+  time:Float,
+  start:Float,
+  end:Float,
+  ?resolutionNs:Int64
+}
+
 /** Certifies transformed motion and owns any execution plan until all checks succeed. */
 class PlanCertification {
   final context:PlanCertificationContext;
@@ -93,12 +103,16 @@ class PlanCertification {
           mergedPlan = ExecutionPlan.create(transforms.merged,
             planLimits,
             id,
-            pending.startQ,
-            pending.startVelocity,
-            pending.startAcceleration,
-            context.startTolerances.position,
-            context.startTolerances.velocity,
-            context.startTolerances.acceleration,
+            {
+              positions: pending.startQ,
+              velocities: pending.startVelocity,
+              accelerations: pending.startAcceleration
+            },
+            {
+              position: context.startTolerances.position,
+              velocity: context.startTolerances.velocity,
+              acceleration: context.startTolerances.acceleration
+            },
             pending.events);
         } catch (error:Exception) {
           context.mergeRefused('$error');
@@ -108,12 +122,16 @@ class PlanCertification {
       final completedPlan:ExecutionPlan = mergedPlan ?? ExecutionPlan.create(timedMotion,
         planLimits,
         id,
-        pending.startQ,
-        pending.startVelocity,
-        pending.startAcceleration,
-        context.startTolerances.position,
-        context.startTolerances.velocity,
-        context.startTolerances.acceleration,
+        {
+          positions: pending.startQ,
+          velocities: pending.startVelocity,
+          accelerations: pending.startAcceleration
+        },
+        {
+          position: context.startTolerances.position,
+          velocity: context.startTolerances.velocity,
+          acceleration: context.startTolerances.acceleration
+        },
         pending.events);
       if (pending.continues) completedPlan.markContinuing();
       plan = completedPlan;
@@ -138,19 +156,8 @@ class PlanCertification {
       mark("taskSpaceCertificate");
       final auditTask =
         (#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_VERIFY_TASK") #end) == "1";
-      if (pending.path != null && (taskProof == null || auditTask)) {
-        checkTaskSpace(completedPlan,
-          pending.path,
-          pending.checkDistances,
-          pending.checkTimes,
-          pending.opIndex,
-          pending.authoredPolyline,
-          pending.blendTolerance,
-          pending.taskSampleDistances,
-          taskProof,
-          shaped && !pending.filtered ? context.shapingDelay : 0.0,
-          shaped && !pending.filtered ? context.shapingTail : 0.0,
-          shaped ? context.shapingDeviation : 0.0);
+      if (geometryPath != null && (taskProof == null || auditTask)) {
+        checkTaskSpace(completedPlan, geometryPath, pending, shaped, taskProof);
       }
       if (taskProof != null) {
         completedPlan.report.setTaskSpaceBound(taskProof.positionBound,
@@ -274,13 +281,14 @@ class PlanCertification {
           when = t;
         }
       }
-      setClearance(plan,
-        TrajectoryCoreConstants.MK_CHECK_PASSED,
-        TrajectoryCoreConstants.MK_CHECK_METHOD_BOUND,
-        closest,
-        when,
-        0.0,
-        duration);
+      setClearance(plan, {
+        status: TrajectoryCoreConstants.MK_CHECK_PASSED,
+        method: TrajectoryCoreConstants.MK_CHECK_METHOD_BOUND,
+        pair: closest,
+        time: when,
+        start: 0.0,
+        end: duration
+      });
       return;
     }
     final events = [for (event in context.clearanceEvents) if (event.op == pending.opIndex) event];
@@ -303,56 +311,53 @@ class PlanCertification {
     }
     final failure = proof.failure;
     if (failure != null) {
-      setClearance(plan,
-        TrajectoryCoreConstants.MK_CHECK_FAILED,
-        TrajectoryCoreConstants.MK_CHECK_METHOD_BOUND,
-        failure,
-        proof.failureTime,
-        proof.failureTime,
-        proof.failureTime);
+      setClearance(plan, {
+        status: TrajectoryCoreConstants.MK_CHECK_FAILED,
+        method: TrajectoryCoreConstants.MK_CHECK_METHOD_BOUND,
+        pair: failure,
+        time: proof.failureTime,
+        start: proof.failureTime,
+        end: proof.failureTime
+      });
       throw 'trajectory clearance bound (${failure.a}, ${failure.b}): ${failure.distance} < ${failure.required} at ${proof.failureTime} s';
     }
     if (proof.closed) {
-      setClearance(plan,
-        TrajectoryCoreConstants.MK_CHECK_PASSED,
-        TrajectoryCoreConstants.MK_CHECK_METHOD_BOUND,
-        proof.closest,
-        proof.closestTime,
-        0.0,
-        duration);
+      setClearance(plan, {
+        status: TrajectoryCoreConstants.MK_CHECK_PASSED,
+        method: TrajectoryCoreConstants.MK_CHECK_METHOD_BOUND,
+        pair: proof.closest,
+        time: proof.closestTime,
+        start: 0.0,
+        end: duration
+      });
     }
     else {
-      setClearance(plan,
-        TrajectoryCoreConstants.MK_CHECK_PASSED,
-        TrajectoryCoreConstants.MK_CHECK_METHOD_SAMPLED,
-        proof.closest,
-        proof.closestTime,
-        proof.openStart,
-        proof.openEnd,
-        Int64.ofInt(10000000));
+      setClearance(plan, {
+        status: TrajectoryCoreConstants.MK_CHECK_PASSED,
+        method: TrajectoryCoreConstants.MK_CHECK_METHOD_SAMPLED,
+        pair: proof.closest,
+        time: proof.closestTime,
+        start: proof.openStart,
+        end: proof.openEnd,
+        resolutionNs: Int64.ofInt(10000000)
+      });
     }
   }
 
-  static function setClearance(plan:ExecutionPlan,
-      status:Int,
-      method:Int,
-      pair:Null<robotkit.manipulation.ClearanceViolation>,
-      time:Float,
-      start:Float,
-      end:Float,
-      ?resolutionNs:Int64):Void {
-    final resolution = resolutionNs ?? Int64.ofInt(0);
-    if (pair == null) plan.report.setCollision(status, method, 0.0, 0.0, time, start, end, resolution, "", "");
-    else plan.report.setCollision(status,
-      method,
-      pair.distance,
-      pair.required,
-      time,
-      start,
-      end,
-      resolution,
-      pair.a,
-      pair.b);
+  static function setClearance(plan:ExecutionPlan, record:ClearanceRecord):Void {
+    final resolution = record.resolutionNs ?? Int64.ofInt(0);
+    final pair = record.pair;
+    if (pair == null) {
+      plan.report.setCollision(record.status,
+        record.method,
+        {distance: 0.0, required: 0.0, timeSeconds: record.time, resolutionNs: resolution},
+        {segmentStart: record.start, segmentEnd: record.end, nameA: "", nameB: ""});
+    } else {
+      plan.report.setCollision(record.status,
+        record.method,
+        {distance: pair.distance, required: pair.required, timeSeconds: record.time, resolutionNs: resolution},
+        {segmentStart: record.start, segmentEnd: record.end, nameA: pair.a, nameB: pair.b});
+    }
   }
 
   /**
@@ -380,16 +385,18 @@ class PlanCertification {
   /** `checkDistances` along the path, each at its exact `checkTimes`, then the trajectory clock at 1 ms. */
   function checkTaskSpace(plan:ExecutionPlan,
       path:PosePath,
-      checkDistances:Array<Float>,
-      checkTimes:Array<Float>,
-      index:Int,
-      authoredPolyline:Null<Array<Transform3>>,
-      blendTolerance:Float,
-      taskSampleDistances:Array<Float>,
-      ?certificate:JointCurveTask,
-      lag:Float = 0.0,
-      tail:Float = 0.0,
-      spread:Float = 0.0):Void {
+      pending:PendingMotion,
+      shaped:Bool,
+      ?certificate:JointCurveTask):Void {
+    final checkDistances = pending.checkDistances;
+    final checkTimes = pending.checkTimes;
+    final index = pending.opIndex;
+    final authoredPolyline = pending.authoredPolyline;
+    final blendTolerance = pending.blendTolerance;
+    final taskSampleDistances = pending.taskSampleDistances;
+    final lag = shaped && !pending.filtered ? context.shapingDelay : 0.0;
+    final tail = shaped && !pending.filtered ? context.shapingTail : 0.0;
+    final spread = shaped ? context.shapingDeviation : 0.0;
     var worst = 0.0;
     var worstTime = 0.0;
     var worstOrientation = 0.0;
@@ -486,36 +493,17 @@ class PlanCertification {
     if (failure != null) throw failure;
   }
 
-  static function distanceToSegment(point:Transform3, start:Transform3,
-      end:Transform3):Float return pointToSegmentDistance(point.x,
-    point.y,
-    point.z,
-    start.x,
-    start.y,
-    start.z,
-    end.x,
-    end.y,
-    end.z);
-
   /** Distance uses coordinates directly; authored polylines are checked at every trajectory sample. */
-  static function pointToSegmentDistance(px:Float,
-      py:Float,
-      pz:Float,
-      sx:Float,
-      sy:Float,
-      sz:Float,
-      ex:Float,
-      ey:Float,
-      ez:Float):Float {
-    final dx = ex - sx;
-    final dy = ey - sy;
-    final dz = ez - sz;
+  static function distanceToSegment(point:Transform3, start:Transform3, end:Transform3):Float {
+    final dx = end.x - start.x;
+    final dy = end.y - start.y;
+    final dz = end.z - start.z;
     final lengthSquared = dx * dx + dy * dy + dz * dz;
     final fraction = lengthSquared <= 0.0 ? 0.0 : Math.max(0.0,
-      Math.min(1.0, ((px - sx) * dx + (py - sy) * dy + (pz - sz) * dz) / lengthSquared));
-    final x = px - sx - fraction * dx;
-    final y = py - sy - fraction * dy;
-    final z = pz - sz - fraction * dz;
+      Math.min(1.0, ((point.x - start.x) * dx + (point.y - start.y) * dy + (point.z - start.z) * dz) / lengthSquared));
+    final x = point.x - start.x - fraction * dx;
+    final y = point.y - start.y - fraction * dy;
+    final z = point.z - start.z - fraction * dz;
     return Math.sqrt(x * x + y * y + z * z);
   }
 

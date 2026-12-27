@@ -15,6 +15,18 @@ typedef PlateSeat = {
   var holes:Array<{x:Float, y:Float, diameter:Float}>;
 }
 
+typedef PlateSlot = {
+  x:Float,
+  y:Float,
+  length:Float,
+  width:Float
+}
+
+typedef SeatedPlateOptions = {
+  ?slots:Array<PlateSlot>,
+  ?material:String
+}
+
 /**
  * A flat plate lying on its base (z = 0), centred on its origin. It owns the layout of what mounts on it: each seat is a
  * connector and the holes for its fasteners, so moving a seat moves both, and a part mounted on a seat sits where the seat
@@ -22,7 +34,7 @@ typedef PlateSeat = {
  * width along Y) are cut clean through.
  */
 class SeatedPlate extends MachineComponent {
-  public final slots:Array<{x:Float, y:Float, length:Float, width:Float}>;
+  public final slots:Array<PlateSlot>;
 
   public function new(drawing:String,
       public final length:Float,
@@ -30,10 +42,10 @@ class SeatedPlate extends MachineComponent {
       public final thickness:Float,
       name:String,
       public final seats:Array<PlateSeat>,
-      ?slots:Array<{x:Float, y:Float, length:Float, width:Float}>,
-      material:String = "aluminium 6061") {
+      ?options:SeatedPlateOptions) {
     if (!(length > 0) || !(width > 0) || !(thickness > 0)) throw "A seated plate needs positive dimensions";
-    final slotList = slots ?? [];
+    final slotList = options?.slots ?? [];
+    final material = options?.material ?? "aluminium 6061";
     this.slots = slotList;
     super('${name.toUpperCase()}-${Dimension.format(length)}x${Dimension.format(width)}x${Dimension.format(thickness)}'
       + layoutTag(seats,

@@ -1,5 +1,12 @@
 package motionkit.axis;
 
+/** Optional home coordinate and explicit per-joint scale/offset mapping for `MotionAxisBlueprint`. */
+typedef MotionAxisOptions = {
+  ?homePosition:Float,
+  ?jointScales:Array<Float>,
+  ?jointOffsets:Array<Float>
+}
+
 /**
  * Stable logical-axis mapping authored separately from runtime joint indices.
  * Multiple joint IDs are supported so dual-motor axes do not need a different
@@ -19,9 +26,10 @@ class MotionAxisBlueprint {
       public final upperLimit:Float,
       public final maxVelocity:Float = 0.0,
       public final maxAcceleration:Float = 0.0,
-      ?homePosition:Float,
-      ?jointScales:Array<Float>,
-      ?jointOffsets:Array<Float>) {
+      ?options:MotionAxisOptions) {
+    final homePosition = options?.homePosition;
+    final jointScales = options?.jointScales;
+    final jointOffsets = options?.jointOffsets;
     if (id == null || id.trim() == "") throw "Motion axis needs a non-empty ID";
     if (jointIds == null || jointIds.length == 0) throw 'Motion axis "$id" needs at least one joint';
     if (!Math.isFinite(lowerLimit)

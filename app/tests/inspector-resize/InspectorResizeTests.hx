@@ -21,7 +21,7 @@ class InspectorResizeTests {
     check(cliArgs.length == 1, "Pass a hobber artifact path to exercise the Xbridge inspector");
     final path = cliArgs[0];
     final app = ReferenceEditorApp(fonts, "/tmp/materia-inspector-resize-" + std.process.Environment.id() + ".json",
-      null, null, null, null, path);
+      null, {projectPath: path});
     app.treeModel.selectKey("project:machine/Xbridge");
     check(app.scene.selectedId == "project:machine/Xbridge", "Xbridge can be selected");
     final ui = UiContext(null, fonts);

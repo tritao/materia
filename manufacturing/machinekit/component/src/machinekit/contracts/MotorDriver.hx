@@ -287,9 +287,7 @@ class MotorDriver extends MachineComponent {
       PhaseRmsCurrent(v.number("current")),
       v.integer("microsteps"),
       v.boolean("wiredSupply") ? null : DcVoltage(v.number("voltage"))),
-      false,
-      false,
-      ["current", "microsteps", "wiredSupply", "voltage"]).numbered(v -> {
+      false, {bomExcludedInputs: ["current", "microsteps", "wiredSupply", "voltage"]}).numbered(v -> {
         final model = v.token("designation");
         return model.startsWith("GENERIC-")
           ? "DRIVER-ASSUMED-" + model.removePrefix("GENERIC-") : model;

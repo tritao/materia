@@ -5,6 +5,17 @@ import bimkit.core.Stair.StairStrip;
 
 /** One prism shared by the CAD model and section views. Profiles are in XZ or YZ,
     except for horizontal profiles whose XY polygons are swept upwards. */
+private typedef BandGeometry = {
+  final a:Float;
+  final b:Float;
+  final cross:Float;
+  final bottomA:Float;
+  final ?bottomB:Float;
+  final topA:Float;
+  final ?topB:Float;
+  final thickness:Float;
+}
+
 class StairPiece {
 
   function new(public final role:String, public final strip:Int, public final vertical:Bool,
@@ -96,10 +107,23 @@ class StairPiece {
     final bottom = Math.max(0, seat - 2 * s.riser);
     function beam(a:Float, b:Float, left:Float, right:Float):Void {
       final cross = Math.min(across(s, f, left), across(s, f, right));
-      band(out, "stringer", 1, f.vertical, f.at(a), f.at(b), cross, bottom, bottom, seat, seat, right - left);
+      band(out, "stringer", 1, f.vertical, {
+        a: f.at(a),
+        b: f.at(b),
+        cross: cross,
+        bottomA: bottom,
+        topA: seat,
+        thickness: right - left
+      });
     }
-    band(out, "landing", 1, f.vertical, f.at(0), f.at(f.run), Math.min(across(s, f, 0), across(s, f, f.width)),
-      seat, seat, top, top, f.width);
+    band(out, "landing", 1, f.vertical, {
+      a: f.at(0),
+      b: f.at(f.run),
+      cross: Math.min(across(s, f, 0), across(s, f, f.width)),
+      bottomA: seat,
+      topA: top,
+      thickness: f.width
+    });
     beam(0, f.run - side, 0, side);
     beam(f.run - side, f.run, 0, f.width);
     if (back) beam(0, f.run - side, f.width - side, f.width);
@@ -210,14 +234,15 @@ class StairPiece {
     }
   }
 
-  static function band(out:Array<StairPiece>, role:String, index:Int, vertical:Bool, a:Float, b:Float,
-      cross:Float, bottomA:Float, bottomB:Float, topA:Float, topB:Float, thickness:Float):Void {
+  static function band(out:Array<StairPiece>, role:String, index:Int, vertical:Bool, geom:BandGeometry):Void {
+    final bottomB = geom.bottomB ?? geom.bottomA;
+    final topB = geom.topB ?? geom.topA;
     out.push(StairPiece(role, index, vertical, [
-      {u: a, z: bottomA},
-      {u: b, z: bottomB},
-      {u: b, z: topB},
-      {u: a, z: topA}
-    ], cross, cross + thickness));
+      {u: geom.a, z: geom.bottomA},
+      {u: geom.b, z: bottomB},
+      {u: geom.b, z: topB},
+      {u: geom.a, z: geom.topA}
+    ], geom.cross, geom.cross + geom.thickness));
   }
 
   /** Slab-side runs touching the outside face of a flight rail. A return flight may
@@ -243,9 +268,16 @@ class StairPiece {
         final positive = left == ((f.vertical ? -f.sign : f.sign) > 0);
         final cross = base + (positive ? f.width - t : 0);
         final guards = adjacentGuards(s, f.vertical, cross);
-        band(out, "rail", index, f.vertical, f.at(0), f.at(f.run), cross, top(0) - t, top(f.run) - t, top(0),
-          top(f.run),
-          t);
+        band(out, "rail", index, f.vertical, {
+          a: f.at(0),
+          b: f.at(f.run),
+          cross: cross,
+          bottomA: top(0) - t,
+          bottomB: top(f.run) - t,
+          topA: top(0),
+          topB: top(f.run),
+          thickness: t
+        });
         // If the handrail is higher than the floor guard, continue the terminal
         // post above its cap. Only bridge a full post footprint on the slab side.
         if (index == s.strips.length - 1 && s.spec.railHeight > s.spec.railing.guardHeight) {
@@ -256,7 +288,14 @@ class StairPiece {
             f.vertical ? Math.min(u, v) : outside)
             && g.contains(f.vertical ? outside + t : Math.max(u, v), f.vertical ? Math.max(u, v) : outside + t))) {
             final z = s.rise + s.spec.railing.guardHeight;
-            band(out, "post", -1, f.vertical, u, v, outside, z, z, top(f.run), top(f.run), t);
+            band(out, "post", -1, f.vertical, {
+              a: u,
+              b: v,
+              cross: outside,
+              bottomA: z,
+              topA: top(f.run),
+              thickness: t
+            });
           }
         }
         for (j in 0...f.steps) {
@@ -278,7 +317,15 @@ class StairPiece {
                 s.slabUnderside, true);
               out.push(StairPiece("post", index, f.vertical, path, cross, cross + t));
             } else {
-              band(out, "post", index, f.vertical, u, v, cross, foot, foot, top(a) - t, top(b) - t, t);
+              band(out, "post", index, f.vertical, {
+                a: u,
+                b: v,
+                cross: cross,
+                bottomA: foot,
+                topA: top(a) - t,
+                topB: top(b) - t,
+                thickness: t
+              });
             }
           }
         }
@@ -297,16 +344,36 @@ class StairPiece {
     function link(b:Float, length:Float, h:Float):Void {
       if (length <= 0) return;
       final cross = Math.min(across(s, f, b), across(s, f, b + t));
-      band(out, "rail", 1, f.vertical, f.at(0), f.at(length), cross, h - t, h - t, h, h, t);
+      band(out, "rail", 1, f.vertical, {
+        a: f.at(0),
+        b: f.at(length),
+        cross: cross,
+        bottomA: h - t,
+        topA: h,
+        thickness: t
+      });
     }
     link(w - t, inset, z);
     if (back) link(f.width - w, inset, high);
     final cross = Math.min(f.at(inset), f.at(inset + t));
     final end = back ? f.width - w + t : f.width;
-    band(out, "post", 1, !f.vertical, across(s, f, w - t), across(s, f, w), cross, z - t, z - t, high, high, t);
+    band(out, "post", 1, !f.vertical, {
+      a: across(s, f, w - t),
+      b: across(s, f, w),
+      cross: cross,
+      bottomA: z - t,
+      topA: high,
+      thickness: t
+    });
     if (end > w) {
-      band(out, "rail", 1, !f.vertical, across(s, f, w), across(s, f, end), cross, high - t, high - t, high,
-        high, t);
+      band(out, "rail", 1, !f.vertical, {
+        a: across(s, f, w),
+        b: across(s, f, end),
+        cross: cross,
+        bottomA: high - t,
+        topA: high,
+        thickness: t
+      });
     }
   }
 
@@ -329,8 +396,8 @@ class StairPiece {
       final a = across(s, f, d);
       final b = across(s, f, d + t);
       final base = foot + (quarter * n + Math.floor(n / 2)) * s.riser;
-      band(out, "post", 1, !f.vertical, a, b, cross, base, base, height - t, height - t, t);
-      band(out, "rail", 1, !f.vertical, a, b, cross, height - t, height - t, height, height, t);
+      band(out, "post", 1, !f.vertical, {a: a, b: b, cross: cross, bottomA: base, topA: height - t, thickness: t});
+      band(out, "rail", 1, !f.vertical, {a: a, b: b, cross: cross, bottomA: height - t, topA: height, thickness: t});
     }
     function run(vertical:Bool, a:Float, b:Float, low:Float, h0:Float, h1:Float):Void {
       final length = Math.abs(b - a);
@@ -338,8 +405,19 @@ class StairPiece {
       // On a flat landing only the final going rises into the next flight.
       final flat = n == 0 && h1 > h0 ? Math.max(0, length - s.strips[2].going) : 0.0;
       final split = a + sign * flat;
-      if (flat > 0) band(out, "rail", 1, vertical, a, split, low, h0 - t, h0 - t, h0, h0, t);
-      band(out, "rail", 1, vertical, split, b, low, h0 - t, h1 - t, h0, h1, t);
+      if (flat > 0) {
+        band(out, "rail", 1, vertical, {a: a, b: split, cross: low, bottomA: h0 - t, topA: h0, thickness: t});
+      }
+      band(out, "rail", 1, vertical, {
+        a: split,
+        b: b,
+        cross: low,
+        bottomA: h0 - t,
+        bottomB: h1 - t,
+        topA: h0,
+        topB: h1,
+        thickness: t
+      });
       function post(d:Float, base:Float):Void {
         function underside(x:Float):Float return h0 - t + (h1 - h0) * Math.max(0, x - flat) / (length - flat);
         final l = d - t / 2;
@@ -384,7 +462,7 @@ class StairPiece {
     final depth = v ? g.width : g.depth;
     final t = s.spec.railing.railThickness;
     final z = s.rise + s.spec.railing.guardHeight;
-    band(out, "rail", -1, v, a, a + length, cross, z - t, z - t, z, z, depth);
+    band(out, "rail", -1, v, {a: a, b: a + length, cross: cross, bottomA: z - t, topA: z, thickness: depth});
     if (length < t) return;
     // StairGuard tiles corners into the horizontal run. Count its end post as
     // the vertical run's support too, including it in the spacing calculation.
@@ -396,7 +474,7 @@ class StairPiece {
     for (j in 0...(intervals + 1)) {
       if ((j == 0 && first < a) || (j == intervals && last >= a + length)) continue;
       final x = intervals == 0 ? a + (length - t) / 2 : first + j * 1.0 * (last - first) / intervals;
-      band(out, "post", -1, v, x, x + t, cross, s.rise, s.rise, z - t, z - t, depth);
+      band(out, "post", -1, v, {a: x, b: x + t, cross: cross, bottomA: s.rise, topA: z - t, thickness: depth});
     }
   }
 
@@ -443,7 +521,16 @@ class StairPiece {
         final bottomL = levelBottom ? base : l - h;
         final bottomR = levelBottom ? base : m - h;
         if (!shared) {
-          band(out, role, rail.strip, rail.vertical, left, right, cross, bottomL, bottomR, l, m, t);
+          band(out, role, rail.strip, rail.vertical, {
+            a: left,
+            b: right,
+            cross: cross,
+            bottomA: bottomL,
+            bottomB: bottomR,
+            topA: l,
+            topB: m,
+            thickness: t
+          });
           return;
         }
         final path:Array<ProfilePoint> = [

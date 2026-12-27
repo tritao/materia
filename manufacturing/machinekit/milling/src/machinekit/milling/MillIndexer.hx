@@ -35,8 +35,10 @@ class MillIndexer extends MachineAssembly {
     addMemberConnector("body", "wormSeat", wormSeat);
     addMate("worm-in-body", Fixed, "body", "wormSeat", "worm", "input");
     addComponent("faceplate", part("faceplate"), F.translation(0, 0, h));
-    addMateOnAxis("A", Continuous, "body", "rotation", "faceplate", "axis", AssemblyVector(0, 1, 0), 0,
-      {
+    addMateOnAxis("A", Continuous, "body", "rotation", "faceplate", "axis", {
+      axis: AssemblyVector(0, 1, 0),
+      value: 0,
+      limits: {
         lower: null,
         upper: null,
         velocity: spec.number("maxSpeed"),
@@ -45,7 +47,8 @@ class MillIndexer extends MachineAssembly {
           {quantity: "speed limit", label: spec.reason("maxSpeed")},
           {quantity: "effort limit", label: "Brake clamping torque; drive torque unpublished"}
         ]
-      });
+      }
+    });
     if (chuck) {
       addComponent("chuck", part("chuck"), F.translation(0, 0, h));
       addMate("chuck-on-faceplate", Fixed, "faceplate", "work", "chuck", "seat");
@@ -55,8 +58,11 @@ class MillIndexer extends MachineAssembly {
         addComponent('jaw$i', MillIndexerPart(spec.values().setToken("role", "jaw").setNumber("grip", grip)),
           F.compose(F.translation(0, 0, h), guide));
         addMemberConnector("chuck", 'jawGuide$i', guide);
-        addMateOnAxis('chuck-jaw$i', Prismatic, "chuck", 'jawGuide$i', 'jaw$i', "guide", AssemblyVector(0, 0, 1), 0,
-          {lower: 0, upper: stroke, velocity: null, effort: null});
+        addMateOnAxis('chuck-jaw$i', Prismatic, "chuck", 'jawGuide$i', 'jaw$i', "guide", {
+          axis: AssemblyVector(0, 0, 1),
+          value: 0,
+          limits: {lower: 0, upper: stroke, velocity: null, effort: null}
+        });
         if (i > 0) addCoupling('self-centring-$i', "chuck-jaw0", 'chuck-jaw$i', 1);
       }
       addSwitch("chuck-clamped", "chuck-jaw0", {lower: 0, upper: 0.05, velocity: null, effort: null}, 0.01);

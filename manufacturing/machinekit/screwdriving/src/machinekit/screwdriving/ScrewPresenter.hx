@@ -22,9 +22,7 @@ class ScrewPresenter extends MachineAssembly {
         "gate",
         "escapement",
         "mount",
-        AssemblyVector(1, 0, 0),
-        0,
-        {lower: 0, upper: 15, velocity: 50, effort: 10});
+        {axis: AssemblyVector(1, 0, 0), value: 0, limits: {lower: 0, upper: 15, velocity: 50, effort: 10}});
       exposePort("escapement", "escapement", "control");
     }
     addComponent("screw", screw);

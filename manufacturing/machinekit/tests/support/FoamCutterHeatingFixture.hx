@@ -11,6 +11,13 @@ import toolpathkit.motion.HeaterBinding;
 import toolpathkit.motion.ToolpathChannels;
 import toolpathkit.path.HeatSetpoint;
 
+/** Optional target, foam material and path tolerance overrides for `FoamCutterHeatingFixture.sceneJob`. */
+typedef WireSceneJobOptions = {
+  ?target:String,
+  ?material:HotWireMaterial,
+  ?tolerance:Float
+}
+
 /** Heat configuration derived from the cutter's actual wires and transformer.
     Air loss and transformer thermal values are assumptions until calibrated. */
 class FoamCutterHeatingFixture {
@@ -53,11 +60,11 @@ class FoamCutterHeatingFixture {
       stocks:Array<String>,
       settlingSeconds:Float,
       heatTransfer:WireFoamThermalModel,
-      ?target:String,
-      ?material:HotWireMaterial,
-      tolerance:Float = 0.00005):materia.project.SceneWireCutting {
+      ?options:WireSceneJobOptions):materia.project.SceneWireCutting {
     if (heatTransfer == null) throw "A wire scene needs explicit foam heat-transfer coefficients";
-    if (material == null) material = HotWireMaterial.eps();
+    final target = options?.target;
+    final material = options?.material ?? HotWireMaterial.eps();
+    final tolerance = options?.tolerance ?? 0.00005;
     final thermal = plant(cutter);
     final electrical = binding(cutter);
     final resistance = electrical.resistance;

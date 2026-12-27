@@ -77,12 +77,14 @@ class LeadScrewThread {
     return ThreadSpec(designation,
       screwDiameter,
       pitch,
-      starts,
-      hand == RightHand
-      ? materia.project.ThreadSpecData.ThreadHand.RightHand : materia.project.ThreadSpecData.ThreadHand.LeftHand,
-      internal,
-      "nominal",
-      profile);
+      {
+        starts: starts,
+        hand: hand == RightHand
+          ? materia.project.ThreadSpecData.ThreadHand.RightHand : materia.project.ThreadSpecData.ThreadHand.LeftHand,
+        internal: internal,
+        toleranceClass: "nominal",
+        profile: profile
+      });
   }
 
   /**

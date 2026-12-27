@@ -7,6 +7,18 @@ import materia.tooling.casting.InsertFixturePlanner.InsertPlatePlan;
 import projectkit.presentation.PresentationGeometry;
 import projectkit.presentation.Procedures;
 
+private typedef PlannedWithdrawal = {
+  var report:SweptRemoval.RemovalReport;
+  var directions:Array<{id:String, x:Float, y:Float, z:Float}>;
+  var groups:Array<{id:String, members:Array<String>}>;
+}
+
+private typedef PlannedProcedure = {
+  var id:String;
+  var label:String;
+  var semantic:Array<ProcedureStep>;
+}
+
 /** Adapts planner order and world withdrawal directions; the viewer never sorts the steps. */
 class ToolingPresentation {
   public static function socket(plan:InsertPlatePlan,
@@ -225,17 +237,20 @@ class ToolingPresentation {
   /** Shared adapter for flat parts and rigid groups already verified together by SweptRemoval. */
   static function planned(artifact:SceneArtifactData,
       result:AssemblyPresentation,
-      report:SweptRemoval.RemovalReport,
-      directions:Array<{id:String, x:Float, y:Float, z:Float}>,
-      groups:Array<{id:String, members:Array<String>}>,
-      id:String,
-      label:String,
-      semantic:Array<ProcedureStep>):AssemblyPresentation {
+      withdrawal:PlannedWithdrawal,
+      procedureSpec:PlannedProcedure):AssemblyPresentation {
+    final report = withdrawal.report;
+    final directions = withdrawal.directions;
+    final groups = withdrawal.groups;
+    final id = procedureSpec.id;
+    final label = procedureSpec.label;
+    final semantic = procedureSpec.semantic;
     final definition = artifact.assemblyDefinition;
     if (definition == null) throw "Tooling presentation requires an assembly";
-    final fingerprint = PresentationGeometry.fingerprint(artifact), travel = report.travelMm;
-    final resolved = Map<String, Array<String>>(),
-      deltas = Map<String, materia.assembly.AssemblyDefinition.AssemblyVector>();
+    final fingerprint = PresentationGeometry.fingerprint(artifact);
+    final travel = report.travelMm;
+    final resolved = Map<String, Array<String>>();
+    final deltas = Map<String, materia.assembly.AssemblyDefinition.AssemblyVector>();
     for (direction in directions) {
       var parts = [direction.id];
       for (group in groups) {
@@ -250,7 +265,8 @@ class ToolingPresentation {
       }
     }
     final explode = ToolingExplode.presentation(definition, "swept-removal", deltas).explode;
-    final depths = Map<String, Int>(), visiting = Map<String, Bool>();
+    final depths = Map<String, Int>();
+    final visiting = Map<String, Bool>();
     function depth(member:String):Int {
       final known = depths.get(member);
       if (known != null) return known;
@@ -346,18 +362,18 @@ class ToolingPresentation {
     if (definition == null) throw "Box presentation requires an assembly definition";
     final result = planned(artifact,
       BoxMoldCad.presentation(plan, definition),
-      review.demolding,
-      review.demoldingMotions,
-      review.rigidGroups,
-      "demould",
-      "Demould the box mould",
-      [{
-        id: "release-fixings",
-        title: "Release tooling fixings",
-        instruction: "Release loose fasteners and the declared adhesive bonds before straight withdrawal. EPS breakup is a manual operation.",
-        highlight: [],
-        action: Note
-      }]);
+      {report: review.demolding, directions: review.demoldingMotions, groups: review.rigidGroups},
+      {
+        id: "demould",
+        label: "Demould the box mould",
+        semantic: [{
+          id: "release-fixings",
+          title: "Release tooling fixings",
+          instruction: "Release loose fasteners and the declared adhesive bonds before straight withdrawal. EPS breakup is a manual operation.",
+          highlight: [],
+          action: Note
+        }]
+      });
     final finalResult:AssemblyPresentation = {
       schemaVersion: result.schemaVersion,
       definition: result.definition,
@@ -448,12 +464,8 @@ class ToolingPresentation {
     if (definition == null) throw "Casting presentation requires an assembly definition";
     final result = planned(artifact,
       CastingMoldCad.presentation(plan, definition),
-      review.demolding,
-      review.demoldingMotions,
-      review.permanentGroups,
-      "demould",
-      "Demould the casting mould",
-      []);
+      {report: review.demolding, directions: review.demoldingMotions, groups: review.permanentGroups},
+      {id: "demould", label: "Demould the casting mould", semantic: []});
     final procedure = result.procedures[0];
     final withdrawals = Map<String, ProcedureStep>();
     for (step in procedure.steps) withdrawals.set(step.id, step);

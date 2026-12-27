@@ -161,7 +161,11 @@ class WeldStationTests {
         && Math.abs(Pose2.wrapAngle(expected.yaw - moved[index].pose.yaw)) < 1e-9,
         "A displaced CAD work frame displaces its stations without authored world coordinates");
     }
-    final independent = WeldStationCandidates.aroundWithHeadings(endpoints, work, mount, 0.45, 0.65, 3, 12, 4);
+    final independent = WeldStationCandidates.aroundWithHeadings(endpoints, work, mount, 0.45, 0.65, {
+      radialSteps: 3,
+      positionSectors: 12,
+      headingSamples: 4
+    });
     check(independent.length == 144, "Independent position and base-heading grids enumerate every proposal");
     final ids = Map<String, Bool>();
     for (index in 0...independent.length) {
@@ -183,9 +187,11 @@ class WeldStationTests {
       mount,
       0.45,
       0.65,
-      3,
-      12,
-      4);
+      {
+        radialSteps: 3,
+        positionSectors: 12,
+        headingSamples: 4
+      });
     for (index in 0...independent.length) {
       final expected = shift.compose(independent[index].pose);
       check(Math.abs(expected.x - independentMoved[index].pose.x) < 1e-9
@@ -200,7 +206,11 @@ class WeldStationTests {
       WeldStationCandidates.around(endpoints, work, mount, 0.6, 0.4);
     }, "standoffs");
     rejects(() -> {
-      WeldStationCandidates.aroundWithHeadings(endpoints, work, mount, 0.4, 0.6, 3, 12, 0);
+      WeldStationCandidates.aroundWithHeadings(endpoints, work, mount, 0.4, 0.6, {
+        radialSteps: 3,
+        positionSectors: 12,
+        headingSamples: 0
+      });
     }, "at least one heading");
   }
 }

@@ -41,7 +41,7 @@ class SheetRouterAtcChecks {
     for (c in cases) {
       var saved = "";
       final atc = SheetRouterAtc(machine, tools(), 1, json -> saved = json);
-      final sim = SheetRouterAtcSimulation(atc, "", false, c.inject);
+      final sim = SheetRouterAtcSimulation(atc, {useNative: false, injected: c.inject});
       final result = sim.run(3);
       check(atc.fault == c.expected, '${c.inject}: expected ${c.expected}, got ' + atc.fault + ' trace=' + atc.trace);
       check(!atc.release
@@ -60,7 +60,7 @@ class SheetRouterAtcChecks {
       if (writes == 4) throw "injected disk failure";
       saved = json;
     });
-    final disk = SheetRouterAtcSimulation(failed, "", false).run(3);
+    final disk = SheetRouterAtcSimulation(failed, {useNative: false}).run(3);
     check(failed.fault == "persistence_failed" && failed.loaded == 3 && !disk.ack,
       "completed physical exchange is not acknowledged when the final durable commit fails");
     final recovered = SheetRouterAtc.fromJson(machine, saved, json -> {});
@@ -69,16 +69,14 @@ class SheetRouterAtcChecks {
     check(recovered.motionAbort && !recovered.actuatorCommandsEnabled() && !recovered.release && !recovered.spindleRun,
       "loading an interrupted checkpoint holds motion and cannot apply default actuator targets");
     final outside = SheetRouterAtc(machine, tools(), 1, json -> {});
-    final outsidePlant = SheetRouterAtcSimulation(outside,
-      "",
-      false);
+    final outsidePlant = SheetRouterAtcSimulation(outside, {useNative: false});
     check(!outside.actuatorCommandsEnabled(), "construction does not arm actuator targets");
     outside.request(3, 0, outsidePlant.feedback(), [100, machine.routerSpec.workY + 100, 0]);
     check(outside.fault == "change_start_outside_work_area" && outside.motionAbort
       && !outside.actuatorCommandsEnabled(),
       "an exchange cannot start from an unvalidated service-bay pose");
     try {
-      SheetRouterAtcSimulation(recovered, "", false).run(1);
+      SheetRouterAtcSimulation(recovered, {useNative: false}).run(1);
     } catch (_:Exception) {
       denied = true;
     }
@@ -90,7 +88,7 @@ class SheetRouterAtcChecks {
         if (measured != null) controller.setToolLength(t.number, measured / 1000);
       }
     });
-    final noChangePlant = SheetRouterAtcSimulation(noop, "", false);
+    final noChangePlant = SheetRouterAtcSimulation(noop, {useNative: false});
     final noChange = noChangePlant.run(1);
     check(noChange.ack && !noop.release && Math.abs(controller.toolLength(1) - 0.12) < 1e-9,
       "same-tool acknowledgement still applies the measured H value");
@@ -104,13 +102,11 @@ class SheetRouterAtcChecks {
     final unmeasured = tools();
     unmeasured[0].measuredGaugeTipMm = null;
     final unknownLength = SheetRouterAtc(machine, unmeasured, 1, json -> {});
-    SheetRouterAtcSimulation(unknownLength, "", false).run(1);
+    SheetRouterAtcSimulation(unknownLength, {useNative: false}).run(1);
     check(unknownLength.fault == "tool_length_unmeasured" && !unknownLength.complete,
       "same-tool unmeasured request fails without hanging");
     final cold = SheetRouterAtc(machine, tools(), 0, json -> {});
-    final coldResult = SheetRouterAtcSimulation(cold,
-      "",
-      false).run(3);
+    final coldResult = SheetRouterAtcSimulation(cold, {useNative: false}).run(3);
     check(coldResult.ack && cold.loaded == 3 && cold.pocketOwner[0] == 1 && cold.pocketOwner[2] == 0,
       "empty spindle pickup confirms released drawbar before insertion");
     std.fs.Files.writeText("build/sheet-router-work/sr7/faults.json",
@@ -229,8 +225,13 @@ class SheetRouterAtcChecks {
         state.setJoint("y", bed / 2);
         state.setJoint("z", 200);
         for (number in [3, 1]) {
-          final sim = SheetRouterAtcSimulation(atc,
-            sampler, true, "", time, physical, state, clearance);
+          final sim = SheetRouterAtcSimulation(atc, {
+            sampler: sampler,
+            startS: time,
+            assembly: physical,
+            state: state,
+            clearance: clearance
+          });
           final result = sim.run(number);
           time = sim.now + 0.1;
           check(atc.complete && atc.loaded == number && result.ack, 'Y$bed T$number confirmed and acknowledged');

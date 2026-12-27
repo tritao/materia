@@ -37,7 +37,7 @@ class RackBuilderIntegrationChecks {
   public static function main():Void {
     final rack:GantryDrive = Rack(1, 20, 8);
     for (dual in [true, false]) {
-      final gantry = Gantry(GantrySpec(200, 150, 100, rack, rack, rack, dual));
+      final gantry = Gantry(GantrySpec(200, 150, 100, {driveX: rack, driveY: rack, driveZ: rack, dualY: dual}));
       gantry.check().throwIfErrors();
       mountSolids(gantry);
       final definition = gantry.definition();

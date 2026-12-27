@@ -72,6 +72,47 @@ typedef MillAxisDrive = {
   var brake:Null<ShaftBrakePart>;
 }
 
+private typedef MillCoverSpec = {
+  var id:String;
+  var row:String;
+  var wallParent:String;
+  var movingParent:String;
+  var leader:MillAxisSpec;
+  var origin:Array<Float>;
+  var moving0:Array<Float>;
+  var along:Array<Float>;
+  var up:Array<Float>;
+  var width:Float;
+  var height:Float;
+  var shape:WayCoverPlan.CoverShape;
+  var wallBores:Array<MountBore>;
+  var wallCuts:Array<MountCut>;
+  var wallBelow:Float;
+  var ?carrierBores:Array<MountBore>;
+}
+
+private typedef MillScrewDrive = {
+  var spec:MillAxisSpec;
+  var parent:String;
+  var carriage:String;
+  var start:Array<Float>;
+  var along:Array<Float>;
+  var up:Array<Float>;
+  var length:Float;
+  var nutCenter:Array<Float>;
+}
+
+private typedef MillSlideSpec = {
+  var spec:MillAxisSpec;
+  var parent:String;
+  var guide:LinearRail;
+  var id:String;
+  var block:LinearRailBlock;
+  var pose:AssemblyFrame;
+  var axis:Array<Float>;
+  var blockPoses:Array<AssemblyFrame>;
+}
+
 /** Table X and saddle Y move opposite the tool's work coordinates; the head moves along Z.
  * All mates are solved from the zero poses, as on the router. The rails, screw supports and
  * current motor parts decide room, speed and acceleration every time the machine is compiled.
@@ -164,7 +205,16 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
       baseTop + railSpec.railHeight,
       up,
       alongY)];
-    slide(specs[1], "railYLeft", yRails[0], "blockYLeft", guideBlock, yBlocks[0], [0.0, -1, 0], yBlocks);
+    slide({
+      spec: specs[1],
+      parent: "railYLeft",
+      guide: yRails[0],
+      id: "blockYLeft",
+      block: guideBlock,
+      pose: yBlocks[0],
+      axis: [0.0, -1, 0],
+      blockPoses: yBlocks
+    });
     attach("saddle", saddle, AssemblyFrames.translation(0, saddleY, saddleBottom), "blockYLeft");
     attach("blockYLeftRear", guideBlock, yBlocks[1], "saddle");
     attach("blockYRight", guideBlock, yBlocks[2], "saddle");
@@ -187,7 +237,16 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
       saddleTop + railSpec.railHeight,
       up,
       alongX)];
-    slide(specs[0], "railXFront", xRails[0], "blockXFront", guideBlock, xBlocks[0], [-1.0, 0, 0], xBlocks);
+    slide({
+      spec: specs[0],
+      parent: "railXFront",
+      guide: xRails[0],
+      id: "blockXFront",
+      block: guideBlock,
+      pose: xBlocks[0],
+      axis: [-1.0, 0, 0],
+      blockPoses: xBlocks
+    });
     attach("table", table, AssemblyFrames.translation(tableX, saddleY, tableBottom), "blockXFront");
     attach("blockXFrontRear", guideBlock, xBlocks[1], "table");
     attach("blockXBack", guideBlock, xBlocks[2], "table");
@@ -213,7 +272,16 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
       zBlock + span,
       [0.0, -1, 0],
       [0.0, 0, 1])];
-    slide(specs[2], "railZLeft", zRails[0], "blockZLeft", guideBlock, zBlocks[0], [0.0, 0, 1], zBlocks);
+    slide({
+      spec: specs[2],
+      parent: "railZLeft",
+      guide: zRails[0],
+      id: "blockZLeft",
+      block: guideBlock,
+      pose: zBlocks[0],
+      axis: [0.0, 0, 1],
+      blockPoses: zBlocks
+    });
     attach("head", head, AssemblyFrames.translation(0, headY, headZ), "blockZLeft");
     attach("blockZLeftTop", guideBlock, zBlocks[1], "head");
     attach("blockZRight", guideBlock, zBlocks[2], "head");
@@ -229,9 +297,11 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
       "to-spindle",
       "spindle",
       "attach-spindle",
-      AssemblyVector(0, 0, 1),
-      0,
-      {lower: null, upper: null, velocity: SpindleCartridge.MAX_RPM * 2 * Math.PI / 60, effort: null});
+      {
+        axis: AssemblyVector(0, 0, 1),
+        value: 0,
+        limits: {lower: null, upper: null, velocity: SpindleCartridge.MAX_RPM * 2 * Math.PI / 60, effort: null}
+      });
     addAtSpeed("spindle-at-speed", "spindle-turn");
     attach("holder", holder, gaugeZero, "spindle");
     attach("tool", tool, AssemblyFrames.translation(0, spindleY, gaugeZero.z - tool.stickout), "spindle");
@@ -240,8 +310,8 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
     if (installedVise == null) {
       if (includeWorkpiece) {
         attach("stock",
-          RouterPlate(null, STOCK_WIDTH, STOCK_DEPTH, STOCK_HEIGHT, STOCK_MATERIAL, "Bearing block blank", null,
-          null, true),
+          RouterPlate(null, STOCK_WIDTH, STOCK_DEPTH, STOCK_HEIGHT, STOCK_MATERIAL, "Bearing block blank",
+          {workpiece: true}),
           AssemblyFrames.translation(tableX, saddleY, tableTop),
           "table");
         // Both clamps hold the back corners, clear of the bearing seat and fastening recesses.
@@ -273,8 +343,8 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
       addMate("vise-mount", "fixed", "table", "to-vise/body", "vise/body", "attach-vise/body");
       if (includeWorkpiece) {
         attach("stock",
-          RouterPlate(null, STOCK_WIDTH, STOCK_DEPTH, STOCK_HEIGHT, STOCK_MATERIAL, "Bearing block blank", null,
-          null, true),
+          RouterPlate(null, STOCK_WIDTH, STOCK_DEPTH, STOCK_HEIGHT, STOCK_MATERIAL, "Bearing block blank",
+          {workpiece: true}),
           AssemblyFrames.compose(zeroPose("vise/body"), installedVise.seat),
           "vise/body");
       }
@@ -296,34 +366,40 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
     exposePort("mains", "powerSupply", "mains");
     final xScrewLength = table.width
       + specs[0].upper - specs[0].lower + 2 * (BallScrew.INPUT_JOURNAL_LENGTH + ScrewSupportUnit.bk12().length);
-    driveScrew(specs[0],
-      "saddle",
-      "table",
-      [-xScrewLength / 2, saddleY, tableBottom - railSpec.blockHeight / 2],
-      [1.0, 0, 0],
-      [0.0, 0, 1],
-      xScrewLength,
-      [tableX, saddleY, tableBottom - railSpec.blockHeight / 2]);
+    driveScrew({
+      spec: specs[0],
+      parent: "saddle",
+      carriage: "table",
+      start: [-xScrewLength / 2, saddleY, tableBottom - railSpec.blockHeight / 2],
+      along: [1.0, 0, 0],
+      up: [0.0, 0, 1],
+      length: xScrewLength,
+      nutCenter: [tableX, saddleY, tableBottom - railSpec.blockHeight / 2]
+    });
     final yNut = BallNut();
     final yNutFace = yNut.bodyLength / 2 + yNut.flangeThickness;
-    driveScrew(specs[1],
-      "base",
-      "saddle",
-      [0.0, yRailStart, saddleBottom + saddle.screwHeight],
-      [0.0, 1, 0],
-      [0.0, 0, 1],
-      yRailLength + Y_SCREW_EXTENSION,
-      [0.0, saddleY + saddle.depth / 2 - yNutFace, saddleBottom + saddle.screwHeight]);
+    driveScrew({
+      spec: specs[1],
+      parent: "base",
+      carriage: "saddle",
+      start: [0.0, yRailStart, saddleBottom + saddle.screwHeight],
+      along: [0.0, 1, 0],
+      up: [0.0, 0, 1],
+      length: yRailLength + Y_SCREW_EXTENSION,
+      nutCenter: [0.0, saddleY + saddle.depth / 2 - yNutFace, saddleBottom + saddle.screwHeight]
+    });
     final zScrewTop = columnPose.z + column.height + railSpec.railEndMargin;
     final zScrewX = column.width / 2 + BallNut().flangeDiameter / 2 + 2;
-    driveScrew(specs[2],
-      "column",
-      "head",
-      [zScrewX, (headBack + columnFront) / 2, zScrewTop],
-      [0.0, 0, -1],
-      [1.0, 0, 0],
-      column.height - Z_SCREW_SHORTENING,
-      [zScrewX, (headBack + columnFront) / 2, headZ + head.height / 2]);
+    driveScrew({
+      spec: specs[2],
+      parent: "column",
+      carriage: "head",
+      start: [zScrewX, (headBack + columnFront) / 2, zScrewTop],
+      along: [0.0, 0, -1],
+      up: [1.0, 0, 0],
+      length: column.height - Z_SCREW_SHORTENING,
+      nutCenter: [zScrewX, (headBack + columnFront) / 2, headZ + head.height / 2]
+    });
     group("Spindle/Belt drive");
     final pulley = TimingPulley(HTD5M, 20, 20, 15);
     final motorPulley = TimingPulley(HTD5M, 20, 20, 15);
@@ -353,7 +429,7 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
       "to-spindleMotorPulley",
       "spindleMotorPulley",
       "attach-spindleMotorPulley",
-      AssemblyVector(0, 0, 1));
+      {axis: AssemblyVector(0, 0, 1)});
     attach("spindleMotorShaft",
       spindleDrive.shaft(),
       orient(150, spindleY, motorFaceZ, [0.0, 1, 0], [0.0, 0, -1]),
@@ -388,11 +464,12 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
       "spindleMotor",
       spindleDriver,
       0.5,
-      null,
       {
-        speedChannel: "spindle.speed",
-        directionChannel: "spindle.direction",
-        radiansPerSpeedUnit: motorRatio * 2 * Math.PI / 60
+        processVelocity: {
+          speedChannel: "spindle.speed",
+          directionChannel: "spindle.direction",
+          radiansPerSpeedUnit: motorRatio * 2 * Math.PI / 60
+        }
       });
   }
 
@@ -446,40 +523,51 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
    * the surface the box cover stands on, `along` runs from it to the moving flange, whose plane at joint value 0 is `moving0`. The
    * fixed and moving ends' space is measured at the end stop where they are closest.
    */
-  function coverFrom(id:String, row:String, wallParent:String, movingParent:String, leader:MillAxisSpec,
-      origin:Array<Float>, moving0:Array<Float>,
-      along:Array<Float>, up:Array<Float>, width:Float, height:Float, shape:WayCoverPlan.CoverShape,
-      wallBores:Array<MountBore>, wallCuts:Array<MountCut>,
-      wallBelow:Float, carrierBores:Null<Array<MountBore>>):WayCover {
+  function coverFrom(spec:MillCoverSpec):WayCover {
+    final leader = spec.leader;
+    final origin = spec.origin;
+    final moving0 = spec.moving0;
+    final along = spec.along;
+    final up = spec.up;
     group(leader.id.toUpperCase() + " axis/Protection");
     final axis = axisDirection(leader.id);
     final folded = dot(axis, along) > 0 ? leader.lower : leader.upper;
     final closest = [for (k in 0...3) moving0[k] + axis[k] * folded];
     final space = dot([for (k in 0...3) closest[k] - origin[k]], along);
-    final plan = WayCoverPlan(WayCoverCatalog.get(row), width, height, leader.upper - leader.lower, space, shape);
-    final suffix = id.removePrefix("cover");
+    final plan = WayCoverPlan(WayCoverCatalog.get(spec.row), spec.width, spec.height, leader.upper - leader.lower,
+      space, spec.shape);
+    final suffix = spec.id.removePrefix("cover");
     final wall = "wall" + suffix;
     attach(wall, WayCoverMount("MILL-COVER-WALL-" + suffix.toUpperCase(), plan.fullPlateHalf() + COVER_MARGIN,
-      plan.plateHigh() + COVER_MARGIN, COVER_PLATE, wallBores, wallCuts,
-      wallBelow, MillCoverFeet.of(wall)), orient(origin[0], origin[1], origin[2], up, along), wallParent);
-    var host = movingParent;
+      plan.plateHigh() + COVER_MARGIN, COVER_PLATE, {
+        bores: spec.wallBores,
+        cuts: spec.wallCuts,
+        below: spec.wallBelow,
+        attachment: MillCoverFeet.of(wall)
+      }), orient(origin[0], origin[1], origin[2], up, along), spec.wallParent);
+    var host = spec.movingParent;
+    final carrierBores = spec.carrierBores;
     if (carrierBores != null) {
       host = "carrier" + suffix;
       attach(host,
         WayCoverMount("MILL-COVER-CARRIER-" + suffix.toUpperCase(), plan.plateHalf() + COVER_MARGIN,
-        plan.plateHigh() + COVER_MARGIN, COVER_PLATE, carrierBores, null, wallBelow, MillCoverFeet.of(host)),
-        orient(moving0[0], moving0[1], moving0[2], up, [-along[0], -along[1], -along[2]]), movingParent);
+        plan.plateHigh() + COVER_MARGIN, COVER_PLATE, {
+          bores: carrierBores,
+          below: spec.wallBelow,
+          attachment: MillCoverFeet.of(host)
+        }),
+        orient(moving0[0], moving0[1], moving0[2], up, [-along[0], -along[1], -along[2]]), spec.movingParent);
     }
     final cover = WayCover.installOn(this, this, {
-      id: id, row: row, fixedParent: wall, movingParent: host, leader: {
+      id: spec.id, row: spec.row, fixedParent: wall, movingParent: host, leader: {
         id: leader.id,
         lower: leader.lower,
         upper: leader.upper,
         initial: leader.initial
-      }, origin: origin, along: along, up: up, width: width, height: height,
-      space: space, shape: shape
+      }, origin: origin, along: along, up: up, width: spec.width, height: spec.height,
+      space: space, shape: spec.shape
     });
-    wayCovers.set(id, cover);
+    wayCovers.set(spec.id, cover);
     return cover;
   }
 
@@ -516,29 +604,43 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
     // Y front: the wall stands in front of the front bearing's stand and the coupling passes through it; the cover encloses the bearing.
     final frontWall = zeroPose("screwYFixed").y - Math.max(bk.length, standLength(bk)) / 2 - 7;
     final yCoupling = axisDrives[1].coupling.outerDiameter + 6;
-    coverFrom("coverYFront", COVER_ROW, "base", "saddle", ySpec, [0.0, frontWall, baseTop], [
-      0.0,
-      saddlePose.y - saddle.depth / 2,
-      baseTop
-    ], [
-      0.0,
-      1,
-      0
-    ],
-      up, yWidth, screwYUp + 22, saddleHost, [{x: 0.0, y: screwYUp, d: yCoupling}], railSlots, 0, null);
+    coverFrom({
+      id: "coverYFront",
+      row: COVER_ROW,
+      wallParent: "base",
+      movingParent: "saddle",
+      leader: ySpec,
+      origin: [0.0, frontWall, baseTop],
+      moving0: [0.0, saddlePose.y - saddle.depth / 2, baseTop],
+      along: [0.0, 1, 0],
+      up: up,
+      width: yWidth,
+      height: screwYUp + 22,
+      shape: saddleHost,
+      wallBores: [{x: 0.0, y: screwYUp, d: yCoupling}],
+      wallCuts: railSlots,
+      wallBelow: 0
+    });
     // Y rear: the wall stands in front of the rear bearing, which has moved back into the column's bay; the screw passes through it.
     final rearWall = zeroPose("screwYFloating").y - Math.max(bf.length, standLength(bf)) / 2 - 2 - COVER_PLATE;
     final bracketTop = screwYUp + nut.flangeDiameter / 2 + 11;
-    coverFrom("coverYRear", COVER_ROW, "base", "saddle", ySpec, [0.0, rearWall, baseTop], [
-      0.0,
-      saddlePose.y + saddle.depth / 2,
-      baseTop
-    ], [
-      0.0,
-      -1,
-      0
-    ],
-      up, yWidth, bracketTop + COVER_CLEARANCE, saddleHost, [{x: 0.0, y: screwYUp, d: 24.0}], railSlots, 0, null);
+    coverFrom({
+      id: "coverYRear",
+      row: COVER_ROW,
+      wallParent: "base",
+      movingParent: "saddle",
+      leader: ySpec,
+      origin: [0.0, rearWall, baseTop],
+      moving0: [0.0, saddlePose.y + saddle.depth / 2, baseTop],
+      along: [0.0, -1, 0],
+      up: up,
+      width: yWidth,
+      height: bracketTop + COVER_CLEARANCE,
+      shape: saddleHost,
+      wallBores: [{x: 0.0, y: screwYUp, d: 24.0}],
+      wallCuts: railSlots,
+      wallBelow: 0
+    });
     // X: the covers stand on the saddle's top, between the rails' outer edges and the saddle's sides, and their walls on the bridges that
     // carry the screw's bearings; the nesting grows toward the wall so the skins at the table stay narrower than the table.
     final floor = saddlePose.z + saddle.height;
@@ -550,21 +652,42 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
       true);
     final leftWall = zeroPose("screwXFixed").x - bk.length / 2 - 7;
     final xCoupling = axisDrives[0].coupling.outerDiameter + 6;
-    coverFrom("coverXLeft", COVER_ROW, "screwXNearBridge", "table", xSpec, [leftWall, saddlePose.y, floor], [
-      tablePose.x - table.width / 2,
-      saddlePose.y,
-      floor
-    ],
-      [1.0, 0, 0], up, xWidth, screwXUp + 19, tableHost, [{x: 0.0, y: screwXUp, d: xCoupling}], [], floor - bridgeTop,
-      null);
+    coverFrom({
+      id: "coverXLeft",
+      row: COVER_ROW,
+      wallParent: "screwXNearBridge",
+      movingParent: "table",
+      leader: xSpec,
+      origin: [leftWall, saddlePose.y, floor],
+      moving0: [tablePose.x - table.width / 2, saddlePose.y, floor],
+      along: [1.0, 0, 0],
+      up: up,
+      width: xWidth,
+      height: screwXUp + 19,
+      shape: tableHost,
+      wallBores: [{x: 0.0, y: screwXUp, d: xCoupling}],
+      wallCuts: [],
+      wallBelow: floor - bridgeTop
+    });
     final rightWall = Math.max(zeroPose("screwXFloating").x + bf.length / 2,
       zeroPose("screwX").x + axisDrives[0].screw.totalLength) + 2;
-    coverFrom("coverXRight", COVER_ROW, "screwXFarBridge", "table", xSpec, [rightWall, saddlePose.y, floor], [
-      tablePose.x + table.width / 2,
-      saddlePose.y,
-      floor
-    ],
-      [-1.0, 0, 0], up, xWidth, screwXUp + 19, tableHost, [], [], floor - bridgeTop, null);
+    coverFrom({
+      id: "coverXRight",
+      row: COVER_ROW,
+      wallParent: "screwXFarBridge",
+      movingParent: "table",
+      leader: xSpec,
+      origin: [rightWall, saddlePose.y, floor],
+      moving0: [tablePose.x + table.width / 2, saddlePose.y, floor],
+      along: [-1.0, 0, 0],
+      up: up,
+      width: xWidth,
+      height: screwXUp + 19,
+      shape: tableHost,
+      wallBores: [],
+      wallCuts: [],
+      wallBelow: floor - bridgeTop
+    });
     // Z: the covers stand on the column's side face, open toward it, and run along the screw above and below the nut; the walls are on the
     // column, at the bearings, and the carriers on the head, above the nut and below its bracket.
     final side = column.width / 2 + 1;
@@ -579,35 +702,47 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
     final nutTop = zeroPose("screwZNut").z;
     final bracketBottom = zeroPose("screwZNutBracket").z - 8;
     final zeroUp = [1.0, 0, 0];
-    coverFrom("coverZTop", COVER_ROW, "column", "head", zSpec, [side, screwZ.y, topWall], [
-      side,
-      screwZ.y,
-      nutTop + carrier
-    ], [
-      0.0,
-      0,
-      -1
-    ], zeroUp,
-      zWidth, zHeight, WayCoverPlan.boxCover(), [{x: 0.0, y: screwZUp, d: zCoupling}], [], 1, [{
-        x: 0.0,
-        y: screwZUp,
-        d: 24.0
-      }]);
+    coverFrom({
+      id: "coverZTop",
+      row: COVER_ROW,
+      wallParent: "column",
+      movingParent: "head",
+      leader: zSpec,
+      origin: [side, screwZ.y, topWall],
+      moving0: [side, screwZ.y, nutTop + carrier],
+      along: [0.0, 0, -1],
+      up: zeroUp,
+      width: zWidth,
+      height: zHeight,
+      shape: WayCoverPlan.boxCover(),
+      wallBores: [{x: 0.0, y: screwZUp, d: zCoupling}],
+      wallCuts: [],
+      wallBelow: 1,
+      carrierBores: [{x: 0.0, y: screwZUp, d: 24.0}]
+    });
     final bottomWall = Math.min(zeroPose("screwZFloating").z - bf.length / 2,
       screwZ.z - axisDrives[2].screw.totalLength) - 4;
     // The carrier under the bracket clears the nut flange's bolts, whose nuts and washers stand on the bracket's far side.
     var boltReach = 0.0;
     for (point in nut.boltPattern()) boltReach = Math.max(boltReach, Math.sqrt(point.x * point.x + point.y * point.y));
-    coverFrom("coverZBottom", COVER_ROW, "column", "head", zSpec, [side, screwZ.y, bottomWall], [
-      side,
-      screwZ.y,
-      bracketBottom - carrier
-    ], [
-      0.0,
-      0,
-      1
-    ], zeroUp,
-      zWidth, zHeight, WayCoverPlan.boxCover(), [], [], 1, [{x: 0.0, y: screwZUp, d: 2 * (boltReach + 8)}]);
+    coverFrom({
+      id: "coverZBottom",
+      row: COVER_ROW,
+      wallParent: "column",
+      movingParent: "head",
+      leader: zSpec,
+      origin: [side, screwZ.y, bottomWall],
+      moving0: [side, screwZ.y, bracketBottom - carrier],
+      along: [0.0, 0, 1],
+      up: zeroUp,
+      width: zWidth,
+      height: zHeight,
+      shape: WayCoverPlan.boxCover(),
+      wallBores: [],
+      wallCuts: [],
+      wallBelow: 1,
+      carrierBores: [{x: 0.0, y: screwZUp, d: 2 * (boltReach + 8)}]
+    });
     // The Y covers keep chips and coolant off the rails and the screw; what gets past their wipers runs along the base's gutters to the drain
     // holes at the front, which open into the hollow base over the chip tray.
     final gutterTop = base.height - MillCasting.BODY_PAD;
@@ -753,14 +888,15 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
     });
   }
 
-  function driveScrew(spec:MillAxisSpec,
-      parent:String,
-      carriage:String,
-      start:Array<Float>,
-      along:Array<Float>,
-      up:Array<Float>,
-      length:Float,
-      nutCenter:Array<Float>):Void {
+  function driveScrew(drive:MillScrewDrive):Void {
+    final spec = drive.spec;
+    final parent = drive.parent;
+    final carriage = drive.carriage;
+    final start = drive.start;
+    final along = drive.along;
+    final up = drive.up;
+    final length = drive.length;
+    final nutCenter = drive.nutCenter;
     group(spec.id.toUpperCase() + " axis/Drive");
     final id = "screw" + spec.id.toUpperCase();
     final motorId = "motor" + spec.id.toUpperCase();
@@ -920,8 +1056,7 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
       'to-$id',
       id,
       'attach-$id',
-      AssemblyVector(along[0], along[1], along[2]),
-      ratio * spec.initial);
+      {axis: AssemblyVector(along[0], along[1], along[2]), value: ratio * spec.initial});
     if (spec.id == "z") {
       // Critical damping is an explicit simulation assumption for this drive;
       // leave stiffness to the position-dependent screw stretch law.
@@ -939,7 +1074,7 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
     connectPorts(driver + "-power", "powerSupply", 'power$index', driver, "power");
     // Assumed closed-loop position bandwidth, not the amplifier's 4 kHz sampling rate.
     // Critical damping and gains derived from the actual rotor + reflected rigid load.
-    addMotor(motorId, id + "-turn", motorId, driver, 0.5, null, null, 30.0, 1.0);
+    addMotor(motorId, id + "-turn", motorId, driver, 0.5, {servoBandwidthHz: 30.0, servoDampingRatio: 1.0});
     if (brake != null) bindMotorBrake(motorId, motorId + "Brake-shell-0", "zBrake.release", "zBrake.released", 250, 30);
     final encoderId = motorId + "Encoder";
     attach(encoderId,
@@ -1057,14 +1192,15 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
     return room;
   }
 
-  function slide(spec:MillAxisSpec,
-      parent:String,
-      guide:LinearRail,
-      id:String,
-      block:LinearRailBlock,
-      pose:AssemblyFrame,
-      axis:Array<Float>,
-      blockPoses:Array<AssemblyFrame>):Void {
+  function slide(config:MillSlideSpec):Void {
+    final spec = config.spec;
+    final parent = config.parent;
+    final guide = config.guide;
+    final id = config.id;
+    final block = config.block;
+    final pose = config.pose;
+    final axis = config.axis;
+    final blockPoses = config.blockPoses;
     final inverse = AssemblyFrames.inverse(zeroPose(parent));
     final reach = guide.spec.railEndMargin + block.spec.blockLength / 2;
     var room = guide.length;
@@ -1091,9 +1227,11 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
       'to-$id',
       id,
       'attach-$id',
-      AssemblyVector(axis[0], axis[1], axis[2]),
-      spec.initial,
-      {lower: spec.lower, upper: spec.upper, velocity: null, effort: null, overtravel: room});
+      {
+        axis: AssemblyVector(axis[0], axis[1], axis[2]),
+        value: spec.initial,
+        limits: {lower: spec.lower, upper: spec.upper, velocity: null, effort: null, overtravel: room}
+      });
   }
 
   /** Frame whose local +Y points along `up` and local +Z along `along`. */
@@ -1162,43 +1300,47 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
 private class MillCoverFeet {
   static function box(x0:Float, x1:Float, y0:Float, y1:Float, z0:Float, z1:Float):MountStock
     return {x0: x0, x1: x1, y0: y0, y1: y1, z0: z0, z1: z1};
-  static function frame(x:Float, y:Float, z:Float, nx:Float, ny:Float, nz:Float, ax:Float = 1, ay:Float = 0,
-      az:Float = 0):AssemblyFrame
-    return BoltedFace.frameOf({x: x, y: y, z: z}, {x: nx, y: ny, z: nz}, {x: ax, y: ay, z: az});
+  static function frame(origin:{x:Float, y:Float, z:Float}, normal:{x:Float, y:Float, z:Float},
+      ?axis:{x:Float, y:Float, z:Float}):AssemblyFrame
+    return BoltedFace.frameOf(origin, normal, axis ?? {x: 1, y: 0, z: 0});
   static function pair(half:Float):Array<BoltHole> return [{x: -half, y: 0}, {x: half, y: 0}];
   static function foot(stock:Array<MountStock>, bolts:AssemblyFrame, pins:AssemblyFrame,
       half:Float):MountAttachment return {
         stock: stock,
-        bolted: [BoltedFace.clamped("mount", bolts, pair(half), 5.5, 14, "M5", null, false)],
+        bolted: [BoltedFace.clamped("mount", bolts, pair(half), 5.5, 14, {size: "M5", drawn: false})],
         pinned: [PinnedFace("mount", pins, pair(half), 4, 7)]
       };
   public static function of(id:String):MountAttachment return switch id {
     case "wallYFront":
       foot([for (x in [-110.0, 110.0]) box(x - 12, x + 12, -4, 10, -35, 0)]
         .concat([for (x in [-110.0, 110.0]) box(x - 12, x + 12, -32, -4, -35, -21)]),
-        frame(0, -16, -21, 0, 0, -1), frame(0, -26, -21, 0, 0, -1), 110);
+        frame({x: 0, y: -16, z: -21}, {x: 0, y: 0, z: -1}), frame({x: 0, y: -26, z: -21}, {x: 0, y: 0, z: -1}), 110);
     case "wallYRear":
       // The feet stop 3 mm before the power supply/column front at y = 155.
       foot([for (x in [-110.0, 110.0]) box(x - 12, x + 12, -4, 10, -28, 0)],
-        frame(0, -4, -20, 0, 1, 0), frame(0, -4, -8, 0, 1, 0), 110);
+        frame({x: 0, y: -4, z: -20}, {x: 0, y: 1, z: 0}), frame({x: 0, y: -4, z: -8}, {x: 0, y: 1, z: 0}), 110);
     case "wallXLeft":
       foot([for (x in [-28.0, 28.0]) box(x - 10, x + 10, -11, 3, -36, 0)],
-        frame(0, -11, -24, 0, 1, 0), frame(0, -11, -8, 0, 1, 0), 28);
+        frame({x: 0, y: -11, z: -24}, {x: 0, y: 1, z: 0}), frame({x: 0, y: -11, z: -8}, {x: 0, y: 1, z: 0}), 28);
     case "wallXRight":
       {
         stock: [box(-54, -40, -27, -11, -14, 0), box(40, 54, -27, -11, -14, 0)],
         bolted: [for (side in [-1, 1]) BoltedFace.clamped(side < 0 ? "mountLeft" : "mountRight",
-          frame(side * 40, -19, -7, side, 0, 0, 0, 0, 1), [{x: 0, y: 0}], 5.5, 14, "M5", null, false)],
-        pinned: [PinnedFace("mount", frame(0, -11, -7, 0, 1, 0), pair(18), 4, 7)]
+          frame({x: side * 40, y: -19, z: -7}, {x: side, y: 0, z: 0}, {x: 0, y: 0, z: 1}), [{x: 0, y: 0}], 5.5, 14, {
+            size: "M5",
+            drawn: false
+          })],
+        pinned: [PinnedFace("mount", frame({x: 0, y: -11, z: -7}, {x: 0, y: 1, z: 0}), pair(18), 4, 7)]
       };
     case "wallZTop":
       // This sole lies outside the fixed cover flange; the root joins it to the end wall.
       foot([box(48, 117, -1, 13, -14, 0), box(66.9, 117, -1, 13, 0, 36)],
-        frame(91, -1, 8, 0, 1, 0), frame(91, -1, 24, 0, 1, 0), 12);
+        frame({x: 91, y: -1, z: 8}, {x: 0, y: 1, z: 0}), frame({x: 91, y: -1, z: 24}, {x: 0, y: 1, z: 0}), 12);
     case "wallZBottom", "carrierZTop", "carrierZBottom":
       final sign = id == "carrierZTop" ? 1.0 : -1.0;
       foot([box(sign > 0 ? 48 : -96, sign > 0 ? 96 : -48, -1, 13, -36, 0)],
-        frame(sign * 72, -1, -24, 0, 1, 0), frame(sign * 72, -1, -8, 0, 1, 0), 12);
+        frame({x: sign * 72, y: -1, z: -24}, {x: 0, y: 1, z: 0}), frame({x: sign * 72, y: -1, z: -8},
+        {x: 0, y: 1, z: 0}), 12);
     case _: throw 'No mounting foot drawing for "$id"';
   };
 }
@@ -1235,16 +1377,14 @@ class MillDriveBox extends MachineComponent {
       width,
       depth,
       Math.min(height, TAP_DEPTH),
-      height,
-      machinekit.component.BoltedFace.ThreadMaterial.Steel,
-      null,
-      height <= TAPPED_THROUGH)] : [];
+      height, {material: machinekit.component.BoltedFace.ThreadMaterial.Steel, through: height <= TAPPED_THROUGH})]
+      : [];
     if (drawingNumber == "MILL-X-BRIDGE-FAR") {
       for (side in [-1, 1]) {
         faces.push(BoltedFace.drilledToSuit(side < 0 ? "coverLeftMount" : "coverRightMount",
           BoltedFace.frameOf({x: width / 2 - 13, y: side * depth / 2, z: 2}, {x: 0, y: -side, z: 0},
           {x: 1, y: 0, z: 0}),
-          26, 16, 12, depth, machinekit.component.BoltedFace.ThreadMaterial.Steel));
+          26, 16, 12, depth, {material: machinekit.component.BoltedFace.ThreadMaterial.Steel}));
       }
     }
     return faces;
@@ -1324,8 +1464,7 @@ class MillMotorPlate extends MachineComponent {
       flange.holes.copy(),
       size,
       thickness,
-      thickness,
-      true)];
+      thickness, {through: true})];
   }
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {

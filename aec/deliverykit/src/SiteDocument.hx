@@ -341,8 +341,14 @@ class SiteDocument {
     }
 
     final defaultClearance = input.excavationClearance?.amount;
-    final site = try Site.create(siteId, siteLabel, terrain, placed, null, benchmarks, platforms, null, null,
-      defaultClearance, input.earthworkStage, drains, input.minBuildingSeparation.amount);
+    final site = try Site.create(siteId, siteLabel, terrain, placed, {
+      benchmarks: benchmarks,
+      platforms: platforms,
+      defaultClearance: defaultClearance,
+      earthworkStage: input.earthworkStage,
+      drains: drains,
+      minBuildingSeparationMm: input.minBuildingSeparation.amount
+    });
     final accessRoutes = try buildAccessRoutes(input, plans);
     return Ok(SiteDocument(site, input, sourcePath, plans, accessRoutes));
   }
@@ -442,8 +448,13 @@ class SiteDocument {
       points.push(SurveyPoint(id, label, p.easting.amount, p.northing.amount, p.elevation.amount));
     }
     final parcel = input.parcel.length == 0 ? null : try buildParcel(input.parcel[0]);
-    return Terrain.create(terrainId, frame, points, input.interval.amount, input.faces, input.siteBoundary,
-      input.breaklines, parcel, null, input.surveyExclusions);
+    return Terrain.create(terrainId, frame, points, input.interval.amount, {
+      connectivity: input.faces,
+      boundary: input.siteBoundary,
+      breaklines: input.breaklines,
+      parcel: parcel,
+      exclusions: input.surveyExclusions
+    });
   }
 
   static function buildParcel(input:SiteParcelInput):Result<Parcel, String> {

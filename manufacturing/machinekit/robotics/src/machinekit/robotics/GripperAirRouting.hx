@@ -52,7 +52,12 @@ class GripperAirRouting {
       Vector(p.x, p.y, p.z);
     }];
     result.addComponent(id,
-      RoutedHose('GRIPPER-6MM-$valve-$outlet', route, OUTER_DIAMETER_MM, 4, 0.03, PortKind.Pneumatic));
+      RoutedHose('GRIPPER-6MM-$valve-$outlet',
+      route,
+      OUTER_DIAMETER_MM,
+      4,
+      0.03,
+      {serviceKind: PortKind.Pneumatic}));
     result.addMate('$id-valve', "fixed", valve, "port" + outlet, id, "start");
     result.connectPorts('$id-in', valve, outlet, id, "input");
     result.connectPorts('$id-out', id, "output", cylinderMember, outlet);

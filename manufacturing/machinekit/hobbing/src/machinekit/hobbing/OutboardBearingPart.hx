@@ -36,7 +36,7 @@ class OutboardBearingPart extends MachineComponent {
   ], "sleeve")];
   public static function recipeType():ComponentType {
     return recipe.get(() -> ComponentType("machinekit.hobbing.outboard-bearing-part", parameters(),
-      v -> OutboardBearingPart(v), false, false, null, false)
+      v -> OutboardBearingPart(v), false, {materialEditable: false})
       .numbered(v -> "HOB-OUTBOARD-" + v.token("role").toUpperCase())
       .procured(v -> Make(v.token("role") == "cap" ? "CNC milling" : "turning and grinding"))
       .requiring(v -> routeFor(v.token("role")).requirements()));
@@ -77,7 +77,7 @@ class OutboardBearingPart extends MachineComponent {
   });
   override public function fasteningFaces():Array<BoltedFace> return values().token("role") == "cap" ? [
     BoltedFace.clamped("housing", OutboardBearingPart.capFrame(1), OutboardBearingPart.capHoles(), 4.5,
-      OutboardSupport.CAP_THICKNESS, "M4", null, false)
+      OutboardSupport.CAP_THICKNESS, {size: "M4", drawn: false})
   ] : [];
   override public function hasGeometry():Bool return true;
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,

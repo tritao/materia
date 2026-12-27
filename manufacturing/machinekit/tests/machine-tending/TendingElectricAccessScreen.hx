@@ -13,35 +13,67 @@ import robotkit.manipulation.IkOptions;
 import robotkit.manipulation.Manipulator;
 import std.bytes.Bytes;
 
+/** Inputs for geometric screening and bounded IK route sampling. */
+typedef TendingElectricAccessScreenRequest = {
+  var profile:String;
+  var directory:String;
+  var setback:Float;
+  var sides:Array<String>;
+  var stations:Array<AccessStation>;
+  var priorRows:Array<TendingAccessRow>;
+  var results:Array<AccessResult>;
+  var cell:EnclosedBenchMill;
+  var arm:CobotArm;
+  var layout:TendingReach.TendingReachResult;
+  var reference:{offset:Array<Float>, flange:Array<Float>, grasp:Array<Float>};
+  var toolBytes:Bytes;
+  var fixtureScene:SceneArtifactData;
+  var fs:AssemblyState;
+  var armScene:SceneArtifactData;
+  var armState:AssemblyState;
+  var manipulator:Manipulator;
+  var tool:SceneArtifactData;
+  var ts:AssemblyState;
+  var exact:Null<TendingExactCad>;
+  var world:NativeCollisionWorld;
+  var toolBody:Int;
+  var armBodies:Array<AccessBody>;
+  var fixturePoses:(AccessStation) -> Void;
+  var toolPose:(AssemblyFrame, Float) -> Void;
+  var setActiveSide:(String) -> Void;
+  var hits:(AccessStation, String, Bool) -> Array<AccessHit>;
+}
+
 /** Geometric screening and bounded IK route sampling for `TendingElectricAccess`. */
 class TendingElectricAccessScreen {
-  public static function run(profile:String,
-      directory:String,
-      setback:Float,
-      sides:Array<String>,
-      stations:Array<AccessStation>,
-      priorRows:Array<TendingAccessRow>,
-      results:Array<AccessResult>,
-      cell:EnclosedBenchMill,
-      arm:CobotArm,
-      layout:TendingReach.TendingReachResult,
-      reference:{offset:Array<Float>, flange:Array<Float>, grasp:Array<Float>},
-      toolBytes:Bytes,
-      fixtureScene:SceneArtifactData,
-      fs:AssemblyState,
-      armScene:SceneArtifactData,
-      armState:AssemblyState,
-      manipulator:Manipulator,
-      tool:SceneArtifactData,
-      ts:AssemblyState,
-      exact:Null<TendingExactCad>,
-      world:NativeCollisionWorld,
-      toolBody:Int,
-      armBodies:Array<AccessBody>,
-      fixturePoses:(AccessStation) -> Void,
-      toolPose:(AssemblyFrame, Float) -> Void,
-      setActiveSide:(String) -> Void,
-      hits:(AccessStation, String, Bool) -> Array<AccessHit>):Bool {
+  public static function run(req:TendingElectricAccessScreenRequest):Bool {
+    final profile = req.profile;
+    final directory = req.directory;
+    final setback = req.setback;
+    final sides = req.sides;
+    final stations = req.stations;
+    final priorRows = req.priorRows;
+    final results = req.results;
+    final cell = req.cell;
+    final arm = req.arm;
+    final layout = req.layout;
+    final reference = req.reference;
+    final toolBytes = req.toolBytes;
+    final fixtureScene = req.fixtureScene;
+    final fs = req.fs;
+    final armScene = req.armScene;
+    final armState = req.armState;
+    final manipulator = req.manipulator;
+    final tool = req.tool;
+    final ts = req.ts;
+    final exact = req.exact;
+    final world = req.world;
+    final toolBody = req.toolBody;
+    final armBodies = req.armBodies;
+    final fixturePoses = req.fixturePoses;
+    final toolPose = req.toolPose;
+    final setActiveSide = req.setActiveSide;
+    final hits = req.hits;
     for (station in stations) {
       fixturePoses(station);
       for (side in sides) {
@@ -54,14 +86,14 @@ class TendingElectricAccessScreen {
           final wrist = AssemblyFrames.compose(desiredBlank, AssemblyFrames.inverse(blankInTool));
           // Independent mesh/unit check: both profiles must still place a flat
           // 60 x 60 x 20 mm blank on the station's bottom datum.
-          final stockMesh = TendingElectricAccessSupport.find(tool, side + "-blank-60"),
-            stockPose = AssemblyFrames.compose(wrist, ts.worldPose(side + "-blank-60"));
-          final lo = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY],
-            hi = [
-              Math.NEGATIVE_INFINITY,
-              Math.NEGATIVE_INFINITY,
-              Math.NEGATIVE_INFINITY
-            ];
+          final stockMesh = TendingElectricAccessSupport.find(tool, side + "-blank-60");
+          final stockPose = AssemblyFrames.compose(wrist, ts.worldPose(side + "-blank-60"));
+          final lo = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+          final hi = [
+            Math.NEGATIVE_INFINITY,
+            Math.NEGATIVE_INFINITY,
+            Math.NEGATIVE_INFINITY
+          ];
           for (i in 0...stockMesh.vertexCount) {
             final p = AssemblyFrames.transformPoint(stockPose,
               stockMesh.vertices.getDouble(i * 24),
@@ -74,8 +106,8 @@ class TendingElectricAccessScreen {
             hi[1] = Math.max(hi[1], p.y);
             hi[2] = Math.max(hi[2], p.z);
           }
-          final expectedLow = [station.pose.x - 30, station.pose.y - 30, station.pose.z],
-            expectedHigh = [station.pose.x + 30, station.pose.y + 30, station.pose.z + 20];
+          final expectedLow = [station.pose.x - 30, station.pose.y - 30, station.pose.z];
+          final expectedHigh = [station.pose.x + 30, station.pose.y + 30, station.pose.z + 20];
           for (i in 0...3) {
             if (Math.abs(lo[i] - expectedLow[i]) > 0.001
               || Math.abs(hi[i] - expectedHigh[i]) > 0.001) {
@@ -143,18 +175,20 @@ class TendingElectricAccessScreen {
       for (j in 0...6) armState.setJoint("j" + (j + 1), layout.parkPose[j]);
       final parked = AssemblyFrames.compose(layout.armPlacement, armState.worldPose("toolFlange"));
       toolPose(parked, 17);
-      TendingElectricAccessSupport.snapshot(directory + "/layout.mtrg",
-        fixtureScene,
-        fs,
-        armScene,
-        armState,
-        layout.armPlacement,
-        tool,
-        ts,
-        parked,
-        [],
-        true,
-        null);
+      TendingElectricAccessSupport.snapshot({
+        path: directory + "/layout.mtrg",
+        fixtures: fixtureScene,
+        fs: fs,
+        arm: armScene,
+        armState: armState,
+        placement: layout.armPlacement,
+        tool: tool,
+        ts: ts,
+        wrist: parked,
+        hits: [],
+        includeArm: true,
+        hidden: null
+      });
       std.fs.Files.writeText(directory + "/geometry-report.json",
         std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
           status: "Tool/fixture screen only; no IK or arm motion approval",
@@ -237,12 +271,15 @@ class TendingElectricAccessScreen {
             }
           }
         }
-        var seed = seeds[0], solved = false, bestHitCount = 1000000;
+        var seed = seeds[0];
+        var solved = false;
+        var bestHitCount = 1000000;
         // A fixture-clear heading may still fold the forearm through the tool.
         // Explore all headings before accepting a colliding endpoint from one seed.
         for (candidate in candidates) {
           if (bestHitCount == 0) break;
-          var endpointSeeds = seeds.copy(), branchSeedsAdded = false;
+          final endpointSeeds = seeds.copy();
+          var branchSeedsAdded = false;
           for (initial in endpointSeeds) {
             final target = TendingElectricAccessSupport.metric(layout.armPlacement)
               .inverse()
@@ -306,7 +343,9 @@ class TendingElectricAccessScreen {
           };
           for (i in 0...6) armState.setJoint("j" + (i + 1), seed[i]);
           final actual = AssemblyFrames.compose(layout.armPlacement, armState.worldPose("toolFlange"));
-          final dx = actual.x - selected.wrist.x, dy = actual.y - selected.wrist.y, dz = actual.z - selected.wrist.z;
+          final dx = actual.x - selected.wrist.x;
+          final dy = actual.y - selected.wrist.y;
+          final dz = actual.z - selected.wrist.z;
           final dot = Math.abs(actual.qx * selected.wrist.qx
             + actual.qy * selected.wrist.qy + actual.qz * selected.wrist.qz + actual.qw * selected.wrist.qw);
           if (Math.sqrt(dx * dx + dy * dy + dz * dz) > 0.06 || 2 * Math.acos(Math.min(1,
@@ -340,8 +379,8 @@ class TendingElectricAccessScreen {
             };
           }
           if (selected.geometricClear && selected.path.length > 0) {
-            final template:AccessResult = TendingElectricAccessSupport.copyResult(selected),
-              endSeeds = [selected.q.copy()];
+            final template:AccessResult = TendingElectricAccessSupport.copyResult(selected);
+            final endSeeds = [selected.q.copy()];
             // A clear endpoint does not establish a clear approach. Test the other
             // bounded elbow/base seeds too, deduplicating the resulting joint branches.
             final routeInitials = seeds.copy();
@@ -352,7 +391,9 @@ class TendingElectricAccessScreen {
               mirror[2] = -mirror[2];
               routeInitials.unshift(mirror);
             }
-            var bestProgress = -1, seedIndex = 0, initialIndex = 0;
+            var bestProgress = -1;
+            var seedIndex = 0;
+            var initialIndex = 0;
             while (seedIndex < endSeeds.length || (station.vise && initialIndex < routeInitials.length)) {
               if (seedIndex >= endSeeds.length) {
                 final initial = routeInitials[initialIndex++];
@@ -398,7 +439,8 @@ class TendingElectricAccessScreen {
                   }
                 }
               }
-              var routeClear = true, progressIndex = -1;
+              var routeClear = true;
+              var progressIndex = -1;
               for (i in 0...template.path.length) {
                 progressIndex = i;
                 final target = TendingElectricAccessSupport.metric(layout.armPlacement)
@@ -499,18 +541,20 @@ class TendingElectricAccessScreen {
             wrist = AssemblyFrames.compose(layout.armPlacement, armState.worldPose("toolFlange"));
           }
           toolPose(wrist, selected.openingAtSnapshot);
-          TendingElectricAccessSupport.snapshot(directory + "/" + profile + "-" + station.id + "-" + side + ".mtrg",
-            fixtureScene,
-            fs,
-            armScene,
-            armState,
-            layout.armPlacement,
-            tool,
-            ts,
-            wrist,
-            selected.hits,
-            solved,
-            station.blank);
+          TendingElectricAccessSupport.snapshot({
+            path: directory + "/" + profile + "-" + station.id + "-" + side + ".mtrg",
+            fixtures: fixtureScene,
+            fs: fs,
+            arm: armScene,
+            armState: armState,
+            placement: layout.armPlacement,
+            tool: tool,
+            ts: ts,
+            wrist: wrist,
+            hits: selected.hits,
+            includeArm: solved,
+            hidden: station.blank
+          });
         }
         for (body in armBodies) {
           world.setBodyStatic(body.body, true);

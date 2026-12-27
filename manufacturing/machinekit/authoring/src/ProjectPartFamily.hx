@@ -96,7 +96,7 @@ private class BoundPart extends ComponentType {
   public function new(id:String, parameters:Array<ComponentParameter>, build:(ComponentValues) -> MachineComponent,
       public final manifest:Null<String>, public final source:String,
       public final rebind:(String) -> Result<ComponentType, String>) {
-    super(id, parameters, build, keepDesignation: true, materialEditable: false);
+    super(id, parameters, build, keepDesignation: true, options: {materialEditable: false});
   }
 }
 

@@ -12,6 +12,19 @@ import robotkit.runtime.RobotRuntime;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 
+/** Thread axis, pitch, limits, socket ratio, and compliance for a simulated screw joint. */
+typedef ObjectScrewJointSpec = {
+  axisPoint:Array<Float>,
+  axis:Array<Float>,
+  lead:Float,
+  lowerLimit:Float,
+  upperLimit:Float,
+  socketRatio:Float,
+  threadStiffness:Float,
+  threadDampingRatio:Float,
+  advanceArmature:Float
+}
+
 /**
  * Contact capture and runtime object/robot mounting helpers for `Simulation`.
  */
@@ -66,15 +79,9 @@ class SimulationAttachments {
       spindleJointIndex:Int,
       member:nksim_body,
       screw:SimObject,
-      axisPoint:Array<Float>,
-      axis:Array<Float>,
-      lead:Float,
-      lowerLimit:Float,
-      upperLimit:Float,
-      socketRatio:Float,
-      threadStiffness:Float,
-      threadDampingRatio:Float,
-      advanceArmature:Float):nksim_joint {
+      spec:ObjectScrewJointSpec):nksim_joint {
+    final axisPoint = spec.axisPoint;
+    final axis = spec.axis;
     if (screw == null || screw.motion != MotionType.Dynamic || axisPoint == null || axisPoint.length != 3
       || axis == null || axis.length != 3) {
       throw "Screw joint needs a dynamic session screw and a world thread axis";
@@ -89,13 +96,13 @@ class SimulationAttachments {
       desc.set_axis_point(index, axisPoint[index]);
       desc.set_axis(index, axis[index]);
     }
-    desc.set_lead(lead);
-    desc.set_lower_limit(lowerLimit);
-    desc.set_upper_limit(upperLimit);
-    desc.set_socket_ratio(socketRatio);
-    desc.set_thread_stiffness(threadStiffness);
-    desc.set_thread_damping_ratio(threadDampingRatio);
-    desc.set_advance_armature(advanceArmature);
+    desc.set_lead(spec.lead);
+    desc.set_lower_limit(spec.lowerLimit);
+    desc.set_upper_limit(spec.upperLimit);
+    desc.set_socket_ratio(spec.socketRatio);
+    desc.set_thread_stiffness(spec.threadStiffness);
+    desc.set_thread_damping_ratio(spec.threadDampingRatio);
+    desc.set_advance_armature(spec.advanceArmature);
     final result = RobotKitSimKit.rk_simulation_create_object_screw_joint(owner.borrow(), desc);
     Simulation.check(result.status, "simulation.createObjectScrewJoint");
     return result.out_joint;

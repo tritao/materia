@@ -42,21 +42,23 @@ class SwivelHead extends MachineAssembly {
       "swivel",
       "head",
       "axis",
-      AssemblyVector(0, 1, 0),
-      0,
       {
-        lower: -maxTilt,
-        upper: maxTilt,
-        velocity: this.motor.maxSpeed,
-        effort: this.motor.peakTorque,
-        acceleration: Math.PI / 2,
-        assumptions: (this.motor.ratingsBasis == Assumed ? [
-          {quantity: "speed limit", label: "assumed direct motor rating"},
-          {quantity: "effort limit", label: "assumed peak motor torque"}
-        ] : []).concat([{
-          quantity: "acceleration limit",
-          label: "assumed swivel positioning limit pi/2 rad/s²"
-        }])
+        axis: AssemblyVector(0, 1, 0),
+        value: 0,
+        limits: {
+          lower: -maxTilt,
+          upper: maxTilt,
+          velocity: this.motor.maxSpeed,
+          effort: this.motor.peakTorque,
+          acceleration: Math.PI / 2,
+          assumptions: (this.motor.ratingsBasis == Assumed ? [
+            {quantity: "speed limit", label: "assumed direct motor rating"},
+            {quantity: "effort limit", label: "assumed peak motor torque"}
+          ] : []).concat([{
+            quantity: "acceleration limit",
+            label: "assumed swivel positioning limit pi/2 rad/s²"
+          }])
+        }
       });
     exposeConnector("mount", "housing", "mount");
     exposeConnector("head", "head", "top");

@@ -6,10 +6,18 @@ import cadkit.modeling.Axis;
 import cadkit.modeling.Selection;
 import cadkit.modeling.Vector;
 
+/** Optional tolerance, persistent element name, or explicit edge set for `SelectionRecipe`. */
+typedef SelectionRecipeOptions = {
+  ?tolerance:Float,
+  ?elementName:String,
+  ?selectionSet:SelectionSet
+}
+
 /** Resolve a named pick or a geometric query against each staged result. */
 class SelectionRecipe {
   public final parallel:Null<Vector>;
   public final axis:Vector;
+  public final tolerance:Float;
   public final selectionSet:Null<SelectionSet>;
   public final elementName:Null<String>;
 
@@ -19,9 +27,11 @@ class SelectionRecipe {
       public final position:String = "all",
       ?axis:Vector,
       public final expectedCount:Int = 1,
-      public final tolerance:Float = 0.000001,
-      ?elementName:String,
-      ?selectionSet:SelectionSet) {
+      ?options:SelectionRecipeOptions) {
+    final tolerance = options?.tolerance ?? 0.000001;
+    final elementName = options?.elementName;
+    final selectionSet = options?.selectionSet;
+    this.tolerance = tolerance;
     this.selectionSet = selectionSet;
     if (selectionSet != null && (kind != "edge" || elementName != null || parallel != null || geometry != "any"
       || position != "all" || expectedCount != selectionSet.count)) {

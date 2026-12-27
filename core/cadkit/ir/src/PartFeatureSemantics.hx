@@ -101,6 +101,135 @@ enum HelixCrossSection {
   WireSection(radius:Float);
 }
 
+/** Raw inputs for resolving a `.part.hxon` `helix` feature specification. */
+typedef HelixSpecInput = {
+  radius:Null<Float>,
+  ?endRadius:Float,
+  ?pitch:Float,
+  ?height:Float,
+  ?turns:Float,
+  hasProfile:Bool,
+  ?wireRadius:Float,
+  ?wireDiameter:Float,
+  startAngleDeg:Float,
+  ?explicitLeftHanded:Bool,
+  ?handedness:String,
+  ?segmentsPerTurn:Float,
+  operation:String,
+  hasTarget:Bool,
+  ?allowOpAliases:Bool
+}
+
+/** Raw recess inputs for resolving plain, counterbore, or countersink hole geometry. */
+typedef HoleRecessInput = {
+  ?style:String,
+  ?recessDiameter:Float,
+  ?recessDepth:Float,
+  ?includedAngleDeg:Float,
+  ?cboreRadius:Float,
+  ?cboreDiameter:Float,
+  ?cboreDepth:Float,
+  ?csinkRadius:Float,
+  ?csinkDiameter:Float,
+  ?csinkAngleDeg:Float
+}
+
+/** Raw inputs for resolving an ISO metric external, internal, or cosmetic thread specification. */
+typedef ThreadSpecInput = {
+  ?majorDiameter:Float,
+  ?diameter:Float,
+  ?nominalDiameter:Float,
+  ?minorDiameter:Float,
+  ?pitch:Float,
+  ?length:Float,
+  internal:Bool,
+  ?explicitLeftHanded:Bool,
+  ?handedness:String,
+  cosmetic:Bool,
+  startAngleDeg:Float,
+  ?segmentsPerTurn:Float
+}
+
+/** Raw inputs for resolving an external geometry `import` feature specification. */
+typedef ImportSpecInput = {
+  asset:String,
+  sha256:String,
+  ?format:String,
+  ?origin:Array<Float>,
+  ?axis:Array<Float>,
+  ?xAxis:Array<Float>,
+  scale:Float,
+  solid:Int,
+  ?requireFullSha256:Bool
+}
+
+/** Raw inputs for resolving a 2D stadium/obround `slot` primitive. */
+typedef Slot2DInput = {
+  ?cx:Float,
+  ?cy:Float,
+  ?width:Float,
+  ?height:Float,
+  ?length:Float,
+  ?radius:Float,
+  ?x1:Float,
+  ?y1:Float,
+  ?x2:Float,
+  ?y2:Float,
+  ?centerToCenter:Bool,
+  ?angleDeg:Float
+}
+
+/** Raw inputs for resolving a regular N-gon `polygon` primitive. */
+typedef Polygon2DInput = {
+  ?cx:Float,
+  ?cy:Float,
+  ?sides:Float,
+  ?radius:Float,
+  ?acrossFlats:Float,
+  ?inscribed:Bool,
+  ?circumscribed:Bool,
+  ?angleDeg:Float
+}
+
+/** Raw inputs for resolving a 2D `ellipse` primitive. */
+typedef Ellipse2DInput = {
+  ?cx:Float,
+  ?cy:Float,
+  ?rx:Float,
+  ?ry:Float,
+  ?majorRadius:Float,
+  ?minorRadius:Float,
+  ?width:Float,
+  ?height:Float,
+  ?angleDeg:Float
+}
+
+/** Raw inputs for resolving a `block "sketch"` / `block "cutout"` 2D primitive. */
+typedef SketchPrimitiveInput = {
+  profile:String,
+  ?cx:Float,
+  ?cy:Float,
+  ?width:Float,
+  ?height:Float,
+  ?length:Float,
+  ?radius:Float,
+  ?diameter:Float,
+  ?x1:Float,
+  ?y1:Float,
+  ?x2:Float,
+  ?y2:Float,
+  ?centerToCenter:Bool,
+  ?sides:Float,
+  ?acrossFlats:Float,
+  ?inscribed:Bool,
+  ?circumscribed:Bool,
+  ?rx:Float,
+  ?ry:Float,
+  ?majorRadius:Float,
+  ?minorRadius:Float,
+  ?angleDeg:Float
+}
+
 /** Complete validated helix feature specification shared by OCCT and FeatureGraph lowering. */
 struct ResolvedHelixSpec {
   public final dims:ResolvedHelixDims;
@@ -308,26 +437,27 @@ class PartFeatureSemantics {
    * Adds a small back-off before the entry face (`backMargin`) and clearance past the far face
    * (`exitMargin`) so coplanar boolean faces never cause kernel degeneracy.
    */
-  public static function computeThroughAllSpan(minX:Float, minY:Float, minZ:Float, maxX:Float, maxY:Float,
-      maxZ:Float, ox:Float, oy:Float, oz:Float, dx:Float, dy:Float, dz:Float, symmetric:Bool,
-      backMargin:Float = 0.25, exitMargin:Float = 0.5):Result<ThroughAllSpan, String> {
-    final len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+  public static function computeThroughAllSpan(bounds:ThroughAllBounds, ray:ThroughAllRay, symmetric:Bool,
+      ?margins:ThroughAllMargins):Result<ThroughAllSpan, String> {
+    final backMargin = margins?.backMargin ?? 0.25;
+    final exitMargin = margins?.exitMargin ?? 0.5;
+    final len = Math.sqrt(ray.dx * ray.dx + ray.dy * ray.dy + ray.dz * ray.dz);
     if (!Math.isFinite(len) || len <= 1e-12) {
       return Err("through_all direction must be finite and nonzero");
     }
-    final ux = dx / len;
-    final uy = dy / len;
-    final uz = dz / len;
-    final xs = [minX, maxX];
-    final ys = [minY, maxY];
-    final zs = [minZ, maxZ];
+    final ux = ray.dx / len;
+    final uy = ray.dy / len;
+    final uz = ray.dz / len;
+    final xs = [bounds.minX, bounds.maxX];
+    final ys = [bounds.minY, bounds.maxY];
+    final zs = [bounds.minZ, bounds.maxZ];
     var dMin = 0.0;
     var dMax = 0.0;
     var init = false;
     for (x in xs) {
       for (y in ys) {
         for (z in zs) {
-          final d = (x - ox) * ux + (y - oy) * uy + (z - oz) * uz;
+          final d = (x - ray.ox) * ux + (y - ray.oy) * uy + (z - ray.oz) * uz;
           if (!Math.isFinite(d)) return Err("through_all target bounds are non-finite");
           if (!init) {
             dMin = d;
@@ -421,10 +551,13 @@ class PartFeatureSemantics {
    * Resolve and validate a `split` datum plane from either a referenced datum plane `(dpOrigin, dpNormal)`
    * or explicit `(origin, normal)` plus scalar `offset` along the unit normal and `keep` side.
    */
-  public static function resolveSplitPlane(hasDatumPlane:Bool, dpOx:Float, dpOy:Float, dpOz:Float, dpNx:Float,
-      dpNy:Float, dpNz:Float, hasExplicitOrigin:Bool, rawOx:Float, rawOy:Float, rawOz:Float,
-      hasExplicitNormal:Bool, rawNx:Float, rawNy:Float, rawNz:Float, offset:Float, rawKeep:String,
-      explicitKeepNegative:Null<Bool> = null):Result<ResolvedSplitPlane, String> {
+  public static function resolveSplitPlane(input:SplitPlaneInput):Result<ResolvedSplitPlane, String> {
+    final offset = input.offset;
+    final datum = input.datum;
+    final hasDatumPlane = datum != null;
+    final hasExplicitOrigin = input.hasExplicitOrigin ?? false;
+    final hasExplicitNormal = input.hasExplicitNormal ?? false;
+    final explicitKeepNegative = input.explicitKeepNegative;
     if (!Math.isFinite(offset)) return Err("split offset must be finite");
     if (hasDatumPlane && (hasExplicitOrigin || hasExplicitNormal)) {
       return Err("split cannot combine plane reference with explicit origin or normal");
@@ -432,11 +565,11 @@ class PartFeatureSemantics {
     final side = if (explicitKeepNegative != null) {
       explicitKeepNegative ? KeepNegative : KeepPositive;
     } else {
-      try parseSplitKeepSide(rawKeep);
+      try parseSplitKeepSide(input.rawKeep);
     };
-    final nxRaw = hasDatumPlane ? dpNx : rawNx;
-    final nyRaw = hasDatumPlane ? dpNy : rawNy;
-    final nzRaw = hasDatumPlane ? dpNz : rawNz;
+    final nxRaw = datum != null ? datum.nx : (input.rawNx ?? 0.0);
+    final nyRaw = datum != null ? datum.ny : (input.rawNy ?? 0.0);
+    final nzRaw = datum != null ? datum.nz : (input.rawNz ?? 1.0);
     if (!Math.isFinite(nxRaw) || !Math.isFinite(nyRaw) || !Math.isFinite(nzRaw)) {
       return Err("split plane normal must be finite");
     }
@@ -448,9 +581,9 @@ class PartFeatureSemantics {
     final ny = nyRaw / nLen;
     final nz = nzRaw / nLen;
 
-    final baseOx = if (hasDatumPlane) dpOx else if (hasExplicitOrigin) rawOx else 0.0;
-    final baseOy = if (hasDatumPlane) dpOy else if (hasExplicitOrigin) rawOy else 0.0;
-    final baseOz = if (hasDatumPlane) dpOz else if (hasExplicitOrigin) rawOz else 0.0;
+    final baseOx = if (datum != null) datum.ox else if (hasExplicitOrigin)(input.rawOx ?? 0.0) else 0.0;
+    final baseOy = if (datum != null) datum.oy else if (hasExplicitOrigin)(input.rawOy ?? 0.0) else 0.0;
+    final baseOz = if (datum != null) datum.oz else if (hasExplicitOrigin)(input.rawOz ?? 0.0) else 0.0;
     if (!Math.isFinite(baseOx) || !Math.isFinite(baseOy) || !Math.isFinite(baseOz)) {
       return Err("split plane origin must be finite");
     }
@@ -637,17 +770,14 @@ class PartFeatureSemantics {
   }
 
   /** Resolve and validate a complete `.part.hxon` `helix` feature specification. */
-  public static function resolveHelixSpec(radius:Null<Float>, endRadius:Null<Float>, pitch:Null<Float>,
-      height:Null<Float>, turns:Null<Float>, hasProfile:Bool, wireRadius:Null<Float>, wireDiameter:Null<Float>,
-      startAngleDeg:Float, explicitLeftHanded:Null<Bool>, handedness:Null<String>, segmentsPerTurn:Null<Float>,
-      operation:String, hasTarget:Bool, allowOpAliases:Bool = false):Result<ResolvedHelixSpec, String> {
-    final dims = try resolveHelixDims(radius, endRadius, pitch, height, turns);
-    final section = try resolveHelixCrossSection(hasProfile, wireRadius, wireDiameter);
-    if (!Math.isFinite(startAngleDeg)) return Err("helix start_angle must be finite");
-    final leftHanded = try resolveHelixLeftHanded(explicitLeftHanded, handedness);
-    final segs = try resolveHelixSegmentsPerTurn(segmentsPerTurn);
-    final op = try resolveHelixOperation(operation, hasTarget, allowOpAliases);
-    return Ok(ResolvedHelixSpec(dims, section, startAngleDeg, leftHanded, segs, op));
+  public static function resolveHelixSpec(input:HelixSpecInput):Result<ResolvedHelixSpec, String> {
+    final dims = try resolveHelixDims(input.radius, input.endRadius, input.pitch, input.height, input.turns);
+    final section = try resolveHelixCrossSection(input.hasProfile, input.wireRadius, input.wireDiameter);
+    if (!Math.isFinite(input.startAngleDeg)) return Err("helix start_angle must be finite");
+    final leftHanded = try resolveHelixLeftHanded(input.explicitLeftHanded, input.handedness);
+    final segs = try resolveHelixSegmentsPerTurn(input.segmentsPerTurn);
+    final op = try resolveHelixOperation(input.operation, input.hasTarget, input.allowOpAliases ?? false);
+    return Ok(ResolvedHelixSpec(dims, section, input.startAngleDeg, leftHanded, segs, op));
   }
 
   // ── Rib Semantics ──────────────────────────────────────────────────────────────────────────
@@ -1030,10 +1160,18 @@ class PartFeatureSemantics {
    * Enforces mutual exclusion of counterbore and countersink, strict `recessRadius > boreRadius`,
    * `0 < cboreDepth < availableDepth`, and `0 < csinkAngle < 180°` with `sinkDepth < availableDepth`.
    */
-  public static function resolveHoleRecess(boreRadius:Float, availableDepth:Float, rawStyle:Null<String>,
-      recessDiameter:Null<Float>, recessDepth:Null<Float>, includedAngleDeg:Null<Float>,
-      cboreRadius:Null<Float>, cboreDiameter:Null<Float>, cboreDepth:Null<Float>,
-      csinkRadius:Null<Float>, csinkDiameter:Null<Float>, csinkAngleDeg:Null<Float>):Result<HoleRecess, String> {
+  public static function resolveHoleRecess(boreRadius:Float, availableDepth:Float,
+      input:HoleRecessInput):Result<HoleRecess, String> {
+    final rawStyle = input.style;
+    final recessDiameter = input.recessDiameter;
+    final recessDepth = input.recessDepth;
+    final includedAngleDeg = input.includedAngleDeg;
+    final cboreRadius = input.cboreRadius;
+    final cboreDiameter = input.cboreDiameter;
+    final cboreDepth = input.cboreDepth;
+    final csinkRadius = input.csinkRadius;
+    final csinkDiameter = input.csinkDiameter;
+    final csinkAngleDeg = input.csinkAngleDeg;
     if (!Math.isFinite(boreRadius) || boreRadius <= 0.0) {
       return Err("hole bore radius must be finite and positive");
     }
@@ -1133,10 +1271,19 @@ class PartFeatureSemantics {
    * Derives `minor_diameter` from the ISO 60° metric formula when omitted, validates non-self-intersecting
    * 60° groove depth against `pitch`, and clamps `segments_per_turn` into `[8, 128]`.
    */
-  public static function resolveThreadSpec(majorDiameterOpt:Null<Float>, diameterOpt:Null<Float>,
-      nominalDiameterOpt:Null<Float>, minorDiameterOpt:Null<Float>, pitch:Null<Float>, length:Null<Float>,
-      internal:Bool, explicitLeftHanded:Null<Bool>, handedness:Null<String>, cosmetic:Bool, startAngleDeg:Float,
-      segmentsPerTurn:Null<Float>):Result<ResolvedThreadSpec, String> {
+  public static function resolveThreadSpec(input:ThreadSpecInput):Result<ResolvedThreadSpec, String> {
+    final majorDiameterOpt = input.majorDiameter;
+    final diameterOpt = input.diameter;
+    final nominalDiameterOpt = input.nominalDiameter;
+    final minorDiameterOpt = input.minorDiameter;
+    final pitch = input.pitch;
+    final length = input.length;
+    final internal = input.internal;
+    final explicitLeftHanded = input.explicitLeftHanded;
+    final handedness = input.handedness;
+    final cosmetic = input.cosmetic;
+    final startAngleDeg = input.startAngleDeg;
+    final segmentsPerTurn = input.segmentsPerTurn;
     var resolvedMajor:Null<Float> = null;
     for (cand in [majorDiameterOpt, diameterOpt, nominalDiameterOpt]) {
       if (cand == null) continue;
@@ -1274,9 +1421,16 @@ class PartFeatureSemantics {
    * Single-source-of-truth validation & frame resolution for `block "import"` shared by
    * `PurePartComponent`, `DocumentHxonCompiler`, `FeatureGraphLowerer`, and `FeatureGraphOpBuilders`.
    */
-  public static function resolveImportSpec(asset:String, sha256:String, format:Null<String>,
-      origin:Null<Array<Float>>, axis:Null<Array<Float>>, xAxis:Null<Array<Float>>, scale:Float,
-      solid:Int, requireFullSha256:Bool = false):Result<ResolvedImportSpec, String> {
+  public static function resolveImportSpec(input:ImportSpecInput):Result<ResolvedImportSpec, String> {
+    final asset = input.asset;
+    final sha256 = input.sha256;
+    final format = input.format;
+    final origin = input.origin;
+    final axis = input.axis;
+    final xAxis = input.xAxis;
+    final scale = input.scale;
+    final solid = input.solid;
+    final requireFullSha256 = input.requireFullSha256 ?? false;
     final trimmedAsset = asset.trim();
     if (trimmedAsset == "") return Err("import requires a non-empty asset path");
     final trimmedSha = sha256.trim().toLowerCase();
@@ -1391,9 +1545,19 @@ class PartFeatureSemantics {
    *   + `width` (or `2 * radius` or `height`), OR
    * - legacy `width` (overall length) + `height` (slot width) or `2 * radius`.
    */
-  public static function resolveSlot2D(cx:Float, cy:Float, widthOpt:Null<Float>, heightOpt:Null<Float>,
-      lengthOpt:Null<Float>, radiusOpt:Null<Float>, x1Opt:Null<Float>, y1Opt:Null<Float>,
-      x2Opt:Null<Float>, y2Opt:Null<Float>, centerToCenter:Bool, angleDeg:Float):Result<ResolvedSlot2D, String> {
+  public static function resolveSlot2D(input:Slot2DInput):Result<ResolvedSlot2D, String> {
+    final cx = input.cx ?? 0.0;
+    final cy = input.cy ?? 0.0;
+    final widthOpt = input.width;
+    final heightOpt = input.height;
+    final lengthOpt = input.length;
+    final radiusOpt = input.radius;
+    final x1Opt = input.x1;
+    final y1Opt = input.y1;
+    final x2Opt = input.x2;
+    final y2Opt = input.y2;
+    final centerToCenter = input.centerToCenter ?? false;
+    final angleDeg = input.angleDeg ?? 0.0;
     if (!Math.isFinite(cx) || !Math.isFinite(cy) || !Math.isFinite(angleDeg)) {
       return Err("slot center and angle must be finite");
     }
@@ -1490,9 +1654,15 @@ class PartFeatureSemantics {
    * - `radius` with `inscribed = true` (or `circumscribed = false`, circle tangent to flats):
    *   `circumradius = radius / cos(pi / sides)`.
    */
-  public static function resolvePolygon2D(cx:Float, cy:Float, sidesOpt:Null<Float>, radiusOpt:Null<Float>,
-      acrossFlatsOpt:Null<Float>, inscribedOpt:Null<Bool>, circumscribedOpt:Null<Bool>,
-      angleDeg:Float):Result<ResolvedPolygon2D, String> {
+  public static function resolvePolygon2D(input:Polygon2DInput):Result<ResolvedPolygon2D, String> {
+    final cx = input.cx ?? 0.0;
+    final cy = input.cy ?? 0.0;
+    final sidesOpt = input.sides;
+    final radiusOpt = input.radius;
+    final acrossFlatsOpt = input.acrossFlats;
+    final inscribedOpt = input.inscribed;
+    final circumscribedOpt = input.circumscribed;
+    final angleDeg = input.angleDeg ?? 0.0;
     if (!Math.isFinite(cx) || !Math.isFinite(cy) || !Math.isFinite(angleDeg)) {
       return Err("polygon center and angle must be finite");
     }
@@ -1531,9 +1701,16 @@ class PartFeatureSemantics {
    * Resolve and validate a 2D `ellipse` primitive from `rx`/`ry`, `major_radius`/`minor_radius`,
    * or full `width`/`height` (`rx = width / 2`, `ry = height / 2`).
    */
-  public static function resolveEllipse2D(cx:Float, cy:Float, rxOpt:Null<Float>, ryOpt:Null<Float>,
-      majorOpt:Null<Float>, minorOpt:Null<Float>, widthOpt:Null<Float>, heightOpt:Null<Float>,
-      angleDeg:Float):Result<ResolvedEllipse2D, String> {
+  public static function resolveEllipse2D(input:Ellipse2DInput):Result<ResolvedEllipse2D, String> {
+    final cx = input.cx ?? 0.0;
+    final cy = input.cy ?? 0.0;
+    final rxOpt = input.rx;
+    final ryOpt = input.ry;
+    final majorOpt = input.majorRadius;
+    final minorOpt = input.minorRadius;
+    final widthOpt = input.width;
+    final heightOpt = input.height;
+    final angleDeg = input.angleDeg ?? 0.0;
     if (!Math.isFinite(cx) || !Math.isFinite(cy) || !Math.isFinite(angleDeg)) {
       return Err("ellipse center and angle must be finite");
     }
@@ -1551,8 +1728,12 @@ class PartFeatureSemantics {
     if (ryFromAxis != null && heightOpt != null && Math.abs(ryFromAxis * 2.0 - heightOpt) > 1e-6) {
       return Err("ellipse cannot specify conflicting ry/minor_radius and height");
     }
-    final rx = rxFromAxis ?? (widthOpt != null ? widthOpt * 0.5 : null);
-    final ry = ryFromAxis ?? (heightOpt != null ? heightOpt * 0.5 : null);
+    final rx:Null<Float> = if (rxFromAxis != null) rxFromAxis
+      else if (widthOpt != null) widthOpt * 0.5
+      else null;
+    final ry:Null<Float> = if (ryFromAxis != null) ryFromAxis
+      else if (heightOpt != null) heightOpt * 0.5
+      else null;
     if (rx == null || ry == null || !Math.isFinite(rx) || !Math.isFinite(ry) || rx <= 1e-9 || ry <= 1e-9) {
       return Err("ellipse requires positive finite rx/ry (or major_radius/minor_radius or width/height)");
     }
@@ -1560,17 +1741,35 @@ class PartFeatureSemantics {
   }
 
   /** Single-source resolver for every `block "sketch"` / `block "cutout"` primitive kind. */
-  public static function resolveSketchPrimitive(profile:String, cx:Float, cy:Float, widthOpt:Null<Float>,
-      heightOpt:Null<Float>, lengthOpt:Null<Float>, radiusOpt:Null<Float>, diameterOpt:Null<Float>,
-      x1Opt:Null<Float>, y1Opt:Null<Float>, x2Opt:Null<Float>, y2Opt:Null<Float>, centerToCenter:Bool,
-      sidesOpt:Null<Float>, acrossFlatsOpt:Null<Float>, inscribedOpt:Null<Bool>, circumscribedOpt:Null<Bool>,
-      rxOpt:Null<Float>, ryOpt:Null<Float>, majorOpt:Null<Float>, minorOpt:Null<Float>,
-      angleDeg:Float):Result<ResolvedSketchPrimitive2D, String> {
+  public static function resolveSketchPrimitive(input:SketchPrimitiveInput):Result<ResolvedSketchPrimitive2D, String> {
+    final profile = input.profile;
+    final cx = input.cx ?? 0.0;
+    final cy = input.cy ?? 0.0;
+    final widthOpt = input.width;
+    final heightOpt = input.height;
+    final lengthOpt = input.length;
+    final radiusOpt = input.radius;
+    final diameterOpt = input.diameter;
+    final x1Opt = input.x1;
+    final y1Opt = input.y1;
+    final x2Opt = input.x2;
+    final y2Opt = input.y2;
+    final centerToCenter = input.centerToCenter ?? false;
+    final sidesOpt = input.sides;
+    final acrossFlatsOpt = input.acrossFlats;
+    final inscribedOpt = input.inscribed;
+    final circumscribedOpt = input.circumscribed;
+    final rxOpt = input.rx;
+    final ryOpt = input.ry;
+    final majorOpt = input.majorRadius;
+    final minorOpt = input.minorRadius;
+    final angleDeg = input.angleDeg ?? 0.0;
     if (!Math.isFinite(cx) || !Math.isFinite(cy) || !Math.isFinite(angleDeg)) {
       return Err("sketch primitive center and angle must be finite");
     }
     final angleRad = angleDeg * (Math.PI / 180.0);
-    return switch profile.trim().toLowerCase() {
+    final normProfile = profile.trim().toLowerCase();
+    return switch normProfile {
       case "rect", "rectangle":
         final w = widthOpt;
         final h = heightOpt ?? 1.0;
@@ -1604,17 +1803,46 @@ class PartFeatureSemantics {
         if (!Math.isFinite(r) || r <= 0.0) return Err("circle sketch requires positive radius");
         Ok(PrimCircle(cx, cy, r));
       case "slot", "capsule", "stadium":
-        Ok(PrimSlot(try resolveSlot2D(cx, cy, widthOpt, heightOpt, lengthOpt, radiusOpt, x1Opt, y1Opt, x2Opt,
-          y2Opt, centerToCenter, angleDeg)));
+        Ok(PrimSlot(try resolveSlot2D({
+          cx: cx,
+          cy: cy,
+          width: widthOpt,
+          height: heightOpt,
+          length: lengthOpt,
+          radius: radiusOpt,
+          x1: x1Opt,
+          y1: y1Opt,
+          x2: x2Opt,
+          y2: y2Opt,
+          centerToCenter: centerToCenter,
+          angleDeg: angleDeg
+        })));
       case "polygon", "ngon", "regular-polygon", "regular_polygon", "hex", "hexagon":
-        final effSides = sidesOpt
-          ?? ((profile.trim().toLowerCase() == "hex" || profile.trim().toLowerCase() == "hexagon")
-          ? 6.0 : null);
-        Ok(PrimPolygon(try resolvePolygon2D(cx, cy, effSides, radiusOpt, acrossFlatsOpt, inscribedOpt,
-          circumscribedOpt, angleDeg)));
+        final effSides:Null<Float> = if (sidesOpt != null) sidesOpt
+          else if (normProfile == "hex" || normProfile == "hexagon") 6.0
+          else null;
+        Ok(PrimPolygon(try resolvePolygon2D({
+          cx: cx,
+          cy: cy,
+          sides: effSides,
+          radius: radiusOpt,
+          acrossFlats: acrossFlatsOpt,
+          inscribed: inscribedOpt,
+          circumscribed: circumscribedOpt,
+          angleDeg: angleDeg
+        })));
       case "ellipse", "oval":
-        Ok(PrimEllipse(try resolveEllipse2D(cx, cy, rxOpt, ryOpt, majorOpt, minorOpt, widthOpt, heightOpt,
-          angleDeg)));
+        Ok(PrimEllipse(try resolveEllipse2D({
+          cx: cx,
+          cy: cy,
+          rx: rxOpt,
+          ry: ryOpt,
+          majorRadius: majorOpt,
+          minorRadius: minorOpt,
+          width: widthOpt,
+          height: heightOpt,
+          angleDeg: angleDeg
+        })));
       case other:
         Err('Unsupported sketch profile "$other"');
     };
@@ -1678,7 +1906,7 @@ class PartFeatureSemantics {
   public static function tessellateEllipse2D(ell:ResolvedEllipse2D, segs:Int = 64):Array<{x:Float, y:Float}> {
     final aspect = Math.max(ell.rx / ell.ry, ell.ry / ell.rx);
     final minAdaptive = Math.ceil(64.0 * Math.min(4.0, Math.sqrt(aspect)));
-    final requested = segs < 8 ? 8 : (segs > 512 ? 512 : segs);
+    final requested = if (segs < 8) 8 else if (segs > 512) 512 else segs;
     final target = Math.min(512, Math.max(requested, minAdaptive)).toInt();
     var n = ((target + 3) >> 2) * 4;
     if (n < 16) n = 16;
@@ -1696,7 +1924,7 @@ class PartFeatureSemantics {
 
   /** Deterministic CCW loop for a `ResolvedSlot2D` hitting exact tangent & end-cap cardinal points. */
   public static function tessellateSlot2D(slot:ResolvedSlot2D, segs:Int = 64):Array<{x:Float, y:Float}> {
-    final effectiveSegs = segs < 8 ? 8 : (segs > 512 ? 512 : segs);
+    final effectiveSegs = if (segs < 8) 8 else if (segs > 512) 512 else segs;
     final r = slot.width * 0.5;
     final cosA = Math.cos(slot.angleRad);
     final sinA = Math.sin(slot.angleRad);
@@ -1731,7 +1959,7 @@ class PartFeatureSemantics {
         x:Float,
         y:Float
       }> {
-    final effectiveSegs = segs < 8 ? 8 : (segs > 512 ? 512 : segs);
+    final effectiveSegs = if (segs < 8) 8 else if (segs > 512) 512 else segs;
     return switch prim {
       case PrimRect(cx, cy, w, h, angleRad):
         final hx = w * 0.5;
@@ -2139,4 +2367,56 @@ typedef ResolvedImportSpec = {
   final hasCustomFrame:Bool;
   final scale:Float;
   final solid:Int;
+}
+
+/** Target solid axis-aligned bounding box for `computeThroughAllSpan`. */
+typedef ThroughAllBounds = {
+  minX:Float,
+  minY:Float,
+  minZ:Float,
+  maxX:Float,
+  maxY:Float,
+  maxZ:Float
+}
+
+/** Ray origin and extrusion/hole direction for `computeThroughAllSpan`. */
+typedef ThroughAllRay = {
+  ox:Float,
+  oy:Float,
+  oz:Float,
+  dx:Float,
+  dy:Float,
+  dz:Float
+}
+
+/** Optional entry/exit clearance margins for `computeThroughAllSpan`. */
+typedef ThroughAllMargins = {
+  ?backMargin:Float,
+  ?exitMargin:Float
+}
+
+/** Datum plane origin and normal for `resolveSplitPlane`. */
+typedef SplitPlaneDatum = {
+  ox:Float,
+  oy:Float,
+  oz:Float,
+  nx:Float,
+  ny:Float,
+  nz:Float
+}
+
+/** Input specification for `resolveSplitPlane`. */
+typedef SplitPlaneInput = {
+  ?datum:SplitPlaneDatum,
+  ?hasExplicitOrigin:Bool,
+  ?rawOx:Float,
+  ?rawOy:Float,
+  ?rawOz:Float,
+  ?hasExplicitNormal:Bool,
+  ?rawNx:Float,
+  ?rawNy:Float,
+  ?rawNz:Float,
+  offset:Float,
+  rawKeep:String,
+  ?explicitKeepNegative:Bool
 }

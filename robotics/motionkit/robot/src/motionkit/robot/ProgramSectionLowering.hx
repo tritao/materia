@@ -19,6 +19,14 @@ import motionkit.trajectory.Trajectory;
 import spatialkit.Transform3;
 import std.Int64;
 
+/** Frame, feed, blend and orientation policy for a linear or circular Cartesian move. */
+typedef CartesianMoveSpec = {
+  requestedFrame:String,
+  feed:Float,
+  blend:Blend,
+  freedom:Null<motionkit.path.OrientationPolicy>
+}
+
 /** Program op lowering, path section sequencing, and streaming advancement for `ProgramCompiler`. */
 class ProgramSectionLowering {
   public static function lowerMoveJ(compiler:ProgramCompiler,
@@ -81,10 +89,11 @@ class ProgramSectionLowering {
       c:ProgramCompilation,
       index:Int,
       pose:Transform3,
-      requestedFrame:String,
-      feed:Float,
-      blend:Blend,
-      freedom:Null<motionkit.path.OrientationPolicy>):Void {
+      spec:CartesianMoveSpec):Void {
+    final requestedFrame = spec.requestedFrame;
+    final feed = spec.feed;
+    final blend = spec.blend;
+    final freedom = spec.freedom;
     compiler.retire(c);
     final q = c.q;
     ProgramPathLowering.requireFrame(compiler, requestedFrame, index);
@@ -125,8 +134,10 @@ class ProgramSectionLowering {
         Math.max(feed, nextFeed),
         [],
         index,
-        [compiler.solver.forward(q), pose, nextPose],
-        blendTolerance);
+        {
+          authoredPolyline: [compiler.solver.forward(q), pose, nextPose],
+          blendTolerance: blendTolerance
+        });
       c.skip = 1;
       c.sink.note('Motion program ops $index and ${index + 1} tolerance blended');
     } else {
@@ -165,10 +176,11 @@ class ProgramSectionLowering {
       index:Int,
       via:Transform3,
       endPose:Transform3,
-      requestedFrame:String,
-      feed:Float,
-      blend:Blend,
-      freedom:Null<motionkit.path.OrientationPolicy>):Void {
+      spec:CartesianMoveSpec):Void {
+    final requestedFrame = spec.requestedFrame;
+    final feed = spec.feed;
+    final blend = spec.blend;
+    final freedom = spec.freedom;
     compiler.retire(c);
     final q = c.q;
     ProgramJointMoves.noteBlend(blend, index, c.sink);
@@ -301,8 +313,7 @@ class ProgramSectionLowering {
           compiler.ikTolerance,
           compiler.perJointMaxJump,
           compiler.maxVelocity,
-          48,
-          freedoms), !structured.allowsFreeStart(), (from,
+          {maxCandidates: 48, freedoms: freedoms}), !structured.allowsFreeStart(), (from,
           to) -> {
             final oldEntry = entryTrajectory;
             if (oldEntry != null) {
@@ -380,8 +391,8 @@ class ProgramSectionLowering {
           compiler.ikTolerance,
           compiler.perJointMaxJump,
           compiler.maxVelocity,
-          48,
-          [for (sample in samples) sample.primitive.orientationPolicy()]), !freeStart, (from,
+          {maxCandidates: 48, freedoms: [for (sample in samples) sample.primitive.orientationPolicy()]}), !freeStart,
+          (from,
           to) -> {
             final oldEntry = entryTrajectory;
             if (oldEntry != null) {
@@ -454,20 +465,22 @@ class ProgramSectionLowering {
           compiler.projection) : null;
         work = StreamingPathMotion(preparedStream,
           preparedContext,
-          section.path,
-          motionkit.robot.StreamingPathMotion.StreamingPathGeometry(prepared.jointPath,
-          prepared.distances,
-          prepared.refined),
-          pathStart,
-          c.currentIndex,
-          c.sectionFeed,
-          section.offset,
-          authoredEvents,
-          compiler.solver.affineMap() != null,
-          mergeProof,
-          null,
-          0,
-          compiler.retimingBudget());
+          {
+            path: section.path,
+            prepared: motionkit.robot.StreamingPathMotion.StreamingPathGeometry(prepared.jointPath,
+              prepared.distances,
+              prepared.refined),
+            startQ: pathStart,
+            index: c.currentIndex,
+            feed: c.sectionFeed,
+            offset: section.offset,
+            authored: authoredEvents,
+            affine: compiler.solver.affineMap() != null
+          },
+          {
+            mergeBudget: mergeProof,
+            retimingBudget: compiler.retimingBudget()
+          });
         var moved = false;
         for (joint in 0...c.q.length) {
           if (Math.abs(pathStart[joint] - c.q[joint]) > 1e-7) moved = true;
@@ -512,11 +525,11 @@ class ProgramSectionLowering {
         c.sectionFeed,
         authoredEvents,
         c.currentIndex,
-        null,
-        0.0,
-        curve,
-        section.offset,
-        last);
+        {
+          preplannedCurve: curve,
+          eventOffset: section.offset,
+          eventLast: last
+        });
     } catch (error:Exception) {
       releaseTransitions();
       throw error;

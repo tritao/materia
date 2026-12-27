@@ -95,9 +95,9 @@ function multiRoomBuilding(id:String, shiftMm:Int = 0, roofForm:String = "gable"
     Layer("flr_screed", "Screed", 40)
   ]);
 
-  final living = Space("living", "Living Room", "living", 0, 0, 6000 + shiftMm, 4500);
-  final kitchen = Space("kitchen", "Kitchen", "kitchen", 6000 + shiftMm, 0, 4000, 4500);
-  final hall = Space("hall", "Hall", "circulation", 0, 4500, 10000 + shiftMm, 2500);
+  final living = Space("living", "Living Room", "living", {x: 0, y: 0, width: 6000 + shiftMm, depth: 4500});
+  final kitchen = Space("kitchen", "Kitchen", "kitchen", {x: 6000 + shiftMm, y: 0, width: 4000, depth: 4500});
+  final hall = Space("hall", "Hall", "circulation", {x: 0, y: 4500, width: 10000 + shiftMm, depth: 2500});
 
   final sLiving = Slab("slab_living", living, 200, null, floorAsm);
   final sKitchen = Slab("slab_kitchen", kitchen, 200, null, floorAsm);
@@ -147,16 +147,16 @@ function multiRoomBuilding(id:String, shiftMm:Int = 0, roofForm:String = "gable"
     [living, kitchen, hall], [], [sLiving, sKitchen, sHall],
     [wSouth, wNorth, wWest, wEast, wPartition, wHallPart]);
 
-  final colA = Column("col_a", "Column A", ground, ground, 2500, 2200, 300, 300,
+  final colA = Column("col_a", "Column A", ground, ground, {x: 2500, y: 2200, width: 300, depth: 300},
     PadSpec(width: 1200, depth: 1200, thickness: 400));
-  final colB = Column("col_b", "Column B", ground, ground, 7500 + shiftMm, 2200, 300, 300);
+  final colB = Column("col_b", "Column B", ground, ground, {x: 7500 + shiftMm, y: 2200, width: 300, depth: 300});
   final beam = BeamSpec("beam_main", "Main Beam", "g0", "col_a", "col_b", 250, 400);
 
   final roofs = roofForm == "" ? [] : [
     RoofSpec("roof_main", "Main Roof", "g0", roofForm, "x", roofForm == "flat" ? 0 : 35, 220, 400)
   ];
 
-  return Building.create(id, 'House $id', [ground], [colA, colB], [beam], roofs).unwrap();
+  return Building.create(id, 'House $id', [ground], {members: [colA, colB], spans: [beam], covers: roofs}).unwrap();
 }
 
 function makeCabinetBp(kind:String, widthMm:Float = 600.0):Blueprint {

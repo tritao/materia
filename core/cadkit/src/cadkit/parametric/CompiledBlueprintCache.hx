@@ -233,8 +233,16 @@ class CompiledBlueprintCache implements std.Disposable {
       for (name => port in source.ports) {
         copiedPorts.set(name, port);
       }
-      return CompiledBlueprint(source.componentId, source.version, source.blueprintHash, clonedPart, null,
-        copiedPorts, source.facets, clonedChildren);
+      return CompiledBlueprint({
+        componentId: source.componentId,
+        version: source.version,
+        blueprintHash: source.blueprintHash,
+        part: clonedPart,
+        document: null,
+        ports: copiedPorts,
+        facets: source.facets,
+        children: clonedChildren
+      });
     } catch (error:Exception) {
       clonedPart.close();
       for (child in clonedChildren) child.close();

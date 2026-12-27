@@ -65,30 +65,21 @@ class MillZAxisChecks {
       l.headHeight,
       l.spindleY,
       l.lower,
-      l.profile,
-      null,
-      l.crossDriveZ,
-      {carriageWidth: 1}),
+      {profile: l.profile, crossDriveZ: l.crossDriveZ, carriageWidth: 1}),
       "reject carriage narrower than guide footprint");
     rejects(() -> MillZAxisLayout(f,
       l.headBottom,
       l.headHeight,
       l.spindleY,
       l.lower,
-      l.profile,
-      null,
-      l.crossDriveZ,
-      {headBoltLength: 12}),
+      {profile: l.profile, crossDriveZ: l.crossDriveZ, headBoltLength: 12}),
       "reject insufficient head bolt engagement");
     rejects(() -> MillZAxisLayout(f,
       l.headBottom,
       l.headHeight,
       l.spindleY,
       l.lower,
-      l.profile,
-      null,
-      l.crossDriveZ,
-      {overtravelLimit: Math.NaN}),
+      {profile: l.profile, crossDriveZ: l.crossDriveZ, overtravelLimit: Math.NaN}),
       "reject nonfinite Z overtravel");
     near(axis.axisOvertravel("z"), l.overtravel, "all four blocks determine guide overtravel");
     final poses:Map<String, AssemblyFrame> = axis.solvedPoses();

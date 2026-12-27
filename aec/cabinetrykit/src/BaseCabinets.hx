@@ -35,6 +35,15 @@ struct BlueprintCabinetEntry {
   public final wall:String = "";
 }
 
+private typedef CabinetPlacement = {
+  final cabinet:Int;
+  final id:String;
+  final labelPrefix:String;
+  final along:Float;
+  final wallFace:Float;
+  final sign:Int;
+}
+
 /** Straight base-cabinet runs and CNC panel-blank extraction powered by `CabinetModel`. */
 class BaseCabinets implements WallContribution {
   static final STANDARD_PLAN = CabinetModel.plan(CabinetModel.standardBaseSpec());
@@ -62,8 +71,14 @@ class BaseCabinets implements WallContribution {
     final sign = run.positiveSide ? 1 : -1;
     for (i in 0...run.count) {
       final id = run.id + "/cabinet/" + (i + 1);
-      appendPlan(result, STANDARD_PLAN, i + 1, id, run.label + " / " + (i + 1), start + i * width,
-        wall.assembly.thickness / 2, sign);
+      appendPlan(result, STANDARD_PLAN, {
+        cabinet: i + 1,
+        id: id,
+        labelPrefix: run.label + " / " + (i + 1),
+        along: start + i * width,
+        wallFace: wall.assembly.thickness / 2,
+        sign: sign
+      });
     }
     return result;
   }
@@ -79,7 +94,14 @@ class BaseCabinets implements WallContribution {
   public static function fromPlan(plan:CabinetPlan, id:String, label:String, cabinet:Int = 1, along:Float = 0.0,
       wallFace:Float = 0.0, sign:Int = 1):Array<CabinetPart> {
     final result:Array<CabinetPart> = [];
-    appendPlan(result, plan, cabinet, id, label, along, wallFace, sign);
+    appendPlan(result, plan, {
+      cabinet: cabinet,
+      id: id,
+      labelPrefix: label,
+      along: along,
+      wallFace: wallFace,
+      sign: sign
+    });
     return result;
   }
 
@@ -100,14 +122,13 @@ class BaseCabinets implements WallContribution {
     return CabinetModel.round3(total);
   }
 
-  static function appendPlan(result:Array<CabinetPart>, plan:CabinetPlan, cabinet:Int, id:String, labelPrefix:String,
-      along:Float, wallFace:Float, sign:Int):Void {
+  static function appendPlan(result:Array<CabinetPart>, plan:CabinetPlan, placement:CabinetPlacement):Void {
     for (panel in plan.panels) {
-      final offset = sign * (wallFace + panel.y + panel.sizeY / 2);
-      final component = WallComponent(id + "/" + panel.key, labelPrefix + " / " + panel.label, along + panel.x,
-        panel.z, panel.sizeX, panel.sizeZ, panel.sizeY, offset:);
+      final offset = placement.sign * (placement.wallFace + panel.y + panel.sizeY / 2);
+      final component = WallComponent(placement.id + "/" + panel.key, placement.labelPrefix + " / " + panel.label,
+        placement.along + panel.x, panel.z, panel.sizeX, panel.sizeZ, panel.sizeY, offset:);
       result.push(CabinetPart(component, panel.cutLength, panel.cutWidth, panel.thickness, panel.material,
-        cabinet));
+        placement.cabinet));
     }
   }
 

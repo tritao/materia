@@ -13,6 +13,23 @@ import componentkit.Blueprint.BlueprintFeature;
 import std.collections.ReadonlyArray;
 import std.expression.Value;
 
+/** Parameters for constructing a `HelixFeature`. */
+typedef HelixFeatureSpec = {
+  radius:Float,
+  endRadius:Float,
+  ?pitch:Float,
+  ?height:Float,
+  ?turns:Float,
+  ?wireRadius:Float,
+  ?profile:Feature,
+  origin:Vector,
+  axis:Vector,
+  ?xAxis:Vector,
+  ?startAngleDeg:Float,
+  ?leftHanded:Bool,
+  ?segmentsPerTurn:Int
+}
+
 /**
  * Parametric helical sweep solid feature (cylindrical or tapered conical coil, wire radius or
  * arbitrary sketch/profile cross-section, right- or left-handed, arbitrary axis) evaluated
@@ -25,20 +42,25 @@ class HelixFeature extends Feature {
   public final height:Null<Float>;
   public final turns:Null<Float>;
   public final wireRadius:Null<Float>;
+  public final profile:Null<Feature>;
+  public final origin:Vector;
   public final axis:Vector;
   public final xAxis:Null<Vector>;
+  public final startAngleDeg:Float;
+  public final leftHanded:Bool;
   public final segmentsPerTurn:Int;
 
-  public function new(radius:Float, endRadius:Float, pitch:Null<Float>, height:Null<Float>, turns:Null<Float>,
-      wireRadius:Null<Float>, public final profile:Null<Feature>, public final origin:Vector, axis:Vector,
-      xAxis:Null<Vector>,
-      public final startAngleDeg:Float = 0.0, public final leftHanded:Bool = false, segmentsPerTurn:Int = 24) {
+  public function new(spec:HelixFeatureSpec) {
     super();
-    final dims = switch PartFeatureSemantics.resolveHelixDims(radius, endRadius, pitch, height, turns) {
-      case Ok(d): d;
-      case Err(reason): throw ParametricError(reason);
-    };
-    final section = switch PartFeatureSemantics.resolveHelixCrossSection(profile != null, wireRadius, null) {
+    final startAngleDeg = spec.startAngleDeg ?? 0.0;
+    final leftHanded = spec.leftHanded ?? false;
+    final segmentsPerTurn = spec.segmentsPerTurn ?? 24;
+    final dims = switch PartFeatureSemantics.resolveHelixDims(spec.radius, spec.endRadius, spec.pitch, spec.height,
+      spec.turns) {
+        case Ok(d): d;
+        case Err(reason): throw ParametricError(reason);
+      };
+    final section = switch PartFeatureSemantics.resolveHelixCrossSection(spec.profile != null, spec.wireRadius, null) {
       case Ok(s): s;
       case Err(reason): throw ParametricError(reason);
     };
@@ -56,8 +78,12 @@ class HelixFeature extends Feature {
       case ProfileSection: null;
       case WireSection(r): r;
     };
-    this.axis = axis.normalized();
-    this.xAxis = xAxis?.normalized();
+    this.profile = spec.profile;
+    this.origin = spec.origin;
+    this.axis = spec.axis.normalized();
+    this.xAxis = spec.xAxis?.normalized();
+    this.startAngleDeg = startAngleDeg;
+    this.leftHanded = leftHanded;
     this.segmentsPerTurn = segs;
   }
 

@@ -12,6 +12,18 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import std.bytes.Bytes;
 
+/** Optional overrides for constructing a cabinet controller placement cell. */
+typedef CabinetPlacementCellOptions = {
+  ?dx:Float,
+  ?dy:Float,
+  ?yaw:Float,
+  ?fixtureDx:Float,
+  ?fixtureDy:Float,
+  ?pressurePa:Float,
+  ?supportsInstalled:Bool,
+  ?padContactTimeConstantSec:Float
+}
+
 /** One prepared backplate, one loose module and a real pneumatic parallel gripper. */
 class CabinetPlacementCell extends MachineAssembly {
   public static inline final ID = "cabinet-controller-placement";
@@ -22,10 +34,17 @@ class CabinetPlacementCell extends MachineAssembly {
   public final product = CabinetProduct();
   public final arm:CobotArm;
   public final tray:PartTray;
-  public function new(dx:Float = 0, dy:Float = 0, yaw:Float = 0, fixtureDx:Float = 0, fixtureDy:Float = 0,
-      pressurePa:Float = GRIPPER_PRESSURE_PA, supportsInstalled:Bool = true,
-      padContactTimeConstantSec:Float = machinekit.robotics.ParallelGripperSpec.FINGER_PAD_CONTACT_TIME_CONSTANT_SEC) {
+  public function new(?options:CabinetPlacementCellOptions) {
     super();
+    final dx = options?.dx ?? 0.0;
+    final dy = options?.dy ?? 0.0;
+    final yaw = options?.yaw ?? 0.0;
+    final fixtureDx = options?.fixtureDx ?? 0.0;
+    final fixtureDy = options?.fixtureDy ?? 0.0;
+    final pressurePa = options?.pressurePa ?? GRIPPER_PRESSURE_PA;
+    final supportsInstalled = options?.supportsInstalled ?? true;
+    final padContactTimeConstantSec = options?.padContactTimeConstantSec
+      ?? machinekit.robotics.ParallelGripperSpec.FINGER_PAD_CONTACT_TIME_CONSTANT_SEC;
     arm = CobotArm(Reach850, ArmGripperTool(32, 70, 40, 16, false, padContactTimeConstantSec));
     tray = PartTray(1, 1, 92, 70, 120, 90);
     include("arm", arm, AssemblyFrames.translation(0, 0, 220));
@@ -54,12 +73,8 @@ class CabinetPlacementCell extends MachineAssembly {
     addComponent("controller", product.member("controller").component, pose);
   }
 
-  public static function scene(dx:Float = 0, dy:Float = 0, yaw:Float = 0, fixtureDx:Float = 0, fixtureDy:Float = 0,
-      pressurePa:Float = GRIPPER_PRESSURE_PA, supportsInstalled:Bool = true,
-      padContactTimeConstantSec:Float =
-    machinekit.robotics.ParallelGripperSpec.FINGER_PAD_CONTACT_TIME_CONSTANT_SEC):SceneArtifact.SceneArtifactData {
-    final cell = CabinetPlacementCell(dx, dy, yaw, fixtureDx, fixtureDy, pressurePa,
-      supportsInstalled, padContactTimeConstantSec);
+  public static function scene(?options:CabinetPlacementCellOptions):SceneArtifact.SceneArtifactData {
+    final cell = CabinetPlacementCell(options);
     final scene = AssemblyPreview.scene(cell, ID);
     final definition = scene.assemblyDefinition;
     if (definition == null) throw "Placement cell lost its CAD assembly";

@@ -66,7 +66,10 @@ class SketchOperations {
           final major = entity.second;
           if (major == null) throw "ellipse is missing major axis point";
           d.replaceEntity(SketchEntity.ellipseArc(target.id, entity.first, major, solution.radius(entity.id), start,
-            end, false, entity.construction));
+            end, {
+              clockwise: false,
+              construction: entity.construction
+            }));
         } else {
           d.replaceEntity(SketchEntity.arc(target.id, entity.first, start, end, false, entity.construction));
         }
@@ -583,7 +586,10 @@ class SketchOperations {
     return if (entity.kind == "line") SketchEntity.line(entity.id, first, last,
       entity.construction) else if (entity.kind == "ellipseArc") SketchEntity.ellipseArc(entity.id, entity.first,
       entity.second ?? throw "ellipse arc missing major point",
-      entity.radius, first, last, entity.clockwise, entity.construction) else SketchEntity.arc(entity.id, entity.first,
+      entity.radius, first, last, {
+        clockwise: entity.clockwise,
+        construction: entity.construction
+      }) else SketchEntity.arc(entity.id, entity.first,
       first, last, entity.clockwise, entity.construction);
 
   private static function renamed(entity:SketchEntity, id:String):SketchEntity {

@@ -2,9 +2,44 @@ package robotkit.core;
 
 import std.Int64;
 import std.collections.ReadonlyArray;
+/** Joint position, velocity, effort, and setpoint arrays (or pre-owned immutable buffers). */
+typedef RobotJointState = {
+  ?positions:Array<Float>,
+  ?velocities:Array<Float>,
+  ?efforts:Array<Float>,
+  ?setpointPositions:Array<Float>,
+  ?positionsOwned:ImmutableFloatArray,
+  ?velocitiesOwned:ImmutableFloatArray,
+  ?effortsOwned:ImmutableFloatArray,
+  ?setpointOwned:ImmutableFloatArray
+}
+
+/** Optional clocks, sensors, safety, trajectory queue, and session metadata for a RobotSnapshot. */
+typedef RobotSnapshotOptions = {
+  ?receivedTimestampNs:Int64,
+  ?sensors:Array<SensorFrame>,
+  ?sourceClockId:String,
+  ?receivedClockId:String,
+  ?safety:Int,
+  ?trajectoryQueueDepth:Int,
+  ?trajectoryActive:Bool,
+  ?trajectoryTimeNs:Int64,
+  ?trajectoryDurationNs:Int64,
+  ?trajectoryTag:Int64,
+  ?trajectoryTagTimeNs:Int64,
+  ?sessionState:Int,
+  ?activePlanId:Int64,
+  ?committedUntilNs:Int64,
+  ?queueEndTimeNs:Int64,
+  ?streamSequences:ReadonlyArray<robotkit.streams.StreamSequence>
+}
+
 /** Transport-independent immutable observation of one logical robot. */
 class RobotSnapshot {
   public final receivedTimestampNs:Int64;
+  public final sourceClockId:String;
+  public final receivedClockId:String;
+  public final sessionState:Int;
   public final positions:ImmutableFloatArray;
   public final velocities:ImmutableFloatArray;
   public final efforts:ImmutableFloatArray;
@@ -41,55 +76,40 @@ class RobotSnapshot {
   public function new(public final id:RobotId,
       public final sourceSequence:Int64,
       public final sourceTimestampNs:Int64,
-      positions:Array<Float>,
-      velocities:Array<Float>,
-      efforts:Array<Float>,
+      joints:RobotJointState,
       public final mode:Int,
       public final faultCode:Int,
-      ?receivedTimestampNs:Int64,
-      ?sensors:Array<SensorFrame>,
-      public final sourceClockId:String = "unspecified",
-      public final receivedClockId:String = "robotkit.monotonic",
-      safety:Int = 0,
-      trajectoryQueueDepth:Int = 0,
-      trajectoryActive:Bool = false,
-      ?trajectoryTimeNs:Int64,
-      ?trajectoryDurationNs:Int64,
-      ?trajectoryTag:Int64,
-      ?trajectoryTagTimeNs:Int64,
-      public final sessionState:Int = 0,
-      ?activePlanId:Int64,
-      ?committedUntilNs:Int64,
-      ?queueEndTimeNs:Int64,
-      ?setpointPositions:Array<Float>,
-      ?streamSequences:ReadonlyArray<robotkit.streams.StreamSequence>,
-      ?positionsOwned:ImmutableFloatArray,
-      ?velocitiesOwned:ImmutableFloatArray,
-      ?effortsOwned:ImmutableFloatArray,
-      ?setpointOwned:ImmutableFloatArray) {
-    this.receivedTimestampNs = receivedTimestampNs ?? Int64.ofInt(0);
-    this.positions = positionsOwned ?? ImmutableFloatArray(positions);
-    this.velocities = velocitiesOwned ?? ImmutableFloatArray(velocities);
-    this.efforts = effortsOwned ?? ImmutableFloatArray(efforts);
-    final frames = sensors ?? [];
+      ?options:RobotSnapshotOptions) {
+    this.receivedTimestampNs = options?.receivedTimestampNs ?? Int64.ofInt(0);
+    this.sourceClockId = options?.sourceClockId ?? "unspecified";
+    this.receivedClockId = options?.receivedClockId ?? "robotkit.monotonic";
+    this.sessionState = options?.sessionState ?? 0;
+    this.positions = joints.positionsOwned ?? ImmutableFloatArray(joints.positions ?? []);
+    this.velocities = joints.velocitiesOwned ?? ImmutableFloatArray(joints.velocities ?? []);
+    this.efforts = joints.effortsOwned ?? ImmutableFloatArray(joints.efforts ?? []);
+    final frames = options?.sensors ?? [];
     this.sensors = ImmutableSensorArray([for (frame in frames)
       if (robotkit.streams.SensorStreamSample.smallControlFrame(frame)) frame]);
-    sequences = streamSequences?.copy() ?? [for (frame in frames) robotkit.streams.StreamSequence(frame.sensorId,
+    sequences = options?.streamSequences?.copy()
+      ?? [for (frame in frames) robotkit.streams.StreamSequence(frame.sensorId,
       frame.kind,
       frame.sequence,
       frame.sourceClockId)];
-    this.safety = safety;
-    this.trajectoryQueueDepth = trajectoryQueueDepth ?? 0;
-    this.trajectoryActive = trajectoryActive == true;
-    this.trajectoryTimeNs = trajectoryTimeNs ?? Int64.ofInt(0);
-    this.trajectoryDurationNs = trajectoryDurationNs ?? Int64.ofInt(0);
-    this.trajectoryTag = trajectoryTag ?? Int64.ofInt(0);
-    this.trajectoryTagTimeNs = trajectoryTagTimeNs ?? Int64.ofInt(0);
-    this.activePlanId = activePlanId ?? Int64.ofInt(0);
-    this.committedUntilNs = committedUntilNs ?? Int64.ofInt(0);
-    this.queueEndTimeNs = queueEndTimeNs ?? Int64.ofInt(0);
-    this.setpointPositions = setpointOwned
-      ?? ImmutableFloatArray(setpointPositions == null ? positions : setpointPositions);
+    this.safety = options?.safety ?? 0;
+    this.trajectoryQueueDepth = options?.trajectoryQueueDepth ?? 0;
+    this.trajectoryActive = options?.trajectoryActive == true;
+    this.trajectoryTimeNs = options?.trajectoryTimeNs ?? Int64.ofInt(0);
+    this.trajectoryDurationNs = options?.trajectoryDurationNs ?? Int64.ofInt(0);
+    this.trajectoryTag = options?.trajectoryTag ?? Int64.ofInt(0);
+    this.trajectoryTagTimeNs = options?.trajectoryTagTimeNs ?? Int64.ofInt(0);
+    this.activePlanId = options?.activePlanId ?? Int64.ofInt(0);
+    this.committedUntilNs = options?.committedUntilNs ?? Int64.ofInt(0);
+    this.queueEndTimeNs = options?.queueEndTimeNs ?? Int64.ofInt(0);
+    final setpointOwned = joints.setpointOwned;
+    final setpointRaw = joints.setpointPositions;
+    this.setpointPositions = if (setpointOwned != null) setpointOwned
+      else if (setpointRaw != null) ImmutableFloatArray(setpointRaw)
+      else this.positions;
   }
 
 }

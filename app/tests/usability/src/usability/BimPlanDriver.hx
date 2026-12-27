@@ -80,9 +80,13 @@ class BimPlanDriver {
   function planPoint(x:Float, y:Float):{x:Float, y:Float} {
     final session = building(), plan = editor.require(PLAN, AccessibilityRole.Image), bounds = plan.viewportBounds();
     // Only the Terrain tool fits the whole site in the plan.
-    final frame = PlanFrame(level(), bounds.width, bounds.height - CAPTION_HEIGHT, session.camera, session.basis,
-      session.referenceFloor(), session.plan.building.columns,
-      session.tool == "Terrain" ? session.plan.building.terrain : null);
+    final frame = PlanFrame(level(), bounds.width, bounds.height - CAPTION_HEIGHT, {
+      camera: session.camera,
+      basis: session.basis,
+      reference: session.referenceFloor(),
+      columns: session.plan.building.columns,
+      site: session.tool == "Terrain" ? session.plan.building.terrain : null
+    });
     final at = {x: bounds.x + frame.x(x), y: bounds.y + frame.y(y)};
     final shown = UiDriver.shownBounds(plan, editor.frame);
     if (at.x < shown.x || at.y < shown.y || at.x >= shown.x + shown.width || at.y >= shown.y + shown.height)

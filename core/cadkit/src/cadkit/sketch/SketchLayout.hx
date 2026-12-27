@@ -129,8 +129,15 @@ class SketchLayout {
   }
 
   public function invalid(message:String, ids:Array<String>):SketchSolveError
-    return SketchSolveError(SolveDiagnostic("invalid", false, Math.POSITIVE_INFINITY, variableCount, 0, ids,
-      message));
+    return SketchSolveError(SolveDiagnostic({
+      status: "invalid",
+      converged: false,
+      residual: Math.POSITIVE_INFINITY,
+      degreesOfFreedom: variableCount,
+      iterations: 0,
+      constraintIds: ids,
+      message: message
+    }));
 
   function requirePoint(id:Null<String>, owner:String):SketchPoint {
     if (id == null)

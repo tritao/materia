@@ -168,8 +168,7 @@ class HobberDrives {
   /** X and Z nut blocks; Y uses the module's integral nut carrier. */
   public static function nutBlock(d:HobberDriveAxis, nut:BallNut):NutBlock {
     if (d.id == "Y") throw "Y uses ScrewLinearModule nutCarrier";
-    return NutBlock("HOBBER-" + d.id + "-NUT-BLOCK", nut, d.blockHeight, null, null, NutBlock.BASE_EDGE,
-      NutBlock.BASE_DEPTH, true);
+    return NutBlock("HOBBER-" + d.id + "-NUT-BLOCK", nut, d.blockHeight, {pinned: true});
   }
 
   /** The nut block's world frame: the nut's pose composed with the nut's flange seat. */

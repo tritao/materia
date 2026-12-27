@@ -9,7 +9,11 @@ import steelkit.SteelGrade;
   final s = list[0];
   Expect.equal(s.stockKg(1000), 2.2137);
   Expect.equal(s.properties().area, 273.0);
-  final custom = Channel("U", 100, 30, 0, 2, SteelGrade("Example", 7800, 350), "Demo", "001");
+  final custom = Channel("U", 100, 30, 0, 2, {
+    grade: SteelGrade("Example", 7800, 350),
+    manufacturer: "Demo",
+    product: "001"
+  });
   final p = custom.properties();
   Expect.equal(p.area, 312.0);
   Expect.equal(Math.abs(p.centroidX - (200 + 112 * 16) / 312) < 0.00001, true);

@@ -142,19 +142,21 @@ class GradeRegion implements Skill {
       final remaining = currentZ - targetZ;
       final cut = remaining < spec.maxCutPerPass ? remaining : spec.maxCutPerPass;
       final point = Vec2(x, y);
-      final plan = DigCyclePlanner.planCycle(frameId,
-        point,
-        point,
-        currentZ,
-        cut,
-        spec.clearanceZ,
-        Vec2(spec.dumpX, spec.dumpY),
-        spec.dumpZ,
-        spec.bucketHalfWidth,
-        spec.digPitch,
-        spec.curlPitch,
-        spec.dumpPitch,
-        spec.feedRate);
+      final plan = DigCyclePlanner.planCycle({
+        frameId: frameId,
+        entry: point,
+        exit: point,
+        groundZ: currentZ,
+        depth: cut,
+        clearanceZ: spec.clearanceZ,
+        dump: Vec2(spec.dumpX, spec.dumpY),
+        dumpZ: spec.dumpZ,
+        bucketHalfWidth: spec.bucketHalfWidth,
+        digPitch: spec.digPitch,
+        curlPitch: spec.curlPitch,
+        dumpPitch: spec.dumpPitch,
+        feedRate: spec.feedRate
+      });
       planRunner.run(plan.toolpath, initialSeed);
       if (!planRunner.running()) {
         lifecycle.fail('grade cycle $cyclesCompleted plan failed: ${planRunner.failure()}');

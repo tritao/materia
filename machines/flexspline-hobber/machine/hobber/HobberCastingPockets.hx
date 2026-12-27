@@ -4,6 +4,15 @@ import machinekit.structural.CastingFeaturePatterns;
 import materia.casting.CastingFeature;
 import materia.casting.CastingPatterns;
 
+private typedef PocketSpan = {
+  final x0:Float;
+  final x1:Float;
+  final y0:Float;
+  final y1:Float;
+  final z0:Float;
+  final z1:Float;
+}
+
 /** Positive pocket spans between the source ribs and rail beams. Outer bands
  * and drive-web slots are solid; the drive chamber opens directly to the sole.
  * There is no source grid, retained-box subtraction or hashed ID.
@@ -74,294 +83,325 @@ class HobberCastingPockets {
     final zRoof = height - wall - machinekit.enclosure.TraySeat.DEPTH;
     final zWellFloor = MineralCastBed.TABLE_WELL_FLOOR_HEIGHT;
     return [
-      pocket("pocket-centreWebRight-leftCap-capTop",
-        xCentreWebRight,
-        xFrontDeckRibLeft,
-        yLeftWebOutside,
-        yLeftDeckRibInside,
-        zCapTop,
-        zRoof,
-        ["X-drive-channel", "pocket-frontDeckRibLeft-leftCap-capTop"]),
-      pocket("pocket-centreWebRight-rightDeckRibInside-capTop",
-        xCentreWebRight,
-        xFrontDeckRibLeft,
-        yRightDeckRibInside,
-        yRightWebOutside,
-        zCapTop,
-        zRoof,
-        ["X-drive-channel", "pocket-frontDeckRibLeft-rightDeckRibInside-capTop"]),
-      pocket("pocket-driveRibRear-leftWebInside-floor",
-        xDriveRibRear,
-        xRearFootFront,
-        yLeftWebInside,
-        yRightWebInside,
-        0.0,
-        zCapSole,
-        ["pocket-rearFootFront-leftWebInside-footRoof"],
-        true),
-      pocket("pocket-frontSocketEnd-leftRailInside-floor",
-        xFrontSocketEnd,
-        xTableFront,
-        yLeftRailInside,
-        yRightRailInside,
-        zFloor,
-        zWellFloor,
-        [
-          "pocket-frontWall-leftRailInside-floor",
-          "pocket-frontWall-leftWebOutside-floor",
-          "pocket-frontWall-rightWebOutside-floor",
-          "chip-drain",
-          "pocket-tableFront-leftRailInside-floor",
-          "pocket-tableFront-rightTable-floor",
-          "work-well"
-        ]),
-      pocket("pocket-frontDeckRibLeft-leftCap-capTop",
-        xFrontDeckRibLeft,
-        xFrontDeckRibRight,
-        yLeftWebOutside,
-        yLeftDeckRibOutside,
-        zCapTop,
-        zRoof,
-        ["pocket-centreWebRight-leftCap-capTop", "pocket-frontDeckRibRight-leftCap-capTop"]),
-      pocket("pocket-frontDeckRibLeft-rightDeckRibInside-capTop",
-        xFrontDeckRibLeft,
-        xFrontDeckRibRight,
-        yRightDeckRibInside,
-        yRightWebOutside,
-        zCapTop,
-        zRoof,
-        [
-          "X-drive-channel",
-          "pocket-centreWebRight-rightDeckRibInside-capTop",
-          "pocket-frontDeckRibRight-rightDeckRibInside-capTop"
-        ]),
-      pocket("pocket-frontDeckRibRight-leftCap-capTop",
-        xFrontDeckRibRight,
-        xMiddleDeckRibLeft,
-        yLeftWebOutside,
-        yLeftDeckRibInside,
-        zCapTop,
-        zRoof,
-        ["X-drive-channel", "pocket-frontDeckRibLeft-leftCap-capTop",
-        "pocket-middleDeckRibLeft-leftCap-capTop"]),
-      pocket("pocket-frontDeckRibRight-rightDeckRibInside-capTop",
-        xFrontDeckRibRight,
-        xMiddleDeckRibLeft,
-        yRightDeckRibInside,
-        yRightWebOutside,
-        zCapTop,
-        zRoof,
-        [
-          "X-drive-channel",
-          "pocket-frontDeckRibLeft-rightDeckRibInside-capTop",
-          "pocket-middleDeckRibLeft-rightDeckRibOutside-capTop"
-        ]),
-      pocket("pocket-frontWall-leftRailInside-floor",
-        xFrontWall,
-        xWellFront,
-        yLeftRailInside,
-        yLeftWebOutside,
-        zFloor,
-        zSocketSole,
-        ["pocket-frontSocketEnd-leftRailInside-floor", "pocket-frontWall-leftWebOutside-floor", "work-well"]),
-      pocket("pocket-frontWall-leftWebOutside-floor",
-        xFrontWall,
-        xWellFront,
-        yLeftWebOutside,
-        yRightWebOutside,
-        zFloor,
-        zRoof,
-        [
-          "pocket-frontSocketEnd-leftRailInside-floor",
-          "coolant-front-access",
-          "pocket-frontWall-leftRailInside-floor",
-          "pocket-frontWall-rightWebOutside-floor",
-          "work-well"
-        ]),
-      pocket("pocket-frontWall-rightWebOutside-floor",
-        xFrontWall,
-        xWellFront,
-        yRightWebOutside,
-        yRightRailInside,
-        zFloor,
-        zSocketSole,
-        ["pocket-frontSocketEnd-leftRailInside-floor", "pocket-frontWall-leftWebOutside-floor", "work-well"]),
-      pocket("pocket-middleDeckRibLeft-leftCap-capTop",
-        xMiddleDeckRibLeft,
-        xMiddleDeckRibRight,
-        yLeftWebOutside,
-        yLeftDeckRibInside,
-        zCapTop,
-        zRoof,
-        [
-          "X-drive-channel",
-          "pocket-frontDeckRibRight-leftCap-capTop",
-          "pocket-middleDeckRibRight-leftCap-capTop"
-        ]),
-      pocket("pocket-middleDeckRibLeft-rightDeckRibOutside-capTop",
-        xMiddleDeckRibLeft,
-        xMiddleDeckRibRight,
-        yRightDeckRibOutside,
-        yRightWebOutside,
-        zCapTop,
-        zRoof,
-        [
-          "pocket-frontDeckRibRight-rightDeckRibInside-capTop",
-          "pocket-middleDeckRibRight-rightDeckRibInside-capTop"
-        ]),
-      pocket("pocket-middleDeckRibRight-leftCap-capTop",
-        xMiddleDeckRibRight,
-        xRearDeckRibLeft,
-        yLeftWebOutside,
-        yLeftDeckRibInside,
-        zCapTop,
-        zRoof,
-        ["X-drive-channel", "pocket-middleDeckRibLeft-leftCap-capTop",
-        "pocket-rearDeckRibLeft-leftCap-capTop"]),
-      pocket("pocket-middleDeckRibRight-rightDeckRibInside-capTop",
-        xMiddleDeckRibRight,
-        xRearDeckRibLeft,
-        yRightDeckRibInside,
-        yRightWebOutside,
-        zCapTop,
-        zRoof,
-        [
-          "X-drive-channel",
-          "pocket-middleDeckRibLeft-rightDeckRibOutside-capTop",
-          "pocket-rearDeckRibLeft-rightDeckRibInside-capTop"
-        ]),
-      pocket("pocket-rearFootFront-leftWebInside-footRoof",
-        xRearFootFront,
-        xMotorRibFront,
-        yLeftWebInside,
-        yRightWebInside,
-        zFootRoof,
-        zCapSole,
-        ["pocket-driveRibRear-leftWebInside-floor"]),
-      pocket("pocket-rearSocketStart-leftWebInside-capTop",
-        xRearSocketStart,
-        xRearWall,
-        yLeftWebInside,
-        yLeftDeckRibInside,
-        zCapTop,
-        zSocketSole,
-        [
-          "X-drive-channel",
-          "pocket-rearSocketStart-leftWebOutside-capTop",
-          "pocket-rearDeckRibRight-leftCap-capTop"
-        ]),
-      pocket("pocket-rearSocketStart-leftWebOutside-capTop",
-        xRearSocketStart,
-        xRearWall,
-        yLeftWebOutside,
-        yLeftWebInside,
-        zCapTop,
-        zRoof,
-        ["pocket-rearSocketStart-leftWebInside-capTop", "pocket-rearDeckRibRight-leftCap-capTop"]),
-      pocket("pocket-rearSocketStart-rightDeckRibInside-capTop",
-        xRearSocketStart,
-        xRearWall,
-        yRightDeckRibInside,
-        yRightWebInside,
-        zCapTop,
-        zSocketSole,
-        [
-          "X-drive-channel",
-          "pocket-rearSocketStart-rightWebInside-capTop",
-          "pocket-rearDeckRibRight-rightDeckRibInside-capTop"
-        ]),
-      pocket("pocket-rearSocketStart-rightWebInside-capTop",
-        xRearSocketStart,
-        xRearWall,
-        yRightWebInside,
-        yRightWebOutside,
-        zCapTop,
-        zRoof,
-        [
-          "pocket-rearSocketStart-rightDeckRibInside-capTop",
-          "pocket-rearDeckRibRight-rightDeckRibInside-capTop"
-        ]),
-      pocket("pocket-rearDeckRibLeft-leftCap-capTop",
-        xRearDeckRibLeft,
-        xRearDeckRibRight,
-        yLeftWebOutside,
-        yLeftDeckRibOutside,
-        zCapTop,
-        zRoof,
-        ["pocket-middleDeckRibRight-leftCap-capTop", "pocket-rearDeckRibRight-leftCap-capTop"]),
-      pocket("pocket-rearDeckRibLeft-rightDeckRibInside-capTop",
-        xRearDeckRibLeft,
-        xRearDeckRibRight,
-        yRightDeckRibInside,
-        yRightWebOutside,
-        zCapTop,
-        zRoof,
-        [
-          "X-drive-channel",
-          "pocket-middleDeckRibRight-rightDeckRibInside-capTop",
-          "pocket-rearDeckRibRight-rightDeckRibInside-capTop"
-        ]),
-      pocket("pocket-rearDeckRibRight-leftCap-capTop",
-        xRearDeckRibRight,
-        xRearSocketStart,
-        yLeftWebOutside,
-        yLeftDeckRibInside,
-        zCapTop,
-        zRoof,
-        [
-          "X-drive-channel",
-          "pocket-rearSocketStart-leftWebInside-capTop",
-          "pocket-rearSocketStart-leftWebOutside-capTop",
-          "pocket-rearDeckRibLeft-leftCap-capTop"
-        ]),
-      pocket("pocket-rearDeckRibRight-rightDeckRibInside-capTop",
-        xRearDeckRibRight,
-        xRearSocketStart,
-        yRightDeckRibInside,
-        yRightWebOutside,
-        zCapTop,
-        zRoof,
-        [
-          "X-drive-channel",
-          "pocket-rearSocketStart-rightDeckRibInside-capTop",
-          "pocket-rearSocketStart-rightWebInside-capTop",
-          "pocket-rearDeckRibLeft-rightDeckRibInside-capTop"
-        ]),
-      pocket("pocket-tableFront-leftRailInside-floor",
-        xTableFront,
-        xTableRear,
-        yLeftRailInside,
-        yLeftTable,
-        zFloor,
-        zWellFloor,
-        ["pocket-frontSocketEnd-leftRailInside-floor", "work-well"]),
-      pocket("pocket-tableFront-rightTable-floor",
-        xTableFront,
-        xTableRear,
-        yRightTable,
-        yRightRailInside,
-        zFloor,
-        zWellFloor,
-        ["pocket-frontSocketEnd-leftRailInside-floor", "work-well"])
+      pocket("pocket-centreWebRight-leftCap-capTop", {
+        x0: xCentreWebRight,
+        x1: xFrontDeckRibLeft,
+        y0: yLeftWebOutside,
+        y1: yLeftDeckRibInside,
+        z0: zCapTop,
+        z1: zRoof
+      }, [
+        "X-drive-channel",
+        "pocket-frontDeckRibLeft-leftCap-capTop"
+      ]),
+      pocket("pocket-centreWebRight-rightDeckRibInside-capTop", {
+        x0: xCentreWebRight,
+        x1: xFrontDeckRibLeft,
+        y0: yRightDeckRibInside,
+        y1: yRightWebOutside,
+        z0: zCapTop,
+        z1: zRoof
+      }, [
+        "X-drive-channel",
+        "pocket-frontDeckRibLeft-rightDeckRibInside-capTop"
+      ]),
+      pocket("pocket-driveRibRear-leftWebInside-floor", {
+        x0: xDriveRibRear,
+        x1: xRearFootFront,
+        y0: yLeftWebInside,
+        y1: yRightWebInside,
+        z0: 0.0,
+        z1: zCapSole
+      }, ["pocket-rearFootFront-leftWebInside-footRoof"], true),
+      pocket("pocket-frontSocketEnd-leftRailInside-floor", {
+        x0: xFrontSocketEnd,
+        x1: xTableFront,
+        y0: yLeftRailInside,
+        y1: yRightRailInside,
+        z0: zFloor,
+        z1: zWellFloor
+      }, [
+        "pocket-frontWall-leftRailInside-floor",
+        "pocket-frontWall-leftWebOutside-floor",
+        "pocket-frontWall-rightWebOutside-floor",
+        "chip-drain",
+        "pocket-tableFront-leftRailInside-floor",
+        "pocket-tableFront-rightTable-floor",
+        "work-well"
+      ]),
+      pocket("pocket-frontDeckRibLeft-leftCap-capTop", {
+        x0: xFrontDeckRibLeft,
+        x1: xFrontDeckRibRight,
+        y0: yLeftWebOutside,
+        y1: yLeftDeckRibOutside,
+        z0: zCapTop,
+        z1: zRoof
+      }, [
+        "pocket-centreWebRight-leftCap-capTop",
+        "pocket-frontDeckRibRight-leftCap-capTop"
+      ]),
+      pocket("pocket-frontDeckRibLeft-rightDeckRibInside-capTop", {
+        x0: xFrontDeckRibLeft,
+        x1: xFrontDeckRibRight,
+        y0: yRightDeckRibInside,
+        y1: yRightWebOutside,
+        z0: zCapTop,
+        z1: zRoof
+      }, [
+        "X-drive-channel",
+        "pocket-centreWebRight-rightDeckRibInside-capTop",
+        "pocket-frontDeckRibRight-rightDeckRibInside-capTop"
+      ]),
+      pocket("pocket-frontDeckRibRight-leftCap-capTop", {
+        x0: xFrontDeckRibRight,
+        x1: xMiddleDeckRibLeft,
+        y0: yLeftWebOutside,
+        y1: yLeftDeckRibInside,
+        z0: zCapTop,
+        z1: zRoof
+      }, [
+        "X-drive-channel",
+        "pocket-frontDeckRibLeft-leftCap-capTop",
+        "pocket-middleDeckRibLeft-leftCap-capTop"
+      ]),
+      pocket("pocket-frontDeckRibRight-rightDeckRibInside-capTop", {
+        x0: xFrontDeckRibRight,
+        x1: xMiddleDeckRibLeft,
+        y0: yRightDeckRibInside,
+        y1: yRightWebOutside,
+        z0: zCapTop,
+        z1: zRoof
+      }, [
+        "X-drive-channel",
+        "pocket-frontDeckRibLeft-rightDeckRibInside-capTop",
+        "pocket-middleDeckRibLeft-rightDeckRibOutside-capTop"
+      ]),
+      pocket("pocket-frontWall-leftRailInside-floor", {
+        x0: xFrontWall,
+        x1: xWellFront,
+        y0: yLeftRailInside,
+        y1: yLeftWebOutside,
+        z0: zFloor,
+        z1: zSocketSole
+      }, [
+        "pocket-frontSocketEnd-leftRailInside-floor",
+        "pocket-frontWall-leftWebOutside-floor",
+        "work-well"
+      ]),
+      pocket("pocket-frontWall-leftWebOutside-floor", {
+        x0: xFrontWall,
+        x1: xWellFront,
+        y0: yLeftWebOutside,
+        y1: yRightWebOutside,
+        z0: zFloor,
+        z1: zRoof
+      }, [
+        "pocket-frontSocketEnd-leftRailInside-floor",
+        "coolant-front-access",
+        "pocket-frontWall-leftRailInside-floor",
+        "pocket-frontWall-rightWebOutside-floor",
+        "work-well"
+      ]),
+      pocket("pocket-frontWall-rightWebOutside-floor", {
+        x0: xFrontWall,
+        x1: xWellFront,
+        y0: yRightWebOutside,
+        y1: yRightRailInside,
+        z0: zFloor,
+        z1: zSocketSole
+      }, [
+        "pocket-frontSocketEnd-leftRailInside-floor",
+        "pocket-frontWall-leftWebOutside-floor",
+        "work-well"
+      ]),
+      pocket("pocket-middleDeckRibLeft-leftCap-capTop", {
+        x0: xMiddleDeckRibLeft,
+        x1: xMiddleDeckRibRight,
+        y0: yLeftWebOutside,
+        y1: yLeftDeckRibInside,
+        z0: zCapTop,
+        z1: zRoof
+      }, [
+        "X-drive-channel",
+        "pocket-frontDeckRibRight-leftCap-capTop",
+        "pocket-middleDeckRibRight-leftCap-capTop"
+      ]),
+      pocket("pocket-middleDeckRibLeft-rightDeckRibOutside-capTop", {
+        x0: xMiddleDeckRibLeft,
+        x1: xMiddleDeckRibRight,
+        y0: yRightDeckRibOutside,
+        y1: yRightWebOutside,
+        z0: zCapTop,
+        z1: zRoof
+      }, [
+        "pocket-frontDeckRibRight-rightDeckRibInside-capTop",
+        "pocket-middleDeckRibRight-rightDeckRibInside-capTop"
+      ]),
+      pocket("pocket-middleDeckRibRight-leftCap-capTop", {
+        x0: xMiddleDeckRibRight,
+        x1: xRearDeckRibLeft,
+        y0: yLeftWebOutside,
+        y1: yLeftDeckRibInside,
+        z0: zCapTop,
+        z1: zRoof
+      }, [
+        "X-drive-channel",
+        "pocket-middleDeckRibLeft-leftCap-capTop",
+        "pocket-rearDeckRibLeft-leftCap-capTop"
+      ]),
+      pocket("pocket-middleDeckRibRight-rightDeckRibInside-capTop", {
+        x0: xMiddleDeckRibRight,
+        x1: xRearDeckRibLeft,
+        y0: yRightDeckRibInside,
+        y1: yRightWebOutside,
+        z0: zCapTop,
+        z1: zRoof
+      }, [
+        "X-drive-channel",
+        "pocket-middleDeckRibLeft-rightDeckRibOutside-capTop",
+        "pocket-rearDeckRibLeft-rightDeckRibInside-capTop"
+      ]),
+      pocket("pocket-rearFootFront-leftWebInside-footRoof", {
+        x0: xRearFootFront,
+        x1: xMotorRibFront,
+        y0: yLeftWebInside,
+        y1: yRightWebInside,
+        z0: zFootRoof,
+        z1: zCapSole
+      }, ["pocket-driveRibRear-leftWebInside-floor"]),
+      pocket("pocket-rearSocketStart-leftWebInside-capTop", {
+        x0: xRearSocketStart,
+        x1: xRearWall,
+        y0: yLeftWebInside,
+        y1: yLeftDeckRibInside,
+        z0: zCapTop,
+        z1: zSocketSole
+      }, [
+        "X-drive-channel",
+        "pocket-rearSocketStart-leftWebOutside-capTop",
+        "pocket-rearDeckRibRight-leftCap-capTop"
+      ]),
+      pocket("pocket-rearSocketStart-leftWebOutside-capTop", {
+        x0: xRearSocketStart,
+        x1: xRearWall,
+        y0: yLeftWebOutside,
+        y1: yLeftWebInside,
+        z0: zCapTop,
+        z1: zRoof
+      }, [
+        "pocket-rearSocketStart-leftWebInside-capTop",
+        "pocket-rearDeckRibRight-leftCap-capTop"
+      ]),
+      pocket("pocket-rearSocketStart-rightDeckRibInside-capTop", {
+        x0: xRearSocketStart,
+        x1: xRearWall,
+        y0: yRightDeckRibInside,
+        y1: yRightWebInside,
+        z0: zCapTop,
+        z1: zSocketSole
+      }, [
+        "X-drive-channel",
+        "pocket-rearSocketStart-rightWebInside-capTop",
+        "pocket-rearDeckRibRight-rightDeckRibInside-capTop"
+      ]),
+      pocket("pocket-rearSocketStart-rightWebInside-capTop", {
+        x0: xRearSocketStart,
+        x1: xRearWall,
+        y0: yRightWebInside,
+        y1: yRightWebOutside,
+        z0: zCapTop,
+        z1: zRoof
+      }, [
+        "pocket-rearSocketStart-rightDeckRibInside-capTop",
+        "pocket-rearDeckRibRight-rightDeckRibInside-capTop"
+      ]),
+      pocket("pocket-rearDeckRibLeft-leftCap-capTop", {
+        x0: xRearDeckRibLeft,
+        x1: xRearDeckRibRight,
+        y0: yLeftWebOutside,
+        y1: yLeftDeckRibOutside,
+        z0: zCapTop,
+        z1: zRoof
+      }, [
+        "pocket-middleDeckRibRight-leftCap-capTop",
+        "pocket-rearDeckRibRight-leftCap-capTop"
+      ]),
+      pocket("pocket-rearDeckRibLeft-rightDeckRibInside-capTop", {
+        x0: xRearDeckRibLeft,
+        x1: xRearDeckRibRight,
+        y0: yRightDeckRibInside,
+        y1: yRightWebOutside,
+        z0: zCapTop,
+        z1: zRoof
+      }, [
+        "X-drive-channel",
+        "pocket-middleDeckRibRight-rightDeckRibInside-capTop",
+        "pocket-rearDeckRibRight-rightDeckRibInside-capTop"
+      ]),
+      pocket("pocket-rearDeckRibRight-leftCap-capTop", {
+        x0: xRearDeckRibRight,
+        x1: xRearSocketStart,
+        y0: yLeftWebOutside,
+        y1: yLeftDeckRibInside,
+        z0: zCapTop,
+        z1: zRoof
+      }, [
+        "X-drive-channel",
+        "pocket-rearSocketStart-leftWebInside-capTop",
+        "pocket-rearSocketStart-leftWebOutside-capTop",
+        "pocket-rearDeckRibLeft-leftCap-capTop"
+      ]),
+      pocket("pocket-rearDeckRibRight-rightDeckRibInside-capTop", {
+        x0: xRearDeckRibRight,
+        x1: xRearSocketStart,
+        y0: yRightDeckRibInside,
+        y1: yRightWebOutside,
+        z0: zCapTop,
+        z1: zRoof
+      }, [
+        "X-drive-channel",
+        "pocket-rearSocketStart-rightDeckRibInside-capTop",
+        "pocket-rearSocketStart-rightWebInside-capTop",
+        "pocket-rearDeckRibLeft-rightDeckRibInside-capTop"
+      ]),
+      pocket("pocket-tableFront-leftRailInside-floor", {
+        x0: xTableFront,
+        x1: xTableRear,
+        y0: yLeftRailInside,
+        y1: yLeftTable,
+        z0: zFloor,
+        z1: zWellFloor
+      }, [
+        "pocket-frontSocketEnd-leftRailInside-floor",
+        "work-well"
+      ]),
+      pocket("pocket-tableFront-rightTable-floor", {
+        x0: xTableFront,
+        x1: xTableRear,
+        y0: yRightTable,
+        y1: yRightRailInside,
+        z0: zFloor,
+        z1: zWellFloor
+      }, [
+        "pocket-frontSocketEnd-leftRailInside-floor",
+        "work-well"
+      ])
     ];
   }
 
   static function pocket(id:String,
-      x0:Float,
-      x1:Float,
-      y0:Float,
-      y1:Float,
-      z0:Float,
-      z1:Float,
+      span:PocketSpan,
       connections:Array<String>,
       soleOpening:Bool = false):CastingFeature return CastingFeaturePatterns.box(id,
     Lightening,
     [for (connection in connections) CastingPatterns.feature(connection)].concat(soleOpening
     ? [CastingPatterns.face("body.z-min")] : []),
-    x1 - x0,
-    y1 - y0,
-    z1 - z0,
-    (x0 + x1) / 2,
-    (y0 + y1) / 2,
-    z0);
+    {
+      width: span.x1 - span.x0,
+      depth: span.y1 - span.y0,
+      height: span.z1 - span.z0,
+      x: (span.x0 + span.x1) / 2,
+      y: (span.y0 + span.y1) / 2,
+      z: span.z0
+    });
 }

@@ -41,8 +41,11 @@ class SheetStrokeSmoke {
   public static function run():Int {
     checks = 0;
     final setup = ProcessBendRule(ProcessTooling("acute", "v12", 0.5, Math.PI / 6, 12, Math.PI / 6, 0.5));
-    final stock = SheetMaterial("stroke-steel",
-      1.5, SheetDemoParts.kFactorsA(), setup, {uts: 400, yield: 250, youngs: 205000});
+    final stock = SheetMaterial("stroke-steel", 1.5, {
+      kFactors: SheetDemoParts.kFactorsA(),
+      process: setup,
+      mechanical: {uts: 400, yield: 250, youngs: 205000}
+    });
     for (sheet in [
       SheetDemoParts.p1(stock),
       SheetDemoParts.p2(stock),
@@ -144,7 +147,7 @@ class SheetStrokeSmoke {
       near(sheet.bend(bend.id).angle, sign * Math.PI / 2, "stroke leaves authored target intact");
       near(sheet.evaluate(flat).bend(bend.id).allowance, length, "stroke leaves developed blank intact");
     }
-    final sharpStock = SheetMaterial("sharp-state", 1, KFactorTable([0], [0.5]), null);
+    final sharpStock = SheetMaterial("sharp-state", 1, {kFactors: KFactorTable([0], [0.5])});
     final sharpPart = SheetBuilder(sharpStock);
     final sharp = sharpPart.sheet;
     final sharpBase = sharpPart.wall(WallOutline.rectangle(60, 100));

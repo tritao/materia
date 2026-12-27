@@ -55,6 +55,25 @@ typedef FinishSpec = {
   var maxJointStep:Float;
 }
 
+/** Shared robot, navigation, perception, and motion-runner context for surface-finishing skills. */
+typedef FinishPlatform = {
+  navigator:Navigator,
+  manipulator:Manipulator,
+  robot:Robot,
+  observePerception:(RobotSnapshot) -> PerceptionSnapshot,
+  runner:SurfacePlanRunner,
+  seed:Array<Float>
+}
+
+/** Surface placement, process spec, and optional collision context for surface-finishing skills. */
+typedef FinishTarget = {
+  map_T_surface:Transform3,
+  surface:WorkSurface,
+  spec:FinishSpec,
+  ?obstacles:CollisionDescription,
+  ?toolPlanning:ToolPlanningContext
+}
+
 private enum FinishStage {
   Planning;
   NavigatingToPatch;
@@ -68,6 +87,14 @@ private enum FinishStage {
  * measured from observed joint positions and the current base localization.
  */
 class FinishSurface implements Skill {
+  public final navigator:Navigator;
+  public final manipulator:Manipulator;
+  public final robot:Robot;
+  public final map_T_surface:Transform3;
+  public final surface:WorkSurface;
+  public final spec:FinishSpec;
+  public final observePerception:(RobotSnapshot) -> PerceptionSnapshot;
+  public final runner:SurfacePlanRunner;
   public final seed:Array<Float>;
   public final obstacles:CollisionDescription;
   public final toolPlanning:Null<ToolPlanningContext>;
@@ -83,24 +110,34 @@ class FinishSurface implements Skill {
   var eventIndex:Int = 0;
   var toolOn:Bool = false;
 
-  public function new(public final navigator:Navigator,
-      public final manipulator:Manipulator,
-      public final robot:Robot,
-      public final map_T_surface:Transform3,
-      public final surface:WorkSurface,
-      public final spec:FinishSpec,
-      public final observePerception:(RobotSnapshot) -> PerceptionSnapshot,
-      public final runner:SurfacePlanRunner,
+  public function new(platform:FinishPlatform,
+      target:FinishTarget,
       public final toolAdapter:ChannelToolAdapter,
-      public final processChannel:String,
-      seed:Array<Float>,
-      ?obstacles:CollisionDescription,
-      ?toolPlanning:ToolPlanningContext) {
+      public final processChannel:String) {
+    final navigator = platform.navigator;
+    final manipulator = platform.manipulator;
+    final robot = platform.robot;
+    final observePerception = platform.observePerception;
+    final runner = platform.runner;
+    final seed = platform.seed;
+    final map_T_surface = target.map_T_surface;
+    final surface = target.surface;
+    final spec = target.spec;
+    final obstacles = target.obstacles;
+    final toolPlanning = target.toolPlanning;
     if (navigator == null || manipulator == null || robot == null || map_T_surface == null || surface == null
       || spec == null || observePerception == null || runner == null || toolAdapter == null || processChannel == null
       || seed == null) {
       throw "FinishSurface requires navigation, a manipulator, a robot, a surface, a spec, and a seed";
     }
+    this.navigator = navigator;
+    this.manipulator = manipulator;
+    this.robot = robot;
+    this.map_T_surface = map_T_surface;
+    this.surface = surface;
+    this.spec = spec;
+    this.observePerception = observePerception;
+    this.runner = runner;
     this.seed = seed.copy();
     this.obstacles = obstacles ?? CollisionDescription();
     if (toolPlanning != null
@@ -115,30 +152,29 @@ class FinishSurface implements Skill {
   public function start():Void {
     lifecycle.begin();
     try {
-      final result = WorkPatchPlanner.plan(surface,
-        map_T_surface,
-        manipulator,
-        spec.maxPatchWidth,
-        spec.toolWidth,
-        spec.overlap,
-        spec.standoff,
-        spec.feedRate,
-        spec.leadInOut,
-        spec.standoffDistanceMin,
-        spec.standoffDistanceMax,
-        seed,
-        3,
-        3,
-        0.4,
-        obstacles,
-        1e-4,
-        1e-3,
-        toolPlanning?.tool?.collision,
-        toolPlanning?.obstacles,
-        toolPlanning?.clearance ?? 0.0,
-        toolPlanning?.maxJointStep,
-        toolPlanning?.maxToolStep ?? 0.005,
-        toolPlanning?.makeWorld);
+      final result = WorkPatchPlanner.plan(surface, map_T_surface, manipulator, seed, {
+        maxPatchWidth: spec.maxPatchWidth,
+        toolWidth: spec.toolWidth,
+        overlap: spec.overlap,
+        standoff: spec.standoff,
+        feedRate: spec.feedRate,
+        leadInOut: spec.leadInOut,
+        standoffDistanceMin: spec.standoffDistanceMin,
+        standoffDistanceMax: spec.standoffDistanceMax
+      }, {
+        standoffSteps: 3,
+        lateralSteps: 3,
+        clearance: 0.4,
+        obstacles: obstacles,
+        positionTolerance: 1e-4,
+        orientationTolerance: 1e-3,
+        toolCollision: toolPlanning?.tool?.collision,
+        toolObstacles: toolPlanning?.obstacles,
+        toolClearance: toolPlanning?.clearance ?? 0.0,
+        toolJointStep: toolPlanning?.maxJointStep,
+        maxToolStep: toolPlanning?.maxToolStep ?? 0.005,
+        makeWorld: toolPlanning?.makeWorld
+      });
       if (result.patches.length == 0) {
         lifecycle.fail("work patch planner produced no patches");
         return;

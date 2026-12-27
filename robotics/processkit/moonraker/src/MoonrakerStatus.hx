@@ -10,6 +10,22 @@ struct MoonrakerHeater {
   public final target:Float;
 }
 
+/** Snapshot fields for constructing a `MoonrakerStatus`. */
+typedef MoonrakerStatusSpec = {
+  state:String,
+  filename:String,
+  progress:Float,
+  position:Array<Float>,
+  velocity:Float,
+  extruderVelocity:Float,
+  queuedPosition:Array<Float>,
+  extruder:MoonrakerHeater,
+  bed:MoonrakerHeater,
+  message:String,
+  ?klippyState:String,
+  ?klippyMessage:String
+}
+
 /**
  * What a Klipper machine reports through Moonraker (`printer/objects/query`, or the `printer.objects.subscribe`
  * updates over the WebSocket): where the toolhead is, the heaters and the state of the print. Lengths are the machine's,
@@ -22,38 +38,37 @@ struct MoonrakerHeater {
 class MoonrakerStatus {
   /** `standby`, `printing`, `paused`, `complete`, `cancelled` or `error`. */
   public final state:String;
+  public final filename:String;
   /** Fraction of the file printed, 0 to 1. */
   public final progress:Float;
   /** The nozzle's x, y and z and the extruder's position now (`motion_report.live_position`). */
   public final position:Array<Float>;
   /** The toolhead's speed and the extruder's, millimetres per second (`live_velocity`, `live_extruder_velocity`). */
   public final velocity:Float;
+  public final extruderVelocity:Float;
   /** Where the last queued move ends (`toolhead.position`): ahead of `position`. */
   public final queuedPosition:Array<Float>;
+  public final extruder:MoonrakerHeater;
+  public final bed:MoonrakerHeater;
   /** Why the print failed, when it did (`print_stats.message`). */
   public final message:String;
   /** Klipper's own state (`ready`, `startup`, `shutdown`, `error`; empty when it is not reported) and its explanation. */
   public final klippyState:String;
+  public final klippyMessage:String;
 
-  public function new(state:String,
-      public final filename:String,
-      progress:Float,
-      position:Array<Float>,
-      velocity:Float,
-      public final extruderVelocity:Float,
-      queuedPosition:Array<Float>,
-      public final extruder:MoonrakerHeater,
-      public final bed:MoonrakerHeater,
-      message:String,
-      klippyState:String = "",
-      public final klippyMessage:String = "") {
-    this.state = state;
-    this.progress = progress;
-    this.position = position;
-    this.velocity = velocity;
-    this.queuedPosition = queuedPosition;
-    this.message = message;
-    this.klippyState = klippyState;
+  public function new(spec:MoonrakerStatusSpec) {
+    state = spec.state;
+    filename = spec.filename;
+    progress = spec.progress;
+    position = spec.position;
+    velocity = spec.velocity;
+    extruderVelocity = spec.extruderVelocity;
+    queuedPosition = spec.queuedPosition;
+    extruder = spec.extruder;
+    bed = spec.bed;
+    message = spec.message;
+    klippyState = spec.klippyState ?? "";
+    klippyMessage = spec.klippyMessage ?? "";
   }
 
   /** Whether a file is being printed, paused or not. */
@@ -128,20 +143,22 @@ class MoonrakerStatus {
     final stats = status.object("print_stats");
     final webhooks = status.object("webhooks");
     final p = previous;
-    return MoonrakerStatus(text(stats, "state", p?.state ?? ""),
-      text(stats, "filename", p?.filename ?? ""),
-      number(status.object("virtual_sdcard"), "progress", p?.progress ?? 0.0),
-      coordinates(report, "live_position", p?.position),
-      number(report, "live_velocity", p?.velocity ?? 0.0),
-      number(report, "live_extruder_velocity", p?.extruderVelocity ?? 0.0),
-      coordinates(toolhead, "position", p?.queuedPosition),
-      MoonrakerHeater(temperature: number(extruder, "temperature", p?.extruder?.temperature ?? 0.0),
-      target: number(extruder, "target", p?.extruder?.target ?? 0.0)),
-      MoonrakerHeater(temperature: number(bed, "temperature", p?.bed?.temperature ?? 0.0),
-      target: number(bed, "target", p?.bed?.target ?? 0.0)),
-      text(stats, "message", p?.message ?? ""),
-      text(webhooks, "state", p?.klippyState ?? ""),
-      text(webhooks, "state_message", p?.klippyMessage ?? ""));
+    return MoonrakerStatus({
+      state: text(stats, "state", p?.state ?? ""),
+      filename: text(stats, "filename", p?.filename ?? ""),
+      progress: number(status.object("virtual_sdcard"), "progress", p?.progress ?? 0.0),
+      position: coordinates(report, "live_position", p?.position),
+      velocity: number(report, "live_velocity", p?.velocity ?? 0.0),
+      extruderVelocity: number(report, "live_extruder_velocity", p?.extruderVelocity ?? 0.0),
+      queuedPosition: coordinates(toolhead, "position", p?.queuedPosition),
+      extruder: MoonrakerHeater(temperature: number(extruder, "temperature", p?.extruder?.temperature ?? 0.0),
+        target: number(extruder, "target", p?.extruder?.target ?? 0.0)),
+      bed: MoonrakerHeater(temperature: number(bed, "temperature", p?.bed?.temperature ?? 0.0),
+        target: number(bed, "target", p?.bed?.target ?? 0.0)),
+      message: text(stats, "message", p?.message ?? ""),
+      klippyState: text(webhooks, "state", p?.klippyState ?? ""),
+      klippyMessage: text(webhooks, "state_message", p?.klippyMessage ?? "")
+    });
   }
 
   /** Reads a reply to `QUERY`; a malformed reply is refused. */

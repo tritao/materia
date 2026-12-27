@@ -27,17 +27,19 @@ class ProcessNativeTests {
     final cells = [box(0, 0, 2, 10), box(2, 0, 2, 2), box(4, 0, 4, 6)];
     if (vented) cells.push(box(6, 6, 2, 4));
     final report = FillAnalysis.analyze("fixture",
-      "source",
-      "process",
       cells,
       [{id: "ceiling", box: box(4, 6, 4, 4)}],
-      [],
       10,
-      2400,
-      9.80665,
-      null,
-      null,
-      [1, 3, 5, 9]);
+      {
+        sourceFingerprint: "source",
+        processFingerprint: "process",
+        cores: [],
+        densityKgM3: 2400,
+        gravityMps2: 9.80665,
+        pourRateMm3PerSecond: null,
+        maximumAirEscapeWidthMm: null,
+        extraLevels: [1, 3, 5, 9]
+      });
     final owned:Array<Part> = [];
     defer {
       for (part in owned) {

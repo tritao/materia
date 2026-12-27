@@ -36,8 +36,7 @@ class StepLimitTests {
       base,
       tip,
       Transform3.identity(),
-      Transform3.identity(),
-      Vec3(0, 0, 1));
+      Transform3.identity(), {axis: Vec3(0, 0, 1)});
     final model = builder.build();
     final problem = KinematicProblem(model).setLimits(0, -0.1, 0.1);
     for (ramped in [false, true]) {

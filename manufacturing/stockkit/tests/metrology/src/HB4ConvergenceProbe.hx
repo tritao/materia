@@ -76,7 +76,11 @@ class HB4ConvergenceProbe {
     final lo = profile.rootJoinRadius() + 0.002;
     final hi = profile.tipJoinRadius() - 0.002;
     final grid = RingGrid(lo, hi, -0.02, 8.02, (hi - lo) / 185, 0.04);
-    final cfg = GearInspection(spec, lo + 0.015 * (hi - lo), null, 4, 4, hi - 0.015 * (hi - lo));
+    final cfg = GearInspection(spec, lo + 0.015 * (hi - lo), {
+      pitchZ: 4,
+      profileZ: 4,
+      tipFormRadius: hi - 0.015 * (hi - lo)
+    });
     final cross = InspectionRingStock.create(grid, cfg);
     if (cross == null) throw "reference inspection domains unavailable";
     // Worst lead circle at levels 1, 2 and 3, plus the worst profile circle at level 3.

@@ -189,26 +189,24 @@ class WorldTcpIntegration {
       final initial = remote.snapshot().positions.toArray();
       final target = initial.copy();
       target[0] += 0.1;
-      final generated = Trajectory.generateStateToState(initial,
-        [0.0, 0.0, 0.0],
-        [0.0, 0.0, 0.0],
+      final generated = Trajectory.generateStateToState({
+        position: initial,
+        velocity: [0.0, 0.0, 0.0],
+        acceleration: [0.0, 0.0, 0.0]
+      },
         target,
-        [0.5, 0.5, 0.5],
-        [0.5, 0.5, 0.5],
-        [1.0, 1.0, 1.0]);
+        {velocity: [0.5, 0.5, 0.5], acceleration: [0.5, 0.5, 0.5], jerk: [1.0, 1.0, 1.0]});
       final planSegments:Array<TrajectorySegment> =
         [for (segment in generated.segments()) TrajectorySegment(segment.timeFromStartNs,
         segment.durationNs,
         segment.coefficients)];
       generated.dispose();
-      remote.submit(robotkit.core.RobotCommand.ExecutionPlan(ExecutionPlanSubmission(Int64.ofInt(1001),
-        Int64.ofInt(1),
-        Int64.ofInt(0),
-        0,
-        initial,
-        [0.0, 0.0, 0.0],
-        [0.0, 0.0, 0.0],
-        planSegments)));
+      remote.submit(robotkit.core.RobotCommand.ExecutionPlan(ExecutionPlanSubmission(Int64.ofInt(1001), Int64.ofInt(1),
+        Int64.ofInt(0), 0, {
+          position: initial,
+          velocity: [0.0, 0.0, 0.0],
+          acceleration: [0.0, 0.0, 0.0]
+        }, planSegments)));
       waitUntil(runtime,
         () -> Int64.compare(remote.snapshot().activePlanId, Int64.ofInt(1001)) == 0,
         'remote Ruckig plan was not accepted: fault=${remote.fault()} state=${remote.snapshot().sessionState} id=${remote.snapshot().activePlanId} depth=${remote.snapshot().trajectoryQueueDepth} q=${remote.snapshot().positions.get(0)} safety=${remote.snapshot().safety} code=${remote.snapshot().faultCode} seq=${remote.snapshot().sourceSequence} status=${remote.status()}');

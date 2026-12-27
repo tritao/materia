@@ -53,14 +53,13 @@ class PendantCaseDocument {
     });
 
     b.group("Cable and strap", () -> {
-      final receptacle = r.cylinderTurned("Receptacle hole tool",
-        PendantCase.RECEPTACLE_HOLE / 2,
-        face.wall + 2.0,
-        Vector(1, 0, 0),
-        -Math.PI / 2,
-        pendantCase.connectorX,
-        -face.height / 2 - 1.0,
-        pendantCase.connectorZ);
+      final receptacle = r.cylinderTurned("Receptacle hole tool", {
+        radius: PendantCase.RECEPTACLE_HOLE / 2,
+        length: face.wall + 2.0,
+        axis: Vector(1, 0, 0),
+        angle: -Math.PI / 2,
+        position: Vector(pendantCase.connectorX, -face.height / 2 - 1.0, pendantCase.connectorZ)
+      });
       body = r.cut("Cable receptacle hole", current(), receptacle);
       for (s in pendantCase.strapSlots) {
         final slot = r.boxAt("Strap slot tool",
@@ -74,14 +73,13 @@ class PendantCaseDocument {
       }
       if (pendantCase.enabling != null) {
         final side = pendantCase.enabling.x < 0 ? -1.0 : 1.0;
-        final tool = r.cylinderTurned("Enabling switch hole tool",
-          PendantCase.ENABLING_HOLE / 2,
-          face.wall + 2.0,
-          Vector(0, 1, 0),
-          -side * Math.PI / 2,
-          side * (face.width / 2 + 1.0),
-          pendantCase.enabling.y,
-          PendantCase.enablingZ(face));
+        final tool = r.cylinderTurned("Enabling switch hole tool", {
+          radius: PendantCase.ENABLING_HOLE / 2,
+          length: face.wall + 2.0,
+          axis: Vector(0, 1, 0),
+          angle: -side * Math.PI / 2,
+          position: Vector(side * (face.width / 2 + 1.0), pendantCase.enabling.y, PendantCase.enablingZ(face))
+        });
         body = r.cut("Enabling switch opening", current(), tool);
       }
     });

@@ -64,10 +64,9 @@ class CastingTests {
       [],
       120,
       100,
-      60,
-      0,
-      0,
-      20);
+      60, {
+        z: 20
+      });
     final v = ComponentValues().setNumber("width", 200).setNumber("depth", 180).setNumber("height",
       100).setToken("features",
       CastingPatterns.encode([core]));
@@ -108,8 +107,24 @@ class CastingTests {
     rejects(() -> MineralCasting(ComponentValues().setNumber("cornerChamfer", 400)), "oversized chamfer");
     rejects(() -> CastingPatterns.decode('[{"id":"missing-dimensions"}]'), "malformed feature");
     rejects(() -> CastingPatterns.encode([core, core]), "duplicate feature ids");
-    rejects(() -> CastingPatterns.grid(100, 100, 100, 60, 20, 20, 25), "impossible core dimensions");
-    final cores = CastingPatterns.grid(650, 550, 120, 30, 20, 20, 25);
+    rejects(() -> CastingPatterns.grid({
+      width: 100,
+      depth: 100,
+      height: 100,
+      wall: 60,
+      sole: 20,
+      roof: 20,
+      rib: 25
+    }), "impossible core dimensions");
+    final cores = CastingPatterns.grid({
+      width: 650,
+      depth: 550,
+      height: 120,
+      wall: 30,
+      sole: 20,
+      roof: 20,
+      rib: 25
+    });
     check(cores.length == 4, "cross-ribbed layout has four cores");
 
     final insert = CastInsert(CastInsert.boxValues(40, 30, 20).setToken("role", "generic-mount").setToken("label",

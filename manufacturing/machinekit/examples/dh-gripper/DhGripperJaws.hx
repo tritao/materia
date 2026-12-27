@@ -15,10 +15,8 @@ class DhGripperJaws {
       model.connector(id, "slide", AssemblyFrames.identity());
       model.mateOnAxis(id == "jaw-left" ? MASTER : "jaw-opening-follower",
         "prismatic",
-        "pgc-140-50",
-        id,
-        id,
-        "slide",
+        {occurrence: "pgc-140-50", connector: id},
+        {occurrence: id, connector: "slide"},
         AssemblyVector(id == "jaw-left" ? -1.0 : 1.0, 0, 0),
         TOTAL_STROKE_MM / 2,
         {lower: 0, upper: TOTAL_STROKE_MM / 2, velocity: null, effort: null});

@@ -50,8 +50,15 @@ class PanelCatalogueChecks {
         [{materialId: "pp", thicknessMm: 6}],
         RouterCut,
         "trim",
-        None,
-        {coolantRecord: null, heatLimitC: null, fireClass: "claimed", fireRecord: null, impactRecord: null});
+        None, {
+          qualifications: {
+            coolantRecord: null,
+            heatLimitC: null,
+            fireClass: "claimed",
+            fireRecord: null,
+            impactRecord: null
+          }
+        });
     }, "source record");
     rejected(() -> {
       LaminatedPanel("bad-property",
@@ -59,8 +66,7 @@ class PanelCatalogueChecks {
         RouterCut,
         "trim",
         None,
-        null,
-        {value: 1e9, basis: materialkit.ValueBasis.Measured, source: ""});
+        {stiffnessPa: {value: 1e9, basis: materialkit.ValueBasis.Measured, source: ""}});
     }, "missing source");
     rejected(() -> {
       PanelCatalogue.require("missing");

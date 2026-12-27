@@ -24,19 +24,29 @@ import std.json.JsonValue;
 import std.wire.JsonWire;
 import std.wire.WireFailure;
 
+/** Optional ownership, materials, recipe, and motion data serialized alongside a scene. */
+typedef SceneEncodeOptions = {
+  ?script:ScriptOwnershipRecord,
+  ?project:ProjectSceneRecord,
+  ?authoredObjects:Array<SceneObjectData>,
+  ?customMaterials:Array<MaterialDef>,
+  ?recipeDocument:String,
+  ?robotMotions:Array<RobotMotionTrack>
+}
+
 class SceneCodec {
   public static inline final FORMAT:String = "materia.scene";
   public static inline final VERSION:Int = 2;
 
   public static function encode(scene:EditorScene,
       ?sensors:SensorConfiguration,
-      ?script:ScriptOwnershipRecord,
-      ?project:ProjectSceneRecord,
-      ?authoredObjects:Array<SceneObjectData>,
-      ?customMaterials:Array<MaterialDef>,
-      ?recipeDocument:String,
-      ?robotMotions:Array<RobotMotionTrack>):String {
-    final custom = customMaterials ?? [];
+      ?options:SceneEncodeOptions):String {
+    final script = options?.script;
+    final project = options?.project;
+    final authoredObjects = options?.authoredObjects;
+    final recipeDocument = options?.recipeDocument;
+    final robotMotions = options?.robotMotions;
+    final custom = options?.customMaterials ?? [];
     MaterialLibrary.validateCustom(custom);
     final objects = script == null ? (authoredObjects ?? scene.recordsForSave()) : [];
     final encodedObjects:Array<JsonValue> = [for (object in objects) encodeObject(object, custom)];

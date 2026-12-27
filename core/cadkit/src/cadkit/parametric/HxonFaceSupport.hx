@@ -16,7 +16,7 @@ class HxonFaceSupport {
     if (name == null) return SelectionRecipe("face", "plane", normal, position, normal);
     if (explicitPosition) throw ParametricError("Choose either face_name or face_position");
     DocumentHxon.requireStableName(name);
-    return SelectionRecipe("face", "plane", normal, "all", normal, 1, 0.000001, name);
+    return SelectionRecipe("face", "plane", normal, "all", normal, 1, {elementName: name});
   }
 
   public function new(doc:DocumentHxon, index:Int, xDirection:(Vector) -> Vector) {

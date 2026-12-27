@@ -46,26 +46,18 @@ class ViewportOverlays {
       Math.max(100.0, camera.distance * 100.0));
     final extent = visibleAxisExtent(gridStep, width, height);
     final xAxis = PathBuilder();
-    if (appendWorldSegment(xAxis, projection, -extent, 0.0, 0.0, extent, 0.0, 0.0, width, height)) {
+    if (appendWorldSegment(xAxis, projection, Vec3(-extent, 0.0, 0.0), Vec3(extent, 0.0, 0.0), width, height)) {
       canvas.strokeTransient(xAxis.build(), Color.rgba(0.72, 0.25, 0.22, 0.72), 1.5);
     }
     final yAxis = PathBuilder();
-    if (appendWorldSegment(yAxis, projection, 0.0, -extent, 0.0, 0.0, extent, 0.0, width, height)) {
+    if (appendWorldSegment(yAxis, projection, Vec3(0.0, -extent, 0.0), Vec3(0.0, extent, 0.0), width, height)) {
       canvas.strokeTransient(yAxis.build(), Color.rgba(0.18, 0.52, 0.35, 0.72), 1.5);
     }
     // Seen straight down, the Z axis is a point; a hair off it, perspective stretches it across the sketch.
     if (scene.hasActiveSketchEdit()) return;
     final zAxis = PathBuilder();
-    if (appendWorldSegment(zAxis,
-      projection,
-      0.0,
-      0.0,
-      0.0,
-      0.0,
-      0.0,
-      Math.min(extent, Math.max(1.0, camera.distance)),
-      width,
-      height)) {
+    if (appendWorldSegment(zAxis, projection, Vec3(0.0, 0.0, 0.0),
+      Vec3(0.0, 0.0, Math.min(extent, Math.max(1.0, camera.distance))), width, height)) {
       canvas.strokeTransient(zAxis.build(), Color.rgba(0.22, 0.39, 0.78, 0.82), 1.5);
     }
   }
@@ -99,15 +91,18 @@ class ViewportOverlays {
 
   function appendWorldSegment(path:PathBuilder,
       projection:Transform,
-      x0:Float,
-      y0:Float,
-      z0:Float,
-      x1:Float,
-      y1:Float,
-      z1:Float,
+      start:Vec3,
+      end:Vec3,
       width:Float,
       height:Float):Bool {
-    final projected = camera.projectSegmentWithMatrix(projection, x0, y0, z0, x1, y1, z1, width, height);
+    final projected = camera.projectSegmentWithMatrix(projection, {
+      x0: start.x,
+      y0: start.y,
+      z0: start.z,
+      x1: end.x,
+      y1: end.y,
+      z1: end.z
+    }, width, height);
     if (projected == null) return false;
     path.moveTo(projected[0].x, projected[0].y).lineTo(projected[1].x, projected[1].y);
     return true;
@@ -147,7 +142,7 @@ class ViewportOverlays {
             link.position[2],
             width,
             height);
-          if (point != null && visible(occlusionView, link.position[0], link.position[1], link.position[2],
+          if (point != null && visible(occlusionView, Vec3(link.position[0], link.position[1], link.position[2]),
             point.x, point.y, width, height)) {
             paintFrame(canvas, projection, link.position, link.rotation, width, height, occlusionView);
             appendMarker(linkMarkerPath, point.x, point.y, 4.0);
@@ -184,7 +179,7 @@ class ViewportOverlays {
         final originZ = linkPosition[2] + mz + qw * tz + qx * ty - qy * tx;
         final mount = camera.projectWithMatrix(projection, originX, originY, originZ, width, height);
         if (mount == null) continue;
-        final visibleMount = visible(occlusionView, originX, originY, originZ,
+        final visibleMount = visible(occlusionView, Vec3(originX, originY, originZ),
           mount.x, mount.y, width, height);
         if (showMount && visibleMount) {
           appendMarker(sensorMarkerPath, mount.x, mount.y, 3.0);
@@ -227,7 +222,7 @@ class ViewportOverlays {
             width,
             height);
           if (hit != null && (hit.x != mount.x || hit.y != mount.y) && visible(occlusionView,
-            originX + directionX * distance, originY + directionY * distance, originZ + directionZ * distance,
+            Vec3(originX + directionX * distance, originY + directionY * distance, originZ + directionZ * distance),
             hit.x, hit.y, width, height)) {
             sensorRayPath.moveTo(mount.x, mount.y).lineTo(hit.x, hit.y);
             visibleRays++;
@@ -249,9 +244,15 @@ class ViewportOverlays {
     for (axis in 0...3) {
       final end = frame.transformPointVec(Vec3(axis == 0 ? length : 0,
         axis == 1 ? length : 0, axis == 2 ? length : 0));
-      final segment = camera.projectSegmentWithMatrix(projection, position[0], position[1], position[2],
-        end.x, end.y, end.z, width, height);
-      if (segment == null || !visible(occlusionView, end.x, end.y, end.z,
+      final segment = camera.projectSegmentWithMatrix(projection, {
+        x0: position[0],
+        y0: position[1],
+        z0: position[2],
+        x1: end.x,
+        y1: end.y,
+        z1: end.z
+      }, width, height);
+      if (segment == null || !visible(occlusionView, end,
         segment[1].x, segment[1].y, width, height)) {
         continue;
       }
@@ -268,14 +269,13 @@ class ViewportOverlays {
   }
 
   /** Use the same posed, visible, sectioned scene as viewport picking. */
-  function visible(view:Null<SceneView>, x:Float, y:Float, z:Float,
+  function visible(view:Null<SceneView>, world:Vec3,
       screenX:Float, screenY:Float, width:Float, height:Float):Bool {
     if (view == null) return true;
     final ray = camera.screenRay(screenX, screenY, width, height);
-    final distance = (x - ray.originX) * ray.directionX + (y - ray.originY) * ray.directionY
-      + (z - ray.originZ) * ray.directionZ;
-    final hit = scene.pickHitRayWithView(view, ray.originX, ray.originY, ray.originZ,
-      ray.directionX, ray.directionY, ray.directionZ);
+    final distance = (world.x - ray.originX) * ray.directionX + (world.y - ray.originY) * ray.directionY
+      + (world.z - ray.originZ) * ray.directionZ;
+    final hit = scene.pickHitRayWithView(view, ray);
     final hitDistance:Null<Float> = hit.id == "scene" ? null : (hit.x - ray.originX) * ray.directionX
       + (hit.y - ray.originY) * ray.directionY + (hit.z - ray.originZ) * ray.directionZ;
     return ViewportAnnotations.unobstructed(distance, hitDistance, Math.max(0.00001, distance * 0.00001));
@@ -294,13 +294,20 @@ class ViewportOverlays {
       var visiblePoints = 0;
       for (point in [a, b]) {
         final at = camera.project(point[0], point[1], point[2], width, height);
-        if (at != null && visible(occlusionView, point[0], point[1], point[2], at.x, at.y, width, height)) {
+        if (at != null && visible(occlusionView, Vec3(point[0], point[1], point[2]), at.x, at.y, width, height)) {
           canvas.fillRect(Rect(at.x - 3, at.y - 3, 6, 6), color);
           visiblePoints++;
         }
       }
       if (visiblePoints != 2) continue;
-      final segment = camera.projectSegment(a[0], a[1], a[2], b[0], b[1], b[2], width, height);
+      final segment = camera.projectSegment({
+        x0: a[0],
+        y0: a[1],
+        z0: a[2],
+        x1: b[0],
+        y1: b[1],
+        z1: b[2]
+      }, width, height);
       if (segment == null) continue;
       final path = PathBuilder();
       path.moveTo(segment[0].x, segment[0].y).lineTo(segment[1].x, segment[1].y);
@@ -337,7 +344,14 @@ class ViewportOverlays {
     final color = drag.following() ? Color.rgba(0.25, 0.85, 0.45, 0.95) : Color.rgba(1.0, 0.62, 0.15, 0.95);
     final target = camera.project(to[0], to[1], to[2], width, height);
     if (target != null) canvas.fillRect(Rect(target.x - 4, target.y - 4, 8, 8), color);
-    final segment = camera.projectSegment(from[0], from[1], from[2], to[0], to[1], to[2], width, height);
+    final segment = camera.projectSegment({
+      x0: from[0],
+      y0: from[1],
+      z0: from[2],
+      x1: to[0],
+      y1: to[1],
+      z1: to[2]
+    }, width, height);
     if (segment == null) return;
     final path = PathBuilder();
     path.moveTo(segment[0].x, segment[0].y).lineTo(segment[1].x, segment[1].y);

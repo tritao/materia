@@ -13,6 +13,33 @@ import spatialkit.Transform3;
 import spatialkit.Vec3;
 import std.Int64;
 
+/** Force/torque sensor identity, transform and clock freshness bounds for `ForceGuidedScrewEntry`. */
+typedef ForceGuidedScrewEntrySensor = {
+  sensorId:String,
+  sensorFrame:String,
+  tcpFromSensor:Transform3,
+  maximumAgeNs:Int64,
+  ?mappings:ClockMappings
+};
+
+/** Hard safety, travel, runtime and registered search-region bounds for `ForceGuidedScrewEntry`. */
+typedef ForceGuidedScrewEntryBounds = {
+  depthTolerance:Float,
+  maximumForceN:Float,
+  maximumTorqueNm:Float,
+  maximumTravelMeters:Float,
+  maximumTravelRadians:Float,
+  maximumRunSeconds:Float,
+  regionHalfU:Float,
+  regionHalfV:Float
+};
+
+/** Compliant feed slide joint and axis at the TCP. */
+typedef ForceGuidedScrewEntryFeed = {
+  joint:Int,
+  axisAtTcp:Vec3
+};
+
 /**
  * Runs a `ScrewEntryController` over a `ServoSession` on fresh force/torque samples. This side owns what the
  * controller does not: the robot and sensor clocks, sample freshness and ordering, the sensor-to-TCP transform, the
@@ -22,11 +49,23 @@ import std.Int64;
 class ForceGuidedScrewEntry implements ScrewEntrySearch {
   /** The CAD entry pose in the robot root: x and y span the hole plane, z advances into the hole. */
   public final entry:Transform3;
+  public final depthTolerance:Float;
+  public final sensorId:String;
+  public final sensorFrame:String;
+  public final tcpFromSensor:Transform3;
+  public final maximumAgeNs:Int64;
+  public final maximumForceN:Float;
+  public final maximumTorqueNm:Float;
+  public final maximumTravelMeters:Float;
+  public final maximumTravelRadians:Float;
+  public final maximumRunSeconds:Float;
   public private(set) var controller:Null<ScrewEntryController> = null;
   /** The tool's compliant feed: its robot joint and its axis at the TCP; the measured tip includes its travel. */
-  public final feed:Null<{joint:Int, axisAtTcp:Vec3}>;
+  public final feed:Null<ForceGuidedScrewEntryFeed>;
   /** Lateral reach of the registered region around the approach axis. */
   public final regionHalfU:Float;
+  public final regionHalfV:Float;
+  final mappings:Null<ClockMappings>;
   public private(set) var complete:Bool = false;
   public private(set) var failure:Null<String> = null;
   /** Peak measured force during this search, excluding later fastening loads. */
@@ -62,35 +101,38 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
       public final limits:ScrewEntryLimits,
       final admittance:CartesianAdmittance,
       entry:Transform3,
-      public final depthTolerance:Float,
-      public final sensorId:String,
-      public final sensorFrame:String,
-      public final tcpFromSensor:Transform3,
-      public final maximumAgeNs:Int64,
-      public final maximumForceN:Float,
-      public final maximumTorqueNm:Float,
-      public final maximumTravelMeters:Float,
-      public final maximumTravelRadians:Float,
-      public final maximumRunSeconds:Float,
-      regionHalfU:Float,
-      public final regionHalfV:Float,
-      final mappings:Null<ClockMappings>,
-      ?feed:{joint:Int, axisAtTcp:Vec3}) {
+      sensor:ForceGuidedScrewEntrySensor,
+      bounds:ForceGuidedScrewEntryBounds,
+      ?feed:ForceGuidedScrewEntryFeed) {
     function positive(value:Float):Bool return Math.isFinite(value) && value > 0;
-    if (servo == null || limits == null || admittance == null || entry == null || sensorId == null || sensorId
-      == "" || sensorFrame == null || sensorFrame == "" || tcpFromSensor == null || Int64.compare(maximumAgeNs,
-      Int64.ofInt(0)) <= 0 || !positive(maximumForceN) || maximumForceN <= limits.contactForceN
-      || !positive(maximumTorqueNm)
-      || !positive(maximumTravelMeters) || !positive(maximumTravelRadians) || !positive(maximumRunSeconds)
-      || !positive(regionHalfU) || !positive(regionHalfV)
-      || limits.spiralRadius + limits.trackingTolerance > Math.min(regionHalfU,
-      regionHalfV)) {
+    if (servo == null || limits == null || admittance == null || entry == null || sensor == null || bounds == null
+      || sensor.sensorId == null || sensor.sensorId == "" || sensor.sensorFrame == null || sensor.sensorFrame == ""
+      || sensor.tcpFromSensor == null || Int64.compare(sensor.maximumAgeNs, Int64.ofInt(0)) <= 0
+      || !positive(bounds.maximumForceN) || bounds.maximumForceN <= limits.contactForceN
+      || !positive(bounds.maximumTorqueNm)
+      || !positive(bounds.maximumTravelMeters) || !positive(bounds.maximumTravelRadians)
+      || !positive(bounds.maximumRunSeconds)
+      || !positive(bounds.regionHalfU) || !positive(bounds.regionHalfV)
+      || limits.spiralRadius + limits.trackingTolerance > Math.min(bounds.regionHalfU,
+      bounds.regionHalfV)) {
       throw "Force-guided screw entry needs explicit sensor, freshness, force, travel, time and region bounds";
     }
     if (servo.robot.snapshot().trajectoryActive)
       throw "Force-guided screw entry cannot take over an active motion program";
     this.entry = entry;
-    this.regionHalfU = regionHalfU;
+    this.depthTolerance = bounds.depthTolerance;
+    this.sensorId = sensor.sensorId;
+    this.sensorFrame = sensor.sensorFrame;
+    this.tcpFromSensor = sensor.tcpFromSensor;
+    this.maximumAgeNs = sensor.maximumAgeNs;
+    this.maximumForceN = bounds.maximumForceN;
+    this.maximumTorqueNm = bounds.maximumTorqueNm;
+    this.maximumTravelMeters = bounds.maximumTravelMeters;
+    this.maximumTravelRadians = bounds.maximumTravelRadians;
+    this.maximumRunSeconds = bounds.maximumRunSeconds;
+    this.regionHalfU = bounds.regionHalfU;
+    this.regionHalfV = bounds.regionHalfV;
+    this.mappings = sensor.mappings;
     this.feed = feed;
   }
 

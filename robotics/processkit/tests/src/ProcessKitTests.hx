@@ -133,8 +133,18 @@ class ProcessKitTests {
     var released = false;
     final motionState = processkit.ProcessMotionState(() -> stopped && released);
     final device = simulatedDevice("observed.rate");
-    final recipe = ProcessRecipe(0.05, 0.2, 0.1, 0.0, OrientationPolicy.Interpolated, 0.02, 0.4, 0.0, 0.03,
-      FeedChangePolicy.Reject);
+    final recipe = ProcessRecipe({
+      minSpeed: 0.05,
+      maxSpeed: 0.2,
+      nominalSpeed: 0.1,
+      standoff: 0.0,
+      orientationPolicy: OrientationPolicy.Interpolated,
+      passSpacing: 0.02,
+      quantityPerDistance: 0.4,
+      triggerLeadSeconds: 0.0,
+      recoveryBackoff: 0.03,
+      feedChangePolicy: FeedChangePolicy.Reject
+    });
     final run = ProcessRun(recipe, straightPath(), device, "observed.rate", motionState);
     run.start();
     run.update(0.0);
@@ -165,16 +175,18 @@ class ProcessKitTests {
     adapter.bindSprayerFlow("paint.flow", sprayer, 1.0);
     final clock = Int64.ofInt(100);
     final device = ChannelProcessDevice(adapter, "paint.flow", () -> clock);
-    final recipe = ProcessRecipe(0.05,
-      0.2,
-      0.1,
-      0.03,
-      OrientationPolicy.Interpolated,
-      0.05,
-      2.0,
-      0.02,
-      0.05,
-      FeedChangePolicy.Adapt);
+    final recipe = ProcessRecipe({
+      minSpeed: 0.05,
+      maxSpeed: 0.2,
+      nominalSpeed: 0.1,
+      standoff: 0.03,
+      orientationPolicy: OrientationPolicy.Interpolated,
+      passSpacing: 0.05,
+      quantityPerDistance: 2.0,
+      triggerLeadSeconds: 0.02,
+      recoveryBackoff: 0.05,
+      feedChangePolicy: FeedChangePolicy.Adapt
+    });
     final session = MotionSession();
     final run = ProcessRun(recipe, straightPath(), device, "paint.flow",
       processkit.ProcessMotionState.planned(session));
@@ -234,16 +246,18 @@ class ProcessKitTests {
 
   static function dispenseAdapt():Void {
     final device = simulatedDevice("dispense.rate");
-    final recipe = ProcessRecipe(0.05,
-      0.2,
-      0.1,
-      0.01,
-      OrientationPolicy.Interpolated,
-      0.02,
-      0.4,
-      0.0,
-      0.03,
-      FeedChangePolicy.Adapt);
+    final recipe = ProcessRecipe({
+      minSpeed: 0.05,
+      maxSpeed: 0.2,
+      nominalSpeed: 0.1,
+      standoff: 0.01,
+      orientationPolicy: OrientationPolicy.Interpolated,
+      passSpacing: 0.02,
+      quantityPerDistance: 0.4,
+      triggerLeadSeconds: 0.0,
+      recoveryBackoff: 0.03,
+      feedChangePolicy: FeedChangePolicy.Adapt
+    });
     final run = ProcessRun(recipe, straightPath(), device, "dispense.rate",
       processkit.ProcessMotionState.planned(MotionSession()));
     run.start();
@@ -259,16 +273,18 @@ class ProcessKitTests {
   }
 
   static function rejectOverride():Void {
-    final recipe = ProcessRecipe(0.05,
-      0.2,
-      0.1,
-      0.01,
-      OrientationPolicy.Interpolated,
-      0.02,
-      0.4,
-      0.0,
-      0.03,
-      FeedChangePolicy.Reject);
+    final recipe = ProcessRecipe({
+      minSpeed: 0.05,
+      maxSpeed: 0.2,
+      nominalSpeed: 0.1,
+      standoff: 0.01,
+      orientationPolicy: OrientationPolicy.Interpolated,
+      passSpacing: 0.02,
+      quantityPerDistance: 0.4,
+      triggerLeadSeconds: 0.0,
+      recoveryBackoff: 0.03,
+      feedChangePolicy: FeedChangePolicy.Reject
+    });
     final run = ProcessRun(recipe,
       straightPath(), simulatedDevice("reject.rate"), "reject.rate",
       processkit.ProcessMotionState.planned(MotionSession()));
@@ -282,16 +298,18 @@ class ProcessKitTests {
   }
 
   static function pauseOverride():Void {
-    final recipe = ProcessRecipe(0.05,
-      0.2,
-      0.1,
-      0.01,
-      OrientationPolicy.Interpolated,
-      0.02,
-      0.4,
-      0.0,
-      0.03,
-      FeedChangePolicy.Pause);
+    final recipe = ProcessRecipe({
+      minSpeed: 0.05,
+      maxSpeed: 0.2,
+      nominalSpeed: 0.1,
+      standoff: 0.01,
+      orientationPolicy: OrientationPolicy.Interpolated,
+      passSpacing: 0.02,
+      quantityPerDistance: 0.4,
+      triggerLeadSeconds: 0.0,
+      recoveryBackoff: 0.03,
+      feedChangePolicy: FeedChangePolicy.Pause
+    });
     final run = ProcessRun(recipe, straightPath(), simulatedDevice("pause.rate"), "pause.rate",
       processkit.ProcessMotionState.planned(MotionSession()));
     run.start();

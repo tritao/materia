@@ -205,34 +205,18 @@ class ProcessTests {
       Int64.ofInt(102),
       Int64.ofInt(102),
       1));
-    final missed = RobotSnapshot("robot",
-      Int64.ofInt(1),
-      Int64.ofInt(110),
-      [],
-      [],
-      [],
-      0,
-      0,
-      null,
-      [
+    final missed = RobotSnapshot("robot", Int64.ofInt(1), Int64.ofInt(110),
+      {positions: [], velocities: [], efforts: []}, 0, 0, {sensors: [
         toolSensor("first/contact", "tool_contact", 1, 110, 0),
         toolSensor("first/pressure", "tool_vacuum_kpa", 1, 110, 20)
-      ]);
+      ]});
     check(sensors.applySnapshot(missed) == 2 && !firstGripper.isGrasped() && !firstVacuum.isHolding(),
       "missed pickup sensor frames leave both capabilities unheld");
-    final pickup = RobotSnapshot("robot",
-      Int64.ofInt(2),
-      Int64.ofInt(120),
-      [],
-      [],
-      [],
-      0,
-      0,
-      null,
-      [
+    final pickup = RobotSnapshot("robot", Int64.ofInt(2), Int64.ofInt(120),
+      {positions: [], velocities: [], efforts: []}, 0, 0, {sensors: [
         toolSensor("first/contact", "tool_contact", 2, 120, 1),
         toolSensor("first/pressure", "tool_vacuum_kpa", 2, 120, 45)
-      ]);
+      ]});
     check(sensors.applySnapshot(pickup) == 2 && firstGripper.isGrasped() && firstVacuum.isHolding(),
       "fresh sensor frames confirm both pickups");
     check(sensors.applySnapshot(pickup) == 0, "repeated snapshot sequences do not replay feedback");
@@ -266,17 +250,11 @@ class ProcessTests {
     sensors.bindVacuumPressure(tool, "sim/pressure");
     selection.select(tool, Int64.ofInt(10), "robotkit.simulation");
     vacuum.enable(Int64.ofInt(10));
-    final frame = SensorFrame("sim/pressure",
-      "tool_vacuum_kpa",
-      "tool",
-      Int64.ofInt(1),
-      Int64.ofInt(11),
-      [45.0],
-      Int64.ofInt(11),
-      "",
-      null,
-      null,
-      "robotkit.simulation");
+    final frame = SensorFrame("sim/pressure", "tool_vacuum_kpa", "tool", Int64.ofInt(1), Int64.ofInt(11), [45.0], {
+      receivedTimestampNs: Int64.ofInt(11),
+      linkId: "",
+      sourceClockId: "robotkit.simulation"
+    });
     check(sensors.apply(frame) && vacuum.isHolding(), "simulation-clock pressure feedback confirms a pickup");
     var wrongClock = false;
     try sensors.apply(toolSensor("sim/pressure", "tool_vacuum_kpa",
@@ -356,8 +334,7 @@ class ProcessTests {
       null,
       null,
       null,
-      lock,
-      "gripper");
+      {lock: lock, toolId: "gripper"});
     gripper.bindChangerLock("changer.lock");
     final screwdriver = ToolRuntime(Tool("screwdriver", "screwdriver", Transform3.identity()),
       null,
@@ -365,8 +342,7 @@ class ProcessTests {
       null,
       null,
       null,
-      lock,
-      "screwdriver");
+      {lock: lock, toolId: "screwdriver"});
     screwdriver.bindChangerLock("changer.lock");
     final selection = ToolRuntimeSelection();
     selection.select(gripper, Int64.ofInt(5));
@@ -408,8 +384,7 @@ class ProcessTests {
       null,
       null,
       null,
-      lock,
-      "gripper");
+      {lock: lock, toolId: "gripper"});
     gripper.bindChangerLock("changer.lock");
     final screwdriver = ToolRuntime(Tool("screwdriver", "screwdriver", Transform3.identity()),
       null,
@@ -417,8 +392,7 @@ class ProcessTests {
       null,
       null,
       null,
-      lock,
-      "screwdriver");
+      {lock: lock, toolId: "screwdriver"});
     screwdriver.bindChangerLock("changer.lock");
     final selection = ToolRuntimeSelection();
     selection.select(gripper, Int64.ofInt(5));
@@ -453,8 +427,7 @@ class ProcessTests {
       null,
       null,
       null,
-      lock,
-      "gripper");
+      {lock: lock, toolId: "gripper"});
     gripper.bindChangerLock("changer.lock");
     final screwdriver = ToolRuntime(Tool("screwdriver", "screwdriver", Transform3.identity()),
       null,
@@ -462,8 +435,7 @@ class ProcessTests {
       null,
       null,
       null,
-      lock,
-      "screwdriver");
+      {lock: lock, toolId: "screwdriver"});
     screwdriver.bindChangerLock("changer.lock");
     final selection = ToolRuntimeSelection();
     selection.select(gripper, Int64.ofInt(5));
@@ -486,8 +458,7 @@ class ProcessTests {
       null,
       null,
       null,
-      advancingLock,
-      "gripper");
+      {lock: advancingLock, toolId: "gripper"});
     advancingGripper.bindChangerLock("changer.lock");
     final advancingScrewdriver = ToolRuntime(Tool("screwdriver", "screwdriver", Transform3.identity()),
       null,
@@ -495,8 +466,7 @@ class ProcessTests {
       null,
       null,
       null,
-      advancingLock,
-      "screwdriver");
+      {lock: advancingLock, toolId: "screwdriver"});
     advancingScrewdriver.bindChangerLock("changer.lock");
     final advancingSelection = ToolRuntimeSelection();
     advancingSelection.select(advancingGripper, Int64.ofInt(5));
@@ -511,17 +481,12 @@ class ProcessTests {
   }
 
   static function toolSensor(id:String,
-      kind:String, sequence:Int, timestamp:Int, value:Float):SensorFrame return SensorFrame(id,
-    kind,
-    "tool",
-    Int64.ofInt(sequence),
-    Int64.ofInt(timestamp),
-    [value],
-    Int64.ofInt(timestamp),
-    "",
-    null,
-    null,
-    "robotkit.monotonic");
+      kind:String, sequence:Int, timestamp:Int, value:Float):SensorFrame return SensorFrame(id, kind, "tool",
+    Int64.ofInt(sequence), Int64.ofInt(timestamp), [value], {
+      receivedTimestampNs: Int64.ofInt(timestamp),
+      linkId: "",
+      sourceClockId: "robotkit.monotonic"
+    });
 
   static function approx(a:Float, b:Float, tolerance:Float):Bool return Math.abs(a - b) <= tolerance;
 

@@ -36,9 +36,12 @@ class AssemblyDefinitionTests {
     check(decoded.joints[0].role == AssemblyJointRole.Tree, "tree role round trip");
     final jerkBase = definition();
     final statedJerk = {maximum: 35.0, source: "ProjectKit fixture explicit rotary drive bound"};
-    final jerkModel = withDef(jerkBase, null, null, null, null, null,
-      [withJoint(jerkBase.joints[0], null, null, null, null, null,
-      withLimits(jerkBase.joints[0].limits, null, null, false, statedJerk, [-1.0, 0.0, 1.0], 0.0))]);
+    final jerkModel = withDef(jerkBase, {joints: [withJoint(jerkBase.joints[0],
+      {limits: withLimits(jerkBase.joints[0].limits, null, null, false, statedJerk, [
+        -1.0,
+        0.0,
+        1.0
+      ], 0.0)})]});
     final savedJerk = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(jerkModel));
     final actualJerk = savedJerk.joints[0].limits.jerk;
     check(actualJerk != null && actualJerk.maximum == 35.0 && actualJerk.source == statedJerk.source,
@@ -46,17 +49,19 @@ class AssemblyDefinitionTests {
     final savedDetents = savedJerk.joints[0].limits.detents;
     check(savedDetents != null && savedDetents.join(",") == "-1,0,1" && savedJerk.joints[0].limits.rest == 0.0,
       "jerk, detents and spring rest remain distinct transport fields");
-    final badJerkModel = withDef(jerkModel, null, null, null, null, null,
-      [withJoint(jerkModel.joints[0], null, null, null, null, null,
-      withLimits(jerkModel.joints[0].limits, null, null, false, {maximum: 35.0, source: ""}))]);
+    final badJerkModel = withDef(jerkModel,
+      {joints: [withJoint(jerkModel.joints[0], {limits: withLimits(jerkModel.joints[0].limits, null, null, false, {
+        maximum: 35.0,
+        source: ""
+      })})]});
     rejects(() -> AssemblyDefinitionCodec.encode(badJerkModel), "jerk without provenance is rejected");
     check(decoded.occurrences[1].visible != false, "Legacy occurrences default visible");
-    final hiddenModel = withDef(model, null, null, null, null,
-      [model.occurrences[0], withOcc(model.occurrences[1], null, false)]);
+    final hiddenModel = withDef(model,
+      {occurrences: [model.occurrences[0], withOcc(model.occurrences[1], null, false)]});
     final hidden = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(hiddenModel));
     check(hidden.occurrences[1].visible == false, "Authored occurrence visibility survives round trip");
     final springBase = definition();
-    final motor = withJoint(springBase.joints[0], "motor", null, null, "rotor");
+    final motor = withJoint(springBase.joints[0], {id: "motor", child: "rotor"});
     final springStiffnessLaw = [{compliance: 0.001, coordinates: [{joint: "hinge", coefficient: 0.0001}]}];
     final springCouplings = [{
       id: "belt",
@@ -67,9 +72,11 @@ class AssemblyDefinitionTests {
       stiffness: 4000.0,
       stiffnessLaw: springStiffnessLaw
     }];
-    final springModel = withDef(springBase, null, null, null, null,
-      springBase.occurrences.concat([{id: "rotor", definition: "body", initialPose: frame}]),
-      springBase.joints.concat([motor]), springCouplings);
+    final springModel = withDef(springBase, {
+      occurrences: springBase.occurrences.concat([{id: "rotor", definition: "body", initialPose: frame}]),
+      joints: springBase.joints.concat([motor]),
+      couplings: springCouplings
+    });
     final savedSpring = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(springModel));
     final savedCouplings = savedSpring.couplings;
     final savedLaw = savedCouplings == null || savedCouplings.length == 0 ? null : savedCouplings[0].stiffnessLaw;
@@ -97,8 +104,7 @@ class AssemblyDefinitionTests {
     if (flatLaw == null) throw "Flattened assembly lost compliance law";
     check(flatLaw[0].coordinates[0].joint == "printer/hinge",
       "nested compliance coordinate follows joint scope");
-    final hiddenNested = withDef(nestedSpring, null, null, null, null,
-      [withOcc(nestedSpring.occurrences[0], null, false)]);
+    final hiddenNested = withDef(nestedSpring, {occurrences: [withOcc(nestedSpring.occurrences[0], null, false)]});
     final hiddenInclude =
       AssemblyDefinitionFlattener.flatten(AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(hiddenNested)));
     for (occurrence in hiddenInclude.occurrences) {
@@ -110,8 +116,7 @@ class AssemblyDefinitionTests {
       0.0001,
       "flattened compliance owns its data");
     final response:AssemblyJointStop = {timeConstantSec: 0.001, dampingRatio: 1.0};
-    model = withDef(model, null, null, null, null, null,
-      [withJoint(model.joints[0], null, null, null, null, null, null, null, null, response)]);
+    model = withDef(model, {joints: [withJoint(model.joints[0], {stop: response})]});
     final stopped = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(model));
     final stop = stopped.joints[0].stop;
     if (stop == null) throw "Saved assembly lost its mechanical end stop";
@@ -133,32 +138,31 @@ class AssemblyDefinitionTests {
     for (value in [0.0, -1.0, Math.NaN]) {
       final badResponse:AssemblyJointStop = {timeConstantSec: value, dampingRatio: 1.0};
       final invalidBase = definition();
-      final invalid = withDef(invalidBase, null, null, null, null, null,
-        [withJoint(invalidBase.joints[0], null, null, null, null, null, null, null, null, badResponse)]);
+      final invalid = withDef(invalidBase, {joints: [withJoint(invalidBase.joints[0], {stop: badResponse})]});
       rejects(() -> AssemblyDefinitionCodec.encode(invalid), "invalid mechanical stop response");
     }
     final undampedBase = definition();
     final noDamping:AssemblyJointStop = {timeConstantSec: 0.001, dampingRatio: 0.0};
-    final undamped = withDef(undampedBase, null, null, null, null, null,
-      [withJoint(undampedBase.joints[0], null, null, null, null, null, null, null, null, noDamping)]);
+    final undamped = withDef(undampedBase, {joints: [withJoint(undampedBase.joints[0], {stop: noDamping})]});
     rejects(() -> AssemblyDefinitionCodec.encode(undamped), "mechanical stop needs positive damping");
     final fixedStopBase = definition();
-    final fixedStop = withDef(fixedStopBase, null, null, null, null, null,
-      [withJoint(fixedStopBase.joints[0], null, AssemblyJointType.Fixed, null, null, null, null, null, null,
-      response)]);
+    final fixedStop = withDef(fixedStopBase, {joints: [withJoint(fixedStopBase.joints[0], {
+      type: AssemblyJointType.Fixed,
+      stop: response
+    })]});
     rejects(() -> AssemblyDefinitionCodec.encode(fixedStop), "fixed joint cannot have moving end stops");
-    final passiveModel = withDef(model, null, null, null, null, null,
-      [withJoint(model.joints[0], null, null, null, null, null, null, null, true)]);
+    final passiveModel = withDef(model, {joints: [withJoint(model.joints[0], {passive: true})]});
     final passive = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(passiveModel));
     check(passive.joints[0].passive == true, "passive ownership round trip");
-    rejects(() -> AssemblyDefinitionCodec.encode(withDef(passiveModel, null, null, null, null, null,
-      [withJoint(passiveModel.joints[0], null, null, null, null, null, null, true)])),
+    rejects(() -> AssemblyDefinitionCodec.encode(withDef(passiveModel,
+      {joints: [withJoint(passiveModel.joints[0], {driven: true})]})),
       "passive joint cannot be driven");
-    rejects(() -> AssemblyDefinitionCodec.encode(withDef(passiveModel, null, null, null, null, null,
-      [withJoint(passiveModel.joints[0], null, AssemblyJointType.Fixed, null, null, null, null, false)])),
+    rejects(() -> AssemblyDefinitionCodec.encode(withDef(passiveModel, {joints: [withJoint(passiveModel.joints[0], {
+      type: AssemblyJointType.Fixed,
+      driven: false
+    })]})),
       "fixed joint cannot be passive");
-    model = withDef(definition(), null, null, null, null, null,
-      [withJoint(definition().joints[0], null, null, AssemblyJointRole.Closure)]);
+    model = withDef(definition(), {joints: [withJoint(definition().joints[0], {role: AssemblyJointRole.Closure})]});
     check(AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(model)).joints[0].role
       == AssemblyJointRole.Closure,
       "closure role round trip");
@@ -179,19 +183,22 @@ class AssemblyDefinitionTests {
       rootPoses: state.rootPoses
     };
     rejects(() -> AssemblyDefinitionCodec.encodeState(model, badState), "state outside joint limits");
-    rejects(() -> AssemblyDefinitionCodec.encode(withDef(model, 99)), "bad definition version");
-    rejects(() -> AssemblyDefinitionCodec.encode(withDef(model, null, null, "yards")), "invalid definition unit");
-    rejects(() -> AssemblyDefinitionCodec.encode(withDef(model, null, null, null, null,
-      [model.occurrences[0], withOcc(model.occurrences[1], "base")])), "duplicate occurrence ID");
-    rejects(() -> AssemblyDefinitionCodec.encode(withDef(model, null, null, null, null, null,
-      [withJoint(model.joints[0], null, null, null, null,
-      AssemblyVector(model.joints[0].axis.x, model.joints[0].axis.y, 0))])),
+    rejects(() -> AssemblyDefinitionCodec.encode(withDef(model, {schemaVersion: 99})), "bad definition version");
+    rejects(() -> AssemblyDefinitionCodec.encode(withDef(model, {lengthUnit: "yards"})), "invalid definition unit");
+    rejects(() -> AssemblyDefinitionCodec.encode(withDef(model, {occurrences: [
+      model.occurrences[0],
+      withOcc(model.occurrences[1], "base")
+    ]})), "duplicate occurrence ID");
+    rejects(() -> AssemblyDefinitionCodec.encode(withDef(model, {joints: [withJoint(model.joints[0],
+      {axis: AssemblyVector(model.joints[0].axis.x, model.joints[0].axis.y, 0)})]})),
       "zero joint axis");
-    rejects(() -> AssemblyDefinitionCodec.encode(withDef(model, null, null, null, null, null,
-      [withJoint(model.joints[0], null, null, null, null, null, withLimits(model.joints[0].limits, 2))])),
+    rejects(() -> AssemblyDefinitionCodec.encode(withDef(model,
+      {joints: [withJoint(model.joints[0], {limits: withLimits(model.joints[0].limits, 2)})]})),
       "inverted joint limits");
-    final cylModel = withDef(model, AssemblyDefinitionCodec.VERSION, null, null, null, null,
-      [withJoint(model.joints[0], null, AssemblyJointType.Prismatic)], null, null, [{
+    final cylModel = withDef(model, {
+      schemaVersion: AssemblyDefinitionCodec.VERSION,
+      joints: [withJoint(model.joints[0], {type: AssemblyJointType.Prismatic})],
+      actuators: [{
         id: "air",
         joint: "hinge",
         maxEffort: 100.0,
@@ -206,17 +213,22 @@ class AssemblyDefinitionTests {
           control: Pneumatic(100.0, true, true),
           supply: "airSupply"
         }
-      }]);
+      }]
+    });
     rejects(() -> AssemblyDefinitionCodec.encode(cylModel),
       "a cylinder block without the cylinder drive kind is invalid");
   }
 
   public static function homingDependencies():Void {
     final baseModel = definition();
-    var model = withDef(baseModel, null, null, null, null,
-      baseModel.occurrences.concat([{id: "tool", definition: "body", initialPose: AssemblyFrames.identity()}]),
-      [
-        withJoint(baseModel.joints[0], null, AssemblyJointType.Prismatic),
+    var model = withDef(baseModel, {
+      occurrences: baseModel.occurrences.concat([{
+        id: "tool",
+        definition: "body",
+        initialPose: AssemblyFrames.identity()
+      }]),
+      joints: [
+        withJoint(baseModel.joints[0], {type: AssemblyJointType.Prismatic}),
         {
           id: "slide",
           type: AssemblyJointType.Prismatic,
@@ -229,7 +241,8 @@ class AssemblyDefinitionTests {
           limits: {lower: -1.0, upper: 1.0, velocity: null, effort: null},
           defaultValue: 0.0
         }
-      ]);
+      ]
+    });
     function withSwitchHome(s:AssemblySwitch, homeAfter:Array<String>):AssemblySwitch return {
       id: s.id,
       joint: s.joint,
@@ -278,7 +291,7 @@ class AssemblyDefinitionTests {
         homeAfter: ["hinge"]
       }
     ];
-    model = withDef(model, null, null, null, null, null, null, null, null, null, null, false, switches);
+    model = withDef(model, {switches: switches});
     final restored = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(model));
     final restoredSwitches = restored.switches;
     final restoredHomeAfter = (restoredSwitches == null
@@ -290,14 +303,20 @@ class AssemblyDefinitionTests {
     final scopedHomeAfter = scoped.homeAfter;
     check(scoped.joint == "cell/slide" && scopedHomeAfter != null && scopedHomeAfter[0] == "cell/hinge",
       "included machines scope home dependencies with their joints");
-    rejects(() -> AssemblyDefinitionCodec.encode(withDef(model, null, null, null, null, null, null, null, null, null,
-      null, false, [withSwitchHome(switches[0], ["slide"]), switches[1]])),
+    rejects(() -> AssemblyDefinitionCodec.encode(withDef(model, {switches: [
+      withSwitchHome(switches[0], ["slide"]),
+      switches[1]
+    ]})),
       "cyclic home dependencies are invalid design data");
-    rejects(() -> AssemblyDefinitionCodec.encode(withDef(model, null, null, null, null, null, null, null, null, null,
-      null, false, [withSwitchHome(switches[0], ["missing"]), switches[1]])),
+    rejects(() -> AssemblyDefinitionCodec.encode(withDef(model, {switches: [
+      withSwitchHome(switches[0], ["missing"]),
+      switches[1]
+    ]})),
       "home prerequisites must have physical home switches");
-    rejects(() -> AssemblyDefinitionCodec.encode(withDef(model, null, null, null, null, null, null, null, null, null,
-      null, false, [withSwitchHome(switches[0], []), withSwitchHome(switches[1], ["hinge", "hinge"])])),
+    rejects(() -> AssemblyDefinitionCodec.encode(withDef(model, {switches: [
+      withSwitchHome(switches[0], []),
+      withSwitchHome(switches[1], ["hinge", "hinge"])
+    ]})),
       "duplicate home prerequisites are invalid");
   }
 
@@ -498,43 +517,39 @@ class AssemblyDefinitionTests {
     final badSwitches = badSwitchAssembly.switches;
     if (badSwitches != null) {
       final sw0 = badSwitches[0];
-      badSwitchAssembly = withDef(badSwitchAssembly, null, null, null, null, null, null, null, null, null, null,
-        false, [{
-          id: sw0.id,
-          joint: sw0.joint,
-          part: sw0.part,
-          connector: sw0.connector,
-          trigger: sw0.trigger,
-          triggerConnector: sw0.triggerConnector,
-          role: "limit",
-          side: sw0.side,
-          trip: sw0.trip,
-          hysteresis: sw0.hysteresis,
-          repeatability: sw0.repeatability,
-          seed: sw0.seed,
-          driveJoint: sw0.driveJoint,
-          homeAfter: sw0.homeAfter,
-          limitOnceReferenced: sw0.limitOnceReferenced
-        }]);
+      badSwitchAssembly = withDef(badSwitchAssembly, {switches: [{
+        id: sw0.id,
+        joint: sw0.joint,
+        part: sw0.part,
+        connector: sw0.connector,
+        trigger: sw0.trigger,
+        triggerConnector: sw0.triggerConnector,
+        role: "limit",
+        side: sw0.side,
+        trip: sw0.trip,
+        hysteresis: sw0.hysteresis,
+        repeatability: sw0.repeatability,
+        seed: sw0.seed,
+        driveJoint: sw0.driveJoint,
+        homeAfter: sw0.homeAfter,
+        limitOnceReferenced: sw0.limitOnceReferenced
+      }]});
     }
     rejects(() -> AssemblyDefinitionCodec.validate(badSwitchAssembly),
       "non-home switch cannot declare limitOnceReferenced");
   }
 
-  static function withCyl(c:AssemblyCylinderDrive, ?bore:Float, ?pressurePa:Float, ?channelB:String,
-      clearChannelB:Bool = false, ?extendSign:Float,
-      ?control:materia.assembly.AssemblyDefinition.AssemblyCylinderControl,
-      ?supply:String):AssemblyCylinderDrive return {
-        bore: bore ?? c.bore,
-        rod: c.rod,
-        stroke: c.stroke,
-        pressurePa: pressurePa ?? c.pressurePa,
-        channelA: c.channelA,
-        channelB: clearChannelB ? null : (channelB ?? c.channelB),
-        extendSign: extendSign ?? c.extendSign,
-        control: control ?? c.control,
-        supply: supply ?? c.supply
-      };
+  static function withCyl(c:AssemblyCylinderDrive, patch:CylinderDrivePatch):AssemblyCylinderDrive return {
+    bore: patch.bore ?? c.bore,
+    rod: c.rod,
+    stroke: c.stroke,
+    pressurePa: patch.pressurePa ?? c.pressurePa,
+    channelA: c.channelA,
+    channelB: patch.clearChannelB == true ? null : (patch.channelB ?? c.channelB),
+    extendSign: patch.extendSign ?? c.extendSign,
+    control: patch.control ?? c.control,
+    supply: patch.supply ?? c.supply
+  };
 
   static function withActuator(a:AssemblyActuator, ?drive:String, clearDrive:Bool = false, ?maxRate:Float,
       ?cylinder:AssemblyCylinderDrive):AssemblyActuator return {
@@ -573,9 +588,13 @@ class AssemblyDefinitionTests {
 
   static function hydraulicDefinition():AssemblyDefinition {
     final base = definition();
-    return withDef(base, null, "hydraulic-reference", null, null, null,
-      [withJoint(base.joints[0], null, AssemblyJointType.Prismatic, null, null, null,
-      withLimits(base.joints[0].limits, 0, 100))], null, null, [{
+    return withDef(base, {
+      id: "hydraulic-reference",
+      joints: [withJoint(base.joints[0], {
+        type: AssemblyJointType.Prismatic,
+        limits: withLimits(base.joints[0].limits, 0, 100)
+      })],
+      actuators: [{
         id: "ram",
         joint: "hinge",
         drive: "cylinder",
@@ -592,7 +611,8 @@ class AssemblyDefinitionTests {
           control: Hydraulic(80, 8, 70, 68.5),
           supply: "hydraulicSupply"
         }
-      }]);
+      }]
+    });
   }
 
   static function rejectHydraulic(change:(AssemblyCylinderDrive) -> AssemblyCylinderDrive, message:String):Void {
@@ -600,8 +620,7 @@ class AssemblyDefinitionTests {
     final actuators = model.actuators;
     final hydraulic = actuators == null || actuators.length == 0 ? null : actuators[0].cylinder;
     if (actuators == null || hydraulic == null) throw "Missing hydraulic fixture data";
-    final badModel = withDef(model, null, null, null, null, null, null, null, null,
-      [withActuator(actuators[0], null, false, null, change(hydraulic))]);
+    final badModel = withDef(model, {actuators: [withActuator(actuators[0], null, false, null, change(hydraulic))]});
     rejects(() -> AssemblyDefinitionCodec.encode(badModel), message);
   }
 
@@ -636,7 +655,7 @@ class AssemblyDefinitionTests {
     check(copied.channelA == "press/valve/coilA" && copied.channelB == "press/valve/coilB"
       && copied.supply == "press/hydraulicSupply",
       "hydraulic channels and supply follow nested member scope");
-    final detachedCopy = withCyl(copied, null, 1);
+    final detachedCopy = withCyl(copied, {pressurePa: 1});
     _ = detachedCopy;
     near(h.pressurePa, 10e6, "hydraulic copies own their data");
     final nested:AssemblyDefinition = {
@@ -673,54 +692,62 @@ class AssemblyDefinitionTests {
       == encoded,
       "hydraulic fixture is generated by the current codec");
     for (version in 3...AssemblyDefinitionCodec.VERSION) {
-      final old = withDef(hydraulicDefinition(), version);
+      final old = withDef(hydraulicDefinition(), {schemaVersion: version});
       rejects(() -> AssemblyDefinitionCodec.encode(old), "old assembly definition rejected");
     }
-    rejectHydraulic(c -> withCyl(c, 100), "hydraulic rod consumes its bore");
-    rejectHydraulic(c -> withCyl(c, null, null, null, false, null, Hydraulic(80, 0, 70, 68.5)),
-      "zero hydraulic working speed");
-    rejectHydraulic(c -> withCyl(c, null, null, null, false, null, Hydraulic(80, 8, 70, 101)),
-      "hydraulic change point past stroke");
-    rejectHydraulic(c -> withCyl(c, null, null, null, false, null, Hydraulic(80, 8, 70, -1)),
-      "negative hydraulic change point");
-    rejectHydraulic(c -> withCyl(c, null, -1), "negative hydraulic pressure");
-    rejectHydraulic(c -> withCyl(c, null, null, null, false, null, Hydraulic(80, 8, Math.NaN, 68.5)),
+    rejectHydraulic(c -> withCyl(c, {bore: 100}), "hydraulic rod consumes its bore");
+    rejectHydraulic(c -> withCyl(c, {control: Hydraulic(80, 0, 70, 68.5)}), "zero hydraulic working speed");
+    rejectHydraulic(c -> withCyl(c, {control: Hydraulic(80, 8, 70, 101)}), "hydraulic change point past stroke");
+    rejectHydraulic(c -> withCyl(c, {control: Hydraulic(80, 8, 70, -1)}), "negative hydraulic change point");
+    rejectHydraulic(c -> withCyl(c, {pressurePa: -1}), "negative hydraulic pressure");
+    rejectHydraulic(c -> withCyl(c, {control: Hydraulic(80, 8, Math.NaN, 68.5)}),
       "nonfinite hydraulic return speed");
-    rejectHydraulic(c -> withCyl(c, null, null, null, true), "a hydraulic valve needs both coils");
-    rejectHydraulic(c -> withCyl(c, null, null, c.channelA), "hydraulic coils share a channel");
-    rejectHydraulic(c -> withCyl(c, null, null, null, false, 0), "invalid hydraulic direction");
-    rejectHydraulic(c -> withCyl(c, null, null, null, false, null, null, ""), "missing cylinder supply");
+    rejectHydraulic(c -> withCyl(c, {clearChannelB: true}), "a hydraulic valve needs both coils");
+    rejectHydraulic(c -> withCyl(c, {channelB: c.channelA}), "hydraulic coils share a channel");
+    rejectHydraulic(c -> withCyl(c, {extendSign: 0}), "invalid hydraulic direction");
+    rejectHydraulic(c -> withCyl(c, {supply: ""}), "missing cylinder supply");
     final passiveBase = hydraulicDefinition();
-    rejects(() -> AssemblyDefinitionCodec.encode(withDef(passiveBase, null, null, null, null, null,
-      [withJoint(passiveBase.joints[0], null, null, null, null, null, null, null, true)])),
+    rejects(() -> AssemblyDefinitionCodec.encode(withDef(passiveBase,
+      {joints: [withJoint(passiveBase.joints[0], {passive: true})]})),
       "passive ram cannot have a hydraulic actuator");
     final rotatingBase = hydraulicDefinition();
-    rejects(() -> AssemblyDefinitionCodec.encode(withDef(rotatingBase, null, null, null, null, null,
-      [withJoint(rotatingBase.joints[0], null, AssemblyJointType.Revolute)])), "hydraulic joint cannot rotate");
+    rejects(() -> AssemblyDefinitionCodec.encode(withDef(rotatingBase,
+      {joints: [withJoint(rotatingBase.joints[0], {type: AssemblyJointType.Revolute})]})),
+      "hydraulic joint cannot rotate");
     final wrongKindBase = hydraulicDefinition();
     final wrongActuators = wrongKindBase.actuators;
     if (wrongActuators != null) {
-      rejects(() -> AssemblyDefinitionCodec.encode(withDef(wrongKindBase, null, null, null,
-        null, null, null, null, null, [withActuator(wrongActuators[0], "servo")])),
+      rejects(() -> AssemblyDefinitionCodec.encode(withDef(wrongKindBase,
+        {actuators: [withActuator(wrongActuators[0], "servo")]})),
         "hydraulic data cannot describe an electric drive");
     }
     final untypedBase = hydraulicDefinition();
     final untypedActuators = untypedBase.actuators;
     if (untypedActuators != null) {
-      rejects(() -> AssemblyDefinitionCodec.encode(withDef(untypedBase, null, null, null,
-        null, null, null, null, null, [withActuator(untypedActuators[0], null, true)])),
+      rejects(() -> AssemblyDefinitionCodec.encode(withDef(untypedBase,
+        {actuators: [withActuator(untypedActuators[0], null, true)]})),
         "hydraulic data needs a declared drive kind");
     }
     final shortGuideBase = hydraulicDefinition();
-    rejects(() -> AssemblyDefinitionCodec.encode(withDef(shortGuideBase, null, null, null, null, null,
-      [withJoint(shortGuideBase.joints[0], null, null, null, null, null,
-      withLimits(shortGuideBase.joints[0].limits, null, 99))])), "hydraulic stroke differs from guide travel");
+    rejects(() -> AssemblyDefinitionCodec.encode(withDef(shortGuideBase, {joints: [withJoint(shortGuideBase.joints[0],
+      {limits: withLimits(shortGuideBase.joints[0].limits, null, 99)})]})),
+      "hydraulic stroke differs from guide travel");
     final lowCeilingBase = hydraulicDefinition();
     final lowActuators = lowCeilingBase.actuators;
     if (lowActuators != null) {
-      rejects(() -> AssemblyDefinitionCodec.encode(withDef(lowCeilingBase, null, null, null,
-        null, null, null, null, null, [withActuator(lowActuators[0], null, false, 79)])),
+      rejects(() -> AssemblyDefinitionCodec.encode(withDef(lowCeilingBase,
+        {actuators: [withActuator(lowActuators[0], null, false, 79)]})),
         "hydraulic phase speed exceeds ceiling");
     }
   }
+}
+
+private typedef CylinderDrivePatch = {
+  ?bore:Float,
+  ?pressurePa:Float,
+  ?channelB:String,
+  ?clearChannelB:Bool,
+  ?extendSign:Float,
+  ?control:materia.assembly.AssemblyDefinition.AssemblyCylinderControl,
+  ?supply:String
 }

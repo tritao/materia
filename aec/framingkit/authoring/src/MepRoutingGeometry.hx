@@ -19,6 +19,38 @@ import framingkit.authoring.MepRouter.SkirtingEntry;
 import framingkit.authoring.MepRouter.SlopeViolation;
 import framingkit.authoring.MepRouter.SpanHit;
 
+internal typedef LoftRouteContext = {
+  router:MepRouter,
+  storey:Storey,
+  radius:Float,
+  clearanceMm:Float,
+  hops:Array<GirderHop>,
+  path:Array<Pt3>
+} internal typedef WallDropTarget = {
+  wall:Wall,
+  side:Int,
+  safeAlong:Float,
+  plenumZ:Float,
+  trunkZ:Float,
+  laneShift:Float
+} internal typedef WallDropQuery = {
+  wall:Wall,
+  side:Int,
+  preferredAlong:Float,
+  skirtingZ:Float,
+  insetMm:Float,
+  trunkZ:Float,
+  radius:Float,
+  ?avoidAlongs:Array<Float>
+} internal typedef VerticalAlongQuery = {
+  wall:Wall,
+  preferredAlong:Float,
+  lowZ:Float,
+  highZ:Float,
+  radius:Float,
+  ?avoidAlongs:Array<Float>
+}
+
 /**
  * Orthogonal loft pathfinding, automatic girder/post hop clearance solver, wall drops,
  * skirting perimeter chains, clash/slope/clearance audits, and 3D spatial geometry helpers.
@@ -28,8 +60,13 @@ internal class MepRoutingGeometry {
   // Orthogonal loft routing & automatic girder / post hop engine
   // ---------------------------------------------------------------------------
 
-  internal static function routeLoftSpan(router:MepRouter, start:Pt3, end:Pt3, laneShift:Float, radius:Float,
-      clearanceMm:Float, storey:Storey, hops:Array<GirderHop>, path:Array<Pt3>):Pt3 {
+  internal static function routeLoftSpan(ctx:LoftRouteContext, start:Pt3, end:Pt3, laneShift:Float):Pt3 {
+    final router = ctx.router;
+    final storey = ctx.storey;
+    final radius = ctx.radius;
+    final clearanceMm = ctx.clearanceMm;
+    final hops = ctx.hops;
+    final path = ctx.path;
     if (dist3(start, end) < 0.1) return start;
     final z = end.z;
     var cur = start;
@@ -147,8 +184,9 @@ internal class MepRoutingGeometry {
     return cur;
   }
 
-  internal static function appendOrthogonalWithHops(router:MepRouter, start:Pt3, target:Pt3, radius:Float,
-      clearanceMm:Float, storey:Storey, hops:Array<GirderHop>, path:Array<Pt3>):Pt3 {
+  internal static function appendOrthogonalWithHops(ctx:LoftRouteContext, start:Pt3, target:Pt3):Pt3 {
+    final storey = ctx.storey;
+    final path = ctx.path;
     var cur = start;
     if (dist3(cur, target) < 0.1) {
       if (target.pinned) path[path.length - 1] = target;
@@ -159,8 +197,7 @@ internal class MepRoutingGeometry {
     final horizZ = Math.max(cur.z, target.z) >= wallHead - 200.0 ? Math.max(cur.z, target.z) : cur.z;
     if (Math.abs(cur.z - horizZ) > 0.5) cur = appendPt(cur, Pt3(cur.x, cur.y, horizZ), path);
     if (Math.abs(cur.x - target.x) > 0.5 || Math.abs(cur.y - target.y) > 0.5) {
-      cur = routeLoftSpan(router, cur, Pt3(target.x, target.y, horizZ), 0.0, radius, clearanceMm, storey, hops,
-        path);
+      cur = routeLoftSpan(ctx, cur, Pt3(target.x, target.y, horizZ), 0.0);
     }
     if (Math.abs(cur.z - target.z) > 0.5) cur = appendPt(cur, target, path);
     else if (target.pinned) {
@@ -334,37 +371,37 @@ internal class MepRoutingGeometry {
   // Wall drops, skirting perimeter chains & stud/opening avoidance
   // ---------------------------------------------------------------------------
 
-  internal static function approachWallDrop(router:MepRouter, cur:Pt3, wall:Wall, side:Int, safeAlong:Float,
-      plenumZ:Float, trunkZ:Float, laneShift:Float, radius:Float, clearanceMm:Float, storey:Storey,
-      hops:Array<GirderHop>, path:Array<Pt3>):Pt3 {
-    final dropRoom = wallAt(wall, safeAlong, side, MepRouter.ROOM_EXIT_OFFSET);
-    final directTop = Pt3(dropRoom.x, dropRoom.y, trunkZ);
-    final directBot = Pt3(dropRoom.x, dropRoom.y, plenumZ);
+  internal static function approachWallDrop(ctx:LoftRouteContext, cur:Pt3, drop:WallDropTarget):Pt3 {
+    final router = ctx.router;
+    final radius = ctx.radius;
+    final path = ctx.path;
+    final dropRoom = wallAt(drop.wall, drop.safeAlong, drop.side, MepRouter.ROOM_EXIT_OFFSET);
+    final directTop = Pt3(dropRoom.x, dropRoom.y, drop.trunkZ);
+    final directBot = Pt3(dropRoom.x, dropRoom.y, drop.plenumZ);
     final directClean = segmentHasNoClash(router, directTop, directBot, radius)
-      && loftPointClearOfTrusses(router, dropRoom.x, dropRoom.y, trunkZ, radius)
+      && loftPointClearOfTrusses(router, dropRoom.x, dropRoom.y, drop.trunkZ, radius)
       && segmentClearOfRuns(router, directTop, directBot, radius);
     if (directClean) {
-      final at = routeLoftSpan(router, cur, directTop, laneShift, radius, clearanceMm, storey, hops, path);
+      final at = routeLoftSpan(ctx, cur, directTop, drop.laneShift);
       return appendPt(at, directBot, path);
     }
     // Step down into the clear ceiling plenum inward from the sloped eave before approaching the wall face.
     var chosenInward = MepRouter.ROOM_EXIT_OFFSET + 600.0;
     for (step in 1...30) {
       final dist = MepRouter.ROOM_EXIT_OFFSET + step * 150.0;
-      final q = wallAt(wall, safeAlong, side, dist);
-      final qTop = Pt3(q.x, q.y, trunkZ);
-      final qBot = Pt3(q.x, q.y, plenumZ);
+      final q = wallAt(drop.wall, drop.safeAlong, drop.side, dist);
+      final qTop = Pt3(q.x, q.y, drop.trunkZ);
+      final qBot = Pt3(q.x, q.y, drop.plenumZ);
       if (segmentHasNoClash(router, qTop, qBot, radius) && segmentHasNoClash(router, qBot, directBot, radius)
-        && loftPointClearOfTrusses(router, q.x, q.y, trunkZ, radius)
+        && loftPointClearOfTrusses(router, q.x, q.y, drop.trunkZ, radius)
         && segmentClearOfRuns(router, qTop, qBot, radius) && segmentClearOfRuns(router, qBot, directBot, radius)) {
         chosenInward = dist;
         break;
       }
     }
-    final inward = wallAt(wall, safeAlong, side, chosenInward);
-    var at = routeLoftSpan(router, cur, Pt3(inward.x, inward.y, trunkZ), laneShift, radius, clearanceMm, storey,
-      hops, path);
-    at = appendPt(at, Pt3(inward.x, inward.y, plenumZ), path);
+    final inward = wallAt(drop.wall, drop.safeAlong, drop.side, chosenInward);
+    var at = routeLoftSpan(ctx, cur, Pt3(inward.x, inward.y, drop.trunkZ), drop.laneShift);
+    at = appendPt(at, Pt3(inward.x, inward.y, drop.plenumZ), path);
     return appendPt(at, directBot, path);
   }
 
@@ -407,8 +444,15 @@ internal class MepRoutingGeometry {
     switch corridor {
       case HollowSkirting(heightMm, insetMm):
         final skZ = resolveSkirtingZ(router, storey, heightMm, radius);
-        final dropSpec = chooseSafeWallDrop(router, storey, wall, target.wallSide, target.wallAlong, skZ, insetMm,
-          cur.z, radius);
+        final dropSpec = chooseSafeWallDrop(router, storey, {
+          wall: wall,
+          side: target.wallSide,
+          preferredAlong: target.wallAlong,
+          skirtingZ: skZ,
+          insetMm: insetMm,
+          trunkZ: cur.z,
+          radius: radius
+        });
         cur = appendPt(cur, Pt3(dropSpec.roomX, dropSpec.roomY, cur.z), path);
         cur = appendPt(cur, Pt3(dropSpec.roomX, dropSpec.roomY, dropSpec.plenumZ), path);
         cur = appendPt(cur, Pt3(dropSpec.shaftX, dropSpec.shaftY, dropSpec.plenumZ), path);
@@ -420,8 +464,13 @@ internal class MepRoutingGeometry {
         appendPt(cur, endPt, path);
       default:
         // Drop outside wall top track -> step into wall stud bay -> drop vertically to device.
-        final safeAlong = chooseSafeVerticalAlong(router, storey, wall, target.wallAlong, Math.min(endPt.z, plenumZ),
-          plenumZ, radius);
+        final safeAlong = chooseSafeVerticalAlong(router, storey, {
+          wall: wall,
+          preferredAlong: target.wallAlong,
+          lowZ: Math.min(endPt.z, plenumZ),
+          highZ: plenumZ,
+          radius: radius
+        });
         final safeRoom = wallAt(wall, safeAlong, target.wallSide, MepRouter.ROOM_EXIT_OFFSET);
         if (Math.abs(safeAlong - target.wallAlong) > 0.5) {
           cur = appendPt(cur, Pt3(safeRoom.x, safeRoom.y, cur.z), path);
@@ -490,8 +539,11 @@ internal class MepRoutingGeometry {
     return SkirtingEntry(ep, along, wall, along, foot.x, foot.y, ep.point.x, ep.point.y);
   }
 
-  internal static function appendSkirtingWalk(router:MepRouter, cur:Pt3, space:Space, targetX:Float, targetY:Float,
-      z:Float, insetMm:Float, path:Array<Pt3>):Pt3 {
+  internal static function appendSkirtingWalk(router:MepRouter, cur:Pt3, space:Space,
+      target:{x:Float, y:Float, z:Float}, insetMm:Float, path:Array<Pt3>):Pt3 {
+    final targetX = target.x;
+    final targetY = target.y;
+    final z = target.z;
     final s0 = perimeterCoord(space, cur.x, cur.y);
     final s1 = perimeterCoord(space, targetX, targetY);
     final w = space.width * 1.0;
@@ -583,20 +635,30 @@ internal class MepRoutingGeometry {
     return false;
   }
 
-  internal static function chooseSafeWallDrop(router:MepRouter, storey:Storey, wall:Wall, side:Int,
-      preferredAlong:Float, skirtingZ:Float, insetMm:Float, _trunkZ:Float, radius:Float, ?avoidAlongs:Array<Float>):{
-        along:Float,
-        plenumZ:Float,
-        roomX:Float,
-        roomY:Float,
-        shaftX:Float,
-        shaftY:Float,
-        skirtX:Float,
-        skirtY:Float
-      } {
+  internal static function chooseSafeWallDrop(router:MepRouter, storey:Storey, query:WallDropQuery):{
+    along:Float,
+    plenumZ:Float,
+    roomX:Float,
+    roomY:Float,
+    shaftX:Float,
+    shaftY:Float,
+    skirtX:Float,
+    skirtY:Float
+  } {
+    final wall = query.wall;
+    final side = query.side;
+    final skirtingZ = query.skirtingZ;
+    final insetMm = query.insetMm;
+    final radius = query.radius;
     final plenumZ = safePlenumZ(router, storey, wall, wall.x, wall.y, radius);
-    final safeAlong = chooseSafeVerticalAlong(router, storey, wall, preferredAlong, skirtingZ, plenumZ, radius,
-      avoidAlongs);
+    final safeAlong = chooseSafeVerticalAlong(router, storey, {
+      wall: wall,
+      preferredAlong: query.preferredAlong,
+      lowZ: skirtingZ,
+      highZ: plenumZ,
+      radius: radius,
+      avoidAlongs: query.avoidAlongs
+    });
     final room = wallAt(wall, safeAlong, side, MepRouter.ROOM_EXIT_OFFSET);
     final skirt = wallAt(wall, safeAlong, side, insetMm);
     // Prefer dropping inside the wall cavity between studs when the cavity is wide enough and clash-free.
@@ -622,8 +684,14 @@ internal class MepRoutingGeometry {
     };
   }
 
-  internal static function chooseSafeVerticalAlong(router:MepRouter, storey:Storey, wall:Wall, preferredAlong:Float,
-      lowZ:Float, highZ:Float, radius:Float, ?avoidAlongs:Array<Float>):Float {
+  internal static function chooseSafeVerticalAlong(router:MepRouter, storey:Storey,
+      query:VerticalAlongQuery):Float {
+    final wall = query.wall;
+    final preferredAlong = query.preferredAlong;
+    final lowZ = query.lowZ;
+    final highZ = query.highZ;
+    final radius = query.radius;
+    final avoidAlongs = query.avoidAlongs;
     final blocked:Array<{lo:Float, hi:Float}> = [];
     final edgePad = Math.max(80.0, radius + 30.0);
     blocked.push({lo: 0.0, hi: wall.startTrim + edgePad});
@@ -714,7 +782,7 @@ internal class MepRoutingGeometry {
       final s = allSegments[i];
       final radius = s.diameter / 2.0;
       for (obs in router.obstacles) {
-        if (!nearSegment(s.a.x, s.a.y, s.a.z, s.b.x, s.b.y, s.b.z, radius, obs)) continue;
+        if (!nearSegment({x: s.a.x, y: s.a.y, z: s.a.z}, {x: s.b.x, y: s.b.y, z: s.b.z}, radius, obs)) continue;
         if (obs.role == "service-box" && ownsServiceBox(router, obs.id, s)) continue;
         final gap = segmentBoxDistance(s.a.x, s.a.y, s.a.z, s.b.x, s.b.y, s.b.z, obs.box) - radius;
         final overlap = (-gap).roundTo(3);
@@ -947,7 +1015,7 @@ internal class MepRoutingGeometry {
     if (dist3(a, b) < 0.05) return true;
     for (obs in router.obstacles) {
       if (obs.role == "service-box") continue;
-      if (!nearSegment(a.x, a.y, a.z, b.x, b.y, b.z, radius, obs)) continue;
+      if (!nearSegment({x: a.x, y: a.y, z: a.z}, {x: b.x, y: b.y, z: b.z}, radius, obs)) continue;
       if (segmentBoxDistance(a.x, a.y, a.z, b.x, b.y, b.z, obs.box) < radius - 0.05) return false;
     }
     return true;
@@ -975,7 +1043,7 @@ internal class MepRoutingGeometry {
       if (dist3(a, b) < 0.05) continue;
       for (obs in router.obstacles) {
         if (obs.role == "service-box") continue;
-        if (!nearSegment(a.x, a.y, a.z, b.x, b.y, b.z, radius, obs)) continue;
+        if (!nearSegment({x: a.x, y: a.y, z: a.z}, {x: b.x, y: b.y, z: b.z}, radius, obs)) continue;
         if (segmentBoxDistance(a.x, a.y, a.z, b.x, b.y, b.z, obs.box) < radius - 0.05) hits++;
       }
     }
@@ -1162,11 +1230,11 @@ internal class MepRoutingGeometry {
 
   internal static function roundCoord(v:Float):Float return v.roundTo(2);
 
-  static function nearSegment(ax:Float, ay:Float, az:Float, bx:Float, by:Float, bz:Float, radius:Float,
+  static function nearSegment(a:{x:Float, y:Float, z:Float}, b:{x:Float, y:Float, z:Float}, radius:Float,
       obs:RoutingObstacle):Bool
-    return Math.min(ax, bx) - radius < obs.maxX && Math.max(ax, bx) + radius > obs.minX
-      && Math.min(ay, by) - radius < obs.maxY && Math.max(ay, by) + radius > obs.minY
-      && Math.min(az, bz) - radius < obs.maxZ && Math.max(az, bz) + radius > obs.minZ;
+    return Math.min(a.x, b.x) - radius < obs.maxX && Math.max(a.x, b.x) + radius > obs.minX
+      && Math.min(a.y, b.y) - radius < obs.maxY && Math.max(a.y, b.y) + radius > obs.minY
+      && Math.min(a.z, b.z) - radius < obs.maxZ && Math.max(a.z, b.z) + radius > obs.minZ;
 
   /** Exact minimum distance from segment (a, b) to convex OrientedBox via ternary search, matching `ServiceReview`. */
   static function segmentBoxDistance(ax:Float, ay:Float, az:Float, bx:Float, by:Float, bz:Float, box:Box):Float {

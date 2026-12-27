@@ -25,6 +25,19 @@ typedef RotaryHeadJoint = {
   var hardStop:Null<Float>;
 }
 
+private typedef RotaryAxisSpec = {
+  final id:String;
+  final parent:String;
+  final shaft:String;
+  final part:MachineComponent;
+  final pose:AssemblyFrame;
+  final axis:{x:Float, y:Float, z:Float};
+  final cableWrap:Float;
+  final hardStop:Null<Float>;
+  final motor:String;
+  final gearbox:String;
+}
+
 /** Servo/gearhead mechanics in a local frame with +Z toward the tool.
  * Drivers and their power wiring belong to the carrying machine's fixed cabinet.
  * Dimensions, cable allowances and generic drive ratings are stated design assumptions.
@@ -72,8 +85,8 @@ class RotaryHead extends AxisBuilder {
       : AssemblyFrames.translation(0, 0, C_OUTPUT + flange.thickness);
     regenerativePower = (hasTilt ? 2 : 1) * servo.rating.peakTorque * servo.rating.ratedSpeed;
     place("mount",
-      GantryBoredBracket(drawing("mount"), "rotary head mount", 100, 80, 8, AssemblyFrames.identity(),
-      flange.pilotDiameter + 0.5),
+      GantryBoredBracket(drawing("mount"), "rotary head mount", {width: 100, depth: 80, height: 8},
+      {face: AssemblyFrames.identity(), clearanceDiameter: flange.pilotDiameter + 0.5}),
       AssemblyFrames.identity());
     addMemberConnector("mount", "mount", AssemblyFrames.axial(0, 0, 0));
     exposeConnector("mount", "mount", "mount");
@@ -84,21 +97,24 @@ class RotaryHead extends AxisBuilder {
         "mount");
     }
     attach("motorPlate",
-      GantryBoredBracket(drawing("motorPlate"), "head motor plate", 100, 80, 8, AssemblyFrames.identity(), 10.5),
+      GantryBoredBracket(drawing("motorPlate"), "head motor plate", {width: 100, depth: 80, height: 8},
+      {face: AssemblyFrames.identity(), clearanceDiameter: 10.5}),
       AssemblyFrames.translation(0, 0, 85),
       "supportLeft");
     attach("cMotor", ServoMotor.model(SERVO_DESIGNATION), AssemblyFrames.translation(0, 0, 85), "motorPlate");
     attach("cGearbox", Gearbox(130, 0.85, 60, 40, 10, true), AssemblyFrames.translation(0, 0, 93), "motorPlate");
-    turn("c",
-      "cGearbox",
-      "cShaft",
-      GantryIdlerPin(drawing("cShaft"), 10, 18),
-      AssemblyFrames.translation(0, 0, C_OUTPUT),
-      {x: 0, y: 0, z: 1},
-      cCableWrap,
-      null,
-      "cMotor",
-      "cGearbox");
+    turn({
+      id: "c",
+      parent: "cGearbox",
+      shaft: "cShaft",
+      part: GantryIdlerPin(drawing("cShaft"), 10, 18),
+      pose: AssemblyFrames.translation(0, 0, C_OUTPUT),
+      axis: {x: 0, y: 0, z: 1},
+      cableWrap: cCableWrap,
+      hardStop: null,
+      motor: "cMotor",
+      gearbox: "cGearbox"
+    });
     if (hasTilt) {
       buildTilt(aCableWrap);
       attach("outputFlange", flange, flangeZero, "aStem");
@@ -117,8 +133,9 @@ class RotaryHead extends AxisBuilder {
     final bearing = DeepGrooveBearing.metric("6000");
     for (side in [-1, 1]) {
       attach(side < 0 ? "forkLeft" : "forkRight",
-        GantryBoredBracket(drawing(side < 0 ? "forkLeft" : "forkRight"), "rotary fork arm", 12, 180, 149, axisFrame,
-        side < 0 ? 10.5 : bearing.outside),
+        GantryBoredBracket(drawing(side < 0 ? "forkLeft" : "forkRight"), "rotary fork arm",
+        {width: 12, depth: 180, height: 149},
+        {face: axisFrame, clearanceDiameter: side < 0 ? 10.5 : bearing.outside}),
         AssemblyFrames.translation(side * 120, 0, C_OUTPUT + 8),
         "forkBase");
     }
@@ -145,63 +162,56 @@ class RotaryHead extends AxisBuilder {
         AssemblyFrames.translation(0, side * 70, A_STOP_TOP - 10),
         "forkBase");
     }
-    turn("a",
-      "aGearbox",
-      "aShaft",
-      GantryIdlerPin(drawing("aShaft"), 10, 208),
-      AxisBuilder.orient(-74, 0, A_AXIS, [0.0, 0, 1], [1.0, 0, 0]),
-      {x: 1, y: 0, z: 0},
-      cableWrap,
-      hardStop,
-      "aMotor",
-      "aGearbox");
+    turn({
+      id: "a",
+      parent: "aGearbox",
+      shaft: "aShaft",
+      part: GantryIdlerPin(drawing("aShaft"), 10, 208),
+      pose: AxisBuilder.orient(-74, 0, A_AXIS, [0.0, 0, 1], [1.0, 0, 0]),
+      axis: {x: 1, y: 0, z: 0},
+      cableWrap: cableWrap,
+      hardStop: hardStop,
+      motor: "aMotor",
+      gearbox: "aGearbox"
+    });
     attach("aStem",
       GantryBoredBracket(drawing("aStem"),
       "A flange stem",
-      40,
-      20,
-      A_REACH - flange.thickness + 6,
-      AxisBuilder.orient(0, 0, 6, [0.0, 0, 1], [1.0, 0, 0]),
-      10.2),
+      {width: 40, depth: 20, height: A_REACH - flange.thickness + 6},
+      {face: AxisBuilder.orient(0, 0, 6, [0.0, 0, 1], [1.0, 0, 0]), clearanceDiameter: 10.2}),
       AssemblyFrames.translation(0, 0, A_AXIS - 6),
       "aShaft");
   }
 
-  function turn(id:String,
-      parent:String,
-      shaft:String,
-      part:MachineComponent,
-      pose:AssemblyFrame,
-      axis:{x:Float, y:Float, z:Float},
-      cableWrap:Float,
-      hardStop:Null<Float>,
-      motor:String,
-      gearbox:String):Void {
-    final bound = hardStop == null ? cableWrap : Math.min(cableWrap, hardStop);
-    hang(shaft, part, pose, parent);
-    addMateOnAxis(id,
+  function turn(spec:RotaryAxisSpec):Void {
+    final hardStop = spec.hardStop;
+    final bound = hardStop == null ? spec.cableWrap : Math.min(spec.cableWrap, hardStop);
+    hang(spec.shaft, spec.part, spec.pose, spec.parent);
+    addMateOnAxis(spec.id,
       "revolute",
-      parent,
-      'to-$shaft',
-      shaft,
-      'attach-$shaft',
-      AssemblyVector.of(axis),
-      0,
+      spec.parent,
+      'to-${spec.shaft}',
+      spec.shaft,
+      'attach-${spec.shaft}',
       {
-        lower: -bound,
-        upper: bound,
-        velocity: null,
-        effort: null,
-        assumptions: [{quantity: "position limit", label: "stated rotary head cable allowance"}]
+        axis: AssemblyVector.of(spec.axis),
+        value: 0,
+        limits: {
+          lower: -bound,
+          upper: bound,
+          velocity: null,
+          effort: null,
+          assumptions: [{quantity: "position limit", label: "stated rotary head cable allowance"}]
+        }
       });
     rotaryJoints.push({
-      id: id,
-      motor: motor,
-      gearbox: gearbox,
+      id: spec.id,
+      motor: spec.motor,
+      gearbox: spec.gearbox,
       lower: -bound,
       upper: bound,
-      cableWrap: cableWrap,
-      hardStop: hardStop
+      cableWrap: spec.cableWrap,
+      hardStop: spec.hardStop
     });
   }
 
@@ -216,7 +226,7 @@ class RotaryHead extends AxisBuilder {
         path(joint.motor),
         drivers[index],
         0.5,
-        path(joint.gearbox));
+        {gearbox: path(joint.gearbox)});
     }
   }
 }

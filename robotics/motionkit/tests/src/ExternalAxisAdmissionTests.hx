@@ -35,8 +35,8 @@ class ExternalAxisAdmissionTests {
       };
     model.addActuator(motor);
     final flange = model.addFrame(Frame("flange", carriage));
-    final group = robotkit.manipulation.KinematicGroup(model, root.id, flange.id,
-      null, Transform3.identity(), null, ["track"]);
+    final group = robotkit.manipulation.KinematicGroup(model, root.id, flange.id, null, Transform3.identity(),
+      {externalAxes: ["track"]});
     final halfStep = Math.PI / (200 * 16 * 50);
     final lower = [-halfStep];
     final upper = [1 + halfStep];

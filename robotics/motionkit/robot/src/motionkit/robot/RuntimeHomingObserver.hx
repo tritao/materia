@@ -78,12 +78,16 @@ class RuntimeHomingObserver {
       final count:Null<Int> = frame.values.length == 4 ? reading.closingEdges : null;
       signals.push(HomingSwitchObservation(contact.id,
         reading.active,
-        frame.sequence,
-        frame.sourceTimestampNs,
-        frame.sourceClockId,
-        translatedEdge,
-        count,
-        reading.capturesEdges));
+        {
+          sequence: frame.sequence,
+          timestampNs: frame.sourceTimestampNs,
+          clockId: frame.sourceClockId
+        },
+        {
+          edgePosition: translatedEdge,
+          closingEdges: count,
+          capturesEdges: reading.capturesEdges
+        }));
     }
     var ready = snapshot.sessionState == RobotKitRuntimeConstants.RK_SESSION_IDLE
       && snapshot.trajectoryQueueDepth == 0 && !snapshot.trajectoryActive;

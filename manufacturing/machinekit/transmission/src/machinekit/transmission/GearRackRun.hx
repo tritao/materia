@@ -82,10 +82,8 @@ class GearRackRun extends MachineComponent {
       inputs(),
       v -> GearRackRun(v),
       false,
-      false,
-      null,
       // Its BOM line is the catalogue section, whose material the catalogue fixes.
-      false
+      {materialEditable: false}
     ));
   }
   /** Procurement remains catalogue sections; the run owns geometry/mass once.

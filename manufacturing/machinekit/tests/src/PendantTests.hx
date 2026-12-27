@@ -393,12 +393,13 @@ class PendantTests {
     }
 
     rejects("no room for posts",
-      () -> PendantCase.plan(PanelLayout(60.0,
-      40.0,
-      3.0,
-      3.0,
-      30.0,
-      [
+      () -> PendantCase.plan(PanelLayout({
+        width: 60.0,
+        height: 40.0,
+        thickness: 3.0,
+        wall: 3.0,
+        caseInnerDepth: 30.0
+      }, [
         PlacedPart("a", PartPresets.pushButton16(), 0.0, 0.0),
         PlacedPart("b", PartPresets.pushButton16(), 18.0, 0.0),
         PlacedPart("c", PartPresets.pushButton16(), -18.0, 0.0)

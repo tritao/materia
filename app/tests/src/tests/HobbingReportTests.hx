@@ -38,15 +38,16 @@ import tests.UiQuery.PaintMark;
       for (flank in 0...2) {
         final x = [for (i in 0...40) i / 4.0];
         final y = [for (i in 0...40) 5 + flank * 2 + Math.sin(i / 6.0) + tooth];
-        measured.profiles.push(GearTrace(tooth, flank, x, y, 0, 0, 9.75, 9.75));
+        measured.profiles.push(GearTrace(tooth, flank, x, y, {cutoff: 0, start: 0, end: 9.75, slopeLength: 9.75}));
         measured.helices.push(GearTrace(tooth,
           flank,
           x,
-          [for (i in 0...40) 12 + flank * 9 - i / 2.0 + Math.cos(i / 3.0)],
-          0,
-          0,
-          9.75,
-          9.75));
+          [for (i in 0...40) 12 + flank * 9 - i / 2.0 + Math.cos(i / 3.0)], {
+            cutoff: 0,
+            start: 0,
+            end: 9.75,
+            slopeLength: 9.75
+          }));
       }
     }
     measured.warnings.push("Profile source spacing does not resolve filter cutoff");

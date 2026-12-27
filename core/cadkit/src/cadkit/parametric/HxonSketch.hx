@@ -55,8 +55,9 @@ class HxonSketch {
       final edge = p.recipe.resolve(shape)[0];
       defer edge.close();
       final curve = ExternalProjection.edge(edge, plane, 1);
-      final external = ExternalGeometry(key, "edge", curve.shape, source, "reference", 0,
-        TopologyFingerprint.capture(edge));
+      final external = ExternalGeometry(key, "edge", curve.shape, source, "reference", {
+        fingerprint: TopologyFingerprint.capture(edge)
+      });
       ExternalProjection.build(external, curve, sketch);
       externals.push(external);
     }
@@ -81,7 +82,10 @@ class HxonSketch {
     }
     for (ea in data.ellipseArc) {
       add(SketchEntity.ellipseArc(id(ea.header), ea.center, ea.major_end, toModel(ea.minor_radius.value, units),
-        ea.start, ea.end, ea.clockwise, ea.construction));
+        ea.start, ea.end, {
+          clockwise: ea.clockwise,
+          construction: ea.construction
+        }));
     }
     for (sp in data.spline)
       add(SketchEntity.spline(id(sp.header), sp.controls.copy(), sp.degree, sp.construction));
@@ -151,9 +155,13 @@ class HxonSketch {
     for (c in data.g2) sketch.addConstraint(SketchConstraint.g2(id(c.header), c.first, c.second, c.joint));
     for (p in data.pattern)
       sketch.addPattern(cadkit.sketch.SketchPattern(id(p.header), p.count, p.members, p.links, p.helpers));
-    final feature = attachment == null ? ConstrainedSketchFeature(sketch, openPath: data.open_path)
-      : ConstrainedSketchFeature(sketch, attachment.source, attachment.recipe, attachment.x,
-      openPath: data.open_path);
+    final feature = attachment == null ? ConstrainedSketchFeature(sketch, {openPath: data.open_path})
+      : ConstrainedSketchFeature(sketch, {
+        support: attachment.source,
+        selection: attachment.recipe,
+        xDirection: attachment.x,
+        openPath: data.open_path
+      });
     if (externals.length > 0) feature.restoreExternals(externals);
     return feature;
   }

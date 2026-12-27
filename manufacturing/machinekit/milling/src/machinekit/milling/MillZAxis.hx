@@ -52,8 +52,7 @@ class MillZAxis extends AxisBuilder {
       l.block,
       blockPoses[0],
       {x: 0, y: 0, z: 1},
-      blockPoses.slice(1),
-      l.overtravel);
+      {additionalBlockPoses: blockPoses.slice(1), overtravelLimit: l.overtravel});
     attach("carriage",
       carriage,
       F.translation(0, l.carriageBack, l.headCentre - l.carriageHeight / 2),

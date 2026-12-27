@@ -80,13 +80,13 @@ class CabinetPlanningRobot {
     }
     var solved:Null<Array<Float>>;
     try {
-      solved = ToolAxisReach.solveFrame(state, joints, limits, target, q, "arm/toolFlange", "face");
+      final chain = {joints: joints, limits: limits, occurrence: "arm/toolFlange", connector: "face"};
+      solved = ToolAxisReach.solveFrame(state, chain, target, q);
       // The dock can leave a different IK branch at a local minimum. A fresh
       // reference seed searches another solution without changing accepted q.
       // Motion still requires an independent joint-path collision certificate.
       if (solved == null) {
-        solved = ToolAxisReach.solveFrame(state, joints, limits, target, arm.ready(),
-          "arm/toolFlange", "face");
+        solved = ToolAxisReach.solveFrame(state, chain, target, arm.ready());
       }
     }
     catch (error:Exception) {

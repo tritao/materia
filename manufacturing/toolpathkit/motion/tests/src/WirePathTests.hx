@@ -61,10 +61,23 @@ class WirePathTests {
 
   static function compile(path:PosePath, kinematics:WireKinematics, jointSpeed:Float = 2):CompiledProgram {
     final limits = validationLimits(jointSpeed);
-    final compiler = ProgramCompiler(kinematics, limits, "wire", [jointSpeed, jointSpeed, jointSpeed, jointSpeed],
-      [100.0, 100, 100, 100], [10000.0, 10000, 10000, 10000],
-      ["wire-test", "wire-test", "wire-test", "wire-test"],
-      StartTolerances.uniform(4, 1e-6, 1e-6, 1e-6), ToppraPathTiming(), 0.005, 0.1, 1e-5, 0.001);
+    final compiler = ProgramCompiler(kinematics,
+      limits,
+      "wire",
+      {
+        maxVelocity: [jointSpeed, jointSpeed, jointSpeed, jointSpeed],
+        maxAcceleration: [100.0, 100, 100, 100],
+        maxJerk: [10000.0, 10000, 10000, 10000],
+        jerkProvenance: ["wire-test", "wire-test", "wire-test", "wire-test"],
+        startTolerances: StartTolerances.uniform(4, 1e-6, 1e-6, 1e-6)
+      },
+      {
+        timing: ToppraPathTiming(),
+        cartesianResolution: 0.005,
+        maxJointJump: 0.1,
+        positionTolerance: 1e-5,
+        orientationTolerance: 0.001
+      });
     final q = kinematics.solvePose(path.primitives[0].startWaypoint().pose, [0.0, 0, 0, 0],
       motionkit.kinematics.IkTolerance(), FreeAboutTool);
     if (q == null) throw "wire test start is unreachable";
@@ -112,8 +125,14 @@ class WirePathTests {
     final declared = PosePath("wire", [ShiftedStation(line)]);
     final duration = plan.durationSeconds;
     final pending = motionkit.robot.ProgramCompiler.PendingMotion(0, plan.startPositions(),
-      plan.evaluate(duration).positions, copied, [], declared, [0.0, 1.0], [0.0, duration], null, 0, [0.0, 1.0],
-      [0.0, 1.0], [0.0, duration]);
+      plan.evaluate(duration).positions, copied, [], declared,
+      {
+        distances: [0.0, 1.0],
+        times: [0.0, duration],
+        taskSampleDistances: [0.0, 1.0],
+        checkDistances: [0.0, 1.0],
+        checkTimes: [0.0, duration]
+      });
     final certification = motionkit.robot.PlanCertification({solver: kinematics,
       limits: validationLimits(),
       timing: ToppraPathTiming(),

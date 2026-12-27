@@ -32,28 +32,56 @@ enum MoonrakerLane {
 /** What Moonraker did with an uploaded file. */
 typedef MoonrakerUpload = {path:String, printStarted:Bool};
 
+/** Optional payload, headers, error callback and lane for a Moonraker HTTP request. */
+typedef MoonrakerRequestOptions = {
+  ?contentType:String,
+  ?body:Bytes,
+  ?accept:String,
+  ?failed:(MoonrakerError) -> Void,
+  ?lane:MoonrakerLane
+}
+
+/** Internal initialization parameters for a queued `MoonrakerRequest`. */
+typedef MoonrakerRequestInit = {
+  lane:MoonrakerLane,
+  method:String,
+  target:String,
+  headers:Map<String, String>,
+  body:Bytes,
+  timeout:Float,
+  complete:(HttpResponse) -> Void,
+  ?failed:(MoonrakerError) -> Void
+}
+
 /** One request, from when it is queued until it is answered, fails or is aborted. */
 class MoonrakerRequest {
+  public final lane:MoonrakerLane;
+  internal final method:String;
+  internal final target:String;
+  internal final headers:Map<String, String>;
+  internal final body:Bytes;
   /** Bytes of the body, and how many of them have gone out. */
   public final bodyBytes:Int;
   public private(set) var uploadedBytes = 0;
   /** Seconds it may take once it is sent. */
   public final timeout:Float;
+  internal final complete:(HttpResponse) -> Void;
+  internal final failed:Null<(MoonrakerError) -> Void>;
   internal var exchange:Null<HttpExchange> = null;
   internal var reply:Null<HttpResponse> = null;
   internal var failure:Null<MoonrakerError> = null;
   internal var deadline = 0.0;
 
-  internal function new(public final lane:MoonrakerLane,
-      internal final method:String,
-      internal final target:String,
-      internal final headers:Map<String, String>,
-      internal final body:Bytes,
-      timeout:Float,
-      internal final complete:(HttpResponse) -> Void,
-      internal final failed:Null<(MoonrakerError) -> Void>) {
-    this.bodyBytes = body.length;
-    this.timeout = timeout;
+  internal function new(init:MoonrakerRequestInit) {
+    lane = init.lane;
+    method = init.method;
+    target = init.target;
+    headers = init.headers;
+    body = init.body;
+    bodyBytes = init.body.length;
+    timeout = init.timeout;
+    complete = init.complete;
+    failed = init.failed;
   }
 
   internal function setUploadedBytes(bytes:Int):Void uploadedBytes = bytes;
@@ -138,31 +166,39 @@ class MoonrakerClient implements std.Disposable {
       target:String,
       complete:(HttpResponse) -> Void,
       ?failed:(MoonrakerError) -> Void,
-      ?lane:MoonrakerLane):MoonrakerRequest return sendBody(method, target, null, null, complete, "application/json",
-    failed, lane);
+      ?lane:MoonrakerLane):MoonrakerRequest return sendBody(method, target, complete, {
+        failed: failed,
+        lane: lane
+      });
 
-  /** Sends a request with a body of `contentType` (none when null) when its lane (`Query` unless given) is free. */
+  /** Sends a request with an optional body and headers when its lane (`Query` unless given) is free. */
   public function trySendBody(method:String,
       target:String,
-      contentType:Null<String>,
-      body:Null<Bytes>,
       complete:(HttpResponse) -> Void,
-      accept:String = "application/json",
-      ?failed:(MoonrakerError) -> Void,
-      ?lane:MoonrakerLane):std.Result<MoonrakerRequest, MoonrakerError> {
+      ?options:MoonrakerRequestOptions):std.Result<MoonrakerRequest, MoonrakerError> {
     if (closed || fault != null) return Err(Disconnected);
-    final chosen:MoonrakerLane = lane ?? MoonrakerLane.Query;
+    final chosen:MoonrakerLane = options?.lane ?? MoonrakerLane.Query;
     if (queue.length >= 64 && chosen != MoonrakerLane.Urgent) return Err(QueueFull);
     final headers = Map<String, String>();
-    headers.set("Accept", accept);
+    headers.set("Accept", options?.accept ?? "application/json");
+    final contentType = options?.contentType;
     if (contentType != null) headers.set("Content-Type", contentType);
-    final content = body ?? Bytes.alloc(0);
+    final content = options?.body ?? Bytes.alloc(0);
     final allowed = switch chosen {
       case Query: timeout;
       case Action, Urgent: actionTimeout;
       case Transfer: transferTimeout(content.length);
     };
-    final request = MoonrakerRequest(chosen, method, target, headers, content, allowed, complete, failed);
+    final request = MoonrakerRequest({
+      lane: chosen,
+      method: method,
+      target: target,
+      headers: headers,
+      body: content,
+      timeout: allowed,
+      complete: complete,
+      failed: options?.failed
+    });
     queue.push(request);
     return Ok(request);
   }
@@ -170,16 +206,11 @@ class MoonrakerClient implements std.Disposable {
   /** As `trySendBody`, throwing why the request cannot be queued. */
   public function sendBody(method:String,
       target:String,
-      contentType:Null<String>,
-      body:Null<Bytes>,
       complete:(HttpResponse) -> Void,
-      accept:String = "application/json",
-      ?failed:(MoonrakerError) -> Void,
-      ?lane:MoonrakerLane):MoonrakerRequest return switch trySendBody(method, target, contentType, body, complete,
-    accept, failed, lane) {
-      case Ok(request): request;
-      case Err(error): throw MoonrakerErrors.format(error);
-    };
+      ?options:MoonrakerRequestOptions):MoonrakerRequest return switch trySendBody(method, target, complete, options) {
+        case Ok(request): request;
+        case Err(error): throw MoonrakerErrors.format(error);
+      };
 
   /** Drops a request that has not been answered, without calling it back. False when it had already ended. */
   public function abort(request:MoonrakerRequest):Bool {
@@ -259,17 +290,22 @@ class MoonrakerClient implements std.Disposable {
       + 'Content-Type: application/octet-stream\r\n\r\n');
     body.add(content);
     body.addString('\r\n--$boundary--\r\n');
-    return sendBody("POST",
-      "/server/files/upload", 'multipart/form-data; boundary=$boundary', body.getBytes(), reply -> {
-        final parsed = json(reply).asObject();
-        final item = parsed?.object("item");
-        final path = item?.string("path");
-        final started = parsed?.field("print_started");
-        complete({
-          path: path ?? filename,
-          printStarted: started?.match(JsonValue.Bool(true)) ?? print
-        });
-      }, "application/json", failed, MoonrakerLane.Transfer);
+    return sendBody("POST", "/server/files/upload", reply -> {
+      final parsed = json(reply).asObject();
+      final item = parsed?.object("item");
+      final path = item?.string("path");
+      final started = parsed?.field("print_started");
+      complete({
+        path: path ?? filename,
+        printStarted: started?.match(JsonValue.Bool(true)) ?? print
+      });
+    }, {
+      contentType: 'multipart/form-data; boundary=$boundary',
+      body: body.getBytes(),
+      accept: "application/json",
+      failed: failed,
+      lane: MoonrakerLane.Transfer
+    });
   }
 
   /** A query value with every byte outside the unreserved set as %XX (the name is UTF-8). */
@@ -307,7 +343,11 @@ class MoonrakerClient implements std.Disposable {
       }
     }
     sendBody("GET", "/server/files/" + root + "/" + [for (segment in segments) percentEncode(segment)].join("/"),
-      null, null, reply -> complete(reply.body), "*/*", failed, MoonrakerLane.Transfer);
+      reply -> complete(reply.body), {
+        accept: "*/*",
+        failed: failed,
+        lane: MoonrakerLane.Transfer
+      });
   }
 
   /** An order that answers with nothing worth reading. */

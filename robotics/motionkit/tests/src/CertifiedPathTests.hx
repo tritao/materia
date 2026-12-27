@@ -101,21 +101,23 @@ class CertifiedPathTests extends MotionKitTestSupport {
       final compiler = ProgramCompiler(solver,
         limits,
         "work",
-        v,
-        a,
-        j,
-        [for (_ in j) "Certified context fixture explicit jerk"],
-        StartTolerances.uniform(ids.length, 1e-6, 1e-6, 1e-6),
-        motionkit.planner.AffinePathTiming(1e-9),
-        0.01,
-        0.5,
-        0.005,
-        0.02,
-        null,
-        null,
-        [for (scale in scales) 0.5 * scale],
-        ids,
-        blueprint.model.couplings) {
+        {
+          maxVelocity: v,
+          maxAcceleration: a,
+          maxJerk: j,
+          jerkProvenance: [for (_ in j) "Certified context fixture explicit jerk"],
+          startTolerances: StartTolerances.uniform(ids.length, 1e-6, 1e-6, 1e-6)
+        },
+        {
+          timing: motionkit.planner.AffinePathTiming(1e-9),
+          cartesianResolution: 0.01,
+          maxJointJump: 0.5,
+          positionTolerance: 0.005,
+          orientationTolerance: 0.02,
+          perJointMaxJump: [for (scale in scales) 0.5 * scale],
+          jointIds: ids,
+          couplings: blueprint.model.couplings
+        }) {
           publicationClock = motionkit.robot.PublishedPathClockSettings(0.001, 60, 0.001),
           maximumPathPlanSeconds = 0.25
         };
@@ -197,26 +199,20 @@ class CertifiedPathTests extends MotionKitTestSupport {
           segment.coefficients)];
         var refused = false;
         try {
-          ExecutionPlanSubmission(plan.planId,
-            plan.modelRevision,
-            plan.calibrationRevision,
-            RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
-            plan.startPositions().copy(),
-            plan.startVelocities().copy(),
-            plan.startAccelerations().copy(),
-            wire,
-            null,
-            null,
-            plan.positionTolerances().copy(),
-            plan.velocityTolerances().copy(),
-            plan.accelerationTolerances().copy(),
-            true,
-            null,
-            true,
-            null,
-            null,
-            robotkit.execution.ExecutionPlanPurpose.Program,
-            robotkit.execution.PathClockPolicy(60, Trajectory.nanoseconds(plan.durationSeconds), 0.001));
+          ExecutionPlanSubmission(plan.planId, plan.modelRevision, plan.calibrationRevision,
+            RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE, {
+              position: plan.startPositions().copy(),
+              velocity: plan.startVelocities().copy(),
+              acceleration: plan.startAccelerations().copy()
+            }, wire, {
+              positionTolerances: plan.positionTolerances().copy(),
+              velocityTolerances: plan.velocityTolerances().copy(),
+              accelerationTolerances: plan.accelerationTolerances().copy(),
+              endsAtRest: true,
+              jerkUnchecked: true,
+              purpose: robotkit.execution.ExecutionPlanPurpose.Program,
+              pathClock: robotkit.execution.PathClockPolicy(60, Trajectory.nanoseconds(plan.durationSeconds), 0.001)
+            });
         } catch (error:Exception) refused = '$error'.contains("checked law");
         check(refused, "J7 publication refuses a forged jerkUnchecked flag");
       }
@@ -243,15 +239,10 @@ class CertifiedPathTests extends MotionKitTestSupport {
       final oracle = Trajectory.concatenate(oracleParts);
       for (piece in oracleParts) piece.dispose();
       final ramp = settings.restartBounds();
-      final clock = Trajectory.generateStateToState([0.0],
-        [0.0],
-        [0.0],
+      final clock = Trajectory.generateStateToState({position: [0.0], velocity: [0.0], acceleration: [0.0]},
         [oracle.durationSeconds()],
-        [1.0],
-        [ramp.acceleration],
-        [ramp.jerk],
-        false,
-        [sources[sources.length - 1].endsAtRest ? 0.0 : 1.0]);
+        {velocity: [1.0], acceleration: [ramp.acceleration], jerk: [ramp.jerk]},
+        {phase: false, targetVelocity: [sources[sources.length - 1].endsAtRest ? 0.0 : 1.0]});
       for (i in 0...101) {
         final time = restarted.durationSeconds * i / 100;
         final expected = oracle.evaluate(clock.evaluate(time).positions[0]);

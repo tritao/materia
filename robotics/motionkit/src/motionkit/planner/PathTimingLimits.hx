@@ -2,8 +2,23 @@ package motionkit.planner;
 
 import TrajectoryCore;
 
+/** Optional endpoint speeds, jerk ceilings, position bounds and clock policies for `PathTimingLimits`. */
+typedef PathTimingOptions = {
+  ?startPathSpeed:Float,
+  ?endPathSpeed:Float,
+  ?requireFeasiblePath:Bool,
+  ?maxJerk:Array<Float>,
+  ?jerkProvenance:Array<String>,
+  ?positionBounds:Array<{lower:Float, upper:Float}>,
+  ?clockAdmission:trajectorykit.validation.ClockStepAdmission,
+  ?clockReserve:PathTimingClockReserve
+}
+
 /** Joint limits, optional per-span feed caps, and endpoint path speeds. */
 class PathTimingLimits {
+  public final startPathSpeed:Float;
+  public final endPathSpeed:Float;
+  public final requireFeasiblePath:Bool;
   public final maxVelocity:Array<Float>;
   public final clockAdmission:Null<trajectorykit.validation.ClockStepAdmission>;
   public final clockReserve:Null<PathTimingClockReserve>;
@@ -19,14 +34,18 @@ class PathTimingLimits {
   public function new(maxVelocity:Array<Float>,
       maxAcceleration:Array<Float>,
       ?speedCaps:Array<Float>,
-      public final startPathSpeed:Float = 0.0,
-      public final endPathSpeed:Float = 0.0,
-      public final requireFeasiblePath:Bool = false,
-      ?maxJerk:Array<Float>,
-      ?jerkProvenance:Array<String>,
-      ?positionBounds:Array<{lower:Float, upper:Float}>,
-      ?clockAdmission:trajectorykit.validation.ClockStepAdmission,
-      ?clockReserve:PathTimingClockReserve) {
+      ?options:PathTimingOptions) {
+    final startPathSpeed = options?.startPathSpeed ?? 0.0;
+    final endPathSpeed = options?.endPathSpeed ?? 0.0;
+    final requireFeasiblePath = options?.requireFeasiblePath ?? false;
+    final maxJerk = options?.maxJerk;
+    final jerkProvenance = options?.jerkProvenance;
+    final positionBounds = options?.positionBounds;
+    final clockAdmission = options?.clockAdmission;
+    final clockReserve = options?.clockReserve;
+    this.startPathSpeed = startPathSpeed;
+    this.endPathSpeed = endPathSpeed;
+    this.requireFeasiblePath = requireFeasiblePath;
     if (maxVelocity == null || maxAcceleration == null
       || maxVelocity.length == 0 || maxVelocity.length > TrajectoryCoreConstants.MK_MAX_JOINTS
       || maxVelocity.length != maxAcceleration.length) {

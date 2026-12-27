@@ -139,8 +139,7 @@ class MillGuidedXYStage extends AxisBuilder {
       l.block,
       yp[0],
       {x: 0, y: -1, z: 0},
-      yp.slice(1),
-      l.yOvertravel);
+      {additionalBlockPoses: yp.slice(1), overtravelLimit: l.yOvertravel});
     attach("saddle", saddle, F.translation(0, l.centreY, saddleBottom), "blockY0");
     for (i in 1...4) attach('blockY$i', l.block, yp[i], "saddle");
     // 12 mm retained sole, with one nominal diameter of thread engagement.
@@ -173,8 +172,7 @@ class MillGuidedXYStage extends AxisBuilder {
       l.block,
       xp[0],
       {x: -1, y: 0, z: 0},
-      xp.slice(1),
-      l.xOvertravel);
+      {additionalBlockPoses: xp.slice(1), overtravelLimit: l.xOvertravel});
     attach("table", table, F.translation(0, l.centreY, tableBottom), "blockX0");
     for (i in 1...4) attach('blockX$i', l.block, xp[i], "table");
     exposeConnector("table", "table", "top");

@@ -20,6 +20,25 @@ import cadkit.parametric.QuantityKind;
 import cadkit.parametric.TypedProperty;
 import componentkit.Blueprint;
 
+/** Target CAD document, host storey/wall elements, and definition cache for `Materialize` opening helpers. */
+typedef OpeningHostContext = {
+  cad:Document,
+  buildingId:String,
+  storey:Element,
+  wall:Element,
+  types:Map<String, Definition>,
+  ?cache:CompiledBlueprintCache
+}
+
+/** Placement and identity metadata for `Materialize.hostedBlueprint`. */
+typedef BlueprintHostPlacement = {
+  along:Float,
+  sill:Float,
+  id:String,
+  label:String,
+  ?spec:bimkit.core.Opening
+}
+
 class Materialize {
   // Published IFC property set names are part of the interchange format.
   public static inline final SourceProperty:String = "ifc.ArchKit.Source";
@@ -339,55 +358,59 @@ class Materialize {
     place(wall, w.vertical ? w.right() : w.left(), w.bottom(), elevation, w.vertical);
   }
 
-  public static function opening(cad:Document, buildingId:String, storey:Element, wall:Element,
-      w:Wall, o:bimkit.core.Opening, types:Map<String, Definition>,
-      ?cache:CompiledBlueprintCache):cadkit.parametric.InstanceElement {
-    return hosted(cad, buildingId, storey, wall, w.assembly.thickness, o.along - w.startTrim, o, types, cache);
+  public static function opening(host:OpeningHostContext, w:Wall,
+      o:bimkit.core.Opening):cadkit.parametric.InstanceElement {
+    return hosted(host, w.assembly.thickness, o.along - w.startTrim, o);
   }
 
   /** Compile and host an ADR-006 opening `Blueprint` (`WindowBlueprint` or `DoorBlueprint`)
-      onto `wall` via `BlueprintCompiler`, preserving wall boolean cuts and IFC GUID parity. */
-  public static function hostedBlueprint(cad:Document, buildingId:String, storey:Element, wall:Element,
-      along:Float, sill:Float, id:String, label:String, blueprint:Blueprint,
-      types:Map<String, Definition>, ?spec:bimkit.core.Opening,
-      ?cache:CompiledBlueprintCache):Result<cadkit.parametric.InstanceElement, String> {
+      onto `host.wall` via `BlueprintCompiler`, preserving wall boolean cuts and IFC GUID parity. */
+  public static function hostedBlueprint(host:OpeningHostContext, placement:BlueprintHostPlacement,
+      blueprint:Blueprint):Result<cadkit.parametric.InstanceElement, String> {
+    final cad = host.cad;
+    final spec = placement.spec;
     final hash = blueprint.hash();
     final hashBytes = hash.utf8Bytes();
     final shortHash = hashBytes.length <= 16 ? hash : hash.slice(hash.startIndex(), hashBytes.textIndex(16));
     final cutSuffix = spec == null ? "" : '-${spec.cutKey()}';
     final name = '${blueprint.componentId}-$shortHash$cutSuffix';
-    final cached = types.get(name);
+    final cached = host.types.get(name);
     final type = if (cached != null) cached else {
-      final created = try OpeningDefinition.fromBlueprint(cad, name, blueprint, spec, cache);
-      types.set(name, created);
+      final created = try OpeningDefinition.fromBlueprint(cad, name, blueprint, spec, host.cache);
+      host.types.set(name, created);
       created;
     };
     final door = OpeningDefinition.isDoorBlueprint(blueprint);
-    final instance = door ? CadProjection.createDoor(cad, label, type) : CadProjection.createWindow(cad, label, type);
-    tag(buildingId, instance, id);
+    final instance = door ? CadProjection.createDoor(cad, placement.label, type)
+      : CadProjection.createWindow(cad, placement.label, type);
+    tag(host.buildingId, instance, placement.id);
     if (spec != null && spec.installationGap > 0) {
       instance.setProperty(TypedProperty.quantity("ifc.ArchKit.InstallationGap", QuantityKind.Length,
         spec.installationGap, "mm"));
       instance.setProperty(TypedProperty.quantity("ifc.ArchKit.CutBelow", QuantityKind.Length, spec.cutBelow(), "mm"));
     }
-    if (cad.hasActiveTransaction()) _ = CadProjection.stageAddToStorey(cad, storey.id, instance.id);
-    else _ = CadProjection.addToStorey(cad, storey.id, instance.id);
-    CadProjection.hostOpening(cad, instance, wall.id, along, sill);
+    if (cad.hasActiveTransaction()) _ = CadProjection.stageAddToStorey(cad, host.storey.id, instance.id);
+    else _ = CadProjection.addToStorey(cad, host.storey.id, instance.id);
+    CadProjection.hostOpening(cad, instance, host.wall.id, placement.along, placement.sill);
     return Ok(instance);
   }
 
-  /** Bridge a `bimkit.core.Opening` through `OpeningBlueprint` + `BlueprintCompiler` and host it on `wall`. */
-  public static function hostedOpeningBlueprint(cad:Document, buildingId:String, storey:Element, wall:Element,
-      wallDepth:Float, along:Float, o:bimkit.core.Opening, types:Map<String, Definition>,
-      ?wallFace:String, ?cache:CompiledBlueprintCache):Result<cadkit.parametric.InstanceElement, String> {
+  /** Bridge a `bimkit.core.Opening` through `OpeningBlueprint` + `BlueprintCompiler` and host it on `host.wall`. */
+  public static function hostedOpeningBlueprint(host:OpeningHostContext, wallDepth:Float, along:Float,
+      o:bimkit.core.Opening, ?wallFace:String):Result<cadkit.parametric.InstanceElement, String> {
     final bp = try OpeningBlueprint.fromOpening(o, wallDepth, wallFace);
-    return hostedBlueprint(cad, buildingId, storey, wall, along, o.sill, o.id, o.label, bp, types, o, cache);
+    return hostedBlueprint(host, {
+      along: along,
+      sill: o.sill,
+      id: o.id,
+      label: o.label,
+      spec: o
+    }, bp);
   }
 
-  internal static function hosted(cad:Document, buildingId:String, storey:Element, wall:Element, t:Float,
-      along:Float, o:bimkit.core.Opening, types:Map<String, Definition>,
-      ?cache:CompiledBlueprintCache):cadkit.parametric.InstanceElement {
-    return switch hostedOpeningBlueprint(cad, buildingId, storey, wall, t, along, o, types, null, cache) {
+  internal static function hosted(host:OpeningHostContext, t:Float, along:Float,
+      o:bimkit.core.Opening):cadkit.parametric.InstanceElement {
+    return switch hostedOpeningBlueprint(host, t, along, o) {
       case Ok(instance): instance;
       case Err(message): throw BimError(message);
     };
@@ -505,7 +528,16 @@ class Materialize {
           }
           for (part in snapshot.polygonParts(level)) {
             final member = polygonPart(cad, storey, part);
-            for (o in part.openings) _ = hosted(cad, snapshot.id, storey, member, part.depth, o.along, o, types, cache);
+            for (o in part.openings) {
+              _ = hosted({
+                cad: cad,
+                buildingId: snapshot.id,
+                storey: storey,
+                wall: member,
+                types: types,
+                cache: cache
+              }, part.depth, o.along, o);
+            }
             tag(snapshot.id, member, part.id);
             checks.push({element: member, volume: part.volume()});
           }
@@ -516,8 +548,12 @@ class Materialize {
           }
           for (w in level.walls) {
             final t = w.assembly.thickness;
-            final wall = CadProjection.stageLevelWall(cad, w.assembly.label + " " + w.id, w.span(), t, base, top, 0,
-              level.clearHeight - level.height);
+            final wall = CadProjection.stageLevelWall(cad, w.assembly.label + " " + w.id, w.span(), t, {
+              base: base,
+              top: top,
+              baseOffset: 0,
+              topOffset: level.clearHeight - level.height
+            });
             final head = bimkit.core.Roof.headFor(snapshot, w);
             if (head != null) WallHeadSolid.replace(cad, wall, w, level.elevation, head);
             position(wall, w, level.elevation);
@@ -526,7 +562,14 @@ class Materialize {
             _ = CadProjection.stageAddToStorey(cad, storey.id, wall.id);
             var area = w.span() * level.clearHeight;
             for (o in w.openings) {
-              _ = opening(cad, snapshot.id, storey, wall, w, o, types, cache);
+              _ = opening({
+                cad: cad,
+                buildingId: snapshot.id,
+                storey: storey,
+                wall: wall,
+                types: types,
+                cache: cache
+              }, w, o);
               area -= o.cutArea();
             }
             layers(cad, wall, w, level.clearHeight, head);

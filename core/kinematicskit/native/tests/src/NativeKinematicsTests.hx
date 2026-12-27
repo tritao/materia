@@ -100,8 +100,7 @@ class NativeKinematicsTests {
         parent,
         child,
         Transform3.fromTranslation(0.1, 0.2, 0.3),
-        Transform3.identity(),
-        Vec3(0, 0, 1));
+        Transform3.identity(), {axis: Vec3(0, 0, 1)});
       parent = child;
     }
     builder.couple("sum", "a", 2.0, 0.1);
@@ -246,8 +245,11 @@ class NativeKinematicsTests {
     final builder = KinematicModelBuilder();
     final base = builder.addBody("base");
     final tool = builder.addBody("tool");
-    builder.addJoint("tilt", JointKind.Revolute, base, tool, Transform3.identity(), Transform3.identity(),
-      Vec3(0, 1, 0), -2.9, 2.9);
+    builder.addJoint("tilt", JointKind.Revolute, base, tool, Transform3.identity(), Transform3.identity(), {
+      axis: Vec3(0, 1, 0),
+      lower: -2.9,
+      upper: 2.9
+    });
     builder.addFrame("tcp", tool, Transform3.fromTranslation(1, 0, 0));
     final model = builder.build();
     final state = KinematicState(model);
@@ -306,10 +308,7 @@ class NativeKinematicsTests {
         previous,
         body,
         Transform3.fromTranslation(0, 0, i == 0 ? 0.0 : offsets[i - 1]),
-        Transform3.identity(),
-        i % 2 == 0 ? z : y,
-        -2.9,
-        2.9);
+        Transform3.identity(), {axis: i % 2 == 0 ? z : y, lower: -2.9, upper: 2.9});
       previous = body;
     }
     builder.addFrame("flange", previous, Transform3.fromTranslation(0, 0, 0.126));
@@ -331,11 +330,7 @@ class NativeKinematicsTests {
       final step = DifferentialIk.step(problem,
         state,
         dt,
-        qp,
-        StepLimits.ofVelocity(velocityLimits),
-        0.5,
-        1e-3,
-        workspace);
+        qp, {limits: StepLimits.ofVelocity(velocityLimits), gain: 0.5, damping: 1e-3, workspace: workspace});
       if (!(step.status == KinematicsKitNativeConstants.KK_QP_SOLVED)) {
         legal = false;
         why = 'status ${step.status}';
@@ -383,7 +378,11 @@ class NativeKinematicsTests {
     final qp = NativeQpStep(7);
     final gaps:Array<Float> = [];
     for (_ in 0...60) {
-      final step = DifferentialIk.step(tight, state, 0.01, qp, StepLimits.ofVelocity(speeds, 0.5), 0.5, 1e-3);
+      final step = DifferentialIk.step(tight, state, 0.01, qp, {
+        limits: StepLimits.ofVelocity(speeds, 0.5),
+        gain: 0.5,
+        damping: 1e-3
+      });
       for (column in 0...7) state.q[tight.layout().dofs[column]] += step.velocity[column] * 0.01;
       gaps.push(state.q[3] - (-0.8));
     }
@@ -415,10 +414,7 @@ class NativeKinematicsTests {
         previous,
         body,
         Transform3.fromTranslation(reach, 0, 0),
-        Transform3.identity(),
-        z,
-        -3.0,
-        3.0);
+        Transform3.identity(), {axis: z, lower: -3.0, upper: 3.0});
       reach = [1.0, 0.8, 0.5][i];
       previous = body;
     }
@@ -431,9 +427,7 @@ class NativeKinematicsTests {
         target,
         1e-9,
         1e-9,
-        null,
-        FrameTask.AXIS_X | FrameTask.AXIS_Y,
-        FrameOrientation.Free)).add(PostureTask(model,
+        {positionAxes: FrameTask.AXIS_X | FrameTask.AXIS_Y, orientation: FrameOrientation.Free})).add(PostureTask(model,
         [base, 0.0, 0.0],
         0.05,
         [1, 0, 0]));
@@ -457,16 +451,14 @@ class NativeKinematicsTests {
     final goal = KinematicSnapshot.of(KinematicState(model, start)).framePose(flange);
     final origin = Vec3(0, 0, 0);
     function reachAt(swivel:Float):Array<Float> {
-      final task = SwivelTask(model,
-        model.bodyIndex("link1"),
-        origin,
-        model.bodyIndex("link3"),
-        origin,
-        model.bodyIndex("link5"),
-        origin,
-        swivel,
-        1e-9,
-        Vec3(1, 0, 0));
+      final task = SwivelTask(model, {
+        shoulderBody: model.bodyIndex("link1"),
+        shoulder: origin,
+        elbowBody: model.bodyIndex("link3"),
+        elbow: origin,
+        wristBody: model.bodyIndex("link5"),
+        wrist: origin
+      }, swivel, 1e-9, {reference: Vec3(1, 0, 0)});
       final problem = KinematicProblem(model).add(FrameTask.atFrame(model, flange, goal, 1e-9, 1e-9)).add(task);
       final run = track(problem, start, [for (_ in 0...7) Math.POSITIVE_INFINITY], 300);
       final snapshot = KinematicSnapshot.of(KinematicState(model, run.q));
@@ -554,20 +546,17 @@ class NativeKinematicsTests {
         flange,
         nearby,
         1e-9,
-        1e-9,
-        null,
-        FrameTask.ALL_AXES,
-        c.orientation ? FrameOrientation.Full : FrameOrientation.Free);
+        1e-9, {
+          positionAxes: FrameTask.ALL_AXES,
+          orientation: c.orientation ? FrameOrientation.Full : FrameOrientation.Free
+        });
       final posture = [0.0, 0.5, 0.0, -1.0, 0.0, 0.5, 0.0];
       final problem = KinematicProblem(model).add(task).add(PostureTask(model, posture, 0.05));
       final qp = NativeQpStep(7);
       final ours = DifferentialIk.step(problem,
         KinematicState(model, q),
         dt,
-        qp,
-        StepLimits.ofVelocity(c.velocity),
-        gain,
-        lambda).velocity;
+        qp, {limits: StepLimits.ofVelocity(c.velocity), gain: gain, damping: lambda}).velocity;
       qp.dispose();
       final velocityLimits = c.velocity;
       final request = std.json.JsonValue.Object(std.json.JsonObject.of([
@@ -644,10 +633,7 @@ class NativeKinematicsTests {
         previous,
         body,
         Transform3.fromTranslation(reach, 0, i == 0 ? 0.5 : 0.0),
-        Transform3.identity(),
-        z,
-        -2.8,
-        2.8);
+        Transform3.identity(), {axis: z, lower: -2.8, upper: 2.8});
       reach = [1.0, 0.8, 0.5][i];
       previous = body;
     }
@@ -658,10 +644,7 @@ class NativeKinematicsTests {
       tool,
       target,
       1e-6,
-      1e-6,
-      null,
-      FrameTask.ALL_AXES,
-      FrameOrientation.Free)).add(RootDampingTask(model,
+      1e-6, {positionAxes: FrameTask.ALL_AXES, orientation: FrameOrientation.Free})).add(RootDampingTask(model,
       cart,
       0.3));
     final width = problem.layout().width;
@@ -673,7 +656,11 @@ class NativeKinematicsTests {
     final dt = 0.02;
     var legal = true;
     for (_ in 0...1000) {
-      final step = DifferentialIk.step(problem, state, dt, qp, StepLimits.ofVelocity(limits), 0.5, 1e-3);
+      final step = DifferentialIk.step(problem, state, dt, qp, {
+        limits: StepLimits.ofVelocity(limits),
+        gain: 0.5,
+        damping: 1e-3
+      });
       for (c in 0...width) {
         if (Math.abs(step.velocity[c]) > limits[c] + 1e-9) legal = false;
       }
@@ -712,8 +699,7 @@ class NativeKinematicsTests {
         parent,
         body,
         randomTransform(rng),
-        randomTransform(rng),
-        Vec3(rng.signed(), rng.signed(), rng.signed() + 0.1));
+        randomTransform(rng), {axis: Vec3(rng.signed(), rng.signed(), rng.signed() + 0.1)});
       bodies.push(body);
     }
     builder.couple("j4", "j3", 0.75, 0.1);
@@ -725,8 +711,7 @@ class NativeKinematicsTests {
       other,
       arm,
       randomTransform(rng),
-      randomTransform(rng),
-      Vec3(0, 0, 1));
+      randomTransform(rng), {axis: Vec3(0, 0, 1)});
     builder.addFrame("tip", bodies[bodies.length - 1], randomTransform(rng));
     return builder.build();
   }

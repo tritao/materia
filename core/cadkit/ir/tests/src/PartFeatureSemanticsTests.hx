@@ -106,15 +106,35 @@ function unwrapOk<T>(res:Result<T, String>):T {
   Expect.that(PartFeatureSemantics.resolveHelixOperation("unknown", false).isErr());
 
   // Composite resolveHelixSpec
-  final spec = unwrapOk(PartFeatureSemantics.resolveHelixSpec(14.0, null, 8.0, null, 2.5, false, null, 3.6, 45.0,
-    null, "left", 4.0, "cut", true));
+  final spec = unwrapOk(PartFeatureSemantics.resolveHelixSpec({
+    radius: 14.0,
+    pitch: 8.0,
+    turns: 2.5,
+    hasProfile: false,
+    wireDiameter: 3.6,
+    startAngleDeg: 45.0,
+    handedness: "left",
+    segmentsPerTurn: 4.0,
+    operation: "cut",
+    hasTarget: true
+  }));
   Expect.near(spec.dims.height, 20.0, 1e-9);
   Expect.that(spec.section.match(WireSection(1.8)));
   Expect.equal(spec.leftHanded, true);
   Expect.equal(spec.segmentsPerTurn, 8);
   Expect.that(spec.operation.match(Combine(Cut)));
-  Expect.that(PartFeatureSemantics.resolveHelixSpec(14.0, null, 8.0, null, 2.5, false, 1.8, null, Math.NaN, false,
-    null, 24.0, "new", false).isErr());
+  Expect.that(PartFeatureSemantics.resolveHelixSpec({
+    radius: 14.0,
+    pitch: 8.0,
+    turns: 2.5,
+    hasProfile: false,
+    wireRadius: 1.8,
+    startAngleDeg: Math.NaN,
+    explicitLeftHanded: false,
+    segmentsPerTurn: 24.0,
+    operation: "new",
+    hasTarget: false
+  }).isErr());
 }
 
 @:test function partFeatureSemanticsRibResolutionAndValidation():Void {
@@ -261,12 +281,14 @@ function unwrapOk<T>(res:Result<T, String>):T {
 
 @:test function holeRecessSemanticsCoversCounterboreCountersinkAndErrors():Void {
   // Plain hole
-  Expect.that(PartFeatureSemantics.resolveHoleRecess(4.0, 20.0, "plain", null, null, null, null, null, null,
-    null, null, null).match(Ok(HolePlain)));
+  Expect.that(PartFeatureSemantics.resolveHoleRecess(4.0, 20.0, {style: "plain"}).match(Ok(HolePlain)));
 
   // Counterbore via legacy style + recess_*
-  switch unwrapOk(PartFeatureSemantics.resolveHoleRecess(4.0, 20.0, "counterbore", 14.0, 5.0, null,
-    null, null, null, null, null, null)) {
+  switch unwrapOk(PartFeatureSemantics.resolveHoleRecess(4.0, 20.0, {
+    style: "counterbore",
+    recessDiameter: 14.0,
+    recessDepth: 5.0
+  })) {
     case HoleCounterbore(r, d):
       Expect.near(r, 7.0, 1e-9);
       Expect.near(d, 5.0, 1e-9);
@@ -275,8 +297,11 @@ function unwrapOk<T>(res:Result<T, String>):T {
   }
 
   // Counterbore via shorthand counterbore_radius + counterbore_depth (style defaults to plain)
-  switch unwrapOk(PartFeatureSemantics.resolveHoleRecess(3.0, 20.0, "plain", null, null, null,
-    6.0, null, 4.5, null, null, null)) {
+  switch unwrapOk(PartFeatureSemantics.resolveHoleRecess(3.0, 20.0, {
+    style: "plain",
+    cboreRadius: 6.0,
+    cboreDepth: 4.5
+  })) {
     case HoleCounterbore(r, d):
       Expect.near(r, 6.0, 1e-9);
       Expect.near(d, 4.5, 1e-9);
@@ -285,8 +310,10 @@ function unwrapOk<T>(res:Result<T, String>):T {
   }
 
   // Countersink via shorthand countersink_diameter + default 90 deg angle
-  switch unwrapOk(PartFeatureSemantics.resolveHoleRecess(3.0, 20.0, "plain", null, null, null,
-    null, null, null, null, 14.0, null)) {
+  switch unwrapOk(PartFeatureSemantics.resolveHoleRecess(3.0, 20.0, {
+    style: "plain",
+    csinkDiameter: 14.0
+  })) {
     case HoleCountersink(r, ang, sd):
       Expect.near(r, 7.0, 1e-9);
       Expect.near(ang, 90.0, 1e-9);
@@ -296,8 +323,11 @@ function unwrapOk<T>(res:Result<T, String>):T {
   }
 
   // Countersink 82 deg
-  switch unwrapOk(PartFeatureSemantics.resolveHoleRecess(3.0, 20.0, "countersink", 14.0, null, 82.0,
-    null, null, null, null, null, null)) {
+  switch unwrapOk(PartFeatureSemantics.resolveHoleRecess(3.0, 20.0, {
+    style: "countersink",
+    recessDiameter: 14.0,
+    includedAngleDeg: 82.0
+  })) {
     case HoleCountersink(r, ang, sd):
       Expect.near(r, 7.0, 1e-9);
       Expect.near(ang, 82.0, 1e-9);
@@ -307,26 +337,56 @@ function unwrapOk<T>(res:Result<T, String>):T {
   }
 
   // Reject mutual exclusion, bad radius/depth/angle
-  Expect.that(PartFeatureSemantics.resolveHoleRecess(4.0, 20.0, "plain", null, null, null,
-    7.0, null, 4.0, 7.0, null, 90.0).isErr());
-  Expect.that(PartFeatureSemantics.resolveHoleRecess(4.0, 20.0, "counterbore", 14.0, 4.0, null,
-    null, null, null, 7.0, null, null).isErr());
-  Expect.that(PartFeatureSemantics.resolveHoleRecess(4.0, 20.0, "counterbore", 8.0, 4.0, null,
-    null, null, null, null, null, null).isErr());
-  Expect.that(PartFeatureSemantics.resolveHoleRecess(4.0, 20.0, "counterbore", 14.0, 20.0, null,
-    null, null, null, null, null, null).isErr());
-  Expect.that(PartFeatureSemantics.resolveHoleRecess(4.0, 20.0, "countersink", 14.0, null, 180.0,
-    null, null, null, null, null, null).isErr());
-  Expect.that(PartFeatureSemantics.resolveHoleRecess(4.0, 20.0, "countersink", 14.0, null, 0.0,
-    null, null, null, null, null, null).isErr());
-  Expect.that(PartFeatureSemantics.resolveHoleRecess(4.0, 5.0, "countersink", 20.0, null, 90.0,
-    null, null, null, null, null, null).isErr());
+  Expect.that(PartFeatureSemantics.resolveHoleRecess(4.0, 20.0, {
+    style: "plain",
+    cboreRadius: 7.0,
+    cboreDepth: 4.0,
+    csinkRadius: 7.0,
+    csinkAngleDeg: 90.0
+  }).isErr());
+  Expect.that(PartFeatureSemantics.resolveHoleRecess(4.0, 20.0, {
+    style: "counterbore",
+    recessDiameter: 14.0,
+    recessDepth: 4.0,
+    csinkRadius: 7.0
+  }).isErr());
+  Expect.that(PartFeatureSemantics.resolveHoleRecess(4.0, 20.0, {
+    style: "counterbore",
+    recessDiameter: 8.0,
+    recessDepth: 4.0
+  }).isErr());
+  Expect.that(PartFeatureSemantics.resolveHoleRecess(4.0, 20.0, {
+    style: "counterbore",
+    recessDiameter: 14.0,
+    recessDepth: 20.0
+  }).isErr());
+  Expect.that(PartFeatureSemantics.resolveHoleRecess(4.0, 20.0, {
+    style: "countersink",
+    recessDiameter: 14.0,
+    includedAngleDeg: 180.0
+  }).isErr());
+  Expect.that(PartFeatureSemantics.resolveHoleRecess(4.0, 20.0, {
+    style: "countersink",
+    recessDiameter: 14.0,
+    includedAngleDeg: 0.0
+  }).isErr());
+  Expect.that(PartFeatureSemantics.resolveHoleRecess(4.0, 5.0, {
+    style: "countersink",
+    recessDiameter: 20.0,
+    includedAngleDeg: 90.0
+  }).isErr());
 }
 
 @:test function threadSemanticsCoversIsoMetricExternalInternalCosmeticAndErrors():Void {
   // Standard ISO M8x1.25 external thread (derived minor diameter)
-  final m8 = unwrapOk(PartFeatureSemantics.resolveThreadSpec(8.0, null, null, null, 1.25, 10.0,
-    false, null, null, false, 0.0, null));
+  final m8 = unwrapOk(PartFeatureSemantics.resolveThreadSpec({
+    majorDiameter: 8.0,
+    pitch: 1.25,
+    length: 10.0,
+    internal: false,
+    cosmetic: false,
+    startAngleDeg: 0.0
+  }));
   Expect.near(m8.majorDiameter, 8.0, 1e-9);
   Expect.near(m8.minorDiameter, 8.0 - PartFeatureSemantics.ISO_METRIC_MINOR_DIAMETER_FACTOR * 1.25, 1e-6);
   Expect.near(m8.turns, 8.0, 1e-9);
@@ -337,8 +397,16 @@ function unwrapOk<T>(res:Result<T, String>):T {
   Expect.equal(extGroove.profile.length, 6);
 
   // Internal left-handed M8x1.25 thread
-  final m8Int = unwrapOk(PartFeatureSemantics.resolveThreadSpec(null, 8.0, null, null, 1.25, 10.0,
-    true, true, null, false, 30.0, 16.0));
+  final m8Int = unwrapOk(PartFeatureSemantics.resolveThreadSpec({
+    diameter: 8.0,
+    pitch: 1.25,
+    length: 10.0,
+    internal: true,
+    explicitLeftHanded: true,
+    cosmetic: false,
+    startAngleDeg: 30.0,
+    segmentsPerTurn: 16.0
+  }));
   Expect.that(m8Int.internal && m8Int.leftHanded && !m8Int.cosmetic);
   Expect.equal(m8Int.segmentsPerTurn, 16);
   final intGroove = PartFeatureSemantics.buildThreadGrooveProfile(m8Int);
@@ -346,23 +414,69 @@ function unwrapOk<T>(res:Result<T, String>):T {
   Expect.equal(intGroove.profile.length, 6);
 
   // Cosmetic thread ignores sweep path limit cleanly
-  final cos = unwrapOk(PartFeatureSemantics.resolveThreadSpec(null, null, 10.0, null, 1.5, 300.0,
-    false, false, null, true, 0.0, 24.0));
+  final cos = unwrapOk(PartFeatureSemantics.resolveThreadSpec({
+    nominalDiameter: 10.0,
+    pitch: 1.5,
+    length: 300.0,
+    internal: false,
+    explicitLeftHanded: false,
+    cosmetic: true,
+    startAngleDeg: 0.0,
+    segmentsPerTurn: 24.0
+  }));
   Expect.that(cos.cosmetic);
 
   // Reject missing diameter, conflicting diameters, bad pitch/length/minor, overly deep groove
-  Expect.that(PartFeatureSemantics.resolveThreadSpec(null, null, null, null, 1.25, 10.0,
-    false, null, null, false, 0.0, null).isErr());
-  Expect.that(PartFeatureSemantics.resolveThreadSpec(8.0, 10.0, null, null, 1.25, 10.0,
-    false, null, null, false, 0.0, null).isErr());
-  Expect.that(PartFeatureSemantics.resolveThreadSpec(8.0, null, null, 8.5, 1.25, 10.0,
-    false, null, null, false, 0.0, null).isErr());
-  Expect.that(PartFeatureSemantics.resolveThreadSpec(8.0, null, null, 2.0, 1.25, 10.0,
-    false, null, null, false, 0.0, null).isErr());
-  Expect.that(PartFeatureSemantics.resolveThreadSpec(8.0, null, null, null, 0.0, 10.0,
-    false, null, null, false, 0.0, null).isErr());
-  Expect.that(PartFeatureSemantics.resolveThreadSpec(8.0, null, null, null, 1.25, 0.0,
-    false, null, null, false, 0.0, null).isErr());
+  Expect.that(PartFeatureSemantics.resolveThreadSpec({
+    pitch: 1.25,
+    length: 10.0,
+    internal: false,
+    cosmetic: false,
+    startAngleDeg: 0.0
+  }).isErr());
+  Expect.that(PartFeatureSemantics.resolveThreadSpec({
+    majorDiameter: 8.0,
+    diameter: 10.0,
+    pitch: 1.25,
+    length: 10.0,
+    internal: false,
+    cosmetic: false,
+    startAngleDeg: 0.0
+  }).isErr());
+  Expect.that(PartFeatureSemantics.resolveThreadSpec({
+    majorDiameter: 8.0,
+    minorDiameter: 8.5,
+    pitch: 1.25,
+    length: 10.0,
+    internal: false,
+    cosmetic: false,
+    startAngleDeg: 0.0
+  }).isErr());
+  Expect.that(PartFeatureSemantics.resolveThreadSpec({
+    majorDiameter: 8.0,
+    minorDiameter: 2.0,
+    pitch: 1.25,
+    length: 10.0,
+    internal: false,
+    cosmetic: false,
+    startAngleDeg: 0.0
+  }).isErr());
+  Expect.that(PartFeatureSemantics.resolveThreadSpec({
+    majorDiameter: 8.0,
+    pitch: 0.0,
+    length: 10.0,
+    internal: false,
+    cosmetic: false,
+    startAngleDeg: 0.0
+  }).isErr());
+  Expect.that(PartFeatureSemantics.resolveThreadSpec({
+    majorDiameter: 8.0,
+    pitch: 1.25,
+    length: 0.0,
+    internal: false,
+    cosmetic: false,
+    startAngleDeg: 0.0
+  }).isErr());
 }
 
 @:test function wave6SplitThroughAllAndBoltCircleSemantics():Void {
@@ -370,24 +484,48 @@ function unwrapOk<T>(res:Result<T, String>):T {
   Expect.that(PartFeatureSemantics.parseSplitKeepSide("positive").match(Ok(KeepPositive)));
   Expect.that(PartFeatureSemantics.parseSplitKeepSide("NEGATIVE").match(Ok(KeepNegative)));
   Expect.that(PartFeatureSemantics.parseSplitKeepSide("both").isErr());
-  final sp1 = unwrapOk(PartFeatureSemantics.resolveSplitPlane(false, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0,
-    true, 1.0, 2.0, 5.0, true, 0.0, 0.0, 2.0, 3.0, "negative"));
+  final sp1 = unwrapOk(PartFeatureSemantics.resolveSplitPlane({
+    hasExplicitOrigin: true,
+    rawOx: 1.0,
+    rawOy: 2.0,
+    rawOz: 5.0,
+    hasExplicitNormal: true,
+    rawNx: 0.0,
+    rawNy: 0.0,
+    rawNz: 2.0,
+    offset: 3.0,
+    rawKeep: "negative"
+  }));
   Expect.near(sp1.ox, 1.0, 1e-9);
   Expect.near(sp1.oy, 2.0, 1e-9);
   Expect.near(sp1.oz, 8.0, 1e-9);
   Expect.near(sp1.nz, 1.0, 1e-9);
   Expect.that(sp1.keepNegative);
 
-  final spDatum = unwrapOk(PartFeatureSemantics.resolveSplitPlane(true, 0.0, 0.0, 10.0, 0.0, 1.0, 0.0,
-    false, 0.0, 0.0, 0.0, false, 0.0, 0.0, 1.0, 5.0, "positive"));
+  final spDatum = unwrapOk(PartFeatureSemantics.resolveSplitPlane({
+    datum: {ox: 0.0, oy: 0.0, oz: 10.0, nx: 0.0, ny: 1.0, nz: 0.0},
+    offset: 5.0,
+    rawKeep: "positive"
+  }));
   Expect.near(spDatum.oy, 5.0, 1e-9);
   Expect.near(spDatum.oz, 10.0, 1e-9);
   Expect.that(!spDatum.keepNegative);
   // Reject datum plane + explicit origin/normal, zero normal, invalid keep
-  Expect.that(PartFeatureSemantics.resolveSplitPlane(true, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0,
-    true, 1.0, 0.0, 0.0, false, 0.0, 0.0, 1.0, 0.0, "positive").isErr());
-  Expect.that(PartFeatureSemantics.resolveSplitPlane(false, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0,
-    false, 0.0, 0.0, 0.0, true, 0.0, 0.0, 0.0, 0.0, "positive").isErr());
+  Expect.that(PartFeatureSemantics.resolveSplitPlane({
+    datum: {ox: 0.0, oy: 0.0, oz: 0.0, nx: 0.0, ny: 0.0, nz: 1.0},
+    hasExplicitOrigin: true,
+    rawOx: 1.0,
+    offset: 0.0,
+    rawKeep: "positive"
+  }).isErr());
+  Expect.that(PartFeatureSemantics.resolveSplitPlane({
+    hasExplicitNormal: true,
+    rawNx: 0.0,
+    rawNy: 0.0,
+    rawNz: 0.0,
+    offset: 0.0,
+    rawKeep: "positive"
+  }).isErr());
 
   // 2. Extrude operation / extent & through_all span
   Expect.that(PartFeatureSemantics.resolveExtrudeOperation("new", false, "cut").match(Ok(ExtrudeCut)));
@@ -399,15 +537,16 @@ function unwrapOk<T>(res:Result<T, String>):T {
     case FixedExtent(d): Expect.near(d, 15.0, 1e-9);
     default: Expect.that(false);
   }
-  final span1 = unwrapOk(PartFeatureSemantics.computeThroughAllSpan(-20.0, -20.0, 0.0, 20.0, 20.0, 18.0,
-    0.0, 0.0, 0.0, 0.0, 0.0, 1.0, false));
+  final boxBounds = {minX: -20.0, minY: -20.0, minZ: 0.0, maxX: 20.0, maxY: 20.0, maxZ: 18.0};
+  final span1 = unwrapOk(PartFeatureSemantics.computeThroughAllSpan(boxBounds,
+    {ox: 0.0, oy: 0.0, oz: 0.0, dx: 0.0, dy: 0.0, dz: 1.0}, false));
   Expect.that(span1.startOffset < 0.0 && span1.endOffset > 18.0);
-  final spanSym = unwrapOk(PartFeatureSemantics.computeThroughAllSpan(-20.0, -20.0, 0.0, 20.0, 20.0, 18.0,
-    0.0, 0.0, 9.0, 0.0, 0.0, 1.0, true));
+  final spanSym = unwrapOk(PartFeatureSemantics.computeThroughAllSpan(boxBounds,
+    {ox: 0.0, oy: 0.0, oz: 9.0, dx: 0.0, dy: 0.0, dz: 1.0}, true));
   Expect.that(spanSym.startOffset < -9.0 && spanSym.endOffset > 9.0);
   // Direction pointing away from solid misses cleanly
-  Expect.that(PartFeatureSemantics.computeThroughAllSpan(-20.0, -20.0, 0.0, 20.0, 20.0, 18.0,
-    0.0, 0.0, 25.0, 0.0, 0.0, 1.0, false).isErr());
+  Expect.that(PartFeatureSemantics.computeThroughAllSpan(boxBounds,
+    {ox: 0.0, oy: 0.0, oz: 25.0, dx: 0.0, dy: 0.0, dz: 1.0}, false).isErr());
 
   // 3. Hole through_all resolution
   final hThrough = unwrapOk(PartFeatureSemantics.resolveHoleThroughAll("through-all", false, true, true, false, null));
@@ -452,8 +591,10 @@ function unwrapOk<T>(res:Result<T, String>):T {
 
 @:test function wave7SketchPrimitivesAndSheetKinematicsSemantics():Void {
   // 1. Slot resolution (overall length, center-to-center, endpoints, legacy width+height, rotation, rejection)
-  final slotOverall = unwrapOk(PartFeatureSemantics.resolveSlot2D(0.0, 0.0, 10.0, null, 30.0, null, null, null,
-    null, null, false, 0.0));
+  final slotOverall = unwrapOk(PartFeatureSemantics.resolveSlot2D({
+    width: 10.0,
+    length: 30.0
+  }));
   Expect.near(slotOverall.overallLength, 30.0, 1e-9);
   Expect.near(slotOverall.width, 10.0, 1e-9);
   Expect.that(!slotOverall.isCircle);
@@ -462,33 +603,48 @@ function unwrapOk<T>(res:Result<T, String>):T {
   Expect.near(bulgeLoop[1].bulge, 1.0, 1e-9);
   Expect.near(bulgeLoop[3].bulge, 1.0, 1e-9);
 
-  final slotC2C = unwrapOk(PartFeatureSemantics.resolveSlot2D(0.0, 0.0, null, null, 20.0, 5.0, null, null,
-    null, null, true, 90.0));
+  final slotC2C = unwrapOk(PartFeatureSemantics.resolveSlot2D({
+    length: 20.0,
+    radius: 5.0,
+    centerToCenter: true,
+    angleDeg: 90.0
+  }));
   Expect.near(slotC2C.overallLength, 30.0, 1e-9);
   Expect.near(slotC2C.width, 10.0, 1e-9);
   Expect.near(slotC2C.angleRad, Math.PI * 0.5, 1e-9);
 
-  final slotPts = unwrapOk(PartFeatureSemantics.resolveSlot2D(0.0, 0.0, 8.0, null, null, null, -10.0, 0.0,
-    10.0, 20.0, false, 0.0));
+  final slotPts = unwrapOk(PartFeatureSemantics.resolveSlot2D({
+    width: 8.0,
+    x1: -10.0,
+    y1: 0.0,
+    x2: 10.0,
+    y2: 20.0
+  }));
   Expect.near(slotPts.cx, 0.0, 1e-9);
   Expect.near(slotPts.cy, 10.0, 1e-9);
   Expect.near(slotPts.overallLength, Math.sqrt(800.0) + 8.0, 1e-9);
   Expect.near(slotPts.angleRad, Math.PI * 0.25, 1e-9);
 
   // Reject impossible overall length < width or partial endpoints
-  Expect.that(PartFeatureSemantics.resolveSlot2D(0.0, 0.0, 12.0, null, 10.0, null, null, null, null, null,
-    false, 0.0).isErr());
-  Expect.that(PartFeatureSemantics.resolveSlot2D(0.0, 0.0, 8.0, null, null, null, 0.0, 0.0, 10.0, null,
-    false, 0.0).isErr());
+  Expect.that(PartFeatureSemantics.resolveSlot2D({
+    width: 12.0,
+    length: 10.0
+  }).isErr());
+  Expect.that(PartFeatureSemantics.resolveSlot2D({
+    width: 8.0,
+    x1: 0.0,
+    y1: 0.0,
+    x2: 10.0
+  }).isErr());
 
   // 2. Regular polygon (circumradius default, inscribed circle / apothem, across_flats)
-  final hexAF = unwrapOk(PartFeatureSemantics.resolvePolygon2D(0.0, 0.0, 6.0, null, 10.0, null, null, 0.0));
+  final hexAF = unwrapOk(PartFeatureSemantics.resolvePolygon2D({sides: 6.0, acrossFlats: 10.0}));
   Expect.equal(hexAF.sides, 6);
   Expect.near(hexAF.apothem, 5.0, 1e-9);
   Expect.near(hexAF.circumradius, 10.0 / (2.0 * Math.cos(Math.PI / 6.0)), 1e-9);
-  final hexInscribed = unwrapOk(PartFeatureSemantics.resolvePolygon2D(0.0, 0.0, 6.0, 5.0, null, true, null, 0.0));
+  final hexInscribed = unwrapOk(PartFeatureSemantics.resolvePolygon2D({sides: 6.0, radius: 5.0, inscribed: true}));
   Expect.near(hexInscribed.circumradius, hexAF.circumradius, 1e-9);
-  final hexCircum = unwrapOk(PartFeatureSemantics.resolvePolygon2D(0.0, 0.0, 6.0, 10.0, null, null, null, 0.0));
+  final hexCircum = unwrapOk(PartFeatureSemantics.resolvePolygon2D({sides: 6.0, radius: 10.0}));
   Expect.near(hexCircum.circumradius, 10.0, 1e-9);
   final hexVerts = PartFeatureSemantics.polygonVertices2D(hexCircum);
   Expect.equal(hexVerts.length, 6);
@@ -497,12 +653,23 @@ function unwrapOk<T>(res:Result<T, String>):T {
   Expect.near(PartFeatureSemantics.primitiveAnalyticArea(PrimPolygon(hexAF)),
     (Math.sqrt(3.0) * 0.5) * 100.0, 1e-9);
   // Reject sides < 3, conflicting radius + across_flats, conflicting inscribed/circumscribed
-  Expect.that(PartFeatureSemantics.resolvePolygon2D(0.0, 0.0, 2.0, 5.0, null, null, null, 0.0).isErr());
-  Expect.that(PartFeatureSemantics.resolvePolygon2D(0.0, 0.0, 6.0, 5.0, 10.0, null, null, 0.0).isErr());
-  Expect.that(PartFeatureSemantics.resolvePolygon2D(0.0, 0.0, 6.0, 5.0, null, true, true, 0.0).isErr());
+  Expect.that(PartFeatureSemantics.resolvePolygon2D({sides: 2.0, radius: 5.0}).isErr());
+  Expect.that(PartFeatureSemantics.resolvePolygon2D({sides: 6.0, radius: 5.0, acrossFlats: 10.0}).isErr());
+  Expect.that(PartFeatureSemantics.resolvePolygon2D({
+    sides: 6.0,
+    radius: 5.0,
+    inscribed: true,
+    circumscribed: true
+  }).isErr());
 
   // 3. Ellipse resolution & adaptive tessellation accuracy
-  final ell = unwrapOk(PartFeatureSemantics.resolveEllipse2D(5.0, -3.0, 20.0, 8.0, null, null, null, null, 30.0));
+  final ell = unwrapOk(PartFeatureSemantics.resolveEllipse2D({
+    cx: 5.0,
+    cy: -3.0,
+    rx: 20.0,
+    ry: 8.0,
+    angleDeg: 30.0
+  }));
   Expect.near(ell.rx, 20.0, 1e-9);
   Expect.near(ell.ry, 8.0, 1e-9);
   Expect.near(ell.angleRad, Math.PI / 6.0, 1e-9);
@@ -512,7 +679,7 @@ function unwrapOk<T>(res:Result<T, String>):T {
   final polyEllArea = FeatureGraphProgram.signedArea2D(ellPts);
   Expect.that(Math.abs(polyEllArea - analyticEllArea) / analyticEllArea < 0.002);
   // Reject conflicting rx + width
-  Expect.that(PartFeatureSemantics.resolveEllipse2D(0.0, 0.0, 20.0, 8.0, null, null, 30.0, null, 0.0).isErr());
+  Expect.that(PartFeatureSemantics.resolveEllipse2D({rx: 20.0, ry: 8.0, width: 30.0}).isErr());
 
   // 4. Sheet-metal bend allowance, deduction, flange leg, and 3D kinematics
   final ba = unwrapOk(PartFeatureSemantics.sheetBendAllowance(2.0, 2.0, Math.PI * 0.5, 0.4));

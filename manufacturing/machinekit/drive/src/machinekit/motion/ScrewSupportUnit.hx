@@ -257,8 +257,7 @@ class ScrewSupportUnit extends MachineComponent {
       [for (p in mountingPositions()) {x: p.x, y: -p.z}],
       hole,
       boltSeatY() + footSpacer,
-      screw.size,
-      {diameter: spec.counterbore, depth: screw.headHeight}
+      {size: screw.size, recess: {diameter: spec.counterbore, depth: screw.headHeight}}
     )];
   }
 
@@ -286,7 +285,7 @@ class ScrewSupportUnit extends MachineComponent {
       z: 0
     },
       {x: 0, y: 1, z: 0}, {x: 1, y: 0, z: 0}), holes, SupportedScrewDrive.DOWEL_DIAMETER,
-      (footSpacer > 0 ? 6 : boltSeatY()) + footSpacer, false, true)];
+      (footSpacer > 0 ? 6 : boltSeatY()) + footSpacer, {drawn: true})];
   }
 
   override public function carriesJournal():Bool return true;
@@ -418,9 +417,8 @@ class ScrewSupportUnit extends MachineComponent {
         support.screwSize = size == "auto" ? null : size;
         return support;
       },
-        true,
-        false,
-        ["geometry", "footSpacer"]).numbered(v -> v.token("model")).procured(_ -> Buy(null, null, null)));
+        true, {bomExcludedInputs: ["geometry", "footSpacer"]}).numbered(v -> v.token("model")).procured(_ -> Buy(null,
+        null, null)));
   }
 
   override public function componentType():Null<ComponentType> return recipeType();

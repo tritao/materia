@@ -1,6 +1,31 @@
 package machinekit.robot;
 import cadkit.modeling.AssemblyState;
 import materia.assembly.AssemblyFrames;
+/** Articulated chain and named TCP connector evaluated by `ToolAxisReach`. */
+typedef ToolReachChain = {
+  joints:Array<String>,
+  limits:Array<{lower:Float, upper:Float}>,
+  occurrence:String,
+  connector:String
+}
+
+/** Position and axis target (with optional roll x-axis) for `ToolAxisReach.solve`. */
+typedef ToolAxisTarget = {
+  position:{x:Float, y:Float, z:Float},
+  direction:{x:Float, y:Float, z:Float},
+  ?xDirection:{x:Float, y:Float, z:Float}
+}
+
+private typedef ReachEvaluationContext = {
+  final state:AssemblyState;
+  final joints:Array<String>;
+  final target:{x:Float, y:Float, z:Float};
+  final direction:{x:Float, y:Float, z:Float};
+  final occurrence:String;
+  final connector:String;
+  final xDirection:Null<{x:Float, y:Float, z:Float}>;
+}
+
 /** Design-only reach check for a named TCP and axis, with joint limits and free roll. */
 class ToolAxisReach {
   /** Weight of one unit of direction error against one millimetre of position error. */
@@ -8,21 +33,28 @@ class ToolAxisReach {
 
   /** The joint values that put the tip on `target` with the wire along `direction`, or null. */
   public static function solve(state:AssemblyState,
-      joints:Array<String>,
-      limits:Array<{lower:Float, upper:Float}>,
-      target:{x:Float, y:Float, z:Float},
-      direction:{x:Float, y:Float, z:Float},
+      chain:ToolReachChain,
+      target:ToolAxisTarget,
       seed:Array<Float>,
-      occurrence:String,
-      connector:String,
-      ?xDirection:{x:Float, y:Float, z:Float},
       ?residualTolerance:Float):Null<Array<Float>> {
     if (residualTolerance != null && (!Math.isFinite(residualTolerance)
       || residualTolerance <= 0)) {
       throw "Tool reach residual tolerance must be finite and positive";
     }
+    final joints = chain.joints;
+    final limits = chain.limits;
+    final xDirection = target.xDirection;
+    final context:ReachEvaluationContext = {
+      state: state,
+      joints: joints,
+      target: target.position,
+      direction: target.direction,
+      occurrence: chain.occurrence,
+      connector: chain.connector,
+      xDirection: xDirection
+    };
     var q = [for (j in 0...joints.length) Math.min(limits[j].upper, Math.max(limits[j].lower, seed[j]))];
-    var residual = evaluate(state, joints, q, target, direction, occurrence, connector, xDirection);
+    var residual = evaluate(context, q);
     var damping = 1.0;
     for (_ in 0...120) {
       if (norm(residual)
@@ -34,7 +66,7 @@ class ToolAxisReach {
         final step = q.copy();
         final h = q[j] + 1e-4 <= limits[j].upper ? 1e-4 : -1e-4;
         step[j] += h;
-        final moved = evaluate(state, joints, step, target, direction, occurrence, connector, xDirection);
+        final moved = evaluate(context, step);
         jacobian.push([for (k in 0...residual.length)(moved[k] - residual[k]) / h]);
       }
       // (J^T J + damping I) delta = -J^T r, with jacobian[j][k] = d residual k / d joint j.
@@ -53,7 +85,7 @@ class ToolAxisReach {
       }
       final delta = gauss(normal);
       final next = [for (j in 0...joints.length) Math.min(limits[j].upper, Math.max(limits[j].lower, q[j] + delta[j]))];
-      final nextResidual = evaluate(state, joints, next, target, direction, occurrence, connector, xDirection);
+      final nextResidual = evaluate(context, next);
       if (norm(nextResidual) < norm(residual)) {
         q = next;
         residual = nextResidual;
@@ -68,34 +100,28 @@ class ToolAxisReach {
 
   /** Full socket orientation, including roll; the free-axis solver's existing tolerance is unchanged. */
   public static function solveFrame(state:AssemblyState,
-      joints:Array<String>,
-      limits:Array<{lower:Float, upper:Float}>,
+      chain:ToolReachChain,
       target:materia.assembly.AssemblyRecord.AssemblyFrame,
       seed:Array<Float>,
-      occurrence:String,
-      connector:String,
       residualTolerance:Float = 0.005):Null<Array<Float>> return solve(state,
-    joints,
-    limits,
-    {x: target.x, y: target.y, z: target.z},
-    AssemblyFrames.transformVector(target, 0, 0, 1),
+    chain,
+    {
+      position: {x: target.x, y: target.y, z: target.z},
+      direction: AssemblyFrames.transformVector(target, 0, 0, 1),
+      xDirection: AssemblyFrames.transformVector(target, 1, 0, 0)
+    },
     seed,
-    occurrence,
-    connector,
-    AssemblyFrames.transformVector(target, 1, 0, 0),
     residualTolerance);
 
-  static function evaluate(state:AssemblyState,
-      joints:Array<String>,
-      q:Array<Float>,
-      target:{x:Float, y:Float, z:Float},
-      direction:{x:Float, y:Float, z:Float},
-      occurrence:String,
-      connector:String,
-      ?xDirection:{x:Float, y:Float, z:Float}):Array<Float> {
+  static function evaluate(context:ReachEvaluationContext, q:Array<Float>):Array<Float> {
+    final state = context.state;
+    final joints = context.joints;
+    final target = context.target;
+    final direction = context.direction;
+    final xDirection = context.xDirection;
     for (i in 0...joints.length) state.setJoint(joints[i], q[i]);
     state.forwardKinematics();
-    final tcp = state.worldConnector(occurrence, connector);
+    final tcp = state.worldConnector(context.occurrence, context.connector);
     final wire = AssemblyFrames.transformVector(tcp, 0, 0, 1);
     final residual = [
       tcp.x - target.x,

@@ -103,7 +103,12 @@ class TransformSelection implements std.Observable {
     final y = offset(dy);
     if (x == null || y == null || ids.length == 0) return null;
     final n = total();
-    return n < 0 ? null : PlanTransform(level, ids, x, y, copy, mirror, turns, alignment, n, plan);
+    return n < 0 ? null : PlanTransform(level, ids, x, y, copy, mirror, {
+      turns: turns,
+      alignment: alignment,
+      total: n,
+      plan: plan
+    });
   }
 
   public static function paste(editor:ArchitectureSession, width:Float, height:Float):Void {
@@ -131,8 +136,12 @@ class TransformSelection implements std.Observable {
     final offset = Math.round(extent.east - left) + 500;
     group.dx = '${offset}';
     editor.fit();
-    final frame = FloorPlanEdit.PlanFrame(level, width, height, editor.camera, editor.basis,
-      editor.referenceFloor(), editor.plan.building.columns);
+    final frame = FloorPlanEdit.PlanFrame(level, width, height, {
+      camera: editor.camera,
+      basis: editor.basis,
+      reference: editor.referenceFloor(),
+      columns: editor.plan.building.columns
+    });
     final span = frame.x(right + offset) - frame.x(extent.west);
     if (frame.x(right + offset) > width - 24) {
       final factor = Math.min(1, Math.max(1, width - 108) / span);

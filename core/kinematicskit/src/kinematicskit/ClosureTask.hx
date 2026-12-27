@@ -102,7 +102,7 @@ class ClosureTask implements KinematicTask {
     switch kind {
       case ClosureKind.Fixed:
         lastPositionError = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        r = positionRows(residual, jacobian, r, w, dx, dy, dz, p);
+        r = positionRows(residual, jacobian, r, w, p);
         Rotations.relativeRotationVector(s, 0, s, 7, s, 20);
         final phx = s[20];
         final phy = s[21];
@@ -117,7 +117,7 @@ class ClosureTask implements KinematicTask {
             jacobianB[5 * w + c] - jacobianA[5 * w + c],
             s,
             29);
-          Rotations.inverseLeftJacobian(phx, phy, phz, s[29], s[30], s[31], s, 32);
+          Rotations.inverseLeftJacobian(s, 20, s, 29, s, 32);
           jacobian[r * w + c] = g * s[32];
           jacobian[(r + 1) * w + c] = g * s[33];
           jacobian[(r + 2) * w + c] = g * s[34];
@@ -127,13 +127,13 @@ class ClosureTask implements KinematicTask {
         residual[r + 2] = -g * phz;
       case ClosureKind.Revolute:
         lastPositionError = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        r = positionRows(residual, jacobian, r, w, dx, dy, dz, p);
+        r = positionRows(residual, jacobian, r, w, p);
         lastOrientationError = axisAngle();
         axisRows(residual, jacobian, r, w, g);
       case ClosureKind.Spherical:
         lastPositionError = Math.sqrt(dx * dx + dy * dy + dz * dz);
         lastOrientationError = 0;
-        positionRows(residual, jacobian, r, w, dx, dy, dz, p);
+        positionRows(residual, jacobian, r, w, p);
       case ClosureKind.Planar:
         // B's origin on A's plane: d·a, with d(d·a) = a·(v_B − v_A) + (a × d)·ω_A exactly.
         final ax = s[14];
@@ -265,18 +265,16 @@ class ClosureTask implements KinematicTask {
     }
   }
 
-  /** Rows for `d = pB − pA`: residual `−d`, Jacobian `v_B − v_A`. */
+  /** Rows for `d = pB − pA` from `scratch`: residual `−d`, Jacobian `v_B − v_A`. */
   function positionRows(residual:Array<Float>,
       jacobian:Array<Float>,
       row:Int,
       w:Int,
-      dx:Float,
-      dy:Float,
-      dz:Float,
       scale:Float):Int {
-    residual[row] = -scale * dx;
-    residual[row + 1] = -scale * dy;
-    residual[row + 2] = -scale * dz;
+    final s = scratch;
+    residual[row] = -scale * (s[7] - s[0]);
+    residual[row + 1] = -scale * (s[8] - s[1]);
+    residual[row + 2] = -scale * (s[9] - s[2]);
     for (axis in 0...3) {
       for (c in 0...w) {
         jacobian[(row

@@ -11,16 +11,40 @@ import machinekit.gantry.GantrySupports.GantryBox;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
+/** Fixed/moving members, outboard side and travel axis for an axis's home and limit switches. */
+typedef GantrySwitchPlacement = {
+  suffix:String,
+  fixed:String,
+  moving:String,
+  outboardAxis:Int,
+  sign:Int,
+  direction:Array<Float>
+}
+
+private typedef SwitchAxisContext = {
+  final fixed:String;
+  final moving:String;
+  final trigger:String;
+  final suffix:String;
+}
+
+private typedef SwitchSensorPlacement = {
+  final origin:Array<Float>;
+  final pose:AssemblyFrame;
+  final diameter:Float;
+}
+
 /** Home/limit switch triggers, bored switch brackets, and carried envelope bounds for `Gantry`. */
 class GantrySwitches {
   public static function buildSwitches(gantry:Gantry,
       axis:AxisSpec,
-      suffix:String,
-      fixed:String,
-      moving:String,
-      outboardAxis:Int,
-      sign:Int,
-      direction:Array<Float>):Void {
+      placement:GantrySwitchPlacement):Void {
+    final suffix = placement.suffix;
+    final fixed = placement.fixed;
+    final moving = placement.moving;
+    final outboardAxis = placement.outboardAxis;
+    final sign = placement.sign;
+    final direction = placement.direction;
     final spec = gantry.spec;
     final drive = if (suffix == "X") spec.driveX else if (suffix == "Z") spec.driveZ else spec.driveY;
     final driveJoint = switch drive {
@@ -76,8 +100,9 @@ class GantrySwitches {
         // Rack supports stay outboard; the sensor and offset flag use
         // the opposite face, with a short integral attachment tab.
         point[outboardAxis] = (sign < 0 ? bounds.max[outboardAxis] : bounds.min[outboardAxis]) - sign * 27;
-        customTrigger = GantrySwitchTrigger(gantry.drawing("switchTrigger" + suffix), dimensions[0], dimensions[1],
-          dimensions[2], 20, 6, sign * 17, 0);
+        customTrigger = GantrySwitchTrigger(gantry.drawing("switchTrigger" + suffix),
+          {width: dimensions[0], depth: dimensions[1], height: dimensions[2]},
+          {width: 20, depth: 6, x: sign * 17, y: 0});
       }
     }
     // Z workpieces rise in front of the column. Keep the fixed switches
@@ -104,13 +129,13 @@ class GantrySwitches {
         final bridgeWidth = bounds.min[0] + 3 - (point[0] - dimensions[0] / 2);
         final bridgeDepth = column.min[1] - bounds.max[1];
         customTrigger = GantrySwitchTrigger(gantry.drawing("switchTrigger" + suffix),
-          dimensions[0],
-          dimensions[1],
-          dimensions[2],
-          bridgeWidth,
-          bridgeDepth,
-          (bridgeWidth - dimensions[0]) / 2,
-          (bounds.max[1] - 3 + column.min[1] - 3) / 2 - point[1]);
+          {width: dimensions[0], depth: dimensions[1], height: dimensions[2]},
+          {
+            width: bridgeWidth,
+            depth: bridgeDepth,
+            x: (bridgeWidth - dimensions[0]) / 2,
+            y: (bounds.max[1] - 3 + column.min[1] - 3) / 2 - point[1]
+          });
       }
     }
 
@@ -155,28 +180,33 @@ class GantrySwitches {
       final origin = [for (i in 0...3) face[i] - normal[i] * (sensor.spec.length + sensor.spec.sensingDistance)];
       final pose = AxisBuilder.orient(origin[0], origin[1], origin[2], direction, normal);
       final mount = id + "Mount";
-      mountSwitch(gantry, mount, fixed, moving, trigger, suffix, origin, pose, sensor.spec.diameter);
+      mountSwitch(gantry, mount, {fixed: fixed, moving: moving, trigger: trigger, suffix: suffix},
+        {origin: origin, pose: pose, diameter: sensor.spec.diameter});
       gantry.attach(id, sensor, pose, mount);
       gantry.addTripSwitch(id,
         axis.id,
         id,
         {instanceId: trigger, connectorName: kind + suffix},
         side,
-        kind == "home" ? "home" : "limit",
-        suffix == "YRight" ? 2 : 1,
-        driveJoint);
+        {
+          role: kind == "home" ? "home" : "limit",
+          seed: suffix == "YRight" ? 2 : 1,
+          driveJoint: driveJoint
+        });
     }
   }
 
   static function mountSwitch(gantry:Gantry,
       id:String,
-      fixed:String,
-      moving:String,
-      trigger:String,
-      suffix:String,
-      origin:Array<Float>,
-      sensorPose:AssemblyFrame,
-      diameter:Float):Void {
+      axis:SwitchAxisContext,
+      sensor:SwitchSensorPlacement):Void {
+    final fixed = axis.fixed;
+    final moving = axis.moving;
+    final trigger = axis.trigger;
+    final suffix = axis.suffix;
+    final origin = sensor.origin;
+    final sensorPose = sensor.pose;
+    final diameter = sensor.diameter;
     final spec = gantry.spec;
     final host = GantrySupports.mountBounds(gantry.component(fixed), gantry.zeroPose(fixed));
     final target = GantrySupports.mountBounds(gantry.component(trigger), gantry.zeroPose(trigger));
@@ -281,11 +311,8 @@ class GantrySwitches {
     gantry.attach(id,
       GantryBoredBracket(gantry.drawing(id),
       id,
-      hi[0] - lo[0],
-      hi[1] - lo[1],
-      hi[2] - lo[2],
-      AssemblyFrames.compose(AssemblyFrames.inverse(pose), sensorPose),
-      diameter + 0.5,
+      {width: hi[0] - lo[0], depth: hi[1] - lo[1], height: hi[2] - lo[2]},
+      {face: AssemblyFrames.compose(AssemblyFrames.inverse(pose), sensorPose), clearanceDiameter: diameter + 0.5},
       sections),
       pose,
       fixed);

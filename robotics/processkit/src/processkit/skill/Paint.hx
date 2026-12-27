@@ -1,21 +1,14 @@
 package processkit.skill;
 
-import collisionkit.CollisionDescription;
-import processkit.skill.FinishSurface.FinishSpec;
+import processkit.skill.FinishSurface.FinishPlatform;
+import processkit.skill.FinishSurface.FinishTarget;
 import processkit.work.CoverageMap;
-import processkit.work.WorkSurface;
-import robotkit.core.Robot;
 import robotkit.core.RobotSnapshot;
-import robotkit.manipulation.Manipulator;
-import robotkit.manipulation.ToolPlanningContext;
-import robotkit.navigation.Navigator;
-import robotkit.perception.PerceptionSnapshot;
 import robotkit.skill.Skill;
 import robotkit.skill.SkillResult;
 import robotkit.skill.SkillStatus;
 import robotkit.tool.ChannelToolAdapter;
 import robotkit.tool.Sprayer;
-import spatialkit.Transform3;
 
 /**
  * `FinishSurface` bound to a `Sprayer`: `setProcessOn` commands the
@@ -25,20 +18,11 @@ import spatialkit.Transform3;
 class Paint implements Skill {
   public final finish:FinishSurface;
 
-  public function new(navigator:Navigator,
-      manipulator:Manipulator,
-      robot:Robot,
-      map_T_surface:Transform3,
-      surface:WorkSurface,
-      spec:FinishSpec,
-      observePerception:(RobotSnapshot) -> PerceptionSnapshot,
+  public function new(platform:FinishPlatform,
+      target:FinishTarget,
       sprayer:Sprayer,
       litersPerMinute:Float,
-      pressureBar:Float,
-      seed:Array<Float>,
-      runner:SurfacePlanRunner,
-      ?obstacles:CollisionDescription,
-      ?toolPlanning:ToolPlanningContext) {
+      pressureBar:Float) {
     if (sprayer == null) throw "Paint requires a sprayer";
     final adapter = ChannelToolAdapter();
     adapter.bind("surface.process", event -> {
@@ -53,19 +37,7 @@ class Paint implements Skill {
       sprayer.setFlow(on ? litersPerMinute : 0.0, event.scheduledTimeNs);
       sprayer.setPressure(on ? pressureBar : 0.0, event.scheduledTimeNs);
     });
-    finish = FinishSurface(navigator,
-      manipulator,
-      robot,
-      map_T_surface,
-      surface,
-      spec,
-      observePerception,
-      runner,
-      adapter,
-      "surface.process",
-      seed,
-      obstacles,
-      toolPlanning);
+    finish = FinishSurface(platform, target, adapter, "surface.process");
   }
 
   public function coverage():Null<CoverageMap> return finish.coverage;

@@ -4,7 +4,6 @@ import cadkit.modeling.Part;
 import cadkit.parametric.HoleSpec;
 import cadkit.parametric.HoleSpec.HoleKind;
 import materia.assembly.AssemblyFrames;
-import materia.project.ThreadSpecData.ThreadHand;
 
 /**
  * The holes a host is cut with to take a flanged part, as hole records in the face frame (origin on the flange face, +Z into
@@ -110,7 +109,7 @@ class MountingHoles {
   public static function tappedKind(thread:String, ?length:Float, ?engagement:Float):HoleKind {
     final screw = machinekit.catalog.MetricThreadCatalog.catalog().get(thread);
     if (screw == null) throw 'No catalogue thread "$thread" for tapped holes';
-    final spec = cadkit.threads.ThreadSpec(thread, screw.diameter, screw.pitch, 1, RightHand, true);
+    final spec = cadkit.threads.ThreadSpec(thread, screw.diameter, screw.pitch, {internal: true});
     return Tapped({spec: spec.data(), length: length, engagement: engagement});
   }
 

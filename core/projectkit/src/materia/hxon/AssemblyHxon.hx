@@ -440,15 +440,15 @@ class AssemblyHxon {
       final compId = comp.id ?? labelOf(comp.header);
       final connectors:Array<AssemblyConnector> = [];
       for (conn in comp.connector) {
-        final frame = compileFrame(conn.x,
-          conn.y,
-          conn.z,
-          conn.rx,
-          conn.ry,
-          conn.rz,
-          conn.quaternion,
-          mmPerUnit,
-          'connector "${labelOf(conn.header)}"')?;
+        final frame = compileFrame({
+          x: conn.x,
+          y: conn.y,
+          z: conn.z,
+          rx: conn.rx,
+          ry: conn.ry,
+          rz: conn.rz,
+          quaternion: conn.quaternion
+        }, mmPerUnit, 'connector "${labelOf(conn.header)}"')?;
         final compiledConn:AssemblyConnector = conn.reference != null ? {
           name: conn.name ?? labelOf(conn.header),
           frame: frame,
@@ -568,15 +568,15 @@ class AssemblyHxon {
     final occId = occ.id ?? labelOf(occ.header);
     final compId = resolveName(componentLookup, occ.component);
     if (compId == null) return Err('occurrence "$occId" references unknown component "${occ.component}"');
-    final pose = compileFrame(occ.x,
-      occ.y,
-      occ.z,
-      occ.rx,
-      occ.ry,
-      occ.rz,
-      occ.quaternion,
-      mmPerUnit,
-      'occurrence "$occId"')?;
+    final pose = compileFrame({
+      x: occ.x,
+      y: occ.y,
+      z: occ.z,
+      rx: occ.rx,
+      ry: occ.ry,
+      rz: occ.rz,
+      quaternion: occ.quaternion
+    }, mmPerUnit, 'occurrence "$occId"')?;
     final resolvedGroup = occ.group_path ?? inheritedGroup;
     final compiled:AssemblyComponentOccurrence = {
       id: occId,
@@ -741,15 +741,15 @@ class AssemblyHxon {
         final occId = resolveName(occurrenceLookup, rp.occurrence);
         if (occId == null)
           return Err('state root_pose "${labelOf(rp.header)}" references unknown occurrence "${rp.occurrence}"');
-        final pose = compileFrame(rp.x,
-          rp.y,
-          rp.z,
-          rp.rx,
-          rp.ry,
-          rp.rz,
-          rp.quaternion,
-          mmPerUnit,
-          'root_pose "${labelOf(rp.header)}"')?;
+        final pose = compileFrame({
+          x: rp.x,
+          y: rp.y,
+          z: rp.z,
+          rx: rp.rx,
+          ry: rp.ry,
+          rz: rp.rz,
+          quaternion: rp.quaternion
+        }, mmPerUnit, 'root_pose "${labelOf(rp.header)}"')?;
         rootPoses.push({occurrence: occId, pose: pose});
       }
     }
@@ -836,18 +836,13 @@ class AssemblyHxon {
     };
   }
 
-  static function compileFrame(x:Millimetres,
-      y:Millimetres,
-      z:Millimetres,
-      rx:Radians,
-      ry:Radians,
-      rz:Radians,
-      quaternion:Null<Array<Float>>,
+  static function compileFrame(input:HxonFrameInput,
       mmPerUnit:Float,
       owner:String):Result<AssemblyFrame, String> {
-    final px = x.value / mmPerUnit;
-    final py = y.value / mmPerUnit;
-    final pz = z.value / mmPerUnit;
+    final px = input.x.value / mmPerUnit;
+    final py = input.y.value / mmPerUnit;
+    final pz = input.z.value / mmPerUnit;
+    final quaternion = input.quaternion;
     if (quaternion != null) {
       if (quaternion.length != 4) return Err('$owner quaternion requires 4 components, got ${quaternion.length}');
       final norm = Math.sqrt(quaternion[0] * quaternion[0]
@@ -859,12 +854,12 @@ class AssemblyHxon {
         quaternion[3] / norm));
     }
     // Intrinsic Z-Y-X (roll=rx, pitch=ry, yaw=rz) unit quaternion
-    final cx = Math.cos(rx.value * 0.5);
-    final sx = Math.sin(rx.value * 0.5);
-    final cy = Math.cos(ry.value * 0.5);
-    final sy = Math.sin(ry.value * 0.5);
-    final cz = Math.cos(rz.value * 0.5);
-    final sz = Math.sin(rz.value * 0.5);
+    final cx = Math.cos(input.rx.value * 0.5);
+    final sx = Math.sin(input.rx.value * 0.5);
+    final cy = Math.cos(input.ry.value * 0.5);
+    final sy = Math.sin(input.ry.value * 0.5);
+    final cz = Math.cos(input.rz.value * 0.5);
+    final sz = Math.sin(input.rz.value * 0.5);
     return Ok(AssemblyFrame(px, py, pz, sx * cy * cz - cx * sy * sz, cx * sy * cz + sx * cy * sz,
       cx * cy * sz - sx * sy * cz, cx * cy * cz + sx * sy * sz));
   }
@@ -894,4 +889,14 @@ class AssemblyHxon {
   static function labelOf(header:BlockHeader):String {
     return header.labels.length > 0 ? header.labels[0] : (header.id ?? header.kind);
   }
+}
+
+private typedef HxonFrameInput = {
+  x:Millimetres,
+  y:Millimetres,
+  z:Millimetres,
+  rx:Radians,
+  ry:Radians,
+  rz:Radians,
+  quaternion:Null<Array<Float>>
 }

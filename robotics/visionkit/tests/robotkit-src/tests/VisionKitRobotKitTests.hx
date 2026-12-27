@@ -47,19 +47,13 @@ class VisionKitRobotKitTests {
     }
     final model = CameraModel(width, height, 500, 500, 320, 240);
     final calibration = CameraCalibration(model, 0.1, "2026-09-29T00:00:00Z", "synthetic marker", "test");
-    final frame = SensorFrame("cam",
-      "camera",
-      "cam-frame",
-      Int64.ofInt(1),
-      Int64.ofInt(100),
-      [],
-      Int64.ofInt(110),
-      "",
-      null,
-      null,
-      "camera.clock",
-      "host.clock",
-      CameraImage(width, height, "rgb8", pixels));
+    final frame = SensorFrame("cam", "camera", "cam-frame", Int64.ofInt(1), Int64.ofInt(100), [], {
+      receivedTimestampNs: Int64.ofInt(110),
+      linkId: "",
+      sourceClockId: "camera.clock",
+      receivedClockId: "host.clock",
+      image: CameraImage(width, height, "rgb8", pixels)
+    });
     final detector = VisionKitFiducialDetector(calibration, MarkerDetector.ARUCO_4X4_50, 0.24);
     final markers = detector.detect(frame);
     if (markers.length != 1 || markers[0].markerId != 7
@@ -97,49 +91,41 @@ class VisionKitRobotKitTests {
 
   static function testLifting():Void {
     final camera = CameraModel(16, 12, 8, 8, 8, 6);
-    final rgb = SensorFrame("rgb",
-      "camera",
-      "cam",
-      Int64.ofInt(7),
-      Int64.ofInt(100),
-      [],
-      Int64.ofInt(110),
-      "",
-      null,
-      null,
-      "source",
-      "host",
-      CameraImage(16, 12, "rgb8", Bytes.alloc(16 * 12 * 3)));
+    final rgb = SensorFrame("rgb", "camera", "cam", Int64.ofInt(7), Int64.ofInt(100), [], {
+      receivedTimestampNs: Int64.ofInt(110),
+      linkId: "",
+      sourceClockId: "source",
+      receivedClockId: "host",
+      image: CameraImage(16, 12, "rgb8", Bytes.alloc(16 * 12 * 3))
+    });
     final depthBytes = Bytes.alloc(16 * 12 * 4);
     for (i in 0...16 * 12) depthBytes.setFloat(i * 4, 2.0);
-    final depth = SensorFrame("depth",
-      "camera",
-      "cam",
-      Int64.ofInt(7),
-      Int64.ofInt(100),
-      [],
-      Int64.ofInt(110),
-      "",
-      null,
-      null,
-      "source",
-      "host",
-      CameraImage(16, 12, "depth32f", depthBytes));
+    final depth = SensorFrame("depth", "camera", "cam", Int64.ofInt(7), Int64.ofInt(100), [], {
+      receivedTimestampNs: Int64.ofInt(110),
+      linkId: "",
+      sourceClockId: "source",
+      receivedClockId: "host",
+      image: CameraImage(16, 12, "depth32f", depthBytes)
+    });
     final digest = "0000000000000000000000000000000000000000000000000000000000000000";
     final box = ImageDetection("crate", 0.9, 8, 5, 2, 2);
-    final observation = ImageDetectionObservation("test",
-      "model",
-      "rgb",
-      "model",
-      digest,
-      "cam",
-      Int64.ofInt(7),
-      Int64.ofInt(100),
-      Int64.ofInt(110),
-      "source",
-      "host",
-      Int64.ofInt(120),
-      "host",
+    final observation = ImageDetectionObservation({
+      producerId: "test",
+      pipelineId: "model",
+      sensorId: "rgb",
+      modelId: "model",
+      modelDigest: digest,
+      sourceFrameId: "cam"
+    },
+      {
+        sequence: Int64.ofInt(7),
+        sourceTimestampNs: Int64.ofInt(100),
+        receivedTimestampNs: Int64.ofInt(110),
+        sourceClockId: "source",
+        receivedClockId: "host",
+        completedTimestampNs: Int64.ofInt(120),
+        completedClockId: "host"
+      },
       [box],
       0);
     final source = (_:SensorFrame) -> observation;
@@ -149,38 +135,26 @@ class VisionKitRobotKitTests {
       || value.frameId != "cam" || value.sourceClockId != "source") {
       throw "Depth lifting position or metadata is wrong";
     }
-    final stale = SensorFrame("depth",
-      "camera",
-      "cam",
-      Int64.ofInt(8),
-      Int64.ofInt(100),
-      [],
-      Int64.ofInt(110),
-      "",
-      null,
-      null,
-      "source",
-      "host",
-      depth.image);
+    final stale = SensorFrame("depth", "camera", "cam", Int64.ofInt(8), Int64.ofInt(100), [], {
+      receivedTimestampNs: Int64.ofInt(110),
+      linkId: "",
+      sourceClockId: "source",
+      receivedClockId: "host",
+      image: depth.image
+    });
     try {
       lifter.observe([rgb, stale]);
       throw "Stale depth was accepted";
     } catch (error:Exception) {
       if ('$error' == "Stale depth was accepted") throw error;
     }
-    final wrongTime = SensorFrame("depth",
-      "camera",
-      "cam",
-      Int64.ofInt(7),
-      Int64.ofInt(101),
-      [],
-      Int64.ofInt(110),
-      "",
-      null,
-      null,
-      "source",
-      "host",
-      depth.image);
+    final wrongTime = SensorFrame("depth", "camera", "cam", Int64.ofInt(7), Int64.ofInt(101), [], {
+      receivedTimestampNs: Int64.ofInt(110),
+      linkId: "",
+      sourceClockId: "source",
+      receivedClockId: "host",
+      image: depth.image
+    });
     try {
       lifter.observe([rgb, wrongTime]);
       throw "Mismatched timestamp was accepted";
@@ -190,19 +164,23 @@ class VisionKitRobotKitTests {
     final pitch = Math.PI / 4;
     final mount = Transform3(0, 0, 1, 0, Math.sin(pitch / 2), 0, Math.cos(pitch / 2));
     final groundBox = ImageDetection("crate", 0.9, 7, 5, 2, 1);
-    final groundObservation = ImageDetectionObservation("test",
-      "model",
-      "rgb",
-      "model",
-      digest,
-      "cam",
-      Int64.ofInt(7),
-      Int64.ofInt(100),
-      Int64.ofInt(110),
-      "source",
-      "host",
-      Int64.ofInt(120),
-      "host",
+    final groundObservation = ImageDetectionObservation({
+      producerId: "test",
+      pipelineId: "model",
+      sensorId: "rgb",
+      modelId: "model",
+      modelDigest: digest,
+      sourceFrameId: "cam"
+    },
+      {
+        sequence: Int64.ofInt(7),
+        sourceTimestampNs: Int64.ofInt(100),
+        receivedTimestampNs: Int64.ofInt(110),
+        sourceClockId: "source",
+        receivedClockId: "host",
+        completedTimestampNs: Int64.ofInt(120),
+        completedClockId: "host"
+      },
       [groundBox],
       0);
     final ground = ImageDetectionLifter(camera, "rgb", _ -> groundObservation, null, "body", mount);

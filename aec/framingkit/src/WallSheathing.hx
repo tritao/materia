@@ -41,6 +41,20 @@ struct SheathingPiece {
   }
 }
 
+private typedef CornerWrap = {
+  final start:Bool;
+  final overlap:Float;
+  final offset:Float;
+  final edge:Float;
+}
+
+private typedef EndPanelSpan = {
+  final start:Bool;
+  final role:String;
+  final low:Float;
+  final high:Float;
+}
+
 private struct SheetCutout {
   public final start:Float;
   public final end:Float;
@@ -135,8 +149,22 @@ class WallSheathing {
       if (exterior) {
         final prior = outside - core / 2;
         final edge = wall.exteriorPositive ? -core / 2 + prior : -wall.faceDepth(false) + prior;
-        if (startWrap > 0) cornerPieces(result, wall, layer, height, true, startWrap, offset, edge);
-        if (endWrap > 0) cornerPieces(result, wall, layer, height, false, endWrap, offset, edge);
+        if (startWrap > 0) {
+          cornerPieces(result, wall, layer, height, {
+            start: true,
+            overlap: startWrap,
+            offset: offset,
+            edge: edge
+          });
+        }
+        if (endWrap > 0) {
+          cornerPieces(result, wall, layer, height, {
+            start: false,
+            overlap: endWrap,
+            offset: offset,
+            edge: edge
+          });
+        }
         outside += layer.thickness;
       }
       else {
@@ -315,25 +343,35 @@ class WallSheathing {
     final outside = layers[layers.length - 1];
     if (inside == null || outside.face != "exterior") return;
     if (inside.material == outside.material && inside.thickness == outside.thickness) {
-      endPanel(result, wall, inside, height, start, "cap", -wall.faceDepth(false), wall.faceDepth(true));
+      endPanel(result, wall, inside, height, {
+        start: start,
+        role: "cap",
+        low: -wall.faceDepth(false),
+        high: wall.faceDepth(true)
+      });
       return;
     }
     final core = wall.assembly.coreThickness;
     final interiorAtPositive = !wall.exteriorPositive;
     final negative = interiorAtPositive ? outside : inside;
     final positive = interiorAtPositive ? inside : outside;
-    endPanel(result, wall, negative, height, start, "cap", -wall.faceDepth(false), core / 2);
-    endPanel(result, wall, positive, height, start, "cap", -core / 2, wall.faceDepth(true));
+    endPanel(result, wall, negative, height, {start: start, role: "cap", low: -wall.faceDepth(false), high: core / 2});
+    endPanel(result, wall, positive, height, {start: start, role: "cap", low: -core / 2, high: wall.faceDepth(true)});
   }
 
   static function cornerPieces(result:Array<SheathingPiece>, wall:Wall, layer:Layer, height:Float,
-      start:Bool, overlap:Float, offset:Float, edge:Float):Void {
+      wrap:CornerWrap):Void {
+    final start = wrap.start;
+    final overlap = wrap.overlap;
+    final offset = wrap.offset;
+    final edge = wrap.edge;
     final side = start ? "start" : "end";
     var along = start ? 0.0 : wall.span() - overlap;
     var width = overlap;
     if (wall.independent()) {
       // Preserve the FreeCAD baseline convention for standalone partitions.
-      endPanel(result, wall, layer, height, start, "wrap-return", edge, edge + layer.thickness);
+      endPanel(result, wall, layer, height,
+        {start: start, role: "wrap-return", low: edge, high: edge + layer.thickness});
     } else {
       // Turn each layer at its own outside plane, ending at the butt wall's start.
       final outer = Math.abs(offset) + layer.thickness / 2;
@@ -354,12 +392,12 @@ class WallSheathing {
   }
 
   static function endPanel(result:Array<SheathingPiece>, wall:Wall, layer:Layer, height:Float,
-      start:Bool, role:String, low:Float, high:Float):Void {
-    final side = start ? "start" : "end";
-    final along = start ? -layer.thickness : wall.span();
-    final component = WallComponent('sheathing/$role/$side/${layer.id}', layer.material + " " + role,
-      along, 0, layer.thickness, height, high - low, offset: (low + high) / 2);
-    result.push(SheathingPiece(component, layer.material, layer.thickness, role, source: layer));
+      span:EndPanelSpan):Void {
+    final side = span.start ? "start" : "end";
+    final along = span.start ? -layer.thickness : wall.span();
+    final component = WallComponent('sheathing/${span.role}/$side/${layer.id}', layer.material + " " + span.role,
+      along, 0, layer.thickness, height, span.high - span.low, offset: (span.low + span.high) / 2);
+    result.push(SheathingPiece(component, layer.material, layer.thickness, span.role, source: layer));
   }
 
   /** Net installed quantities grouped by wall, material and nominal section or thickness. */

@@ -395,7 +395,7 @@ function joined(body:String):String {
 @:test function creationWorkflow():Void {
   final blank = archkit.Authoring.template("Empty").unwrap();
   Expect.that(blank.levels[0].spaces.length == 0 && Preview.svg(blank).contains("Ground"));
-  final first = archkit.Authoring.room(blank, "10", 0, 0, 10000, 8000, "Main").unwrap();
+  final first = archkit.Authoring.room(blank, "10", 0, 0, 10000, 8000, {label: "Main"}).unwrap();
   final split = archkit.Authoring.partition(first, "a1", true, 6000).unwrap();
   final interior = split.levels[0].walls.filter(w -> w.neighbor != "")[0];
   final combined = archkit.Authoring.merge(split, interior.id).unwrap();
@@ -448,8 +448,8 @@ function joined(body:String):String {
 
 @:test function legacyRoomNames():Void {
   final blank = archkit.Authoring.template("Empty").unwrap();
-  final named = archkit.Authoring.room(blank, "10", 0, 0, 3000, 3000, "Room 1").unwrap();
-  final legacy = archkit.Authoring.room(named, "10", 3000, 0, 3000, 3000, "Room a2").unwrap();
+  final named = archkit.Authoring.room(blank, "10", 0, 0, 3000, 3000, {label: "Room 1"}).unwrap();
+  final legacy = archkit.Authoring.room(named, "10", 3000, 0, 3000, 3000, {label: "Room a2"}).unwrap();
   final level = legacy.levels[0];
   Expect.equal(legacy.roomLabel(level, level.spaces[0]), "Room 1");
   Expect.equal(legacy.roomLabel(level, level.spaces[1]), "Room 2");
@@ -522,15 +522,15 @@ function joined(body:String):String {
 
 @:test function independentWalls():Void {
   final blank = archkit.Authoring.template("Empty").unwrap();
-  final first = archkit.Authoring.wall(blank, "10", 6000, 0, 0, 0, "e0", "Entry").unwrap();
+  final first = archkit.Authoring.wall(blank, "10", {x: 6000, y: 0, ex: 0, ey: 0}, "e0", "Entry").unwrap();
   final initial = first.levels[0].walls[0];
   Expect.that(initial.independent() && initial.x == 0 && initial.endX() == 6000);
   Expect.that(!Preview.svg(first).contains("NaN"));
-  Expect.that(archkit.Authoring.wall(first, "10", 100, 0, 2600, 0, "e1").isErr());
-  Expect.that(archkit.Authoring.wall(first, "10", 0, 0, 0, 0, "e1").isErr());
-  Expect.that(archkit.Authoring.wall(first, "10", 0, 0, 200, 200, "e1").isErr());
-  Expect.that(archkit.Authoring.wall(first, "10", 0, 0, 0, 200, "bad").isErr());
-  final tee = archkit.Authoring.wall(first, "10", 3200, 0, 3200, -2500, "e1").unwrap();
+  Expect.that(archkit.Authoring.wall(first, "10", {x: 100, y: 0, ex: 2600, ey: 0}, "e1").isErr());
+  Expect.that(archkit.Authoring.wall(first, "10", {x: 0, y: 0, ex: 0, ey: 0}, "e1").isErr());
+  Expect.that(archkit.Authoring.wall(first, "10", {x: 0, y: 0, ex: 200, ey: 200}, "e1").isErr());
+  Expect.that(archkit.Authoring.wall(first, "10", {x: 0, y: 0, ex: 0, ey: 200}, "bad").isErr());
+  final tee = archkit.Authoring.wall(first, "10", {x: 3200, y: 0, ex: 3200, ey: -2500}, "e1").unwrap();
   Expect.that(tee.levels[0].wallNetwork().along(initial.id)[1].kind == Tee);
   Expect.that(archkit.Authoring.opening(tee, initial.id, "door", 2800, 900, 2100).isErr());
   final door = archkit.Authoring.opening(tee, initial.id, "door", 600, 900, 2100).unwrap();
@@ -539,7 +539,7 @@ function joined(body:String):String {
   Expect.equal(archkit.Authoring.remove(first, initial.id).unwrap().binding.document.source,
     blank.binding.document.source);
   final mixed = archkit.Authoring.room(blank, "10", 0, 0, 6000, 4000).unwrap();
-  final connected = archkit.Authoring.wall(mixed, "10", 2000, 0, 2000, 4000, "e1").unwrap();
+  final connected = archkit.Authoring.wall(mixed, "10", {x: 2000, y: 0, ex: 2000, ey: 4000}, "e1").unwrap();
   Expect.equal(connected.levels[0].walls.length, 5);
   Expect.equal(connected.levels[0].spaces.length, 1);
 }
@@ -596,9 +596,9 @@ function joined(body:String):String {
   Expect.equal(reverse.levels[0].walls[3].x, 1500);
   Expect.equal(reverse.levels[0].walls[2].endX(), 6000);
   Expect.that(archkit.WallEdit.move(plan, "a1", 1500).isErr());
-  final first = archkit.Authoring.wall(archkit.Authoring.template("Empty").unwrap(), "10", 0, 0, 5000, 0,
-    "e0").unwrap();
-  final tee = archkit.Authoring.wall(first, "10", 2300, 0, 2300, 2500, "e0").unwrap();
+  final first = archkit.Authoring.wall(archkit.Authoring.template("Empty").unwrap(), "10",
+    {x: 0, y: 0, ex: 5000, ey: 0}, "e0").unwrap();
+  final tee = archkit.Authoring.wall(first, "10", {x: 2300, y: 0, ex: 2300, ey: 2500}, "e0").unwrap();
   Expect.that(archkit.WallEdit.move(tee, "a2", 5200).isErr());
   Expect.that(archkit.WallEdit.resize(tee, "a1", true, 2100).isErr());
   Expect.equal(archkit.WallEdit.move(tee, "a2", 2600).unwrap().levels[0].walls[0].length, 5000);
@@ -620,8 +620,8 @@ function joined(body:String):String {
   final joined = archkit.WallEdit.join(split, seams[0].first, seams[0].second).unwrap();
   Expect.equal(joined.binding.document.source, source);
   final blank = archkit.Authoring.template("Empty").unwrap();
-  final first = archkit.Authoring.wall(blank, "10", 0, 0, 0, -3000, "e0").unwrap();
-  final other = archkit.Authoring.wall(first, "10", 0, 0, 0, 3000, "e1").unwrap();
+  final first = archkit.Authoring.wall(blank, "10", {x: 0, y: 0, ex: 0, ey: -3000}, "e0").unwrap();
+  final other = archkit.Authoring.wall(first, "10", {x: 0, y: 0, ex: 0, ey: 3000}, "e1").unwrap();
   Expect.equal(archkit.WallEdit.seams(other.levels[0]).length, 0);
   Expect.that(archkit.WallEdit.join(other, "a1", "a2").isErr());
   final reverse = archkit.WallEdit.split(first, "a1", -1100).unwrap();
@@ -634,7 +634,7 @@ function joined(body:String):String {
   final plan = Plan.load(Embed.text("../../examples/enclosure.hxon")).unwrap();
   final open = archkit.Authoring.remove(plan, "a5").unwrap();
   Expect.equal(open.enclosures(0).length, 0);
-  final divided = archkit.Authoring.wall(plan, "10", 3000, 0, 3000, 3000, "e1").unwrap();
+  final divided = archkit.Authoring.wall(plan, "10", {x: 3000, y: 0, ex: 3000, ey: 3000}, "e1").unwrap();
   final faces = divided.enclosures(0);
   Expect.equal(faces.length, 2);
   Expect.that(faces[0].areaM2 == 13 && faces[0].perimeterM == 16);
@@ -670,7 +670,7 @@ function joined(body:String):String {
   Expect.equal(faces.length, 2);
   Expect.that(faces[0].areaM2 == 96 && faces[0].perimeterM == 48);
   Expect.that(faces[1].areaM2 == 4 && faces[1].perimeterM == 8);
-  level.spaces.push(bimkit.core.Space("r", "Room", "", -500, -500, 1000, 1000));
+  level.spaces.push(bimkit.core.Space("r", "Room", "", {x: -500, y: -500, width: 1000, depth: 1000}));
   final remaining = archkit.Enclosure.detect(level);
   Expect.that(remaining.length == 1 && remaining[0].areaM2 == 96);
   walls.pop();
@@ -709,7 +709,7 @@ function joined(body:String):String {
 @:test function subdividePromotedRoom():Void {
   final plan = Plan.load(Embed.text("../../examples/enclosure.hxon")).unwrap();
   final named = archkit.Authoring.promote(plan, "10", 2500, 1000, "West").unwrap();
-  final divided = archkit.Authoring.wall(named, "10", 3000, 0, 3000, 3000, "e1").unwrap();
+  final divided = archkit.Authoring.wall(named, "10", {x: 3000, y: 0, ex: 3000, ey: 3000}, "e1").unwrap();
   final rooms = divided.levels[0].spaces;
   Expect.equal(rooms[1].label, "Room 1");
   Expect.that(archkit.PlanDrawing.hasEntrance(divided.levels[0], rooms[0]));
@@ -733,11 +733,11 @@ function joined(body:String):String {
 @:test function divideAcrossRoomPoint():Void {
   final plan = Plan.load(Embed.text("../../examples/enclosure.hxon")).unwrap();
   final named = archkit.Authoring.promote(plan, "10", 3000, 1000, "Café", "public").unwrap();
-  final cut = archkit.Authoring.wall(named, "10", 3000, 3000, 3000, 0, "e1").unwrap();
+  final cut = archkit.Authoring.wall(named, "10", {x: 3000, y: 3000, ex: 3000, ey: 0}, "e1").unwrap();
   final rooms = cut.levels[0].spaces;
   Expect.that(rooms.length == 2 && rooms[0].label == "Café" && rooms[0].areaM2() == 13);
   Expect.that(rooms[1].use == "public" && rooms[1].areaM2() == 9);
-  final partial = archkit.Authoring.wall(named, "10", 3000, 0, 3000, 1500, "e1").unwrap();
+  final partial = archkit.Authoring.wall(named, "10", {x: 3000, y: 0, ex: 3000, ey: 1500}, "e1").unwrap();
   Expect.that(partial.levels[0].spaces.length == 1 && partial.areaM2() == 22);
   final complete = archkit.WallEdit.resize(partial, partial.levels[0].walls[6].id, true, 3000).unwrap();
   Expect.that(complete.levels[0].spaces.length == 2 && complete.areaM2() == 22);
@@ -763,11 +763,11 @@ function joined(body:String):String {
   final plan = Plan.load(Embed.text("../../examples/enclosure.hxon")).unwrap();
   final source = archkit.Authoring.promote(plan, "10", 2500, 1000, "West").unwrap().binding.document.source;
   final fixed = Plan.load(source.replace("x = 2500mm", "x = 2m + 500mm")).unwrap();
-  final cut = archkit.Authoring.wall(fixed, "10", 3000, 0, 3000, 3000, "e1").unwrap();
+  final cut = archkit.Authoring.wall(fixed, "10", {x: 3000, y: 0, ex: 3000, ey: 3000}, "e1").unwrap();
   Expect.that(archkit.WallEdit.move(cut, cut.levels[0].walls[6].id, 2400).isErr());
   Expect.that(cut.binding.document.source.contains("x = 2m + 500mm"));
   final free = Plan.load(source.replace("y = 1000mm", "y = 2m - 1m")).unwrap();
-  final split = archkit.Authoring.wall(free, "10", 3000, 0, 3000, 3000, "e1").unwrap();
+  final split = archkit.Authoring.wall(free, "10", {x: 3000, y: 0, ex: 3000, ey: 3000}, "e1").unwrap();
   final moved = archkit.WallEdit.move(split, split.levels[0].walls[6].id, 2400).unwrap();
   Expect.that(moved.binding.document.source.contains("y = 2m - 1m"));
 }
@@ -820,7 +820,7 @@ function joined(body:String):String {
 @:test function partialInteriorWall():Void {
   final blank = archkit.Authoring.template("Empty").unwrap();
   final plan = archkit.Authoring.room(blank, "10", 0, 0, 6000, 4000).unwrap();
-  final partial = archkit.Authoring.wall(plan, "10", 2000, 0, 2000, 2000, "e1").unwrap();
+  final partial = archkit.Authoring.wall(plan, "10", {x: 2000, y: 0, ex: 2000, ey: 2000}, "e1").unwrap();
   final level = partial.levels[0];
   final measured = partial.roomMeasure(level, level.spaces[0]);
   Expect.that(measured.areaM2 == 20.868 && measured.perimeterM == 22.5);
@@ -838,7 +838,7 @@ function joined(body:String):String {
   final expanded = width.setLength(6000).unwrap();
   Expect.equal(expanded.levels[0].walls[0].length, 6300);
   final named = archkit.Authoring.promote(plan, "10", 1200, 1000, "Study").unwrap();
-  final split = archkit.Authoring.wall(named, "10", 3000, 0, 3000, 3000, "e1").unwrap();
+  final split = archkit.Authoring.wall(named, "10", {x: 3000, y: 0, ex: 3000, ey: 3000}, "e1").unwrap();
   final east = split.levels[0].spaces[1].id;
   final dimension = archkit.ClearDimension.bind(split, 0, east, true).unwrap();
   Expect.that(dimension.preferred == West && dimension.length == 2790);
@@ -926,7 +926,7 @@ function joined(body:String):String {
   final shell = Plan.load(Embed.text("../../examples/enclosure.hxon")).unwrap();
   Expect.that(archkit.DimensionLock.set(archkit.ClearDimension.bind(shell, 0, null, true).unwrap(), true).isErr());
   final named = archkit.Authoring.promote(shell, "10", 1200, 1000, "Study").unwrap();
-  final split = archkit.Authoring.wall(named, "10", 3000, 0, 3000, 3000, "e1").unwrap();
+  final split = archkit.Authoring.wall(named, "10", {x: 3000, y: 0, ex: 3000, ey: 3000}, "e1").unwrap();
   final room = split.levels[0].spaces[1].id;
   final locked = archkit.DimensionLock.set(archkit.ClearDimension.bind(split, 0, room, true).unwrap(), true).unwrap();
   final both = archkit.DimensionLock.set(archkit.ClearDimension.bind(locked, 0, room, false).unwrap(), true).unwrap();
@@ -960,7 +960,7 @@ function joined(body:String):String {
   final shell = Plan.load(Embed.text("../../examples/enclosure.hxon")).unwrap();
   final clear = archkit.Authoring.remove(shell, "a7").unwrap();
   final named = archkit.Authoring.promote(clear, "10", 4000, 1000, "Study").unwrap();
-  final divided = archkit.Authoring.wall(named, "10", 2000, 0, 2000, 3000, "e1").unwrap();
+  final divided = archkit.Authoring.wall(named, "10", {x: 2000, y: 0, ex: 2000, ey: 3000}, "e1").unwrap();
   final dim = archkit.ClearDimension.bind(divided, 0, divided.levels[0].spaces[0].id, true).unwrap();
   final locked = archkit.DimensionLock.set(dim, true).unwrap();
   Expect.that(archkit.WallEdit.move(divided, "a2", 6300).isOk());
@@ -1219,7 +1219,7 @@ function stacked():Plan {
 @:test function accessThroughPartition():Void {
   final base = Plan.load(Embed.text("../../examples/enclosure.hxon")).unwrap();
   final named = archkit.Authoring.promote(base, "10", 2500, 1000, "West").unwrap();
-  final divided = archkit.Authoring.wall(named, "10", 3000, 0, 3000, 3000, "e1").unwrap();
+  final divided = archkit.Authoring.wall(named, "10", {x: 3000, y: 0, ex: 3000, ey: 3000}, "e1").unwrap();
   final ground = divided.levels[0];
   Expect.equal(divided.warnings(ground).count, 1);
   Expect.that(divided.warnings(ground).get(ground.spaces[1].id) != null);
@@ -1272,11 +1272,30 @@ function stacked():Plan {
   final net = plan.roomMeasure(upper, upper.spaces[0]);
   final uncut = free.roomMeasure(free.levels[1], free.levels[1].spaces[0]);
   Expect.that(net.spansAt(5200, 3800) == null && Math.round((uncut.areaM2 - net.areaM2) * 100) == 336);
-  final pair = archkit.Authoring.stair(plan, 0, 1800, 2000, "east", 4480, 1000).unwrap();
+  final pair = archkit.Authoring.stair(plan, 0, {
+    x: 1800,
+    y: 2000,
+    direction: "east",
+    run: 4480,
+    width: 1000
+  }).unwrap();
   Expect.that(pair.building.stairs.length == 2 && pair.levels[1].slabs.length == 5);
-  final reverse = archkit.Authoring.stair(free, 0, 6280, 3800, "west", 4480, 1000, 16).unwrap();
+  final reverse = archkit.Authoring.stair(free, 0, {
+    x: 6280,
+    y: 3800,
+    direction: "west",
+    run: 4480,
+    width: 1000,
+    risers: 16
+  }).unwrap();
   Expect.that(reverse.building.stairs[0].strips[0].sign == -1 && reverse.building.stairs[0].riser == 187.5);
-  Expect.that(archkit.Authoring.stair(plan, 0, 1800, 3800, "east", 4200, 950).isErr());
+  Expect.that(archkit.Authoring.stair(plan, 0, {
+    x: 1800,
+    y: 3800,
+    direction: "east",
+    run: 4200,
+    width: 950
+  }).isErr());
   Expect.that(archkit.Authoring.column(plan, "10", "20", 4500, 3800, 250, 250).isErr());
   for (bad in [
     source.replace("risers = 0", "risers = 1"),
@@ -1328,7 +1347,16 @@ function stacked():Plan {
   final empty = archkit.Authoring.remove(l, "c1").unwrap();
   for (direction in ["east", "west", "north", "south"]) {
     for (layout in ["l-left", "l-right", "u-left", "u-right"]) {
-      final plan = archkit.Authoring.stair(empty, 0, 4000, 2500, direction, 1000, 500, 16, 2000, layout).unwrap();
+      final plan = archkit.Authoring.stair(empty, 0, {
+        x: 4000,
+        y: 2500,
+        direction: direction,
+        run: 1000,
+        width: 500,
+        risers: 16,
+        headroom: 2000,
+        layout: layout
+      }).unwrap();
       final s = plan.building.stairs[0];
       final a = s.strips[0];
       final b = s.strips[2];
@@ -1340,8 +1368,18 @@ function stacked():Plan {
       Expect.that(layout.endsWith("left") ? cross > 0 : cross < 0);
     }
   }
-  for (layout in ["l-left", "u-right", "invalid"])
-    Expect.that(archkit.Authoring.stair(empty, 0, 4000, 2500, "east", 1000, 500, 3, 2000, layout).isErr());
+  for (layout in ["l-left", "u-right", "invalid"]) {
+    Expect.that(archkit.Authoring.stair(empty, 0, {
+      x: 4000,
+      y: 2500,
+      direction: "east",
+      run: 1000,
+      width: 500,
+      risers: 3,
+      headroom: 2000,
+      layout: layout
+    }).isErr());
+  }
 }
 
 @:test function detailedStairs():Void {
@@ -1395,8 +1433,18 @@ function stacked():Plan {
   for (direction in ["east", "west", "north", "south"]) {
     for (layout in ["l-left", "l-right", "u-left", "u-right"]) {
       for (n in [0, 2, 3, 4]) {
-        final current = archkit.Authoring.stair(empty, 0, 4000, 2500, direction, 950, 500, 17, 2000, layout, n,
-          40).unwrap();
+        final current = archkit.Authoring.stair(empty, 0, {
+          x: 4000,
+          y: 2500,
+          direction: direction,
+          run: 950,
+          width: 500,
+          risers: 17,
+          headroom: 2000,
+          layout: layout,
+          winders: n,
+          stringerWidth: 40
+        }).unwrap();
         final stair = current.building.stairs[0];
         final turn = stair.strips[1];
         final pieces = stair.pieces.filter(p -> p.strip == 1);
@@ -1476,8 +1524,17 @@ function stacked():Plan {
   for (direction in ["east", "west", "north", "south"]) {
     for (layout in ["l-left", "l-right", "u-left", "u-right"]) {
       for (n in [2, 3, 4]) {
-        final current = archkit.Authoring.stair(empty, 0, 4000, 2500, direction, 950, 500, 17, 2000, layout,
-          n).unwrap();
+        final current = archkit.Authoring.stair(empty, 0, {
+          x: 4000,
+          y: 2500,
+          direction: direction,
+          run: 950,
+          width: 500,
+          risers: 17,
+          headroom: 2000,
+          layout: layout,
+          winders: n
+        }).unwrap();
         final stair = current.building.stairs[0];
         final corner = stair.strips[1];
         var expected = 0.0;
@@ -1515,8 +1572,20 @@ function stacked():Plan {
         final back = layout.startsWith("u-");
         final outer = layout.endsWith("left") ? "right" : "left";
         final spec = bimkit.core.Stair.RailingSpec.preset(outer, "steel", "glass", false);
-        final stair = archkit.Authoring.stair(empty, 0, 4000, 2500, direction, 1120, 500, 18, 2000,
-          layout, winders, 0, 950, spec).unwrap().building.stairs[0];
+        final stair = archkit.Authoring.stair(empty, 0, {
+          x: 4000,
+          y: 2500,
+          direction: direction,
+          run: 1120,
+          width: 500,
+          risers: 18,
+          headroom: 2000,
+          layout: layout,
+          winders: winders,
+          stringerWidth: 0,
+          railHeight: 950,
+          railing: spec
+        }).unwrap().building.stairs[0];
         final rails = stair.pieces.filter(p -> p.role == "rail");
         final landing = (stair.strips[1].offset + 1) * stair.riser;
         var caps = 0;
@@ -1598,8 +1667,20 @@ function stacked():Plan {
   final empty = archkit.Authoring.remove(plan, "c1").unwrap();
   // Inside a U return the flights share an open edge. Only the outer pane meets a guard.
   for (layout in ["u-left", "u-right"]) {
-    final back = archkit.Authoring.stair(empty, 0, 4000, 2500, "east", 1120, 500, 12, 2000,
-      layout, 0, 0, 950, stair.spec.railing).unwrap().building.stairs[0];
+    final back = archkit.Authoring.stair(empty, 0, {
+      x: 4000,
+      y: 2500,
+      direction: "east",
+      run: 1120,
+      width: 500,
+      risers: 12,
+      headroom: 2000,
+      layout: layout,
+      winders: 0,
+      stringerWidth: 0,
+      railHeight: 950,
+      railing: stair.spec.railing
+    }).unwrap().building.stairs[0];
     final backPanes = back.pieces.filter(p -> p.strip == 2 && p.role == "glass");
     final mid = back.strips[2].part.y + 250;
     final inner = backPanes.filter(p -> (p.low < mid) == (layout == "u-left"));
@@ -1608,8 +1689,20 @@ function stacked():Plan {
     Expect.that(outer.length > 0 && !outer.exists(p -> p.path.exists(v -> v.z > back.slabUnderside)));
   }
   for (direction in ["east", "west", "north", "south"]) {
-    final straight = archkit.Authoring.stair(empty, 0, 4000, 2500, direction, 1650, 500, 12, 2000,
-      "straight", 0, 0, 950, stair.spec.railing).unwrap().building.stairs[0];
+    final straight = archkit.Authoring.stair(empty, 0, {
+      x: 4000,
+      y: 2500,
+      direction: direction,
+      run: 1650,
+      width: 500,
+      risers: 12,
+      headroom: 2000,
+      layout: "straight",
+      winders: 0,
+      stringerWidth: 0,
+      railHeight: 950,
+      railing: stair.spec.railing
+    }).unwrap().building.stairs[0];
     final panels = straight.pieces.filter(p -> p.strip == 0 && p.role == "glass");
     Expect.that(panels.length > 0 && !panels.exists(p -> p.path.exists(v -> v.z > straight.slabUnderside)));
     // A horizontal guard owns the outside corner, with no second post beside it.
@@ -1651,9 +1744,20 @@ function stacked():Plan {
       "south"
     ]) {
       final rail = bimkit.core.Stair.RailingSpec.preset("left", "timber", "horizontal", true);
-      final turnedStair = archkit.Authoring.stair(empty, 0, 4000, 2500, direction, 1120, 500, 12, 2000, layout, 0, 0,
-        950,
-        rail).unwrap().building.stairs[0];
+      final turnedStair = archkit.Authoring.stair(empty, 0, {
+        x: 4000,
+        y: 2500,
+        direction: direction,
+        run: 1120,
+        width: 500,
+        risers: 12,
+        headroom: 2000,
+        layout: layout,
+        winders: 0,
+        stringerWidth: 0,
+        railHeight: 950,
+        railing: rail
+      }).unwrap().building.stairs[0];
       final first = turnedStair.strips[0];
       final bars = turnedStair.pieces.filter(p -> p.strip == 0 && p.role == "rail");
       Expect.that(bars.length == 1 && turnedStair.pieces.exists(p -> p.role == "infill"));

@@ -151,7 +151,8 @@ class WeldProbeTests {
       }
     }
     final firstStages = WeldProbePatterns.stages(work, 3, [], envelope);
-    check(WeldProbePatterns.stages(work, 3, [], envelope, 3, 9, (_, _, _) -> false).length == 0,
+    check(WeldProbePatterns.stages(work, 3, [], envelope,
+      {clearance: 3, divisions: 9, possible: (_, _, _) -> false}).length == 0,
       "A contact pattern cannot reuse points excluded by arm configuration screening");
     check(firstStages.length > 0, "Actual CAD supplies first-plane patterns under the complete parking envelope");
     for (stage in firstStages) {
@@ -175,7 +176,7 @@ class WeldProbeTests {
     final measuredNormals:Array<Vector> = [];
     for (count in [3, 2, 1]) {
       final provider = observedBounds(measuredEnvelope);
-      final options = WeldProbePatterns.stages(work, count, measuredNormals, provider, 3, 9);
+      final options = WeldProbePatterns.stages(work, count, measuredNormals, provider, {clearance: 3, divisions: 9});
       check(options.length > 0, 'Measured uncertainty permits a CAD-derived $count-contact stage');
       final stage = options[0];
       for (point in stage.points) {
@@ -210,12 +211,15 @@ class WeldProbeTests {
     }
     final tripleChecks = Map<String, Int>();
     final lazyTriples = WeldProbePatterns.stages(work,
-      3, [], reduced, 3, 9, (face, _, _) -> {
+      3, [], reduced, {clearance: 3,
+      divisions: 9,
+      possible: (face, _, _) -> {
         final prior = tripleChecks.get(face.name());
         tripleChecks.set(face.name(), prior == null ? 1 : prior + 1);
         return true;
-      });
-    final geometricTriples = WeldProbePatterns.stages(work, 3, [], reduced, 3, 9);
+      }
+    });
+    final geometricTriples = WeldProbePatterns.stages(work, 3, [], reduced, {clearance: 3, divisions: 9});
     check(lazyTriples.length == geometricTriples.length && lazyTriples.length > 0,
       "Lazy breadth selection retains every geometric three-contact stage");
     for (tested in tripleChecks) {
@@ -234,23 +238,29 @@ class WeldProbeTests {
     final screenedPoints = Map<String, Bool>();
     final repeatedScreenings = [0];
     final rejectedTriples = WeldProbePatterns.stages(work,
-      3, [], reduced, 3, 9, (face, point, _) -> {
+      3, [], reduced, {clearance: 3,
+      divisions: 9,
+      possible: (face, point, _) -> {
         final key = face.name() + ":" + point.x + ":" + point.y + ":" + point.z;
         if (screenedPoints.exists(key)) repeatedScreenings[0]++;
         screenedPoints.set(key, true);
         return false;
-      });
+      }
+    });
     check(rejectedTriples.length == 0 && screenedPoints.size() > 0 && repeatedScreenings[0] == 0,
       "Rejected lattice points are screened only once during farthest-point selection");
     final mixedScreenings = Map<String, Bool>();
     final mixedScreeningCount = [0];
     final mixedTriples = WeldProbePatterns.stages(work,
-      3, [], reduced, 3, 9, (face, point, _) -> {
+      3, [], reduced, {clearance: 3,
+      divisions: 9,
+      possible: (face, point, _) -> {
         final key = face.name() + ":" + point.x + ":" + point.y + ":" + point.z;
         final reachable = mixedScreeningCount[0]++ % 3 != 0;
         mixedScreenings.set(key, reachable);
         return reachable;
-      });
+      }
+    });
     check(mixedTriples.length > 0, "Mixed reachability still yields a checked three-contact stage");
     for (stage in mixedTriples) {
       for (point in stage.points) {
@@ -260,22 +270,28 @@ class WeldProbeTests {
       }
     }
     final oneFaceChecks = [0];
-    final oneFace = WeldProbePatterns.stages(work, 3, [], reduced, 3, 9, (face, _, _) -> {
-      oneFaceChecks[0]++;
-      check(face == geometricTriples[0].face, "Single-face screening never solves unused faces");
-      return true;
-    }, geometricTriples[0].face);
+    final oneFace = WeldProbePatterns.stages(work, 3, [], reduced, {clearance: 3,
+      divisions: 9,
+      possible: (face, _, _) -> {
+        oneFaceChecks[0]++;
+        check(face == geometricTriples[0].face, "Single-face screening never solves unused faces");
+        return true;
+      },
+        onlyFace: geometricTriples[0].face});
     check(oneFace.length == 1
       && oneFace[0].score == geometricTriples[0].score && oneFaceChecks[0] >= 3 && oneFaceChecks[0] <= 6,
       "Demand-driven screening preserves the selected geometric stage");
     final pairChecks = Map<String, Int>();
     final directPairs = WeldProbePatterns.stages(work,
-      2, [firstNormal], reduced, 3, 9, (face, _, _) -> {
+      2, [firstNormal], reduced, {clearance: 3,
+      divisions: 9,
+      possible: (face, _, _) -> {
         final prior = pairChecks.get(face.name());
         pairChecks.set(face.name(), prior == null ? 1 : prior + 1);
         return true;
-      });
-    final unfilteredPairs = WeldProbePatterns.stages(work, 2, [firstNormal], reduced, 3, 9);
+      }
+    });
+    final unfilteredPairs = WeldProbePatterns.stages(work, 2, [firstNormal], reduced, {clearance: 3, divisions: 9});
     check(directPairs.length > 0, "Reachable extrema yield second-plane stages");
     for (tested in pairChecks) {
       check(tested >= 2 && tested <= 4,
@@ -300,27 +316,35 @@ class WeldProbeTests {
     }
     final rejectedExtrema = Map<String, Bool>();
     final alternativePairs = WeldProbePatterns.stages(work,
-      2, [firstNormal], reduced, 3, 9, (face, _, _) -> {
+      2, [firstNormal], reduced, {clearance: 3,
+      divisions: 9,
+      possible: (face, _, _) -> {
         if (rejectedExtrema.exists(face.name())) return true;
         rejectedExtrema.set(face.name(), true);
         return false;
-      });
+      }
+    });
     check(alternativePairs.length > 0 && alternativePairs.length <= directPairs.length,
       "An unreachable extreme still permits a bounded alternate reachable pair");
-    check(WeldProbePatterns.stages(work, 2, [firstNormal], reduced, 3, 9, (_, _, _) -> false).length == 0,
+    check(WeldProbePatterns.stages(work, 2, [firstNormal], reduced, {
+      clearance: 3,
+      divisions: 9,
+      possible: (_, _, _) -> false
+    }).length == 0,
       "An entirely unreachable second plane is rejected");
     final thirdStages = WeldProbePatterns.stages(work, 1, [firstNormal, secondStages[0].face.normal], reduced);
     check(thirdStages.length > 0, "Third-plane candidates complete the independent three-plane basis");
     final screenings = [0];
-    final nearestStages = WeldProbePatterns.stages(work, 1, [firstNormal, secondStages[0].face.normal], reduced, 3, 9,
-      (_,
-      _,
-      _) -> {
+    final nearestStages = WeldProbePatterns.stages(work, 1, [firstNormal, secondStages[0].face.normal], reduced,
+      {clearance: 3,
+      divisions: 9,
+      possible: (_, _, _) -> {
         screenings[0]++;
         return true;
-      });
-    final unscreenedStages = WeldProbePatterns.stages(work, 1, [firstNormal, secondStages[0].face.normal], reduced, 3,
-      9);
+      }
+    });
+    final unscreenedStages = WeldProbePatterns.stages(work, 1, [firstNormal, secondStages[0].face.normal], reduced,
+      {clearance: 3, divisions: 9});
     check(screenings[0] == nearestStages.length
       && nearestStages.length >= unscreenedStages.length && nearestStages.length <= unscreenedStages.length * 8,
       "Single-contact selection screens a bounded spread on every eligible face");
@@ -335,27 +359,29 @@ class WeldProbeTests {
       check(nearest, "Bounded single-contact screening retains the geometric nearest point");
     }
     final previousDistance = Map<String, Float>();
-    final afterRejection = WeldProbePatterns.stages(work, 1, [firstNormal, secondStages[0].face.normal], reduced, 3, 9,
-      (face,
-      point,
-      _) -> {
+    final afterRejection = WeldProbePatterns.stages(work, 1, [firstNormal, secondStages[0].face.normal], reduced,
+      {clearance: 3,
+      divisions: 9,
+      possible: (face, point, _) -> {
         final delta = point.subtract(face.centre), square = delta.dot(delta);
         final prior = previousDistance.get(face.name());
         previousDistance.set(face.name(), square);
         if (prior == null) return false;
         check(square >= prior, "Single-contact screen samples move outward across the face");
         return true;
-      });
+      }
+    });
     check(afterRejection.length == nearestStages.length,
       "Bounded single-contact alternatives remain available after screen misses");
     final missed = [0];
-    final screenMisses = WeldProbePatterns.stages(work, 1, [firstNormal, secondStages[0].face.normal], reduced, 3, 9,
-      (_,
-      _,
-      _) -> {
+    final screenMisses = WeldProbePatterns.stages(work, 1, [firstNormal, secondStages[0].face.normal], reduced,
+      {clearance: 3,
+      divisions: 9,
+      possible: (_, _, _) -> {
         missed[0]++;
         return false;
-      });
+      }
+    });
     check(screenMisses.length > 0 && missed[0] == screenMisses.length
       && screenMisses.length <= unscreenedStages.length * 8,
       "Screen misses retain only a bounded set of CAD candidates for full checked planning");

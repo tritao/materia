@@ -190,47 +190,55 @@
      ]
     },
     {
+     "name": "CameraDistortion",
+     "kind": "typedef",
+     "file": "robotics/visionkit/src/visionkit/CameraModel.hx",
+     "fields": [
+      {
+       "name": "k1",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "k2",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "k3",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "model",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "p1",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "p2",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Optional lens distortion model and radial/tangential coefficients."
+    },
+    {
      "name": "CameraModel",
      "kind": "class",
      "file": "robotics/visionkit/src/visionkit/CameraModel.hx",
      "doc": "Materia camera convention: +X forward, +Y left, +Z up.",
      "fields": [
-      {
-       "name": "width",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "fx",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "fy",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "cx",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "cy",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
       {
        "name": "distortionModel",
        "kind": "var",
@@ -268,9 +276,45 @@
        "final": true
       },
       {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "fx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "fy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "cx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "cy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(width:Int, height:Int, fx:Float, fy:Float, cx:Float, cy:Float, distortionModel:Int = 0, k1:Float = 0, k2:Float = 0, p1:Float = 0, p2:Float = 0, k3:Float = 0)"
+       "signature": "(width:Int, height:Int, fx:Float, fy:Float, cx:Float, cy:Float, ?distortion:CameraDistortion)"
       },
       {
        "name": "native",

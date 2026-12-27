@@ -175,7 +175,7 @@ class FeatureGraphBoundsEstimator {
                   acc = unionBounds(acc, makeFiniteBounds(cx - r * rxFactor, cy - r * ryFactor, cz - r * rzFactor,
                     cx + r * rxFactor, cy + r * ryFactor, cz + r * rzFactor));
                 } else {
-                  acc = expandArcBounds(acc, cx, cy, cz, frame.dx, frame.dy, r, angleRad);
+                  acc = expandArcBounds(acc, {x: cx, y: cy, z: cz}, frame.dx, frame.dy, r, angleRad);
                 }
               }
               b = acc;
@@ -597,15 +597,15 @@ class FeatureGraphBoundsEstimator {
     return acc;
   }
 
-  static function expandArcBounds(acc:Null<FeatureGraphBounds>, cx:Float, cy:Float, cz:Float, u:Vec3, v:Vec3,
+  static function expandArcBounds(acc:Null<FeatureGraphBounds>, center:Vec3, u:Vec3, v:Vec3,
       r:Float, angleRad:Float):Null<FeatureGraphBounds> {
     var out = acc;
     final twoPi = 2.0 * Math.PI;
     function addAngle(theta:Float):Void {
       final ct = Math.cos(theta);
       final st = Math.sin(theta);
-      out = expandPoint(out, cx + r * (u.x * ct + v.x * st), cy + r * (u.y * ct + v.y * st),
-        cz + r * (u.z * ct + v.z * st));
+      out = expandPoint(out, center.x + r * (u.x * ct + v.x * st), center.y + r * (u.y * ct + v.y * st),
+        center.z + r * (u.z * ct + v.z * st));
     }
     addAngle(0.0);
     addAngle(angleRad);

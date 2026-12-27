@@ -2,6 +2,23 @@ package kinematicskit;
 
 import spatialkit.Vec3;
 
+/** Shoulder, elbow, and wrist body indices and local point offsets for a `SwivelTask`. */
+typedef SwivelArmPoints = {
+  shoulderBody:Int,
+  shoulder:Vec3,
+  elbowBody:Int,
+  elbow:Vec3,
+  wristBody:Int,
+  wrist:Vec3
+}
+
+/** Optional reference direction, softness, and label for a `SwivelTask`. */
+typedef SwivelTaskOptions = {
+  ?reference:Vec3,
+  ?soft:Bool,
+  ?name:String
+}
+
 /**
  * The swivel (elbow) angle of an arm with a shoulder, an elbow and a wrist
  * point: how far the elbow is turned about the shoulder-wrist line, measured
@@ -27,20 +44,23 @@ class SwivelTask implements KinematicTask {
   final scratch:Array<Float> = [for (_ in 0...27) 0.0];
   final pointJacobian:Array<Float> = [];
   final pose:Array<Float> = [for (_ in 0...7) 0.0];
+  final soft:Bool;
   var lastError = 0.0;
 
   public function new(model:KinematicModel,
-      shoulderBody:Int,
-      shoulder:Vec3,
-      elbowBody:Int,
-      elbow:Vec3,
-      wristBody:Int,
-      wrist:Vec3,
+      arm:SwivelArmPoints,
       public var target:Float,
       public var tolerance:Float,
-      ?reference:Vec3,
-      final soft:Bool = false,
-      ?name:String) {
+      ?options:SwivelTaskOptions) {
+    final shoulderBody = arm.shoulderBody;
+    final shoulder = arm.shoulder;
+    final elbowBody = arm.elbowBody;
+    final elbow = arm.elbow;
+    final wristBody = arm.wristBody;
+    final wrist = arm.wrist;
+    final reference = options?.reference;
+    soft = options?.soft ?? false;
+    final name = options?.name;
     for (body in [shoulderBody, elbowBody, wristBody]) {
       if (model == null
         || body < 0 || body >= model.bodyCount()) {

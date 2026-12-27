@@ -23,14 +23,16 @@ class RbkSfuAxis extends TwinRailScrewAxis {
   public static function componentsFor(layout:ScrewAxisLayout,
       motorModel:String = "OPENBUILDS-NEMA23-56",
       motorWasher:Bool = true):ScrewAxisComponents {
-    return ScrewAxisComponents(MotorMount.of("RBK12-57", null, "vallder"),
-      NemaStepper.model(motorModel),
-      SfuDrawingScrew("SFU1605", layout.screwLength, BallScrew.RACE_ROOT_DIAMETER),
-      SfuNut("SFU1605", BallScrew.RACE_ROOT_DIAMETER),
-      ScrewSupportUnit.model("BF12", "vallder"),
-      LinearRail.metric("HGH15CA", layout.railLength),
-      LinearRailBlock.metric("HGH15CA", LinearRailBlock.SUPPLIER),
-      motorWasher);
+    return ScrewAxisComponents({
+      mount: MotorMount.of("RBK12-57", null, "vallder"),
+      motor: NemaStepper.model(motorModel),
+      screw: SfuDrawingScrew("SFU1605", layout.screwLength, BallScrew.RACE_ROOT_DIAMETER),
+      nut: SfuNut("SFU1605", BallScrew.RACE_ROOT_DIAMETER),
+      support: ScrewSupportUnit.model("BF12", "vallder"),
+      rail: LinearRail.metric("HGH15CA", layout.railLength),
+      block: LinearRailBlock.metric("HGH15CA", LinearRailBlock.SUPPLIER),
+      motorWasher: motorWasher
+    });
   }
   public function new() {
     final layout = ScrewAxisLayout();

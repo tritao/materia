@@ -156,7 +156,7 @@ class HmiPartsTests {
     // Every glyph of the stroke font builds a valid solid (a stroke that touches itself fails the polygon).
     var i = 0;
     for (glyph in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-+./".graphemes()) {
-      final text = cadkit.modeling.StrokeText.solid(glyph, 3.0, 0.4, 0.0, 0.3, i % 2 == 0);
+      final text = cadkit.modeling.StrokeText.solid(glyph, 3.0, 0.4, 0.0, 0.3, {mirror: i % 2 == 0});
       check(text.volume() > 0, 'Stroke glyph $glyph has volume');
       text.close();
       i++;

@@ -268,8 +268,15 @@ class ViewportSketchOverlay implements std.Disposable {
     };
     hudSurface.beginPaint();
     final pillW = Math.max(124.0, summary.label.codePointCount() * 6.8 + 18.0);
-    ViewportHandleGizmo.paintReadoutPill(canvas, hudSurface, host.fonts, width - pillW * 0.5 - 12.0, 24.0,
-      width, height, summary.label, bg, border);
+    ViewportHandleGizmo.paintReadoutPill(canvas, hudSurface, host.fonts, {
+      cx: width - pillW * 0.5 - 12.0,
+      cy: 24.0,
+      viewportWidth: width,
+      viewportHeight: height,
+      text: summary.label,
+      bgColor: bg,
+      borderColor: border
+    });
   }
 
   /**

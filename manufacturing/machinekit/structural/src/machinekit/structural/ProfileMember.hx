@@ -137,7 +137,7 @@ class ProfileMember extends MachineComponent {
 /** Saved values retain section geometry; identity keys use a compact digest of that payload. */
 private class ProfileMemberRecipeType extends ComponentType {
   public function new(id:String, inputs:Array<ComponentParameter>, build:(ComponentValues) -> MachineComponent) {
-    super(id, inputs, build, true, true);
+    super(id, inputs, build, true, {materialInDesignation: true});
   }
   function compact(values:ComponentValues):ComponentValues {
     final result = resolve(values);

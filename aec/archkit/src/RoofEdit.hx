@@ -4,6 +4,14 @@ import std.document.Field;
 import std.expression.Value;
 import std.json.Json;
 
+private typedef EdgeOverrideSpec = {
+  final name:String;
+  final kind:String;
+  final label:String;
+  final existing:Null<String>;
+  final unit:String;
+}
+
 /** A change of form and pitch is one edit, including transitions to and from flat. */
 class RoofEdit {
   public static function save(plan:Plan, level:String, form:String, ridge:String, pitch:Int,
@@ -86,18 +94,30 @@ class RoofEdit {
   public static function setPitch(plan:Plan, id:String, end:bimkit.core.RoofEnd, pitch:Null<Int>):Result<Plan, String> {
     if (pitch != null && pitch <= 0) return Err("Edge pitch must be positive");
     if (!pitchEditable(plan, id, end)) return Err("Edit the pitch expression in HXON");
-    return setEdge(plan, id, end, pitch, "pitch", "slope", "Slope", end.slope?.id, "");
+    return setEdge(plan, id, end, pitch, {
+      name: "pitch",
+      kind: "slope",
+      label: "Slope",
+      existing: end.slope?.id,
+      unit: ""
+    });
   }
 
   public static function setOverhang(plan:Plan, id:String, end:bimkit.core.RoofEnd, mm:Null<Int>):Result<Plan, String> {
     if (mm != null && mm < 0) return Err("Edge overhang must be non-negative");
     if (!overhangEditable(plan, id, end)) return Err("Edit the overhang expression in HXON");
-    return setEdge(plan, id, end, mm, "overhang", "eave", "Eave", end.eave?.id, "mm");
+    return setEdge(plan, id, end, mm, {
+      name: "overhang",
+      kind: "eave",
+      label: "Eave",
+      existing: end.eave?.id,
+      unit: "mm"
+    });
   }
 
   /** Null restores inheritance without changing the parent or sibling overrides. */
-  static function setEdge(plan:Plan, id:String, end:bimkit.core.RoofEnd, value:Null<Int>, name:String,
-      kind:String, label:String, existing:Null<String>, unit:String):Result<Plan, String> {
+  static function setEdge(plan:Plan, id:String, end:bimkit.core.RoofEnd, value:Null<Int>,
+      spec:EdgeOverrideSpec):Result<Plan, String> {
     final roof = plan.building.roofs.find(r -> r.spec.id == id);
     final block = plan.binding.document.byId(id);
     if (roof == null || block == null || !roof.ends.exists(e -> e.owner == end.owner && e.face == end.face
@@ -105,21 +125,22 @@ class RoofEdit {
       && e.eave?.id == end.eave?.id && e.eave?.overhang == end.eave?.overhang)) {
       return Err("Select a current roof end");
     }
-    if (existing != null) {
-      final child = plan.binding.document.byId(existing);
-      if (child == null || child.kind != kind) return Err('Missing $kind override');
-      final field = child.field(name);
-      if (field == null) return Err('Missing $name');
+    if (spec.existing != null) {
+      final child = plan.binding.document.byId(spec.existing);
+      if (child == null || child.kind != spec.kind) return Err('Missing ${spec.kind} override');
+      final field = child.field(spec.name);
+      if (field == null) return Err('Missing ${spec.name}');
       if (value == null) return plan.resolveBinding(try plan.binding.restructure([Delete(child)]));
       return plan.resolveBinding(try plan.binding.edit([{
         field: field,
-        value: Number(value, unit == "mm" ? "length" : "")
+        value: Number(value, spec.unit == "mm" ? "length" : "")
       }]));
     }
     if (value == null) return Ok(plan);
     final key = Authoring.allocator(plan)();
     final owner = Json.print(Text(end.owner));
-    final text = '$kind "$label" #$key { owner = $owner face = "${end.face}" $name = $value$unit }';
+    final text =
+      '${spec.kind} "${spec.label}" #$key { owner = $owner face = "${end.face}" ${spec.name} = $value${spec.unit} }';
     return plan.resolveBinding(try plan.binding.restructure([Insert(block, text)]));
   }
 

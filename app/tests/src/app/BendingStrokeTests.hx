@@ -58,13 +58,33 @@ class BendingStrokeTests {
     final carrier = session.createObject(MotionType.Static, SimShape.box(3, 3, 0.1), Transform3(0, 0, -0.1));
     final carrierBody = NativeKitSim.nksim_session_get_object_body(session.nativeHandle(), carrier.handle);
     if (carrierBody.status != 0) throw "Stroke fixture carrier has no native body";
-    final stock = SimulatedSheet.atContact(session, source, source.flat(), bend.id, tooling, station, orientation,
-      Transform3.identity(), 7850);
+    final stock = SimulatedSheet.atContact(session, source, source.flat(), {
+      bend: bend.id,
+      tooling: tooling,
+      station: station,
+      orientation: orientation,
+      pressFrame: Transform3.identity()
+    }, {
+      density: 7850
+    });
     final grip = SheetGrip(source.walls()[0].id, Vec2(9, 9), true);
     final gripFromTcp = Transform3.from(Vec3(0.003, -0.007, 0.0001),
       Quat.fromAxisAngle(Vec3(0, 0, 1), 0.2));
-    final stroke = SimulatedSheetStroke(source, stock, bend.id, tooling, station, orientation, Transform3.identity(),
-      Transform3.identity(), PressCarrier.ofObject(session, carrier), grip, gripFromTcp, 0.00005, 0.0001);
+    final stroke = SimulatedSheetStroke(source, stock, {
+      bend: bend.id,
+      tooling: tooling,
+      station: station,
+      orientation: orientation,
+      worldFromPress: Transform3.identity(),
+      baseFromWorld: Transform3.identity(),
+      carrier: PressCarrier.ofObject(session, carrier)
+    }, {
+      grip: grip,
+      gripFromTcp: gripFromTcp
+    }, {
+      distance: 0.00005,
+      angle: 0.0001
+    });
     final initial = PressSheetPose.manufactured(source, stock.state(), bend.id, tooling, station, orientation);
     final gap = station.openTipHeight - station.dieTopHeight;
     final waiting = stroke.atRamPosition(gap + initial.depth - 0.05);
@@ -140,11 +160,30 @@ class BendingStrokeTests {
     if (stroke.releasedAngle != released)
       throw "A repeated decompression image must not release or rebuild the stock again";
 
-    final displaced = SimulatedSheet.atContact(session, source, source.flat(), bend.id, tooling, station, orientation,
-      Transform3.from(Vec3(0.001, 0, 0), Quat.identity()), 7850);
-    final unregistered = SimulatedSheetStroke(source, displaced, bend.id, tooling, station, orientation,
-      Transform3.identity(), Transform3.identity(), PressCarrier.ofObject(session, carrier), grip,
-      Transform3.identity(), 0.00005, 0.0001);
+    final displaced = SimulatedSheet.atContact(session, source, source.flat(), {
+      bend: bend.id,
+      tooling: tooling,
+      station: station,
+      orientation: orientation,
+      pressFrame: Transform3.from(Vec3(0.001, 0, 0), Quat.identity())
+    }, {
+      density: 7850
+    });
+    final unregistered = SimulatedSheetStroke(source, displaced, {
+      bend: bend.id,
+      tooling: tooling,
+      station: station,
+      orientation: orientation,
+      worldFromPress: Transform3.identity(),
+      baseFromWorld: Transform3.identity(),
+      carrier: PressCarrier.ofObject(session, carrier)
+    }, {
+      grip: grip,
+      gripFromTcp: Transform3.identity()
+    }, {
+      distance: 0.00005,
+      angle: 0.0001
+    });
     var rejected = false;
     try unregistered.update(feedback(gap + initial.depth, false), true, true)
     catch (error:SheetDiagnosis) {
@@ -159,9 +198,15 @@ class BendingStrokeTests {
     // bend patches must start there, without a one-tick flight from the source table.
     final destination = Transform3.from(Vec3(1, 1, 0.5), Quat.fromAxisAngle(Vec3(0, 0, 1), 0.4));
     final origin = Transform3.from(Vec3(-1, -1, 0.5), Quat.identity());
-    final moved = SimulatedSheet.atContact(session, source, source.flat(), bend.id, tooling, station, orientation,
-      origin,
-      7850);
+    final moved = SimulatedSheet.atContact(session, source, source.flat(), {
+      bend: bend.id,
+      tooling: tooling,
+      station: station,
+      orientation: orientation,
+      pressFrame: origin
+    }, {
+      density: 7850
+    });
     final flat = source.evaluate(source.flat());
     final pressContact = PressSheetPose.manufactured(source, source.flat(), bend.id, tooling, station, orientation);
     final rootTarget = destination.compose(transform(pressContact.placement))
@@ -212,7 +257,19 @@ class BendingStrokeTests {
   }
 
   static function feedback(ram:Float, decompressed:Bool):PressBrakeFeedback
-    return PressBrakeFeedback(false, true, false, !decompressed, false, decompressed, false, 0, ram, true, true);
+    return PressBrakeFeedback({
+      ready: false,
+      backgaugeInPosition: true,
+      atTop: false,
+      clamping: !decompressed,
+      atBottom: false,
+      decompressed: decompressed,
+      alarm: false,
+      alarmCode: 0,
+      ramPositionMm: ram,
+      fingerLeft: true,
+      fingerRight: true
+    });
 
   static function near(actual:Float, expected:Float, tolerance:Float, message:String):Void {
     if (Math.abs(actual - expected) > tolerance) throw '$message: $actual / $expected';

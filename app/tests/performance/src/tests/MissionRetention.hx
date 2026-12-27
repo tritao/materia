@@ -37,8 +37,12 @@ import tests.HeadlessEditorProfile.Target;
         inertia: [0.0000000000167, 0, 0, 0, 0.0000000000167, 0, 0, 0, 0.0000000000167], density: 1000
       }]
     };
-    editor.session.openGeneratedScene(data, null, null, model.definition("mission-retention"), null, centers, 1,
-      physical);
+    editor.session.openGeneratedScene(data, {
+      assemblyDefinition: model.definition("mission-retention"),
+      localCentersByDefinition: centers,
+      metresPerUnit: 1,
+      physical: physical
+    });
     editor.session.missions = [work("alpha")];
     editor.session.controllers = [
       {
@@ -68,8 +72,7 @@ import tests.HeadlessEditorProfile.Target;
   }
 
   public static function run(fonts:haxeon.ui.FontCollection, output:String, cycles:Int, frames:Array<String>):Void {
-    final editor = ReferenceEditorApp(fonts, output + "/mission-workspace.json", null, null, null, null, null, null,
-      true);
+    final editor = ReferenceEditorApp(fonts, output + "/mission-workspace.json", null, {demo: true});
     final frame = LayoutFrame(900, 620);
     function step(action:String, cycle:Int):Void {
       editor.invalidateView();

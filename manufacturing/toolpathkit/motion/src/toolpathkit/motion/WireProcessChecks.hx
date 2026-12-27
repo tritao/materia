@@ -14,6 +14,15 @@ import toolpathkit.setup.Setup;
 import toolpathkit.setup.WireFrame;
 import toolpathkit.setup.WireSweptClearance;
 
+private typedef WirePhaseState = {
+  watts:Float,
+  remaining:Float,
+  epoch:Int,
+  index:Int,
+  ?dwell:Bool,
+  ?outputOnly:Bool
+}
+
 /** Conservative authored preflight, followed by checks on actual compiled
     motion. Readiness is established by a wait or explicit settling dwell;
     no temperature sensor or unmeasured warm-up is invented. */
@@ -46,17 +55,38 @@ class WireProcessChecks {
             else if (value != watts) remaining = process.settlingSeconds;
           }
           watts = value;
-          if (process != null)
-            contexts.set(index, phase(frame.setup, MoveKind.Cut, source, watts, remaining, epoch, index, false, true));
+          if (process != null) {
+            contexts.set(index, phase(frame.setup, MoveKind.Cut, source, {
+              watts: watts,
+              remaining: remaining,
+              epoch: epoch,
+              index: index,
+              outputOnly: true
+            }));
+          }
         case Heat(_, _, _, source):
           throw WireProcessError("WIRE_HEATER", source, "Wire supplies require watts, not temperature setpoints");
         case Dwell(seconds, source):
-          if (process != null && seconds > 0)
-            contexts.set(index, phase(frame.setup, MoveKind.Cut, source, watts, remaining, epoch, index, true));
+          if (process != null && seconds > 0) {
+            contexts.set(index, phase(frame.setup, MoveKind.Cut, source, {
+              watts: watts,
+              remaining: remaining,
+              epoch: epoch,
+              index: index,
+              dwell: true
+            }));
+          }
           remaining = Math.max(0, remaining - seconds);
         case ProgramStop(source), OptionalStop(source):
-          if (process != null)
-            contexts.set(index, phase(frame.setup, MoveKind.Cut, source, watts, remaining, epoch, index, false, true));
+          if (process != null) {
+            contexts.set(index, phase(frame.setup, MoveKind.Cut, source, {
+              watts: watts,
+              remaining: remaining,
+              epoch: epoch,
+              index: index,
+              outputOnly: true
+            }));
+          }
           // Runtime removes open-loop output on hold. Reheat explicitly
           // after an operator stop; stale modal S is not renewed readiness.
           watts = 0;
@@ -83,7 +113,12 @@ class WireProcessChecks {
             }
             continue;
           }
-          final context = phase(frame.setup, kind, source, watts, remaining, epoch, index);
+          final context = phase(frame.setup, kind, source, {
+            watts: watts,
+            remaining: remaining,
+            epoch: epoch,
+            index: index
+          });
           final block = context.stock;
           final fixtures = context.fixtures;
           final declared = binding.installedSet(local);
@@ -116,8 +151,7 @@ class WireProcessChecks {
     return contexts;
   }
 
-  static function phase(setup:Setup, kind:MoveKind, source:Provenance, watts:Float, remaining:Float, epoch:Int,
-      index:Int, dwell:Bool = false, outputOnly:Bool = false):WireMotionContext {
+  static function phase(setup:Setup, kind:MoveKind, source:Provenance, state:WirePhaseState):WireMotionContext {
     final stock = setup.stock;
     if (stock == null) {
       throw WireProcessError("WIRE_STOCK_MISSING", source,
@@ -126,8 +160,15 @@ class WireProcessChecks {
     final block = translated(Fixture("stock", stock.minX, stock.maxX, stock.minY, stock.maxY, stock.bottom,
       stock.top), setup.workOrigin);
     final fixtures = [for (fixture in stock.fixtures) translated(fixture, setup.workOrigin)];
-    return WireMotionContext(kind, source, block, fixtures, watts, watts > 0 && remaining <= 1e-12, remaining,
-      epoch, index, dwell, outputOnly);
+    return WireMotionContext(kind, source, block, fixtures, {
+      watts: state.watts,
+      ready: state.watts > 0 && state.remaining <= 1e-12,
+      settlingRemaining: state.remaining,
+      heatEpoch: state.epoch,
+      authoredOpIndex: state.index,
+      dwell: state.dwell ?? false,
+      outputOnly: state.outputOnly ?? false
+    });
   }
 
   static function translated(box:Fixture, offset:Vec3):Fixture return Fixture(box.name, box.minX + offset.x,

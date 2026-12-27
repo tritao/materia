@@ -23,6 +23,7 @@ import processkit.session.SimulatedToolsSessionProvider;
 import processkit.session.WeldBeads;
 import robotkit.world.RobotWorld;
 import sensorkit.render.SceneLaserProfiler;
+import sensorkit.render.SceneLaserProfiler.LaserCaptureStamp;
 import sensorkit.render.SceneLaserSource;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
@@ -41,18 +42,15 @@ private class RecordedLaserProfiler extends SceneLaserProfiler {
   override public function capture(renderer:SceneRenderer,
       snapshot:SceneSnapshot,
       cameraWorld:Transform,
-      frame:String,
-      sequence:Int,
-      captureTime:Float,
-      deliveryTime:Float,
-      clock:String,
+      stamp:LaserCaptureStamp,
       ?captureView:SceneView):sensorkit.LaserProfile {
     final c = profiler.calibration;
     final view = captureView ?? SceneView();
     view.setViewProjection(viewProjection(cameraWorld));
     final depth = renderer.captureDepth(snapshot, view, c.width, c.height);
-    final profile = profiler.observe(depth, frame, sequence, captureTime, deliveryTime, clock);
-    records.push({sequence: sequence, depth: depth, camera: [for (index in 0...16) cameraWorld.element(index)]});
+    final profile = profiler.observe(depth, stamp.frame, stamp.sequence, stamp.captureTime, stamp.deliveryTime,
+      stamp.clock);
+    records.push({sequence: stamp.sequence, depth: depth, camera: [for (index in 0...16) cameraWorld.element(index)]});
     if (records.length > 8) records.shift();
     return profile;
   }

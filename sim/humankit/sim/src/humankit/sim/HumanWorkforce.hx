@@ -19,6 +19,13 @@ import robotkit.model.RobotModel;
 import robotkit.simulation.Simulation;
 import spatialkit.Transform3;
 
+/** Robot models and live simulation handle shared with a workforce for link clearance tracking. */
+typedef WorkforceRobots = {
+  ids:Array<String>,
+  models:Array<RobotModel>,
+  simulation:Simulation
+}
+
 /** One worker with the character and asset it animates; the worker is set once it is built. */
 class WorkforceEntry {
   public var worker:Null<HumanWorker>;
@@ -53,12 +60,10 @@ class HumanWorkforce implements SessionMember implements SessionOwnerThread {
       workers:Array<WorkforceWorker>,
       targets:HumanJobTargets,
       objectsById:Map<String, SimObject>,
-      robotIds:Array<String>,
-      robotModels:Array<RobotModel>,
-      simulation:Simulation):HumanWorkforce {
+      robots:WorkforceRobots):HumanWorkforce {
     final workforce = HumanWorkforce(scene);
     try workforce.populate(session,
-      workers, targets, objectsById, robotIds, robotModels, simulation) catch (failure:Exception) {
+      workers, targets, objectsById, robots) catch (failure:Exception) {
       workforce.dispose();
       throw failure;
     }
@@ -69,9 +74,7 @@ class HumanWorkforce implements SessionMember implements SessionOwnerThread {
       workers:Array<WorkforceWorker>,
       targets:HumanJobTargets,
       objectsById:Map<String, SimObject>,
-      robotIds:Array<String>,
-      robotModels:Array<RobotModel>,
-      simulation:Simulation):Void {
+      robots:WorkforceRobots):Void {
     for (record in workers) {
       final data = record;
       final asset = AnimationAsset.load(record.assetPath);
@@ -119,13 +122,13 @@ class HumanWorkforce implements SessionMember implements SessionOwnerThread {
         }
         worker.addZone(HumanZone(zoneId, polygon));
       }
-      for (robotIndex in 0...robotModels.length) {
-        for (bound in RobotLinkBounds.shapes(robotModels[robotIndex])) {
+      for (robotIndex in 0...robots.models.length) {
+        for (bound in RobotLinkBounds.shapes(robots.models[robotIndex])) {
           final linkIndex = bound.link;
           final offset = bound.offset;
           final radius = bound.radius;
-          worker.addRobotLinkPose(robotIds[robotIndex], () -> {
-            final link = simulation.linkPose(robotIndex, linkIndex);
+          worker.addRobotLinkPose(robots.ids[robotIndex], () -> {
+            final link = robots.simulation.linkPose(robotIndex, linkIndex);
             return RobotLinkBounds.worldCenter(link.position, link.rotation, offset);
           }, radius);
         }

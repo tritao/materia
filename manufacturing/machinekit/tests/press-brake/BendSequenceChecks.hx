@@ -39,13 +39,26 @@ class BendSequenceChecks {
     final geometry = PressGeometry.of(press);
     final prisms = CoalPrismQuery();
     final tooling = press.toolLayout.stations()[0].processTooling();
-    final stock = SheetMaterial("sequence-steel", 1.5, SheetDemoParts.kFactorsA(), ProcessBendRule(tooling), {
-      uts: 400,
-      yield: 250,
-      youngs: 205000
+    final stock = SheetMaterial("sequence-steel", 1.5, {
+      kFactors: SheetDemoParts.kFactorsA(),
+      process: ProcessBendRule(tooling),
+      mechanical: {
+        uts: 400,
+        yield: 250,
+        youngs: 205000
+      }
     });
     var grips = GeometricGripCheck(geometry, GripperBox(10, 10, 15), prisms);
-    var timing = BendTimeModel(press.phaseSpeeds, 1, 3, 1, 4, 2, 200, 100, 0.3);
+    var timing = BendTimeModel(press.phaseSpeeds, {
+      handlingSec: 1,
+      flipSec: 3,
+      turnSec: 1,
+      regripSec: 4,
+      stationSec: 2,
+      transferSpeed: 200,
+      gaugeSpeed: 100,
+      dwellSec: 0.3
+    });
     var planner = BendSequencer(geometry, AirBending(), timing, grips, prisms);
     final sheet = switch part {
       case 0: SheetDemoParts.p1(stock);
@@ -90,7 +103,16 @@ class BendSequenceChecks {
       final derived = PressGeometry.of(elevated);
       activePress = elevated;
       grips = GeometricGripCheck(derived, GripperBox(10, 10, 15), prisms);
-      timing = BendTimeModel(elevated.phaseSpeeds, 1, 3, 1, 4, 2, 200, 100, 0.3);
+      timing = BendTimeModel(elevated.phaseSpeeds, {
+        handlingSec: 1,
+        flipSec: 3,
+        turnSec: 1,
+        regripSec: 4,
+        stationSec: 2,
+        transferSpeed: 200,
+        gaugeSpeed: 100,
+        dwellSec: 0.3
+      });
       planner = BendSequencer(derived, AirBending(), timing, grips, prisms);
     }
     trace("Planning " + label + " with " + grips.candidates(sheet).length + " grip candidates");
@@ -267,7 +289,16 @@ class BendSequenceChecks {
   }
 
   public static function checkTimeBounds():Void {
-    final timing = BendTimeModel(CylinderPhaseSpeeds(100, 20, 5, 10, 40), 1, 3, 1, 4, 2, 200, 100, 0.3);
+    final timing = BendTimeModel(CylinderPhaseSpeeds(100, 20, 5, 10, 40), {
+      handlingSec: 1,
+      flipSec: 3,
+      turnSec: 1,
+      regripSec: 4,
+      stationSec: 2,
+      transferSpeed: 200,
+      gaugeSpeed: 100,
+      dwellSec: 0.3
+    });
     near(timing.cycleTime(60), 12.3, "Hydraulic timing integrates approach, working, return and dwell");
     near(timing.cycleTime(20), 3.3, "Short stroke never enters the working phase");
     near(timing.minimumActionTime(60, 20), 13.5, "Action bound includes handling and checked withdrawal");

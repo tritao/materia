@@ -60,23 +60,54 @@ struct MachiningJobOperation {
   public final boundsY:Null<Float>;
 }
 
+/** Construction payload for `MachiningJobAttachment`. */
+typedef MachiningJobAttachmentSpec = {
+  path:Null<String>,
+  label:String,
+  units:String,
+  assemblyName:Null<String>,
+  machine:Null<MachiningJobMachineBindings>,
+  axes:Array<MachiningJobAxisBinding>,
+  stock:MachiningJobStock,
+  tools:Array<MachiningJobTool>,
+  operations:Array<MachiningJobOperation>,
+  envelopeX:Float,
+  envelopeY:Float,
+  envelopeZ:Float
+}
+
 /**
  * Pure-data runtime attachment capability produced when a `.job.hxon` machining job is attached
  * to a project session, ready for Play Mode and MuJoCo execution without UI or physics coupling.
  */
 class MachiningJobAttachment implements ExtensionCapability {
-  public function new(public final path:Null<String>,
-      public final label:String,
-      public final units:String,
-      public final assemblyName:Null<String>,
-      public final machine:Null<MachiningJobMachineBindings>,
-      public final axes:Array<MachiningJobAxisBinding>,
-      public final stock:MachiningJobStock,
-      public final tools:Array<MachiningJobTool>,
-      public final operations:Array<MachiningJobOperation>,
-      public final envelopeX:Float,
-      public final envelopeY:Float,
-      public final envelopeZ:Float) {}
+  public final path:Null<String>;
+  public final label:String;
+  public final units:String;
+  public final assemblyName:Null<String>;
+  public final machine:Null<MachiningJobMachineBindings>;
+  public final axes:Array<MachiningJobAxisBinding>;
+  public final stock:MachiningJobStock;
+  public final tools:Array<MachiningJobTool>;
+  public final operations:Array<MachiningJobOperation>;
+  public final envelopeX:Float;
+  public final envelopeY:Float;
+  public final envelopeZ:Float;
+
+  public function new(spec:MachiningJobAttachmentSpec) {
+    path = spec.path;
+    label = spec.label;
+    units = spec.units;
+    assemblyName = spec.assemblyName;
+    machine = spec.machine;
+    axes = spec.axes;
+    stock = spec.stock;
+    tools = spec.tools;
+    operations = spec.operations;
+    envelopeX = spec.envelopeX;
+    envelopeY = spec.envelopeY;
+    envelopeZ = spec.envelopeZ;
+  }
 
   /** Look up a declared cutting tool by `#id`. */
   public function toolById(id:String):Null<MachiningJobTool> return tools.find(t -> t.id == id);
@@ -172,9 +203,20 @@ class MachiningJobDocumentKind implements DocumentKindContribution {
       ? validateAgainstAssembly(parsed, assembly).errors
       : validateStandalone(parsed);
     if (errors.length > 0) return Err(errors.join("; "));
-    final attachment:ExtensionCapability = MachiningJobAttachment(path, parsed.label, parsed.units,
-      assembly?.name, parsed.machine, parsed.axes.copy(), parsed.stock, parsed.tools.copy(),
-      parsed.operations.copy(), parsed.envelopeX, parsed.envelopeY, parsed.envelopeZ);
+    final attachment:ExtensionCapability = MachiningJobAttachment({
+      path: path,
+      label: parsed.label,
+      units: parsed.units,
+      assemblyName: assembly?.name,
+      machine: parsed.machine,
+      axes: parsed.axes.copy(),
+      stock: parsed.stock,
+      tools: parsed.tools.copy(),
+      operations: parsed.operations.copy(),
+      envelopeX: parsed.envelopeX,
+      envelopeY: parsed.envelopeY,
+      envelopeZ: parsed.envelopeZ
+    });
     return Ok(attachment);
   }
 

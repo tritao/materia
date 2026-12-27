@@ -11,6 +11,15 @@ import materia.tooling.process.CastingProcessSpec.ProcessSpecs;
 import materia.tooling.process.FillAnalysis;
 import materia.tooling.process.OrthogonalSections;
 
+private typedef SpecPatch = {
+  var ?recipeFingerprint:String;
+  var ?maximumAirEscapeWidthMm:Float;
+  var ?clearAirEscape:Bool;
+  var ?mixComposition:materia.tooling.process.PourPlanning.MixComposition;
+  var ?castability:CastabilityLimits;
+  var ?compound:CompoundDatasheet;
+}
+
 class CastabilityTests {
   static var assertions = 0;
 
@@ -120,20 +129,18 @@ class CastabilityTests {
         owner: f.owner,
         adjustable: f.adjustable
       };
-  static function withSpec(s:CastingProcessSpec, ?recipeFingerprint:String,
-      ?maximumAirEscapeWidthMm:Float, ?setAirEscape:Bool,
-      ?mixComposition:materia.tooling.process.PourPlanning.MixComposition, ?setMix:Bool,
-      ?castability:CastabilityLimits, ?compound:CompoundDatasheet):CastingProcessSpec return {
-        id: s.id,
-        revision: s.revision,
-        recipeFingerprint: recipeFingerprint ?? s.recipeFingerprint,
-        pourRateMm3PerSecond: s.pourRateMm3PerSecond,
-        maximumAirEscapeWidthMm: setAirEscape == true ? maximumAirEscapeWidthMm : s.maximumAirEscapeWidthMm,
-        mixComposition: setMix == true ? mixComposition : s.mixComposition,
-        mixer: s.mixer,
-        castability: castability ?? s.castability,
-        compound: compound ?? s.compound
-      };
+  static function withSpec(s:CastingProcessSpec, patch:SpecPatch):CastingProcessSpec return {
+    id: s.id,
+    revision: s.revision,
+    recipeFingerprint: patch.recipeFingerprint ?? s.recipeFingerprint,
+    pourRateMm3PerSecond: s.pourRateMm3PerSecond,
+    maximumAirEscapeWidthMm: patch.clearAirEscape == true
+      ? null : (patch.maximumAirEscapeWidthMm ?? s.maximumAirEscapeWidthMm),
+    mixComposition: patch.mixComposition ?? s.mixComposition,
+    mixer: s.mixer,
+    castability: patch.castability ?? s.castability,
+    compound: patch.compound ?? s.compound
+  };
   static function withCastability(c:CastabilityLimits, ?maximumAggregateSizeMm:Float,
       ?setAggregate:Bool, ?minimumPassageAggregateRatio:Float,
       ?setRatio:Bool):CastabilityLimits return {
@@ -263,25 +270,31 @@ class CastabilityTests {
     document = withDoc(document, null, withSetup(document.setup, ToolingCodec.inputFingerprint(document.input)));
     final before = ToolingCodec.canonical(document);
     var spec = SpecFixtures.process();
-    spec = withSpec(spec,
-      ToolingCodec.recipeFingerprint(document.recipe),
-      null, false, null, false,
-      withCastability(spec.castability, 4, true, 3, true),
-      withCompound(spec.compound, null, CompoundThicknessLimit.Section(30)));
+    spec = withSpec(spec, {
+      recipeFingerprint: ToolingCodec.recipeFingerprint(document.recipe),
+      castability: withCastability(spec.castability, 4, true, 3, true),
+      compound: withCompound(spec.compound, null, CompoundThicknessLimit.Section(30))
+    });
     final source = ToolingCodec.documentFingerprint(document);
     final process = "partial-process";
     var fill = FillAnalysis.analyze(document.input.id,
-      source,
-      process,
       [box(0, 0, 2, 2, 10), box(2, 0, 2, 2, 2), box(4, 0, 4, 2, 6)],
       [{id: "pocket", box: box(4, 6, 4, 2, 4)}],
-      [],
       10,
-      2400,
-      10,
-      null,
-      100);
-    final report = CastabilityAnalysis.analyze(document, spec, fill, null, source, process);
+      {
+        sourceFingerprint: source,
+        processFingerprint: process,
+        densityKgM3: 2400,
+        gravityMps2: 10,
+        pourRateMm3PerSecond: null,
+        maximumAirEscapeWidthMm: 100
+      });
+    final report = CastabilityAnalysis.analyze(document, spec, {
+      fill: fill,
+      sections: null,
+      expectedSourceFingerprint: source,
+      expectedProcessFingerprint: process
+    });
     check(report.minimumOpposingFaceSpanMm == null && report.maximumInscribedThicknessMm == null
       && report.maximumDiameterLowerMm == null && report.maximumDiameterUpperMm == null,
       "missing section geometry supplies no invented scalar measurements");
@@ -309,7 +322,12 @@ class CastabilityTests {
       "exact fill evidence retains its owned vent proposal without orthogonal sections");
     check(report.validation.count(row -> row.rule == vent[0].rule && row.status == "fail") == 1,
       "retaining a vent suggestion never clears the actual trapped-air failure");
-    final sourceOnly = CastabilityAnalysis.analyze(document, spec, null, null, source, process);
+    final sourceOnly = CastabilityAnalysis.analyze(document, spec, {
+      fill: null,
+      sections: null,
+      expectedSourceFingerprint: source,
+      expectedProcessFingerprint: process
+    });
     check(sourceOnly.sourceFingerprint == source && sourceOnly.processFingerprint == process
       && !sourceOnly.proposals.any(proposal -> proposal.action == RouteVent),
       "an unavailable fill report keeps source checks without inventing pockets or vent locations");
@@ -317,10 +335,19 @@ class CastabilityTests {
       "partial geometry screening leaves authored source facts unchanged");
     document.input.features.reverse();
     document.recipe.featureRules.reverse();
-    check(ToolingCodec.canonical(CastabilityAnalysis.analyze(document,
-      spec, fill, null, source, process)) == ToolingCodec.canonical(report),
+    check(ToolingCodec.canonical(CastabilityAnalysis.analyze(document, spec, {
+      fill: fill,
+      sections: null,
+      expectedSourceFingerprint: source,
+      expectedProcessFingerprint: process
+    })) == ToolingCodec.canonical(report),
       "partial reports and proposal IDs do not depend on feature order");
-    rejects(() -> CastabilityAnalysis.analyze(document, spec, fill, null, source, "stale"),
+    rejects(() -> CastabilityAnalysis.analyze(document, spec, {
+      fill: fill,
+      sections: null,
+      expectedSourceFingerprint: source,
+      expectedProcessFingerprint: "stale"
+    }),
       "Mismatched castability fill process");
     var curvedBody = ToolingCodec.copy(document);
     curvedBody = withDoc(curvedBody,
@@ -340,7 +367,12 @@ class CastabilityTests {
       && row.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail) == 1,
       "non-rectangular bodies retain their typed lifting-point rule");
     fill = withFillSource(fill, "stale");
-    rejects(() -> CastabilityAnalysis.analyze(document, spec, fill, null, source, process),
+    rejects(() -> CastabilityAnalysis.analyze(document, spec, {
+      fill: fill,
+      sections: null,
+      expectedSourceFingerprint: source,
+      expectedProcessFingerprint: process
+    }),
       "Mismatched castability section/fill source");
   }
 
@@ -350,10 +382,10 @@ class CastabilityTests {
     nonBoxReports();
     var d = ToolingCodec.copy(p.document);
     var s = ProcessSpecs.copy(raw);
-    s = withSpec(s,
-      ToolingCodec.recipeFingerprint(d.recipe),
-      100, true, null, false,
-      {
+    s = withSpec(s, {
+      recipeFingerprint: ToolingCodec.recipeFingerprint(d.recipe),
+      maximumAirEscapeWidthMm: 100,
+      castability: {
         maximumAggregateSizeMm: 4,
         minimumPassageAggregateRatio: 3,
         minimumWallAggregateRatio: 5,
@@ -361,28 +393,36 @@ class CastabilityTests {
         steelSpacingAggregateRatio: 4.0 / 3.0,
         evidence: ["fixture-assumption-not-qualified"]
       },
-      withCompound(s.compound, null, CompoundThicknessLimit.Section(30)));
+      compound: withCompound(s.compound, null, CompoundThicknessLimit.Section(30))
+    });
     final source = ToolingCodec.documentFingerprint(d);
     final owner = d.input.features.filter(feature -> feature.kind
       != materia.casting.CastingFeature.CastingFeatureKind.InsertRecess)[0].id;
     function analyze(region:Array<MoldBox>, ?boundaries:Array<FillBoundary>):CastabilityReport {
-      s = withSpec(s, ToolingCodec.recipeFingerprint(d.recipe));
+      s = withSpec(s, {recipeFingerprint: ToolingCodec.recipeFingerprint(d.recipe)});
       if (boundaries == null) boundaries = [];
       var fillHeight = 0.0;
       for (b in region) fillHeight = Math.max(fillHeight, b.z + b.height);
       final fill = FillAnalysis.analyze(d.input.id,
-        source,
-        "process",
         region,
         boundaries,
-        [],
         fillHeight,
-        2400,
-        10,
-        null,
-        s.maximumAirEscapeWidthMm);
+        {
+          sourceFingerprint: source,
+          processFingerprint: "process",
+          densityKgM3: 2400,
+          gravityMps2: 10,
+          pourRateMm3PerSecond: null,
+          maximumAirEscapeWidthMm: s.maximumAirEscapeWidthMm
+        });
       final sections = OrthogonalSections.analyze(d.input.id, source, region, boundaries);
-      return CastabilityAnalysis.analyze(d, s, fill, sections, source, "process", p.validation);
+      return CastabilityAnalysis.analyze(d, s, {
+        fill: fill,
+        sections: sections,
+        expectedSourceFingerprint: source,
+        expectedProcessFingerprint: "process",
+        plannerChecks: p.validation
+      });
     }
     final slender = analyze([box(0, 0, 100, 60, 20)], [{id: owner, box: box(0, 20, 100, 60, 10)}]);
     check(status(slender, "process.castability.minimum-passage") == "pass", "sufficient passage passes");
@@ -423,7 +463,7 @@ class CastabilityTests {
       "geometry order does not change findings or proposal IDs");
     final vented = analyze(region.concat([box(6, 6, 2, 2, 4)]), boundaries);
     check(!vented.proposals.any(v -> v.action == RouteVent), "actual vent clears topology suggestion");
-    s = withSpec(s, null, 1, true);
+    s = withSpec(s, {maximumAirEscapeWidthMm: 1});
     final broad = analyze(region, boundaries);
     check(status(broad, "process.fill.air-escape-width") == "fail", "broad ceiling uses real fill rule");
     check(broad.proposals.count(v -> v.action == ReviewCeiling && v.sourceIds.contains(owner)) == 1,
@@ -438,11 +478,18 @@ class CastabilityTests {
       cross,
       [],
       {diameterToleranceMm: 1e-8, maximumCells: 20}));
-    FillAnalysis.analyze(d.input.id, source, "process", cross, [], [], 4, 2400, 10, null, null);
+    FillAnalysis.analyze(d.input.id, cross, [], 4, {
+      sourceFingerprint: source,
+      processFingerprint: "process",
+      densityKgM3: 2400,
+      gravityMps2: 10,
+      pourRateMm3PerSecond: null,
+      maximumAirEscapeWidthMm: null
+    });
     final interval = crossSections.junction;
     final fabrication = SpecFixtures.fabrication();
-    s = withSpec(s, null, null, false,
-      {
+    s = withSpec(s, {
+      mixComposition: {
         reference: "interval fixture",
         compoundReference: fabrication.resinReference,
         ingredients: [{
@@ -451,12 +498,20 @@ class CastabilityTests {
           materialReference: "fixture",
           massFraction: 1
         }]
-      }, true, null,
-      withCompound(s.compound,
-      materia.casting.CastingInput.CastingTextInput.Known(fabrication.resinReference),
-      null,
-      materia.casting.CastingInput.Known(1)));
-    final timed = FillAnalysis.analyze(d.input.id, source, "process", cross, [], [], 4, 2400, 10, 1e9, null);
+      },
+      compound: withCompound(s.compound,
+        materia.casting.CastingInput.CastingTextInput.Known(fabrication.resinReference),
+        null,
+        materia.casting.CastingInput.Known(1))
+    });
+    final timed = FillAnalysis.analyze(d.input.id, cross, [], 4, {
+      sourceFingerprint: source,
+      processFingerprint: "process",
+      densityKgM3: 2400,
+      gravityMps2: 10,
+      pourRateMm3PerSecond: 1e9,
+      maximumAirEscapeWidthMm: null
+    });
     final pour = materia.tooling.process.PourPlanning.analyze(d.input.id,
       timed,
       s.mixComposition,
@@ -473,19 +528,24 @@ class CastabilityTests {
       crossSections,
       pour,
       fabrication).status;
-    s = withSpec(s, null, null, false, null, false, null,
-      withCompound(s.compound, null,
-      CompoundThicknessLimit.Section((interval.lowerDiameterMm + interval.upperDiameterMm) / 2)));
+    s = withSpec(s, {
+      compound: withCompound(s.compound, null,
+        CompoundThicknessLimit.Section((interval.lowerDiameterMm + interval.upperDiameterMm) / 2))
+    });
     check(compoundStatus() == "pending", "straddling section interval never accepts its midpoint");
-    s = withSpec(s, null, null, false, null, false, null,
-      withCompound(s.compound, null, CompoundThicknessLimit.Section(interval.upperDiameterMm + 1)));
+    s = withSpec(s, {
+      compound: withCompound(s.compound, null, CompoundThicknessLimit.Section(interval.upperDiameterMm + 1))
+    });
     check(compoundStatus() == "pass", "safe upper bound resolves the datasheet limit without convergence");
-    s = withSpec(s, null, null, false, null, false, null,
-      withCompound(s.compound, null, CompoundThicknessLimit.Section(interval.lowerDiameterMm - 1)));
+    s = withSpec(s, {
+      compound: withCompound(s.compound, null, CompoundThicknessLimit.Section(interval.lowerDiameterMm - 1))
+    });
     check(compoundStatus() == "fail", "unsafe lower bound rejects without convergence");
-    s = withSpec(s, null, null, true, null, false,
-      withCastability(s.castability, null, true),
-      withCompound(s.compound, null, CompoundThicknessLimit.Unresolved("Compound section limit")));
+    s = withSpec(s, {
+      clearAirEscape: true,
+      castability: withCastability(s.castability, null, true),
+      compound: withCompound(s.compound, null, CompoundThicknessLimit.Unresolved("Compound section limit"))
+    });
     final unknown = analyze([box(0, 0, 100, 60, 20)]);
     check(status(unknown, "process.castability.minimum-passage") == "pending", "unknown aggregate never passes");
     check(compoundStatus() == "pending", "unknown datasheet section limit never passes");
@@ -518,7 +578,7 @@ class CastabilityTests {
       && v.sourceIds.contains(unsupportedFeature)) == 1,
       "unsupported strategy gets a tooling action with its source ID");
     d = ToolingCodec.copy(p.document);
-    s = withSpec(s, ToolingCodec.recipeFingerprint(d.recipe));
+    s = withSpec(s, {recipeFingerprint: ToolingCodec.recipeFingerprint(d.recipe)});
     check(ToolingCodec.documentFingerprint(p.document) == unchanged,
       "screening and suggestions preserve the original source/setup");
     for (proposal in unknown.proposals) {
@@ -526,20 +586,31 @@ class CastabilityTests {
         "proposal references real finding");
     }
     final fill = FillAnalysis.analyze(d.input.id,
-      source,
-      "process",
       [box(0, 0, 100, 60, 20)],
       [],
-      [],
       20,
-      2400,
-      10,
-      null,
-      null);
+      {
+        sourceFingerprint: source,
+        processFingerprint: "process",
+        densityKgM3: 2400,
+        gravityMps2: 10,
+        pourRateMm3PerSecond: null,
+        maximumAirEscapeWidthMm: null
+      });
     var sections = OrthogonalSections.analyze(d.input.id, "stale", [box(0, 0, 100, 60, 20)], []);
-    rejects(() -> CastabilityAnalysis.analyze(d, s, fill, sections, source, "process"), "Mismatched castability");
+    rejects(() -> CastabilityAnalysis.analyze(d, s, {
+      fill: fill,
+      sections: sections,
+      expectedSourceFingerprint: source,
+      expectedProcessFingerprint: "process"
+    }), "Mismatched castability");
     sections = withSections(sections, source);
-    rejects(() -> CastabilityAnalysis.analyze(d, s, fill, sections, source, "stale-process"),
+    rejects(() -> CastabilityAnalysis.analyze(d, s, {
+      fill: fill,
+      sections: sections,
+      expectedSourceFingerprint: source,
+      expectedProcessFingerprint: "stale-process"
+    }),
       "Mismatched castability fill process");
     var rawSpec = materia.casting.CastingRecordCodec.parseJsonValue(ToolingCodec.canonical(s));
     final badCast = materia.casting.CastingRecordCodec.withField(materia.casting.CastingRecordCodec.field(rawSpec,
@@ -550,8 +621,14 @@ class CastabilityTests {
       "castability"), "minimumPassageAggregateRatio");
     rawSpec = materia.casting.CastingRecordCodec.withField(rawSpec, "castability", stripped);
     rejects(() -> ProcessSpecs.fromRecord(rawSpec), "Unexpected casting record fields");
-    s = withSpec(s, std.crypto.Sha256.digest(std.bytes.Bytes.ofString("stale")).toHex());
-    rejects(() -> CastabilityAnalysis.analyze(d, s, fill, sections, source, "process", p.validation),
+    s = withSpec(s, {recipeFingerprint: std.crypto.Sha256.digest(std.bytes.Bytes.ofString("stale")).toHex()});
+    rejects(() -> CastabilityAnalysis.analyze(d, s, {
+      fill: fill,
+      sections: sections,
+      expectedSourceFingerprint: source,
+      expectedProcessFingerprint: "process",
+      plannerChecks: p.validation
+    }),
       "Stale castability recipe");
     println('CastabilityTests: $assertions assertions passed');
   }

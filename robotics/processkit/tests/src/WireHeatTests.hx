@@ -27,7 +27,13 @@ class WireHeatTests {
     return WireThermalSpec(name, 10, coefficient, 1, 0.2);
 
   static function plant(count:Int, limit:Float = 100):WireSupplyPlant
-    return WireSupplyPlant([for (i in 0...count) wire('wire-$i')], 20, limit, 20, 1, 1, 40, 80);
+    return WireSupplyPlant([for (i in 0...count) wire('wire-$i')], 20, limit, {
+      ambient: 20,
+      transformerCapacity: 1,
+      transformerLoss: 1,
+      ratedRise: 40,
+      cutoutCelsius: 80
+    });
 
   public static function run():Void {
     checks = 0;
@@ -49,7 +55,13 @@ class WireHeatTests {
     failure = "";
     try cold.coldPreheatSeconds(0.5, 50, 120, 0.01, 1) catch (error:Exception) failure = '$error';
     check(failure.contains("sample budget"), "preheat obeys its calculation budget");
-    final undersized = WireSupplyPlant([WireThermalSpec("load", 0.1, 0, 10000, 0.01)], 10, 1, 20, 0.1, 1, 40, 80);
+    final undersized = WireSupplyPlant([WireThermalSpec("load", 0.1, 0, 10000, 0.01)], 10, 1, {
+      ambient: 20,
+      transformerCapacity: 0.1,
+      transformerLoss: 1,
+      ratedRise: 40,
+      cutoutCelsius: 80
+    });
     failure = "";
     try undersized.coldPreheatSeconds(1, 400) catch (error:Exception) failure = '$error';
     check(failure.contains("cutout"), "preheat refuses a transformer trip before the wire is hot");

@@ -61,7 +61,7 @@ class SheetMetalSmoke {
     near(isolated.at(1), 0.4, "table owns its input values");
     final rule = KFactorTable([0], [0.38]);
     // Hand-computed for T=2, R=1.64, K=.38.
-    final dimensionStock = SheetMaterial("dimension-stock", 2, rule);
+    final dimensionStock = SheetMaterial("dimension-stock", 2, {kFactors: rule});
     final angles = [Math.PI / 6, Math.PI / 2, 3 * Math.PI / 4];
     final allowances = [1.2566370614359172, 3.7699111843077517, 5.654866776461628];
     final setbacks = [0.975335060448, 3.64, 8.787737366];
@@ -85,7 +85,7 @@ class SheetMetalSmoke {
       "obtuse sharp length");
     near(BendDimensions.leg(10, LengthSpec.InnerSharp, 2, 1.64, -Math.PI / 2), 8.36, "down inner sharp length");
     near(BendDimensions.leg(10, LengthSpec.Leg, 2, 1.64, Math.PI), 10, "hem straight length");
-    final stock = SheetMaterial("steel", 1.5, rule, null, {uts: 400, yield: 250, youngs: 205000});
+    final stock = SheetMaterial("steel", 1.5, {kFactors: rule, mechanical: {uts: 400, yield: 250, youngs: 205000}});
     near(stock.thickness, 1.5, "sheet stock thickness");
     final mechanical = stock.mechanical;
     if (mechanical == null) throw "missing test mechanical data";
@@ -103,7 +103,7 @@ class SheetMetalSmoke {
       KFactorTable([0], [0.6]);
     });
     diagnosis("sheet.invalid-thickness", () -> {
-      BendDimensions.allowance(SheetMaterial("bad-thickness", 0, rule), 1, 1);
+      BendDimensions.allowance(SheetMaterial("bad-thickness", 0, {kFactors: rule}), 1, 1);
     });
     diagnosis("sheet.invalid-radius", () -> {
       BendDimensions.allowance(dimensionStock, -1, 1);
@@ -121,10 +121,10 @@ class SheetMetalSmoke {
       table.at(-1);
     });
     diagnosis("sheet.invalid-mechanical-data", () -> {
-      SheetMaterial("bad", 1, rule, null, {uts: 200, yield: 300, youngs: 70000});
+      SheetMaterial("bad", 1, {kFactors: rule, mechanical: {uts: 200, yield: 300, youngs: 70000}});
     });
     diagnosis("sheet.invalid-grain", () -> {
-      SheetMaterial("bad-grain", 1, rule, null, null, null, null, Math.NaN);
+      SheetMaterial("bad-grain", 1, {kFactors: rule, grainAngle: Math.NaN});
     });
   }
 

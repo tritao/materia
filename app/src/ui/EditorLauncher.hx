@@ -78,15 +78,8 @@ class EditorLauncher {
       for (arg in args) {
         if (arg.startsWith("--variant=")) projectVariant = arg.removePrefix("--variant=");
       }
-      final editor = args.contains("--demo") ? ReferenceEditorApp(null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        true) : ReferenceEditorApp();
+      final editor = args.contains("--demo")
+        ? ReferenceEditorApp(null, null, null, {demo: true}) : ReferenceEditorApp();
       if (projectPath != "" && !editor.session.tryOpenDesign(projectPath)) {
         final generated = ProjectSourceLoader.load(projectPath, null, null, projectVariant);
         editor.session.openGeneratedProject(generated, projectPath);
@@ -322,17 +315,16 @@ class EditorLauncher {
         world.attach(remote);
         remote.connect(robotHost, launch.robotPort, context.events);
       }
-      final editor = ReferenceEditorApp(context.fonts,
-        null,
-        activeTheme,
-        world,
-        context,
-        launch.setupScript,
-        launch.projectPath,
-        launch.recordPath,
-        launch.demo,
-        SceneFileDialogs(context),
-        launch.projectVariant);
+      final editor = ReferenceEditorApp(context.fonts, null, activeTheme, {
+        world: world,
+        hostContext: context,
+        setupScript: launch.setupScript,
+        projectPath: launch.projectPath,
+        recordPath: launch.recordPath,
+        demo: launch.demo,
+        files: SceneFileDialogs(context),
+        projectVariant: launch.projectVariant
+      });
       activeEditor = editor;
       Main.setLiveEditor(editor);
       for (arg in args) {
@@ -490,14 +482,17 @@ class EditorLauncher {
   /** Shows an animated glTF character walking around the origin; it is not saved. */
   public static function enableCharacterPreview(app:ReferenceEditorApp,
       path:String,
-      ?clipName:String,
-      ?propPath:String,
-      display:humankit.HumanDisplay = humankit.HumanDisplay.Mesh,
-      ?route:Array<Array<Float>>,
-      ?reachTarget:Array<Float>,
-      ?reachClip:String):Void {
+      ?options:{
+        ?clipName:String,
+        ?propPath:String,
+        ?display:humankit.HumanDisplay,
+        ?route:Array<Array<Float>>,
+        ?reachTarget:Array<Float>,
+        ?reachClip:String
+      }):Void {
     releaseCharacterPreview(app);
-    final preview = CharacterPreview(path, clipName, propPath, display, route, reachTarget, reachClip);
+    final preview = CharacterPreview(path, options?.clipName, options?.propPath,
+      options?.display ?? humankit.HumanDisplay.Mesh, options?.route, options?.reachTarget, options?.reachClip);
     app.characterPreview = preview;
     // A humanoid preview walks through the shared simulation as a person.
     app.simulation.addParticipant(preview);
@@ -614,6 +609,24 @@ class EditorLauncher {
   }
 }
 
+private typedef LaunchOptionsSpec = {
+  final captureDirectory:Null<String>;
+  final recordPath:Null<String>;
+  final frameLimit:Int;
+  final captureSeconds:Float;
+  final componentLab:Bool;
+  final storyId:Null<String>;
+  final darkTheme:Bool;
+  final demo:Bool;
+  final robotHost:Null<String>;
+  final robotPort:Int;
+  final setupScript:Null<String>;
+  final projectPath:Null<String>;
+  final windowWidth:Int;
+  final windowHeight:Int;
+  ?projectVariant:String
+}
+
 private class ReferenceEditorLaunchOptions {
   public final captureDirectory:Null<String>;
   public final recordPath:Null<String>;
@@ -632,36 +645,22 @@ private class ReferenceEditorLaunchOptions {
   public final windowWidth:Int;
   public final windowHeight:Int;
 
-  public function new(captureDirectory:Null<String>,
-      recordPath:Null<String>,
-      frameLimit:Int,
-      captureSeconds:Float,
-      componentLab:Bool,
-      storyId:Null<String>,
-      darkTheme:Bool,
-      demo:Bool,
-      robotHost:Null<String>,
-      robotPort:Int,
-      setupScript:Null<String>,
-      projectPath:Null<String>,
-      windowWidth:Int,
-      windowHeight:Int,
-      ?projectVariant:String) {
-    this.captureDirectory = captureDirectory;
-    this.recordPath = recordPath;
-    this.frameLimit = frameLimit;
-    this.captureSeconds = captureSeconds;
-    this.componentLab = componentLab;
-    this.storyId = storyId;
-    this.darkTheme = darkTheme;
-    this.demo = demo;
-    this.robotHost = robotHost;
-    this.robotPort = robotPort;
-    this.setupScript = setupScript;
-    this.projectPath = projectPath;
-    this.projectVariant = projectVariant;
-    this.windowWidth = windowWidth;
-    this.windowHeight = windowHeight;
+  public function new(spec:LaunchOptionsSpec) {
+    this.captureDirectory = spec.captureDirectory;
+    this.recordPath = spec.recordPath;
+    this.frameLimit = spec.frameLimit;
+    this.captureSeconds = spec.captureSeconds;
+    this.componentLab = spec.componentLab;
+    this.storyId = spec.storyId;
+    this.darkTheme = spec.darkTheme;
+    this.demo = spec.demo;
+    this.robotHost = spec.robotHost;
+    this.robotPort = spec.robotPort;
+    this.setupScript = spec.setupScript;
+    this.projectPath = spec.projectPath;
+    this.projectVariant = spec.projectVariant;
+    this.windowWidth = spec.windowWidth;
+    this.windowHeight = spec.windowHeight;
   }
 
   public static function fromArgs(args:Array<String>):Null<ReferenceEditorLaunchOptions> {
@@ -787,20 +786,22 @@ private class ReferenceEditorLaunchOptions {
       }
       robotPort = parsedPort;
     }
-    return ReferenceEditorLaunchOptions(directory,
-      recordPath,
-      frames,
-      captureSeconds,
-      lab,
-      story,
-      args.contains("--dark"),
-      args.contains("--demo"),
-      robotHost,
-      robotPort,
-      setupScript,
-      projectPath,
-      windowWidth,
-      windowHeight,
-      projectVariant);
+    return ReferenceEditorLaunchOptions({
+      captureDirectory: directory,
+      recordPath: recordPath,
+      frameLimit: frames,
+      captureSeconds: captureSeconds,
+      componentLab: lab,
+      storyId: story,
+      darkTheme: args.contains("--dark"),
+      demo: args.contains("--demo"),
+      robotHost: robotHost,
+      robotPort: robotPort,
+      setupScript: setupScript,
+      projectPath: projectPath,
+      windowWidth: windowWidth,
+      windowHeight: windowHeight,
+      projectVariant: projectVariant
+    });
   }
 }

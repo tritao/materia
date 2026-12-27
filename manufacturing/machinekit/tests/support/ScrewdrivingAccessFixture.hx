@@ -212,12 +212,9 @@ class ScrewdrivingAccessFixture implements ScrewAccess {
         for (seed in seeds) {
           if (!found) {
             final q = machinekit.robot.ToolAxisReach.solveFrame(state,
-              joints,
-              limits,
+              {joints: joints, limits: limits, occurrence: tcpMember, connector: tcpConnector},
               socket,
               seed,
-              tcpMember,
-              tcpConnector,
               1e-6);
             if (q == null) continue;
             for (i in 0...joints.length) state.setJoint(joints[i], q[i]);

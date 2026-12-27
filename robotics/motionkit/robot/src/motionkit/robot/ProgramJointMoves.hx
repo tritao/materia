@@ -81,14 +81,14 @@ class ProgramJointMoves {
     }
     if (motors != null) return motors.move(from, to, velocity, acceleration, jerk, scale);
     final zero = zeros(compiler);
-    return Trajectory.generateStateToState(from,
-      zero,
-      zero,
+    return Trajectory.generateStateToState({position: from, velocity: zero, acceleration: zero},
       to,
-      [for (value in velocity) value * scale],
-      [for (value in acceleration)(value * scale) * scale],
-      [for (value in jerk)((value * scale) * scale) * scale],
-      compiler.projection != null && !compiler.projection.isEmpty());
+      {
+        velocity: [for (value in velocity) value * scale],
+        acceleration: [for (value in acceleration)(value * scale) * scale],
+        jerk: [for (value in jerk)((value * scale) * scale) * scale]
+      },
+      {phase: compiler.projection != null && !compiler.projection.isEmpty()});
   }
 
   /**

@@ -29,7 +29,7 @@ class SheetRouterSheetChecks {
     for (bed in [2600.0, 3150.0]) {
       final vacuum = SheetRouterVacuum(SheetRouter(SheetRouterSpec(bed)));
       final length = bed / 1000;
-      final lattice = StockLattice.covering(0, 0, 0, 1.6, length, 0.018, 0.001, false);
+      final lattice = StockLattice.coveringZ(0, 0, 0, 1.6, length, 0.018, 0.001);
       final stock = Stock.box(lattice, 0, 0, 0, 1.6, length, 0.018);
       stock.setThreads(4);
       final tool = Tool(3, 0, 0.006, null, 0.04, 0.06);

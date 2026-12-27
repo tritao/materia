@@ -129,8 +129,16 @@ class DrillTapAxisSizing {
       final critical = s.criticalSpeed(Fixed, Simple, span) * 60 / (2 * Math.PI);
       final screwRpm = DUTY.rapidMmMin / nut.lead;
       final dn = nut.diameter * screwRpm;
+      final mechanics = {
+        mass: mass,
+        q: q,
+        efficiency: efficiency,
+        rotary: rotary,
+        gravity: gravity,
+        drag: 0.0
+      };
       // Cubic-mean axial load over the cycle phases, for an L10 life at that load.
-      final probe = MillAxisSizing.demand(mass, q, efficiency, rotary, 1e-5, gravity, 0, STROKE, DUTY);
+      final probe = MillAxisSizing.demand(mechanics, 1e-5, STROKE, DUTY);
       var cubes = 0.0;
       var revs = 0.0;
       for (p in probe.phases) {
@@ -150,7 +158,7 @@ class DrillTapAxisSizing {
         final motor = LeadshineServo.model(name);
         final rating = motor.rating;
         if (vertical && !motor.spec.brake) continue;
-        final d = MillAxisSizing.demand(mass, q, efficiency, rotary, rating.rotorInertia, gravity, 0, STROKE, DUTY);
+        final d = MillAxisSizing.demand(mechanics, rating.rotorInertia, STROKE, DUTY);
         final ok = d.rmsNm * MillAxisSizing.RESERVE <= rating.ratedTorque
           && d.peakNm * MillAxisSizing.RESERVE <= rating.peakTorque
           && d.maximumRpm <= rating.ratedSpeed * 60 / (2 * Math.PI)

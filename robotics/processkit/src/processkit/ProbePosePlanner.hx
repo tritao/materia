@@ -7,6 +7,25 @@ import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 
+/** Optional air-margin, roll-search, and initial-lift settings for `ProbePosePlanner`. */
+typedef ProbePoseOptions = {
+  ?airMargin:Float,
+  ?rolls:Int,
+  ?initialLift:Float
+}
+
+private typedef ProbePreparationRequest = {
+  var point:Vec3;
+  var outward:Vec3;
+  var normalTravel:Float;
+  var start:Array<Float>;
+  var contactOffset:Float;
+  var airMargin:Float;
+  var rolls:Int;
+  var initialLift:Float;
+  var discover:Bool;
+}
+
 /** Prepare a normal contact search with checked air access and a reachable bounded sensing corridor. */
 class ProbePosePlanner {
   public function new(public final motion:ProbeMotionPlanner) {
@@ -132,10 +151,18 @@ class ProbePosePlanner {
       normalTravel:Float,
       start:Array<Float>,
       contactOffset:Float,
-      airMargin:Float = 0.003,
-      rolls:Int = 16,
-      initialLift:Float = 0.0):ContactProbeRequest {
-    return prepareChecked(point, outward, normalTravel, start, contactOffset, airMargin, rolls, initialLift, true);
+      ?options:ProbePoseOptions):ContactProbeRequest {
+    return prepareChecked({
+      point: point,
+      outward: outward,
+      normalTravel: normalTravel,
+      start: start,
+      contactOffset: contactOffset,
+      airMargin: options?.airMargin ?? 0.003,
+      rolls: options?.rolls ?? 16,
+      initialLift: options?.initialLift ?? 0.0,
+      discover: true
+    });
   }
 
   /** Local refinement must not trigger global discovery when a checked continuation fails. */
@@ -144,21 +171,30 @@ class ProbePosePlanner {
       normalTravel:Float,
       start:Array<Float>,
       contactOffset:Float,
-      airMargin:Float = 0.003,
-      rolls:Int = 16,
-      initialLift:Float = 0.0):ContactProbeRequest {
-    return prepareChecked(point, outward, normalTravel, start, contactOffset, airMargin, rolls, initialLift, false);
+      ?options:ProbePoseOptions):ContactProbeRequest {
+    return prepareChecked({
+      point: point,
+      outward: outward,
+      normalTravel: normalTravel,
+      start: start,
+      contactOffset: contactOffset,
+      airMargin: options?.airMargin ?? 0.003,
+      rolls: options?.rolls ?? 16,
+      initialLift: options?.initialLift ?? 0.0,
+      discover: false
+    });
   }
 
-  function prepareChecked(point:Vec3,
-      outward:Vec3,
-      normalTravel:Float,
-      start:Array<Float>,
-      contactOffset:Float,
-      airMargin:Float,
-      rolls:Int,
-      initialLift:Float,
-      discover:Bool):ContactProbeRequest {
+  function prepareChecked(request:ProbePreparationRequest):ContactProbeRequest {
+    final point = request.point;
+    final outward = request.outward;
+    final normalTravel = request.normalTravel;
+    final start = request.start;
+    final contactOffset = request.contactOffset;
+    final airMargin = request.airMargin;
+    final rolls = request.rolls;
+    final initialLift = request.initialLift;
+    final discover = request.discover;
     if (point == null || outward == null || Math.abs(outward.norm() - 1) > 1e-8 || !Math.isFinite(normalTravel)
       || normalTravel < 0 || start == null || start.length != motion.arm.group.count() || !Math.isFinite(airMargin)
       || !(airMargin > 0) || !Math.isFinite(initialLift) || initialLift < 0 || initialLift > 0.04 || rolls < 1
@@ -200,14 +236,13 @@ class ProbePosePlanner {
               outward.scale(-1), distance)) {
               throw "Probe sensing corridor leaves the reachable IK branch";
             }
-            return ContactProbeRequest(motion.arm.tcpPose(checked.endJoints),
-              outward.scale(-1),
-              distance,
-              0.01,
-              0.0005,
-              0.002,
-              contactOffset,
-              checked.endJoints);
+            return ContactProbeRequest(motion.arm.tcpPose(checked.endJoints), outward.scale(-1), distance, {
+              coarseSpeed: 0.01,
+              fineSpeed: 0.0005,
+              backoff: 0.002,
+              contactOffset: contactOffset,
+              approachJoints: checked.endJoints
+            });
           } catch (error:Exception) note(error);
         }
         // Position-only candidates keep search cheap when they work. If none
@@ -223,14 +258,13 @@ class ProbePosePlanner {
               outward.scale(-1), distance)) {
               throw "Probe sensing corridor leaves the reachable IK branch";
             }
-            return ContactProbeRequest(approach,
-              outward.scale(-1),
-              distance,
-              0.01,
-              0.0005,
-              0.002,
-              contactOffset,
-              checked.endJoints);
+            return ContactProbeRequest(approach, outward.scale(-1), distance, {
+              coarseSpeed: 0.01,
+              fineSpeed: 0.0005,
+              backoff: 0.002,
+              contactOffset: contactOffset,
+              approachJoints: checked.endJoints
+            });
           } catch (error:Exception) note(error);
         }
       }

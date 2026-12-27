@@ -31,8 +31,8 @@ class BimBuildingFixture implements std.Disposable {
     final ext = Assembly("ext", "Exterior", 200, [Layer("masonry", "Masonry", 200)]);
     final part = Assembly("part", "Partition", 100, [Layer("stud", "Stud", 100)]);
 
-    final lobby = Space("lobby", "Lobby", "entry", 0, 0, 6000, 5000);
-    final office = Space("office", "Office", "work", 0, 0, 6000, 5000);
+    final lobby = Space("lobby", "Lobby", "entry", {x: 0, y: 0, width: 6000, depth: 5000});
+    final office = Space("office", "Office", "work", {x: 0, y: 0, width: 6000, depth: 5000});
 
     final win1 = Opening("win-1", "North Window 01", "window", 900, 1200, 1400, 900, 80);
     final win2 = Opening("win-2", "North Window 02", "window", 3600, 1200, 1400, 900, 80);

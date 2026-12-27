@@ -54,15 +54,17 @@ class ScrewFinalPassTests {
   }
   static function plan():ScrewPlan {
     final head = Transform3.from(Vec3(0.2, 0.1, 0.302), Quat.fromAxisAngle(Vec3(0, 0, 1), 0.1));
-    return ScrewPlan("final-probe",
-      1,
-      ScrewdriverProcessTests.program(),
-      Transform3.from(Vec3(1, 1, 1), Quat.identity()),
-      Transform3.from(Vec3(0, 0, 0), Quat.identity()),
-      1,
-      2,
-      0.04,
-      {socket: head, advanceMm: 1.8});
+    return ScrewPlan({
+      fastening: "final-probe",
+      slot: 1,
+      program: ScrewdriverProcessTests.program(),
+      pickup: Transform3.from(Vec3(1, 1, 1), Quat.identity()),
+      entry: Transform3.from(Vec3(0, 0, 0), Quat.identity()),
+      leadMm: 1,
+      runDownMm: 2,
+      approach: 0.04,
+      finalContact: {socket: head, advanceMm: 1.8}
+    });
   }
   static function runner(motion:FinalMotion,
       outputs:FinalOutputs):ScrewdrivingRunner return ScrewdrivingRunner(motion,

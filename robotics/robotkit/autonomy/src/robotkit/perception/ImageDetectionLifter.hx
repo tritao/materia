@@ -118,16 +118,14 @@ class ImageDetectionLifter implements Perception {
         point = {x: mount.x + scale * rotated.x, y: mount.y + scale * rotated.y, z: 0};
         frameId = parentFrame;
       }
-      result.push(Detection(observation.pipelineId + "/" + '$index',
-        box.label,
-        box.score,
-        Pose2(point.x, point.y, 0),
-        frameId,
-        observation.sequence,
-        observation.sourceTimestampNs,
-        observation.receivedTimestampNs,
-        observation.sourceClockId,
-        observation.receivedClockId));
+      result.push(Detection(observation.pipelineId + "/" + '$index', box.label, box.score, Pose2(point.x, point.y, 0),
+        frameId, {
+          sourceSequence: observation.sequence,
+          sourceTimestampNs: observation.sourceTimestampNs,
+          receivedTimestampNs: observation.receivedTimestampNs,
+          sourceClockId: observation.sourceClockId,
+          receivedClockId: observation.receivedClockId
+        }));
       index++;
     }
     return PerceptionSnapshot(result);

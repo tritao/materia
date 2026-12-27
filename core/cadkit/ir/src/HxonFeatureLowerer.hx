@@ -16,22 +16,58 @@ import std.document.Block;
 import std.expression.Evaluator;
 import std.expression.Value;
 
+/** Inputs required to initialize `HxonLowererState`. */
+typedef HxonLowererStateInit = {
+  eval:Evaluator,
+  profileLookup:Map<String, LoweredProfile2D>,
+  pathLookup:Map<String, HxonLoweredPath3D>,
+  profileSupportLookup:Map<String, String>,
+  loweredFeatures:Array<BlueprintFeature>,
+  idByRef:Map<String, String>,
+  boxMetaById:Map<String, HxonBoxTrackMeta>,
+  cylMetaById:Map<String, HxonCylTrackMeta>,
+  consumed:Map<String, Bool>,
+  resolveRef:(Null<String>) -> Null<String>,
+  resolveDatumPlaneRef:(String) -> Null<LoweredPlane3D>,
+  resolveDatumAxisRef:(String) -> Null<HxonDatumAxis>,
+  ?importedMeshesBySha:Map<String, FeatureGraphImportedMesh>
+}
+
 /** Shared lowering state passed across 3D feature lowerer helpers during a document pass. */
 class HxonLowererState {
   public var lastSolidId:Null<String> = null;
   public final importedMeshes:Array<FeatureGraphImportedMesh> = [];
   public final importedMeshIndexByKey:Map<String, Int> = Map();
   public final sheetMetaById:Map<String, LoweredSheetModel> = Map();
+  public final eval:Evaluator;
+  public final profileLookup:Map<String, LoweredProfile2D>;
+  public final pathLookup:Map<String, HxonLoweredPath3D>;
+  public final profileSupportLookup:Map<String, String>;
+  public final loweredFeatures:Array<BlueprintFeature>;
+  public final idByRef:Map<String, String>;
+  public final boxMetaById:Map<String, HxonBoxTrackMeta>;
+  public final cylMetaById:Map<String, HxonCylTrackMeta>;
+  public final consumed:Map<String, Bool>;
+  public final resolveRef:(Null<String>) -> Null<String>;
+  public final resolveDatumPlaneRef:(String) -> Null<LoweredPlane3D>;
+  public final resolveDatumAxisRef:(String) -> Null<HxonDatumAxis>;
+  public final importedMeshesBySha:Null<Map<String, FeatureGraphImportedMesh>>;
 
-  public function new(public final eval:Evaluator, public final profileLookup:Map<String, LoweredProfile2D>,
-      public final pathLookup:Map<String, HxonLoweredPath3D>, public final profileSupportLookup:Map<String, String>,
-      public final loweredFeatures:Array<BlueprintFeature>, public final idByRef:Map<String, String>,
-      public final boxMetaById:Map<String, HxonBoxTrackMeta>,
-      public final cylMetaById:Map<String, HxonCylTrackMeta>, public final consumed:Map<String, Bool>,
-      public final resolveRef:(Null<String>) -> Null<String>,
-      public final resolveDatumPlaneRef:(String) -> Null<LoweredPlane3D>,
-      public final resolveDatumAxisRef:(String) -> Null<HxonDatumAxis>,
-      public final importedMeshesBySha:Null<Map<String, FeatureGraphImportedMesh>> = null) {}
+  public function new(init:HxonLowererStateInit) {
+    this.eval = init.eval;
+    this.profileLookup = init.profileLookup;
+    this.pathLookup = init.pathLookup;
+    this.profileSupportLookup = init.profileSupportLookup;
+    this.loweredFeatures = init.loweredFeatures;
+    this.idByRef = init.idByRef;
+    this.boxMetaById = init.boxMetaById;
+    this.cylMetaById = init.cylMetaById;
+    this.consumed = init.consumed;
+    this.resolveRef = init.resolveRef;
+    this.resolveDatumPlaneRef = init.resolveDatumPlaneRef;
+    this.resolveDatumAxisRef = init.resolveDatumAxisRef;
+    this.importedMeshesBySha = init.importedMeshesBySha;
+  }
 
   /** Estimate tight local-space AABB for an already-lowered solid feature ID via `FeatureGraphBoundsEstimator`. */
   public function estimateTargetBounds(targetId:String):Null<FeatureGraphBounds> {
@@ -207,17 +243,24 @@ class HxonFeatureLowerer {
     final xAxisVec = node.field("x_axis") != null ? HxonLowererValues.resolveRawVec3(eval, '$prefix.x_axis') : null;
     if (node.field("x_axis") != null && xAxisVec == null) return false;
 
-    final spec = switch PartFeatureSemantics.resolveImportSpec(asset, sha256, format,
-      originVec == null ? null : [originVec.x, originVec.y, originVec.z],
-      axisVec == null ? null : [axisVec.x, axisVec.y, axisVec.z],
-      xAxisVec == null ? null : [xAxisVec.x, xAxisVec.y, xAxisVec.z],
-      scale, solidIdx, false) {
-        case Ok(v): v;
-        case Err(_): return false;
-      };
+    final spec = switch PartFeatureSemantics.resolveImportSpec({
+      asset: asset,
+      sha256: sha256,
+      format: format,
+      origin: originVec == null ? null : [originVec.x, originVec.y, originVec.z],
+      axis: axisVec == null ? null : [axisVec.x, axisVec.y, axisVec.z],
+      xAxis: xAxisVec == null ? null : [xAxisVec.x, xAxisVec.y, xAxisVec.z],
+      scale: scale,
+      solid: solidIdx,
+      requireFullSha256: false
+    }) {
+      case Ok(v): v;
+      case Err(_): return false;
+    };
 
     final solidKey = spec.solid >= 0 ? '${spec.sha256}#${spec.solid}' : spec.sha256;
-    final mesh = meshesBySha.get(solidKey) ?? (if (spec.solid < 0) meshesBySha.get(spec.sha256) else null);
+    var mesh = meshesBySha.get(solidKey);
+    if (mesh == null && spec.solid < 0) mesh = meshesBySha.get(spec.sha256);
     if (mesh == null) return false;
 
     var meshIndex = state.importedMeshIndexByKey.get(solidKey);
@@ -435,11 +478,21 @@ class HxonFeatureLowerer {
     if (!isThrough && (!Math.isFinite(depth) || depth <= 0.0 || depth >= span - 1e-3)) return false;
 
     final availableDepth = isThrough ? span : depth;
-    final recess = switch PartFeatureSemantics.resolveHoleRecess(hr, availableDepth, style, recessDia, recessDep,
-      incAngleDeg, cboreRad, cboreDia, cboreDep, csinkRad, csinkDia, csinkAng) {
-        case Ok(v): v;
-        case Err(_): return false;
-      };
+    final recess = switch PartFeatureSemantics.resolveHoleRecess(hr, availableDepth, {
+      style: style,
+      recessDiameter: recessDia,
+      recessDepth: recessDep,
+      includedAngleDeg: incAngleDeg,
+      cboreRadius: cboreRad,
+      cboreDiameter: cboreDia,
+      cboreDepth: cboreDep,
+      csinkRadius: csinkRad,
+      csinkDiameter: csinkDia,
+      csinkAngleDeg: csinkAng
+    }) {
+      case Ok(v): v;
+      case Err(_): return false;
+    };
     final entryRadius = switch recess {
       case HolePlain: hr;
       case HoleCounterbore(rr, rd):
@@ -812,15 +865,22 @@ class HxonFeatureLowerer {
 
     final offsetVal = HxonLowererValues.resolveNum(eval, '$prefix.offset', 0.0);
     final rawKeep = HxonLowererValues.resolveText(eval, '$prefix.keep', "positive");
-    final resolved = switch PartFeatureSemantics.resolveSplitPlane(dp != null,
-      dp != null ? dp.ox : 0.0, dp != null ? dp.oy : 0.0, dp != null ? dp.oz : 0.0,
-      dp != null ? dp.nx : 0.0, dp != null ? dp.ny : 0.0, dp != null ? dp.nz : 1.0,
-      hasOrigin, rawOrigin?.x ?? 0.0, rawOrigin?.y ?? 0.0, rawOrigin?.z ?? 0.0,
-      hasNormal, rawNormal?.x ?? 0.0, rawNormal?.y ?? 0.0, rawNormal?.z ?? 1.0,
-      offsetVal, rawKeep) {
-        case Ok(v): v;
-        case Err(_): return false;
-      };
+    final resolved = switch PartFeatureSemantics.resolveSplitPlane({
+      datum: dp != null ? {ox: dp.ox, oy: dp.oy, oz: dp.oz, nx: dp.nx, ny: dp.ny, nz: dp.nz} : null,
+      hasExplicitOrigin: hasOrigin,
+      rawOx: rawOrigin?.x ?? 0.0,
+      rawOy: rawOrigin?.y ?? 0.0,
+      rawOz: rawOrigin?.z ?? 0.0,
+      hasExplicitNormal: hasNormal,
+      rawNx: rawNormal?.x ?? 0.0,
+      rawNy: rawNormal?.y ?? 0.0,
+      rawNz: rawNormal?.z ?? 1.0,
+      offset: offsetVal,
+      rawKeep: rawKeep
+    }) {
+      case Ok(v): v;
+      case Err(_): return false;
+    };
 
     state.loweredFeatures.push(BlueprintFeature(featId, "split", [
       "target" => Text(targetId),

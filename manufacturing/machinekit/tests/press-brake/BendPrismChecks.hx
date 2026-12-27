@@ -24,9 +24,10 @@ class BendPrismChecks {
   static function sheet(angle:Float, radius:Float):Sheet {
     final stock = SheetMaterial("bend-collision-steel",
       1.5,
-      KFactorTable([0], [0.5]),
-      null,
-      {uts: 400, yield: 250, youngs: 205000});
+      {
+        kFactors: KFactorTable([0], [0.5]),
+        mechanical: {uts: 400, yield: 250, youngs: 205000}
+      });
     final part = SheetBuilder(stock);
     final result = part.sheet;
     final root = part.wall(WallOutline.rectangle(50, 100));

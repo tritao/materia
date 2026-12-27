@@ -237,8 +237,20 @@ class PlanCreation implements Observable {
     if (tool == "Stair") {
       final s = stair;
       if (s == null) return Err(caption);
-      return Authoring.stair(base, floorIndex, startX, startY, s.spec.direction, s.spec.run, width, risers, headroom,
-        layout, winders, stringerWidth, railHeight, railing);
+      return Authoring.stair(base, floorIndex, {
+        x: startX,
+        y: startY,
+        direction: s.spec.direction,
+        run: s.spec.run,
+        width: width,
+        risers: risers,
+        headroom: headroom,
+        layout: layout,
+        winders: winders,
+        stringerWidth: stringerWidth,
+        railHeight: railHeight,
+        railing: railing
+      });
     }
     if (tool == "Wall") {
       final length = wallDistance();
@@ -246,7 +258,7 @@ class PlanCreation implements Observable {
       if (assembly == "") return Err("Define a wall assembly in HXON first");
       if (length > 0 && Math.abs(x * 1.0 - startX) + Math.abs(y * 1.0 - startY) != length)
         return Err("Wall endpoint outside the coordinate range");
-      return Authoring.wall(base, frame.level.id, startX, startY, x, y, assembly);
+      return Authoring.wall(base, frame.level.id, {x: startX, y: startY, ex: x, ey: y}, assembly);
     }
     if (tool == "Partition") {
       final s = room;

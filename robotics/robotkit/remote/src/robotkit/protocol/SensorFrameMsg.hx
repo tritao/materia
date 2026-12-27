@@ -1,6 +1,21 @@
 package robotkit.protocol;
 
 import std.Int64;
+/** Optional field initializer for a SensorFrameMsg wire message. */
+typedef SensorFrameMsgInit = {
+  ?robotId:Int64,
+  ?sensorId:String,
+  ?kind:String,
+  ?frameId:String,
+  ?sequence:Int64,
+  ?sourceTimestampNs:Int64,
+  ?receivedTimestampNs:Int64,
+  ?values:Array<Float>,
+  ?linkId:String,
+  ?mountPosition:Array<Float>,
+  ?mountRotation:Array<Float>
+}
+
 /** Wire representation of a sensor frame; values stay transport-neutral. */
 @:wire class SensorFrameMsg {
   @:id(1) public var robotId:Int64;
@@ -15,27 +30,17 @@ import std.Int64;
   @:id(10) public var mountPosition:Array<Float>;
   @:id(11) public var mountRotation:Array<Float>;
 
-  public function new(?robotId:Int64 = null,
-      sensorId:String = "",
-      kind:String = "",
-      frameId:String = "",
-      ?sequence:Int64 = null,
-      ?sourceTimestampNs:Int64 = null,
-      ?receivedTimestampNs:Int64 = null,
-      ?values:Array<Float> = null,
-      linkId:String = "",
-      ?mountPosition:Array<Float> = null,
-      ?mountRotation:Array<Float> = null) {
-    this.robotId = robotId ?? Int64.ofInt(0);
-    this.sensorId = sensorId;
-    this.kind = kind;
-    this.frameId = frameId;
-    this.sequence = sequence ?? Int64.ofInt(0);
-    this.sourceTimestampNs = sourceTimestampNs ?? Int64.ofInt(0);
-    this.receivedTimestampNs = receivedTimestampNs ?? Int64.ofInt(0);
-    this.values = values?.copy() ?? [];
-    this.linkId = linkId;
-    this.mountPosition = mountPosition?.copy() ?? [0.0, 0.0, 0.0];
-    this.mountRotation = mountRotation?.copy() ?? [0.0, 0.0, 0.0, 1.0];
+  public function new(?init:SensorFrameMsgInit) {
+    this.robotId = init?.robotId ?? Int64.ofInt(0);
+    this.sensorId = init?.sensorId ?? "";
+    this.kind = init?.kind ?? "";
+    this.frameId = init?.frameId ?? "";
+    this.sequence = init?.sequence ?? Int64.ofInt(0);
+    this.sourceTimestampNs = init?.sourceTimestampNs ?? Int64.ofInt(0);
+    this.receivedTimestampNs = init?.receivedTimestampNs ?? Int64.ofInt(0);
+    this.values = init?.values?.copy() ?? [];
+    this.linkId = init?.linkId ?? "";
+    this.mountPosition = init?.mountPosition?.copy() ?? [0.0, 0.0, 0.0];
+    this.mountRotation = init?.mountRotation?.copy() ?? [0.0, 0.0, 0.0, 1.0];
   }
 }

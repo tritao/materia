@@ -189,7 +189,8 @@ class TranslationGizmoTests {
     final offGridZero = offGridDrag.update(offGridOrigin.x, offGridOrigin.y);
     check(offGridZero != null && offGridZero.x == 0, "Snapping moved an off-grid pivot on grab");
     offGridDrag.cancel();
-    final nearView = GizmoCamera(Vec3(0, -10, 0), pivot, Vec3(0, 0, 1), 800, 600, 50, 1, 20);
+    final nearView = GizmoCamera(Vec3(0, -10, 0), pivot, Vec3(0, 0, 1), 800, 600,
+      {fovDegrees: 50, near: 1, far: 20});
     check(TranslationGizmo(nearView, Vec3(0, -9.5, 0)).shapes().length == 0
       && TranslationGizmo(nearView,
       Vec3(0, 20, 0)).shapes().length == 0,

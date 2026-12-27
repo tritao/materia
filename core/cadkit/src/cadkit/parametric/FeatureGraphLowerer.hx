@@ -160,8 +160,9 @@ class FeatureGraphLowerer {
         holes.push(FeatureGraphProgram.normalizeLoopWinding(raw, false));
       }
       final wp = feature.workplane();
-      final plane = LoweredPlane3D.fromOriginXNormal(wp.origin.x, wp.origin.y, wp.origin.z,
-        wp.xDirection.x, wp.xDirection.y, wp.xDirection.z, wp.normal.x, wp.normal.y, wp.normal.z);
+      final plane = LoweredPlane3D.fromOriginXNormal({x: wp.origin.x, y: wp.origin.y, z: wp.origin.z},
+        {x: wp.xDirection.x, y: wp.xDirection.y, z: wp.xDirection.z},
+        {x: wp.normal.x, y: wp.normal.y, z: wp.normal.z});
       return {
         profile: {
           plane: plane,

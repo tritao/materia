@@ -33,6 +33,17 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import toolpathkit.tool.CutterProfile;
 import toolpathkit.tool.Tool;
 
+private typedef FoldedZDriveSpec = {
+  axis:RouterAxisSpec,
+  thread:LeadScrewThread,
+  xc:Float,
+  screwY:Float,
+  xPlateBottom:Float,
+  bracketPose:AssemblyFrame,
+  bracketTop:Float,
+  shaft:Float
+}
+
 /** A cut length of T-slot extrusion, running along local +Z from z=0 with its section centred. */
 private class CncRouterExtrusionMember extends MachineComponent {
 
@@ -91,6 +102,13 @@ private class CncRouterExtrusionMember extends MachineComponent {
   }
 }
 
+/** Optional motor-mount cutout and workpiece flag for `RouterPlate`. */
+typedef RouterPlateOptions = {
+  ?motor:NemaStepper,
+  ?motorFace:AssemblyFrame,
+  ?workpiece:Bool
+}
+
 /** A rectangular plate or block standing on its base (z=0), centred on its origin. */
 class RouterPlate extends MachineComponent {
   /** The motor this plate mounts, or null: its pilot and bolt holes go through the plate. */
@@ -104,9 +122,10 @@ class RouterPlate extends MachineComponent {
       public final height:Float,
       material:String,
       name:String,
-      ?motor:NemaStepper,
-      ?motorFace:AssemblyFrame,
-      workpiece:Bool = false) {
+      ?options:RouterPlateOptions) {
+    final motor = options?.motor;
+    final motorFace = options?.motorFace;
+    final workpiece = options?.workpiece ?? false;
     if (!(width > 0) || !(depth > 0) || !(height > 0)) throw "Plate needs positive dimensions";
     if ((motor == null) != (motorFace == null)) throw "A motor mount needs both the motor and where its face sits";
     super('${name.toUpperCase()}-${Dimension.format(width)}x${Dimension.format(depth)}x${Dimension.format(height)}'
@@ -774,8 +793,7 @@ class CncRouterFixture extends AxisBuilder {
         62,
         "aluminium 6061",
         "Motor plate",
-        motorY,
-        AssemblyFrames.compose(AssemblyFrames.inverse(platePose), motorPose)),
+        {motor: motorY, motorFace: AssemblyFrames.compose(AssemblyFrames.inverse(platePose), motorPose)}),
         platePose);
       place('motorY$name', side < 0 ? motorY : NemaStepper.frame(23), motorPose);
     }
@@ -796,7 +814,7 @@ class CncRouterFixture extends AxisBuilder {
       "Spoilboard"),
       AssemblyFrames.translation(0, 0, 40));
     place("stock",
-      RouterPlate(null, STOCK_WIDTH, STOCK_DEPTH, STOCK_HEIGHT, "aluminium 6061", "Stock", null, null, true),
+      RouterPlate(null, STOCK_WIDTH, STOCK_DEPTH, STOCK_HEIGHT, "aluminium 6061", "Stock", {workpiece: true}),
       AssemblyFrames.translation(0, 0, SPOILBOARD_TOP));
     final clamp = ToeClamp(STOCK_HEIGHT);
     place("clampRight", clamp, AssemblyFrames.translation(STOCK_WIDTH / 2, 0, SPOILBOARD_TOP));
@@ -849,8 +867,7 @@ class CncRouterFixture extends AxisBuilder {
       200,
       "aluminium 6061",
       "Gantry upright",
-      motorY,
-      AssemblyFrames.compose(AssemblyFrames.inverse(uprightRightPose), motorXPose)),
+      {motor: motorY, motorFace: AssemblyFrames.compose(AssemblyFrames.inverse(uprightRightPose), motorXPose)}),
       uprightRightPose,
       "beamUpper");
     attach("blockYRight",
@@ -956,8 +973,7 @@ class CncRouterFixture extends AxisBuilder {
         8,
         "aluminium 6061",
         "Z motor bracket",
-        motorY,
-        AssemblyFrames.compose(AssemblyFrames.inverse(bracketPose), motorZPose)),
+        {motor: motorY, motorFace: AssemblyFrames.compose(AssemblyFrames.inverse(bracketPose), motorZPose)}),
         bracketPose,
         "xPlate");
       final standoff = Standoff("CNC-Z-MOTOR-STANDOFF", 8, zFace - bracketTop,
@@ -978,13 +994,25 @@ class CncRouterFixture extends AxisBuilder {
       LinearRailBlock.metric(RAIL),
       AxisBuilder.orient(xc - 40, railZFace, zBlock, front, vertical),
       {x: 0, y: 0, z: 1});
-    if (foldedZ) foldedZDrive(specs[2], thread, xc, screwZY, xPlateBottom, bracketPose, bracketTop, shaft);
-    else driveRouterScrew(specs[2],
-      "screwZ",
-      "motorZ",
-      LeadScrew(thread, zFace - shaft - (xPlateBottom + 2)),
-      AxisBuilder.orient(xc, screwZY, zFace - shaft, [0, 1, 0], [0, 0, -1]),
-      [0, 0, -1]);
+    if (foldedZ) {
+      foldedZDrive({
+        axis: specs[2],
+        thread: thread,
+        xc: xc,
+        screwY: screwZY,
+        xPlateBottom: xPlateBottom,
+        bracketPose: bracketPose,
+        bracketTop: bracketTop,
+        shaft: shaft
+      });
+    } else {
+      driveRouterScrew(specs[2],
+        "screwZ",
+        "motorZ",
+        LeadScrew(thread, zFace - shaft - (xPlateBottom + 2)),
+        AxisBuilder.orient(xc, screwZY, zFace - shaft, [0, 1, 0], [0, 0, -1]),
+        [0, 0, -1]);
+    }
     final zPlateBottom = zBlock - 50;
     attach("zPlate",
       RouterPlate("CNC-Z-PLATE", 120, plateThickness, 75, "aluminium 6061", "Z plate"),
@@ -1019,57 +1047,65 @@ class CncRouterFixture extends AxisBuilder {
       }
     }
     // Independent Y contacts support squaring; Z homes upward before lateral travel.
-    addHomeSwitch("CNC",
-      specs[1],
-      "YLeft",
-      "sideLeft",
-      "uprightLeft",
-      [-SIDE_X - 18.0, yb, 70.0],
-      [40.0, 6.0, 6.0],
-      [0.0, 1, 0],
-      -1,
-      [1.0, 0, 0],
-      true,
-      (belts ? "pulley" : "screw") + "YLeft-turn");
-    addHomeSwitch("CNC",
-      specs[1],
-      "YRight",
-      "sideRight",
-      "uprightRight",
-      [SIDE_X + 18.0, yb, 70.0],
-      [40.0, 6.0, 6.0],
-      [0.0, 1, 0],
-      -1,
-      [1.0, 0, 0],
-      true,
-      (belts ? "pulley" : "screw") + "YRight-turn",
-      2);
+    addHomeSwitch({
+      drawingNamespace: "CNC",
+      axis: specs[1],
+      suffix: "YLeft",
+      fixed: "sideLeft",
+      moving: "uprightLeft",
+      point: [-SIDE_X - 18.0, yb, 70.0],
+      size: [40.0, 6.0, 6.0],
+      direction: [0.0, 1, 0],
+      side: -1,
+      transverse: [1.0, 0, 0],
+      inductive: true,
+      shaft: (belts ? "pulley" : "screw") + "YLeft-turn"
+    });
+    addHomeSwitch({
+      drawingNamespace: "CNC",
+      axis: specs[1],
+      suffix: "YRight",
+      fixed: "sideRight",
+      moving: "uprightRight",
+      point: [SIDE_X + 18.0, yb, 70.0],
+      size: [40.0, 6.0, 6.0],
+      direction: [0.0, 1, 0],
+      side: -1,
+      transverse: [1.0, 0, 0],
+      inductive: true,
+      shaft: (belts ? "pulley" : "screw") + "YRight-turn",
+      seed: 2
+    });
     // Put the X contact in the gap behind its plate and ahead of the beam.
     // A contact in front of X lies inside the independent Z plate's sweep.
-    addHomeSwitch("CNC",
-      specs[0],
-      "X",
-      "beamUpper",
-      "xPlate",
-      [xc, blockFace + 6.0, 250.0],
-      [6.0, 12.0, 6.0],
-      [1.0, 0, 0],
-      -1,
-      [0.0, 1, 0],
-      true,
-      (belts ? "pulleyX-turn" : "screwX-turn"));
-    addHomeSwitch("CNC",
-      specs[2],
-      "Z",
-      "xPlate",
-      "zPlate",
-      [xc + 75.0, zBlockFace, zPlateBottom + 35.0],
-      [40.0, 6.0, 6.0],
-      [0.0, 0, 1],
-      1,
-      [1.0, 0, 0],
-      true,
-      foldedZ ? "motorZ-turn" : "screwZ-turn");
+    addHomeSwitch({
+      drawingNamespace: "CNC",
+      axis: specs[0],
+      suffix: "X",
+      fixed: "beamUpper",
+      moving: "xPlate",
+      point: [xc, blockFace + 6.0, 250.0],
+      size: [6.0, 12.0, 6.0],
+      direction: [1.0, 0, 0],
+      side: -1,
+      transverse: [0.0, 1, 0],
+      inductive: true,
+      shaft: (belts ? "pulleyX-turn" : "screwX-turn")
+    });
+    addHomeSwitch({
+      drawingNamespace: "CNC",
+      axis: specs[2],
+      suffix: "Z",
+      fixed: "xPlate",
+      moving: "zPlate",
+      point: [xc + 75.0, zBlockFace, zPlateBottom + 35.0],
+      size: [40.0, 6.0, 6.0],
+      direction: [0.0, 0, 1],
+      side: 1,
+      transverse: [1.0, 0, 0],
+      inductive: true,
+      shaft: foldedZ ? "motorZ-turn" : "screwZ-turn"
+    });
     homeAfter("x", ["z"]);
     homeAfter("y", ["z"]);
     exposeConnector("nose", "spindle", "nose");
@@ -1077,14 +1113,15 @@ class CncRouterFixture extends AxisBuilder {
   }
 
   /** The Z screw and motor are two distinct shafts joined by one pretensioned belt loop. */
-  function foldedZDrive(axis:RouterAxisSpec,
-      thread:LeadScrewThread,
-      xc:Float,
-      screwY:Float,
-      xPlateBottom:Float,
-      bracketPose:AssemblyFrame,
-      bracketTop:Float,
-      shaft:Float):Void {
+  function foldedZDrive(spec:FoldedZDriveSpec):Void {
+    final axis = spec.axis;
+    final thread = spec.thread;
+    final xc = spec.xc;
+    final screwY = spec.screwY;
+    final xPlateBottom = spec.xPlateBottom;
+    final bracketPose = spec.bracketPose;
+    final bracketTop = spec.bracketTop;
+    final shaft = spec.shaft;
     final motor = NemaStepper.frame(23);
     final driverTeeth = 40;
     final motorTeeth = 20;
@@ -1130,8 +1167,7 @@ class CncRouterFixture extends AxisBuilder {
       "to-screwZ",
       "screwZ",
       "attach-screwZ",
-      AssemblyVector(0, 0, -1),
-      lead * axis.initial);
+      {axis: AssemblyVector(0, 0, -1), value: lead * axis.initial});
     supportScrew("screwZ-lead", Fixed, Free);
     final screwPulleyPose = AxisBuilder.orient(xc, screwY, beltHeight + 3, [0, 1, 0], [0, 0, -1]);
     attach("pulleyScrewZ",
@@ -1148,7 +1184,7 @@ class CncRouterFixture extends AxisBuilder {
       "to-pulleyMotorZ",
       "pulleyMotorZ",
       "attach-pulleyMotorZ",
-      AssemblyVector(0, 0, 1));
+      {axis: AssemblyVector(0, 0, 1)});
     final cosine = offsetX / centre;
     final sine = offsetY / centre;
     final beltPose = AssemblyFrames.fromRotationMatrix(xc,
@@ -1217,14 +1253,16 @@ class CncRouterFixture extends AxisBuilder {
       motor:String,
       screw:LeadScrew,
       pose:AssemblyFrame,
-      along:Array<Float>):Void withGroup(axis.id.toUpperCase() + " axis/Drive", () -> driveScrew(axis,
-    id,
-    motor,
-    screw,
-    pose,
-    along,
-    axis.id != "z",
-    addDriver));
+      along:Array<Float>):Void withGroup(axis.id.toUpperCase() + " axis/Drive", () -> driveScrew({
+        axis: axis,
+        id: id,
+        motor: motor,
+        screw: screw,
+        pose: pose,
+        along: along,
+        flangedNut: axis.id != "z",
+        driverForMotor: addDriver
+      }));
 
   /** Pitch radius of the 20-tooth GT2 belt pulleys, in millimetres. */
   static function beltRadius():Float return TimingPulley.profileDimensions(GT2).pitch * BELT_TEETH / (2 * Math.PI);
@@ -1283,8 +1321,7 @@ class CncRouterFixture extends AxisBuilder {
       64,
       "aluminium 6061",
       "Motor plate",
-      motorY,
-      AssemblyFrames.compose(AssemblyFrames.inverse(platePose), motorPose)),
+      {motor: motorY, motorFace: AssemblyFrames.compose(AssemblyFrames.inverse(platePose), motorPose)}),
       platePose,
       "beamUpper");
     attach("motorX", NemaStepper.frame(23), motorPose, "motorPlateX");
@@ -1335,8 +1372,7 @@ class CncRouterFixture extends AxisBuilder {
       60,
       "aluminium 6061",
       "Motor plate",
-      motorY,
-      AssemblyFrames.compose(AssemblyFrames.inverse(platePose), motorPose)),
+      {motor: motorY, motorFace: AssemblyFrames.compose(AssemblyFrames.inverse(platePose), motorPose)}),
       platePose);
     place('motorY$name', side < 0 ? motorY : NemaStepper.frame(23), motorPose);
     final belt = TimingBelt.twoPulley(GT2, BELT_TEETH, BELT_TEETH, 2 * end, BELT_WIDTH);

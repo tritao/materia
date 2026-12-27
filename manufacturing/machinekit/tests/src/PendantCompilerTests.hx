@@ -96,14 +96,15 @@ class PendantCompilerTests {
     }
     if (hobber.reasons.length != 1 || hobber.labels.length != 14) throw "Reasons and labels";
     if (record.spindle_key != 1 || record.has_spindle != 1 || record.timeout_ms != 50) throw "Spindle key and timeout";
-    final plain = OperatorProfile("plain",
-      [OperatorAxis("x", "X")],
-      ["x", null, null, null, null, null, null, null, null, null, null],
-      [OperatorKey(Unused, ""), OperatorKey(Unused, ""), OperatorKey(Unused, "")],
-      [Auto, Jog],
-      false,
-      false,
-      []);
+    final plain = OperatorProfile("plain", {
+      axes: [OperatorAxis("x", "X")],
+      pendantAxes: ["x", null, null, null, null, null, null, null, null, null, null],
+      keys: [OperatorKey(Unused, ""), OperatorKey(Unused, ""), OperatorKey(Unused, "")],
+      modes: [Auto, Jog],
+      hasSpindle: false,
+      hasDoor: false,
+      jogRules: []
+    });
     final none = PendantCompiler.compile(plain, [1, 10, 100], 50, 250);
     if (PendantProfile.decode(none.profile).spindle_key != 255) throw "No spindle key";
     final same = PendantCompiler.compile(ReferenceOperatorProfiles.hobber(), [1, 10, 100], 50, 250);

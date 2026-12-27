@@ -2549,9 +2549,9 @@
       {
        "name": "rotationMatrixToQuat",
        "kind": "method",
-       "signature": "(r00:Float, r01:Float, r02:Float, r10:Float, r11:Float, r12:Float, r20:Float, r21:Float, r22:Float):{w:Float, x:Float, y:Float, z:Float}",
+       "signature": "(m:RotationMatrix3):{w:Float, x:Float, y:Float, z:Float}",
        "static": true,
-       "doc": "Shepperd's method converting a row-major 3x3 orthonormal rotation matrix\n`(r00, r01, r02, r10, r11, r12, r20, r21, r22)` to a unit xyzw quaternion."
+       "doc": "Shepperd's method converting a row-major 3x3 orthonormal rotation matrix\nto a unit xyzw quaternion."
       }
      ]
     },
@@ -3048,6 +3048,59 @@
       }
      ],
      "doc": "Configuration options for compiling and instantiating an `EvaluatedAssembly` in SimKit / MuJoCo."
+    },
+    {
+     "name": "RotationMatrix3",
+     "kind": "typedef",
+     "file": "sim/simkit/assembly/src/simkit/assembly/AssemblyPoseMath.hx",
+     "fields": [
+      {
+       "name": "r00",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "r01",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "r02",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "r10",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "r11",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "r12",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "r20",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "r21",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "r22",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Row-major 3x3 orthonormal rotation matrix entries."
     }
    ]
   },
@@ -3322,6 +3375,3722 @@
        "signature": "(assembly:EvaluatedAssembly, registry:ComponentRegistry, compiledOf:(String) -> Null<CompiledBlueprint>, slug:String, outputPath:String):Result<BlueprintMjcfExportSummary, String>"
       }
      ]
+    }
+   ]
+  },
+  {
+   "name": "simkit.blueprint.ui",
+   "types": [
+    {
+     "name": "AddBomItemOptions",
+     "kind": "typedef",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintAssemblySession.hx",
+     "fields": [
+      {
+       "name": "category",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "description",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "forOccurrence",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "manufacturer",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "unit",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      }
+     ],
+     "doc": "Optional unit, description, category, manufacturer, and target occurrence for a BOM item."
+    },
+    {
+     "name": "AddComponentOptions",
+     "kind": "typedef",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintAssemblySession.hx",
+     "fields": [
+      {
+       "name": "host",
+       "kind": "var",
+       "signature": ":Map<String, Value>",
+       "optional": true
+      },
+      {
+       "name": "inputs",
+       "kind": "var",
+       "signature": ":Map<String, Value>",
+       "optional": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "pitch",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "roll",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "variantName",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "yaw",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Optional variant, parameter overrides, label, pose, and host inputs when adding a component occurrence."
+    },
+    {
+     "name": "AddConnectionOptions",
+     "kind": "typedef",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintAssemblySession.hx",
+     "fields": [
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "spec",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      }
+     ],
+     "doc": "Optional length, specification, and label metadata for an assembly service connection."
+    },
+    {
+     "name": "BlueprintAssemblyExporter",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintAssemblyExporter.hx",
+     "doc": "Production exporter for ADR-006 `.assembly.hxon` documents driven by `BlueprintAssemblySession`.\n\nExports world-space OCCT B-Rep compounds (`STEP`), binary triangle meshes (`STL`), deterministic\nschema-v1 Bills of Materials (`BOM JSON` + RFC-4180 `BOM CSV`), MuJoCo `MJCF` simulation models\ncompiled through Layer 3 `simkit-assembly`, and multi-view orthographic 2D engineering drawing\nsheets (`PDF`, `SVG`, `DXF R12`) with title block and parts list table via shared `DrawingKit` /\n`DrawingSvgExporter` HLR projection. Guarantees zero native OCCT shape/mesh/operation handle leaks.",
+     "fields": [
+      {
+       "name": "slugFor",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession):String",
+       "static": true,
+       "doc": "Filesystem-safe lowercase slug derived from the open assembly name (or filename)."
+      },
+      {
+       "name": "suggestedFileName",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession, suffix:String):String",
+       "static": true,
+       "doc": "Suggested export filename (`<slug><suffix>`) for file dialogs."
+      },
+      {
+       "name": "defaultSuffix",
+       "kind": "method",
+       "signature": "(kind:BlueprintExportKind):String",
+       "static": true,
+       "doc": "Canonical file suffix for each `BlueprintExportKind` (bundle picker uses `.step` as anchor)."
+      },
+      {
+       "name": "defaultExportDir",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession):Null<String>",
+       "static": true,
+       "doc": "Default sibling export directory (`<assemblyDir>/exports`) when the assembly has an on-disk path."
+      },
+      {
+       "name": "exportSessionKind",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession, kind:BlueprintExportKind, pathOrDir:String, ?precompiledSimModel:AssemblySimModel):Result<String, String>",
+       "static": true,
+       "doc": "Dispatch any `BlueprintExportKind` to `pathOrDir` through `session` (updating `lastExportStatus`)."
+      },
+      {
+       "name": "exportSessionToDir",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession, kind:BlueprintExportKind, dir:String, ?precompiledSimModel:AssemblySimModel):Result<String, String>",
+       "static": true,
+       "doc": "Dispatch any `BlueprintExportKind` into `dir` using `suggestedFileName` + `defaultSuffix`."
+      },
+      {
+       "name": "exportStep",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession, outputPath:String):Result<BlueprintExportSummary, String>",
+       "static": true,
+       "doc": "Export the open assembly as an exact world-space OCCT B-Rep compound STEP file (`ISO-10303-21`).\nCancels any transient Manifold fast preview first so exact OCCT geometry is exported with 0 handle leaks."
+      },
+      {
+       "name": "exportStl",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession, outputPath:String, ?linearDeflection:Float):Result<BlueprintExportSummary, String>",
+       "static": true,
+       "doc": "Export the open assembly as a world-space binary STL triangle mesh (`84 + 50 * triangles` bytes).\nTessellates each occurrence's exact OCCT solid and transforms vertices into world coordinates with 0 leaks."
+      },
+      {
+       "name": "exportBomJson",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession, outputPath:String, sourceCommit:String = DEFAULT_SOURCE_COMMIT, generatedAt:String = DEFAULT_GENERATED_AT):Result<BlueprintExportSummary, String>",
+       "static": true,
+       "doc": "Export deterministic schema-v1 `BomDocument` JSON (`schema: \"machinekit.bom\"`, `version: 1`)\nvia shared `BlueprintAssemblyExport` / `BlueprintBomDocument`."
+      },
+      {
+       "name": "exportBomCsv",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession, outputPath:String):Result<BlueprintExportSummary, String>",
+       "static": true,
+       "doc": "Export clean RFC-4180 BOM CSV with columns:\n`sku,description,quantity,unit,component,version,occurrences,category,manufacturer`."
+      },
+      {
+       "name": "compileSimModel",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession):Result<AssemblySimModel, String>",
+       "static": true,
+       "doc": "Compile the open session into a Layer 3 `simkit.assembly.AssemblySimModel` using the exact same\nOCCT-measured `compiledBoundsByOccId` + `resolvedPortPoses` pipeline as `BlueprintSimulationBridge`."
+      },
+      {
+       "name": "exportMjcf",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession, outputPath:String, ?precompiledSimModel:AssemblySimModel):Result<BlueprintExportSummary, String>",
+       "static": true,
+       "doc": "Export the open assembly as a MuJoCo MJCF `.xml` model using the Layer 3 `simkit-assembly`\narticulation and `AssemblyMjcf` emitter pipeline with OCCT-measured collision bounds and\nresolved port frames. Pass `precompiledSimModel` when an up-to-date exact OCCT `AssemblySimModel`\nis already held by `ProjectDocumentSession` to skip redundant articulation compilation."
+      },
+      {
+       "name": "exportDrawingSvg",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession, outputPath:String):Result<BlueprintExportSummary, String>",
+       "static": true,
+       "doc": "Export a multi-view 2D mechanical engineering drawing sheet (`Front`, `Top`, `Right`, `Isometric`)\nwith title block and BOM parts list table as physical-size SVG via `DrawingSvgExporter` / `SheetSvg`."
+      },
+      {
+       "name": "exportDrawingPdf",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession, outputPath:String):Result<BlueprintExportSummary, String>",
+       "static": true,
+       "doc": "Export a multi-view 2D mechanical engineering drawing sheet (`Front`, `Top`, `Right`, `Isometric`)\nwith title block and BOM parts list table as vector PDF/A-2b via `DrawingSvgExporter` / `SheetPdf`."
+      },
+      {
+       "name": "exportDrawingDxf",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession, outputPath:String):Result<BlueprintExportSummary, String>",
+       "static": true,
+       "doc": "Export a multi-view 2D mechanical engineering drawing sheet (`Front`, `Top`, `Right`, `Isometric`)\nwith title block and BOM parts list table as AutoCAD R12 DXF via `DrawingSvgExporter` / `SheetDxf`."
+      },
+      {
+       "name": "exportBundle",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession, outputDir:String, ?linearDeflection:Float, ?precompiledSimModel:AssemblySimModel):Result<BlueprintBundleExportSummary, String>",
+       "static": true,
+       "doc": "Export all 8 production artifacts (`<slug>.step`, `<slug>.stl`, `<slug>.bom.json`,\n`<slug>.bom.csv`, `<slug>.mjcf.xml`, `<slug>.drawing.pdf`, `<slug>.drawing.svg`, and\n`<slug>.drawing.dxf`) into `outputDir` in one call."
+      },
+      {
+       "name": "extractDrawingSource",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession, assembly:EvaluatedAssembly, useDisplayPose:Bool = false):Result<BlueprintDrawingSource, String>",
+       "static": true,
+       "doc": "Extract a single-source 2D mechanical drawing snapshot (deduplicated OCCT tessellation,\nworld-space bounding center, and `BlueprintBom` parts-list rows) for `assembly`.\n\nShared by both `composeDrawingSheet` (headless PDF/SVG/DXF exports) and `MechanicalDrawingSession`\n(live 2D Drawings dock) so view geometry and BOM tables never diverge and 0 native OCCT handles leak."
+      },
+      {
+       "name": "composeDrawingSheet",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession, assembly:EvaluatedAssembly):Result<ComposedDrawingSheet, String>",
+       "static": true,
+       "doc": "Compose the canonical multi-view 2D engineering drawing sheet (`Front`, `Top`, `Right`, `Isometric`)\nwith overall dimensions, title block, and `BlueprintBom` parts-list table for `assembly`."
+      },
+      {
+       "name": "writeComposedDrawing",
+       "kind": "method",
+       "signature": "(sheet:Sheet, outputPath:String, kind:BlueprintExportKind, assemblyName:String, occurrenceCount:Int, bomLineCount:Int):Result<BlueprintExportSummary, String>",
+       "static": true,
+       "doc": "Write an already-composed `drawingkit.Sheet` (for example from the live `MechanicalDrawingPanel`\ndock) to PDF, SVG, or DXF through the canonical `BlueprintAssemblyExporter` writers (safe off-thread)."
+      },
+      {
+       "name": "summarizeWrittenDrawing",
+       "kind": "method",
+       "signature": "(outputPath:String, kind:BlueprintExportKind, assemblyName:String, occurrenceCount:Int, bomLineCount:Int):BlueprintExportSummary",
+       "static": true,
+       "doc": "Build a `BlueprintExportSummary` for an already-written PDF, SVG, or DXF drawing file."
+      },
+      {
+       "name": "buildDrawingBomRows",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly):Array<DrawingBomRow>",
+       "static": true,
+       "doc": "Build canonical `DrawingBomRow` rows from `assembly.billOfMaterials()` (falling back to occurrences)."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintAssemblySession",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintAssemblySession.hx",
+     "implements": [
+      "BlueprintSceneSource",
+      "DrawingAssemblySource",
+      "Observable",
+      "Disposable"
+     ],
+     "doc": "Live editor session controller for fixed-grammar ADR-006 `.assembly.hxon` documents.\n\nMaintains source-snapshot undo/redo history, a scoped `ComponentRegistry` (with `.part.hxon`\nauto-discovery via `PartComponent.describe`), the current `EvaluatedAssembly`, and compiled\nCadKit `CompiledBlueprint` solids with resolved 3D `ResolvedPort` frames. Every edit validates\nand compiles its candidate before swapping state and atomically disposing the previous OCCT\nhandles, leaving accepted state, geometry, and redo history untouched on rejection.",
+     "fields": [
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "lockfilePath",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "lockfileSource",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "lockfileError",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "assembly",
+       "kind": "var",
+       "signature": "(default, null):Null<EvaluatedAssembly>"
+      },
+      {
+       "name": "registry",
+       "kind": "var",
+       "signature": "(default, null):ComponentRegistry"
+      },
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "drawingRevision",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "integrityRevision",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "jointPreviewRevision",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "liveJointClashCheck",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "liveJointClashCount",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "liveJointMaxOverlapMm3",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "liveJointCheckActive",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "parameterPreviewRevision",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "fastPreviewActive",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "parameterErrorRevision",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "authoringToolRevision",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "exportRevision",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "explodeFactor",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "explodeRevision",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "displayUnitSystem",
+       "kind": "var",
+       "signature": "(default, null):DisplayUnitSystem"
+      },
+      {
+       "name": "snapFromPort",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "snapToPort",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "lastExportStatus",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "lastError",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "closed",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "portSnapTool",
+       "kind": "var",
+       "signature": "(get, never):BlueprintPortSnapTool",
+       "doc": "Interactive 3D port-to-port snap mating controller for this session."
+      },
+      {
+       "name": "jointGizmo",
+       "kind": "var",
+       "signature": "(get, never):BlueprintJointGizmo",
+       "doc": "Interactive 3D kinematic joint-drag gizmo controller for this session."
+      },
+      {
+       "name": "integrityOverlay",
+       "kind": "var",
+       "signature": ":BlueprintIntegrityOverlay",
+       "final": true,
+       "doc": "Live 3D clash & floating-mate highlight state derived from `runIntegrityCheck()`."
+      },
+      {
+       "name": "onChanged",
+       "kind": "var",
+       "signature": ":Null<() -> Void>",
+       "doc": "Optional listener invoked after every accepted state mutation (edit, undo, redo, retry)."
+      },
+      {
+       "name": "onIntegrityOverlayChanged",
+       "kind": "var",
+       "signature": ":Null<() -> Void>",
+       "doc": "Optional listener invoked whenever 3D integrity clash/floating highlights change."
+      },
+      {
+       "name": "blueprintCache",
+       "kind": "var",
+       "signature": "(default, null):CompiledBlueprintCache"
+      },
+      {
+       "name": "compileCount",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "fastPreviewCompileCount",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "canUndo",
+       "kind": "var",
+       "signature": "(get, never):Bool"
+      },
+      {
+       "name": "canRedo",
+       "kind": "var",
+       "signature": "(get, never):Bool"
+      },
+      {
+       "name": "undoCount",
+       "kind": "var",
+       "signature": "(get, never):Int"
+      },
+      {
+       "name": "redoCount",
+       "kind": "var",
+       "signature": "(get, never):Int"
+      },
+      {
+       "name": "isLockfileDirty",
+       "kind": "var",
+       "signature": "(get, never):Bool"
+      },
+      {
+       "name": "isDirty",
+       "kind": "var",
+       "signature": "(get, never):Bool"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(?registry:ComponentRegistry, ?assetStore:AssetStore, ?history:EditHistory, ?blueprintCache:CompiledBlueprintCache)"
+      },
+      {
+       "name": "isBlueprintAssembly",
+       "kind": "method",
+       "signature": "(source:String):Bool",
+       "static": true,
+       "doc": "Detect whether `source` is a fixed-grammar `.assembly.hxon` blueprint document."
+      },
+      {
+       "name": "isBlueprintAssemblyDocument",
+       "kind": "method",
+       "signature": "(doc:Document):Bool",
+       "static": true,
+       "doc": "Document-level variant of `isBlueprintAssembly` for callers that have already parsed the HXON tree."
+      },
+      {
+       "name": "registerBuiltinBlueprints",
+       "kind": "method",
+       "signature": "(registry:ComponentRegistry):Result<Array<String>, String>",
+       "static": true,
+       "doc": "Register all built-in blueprint descriptors from the process `ExtensionCatalog`."
+      },
+      {
+       "name": "defaultHostInputs",
+       "kind": "method",
+       "signature": "(descriptor:ComponentDescriptor):Null<Map<String, Value>>",
+       "static": true,
+       "doc": "Default host context values for inserting a blueprint that declares required host inputs (e.g. `wallDepth`)."
+      },
+      {
+       "name": "availableComponents",
+       "kind": "method",
+       "signature": "():Array<ComponentDescriptor>",
+       "doc": "All component descriptors currently registered in this session's scoped `ComponentRegistry`."
+      },
+      {
+       "name": "drawingAssemblyKey",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "extractMainDrawingSource",
+       "kind": "method",
+       "signature": "():Result<Null<DrawingSourceSnapshot>, String>"
+      },
+      {
+       "name": "extractDetailPartSources",
+       "kind": "method",
+       "signature": "():Array<DrawingDetailPartInput>"
+      },
+      {
+       "name": "currentExplodeFactor",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "suggestedDrawingFileName",
+       "kind": "method",
+       "signature": "(ext:String):Null<String>"
+      },
+      {
+       "name": "exportComposedDrawing",
+       "kind": "method",
+       "signature": "(sheet:Sheet, path:String, ext:String, fallbackName:String, bomLineCount:Int):Null<Result<Void, String>>"
+      },
+      {
+       "name": "recordDrawingExportOutcome",
+       "kind": "method",
+       "signature": "(outcome:Result<Void, String>, path:String, ext:String, fallbackName:String, bomLineCount:Int):Void"
+      },
+      {
+       "name": "discoverRegistry",
+       "kind": "method",
+       "signature": "(?descriptors:Array<ComponentDescriptor>, ?partsDirectory:String, ?partSources:Map<String, String>, ?idPrefix:String):Result<ComponentRegistry, String>",
+       "static": true,
+       "doc": "Build a fresh scoped `ComponentRegistry` combining explicit descriptors with auto-discovered `.part.hxon` files."
+      },
+      {
+       "name": "registerProjectParts",
+       "kind": "method",
+       "signature": "(registry:ComponentRegistry, partsDirectory:String, ?idPrefix:String):Result<Array<String>, String>",
+       "static": true,
+       "doc": "Recursively discover `.part.hxon` files beneath `partsDirectory` and register them into `registry`."
+      },
+      {
+       "name": "registerProjectAssemblies",
+       "kind": "method",
+       "signature": "(registry:ComponentRegistry, assembliesDirectory:String, ?idPrefix:String, version:String = \"1.0.0\"):Result<Array<String>, String>",
+       "static": true,
+       "doc": "Recursively discover ADR-006 `.assembly.hxon` files beneath `assembliesDirectory` and register them into `registry`."
+      },
+      {
+       "name": "registerProjectTree",
+       "kind": "method",
+       "signature": "(registry:ComponentRegistry, directory:String, ?excludeAssemblyPath:String, version:String = \"1.0.0\"):Result<Array<String>, String>",
+       "static": true,
+       "doc": "Discover and register local `.part.hxon` files and ADR-006 `.assembly.hxon` sub-assemblies beneath `directory`."
+      },
+      {
+       "name": "registerProjectContext",
+       "kind": "method",
+       "signature": "(registry:ComponentRegistry, rootDir:String, ?assemblySource:String, ?excludeAssemblyPath:String, version:String = \"1.0.0\"):Result<Array<String>, String>",
+       "static": true,
+       "doc": "Discover and register a complete project context beneath `rootDir` (local parts, siblings, and sub-assemblies)."
+      },
+      {
+       "name": "registerReferencedSiblings",
+       "kind": "method",
+       "signature": "(registry:ComponentRegistry, rootDir:String, assemblySource:String, version:String = \"1.0.0\"):Result<Array<String>, String>",
+       "static": true,
+       "doc": "Auto-register unresolved cross-machine sibling projects referenced by `use` declarations in `assemblySource`."
+      },
+      {
+       "name": "referencedSiblingDirs",
+       "kind": "method",
+       "signature": "(rootDir:String, assemblySource:String):Array<String>",
+       "static": true,
+       "doc": "Directories of any existing cross-machine sibling projects referenced by `use` declarations."
+      },
+      {
+       "name": "open",
+       "kind": "method",
+       "signature": "(source:String, registry:ComponentRegistry, ?assetStore:AssetStore):Result<EvaluatedAssembly, String>",
+       "doc": "Open an ADR-006 `.assembly.hxon` source string against a scoped `ComponentRegistry`."
+      },
+      {
+       "name": "siblingLockfilePath",
+       "kind": "method",
+       "signature": "(filePath:String):String",
+       "static": true,
+       "doc": "Conventional sibling lockfile path (`materia.lock.hxon`) beside an assembly or project file."
+      },
+      {
+       "name": "attachPath",
+       "kind": "method",
+       "signature": "(filePath:Null<String>, ?extraLockSearchPaths:Array<String>):Void",
+       "doc": "Associate an opened in-memory assembly with its path on disk without re-reading the assembly file."
+      },
+      {
+       "name": "detectSiblingLockfile",
+       "kind": "method",
+       "signature": "(?searchPaths:Array<String>):Bool",
+       "doc": "Auto-detect a sibling `materia.lock.hxon` beside the assembly or fallback search paths."
+      },
+      {
+       "name": "attachLockfile",
+       "kind": "method",
+       "signature": "(lockSource:Null<String>, ?lockPath:String, markClean:Bool = true):Void",
+       "doc": "Attach (or clear when `lockSource == null`) an in-memory lockfile string for verification and transitions."
+      },
+      {
+       "name": "markSaved",
+       "kind": "method",
+       "signature": "(savedPath:String):Void",
+       "doc": "Record that the current source has been written to `savedPath` (e.g. via `ProjectPersistence.save`)."
+      },
+      {
+       "name": "openFile",
+       "kind": "method",
+       "signature": "(filePath:String, registry:ComponentRegistry, ?assetStore:AssetStore):Result<EvaluatedAssembly, String>",
+       "doc": "Open an ADR-006 `.assembly.hxon` file from disk against a scoped `ComponentRegistry`."
+      },
+      {
+       "name": "save",
+       "kind": "method",
+       "signature": "(?targetPath:String):Result<String, String>",
+       "doc": "Write the current accepted assembly source snapshot (and any dirty lockfile) to disk atomically."
+      },
+      {
+       "name": "saveLockfile",
+       "kind": "method",
+       "signature": "(?targetPath:String):Result<String, String>",
+       "doc": "Explicitly save the current lockfile to `targetPath` (or the sibling `materia.lock.hxon`) atomically."
+      },
+      {
+       "name": "evaluated",
+       "kind": "method",
+       "signature": "():Null<EvaluatedAssembly>",
+       "doc": "Current evaluated ADR-006 assembly (including any live kinematic joint or Manifold parameter preview), or null when closed."
+      },
+      {
+       "name": "committedAssembly",
+       "kind": "method",
+       "signature": "():Null<EvaluatedAssembly>",
+       "doc": "Current committed ADR-006 assembly (ignoring transient previews), or null when closed. Subscribes only to `drawingRevision`."
+      },
+      {
+       "name": "sourceLocation",
+       "kind": "method",
+       "signature": "(id:String):Null<HxonSourceLocation>",
+       "doc": "Resolve exact HXON source location for any assembly block `#id`, scene key, or parameter name."
+      },
+      {
+       "name": "blockIdAtLine",
+       "kind": "method",
+       "signature": "(line:Int):Null<String>",
+       "doc": "Reverse lookup: authored HXON block `#id` (without `#`) covering 1-based `line` in this assembly, or null."
+      },
+      {
+       "name": "focusBlock",
+       "kind": "method",
+       "signature": "(id:String, ?codeState:HxonCodeState):Bool",
+       "doc": "Focus an authored assembly `#id` in `codeState` against the assembly HXON source without modifying the document."
+      },
+      {
+       "name": "setDisplayUnitSystem",
+       "kind": "method",
+       "signature": "(system:DisplayUnitSystem):Void",
+       "doc": "Set the active display unit system (`Metric` or `Imperial`) for inspector formatting and bare-number input."
+      },
+      {
+       "name": "toggleDisplayUnitSystem",
+       "kind": "method",
+       "signature": "():DisplayUnitSystem",
+       "doc": "Toggle between `Metric` and `Imperial` display unit systems and return the newly active system."
+      },
+      {
+       "name": "parameterError",
+       "kind": "method",
+       "signature": "(targetId:String, paramName:String):Null<String>",
+       "doc": "Inline validation error for `(targetId, paramName)`, or null if valid."
+      },
+      {
+       "name": "clearParameterError",
+       "kind": "method",
+       "signature": "(targetId:String, paramName:String):Void",
+       "doc": "Clear any stored inline validation error for `(targetId, paramName)`."
+      },
+      {
+       "name": "clearAllParameterErrors",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Clear all inline parameter validation errors."
+      },
+      {
+       "name": "setParameterFromText",
+       "kind": "method",
+       "signature": "(targetId:String, paramName:String, rawText:String):Result<Bool, String>",
+       "doc": "Parse and apply a raw text parameter value (with physical unit conversion) as one undo step."
+      },
+      {
+       "name": "setHostParameterFromText",
+       "kind": "method",
+       "signature": "(occurrenceId:String, hostName:String, rawText:String):Result<Bool, String>",
+       "doc": "Parse and apply a raw text host input value (with physical unit conversion and validation) as one undo step."
+      },
+      {
+       "name": "insertComponent",
+       "kind": "method",
+       "signature": "(componentId:String, label:String, ?options:InsertComponentOptions):Result<String, String>",
+       "doc": "Insert any component kind (`HxonPart`, `PinnedAsset`, `Code`, `Assembly`) as one undo step."
+      },
+      {
+       "name": "addComponent",
+       "kind": "method",
+       "signature": "(id:String, alias:String, ?options:AddComponentOptions):Result<Bool, String>",
+       "doc": "Add a `component` occurrence referencing an existing `use` alias as one undo step."
+      },
+      {
+       "name": "removeComponent",
+       "kind": "method",
+       "signature": "(id:String, pruneReferences:Bool = true):Result<Bool, String>",
+       "doc": "Remove component `#id` (and optionally its dangling mates/connections/ports/bomItems) as one undo step."
+      },
+      {
+       "name": "setPose",
+       "kind": "method",
+       "signature": "(occurrenceId:String, x:Float, y:Float, z:Float, ?yaw:Float, ?pitch:Float, ?roll:Float):Result<Bool, String>",
+       "doc": "Update an occurrence's pose (`x`, `y`, `z`, optional rotation) as one undo step."
+      },
+      {
+       "name": "clearPose",
+       "kind": "method",
+       "signature": "(occurrenceId:String):Result<Bool, String>",
+       "doc": "Losslessly remove authored pose fields on `#occurrenceId` as one undo step so rigid mates own its placement."
+      },
+      {
+       "name": "pinPose",
+       "kind": "method",
+       "signature": "(occurrenceId:String):Result<Bool, String>",
+       "doc": "Pin `#occurrenceId` at its current solved 3D `BlueprintPose` into `.assembly.hxon` as one undo step."
+      },
+      {
+       "name": "snapMate",
+       "kind": "method",
+       "signature": "(fromInstance:String, fromPort:String, toInstance:String, toPort:String, ?options:SnapMateOptions):Result<String, String>",
+       "doc": "Atomically add a `fixed` mate and optionally clear manual pose fields on `#toInstance` as one undo step."
+      },
+      {
+       "name": "notifyAuthoringToolChanged",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Notify reactive inspector and viewport subscribers that 3D authoring tool state changed."
+      },
+      {
+       "name": "togglePortSnapMode",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Toggle interactive 3D port-to-port snap mating mode and return whether it is now active."
+      },
+      {
+       "name": "cancelPortSnapMode",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Exit interactive 3D port-to-port snap mating mode cleanly."
+      },
+      {
+       "name": "setExplodeFactor",
+       "kind": "method",
+       "signature": "(next:Float):Void",
+       "doc": "Set the interactive assembly explode factor in `[0.0 .. 1.0]`."
+      },
+      {
+       "name": "displayPose",
+       "kind": "method",
+       "signature": "(occ:ResolvedOccurrence):BlueprintPose",
+       "doc": "Display pose for `occ`: rest pose at `explodeFactor == 0`, or radially exploded pose."
+      },
+      {
+       "name": "committedDisplayPose",
+       "kind": "method",
+       "signature": "(occ:ResolvedOccurrence):BlueprintPose",
+       "doc": "Committed display pose for `occ` (subscribing only to `drawingRevision` / `explodeFactor`)."
+      },
+      {
+       "name": "setIntegrityHighlightsEnabled",
+       "kind": "method",
+       "signature": "(nextEnabled:Bool):Void",
+       "doc": "Toggle live 3D clash & floating-mate highlights on or off."
+      },
+      {
+       "name": "setLiveJointClashCheck",
+       "kind": "method",
+       "signature": "(enabled:Bool):Void",
+       "doc": "Enable or disable live zero-recompile clash checking while scrubbing kinematic joints."
+      },
+      {
+       "name": "clearIntegrityHighlights",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Clear all active 3D clash & floating-mate highlights without discarding the assembly state."
+      },
+      {
+       "name": "isAutoPosed",
+       "kind": "method",
+       "signature": "(occurrenceId:String):Bool",
+       "doc": "Whether occurrence `#occurrenceId` is currently auto-positioned by rigid/kinematic mates rather than pinned."
+      },
+      {
+       "name": "availablePortRefs",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "doc": "All sorted `\"occurrenceId.portName\"` port references available on currently resolved occurrences."
+      },
+      {
+       "name": "setSnapFromPort",
+       "kind": "method",
+       "signature": "(portRef:Null<String>):Void",
+       "doc": "Set the draft source `\"occ.port\"` selection for the inspector's Snap Fixed Mate control."
+      },
+      {
+       "name": "setSnapToPort",
+       "kind": "method",
+       "signature": "(portRef:Null<String>):Void",
+       "doc": "Set the draft target `\"occ.port\"` selection for the inspector's Snap Fixed Mate control."
+      },
+      {
+       "name": "kinematicJoints",
+       "kind": "method",
+       "signature": "():Array<KinematicJointState>",
+       "doc": "All kinematic mates (`prismatic`, `revolute`, `continuous`) with limits, home, authored, and live preview values."
+      },
+      {
+       "name": "hasDirtyJointPreview",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether any live kinematic joint preview currently differs from its authored `.assembly.hxon` value."
+      },
+      {
+       "name": "setJointPreview",
+       "kind": "method",
+       "signature": "(jointKey:String, value:Float):Result<Float, String>",
+       "doc": "Scrub a kinematic joint live without modifying or dirtying `.assembly.hxon`."
+      },
+      {
+       "name": "resetJointToHome",
+       "kind": "method",
+       "signature": "(jointKey:String):Result<Float, String>",
+       "doc": "Reset a single kinematic joint's live preview coordinate to its authored `home` value."
+      },
+      {
+       "name": "resetJointsToHome",
+       "kind": "method",
+       "signature": "():Result<Bool, String>",
+       "doc": "Reset all kinematic joints' live preview coordinates to their authored `home` values in one update."
+      },
+      {
+       "name": "commitJointValues",
+       "kind": "method",
+       "signature": "():Result<Bool, String>",
+       "doc": "Persist all currently previewed kinematic joint values into `.assembly.hxon` as one undoable edit."
+      },
+      {
+       "name": "addMate",
+       "kind": "method",
+       "signature": "(fromInstance:String, fromPort:String, toInstance:String, toPort:String, kind:String = \"fixed\", ?label:String, ?id:String):Result<String, String>",
+       "doc": "Add a `mate` block connecting `fromInstance.fromPort` to `toInstance.toPort` as one undo step."
+      },
+      {
+       "name": "removeMate",
+       "kind": "method",
+       "signature": "(index:Int):Result<Bool, String>",
+       "doc": "Remove the `mate` block at 0-based `index` as one undo step."
+      },
+      {
+       "name": "removeMateById",
+       "kind": "method",
+       "signature": "(id:String):Result<Bool, String>",
+       "doc": "Remove the `mate` block with `#id` as one undo step."
+      },
+      {
+       "name": "removeMateByEndpoints",
+       "kind": "method",
+       "signature": "(fromInstance:String, fromPort:String, toInstance:String, toPort:String):Result<Bool, String>",
+       "doc": "Remove the first `mate` block connecting `fromInstance.fromPort` to `toInstance.toPort` as one undo step."
+      },
+      {
+       "name": "addConnection",
+       "kind": "method",
+       "signature": "(id:String, fromInstance:String, fromPort:String, toInstance:String, toPort:String, kind:String, ?options:AddConnectionOptions):Result<String, String>",
+       "doc": "Add a `connection` block routing a service between two occurrence ports as one undo step."
+      },
+      {
+       "name": "removeConnection",
+       "kind": "method",
+       "signature": "(id:String):Result<Bool, String>",
+       "doc": "Remove the `connection` block with `#id` as one undo step."
+      },
+      {
+       "name": "addBomItem",
+       "kind": "method",
+       "signature": "(id:String, sku:String, qty:Float, ?options:AddBomItemOptions):Result<String, String>",
+       "doc": "Add a parts-list-only `bomItem` block (`sku` stored as `partNumber`) as one undo step."
+      },
+      {
+       "name": "removeBomItem",
+       "kind": "method",
+       "signature": "(id:String):Result<Bool, String>",
+       "doc": "Remove the `bomItem` block with `#id` as one undo step."
+      },
+      {
+       "name": "previewSource",
+       "kind": "method",
+       "signature": "(candidateSource:String, circularSegments:Int = 0):Result<Bool, String>",
+       "doc": "Live-preview a candidate `.assembly.hxon` source string via Manifold fast preview without dirtying the file."
+      },
+      {
+       "name": "previewParameter",
+       "kind": "method",
+       "signature": "(targetId:String, paramName:String, value:Null<Value>, circularSegments:Int = 0):Result<Bool, String>",
+       "doc": "Live-preview a parameter change on a component occurrence or shared variant via Manifold fast preview."
+      },
+      {
+       "name": "previewParameterFromText",
+       "kind": "method",
+       "signature": "(targetId:String, paramName:String, rawText:String, circularSegments:Int = 0):Result<Bool, String>",
+       "doc": "Parse raw text (with physical unit conversion) and live-preview a parameter change via Manifold fast preview."
+      },
+      {
+       "name": "commitParameterPreview",
+       "kind": "method",
+       "signature": "(label:String = \"Edit blueprint parameter\"):Result<Bool, String>",
+       "doc": "Promote the active Manifold parameter preview into one undoable exact OCCT edit."
+      },
+      {
+       "name": "cancelParameterPreview",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Cancel any active Manifold parameter preview, disposing temporary preview resources and restoring `authoredAssembly`."
+      },
+      {
+       "name": "setInput",
+       "kind": "method",
+       "signature": "(targetId:String, paramName:String, value:Null<Value>):Result<Bool, String>",
+       "doc": "Edit or reset (`value == null`) a parameter on any component occurrence or shared variant as one undo step."
+      },
+      {
+       "name": "setHostInput",
+       "kind": "method",
+       "signature": "(occurrenceId:String, hostName:String, value:Null<Value>):Result<Bool, String>",
+       "doc": "Edit or reset (`value == null`) a host context binding on an occurrence as one undo step."
+      },
+      {
+       "name": "makeUnique",
+       "kind": "method",
+       "signature": "(occurrenceId:String, newVariantId:String, label:String):Result<Bool, String>",
+       "doc": "Fork a shared variant referenced by `occurrenceId` into `#newVariantId` as one undo step."
+      },
+      {
+       "name": "inspect",
+       "kind": "method",
+       "signature": "(targetId:String):Result<Array<AssemblyParameterState>, String>",
+       "doc": "Uniform inspector view across all resolved component kinds, unresolved occurrences, and variants."
+      },
+      {
+       "name": "inspectParam",
+       "kind": "method",
+       "signature": "(targetId:String, paramName:String):Result<AssemblyParameterState, String>",
+       "doc": "Inspect one parameter on a component occurrence or variant."
+      },
+      {
+       "name": "lockfileStatus",
+       "kind": "method",
+       "signature": "():Null<LockfileVerification>",
+       "doc": "Current `ComponentLockfile.verify` result against the attached lockfile, or null if none is attached."
+      },
+      {
+       "name": "canRollbackLockfile",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether a lockfile rollback action is currently meaningful (either post-upgrade or drifted version)."
+      },
+      {
+       "name": "captureLockfile",
+       "kind": "method",
+       "signature": "():Result<String, String>",
+       "doc": "Deterministically capture a canonical `.lock.hxon` for the current evaluated assembly as one undo step."
+      },
+      {
+       "name": "upgradeLockfile",
+       "kind": "method",
+       "signature": "(?componentId:String, ?targetVersion:String):Result<LockTransition, String>",
+       "doc": "Explicitly upgrade a component (or all drifted packages/hashes when `componentId == null`) and re-pin lockfile."
+      },
+      {
+       "name": "rollbackLockfile",
+       "kind": "method",
+       "signature": "(?componentId:String, ?targetLockSource:String):Result<LockTransition, String>",
+       "doc": "Explicitly roll back a component (or drifted/upgraded components) to a prior pinned lockfile."
+      },
+      {
+       "name": "resolvePortLocalPose",
+       "kind": "method",
+       "signature": "(occ:ResolvedOccurrence, portName:String):Null<BlueprintPose>",
+       "doc": "Resolve an occurrence's local port pose (`DatumFrame` first, falling back to compiled `TopologyAnchor` ports)."
+      },
+      {
+       "name": "resolvePortWorldPose",
+       "kind": "method",
+       "signature": "(occ:ResolvedOccurrence, portName:String):Null<BlueprintPose>",
+       "doc": "Resolve an occurrence's world-space port pose (`occ.pose * localPose`), or null if unresolved."
+      },
+      {
+       "name": "resolvePortPosesForOccurrence",
+       "kind": "method",
+       "signature": "(occ:ResolvedOccurrence):Map<String, BlueprintPose>",
+       "doc": "Collect all resolved local port poses for `occ` (compiled `TopologyAnchor` ports overlaid with live `DatumFrame` ports)."
+      },
+      {
+       "name": "runIntegrityCheck",
+       "kind": "method",
+       "signature": "(?options:BlueprintIntegrityOptions):Result<BlueprintIntegrityReport, String>",
+       "doc": "Run on-demand `BlueprintIntegrity` checks (rest overlaps + fixed-mate contacts) for the active revision."
+      },
+      {
+       "name": "runIntegritySweep",
+       "kind": "method",
+       "signature": "(samplesPerJoint:Int = 3, ?options:BlueprintIntegrityOptions):Result<BlueprintSweepReport, String>",
+       "doc": "Run an on-demand `BlueprintIntegrity` kinematic sweep across all limited kinematic mates."
+      },
+      {
+       "name": "lastIntegrityReport",
+       "kind": "method",
+       "signature": "():Null<BlueprintIntegrityReport>",
+       "doc": "Last integrity report for the current accepted revision, or null if unchecked or stale after an edit."
+      },
+      {
+       "name": "clearIntegrityReport",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Discard any cached integrity report without modifying the assembly."
+      },
+      {
+       "name": "undo",
+       "kind": "method",
+       "signature": "():Result<Bool, String>",
+       "doc": "Undo the previous accepted edit, restoring exact source, lockfile, blueprint hashes, and compiled solids."
+      },
+      {
+       "name": "redo",
+       "kind": "method",
+       "signature": "():Result<Bool, String>",
+       "doc": "Redo the most recently undone edit, restoring exact source, lockfile, blueprint hashes, and compiled solids."
+      },
+      {
+       "name": "reloadExternal",
+       "kind": "method",
+       "signature": "(diskSource:String, nextRegistry:ComponentRegistry, ?nextAssetStore:AssetStore):Result<EvaluatedAssembly, String>",
+       "doc": "Reload an externally edited `.assembly.hxon` source string from disk against `nextRegistry` in-place."
+      },
+      {
+       "name": "retryWithRegistry",
+       "kind": "method",
+       "signature": "(nextRegistry:ComponentRegistry, ?nextAssetStore:AssetStore):Result<EvaluatedAssembly, String>",
+       "doc": "Re-evaluate and recompile the current accepted source against `nextRegistry`, preserving edits and history."
+      },
+      {
+       "name": "previewMesh",
+       "kind": "method",
+       "signature": "(occurrenceId:String):Null<FastPreviewMesh>",
+       "doc": "Active Manifold fast-preview mesh for `occurrenceId` during live parameter drag, or null."
+      },
+      {
+       "name": "compiled",
+       "kind": "method",
+       "signature": "(occurrenceId:String):Null<CompiledBlueprint>",
+       "doc": "Materialized CadKit solid and resolved 3D `ResolvedPort` frames for `occurrenceId`, or null."
+      },
+      {
+       "name": "committedCompiled",
+       "kind": "method",
+       "signature": "(occurrenceId:String):Null<CompiledBlueprint>",
+       "doc": "Committed exact OCCT solid and resolved 3D `ResolvedPort` frames for `occurrenceId`, or null."
+      },
+      {
+       "name": "compiledIds",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "doc": "Sorted occurrence IDs currently materialized in this session."
+      },
+      {
+       "name": "activeBlueprintHashes",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "doc": "Sorted unique `Blueprint.hash()` content hashes currently referenced by materialized occurrences in this session."
+      },
+      {
+       "name": "occurrence",
+       "kind": "method",
+       "signature": "(occurrenceId:String):Null<ResolvedOccurrence>"
+      },
+      {
+       "name": "unresolvedOccurrence",
+       "kind": "method",
+       "signature": "(occurrenceId:String):Null<UnresolvedOccurrence>"
+      },
+      {
+       "name": "variant",
+       "kind": "method",
+       "signature": "(variantId:String):Null<AssemblyVariant>"
+      },
+      {
+       "name": "clearError",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "clearExportStatus",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Clear the last production export status banner."
+      },
+      {
+       "name": "exportStep",
+       "kind": "method",
+       "signature": "(outputPath:String):Result<BlueprintExportSummary, String>",
+       "doc": "Export the open assembly to an exact world-space OCCT B-Rep STEP file."
+      },
+      {
+       "name": "exportStl",
+       "kind": "method",
+       "signature": "(outputPath:String, ?linearDeflection:Float):Result<BlueprintExportSummary, String>",
+       "doc": "Export the open assembly to a world-space binary STL triangle mesh file."
+      },
+      {
+       "name": "exportBomJson",
+       "kind": "method",
+       "signature": "(outputPath:String):Result<BlueprintExportSummary, String>",
+       "doc": "Export deterministic schema-v1 BOM JSON (`machinekit.bom` v1)."
+      },
+      {
+       "name": "exportBomCsv",
+       "kind": "method",
+       "signature": "(outputPath:String):Result<BlueprintExportSummary, String>",
+       "doc": "Export clean RFC-4180 BOM CSV."
+      },
+      {
+       "name": "exportMjcf",
+       "kind": "method",
+       "signature": "(outputPath:String, ?precompiledSimModel:AssemblySimModel):Result<BlueprintExportSummary, String>",
+       "doc": "Export a MuJoCo MJCF `.xml` simulation model compiled with OCCT-measured bounds and resolved ports."
+      },
+      {
+       "name": "exportDrawingSvg",
+       "kind": "method",
+       "signature": "(outputPath:String):Result<BlueprintExportSummary, String>",
+       "doc": "Export a multi-view 2D engineering drawing sheet (with BOM table) as physical-size SVG."
+      },
+      {
+       "name": "exportDrawingPdf",
+       "kind": "method",
+       "signature": "(outputPath:String):Result<BlueprintExportSummary, String>",
+       "doc": "Export a multi-view 2D engineering drawing sheet (with BOM table) as vector PDF/A-2b."
+      },
+      {
+       "name": "exportDrawingDxf",
+       "kind": "method",
+       "signature": "(outputPath:String):Result<BlueprintExportSummary, String>",
+       "doc": "Export a multi-view 2D engineering drawing sheet (with BOM table) as AutoCAD R12 DXF."
+      },
+      {
+       "name": "exportProductionBundle",
+       "kind": "method",
+       "signature": "(outputDir:String, ?linearDeflection:Float, ?precompiledSimModel:AssemblySimModel):Result<BlueprintBundleExportSummary, String>",
+       "doc": "Export all 8 production files (`STEP`, `STL`, `BOM JSON`, `BOM CSV`, `MJCF`, `PDF`, `SVG`, `DXF`) into `outputDir`."
+      },
+      {
+       "name": "recordExportOutcome",
+       "kind": "method",
+       "signature": "(result:Result<BlueprintExportSummary, String>):Void",
+       "doc": "Record the outcome of an externally driven production drawing export on the UI thread."
+      },
+      {
+       "name": "close",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Cleanly dispose all compiled OCCT handles and release session state. Safe to call repeatedly."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintBundleExportSummary",
+     "kind": "typedef",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintAssemblyExporter.hx",
+     "fields": [
+      {
+       "name": "assemblyName",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "bomCsv",
+       "kind": "var",
+       "signature": ":BlueprintExportSummary"
+      },
+      {
+       "name": "bomJson",
+       "kind": "var",
+       "signature": ":BlueprintExportSummary"
+      },
+      {
+       "name": "drawingDxf",
+       "kind": "var",
+       "signature": ":BlueprintExportSummary"
+      },
+      {
+       "name": "drawingPdf",
+       "kind": "var",
+       "signature": ":BlueprintExportSummary"
+      },
+      {
+       "name": "drawingSvg",
+       "kind": "var",
+       "signature": ":BlueprintExportSummary"
+      },
+      {
+       "name": "mjcf",
+       "kind": "var",
+       "signature": ":BlueprintExportSummary"
+      },
+      {
+       "name": "outputDir",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "slug",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "step",
+       "kind": "var",
+       "signature": ":BlueprintExportSummary"
+      },
+      {
+       "name": "stl",
+       "kind": "var",
+       "signature": ":BlueprintExportSummary"
+      }
+     ],
+     "doc": "Structured result metadata returned by `BlueprintAssemblyExporter.exportBundle`."
+    },
+    {
+     "name": "BlueprintCompilationStore",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintCompilationStore.hx",
+     "doc": "Owns OCCT `CompiledBlueprint` handle lifecycle, shared `CompiledBlueprintCache` pinning, and\nhash-deduplicated revision compilation for `BlueprintAssemblySession`.\n\nOwnership contract for committed OCCT handles:\n- `blueprintCache` owns all cached `CompiledBlueprint` solids (session-private when `ownsBlueprintCache`,\ncaller-shared otherwise).\n- `sessionOwnedByHash` holds ONLY non-self-contained (`SubAssembly` / `PinnedAsset`) handles compiled\nagainst a changed registry that collided with an existing hash in a shared (`!ownsBlueprintCache`)\n`blueprintCache`; always empty when `ownsBlueprintCache` is true.\n- `compiledById` stores borrowed pointers to each occurrence's active `CompiledBlueprint`.",
+     "fields": [
+      {
+       "name": "compiledById",
+       "kind": "var",
+       "signature": "(default, null):Map<String, CompiledBlueprint>"
+      },
+      {
+       "name": "blueprintCache",
+       "kind": "var",
+       "signature": "(default, null):CompiledBlueprintCache"
+      },
+      {
+       "name": "ownsBlueprintCache",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "compileCount",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(?blueprintCache:CompiledBlueprintCache)"
+      },
+      {
+       "name": "ensureCacheOpen",
+       "kind": "method",
+       "signature": "():Result<Void, String>",
+       "doc": "Reopen a session-owned cache if previously closed, or report an error for a closed shared cache."
+      },
+      {
+       "name": "evaluateAndCompile",
+       "kind": "method",
+       "signature": "(candidateSource:String, reg:ComponentRegistry, assetStore:Null<AssetStore>, previewOwnedByHash:Null<Map<String, CompiledBlueprint>>, registryChanged:Bool):Result<CompiledRevision, String>",
+       "doc": "Evaluate `candidateSource` and compile any missing occurrences with cache/session/preview reuse."
+      },
+      {
+       "name": "installCompiled",
+       "kind": "method",
+       "signature": "(built:CompiledRevision, registryChanged:Bool, resetCompileCount:Bool = false):Void",
+       "doc": "Atomically swap compiled handles for a newly accepted revision and dispose obsolete ones."
+      },
+      {
+       "name": "addCompileCount",
+       "kind": "method",
+       "signature": "(delta:Int):Void",
+       "doc": "Add OCCT compile count incurred by preview fallback compilation."
+      },
+      {
+       "name": "lookupCommittedByHash",
+       "kind": "method",
+       "signature": "(hash:String, selfContained:Bool):Null<CompiledBlueprint>",
+       "doc": "Borrow a committed OCCT handle matching `hash` from session ownership or cache, if available."
+      },
+      {
+       "name": "compiled",
+       "kind": "method",
+       "signature": "(occurrenceId:String):Null<CompiledBlueprint>",
+       "doc": "Borrow the committed `CompiledBlueprint` for `occurrenceId`, or null."
+      },
+      {
+       "name": "compiledIds",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "doc": "Sorted occurrence IDs currently materialized in this store."
+      },
+      {
+       "name": "activeBlueprintHashes",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "doc": "Sorted unique `Blueprint.hash()` content hashes referenced by materialized occurrences."
+      },
+      {
+       "name": "allOccurrencesCompiled",
+       "kind": "method",
+       "signature": "(current:EvaluatedAssembly):Bool",
+       "doc": "True when every resolved occurrence in `current` has a compiled OCCT solid in this store."
+      },
+      {
+       "name": "runIntegrityCheck",
+       "kind": "method",
+       "signature": "(current:EvaluatedAssembly, registry:ComponentRegistry, assetStore:Null<AssetStore>, options:Null<BlueprintIntegrityOptions>):BlueprintIntegrityReport",
+       "doc": "Run static integrity check reusing compiled solids when all occurrences are materialized."
+      },
+      {
+       "name": "runIntegritySweep",
+       "kind": "method",
+       "signature": "(current:EvaluatedAssembly, registry:ComponentRegistry, assetStore:Null<AssetStore>, samplesPerJoint:Int, options:Null<BlueprintIntegrityOptions>):Result<BlueprintSweepReport, String>",
+       "doc": "Run kinematic sweep integrity check reusing compiled solids when all occurrences are materialized."
+      },
+      {
+       "name": "close",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Release all session-owned handles, unpin shared cache entries, and close a private cache."
+      },
+      {
+       "name": "isSelfContainedBlueprint",
+       "kind": "method",
+       "signature": "(bp:Blueprint):Bool",
+       "static": true
+      },
+      {
+       "name": "disposeList",
+       "kind": "method",
+       "signature": "(list:Array<CompiledBlueprint>):Void",
+       "static": true
+      },
+      {
+       "name": "disposeUnique",
+       "kind": "method",
+       "signature": "(byHash:Map<String, CompiledBlueprint>):Void",
+       "static": true
+      },
+      {
+       "name": "disposeUnretained",
+       "kind": "method",
+       "signature": "(oldByHash:Map<String, CompiledBlueprint>, retainedByHash:Map<String, CompiledBlueprint>):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "BlueprintDrawingSource",
+     "kind": "typedef",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintAssemblyExporter.hx",
+     "alias": "BlueprintDrawingArtifact",
+     "doc": "Shared evaluated 2D drawing geometry, analytical B-Rep circles, and `BlueprintBom` parts-list snapshot."
+    },
+    {
+     "name": "BlueprintExportKind",
+     "kind": "enum",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintAssemblyExporter.hx",
+     "doc": "Supported production export targets for ADR-006 `.assembly.hxon` documents.",
+     "fields": [
+      {
+       "name": "Step",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Stl",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "BomJson",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "BomCsv",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Mjcf",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "DrawingPdf",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "DrawingSvg",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "DrawingDxf",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Bundle",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "BlueprintExportSummary",
+     "kind": "typedef",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintAssemblyExporter.hx",
+     "fields": [
+      {
+       "name": "assemblyName",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "bodyCount",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "bomLineCount",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "byteSize",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "format",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "jointCount",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "occurrenceCount",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "outputPath",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "triangleCount",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "Structured result metadata returned by a single production export operation."
+    },
+    {
+     "name": "BlueprintInspectorPanel",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintInspectorPanel.hx",
+     "doc": "Compact inspector panel for ADR-006 fixed-grammar `ComponentAssembly` targets driven by\n`BlueprintAssemblySession`. Renders uniform parameter rows across all component kinds\n(`HxonPart`, `PinnedAsset`, `Code`, `Assembly`), unresolved occurrences, and shared variants:\norigin badges (`Authored` / `Inherited` / `Default`), formula lock indicators, Reset buttons,\ndynamic `FieldControl` bounds/choices, unresolved-package banners, and facet summaries.",
+     "fields": [
+      {
+       "name": "availableComponents",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession):Array<ComponentDescriptor>",
+       "static": true
+      },
+      {
+       "name": "originLabel",
+       "kind": "method",
+       "signature": "(source:ParameterSource):String",
+       "static": true
+      },
+      {
+       "name": "originDetail",
+       "kind": "method",
+       "signature": "(source:ParameterSource):String",
+       "static": true
+      },
+      {
+       "name": "sourceKindLabel",
+       "kind": "method",
+       "signature": "(kind:ComponentSourceKind):String",
+       "static": true
+      },
+      {
+       "name": "boundsSummary",
+       "kind": "method",
+       "signature": "(param:AssemblyParameterState, system:DisplayUnitSystem = Metric):Null<String>",
+       "static": true
+      },
+      {
+       "name": "formatValue",
+       "kind": "method",
+       "signature": "(value:Value, ?unit:String, system:DisplayUnitSystem = Metric):String",
+       "static": true
+      },
+      {
+       "name": "driftKindLabel",
+       "kind": "method",
+       "signature": "(kind:LockDriftKind):String",
+       "static": true
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession, targetId:String, context:BuildContext, enabled:Bool = true, ?onRetry:() -> Void, ?onExport:(BlueprintExportKind) -> Void):View",
+       "static": true
+      },
+      {
+       "name": "buildAssemblyOverview",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession, context:BuildContext, enabled:Bool = true, ?onRetry:() -> Void, ?onExport:(BlueprintExportKind) -> Void):View",
+       "static": true,
+       "doc": "Assembly-level overview panel shown when an ADR-006 assembly is open with no single target selected."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintInspectorSections",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintInspectorSections.hx",
+     "doc": "Modular inspector sections for ADR-006 `BlueprintInspectorPanel`:\ndisplay unit toggle, occurrence pose-solve mode toggle, rigid port-to-port snap mating,\nand live kinematic joint sliders with Home / Apply-to-File controls.",
+     "fields": [
+      {
+       "name": "buildParameterSlider",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession, targetId:String, param:AssemblyParameterState, editable:Bool):Null<View>",
+       "static": true,
+       "doc": "Live-drag parameter slider for bounded numeric parameters: scrubs live via Manifold\n`session.previewParameter(...)` during drag and promotes to exact OCCT via\n`session.commitParameterPreview(...)` on release (or reverts via `cancelParameterPreview()` on cancel)."
+      },
+      {
+       "name": "buildDisplayUnitBar",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession, enabled:Bool, tokens:ThemeTokens, caption:TextStyleOverride):View",
+       "static": true,
+       "doc": "Metric ↔ Imperial display unit system toggle bar."
+      },
+      {
+       "name": "buildPoseModeRow",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession, resolved:ResolvedOccurrence, enabled:Bool, tokens:ThemeTokens, caption:TextStyleOverride):View",
+       "static": true,
+       "doc": "Occurrence pose-mode indicator (`Auto-Posed` vs `Pinned Pose`) with one-click Auto-Solve / Pin toggle."
+      },
+      {
+       "name": "buildJointsSection",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession, enabled:Bool, tokens:ThemeTokens, caption:TextStyleOverride):Null<View>",
+       "static": true,
+       "doc": "Live Kinematic Joints section (automatically visible when the assembly has 1+ kinematic mates).\nScrubs poses via `session.setJointPreview` without dirtying `.assembly.hxon`, with per-joint Home,\nHome All, and Apply to File controls."
+      },
+      {
+       "name": "buildMatesSection",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession, assembly:EvaluatedAssembly, enabled:Bool, tokens:ThemeTokens, wrap:TextStyleOverride, caption:TextStyleOverride):View",
+       "static": true,
+       "doc": "Assembly Mates list + Snap Fixed Mate (Auto-Pose) port-to-port creator."
+      },
+      {
+       "name": "buildIntegritySection",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession, enabled:Bool, tokens:ThemeTokens, wrap:TextStyleOverride, caption:TextStyleOverride):View",
+       "static": true,
+       "doc": "On-demand Physical Integrity section with red clash / amber floating-mate 3D highlight controls."
+      },
+      {
+       "name": "buildExportSection",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession, enabled:Bool, onExport:Null<(BlueprintExportKind) -> Void>, tokens:ThemeTokens, wrap:TextStyleOverride, caption:TextStyleOverride):View",
+       "static": true,
+       "doc": "Production Export strip (`STEP`, `STL`, `MJCF`, `PDF`, `SVG`, `DXF`, `BOM JSON`, `BOM CSV`,\nand full bundle) with live status feedback."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintIntegrityOverlay",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintIntegrityOverlay.hx",
+     "doc": "Live 3D clash & floating-mate highlight state derived from `BlueprintAssemblySession.runIntegrityCheck()`.\n\nMaps overlapping occurrence pairs (red) and floating fixed-mate endpoint gaps (amber) into\nstructured 3D descriptors and `BlueprintScene` / `EditorScene` diagnostic highlight states,\nand clears all highlights cleanly when integrity passes, on user clear, or on document switch.",
+     "fields": [
+      {
+       "name": "SEVERE_OVERLAP_MM3",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "CLASH_TINT_RGB",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "FLOATING_TINT_RGB",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "enabled",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "active",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "clashingOccurrenceIds",
+       "kind": "var",
+       "signature": "(default, null):Array<String>"
+      },
+      {
+       "name": "floatingOccurrenceIds",
+       "kind": "var",
+       "signature": "(default, null):Array<String>"
+      },
+      {
+       "name": "clashPairs",
+       "kind": "var",
+       "signature": "(default, null):Array<ClashPairHighlight>"
+      },
+      {
+       "name": "floatingMateLinks",
+       "kind": "var",
+       "signature": "(default, null):Array<FloatingMateLink>"
+      },
+      {
+       "name": "clashSeverity",
+       "kind": "var",
+       "signature": "(default, null):ClashSeverity"
+      },
+      {
+       "name": "occurrenceSeverity",
+       "kind": "var",
+       "signature": "(default, null):Map<String, ClashSeverity>"
+      },
+      {
+       "name": "occurrenceHighlights",
+       "kind": "var",
+       "signature": "(default, null):Map<String, OccurrenceHighlightState>"
+      },
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "hasIssues",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the latest integrity check reported at least one clash or floating mate."
+      },
+      {
+       "name": "updateFromReport",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession, report:BlueprintIntegrityReport, includeFloatingMates:Bool = true):Void",
+       "doc": "Rebuild 3D highlight descriptors from `report` against `session`'s evaluated assembly and compiled solids."
+      },
+      {
+       "name": "maxOverlapVolumeMm3",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Maximum overlap volume (mm³) across currently detected clash pairs, or `0.0` when clear."
+      },
+      {
+       "name": "totalOverlapVolumeMm3",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Total overlap volume (mm³) summed across currently detected clash pairs, or `0.0` when clear."
+      },
+      {
+       "name": "clear",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Clear all clash and floating-mate highlights cleanly."
+      },
+      {
+       "name": "setEnabled",
+       "kind": "method",
+       "signature": "(nextEnabled:Bool):Void",
+       "doc": "Toggle whether detected integrity issues are highlighted in the 3D viewport."
+      },
+      {
+       "name": "stateForOccurrence",
+       "kind": "method",
+       "signature": "(occurrenceId:String):Null<OccurrenceHighlightState>",
+       "doc": "Highlight state for `occurrenceId`, or null if unaffected or highlights are inactive."
+      },
+      {
+       "name": "highlightedSceneIds",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "doc": "Sorted `BlueprintScene` object IDs currently emphasized (empty when inactive or clean)."
+      },
+      {
+       "name": "diagnosticHighlightMap",
+       "kind": "method",
+       "signature": "():Null<Map<String, String>>",
+       "doc": "Per-scene-object diagnostic tint map (`\"clash\"` red vs `\"floating\"` amber), or null when inactive."
+      },
+      {
+       "name": "toCollisionPairs",
+       "kind": "method",
+       "signature": "():Array<SceneCollisionPair>",
+       "doc": "Project active clash pairs (red) and floating-mate links (amber) for `ViewportOverlays.paintCollisions`."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintJointGizmo",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintJointGizmo.hx",
+     "doc": "3D kinematic joint-drag gizmo controller for ADR-006 `BlueprintAssemblySession`.\n\nComputes world-space handle descriptors for every `prismatic`, `revolute`, and `continuous`\nkinematic mate, supports ray-pick handle selection, and drives live `setJointPreview(...)`\nmotion along the joint axis or around the joint pivot without dirtying `.assembly.hxon`.",
+     "fields": [
+      {
+       "name": "DEFAULT_PICK_RADIUS_M",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DEFAULT_RING_RADIUS_M",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "MIN_PRISMATIC_SPAN_M",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "hoveredJointKey",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession)"
+      },
+      {
+       "name": "isDragging",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether a 3D pointer drag is currently in progress."
+      },
+      {
+       "name": "activeJointKey",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "Key of the kinematic joint currently being dragged, or null when idle."
+      },
+      {
+       "name": "setHoveredJointKey",
+       "kind": "method",
+       "signature": "(jointKey:Null<String>):Void",
+       "doc": "Update hovered handle key for viewport highlight feedback."
+      },
+      {
+       "name": "gizmoHandles",
+       "kind": "method",
+       "signature": "():Array<JointGizmoHandle>",
+       "doc": "Build 3D handle descriptors for every kinematic mate (`prismatic`, `revolute`, `continuous`)\nin the active assembly (world pivot & track in metres, unit world axis, limits, and live value)."
+      },
+      {
+       "name": "pickJointHandle",
+       "kind": "method",
+       "signature": "(rayOrigin:Array<Float>, rayDir:Array<Float>, maxDistanceM:Float = DEFAULT_PICK_RADIUS_M):Null<JointGizmoHandle>",
+       "doc": "Ray-pick the closest kinematic joint handle within `maxDistanceM` (metres) of `(rayOrigin, rayDir)`."
+      },
+      {
+       "name": "beginDrag",
+       "kind": "method",
+       "signature": "(jointKey:String, rayOrigin:Array<Float>, rayDir:Array<Float>):Result<JointGizmoHandle, String>",
+       "doc": "Begin a continuous 3D pointer drag on `jointKey` from an initial world ray `(rayOrigin, rayDir)`."
+      },
+      {
+       "name": "beginDragAtRay",
+       "kind": "method",
+       "signature": "(rayOrigin:Array<Float>, rayDir:Array<Float>, maxDistanceM:Float = DEFAULT_PICK_RADIUS_M):Null<JointGizmoHandle>",
+       "doc": "Ray-pick a joint handle and immediately begin dragging it, returning the picked handle or null."
+      },
+      {
+       "name": "updateDrag",
+       "kind": "method",
+       "signature": "(rayOrigin:Array<Float>, rayDir:Array<Float>):Result<Float, String>",
+       "doc": "Update the active 3D joint drag with the current pointer ray `(rayOrigin, rayDir)`.\nDrives `BlueprintAssemblySession.setJointPreview(...)` live (clamped to `[min, max]`,\nkeeping `.assembly.hxon` clean until `commitJointValues()`)."
+      },
+      {
+       "name": "endDrag",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Finish the active joint drag, keeping the live preview coordinate in the 3D scene."
+      },
+      {
+       "name": "cancelDrag",
+       "kind": "method",
+       "signature": "():Result<Float, String>",
+       "doc": "Cancel the active joint drag and restore the joint's pre-drag preview coordinate."
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Reset internal drag/hover state without mutating the assembly (used on close/reopen)."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintJointPreview",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintJointPreview.hx",
+     "doc": "Pure kinematic joint preview calculations and mate-override helpers for `BlueprintAssemblySession`.",
+     "fields": [
+      {
+       "name": "kinematicJoints",
+       "kind": "method",
+       "signature": "(base:EvaluatedAssembly, overrides:Map<String, Float>):Array<KinematicJointState>",
+       "static": true,
+       "doc": "Build live inspector joint states from the authored assembly and current preview overrides."
+      },
+      {
+       "name": "hasDirtyPreview",
+       "kind": "method",
+       "signature": "(base:EvaluatedAssembly, overrides:Map<String, Float>):Bool",
+       "static": true,
+       "doc": "True when any preview override differs from its authored `.assembly.hxon` mate coordinate."
+      },
+      {
+       "name": "withJointValue",
+       "kind": "method",
+       "signature": "(base:EvaluatedAssembly, overrides:Map<String, Float>, jointKey:String, value:Float):Result<{clamped:Float, nextOverrides:Map<String, Float>}, String>",
+       "static": true,
+       "doc": "Compute updated override map and clamped coordinate for one kinematic joint scrub."
+      },
+      {
+       "name": "resetAllOverrides",
+       "kind": "method",
+       "signature": "(base:EvaluatedAssembly):{hasKinematic:Bool, nextOverrides:Map<String, Float>}",
+       "static": true,
+       "doc": "Compute the override map resetting all kinematic joints to their authored `home` coordinates."
+      },
+      {
+       "name": "dirtyValuesForCommit",
+       "kind": "method",
+       "signature": "(base:EvaluatedAssembly, overrides:Map<String, Float>):{count:Int, values:Map<String, Float>}",
+       "static": true,
+       "doc": "Collect overrides that differ from the authored assembly for persistence via `setMateValues`."
+      },
+      {
+       "name": "pruneOverrides",
+       "kind": "method",
+       "signature": "(nextAuthored:EvaluatedAssembly, overrides:Map<String, Float>):{count:Int, pruned:Map<String, Float>}",
+       "static": true,
+       "doc": "Retain and re-clamp overrides still present in `nextAuthored`."
+      },
+      {
+       "name": "canonicalMateKey",
+       "kind": "method",
+       "signature": "(mate:AssemblyMate):String",
+       "static": true
+      },
+      {
+       "name": "findKinematicMate",
+       "kind": "method",
+       "signature": "(base:EvaluatedAssembly, jointKey:String):Null<AssemblyMate>",
+       "static": true
+      },
+      {
+       "name": "clampJointValue",
+       "kind": "method",
+       "signature": "(mate:AssemblyMate, value:Float):Float",
+       "static": true
+      },
+      {
+       "name": "sliderBoundsFor",
+       "kind": "method",
+       "signature": "(mate:AssemblyMate, normKind:String):{max:Float, min:Float}",
+       "static": true
+      },
+      {
+       "name": "splitPortRef",
+       "kind": "method",
+       "signature": "(ref:String):Null<{occId:String, portName:String}>",
+       "static": true
+      },
+      {
+       "name": "copyFloatMap",
+       "kind": "method",
+       "signature": "(sourceMap:Map<String, Float>):Map<String, Float>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "BlueprintLockfileSession",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintLockfileSession.hx",
+     "doc": "Manages sibling lockfile discovery, persistence, verification caching, upgrade planning, and\nrollback state for `BlueprintAssemblySession`.",
+     "fields": [
+      {
+       "name": "lockfilePath",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "lockfileSource",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "lockfileError",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "savedLockfileSource",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "previousLockfileSource",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "cachedLockVerification",
+       "kind": "var",
+       "signature": "(default, null):Null<LockVerification>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Reset all lockfile state when opening a new document."
+      },
+      {
+       "name": "close",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Clear in-memory lockfile content and verification state when closing a session."
+      },
+      {
+       "name": "isDirty",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "True when the in-memory lockfile differs from the last saved lockfile snapshot."
+      },
+      {
+       "name": "attachPath",
+       "kind": "method",
+       "signature": "(filePath:Null<String>, extraLockSearchPaths:Null<Array<String>>, currentAssembly:Null<EvaluatedAssembly>):Void",
+       "doc": "Update sibling lockfile association when attaching an opened assembly to `filePath`."
+      },
+      {
+       "name": "detectSibling",
+       "kind": "method",
+       "signature": "(searchPaths:Array<String>, currentAssembly:Null<EvaluatedAssembly>):Bool",
+       "doc": "Probe `searchPaths` for a sibling `materia.lock.hxon` (or `<stem>.lock.hxon`) and cache verification."
+      },
+      {
+       "name": "attach",
+       "kind": "method",
+       "signature": "(nextSource:Null<String>, nextPath:Null<String>, markClean:Bool, currentAssembly:Null<EvaluatedAssembly>):Void",
+       "doc": "Attach (or clear when `nextSource == null`) an in-memory lockfile string and re-verify it."
+      },
+      {
+       "name": "save",
+       "kind": "method",
+       "signature": "(targetPath:Null<String>, assemblyPath:Null<String>):Result<String, String>",
+       "doc": "Atomically write the current lockfile to `targetPath`, `lockfilePath`, or sibling of `assemblyPath`."
+      },
+      {
+       "name": "writeDirty",
+       "kind": "method",
+       "signature": "(anchorPath:String):Result<Void, String>",
+       "doc": "Persist the lockfile beside `anchorPath` only when it is present and dirty."
+      },
+      {
+       "name": "refreshCache",
+       "kind": "method",
+       "signature": "(currentAssembly:Null<EvaluatedAssembly>):Void",
+       "doc": "Recompute `cachedLockVerification` and `lockfileError` against `currentAssembly`."
+      },
+      {
+       "name": "canRollback",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether a lockfile rollback action is currently meaningful (post-upgrade or version drift)."
+      },
+      {
+       "name": "restore",
+       "kind": "method",
+       "signature": "(nextLockSource:Null<String>, nextPreviousLock:Null<String>, currentAssembly:Null<EvaluatedAssembly>):Void",
+       "doc": "Restore lockfile fields from an undo/redo snapshot and refresh verification cache."
+      },
+      {
+       "name": "applyCapture",
+       "kind": "method",
+       "signature": "(captured:String, currentAssembly:Null<EvaluatedAssembly>):Void",
+       "doc": "Apply a freshly captured lockfile snapshot, preserving any prior lockfile for rollback."
+      },
+      {
+       "name": "singleComponentUpgrade",
+       "kind": "method",
+       "signature": "(source:String, registry:ComponentRegistry, componentId:String, targetVersion:Null<String>):Result<{previousLock:String, transition:LockTransition}, String>",
+       "doc": "Compute a single-component upgrade transition against the attached lockfile."
+      },
+      {
+       "name": "executeBulkUpgrade",
+       "kind": "method",
+       "signature": "(source:String, current:EvaluatedAssembly, registry:ComponentRegistry, assetStore:Null<AssetStore>, compilation:BlueprintCompilationStore):Result<BulkLockfileUpgradeOutcome, String>",
+       "doc": "Execute an assembly-wide lockfile upgrade, compiling and capturing the updated lockfile."
+      },
+      {
+       "name": "planRollback",
+       "kind": "method",
+       "signature": "(source:String, current:EvaluatedAssembly, registry:ComponentRegistry, componentId:Null<String>, targetLockSource:Null<String>):Result<{nextPreviousLock:Null<String>, transition:LockTransition}, String>",
+       "doc": "Plan a single-component or full lockfile rollback transition."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintPortSnapTool",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintPortSnapTool.hx",
+     "doc": "Interactive 3D port-to-port snap mating controller for ADR-006 `BlueprintAssemblySession`.\n\nProjects every evaluated datum port and OCCT-resolved topology port into 3D world metres,\nsupports two-click ray picking, automatically chooses `face_to_face` when outward `+Z` normals\noppose (`zDot < -0.5`) or `coincident` otherwise (with manual alignment override and 90° roll\nstepping), and commits an atomic undoable `BlueprintAssemblySession.snapMate(...)`.",
+     "fields": [
+      {
+       "name": "DEFAULT_PICK_RADIUS_M",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "active",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "sourceRef",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "hoveredRef",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "alignMode",
+       "kind": "var",
+       "signature": "(default, null):PortSnapAlignMode"
+      },
+      {
+       "name": "rollDeg",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "lastMateId",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "statusMessage",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession)"
+      },
+      {
+       "name": "activate",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Enter interactive 3D port-snap mode, clearing any prior draft pick."
+      },
+      {
+       "name": "cancel",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Exit interactive 3D port-snap mode and clear pending pick state."
+      },
+      {
+       "name": "toggle",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Toggle 3D port-snap mode on or off and return the new active state."
+      },
+      {
+       "name": "setAlignMode",
+       "kind": "method",
+       "signature": "(mode:PortSnapAlignMode):Void",
+       "doc": "Explicitly set the alignment mode (`Auto`, `Coincident`, or `FaceToFace`)."
+      },
+      {
+       "name": "cycleAlignMode",
+       "kind": "method",
+       "signature": "():PortSnapAlignMode",
+       "doc": "Cycle alignment mode `Auto -> Coincident -> FaceToFace -> Auto`."
+      },
+      {
+       "name": "toggleAlignOverride",
+       "kind": "method",
+       "signature": "():PortSnapAlignMode",
+       "doc": "Toggle explicit override between `Coincident` and `FaceToFace`."
+      },
+      {
+       "name": "alignModeLabel",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Human-readable label for the current alignment mode."
+      },
+      {
+       "name": "stepRoll",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Step roll angle through `0 / 90 / 180 / -90` degrees and return the new angle."
+      },
+      {
+       "name": "setRollDeg",
+       "kind": "method",
+       "signature": "(deg:Float):Void",
+       "doc": "Set an explicit roll angle in degrees (normalized to finite value)."
+      },
+      {
+       "name": "setHoveredRef",
+       "kind": "method",
+       "signature": "(ref:Null<String>):Void",
+       "doc": "Update the currently hovered port reference for viewport highlighting."
+      },
+      {
+       "name": "isServicePortKind",
+       "kind": "method",
+       "signature": "(kind:String):Bool",
+       "static": true,
+       "doc": "Whether a port kind denotes a non-mechanical utility/service connection rather than a mount frame."
+      },
+      {
+       "name": "isCompatibleTarget",
+       "kind": "method",
+       "signature": "(source:PortMarker3D, target:PortMarker3D):Bool",
+       "static": true,
+       "doc": "Whether `target` is a compatible second-click snap target for `source`."
+      },
+      {
+       "name": "computeAlign",
+       "kind": "method",
+       "signature": "(from:PortMarker3D, to:PortMarker3D):String",
+       "doc": "Compute the mate `align` mode (`\"face_to_face\"` or `\"coincident\"`) between `from` and `to`.\nIn `Auto` mode, opposing outward `+Z` normals (`zDot < -0.5`) select `\"face_to_face\"`."
+      },
+      {
+       "name": "portMarkers",
+       "kind": "method",
+       "signature": "():Array<PortMarker3D>",
+       "doc": "Project every evaluated datum port and OCCT-resolved topology port on the active assembly\ninto 3D world space (metres, with origin, basis axes, and `occId.portName` reference)."
+      },
+      {
+       "name": "pickPort",
+       "kind": "method",
+       "signature": "(rayOrigin:Array<Float>, rayDir:Array<Float>, maxDistanceM:Float = DEFAULT_PICK_RADIUS_M):Null<PortMarker3D>",
+       "doc": "Ray-pick the closest 3D port marker within `maxDistanceM` perpendicular distance of `(rayOrigin, rayDir)`.\nPrefers compatible targets when a source port is already selected and markers are colocated."
+      },
+      {
+       "name": "clickRay",
+       "kind": "method",
+       "signature": "(rayOrigin:Array<Float>, rayDir:Array<Float>, maxDistanceM:Float = DEFAULT_PICK_RADIUS_M):PortSnapResult",
+       "doc": "Drive one interactive click from a 3D world ray (metres)."
+      },
+      {
+       "name": "clickPort",
+       "kind": "method",
+       "signature": "(portRef:String):PortSnapResult",
+       "doc": "Drive one interactive click directly on a resolved `\"occId.portName\"` port reference."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintPreviewController",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintPreviewController.hx",
+     "doc": "Manages transient live-preview state for `BlueprintAssemblySession`:\n- Manifold fast-preview mesh staging and OCCT fallback ownership during live parameter drags\n- Kinematic joint override maps and pose-only re-evaluation\n- Radial explode display poses and zero-recompile live joint clash checks",
+     "fields": [
+      {
+       "name": "previewSourceText",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "previewAuthoredAssembly",
+       "kind": "var",
+       "signature": "(default, null):Null<EvaluatedAssembly>"
+      },
+      {
+       "name": "previewOwnedCompiledByHash",
+       "kind": "var",
+       "signature": "(default, null):Map<String, CompiledBlueprint>"
+      },
+      {
+       "name": "fastPreviewActive",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "fastPreviewCompileCount",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "jointOverrides",
+       "kind": "var",
+       "signature": ":Map<String, Float>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "stageSourcePreview",
+       "kind": "method",
+       "signature": "(candidateSource:String, registry:ComponentRegistry, assetStore:Null<AssetStore>, store:BlueprintCompilationStore, circularSegments:Int):Result<PreviewStageOutcome, String>",
+       "doc": "Evaluate `candidateSource` and build Manifold fast-preview meshes for changed occurrences,\nreusing committed OCCT handles for unchanged hashes and falling back to OCCT only when needed."
+      },
+      {
+       "name": "clearPreviewStateOnly",
+       "kind": "method",
+       "signature": "():Map<String, CompiledBlueprint>",
+       "doc": "Clear transient Manifold preview tables and return any owned OCCT fallback handles for disposal."
+      },
+      {
+       "name": "resetCompileCount",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Reset preview compile counter (called when opening a new document)."
+      },
+      {
+       "name": "resetJointOverrides",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Clear live kinematic joint overrides."
+      },
+      {
+       "name": "previewMesh",
+       "kind": "method",
+       "signature": "(occurrenceId:String):Null<FastPreviewMesh>",
+       "doc": "Active Manifold fast-preview mesh for `occurrenceId`, or null."
+      },
+      {
+       "name": "compiledInPreview",
+       "kind": "method",
+       "signature": "(occurrenceId:String):Null<CompiledBlueprint>",
+       "doc": "Borrow the preview-resolved OCCT handle for `occurrenceId` while fast preview is active, or null."
+      },
+      {
+       "name": "applyActiveAssembly",
+       "kind": "method",
+       "signature": "(base:EvaluatedAssembly, registry:ComponentRegistry):EvaluatedAssembly",
+       "doc": "Prune `jointOverrides` against `base` and return the active evaluated assembly with joint overrides applied."
+      },
+      {
+       "name": "applyJointOverrides",
+       "kind": "method",
+       "signature": "(base:EvaluatedAssembly, nextOverrides:Map<String, Float>, registry:ComponentRegistry):Result<{assembly:EvaluatedAssembly, unchanged:Bool}, String>",
+       "doc": "Evaluate `base` with `nextOverrides` and update `jointOverrides` on success."
+      },
+      {
+       "name": "checkLiveJointClash",
+       "kind": "method",
+       "signature": "(targetAssembly:EvaluatedAssembly, compiledById:Map<String, CompiledBlueprint>, opts:BlueprintIntegrityOptions):{clashCount:Int, maxOverlapMm3:Float, report:BlueprintIntegrityReport}",
+       "static": true,
+       "doc": "Run zero-recompile overlap checking against already-compiled solids during a kinematic joint drag."
+      },
+      {
+       "name": "displayPoseFor",
+       "kind": "method",
+       "signature": "(eval:Null<EvaluatedAssembly>, occ:ResolvedOccurrence, explodeFactor:Float):BlueprintPose",
+       "static": true,
+       "doc": "Compute radial explode display pose for `occ` at `explodeFactor` in `[0..1]`."
+      },
+      {
+       "name": "sameFloatMap",
+       "kind": "method",
+       "signature": "(a:Map<String, Float>, b:Map<String, Float>):Bool",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "BlueprintQuantityInput",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintQuantityInput.hx",
+     "doc": "Physical-quantity parser and formatter for ADR-006 Blueprint Inspector fields.\n\nDelegates canonical unit lookups, parsing, dimension validation, and rounding to Layer 1\n`componentkit.QuantityUnits`, adding only Metric <-> Imperial UI display formatting and\nergonomic UI unit aliases (such as `lbf·ft`, `in/s`, `°`, `hp`, `oz`).",
+     "fields": [
+      {
+       "name": "systemLabel",
+       "kind": "method",
+       "signature": "(system:DisplayUnitSystem):String",
+       "static": true,
+       "doc": "Short display name for the active unit system."
+      },
+      {
+       "name": "systemSummary",
+       "kind": "method",
+       "signature": "(system:DisplayUnitSystem):String",
+       "static": true,
+       "doc": "Descriptive summary badge for the active unit system."
+      },
+      {
+       "name": "toggle",
+       "kind": "method",
+       "signature": "(system:DisplayUnitSystem):DisplayUnitSystem",
+       "static": true,
+       "doc": "Toggle between Metric and Imperial display unit systems."
+      },
+      {
+       "name": "displayUnit",
+       "kind": "method",
+       "signature": "(dimension:String, system:DisplayUnitSystem, ?fallbackUnit:String):String",
+       "static": true,
+       "doc": "Active display unit label for `dimension` under `system`."
+      },
+      {
+       "name": "dimensionOfType",
+       "kind": "method",
+       "signature": "(typeName:String):Null<String>",
+       "static": true,
+       "doc": "Extract the quantity dimension from a `ComponentDescriptor` type string (or null if non-quantity)."
+      },
+      {
+       "name": "dimensionOfParam",
+       "kind": "method",
+       "signature": "(param:AssemblyParameterState):Null<String>",
+       "static": true,
+       "doc": "Extract the effective quantity dimension for an `AssemblyParameterState`, or null if non-quantity."
+      },
+      {
+       "name": "fromCanonical",
+       "kind": "method",
+       "signature": "(canonicalValue:Float, dimension:String, system:DisplayUnitSystem, ?fallbackUnit:String):Float",
+       "static": true,
+       "doc": "Convert a canonical assembly quantity value (e.g. mm, deg, W, Nm) into the active display unit."
+      },
+      {
+       "name": "toCanonical",
+       "kind": "method",
+       "signature": "(displayValue:Float, dimension:String, system:DisplayUnitSystem, ?fallbackUnit:String):Float",
+       "static": true,
+       "doc": "Convert a value entered in the active display unit back into canonical assembly units."
+      },
+      {
+       "name": "parseQuantity",
+       "kind": "method",
+       "signature": "(rawText:String, expectedDimension:String, system:DisplayUnitSystem = Metric, ?defaultUnit:String):Result<Value, String>",
+       "static": true,
+       "doc": "Parse a user-entered physical quantity string (e.g. `\"1.5in\"`, `\"0.6m\"`, `\"400W\"`, `\"0.5kW\"`,\n`\"30deg\"`, `\"0.5rad\"`, or a bare number `\"14\"` interpreted in the active display unit) into a\ncanonical `Value.Number(amount, expectedDimension)`. Delegates canonical parsing and dimension\nvalidation to Layer 1 `QuantityUnits.parseDisplayValue`."
+      },
+      {
+       "name": "parseParameterText",
+       "kind": "method",
+       "signature": "(rawText:String, param:AssemblyParameterState, system:DisplayUnitSystem = Metric):Result<Value, String>",
+       "static": true,
+       "doc": "Parse raw inspector text for any `AssemblyParameterState` with unit conversion and validation."
+      },
+      {
+       "name": "parseTypedText",
+       "kind": "method",
+       "signature": "(rawText:String, typeName:String, current:Null<Value>, system:DisplayUnitSystem = Metric, ?defaultUnit:String):Result<Value, String>",
+       "static": true,
+       "doc": "Parse raw inspector text given a parameter type string, current value, and active unit system."
+      },
+      {
+       "name": "formatQuantity",
+       "kind": "method",
+       "signature": "(canonicalValue:Float, dimension:String, system:DisplayUnitSystem = Metric, ?fallbackUnit:String, includeUnit:Bool = true, maxDecimals:Int = 3):String",
+       "static": true,
+       "doc": "Format a canonical physical quantity in `system` (e.g. `\"600 mm\"` vs `\"23.622 in\"`)."
+      },
+      {
+       "name": "formatValue",
+       "kind": "method",
+       "signature": "(value:Value, system:DisplayUnitSystem = Metric, ?unit:String):String",
+       "static": true,
+       "doc": "Format any evaluated `Value` for display under `system`."
+      },
+      {
+       "name": "formatEditable",
+       "kind": "method",
+       "signature": "(value:Value, system:DisplayUnitSystem = Metric, ?unit:String):String",
+       "static": true,
+       "doc": "Format a parameter value as editable text in the active display unit (without trailing unit suffix)."
+      },
+      {
+       "name": "unitSuffix",
+       "kind": "method",
+       "signature": "(param:AssemblyParameterState, system:DisplayUnitSystem = Metric):String",
+       "static": true,
+       "doc": "Active display unit suffix for an `AssemblyParameterState` under `system`."
+      },
+      {
+       "name": "formatBounds",
+       "kind": "method",
+       "signature": "(param:AssemblyParameterState, system:DisplayUnitSystem = Metric):Null<String>",
+       "static": true,
+       "doc": "Format dynamic `FieldControl` min/max bounds for `param` in `system`."
+      },
+      {
+       "name": "formatNumber",
+       "kind": "method",
+       "signature": "(value:Float, maxDecimals:Int = 3):String",
+       "static": true,
+       "doc": "Format a finite float cleanly with up to `maxDecimals` fractional digits and no trailing zeros."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintScene",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintScene.hx",
+     "doc": "Projects compiled ADR-006 `BlueprintAssemblySession` occurrences into live `EditorScene` meshes.",
+     "fields": [
+      {
+       "name": "OBJECT_PREFIX",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "VARIANT_PREFIX",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "UNRESOLVED_PREFIX",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "objectId",
+       "kind": "method",
+       "signature": "(occurrenceId:String):String",
+       "static": true
+      },
+      {
+       "name": "variantKey",
+       "kind": "method",
+       "signature": "(variantId:String):String",
+       "static": true
+      },
+      {
+       "name": "unresolvedKey",
+       "kind": "method",
+       "signature": "(occurrenceId:String):String",
+       "static": true
+      },
+      {
+       "name": "targetId",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession, selected:Null<String>):Null<String>",
+       "static": true,
+       "doc": "Map a scene/tree selection key or raw occurrence/variant ID to an inspectable blueprint target ID."
+      },
+      {
+       "name": "prepare",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession, generation:Int):{meshes:Map<String, GeometryData>, records:Array<SceneObjectData>}",
+       "static": true,
+       "doc": "Build `SceneObjectData` records and local-frame tessellated `GeometryData` meshes for every compiled\noccurrence, positioned and oriented by each occurrence's `BlueprintPose`."
+      },
+      {
+       "name": "applyIntegrityHighlights",
+       "kind": "method",
+       "signature": "(scene:SceneSurface, overlay:BlueprintIntegrityOverlay):Void",
+       "static": true,
+       "doc": "Synchronize `BlueprintIntegrityOverlay` clash (red) and floating-mate (amber) tint & outline\nstates onto `scene`, clearing all highlights cleanly when the overlay is inactive or clean."
+      },
+      {
+       "name": "clearIntegrityHighlights",
+       "kind": "method",
+       "signature": "(scene:SceneSurface):Void",
+       "static": true,
+       "doc": "Clear all integrity diagnostic tints and outline emphasis from `scene`."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintSessionEdits",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintSessionEdits.hx",
+     "doc": "Pure HXON source-navigation, unit-aware parameter parsing, port/pose queries, and structural\nedit candidate helpers extracted from `BlueprintAssemblySession`.",
+     "fields": [
+      {
+       "name": "defaultHostInputs",
+       "kind": "method",
+       "signature": "(descriptor:ComponentDescriptor):Null<Map<String, Value>>",
+       "static": true,
+       "doc": "Default host context values for inserting a blueprint that declares required host inputs."
+      },
+      {
+       "name": "sourceLocation",
+       "kind": "method",
+       "signature": "(current:EvaluatedAssembly, path:Null<String>, id:String):Null<HxonSourceLocation>",
+       "static": true,
+       "doc": "Resolve exact HXON source location (`file`, `line`, `column`, `blockId`) for any assembly\n`component`/`part`/`occurrence`/`mate`/`param`/`variant`/`use` `#id`, scene key, or parameter name."
+      },
+      {
+       "name": "blockIdAtLine",
+       "kind": "method",
+       "signature": "(current:EvaluatedAssembly, line:Int):Null<String>",
+       "static": true,
+       "doc": "Reverse lookup: authored HXON block `#id` (without `#`) covering 1-based `line`, or null."
+      },
+      {
+       "name": "focusBlock",
+       "kind": "method",
+       "signature": "(current:EvaluatedAssembly, path:Null<String>, source:String, id:String, codeState:Null<HxonCodeState>):Bool",
+       "static": true,
+       "doc": "Focus an authored assembly `#id` in `codeState` against `source` without modifying the document."
+      },
+      {
+       "name": "parseParameterText",
+       "kind": "method",
+       "signature": "(current:EvaluatedAssembly, targetId:String, paramName:String, rawText:String, displayUnitSystem:DisplayUnitSystem):Result<Value, String>",
+       "static": true,
+       "doc": "Parse raw inspector text for a component/variant parameter using `displayUnitSystem`."
+      },
+      {
+       "name": "parseHostParameterText",
+       "kind": "method",
+       "signature": "(current:EvaluatedAssembly, occurrenceId:String, hostName:String, rawText:String, displayUnitSystem:DisplayUnitSystem):Result<Value, String>",
+       "static": true,
+       "doc": "Parse raw inspector text for an occurrence host input using `displayUnitSystem`."
+      },
+      {
+       "name": "paramErrorKey",
+       "kind": "method",
+       "signature": "(targetId:String, paramName:String):String",
+       "static": true,
+       "doc": "Canonical map key for inline parameter validation errors."
+      },
+      {
+       "name": "formatExportOutcome",
+       "kind": "method",
+       "signature": "(summary:BlueprintExportSummary):String",
+       "static": true,
+       "doc": "Format a generic export outcome status line for `BlueprintAssemblySession.recordExportOutcome`."
+      },
+      {
+       "name": "hasAnyParameterErrors",
+       "kind": "method",
+       "signature": "(errors:Map<String, String>):Bool",
+       "static": true,
+       "doc": "True when `errors` contains at least one stored parameter validation error."
+      },
+      {
+       "name": "pinPoseCandidate",
+       "kind": "method",
+       "signature": "(source:String, current:EvaluatedAssembly, occurrenceId:String):Result<String, String>",
+       "static": true,
+       "doc": "Build candidate `.assembly.hxon` pinning `#occurrenceId` at its current solved `BlueprintPose`."
+      },
+      {
+       "name": "isAutoPosed",
+       "kind": "method",
+       "signature": "(current:EvaluatedAssembly, occurrenceId:String):Bool",
+       "static": true,
+       "doc": "Whether `#occurrenceId` is currently auto-positioned by mates rather than explicitly pinned."
+      },
+      {
+       "name": "availablePortRefs",
+       "kind": "method",
+       "signature": "(current:EvaluatedAssembly):Array<String>",
+       "static": true,
+       "doc": "All sorted `\"occurrenceId.portName\"` port references available on resolved occurrences."
+      },
+      {
+       "name": "resolvePortLocalPose",
+       "kind": "method",
+       "signature": "(occ:ResolvedOccurrence, portName:String, compiled:Null<CompiledBlueprint>):Null<BlueprintPose>",
+       "static": true,
+       "doc": "Resolve an occurrence's local port pose (`DatumFrame` first, falling back to compiled `TopologyAnchor`)."
+      },
+      {
+       "name": "resolvePortWorldPose",
+       "kind": "method",
+       "signature": "(occ:ResolvedOccurrence, portName:String, compiled:Null<CompiledBlueprint>):Null<BlueprintPose>",
+       "static": true,
+       "doc": "Resolve an occurrence's world-space port pose (`occ.pose * localPose`), or null if unresolved."
+      },
+      {
+       "name": "resolvePortPosesForOccurrence",
+       "kind": "method",
+       "signature": "(occ:ResolvedOccurrence, compiled:Null<CompiledBlueprint>):Map<String, BlueprintPose>",
+       "static": true,
+       "doc": "Collect all resolved local port poses for `occ` (compiled `TopologyAnchor` overlaid with `DatumFrame`)."
+      },
+      {
+       "name": "resolveIntegrityOptions",
+       "kind": "method",
+       "signature": "(options:Null<BlueprintIntegrityOptions>, assetStore:Null<AssetStore>, cache:CompiledBlueprintCache):BlueprintIntegrityOptions",
+       "static": true,
+       "doc": "Fill in session defaults (`assetStore`, `cache`) for `BlueprintIntegrityOptions`."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintViewportHandles",
+     "kind": "class",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintViewportHandles.hx",
+     "implements": [
+      "ViewportParameters",
+      "ViewportDraft",
+      "Disposable"
+     ],
+     "doc": "Live 3D viewport overlay & pointer adapter bridging `BlueprintPortSnapTool`,\n`BlueprintJointGizmo`, `BlueprintIntegrityOverlay`, and 3D parametric dimension drag handles\n(backed by Manifold fast preview) into `EditorPerspectiveViewport`.",
+     "fields": [
+      {
+       "name": "FAST_PREVIEW_BADGE",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(blueprint:BlueprintAssemblySession, scene:SceneSurface, isCurrent:() -> Bool)"
+      },
+      {
+       "name": "key",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "isDraggingDimension",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether a 3D parametric dimension handle drag is currently active."
+      },
+      {
+       "name": "fastPreviewBadgeText",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "Live HUD badge text when Manifold fast preview is active, or null otherwise."
+      },
+      {
+       "name": "jointClashHudStatus",
+       "kind": "method",
+       "signature": "():Null<{clashing:Bool, text:String}>",
+       "doc": "Live HUD status pill descriptor while dragging a kinematic joint gizmo, or when a previewed\nkinematic joint triggers a live clash (`\"Clash detected (N pairs, X.X mm³)\"` vs `\"Clear\"`)."
+      },
+      {
+       "name": "activeDragReadout",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "Live formatted value + delta readout during an active 3D dimension drag (e.g. `width: 320 mm (+40 mm)`)."
+      },
+      {
+       "name": "dimensionHandles",
+       "kind": "method",
+       "signature": "(camera:PerspectiveCamera, width:Float, height:Float):Array<DimensionHandle3D>",
+       "doc": "Compute up to 3 orthogonal 3D parametric dimension handles (`X`, `Y`, `Z`) on the outer faces\nof the currently selected blueprint occurrence using its resolved world `BlueprintPose` and\ncompiled (or live Manifold preview) bounds."
+      },
+      {
+       "name": "hoverAt",
+       "kind": "method",
+       "signature": "(camera:PerspectiveCamera, width:Float, height:Float, x:Float, y:Float):Null<DimensionHandle3D>",
+       "doc": "Update hovered 3D dimension handle for viewport highlight feedback; returns the hovered handle or null."
+      },
+      {
+       "name": "clearHover",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Clear any active dimension handle hover highlight."
+      },
+      {
+       "name": "paint",
+       "kind": "method",
+       "signature": "(canvas:Canvas, fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float, height:Float):Void"
+      },
+      {
+       "name": "begin",
+       "kind": "method",
+       "signature": "(camera:PerspectiveCamera, width:Float, height:Float, x:Float, y:Float):Bool"
+      },
+      {
+       "name": "move",
+       "kind": "method",
+       "signature": "(dx:Float, dy:Float):Void"
+      },
+      {
+       "name": "finish",
+       "kind": "method",
+       "signature": "(commit:Bool):Void"
+      },
+      {
+       "name": "preparePreview",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "True while a deferred preview needs another owner frame."
+      },
+      {
+       "name": "previewKey",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "applyPreview",
+       "kind": "method",
+       "signature": "(view:SceneView):Void"
+      },
+      {
+       "name": "previewBounds",
+       "kind": "method",
+       "signature": "():Null<Array<Float>>",
+       "doc": "World bounds in scene metres for camera clipping."
+      },
+      {
+       "name": "cancelDraft",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "BulkLockfileUpgradeOutcome",
+     "kind": "enum",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintLockfileSession.hx",
+     "doc": "Result of executing an assembly-wide lockfile upgrade before session state swap.",
+     "fields": [
+      {
+       "name": "AlreadyClean",
+       "kind": "case",
+       "signature": "(transition:LockTransition)"
+      },
+      {
+       "name": "Upgraded",
+       "kind": "case",
+       "signature": "(built:CompiledRevision, transition:LockTransition, capturedLock:String, previousLock:String)"
+      }
+     ]
+    },
+    {
+     "name": "ClashPairHighlight",
+     "kind": "typedef",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintIntegrityOverlay.hx",
+     "fields": [
+      {
+       "name": "a",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "allowedVolumeMm3",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "b",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "pointA",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "pointB",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "sceneIdA",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sceneIdB",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "severity",
+       "kind": "var",
+       "signature": ":ClashSeverity"
+      },
+      {
+       "name": "volumeMm3",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Structured 3D descriptor for one overlapping occurrence pair."
+    },
+    {
+     "name": "ClashSeverity",
+     "kind": "enum",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintIntegrityOverlay.hx",
+     "doc": "Severity level of detected physical overlap interference.",
+     "fields": [
+      {
+       "name": "None",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Warning",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Severe",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "CompiledRevision",
+     "kind": "typedef",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintCompilationStore.hx",
+     "fields": [
+      {
+       "name": "assembly",
+       "kind": "var",
+       "signature": ":EvaluatedAssembly"
+      },
+      {
+       "name": "cacheHits",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "compiledById",
+       "kind": "var",
+       "signature": ":Map<String, CompiledBlueprint>"
+      },
+      {
+       "name": "newlyCompiledByHash",
+       "kind": "var",
+       "signature": ":Map<String, CompiledBlueprint>"
+      },
+      {
+       "name": "newlyCompiledCount",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "nonSelfContainedHashes",
+       "kind": "var",
+       "signature": ":Map<String, Bool>"
+      },
+      {
+       "name": "promotedFromPreview",
+       "kind": "var",
+       "signature": ":Map<String, CompiledBlueprint>"
+      }
+     ],
+     "doc": "Result of evaluating and compiling one candidate ADR-006 assembly revision."
+    },
+    {
+     "name": "ComposedDrawingSheet",
+     "kind": "typedef",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintAssemblyExporter.hx",
+     "fields": [
+      {
+       "name": "bomLineCount",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "sheet",
+       "kind": "var",
+       "signature": ":Sheet"
+      },
+      {
+       "name": "viewCount",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "Result of composing a 2D mechanical engineering drawing sheet for an ADR-006 assembly."
+    },
+    {
+     "name": "DimensionHandle3D",
+     "kind": "typedef",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintViewportHandles.hx",
+     "fields": [
+      {
+       "name": "anchorWorldM",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "axisIndex",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "axisWorld",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "dimension",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "formattedValue",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "isActive",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "isHovered",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "isInt",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "key",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "max",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "min",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "occurrenceId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "paramName",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "step",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "targetId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "tipWorldM",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "3D visual and interaction descriptor for one parametric dimension drag handle (world metres)."
+    },
+    {
+     "name": "DisplayUnitSystem",
+     "kind": "enum",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintQuantityInput.hx",
+     "doc": "Display unit system for formatting and bare-number entry in the ADR-006 Blueprint Inspector.",
+     "fields": [
+      {
+       "name": "Metric",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Imperial",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "FloatingMateLink",
+     "kind": "typedef",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintIntegrityOverlay.hx",
+     "fields": [
+      {
+       "name": "fromOccurrence",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "fromPoint",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "gapMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "mateId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sceneIdFrom",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sceneIdTo",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "toOccurrence",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "toPoint",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      }
+     ],
+     "doc": "Structured 3D descriptor for one floating (non-touching) mate endpoint pair."
+    },
+    {
+     "name": "IntegrityIssueKind",
+     "kind": "enum",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintIntegrityOverlay.hx",
+     "doc": "Category of a 3D physical integrity issue highlighted on an occurrence.",
+     "fields": [
+      {
+       "name": "Clash",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "FloatingMate",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "JointGizmoHandle",
+     "kind": "typedef",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintJointGizmo.hx",
+     "fields": [
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "fromOccurrence",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "handlePosition",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "home",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "isActive",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "isPreviewDirty",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "jointKey",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "max",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
+       "name": "min",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
+       "name": "pivot",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "previewValue",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "ringRadiusM",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "sliderMax",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "sliderMin",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "tangentU",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "tangentV",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "toOccurrence",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "trackEnd",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "trackStart",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "unit",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "3D visual and interaction descriptor for one kinematic joint gizmo handle (world metres)."
+    },
+    {
+     "name": "KinematicJointState",
+     "kind": "typedef",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintAssemblySession.hx",
+     "fields": [
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "from",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "home",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "isPreviewDirty",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "key",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "max",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
+       "name": "min",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
+       "name": "previewValue",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "sliderMax",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "sliderMin",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "to",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "unit",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Live inspector descriptor for one kinematic mate (`prismatic`, `revolute`, or `continuous`)."
+    },
+    {
+     "name": "LockfileVerification",
+     "kind": "typedef",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintAssemblySession.hx",
+     "alias": "LockVerification"
+    },
+    {
+     "name": "OccurrenceHighlightState",
+     "kind": "typedef",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintIntegrityOverlay.hx",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":IntegrityIssueKind"
+      },
+      {
+       "name": "occurrenceId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "outlined",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "sceneId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "severity",
+       "kind": "var",
+       "signature": ":ClashSeverity"
+      },
+      {
+       "name": "tintRgb",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      }
+     ],
+     "doc": "Visual tint and outline state applied to one `BlueprintScene` occurrence."
+    },
+    {
+     "name": "PortMarker3D",
+     "kind": "typedef",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintPortSnapTool.hx",
+     "fields": [
+      {
+       "name": "axisX",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "axisY",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "axisZ",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "isTopologyResolved",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "occurrenceId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "origin",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "portKind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "portName",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "ref",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "role",
+       "kind": "var",
+       "signature": ":PortMarkerRole"
+      },
+      {
+       "name": "worldPoseMm",
+       "kind": "var",
+       "signature": ":BlueprintPose"
+      }
+     ],
+     "doc": "World-space 3D descriptor for one blueprint port (origin in metres, orthonormal world basis)."
+    },
+    {
+     "name": "PortMarkerRole",
+     "kind": "enum",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintPortSnapTool.hx",
+     "doc": "Visual and interaction role of a projected 3D port marker.",
+     "fields": [
+      {
+       "name": "Available",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Source",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "CompatibleTarget",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Incompatible",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "PortSnapAlignMode",
+     "kind": "enum",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintPortSnapTool.hx",
+     "doc": "Alignment policy for 3D port-to-port snap mating.",
+     "fields": [
+      {
+       "name": "Auto",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Coincident",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "FaceToFace",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "PortSnapResult",
+     "kind": "typedef",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintPortSnapTool.hx",
+     "fields": [
+      {
+       "name": "accepted",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "align",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "completed",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "fromRef",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "mateId",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "rollDeg",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "toRef",
+       "kind": "var",
+       "signature": ":Null<String>"
+      }
+     ],
+     "doc": "Structured outcome of a single port-snap click or ray pick."
+    },
+    {
+     "name": "PreviewStageOutcome",
+     "kind": "typedef",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintPreviewController.hx",
+     "fields": [
+      {
+       "name": "assembly",
+       "kind": "var",
+       "signature": ":EvaluatedAssembly"
+      },
+      {
+       "name": "newlyCompiledOcctCount",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "oldPreviewOwned",
+       "kind": "var",
+       "signature": ":Map<String, CompiledBlueprint>"
+      },
+      {
+       "name": "retainedPreviewOwned",
+       "kind": "var",
+       "signature": ":Map<String, CompiledBlueprint>"
+      }
+     ],
+     "doc": "Outcome of staging a live Manifold fast-preview source candidate."
+    },
+    {
+     "name": "SnapMateOptions",
+     "kind": "typedef",
+     "file": "sim/simkit/blueprint/ui/src/BlueprintAssemblySession.hx",
+     "fields": [
+      {
+       "name": "align",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "autoClearPose",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "roll",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Optional metadata and alignment settings when snapping a fixed mate between two occurrence ports."
     }
    ]
   }

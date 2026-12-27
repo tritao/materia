@@ -44,13 +44,17 @@ class SuctionPayloadChecks {
       defer harness.dispose();
       final vertices = [for (i in 0...8) for (axis in 0...3)
         if (axis == 2)(if ((i & 4) == 0) 0.0 else 0.02) else if ((i & (1 << axis)) == 0) -0.01 else 0.01];
-      final runtime = simulation.addRobotAtPose(RobotRuntimeBlueprint(1, 0, 1), [0, 0, 1], [0, 0, 0, 1], null,
-        null, null, ToolGeometry.convex([vertices], 0.004), 0);
+      final runtime = simulation.addRobotAtPose(RobotRuntimeBlueprint(1, 0, 1), [0, 0, 1], [0, 0, 0, 1], {
+        tool: ToolGeometry.convex([vertices], 0.004),
+        toolLink: 0
+      });
       final object = side ? harness.spawnBox([0.0136, 0, 1.005], [0.001, 0.004, 0.002], true, 0.01)
         : harness.spawnBox([0, 0, 1.022], [0.01, 0.01, 0.001], true, 0.01);
       final face = Transform3.from(Vec3(0, 0, 0.02), Quat.fromAxisAngle(Vec3(1, 0, 0), Math.PI / 2));
-      final tool = SimulatedSuctionTool(simulation, runtime, 0, 0, null, [TestSuctionPayload(object, [object])],
-        80, null, [{linkIndex: 0, linkFromContact: face}]);
+      final tool = SimulatedSuctionTool(simulation, runtime, 0, 0, null, [TestSuctionPayload(object, [object])], {
+        sealedKpa: 80,
+        contactFrames: [{linkIndex: 0, linkFromContact: face}]
+      });
       simulation.addStepObserver(tool);
       tool.actuate(true);
       harness.step(Int64.ofInt(1000000));
@@ -68,12 +72,16 @@ class SuctionPayloadChecks {
       defer harness.dispose();
       final vertices = [for (i in 0...8) for (axis in 0...3)
         if (axis == 2)(if ((i & 4) == 0) 0.0 else 0.06) else if ((i & (1 << axis)) == 0) -0.01 else 0.01];
-      final runtime = simulation.addRobotAtPose(RobotRuntimeBlueprint(1, 0, 1), [0, 0, 1], [0, 0, 0, 1], null,
-        null, null, ToolGeometry.convex([vertices], 0.004), 0);
+      final runtime = simulation.addRobotAtPose(RobotRuntimeBlueprint(1, 0, 1), [0, 0, 1], [0, 0, 0, 1], {
+        tool: ToolGeometry.convex([vertices], 0.004),
+        toolLink: 0
+      });
       // The cup reaches past the link's own body; its face is at 1.06 m, 0.1 mm inside the part.
       final object = harness.spawnBox([0, 0, 1.0609], [0.01, 0.01, 0.001], true, 0.01);
-      final tool = SimulatedSuctionTool(simulation, runtime, 0, 0, null, [TestSuctionPayload(object, [object])],
-        80, null, null, gap);
+      final tool = SimulatedSuctionTool(simulation, runtime, 0, 0, null, [TestSuctionPayload(object, [object])], {
+        sealedKpa: 80,
+        holdGap: gap
+      });
       harness.step(Int64.ofInt(1000000));
       final before = simulation.objectPose(object).z;
       tool.actuate(true);
@@ -96,14 +104,16 @@ class SuctionPayloadChecks {
       defer harness.dispose();
       final vertices = [for (i in 0...8) for (axis in 0...3)
         if (axis == 2)(if ((i & 4) == 0) 0.0 else 0.02) else if ((i & (1 << axis)) == 0) -0.01 else 0.01];
-      final runtime = simulation.addRobotAtPose(RobotRuntimeBlueprint(1, 0, 1), [0, 0, 1], [0, 0, 0, 1], null, null,
-        null, ToolGeometry.convex([vertices], 0.004), 0);
+      final runtime = simulation.addRobotAtPose(RobotRuntimeBlueprint(1, 0, 1), [0, 0, 1], [0, 0, 0, 1], {
+        tool: ToolGeometry.convex([vertices], 0.004),
+        toolLink: 0
+      });
       final root = harness.spawnBox([0.1, 0, 1.022], [0.01, 0.01, 0.001], true, 0.01);
       final child = harness.spawnBox([0, 0, 1.022], [0.01, 0.01, 0.001], true, 0.01);
       final joint = harness.space.session.createFixedJoint(root, child);
       final payload = TestSuctionPayload(root, []);
       final payloads:Array<SimulatedSuctionPayload> = [payload];
-      final tool = SimulatedSuctionTool(simulation, runtime, 0, 0, null, payloads, 80);
+      final tool = SimulatedSuctionTool(simulation, runtime, 0, 0, null, payloads, {sealedKpa: 80});
       simulation.addStepObserver(tool);
       tool.actuate(true);
       harness.step(Int64.ofInt(1000000));

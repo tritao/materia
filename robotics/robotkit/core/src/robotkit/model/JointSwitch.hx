@@ -3,12 +3,31 @@ package robotkit.model;
 import materia.hardware.JointSwitchSpec;
 import materia.hardware.JointSwitchSpec.SwitchRole;
 
+/** Physical trip side, coordinate, hysteresis, and repeatability of a joint switch. */
+typedef JointSwitchTrigger = {
+  side:Int,
+  trip:Float,
+  hysteresis:Float,
+  repeatability:Float
+}
+
+/** Optional deterministic seed, follower drive joint, homing order, and shared limit behavior. */
+typedef JointSwitchOptions = {
+  ?seed:Int,
+  ?driveJoint:JointId,
+  ?homeAfter:Array<String>,
+  ?limitOnceReferenced:Bool
+}
+
 /** A physical home or limit switch, expressed in the monitored joint's SI coordinate. */
 class JointSwitch {
   /** -1 trips toward decreasing coordinates, +1 toward increasing coordinates. */
   public final side:Int;
+  public final trip:Float;
+  public final hysteresis:Float;
   /** Bounded closing-position variation, rather than noise on every tick. */
   public final repeatability:Float;
+  public final seed:Int;
   /** Optional motor follower sensed by this physical side, rather than the shared leader. */
   public final driveJoint:Null<JointId>;
   public final homeAfter:Array<String>;
@@ -22,14 +41,16 @@ class JointSwitch {
       public final joint:JointId,
       public final frameId:FrameId,
       public final role:String,
-      side:Int,
-      public final trip:Float,
-      public final hysteresis:Float,
-      repeatability:Float,
-      public final seed:Int = 1,
-      ?driveJoint:JointId,
-      ?homeAfter:Array<String>,
-      limitOnceReferenced:Bool = false) {
+      trigger:JointSwitchTrigger,
+      ?options:JointSwitchOptions) {
+    final side = trigger.side;
+    final trip = trigger.trip;
+    final hysteresis = trigger.hysteresis;
+    final repeatability = trigger.repeatability;
+    final seed = options?.seed ?? 1;
+    final driveJoint = options?.driveJoint;
+    final homeAfter = options?.homeAfter;
+    final limitOnceReferenced = options?.limitOnceReferenced ?? false;
     if (id == null
       || id.trim() == "" || joint == null || joint.trim() == "" || frameId == null
       || frameId.trim() == "") {
@@ -54,7 +75,10 @@ class JointSwitch {
     }
     this.driveJoint = driveJoint;
     this.side = side;
+    this.trip = trip;
+    this.hysteresis = hysteresis;
     this.repeatability = repeatability;
+    this.seed = seed;
     this.limitOnceReferenced = limitOnceReferenced;
   }
 
@@ -65,14 +89,18 @@ class JointSwitch {
       case Home: "home";
       case Limit: "limit";
     },
-      spec.side,
-      spec.trip,
-      spec.hysteresis,
-      spec.repeatability,
-      spec.seed,
-      spec.driveJoint,
-      spec.homeAfter,
-      spec.limitOnceReferenced == true);
+      {
+        side: spec.side,
+        trip: spec.trip,
+        hysteresis: spec.hysteresis,
+        repeatability: spec.repeatability
+      },
+      {
+        seed: spec.seed,
+        driveJoint: spec.driveJoint,
+        homeAfter: spec.homeAfter,
+        limitOnceReferenced: spec.limitOnceReferenced == true
+      });
 
   public function toSpec():JointSwitchSpec return {
     id: id,

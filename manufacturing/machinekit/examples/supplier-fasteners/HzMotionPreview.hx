@@ -45,7 +45,8 @@ class HzMotionPreview {
       } else {
         mass = m.component.massProperties();
       }
-      parts.push(AssemblyPreview.part(m.id, m.component.description, geometry, m.component.materialId, null, mass));
+      parts.push(AssemblyPreview.part(m.id, m.component.description, geometry, m.component.materialId,
+        {massProperties: mass}));
     }
     return {
       lengthUnit: "mm",

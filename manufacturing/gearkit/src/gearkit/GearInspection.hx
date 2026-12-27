@@ -1,5 +1,14 @@
 package gearkit;
 
+typedef GearInspectionOptions = {
+  ?measurementRadius:Float,
+  ?pitchZ:Float,
+  ?profileZ:Float,
+  ?tipFormRadius:Float,
+  ?profileCutoff:Float,
+  ?helixCutoff:Float
+}
+
 /** Designer supplies the active profile control radius; a mating gear is needed to infer it.
     Defaults for tip form, 95% roll evaluation and end exclusions follow ISO 1328-1:2013.
     Gaussian cutoff lengths are mm; zero selects unfiltered diagnostic measurement. */
@@ -18,18 +27,15 @@ class GearInspection {
   public final helixCutoff:Float;
   public function new(s:GearSpec,
       public final controlRadius:Float,
-      ?measurementRadius:Float,
-      ?pitchZ:Float,
-      ?profileZ:Float,
-      ?tipFormRadius:Float,
-      ?profileCutoff:Float,
-      ?helixCutoff:Float) {
+      ?options:GearInspectionOptions) {
     spec = s;
     final p = s.profile();
-    this.tipFormRadius = tipFormRadius ?? s.tipRadius() - s.sign() * s.tipFilletRadius;
-    this.measurementRadius = measurementRadius ?? s.pitchRadius();
-    this.pitchZ = pitchZ ?? s.faceWidth / 2;
-    this.profileZ = profileZ ?? s.faceWidth / 2;
+    this.tipFormRadius = options?.tipFormRadius ?? s.tipRadius() - s.sign() * s.tipFilletRadius;
+    this.measurementRadius = options?.measurementRadius ?? s.pitchRadius();
+    this.pitchZ = options?.pitchZ ?? s.faceWidth / 2;
+    this.profileZ = options?.profileZ ?? s.faceWidth / 2;
+    final profileCutoff = options?.profileCutoff;
+    final helixCutoff = options?.helixCutoff;
     final lo = Math.min(p.rootJoinRadius(), p.tipJoinRadius());
     final hi = Math.max(p.rootJoinRadius(), p.tipJoinRadius());
     for (r in [controlRadius, this.tipFormRadius, this.measurementRadius]) {

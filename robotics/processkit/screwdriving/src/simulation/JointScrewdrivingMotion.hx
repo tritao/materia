@@ -3,6 +3,13 @@ package processkit.screwdriving.simulation;
 import processkit.screwdriving.ScrewdrivingMotion;
 import spatialkit.Transform3;
 
+/** Optional timing and routing overrides for `JointScrewdrivingMotion`. */
+typedef JointScrewdrivingMotionOptions = {
+  ?contactScale:Float,
+  ?accelerations:Array<Float>,
+  ?route:(Array<Float>, Array<Float>, Bool) -> Array<Array<Float>>
+};
+
 /**
  * Planning playback of certified straight joint-space edges. An optional
  * route provider supplies a detour; every edge is qualified before any motion.
@@ -12,6 +19,7 @@ import spatialkit.Transform3;
  */
 class JointScrewdrivingMotion implements ScrewdrivingMotion {
   final speeds:Array<Float>;
+  final contactScale:Float;
   final accelerations:Null<Array<Float>>;
   final route:Null<(Array<Float>, Array<Float>, Bool) -> Array<Array<Float>>>;
   var pending:Array<Array<Float>> = [];
@@ -28,27 +36,29 @@ class JointScrewdrivingMotion implements ScrewdrivingMotion {
       final solve:(Transform3) -> Array<Float>,
       final qualify:(Array<Float>, Array<Float>, Bool) -> Void,
       speeds:Array<Float>,
-      final contactScale:Float = 0.1,
-      ?accelerations:Array<Float>,
-      ?route:(Array<Float>, Array<Float>, Bool) -> Array<Array<Float>>) {
+      ?options:JointScrewdrivingMotionOptions) {
+    final contactScaleValue = options?.contactScale ?? 0.1;
+    final accelerationsValue = options?.accelerations;
+    final routeValue = options?.route;
     if (read == null || write == null || solve == null || qualify == null || speeds == null || speeds.length == 0
-      || !Math.isFinite(contactScale) || contactScale <= 0 || contactScale > 1) {
+      || !Math.isFinite(contactScaleValue) || contactScaleValue <= 0 || contactScaleValue > 1) {
       throw "Joint planning motion needs a state owner, IK, edge certifier and bounded speeds";
     }
     for (speed in speeds) {
       if (!Math.isFinite(speed) || speed <= 0)
         throw "Joint playback speeds must be positive and finite";
     }
-    if (accelerations != null) {
-      if (accelerations.length != speeds.length) throw "Joint acceleration count must match the arm";
-      for (value in accelerations) {
+    if (accelerationsValue != null) {
+      if (accelerationsValue.length != speeds.length) throw "Joint acceleration count must match the arm";
+      for (value in accelerationsValue) {
         if (!Math.isFinite(value) || value <= 0)
           throw "Joint accelerations must be positive and finite";
       }
     }
-    this.route = route;
+    contactScale = contactScaleValue;
+    route = routeValue;
     this.speeds = speeds.copy();
-    this.accelerations = accelerations?.copy();
+    accelerations = accelerationsValue?.copy();
     expected = coordinates(read());
   }
 

@@ -14,13 +14,33 @@ class MillDesignCheckTests {
     }
     for (thickness in [10.0, 11.5, 12.0]) {
       final out = Diagnostics();
-      D.blindFastener(out, "M5", 16, 10, 8, 8.5, 1.5, thickness, 5, 1, 2);
+      D.blindFastener(out, "M5", {
+        length: 16,
+        grip: 10,
+        threadDepth: 8,
+        cylindricalDrillDepth: 8.5,
+        drillTip: 1.5,
+        thickness: thickness,
+        minEngagement: 5,
+        minTipGap: 1,
+        minBack: 2
+      });
       if (out.hasErrors() != (thickness < 12)) throw "Blind tap check missed drill-point/back-wall stack";
       count++;
     }
     for (length in [14.0, 16.0, 18.0, 22.0]) {
       final out = Diagnostics();
-      D.blindFastener(out, "M5", length, 10, 8, 8.5, 1.5, 12, 5, 1, 2);
+      D.blindFastener(out, "M5", {
+        length: length,
+        grip: 10,
+        threadDepth: 8,
+        cylindricalDrillDepth: 8.5,
+        drillTip: 1.5,
+        thickness: 12,
+        minEngagement: 5,
+        minTipGap: 1,
+        minBack: 2
+      });
       if (out.hasErrors() != (length != 16)) throw "Blind screw check missed short engagement or bottoming";
       count++;
     }

@@ -18,8 +18,8 @@ class HobberOutboardCarrier extends HobberMadePart {
 
   public static function carrierType():ComponentType return carrierRecipe.get(() -> ComponentType("machinekit.hobbing.outboard-carrier",
     [],
-    _ -> HobberOutboardCarrier(), false, false, null,
-    false).versioned(1).numbered(_ -> "HOBBER-GE-OUTBOARD-CARRIER")
+    _ -> HobberOutboardCarrier(), false,
+    {materialEditable: false}).versioned(1).numbered(_ -> "HOBBER-GE-OUTBOARD-CARRIER")
     .procured(_ -> Make("steel fabrication and machining")).requiring(_ -> route().requirements()));
   public static function outboardHousingMountFrame():AssemblyFrame return BoltedFace.frameOf({
     x: 30.0,
@@ -32,7 +32,7 @@ class HobberOutboardCarrier extends HobberMadePart {
   ];
   public static function outboardHousingPins():PinnedFace return PinnedFace.atPoints("housing-pins",
     HobberOutboardCarrier.outboardHousingMountFrame(),
-    [for (z in [-22.0, 22.0]) {x: 30.0, y: -100.0, z: z}], 4, 6, false);
+    [for (z in [-22.0, 22.0]) {x: 30.0, y: -100.0, z: z}], 4, 6);
   /* The swivel plate's thickness (ground plate), mm: the Y scale housing's M8 are tapped through it. */
   /** The wall of the outboard support's arm in front of the Y saddle's plate (x 30..45), mm. */
   public static inline final OUTBOARD_ARM_WALL = 15.0;
@@ -51,7 +51,7 @@ class HobberOutboardCarrier extends HobberMadePart {
   });
   public static function outboardCarrierPins(into:Float):PinnedFace return PinnedFace.atPoints("outboard-pins",
     outboardCarrierFrame(into),
-    [for (z in [-45.0, 45.0]) {x: 45.0, y: 30.0, z: z}], 4.0, 6.0, false);
+    [for (z in [-45.0, 45.0]) {x: 45.0, y: 30.0, z: z}], 4.0, 6.0);
   public function new() {
     super("GE-outboard-carrier", ComponentValues());
     finish(false);
@@ -87,11 +87,16 @@ class HobberOutboardCarrier extends HobberMadePart {
   override public function fasteningFaces():Array<BoltedFace> {
     final faces:Array<BoltedFace>= [];
     faces.push(BoltedFace.drilledToSuit("saddle", recordedDatum("saddle"), 30, 110, 10, 15,
-      BoltedFace.ThreadMaterial.Steel));
-    faces.push(BoltedFace.clamped("housing", recordedDatum("housing"), outboardHousingHoles(), 4.5, 9.5, "M4", {
-      diameter: 9.5,
-      depth: 5.5
-    }, false, true));
+      {material: BoltedFace.ThreadMaterial.Steel}));
+    faces.push(BoltedFace.clamped("housing", recordedDatum("housing"), outboardHousingHoles(), 4.5, 9.5, {
+      size: "M4",
+      recess: {
+        diameter: 9.5,
+        depth: 5.5
+      },
+      drawn: false,
+      washer: true
+    }));
     return faces;
   }
 }

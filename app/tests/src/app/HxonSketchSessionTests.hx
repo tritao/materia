@@ -6,9 +6,9 @@ import app.HxonDocumentSessionTests.near;
 import app.HxonDocumentSessionTests.pickTool;
 import app.HxonDocumentSessionTests.publishSketch;
 import app.HxonDocumentSessionTests.sketchClick;
-import cadkit.ui.HxonPartProject;
 import app.project.ProjectDocumentSession;
 import cadkit.scene.PartSketch;
+import cadkit.ui.HxonPartProject;
 import std.fs.Files;
 
 /** Sketch drafting, constraint, pattern, and profile editing tests for `cadkit.ui.HxonDocumentSession`. */
@@ -26,7 +26,7 @@ class HxonSketchSessionTests {
     check(part.beginSketch() && scene.sketchKey("b"), "split shortcut");
     sketchClick(part, -30, -20, 0.05);
     sketchClick(part, 20, 0, 0.05);
-    drawProfile(part, "circle", -48, 8, -46, 8, true);
+    drawProfile(part, "circle", -48, 8, -46, 8, {ctrl: true});
     final editor = scene.sketchEditor() ?? throw Exception("Missing editor");
     editor.selection.selectEntity("circle0");
     pickTool(part, "linear-pattern");
@@ -39,7 +39,7 @@ class HxonSketchSessionTests {
     sketchClick(part, -38, 8, 0.05, true);
     check(editor.selection.entities().length == 3, "linear total includes original");
     check(scene.sketchUndo() && scene.sketchRedo(), "one linear undo step");
-    drawProfile(part, "circle", 13, 0, 15, 0, true);
+    drawProfile(part, "circle", 13, 0, 15, 0, {ctrl: true});
     editor.selection.selectEntity("circle4");
     pickTool(part, "circular-pattern");
     sketchClick(part, 0, 0, 0.05);
@@ -117,7 +117,7 @@ class HxonSketchSessionTests {
     check(resized.beginSketch(), "inspect changed angle");
     final result = session.scene.sketchDraftSnapshot() ?? throw Exception("Missing edited pattern");
     near(ring.first(result).value, 85 * Math.PI / 180, "persist polar step", 1e-7);
-    drawProfile(resized, "guide", 1, 0, 1, 4, true, 0.05);
+    drawProfile(resized, "guide", 1, 0, 1, 4, {ctrl: true, pixel: 0.05});
     final pick = session.scene.sketchEditor() ?? throw Exception("Missing editor");
     pick.selection.selectPoint("p0");
     check(session.scene.sketchCommand("pattern-center", ring.id), "rebind pivot to a guide endpoint");
@@ -535,7 +535,7 @@ class HxonSketchSessionTests {
     // place this free arc differently from a fresh solve of the same source.
     session.open(root + "/core/cadkit/examples/two-sketch-lug.part.hxon");
     final free = session.scene.part ?? throw Exception("Missing second part");
-    drawProfile(free, "line", -38.112, -4.58, -25.16, -4.388, false, 0.3);
+    drawProfile(free, "line", -38.112, -4.58, -25.16, -4.388, {pixel: 0.3});
     check(session.scene.sketchKey("a"), "tangent shortcut after inference");
     sketchClick(free, -23.043, 7.179, 0.3);
     check(session.scene.sketchKey("l"), "return to straight edge");
@@ -565,7 +565,7 @@ class HxonSketchSessionTests {
     check(scene.sketchKey("5") && scene.sketchKey("Enter"), "set arc radius");
     scene.sketchPointer(1, -30, sign * 6, 0.05);
     check(scene.sketchKey("9") && scene.sketchKey("0") && scene.sketchKey("Enter"), "set arc sweep");
-    drawProfile(part, "line", -30, sign * 5, -25, 0, false, 0.05);
+    drawProfile(part, "line", -30, sign * 5, -25, 0, {pixel: 0.05});
     publishSketch(part);
     final after = part.current.source;
     check(after.contains("clockwise = " + clockwise) && after.contains("angle = " + sign * 90 + "deg"),
@@ -607,9 +607,9 @@ class HxonSketchSessionTests {
     session.open(root + "/core/cadkit/examples/lug.part.hxon");
     final scene = session.scene;
     final part = scene.part ?? throw Exception("Missing lug");
-    drawProfile(part, "guide", -40, 0, -30, 0, true);
-    drawProfile(part, "guide", -20, 0, -10, 0, true);
-    drawProfile(part, "guide", -30, -10, -30, 10, true);
+    drawProfile(part, "guide", -40, 0, -30, 0, {ctrl: true});
+    drawProfile(part, "guide", -20, 0, -10, 0, {ctrl: true});
+    drawProfile(part, "guide", -30, -10, -30, 10, {ctrl: true});
     pickTool(part, "select");
     final pick = (scene.sketchEditor() ?? throw Exception("Missing editor")).selection;
     function constrain(kind:String, points:Array<String>, entities:Array<String>):Void {
@@ -701,8 +701,8 @@ class HxonSketchSessionTests {
     loaded.cancelSketch();
 
     // Coincident points retain distinct identities. A tangent guide does not cut the solid.
-    drawProfile(loaded, "guide", -8, 8, 8, 8, true);
-    drawProfile(loaded, "guide", 8, 8, 12, 12, true);
+    drawProfile(loaded, "guide", -8, 8, 8, 8, {ctrl: true});
+    drawProfile(loaded, "guide", 8, 8, 12, 12, {ctrl: true});
     pickTool(loaded, "select");
     final selected = (session.scene.sketchEditor() ?? throw Exception("Missing guide editor")).selection;
     selected.selectPoint("p1");
@@ -740,14 +740,14 @@ class HxonSketchSessionTests {
     function volume(host:HxonPartProject):Float
       return (host.current.partDocument ?? throw Exception("Missing CAD")).result().volume() / (k * k * k);
     final expected = volume(part) + (400 - Math.PI * 9) * 12;
-    drawProfile(part, "circle", -25 * k, 0, -22 * k, 0, false, pixel);
+    drawProfile(part, "circle", -25 * k, 0, -22 * k, 0, {pixel: pixel});
     pickTool(part, "contour");
     sketchClick(part, -25 * k, 3 * k, pixel);
     check(part.applySketch().isErr() && scene.sketchKey("Enter"), "require removal confirmation");
     check(!part.applySketch().unwrap() && part.current.source == source && !session.document.canUndo, "net zero draft");
 
-    drawProfile(part, "guide", -40 * k, -8 * k, -30 * k, 0, false, pixel);
-    drawProfile(part, "circle", -30 * k, 0, -26 * k, 0, false, pixel);
+    drawProfile(part, "guide", -40 * k, -8 * k, -30 * k, 0, {pixel: pixel});
+    drawProfile(part, "circle", -30 * k, 0, -26 * k, 0, {pixel: pixel});
     pickTool(part, "move");
     scene.sketchPointer(0, -35 * k, -4 * k, pixel, true);
     scene.sketchPointer(1, -32 * k, 0, pixel);
@@ -838,9 +838,9 @@ class HxonSketchSessionTests {
     final loaded = session.scene.part ?? throw Exception("Missing formula part");
     check(loaded.current.inspectorRow("d1", "x")?.isFormula == true, "fixture has a formula coordinate");
     pickTool(loaded, "move");
-    final scene = loaded.scene as? app.ui.EditorScene ?? throw Exception("Expected EditorScene");
-    scene.sketchPointer(0, -35, 0, 0.1, true);
-    scene.sketchPointer(2, -32, 4, 0.1);
+    final loadedScene = loaded.scene as? app.ui.EditorScene ?? throw Exception("Expected EditorScene");
+    loadedScene.sketchPointer(0, -35, 0, 0.1, true);
+    loadedScene.sketchPointer(2, -32, 4, 0.1);
     check(loaded.applySketch().isErr() && loaded.sketchMessage.contains("expression")
       && loaded.current.source == protectedSource && !session.document.canUndo, "formula move stays atomic");
     loaded.cancelSketch();
@@ -855,7 +855,7 @@ class HxonSketchSessionTests {
     final scene = session.scene;
     function volume():Float return (part.current.partDocument ?? throw Exception("Missing CAD")).result().volume();
     function draw(tool:String, x:Float, y:Float, u:Float, v:Float, ctrl:Bool = false):Void {
-      drawProfile(part, tool, x, y, u, v, ctrl);
+      drawProfile(part, tool, x, y, u, v, {ctrl: ctrl});
       publishSketch(part);
     }
     function pick(x:Float, y:Float):Void {
@@ -995,7 +995,7 @@ class HxonSketchSessionTests {
     Files.writeText(path, source.replace("#aa03 {", '#aa03 { length_unit = "cm"')).unwrap();
     session.open(path);
     final cm = session.scene.part ?? throw Exception("Missing cm part");
-    drawProfile(cm, "circle", -3, 0, -2.7, 0, false, 0.01);
+    drawProfile(cm, "circle", -3, 0, -2.7, 0, {pixel: 0.01});
     publishSketch(cm);
     check(cm.revision == 1, "centimetre profile");
     final model = cm.current.partDocument ?? throw Exception("Missing cm CAD");

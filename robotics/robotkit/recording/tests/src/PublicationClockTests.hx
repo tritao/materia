@@ -37,26 +37,17 @@ class PublicationClockTests {
   }
   static function main():Void {
     for (restart in [false, true]) {
-      final plan = ExecutionPlanSubmission(Int64.ofInt(2),
-        Int64.ofInt(1),
-        Int64.ofInt(1),
-        0,
-        [0.0],
-        [0.0],
-        [0.0],
-        [TrajectorySegment(Int64.ofInt(0), Int64.ofInt(100000000), [[0.0]])],
-        restart ? Int64.ofInt(1) : null,
-        null,
-        null,
-        null,
-        null,
-        true,
-        null,
-        false,
-        null,
-        null,
-        robotkit.execution.ExecutionPlanPurpose.Program,
-        PathClockPolicy(20, Int64.ofInt(50000000), 0.001, restart));
+      final plan = ExecutionPlanSubmission(Int64.ofInt(2), Int64.ofInt(1), Int64.ofInt(1), 0, {
+        position: [0.0],
+        velocity: [0.0],
+        acceleration: [0.0]
+      }, [TrajectorySegment(Int64.ofInt(0), Int64.ofInt(100000000), [[0.0]])], {
+        replaceAfterPlanId: restart ? Int64.ofInt(1) : null,
+        endsAtRest: true,
+        jerkUnchecked: false,
+        purpose: robotkit.execution.ExecutionPlanPurpose.Program,
+        pathClock: PathClockPolicy(20, Int64.ofInt(50000000), 0.001, restart)
+      });
       final encoded = MessagePack.encode(PlanSubmission.fromWorld(Int64.ofInt(1), plan));
       var oldPayloadRejected = false;
       switch MessagePack.decode<PlanSubmission>(omitField(encoded, 18)) {

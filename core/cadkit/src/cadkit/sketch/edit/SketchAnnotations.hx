@@ -48,7 +48,7 @@ class SketchAnnotations {
         final p = point(solved, first);
         final q = second == null ? null : point(solved, second);
         if (p == null || q == null) return null;
-        return dimensionBetween(constraint, p, q, offset, solved, centre, mx, my);
+        return dimensionBetween(constraint, p, q, solved, {offset: offset, centre: centre, mx: mx, my: my});
       case "lineDistance":
         final p = point(solved, first);
         final line = second == null ? null : entities.get(second);
@@ -126,9 +126,20 @@ class SketchAnnotations {
 
   static function finish(constraint:SketchConstraint, made:AnnotationLayout, slot:Int):SketchAnnotation {
     final dimension = SketchConstraint.isDimension(constraint.kind);
-    return SketchAnnotation(constraint.id, constraint.kind, dimension ? "" : made.text, dimension ? made.text : "",
-      dimension, constraint.reference,
-      constraint.inactive, made.x, made.y, made.lines, made.curve, slot);
+    return SketchAnnotation({
+      constraintId: constraint.id,
+      kind: constraint.kind,
+      glyph: dimension ? "" : made.text,
+      label: dimension ? made.text : "",
+      dimension: dimension,
+      reference: constraint.reference,
+      inactive: constraint.inactive,
+      x: made.x,
+      y: made.y,
+      lines: made.lines,
+      curve: made.curve,
+      slot: slot
+    });
   }
 
   static function glyphFor(kind:String):Null<String>
@@ -195,9 +206,12 @@ class SketchAnnotations {
     return [a[0] + r * Math.cos(Math.PI / 4), a[1] + r * Math.sin(Math.PI / 4)];
   }
 
-  static function dimensionBetween(constraint:SketchConstraint, p:Array<Float>, q:Array<Float>, offset:Float,
-      solved:SolvedSketch,
-      centre:Array<Float>, mx:Float, my:Float):AnnotationLayout {
+  static function dimensionBetween(constraint:SketchConstraint, p:Array<Float>, q:Array<Float>,
+      solved:SolvedSketch, placement:DimensionPlacement):AnnotationLayout {
+    final offset = placement.offset;
+    final centre = placement.centre;
+    final mx = placement.mx;
+    final my = placement.my;
     final text = valueText(constraint, solved);
     if (constraint.kind == "horizontalDistance") {
       // Dimensions stand outside the drawing: above the points when they are in its upper half, else below.
@@ -325,6 +339,13 @@ class SketchAnnotations {
     if (constraint.kind == "angle") text += "°";
     return constraint.reference ? "(" + text + ")" : text;
   }
+}
+
+private typedef DimensionPlacement = {
+  offset:Float,
+  centre:Array<Float>,
+  mx:Float,
+  my:Float
 }
 
 /** The geometry of one annotation before its slot is known. */

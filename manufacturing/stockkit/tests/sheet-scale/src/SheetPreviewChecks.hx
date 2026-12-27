@@ -29,7 +29,7 @@ class SheetPreviewChecks {
   }
   public static function run():Void {
     assertions = 0;
-    final lattice = StockLattice.covering(0, 0, 0, 0.08, 0.096, 0.018, 0.0005, true);
+    final lattice = StockLattice.covering(0, 0, 0, 0.08, 0.096, 0.018, 0.0005);
     final stock = Stock.box(lattice, 0, 0, 0, 0.08, 0.096, 0.018);
     check(stock.bytes() < 200000, "uniform tiles are active in the loaded native core");
     final coloring:StockColoring = BySource(_ -> 0xFFFF00FF, 0x777777FF);

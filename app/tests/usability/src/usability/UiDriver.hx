@@ -57,8 +57,11 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
     documentPath = document;
     frame = LayoutFrame(width, height);
     frame.deltaSeconds = FRAME_SECONDS;
-    app = ReferenceEditorApp(fonts, directory + "/workspace.json", hostContext: host, projectPath: document,
-      demo:);
+    app = ReferenceEditorApp(fonts, directory + "/workspace.json", null, {
+      hostContext: host,
+      projectPath: document,
+      demo: demo
+    });
     ui = app.context();
     ui.buildContext.environment.reducedMotion = true;
     clock = PlatformClock.now();

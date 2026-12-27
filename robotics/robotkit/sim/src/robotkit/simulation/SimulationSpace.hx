@@ -8,6 +8,13 @@ import nativekit.sim.SimWorld;
 import nativekit.sim.SimWorldOptions;
 import robotkit.runtime.RobotRuntimeBlueprint;
 
+private typedef SimulationSpaceConfig = {
+  var timestep:Float;
+  var substeps:Int;
+  var backend:Int;
+  var integrator:Int;
+}
+
 /**
  * The scene, physics world, and SimKit session one simulation runs in.
  * Robots (through Simulation.inSpace()), environment props, and people all
@@ -22,19 +29,20 @@ class SimulationSpace implements std.Disposable {
 
   /** Backend selected when this space was created; sensor contracts use it to reject unsupported observations. */
   public final backend:Int;
+  final timestep:Float;
   var requiredSubsteps:Int;
+  var integrator:Int;
   var disposed:Bool = false;
 
   function new(final scene:Scene,
       public final session:SimSession,
       final releaseWorld:() -> Void,
       final configureWorld:(Int, Int) -> Void,
-      final timestep:Float,
-      substeps:Int,
-      backend:Int,
-      var integrator:Int) {
-    this.requiredSubsteps = substeps;
-    this.backend = backend;
+      config:SimulationSpaceConfig) {
+    this.timestep = config.timestep;
+    this.requiredSubsteps = config.substeps;
+    this.backend = config.backend;
+    this.integrator = config.integrator;
   }
 
   /**
@@ -62,6 +70,12 @@ class SimulationSpace implements std.Disposable {
     };
     final scene = Scene.create();
     final integrator = options.integrator ?? NativeKitSimConstants.NKSIM_INTEGRATOR_DEFAULT;
+    final config:SimulationSpaceConfig = {
+      timestep: timestep,
+      substeps: physicsSubsteps,
+      backend: backend,
+      integrator: integrator
+    };
     try {
       if (backend == MUJOCO) {
         final world = MujocoSimWorld.create(scene, options);
@@ -69,20 +83,14 @@ class SimulationSpace implements std.Disposable {
           SimSession(scene, world.nativeHandle()),
           world.dispose,
           world.configureIntegration,
-          timestep,
-          physicsSubsteps,
-          backend,
-          integrator);
+          config);
       }
       final world = SimWorld(scene, options);
       return SimulationSpace(scene,
         SimSession(scene, world.nativeHandle()),
         world.dispose,
         world.configureIntegration,
-        timestep,
-        physicsSubsteps,
-        backend,
-        integrator);
+        config);
     } catch (error:Exception) {
       scene.dispose();
       throw error;

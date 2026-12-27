@@ -226,6 +226,43 @@
      ]
     },
     {
+     "name": "CastingBoxOptions",
+     "kind": "typedef",
+     "file": "manufacturing/manufacturingkit/src/materia/casting/CastingPatterns.hx",
+     "fields": [
+      {
+       "name": "adjustable",
+       "kind": "var",
+       "signature": ":Array<CastingDimension>",
+       "optional": true
+      },
+      {
+       "name": "owner",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ]
+    },
+    {
      "name": "CastingCavities",
      "kind": "class",
      "file": "manufacturing/manufacturingkit/src/materia/casting/CastingCavities.hx",
@@ -747,6 +784,60 @@
      ]
     },
     {
+     "name": "CastingGridSpec",
+     "kind": "typedef",
+     "file": "manufacturing/manufacturingkit/src/materia/casting/CastingPatterns.hx",
+     "fields": [
+      {
+       "name": "columns",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "rib",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "roof",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "rows",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "sole",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "wall",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
      "name": "CastingHoleExits",
      "kind": "class",
      "file": "manufacturing/manufacturingkit/src/materia/casting/CastingHoleExits.hx",
@@ -1024,7 +1115,7 @@
       {
        "name": "box",
        "kind": "method",
-       "signature": "(id:String, kind:CastingFeatureKind, openings:Array<CastingOpening>, width:Float, depth:Float, height:Float, x:Float = 0, y:Float = 0, z:Float = 0, ?owner:String, ?adjustable:Array<CastingDimension>):CastingFeature",
+       "signature": "(id:String, kind:CastingFeatureKind, openings:Array<CastingOpening>, width:Float, depth:Float, height:Float, ?options:CastingBoxOptions):CastingFeature",
        "static": true
       },
       {
@@ -1054,7 +1145,7 @@
       {
        "name": "grid",
        "kind": "method",
-       "signature": "(width:Float, depth:Float, height:Float, wall:Float, sole:Float, roof:Float, rib:Float, columns:Int = 2, rows:Int = 2):Array<CastingFeature>",
+       "signature": "(spec:CastingGridSpec):Array<CastingFeature>",
        "static": true
       }
      ]
@@ -8797,7 +8888,7 @@
       {
        "name": "addFixture",
        "kind": "method",
-       "signature": "(result:CastingMoldPlan, d:ToolingDocument, e:Box3, b:Box3, bodies:Map<String, Box3>, ordered:Array<CastingFeature>, strategies:Array<ResolvedFeatureStrategy>, postObstacles:Null<Array<Box3>>, i:CastingToolingInsert):Void",
+       "signature": "(result:CastingMoldPlan, context:FixturePlacementContext, i:CastingToolingInsert):Void",
        "static": true
       },
       {
@@ -10049,7 +10140,7 @@
       {
        "name": "socketFoot",
        "kind": "method",
-       "signature": "(c:CastingMoldCore, foam:{depth:Float, width:Float, x:Float, y:Float}, cavityContact:{depth:Float, width:Float, x:Float, y:Float}, baseZ:Float, contactZ:Float, r:ToolingRecipe, bed:PanelPlacement, penetrations:Array<PenetrationPlan>):CastingMoldCore",
+       "signature": "(c:CastingMoldCore, contact:SocketFootContact, r:ToolingRecipe, bed:PanelPlacement, penetrations:Array<PenetrationPlan>):CastingMoldCore",
        "static": true
       },
       {
@@ -10428,6 +10519,49 @@
        "signature": ":FeatureToolingKind",
        "static": true,
        "final": true
+      }
+     ]
+    },
+    {
+     "name": "FixturePlacementContext",
+     "kind": "typedef",
+     "file": "manufacturing/manufacturingkit/src/materia/tooling/casting/CastingMoldFormers.hx",
+     "fields": [
+      {
+       "name": "bodies",
+       "kind": "var",
+       "signature": ":Map<String, Box3>"
+      },
+      {
+       "name": "body",
+       "kind": "var",
+       "signature": ":Box3"
+      },
+      {
+       "name": "document",
+       "kind": "var",
+       "signature": ":ToolingDocument"
+      },
+      {
+       "name": "envelope",
+       "kind": "var",
+       "signature": ":Box3"
+      },
+      {
+       "name": "ordered",
+       "kind": "var",
+       "signature": ":Array<CastingFeature>"
+      },
+      {
+       "name": "postObstacles",
+       "kind": "var",
+       "signature": ":Array<Box3>",
+       "optional": true
+      },
+      {
+       "name": "strategies",
+       "kind": "var",
+       "signature": ":Array<ResolvedFeatureStrategy>"
       }
      ]
     },
@@ -13384,6 +13518,33 @@
      "doc": "Directions are expressed in mold coordinates, never source coordinates."
     },
     {
+     "name": "SocketFootContact",
+     "kind": "typedef",
+     "file": "manufacturing/manufacturingkit/src/materia/tooling/casting/CoreSupports.hx",
+     "fields": [
+      {
+       "name": "baseZ",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "cavityContact",
+       "kind": "var",
+       "signature": ":{depth:Float, width:Float, x:Float, y:Float}"
+      },
+      {
+       "name": "contactZ",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "foam",
+       "kind": "var",
+       "signature": ":{depth:Float, width:Float, x:Float, y:Float}"
+      }
+     ]
+    },
+    {
      "name": "StrategyOpening",
      "kind": "abstract",
      "file": "manufacturing/manufacturingkit/src/materia/tooling/casting/CastingStrategies.hx",
@@ -14976,7 +15137,7 @@
       {
        "name": "operation",
        "kind": "method",
-       "signature": "(id:String, kind:PanelOperationKind, contour:Array<CastingSegment>, depth:Float, tool:Float, side:MachiningSide = MachiningSide.PositiveZ, through:Bool = true, ?relief:Float):PanelOperation",
+       "signature": "(id:String, kind:PanelOperationKind, contour:Array<CastingSegment>, depth:Float, tool:Float, ?options:PanelOperationOptions):PanelOperation",
        "static": true
       },
       {
@@ -14994,13 +15155,13 @@
       {
        "name": "rebate",
        "kind": "method",
-       "signature": "(id:String, stock:PanelStockSpec, width:Float = 160, height:Float = 100, wallHeight:Float = 90, clearance:Float = 0.2, router:Float = 6, ligament:Float = 6):PanelJointPair",
+       "signature": "(id:String, stock:PanelStockSpec, ?options:RebateJointOptions):PanelJointPair",
        "static": true
       },
       {
        "name": "pinBolt",
        "kind": "method",
-       "signature": "(id:String, stock:PanelStockSpec, pinDiameter:Float = 6, clearance:Float = 0.15, secondaryTravel:Float = 2, boltHole:Float = 7, router:Float = 6, ligament:Float = 6, ?layout:PinBoltLayout):PanelJointPair",
+       "signature": "(id:String, stock:PanelStockSpec, ?options:PinBoltOptions):PanelJointPair",
        "static": true
       },
       {
@@ -15162,6 +15323,31 @@
        "signature": ":PanelOperationKind",
        "static": true,
        "final": true
+      }
+     ]
+    },
+    {
+     "name": "PanelOperationOptions",
+     "kind": "typedef",
+     "file": "manufacturing/manufacturingkit/src/materia/tooling/panel/PanelJoints.hx",
+     "fields": [
+      {
+       "name": "relief",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "side",
+       "kind": "var",
+       "signature": ":MachiningSide",
+       "optional": true
+      },
+      {
+       "name": "through",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
       }
      ]
     },
@@ -15416,6 +15602,98 @@
        "name": "width",
        "kind": "var",
        "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "PinBoltOptions",
+     "kind": "typedef",
+     "file": "manufacturing/manufacturingkit/src/materia/tooling/panel/PanelJoints.hx",
+     "fields": [
+      {
+       "name": "boltHole",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "clearance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "layout",
+       "kind": "var",
+       "signature": ":PinBoltLayout",
+       "optional": true
+      },
+      {
+       "name": "ligament",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "pinDiameter",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "router",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "secondaryTravel",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ]
+    },
+    {
+     "name": "RebateJointOptions",
+     "kind": "typedef",
+     "file": "manufacturing/manufacturingkit/src/materia/tooling/panel/PanelJoints.hx",
+     "fields": [
+      {
+       "name": "clearance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "ligament",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "router",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "wallHeight",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
       }
      ]
     },
@@ -15937,7 +16215,7 @@
       {
        "name": "analyze",
        "kind": "method",
-       "signature": "(document:ToolingDocument, raw:CastingProcessSpec, fill:Null<FillReport>, sections:Null<OrthogonalSectionReport>, expectedSourceFingerprint:String, expectedProcessFingerprint:String, ?plannerChecks:Array<ToolingValidation>, ?aggregate:AggregateReport):CastabilityReport",
+       "signature": "(document:ToolingDocument, raw:CastingProcessSpec, input:CastabilityAnalysisInput):CastabilityReport",
        "static": true
       },
       {
@@ -15953,6 +16231,45 @@
        "signature": "(document:ToolingDocument, proposal:CastabilityProposal):ToolingDocument",
        "static": true,
        "doc": "Explicitly accepted mapped edit, returned as a detached source revision.\nUnsupported mappings never become guessed source edits."
+      }
+     ]
+    },
+    {
+     "name": "CastabilityAnalysisInput",
+     "kind": "typedef",
+     "file": "manufacturing/manufacturingkit/src/materia/tooling/process/CastabilityAnalysis.hx",
+     "fields": [
+      {
+       "name": "aggregate",
+       "kind": "var",
+       "signature": ":AggregateReport",
+       "optional": true
+      },
+      {
+       "name": "expectedProcessFingerprint",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "expectedSourceFingerprint",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "fill",
+       "kind": "var",
+       "signature": ":Null<FillReport>"
+      },
+      {
+       "name": "plannerChecks",
+       "kind": "var",
+       "signature": ":Array<ToolingValidation>",
+       "optional": true
+      },
+      {
+       "name": "sections",
+       "kind": "var",
+       "signature": ":Null<OrthogonalSectionReport>"
       }
      ]
     },
@@ -16433,8 +16750,69 @@
       {
        "name": "analyze",
        "kind": "method",
-       "signature": "(sourceId:String, sourceFingerprint:String, processFingerprint:String, region:Array<Box3>, boundaries:Array<FillBoundary>, cores:Array<FillCore>, fillHeightMm:Float, densityKgM3:Float, gravityMps2:Float, pourRate:Null<Float>, airEscapeWidth:Null<Float>, ?extraLevels:Array<Float>, ?fillObstructions:Array<Box3>, ?panels:Array<FillPanel>):FillReport",
+       "signature": "(sourceId:String, region:Array<Box3>, boundaries:Array<FillBoundary>, fillHeightMm:Float, settings:FillAnalysisSettings):FillReport",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "FillAnalysisSettings",
+     "kind": "typedef",
+     "file": "manufacturing/manufacturingkit/src/materia/tooling/process/FillAnalysis.hx",
+     "fields": [
+      {
+       "name": "cores",
+       "kind": "var",
+       "signature": ":Array<FillCore>",
+       "optional": true
+      },
+      {
+       "name": "densityKgM3",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "extraLevels",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "fillObstructions",
+       "kind": "var",
+       "signature": ":Array<Box3>",
+       "optional": true
+      },
+      {
+       "name": "gravityMps2",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumAirEscapeWidthMm",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
+       "name": "panels",
+       "kind": "var",
+       "signature": ":Array<FillPanel>",
+       "optional": true
+      },
+      {
+       "name": "pourRateMm3PerSecond",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
+       "name": "processFingerprint",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sourceFingerprint",
+       "kind": "var",
+       "signature": ":String"
       }
      ]
     },

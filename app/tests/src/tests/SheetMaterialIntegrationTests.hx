@@ -67,7 +67,7 @@ class SheetMaterialIntegrationTests {
     custom.name = "Custom sheet lot";
     final scene = EditorScene([]);
     defer scene.dispose();
-    final encoded = SceneCodec.encode(scene, null, null, null, null, [custom]);
+    final encoded = SceneCodec.encode(scene, null, {customMaterials: [custom]});
     final restored = SceneCodec.decodeCustomMaterialsRoot(SceneCodec.parse(encoded));
     check(restored.length == 1, "scene preserves custom material identity");
     form.materialId = custom.id;

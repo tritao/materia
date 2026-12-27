@@ -57,10 +57,9 @@ class FoundationToolingTests {
       [CastingPatterns.face("body.z-max")],
       1,
       1,
-      1,
-      0,
-      0,
-      80),
+      1, {
+        z: 80
+      }),
       materia.casting.CastingFeature.CastingGeometrySolid.Cut(materia.casting.CastingSolid.Cylinder(8, 40)));
     final values = ComponentValues().setNumber("width", 100).setNumber("depth", 80).setNumber("height", 100);
     var companions:Array<materia.casting.CastingFeature> = [];
@@ -105,10 +104,9 @@ class FoundationToolingTests {
       [CastingPatterns.face("body.z-max")],
       20,
       20,
-      60,
-      0,
-      0,
-      40)];
+      60, {
+        z: 40
+      })];
     final viaPassage = source().geometry();
     {
       defer viaPassage.close();
@@ -419,35 +417,46 @@ class FoundationToolingTests {
     check(copied.threadDepth == 6 && copied.relief != null && copied.relief.start == 6 && copied.relief.diameter == 6.2,
       "authoritative design interfaces preserve the relieved thread geometry");
     final diagnostics = machinekit.assembly.Diagnostics();
-    machinekit.design.DesignChecks.blindFastener(diagnostics,
-      "relieved test thread",
-      30,
-      20,
-      6,
-      25,
-      0,
-      40,
-      6,
-      1,
-      1.5,
-      6);
+    machinekit.design.DesignChecks.blindFastener(diagnostics, "relieved test thread", {
+      length: 30,
+      grip: 20,
+      threadDepth: 6,
+      cylindricalDrillDepth: 25,
+      drillTip: 0,
+      thickness: 40,
+      minEngagement: 6,
+      minTipGap: 1,
+      minBack: 1.5,
+      reliefStart: 6
+    });
     check(!diagnostics.hasErrors(), "screw may extend beyond short thread into a declared relief");
     final tooLittleThread = machinekit.assembly.Diagnostics();
-    machinekit.design.DesignChecks.blindFastener(tooLittleThread,
-      "relieved test thread",
-      30,
-      20,
-      6,
-      25,
-      0,
-      40,
-      7,
-      1,
-      1.5,
-      6);
+    machinekit.design.DesignChecks.blindFastener(tooLittleThread, "relieved test thread", {
+      length: 30,
+      grip: 20,
+      threadDepth: 6,
+      cylindricalDrillDepth: 25,
+      drillTip: 0,
+      thickness: 40,
+      minEngagement: 7,
+      minTipGap: 1,
+      minBack: 1.5,
+      reliefStart: 6
+    });
     check(tooLittleThread.hasErrors(), "clearance bore is never counted as usable thread");
     final bottomed = machinekit.assembly.Diagnostics();
-    machinekit.design.DesignChecks.blindFastener(bottomed, "relieved test thread", 45, 20, 6, 25, 0, 40, 6, 1, 1.5, 6);
+    machinekit.design.DesignChecks.blindFastener(bottomed, "relieved test thread", {
+      length: 45,
+      grip: 20,
+      threadDepth: 6,
+      cylindricalDrillDepth: 25,
+      drillTip: 0,
+      thickness: 40,
+      minEngagement: 6,
+      minTipGap: 1,
+      minBack: 1.5,
+      reliefStart: 6
+    });
     check(bottomed.hasErrors(), "relieved thread still rejects a screw at the blind bottom");
   }
 
@@ -675,19 +684,18 @@ class FoundationToolingTests {
           [CastingPatterns.face("body.z-min")],
           100,
           80,
-          61,
-          0,
-          0,
-          -1),
+          61, {
+            z: -1
+          }),
         CastingPatterns.box("side-opening",
           materia.casting.CastingFeature.CastingFeatureKind.ServiceOpening,
           [CastingPatterns.face("body.x-min")],
           30,
           60,
-          40,
-          -110,
-          0,
-          90)
+          40, {
+            x: -110,
+            z: 90
+          })
       ]));
     final seat = CastInsert(CastInsert.boxValues(40, 30, 20).setToken("role", "generic-mount").setToken("holes",
       machinekit.structural.InsertHoles.through(8, 20)));

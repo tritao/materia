@@ -1,38 +1,63 @@
 package cadkit;
 
 import CadKit;
+/** Geometry fields for a planar line or circular-arc boundary segment. */
+typedef PlanarSegmentSpec = {
+  arc:Bool,
+  x0:Float,
+  y0:Float,
+  x1:Float,
+  y1:Float,
+  ?cx:Float,
+  ?cy:Float,
+  ?radius:Float,
+  ?startAngle:Float,
+  ?sweep:Float
+}
+
 /** One piece of a planar boundary, in the plane's units: a line, or an arc about (cx, cy) running `sweep` radians from `startAngle`. */
 class PlanarSegment {
+  public final arc:Bool;
+  public final x0:Float;
+  public final y0:Float;
+  public final x1:Float;
+  public final y1:Float;
+  public final cx:Float;
+  public final cy:Float;
+  public final radius:Float;
+  public final startAngle:Float;
   /** Signed, about +z: positive runs counter-clockwise. Zero for a line. */
   public final sweep:Float;
 
-  public function new(public final arc:Bool,
-      public final x0:Float,
-      public final y0:Float,
-      public final x1:Float,
-      public final y1:Float,
-      public final cx:Float,
-      public final cy:Float,
-      public final radius:Float,
-      public final startAngle:Float,
-      sweep:Float) {
-    this.sweep = sweep;
+  public function new(spec:PlanarSegmentSpec) {
+    this.arc = spec.arc;
+    this.x0 = spec.x0;
+    this.y0 = spec.y0;
+    this.x1 = spec.x1;
+    this.y1 = spec.y1;
+    this.cx = spec.cx ?? 0.0;
+    this.cy = spec.cy ?? 0.0;
+    this.radius = spec.radius ?? 0.0;
+    this.startAngle = spec.startAngle ?? 0.0;
+    this.sweep = spec.sweep ?? 0.0;
   }
 
   public function length():Float return arc
     ? radius * Math.abs(sweep) : Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0));
 
   /** The same piece run the other way. */
-  public function reversed():PlanarSegment return PlanarSegment(arc,
-    x1,
-    y1,
-    x0,
-    y0,
-    cx,
-    cy,
-    radius,
-    startAngle + sweep,
-    -sweep);
+  public function reversed():PlanarSegment return PlanarSegment({
+    arc: arc,
+    x0: x1,
+    y0: y1,
+    x1: x0,
+    y1: y0,
+    cx: cx,
+    cy: cy,
+    radius: radius,
+    startAngle: startAngle + sweep,
+    sweep: -sweep
+  });
 
   /** The point `fraction` (0 to 1) of the way along, by arc angle or by chord. */
   public function pointAt(fraction:Float):{x:Float, y:Float} {
@@ -153,16 +178,18 @@ class PlanarRegion implements std.Disposable {
         outer = value(2) != 0.0;
         z = value(6);
       }
-      current.push(PlanarSegment(value(3) != 0.0,
-        value(4),
-        value(5),
-        value(7),
-        value(8),
-        value(9),
-        value(10),
-        value(11),
-        value(12),
-        value(13)));
+      current.push(PlanarSegment({
+        arc: value(3) != 0.0,
+        x0: value(4),
+        y0: value(5),
+        x1: value(7),
+        y1: value(8),
+        cx: value(9),
+        cy: value(10),
+        radius: value(11),
+        startAngle: value(12),
+        sweep: value(13)
+      }));
     }
     finish();
     return result;

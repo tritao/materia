@@ -3,6 +3,14 @@ package processkit.work;
 import robotkit.spatial.FrameTransform3;
 import spatialkit.Transform3;
 
+/** Optional tolerance, material tag, provenance, and local frame name for `WorkSurface`. */
+typedef WorkSurfaceOptions = {
+  ?tolerance:Float,
+  ?materialTag:String,
+  ?provenance:Provenance,
+  ?surfaceFrameId:String
+}
+
 /**
  * A planar region of design/observed/work geometry to run a surface process
  * over. `frameId` is the frame this surface is registered against (e.g. a
@@ -14,6 +22,8 @@ import spatialkit.Transform3;
  * in `surfaceFrameId`.
  */
 class WorkSurface {
+  public final tolerance:Float;
+  public final materialTag:String;
   public final surfaceFrameId:String;
   public final exclusions:Array<Polygon2>;
   public final provenance:Provenance;
@@ -23,15 +33,18 @@ class WorkSurface {
       public final frame_T_surface:Transform3,
       public final boundary:Polygon2,
       ?exclusions:Array<Polygon2>,
-      public final tolerance:Float = 0.002,
-      public final materialTag:String = "",
-      ?provenance:Provenance,
-      ?surfaceFrameId:String) {
+      ?options:WorkSurfaceOptions) {
+    final tolerance = options?.tolerance ?? 0.002;
+    final materialTag = options?.materialTag ?? "";
+    final provenance = options?.provenance;
+    final surfaceFrameId = options?.surfaceFrameId;
     if (id == null || id == "") throw "WorkSurface requires a non-empty id";
     if (frameId == null || frameId == "") throw "WorkSurface requires a non-empty frame id";
     if (frame_T_surface == null) throw "WorkSurface requires a frame_T_surface transform";
     if (boundary == null) throw "WorkSurface requires a boundary polygon";
     if (!Math.isFinite(tolerance) || tolerance < 0.0) throw "WorkSurface tolerance must be finite and non-negative";
+    this.tolerance = tolerance;
+    this.materialTag = materialTag;
     this.surfaceFrameId = surfaceFrameId ?? id;
     this.exclusions = exclusions?.copy() ?? [];
     this.provenance = provenance ?? Provenance(id, SourceKind.Design);

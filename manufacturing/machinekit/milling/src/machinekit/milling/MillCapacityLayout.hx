@@ -133,12 +133,14 @@ class MillCapacityLayout {
     final drive = yDrive;
     final trough = drive == null ? null : MillGuidedYDrive.place(drive,
       carriage(),
-      railPlane,
-      baseHeight,
-      spindleY,
-      yTravel / 2,
-      overtravel,
-      yStart - wall - frontExtension).trough;
+      {
+        railPlane: railPlane,
+        baseTop: baseHeight,
+        centreY: spindleY,
+        halfTravel: yTravel / 2,
+        overtravel: overtravel,
+        frontY: yStart - wall - frontExtension
+      }).trough;
     frame = MillFrameLayout({
       yRailSpacing: 360,
       yRailStart: yStart,
@@ -204,10 +206,9 @@ class MillCapacityLayout {
     headHeight,
     spindleY,
     -(zTravel + toolChangeHeight),
-    "HGH25CA",
-    carriage(),
-    null,
     {
+      profile: "HGH25CA",
+      guideBlock: carriage(),
       spindle: spindle,
       drive: zDrive,
       counterbalance: counterbalance,

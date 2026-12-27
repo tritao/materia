@@ -125,10 +125,11 @@ class MoldFormerAccess {
       InsideProfile,
       contour,
       r.panel.measuredThickness,
-      r.routerDiameter,
-      MachiningSide.PositiveZ,
-      true,
-      r.routerDiameter);
+      r.routerDiameter, {
+        side: MachiningSide.PositiveZ,
+        through: true,
+        relief: r.routerDiameter
+      });
     bed.panel.operations.push(operation);
     bed.panel.contactOpenings.push(operation.id);
     plan.panels.members[bedIndex] = {panel: PanelCodec.copy(bed.panel), pose: bed.pose, withdrawal: bed.withdrawal};
@@ -206,10 +207,11 @@ class MoldFormerAccess {
       InsideProfile,
       contour,
       r.panel.measuredThickness,
-      r.routerDiameter,
-      MachiningSide.PositiveZ,
-      true,
-      registeredEPS ? r.routerDiameter : null);
+      r.routerDiameter, {
+        side: MachiningSide.PositiveZ,
+        through: true,
+        relief: registeredEPS ? r.routerDiameter : null
+      });
     wall.panel.operations.push(operation);
     wall.panel.contactOpenings.push(operation.id);
     plan.panels.members[wallIndex] = {

@@ -59,9 +59,16 @@ class HobberLayoutProjectTests {
     check(generated.recipeDocument != null, "the hobber scene carries its layout recipe");
     final session = ProjectDocumentSession();
     final destination = "/tmp/materia-hobber-layout-" + std.process.Environment.id() + ".materia.json";
-    session.openGeneratedScene(generated.objects, manifest, generated.geometryBySnapshot, generated.assemblyDefinition,
-      generated.assemblyState, generated.localCentersByDefinition, generated.metresPerUnit, generated.physical,
-      generated.recipeDocument);
+    session.openGeneratedScene(generated.objects, {
+      manifestPath: manifest,
+      geometryBySnapshot: generated.geometryBySnapshot,
+      assemblyDefinition: generated.assemblyDefinition,
+      assemblyState: generated.assemblyState,
+      localCentersByDefinition: generated.localCentersByDefinition,
+      metresPerUnit: generated.metresPerUnit,
+      physical: generated.physical,
+      recipeText: generated.recipeDocument
+    });
     final carriage = layout(session);
     check(carriage.resolved("xCarriageThickness") == 20 && carriage.resolved("bedRailCentre") == 220,
       "the reference layout is the default");

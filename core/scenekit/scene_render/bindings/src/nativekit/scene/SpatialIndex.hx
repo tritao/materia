@@ -3,6 +3,16 @@ package nativekit.scene;
 import NativeKitScene;
 import NativeKitSceneRender;
 
+/** 3D ray origin and direction for spatial queries. */
+typedef SpatialRay = {
+  originX:Float,
+  originY:Float,
+  originZ:Float,
+  directionX:Float,
+  directionY:Float,
+  directionZ:Float
+}
+
 /** Read-only spatial queries and CPU ray picking for one scene snapshot. */
 class SpatialIndex implements std.Disposable {
   var disposed:Bool = false;
@@ -119,20 +129,12 @@ class SpatialIndex implements std.Disposable {
     return PickResult(result.out_result);
   }
 
-  public function pickRayWithViewEdges(view:SceneView,
-      originX:Float,
-      originY:Float,
-      originZ:Float,
-      directionX:Float,
-      directionY:Float,
-      directionZ:Float,
-      angularTolerance:Float):PickResult {
+  public function pickRayWithViewEdges(view:SceneView, ray:SpatialRay, angularTolerance:Float):PickResult {
     ensureLive();
-    final ray = makeRay(originX, originY, originZ, directionX,
-      directionY, directionZ);
+    final nativeRay = makeRay(ray.originX, ray.originY, ray.originZ, ray.directionX, ray.directionY, ray.directionZ);
     final result = NativeKitSceneRender.nkscene_render_spatial_index_pick_ray_with_view_edges(owner.borrow(),
       view.nativeValue(),
-      ray,
+      nativeRay,
       angularTolerance);
     check(result.status, "spatialIndex.pickRayWithViewEdges");
     return PickResult(result.out_result);

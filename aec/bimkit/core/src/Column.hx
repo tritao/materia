@@ -1,16 +1,31 @@
 package bimkit.core;
 
+/** Plan position and cross-section dimensions for a `Column`, in mm. */
+typedef ColumnSection = {
+  x:Int,
+  y:Int,
+  width:Int,
+  depth:Int
+}
+
 /** A single rectangular member from the base datum to the clear ceiling of the last storey. */
 class Column {
   public final base:String;
   public final top:String;
   public final bottom:Int;
   public final height:Int;
+  public final x:Int;
+  public final y:Int;
+  public final width:Int;
+  public final depth:Int;
   public final pad:Null<PadFooting.PadSpec>;
 
-  public function new(public final id:String, public final label:String, base:Storey, top:Storey, public final x:Int,
-      public final y:Int, public final width:Int, public final depth:Int,
-      ?pad:PadFooting.PadSpec) {
+  public function new(public final id:String, public final label:String, base:Storey, top:Storey,
+      section:ColumnSection, ?pad:PadFooting.PadSpec) {
+    this.x = section.x;
+    this.y = section.y;
+    this.width = section.width;
+    this.depth = section.depth;
     this.pad = pad;
     this.base = base.id;
     this.top = top.id;

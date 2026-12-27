@@ -15,6 +15,25 @@ import motionkit.robot.ManipulatorPlannerSpace;
 import robotkit.manipulation.Manipulator;
 import spatialkit.Transform3;
 
+/** Configuration for constructing one immutable `TendingElectricPlanner` collision space. */
+typedef TendingElectricPlannerConfig = {
+  var arm:Manipulator;
+  var converted:AssemblySimulationModel;
+  var placement:AssemblyFrame;
+  var armState:AssemblyState;
+  var fixtures:AssemblyState;
+  var tool:SceneArtifactData;
+  var ts:AssemblyState;
+  var hulls:Map<String, Array<Array<Float>>>;
+  var hidden:Null<String>;
+  var side:String;
+  var working:Bool;
+  var stockContacts:Array<String>;
+  var workingPrefix:String;
+  var work:TendingElectricApproach;
+  @:optional var commandContactPair:String;
+}
+
 /** One immutable physical state/policy. Never shares query caches across stations or jaw states. */
 class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
   static final AIR = robotkit.collision.CollisionClearance.MARGIN;
@@ -38,21 +57,22 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
     f.qz,
     f.qw);
 
-  public function new(arm:Manipulator,
-      converted:AssemblySimulationModel,
-      placement:AssemblyFrame,
-      armState:AssemblyState,
-      fixtures:AssemblyState,
-      tool:SceneArtifactData,
-      ts:AssemblyState,
-      hulls:Map<String, Array<Array<Float>>>,
-      hidden:Null<String>,
-      side:String,
-      working:Bool,
-      stockContacts:Array<String>,
-      workingPrefix:String,
-      work:TendingElectricApproach,
-      ?commandContactPair:String) {
+  public function new(config:TendingElectricPlannerConfig) {
+    final arm = config.arm;
+    final converted = config.converted;
+    final placement = config.placement;
+    final armState = config.armState;
+    var fixtures = config.fixtures;
+    final tool = config.tool;
+    final ts = config.ts;
+    final hulls = config.hulls;
+    final hidden = config.hidden;
+    final side = config.side;
+    final working = config.working;
+    final stockContacts = config.stockContacts;
+    final workingPrefix = config.workingPrefix;
+    final work = config.work;
+    final commandContactPair = config.commandContactPair;
     manipulator = arm;
     if (commandContactPair != null
       && (!working || work.station != "vise-load" || work.stockFixed() || commandContactPair
@@ -203,7 +223,12 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
         offset = Transform3.identity();
         name = "stock/" + work.station;
       }
-      toolObjects.set(o.id, description.addObject(name, owner, offset, geometry, 0, "CAD tessellation", o.id, true));
+      toolObjects.set(o.id, description.addObject(name, owner, offset, geometry, {
+        inflation: 0,
+        source: "CAD tessellation",
+        member: o.id,
+        tool: true
+      }));
       if (openState != null && (o.id.endsWith("jaw-left") || o.id.endsWith("jaw-right") || o.id.endsWith("finger-left")
         || o.id.endsWith("finger-right"))) {
         final at = openState.worldPose(o.id);
@@ -214,10 +239,12 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
           toolBody,
           pose(opened, 1),
           geometry,
-          0,
-          "Open-jaw transport envelope",
-          o.id,
-          true));
+          {
+            inflation: 0,
+            source: "Open-jaw transport envelope",
+            member: o.id,
+            tool: true
+          }));
       }
     }
     function toolObject(id:String):Int {

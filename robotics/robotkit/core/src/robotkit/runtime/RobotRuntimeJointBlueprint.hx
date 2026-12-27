@@ -2,6 +2,25 @@ package robotkit.runtime;
 
 import RobotKitRuntime;
 
+/** Position, effort, and kinematic derivative bounds for a compiled runtime joint. */
+typedef JointBlueprintLimits = {
+  lower:Float,
+  upper:Float,
+  maxEffort:Null<Float>,
+  ?maxRate:Float,
+  ?maxAcceleration:Float,
+  ?maxJerk:Float
+}
+
+/** Optional parent/child mount transforms and joint axis for a compiled runtime joint. */
+typedef JointBlueprintFrames = {
+  ?parentPosition:Array<Float>,
+  ?parentRotation:Array<Float>,
+  ?childPosition:Array<Float>,
+  ?childRotation:Array<Float>,
+  ?axis:Array<Float>
+}
+
 /**
  * Compiled joint limits and default control rate for one runtime joint.
  * `maxRate` is the joint's speed limit; the runtime also enforces it on
@@ -10,6 +29,9 @@ import RobotKitRuntime;
 class RobotRuntimeJointBlueprint {
   /** Physical motion without host position targets or a power-on hold. */
   public var passive:Bool = false;
+  public final lowerLimit:Float;
+  public final upperLimit:Float;
+  public final maxEffort:Null<Float>;
   public final maxRate:Null<Float>;
   public final maxAcceleration:Null<Float>;
   /** Stated model jerk rating; null remains unknown in the native blueprint. */
@@ -50,25 +72,19 @@ class RobotRuntimeJointBlueprint {
       public final type:Int,
       public final parentLink:Int,
       public final childLink:Int,
-      public final lowerLimit:Float,
-      public final upperLimit:Float,
-      public final maxEffort:Null<Float>,
-      ?maxRate:Float,
-      ?parentFramePosition:Array<Float>,
-      ?parentFrameRotation:Array<Float>,
-      ?childFramePosition:Array<Float>,
-      ?childFrameRotation:Array<Float>,
-      ?axis:Array<Float>,
-      ?maxAcceleration:Float,
-      ?maxJerk:Float) {
-    this.maxRate = maxRate;
-    this.maxAcceleration = maxAcceleration;
-    this.maxJerk = maxJerk;
-    this.parentFramePosition = parentFramePosition?.copy() ?? [0.0, 0.0, 0.0];
-    this.parentFrameRotation = parentFrameRotation?.copy() ?? [0.0, 0.0, 0.0, 1.0];
-    this.childFramePosition = childFramePosition?.copy() ?? [0.0, 0.0, 0.0];
-    this.childFrameRotation = childFrameRotation?.copy() ?? [0.0, 0.0, 0.0, 1.0];
-    this.axis = axis?.copy() ?? [0.0, 0.0, 1.0];
+      limits:JointBlueprintLimits,
+      ?frames:JointBlueprintFrames) {
+    lowerLimit = limits.lower;
+    upperLimit = limits.upper;
+    maxEffort = limits.maxEffort;
+    maxRate = limits.maxRate;
+    maxAcceleration = limits.maxAcceleration;
+    maxJerk = limits.maxJerk;
+    parentFramePosition = frames?.parentPosition?.copy() ?? [0.0, 0.0, 0.0];
+    parentFrameRotation = frames?.parentRotation?.copy() ?? [0.0, 0.0, 0.0, 1.0];
+    childFramePosition = frames?.childPosition?.copy() ?? [0.0, 0.0, 0.0];
+    childFrameRotation = frames?.childRotation?.copy() ?? [0.0, 0.0, 0.0, 1.0];
+    axis = frames?.axis?.copy() ?? [0.0, 0.0, 1.0];
   }
 
   public function requireRate():Float {

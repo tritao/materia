@@ -87,7 +87,8 @@ class MachineAssemblyTransmissionTests {
     assembly.addComponent("belt-part", TimingBelt.twoPulley(GT2, 20, 20, 444, 6));
     assembly.addComponent("driver", SpurGear(1, 20, 6));
     assembly.addComponent("driven", SpurGear(1, 40, 6));
-    assembly.addMateOnAxis("slide", "prismatic", "base", "face", "slider", "face", AssemblyVector(0, 1, 0), 10);
+    assembly.addMateOnAxis("slide", "prismatic", "base", "face", "slider", "face",
+      {axis: AssemblyVector(0, 1, 0), value: 10});
     for (turning in ["screw", "pulley", "driver", "driven"]) {
       assembly.addMateOnAxis('$turning-turn',
         "continuous",
@@ -95,7 +96,7 @@ class MachineAssemblyTransmissionTests {
         "face",
         turning,
         turning == "screw" ? "input" : "axis",
-        AssemblyVector(0, 1, 0));
+        {axis: AssemblyVector(0, 1, 0)});
     }
     // A right-hand Tr10 x 2 screw: one turn moves its nut 2 mm back along the screw, from 10 mm.
     final lead = assembly.addTransmission("lead",
@@ -221,8 +222,9 @@ class MachineAssemblyTransmissionTests {
     assembly.addComponent("driven", TimingPulley(GT2, 40, 8, 6), AssemblyFrames.translation(120, 0, 0));
     assembly.addComponent("belt", belt);
     // Axial connectors carry the part's axis as their +Y (`AssemblyFrames.axial`): the pulleys spin about it.
-    assembly.addMateOnAxis("input", "continuous", "base", "driver", "driver", "front", AssemblyVector(0, 1, 0));
-    assembly.addMateOnAxis("output", "continuous", "base", "driven", "driven", "front", AssemblyVector(0, 1, 0));
+    assembly.addMateOnAxis("input", "continuous", "base", "driver", "driver", "front", {axis: AssemblyVector(0, 1, 0)});
+    assembly.addMateOnAxis("output", "continuous", "base", "driven", "driven", "front",
+      {axis: AssemblyVector(0, 1, 0)});
     assembly.addBeltPath({
       belt: "belt",
       wraps: [{instanceId: "driver", connectorName: "front"}, {instanceId: "driven", connectorName: "front"}]
@@ -240,10 +242,7 @@ class MachineAssemblyTransmissionTests {
         belt: "belt",
         wraps: [{instanceId: "driver", connectorName: "front"}, {instanceId: "driven", connectorName: "front"}]
       },
-      "input",
-      "output",
-      "driver",
-      "driven",
+      {leader: "input", follower: "output", driver: "driver", driven: "driven"},
       assembly.definition(),
       TimingBelt.reduction(belt, TimingPulley(GT2, 20, 8, 6), TimingPulley(GT2, 40, 8, 6), -1))
     catch (_:machinekit.transmission.TransmissionDesignError) wrongSense = true;
@@ -318,7 +317,7 @@ class MachineAssemblyTransmissionTests {
       "other",
       "unrelatedMotor",
       "shaftAxis",
-      AssemblyVector(0, 0, 1));
+      {axis: AssemblyVector(0, 0, 1)});
     assembly.addMotor("unrelated-drive", "unrelated-turn", "unrelatedMotor", "unrelatedDriver");
     final faultyUnrelated = MachineAssembly.decode(assembly.encode());
     faultyUnrelated.replaceComponent("unrelatedDriver", MotorDriver("GENERIC-TMC2209",
@@ -411,10 +410,8 @@ class MachineAssemblyTransmissionTests {
       "face",
       "slider",
       "face",
-      AssemblyVector(0, 1, 0),
-      0,
-      {lower: -1e-9, upper: 1e-9, velocity: null, effort: null});
-    assembly.addMateOnAxis("turn", "continuous", "base", "face", "screw", "input", AssemblyVector(0, 1, 0));
+      {axis: AssemblyVector(0, 1, 0), value: 0, limits: {lower: -1e-9, upper: 1e-9, velocity: null, effort: null}});
+    assembly.addMateOnAxis("turn", "continuous", "base", "face", "screw", "input", {axis: AssemblyVector(0, 1, 0)});
     assembly.addTransmission("lead", "slide", "turn", Transmission.LeadScrew("screw", "nut"), Same);
     final cap = assembly.supportScrew("lead", Fixed, Free);
     near(cap, long.criticalSpeed(Fixed, Free), "the cap is the screw's critical speed");
@@ -520,7 +517,8 @@ class MachineAssemblyTransmissionTests {
       "a wider belt is proportionally stiffer");
     assembly.addComponent("pulley", TimingPulley(GT2, 20, 8, 6));
     assembly.addComponent("belt-part", belt, AssemblyFrame(0, 0, 0, 0, -Math.sqrt(0.5), 0, Math.sqrt(0.5)));
-    assembly.addMateOnAxis("pulley-turn", "continuous", "base", "face", "pulley", "axis", AssemblyVector(0, 1, 0));
+    assembly.addMateOnAxis("pulley-turn", "continuous", "base", "face", "pulley", "axis",
+      {axis: AssemblyVector(0, 1, 0)});
     assembly.addComponent("belt-idler",
       TimingPulley(GT2, 20, 8, 6),
       AssemblyFrames.translation(0, 0, 444));
@@ -667,7 +665,14 @@ class MachineAssemblyTransmissionTests {
       || !beltAssumed.contains("belt stiffness")) {
       throw "Clearing overrides restores part provenance";
     }
-    assembly.addCoupling("plain", "turn", "pulley-turn", 2, 0, 0.8, 1000, 0.03, 0.001, ["plain compliance"]);
+    assembly.addCoupling("plain", "turn", "pulley-turn", 2, {
+      offset: 0,
+      efficiency: 0.8,
+      stiffness: 1000,
+      backlash: 0.03,
+      drag: 0.001,
+      assumed: ["plain compliance"]
+    });
     assembly.addComponent("chain-sprocket", machinekit.transmission.Sprocket.forChain("ANSI40", 20, 6, 5));
     final chainDescription = assembly.describe();
     for (i in 0...chainDescription.machine.transmissions.length) {

@@ -11,16 +11,78 @@ import componentkit.ComponentRegistry;
 import std.expression.Value;
 import std.json.JsonValue;
 
+typedef PlacedComponentIdentity = {
+  id:String,
+  label:String,
+  useId:String,
+  componentId:String,
+  version:String
+}
+
+typedef PlacedComponentHost = {
+  containerId:String,
+  levelId:Null<String>,
+  spaceId:Null<String>,
+  wallId:Null<String>,
+  face:String
+}
+
+typedef PlacedComponentPose = {
+  x:Float,
+  y:Float,
+  z:Float,
+  yaw:Float
+}
+
+typedef PlacedComponentPayload = {
+  inputs:Map<String, Value>,
+  hostInputs:Map<String, Value>,
+  blueprint:Blueprint,
+  diagnostics:Array<ComponentDiagnostic>
+}
+
 /** Evaluated ADR-006 component snapshot hosted inside a Building, level, or space. */
 class PlacedComponent {
+  public final id:String;
+  public final label:String;
+  public final useId:String;
+  public final componentId:String;
+  public final version:String;
+  public final containerId:String;
+  public final levelId:Null<String>;
+  public final spaceId:Null<String>;
+  public final wallId:Null<String>;
+  public final face:String;
+  public final x:Float;
+  public final y:Float;
+  public final z:Float;
+  public final yaw:Float;
+  public final inputs:Map<String, Value>;
+  public final hostInputs:Map<String, Value>;
+  public final blueprint:Blueprint;
+  public final diagnostics:Array<ComponentDiagnostic>;
 
-  public function new(public final id:String, public final label:String, public final useId:String,
-      public final componentId:String, public final version:String,
-      public final containerId:String, public final levelId:Null<String>, public final spaceId:Null<String>,
-      public final wallId:Null<String>, public final face:String,
-      public final x:Float, public final y:Float, public final z:Float, public final yaw:Float,
-      public final inputs:Map<String, Value>, public final hostInputs:Map<String, Value>,
-      public final blueprint:Blueprint, public final diagnostics:Array<ComponentDiagnostic>) {}
+  public function new(identity:PlacedComponentIdentity, host:PlacedComponentHost, pose:PlacedComponentPose,
+      payload:PlacedComponentPayload) {
+    this.id = identity.id;
+    this.label = identity.label;
+    this.useId = identity.useId;
+    this.componentId = identity.componentId;
+    this.version = identity.version;
+    this.containerId = host.containerId;
+    this.levelId = host.levelId;
+    this.spaceId = host.spaceId;
+    this.wallId = host.wallId;
+    this.face = host.face;
+    this.x = pose.x;
+    this.y = pose.y;
+    this.z = pose.z;
+    this.yaw = pose.yaw;
+    this.inputs = payload.inputs;
+    this.hostInputs = payload.hostInputs;
+    this.blueprint = payload.blueprint;
+    this.diagnostics = payload.diagnostics;
+  }
 }
 
 /** Resolves ADR-006 `use` and `component` blocks inside a Building against `AecComponentRegistry`. */
@@ -129,8 +191,29 @@ class ComponentHost {
         if (diag.severity == Error) return Err('Component #$id (${use.component}): ${diag.message}');
       }
 
-      placed.push(PlacedComponent(id, c.header.labels[0], c.of, blueprint.componentId, blueprint.version,
-        containerId, levelId, spaceId, wallId, c.face, wx, wy, wz, yaw, inputs, hostInputs, blueprint, diagnostics));
+      placed.push(PlacedComponent({
+        id: id,
+        label: c.header.labels[0],
+        useId: c.of,
+        componentId: blueprint.componentId,
+        version: blueprint.version
+      }, {
+        containerId: containerId,
+        levelId: levelId,
+        spaceId: spaceId,
+        wallId: wallId,
+        face: c.face
+      }, {
+        x: wx,
+        y: wy,
+        z: wz,
+        yaw: yaw
+      }, {
+        inputs: inputs,
+        hostInputs: hostInputs,
+        blueprint: blueprint,
+        diagnostics: diagnostics
+      }));
       return Ok();
     }
 

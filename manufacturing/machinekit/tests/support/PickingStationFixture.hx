@@ -23,6 +23,22 @@ typedef StationInstanceFixture = {
   var pose:AssemblyFrame;
 }
 
+/** Optional dimension overrides for `PickingStationConfigFixture`. */
+typedef PickingStationConfigOptions = {
+  ?binWidth:Float,
+  ?binDepth:Float,
+  ?binHeight:Float,
+  ?binWallThickness:Float,
+  ?binsPerShelf:Int,
+  ?shelfCount:Int,
+  ?shelfSpacing:Float,
+  ?rackDepth:Float,
+  ?benchWidth:Float,
+  ?benchHeight:Float,
+  ?benchDepth:Float,
+  ?shelfInclinationDegrees:Float
+}
+
 /** Validated dimensions shared by the picking-station fixture. */
 class PickingStationConfigFixture {
   public static inline final FRAME_SIZE:Float = 20;
@@ -31,18 +47,44 @@ class PickingStationConfigFixture {
   public static inline final BIN_SIDE_CLEARANCE:Float = 20;
   public static inline final INDICATOR_DEPTH:Float = 24;
 
-  public function new(public final binWidth:Float = 220,
-      public final binDepth:Float = 300,
-      public final binHeight:Float = 180,
-      public final binWallThickness:Float = 3,
-      public final binsPerShelf:Int = 3,
-      public final shelfCount:Int = 2,
-      public final shelfSpacing:Float = 300,
-      public final rackDepth:Float = 380,
-      public final benchWidth:Float = 900,
-      public final benchHeight:Float = 850,
-      public final benchDepth:Float = 600,
-      public final shelfInclinationDegrees:Float = 0) {
+  public final binWidth:Float;
+  public final binDepth:Float;
+  public final binHeight:Float;
+  public final binWallThickness:Float;
+  public final binsPerShelf:Int;
+  public final shelfCount:Int;
+  public final shelfSpacing:Float;
+  public final rackDepth:Float;
+  public final benchWidth:Float;
+  public final benchHeight:Float;
+  public final benchDepth:Float;
+  public final shelfInclinationDegrees:Float;
+
+  public function new(?options:PickingStationConfigOptions) {
+    final binWidth = options?.binWidth ?? 220.0;
+    final binDepth = options?.binDepth ?? 300.0;
+    final binHeight = options?.binHeight ?? 180.0;
+    final binWallThickness = options?.binWallThickness ?? 3.0;
+    final binsPerShelf = options?.binsPerShelf ?? 3;
+    final shelfCount = options?.shelfCount ?? 2;
+    final shelfSpacing = options?.shelfSpacing ?? 300.0;
+    final rackDepth = options?.rackDepth ?? 380.0;
+    final benchWidth = options?.benchWidth ?? 900.0;
+    final benchHeight = options?.benchHeight ?? 850.0;
+    final benchDepth = options?.benchDepth ?? 600.0;
+    final shelfInclinationDegrees = options?.shelfInclinationDegrees ?? 0.0;
+    this.binWidth = binWidth;
+    this.binDepth = binDepth;
+    this.binHeight = binHeight;
+    this.binWallThickness = binWallThickness;
+    this.binsPerShelf = binsPerShelf;
+    this.shelfCount = shelfCount;
+    this.shelfSpacing = shelfSpacing;
+    this.rackDepth = rackDepth;
+    this.benchWidth = benchWidth;
+    this.benchHeight = benchHeight;
+    this.benchDepth = benchDepth;
+    this.shelfInclinationDegrees = shelfInclinationDegrees;
     for (value in [
       binWidth,
       binDepth,

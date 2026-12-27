@@ -4,6 +4,15 @@ import materia.assembly.AssemblyDefinition;
 import robotkit.model.DriveLoads;
 import robotkit.model.RobotModel;
 
+/** Electrical headroom, unit scale and provenance for stepper jerk commissioning assumptions. */
+typedef StepperJerkSpec = {
+  axes:Array<String>,
+  volts:Float,
+  voltageFraction:Float,
+  metresPerUnit:Float,
+  provenance:String
+}
+
 /** Conditional commissioning limits, derived from a stated configuration-invariant physical load model.
  * These are engineering assumptions, not drive or motor supplier ratings.
  */
@@ -11,11 +20,12 @@ class StepperJerkAssumptions {
   public static function apply(definition:AssemblyDefinition,
       model:RobotModel,
       motorByActuator:Map<String, machinekit.motion.NemaStepper>,
-      axes:Array<String>,
-      volts:Float,
-      voltageFraction:Float,
-      metresPerUnit:Float,
-      provenance:String):Void {
+      spec:StepperJerkSpec):Void {
+    final axes = spec.axes;
+    final volts = spec.volts;
+    final voltageFraction = spec.voltageFraction;
+    final metresPerUnit = spec.metresPerUnit;
+    final provenance = spec.provenance;
     if (axes.length == 0 || !(volts > 0)
       || !Math.isFinite(volts) || !(voltageFraction > 0 && voltageFraction <= 1) || !Math.isFinite(metresPerUnit)
       || metresPerUnit <= 0 || provenance == null || provenance.trim()

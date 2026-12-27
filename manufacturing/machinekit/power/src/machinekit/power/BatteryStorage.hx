@@ -3,6 +3,17 @@ package machinekit.power;
 import machinekit.component.ComponentFacet;
 import machinekit.component.MachineComponent;
 
+/** Optional electrical discharge/charge curve and limits for a battery storage facet. */
+typedef BatteryStorageOptions = {
+  ?fullVoltage:Float,
+  ?emptyVoltage:Float,
+  ?cutoffVoltage:Float,
+  ?internalResistanceOhms:Float,
+  ?maxDischargeCurrentA:Float,
+  ?maxChargePowerW:Float,
+  ?chargeEfficiency:Float
+}
+
 /** Stored electrical energy; ratings belong to the CAD, state of charge to the runtime. */
 class BatteryStorage implements ComponentFacet {
   /** Open-circuit voltage at full and empty state of charge. */
@@ -12,19 +23,20 @@ class BatteryStorage implements ComponentFacet {
   public final cutoffVoltage:Float;
   /** Pack-level resistance used to compute voltage sag under load. */
   public final internalResistanceOhms:Float;
+  public final maxDischargeCurrentA:Float;
+  public final maxChargePowerW:Float;
+  public final chargeEfficiency:Float;
 
   public function new(public final nominalVolts:Float,
       public final capacityWh:Float,
-      ?fullVoltage:Float,
-      ?emptyVoltage:Float,
-      ?cutoffVoltage:Float,
-      internalResistanceOhms:Float = 0.02,
-      public final maxDischargeCurrentA:Float = 250.0,
-      public final maxChargePowerW:Float = 5000.0,
-      public final chargeEfficiency:Float = 0.95) {
-    final full = fullVoltage ?? nominalVolts * 1.1375;
-    final empty = emptyVoltage ?? nominalVolts * 0.8333333333333334;
-    final cutoff = cutoffVoltage ?? nominalVolts * 0.875;
+      ?options:BatteryStorageOptions) {
+    final full = options?.fullVoltage ?? nominalVolts * 1.1375;
+    final empty = options?.emptyVoltage ?? nominalVolts * 0.8333333333333334;
+    final cutoff = options?.cutoffVoltage ?? nominalVolts * 0.875;
+    final internalResistanceOhms = options?.internalResistanceOhms ?? 0.02;
+    final maxDischargeCurrentA = options?.maxDischargeCurrentA ?? 250.0;
+    final maxChargePowerW = options?.maxChargePowerW ?? 5000.0;
+    final chargeEfficiency = options?.chargeEfficiency ?? 0.95;
     for (value in [
       nominalVolts,
       capacityWh,
@@ -46,6 +58,9 @@ class BatteryStorage implements ComponentFacet {
     this.emptyVoltage = empty;
     this.cutoffVoltage = cutoff;
     this.internalResistanceOhms = internalResistanceOhms;
+    this.maxDischargeCurrentA = maxDischargeCurrentA;
+    this.maxChargePowerW = maxChargePowerW;
+    this.chargeEfficiency = chargeEfficiency;
   }
   public function check(component:MachineComponent):Void {
     var supply = false;

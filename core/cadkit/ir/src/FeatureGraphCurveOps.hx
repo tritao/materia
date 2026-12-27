@@ -32,6 +32,20 @@ typedef SweepFrame = {
   yAxis:Vec3
 }
 
+/** Parameters for generating a 3D helical polyline spine. */
+typedef HelixPathSpec = {
+  origin:Vec3,
+  axis:Vec3,
+  radius:Float,
+  endRadius:Float,
+  height:Float,
+  turns:Float,
+  ?startAngleDeg:Float,
+  ?leftHanded:Bool,
+  ?segmentsPerTurn:Int,
+  ?xAxis:Vec3
+}
+
 /**
  * Internal 3D vector/frame math, helical & 3D bent sweep-path generation, parallel-transport
  * sweep frames, and circular pattern transform helpers for `FeatureGraphProgram`.
@@ -78,13 +92,24 @@ class FeatureGraphCurveOps {
    * Generate a deterministic parametric 3D helical polyline spine (constant or tapered conical
    * radius, right-handed or left-handed, arbitrary 3D axis & start angle) for `CAD_FEATURE_OP_SWEEP`.
    */
-  public static function generateHelixPath(originX:Float, originY:Float, originZ:Float, axisX:Float, axisY:Float,
-      axisZ:Float, radius:Float, endRadius:Float, height:Float, turns:Float, startAngleDeg:Float = 0.0,
-      leftHanded:Bool = false, segmentsPerTurn:Int = FeatureGraphOpCode.DEFAULT_HELIX_SEGMENTS_PER_TURN,
-      ?xAxisX:Float, ?xAxisY:Float, ?xAxisZ:Float):Result<{
-        points:Array<{x:Float, y:Float, z:Float}>,
-        initialXAxis:{x:Float, y:Float, z:Float}
-      }, String> {
+  public static function generateHelixPath(spec:HelixPathSpec):Result<{
+    points:Array<{x:Float, y:Float, z:Float}>,
+    initialXAxis:{x:Float, y:Float, z:Float}
+  }, String> {
+    final originX = spec.origin.x;
+    final originY = spec.origin.y;
+    final originZ = spec.origin.z;
+    final axisX = spec.axis.x;
+    final axisY = spec.axis.y;
+    final axisZ = spec.axis.z;
+    final radius = spec.radius;
+    final endRadius = spec.endRadius;
+    final height = spec.height;
+    final turns = spec.turns;
+    final startAngleDeg = spec.startAngleDeg ?? 0.0;
+    final leftHanded = spec.leftHanded ?? false;
+    final segmentsPerTurn = spec.segmentsPerTurn ?? FeatureGraphOpCode.DEFAULT_HELIX_SEGMENTS_PER_TURN;
+    final xAxis = spec.xAxis;
     if (!Math.isFinite(originX) || !Math.isFinite(originY) || !Math.isFinite(originZ)) {
       return Err("helix origin must be finite");
     }
@@ -114,12 +139,12 @@ class FeatureGraphCurveOps {
       return Err('helix path requires $pointCount points, exceeding maximum ${FeatureGraphOpCode.MAX_SWEEP_PATH_POINTS} (reduce turns or segmentsPerTurn)');
     }
 
-    final optX:Null<Vec3> = if (xAxisX != null && xAxisY != null && xAxisZ != null) {
-      if (!Math.isFinite(xAxisX) || !Math.isFinite(xAxisY) || !Math.isFinite(xAxisZ)
-        || (xAxisX * xAxisX + xAxisY * xAxisY + xAxisZ * xAxisZ) <= 1e-24) {
+    final optX:Null<Vec3> = if (xAxis != null) {
+      if (!Math.isFinite(xAxis.x) || !Math.isFinite(xAxis.y) || !Math.isFinite(xAxis.z)
+        || (xAxis.x * xAxis.x + xAxis.y * xAxis.y + xAxis.z * xAxis.z) <= 1e-24) {
         return Err("helix xAxis must be finite and nonzero");
       }
-      {x: xAxisX, y: xAxisY, z: xAxisZ};
+      {x: xAxis.x, y: xAxis.y, z: xAxis.z};
     } else {
       null;
     };

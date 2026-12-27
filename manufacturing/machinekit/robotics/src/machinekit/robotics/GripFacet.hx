@@ -3,16 +3,44 @@ package machinekit.robotics;
 import machinekit.component.ComponentFacet;
 import machinekit.component.MachineComponent;
 
+/** Control ports and sensing/contact references for `GripFacet`. */
+typedef GripInterfaceSpec = {
+  openPort:String,
+  closePort:String,
+  graspSensor:String,
+  contactConnector:String
+}
+
+/** Commissioned workpiece width envelope for `GripFacet`, in mm. */
+typedef GripPartWidthRange = {
+  minimumMm:Float,
+  nominalMm:Float,
+  maximumMm:Float
+}
+
+/** Finger pad geometry, friction and contact member declarations for `GripFacet`. */
+typedef GripFingerSpec = {
+  lengthMm:Float,
+  padFrictionCoefficient:Float,
+  padTorsionalFrictionMm:Float,
+  padMembers:Array<String>,
+  ?supportStep:Bool
+}
+
 /** Gripper jaws with `strokeMm` of travel, opened and closed through two ports. */
 class GripFacet implements ComponentFacet {
   /** Grip force in N, when known. */
   public final forceN:Null<Float>;
+  public final openPort:String;
+  public final closePort:String;
   /** Joint-switch id within the assembly that owns this gripper. */
   public final graspSensor:String;
   /** Connector at the centre of the finger working zone. */
   public final contactConnector:String;
   /** Assumed blank-width range for which the physical jaw travel can close. */
   public final minimumPartWidthMm:Float;
+  public final nominalPartWidthMm:Float;
+  public final maximumPartWidthMm:Float;
   /** Usable finger length measured from the TCP toward the tool flange. */
   public final fingerLengthMm:Float;
   /** Assumed sliding friction coefficient of the replaceable finger pads. */
@@ -26,26 +54,22 @@ class GripFacet implements ComponentFacet {
 
   public function new(public final strokeMm:Float,
       forceN:Null<Float>,
-      public final openPort:String,
-      public final closePort:String,
-      graspSensor:String,
-      contactConnector:String,
-      minimumPartWidthMm:Float,
-      public final nominalPartWidthMm:Float,
-      public final maximumPartWidthMm:Float,
-      fingerLengthMm:Float,
-      fingerPadFrictionCoefficient:Float,
-      fingerPadTorsionalFrictionMm:Float,
-      padMembers:Array<String>,
-      supportStep:Bool = false) {
+      control:GripInterfaceSpec,
+      partWidth:GripPartWidthRange,
+      finger:GripFingerSpec) {
     this.forceN = forceN;
-    this.graspSensor = graspSensor;
-    this.contactConnector = contactConnector;
-    this.minimumPartWidthMm = minimumPartWidthMm;
-    this.fingerLengthMm = fingerLengthMm;
-    this.fingerPadFrictionCoefficient = fingerPadFrictionCoefficient;
-    this.fingerPadTorsionalFrictionMm = fingerPadTorsionalFrictionMm;
-    this.supportStep = supportStep;
+    this.openPort = control.openPort;
+    this.closePort = control.closePort;
+    this.graspSensor = control.graspSensor;
+    this.contactConnector = control.contactConnector;
+    this.minimumPartWidthMm = partWidth.minimumMm;
+    this.nominalPartWidthMm = partWidth.nominalMm;
+    this.maximumPartWidthMm = partWidth.maximumMm;
+    this.fingerLengthMm = finger.lengthMm;
+    this.fingerPadFrictionCoefficient = finger.padFrictionCoefficient;
+    this.fingerPadTorsionalFrictionMm = finger.padTorsionalFrictionMm;
+    this.supportStep = finger.supportStep ?? false;
+    final padMembers = finger.padMembers;
     if (padMembers == null || padMembers.length == 0) throw "Gripper needs named contact members";
     this.padMembers = padMembers.copy();
   }

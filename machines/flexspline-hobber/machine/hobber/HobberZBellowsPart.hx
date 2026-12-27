@@ -30,7 +30,7 @@ class HobberZBellowsPart extends WayCoverSection {
       case _: p;
     });
   public static function recipeType():ComponentType return recipe.get(() -> ComponentType("machinekit.hobbing.z-bellows",
-    parameters(), v -> HobberZBellowsPart(v), true, false, null, false)
+    parameters(), v -> HobberZBellowsPart(v), true, {materialEditable: false})
     .versioned(3).numbered(v -> {
       final base = WayCoverSection.purchaseNumber(WayCoverCatalog.get(v.token("row")), v.number("width"),
         v.number("height"), v.number("stroke"), v.number("space"),
@@ -63,9 +63,8 @@ class HobberZBellowsPart extends WayCoverSection {
       case "Moving": Moving;
       case _: Fixed;
     };
-    super(row, choice,
-      if (choice == Fixed) p.fixedLevel() else if (choice == Moving) p.movingLevel() else v.integer("level"),
-      p.width, p.height, p.stroke, p.space, shape);
+    super(p, choice,
+      if (choice == Fixed) p.fixedLevel() else if (choice == Moving) p.movingLevel() else v.integer("level"));
     if (choice != Sleeve) setMaterial("steel"); // Conservative end-flange/attached-skin density; custom RFQ steel end plates.
     if (p.outerHigh(level) > shape.hostMax) throw "Z bellows flange trimming would cut its skin";
   }
@@ -100,7 +99,7 @@ class HobberZBellowsPart extends WayCoverSection {
     // bears directly on steel. A plain washer would foul the attached skin.
     return [BoltedFace.clamped(role == Fixed ? "fixed" : "moving",
       BoltedFace.frameOf({x: 0.0, y: 0.0, z: 0.0}, {x: 0.0, y: 0.0, z: 1.0}, {x: 1.0, y: 0.0, z: 0.0}),
-      holes(), plan.row.clearance, plan.row.flangeThickness, plan.row.screw, null, false, false)];
+      holes(), plan.row.clearance, plan.row.flangeThickness, {size: plan.row.screw, drawn: false})];
   }
   /** The shared flange, trimmed to the host face: never the skins (checked when made). */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,

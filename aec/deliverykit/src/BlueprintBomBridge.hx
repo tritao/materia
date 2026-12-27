@@ -15,6 +15,20 @@ import supplykit.SupplyAccounting.SupplyStatus;
 import supplykit.SupplyCatalog;
 import supplykit.SupplyPlan;
 
+/** Configuration fields for `BlueprintBomOptions`. */
+typedef BlueprintBomConfig = {
+  ?registry:ComponentRegistry,
+  ?host:Map<String, Value>,
+  ?catalog:SupplyCatalog,
+  ?supplyPlan:SupplyPlan,
+  ?supplyLines:Map<String, String>,
+  ?includedOwners:Map<String, String>,
+  ?excluded:Array<String>,
+  ?revision:String,
+  ?option:String,
+  ?maxDepth:Int
+}
+
 /** Explicit options for bridging ADR-006 Blueprints and Assembly BOM items into a `QuantityAccount`. */
 class BlueprintBomOptions {
   public final registry:Null<ComponentRegistry>;
@@ -24,18 +38,21 @@ class BlueprintBomOptions {
   public final supplyLines:Null<Map<String, String>>;
   public final includedOwners:Null<Map<String, String>>;
   public final excluded:Null<Array<String>>;
+  public final revision:String;
+  public final option:String;
+  public final maxDepth:Int;
 
-  public function new(?registry:ComponentRegistry, ?host:Map<String, Value>, ?catalog:SupplyCatalog,
-      ?supplyPlan:SupplyPlan, ?supplyLines:Map<String, String>, ?includedOwners:Map<String, String>,
-      ?excluded:Array<String>, public final revision:String = "", public final option:String = "default",
-      public final maxDepth:Int = 16) {
-    this.registry = registry;
-    this.host = host;
-    this.catalog = catalog;
-    this.supplyPlan = supplyPlan;
-    this.supplyLines = supplyLines;
-    this.includedOwners = includedOwners;
-    this.excluded = excluded;
+  public function new(?config:BlueprintBomConfig) {
+    registry = config?.registry;
+    host = config?.host;
+    catalog = config?.catalog;
+    supplyPlan = config?.supplyPlan;
+    supplyLines = config?.supplyLines;
+    includedOwners = config?.includedOwners;
+    excluded = config?.excluded;
+    revision = config?.revision ?? "";
+    option = config?.option ?? "default";
+    maxDepth = config?.maxDepth ?? 16;
   }
 }
 
@@ -83,8 +100,18 @@ class BlueprintBomBridge {
   public static function fromPlan(plan:Plan, ?options:BlueprintBomOptions):Result<QuantityAccount, String> {
     final base = options ?? BlueprintBomOptions();
     final reg = base.registry ?? KitLockfile.defaultRegistry();
-    final opts = base.registry != null ? base : BlueprintBomOptions(reg, base.host, base.catalog, base.supplyPlan,
-      base.supplyLines, base.includedOwners, base.excluded, base.revision, base.option, base.maxDepth);
+    final opts = base.registry != null ? base : BlueprintBomOptions({
+      registry: reg,
+      host: base.host,
+      catalog: base.catalog,
+      supplyPlan: base.supplyPlan,
+      supplyLines: base.supplyLines,
+      includedOwners: base.includedOwners,
+      excluded: base.excluded,
+      revision: base.revision,
+      option: base.option,
+      maxDepth: base.maxDepth
+    });
     final pins = try KitLockfile.pinsFromPlan(plan, base.registry);
     final entries = [for (pin in pins) BlueprintEntry(pin.id, pin.blueprint)];
     return fromBlueprints(entries, opts);
@@ -110,9 +137,18 @@ class BlueprintBomBridge {
           MeasuredQuantity(1, "unit", QuantityBasis.Net), SupplyStatus.Unresolved));
         continue;
       }
-      final childOpts = occ.resolvedHost.keys().hasNext() ? BlueprintBomOptions(opts.registry, occ.resolvedHost,
-        opts.catalog, opts.supplyPlan, opts.supplyLines, opts.includedOwners, opts.excluded, opts.revision, opts.option,
-        opts.maxDepth) : opts;
+      final childOpts = occ.resolvedHost.keys().hasNext() ? BlueprintBomOptions({
+        registry: opts.registry,
+        host: occ.resolvedHost,
+        catalog: opts.catalog,
+        supplyPlan: opts.supplyPlan,
+        supplyLines: opts.supplyLines,
+        includedOwners: opts.includedOwners,
+        excluded: opts.excluded,
+        revision: opts.revision,
+        option: opts.option,
+        maxDepth: opts.maxDepth
+      }) : opts;
       try ingestBlueprint(account, bp, occPath, childOpts);
     }
 

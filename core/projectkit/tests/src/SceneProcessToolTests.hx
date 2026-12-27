@@ -109,7 +109,7 @@ class SceneProcessToolTests {
       && back.maxCurrentA == 350.0 && back.efficiency == 0.88 && back.wireDiameterMm == 1.2 && back.stickoutMm == 15.0,
       "torch tool round trip");
     // A suction tool beside it keeps working, and the torch's channels may not collide with it.
-    final bothData = withData(data, null, null, null, false, null, null, null, false, null, false, null, false, [
+    final bothData = withData(data, {robotTools: [
       torch(),
       {
         kind: "suction",
@@ -119,7 +119,7 @@ class SceneProcessToolTests {
         suctionContacts: [{occurrence: "plate", connector: "tcp"}],
         channel: "cup.enable"
       }
-    ]);
+    ]});
     final both = SceneArtifact.decode(SceneArtifact.encode(bothData)).robotTools;
     check(both != null && both.length == 2, "torch beside a suction tool");
     function withTorchTool(t:SceneArtifactRobotTool, ?kind:String, ?sensor:String, clearSensor:Bool = false,
@@ -145,8 +145,7 @@ class SceneProcessToolTests {
           depositionEfficiency: depositionEfficiency ?? w.depositionEfficiency
         };
     function bad(tool:SceneArtifactRobotTool, message:String):Void
-      rejects(() -> SceneArtifact.encode(withData(data, null, null, null, false, null, null, null, false, null, false,
-        null, false, [tool])), message);
+      rejects(() -> SceneArtifact.encode(withData(data, {robotTools: [tool]})), message);
     final bt = torch();
     final bw = welder();
     bad(withTorchTool(bt, null, null, false, null, null, true), "torch without its welder");
@@ -191,18 +190,16 @@ class SceneProcessToolTests {
         depositionEfficiency: 0.95
       }
     };
-    rejects(() -> SceneArtifact.encode(withData(data, null, null, null, false, null, null, null, false, null, false,
-      null, false, [torch(), secondTorch])), "a second torch");
-    rejects(() -> SceneArtifact.encode(withData(data, null, null, null, false, null, null, null, false, null, false,
-      null, false, [{
-        kind: "suction",
-        members: ["plate"],
-        suction: SuctionModels.standard(),
-        contact: {occurrence: "plate", connector: "tcp"},
-        suctionContacts: [{occurrence: "plate", connector: "tcp"}],
-        channel: "cup.enable",
-        torch: welder()
-      }])), "a suction tool with a welder");
+    rejects(() -> SceneArtifact.encode(withData(data, {robotTools: [torch(), secondTorch]})), "a second torch");
+    rejects(() -> SceneArtifact.encode(withData(data, {robotTools: [{
+      kind: "suction",
+      members: ["plate"],
+      suction: SuctionModels.standard(),
+      contact: {occurrence: "plate", connector: "tcp"},
+      suctionContacts: [{occurrence: "plate", connector: "tcp"}],
+      channel: "cup.enable",
+      torch: welder()
+    }]})), "a suction tool with a welder");
     ContactWorkTests.run(data, torch());
     weldMission(data, torch);
   }
@@ -267,10 +264,9 @@ class SceneProcessToolTests {
       kind: "weld",
       weld: weld
     }]};
-    final baseData = withData(data, null, null, null, false, null, null, null, false, null, false, null, false,
-      [torch()]);
-    final backMissions = SceneArtifact.decode(SceneArtifact.encode(withData(baseData, null, null, null, false, null,
-      null, null, false, null, false, [mission(seam())]))).missions;
+    final baseData = withData(data, {robotTools: [torch()]});
+    final backMissions =
+      SceneArtifact.decode(SceneArtifact.encode(withData(baseData, {missions: [mission(seam())]}))).missions;
     final back = backMissions == null ? null : backMissions[0];
     if (back == null
       || back.steps.length != 1 || back.steps[0].weld == null) {
@@ -324,46 +320,47 @@ class SceneProcessToolTests {
           burnback: burnback ?? p.burnback
         };
     final tracked = withWeld(seam(), null, null, null, null, null, "torch/profiler");
-    rejects(() -> SceneArtifact.encode(withData(baseData, null, null, null, false, null, null, null, false, null,
-      false, [mission(tracked)])), "Tracked weld without its CAD laser sensor");
-    final laserData = withData(baseData, null, null, null, false, null, null, null, false, null, false, null, false,
-      null, false, [{
-        kind: "laser",
-        id: "torch/profiler",
-        mount: {occurrence: "torch", connector: "tcp"},
-        updateRate: 50.0,
-        laser: {
-          width: 256,
-          height: 64,
-          fovY: 0.4,
-          nearMeters: 0.02,
-          farMeters: 0.25,
-          sheetNormal: [0.0, 0.0, 1.0],
-          sheetOffsetMeters: 0.0,
-          transverseAxis: [0.0, -1.0, 0.0],
-          maxSurfaceStepMeters: 0.01,
-          deliveryLatencySeconds: 0.02
-        }
-      }]);
-    final trackedMissions = SceneArtifact.decode(SceneArtifact.encode(withData(laserData, null, null, null, false, null,
-      null, null, false, null, false, [mission(tracked)]))).missions;
+    rejects(() -> SceneArtifact.encode(withData(baseData, {missions: [mission(tracked)]})),
+      "Tracked weld without its CAD laser sensor");
+    final laserData = withData(baseData, {robotSensors: [{
+      kind: "laser",
+      id: "torch/profiler",
+      mount: {occurrence: "torch", connector: "tcp"},
+      updateRate: 50.0,
+      laser: {
+        width: 256,
+        height: 64,
+        fovY: 0.4,
+        nearMeters: 0.02,
+        farMeters: 0.25,
+        sheetNormal: [0.0, 0.0, 1.0],
+        sheetOffsetMeters: 0.0,
+        transverseAxis: [0.0, -1.0, 0.0],
+        maxSurfaceStepMeters: 0.01,
+        deliveryLatencySeconds: 0.02
+      }
+    }]});
+    final trackedMissions =
+      SceneArtifact.decode(SceneArtifact.encode(withData(laserData, {missions: [mission(tracked)]}))).missions;
     final trackedBack = trackedMissions == null ? null : trackedMissions[0];
     if (trackedBack == null) throw "Tracked mission was lost";
     final restoredTracked:materia.project.SceneArtifact.SceneArtifactWeld = trackedBack.steps[0].weld
       ?? throw Exception("Missing tracked weld");
     check(restoredTracked.trackingSensor == "torch/profiler", "Tracked weld keeps its CAD sensor binding");
-    rejects(() -> SceneArtifact.encode(withData(laserData, null, null, null, false, null, null, null, false, null,
-      false, [mission(withWeld(tracked, null, null, null, null, null, "missing"))])),
+    rejects(() -> SceneArtifact.encode(withData(laserData,
+      {missions: [mission(withWeld(tracked, null, null, null, null, null, "missing"))]})),
       "Tracked weld bound to an unknown sensor");
-    final stowMissions = SceneArtifact.decode(SceneArtifact.encode(withData(baseData, null, null, null, false, null,
-      null, null, false, null, false, [{steps: [{kind: "weld", weld: seam()}, {kind: "stow"}]}]))).missions;
+    final stowMissions = SceneArtifact.decode(SceneArtifact.encode(withData(baseData, {missions: [{steps: [
+      {kind: "weld", weld: seam()},
+      {kind: "stow"}
+    ]}]}))).missions;
     final stowBack = stowMissions == null ? null : stowMissions[0];
     check(stowBack != null && stowBack.steps.length == 2 && stowBack.steps[1].kind == "stow",
       "welding stow mission round trip");
     // A chained seam is one weld of several segments, each with its own faces.
     final chain = withWeld(seam(), null, null, [line(), second()]);
-    final chainMissions = SceneArtifact.decode(SceneArtifact.encode(withData(baseData, null, null, null, false, null,
-      null, null, false, null, false, [mission(chain)]))).missions;
+    final chainMissions =
+      SceneArtifact.decode(SceneArtifact.encode(withData(baseData, {missions: [mission(chain)]}))).missions;
     final chainBack = chainMissions == null ? null : chainMissions[0];
     if (chainBack == null) throw "chained weld round trip lost the mission";
     final chained:materia.project.SceneArtifact.SceneArtifactWeld = chainBack.steps[0].weld
@@ -385,8 +382,7 @@ class SceneProcessToolTests {
     final bp = bw.passes[0];
     final bpr = bp.process;
     function bad(candidateWeld:SceneArtifactWeld, message:String):Void
-      rejects(() -> SceneArtifact.encode(withData(baseData, null, null, null, false, null, null, null, false, null,
-        false, [mission(candidateWeld)])), message);
+      rejects(() -> SceneArtifact.encode(withData(baseData, {missions: [mission(candidateWeld)]})), message);
     bad(withWeld(bw, null, null, [withSeg(bg, null, [{member: "plate", face: "f3"}])]),
       "weld of a seam with one face");
     bad(withWeld(bw, null, null, [withSeg(bg, null, [{member: "ghost", face: bg.faces[0].face}, bg.faces[1]])]),
@@ -438,8 +434,8 @@ class SceneProcessToolTests {
       process: bp.process,
       weave: {pattern: "triangle", amplitude: 0.001, cyclesPerMetre: 100, edgeDwell: 0.05}
     }]));
-    final passesMissions = SceneArtifact.decode(SceneArtifact.encode(withData(baseData, null, null, null, false, null,
-      null, null, false, null, false, [mission(multipass)]))).missions;
+    final passesMissions =
+      SceneArtifact.decode(SceneArtifact.encode(withData(baseData, {missions: [mission(multipass)]}))).missions;
     final passesBack = passesMissions == null ? null : passesMissions[0];
     if (passesBack == null || passesBack.steps[0].weld == null) throw "multi-pass weld lost";
     final restored:materia.project.SceneArtifact.SceneArtifactWeld = passesBack.steps[0].weld
@@ -462,9 +458,9 @@ class SceneProcessToolTests {
     bad(withWeld(bw, null, null, null, null, [withPass(bp, null, null, withProc(bpr, null, null, null, null, 0.0))]),
       "weld with no burnback");
     // The robot's arm carries one tool: a mission cannot both pick and weld.
-    rejects(() -> SceneArtifact.encode(withData(baseData, null, null, null, false, null, null, null, false, null,
-      false, [{steps: [{kind: "weld", weld: seam()}, {kind: "pick", at: {occurrence: "plate", connector: "tcp"}}]}],
-      false, [
+    rejects(() -> SceneArtifact.encode(withData(baseData, {
+      missions: [{steps: [{kind: "weld", weld: seam()}, {kind: "pick", at: {occurrence: "plate", connector: "tcp"}}]}],
+      robotTools: [
         torch(),
         {
           kind: "suction",
@@ -474,9 +470,10 @@ class SceneProcessToolTests {
           suctionContacts: [{occurrence: "upright", connector: "tcp"}],
           channel: "cup.enable"
         }
-      ])), "a mission that picks and welds");
-    rejects(() -> SceneArtifact.encode(withData(baseData, null, null, null, false, null, null, null, false, null,
-      false, [mission(seam())], false, null, true)), "weld mission without a torch");
+      ]
+    })), "a mission that picks and welds");
+    rejects(() -> SceneArtifact.encode(withData(baseData, {missions: [mission(seam())], clearTools: true})),
+      "weld mission without a torch");
   }
 
   /** Force-search commissioning data is explicit, sensor-bound and stable before it reaches a mission. */
@@ -601,15 +598,17 @@ class SceneProcessToolTests {
       "the guarded descent cannot exceed the linear speed bound");
     check(!accepted(true, 0.04, withProfile(profile, null, null, null, null, null, null, null, null, 0.005)),
       "spiral speed must fit the linear speed bound");
-    check(!accepted(true, 0.04, profile, withData(data, null, null, null, false, null, null, null, false, null, false,
-      null, false, null, false, [{kind: sensor.kind, id: "other-sensor", mount: sensor.mount}])),
+    check(!accepted(true, 0.04, profile, withData(data, {robotSensors: [{
+      kind: sensor.kind,
+      id: "other-sensor",
+      mount: sensor.mount
+    }]})),
       "force-search profile rejects a missing named sensor");
-    check(!accepted(true, 0.04, profile, withData(data, null, null, null, false, null, null, null, false, null, false,
-      null, false, null, false, [{
-        kind: sensor.kind,
-        id: profile.sensor,
-        mount: {occurrence: "other-tool", connector: sensor.mount.connector}
-      }])),
+    check(!accepted(true, 0.04, profile, withData(data, {robotSensors: [{
+      kind: sensor.kind,
+      id: profile.sensor,
+      mount: {occurrence: "other-tool", connector: sensor.mount.connector}
+    }]})),
       "force-search profile rejects a sensor mounted off the screwdriver");
     check(!accepted(true, 0.04, withProfile(profile, null, null, null, 4)),
       "the regulated contact force stays below the hard force bound");

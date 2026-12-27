@@ -117,6 +117,26 @@ struct BuildingScenePipe {
   public function colorHex():String return BuildingSceneStyle.rgbToHex(color);
 }
 
+private typedef SceneItemMeta = {
+  id:String,
+  label:String,
+  kind:String,
+  layer:String,
+  storey:String,
+  isRoof:Bool,
+  color:Int,
+  opacity:Float
+}
+
+private typedef SceneAabb = {
+  x0:Float,
+  y0:Float,
+  z0:Float,
+  x1:Float,
+  y1:Float,
+  z1:Float
+}
+
 /**
  * Unified pure-data 3D architectural building scene in millimetres (Z-up).
  *
@@ -219,8 +239,23 @@ class BuildingScene {
       final seg = routes.at(pt);
       final color = seg != null ? seg.color() : 0xf59e0b;
       final half = pt.device == "board" || pt.device == "cabinet" ? 95.0 : 55.0;
-      addAabb('sp:${pt.id}', '${pt.label} (${pt.device})', "mep_device", "mep", pt.level, false, color, 1.0,
-        pt.x - half, pt.y - half, pt.z - half, pt.x + half, pt.y + half, pt.z + half);
+      addAabb({
+        id: 'sp:${pt.id}',
+        label: '${pt.label} (${pt.device})',
+        kind: "mep_device",
+        layer: "mep",
+        storey: pt.level,
+        isRoof: false,
+        color: color,
+        opacity: 1.0
+      }, {
+        x0: pt.x - half,
+        y0: pt.y - half,
+        z0: pt.z - half,
+        x1: pt.x + half,
+        y1: pt.y + half,
+        z1: pt.z + half
+      });
     }
   }
 
@@ -231,14 +266,13 @@ class BuildingScene {
     }
   }
 
-  function addAabb(id:String, label:String, kind:String, layer:String, storey:String, isRoof:Bool, color:Int,
-      opacity:Float, x0:Float, y0:Float, z0:Float, x1:Float, y1:Float, z1:Float):Void {
-    final loX = x0.min(x1);
-    final hiX = x0.max(x1);
-    final loY = y0.min(y1);
-    final hiY = y0.max(y1);
-    final loZ = z0.min(z1);
-    final hiZ = z0.max(z1);
+  function addAabb(meta:SceneItemMeta, box:SceneAabb):Void {
+    final loX = box.x0.min(box.x1);
+    final hiX = box.x0.max(box.x1);
+    final loY = box.y0.min(box.y1);
+    final hiY = box.y0.max(box.y1);
+    final loZ = box.z0.min(box.z1);
+    final hiZ = box.z0.max(box.z1);
     final hx = (hiX - loX) * 0.5;
     final hy = (hiY - loY) * 0.5;
     final hz = (hiZ - loZ) * 0.5;
@@ -247,15 +281,15 @@ class BuildingScene {
     final cy = (loY + hiY) * 0.5;
     final cz = (loZ + hiZ) * 0.5;
     bounds.includeBox(cx, cy, cz, hx, hy, hz);
-    boxes.push(BuildingSceneBox(id, label, kind, layer, storey, isRoof, color, opacity, cx, cy, cz, hx, hy, hz));
+    boxes.push(BuildingSceneBox(meta.id, meta.label, meta.kind, meta.layer, meta.storey, meta.isRoof, meta.color,
+      meta.opacity, cx, cy, cz, hx, hy, hz));
   }
 
-  function addIndexedMesh(id:String, label:String, kind:String, layer:String, storey:String, isRoof:Bool,
-      color:Int, opacity:Float, mesh:Null<IndexedTriangleMesh>):Void {
+  function addIndexedMesh(meta:SceneItemMeta, mesh:Null<IndexedTriangleMesh>):Void {
     if (mesh == null) return;
     bounds.includePositions(mesh.positions);
-    meshes.push(BuildingSceneMeshItem(id, label, kind, layer, storey, isRoof, color, opacity, mesh.positions,
-      mesh.indices));
+    meshes.push(BuildingSceneMeshItem(meta.id, meta.label, meta.kind, meta.layer, meta.storey, meta.isRoof,
+      meta.color, meta.opacity, mesh.positions, mesh.indices));
   }
 
   function emitFoundations(building:Building):Void {
@@ -264,8 +298,23 @@ class BuildingScene {
       final levelId = raft.spec.level;
       for (i in 0...raft.parts.length) {
         final p = raft.parts[i];
-        addAabb('${raft.id}:$i', "Concrete raft foundation", "raft", "architecture", levelId, false, 0x94a3b8, 1.0,
-          p.west, p.south, p.bottom, p.east, p.north, p.top);
+        addAabb({
+          id: '${raft.id}:$i',
+          label: "Concrete raft foundation",
+          kind: "raft",
+          layer: "architecture",
+          storey: levelId,
+          isRoof: false,
+          color: 0x94a3b8,
+          opacity: 1.0
+        }, {
+          x0: p.west,
+          y0: p.south,
+          z0: p.bottom,
+          x1: p.east,
+          y1: p.north,
+          z1: p.top
+        });
       }
     }
     final strip = building.foundation;
@@ -273,16 +322,46 @@ class BuildingScene {
       final levelId = strip.spec.level;
       for (i in 0...strip.boxes.length) {
         final p = strip.boxes[i];
-        addAabb('${strip.id}:$i', "Strip foundation", "foundation", "architecture", levelId, false, 0x94a3b8, 1.0,
-          p.west, p.south, p.bottom, p.east, p.north, p.top);
+        addAabb({
+          id: '${strip.id}:$i',
+          label: "Strip foundation",
+          kind: "foundation",
+          layer: "architecture",
+          storey: levelId,
+          isRoof: false,
+          color: 0x94a3b8,
+          opacity: 1.0
+        }, {
+          x0: p.west,
+          y0: p.south,
+          z0: p.bottom,
+          x1: p.east,
+          y1: p.north,
+          z1: p.top
+        });
       }
     }
     for (pad in building.pads) {
       final levelId = pad.column.base;
       for (i in 0...pad.parts.length) {
         final p = pad.parts[i];
-        addAabb('pad:${pad.column.id}:$i', "Pad footing", "foundation", "architecture", levelId, false, 0x94a3b8, 1.0,
-          p.west, p.south, p.bottom, p.east, p.north, p.top);
+        addAabb({
+          id: 'pad:${pad.column.id}:$i',
+          label: "Pad footing",
+          kind: "foundation",
+          layer: "architecture",
+          storey: levelId,
+          isRoof: false,
+          color: 0x94a3b8,
+          opacity: 1.0
+        }, {
+          x0: p.west,
+          y0: p.south,
+          z0: p.bottom,
+          x1: p.east,
+          y1: p.north,
+          z1: p.top
+        });
       }
     }
   }
@@ -296,27 +375,87 @@ class BuildingScene {
       final isGroundRaft = storey.elevation == 0 && building.raft != null && slab.floorProfile == "";
       if (!isGroundRaft) {
         final color = slab.floorProfile != "" ? 0xcbd5e1 : 0x94a3b8;
-        addAabb(slab.id, '${storey.label} floor slab', "slab", "architecture", storey.id, false, color, 1.0,
-          p.x, p.y, z0, p.east(), p.north(), z1);
+        addAabb({
+          id: slab.id,
+          label: '${storey.label} floor slab',
+          kind: "slab",
+          layer: "architecture",
+          storey: storey.id,
+          isRoof: false,
+          color: color,
+          opacity: 1.0
+        }, {
+          x0: p.x,
+          y0: p.y,
+          z0: z0,
+          x1: p.east(),
+          y1: p.north(),
+          z1: z1
+        });
       }
     }
     for (space in storey.spaces) {
       final floorColor = BuildingSceneStyle.roomFloorColorRgb(space.use);
       for (i in 0...space.parts.length) {
         final p = space.parts[i];
-        addAabb('floor:${space.id}:$i', '${space.label} (${space.use})', "floor", "architecture", storey.id, false,
-          floorColor, 1.0, p.x, p.y, baseZ, p.east(), p.north(), baseZ + 18.0);
+        addAabb({
+          id: 'floor:${space.id}:$i',
+          label: '${space.label} (${space.use})',
+          kind: "floor",
+          layer: "architecture",
+          storey: storey.id,
+          isRoof: false,
+          color: floorColor,
+          opacity: 1.0
+        }, {
+          x0: p.x,
+          y0: p.y,
+          z0: baseZ,
+          x1: p.east(),
+          y1: p.north(),
+          z1: baseZ + 18.0
+        });
       }
     }
     for (c in building.columns) {
       if (!c.crosses(storey)) continue;
-      addAabb(c.id, c.label, "column", "architecture", storey.id, false, 0x64748b, 1.0,
-        c.left(), c.south(), c.bottom, c.left() + c.width, c.south() + c.depth, c.bottom + c.height);
+      addAabb({
+        id: c.id,
+        label: c.label,
+        kind: "column",
+        layer: "architecture",
+        storey: storey.id,
+        isRoof: false,
+        color: 0x64748b,
+        opacity: 1.0
+      }, {
+        x0: c.left(),
+        y0: c.south(),
+        z0: c.bottom,
+        x1: c.left() + c.width,
+        y1: c.south() + c.depth,
+        z1: c.bottom + c.height
+      });
     }
     for (b in building.beams) {
       if (b.spec.level != storey.id) continue;
-      addAabb(b.spec.id, b.spec.label, "beam", "architecture", storey.id, false, 0x64748b, 1.0,
-        b.left, b.south, b.bottom, b.left + b.sizeX(), b.south + b.sizeY(), b.bottom + b.spec.depth);
+      addAabb({
+        id: b.spec.id,
+        label: b.spec.label,
+        kind: "beam",
+        layer: "architecture",
+        storey: storey.id,
+        isRoof: false,
+        color: 0x64748b,
+        opacity: 1.0
+      }, {
+        x0: b.left,
+        y0: b.south,
+        z0: b.bottom,
+        x1: b.left + b.sizeX(),
+        y1: b.south + b.sizeY(),
+        z1: b.bottom + b.spec.depth
+      });
     }
   }
 
@@ -348,8 +487,23 @@ class BuildingScene {
         final y0 = wall.vertical ? wall.y + u0 : bottom;
         final y1 = wall.vertical ? wall.y + u1 : top;
         final kind = isExt ? "exterior_wall" : "interior_wall";
-        addAabb('${wall.id}:seg${segIdx++}', wall.label, kind, "architecture", storey.id, false, wallColor, 1.0,
-          x0, y0, z0, x1, y1, z1);
+        addAabb({
+          id: '${wall.id}:seg${segIdx++}',
+          label: wall.label,
+          kind: kind,
+          layer: "architecture",
+          storey: storey.id,
+          isRoof: false,
+          color: wallColor,
+          opacity: 1.0
+        }, {
+          x0: x0,
+          y0: y0,
+          z0: z0,
+          x1: x1,
+          y1: y1,
+          z1: z1
+        });
       }
 
       for (o in sorted) {
@@ -384,8 +538,16 @@ class BuildingScene {
     poly.push({u: profile[0].u, z: head.base});
     final low = wall.vertical ? wall.left() : wall.bottom();
     final high = wall.vertical ? wall.right() : wall.top();
-    addIndexedMesh('${wall.id}:head', '${wall.label} gable', "gable_wall", "architecture", storeyId, false, color, 1.0,
-      BuildingSceneMesh.profilePrism(wall.vertical, low, high, poly));
+    addIndexedMesh({
+      id: '${wall.id}:head',
+      label: '${wall.label} gable',
+      kind: "gable_wall",
+      layer: "architecture",
+      storey: storeyId,
+      isRoof: false,
+      color: color,
+      opacity: 1.0
+    }, BuildingSceneMesh.profilePrism(wall.vertical, low, high, poly));
   }
 
   function emitOpening(wall:Wall, o:Opening, storey:Storey):Void {
@@ -410,8 +572,23 @@ class BuildingScene {
       final x1 = wall.vertical ? c1 : a1;
       final y0 = wall.vertical ? a0 : c0;
       final y1 = wall.vertical ? a1 : c1;
-      addAabb('${o.id}:$suffix', '${o.label} (${o.width}×${o.height}mm)', subKind, "openings", storey.id, false,
-        color, opacity, x0, y0, z0, x1, y1, z1);
+      addAabb({
+        id: '${o.id}:$suffix',
+        label: '${o.label} (${o.width}×${o.height}mm)',
+        kind: subKind,
+        layer: "openings",
+        storey: storey.id,
+        isRoof: false,
+        color: color,
+        opacity: opacity
+      }, {
+        x0: x0,
+        y0: y0,
+        z0: z0,
+        x1: x1,
+        y1: y1,
+        z1: z1
+      });
     }
 
     addOpeningBox("jambL", '${kind}_frame', frameColor, 1.0, u0, u0 + f, cross0, cross1, baseZ, topZ);
@@ -452,8 +629,23 @@ class BuildingScene {
 
   function emitStoreyDecks(storey:Storey):Void {
     for (deck in storey.decks) {
-      addAabb(deck.id, deck.label, "deck", "architecture", storey.id, false, 0xc2b8a8, 1.0,
-        deck.west, deck.south, deck.top - 140.0, deck.east, deck.north, deck.top);
+      addAabb({
+        id: deck.id,
+        label: deck.label,
+        kind: "deck",
+        layer: "architecture",
+        storey: storey.id,
+        isRoof: false,
+        color: 0xc2b8a8,
+        opacity: 1.0
+      }, {
+        x0: deck.west,
+        y0: deck.south,
+        z0: deck.top - 140.0,
+        x1: deck.east,
+        y1: deck.north,
+        z1: deck.top
+      });
     }
   }
 
@@ -464,9 +656,16 @@ class BuildingScene {
       final spec = BuildingSceneStyle.polygonPartSpec(storey, part);
       final poly = [for (c in part.path) {x: c.x, y: c.y, z: part.bottom + part.rise(c.x, c.y)}];
       final kind = part.floor ? "polygon_floor" : "polygon_wall";
-      addIndexedMesh(part.id, spec.label, kind, "architecture", storey.id, false, spec.color,
-        spec.appearance == BuildingAppearanceKind.WindowGlass ? 0.45 : 1.0,
-        BuildingSceneMesh.verticalExtrusion(poly, part.height));
+      addIndexedMesh({
+        id: part.id,
+        label: spec.label,
+        kind: kind,
+        layer: "architecture",
+        storey: storey.id,
+        isRoof: false,
+        color: spec.color,
+        opacity: spec.appearance == BuildingAppearanceKind.WindowGlass ? 0.45 : 1.0
+      }, BuildingSceneMesh.verticalExtrusion(poly, part.height));
     }
   }
 
@@ -476,12 +675,41 @@ class BuildingScene {
       for (item in space.furniture) {
         final b = item.bounds;
         final spec = BuildingSceneStyle.furnitureStyle(item.role, item.label);
-        addAabb(b.id, '${item.label} (${space.label})', 'furniture_${item.role == "" ? "casework" : item.role}',
-          "interiors", storey.id, false, spec.color, spec.opacity,
-          b.x, b.y, baseZ, b.east(), b.north(), baseZ + spec.height);
+        addAabb({
+          id: b.id,
+          label: '${item.label} (${space.label})',
+          kind: 'furniture_${item.role == "" ? "casework" : item.role}',
+          layer: "interiors",
+          storey: storey.id,
+          isRoof: false,
+          color: spec.color,
+          opacity: spec.opacity
+        }, {
+          x0: b.x,
+          y0: b.y,
+          z0: baseZ,
+          x1: b.east(),
+          y1: b.north(),
+          z1: baseZ + spec.height
+        });
         if (spec.worktop) {
-          addAabb('${b.id}:top', '${item.label} worktop', "countertop", "interiors", storey.id, false, 0x475569, 1.0,
-            b.x - 4.0, b.y - 4.0, baseZ + spec.height, b.east() + 4.0, b.north() + 4.0, baseZ + spec.height + 36.0);
+          addAabb({
+            id: '${b.id}:top',
+            label: '${item.label} worktop',
+            kind: "countertop",
+            layer: "interiors",
+            storey: storey.id,
+            isRoof: false,
+            color: 0x475569,
+            opacity: 1.0
+          }, {
+            x0: b.x - 4.0,
+            y0: b.y - 4.0,
+            z0: baseZ + spec.height,
+            x1: b.east() + 4.0,
+            y1: b.north() + 4.0,
+            z1: baseZ + spec.height + 36.0
+          });
         }
       }
     }
@@ -490,14 +718,42 @@ class BuildingScene {
   function emitServiceHardware(building:Building):Void {
     for (box in building.serviceBoxes) {
       final isBoard = box.spaces > 0;
-      addAabb(box.id, box.label, isBoard ? "electrical_board" : "telecom_cabinet", "mep", box.level, false,
-        isBoard ? 0x7c3aed : 0xca8a04, 0.92,
-        box.x, box.y, box.z, box.x + box.width, box.y + box.depth, box.z + box.height);
+      addAabb({
+        id: box.id,
+        label: box.label,
+        kind: isBoard ? "electrical_board" : "telecom_cabinet",
+        layer: "mep",
+        storey: box.level,
+        isRoof: false,
+        color: isBoard ? 0x7c3aed : 0xca8a04,
+        opacity: 0.92
+      }, {
+        x0: box.x,
+        y0: box.y,
+        z0: box.z,
+        x1: box.x + box.width,
+        y1: box.y + box.depth,
+        z1: box.z + box.height
+      });
     }
     for (frame in building.serviceFrames) {
-      addAabb(frame.id, frame.label, "service_frame", "interiors", frame.level, false, 0x64748b, 0.85,
-        frame.x, frame.y, frame.elevation, frame.x + frame.width, frame.y + frame.depth,
-        frame.elevation + frame.height);
+      addAabb({
+        id: frame.id,
+        label: frame.label,
+        kind: "service_frame",
+        layer: "interiors",
+        storey: frame.level,
+        isRoof: false,
+        color: 0x64748b,
+        opacity: 0.85
+      }, {
+        x0: frame.x,
+        y0: frame.y,
+        z0: frame.elevation,
+        x1: frame.x + frame.width,
+        y1: frame.y + frame.depth,
+        z1: frame.elevation + frame.height
+      });
     }
   }
 
@@ -512,15 +768,22 @@ class BuildingScene {
           default: 0xc49a6c;
         };
         final opacity = piece.role == "glass" ? 0.45 : 1.0;
+        final meta:SceneItemMeta = {
+          id: '${stair.spec.id}:p$i',
+          label: '${stair.spec.label} (${piece.role})',
+          kind: "stair",
+          layer: "architecture",
+          storey: stair.spec.base,
+          isRoof: false,
+          color: color,
+          opacity: opacity
+        };
         if (piece.horizontal) {
           final poly = [for (p in piece.path) {x: p.u, y: p.z, z: stair.bottom + piece.low}];
-          addIndexedMesh('${stair.spec.id}:p$i', '${stair.spec.label} (${piece.role})', "stair", "architecture",
-            stair.spec.base, false, color, opacity, BuildingSceneMesh.verticalExtrusion(poly, piece.high - piece.low));
+          addIndexedMesh(meta, BuildingSceneMesh.verticalExtrusion(poly, piece.high - piece.low));
         } else {
           final shifted = [for (p in piece.path) {u: p.u, z: stair.bottom + p.z}];
-          addIndexedMesh('${stair.spec.id}:p$i', '${stair.spec.label} (${piece.role})', "stair", "architecture",
-            stair.spec.base, false, color, opacity,
-            BuildingSceneMesh.profilePrism(piece.vertical, piece.low, piece.high, shifted));
+          addIndexedMesh(meta, BuildingSceneMesh.profilePrism(piece.vertical, piece.low, piece.high, shifted));
         }
       }
     }
@@ -536,8 +799,16 @@ class BuildingScene {
       for (fi in 0...roof.surface.faces.length) {
         final faceIdx = roof.surface.faces[fi];
         final poly = [for (idx in faceIdx) pts[idx]];
-        addIndexedMesh('${roof.spec.id}:face$fi', '${roof.spec.label} (${roof.spec.form})', "roof_plane",
-          "architecture", levelId, true, roofColor, 0.96, BuildingSceneMesh.verticalExtrusion(poly, thickness));
+        addIndexedMesh({
+          id: '${roof.spec.id}:face$fi',
+          label: '${roof.spec.label} (${roof.spec.form})',
+          kind: "roof_plane",
+          layer: "architecture",
+          storey: levelId,
+          isRoof: true,
+          color: roofColor,
+          opacity: 0.96
+        }, BuildingSceneMesh.verticalExtrusion(poly, thickness));
       }
 
       for (trim in roof.trim) {
@@ -552,21 +823,45 @@ class BuildingScene {
 
         for (pi in 0...trim.prisms.length) {
           final pr = trim.prisms[pi];
-          addIndexedMesh('${trim.id}:pr$pi', trim.label, "roof_feature", "architecture", levelId, true, trimColor,
-            trimOpacity, BuildingSceneMesh.profilePrism(pr.vertical, pr.start, pr.end, pr.path));
+          addIndexedMesh({
+            id: '${trim.id}:pr$pi',
+            label: trim.label,
+            kind: "roof_feature",
+            layer: "architecture",
+            storey: levelId,
+            isRoof: true,
+            color: trimColor,
+            opacity: trimOpacity
+          }, BuildingSceneMesh.profilePrism(pr.vertical, pr.start, pr.end, pr.path));
         }
         for (wi in 0...trim.wedges.length) {
           final w = trim.wedges[wi];
           for (fj in 0...w.bottom.faces.length) {
             if (fj >= w.top.faces.length) break;
-            addIndexedMesh('${trim.id}:w${wi}_$fj', trim.label, "roof_feature", "architecture", levelId, true,
-              trimColor, trimOpacity, BuildingSceneMesh.wedge(w.bottom.faces[fj], w.top.faces[fj]));
+            addIndexedMesh({
+              id: '${trim.id}:w${wi}_$fj',
+              label: trim.label,
+              kind: "roof_feature",
+              layer: "architecture",
+              storey: levelId,
+              isRoof: true,
+              color: trimColor,
+              opacity: trimOpacity
+            }, BuildingSceneMesh.wedge(w.bottom.faces[fj], w.top.faces[fj]));
           }
         }
         for (si in 0...trim.sleeves.length) {
           final sl = trim.sleeves[si];
-          addIndexedMesh('${trim.id}:sl$si', trim.label, "roof_penetration", "architecture", levelId, true, trimColor,
-            trimOpacity, BuildingSceneMesh.sleeve(sl));
+          addIndexedMesh({
+            id: '${trim.id}:sl$si',
+            label: trim.label,
+            kind: "roof_penetration",
+            layer: "architecture",
+            storey: levelId,
+            isRoof: true,
+            color: trimColor,
+            opacity: trimOpacity
+          }, BuildingSceneMesh.sleeve(sl));
         }
       }
     }

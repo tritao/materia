@@ -76,9 +76,10 @@ class MoldPanels {
         Rebate,
         PanelContours.rectangle(x, 0, t + c, length),
         t / 2,
-        r.routerDiameter,
-        side,
-        false);
+        r.routerDiameter, {
+          side: side,
+          through: false
+        });
       a.panel.operations.push(operation);
       result.joints.push({
         id: materia.tooling.ToolingIds.derive("", id, "-joint-" + name),
@@ -177,9 +178,10 @@ class MoldPanels {
         Rebate,
         PanelContours.rectangle(0, 0, width, seat),
         t / 2,
-        r.routerDiameter,
-        MachiningSide.NegativeZ,
-        false));
+        r.routerDiameter, {
+          side: MachiningSide.NegativeZ,
+          through: false
+        }));
       penetrations.push({
         panelId: id,
         operationId: "bottom-land",
@@ -195,10 +197,11 @@ class MoldPanels {
         Pocket,
         PanelContours.relievedRectangle(sx - ox + sw / 2, sy - oy + sh / 2, sw, sh, r.routerDiameter / 2),
         seat,
-        r.routerDiameter,
-        MachiningSide.PositiveZ,
-        false,
-        r.routerDiameter);
+        r.routerDiameter, {
+          side: MachiningSide.PositiveZ,
+          through: false,
+          relief: r.routerDiameter
+        });
       bed.operations.push(op);
       bed.contactOpenings.push(op.id);
       penetrations.push({

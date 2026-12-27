@@ -4,6 +4,14 @@ import bimkit.core.Roof.RoofSpec;
 import bimkit.core.RoofSurface.RoofEdge;
 import bimkit.core.RoofSurface.RoofVertex;
 
+internal typedef RoofTrimBounds = {
+  low:Float,
+  west:Float,
+  south:Float,
+  east:Float,
+  north:Float
+}
+
 struct TrimSpec {
   public final fascia:Null<Layer> = null;
   public final drop:Int = 40;
@@ -105,8 +113,13 @@ struct RoofTrim {
     return Ok();
   }
 
-  internal static function resolve(s:RoofSpec, level:Storey, surface:RoofSurface, low:Float,
-      west:Float, south:Float, east:Float, north:Float):Result<Array<RoofTrim>, String> {
+  internal static function resolve(s:RoofSpec, level:Storey, surface:RoofSurface,
+      bounds:RoofTrimBounds):Result<Array<RoofTrim>, String> {
+    final low = bounds.low;
+    final west = bounds.west;
+    final south = bounds.south;
+    final east = bounds.east;
+    final north = bounds.north;
     final result:Array<RoofTrim> = [];
     final cover = s.cassetteCover;
     if (cover != null) {

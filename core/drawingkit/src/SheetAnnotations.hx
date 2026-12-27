@@ -408,8 +408,23 @@ class SheetAnnotations {
           final mcx = parentTr.modelX(cx);
           final mcy = parentTr.modelY(cy);
           final mr = r / parentScale;
-          emitClippedCircleOrArc(push, detailTr, mcx, mcy, mr, 0.0, 360.0, true,
-            spec.cxModel, spec.cyModel, spec.radiusModel, effScale, ink, stroke, style);
+          emitClippedCircleOrArc(push, {
+            detailTr: detailTr,
+            cropCx: spec.cxModel,
+            cropCy: spec.cyModel,
+            cropR: spec.radiusModel,
+            effScale: effScale
+          }, {
+            mcx: mcx,
+            mcy: mcy,
+            mr: mr,
+            startDeg: 0.0,
+            sweepDeg: 360.0,
+            isFullCircle: true,
+            ink: ink,
+            stroke: stroke,
+            style: style
+          });
         case Arc(cx, cy, r, startDeg, sweepDeg, ink, stroke):
           if (!Math.isFinite(r) || r <= 1e-5 || !Math.isFinite(startDeg) || !Math.isFinite(sweepDeg)
             || stroke <= 0) {
@@ -419,8 +434,23 @@ class SheetAnnotations {
           final mcy = parentTr.modelY(cy);
           final mr = r / parentScale;
           final isFull = Math.abs(sweepDeg) >= 359.999;
-          emitClippedCircleOrArc(push, detailTr, mcx, mcy, mr, startDeg, sweepDeg, isFull,
-            spec.cxModel, spec.cyModel, spec.radiusModel, effScale, ink, stroke, style);
+          emitClippedCircleOrArc(push, {
+            detailTr: detailTr,
+            cropCx: spec.cxModel,
+            cropCy: spec.cyModel,
+            cropR: spec.radiusModel,
+            effScale: effScale
+          }, {
+            mcx: mcx,
+            mcy: mcy,
+            mr: mr,
+            startDeg: startDeg,
+            sweepDeg: sweepDeg,
+            isFullCircle: isFull,
+            ink: ink,
+            stroke: stroke,
+            style: style
+          });
         case Label(_, _, _, _, _) | VerticalLabel(_, _, _, _, _):
       }
     }
@@ -479,16 +509,26 @@ class SheetAnnotations {
     };
   }
 
-  static function emitClippedCircleOrArc(push:(Mark, ?MarkStyle) -> Void, detailTr:ViewportTransform,
-      mcx:Float, mcy:Float, mr:Float, startDeg:Float, sweepDeg:Float, isFullCircle:Bool,
-      cropCx:Float, cropCy:Float, cropR:Float, effScale:Float, ink:String, stroke:Float,
-      style:Null<MarkStyle>):Void {
+  static function emitClippedCircleOrArc(push:(Mark, ?MarkStyle) -> Void, target:DetailCropTarget,
+      arc:DetailArcSource):Void {
+    final mcx = arc.mcx;
+    final mcy = arc.mcy;
+    final mr = arc.mr;
+    final startDeg = arc.startDeg;
+    final sweepDeg = arc.sweepDeg;
+    final isFullCircle = arc.isFullCircle;
+    final ink = arc.ink;
+    final stroke = arc.stroke;
+    final style = arc.style;
+    final cropCx = target.cropCx;
+    final cropCy = target.cropCy;
+    final cropR = target.cropR;
     final dx = cropCx - mcx;
     final dy = cropCy - mcy;
     final d = Math.sqrt(dx * dx + dy * dy);
-    final dcx = detailTr.localX(mcx);
-    final dcy = detailTr.localY(mcy);
-    final dr = mr * effScale;
+    final dcx = target.detailTr.localX(mcx);
+    final dcy = target.detailTr.localY(mcy);
+    final dr = mr * target.effScale;
 
     // Entire circle/arc lies inside the crop circle.
     if (d + mr <= cropR + 1e-6) {
@@ -553,4 +593,24 @@ class SheetAnnotations {
     final r = v.roundTo(1);
     return '${Math.abs(r) < 1e-6 ? 0.0 : r}';
   }
+}
+
+private typedef DetailCropTarget = {
+  detailTr:ViewportTransform,
+  cropCx:Float,
+  cropCy:Float,
+  cropR:Float,
+  effScale:Float
+}
+
+private typedef DetailArcSource = {
+  mcx:Float,
+  mcy:Float,
+  mr:Float,
+  startDeg:Float,
+  sweepDeg:Float,
+  isFullCircle:Bool,
+  ink:String,
+  stroke:Float,
+  style:Null<MarkStyle>
 }

@@ -11,12 +11,34 @@ import materia.assembly.AssemblyDefinition.KinematicJoint;
 /** Tolerances and iteration settings for joint-coordinate loop solving (see `AssemblySolveOptions`). */
 typedef AssemblyLoopSolveOptions = AssemblySolveOptions;
 
+/** Fields used to construct an `AssemblyLoopSolveResult`. */
+typedef AssemblyLoopSolveResultData = {
+  status:String,
+  converged:Bool,
+  residual:Float,
+  positionResidual:Float,
+  angularResidual:Float,
+  degreesOfFreedom:Int,
+  iterations:Int,
+  closureIds:Array<String>,
+  message:String,
+  ?report:DiagnosisReport,
+  ?degenerate:Bool
+}
+
 /** Outcome of solving a set of assembly closure joints. */
 class AssemblyLoopSolveResult {
+  public final status:String;
+  public final converged:Bool;
   /** Euclidean norm of all closure residuals after scaling by the requested tolerances. */
   public final residual:Float;
+  public final positionResidual:Float;
+  public final angularResidual:Float;
+  public final degreesOfFreedom:Int;
+  public final iterations:Int;
   /** Closure joint IDs that remain outside tolerance; empty on success. */
   public final closureIds:Array<String>;
+  public final message:String;
   /**
     The closures' diagnosis over the dependent coordinates (see `ConstraintDiagnosis`). Owners are closure
     IDs; a planar linkage modelled with 3D closures shows its out-of-plane rows as satisfied (redundant by
@@ -29,21 +51,18 @@ class AssemblyLoopSolveResult {
    */
   public final degenerate:Bool;
 
-  public function new(public final status:String,
-      public final converged:Bool,
-      residual:Float,
-      public final positionResidual:Float,
-      public final angularResidual:Float,
-      public final degreesOfFreedom:Int,
-      public final iterations:Int,
-      closureIds:Array<String>,
-      public final message:String,
-      ?report:DiagnosisReport,
-      degenerate:Bool = false) {
-    this.residual = residual;
-    this.closureIds = closureIds.copy();
-    this.report = report;
-    this.degenerate = degenerate;
+  public function new(data:AssemblyLoopSolveResultData) {
+    this.status = data.status;
+    this.converged = data.converged;
+    this.residual = data.residual;
+    this.positionResidual = data.positionResidual;
+    this.angularResidual = data.angularResidual;
+    this.degreesOfFreedom = data.degreesOfFreedom;
+    this.iterations = data.iterations;
+    this.closureIds = data.closureIds.copy();
+    this.message = data.message;
+    this.report = data.report;
+    this.degenerate = data.degenerate ?? false;
   }
 }
 
@@ -115,17 +134,20 @@ class AssemblyLoopSolver {
     }
     if (outcome.status == "converged") {
       for (dof in dofs) state.setJoint(model.dofId(dof), solution.state.q[dof]);
-      return AssemblyLoopSolveResult("converged",
-        true,
-        solution.residualNorm,
-        positionResidual,
-        angularResidual,
-        solution.freeDofs,
-        solution.iterations,
-        [],
-        outcome.degenerate ? "assembly closures converged at a degenerate pose" : "assembly closures converged",
-        outcome.report,
-        outcome.degenerate);
+      return AssemblyLoopSolveResult({
+        status: "converged",
+        converged: true,
+        residual: solution.residualNorm,
+        positionResidual: positionResidual,
+        angularResidual: angularResidual,
+        degreesOfFreedom: solution.freeDofs,
+        iterations: solution.iterations,
+        closureIds: [],
+        message: outcome.degenerate
+          ? "assembly closures converged at a degenerate pose" : "assembly closures converged",
+        report: outcome.report,
+        degenerate: outcome.degenerate
+      });
     }
     final message = switch outcome.status {
       case "limit-blocked":
@@ -135,15 +157,17 @@ class AssemblyLoopSolver {
       default:
         "assembly loop solve exhausted its iteration limit while a local descent direction remained";
     };
-    return AssemblyLoopSolveResult(outcome.status,
-      false,
-      solution.residualNorm,
-      positionResidual,
-      angularResidual,
-      solution.freeDofs,
-      solution.iterations,
-      solution.unsatisfied(),
-      message,
-      outcome.report);
+    return AssemblyLoopSolveResult({
+      status: outcome.status,
+      converged: false,
+      residual: solution.residualNorm,
+      positionResidual: positionResidual,
+      angularResidual: angularResidual,
+      degreesOfFreedom: solution.freeDofs,
+      iterations: solution.iterations,
+      closureIds: solution.unsatisfied(),
+      message: message,
+      report: outcome.report
+    });
   }
 }

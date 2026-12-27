@@ -96,14 +96,15 @@ class OledModule extends HmiPart {
       diameter: BOSS_DIAMETER, height: PCB_DEPTH, pilotDiameter: insert.pilotDiameter, pilotDepth: insert.pilotDepth
     }];
     // The window is the viewing area; the footprint of what is behind the plate is the module and bosses about the window's centre.
-    mount(Rect(VIEW_WIDTH, VIEW_HEIGHT),
-      Rect(VIEW_WIDTH + 6.0, VIEW_HEIGHT + 6.0),
-      [],
-      0.0,
-      n("panelThickness") + PCB_DEPTH + CONNECTOR_HEIGHT,
-      rearBody(),
-      1e9,
-      bosses);
+    mount({
+      cutout: Rect(VIEW_WIDTH, VIEW_HEIGHT),
+      keepOut: Rect(VIEW_WIDTH + 6.0, VIEW_HEIGHT + 6.0),
+      holes: [],
+      above: 0.0,
+      behind: n("panelThickness") + PCB_DEPTH + CONNECTOR_HEIGHT,
+      body: rearBody(),
+      bosses: bosses
+    });
     declareMass(n("massGrams") / 1000.0, Vector(0, -ACTIVE_OFFSET, -n("panelThickness") - PCB_DEPTH / 2));
   }
 
@@ -204,7 +205,10 @@ class OledModule extends HmiPart {
    * its signals. Without it the glass is plain. Returns the module, for a layout to chain.
    */
   public function driven(source:String, profile:String, bindings:Array<DisplayBinding>):OledModule {
-    driver = DisplaySpec(VIEW_WIDTH, VIEW_HEIGHT, 0.0, ACTIVE_OFFSET, source, profile, bindings);
+    driver = DisplaySpec(VIEW_WIDTH, VIEW_HEIGHT, source, profile, bindings, {
+      offsetX: 0.0,
+      offsetY: ACTIVE_OFFSET
+    });
     return this;
   }
 

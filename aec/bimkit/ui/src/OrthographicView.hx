@@ -220,7 +220,13 @@ struct OrthographicView implements Stateful<OrthographicState> {
       }
       canvas.strokeTransient(path.build(), entry.dashed ? TerrainComparison.existing() : TerrainComparison.proposed(),
         2);
-      surface.label(canvas, fonts, entry.text, x + sample + 8 + room / 2, y, room + 8, t.textPrimary, 11);
+      surface.label(canvas, fonts, entry.text, {
+        cx: x + sample + 8 + room / 2,
+        cy: y,
+        max: room + 8,
+        color: t.textPrimary,
+        size: 11
+      });
     }
   }
 
@@ -324,21 +330,24 @@ struct OrthographicView implements Stateful<OrthographicState> {
       caption = labels.join(" · ");
     }
     if (cut.faces.length == 0 && cut.ground.length == 0) {
-      surface.label(canvas, fonts, exterior ? "No solids in view" : "No solids at this cut", (width + gutter) / 2,
-        h / 2,
-        width - gutter - 16, t.textSecondary);
+      surface.label(canvas, fonts, exterior ? "No solids in view" : "No solids at this cut", {
+        cx: (width + gutter) / 2,
+        cy: h / 2,
+        max: width - gutter - 16,
+        color: t.textSecondary
+      });
     } else {
       canvas.save();
       canvas.translate(f.x(cut.left), f.y(cut.bottom) + 25);
       surface.dimension(canvas, fonts, (cut.right - cut.left) * f.scale,
-        '${(cut.right - cut.left).roundTo(1)}',
-        t.textPrimary, t.surfaceSunken);
+        '${(cut.right - cut.left).roundTo(1)}', {ink: t.textPrimary, paper: t.surfaceSunken});
       canvas.restore();
       for (l in model.storeys) {
         canvas.save();
         canvas.translate(f.x(cut.right) + 24, f.y(l.elevation));
         canvas.rotate(-Math.PI / 2);
-        surface.dimension(canvas, fonts, l.clearHeight * f.scale, '${l.clearHeight}', t.textPrimary, t.surfaceSunken);
+        surface.dimension(canvas, fonts, l.clearHeight * f.scale, '${l.clearHeight}',
+          {ink: t.textPrimary, paper: t.surfaceSunken});
         canvas.restore();
       }
     }
@@ -347,12 +356,28 @@ struct OrthographicView implements Stateful<OrthographicState> {
     for (l in model.storeys) {
       final y = f.y(l.elevation);
       if (y < 14 || y > h - 14 || last - y < 32) continue;
-      surface.label(canvas, fonts, l.label, gutter / 2, y - 8, gutter - 10, t.textPrimary, 11);
-      surface.label(canvas, fonts, l.elevation + " mm", gutter / 2, y + 7, gutter - 10, t.textSecondary, 11);
+      surface.label(canvas, fonts, l.label, {
+        cx: gutter / 2,
+        cy: y - 8,
+        max: gutter - 10,
+        color: t.textPrimary,
+        size: 11
+      });
+      surface.label(canvas, fonts, l.elevation + " mm", {
+        cx: gutter / 2,
+        cy: y + 7,
+        max: gutter - 10,
+        color: t.textSecondary,
+        size: 11
+      });
       last = y;
     }
     canvas.fillRect(Rect(0, h, width, 1), t.separator);
-    surface.label(canvas, fonts, error == "" ? caption : error, width / 2, h + 16,
-      width - 12, error == "" ? t.textSecondary : t.danger);
+    surface.label(canvas, fonts, error == "" ? caption : error, {
+      cx: width / 2,
+      cy: h + 16,
+      max: width - 12,
+      color: error == "" ? t.textSecondary : t.danger
+    });
   }
 }

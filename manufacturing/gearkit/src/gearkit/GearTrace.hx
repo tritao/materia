@@ -1,11 +1,19 @@
 package gearkit;
 
+typedef GearTraceWindow = {
+  cutoff:Float,
+  start:Float,
+  end:Float,
+  slopeLength:Float
+}
+
 /** Uniformly spaced roll/axial abscissa in mm; material-positive deviations in micrometres.
     Gaussian endpoints use linear residual extension; raw values always retained. */
 class GearTrace {
   public final x:Array<Float>;
   public final raw:Array<Float>;
   public final filtered:Array<Float>;
+  public final cutoff:Float;
   public final total:Float;
   public final form:Float;
   public final slope:Float;
@@ -15,10 +23,11 @@ class GearTrace {
       public final flank:Int,
       x:Array<Float>,
       y:Array<Float>,
-      public final cutoff:Float,
-      start:Float,
-      end:Float,
-      slopeLength:Float) {
+      window:GearTraceWindow) {
+    cutoff = window.cutoff;
+    final start = window.start;
+    final end = window.end;
+    final slopeLength = window.slopeLength;
     if (x.length != y.length || x.length < 2) throw "trace requires at least two samples";
     for (i in 0...x.length) {
       if (!Math.isFinite(x[i])

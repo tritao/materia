@@ -13,6 +13,19 @@ import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
+/** Joint specification for `AssemblyBuilder.treeJoint` and `AssemblyBuilder.closure`. */
+typedef AssemblyJointSpec = {
+  id:String,
+  type:AssemblyJointType,
+  parent:String,
+  parentConnector:String,
+  child:String,
+  childConnector:String,
+  axis:AssemblyVector,
+  ?defaultValue:Float,
+  ?limits:AssemblyJointLimits
+}
+
 /** Authors reusable component definitions, occurrences, and semantic joints. */
 class AssemblyBuilder {
   final definitions:Array<AssemblyComponentDefinition> = [];
@@ -62,36 +75,34 @@ class AssemblyBuilder {
     byOccurrence.set(id, occurrence);
   }
 
-  public function treeJoint(id:String,
-      type:AssemblyJointType,
-      parent:String,
-      parentConnector:String,
-      child:String,
-      childConnector:String,
-      axis:AssemblyVector,
-      defaultValue:Float = 0,
-      ?limits:AssemblyJointLimits):Void {
-    addJoint(id,
-      type,
-      AssemblyJointRole.Tree,
-      parent,
-      parentConnector,
-      child,
-      childConnector,
-      axis,
-      defaultValue,
-      limits);
+  public function treeJoint(spec:AssemblyJointSpec):Void {
+    addJoint({
+      id: spec.id,
+      type: spec.type,
+      role: AssemblyJointRole.Tree,
+      parent: spec.parent,
+      parentConnector: spec.parentConnector,
+      child: spec.child,
+      childConnector: spec.childConnector,
+      axis: spec.axis,
+      limits: spec.limits ?? noLimits(),
+      defaultValue: spec.defaultValue ?? 0
+    });
   }
 
-  public function closure(id:String,
-      type:AssemblyJointType,
-      parent:String,
-      parentConnector:String,
-      child:String,
-      childConnector:String,
-      axis:AssemblyVector,
-      ?limits:AssemblyJointLimits):Void {
-    addJoint(id, type, AssemblyJointRole.Closure, parent, parentConnector, child, childConnector, axis, 0, limits);
+  public function closure(spec:AssemblyJointSpec):Void {
+    addJoint({
+      id: spec.id,
+      type: spec.type,
+      role: AssemblyJointRole.Closure,
+      parent: spec.parent,
+      parentConnector: spec.parentConnector,
+      child: spec.child,
+      childConnector: spec.childConnector,
+      axis: spec.axis,
+      limits: spec.limits ?? noLimits(),
+      defaultValue: 0
+    });
   }
 
   public function finish():AssemblyDefinition {
@@ -106,45 +117,24 @@ class AssemblyBuilder {
     return result;
   }
 
-  function addJoint(id:String,
-      type:AssemblyJointType,
-      role:AssemblyJointRole,
-      parent:String,
-      parentConnector:String,
-      child:String,
-      childConnector:String,
-      axis:AssemblyVector,
-      defaultValue:Float,
-      limits:Null<AssemblyJointLimits>):Void {
-    if (id == null
-      || id.trim() == "" || byJoint.exists(id)) {
-      throw 'Duplicate or empty assembly joint "$id"';
+  function addJoint(joint:KinematicJoint):Void {
+    if (joint.id == null
+      || joint.id.trim() == "" || byJoint.exists(joint.id)) {
+      throw 'Duplicate or empty assembly joint "${joint.id}"';
     }
-    final parentOccurrence = requireOccurrence(parent);
-    final childOccurrence = requireOccurrence(child);
-    if (!hasConnector(requireDefinition(parentOccurrence.definition), parentConnector)
+    final parentOccurrence = requireOccurrence(joint.parent);
+    final childOccurrence = requireOccurrence(joint.child);
+    if (!hasConnector(requireDefinition(parentOccurrence.definition), joint.parentConnector)
       || !hasConnector(requireDefinition(childOccurrence.definition),
-      childConnector)) {
-      throw 'Assembly joint "$id" references a missing connector';
+      joint.childConnector)) {
+      throw 'Assembly joint "${joint.id}" references a missing connector';
     }
-    final joint:KinematicJoint = {
-      id: id,
-      type: type,
-      role: role,
-      parent: parent,
-      parentConnector: parentConnector,
-      child: child,
-      childConnector: childConnector,
-      axis: axis,
-      limits: limits ?? noLimits(),
-      defaultValue: defaultValue
-    };
     // Validate the axis and limit values before the joint enters the builder.
     // The complete graph can be temporarily disconnected while authoring, so validate its
     // local fields here and the graph once finish() is called.
     validateJointFields(joint);
     joints.push(joint);
-    byJoint.set(id, true);
+    byJoint.set(joint.id, true);
   }
 
   function requireDefinition(id:String):AssemblyComponentDefinition {

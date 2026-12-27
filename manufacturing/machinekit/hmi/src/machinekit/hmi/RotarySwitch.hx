@@ -63,7 +63,14 @@ class RotarySwitch extends HmiPart {
     addConnector("panel", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("terminals", Terminal, AssemblyFrames.rearward(0, 0, -n("behindDepth")));
     addPort(contactsPort());
-    mount(panelCutout(), panelKeepOut(), [], aboveFace(), behindFace(), rearBody(), 1e9);
+    mount({
+      cutout: panelCutout(),
+      keepOut: panelKeepOut(),
+      holes: [],
+      above: aboveFace(),
+      behind: behindFace(),
+      body: rearBody()
+    });
     declareMassOverGeometry(n("massGrams") / 1000.0);
   }
 

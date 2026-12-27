@@ -103,13 +103,14 @@ class PendantMachine {
     if (axes.length == 0) throw "The machine has no joint an operator can jog";
     if (axes.length > POSITIONS) throw 'The machine has ${axes.length} axes; the pendant\'s selector names $POSITIONS';
     final positions:Array<Null<String>> = [for (i in 0...POSITIONS) i < axes.length ? axes[i].axis : null];
-    return OperatorProfile("machine",
-      [for (a in axes) OperatorAxis(a.axis, a.label)],
-      positions,
-      [OperatorKey(Unused, ""), OperatorKey(Unused, ""), OperatorKey(Unused, "")],
-      [Jog],
-      false,
-      false,
-      []);
+    return OperatorProfile("machine", {
+      axes: [for (a in axes) OperatorAxis(a.axis, a.label)],
+      pendantAxes: positions,
+      keys: [OperatorKey(Unused, ""), OperatorKey(Unused, ""), OperatorKey(Unused, "")],
+      modes: [Jog],
+      hasSpindle: false,
+      hasDoor: false,
+      jogRules: []
+    });
   }
 }

@@ -172,7 +172,7 @@
       {
        "name": "involute",
        "kind": "method",
-       "signature": "(label:String, module:Float, teeth:Int, pressureAngle:Float, profileShift:Float = 0, ?cutterTipRadius:Float, ?tipFilletRadius:Float, addendumFactor:Float = 1.0, ?tipRelief:TipRelief):CircularSpline",
+       "signature": "(label:String, module:Float, teeth:Int, pressureAngle:Float, profileShift:Float = 0, ?options:InvoluteSplineOptions):CircularSpline",
        "static": true,
        "doc": "A nominal involute internal gear: module, teeth, pressure angle, profile shift (positive thins the teeth), then the\nshaper-cutter corner and tip rounding radii, the addendum in modules (shortened teeth) and tip relief."
       },
@@ -199,14 +199,14 @@
       {
        "name": "sweep",
        "kind": "method",
-       "signature": "(boundary:Array<Vec2>, motion:(Float) -> ToothPose, from:Float, to:Float, steps:Int, circularTeeth:Int, rLo:Float, rHi:Float, bins:Int):SweptSpace",
+       "signature": "(boundary:Array<Vec2>, motion:(Float) -> ToothPose, domain:EnvelopeSweepDomain):SweptSpace",
        "static": true,
        "doc": "`boundary` is the open tooth outline in the tooth frame (tooth centred on +Y)."
       },
       {
        "name": "derive",
        "kind": "method",
-       "signature": "(boundary:Array<Vec2>, refined:Array<Vec2>, motion:(Float) -> ToothPose, from:Float, to:Float, steps:Int, circularTeeth:Int, rLo:Float, rHi:Float, bins:Int):SweptSpace",
+       "signature": "(boundary:Array<Vec2>, refined:Array<Vec2>, motion:(Float) -> ToothPose, domain:EnvelopeSweepDomain):SweptSpace",
        "static": true,
        "doc": "Sweep, then again at twice the time, boundary and radial resolution; the second result is\nreturned with `deviationBound` set to four times its largest difference from the first. The\nfactor is a conservative allowance, because the swept union converges more slowly than\nquadratically near the tip rounding (measured: re-sweep penetration up to 3.6 times the raw difference)."
       }
@@ -547,12 +547,6 @@
        "doc": "Longitudinal (y) length of the tangent BC."
       },
       {
-       "name": "referenceModule",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
        "name": "r1",
        "kind": "var",
        "signature": ":Float",
@@ -601,9 +595,15 @@
        "final": true
       },
       {
+       "name": "referenceModule",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(referenceModule:Float, r1:Float, c1:Float, e1:Float, r2:Float, c2:Float, e2:Float, ha:Float, hf:Float)"
+       "signature": "(referenceModule:Float, params:DoubleCircularArcParams)"
       },
       {
        "name": "liu",
@@ -685,6 +685,53 @@
      ]
     },
     {
+     "name": "DoubleCircularArcParams",
+     "kind": "typedef",
+     "file": "manufacturing/gearkit/src/gearkit/DoubleCircularArc.hx",
+     "fields": [
+      {
+       "name": "c1",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "c2",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "e1",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "e2",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "ha",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "hf",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "r1",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "r2",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
      "name": "EllipseCam",
      "kind": "class",
      "file": "manufacturing/gearkit/src/gearkit/EllipseCam.hx",
@@ -697,6 +744,48 @@
        "name": "new",
        "kind": "method",
        "signature": "(neutralRadius:Float, w0:Float)"
+      }
+     ]
+    },
+    {
+     "name": "EnvelopeSweepDomain",
+     "kind": "typedef",
+     "file": "manufacturing/gearkit/src/gearkit/CircularSplineEnvelope.hx",
+     "fields": [
+      {
+       "name": "bins",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "circularTeeth",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "from",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "rHi",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "rLo",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "steps",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "to",
+       "kind": "var",
+       "signature": ":Float"
       }
      ]
     },
@@ -780,9 +869,52 @@
       {
        "name": "run",
        "kind": "method",
-       "signature": "(spline:CircularSpline, pair:StrainWavePair, errors:MeshErrors, thetaSamples:Int = 24, thetaFrom:Float = 0.0, thetaSpan:Float = -1.0, pointSamples:Int = 64, contactTolerance:Float = 0.001, contactOffset:Float = 0.0, sectionLimit:Float = 2.0):FixedMeshReport",
+       "signature": "(spline:CircularSpline, pair:StrainWavePair, errors:MeshErrors, thetaSamples:Int = 24, ?options:FixedMeshOptions):FixedMeshReport",
        "static": true,
        "doc": "`contactOffset` mm is added to every clearance: contact is declared at clearance `-contactOffset`. Pass the circular\nspline's `deviationBound` to mesh a spline against the flexspline it was derived from. A tooth counts as in contact\nwhen its closest point is within `contactTolerance` mm of contact. `sectionLimit` keeps only teeth within that section\nangle of the major axis (default: all). It exists for the rigid planetary limit, where a 200/202 involute pair\ninterferes away from the mesh zone, as every full-depth involute pair with a tooth difference of two does."
+      }
+     ]
+    },
+    {
+     "name": "FixedMeshOptions",
+     "kind": "typedef",
+     "file": "manufacturing/gearkit/src/gearkit/FixedMesh.hx",
+     "fields": [
+      {
+       "name": "contactOffset",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "contactTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "pointSamples",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "sectionLimit",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "thetaFrom",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "thetaSpan",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
       }
      ]
     },
@@ -1179,7 +1311,50 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(s:GearSpec, controlRadius:Float, ?measurementRadius:Float, ?pitchZ:Float, ?profileZ:Float, ?tipFormRadius:Float, ?profileCutoff:Float, ?helixCutoff:Float)"
+       "signature": "(s:GearSpec, controlRadius:Float, ?options:GearInspectionOptions)"
+      }
+     ]
+    },
+    {
+     "name": "GearInspectionOptions",
+     "kind": "typedef",
+     "file": "manufacturing/gearkit/src/gearkit/GearInspection.hx",
+     "fields": [
+      {
+       "name": "helixCutoff",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "measurementRadius",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "pitchZ",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "profileCutoff",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "profileZ",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "tipFormRadius",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
       }
      ]
     },
@@ -1393,7 +1568,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(module:Float, teeth:Int, faceWidth:Float, form:ToothForm, internal:Bool = false, profileShift:Float = 0, ?cutterTipRadius:Float, ?tipFilletRadius:Float, ?evaluation:GearEvaluationRange)"
+       "signature": "(module:Float, teeth:Int, faceWidth:Float, form:ToothForm, internal:Bool = false, profileShift:Float = 0, ?options:GearSpecOptions)"
       },
       {
        "name": "sign",
@@ -1439,6 +1614,31 @@
      ]
     },
     {
+     "name": "GearSpecOptions",
+     "kind": "typedef",
+     "file": "manufacturing/gearkit/src/gearkit/GearSpec.hx",
+     "fields": [
+      {
+       "name": "cutterTipRadius",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "evaluation",
+       "kind": "var",
+       "signature": ":GearEvaluationRange",
+       "optional": true
+      },
+      {
+       "name": "tipFilletRadius",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ]
+    },
+    {
      "name": "GearTrace",
      "kind": "class",
      "file": "manufacturing/gearkit/src/gearkit/GearTrace.hx",
@@ -1460,6 +1660,12 @@
        "name": "filtered",
        "kind": "var",
        "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "cutoff",
+       "kind": "var",
+       "signature": ":Float",
        "final": true
       },
       {
@@ -1505,21 +1711,42 @@
        "final": true
       },
       {
-       "name": "cutoff",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(tooth:Int, flank:Int, x:Array<Float>, y:Array<Float>, cutoff:Float, start:Float, end:Float, slopeLength:Float)"
+       "signature": "(tooth:Int, flank:Int, x:Array<Float>, y:Array<Float>, window:GearTraceWindow)"
       },
       {
        "name": "gaussian",
        "kind": "method",
        "signature": "(x:Array<Float>, y:Array<Float>, cutoff:Float):Array<Float>",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "GearTraceWindow",
+     "kind": "typedef",
+     "file": "manufacturing/gearkit/src/gearkit/GearTrace.hx",
+     "fields": [
+      {
+       "name": "cutoff",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "end",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "slopeLength",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Float"
       }
      ]
     },
@@ -1820,6 +2047,37 @@
        "kind": "method",
        "signature": "(samples:Int):Array<Vec2>",
        "doc": "Closed polygon of one pitch, including root and tip lands. Mirror for the left flank."
+      }
+     ]
+    },
+    {
+     "name": "InvoluteSplineOptions",
+     "kind": "typedef",
+     "file": "manufacturing/gearkit/src/gearkit/CircularSpline.hx",
+     "fields": [
+      {
+       "name": "addendumFactor",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "cutterTipRadius",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "tipFilletRadius",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "tipRelief",
+       "kind": "var",
+       "signature": ":TipRelief",
+       "optional": true
       }
      ]
     },
@@ -2409,26 +2667,6 @@
        "final": true
       },
       {
-       "name": "pressureAngle",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "final": true,
-       "doc": "Involute pressure angle; null for forms that define their own flank."
-      },
-      {
-       "name": "addendumFactor",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Involute flexspline tooth variants (defaults: full-depth, unshifted, no relief): addendum in modules, profile shift in\nmodules, tip relief. Only the involute form takes them."
-      },
-      {
-       "name": "tipRelief",
-       "kind": "var",
-       "signature": ":Null<TipRelief>",
-       "final": true
-      },
-      {
        "name": "name",
        "kind": "var",
        "signature": ":String",
@@ -2471,15 +2709,35 @@
        "final": true
       },
       {
+       "name": "pressureAngle",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Involute pressure angle; null for forms that define their own flank."
+      },
+      {
+       "name": "addendumFactor",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Involute flexspline tooth variants (defaults: full-depth, unshifted, no relief): addendum in modules, profile shift in\nmodules, tip relief. Only the involute form takes them."
+      },
+      {
        "name": "profileShift",
        "kind": "var",
        "signature": ":Float",
        "final": true
       },
       {
+       "name": "tipRelief",
+       "kind": "var",
+       "signature": ":Null<TipRelief>",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(name:String, form:String, module:Float, flexTeeth:Int, circularTeeth:Int, kappa:Float, cam:String, ?pressureAngle:Float, addendumFactor:Float = 1.0, profileShift:Float = 0, ?tipRelief:TipRelief)"
+       "signature": "(spec:StrainWaveInputSpec)"
       },
       {
        "name": "w0",
@@ -2496,6 +2754,72 @@
        "name": "circularPitchRadius",
        "kind": "method",
        "signature": "():Float"
+      }
+     ]
+    },
+    {
+     "name": "StrainWaveInputSpec",
+     "kind": "typedef",
+     "file": "manufacturing/gearkit/src/gearkit/StrainWaveInput.hx",
+     "fields": [
+      {
+       "name": "addendumFactor",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "cam",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "circularTeeth",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "flexTeeth",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "form",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "kappa",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "module",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "pressureAngle",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "profileShift",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "tipRelief",
+       "kind": "var",
+       "signature": ":TipRelief",
+       "optional": true
       }
      ]
     },

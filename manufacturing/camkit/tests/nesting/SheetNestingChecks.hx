@@ -15,6 +15,15 @@ import materia.sheet.SheetProjectRecord;
 import materia.sheet.SheetStockSpec;
 import materia.sheet.SheetPolygon.SheetShape;
 
+private typedef ReqOptions = {
+  ?shape:SheetShape,
+  ?partId:String,
+  ?partRevision:Int,
+  ?materialId:String,
+  ?directionConstraint:String,
+  ?allowedAngles:Array<Float>
+}
+
 class SheetNestingChecks {
   static var assertions = 0;
   static var outputDirectory:Null<String> = null;
@@ -36,30 +45,28 @@ class SheetNestingChecks {
     height: h,
     thickness: 18
   };
-  static function req(id:String, w:Float, h:Float, quantity:Int = 1, ?shape:SheetShape, ?partId:String,
-      partRevision:Int = 1, materialId:String = "mdf", directionConstraint:String = "free",
-      ?allowedAngles:Array<Float>):SheetPartRequirement return {
-        id: id,
-        revision: 1,
-        partId: partId ?? id,
-        partRevision: partRevision,
-        quantity: quantity,
-        materialId: materialId,
-        lengthUnit: "mm",
-        thickness: 18,
-        thicknessToleranceMinus: 0.5,
-        thicknessTolerancePlus: 0.5,
-        blankWidth: w,
-        blankHeight: h,
-        widthToleranceMinus: 0,
-        widthTolerancePlus: 0,
-        heightToleranceMinus: 0,
-        heightTolerancePlus: 0,
-        allowedRotations: [0, 90],
-        allowedAngles: allowedAngles,
-        directionConstraint: directionConstraint,
-        shape: shape
-      };
+  static function req(id:String, w:Float, h:Float, quantity:Int = 1, ?options:ReqOptions):SheetPartRequirement return {
+    id: id,
+    revision: 1,
+    partId: options?.partId ?? id,
+    partRevision: options?.partRevision ?? 1,
+    quantity: quantity,
+    materialId: options?.materialId ?? "mdf",
+    lengthUnit: "mm",
+    thickness: 18,
+    thicknessToleranceMinus: 0.5,
+    thicknessTolerancePlus: 0.5,
+    blankWidth: w,
+    blankHeight: h,
+    widthToleranceMinus: 0,
+    widthTolerancePlus: 0,
+    heightToleranceMinus: 0,
+    heightTolerancePlus: 0,
+    allowedRotations: [0, 90],
+    allowedAngles: options?.allowedAngles,
+    directionConstraint: options?.directionConstraint ?? "free",
+    shape: options?.shape
+  };
   static function projectWith(stockSpecs:Array<SheetStockSpec>, requirements:Array<SheetPartRequirement>,
       plans:Array<SheetCutPlan>):SheetProjectRecord {
     final empty = SheetProjectCodec.empty();
@@ -116,7 +123,7 @@ class SheetNestingChecks {
       SheetPlanExporter.svg(plan, stock, result.requirements, checked)).unwrap();
   }
   static function legacyFingerprint():Void {
-    final legacy = req("legacy-panel", 700, 750, 3, partId: "panel", partRevision: 2);
+    final legacy = req("legacy-panel", 700, 750, 3, {partId: "panel", partRevision: 2});
     final before = SheetPlanValidator.requirementFingerprint(legacy);
     final expectedRectangular = materia.project.CanonicalJson.digest({
       id: legacy.id,
@@ -140,12 +147,19 @@ class SheetNestingChecks {
     });
     check(before == expectedRectangular,
       "rectangular fingerprint uses CanonicalJson and omits absent polygon and angle fields");
-    final withShape = req("legacy-panel", 700, 750, 3, shape: SheetPolygon.rectangle(0, 0, 700, 750), partId: "panel",
-      partRevision: 2);
+    final withShape = req("legacy-panel", 700, 750, 3, {
+      shape: SheetPolygon.rectangle(0, 0, 700, 750),
+      partId: "panel",
+      partRevision: 2
+    });
     final shapeHash = SheetPlanValidator.requirementFingerprint(withShape);
     check(shapeHash != before, "polygon capture participates in staleness fingerprint");
-    final withAngles = req("legacy-panel", 700, 750, 3, shape: SheetPolygon.rectangle(0, 0, 700, 750), partId: "panel",
-      partRevision: 2, allowedAngles: [0.0, 90.0, 180.0, 270.0]);
+    final withAngles = req("legacy-panel", 700, 750, 3, {
+      shape: SheetPolygon.rectangle(0, 0, 700, 750),
+      partId: "panel",
+      partRevision: 2,
+      allowedAngles: [0.0, 90.0, 180.0, 270.0]
+    });
     check(SheetPlanValidator.requirementFingerprint(withAngles) != shapeHash,
       "free-form angle policy participates in staleness fingerprint");
   }
@@ -265,7 +279,7 @@ class SheetNestingChecks {
       SheetPoint(x: 0.0, y: 80.0)
     ]];
     var s = stock(105, 105);
-    var r = CamSheetNester.nest([req("L", 80, 80, 2, l)],
+    var r = CamSheetNester.nest([req("L", 80, 80, 2, {shape: l})],
       [CamNestStock(stock: s, quantity: 1)],
       {toolDiameter: 4, gap: 1, edgeMargin: 0, seed: 31, minimumRemnantSide: 10});
     check(r.plans.length == 1 && SheetFreeLayout.placements(r.plans[0]).length == 2,
@@ -282,7 +296,7 @@ class SheetNestingChecks {
     final ring = SheetPolygon.rectangle(0, 0, 200, 200);
     ring.push(SheetPolygon.rectangle(40, 40, 120, 120)[0]);
     s = stock(200, 200);
-    r = CamSheetNester.nest([req("ring", 200, 200, 1, ring), req("plug", 80, 80)],
+    r = CamSheetNester.nest([req("ring", 200, 200, 1, {shape: ring}), req("plug", 80, 80)],
       [CamNestStock(stock: s, quantity: 1)],
       {toolDiameter: 6, gap: 1, edgeMargin: 0, seed: 31, minimumRemnantSide: 10});
     check(r.plans.length == 1 && r.stats.decompositions > 0, "material decomposition honors a real hole");
@@ -300,7 +314,7 @@ class SheetNestingChecks {
       "free-form placement maps into SR11 CAM outer and hole boundaries");
   }
   static function rotationAndSheets():Void {
-    final locked = req("grain", 90, 50, directionConstraint: "width-aligned");
+    final locked = req("grain", 90, 50, 1, {directionConstraint: "width-aligned"});
     var s = stock(60, 100);
     rejects(() -> CamSheetNester.nest([locked], [CamNestStock(stock: s, quantity: 1)], {
       toolDiameter: 6,
@@ -308,7 +322,7 @@ class SheetNestingChecks {
       edgeMargin: 0
     }),
       "grain lock does not rotate a part just to fit");
-    final unlocked = req("grain", 90, 50, directionConstraint: "free");
+    final unlocked = req("grain", 90, 50, 1, {directionConstraint: "free"});
     var r = CamSheetNester.nest([unlocked], [CamNestStock(stock: s, quantity: 1)], {
       toolDiameter: 6,
       gap: 1,
@@ -322,7 +336,7 @@ class SheetNestingChecks {
       edgeMargin: 5
     });
     check(SheetFreeLayout.placements(r.plans[0])[0].angle == 0, "grain-locked part keeps orientation");
-    final free = req("angle", 20, 70, allowedAngles: [45.0]);
+    final free = req("angle", 20, 70, 1, {allowedAngles: [45.0]});
     s = stock(100, 100);
     r = CamSheetNester.nest([free], [CamNestStock(stock: s, quantity: 1)],
       {toolDiameter: 6, gap: 1, edgeMargin: 5});

@@ -107,8 +107,12 @@ class WeldPlanningTests {
       processkit.skill.WeldPlan.WeldSegment(requested.start(), requested.stop(), "observable seam",
         Vec3(0, 0, 1))
     ], requested.parameters);
-    final tracked = processkit.WeldPathProblem(trackedPlan, WRIST, [WeldCorner.AROUND], "weld-task", 0.05, 0.0, 0.0,
-      motionkit.path.OrientationPolicy.Interpolated);
+    final tracked = processkit.WeldPathProblem(trackedPlan, WRIST, [WeldCorner.AROUND], "weld-task", {
+      approachSpeed: 0.05,
+      startDistance: 0.0,
+      airClearance: 0.0,
+      orientationPolicy: motionkit.path.OrientationPolicy.Interpolated
+    });
     for (alternative in [tracked, tracked.reversed(), tracked.recovery(0.02), tracked.withAirClearance(0.01)]) {
       for (section in alternative.sections) {
         for (primitive in section.primitives) {
@@ -231,14 +235,7 @@ class WeldPlanningTests {
       motionkit.robot.CandidateProblem.CandidateSamplingOptions(8, 2, 4),
       null,
       world,
-      8,
-      false,
-      null,
-      null,
-      null,
-      0,
-      null,
-      problem.contact);
+      {contactPose: problem.contact});
     final curves = planner.planSections(problem.sections, request);
     check(curves.length == 4, "one joined weld problem refines all four process timing sections");
     var offset = 0.0;
@@ -277,26 +274,28 @@ class WeldPlanningTests {
       defer {
         acceptedEntry?.dispose();
       }
-      freeCurves = problem.select(fixture.arm, freeRequest, null, world, (from, to) -> {
-        entryChecks++;
-        final previousEntry = acceptedEntry;
-        if (previousEntry != null) {
-          previousEntry.dispose();
-          acceptedEntry = null;
+      freeCurves = problem.select(fixture.arm, freeRequest, {clearance: world,
+        entryCheck: (from, to) -> {
+          entryChecks++;
+          final previousEntry = acceptedEntry;
+          if (previousEntry != null) {
+            previousEntry.dispose();
+            acceptedEntry = null;
+          }
+          final generated = motionkit.trajectory.Trajectory.generateStateToState({
+            position: from,
+            velocity: [for (_ in from) 0.0],
+            acceleration: [for (_ in from) 0.0]
+          },
+            to,
+            {velocity: [for (_ in from) 3.0], acceleration: [for (_ in from) 2.0], jerk: [for (_ in from) 20.0]});
+          acceptedEntry = generated;
+          return motionkit.robot.TrajectoryClearance.violation(world,
+            generated,
+            false,
+            0.01,
+            q -> problem.contact(solver.forward(q)));
         }
-        final generated = motionkit.trajectory.Trajectory.generateStateToState(from,
-          [for (_ in from) 0.0],
-          [for (_ in from) 0.0],
-          to,
-          [for (_ in from) 3.0],
-          [for (_ in from) 2.0],
-          [for (_ in from) 20.0]);
-        acceptedEntry = generated;
-        return motionkit.robot.TrajectoryClearance.violation(world,
-          generated,
-          false,
-          0.01,
-          q -> problem.contact(solver.forward(q)));
       });
       final finalEntry = acceptedEntry;
       check(entryChecks > 0 && finalEntry != null, "free weld start checks its actual generated entry motion");
@@ -322,23 +321,25 @@ class WeldPlanningTests {
     final compiler = motionkit.robot.ProgramCompiler(solver,
       motionkit.trajectory.ValidationLimits(6, std.Int64.ofInt(1), std.Int64.ofInt(0)),
       "weld-task",
-      [for (_ in measured) 3.0],
-      [for (_ in measured) 2.0],
-      [for (_ in measured) 20.0],
-      [for (_ in measured) "WeldPlanningTests explicit scenario jerk input"],
-      motionkit.robot.StartTolerances.uniform(6, 0.01, 0.01, 0.01),
-      null,
-      0.002,
-      0.2,
-      0.001,
-      0.02,
-      IkTolerance(1e-6, 1e-6));
-    final forwardSelection = problem.selectWithCost(fixture.arm, freeRequest, null, world);
+      {
+        maxVelocity: [for (_ in measured) 3.0],
+        maxAcceleration: [for (_ in measured) 2.0],
+        maxJerk: [for (_ in measured) 20.0],
+        jerkProvenance: [for (_ in measured) "WeldPlanningTests explicit scenario jerk input"],
+        startTolerances: motionkit.robot.StartTolerances.uniform(6, 0.01, 0.01, 0.01)
+      },
+      {
+        cartesianResolution: 0.002,
+        maxJointJump: 0.2,
+        positionTolerance: 0.001,
+        orientationTolerance: 0.02,
+        ikTolerance: IkTolerance(1e-6, 1e-6)
+      });
+    final forwardSelection = problem.selectWithCost(fixture.arm, freeRequest, {clearance: world});
     final reverseProblem = problem.reversed();
     final reverseSelection = reverseProblem.selectWithCost(fixture.arm,
       reverseProblem.request(measured, compiler.ikTolerance, compiler.perJointMaxJump, compiler.maxVelocity),
-      null,
-      world);
+      {clearance: world});
     check(Math.isFinite(forwardSelection.cost) && Math.isFinite(reverseSelection.cost),
       "both travel directions expose the shared ladder objective without timing");
     final recoveryProblem = problem.recovery(0.037);
@@ -347,8 +348,8 @@ class WeldPlanningTests {
       compiler.perJointMaxJump,
       compiler.maxVelocity);
     var recoveryEntries = 0;
-    final recoveryCurves = recoveryProblem.select(fixture.arm,
-      recoveryRequest, null, world, (from, to) -> {
+    final recoveryCurves = recoveryProblem.select(fixture.arm, recoveryRequest, {clearance: world,
+      entryCheck: (from, to) -> {
         recoveryEntries++;
         final entry = compiler.generateEntry(from, to);
         defer entry.dispose();
@@ -361,7 +362,8 @@ class WeldPlanningTests {
           a: "entry", b: "blocked test route", distance: 0.0, required: 0.003
         }
           : violation;
-      });
+      }
+    });
     check(recoveryEntries > 1, "recovery ladder retries after rejecting a generated entry motion");
     final recoveryProgram = processkit.WeldPathProgram(recoveryProblem,
       recoveryCurves,
@@ -703,22 +705,25 @@ class WeldPlanningTests {
     final compiler = motionkit.robot.ProgramCompiler(solver,
       motionkit.trajectory.ValidationLimits(3, std.Int64.ofInt(1), std.Int64.ofInt(0)),
       "weld-task",
-      [1.0, 1, 1],
-      [2.0, 2, 2],
-      [20.0, 20, 20],
-      [for (_ in 0...3) "WeldPlanningTests explicit scenario jerk input"],
-      motionkit.robot.StartTolerances.uniform(3, 0.01, 0.01, 0.01),
-      null,
-      0.002,
-      0.2,
-      0.001,
-      0.02,
-      IkTolerance(1e-6, 1e-6));
+      {
+        maxVelocity: [1.0, 1, 1],
+        maxAcceleration: [2.0, 2, 2],
+        maxJerk: [20.0, 20, 20],
+        jerkProvenance: [for (_ in 0...3) "WeldPlanningTests explicit scenario jerk input"],
+        startTolerances: motionkit.robot.StartTolerances.uniform(3, 0.01, 0.01, 0.01)
+      },
+      {
+        cartesianResolution: 0.002,
+        maxJointJump: 0.2,
+        positionTolerance: 0.001,
+        orientationTolerance: 0.02,
+        ikTolerance: IkTolerance(1e-6, 1e-6)
+      });
     final request = problem.request(start, compiler.ikTolerance, compiler.perJointMaxJump, compiler.maxVelocity);
     check(request.distances.length > 150, "woven selection samples curvature beyond the spatial step");
-    final curves = problem.select(group,
-      request,
-      motionkit.robot.CandidateProblem.CandidateSamplingOptions(1, 1, 1, true));
+    final curves = problem.select(group, request, {
+      sampling: motionkit.robot.CandidateProblem.CandidateSamplingOptions(1, 1, 1, true)
+    });
     final program = processkit.WeldPathProgram(problem, curves, {arc: "arc", wireSpeed: "wire", voltage: "voltage"});
     final compiled = program.compile(compiler, group, start, std.Int64.ofInt(990));
     for (section in 0...program.sectionOps.length) {
@@ -1019,23 +1024,19 @@ class WeldPlanningTests {
         // The sampled entry sweep clears, but the compiler's actual entry
         // passes through the obstacle on the first two entry branches.
         final q = planned.entry.joints[0] < 1.0 ? 3.0 : 1.0;
-        final trajectory = motionkit.trajectory.Trajectory.generateStateToState([q],
-          [0.0],
-          [0.0],
+        final trajectory = motionkit.trajectory.Trajectory.generateStateToState({
+          position: [q],
+          velocity: [0.0],
+          acceleration: [0.0]
+        },
           [q + 0.001],
-          [3.0],
-          [2.0],
-          [100.0]);
+          {velocity: [3.0], acceleration: [2.0], jerk: [100.0]});
         final limits = motionkit.trajectory.ValidationLimits(1, std.Int64.ofInt(1), std.Int64.ofInt(1));
         final plan = motionkit.trajectory.ExecutionPlan.create(trajectory,
           limits,
           std.Int64.ofInt(1),
-          [q],
-          [0.0],
-          [0.0],
-          [0.01],
-          [0.01],
-          [0.01]);
+          {positions: [q], velocities: [0.0], accelerations: [0.0]},
+          {position: [0.01], velocity: [0.01], acceleration: [0.01]});
         trajectory.dispose();
         return motionkit.robot.CompiledProgram([motionkit.robot.ProgramBlock([plan], [op], null)], []);
       });

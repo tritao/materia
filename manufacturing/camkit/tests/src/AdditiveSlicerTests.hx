@@ -76,13 +76,14 @@ class AdditiveSlicerTests {
     return PrinterProfile(p.bedCenterX,
       p.bedCenterY,
       p.purgeStart,
-      p.purgeEnd,
-      p.purgeHeight,
-      p.purgeWidth,
-      p.purgeSpeed,
-      p.home,
-      p.parkLift,
-      length);
+      p.purgeEnd, {
+        purgeHeight: p.purgeHeight,
+        purgeWidth: p.purgeWidth,
+        purgeSpeed: p.purgeSpeed,
+        home: p.home,
+        parkLift: p.parkLift,
+        purgePrimeLength: length
+      });
   }
 
   static function startupPrime(program:ToolpathProgram):Float {

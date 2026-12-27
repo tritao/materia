@@ -37,10 +37,11 @@ class PanelCoupon {
         InsideProfile,
         PanelContours.relievedRectangle(35 + 50 * i, 40, 30 + c, stock.measuredThickness + c, router / 2),
         stock.measuredThickness,
-        router,
-        MachiningSide.PositiveZ,
-        true,
-        router));
+        router, {
+          side: MachiningSide.PositiveZ,
+          through: true,
+          relief: router
+        }));
     }
     final fixed:PanelPlan = {
       id: pair.fixed.id,

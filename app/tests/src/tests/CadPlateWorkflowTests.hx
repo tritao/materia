@@ -516,13 +516,13 @@ class CadPlateWorkflowTests {
       }
       // Exercise the genuinely unresolved case: this attached sketch has no
       // geometric fallback recipe, so undo must restore the unresolved identity.
-      final repairTarget = ConstrainedSketchFeature(feature.sketch(),
-        support,
-        null,
-        feature.supportXDirection,
-        feature.supportOffset,
-        feature.supportFlipped,
-        sourceReference.currentShape());
+      final repairTarget = ConstrainedSketchFeature(feature.sketch(), {
+        support: support,
+        xDirection: feature.supportXDirection,
+        offset: feature.supportOffset,
+        flipped: feature.supportFlipped,
+        face: sourceReference.currentShape()
+      });
       scene.cadSession(id).perform(owner -> {
         owner.document.add(repairTarget);
         owner.document.recompute();
@@ -533,16 +533,18 @@ class CadPlateWorkflowTests {
 
       // Model a saved reference whose original support face disappeared. The UI must
       // require an explicit replacement pick before it allows the authored repair.
-      final broken = TopologyFingerprint.fromData(CadKit.ShapeKind.Face,
-        CadKit.SurfaceKind.Plane,
-        CadKit.CurveKind.Unknown,
-        1000000000.0,
-        1000000000.0,
-        1000000000.0,
-        0.0,
-        0.0,
-        1.0,
-        1.0);
+      final broken = TopologyFingerprint.fromData({
+        kind: CadKit.ShapeKind.Face,
+        surfaceKind: CadKit.SurfaceKind.Plane,
+        curveKind: CadKit.CurveKind.Unknown,
+        x: 1000000000.0,
+        y: 1000000000.0,
+        z: 1000000000.0,
+        dx: 0.0,
+        dy: 0.0,
+        dz: 1.0,
+        measure: 1.0
+      });
       reference.restore(null, broken, ReferenceState.Unresolved);
       check(app.model.SceneReferenceRepair.selectedSketchSupportStatus(scene) != null
         && !app.model.SceneReferenceRepair.canRepairSelectedSketchSupportFace(scene),
@@ -618,13 +620,13 @@ class CadPlateWorkflowTests {
         final names = Present.of(shape).elementNames(CadKit.ShapeKind.Face);
         final top = names.indexOf("f" + plate.id.toInt() + ":box.+z");
         final face = shape.subshape(CadKit.ShapeKind.Face, top);
-        d.add(ConstrainedSketchFeature(square(),
-          body,
-          null,
-          cadkit.modeling.Vector.X(),
-          0,
-          false,
-          face));
+        d.add(ConstrainedSketchFeature(square(), {
+          support: body,
+          xDirection: cadkit.modeling.Vector.X(),
+          offset: 0,
+          flipped: false,
+          face: face
+        }));
         face.close();
         d.recompute();
         sketchIndex = d.featureCount() - 1;
@@ -705,13 +707,13 @@ class CadPlateWorkflowTests {
         final shape = Present.of(body.currentShape());
         final top = Present.of(shape).elementNames(CadKit.ShapeKind.Face).indexOf("f" + plate.id.toInt() + ":box.+z");
         final face = shape.subshape(CadKit.ShapeKind.Face, top);
-        d.add(ConstrainedSketchFeature(square(),
-          body,
-          null,
-          cadkit.modeling.Vector.X(),
-          0,
-          false,
-          face));
+        d.add(ConstrainedSketchFeature(square(), {
+          support: body,
+          xDirection: cadkit.modeling.Vector.X(),
+          offset: 0,
+          flipped: false,
+          face: face
+        }));
         face.close();
         d.recompute();
         sketchIndex = d.featureCount() - 1;
@@ -800,18 +802,20 @@ class CadPlateWorkflowTests {
 
       step = "break the edge reference and pick a replacement";
       // As a saved reference whose edge is gone would load.
-      final broken = TopologyFingerprint.fromData(CadKit.ShapeKind.Edge,
-        CadKit.SurfaceKind.Unknown,
-        CadKit.CurveKind.Line,
-        1e9,
-        1e9,
-        1e9,
-        0,
-        1,
-        0,
-        1,
-        true,
-        "f99:gone");
+      final broken = TopologyFingerprint.fromData({
+        kind: CadKit.ShapeKind.Edge,
+        surfaceKind: CadKit.SurfaceKind.Unknown,
+        curveKind: CadKit.CurveKind.Line,
+        x: 1e9,
+        y: 1e9,
+        z: 1e9,
+        dx: 0,
+        dy: 1,
+        dz: 0,
+        measure: 1,
+        midpoint: true,
+        name: "f99:gone"
+      });
       reference.restore(null, broken, ReferenceState.Unresolved);
       check(scene.selectTreeKey(id + ":feature:" + filletIndex), "select the fillet");
       final output = Present.of(Present.of(session.document.outputFeatureOrNull()).currentShape());

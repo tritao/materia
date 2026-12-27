@@ -9,6 +9,41 @@ enum Projection {
   Exterior(from:Face);
 }
 
+private typedef OpeningBand = {
+  final l:Float;
+  final r:Float;
+  final a:Float;
+  final b:Float;
+  final start:Float;
+  final end:Float;
+}
+
+private typedef PrismSpec = {
+  final base:Float;
+  final flat:Bool;
+  final vertical:Bool;
+  final profile:Array<Roof.ProfilePoint>;
+  final startDepth:Float;
+  final endDepth:Float;
+}
+
+private typedef BoxBounds = {
+  final x:Float;
+  final y:Float;
+  final east:Float;
+  final north:Float;
+  final low:Float;
+  final high:Float;
+}
+
+private typedef ProjectedRect = {
+  final l:Float;
+  final r:Float;
+  final low:Float;
+  final high:Float;
+  final depth:Float;
+}
+
 /** Projected faces in paint order. A null outline denotes a rectangle. */
 class Orthographic {
   final layers:Array<{face:SectionFace, depth:Float, order:Int}> = [];
@@ -51,16 +86,36 @@ class Orthographic {
     }
     for (level in building.storeys) addStorey(building, level);
     for (s in building.stairs) {
-      for (p in s.pieces)
-        prism(s.spec.id, Flight, s.bottom, p.horizontal, p.vertical, p.path, p.low, p.high);
+      for (p in s.pieces) {
+        prism(s.spec.id, Flight, {
+          base: s.bottom,
+          flat: p.horizontal,
+          vertical: p.vertical,
+          profile: p.path,
+          startDepth: p.low,
+          endDepth: p.high
+        });
+      }
     }
     for (b in building.beams) {
-      box(b.spec.id, Girder, b.left, b.south, b.left + b.sizeX(), b.south + b.sizeY(),
-        b.bottom, b.bottom + b.spec.depth);
+      box(b.spec.id, Girder, {
+        x: b.left,
+        y: b.south,
+        east: b.left + b.sizeX(),
+        north: b.south + b.sizeY(),
+        low: b.bottom,
+        high: b.bottom + b.spec.depth
+      });
     }
     for (c in building.columns) {
-      box(c.id, Post, c.left(), c.south(), c.left() + c.width, c.south() + c.depth,
-        c.bottom, c.bottom * 1.0 + c.height);
+      box(c.id, Post, {
+        x: c.left(),
+        y: c.south(),
+        east: c.left() + c.width,
+        north: c.south() + c.depth,
+        low: c.bottom,
+        high: c.bottom * 1.0 + c.height
+      });
     }
     for (r in building.roofs) addRoof(r);
     finalizeBoundsAndSite(building);
@@ -94,7 +149,13 @@ class Orthographic {
       final p = alongX ? a.y : a.x;
       final q = alongX ? b.y : b.x;
       if (exterior) {
-        project(id, kind, Math.min(u, v), Math.max(u, v), low, high, (fromHigh ? -1 : 1) * (p + q) / 2);
+        project(id, kind, {
+          l: Math.min(u, v),
+          r: Math.max(u, v),
+          low: low,
+          high: high,
+          depth: (fromHigh ? -1 : 1) * (p + q) / 2
+        });
       } else if ((p > offset) != (q > offset)) hits.push(u + (offset - p) * (v - u) / (q - p));
       a = b;
     }
@@ -106,7 +167,14 @@ class Orthographic {
     for (pad in building.pads) {
       for (p in pad.parts) {
         if (p.path == null) {
-          box(pad.id, Floor, p.west, p.south, p.east, p.north, p.bottom, p.top);
+          box(pad.id, Floor, {
+            x: p.west,
+            y: p.south,
+            east: p.east,
+            north: p.north,
+            low: p.bottom,
+            high: p.top
+          });
         }
         else {
           final hits = polygonHits(p.path, pad.id, Floor, p.bottom, p.top);
@@ -237,9 +305,14 @@ class Orthographic {
     }
   }
 
-  function addPolygonOpeningBand(part:PolygonRoom.PolygonPart, o:Opening, first:Int, sill:Float, l:Float, r:Float,
-      a:Float, b:Float, start:Float, end:Float, fill:Null<SectionKind>):Void {
-    final path = [for (p in [[l, a], [r, a], [r, b], [l, b]]) part.point(o.along + p[0], p[1] - part.depth / 2)];
+  function addPolygonOpeningBand(part:PolygonRoom.PolygonPart, o:Opening, first:Int, sill:Float,
+      band:OpeningBand, fill:Null<SectionKind>):Void {
+    final path = [for (p in [
+      [band.l, band.a],
+      [band.r, band.a],
+      [band.r, band.b],
+      [band.l, band.b]
+    ]) part.point(o.along + p[0], p[1] - part.depth / 2)];
     final cuts:Array<Float> = [];
     var prev = path[3];
     for (p in path) {
@@ -253,8 +326,8 @@ class Orthographic {
     if (cuts.length != 2) return;
     final cutLeft = Math.min(cuts[0], cuts[1]);
     final cutRight = Math.max(cuts[0], cuts[1]);
-    if (fill == null) subtract(first, true, cutLeft, cutRight, sill + start, sill + end);
-    else add(o.id, fill, cutLeft, cutRight, sill + start, sill + end);
+    if (fill == null) subtract(first, true, cutLeft, cutRight, sill + band.start, sill + band.end);
+    else add(o.id, fill, cutLeft, cutRight, sill + band.start, sill + band.end);
   }
 
   function addPolygonParts(building:Building, level:Storey):Void {
@@ -295,16 +368,40 @@ class Orthographic {
           final v = alongX ? b.x : b.y;
           final depth = fromHigh ? -Math.max(alongX ? a.y : a.x, alongX ? b.y : b.x)
             : Math.min(alongX ? a.y : a.x, alongX ? b.y : b.x);
-          project(o.id, o.kind == "door" ? Door : Window, Math.min(u, v), Math.max(u, v), sill, sill + o.height,
-            depth);
+          project(o.id, o.kind == "door" ? Door : Window, {
+            l: Math.min(u, v),
+            r: Math.max(u, v),
+            low: sill,
+            high: sill + o.height,
+            depth: depth
+          });
         } else {
-          addPolygonOpeningBand(part, o, first, sill, 0, o.width, 0, part.depth, -o.cutBelow(), o.height, null);
+          addPolygonOpeningBand(part, o, first, sill, {
+            l: 0,
+            r: o.width,
+            a: 0,
+            b: part.depth,
+            start: -o.cutBelow(),
+            end: o.height
+          }, null);
           if (o.lintelHeight > 0) {
-            addPolygonOpeningBand(part, o, first, sill, -o.bearing(), o.width + o.bearing(), 0,
-              part.depth, o.height, o.height + o.lintelHeight, null);
+            addPolygonOpeningBand(part, o, first, sill, {
+              l: -o.bearing(),
+              r: o.width + o.bearing(),
+              a: 0,
+              b: part.depth,
+              start: o.height,
+              end: o.height + o.lintelHeight
+            }, null);
           }
-          insertPieces(o, part.depth, (k, l, r, a, b, pz, h) -> addPolygonOpeningBand(part, o, first, sill, l, r, a, b,
-            pz, h, k));
+          insertPieces(o, part.depth, (k, l, r, a, b, pz, h) -> addPolygonOpeningBand(part, o, first, sill, {
+            l: l,
+            r: r,
+            a: a,
+            b: b,
+            start: pz,
+            end: h
+          }, k));
         }
       }
     }
@@ -315,7 +412,14 @@ class Orthographic {
       final firstSlab = faces.length;
       final p = slab.part;
       if (exterior || slab.layers.length == 0) {
-        box(slab.id, Floor, p.x, p.y, p.east(), p.north(), z - slab.thickness, z);
+        box(slab.id, Floor, {
+          x: p.x,
+          y: p.y,
+          east: p.east(),
+          north: p.north(),
+          low: z - slab.thickness,
+          high: z
+        });
       } else if (alongX ? offset >= p.y && offset < p.north() : offset >= p.x && offset < p.east()) {
         for (i in 0...slab.layers.length) {
           final part = slab.layers[i];
@@ -341,8 +445,18 @@ class Orthographic {
       final head = Roof.headFor(building, w);
       // Keep the entire exterior silhouette together. Only opening cuts
       // require rectangle subtraction before the upper profile is added.
-      if (head != null && (exterior || w.openings.length == 0)) wallProfile(w, head, z);
-      else box(w.id, WallBody, w.left(), w.bottom(), w.right(), w.top(), z, z + level.clearHeight);
+      if (head != null && (exterior || w.openings.length == 0)) {
+        wallProfile(w, head, z);
+      } else {
+        box(w.id, WallBody, {
+          x: w.left(),
+          y: w.bottom(),
+          east: w.right(),
+          north: w.top(),
+          low: z,
+          high: z + level.clearHeight
+        });
+      }
       if (exterior && alongX == w.vertical) continue;
       if (!exterior && first == faces.length) continue;
       for (opening in w.openings) {
@@ -352,7 +466,13 @@ class Orthographic {
         if (exterior) {
           // Door and glazing symbols occupy the host's outer plane.
           final depth = if (fromHigh) -(if (alongX) w.top() else w.right()) else if (alongX) w.bottom() else w.left();
-          project(opening.id, opening.kind == "door" ? Door : Window, start, end, sill, sill + opening.height, depth);
+          project(opening.id, opening.kind == "door" ? Door : Window, {
+            l: start,
+            r: end,
+            low: sill,
+            high: sill + opening.height,
+            depth: depth
+          });
           continue;
         }
         final gap = opening.installationGap;
@@ -377,8 +497,16 @@ class Orthographic {
       for (s in part.sleeves) sleeve(r.owner(part), s, part.layer);
     }
     for (part in r.trim) {
-      for (p in part.prisms)
-        prism(r.owner(part), Cover, 0, false, p.vertical, p.path, p.start, p.end, part.layer);
+      for (p in part.prisms) {
+        prism(r.owner(part), Cover, {
+          base: 0,
+          flat: false,
+          vertical: p.vertical,
+          profile: p.path,
+          startDepth: p.start,
+          endDepth: p.end
+        }, part.layer);
+      }
     }
     for (part in r.trim) {
       for (w in part.wedges) {
@@ -568,8 +696,13 @@ class Orthographic {
     }
   }
 
-  function prism(id:String, kind:SectionKind, base:Float, flat:Bool, vertical:Bool,
-      profile:Array<Roof.ProfilePoint>, startDepth:Float, endDepth:Float, ?layer:Layer):Void {
+  function prism(id:String, kind:SectionKind, spec:PrismSpec, ?layer:Layer):Void {
+    final base = spec.base;
+    final flat = spec.flat;
+    final vertical = spec.vertical;
+    final profile = spec.profile;
+    final startDepth = spec.startDepth;
+    final endDepth = spec.endDepth;
     final parallel = !flat && alongX != vertical;
     final swap = flat && !alongX;
     var l = Math.POSITIVE_INFINITY;
@@ -593,8 +726,17 @@ class Orthographic {
       return;
     }
     if (exterior) {
-      if (flat) project(id, kind, l, h, base + startDepth, base + endDepth, fromHigh ? -high : low);
-      else project(id, kind, startDepth, endDepth, base + low, base + high, fromHigh ? -h : l, layer);
+      if (flat) {
+        project(id, kind, {l: l, r: h, low: base + startDepth, high: base + endDepth, depth: fromHigh ? -high : low});
+      } else {
+        project(id, kind, {
+          l: startDepth,
+          r: endDepth,
+          low: base + low,
+          high: base + high,
+          depth: fromHigh ? -h : l
+        }, layer);
+      }
       return;
     }
     final hits:Array<Float> = [];
@@ -644,8 +786,25 @@ class Orthographic {
     final z = elevation + o.sill;
     final start = (w.vertical ? w.y : w.x) * 1.0 + o.along;
     function piece(kind:SectionKind, l:Float, r:Float, a:Float, b:Float, low:Float, high:Float):Void {
-      if (w.vertical) box(o.id, kind, w.right() - b, start + l, w.right() - a, start + r, z + low, z + high);
-      else box(o.id, kind, start + l, w.bottom() + a, start + r, w.bottom() + b, z + low, z + high);
+      if (w.vertical) {
+        box(o.id, kind, {
+          x: w.right() - b,
+          y: start + l,
+          east: w.right() - a,
+          north: start + r,
+          low: z + low,
+          high: z + high
+        });
+      } else {
+        box(o.id, kind, {
+          x: start + l,
+          y: w.bottom() + a,
+          east: start + r,
+          north: w.bottom() + b,
+          low: z + low,
+          high: z + high
+        });
+      }
     }
     insertPieces(o, t, piece);
   }
@@ -848,21 +1007,26 @@ class Orthographic {
     else faces.push(face);
   }
 
-  function box(id:String, kind:SectionKind, x:Float, y:Float,
-      east:Float, north:Float, low:Float, high:Float):Void {
+  function box(id:String, kind:SectionKind, bounds:BoxBounds):Void {
+    final x = bounds.x;
+    final y = bounds.y;
+    final east = bounds.east;
+    final north = bounds.north;
+    final low = bounds.low;
+    final high = bounds.high;
     if (exterior) {
       final depth = if (fromHigh) -(if (alongX) north else east) else if (alongX) y else x;
-      project(id, kind, alongX ? x : y, alongX ? east : north, low, high, depth);
+      project(id, kind, {l: alongX ? x : y, r: alongX ? east : north, low: low, high: high, depth: depth});
     } else if (alongX) {
       if (offset >= y && offset < north) add(id, kind, x, east, low, high);
     } else if (offset >= x && offset < east) add(id, kind, y, north, low, high);
   }
 
-  function project(id:String, kind:SectionKind, l:Float, r:Float, low:Float, high:Float, depth:Float,
-      ?layer:Layer):Void {
-    if (l >= r || low >= high) return;
-    final face = SectionFace(id, kind, reverse ? -r : l, reverse ? -l : r, low, high, null, layer);
-    layers.push({face: face, depth: depth, order: layers.length});
+  function project(id:String, kind:SectionKind, rect:ProjectedRect, ?layer:Layer):Void {
+    if (rect.l >= rect.r || rect.low >= rect.high) return;
+    final face = SectionFace(id, kind, reverse ? -rect.r : rect.l, reverse ? -rect.l : rect.r, rect.low, rect.high,
+      null, layer);
+    layers.push({face: face, depth: rect.depth, order: layers.length});
   }
 
   function add(id:String, kind:SectionKind, l:Float, r:Float, low:Float, high:Float, ?layer:Layer):Void {

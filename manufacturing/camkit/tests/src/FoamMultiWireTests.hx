@@ -93,13 +93,20 @@ class FoamMultiWireTests {
     checks = 0;
     final wires = WireSet([for (i in 0...6) p(0, -i * 0.05, 0)]);
     final frame = WireFrame(p(0, 0, 0), p(1, 0, 0), p(0, 0, -1), -0.5, 0.5);
-    final setup = Setup("boards", p(0, 0, 0), SetupStock(-0.6, 0.6, -0.5, 0.5, 1, 0, 1.05), frame, wires);
-    final settings = FoamCutSettings(0.01, 46.5, 0.0004, 11.1, 0.0005, 0.0005);
+    final setup = Setup("boards", p(0, 0, 0), SetupStock({
+      minX: -0.6, maxX: 0.6, minY: -0.5, maxY: 0.5, top: 1, bottom: 0, safeZ: 1.05
+    }), frame, wires);
+    final settings = FoamCutSettings(0.01, 46.5, 0.0004, 11.1, {kerfA: 0.0005, kerfB: 0.0005});
     final initial:StationPoints = {a: p(-0.62, -1.06, -0.5), b: p(-0.62, -1.06, 0.5)};
     final boards = FoamBoards(setup, initial, settings, 0.0495);
     var stock = cut(boards.program, settings, 0.005);
     final field = FoamKerfField(HotWireMaterial.eps(), 70, 0.0004);
-    final materialSettings = FoamCutSettings(0.01, 46.5, 0.0004, 11.1, null, null, 0.01, 1e-5, 100000, field);
+    final materialSettings = FoamCutSettings(0.01, 46.5, 0.0004, 11.1, {
+      clearance: 0.01,
+      tolerance: 1e-5,
+      maxSegments: 100000,
+      kerfField: field
+    });
     final materialBoards = FoamBoards(setup, initial, materialSettings, 0.0495);
     for (i in 0...6) {
       near(materialBoards.heights[i], boards.heights[i], 1e-12, "model kerf places each board at the correct height");
@@ -116,17 +123,22 @@ class FoamMultiWireTests {
     refuses(() -> {
       FoamBoards(setup, initial, settings, 0.05);
     }, "pitch");
-    final obstructed = Setup("obstructed", p(0, 0, 0), SetupStock(-0.6, 0.6, -0.5, 0.5, 1, 0, 1.05, [
-      Fixture("upper-wire obstruction", -0.01, 0.01, -0.01, 0.01, 0.199, 0.201)
-    ]), frame, wires);
+    final obstructed = Setup("obstructed", p(0, 0, 0), SetupStock({
+      minX: -0.6, maxX: 0.6, minY: -0.5, maxY: 0.5, top: 1, bottom: 0, safeZ: 1.05,
+      fixtures: [Fixture("upper-wire obstruction", -0.01, 0.01, -0.01, 0.01, 0.199, 0.201)]
+    }), frame, wires);
     refuses(() -> {
       FoamBoards(obstructed, initial, settings, 0.0495);
     }, "upper-wire obstruction");
 
     final length = 1.2;
     final copyFrame = WireFrame(p(0, 0, 0), p(1, 0, 0), p(0, 0, -1), -length / 2, length / 2);
-    final copySetup = Setup("copies", p(0, 0, 0), SetupStock(-0.02, 0.14, -0.6, 0.6, 1.1, 0, 1.12), copyFrame,
-      WireSet([p(0, 0, 0), p(0, -0.18, 0)]));
+    final copySetup = Setup("copies", p(0, 0, 0), SetupStock({
+      minX: -0.02, maxX: 0.14, minY: -0.6, maxY: 0.6, top: 1.1, bottom: 0, safeZ: 1.12
+    }), copyFrame, WireSet([
+      p(0, 0, 0),
+      p(0, -0.18, 0)
+    ]));
     final outline = HotWireTestParts.corniceOutline();
     function profile(z:Float):FoamProfile {
       final points = [for (point in outline) p(point.x / 1000, -point.z / 1000, z)];
@@ -134,7 +146,7 @@ class FoamMultiWireTests {
     }
     final root = profile(-0.6);
     final tip = profile(0.6);
-    final copySettings = FoamCutSettings(0.01, 46.5, 0.0004, 11.1, 0.0006, 0.0006);
+    final copySettings = FoamCutSettings(0.01, 46.5, 0.0004, 11.1, {kerfA: 0.0006, kerfB: 0.0006});
     final start:StationPoints = {a: p(-0.03, -1.13, -0.6), b: p(-0.03, -1.13, 0.6)};
     final copies = FoamCopies(copySetup, start, copySettings, root, tip, [
       p(0, -0.002, 0),

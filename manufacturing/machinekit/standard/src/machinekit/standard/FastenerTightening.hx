@@ -15,6 +15,12 @@ typedef TighteningTableRow = {
   var preloadN:Float;
 }
 
+private typedef SteelTighteningGrades = {
+  var c88:Float;
+  var c109:Float;
+  var c129:Float;
+}
+
 /** Guidance tables with their stated friction; absent sizes and fine pitches are never interpolated. */
 class FastenerTightening {
   public static inline final STEEL_SOURCE =
@@ -27,16 +33,16 @@ class FastenerTightening {
     return table.get(() -> {
       final rows:Array<TighteningTableRow> = [];
       // Optimas coarse table, mu=0.125. M3..M5 torque columns are Ncm; M6 and above are Nm.
-      steel(rows, "M3", 2320, 3270, 3920, 1.28, 1.80, 2.15);
-      steel(rows, "M4", 4020, 5660, 6790, 2.90, 4.10, 4.95);
-      steel(rows, "M5", 6580, 9260, 11100, 5.75, 8.10, 9.70);
-      steel(rows, "M6", 9290, 13050, 15650, 9.90, 14.0, 16.5);
-      steel(rows, "M8", 17050, 24000, 28800, 24, 34, 40);
-      steel(rows, "M10", 27100, 38200, 45800, 48, 67, 81);
-      steel(rows, "M12", 39600, 55600, 66800, 83, 117, 140);
-      steel(rows, "M14", 54300, 76400, 91700, 132, 185, 220);
-      steel(rows, "M16", 74700, 105000, 126000, 200, 285, 340);
-      steel(rows, "M20", 117000, 164000, 197000, 390, 550, 660);
+      steel(rows, "M3", {c88: 2320, c109: 3270, c129: 3920}, {c88: 1.28, c109: 1.80, c129: 2.15});
+      steel(rows, "M4", {c88: 4020, c109: 5660, c129: 6790}, {c88: 2.90, c109: 4.10, c129: 4.95});
+      steel(rows, "M5", {c88: 6580, c109: 9260, c129: 11100}, {c88: 5.75, c109: 8.10, c129: 9.70});
+      steel(rows, "M6", {c88: 9290, c109: 13050, c129: 15650}, {c88: 9.90, c109: 14.0, c129: 16.5});
+      steel(rows, "M8", {c88: 17050, c109: 24000, c129: 28800}, {c88: 24, c109: 34, c129: 40});
+      steel(rows, "M10", {c88: 27100, c109: 38200, c129: 45800}, {c88: 48, c109: 67, c129: 81});
+      steel(rows, "M12", {c88: 39600, c109: 55600, c129: 66800}, {c88: 83, c109: 117, c129: 140});
+      steel(rows, "M14", {c88: 54300, c109: 76400, c129: 91700}, {c88: 132, c109: 185, c129: 220});
+      steel(rows, "M16", {c88: 74700, c109: 105000, c129: 126000}, {c88: 200, c109: 285, c129: 340});
+      steel(rows, "M20", {c88: 117000, c109: 164000, c129: 197000}, {c88: 390, c109: 550, c129: 660});
       // Optimas stainless table, A2-70, mu=0.1; preload columns are kN.
       stainless(rows, "M3", 1000, 1);
       stainless(rows, "M4", 2970, 1.7);
@@ -81,15 +87,11 @@ class FastenerTightening {
 
   static function steel(rows:Array<TighteningTableRow>,
       size:String,
-      p88:Float,
-      p109:Float,
-      p129:Float,
-      t88:Float,
-      t109:Float,
-      t129:Float):Void {
-    rows.push({size: size, propertyClass: Steel88, friction: 0.125, torqueNm: t88, preloadN: p88});
-    rows.push({size: size, propertyClass: Steel109, friction: 0.125, torqueNm: t109, preloadN: p109});
-    rows.push({size: size, propertyClass: Steel129, friction: 0.125, torqueNm: t129, preloadN: p129});
+      preloadN:SteelTighteningGrades,
+      torqueNm:SteelTighteningGrades):Void {
+    rows.push({size: size, propertyClass: Steel88, friction: 0.125, torqueNm: torqueNm.c88, preloadN: preloadN.c88});
+    rows.push({size: size, propertyClass: Steel109, friction: 0.125, torqueNm: torqueNm.c109, preloadN: preloadN.c109});
+    rows.push({size: size, propertyClass: Steel129, friction: 0.125, torqueNm: torqueNm.c129, preloadN: preloadN.c129});
   }
 
   static function stainless(rows:Array<TighteningTableRow>, size:String, preload:Float, torque:Float):Void rows.push({

@@ -30,6 +30,22 @@ private typedef BridgeRegistration = {
   var bridgeBoltId:String;
 }
 
+typedef SocketFootContact = {
+  var foam:{x:Float, y:Float, width:Float, depth:Float};
+  var cavityContact:{x:Float, y:Float, width:Float, depth:Float};
+  var baseZ:Float;
+  var contactZ:Float;
+}
+
+private typedef SupportHardwareSpec = {
+  var pinId:String;
+  var boltId:String;
+  var pin:{x:Float, y:Float};
+  var bolt:{x:Float, y:Float};
+  var z:Float;
+  var attachments:Array<String>;
+}
+
 /** Two explicit support templates; neither establishes adhesive or structural qualification. */
 class CoreSupports {
   public static function specification(kind:CoreSupportKind, r:ToolingRecipe):CoreSupport return {
@@ -202,10 +218,11 @@ class CoreSupports {
           operation.kind,
           contour,
           operation.depth,
-          operation.toolDiameter,
-          positive ? MachiningSide.PositiveZ : MachiningSide.NegativeZ,
-          operation.through,
-          operation.reliefToolDiameter));
+          operation.toolDiameter, {
+            side: positive ? MachiningSide.PositiveZ : MachiningSide.NegativeZ,
+            through: operation.through,
+            relief: operation.reliefToolDiameter
+          }));
         panel.panel.contactOpenings.push(operation.id);
       }
     }
@@ -310,19 +327,20 @@ class CoreSupports {
       };
 
   public static function socketFoot(c:CastingMoldCore,
-      foam:{x:Float, y:Float, width:Float, depth:Float},
-      cavityContact:{x:Float, y:Float, width:Float, depth:Float},
-      baseZ:Float,
-      contactZ:Float,
+      contact:SocketFootContact,
       r:ToolingRecipe,
       bed:PanelPlacement,
       penetrations:Array<PenetrationPlan>):CastingMoldCore {
-    final s = c.support,
-      t = r.panel.measuredThickness,
-      l = r.minimumLigament,
-      tool = r.routerDiameter,
-      g = r.adhesiveLineThickness,
-      hw = r.hardware;
+    final foam = contact.foam;
+    final cavityContact = contact.cavityContact;
+    final baseZ = contact.baseZ;
+    final contactZ = contact.contactZ;
+    final s = c.support;
+    final t = r.panel.measuredThickness;
+    final l = r.minimumLigament;
+    final tool = r.routerDiameter;
+    final g = r.adhesiveLineThickness;
+    final hw = r.hardware;
     if (s.kind != RoutedSocket) throw "Locating foot requires a routed-socket support: " + c.id;
     if (contactZ < baseZ - 1e-7) throw "EPS contact lies below its socket receiver: " + c.id;
     PanelJoints.validateClearance(r.jointClearance,
@@ -335,15 +353,15 @@ class CoreSupports {
       || (r.panel.measuredThickness / 3) <= 2 * g) {
       throw "Core socket leaves insufficient bed stock or glue space";
     }
-    final inset = tool + l,
-      foot:MoldBox = {
-        x: foam.x + inset,
-        y: foam.y + inset,
-        z: baseZ - (r.panel.measuredThickness / 3) + g,
-        width: foam.width - 2 * inset,
-        depth: foam.depth - 2 * inset,
-        height: contactZ - baseZ + (r.panel.measuredThickness / 3) - 2 * g
-      };
+    final inset = tool + l;
+    final foot:MoldBox = {
+      x: foam.x + inset,
+      y: foam.y + inset,
+      z: baseZ - (r.panel.measuredThickness / 3) + g,
+      width: foam.width - 2 * inset,
+      depth: foam.depth - 2 * inset,
+      height: contactZ - baseZ + (r.panel.measuredThickness / 3) - 2 * g
+    };
     if (foot.width <= tool || foot.depth <= tool) throw "Core too small for locating foot";
     final socketOperationId = materia.tooling.ToolingIds.derive("", c.id, "-socket");
     final updated = withCoreSupport(c,
@@ -361,11 +379,13 @@ class CoreSupports {
       foot.depth + r.jointClearance,
       tool / 2),
       (r.panel.measuredThickness / 3),
-      tool,
-      MachiningSide.PositiveZ,
-      false,
-      tool);
-    final bounds = materia.casting.CastingProfileGeometry.bounds(op.contour), cb = cavityContact;
+      tool, {
+        side: MachiningSide.PositiveZ,
+        through: false,
+        relief: tool
+      });
+    final bounds = materia.casting.CastingProfileGeometry.bounds(op.contour);
+    final cb = cavityContact;
     if (bounds.x + bed.pose.x < cb.x + l
       || bounds.y + bed.pose.y < cb.y + l || bounds.x + bounds.width + bed.pose.x > cb.x + cb.width - l
       || bounds.y + bounds.height + bed.pose.y > cb.y + cb.depth - l) {
@@ -406,10 +426,12 @@ class CoreSupports {
       r.jointMachiningAllowance);
     if (s.kind == RoutedSocket) {
       return socketFoot(c,
-        {x: foam.x, y: foam.y, width: foam.width, depth: foam.depth},
-        {x: cavity.x, y: cavity.y, width: cavity.width, depth: cavity.depth},
-        b.z,
-        b.z,
+        {
+          foam: {x: foam.x, y: foam.y, width: foam.width, depth: foam.depth},
+          cavityContact: {x: cavity.x, y: cavity.y, width: cavity.width, depth: cavity.depth},
+          baseZ: b.z,
+          contactZ: b.z
+        },
         r,
         bed,
         penetrations);
@@ -462,10 +484,11 @@ class CoreSupports {
         t + r.jointClearance,
         tool / 2),
         t / 2,
-        tool,
-        MachiningSide.NegativeZ,
-        false,
-        tool));
+        tool, {
+          side: MachiningSide.NegativeZ,
+          through: false,
+          relief: tool
+        }));
       final y = north ? b.y + b.depth + 2 * t : b.y - 2 * t;
       final pinx = cx - bw / 4;
       final boltx = cx + bw / 4;
@@ -487,13 +510,15 @@ class CoreSupports {
         r.jointClearance);
       final prefix = materia.tooling.ToolingIds.derive("", c.id, north ? "-north" : "-south");
       supportHardware(s.hardware,
-        materia.tooling.ToolingIds.derive("", prefix, "-pin"),
-        materia.tooling.ToolingIds.derive("", prefix, "-bolt"),
-        {x: pinx, y: y},
-        {x: boltx, y: y},
-        b.z + b.height,
-        r,
-        [pad.id, bridge.id]);
+        {
+          pinId: materia.tooling.ToolingIds.derive("", prefix, "-pin"),
+          boltId: materia.tooling.ToolingIds.derive("", prefix, "-bolt"),
+          pin: {x: pinx, y: y},
+          bolt: {x: boltx, y: y},
+          z: b.z + b.height,
+          attachments: [pad.id, bridge.id]
+        },
+        r);
       placed(pad, px, py, b.z + b.height);
     }
     placed(carrier, foam.x, foam.y, b.z + b.height);
@@ -643,10 +668,11 @@ class CoreSupports {
           open ? Rebate : Pocket,
           contour,
           t - relative.z + clearance,
-          r.routerDiameter,
-          MachiningSide.PositiveZ,
-          false,
-          r.routerDiameter));
+          r.routerDiameter, {
+            side: MachiningSide.PositiveZ,
+            through: false,
+            relief: r.routerDiameter
+          }));
       }
     }
     for (wall in p.panels.members.filter(member -> member.panel.id == "east" || member.panel.id == "west")) {
@@ -850,10 +876,11 @@ class CoreSupports {
         b.depth + r.jointClearance,
         r.routerDiameter / 2),
         t / 2,
-        r.routerDiameter,
-        MachiningSide.NegativeZ,
-        false,
-        r.routerDiameter));
+        r.routerDiameter, {
+          side: MachiningSide.NegativeZ,
+          through: false,
+          relief: r.routerDiameter
+        }));
       rails.push({panel: rail, x: x, y: y, right: right});
     }
     for (index in 0...rows.length) {
@@ -892,13 +919,15 @@ class CoreSupports {
           r,
           r.jointClearance);
         supportHardware(hardware,
-          id + (rail.right ? "-right-pin" : "-left-pin"),
-          id + (rail.right ? "-right-bolt" : "-left-bolt"),
-          {x: x, y: py},
-          {x: x, y: byy},
-          b.z + b.height,
-          r,
-          [rail.panel.id, beam.id]);
+          {
+            pinId: id + (rail.right ? "-right-pin" : "-left-pin"),
+            boltId: id + (rail.right ? "-right-bolt" : "-left-bolt"),
+            pin: {x: x, y: py},
+            bolt: {x: x, y: byy},
+            z: b.z + b.height,
+            attachments: [rail.panel.id, beam.id]
+          },
+          r);
       }
       place(beam, bx, by, b.z + b.height + t);
       for (ci in 0...cores.length) {
@@ -976,27 +1005,22 @@ class CoreSupports {
   }
 
   static function supportHardware(out:Array<SupportHardware>,
-      pinId:String,
-      boltId:String,
-      pin:{x:Float, y:Float},
-      bolt:{x:Float, y:Float},
-      z:Float,
-      r:ToolingRecipe,
-      attachments:Array<String>):Void {
+      spec:SupportHardwareSpec,
+      r:ToolingRecipe):Void {
     final t = r.panel.measuredThickness;
     out.push({
-      id: pinId,
+      id: spec.pinId,
       kind: LocatingPin,
-      attachmentIds: attachments.copy(),
-      pose: F.translation(pin.x, pin.y, z),
+      attachmentIds: spec.attachments.copy(),
+      pose: F.translation(spec.pin.x, spec.pin.y, spec.z),
       diameter: r.hardware.locatingPinDiameter,
       length: 2 * t
     });
     out.push({
-      id: boltId,
+      id: spec.boltId,
       kind: ClampBolt,
-      attachmentIds: attachments.copy(),
-      pose: F.translation(bolt.x, bolt.y, z + 2 * t),
+      attachmentIds: spec.attachments.copy(),
+      pose: F.translation(spec.bolt.x, spec.bolt.y, spec.z + 2 * t),
       diameter: r.hardware.supportScrewDiameter,
       length: 2 * t
     });

@@ -147,7 +147,7 @@ class MachineAssemblyDocumentTests {
     final assembly = MachineAssembly();
     assembly.addComponent("base", RobotFlange(50));
     assembly.addComponent("slider", RobotFlange(50));
-    assembly.addMateOnAxis("slide", "prismatic", "base", "face", "slider", "face", AssemblyVector(0, 1, 0));
+    assembly.addMateOnAxis("slide", "prismatic", "base", "face", "slider", "face", {axis: AssemblyVector(0, 1, 0)});
     final document = Document();
     MachineAssemblyDocuments.defineAssembly(document, assembly);
     final root = MachineAssemblyDocuments.defineAssembly(document, assembly);

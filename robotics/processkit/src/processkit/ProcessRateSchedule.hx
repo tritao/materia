@@ -7,18 +7,28 @@ import motionkit.program.MotionOp;
 import motionkit.program.MotionProgram;
 import motionkit.robot.CompiledProgram;
 
+/** Channel, dose quantity per metre, terminal rate, and optional overlap policy for `ProcessRateSchedule`. */
+typedef ProcessRateSpec = {
+  channel:String,
+  quantity:Float,
+  endRate:Float,
+  ?coveredPrefix:Float,
+  ?maintenanceRate:Float
+}
+
 /** Constant quantity per authored metre, scheduled against the validated motion's clock. */
 class ProcessRateSchedule {
   /** Schedule one final compiler section without compiling its motion again. */
-  public static function timedSection(channel:String,
-      quantity:Float,
+  public static function timedSection(rate:ProcessRateSpec,
       distances:Array<Float>,
       times:Array<Float>,
       authored:Array<PathEvent>,
-      last:Bool,
-      endRate:Float,
-      coveredPrefix:Float = 0.0,
-      maintenanceRate:Float = 0.0):Array<PathEvent> {
+      last:Bool):Array<PathEvent> {
+    final channel = rate.channel;
+    final quantity = rate.quantity;
+    final endRate = rate.endRate;
+    final coveredPrefix = rate.coveredPrefix ?? 0.0;
+    final maintenanceRate = rate.maintenanceRate ?? 0.0;
     var scheduled = section(channel, quantity, distances, times);
     final start = distances[0];
     final end = distances[distances.length - 1];
@@ -83,11 +93,12 @@ class ProcessRateSchedule {
   public static function apply(program:MotionProgram,
       compiled:CompiledProgram,
       op:Int,
-      channel:String,
-      quantity:Float,
-      endRate:Float,
-      coveredPrefix:Float = 0.0,
-      maintenanceRate:Float = 0.0):MotionProgram {
+      rate:ProcessRateSpec):MotionProgram {
+    final channel = rate.channel;
+    final quantity = rate.quantity;
+    final endRate = rate.endRate;
+    final coveredPrefix = rate.coveredPrefix ?? 0.0;
+    final maintenanceRate = rate.maintenanceRate ?? 0.0;
     var scheduled:Array<PathEvent> = [];
     for (block in compiled.blocks) {
       for (i in 0...block.plans.length) {

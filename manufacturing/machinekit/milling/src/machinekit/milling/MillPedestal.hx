@@ -18,33 +18,39 @@ class MillPedestal extends MineralFoundation {
       < d.minimumDimension) {
       throw "Mill pedestal needs finite dimensions of at least " + d.minimumDimension + " mm";
     }
-    final features = CastingPatterns.grid(width,
-      depth,
-      height,
-      d.wall,
-      d.sole,
-      d.roof,
-      d.rib,
-      d.chamberColumns,
-      d.chamberRows);
+    final features = CastingPatterns.grid({
+      width: width,
+      depth: depth,
+      height: height,
+      wall: d.wall,
+      sole: d.sole,
+      roof: d.roof,
+      rib: d.rib,
+      columns: d.chamberColumns,
+      rows: d.chamberRows
+    });
     features.push(CastingFeaturePatterns.box("service-opening",
       ServiceOpening,
       [CastingPatterns.face("body.y-min")],
-      d.serviceWidth,
-      d.serviceDepth,
-      d.serviceHeight,
-      0,
-      -depth / 2 + d.serviceCentreInset,
-      d.serviceFloor));
+      {
+        width: d.serviceWidth,
+        depth: d.serviceDepth,
+        height: d.serviceHeight,
+        x: 0,
+        y: -depth / 2 + d.serviceCentreInset,
+        z: d.serviceFloor
+      }));
     features.push(CastingFeaturePatterns.box("rib-passage",
       Clearance,
       [],
-      d.serviceWidth,
-      d.ribPassageDepth,
-      d.serviceHeight,
-      0,
-      0,
-      d.serviceFloor));
+      {
+        width: d.serviceWidth,
+        depth: d.ribPassageDepth,
+        height: d.serviceHeight,
+        x: 0,
+        y: 0,
+        z: d.serviceFloor
+      }));
     final v = ComponentValues().setNumber("width",
       width).setNumber("depth", depth).setNumber("height", height).setNumber("cornerChamfer",
       d.cornerChamfer).setToken("features",

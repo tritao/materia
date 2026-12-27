@@ -57,12 +57,13 @@ class CoreXyPrinterPreviewFixture {
     }
     cadbridge.StepperJerkAssumptions.apply(definition,
       model,
-      motors,
-      ["x", "y", "z", "e"],
-      CoreXyPrinterFixture.SUPPLY_VOLTS,
-      0.1,
-      physical.metresPerUnit,
-      "printer commissioning; configuration-invariant Cartesian/extruder inertia");
+      motors, {
+        axes: ["x", "y", "z", "e"],
+        volts: CoreXyPrinterFixture.SUPPLY_VOLTS,
+        voltageFraction: 0.1,
+        metresPerUnit: physical.metresPerUnit,
+        provenance: "printer commissioning; configuration-invariant Cartesian/extruder inertia"
+      });
     final soft = robotkit.model.DriveLoads.of(model, null, ["x", "y"]);
     final hard = robotkit.model.DriveLoads.stiffest(model, null, ["x", "y"]);
     var damping = 1.0;
@@ -104,6 +105,20 @@ class CoreXyPrinterPreviewFixture {
         shaping: shaping
       };
 
+}
+
+private typedef HeaterBuildSpec = {
+  name:String,
+  mount:String,
+  slot:Int,
+  fan:Null<String>,
+  feedsExtruder:Bool,
+  sensor:ThermistorSpec,
+  capacity:Float,
+  power:Float,
+  loss:Float,
+  fanLoss:Float,
+  maxTemperature:Float
 }
 
 /**
@@ -159,31 +174,34 @@ class CoreXyPrinterJobFixture {
     final cartridge = printer.cartridge;
     final thermistor = printer.hotendThermistor;
     final material = printer.printMaterial;
-    final hotendHeater = heater(printer.thermistorInput,
-      "hotend",
-      "thermistor",
-      CoreXyPrinterFixture.HOTEND_THERMISTOR_CHANNEL,
-      "fan.part",
-      true,
-      thermistor.spec,
-      hotend.heatCapacity,
-      cartridge.power(cartridge.spec.volts),
-      hotend.lossCoefficient,
-      hotend.fanLossCoefficient,
-      Math.min(hotend.maxTemperature, Math.min(cartridge.spec.maxTemperature, thermistor.spec.maxTemperature)) - 10.0);
+    final hotendHeater = heater(printer.thermistorInput, {
+      name: "hotend",
+      mount: "thermistor",
+      slot: CoreXyPrinterFixture.HOTEND_THERMISTOR_CHANNEL,
+      fan: "fan.part",
+      feedsExtruder: true,
+      sensor: thermistor.spec,
+      capacity: hotend.heatCapacity,
+      power: cartridge.power(cartridge.spec.volts),
+      loss: hotend.lossCoefficient,
+      fanLoss: hotend.fanLossCoefficient,
+      maxTemperature: Math.min(hotend.maxTemperature,
+        Math.min(cartridge.spec.maxTemperature, thermistor.spec.maxTemperature)) - 10.0
+    });
     final bed = printer.bed.spec;
-    final bedHeater = heater(printer.thermistorInput,
-      "bed",
-      "bedThermistor",
-      CoreXyPrinterFixture.BED_THERMISTOR_CHANNEL,
-      null,
-      false,
-      printer.bedThermistor.spec,
-      bed.heatCapacity,
-      bed.watts,
-      bed.lossCoefficient,
-      0.0,
-      bed.maxTemperature);
+    final bedHeater = heater(printer.thermistorInput, {
+      name: "bed",
+      mount: "bedThermistor",
+      slot: CoreXyPrinterFixture.BED_THERMISTOR_CHANNEL,
+      fan: null,
+      feedsExtruder: false,
+      sensor: printer.bedThermistor.spec,
+      capacity: bed.heatCapacity,
+      power: bed.watts,
+      loss: bed.lossCoefficient,
+      fanLoss: 0.0,
+      maxTemperature: bed.maxTemperature
+    });
     return {
       source: source,
       axes: ["x", "y", "z"],
@@ -205,48 +223,37 @@ class CoreXyPrinterJobFixture {
   /** Build a heater from its sensor and thermal plant using the shared HEATER_POLICY.
    * Capacity is J/K, power is W at full duty, loss and fanLoss are W/K to the room.
    */
-  static function heater(frontEnd:machinekit.control.ThermistorInput,
-      name:String,
-      mount:String,
-      slot:Int,
-      fan:Null<String>,
-      feedsExtruder:Bool,
-      sensor:ThermistorSpec,
-      capacity:Float,
-      power:Float,
-      loss:Float,
-      fanLoss:Float,
-      maxTemperature:Float):SceneArtifactHeater {
-    frontEnd.inputName(slot); // Validate the job slot against the actual wired front end.
-    final control = HEATER_POLICY.settings(capacity, power, loss);
+  static function heater(frontEnd:machinekit.control.ThermistorInput, spec:HeaterBuildSpec):SceneArtifactHeater {
+    frontEnd.inputName(spec.slot); // Validate the job slot against the actual wired front end.
+    final control = HEATER_POLICY.settings(spec.capacity, spec.power, spec.loss);
     return {
-      name: name,
-      sensor: name,
-      slot: slot,
-      mount: mount,
-      target: 'heater.$name.target',
-      fan: fan,
-      feedsExtruder: feedsExtruder,
-      r0Ohm: sensor.ohmsAt25,
+      name: spec.name,
+      sensor: spec.name,
+      slot: spec.slot,
+      mount: spec.mount,
+      target: 'heater.${spec.name}.target',
+      fan: spec.fan,
+      feedsExtruder: spec.feedsExtruder,
+      r0Ohm: spec.sensor.ohmsAt25,
       t0Celsius: 25.0,
-      beta: sensor.beta,
+      beta: spec.sensor.beta,
       pullupOhm: frontEnd.pullupOhm,
       vRef: frontEnd.reference.volts(),
       kp: control.kp,
       ki: control.ki,
       kd: control.kd,
       maxDuty: control.maxDuty,
-      maxTemperature: maxTemperature,
+      maxTemperature: spec.maxTemperature,
       bandCelsius: control.bandCelsius,
       pidRangeCelsius: control.pidRangeCelsius,
       gainWindowSeconds: control.gainWindowSeconds,
       gainMinCelsius: control.gainMinCelsius,
       hysteresisCelsius: control.hysteresisCelsius,
       hysteresisWindowSeconds: control.hysteresisWindowSeconds,
-      heatCapacity: capacity,
-      power: power,
-      loss: loss,
-      fanLoss: fanLoss,
+      heatCapacity: spec.capacity,
+      power: spec.power,
+      loss: spec.loss,
+      fanLoss: spec.fanLoss,
       ambient: AMBIENT
     };
   }

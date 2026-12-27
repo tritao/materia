@@ -44,7 +44,14 @@ class CamCastingContourTests {
     final profile = CastingProfiles.roundedRectangle(-7, 3, 40, 25, 5);
     final original = profileJson(profile);
     final tolerance = 0.00001;
-    final converted = CamCastingContours.fromProfile(profile, tolerance, true, -20, -10, 80, 0.004, 0.0123);
+    final converted = CamCastingContours.fromProfile(profile, tolerance, {
+      mirrorX: true,
+      minX: -20,
+      minY: -10,
+      widthMm: 80,
+      margin: 0.004,
+      z: 0.0123
+    });
     final exact = converted.exactBoundary;
     check(exact != null && exact.length == profile.length, "conversion retains each exact source line/arc");
     if (exact == null) throw "Missing exact neutral CAM boundary";
@@ -113,7 +120,7 @@ class CamCastingContourTests {
     }
     check(compensatedArcs > 0, "neutral source curves produce real compensated arc motion");
     rejects(() -> CamCastingContours.fromProfile(circle, 0), "positive chord tolerance");
-    rejects(() -> CamCastingContours.fromProfile(circle, tolerance, false, 0, 0, 0, 0, Math.NaN), "finite work plane");
+    rejects(() -> CamCastingContours.fromProfile(circle, tolerance, {z: Math.NaN}), "finite work plane");
     final damaged = CastingProfiles.circle(30, 40, 10);
     damaged[0] = {
       kind: damaged[0].kind,
@@ -122,7 +129,7 @@ class CamCastingContourTests {
       center: damaged[0].center,
       sweep: damaged[0].sweep
     };
-    rejects(() -> CamCastingContours.fromProfile(damaged, tolerance, false, 0, 0, 0, 0, 0, "former-pocket"),
+    rejects(() -> CamCastingContours.fromProfile(damaged, tolerance, {context: "former-pocket"}),
       "former-pocket: Invalid profile arc");
     return assertions;
   }

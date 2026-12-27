@@ -38,14 +38,7 @@ class PassiveJointRuntimeTests {
       final runtime = harness.simulation.addRobotAtPose(blueprint,
         [0, 0, 0],
         [0, 0, 0, 1],
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        true);
+        {holdAtRest: true});
       if (passive) {
         var rejected = false;
         try runtime.submitTargets([JointTarget.position(0, 0)], 1) catch (_:Exception) rejected = true;

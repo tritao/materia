@@ -256,30 +256,31 @@ class SceneModel {
   }
 
   public static function copyEditorSceneObject(item:EditorSceneObject):EditorSceneObject {
-    final copy = EditorSceneObject(item.id,
-      item.label,
-      item.kind,
-      item.width,
-      item.height,
-      item.depth,
-      item.collisionEnabled,
-      item.dynamicBody,
-      item.mass,
-      item.red,
-      item.green,
-      item.blue,
-      item.cadGraph,
-      item.x,
-      item.y,
-      item.z,
-      item.visible,
-      item.meshSnapshot,
-      item.rotation,
-      item.appearance,
-      item.materialId,
-      item.hiddenBy);
-    copy.worker = item.worker;
-    return copy;
+    return EditorSceneObject(SceneObjectData {
+      id = item.id,
+      label = item.label,
+      type = item.kind,
+      width = item.width,
+      height = item.height,
+      depth = item.depth,
+      collisionEnabled = item.collisionEnabled,
+      dynamicBody = item.dynamicBody,
+      mass = item.mass,
+      red = item.red,
+      green = item.green,
+      blue = item.blue,
+      cadGraph = item.cadGraph,
+      x = item.x,
+      y = item.y,
+      z = item.z,
+      visible = item.visible,
+      meshSnapshot = item.meshSnapshot,
+      rotation = item.rotation,
+      appearance = item.appearance,
+      materialId = item.materialId,
+      hiddenBy = item.hiddenBy,
+      worker = item.worker
+    });
   }
 
   public function records():Array<SceneObjectData> {

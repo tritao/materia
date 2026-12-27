@@ -609,11 +609,38 @@ function tower(storeys:Int, width:Int, depth:Int):Plan {
 
   // 2. Author assoc_dim, detail, and section_cut on sheet #f10 via SheetEdit and round-trip through HXON.
   // First verify that a completely packed A3 sheet cleanly rejects detail placement when no room remains.
-  Expect.that(SheetEdit.addDetailCallout(base, "f10", "f11", 2500.0, 2000.0, 1200.0, 2.5).isErr());
+  Expect.that(SheetEdit.addDetailCallout(base, "f10", {
+    parentViewId: "f11",
+    cxModelMm: 2500.0,
+    cyModelMm: 2000.0,
+    radiusModelMm: 1200.0,
+    magnification: 2.5
+  }).isErr());
   final spaced = Sheets.move(base, "f11", 26, 12).unwrap();
-  final withDim = SheetEdit.addAssocDim(spaced, "f10", "f11", 0.0, 0.0, 5000.0, 0.0, 8.0).unwrap();
-  final withDetail = SheetEdit.addDetailCallout(withDim, "f10", "f11", 2500.0, 2000.0, 1200.0, 2.5).unwrap();
-  final withCut = SheetEdit.addSectionCut(withDetail, "f10", "f11", 0.0, 2500.0, 5000.0, 2500.0, 0.0, 1.0).unwrap();
+  final withDim = SheetEdit.addAssocDim(spaced, "f10", {
+    viewId: "f11",
+    x1ModelMm: 0.0,
+    y1ModelMm: 0.0,
+    x2ModelMm: 5000.0,
+    y2ModelMm: 0.0,
+    offsetMm: 8.0
+  }).unwrap();
+  final withDetail = SheetEdit.addDetailCallout(withDim, "f10", {
+    parentViewId: "f11",
+    cxModelMm: 2500.0,
+    cyModelMm: 2000.0,
+    radiusModelMm: 1200.0,
+    magnification: 2.5
+  }).unwrap();
+  final withCut = SheetEdit.addSectionCut(withDetail, "f10", {
+    viewId: "f11",
+    x1ModelMm: 0.0,
+    y1ModelMm: 2500.0,
+    x2ModelMm: 5000.0,
+    y2ModelMm: 2500.0,
+    lookX: 0.0,
+    lookY: 1.0
+  }).unwrap();
 
   final reloaded = Plan.load(withCut.binding.document.source).unwrap();
   final sheetDef = reloaded.binding.value.sheet.find(s -> s.header.id == "f10");
@@ -662,12 +689,48 @@ function tower(storeys:Int, width:Int, depth:Int):Plan {
   Expect.equal(copyPage.views.length, basePage.views.length + 1);
 
   // 5. Validation rejects invalid references, radii, magnification, and degenerate cuts.
-  Expect.that(SheetEdit.addAssocDim(base, "f10", "missing", 0.0, 0.0, 1000.0, 0.0).isErr());
-  Expect.that(SheetEdit.addDetailCallout(base, "f10", "missing", 0.0, 0.0, 1000.0, 2.5).isErr());
-  Expect.that(SheetEdit.addDetailCallout(base, "f10", "f11", 0.0, 0.0, 0.0, 2.5).isErr());
-  Expect.that(SheetEdit.addDetailCallout(base, "f10", "f11", 0.0, 0.0, 1000.0, 1.0).isErr());
-  Expect.that(SheetEdit.addSectionCut(base, "f10", "missing", 0.0, 0.0, 1000.0, 0.0).isErr());
-  Expect.that(SheetEdit.addSectionCut(base, "f10", "f11", 100.0, 100.0, 100.0, 100.0).isErr());
+  Expect.that(SheetEdit.addAssocDim(base, "f10", {
+    viewId: "missing",
+    x1ModelMm: 0.0,
+    y1ModelMm: 0.0,
+    x2ModelMm: 1000.0,
+    y2ModelMm: 0.0
+  }).isErr());
+  Expect.that(SheetEdit.addDetailCallout(base, "f10", {
+    parentViewId: "missing",
+    cxModelMm: 0.0,
+    cyModelMm: 0.0,
+    radiusModelMm: 1000.0,
+    magnification: 2.5
+  }).isErr());
+  Expect.that(SheetEdit.addDetailCallout(base, "f10", {
+    parentViewId: "f11",
+    cxModelMm: 0.0,
+    cyModelMm: 0.0,
+    radiusModelMm: 0.0,
+    magnification: 2.5
+  }).isErr());
+  Expect.that(SheetEdit.addDetailCallout(base, "f10", {
+    parentViewId: "f11",
+    cxModelMm: 0.0,
+    cyModelMm: 0.0,
+    radiusModelMm: 1000.0,
+    magnification: 1.0
+  }).isErr());
+  Expect.that(SheetEdit.addSectionCut(base, "f10", {
+    viewId: "missing",
+    x1ModelMm: 0.0,
+    y1ModelMm: 0.0,
+    x2ModelMm: 1000.0,
+    y2ModelMm: 0.0
+  }).isErr());
+  Expect.that(SheetEdit.addSectionCut(base, "f10", {
+    viewId: "f11",
+    x1ModelMm: 100.0,
+    y1ModelMm: 100.0,
+    x2ModelMm: 100.0,
+    y2ModelMm: 100.0
+  }).isErr());
 
   // 6. clearAnnotations removes all assoc_dim, detail, and section_cut entries cleanly.
   final cleared = SheetEdit.clearAnnotations(reloaded, "f10").unwrap();

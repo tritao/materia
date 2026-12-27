@@ -134,19 +134,21 @@ class FillGeometryNativeTests {
     var s = settings();
     final native = CastingFillAnalysis.analyze("side-neck", part, 10, s);
     final exact = FillAnalysis.analyze("side-neck",
-      "source",
-      "process",
       cells,
       [],
-      [],
       10,
-      2400,
-      9.80665,
-      100,
-      null,
-      s.extraLevels,
-      [],
-      s.panels);
+      {
+        sourceFingerprint: "source",
+        processFingerprint: "process",
+        cores: [],
+        densityKgM3: 2400,
+        gravityMps2: 9.80665,
+        pourRateMm3PerSecond: 100,
+        maximumAirEscapeWidthMm: null,
+        extraLevels: s.extraLevels,
+        fillObstructions: [],
+        panels: s.panels
+      });
     near(native.geometricResinVolumeMm3, 96, "native region has the independent CAD volume");
     near(native.totalMixVolumeMm3, 64, "side-sealed air is excluded from liquid quantity");
     check(native.trappedPockets.length == 1, "native event solids detect the side-sealed pocket");

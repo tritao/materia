@@ -10,6 +10,12 @@ import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import std.text.StringBuilder;
 
+private typedef BoardAssemblyContext = {
+  final components:Map<String, MachineComponent>;
+  final poses:Map<String, AssemblyFrame>;
+  final toBoard:AssemblyFrame;
+}
+
 /** Where a value comes from: a document (its URL and where in it), or a placeholder that says what is assumed. */
 class EnvelopeSource {
 
@@ -38,21 +44,39 @@ class EnvelopeHardware {
       public final source:EnvelopeSource) {}
 }
 
+/** Mechanical and electrical parameters of a board mounting hole. */
+typedef EnvelopeHoleSpec = {
+  x:Float,
+  y:Float,
+  drill:Float,
+  plated:Bool,
+  conductive:Bool,
+  top:EnvelopeHardware,
+  bottom:EnvelopeHardware,
+  source:EnvelopeSource
+}
+
 /** A mounting hole of the board, at (x, y) of the board member's own plan, and the hardware on each side of it. */
 class EnvelopeHole {
+  public final x:Float;
+  public final y:Float;
+  public final drill:Float;
+  public final plated:Bool;
+  public final conductive:Bool;
   /** On the board's top side and on its bottom side. */
   public final top:EnvelopeHardware;
+  public final bottom:EnvelopeHardware;
+  public final source:EnvelopeSource;
 
-  public function new(public final name:String,
-      public final x:Float,
-      public final y:Float,
-      public final drill:Float,
-      public final plated:Bool,
-      public final conductive:Bool,
-      top:EnvelopeHardware,
-      public final bottom:EnvelopeHardware,
-      public final source:EnvelopeSource) {
-    this.top = top;
+  public function new(public final name:String, spec:EnvelopeHoleSpec) {
+    x = spec.x;
+    y = spec.y;
+    drill = spec.drill;
+    plated = spec.plated;
+    conductive = spec.conductive;
+    top = spec.top;
+    bottom = spec.bottom;
+    source = spec.source;
   }
 }
 
@@ -192,7 +216,7 @@ class BoardEnvelope {
       {
         defer footprint.shape.close();
         fields.set("zones",
-          zones(posed, components, poses, toBoard, box, footprint, spec, rect));
+          zones(posed, {components: components, poses: poses, toBoard: toBoard}, box, footprint, spec, rect));
       }
       fields.set("connections", connections(assembly, components, poses, toBoard, spec, bx, by));
       result = JObject(fields);
@@ -275,13 +299,14 @@ class BoardEnvelope {
   }
 
   static function zones(posed:PosedParts,
-      components:Map<String, MachineComponent>,
-      poses:Map<String, AssemblyFrame>,
-      toBoard:AssemblyFrame,
+      context:BoardAssemblyContext,
       board:machinekit.assembly.PosedParts.PartBox,
       footprint:PlanarRegion,
       spec:BoardEnvelopeSpec,
       rect:(Float, Float, Float, Float) -> JsonValue):JsonValue {
+    final components = context.components;
+    final poses = context.poses;
+    final toBoard = context.toBoard;
     // Every rectangle of material over the board, with the room under it; then the ones a lower one already covers go.
     final found:Array<{side:String, id:String, level:Int, x0:Float, y0:Float, x1:Float, y1:Float}> = [];
     final ids = [for (id in components.keys()) id];

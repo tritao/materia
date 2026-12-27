@@ -82,19 +82,19 @@ class SheetReliefSmoke {
           10,
           Math.PI / 2,
           null,
-          Leg,
-          BendOutside,
-          0,
-          3,
-          4,
-          0,
-          0,
-          null,
-          null,
-          type,
-          sizing,
-          sizing == Absolute ? 2 : 1,
-          sizing == Absolute ? 3 : 2));
+          {
+            lengthSpec: Leg,
+            position: BendOutside,
+            offset: 0,
+            gap1: 3,
+            gap2: 4,
+            extend1: 0,
+            extend2: 0,
+            reliefType: type,
+            reliefSizing: sizing,
+            reliefWidth: sizing == Absolute ? 2 : 1,
+            reliefDepth: sizing == Absolute ? 3 : 2
+          }));
         document.setOutput(flange);
         document.recompute();
         final graph = flange.sheet();
@@ -161,9 +161,9 @@ class SheetReliefSmoke {
     assertions = 0;
     final source = WallOutline.rectangle(20, 10);
     final boundary = source.segment(0, 0);
-    final rectangle = ReliefGeometry.cut(source, boundary, 0, 0, Rectangular, 2, 3, "test");
+    final rectangle = ReliefGeometry.cut(source, boundary, {type: Rectangular, width: 2, depth: 3}, "test");
     near(rectangle.area(), 188, "two rectangular reliefs remove width times depth");
-    final rounded = ReliefGeometry.cut(source, boundary, 0, 0, Obround, 2, 3, "test");
+    final rounded = ReliefGeometry.cut(source, boundary, {type: Obround, width: 2, depth: 3}, "test");
     near(rounded.area(), 192 - Math.PI, "obround relief area retains exact semicircular caps");
     var arcs = 0;
     for (segment in rounded.loops()[0]) {
@@ -173,11 +173,12 @@ class SheetReliefSmoke {
       }
     }
     check(arcs == 2, "both round relief caps survive as arcs");
-    final internal = ReliefGeometry.cut(source, boundary, 3, 4, Rectangular, 2, 3, "internal");
+    final internal = ReliefGeometry.cut(source, boundary, {type: Rectangular, width: 2, depth: 3, gap1: 3, gap2: 4},
+      "internal");
     near(internal.area(), 188, "internal relief slots retain material beyond the gaps");
     var invalid = false;
     try {
-      ReliefGeometry.cut(source, boundary, 0, 0, Obround, 4, 1, "invalid");
+      ReliefGeometry.cut(source, boundary, {type: Obround, width: 4, depth: 1}, "invalid");
     } catch (error:Exception) {
       final diagnosis = error as? SheetDiagnosis;
       if (diagnosis != null) invalid = diagnosis.code == "sheet.invalid-relief";
@@ -194,17 +195,19 @@ class SheetReliefSmoke {
       length,
       angle,
       null,
-      Leg,
-      BendOutside,
-      0,
-      3,
-      4,
-      0,
-      0,
-      Obround,
-      ThicknessRatio,
-      1,
-      2);
+      {
+        lengthSpec: Leg,
+        position: BendOutside,
+        offset: 0,
+        gap1: 3,
+        gap2: 4,
+        extend1: 0,
+        extend2: 0,
+        reliefType: Obround,
+        reliefSizing: ThicknessRatio,
+        reliefWidth: 1,
+        reliefDepth: 2
+      });
     builder.output(output);
     final built = builder.finish();
     check(output.reliefType == Obround && output.reliefSizing == ThicknessRatio, "builder keeps typed relief choices");

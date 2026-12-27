@@ -16,6 +16,23 @@ struct BoxTop {
   public final width:Float;
 }
 
+/** Float32 camera-forward depth buffer, pixel dimensions, and pinhole intrinsics. */
+typedef DepthImageSpec = {
+  depth:Bytes,
+  width:Int,
+  height:Int,
+  intrinsics:PinholeCameraIntrinsics
+}
+
+/** Oriented search-box extents, floor/face band thresholds, point count minimum, and far depth cutoff. */
+typedef BoxTopRegion = {
+  halfExtents:Vec3,
+  floorClearance:Float,
+  faceBand:Float,
+  minimumPoints:Int,
+  farPlane:Float
+}
+
 /**
  * Measures a rectangular part's top face from one depth image, inside a search region (an oriented box): the depth
  * points above the region's floor, a plane fitted through the highest ones, and the face's outline from those
@@ -24,15 +41,24 @@ struct BoxTop {
  */
 class BoxTopMeasurement {
   /**
-   * `depth` holds float32 camera-forward metres, row-major top row first, for a camera with intrinsics `k`
-   * (pixels) posed by `regionTCamera` in the region's frame (camera +X forward, +Y left, +Z up). Points count when
-   * they lie within `halfExtents` of the region's origin and more than `floorClearance` above its floor
-   * (z = -halfExtents.z); the face is the band within `faceBand` below the highest of them. Returns null with
-   * fewer than `minimumPoints` on the face.
+   * `image.depth` holds float32 camera-forward metres, row-major top row first, for a camera with intrinsics
+   * `image.intrinsics` (pixels) posed by `regionTCamera` in the region's frame (camera +X forward, +Y left, +Z up).
+   * Points count when they lie within `region.halfExtents` of the region's origin and more than `region.floorClearance`
+   * above its floor (z = -halfExtents.z); the face is the band within `region.faceBand` below the highest of them.
+   * Returns null with fewer than `region.minimumPoints` on the face.
    */
-  public static function measure(depth:Bytes, width:Int, height:Int, k:PinholeCameraIntrinsics,
-      regionTCamera:Transform3, halfExtents:Vec3, floorClearance:Float, faceBand:Float, minimumPoints:Int,
-      farPlane:Float):Null<BoxTop> {
+  public static function measure(image:DepthImageSpec,
+      regionTCamera:Transform3,
+      region:BoxTopRegion):Null<BoxTop> {
+    final depth = image.depth;
+    final width = image.width;
+    final height = image.height;
+    final k = image.intrinsics;
+    final halfExtents = region.halfExtents;
+    final floorClearance = region.floorClearance;
+    final faceBand = region.faceBand;
+    final minimumPoints = region.minimumPoints;
+    final farPlane = region.farPlane;
     if (depth.length != width * height * 4) throw "Depth image size does not match its dimensions";
     final floor = -halfExtents.z + floorClearance;
     final candidates:Array<Vec3> = [];

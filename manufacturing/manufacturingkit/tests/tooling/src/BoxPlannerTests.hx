@@ -14,6 +14,21 @@ import materia.tooling.casting.CoreSupports;
 import materia.tooling.casting.MoldCores;
 import materia.tooling.panel.PanelCodec;
 
+private typedef HolePatch = {
+  var ?id:String;
+  var ?frame:AssemblyFrame;
+  var ?depth:Float;
+  var ?thread:materia.casting.InsertHole.InsertThread;
+  var ?clearThread:Bool;
+  var ?tapDrill:Float;
+  var ?clearTapDrill:Bool;
+  var ?threadDepth:Float;
+  var ?clearThreadDepth:Bool;
+  var ?clearanceDiameter:Float;
+  var ?counterbore:materia.casting.InsertHole.InsertCounterbore;
+  var ?limits:materia.casting.InsertHole.InsertHoleLimits;
+}
+
 /** Planning/persistence remain buildable with ProjectKit alone, without native CAD. */
 class BoxPlannerTests {
   static var assertions = 0;
@@ -84,26 +99,20 @@ class BoxPlannerTests {
         positionTolerance: i.positionTolerance,
         finish: i.finish
       };
-  static function withHole(h:materia.casting.InsertHole, ?id:String,
-      ?frame:AssemblyFrame, ?depth:Float,
-      ?thread:materia.casting.InsertHole.InsertThread, ?setThread:Bool,
-      ?tapDrill:Float, ?setTapDrill:Bool,
-      ?threadDepth:Float, ?setThreadDepth:Bool,
-      ?clearanceDiameter:Float,
-      ?counterbore:materia.casting.InsertHole.InsertCounterbore, ?setCounterbore:Bool,
-      ?limits:materia.casting.InsertHole.InsertHoleLimits):materia.casting.InsertHole return {
-        id: id ?? h.id,
-        frame: frame ?? h.frame,
+  static function withHole(h:materia.casting.InsertHole,
+      patch:HolePatch):materia.casting.InsertHole return {
+        id: patch.id ?? h.id,
+        frame: patch.frame ?? h.frame,
         diameter: h.diameter,
-        depth: depth ?? h.depth,
+        depth: patch.depth ?? h.depth,
         extent: h.extent,
-        thread: setThread == true ? thread : h.thread,
-        tapDrill: setTapDrill == true ? tapDrill : h.tapDrill,
-        threadDepth: setThreadDepth == true ? threadDepth : h.threadDepth,
-        clearanceDiameter: clearanceDiameter ?? h.clearanceDiameter,
-        counterbore: setCounterbore == true ? counterbore : h.counterbore,
+        thread: patch.clearThread == true ? null : (patch.thread ?? h.thread),
+        tapDrill: patch.clearTapDrill == true ? null : (patch.tapDrill ?? h.tapDrill),
+        threadDepth: patch.clearThreadDepth == true ? null : (patch.threadDepth ?? h.threadDepth),
+        clearanceDiameter: patch.clearanceDiameter ?? h.clearanceDiameter,
+        counterbore: patch.counterbore ?? h.counterbore,
         relief: h.relief,
-        limits: limits ?? h.limits
+        limits: patch.limits ?? h.limits
       };
   static function withLimits(l:materia.casting.InsertHole.InsertHoleLimits,
       threaded:Null<{minEngagement:Float, minTipGap:Float}>):materia.casting.InsertHole.InsertHoleLimits return {
@@ -373,8 +382,8 @@ class BoxPlannerTests {
       insertSize.depth,
       15));
     var hole = TestInsertHoles.through(5, InsertBodies.height(newBody))[0];
-    hole = withHole(hole, null, null, null,
-      {
+    hole = withHole(hole, {
+      thread: {
         designation: "M6",
         majorDiameter: 6,
         pitch: 1,
@@ -383,19 +392,19 @@ class BoxPlannerTests {
         internal: true,
         toleranceClass: "6H",
         profile: Metric
-      }, true,
-      5, true,
-      hole.depth, true,
-      6.6,
-      null, false,
-      {
+      },
+      tapDrill: 5,
+      threadDepth: hole.depth,
+      clearanceDiameter: 6.6,
+      limits: {
         policyId: "steel-threaded-hole-v1",
         threaded: {minEngagement: 6, minTipGap: 1},
         minBack: 1.5,
         minWall: 3,
         minClearance: 0.6,
         overrides: []
-      });
+      }
+    });
     d.input.inserts[0] = withInsert(d.input.inserts[0], newBody, [hole], null, null,
       withFrame(d.input.inserts[0].pose, null, null, 85));
     final recessIdx = withFeatureIdx(d.input.features, f -> f.kind == "insert-recess");
@@ -511,10 +520,10 @@ class BoxPlannerTests {
       "A carrier arm has one real wall-top pad, with no floating opposite support");
     var pattern = ToolingCodec.copy(d);
     final firstHole = pattern.input.inserts[0].holes[0];
-    pattern.input.inserts[0].holes[0] = withHole(firstHole, null, withFrame(firstHole.frame, -8));
+    pattern.input.inserts[0].holes[0] = withHole(firstHole, {frame: withFrame(firstHole.frame, -8)});
     final second = withHole(materia.casting.InsertHole.InsertHoleCodec
       .snapshot(CanonicalJson.toJsonValue([hole]))[0],
-      "second", withFrame(hole.frame, 8));
+      {id: "second", frame: withFrame(hole.frame, 8)});
     pattern.input.inserts[0].holes.push(second);
     TestInsertHoles.beforeCasting(pattern.input.inserts[0]);
     pattern = withDoc(pattern, null, withSetup(pattern.setup, ToolingCodec.inputFingerprint(pattern.input)));
@@ -522,10 +531,11 @@ class BoxPlannerTests {
     check(patterned.fixtures[0].fixings.length == 2, "both source threads produce independent fixings");
     final shallowBase = materia.casting.InsertHole.InsertHoleCodec
       .snapshot(CanonicalJson.toJsonValue([hole]))[0];
-    final shallow = withHole(shallowBase, null, null,
-      materia.casting.InsertHole.InsertHoleCodec.threadLimits(shallowBase).minEngagement
-      + materia.casting.InsertHole.InsertHoleCodec.threadLimits(shallowBase).minTipGap
-      + pattern.recipe.hardware.plugDepth - 0.1);
+    final shallow = withHole(shallowBase, {
+      depth: materia.casting.InsertHole.InsertHoleCodec.threadLimits(shallowBase).minEngagement
+        + materia.casting.InsertHole.InsertHoleCodec.threadLimits(shallowBase).minTipGap
+        + pattern.recipe.hardware.plugDepth - 0.1
+    });
     check(materia.tooling.casting.InsertFixturePlanner.select(shallow,
       F.compose(pattern.setup.sourceToMold, pattern.input.inserts[0].pose),
       patterned.fixtures[0].mountingFace,
@@ -537,7 +547,7 @@ class BoxPlannerTests {
     rejects(() -> CastingMoldPlanner.validate(patterned), "engagement must match the numeric source policy");
     var counterbored = ToolingCodec.copy(d);
     counterbored.input.inserts[0].holes[0] = withHole(counterbored.input.inserts[0].holes[0],
-      null, null, null, null, false, null, false, null, false, null, {diameter: 9, depth: 2}, true);
+      {counterbore: {diameter: 9, depth: 2}});
     counterbored = withDoc(counterbored, null,
       withSetup(counterbored.setup, ToolingCodec.inputFingerprint(counterbored.input)));
     final counterboredPlan = CastingMoldPlanner.planSinglePocket(counterbored);
@@ -549,9 +559,12 @@ class BoxPlannerTests {
       "source fixing selection separates full-thread engagement from insertion through a counterbore");
     var noThread = ToolingCodec.copy(d);
     final noThreadHole = noThread.input.inserts[0].holes[0];
-    noThread.input.inserts[0].holes[0] = withHole(noThreadHole,
-      null, null, null, null, true, null, true, null, true, null, null, false,
-      withLimits(noThreadHole.limits, null));
+    noThread.input.inserts[0].holes[0] = withHole(noThreadHole, {
+      clearThread: true,
+      clearTapDrill: true,
+      clearThreadDepth: true,
+      limits: withLimits(noThreadHole.limits, null)
+    });
     noThread = withDoc(noThread, null, withSetup(noThread.setup, ToolingCodec.inputFingerprint(noThread.input)));
     final blocked = CastingMoldPlanner.planSinglePocket(noThread);
     check(blocked.fixtures[0].fixings.length == 0
@@ -634,8 +647,7 @@ class BoxPlannerTests {
     var stocked = ToolingCodec.copy(d);
     final stockedHole = stocked.input.inserts[0].holes[0];
     stocked.input.inserts[0] = withInsert(stocked.input.inserts[0], null,
-      [withHole(stockedHole, null, withFrame(stockedHole.frame, null, null, 14), 14,
-      null, false, null, false, 14, true)],
+      [withHole(stockedHole, {frame: withFrame(stockedHole.frame, null, null, 14), depth: 14, threadDepth: 14})],
       null,
       [{
         id: "ground-top",

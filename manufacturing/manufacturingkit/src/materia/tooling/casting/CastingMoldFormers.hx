@@ -16,17 +16,28 @@ import materia.tooling.panel.PanelContours;
 import materia.tooling.panel.PanelJoints;
 import materia.tooling.panel.PanelJoints.PanelJointKind;
 
+typedef FixturePlacementContext = {
+  document:ToolingDocument,
+  envelope:MoldBox,
+  body:MoldBox,
+  bodies:Map<String, MoldBox>,
+  ordered:Array<materia.casting.CastingFeature>,
+  strategies:Array<materia.tooling.casting.CastingStrategies.ResolvedFeatureStrategy>,
+  ?postObstacles:Array<MoldBox>
+}
+
 /** Datum fixture placement, board-contact splitting, envelope filler formers, and final readiness assembly. */
 class CastingMoldFormers {
   public static function addFixture(result:CastingMoldPlan,
-      d:ToolingDocument,
-      e:MoldBox,
-      b:MoldBox,
-      bodies:Map<String, MoldBox>,
-      ordered:Array<materia.casting.CastingFeature>,
-      strategies:Array<materia.tooling.casting.CastingStrategies.ResolvedFeatureStrategy>,
-      postObstacles:Null<Array<MoldBox>>,
+      context:FixturePlacementContext,
       i:materia.tooling.casting.CastingToolingInput.CastingToolingInsert):Void {
+    final d = context.document;
+    final e = context.envelope;
+    final b = context.body;
+    final bodies = context.bodies;
+    final ordered = context.ordered;
+    final strategies = context.strategies;
+    final postObstacles = context.postObstacles;
     final r = d.recipe;
     final t = r.panel.measuredThickness;
     final bed = result.panels.members[0];
@@ -197,10 +208,11 @@ class CastingMoldFormers {
         socket.depth,
         r.routerDiameter / 2),
         dt,
-        r.routerDiameter,
-        MachiningSide.PositiveZ,
-        false,
-        r.routerDiameter);
+        r.routerDiameter, {
+          side: MachiningSide.PositiveZ,
+          through: false,
+          relief: r.routerDiameter
+        });
       pocketId = op.id;
       bed.panel.operations.push(op);
       bed.panel.contactOpenings.push(op.id);

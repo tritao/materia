@@ -447,26 +447,25 @@ class MachiningProjectTests {
     println('bench mill derived limits: ${limits.join("; ")}');
     final session = ProjectDocumentSession(false);
     final simulation = ApplicationSimulation(RobotWorld());
-    session.openGeneratedScene(generated.objects,
-      null,
-      generated.geometryBySnapshot,
-      generated.assemblyDefinition,
-      generated.assemblyState,
-      generated.localCentersByDefinition,
-      generated.metresPerUnit,
-      generated.physical,
-      generated.recipeDocument,
-      generated.robotMotions,
-      null,
-      generated.cncJob,
-      generated.mobileBase,
-      generated.missions,
-      generated.robotTools,
-      generated.robotSensors,
-      generated.machineMotion,
-      generated.assemblyModel,
-      generated.controllers,
-      generated.signals);
+    session.openGeneratedScene(generated.objects, {
+      geometryBySnapshot: generated.geometryBySnapshot,
+      assemblyDefinition: generated.assemblyDefinition,
+      assemblyState: generated.assemblyState,
+      localCentersByDefinition: generated.localCentersByDefinition,
+      metresPerUnit: generated.metresPerUnit,
+      physical: generated.physical,
+      recipeText: generated.recipeDocument,
+      motions: generated.robotMotions,
+      cnc: generated.cncJob,
+      mobile: generated.mobileBase,
+      work: generated.missions,
+      tools: generated.robotTools,
+      sensors: generated.robotSensors,
+      machine: generated.machineMotion,
+      model: generated.assemblyModel,
+      cellControllers: generated.controllers,
+      cellSignals: generated.signals
+    });
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     simulation.setTimestep(dt);
     try {
@@ -574,26 +573,25 @@ class MachiningProjectTests {
     check(job.rotaryAxis == "fourthAxis/A", "drill-tap job indexes the 4th axis");
     final session = ProjectDocumentSession(false);
     final simulation = ApplicationSimulation(RobotWorld());
-    session.openGeneratedScene(generated.objects,
-      null,
-      generated.geometryBySnapshot,
-      generated.assemblyDefinition,
-      generated.assemblyState,
-      generated.localCentersByDefinition,
-      generated.metresPerUnit,
-      generated.physical,
-      generated.recipeDocument,
-      generated.robotMotions,
-      null,
-      generated.cncJob,
-      generated.mobileBase,
-      generated.missions,
-      generated.robotTools,
-      generated.robotSensors,
-      generated.machineMotion,
-      generated.assemblyModel,
-      generated.controllers,
-      generated.signals);
+    session.openGeneratedScene(generated.objects, {
+      geometryBySnapshot: generated.geometryBySnapshot,
+      assemblyDefinition: generated.assemblyDefinition,
+      assemblyState: generated.assemblyState,
+      localCentersByDefinition: generated.localCentersByDefinition,
+      metresPerUnit: generated.metresPerUnit,
+      physical: generated.physical,
+      recipeText: generated.recipeDocument,
+      motions: generated.robotMotions,
+      cnc: generated.cncJob,
+      mobile: generated.mobileBase,
+      work: generated.missions,
+      tools: generated.robotTools,
+      sensors: generated.robotSensors,
+      machine: generated.machineMotion,
+      model: generated.assemblyModel,
+      cellControllers: generated.controllers,
+      cellSignals: generated.signals
+    });
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     simulation.setTimestep(dt);
     defer {
@@ -708,26 +706,25 @@ class MachiningProjectTests {
     checkPneumaticDynamics(model, doorActuator, viseActuator);
     final session = ProjectDocumentSession(false);
     final simulation = ApplicationSimulation(RobotWorld());
-    session.openGeneratedScene(generated.objects,
-      null,
-      generated.geometryBySnapshot,
-      generated.assemblyDefinition,
-      generated.assemblyState,
-      generated.localCentersByDefinition,
-      generated.metresPerUnit,
-      generated.physical,
-      generated.recipeDocument,
-      generated.robotMotions,
-      null,
-      generated.cncJob,
-      generated.mobileBase,
-      generated.missions,
-      generated.robotTools,
-      generated.robotSensors,
-      generated.machineMotion,
-      generated.assemblyModel,
-      generated.controllers,
-      generated.signals);
+    session.openGeneratedScene(generated.objects, {
+      geometryBySnapshot: generated.geometryBySnapshot,
+      assemblyDefinition: generated.assemblyDefinition,
+      assemblyState: generated.assemblyState,
+      localCentersByDefinition: generated.localCentersByDefinition,
+      metresPerUnit: generated.metresPerUnit,
+      physical: generated.physical,
+      recipeText: generated.recipeDocument,
+      motions: generated.robotMotions,
+      cnc: generated.cncJob,
+      mobile: generated.mobileBase,
+      work: generated.missions,
+      tools: generated.robotTools,
+      sensors: generated.robotSensors,
+      machine: generated.machineMotion,
+      model: generated.assemblyModel,
+      cellControllers: generated.controllers,
+      cellSignals: generated.signals
+    });
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     {
       defer {
@@ -902,21 +899,15 @@ class MachiningProjectTests {
         ProcessEventValue.Digital(false)),
       ProcessTimedEvent(Int64.fromFloat(reverseTick * 10000000.0), doorChannelB, ProcessEventValue.Digital(true))
     ];
-    runtime.submitPlan(ExecutionPlanSubmission(Int64.ofInt(1202),
-      Int64.ofInt(blueprint.revision),
-      Int64.ofInt(blueprint.calibrationRevision),
-      RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
-      [0.0, 0.0],
-      [0.0, 0.0],
-      [0.0, 0.0],
-      [stroke],
-      null,
-      null,
-      null,
-      null,
-      null,
-      true,
-      events),
+    runtime.submitPlan(ExecutionPlanSubmission(Int64.ofInt(1202), Int64.ofInt(blueprint.revision),
+      Int64.ofInt(blueprint.calibrationRevision), RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE, {
+        position: [0.0, 0.0],
+        velocity: [0.0, 0.0],
+        acceleration: [0.0, 0.0]
+      }, [stroke], {
+        endsAtRest: true,
+        events: events
+      }),
       1);
     var doorOpenStart = -1;
     var doorOpenReached = -1;
@@ -1029,7 +1020,7 @@ class MachiningProjectTests {
         joint.limits.upper,
         limits.requireVelocity(),
         limits.requireAcceleration(),
-        joint.id == "z" ? joint.limits.upper : joint.limits.lower);
+        {homePosition: joint.id == "z" ? joint.limits.upper : joint.limits.lower});
     }];
     final blueprint = motionkit.robot.MotionSystemBlueprint.fromRobotModel(binding.model, axes);
     final options = robotkit.runtime.VirtualDeviceOptions();
@@ -1085,7 +1076,7 @@ class MachiningProjectTests {
             joint.limits.upper,
             Math.min(0.1, limits.requireVelocity()),
             Math.min(0.5, limits.requireAcceleration()),
-            joint.limits.lower));
+            {homePosition: joint.limits.lower}));
         }
       }
     }
@@ -1261,18 +1252,17 @@ class MachiningProjectTests {
     }
     final session = ProjectDocumentSession(false);
     final simulation = ApplicationSimulation(RobotWorld());
-    session.openGeneratedScene(generated.objects,
-      null,
-      generated.geometryBySnapshot,
-      generated.assemblyDefinition,
-      generated.assemblyState,
-      generated.localCentersByDefinition,
-      generated.metresPerUnit,
-      generated.physical,
-      generated.recipeDocument,
-      generated.robotMotions,
-      null,
-      generated.cncJob);
+    session.openGeneratedScene(generated.objects, {
+      geometryBySnapshot: generated.geometryBySnapshot,
+      assemblyDefinition: generated.assemblyDefinition,
+      assemblyState: generated.assemblyState,
+      localCentersByDefinition: generated.localCentersByDefinition,
+      metresPerUnit: generated.metresPerUnit,
+      physical: generated.physical,
+      recipeText: generated.recipeDocument,
+      motions: generated.robotMotions,
+      cnc: generated.cncJob
+    });
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(session.sensors, session.scene, session),
       "the router builds in the shared simulation: " + simulation.error);
@@ -1448,18 +1438,17 @@ class MachiningProjectTests {
     final generated = ProjectArtifactLoader().load(CncRouterPreviewFixture.router());
     final session = ProjectDocumentSession(false);
     final simulation = ApplicationSimulation(RobotWorld());
-    session.openGeneratedScene(generated.objects,
-      null,
-      generated.geometryBySnapshot,
-      generated.assemblyDefinition,
-      generated.assemblyState,
-      generated.localCentersByDefinition,
-      generated.metresPerUnit,
-      generated.physical,
-      generated.recipeDocument,
-      generated.robotMotions,
-      null,
-      generated.cncJob);
+    session.openGeneratedScene(generated.objects, {
+      geometryBySnapshot: generated.geometryBySnapshot,
+      assemblyDefinition: generated.assemblyDefinition,
+      assemblyState: generated.assemblyState,
+      localCentersByDefinition: generated.localCentersByDefinition,
+      metresPerUnit: generated.metresPerUnit,
+      physical: generated.physical,
+      recipeText: generated.recipeDocument,
+      motions: generated.robotMotions,
+      cnc: generated.cncJob
+    });
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(session.sensors, session.scene, session), "the router builds: " + simulation.error);
     final player = CncSessionProvider.player(simulation);

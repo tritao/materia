@@ -70,8 +70,10 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
       IkTolerance(1e-6, 1e-6),
       [1.0, 1.0, 1.0, 2.0],
       [1.0, 1.0, 1.0, 1.0],
-      32,
-      [motionkit.path.OrientationPolicy.FreeAboutTool, motionkit.path.OrientationPolicy.FreeAboutTool]);
+      {
+        maxCandidates: 32,
+        freedoms: [motionkit.path.OrientationPolicy.FreeAboutTool, motionkit.path.OrientationPolicy.FreeAboutTool]
+      });
     final rollProblem = motionkit.robot.CandidateProblem(rollGroup,
       rollRequest,
       motionkit.robot.CandidateProblem.CandidateSamplingOptions(4, 1, 1));
@@ -82,8 +84,7 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
       rollRequest.tolerance,
       [1.0, 1.0, 1.0, 0.1],
       rollRequest.velocity,
-      32,
-      rollRequest.freedoms),
+      {maxCandidates: 32, freedoms: rollRequest.freedoms}),
       motionkit.robot.CandidateProblem.CandidateSamplingOptions(4, 1, 1, false));
     // Small joint drift crosses a bin boundary near zero without separating
     // its physical component. Packet partitioning must match the full graph.
@@ -213,14 +214,7 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
       null,
       null,
       marginWorld,
-      8,
-      false,
-      null,
-      null,
-      null,
-      0,
-      null,
-      p -> Math.abs(p.y) < 0.035);
+      {contactPose: p -> Math.abs(p.y) < 0.035});
     check(mixedPlanner.checkMotion(mixedTrajectory) == null,
       "final timed trajectory uses the pose-dependent contact margin");
     final mixedWorker = mixedPlanner.withSolver(rollSolver.fork());
@@ -229,14 +223,7 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
       null,
       null,
       marginWorld,
-      8,
-      true,
-      null,
-      null,
-      null,
-      0,
-      null,
-      p -> Math.abs(p.y) > 0.035);
+      {contact: true, contactPose: p -> Math.abs(p.y) > 0.035});
     check(airInteriorPlanner.checkMotion(mixedTrajectory) != null,
       "final timed checks enforce air margins inside mixed-contact motion");
     final mixedPath = PosePath("task",
@@ -252,8 +239,7 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
       IkTolerance(1e-6, 1e-6),
       [1.0, 1.0, 1.0, 1.0],
       [1.0, 1.0, 1.0, 1.0],
-      32,
-      [for (_ in mixedDistances) OrientationPolicy.Fixed]);
+      {maxCandidates: 32, freedoms: [for (_ in mixedDistances) OrientationPolicy.Fixed]});
     final mixedSections = [
       PosePath("task",
         [PoseLine(PoseWaypoint(rollSolver.forward(policyFrom), 1e-6, 1e-6),
@@ -284,15 +270,18 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
       IkTolerance(1e-6, 1e-6),
       [1.0, 1.0, 1.0, 1.0],
       [1.0, 1.0, 1.0, 1.0],
-      32,
-      [OrientationPolicy.Fixed, OrientationPolicy.Fixed])),
+      {maxCandidates: 32, freedoms: [OrientationPolicy.Fixed, OrientationPolicy.Fixed]})),
       "whole-route planning requires sampled timing stops");
     final reselections = [0];
-    final reuseChecks = motionkit.robot.StructuredJointPathPlanner(rollGroup, null, null, marginWorld, 8, false, (_,
-      candidate) -> {
+    final reuseChecks = motionkit.robot.StructuredJointPathPlanner(rollGroup,
+      null,
+      null,
+      marginWorld,
+      {stateCost: (_, candidate) -> {
         reselections[0]++;
         return 0.0;
-      }, null, null, 0, null, p -> Math.abs(p.y) < 0.035);
+      },
+        contactPose: p -> Math.abs(p.y) < 0.035});
     final retained = motionkit.robot.SelectedJointPathPlanner(rollSolver, reuseChecks, mixedSections, joinedCurves);
     final retainedRequest = PathRequest(joinedCurves[0].s,
       [for (distance in joinedCurves[0].s) mixedSections[0].poseAt(distance)],
@@ -300,8 +289,7 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
       IkTolerance(1e-6, 1e-6),
       [1.0, 1.0, 1.0, 1.0],
       [1.0, 1.0, 1.0, 1.0],
-      32,
-      [for (_ in joinedCurves[0].s) OrientationPolicy.Fixed]);
+      {maxCandidates: 32, freedoms: [for (_ in joinedCurves[0].s) OrientationPolicy.Fixed]});
     final retainedCurve = retained.plan(mixedSections[0], retainedRequest, true);
     near(retainedCurve.q[1][1], joinedCurves[0].q[1][1], "retained execution uses selected physical joints", 0);
     retainedCurve.q[1][1] += 0.01;
@@ -320,8 +308,7 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
       retainedRequest.tolerance,
       retainedRequest.maxJump,
       retainedRequest.velocity,
-      32,
-      retainedRequest.freedoms)),
+      {maxCandidates: 32, freedoms: retainedRequest.freedoms})),
       "retained selection rejects a changed execution start");
     final changedGrid = retainedRequest.distances.copy();
     changedGrid[1] += 0.001;
@@ -332,24 +319,25 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
       retainedRequest.tolerance,
       retainedRequest.maxJump,
       retainedRequest.velocity,
-      32,
-      retainedRequest.freedoms)),
+      {maxCandidates: 32, freedoms: retainedRequest.freedoms})),
       "retained selection rejects a changed sampling grid");
     final retainedCompiler = ProgramCompiler(rollSolver,
       ValidationLimits(4, Int64.ofInt(1), Int64.ofInt(0)),
       "task",
-      [1.0, 1.0, 1.0, 1.0],
-      [2.0, 2.0, 2.0, 2.0],
-      [20.0, 20.0, 20.0, 20.0],
-      [for (_ in 0...4) "KinematicsTests explicit scenario jerk input"],
-      StartTolerances.uniform(4, 0.01, 0.01, 0.01),
-      null,
-      0.02,
-      1.0,
-      1e-4,
-      1e-4,
-      null,
-      retained);
+      {
+        maxVelocity: [1.0, 1.0, 1.0, 1.0],
+        maxAcceleration: [2.0, 2.0, 2.0, 2.0],
+        maxJerk: [20.0, 20.0, 20.0, 20.0],
+        jerkProvenance: [for (_ in 0...4) "KinematicsTests explicit scenario jerk input"],
+        startTolerances: StartTolerances.uniform(4, 0.01, 0.01, 0.01)
+      },
+      {
+        cartesianResolution: 0.02,
+        maxJointJump: 1.0,
+        positionTolerance: 1e-4,
+        orientationTolerance: 1e-4,
+        jointPathPlanner: retained
+      });
     final retainedProgram = MotionProgram([for (path in mixedSections) MotionOp.FollowPath(path, "task", 0.1, [])]);
     for (worker in [false, true]) {
       final execution = (worker ? retainedCompiler.forWorker() : retainedCompiler).compile(retainedProgram,
@@ -372,12 +360,15 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
     }
     check(reselections[0] == 0, "main and worker execution reuse curves without candidate reselection");
     final farthestSample = [-1];
-    final cornerPlanner = motionkit.robot.StructuredJointPathPlanner(rollGroup, null, null, null, 8, false, (sample,
-      candidate) -> {
-        farthestSample[0] = Math.max(farthestSample[0],
-          sample).toInt();
+    final cornerPlanner = motionkit.robot.StructuredJointPathPlanner(rollGroup,
+      null,
+      null,
+      null,
+      {stateCost: (sample, candidate) -> {
+        farthestSample[0] = Math.max(farthestSample[0], sample).toInt();
         return 0.0;
-      });
+      }
+    });
     final cornerPath = PosePath("task",
       [
         mixedSections[0].primitives[0],
@@ -390,18 +381,20 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
     final cornerCompiler = ProgramCompiler(rollSolver,
       ValidationLimits(4, Int64.ofInt(1), Int64.ofInt(0)),
       "task",
-      [1.0, 1.0, 1.0, 1.0],
-      [2.0, 2.0, 2.0, 2.0],
-      [20.0, 20.0, 20.0, 20.0],
-      [for (_ in 0...4) "KinematicsTests explicit scenario jerk input"],
-      StartTolerances.uniform(4, 0.01, 0.01, 0.01),
-      null,
-      0.01,
-      1.0,
-      1e-4,
-      1e-4,
-      null,
-      cornerPlanner);
+      {
+        maxVelocity: [1.0, 1.0, 1.0, 1.0],
+        maxAcceleration: [2.0, 2.0, 2.0, 2.0],
+        maxJerk: [20.0, 20.0, 20.0, 20.0],
+        jerkProvenance: [for (_ in 0...4) "KinematicsTests explicit scenario jerk input"],
+        startTolerances: StartTolerances.uniform(4, 0.01, 0.01, 0.01)
+      },
+      {
+        cartesianResolution: 0.01,
+        maxJointJump: 1.0,
+        positionTolerance: 1e-4,
+        orientationTolerance: 1e-4,
+        jointPathPlanner: cornerPlanner
+      });
     final cornerProgram = MotionProgram([MotionOp.FollowPath(cornerPath,
       "task",
       0.1,
@@ -465,32 +458,31 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
       motionkit.robot.CandidateProblem.CandidateSamplingOptions(4, 1, 1, false),
       null,
       entryWorld,
-      4,
-      false,
-      null,
-      entryCurrent);
+      {collisionRounds: 4, retreat: entryCurrent});
     final physicalEntryCompiler = ProgramCompiler(rollSolver,
       ValidationLimits(4, Int64.ofInt(1), Int64.ofInt(0)),
       "task",
-      [1.0, 1.0, 1.0, 1.0],
-      [2.0, 2.0, 2.0, 2.0],
-      [20.0, 20.0, 20.0, 20.0],
-      [for (_ in 0...4) "KinematicsTests explicit scenario jerk input"],
-      StartTolerances.uniform(4, 0.01, 0.01, 0.01),
-      null,
-      0.005,
-      2.0,
-      0.001,
-      0.001,
-      null,
-      physicalEntryPlanner);
-    final rejectedEntry = Trajectory.generateStateToState(entryCurrent,
-      [0.0, 0.0, 0.0, 0.0],
-      [0.0, 0.0, 0.0, 0.0],
+      {
+        maxVelocity: [1.0, 1.0, 1.0, 1.0],
+        maxAcceleration: [2.0, 2.0, 2.0, 2.0],
+        maxJerk: [20.0, 20.0, 20.0, 20.0],
+        jerkProvenance: [for (_ in 0...4) "KinematicsTests explicit scenario jerk input"],
+        startTolerances: StartTolerances.uniform(4, 0.01, 0.01, 0.01)
+      },
+      {
+        cartesianResolution: 0.005,
+        maxJointJump: 2.0,
+        positionTolerance: 0.001,
+        orientationTolerance: 0.001,
+        jointPathPlanner: physicalEntryPlanner
+      });
+    final rejectedEntry = Trajectory.generateStateToState({
+      position: entryCurrent,
+      velocity: [0.0, 0.0, 0.0, 0.0],
+      acceleration: [0.0, 0.0, 0.0, 0.0]
+    },
       [0.2, 0.1, 0.0, 0.0],
-      [1.0, 1.0, 1.0, 1.0],
-      [2.0, 2.0, 2.0, 2.0],
-      [20.0, 20.0, 20.0, 20.0]);
+      {velocity: [1.0, 1.0, 1.0, 1.0], acceleration: [2.0, 2.0, 2.0, 2.0], jerk: [20.0, 20.0, 20.0, 20.0]});
     check(physicalEntryPlanner.checkMotion(rejectedEntry) != null, "cheapest generated entry is physically blocked");
     rejectedEntry.dispose();
     final physicalEntryPlan =
@@ -544,12 +536,7 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
       motionkit.robot.CandidateProblem.CandidateSamplingOptions(4, 1, 1),
       null,
       rollWorld,
-      3,
-      false,
-      null,
-      null,
-      plannerWeights,
-      0.2);
+      {collisionRounds: 3, weights: plannerWeights, rollWeight: 0.2});
     plannerWeights[3] = -1.0; // A caller's later mutation must not corrupt the owned native weights.
     final physicalCurve = physicalPlanner.plan(rollPath, rollRequest);
     check(Math.abs(physicalCurve.q[1][3]) > 1, "integrated planner refines the physical obstacle-avoiding roll");
@@ -567,18 +554,20 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
     final finalCompiler = ProgramCompiler(rollSolver,
       ValidationLimits(4, Int64.ofInt(1), Int64.ofInt(0)),
       "task",
-      [1.0, 1.0, 1.0, 1.0],
-      [2.0, 2.0, 2.0, 2.0],
-      [20.0, 20.0, 20.0, 20.0],
-      [for (_ in 0...4) "KinematicsTests explicit scenario jerk input"],
-      StartTolerances.uniform(4, 0.01, 0.01, 0.01),
-      null,
-      0.005,
-      2.0,
-      0.001,
-      0.001,
-      null,
-      physicalPlanner);
+      {
+        maxVelocity: [1.0, 1.0, 1.0, 1.0],
+        maxAcceleration: [2.0, 2.0, 2.0, 2.0],
+        maxJerk: [20.0, 20.0, 20.0, 20.0],
+        jerkProvenance: [for (_ in 0...4) "KinematicsTests explicit scenario jerk input"],
+        startTolerances: StartTolerances.uniform(4, 0.01, 0.01, 0.01)
+      },
+      {
+        cartesianResolution: 0.005,
+        maxJointJump: 2.0,
+        positionTolerance: 0.001,
+        orientationTolerance: 0.001,
+        jointPathPlanner: physicalPlanner
+      });
     final unsafeEnd = [0.4, 0.0, 0.0, 0.0];
     check(rollWorld.violation(rollStart) == null && rollWorld.violation(unsafeEnd) == null,
       "compiled motion clearance fixture has clear endpoints");
@@ -885,9 +874,7 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
           IkTolerance(1e-6, 1e-6),
           [1.0, 1.0, 1.0],
           speed,
-          32,
-          [OrientationPolicy.Fixed, OrientationPolicy.Fixed],
-          cap);
+          {maxCandidates: 32, freedoms: [OrientationPolicy.Fixed, OrientationPolicy.Fixed], drives: cap});
         final planner = motionkit.robot.StructuredJointPathPlanner(group);
         final curve = planner.plan(airPath, airRequest);
         final timed = ToppraPathTiming().time(curve, PathTimingLimits(speed, acceleration, [0.08]));
@@ -950,21 +937,18 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
           IkTolerance(1e-6, 1e-6),
           [1.0, 1.0, 1.0],
           speed,
-          32,
-          [OrientationPolicy.Fixed, OrientationPolicy.Fixed],
-          motionkit.kinematics.PathDriveLimits(acceleration, [0.08, 0.08]));
+          {
+            maxCandidates: 32,
+            freedoms: [OrientationPolicy.Fixed, OrientationPolicy.Fixed],
+            drives: motionkit.kinematics.PathDriveLimits(acceleration, [0.08, 0.08])
+          });
         throws(() -> planner.plan(airPath, fixedRequest),
           "a fixed process feed remains infeasible under the same physical limits");
       }
       final before = group.numericSolveCount();
       check(analytic.jointCount() == count, "Cartesian family keeps model DOF count");
-      final marked = robotkit.manipulation.KinematicGroup(model,
-        base.id,
-        cartesianFlange.id,
-        null,
-        tool,
-        null,
-        ["cartesian-joint-0"]);
+      final marked = robotkit.manipulation.KinematicGroup(model, base.id, cartesianFlange.id, null, tool,
+        {externalAxes: ["cartesian-joint-0"]});
       check(marked.external[0], "Cartesian regression fixture marks a leading axis external");
       final markedQ = [for (i in 0...count) 0.2 * Math.sin(i + 0.3)];
       final markedTarget = ManipulatorKinematics(marked).forward(markedQ);
@@ -1129,8 +1113,7 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
         IkTolerance(1e-6, 1e-6),
         [for (_ in markedQ) 0.5],
         [for (_ in markedQ) 1.0],
-        32,
-        [OrientationPolicy.Free, OrientationPolicy.Free]));
+        {maxCandidates: 32, freedoms: [OrientationPolicy.Free, OrientationPolicy.Free]}));
       for (i in 0...2) {
         near(motionkit.path.PoseMath.distance(plannerSolver.forward(freeCartesianCurve.q[i]),
           freeCartesianPath.poseAt(freeCartesianDistances[i])),
@@ -1148,18 +1131,20 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
       final plannerCompiler = ProgramCompiler(plannerSolver,
         plannerLimits,
         "task",
-        [for (_ in markedQ) 1.0],
-        [for (_ in markedQ) 2.0],
-        [for (_ in markedQ) 20.0],
-        [for (_ in markedQ) "KinematicsTests explicit scenario jerk input"],
-        StartTolerances.uniform(count, 0.02, 0.02, 0.02),
-        null,
-        0.01,
-        0.5,
-        0.005,
-        0.02,
-        null,
-        motionkit.robot.StructuredJointPathPlanner(marked));
+        {
+          maxVelocity: [for (_ in markedQ) 1.0],
+          maxAcceleration: [for (_ in markedQ) 2.0],
+          maxJerk: [for (_ in markedQ) 20.0],
+          jerkProvenance: [for (_ in markedQ) "KinematicsTests explicit scenario jerk input"],
+          startTolerances: StartTolerances.uniform(count, 0.02, 0.02, 0.02)
+        },
+        {
+          cartesianResolution: 0.01,
+          maxJointJump: 0.5,
+          positionTolerance: 0.005,
+          orientationTolerance: 0.02,
+          jointPathPlanner: motionkit.robot.StructuredJointPathPlanner(marked)
+        });
       final plannerProgram = MotionProgram([MotionOp.MoveL(delta, "task", 0.1, Blend.ExactStop)]);
       final compiledPlanner = plannerCompiler.compile(plannerProgram, markedQ, Int64.ofInt(910));
       check(compiledPlanner.blocks[0].plans.length == 1, "compiler consumes structured timing-ready joint path");

@@ -30,6 +30,17 @@ import machinekit.transmission.TimingPulley;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 
+private typedef PrinterHomingLayout = {
+  xSpec:PrinterAxisSpec,
+  ySpec:PrinterAxisSpec,
+  zSpec:PrinterAxisSpec,
+  gy:Float,
+  xc:Float,
+  railZ:Float,
+  plateY:Float,
+  blockTop:Float
+}
+
 /**
  * A CoreXY FDM printer: a 2020 T-slot frame, a gantry on two MGN12 rails along Y carrying an MGN12 rail
  * along X with the toolhead, two GT2 belts closing through the carriage so that two stepper motors move
@@ -288,7 +299,17 @@ class CoreXyPrinterFixture extends AxisBuilder {
             w == 2 ? "crossTopFront" : "crossTopRear");
         }
         hang(id, beltPulley(), pose, parent);
-        turnCoreXyPulley(id, parent, 'belt$letter', belt, wrap, true, w == 3, initialX, initialY);
+        turnCoreXyPulley({
+          id: id,
+          parent: parent,
+          beltId: 'belt$letter',
+          belt: belt,
+          wrap: wrap,
+          onFrame: true,
+          driving: w == 3,
+          initialX: initialX,
+          initialY: initialY
+        });
       }
     }
     // Each stepper turns its belt's driving pulley.
@@ -309,7 +330,17 @@ class CoreXyPrinterFixture extends AxisBuilder {
           AssemblyFrames.translation(wrap.x, wrap.y, blockTop + bracketHeight),
           bracket);
         hang(id, beltPulley(), AssemblyFrames.translation(wrap.x, wrap.y, level), pin);
-        turnCoreXyPulley(id, pin, 'belt$letter', belts[b], wrap, false, false, initialX, initialY);
+        turnCoreXyPulley({
+          id: id,
+          parent: pin,
+          beltId: 'belt$letter',
+          belt: belts[b],
+          wrap: wrap,
+          onFrame: false,
+          driving: false,
+          initialX: initialX,
+          initialY: initialY
+        });
       }
     }
 
@@ -413,7 +444,16 @@ class CoreXyPrinterFixture extends AxisBuilder {
 
     // ---- Switches, drivers and the supply. -----------------------------------------------------------------------------
     group("Homing");
-    addHoming(xSpec, ySpec, zAxis, gy, xc, railZ, blockFront, plateY, railXFace, railTop, blockTop);
+    addHoming({
+      xSpec: xSpec,
+      ySpec: ySpec,
+      zSpec: zAxis,
+      gy: gy,
+      xc: xc,
+      railZ: railZ,
+      plateY: plateY,
+      blockTop: blockTop
+    });
     homeAfter("x", ["z"]);
     homeAfter("y", ["z"]);
     exposeConnector("nozzleTip", "nozzle", "tip");
@@ -455,7 +495,7 @@ class CoreXyPrinterFixture extends AxisBuilder {
       "to-extruderGear",
       "extruderGear",
       "attach-extruderGear",
-      AssemblyVector(0, 1, 0));
+      {axis: AssemblyVector(0, 1, 0)});
     hang("extruderPinion", pinion, AxisBuilder.orient(motorShaft, gearFront, zE, up, alongY), "motorE");
     addMateOnAxis("motorE-turn",
       "continuous",
@@ -463,7 +503,7 @@ class CoreXyPrinterFixture extends AxisBuilder {
       "to-extruderPinion",
       "extruderPinion",
       "attach-extruderPinion",
-      AssemblyVector(0, 1, 0));
+      {axis: AssemblyVector(0, 1, 0)});
     addTransmission("extruder-gear",
       "e",
       "motorE-turn",
@@ -550,14 +590,16 @@ class CoreXyPrinterFixture extends AxisBuilder {
         NemaStepper.frame(17),
         AxisBuilder.orient(entry.x, entry.y, motorBase, [0.0, 1, 0], up),
         "basePlate");
-      driveScrew(axis,
-        entry.id,
-        motorId,
-        LeadScrew(thread, screwLength),
-        AxisBuilder.orient(entry.x, entry.y, screwBottom, [0.0, 1, 0], up),
-        up,
-        false,
-        driverFor);
+      driveScrew({
+        axis: axis,
+        id: entry.id,
+        motor: motorId,
+        screw: LeadScrew(thread, screwLength),
+        pose: AxisBuilder.orient(entry.x, entry.y, screwBottom, [0.0, 1, 0], up),
+        along: up,
+        flangedNut: false,
+        driverForMotor: driverFor
+      });
       mountNut(entry.id, "carrier", AxisBuilder.orient(entry.x, entry.y, carrierBottom + 8, [0.0, 1, 0], up));
     }
   }
@@ -569,56 +611,52 @@ class CoreXyPrinterFixture extends AxisBuilder {
    * switch beside the left rail, pressed by a flag on the gantry's left bracket. Z: an inductive probe on the toolhead,
    * over the bed's middle at the joints' start, whose trip is the bed surface 1 mm below the nozzle tip.
    */
-  function addHoming(xSpec:PrinterAxisSpec,
-      ySpec:PrinterAxisSpec,
-      zSpec:PrinterAxisSpec,
-      gy:Float,
-      xc:Float,
-      railZ:Float,
-      _blockFront:Float,
-      plateY:Float,
-      _railXFace:Float,
-      _railTop:Float,
-      blockTop:Float):Void {
-    addHomeSwitch("PRINTER",
-      xSpec,
-      "X",
-      "crossbar",
-      "carriagePlate",
-      [xc - 24.0, plateY, railZ - 6.0],
-      [8.0, 8.0, 12.0],
-      [1.0, 0, 0],
-      -1,
-      [0.0, 1, 0]);
-    addHomeSwitch("PRINTER",
-      ySpec,
-      "Y",
-      "sideTopLeft",
-      "bracketLeft",
-      [-RAIL_X - 2.0, gy - 22.0, blockTop + 6.0],
-      [8.0, 8.0, 10.0],
-      [0.0, 1, 0],
-      -1,
-      [1.0, 0, 0]);
+  function addHoming(layout:PrinterHomingLayout):Void {
+    addHomeSwitch({
+      drawingNamespace: "PRINTER",
+      axis: layout.xSpec,
+      suffix: "X",
+      fixed: "crossbar",
+      moving: "carriagePlate",
+      point: [layout.xc - 24.0, layout.plateY, layout.railZ - 6.0],
+      size: [8.0, 8.0, 12.0],
+      direction: [1.0, 0, 0],
+      side: -1,
+      transverse: [0.0, 1, 0]
+    });
+    addHomeSwitch({
+      drawingNamespace: "PRINTER",
+      axis: layout.ySpec,
+      suffix: "Y",
+      fixed: "sideTopLeft",
+      moving: "bracketLeft",
+      point: [-RAIL_X - 2.0, layout.gy - 22.0, layout.blockTop + 6.0],
+      size: [8.0, 8.0, 10.0],
+      direction: [0.0, 1, 0],
+      side: -1,
+      transverse: [1.0, 0, 0]
+    });
     // Z homes with the bed lowered, so that X and Y never find the nozzle over a bed that is up: an inductive
     // sensor on a pillar from the base plate senses a steel flag under the bed's carrier. Pre-homing the bed
     // away from the nozzle is also why a probe at the nozzle cannot be the home switch: it would trip inside
     // the travel, and a home switch must trip beyond it, in the room before the end stop.
-    addHomeSwitch("PRINTER",
-      zSpec,
-      "Z",
-      "basePlate",
-      "carrier",
-      [60.0, -60.0, carrierBottomZero() - 6.0],
-      [12.0, 12.0, 6.0],
-      [0.0, 0, -1],
-      1,
-      [1.0, 0, 0],
-      true);
+    addHomeSwitch({
+      drawingNamespace: "PRINTER",
+      axis: layout.zSpec,
+      suffix: "Z",
+      fixed: "basePlate",
+      moving: "carrier",
+      point: [60.0, -60.0, carrierBottomZero() - 6.0],
+      size: [12.0, 12.0, 6.0],
+      direction: [0.0, 0, -1],
+      side: 1,
+      transverse: [1.0, 0, 0],
+      inductive: true
+    });
     // A probe beside the nozzle for levelling the bed: its face is a millimetre above the nozzle tip.
     final probe = ProximitySwitch();
-    final nx = xc;
-    final ny = gy - TOOL_OFFSET_Y;
+    final nx = layout.xc;
+    final ny = layout.gy - TOOL_OFFSET_Y;
     final face = NOZZLE_Z + PROBE_FACE_ABOVE_TIP;
     attach("probeMount",
       GantryPlate("PRINTER-PROBE-MOUNT", "Probe mount", 30, 20, 6),

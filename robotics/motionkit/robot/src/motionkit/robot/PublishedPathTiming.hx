@@ -46,13 +46,15 @@ class PublishedPathTiming implements StreamingPathTimingBackend {
     return PathTimingLimits(limits.maxVelocity,
       limits.maxAcceleration,
       limits.speedCaps,
-      limits.startPathSpeed,
-      limits.endPathSpeed,
-      limits.requireFeasiblePath,
-      limits.maxJerk,
-      limits.jerkProvenance,
-      limits.positionBounds,
-      limits.clockAdmission,
-      reserve);
+      {
+        startPathSpeed: limits.startPathSpeed,
+        endPathSpeed: limits.endPathSpeed,
+        requireFeasiblePath: limits.requireFeasiblePath,
+        maxJerk: limits.maxJerk,
+        jerkProvenance: limits.jerkProvenance,
+        positionBounds: limits.positionBounds,
+        clockAdmission: limits.clockAdmission,
+        clockReserve: reserve
+      });
   }
 }

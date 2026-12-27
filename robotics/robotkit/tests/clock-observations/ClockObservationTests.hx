@@ -28,7 +28,12 @@ class ClockObservationTests {
     final sensor = robotkit.model.Sensor("home", "trip_switch");
     sensor.frame = frame;
     model.addSensor(sensor);
-    model.addSwitch(robotkit.model.JointSwitch("home", "axis", "home-frame", "home", -1, -0.01, 0, 0));
+    model.addSwitch(robotkit.model.JointSwitch("home", "axis", "home-frame", "home", {
+      side: -1,
+      trip: -0.01,
+      hysteresis: 0,
+      repeatability: 0
+    }));
     final harness = SimulationHarness(0.01);
     defer harness.dispose();
     final runtime = harness.simulation.addRobot(RobotRuntimeCompiler.compile(model,
@@ -69,19 +74,23 @@ class ClockObservationTests {
     if (!device) {
       blueprint.sensors.push(RobotRuntimeSensorBlueprint("encoder",
         "joint_encoder",
-        "base",
-        "base",
-        0,
-        [0.0, 0.0, 0.0],
-        [0.0, 0.0, 0.0, 1.0]));
+        {
+          frameId: "base",
+          linkId: "base",
+          link: 0,
+          position: [0.0, 0.0, 0.0],
+          rotation: [0.0, 0.0, 0.0, 1.0]
+        }));
     }
     blueprint.sensors.push(RobotRuntimeSensorBlueprint("external",
       "tool_contact",
-      "tool",
-      "tool",
-      1,
-      [0.0, 0.0, 0.0],
-      [0.0, 0.0, 0.0, 1.0]));
+      {
+        frameId: "tool",
+        linkId: "tool",
+        link: 1,
+        position: [0.0, 0.0, 0.0],
+        rotation: [0.0, 0.0, 0.0, 1.0]
+      }));
     var options:Null<VirtualDeviceOptions> = null;
     if (device) {
       options = VirtualDeviceOptions();

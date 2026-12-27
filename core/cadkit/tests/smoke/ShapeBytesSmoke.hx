@@ -264,16 +264,24 @@ class ShapeBytesSmoke {
 
   static function attributes():Void {
     final cylinder = Shape.cylinder(5, 30);
-    final spec = ThreadSpec("M10", 10, 1.5, 2, LeftHand, true, "6H", Metric);
+    final spec = ThreadSpec("M10", 10, 1.5, {
+      starts: 2,
+      hand: LeftHand,
+      internal: true,
+      toleranceClass: "6H",
+      profile: Metric
+    });
     final display = DisplaySpec(20,
       10,
-      1.5,
-      -2.5,
       "lcd",
       "operator",
       [DisplayBinding("x", "joint_x"), DisplayBinding("y", "joint_y")],
-      "main",
-      true);
+      {
+        offsetX: 1.5,
+        offsetY: -2.5,
+        channel: "main",
+        round: true
+      });
     final attributed = cylinder.cloneShape();
     attributed.setThreadedFaces([
       ThreadedFace("cyl.side", spec, 2.5, -1, 12.25),

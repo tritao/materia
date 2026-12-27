@@ -34,8 +34,17 @@ class PressRamBrakingTests {
       link.mass = i == 0 ? 160 : 12;
       final joint = model.addJoint(Joint('Y$i', Prismatic, base, link));
       joint.armature = 1;
-      final hydraulic = HydraulicDrive(0.16, 0.1, 0.1, 10e6, "hydraulic-supply", 0.08, 0.008, 0.07, 0.0685, "A", "B",
-        1);
+      final hydraulic = HydraulicDrive({bore: 0.16, rod: 0.1, stroke: 0.1}, 10e6, {
+        approachSpeed: 0.08,
+        workingSpeed: 0.008,
+        returnSpeed: 0.07,
+        changePoint: 0.0685
+      }, {
+        supply: "hydraulic-supply",
+        channelA: "A",
+        channelB: "B",
+        extendSign: 1
+      });
       final actuator = Actuator('cylinder$i', hydraulic.extensionForce(), hydraulic.ratedSpeed,
         SimpleTransmission(joint.id, 1, 0));
       actuator.drive = hydraulic;

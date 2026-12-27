@@ -398,9 +398,12 @@ private class StrokeTextCodec extends CoreCodec {
   override public function decode(data:JsonObject,
       context:FeatureCodecContext):Feature return StrokeTextFeature(context.string(data, "text"),
     context.number(data, "height"), context.number(data, "stroke"), context.number(data, "z0"),
-    context.number(data, "z1"), context.optionalBool(data, "mirror", false), context.number(data, "x"),
-    context.number(data, "y"),
-    context.number(data, "rotation"));
+    context.number(data, "z1"), {
+      mirror: context.optionalBool(data, "mirror", false),
+      x: context.number(data, "x"),
+      y: context.number(data, "y"),
+      rotation: context.number(data, "rotation")
+    });
 }
 
 private class FaceDetailCodec extends CoreCodec {
@@ -479,14 +482,19 @@ private class FaceDetailCodec extends CoreCodec {
         final rows = context.array(d, "bindings");
         Surface(Display(cadkit.threads.SurfaceDetail.DisplaySpec(context.number(d, "width"),
           context.number(d, "height"),
-          context.number(d, "offsetX"), context.number(d, "offsetY"), context.string(d, "source"),
+          context.string(d, "source"),
           context.string(d, "profile"),
           [for (rawRow in rows) {
             final row = context.requireObject(rawRow, "bindings");
             cadkit.threads.SurfaceDetail.DisplayBinding(context.string(row, "signal"),
               context.string(row, "joint"));
           }],
-            context.string(d, "channel"), context.boolean(d, "round"))));
+            {
+              offsetX: context.number(d, "offsetX"),
+              offsetY: context.number(d, "offsetY"),
+              channel: context.string(d, "channel"),
+              round: context.boolean(d, "round")
+            })));
       case other:
         throw ParametricError('unknown face detail "$other"');
     };

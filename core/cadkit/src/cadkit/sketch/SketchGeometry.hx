@@ -52,8 +52,14 @@ class SketchGeometry implements std.Disposable {
         final s = solved.viewPoint(entity.first);
         final pp = solved.viewPoint(entity.second ?? throw "conic missing apex point");
         final e = solved.viewPoint(entity.third ?? throw "conic missing end point");
-        result.push(SketchCurveSpec.conic(entity.id, s[0], s[1], pp[0], pp[1], e[0], e[1],
-          SketchConic.weight(solved.radius(entity.id)), entity.construction));
+        result.push(SketchCurveSpec.conic(entity.id, {
+          sx: s[0],
+          sy: s[1],
+          px: pp[0],
+          py: pp[1],
+          ex: e[0],
+          ey: e[1]
+        }, SketchConic.weight(solved.radius(entity.id)), entity.construction));
       } else if (entity.kind == "spline") {
         final poles:Array<Float> = [];
         for (id in entity.controls) {
@@ -73,9 +79,17 @@ class SketchGeometry implements std.Disposable {
         } else {
           final s = solved.viewPoint(entity.third ?? throw "ellipse arc missing start point");
           final e = solved.viewPoint(entity.fourth ?? throw "ellipse arc missing end point");
-          result.push(SketchCurveSpec.ellipseArc(entity.id, c[0], c[1], along, across, rotation,
-            eccentricAngle(c, along, across, rotation, s),
-            eccentricAngle(c, along, across, rotation, e), entity.clockwise, entity.construction));
+          result.push(SketchCurveSpec.ellipseArc(entity.id, {
+            cx: c[0],
+            cy: c[1],
+            along: along,
+            across: across,
+            rotation: rotation,
+            from: eccentricAngle(c, along, across, rotation, s),
+            to: eccentricAngle(c, along, across, rotation, e),
+            clockwise: entity.clockwise,
+            construction: entity.construction
+          }));
         }
       } else {
         final center = solved.viewPoint(entity.first);
@@ -83,7 +97,10 @@ class SketchGeometry implements std.Disposable {
         final end = solved.viewPoint(entity.third ?? throw "arc missing end point");
         result.push(SketchCurveSpec.arc(entity.id, center[0], center[1], solved.radius(entity.id),
           Math.atan2(start[1] - center[1], start[0] - center[0]),
-          Math.atan2(end[1] - center[1], end[0] - center[0]), entity.clockwise, entity.construction));
+          Math.atan2(end[1] - center[1], end[0] - center[0]), {
+            clockwise: entity.clockwise,
+            construction: entity.construction
+          }));
       }
     }
     return result;
@@ -168,12 +185,20 @@ class SketchGeometry implements std.Disposable {
       final pieces:Array<SketchRegionPiece> = [];
       for (k in first...first + count) {
         final p = k * BYTES_PER_PIECE;
-        pieces.push(SketchRegionPiece(entityIds[pieceBytes.getInt32(p)], pieceBytes.getInt32(p + 4),
-          pieceBytes.getInt32(p + 8),
-          pieceBytes.getDouble(p + 16), pieceBytes.getDouble(p + 24), pieceBytes.getDouble(p + 32),
-          pieceBytes.getDouble(p + 40),
-          pieceBytes.getDouble(p + 48), pieceBytes.getDouble(p + 56), pieceBytes.getDouble(p + 64),
-          pieceBytes.getDouble(p + 72), pieceBytes.getDouble(p + 80)));
+        pieces.push(SketchRegionPiece({
+          entityId: entityIds[pieceBytes.getInt32(p)],
+          kind: pieceBytes.getInt32(p + 4),
+          loop: pieceBytes.getInt32(p + 8),
+          startX: pieceBytes.getDouble(p + 16),
+          startY: pieceBytes.getDouble(p + 24),
+          midX: pieceBytes.getDouble(p + 32),
+          midY: pieceBytes.getDouble(p + 40),
+          endX: pieceBytes.getDouble(p + 48),
+          endY: pieceBytes.getDouble(p + 56),
+          t: pieceBytes.getDouble(p + 64),
+          startT: pieceBytes.getDouble(p + 72),
+          endT: pieceBytes.getDouble(p + 80)
+        }));
       }
       result.push(SketchRegion("", regionBytes.getDouble(at + 16), regionBytes.getDouble(at + 24),
         regionBytes.getDouble(at + 32),
@@ -214,7 +239,7 @@ class SketchGeometry implements std.Disposable {
       else if (kind == 2)
         result.push(SketchCurveSpec.circle(id, a, b, c));
       else if (kind == 3)
-        result.push(SketchCurveSpec.arc(id, a, b, c, d, e, (flags & CLOCKWISE) != 0));
+        result.push(SketchCurveSpec.arc(id, a, b, c, d, e, {clockwise: (flags & CLOCKWISE) != 0}));
     }
     return result;
   }

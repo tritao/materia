@@ -97,10 +97,7 @@ class EnclosurePanel extends MachineComponent {
         ComponentRecipeSupport.choice("construction", [for (panel in PanelCatalogue.all()) panel.id], "fr-acm-4")
       ],
       v -> EnclosurePanel(v.number("width"), v.number("height"), v.token("construction")),
-      false,
-      false,
-      null,
-      false).numbered(numberFor).procured(_ -> Make("panel cutting")));
+      false, {materialEditable: false}).numbered(numberFor).procured(_ -> Make("panel cutting")));
   }
   public static function numberFor(v:ComponentValues):String {
     final width = v.number("width");

@@ -79,13 +79,15 @@ class ConfigurableAxisChecks {
     rejects(() -> ScrewAxisLayout(Math.NaN), "Reject nonfinite layout");
     rejects(() -> RbkSfuAxis.componentsFor(defaults, "34HS31-5504S").check(defaults),
       "Reject incompatible motor interface");
-    final wrongNut = ScrewAxisComponents(MotorMount.of("RBK12-57", null, "vallder"),
-      NemaStepper.model("OPENBUILDS-NEMA23-56"),
-      SfuDrawingScrew("SFU1605", 400, BallScrew.RACE_ROOT_DIAMETER),
-      BallNut(),
-      ScrewSupportUnit.model("BF12", "vallder"),
-      LinearRail.metric("HGH15CA", 300),
-      LinearRailBlock.metric("HGH15CA", LinearRailBlock.SUPPLIER));
+    final wrongNut = ScrewAxisComponents({
+      mount: MotorMount.of("RBK12-57", null, "vallder"),
+      motor: NemaStepper.model("OPENBUILDS-NEMA23-56"),
+      screw: SfuDrawingScrew("SFU1605", 400, BallScrew.RACE_ROOT_DIAMETER),
+      nut: BallNut(),
+      support: ScrewSupportUnit.model("BF12", "vallder"),
+      rail: LinearRail.metric("HGH15CA", 300),
+      block: LinearRailBlock.metric("HGH15CA", LinearRailBlock.SUPPLIER)
+    });
     rejects(() -> wrongNut.check(defaults), "Reject nominal SFU nut with a different flange/length");
     final layout = ScrewAxisLayout(300, 500, 400, 160);
     final selected = RbkSfuAxis.componentsFor(layout);

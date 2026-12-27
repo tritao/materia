@@ -34,7 +34,16 @@ class DoubleArcTests {
     final p = DoubleCircularArc.LIU.copy();
     for (i in 0...p.length) p[i] *= m / 0.5;
     if (edit != null) edit(p);
-    return DoubleCircularArc(m, p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7]);
+    return DoubleCircularArc(m, {
+      r1: p[0],
+      c1: p[1],
+      e1: p[2],
+      r2: p[3],
+      c2: p[4],
+      e2: p[5],
+      ha: p[6],
+      hf: p[7]
+    });
   }
 
   static function hyp(a:Float, b:Float):Float return Math.sqrt(a * a + b * b);
@@ -181,7 +190,8 @@ class DoubleArcTests {
     rejects(() -> GearSpec(0.4, 100, 8, liuSet(0.5)), "module");
     rejects(() -> GearSpec(0.5, 100, 8, liuSet(0.5), true), "internal");
     rejects(() -> GearSpec(0.5, 100, 8, liuSet(0.5), false, 0.1), "profile shift");
-    rejects(() -> GearSpec(0.5, 100, 8, liuSet(0.5), false, 0, 0.95 * 0.5).profile(), "cutterTipRadius");
+    rejects(() -> GearSpec(0.5, 100, 8, liuSet(0.5), false, 0, {cutterTipRadius: 0.95 * 0.5}).profile(),
+      "cutterTipRadius");
     println('DoubleArcTests: $assertions assertions passed');
   }
 }

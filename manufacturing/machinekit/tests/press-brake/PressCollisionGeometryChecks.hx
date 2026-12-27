@@ -267,8 +267,11 @@ class PressCollisionGeometryChecks {
     refusal(() -> {
       PressCollisionGeometry.machineMembers(withoutR, 0, 0, 1);
     });
-    final stock = SheetMaterial("collision-steel", 1.5, SheetDemoParts.kFactorsA(),
-      ProcessBendRule(installed.processTooling()), {uts: 400, yield: 250, youngs: 205000});
+    final stock = SheetMaterial("collision-steel", 1.5, {
+      kFactors: SheetDemoParts.kFactorsA(),
+      process: ProcessBendRule(installed.processTooling()),
+      mechanical: {uts: 400, yield: 250, youngs: 205000}
+    });
     final sheet = SheetDemoParts.p2(stock);
     final root = sheet.walls()[0];
     final bend = sheet.bends()[0];
@@ -276,15 +279,28 @@ class PressCollisionGeometryChecks {
     final cuts = OutlineBoolean.regions(root.outline, hole, "probe-hole");
     check(cuts.length == 1, "Sheet hole keeps one connected wall");
     sheet.updateWallMaterial(root.id, cuts[0]);
-    final setup = BendSetup(actual).plan(sheet, sheet.flat(), bend.id, installed,
-      BendOrientation(true, false, -10),
-      GaugeEdge(bend.wallB, WallEdge(1)), AirBending());
+    final setup = BendSetup(actual).plan({
+      sheet: sheet,
+      state: sheet.flat(),
+      bend: bend.id,
+      station: installed,
+      orientation: BendOrientation(true, false, -10),
+      gaugeEdge: GaugeEdge(bend.wallB, WallEdge(1)),
+      process: AirBending()
+    });
     final foreign = ToolStation(installed.id,
       ToolRow([ToolSegment(Punch(ToolingCatalogue.acute()), 100)], []), installed.dies, installed.offset);
     var refused = false;
     try {
-      BendSetup(actual).plan(sheet, sheet.flat(), bend.id, foreign,
-        BendOrientation(true, false, -10), GaugeEdge(bend.wallB, WallEdge(1)), AirBending());
+      BendSetup(actual).plan({
+        sheet: sheet,
+        state: sheet.flat(),
+        bend: bend.id,
+        station: foreign,
+        orientation: BendOrientation(true, false, -10),
+        gaugeEdge: GaugeEdge(bend.wallB, WallEdge(1)),
+        process: AirBending()
+      });
     } catch (failure:SheetDiagnosis) {
       refused = failure.code == "press.station-not-installed";
     }

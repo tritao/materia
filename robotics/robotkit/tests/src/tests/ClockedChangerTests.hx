@@ -32,7 +32,10 @@ class ClockedChangerTests {
       sourceClockId: "plc",
       sourceTimestampNs: Int64.ofInt(now ?? stamp),
       frames: [for (i in 0...3) SensorFrame(names[i], "digital_input", "changer", Int64.ofInt(sequence),
-        Int64.ofInt(stamp), [values[i]], null, "", null, null, "plc")]
+        Int64.ofInt(stamp), [values[i]], {
+          linkId: "",
+          sourceClockId: "plc"
+        })]
     };
   }
 
@@ -50,8 +53,10 @@ class ClockedChangerTests {
     check(observed.locked && observed.toolId == "a" && observed.sourceTimestampNs == Int64.ofInt(900),
       "Freshness includes the commissioned boundary and retains the acquisition time");
     final selection = ToolRuntimeSelection();
-    final a = ToolRuntime(Tool("a", "a", Transform3.identity()), null, null, null, null, null, lock, "a");
-    final b = ToolRuntime(Tool("b", "b", Transform3.identity()), null, null, null, null, null, lock, "b");
+    final a = ToolRuntime(Tool("a", "a", Transform3.identity()), null, null, null, null, null,
+      {lock: lock, toolId: "a"});
+    final b = ToolRuntime(Tool("b", "b", Transform3.identity()), null, null, null, null, null,
+      {lock: lock, toolId: "b"});
     selection.select(a, Int64.ofInt(1000), "plc");
     final transaction = ToolChangeTransaction(selection, [a, b], Int64.ofInt(100));
     transaction.begin("b", Int64.ofInt(1000), "plc");
@@ -80,17 +85,10 @@ class ClockedChangerTests {
     input.frames.shift();
     refuses("missing input", () -> lock.observation());
     input = image(2, true, 1005, 6);
-    input.frames[1] = SensorFrame("id-0",
-      "digital_input",
-      "changer",
-      Int64.ofInt(7),
-      Int64.ofInt(1005),
-      [0],
-      null,
-      "",
-      null,
-      null,
-      "plc");
+    input.frames[1] = SensorFrame("id-0", "digital_input", "changer", Int64.ofInt(7), Int64.ofInt(1005), [0], {
+      linkId: "",
+      sourceClockId: "plc"
+    });
     refuses("conflicting", () -> lock.observation());
     input = image(2, true, 1005, 6);
     input = {
@@ -117,8 +115,11 @@ class ClockedChangerTests {
     refuses("backwards", () -> lock.observation());
     input = image(2, true, 1008, 8);
     input = {
-      frames: [for (frame in input.frames) SensorFrame(frame.sensorId, "presence_input", frame.frameId,
-        frame.sequence, frame.sourceTimestampNs, frame.values.toArray(), null, "", null, null, frame.sourceClockId)],
+      frames: [for (frame in input.frames) SensorFrame(frame.sensorId, "presence_input", frame.frameId, frame.sequence,
+        frame.sourceTimestampNs, frame.values.toArray(), {
+          linkId: "",
+          sourceClockId: frame.sourceClockId
+        })],
       sourceClockId: input.sourceClockId,
       sourceTimestampNs: input.sourceTimestampNs
     };

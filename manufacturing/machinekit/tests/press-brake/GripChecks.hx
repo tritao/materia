@@ -95,16 +95,26 @@ class GripChecks {
     final press = PressBrake(true, null, null, 30);
     final geometry = PressGeometry.of(press);
     final station = press.toolLayout.stations()[0];
-    final stock = SheetMaterial("grip-steel", 1.5, SheetDemoParts.kFactorsA(),
-      ProcessBendRule(station.processTooling()), {uts: 400, yield: 250, youngs: 205000});
+    final stock = SheetMaterial("grip-steel", 1.5, {
+      kFactors: SheetDemoParts.kFactorsA(),
+      process: ProcessBendRule(station.processTooling()),
+      mechanical: {uts: 400, yield: 250, youngs: 205000}
+    });
     final part = SheetBuilder(stock);
     final sheet = part.sheet;
     final root = part.wall(WallOutline.rectangle(60, 100));
     part.flange(root, 1, 40, Math.PI / 2, stock.defaultRadius(Math.PI / 2));
     final planner = BendSetup(geometry);
     final bend = sheet.bends()[0];
-    final setup = planner.plan(sheet, sheet.flat(), bend.id, station, BendOrientation(true, false, -10),
-      GaugeEdge(bend.wallB, WallEdge(1)), AirBending());
+    final setup = planner.plan({
+      sheet: sheet,
+      state: sheet.flat(),
+      bend: bend.id,
+      station: station,
+      orientation: BendOrientation(true, false, -10),
+      gaugeEdge: GaugeEdge(bend.wallB, WallEdge(1)),
+      process: AirBending()
+    });
     final withdrawal = BackgaugeStroke(setup.registration, 20);
     final envelope = GripperBox(10, 10, 15);
     final geometric = GeometricGripCheck(geometry, envelope, CoalPrismQuery());
@@ -159,8 +169,15 @@ class GripChecks {
         "Candidate order and authored coordinates are stable");
     }
     sheet.cutHole(root.id, [Segment.arc(Vec2(30, 50), 1, 0, -2 * Math.PI)]);
-    final curvedSetup = planner.plan(sheet, sheet.flat(), bend.id, station, BendOrientation(true, false, -10),
-      GaugeEdge(bend.wallB, WallEdge(1)), AirBending());
+    final curvedSetup = planner.plan({
+      sheet: sheet,
+      state: sheet.flat(),
+      bend: bend.id,
+      station: station,
+      orientation: BendOrientation(true, false, -10),
+      gaugeEdge: GaugeEdge(bend.wallB, WallEdge(1)),
+      process: AirBending()
+    });
     accept(checker, sheet, curvedSetup, grip, BackgaugeStroke(curvedSetup.registration, 20));
     checks++;
     sheet.cutHole(root.id, [Segment.arc(Vec2(12, 52), 1, 0, -2 * Math.PI)]);

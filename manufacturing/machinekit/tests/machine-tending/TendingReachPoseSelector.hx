@@ -54,6 +54,26 @@ typedef ReachSelectionState = {
   var reuse:Null<TendingReach.TendingReachResult>;
 }
 
+typedef ReachEntryRankingInput = {
+  var request:TendingReach.TendingReachRequest;
+  var q:Array<Float>;
+  var yaw:Float;
+  var incoming:Null<TendingTransferRequest>;
+  var clearanceIndex:Int;
+  var stagingIndex:Int;
+  var prepareStaging:Bool;
+  var rankApproach:Bool;
+  var turnReference:Array<Float>;
+  var candidateFrom:Array<Float>;
+  var candidateStaging:Null<TendingReachPose>;
+  var selected:Null<ReachCandidate>;
+  var pointBodies:Array<CellHullObservation>;
+  var stagingChecks:Array<ReachClearanceCheck>;
+  var exchangeRequests:Array<TendingTransferRequest>;
+  var reportedPairFailure:Bool;
+  var pairFailures:Array<String>;
+}
+
 /** Selects and ranks collision-safe IK branches, windings, entries and holding postures for each reach request. */
 class TendingReachPoseSelector {
   public static function selectAll(ctx:TendingStudyContext,
@@ -158,14 +178,16 @@ class TendingReachPoseSelector {
       final pointClearance = TendingReachCollision.reachClearances(arm,
         pointBodies,
         ctx.parkPose,
-        contactBodies,
-        contact,
         ctx.converted.jointInterfaces,
-        pointPayloads,
-        selectedStock == null ? [] : ["machine:" + selectedStock],
-        activeGripper.envelopeMembers,
-        activeGripper.padMembers,
-        ctx.seatMembers);
+        {
+          contactNames: contactBodies,
+          contact: contact,
+          payloads: pointPayloads,
+          pressureTargets: selectedStock == null ? [] : ["machine:" + selectedStock],
+          contactTools: activeGripper.envelopeMembers,
+          contactPads: activeGripper.padMembers,
+          seatMembers: ctx.seatMembers
+        });
       var paired = -1;
       final pairedPose = TendingPoses.contactOf(request.pose);
       if (pairedPose != null) {
@@ -186,14 +208,16 @@ class TendingReachPoseSelector {
         pairedClearance = TendingReachCollision.reachClearances(arm,
           contactGeometry,
           ctx.parkPose,
-          pairedBodies,
-          TendingPoses.viseContact(requests[paired].pose) || pairedStock != null,
           ctx.converted.jointInterfaces,
-          pointPayloads,
-          pairedStock == null ? [] : ["machine:" + pairedStock],
-          activeGripper.envelopeMembers,
-          activeGripper.padMembers,
-          ctx.seatMembers);
+          {
+            contactNames: pairedBodies,
+            contact: TendingPoses.viseContact(requests[paired].pose) || pairedStock != null,
+            payloads: pointPayloads,
+            pressureTargets: pairedStock == null ? [] : ["machine:" + pairedStock],
+            contactTools: activeGripper.envelopeMembers,
+            contactPads: activeGripper.padMembers,
+            seatMembers: ctx.seatMembers
+          });
       }
       final hit = TendingReachCollision.firstViolation(pointClearance, solved[i]);
       var selected:Null<ReachCandidate> = null;
@@ -276,14 +300,8 @@ class TendingReachPoseSelector {
         stagingChecks = TendingReachCollision.reachClearances(arm,
           stagingBodies,
           ctx.parkPose,
-          [],
-          false,
           ctx.converted.jointInterfaces,
-          pointPayloads,
-          null,
-          null,
-          null,
-          ctx.seatMembers);
+          {payloads: pointPayloads, seatMembers: ctx.seatMembers});
       }
       if (state.reuse != null) {
         var problem:Null<String> = hit == null ? null : "saved pose collides with the current cell";
@@ -455,23 +473,25 @@ class TendingReachPoseSelector {
               if (rankEntry) {
                 final ranked = rankEntryCandidate(ctx,
                   state,
-                  request,
-                  attempt.q,
-                  yaw,
-                  incoming,
-                  clearanceIndex,
-                  stagingIndex,
-                  prepareStaging,
-                  rankApproach,
-                  turnReference,
-                  candidateFrom,
-                  candidateStaging,
-                  selected,
-                  pointBodies,
-                  stagingChecks,
-                  exchangeRequests,
-                  reportedPairFailure,
-                  pairFailures,
+                  {
+                    request: request,
+                    q: attempt.q,
+                    yaw: yaw,
+                    incoming: incoming,
+                    clearanceIndex: clearanceIndex,
+                    stagingIndex: stagingIndex,
+                    prepareStaging: prepareStaging,
+                    rankApproach: rankApproach,
+                    turnReference: turnReference,
+                    candidateFrom: candidateFrom,
+                    candidateStaging: candidateStaging,
+                    selected: selected,
+                    pointBodies: pointBodies,
+                    stagingChecks: stagingChecks,
+                    exchangeRequests: exchangeRequests,
+                    reportedPairFailure: reportedPairFailure,
+                    pairFailures: pairFailures
+                  },
                   progress);
                 if (!ranked.ok) {
                   reportedPairFailure = ranked.reportedPairFailure;
@@ -590,23 +610,7 @@ class TendingReachPoseSelector {
 
   static function rankEntryCandidate(ctx:TendingStudyContext,
       state:ReachSelectionState,
-      request:TendingReach.TendingReachRequest,
-      q:Array<Float>,
-      yaw:Float,
-      incoming:Null<TendingTransferRequest>,
-      clearanceIndex:Int,
-      stagingIndex:Int,
-      prepareStaging:Bool,
-      rankApproach:Bool,
-      turnReference:Array<Float>,
-      candidateFrom:Array<Float>,
-      candidateStaging:Null<TendingReachPose>,
-      selected:Null<ReachCandidate>,
-      pointBodies:Array<CellHullObservation>,
-      stagingChecks:Array<ReachClearanceCheck>,
-      exchangeRequests:Array<TendingTransferRequest>,
-      reportedPairFailure:Bool,
-      pairFailures:Array<String>,
+      input:ReachEntryRankingInput,
       progress:(String) -> Void):{
         ok:Bool,
         reportedPairFailure:Bool,
@@ -617,6 +621,23 @@ class TendingReachPoseSelector {
         entry:Null<Array<Array<Float>>>,
         exchanges:Array<TendingReachTransfer>
       } {
+    final request = input.request;
+    final q = input.q;
+    final yaw = input.yaw;
+    final incoming = input.incoming;
+    final clearanceIndex = input.clearanceIndex;
+    final stagingIndex = input.stagingIndex;
+    final prepareStaging = input.prepareStaging;
+    final rankApproach = input.rankApproach;
+    final turnReference = input.turnReference;
+    var candidateFrom = input.candidateFrom;
+    var candidateStaging = input.candidateStaging;
+    final selected = input.selected;
+    final pointBodies = input.pointBodies;
+    final stagingChecks = input.stagingChecks;
+    final exchangeRequests = input.exchangeRequests;
+    var reportedPairFailure = input.reportedPairFailure;
+    final pairFailures = input.pairFailures;
     final arm = ctx.arm, requests = ctx.requests, timing = ctx.timing, solved = state.solved;
     var candidateClearance:Null<TendingReachPose> = null;
     var candidateDescent:Null<Array<Array<Float>>> = null;

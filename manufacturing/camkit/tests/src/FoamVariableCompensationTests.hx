@@ -57,10 +57,21 @@ class FoamVariableCompensationTests {
     check(materialSettings.radius() == field.material.maxKerf / 2,
       "all phases reserve the full material kerf envelope");
     refuses(() -> {
-      FoamCutSettings(0.005, 30, 0.0001, 2, 0.0004, null, 0.01, 1e-5, 100000, field);
+      FoamCutSettings(0.005, 30, 0.0001, 2, {
+        kerfA: 0.0004,
+        clearance: 0.01,
+        tolerance: 1e-5,
+        maxSegments: 100000,
+        kerfField: field
+      });
     }, "replaces explicit");
     refuses(() -> {
-      FoamCutSettings(0.005, 30, 0.0004, 2, null, null, 0.01, 1e-5, 100000, field);
+      FoamCutSettings(0.005, 30, 0.0004, 2, {
+        clearance: 0.01,
+        tolerance: 1e-5,
+        maxSegments: 100000,
+        kerfField: field
+      });
     }, "same physical wire");
     final root = rectangle(1, 0);
     final tip = rectangle(0.5, 0.4);
@@ -111,7 +122,7 @@ class FoamVariableCompensationTests {
       }
     }
     final circles = FoamVariableCompensation(FoamProfile([Arc(p(0, 0, 0), 0.05, 0, 2 * Math.PI)]),
-      FoamProfile([Arc(p(0.01, 0, 0.4), 0.025, 0, 2 * Math.PI)]), field, 0.005, null, 0.00002);
+      FoamProfile([Arc(p(0.01, 0, 0.4), 0.025, 0, 2 * Math.PI)]), field, 0.005, null, {tolerance: 0.00002});
     check(circles.syncPoints.length == 1 && circles.curves.spans.length > 4,
       "smooth variable boundaries close without synthetic features");
     final explicit = FoamVariableCompensation(root, tip, field, 0.005,
@@ -154,10 +165,14 @@ class FoamVariableCompensationTests {
       FoamVariableCompensation(narrow, narrowTip, constant, 0.005);
     }, "compensation");
     refuses(() -> {
-      FoamVariableCompensation(root, tip, field, 0.005, null, 1e-5, 100000, 1);
+      FoamVariableCompensation(root, tip, field, 0.005, null, {
+        tolerance: 1e-5,
+        maxSegments: 100000,
+        maxCalculations: 1
+      });
     }, "budget");
     refuses(() -> {
-      FoamVariableCompensation(root, tip, field, 0.005, null, 1e-5, 3);
+      FoamVariableCompensation(root, tip, field, 0.005, null, {tolerance: 1e-5, maxSegments: 3});
     }, "budget");
     println('Variable foam compensation tests passed ($checks assertions)');
     return checks;

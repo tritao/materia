@@ -72,7 +72,8 @@ class GripperBlueprint {
       case Ok(specs): specs;
       case Err(error): throw Exception('Invalid GripperParams: $error');
     };
-    return ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
+    return ComponentDescriptor({id: ID, label: LABEL, version: ver, sourceKind: Code}, inputs, [],
+      (resolved, host) -> build(ver, resolved, host),
       (resolved, host) -> describe(resolved, host));
   }
 
@@ -158,8 +159,10 @@ class GripperBlueprint {
     ];
 
     final mountBoltFace = BoltedFaceFacet.clamped("mount", mountPose,
-      BoltedFaceFacet.boltCircleHoles(Length.mm(50.0), 4, Angle.deg(45.0)), Length.mm(6.6), Length.mm(10.0), "M6",
-      null, true, false, null, "mount");
+      BoltedFaceFacet.boltCircleHoles(Length.mm(50.0), 4, Angle.deg(45.0)), Length.mm(6.6), Length.mm(10.0), {
+        size: "M6",
+        portName: "mount"
+      });
 
     final facets:Array<BlueprintFacet> = [mountBoltFace.toFacet()];
     if (params.actuation == "pneumatic") {

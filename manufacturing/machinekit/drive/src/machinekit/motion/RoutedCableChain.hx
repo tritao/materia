@@ -53,7 +53,7 @@ class RoutedCableChain extends MachineComponent {
           v.token("movingHost"),
           v.token("axis"),
           v.number("positionOffset"));
-      }, false, false, ["fixedHost", "movingHost", "axis", "positionOffset"])
+      }, false, {bomExcludedInputs: ["fixedHost", "movingHost", "axis", "positionOffset"]})
         .numbered(CableChain.partNumber).procured(_ -> Buy(null, null, null)).requiring(v -> {
         final cv = ComponentValues();
         for (p in CableChain.recipeType().parameters()) {

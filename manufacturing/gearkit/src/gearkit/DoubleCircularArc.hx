@@ -1,5 +1,16 @@
 package gearkit;
 
+typedef DoubleCircularArcParams = {
+  r1:Float,
+  c1:Float,
+  e1:Float,
+  r2:Float,
+  c2:Float,
+  e2:Float,
+  ha:Float,
+  hf:Float
+}
+
 /** Double-circular-arc common-tangent flexspline tooth (Liu et al. 2025, Machines 13, 535, section 2.1),
     TOOTH_DESIGN_PLAN.md TD2. Convex arc AB (r1, centre O1), common tangent BC, concave arc CD (r2, centre O2).
 
@@ -43,10 +54,24 @@ class DoubleCircularArc implements ToothForm {
   public final dx:Float;
   /** Longitudinal (y) length of the tangent BC. */
   public final h1:Float;
+  public final r1:Float;
+  public final c1:Float;
+  public final e1:Float;
+  public final r2:Float;
+  public final c2:Float;
+  public final e2:Float;
+  public final ha:Float;
+  public final hf:Float;
 
-  public function new(public final referenceModule:Float, public final r1:Float, public final c1:Float,
-      public final e1:Float, public final r2:Float, public final c2:Float, public final e2:Float, public final ha:Float,
-      public final hf:Float) {
+  public function new(public final referenceModule:Float, params:DoubleCircularArcParams) {
+    r1 = params.r1;
+    c1 = params.c1;
+    e1 = params.e1;
+    r2 = params.r2;
+    c2 = params.c2;
+    e2 = params.e2;
+    ha = params.ha;
+    hf = params.hf;
     for (v in [referenceModule, r1, c1, e1, r2, c2, e2, ha, hf]) {
       if (!Math.isFinite(v))
         throw "double-circular-arc parameters must be finite";
@@ -104,8 +129,16 @@ class DoubleCircularArc implements ToothForm {
   public static function liu(module:Float):DoubleCircularArc {
     final k = module / LIU_MODULE;
     final p = LIU;
-    return DoubleCircularArc(module, p[0] * k, p[1] * k, p[2] * k, p[3] * k, p[4] * k, p[5] * k, p[6] * k,
-      p[7] * k);
+    return DoubleCircularArc(module, {
+      r1: p[0] * k,
+      c1: p[1] * k,
+      e1: p[2] * k,
+      r2: p[3] * k,
+      c2: p[4] * k,
+      e2: p[5] * k,
+      ha: p[6] * k,
+      hf: p[7] * k
+    });
   }
 
   public function name():String return "double-circular-arc";

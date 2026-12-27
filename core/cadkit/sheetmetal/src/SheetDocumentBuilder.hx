@@ -5,7 +5,17 @@ import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.parametric.recording.Dimension;
 import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.sheetmetal.SheetEdgeFeature.SheetSelectedEdge;
+import cadkit.sheetmetal.SheetFlange.FlangeOptions;
 import std.collections.ReadonlyArray;
+
+/** Dimensioned corner closure parameters for `SheetDocumentBuilder.sheetCorner`. */
+typedef SheetCornerDimensions = {
+  gap:Dimension,
+  relief:CornerRelief,
+  reliefSize:Dimension,
+  ?join:CornerJoin,
+  ?overlap:Dimension
+}
 
 /** Static extension helpers adding sheet-metal feature builders to `DocumentBuilder`. */
 class SheetDocumentBuilder {
@@ -44,21 +54,20 @@ class SheetDocumentBuilder {
       source:SheetFeature,
       first:SheetEdgeReference,
       second:SheetEdgeReference,
-      gap:Dimension,
-      relief:CornerRelief,
-      reliefSize:Dimension,
-      join:CornerJoin = Gap,
-      ?overlap:Dimension):SheetCornerFeature {
+      spec:SheetCornerDimensions):SheetCornerFeature {
+    final overlap = spec.overlap;
     final feature = builder.addFeature(SheetCornerFeature(source,
       first,
       second,
-      join,
-      gap.number(),
-      overlap?.number() ?? 0,
-      relief,
-      reliefSize.number()));
-    builder.bindFeatureParameter(gap, feature, "sheet.corner.gap");
-    builder.bindFeatureParameter(reliefSize, feature, "sheet.corner.relief-size");
+      {
+        join: spec.join ?? Gap,
+        gap: spec.gap.number(),
+        overlap: overlap?.number() ?? 0,
+        relief: spec.relief,
+        reliefSize: spec.reliefSize.number()
+      }));
+    builder.bindFeatureParameter(spec.gap, feature, "sheet.corner.gap");
+    builder.bindFeatureParameter(spec.reliefSize, feature, "sheet.corner.relief-size");
     if (overlap != null) builder.bindFeatureParameter(overlap, feature, "sheet.corner.overlap");
     return feature;
   }
@@ -82,35 +91,13 @@ class SheetDocumentBuilder {
       length:Dimension,
       angle:Dimension,
       ?radius:Dimension,
-      lengthSpec:LengthSpec = Leg,
-      position:FlangePosition = BendOutside,
-      offset:Float = 0,
-      gap1:Float = 0,
-      gap2:Float = 0,
-      extend1:Float = 0,
-      extend2:Float = 0,
-      reliefType:ReliefType = None,
-      reliefSizing:ReliefSizing = Absolute,
-      reliefWidth:Float = 0,
-      reliefDepth:Float = 0):SheetEdgeFlangeFeature {
+      ?options:FlangeOptions):SheetEdgeFlangeFeature {
     final feature = builder.addFeature(SheetEdgeFlangeFeature(source,
       edges,
       length.number(),
       angle.number(),
       radius?.number(),
-      lengthSpec,
-      position,
-      offset,
-      gap1,
-      gap2,
-      extend1,
-      extend2,
-      null,
-      null,
-      reliefType,
-      reliefSizing,
-      reliefWidth,
-      reliefDepth));
+      options));
     builder.bindFeatureParameter(length, feature, "sheet.length");
     builder.bindFeatureParameter(angle, feature, "sheet.angle");
     if (radius != null) builder.bindFeatureParameter(radius, feature, "sheet.radius");
@@ -124,18 +111,6 @@ class SheetDocumentBuilder {
       length:Dimension,
       angle:Dimension,
       ?radius:Dimension,
-      lengthSpec:LengthSpec = Leg,
-      position:FlangePosition = BendOutside,
-      offset:Float = 0,
-      gap1:Float = 0,
-      gap2:Float = 0,
-      extend1:Float = 0,
-      extend2:Float = 0,
-      reliefType:ReliefType = None,
-      reliefSizing:ReliefSizing = Absolute,
-      reliefWidth:Float = 0,
-      reliefDepth:Float = 0):SheetEdgeFlangeFeature return sheetEdgeFlange(builder, source,
-    [for (edge in edges) SheetEdgeReference(edge.wall, edge.identity)], length, angle, radius,
-    lengthSpec, position, offset, gap1, gap2, extend1,
-    extend2, reliefType, reliefSizing, reliefWidth, reliefDepth);
+      ?options:FlangeOptions):SheetEdgeFlangeFeature return sheetEdgeFlange(builder, source,
+    [for (edge in edges) SheetEdgeReference(edge.wall, edge.identity)], length, angle, radius, options);
 }

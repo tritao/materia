@@ -180,18 +180,20 @@ class WelderProcessTests {
     final supply = ModelWelder();
     final channels = {arc: "a", wireSpeed: "w", voltage: "v"};
     final device = WelderProcessDevice(supply, supply, channels, {voltage: 24.0});
-    final recipe = ProcessRecipe(0.005,
-      0.03,
-      0.0115,
-      0.0,
-      OrientationPolicy.FreeAboutTool,
-      0.001,
-      8.0 / 0.0115,
-      0.0,
-      0.01,
-      FeedChangePolicy.Reject,
-      ProcessEngagement([], [MotionOp.SetOutput("a", EventValue.Digital(false))]),
-      0.08);
+    final recipe = ProcessRecipe({
+      minSpeed: 0.005,
+      maxSpeed: 0.03,
+      nominalSpeed: 0.0115,
+      standoff: 0.0,
+      orientationPolicy: OrientationPolicy.FreeAboutTool,
+      passSpacing: 0.001,
+      quantityPerDistance: 8.0 / 0.0115,
+      triggerLeadSeconds: 0.0,
+      recoveryBackoff: 0.01,
+      feedChangePolicy: FeedChangePolicy.Reject,
+      engagement: ProcessEngagement([], [MotionOp.SetOutput("a", EventValue.Digital(false))]),
+      approachSpeed: 0.08
+    });
     final session = MotionSession();
     final run = ProcessRun(recipe, seamPath(), device, "w", processkit.ProcessMotionState.planned(session));
     expectFailure(() -> run.activatePrepared(0), "prepared activation requires a ready process");
@@ -223,19 +225,21 @@ class WelderProcessTests {
     final supply = ModelWelder();
     final channels = {arc: "tool/torch.arc", wireSpeed: "tool/torch.wire_speed", voltage: "tool/torch.voltage"};
     final device = WelderProcessDevice(supply, supply, channels, {voltage: 24.0});
-    final recipe = ProcessRecipe(0.005,
-      0.03,
-      0.0115,
-      0.0,
-      OrientationPolicy.Interpolated,
-      0.001,
-      8.0 / 0.0115,
-      0.0,
-      0.01,
-      FeedChangePolicy.Reject,
-      ProcessEngagement([MotionOp.SetOutput(channels.arc, EventValue.Digital(true))],
-      [MotionOp.SetOutput(channels.arc, EventValue.Digital(false))]),
-      0.08);
+    final recipe = ProcessRecipe({
+      minSpeed: 0.005,
+      maxSpeed: 0.03,
+      nominalSpeed: 0.0115,
+      standoff: 0.0,
+      orientationPolicy: OrientationPolicy.Interpolated,
+      passSpacing: 0.001,
+      quantityPerDistance: 8.0 / 0.0115,
+      triggerLeadSeconds: 0.0,
+      recoveryBackoff: 0.01,
+      feedChangePolicy: FeedChangePolicy.Reject,
+      engagement: ProcessEngagement([MotionOp.SetOutput(channels.arc, EventValue.Digital(true))],
+        [MotionOp.SetOutput(channels.arc, EventValue.Digital(false))]),
+      approachSpeed: 0.08
+    });
     final run = ProcessRun(recipe, seamPath(), device, channels.wireSpeed,
       processkit.ProcessMotionState.planned(MotionSession()));
     run.start();
@@ -266,19 +270,19 @@ class WelderProcessTests {
     final stuck = StuckWelder();
     final channels = {arc: "tool/torch.arc", wireSpeed: "tool/torch.wire_speed", voltage: "tool/torch.voltage"};
     final device = WelderProcessDevice(supply, stuck, channels, {voltage: 24.0});
-    final recipe = ProcessRecipe(0.005,
-      0.03,
-      0.0115,
-      0.0,
-      OrientationPolicy.Interpolated,
-      0.001,
-      8.0 / 0.0115,
-      0.0,
-      0.01,
-      FeedChangePolicy.Reject,
-      null,
-      null,
-      1.0);
+    final recipe = ProcessRecipe({
+      minSpeed: 0.005,
+      maxSpeed: 0.03,
+      nominalSpeed: 0.0115,
+      standoff: 0.0,
+      orientationPolicy: OrientationPolicy.Interpolated,
+      passSpacing: 0.001,
+      quantityPerDistance: 8.0 / 0.0115,
+      triggerLeadSeconds: 0.0,
+      recoveryBackoff: 0.01,
+      feedChangePolicy: FeedChangePolicy.Reject,
+      prepareTimeout: 1.0
+    });
     final run = ProcessRun(recipe, seamPath(), device, channels.wireSpeed,
       processkit.ProcessMotionState.planned(MotionSession()));
     run.start();
@@ -344,18 +348,20 @@ class WelderProcessTests {
       MotionOp.SetOutput(channels.wireSpeed, EventValue.Analog(0.0)),
       MotionOp.SetOutput(channels.arc, EventValue.Digital(false))
     ];
-    final recipe = ProcessRecipe(0.005,
-      0.03,
-      0.0115,
-      0.0,
-      OrientationPolicy.FreeAboutTool,
-      0.001,
-      8.0 / 0.0115,
-      0.0,
-      0.01,
-      FeedChangePolicy.Reject,
-      ProcessEngagement(entry, exit),
-      0.08);
+    final recipe = ProcessRecipe({
+      minSpeed: 0.005,
+      maxSpeed: 0.03,
+      nominalSpeed: 0.0115,
+      standoff: 0.0,
+      orientationPolicy: OrientationPolicy.FreeAboutTool,
+      passSpacing: 0.001,
+      quantityPerDistance: 8.0 / 0.0115,
+      triggerLeadSeconds: 0.0,
+      recoveryBackoff: 0.01,
+      feedChangePolicy: FeedChangePolicy.Reject,
+      engagement: ProcessEngagement(entry, exit),
+      approachSpeed: 0.08
+    });
     final session = MotionSession();
     final run = ProcessRun(recipe, seamPath(), device, channels.wireSpeed,
       processkit.ProcessMotionState.planned(session));
@@ -414,18 +420,20 @@ class WelderProcessTests {
     expectFailure(() -> again.interruptNow(0.5, "off the path"), "an interruption has to be on the path");
 
     // A process may use a different re-engagement, without repeating its initial pooling dwell.
-    final gentleRecipe = ProcessRecipe(0.005,
-      0.03,
-      0.0115,
-      0.0,
-      OrientationPolicy.Interpolated,
-      0.001,
-      8.0 / 0.0115,
-      0.0,
-      0.01,
-      FeedChangePolicy.Reject,
-      ProcessEngagement(entry, exit, [entry[0], entry[1]]),
-      0.08);
+    final gentleRecipe = ProcessRecipe({
+      minSpeed: 0.005,
+      maxSpeed: 0.03,
+      nominalSpeed: 0.0115,
+      standoff: 0.0,
+      orientationPolicy: OrientationPolicy.Interpolated,
+      passSpacing: 0.001,
+      quantityPerDistance: 8.0 / 0.0115,
+      triggerLeadSeconds: 0.0,
+      recoveryBackoff: 0.01,
+      feedChangePolicy: FeedChangePolicy.Reject,
+      engagement: ProcessEngagement(entry, exit, [entry[0], entry[1]]),
+      approachSpeed: 0.08
+    });
     final gentle = ProcessRun(gentleRecipe, seamPath(), device, channels.wireSpeed,
       processkit.ProcessMotionState.planned(session));
     gentle.start();
@@ -439,16 +447,18 @@ class WelderProcessTests {
     check(gentle.followOp == 3, "recovery path progress follows the shorter engagement");
 
     // Without an engagement the run ends at the path's end, as it always did.
-    final plain = ProcessRun(ProcessRecipe(0.005,
-      0.03,
-      0.0115,
-      0.0,
-      OrientationPolicy.Interpolated,
-      0.001,
-      8.0 / 0.0115,
-      0.0,
-      0.01,
-      FeedChangePolicy.Reject),
+    final plain = ProcessRun(ProcessRecipe({
+      minSpeed: 0.005,
+      maxSpeed: 0.03,
+      nominalSpeed: 0.0115,
+      standoff: 0.0,
+      orientationPolicy: OrientationPolicy.Interpolated,
+      passSpacing: 0.001,
+      quantityPerDistance: 8.0 / 0.0115,
+      triggerLeadSeconds: 0.0,
+      recoveryBackoff: 0.01,
+      feedChangePolicy: FeedChangePolicy.Reject
+    }),
       seamPath(),
       device,
       channels.wireSpeed,

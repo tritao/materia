@@ -19,10 +19,14 @@ class BendSetupChecks {
   public static function run():Void {
     final tooling = ProcessTooling("acute", "v12", 0.5, Math.PI / 6, 12, Math.PI / 6, 0.5);
     final rule = ProcessBendRule(tooling);
-    final stock = SheetMaterial("placement-steel", 1.5, SheetDemoParts.kFactorsA(), rule, {
-      uts: 400,
-      yield: 250,
-      youngs: 205000
+    final stock = SheetMaterial("placement-steel", 1.5, {
+      kFactors: SheetDemoParts.kFactorsA(),
+      process: rule,
+      mechanical: {
+        uts: 400,
+        yield: 250,
+        youngs: 205000
+      }
     });
     final sheet = SheetDemoParts.p3(stock);
     final station = PressStationGeometry("v12", 800, 7, 880);

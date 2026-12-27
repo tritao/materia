@@ -945,6 +945,12 @@
        "final": true
       },
       {
+       "name": "holdThreshold",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "missedGrasp",
        "kind": "var",
        "signature": "(default, null):Bool",
@@ -963,12 +969,6 @@
        "final": true
       },
       {
-       "name": "holdThreshold",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
        "name": "pick",
        "kind": "method",
        "signature": "(runner:HandlingRunner, localization:Localization, grasp:() -> Vec3, ?graspSensor:String, holdThreshold:Float = 40.0, ?orientation:() -> Quat, ?approach:() -> Vec3):HandlePart",
@@ -983,7 +983,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(runner:HandlingRunner, localization:Localization, contact:() -> Vec3, hold:Bool, ?graspSensor:String, holdThreshold:Float = 40.0, ?orientation:() -> Quat, ?approach:() -> Vec3)"
+       "signature": "(runner:HandlingRunner, localization:Localization, contact:() -> Vec3, hold:Bool, ?options:HandlePartOptions)"
       },
       {
        "name": "start",
@@ -1011,6 +1011,38 @@
        "signature": "():Null<SkillResult>"
       }
      ]
+    },
+    {
+     "name": "HandlePartOptions",
+     "kind": "typedef",
+     "file": "robotics/robotkit/autonomy/src/robotkit/autonomy/skill/HandlePart.hx",
+     "fields": [
+      {
+       "name": "approach",
+       "kind": "var",
+       "signature": ":() -> Vec3",
+       "optional": true
+      },
+      {
+       "name": "graspSensor",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "holdThreshold",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "orientation",
+       "kind": "var",
+       "signature": ":() -> Quat",
+       "optional": true
+      }
+     ],
+     "doc": "Optional grasp confirmation sensor, threshold, tool orientation, and approach direction for HandlePart."
     },
     {
      "name": "HandlingRunner",
@@ -1052,6 +1084,54 @@
      ]
     },
     {
+     "name": "PalletApproachSpec",
+     "kind": "typedef",
+     "file": "robotics/robotkit/autonomy/src/robotkit/autonomy/skill/PickPallet.hx",
+     "fields": [
+      {
+       "name": "approachPose",
+       "kind": "var",
+       "signature": ":Pose2"
+      },
+      {
+       "name": "blockedTimeoutSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "headingTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "liftHeightMeters",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "positionTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "spreadMeters",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "tiltRadians",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Approach pose, fork targets, tolerances, and blocked timeout for PickPallet / PlacePallet."
+    },
+    {
      "name": "PickPallet",
      "kind": "class",
      "file": "robotics/robotkit/autonomy/src/robotkit/autonomy/skill/PickPallet.hx",
@@ -1067,6 +1147,12 @@
        "final": true
       },
       {
+       "name": "liftHeightMeters",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "tiltRadians",
        "kind": "var",
        "signature": ":Null<Float>",
@@ -1076,6 +1162,18 @@
        "name": "spreadMeters",
        "kind": "var",
        "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "positionTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "headingTolerance",
+       "kind": "var",
+       "signature": ":Float",
        "final": true
       },
       {
@@ -1116,27 +1214,9 @@
        "final": true
       },
       {
-       "name": "liftHeightMeters",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "positionTolerance",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "headingTolerance",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(navigator:Navigator, observePerception:(RobotSnapshot) -> PerceptionSnapshot, forks:Forks, pallet:Pallet, payload:Payload, approachPose:Pose2, liftHeightMeters:Float, ?tiltRadians:Float, ?spreadMeters:Float, positionTolerance:Float = 0.08, headingTolerance:Float = 0.08, blockedTimeoutSeconds:Float = 10.0)"
+       "signature": "(navigator:Navigator, observePerception:(RobotSnapshot) -> PerceptionSnapshot, forks:Forks, pallet:Pallet, payload:Payload, approachSpec:PalletApproachSpec)"
       },
       {
        "name": "start",
@@ -1181,6 +1261,12 @@
        "final": true
       },
       {
+       "name": "liftHeightMeters",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "tiltRadians",
        "kind": "var",
        "signature": ":Null<Float>",
@@ -1190,6 +1276,18 @@
        "name": "spreadMeters",
        "kind": "var",
        "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "positionTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "headingTolerance",
+       "kind": "var",
+       "signature": ":Float",
        "final": true
       },
       {
@@ -1224,27 +1322,9 @@
        "final": true
       },
       {
-       "name": "liftHeightMeters",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "positionTolerance",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "headingTolerance",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(navigator:Navigator, observePerception:(RobotSnapshot) -> PerceptionSnapshot, forks:Forks, payload:Payload, approachPose:Pose2, liftHeightMeters:Float, ?tiltRadians:Float, ?spreadMeters:Float, positionTolerance:Float = 0.08, headingTolerance:Float = 0.08, blockedTimeoutSeconds:Float = 10.0)"
+       "signature": "(navigator:Navigator, observePerception:(RobotSnapshot) -> PerceptionSnapshot, forks:Forks, payload:Payload, approachSpec:PalletApproachSpec)"
       },
       {
        "name": "start",
@@ -2202,6 +2282,12 @@
        "doc": "The tool's described body (following its flange link), or -1."
       },
       {
+       "name": "toolObjects",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true
+      },
+      {
        "name": "robot",
        "kind": "var",
        "signature": ":RobotModel",
@@ -2226,15 +2312,9 @@
        "final": true
       },
       {
-       "name": "toolObjects",
-       "kind": "var",
-       "signature": ":Array<Int>",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(robot:RobotModel, model:KinematicModel, bodies:ModelBodies, shapes:Array<Array<Int>>, hulls:Array<Int>, toolBody:Int, toolObjects:Array<Int>, sourceObjects:Array<Int>)"
+       "signature": "(robot:RobotModel, model:KinematicModel, bodies:ModelBodies, shapes:Array<Array<Int>>, hulls:Array<Int>, tool:RobotCollisionTool, sourceObjects:Array<Int>)"
       },
       {
        "name": "linkBody",
@@ -2330,6 +2410,24 @@
        "signature": "(name:String)"
       }
      ]
+    },
+    {
+     "name": "RobotCollisionTool",
+     "kind": "typedef",
+     "file": "robotics/robotkit/autonomy/src/robotkit/collision/RobotCollision.hx",
+     "fields": [
+      {
+       "name": "body",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "objects",
+       "kind": "var",
+       "signature": ":Array<Int>"
+      }
+     ],
+     "doc": "Tool body index and described tool shape object IDs for RobotCollisionBodies."
     },
     {
      "name": "RobotLinkShape",
@@ -2611,19 +2709,6 @@
      "doc": "Limits and contracts of buffered execution; zero limits mean no plan support.",
      "fields": [
       {
-       "name": "polynomialLimits",
-       "kind": "var",
-       "signature": ":ValidationGuarantee",
-       "final": true,
-       "doc": "Validation of declared position, velocity and acceleration limits.\nJerk remains a separate plan claim, represented by jerkUnchecked."
-      },
-      {
-       "name": "plans",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
        "name": "maximumPolynomialDegree",
        "kind": "var",
        "signature": ":Int",
@@ -2660,9 +2745,22 @@
        "final": true
       },
       {
+       "name": "polynomialLimits",
+       "kind": "var",
+       "signature": ":ValidationGuarantee",
+       "final": true,
+       "doc": "Validation of declared position, velocity and acceleration limits.\nJerk remains a separate plan claim, represented by jerkUnchecked."
+      },
+      {
+       "name": "plans",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(plans:Bool, maximumPolynomialDegree:Int, maximumJoints:Int, maximumSegments:Int, timedEvents:Bool, replacementBoundaries:Bool, holdResume:Bool, polynomialLimits:ValidationGuarantee)"
+       "signature": "(plans:Bool, limits:ExecutionPlanLimits, features:ExecutionFeatures, polynomialLimits:ValidationGuarantee)"
       },
       {
        "name": "unavailable",
@@ -2671,6 +2769,52 @@
        "static": true
       }
      ]
+    },
+    {
+     "name": "ExecutionFeatures",
+     "kind": "typedef",
+     "file": "robotics/robotkit/core/src/robotkit/core/ExecutionCapabilities.hx",
+     "fields": [
+      {
+       "name": "holdResume",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "replacementBoundaries",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "timedEvents",
+       "kind": "var",
+       "signature": ":Bool"
+      }
+     ],
+     "doc": "Optional buffered execution features supported by an endpoint."
+    },
+    {
+     "name": "ExecutionPlanLimits",
+     "kind": "typedef",
+     "file": "robotics/robotkit/core/src/robotkit/core/ExecutionCapabilities.hx",
+     "fields": [
+      {
+       "name": "maximumJoints",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "maximumPolynomialDegree",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "maximumSegments",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "Capacity limits for buffered trajectory plan execution."
     },
     {
      "name": "ForceTorqueMeasurement",
@@ -2693,18 +2837,6 @@
       },
       {
        "name": "torqueUnit",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "sensorId",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "frameId",
        "kind": "var",
        "signature": ":String",
        "final": true
@@ -2740,6 +2872,18 @@
        "final": true
       },
       {
+       "name": "sensorId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "frameId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
        "name": "wrench",
        "kind": "var",
        "signature": ":Wrench3",
@@ -2753,6 +2897,39 @@
        "doc": "Parse one mounted sensor sample and prove its entire clock interval is fresh."
       }
      ]
+    },
+    {
+     "name": "ForceTorqueStamp",
+     "kind": "typedef",
+     "file": "robotics/robotkit/core/src/robotkit/core/ForceTorqueMeasurement.hx",
+     "fields": [
+      {
+       "name": "clockErrorNs",
+       "kind": "var",
+       "signature": ":std.Int64"
+      },
+      {
+       "name": "robotTimestampNs",
+       "kind": "var",
+       "signature": ":std.Int64"
+      },
+      {
+       "name": "sequence",
+       "kind": "var",
+       "signature": ":std.Int64"
+      },
+      {
+       "name": "sourceClockId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sourceTimestampNs",
+       "kind": "var",
+       "signature": ":std.Int64"
+      }
+     ],
+     "doc": "Sequence and dual-clock timing attached to a force/torque observation."
     },
     {
      "name": "HexDigits",
@@ -3338,6 +3515,62 @@
      "doc": "Stable semantic identity of a robot within a world."
     },
     {
+     "name": "RobotJointState",
+     "kind": "typedef",
+     "file": "robotics/robotkit/core/src/robotkit/core/RobotSnapshot.hx",
+     "fields": [
+      {
+       "name": "efforts",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "effortsOwned",
+       "kind": "var",
+       "signature": ":ImmutableFloatArray",
+       "optional": true
+      },
+      {
+       "name": "positions",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "positionsOwned",
+       "kind": "var",
+       "signature": ":ImmutableFloatArray",
+       "optional": true
+      },
+      {
+       "name": "setpointOwned",
+       "kind": "var",
+       "signature": ":ImmutableFloatArray",
+       "optional": true
+      },
+      {
+       "name": "setpointPositions",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "velocities",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "velocitiesOwned",
+       "kind": "var",
+       "signature": ":ImmutableFloatArray",
+       "optional": true
+      }
+     ],
+     "doc": "Joint position, velocity, effort, and setpoint arrays (or pre-owned immutable buffers)."
+    },
+    {
      "name": "RobotSensorFrames",
      "kind": "class",
      "file": "robotics/robotkit/core/src/robotkit/core/RobotSensorFrames.hx",
@@ -3361,6 +3594,24 @@
        "name": "receivedTimestampNs",
        "kind": "var",
        "signature": ":std.Int64",
+       "final": true
+      },
+      {
+       "name": "sourceClockId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "receivedClockId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "sessionState",
+       "kind": "var",
+       "signature": ":Int",
        "final": true
       },
       {
@@ -3497,29 +3748,115 @@
        "final": true
       },
       {
-       "name": "sourceClockId",
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:RobotId, sourceSequence:std.Int64, sourceTimestampNs:std.Int64, joints:RobotJointState, mode:Int, faultCode:Int, ?options:RobotSnapshotOptions)"
+      }
+     ]
+    },
+    {
+     "name": "RobotSnapshotOptions",
+     "kind": "typedef",
+     "file": "robotics/robotkit/core/src/robotkit/core/RobotSnapshot.hx",
+     "fields": [
+      {
+       "name": "activePlanId",
        "kind": "var",
-       "signature": ":String",
-       "final": true
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "committedUntilNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "queueEndTimeNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
       },
       {
        "name": "receivedClockId",
        "kind": "var",
        "signature": ":String",
-       "final": true
+       "optional": true
+      },
+      {
+       "name": "receivedTimestampNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "safety",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "sensors",
+       "kind": "var",
+       "signature": ":Array<SensorFrame>",
+       "optional": true
       },
       {
        "name": "sessionState",
        "kind": "var",
        "signature": ":Int",
-       "final": true
+       "optional": true
       },
       {
-       "name": "new",
-       "kind": "method",
-       "signature": "(id:RobotId, sourceSequence:std.Int64, sourceTimestampNs:std.Int64, positions:Array<Float>, velocities:Array<Float>, efforts:Array<Float>, mode:Int, faultCode:Int, ?receivedTimestampNs:std.Int64, ?sensors:Array<SensorFrame>, sourceClockId:String = \"unspecified\", receivedClockId:String = \"robotkit.monotonic\", safety:Int = 0, trajectoryQueueDepth:Int = 0, trajectoryActive:Bool = false, ?trajectoryTimeNs:std.Int64, ?trajectoryDurationNs:std.Int64, ?trajectoryTag:std.Int64, ?trajectoryTagTimeNs:std.Int64, sessionState:Int = 0, ?activePlanId:std.Int64, ?committedUntilNs:std.Int64, ?queueEndTimeNs:std.Int64, ?setpointPositions:Array<Float>, ?streamSequences:ReadonlyArray<StreamSequence>, ?positionsOwned:ImmutableFloatArray, ?velocitiesOwned:ImmutableFloatArray, ?effortsOwned:ImmutableFloatArray, ?setpointOwned:ImmutableFloatArray)"
+       "name": "sourceClockId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "streamSequences",
+       "kind": "var",
+       "signature": ":ReadonlyArray<StreamSequence>",
+       "optional": true
+      },
+      {
+       "name": "trajectoryActive",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "trajectoryDurationNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "trajectoryQueueDepth",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "trajectoryTag",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "trajectoryTagTimeNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "trajectoryTimeNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
       }
-     ]
+     ],
+     "doc": "Optional clocks, sensors, safety, trajectory queue, and session metadata for a RobotSnapshot."
     },
     {
      "name": "RobotStatus",
@@ -3573,6 +3910,24 @@
        "name": "receivedTimestampNs",
        "kind": "var",
        "signature": ":std.Int64",
+       "final": true
+      },
+      {
+       "name": "linkId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "sourceClockId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "receivedClockId",
+       "kind": "var",
+       "signature": ":String",
        "final": true
       },
       {
@@ -3631,27 +3986,9 @@
        "final": true
       },
       {
-       "name": "linkId",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "sourceClockId",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "receivedClockId",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(sensorId:String, kind:String, frameId:String, sequence:std.Int64, sourceTimestampNs:std.Int64, values:ReadonlyArray<Float>, ?receivedTimestampNs:std.Int64, linkId:String = \"\", ?mountPosition:Array<Float>, ?mountRotation:Array<Float>, sourceClockId:String = \"unspecified\", receivedClockId:String = \"robotkit.monotonic\", ?image:CameraImage, ?sharedMount:SensorMount, ?valuesOwned:ImmutableFloatArray, ?mountPositionOwned:ImmutableFloatArray, ?mountRotationOwned:ImmutableFloatArray)"
+       "signature": "(sensorId:String, kind:String, frameId:String, sequence:std.Int64, sourceTimestampNs:std.Int64, values:ReadonlyArray<Float>, ?options:SensorFrameOptions)"
       },
       {
        "name": "copy",
@@ -3660,6 +3997,80 @@
        "doc": "The frame itself: it is immutable, so a copy could never differ from it."
       }
      ]
+    },
+    {
+     "name": "SensorFrameOptions",
+     "kind": "typedef",
+     "file": "robotics/robotkit/core/src/robotkit/core/SensorFrame.hx",
+     "fields": [
+      {
+       "name": "image",
+       "kind": "var",
+       "signature": ":CameraImage",
+       "optional": true
+      },
+      {
+       "name": "linkId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "mountPosition",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "mountPositionOwned",
+       "kind": "var",
+       "signature": ":ImmutableFloatArray",
+       "optional": true
+      },
+      {
+       "name": "mountRotation",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "mountRotationOwned",
+       "kind": "var",
+       "signature": ":ImmutableFloatArray",
+       "optional": true
+      },
+      {
+       "name": "receivedClockId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "receivedTimestampNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "sharedMount",
+       "kind": "var",
+       "signature": ":SensorMount",
+       "optional": true
+      },
+      {
+       "name": "sourceClockId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "valuesOwned",
+       "kind": "var",
+       "signature": ":ImmutableFloatArray",
+       "optional": true
+      }
+     ],
+     "doc": "Optional receipt timing, mount geometry, clocks, camera image, and pre-owned buffers for a SensorFrame."
     },
     {
      "name": "SensorMount",
@@ -3741,35 +4152,29 @@
    "name": "robotkit.deployment",
    "types": [
     {
+     "name": "PerceptionModelRef",
+     "kind": "typedef",
+     "file": "robotics/robotkit/autonomy/src/robotkit/deployment/PerceptionPipelineConfig.hx",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sha256",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Model artifact path and verified SHA-256 digest for a perception pipeline."
+    },
+    {
      "name": "PerceptionPipelineConfig",
      "kind": "class",
      "file": "robotics/robotkit/autonomy/src/robotkit/deployment/PerceptionPipelineConfig.hx",
      "doc": "Validated deployment data. Pipeline implementation is selected in code.",
      "fields": [
-      {
-       "name": "consumers",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "final": true
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "input",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "pipeline",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
       {
        "name": "modelPath",
        "kind": "var",
@@ -3786,6 +4191,12 @@
        "name": "host",
        "kind": "var",
        "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "consumers",
+       "kind": "var",
+       "signature": ":Array<String>",
        "final": true
       },
       {
@@ -3825,11 +4236,88 @@
        "final": true
       },
       {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "input",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "pipeline",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, input:String, pipeline:String, modelPath:String, modelSha256:String, host:String, consumers:Array<String>, scoreThreshold:Float, maxRateHz:Float, iouThreshold:Float, threads:Int = 1, dynamicWidth:Int = 0, dynamicHeight:Int = 0)"
+       "signature": "(id:String, input:String, pipeline:String, model:PerceptionModelRef, routing:PerceptionRouting, options:PerceptionPipelineOptions)"
       }
      ]
+    },
+    {
+     "name": "PerceptionPipelineOptions",
+     "kind": "typedef",
+     "file": "robotics/robotkit/autonomy/src/robotkit/deployment/PerceptionPipelineConfig.hx",
+     "fields": [
+      {
+       "name": "dynamicHeight",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "dynamicWidth",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "iouThreshold",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxRateHz",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "scoreThreshold",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "threads",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      }
+     ],
+     "doc": "Detection thresholds, rate limit, thread count, and dynamic sizing for a perception pipeline."
+    },
+    {
+     "name": "PerceptionRouting",
+     "kind": "typedef",
+     "file": "robotics/robotkit/autonomy/src/robotkit/deployment/PerceptionPipelineConfig.hx",
+     "fields": [
+      {
+       "name": "consumers",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "host",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Host process and consumer targets for a perception pipeline."
     },
     {
      "name": "SerialDeployment",
@@ -3965,11 +4453,29 @@
      "doc": "One RKD6 channel as the device sees it: a stepper actuator's transmission into a joint, in steps.",
      "fields": [
       {
+       "name": "jointIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
        "name": "ratio",
        "kind": "var",
        "signature": ":Float",
        "final": true,
        "doc": "Device actuator coordinate per joint unit; negative when the driver is wired reversed."
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "stepsPerUnit",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "maxRate",
@@ -3986,50 +4492,6 @@
        "doc": "The least whole step-tick periods between steps, which the device enforces (`StepTicks`)."
       },
       {
-       "name": "feedbackJointIndex",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true,
-       "doc": "Original physical shaft mapping, before collapsing its leader coupling."
-      },
-      {
-       "name": "holdStiffness",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "The stiffness the actuator holds its shaft joint with and the inertia that joint turns (see `VirtualActuatorOptions`)."
-      },
-      {
-       "name": "channel",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "actuatorId",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "jointIndex",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "offset",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "stepsPerUnit",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
        "name": "directionSetupTicks",
        "kind": "var",
        "signature": ":Int",
@@ -4040,6 +4502,13 @@
        "kind": "var",
        "signature": ":Float",
        "final": true
+      },
+      {
+       "name": "feedbackJointIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Original physical shaft mapping, before collapsing its leader coupling."
       },
       {
        "name": "feedbackRatio",
@@ -4054,17 +4523,127 @@
        "final": true
       },
       {
+       "name": "holdStiffness",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "The stiffness the actuator holds its shaft joint with and the inertia that joint turns (see `VirtualActuatorOptions`)."
+      },
+      {
        "name": "holdInertia",
        "kind": "var",
        "signature": ":Float",
        "final": true
       },
       {
+       "name": "channel",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "actuatorId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(channel:Int, actuatorId:String, jointIndex:Int, ratio:Float, offset:Float, stepsPerUnit:Float, maxRate:Float, minStepTicks:Int, directionSetupTicks:Int, skewBound:Float, feedbackJointIndex:Int, feedbackRatio:Float, feedbackOffset:Float, holdStiffness:Float = 0.0, holdInertia:Float = 0.0)"
+       "signature": "(channel:Int, actuatorId:String, transmission:BoundChannelTransmission, timing:BoundChannelTiming, feedback:BoundChannelFeedback)"
       }
      ]
+    },
+    {
+     "name": "BoundChannelFeedback",
+     "kind": "typedef",
+     "file": "robotics/robotkit/serial/src/robotkit/device/DeviceBinding.hx",
+     "fields": [
+      {
+       "name": "holdInertia",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "holdStiffness",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "jointIndex",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "ratio",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Physical shaft feedback mapping and motor hold dynamics for a bound channel."
+    },
+    {
+     "name": "BoundChannelTiming",
+     "kind": "typedef",
+     "file": "robotics/robotkit/serial/src/robotkit/device/DeviceBinding.hx",
+     "fields": [
+      {
+       "name": "directionSetupTicks",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "maxRate",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minStepTicks",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "skewBound",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Step-rate, tick spacing, direction setup, and skew limits for a bound channel."
+    },
+    {
+     "name": "BoundChannelTransmission",
+     "kind": "typedef",
+     "file": "robotics/robotkit/serial/src/robotkit/device/DeviceBinding.hx",
+     "fields": [
+      {
+       "name": "jointIndex",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "ratio",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "stepsPerUnit",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Joint transmission mapping and step scaling for a bound stepper channel."
     },
     {
      "name": "BoundInput",
@@ -4687,6 +5266,86 @@
    "name": "robotkit.execution",
    "types": [
     {
+     "name": "ExecutionPlanOptions",
+     "kind": "typedef",
+     "file": "robotics/robotkit/core/src/robotkit/execution/ExecutionPlanSubmission.hx",
+     "fields": [
+      {
+       "name": "accelerationTolerances",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "arrays",
+       "kind": "var",
+       "signature": ":SegmentArrays",
+       "optional": true
+      },
+      {
+       "name": "controlAcceleration",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "endsAtRest",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "events",
+       "kind": "var",
+       "signature": ":Array<ProcessTimedEvent>",
+       "optional": true
+      },
+      {
+       "name": "jerkUnchecked",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "pathClock",
+       "kind": "var",
+       "signature": ":PathClockPolicy",
+       "optional": true
+      },
+      {
+       "name": "positionTolerances",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "purpose",
+       "kind": "var",
+       "signature": ":ExecutionPlanPurpose",
+       "optional": true
+      },
+      {
+       "name": "replaceAfterPlanId",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "replaceAfterTimeNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "velocityTolerances",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      }
+     ],
+     "doc": "Optional replacement boundary, tolerances, events, flags, and payload options for ExecutionPlanSubmission."
+    },
+    {
      "name": "ExecutionPlanPurpose",
      "kind": "enum",
      "file": "robotics/robotkit/core/src/robotkit/execution/ExecutionPlanPurpose.hx",
@@ -4719,6 +5378,24 @@
        "name": "requiredCapabilities",
        "kind": "var",
        "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "endsAtRest",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "jerkUnchecked",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "purpose",
+       "kind": "var",
+       "signature": ":ExecutionPlanPurpose",
        "final": true
       },
       {
@@ -4820,32 +5497,14 @@
        "final": true
       },
       {
-       "name": "endsAtRest",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "jerkUnchecked",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "purpose",
-       "kind": "var",
-       "signature": ":ExecutionPlanPurpose",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(planId:std.Int64, modelRevision:std.Int64, calibrationRevision:std.Int64, requiredCapabilities:Int, startPosition:Array<Float>, startVelocity:Array<Float>, startAcceleration:Array<Float>, segments:Null<Array<TrajectorySegment>>, ?replaceAfterPlanId:std.Int64, ?replaceAfterTimeNs:std.Int64, ?positionTolerances:Array<Float>, ?velocityTolerances:Array<Float>, ?accelerationTolerances:Array<Float>, endsAtRest:Bool = true, ?events:Array<ProcessTimedEvent>, jerkUnchecked:Bool = false, ?arrays:SegmentArrays, ?controlAcceleration:Array<Float>, purpose:ExecutionPlanPurpose = Program, ?pathClock:PathClockPolicy)"
+       "signature": "(planId:std.Int64, modelRevision:std.Int64, calibrationRevision:std.Int64, requiredCapabilities:Int, start:PlanStartState, segments:Null<Array<TrajectorySegment>>, ?options:ExecutionPlanOptions)"
       },
       {
        "name": "ofArrays",
        "kind": "method",
-       "signature": "(planId:std.Int64, modelRevision:std.Int64, calibrationRevision:std.Int64, requiredCapabilities:Int, startPosition:Array<Float>, startVelocity:Array<Float>, startAcceleration:Array<Float>, arrays:SegmentArrays, positionTolerances:Array<Float>, velocityTolerances:Array<Float>, accelerationTolerances:Array<Float>, endsAtRest:Bool, events:Array<ProcessTimedEvent>, jerkUnchecked:Bool, purpose:ExecutionPlanPurpose = Program, ?pathClock:PathClockPolicy):ExecutionPlanSubmission",
+       "signature": "(planId:std.Int64, modelRevision:std.Int64, calibrationRevision:std.Int64, requiredCapabilities:Int, start:PlanStartState, arrays:SegmentArrays, ?options:ExecutionPlanOptions):ExecutionPlanSubmission",
        "static": true,
        "doc": "A plan whose payload is native segment arrays, read in place by an\nin-process runtime and copied out for any other robot."
       },
@@ -5027,6 +5686,29 @@
        "signature": "():rk_path_clock_policy"
       }
      ]
+    },
+    {
+     "name": "PlanStartState",
+     "kind": "typedef",
+     "file": "robotics/robotkit/core/src/robotkit/execution/ExecutionPlanSubmission.hx",
+     "fields": [
+      {
+       "name": "acceleration",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "position",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "velocity",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      }
+     ],
+     "doc": "Initial joint position, velocity, and acceleration at the start of an execution plan."
     },
     {
      "name": "ProcessChannelDeclaration",
@@ -5491,6 +6173,24 @@
      ]
     },
     {
+     "name": "GnssOrigin",
+     "kind": "typedef",
+     "file": "robotics/robotkit/autonomy/src/robotkit/localization/GnssPoseLocalization.hx",
+     "fields": [
+      {
+       "name": "latitudeDegrees",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "longitudeDegrees",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Local ENU origin latitude and longitude in WGS84 degrees."
+    },
+    {
      "name": "GnssPoseLocalization",
      "kind": "class",
      "file": "robotics/robotkit/autonomy/src/robotkit/localization/GnssPoseLocalization.hx",
@@ -5499,6 +6199,30 @@
      ],
      "doc": "Converts a dual-antenna GNSS pose fix into a local ENU frame.\n\nSensor values are latitude degrees, longitude degrees, and ENU yaw radians,\nas published for a `gnss_pose` sensor. The configured antenna pose is the\nantenna origin expressed in the robot body frame. Altitude is intentionally\nignored by this planar localization service. A fix is used while it lies\nwithin `maximumAgeNs` of the robot snapshot, measured on its source clock\nwhen that matches the snapshot's, or else on the shared local receive clock;\na fix from an unrelated clock is ignored. Feed valid states to\n`PoseFusionLocalization.fuse` to correct wheel odometry.",
      "fields": [
+      {
+       "name": "originLatitudeDegrees",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "originLongitudeDegrees",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "positionVarianceMetersSquared",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "yawVarianceRadiansSquared",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
       {
        "name": "sensorFrameId",
        "kind": "var",
@@ -5536,38 +6260,14 @@
        "final": true
       },
       {
-       "name": "originLatitudeDegrees",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "originLongitudeDegrees",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "positionVarianceMetersSquared",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "yawVarianceRadiansSquared",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(sensorId:String, referenceFrame:String, bodyFrame:String, originLatitudeDegrees:Float, originLongitudeDegrees:Float, antennaPoseInBody:Pose2, positionVarianceMetersSquared:Float = 0.25, yawVarianceRadiansSquared:Float = 0.04, maximumAgeNs:Float = 500000000.0, ?sensorFrameId:String)"
+       "signature": "(sensorId:String, referenceFrame:String, bodyFrame:String, origin:GnssOrigin, antennaPoseInBody:Pose2, ?options:GnssPoseOptions)"
       },
       {
        "name": "fromRobotModel",
        "kind": "method",
-       "signature": "(model:RobotModel, sensorId:String, bodyLinkId:String, referenceFrame:String, bodyFrame:String, originLatitudeDegrees:Float, originLongitudeDegrees:Float, positionVarianceMetersSquared:Float = 0.25, yawVarianceRadiansSquared:Float = 0.04, maximumAgeNs:Float = 500000000.0):GnssPoseLocalization",
+       "signature": "(model:RobotModel, sensorId:String, bodyLinkId:String, referenceFrame:String, bodyFrame:String, origin:GnssOrigin, ?options:GnssPoseOptions):GnssPoseLocalization",
        "static": true,
        "doc": "Builds the GNSS source and antenna lever arm from authored robot frames."
       },
@@ -5587,6 +6287,38 @@
        "signature": "(?pose:Pose2):Void"
       }
      ]
+    },
+    {
+     "name": "GnssPoseOptions",
+     "kind": "typedef",
+     "file": "robotics/robotkit/autonomy/src/robotkit/localization/GnssPoseLocalization.hx",
+     "fields": [
+      {
+       "name": "maximumAgeNs",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "positionVarianceMetersSquared",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "sensorFrameId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "yawVarianceRadiansSquared",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Optional variance, freshness, and sensor frame filter settings for GnssPoseLocalization."
     },
     {
      "name": "HolonomicOdometryLocalization",
@@ -5624,7 +6356,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(wheelJoints:Array<Int>, wheelRadius:Float, baseRadius:Float, referenceFrame:String = \"odom\", bodyFrame:String = \"base\", variancePerMeter:Float = 0.01, yawVariancePerRadian:Float = 0.02, ?initialPose:Pose2)"
+       "signature": "(wheelJoints:Array<Int>, wheelRadius:Float, baseRadius:Float, ?options:HolonomicOdometryOptions)"
       },
       {
        "name": "update",
@@ -5642,6 +6374,44 @@
        "signature": "(?pose:Pose2):Void"
       }
      ]
+    },
+    {
+     "name": "HolonomicOdometryOptions",
+     "kind": "typedef",
+     "file": "robotics/robotkit/autonomy/src/robotkit/localization/HolonomicOdometryLocalization.hx",
+     "fields": [
+      {
+       "name": "bodyFrame",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "initialPose",
+       "kind": "var",
+       "signature": ":Pose2",
+       "optional": true
+      },
+      {
+       "name": "referenceFrame",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "variancePerMeter",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "yawVariancePerRadian",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Optional frames, variance rates, and initial pose for HolonomicOdometryLocalization."
     },
     {
      "name": "Localization",
@@ -5690,6 +6460,34 @@
      ]
     },
     {
+     "name": "LocalizationStamp",
+     "kind": "typedef",
+     "file": "robotics/robotkit/autonomy/src/robotkit/localization/LocalizationState.hx",
+     "fields": [
+      {
+       "name": "receivedClockId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "receivedTimestampNs",
+       "kind": "var",
+       "signature": ":std.Int64"
+      },
+      {
+       "name": "sourceClockId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sourceTimestampNs",
+       "kind": "var",
+       "signature": ":std.Int64"
+      }
+     ],
+     "doc": "Source and receipt timestamps and clocks for a LocalizationState sample."
+    },
+    {
      "name": "LocalizationState",
      "kind": "class",
      "file": "robotics/robotkit/autonomy/src/robotkit/localization/LocalizationState.hx",
@@ -5701,6 +6499,30 @@
        "signature": ":Pose2",
        "final": true,
        "doc": "The pose of `bodyFrame` expressed in `referenceFrame`."
+      },
+      {
+       "name": "sourceTimestampNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "final": true
+      },
+      {
+       "name": "receivedTimestampNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "final": true
+      },
+      {
+       "name": "sourceClockId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "receivedClockId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
       },
       {
        "name": "sequence",
@@ -5733,33 +6555,9 @@
        "final": true
       },
       {
-       "name": "sourceTimestampNs",
-       "kind": "var",
-       "signature": ":std.Int64",
-       "final": true
-      },
-      {
-       "name": "receivedTimestampNs",
-       "kind": "var",
-       "signature": ":std.Int64",
-       "final": true
-      },
-      {
-       "name": "sourceClockId",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "receivedClockId",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(sequence:std.Int64, pose:Pose2, referenceFrame:String, bodyFrame:String, covariance:PoseCovariance2, quality:LocalizationQuality, sourceTimestampNs:std.Int64, receivedTimestampNs:std.Int64, sourceClockId:String, receivedClockId:String)"
+       "signature": "(sequence:std.Int64, pose:Pose2, referenceFrame:String, bodyFrame:String, covariance:PoseCovariance2, quality:LocalizationQuality, stamp:LocalizationStamp)"
       }
      ]
     },
@@ -5965,30 +6763,6 @@
      "doc": "Wheel displacement with heading increments corrected by the IMU gyro z rate.",
      "fields": [
       {
-       "name": "sensorFrameId",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true
-      },
-      {
-       "name": "maximumAgeNs",
-       "kind": "var",
-       "signature": ":std.Int64",
-       "final": true
-      },
-      {
-       "name": "base",
-       "kind": "var",
-       "signature": ":MobileBase",
-       "final": true
-      },
-      {
-       "name": "imuSensorId",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
        "name": "referenceFrame",
        "kind": "var",
        "signature": ":String",
@@ -6013,15 +6787,39 @@
        "final": true
       },
       {
+       "name": "sensorFrameId",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "maximumAgeNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "final": true
+      },
+      {
+       "name": "base",
+       "kind": "var",
+       "signature": ":MobileBase",
+       "final": true
+      },
+      {
+       "name": "imuSensorId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(base:MobileBase, imuSensorId:String, referenceFrame:String = \"odom\", bodyFrame:String = \"base\", fusionWeight:Float = 0.5, imuYawVariance:Float = 0.01, maximumAgeNs:Float = 200000000.0, ?sensorFrameId:String, ?mountRotation:Array<Float>)",
-       "doc": "`mountRotation` is the sensor's xyzw orientation in the body frame."
+       "signature": "(base:MobileBase, imuSensorId:String, ?options:WheelImuOptions)",
+       "doc": "`options.mountRotation` is the sensor's xyzw orientation in the body frame."
       },
       {
        "name": "fromRobotModel",
        "kind": "method",
-       "signature": "(base:MobileBase, model:RobotModel, imuSensorId:String, bodyLinkId:String, referenceFrame:String = \"odom\", bodyFrame:String = \"base\", fusionWeight:Float = 0.5, imuYawVariance:Float = 0.01, maximumAgeNs:Float = 200000000.0):WheelImuLocalization",
+       "signature": "(base:MobileBase, model:RobotModel, imuSensorId:String, bodyLinkId:String, ?options:WheelImuOptions):WheelImuLocalization",
        "static": true,
        "doc": "Resolves the IMU and its mount from the authored model."
       },
@@ -6041,6 +6839,56 @@
        "signature": "(?newPose:Pose2):Void"
       }
      ]
+    },
+    {
+     "name": "WheelImuOptions",
+     "kind": "typedef",
+     "file": "robotics/robotkit/autonomy/src/robotkit/localization/WheelImuLocalization.hx",
+     "fields": [
+      {
+       "name": "bodyFrame",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "fusionWeight",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "imuYawVariance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "maximumAgeNs",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "mountRotation",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "referenceFrame",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "sensorFrameId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      }
+     ],
+     "doc": "Optional frames, fusion weight, noise, freshness, and mount settings for WheelImuLocalization."
     },
     {
      "name": "WheelOdometryLocalization",
@@ -7073,9 +7921,9 @@
       {
        "name": "find",
        "kind": "method",
-       "signature": "(faces:Array<GraspPlane>, hull:Array<Vec3>, approach:Vec3, minimumWidthMm:Float, nominalWidthMm:Float, maximumWidthMm:Float, fingerLengthMm:Float, ?preferredWidthAxis:Vec3):GraspFrame",
+       "signature": "(faces:Array<GraspPlane>, hull:Array<Vec3>, approach:Vec3, limits:GraspLimits, ?preferredWidthAxis:Vec3):GraspFrame",
        "static": true,
-       "doc": "Pick the opposing face pair nearest `nominalWidthMm`, with the approach direction perpendicular to\nthe pinch axis. The part's collision hull supplies actual extents and fingertip contact at the\nfar-side support plane after insertion; a grasp that does not fit the jaw range or finger length is refused."
+       "doc": "Pick the opposing face pair nearest `limits.nominalWidthMm`, with the approach direction perpendicular to\nthe pinch axis. The part's collision hull supplies actual extents and fingertip contact at the\nfar-side support plane after insertion; a grasp that does not fit the jaw range or finger length is refused."
       }
      ]
     },
@@ -7124,6 +7972,34 @@
        "doc": "A face-derived parallel-jaw grasp, in the part's local frame."
       }
      ]
+    },
+    {
+     "name": "GraspLimits",
+     "kind": "typedef",
+     "file": "robotics/robotkit/autonomy/src/robotkit/manipulation/Grasp.hx",
+     "fields": [
+      {
+       "name": "fingerLengthMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumWidthMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minimumWidthMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "nominalWidthMm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Parallel-jaw width range and finger insertion length in millimetres."
     },
     {
      "name": "GraspPlane",
@@ -7588,8 +8464,8 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(robot:RobotModel, rootLink:LinkId, flangeFrame:FrameId, ?workFrame:FrameId, ?flangeTTcp:Transform3, ?swivel:ArmSwivel, ?externalAxes:Array<JointId>, externalWeight:Float = 0.3, ?compiled:KinematicModel, ?profile:RobotProfile)",
-       "doc": "`externalAxes` names further joints on the flange path to treat as\nexternal (a rail under the arm); the work path's joints always are."
+       "signature": "(robot:RobotModel, rootLink:LinkId, flangeFrame:FrameId, ?workFrame:FrameId, ?flangeTTcp:Transform3, ?options:KinematicGroupOptions)",
+       "doc": "`options.externalAxes` names further joints on the flange path to treat as\nexternal (a rail under the arm); the work path's joints always are."
       },
       {
        "name": "dofCount",
@@ -7797,6 +8673,44 @@
        "doc": "Made by `KinematicGroup.newData`, which knows the group's swivel."
       }
      ]
+    },
+    {
+     "name": "KinematicGroupOptions",
+     "kind": "typedef",
+     "file": "robotics/robotkit/autonomy/src/robotkit/manipulation/KinematicGroup.hx",
+     "fields": [
+      {
+       "name": "compiled",
+       "kind": "var",
+       "signature": ":KinematicModel",
+       "optional": true
+      },
+      {
+       "name": "externalAxes",
+       "kind": "var",
+       "signature": ":Array<JointId>",
+       "optional": true
+      },
+      {
+       "name": "externalWeight",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "profile",
+       "kind": "var",
+       "signature": ":RobotProfile",
+       "optional": true
+      },
+      {
+       "name": "swivel",
+       "kind": "var",
+       "signature": ":ArmSwivel",
+       "optional": true
+      }
+     ],
+     "doc": "Optional swivel, external-axis damping, compiled kinematics, and profile for KinematicGroup."
     },
     {
      "name": "Manipulator",
@@ -8133,35 +9047,39 @@
      ]
     },
     {
+     "name": "ForkStamp",
+     "kind": "typedef",
+     "file": "robotics/robotkit/autonomy/src/robotkit/material/ForkState.hx",
+     "fields": [
+      {
+       "name": "receivedClockId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "receivedTimestampNs",
+       "kind": "var",
+       "signature": ":std.Int64"
+      },
+      {
+       "name": "sourceClockId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sourceTimestampNs",
+       "kind": "var",
+       "signature": ":std.Int64"
+      }
+     ],
+     "doc": "Source and receipt timestamps and clocks for a ForkState observation."
+    },
+    {
      "name": "ForkState",
      "kind": "class",
      "file": "robotics/robotkit/autonomy/src/robotkit/material/ForkState.hx",
      "doc": "Immutable fork observation derived from one RobotSnapshot.",
      "fields": [
-      {
-       "name": "robotId",
-       "kind": "var",
-       "signature": ":RobotId",
-       "final": true
-      },
-      {
-       "name": "lift",
-       "kind": "var",
-       "signature": ":ForkAxisState",
-       "final": true
-      },
-      {
-       "name": "tilt",
-       "kind": "var",
-       "signature": ":Null<ForkAxisState>",
-       "final": true
-      },
-      {
-       "name": "spread",
-       "kind": "var",
-       "signature": ":Null<ForkAxisState>",
-       "final": true
-      },
       {
        "name": "sourceTimestampNs",
        "kind": "var",
@@ -8187,9 +9105,33 @@
        "final": true
       },
       {
+       "name": "robotId",
+       "kind": "var",
+       "signature": ":RobotId",
+       "final": true
+      },
+      {
+       "name": "lift",
+       "kind": "var",
+       "signature": ":ForkAxisState",
+       "final": true
+      },
+      {
+       "name": "tilt",
+       "kind": "var",
+       "signature": ":Null<ForkAxisState>",
+       "final": true
+      },
+      {
+       "name": "spread",
+       "kind": "var",
+       "signature": ":Null<ForkAxisState>",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(robotId:RobotId, lift:ForkAxisState, tilt:Null<ForkAxisState>, spread:Null<ForkAxisState>, sourceTimestampNs:std.Int64, receivedTimestampNs:std.Int64, sourceClockId:String, receivedClockId:String)"
+       "signature": "(robotId:RobotId, lift:ForkAxisState, tilt:Null<ForkAxisState>, spread:Null<ForkAxisState>, stamp:ForkStamp)"
       }
      ]
     },
@@ -9112,6 +10054,30 @@
      "doc": "Spring-applied brake on a motor joint. Effort and delays describe the physical device;\nrelease timeout and feedback age describe the controller's admission policy.",
      "fields": [
       {
+       "name": "releaseDelay",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "applicationDelay",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "releaseTimeoutMs",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "feedbackMaxAgeMs",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
        "name": "id",
        "kind": "var",
        "signature": ":String",
@@ -9142,33 +10108,9 @@
        "final": true
       },
       {
-       "name": "releaseDelay",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "applicationDelay",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "releaseTimeoutMs",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "feedbackMaxAgeMs",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, joint:String, releaseChannel:String, releasedSensor:String, holdingEffort:Float, releaseDelay:Float, applicationDelay:Float, releaseTimeoutMs:Int, feedbackMaxAgeMs:Int)"
+       "signature": "(id:String, joint:String, releaseChannel:String, releasedSensor:String, holdingEffort:Float, timing:BrakeTiming)"
       },
       {
        "name": "fromSpec",
@@ -9193,6 +10135,34 @@
        "signature": "():JointBrakeSpec"
       }
      ]
+    },
+    {
+     "name": "BrakeTiming",
+     "kind": "typedef",
+     "file": "robotics/robotkit/core/src/robotkit/model/Brake.hx",
+     "fields": [
+      {
+       "name": "applicationDelay",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "feedbackMaxAgeMs",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "releaseDelay",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "releaseTimeoutMs",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "Physical actuation delays and controller timeout bounds for a motor brake."
     },
     {
      "name": "CameraIntrinsics",
@@ -9656,13 +10626,6 @@
      "doc": "Shared double-acting cylinder dimensions, pressure forces and process channels in SI units.",
      "fields": [
       {
-       "name": "supply",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "The occurrence of the fluid supply that feeds this cylinder's valve; its live pressure scales the forces."
-      },
-      {
        "name": "bore",
        "kind": "var",
        "signature": ":Float",
@@ -9681,16 +10644,11 @@
        "final": true
       },
       {
-       "name": "ratedSpeed",
+       "name": "supply",
        "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "pressurePa",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
+       "signature": ":String",
+       "final": true,
+       "doc": "The occurrence of the fluid supply that feeds this cylinder's valve; its live pressure scales the forces."
       },
       {
        "name": "channelA",
@@ -9712,6 +10670,18 @@
       },
       {
        "name": "extendSign",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "ratedSpeed",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "pressurePa",
        "kind": "var",
        "signature": ":Float",
        "final": true
@@ -9754,6 +10724,64 @@
        "signature": "():Float"
       }
      ]
+    },
+    {
+     "name": "CylinderGeometry",
+     "kind": "typedef",
+     "file": "robotics/robotkit/core/src/robotkit/model/ActuatorDrive.hx",
+     "fields": [
+      {
+       "name": "bore",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "rod",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "stroke",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Double-acting cylinder bore, rod, and stroke dimensions in SI metres."
+    },
+    {
+     "name": "CylinderValve",
+     "kind": "typedef",
+     "file": "robotics/robotkit/core/src/robotkit/model/ActuatorDrive.hx",
+     "fields": [
+      {
+       "name": "channelA",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "channelB",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "extendSign",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "normallyToA",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "supply",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Fluid supply, directional valve channels, and sign convention for a cylinder drive."
     },
     {
      "name": "DriveCompliance",
@@ -10257,13 +11285,6 @@
      "doc": "Flow-limited hydraulic cylinder. Coincident coil states close the valve centre.",
      "fields": [
       {
-       "name": "retractedPosition",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Joint coordinate at which the cylinder is retracted, in metres."
-      },
-      {
        "name": "approachSpeed",
        "kind": "var",
        "signature": ":Float",
@@ -10288,9 +11309,16 @@
        "final": true
       },
       {
+       "name": "retractedPosition",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Joint coordinate at which the cylinder is retracted, in metres."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(bore:Float, rod:Float, stroke:Float, pressurePa:Float, supply:String, approachSpeed:Float, workingSpeed:Float, returnSpeed:Float, changePoint:Float, channelA:String, channelB:String, extendSign:Float, retractedPosition:Float = 0.0)"
+       "signature": "(geometry:CylinderGeometry, pressurePa:Float, phases:HydraulicPhases, valve:CylinderValve, retractedPosition:Float = 0.0)"
       },
       {
        "name": "extensionSpeed",
@@ -10321,6 +11349,34 @@
        "doc": "Canonical @:wire representation of this drive in SI units."
       }
      ]
+    },
+    {
+     "name": "HydraulicPhases",
+     "kind": "typedef",
+     "file": "robotics/robotkit/core/src/robotkit/model/ActuatorDrive.hx",
+     "fields": [
+      {
+       "name": "approachSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "changePoint",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "returnSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "workingSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Flow-limited approach, working, and return phase speeds plus change point for a hydraulic cylinder."
     },
     {
      "name": "Joint",
@@ -10758,11 +11814,29 @@
        "doc": "-1 trips toward decreasing coordinates, +1 toward increasing coordinates."
       },
       {
+       "name": "trip",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "hysteresis",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "repeatability",
        "kind": "var",
        "signature": ":Float",
        "final": true,
        "doc": "Bounded closing-position variation, rather than noise on every tick."
+      },
+      {
+       "name": "seed",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
       },
       {
        "name": "driveJoint",
@@ -10809,27 +11883,9 @@
        "final": true
       },
       {
-       "name": "trip",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "hysteresis",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "seed",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, joint:JointId, frameId:FrameId, role:String, side:Int, trip:Float, hysteresis:Float, repeatability:Float, seed:Int = 1, ?driveJoint:JointId, ?homeAfter:Array<String>, limitOnceReferenced:Bool = false)"
+       "signature": "(id:String, joint:JointId, frameId:FrameId, role:String, trigger:JointSwitchTrigger, ?options:JointSwitchOptions)"
       },
       {
        "name": "fromSpec",
@@ -10843,6 +11899,66 @@
        "signature": "():JointSwitchSpec"
       }
      ]
+    },
+    {
+     "name": "JointSwitchOptions",
+     "kind": "typedef",
+     "file": "robotics/robotkit/core/src/robotkit/model/JointSwitch.hx",
+     "fields": [
+      {
+       "name": "driveJoint",
+       "kind": "var",
+       "signature": ":JointId",
+       "optional": true
+      },
+      {
+       "name": "homeAfter",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "optional": true
+      },
+      {
+       "name": "limitOnceReferenced",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "seed",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      }
+     ],
+     "doc": "Optional deterministic seed, follower drive joint, homing order, and shared limit behavior."
+    },
+    {
+     "name": "JointSwitchTrigger",
+     "kind": "typedef",
+     "file": "robotics/robotkit/core/src/robotkit/model/JointSwitch.hx",
+     "fields": [
+      {
+       "name": "hysteresis",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "repeatability",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "side",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "trip",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Physical trip side, coordinate, hysteresis, and repeatability of a joint switch."
     },
     {
      "name": "JointType",
@@ -11249,7 +12365,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(bore:Float, rod:Float, stroke:Float, ratedSpeed:Float, pressurePa:Float, supply:String, channelA:String, channelB:Null<String>, normallyToA:Bool, extendSign:Float, loadHolding:Bool = false)"
+       "signature": "(geometry:CylinderGeometry, ratedSpeed:Float, pressurePa:Float, valve:CylinderValve, loadHolding:Bool = false)"
       },
       {
        "name": "limitTimeConstant",
@@ -12749,6 +13865,12 @@
        "doc": "Additional lookahead seconds; distance grows with the recent commanded speed."
       },
       {
+       "name": "maxLateralAcceleration",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "status",
        "kind": "var",
        "signature": "(default, null):NavigationStatus"
@@ -12807,15 +13929,9 @@
        "final": true
       },
       {
-       "name": "maxLateralAcceleration",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(base:MobileBase, localization:Localization, lookaheadDistance:Float = 0.5, cruiseSpeed:Float = 0.5, maxAngularSpeed:Float = 1.0, allowReverse:Bool = true, lookaheadTime:Float = 0.0, maxLateralAcceleration:Float = 1.0)"
+       "signature": "(base:MobileBase, localization:Localization, lookaheadDistance:Float = 0.5, cruiseSpeed:Float = 0.5, maxAngularSpeed:Float = 1.0, allowReverse:Bool = true, ?tuning:NavigationTuning)"
       },
       {
        "name": "follow",
@@ -12934,6 +14050,26 @@
        "signature": "(message:String)"
       }
      ]
+    },
+    {
+     "name": "NavigationTuning",
+     "kind": "typedef",
+     "file": "robotics/robotkit/autonomy/src/robotkit/navigation/Navigation.hx",
+     "fields": [
+      {
+       "name": "lookaheadTime",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "maxLateralAcceleration",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Optional speed-scaled lookahead time and lateral acceleration cap for Navigation."
     },
     {
      "name": "Navigator",
@@ -13483,11 +14619,122 @@
       {
        "name": "measure",
        "kind": "method",
-       "signature": "(depth:Bytes, width:Int, height:Int, k:PinholeCameraIntrinsics, regionTCamera:Transform3, halfExtents:Vec3, floorClearance:Float, faceBand:Float, minimumPoints:Int, farPlane:Float):Null<BoxTop>",
+       "signature": "(image:DepthImageSpec, regionTCamera:Transform3, region:BoxTopRegion):Null<BoxTop>",
        "static": true,
-       "doc": "`depth` holds float32 camera-forward metres, row-major top row first, for a camera with intrinsics `k`\n(pixels) posed by `regionTCamera` in the region's frame (camera +X forward, +Y left, +Z up). Points count when\nthey lie within `halfExtents` of the region's origin and more than `floorClearance` above its floor\n(z = -halfExtents.z); the face is the band within `faceBand` below the highest of them. Returns null with\nfewer than `minimumPoints` on the face."
+       "doc": "`image.depth` holds float32 camera-forward metres, row-major top row first, for a camera with intrinsics\n`image.intrinsics` (pixels) posed by `regionTCamera` in the region's frame (camera +X forward, +Y left, +Z up).\nPoints count when they lie within `region.halfExtents` of the region's origin and more than `region.floorClearance`\nabove its floor (z = -halfExtents.z); the face is the band within `region.faceBand` below the highest of them.\nReturns null with fewer than `region.minimumPoints` on the face."
       }
      ]
+    },
+    {
+     "name": "BoxTopRegion",
+     "kind": "typedef",
+     "file": "robotics/robotkit/autonomy/src/robotkit/perception/BoxTopMeasurement.hx",
+     "fields": [
+      {
+       "name": "faceBand",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "farPlane",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "floorClearance",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "halfExtents",
+       "kind": "var",
+       "signature": ":Vec3"
+      },
+      {
+       "name": "minimumPoints",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "Oriented search-box extents, floor/face band thresholds, point count minimum, and far depth cutoff."
+    },
+    {
+     "name": "DepthCameraMount",
+     "kind": "typedef",
+     "file": "robotics/robotkit/autonomy/src/robotkit/perception/DepthCameraObstaclePerception.hx",
+     "fields": [
+      {
+       "name": "position",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "rotation",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      }
+     ],
+     "doc": "3D camera mount translation and xyzw quaternion relative to the body link."
+    },
+    {
+     "name": "DepthCameraObstacleOptions",
+     "kind": "typedef",
+     "file": "robotics/robotkit/autonomy/src/robotkit/perception/DepthCameraObstaclePerception.hx",
+     "fields": [
+      {
+       "name": "clusterDistanceMeters",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "maxHeightMeters",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "maxPointCount",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "maxRangeMeters",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minClusterPoints",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "minConfidence",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "minHeightMeters",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "minRangeMeters",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "obstacleRadiusMeters",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Range, obstacle radius, confidence, and point-cloud clustering parameters for depth-camera obstacles."
     },
     {
      "name": "DepthCameraObstaclePerception",
@@ -13498,6 +14745,18 @@
      ],
      "doc": "Unprojects calibrated depth images into a mounted 3D point cloud, then\nclusters the points into planar obstacle observations.",
      "fields": [
+      {
+       "name": "minRangeMeters",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxRangeMeters",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
       {
        "name": "sensorId",
        "kind": "var",
@@ -13529,21 +14788,9 @@
        "final": true
       },
       {
-       "name": "minRangeMeters",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "maxRangeMeters",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
        "name": "fromRobotModel",
        "kind": "method",
-       "signature": "(model:RobotModel, sensorId:String, bodyLinkId:String, bodyFrameId:String, outputFrameId:String, intrinsics:PinholeCameraIntrinsics, maxRangeMeters:Float, obstacleRadiusMeters:Float, minRangeMeters:Float = 0.05, minConfidence:Float = 0.85, clusterDistanceMeters:Float = 0.25, minHeightMeters:Float = -0.25, maxHeightMeters:Float = 2.5, minClusterPoints:Int = 3, maxPointCount:Int = 100000):DepthCameraObstaclePerception",
+       "signature": "(model:RobotModel, sensorId:String, bodyLinkId:String, bodyFrameId:String, outputFrameId:String, intrinsics:PinholeCameraIntrinsics, options:DepthCameraObstacleOptions):DepthCameraObstaclePerception",
        "static": true,
        "doc": "Builds the image projection and 3D mount transform from an authored camera."
       },
@@ -13555,6 +14802,52 @@
      ]
     },
     {
+     "name": "DepthCameraRange",
+     "kind": "typedef",
+     "file": "robotics/robotkit/autonomy/src/robotkit/perception/DepthCameraObstaclePerception.hx",
+     "fields": [
+      {
+       "name": "maxMeters",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minMeters",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Valid optical depth range bounds in metres."
+    },
+    {
+     "name": "DepthImageSpec",
+     "kind": "typedef",
+     "file": "robotics/robotkit/autonomy/src/robotkit/perception/BoxTopMeasurement.hx",
+     "fields": [
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Bytes"
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "intrinsics",
+       "kind": "var",
+       "signature": ":PinholeCameraIntrinsics"
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "Float32 camera-forward depth buffer, pixel dimensions, and pinhole intrinsics."
+    },
+    {
      "name": "Detection",
      "kind": "class",
      "file": "robotics/robotkit/autonomy/src/robotkit/perception/Detection.hx",
@@ -13564,30 +14857,6 @@
        "name": "pose",
        "kind": "var",
        "signature": ":Pose2",
-       "final": true
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "kind",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "confidence",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "frameId",
-       "kind": "var",
-       "signature": ":String",
        "final": true
       },
       {
@@ -13621,11 +14890,68 @@
        "final": true
       },
       {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "confidence",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "frameId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, kind:String, confidence:Float, pose:Pose2, frameId:String, sourceSequence:std.Int64, sourceTimestampNs:std.Int64, receivedTimestampNs:std.Int64, sourceClockId:String, receivedClockId:String)"
+       "signature": "(id:String, kind:String, confidence:Float, pose:Pose2, frameId:String, stamp:DetectionStamp)"
       }
      ]
+    },
+    {
+     "name": "DetectionStamp",
+     "kind": "typedef",
+     "file": "robotics/robotkit/autonomy/src/robotkit/perception/Detection.hx",
+     "fields": [
+      {
+       "name": "receivedClockId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "receivedTimestampNs",
+       "kind": "var",
+       "signature": ":std.Int64"
+      },
+      {
+       "name": "sourceClockId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sourceSequence",
+       "kind": "var",
+       "signature": ":std.Int64"
+      },
+      {
+       "name": "sourceTimestampNs",
+       "kind": "var",
+       "signature": ":std.Int64"
+      }
+     ],
+     "doc": "Sequence and dual-clock timestamps attached to a semantic detection."
     },
     {
      "name": "DockingTarget",
@@ -13689,6 +15015,44 @@
        "signature": "(frame:SensorFrame):Array<FiducialMarkerObservation>"
       }
      ]
+    },
+    {
+     "name": "FiducialFrameConfig",
+     "kind": "typedef",
+     "file": "robotics/robotkit/autonomy/src/robotkit/perception/FiducialPerception.hx",
+     "fields": [
+      {
+       "name": "bodyLinkId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "cameraMountPose3",
+       "kind": "var",
+       "signature": ":Transform3",
+       "optional": true
+      },
+      {
+       "name": "frameTree",
+       "kind": "var",
+       "signature": ":FrameTree2",
+       "optional": true
+      },
+      {
+       "name": "outputFrameId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "sensorFrameId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      }
+     ],
+     "doc": "Optional frame tree, output/source frame IDs, and 3D camera mount for FiducialPerception."
     },
     {
      "name": "FiducialMarkerObservation",
@@ -13783,7 +15147,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(sensorId:String, targets:Array<FiducialTargetConfig>, minConfidence:Float = 0.5, ?frameTree:FrameTree2, ?outputFrameId:String, ?sensorFrameId:String, ?cameraMountPose3:Transform3, ?bodyLinkId:String)"
+       "signature": "(sensorId:String, targets:Array<FiducialTargetConfig>, minConfidence:Float = 0.5, ?frames:FiducialFrameConfig)"
       },
       {
        "name": "fromRobotModel",
@@ -14138,6 +15502,18 @@
      "doc": "Groups adjacent planar LiDAR returns into circular obstacle observations.",
      "fields": [
       {
+       "name": "startAngleRadians",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "fieldOfViewRadians",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "segmentToleranceMeters",
        "kind": "var",
        "signature": ":Float",
@@ -14175,18 +15551,6 @@
        "final": true
       },
       {
-       "name": "startAngleRadians",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "fieldOfViewRadians",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
        "name": "fromSensor",
        "kind": "method",
        "signature": "(sensor:RobotRuntimeSensorBlueprint, obstacleRadiusMeters:Float, minRangeMeters:Float = 0.05, minConfidence:Float = 0.5, maxClusterGapMeters:Float = 0.1):LidarObstaclePerception",
@@ -14203,7 +15567,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(maxRangeMeters:Float, obstacleRadiusMeters:Float, minRangeMeters:Float = 0.05, minConfidence:Float = 0.5, maxClusterGapMeters:Float = 0.1, startAngleRadians:Float = 0.0, fieldOfViewRadians:Float = Math.PI * 2.0, segmentToleranceMeters:Float = 0.05)"
+       "signature": "(maxRangeMeters:Float, obstacleRadiusMeters:Float, minRangeMeters:Float = 0.05, minConfidence:Float = 0.5, maxClusterGapMeters:Float = 0.1, ?scan:LidarScanGeometry)"
       },
       {
        "name": "observe",
@@ -14218,6 +15582,32 @@
        "doc": "Bearing of ray `index` in the sensor frame, as the simulated sensor lays its rays out."
       }
      ]
+    },
+    {
+     "name": "LidarScanGeometry",
+     "kind": "typedef",
+     "file": "robotics/robotkit/autonomy/src/robotkit/perception/LidarObstaclePerception.hx",
+     "fields": [
+      {
+       "name": "fieldOfViewRadians",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "segmentToleranceMeters",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "startAngleRadians",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Optional angular scan window and line-simplification tolerance for LidarObstaclePerception."
     },
     {
      "name": "MarkerCorners",
@@ -14682,6 +16072,62 @@
      ]
     },
     {
+     "name": "PointCloudObstacleOptions",
+     "kind": "typedef",
+     "file": "robotics/robotkit/autonomy/src/robotkit/perception/PointCloudObstaclePerception.hx",
+     "fields": [
+      {
+       "name": "clusterDistanceMeters",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "maxHeightMeters",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "maxPointCount",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "minClusterPoints",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "minConfidence",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "minHeightMeters",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "minRangeMeters",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "sensorKind",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      }
+     ],
+     "doc": "Optional range, confidence, height, clustering, and sensor-kind settings for PointCloudObstaclePerception."
+    },
+    {
      "name": "PointCloudObstaclePerception",
      "kind": "class",
      "file": "robotics/robotkit/autonomy/src/robotkit/perception/PointCloudObstaclePerception.hx",
@@ -14690,18 +16136,6 @@
      ],
      "doc": "Extracts planar obstacle clusters from XYZ point-cloud sensor frames.",
      "fields": [
-      {
-       "name": "maxRangeMeters",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "obstacleRadiusMeters",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
       {
        "name": "minRangeMeters",
        "kind": "var",
@@ -14751,9 +16185,21 @@
        "final": true
       },
       {
+       "name": "maxRangeMeters",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "obstacleRadiusMeters",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(maxRangeMeters:Float, obstacleRadiusMeters:Float, minRangeMeters:Float = 0.05, minConfidence:Float = 0.85, clusterDistanceMeters:Float = 0.25, minHeightMeters:Float = -0.25, maxHeightMeters:Float = 2.5, minClusterPoints:Int = 3, maxPointCount:Int = 100000, sensorKind:String = \"point_cloud\")"
+       "signature": "(maxRangeMeters:Float, obstacleRadiusMeters:Float, ?options:PointCloudObstacleOptions)"
       },
       {
        "name": "observe",
@@ -15823,30 +17269,73 @@
    "name": "robotkit.power",
    "types": [
     {
+     "name": "BatteryElectrical",
+     "kind": "typedef",
+     "file": "robotics/robotkit/autonomy/src/robotkit/power/BatteryState.hx",
+     "fields": [
+      {
+       "name": "chargeFraction",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "currentAmps",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "remainingEnergyWattHours",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "temperatureCelsius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "voltageVolts",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Electrical charge, voltage, current, temperature, and optional energy readings for a battery."
+    },
+    {
+     "name": "BatteryStamp",
+     "kind": "typedef",
+     "file": "robotics/robotkit/autonomy/src/robotkit/power/BatteryState.hx",
+     "fields": [
+      {
+       "name": "receivedClockId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "receivedTimestampNs",
+       "kind": "var",
+       "signature": ":std.Int64"
+      },
+      {
+       "name": "sourceClockId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sourceTimestampNs",
+       "kind": "var",
+       "signature": ":std.Int64"
+      }
+     ],
+     "doc": "Source and receipt timestamps and clocks for a battery observation."
+    },
+    {
      "name": "BatteryState",
      "kind": "class",
      "file": "robotics/robotkit/autonomy/src/robotkit/power/BatteryState.hx",
      "doc": "Immutable battery observation with charge fraction and clock provenance.",
      "fields": [
-      {
-       "name": "currentAmps",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Positive current means discharge; negative current means charging."
-      },
-      {
-       "name": "remainingEnergyWattHours",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "final": true
-      },
-      {
-       "name": "batteryId",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
       {
        "name": "chargeFraction",
        "kind": "var",
@@ -15858,6 +17347,13 @@
        "kind": "var",
        "signature": ":Float",
        "final": true
+      },
+      {
+       "name": "currentAmps",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Positive current means discharge; negative current means charging."
       },
       {
        "name": "temperatureCelsius",
@@ -15890,9 +17386,21 @@
        "final": true
       },
       {
+       "name": "remainingEnergyWattHours",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "batteryId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(batteryId:String, chargeFraction:Float, voltageVolts:Float, currentAmps:Float, temperatureCelsius:Float, sourceTimestampNs:std.Int64, receivedTimestampNs:std.Int64, sourceClockId:String, receivedClockId:String, ?remainingEnergyWattHours:Float)"
+       "signature": "(batteryId:String, electrical:BatteryElectrical, stamp:BatteryStamp)"
       }
      ]
     },
@@ -16478,7 +17986,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(robotId:std.Int64 = null, sensorId:String = \"\", kind:String = \"camera\", frameId:String = \"\", sequence:std.Int64 = null, sourceTimestampNs:std.Int64 = null, receivedTimestampNs:std.Int64 = null, width:Int = 0, height:Int = 0, format:PixelFormat = PixelFormat.RGB8, pixels:BufferRef = null, linkId:String = \"\", ?mountPosition:Array<Float>, ?mountRotation:Array<Float>, sourceClockId:String = \"unspecified\", receivedClockId:String = \"robotkit.monotonic\")"
+       "signature": "(?init:CameraFrameInit)"
       }
      ]
     },
@@ -16512,6 +18020,110 @@
        "doc": "Returns an owned world image while copying directly from retained bytes."
       }
      ]
+    },
+    {
+     "name": "CameraFrameInit",
+     "kind": "typedef",
+     "file": "robotics/robotkit/remote/src/robotkit/protocol/CameraFrame.hx",
+     "fields": [
+      {
+       "name": "format",
+       "kind": "var",
+       "signature": ":PixelFormat",
+       "optional": true
+      },
+      {
+       "name": "frameId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "linkId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "mountPosition",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "mountRotation",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "pixels",
+       "kind": "var",
+       "signature": ":BufferRef",
+       "optional": true
+      },
+      {
+       "name": "receivedClockId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "receivedTimestampNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "robotId",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "sensorId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "sequence",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "sourceClockId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "sourceTimestampNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      }
+     ],
+     "doc": "Optional field initializer for a CameraFrame wire message."
     },
     {
      "name": "CapabilityCodec",
@@ -16930,7 +18542,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(?robotId:std.Int64, ?ordinal:std.Int64, producerId:String = \"\", pipelineId:String = \"\", sensorId:String = \"\", modelId:String = \"\", modelDigest:String = \"\", sourceFrameId:String = \"\", ?sequence:std.Int64, ?sourceTimestampNs:std.Int64, ?receivedTimestampNs:std.Int64, sourceClockId:String = \"\", receivedClockId:String = \"\", ?completedTimestampNs:std.Int64, completedClockId:String = \"\", ?detections:Array<ImageDetectionMsg>, droppedFrames:Int = 0)"
+       "signature": "(?init:ImageDetectionObservationMsgInit)"
       },
       {
        "name": "fromObservation",
@@ -16944,6 +18556,116 @@
        "signature": "():ImageDetectionObservation"
       }
      ]
+    },
+    {
+     "name": "ImageDetectionObservationMsgInit",
+     "kind": "typedef",
+     "file": "robotics/robotkit/remote/src/robotkit/protocol/ImageDetectionObservationMsg.hx",
+     "fields": [
+      {
+       "name": "completedClockId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "completedTimestampNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "detections",
+       "kind": "var",
+       "signature": ":Array<ImageDetectionMsg>",
+       "optional": true
+      },
+      {
+       "name": "droppedFrames",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "modelDigest",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "modelId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "ordinal",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "pipelineId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "producerId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "receivedClockId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "receivedTimestampNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "robotId",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "sensorId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "sequence",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "sourceClockId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "sourceFrameId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "sourceTimestampNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      }
+     ],
+     "doc": "Optional field initializer for an ImageDetectionObservationMsg wire message."
     },
     {
      "name": "JointTarget",
@@ -17282,7 +19004,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(?robotId:std.Int64, ?planId:std.Int64, ?modelRevision:std.Int64, ?calibrationRevision:std.Int64, requiredCapabilities:Int = 0, ?startPosition:Array<Float>, ?startVelocity:Array<Float>, ?startAcceleration:Array<Float>, ?positionTolerances:Array<Float>, ?velocityTolerances:Array<Float>, ?accelerationTolerances:Array<Float>, endsAtRest:Bool = true, ?segments:Array<PlanSegment>, ?replaceAfterPlanId:std.Int64, ?replaceAfterTimeNs:std.Int64, jerkUnchecked:Bool = false, ?controlAcceleration:Array<Float>, ?pathClock:PathClockPolicyMsg)"
+       "signature": "(?init:PlanSubmissionInit)"
       },
       {
        "name": "fromWorld",
@@ -17296,6 +19018,122 @@
        "signature": "():ExecutionPlanSubmission"
       }
      ]
+    },
+    {
+     "name": "PlanSubmissionInit",
+     "kind": "typedef",
+     "file": "robotics/robotkit/remote/src/robotkit/protocol/PlanSubmission.hx",
+     "fields": [
+      {
+       "name": "accelerationTolerances",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "calibrationRevision",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "controlAcceleration",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "endsAtRest",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "jerkUnchecked",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "modelRevision",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "pathClock",
+       "kind": "var",
+       "signature": ":PathClockPolicyMsg",
+       "optional": true
+      },
+      {
+       "name": "planId",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "positionTolerances",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "replaceAfterPlanId",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "replaceAfterTimeNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "requiredCapabilities",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "robotId",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "segments",
+       "kind": "var",
+       "signature": ":Array<PlanSegment>",
+       "optional": true
+      },
+      {
+       "name": "startAcceleration",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "startPosition",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "startVelocity",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "velocityTolerances",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      }
+     ],
+     "doc": "Optional field initializer for a PlanSubmission wire message."
     },
     {
      "name": "RecordingCommandMsg",
@@ -18678,9 +20516,143 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(robotId:std.Int64 = null, sequence:std.Int64 = null, sourceTimestampNs:std.Int64 = null, q:Array<Float> = null, dq:Array<Float> = null, effort:Array<Float> = null, mode:Int = 0, fault:Int = 0, receivedTimestampNs:std.Int64 = null, safety:Int = 0, trajectoryQueueDepth:Int = 0, trajectoryActive:Bool = false, ?trajectoryTimeNs:std.Int64, ?trajectoryDurationNs:std.Int64, ?trajectoryTag:std.Int64, ?trajectoryTagTimeNs:std.Int64, sessionState:Int = 0, ?activePlanId:std.Int64, ?committedUntilNs:std.Int64, ?queueEndTimeNs:std.Int64, ?streamSequences:Array<StreamSequenceMsg>)"
+       "signature": "(?init:RobotStateMsgInit)"
       }
      ]
+    },
+    {
+     "name": "RobotStateMsgInit",
+     "kind": "typedef",
+     "file": "robotics/robotkit/remote/src/robotkit/protocol/RobotStateMsg.hx",
+     "fields": [
+      {
+       "name": "activePlanId",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "committedUntilNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "dq",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "effort",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "fault",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "mode",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "q",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "queueEndTimeNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "receivedTimestampNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "robotId",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "safety",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "sequence",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "sessionState",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "sourceTimestampNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "streamSequences",
+       "kind": "var",
+       "signature": ":Array<StreamSequenceMsg>",
+       "optional": true
+      },
+      {
+       "name": "trajectoryActive",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "trajectoryDurationNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "trajectoryQueueDepth",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "trajectoryTag",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "trajectoryTagTimeNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "trajectoryTimeNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      }
+     ],
+     "doc": "Optional field initializer for a RobotStateMsg wire message."
     },
     {
      "name": "SafetyReset",
@@ -18768,9 +20740,83 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(robotId:std.Int64 = null, sensorId:String = \"\", kind:String = \"\", frameId:String = \"\", sequence:std.Int64 = null, sourceTimestampNs:std.Int64 = null, receivedTimestampNs:std.Int64 = null, values:Array<Float> = null, linkId:String = \"\", mountPosition:Array<Float> = null, mountRotation:Array<Float> = null)"
+       "signature": "(?init:SensorFrameMsgInit)"
       }
      ]
+    },
+    {
+     "name": "SensorFrameMsgInit",
+     "kind": "typedef",
+     "file": "robotics/robotkit/remote/src/robotkit/protocol/SensorFrameMsg.hx",
+     "fields": [
+      {
+       "name": "frameId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "linkId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "mountPosition",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "mountRotation",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "receivedTimestampNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "robotId",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "sensorId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "sequence",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "sourceTimestampNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "values",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      }
+     ],
+     "doc": "Optional field initializer for a SensorFrameMsg wire message."
     },
     {
      "name": "Stop",
@@ -18955,9 +21001,77 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(protocolVersion:Int = RobotFrame.VERSION, serverName:String = \"robotd\", sessionId:std.Int64 = null, robotId:std.Int64 = null, controlGranted:Bool = false, leaseId:std.Int64 = null, leaseTimeoutMs:Int = 0, ?capabilities:Array<String>, identity:String = \"\", ?permissions:Array<String>)"
+       "signature": "(?init:WelcomeInit)"
       }
      ]
+    },
+    {
+     "name": "WelcomeInit",
+     "kind": "typedef",
+     "file": "robotics/robotkit/remote/src/robotkit/protocol/Welcome.hx",
+     "fields": [
+      {
+       "name": "capabilities",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "optional": true
+      },
+      {
+       "name": "controlGranted",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "identity",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "leaseId",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "leaseTimeoutMs",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "permissions",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "optional": true
+      },
+      {
+       "name": "protocolVersion",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "robotId",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "serverName",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "sessionId",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      }
+     ],
+     "doc": "Optional field initializer for a Welcome wire message."
     }
    ]
   },
@@ -20243,6 +22357,12 @@
        "final": true
       },
       {
+       "name": "sourceClockId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
        "name": "recordingTimestampNs",
        "kind": "var",
        "signature": ":std.Int64",
@@ -20274,17 +22394,49 @@
        "final": true
       },
       {
+       "name": "new",
+       "kind": "method",
+       "signature": "(ordinal:std.Int64, robotId:RobotId, event:RobotRecordingEvent, ?meta:RobotRecordingEntryMeta)"
+      }
+     ]
+    },
+    {
+     "name": "RobotRecordingEntryMeta",
+     "kind": "typedef",
+     "file": "robotics/robotkit/recording/src/robotkit/recording/RobotRecordingEntry.hx",
+     "fields": [
+      {
+       "name": "recordingTimestampNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "schemaVersion",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
        "name": "sourceClockId",
        "kind": "var",
        "signature": ":String",
-       "final": true
+       "optional": true
       },
       {
-       "name": "new",
-       "kind": "method",
-       "signature": "(ordinal:std.Int64, robotId:RobotId, event:RobotRecordingEvent, ?sourceSequence:std.Int64, ?sourceTimestampNs:std.Int64, sourceClockId:String = \"unspecified\", ?recordingTimestampNs:std.Int64, schemaVersion:Int = VERSION)"
+       "name": "sourceSequence",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "sourceTimestampNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
       }
-     ]
+     ],
+     "doc": "Optional source timing, clock, recording timestamp, and schema version metadata for a recording entry."
     },
     {
      "name": "RobotRecordingEvent",
@@ -20613,6 +22765,12 @@
        "doc": "Encoder position minus commanded position, in joint units."
       },
       {
+       "name": "bound",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "steps",
        "kind": "var",
        "signature": ":Float",
@@ -20632,12 +22790,6 @@
        "final": true
       },
       {
-       "name": "bound",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
        "name": "timeSeconds",
        "kind": "var",
        "signature": ":Float",
@@ -20646,7 +22798,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(kind:EncoderFindingKind, encoder:String, joint:String, motor:String, error:Float, bound:Float, steps:Float, timeSeconds:Float)"
+       "signature": "(kind:EncoderFindingKind, encoder:String, joint:String, motor:String, measurement:EncoderFindingMeasurement, timeSeconds:Float)"
       },
       {
        "name": "describe",
@@ -20684,6 +22836,29 @@
        "doc": "A servo's (or any other motor's) encoder is further from the command than its bound."
       }
      ]
+    },
+    {
+     "name": "EncoderFindingMeasurement",
+     "kind": "typedef",
+     "file": "robotics/robotkit/core/src/robotkit/runtime/EncoderMonitor.hx",
+     "fields": [
+      {
+       "name": "bound",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "error",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "steps",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Measured error, configured bound, and estimated lost full steps for an encoder fault."
     },
     {
      "name": "EncoderMonitor",
@@ -20848,6 +23023,85 @@
        "signature": "():Bool"
       }
      ]
+    },
+    {
+     "name": "JointBlueprintFrames",
+     "kind": "typedef",
+     "file": "robotics/robotkit/core/src/robotkit/runtime/RobotRuntimeJointBlueprint.hx",
+     "fields": [
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "childPosition",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "childRotation",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "parentPosition",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "parentRotation",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      }
+     ],
+     "doc": "Optional parent/child mount transforms and joint axis for a compiled runtime joint."
+    },
+    {
+     "name": "JointBlueprintLimits",
+     "kind": "typedef",
+     "file": "robotics/robotkit/core/src/robotkit/runtime/RobotRuntimeJointBlueprint.hx",
+     "fields": [
+      {
+       "name": "lower",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxAcceleration",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "maxEffort",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
+       "name": "maxJerk",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "maxRate",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "upper",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Position, effort, and kinematic derivative bounds for a compiled runtime joint."
     },
     {
      "name": "JointReferenceState",
@@ -22425,7 +24679,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(links:Array<LinkId>, joints:Array<JointId>, sensors:Array<SensorId>, ?frames:Array<FrameId>, ?frameLinks:Array<LinkId>, ?visuals:Array<Null<String>>, ?collisions:Array<Null<String>>, ?collisionApproximation:CollisionApproximation)"
+       "signature": "(links:Array<LinkId>, joints:Array<JointId>, sensors:Array<SensorId>, ?metadata:RobotRuntimeIdentityMetadata)"
       },
       {
        "name": "linkId",
@@ -22485,6 +24739,44 @@
      ]
     },
     {
+     "name": "RobotRuntimeIdentityMetadata",
+     "kind": "typedef",
+     "file": "robotics/robotkit/core/src/robotkit/runtime/RobotRuntimeIdentity.hx",
+     "fields": [
+      {
+       "name": "collisionApproximation",
+       "kind": "var",
+       "signature": ":CollisionApproximation",
+       "optional": true
+      },
+      {
+       "name": "collisions",
+       "kind": "var",
+       "signature": ":Array<Null<String>>",
+       "optional": true
+      },
+      {
+       "name": "frameLinks",
+       "kind": "var",
+       "signature": ":Array<LinkId>",
+       "optional": true
+      },
+      {
+       "name": "frames",
+       "kind": "var",
+       "signature": ":Array<FrameId>",
+       "optional": true
+      },
+      {
+       "name": "visuals",
+       "kind": "var",
+       "signature": ":Array<Null<String>>",
+       "optional": true
+      }
+     ],
+     "doc": "Optional frame and geometry metadata attached to a compiled runtime identity."
+    },
+    {
      "name": "RobotRuntimeJointBlueprint",
      "kind": "class",
      "file": "robotics/robotkit/core/src/robotkit/runtime/RobotRuntimeJointBlueprint.hx",
@@ -22495,6 +24787,24 @@
        "kind": "var",
        "signature": ":Bool",
        "doc": "Physical motion without host position targets or a power-on hold."
+      },
+      {
+       "name": "lowerLimit",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "upperLimit",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxEffort",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
       },
       {
        "name": "maxRate",
@@ -22655,27 +24965,9 @@
        "final": true
       },
       {
-       "name": "lowerLimit",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "upperLimit",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "maxEffort",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(joint:Int, type:Int, parentLink:Int, childLink:Int, lowerLimit:Float, upperLimit:Float, maxEffort:Null<Float>, ?maxRate:Float, ?parentFramePosition:Array<Float>, ?parentFrameRotation:Array<Float>, ?childFramePosition:Array<Float>, ?childFrameRotation:Array<Float>, ?axis:Array<Float>, ?maxAcceleration:Float, ?maxJerk:Float)"
+       "signature": "(joint:Int, type:Int, parentLink:Int, childLink:Int, limits:JointBlueprintLimits, ?frames:JointBlueprintFrames)"
       },
       {
        "name": "requireRate",
@@ -22873,57 +25165,6 @@
      "doc": "Immutable lowering of one sensor and its semantic mount.",
      "fields": [
       {
-       "name": "mount",
-       "kind": "var",
-       "signature": ":SensorMount",
-       "final": true
-      },
-      {
-       "name": "position",
-       "kind": "var",
-       "signature": ":ImmutableFloatArray",
-       "final": true
-      },
-      {
-       "name": "rotation",
-       "kind": "var",
-       "signature": ":ImmutableFloatArray",
-       "final": true
-      },
-      {
-       "name": "zoneBoxes",
-       "kind": "var",
-       "signature": ":Null<ImmutableFloatArray>",
-       "final": true,
-       "doc": "A `zone_input`'s boxes about its mount, six numbers each (centre, half extents) in metres, or null."
-      },
-      {
-       "name": "supply",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "A `pressure_input`'s fluid supply occurrence; it switches on at `windowLower` Pa with `hysteresis`."
-      },
-      {
-       "name": "camera",
-       "kind": "var",
-       "signature": ":Null<CameraIntrinsics>",
-       "final": true,
-       "doc": "A `camera`'s nominal intrinsics, when its model declares them; it looks along its mount's +X with +Z up."
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "kind",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
        "name": "frameId",
        "kind": "var",
        "signature": ":String",
@@ -22939,6 +25180,24 @@
        "name": "link",
        "kind": "var",
        "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "mount",
+       "kind": "var",
+       "signature": ":SensorMount",
+       "final": true
+      },
+      {
+       "name": "position",
+       "kind": "var",
+       "signature": ":ImmutableFloatArray",
+       "final": true
+      },
+      {
+       "name": "rotation",
+       "kind": "var",
+       "signature": ":ImmutableFloatArray",
        "final": true
       },
       {
@@ -23008,6 +25267,39 @@
        "final": true
       },
       {
+       "name": "zoneBoxes",
+       "kind": "var",
+       "signature": ":Null<ImmutableFloatArray>",
+       "final": true,
+       "doc": "A `zone_input`'s boxes about its mount, six numbers each (centre, half extents) in metres, or null."
+      },
+      {
+       "name": "supply",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "A `pressure_input`'s fluid supply occurrence; it switches on at `windowLower` Pa with `hysteresis`."
+      },
+      {
+       "name": "camera",
+       "kind": "var",
+       "signature": ":Null<CameraIntrinsics>",
+       "final": true,
+       "doc": "A `camera`'s nominal intrinsics, when its model declares them; it looks along its mount's +X with +Z up."
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
        "name": "external",
        "kind": "var",
        "signature": "(get, never):Bool"
@@ -23015,7 +25307,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, kind:String, frameId:String, linkId:String, link:Int, position:Array<Float>, rotation:Array<Float>, updateRate:Float = 0.0, rayCount:Int = 8, maxRange:Float = 10.0, noiseStddev:Float = 0.0, noiseSeed:Int = 1, startAngleRadians:Float = 0.0, fieldOfViewRadians:Float = Math.PI * 2.0, joint:Int = -1, windowLower:Float = 0.0, windowUpper:Float = 0.0, hysteresis:Float = 0.0, ?zoneBoxes:Array<Float>, ?supply:String, ?camera:CameraIntrinsics)"
+       "signature": "(id:String, kind:String, mountSpec:SensorBlueprintMount, ?options:SensorBlueprintOptions)"
       },
       {
        "name": "isExternalKind",
@@ -23105,6 +25397,30 @@
      "file": "robotics/robotkit/core/src/robotkit/runtime/RobotSnapshot.hx",
      "doc": "Immutable-by-ownership copy of one robot runtime observation.\n\nThe arrays belong to this snapshot and are never reused by the runtime.\nConsumers must treat them as read-only and retain the snapshot instead of\nreaching back into mutable runtime state.",
      "fields": [
+      {
+       "name": "mode",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "safety",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "endpoint",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "faultCode",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
       {
        "name": "modelRevision",
        "kind": "var",
@@ -23233,33 +25549,9 @@
        "final": true
       },
       {
-       "name": "mode",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "safety",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "endpoint",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "faultCode",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(robotId:std.Int64, sequence:std.Int64, sourceTimestampNs:std.Int64, mode:Int, safety:Int, endpoint:Int, faultCode:Int, q:ReadonlyArray<Float>, dq:ReadonlyArray<Float>, effort:ReadonlyArray<Float>, ?receivedTimestampNs:std.Int64, ?sensors:Array<SensorFrame>, ?trajectoryQueueDepth:Int, ?trajectoryActive:Bool, ?trajectoryTimeNs:std.Int64, ?trajectoryDurationNs:std.Int64, ?trajectoryTag:std.Int64, ?trajectoryTagTimeNs:std.Int64, ?modelRevision:std.Int64, ?calibrationRevision:std.Int64, ?sessionState:Int, ?activePlanId:std.Int64, ?committedUntilNs:std.Int64, ?queueEndTimeNs:std.Int64, ?setpoint:Array<Float>, ?qOwned:ImmutableFloatArray, ?dqOwned:ImmutableFloatArray, ?effortOwned:ImmutableFloatArray, ?setpointOwned:ImmutableFloatArray, ?sensorsOwned:ImmutableSensorArray)"
+       "signature": "(robotId:std.Int64, sequence:std.Int64, sourceTimestampNs:std.Int64, status:RuntimeStatusState, joints:RuntimeJointState, ?options:RuntimeSnapshotOptions)"
       },
       {
        "name": "withRobotId",
@@ -23437,6 +25729,62 @@
      ]
     },
     {
+     "name": "RuntimeJointState",
+     "kind": "typedef",
+     "file": "robotics/robotkit/core/src/robotkit/runtime/RobotSnapshot.hx",
+     "fields": [
+      {
+       "name": "dq",
+       "kind": "var",
+       "signature": ":ReadonlyArray<Float>",
+       "optional": true
+      },
+      {
+       "name": "dqOwned",
+       "kind": "var",
+       "signature": ":ImmutableFloatArray",
+       "optional": true
+      },
+      {
+       "name": "effort",
+       "kind": "var",
+       "signature": ":ReadonlyArray<Float>",
+       "optional": true
+      },
+      {
+       "name": "effortOwned",
+       "kind": "var",
+       "signature": ":ImmutableFloatArray",
+       "optional": true
+      },
+      {
+       "name": "q",
+       "kind": "var",
+       "signature": ":ReadonlyArray<Float>",
+       "optional": true
+      },
+      {
+       "name": "qOwned",
+       "kind": "var",
+       "signature": ":ImmutableFloatArray",
+       "optional": true
+      },
+      {
+       "name": "setpoint",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "setpointOwned",
+       "kind": "var",
+       "signature": ":ImmutableFloatArray",
+       "optional": true
+      }
+     ],
+     "doc": "Joint position, velocity, effort, and setpoint arrays (or pre-owned immutable buffers)."
+    },
+    {
      "name": "RuntimeRobotAdapter",
      "kind": "class",
      "file": "robotics/robotkit/core/src/robotkit/runtime/RuntimeRobotAdapter.hx",
@@ -23455,7 +25803,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:RobotId, runtime:RobotRuntime, name:String, links:Array<String>, joints:Array<String>, ownsRuntime:Bool = false, startRuntime:Bool = false, faultMessage:String = \"robot runtime fault\", ?executionPolicy:ExecutionCapabilities)"
+       "signature": "(id:RobotId, runtime:RobotRuntime, name:String, links:Array<String>, joints:Array<String>, ?options:RuntimeRobotAdapterOptions)"
       },
       {
        "name": "id",
@@ -23537,6 +25885,164 @@
      ]
     },
     {
+     "name": "RuntimeRobotAdapterOptions",
+     "kind": "typedef",
+     "file": "robotics/robotkit/core/src/robotkit/runtime/RuntimeRobotAdapter.hx",
+     "fields": [
+      {
+       "name": "executionPolicy",
+       "kind": "var",
+       "signature": ":ExecutionCapabilities",
+       "optional": true
+      },
+      {
+       "name": "faultMessage",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "ownsRuntime",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "startRuntime",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      }
+     ],
+     "doc": "Optional ownership, startup, fault text, and execution-capability policy for RuntimeRobotAdapter."
+    },
+    {
+     "name": "RuntimeSnapshotOptions",
+     "kind": "typedef",
+     "file": "robotics/robotkit/core/src/robotkit/runtime/RobotSnapshot.hx",
+     "fields": [
+      {
+       "name": "activePlanId",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "calibrationRevision",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "committedUntilNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "modelRevision",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "queueEndTimeNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "receivedTimestampNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "sensors",
+       "kind": "var",
+       "signature": ":Array<SensorFrame>",
+       "optional": true
+      },
+      {
+       "name": "sensorsOwned",
+       "kind": "var",
+       "signature": ":ImmutableSensorArray",
+       "optional": true
+      },
+      {
+       "name": "sessionState",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "trajectoryActive",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "trajectoryDurationNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "trajectoryQueueDepth",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "trajectoryTag",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "trajectoryTagTimeNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "trajectoryTimeNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      }
+     ],
+     "doc": "Optional receipt time, sensors, trajectory queue, revisions, and session metadata for a runtime RobotSnapshot."
+    },
+    {
+     "name": "RuntimeStatusState",
+     "kind": "typedef",
+     "file": "robotics/robotkit/core/src/robotkit/runtime/RobotSnapshot.hx",
+     "fields": [
+      {
+       "name": "endpoint",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "faultCode",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "mode",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "safety",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "Runtime mode, safety, endpoint, and fault codes for a runtime RobotSnapshot."
+    },
+    {
      "name": "RuntimeTrackingObservation",
      "kind": "class",
      "file": "robotics/robotkit/core/src/robotkit/runtime/RobotRuntime.hx",
@@ -23566,6 +26072,131 @@
        "signature": "(positions:Array<Float>, setpointPositions:Array<Float>, sourceTimestampNs:std.Int64)"
       }
      ]
+    },
+    {
+     "name": "SensorBlueprintMount",
+     "kind": "typedef",
+     "file": "robotics/robotkit/core/src/robotkit/runtime/RobotRuntimeSensorBlueprint.hx",
+     "fields": [
+      {
+       "name": "frameId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "link",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "linkId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "position",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "rotation",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      }
+     ],
+     "doc": "Frame, link, and pose mount for a compiled runtime sensor."
+    },
+    {
+     "name": "SensorBlueprintOptions",
+     "kind": "typedef",
+     "file": "robotics/robotkit/core/src/robotkit/runtime/RobotRuntimeSensorBlueprint.hx",
+     "fields": [
+      {
+       "name": "camera",
+       "kind": "var",
+       "signature": ":CameraIntrinsics",
+       "optional": true
+      },
+      {
+       "name": "fieldOfViewRadians",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "hysteresis",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "maxRange",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "noiseSeed",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "noiseStddev",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "rayCount",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "startAngleRadians",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "supply",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "updateRate",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "windowLower",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "windowUpper",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "zoneBoxes",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      }
+     ],
+     "doc": "Optional sampling, range, noise, switch-window, zone, supply, and camera parameters for a compiled sensor."
     },
     {
      "name": "StepTicks",
@@ -23634,6 +26265,62 @@
      ]
     },
     {
+     "name": "VirtualActuatorConfig",
+     "kind": "typedef",
+     "file": "robotics/robotkit/core/src/robotkit/runtime/VirtualActuatorOptions.hx",
+     "fields": [
+      {
+       "name": "directionSetupTicks",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "feedbackJointIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "feedbackOffset",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "feedbackRatio",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "holdInertia",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "holdStiffness",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "minStepTicks",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "skewBound",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Optional step-timing, feedback-mapping, and hold-spring parameters for a virtual actuator."
+    },
+    {
      "name": "VirtualActuatorOptions",
      "kind": "class",
      "file": "robotics/robotkit/core/src/robotkit/runtime/VirtualActuatorOptions.hx",
@@ -23645,43 +26332,6 @@
        "signature": ":Int",
        "final": true,
        "doc": "The least whole step-tick periods between steps (`StepTicks`)."
-      },
-      {
-       "name": "holdStiffness",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "How stiffly the actuator holds the joint it measures, in that joint's coordinate (N/m or N m/rad), and the inertia\nthat joint turns, kg or kg m^2 (`MotorHold`: a stepper's torque-angle stiffness, whatever its load). Zero stiffness, a\nmotor with no model, keeps the simulation's generic position law."
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "jointIndex",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "ratio",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "offset",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "stepsPerUnit",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
       },
       {
        "name": "directionSetupTicks",
@@ -23714,7 +26364,44 @@
        "final": true
       },
       {
+       "name": "holdStiffness",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "How stiffly the actuator holds the joint it measures, in that joint's coordinate (N/m or N m/rad), and the inertia\nthat joint turns, kg or kg m^2 (`MotorHold`: a stepper's torque-angle stiffness, whatever its load). Zero stiffness, a\nmotor with no model, keeps the simulation's generic position law."
+      },
+      {
        "name": "holdInertia",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "jointIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "ratio",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "stepsPerUnit",
        "kind": "var",
        "signature": ":Float",
        "final": true
@@ -23734,7 +26421,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, jointIndex:Int, ratio:Float, offset:Float, stepsPerUnit:Float, minStepTicks:Int = 1, directionSetupTicks:Int = 0, skewBound:Float = 0.0, feedbackJointIndex:Int = -1, feedbackRatio:Float = 1.0, feedbackOffset:Float = 0.0, holdStiffness:Float = 0.0, holdInertia:Float = 0.0)"
+       "signature": "(id:String, jointIndex:Int, ratio:Float, offset:Float, stepsPerUnit:Float, ?config:VirtualActuatorConfig)"
       }
      ]
     },
@@ -23970,9 +26657,71 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(payloadSpeedReduction:Float = 0.4, payloadAccelerationReduction:Float = 0.5, raisedForkSpeedReduction:Float = 0.5, raisedForkAccelerationReduction:Float = 0.5, unknownLoadSpeedScale:Float = 0.35, unknownLoadAccelerationScale:Float = 0.35, raisedForkThresholdMeters:Float = 0.4, reactionTimeSeconds:Float = 0.25, unknownPayloadMarginMeters:Float = 0.25)"
+       "signature": "(?options:LoadSafetyOptions)"
       }
      ]
+    },
+    {
+     "name": "LoadSafetyOptions",
+     "kind": "typedef",
+     "file": "robotics/robotkit/core/src/robotkit/safety/LoadSafetyConfiguration.hx",
+     "fields": [
+      {
+       "name": "payloadAccelerationReduction",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "payloadSpeedReduction",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "raisedForkAccelerationReduction",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "raisedForkSpeedReduction",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "raisedForkThresholdMeters",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "reactionTimeSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "unknownLoadAccelerationScale",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "unknownLoadSpeedScale",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "unknownPayloadMarginMeters",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Optional tuning parameters for load-aware safety policy reductions and margins."
     },
     {
      "name": "Safety",
@@ -24049,11 +26798,63 @@
      ]
     },
     {
+     "name": "SafetyStamp",
+     "kind": "typedef",
+     "file": "robotics/robotkit/core/src/robotkit/safety/SafetyState.hx",
+     "fields": [
+      {
+       "name": "receivedClockId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "receivedTimestampNs",
+       "kind": "var",
+       "signature": ":std.Int64"
+      },
+      {
+       "name": "sourceClockId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sourceTimestampNs",
+       "kind": "var",
+       "signature": ":std.Int64"
+      }
+     ],
+     "doc": "Source and receipt timestamps and clocks for a safety state sample."
+    },
+    {
      "name": "SafetyState",
      "kind": "class",
      "file": "robotics/robotkit/core/src/robotkit/safety/SafetyState.hx",
      "doc": "Immutable operator-facing state and restrictions reported by safety policy.",
      "fields": [
+      {
+       "name": "sourceTimestampNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "final": true
+      },
+      {
+       "name": "receivedTimestampNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "final": true
+      },
+      {
+       "name": "sourceClockId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "receivedClockId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
       {
        "name": "effectiveMotionLimits",
        "kind": "var",
@@ -24087,33 +26888,9 @@
        "final": true
       },
       {
-       "name": "sourceTimestampNs",
-       "kind": "var",
-       "signature": ":std.Int64",
-       "final": true
-      },
-      {
-       "name": "receivedTimestampNs",
-       "kind": "var",
-       "signature": ":std.Int64",
-       "final": true
-      },
-      {
-       "name": "sourceClockId",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "receivedClockId",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(phase:SafetyPhase, speedLimitMetersPerSecond:Float, stoppingEnvelope:StoppingEnvelope, restrictions:Array<SafetyRestriction>, sourceTimestampNs:std.Int64, receivedTimestampNs:std.Int64, sourceClockId:String, receivedClockId:String, ?effectiveMotionLimits:MotionLimits, ?footprint:Footprint)"
+       "signature": "(phase:SafetyPhase, speedLimitMetersPerSecond:Float, stoppingEnvelope:StoppingEnvelope, restrictions:Array<SafetyRestriction>, stamp:SafetyStamp, ?effectiveMotionLimits:MotionLimits, ?footprint:Footprint)"
       },
       {
        "name": "restrictions",
@@ -24165,6 +26942,32 @@
    "name": "robotkit.serial",
    "types": [
     {
+     "name": "SerialLinkOptions",
+     "kind": "typedef",
+     "file": "robotics/robotkit/serial/src/robotkit/serial/SerialRuntimeEndpoint.hx",
+     "fields": [
+      {
+       "name": "baud",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "clockSyncBoundNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "linkLossTimeoutNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      }
+     ],
+     "doc": "Optional serial link baud rate and timeout/clock-sync bounds."
+    },
+    {
      "name": "SerialRobot",
      "kind": "class",
      "file": "robotics/robotkit/serial/src/robotkit/serial/SerialRobot.hx",
@@ -24177,7 +26980,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:RobotId, model:RobotModel, profile:RobotProfile, devicePath:String, controllerHex:String, layout:DeviceLayout, maxTargetError:Float, baud:Int = 115200, ?ownerPeriodNs:std.Int64, ?processingAllowanceNs:std.Int64, ?channels:Array<ProcessChannelDeclaration>, stepTickHz:Int = 40000, ?linkLossTimeoutNs:std.Int64, ?clockSyncBoundNs:std.Int64)"
+       "signature": "(id:RobotId, model:RobotModel, profile:RobotProfile, device:SerialRobotDevice, ?options:SerialRobotOptions)"
       },
       {
        "name": "id",
@@ -24254,6 +27057,84 @@
      ]
     },
     {
+     "name": "SerialRobotDevice",
+     "kind": "typedef",
+     "file": "robotics/robotkit/serial/src/robotkit/serial/SerialRobot.hx",
+     "fields": [
+      {
+       "name": "controllerHex",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "devicePath",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "layout",
+       "kind": "var",
+       "signature": ":DeviceLayout"
+      },
+      {
+       "name": "maxTargetError",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Physical serial board target, controller identity, wiring layout, and error budget."
+    },
+    {
+     "name": "SerialRobotOptions",
+     "kind": "typedef",
+     "file": "robotics/robotkit/serial/src/robotkit/serial/SerialRobot.hx",
+     "fields": [
+      {
+       "name": "baud",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "channels",
+       "kind": "var",
+       "signature": ":Array<ProcessChannelDeclaration>",
+       "optional": true
+      },
+      {
+       "name": "clockSyncBoundNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "linkLossTimeoutNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "ownerPeriodNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "processingAllowanceNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "stepTickHz",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      }
+     ],
+     "doc": "Optional serial link, runtime timing, process channel, and step-tick settings for SerialRobot."
+    },
+    {
      "name": "SerialRuntimeEndpoint",
      "kind": "class",
      "file": "robotics/robotkit/serial/src/robotkit/serial/SerialRuntimeEndpoint.hx",
@@ -24262,14 +27143,14 @@
       {
        "name": "create",
        "kind": "method",
-       "signature": "(blueprint:RobotRuntimeBlueprint, devicePath:String, controllerHex:String, binding:DeviceBinding, maxTargetError:Float, baud:Int = 115200, ?linkLossTimeoutNs:std.Int64, ?clockSyncBoundNs:std.Int64):RuntimeEndpoint",
+       "signature": "(blueprint:RobotRuntimeBlueprint, devicePath:String, controllerHex:String, binding:DeviceBinding, maxTargetError:Float, ?options:SerialLinkOptions):RuntimeEndpoint",
        "static": true,
        "doc": "Creates a serial runtime for the board `controllerHex` (its 32-digit unique id) wired as\n`binding` says, within an SI-unit error budget. The blueprint should be compiled from the\nbinding's model so its limits are the device's. The board must be that controller and agree\nwith the configuration, or this throws with the device's reason on stderr."
       },
       {
        "name": "createRuntime",
        "kind": "method",
-       "signature": "(blueprint:RobotRuntimeBlueprint, devicePath:String, controllerHex:String, binding:DeviceBinding, maxTargetError:Float, baud:Int = 115200, ?linkLossTimeoutNs:std.Int64, ?clockSyncBoundNs:std.Int64):RobotRuntime",
+       "signature": "(blueprint:RobotRuntimeBlueprint, devicePath:String, controllerHex:String, binding:DeviceBinding, maxTargetError:Float, ?options:SerialLinkOptions):RobotRuntime",
        "static": true,
        "doc": "Create a runtime with its physical device switches published during observation."
       },
@@ -24287,6 +27168,74 @@
   {
    "name": "robotkit.simulation",
    "types": [
+    {
+     "name": "AddRobotOptions",
+     "kind": "typedef",
+     "file": "robotics/robotkit/sim/src/robotkit/simulation/SimulationRobotDescBuilder.hx",
+     "fields": [
+      {
+       "name": "closures",
+       "kind": "var",
+       "signature": ":Array<SimulationClosure>",
+       "optional": true
+      },
+      {
+       "name": "holdAtRest",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "linkCollisionBoxes",
+       "kind": "var",
+       "signature": ":Array<Null<Array<Float>>>",
+       "optional": true
+      },
+      {
+       "name": "linkExcludes",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "optional": true
+      },
+      {
+       "name": "restContactGroup",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "tool",
+       "kind": "var",
+       "signature": ":Array<CollisionShape>",
+       "optional": true
+      },
+      {
+       "name": "toolGap",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "toolLink",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "toolMargin",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "virtualDevice",
+       "kind": "var",
+       "signature": ":VirtualDeviceOptions",
+       "optional": true
+      }
+     ],
+     "doc": "Optional device, collision, closure, tool, and hold settings when adding a robot to a simulation."
+    },
     {
      "name": "BasePlacement",
      "kind": "class",
@@ -24383,6 +27332,79 @@
        "doc": "Wheel rates, in rad/s, the robot applied during the latest step."
       }
      ]
+    },
+    {
+     "name": "DifferentialDriveSpec",
+     "kind": "typedef",
+     "file": "robotics/robotkit/sim/src/robotkit/simulation/SimulationDriveControl.hx",
+     "fields": [
+      {
+       "name": "leftDirection",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "leftWheelJoint",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "rightDirection",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "rightWheelJoint",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "trackWidth",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "wheelRadius",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Wheel joint indices, geometry, and sign directions for differential-drive simulation."
+    },
+    {
+     "name": "ElectricGripperSpec",
+     "kind": "typedef",
+     "file": "robotics/robotkit/sim/src/robotkit/simulation/SimulatedElectricGripper.hx",
+     "fields": [
+      {
+       "name": "effort",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "graspPosition",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "initialPosition",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "maxSpeed",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "openPosition",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Stroke endpoints, effort cap, ramp speed, and optional initial position for a simulated electric gripper."
     },
     {
      "name": "HeaterExtruder",
@@ -24716,6 +27738,59 @@
      ]
     },
     {
+     "name": "ObjectScrewJointSpec",
+     "kind": "typedef",
+     "file": "robotics/robotkit/sim/src/robotkit/simulation/SimulationAttachments.hx",
+     "fields": [
+      {
+       "name": "advanceArmature",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "axisPoint",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "lead",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "lowerLimit",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "socketRatio",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "threadDampingRatio",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "threadStiffness",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "upperLimit",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Thread axis, pitch, limits, socket ratio, and compliance for a simulated screw joint."
+    },
+    {
      "name": "RigidSuctionPayload",
      "kind": "class",
      "file": "robotics/robotkit/sim/src/robotkit/simulation/SimulatedSuctionPayload.hx",
@@ -24795,6 +27870,40 @@
      "doc": "Physical attachment and poses sampled together on the simulation clock."
     },
     {
+     "name": "RobotZoneConfig",
+     "kind": "typedef",
+     "file": "robotics/robotkit/sim/src/robotkit/simulation/SimulatedRobotZoneAdapter.hx",
+     "fields": [
+      {
+       "name": "grippers",
+       "kind": "var",
+       "signature": ":Array<SimulatedGripperContacts>",
+       "optional": true
+      },
+      {
+       "name": "makeWorld",
+       "kind": "var",
+       "signature": ":() -> CollisionWorld"
+      },
+      {
+       "name": "margin",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "mechanisms",
+       "kind": "var",
+       "signature": ":Array<RobotZoneMechanism>"
+      },
+      {
+       "name": "objects",
+       "kind": "var",
+       "signature": ":Array<SimObject>"
+      }
+     ],
+     "doc": "Watched mechanisms, scene parts, margin, collision factory, and gripper contact sources for a robot zone."
+    },
+    {
      "name": "RobotZoneMechanism",
      "kind": "typedef",
      "file": "robotics/robotkit/sim/src/robotkit/simulation/SimulatedRobotZoneAdapter.hx",
@@ -24869,7 +27978,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(simulation:Simulation, robot:Int, joint:Int, jaws:Array<Int>, openPosition:Float, graspPosition:Float, effort:Float, maxSpeed:Float = 0.005, ?initialPosition:Float)"
+       "signature": "(simulation:Simulation, robot:Int, joint:Int, jaws:Array<Int>, spec:ElectricGripperSpec)"
       },
       {
        "name": "command",
@@ -25100,7 +28209,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(simulation:Simulation, runtime:RobotRuntime, blueprint:RobotRuntimeBlueprint, robotIndex:Int, mechanisms:Array<RobotZoneMechanism>, objects:Array<SimObject>, margin:Float, makeWorld:() -> CollisionWorld, ?grippers:Array<SimulatedGripperContacts>)"
+       "signature": "(simulation:Simulation, runtime:RobotRuntime, blueprint:RobotRuntimeBlueprint, robotIndex:Int, config:RobotZoneConfig)"
       },
       {
        "name": "afterSimulationStep",
@@ -25114,6 +28223,38 @@
        "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
+    },
+    {
+     "name": "SimulatedSuctionOptions",
+     "kind": "typedef",
+     "file": "robotics/robotkit/sim/src/robotkit/simulation/SimulatedSuctionTool.hx",
+     "fields": [
+      {
+       "name": "contactFrames",
+       "kind": "var",
+       "signature": ":Array<SuctionContactFrame>",
+       "optional": true
+      },
+      {
+       "name": "holdGap",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "sealedKpa",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "sensorId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      }
+     ],
+     "doc": "Optional vacuum level, pressure sensor ID, contact faces, and seating gap for a simulated suction tool."
     },
     {
      "name": "SimulatedSuctionPayload",
@@ -25159,6 +28300,12 @@
        "doc": "Assumed tilt of the sealed body against the cup that a bellows cup still seals through, in radians (5 degrees)."
       },
       {
+       "name": "sealedKpa",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "sensorId",
        "kind": "var",
        "signature": ":Null<String>",
@@ -25201,15 +28348,9 @@
        "final": true
       },
       {
-       "name": "sealedKpa",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(simulation:Simulation, runtime:RobotRuntime, robotIndex:Int, linkIndex:Int, channel:Null<String>, payloads:Array<SimulatedSuctionPayload>, sealedKpa:Float = 80.0, ?sensorId:String, ?contactFrames:Array<SuctionContactFrame>, ?holdGap:Float)"
+       "signature": "(simulation:Simulation, runtime:RobotRuntime, robotIndex:Int, linkIndex:Int, channel:Null<String>, payloads:Array<SimulatedSuctionPayload>, ?options:SimulatedSuctionOptions)"
       },
       {
        "name": "carriedObject",
@@ -25341,7 +28482,7 @@
       {
        "name": "addRobotAtPose",
        "kind": "method",
-       "signature": "(blueprint:RobotRuntimeBlueprint, position:Array<Float>, rotation:Array<Float>, ?virtualDevice:VirtualDeviceOptions, ?linkCollisionBoxes:Array<Null<Array<Float>>>, ?closures:Array<SimulationClosure>, ?tool:Array<CollisionShape>, ?toolLink:Int, ?toolMargin:Float, ?toolGap:Float, holdAtRest:Bool = false, ?linkExcludes:Array<Int>, ?restContactGroup:std.Int64):RobotRuntime",
+       "signature": "(blueprint:RobotRuntimeBlueprint, position:Array<Float>, rotation:Array<Float>, ?options:AddRobotOptions):RobotRuntime",
        "doc": "Adds a robot with a resettable 3D pose. Tool padding defaults to a proximity\ngap; pass toolMargin to make it physical."
       },
       {
@@ -25553,7 +28694,7 @@
       {
        "name": "createObjectScrewJoint",
        "kind": "method",
-       "signature": "(robotIndex:Int, spindleJointIndex:Int, member:nksim_body, screw:SimObject, axisPoint:Array<Float>, axis:Array<Float>, lead:Float, lowerLimit:Float, upperLimit:Float, socketRatio:Float, threadStiffness:Float, threadDampingRatio:Float, advanceArmature:Float):nksim_joint"
+       "signature": "(robotIndex:Int, spindleJointIndex:Int, member:nksim_body, screw:SimObject, spec:ObjectScrewJointSpec):nksim_joint"
       },
       {
        "name": "createObjectFixedFollower",
@@ -27042,11 +30183,6 @@
      "doc": "Immutable model output with the source image's identity and distinct clocks.",
      "fields": [
       {
-       "name": "detections",
-       "kind": "var",
-       "signature": "(get, never):ReadonlyArray<ImageDetection>"
-      },
-      {
        "name": "producerId",
        "kind": "var",
        "signature": ":String",
@@ -27125,6 +30261,11 @@
        "final": true
       },
       {
+       "name": "detections",
+       "kind": "var",
+       "signature": "(get, never):ReadonlyArray<ImageDetection>"
+      },
+      {
        "name": "droppedFrames",
        "kind": "var",
        "signature": ":Int",
@@ -27133,9 +30274,90 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(producerId:String, pipelineId:String, sensorId:String, modelId:String, modelDigest:String, sourceFrameId:String, sequence:std.Int64, sourceTimestampNs:std.Int64, receivedTimestampNs:std.Int64, sourceClockId:String, receivedClockId:String, completedTimestampNs:std.Int64, completedClockId:String, detections:Array<ImageDetection>, droppedFrames:Int)"
+       "signature": "(provenance:ImageDetectionProvenance, timing:ImageDetectionTiming, detections:Array<ImageDetection>, droppedFrames:Int)"
       }
      ]
+    },
+    {
+     "name": "ImageDetectionProvenance",
+     "kind": "typedef",
+     "file": "robotics/robotkit/core/src/robotkit/streams/ImageDetectionObservation.hx",
+     "fields": [
+      {
+       "name": "modelDigest",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "modelId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "pipelineId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "producerId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sensorId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sourceFrameId",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Identity and model provenance for an image detection observation."
+    },
+    {
+     "name": "ImageDetectionTiming",
+     "kind": "typedef",
+     "file": "robotics/robotkit/core/src/robotkit/streams/ImageDetectionObservation.hx",
+     "fields": [
+      {
+       "name": "completedClockId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "completedTimestampNs",
+       "kind": "var",
+       "signature": ":std.Int64"
+      },
+      {
+       "name": "receivedClockId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "receivedTimestampNs",
+       "kind": "var",
+       "signature": ":std.Int64"
+      },
+      {
+       "name": "sequence",
+       "kind": "var",
+       "signature": ":std.Int64"
+      },
+      {
+       "name": "sourceClockId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sourceTimestampNs",
+       "kind": "var",
+       "signature": ":std.Int64"
+      }
+     ],
+     "doc": "Sequence and source/receipt/completion timestamps and clocks for an image detection observation."
     },
     {
      "name": "SensorStreamSample",
@@ -27143,12 +30365,6 @@
      "file": "robotics/robotkit/core/src/robotkit/streams/SensorStreamSample.hx",
      "doc": "One immutable timestamped sample, independent of control snapshot cadence.",
      "fields": [
-      {
-       "name": "streamId",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
       {
        "name": "sourceTimestampNs",
        "kind": "var",
@@ -27169,6 +30385,12 @@
       },
       {
        "name": "receivedClockId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "streamId",
        "kind": "var",
        "signature": ":String",
        "final": true
@@ -27341,6 +30563,12 @@
        "doc": "Target clock rate relative to source, in parts per billion."
       },
       {
+       "name": "errorBoundNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "final": true
+      },
+      {
        "name": "skewUncertaintyPpb",
        "kind": "var",
        "signature": ":Float",
@@ -27381,15 +30609,9 @@
        "final": true
       },
       {
-       "name": "errorBoundNs",
-       "kind": "var",
-       "signature": ":std.Int64",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(fromClockId:String, toClockId:String, offsetNs:std.Int64, skewPpb:Float, errorBoundNs:std.Int64, validFromNs:std.Int64, source:String, skewUncertaintyPpb:Float = 0.0, ?validUntilNs:std.Int64)"
+       "signature": "(fromClockId:String, toClockId:String, timing:ClockMappingTiming, source:String)"
       },
       {
        "name": "map",
@@ -27410,6 +30632,46 @@
        "static": true
       }
      ]
+    },
+    {
+     "name": "ClockMappingTiming",
+     "kind": "typedef",
+     "file": "robotics/robotkit/core/src/robotkit/time/ClockMapping.hx",
+     "fields": [
+      {
+       "name": "errorBoundNs",
+       "kind": "var",
+       "signature": ":std.Int64"
+      },
+      {
+       "name": "offsetNs",
+       "kind": "var",
+       "signature": ":std.Int64"
+      },
+      {
+       "name": "skewPpb",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "skewUncertaintyPpb",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "validFromNs",
+       "kind": "var",
+       "signature": ":std.Int64"
+      },
+      {
+       "name": "validUntilNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      }
+     ],
+     "doc": "Affine offset, skew, uncertainty, and validity window for a nanosecond clock mapping."
     },
     {
      "name": "ClockMappings",
@@ -29261,6 +32523,24 @@
      ]
     },
     {
+     "name": "ToolChangerBinding",
+     "kind": "typedef",
+     "file": "robotics/robotkit/core/src/robotkit/tool/ToolRuntime.hx",
+     "fields": [
+      {
+       "name": "lock",
+       "kind": "var",
+       "signature": ":ChangerLock"
+      },
+      {
+       "name": "toolId",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Physical tool changer lock and expected mounted tool identity."
+    },
+    {
      "name": "ToolChannels",
      "kind": "interface",
      "file": "robotics/robotkit/core/src/robotkit/tool/ToolChannels.hx",
@@ -29364,7 +32644,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(tool:Tool, ?gripper:Gripper, ?vacuum:Vacuum, ?surface:SurfaceTool, ?sprayer:Sprayer, ?sander:Sander, ?changerLock:ChangerLock, ?changerToolId:String)"
+       "signature": "(tool:Tool, ?gripper:Gripper, ?vacuum:Vacuum, ?surface:SurfaceTool, ?sprayer:Sprayer, ?sander:Sander, ?changer:ToolChangerBinding)"
       },
       {
        "name": "bindGripper",

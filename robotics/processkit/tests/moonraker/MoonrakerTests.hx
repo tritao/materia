@@ -313,14 +313,14 @@ class MoonrakerTests {
     fake.configFiles.set("resonances/spectrum.csv", ResonanceFixture.spectrum(57));
     fake.configFiles.set("resonances/decay x.csv", ResonanceFixture.decay(57, 0.085));
     var measured:Null<materia.assembly.BeltCalibration.ResonanceMeasurement> = null;
-    processkit.moonraker.ResonanceImport.read(client,
-      "config",
-      "resonances/spectrum.csv",
-      "resonances/decay x.csv",
-      "x",
-      0,
-      0.2,
-      value -> measured = value);
+    processkit.moonraker.ResonanceImport.read(client, {
+      root: "config",
+      spectrum: "resonances/spectrum.csv",
+      decay: "resonances/decay x.csv",
+      axis: "x",
+      start: 0,
+      end: 0.2
+    }, value -> measured = value);
     run(() -> measured != null, "recorded resonance import");
     if (measured == null) throw "No imported measurement";
     check(Math.abs(measured.frequencyHz - 57) < 0.001 && Math.abs(measured.dampingRatio - 0.085) < 0.0001,

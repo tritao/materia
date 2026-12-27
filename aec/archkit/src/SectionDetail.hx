@@ -36,8 +36,8 @@ class SectionDetail {
     final south = v.cropBottom.amount;
     final east = west + v.cropWidth.amount;
     final north = south + v.cropHeight.amount;
-    final view = Viewport(v.header.id ?? "", v.header.labels[0], v.x.amount, v.y.amount, v.scale, west, south,
-      east, north, LABEL_WIDTH);
+    final view = Viewport(v.header.id ?? "", v.header.labels[0], v.x.amount, v.y.amount, v.scale,
+      {left: west, bottom: south, right: east, top: north}, {extraRight: LABEL_WIDTH});
     final shown:Array<{face:SectionFace, path:Array<DetailPoint>}> = [];
     for (face in drawing.faces) {
       final path = clip(outline(face), west, south, east, north);

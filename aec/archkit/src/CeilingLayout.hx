@@ -60,9 +60,14 @@ class CeilingLayout {
     for (i in 0...parts.length) {
       final p = parts[i];
       final key = i == 0 ? id : id + "-bay-" + (i + 1);
-      final zone = Space(key, spec.header.labels[0], "ceiling", p.x, p.y, p.width, p.depth);
-      final panel = Slab(key, zone, system.web.toInt(), p, floorProfile: spec.profile, joistSpacing: spacing,
-        ceiling:, turned:, frameCuts: cuts);
+      final zone = Space(key, spec.header.labels[0], "ceiling", {x: p.x, y: p.y, width: p.width, depth: p.depth});
+      final panel = Slab(key, zone, system.web.toInt(), p, null, {
+        floorProfile: spec.profile,
+        joistSpacing: spacing,
+        ceiling: ceiling,
+        turned: turned,
+        frameCuts: cuts
+      });
       final error = framing?.floorFramingProblem(panel);
       if (error != null) return Err('Ceiling #$id has a bay too small for the selected framing');
       for (other in level.ceilings) {

@@ -197,7 +197,12 @@ class DeviceBindingTests {
       "RKD6 refuses guarded drives with different zeros");
     final switched = axisModel();
     switched.addFrame(robotkit.model.Frame("home-frame", switched.links[0]));
-    switched.addSwitch(robotkit.model.JointSwitch("home", "axis", "home-frame", "home", -1, -0.01, 0.0, 0.0));
+    switched.addSwitch(robotkit.model.JointSwitch("home", "axis", "home-frame", "home", {
+      side: -1,
+      trip: -0.01,
+      hysteresis: 0.0,
+      repeatability: 0.0
+    }));
     final inputLayout =
       DeviceLayout.decode(Bytes.ofString('{"schemaVersion":1,"channels":[{"index":0,"actuator":"motor"}],"inputs":[{"index":0,"switch_id":"home","actuator":"motor","active_high":false,"pin":"PA0"}]}'));
     final inputBinding = DeviceBinding.bind(switched, inputLayout, 20000);

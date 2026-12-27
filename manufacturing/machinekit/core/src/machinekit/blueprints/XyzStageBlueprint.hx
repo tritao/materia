@@ -109,7 +109,8 @@ class XyzStageBlueprint {
       case Ok(specs): specs;
       case Err(error): throw Exception('Invalid XyzStageBlueprintParams: $error');
     };
-    return ComponentDescriptor(ID, LABEL, ver, Assembly, inputs, [], (resolved, host) -> build(ver, delta,
+    return ComponentDescriptor({id: ID, label: LABEL, version: ver, sourceKind: Assembly}, inputs, [],
+      (resolved, host) -> build(ver, delta,
       resolved, host), (resolved, host) -> describe(resolved, host));
   }
 
@@ -229,13 +230,18 @@ class XyzStageBlueprint {
     final baseBoltSpanX = fp.x - FRAME_PROFILE;
     final baseBoltSpanY = fp.y - FRAME_PROFILE;
     final baseBoltedFace = BoltedFaceFacet.clamped("base_mount", BlueprintPose.translate(headX, headY, 0.0),
-      BoltedFaceFacet.rectangularHoles(baseBoltSpanX, baseBoltSpanY), Length.mm(6.6), Length.mm(12.0), "M6", null,
-      true, true, null, "base_mount");
+      BoltedFaceFacet.rectangularHoles(baseBoltSpanX, baseBoltSpanY), Length.mm(6.6), Length.mm(12.0), {
+        size: "M6",
+        washer: true,
+        portName: "base_mount"
+      });
 
     final headBoltPitch = row.face * 0.65;
     final toolHeadBoltedFace = BoltedFaceFacet.tapped("tool_head", toolHeadPose,
-      BoltedFaceFacet.rectangularHoles(headBoltPitch, headBoltPitch), "M5", Length.mm(10.0), Length.mm(14.0), false,
-      Aluminium, false, "tool_head");
+      BoltedFaceFacet.rectangularHoles(headBoltPitch, headBoltPitch), "M5", Length.mm(10.0), Length.mm(14.0), {
+        material: Aluminium,
+        portName: "tool_head"
+      });
     final toolHeadPinOffset = headBoltPitch / 2.0;
     final toolHeadPinnedFace = PinnedFaceFacet("tool_head_pins", toolHeadPose, [
       BoltHole2D(-toolHeadPinOffset, Length.zero()),

@@ -21,8 +21,11 @@ class GripperIntegrityTests {
     for (size in [25, 32, 40]) checkTool(ArmGripperTool(size), 'single-$size');
     checkTool(DualArmGripperTool(), "dual-default");
     checkTool(TendingReach.tendingTool(), "machine-tending");
-    checkTool(DualArmGripperTool(32, 50, 60, 16, false, 20, 6, null,
-      ParallelGripperSpec(25, 90, 45, 12, false, 15, 6)),
+    checkTool(DualArmGripperTool(32, 50, 60, 16, {
+      fingerDepth: 20,
+      fingerWidth: 6,
+      secondSpec: ParallelGripperSpec(25, 90, 45, 12, {fingerDepth: 15, fingerWidth: 6})
+    }),
       "dual-mixed");
     final jaw = ParallelGripperJaw(ParallelGripperSpec(25, 90, 45, 12), -1);
     final recipe = jaw.componentType();

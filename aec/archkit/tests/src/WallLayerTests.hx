@@ -43,8 +43,8 @@ import std.test.Expect;
 @:test function layeredTee():Void {
   final blank = Plan.load(Embed.text("../../examples/empty.hxon").replace('layer "Interior" #e11 { thickness = 120mm }',
     'layer "A" #e11 { thickness = 40mm } layer "B" #e12 { thickness = 80mm }')).unwrap();
-  final main = Authoring.wall(blank, "10", 0, 0, 6000, 0, "e1").unwrap();
-  final tee = Authoring.wall(main, "10", 3200, 0, 3200, -2500, "e1").unwrap();
+  final main = Authoring.wall(blank, "10", {x: 0, y: 0, ex: 6000, ey: 0}, "e1").unwrap();
+  final tee = Authoring.wall(main, "10", {x: 3200, y: 0, ex: 3200, ey: -2500}, "e1").unwrap();
   for (w in tee.levels[0].walls) {
     Expect.equal(w.span(), w.vertical ? 2440.0 : 6000.0);
     for (part in WallLayer.ordered(w))

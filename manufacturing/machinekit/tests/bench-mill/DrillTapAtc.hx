@@ -16,6 +16,22 @@ typedef TurretSignals = {
   var pocketOccupied:Array<Bool>;
 }
 
+/** Partial override applied to a `TurretSignals` snapshot. */
+private typedef TurretSignalPatch = {
+  var ?spindleStopped:Bool;
+  var ?oriented:Bool;
+  var ?airPa:Float;
+  var ?clamped:Bool;
+  var ?released:Bool;
+  var ?toolPresent:Bool;
+  var ?swungIn:Bool;
+  var ?parked:Bool;
+  var ?indexed:Bool;
+  var ?zAtTarget:Bool;
+  var ?doorClosed:Bool;
+  var ?pocketOccupied:Array<Bool>;
+}
+
 /** One interlock: the condition a step needs, the signal values that satisfy it and a change that breaks it. */
 typedef TurretInterlock = {
   name:String,
@@ -80,32 +96,20 @@ class DrillTapAtc {
       breaks:(TurretSignals) -> TurretSignals):TurretInterlock
     return {name: name, ok: ok, holds: holds, breaks: breaks};
 
-  static function withSignals(s:TurretSignals,
-      ?spindleStopped:Bool,
-      ?oriented:Bool,
-      ?airPa:Float,
-      ?clamped:Bool,
-      ?released:Bool,
-      ?toolPresent:Bool,
-      ?swungIn:Bool,
-      ?parked:Bool,
-      ?indexed:Bool,
-      ?zAtTarget:Bool,
-      ?doorClosed:Bool,
-      ?pocketOccupied:Array<Bool>):TurretSignals
+  static function withSignals(s:TurretSignals, patch:TurretSignalPatch):TurretSignals
     return {
-      spindleStopped: spindleStopped ?? s.spindleStopped,
-      oriented: oriented ?? s.oriented,
-      airPa: airPa ?? s.airPa,
-      clamped: clamped ?? s.clamped,
-      released: released ?? s.released,
-      toolPresent: toolPresent ?? s.toolPresent,
-      swungIn: swungIn ?? s.swungIn,
-      parked: parked ?? s.parked,
-      indexed: indexed ?? s.indexed,
-      zAtTarget: zAtTarget ?? s.zAtTarget,
-      doorClosed: doorClosed ?? s.doorClosed,
-      pocketOccupied: pocketOccupied ?? s.pocketOccupied
+      spindleStopped: patch.spindleStopped ?? s.spindleStopped,
+      oriented: patch.oriented ?? s.oriented,
+      airPa: patch.airPa ?? s.airPa,
+      clamped: patch.clamped ?? s.clamped,
+      released: patch.released ?? s.released,
+      toolPresent: patch.toolPresent ?? s.toolPresent,
+      swungIn: patch.swungIn ?? s.swungIn,
+      parked: patch.parked ?? s.parked,
+      indexed: patch.indexed ?? s.indexed,
+      zAtTarget: patch.zAtTarget ?? s.zAtTarget,
+      doorClosed: patch.doorClosed ?? s.doorClosed,
+      pocketOccupied: patch.pocketOccupied ?? s.pocketOccupied
     };
 
   /** Steps from the loaded tool to `next`. */
@@ -119,56 +123,53 @@ class DrillTapAtc {
     final pocketsTurned:Float = Math.min(steps, n - steps);
     final index = turret.indexFor(target);
     final pullOut = -exchangeZ;
-    final door = require("door open", s -> s.doorClosed, s -> withSignals(s, null, null, null, null, null, null, null,
-      null, null, null, true), s -> withSignals(s, null, null, null, null, null, null, null, null, null, null, false));
-    final stopped = require("spindle turning", s -> s.spindleStopped, s -> withSignals(s, true),
-      s -> withSignals(s, false));
-    final oriented = require("spindle not oriented", s -> s.oriented, s -> withSignals(s, null, true),
-      s -> withSignals(s, null, false));
-    final air = require("air pressure low", s -> s.airPa >= MIN_AIR, s -> withSignals(s, null, null, MIN_AIR + 100000),
-      s -> withSignals(s, null, null, MIN_AIR - 100000));
-    final atZ = require("Z not at target", s -> s.zAtTarget,
-      s -> withSignals(s, null, null, null, null, null, null, null,
-      null, null, true), s -> withSignals(s, null, null, null, null, null, null, null, null, null, false));
+    final door = require("door open", s -> s.doorClosed, s -> withSignals(s, {doorClosed: true}),
+      s -> withSignals(s, {doorClosed: false}));
+    final stopped = require("spindle turning", s -> s.spindleStopped, s -> withSignals(s, {spindleStopped: true}),
+      s -> withSignals(s, {spindleStopped: false}));
+    final oriented = require("spindle not oriented", s -> s.oriented, s -> withSignals(s, {oriented: true}),
+      s -> withSignals(s, {oriented: false}));
+    final air = require("air pressure low", s -> s.airPa >= MIN_AIR, s -> withSignals(s, {airPa: MIN_AIR + 100000}),
+      s -> withSignals(s, {airPa: MIN_AIR - 100000}));
+    final atZ = require("Z not at target", s -> s.zAtTarget, s -> withSignals(s, {zAtTarget: true}),
+      s -> withSignals(s, {zAtTarget: false}));
     final homeFree = require("home pocket occupied", s -> !s.pocketOccupied[home], s -> {
       final occ = s.pocketOccupied.copy();
       occ[home] = false;
-      return withSignals(s, null, null, null, null, null, null, null, null, null, null, null, occ);
+      return withSignals(s, {pocketOccupied: occ});
     }, s -> {
       final occ = s.pocketOccupied.copy();
       occ[home] = true;
-      return withSignals(s, null, null, null, null, null, null, null, null, null, null, null, occ);
+      return withSignals(s, {pocketOccupied: occ});
     });
-    final swungIn = require("turret not swung in", s -> s.swungIn,
-      s -> withSignals(s, null, null, null, null, null, null,
-      true), s -> withSignals(s, null, null, null, null, null, null, false));
+    final swungIn = require("turret not swung in", s -> s.swungIn, s -> withSignals(s, {swungIn: true}),
+      s -> withSignals(s, {swungIn: false}));
     final released = require("drawbar not released", s -> s.released && !s.clamped,
-      s -> withSignals(s, null, null, null, false, true), s -> withSignals(s, null, null, null, null, false));
+      s -> withSignals(s, {clamped: false, released: true}), s -> withSignals(s, {released: false}));
     final returned = require("returned tool not in its pocket", s -> s.pocketOccupied[home], s -> {
       final occ = s.pocketOccupied.copy();
       occ[home] = true;
-      return withSignals(s, null, null, null, null, null, null, null, null, null, null, null, occ);
+      return withSignals(s, {pocketOccupied: occ});
     }, s -> {
       final occ = s.pocketOccupied.copy();
       occ[home] = false;
-      return withSignals(s, null, null, null, null, null, null, null, null, null, null, null, occ);
+      return withSignals(s, {pocketOccupied: occ});
     });
     final waiting = require("next tool missing", s -> s.pocketOccupied[target], s -> {
       final occ = s.pocketOccupied.copy();
       occ[target] = true;
-      return withSignals(s, null, null, null, null, null, null, null, null, null, null, null, occ);
+      return withSignals(s, {pocketOccupied: occ});
     }, s -> {
       final occ = s.pocketOccupied.copy();
       occ[target] = false;
-      return withSignals(s, null, null, null, null, null, null, null, null, null, null, null, occ);
+      return withSignals(s, {pocketOccupied: occ});
     });
-    final indexed = require("turret not indexed", s -> s.indexed,
-      s -> withSignals(s, null, null, null, null, null, null,
-      null, null, true), s -> withSignals(s, null, null, null, null, null, null, null, null, false));
+    final indexed = require("turret not indexed", s -> s.indexed, s -> withSignals(s, {indexed: true}),
+      s -> withSignals(s, {indexed: false}));
     final clamped = require("tool not clamped", s -> s.clamped && !s.released && s.toolPresent,
-      s -> withSignals(s, null, null, null, true, false, true), s -> withSignals(s, null, null, null, false));
-    final parked = require("turret not parked", s -> s.parked, s -> withSignals(s, null, null, null, null, null, null,
-      null, true), s -> withSignals(s, null, null, null, null, null, null, null, false));
+      s -> withSignals(s, {clamped: true, released: false, toolPresent: true}), s -> withSignals(s, {clamped: false}));
+    final parked = require("turret not parked", s -> s.parked, s -> withSignals(s, {parked: true}),
+      s -> withSignals(s, {parked: false}));
     return [
       {
         name: "stop and orient spindle",

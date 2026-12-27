@@ -39,7 +39,7 @@ class KitchenCabinetBlueprint {
       case Ok(specs): specs;
       case Err(error): throw Exception('Invalid KitchenCabinetBlueprintParams: $error');
     };
-    return ComponentDescriptor(ID, LABEL, VERSION, Code, inputs, [], build, describe);
+    return ComponentDescriptor({id: ID, label: LABEL, version: VERSION, sourceKind: Code}, inputs, [], build, describe);
   }
 
   /** Canonical default parameters for a cabinet kind (`base`, `sink_base`, `hob_base`, `tall`, `wall_unit`). */

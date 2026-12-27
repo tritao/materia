@@ -13,9 +13,27 @@ import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.features.ToolCollectionFeature;
 import std.test.Expect;
 
-function house(form:String, depth:Int, door:Bool, frame:Int = 0, bars:Int = 0, mode:String = "", percent:Int = 0,
-    tilt:Bool = false, handle:String = "none", ?insert:Opening, doorWidth:Int = 900):Building {
-  final room = Space("room", "Room", "work", 0, 0, 6000, 4000);
+private typedef HouseOptions = {
+  final ?frame:Int;
+  final ?bars:Int;
+  final ?mode:String;
+  final ?percent:Int;
+  final ?tilt:Bool;
+  final ?handle:String;
+  final ?insert:Opening;
+  final ?doorWidth:Int;
+}
+
+function house(form:String, depth:Int, door:Bool, ?opts:HouseOptions):Building {
+  final frame = opts?.frame ?? 0;
+  final bars = opts?.bars ?? 0;
+  final mode = opts?.mode ?? "";
+  final percent = opts?.percent ?? 0;
+  final tilt = opts?.tilt ?? false;
+  final handle = opts?.handle ?? "none";
+  final insert = opts?.insert;
+  final doorWidth = opts?.doorWidth ?? 900;
+  final room = Space("room", "Room", "work", {x: 0, y: 0, width: 6000, depth: 4000});
   final a = Assembly("asm", "Wall", 200, [
     Layer("wood", "Wood", depth),
     Layer("brick", "Brick", 200 - depth)
@@ -31,7 +49,7 @@ function house(form:String, depth:Int, door:Bool, frame:Int = 0, bars:Int = 0, m
   final side = Wall("side", "Side", "room", "south", "", a, 0, 0, false, 6000, [], -100, -100);
   final level = Storey("level", "Ground", 0, 3000, 3000, [room], [], [], [end, side]);
   final spec = bimkit.core.Roof.RoofSpec("roof", "Roof", "level", form, "x", 40, 200, 400);
-  return Building.create("campus", "Campus", [level], [], [], form == "" ? [] : [spec]).unwrap();
+  return Building.create("campus", "Campus", [level], {covers: form == "" ? [] : [spec]}).unwrap();
 }
 
 function checkWalls(live:LiveModel):Void {
@@ -78,7 +96,7 @@ function compiledVolume(opening:Opening, wallDepth:Float):Float {
 }
 
 @:test function framedInserts():Void {
-  final live = LiveModel(house("", 80, true, 50, 1));
+  final live = LiveModel(house("", 80, true, {frame: 50, bars: 1}));
   defer live.close();
   final host = live.element("end");
   final leaf = 790.0 * 2045;
@@ -91,26 +109,26 @@ function compiledVolume(opening:Opening, wallDepth:Float):Float {
     checkWalls(live);
   }
   checkWindow();
-  live.apply(house("", 80, true, 60, 1));
+  live.apply(house("", 80, true, {frame: 60, bars: 1}));
   checkWindow();
-  live.apply(house("", 80, true, 60, 2));
+  live.apply(house("", 80, true, {frame: 60, bars: 2}));
   checkWindow();
   Expect.that(live.undo());
   checkWindow();
 }
 
 @:test function movingInserts():Void {
-  final live = LiveModel(house("", 80, true, 60, 1, "double", doorWidth: 1400));
+  final live = LiveModel(house("", 80, true, {frame: 60, bars: 1, mode: "double", doorWidth: 1400}));
   defer live.close();
   final host = live.element("end");
   final volume = live.element("door").shape().volume();
   Expect.that(live.element("door").shape().subshapeCount(CadKit.ShapeKind.Solid) == 5);
-  live.apply(house("", 80, true, 60, 1, "sliding", 0, doorWidth: 1400));
+  live.apply(house("", 80, true, {frame: 60, bars: 1, mode: "sliding", percent: 0, doorWidth: 1400}));
   final closed = live.element("door").shape().volume();
   // A 90 mm frame fits 30 mm sliding leaves, versus a 40 mm double hinged leaf.
   Expect.that(Math.abs(volume - closed - 1290 * 2045 * 10) < 0.1);
   final window = live.element("win").shape().volume();
-  live.apply(house("", 80, true, 60, 1, "sliding", 65, doorWidth: 1400));
+  live.apply(house("", 80, true, {frame: 60, bars: 1, mode: "sliding", percent: 65, doorWidth: 1400}));
   Expect.that(live.element("end") == host);
   Expect.that(Math.abs(live.element("win").shape().volume() - window) < 0.1);
   Expect.that(Math.abs(live.element("door").shape().volume() - closed) < 0.1);
@@ -118,7 +136,14 @@ function compiledVolume(opening:Opening, wallDepth:Float):Float {
 }
 
 @:test function blueprintOperationParity():Void {
-  final live = LiveModel(house("", 80, true, 60, 1, "casement", 0, false, "lever"));
+  final live = LiveModel(house("", 80, true, {
+    frame: 60,
+    bars: 1,
+    mode: "casement",
+    percent: 0,
+    tilt: false,
+    handle: "lever"
+  }));
   defer live.close();
   final wall = live.element("end");
   function checkCompiled():Void {
@@ -130,7 +155,8 @@ function compiledVolume(opening:Opening, wallDepth:Float):Float {
     checkWalls(live);
   }
   checkCompiled();
-  live.apply(house("", 80, true, 60, 1, "tilt-and-turn", 100, true, "pull"));
+  live.apply(house("", 80, true,
+    {frame: 60, bars: 1, mode: "tilt-and-turn", percent: 100, tilt: true, handle: "pull"}));
   checkCompiled();
   Expect.that(live.undo());
   checkCompiled();
@@ -141,7 +167,7 @@ function compiledVolume(opening:Opening, wallDepth:Float):Float {
     final o = Opening("win", "Window", "window", 500, 1000, 1200, 800, frameDepth: 70, framePosition: position,
       setback: 35, lintelHeight: details ? 120 : 0, lintelBearing: 100, sillThickness: details ? 40 : 0,
       sillProjection: 30);
-    return house("", 80, false, insert: o);
+    return house("", 80, false, {insert: o});
   }
   final live = LiveModel(sample("custom", false));
   defer live.close();
@@ -162,7 +188,7 @@ function compiledVolume(opening:Opening, wallDepth:Float):Float {
 
 @:test function doorTrimAndSlab():Void {
   function trimmed(mode:String):Building {
-    final room = Space("room", "Room", "work", 0, 0, 5000, 4000);
+    final room = Space("room", "Room", "work", {x: 0, y: 0, width: 5000, depth: 4000});
     final assembly = Assembly("asm", "Wall", 200, [Layer("wood", "Wood", 200)]);
     final trim = bimkit.core.DoorTrim("flat", "stepped", 70, 15, "timber", mode, 16, 8);
     final door = Opening("door", "Door", "door", 1000, 900, 2100, 0, trim:);
@@ -188,7 +214,7 @@ function compiledVolume(opening:Opening, wallDepth:Float):Float {
   function sample(base:Int):Building {
     final trim = bimkit.core.DoorTrim(threshold: "recessed", thickness: 20, recess: 5);
     final door = Opening("entry", "Entry", "door", 500, 900, 2100, base, trim:);
-    return house("", 80, false, insert: door);
+    return house("", 80, false, {insert: door});
   }
   final live = LiveModel(sample(90));
   defer live.close();

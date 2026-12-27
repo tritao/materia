@@ -20,10 +20,30 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 typedef AssemblyMateSolveOptions = AssemblySolveOptions;
 
+/** Fields used to construct an `AssemblyMateSolveResult`. */
+typedef AssemblyMateSolveResultData = {
+  status:String,
+  converged:Bool,
+  iterations:Int,
+  unsatisfied:Array<String>,
+  message:String,
+  report:DiagnosisReport,
+  degenerate:Bool,
+  implied:Array<String>,
+  movable:Array<String>,
+  freeRoots:Array<String>,
+  rootPoses:Array<AssemblyRootPose>,
+  jointCoordinates:Array<AssemblyJointCoordinate>
+}
+
 /** Outcome of placing an assembly's parts by its mates (see `AssemblyMateSolver`). */
 class AssemblyMateSolveResult {
+  public final status:String;
+  public final converged:Bool;
+  public final iterations:Int;
   /** Mates and closures outside tolerance; empty on success. */
   public final unsatisfied:Array<String>;
+  public final message:String;
   /** The mates' and closures' diagnosis: what is still free, redundant or conflicting (owners are their IDs). */
   public final report:DiagnosisReport;
   /** The mates are dependent only at the solved placement (see `AssemblySolveOutcome.degenerate`); `report` is a nearby one's. */
@@ -40,26 +60,21 @@ class AssemblyMateSolveResult {
   public final freeRoots:Array<String>;
   /** Solved poses of the free roots and coordinates of the joints the mates reached. */
   public final rootPoses:Array<AssemblyRootPose>;
+  public final jointCoordinates:Array<AssemblyJointCoordinate>;
 
-  public function new(public final status:String,
-      public final converged:Bool,
-      public final iterations:Int,
-      unsatisfied:Array<String>,
-      public final message:String,
-      report:DiagnosisReport,
-      degenerate:Bool,
-      implied:Array<String>,
-      movable:Array<String>,
-      freeRoots:Array<String>,
-      rootPoses:Array<AssemblyRootPose>,
-      public final jointCoordinates:Array<AssemblyJointCoordinate>) {
-    this.unsatisfied = unsatisfied;
-    this.report = report;
-    this.degenerate = degenerate;
-    this.implied = implied;
-    this.movable = movable;
-    this.freeRoots = freeRoots;
-    this.rootPoses = rootPoses;
+  public function new(data:AssemblyMateSolveResultData) {
+    this.status = data.status;
+    this.converged = data.converged;
+    this.iterations = data.iterations;
+    this.unsatisfied = data.unsatisfied;
+    this.message = data.message;
+    this.report = data.report;
+    this.degenerate = data.degenerate;
+    this.implied = data.implied;
+    this.movable = data.movable;
+    this.freeRoots = data.freeRoots;
+    this.rootPoses = data.rootPoses;
+    this.jointCoordinates = data.jointCoordinates;
   }
 
   /** The solved placement as a configuration of `definition` (its other coordinates stay at their defaults). */
@@ -84,32 +99,45 @@ class AssemblyMateSolveResult {
 	problem is usually under-determined: mates rarely fix everything), then
 	diagnosed: the report's degrees of freedom are what the mates leave free.
 */
+/** Fields used to construct an `AssemblyMateSetup`. */
+typedef AssemblyMateSetupData = {
+  flat:AssemblyDefinition,
+  kinematics:AssemblyKinematics,
+  problem:KinematicProblem,
+  dofs:Array<Int>,
+  freeRoots:Array<String>,
+  seed:KinematicState,
+  settings:AssemblySolveSettings,
+  scale:Float
+}
+
 /**
   What a mate solve works on (see `AssemblyMateSolver.setup`): the flattened definition and its kinematics, the
   problem of every mate and closure over what may move, the seed state, and the solve settings.
  */
 class AssemblyMateSetup {
+  public final flat:AssemblyDefinition;
+  public final kinematics:AssemblyKinematics;
   /** Mates and closures as equalities, over the reached joints and the free roots. */
   public final problem:KinematicProblem;
   /** The movable joint coordinates (model DOF indices). */
   public final dofs:Array<Int>;
   /** Root occurrences the solve moves as rigid bodies. */
   public final freeRoots:Array<String>;
+  public final seed:KinematicState;
+  public final settings:AssemblySolveSettings;
   /** The assembly's characteristic length (see `AssemblySolve.scale`). */
   public final scale:Float;
 
-  public function new(public final flat:AssemblyDefinition,
-      public final kinematics:AssemblyKinematics,
-      problem:KinematicProblem,
-      dofs:Array<Int>,
-      freeRoots:Array<String>,
-      public final seed:KinematicState,
-      public final settings:AssemblySolveSettings,
-      scale:Float) {
-    this.problem = problem;
-    this.dofs = dofs;
-    this.freeRoots = freeRoots;
-    this.scale = scale;
+  public function new(data:AssemblyMateSetupData) {
+    this.flat = data.flat;
+    this.kinematics = data.kinematics;
+    this.problem = data.problem;
+    this.dofs = data.dofs;
+    this.freeRoots = data.freeRoots;
+    this.seed = data.seed;
+    this.settings = data.settings;
+    this.scale = data.scale;
   }
 
   /** The free root poses and movable coordinates of `state`, as a solve reports them. */
@@ -183,18 +211,20 @@ class AssemblyMateSolver {
     final movable = outcome.status == "converged" && report.degreesOfFreedom > 0 ? movableOccurrences(setup,
       solution.state) : [];
     final placed = setup.placement(solution.state);
-    return AssemblyMateSolveResult(outcome.status,
-      solution.converged(),
-      solution.iterations,
-      solution.unsatisfied(),
-      message,
-      report,
-      outcome.degenerate,
-      implied,
-      movable,
-      freeRoots,
-      placed.rootPoses,
-      placed.jointCoordinates);
+    return AssemblyMateSolveResult({
+      status: outcome.status,
+      converged: solution.converged(),
+      iterations: solution.iterations,
+      unsatisfied: solution.unsatisfied(),
+      message: message,
+      report: report,
+      degenerate: outcome.degenerate,
+      implied: implied,
+      movable: movable,
+      freeRoots: freeRoots,
+      rootPoses: placed.rootPoses,
+      jointCoordinates: placed.jointCoordinates
+    });
   }
 
   /**
@@ -237,7 +267,16 @@ class AssemblyMateSolver {
         settings.positionTolerance,
         settings.angularTolerance));
     }
-    return AssemblyMateSetup(flat, kinematics, problem, dofs, freeRoots, seed, settings, AssemblySolve.scale(flat));
+    return AssemblyMateSetup({
+      flat: flat,
+      kinematics: kinematics,
+      problem: problem,
+      dofs: dofs,
+      freeRoots: freeRoots,
+      seed: seed,
+      settings: settings,
+      scale: AssemblySolve.scale(flat)
+    });
   }
 
   /**

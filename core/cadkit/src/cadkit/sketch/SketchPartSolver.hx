@@ -64,7 +64,7 @@ class SketchPartSolver {
     while (iterations < settings.maxIterations && currentNorm > tolerance) {
       layout.checkCancelled();
       iterations++;
-      final trial = dampedStep(x, current, damping, part, shapeOnly, null, 0, nextTrial);
+      final trial = dampedStep(x, current, damping, part, shapeOnly, {trialOut: nextTrial});
       if (trial == null) {
         damping *= 10;
         continue;
@@ -94,7 +94,7 @@ class SketchPartSolver {
     while (currentNorm <= tolerance && currentNorm > tolerance * 1e-3 && polish < 3) {
       layout.checkCancelled();
       polish++;
-      final trial = dampedStep(x, current, 1e-12, part, shapeOnly, null, 0, nextTrial);
+      final trial = dampedStep(x, current, 1e-12, part, shapeOnly, {trialOut: nextTrial});
       if (trial == null) break;
       final trialSet = equations.residualsInto(trial, part.constraints, shapeOnly, tryVal, tryOwn),
         trialNorm = layout.norm(trialSet.values);
@@ -145,7 +145,7 @@ class SketchPartSolver {
     for (_ in 0...layout.sketch.settings.maxIterations) {
       layout.checkCancelled();
       if (currentDistance <= tolerance * tolerance) break;
-      final full = dampedStep(x, current, weight * weight * 1e-6, part, false, targets, weight);
+      final full = dampedStep(x, current, weight * weight * 1e-6, part, false, {targets: targets, weight: weight});
       if (full == null) break;
       final base = x;
       final along = (fraction:Float) -> {
@@ -209,8 +209,12 @@ class SketchPartSolver {
 
   /** One damped step on a part; null when the damped matrix is not positive definite. */
   function dampedStep(x:Array<Float>, current:SketchResidualSet, damping:Float, part:SketchPart, shapeOnly:Bool,
-      ?targets:Array<{variable:Int, value:Float}>, weight:Float = 0, ?trialOut:Array<Float>):Null<Array<Float>> {
-    final k = part.variables.length, jacobian = rows(x, part, current.values.length, shapeOnly);
+      ?options:DampedStepOptions):Null<Array<Float>> {
+    final targets = options?.targets;
+    final weight = options?.weight ?? 0.0;
+    final trialOut = options?.trialOut;
+    final k = part.variables.length;
+    final jacobian = rows(x, part, current.values.length, shapeOnly);
     // envelope[row][column - first[row]] for first[row] <= column <= row, in RCM order; kept per part, zeroed here.
     if (part.envelope.length != k) part.envelope = EnvelopeCholesky.zero(part.first);
     final envelope = part.envelope;
@@ -220,7 +224,8 @@ class SketchPartSolver {
     final gradient = gradientBuf;
     gradient.truncate(0);
     gradient.resize(k, 0.0);
-    final positions = scratchIndex, values = scratchValue;
+    final positions = scratchIndex;
+    final values = scratchValue;
     for (row in 0...jacobian.length) {
       if (row % 16 == 0)
         layout.checkCancelled();
@@ -231,7 +236,8 @@ class SketchPartSolver {
       for (e in 0...source.index.length) {
         final variable = source.index[e];
         if (partition.partOf(variable) != part.id) continue;
-        final position = part.position[partition.localIndex(variable)], at = positions.indexOf(position);
+        final position = part.position[partition.localIndex(variable)];
+        final at = positions.indexOf(position);
         if (at < 0) {
           positions.push(position);
           values.push(source.value[e]);
@@ -240,9 +246,11 @@ class SketchPartSolver {
         }
       }
       for (a in 0...positions.length) {
-        final pa = positions[a], va = values[a];
+        final pa = positions[a];
+        final va = values[a];
         gradient[pa] += va * current.values[row];
-        final line = envelope[pa], lineFirst = part.first[pa];
+        final line = envelope[pa];
+        final lineFirst = part.first[pa];
         for (b in 0...positions.length) {
           final pb = positions[b];
           if (pb <= pa) line[pb - lineFirst] += va * values[b];
@@ -280,4 +288,10 @@ class SketchPartSolver {
       trial[part.variables[i]] += y[part.position[i]] * layout.variableScale(part.variables[i]);
     return trial;
   }
+}
+
+private typedef DampedStepOptions = {
+  ?targets:Array<{variable:Int, value:Float}>,
+  ?weight:Float,
+  ?trialOut:Array<Float>
 }

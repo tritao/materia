@@ -157,9 +157,7 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
         j.limits.upper + offsets[i],
         l.requireVelocity(),
         l.requireAcceleration(),
-        offsets[i],
-        [1.0],
-        [-offsets[i]]);
+        {homePosition: offsets[i], jointScales: [1.0], jointOffsets: [-offsets[i]]});
     }];
     final bp = MotionSystemBlueprint(robot.model, robot.blueprint, axes, session.fixedTimestep());
     final held = [config.axes[4]];

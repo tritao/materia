@@ -109,14 +109,16 @@ class TendingElectricEdgeExecutor {
       if (guard != null) {
         final active:TendingGuardedAction = guard;
         final lastGuard = index + 1 == edges.length || edges[index + 1].kind != "guardedJointEdge";
-        active.observe(dt,
-          guardedTravel + observed.travelMm,
-          observed.contacts,
-          observed.penetrationMm,
-          observed.arrived && lastGuard,
-          edge.separating,
-          observed.forceN,
-          observed.speedMmPerSecond);
+        active.observe({
+          dt: dt,
+          travelMm: guardedTravel + observed.travelMm,
+          contacts: observed.contacts,
+          penetrationMm: observed.penetrationMm,
+          arrived: observed.arrived && lastGuard,
+          separating: edge.separating,
+          forceN: observed.forceN,
+          speedMmPerSecond: observed.speedMmPerSecond
+        });
         if (active.stopped) {
           stop('${active.failure}'
             + "; contacts=" + observed.contacts.join(", ") + "; penetrationMm=" + observed.penetrationMm);

@@ -231,14 +231,7 @@ class EnclosureRuntimeTests {
     final fonts = haxeon.ui.FontCollection.create();
     fonts.add(projectkit.scene.RepositoryFiles.resolve("haxeon/packages/ui/assets/fonts/IBMPlexSans-Regular.ttf"));
     final editor = app.Main.ReferenceEditorApp(fonts,
-      projectkit.scene.RepositoryFiles.resolve("build/enclosure-ui.json"),
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      true);
+      projectkit.scene.RepositoryFiles.resolve("build/enclosure-ui.json"), null, {demo: true});
     final panel = machinekit.ui.EnclosureGuardPanel.build(simulation, editor.ui.buildContext);
     check(panel != null, "Runtime exposes operator guard controls");
     var tree = editor.ui.submit(Present.of(panel), haxeon.ui.LayoutFrame(900, 600));

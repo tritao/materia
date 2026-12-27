@@ -11,6 +11,16 @@ import kinematicskit.native.NativeQpStep;
 import motionkit.kinematics.Twist6;
 import robotkit.manipulation.KinematicGroup;
 
+/** Optional per-tick overrides and solver settings for `ManipulatorServo.step`. */
+typedef ServoStepOptions = {
+  ?velocityLimits:Array<Float>,
+  ?maxIterations:Int,
+  ?limitGain:Float,
+  ?previousVelocity:Array<Float>,
+  ?accelerationLimits:Array<Float>,
+  ?ramped:Bool
+}
+
 /** One servo tick's answer. */
 class ServoStep {
   /** Joint velocities, one per arm DOF, in `q` order. */
@@ -91,12 +101,13 @@ class ManipulatorServo implements std.Disposable {
   public function step(q:Array<Float>,
       twist:Twist6,
       dt:Float,
-      ?velocityLimits:Array<Float>,
-      maxIterations:Int = 1000,
-      limitGain:Float = 1.0,
-      ?previousVelocity:Array<Float>,
-      ?accelerationLimits:Array<Float>,
-      ramped:Bool = false):ServoStep {
+      ?options:ServoStepOptions):ServoStep {
+    final velocityLimits = options?.velocityLimits;
+    final maxIterations = options?.maxIterations ?? 1000;
+    final limitGain = options?.limitGain ?? 1.0;
+    final previousVelocity = options?.previousVelocity;
+    final accelerationLimits = options?.accelerationLimits;
+    final ramped = options?.ramped ?? false;
     final n = manipulator.dofCount();
     if (q == null || q.length != n) throw 'Servo requires $n joint values';
     if (twist == null) throw "Servo requires a tool twist";
@@ -120,14 +131,15 @@ class ManipulatorServo implements std.Disposable {
     final solved = DifferentialIk.step(problem,
       state,
       dt,
-      qp,
-      limits,
-      1.0,
-      damping,
-      workspace,
-      maxIterations,
-      pairs,
-      avoidanceSpeed);
+      qp, {
+        limits: limits,
+        gain: 1.0,
+        damping: damping,
+        workspace: workspace,
+        maxIterations: maxIterations,
+        avoidance: pairs,
+        xi: avoidanceSpeed
+      });
     return ServoStep(solved.velocity,
       solved.fallback,
       solved.status,

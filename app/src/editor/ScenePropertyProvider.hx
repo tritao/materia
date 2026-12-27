@@ -209,15 +209,16 @@ class ScenePropertyProvider {
       item -> item.dynamicBody,
       "Physics",
       prefix));
-    result.push(ScenePropertyFields.numberProperty(scene, id,
-      "mass",
-      "Mass",
-      item -> item.mass,
-      0.000001,
-      1000000.0,
-      "kg",
-      "Physics",
-      prefix));
+    result.push(ScenePropertyFields.numberProperty(scene, id, {
+      key: "mass",
+      label: "Mass",
+      read: item -> item.mass,
+      min: 0.000001,
+      max: 1000000.0,
+      unit: "kg",
+      category: "Physics",
+      prefix: prefix
+    }));
     return result;
   }
 

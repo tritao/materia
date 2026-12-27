@@ -183,19 +183,19 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver implements s
     final planStart = [for (j in 0...measured.length) arrays.coefficient(0, j, 0)];
     final zeros = [for (_ in measured) 0.0];
     runtime.submitPlan(robotkit.execution.ExecutionPlanSubmission.ofArrays(Int64.ofInt(sequence),
-      Int64.ofInt(scene.blueprint.revision),
-      Int64.ofInt(scene.blueprint.calibrationRevision),
-      RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
-      planStart,
-      zeros,
-      zeros,
-      arrays,
-      [for (_ in measured) 0.00001],
-      [for (_ in measured) 0.0001],
-      [for (_ in measured) 0.01],
-      true,
-      [],
-      true),
+      Int64.ofInt(scene.blueprint.revision), Int64.ofInt(scene.blueprint.calibrationRevision),
+      RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE, {
+        position: planStart,
+        velocity: zeros,
+        acceleration: zeros
+      }, arrays, {
+        positionTolerances: [for (_ in measured) 0.00001],
+        velocityTolerances: [for (_ in measured) 0.0001],
+        accelerationTolerances: [for (_ in measured) 0.01],
+        endsAtRest: true,
+        events: [],
+        jerkUnchecked: true
+      }),
       sequence++);
   }
   public function dispose():Void planMemory.dispose();

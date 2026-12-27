@@ -123,9 +123,11 @@ class PneumaticPartTests {
       "guide",
       "carriage",
       "guide",
-      AssemblyVector(0, 0, 1),
-      0,
-      {lower: 0, upper: 460, velocity: null, effort: null, overtravel: 0});
+      {
+        axis: AssemblyVector(0, 0, 1),
+        value: 0,
+        limits: {lower: 0, upper: 460, velocity: null, effort: null, overtravel: 0}
+      });
     bound.addComponent("cylinder", door, AssemblyFrames.translation(0, 0, -door.bodyLength - door.stemLength));
     bound.addComponent("supply", AirSupply());
     bound.addComponent("manifold", machinekit.fluid.FluidManifold(Pneumatic, 1));
@@ -183,9 +185,7 @@ class PneumaticPartTests {
       "guide",
       "carriage",
       "guide",
-      AssemblyVector(0, 0, 1),
-      0,
-      {lower: 0, upper: 460, velocity: null, effort: null});
+      {axis: AssemblyVector(0, 0, 1), value: 0, limits: {lower: 0, upper: 460, velocity: null, effort: null}});
     crossed.addComponent("cylinder", door, AssemblyFrames.translation(0, 0, -door.bodyLength - door.stemLength));
     crossed.addComponent("supply", AirSupply());
     crossed.addComponent("valve", SolenoidValve(true, false));

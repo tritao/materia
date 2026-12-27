@@ -74,9 +74,11 @@ class CobotArm extends MachineAssembly {
         "rotor",
         linkId,
         "start",
-        AssemblyVector(0, 1, 0),
-        0,
-        {lower: -2 * Math.PI, upper: 2 * Math.PI, velocity: null, effort: null});
+        {
+          axis: AssemblyVector(0, 1, 0),
+          value: 0,
+          limits: {lower: -2 * Math.PI, upper: 2 * Math.PI, velocity: null, effort: null}
+        });
       if (i < 5) {
         addComponent('joint${i + 2}', modules[i + 1]);
         addMate('$linkId-next', "fixed", linkId, "end", 'joint${i + 2}', "stator");
@@ -131,7 +133,7 @@ class CobotArm extends MachineAssembly {
         MotorDriver("GENERIC-LV-SERVO-AMP", modules[i].driverCurrent),
         AssemblyFrames.translation(serviceX, i * 80, 0));
       connectPorts('$driverId-power', "powerSupply", 'power${i + 1}', driverId, "power");
-      addMotor('drive_$jointId', jointId, moduleId, driverId, 0.5, 'gearbox${i + 1}');
+      addMotor('drive_$jointId', jointId, moduleId, driverId, 0.5, {gearbox: 'gearbox${i + 1}'});
       addEncoder('encoder_$jointId', jointId, moduleId, 'drive_$jointId');
     }
     if (armTool == null) {

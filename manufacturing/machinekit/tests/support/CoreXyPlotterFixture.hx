@@ -202,7 +202,15 @@ class CoreXyPlotterFixture extends AxisBuilder {
             "base");
         }
         hang(id, beltPulley(), pose, parent);
-        turnCoreXyPulley(id, parent, 'belt$letter', belt, wrap, true, w == 3);
+        turnCoreXyPulley({
+          id: id,
+          parent: parent,
+          beltId: 'belt$letter',
+          belt: belt,
+          wrap: wrap,
+          onFrame: true,
+          driving: w == 3
+        });
       }
     }
 
@@ -248,7 +256,15 @@ class CoreXyPlotterFixture extends AxisBuilder {
           AssemblyFrames.translation(wrap.x, wrap.y, bracketBase + 6),
           wrap.x < 0 ? "bracketLeft" : "bracketRight");
         hang(id, beltPulley(), AssemblyFrames.translation(wrap.x, wrap.y, level), pin);
-        turnCoreXyPulley(id, pin, 'belt$letter', belts[b], wrap, false, false);
+        turnCoreXyPulley({
+          id: id,
+          parent: pin,
+          beltId: 'belt$letter',
+          belt: belts[b],
+          wrap: wrap,
+          onFrame: false,
+          driving: false
+        });
       }
     }
 

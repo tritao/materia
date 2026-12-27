@@ -86,7 +86,13 @@ class MateRowsSmoke {
     final dofs = [for (dof in 0...model.dofCount()) dof];
     final problem = KinematicProblem(model).setActiveDofs(dofs).add(ClosureTask(model, 0, 1e-6, 1e-8));
     final seed = KinematicState(model);
-    final solution = LevenbergMarquardt.solve(problem, seed, 200, 1e-3, 1e-8, 100, null, true);
+    final solution = LevenbergMarquardt.solve(problem, seed, {
+      maxIterations: 200,
+      initialDamping: 1e-3,
+      rankTolerance: 1e-8,
+      translationScale: 100,
+      levenberg: true
+    });
     check(solution.converged(),
       '$kind ${value == null ? "" : ("" + value)} is satisfiable from a generic pose (${solution.status})');
     if (kind == AssemblyMateKind.Angle && value != null) {

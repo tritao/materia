@@ -117,10 +117,11 @@ class MoldPanelReceivers {
             Pocket,
             contour,
             depth,
-            r.routerDiameter,
-            side,
-            false,
-            r.routerDiameter);
+            r.routerDiameter, {
+              side: side,
+              through: false,
+              relief: r.routerDiameter
+            });
           panel.panel.operations.push(operation);
           panel.panel.contactOpenings.push(id);
           final sealId = materia.tooling.ToolingIds.derive("steel-seal-", insert.id, "-" + panel.panel.id);

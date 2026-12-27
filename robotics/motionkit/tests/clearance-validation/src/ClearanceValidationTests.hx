@@ -74,12 +74,7 @@ class ClearanceValidationTests {
   };
 
   static function compiler(world:ClearanceWorld):ProgramCompiler return processkit.WeldingPlanRunner.planning(arm,
-    2.0).compiler.withJointPathPlanner(StructuredJointPathPlanner(arm,
-    null,
-    null,
-    world,
-    8,
-    false));
+    2.0).compiler.withJointPathPlanner(StructuredJointPathPlanner(arm, null, null, world));
 
   static function moves(targets:Array<Array<Float>>):MotionProgram return MotionProgram([for (target in targets)
     MotionOp.MoveJ(MoveTarget.JointTarget(target),

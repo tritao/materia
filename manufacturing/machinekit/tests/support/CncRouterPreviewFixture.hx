@@ -39,12 +39,13 @@ class CncRouterPreviewFixture {
     }
     cadbridge.StepperJerkAssumptions.apply(definition,
       model,
-      motors,
-      ["x", "y", "z"],
-      CncRouterFixture.SUPPLY_VOLTS,
-      0.1,
-      physical.metresPerUnit,
-      "desktop-router commissioning; configuration-invariant Cartesian inertia");
+      motors, {
+        axes: ["x", "y", "z"],
+        volts: CncRouterFixture.SUPPLY_VOLTS,
+        voltageFraction: 0.1,
+        metresPerUnit: physical.metresPerUnit,
+        provenance: "desktop-router commissioning; configuration-invariant Cartesian inertia"
+      });
     final plate = motorPlate();
     final part = plate.geometry(ComponentDetail.Preview);
     final program = MountPlateJobFixture.program(router, plate, part);
@@ -52,7 +53,7 @@ class CncRouterPreviewFixture {
       "Finished motor plate",
       part,
       plate.materialId,
-      TARGET_DEFLECTION));
+      {deflection: TARGET_DEFLECTION}));
     final withMachining:materia.project.SceneArtifact.SceneArtifactData = {
       sheets: scene.sheets,
       lengthUnit: scene.lengthUnit,

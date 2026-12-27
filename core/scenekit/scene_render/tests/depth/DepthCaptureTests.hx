@@ -51,13 +51,21 @@ class DepthCaptureTests {
       0.6,
       0.01,
       1,
-      LaserPoint(0, 0, 1),
-      0,
-      LaserPoint(0, -1, 0),
-      0.01);
+      {
+        normal: LaserPoint(0, 0, 1),
+        offsetMeters: 0,
+        axis: LaserPoint(0, -1, 0),
+        maxSurfaceStepMeters: 0.01
+      });
     final sensor = SceneLaserProfiler(calibration, scale);
     final pose = Transform.identity();
-    final profile = sensor.capture(renderer, snapshot, pose, "camera", 1, 1, 1.02, "simulation");
+    final profile = sensor.capture(renderer, snapshot, pose, {
+      frame: "camera",
+      sequence: 1,
+      captureTime: 1,
+      deliveryTime: 1.02,
+      clock: "simulation"
+    });
     final raw = renderer.captureDepth(snapshot, SceneView().setViewProjection(sensor.viewProjection(pose)), 64, 64);
     var minimum = 1.0;
     var maximum = 0.0;
@@ -73,14 +81,26 @@ class DepthCaptureTests {
         "Rendered metric profile must follow camera +X and calibrated +Z sheet normal");
     }
     final translatedPose = Transform.identity().translated(-0.01 * scale, 0, 0);
-    final shifted = sensor.capture(renderer, snapshot, translatedPose, "camera", 2, 2, 2.02, "simulation");
+    final shifted = sensor.capture(renderer, snapshot, translatedPose, {
+      frame: "camera",
+      sequence: 2,
+      captureTime: 2,
+      deliveryTime: 2.02,
+      clock: "simulation"
+    });
     check(shifted.points.length == 64, "Translated camera lost its measured plane");
     for (point in shifted.points) {
       check(Math.abs(point.x - 0.21) < 1e-6,
         "Capture must use the supplied capture-time camera pose");
     }
     final plantView = SceneView().replacePoses([node], [Transform.identity().translated(0.012 * scale, 0, 0)]);
-    final movedPlant = sensor.capture(renderer, snapshot, pose, "camera", 4, 4, 4.02, "simulation", plantView);
+    final movedPlant = sensor.capture(renderer, snapshot, pose, {
+      frame: "camera",
+      sequence: 4,
+      captureTime: 4,
+      deliveryTime: 4.02,
+      clock: "simulation"
+    }, plantView);
     check(movedPlant.points.length == 64, "Capture-time plant pose lost the measured plane");
     for (point in movedPlant.points) {
       check(Math.abs(point.x - 0.212) < 1e-6,
@@ -112,7 +132,13 @@ class DepthCaptureTests {
     final rotatedPose = Transform.identity();
     final angle = Math.PI / 4;
     rotatedPose.set(5, Math.cos(angle)).set(6, Math.sin(angle)).set(9, -Math.sin(angle)).set(10, Math.cos(angle));
-    final rotated = sensor.capture(renderer, snapshot, rotatedPose, "camera", 3, 3, 3.02, "simulation");
+    final rotated = sensor.capture(renderer, snapshot, rotatedPose, {
+      frame: "camera",
+      sequence: 3,
+      captureTime: 3,
+      deliveryTime: 3.02,
+      clock: "simulation"
+    });
     check(rotated.points.length == 64, "Rotated camera lost its measured sheet");
     for (point in rotated.points) {
       check(Math.abs(point.x - 0.2) < 1e-6 && Math.abs(point.z) < 1e-10,
@@ -155,12 +181,20 @@ class DepthCaptureTests {
       0.4,
       0.01,
       1,
-      LaserPoint(0, 0, 1),
-      0,
-      LaserPoint(0, -1, 0),
-      0.01);
+      {
+        normal: LaserPoint(0, 0, 1),
+        offsetMeters: 0,
+        axis: LaserPoint(0, -1, 0),
+        maxSurfaceStepMeters: 0.01
+      });
     final sensor = SceneLaserProfiler(calibration, 1);
-    final profile = sensor.capture(renderer, snapshot, Transform.identity(), "camera", 1, 1, 1.02, "simulation");
+    final profile = sensor.capture(renderer, snapshot, Transform.identity(), {
+      frame: "camera",
+      sequence: 1,
+      captureTime: 1,
+      deliveryTime: 1.02,
+      clock: "simulation"
+    });
     final measured = LaserSeamEstimator().estimate(profile,
       calibration,
       Transform3.identity(),

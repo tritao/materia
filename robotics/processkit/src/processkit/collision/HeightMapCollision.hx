@@ -47,6 +47,9 @@ class HeightMapCollision {
       group:Int):Int {
     final body = description.addBody(name, group, true, framePose);
     description.note('Terrain "$name" is a height field down to $floor; digs below it are refused');
-    return description.addObject(name, body, offset(map), geometry(map, floor), 0.0, "height field");
+    return description.addObject(name, body, offset(map), geometry(map, floor), {
+      inflation: 0.0,
+      source: "height field"
+    });
   }
 }

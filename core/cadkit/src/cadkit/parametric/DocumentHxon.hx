@@ -41,6 +41,14 @@ typedef HxonFaceIndex = {
   final byStep:Map<String, Array<Int>>;
 }
 
+private typedef DocumentHxonMetrics = {
+  lastEvaluatedKeys:Array<String>,
+  lastReusedKeys:Array<String>,
+  lastDirtyFeatureBlockIds:Array<String>,
+  lastRecomputedFeatureCount:Int,
+  lastEditWasIncremental:Bool
+}
+
 /**
  * Bound `.part.hxon` parametric CAD document backed by a live `cadkit.parametric.Document`.
  *
@@ -49,6 +57,11 @@ typedef HxonFaceIndex = {
  */
 class DocumentHxon implements std.Disposable {
   public final document:Document;
+  public final lastEvaluatedKeys:Array<String>;
+  public final lastReusedKeys:Array<String>;
+  public final lastDirtyFeatureBlockIds:Array<String>;
+  public final lastRecomputedFeatureCount:Int;
+  public final lastEditWasIncremental:Bool;
   final mmPerUnit:Float;
   final entriesByPath:Map<String, FeatureEntry>;
   final entriesByBlockId:Map<String, FeatureEntry>;
@@ -61,14 +74,15 @@ class DocumentHxon implements std.Disposable {
 
   function new(public final hxon:HxonDocument<HxonPart>,
       compiled:CompileOutput,
-      public final lastEvaluatedKeys:Array<String>,
-      public final lastReusedKeys:Array<String>,
-      public final lastDirtyFeatureBlockIds:Array<String>,
-      public final lastRecomputedFeatureCount:Int,
-      public final lastEditWasIncremental:Bool,
+      metrics:DocumentHxonMetrics,
       ?extensions:Array<PartHxonExtension>,
       ?assetStore:AssetStore) {
     this.document = compiled.document;
+    this.lastEvaluatedKeys = metrics.lastEvaluatedKeys;
+    this.lastReusedKeys = metrics.lastReusedKeys;
+    this.lastDirtyFeatureBlockIds = metrics.lastDirtyFeatureBlockIds;
+    this.lastRecomputedFeatureCount = metrics.lastRecomputedFeatureCount;
+    this.lastEditWasIncremental = metrics.lastEditWasIncremental;
     this.hasProjections = compiled.hasProjections;
     this.mmPerUnit = compiled.mmPerUnit;
     this.entriesByPath = compiled.entriesByPath;
@@ -458,11 +472,13 @@ class DocumentHxon implements std.Disposable {
     for (id in compiled.entriesByBlockId.keys()) dirtyIds.push(id);
     return Ok(DocumentHxon(hxon,
       compiled,
-      hxon.model.evaluatedKeys(),
-      hxon.model.reusedKeys(),
-      dirtyIds,
-      compiled.document.lastRecomputeFeatureCount,
-      false,
+      {
+        lastEvaluatedKeys: hxon.model.evaluatedKeys(),
+        lastReusedKeys: hxon.model.reusedKeys(),
+        lastDirtyFeatureBlockIds: dirtyIds,
+        lastRecomputedFeatureCount: compiled.document.lastRecomputeFeatureCount,
+        lastEditWasIncremental: false
+      },
       extensions,
       assetStore));
   }
@@ -589,12 +605,13 @@ class DocumentHxon implements std.Disposable {
         elementsByBodyId: elementsByBodyId,
         datumPlanes: datumPlanes,
         datumAxes: datumAxes
+      }, {
+        lastEvaluatedKeys: evaluator.evaluatedKeys(),
+        lastReusedKeys: evaluator.reusedKeys(),
+        lastDirtyFeatureBlockIds: proj.dirtyBlockIds,
+        lastRecomputedFeatureCount: document.lastRecomputeFeatureCount,
+        lastEditWasIncremental: true
       },
-        evaluator.evaluatedKeys(),
-        evaluator.reusedKeys(),
-        proj.dirtyBlockIds,
-        document.lastRecomputeFeatureCount,
-        true,
         extensions,
         assetStore));
     } catch (error:Exception) {

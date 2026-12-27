@@ -124,20 +124,27 @@ class RoofCassette extends RoofFace {
       final cut = CassetteOpening.project(this, opening);
       if (cut != null) cuts.push(cut);
     }
-    final rows = cuts.length > 0 ? CassetteOpening.frame(this, inset, last) : LatticeJoist.rows(SteelPreset.DEFAULT,
-      length, last + web - inset, roof.spec.thickness,
-      spacing, 600, roof.spec.cassettePattern, inset, neighbor != 0);
+    final rows = cuts.length > 0 ? CassetteOpening.frame(this, inset, last) : LatticeJoist.rows(SteelPreset.DEFAULT, {
+      length: length,
+      width: last + web - inset,
+      depth: roof.spec.thickness,
+      spacing: spacing,
+      pitch: 600,
+      pattern: roof.spec.cassettePattern,
+      inset: inset,
+      ridge: neighbor != 0
+    });
     for (entry in rows) schedule.push(entry);
     for (i in 1...Math.ceil(inset / spacing)) {
       for (entry in LatticeJoist.resolve(SteelPreset.DEFAULT, length, roof.spec.thickness, 600,
-        roof.spec.cassettePattern, "tail" + i, inset - i * spacing)) {
+        roof.spec.cassettePattern, {slot: "tail" + i, offset: inset - i * spacing})) {
         schedule.push(entry);
       }
     }
     if (neighbor == 0) {
       for (i in 1...Math.ceil((width - last - web) / spacing)) {
         for (entry in LatticeJoist.resolve(SteelPreset.DEFAULT, length, roof.spec.thickness, 600,
-          roof.spec.cassettePattern, "high-tail" + i, last + i * spacing)) {
+          roof.spec.cassettePattern, {slot: "high-tail" + i, offset: last + i * spacing})) {
           schedule.push(entry);
         }
       }

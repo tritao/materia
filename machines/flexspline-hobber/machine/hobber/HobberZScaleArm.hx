@@ -19,8 +19,8 @@ class HobberZScaleArm extends HobberMadePart {
   /** Its own recipe: the arm follows from the scale layout, so it has no inputs. */
   public static function armType():ComponentType return armRecipe.get(() -> ComponentType("machinekit.hobbing.z-scale-arm",
     [],
-    _ -> HobberZScaleArm(HobberSkeleton.reference()), false, false, null,
-    false).versioned(1).numbered(_ -> "HOBBER-GE-Z-SCALE-ARM")
+    _ -> HobberZScaleArm(HobberSkeleton.reference()), false,
+    {materialEditable: false}).versioned(1).numbered(_ -> "HOBBER-GE-Z-SCALE-ARM")
     .procured(_ -> Make("steel fabrication and machining"))
     .requiring(_ -> route(HobberSkeleton.reference()).requirements()));
 
@@ -68,8 +68,22 @@ class HobberZScaleArm extends HobberMadePart {
       hb[4] - HobberZSaddle.zSaddleOriginZ(skeleton),
       hb[5] - HobberZSaddle.zSaddleOriginZ(skeleton)
     ];
-    final over = b.label(HobberRecording.box(b, toOwn, 148, hb[1], bridge[0], bridge[1], zr[0], zr[1]), "Bridge");
-    final under = b.label(HobberRecording.box(b, toOwn, hb[0], hb[1], pad[0], pad[1], zr[0], zr[1]), "Head pad");
+    final over = b.label(HobberRecording.box(b, toOwn, {
+      x0: 148,
+      x1: hb[1],
+      y0: bridge[0],
+      y1: bridge[1],
+      z0: zr[0],
+      z1: zr[1]
+    }), "Bridge");
+    final under = b.label(HobberRecording.box(b, toOwn, {
+      x0: hb[0],
+      x1: hb[1],
+      y0: pad[0],
+      y1: pad[1],
+      z0: zr[0],
+      z1: zr[1]
+    }), "Head pad");
     final arm = b.label(b.unionAll([over, under]), "Arm");
     HobberRecording.datum(b, "head", F.identity());
     return arm;

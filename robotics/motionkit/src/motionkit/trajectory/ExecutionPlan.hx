@@ -11,6 +11,29 @@ import std.Int64;
 import std.collections.ReadonlyArray;
 import std.text.StringBuilder;
 
+/** Initial joint position, velocity and acceleration for `ExecutionPlan.create`. */
+typedef ExecutionPlanStart = {
+  positions:Array<Float>,
+  velocities:Array<Float>,
+  accelerations:Array<Float>
+}
+
+/** Per-joint admission tolerances for `ExecutionPlan.create`. */
+typedef ExecutionPlanTolerances = {
+  position:Array<Float>,
+  velocity:Array<Float>,
+  acceleration:Array<Float>
+}
+
+private typedef ExecutionPlanStartState = {
+  var positions:Array<Float>;
+  var velocities:Array<Float>;
+  var accelerations:Array<Float>;
+  var positionTolerances:Array<Float>;
+  var velocityTolerances:Array<Float>;
+  var accelerationTolerances:Array<Float>;
+}
+
 /**
   Validated, immutable native trajectory with explicit start-state
   assumptions. Its segments stay in native memory: the `segment*` spans read
@@ -53,19 +76,14 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
 
   private function new(final owner:Ownedmk_plan_handle,
       public final report:ValidationReport,
-      positions:Array<Float>,
-      velocities:Array<Float>,
-      accelerations:Array<Float>,
-      pTol:Array<Float>,
-      vTol:Array<Float>,
-      aTol:Array<Float>) {
+      start:ExecutionPlanStartState) {
     super();
-    storedStartPositions = positions.copy();
-    storedStartVelocities = velocities.copy();
-    storedStartAccelerations = accelerations.copy();
-    storedPositionTolerances = pTol.copy();
-    storedVelocityTolerances = vTol.copy();
-    storedAccelerationTolerances = aTol.copy();
+    storedStartPositions = start.positions.copy();
+    storedStartVelocities = start.velocities.copy();
+    storedStartAccelerations = start.accelerations.copy();
+    storedPositionTolerances = start.positionTolerances.copy();
+    storedVelocityTolerances = start.velocityTolerances.copy();
+    storedAccelerationTolerances = start.accelerationTolerances.copy();
     final info = new mk_plan_info();
     info.set_struct_size(mk_plan_info.byteSize());
     check(TrajectoryCore.mk_plan_get_info(owner.borrow(), info), "plan.info");
@@ -179,14 +197,14 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
   public function retain():ExecutionPlan {
     final retained = TrajectoryCore.mk_plan_retain(live());
     check(retained.status, "plan.retain");
-    final result = ExecutionPlan(retained.out_retained,
-      report,
-      storedStartPositions,
-      storedStartVelocities,
-      storedStartAccelerations,
-      storedPositionTolerances,
-      storedVelocityTolerances,
-      storedAccelerationTolerances);
+    final result = ExecutionPlan(retained.out_retained, report, {
+      positions: storedStartPositions,
+      velocities: storedStartVelocities,
+      accelerations: storedStartAccelerations,
+      positionTolerances: storedPositionTolerances,
+      velocityTolerances: storedVelocityTolerances,
+      accelerationTolerances: storedAccelerationTolerances
+    });
     try {
       result.publicationIdentity = publicationIdentity;
       result.endsAtRest = endsAtRest;
@@ -210,13 +228,15 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
   public static function create(trajectory:Trajectory,
       limits:ValidationLimits,
       planId:Int64,
-      positions:Array<Float>,
-      velocities:Array<Float>,
-      accelerations:Array<Float>,
-      positionTolerances:Array<Float>,
-      velocityTolerances:Array<Float>,
-      accelerationTolerances:Array<Float>,
+      startState:ExecutionPlanStart,
+      tolerances:ExecutionPlanTolerances,
       ?events:Array<TimedEvent>):ExecutionPlan {
+    final positions = startState.positions;
+    final velocities = startState.velocities;
+    final accelerations = startState.accelerations;
+    final positionTolerances = tolerances.position;
+    final velocityTolerances = tolerances.velocity;
+    final accelerationTolerances = tolerances.acceleration;
     final count = trajectory.jointCount();
     if (count != limits.jointCount || positions.length != count || velocities.length != count
       || accelerations.length != count || positionTolerances.length != count || velocityTolerances.length != count
@@ -294,14 +314,14 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
       throw PlanLimitError(ValidationReport(nativeReport));
     }
     check(created.status, "plan.create");
-    return ExecutionPlan(created.out_plan,
-      ValidationReport(nativeReport),
-      positions,
-      velocities,
-      accelerations,
-      positionTolerances,
-      velocityTolerances,
-      accelerationTolerances);
+    return ExecutionPlan(created.out_plan, ValidationReport(nativeReport), {
+      positions: positions,
+      velocities: velocities,
+      accelerations: accelerations,
+      positionTolerances: positionTolerances,
+      velocityTolerances: velocityTolerances,
+      accelerationTolerances: accelerationTolerances
+    });
   }
 
   /** Evaluates the same native state while copying only joint positions. */

@@ -95,7 +95,7 @@ class FoundationContextTests {
       "mount",
       "axisWitness",
       "mount",
-      AssemblyVector(0, 1, 0));
+      {axis: AssemblyVector(0, 1, 0)});
     final relationship:InterfaceRelationship = {
       id: "seat-pair",
       kind: Parallel,

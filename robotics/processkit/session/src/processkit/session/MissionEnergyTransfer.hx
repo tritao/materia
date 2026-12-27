@@ -34,13 +34,40 @@ private enum EnergyTransferStage {
   SettlingAtStation;
 }
 
+/** Robot, navigation and localization context for `MissionEnergyTransfer`. */
+typedef MissionEnergyTransferContext = {
+  project:SessionBuildContext,
+  ownTools:Array<SceneArtifactRobotTool>,
+  robot:AssemblyRobot,
+  navigator:Null<Navigator>,
+  localization:Localization,
+  wheels:Null<WheelOdometryLocalization>,
+  timestep:Float
+};
+
+/** Mission callbacks used during a dock energy-transfer trip. */
+typedef MissionEnergyTransferHooks = {
+  stow:() -> Skill,
+  observe:(RobotSnapshot) -> PerceptionSnapshot,
+  registered:(String) -> Bool
+};
+
 /**
  * A mobile welder's trips to its charging dock. Before a weld it reserves the seam's energy and both navigation legs;
  * when the pack cannot cover them it stows the torch, drives to the CAD dock, charges to that reserve and returns to
  * the station, re-anchoring odometry to the map before the weld resumes. The weld step itself is left to the mission.
  */
 class MissionEnergyTransfer {
+  final project:SessionBuildContext;
   final ownTools:Array<SceneArtifactRobotTool>;
+  final robot:AssemblyRobot;
+  final navigator:Null<Navigator>;
+  final localization:Localization;
+  final wheels:Null<WheelOdometryLocalization>;
+  final timestep:Float;
+  final stow:() -> Skill;
+  final observe:(RobotSnapshot) -> PerceptionSnapshot;
+  final registered:(String) -> Bool;
 
   var stage:EnergyTransferStage = NoEnergyTransfer;
   var runner:Null<SkillRunner> = null;
@@ -54,19 +81,20 @@ class MissionEnergyTransfer {
   public private(set) var chargedWattHours:Float = 0.0;
   public private(set) var chargeSeconds:Float = 0.0;
 
-  /** `stow` plans the torch's clearance-checked stow; `registered` says whether a work frame was contact-registered. */
+  /** `hooks.stow` plans the torch's clearance-checked stow; `hooks.registered` says whether a work frame was contact-registered. */
   public function new(final power:MissionPower,
-      final project:SessionBuildContext,
-      ownTools:Array<SceneArtifactRobotTool>,
-      final robot:AssemblyRobot,
-      final navigator:Null<Navigator>,
-      final localization:Localization,
-      final wheels:Null<WheelOdometryLocalization>,
-      final timestep:Float,
-      final stow:() -> Skill,
-      final observe:(RobotSnapshot) -> PerceptionSnapshot,
-      final registered:(String) -> Bool) {
-    this.ownTools = ownTools.copy();
+      context:MissionEnergyTransferContext,
+      hooks:MissionEnergyTransferHooks) {
+    this.project = context.project;
+    this.ownTools = context.ownTools.copy();
+    this.robot = context.robot;
+    this.navigator = context.navigator;
+    this.localization = context.localization;
+    this.wheels = context.wheels;
+    this.timestep = context.timestep;
+    this.stow = hooks.stow;
+    this.observe = hooks.observe;
+    this.registered = hooks.registered;
   }
 
   /** Whether a trip is under way. */

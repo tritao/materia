@@ -47,23 +47,56 @@ class ServiceRouteGeometry {
       mesh:(key:String, build:() -> GeometryData) -> Void):Void {
     for (tube in BuildingSceneMesh.serviceTubes(routes)) {
       mesh(tube.meshKey, () -> toGeometryData(BuildingSceneMesh.tube(tube.dx, tube.dy, tube.dz, tube.radius)));
-      records.push(CadSceneGeometry.staticRecordMm(tube.id, tube.label, "cad-preview",
-        tube.cx, tube.cy, tube.cz, tube.size[0], tube.size[1], tube.size[2],
-        BuildingSceneStyle.red(tube.color), BuildingSceneStyle.green(tube.color), BuildingSceneStyle.blue(tube.color),
-        tube.meshKey));
+      records.push(CadSceneGeometry.staticRecordMm({
+        id: tube.id,
+        label: tube.label,
+        type: "cad-preview",
+        xMm: tube.cx,
+        yMm: tube.cy,
+        zMm: tube.cz,
+        widthMm: tube.size[0],
+        heightMm: tube.size[1],
+        depthMm: tube.size[2],
+        red: BuildingSceneStyle.red(tube.color),
+        green: BuildingSceneStyle.green(tube.color),
+        blue: BuildingSceneStyle.blue(tube.color),
+        meshSnapshot: tube.meshKey
+      }));
     }
     for (pt in BuildingSceneMesh.servicePoints(routes)) {
       final meshKey = pt.meshKey;
       if (pt.isBox || meshKey == null) {
-        records.push(CadSceneGeometry.staticRecordMm(pt.id, pt.label, "rectangle",
-          pt.x, pt.y, pt.z, pt.diameter, pt.diameter, pt.diameter,
-          BuildingSceneStyle.red(pt.color), BuildingSceneStyle.green(pt.color), BuildingSceneStyle.blue(pt.color)));
+        records.push(CadSceneGeometry.staticRecordMm({
+          id: pt.id,
+          label: pt.label,
+          type: "rectangle",
+          xMm: pt.x,
+          yMm: pt.y,
+          zMm: pt.z,
+          widthMm: pt.diameter,
+          heightMm: pt.diameter,
+          depthMm: pt.diameter,
+          red: BuildingSceneStyle.red(pt.color),
+          green: BuildingSceneStyle.green(pt.color),
+          blue: BuildingSceneStyle.blue(pt.color)
+        }));
       } else {
         mesh(meshKey, () -> toGeometryData(BuildingSceneMesh.sphere(pt.diameter * 0.5)));
-        records.push(CadSceneGeometry.staticRecordMm(pt.id, pt.label, "cad-preview",
-          pt.x, pt.y, pt.z, pt.diameter, pt.diameter, pt.diameter,
-          BuildingSceneStyle.red(pt.color), BuildingSceneStyle.green(pt.color), BuildingSceneStyle.blue(pt.color),
-          meshKey));
+        records.push(CadSceneGeometry.staticRecordMm({
+          id: pt.id,
+          label: pt.label,
+          type: "cad-preview",
+          xMm: pt.x,
+          yMm: pt.y,
+          zMm: pt.z,
+          widthMm: pt.diameter,
+          heightMm: pt.diameter,
+          depthMm: pt.diameter,
+          red: BuildingSceneStyle.red(pt.color),
+          green: BuildingSceneStyle.green(pt.color),
+          blue: BuildingSceneStyle.blue(pt.color),
+          meshSnapshot: meshKey
+        }));
       }
     }
   }

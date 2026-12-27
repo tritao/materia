@@ -33,10 +33,7 @@ class ThreadedRod extends MachineComponent {
   public static function recipeType():ComponentType return recipe.get(() -> ComponentType("machinekit.standard.threaded-rod",
     parameters(),
     v -> ThreadedRod(v),
-    false,
-    false,
-    null,
-    false)
+    false, {materialEditable: false})
     .numbered(v -> partNumber(FastenerThreads.metric(v.number("diameter"), v.number("pitch")), v.number("length")))
     .procured(_ -> Buy(null, null, "DIN 976-1")));
 

@@ -1,7 +1,16 @@
 package machinekit.pressbrake.planning;
 
+/** Action and grip transition that produced a search node. */
+typedef BendSearchTransition = {
+  action:Int,
+  gripIndex:Int,
+  ?pending:BendSearchAction
+}
+
 /** Search ownership is private to one planning run; the program only receives copied step arrays. */
 class BendSearchNode {
+  final action:Int;
+  public final gripIndex:Int;
   /** The action whose grip this state takes; its grips are checked when the state is first taken. */
   public final pending:Null<BendSearchAction>;
 
@@ -10,10 +19,10 @@ class BendSearchNode {
       public final seconds:Float,
       public final estimate:Float,
       public final serial:Int,
-      final action:Int = -1,
-      public final gripIndex:Int = -1,
-      ?pending:BendSearchAction) {
-    this.pending = pending;
+      ?transition:BendSearchTransition) {
+    action = transition?.action ?? -1;
+    gripIndex = transition?.gripIndex ?? -1;
+    pending = transition?.pending;
   }
 
   public function last():Null<BendProgramStep> return steps.length == 0 ? null : steps[steps.length - 1];

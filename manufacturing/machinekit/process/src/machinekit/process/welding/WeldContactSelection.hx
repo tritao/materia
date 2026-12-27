@@ -163,11 +163,12 @@ class WeldContactSelection {
           count,
           previous,
           provider,
-          PROBE_PATCH_CLEARANCE_MM,
-          divisions,
-          possible,
-          null,
-          toolRadiusMm);
+          {
+            clearance: PROBE_PATCH_CLEARANCE_MM,
+            divisions: divisions,
+            possible: possible,
+            approachClearance: toolRadiusMm
+          });
         // Rank by geometric observability, then prove one face at a time.
         for (candidate in geometric) {
           var stages:Array<WeldProbeStage> = [candidate];
@@ -179,11 +180,13 @@ class WeldContactSelection {
               count,
               previous,
               provider,
-              PROBE_PATCH_CLEARANCE_MM,
-              divisions,
-              screen(estimate, start, discover, screenedLifts),
-              candidate.face,
-              toolRadiusMm);
+              {
+                clearance: PROBE_PATCH_CLEARANCE_MM,
+                divisions: divisions,
+                possible: screen(estimate, start, discover, screenedLifts),
+                onlyFace: candidate.face,
+                approachClearance: toolRadiusMm
+              });
             final patterns = [for (pattern in screened) if (!samePattern(pattern, candidate)) pattern];
             patterns.push(candidate);
             stages = [];
@@ -209,11 +212,13 @@ class WeldContactSelection {
               count,
               previous,
               provider,
-              PROBE_PATCH_CLEARANCE_MM,
-              divisions,
-              screen(estimate, start, discover, screenedLifts),
-              candidate.face,
-              toolRadiusMm);
+              {
+                clearance: PROBE_PATCH_CLEARANCE_MM,
+                divisions: divisions,
+                possible: screen(estimate, start, discover, screenedLifts),
+                onlyFace: candidate.face,
+                approachClearance: toolRadiusMm
+              });
             // The endpoint screen only ranks candidates; a checked route can still
             // reject the closest points. Try the full finite spread (at most eight
             // samples per face) before declaring that this plane has no reachable
@@ -240,21 +245,22 @@ class WeldContactSelection {
                 final rootNormal = estimate.rotation().rotate(normal);
                 final screenedLift = screenedLifts.get(pointKey(geometry.faces.indexOf(stage.face), point));
                 final initialLift = screenedLift ?? 0.0;
+                final poseOptions = {
+                  airMargin: PROBE_AIR_STANDOFF,
+                  rolls: 16,
+                  initialLift: initialLift
+                };
                 final checked = discover ? prepare.prepare(rootPoint,
                   rootNormal,
                   bounds.normalTravel * 0.001,
                   from,
                   job.contactOffset,
-                  PROBE_AIR_STANDOFF,
-                  16,
-                  initialLift) : prepare.prepareObserved(rootPoint,
+                  poseOptions) : prepare.prepareObserved(rootPoint,
                   rootNormal,
                   bounds.normalTravel * 0.001,
                   from,
                   job.contactOffset,
-                  PROBE_AIR_STANDOFF,
-                  16,
-                  initialLift);
+                  poseOptions);
                 final denominator = rootNormal.dot(checked.direction);
                 if (Math.abs(denominator) < 1e-8) throw "Prepared sensing ray is tangent to its selected CAD plane";
                 final planeTravel = rootNormal.dot(rootPoint.sub(checked.approach.translation())) / denominator;

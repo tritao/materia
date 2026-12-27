@@ -187,15 +187,7 @@ class WeldPathProgram {
       null,
       null,
       clearance,
-      8,
-      false,
-      null,
-      null,
-      null,
-      0,
-      null,
-      problem.contact,
-      problem.contactNeighborhood);
+      {contactPose: problem.contact, contactGuard: problem.contactNeighborhood});
     final selected = SelectedJointPathPlanner(compiler.solver, checking, problem.sections, curves);
     final execution = compiler.withJointPathPlanner(selected);
     final quantity = this.quantity;
@@ -215,15 +207,17 @@ class WeldPathProgram {
     final seamOffsets = this.seamOffsets.copy();
     execution.pathEventSchedule = (op, offset, last, distances, times, events) -> {
       final section = sectionOps.indexOf(op);
-      return section < 0 || phases[section] != Weld ? events : ProcessRateSchedule.timedSection(channel,
-        quantity,
+      return section < 0 || phases[section] != Weld ? events : ProcessRateSchedule.timedSection({
+        channel: channel,
+        quantity: quantity,
+        endRate: endRate,
+        coveredPrefix: Math.max(0.0, Math.min(lengths[section], overlap - seamOffsets[section])),
+        maintenanceRate: processkit.tool.WeldArcModel.MIN_WIRE_SPEED
+      },
         distances,
         times,
         events,
-        op == lastOp && last,
-        endRate,
-        Math.max(0.0, Math.min(lengths[section], overlap - seamOffsets[section])),
-        processkit.tool.WeldArcModel.MIN_WIRE_SPEED);
+        op == lastOp && last);
     };
     final began = std.time.Clock.unixTime();
     final compiled = execution.compile(configuration == null ? source : MotionProgram(source.ops, configuration),

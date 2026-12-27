@@ -67,11 +67,13 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
     final compiler = ProgramCompiler(solver,
       ValidationLimits(6, Int64.ofInt(1), Int64.ofInt(0)),
       "work",
-      [for (_ in 0...6) 2.0],
-      [for (_ in 0...6) 4.0],
-      [for (_ in 0...6) 20.0],
-      [for (_ in 0...6) "ProgramTests explicit scenario jerk input"],
-      StartTolerances.uniform(6, 0.02, 0.02, 0.02));
+      {
+        maxVelocity: [for (_ in 0...6) 2.0],
+        maxAcceleration: [for (_ in 0...6) 4.0],
+        maxJerk: [for (_ in 0...6) 20.0],
+        jerkProvenance: [for (_ in 0...6) "ProgramTests explicit scenario jerk input"],
+        startTolerances: StartTolerances.uniform(6, 0.02, 0.02, 0.02)
+      });
     var ready = false;
     final motion = ManipulatorMotion(robot,
       compiler,
@@ -293,20 +295,24 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
     final compiler = ProgramCompiler(solver,
       limits,
       "work",
-      [for (_ in 0...6) 2.0],
-      [for (_ in 0...6) 4.0],
-      [for (_ in 0...6) 20.0],
-      [for (_ in 0...6) "ProgramTests explicit scenario jerk input"],
-      StartTolerances.uniform(6, 0.02, 0.02, 0.02));
+      {
+        maxVelocity: [for (_ in 0...6) 2.0],
+        maxAcceleration: [for (_ in 0...6) 4.0],
+        maxJerk: [for (_ in 0...6) 20.0],
+        jerkProvenance: [for (_ in 0...6) "ProgramTests explicit scenario jerk input"],
+        startTolerances: StartTolerances.uniform(6, 0.02, 0.02, 0.02)
+      });
     final unsupported = RuntimeRobotAdapter("unsupported-arm",
       runtime,
       fixture.model.name,
       [for (link in fixture.model.links) link.name],
       [for (joint in fixture.model.joints) joint.name],
-      false,
-      false,
-      "simulated runtime fault",
-      robotkit.core.ExecutionCapabilities.unavailable());
+      {
+        ownsRuntime: false,
+        startRuntime: false,
+        faultMessage: "simulated runtime fault",
+        executionPolicy: robotkit.core.ExecutionCapabilities.unavailable()
+      });
     throws(() -> ManipulatorMotion(unsupported,
       compiler,
       _ -> null,
@@ -474,11 +480,13 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
       final compiler = ProgramCompiler(solver,
         ValidationLimits(6, Int64.ofInt(1), Int64.ofInt(0)),
         "work",
-        [for (_ in 0...6) 2.0],
-        [for (_ in 0...6) 4.0],
-        [for (_ in 0...6) 20.0],
-        [for (_ in 0...6) "ProgramTests explicit scenario jerk input"],
-        StartTolerances.uniform(6, 0.02, 0.02, 0.02));
+        {
+          maxVelocity: [for (_ in 0...6) 2.0],
+          maxAcceleration: [for (_ in 0...6) 4.0],
+          maxJerk: [for (_ in 0...6) 20.0],
+          jerkProvenance: [for (_ in 0...6) "ProgramTests explicit scenario jerk input"],
+          startTolerances: StartTolerances.uniform(6, 0.02, 0.02, 0.02)
+        });
       final motion = ManipulatorMotion(robot,
         compiler,
         _ -> null,
@@ -524,11 +532,13 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
     final compiler = ProgramCompiler(solver,
       ValidationLimits(6, Int64.ofInt(1), Int64.ofInt(0)),
       "work",
-      [for (_ in 0...6) 2.0],
-      [for (_ in 0...6) 4.0],
-      [for (_ in 0...6) 20.0],
-      [for (_ in 0...6) "ProgramTests explicit scenario jerk input"],
-      StartTolerances.uniform(6, 0.02, 0.02, 0.02));
+      {
+        maxVelocity: [for (_ in 0...6) 2.0],
+        maxAcceleration: [for (_ in 0...6) 4.0],
+        maxJerk: [for (_ in 0...6) 20.0],
+        jerkProvenance: [for (_ in 0...6) "ProgramTests explicit scenario jerk input"],
+        startTolerances: StartTolerances.uniform(6, 0.02, 0.02, 0.02)
+      });
     final motion = ManipulatorMotion(robot, compiler, (_) -> null, () -> runtime.pollEvents());
     final origin = [0.2, -0.4, 0.6, 0.1, 0.4, -0.2];
     final destination = origin.copy();
@@ -544,16 +554,18 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
     adapter.bindSprayerFlow("paint.flow", sprayer, 1.0);
     var tick = 0;
     final device = ChannelProcessDevice(adapter, "paint.flow", () -> Int64.ofInt(tick * 10000000));
-    final recipe = ProcessRecipe(0.05,
-      0.2,
-      0.05,
-      0.03,
-      OrientationPolicy.Interpolated,
-      0.05,
-      2.0,
-      0.0,
-      0.03,
-      FeedChangePolicy.Adapt);
+    final recipe = ProcessRecipe({
+      minSpeed: 0.05,
+      maxSpeed: 0.2,
+      nominalSpeed: 0.05,
+      standoff: 0.03,
+      orientationPolicy: OrientationPolicy.Interpolated,
+      passSpacing: 0.05,
+      quantityPerDistance: 2.0,
+      triggerLeadSeconds: 0.0,
+      recoveryBackoff: 0.03,
+      feedChangePolicy: FeedChangePolicy.Adapt
+    });
     final run = ProcessRun(recipe, path, device, "paint.flow",
       processkit.ProcessMotionState.planned(motion.session));
     final approach = origin.copy();
@@ -676,11 +688,13 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
     final compiler = ProgramCompiler(solver,
       ValidationLimits(6, Int64.ofInt(1), Int64.ofInt(0)),
       "work",
-      [for (_ in 0...6) 2.0],
-      [for (_ in 0...6) 4.0],
-      [for (_ in 0...6) 20.0],
-      [for (_ in 0...6) "ProgramTests explicit scenario jerk input"],
-      StartTolerances.uniform(6, 0.02, 0.02, 0.02));
+      {
+        maxVelocity: [for (_ in 0...6) 2.0],
+        maxAcceleration: [for (_ in 0...6) 4.0],
+        maxJerk: [for (_ in 0...6) 20.0],
+        jerkProvenance: [for (_ in 0...6) "ProgramTests explicit scenario jerk input"],
+        startTolerances: StartTolerances.uniform(6, 0.02, 0.02, 0.02)
+      });
     final motion = ManipulatorMotion(robot, compiler, (_) -> null, () -> runtime.pollEvents());
     final target = [0.08, 0.0, 0.0, 0.0, 0.0, 0.0];
     final home = [for (_ in 0...6) 0.0];

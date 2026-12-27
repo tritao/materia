@@ -36,7 +36,7 @@ class ScrewLinearModule extends AxisBuilder {
         x: 1.0,
         y: 0,
         z: 0
-      }, blockPoses, s.overtravel);
+      }, {additionalBlockPoses: blockPoses, overtravelLimit: s.overtravel});
     group("Carriage");
     attach("carriage", hostCarriage ?? made("carriage"), F.identity(), "blockLeftFront");
     for (side in [-1, 1]) {

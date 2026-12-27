@@ -40,9 +40,11 @@ class SheetCornerSmoke {
     final basePart = SheetBuilder(SheetDemoParts.materialA());
     final base = basePart.sheet;
     final wall = basePart.wall(WallOutline.rectangle(80, 100));
-    final first = SheetFlange.add(base, wall.id, WallEdge(1), basePart.nextWall(), basePart.nextBend(), 25,
+    final first = SheetFlange.add(base,
+      {wall: wall.id, edge: WallEdge(1), wallId: basePart.nextWall(), bendId: basePart.nextBend()}, 25,
       Math.PI / 2, 1);
-    return SheetFlange.add(first, wall.id, WallEdge(2), basePart.nextWall(), basePart.nextBend(), 25,
+    return SheetFlange.add(first,
+      {wall: wall.id, edge: WallEdge(2), wallId: basePart.nextWall(), bendId: basePart.nextBend()}, 25,
       Math.PI / 2, 1);
   }
   public static function run():Int {
@@ -53,7 +55,13 @@ class SheetCornerSmoke {
     for (join in [CornerJoin.Gap, CornerJoin.OverlapFirst, CornerJoin.OverlapSecond]) {
       for (relief in [CornerRelief.Round, CornerRelief.Square]) {
         final closed = SheetCorner.apply(graph,
-          first, second, join, 0.5, join == Gap ? 0 : 2, relief, 8, "closed-corner");
+          first, second, {
+            join: join,
+            gap: 0.5,
+            overlap: join == Gap ? 0 : 2,
+            relief: relief,
+            reliefSize: 8
+          }, "closed-corner");
         final folded = closed.evaluate(closed.folded());
         final a = first.resolve(closed);
         final b = second.resolve(closed);
@@ -89,7 +97,8 @@ class SheetCornerSmoke {
       }
     }
     // A larger stand-off trims both ends; the matching larger relief repairs their seams atomically.
-    final trimmed = SheetCorner.apply(graph, first, second, Gap, 4, 0, Round, 20, "trimmed-corner");
+    final trimmed = SheetCorner.apply(graph, first, second,
+      {join: Gap, gap: 4, overlap: 0, relief: Round, reliefSize: 20}, "trimmed-corner");
     check(trimmed.wall(2).outline.area() < graph.wall(2).outline.area(), "large gap trims the first flange");
     check(trimmed.wall(3).outline.area() < graph.wall(3).outline.area(), "large gap trims the second flange");
     trimmed.evaluate(trimmed.folded());
@@ -97,18 +106,16 @@ class SheetCornerSmoke {
       SheetCorner.apply(graph,
         SheetEdgeReference(2, "removed"),
         second,
-        Gap,
-        0.5,
-        0,
-        Round,
-        8,
+        {join: Gap, gap: 0.5, overlap: 0, relief: Round, reliefSize: 8},
         "invalid");
     });
     diagnosis("sheet.corner-adjacency", () -> {
-      SheetCorner.apply(graph, first, first, Gap, 0.5, 0, Round, 8, "invalid");
+      SheetCorner.apply(graph, first, first, {join: Gap, gap: 0.5, overlap: 0, relief: Round, reliefSize: 8},
+        "invalid");
     });
     diagnosis("sheet.cut-seam-mismatch", () -> {
-      SheetCorner.apply(graph, first, second, Gap, 5, 0, Round, 8, "insufficient-relief");
+      SheetCorner.apply(graph, first, second, {join: Gap, gap: 5, overlap: 0, relief: Round, reliefSize: 8},
+        "insufficient-relief");
     });
     diagnosis("sheet.duplicate-contour-edit", () -> {
       SheetCutGeometry.applyEdits(graph,

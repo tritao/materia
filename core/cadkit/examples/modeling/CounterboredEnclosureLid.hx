@@ -50,14 +50,12 @@ class CounterboredEnclosureLid {
       final spacingY = builder.dimension("holes.spacing-y", depth.value - 2 * EDGE_CLEARANCE);
 
       final lid = builder.box(width, depth, thickness);
-      final hole = builder.throughCounterbore(lid,
-        SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1),
-        Vector.X(),
-        localX,
-        localY,
-        boreDiameter,
-        recessDiameter,
-        recessDepth);
+      final hole = builder.throughCounterbore(lid, {
+        selection: SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1),
+        xDirection: Vector.X(),
+        x: localX,
+        y: localY
+      }, boreDiameter, recessDiameter, recessDepth);
       final holes = builder.linearPattern(hole, columns, spacingX, Vector.X(), rows, spacingY, Vector.Y());
       final finish = builder.subtract(lid, holes);
       builder.output(finish);

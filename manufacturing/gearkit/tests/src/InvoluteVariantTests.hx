@@ -94,12 +94,32 @@ class InvoluteVariantTests {
     near(flank[(flank.length / 2).toInt()].x - first.x, slope * (flank[(flank.length / 2).toInt()].y - first.y), 1e-9,
       "rack flank straight 20 degrees below the relief");
     // Strain-wave inputs carry the variant; the default input builds the default tooth.
-    final input = StrainWaveInput("v", "involute", m, 200, 202, 1, "cosine", a, 0.7, 0.5, TipRelief(0.01, 0.1));
+    final input = StrainWaveInput({
+      name: "v",
+      form: "involute",
+      module: m,
+      flexTeeth: 200,
+      circularTeeth: 202,
+      kappa: 1,
+      cam: "cosine",
+      pressureAngle: a,
+      addendumFactor: 0.7,
+      profileShift: 0.5,
+      tipRelief: TipRelief(0.01, 0.1)
+    });
     final pair = StrainWavePair(input);
     near(pair.flex.tipRadius(), 30 + 1.2 * m, 1e-12, "pair flexspline tip radius");
     near(pair.circularTipRadius(), 30.3 - m, 1e-12, "nominal circular-spline tip stays full depth for an involute");
-    rejects(() -> StrainWaveInput("x", "double-circular-arc", 0.5, 100, 102, 1, "cosine", null, 0.7),
-      "own tooth height");
+    rejects(() -> StrainWaveInput({
+      name: "x",
+      form: "double-circular-arc",
+      module: 0.5,
+      flexTeeth: 100,
+      circularTeeth: 102,
+      kappa: 1,
+      cam: "cosine",
+      addendumFactor: 0.7
+    }), "own tooth height");
     println('InvoluteVariantTests: $assertions assertions passed');
   }
 }

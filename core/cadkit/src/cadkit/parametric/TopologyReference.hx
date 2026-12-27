@@ -180,12 +180,14 @@ class TopologyReference implements std.Disposable {
 
   public function prepareRemap(result:Null<Shape>):TopologyReferenceUpdate {
     if (state == ReferenceState.Closed) {
-      return TopologyReferenceUpdate(this,
-        null,
-        fingerprint,
-        state,
-        fallbackAmbiguous,
-        true);
+      return TopologyReferenceUpdate({
+        reference: this,
+        current: null,
+        fingerprint: fingerprint,
+        state: state,
+        fallbackAmbiguous: fallbackAmbiguous,
+        skipped: true
+      });
     }
 
     var next:Null<Shape> = null;
@@ -231,14 +233,16 @@ class TopologyReference implements std.Disposable {
         nextState = if (nextAmbiguous) ReferenceState.Ambiguous else if (creatorRemoved()) ReferenceState.Deleted
           else ReferenceState.Unresolved;
       }
-      return TopologyReferenceUpdate(this,
-        next,
-        nextFingerprint,
-        nextState,
-        nextAmbiguous,
-        false,
-        method,
-        candidates);
+      return TopologyReferenceUpdate({
+        reference: this,
+        current: next,
+        fingerprint: nextFingerprint,
+        state: nextState,
+        fallbackAmbiguous: nextAmbiguous,
+        skipped: false,
+        method: method,
+        candidates: candidates
+      });
     } catch (error:Exception) {
       next?.close();
       throw error;

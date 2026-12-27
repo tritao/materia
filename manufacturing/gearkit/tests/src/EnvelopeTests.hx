@@ -44,7 +44,15 @@ class EnvelopeTests {
     };
     final rLo = rpC - 0.5 * m;
     final rHi = rpC + 0.7 * m;
-    final space = CircularSplineEnvelope.derive(boundary, boundary, motion, -0.03, 0.03, 3000, zc, rLo, rHi, 60);
+    final space = CircularSplineEnvelope.derive(boundary, boundary, motion, {
+      from: -0.03,
+      to: 0.03,
+      steps: 3000,
+      circularTeeth: zc,
+      rLo: rLo,
+      rHi: rHi,
+      bins: 60
+    });
     final rbC = rpC * Math.cos(alpha);
     function inv(a:Float):Float return Math.tan(a) - a;
     var worst = 0.0;

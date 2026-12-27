@@ -93,7 +93,7 @@ class NutBlockTests {
   static function pinned():Void {
     final nut = BallNut();
     final plain = NutBlock("NB-PLAIN", nut, 28);
-    final block = NutBlock("NB-PINNED", nut, 28, null, null, NutBlock.BASE_EDGE, NutBlock.BASE_DEPTH, true);
+    final block = NutBlock("NB-PINNED", nut, 28, {pinned: true});
     check(plain.pinnedFaces().length == 0 && !plain.machinable(), "an unpinned block declares no dowels");
     final faces = block.pinnedFaces();
     check(faces.length == 1 && faces[0].holes.length == 2 && faces[0].diameter == NutBlock.PIN_DIAMETER
@@ -103,9 +103,10 @@ class NutBlockTests {
       "pinning changes the part number and its revision");
     check(block.pinned && !plain.pinned && block.values().boolean("pinned"), "the recipe carries the pinned flag");
     // The Y block's 16 mm screw spacing leaves no room between the screws: refused.
-    rejects(() -> NutBlock("NB-Y", nut, 34, null, 20, 22, 10, true), "dowels between base screws 16 mm apart");
+    rejects(() -> NutBlock("NB-Y", nut, 34, {thickness: 20, baseEdge: 22, baseDepth: 10, pinned: true}),
+      "dowels between base screws 16 mm apart");
     // Too low: the dowel would meet the flange bolts.
-    rejects(() -> NutBlock("NB-LOW", nut, 25, null, null, NutBlock.BASE_EDGE, NutBlock.BASE_DEPTH, true),
+    rejects(() -> NutBlock("NB-LOW", nut, 25, {pinned: true}),
       "dowels that would meet the flange bolts");
   }
 

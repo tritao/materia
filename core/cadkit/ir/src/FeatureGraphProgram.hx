@@ -1,5 +1,7 @@
 package cadkit.ir;
 
+import cadkit.ir.FeatureGraphCurveOps.HelixPathSpec;
+import cadkit.ir.FeatureGraphCurveOps.Vec3;
 import cadkit.ir.FeatureGraphOpBuilders.FeatureGraphBuildState;
 import componentkit.Blueprint.BlueprintFeature;
 import std.Int64;
@@ -223,9 +225,10 @@ class FeatureGraphProgram {
   /** Build a single-box fallback program centered at `(cx, cy, cz)` with extents `(sx, sy, sz)`. */
   public static function fallbackBox(sx:Float, sy:Float, sz:Float, cx:Float, cy:Float,
       cz:Float):FeatureGraphProgramData {
-    final op = FeatureGraphOpBuilders.makeOp(FeatureGraphOpCode.BOX, FeatureGraphOpCode.NO_INPUT,
-      FeatureGraphOpCode.NO_INPUT, cx - sx * 0.5, cy - sy * 0.5, cz - sz * 0.5, sx, sy, sz, 0.0, 0.0, 0.0,
-      0.0, 0.0, 0.0, 0.0, 0, 0, 0, "");
+    final op = FeatureGraphOpBuilders.makeOp(FeatureGraphOpCode.BOX, {
+      a: {x: cx - sx * 0.5, y: cy - sy * 0.5, z: cz - sz * 0.5},
+      b: {x: sx, y: sy, z: sz}
+    });
     return FeatureGraphProgramData([op], [], [], [], [], [], -1, Map(), Map());
   }
 
@@ -359,15 +362,11 @@ class FeatureGraphProgram {
    * Generate a deterministic parametric 3D helical polyline spine (constant or tapered conical
    * radius, right-handed or left-handed, arbitrary 3D axis & start angle) for `CAD_FEATURE_OP_SWEEP`.
    */
-  public static function generateHelixPath(originX:Float, originY:Float, originZ:Float, axisX:Float, axisY:Float,
-      axisZ:Float, radius:Float, endRadius:Float, height:Float, turns:Float, startAngleDeg:Float = 0.0,
-      leftHanded:Bool = false, segmentsPerTurn:Int = FeatureGraphOpCode.DEFAULT_HELIX_SEGMENTS_PER_TURN,
-      ?xAxisX:Float, ?xAxisY:Float, ?xAxisZ:Float):Result<{
-        points:Array<{x:Float, y:Float, z:Float}>,
-        initialXAxis:{x:Float, y:Float, z:Float}
-      }, String> {
-    return FeatureGraphCurveOps.generateHelixPath(originX, originY, originZ, axisX, axisY, axisZ, radius, endRadius,
-      height, turns, startAngleDeg, leftHanded, segmentsPerTurn, xAxisX, xAxisY, xAxisZ);
+  public static function generateHelixPath(spec:HelixPathSpec):Result<{
+    points:Array<{x:Float, y:Float, z:Float}>,
+    initialXAxis:{x:Float, y:Float, z:Float}
+  }, String> {
+    return FeatureGraphCurveOps.generateHelixPath(spec);
   }
 
   /**
@@ -375,10 +374,8 @@ class FeatureGraphProgram {
    * from a validated `ResolvedThreadSpec`, shared by `FeatureGraph` lowering and OCCT `ThreadFeature`.
    */
   public static function buildThreadToolProgram(spec:PartFeatureSemantics.ResolvedThreadSpec,
-      originX:Float, originY:Float, originZ:Float, axisX:Float, axisY:Float, axisZ:Float,
-      ?xAxisX:Float, ?xAxisY:Float, ?xAxisZ:Float):Result<FeatureGraphProgramData, String> {
-    return FeatureGraphProfileOps.buildThreadToolProgram(spec, originX, originY, originZ, axisX, axisY, axisZ,
-      xAxisX, xAxisY, xAxisZ);
+      origin:Vec3, axis:Vec3, ?xAxis:Vec3):Result<FeatureGraphProgramData, String> {
+    return FeatureGraphProfileOps.buildThreadToolProgram(spec, origin, axis, xAxis);
   }
 
   /**

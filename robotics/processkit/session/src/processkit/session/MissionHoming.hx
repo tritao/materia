@@ -52,9 +52,11 @@ internal class MissionHoming {
         physical.upperLimit,
         physical.maxRate,
         physical.maxAcceleration,
-        Math.max(physical.lowerLimit, Math.min(physical.upperLimit, 0.0)),
-        [1.0],
-        [0.0]));
+        {
+          homePosition: Math.max(physical.lowerLimit, Math.min(physical.upperLimit, 0.0)),
+          jointScales: [1.0],
+          jointOffsets: [0.0]
+        }));
       axisJoints.set(names[joint], joint);
     }
     started = false;

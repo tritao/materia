@@ -99,11 +99,10 @@ class PrinterPreviewAcceptanceTests {
     final snapshot = ApplicationPresentationSnapshot(null,
       [],
       preview.poses(),
-      SimulationFidelity.Kinematic,
-      0,
-      null,
-      preview.cursor.time,
-      preview.cursor.revision);
+      SimulationFidelity.Kinematic, {
+        geometryTime: preview.cursor.time,
+        geometryRevision: preview.cursor.revision
+      });
     check(snapshot.fidelity == SimulationFidelity.Kinematic && snapshot.simulationTime == preview.cursor.time,
       "the viewport snapshot carries geometry fidelity and its plan clock");
     editor.simulation.setBackend(ApplicationSimulation.MUJOCO);
@@ -201,9 +200,18 @@ class PrinterPreviewAcceptanceTests {
     editor.startPrinterMirror();
     final follow = editor.printerLink.onStatus;
     if (follow != null) {
-      follow(processkit.moonraker.MoonrakerStatus("printing", "part.gcode", 0.5, position, 0.0,
-        0.0,
-        position, cold, cold, ""));
+      follow(processkit.moonraker.MoonrakerStatus({
+        state: "printing",
+        filename: "part.gcode",
+        progress: 0.5,
+        position: position,
+        velocity: 0.0,
+        extruderVelocity: 0.0,
+        queuedPosition: position,
+        extruder: cold,
+        bed: cold,
+        message: ""
+      }));
     }
     check(editor.mirrorPrinter && at() != design, "the model follows the machine");
     final again = haxeon.ui.core.CommandRegistry();

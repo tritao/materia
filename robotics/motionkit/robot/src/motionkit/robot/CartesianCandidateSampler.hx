@@ -94,15 +94,40 @@ class CartesianCandidateSampler {
       LatticeCandidate([for (j in 0...jointCount) joints[jointOffset + j]],
         [for (j in 0...jointCount) wraps[jointOffset + j]],
         [for (j in 0...externalCount) coordinates[cellOffset + j]],
-        coordinates[cellOffset + externalCount],
-        coordinates[cellOffset + externalCount + 1],
-        coordinates[cellOffset + externalCount + 2],
-        coordinates[cellOffset + externalCount + 3],
-        coordinates[cellOffset + externalCount + 4]);
+        {
+          roll: coordinates[cellOffset + externalCount],
+          tilt: coordinates[cellOffset + externalCount + 1],
+          azimuth: coordinates[cellOffset + externalCount + 2]
+        },
+        {
+          branch: coordinates[cellOffset + externalCount + 3],
+          singular: coordinates[cellOffset + externalCount + 4]
+        });
     }];
   }
 }
+/** Orientation lattice cell indices for a sampled candidate. */
+typedef LatticeCoordinates = {
+  roll:Int,
+  tilt:Int,
+  azimuth:Int
+}
+
+/** IK branch, singularity status and optional six-axis configuration label. */
+typedef LatticeBranchInfo = {
+  branch:Int,
+  singular:Int,
+  ?singularityKnown:Bool,
+  ?configuration:SixAxisConfiguration
+}
+
 class LatticeCandidate {
+  public final roll:Int;
+  public final tilt:Int;
+  public final azimuth:Int;
+  public final branch:Int;
+  public final singular:Int;
+  public final singularityKnown:Bool;
   var labelledConfiguration:Null<SixAxisConfiguration>;
   var armIndices:Null<Array<Int>>;
   public var configuration:Null<SixAxisConfiguration> {
@@ -126,13 +151,14 @@ class LatticeCandidate {
   public function new(public final q:Array<Float>,
       public final wraps:Array<Int>,
       public final external:Array<Int>,
-      public final roll:Int,
-      public final tilt:Int,
-      public final azimuth:Int,
-      public final branch:Int,
-      public final singular:Int,
-      public final singularityKnown:Bool = true,
-      ?configuration:SixAxisConfiguration) {
-    this.configuration = configuration;
+      orientation:LatticeCoordinates,
+      branchInfo:LatticeBranchInfo) {
+    this.roll = orientation.roll;
+    this.tilt = orientation.tilt;
+    this.azimuth = orientation.azimuth;
+    this.branch = branchInfo.branch;
+    this.singular = branchInfo.singular;
+    this.singularityKnown = branchInfo.singularityKnown ?? true;
+    this.configuration = branchInfo.configuration;
   }
 }

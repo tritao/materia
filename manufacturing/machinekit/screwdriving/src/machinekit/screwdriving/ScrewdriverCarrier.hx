@@ -25,14 +25,9 @@ class ScrewdriverCarrier extends MachineComponent {
     addPort({name: "control", kind: Signal, role: Consumer, iface: ScrewdrivingInterfaces.tool(), required: true});
     addFacet(ScrewdriverFacet("tcp",
       "control",
-      maxTorque,
-      maxSpeed,
-      strokeMm,
-      springRate,
+      {maxTorque: maxTorque, maxSpeed: maxSpeed, strokeMm: strokeMm, springRate: springRate},
       bit,
-      "feed",
-      "spindle",
-      "stroke"));
+      {feedJoint: "feed", spindleJoint: "spindle", strokeEncoder: "stroke"}));
   }
   override public function hasGeometry():Bool return true;
   override public function revisionFingerprint():Null<String> return machinekit.component.BomRevision.fingerprint([

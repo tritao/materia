@@ -27,12 +27,8 @@ class HumanSimulationTests {
     if (!std.fs.Files.metadata(directory).isOk()) std.fs.Files.createDirectory(directory).unwrap();
     final fonts = FontCollection.create();
     fonts.add(requirePath(TestPaths.font()));
-    final editor = ReferenceEditorApp(fonts,
-      directory + "/workspace.json",
-      null,
-      null,
-      null,
-      TwoRobotSetupScript.REFERENCE);
+    final editor = ReferenceEditorApp(fonts, directory + "/workspace.json", null,
+      {setupScript: TwoRobotSetupScript.REFERENCE});
     editor.enableCharacterPreview(requirePath(TestPaths.of("sim/animkit/assets/quaternius/worker.glb")));
     editor.tick();
     check(editor.simulation.pending(editor.sensors, editor.scene), "a new person requires a rebuild");

@@ -71,13 +71,9 @@ class ScrewdrivingChecksFixture {
           for (seed in seeds) {
             if (found == null) {
               found = ToolAxisReach.solve(state,
-                joints,
-                limits,
-                position,
-                direction,
-                seed,
-                "arm/tool/driver/carrier",
-                "tcp");
+                {joints: joints, limits: limits, occurrence: "arm/tool/driver/carrier", connector: "tcp"},
+                {position: position, direction: direction},
+                seed);
             }
           }
           if (found == null) throw '${target.name}: tool axis is unreachable at $out mm approach';

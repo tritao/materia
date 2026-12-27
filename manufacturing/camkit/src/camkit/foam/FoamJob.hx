@@ -107,8 +107,11 @@ class FoamJob {
       compensatedSync = compensated.syncPoints;
       curves = compensated.curves;
     } else {
-      final compensated = FoamVariableCompensation(a, b, field, settings.feed, syncPoints, settings.tolerance,
-        settings.maxSegments, settings.maxCalculations);
+      final compensated = FoamVariableCompensation(a, b, field, settings.feed, syncPoints, {
+        tolerance: settings.tolerance,
+        maxSegments: settings.maxSegments,
+        maxCalculations: settings.maxCalculations
+      });
       compensatedA = compensated.a;
       compensatedB = compensated.b;
       compensatedSync = compensated.syncPoints;
@@ -184,8 +187,11 @@ class FoamJob {
     final plane = Plane(Vector(frame.origin.x * 1000, frame.origin.y * 1000, frame.origin.z * 1000),
       Vector(frame.u.x, frame.u.y, frame.u.z),
       Vector(frame.direction.x, frame.direction.y, frame.direction.z));
-    final solid = RuledSolid.fromPart(part, plane, frame.stationA, frame.stationB, settings.tolerance, 9,
-      settings.maxSegments);
+    final solid = RuledSolid.fromPart(part, plane, frame.stationA, frame.stationB, {
+      tolerance: settings.tolerance,
+      intermediatePlanes: 9,
+      maxSamples: settings.maxSegments
+    });
     ruled(solid.a, solid.b, null, featureRef);
     reports.push(solid.report);
     return this;

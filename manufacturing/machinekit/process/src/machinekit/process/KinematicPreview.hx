@@ -147,10 +147,12 @@ class KinematicPreview implements Observable implements std.Disposable {
   function apply(sample:KinematicReplaySample):Void {
     final consume = follow;
     if (consume != null && (sample.boundary || Int64.compare(sample.timeNs, nextMaterialNs) == 0)) {
-      final canonical = KinematicReplaySample(sample.timeNs,
-        Int64.sub(sample.timeNs, materialNs),
-        sample.planId,
-        sample.localTimeNs,
+      final canonical = KinematicReplaySample({
+        timeNs: sample.timeNs,
+        elapsedNs: Int64.sub(sample.timeNs, materialNs),
+        planId: sample.planId,
+        localTimeNs: sample.localTimeNs
+      },
         sample.opIndex,
         sample.distance,
         sample.state,

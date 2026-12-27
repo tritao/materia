@@ -44,13 +44,25 @@ class BendingOpeningChecks {
     final fixtures = BendingHandlingReach.fixtures(cell, cell.baseFromPress.compose(cell.cellFromPress.inverse()),
       ignored);
     final checker = BendingRobotGripCheck(BendingToolGripCheck(press, patch, tool), press, robot.arm,
-      cell.arm.ready(), cell.baseFromPress, BendingVacuumTool.gripFromTcp(), fixtures);
+      cell.arm.ready(), {
+        baseFromPress: cell.baseFromPress,
+        gripFromTcp: BendingVacuumTool.gripFromTcp(),
+        cellFixtures: fixtures
+      });
     final station = press.installedTools.stations()[0];
     var matches = 0;
     final reasons:Array<String> = [];
     for (edge in BendCandidates.gauges(sheet)) {
       var setup:Null<BendSetupResult> = null;
-      try setup = BendSetup(press).plan(sheet, state, bend, station, orientation, edge, AirBending())
+      try setup = BendSetup(press).plan({
+        sheet: sheet,
+        state: state,
+        bend: bend,
+        station: station,
+        orientation: orientation,
+        gaugeEdge: edge,
+        process: AirBending()
+      })
       catch (_:SheetDiagnosis) {
         continue;
       }

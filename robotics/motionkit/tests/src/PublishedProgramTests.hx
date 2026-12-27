@@ -62,12 +62,8 @@ import std.Int64;
       return ExecutionPlan.create(value,
         limits,
         Int64.ofInt(id),
-        state.positions,
-        state.velocities,
-        state.accelerations,
-        [1e-6],
-        [1e-6],
-        [1e-6]);
+        {positions: state.positions, velocities: state.velocities, accelerations: state.accelerations},
+        {position: [1e-6], velocity: [1e-6], acceleration: [1e-6]});
     }
     final first = certify(firstMotion, 1);
     final next = certify(nextMotion, 2);
@@ -75,11 +71,13 @@ import std.Int64;
     final compiler = ProgramCompiler(PublishedProgramAxisSolver(),
       limits,
       "world",
-      [0.08],
-      [0.4],
-      [1.0],
-      ["Synthetic ownership fixture"],
-      StartTolerances.uniform(1, 1e-6, 1e-6, 1e-6));
+      {
+        maxVelocity: [0.08],
+        maxAcceleration: [0.4],
+        maxJerk: [1.0],
+        jerkProvenance: ["Synthetic ownership fixture"],
+        startTolerances: StartTolerances.uniform(1, 1e-6, 1e-6, 1e-6)
+      });
     final settings = PublishedPathClockSettings(0.001, 60, 0.001);
     final motion = ManipulatorMotion(robot,
       compiler,

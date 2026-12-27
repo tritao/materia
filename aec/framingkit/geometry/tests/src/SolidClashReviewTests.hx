@@ -17,19 +17,43 @@ function makeStudPose(x:Float = 1000, y:Float = 0, height:Float = 2700):MemberPo
 
 @:test function punchedServiceHoleClearsPipeWithoutFalsePositive():Void {
   final pose = makeStudPose(1000, 0, 2700);
-  final stud = SolidClashReview.profileTarget("10/w1/stud/1", "10", "w1", "stud/1", "stud", 90, 41, 8, 1.5, 2700, [
+  final stud = SolidClashReview.profileTarget({
+    pieceId: "10/w1/stud/1",
+    storeyId: "10",
+    hostId: "w1",
+    memberId: "stud/1",
+    role: "stud"
+  }, {
+    web: 90,
+    flange: 41,
+    lip: 8,
+    thickness: 1.5,
+    length: 2700
+  }, [
     MachiningOperation(ServiceHole, 1400, diameter: 60),
     MachiningOperation(ServiceHole, 900, diameter: 60)
   ], pose);
 
   // Two Ø40 pipes passing cleanly through the two Ø60 web holes (10 mm radial clearance all around).
-  final upperPipe = ServiceVolume.pipe("cold-1", Vec3(700, 0, 1400), Vec3(1300, 0, 1400), 40, segment: 1,
-    system: "cold", label: "Upper feed", level: "10");
-  final lowerPipe = ServiceVolume.pipe("hot-1", Vec3(700, 0, 900), Vec3(1300, 0, 900), 40, segment: 1,
-    system: "hot", label: "Lower feed", level: "10");
+  final upperPipe = ServiceVolume.pipe("cold-1", Vec3(700, 0, 1400), Vec3(1300, 0, 1400), 40, {
+    segment: 1,
+    system: "cold",
+    label: "Upper feed",
+    level: "10"
+  });
+  final lowerPipe = ServiceVolume.pipe("hot-1", Vec3(700, 0, 900), Vec3(1300, 0, 900), 40, {
+    segment: 1,
+    system: "hot",
+    label: "Lower feed",
+    level: "10"
+  });
   // A third pipe far away should be culled in broadphase without building any solid.
-  final distantPipe = ServiceVolume.pipe("waste-1", Vec3(700, 0, 3200), Vec3(1300, 0, 3200), 50, segment: 1,
-    system: "waste", label: "Overhead", level: "10");
+  final distantPipe = ServiceVolume.pipe("waste-1", Vec3(700, 0, 3200), Vec3(1300, 0, 3200), 50, {
+    segment: 1,
+    system: "waste",
+    label: "Overhead",
+    level: "10"
+  });
 
   final report = SolidClashReview.check([stud], [upperPipe, lowerPipe, distantPipe]).unwrap();
   Expect.equal(report.clashes.length, 0);
@@ -58,14 +82,30 @@ function makeStudPose(x:Float = 1000, y:Float = 0, height:Float = 2700):MemberPo
 
 @:test function offCenterPipeClipsStudWebWithAccurateVolumeAndPenetration():Void {
   final pose = makeStudPose(1000, 0, 2700);
-  final stud = SolidClashReview.profileTarget("10/w1/stud/1", "10", "w1", "stud/1", "stud", 90, 41, 8, 1.5, 2700, [
+  final stud = SolidClashReview.profileTarget({
+    pieceId: "10/w1/stud/1",
+    storeyId: "10",
+    hostId: "w1",
+    memberId: "stud/1",
+    role: "stud"
+  }, {
+    web: 90,
+    flange: 41,
+    lip: 8,
+    thickness: 1.5,
+    length: 2700
+  }, [
     MachiningOperation(ServiceHole, 1400, diameter: 60)
   ], pose);
 
   // Hole spans z in [1370, 1430] (R=30). Pipe radius is 20, centred at z=1420 -> spans [1400, 1440],
   // clipping the solid web above the hole rim by exactly 10.0 mm.
-  final pipe = ServiceVolume.pipe("cold-hit", Vec3(700, 0, 1420), Vec3(1300, 0, 1420), 40, segment: 2,
-    system: "cold", label: "Misaligned feed", level: "10");
+  final pipe = ServiceVolume.pipe("cold-hit", Vec3(700, 0, 1420), Vec3(1300, 0, 1420), 40, {
+    segment: 2,
+    system: "cold",
+    label: "Misaligned feed",
+    level: "10"
+  });
 
   final report = SolidClashReview.check([stud], [pipe]).unwrap();
   Expect.equal(report.clashes.length, 1);
@@ -102,8 +142,11 @@ function makeStudPose(x:Float = 1000, y:Float = 0, height:Float = 2700):MemberPo
   Expect.that(Math.abs(hit.bounds.minZ - cuspZ) < 0.05);
 
   // Also verify exact 10.0 mm penetration depth when clipping the straight outer face of the stud (y = 45).
-  final edgePipe = ServiceVolume.pipe("cold-edge", Vec3(700, 55, 2000), Vec3(1300, 55, 2000), 40, segment: 3,
-    system: "cold", level: "10");
+  final edgePipe = ServiceVolume.pipe("cold-edge", Vec3(700, 55, 2000), Vec3(1300, 55, 2000), 40, {
+    segment: 3,
+    system: "cold",
+    level: "10"
+  });
   final edgeReport = SolidClashReview.check([stud], [edgePipe]).unwrap();
   Expect.equal(edgeReport.clashes.length, 1);
   Expect.that(Math.abs(edgeReport.clashes[0].penetrationMm - 10.0) < 0.05);
@@ -119,18 +162,41 @@ function makeStudPose(x:Float = 1000, y:Float = 0, height:Float = 2700):MemberPo
   // xDirection = -Y (maps local x 0..90 to world y +45..-45), yDirection = +X (maps local y 0..1200 to world x 0..1200),
   // normal = +Z (maps local z 0..41 to world z 0..41).
   final pose = MemberPose.placement(90, 41, 1200, true, false, false).translated(Vec3(600, 0, 20.5));
-  final track = SolidClashReview.profileTarget("10/w1/track/1", "10", "w1", "track/1", "bottom-track", 90, 41, 8, 1.5,
-    1200, [
-      MachiningOperation(WebNotch, 400, length: 80),
-      MachiningOperation(LipNotch, 800, length: 80, step: 3)
-    ], pose);
+  final track = SolidClashReview.profileTarget({
+    pieceId: "10/w1/track/1",
+    storeyId: "10",
+    hostId: "w1",
+    memberId: "track/1",
+    role: "bottom-track"
+  }, {
+    web: 90,
+    flange: 41,
+    lip: 8,
+    thickness: 1.5,
+    length: 1200
+  }, [
+    MachiningOperation(WebNotch, 400, length: 80),
+    MachiningOperation(LipNotch, 800, length: 80, step: 3)
+  ], pose);
 
   // 1. Vertical 40x40 rectangular duct passing cleanly through the 80 mm WebNotch at x=440.
-  final webNotchDuct = ServiceVolume.duct("duct-web-clear", Vec3(440, 0, -50), Vec3(440, 0, 100), 40, 40,
-    segment: 1, system: "extract", up: Vec3.Y);
+  final webNotchDuct = ServiceVolume.duct("duct-web-clear", Vec3(440, 0, -50), Vec3(440, 0, 100), {
+    width: 40,
+    height: 40,
+    up: Vec3.Y
+  }, {
+    segment: 1,
+    system: "extract"
+  });
   // 2. Same duct shifted to x=200 where the web is unnotched -> solid clash (40 * 40 * 1.5 = 2400 mm^3).
-  final unnotchedWebDuct = ServiceVolume.duct("duct-web-hit", Vec3(200, 0, -50), Vec3(200, 0, 100), 40, 40,
-    segment: 1, system: "extract", up: Vec3.Y);
+  final unnotchedWebDuct = ServiceVolume.duct("duct-web-hit", Vec3(200, 0, -50), Vec3(200, 0, 100), {
+    width: 40,
+    height: 40,
+    up: Vec3.Y
+  }, {
+    segment: 1,
+    system: "extract"
+  });
   // 3. Horizontal conduit running across the lip plane (z=40.25) at x=840, right through the LipNotch (y=40..44 & -44..-40),
   //    stopping clear of the vertical flanges (y in [-41, 41], wait: outer flanges are at y=+-45..+-43.5, lips at +-43.5..+-37).
   final lipNotchBox = ServiceVolume.box("conduit-lip-clear", Vec3(820, 38, 39), Vec3(40, 5, 10), segment: 0,
@@ -139,11 +205,15 @@ function makeStudPose(x:Float = 1000, y:Float = 0, height:Float = 2700):MemberPo
   final unnotchedLipBox = ServiceVolume.box("conduit-lip-hit", Vec3(620, 38, 39), Vec3(40, 5, 10), segment: 0,
     system: "electrical");
   // 5. Pipe grazing the unnotched side flange (y in [43.5, 45.0]) at x=1000, z=20.
-  final flangeHitPipe = ServiceVolume.pipe("pipe-flange-hit", Vec3(1000, 40, 20), Vec3(1000, 80, 20), 16,
-    segment: 1, system: "cold");
+  final flangeHitPipe = ServiceVolume.pipe("pipe-flange-hit", Vec3(1000, 40, 20), Vec3(1000, 80, 20), 16, {
+    segment: 1,
+    system: "cold"
+  });
   // 6. Small pipe running along the open C-channel interior away from web/flanges/lips/notches -> broadphaseOnly.
-  final openCavityPipe = ServiceVolume.pipe("pipe-open-cavity", Vec3(100, 0, 20), Vec3(300, 0, 20), 12,
-    segment: 1, system: "telecom");
+  final openCavityPipe = ServiceVolume.pipe("pipe-open-cavity", Vec3(100, 0, 20), Vec3(300, 0, 20), 12, {
+    segment: 1,
+    system: "telecom"
+  });
   // 7. Oriented box rotated around Z grazing the unnotched flange vs clearing it.
   final rotPose = MemberPose(Vec3(1080, 48, 20), Vec3(1, 1, 0), Vec3.Z);
   final rotatedBoxHit = ServiceVolume.orientedBox("box-rot-hit", rotPose, Vec3(12, 12, 12), segment: 0,
@@ -209,9 +279,8 @@ function makeStudPose(x:Float = 1000, y:Float = 0, height:Float = 2700):MemberPo
   // - studServiceRun #e21: from=3450mm to=5100mm elevation=1400mm (punches Ø120 web service holes in studs!)
   // - trackServiceRun #e22: along=4300mm from=2105mm to=2120mm (punches Ø120 web service hole in window header!)
   final services = [
-    ServiceVolume.pipe("horiz-run", Vec3(3450, 0, 1400), Vec3(5100, 0, 1400), 40, segment: 1, system: "cold"),
-    ServiceVolume.pipe("header-riser", Vec3(4300, 0, 2000), Vec3(4300, 0, 2250), 40, segment: 1,
-      system: "waste")
+    ServiceVolume.pipe("horiz-run", Vec3(3450, 0, 1400), Vec3(5100, 0, 1400), 40, {segment: 1, system: "cold"}),
+    ServiceVolume.pipe("header-riser", Vec3(4300, 0, 2000), Vec3(4300, 0, 2250), 40, {segment: 1, system: "waste"})
   ];
 
   final report = SolidClashReview.checkWall(frame.walls[0], services).unwrap();
@@ -224,15 +293,17 @@ function makeStudPose(x:Float = 1000, y:Float = 0, height:Float = 2700):MemberPo
 
   // Top-track has authored end chamfers (#e23) at both ends (x=0 and x=6000); a small vertical pipe through the
   // chamfered start corner clears the track via Chamfer machining, whereas the same pipe moved inward hits the web.
-  final chamferClear = ServiceVolume.pipe("chamfer-clear", Vec3(5, 0, 2900), Vec3(5, 0, 3050), 6, segment: 1,
-    system: "telecom");
+  final chamferClear = ServiceVolume.pipe("chamfer-clear", Vec3(5, 0, 2900), Vec3(5, 0, 3050), 6, {
+    segment: 1,
+    system: "telecom"
+  });
   final chamferReport = SolidClashReview.checkWall(frame.walls[0], [chamferClear]).unwrap();
   Expect.that(chamferReport.clearedByMachining.exists(c -> c.memberId == "top-track"
     && c.operations.contains(Chamfer)));
 
   // Now shift the horizontal pipe up to z=1600 where there is NO service hole -> real solid clashes with the same studs.
   final misaligned = [
-    ServiceVolume.pipe("horiz-bad", Vec3(3450, 0, 1600), Vec3(5100, 0, 1600), 40, segment: 1, system: "cold")
+    ServiceVolume.pipe("horiz-bad", Vec3(3450, 0, 1600), Vec3(5100, 0, 1600), 40, {segment: 1, system: "cold"})
   ];
   final badReport = SolidClashReview.checkFrame(frame, misaligned).unwrap();
   Expect.that(badReport.clashes.length >= 2);
@@ -249,7 +320,7 @@ function makeStudPose(x:Float = 1000, y:Float = 0, height:Float = 2700):MemberPo
 
   final services:Array<ServiceVolume> = [
     for (s in segments) ServiceVolume.pipe(s.id, Vec3(s.a.x, s.a.y, s.a.z), Vec3(s.b.x, s.b.y, s.b.z),
-      s.diameter * 1.0, segment: s.index, system: s.system, label: s.label, level: s.a.level)
+      s.diameter * 1.0, {segment: s.index, system: s.system, label: s.label, level: s.a.level})
   ];
   for (box in SolidClashReview.serviceBoxVolumes(plan.building)) services.push(box);
 
@@ -273,8 +344,11 @@ function makeStudPose(x:Float = 1000, y:Float = 0, height:Float = 2700):MemberPo
   final studCenter = MemberPose.wallPoint(wallRun.wall, wallRun.storey, studEntry.member.centerX(),
     studEntry.member.component.offset, studEntry.member.centerZ());
   final probeDelta = wallRun.wall.vertical ? Vec3(0, 120, 0) : Vec3(120, 0, 0);
-  final intruder = ServiceVolume.pipe("probe-clash", studCenter.subtract(probeDelta), studCenter.add(probeDelta), 32,
-    segment: 1, system: "cold", level: wallRun.storey.id);
+  final intruder = ServiceVolume.pipe("probe-clash", studCenter.subtract(probeDelta), studCenter.add(probeDelta), 32, {
+    segment: 1,
+    system: "cold",
+    level: wallRun.storey.id
+  });
 
   final probeReport = SolidClashReview.checkFrame(frame, [intruder]).unwrap();
   Expect.that(probeReport.clashes.length >= 1);
@@ -284,8 +358,19 @@ function makeStudPose(x:Float = 1000, y:Float = 0, height:Float = 2700):MemberPo
 
 @:test function validatesBadInputsWithResultErr():Void {
   final pose = makeStudPose();
-  final stud = SolidClashReview.profileTarget("10/w1/stud/1", "10", "w1", "stud/1", "stud", 90, 41, 8, 1.5, 2700, [],
-    pose);
+  final stud = SolidClashReview.profileTarget({
+    pieceId: "10/w1/stud/1",
+    storeyId: "10",
+    hostId: "w1",
+    memberId: "stud/1",
+    role: "stud"
+  }, {
+    web: 90,
+    flange: 41,
+    lip: 8,
+    thickness: 1.5,
+    length: 2700
+  }, [], pose);
 
   final zeroPipe = ServiceVolume.pipe("p0", Vec3(0, 0, 0), Vec3(0, 0, 0), 25);
   Expect.that(SolidClashReview.check([stud], [zeroPipe]).isErr());
@@ -296,7 +381,11 @@ function makeStudPose(x:Float = 1000, y:Float = 0, height:Float = 2700):MemberPo
   final badBox = ServiceVolume.box("b0", Vec3(0, 0, 0), Vec3(100, 0, 50));
   Expect.that(SolidClashReview.check([stud], [badBox]).isErr());
 
-  final parallelUpDuct = ServiceVolume.duct("d0", Vec3(0, 0, 0), Vec3(0, 0, 500), 40, 40, up: Vec3.Z);
+  final parallelUpDuct = ServiceVolume.duct("d0", Vec3(0, 0, 0), Vec3(0, 0, 500), {
+    width: 40,
+    height: 40,
+    up: Vec3.Z
+  });
   Expect.that(SolidClashReview.check([stud], [parallelUpDuct]).isErr());
 
   final badTolerance = SolidClashOptions(volumeTolerance: -1.0);

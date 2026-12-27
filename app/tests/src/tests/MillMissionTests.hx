@@ -34,13 +34,7 @@ class MillMissionTests {
       id:String):Void {
     final editor = app.Main.ReferenceEditorApp(fonts,
       RepositoryFiles.resolve("build/mill-speed-ui-" + std.random.Random.fromEntropy().int(100000000) + ".json"),
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      true);
+      null, {demo: true});
     final panel = machinekit.ui.CncPanel();
     final frame = haxeon.ui.LayoutFrame(800, 600);
     final player = CncSessionProvider.player(simulation);
@@ -153,13 +147,7 @@ class MillMissionTests {
         id + " CNC mission ready without a robot mission");
       final uiEditor = app.Main.ReferenceEditorApp(fonts,
         RepositoryFiles.resolve("build/mill-mission-ui-" + std.random.Random.fromEntropy().int(100000000) + ".json"),
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        true);
+        null, {demo: true});
       final panel = uiEditor.ui.submit(MissionPanel().build(controller, uiEditor.appearance.theme.tokens),
         haxeon.ui.LayoutFrame(800, 600));
       check(find(panel, "Machine bearing block") && !find(panel, "This project has no mission."),

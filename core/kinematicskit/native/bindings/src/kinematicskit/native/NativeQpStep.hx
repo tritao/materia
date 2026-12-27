@@ -2,6 +2,20 @@ package kinematicskit.native;
 
 import KinematicsKitNative;
 
+/** General linear inequality rows `lower <= constraint * Δ <= upper` for `NativeQpStep.solveRows`. */
+typedef QpLinearRows = {
+  constraint:Array<Float>,
+  lower:Array<Float>,
+  upper:Array<Float>
+}
+
+/** Damping, tolerance, and iteration settings for `NativeQpStep.solveRows`. */
+typedef QpSolveOptions = {
+  damping:Float,
+  ?tolerance:Float,
+  ?maxIterations:Int
+}
+
 /** Expected solver-level outcome when `NativeQpStep.solve` or `solveRows` does not converge. */
 enum QpSolveError {
   /** The solver hit its iteration limit; `result` carries its last iterate. */
@@ -84,26 +98,25 @@ class NativeQpStep implements std.Disposable {
   }
 
   /**
-   * As `solve`, with general rows `rowLower <= C·Δ <= rowUpper` (`constraint` row-major, `width` columns).
-   * When they and the bounds admit no step, every row is relaxed by a heavily penalized slack, and
-   * `relaxed` lists the rows that needed it.
+   * As `solve`, with general rows `rows.lower <= rows.constraint·Δ <= rows.upper` (`constraint` row-major,
+   * `width` columns). When they and the bounds admit no step, every row is relaxed by a heavily penalized slack,
+   * and `relaxed` lists the rows that needed it.
    */
   public function solveRows(jacobian:Array<Float>,
       residual:Array<Float>,
       lower:Array<Float>,
       upper:Array<Float>,
-      constraint:Array<Float>,
-      rowLower:Array<Float>,
-      rowUpper:Array<Float>,
-      damping:Float,
-      tolerance:Float = 1e-9,
-      maxIterations:Int = 1000):Result<QpStepResult, QpSolveError> {
+      rows:QpLinearRows,
+      options:QpSolveOptions):Result<QpStepResult, QpSolveError> {
+    final damping = options.damping;
+    final tolerance = options.tolerance ?? 1e-9;
+    final maxIterations = options.maxIterations ?? 1000;
     if (disposed) throw Exception("Native QP step has been disposed");
     if (maxIterations == 0) {
       return Err(MaxIterations(QpStepResult([for (_ in 0...width) 0.0],
         KinematicsKitNativeConstants.KK_QP_MAX_ITERATIONS, 0)));
     }
-    final set = KinematicsKitNative.kk_qp_set_rows(owner.borrow(), constraint, rowLower, rowUpper);
+    final set = KinematicsKitNative.kk_qp_set_rows(owner.borrow(), rows.constraint, rows.lower, rows.upper);
     if (set != KinematicsKitNativeConstants.KK_OK)
       throw Exception('Native QP rows failed with error $set');
     try {
@@ -122,7 +135,7 @@ class NativeQpStep implements std.Disposable {
       }
       if (result.status != KinematicsKitNativeConstants.KK_OK)
         throw Exception('Native QP step failed with error ${result.status}');
-      final flags = KinematicsKitNative.kk_qp_relaxed(owner.borrow(), rowLower.length);
+      final flags = KinematicsKitNative.kk_qp_relaxed(owner.borrow(), rows.lower.length);
       if (flags.status != KinematicsKitNativeConstants.KK_OK)
         throw Exception('Native QP relaxation flags failed with error ${flags.status}');
       clearRows();
@@ -130,7 +143,7 @@ class NativeQpStep implements std.Disposable {
       return classify(QpStepResult(result.out_step,
         result.out_status,
         result.out_iterations,
-        [for (row in 0...rowLower.length) if (relaxed[row] != 0) row]));
+        [for (row in 0...rows.lower.length) if (relaxed[row] != 0) row]));
     } catch (error:Exception) {
       clearRows();
       throw error;

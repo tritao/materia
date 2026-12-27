@@ -73,7 +73,15 @@ class FoamCutterJobsFixture {
     final origin = p(Math.max(leftStart.x, rightStart.x) / 1000 + 0.1 - minX, -length / 2,
       FoamCutterFixture.TABLE_TOP / 1000 + base);
     final frame = WireFrame(p(0, 0, 0), p(1, 0, 0), p(0, 0, -1), 0, length);
-    final stock = SetupStock(minX, maxX, 0, length, top, bottom, top + 0.02);
+    final stock = SetupStock({
+      minX: minX,
+      maxX: maxX,
+      minY: 0,
+      maxY: length,
+      top: top,
+      bottom: bottom,
+      safeZ: top + 0.02
+    });
     final setup = Setup("1", origin, stock, frame);
     final plant = FoamCutterHeatingFixture.plant(cutter);
     final heater = FoamCutterHeatingFixture.binding(cutter);
@@ -91,8 +99,11 @@ class FoamCutterJobsFixture {
     final preheat = FoamCutterHeatingFixture.preheatSeconds(cutter, watts);
     final field = FoamKerfField(material, heat.cuttingPowerPerLength(FoamCutterFixture.WORKING_CELSIUS),
       cutter.wires[0].spec.diameter / 1000);
-    final settings = FoamCutSettings.forMaterial(0.005, watts, preheat, field, margin, 0.00005,
-      blend: FoamCutterHeatingFixture.CORNER_TOLERANCE);
+    final settings = FoamCutSettings.forMaterial(0.005, watts, preheat, field, {
+      clearance: margin,
+      tolerance: 0.00005,
+      blend: FoamCutterHeatingFixture.CORNER_TOLERANCE
+    });
     // Playback references its axes before submission. Use the actual wired
     // datum (vertical homes are at the top), not zero or the preview pose.
     final initial = home(cutter);
@@ -107,8 +118,11 @@ class FoamCutterJobsFixture {
     final towerFrame = WireFrame(p(0, 0, 0), p(1, 0, 0), p(0, 0, -1), left.y / 1000, right.y / 1000);
     final installed = WireBinding(cutter.wireSetKinematics(FoamCutterFixture.WORKING_CELSIUS, left.y, right.y));
     final post = HotWireSettings(Mach3, p(left.x / 1000, left.y / 1000, left.z / 1000),
-      p(right.x / 1000, right.y / 1000, right.z / 1000), 1000, heater.maxVolts * heater.maxVolts / resistance, 1,
-      null, installed.installedSet(towerFrame), Voltage, cvTolerance: FoamCutterHeatingFixture.CORNER_TOLERANCE);
+      p(right.x / 1000, right.y / 1000, right.z / 1000), 1000, heater.maxVolts * heater.maxVolts / resistance, 1, {
+        wires: installed.installedSet(towerFrame),
+        powerScale: Voltage,
+        cvTolerance: FoamCutterHeatingFixture.CORNER_TOLERANCE
+      });
     final controller = CncController(HotWire, null, null, post);
     final code = HotWireWriter.write(authored, controller, initial,
       HotWirePostSettings(0.00001, 100000, 0.5, 0.000001, 0.1));
@@ -122,7 +136,7 @@ class FoamCutterJobsFixture {
     // places both in the machine; the reference target has no physical body.
     final foam = machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(minX * 1000, maxX * 1000, 0,
       length * 1000, bottom * 1000, top * 1000));
-    scene.parts.push(AssemblyPreview.part("foam-geometry", "Foam stock", foam, "eps", 0.01));
+    scene.parts.push(AssemblyPreview.part("foam-geometry", "Foam stock", foam, "eps", {deflection: 0.01}));
     definition.definitions.push({id: "foam-geometry", connectors: []});
     definition.occurrences.push({
       id: "foam",
@@ -130,8 +144,9 @@ class FoamCutterJobsFixture {
       initialPose: AssemblyFrames.translation(origin.x * 1000, origin.y * 1000, origin.z * 1000)
     });
     scene.parts.push(AssemblyPreview.part("wire-target",
-      name == "star" ? "Star prism target" : "NACA 2412 wing target", target, "eps", 0.01));
-    final cutting = FoamCutterHeatingFixture.sceneJob(cutter, code, ["foam"], 0.5, heat, "wire-target", material);
+      name == "star" ? "Star prism target" : "NACA 2412 wing target", target, "eps", {deflection: 0.01}));
+    final cutting = FoamCutterHeatingFixture.sceneJob(cutter, code, ["foam"], 0.5, heat,
+      {target: "wire-target", material: material});
     return SceneArtifact.encode(AssemblyPreview.withWork(scene, wireCutting: cutting));
   }
 
@@ -156,12 +171,13 @@ class FoamCutterJobsFixture {
     }
     cadbridge.StepperJerkAssumptions.apply(definition,
       model,
-      motors,
-      ["x", "y", "u", "v"],
-      FoamCutterFixture.SUPPLY_VOLTS,
-      0.1,
-      physical.metresPerUnit,
-      "foam-cutter commissioning; configuration-invariant Cartesian inertia");
+      motors, {
+        axes: ["x", "y", "u", "v"],
+        volts: FoamCutterFixture.SUPPLY_VOLTS,
+        voltageFraction: 0.1,
+        metresPerUnit: physical.metresPerUnit,
+        provenance: "foam-cutter commissioning; configuration-invariant Cartesian inertia"
+      });
   }
 
   /**

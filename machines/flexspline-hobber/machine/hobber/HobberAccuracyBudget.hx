@@ -136,54 +136,155 @@ class HobberAccuracyInputs {
   public function new(spec:GearSpec) this.spec = spec;
 }
 
+typedef AccuracyContributorSpec = {
+  final id:String;
+  final group:String;
+  final value:Float;
+  final unit:String;
+  final basis:String;
+  final note:String;
+  final sensitivity:String;
+  final impact:Array<Float>;
+  final size:Float;
+  final improve:String;
+}
+
+typedef TrackingTermSpec = {
+  final id:String;
+  final kind:String;
+  final basis:String;
+  final amplitude:Float;
+  final angle:Float;
+  final order:Float;
+  final frequencyHz:Float;
+  final stiffness:Float;
+  final note:String;
+  final improve:String;
+  final toothPass:Bool;
+}
+
+typedef AccuracyResultSpec = {
+  final contributors:Array<AccuracyContributor>;
+  final compensated:Bool;
+  final rss:Array<Float>;
+  final worst:Array<Float>;
+  final sizeRss:Float;
+  final sizeWorst:Float;
+  final limitTarget:Array<Float>;
+  final limitFiner:Array<Float>;
+  final classRss:Array<Null<Int>>;
+  final classWorst:Array<Null<Int>>;
+  final equivalentRss:Array<Float>;
+  final equivalentWorst:Array<Float>;
+}
+
+private typedef AccuracyRowSpec = {
+  final id:String;
+  final group:String;
+  final value:Float;
+  final unit:String;
+  final basis:String;
+  final note:String;
+  final sensitivity:String;
+  @:optional final fp:Float;
+  @:optional final fP:Float;
+  @:optional final fR:Float;
+  @:optional final fA:Float;
+  @:optional final fB:Float;
+  @:optional final size:Float;
+  final improve:String;
+}
+
 /** One error source: its value and basis, how it maps to each gear parameter, and what would improve it. */
 class AccuracyContributor {
+  public final id:String;
+  public final group:String;
+  public final value:Float;
+  public final unit:String;
   /** Catalog, Model (value read from the machine), Stated (quoted in the docs), Derived or Assumed. */
   public final basis:String;
+  public final note:String;
+  public final sensitivity:String;
   /** Bound on fp, Fp, Fr, Falpha, Fbeta from this source alone, micrometres. */
   public final impact:Array<Float>;
   /** Tooth thickness (size) effect, micrometres; not an ISO 1328 parameter (set by the first-article trim). */
   public final size:Float;
+  public final improve:String;
   /** Rows that share one physical cause (the four hob-chain axial runouts) are ranked together by root sum of squares. */
   public var family:String;
-  public function new(public final id:String, public final group:String, public final value:Float,
-      public final unit:String, basis:String, public final note:String,
-      public final sensitivity:String, impact:Array<Float>, size:Float, public final improve:String) {
-    this.basis = basis;
-    this.impact = impact;
-    this.size = size;
-    this.family = id;
+  public function new(spec:AccuracyContributorSpec) {
+    id = spec.id;
+    group = spec.group;
+    value = spec.value;
+    unit = spec.unit;
+    basis = spec.basis;
+    note = spec.note;
+    sensitivity = spec.sensitivity;
+    impact = spec.impact;
+    size = spec.size;
+    improve = spec.improve;
+    family = spec.id;
   }
 }
 
 /** One smoothness disturbance of the C table as position error: its torque (or encoder error), harmonic order, frequency, loop stiffness there, and angle amplitude. */
 class TrackingTerm {
+  public final id:String;
+  public final kind:String;
+  public final basis:String;
   /** Disturbance amplitude: N m (arcsec for the interpolation term). */
   public final amplitude:Float;
-  public function new(public final id:String, public final kind:String, public final basis:String, amplitude:Float,
-      public final angle:Float, public final order:Float,
-      public final frequencyHz:Float, public final stiffness:Float, public final note:String,
-      public final improve:String, public final toothPass:Bool) {
-    this.amplitude = amplitude;
+  public final angle:Float;
+  public final order:Float;
+  public final frequencyHz:Float;
+  public final stiffness:Float;
+  public final note:String;
+  public final improve:String;
+  public final toothPass:Bool;
+  public function new(spec:TrackingTermSpec) {
+    id = spec.id;
+    kind = spec.kind;
+    basis = spec.basis;
+    amplitude = spec.amplitude;
+    angle = spec.angle;
+    order = spec.order;
+    frequencyHz = spec.frequencyHz;
+    stiffness = spec.stiffness;
+    note = spec.note;
+    improve = spec.improve;
+    toothPass = spec.toothPass;
   }
 }
 
 class AccuracyResult {
+  public final contributors:Array<AccuracyContributor>;
+  public final compensated:Bool;
   /** Per parameter (`HobberAccuracyBudget.PARAMETERS`): root-sum-square and worst-case (sum) totals, micrometres. */
   public final rss:Array<Float>;
+  public final worst:Array<Float>;
+  public final sizeRss:Float;
+  public final sizeWorst:Float;
   /** ISO class limits at the target class and one finer, micrometres. */
   public final limitTarget:Array<Float>;
+  public final limitFiner:Array<Float>;
   /** Integer class (null: worse than 11) and fractional equivalent class from the unrounded formula, for the RSS and worst totals. */
   public final classRss:Array<Null<Int>>;
-  public function new(public final contributors:Array<AccuracyContributor>, public final compensated:Bool,
-      rss:Array<Float>, public final worst:Array<Float>,
-      public final sizeRss:Float, public final sizeWorst:Float,
-      limitTarget:Array<Float>, public final limitFiner:Array<Float>, classRss:Array<Null<Int>>,
-      public final classWorst:Array<Null<Int>>,
-      public final equivalentRss:Array<Float>, public final equivalentWorst:Array<Float>) {
-    this.rss = rss;
-    this.limitTarget = limitTarget;
-    this.classRss = classRss;
+  public final classWorst:Array<Null<Int>>;
+  public final equivalentRss:Array<Float>;
+  public final equivalentWorst:Array<Float>;
+  public function new(spec:AccuracyResultSpec) {
+    contributors = spec.contributors;
+    compensated = spec.compensated;
+    rss = spec.rss;
+    worst = spec.worst;
+    sizeRss = spec.sizeRss;
+    sizeWorst = spec.sizeWorst;
+    limitTarget = spec.limitTarget;
+    limitFiner = spec.limitFiner;
+    classRss = spec.classRss;
+    classWorst = spec.classWorst;
+    equivalentRss = spec.equivalentRss;
+    equivalentWorst = spec.equivalentWorst;
   }
 }
 
@@ -209,11 +310,25 @@ class HobberAccuracyBudget {
   static function r2(v:Float):Float return v.roundTo(2);
   static function r3(v:Float):Float return v.roundTo(3);
 
-  static function rowOf(list:Array<AccuracyContributor>, id:String, group:String, value:Float, unit:String,
-      basis:String, note:String, sensitivity:String, fp:Float, Fp:Float, Fr:Float,
-      Fa:Float, Fb:Float, size:Float, improve:String):Void {
-    list.push(AccuracyContributor(id, group, value, unit, basis, note, sensitivity, [fp, Fp, Fr, Fa, Fb], size,
-      improve));
+  static function rowOf(list:Array<AccuracyContributor>, row:AccuracyRowSpec):Void {
+    list.push(AccuracyContributor({
+      id: row.id,
+      group: row.group,
+      value: row.value,
+      unit: row.unit,
+      basis: row.basis,
+      note: row.note,
+      sensitivity: row.sensitivity,
+      impact: [
+        row.fp ?? 0.0,
+        row.fP ?? 0.0,
+        row.fR ?? 0.0,
+        row.fA ?? 0.0,
+        row.fB ?? 0.0
+      ],
+      size: row.size ?? 0.0,
+      improve: row.improve
+    }));
   }
 
   static function tv(inputs:HobberAccuracyInputs, name:String):Float {
@@ -242,23 +357,42 @@ class HobberAccuracyBudget {
       final before = list.length;
       final where = partIsHob ? "hob" : u.part;
       if (u.quantity == "radialRunout") {
-        rowOf(list, where + ".radialRunout", "B hob chain", u.micrometres, "um TIR", u.basis,
-          "part facet PrecisionErrors, " + u.part,
-          "profile: radial depth change times sin(alpha) = " + r3(sinA)
-          + " per um (one hob tooth per work tooth: the pattern repeats each tooth, so no pitch error)", 0, 0,
-          0, u.micrometres * sinA, 0, 0,
-          "Better arbor and outboard coaxiality (grind the arbor on its own bearings, indicate the hob on the machine and tap it true), or re-grind the hob on its arbor");
+        rowOf(list, {
+          id: where + ".radialRunout",
+          group: "B hob chain",
+          value: u.micrometres,
+          unit: "um TIR",
+          basis: u.basis,
+          note: "part facet PrecisionErrors, " + u.part,
+          sensitivity: "profile: radial depth change times sin(alpha) = " + r3(sinA)
+            + " per um (one hob tooth per work tooth: the pattern repeats each tooth, so no pitch error)",
+          fA: u.micrometres * sinA,
+          improve: "Better arbor and outboard coaxiality (grind the arbor on its own bearings, indicate the hob on the machine and tap it true), or re-grind the hob on its arbor"
+        });
       } else if (u.quantity == "axialRunout") {
-        rowOf(list, where + ".axialRunout", "B hob chain", u.micrometres, "um TIR", u.basis,
-          "part facet PrecisionErrors, " + u.part,
-          "profile: axial flank shift times cos(alpha) = " + r3(cosA) + " per um", 0, 0, 0,
-          u.micrometres * cosA, 0, 0,
-          "Square the hob's clamping faces to the arbor (lap the shoulder, ground spacer), indicate the hob face on the machine and shim it true; spindle bearing preload and a lower-runout cartridge grade");
+        rowOf(list, {
+          id: where + ".axialRunout",
+          group: "B hob chain",
+          value: u.micrometres,
+          unit: "um TIR",
+          basis: u.basis,
+          note: "part facet PrecisionErrors, " + u.part,
+          sensitivity: "profile: axial flank shift times cos(alpha) = " + r3(cosA) + " per um",
+          fA: u.micrometres * cosA,
+          improve: "Square the hob's clamping faces to the arbor (lap the shoulder, ground spacer), indicate the hob face on the machine and shim it true; spindle bearing preload and a lower-runout cartridge grade"
+        });
       } else if (u.quantity == "profileError" && partIsHob) {
-        rowOf(list, "hob.profileError", "B hob chain", u.micrometres, "um", u.basis,
-          "part facet PrecisionErrors, hob",
-          "profile: copied one to one onto the flank", 0, 0, 0, u.micrometres, 0, 0,
-          "Hob accuracy grade AA (DIN 3968) or a ground carbide hob");
+        rowOf(list, {
+          id: "hob.profileError",
+          group: "B hob chain",
+          value: u.micrometres,
+          unit: "um",
+          basis: u.basis,
+          note: "part facet PrecisionErrors, hob",
+          sensitivity: "profile: copied one to one onto the flank",
+          fA: u.micrometres,
+          improve: "Hob accuracy grade AA (DIN 3968) or a ground carbide hob"
+        });
       }
       if (list.length > before) {
         list[list.length - 1].family = if (u.quantity == "radialRunout") "hob chain radial runout" else if (u.quantity
@@ -291,72 +425,144 @@ class HobberAccuracyBudget {
     final y = axis(inputs, "Y");
     final zz = axis(inputs, "Z");
     if (x != null) {
-      rowOf(list, "X.scale", gx, x.accuracyUm, "um (+-)", "Catalog",
-        x.scale + ", accuracy over its measuring length " + r2(x.measuringLengthMm) + " mm",
-        "size: tooth thickness 2 tan(alpha) = " + r3(tan2)
-        + " per um of radial error; static during the finish pass, so no class parameter", 0, 0, 0, 0, 0,
-        tan2 * x.accuracyUm,
-        "Trim the first article (X offset); a +-3 um scale is already the best catalogue grade");
+      rowOf(list, {
+        id: "X.scale",
+        group: gx,
+        value: x.accuracyUm,
+        unit: "um (+-)",
+        basis: "Catalog",
+        note: x.scale + ", accuracy over its measuring length " + r2(x.measuringLengthMm) + " mm",
+        sensitivity: "size: tooth thickness 2 tan(alpha) = " + r3(tan2)
+          + " per um of radial error; static during the finish pass, so no class parameter",
+        size: tan2 * x.accuracyUm,
+        improve: "Trim the first article (X offset); a +-3 um scale is already the best catalogue grade"
+      });
       final abbe = x.abbeMm * theta * um * (compensated ? inputs.compensationResidual : 1.0);
-      rowOf(list, compensated ? "X.abbe(compensated)" : "X.abbe(uncompensated)", gx, abbe, "um", "Assumed",
-        "Abbe offset " + r2(x.abbeMm) + " mm (model, scale line to hob centre) x guide angle "
-        + inputs.guideAngleArcsec + "\" (assumed, no rail class in the catalogue)"
-        + (compensated ? " x " + inputs.compensationResidual + " residual after the tilt table (assumed)" : ""),
-        "size: 2 tan(alpha) x offset x angle", 0, 0, 0, 0, 0, tan2 * abbe,
-        "Load the pitch/yaw tilt table (x-compensate-tilt procedure); measure the real guide error");
+      rowOf(list, {
+        id: compensated ? "X.abbe(compensated)" : "X.abbe(uncompensated)",
+        group: gx,
+        value: abbe,
+        unit: "um",
+        basis: "Assumed",
+        note: "Abbe offset " + r2(x.abbeMm) + " mm (model, scale line to hob centre) x guide angle "
+          + inputs.guideAngleArcsec + "\" (assumed, no rail class in the catalogue)"
+          + (compensated ? " x " + inputs.compensationResidual + " residual after the tilt table (assumed)" : ""),
+        sensitivity: "size: 2 tan(alpha) x offset x angle",
+        size: tan2 * abbe,
+        improve: "Load the pitch/yaw tilt table (x-compensate-tilt procedure); measure the real guide error"
+      });
       final thermal = (inputs.alphaSteel * x.steelLoopMm + inputs.alphaCast * x.castLoopMm) * inputs.deltaKelvin
         * um;
-      rowOf(list, "X.thermal", gx, thermal, "um", "Assumed",
-        "frame: steel " + r2(x.steelLoopMm) + " mm (head to hob) x " + inputs.alphaSteel * 1e6
-        + " um/m/K plus mineral cast " + r2(x.castLoopMm) + " mm (scale start to work axis) x "
-        + inputs.alphaCast * 1e6 + " um/m/K, over " + inputs.deltaKelvin
-        + " K (assumed: shop drift plus spindle heat during a cut cycle and between trims)",
-        "size: 2 tan(alpha) x growth; "
-        + r3((inputs.alphaSteel * x.steelLoopMm + inputs.alphaCast * x.castLoopMm) * um) + " um per K", 0, 0, 0,
-        0, 0, tan2 * thermal,
-        "Thermal control: stable shop (+-0.5 K), spindle warm-up before the trim, a temperature-compensated X (frame sensor), or a trim every part");
-      rowOf(list, "X.screw", gx, 0, "um", "Derived",
-        "not counted: the scale closes the X loop; the screw's growth and the servo's positioning drop out",
-        "none while the scale loop is closed", 0, 0, 0, 0, 0, 0, "");
-      rowOf(list, "X.roll", gx, inputs.guideAngleArcsec, "arcsec", "Assumed",
-        "roll of the X carriage about its travel tilts the hob axis about X; not measured by the scale or the tilt table, rail class assumed",
-        "helix: face width x angle = " + r3(b * ARC * um) + " um per arcsec", 0, 0, 0, 0, b * theta * um, 0,
-        "Rail grade and a two-rail spread; measure roll with a level at commissioning");
+      rowOf(list, {
+        id: "X.thermal",
+        group: gx,
+        value: thermal,
+        unit: "um",
+        basis: "Assumed",
+        note: "frame: steel " + r2(x.steelLoopMm) + " mm (head to hob) x " + inputs.alphaSteel * 1e6
+          + " um/m/K plus mineral cast " + r2(x.castLoopMm) + " mm (scale start to work axis) x "
+          + inputs.alphaCast * 1e6 + " um/m/K, over " + inputs.deltaKelvin
+          + " K (assumed: shop drift plus spindle heat during a cut cycle and between trims)",
+        sensitivity: "size: 2 tan(alpha) x growth; "
+          + r3((inputs.alphaSteel * x.steelLoopMm + inputs.alphaCast * x.castLoopMm) * um) + " um per K",
+        size: tan2 * thermal,
+        improve: "Thermal control: stable shop (+-0.5 K), spindle warm-up before the trim, a temperature-compensated X (frame sensor), or a trim every part"
+      });
+      rowOf(list, {
+        id: "X.screw",
+        group: gx,
+        value: 0,
+        unit: "um",
+        basis: "Derived",
+        note: "not counted: the scale closes the X loop; the screw's growth and the servo's positioning drop out",
+        sensitivity: "none while the scale loop is closed",
+        improve: ""
+      });
+      rowOf(list, {
+        id: "X.roll",
+        group: gx,
+        value: inputs.guideAngleArcsec,
+        unit: "arcsec",
+        basis: "Assumed",
+        note: "roll of the X carriage about its travel tilts the hob axis about X; not measured by the scale or the tilt table, rail class assumed",
+        sensitivity: "helix: face width x angle = " + r3(b * ARC * um) + " um per arcsec",
+        fB: b * theta * um,
+        improve: "Rail grade and a two-rail spread; measure roll with a level at commissioning"
+      });
     }
     if (y != null) {
-      rowOf(list, "Y.scale", gy, y.accuracyUm, "um (+-)", "Catalog",
-        y.scale + ", accuracy over its measuring length " + r2(y.measuringLengthMm) + " mm",
-        "none for the class: a hob shift moves along the hob axis, so the tooth phase moves with it and the blank follows; its radial share is the lead angle x tan2a",
-        0, 0, 0, 0, 0,
-        tan2 * Math.sin(inputs.hobLeadAngle) * y.accuracyUm, "");
+      rowOf(list, {
+        id: "Y.scale",
+        group: gy,
+        value: y.accuracyUm,
+        unit: "um (+-)",
+        basis: "Catalog",
+        note: y.scale + ", accuracy over its measuring length " + r2(y.measuringLengthMm) + " mm",
+        sensitivity: "none for the class: a hob shift moves along the hob axis, so the tooth phase moves with it and the blank follows; its radial share is the lead angle x tan2a",
+        size: tan2 * Math.sin(inputs.hobLeadAngle) * y.accuracyUm,
+        improve: ""
+      });
       final abbeY = y.abbeMm * theta * um * (compensated ? inputs.compensationResidual : 1.0);
-      rowOf(list, compensated ? "Y.abbe(compensated)" : "Y.abbe(uncompensated)", gy, abbeY, "um", "Assumed",
-        "Abbe offset " + r2(y.abbeMm) + " mm (model) x guide angle " + inputs.guideAngleArcsec + "\" (assumed)"
-        + (compensated ? " x " + inputs.compensationResidual + " residual (assumed)" : ""),
-        "size: 2 tan(alpha) x sin(lead angle " + r3(inputs.hobLeadAngle * 180 / Math.PI) + " deg)", 0, 0, 0, 0,
-        0, tan2 * Math.sin(inputs.hobLeadAngle) * abbeY, "Tilt table");
+      rowOf(list, {
+        id: compensated ? "Y.abbe(compensated)" : "Y.abbe(uncompensated)",
+        group: gy,
+        value: abbeY,
+        unit: "um",
+        basis: "Assumed",
+        note: "Abbe offset " + r2(y.abbeMm) + " mm (model) x guide angle " + inputs.guideAngleArcsec + "\" (assumed)"
+          + (compensated ? " x " + inputs.compensationResidual + " residual (assumed)" : ""),
+        sensitivity: "size: 2 tan(alpha) x sin(lead angle " + r3(inputs.hobLeadAngle * 180 / Math.PI) + " deg)",
+        size: tan2 * Math.sin(inputs.hobLeadAngle) * abbeY,
+        improve: "Tilt table"
+      });
     }
     if (zz != null) {
-      rowOf(list, "Z.scale", gz, zz.accuracyUm, "um (+-)", "Catalog",
-        zz.scale + ", accuracy over its measuring length " + r2(zz.measuringLengthMm) + " mm",
-        "none for a spur gear: Z only places the 8 mm band along the face; the flank line runs along Z", 0, 0,
-        0, 0, 0, 0, "");
+      rowOf(list, {
+        id: "Z.scale",
+        group: gz,
+        value: zz.accuracyUm,
+        unit: "um (+-)",
+        basis: "Catalog",
+        note: zz.scale + ", accuracy over its measuring length " + r2(zz.measuringLengthMm) + " mm",
+        sensitivity: "none for a spur gear: Z only places the 8 mm band along the face; the flank line runs along Z",
+        improve: ""
+      });
       final abbeZ = zz.abbeMm * theta * um * (compensated ? inputs.compensationResidual : 1.0);
-      rowOf(list, compensated ? "Z.abbe(compensated)" : "Z.abbe(uncompensated)", gz, abbeZ, "um", "Assumed",
-        "Abbe offset " + r2(zz.abbeMm) + " mm (model) x guide angle " + inputs.guideAngleArcsec + "\" (assumed)"
-        + (compensated ? " x " + inputs.compensationResidual + " residual (assumed)" : ""),
-        "none for a spur gear (Z position only places the band)", 0, 0, 0, 0, 0, 0, "");
-      rowOf(list, "Z.tilt", gz, inputs.guideAngleArcsec, "arcsec", "Assumed",
-        "angular error of the Z saddle about X tilts the hob axis (the tilt table corrects the position, not the orientation); rail class assumed",
-        "helix: face width x angle = " + r3(b * ARC * um) + " um per arcsec", 0, 0, 0, 0, b * theta * um, 0,
-        "Rail grade; trim A against it at the first article");
+      rowOf(list, {
+        id: compensated ? "Z.abbe(compensated)" : "Z.abbe(uncompensated)",
+        group: gz,
+        value: abbeZ,
+        unit: "um",
+        basis: "Assumed",
+        note: "Abbe offset " + r2(zz.abbeMm) + " mm (model) x guide angle " + inputs.guideAngleArcsec + "\" (assumed)"
+          + (compensated ? " x " + inputs.compensationResidual + " residual (assumed)" : ""),
+        sensitivity: "none for a spur gear (Z position only places the band)",
+        improve: ""
+      });
+      rowOf(list, {
+        id: "Z.tilt",
+        group: gz,
+        value: inputs.guideAngleArcsec,
+        unit: "arcsec",
+        basis: "Assumed",
+        note: "angular error of the Z saddle about X tilts the hob axis (the tilt table corrects the position, not the orientation); rail class assumed",
+        sensitivity: "helix: face width x angle = " + r3(b * ARC * um) + " um per arcsec",
+        fB: b * theta * um,
+        improve: "Rail grade; trim A against it at the first article"
+      });
       final line = inputs.straightnessUm * Math.min(1.0, b / inputs.strokeMm);
-      rowOf(list, "Z.straightness", gz, inputs.straightnessUm, "um over " + r2(inputs.strokeMm) + " mm",
-        "Assumed",
-        "rail running parallelism (precision class, assumed) shared linearly over the " + r2(b)
-        + " mm band; not seen by the Z scale",
-        "flank line: radial change x sin(alpha) = " + r3(sinA), 0, 0, 0, 0, line * sinA, 0,
-        "Rail straightness grade; scrape or shim the rail seat");
+      rowOf(list, {
+        id: "Z.straightness",
+        group: gz,
+        value: inputs.straightnessUm,
+        unit: "um over " + r2(inputs.strokeMm) + " mm",
+        basis: "Assumed",
+        note: "rail running parallelism (precision class, assumed) shared linearly over the " + r2(b)
+          + " mm band; not seen by the Z scale",
+        sensitivity: "flank line: radial change x sin(alpha) = " + r3(sinA),
+        fB: line * sinA,
+        improve: "Rail straightness grade; scrape or shim the rail seat"
+      });
     }
 
     // ---- Structural deflection under cutting load --------------------------------------------------------------------------------
@@ -365,67 +571,121 @@ class HobberAccuracyBudget {
     final compliance = (1 / kHob + 1 / inputs.tableRadialStiffness + tilt + inputs.saddleTipCompliance)
       * (1 + inputs.unlistedCompliance);
     final deflection = inputs.radialForceN * compliance;
-    rowOf(list, "structure.radial", "Structure under load", deflection, "um", "Assumed",
-      "radial force " + r2(inputs.radialForceN) + " N (HB10 peak) / [hob side nose " + inputs.noseStiffness
-      + " N/um (assumed) + outboard " + inputs.outboardStiffness + " N/um (model); table "
-      + inputs.tableRadialStiffness + " N/um (model); column sole tilt " + r3(inputs.soleTilt / 1e6)
-      + " MN m/rad over " + r2(inputs.hobHeightMm) + " mm (FE of the CAD carriage); Z saddle plate "
-      + r3(inputs.saddleTipCompliance) + " um/N at the hob tip (FE)]"
-      + " x (1 + " + inputs.unlistedCompliance + " for the unlisted casting, column and blocks, assumed)",
-      "size: 2 tan(alpha) x deflection; flank line: the force changes along the 8 mm band, x sin(alpha) = "
-      + r3(sinA), 0, 0, 0, 0, deflection * sinA, tan2 * deflection,
-      "Stiffer hob side (cartridge nose stiffness, two-sided outboard), a thicker Z saddle plate (the saddle is now the largest listed structural term), FE of the column and rails to replace the assumed unlisted share");
+    rowOf(list, {
+      id: "structure.radial",
+      group: "Structure under load",
+      value: deflection,
+      unit: "um",
+      basis: "Assumed",
+      note: "radial force " + r2(inputs.radialForceN) + " N (HB10 peak) / [hob side nose " + inputs.noseStiffness
+        + " N/um (assumed) + outboard " + inputs.outboardStiffness + " N/um (model); table "
+        + inputs.tableRadialStiffness + " N/um (model); column sole tilt " + r3(inputs.soleTilt / 1e6)
+        + " MN m/rad over " + r2(inputs.hobHeightMm) + " mm (FE of the CAD carriage); Z saddle plate "
+        + r3(inputs.saddleTipCompliance) + " um/N at the hob tip (FE)]"
+        + " x (1 + " + inputs.unlistedCompliance + " for the unlisted casting, column and blocks, assumed)",
+      sensitivity: "size: 2 tan(alpha) x deflection; flank line: the force changes along the 8 mm band, x sin(alpha) = "
+        + r3(sinA),
+      fB: deflection * sinA,
+      size: tan2 * deflection,
+      improve: "Stiffer hob side (cartridge nose stiffness, two-sided outboard), a thicker Z saddle plate (the saddle is now the largest listed structural term), FE of the column and rails to replace the assumed unlisted share"
+    });
     final rollTilt = tv(inputs, "momentStiffness");
     if (rollTilt > 0) {
       final angle = inputs.radialForceN * LengthUnit.mmToMetres(inputs.tablePivotMm) / rollTilt;
-      rowOf(list, "table.tilt", "Structure under load", angle * 1e6, "urad",
-        tb(inputs, "momentStiffness"),
-        "radial force x pivot depth " + r2(inputs.tablePivotMm) + " mm / moment stiffness "
-        + rollTilt + " N m/rad", "helix: face width x tilt", 0, 0, 0, 0, b * angle * um, 0,
-        "Moment stiffness of the table bearing (vendor)");
+      rowOf(list, {
+        id: "table.tilt",
+        group: "Structure under load",
+        value: angle * 1e6,
+        unit: "urad",
+        basis: tb(inputs, "momentStiffness"),
+        note: "radial force x pivot depth " + r2(inputs.tablePivotMm) + " mm / moment stiffness "
+          + rollTilt + " N m/rad",
+        sensitivity: "helix: face width x tilt",
+        fB: b * angle * um,
+        improve: "Moment stiffness of the table bearing (vendor)"
+      });
     }
     final aAngle = inputs.tangentialForceN * LengthUnit.mmToMetres(inputs.aLeverMm) / inputs.aTorsionStiffness;
-    rowOf(list, "A.torsion", "A swivel", aAngle * 1e6, "urad", "Assumed",
-      "cutting force " + r2(inputs.tangentialForceN) + " N (load study peak) x lever " + r2(inputs.aLeverMm)
-      + " mm about A (hob centre offset from the A axis (model) plus " + r2(inputs.aEngagementMm)
-      + " mm of engagement half-length, assumed) / torsional stiffness " + inputs.aTorsionStiffness
-      + " N m/rad (assumed: strain-wave size class, not in the maker data we hold; brake holding path unknown)",
-      "helix: face width x angle", 0, 0, 0, 0, b * aAngle * um, 0,
-      "Torsional stiffness and brake rigidity from ZeroErr; trim A at the first article against the load");
+    rowOf(list, {
+      id: "A.torsion",
+      group: "A swivel",
+      value: aAngle * 1e6,
+      unit: "urad",
+      basis: "Assumed",
+      note: "cutting force " + r2(inputs.tangentialForceN) + " N (load study peak) x lever " + r2(inputs.aLeverMm)
+        + " mm about A (hob centre offset from the A axis (model) plus " + r2(inputs.aEngagementMm)
+        + " mm of engagement half-length, assumed) / torsional stiffness " + inputs.aTorsionStiffness
+        + " N m/rad (assumed: strain-wave size class, not in the maker data we hold; brake holding path unknown)",
+      sensitivity: "helix: face width x angle",
+      fB: b * aAngle * um,
+      improve: "Torsional stiffness and brake rigidity from ZeroErr; trim A at the first article against the load"
+    });
     final fC = cSpeedHz(inputs);
     final kRev = loopStiffness(inputs, inputs.cLoopVelocityHz, fC);
     final dTorque = inputs.tableTorqueNm / kRev;
-    rowOf(list, "C.reaction", "C table", dTorque * 1e6, "urad", "Derived",
-      "table torque bound " + inputs.tableTorqueNm + " N m (HB10), varying once per revolution (" + r3(fC)
-      + " Hz), / loop dynamic stiffness there "
-      + r2(kRev) + " N m/rad (" + inputs.cLoopVelocityHz + " Hz velocity loop, assumed)", "pitch: 2 r x angle", 0,
-      2 * r * dTorque * um, 0, 0, 0, 0, "Feedforward of the load torque from B torque; higher loop bandwidth");
+    rowOf(list, {
+      id: "C.reaction",
+      group: "C table",
+      value: dTorque * 1e6,
+      unit: "urad",
+      basis: "Derived",
+      note: "table torque bound " + inputs.tableTorqueNm + " N m (HB10), varying once per revolution (" + r3(fC)
+        + " Hz), / loop dynamic stiffness there "
+        + r2(kRev) + " N m/rad (" + inputs.cLoopVelocityHz + " Hz velocity loop, assumed)",
+      sensitivity: "pitch: 2 r x angle",
+      fP: 2 * r * dTorque * um,
+      improve: "Feedforward of the load torque from B torque; higher loop bandwidth"
+    });
 
     // ---- Rotary axes ------------------------------------------------------------------------------------------------------------
     final gc = "C table";
     function harmonic(id:String, basis:String, amplitude:Float, order:Float, note:String, improve:String):Void {
-      rowOf(list, id, gc, amplitude / ARC, "arcsec", basis, note,
-        "pitch: Fp = 2 r x angle = " + r3(2 * r * um * ARC)
-        + " um per arcsec; fp = Fp x |sin(order x pi / z)| for order " + order,
-        2 * r * amplitude * Math.abs(Math.sin(order * Math.PI / z)) * um,
-        2 * r * amplitude * um, 0, 0, 0, 0, improve);
+      rowOf(list, {
+        id: id,
+        group: gc,
+        value: amplitude / ARC,
+        unit: "arcsec",
+        basis: basis,
+        note: note,
+        sensitivity: "pitch: Fp = 2 r x angle = " + r3(2 * r * um * ARC)
+          + " um per arcsec; fp = Fp x |sin(order x pi / z)| for order " + order,
+        fp: 2 * r * amplitude * Math.abs(Math.sin(order * Math.PI / z)) * um,
+        fP: 2 * r * amplitude * um,
+        improve: improve
+      });
     }
     harmonic("C.accuracy", tb(inputs, "absoluteAccuracy"), tv(inputs, "absoluteAccuracy"), 4,
       "table positioning accuracy (catalogue), assumed order 4: encoder error is read by the loop, so it is not rejected",
       "Calibrate the table (error map in the controller)");
     final rep = tv(inputs, "repeatability");
-    rowOf(list, "C.repeatability", gc, rep / ARC, "arcsec", tb(inputs, "repeatability"),
-      "table repeatability (catalogue); acts tooth to tooth",
-      "pitch: fp = Fp = 2 r x angle", 2 * r * rep * um, 2 * r * rep * um, 0, 0, 0, 0,
-      "Direct-drive table with a finer encoder; repeatability is the floor for fp");
+    rowOf(list, {
+      id: "C.repeatability",
+      group: gc,
+      value: rep / ARC,
+      unit: "arcsec",
+      basis: tb(inputs, "repeatability"),
+      note: "table repeatability (catalogue); acts tooth to tooth",
+      sensitivity: "pitch: fp = Fp = 2 r x angle",
+      fp: 2 * r * rep * um,
+      fP: 2 * r * rep * um,
+      improve: "Direct-drive table with a finer encoder; repeatability is the floor for fp"
+    });
     for (t in trackingTerms(inputs, inputs.cLoopVelocityHz)) {
       final note = t.note + "; " + r3(t.frequencyHz) + " Hz at " + r2(fC * 60) + " rpm" + (t.stiffness > 0
         ? ", dynamic stiffness " + r2(t.stiffness) + " N m/rad (loop " + inputs.cLoopVelocityHz + " Hz)" : "");
       if (t.toothPass) {
         // Every hob facet cuts every tooth at the same C phase (order = gashes x z aliases to zero): no pitch error, a ripple on the flank normal (u cos(alpha)).
-        rowOf(list, t.id, gc, t.angle / ARC, "arcsec", t.basis, note,
-          "profile: tangential ripple r x angle x cos(alpha), repeats on every tooth (no pitch error)", 0, 0,
-          0, r * t.angle * um * cosA, 0, 0, t.improve);
+        rowOf(list, {
+          id: t.id,
+          group: gc,
+          value: t.angle / ARC,
+          unit: "arcsec",
+          basis: t.basis,
+          note: note,
+          sensitivity: "profile: tangential ripple r x angle x cos(alpha), repeats on every tooth (no pitch error)",
+          fA: r * t.angle * um * cosA,
+          improve: t.improve
+        });
       } else {
         harmonic(t.id, t.basis, t.angle, t.order, note, t.improve);
       }
@@ -434,71 +694,152 @@ class HobberAccuracyBudget {
     final kp = 2 * Math.PI * inputs.cLoopVelocityHz / inputs.cPositionRatio;
     final wf = 2 * Math.PI * inputs.bRippleOrder * inputs.hobRpm / 60;
     final lag = omegaC * inputs.bSpeedRipple / Math.max(kp, wf) * inputs.cFeedforwardResidual;
-    rowOf(list, "C.trackLag", gc, lag / ARC, "arcsec", "Assumed",
-      "B speed ripple " + inputs.bSpeedRipple * 100 + " % (assumed) at " + r2(inputs.bRippleOrder * inputs.hobRpm
-      / 60) + " Hz reaches the C reference as speed variation; the position loop (Kp " + r2(kp)
-      + " 1/s) follows it with lag omega_C x ripple / max(Kp, w) = "
-      + r2(omegaC * inputs.bSpeedRipple / Math.max(kp, wf) / ARC) + "\" without feedforward, x "
-      + inputs.cFeedforwardResidual + " left after the master's velocity feedforward (assumed)",
-      "pitch: 2 r x angle; order " + inputs.bRippleOrder * z + " per revolution", 2 * r * lag * um,
-      2 * r * lag * um, 0, 0, 0, 0, "Velocity feedforward from the B master; faster cycle");
+    rowOf(list, {
+      id: "C.trackLag",
+      group: gc,
+      value: lag / ARC,
+      unit: "arcsec",
+      basis: "Assumed",
+      note: "B speed ripple " + inputs.bSpeedRipple * 100 + " % (assumed) at " + r2(inputs.bRippleOrder * inputs.hobRpm
+        / 60) + " Hz reaches the C reference as speed variation; the position loop (Kp " + r2(kp)
+        + " 1/s) follows it with lag omega_C x ripple / max(Kp, w) = "
+        + r2(omegaC * inputs.bSpeedRipple / Math.max(kp, wf) / ARC) + "\" without feedforward, x "
+        + inputs.cFeedforwardResidual + " left after the master's velocity feedforward (assumed)",
+      sensitivity: "pitch: 2 r x angle; order " + inputs.bRippleOrder * z + " per revolution",
+      fp: 2 * r * lag * um,
+      fP: 2 * r * lag * um,
+      improve: "Velocity feedforward from the B master; faster cycle"
+    });
     final runout = tv(inputs, "radialRunout") * um;
-    rowOf(list, "C.radialRunout", gc, runout, "um TIR", tb(inputs, "radialRunout"),
-      "table radial runout (total, periodic plus non-repeatable); the teeth are cut about the table axis, the bore datum is eccentric to it",
-      "runout and pitch about the bore: Fr = Fp = TIR; fp = TIR x sin(pi/z)", runout * perToothIndex, runout,
-      runout, 0, 0, 0, "Table bearing runout grade; tap the mandrel in on the table");
+    rowOf(list, {
+      id: "C.radialRunout",
+      group: gc,
+      value: runout,
+      unit: "um TIR",
+      basis: tb(inputs, "radialRunout"),
+      note: "table radial runout (total, periodic plus non-repeatable); the teeth are cut about the table axis, the bore datum is eccentric to it",
+      sensitivity: "runout and pitch about the bore: Fr = Fp = TIR; fp = TIR x sin(pi/z)",
+      fp: runout * perToothIndex,
+      fP: runout,
+      fR: runout,
+      improve: "Table bearing runout grade; tap the mandrel in on the table"
+    });
     final comp = 2 * inputs.radialForceN / inputs.tableRadialStiffness;
-    rowOf(list, "C.radialCompliance", gc, comp, "um", "Assumed",
-      "radial force " + r2(inputs.radialForceN) + " N / table radial stiffness " + inputs.tableRadialStiffness
-      + " N/um (model, assumed) x 2 (force 0 to peak and back)",
-      "runout: Fr = Fp = value", comp * perToothIndex, comp, comp, 0, 0, 0, "Table radial stiffness (vendor)");
+    rowOf(list, {
+      id: "C.radialCompliance",
+      group: gc,
+      value: comp,
+      unit: "um",
+      basis: "Assumed",
+      note: "radial force " + r2(inputs.radialForceN) + " N / table radial stiffness " + inputs.tableRadialStiffness
+        + " N/um (model, assumed) x 2 (force 0 to peak and back)",
+      sensitivity: "runout: Fr = Fp = value",
+      fp: comp * perToothIndex,
+      fP: comp,
+      fR: comp,
+      improve: "Table radial stiffness (vendor)"
+    });
 
     final ga = "A swivel";
-    rowOf(list, "A.setting", ga, inputs.aAbsoluteArcsec, "arcsec (+-)", "Catalog",
-      "eRob output encoder absolute accuracy " + inputs.aAbsoluteArcsec + "\" (repeatability "
-      + inputs.aRepeatArcsec + "\"), model PrecisionErrors; the hob axis is set to the lead angle",
-      "helix: Fbeta = face width x setting error = " + r3(b * ARC * um) + " um per arcsec", 0, 0, 0, 0,
-      b * inputs.aAbsoluteArcsec * ARC * um, 0,
-      "Trim A at the first article (leaves the " + inputs.aRepeatArcsec
-      + "\" repeatability); a dial-indicator check of the hob axis against the work axis");
+    rowOf(list, {
+      id: "A.setting",
+      group: ga,
+      value: inputs.aAbsoluteArcsec,
+      unit: "arcsec (+-)",
+      basis: "Catalog",
+      note: "eRob output encoder absolute accuracy " + inputs.aAbsoluteArcsec + "\" (repeatability "
+        + inputs.aRepeatArcsec + "\"), model PrecisionErrors; the hob axis is set to the lead angle",
+      sensitivity: "helix: Fbeta = face width x setting error = " + r3(b * ARC * um) + " um per arcsec",
+      fB: b * inputs.aAbsoluteArcsec * ARC * um,
+      improve: "Trim A at the first article (leaves the " + inputs.aRepeatArcsec
+        + "\" repeatability); a dial-indicator check of the hob axis against the work axis"
+    });
 
     final gb = "B spindle and sync";
     final bAtC = inputs.bAccuracyArcsec * ARC * inputs.hobStarts / z;
-    rowOf(list, "B.encoder", gb, inputs.bAccuracyArcsec, "arcsec", "Assumed",
-      "B master encoder accuracy over a revolution, assumed (" + inputs.bCounts + " counts = "
-      + r2(1296000 / inputs.bCounts) + "\" per count; MACHINE_DESIGN example 40\")",
-      "pitch: the error reaches C divided by z/starts = " + z / inputs.hobStarts
-      + "; Fp = fp = 2 r x angle x starts/z", 2 * r * bAtC * um, 2 * r * bAtC * um, 0, 0, 0, 0,
-      "Not limiting; no action");
+    rowOf(list, {
+      id: "B.encoder",
+      group: gb,
+      value: inputs.bAccuracyArcsec,
+      unit: "arcsec",
+      basis: "Assumed",
+      note: "B master encoder accuracy over a revolution, assumed (" + inputs.bCounts + " counts = "
+        + r2(1296000 / inputs.bCounts) + "\" per count; MACHINE_DESIGN example 40\")",
+      sensitivity: "pitch: the error reaches C divided by z/starts = " + z / inputs.hobStarts
+        + "; Fp = fp = 2 r x angle x starts/z",
+      fp: 2 * r * bAtC * um,
+      fP: 2 * r * bAtC * um,
+      improve: "Not limiting; no action"
+    });
     final tau = omegaB * inputs.syncDelayUs * 1e-6 * inputs.hobStarts / z;
-    rowOf(list, "sync.delay", gb, inputs.syncDelayUs, "us", "Assumed",
-      "unknown delay between the B sample and the C command (distributed-clock jitter, assumed 1 us) at "
-      + r2(inputs.hobRpm) + " rpm",
-      "pitch: 2 r x omega_B x delay x starts/z = " + r3(2 * r * um * omegaB * 1e-6 * inputs.hobStarts / z)
-      + " um per us (1 ms uncompensated = 47 um, PLAN.md)", 2 * r * tau * um, 2 * r * tau * um, 0, 0, 0, 0,
-      "Timestamped B sample with fixed compensated latency");
+    rowOf(list, {
+      id: "sync.delay",
+      group: gb,
+      value: inputs.syncDelayUs,
+      unit: "us",
+      basis: "Assumed",
+      note: "unknown delay between the B sample and the C command (distributed-clock jitter, assumed 1 us) at "
+        + r2(inputs.hobRpm) + " rpm",
+      sensitivity: "pitch: 2 r x omega_B x delay x starts/z = " + r3(2 * r * um * omegaB * 1e-6 * inputs.hobStarts / z)
+        + " um per us (1 ms uncompensated = 47 um, PLAN.md)",
+      fp: 2 * r * tau * um,
+      fP: 2 * r * tau * um,
+      improve: "Timestamped B sample with fixed compensated latency"
+    });
     final ripple = omegaB * inputs.cyclePeriodUs * 1e-6 * inputs.bSpeedRipple * inputs.hobStarts / z;
-    rowOf(list, "sync.loop", gb, inputs.cyclePeriodUs, "us cycle", "Assumed",
-      "cycle " + inputs.cyclePeriodUs + " us (4 kHz, assumed) x B speed ripple " + inputs.bSpeedRipple * 100
-      + " % (assumed), no feedforward credit",
-      "pitch: lag changes with the ripple; 2 r x omega_B x Ts x ripple x starts/z", 2 * r * ripple * um,
-      2 * r * ripple * um, 0, 0, 0, 0, "Feedforward extrapolation of the master; faster cycle");
+    rowOf(list, {
+      id: "sync.loop",
+      group: gb,
+      value: inputs.cyclePeriodUs,
+      unit: "us cycle",
+      basis: "Assumed",
+      note: "cycle " + inputs.cyclePeriodUs + " us (4 kHz, assumed) x B speed ripple " + inputs.bSpeedRipple * 100
+        + " % (assumed), no feedforward credit",
+      sensitivity: "pitch: lag changes with the ripple; 2 r x omega_B x Ts x ripple x starts/z",
+      fp: 2 * r * ripple * um,
+      fP: 2 * r * ripple * um,
+      improve: "Feedforward extrapolation of the master; faster cycle"
+    });
     runoutRows(inputs, list, sinA, cosA);
 
     // ---- Workholding --------------------------------------------------------------------------------------------------------------
     final gw = "Workholding";
     final ecc = 2 * inputs.mandrelEccentricityUm;
-    rowOf(list, "mandrel.eccentricity", gw, inputs.mandrelEccentricityUm, "um amplitude", "Model",
-      "clamped mandrel eccentricity (ExpandingMandrel), TIR = 2 x amplitude",
-      "runout and pitch about the bore: Fr = Fp = TIR; fp = TIR x sin(pi/z)", ecc * perToothIndex, ecc, ecc, 0, 0,
-      0, "Tap the mandrel in on the table and hold 1 um; mandrel grind-after-mount");
-    rowOf(list, "mandrel.roundness", gw, inputs.mandrelRoundnessUm, "um", "Model",
-      "clamped sleeve roundness; the cup copies it at 0.95 um/um",
-      "runout: Fr = 0.95 x roundness", 0, 0, 0.95 * inputs.mandrelRoundnessUm, 0, 0, 0, "Sleeve roundness grade");
-    rowOf(list, "mandrel.bandExpansion", gw, inputs.mandrelBandVariationUm, "um", "Model",
-      "expansion variation over the tooth band; flank-line effect 0.34 x (ExpandingMandrel)",
-      "flank line: 0.34 x variation", 0, 0, 0, 0, 0.34 * inputs.mandrelBandVariationUm, 0,
-      "Press-length margin; uniform contact pressure");
+    rowOf(list, {
+      id: "mandrel.eccentricity",
+      group: gw,
+      value: inputs.mandrelEccentricityUm,
+      unit: "um amplitude",
+      basis: "Model",
+      note: "clamped mandrel eccentricity (ExpandingMandrel), TIR = 2 x amplitude",
+      sensitivity: "runout and pitch about the bore: Fr = Fp = TIR; fp = TIR x sin(pi/z)",
+      fp: ecc * perToothIndex,
+      fP: ecc,
+      fR: ecc,
+      improve: "Tap the mandrel in on the table and hold 1 um; mandrel grind-after-mount"
+    });
+    rowOf(list, {
+      id: "mandrel.roundness",
+      group: gw,
+      value: inputs.mandrelRoundnessUm,
+      unit: "um",
+      basis: "Model",
+      note: "clamped sleeve roundness; the cup copies it at 0.95 um/um",
+      sensitivity: "runout: Fr = 0.95 x roundness",
+      fR: 0.95 * inputs.mandrelRoundnessUm,
+      improve: "Sleeve roundness grade"
+    });
+    rowOf(list, {
+      id: "mandrel.bandExpansion",
+      group: gw,
+      value: inputs.mandrelBandVariationUm,
+      unit: "um",
+      basis: "Model",
+      note: "expansion variation over the tooth band; flank-line effect 0.34 x (ExpandingMandrel)",
+      sensitivity: "flank line: 0.34 x variation",
+      fB: 0.34 * inputs.mandrelBandVariationUm,
+      improve: "Press-length margin; uniform contact pressure"
+    });
     return list;
   }
 
@@ -539,7 +880,20 @@ class HobberAccuracyBudget {
       sz2 += c.size * c.size;
       sz1 += c.size;
     }
-    return AccuracyResult(rows, compensated, rss, worst, Math.sqrt(sz2), sz1, lt, lf, cls, clw, eqr, eqw);
+    return AccuracyResult({
+      contributors: rows,
+      compensated: compensated,
+      rss: rss,
+      worst: worst,
+      sizeRss: Math.sqrt(sz2),
+      sizeWorst: sz1,
+      limitTarget: lt,
+      limitFiner: lf,
+      classRss: cls,
+      classWorst: clw,
+      equivalentRss: eqr,
+      equivalentWorst: eqw
+    });
   }
 
   /** Fractional class: the ISO step is 2^(1/2) per class, class 5 at `base`. */
@@ -570,9 +924,18 @@ class HobberAccuracyBudget {
         }];
         var sz = 0.0;
         for (d in members) sz += d.size * d.size;
-        final merged = AccuracyContributor(c.family, first.group, 0, "", first.basis,
-          members.length + " rows: " + [for (d in members) d.id].join(", "), first.sensitivity, impact,
-          Math.sqrt(sz), first.improve);
+        final merged = AccuracyContributor({
+          id: c.family,
+          group: first.group,
+          value: 0,
+          unit: "",
+          basis: first.basis,
+          note: members.length + " rows: " + [for (d in members) d.id].join(", "),
+          sensitivity: first.sensitivity,
+          impact: impact,
+          size: Math.sqrt(sz),
+          improve: first.improve
+        });
         out[at] = merged;
       }
     }
@@ -662,8 +1025,19 @@ class HobberAccuracyBudget {
         improve:String, tooth:Bool = false):Void {
       final f = fC * order;
       final k = loopStiffness(inputs, velocityHz, f);
-      out.push(TrackingTerm(id, kind, basis, amplitudeNm, amplitudeNm / k, order, f, k, note, improve,
-        tooth));
+      out.push(TrackingTerm({
+        id: id,
+        kind: kind,
+        basis: basis,
+        amplitude: amplitudeNm,
+        angle: amplitudeNm / k,
+        order: order,
+        frequencyHz: f,
+        stiffness: k,
+        note: note,
+        improve: improve,
+        toothPass: tooth
+      }));
     }
     torque("C.trk.cogging", "cogging", tb(inputs, "coggingTorque"), tv(inputs, "coggingTorque"), 48,
       "cogging torque " + tv(inputs, "coggingTorque") + " N m peak, 48th harmonic",
@@ -686,10 +1060,20 @@ class HobberAccuracyBudget {
     final f = fC * order;
     final tr = loopTerms(inputs, velocityHz, f).transmission;
     final amp = tv(inputs, "interpolationError");
-    final t = TrackingTerm("C.trk.interpolation", "interpolation", tb(inputs, "interpolationError"),
-      amp / ARC, amp * tr, order, f, 0, "encoder interpolation " + r2(amp / ARC) + "\" at the 4096th harmonic ("
-      + r2(f) + " Hz) x loop transmission " + '${tr.roundTo(4)}' + " there",
-      "Encoder with a stated, low interpolation error; two read heads", false);
+    final t = TrackingTerm({
+      id: "C.trk.interpolation",
+      kind: "interpolation",
+      basis: tb(inputs, "interpolationError"),
+      amplitude: amp / ARC,
+      angle: amp * tr,
+      order: order,
+      frequencyHz: f,
+      stiffness: 0,
+      note: "encoder interpolation " + r2(amp / ARC) + "\" at the 4096th harmonic ("
+        + r2(f) + " Hz) x loop transmission " + '${tr.roundTo(4)}' + " there",
+      improve: "Encoder with a stated, low interpolation error; two read heads",
+      toothPass: false
+    });
     out.push(t);
     return out;
   }

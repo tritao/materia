@@ -9,18 +9,28 @@ struct SectionProperties {
   public final iy:Float;
 }
 
+/** Optional steel grade and manufacturer catalog metadata for `Channel`. */
+typedef ChannelOrigin = {
+  ?grade:SteelGrade,
+  ?manufacturer:String,
+  ?product:String
+}
+
 /** Symmetric sharp-corner channel, outside dimensions in mm. Zero lip denotes a U. */
 class Channel {
   public final grade:SteelGrade;
+  public final manufacturer:String;
+  public final product:String;
 
   public function new(public final profile:String, public final web:Float, public final flange:Float,
-      public final lip:Float, public final thickness:Float,
-      ?grade:SteelGrade, public final manufacturer:String = "", public final product:String = "") {
+      public final lip:Float, public final thickness:Float, ?origin:ChannelOrigin) {
     if (profile == "" || !Math.isFinite(web + flange + lip + thickness) || thickness <= 0 || flange <= 2 * thickness
       || web <= 2 * Math.max(lip, thickness) || (lip != 0 && lip <= thickness)) {
       throw Exception('Invalid channel dimensions for $profile');
     }
-    this.grade = grade ?? SteelGrade.unspecified;
+    this.grade = origin?.grade ?? SteelGrade.unspecified;
+    this.manufacturer = origin?.manufacturer ?? "";
+    this.product = origin?.product ?? "";
   }
 
   public function lipped():Bool return lip > 0;

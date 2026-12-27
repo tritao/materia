@@ -54,7 +54,7 @@ class HobberTrayProposalPreview {
     function add(id:String, name:String, body:Part, color:Array<Float>):Void {
       final material = if (id == "tray-proposal") "compact-laminate" else if (id.startsWith("anchor-"))
         "stainless-sheet" else if (id.startsWith("compression-")) "machined-steel" else "rubber";
-      final rendered = AssemblyPreview.part(id, name, body, material, null, null);
+      final rendered = AssemblyPreview.part(id, name, body, material);
       parts.push({
         id: rendered.id,
         name: rendered.name,

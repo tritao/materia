@@ -26,7 +26,7 @@ class HobberChipTray extends HobberMadePart {
 
   public static function trayType():ComponentType return trayRecipe.get(() -> ComponentType("machinekit.hobbing.chip-tray",
     inputs(),
-    v -> HobberChipTray(v), false, false, null, false).versioned(1).numbered(_ -> "HOBBER-GE-CHIP-TRAY")
+    v -> HobberChipTray(v), false, {materialEditable: false}).versioned(1).numbered(_ -> "HOBBER-GE-CHIP-TRAY")
     .procured(_ -> Make("steel fabrication and machining")).requiringInputs([
       "tableFaceDiameter",
       "tableHousingDiameter",

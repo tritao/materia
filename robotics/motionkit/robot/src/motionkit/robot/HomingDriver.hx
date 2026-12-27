@@ -13,18 +13,41 @@ interface HomingDriver {
   function returnHome(joint:Int, position:Float, velocity:Float, acceleration:Float):Void;
 }
 
+/** Source freshness metadata for a homing switch reading. */
+typedef HomingSwitchTimestamp = {
+  sequence:Int64,
+  timestampNs:Int64,
+  clockId:String
+}
+
+/** Optional hardware closing-edge capture details for a homing switch reading. */
+typedef HomingSwitchCapture = {
+  ?edgePosition:Float,
+  ?closingEdges:Int,
+  ?capturesEdges:Bool
+}
+
 /** One fresh digital home signal with an optional captured closing-edge counter coordinate. */
 class HomingSwitchObservation {
+  public final sequence:Int64;
+  public final timestampNs:Int64;
+  public final clockId:String;
+  public final edgePosition:Null<Float>;
+  public final closingEdges:Null<Int>;
   /** True only when the source promises hardware/endpoint crossing capture. */
   public final capturesEdges:Bool;
+
   public function new(public final id:String,
       public final active:Bool,
-      public final sequence:Int64,
-      public final timestampNs:Int64,
-      public final clockId:String,
-      public final edgePosition:Null<Float> = null,
-      public final closingEdges:Null<Int> = null,
-      capturesEdges:Bool = false) {
+      source:HomingSwitchTimestamp,
+      ?capture:HomingSwitchCapture) {
+    if (source == null) throw "Home signal requires source freshness";
+    final sequence = source.sequence;
+    final timestampNs = source.timestampNs;
+    final clockId = source.clockId;
+    final edgePosition:Null<Float> = capture?.edgePosition;
+    final closingEdges:Null<Int> = capture?.closingEdges;
+    final capturesEdges = capture?.capturesEdges ?? false;
     if (id == null || id == "" || (edgePosition != null
       && !Math.isFinite(edgePosition))) {
       throw "Home signal requires an ID and finite edge coordinate";
@@ -40,6 +63,11 @@ class HomingSwitchObservation {
       || closingEdges != null) {
       throw "Switch capture payload disagrees with its capability";
     }
+    this.sequence = sequence;
+    this.timestampNs = timestampNs;
+    this.clockId = clockId;
+    this.edgePosition = edgePosition;
+    this.closingEdges = closingEdges;
     this.capturesEdges = capturesEdges;
   }
 }

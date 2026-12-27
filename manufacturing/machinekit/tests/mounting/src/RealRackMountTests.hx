@@ -110,16 +110,20 @@ class RealRackMountTests {
     }, "rack placement has no unmounted path");
     final built = LinearRackMount.build(b,
       "rackMount",
-      {id: "y", lower: 0.0, upper: 100.0, initial: 0.0},
-      [0.0, 1, 0],
-      wheel,
-      pose,
-      one,
-      "rack",
-      "host",
-      "host",
-      machinekit.assembly.AxisBuilder.orient(0, 0, 12, [0.0, 0, 1], [0.0, 1, 0]),
-      machinekit.assembly.AxisBuilder.orient(50, 0, -38, [0.0, 1, 0], [-1.0, 0, 0]));
+      {
+        axis: {id: "y", lower: 0.0, upper: 100.0, initial: 0.0},
+        direction: [0.0, 1, 0],
+        pinion: wheel,
+        pinionPose: pose,
+        rack: one,
+        rackId: "rack"
+      },
+      {
+        host: "host",
+        tubeId: "host",
+        hostFace: machinekit.assembly.AxisBuilder.orient(0, 0, 12, [0.0, 0, 1], [0.0, 1, 0]),
+        serviceFace: machinekit.assembly.AxisBuilder.orient(50, 0, -38, [0.0, 1, 0], [-1.0, 0, 0])
+      });
     check(built.members.length > 0, "physical members");
     check(built.connectionScreens.length == 5, "each actual cleat has a connection check");
     for (row in built.connectionScreens) check(row.result.pass, "all installed cleat variants pass");

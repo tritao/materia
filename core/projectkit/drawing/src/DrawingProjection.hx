@@ -215,6 +215,17 @@ private class DrawingOcclusionNode {
   }
 }
 
+/** Optional view selection, section plane, and hidden-line flags for `DrawingProjection.standardViewSpecs`. */
+typedef StandardViewOptions = {
+  ?includeFront:Bool,
+  ?includeTop:Bool,
+  ?includeRight:Bool,
+  ?includeIso:Bool,
+  ?includeSection:Bool,
+  ?sectionAxis:Int,
+  ?showHiddenLines:Bool
+}
+
 /** Builds vector orthographic views from the portable CAD mesh and its named thread packets. */
 class DrawingProjection {
   static inline final MAX_EDGE_SEGMENTS:Int = 2000000;
@@ -226,9 +237,15 @@ class DrawingProjection {
    * Builds standard mechanical engineering drawing view specs (Front, Top, Right, Isometric,
    * and an optional center-plane Section A-A along X=0, Y=1, or Z=2).
    */
-  public static function standardViewSpecs(?center:Array<Float>, includeFront:Bool = true, includeTop:Bool = true,
-      includeRight:Bool = true, includeIso:Bool = true, includeSection:Bool = false, sectionAxis:Int = 1,
-      showHiddenLines:Bool = true):Array<DrawingViewSpec> {
+  public static function standardViewSpecs(?center:Array<Float>,
+      ?options:StandardViewOptions):Array<DrawingViewSpec> {
+    final includeFront = options?.includeFront ?? true;
+    final includeTop = options?.includeTop ?? true;
+    final includeRight = options?.includeRight ?? true;
+    final includeIso = options?.includeIso ?? true;
+    final includeSection = options?.includeSection ?? false;
+    final sectionAxis = options?.sectionAxis ?? 1;
+    final showHiddenLines = options?.showHiddenLines ?? true;
     final specs:Array<DrawingViewSpec> = [];
     if (includeFront) {
       specs.push({
@@ -423,6 +440,15 @@ class DrawingProjection {
       }
     }
 
+    final projectionCtx:ProjectionContext = {
+      project: projectPoint,
+      section: section,
+      occlusion: occlusion,
+      showHidden: view.showHiddenLines == true,
+      epsilon: depthEpsilon,
+      unitScale: unitScale
+    };
+
     final edgeIds = part.edgeIds;
     final hasHandledAnalytical = handledAnalyticalEdgeIds.keys().hasNext();
     for (index in 0...edgeCount) {
@@ -442,14 +468,7 @@ class DrawingProjection {
       }
         : clipEdge(a, b, sectionForEdge);
       if (clipped == null) continue;
-      appendClassifiedEdge(edgeLines,
-        clipped,
-        projectPoint,
-        occlusion,
-        view.showHiddenLines == true,
-        depthEpsilon,
-        "visible",
-        null);
+      appendClassifiedEdge(edgeLines, clipped, projectionCtx, "visible", null);
     }
     final lines:Array<DrawingLine> = [];
     final arcs:Array<DrawingArc> = [];
@@ -468,17 +487,7 @@ class DrawingProjection {
     if (threads != null) {
       for (thread in threads) {
         ThreadRenderDataValues.validate(thread);
-        appendThread(lines,
-          arcs,
-          callouts,
-          thread,
-          direction,
-          projectPoint,
-          section,
-          occlusion,
-          view.showHiddenLines == true,
-          depthEpsilon,
-          unitScale);
+        appendThread(lines, arcs, callouts, thread, direction, projectionCtx);
       }
     }
     final consolidatedLines = consolidateCircularArcs(lines, arcs);
@@ -504,8 +513,18 @@ class DrawingProjection {
       maxY = Math.max(maxY, ab.maxY);
     }
     final geomBounds = DrawingBounds(minX:, minY:, maxX:, maxY:);
-    final viewAnnotations = DrawingAnnotationGenerator.generate(view.id, finalArcs, callouts, geomBounds,
-      direction.x, direction.y, direction.z, right.x, right.y, right.z, up.x, up.y, up.z, unitScale, features);
+    final viewAnnotations = DrawingAnnotationGenerator.generate(view.id, finalArcs, callouts, geomBounds, {
+      dirX: direction.x,
+      dirY: direction.y,
+      dirZ: direction.z,
+      rightX: right.x,
+      rightY: right.y,
+      rightZ: right.z,
+      upX: up.x,
+      upY: up.y,
+      upZ: up.z,
+      unitScale: unitScale
+    }, features);
     layoutCallouts(callouts, maxX, minY, maxY);
     for (callout in callouts) {
       minX = Math.min(minX, callout.x);
@@ -732,14 +751,14 @@ class DrawingProjection {
 
   static function appendClassifiedEdge(output:Array<DrawingLine>,
       segment:Segment3,
-      project:(Point3) -> Point2,
-      occlusion:Null<DrawingOcclusionNode>,
-      showHidden:Bool,
-      epsilon:Float,
+      ctx:ProjectionContext,
       visibleStyle:String,
       faceName:Null<String>):Void {
-    final a = project(segment.a);
-    final b = project(segment.b);
+    final occlusion = ctx.occlusion;
+    final showHidden = ctx.showHidden;
+    final epsilon = ctx.epsilon;
+    final a = ctx.project(segment.a);
+    final b = ctx.project(segment.b);
     final hidden:Array<{start:Float, end:Float}> = [];
     if (occlusion != null) {
       final candidates:Array<ProjectedTriangle> = [];
@@ -853,17 +872,13 @@ class DrawingProjection {
 
   static function appendThreadLine(output:Array<DrawingLine>,
       segment:Segment3,
-      project:(Point3) -> Point2,
-      section:Null<{origin:Point3, normal:Point3, sign:Float}>,
-      occlusion:Null<DrawingOcclusionNode>,
-      showHidden:Bool,
-      epsilon:Float,
+      ctx:ProjectionContext,
       style:String,
       faceName:String):Void {
+    final section = ctx.section;
     final clipped = section == null ? segment : clipEdge(segment.a, segment.b, section);
     if (clipped != null) {
-      appendClassifiedEdge(output,
-        clipped, project, occlusion, showHidden, epsilon, style, faceName);
+      appendClassifiedEdge(output, clipped, ctx, style, faceName);
     }
   }
 
@@ -882,14 +897,11 @@ class DrawingProjection {
       callouts:Array<DrawingCallout>,
       thread:ThreadRenderData,
       direction:Point3,
-      project:(Point3) -> Point2,
-      section:Null<{origin:Point3, normal:Point3, sign:Float}>,
-      occlusion:Null<DrawingOcclusionNode>,
-      showHidden:Bool,
-      epsilon:Float,
-      unitScale:Float):Void {
+      ctx:ProjectionContext):Void {
     // Ball-race packets are semantic intervals, not screw-thread profiles.
     if (thread.spec.profile == ThreadProfile.Ball) return;
+    final unitScale = ctx.unitScale;
+    final project = ctx.project;
     final start = point(thread.origin, 'Thread "${thread.faceName}" origin');
     final axis = unit(thread.direction, 'Thread "${thread.faceName}" axis');
     final end = add(start, scale(axis, thread.length));
@@ -910,36 +922,24 @@ class DrawingProjection {
         // ISO conventional end views use a full major-diameter circle outside
         // the part, but a 3/4 circle for internal threads; the minor diameter
         // uses the complementary convention.
-        appendThreadCircle(lines,
-          arcs,
-          visibleEnd,
-          radial,
-          transverse,
-          major,
-          !thread.spec.internal,
-          majorStyle,
-          face,
-          project,
-          section,
-          occlusion,
-          showHidden,
-          epsilon,
-          unitScale);
-        appendThreadCircle(lines,
-          arcs,
-          visibleEnd,
-          radial,
-          transverse,
-          minor,
-          thread.spec.internal,
-          minorStyle,
-          face,
-          project,
-          section,
-          occlusion,
-          showHidden,
-          epsilon,
-          unitScale);
+        appendThreadCircle(lines, arcs, {
+          centre: visibleEnd,
+          axisX: radial,
+          axisY: transverse,
+          radius: major,
+          full: !thread.spec.internal,
+          style: majorStyle,
+          faceName: face
+        }, ctx);
+        appendThreadCircle(lines, arcs, {
+          centre: visibleEnd,
+          axisX: radial,
+          axisY: transverse,
+          radius: minor,
+          full: thread.spec.internal,
+          style: minorStyle,
+          faceName: face
+        }, ctx);
       }
       final callout:DrawingCallout = DrawingCallout(x: 0,
         y: 0,
@@ -954,38 +954,16 @@ class DrawingProjection {
     for (entry in [{radius: major, style: majorStyle}, {radius: minor, style: minorStyle}]) {
       for (sign in [-1.0, 1.0]) {
         final offset = scale(side, entry.radius * sign);
-        appendThreadLine(lines,
-          {a: add(start, offset), b: add(end, offset)},
-          project,
-          section,
-          occlusion,
-          showHidden,
-          epsilon,
-          entry.style,
-          face);
+        appendThreadLine(lines, {a: add(start, offset), b: add(end, offset)}, ctx, entry.style, face);
       }
     }
     if (thread.ringAtStart) {
-      appendThreadLine(lines,
-        {a: add(start, scale(side, -major)), b: add(start, scale(side, major))},
-        project,
-        section,
-        occlusion,
-        showHidden,
-        epsilon,
-        majorStyle,
-        face);
+      appendThreadLine(lines, {a: add(start, scale(side, -major)), b: add(start, scale(side, major))}, ctx,
+        majorStyle, face);
     }
     if (thread.ringAtEnd) {
-      appendThreadLine(lines,
-        {a: add(end, scale(side, -major)), b: add(end, scale(side, major))},
-        project,
-        section,
-        occlusion,
-        showHidden,
-        epsilon,
-        majorStyle,
-        face);
+      appendThreadLine(lines, {a: add(end, scale(side, -major)), b: add(end, scale(side, major))}, ctx,
+        majorStyle, face);
     }
     final midpoint = project(scale(add(start, end), 0.5));
     callouts.push(DrawingCallout(x: 0,
@@ -1217,27 +1195,32 @@ class DrawingProjection {
 
   static function appendThreadCircle(lines:Array<DrawingLine>,
       arcs:Array<DrawingArc>,
-      centre:Point3,
-      axisX:Point3,
-      axisY:Point3,
-      radius:Float,
-      full:Bool,
-      style:String,
-      faceName:String,
-      project:(Point3) -> Point2,
-      section:Null<{origin:Point3, normal:Point3, sign:Float}>,
-      occlusion:Null<DrawingOcclusionNode>,
-      showHidden:Bool,
-      epsilon:Float,
-      unitScale:Float):Void {
-    final start = full ? 0.0 : Math.PI / 4.0, finish = full ? 2.0 * Math.PI : start + 1.5 * Math.PI;
+      circle:ThreadCircleSpec,
+      ctx:ProjectionContext):Void {
+    final centre = circle.centre;
+    final axisX = circle.axisX;
+    final axisY = circle.axisY;
+    final radius = circle.radius;
+    final full = circle.full;
+    final style = circle.style;
+    final faceName = circle.faceName;
+    final project = ctx.project;
+    final section = ctx.section;
+    final occlusion = ctx.occlusion;
+    final showHidden = ctx.showHidden;
+    final epsilon = ctx.epsilon;
+    final unitScale = ctx.unitScale;
+    final start = full ? 0.0 : Math.PI / 4.0;
+    final finish = full ? 2.0 * Math.PI : start + 1.5 * Math.PI;
     // Emit a single exact analytical DrawingArc when the thread plane is parallel to the view plane,
     // unclipped by any section cut, and uniformly visible or hidden.
     final p0 = project(centre);
     final pX = project(add(centre, axisX));
     final pY = project(add(centre, axisY));
-    final uxX = (pX.x - p0.x) / unitScale, uxY = (pX.y - p0.y) / unitScale;
-    final uyX = (pY.x - p0.x) / unitScale, uyY = (pY.y - p0.y) / unitScale;
+    final uxX = (pX.x - p0.x) / unitScale;
+    final uxY = (pX.y - p0.y) / unitScale;
+    final uyX = (pY.x - p0.x) / unitScale;
+    final uyY = (pY.y - p0.y) / unitScale;
     final lenX = Math.sqrt(uxX * uxX + uxY * uxY);
     final lenY = Math.sqrt(uyX * uyX + uyY * uyY);
     final dotXY = uxX * uyX + uxY * uyY;
@@ -1279,15 +1262,7 @@ class DrawingProjection {
       final current = add(centre, add(scale(axisX, radius * Math.cos(angle)), scale(axisY, radius * Math.sin(angle))));
       final prev = previous;
       if (prev != null) {
-        appendThreadLine(lines,
-          {a: prev, b: current},
-          project,
-          section,
-          occlusion,
-          showHidden,
-          epsilon,
-          style,
-          faceName);
+        appendThreadLine(lines, {a: prev, b: current}, ctx, style, faceName);
       }
       previous = current;
     }
@@ -1859,4 +1834,23 @@ class DrawingProjection {
   static function lerp(a:Point3, b:Point3, t:Float):Point3 return add(a, scale(sub(b, a), t));
   static function distanceSquared(a:Point3, b:Point3):Float return dot(sub(a, b), sub(a, b));
   static function fmt(value:Float):String return '${value.roundTo(3)}';
+}
+
+private typedef ProjectionContext = {
+  project:(Point3) -> Point2,
+  section:Null<{origin:Point3, normal:Point3, sign:Float}>,
+  occlusion:Null<DrawingOcclusionNode>,
+  showHidden:Bool,
+  epsilon:Float,
+  unitScale:Float
+}
+
+private typedef ThreadCircleSpec = {
+  centre:Point3,
+  axisX:Point3,
+  axisY:Point3,
+  radius:Float,
+  full:Bool,
+  style:String,
+  faceName:String
 }

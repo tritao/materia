@@ -327,26 +327,24 @@ import tests.UiQuery.PaintMark;
     final farX = overlayEye[0] - backward[0] * beyondScene;
     final farY = overlayEye[1] - backward[1] * beyondScene;
     final farZ = overlayEye[2] - backward[2] * beyondScene;
-    check(camera.projectSegmentWithMatrix(camera.viewProjection(1.0),
-      farX,
-      farY,
-      farZ,
-      farX - backward[0],
-      farY - backward[1],
-      farZ - backward[2],
-      800,
-      600) == null,
+    check(camera.projectSegmentWithMatrix(camera.viewProjection(1.0), {
+      x0: farX,
+      y0: farY,
+      z0: farZ,
+      x1: farX - backward[0],
+      y1: farY - backward[1],
+      z1: farZ - backward[2]
+    }, 800, 600) == null,
       "scene projection clips geometry beyond its fitted range");
     check(camera.projectSegmentWithMatrix(camera.viewProjection(1.0,
-      Math.max(0.001, camera.distance / 10000.0), Math.max(100.0, camera.distance * 100.0)),
-      farX,
-      farY,
-      farZ,
-      farX - backward[0],
-      farY - backward[1],
-      farZ - backward[2],
-      800,
-      600) != null,
+      Math.max(0.001, camera.distance / 10000.0), Math.max(100.0, camera.distance * 100.0)), {
+        x0: farX,
+        y0: farY,
+        z0: farZ,
+        x1: farX - backward[0],
+        y1: farY - backward[1],
+        z1: farZ - backward[2]
+      }, 800, 600) != null,
       "overlay projection retains grid lines beyond scene geometry");
     final eye = camera.eyePosition();
     camera.fitClipRange([[eye[0] - 0.5, eye[1] - 0.5, eye[2] - 0.5, eye[0] + 0.5, eye[1] + 0.5, eye[2] + 0.5]],
@@ -369,26 +367,26 @@ import tests.UiQuery.PaintMark;
     scene.dispose();
     camera.reset();
     final centerRay = camera.screenRay(400, 300, 800, 600);
-    final clipped = camera.projectSegment(centerRay.originX - centerRay.directionX,
-      centerRay.originY - centerRay.directionY,
-      centerRay.originZ - centerRay.directionZ,
-      centerRay.originX + centerRay.directionX * 4.0,
-      centerRay.originY + centerRay.directionY * 4.0,
-      centerRay.originZ + centerRay.directionZ * 4.0,
-      800,
-      600);
+    final clipped = camera.projectSegment({
+      x0: centerRay.originX - centerRay.directionX,
+      y0: centerRay.originY - centerRay.directionY,
+      z0: centerRay.originZ - centerRay.directionZ,
+      x1: centerRay.originX + centerRay.directionX * 4.0,
+      y1: centerRay.originY + centerRay.directionY * 4.0,
+      z1: centerRay.originZ + centerRay.directionZ * 4.0
+    }, 800, 600);
     check(clipped != null, "perspective line clipping retains the visible segment");
     check(Math.abs(Present.of(clipped)[0].x - 400.0) < 1.0 && Math.abs(Present.of(clipped)[0].y - 300.0) < 1.0
       && Math.abs(Present.of(clipped)[1].x - 400.0) < 1.0 && Math.abs(Present.of(clipped)[1].y - 300.0) < 1.0,
       "clipped line stays within a pixel of the viewport center");
-    check(camera.projectSegment(centerRay.originX - centerRay.directionX * 2.0,
-      centerRay.originY - centerRay.directionY * 2.0,
-      centerRay.originZ - centerRay.directionZ * 2.0,
-      centerRay.originX - centerRay.directionX,
-      centerRay.originY - centerRay.directionY,
-      centerRay.originZ - centerRay.directionZ,
-      800,
-      600) == null,
+    check(camera.projectSegment({
+      x0: centerRay.originX - centerRay.directionX * 2.0,
+      y0: centerRay.originY - centerRay.directionY * 2.0,
+      z0: centerRay.originZ - centerRay.directionZ * 2.0,
+      x1: centerRay.originX - centerRay.directionX,
+      y1: centerRay.originY - centerRay.directionY,
+      z1: centerRay.originZ - centerRay.directionZ
+    }, 800, 600) == null,
       "perspective line clipping rejects segments behind the camera");
     final boxes:Array<projectkit.scene.SceneObjectData> = [];
     for (entry in [{id: "near", distance: 4.0}, {id: "far", distance: 6.0}]) {
@@ -427,7 +425,8 @@ import tests.UiQuery.PaintMark;
     final scene = EditorScene();
     final camera = PerspectiveCamera();
     camera.frame(-1.5, 0.0, 0.0, 1.6, 1.2, 0.05, 4.0 / 3.0);
-    final drag = PerspectiveSceneDrag.begin(scene, camera, "box", 400, 300, 800, 600, false, 0.2);
+    final drag = PerspectiveSceneDrag.begin(scene, camera, "box", {x: 400, y: 300, width: 800, height: 600}, false,
+      0.2);
     check(drag != null, "perspective drag begins on its movement plane");
     check(Present.of(drag).update(camera, 500, 300, 800, 600), "perspective drag previews movement");
     final movedX = scene.info("box").localTransform().element(12);
@@ -437,7 +436,8 @@ import tests.UiQuery.PaintMark;
     near(scene.info("box").localTransform().element(12), -1.5, "undo restores the perspective drag origin");
     scene.document.redo();
     near(scene.info("box").localTransform().element(12), movedX, "redo restores the perspective move");
-    final cancel = PerspectiveSceneDrag.begin(scene, camera, "box", 400, 300, 800, 600, true, 0.2);
+    final cancel = PerspectiveSceneDrag.begin(scene, camera, "box", {x: 400, y: 300, width: 800, height: 600}, true,
+      0.2);
     check(cancel != null && cancel.update(camera, 450, 350, 800, 600),
       "snapped perspective drag previews movement");
     check(Present.of(cancel).cancel(), "perspective drag cancels");
@@ -468,7 +468,8 @@ import tests.UiQuery.PaintMark;
     scene.configureAssemblyOccurrences(["motor"], null);
     check(!scene.canMoveObject("project:motor"), "joint-driven occurrence cannot move directly");
     final perspective = PerspectiveCamera();
-    check(PerspectiveSceneDrag.begin(scene, perspective, "project:motor", 400, 300, 800, 600, false, 0.2) == null,
+    check(PerspectiveSceneDrag.begin(scene, perspective, "project:motor", {x: 400, y: 300, width: 800, height: 600},
+      false, 0.2) == null,
       "perspective drag does not start for a joint-driven occurrence");
     scene.dispose();
   }
@@ -584,13 +585,7 @@ import tests.UiQuery.PaintMark;
     perspective.frame(3.0, 2.0, 1.5, 1.8, 1.8, 0.2, 4.0 / 3.0);
     final perspectiveView = scene.configureRenderView(SceneView(), perspective.viewProjection(4.0 / 3.0), [pose]);
     final ray = perspective.screenRay(400, 300, 800, 600);
-    check(scene.pickRayWithView(perspectiveView,
-      ray.originX,
-      ray.originY,
-      ray.originZ,
-      ray.directionX,
-      ray.directionY,
-      ray.directionZ) == "tower",
+    check(scene.pickRayWithView(perspectiveView, ray) == "tower",
       "perspective picking follows rotated simulation geometry and stable document IDs");
     final movedPose:{id:String, position:Array<Float>, rotation:Array<Float>} = {
       id: "tower",
@@ -598,30 +593,12 @@ import tests.UiQuery.PaintMark;
       rotation: [0.0, 0.0, 0.0, 1.0]
     };
     final nextView = scene.configureRenderView(SceneView(), perspective.viewProjection(4.0 / 3.0), [movedPose]);
-    check(scene.pickRayWithView(nextView,
-      ray.originX,
-      ray.originY,
-      ray.originZ,
-      ray.directionX,
-      ray.directionY,
-      ray.directionZ) == "scene",
+    check(scene.pickRayWithView(nextView, ray) == "scene",
       "next presentation uses the updated simulation pose");
-    check(scene.pickRayWithView(perspectiveView,
-      ray.originX,
-      ray.originY,
-      ray.originZ,
-      ray.directionX,
-      ray.directionY,
-      ray.directionZ) == "tower",
+    check(scene.pickRayWithView(perspectiveView, ray) == "tower",
       "reusing pose scratch transforms preserves previously built views");
     scene.setVisible("tower", false);
-    check(scene.pickRayWithView(perspectiveView,
-      ray.originX,
-      ray.originY,
-      ray.originZ,
-      ray.directionX,
-      ray.directionY,
-      ray.directionZ) == "scene",
+    check(scene.pickRayWithView(perspectiveView, ray) == "scene",
       "simulation picking excludes hidden geometry");
     scene.dispose();
   }

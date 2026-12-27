@@ -8,6 +8,15 @@ import sensorkit.DepthLaserProfiler;
 import sensorkit.LaserCalibration;
 import sensorkit.LaserProfile;
 
+/** Frame and timing metadata attached to a captured laser profile. */
+typedef LaserCaptureStamp = {
+  frame:String,
+  sequence:Int,
+  captureTime:Float,
+  deliveryTime:Float,
+  clock:String
+}
+
 /** Calibrated laser capture from the actual rendered scene, independent of CAD seam data. */
 class SceneLaserProfiler {
   public final profiler:DepthLaserProfiler;
@@ -20,13 +29,13 @@ class SceneLaserProfiler {
   /** Camera pose belongs to the capture instant, not the later delivery instant.
    * A supplied view carries the host's capture-time plant poses. Its camera
    * projection is replaced by this sensor's calibration before rendering. */
-  public function capture(renderer:SceneRenderer, snapshot:SceneSnapshot, cameraWorld:Transform, frame:String,
-      sequence:Int, captureTime:Float, deliveryTime:Float, clock:String, ?captureView:SceneView):LaserProfile {
+  public function capture(renderer:SceneRenderer, snapshot:SceneSnapshot, cameraWorld:Transform,
+      stamp:LaserCaptureStamp, ?captureView:SceneView):LaserProfile {
     final c = profiler.calibration;
     final view = captureView ?? SceneView();
     view.setViewProjection(viewProjection(cameraWorld));
     final depth = renderer.captureDepth(snapshot, view, c.width, c.height);
-    return profiler.observe(depth, frame, sequence, captureTime, deliveryTime, clock);
+    return profiler.observe(depth, stamp.frame, stamp.sequence, stamp.captureTime, stamp.deliveryTime, stamp.clock);
   }
 
   /** SceneKit camera axes are +X forward, +Z up; screen right is -Y. */

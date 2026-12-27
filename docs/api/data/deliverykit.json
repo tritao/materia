@@ -481,6 +481,74 @@
      ]
     },
     {
+     "name": "BlueprintBomConfig",
+     "kind": "typedef",
+     "file": "aec/deliverykit/src/BlueprintBomBridge.hx",
+     "fields": [
+      {
+       "name": "catalog",
+       "kind": "var",
+       "signature": ":SupplyCatalog",
+       "optional": true
+      },
+      {
+       "name": "excluded",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "optional": true
+      },
+      {
+       "name": "host",
+       "kind": "var",
+       "signature": ":Map<String, Value>",
+       "optional": true
+      },
+      {
+       "name": "includedOwners",
+       "kind": "var",
+       "signature": ":Map<String, String>",
+       "optional": true
+      },
+      {
+       "name": "maxDepth",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "option",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "registry",
+       "kind": "var",
+       "signature": ":ComponentRegistry",
+       "optional": true
+      },
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "supplyLines",
+       "kind": "var",
+       "signature": ":Map<String, String>",
+       "optional": true
+      },
+      {
+       "name": "supplyPlan",
+       "kind": "var",
+       "signature": ":SupplyPlan",
+       "optional": true
+      }
+     ],
+     "doc": "Configuration fields for `BlueprintBomOptions`."
+    },
+    {
      "name": "BlueprintBomOptions",
      "kind": "class",
      "file": "aec/deliverykit/src/BlueprintBomBridge.hx",
@@ -549,7 +617,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(?registry:ComponentRegistry, ?host:Map<String, Value>, ?catalog:SupplyCatalog, ?supplyPlan:SupplyPlan, ?supplyLines:Map<String, String>, ?includedOwners:Map<String, String>, ?excluded:Array<String>, revision:String = \"\", option:String = \"default\", maxDepth:Int = 16)"
+       "signature": "(?config:BlueprintBomConfig)"
       }
      ]
     },
@@ -1072,6 +1140,12 @@
        "final": true
       },
       {
+       "name": "totalOpenings",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
        "name": "buildingId",
        "kind": "var",
        "signature": ":String",
@@ -1105,12 +1179,6 @@
        "name": "wallLining",
        "kind": "var",
        "signature": ":Null<WallLiningBudget>",
-       "final": true
-      },
-      {
-       "name": "totalOpenings",
-       "kind": "var",
-       "signature": ":Int",
        "final": true
       },
       {
@@ -3478,36 +3546,6 @@
        "final": true
       },
       {
-       "name": "site",
-       "kind": "var",
-       "signature": ":Site",
-       "final": true
-      },
-      {
-       "name": "revision",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "option",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "earthworks",
-       "kind": "var",
-       "signature": ":SiteEarthworksSummary",
-       "final": true
-      },
-      {
-       "name": "account",
-       "kind": "var",
-       "signature": ":QuantityAccount",
-       "final": true
-      },
-      {
        "name": "totalFootprintM2",
        "kind": "var",
        "signature": ":Float",
@@ -3562,9 +3600,39 @@
        "final": true
       },
       {
+       "name": "site",
+       "kind": "var",
+       "signature": ":Site",
+       "final": true
+      },
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "option",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "earthworks",
+       "kind": "var",
+       "signature": ":SiteEarthworksSummary",
+       "final": true
+      },
+      {
+       "name": "account",
+       "kind": "var",
+       "signature": ":QuantityAccount",
+       "final": true
+      },
+      {
        "name": "compute",
        "kind": "method",
-       "signature": "(doc:SiteDocument, ?prices:HousingPrices, option:String = \"self\", ?wallConfig:WallLiningConfig, ?catalog:SupplyCatalog, ?date:DateTime, revision:String = \"\", ?buildingConfig:BuildingBudgetConfig):Result<SiteBudget, String>",
+       "signature": "(doc:SiteDocument, ?options:SiteBudgetOptions):Result<SiteBudget, String>",
        "static": true,
        "doc": "Compute a site-wide budget and unified reconciled QuantityAccount for a loaded SiteDocument."
       },
@@ -3587,6 +3655,56 @@
        "doc": "Renders a human-readable Markdown summary of the multi-building site budget and earthworks."
       }
      ]
+    },
+    {
+     "name": "SiteBudgetOptions",
+     "kind": "typedef",
+     "file": "aec/deliverykit/src/SiteBudget.hx",
+     "fields": [
+      {
+       "name": "buildingConfig",
+       "kind": "var",
+       "signature": ":BuildingBudgetConfig",
+       "optional": true
+      },
+      {
+       "name": "catalog",
+       "kind": "var",
+       "signature": ":SupplyCatalog",
+       "optional": true
+      },
+      {
+       "name": "date",
+       "kind": "var",
+       "signature": ":DateTime",
+       "optional": true
+      },
+      {
+       "name": "option",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "prices",
+       "kind": "var",
+       "signature": ":HousingPrices",
+       "optional": true
+      },
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "wallConfig",
+       "kind": "var",
+       "signature": ":WallLiningConfig",
+       "optional": true
+      }
+     ],
+     "doc": "Optional pricing, catalog, and metadata settings for `SiteBudget.compute`."
     },
     {
      "name": "SiteBuildingInput",
@@ -4740,7 +4858,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(?rates:LayerLabourRates, ?materialRates:Map<String, LayerLabourRates>, ?defaultBoard:BoardOfferSpec, ?materialBoards:Map<String, BoardOfferSpec>, ?materialProducts:Map<String, String>, cutWastePercent:Float = 10.0, labourVatPercent:Float = 23.0, fallbackToAnyBoardOffer:Bool = true, extraLossAllowancePercent:Float = 0.0, revision:String = \"\", option:String = \"wall-linings\")"
+       "signature": "(?options:WallLiningConfigOptions)"
       },
       {
        "name": "ratesFor",
@@ -4748,6 +4866,80 @@
        "signature": "(material:String):LayerLabourRates"
       }
      ]
+    },
+    {
+     "name": "WallLiningConfigOptions",
+     "kind": "typedef",
+     "file": "aec/deliverykit/src/WallLiningBudget.hx",
+     "fields": [
+      {
+       "name": "cutWastePercent",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "defaultBoard",
+       "kind": "var",
+       "signature": ":BoardOfferSpec",
+       "optional": true
+      },
+      {
+       "name": "extraLossAllowancePercent",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "fallbackToAnyBoardOffer",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "labourVatPercent",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "materialBoards",
+       "kind": "var",
+       "signature": ":Map<String, BoardOfferSpec>",
+       "optional": true
+      },
+      {
+       "name": "materialProducts",
+       "kind": "var",
+       "signature": ":Map<String, String>",
+       "optional": true
+      },
+      {
+       "name": "materialRates",
+       "kind": "var",
+       "signature": ":Map<String, LayerLabourRates>",
+       "optional": true
+      },
+      {
+       "name": "option",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "rates",
+       "kind": "var",
+       "signature": ":LayerLabourRates",
+       "optional": true
+      },
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      }
+     ],
+     "doc": "Options for `WallLiningConfig`."
     },
     {
      "name": "WarningTarget",

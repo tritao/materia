@@ -340,7 +340,7 @@ class Plan {
       parts.push(bimkit.core.FootprintPart(key, try mm(p.x, key), try mm(p.y, key),
         try mm(p.width, key, true), try mm(p.depth, key, true)));
     }
-    final room = Space(id, input.header.labels[0], input.use, x, y, width, depth, parts);
+    final room = Space(id, input.header.labels[0], input.use, {x: x, y: y, width: width, depth: depth}, parts);
     try room.validateFootprint();
     return Ok(room);
   }
@@ -519,8 +519,12 @@ class Plan {
       final upper = levels[i];
       if (lower.elevation + lower.height > upper.elevation) return Err('Levels #${lower.id} and #${upper.id} overlap');
     }
-    return Construction.build(id, binding.value, binding.document, levels, assemblies, links, deferRooms, reuse,
-      solver, framing);
+    return Construction.build(id, binding.value, binding.document, levels, assemblies, links, {
+      deferRooms: deferRooms,
+      reuse: reuse,
+      solver: solver,
+      framing: framing
+    });
   }
 
   public function lockWallLength(id:String, locked:Bool):Result<Plan, String>

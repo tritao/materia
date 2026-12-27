@@ -64,8 +64,12 @@ class RecipeInspector implements std.Observable {
       final field = value == null ? original : ParameterState(spec, value, Authored, false,
         inherited || original.canReset || spec.fallback != null);
       final label = key + (reset ? " (reset on Apply)" : "");
-      result.push(ComponentInspector.scalar(contract, field, prefix + key, label, block.kind,
-        stale() || reset, v -> stage(key, v)));
+      result.push(ComponentInspector.scalar(contract, field, {
+        id: prefix + key,
+        label: label,
+        category: block.kind,
+        locked: stale() || reset
+      }, v -> stage(key, v)));
       if (inherited || original.canReset || field.canReset) {
         result.push(ComponentInspector.pin(field, prefix + key + ".override", "Override " + key, block.kind,
           stale(), v -> {

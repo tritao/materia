@@ -47,6 +47,14 @@ class AngleControlState implements Observable {
   }
 }
 
+/** Optional limits, accepted-value callback, and detent positions for `MachineAngleControl`. */
+typedef MachineAngleOptions = {
+  ?minimum:Float,
+  ?maximum:Float,
+  ?accepted:() -> Float,
+  ?detents:Array<Float>
+}
+
 /** A dial and an endless scrub strip share accumulated degrees and gesture transactions. */
 struct MachineAngleControl implements Stateful<AngleControlState> {
   /** The kind of every angle control; two side by side need slots of their own (`Keyed`). */
@@ -73,14 +81,11 @@ struct MachineAngleControl implements Stateful<AngleControlState> {
       final change:(Float) -> Void,
       final begin:(UiEvent) -> Void,
       final finish:(Bool) -> Void,
-      ?minimum:Float,
-      ?maximum:Float,
-      ?accepted:() -> Float,
-      ?detents:Array<Float>) {
-    this.minimum = minimum;
-    this.maximum = maximum;
-    this.accepted = accepted;
-    this.detents = detents ?? [];
+      ?options:MachineAngleOptions) {
+    this.minimum = options?.minimum;
+    this.maximum = options?.maximum;
+    this.accepted = options?.accepted;
+    this.detents = options?.detents ?? [];
     style = LayoutStyle();
     style.width = dial ? LayoutAxis.fixed(72) : LayoutAxis.grow();
     style.height = LayoutAxis.fixed(dial ? 72 : 36);

@@ -23,6 +23,22 @@ import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 
+/** Contact setup used to place a physical sheet at first punch-die contact. */
+typedef SimulatedSheetContact = {
+  bend:Int,
+  tooling:ProcessTooling,
+  station:PressStationGeometry,
+  orientation:BendOrientation,
+  pressFrame:Transform3
+}
+
+/** Physical stock parameters for simulated sheet creation. */
+typedef SimulatedSheetProperties = {
+  density:Float,
+  ?maximumError:Float,
+  ?actualMechanical:MaterialMechanical
+}
+
 /** Physical developed stock: free rigid bodies outside the press, measured-depth motion inside it. */
 class SimulatedSheet implements std.Disposable {
   public final root:SimObject;
@@ -41,22 +57,17 @@ class SimulatedSheet implements std.Disposable {
   public static function atContact(session:SimSession,
       sheet:Sheet,
       initial:SheetState,
-      bend:Int,
-      tooling:ProcessTooling,
-      station:PressStationGeometry,
-      orientation:BendOrientation,
-      pressFrame:Transform3,
-      density:Float,
-      maximumError:Float = 0.05,
-      ?actualMechanical:MaterialMechanical):SimulatedSheet {
-    final pose = PressSheetPose.manufactured(sheet, initial, bend, tooling, station, orientation);
+      contact:SimulatedSheetContact,
+      properties:SimulatedSheetProperties):SimulatedSheet {
+    final pose = PressSheetPose.manufactured(sheet, initial, contact.bend, contact.tooling, contact.station,
+      contact.orientation);
     return SimulatedSheet(session,
       sheet,
       initial,
-      pressFrame.compose(transform(pose.placement)),
-      density,
-      maximumError,
-      actualMechanical);
+      contact.pressFrame.compose(transform(pose.placement)),
+      properties.density,
+      properties.maximumError ?? 0.05,
+      properties.actualMechanical);
   }
 
   /** Density is explicit kg/m³. The optional actual lot changes recovery, never the authored blank. */

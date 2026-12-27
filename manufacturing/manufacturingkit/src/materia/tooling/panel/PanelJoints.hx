@@ -106,6 +106,31 @@ typedef PinBoltLayout = {
   var bolt:CastingPoint2;
 }
 
+typedef PanelOperationOptions = {
+  ?side:MachiningSide,
+  ?through:Bool,
+  ?relief:Float
+}
+
+typedef RebateJointOptions = {
+  ?width:Float,
+  ?height:Float,
+  ?wallHeight:Float,
+  ?clearance:Float,
+  ?router:Float,
+  ?ligament:Float
+}
+
+typedef PinBoltOptions = {
+  ?pinDiameter:Float,
+  ?clearance:Float,
+  ?secondaryTravel:Float,
+  ?boltHole:Float,
+  ?router:Float,
+  ?ligament:Float,
+  ?layout:PinBoltLayout
+}
+
 /** One constructor owns both finished mating geometries and their assembly datums. */
 class PanelJoints {
   public static function stock(thickness:Float = 18):PanelStockSpec return {
@@ -125,20 +150,21 @@ class PanelJoints {
       contour:Array<CastingSegment>,
       depth:Float,
       tool:Float,
-      side:MachiningSide = MachiningSide.PositiveZ,
-      through:Bool = true,
-      ?relief:Float):PanelOperation return {
-        id: id,
-        kind: kind,
-        contour: contour,
-        side: side,
-        setupId: side == MachiningSide.PositiveZ ? "front" : "back",
-        depth: depth,
-        through: through,
-        toolDiameter: tool,
-        reliefToolDiameter: relief,
-        accessVia: null
-      };
+      ?options:PanelOperationOptions):PanelOperation {
+    final side = options?.side ?? MachiningSide.PositiveZ;
+    return {
+      id: id,
+      kind: kind,
+      contour: contour,
+      side: side,
+      setupId: side == MachiningSide.PositiveZ ? "front" : "back",
+      depth: depth,
+      through: options?.through ?? true,
+      toolDiameter: tool,
+      reliefToolDiameter: options?.relief,
+      accessVia: null
+    };
+  }
 
   public static function blank(id:String,
       width:Float,
@@ -210,10 +236,11 @@ class PanelJoints {
         mt + s.clearance,
         s.routerDiameter / 2),
         t,
-        s.routerDiameter,
-        MachiningSide.PositiveZ,
-        true,
-        s.routerDiameter));
+        s.routerDiameter, {
+          side: MachiningSide.PositiveZ,
+          through: true,
+          relief: s.routerDiameter
+        }));
     }
     points.push({x: s.movingWidth, y: t});
     points.push({x: s.movingWidth, y: t + s.bodyHeight});
@@ -226,10 +253,11 @@ class PanelJoints {
         OutsideProfile,
         PanelContours.relievedPolygon(points, s.routerDiameter / 2, roundedTips),
         mt,
-        s.routerDiameter,
-        MachiningSide.PositiveZ,
-        true,
-        s.routerDiameter)],
+        s.routerDiameter, {
+          side: MachiningSide.PositiveZ,
+          through: true,
+          relief: s.routerDiameter
+        })],
       minimumLigament: movingBase.minimumLigament,
       contactFace: movingBase.contactFace,
       contactOpenings: movingBase.contactOpenings,
@@ -264,12 +292,13 @@ class PanelJoints {
 
   public static function rebate(id:String,
       stock:PanelStockSpec,
-      width:Float = 160,
-      height:Float = 100,
-      wallHeight:Float = 90,
-      clearance:Float = 0.2,
-      router:Float = 6,
-      ligament:Float = 6):PanelJointPair {
+      ?options:RebateJointOptions):PanelJointPair {
+    final width = options?.width ?? 160.0;
+    final height = options?.height ?? 100.0;
+    final wallHeight = options?.wallHeight ?? 90.0;
+    final clearance = options?.clearance ?? 0.2;
+    final router = options?.router ?? 6.0;
+    final ligament = options?.ligament ?? 6.0;
     validateClearance(clearance, stock.thicknessVariation, 0, 0);
     final t = stock.measuredThickness;
     final depth = t / 2;
@@ -280,9 +309,10 @@ class PanelJoints {
       Rebate,
       PanelContours.rectangle(width - t - clearance, 0, t + clearance, height),
       depth,
-      router,
-      MachiningSide.PositiveZ,
-      false));
+      router, {
+        side: MachiningSide.PositiveZ,
+        through: false
+      }));
     final fixed:PanelPlan = {
       id: fixedBase.id,
       revision: fixedBase.revision,
@@ -332,13 +362,14 @@ class PanelJoints {
 
   public static function pinBolt(id:String,
       stock:PanelStockSpec,
-      pinDiameter:Float = 6,
-      clearance:Float = 0.15,
-      secondaryTravel:Float = 2,
-      boltHole:Float = 7,
-      router:Float = 6,
-      ligament:Float = 6,
-      ?layout:PinBoltLayout):PanelJointPair {
+      ?options:PinBoltOptions):PanelJointPair {
+    final pinDiameter = options?.pinDiameter ?? 6.0;
+    final clearance = options?.clearance ?? 0.15;
+    final secondaryTravel = options?.secondaryTravel ?? 2.0;
+    final boltHole = options?.boltHole ?? 7.0;
+    final router = options?.router ?? 6.0;
+    final ligament = options?.ligament ?? 6.0;
+    final layout = options?.layout;
     if (!Math.isFinite(clearance)
       || clearance < 0 || !Math.isFinite(secondaryTravel) || secondaryTravel <= 0 || !Math.isFinite(pinDiameter)
       || pinDiameter <= 0 || !Math.isFinite(boltHole) || boltHole <= 0) {

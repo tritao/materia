@@ -271,7 +271,7 @@ class RobotArmFixture extends MachineAssembly {
       group("Joint " + (index + 1));
       addComponent(gearbox, specs[index].gearbox);
       addMate('$gearbox-mount', "fixed", 'joint${index + 1}', "gearbox", gearbox, "input");
-      addMotor('drive_${specs[index].id}', specs[index].id, 'joint${index + 1}', driver, 0.5, gearbox);
+      addMotor('drive_${specs[index].id}', specs[index].id, 'joint${index + 1}', driver, 0.5, {gearbox: gearbox});
     }
     group("Tool");
     include("tool", tool);
@@ -302,8 +302,10 @@ class RobotArmFixture extends MachineAssembly {
       rotorConnector,
       child,
       childConnector,
-      AssemblyVector(0, 1, 0),
-      spec.initial,
-      {lower: spec.lower, upper: spec.upper, velocity: null, effort: null});
+      {
+        axis: AssemblyVector(0, 1, 0),
+        value: spec.initial,
+        limits: {lower: spec.lower, upper: spec.upper, velocity: null, effort: null}
+      });
   }
 }

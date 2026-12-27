@@ -36,6 +36,13 @@ private struct Gap {
   public final top:Float;
 }
 
+private typedef FaceSpan = {
+  final a:Corner;
+  final b:Corner;
+  final nx:Float;
+  final ny:Float;
+}
+
 internal class RoomFaces {
   static function gap(gaps:Array<Gap>, o:Opening, at:Float, side:Int, top:Float, bottom:Null<Float>):Void {
     if (bottom != null) {
@@ -51,8 +58,11 @@ internal class RoomFaces {
     gaps.push(Gap(at - extra, at + o.width + extra, 0, top));
   }
 
-  static function face(runs:Array<Run>, a:Corner, b:Corner, nx:Float, ny:Float, gaps:Array<Gap>, bottom:Float,
-      top:Float):Void {
+  static function face(runs:Array<Run>, span:FaceSpan, gaps:Array<Gap>, bottom:Float, top:Float):Void {
+    final a = span.a;
+    final b = span.b;
+    final nx = span.nx;
+    final ny = span.ny;
     final x = b.x - a.x;
     final y = b.y - a.y;
     final length = Math.sqrt(x * x + y * y);
@@ -108,7 +118,7 @@ internal class RoomFaces {
           }
         }
       }
-      face(runs, a, b, -uy * sign, ux * sign, gaps, bottom ?? 0, top);
+      face(runs, {a: a, b: b, nx: -uy * sign, ny: ux * sign}, gaps, bottom ?? 0, top);
     }
   }
 
@@ -133,12 +143,11 @@ internal class RoomFaces {
               for (o in w.openings) gap(gaps, o, (v ? w.y : w.x) + o.along - lo, side, top, bottom);
             }
             if (v) {
-              face(runs, Corner("", "", cross, lo), Corner("", "", cross, hi), -side, 0, gaps, bottom ?? 0,
-                top);
-            }
-            else {
-              face(runs, Corner("", "", lo, cross), Corner("", "", hi, cross), 0, side, gaps, bottom ?? 0,
-                top);
+              face(runs, {a: Corner("", "", cross, lo), b: Corner("", "", cross, hi), nx: -side, ny: 0}, gaps,
+                bottom ?? 0, top);
+            } else {
+              face(runs, {a: Corner("", "", lo, cross), b: Corner("", "", hi, cross), nx: 0, ny: side}, gaps,
+                bottom ?? 0, top);
             }
           }
         }

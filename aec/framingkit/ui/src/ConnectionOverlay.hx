@@ -72,8 +72,14 @@ class ConnectionOverlay {
       if (axis.length == 0) return;
       final a = axis[0];
       final b = axis[1];
-      final segment = camera.projectSegmentWithMatrix(matrix, a.x / 1000, a.y / 1000, a.z / 1000, b.x / 1000,
-        b.y / 1000, b.z / 1000, width, height);
+      final segment = camera.projectSegmentWithMatrix(matrix, {
+        x0: a.x / 1000,
+        y0: a.y / 1000,
+        z0: a.z / 1000,
+        x1: b.x / 1000,
+        y1: b.y / 1000,
+        z1: b.z / 1000
+      }, width, height);
       if (segment == null) return;
       final path = PathBuilder();
       path.moveTo(segment[0].x, segment[0].y).lineTo(segment[1].x, segment[1].y);

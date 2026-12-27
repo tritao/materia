@@ -68,14 +68,14 @@ class TendingControllers extends MachineAssembly {
       BenchMill.STOCK_DEPTH,
       infeed.pitchX,
       infeed.pitchY,
-      0);
+      {firstMarkerId: 0});
     outfeedTray = PartTray(this.production.rows,
       this.production.columns,
       BenchMill.STOCK_WIDTH,
       BenchMill.STOCK_DEPTH,
       outfeed.pitchX,
       outfeed.pitchY,
-      4);
+      {firstMarkerId: 4});
     cellTable = TendingCellTable(reach.tableWidth, reach.tableDepth, reach.tableTop, reach.tableOffset);
     arm = CobotArm(reach.cls, TendingReach.tendingTool());
     group("Machine");

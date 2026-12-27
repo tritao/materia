@@ -118,7 +118,8 @@ class AssemblySimBridgeTests {
       Map()), [
         BlueprintPort.datum("in", "mount", BlueprintPose.identity())
       ], [], [], [PinnedAssetRef("plate.step", "deadbeef", "step")]);
-    registry.register(ComponentDescriptor("test.cad_plate", "CAD Plate", "1.0.0", Code, [], [],
+    registry.register(ComponentDescriptor({id: "test.cad_plate", label: "CAD Plate", version: "1.0.0",
+      sourceKind: Code}, [], [],
       (_inputs, _host) -> Ok(noMassBp), (_inputs, _host) -> InterfaceState(Map(), []))).unwrap();
 
     final evaluated = ComponentAssembly.open(SYNTHETIC_CHAIN_HXON, registry).unwrap();
@@ -225,7 +226,8 @@ assembly "Plate Override Mass" #plate_asm {
       ])
     ];
     final bp = Blueprint(id, "1.0.0", FeatureGraph(features), ports, facets, []);
-    return ComponentDescriptor(id, id, "1.0.0", Code, [], [], (_inputs, _host) -> Ok(bp),
+    return ComponentDescriptor({id: id, label: id, version: "1.0.0", sourceKind: Code}, [], [],
+      (_inputs, _host) -> Ok(bp),
       (_inputs, _host) -> InterfaceState(Map(), []));
   }
 

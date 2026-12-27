@@ -176,8 +176,13 @@ class ExtrusionFrameEditing {
         session.projectBaseline = evaluated.objects;
         session.configureAssembly(session.scene, overlaid.definition);
         session.installAssemblyRuntime(overlaid.definition, state, evaluated.localCentersByDefinition,
-          evaluated.metresPerUnit, record.assemblyDependentJoints, evaluated.faceDescriptorsByDefinition,
-          overlaid.overlay, definition, overlaid.problem);
+          evaluated.metresPerUnit, {
+            dependentJointIds: record.assemblyDependentJoints,
+            faceDescriptors: evaluated.faceDescriptorsByDefinition,
+            mates: overlaid.overlay,
+            generated: definition,
+            mateProblem: overlaid.problem
+          });
         session.setProjectPhysical(evaluated.physical);
         session.scene.refreshAssemblyProperties();
       } catch (failure:Exception) {

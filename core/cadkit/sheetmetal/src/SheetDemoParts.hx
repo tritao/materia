@@ -12,7 +12,11 @@ class SheetDemoParts {
   public static inline final RADIUS:Float = 1;
   public static function materialA():SheetMaterial {
     final grade = MaterialLibrary.require("mild-steel");
-    return SheetMaterial(grade.id, 1.5, kFactorsA(), null, grade.mechanical, RADIUS / 1.5);
+    return SheetMaterial(grade.id, 1.5, {
+      kFactors: kFactorsA(),
+      mechanical: grade.mechanical,
+      defaultRadiusRatio: RADIUS / 1.5
+    });
   }
   /** Material A's neutral axis, shared by fixtures that bend it with a process (K = 0.38). */
   public static function kFactorsA():KFactorTable {

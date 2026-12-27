@@ -107,15 +107,17 @@ class HobbingJob {
       final end = s.climb ? top : bottom;
       final turns = (top - bottom) / s.feedPerRevolution;
       final seconds = turns / tableRpm * 60;
-      passes.push(HobbingPass(depths[i],
-        shift,
-        distance,
-        engagement,
-        start,
-        end,
-        turns,
-        seconds,
-        nominalPhase - shift * Math.cos(hob.leadAngle) / spec.pitchRadius()));
+      passes.push(HobbingPass({
+        depth: depths[i],
+        shift: shift,
+        centreDistance: distance,
+        engagement: engagement,
+        zStart: start,
+        zEnd: end,
+        revolutions: turns,
+        seconds: seconds,
+        tablePhase: nominalPhase - shift * Math.cos(hob.leadAngle) / spec.pitchRadius()
+      }));
       time += seconds;
     }
     cuttingSeconds = time;

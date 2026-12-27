@@ -40,16 +40,20 @@ class LinearMountContactTests {
     };
     final derived = MountHoleDerivation.derive(stock,
       C45Bright,
-      rack,
-      "rack",
-      element.fingerprint("rack"),
-      pose,
-      element.connectors.map(c -> c.name),
-      element.thread,
-      element.bore.diameter,
-      element.bore.reference,
-      [TransferAfterCasting],
-      allocation);
+      {
+        component: rack,
+        path: "rack",
+        fingerprint: element.fingerprint("rack"),
+        placement: pose,
+        connectors: element.connectors.map(c -> c.name)
+      },
+      {
+        thread: element.thread,
+        clearanceDiameter: element.bore.diameter,
+        clearanceReference: element.bore.reference,
+        permitted: [TransferAfterCasting],
+        allocation: allocation
+      });
     final facet = machinekit.structural.InsertHoles.facet(derived.holes, width, length, height);
     final member = machinekit.structural.LinearMountSteel.receiver(width, length, height, derived);
     final parts:Array<Part> = [];
@@ -233,7 +237,7 @@ class LinearMountContactTests {
           final p = F.compose(railPose,
             c.frame);
           return {x: p.x, y: p.y, diameter: 7.0};
-        })}], null, "steel");
+        })}], {material: "steel"});
       final backingBody = own(backing.geometry());
       final railBody = own(cache.posed(rail, railPose));
       check(backingBody.distance(railBody) < 1e-6, "thin backing retains the rail datum and real base contact");

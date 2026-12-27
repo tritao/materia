@@ -49,11 +49,38 @@ typedef TableMachining = {
   var thread:String;
 }
 
+private typedef TablePoint = {
+  var x:Float;
+  var y:Float;
+  var z:Float;
+}
+
+private typedef TableExtent = {
+  var width:Float;
+  var depth:Float;
+  var height:Float;
+}
+
+typedef TSlotTableOptions = {
+  ?topThickness:Float,
+  ?frontInset:Float,
+  ?footHeight:Float,
+  ?lowerRailHeight:Float,
+  ?hardware:TSlotTableHardware,
+  ?rearBrace:Bool,
+  ?footprint:TSlotTableFootprint
+}
+
 /** Floor-standing, square-profile extrusion table. Dimensions are mm, top height includes feet
  * and worktop. Front inset moves the entire front support row toward the back. Connections are derived from an explicit
  * hardware specification; optional rear bracing is selected by the caller, not load-rated. */
 class TSlotTable extends MachineAssembly {
   public final profile:TSlotExtrusion;
+  public final topThickness:Float;
+  public final frontInset:Float;
+  public final footHeight:Float;
+  public final lowerRailHeight:Float;
+  public final rearBrace:Bool;
   public final hardware:TSlotTableHardware;
   public final hasOutriggers:Bool;
   public final baseWidth:Float;
@@ -74,19 +101,19 @@ class TSlotTable extends MachineAssembly {
       public final depth:Float,
       public final height:Float,
       profileName:String = "HFS5-4040",
-      public final topThickness:Float = 10,
-      public final frontInset:Float = 0,
-      public final footHeight:Float = 30,
-      public final lowerRailHeight:Float = 220,
-      ?hardware:TSlotTableHardware,
-      public final rearBrace:Bool = false,
-      ?footprint:TSlotTableFootprint) {
+      ?options:TSlotTableOptions) {
     super();
+    topThickness = options?.topThickness ?? 10;
+    frontInset = options?.frontInset ?? 0;
+    footHeight = options?.footHeight ?? 30;
+    lowerRailHeight = options?.lowerRailHeight ?? 220;
+    rearBrace = options?.rearBrace ?? false;
+    final footprint = options?.footprint;
     profile = TSlotExtrusion.forProfile(profileName);
     final s = profile.size;
-    this.hardware = hardware ?? TSlotTableHardware.forProfile(profile);
-    this.hardware.validate(profile);
-    hardware = this.hardware;
+    final resolvedHardware = options?.hardware ?? TSlotTableHardware.forProfile(profile);
+    resolvedHardware.validate(profile);
+    hardware = resolvedHardware;
     bracketScrew = SocketHeadCapScrew.metric(hardware.boltSize, hardware.bracketScrewLength(profile));
     slotNut = TableSlotNut(hardware);
     for (v in [width, depth, height, topThickness, footHeight,
@@ -140,7 +167,7 @@ class TSlotTable extends MachineAssembly {
         final px = ix * x;
         final py = iy < 0 ? front : back;
         final id = 'leg-$ix-$iy';
-        member(id, px, py, postBottom, px, py, top, !hasOutriggers);
+        member(id, {x: px, y: py, z: postBottom}, {x: px, y: py, z: top}, !hasOutriggers);
         if (!hasOutriggers) {
           operations.push({
             member: id,
@@ -158,9 +185,15 @@ class TSlotTable extends MachineAssembly {
     for (level in [{id: "upper", z: upper}, {id: "lower", z: lowerRailHeight}]) {
       for (iy in [-1, 1]) {
         final py = iy < 0 ? front : back;
-        member('${level.id}-cross-$iy', -x + s / 2, py, level.z, x - s / 2, py, level.z);
+        member('${level.id}-cross-$iy', {x: -x + s / 2, y: py, z: level.z}, {x: x - s / 2, y: py, z: level.z});
       }
-      for (ix in [-1, 1]) member('${level.id}-side-$ix', ix * x, front + s / 2, level.z, ix * x, back - s / 2, level.z);
+      for (ix in [-1, 1]) {
+        member('${level.id}-side-$ix', {x: ix * x, y: front + s / 2, z: level.z}, {
+          x: ix * x,
+          y: back - s / 2,
+          z: level.z
+        });
+      }
       // Each angle's local X points from the leg toward the rail, local Z is up.
       for (ix in [-1, 1]) {
         for (iy in [-1, 1]) {
@@ -208,7 +241,7 @@ class TSlotTable extends MachineAssembly {
       if (dz <= 2 * s) throw "Rear brace needs more height between the rail levels";
       final pose = AxisBuilder.orient(-x, back + s / 2, low, [2 * x / length, 0.0, dz / length], [0.0, 1.0, 0.0]);
       addPart("rear-brace", TableRearBrace(length, w, t, hardware.screwSpec().clearanceMedium), pose);
-      localBox("rear-brace", w, length + w, t, pose, 0, length / 2, 0);
+      localBox("rear-brace", {width: w, depth: length + w, height: t}, pose, {x: 0, y: length / 2, z: 0});
       for (end in [0, 1]) {
         final bearing = AssemblyFrames.compose(pose, AssemblyFrames.translation(0, end * length, t));
         fasten('rear-brace-$end', bearing, null, [0.0, 0.0, 1.0]);
@@ -356,10 +389,10 @@ class TSlotTable extends MachineAssembly {
     if (maxY - s / 2 - back >= 3 * s + 1) rows.push({id: "end-back", y: maxY - s / 2});
     for (ix in [-1, 1]) {
       final x = ix < 0 ? left : right;
-      member('base-side-$ix', x, minY, railZ, x, maxY, railZ);
+      member('base-side-$ix', {x: x, y: minY, z: railZ}, {x: x, y: maxY, z: railZ});
     }
     for (row in rows) {
-      member('base-cross-${row.id}', left + s / 2, row.y, railZ, right - s / 2, row.y, railZ);
+      member('base-cross-${row.id}', {x: left + s / 2, y: row.y, z: railZ}, {x: right - s / 2, y: row.y, z: railZ});
       for (ix in [-1, 1]) {
         // A normal corner angle rotated into the horizontal plane joins both rails' side slots.
         final dx = -ix;
@@ -417,8 +450,8 @@ class TSlotTable extends MachineAssembly {
     final t = hardware.bracketThickness;
     final w = s * 0.7;
     addPart(id, TableAngle(s, t, w, hardware.screwSpec().clearanceMedium), pose);
-    localBox(id + "-horizontal", s, w, t, pose, s / 2, 0, -t);
-    localBox(id + "-vertical", t, w, s, pose, t / 2, 0, -s);
+    localBox(id + "-horizontal", {width: s, depth: w, height: t}, pose, {x: s / 2, y: 0, z: -t});
+    localBox(id + "-vertical", {width: t, depth: w, height: s}, pose, {x: t / 2, y: 0, z: -s});
     fasten(id + "-leg",
       AssemblyFrames.compose(pose, AxisBuilder.orient(t, 0, -s / 2, [0.0, 1.0, 0.0], [1.0, 0.0, 0.0])));
     fasten(id + "-rail",
@@ -448,13 +481,9 @@ class TSlotTable extends MachineAssembly {
     if (screw == null) screw = bracketScrew;
     addPart(id + "-screw", screw, bearing);
     localBox(id + "-screw",
-      screw.spec.headDiameter,
-      screw.spec.headDiameter,
-      screw.length + screw.spec.headHeight,
+      {width: screw.spec.headDiameter, depth: screw.spec.headDiameter, height: screw.length + screw.spec.headHeight},
       bearing,
-      0,
-      0,
-      -screw.length);
+      {x: 0, y: 0, z: -screw.length});
     // Screw enters the extrusion's face at a depth `length-slotDepth+tipClearance` from the head bearing.
     var nutPose = AssemblyFrames.compose(bearing,
       AxisBuilder.orient(0,
@@ -472,17 +501,19 @@ class TSlotTable extends MachineAssembly {
       nutPose = AxisBuilder.orient(nutPose.x, nutPose.y, nutPose.z, across, [inward.x, inward.y, inward.z]);
     }
     addPart(id + "-nut", slotNut, nutPose);
-    localBox(id + "-nut", hardware.nutLength, hardware.nutWidth, hardware.nutThickness, nutPose, 0, 0, 0);
+    localBox(id + "-nut",
+      {width: hardware.nutLength, depth: hardware.nutWidth, height: hardware.nutThickness},
+      nutPose,
+      {x: 0, y: 0, z: 0});
   }
 
-  function localBox(id:String,
-      w:Float, d:Float, h:Float, pose:AssemblyFrame, x:Float, y:Float, z:Float):Void boxes.push({
-        id: id,
-        frame: AssemblyFrames.compose(pose, AssemblyFrames.translation(x, y, z)),
-        width: w,
-        depth: d,
-        height: h
-      });
+  function localBox(id:String, size:TableExtent, pose:AssemblyFrame, offset:TablePoint):Void boxes.push({
+    id: id,
+    frame: AssemblyFrames.compose(pose, AssemblyFrames.translation(offset.x, offset.y, offset.z)),
+    width: size.width,
+    depth: size.depth,
+    height: size.height
+  });
 
   public function cutList():Array<CutListLine> return frame.cutList();
   public function memberCuts():Array<{name:String, length:Float}> return [for (name in names) {
@@ -515,7 +546,13 @@ class TSlotTable extends MachineAssembly {
     return partPath(id);
   }
 
-  function member(id:String, x0:Float, y0:Float, z0:Float, x1:Float, y1:Float, z1:Float, foot:Bool = false):Void {
+  function member(id:String, start:TablePoint, end:TablePoint, foot:Bool = false):Void {
+    final x0 = start.x;
+    final y0 = start.y;
+    final z0 = start.z;
+    final x1 = end.x;
+    final y1 = end.y;
+    final z1 = end.z;
     frame.point(id + "-start", x0, y0, z0);
     frame.point(id + "-end", x1, y1, z1);
     frame.member(id, id + "-start", id + "-end", profile);

@@ -66,7 +66,8 @@ class WorktableBlueprint {
       case Ok(specs): specs;
       case Err(error): throw Exception('Invalid WorktableParams: $error');
     };
-    return ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
+    return ComponentDescriptor({id: ID, label: LABEL, version: ver, sourceKind: Code}, inputs, [],
+      (resolved, host) -> build(ver, resolved, host),
       (resolved, host) -> describe(resolved, host));
   }
 
@@ -177,7 +178,7 @@ class WorktableBlueprint {
     final threadMat:ThreadMaterialKind = params.kind == "slotted" ? Aluminium : Steel;
     final topBoltedFace = BoltedFaceFacet.tapped("top_surface", topPose,
       BoltedFaceFacet.rectangularHoles(Length.mm(w - 160.0), Length.mm(d - 160.0)), boltSize, Length.mm(14.0),
-      Length.mm(topT), false, threadMat, true, "top_surface");
+      Length.mm(topT), {material: threadMat, rated: true, portName: "top_surface"});
 
     final kindCode = switch params.kind {
       case "weld": "WLD";

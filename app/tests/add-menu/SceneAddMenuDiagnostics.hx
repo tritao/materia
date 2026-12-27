@@ -92,8 +92,7 @@ class SceneAddMenuDiagnostics {
     haxeon.ui.host.UiHost.run(context -> {
       host = context;
       final editor = ReferenceEditorApp(context.fonts, output + "/workspace.json",
-        dark ? haxeon.ui.theme.Theme.dark() : haxeon.ui.theme.Theme.light(), null, context,
-        null, null, null, true);
+        dark ? haxeon.ui.theme.Theme.dark() : haxeon.ui.theme.Theme.light(), {hostContext: context, demo: true});
       editor.workspace.close("start");
       editor.workspace.activate("hierarchy");
       app = editor;
@@ -117,8 +116,7 @@ class SceneAddMenuDiagnostics {
     std.fs.Files.createDirectory(output).unwrap();
     final rows:Array<std.json.JsonValue> = [];
     for (size in [[1320.0, 900.0], [1000.0, 650.0], [1920.0, 1080.0]]) {
-      final editor = ReferenceEditorApp(fonts, output + '/workspace-${size[0]}.json', null, null, null, null, null,
-        null, true);
+      final editor = ReferenceEditorApp(fonts, output + '/workspace-${size[0]}.json', null, {demo: true});
       editor.workspace.close("start");
       editor.workspace.activate("hierarchy");
       final frame = LayoutFrame(size[0], size[1]);

@@ -242,35 +242,46 @@ class TendingTableChecks {
     near(TSlotExtrusion.forProfile("HFS5-2020").modeledSlotDepth(), 3.5, "2020 modeled corner web");
     near(TSlotExtrusion.forProfile("HFS5-4040").modeledSlotDepth(), 6, "4040 modeled slot");
     final tables = [
-      TSlotTable(320, 240, 650, "HFS5-2020", 10, 0, 25, 150),
-      TSlotTable(540, 330, 1020, "HFS5-4040", 10, 100),
-      TSlotTable(1200, 700, 900, "HFS5-4040", 18, 0, 40, 200, null, true),
-      TSlotTable(600, 400, 750, "HFS5-2020", 12, 40, 35, 180, null, true),
+      TSlotTable(320, 240, 650, "HFS5-2020", {topThickness: 10, frontInset: 0, footHeight: 25, lowerRailHeight: 150}),
+      TSlotTable(540, 330, 1020, "HFS5-4040", {topThickness: 10, frontInset: 100}),
+      TSlotTable(1200, 700, 900, "HFS5-4040",
+        {topThickness: 18, frontInset: 0, footHeight: 40, lowerRailHeight: 200, rearBrace: true}),
+      TSlotTable(600, 400, 750, "HFS5-2020",
+        {topThickness: 12, frontInset: 40, footHeight: 35, lowerRailHeight: 180, rearBrace: true}),
       TSlotTable(540,
         330,
         1020,
         "HFS5-4040",
-        10,
-        100,
-        30,
-        220,
-        null,
-        true,
-        {width: 720, depth: 670, offsetX: 90, offsetY: -170}),
-      TSlotTable(320, 240, 650, "HFS5-2020", 10, 0, 25, 150, null, true, {width: 500, depth: 450})
+        {
+          topThickness: 10,
+          frontInset: 100,
+          footHeight: 30,
+          lowerRailHeight: 220,
+          rearBrace: true,
+          footprint: {width: 720, depth: 670, offsetX: 90, offsetY: -170}
+        }),
+      TSlotTable(320, 240, 650, "HFS5-2020", {
+        topThickness: 10,
+        frontInset: 0,
+        footHeight: 25,
+        lowerRailHeight: 150,
+        rearBrace: true,
+        footprint: {width: 500, depth: 450}
+      })
     ];
     for (table in tables) verify(table);
     // A supplied hardware specification follows the same fitting rules as a preset.
     final custom = TSlotTableHardware("M3", 2.7, 9, 12, 1.6, "M5", 10);
-    verify(TSlotTable(400, 300, 700, "HFS5-2020", 10, 0, 30, 150, custom));
+    verify(TSlotTable(400, 300, 700, "HFS5-2020",
+      {topThickness: 10, frontInset: 0, footHeight: 30, lowerRailHeight: 150, hardware: custom}));
     rejects(() -> {
       TSlotTable(100, 100, 200);
     }, "Reject undersized frame");
     rejects(() -> {
-      TSlotTable(320, 240, 650, "HFS5-2020", 3);
+      TSlotTable(320, 240, 650, "HFS5-2020", {topThickness: 3});
     }, "Reject thin counterbored top");
     rejects(() -> {
-      TSlotTable(320, 240, 650, "HFS5-2020", 10, 0, 10);
+      TSlotTable(320, 240, 650, "HFS5-2020", {topThickness: 10, frontInset: 0, footHeight: 10});
     }, "Reject foot without locknut access");
     rejects(() -> {
       TSlotTable(320, 240, 650, "HFS5-2040");
@@ -291,20 +302,28 @@ class TendingTableChecks {
         7, 9, 12, 1.6, "M5", 10).validate(TSlotExtrusion.forProfile("HFS5-2020"));
     }, "Reject blocked angle driver access");
     rejects(() -> {
-      TSlotTable(540, 330, 1020, "HFS5-4040", 10, 100, 30, 220, null, true, {width: 400, depth: 600});
+      TSlotTable(540, 330, 1020, "HFS5-4040", {
+        topThickness: 10,
+        frontInset: 100,
+        footHeight: 30,
+        lowerRailHeight: 220,
+        rearBrace: true,
+        footprint: {width: 400, depth: 600}
+      });
     }, "Reject base narrower than supported upper frame");
     rejects(() -> {
       TSlotTable(540,
         330,
         1020,
         "HFS5-4040",
-        10,
-        100,
-        30,
-        220,
-        null,
-        true,
-        {width: 720, depth: 670, offsetX: 200});
+        {
+          topThickness: 10,
+          frontInset: 100,
+          footHeight: 30,
+          lowerRailHeight: 220,
+          rearBrace: true,
+          footprint: {width: 720, depth: 670, offsetX: 200}
+        });
     }, "Reject offset that leaves a post outside base");
     final layout = TendingReachLayout.decode(TendingReachCertificate.JSON).result;
     final banks = TendingCellTable(layout.tableWidth, layout.tableDepth, layout.tableTop, layout.tableOffset);

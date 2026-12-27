@@ -64,16 +64,18 @@ class CadGeometryData extends GeometryData {
       faceB:Int = -1):Void {
     cadStrokes.push({points: points, id: id, feature: feature, step: step, faceA: faceA, faceB: faceB});
     if (showsStroke(feature)) {
-      super.addStrokeSegment(points[0],
-        points[1],
-        points[2],
-        points[3],
-        points[4],
-        points[5],
-        id,
-        step,
-        faceA,
-        faceB);
+      super.addStrokeSegment({
+        startX: points[0],
+        startY: points[1],
+        startZ: points[2],
+        endX: points[3],
+        endY: points[4],
+        endZ: points[5],
+        edgeIndex: id,
+        step: step,
+        faceA: faceA,
+        faceB: faceB
+      });
     }
   }
   inline function showsStroke(feature:Bool):Bool return edgeMode == All || (edgeMode == Feature && feature);
@@ -89,7 +91,18 @@ class CadGeometryData extends GeometryData {
     for (stroke in cadStrokes) {
       if (showsStroke(stroke.feature)) {
         final p = stroke.points;
-        super.addStrokeSegment(p[0], p[1], p[2], p[3], p[4], p[5], stroke.id, stroke.step, stroke.faceA, stroke.faceB);
+        super.addStrokeSegment({
+          startX: p[0],
+          startY: p[1],
+          startZ: p[2],
+          endX: p[3],
+          endY: p[4],
+          endZ: p[5],
+          edgeIndex: stroke.id,
+          step: stroke.step,
+          faceA: stroke.faceA,
+          faceB: stroke.faceB
+        });
       }
     }
   }

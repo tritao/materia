@@ -60,39 +60,31 @@ struct Quat implements Hashable {
   /** Builds a unit quaternion from a row-major 3x3 rotation matrix (9 values). */
   public static function fromRowMajorMatrix(m:Array<Float>):Quat {
     if (m == null || m.length != 9) throw "Rotation matrix requires exactly nine components";
-    return fromMatrixEntries(m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8]);
+    return fromMatrixRows(Vec3(m[0], m[1], m[2]), Vec3(m[3], m[4], m[5]), Vec3(m[6], m[7], m[8]));
   }
 
   /** Builds a unit quaternion from a column-major 3x3 rotation matrix (9 values). */
   public static function fromColumnMajorMatrix(m:Array<Float>):Quat {
     if (m == null || m.length != 9) throw "Rotation matrix requires exactly nine components";
-    return fromMatrixEntries(m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]);
+    return fromMatrixRows(Vec3(m[0], m[3], m[6]), Vec3(m[1], m[4], m[7]), Vec3(m[2], m[5], m[8]));
   }
 
-  static function fromMatrixEntries(r00:Float,
-      r01:Float,
-      r02:Float,
-      r10:Float,
-      r11:Float,
-      r12:Float,
-      r20:Float,
-      r21:Float,
-      r22:Float):Quat {
-    final trace = r00 + r11 + r22;
+  static function fromMatrixRows(r0:Vec3, r1:Vec3, r2:Vec3):Quat {
+    final trace = r0.x + r1.y + r2.z;
     if (trace > 0.0) {
       final s = Math.sqrt(trace + 1.0) * 2.0;
-      return Quat((r21 - r12) / s, (r02 - r20) / s, (r10 - r01) / s, 0.25 * s).normalized();
+      return Quat((r2.y - r1.z) / s, (r0.z - r2.x) / s, (r1.x - r0.y) / s, 0.25 * s).normalized();
     }
-    if (r00 > r11 && r00 > r22) {
-      final s = Math.sqrt(1.0 + r00 - r11 - r22) * 2.0;
-      return Quat(0.25 * s, (r01 + r10) / s, (r02 + r20) / s, (r21 - r12) / s).normalized();
+    if (r0.x > r1.y && r0.x > r2.z) {
+      final s = Math.sqrt(1.0 + r0.x - r1.y - r2.z) * 2.0;
+      return Quat(0.25 * s, (r0.y + r1.x) / s, (r0.z + r2.x) / s, (r2.y - r1.z) / s).normalized();
     }
-    if (r11 > r22) {
-      final s = Math.sqrt(1.0 + r11 - r00 - r22) * 2.0;
-      return Quat((r01 + r10) / s, 0.25 * s, (r12 + r21) / s, (r02 - r20) / s).normalized();
+    if (r1.y > r2.z) {
+      final s = Math.sqrt(1.0 + r1.y - r0.x - r2.z) * 2.0;
+      return Quat((r0.y + r1.x) / s, 0.25 * s, (r1.z + r2.y) / s, (r0.z - r2.x) / s).normalized();
     }
-    final s = Math.sqrt(1.0 + r22 - r00 - r11) * 2.0;
-    return Quat((r02 + r20) / s, (r12 + r21) / s, 0.25 * s, (r10 - r01) / s).normalized();
+    final s = Math.sqrt(1.0 + r2.z - r0.x - r1.y) * 2.0;
+    return Quat((r0.z + r2.x) / s, (r1.z + r2.y) / s, 0.25 * s, (r1.x - r0.y) / s).normalized();
   }
 
   public function isFinite():Bool return Math.isFinite(x) && Math.isFinite(y) && Math.isFinite(z) && Math.isFinite(w);

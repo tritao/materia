@@ -225,22 +225,35 @@ class HobbingForceTests {
       Math.pow(2, 1 - material.mc),
       "feed exponent at fixed edge width/travel");
     final p = GashPass(0, 0, 0, 0.5, 1);
-    final sample = HobbingForceSample(p, 0.1, 10, 16, 30, 1, 20 * Math.PI / 180, material);
+    final sample = HobbingForceSample(p, {
+      volume: 0.1,
+      travel: 10,
+      radius: 16,
+      workRadius: 30,
+      edgeWidth: 1,
+      pressureAngle: 20 * Math.PI / 180
+    }, material);
     near(sample.chipArea, 0.01, "volume / travel");
     near(sample.power, sample.hobTorque * 10 / 16, "torque times omega");
     near(sample.radialForce, sample.tangentialForce * Math.tan(20 * Math.PI / 180), "separating force assumption");
     final history = HobbingForceHistory();
     history.add(sample);
-    history.add(HobbingForceSample(GashPass(1, 1, 0.5, 1, 1.5),
-      0.1,
-      10,
-      16,
-      30,
-      1,
-      20 * Math.PI / 180,
-      material));
-    history.add(HobbingForceSample(GashPass(0,
-      2, 1.5, 1.75, 2), 0, 10, 16, 30, 1, 20 * Math.PI / 180, material));
+    history.add(HobbingForceSample(GashPass(1, 1, 0.5, 1, 1.5), {
+      volume: 0.1,
+      travel: 10,
+      radius: 16,
+      workRadius: 30,
+      edgeWidth: 1,
+      pressureAngle: 20 * Math.PI / 180
+    }, material));
+    history.add(HobbingForceSample(GashPass(0, 2, 1.5, 1.75, 2), {
+      volume: 0,
+      travel: 10,
+      radius: 16,
+      workRadius: 30,
+      edgeWidth: 1,
+      pressureAngle: 20 * Math.PI / 180
+    }, material));
     final stats = history.statistics(0, 2);
     final f = sample.radialForce;
     near(stats.radialMeanN, f, "overlapping radial window time mean");

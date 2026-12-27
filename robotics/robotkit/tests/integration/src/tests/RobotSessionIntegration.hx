@@ -23,22 +23,16 @@ class RobotSessionIntegration {
       while (Int64.compare(Int64.sub(NativeKit.nk_time_now_ns(), syncStart), Int64.ofInt(1200000000)) < 0) {
         if (!first.poll()) first.wait(0.01);
       }
-      first.submitPlan(robotkit.execution.ExecutionPlanSubmission(Int64.ofInt(901),
-        Int64.ofInt(1),
-        Int64.ofInt(0),
-        0,
-        [0.0, 0.0, 0.0],
-        [0.0, 0.0, 0.0],
-        [0.0, 0.0, 0.0],
-        [robotkit.execution.TrajectorySegment(Int64.ofInt(0),
+      first.submitPlan(robotkit.execution.ExecutionPlanSubmission(Int64.ofInt(901), Int64.ofInt(1), Int64.ofInt(0), 0, {
+        position: [0.0, 0.0, 0.0],
+        velocity: [0.0, 0.0, 0.0],
+        acceleration: [0.0, 0.0, 0.0]
+      }, [robotkit.execution.TrajectorySegment(Int64.ofInt(0),
         Int64.ofInt(1000000000),
-        [[0.0, 0.1], [0.0, 0.0], [0.0, 0.0]])],
-        null,
-        null,
-        [0.01, 0.01, 0.01],
-        null,
-        null,
-        true));
+        [[0.0, 0.1], [0.0, 0.0], [0.0, 0.0]])], {
+          positionTolerances: [0.01, 0.01, 0.01],
+          endsAtRest: true
+        }));
       waitFor(first,
         () -> first.latestState != null && first.latestState.q.length > 0 && first.latestState.q[0] > 0.05,
         'RKD6 plan did not reach minimal device: safety=${safetyOf(first)} '
@@ -129,22 +123,14 @@ class RobotSessionIntegration {
         return state != null && Int64.compare(state.sequence, anchorSequence) > 0
           && state.sessionState == RobotKitRuntimeConstants.RK_SESSION_IDLE && Math.abs(state.q[0] - anchor[0]) < 1e-6;
       }, "lease test did not establish a commanded position anchor");
-      controller.submitPlan(robotkit.execution.ExecutionPlanSubmission(Int64.ofInt(801),
-        Int64.ofInt(1),
-        Int64.ofInt(0),
-        0,
-        anchor,
-        [0.0, 0.0, 0.0],
-        [0.0, 0.0, 0.0],
-        [for (index in 0...4) robotkit.execution.TrajectorySegment(Int64.fromFloat(index * 2000000000.0),
+      controller.submitPlan(robotkit.execution.ExecutionPlanSubmission(Int64.ofInt(801), Int64.ofInt(1), Int64.ofInt(0),
+        0, {
+          position: anchor,
+          velocity: [0.0, 0.0, 0.0],
+          acceleration: [0.0, 0.0, 0.0]
+        }, [for (index in 0...4) robotkit.execution.TrajectorySegment(Int64.fromFloat(index * 2000000000.0),
         Int64.ofInt(2000000000),
-        [[anchor[0] + index * 0.02, 0.01], [anchor[1], 0.0], [anchor[2], 0.0]])],
-        null,
-        null,
-        null,
-        null,
-        null,
-        false));
+        [[anchor[0] + index * 0.02, 0.01], [anchor[1], 0.0], [anchor[2], 0.0]])], {endsAtRest: false}));
       waitFor(controller,
         () -> controller.latestState != null && Int64.compare(controller.latestState.activePlanId,
         Int64.ofInt(801)) == 0,
@@ -267,14 +253,12 @@ class RobotSessionIntegration {
       }
       if (!observerCommandRejected) throw "observer command was not rejected by the client lease boundary";
       var observerPlanRejected = false;
-      try observer.submitPlan(robotkit.execution.ExecutionPlanSubmission(Int64.ofInt(800),
-        Int64.ofInt(1),
-        Int64.ofInt(0),
-        0,
-        [0.0, 0.0, 0.0],
-        [0.0, 0.0, 0.0],
-        [0.0, 0.0, 0.0],
-        [robotkit.execution.TrajectorySegment(Int64.ofInt(0),
+      try observer.submitPlan(robotkit.execution.ExecutionPlanSubmission(Int64.ofInt(800), Int64.ofInt(1),
+        Int64.ofInt(0), 0, {
+          position: [0.0, 0.0, 0.0],
+          velocity: [0.0, 0.0, 0.0],
+          acceleration: [0.0, 0.0, 0.0]
+        }, [robotkit.execution.TrajectorySegment(Int64.ofInt(0),
         Int64.ofInt(100000000),
         [[0.0, 0.0], [0.0, 0.0], [0.0, 0.0]])])) catch (_:Exception) observerPlanRejected = true;
       if (!observerPlanRejected) throw "observer plan was not rejected by the client lease boundary";
@@ -303,14 +287,12 @@ class RobotSessionIntegration {
         && controller.latestState.q.length > 0 && controller.latestState.q[0] == 0.5,
         "controller command did not reach the runtime");
       waitFor(observer, () -> observerState, "observer did not receive read-only state fanout");
-      controller.submitPlan(robotkit.execution.ExecutionPlanSubmission(Int64.ofInt(802),
-        Int64.ofInt(1),
-        Int64.ofInt(0),
-        0,
-        [0.0, 0.0, 0.0],
-        [0.0, 0.0, 0.0],
-        [0.0, 0.0, 0.0],
-        [robotkit.execution.TrajectorySegment(Int64.ofInt(0),
+      controller.submitPlan(robotkit.execution.ExecutionPlanSubmission(Int64.ofInt(802), Int64.ofInt(1), Int64.ofInt(0),
+        0, {
+          position: [0.0, 0.0, 0.0],
+          velocity: [0.0, 0.0, 0.0],
+          acceleration: [0.0, 0.0, 0.0]
+        }, [robotkit.execution.TrajectorySegment(Int64.ofInt(0),
         Int64.ofInt(100000000),
         [[0.0, 0.0], [0.0, 0.0], [0.0, 0.0]])]));
       waitFor(controller, () -> controller.lastFault != null, "rejected plan did not return a fault");

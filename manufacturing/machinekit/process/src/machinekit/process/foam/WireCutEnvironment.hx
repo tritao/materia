@@ -93,6 +93,15 @@ class WireCutEnvironment {
     if (found != job.program.stocks.length) throw "Wire preflight cannot resolve every stock occurrence";
     var safe = high[2];
     for (fixture in fixtures) safe = Math.max(safe, fixture.maxZ);
-    stock = SetupStock(low[0], high[0], low[1], high[1], high[2], low[2], safe + 0.05, fixtures);
+    stock = SetupStock({
+      minX: low[0],
+      maxX: high[0],
+      minY: low[1],
+      maxY: high[1],
+      top: high[2],
+      bottom: low[2],
+      safeZ: safe + 0.05,
+      fixtures: fixtures
+    });
   }
 }

@@ -155,12 +155,12 @@ class RobotRuntime implements std.Disposable {
     if (value.get_supports_effort_targets() != 0) modes.push(Effort);
     if (value.get_supports_position_targets() != 0 && value.get_supports_effort_targets() != 0) modes.push(Servo);
     final execution = value.get_supports_execution_plans() != 0 ? robotkit.core.ExecutionCapabilities(true,
-      TrajectoryCoreConstants.MK_MAX_DEGREE,
-      RobotKitRuntimeConstants.RK_MAX_TRAJECTORY_JOINTS,
-      RobotKitRuntimeConstants.RK_MAX_TRAJECTORY_QUEUE_POINTS,
-      true,
-      true,
-      true,
+      {
+        maximumPolynomialDegree: TrajectoryCoreConstants.MK_MAX_DEGREE,
+        maximumJoints: RobotKitRuntimeConstants.RK_MAX_TRAJECTORY_JOINTS,
+        maximumSegments: RobotKitRuntimeConstants.RK_MAX_TRAJECTORY_QUEUE_POINTS
+      },
+      {timedEvents: true, replacementBoundaries: true, holdResume: true},
       Proven) : robotkit.core.ExecutionCapabilities.unavailable();
     return robotkit.core.RobotCapabilities(id,
       value.get_joint_count(),
@@ -887,21 +887,16 @@ class RobotRuntime implements std.Disposable {
     final resolvedValues = valuesOwned ?? (if (values.length == 0) ImmutableFloatArray.EMPTY
       else if (values.length == 1 && values[0] == 0.0) ImmutableFloatArray.DIGITAL_ZERO
       else if (values.length == 1 && values[0] == 1.0) ImmutableFloatArray.DIGITAL_ONE else null);
-    final frame = SensorFrame(config.id,
-      config.kind,
-      config.frameId,
-      sequence,
-      sourceTimestampNs,
-      resolvedValues != null ? EMPTY_FLOATS : values,
-      NativeKit.nk_time_now_ns(),
-      config.linkId,
-      null,
-      null,
-      sourceClockId,
-      "robotkit.monotonic",
-      image,
-      config.mount,
-      resolvedValues);
+    final frame = SensorFrame(config.id, config.kind, config.frameId, sequence, sourceTimestampNs,
+      resolvedValues != null ? EMPTY_FLOATS : values, {
+        receivedTimestampNs: NativeKit.nk_time_now_ns(),
+        linkId: config.linkId,
+        sourceClockId: sourceClockId,
+        receivedClockId: "robotkit.monotonic",
+        image: image,
+        sharedMount: config.mount,
+        valuesOwned: resolvedValues
+      });
     externalState.withVoid(ext -> {
       final previous = ext.frames.get(sensorId);
       if (previous != null && Int64.compare(sequence, previous.sequence) <= 0)

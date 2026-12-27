@@ -4,6 +4,14 @@ import MotionKitNative;
 import TrajectoryCore;
 import motionkit.kinematics.PathDriveLimits;
 
+/** Per-coordinate position and rate bounds for constrained redundancy refinement. */
+typedef RefinementLimits = {
+  lower:Array<Float>,
+  upper:Array<Float>,
+  velocity:Array<Float>,
+  acceleration:Array<Float>
+}
+
 /** Native banded QP over redundancy values and path derivatives. The caller
  * states the whole problem as linear bounds and squared linear costs at the
  * knots; exact IK then checks the resulting geometry. Drive limits apply only
@@ -13,13 +21,15 @@ class ConstrainedRefinement {
    * otherwise equal fits. */
   static inline final CURVATURE_WEIGHT = 0.01;
   public static function fit(distances:Array<Float>,
-      lower:Array<Float>,
-      upper:Array<Float>,
-      velocity:Array<Float>,
-      acceleration:Array<Float>,
+      coordinateLimits:RefinementLimits,
       drives:Null<PathDriveLimits>,
       bounds:Array<mk_refinement_bound>,
       costs:Array<mk_refinement_cost>):Array<RedundancyCurve> {
+    if (coordinateLimits == null) throw "Constrained refinement requires coordinate limits";
+    final lower = coordinateLimits.lower;
+    final upper = coordinateLimits.upper;
+    final velocity = coordinateLimits.velocity;
+    final acceleration = coordinateLimits.acceleration;
     final n = distances.length;
     final d = lower.length;
     if (n < 2 || d < 1 || upper.length != d || velocity.length != d || acceleration.length != d || bounds == null

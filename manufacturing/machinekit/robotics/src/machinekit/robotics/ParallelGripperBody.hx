@@ -51,18 +51,19 @@ class ParallelGripperBody extends MachineComponent {
     addPort({name: "close", kind: Signal, role: Consumer, iface: Plug("24V-input", 2), required: false});
     addFacet(GripFacet(spec.totalJawTravel,
       spec.ratedGripForce,
-      "open",
-      "close",
-      "gripped",
-      "tcp",
-      spec.minimumPartWidth(),
-      spec.expectedPartWidth,
-      spec.maximumPartWidth(),
-      spec.fingerLength,
-      spec.fingerPadFrictionCoefficient,
-      spec.fingerPadTorsionalFrictionMm,
-      [ParallelGripper.FINGER_LEFT, ParallelGripper.FINGER_RIGHT],
-      spec.supportStep));
+      {openPort: "open", closePort: "close", graspSensor: "gripped", contactConnector: "tcp"},
+      {
+        minimumMm: spec.minimumPartWidth(),
+        nominalMm: spec.expectedPartWidth,
+        maximumMm: spec.maximumPartWidth()
+      },
+      {
+        lengthMm: spec.fingerLength,
+        padFrictionCoefficient: spec.fingerPadFrictionCoefficient,
+        padTorsionalFrictionMm: spec.fingerPadTorsionalFrictionMm,
+        padMembers: [ParallelGripper.FINGER_LEFT, ParallelGripper.FINGER_RIGHT],
+        supportStep: spec.supportStep
+      }));
     addFacet(CollisionHullFacet.fromBoxes(housingCollisionBoxes(spec)));
   }
 
@@ -81,9 +82,11 @@ class ParallelGripperBody extends MachineComponent {
       v.number("expectedPartWidth"),
       v.number("fingerLength"),
       v.number("openingTravel"),
-      v.boolean("supportStep"),
-      v.optionalNumber("fingerDepth"),
-      v.optionalNumber("fingerWidth"))),
+      {
+        supportStep: v.boolean("supportStep"),
+        fingerDepth: v.optionalNumber("fingerDepth"),
+        fingerWidth: v.optionalNumber("fingerWidth")
+      })),
       true));
   }
 

@@ -87,6 +87,23 @@ typedef CastingDesignReport = {
   var metrics:CastingDesignMetrics;
 }
 
+typedef CastabilityAnalysisInput = {
+  var fill:Null<FillReport>;
+  var sections:Null<OrthogonalSectionReport>;
+  var expectedSourceFingerprint:String;
+  var expectedProcessFingerprint:String;
+  var ?plannerChecks:Array<ToolingValidation>;
+  var ?aggregate:AggregateGate.AggregateReport;
+}
+
+private typedef ProposalDetails = {
+  var ?measured:Float;
+  var ?target:Float;
+  var ?axis:SectionAxis;
+  var ?region:MoldBox;
+  var ?point:{x:Float, y:Float, z:Float};
+}
+
 /** Cheap screening over exact shared section/fill records. No CFD, adhesion,
  * geometry edits or duplicate sweep solver.
  */
@@ -105,22 +122,19 @@ class CastabilityAnalysis {
       action:CastabilityAction,
       owner:ProposalOwner,
       instruction:String,
-      ?measured:Float,
-      ?target:Float,
-      ?axis:SectionAxis,
-      ?region:MoldBox,
-      ?point:{x:Float, y:Float, z:Float}):CastabilityProposal {
+      ?details:ProposalDetails):CastabilityProposal {
+    final target = details?.target;
     final record:CastabilityProposal = {
       id: "proposal",
       rule: rule,
       sourceIds: sources(ids),
       action: action,
       owner: owner,
-      measuredMm: measured,
+      measuredMm: details?.measured,
       targetMm: target,
-      axis: axis,
-      region: region,
-      point: point,
+      axis: details?.axis,
+      region: details?.region,
+      point: details?.point,
       instruction: instruction,
       sourceParameterId: null,
       proposedValue: target
@@ -149,19 +163,22 @@ class CastabilityAnalysis {
     WidenPassage,
     DesignReview,
     "Source decision required: increase this material gap or select a finer qualified mix. Geometry is unchanged.",
-    finding.gap.measuredMm,
-    finding.requiredMm,
-    finding.gap.axis,
-    finding.gap.region)];
+    {
+      measured: finding.gap.measuredMm,
+      target: finding.requiredMm,
+      axis: finding.gap.axis,
+      region: finding.gap.region
+    })];
 
   public static function analyze(document:ToolingDocument,
       raw:CastingProcessSpec,
-      fill:Null<FillReport>,
-      sections:Null<OrthogonalSectionReport>,
-      expectedSourceFingerprint:String,
-      expectedProcessFingerprint:String,
-      ?plannerChecks:Array<ToolingValidation>,
-      ?aggregate:AggregateGate.AggregateReport):CastabilityReport {
+      input:CastabilityAnalysisInput):CastabilityReport {
+    final fill = input.fill;
+    final sections = input.sections;
+    final expectedSourceFingerprint = input.expectedSourceFingerprint;
+    final expectedProcessFingerprint = input.expectedProcessFingerprint;
+    final plannerChecks = input.plannerChecks;
+    var aggregate = input.aggregate;
     final d = ToolingCodec.copy(document);
     final spec = ProcessSpecs.copy(raw);
     if (spec.recipeFingerprint != ToolingCodec.recipeFingerprint(d.recipe)) throw "Stale castability recipe";
@@ -219,11 +236,7 @@ class CastabilityAnalysis {
             ReduceSection,
             DesignReview,
             "Reduce the section near this witness or select a compound whose datasheet admits it; recheck structural performance.",
-            bound.lowerDiameterMm,
-            limit,
-            null,
-            null,
-            bound.witness));
+            {measured: bound.lowerDiameterMm, target: limit, point: bound.witness}));
         }
         else if (bound.upperDiameterMm > limit + 1e-7) {
           proposals.push(proposal("process.compound.datasheet",
@@ -231,11 +244,7 @@ class CastabilityAnalysis {
             AnalyzeJunction,
             ProcessReview,
             "Refine the section interval until it resolves the datasheet threshold; no midpoint acceptance.",
-            null,
-            limit,
-            null,
-            null,
-            bound.witness));
+            {target: limit, point: bound.witness}));
         }
       }
     }
@@ -267,11 +276,7 @@ class CastabilityAnalysis {
           RouteVent,
           ToolingReview,
           "Route a continuous vent from this candidate ceiling point to atmosphere, with a sealing/plug plan; if it crosses casting material, request a source change. For a hardware-bounded recess, an explicitly specified pre-pour fill/seal is an alternative: model its actual occupied volume before treating the recess as closed. Rerun topology and CAD.",
-          null,
-          null,
-          null,
-          null,
-          pocket.proposedVentPoint));
+          {point: pocket.proposedVentPoint}));
       }
     }
     final strategies = materia.tooling.casting.CastingStrategies.resolve(d);

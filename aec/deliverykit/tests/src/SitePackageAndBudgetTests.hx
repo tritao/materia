@@ -31,7 +31,7 @@ function near(actual:Float, expected:Float, tol:Float = 1e-2):Void
 
 @:test function siteBudgetRollsUpTwoHousesWarehouseAndEarthworksWithoutDoubleCounting():Void {
   final doc = SiteDocument.loadText(estateSource, estateLoader).unwrap();
-  final budget = SiteBudget.compute(doc, option: "self", revision: "S-test").unwrap();
+  final budget = SiteBudget.compute(doc, {option: "self", revision: "S-test"}).unwrap();
 
   Expect.equal(budget.buildings.length, 3);
   Expect.equal(budget.housingCount, 2);
@@ -80,9 +80,9 @@ function near(actual:Float, expected:Float, tol:Float = 1e-2):Void
   Expect.that(budget.account.total("kg", QuantityBasis.Ordered) > warehouse.steelKg);
 
   // Hired option switches both houses cleanly without mixing self and hired lines.
-  final hired = SiteBudget.compute(doc, option: "hired", revision: "S-test").unwrap();
+  final hired = SiteBudget.compute(doc, {option: "hired", revision: "S-test"}).unwrap();
   Expect.that(hired.account.verifyComplete().isOk());
-  Expect.that(SiteBudget.compute(doc, option: "both").isErr());
+  Expect.that(SiteBudget.compute(doc, {option: "both"}).isErr());
 
   // Summary and CSV outputs contain all buildings, earthworks, and totals.
   final summary = budget.summary();
@@ -178,7 +178,7 @@ Site "Office Plot" #office-plot {
 }
 ';
   final doc = SiteDocument.loadText(siteText, path -> path == "office.hxon" ? Ok(linedOffice) : Err(path)).unwrap();
-  final budget = SiteBudget.compute(doc, option: "self", revision: "S-off").unwrap();
+  final budget = SiteBudget.compute(doc, {option: "self", revision: "S-off"}).unwrap();
   Expect.equal(budget.generalCount, 1);
   Expect.equal(budget.housingCount, 0);
   final entry = budget.buildings[0];

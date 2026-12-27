@@ -595,15 +595,26 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   public function new(?fonts:FontCollection,
       ?workspaceFile:String,
       ?theme:Theme,
-      ?world:RobotWorld,
-      ?hostContext:UiHostContext,
-      ?setupScript:String,
-      ?projectPath:String,
-      ?recordPath:String,
-      demo:Bool = false,
-      ?files:SceneFileDialogs,
-      ?projectVariant:String,
-      ?recipeRegistry:machinekit.component.ComponentRegistry) {
+      ?options:{
+        ?world:RobotWorld,
+        ?hostContext:UiHostContext,
+        ?setupScript:String,
+        ?projectPath:String,
+        ?recordPath:String,
+        ?demo:Bool,
+        ?files:SceneFileDialogs,
+        ?projectVariant:String,
+        ?recipeRegistry:machinekit.component.ComponentRegistry
+      }) {
+    final world = options?.world;
+    final hostContext = options?.hostContext;
+    final setupScript = options?.setupScript;
+    final projectPath = options?.projectPath;
+    final recordPath = options?.recordPath;
+    final demo = options?.demo ?? false;
+    final files = options?.files;
+    final projectVariant = options?.projectVariant;
+    final recipeRegistry = options?.recipeRegistry;
     this.recipeRegistry = recipeRegistry;
     this.hostContext = hostContext;
     cncPanel.attachReport(app.workbench.CncWorkbench.hobbingReport());
@@ -1108,12 +1119,14 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       ?reachTarget:Array<Float>,
       ?reachClip:String):Void EditorLauncher.enableCharacterPreview(this,
     path,
-    clipName,
-    propPath,
-    display,
-    route,
-    reachTarget,
-    reachClip);
+    {
+      clipName: clipName,
+      propPath: propPath,
+      display: display,
+      route: route,
+      reachTarget: reachTarget,
+      reachClip: reachClip
+    });
 
   /** The saved worker documents: the rack-to-table demo, and the gallery of every case the worker is built for. */
   public static inline final WORKER_RACK_TO_TABLE = "app/examples/worker-rack-to-table.materia";

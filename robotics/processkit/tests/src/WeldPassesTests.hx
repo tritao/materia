@@ -41,7 +41,11 @@ class WeldPassesTests {
       false;
   };
   public static function run():Void {
-    final snapshot = RobotSnapshot("weld", std.Int64.ofInt(0), std.Int64.ofInt(0), [], [], [], 0, 0);
+    final snapshot = RobotSnapshot("weld", std.Int64.ofInt(0), std.Int64.ofInt(0), {
+      positions: [],
+      velocities: [],
+      efforts: []
+    }, 0, 0);
     final root = PassFixture();
     final fill = PassFixture();
     final cap = PassFixture();

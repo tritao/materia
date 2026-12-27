@@ -29,8 +29,12 @@ class LaserSeamTests {
   }
 
   public static function main():Void {
-    final calibration = LaserCalibration(64, 64, 0.6, 0.01, 1, LaserPoint(0, 0, 1), 0, LaserPoint(0, -1, 0),
-      0.01);
+    final calibration = LaserCalibration(64, 64, 0.6, 0.01, 1, {
+      normal: LaserPoint(0, 0, 1),
+      offsetMeters: 0,
+      axis: LaserPoint(0, -1, 0),
+      maxSurfaceStepMeters: 0.01
+    });
     final estimator = LaserSeamEstimator();
     final identity = Transform3.identity();
     final nominal = Vec3(0.2, 0, 0);
@@ -151,8 +155,12 @@ class LaserSeamTests {
       interleaved.push(LaserPoint(0.2 + diagonal * (0.02 + offsetAlong), diagonal * (-0.02 + offsetAlong), 0));
     }
     for (turn in [0.0, 0.4, Math.PI / 4, 1.1, Math.PI / 2]) {
-      final ordering = LaserCalibration(64, 64, 0.6, 0.01, 1, LaserPoint(0, 0, 1), 0,
-        LaserPoint(-Math.sin(turn), -Math.cos(turn), 0), 0.01);
+      final ordering = LaserCalibration(64, 64, 0.6, 0.01, 1, {
+        normal: LaserPoint(0, 0, 1),
+        offsetMeters: 0,
+        axis: LaserPoint(-Math.sin(turn), -Math.cos(turn), 0),
+        maxSurfaceStepMeters: 0.01
+      });
       check(fillet.estimate(LaserProfile("camera", 4, 4, 4.02, "simulation", interleaved), ordering, identity,
         nominal, tangent, a, b).correction.sub(Vec3(0.002, 0.001, 0)).norm() < 0.00005,
         "Spatial face support survives interleaved parallel clutter and changes of ordering axis");

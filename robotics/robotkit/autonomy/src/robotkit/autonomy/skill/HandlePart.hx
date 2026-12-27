@@ -10,6 +10,14 @@ import robotkit.spatial.SpatialOps;
 import spatialkit.Quat;
 import spatialkit.Vec3;
 
+/** Optional grasp confirmation sensor, threshold, tool orientation, and approach direction for HandlePart. */
+typedef HandlePartOptions = {
+  ?graspSensor:String,
+  ?holdThreshold:Float,
+  ?orientation:() -> Quat,
+  ?approach:() -> Vec3
+}
+
 /**
  * Picks a part up with a tool, or sets the held part down. `contact` gives, in the map frame,
  * where the tool meets: the part's grasp point to pick, or where its contact must be for the held part
@@ -22,6 +30,7 @@ import spatialkit.Vec3;
  */
 class HandlePart implements Skill {
   public final graspSensor:Null<String>;
+  public final holdThreshold:Float;
 
   final orientation:Null<() -> Quat>;
   final approach:Null<() -> Vec3>;
@@ -39,10 +48,12 @@ class HandlePart implements Skill {
     localization,
     grasp,
     true,
-    graspSensor,
-    holdThreshold,
-    orientation,
-    approach);
+    {
+      graspSensor: graspSensor,
+      holdThreshold: holdThreshold,
+      orientation: orientation,
+      approach: approach
+    });
 
   public static function place(runner:HandlingRunner,
       localization:Localization,
@@ -54,26 +65,27 @@ class HandlePart implements Skill {
     localization,
     contact,
     false,
-    graspSensor,
-    holdThreshold,
-    orientation,
-    approach);
+    {
+      graspSensor: graspSensor,
+      holdThreshold: holdThreshold,
+      orientation: orientation,
+      approach: approach
+    });
 
   public function new(public final runner:HandlingRunner,
       final localization:Localization,
       final contact:() -> Vec3,
       public final hold:Bool,
-      ?graspSensor:String,
-      public final holdThreshold:Float = 40.0,
-      ?orientation:() -> Quat,
-      ?approach:() -> Vec3) {
+      ?options:HandlePartOptions) {
+    final holdThreshold = options?.holdThreshold ?? 40.0;
     if (runner == null || localization == null || contact == null || !(holdThreshold
       > 0)) {
       throw "HandlePart needs a runner, localization, contact point and a positive hold threshold";
     }
-    this.orientation = orientation;
-    this.approach = approach;
-    this.graspSensor = graspSensor;
+    this.holdThreshold = holdThreshold;
+    this.orientation = options?.orientation;
+    this.approach = options?.approach;
+    this.graspSensor = options?.graspSensor;
   }
 
   public function start():Void {

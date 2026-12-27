@@ -9,6 +9,17 @@ import materia.casting.InsertAnchorage.InsertAnchorageCodec as C;
 import materia.casting.InsertSpec;
 import materia.tooling.process.CastabilityAnalysis.CastabilityAction;
 
+private typedef InsertHolePatch = {
+  ?id:String,
+  ?frame:AssemblyFrame,
+  ?depth:Float,
+  ?extent:materia.casting.InsertHole.HoleExtent,
+  ?threadDepth:Float,
+  ?counterbore:materia.casting.InsertHole.InsertCounterbore,
+  ?setThreadDepth:Bool,
+  ?setCounterbore:Bool
+}
+
 /** Synthetic anchor choices exercise rules, not a production fastening pattern. */
 class InsertAnchorTests {
   static var assertions = 0;
@@ -28,24 +39,17 @@ class InsertAnchorTests {
       throw "Expected bolted source";
   };
   static function withHole(base:materia.casting.InsertHole,
-      ?id:String,
-      ?frame:AssemblyFrame,
-      ?depth:Float,
-      ?extent:materia.casting.InsertHole.HoleExtent,
-      ?threadDepth:Float,
-      ?counterbore:materia.casting.InsertHole.InsertCounterbore,
-      setThreadDepth:Bool = false,
-      setCounterbore:Bool = false):materia.casting.InsertHole return {
-        id: id ?? base.id,
-        frame: frame ?? base.frame,
+      patch:InsertHolePatch):materia.casting.InsertHole return {
+        id: patch.id ?? base.id,
+        frame: patch.frame ?? base.frame,
         diameter: base.diameter,
-        depth: depth ?? base.depth,
-        extent: extent ?? base.extent,
+        depth: patch.depth ?? base.depth,
+        extent: patch.extent ?? base.extent,
         thread: base.thread,
         tapDrill: base.tapDrill,
-        threadDepth: setThreadDepth ? threadDepth : base.threadDepth,
+        threadDepth: (patch.setThreadDepth ?? false) ? patch.threadDepth : base.threadDepth,
         clearanceDiameter: base.clearanceDiameter,
-        counterbore: setCounterbore ? counterbore : base.counterbore,
+        counterbore: (patch.setCounterbore ?? false) ? patch.counterbore : base.counterbore,
         relief: base.relief,
         limits: base.limits
       };
@@ -166,15 +170,16 @@ class InsertAnchorTests {
     final thread = InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(6).mating());
     final holes = Array<materia.casting.InsertHole>();
     for (x in [-15.0, 15.0]) {
-      final hole = withHole(InsertHoles.records(InsertHoles.tappedBlind(thread, 20))[0],
-        x < 0 ? "back-left" : "back-right",
-        F.translation(x, 0, 0));
+      final hole = withHole(InsertHoles.records(InsertHoles.tappedBlind(thread, 20))[0], {
+        id: x < 0 ? "back-left" : "back-right",
+        frame: F.translation(x, 0, 0)
+      });
       holes.push(hole);
     }
     final front =
       withHole(InsertHoles.records(InsertHoles.tappedBlind(InsertHoles.metricThread(machinekit.standard.FastenerThreads
       .coarse(6).mating()),
-      20))[0], "mounting");
+      20))[0], {id: "mounting"});
     holes.push(front);
     final values = CastInsert.precastHoles(CastInsert.boxValues(60, 50, 20),
       InsertHoles.fromNeutral(holes)).setToken("role",
@@ -243,7 +248,7 @@ class InsertAnchorTests {
     var badInput = materia.tooling.ToolingCodec.copyInput(input);
     final bh0 = badInput.inserts[0].holes[0];
     badInput = withInputInsert0(badInput,
-      [withHole(bh0, null, null, bh0.depth + 0.1)].concat(badInput.inserts[0].holes.slice(1)));
+      [withHole(bh0, {depth: bh0.depth + 0.1})].concat(badInput.inserts[0].holes.slice(1)));
     rejects(() -> materia.tooling.ToolingCodec.copyInput(badInput), "Invalid insert seat: Anchor");
     check(foundation.body.collisionHullQualification.status
       == machinekit.structural.CastingCollisionQualification.CastingCollisionStatus.Unsupported,
@@ -375,11 +380,7 @@ class InsertAnchorTests {
       processSpec,
       9.80665,
       processDirectory,
-      null,
-      null,
-      foundation,
-      nativeProcess,
-      context);
+      {foundation: foundation, existing: nativeProcess, interfaceContext: context});
     check(exportChecks.count(record -> record.rule == "process.fill.cad-volume-agreement"
       && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass) == 1,
       "exact fill export checks the actual foundation CAD independently of a swept-graph review");
@@ -410,20 +411,13 @@ class InsertAnchorTests {
       changedSpec,
       9.80665,
       processDirectory,
-      null,
-      null,
-      foundation,
-      nativeProcess,
-      context),
+      {foundation: foundation, existing: nativeProcess, interfaceContext: context}),
       "Stale process export report");
     rejects(() -> machinekit.tooling.ToolingProcessExport.write(panelPlan,
       processSpec,
       9.80665,
       processDirectory,
-      null,
-      null,
-      foundation,
-      nativeProcess),
+      {foundation: foundation, existing: nativeProcess}),
       "Process CAD foundation differs from source revision");
     final baseLayered = SinglePocketSetup.document();
     final lrc = baseLayered.recipe.core;
@@ -540,10 +534,9 @@ class InsertAnchorTests {
       [materia.casting.CastingPatterns.face("body.z-min")],
       20,
       20,
-      20,
-      45,
-      0,
-      0);
+      20, {
+        x: 45
+      });
     final hollow = machinekit.structural.MineralFoundation(machinekit.component.ComponentValues()
       .setNumber("width", 120).setNumber("depth", 100).setNumber("height",
       80).setToken("features",
@@ -839,14 +832,16 @@ class InsertAnchorTests {
     final spec = source.insertSpec();
     final baseThin = InsertSpecCodec.snapshot(InsertSpecCodec.record(spec));
     final thinLigament = withSpec(baseThin, [for (hole in baseThin.holes)
-      hole.id == "mounting" ? withHole(hole, null,
-      AssemblyFrame(5, hole.frame.y, hole.frame.z, hole.frame.qx, hole.frame.qy, hole.frame.qz, hole.frame.qw))
+      hole.id == "mounting" ? withHole(hole, {
+        frame: AssemblyFrame(5, hole.frame.y, hole.frame.z, hole.frame.qx, hole.frame.qy, hole.frame.qz, hole.frame.qw)
+      })
       : hole]);
     rejects(() -> InsertAnchorGeometry.components(thinLigament), "source hole mounting clearance");
     final baseCol = InsertSpecCodec.snapshot(InsertSpecCodec.record(spec));
     final colliding = withSpec(baseCol, [for (hole in baseCol.holes)
-      hole.id == "mounting" ? withHole(hole, null,
-      AssemblyFrame(14, hole.frame.y, hole.frame.z, hole.frame.qx, hole.frame.qy, hole.frame.qz, hole.frame.qw))
+      hole.id == "mounting" ? withHole(hole, {
+        frame: AssemblyFrame(14, hole.frame.y, hole.frame.z, hole.frame.qx, hole.frame.qy, hole.frame.qz, hole.frame.qw)
+      })
       : hole]);
     rejects(() -> InsertAnchorGeometry.components(colliding), "source hole mounting clearance");
     final collisionValues = source.values().copy().setToken("holes", InsertHoles.fromNeutral(colliding.holes));
@@ -902,14 +897,13 @@ class InsertAnchorTests {
     bolts(copy)[0] = withAnchorScrew(bolts(copy)[0], null, 1);
     rejects(() -> InsertAnchorGeometry.components(copy), "Anchor source thread fit fails");
     copy = InsertSpecCodec.snapshot(InsertSpecCodec.record(spec));
-    final stockedHoles = [for (hole in copy.holes) withHole(hole, null,
-      hole.id != "mounting" ? AssemblyFrame(hole.frame.x, hole.frame.y, 1, hole.frame.qx, hole.frame.qy,
-      hole.frame.qz, hole.frame.qw) : hole.frame,
-      hole.depth - 1,
-      null,
-      hole.threadDepth != null ? hole.threadDepth - 1 : hole.threadDepth,
-      null,
-      hole.threadDepth != null)];
+    final stockedHoles = [for (hole in copy.holes) withHole(hole, {
+      frame: hole.id != "mounting" ? AssemblyFrame(hole.frame.x, hole.frame.y, 1, hole.frame.qx, hole.frame.qy,
+        hole.frame.qz, hole.frame.qw) : hole.frame,
+      depth: hole.depth - 1,
+      threadDepth: hole.threadDepth != null ? hole.threadDepth - 1 : hole.threadDepth,
+      setThreadDepth: hole.threadDepth != null
+    })];
     copy = withSpec(copy, stockedHoles, null, [{
       id: "back-stock",
       geometry: materia.casting.InterfaceRequirement.PrecisionGeometry.Plane(F.fromRotationMatrix(0,
@@ -939,8 +933,10 @@ class InsertAnchorTests {
     // A small counterbore clears the incomplete upper thread, but cannot
     // contain the much wider flange. Interval fit must not certify its head.
     final cbHoles = [for (hole in copy.holes)
-      hole.id != "mounting" ? withHole(hole, null, null, null, null, null, {diameter: 8, depth: 3}, false,
-      true) : hole];
+      hole.id != "mounting" ? withHole(hole, {
+        counterbore: {diameter: 8, depth: 3},
+        setCounterbore: true
+      }) : hole];
     copy = withSpec(copy, cbHoles, InsertAnchorGeometry.choose(withSpec(copy, cbHoles), rules, [for (a in bolts(copy)) {
       id: a.id, holeId: a.holeId, lengthMm: 12, insertionMm: 11.5,
       locking: InsertAnchorLock.RetainingCompound(materia.casting.CastingInput.CastingTextInput.Unresolved("Anchor retaining compound and cure/torque evidence"))
@@ -964,19 +960,20 @@ class InsertAnchorTests {
     bolts(copy)[0] = withAnchorScrew(bolts(copy)[0], "missing");
     rejects(() -> InsertSpecCodec.snapshot(InsertSpecCodec.record(copy)), "Unknown anchor source hole");
     copy = InsertSpecCodec.snapshot(InsertSpecCodec.record(spec));
-    copy.holes[0] = withHole(copy.holes[0], null, null, null, materia.casting.InsertHole.HoleExtent.Through);
+    copy.holes[0] = withHole(copy.holes[0], {extent: materia.casting.InsertHole.HoleExtent.Through});
     rejects(() -> C.references(copy.anchorage, copy.body, copy.holes, copy.origin, copy.interfaces),
       "Anchor requires a blind source tap");
     copy = InsertSpecCodec.snapshot(InsertSpecCodec.record(spec));
-    copy.holes[0] = withHole(copy.holes[0], null, F.translation(-15, 0, 20));
+    copy.holes[0] = withHole(copy.holes[0], {frame: F.translation(-15, 0, 20)});
     rejects(() -> C.references(copy.anchorage, copy.body, copy.holes, copy.origin, copy.interfaces), "back face");
     copy = InsertSpecCodec.snapshot(InsertSpecCodec.record(spec));
-    copy.holes[0] = withHole(copy.holes[0], null, null, copy.holes[0].depth + 0.1);
+    copy.holes[0] = withHole(copy.holes[0], {depth: copy.holes[0].depth + 0.1});
     rejects(() -> InsertSpecCodec.snapshot(InsertSpecCodec.record(copy)), "back-wall rule");
     copy = InsertSpecCodec.snapshot(InsertSpecCodec.record(spec));
     final hf0 = copy.holes[0].frame;
-    copy.holes[0] = withHole(copy.holes[0], null,
-      AssemblyFrame(29, hf0.y, hf0.z, hf0.qx, hf0.qy, hf0.qz, hf0.qw));
+    copy.holes[0] = withHole(copy.holes[0], {
+      frame: AssemblyFrame(29, hf0.y, hf0.z, hf0.qx, hf0.qy, hf0.qz, hf0.qw)
+    });
     rejects(() -> InsertSpecCodec.snapshot(InsertSpecCodec.record(copy)), "radial-wall rule");
     copy = InsertSpecCodec.snapshot(InsertSpecCodec.record(spec));
     bolts(copy)[0] = withAnchorScrew(bolts(copy)[0], null, null, null, InsertAnchorLock.Shoulder);

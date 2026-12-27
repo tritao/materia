@@ -418,7 +418,7 @@ class ZeroErrReferenceArm extends MachineAssembly implements std.Disposable {
       id + "-child",
       AssemblyFrames.compose(AssemblyFrames.inverse(requirePose(child)), world));
     // No hardware joint limits are known from these exterior reference files.
-    addMateOnAxis(id, kind, parent, id + "-parent", child, id + "-child", AssemblyVector(0, 1, 0), 0);
+    addMateOnAxis(id, kind, parent, id + "-parent", child, id + "-child", {axis: AssemblyVector(0, 1, 0), value: 0});
   }
 
   public static function matrixFrame(m:Array<Float>):AssemblyFrame {

@@ -58,27 +58,21 @@ class WeldChannelTests {
     final runtime = harness.simulation.addRobot(blueprint);
     final segment = TrajectorySegment(Int64.ofInt(0), Int64.ofInt(500000000), [[0.0, 0.0]]);
     final at = Int64.ofInt(50000000);
-    runtime.submitPlan(ExecutionPlanSubmission(Int64.ofInt(plan),
-      Int64.ofInt(blueprint.revision),
-      Int64.ofInt(blueprint.calibrationRevision),
-      RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
-      [0.0],
-      [0.0],
-      [0.0],
-      [segment],
-      null,
-      null,
-      null,
-      null,
-      null,
-      true,
-      [
-        ProcessTimedEvent(at, VOLTAGE, ProcessEventValue.Analog(24.0)),
-        ProcessTimedEvent(at, WIRE, ProcessEventValue.Analog(8.0)),
-        ProcessTimedEvent(at, ARC, ProcessEventValue.Digital(true)),
-        ProcessTimedEvent(at, GRIPPER, ProcessEventValue.Digital(true)),
-        ProcessTimedEvent(at, SUCTION, ProcessEventValue.Digital(true))
-      ]),
+    runtime.submitPlan(ExecutionPlanSubmission(Int64.ofInt(plan), Int64.ofInt(blueprint.revision),
+      Int64.ofInt(blueprint.calibrationRevision), RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE, {
+        position: [0.0],
+        velocity: [0.0],
+        acceleration: [0.0]
+      }, [segment], {
+        endsAtRest: true,
+        events: [
+          ProcessTimedEvent(at, VOLTAGE, ProcessEventValue.Analog(24.0)),
+          ProcessTimedEvent(at, WIRE, ProcessEventValue.Analog(8.0)),
+          ProcessTimedEvent(at, ARC, ProcessEventValue.Digital(true)),
+          ProcessTimedEvent(at, GRIPPER, ProcessEventValue.Digital(true)),
+          ProcessTimedEvent(at, SUCTION, ProcessEventValue.Digital(true))
+        ]
+      }),
       1);
     for (tick in 1...11) harness.step(Int64.ofInt(tick * TICK));
     return {harness: harness, runtime: runtime};

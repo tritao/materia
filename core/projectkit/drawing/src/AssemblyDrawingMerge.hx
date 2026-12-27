@@ -26,6 +26,14 @@ typedef MergedAssemblyDrawing = {
   final bomRows:Array<DrawingBomRow>;
 }
 
+/** Optional project metadata, sheet number, analytical circles, and feature metadata for `AssemblyDrawingMerge.composeAutoSheet`. */
+typedef AutoSheetOptions = {
+  ?project:String,
+  ?sheetNumber:String,
+  ?analyticalCircles:Array<DrawingAnalyticalCircle>,
+  ?features:DrawingFeatureMetadata
+}
+
 /** Auto-fitted standard engineering drawing sheet composed by `AssemblyDrawingMerge.composeAutoSheet`. */
 typedef AutoComposedDrawingSheet = {
   final sheet:Sheet;
@@ -216,11 +224,20 @@ class AssemblyDrawingMerge {
    * and compose a best-fit `drawingkit.Sheet` (trying A3 -> ortho-only A3 -> A2 automatically).
    */
   public static function composeAutoSheet(part:SceneArtifactPart, metresPerUnit:Float, boundsCenter:Array<Float>,
-      title:String, bomRows:Array<DrawingBomRow>, ?project:String,
-      ?sheetNumber:String,
-      ?analyticalCircles:Array<DrawingAnalyticalCircle>,
-      ?features:DrawingFeatureMetadata):Result<AutoComposedDrawingSheet, String> {
-    final specs = DrawingProjection.standardViewSpecs(boundsCenter, true, true, true, true, false, 1, true);
+      title:String, bomRows:Array<DrawingBomRow>, ?options:AutoSheetOptions):Result<AutoComposedDrawingSheet, String> {
+    final project = options?.project;
+    final sheetNumber = options?.sheetNumber;
+    final analyticalCircles = options?.analyticalCircles;
+    final features = options?.features;
+    final specs = DrawingProjection.standardViewSpecs(boundsCenter, {
+      includeFront: true,
+      includeTop: true,
+      includeRight: true,
+      includeIso: true,
+      includeSection: false,
+      sectionAxis: 1,
+      showHiddenLines: true
+    });
     final orthoViews:Array<ProjectedDrawingView> = [];
     final allViews:Array<ProjectedDrawingView> = [];
     var firstError:Null<String> = null;

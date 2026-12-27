@@ -20,6 +20,14 @@ struct GraspFrame {
   public final toolRotation:Quat;
 }
 
+/** Parallel-jaw width range and finger insertion length in millimetres. */
+typedef GraspLimits = {
+  minimumWidthMm:Float,
+  nominalWidthMm:Float,
+  maximumWidthMm:Float,
+  fingerLengthMm:Float
+}
+
 /** Selects a width-compatible pinch between opposite planar faces. */
 class Grasp {
   /** Spin the jaws about the live outward approach axis without tilting the fingers away from the part. */
@@ -27,18 +35,19 @@ class Grasp {
     return Quat.fromAxisAngle(approach, radians).multiply(orientation);
 
   /**
-   * Pick the opposing face pair nearest `nominalWidthMm`, with the approach direction perpendicular to
+   * Pick the opposing face pair nearest `limits.nominalWidthMm`, with the approach direction perpendicular to
    * the pinch axis. The part's collision hull supplies actual extents and fingertip contact at the
    * far-side support plane after insertion; a grasp that does not fit the jaw range or finger length is refused.
    */
   public static function find(faces:Array<GraspPlane>,
       hull:Array<Vec3>,
       approach:Vec3,
-      minimumWidthMm:Float,
-      nominalWidthMm:Float,
-      maximumWidthMm:Float,
-      fingerLengthMm:Float,
+      limits:GraspLimits,
       ?preferredWidthAxis:Vec3):GraspFrame {
+    final minimumWidthMm = limits.minimumWidthMm;
+    final nominalWidthMm = limits.nominalWidthMm;
+    final maximumWidthMm = limits.maximumWidthMm;
+    final fingerLengthMm = limits.fingerLengthMm;
     if (faces == null || hull == null
       || hull.length < 4 || approach == null || !(minimumWidthMm > 0) || !(minimumWidthMm <= nominalWidthMm)
       || !(nominalWidthMm <= maximumWidthMm) || !(fingerLengthMm > 0) || !Math.isFinite(minimumWidthMm + nominalWidthMm

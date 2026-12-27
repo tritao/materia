@@ -40,6 +40,14 @@ private struct Problem implements View {
       TextStyleOverride.paragraph(TextWrap.Word)).build(context);
 }
 
+private typedef MaterialSelection = {
+  final items:Array<archkit.BuildingInput.MaterialInput>;
+  final item:Null<archkit.BuildingInput.MaterialInput>;
+  final matches:Array<materialkit.MaterialDef>;
+  final shared:Null<materialkit.MaterialDef>;
+  final id:String;
+}
+
 /** A material can be edited globally or chosen for a specific assembly layer. */
 class MaterialPanel implements Observable {
   public var open = false;
@@ -203,10 +211,13 @@ class MaterialPanel implements Observable {
     pushText(rows, "keys", "Enter saves. Escape cancels.");
   }
 
-  function appendMaterialDetails(editor:ArchitectureSession, plan:Plan,
-      items:Array<archkit.BuildingInput.MaterialInput>,
-      item:Null<archkit.BuildingInput.MaterialInput>, matches:Array<materialkit.MaterialDef>,
-      shared:Null<materialkit.MaterialDef>, id:String, rows:Array<Keyed>):Void {
+  function appendMaterialDetails(editor:ArchitectureSession, plan:Plan, sel:MaterialSelection,
+      rows:Array<Keyed>):Void {
+    final items = sel.items;
+    final item = sel.item;
+    final matches = sel.matches;
+    final shared = sel.shared;
+    final id = sel.id;
     final reference = materialkit.MaterialRef(catalog ? Catalog : Project, id).key();
     final count = MaterialLibrary.users(plan, reference);
     if (shared != null) {
@@ -298,7 +309,8 @@ class MaterialPanel implements Observable {
     else if (catalog && shared == null) pushText(rows, "empty", "No matching materials.");
     else if (!catalog && item == null)
       pushText(rows, "empty", "Create a project material or choose from the shared catalog.");
-    else appendMaterialDetails(editor, plan, items, item, matches, shared, id, rows);
+    else appendMaterialDetails(editor, plan, {items: items, item: item, matches: matches, shared: shared, id: id},
+      rows);
     if (editor.message != "") pushText(rows, "status", editor.message);
     final viewport = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     return RootModifier().on(UiEventKind.KeyDown, event -> {

@@ -120,7 +120,8 @@ class BeltDriveBlueprint {
       case Ok(specs): specs;
       case Err(error): throw Exception('Invalid BeltDriveParams: $error');
     };
-    return ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, resolved, host),
+    return ComponentDescriptor({id: ID, label: LABEL, version: ver, sourceKind: Code}, inputs, [],
+      (resolved, host) -> build(ver, resolved, host),
       (resolved, host) -> describe(resolved, host));
   }
 
@@ -271,10 +272,12 @@ class BeltDriveBlueprint {
 
     final baseBoltedFace = BoltedFaceFacet.clamped("base_mount", baseMountPose,
       BoltedFaceFacet.rectangularHoles(Length.mm(outerX - fp), Length.mm(outerY - fp)), Length.mm(6.6),
-      Length.mm(10.0), "M6", null, true, true, null, "base_mount");
+      Length.mm(10.0), {size: "M6", washer: true, portName: "base_mount"});
     final carriageBoltedFace = BoltedFaceFacet.tapped("head_carriage", headCarriagePose,
-      BoltedFaceFacet.rectangularHoles(Length.mm(34.0), Length.mm(34.0)), "M4", Length.mm(8.0), CARRIAGE_HEIGHT,
-      false, Aluminium, false, "head_carriage");
+      BoltedFaceFacet.rectangularHoles(Length.mm(34.0), Length.mm(34.0)), "M4", Length.mm(8.0), CARRIAGE_HEIGHT, {
+        material: Aluminium,
+        portName: "head_carriage"
+      });
 
     final facets:Array<BlueprintFacet> = [
       motorAFacet.toFacet(),

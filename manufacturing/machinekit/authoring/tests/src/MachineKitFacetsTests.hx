@@ -79,20 +79,23 @@ import std.units.Voltage;
   Expect.that(clamped.isClamped());
 
   final tapped = BoltedFaceFacet.tapped("base", BlueprintPose.identity(),
-    BoltedFaceFacet.rectangularHoles(Length.mm(100.0), Length.mm(80.0)), "M6", Length.mm(12.0), Length.mm(18.0),
-    false, Aluminium, true, "base_port");
+    BoltedFaceFacet.rectangularHoles(Length.mm(100.0), Length.mm(80.0)), "M6", Length.mm(12.0), Length.mm(18.0), {
+      material: Aluminium,
+      rated: true,
+      portName: "base_port"
+    });
   Expect.that(tapped.validate().isOk());
   Expect.equal(BoltedFaceFacet.engagementFactor(Steel), 1.0);
   Expect.equal(BoltedFaceFacet.engagementFactor(CastIron), 1.5);
   Expect.equal(BoltedFaceFacet.engagementFactor(Aluminium), 2.0);
 
   final drilled = BoltedFaceFacet.drilledToSuit("bed", BlueprintPose.identity(), Length.mm(200.0), Length.mm(120.0),
-    Length.mm(14.0), Length.mm(20.0), CastIron, null, false);
+    Length.mm(14.0), Length.mm(20.0), {material: CastIron});
   Expect.that(drilled.validate().isOk());
 
   final through = BoltedFaceFacet.through("bracket", BlueprintPose.translate(10.0, 20.0, 0.0),
     [BoltHole2D(Length.mm(-15.0), Length.zero()), BoltHole2D(Length.mm(15.0), Length.zero())], Length.mm(6.6),
-    Length.mm(8.0), "M6");
+    Length.mm(8.0), {size: "M6"});
   Expect.that(through.validate().isOk());
 
   // 2. PinnedFaceFacet: blind vs through usableDepth.
@@ -147,8 +150,10 @@ import std.units.Voltage;
 
   // Invalid bolted face (recess diameter <= clearance) rejected.
   final badClamped = BoltedFaceFacet.clamped("bad", BlueprintPose.identity(),
-    [BoltHole2D(Length.zero(), Length.zero())], Length.mm(6.6), Length.mm(8.0), "M6",
-    BoltRecessSpec(Length.mm(6.0), Length.mm(4.0)));
+    [BoltHole2D(Length.zero(), Length.zero())], Length.mm(6.6), Length.mm(8.0), {
+      size: "M6",
+      recess: BoltRecessSpec(Length.mm(6.0), Length.mm(4.0))
+    });
   Expect.that(badClamped.validate().isErr());
 }
 

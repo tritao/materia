@@ -219,7 +219,7 @@ function flow(plan:Plan):terrainkit.Drainage {
   final profile = terrainkit.ChannelCut.ChannelProfile(400, 300, 0);
   // Overlapping profiles must never double the volume.
   final cut = terrainkit.ChannelCut.create([channel, channel], profile).unwrap();
-  final union = terrainkit.Earthworks.create(site, [], null, null, null, null, cut).unwrap();
+  final union = terrainkit.Earthworks.create(site, [], null, null, null, {channels: cut}).unwrap();
   Expect.that(Math.abs(union.channelM3 - 1.68) < 1e-6);
   final turn = Plan.load(Embed.text("../../examples/site-drainage.hxon")
     .replace('drainChannels = "a72 a71 a70"', 'cutChannels = true drainChannels = "a75 a74 a71"').replace("97m",

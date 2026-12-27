@@ -351,7 +351,12 @@ class PrototypeGateTests {
     // 2. Real GantryWelderBlueprint compiled via BlueprintCompiler.compileWithRegistry
     final welderRegistry = ComponentRegistry();
     welderRegistry.register(GantryWelderBlueprint.descriptor("1.0.0")).unwrap();
-    welderRegistry.register(ComponentDescriptor("machinekit.gantry.frame", "Gantry Frame", "1.0.0", Code, [], [],
+    welderRegistry.register(ComponentDescriptor({
+      id: "machinekit.gantry.frame",
+      label: "Gantry Frame",
+      version: "1.0.0",
+      sourceKind: Code
+    }, [], [],
       (inputs, _h) -> {
         final fx = readFloat(inputs, "footprintX", 1440.0);
         final fy = readFloat(inputs, "footprintY", 1240.0);
@@ -365,31 +370,44 @@ class PrototypeGateTests {
           BlueprintPort.datum("mount", "machinekit.mount", BlueprintPose.identity())
         ], [], []));
       })).unwrap();
-    welderRegistry.register(ComponentDescriptor("machinekit.gantry.ball-screw-axis", "Ball Screw Axis", "1.0.0",
-      Code, [], [], (inputs, _h) -> {
-        final travel = readFloat(inputs, "travel", 1000.0);
-        final dia = readFloat(inputs, "screwDiameter", 16.0);
-        Ok(Blueprint("machinekit.gantry.ball-screw-axis", "1.0.0", FeatureGraph([
-          BlueprintFeature("screw", "cylinder", [
-            "diameter" => Number(dia, "length"),
-            "length" => Number(travel, "length")
-          ])
-        ]), [
-          BlueprintPort.datum("drive_end", "machinekit.shaft", BlueprintPose.identity())
-        ], [], []));
-      })).unwrap();
-    welderRegistry.register(ComponentDescriptor("machinekit.welding.ca-torch-head", "CA Torch Head", "1.0.0",
-      Code, [], [], (_inputs, _h) -> {
-        Ok(Blueprint("machinekit.welding.ca-torch-head", "1.0.0", FeatureGraph([
-          BlueprintFeature("nozzle", "cylinder", [
-            "diameter" => Number(20.0, "length"),
-            "length" => Number(120.0, "length")
-          ])
-        ]), [
-          BlueprintPort.datum("tcp", "welding.tcp", BlueprintPose.translate(0.0, 0.0, 120.0))
-        ], [], []));
-      })).unwrap();
-    welderRegistry.register(ComponentDescriptor("machinekit.welding.wire-feeder", "Wire Feeder", "1.0.0", Code,
+    welderRegistry.register(ComponentDescriptor({
+      id: "machinekit.gantry.ball-screw-axis",
+      label: "Ball Screw Axis",
+      version: "1.0.0",
+      sourceKind: Code
+    }, [], [], (inputs, _h) -> {
+      final travel = readFloat(inputs, "travel", 1000.0);
+      final dia = readFloat(inputs, "screwDiameter", 16.0);
+      Ok(Blueprint("machinekit.gantry.ball-screw-axis", "1.0.0", FeatureGraph([
+        BlueprintFeature("screw", "cylinder", [
+          "diameter" => Number(dia, "length"),
+          "length" => Number(travel, "length")
+        ])
+      ]), [
+        BlueprintPort.datum("drive_end", "machinekit.shaft", BlueprintPose.identity())
+      ], [], []));
+    })).unwrap();
+    welderRegistry.register(ComponentDescriptor({
+      id: "machinekit.welding.ca-torch-head",
+      label: "CA Torch Head",
+      version: "1.0.0",
+      sourceKind: Code
+    }, [], [], (_inputs, _h) -> {
+      Ok(Blueprint("machinekit.welding.ca-torch-head", "1.0.0", FeatureGraph([
+        BlueprintFeature("nozzle", "cylinder", [
+          "diameter" => Number(20.0, "length"),
+          "length" => Number(120.0, "length")
+        ])
+      ]), [
+        BlueprintPort.datum("tcp", "welding.tcp", BlueprintPose.translate(0.0, 0.0, 120.0))
+      ], [], []));
+    })).unwrap();
+    welderRegistry.register(ComponentDescriptor({
+      id: "machinekit.welding.wire-feeder",
+      label: "Wire Feeder",
+      version: "1.0.0",
+      sourceKind: Code
+    },
       [], [], (_inputs, _h) -> {
         Ok(Blueprint("machinekit.welding.wire-feeder", "1.0.0", FeatureGraph([
           BlueprintFeature("housing", "box", [

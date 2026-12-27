@@ -24,6 +24,13 @@ class DefinitionRemoveChange extends DefinitionCreateChange {
   override public function redo():Void super.undo();
 }
 
+/** Snapshot of one definition default value, user-edited flag, and revision counter. */
+typedef DefinitionDefaultSnapshot = {
+  value:DefinitionValue,
+  editedByUser:Bool,
+  revision:Int
+}
+
 class DefinitionDefaultChange implements DocumentChange {
   final document:Document;
   final definition:Definition;
@@ -38,21 +45,17 @@ class DefinitionDefaultChange implements DocumentChange {
   public function new(doc:Document,
       d:Definition,
       n:String,
-      b:DefinitionValue,
-      be:Bool,
-      br:Int,
-      a:DefinitionValue,
-      ae:Bool,
-      ar:Int) {
+      before:DefinitionDefaultSnapshot,
+      after:DefinitionDefaultSnapshot) {
     document = doc;
     definition = d;
     name = n;
-    before = b;
-    beforeEditedByUser = be;
-    beforeRevision = br;
-    after = a;
-    afterEditedByUser = ae;
-    afterRevision = ar;
+    this.before = before.value;
+    beforeEditedByUser = before.editedByUser;
+    beforeRevision = before.revision;
+    this.after = after.value;
+    afterEditedByUser = after.editedByUser;
+    afterRevision = after.revision;
   }
 
   public function undo():Void document.restoreDefinitionDefault(definition,

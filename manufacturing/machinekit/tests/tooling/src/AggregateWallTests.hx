@@ -203,16 +203,18 @@ class AggregateWallTests {
       final bodyBox:materia.casting.Box3 = {x: -50, y: -40, z: 0, width: 100, depth: 80, height: 60};
       final cuts = [obstacle("plate", plate).box, obstacle("head", head).box];
       final fill = materia.tooling.process.FillAnalysis.analyze("assembly",
-        "source",
-        "process",
         materia.casting.BoxAlgebra.subtract([bodyBox], cuts),
         [],
-        [],
         60,
-        2400,
-        9.81,
-        null,
-        100);
+        {
+          sourceFingerprint: "source",
+          processFingerprint: "process",
+          cores: [],
+          densityKgM3: 2400,
+          gravityMps2: 9.81,
+          pourRateMm3PerSecond: null,
+          maximumAirEscapeWidthMm: 100
+        });
       final assessedSame = AggregateGate.evaluate("assembly", "source", limits(), same, fill);
       final own = assessedSame.groups.filter(group -> group.kind
         == materia.tooling.process.AggregateGate.AggregateGapKind.WithinAssembly);
@@ -251,16 +253,18 @@ class AggregateWallTests {
         {x: 4, y: 0, z: 0, width: 4, depth: 2, height: 6}
       ];
       final trapped = materia.tooling.process.FillAnalysis.analyze("assembly",
-        "source",
-        "process",
         neck,
         [{id: "insert-A", box: {x: 4, y: 0, z: 6, width: 4, depth: 2, height: 1}}],
-        [],
         10,
-        2400,
-        9.81,
-        null,
-        100);
+        {
+          sourceFingerprint: "source",
+          processFingerprint: "process",
+          cores: [],
+          densityKgM3: 2400,
+          gravityMps2: 9.81,
+          pourRateMm3PerSecond: null,
+          maximumAirEscapeWidthMm: 100
+        });
       final trappedReport = AggregateGate.evaluate("assembly", "source", limits(), same, trapped);
       check(trapped.trappedPockets.length > 0 && trappedReport.groups.filter(group -> group.kind
         == materia.tooling.process.AggregateGate.AggregateGapKind.WithinAssembly)[0].status == "fail",

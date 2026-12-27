@@ -39,6 +39,20 @@ import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
 
+private typedef ScheduleHeaderState = {
+  final activeId:String;
+  final named:Null<archkit.BuildingInput.ScheduleInput>;
+  final cuts:Null<OpeningSchedule>;
+  final pending:Bool;
+}
+
+private typedef RoomsSectionSpec = {
+  final rooms:RoomSchedule;
+  final checks:archkit.RoomNumbering;
+  final columns:Null<Array<String>>;
+  final pending:Bool;
+}
+
 class QuantityPanel {
   final state = QuantityState();
   final costs = HousingCostState();
@@ -448,7 +462,11 @@ class QuantityPanel {
   }
 
   function appendScheduleManagement(editor:ArchitectureSession, scene:SceneSurface, rows:Array<Keyed>, picker:Keyed,
-      activeId:String, named:Null<archkit.BuildingInput.ScheduleInput>, cuts:Null<OpeningSchedule>, pending:Bool):Void {
+      header:ScheduleHeaderState):Void {
+    final activeId = header.activeId;
+    final named = header.named;
+    final cuts = header.cuts;
+    final pending = header.pending;
     pushLine(rows, "schedule", [picker, Keyed("title-" + state.mode + activeId, TextField(state.title, v -> {
       state.title = v;
       state.confirming = false;
@@ -619,8 +637,12 @@ class QuantityPanel {
     }
   }
 
-  function appendRoomsSection(editor:ArchitectureSession, scene:SceneSurface, plan:Plan, rooms:RoomSchedule,
-      checks:archkit.RoomNumbering, columns:Null<Array<String>>, pending:Bool, rows:Array<Keyed>):Void {
+  function appendRoomsSection(editor:ArchitectureSession, scene:SceneSurface, plan:Plan, spec:RoomsSectionSpec,
+      rows:Array<Keyed>):Void {
+    final rooms = spec.rooms;
+    final checks = spec.checks;
+    final columns = spec.columns;
+    final pending = spec.pending;
     final query = state.roomQuery;
     final levels = [for (l in plan.levels) QuantityOption(l.id, l.label)];
     final uses = [for (use in rooms.uses) QuantityOption(use, use)];
@@ -864,14 +886,19 @@ class QuantityPanel {
       cabinetRows(editor, scene, rows, (id, label) -> pushText(rows, id, label));
       return ScrollView(Column(rows, stackStyle()), viewportStyle());
     }
-    appendScheduleManagement(editor, scene, rows, picker, activeId, named, cuts, pending);
+    appendScheduleManagement(editor, scene, rows, picker, {
+      activeId: activeId,
+      named: named,
+      cuts: cuts,
+      pending: pending
+    });
     if (cuts == null && rooms == null) appendEarthworksSummary(plan, rows);
     if (pending) pushText(rows, "pending", "Showing the last accepted building. Apply edits to export.");
     report();
     final checks = state.checks;
     if (cuts != null) appendOpeningsSection(editor, scene, plan, cuts, columns, rows);
     else if (rooms != null && checks != null)
-      appendRoomsSection(editor, scene, plan, rooms, checks, columns, pending, rows);
+      appendRoomsSection(editor, scene, plan, {rooms: rooms, checks: checks, columns: columns, pending: pending}, rows);
     else if (data != null && result != null)
       appendMaterialsSection(scene, plan, data, result, columns, fitted, rows);
     return ScrollView(Column(rows, stackStyle()), viewportStyle());

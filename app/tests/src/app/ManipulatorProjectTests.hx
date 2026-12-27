@@ -141,13 +141,13 @@ class ManipulatorProjectTests {
   static function checkFreeParts(definition:AssemblyDefinition, physical:AssemblyPhysicalData):Void {
     // A free part is not simulated as part of the assembly; a part that is joined cannot be freed.
     final whole = AssemblySimulationBridge.toRobotModel(definition, physical);
-    final freed = AssemblySimulationBridge.toRobotModel(definition, physical, null, ["workpiece"]);
+    final freed = AssemblySimulationBridge.toRobotModel(definition, physical, null, {freeOccurrences: ["workpiece"]});
     check(whole.partLinks.exists("workpiece") && !freed.partLinks.exists("workpiece") && freed.model.links[0].mass
       < whole.model.links[0].mass && freed.model.joints.length == whole.model.joints.length,
       "a free part leaves the assembly robot without its mass or its link");
     var message = "";
     try AssemblySimulationBridge.toRobotModel(definition,
-      physical, null, ["turret"]) catch (error:Exception) message = '$error';
+      physical, null, {freeOccurrences: ["turret"]}) catch (error:Exception) message = '$error';
     check(message.contains("cannot be joined"), "a joined part cannot be freed: " + message);
   }
 
@@ -662,7 +662,7 @@ class ManipulatorProjectTests {
               target,
               q,
               policy,
-              sampler.sample(target, q, policy, [], 4, 1, 4));
+              sampler.sample(target, q, policy, [], {rollCount: 4, tiltRings: 1, azimuthCount: 4}));
           }
         }
 
@@ -1137,19 +1137,13 @@ class ManipulatorProjectTests {
       3,
       8,
       true,
-      [motionkit.robot.ExternalAxisGrid.ExternalAxisRange(0, rail.lower, rail.upper, cells)]);
+      {externalRanges: [motionkit.robot.ExternalAxisGrid.ExternalAxisRange(0, rail.lower, rail.upper, cells)]});
     final coordinated =
       motion.compiler.withJointPathPlanner(motionkit.robot.StructuredJointPathPlanner(kinematics.manipulator,
       sampling,
       null,
       null,
-      8,
-      false,
-      null,
-      null,
-      null,
-      0,
-      kinematics));
+      {preferenceSource: kinematics}));
     motion = motionkit.robot.ManipulatorMotion(motion.robot,
       coordinated,
       _ -> null,

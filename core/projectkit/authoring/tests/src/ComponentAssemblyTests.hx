@@ -18,7 +18,7 @@ import std.schema.Schema;
 import std.test.Expect;
 
 function servoDescriptor(id:String = "acme.servo", version:String = "1.0", bodyScale:Float = 1.0):ComponentDescriptor {
-  return ComponentDescriptor(id, "Servo Motor", version, Code, [
+  return ComponentDescriptor({id: id, label: "Servo Motor", version: version, sourceKind: Code}, [
     InputSpec("power", "quantity:power", Number(400.0, "power"), "W", ParameterHints([], 50.0, 5000.0)),
     InputSpec("shaft", "quantity:length", Number(14.0, "length"), "mm", ParameterHints([], 6.0, 60.0)),
     InputSpec("sealing", "String", Text("IP65"), null, ParameterHints(["IP54", "IP65", "IP67"])),
@@ -73,7 +73,7 @@ function servoDescriptor(id:String = "acme.servo", version:String = "1.0", bodyS
 }
 
 function lugDescriptor():ComponentDescriptor {
-  return ComponentDescriptor("acme.lug", "Pivot Lug", "1.0", HxonPart, [
+  return ComponentDescriptor({id: "acme.lug", label: "Pivot Lug", version: "1.0", sourceKind: HxonPart}, [
     InputSpec("width", "quantity:length", Number(40.0, "length"), "mm", ParameterHints([], 10.0, 200.0)),
     InputSpec("thickness", "quantity:length", Number(12.0, "length"), "mm", ParameterHints([], 4.0, 40.0))
   ], [], (inputs, _) -> {
@@ -85,7 +85,7 @@ function lugDescriptor():ComponentDescriptor {
 }
 
 function bearingDescriptor():ComponentDescriptor {
-  return ComponentDescriptor("supplier.bearing", "608 Bearing", "1.0", PinnedAsset, [
+  return ComponentDescriptor({id: "supplier.bearing", label: "608 Bearing", version: "1.0", sourceKind: PinnedAsset}, [
     InputSpec("lubrication", "String", Text("grease"), null, ParameterHints(["grease", "oil", "dry"]))
   ], [], (inputs, _) -> {
     final lube = switch inputs.get("lubrication") {
@@ -104,32 +104,33 @@ function bearingDescriptor():ComponentDescriptor {
 }
 
 function windowAssemblyDescriptor():ComponentDescriptor {
-  return ComponentDescriptor("archkit.window-unit", "Window Assembly", "1.0", Assembly, [
-    InputSpec("width", "quantity:length", Number(1200.0, "length"), "mm", ParameterHints([], 400.0, 3000.0)),
-    InputSpec("style", "String", Text("fixed"), null, ParameterHints(["fixed", "casement"]))
-  ], [
-    HostInputSpec("wallDepth", "quantity:length", true, "Thickness of the hosting wall")
-  ], (inputs, host) -> {
-    final w = switch inputs.get("width") {
-      case Number(n, _): n;
-      default: 1200.0;
-    };
-    final depth = switch host.get("wallDepth") {
-      case Number(n, _): n;
-      default: 200.0;
-    };
-    Ok(Blueprint("archkit.window-unit", "1.0", SubAssembly([
-      BlueprintChild("frame", "archkit.frame", "1.0",
-        ["width" => Number(w, "length"), "depth" => Number(depth, "length")], BlueprintPose.identity())
-    ]), [
-      BlueprintPort.datum("opening", "archkit.wall-opening", BlueprintPose.identity())
+  return ComponentDescriptor({id: "archkit.window-unit", label: "Window Assembly", version: "1.0",
+    sourceKind: Assembly}, [
+      InputSpec("width", "quantity:length", Number(1200.0, "length"), "mm", ParameterHints([], 400.0, 3000.0)),
+      InputSpec("style", "String", Text("fixed"), null, ParameterHints(["fixed", "casement"]))
     ], [
-      BlueprintFacet("archkit.schedule", [
-        "width" => Number(w, "length"),
-        "wallDepth" => Number(depth, "length")
-      ])
-    ], []));
-  }, (inputs, _) -> {
+      HostInputSpec("wallDepth", "quantity:length", true, "Thickness of the hosting wall")
+    ], (inputs, host) -> {
+      final w = switch inputs.get("width") {
+        case Number(n, _): n;
+        default: 1200.0;
+      };
+      final depth = switch host.get("wallDepth") {
+        case Number(n, _): n;
+        default: 200.0;
+      };
+      Ok(Blueprint("archkit.window-unit", "1.0", SubAssembly([
+        BlueprintChild("frame", "archkit.frame", "1.0",
+          ["width" => Number(w, "length"), "depth" => Number(depth, "length")], BlueprintPose.identity())
+      ]), [
+        BlueprintPort.datum("opening", "archkit.wall-opening", BlueprintPose.identity())
+      ], [
+        BlueprintFacet("archkit.schedule", [
+          "width" => Number(w, "length"),
+          "wallDepth" => Number(depth, "length")
+        ])
+      ], []));
+    }, (inputs, _) -> {
     final style = switch inputs.get("style") {
       case Text(s): s;
       default: "fixed";
@@ -427,7 +428,12 @@ assembly "Workcell" {
 
   // Fork registry and add vendor.gripper@2.1 -> reopens and resolves cleanly!
   final complete = partial.fork();
-  final gripper = ComponentDescriptor("vendor.gripper", "Pneumatic Gripper", "2.1", PinnedAsset, [
+  final gripper = ComponentDescriptor({
+    id: "vendor.gripper",
+    label: "Pneumatic Gripper",
+    version: "2.1",
+    sourceKind: PinnedAsset
+  }, [
     InputSpec("stroke", "quantity:length", Number(20.0, "length"), "mm"),
     InputSpec("force", "quantity:force", Number(50.0, "force"), "N")
   ], [
@@ -576,7 +582,12 @@ assembly "Workcell" {
 }
 
 function gasSupplyDescriptor():ComponentDescriptor {
-  return ComponentDescriptor("acme.gas-cylinder", "Shielding Gas Cylinder", "1.0", PinnedAsset, [], [], (_, _) -> {
+  return ComponentDescriptor({
+    id: "acme.gas-cylinder",
+    label: "Shielding Gas Cylinder",
+    version: "1.0",
+    sourceKind: PinnedAsset
+  }, [], [], (_, _) -> {
     Ok(Blueprint("acme.gas-cylinder", "1.0", HxonPart("acme.gas-cylinder",
       'part "Gas" { import "Body" #a1 { asset = "assets/gas.step" sha256 = "aa11bb22" format = "step" } }',
       Map()), [
@@ -597,30 +608,31 @@ function gasSupplyDescriptor():ComponentDescriptor {
 }
 
 function welderHeadDescriptor():ComponentDescriptor {
-  return ComponentDescriptor("acme.welder-head", "Welder Head", "1.0", Code, [], [], (_, _) -> {
-    Ok(Blueprint("acme.welder-head", "1.0", FeatureGraph([
-      BlueprintFeature("body", "box", ["x" => Number(200.0, "length")])
-    ]), [
-      BlueprintPort.datum("gas_in", "fluid.gas", BlueprintPose.identity(), [
-        "service" => Text("fluid.gas")
-      ]),
-      BlueprintPort.datum("power_in", "electrical.power", BlueprintPose.translate(0, 50, 0), [
-        "service" => Text("electrical.power")
-      ]),
-      BlueprintPort.datum("aux_io", "machinekit.port", BlueprintPose.translate(0, 100, 0), [
-        "domain" => Text("signal.io")
-      ])
-    ], [
-      BlueprintFacet("machinekit.purchasing", [
-        "partNumber" => Text("MK-HEAD-350A"),
-        "description" => Text("350A MIG Welder Head"),
-        "quantity" => Number(1.0, ""),
-        "unit" => Text("ea"),
-        "category" => Text("machine"),
-        "manufacturer" => Text("Acme Welding")
-      ])
-    ], []));
-  });
+  return ComponentDescriptor({id: "acme.welder-head", label: "Welder Head", version: "1.0", sourceKind: Code}, [], [],
+    (_, _) -> {
+      Ok(Blueprint("acme.welder-head", "1.0", FeatureGraph([
+        BlueprintFeature("body", "box", ["x" => Number(200.0, "length")])
+      ]), [
+        BlueprintPort.datum("gas_in", "fluid.gas", BlueprintPose.identity(), [
+          "service" => Text("fluid.gas")
+        ]),
+        BlueprintPort.datum("power_in", "electrical.power", BlueprintPose.translate(0, 50, 0), [
+          "service" => Text("electrical.power")
+        ]),
+        BlueprintPort.datum("aux_io", "machinekit.port", BlueprintPose.translate(0, 100, 0), [
+          "domain" => Text("signal.io")
+        ])
+      ], [
+        BlueprintFacet("machinekit.purchasing", [
+          "partNumber" => Text("MK-HEAD-350A"),
+          "description" => Text("350A MIG Welder Head"),
+          "quantity" => Number(1.0, ""),
+          "unit" => Text("ea"),
+          "category" => Text("machine"),
+          "manufacturer" => Text("Acme Welding")
+        ])
+      ], []));
+    });
 }
 
 @:test function connectionsValidationMissingPackagePreservationAndLosslessHelpers():Void {
@@ -635,20 +647,29 @@ function welderHeadDescriptor():ComponentDescriptor {
     InsertComponentOptions("head", "head")).unwrap().source;
 
   // Losslessly add valid connection and bomItem blocks.
-  final c1 = ComponentAssembly.addConnection(source, "Shielding Gas Hose", "fluid.gas", "gas.outlet", "head.gas_in",
-    "6mm PU hose", 3000.0, "hose1").unwrap();
+  final c1 = ComponentAssembly.addConnection(source, "Shielding Gas Hose", "fluid.gas", "gas.outlet", "head.gas_in", {
+    spec: "6mm PU hose",
+    lengthMm: 3000.0,
+    id: "hose1"
+  }).unwrap();
   source = c1.source;
   Expect.equal(c1.id, "hose1");
   Expect.that(source.startsWith("// Keep header comment intact"));
 
-  final b1 = ComponentAssembly.addBomItem(source, "ER70S-6 Wire Spool", "WLD-WIRE-1.2", 2.0, "spool", "consumable",
-    "ESAB", "head", "wire1").unwrap();
+  final b1 = ComponentAssembly.addBomItem(source, "ER70S-6 Wire Spool", "WLD-WIRE-1.2", 2.0, {
+    unit: "spool",
+    category: "consumable",
+    manufacturer: "ESAB",
+    forOccurrence: "head",
+    id: "wire1"
+  }).unwrap();
   source = b1.source;
   Expect.equal(b1.id, "wire1");
 
   // Reject duplicate IDs and invalid port references in helpers.
-  Expect.that(ComponentAssembly.addConnection(source, "Dup", "fluid.gas", "gas.outlet", "head.gas_in", null, null,
-    "hose1").isErr());
+  Expect.that(ComponentAssembly.addConnection(source, "Dup", "fluid.gas", "gas.outlet", "head.gas_in", {
+    id: "hose1"
+  }).isErr());
   Expect.that(ComponentAssembly.addConnection(source, "BadRef", "fluid.gas", "no_dot", "head.gas_in").isErr());
   Expect.that(ComponentAssembly.addBomItem(source, "ZeroQty", "PN-0", 0.0).isErr());
 
@@ -698,8 +719,11 @@ function welderHeadDescriptor():ComponentDescriptor {
   Expect.equal(partialEval.bomItems[0].forOccurrence ?? "", "head");
 
   // bomItem referencing truly unknown occurrence emits assembly.bomItemMissingOccurrence.
-  final badBomSrc = ComponentAssembly.addBomItem(source, "Orphan Tip", "TIP-M6", 5.0, "ea", "consumable", null,
-    "ghost").unwrap().source;
+  final badBomSrc = ComponentAssembly.addBomItem(source, "Orphan Tip", "TIP-M6", 5.0, {
+    unit: "ea",
+    category: "consumable",
+    forOccurrence: "ghost"
+  }).unwrap().source;
   final badBom = ComponentAssembly.open(badBomSrc, reg).unwrap();
   Expect.that(badBom.hasErrors());
   Expect.that(badBom.diagnostics.exists(d -> d.code == "assembly.bomItemMissingOccurrence"));
@@ -721,12 +745,23 @@ function welderHeadDescriptor():ComponentDescriptor {
     InsertComponentOptions("g1", "gas")).unwrap().source;
 
   // Assembly-level bomItems: two separate tip packs sharing TIP-M6-1.2 plus one extra gas cylinder line.
-  source = ComponentAssembly.addBomItem(source, "M6 Contact Tips", "TIP-M6-1.2", 10.0, "ea", "consumable", "Binzel",
-    "h1").unwrap().source;
-  source = ComponentAssembly.addBomItem(source, "Spare Contact Tips", "TIP-M6-1.2", 5.0, "ea", "consumable", "Binzel",
-    "h2").unwrap().source;
-  source = ComponentAssembly.addBomItem(source, "Backup Ar/CO2 Bottle", "SUP-GAS-50L", 1.0, "ea", "gas-supply",
-    "Linde").unwrap().source;
+  source = ComponentAssembly.addBomItem(source, "M6 Contact Tips", "TIP-M6-1.2", 10.0, {
+    unit: "ea",
+    category: "consumable",
+    manufacturer: "Binzel",
+    forOccurrence: "h1"
+  }).unwrap().source;
+  source = ComponentAssembly.addBomItem(source, "Spare Contact Tips", "TIP-M6-1.2", 5.0, {
+    unit: "ea",
+    category: "consumable",
+    manufacturer: "Binzel",
+    forOccurrence: "h2"
+  }).unwrap().source;
+  source = ComponentAssembly.addBomItem(source, "Backup Ar/CO2 Bottle", "SUP-GAS-50L", 1.0, {
+    unit: "ea",
+    category: "gas-supply",
+    manufacturer: "Linde"
+  }).unwrap().source;
 
   final opened = ComponentAssembly.open(source, reg).unwrap();
   Expect.that(!opened.hasErrors());
@@ -790,7 +825,11 @@ function welderHeadDescriptor():ComponentDescriptor {
   Expect.equal(eval.resolved.length, 0);
 
   // 1. addComponent (with variant by label or ID + inputs + pose)
-  var src = eval.addComponent("c1", "servo", "HeavyDrive", ["shaft" => Number(18.0, "length")], "Main Servo").unwrap();
+  var src = eval.addComponent("c1", "servo", {
+    variantName: "HeavyDrive",
+    inputs: ["shaft" => Number(18.0, "length")],
+    label: "Main Servo"
+  }).unwrap();
   eval = ComponentAssembly.open(src, reg).unwrap();
   Expect.that(!eval.hasErrors());
   Expect.equal(eval.resolved.length, 1);
@@ -801,14 +840,20 @@ function welderHeadDescriptor():ComponentDescriptor {
   // Reject unknown alias or duplicate component ID
   Expect.that(eval.addComponent("c1", "servo").isErr());
   Expect.that(eval.addComponent("c_bad", "unknown_alias").isErr());
-  Expect.that(eval.addComponent("c_bad", "lug", "v1").isErr()); // variant mismatch
+  Expect.that(eval.addComponent("c_bad", "lug", {variantName: "v1"}).isErr()); // variant mismatch
 
   // Add second component, gas supply, and welder head
-  src = eval.addComponent("c2", "lug", null, ["width" => Number(48.0, "length")], "Bracket", 120.0, 0.0, 0.0).unwrap();
+  src = eval.addComponent("c2", "lug", {
+    inputs: ["width" => Number(48.0, "length")],
+    label: "Bracket",
+    x: 120.0,
+    y: 0.0,
+    z: 0.0
+  }).unwrap();
   eval = ComponentAssembly.open(src, reg).unwrap();
-  src = eval.addComponent("g1", "gas", null, null, "Gas Bottle", 0.0, 300.0, 0.0).unwrap();
+  src = eval.addComponent("g1", "gas", {label: "Gas Bottle", x: 0.0, y: 300.0, z: 0.0}).unwrap();
   eval = ComponentAssembly.open(src, reg).unwrap();
-  src = eval.addComponent("h1", "head", null, null, "Torch Head", 200.0, 0.0, 0.0).unwrap();
+  src = eval.addComponent("h1", "head", {label: "Torch Head", x: 200.0, y: 0.0, z: 0.0}).unwrap();
   eval = ComponentAssembly.open(src, reg).unwrap();
   Expect.equal(eval.resolved.length, 4);
 
@@ -820,9 +865,9 @@ function welderHeadDescriptor():ComponentDescriptor {
     && Math.abs(c2Pose.oz - 10.0) < 1e-6);
 
   // 3. addMate + removeMate (by index and by endpoints)
-  src = eval.addMate("c1", "flange", "c2", "base", "fixed", "Servo Mount", "m1").unwrap();
+  src = eval.addMate("c1", "flange", "c2", "base", {kind: "fixed", label: "Servo Mount", id: "m1"}).unwrap();
   eval = ComponentAssembly.open(src, reg).unwrap();
-  src = eval.addMate("c1", "shaft", "c2", "bore", "coaxial", "Shaft Align", "m2").unwrap();
+  src = eval.addMate("c1", "shaft", "c2", "bore", {kind: "coaxial", label: "Shaft Align", id: "m2"}).unwrap();
   eval = ComponentAssembly.open(src, reg).unwrap();
   Expect.that(!eval.hasErrors());
   Expect.equal(eval.mates.length, 2);
@@ -839,7 +884,7 @@ function welderHeadDescriptor():ComponentDescriptor {
   Expect.that(eval.removeMate(5).isErr());
 
   // Re-add m1 and remove m2 by endpoints
-  src = eval.addMate("c1", "flange", "c2", "base", "fixed", "Servo Mount", "m1").unwrap();
+  src = eval.addMate("c1", "flange", "c2", "base", {kind: "fixed", label: "Servo Mount", id: "m1"}).unwrap();
   eval = ComponentAssembly.open(src, reg).unwrap();
   src = eval.removeMateByEndpoints("c1", "shaft", "c2", "bore").unwrap();
   eval = ComponentAssembly.open(src, reg).unwrap();
@@ -847,14 +892,27 @@ function welderHeadDescriptor():ComponentDescriptor {
   Expect.equal(eval.mates[0].id ?? "", "m1");
 
   // 4. addConnection (with physical unit length string) + removeConnection
-  src = eval.addConnection("hose1", "g1", "outlet", "h1", "gas_in", "fluid.gas", "2.5m", "6mm PU hose",
-    "Gas Hose").unwrap();
+  src = eval.addConnection("hose1", {
+    fromInstance: "g1",
+    fromPort: "outlet",
+    toInstance: "h1",
+    toPort: "gas_in"
+  }, "fluid.gas", {
+    length: "2.5m",
+    spec: "6mm PU hose",
+    label: "Gas Hose"
+  }).unwrap();
   eval = ComponentAssembly.open(src, reg).unwrap();
   Expect.that(!eval.hasErrors());
   Expect.equal(eval.connections.length, 1);
   Expect.equal(eval.connections[0].id ?? "", "hose1");
   Expect.equal(eval.connections[0].length ?? 0.0, 2500.0);
-  Expect.that(eval.addConnection("hose_bad", "g1", "outlet", "h1", "gas_in", "fluid.gas", "-5mm").isErr());
+  Expect.that(eval.addConnection("hose_bad", {
+    fromInstance: "g1",
+    fromPort: "outlet",
+    toInstance: "h1",
+    toPort: "gas_in"
+  }, "fluid.gas", {length: "-5mm"}).isErr());
 
   src = eval.removeConnection("hose1").unwrap();
   eval = ComponentAssembly.open(src, reg).unwrap();
@@ -862,13 +920,24 @@ function welderHeadDescriptor():ComponentDescriptor {
   Expect.that(eval.removeConnection("hose1").isErr());
 
   // Re-add connection so we can verify removeComponent reference pruning too
-  src = eval.addConnection("hose1", "g1", "outlet", "h1", "gas_in", "fluid.gas", "3000mm").unwrap();
+  src = eval.addConnection("hose1", {
+    fromInstance: "g1",
+    fromPort: "outlet",
+    toInstance: "h1",
+    toPort: "gas_in"
+  }, "fluid.gas", {length: "3000mm"}).unwrap();
   eval = ComponentAssembly.open(src, reg).unwrap();
 
   // 5. addBomItem + removeBomItem
-  src = eval.addBomItem("tips1", "TIP-M6-1.2", 10.0, "ea", "M6 Contact Tips", "consumable", "Binzel", "h1").unwrap();
+  src = eval.addBomItem("tips1", "TIP-M6-1.2", 10.0, {
+    unit: "ea",
+    description: "M6 Contact Tips",
+    category: "consumable",
+    manufacturer: "Binzel",
+    forOccurrence: "h1"
+  }).unwrap();
   eval = ComponentAssembly.open(src, reg).unwrap();
-  src = eval.addBomItem("wire1", "WIRE-1.2", 2.0, "spool", "ER70S-6 Wire").unwrap();
+  src = eval.addBomItem("wire1", "WIRE-1.2", 2.0, {unit: "spool", description: "ER70S-6 Wire"}).unwrap();
   eval = ComponentAssembly.open(src, reg).unwrap();
   Expect.that(!eval.hasErrors());
   Expect.equal(eval.bomItems.length, 2);
@@ -1126,18 +1195,19 @@ function welderHeadDescriptor():ComponentDescriptor {
 
 @:test function kinematicMatesValidationAndForwardKinematicsPosePropagation():Void {
   final reg = ComponentRegistry();
-  final linkDesc = ComponentDescriptor("kin.link", "Rigid Link", "1.0", Code, [], [], (_, _) -> {
-    Ok(Blueprint("kin.link", "1.0", FeatureGraph([
-      BlueprintFeature("body", "box", [
-        "x" => Number(100.0, "length"),
-        "y" => Number(20.0, "length"),
-        "z" => Number(20.0, "length")
-      ])
-    ]), [
-      BlueprintPort.datum("base", "kin.mount", BlueprintPose.identity()),
-      BlueprintPort.datum("tip", "kin.mount", BlueprintPose.translate(100.0, 0.0, 0.0))
-    ], [], []));
-  });
+  final linkDesc = ComponentDescriptor({id: "kin.link", label: "Rigid Link", version: "1.0", sourceKind: Code}, [], [],
+    (_, _) -> {
+      Ok(Blueprint("kin.link", "1.0", FeatureGraph([
+        BlueprintFeature("body", "box", [
+          "x" => Number(100.0, "length"),
+          "y" => Number(20.0, "length"),
+          "z" => Number(20.0, "length")
+        ])
+      ]), [
+        BlueprintPort.datum("base", "kin.mount", BlueprintPose.identity()),
+        BlueprintPort.datum("tip", "kin.mount", BlueprintPose.translate(100.0, 0.0, 0.0))
+      ], [], []));
+    });
   reg.register(linkDesc).unwrap();
 
   // Serial chain: base -(prismatic x, [0..200], value=50)-> carriage -(revolute z, [-90..90], value=90)-> arm
@@ -1268,24 +1338,30 @@ function welderHeadDescriptor():ComponentDescriptor {
 
   // Parametric column/frame whose `top` port moves with `height` and is rotated +90deg around Z
   // (local X -> +Y, local Y -> -X, local Z -> +Z) at (10, 20, height).
-  final frameDesc = ComponentDescriptor("rigid.frame", "Parametric Frame", "1.0", Code, [
-    InputSpec("height", "quantity:length", Number(100.0, "length"), "mm")
-  ], [], (inputs, _) -> {
-    final h = switch inputs.get("height") {
-      case Number(n, _): n;
-      default: 100.0;
-    };
-    final topPose = BlueprintPose(10.0, 20.0, h, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0);
-    Ok(Blueprint("rigid.frame", "1.0", FeatureGraph([]), [
-      BlueprintPort.datum("base", "rigid.mount", BlueprintPose.identity()),
-      BlueprintPort.datum("top", "rigid.mount", topPose),
-      BlueprintPort.datum("side", "rigid.mount", BlueprintPose.translate(50.0, 0.0, h / 2.0))
-    ], [], []));
-  });
+  final frameDesc = ComponentDescriptor({id: "rigid.frame", label: "Parametric Frame", version: "1.0",
+    sourceKind: Code}, [
+      InputSpec("height", "quantity:length", Number(100.0, "length"), "mm")
+    ], [], (inputs, _) -> {
+      final h = switch inputs.get("height") {
+        case Number(n, _): n;
+        default: 100.0;
+      };
+      final topPose = BlueprintPose(10.0, 20.0, h, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0);
+      Ok(Blueprint("rigid.frame", "1.0", FeatureGraph([]), [
+        BlueprintPort.datum("base", "rigid.mount", BlueprintPose.identity()),
+        BlueprintPort.datum("top", "rigid.mount", topPose),
+        BlueprintPort.datum("side", "rigid.mount", BlueprintPose.translate(50.0, 0.0, h / 2.0))
+      ], [], []));
+    });
 
   // Adapter with NON-IDENTITY `mount` port at (5, -10, 15) rotated +90deg around Z, and `out` port at (5, -10, 55)
   // with identity orientation.
-  final adapterDesc = ComponentDescriptor("rigid.adapter", "Offset Adapter", "1.0", Code, [], [], (_, _) -> {
+  final adapterDesc = ComponentDescriptor({
+    id: "rigid.adapter",
+    label: "Offset Adapter",
+    version: "1.0",
+    sourceKind: Code
+  }, [], [], (_, _) -> {
     final mountPose = BlueprintPose(5.0, -10.0, 15.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0);
     final outPose = BlueprintPose.translate(5.0, -10.0, 55.0);
     Ok(Blueprint("rigid.adapter", "1.0", FeatureGraph([]), [
@@ -1295,20 +1371,22 @@ function welderHeadDescriptor():ComponentDescriptor {
   });
 
   // Sensor with base at (0, 0, -5) and tip at (0, 0, 25).
-  final sensorDesc = ComponentDescriptor("rigid.sensor", "End Sensor", "1.0", Code, [], [], (_, _) -> {
-    Ok(Blueprint("rigid.sensor", "1.0", FeatureGraph([]), [
-      BlueprintPort.datum("base", "rigid.mount", BlueprintPose.translate(0.0, 0.0, -5.0)),
-      BlueprintPort.datum("tip", "rigid.mount", BlueprintPose.translate(0.0, 0.0, 25.0))
-    ], [], []));
-  });
+  final sensorDesc = ComponentDescriptor({id: "rigid.sensor", label: "End Sensor", version: "1.0", sourceKind: Code},
+    [], [], (_, _) -> {
+      Ok(Blueprint("rigid.sensor", "1.0", FeatureGraph([]), [
+        BlueprintPort.datum("base", "rigid.mount", BlueprintPose.translate(0.0, 0.0, -5.0)),
+        BlueprintPort.datum("tip", "rigid.mount", BlueprintPose.translate(0.0, 0.0, 25.0))
+      ], [], []));
+    });
 
   // Rigid link for kinematic + rigid mate composition.
-  final linkDesc = ComponentDescriptor("rigid.link", "Rigid Link", "1.0", Code, [], [], (_, _) -> {
-    Ok(Blueprint("rigid.link", "1.0", FeatureGraph([]), [
-      BlueprintPort.datum("base", "rigid.mount", BlueprintPose.identity()),
-      BlueprintPort.datum("tip", "rigid.mount", BlueprintPose.translate(100.0, 0.0, 0.0))
-    ], [], []));
-  });
+  final linkDesc = ComponentDescriptor({id: "rigid.link", label: "Rigid Link", version: "1.0", sourceKind: Code}, [],
+    [], (_, _) -> {
+      Ok(Blueprint("rigid.link", "1.0", FeatureGraph([]), [
+        BlueprintPort.datum("base", "rigid.mount", BlueprintPose.identity()),
+        BlueprintPort.datum("tip", "rigid.mount", BlueprintPose.translate(100.0, 0.0, 0.0))
+      ], [], []));
+    });
 
   reg.register(frameDesc).unwrap();
   reg.register(adapterDesc).unwrap();
@@ -1571,7 +1649,7 @@ function welderHeadDescriptor():ComponentDescriptor {
 
 @:test function clearPoseSnapMateAndSetMateValues():Void {
   final reg = ComponentRegistry();
-  final frameDesc = ComponentDescriptor("snap.frame", "Frame", "1.0", Code, [
+  final frameDesc = ComponentDescriptor({id: "snap.frame", label: "Frame", version: "1.0", sourceKind: Code}, [
     InputSpec("height", "quantity:length", Number(100.0, "length"), "mm")
   ], [], (inputs, _) -> {
     final h = switch inputs.get("height") {
@@ -1583,12 +1661,13 @@ function welderHeadDescriptor():ComponentDescriptor {
       BlueprintPort.datum("top", "cadkit.frame", BlueprintPose.translate(0.0, 0.0, h))
     ], [], []));
   });
-  final headDesc = ComponentDescriptor("snap.head", "Head", "1.0", Code, [], [], (_, _) -> {
-    Ok(Blueprint("snap.head", "1.0", FeatureGraph([]), [
-      BlueprintPort.datum("mount", "cadkit.frame", BlueprintPose.translate(0.0, 0.0, -10.0)),
-      BlueprintPort.datum("tip", "cadkit.frame", BlueprintPose.translate(0.0, 0.0, 25.0))
-    ], [], []));
-  });
+  final headDesc = ComponentDescriptor({id: "snap.head", label: "Head", version: "1.0", sourceKind: Code}, [], [],
+    (_, _) -> {
+      Ok(Blueprint("snap.head", "1.0", FeatureGraph([]), [
+        BlueprintPort.datum("mount", "cadkit.frame", BlueprintPose.translate(0.0, 0.0, -10.0)),
+        BlueprintPort.datum("tip", "cadkit.frame", BlueprintPose.translate(0.0, 0.0, 25.0))
+      ], [], []));
+    });
   reg.register(frameDesc).unwrap();
   reg.register(headDesc).unwrap();
 
@@ -1634,7 +1713,10 @@ assembly "Snap Test" {
   Expect.that(ComponentAssembly.clearPose(source, "missing").isErr());
 
   // 2. snapMate atomically adds a fixed mate AND clears #head's manual pose so solveRigidMates snaps flush!
-  final snapped = ComponentAssembly.snapMate(source, "base", "top", "head", "mount", "Snap Head", "m_snap").unwrap();
+  final snapped = ComponentAssembly.snapMate(source, "base", "top", "head", "mount", {
+    label: "Snap Head",
+    id: "m_snap"
+  }).unwrap();
   Expect.equal(snapped.id, "m_snap");
   Expect.that(snapped.poseCleared);
   Expect.that(snapped.source.startsWith("// Header comment preserved"));
@@ -1663,12 +1745,25 @@ assembly "Snap Test" {
   // 4. snapMate rejects self-snap, unknown components, invalid align/offset, and supports align/roll/offset.
   Expect.that(ComponentAssembly.snapMate(source, "base", "top", "base", "base").isErr());
   Expect.that(ComponentAssembly.snapMate(source, "base", "top", "nope", "mount").isErr());
-  Expect.that(ComponentAssembly.snapMate(source, "base", "top", "head", "mount", null, null, true, "bogus").isErr());
-  Expect.that(ComponentAssembly.snapMate(source, "base", "top", "head", "mount", null, null, true, "coincident", 0.0,
-    [1.0, 2.0]).isErr());
+  Expect.that(ComponentAssembly.snapMate(source, "base", "top", "head", "mount", {
+    autoClearPose: true,
+    align: "bogus"
+  }).isErr());
+  Expect.that(ComponentAssembly.snapMate(source, "base", "top", "head", "mount", {
+    autoClearPose: true,
+    align: "coincident",
+    roll: 0.0,
+    offset: [1.0, 2.0]
+  }).isErr());
 
-  final f2fSnap = ComponentAssembly.snapMate(source, "base", "top", "head", "mount", "Face Snap", "m_f2f", true,
-    "face_to_face", 90.0, [10.0, -5.0, 2.0]).unwrap();
+  final f2fSnap = ComponentAssembly.snapMate(source, "base", "top", "head", "mount", {
+    label: "Face Snap",
+    id: "m_f2f",
+    autoClearPose: true,
+    align: "face_to_face",
+    roll: 90.0,
+    offset: [10.0, -5.0, 2.0]
+  }).unwrap();
   Expect.that(f2fSnap.source.contains('align = "face_to_face"'));
   Expect.that(f2fSnap.source.contains("roll = 90deg"));
   Expect.that(f2fSnap.source.contains("offset = [10mm, -5mm, 2mm]"));
@@ -1717,7 +1812,7 @@ assembly "Kin" {
   final reg = ComponentRegistry();
 
   // Parametric base block with top port at (0, 0, height) rotated +90deg around Z so local +X -> world +Y, +Y -> -X, +Z -> +Z.
-  final baseDesc = ComponentDescriptor("align.base", "Align Base", "1.0", Code, [
+  final baseDesc = ComponentDescriptor({id: "align.base", label: "Align Base", version: "1.0", sourceKind: Code}, [
     InputSpec("height", "quantity:length", Number(100.0, "length"), "mm")
   ], [], (inputs, _) -> {
     final h = switch inputs.get("height") {
@@ -1735,20 +1830,22 @@ assembly "Kin" {
   });
 
   // Tool with outward +Z mount port at (0, 0, 10) and tip port at (20, 0, -30).
-  final toolDesc = ComponentDescriptor("align.tool", "Align Tool", "1.0", Code, [], [], (_, _) -> {
-    Ok(Blueprint("align.tool", "1.0", FeatureGraph([]), [
-      BlueprintPort.datum("mount", "rigid.mount", BlueprintPose.translate(0.0, 0.0, 10.0)),
-      BlueprintPort.datum("tip", "rigid.mount", BlueprintPose.translate(20.0, 0.0, -30.0))
-    ], [], []));
-  });
+  final toolDesc = ComponentDescriptor({id: "align.tool", label: "Align Tool", version: "1.0", sourceKind: Code}, [],
+    [], (_, _) -> {
+      Ok(Blueprint("align.tool", "1.0", FeatureGraph([]), [
+        BlueprintPort.datum("mount", "rigid.mount", BlueprintPose.translate(0.0, 0.0, 10.0)),
+        BlueprintPort.datum("tip", "rigid.mount", BlueprintPose.translate(20.0, 0.0, -30.0))
+      ], [], []));
+    });
 
   // Link with base at identity and tip at (0, 0, 50).
-  final linkDesc = ComponentDescriptor("align.link", "Align Link", "1.0", Code, [], [], (_, _) -> {
-    Ok(Blueprint("align.link", "1.0", FeatureGraph([]), [
-      BlueprintPort.datum("base", "rigid.mount", BlueprintPose.identity()),
-      BlueprintPort.datum("tip", "rigid.mount", BlueprintPose.translate(0.0, 0.0, 50.0))
-    ], [], []));
-  });
+  final linkDesc = ComponentDescriptor({id: "align.link", label: "Align Link", version: "1.0", sourceKind: Code}, [],
+    [], (_, _) -> {
+      Ok(Blueprint("align.link", "1.0", FeatureGraph([]), [
+        BlueprintPort.datum("base", "rigid.mount", BlueprintPose.identity()),
+        BlueprintPort.datum("tip", "rigid.mount", BlueprintPose.translate(0.0, 0.0, 50.0))
+      ], [], []));
+    });
 
   reg.register(baseDesc).unwrap();
   reg.register(toolDesc).unwrap();

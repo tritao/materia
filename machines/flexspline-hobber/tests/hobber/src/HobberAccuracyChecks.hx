@@ -1,3 +1,4 @@
+import hobber.HobberAccuracyBudget;
 import hobber.HobberAccuracyBudget.AccuracyAxis;
 import hobber.HobberAccuracyBudget.AccuracyContributor;
 import hobber.HobberAccuracyBudget.AccuracyRunout;
@@ -5,7 +6,6 @@ import hobber.HobberAccuracyBudget.HobberAccuracyInputs;
 import hobber.HobberScales;
 import hobber.HobberSkeleton;
 import machinekit.hobbing.OutboardSupport;
-import hobber.HobberAccuracyBudget;
 import machinekit.motion.PrecisionErrors;
 import materia.assembly.AssemblyFrames as F;
 

@@ -4,7 +4,7 @@ import archkit.WallDraft;
 import std.test.Expect;
 
 function base():Plan {
-  return Authoring.wall(Authoring.template("Empty").unwrap(), "10", 0, 0, 5000, 0, "e1").unwrap();
+  return Authoring.wall(Authoring.template("Empty").unwrap(), "10", {x: 0, y: 0, ex: 5000, ey: 0}, "e1").unwrap();
 }
 
 @:test function parallelWall():Void {
@@ -12,63 +12,74 @@ function base():Plan {
   final level = plan.levels[0];
   final source = level.walls[0];
   for (side in [-1, 1]) {
-    final draft = WallDraft(level, source, "Offset", 2000, 2000, side * 100, 10, 1250);
+    final draft = WallDraft(level, source, "Offset", {
+      along: 2000,
+      x: 2000,
+      y: side * 100,
+      tolerance: 10,
+      distance: 1250
+    });
     final result = draft.apply(plan).unwrap();
     final wall = result.levels[0].walls[1];
     Expect.that(wall.y == side * 1250 && wall.length == source.length && wall.assembly.id == source.assembly.id);
     Expect.that(wall.id != source.id && draft.lines[0].y == wall.y);
   }
-  Expect.that(WallDraft(level, source, "Offset", 0, 0, 12, 10, 0).apply(plan).isErr());
-  Expect.that(WallDraft(level, source, "Offset", 0, 0, 0, 10, 150).apply(plan).isErr());
+  Expect.that(WallDraft(level, source, "Offset",
+    {along: 0, x: 0, y: 12, tolerance: 10, distance: 0}).apply(plan).isErr());
+  Expect.that(WallDraft(level, source, "Offset",
+    {along: 0, x: 0, y: 0, tolerance: 10, distance: 150}).apply(plan).isErr());
 }
 
 @:test function trimToCrossing():Void {
-  final plan = Authoring.wall(base(), "10", 3000, 0, 3000, 2000, "e1").unwrap();
+  final plan = Authoring.wall(base(), "10", {x: 3000, y: 0, ex: 3000, ey: 2000}, "e1").unwrap();
   final level = plan.levels[0];
   final source = level.walls[0];
   for (side in [1000, 4000]) {
-    final draft = WallDraft(level, source, "Trim", side, 3000, 1200, 10, 0);
+    final draft = WallDraft(level, source, "Trim", {along: side, x: 3000, y: 1200, tolerance: 10, distance: 0});
     final walls = draft.apply(plan).unwrap().levels[0].walls;
     Expect.equal(walls[0].x, side == 1000 ? 3000 : 0);
     Expect.equal(walls[0].endX(), side == 1000 ? 5000 : 3000);
     Expect.that(walls[1].length == 2000 && walls[1].x == 3000);
   }
-  Expect.that(WallDraft(level, source, "Trim", 4000, 1000, 0, 10, 0).apply(plan).isErr());
+  Expect.that(WallDraft(level, source, "Trim",
+    {along: 4000, x: 1000, y: 0, tolerance: 10, distance: 0}).apply(plan).isErr());
 }
 
 @:test function extendToBoundary():Void {
   for (target in [-1000, 6200]) {
-    final plan = Authoring.wall(base(), "10", target, -800, target, 1200, "e1").unwrap();
+    final plan = Authoring.wall(base(), "10", {x: target, y: -800, ex: target, ey: 1200}, "e1").unwrap();
     final level = plan.levels[0];
     final source = level.walls[0];
-    final draft = WallDraft(level, source, "Extend", 2500, target, 900, 10, 0);
+    final draft = WallDraft(level, source, "Extend", {along: 2500, x: target, y: 900, tolerance: 10, distance: 0});
     final walls = draft.apply(plan).unwrap().levels[0].walls;
     Expect.equal(walls[0].x, target < 0 ? target : 0);
     Expect.equal(walls[0].endX(), target > 0 ? target : 5000);
     Expect.equal(walls[1].length, 2000);
   }
-  final short = Authoring.wall(base(), "10", 6500, 1000, 6500, 2000, "e1").unwrap();
+  final short = Authoring.wall(base(), "10", {x: 6500, y: 1000, ex: 6500, ey: 2000}, "e1").unwrap();
   final level = short.levels[0];
-  Expect.that(WallDraft(level, level.walls[0], "Extend", 0, 6500, 1700, 10, 0).apply(short).isErr());
+  Expect.that(WallDraft(level, level.walls[0], "Extend",
+    {along: 0, x: 6500, y: 1700, tolerance: 10, distance: 0}).apply(short).isErr());
 }
 
 @:test function joinCornersAndSeams():Void {
-  final plan = Authoring.wall(base(), "10", 6000, 1000, 6000, 4000, "e1").unwrap();
+  final plan = Authoring.wall(base(), "10", {x: 6000, y: 1000, ex: 6000, ey: 4000}, "e1").unwrap();
   final level = plan.levels[0];
   final source = level.walls[0];
-  final draft = WallDraft(level, source, "Join", 3000, 6000, 3000, 10, 0);
+  final draft = WallDraft(level, source, "Join", {along: 3000, x: 6000, y: 3000, tolerance: 10, distance: 0});
   final joined = draft.apply(plan).unwrap();
   final walls = joined.levels[0].walls;
   Expect.that(draft.lines.length == 2 && walls[0].endX() == 6000 && walls[1].y == 0);
   Expect.that(source.length == 5000 && level.walls[1].y == 1000);
-  final seam = Authoring.wall(base(), "10", 5000, 0, 8000, 0, "e1").unwrap();
+  final seam = Authoring.wall(base(), "10", {x: 5000, y: 0, ex: 8000, ey: 0}, "e1").unwrap();
   final floor = seam.levels[0];
-  final merged = WallDraft(floor, floor.walls[0], "Join", 2000, 7000, 0, 10, 0).apply(seam).unwrap();
+  final merged = WallDraft(floor, floor.walls[0], "Join",
+    {along: 2000, x: 7000, y: 0, tolerance: 10, distance: 0}).apply(seam).unwrap();
   Expect.that(merged.levels[0].walls.length == 1 && merged.levels[0].walls[0].length == 8000);
 }
 
 @:test function objectTargets():Void {
-  final plan = Authoring.wall(base(), "10", 3125, 0, 3125, 2100, "e1").unwrap();
+  final plan = Authoring.wall(base(), "10", {x: 3125, y: 0, ex: 3125, ey: 2100}, "e1").unwrap();
   final level = plan.levels[0];
   final hit = archkit.ObjectSnap.pick(level, 3122, 3, 1);
   Expect.that(hit != null && hit.label == "Intersection" && hit.x == 3125 && hit.y == 0);
@@ -86,15 +97,15 @@ function base():Plan {
 
 @:test function diagonalFoot():Void {
   final level = Plan.load(Embed.text("../../examples/polygon-room.hxon")).unwrap().levels[0];
-  final hit = archkit.PolygonSnap.pick(level, 6202, 3799, 1, 100, [{x: 7200, y: 4800}]);
+  final hit = archkit.PolygonSnap.pick(level, 6202, 3799, 1, 100, {draft: [{x: 7200, y: 4800}]});
   Expect.that(hit.x == 6200 && hit.y == 3800 && hit.label == "Perpendicular");
-  Expect.equal(archkit.PolygonSnap.pick(level, 6202, 3799, 1, 100, [{x: 7201, y: 4800}]).label, "Wall");
+  Expect.equal(archkit.PolygonSnap.pick(level, 6202, 3799, 1, 100, {draft: [{x: 7201, y: 4800}]}).label, "Wall");
 }
 
 @:test function temporaryWallDimensions():Void {
   var plan = base();
-  for (y in [-2000, 3000, 5000]) plan = Authoring.wall(plan, "10", 1000, y, 6000, y, "e1").unwrap();
-  plan = Authoring.wall(plan, "10", 7000, 1000, 8000, 1000, "e1").unwrap();
+  for (y in [-2000, 3000, 5000]) plan = Authoring.wall(plan, "10", {x: 1000, y: y, ex: 6000, ey: y}, "e1").unwrap();
+  plan = Authoring.wall(plan, "10", {x: 7000, y: 1000, ex: 8000, ey: 1000}, "e1").unwrap();
   final level = plan.levels[0];
   final wall = level.walls[0];
   final gaps = archkit.WallMeasure.find(level, wall, null, 300);
@@ -118,8 +129,9 @@ function base():Plan {
 }
 
 @:test function verticalWallDimension():Void {
-  final one = Authoring.wall(Authoring.template("Empty").unwrap(), "10", -500, 200, -500, 4200, "e1").unwrap();
-  final level = Authoring.wall(one, "10", 2000, 400, 2000, 2400, "e1").unwrap().levels[0];
+  final one = Authoring.wall(Authoring.template("Empty").unwrap(), "10", {x: -500, y: 200, ex: -500, ey: 4200},
+    "e1").unwrap();
+  final level = Authoring.wall(one, "10", {x: 2000, y: 400, ex: 2000, ey: 2400}, "e1").unwrap().levels[0];
   final gap = archkit.WallMeasure.find(level, level.walls[0], null, -500)[0];
   Expect.that(gap.across == 1400 && gap.distance(-500) == 2500 && gap.offset(-500, "3m") == -500);
 }

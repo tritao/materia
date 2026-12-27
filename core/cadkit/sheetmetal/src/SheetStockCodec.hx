@@ -23,9 +23,13 @@ class SheetStockCodec {
   public static function restore(record:SheetStockRecord, thickness:Float):SheetMaterial {
     final rows = record.kFactors;
     final process = record.process;
-    return SheetMaterial(record.id, thickness,
-      rows == null ? null : KFactorTable([for (row in rows) row.ratio], [for (row in rows) row.k]),
-      process == null ? null : ProcessBendRule.fromRecord(process), record.mechanical,
-      record.defaultRadiusRatio, record.minRadiusRatio, record.grainAngle);
+    return SheetMaterial(record.id, thickness, {
+      kFactors: rows == null ? null : KFactorTable([for (row in rows) row.ratio], [for (row in rows) row.k]),
+      process: process == null ? null : ProcessBendRule.fromRecord(process),
+      mechanical: record.mechanical,
+      defaultRadiusRatio: record.defaultRadiusRatio,
+      minRadiusRatio: record.minRadiusRatio,
+      grainAngle: record.grainAngle
+    });
   }
 }

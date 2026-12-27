@@ -11,46 +11,69 @@ import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import machinekit.standard.FastenerThreads;
 
+/** Dimensions of an ISO 7380 button head socket screw. */
+typedef ButtonHeadScrewSpec = {
+  name:String,
+  diameter:Float,
+  pitch:Float,
+  length:Float,
+  headDiameter:Float,
+  headHeight:Float,
+  socketAcrossFlats:Float,
+  socketDepth:Float
+}
+
 /**
  * An ISO 7380 button head socket screw, A2 stainless. Frame: the head's bearing face at z = 0, the domed head (with a hex
  * socket) above it and the shank below. The thread is a texture on the shank (`Threads.attach`), not geometry: the shank
  * is the nominal diameter, which is also the bore of its insert.
  */
 class ButtonHeadScrew extends MachineComponent {
+  public final name:String;
+  public final diameter:Float;
+  public final length:Float;
+  public final headDiameter:Float;
+  public final headHeight:Float;
+  public final socketAcrossFlats:Float;
+  public final socketDepth:Float;
   public final thread:ThreadSpec;
 
-  public function new(public final name:String,
-      public final diameter:Float,
-      pitch:Float,
-      public final length:Float,
-      public final headDiameter:Float,
-      public final headHeight:Float,
-      public final socketAcrossFlats:Float,
-      public final socketDepth:Float) {
-    super('ISO7380-$name-$length', 'button head screw $name x $length', "stainless A2-70");
-    this.thread = FastenerThreads.metric(diameter, pitch);
+  public function new(spec:ButtonHeadScrewSpec) {
+    this.name = spec.name;
+    this.diameter = spec.diameter;
+    this.length = spec.length;
+    this.headDiameter = spec.headDiameter;
+    this.headHeight = spec.headHeight;
+    this.socketAcrossFlats = spec.socketAcrossFlats;
+    this.socketDepth = spec.socketDepth;
+    super('ISO7380-${spec.name}-${spec.length}', 'button head screw ${spec.name} x ${spec.length}', "stainless A2-70");
+    this.thread = FastenerThreads.metric(spec.diameter, spec.pitch);
     addFacet(machinekit.component.ProcurementIntent(Buy(null, null, "ISO 7380")));
   }
 
   /** M3 x `length`: 5.7 mm head, 1.65 high, 2 mm hex socket. */
-  public static function m3(length:Float):ButtonHeadScrew return ButtonHeadScrew("M3",
-    3.0,
-    0.5,
-    length,
-    5.7,
-    1.65,
-    2.0,
-    1.0);
+  public static function m3(length:Float):ButtonHeadScrew return ButtonHeadScrew({
+    name: "M3",
+    diameter: 3.0,
+    pitch: 0.5,
+    length: length,
+    headDiameter: 5.7,
+    headHeight: 1.65,
+    socketAcrossFlats: 2.0,
+    socketDepth: 1.0
+  });
 
   /** M2.5 x `length`: 4.7 mm head, 1.4 high, 1.5 mm hex socket. */
-  public static function m2_5(length:Float):ButtonHeadScrew return ButtonHeadScrew("M2.5",
-    2.5,
-    0.45,
-    length,
-    4.7,
-    1.4,
-    1.5,
-    0.8);
+  public static function m2_5(length:Float):ButtonHeadScrew return ButtonHeadScrew({
+    name: "M2.5",
+    diameter: 2.5,
+    pitch: 0.45,
+    length: length,
+    headDiameter: 4.7,
+    headHeight: 1.4,
+    socketAcrossFlats: 1.5,
+    socketDepth: 0.8
+  });
 
   override public function hasGeometry():Bool return true;
 

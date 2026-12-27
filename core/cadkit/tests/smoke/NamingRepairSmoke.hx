@@ -35,7 +35,13 @@ class NamingRepairSmoke {
       }
     }
     final face = shape.subshape(CadKit.ShapeKind.Face, top);
-    final sketch = document.add(ConstrainedSketchFeature(square(), body, null, Vector.X(), 0, false, face));
+    final sketch = document.add(ConstrainedSketchFeature(square(), {
+      support: body,
+      xDirection: Vector.X(),
+      offset: 0,
+      flipped: false,
+      face: face
+    }));
     face.close();
     document.recompute();
     final reference = sketch.supportFaceReference;

@@ -1,19 +1,34 @@
 package toolpathkit.router;
 
+typedef RouterCutSpec = {
+  operation:String,
+  bit:RouterBit,
+  rpm:Float,
+  chipMm:Float,
+  minChipMm:Float,
+  maxChipMm:Float,
+  energyJPerMm3:Float,
+  depthMm:Float,
+  widthMm:Float,
+  maxFeedMPerMinute:Float,
+  maxRpm:Float
+}
+
 /** Explicit planning inputs: chip loads in mm/tooth; energy in J/mm3.
     Values are assumptions until qualified for the actual bit/material lot. */
 class RouterCut {
-  public static function evaluate(operation:String,
-      bit:RouterBit,
-      rpm:Float,
-      chipMm:Float,
-      minChipMm:Float,
-      maxChipMm:Float,
-      energyJPerMm3:Float,
-      depthMm:Float,
-      widthMm:Float,
-      maxFeedMPerMinute:Float,
-      maxRpm:Float):RouterCutResult {
+  public static function evaluate(spec:RouterCutSpec):RouterCutResult {
+    final operation = spec.operation;
+    final bit = spec.bit;
+    final rpm = spec.rpm;
+    final chipMm = spec.chipMm;
+    final minChipMm = spec.minChipMm;
+    final maxChipMm = spec.maxChipMm;
+    final energyJPerMm3 = spec.energyJPerMm3;
+    final depthMm = spec.depthMm;
+    final widthMm = spec.widthMm;
+    final maxFeedMPerMinute = spec.maxFeedMPerMinute;
+    final maxRpm = spec.maxRpm;
     if (operation == "") throw "Cut needs an operation name";
     for (v in [rpm, chipMm, minChipMm, maxChipMm, energyJPerMm3, depthMm,
       widthMm, maxFeedMPerMinute, maxRpm]) {

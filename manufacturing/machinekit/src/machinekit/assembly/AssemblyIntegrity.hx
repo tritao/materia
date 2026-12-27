@@ -367,8 +367,16 @@ class AssemblyIntegrity {
     }
     for (id => value in rest) state.setJoint(id, value);
     state.forwardKinematics();
-    ServiceChecks.run(assembly, flat, state, posed, diagnostics, overlapLimit, runningGap, rest, allowed,
-      serviceProcedures);
+    ServiceChecks.run({
+      flat: flat,
+      state: state,
+      posed: posed,
+      diagnostics: diagnostics,
+      overlapLimit: overlapLimit,
+      runningGap: runningGap,
+      rest: rest,
+      allowed: allowed
+    }, serviceProcedures);
     checkDrives(state, rest);
     return states.length + 1;
   }
@@ -381,8 +389,16 @@ class AssemblyIntegrity {
       for (id => value in initialState) state.setJoint(id, value);
     }
     state.forwardKinematics();
-    ServiceChecks.run(assembly, flat, state, posed, diagnostics, overlapLimit, runningGap, Map<String, Float>(),
-      allowed, serviceProcedures);
+    ServiceChecks.run({
+      flat: flat,
+      state: state,
+      posed: posed,
+      diagnostics: diagnostics,
+      overlapLimit: overlapLimit,
+      runningGap: runningGap,
+      rest: Map<String, Float>(),
+      allowed: allowed
+    }, serviceProcedures);
   }
 
   function runFasteners(posed:PosedParts):Void {

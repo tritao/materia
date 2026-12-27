@@ -77,7 +77,7 @@ class MachineKitRobotCompiler {
         upper,
         Math.min(maxVelocity, limits.requireVelocity()),
         Math.min(maxAcceleration, limits.requireAcceleration()),
-        homingDatum(model, axis.id, lower, upper)));
+        {homePosition: homingDatum(model, axis.id, lower, upper)}));
     }
     return MotionSystemBlueprint.fromRobotModel(model, axes);
   }
@@ -127,7 +127,7 @@ class MachineKitRobotCompiler {
         upper,
         Math.min(maxVelocity, limits.requireVelocity()),
         Math.min(maxAcceleration, limits.requireAcceleration()),
-        HomingDatum.forAxis(model, axis.id, lower, upper)));
+        {homePosition: HomingDatum.forAxis(model, axis.id, lower, upper)}));
     }
     final compiled = MotionSystemBlueprint.fromRobotModel(model, axes);
     final mapped = [for (i in 0...compiled.axes.length) {
@@ -139,9 +139,12 @@ class MachineKitRobotCompiler {
         axis.upperLimit,
         axis.maxVelocity,
         axis.maxAcceleration,
-        axis.homePosition,
-        axis.jointScales,
-        [for (slot in 0...axis.jointIds.length) axis.jointOffsets[slot] - axis.jointScales[slot] * initial]);
+        {
+          homePosition: axis.homePosition,
+          jointScales: axis.jointScales,
+          jointOffsets: [for (slot in 0...axis.jointIds.length) axis.jointOffsets[slot]
+            - axis.jointScales[slot] * initial]
+        });
     }];
     return MotionSystemBlueprint(model, compiled.runtime, mapped, compiled.fixedTimestepSeconds);
   }

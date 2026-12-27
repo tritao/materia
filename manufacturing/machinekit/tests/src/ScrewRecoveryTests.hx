@@ -164,15 +164,21 @@ class ScrewRecoveryTests {
     check(refused, "Invalid screw recovery must be refused");
   }
   static function emptySnapshot():RobotSnapshot
-    return RobotSnapshot("recovery", std.Int64.ofInt(0), std.Int64.ofInt(0), [], [], [], 0, 0);
+    return RobotSnapshot("recovery", std.Int64.ofInt(0), std.Int64.ofInt(0), {
+      positions: [],
+      velocities: [],
+      efforts: []
+    }, 0, 0);
 
-  static function plan():ScrewPlan return ScrewPlan("recovery-probe",
-    1,
-    ScrewdriverProcessTests.program(),
-    Transform3.from(Vec3(0.1, 0, 0.2), Quat.identity()),
-    Transform3.from(Vec3(0.2, 0, 0.2), Quat.identity()),
-    1,
-    2);
+  static function plan():ScrewPlan return ScrewPlan({
+    fastening: "recovery-probe",
+    slot: 1,
+    program: ScrewdriverProcessTests.program(),
+    pickup: Transform3.from(Vec3(0.1, 0, 0.2), Quat.identity()),
+    entry: Transform3.from(Vec3(0.2, 0, 0.2), Quat.identity()),
+    leadMm: 1,
+    runDownMm: 2
+  });
   static function patchReading(r:ScrewdriverReading, ?torqueNm:Float, ?angle:Float, ?speed:Float,
       ?strokeMm:Float, ?result:Int,
       ?vacuum:Bool):ScrewdriverReading return ScrewdriverReading(torqueNm: torqueNm ?? r.torqueNm,

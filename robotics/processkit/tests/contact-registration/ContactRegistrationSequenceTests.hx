@@ -27,17 +27,19 @@ class ContactRegistrationSequenceTests {
       clock:String = "robot-clock",
       uncertainty:Float = 0.000001):ContactMeasurement {
     final timestamp = Int64.ofInt(sequence);
-    return ContactMeasurement(sensor,
-      frame,
-      "tool_contact",
-      "arm/base",
-      timestamp,
-      timestamp,
-      clock,
-      timestamp,
-      Int64.ofInt(0),
-      point,
-      uncertainty);
+    return ContactMeasurement({
+      sensorId: sensor,
+      sensorFrame: frame,
+      sensorKind: "tool_contact",
+      coordinateFrame: "arm/base",
+      sequence: timestamp,
+      sourceTimestampNs: timestamp,
+      sourceClockId: clock,
+      jointTimestampNs: timestamp,
+      clockErrorNs: Int64.ofInt(0),
+      point: point,
+      uncertaintyMeters: uncertainty
+    });
   }
   public static function run():Void {
     final points = [

@@ -50,10 +50,12 @@ class CollisionBuild {
         body,
         offset,
         shape.geometry,
-        shape.inflation,
-        shape.source,
-        shape.member,
-        shape.tool));
+        {
+          inflation: shape.inflation,
+          source: shape.source,
+          member: shape.member,
+          tool: shape.tool
+        }));
       for (other in 0...description.objects.length) {
         if (description.objects[other].body
           != body) {

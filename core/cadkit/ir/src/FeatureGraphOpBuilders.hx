@@ -57,16 +57,37 @@ class FeatureGraphBuildState {
   }
 }
 
+/** Optional inputs, geometry vectors, scalar parameters, and profile spans for a `FeatureGraphOpData`. */
+typedef FeatureGraphOpSpec = {
+  ?target:Int,
+  ?tool:Int,
+  ?a:Vec3,
+  ?b:Vec3,
+  ?c:Vec3,
+  ?p0:Float,
+  ?p1:Float,
+  ?p2:Float,
+  ?p3:Float,
+  ?profileLoopOffset:Int,
+  ?profileLoopCount:Int,
+  ?flags:Int,
+  ?tag:String
+}
+
 /**
  * Internal opcode builders for solid primitives, booleans, holes, transforms, finishes,
  * shells, mirrors, drafts, and patterns in `FeatureGraphProgram`.
  */
 class FeatureGraphOpBuilders {
-  public static function makeOp(opcode:Int, target:Int, tool:Int, ax:Float, ay:Float, az:Float, bx:Float, by:Float,
-      bz:Float, cx:Float, cy:Float, cz:Float, p0:Float, p1:Float, p2:Float, p3:Float, profileLoopOffset:Int,
-      profileLoopCount:Int, flags:Int, tag:String):FeatureGraphOpData {
-    return FeatureGraphOpData(opcode, flags, target, tool, ax, ay, az, bx, by, bz, cx, cy, cz, p0, p1, p2, p3,
-      profileLoopOffset, profileLoopCount, tag);
+  public static function makeOp(opcode:Int, spec:FeatureGraphOpSpec):FeatureGraphOpData {
+    final a = spec.a;
+    final b = spec.b;
+    final c = spec.c;
+    return FeatureGraphOpData(opcode, spec.flags ?? 0, spec.target ?? FeatureGraphOpCode.NO_INPUT,
+      spec.tool ?? FeatureGraphOpCode.NO_INPUT, a != null ? a.x : 0.0, a != null ? a.y : 0.0, a != null ? a.z : 0.0,
+      b != null ? b.x : 0.0, b != null ? b.y : 0.0, b != null ? b.z : 0.0, c != null ? c.x : 0.0,
+      c != null ? c.y : 0.0, c != null ? c.z : 0.0, spec.p0 ?? 0.0, spec.p1 ?? 0.0, spec.p2 ?? 0.0,
+      spec.p3 ?? 0.0, spec.profileLoopOffset ?? 0, spec.profileLoopCount ?? 0, spec.tag ?? "");
   }
 
   public static function packBoxOp(fields:Map<String, Value>, owner:String,
@@ -85,8 +106,11 @@ class FeatureGraphOpBuilders {
     final ox = FeatureGraphFieldReader.readLength(fields, ["ox", "origin_x", "cx"], 0.0);
     final oy = FeatureGraphFieldReader.readLength(fields, ["oy", "origin_y", "cy"], 0.0);
     final oz = FeatureGraphFieldReader.readLength(fields, ["oz", "origin_z", "cz", "zMin"], 0.0);
-    return Ok(makeOp(FeatureGraphOpCode.BOX, FeatureGraphOpCode.NO_INPUT, FeatureGraphOpCode.NO_INPUT,
-      startX + ox, startY + oy, startZ + oz, sx, sy, sz, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0, 0, 0, tag));
+    return Ok(makeOp(FeatureGraphOpCode.BOX, {
+      a: {x: startX + ox, y: startY + oy, z: startZ + oz},
+      b: {x: sx, y: sy, z: sz},
+      tag: tag
+    }));
   }
 
   public static function encodeBox(state:FeatureGraphBuildState, f:BlueprintFeature,
@@ -114,9 +138,14 @@ class FeatureGraphOpBuilders {
     final oz = FeatureGraphFieldReader.readLength(fields, ["z", "oz", "origin_z"], 0.0);
     final axis = try FeatureGraphFieldReader.readUnitVec3(fields, ["axis"], {x: 0.0, y: 0.0, z: 1.0},
       'cylinder "${f.id}" axis');
-    return Ok(state.pushOp(makeOp(FeatureGraphOpCode.CYLINDER, FeatureGraphOpCode.NO_INPUT,
-      FeatureGraphOpCode.NO_INPUT, ox, oy, oz, axis.x, axis.y, axis.z, 0.0, 0.0, 0.0, fromVal, toVal, radius, 0.0,
-      0, 0, 0, tag)));
+    return Ok(state.pushOp(makeOp(FeatureGraphOpCode.CYLINDER, {
+      a: {x: ox, y: oy, z: oz},
+      b: axis,
+      p0: fromVal,
+      p1: toVal,
+      p2: radius,
+      tag: tag
+    })));
   }
 
   public static function encodeSphere(state:FeatureGraphBuildState, f:BlueprintFeature,
@@ -130,8 +159,11 @@ class FeatureGraphOpBuilders {
     final ox = FeatureGraphFieldReader.readLength(fields, ["x", "ox", "origin_x", "cx"], 0.0);
     final oy = FeatureGraphFieldReader.readLength(fields, ["y", "oy", "origin_y", "cy"], 0.0);
     final oz = FeatureGraphFieldReader.readLength(fields, ["z", "oz", "origin_z", "cz"], 0.0);
-    return Ok(state.pushOp(makeOp(FeatureGraphOpCode.SPHERE, FeatureGraphOpCode.NO_INPUT,
-      FeatureGraphOpCode.NO_INPUT, ox, oy, oz, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, radius, 0.0, 0.0, 0.0, 0, 0, 0, tag)));
+    return Ok(state.pushOp(makeOp(FeatureGraphOpCode.SPHERE, {
+      a: {x: ox, y: oy, z: oz},
+      p0: radius,
+      tag: tag
+    })));
   }
 
   public static function encodeImportMesh(state:FeatureGraphBuildState, f:BlueprintFeature,
@@ -175,9 +207,14 @@ class FeatureGraphOpBuilders {
         return Err('FeatureGraph $owner x_axis must not be parallel to axis');
       }
     }
-    return Ok(state.pushOp(makeOp(FeatureGraphOpCode.IMPORT_MESH, FeatureGraphOpCode.NO_INPUT,
-      FeatureGraphOpCode.NO_INPUT, origin.x, origin.y, origin.z, xAxis.x, xAxis.y, xAxis.z, zAxis.x, zAxis.y,
-      zAxis.z, meshIdx, scale, 0.0, 0.0, 0, 0, 0, tag)));
+    return Ok(state.pushOp(makeOp(FeatureGraphOpCode.IMPORT_MESH, {
+      a: origin,
+      b: xAxis,
+      c: zAxis,
+      p0: meshIdx,
+      p1: scale,
+      tag: tag
+    })));
   }
 
   public static function encodeBoolean(state:FeatureGraphBuildState, kind:String, f:BlueprintFeature,
@@ -209,8 +246,7 @@ class FeatureGraphOpBuilders {
     }
     state.consumed.set(firstIdx, true);
     state.consumed.set(secondIdx, true);
-    return Ok(state.pushOp(makeOp(opcode, firstIdx, secondIdx, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
-      0.0, 0.0, 0.0, 0.0, 0, 0, 0, tag)));
+    return Ok(state.pushOp(makeOp(opcode, {target: firstIdx, tool: secondIdx, tag: tag})));
   }
 
   public static function encodeHole(state:FeatureGraphBuildState, f:BlueprintFeature,
@@ -247,11 +283,24 @@ class FeatureGraphOpBuilders {
     if (throughAll && !fields.exists("from") && !fields.exists("to")) {
       final tb = state.estimateOpBounds(targetIdx);
       if (tb != null) {
-        final span = switch PartFeatureSemantics.computeThroughAllSpan(tb.minX, tb.minY, tb.minZ,
-          tb.maxX, tb.maxY, tb.maxZ, ox, oy, oz, axis.x, axis.y, axis.z, false) {
-            case Ok(s): s;
-            case Err(reason): return Err('FeatureGraph $holeOwner: $reason');
-          };
+        final span = switch PartFeatureSemantics.computeThroughAllSpan({
+          minX: tb.minX,
+          minY: tb.minY,
+          minZ: tb.minZ,
+          maxX: tb.maxX,
+          maxY: tb.maxY,
+          maxZ: tb.maxZ
+        }, {
+          ox: ox,
+          oy: oy,
+          oz: oz,
+          dx: axis.x,
+          dy: axis.y,
+          dz: axis.z
+        }, false) {
+          case Ok(s): s;
+          case Err(reason): return Err('FeatureGraph $holeOwner: $reason');
+        };
         fromVal = span.startOffset;
         toVal = span.endOffset;
         if (!fields.exists("entryMargin") && !fields.exists("entry_margin")) {
@@ -292,11 +341,21 @@ class FeatureGraphOpBuilders {
       PartFeatureSemantics.DEFAULT_COUNTERSINK_ANGLE_DEG, '$holeOwner countersinkAngle')
       : null;
 
-    final recess = switch PartFeatureSemantics.resolveHoleRecess(radius, availableDepth, rawStyle, recessDia,
-      recessDepth, incAngleDeg, cboreRad, cboreDia, cboreDepth, csinkRad, csinkDia, csinkAngleDeg) {
-        case Ok(v): v;
-        case Err(reason): return Err('FeatureGraph $holeOwner: $reason');
-      };
+    final recess = switch PartFeatureSemantics.resolveHoleRecess(radius, availableDepth, {
+      style: rawStyle,
+      recessDiameter: recessDia,
+      recessDepth: recessDepth,
+      includedAngleDeg: incAngleDeg,
+      cboreRadius: cboreRad,
+      cboreDiameter: cboreDia,
+      cboreDepth: cboreDepth,
+      csinkRadius: csinkRad,
+      csinkDiameter: csinkDia,
+      csinkAngleDeg: csinkAngleDeg
+    }) {
+      case Ok(v): v;
+      case Err(reason): return Err('FeatureGraph $holeOwner: $reason');
+    };
 
     final bcdOpt = FeatureGraphFieldReader.readOptionalLength(fields,
       ["boltCircleDiameter", "bolt_circle_diameter"]);
@@ -332,8 +391,18 @@ class FeatureGraphOpBuilders {
 
     if (boltCircle == null) {
       state.consumed.set(targetIdx, true);
-      return Ok(state.pushOp(makeOp(FeatureGraphOpCode.HOLE, targetIdx, FeatureGraphOpCode.NO_INPUT,
-        ox, oy, oz, axis.x, axis.y, axis.z, cxVal, cyVal, 0.0, fromVal, toVal, radius, p3Val, 0, 0, holeFlags, tag)));
+      return Ok(state.pushOp(makeOp(FeatureGraphOpCode.HOLE, {
+        target: targetIdx,
+        a: {x: ox, y: oy, z: oz},
+        b: axis,
+        c: {x: cxVal, y: cyVal, z: 0.0},
+        p0: fromVal,
+        p1: toVal,
+        p2: radius,
+        p3: p3Val,
+        flags: holeFlags,
+        tag: tag
+      })));
     }
 
     final hasXAxis = fields.exists("xAxis") || fields.exists("x_axis");
@@ -351,8 +420,18 @@ class FeatureGraphOpBuilders {
       final hz = oz + frame.dx.z * c.x + frame.dy.z * c.y;
       final opTag = (k + 1 == centers.length || tag == "") ? tag : '$tag-bc$k';
       state.consumed.set(curTarget, true);
-      curTarget = state.pushOp(makeOp(FeatureGraphOpCode.HOLE, curTarget, FeatureGraphOpCode.NO_INPUT,
-        hx, hy, hz, axis.x, axis.y, axis.z, cxVal, cyVal, 0.0, fromVal, toVal, radius, p3Val, 0, 0, holeFlags, opTag));
+      curTarget = state.pushOp(makeOp(FeatureGraphOpCode.HOLE, {
+        target: curTarget,
+        a: {x: hx, y: hy, z: hz},
+        b: axis,
+        c: {x: cxVal, y: cyVal, z: 0.0},
+        p0: fromVal,
+        p1: toVal,
+        p2: radius,
+        p3: p3Val,
+        flags: holeFlags,
+        tag: opTag
+      }));
     }
     return Ok(curTarget);
   }
@@ -374,12 +453,20 @@ class FeatureGraphOpBuilders {
       final zDir = try FeatureGraphFieldReader.readUnitVec3(fields, ["z_axis"], {x: 0.0, y: 0.0, z: 1.0},
         'place "${f.id}" z_axis');
       state.consumed.set(srcIdx, true);
-      return Ok(state.pushOp(makeOp(FeatureGraphOpCode.TRANSFORM, srcIdx, FeatureGraphOpCode.NO_INPUT,
-        ox, oy, oz, xDir.x, xDir.y, xDir.z, zDir.x, zDir.y, zDir.z, 0.0, 0.0, 0.0, 0.0, 0, 0, 0, tag)));
+      return Ok(state.pushOp(makeOp(FeatureGraphOpCode.TRANSFORM, {
+        target: srcIdx,
+        a: {x: ox, y: oy, z: oz},
+        b: xDir,
+        c: zDir,
+        tag: tag
+      })));
     }
     state.consumed.set(srcIdx, true);
-    return Ok(state.pushOp(makeOp(FeatureGraphOpCode.TRANSLATE, srcIdx, FeatureGraphOpCode.NO_INPUT,
-      ox, oy, oz, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0, 0, 0, tag)));
+    return Ok(state.pushOp(makeOp(FeatureGraphOpCode.TRANSLATE, {
+      target: srcIdx,
+      a: {x: ox, y: oy, z: oz},
+      tag: tag
+    })));
   }
 
   public static function encodeFinish(state:FeatureGraphBuildState, kind:String, f:BlueprintFeature,
@@ -416,8 +503,14 @@ class FeatureGraphOpBuilders {
       {x: 0.0, y: 0.0, z: 0.0};
     };
     state.consumed.set(srcIdx, true);
-    return Ok(state.pushOp(makeOp(isFillet ? FeatureGraphOpCode.FILLET : FeatureGraphOpCode.CHAMFER, srcIdx, toolIdx,
-      axisDir.x, axisDir.y, axisDir.z, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, amount, 0.0, 0.0, 0.0, 0, 0, opFlags, tag)));
+    return Ok(state.pushOp(makeOp(isFillet ? FeatureGraphOpCode.FILLET : FeatureGraphOpCode.CHAMFER, {
+      target: srcIdx,
+      tool: toolIdx,
+      a: axisDir,
+      p0: amount,
+      flags: opFlags,
+      tag: tag
+    })));
   }
 
   public static function encodeShell(state:FeatureGraphBuildState, f:BlueprintFeature,
@@ -462,8 +555,15 @@ class FeatureGraphOpBuilders {
       {x: 0.0, y: 0.0, z: 0.0};
     };
     state.consumed.set(srcIdx, true);
-    return Ok(state.pushOp(makeOp(FeatureGraphOpCode.SHELL, srcIdx, toolIdx, zDir.x, zDir.y, zDir.z,
-      xDir.x, xDir.y, xDir.z, 0.0, 0.0, 0.0, thickness, 0.0, 0.0, 0.0, 0, 0, opFlags, tag)));
+    return Ok(state.pushOp(makeOp(FeatureGraphOpCode.SHELL, {
+      target: srcIdx,
+      tool: toolIdx,
+      a: zDir,
+      b: xDir,
+      p0: thickness,
+      flags: opFlags,
+      tag: tag
+    })));
   }
 
   public static function encodeMirror(state:FeatureGraphBuildState, f:BlueprintFeature,
@@ -516,9 +616,13 @@ class FeatureGraphOpBuilders {
     };
     final opFlags = keepOriginal ? FeatureGraphOpCode.FLAG_MIRROR_KEEP_ORIGINAL : 0;
     state.consumed.set(srcIdx, true);
-    return Ok(state.pushOp(makeOp(FeatureGraphOpCode.MIRROR, srcIdx, FeatureGraphOpCode.NO_INPUT,
-      origin.x, origin.y, origin.z, normal.x, normal.y, normal.z, 0.0, 0.0, 0.0,
-      0.0, 0.0, 0.0, 0.0, 0, 0, opFlags, tag)));
+    return Ok(state.pushOp(makeOp(FeatureGraphOpCode.MIRROR, {
+      target: srcIdx,
+      a: origin,
+      b: normal,
+      flags: opFlags,
+      tag: tag
+    })));
   }
 
   public static function encodeSplit(state:FeatureGraphBuildState, f:BlueprintFeature,
@@ -565,19 +669,33 @@ class FeatureGraphOpBuilders {
     final explicitKeepNeg:Null<Bool> = (fields.exists("keepNegative") || fields.exists("keep_negative"))
       ? FeatureGraphFieldReader.readBool(fields, ["keepNegative", "keep_negative"], false)
       : null;
-    final resolved = switch PartFeatureSemantics.resolveSplitPlane(false, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0,
-      hasOriginVec || hasOriginScalar, rawOrigin.x, rawOrigin.y, rawOrigin.z, false,
-      rawNormal.x, rawNormal.y, rawNormal.z, offsetVal, rawKeep, explicitKeepNeg) {
-        case Ok(v): v;
-        case Err(reason): return Err('FeatureGraph split "${f.id}": $reason');
-      };
+    final resolved = switch PartFeatureSemantics.resolveSplitPlane({
+      hasExplicitOrigin: hasOriginVec || hasOriginScalar,
+      rawOx: rawOrigin.x,
+      rawOy: rawOrigin.y,
+      rawOz: rawOrigin.z,
+      hasExplicitNormal: false,
+      rawNx: rawNormal.x,
+      rawNy: rawNormal.y,
+      rawNz: rawNormal.z,
+      offset: offsetVal,
+      rawKeep: rawKeep,
+      explicitKeepNegative: explicitKeepNeg
+    }) {
+      case Ok(v): v;
+      case Err(reason): return Err('FeatureGraph split "${f.id}": $reason');
+    };
     final opFlags = resolved.keepNegative
       ? FeatureGraphOpCode.SPLIT_FLAG_KEEP_NEGATIVE
       : FeatureGraphOpCode.SPLIT_FLAG_KEEP_POSITIVE;
     state.consumed.set(srcIdx, true);
-    return Ok(state.pushOp(makeOp(FeatureGraphOpCode.SPLIT, srcIdx, FeatureGraphOpCode.NO_INPUT,
-      resolved.ox, resolved.oy, resolved.oz, resolved.nx, resolved.ny, resolved.nz, 0.0, 0.0, 0.0,
-      0.0, 0.0, 0.0, 0.0, 0, 0, opFlags, tag)));
+    return Ok(state.pushOp(makeOp(FeatureGraphOpCode.SPLIT, {
+      target: srcIdx,
+      a: {x: resolved.ox, y: resolved.oy, z: resolved.oz},
+      b: {x: resolved.nx, y: resolved.ny, z: resolved.nz},
+      flags: opFlags,
+      tag: tag
+    })));
   }
 
   public static function encodeDraft(state:FeatureGraphBuildState, f:BlueprintFeature,
@@ -635,9 +753,15 @@ class FeatureGraphOpBuilders {
       opFlags = FeatureGraphOpCode.FACE_SELECT_FEATURE_TAG;
     }
     state.consumed.set(srcIdx, true);
-    return Ok(state.pushOp(makeOp(FeatureGraphOpCode.DRAFT, srcIdx, toolIdx,
-      neutralOrigin.x, neutralOrigin.y, neutralOrigin.z, pull.x, pull.y, pull.z, 0.0, 0.0, 0.0,
-      angleDeg, 0.0, 0.0, 0.0, 0, 0, opFlags, tag)));
+    return Ok(state.pushOp(makeOp(FeatureGraphOpCode.DRAFT, {
+      target: srcIdx,
+      tool: toolIdx,
+      a: neutralOrigin,
+      b: pull,
+      p0: angleDeg,
+      flags: opFlags,
+      tag: tag
+    })));
   }
 
   public static function encodeLinearPattern(state:FeatureGraphBuildState, f:BlueprintFeature,
@@ -671,9 +795,15 @@ class FeatureGraphOpBuilders {
       explicitOffset;
     };
     state.consumed.set(srcIdx, true);
-    return Ok(state.pushOp(makeOp(FeatureGraphOpCode.LINEAR_PATTERN, srcIdx, FeatureGraphOpCode.NO_INPUT,
-      step1.x, step1.y, step1.z, step2.x, step2.y, step2.z, baseOffset.x, baseOffset.y, baseOffset.z,
-      count1, count2, 0.0, 0.0, 0, 0, 0, tag)));
+    return Ok(state.pushOp(makeOp(FeatureGraphOpCode.LINEAR_PATTERN, {
+      target: srcIdx,
+      a: step1,
+      b: step2,
+      c: baseOffset,
+      p0: count1,
+      p1: count2,
+      tag: tag
+    })));
   }
 
   public static function encodeCircularPattern(state:FeatureGraphBuildState, f:BlueprintFeature,
@@ -721,8 +851,17 @@ class FeatureGraphOpBuilders {
     final orient = FeatureGraphFieldReader.readBool(fields, ["orient"], true);
     final opFlags = orient ? 0 : FeatureGraphOpCode.FLAG_CIRCULAR_NO_ORIENT;
     state.consumed.set(srcIdx, true);
-    return Ok(state.pushOp(makeOp(FeatureGraphOpCode.CIRCULAR_PATTERN, srcIdx, FeatureGraphOpCode.NO_INPUT,
-      origin.x, origin.y, origin.z, axisDir.x, axisDir.y, axisDir.z, radialDir.x, radialDir.y, radialDir.z,
-      count, angleDeg, startAngleDeg, radius, 0, 0, opFlags, tag)));
+    return Ok(state.pushOp(makeOp(FeatureGraphOpCode.CIRCULAR_PATTERN, {
+      target: srcIdx,
+      a: origin,
+      b: axisDir,
+      c: radialDir,
+      p0: count,
+      p1: angleDeg,
+      p2: startAngleDeg,
+      p3: radius,
+      flags: opFlags,
+      tag: tag
+    })));
   }
 }

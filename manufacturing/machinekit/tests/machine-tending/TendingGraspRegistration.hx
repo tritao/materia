@@ -47,6 +47,21 @@ typedef TendingGraspQueryControls = {
   var queryOnly:Bool;
 }
 
+/** Observed scene state and edge/path parameters for `TendingGraspRegistration.check`. */
+typedef TendingObservedPathCheck = {
+  var scene:TendingElectricSimScene;
+  var sim:Simulation;
+  var fixed:Array<{name:String, object:SimObject}>;
+  var carried:Array<{side:String, object:SimObject}>;
+  var from:Array<Float>;
+  var to:Array<Float>;
+  var maximumPointMotionMm:Float;
+  var activeObject:Int;
+  var fixtureCommandContacts:Array<String>;
+  @:optional var syntheticOverlap:Bool;
+  @:optional var path:Array<Array<Float>>;
+}
+
 /** Observed, bounded grasp-centre registration. No stock placement or attachment. */
 class TendingGraspRegistration {
   static final RESERVE = 0.00012;
@@ -93,7 +108,17 @@ class TendingGraspRegistration {
         sim,
         target,
         from);
-    final proof = check(scene, sim, fixed, carried, from, to, maximumPointMotionMm, -1, []);
+    final proof = check({
+      scene: scene,
+      sim: sim,
+      fixed: fixed,
+      carried: carried,
+      from: from,
+      to: to,
+      maximumPointMotionMm: maximumPointMotionMm,
+      activeObject: -1,
+      fixtureCommandContacts: []
+    });
     return {
       from: from,
       to: to,
@@ -181,30 +206,33 @@ class TendingGraspRegistration {
       activeObject:Int,
       fixtureCommandContacts:Array<String>):TendingObservedPathProof {
     if (path.length < 2) throw "Observed path needs endpoints";
-    return check(scene,
-      sim,
-      fixed,
-      carried,
-      path[0],
-      path[path.length - 1],
-      0,
-      activeObject,
-      fixtureCommandContacts,
-      false,
-      path);
+    return check({
+      scene: scene,
+      sim: sim,
+      fixed: fixed,
+      carried: carried,
+      from: path[0],
+      to: path[path.length - 1],
+      maximumPointMotionMm: 0,
+      activeObject: activeObject,
+      fixtureCommandContacts: fixtureCommandContacts,
+      syntheticOverlap: false,
+      path: path
+    });
   }
   /** Full observed geometry for a new edge; only declared working-stock contacts may be command envelopes. */
-  public static function check(scene:TendingElectricSimScene,
-      sim:Simulation,
-      fixed:Array<{name:String, object:SimObject}>,
-      carried:Array<{side:String, object:SimObject}>,
-      from:Array<Float>,
-      to:Array<Float>,
-      maximumPointMotionMm:Float,
-      activeObject:Int,
-      fixtureCommandContacts:Array<String>,
-      syntheticOverlap:Bool = false,
-      ?path:Array<Array<Float>>):TendingObservedPathProof {
+  public static function check(input:TendingObservedPathCheck):TendingObservedPathProof {
+    final scene = input.scene;
+    final sim = input.sim;
+    final fixed = input.fixed;
+    final carried = input.carried;
+    final from = input.from;
+    final to = input.to;
+    final maximumPointMotionMm = input.maximumPointMotionMm;
+    final activeObject = input.activeObject;
+    final fixtureCommandContacts = input.fixtureCommandContacts;
+    final syntheticOverlap = input.syntheticOverlap ?? false;
+    final path = input.path;
     if (from.length != 6 || to.length != 6
       || !Math.isFinite(maximumPointMotionMm) || maximumPointMotionMm < 0) {
       throw "Invalid observed edge";
@@ -217,10 +245,11 @@ class TendingGraspRegistration {
         if (!Math.isFinite(v)) throw "Observed path must be finite";
       }
     }
-    final model = scene.arm.model,
-      kinematic = robotkit.kinematics.RobotKinematics.compile(model),
-      identity:RobotRuntimeIdentity = scene.blueprint.identity ?? throw Exception("Missing identity");
-    final reference = KinematicState(kinematic), armDofs = [for (i in 1...7) kinematic.dofIndex("j" + i)];
+    final model = scene.arm.model;
+    final kinematic = robotkit.kinematics.RobotKinematics.compile(model);
+    final identity:RobotRuntimeIdentity = scene.blueprint.identity ?? throw Exception("Missing identity");
+    final reference = KinematicState(kinematic);
+    final armDofs = [for (i in 1...7) kinematic.dofIndex("j" + i)];
     for (i in 0...kinematic.dofCount()) {
       var measured = sim.jointSample(0, identity.jointIndex(model.joints[kinematic.dofJoint[i]].id)).get_position();
       if (!armDofs.contains(i)) {
@@ -235,20 +264,21 @@ class TendingGraspRegistration {
       Transform3(root.x, root.y, root.z, root.qx, root.qy, root.qz, root.qw));
     final snapshot = KinematicSnapshot(kinematic);
     snapshot.evaluate(reference);
-    final description = CollisionDescription(1e-6),
-      bodies = ModelBodies.describe(description,
-        kinematic,
-        "observed-grasp",
-        1,
-        reference,
-        "observed state",
-        true);
+    final description = CollisionDescription(1e-6);
+    final bodies = ModelBodies.describe(description,
+      kinematic,
+      "observed-grasp",
+      1,
+      reference,
+      "observed state",
+      true);
     final flangeId = identity.linkId(scene.flangeLink);
     if (flangeId == null) throw "Missing flange link id";
-    final flange = kinematic.bodyIndex(flangeId),
-      inverse = AssemblyFrames.inverse(physical(sim,
-        scene.flangeLink));
-    final tool = bodies.carry(flange, "observed-constant-jaws", 2), groups = KinematicBodyPairs.rigidGroups(kinematic);
+    final flange = kinematic.bodyIndex(flangeId);
+    final inverse = AssemblyFrames.inverse(physical(sim,
+      scene.flangeLink));
+    final tool = bodies.carry(flange, "observed-constant-jaws", 2);
+    final groups = KinematicBodyPairs.rigidGroups(kinematic);
     // These geometries share a constant carrier during an arm-only correction.
     for (i in 0...groups.length) {
       if (groups[i] == groups[flange]) {
@@ -263,20 +293,22 @@ class TendingGraspRegistration {
       if (armDofs[i] < 0 || !Math.isFinite(to[i]) || !Math.isFinite(from[i])) throw "Invalid observed arm edge";
       for (k in 1...route.length) travel[armDofs[i]] += Math.abs(route[k][i] - route[k - 1][i]);
     }
-    var reach = MotionReach(kinematic),
-      maximumMotion = 0.0,
-      maximumMismatch = 0.0,
-      toolObjects:Array<{
-        id:Int,
-        link:Int
-      }> = [];
+    final reach = MotionReach(kinematic);
+    var maximumMotion = 0.0;
+    var maximumMismatch = 0.0;
+    final toolObjects:Array<{
+      id:Int,
+      link:Int
+    }> = [];
     for (piece in scene.blueprint.linkCollisionShapes) {
       final id = identity.linkId(piece.link);
       if (id == null) throw 'Missing link id for collision piece ${piece.link}';
-      final body = kinematic.bodyIndex(id),
-        actual = physical(sim, piece.link),
-        vertices = piece.shape.convexVertices();
-      var owner = bodies.bodies[body], offset = AssemblyFrames.identity(), carrier = body;
+      final body = kinematic.bodyIndex(id);
+      final actual = physical(sim, piece.link);
+      final vertices = piece.shape.convexVertices();
+      var owner = bodies.bodies[body];
+      var offset = AssemblyFrames.identity();
+      var carrier = body;
       if (id.startsWith("electric/")) {
         owner = tool;
         offset = AssemblyFrames.compose(inverse, actual);
@@ -296,12 +328,12 @@ class TendingGraspRegistration {
           * 3] * vertices[i * 3] + vertices[i * 3 + 1] * vertices[i * 3 + 1] + vertices[i * 3 + 2]
           * vertices[i * 3 + 2]));
       }
-      final dx = predicted.x - actual.x,
-        dy = predicted.y - actual.y,
-        dz = predicted.z - actual.z,
-        dot = Math.min(1,
-          Math.abs(predicted.qx
-          * actual.qx + predicted.qy * actual.qy + predicted.qz * actual.qz + predicted.qw * actual.qw));
+      final dx = predicted.x - actual.x;
+      final dy = predicted.y - actual.y;
+      final dz = predicted.z - actual.z;
+      final dot = Math.min(1,
+        Math.abs(predicted.qx
+        * actual.qx + predicted.qy * actual.qy + predicted.qz * actual.qz + predicted.qw * actual.qw));
       final mismatch = Math.sqrt(dx * dx + dy * dy + dz * dz) + 2 * radius * Math.sqrt(Math.max(0, 1 - dot * dot));
       maximumMismatch = Math.max(maximumMismatch, mismatch);
       if (mismatch > RESERVE) throw "Observed grasp FK differs from physical geometry beyond reserve";
@@ -313,23 +345,21 @@ class TendingGraspRegistration {
         owner,
         pose(offset),
         Convex(vertices),
-        piece.shape.inflation + RESERVE,
-        "observed physical hull");
+        {inflation: piece.shape.inflation + RESERVE, source: "observed physical hull"});
       toolObjects.push({id: object, link: piece.link});
     }
     final active:Array<Int> = [];
     for (payload in carried) {
-      final offset = AssemblyFrames.compose(inverse, objectFrame(sim, payload.object)),
-        owner = bodies.carry(flange,
-          "payload-" + payload.side,
-          2);
+      final offset = AssemblyFrames.compose(inverse, objectFrame(sim, payload.object));
+      final owner = bodies.carry(flange,
+        "payload-" + payload.side,
+        2);
       for (vertices in pieces(payload.object)) {
         final object = description.addObject("payload/" + payload.side,
           owner,
           pose(offset),
           Convex(vertices),
-          RESERVE,
-          "observed grasp");
+          {inflation: RESERVE, source: "observed grasp"});
         if (payload.object.handle.rawValue == activeObject) active.push(object);
         final jaws:Array<Int> = scene.jawLinks.get(payload.side) ?? throw Exception("Missing jaw link");
         for (piece in toolObjects) {
@@ -395,7 +425,9 @@ class TendingGraspRegistration {
       for (piece in scene.blueprint.linkCollisionShapes) {
         final pieceId = identity.linkId(piece.link);
         if (!added && pieceId != null && pieceId.startsWith("electric/")) {
-          final vertices = piece.shape.convexVertices(), centre = [0.0, 0, 0], count = (vertices.length / 3).toInt();
+          final vertices = piece.shape.convexVertices();
+          final centre = [0.0, 0, 0];
+          final count = (vertices.length / 3).toInt();
           if (count < 4) throw "Collision control needs a solid physical hull";
           for (i in 0...count) {
             for (j in 0...3) centre[j] += vertices[i * 3 + j] / count;
@@ -451,8 +483,30 @@ class TendingGraspRegistration {
       fixed:Array<{name:String, object:SimObject}>,
       carried:Array<{side:String, object:SimObject}>):TendingGraspQueryControls {
     final time = sim.simulationTime(), q = [for (j in scene.armJoints) sim.jointSample(0, j).get_position()];
-    var positive = check(scene, sim, fixed, carried, q, q, 0.12, -1, []), rejected = false;
-    try check(scene, sim, fixed, carried, q, q, 0.12, -1, [], true) catch (error:Exception) {
+    var positive = check({
+      scene: scene,
+      sim: sim,
+      fixed: fixed,
+      carried: carried,
+      from: q,
+      to: q,
+      maximumPointMotionMm: 0.12,
+      activeObject: -1,
+      fixtureCommandContacts: []
+    }),
+      rejected = false;
+    try check({
+      scene: scene,
+      sim: sim,
+      fixed: fixed,
+      carried: carried,
+      from: q,
+      to: q,
+      maximumPointMotionMm: 0.12,
+      activeObject: -1,
+      fixtureCommandContacts: [],
+      syntheticOverlap: true
+    }) catch (error:Exception) {
       if (!'$error'.contains("blocked or unproven")) throw error;
       rejected = true;
     }

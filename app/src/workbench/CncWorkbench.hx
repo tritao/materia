@@ -54,7 +54,8 @@ class CncWorkbench {
       ], [
         Cad,
         Assembly
-      ]), MachiningCommands.register, [stockKind], [
+      ]), MachiningCommands.register, {kinds: [stockKind],
+      providers: [
         SheetStockSessionProvider(),
         CncSessionProvider(),
         PressBrakeSessionProvider(),
@@ -64,7 +65,9 @@ class CncWorkbench {
         MachineDigitalProgramSessionProvider(),
         HobbingSessionProvider(),
         EnclosureGuardSessionProvider()
-      ], [DockPanelDescriptor("cnc", "CNC", true, true, IconName.Terminal)], (_workspace, contents, host) -> {
+      ],
+      panels: [DockPanelDescriptor("cnc", "CNC", true, true, IconName.Terminal)],
+      registerPanels: (_workspace, contents, host) -> {
         if (host is ReferenceEditorApp) {
           contents.push(DockPanelContent.observing("cnc", _ -> {
             final _ = host.printerRevision;
@@ -80,12 +83,14 @@ class CncWorkbench {
               });
           }));
         }
-      }, null,
-        (host, availableWidth) -> host is ReferenceEditorApp ? HobberScenePanel.build(host, availableWidth) : null,
-        null, null, null, null, null, null, null, host -> {
+      },
+        viewportHeader: (host, availableWidth) -> host is ReferenceEditorApp
+        ? HobberScenePanel.build(host, availableWidth) : null,
+        onFrameUpdate: host -> {
       if (host is ReferenceEditorApp && host.workspace.isOpen("cnc")) {
         host.cncPanel.update(host.simulation, host.session);
       }
+    }
     });
   }
 }

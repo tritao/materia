@@ -287,13 +287,13 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
       && target != null && Math.abs(s.velocities.get(doorIndex)) <= config.linearStandstillTolerance) {
       pendingTarget = null;
       trajectoryTime = 0;
-      trajectory = Trajectory.generateStateToState([s.positions.get(doorIndex)],
-        [s.velocities.get(doorIndex)],
-        [0.0],
+      trajectory = Trajectory.generateStateToState({
+        position: [s.positions.get(doorIndex)],
+        velocity: [s.velocities.get(doorIndex)],
+        acceleration: [0.0]
+      },
         [target],
-        [doorSpeed * 0.95],
-        [doorAcceleration * 0.95],
-        [doorAcceleration * 20]);
+        {velocity: [doorSpeed * 0.95], acceleration: [doorAcceleration * 0.95], jerk: [doorAcceleration * 20]});
       doorTrajectory = trajectory;
     }
     if (trajectory != null) {

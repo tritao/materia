@@ -11,15 +11,9 @@ robotMission "M4 4-Point Fastener Grid" {
     worktable_occurrence = "bench"
   }
 
-  joint "base" {
-    joint = "j_cobot_base"
-    kind = "revolute"
-  }
+  joint "base" { joint = "j_cobot_base" kind = "revolute" }
 
-  joint "roll" {
-    joint = "j_driver_roll"
-    kind = "revolute"
-  }
+  joint "roll" { joint = "j_driver_roll" kind = "revolute" }
 
   workspace "Fastening Bench Envelope" {
     x = 600mm
@@ -29,17 +23,9 @@ robotMission "M4 4-Point Fastener Grid" {
     origin = [0mm, 0mm, 0mm]
   }
 
-  tool "M4 Vacuum Nutrunner" {
-    mode = "nutrunner"
-    speed = 180
-    max_torque = 3.0Nm
-  }
+  tool "M4 Vacuum Nutrunner" { mode = "nutrunner" speed = 180 max_torque = 3.0Nm }
 
-  cycle {
-    repeat = 1
-    approach_clearance = 25mm
-    dwell_default = 0.15s
-  }
+  cycle { repeat = 1 approach_clearance = 25mm dwell_default = 0.15s }
 
   step "Home Clearance" #s1 {
     kind = "home"

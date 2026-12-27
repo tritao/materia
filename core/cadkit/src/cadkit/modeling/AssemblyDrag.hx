@@ -143,17 +143,12 @@ class AssemblyDrag {
       offset,
       start,
       positionTolerance,
-      orientationTolerance,
-      FrameTask.ALL_AXES,
-      orientation,
-      occurrence) : FrameTask.atFrame(model,
+      orientationTolerance, {positionAxes: FrameTask.ALL_AXES, orientation: orientation, name: occurrence})
+      : FrameTask.atFrame(model,
       kinematics.connectorFrame(occurrence, connector),
       start,
       positionTolerance,
-      orientationTolerance,
-      null,
-      FrameTask.ALL_AXES,
-      orientation);
+      orientationTolerance, {positionAxes: FrameTask.ALL_AXES, orientation: orientation});
     // Weigh position in metres whatever the drawing unit, so the damping means the same for a
     // millimetre assembly as for a robot in metres (otherwise a far target gets undamped steps).
     task.positionWeight = metresPerUnit;
@@ -176,7 +171,14 @@ class AssemblyDrag {
   public function drag(target:AssemblyFrame, maxIterations:Int = 60):AssemblyDragResult {
     task.setTarget(AssemblyFrames.toTransform(target));
     // Capped steps: a target far outside the reach would otherwise swing joints by radians per iteration.
-    final solution = DampedLeastSquares.solve(problem, preview, maxIterations, 0.02, 1e-8, workspace, 0.1, metre);
+    final solution = DampedLeastSquares.solve(problem, preview, {
+      maxIterations: maxIterations,
+      damping: 0.02,
+      rankTolerance: 1e-8,
+      workspace: workspace,
+      maxStep: 0.1,
+      translationScale: metre
+    });
     for (dof in dofs) preview.q[dof] = solution.state.q[dof];
     if (snapToDetents) {
       for (dof in dofs) {

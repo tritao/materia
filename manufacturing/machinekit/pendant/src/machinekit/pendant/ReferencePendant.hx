@@ -47,12 +47,13 @@ class ReferencePendant {
       PlacedPart("stop", lit(PartPresets.pushButton16("red"), "stop", owner), side * 13.5, -25.5),
       PlacedPart("wheel", PartPresets.yumoIsm6045(), 0.0, -70.0)
     ];
-    return PanelLayout(dimensions.width,
-      dimensions.height,
-      dimensions.thickness,
-      dimensions.wall,
-      dimensions.depth,
-      controls);
+    return PanelLayout({
+      width: dimensions.width,
+      height: dimensions.height,
+      thickness: dimensions.thickness,
+      wall: dimensions.wall,
+      caseInnerDepth: dimensions.depth
+    }, controls);
   }
 
   /** The joint of `joint` on the part `part`, as the assembly names it: its group, the part, then the joint. */

@@ -278,9 +278,35 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, jointIds:Array<String>, lowerLimit:Float, upperLimit:Float, maxVelocity:Float = 0.0, maxAcceleration:Float = 0.0, ?homePosition:Float, ?jointScales:Array<Float>, ?jointOffsets:Array<Float>)"
+       "signature": "(id:String, jointIds:Array<String>, lowerLimit:Float, upperLimit:Float, maxVelocity:Float = 0.0, maxAcceleration:Float = 0.0, ?options:MotionAxisOptions)"
       }
      ]
+    },
+    {
+     "name": "MotionAxisOptions",
+     "kind": "typedef",
+     "file": "robotics/motionkit/src/motionkit/axis/MotionAxisBlueprint.hx",
+     "fields": [
+      {
+       "name": "homePosition",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "jointOffsets",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "jointScales",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      }
+     ],
+     "doc": "Optional home coordinate and explicit per-joint scale/offset mapping for `MotionAxisBlueprint`."
     }
    ]
   },
@@ -739,6 +765,12 @@
        "final": true
       },
       {
+       "name": "maxCandidates",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
        "name": "drives",
        "kind": "var",
        "signature": ":Null<PathDriveLimits>",
@@ -770,15 +802,9 @@
        "final": true
       },
       {
-       "name": "maxCandidates",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(distances:Array<Float>, poses:Array<Transform3>, startQ:Array<Float>, tolerance:IkTolerance, maxJump:Array<Float>, velocity:Array<Float>, maxCandidates:Int = 32, ?freedoms:Array<OrientationPolicy>, ?drives:PathDriveLimits)"
+       "signature": "(distances:Array<Float>, poses:Array<Transform3>, startQ:Array<Float>, tolerance:IkTolerance, maxJump:Array<Float>, velocity:Array<Float>, ?options:PathRequestOptions)"
       },
       {
        "name": "followPointByPoint",
@@ -787,6 +813,32 @@
        "doc": "Each sample solved from the previous one: `startQ`, then `solvePose`\nseeded by the last answer. A sample that does not solve, and every one\nafter it, is null (the caller reports where the path became unreachable)."
       }
      ]
+    },
+    {
+     "name": "PathRequestOptions",
+     "kind": "typedef",
+     "file": "robotics/motionkit/src/motionkit/kinematics/PathRequest.hx",
+     "fields": [
+      {
+       "name": "drives",
+       "kind": "var",
+       "signature": ":PathDriveLimits",
+       "optional": true
+      },
+      {
+       "name": "freedoms",
+       "kind": "var",
+       "signature": ":Array<OrientationPolicy>",
+       "optional": true
+      },
+      {
+       "name": "maxCandidates",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      }
+     ],
+     "doc": "Optional candidate budget, per-sample orientation freedoms and drive limits for `PathRequest`."
     },
     {
      "name": "PathSolution",
@@ -2144,6 +2196,41 @@
      ]
     },
     {
+     "name": "PathTimeDerivatives",
+     "kind": "typedef",
+     "file": "robotics/motionkit/src/motionkit/path/PathTimeLaw.hx",
+     "fields": [
+      {
+       "name": "acceleration",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "crackle",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "jerk",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "snap",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "speed",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Derivatives of path distance at the start of a time stage, in seconds."
+    },
+    {
      "name": "PathTimeLaw",
      "kind": "class",
      "file": "robotics/motionkit/src/motionkit/path/PathTimeLaw.hx",
@@ -2229,24 +2316,6 @@
      "doc": "One distance Taylor polynomial, with derivatives at its start in seconds.",
      "fields": [
       {
-       "name": "startNs",
-       "kind": "var",
-       "signature": ":std.Int64",
-       "final": true
-      },
-      {
-       "name": "durationNs",
-       "kind": "var",
-       "signature": ":std.Int64",
-       "final": true
-      },
-      {
-       "name": "startDistance",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
        "name": "speed",
        "kind": "var",
        "signature": ":Float",
@@ -2277,9 +2346,27 @@
        "final": true
       },
       {
+       "name": "startNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "final": true
+      },
+      {
+       "name": "durationNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "final": true
+      },
+      {
+       "name": "startDistance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(startNs:std.Int64, durationNs:std.Int64, startDistance:Float, speed:Float, acceleration:Float, jerk:Float, snap:Float, crackle:Float)"
+       "signature": "(startNs:std.Int64, durationNs:std.Int64, startDistance:Float, derivatives:PathTimeDerivatives)"
       }
      ]
     },
@@ -2945,12 +3032,6 @@
      "doc": "A single smooth span of a weave, measured in the base primitive's seam progress.",
      "fields": [
       {
-       "name": "base",
-       "kind": "var",
-       "signature": ":PosePrimitive",
-       "final": true
-      },
-      {
        "name": "from",
        "kind": "var",
        "signature": ":Float",
@@ -2966,12 +3047,6 @@
        "name": "offset",
        "kind": "var",
        "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "profile",
-       "kind": "var",
-       "signature": ":WeaveProfile",
        "final": true
       },
       {
@@ -2993,9 +3068,21 @@
        "final": true
       },
       {
+       "name": "base",
+       "kind": "var",
+       "signature": ":PosePrimitive",
+       "final": true
+      },
+      {
+       "name": "profile",
+       "kind": "var",
+       "signature": ":WeaveProfile",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(base:PosePrimitive, from:Float, to:Float, offset:Float, profile:WeaveProfile, frame:WeaveFrame, total:Float, taper:Float, phase:Float)"
+       "signature": "(base:PosePrimitive, span:PoseWeaveSpan, profile:WeaveProfile, frame:WeaveFrame, envelope:PoseWeaveEnvelope)"
       },
       {
        "name": "length",
@@ -3034,6 +3121,52 @@
        "doc": "Derivatives of the pose with respect to distance along this primitive."
       }
      ]
+    },
+    {
+     "name": "PoseWeaveEnvelope",
+     "kind": "typedef",
+     "file": "robotics/motionkit/src/motionkit/path/PoseWeave.hx",
+     "fields": [
+      {
+       "name": "phase",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "taper",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "total",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Envelope parameters shaping a weave along the seam."
+    },
+    {
+     "name": "PoseWeaveSpan",
+     "kind": "typedef",
+     "file": "robotics/motionkit/src/motionkit/path/PoseWeave.hx",
+     "fields": [
+      {
+       "name": "from",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "to",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Span of a weave within its base primitive and offset along the seam."
     },
     {
      "name": "QuinticBlend",
@@ -3947,6 +4080,24 @@
      "doc": "Joint limits, optional per-span feed caps, and endpoint path speeds.",
      "fields": [
       {
+       "name": "startPathSpeed",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "endPathSpeed",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "requireFeasiblePath",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
        "name": "maxVelocity",
        "kind": "var",
        "signature": ":Array<Float>",
@@ -3998,29 +4149,67 @@
        "doc": "Hard position bounds used during representation refinement; infinite pair is unclaimed."
       },
       {
-       "name": "startPathSpeed",
+       "name": "new",
+       "kind": "method",
+       "signature": "(maxVelocity:Array<Float>, maxAcceleration:Array<Float>, ?speedCaps:Array<Float>, ?options:PathTimingOptions)"
+      }
+     ]
+    },
+    {
+     "name": "PathTimingOptions",
+     "kind": "typedef",
+     "file": "robotics/motionkit/src/motionkit/planner/PathTimingLimits.hx",
+     "fields": [
+      {
+       "name": "clockAdmission",
        "kind": "var",
-       "signature": ":Float",
-       "final": true
+       "signature": ":ClockStepAdmission",
+       "optional": true
+      },
+      {
+       "name": "clockReserve",
+       "kind": "var",
+       "signature": ":PathTimingClockReserve",
+       "optional": true
       },
       {
        "name": "endPathSpeed",
        "kind": "var",
        "signature": ":Float",
-       "final": true
+       "optional": true
+      },
+      {
+       "name": "jerkProvenance",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "optional": true
+      },
+      {
+       "name": "maxJerk",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "positionBounds",
+       "kind": "var",
+       "signature": ":Array<{lower:Float, upper:Float}>",
+       "optional": true
       },
       {
        "name": "requireFeasiblePath",
        "kind": "var",
        "signature": ":Bool",
-       "final": true
+       "optional": true
       },
       {
-       "name": "new",
-       "kind": "method",
-       "signature": "(maxVelocity:Array<Float>, maxAcceleration:Array<Float>, ?speedCaps:Array<Float>, startPathSpeed:Float = 0.0, endPathSpeed:Float = 0.0, requireFeasiblePath:Bool = false, ?maxJerk:Array<Float>, ?jerkProvenance:Array<String>, ?positionBounds:Array<{lower:Float, upper:Float}>, ?clockAdmission:ClockStepAdmission, ?clockReserve:PathTimingClockReserve)"
+       "name": "startPathSpeed",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
       }
-     ]
+     ],
+     "doc": "Optional endpoint speeds, jerk ceilings, position bounds and clock policies for `PathTimingLimits`."
     },
     {
      "name": "PathTimingPreview",
@@ -5470,6 +5659,38 @@
      ]
     },
     {
+     "name": "CandidateExternalOptions",
+     "kind": "typedef",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/CandidateProblem.hx",
+     "fields": [
+      {
+       "name": "configuration",
+       "kind": "var",
+       "signature": ":SixAxisConfiguration",
+       "optional": true
+      },
+      {
+       "name": "externalRanges",
+       "kind": "var",
+       "signature": ":Array<ExternalAxisRange>",
+       "optional": true
+      },
+      {
+       "name": "externalRule",
+       "kind": "var",
+       "signature": ":(Int, Float, Transform3) -> Array<ExternalAxisRange>",
+       "optional": true
+      },
+      {
+       "name": "searchExternals",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      }
+     ],
+     "doc": "External-axis sampling ranges/rules and optional six-axis configuration pin."
+    },
+    {
      "name": "CandidateLayer",
      "kind": "class",
      "file": "robotics/motionkit/robot/src/motionkit/robot/CandidateProblem.hx",
@@ -5682,7 +5903,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(rollCount:Int = 12, tiltRings:Int = 3, azimuthCount:Int = 8, pinStart:Bool = true, ?externalRanges:Array<ExternalAxisRange>, ?externalRule:(Int, Float, Transform3) -> Array<ExternalAxisRange>, ?configuration:SixAxisConfiguration, searchExternals:Bool = false)"
+       "signature": "(rollCount:Int = 12, tiltRings:Int = 3, azimuthCount:Int = 8, pinStart:Bool = true, ?external:CandidateExternalOptions)"
       },
       {
        "name": "withPinStart",
@@ -5836,6 +6057,34 @@
        "static": true
       }
      ]
+    },
+    {
+     "name": "CartesianMoveSpec",
+     "kind": "typedef",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/ProgramSectionLowering.hx",
+     "fields": [
+      {
+       "name": "blend",
+       "kind": "var",
+       "signature": ":Blend"
+      },
+      {
+       "name": "feed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "freedom",
+       "kind": "var",
+       "signature": ":Null<OrientationPolicy>"
+      },
+      {
+       "name": "requestedFrame",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Frame, feed, blend and orientation policy for a linear or circular Cartesian move."
     },
     {
      "name": "ClearanceEvent",
@@ -6157,7 +6406,7 @@
       {
        "name": "fit",
        "kind": "method",
-       "signature": "(distances:Array<Float>, lower:Array<Float>, upper:Array<Float>, velocity:Array<Float>, acceleration:Array<Float>, drives:Null<PathDriveLimits>, bounds:Array<mk_refinement_bound>, costs:Array<mk_refinement_cost>):Array<RedundancyCurve>",
+       "signature": "(distances:Array<Float>, coordinateLimits:RefinementLimits, drives:Null<PathDriveLimits>, bounds:Array<mk_refinement_bound>, costs:Array<mk_refinement_cost>):Array<RedundancyCurve>",
        "static": true
       },
       {
@@ -6747,6 +6996,68 @@
      ]
     },
     {
+     "name": "HandlingMotionParams",
+     "kind": "typedef",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/HandlingPlanRunner.hx",
+     "fields": [
+      {
+       "name": "approachHeight",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "contactSpeed",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "dwell",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "ikTolerance",
+       "kind": "var",
+       "signature": ":IkTolerance",
+       "optional": true
+      },
+      {
+       "name": "openBeforePick",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "openReady",
+       "kind": "var",
+       "signature": ":() -> Bool",
+       "optional": true
+      },
+      {
+       "name": "pickupLiftAxis",
+       "kind": "var",
+       "signature": ":Vec3",
+       "optional": true
+      },
+      {
+       "name": "pressDepth",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "travelSpeed",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Optional approach, speed, dwell and gripper parameters for `HandlingPlanRunner`."
+    },
+    {
      "name": "HandlingPlanRunner",
      "kind": "class",
      "file": "robotics/motionkit/robot/src/motionkit/robot/HandlingPlanRunner.hx",
@@ -6825,6 +7136,36 @@
        "doc": "The arm's home joints, in its chain order, and the tool's pose there in the base frame."
       },
       {
+       "name": "approachHeight",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "travelSpeed",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "contactSpeed",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "dwell",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "pressDepth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "openBeforePick",
        "kind": "var",
        "signature": ":Bool",
@@ -6857,36 +7198,6 @@
        "final": true
       },
       {
-       "name": "approachHeight",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "travelSpeed",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "contactSpeed",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "dwell",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "pressDepth",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
        "name": "gripperTolerance",
        "kind": "method",
        "signature": "():IkTolerance",
@@ -6896,13 +7207,13 @@
       {
        "name": "create",
        "kind": "method",
-       "signature": "(robot:Robot, manipulator:KinematicGroup, eventSource:() -> {events:Array<FiredProcessEvent>, overflow:Bool}, channel:String, planning:PlanningLimits, approachHeight:Float = DEFAULT_APPROACH_HEIGHT, travelSpeed:Float = DEFAULT_TRAVEL_SPEED, contactSpeed:Float = DEFAULT_CONTACT_SPEED, dwell:Float = DEFAULT_DWELL, pressDepth:Float = 0.003, openBeforePick:Bool = false, ?ikTolerance:IkTolerance, ?openReady:() -> Bool):HandlingPlanRunner",
+       "signature": "(robot:Robot, manipulator:KinematicGroup, eventSource:() -> {events:Array<FiredProcessEvent>, overflow:Bool}, channel:String, planning:PlanningLimits, ?params:HandlingMotionParams):HandlingPlanRunner",
        "static": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(motion:ManipulatorMotion, channel:String, home:Array<Float>, homePose:Transform3, approachHeight:Float, travelSpeed:Float, contactSpeed:Float, dwell:Float, pressDepth:Float, openBeforePick:Bool = false, ?openReady:() -> Bool, ?pickupLiftAxis:Vec3)"
+       "signature": "(motion:ManipulatorMotion, channel:String, home:Array<Float>, homePose:Transform3, ?params:HandlingMotionParams)"
       },
       {
        "name": "run",
@@ -6971,6 +7282,12 @@
      "file": "robotics/motionkit/robot/src/motionkit/robot/HomingAxis.hx",
      "doc": "Physical limits and home switches for one independent coordinate, in SI units.",
      "fields": [
+      {
+       "name": "acceleration",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
       {
        "name": "switches",
        "kind": "var",
@@ -7063,12 +7380,6 @@
        "final": true
       },
       {
-       "name": "acceleration",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
        "name": "timestep",
        "kind": "var",
        "signature": ":Float",
@@ -7077,9 +7388,79 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, joint:Int, switches:Array<JointSwitch>, velocity:Float, acceleration:Float, lower:Float, upper:Float, overtravel:Float, home:Float, timestep:Float, ?dynamics:HomingDynamics, ?maximumCaptureOverrun:Float, ?captureSpeedLimit:Float, positionResolution:Float = 0.0)"
+       "signature": "(id:String, joint:Int, switches:Array<JointSwitch>, limits:HomingAxisLimits, timestep:Float, ?options:HomingAxisOptions)"
       }
      ]
+    },
+    {
+     "name": "HomingAxisLimits",
+     "kind": "typedef",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/HomingAxis.hx",
+     "fields": [
+      {
+       "name": "acceleration",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "home",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "lower",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "overtravel",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "upper",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "velocity",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Drive limits, travel range, overtravel and home coordinate for a homing axis."
+    },
+    {
+     "name": "HomingAxisOptions",
+     "kind": "typedef",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/HomingAxis.hx",
+     "fields": [
+      {
+       "name": "captureSpeedLimit",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "dynamics",
+       "kind": "var",
+       "signature": ":HomingDynamics",
+       "optional": true
+      },
+      {
+       "name": "maximumCaptureOverrun",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "positionResolution",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Optional dynamics, capture limits and drive resolution for a homing axis."
     },
     {
      "name": "HomingCycle",
@@ -7411,30 +7792,37 @@
      ]
     },
     {
-     "name": "HomingSwitchObservation",
-     "kind": "class",
+     "name": "HomingSwitchCapture",
+     "kind": "typedef",
      "file": "robotics/motionkit/robot/src/motionkit/robot/HomingDriver.hx",
-     "doc": "One fresh digital home signal with an optional captured closing-edge counter coordinate.",
      "fields": [
       {
        "name": "capturesEdges",
        "kind": "var",
        "signature": ":Bool",
-       "final": true,
-       "doc": "True only when the source promises hardware/endpoint crossing capture."
+       "optional": true
       },
       {
-       "name": "id",
+       "name": "closingEdges",
        "kind": "var",
-       "signature": ":String",
-       "final": true
+       "signature": ":Int",
+       "optional": true
       },
       {
-       "name": "active",
+       "name": "edgePosition",
        "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Optional hardware closing-edge capture details for a homing switch reading."
+    },
+    {
+     "name": "HomingSwitchObservation",
+     "kind": "class",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/HomingDriver.hx",
+     "doc": "One fresh digital home signal with an optional captured closing-edge counter coordinate.",
+     "fields": [
       {
        "name": "sequence",
        "kind": "var",
@@ -7466,11 +7854,53 @@
        "final": true
       },
       {
+       "name": "capturesEdges",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "True only when the source promises hardware/endpoint crossing capture."
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "active",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, active:Bool, sequence:std.Int64, timestampNs:std.Int64, clockId:String, edgePosition:Null<Float> = null, closingEdges:Null<Int> = null, capturesEdges:Bool = false)"
+       "signature": "(id:String, active:Bool, source:HomingSwitchTimestamp, ?capture:HomingSwitchCapture)"
       }
      ]
+    },
+    {
+     "name": "HomingSwitchTimestamp",
+     "kind": "typedef",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/HomingDriver.hx",
+     "fields": [
+      {
+       "name": "clockId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sequence",
+       "kind": "var",
+       "signature": ":std.Int64"
+      },
+      {
+       "name": "timestampNs",
+       "kind": "var",
+       "signature": ":std.Int64"
+      }
+     ],
+     "doc": "Source freshness metadata for a homing switch reading."
     },
     {
      "name": "JointCurveClearance",
@@ -8093,19 +8523,6 @@
      "doc": "Owned polynomial sample, valid after its native window is retired. Events\nbelong exactly to this timestamp. elapsedNs excludes planning wall time.",
      "fields": [
       {
-       "name": "boundary",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "A plan endpoint, event or process boundary; independent of caller sample cadence."
-      },
-      {
-       "name": "fidelity",
-       "kind": "var",
-       "signature": ":SimulationFidelity",
-       "final": true
-      },
-      {
        "name": "timeNs",
        "kind": "var",
        "signature": ":std.Int64",
@@ -8127,6 +8544,19 @@
        "name": "localTimeNs",
        "kind": "var",
        "signature": ":std.Int64",
+       "final": true
+      },
+      {
+       "name": "boundary",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "A plan endpoint, event or process boundary; independent of caller sample cadence."
+      },
+      {
+       "name": "fidelity",
+       "kind": "var",
+       "signature": ":SimulationFidelity",
        "final": true
       },
       {
@@ -8156,9 +8586,38 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(timeNs:std.Int64, elapsedNs:std.Int64, planId:Null<std.Int64>, localTimeNs:std.Int64, opIndex:Int, distance:Float, state:TrajectoryState, events:Array<TimedEvent>, boundary:Bool = false)"
+       "signature": "(timing:KinematicReplayTiming, opIndex:Int, distance:Float, state:TrajectoryState, events:Array<TimedEvent>, boundary:Bool = false)"
       }
      ]
+    },
+    {
+     "name": "KinematicReplayTiming",
+     "kind": "typedef",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/KinematicReplaySample.hx",
+     "fields": [
+      {
+       "name": "elapsedNs",
+       "kind": "var",
+       "signature": ":std.Int64"
+      },
+      {
+       "name": "localTimeNs",
+       "kind": "var",
+       "signature": ":std.Int64"
+      },
+      {
+       "name": "planId",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "timeNs",
+       "kind": "var",
+       "signature": ":std.Int64"
+      }
+     ],
+     "doc": "Simulation and plan-local timestamps for a kinematic replay sample."
     },
     {
      "name": "LadderSelection",
@@ -8214,33 +8673,40 @@
      ]
     },
     {
+     "name": "LatticeBranchInfo",
+     "kind": "typedef",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/CartesianCandidateSampler.hx",
+     "fields": [
+      {
+       "name": "branch",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "configuration",
+       "kind": "var",
+       "signature": ":SixAxisConfiguration",
+       "optional": true
+      },
+      {
+       "name": "singular",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "singularityKnown",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      }
+     ],
+     "doc": "IK branch, singularity status and optional six-axis configuration label."
+    },
+    {
      "name": "LatticeCandidate",
      "kind": "class",
      "file": "robotics/motionkit/robot/src/motionkit/robot/CartesianCandidateSampler.hx",
      "fields": [
-      {
-       "name": "configuration",
-       "kind": "var",
-       "signature": "(get, set):Null<SixAxisConfiguration>"
-      },
-      {
-       "name": "q",
-       "kind": "var",
-       "signature": ":Array<Float>",
-       "final": true
-      },
-      {
-       "name": "wraps",
-       "kind": "var",
-       "signature": ":Array<Int>",
-       "final": true
-      },
-      {
-       "name": "external",
-       "kind": "var",
-       "signature": ":Array<Int>",
-       "final": true
-      },
       {
        "name": "roll",
        "kind": "var",
@@ -8278,6 +8744,29 @@
        "final": true
       },
       {
+       "name": "configuration",
+       "kind": "var",
+       "signature": "(get, set):Null<SixAxisConfiguration>"
+      },
+      {
+       "name": "q",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "wraps",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true
+      },
+      {
+       "name": "external",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true
+      },
+      {
        "name": "labelArm",
        "kind": "method",
        "signature": "(indices:Array<Int>):Void",
@@ -8286,9 +8775,32 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(q:Array<Float>, wraps:Array<Int>, external:Array<Int>, roll:Int, tilt:Int, azimuth:Int, branch:Int, singular:Int, singularityKnown:Bool = true, ?configuration:SixAxisConfiguration)"
+       "signature": "(q:Array<Float>, wraps:Array<Int>, external:Array<Int>, orientation:LatticeCoordinates, branchInfo:LatticeBranchInfo)"
       }
      ]
+    },
+    {
+     "name": "LatticeCoordinates",
+     "kind": "typedef",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/CartesianCandidateSampler.hx",
+     "fields": [
+      {
+       "name": "azimuth",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "roll",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "tilt",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "Orientation lattice cell indices for a sampled candidate."
     },
     {
      "name": "LazyCollisionLadder",
@@ -8305,10 +8817,66 @@
       {
        "name": "selectWithChecks",
        "kind": "method",
-       "signature": "(problem:CandidateProblem, check:(Array<Float>) -> Null<ClearanceViolation>, rounds:Int = 8, ?sweep:(Array<Float>, Array<Float>) -> Null<ClearanceViolation>, ?coarse:CoarseSearchOptions, ?refinedCheck:(LadderSelection) -> Null<RefinedCollision>, ?stateCost:(Int, LatticeCandidate) -> Float, ?entrySweep:(Array<Float>, Array<Float>) -> Null<ClearanceViolation>, ?exitCheck:(Array<Float>) -> Null<ClearanceViolation>, ?weights:Array<Float>, rollWeight:Float = 0):LadderSelection",
+       "signature": "(problem:CandidateProblem, check:(Array<Float>) -> Null<ClearanceViolation>, rounds:Int = 8, ?options:LazyCollisionOptions):LadderSelection",
        "static": true
       }
      ]
+    },
+    {
+     "name": "LazyCollisionOptions",
+     "kind": "typedef",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/LazyCollisionLadder.hx",
+     "fields": [
+      {
+       "name": "coarse",
+       "kind": "var",
+       "signature": ":CoarseSearchOptions",
+       "optional": true
+      },
+      {
+       "name": "entrySweep",
+       "kind": "var",
+       "signature": ":(Array<Float>, Array<Float>) -> Null<ClearanceViolation>",
+       "optional": true
+      },
+      {
+       "name": "exitCheck",
+       "kind": "var",
+       "signature": ":(Array<Float>) -> Null<ClearanceViolation>",
+       "optional": true
+      },
+      {
+       "name": "refinedCheck",
+       "kind": "var",
+       "signature": ":(LadderSelection) -> Null<RefinedCollision>",
+       "optional": true
+      },
+      {
+       "name": "rollWeight",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "stateCost",
+       "kind": "var",
+       "signature": ":(Int, LatticeCandidate) -> Float",
+       "optional": true
+      },
+      {
+       "name": "sweep",
+       "kind": "var",
+       "signature": ":(Array<Float>, Array<Float>) -> Null<ClearanceViolation>",
+       "optional": true
+      },
+      {
+       "name": "weights",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      }
+     ],
+     "doc": "Optional sweep, refinement, transition checks and weighting for `LazyCollisionLadder.selectWithChecks`."
     },
     {
      "name": "LinearPathPlanRequest",
@@ -8331,6 +8899,44 @@
        "signature": ":PathPoint"
       }
      ]
+    },
+    {
+     "name": "LowerPathOptions",
+     "kind": "typedef",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/ProgramPathLowering.hx",
+     "fields": [
+      {
+       "name": "authoredPolyline",
+       "kind": "var",
+       "signature": ":Array<Transform3>",
+       "optional": true
+      },
+      {
+       "name": "blendTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "eventLast",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "eventOffset",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "preplannedCurve",
+       "kind": "var",
+       "signature": ":JointPathSamples",
+       "optional": true
+      }
+     ],
+     "doc": "Optional lowering metadata for `ProgramPathLowering.lowerPath`."
     },
     {
      "name": "ManipulatorKinematics",
@@ -8766,7 +9372,7 @@
       {
        "name": "step",
        "kind": "method",
-       "signature": "(q:Array<Float>, twist:Twist6, dt:Float, ?velocityLimits:Array<Float>, maxIterations:Int = 1000, limitGain:Float = 1.0, ?previousVelocity:Array<Float>, ?accelerationLimits:Array<Float>, ramped:Bool = false):ServoStep"
+       "signature": "(q:Array<Float>, twist:Twist6, dt:Float, ?options:ServoStepOptions):ServoStep"
       },
       {
        "name": "dispose",
@@ -8821,6 +9427,34 @@
        "static": true
       }
      ]
+    },
+    {
+     "name": "MotionChunkRange",
+     "kind": "typedef",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/TrajectoryStream.hx",
+     "fields": [
+      {
+       "name": "first",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "last",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "startNs",
+       "kind": "var",
+       "signature": ":std.Int64"
+      },
+      {
+       "name": "tag",
+       "kind": "var",
+       "signature": ":std.Int64"
+      }
+     ],
+     "doc": "Segment range, tag and start clock for a raw motion chunk submission."
     },
     {
      "name": "MotionFilterSettings",
@@ -9120,6 +9754,46 @@
        "signature": "():Void"
       }
      ]
+    },
+    {
+     "name": "MotionSubmissionContext",
+     "kind": "typedef",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/TrajectoryStream.hx",
+     "fields": [
+      {
+       "name": "calibrationRevision",
+       "kind": "var",
+       "signature": ":std.Int64"
+      },
+      {
+       "name": "jerkUnchecked",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "jointTolerances",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "modelRevision",
+       "kind": "var",
+       "signature": ":std.Int64"
+      },
+      {
+       "name": "positionTolerances",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "purpose",
+       "kind": "var",
+       "signature": ":ExecutionPlanPurpose",
+       "optional": true
+      }
+     ],
+     "doc": "Revisions, tolerances and purpose for a raw motion chunk submission."
     },
     {
      "name": "MotionSystem",
@@ -9805,6 +10479,29 @@
      ]
     },
     {
+     "name": "PathCaptureWindow",
+     "kind": "typedef",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/PathExecutionContext.hx",
+     "fields": [
+      {
+       "name": "beginNs",
+       "kind": "var",
+       "signature": ":std.Int64"
+      },
+      {
+       "name": "endNs",
+       "kind": "var",
+       "signature": ":std.Int64"
+      },
+      {
+       "name": "lagNs",
+       "kind": "var",
+       "signature": ":std.Int64"
+      }
+     ],
+     "doc": "Output-clock interval and shaping lag for flattening a timing snapshot."
+    },
+    {
      "name": "PathDifferential",
      "kind": "class",
      "file": "robotics/motionkit/robot/src/motionkit/robot/PathDifferential.hx",
@@ -9813,10 +10510,51 @@
       {
        "name": "solve",
        "kind": "method",
-       "signature": "(group:KinematicGroup, q:Array<Float>, velocity:Array<Float>, acceleration:Array<Float>, known:Array<Bool>, knownFirst:Array<Float>, knownSecond:Array<Float>, differenceStep:Float = 1e-6, freeToolAxis:Bool = false):JointDerivatives",
+       "signature": "(group:KinematicGroup, q:Array<Float>, task:PathDifferentialTask, prescribed:PathDifferentialKnown, differenceStep:Float = 1e-6, freeToolAxis:Bool = false):JointDerivatives",
        "static": true
       }
      ]
+    },
+    {
+     "name": "PathDifferentialKnown",
+     "kind": "typedef",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/PathDifferential.hx",
+     "fields": [
+      {
+       "name": "first",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "known",
+       "kind": "var",
+       "signature": ":Array<Bool>"
+      },
+      {
+       "name": "second",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      }
+     ],
+     "doc": "Prescribed joint derivatives along a path for redundant coordinates."
+    },
+    {
+     "name": "PathDifferentialTask",
+     "kind": "typedef",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/PathDifferential.hx",
+     "fields": [
+      {
+       "name": "acceleration",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "velocity",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      }
+     ],
+     "doc": "Task-space velocity and acceleration vectors along a path."
     },
     {
      "name": "PathExecutionContext",
@@ -9828,13 +10566,6 @@
      ],
      "doc": "Flat progress metadata for one materialized publication. Geometry is owned\nby ExecutionPlan, not reconstructed from the generating path on restart.\nNo previous plan, planner, generating limits or filter history is retained.",
      "fields": [
-      {
-       "name": "retimingBudget",
-       "kind": "var",
-       "signature": ":Null<RetimingErrorBudget>",
-       "final": true,
-       "doc": "Immutable reserved/consumed geometry allowance in each joint's own units."
-      },
       {
        "name": "path",
        "kind": "var",
@@ -9878,9 +10609,16 @@
        "final": true
       },
       {
+       "name": "retimingBudget",
+       "kind": "var",
+       "signature": ":Null<RetimingErrorBudget>",
+       "final": true,
+       "doc": "Immutable reserved/consumed geometry allowance in each joint's own units."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(distance:Trajectory, path:Null<PosePath>, curve:Null<JointPathSamples>, distanceOffset:Float, feed:Float, opIndex:Int, shaped:Bool, ?authoredPolyline:Array<Transform3>, blendTolerance:Float = 0.0, ?retimingBudget:RetimingErrorBudget)",
+       "signature": "(distance:Trajectory, geometry:PathExecutionGeometry, metadata:PathExecutionMetadata)",
        "doc": "Owns normalized distance coefficients on success only."
       },
       {
@@ -9893,7 +10631,7 @@
       {
        "name": "capture",
        "kind": "method",
-       "signature": "(timing:PathTimingSnapshot, beginNs:std.Int64, endNs:std.Int64, lagNs:std.Int64, path:PosePath, curve:JointPathSamples, distanceOffset:Float, feed:Float, opIndex:Int, shaped:Bool, ?authoredPolyline:Array<Transform3>, blendTolerance:Float = 0.0, ?retimingBudget:RetimingErrorBudget):PathExecutionContext",
+       "signature": "(timing:PathTimingSnapshot, window:PathCaptureWindow, geometry:PathExecutionGeometry, metadata:PathExecutionMetadata):PathExecutionContext",
        "static": true,
        "doc": "Flatten the existing lag/clamp progress convention while its timing\nproducer is alive. Constant leading/final tails preserve the output clock."
       },
@@ -9929,6 +10667,70 @@
        "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
+    },
+    {
+     "name": "PathExecutionGeometry",
+     "kind": "typedef",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/PathExecutionContext.hx",
+     "fields": [
+      {
+       "name": "authoredPolyline",
+       "kind": "var",
+       "signature": ":Array<Transform3>",
+       "optional": true
+      },
+      {
+       "name": "blendTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "curve",
+       "kind": "var",
+       "signature": ":Null<JointPathSamples>"
+      },
+      {
+       "name": "distanceOffset",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "feed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<PosePath>"
+      }
+     ],
+     "doc": "Materialized path geometry and feed metadata for a published execution context."
+    },
+    {
+     "name": "PathExecutionMetadata",
+     "kind": "typedef",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/PathExecutionContext.hx",
+     "fields": [
+      {
+       "name": "opIndex",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "retimingBudget",
+       "kind": "var",
+       "signature": ":RetimingErrorBudget",
+       "optional": true
+      },
+      {
+       "name": "shaped",
+       "kind": "var",
+       "signature": ":Bool"
+      }
+     ],
+     "doc": "Operation and budget metadata for a published execution context."
     },
     {
      "name": "PathMergeBudget",
@@ -10249,6 +11051,12 @@
        "signature": ":Null<PathMergeBudget>"
       },
       {
+       "name": "blendTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "opIndex",
        "kind": "var",
        "signature": ":Int",
@@ -10273,15 +11081,9 @@
        "final": true
       },
       {
-       "name": "blendTolerance",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(opIndex:Int, startQ:ReadonlyArray<Float>, endQ:Array<Float>, trajectory:Trajectory, events:Array<TimedEvent>, path:Null<PosePath>, distances:Null<Array<Float>>, ?times:Array<Float>, ?authoredPolyline:Array<Transform3>, blendTolerance:Float = 0.0, ?taskSampleDistances:Array<Float>, ?checkDistances:Array<Float>, ?checkTimes:Array<Float>)"
+       "signature": "(opIndex:Int, startQ:ReadonlyArray<Float>, endQ:Array<Float>, trajectory:Trajectory, events:Array<TimedEvent>, path:Null<PosePath>, ?details:PendingMotionDetails)"
       },
       {
        "name": "opDistances",
@@ -10290,6 +11092,56 @@
        "doc": "Path distances along the whole op."
       }
      ]
+    },
+    {
+     "name": "PendingMotionDetails",
+     "kind": "typedef",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/ProgramCompiler.hx",
+     "fields": [
+      {
+       "name": "authoredPolyline",
+       "kind": "var",
+       "signature": ":Array<Transform3>",
+       "optional": true
+      },
+      {
+       "name": "blendTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "checkDistances",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "checkTimes",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "distances",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "taskSampleDistances",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "times",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      }
+     ],
+     "doc": "Optional path sampling, blend reference and check timelines for a `PendingMotion`."
     },
     {
      "name": "PlanCertification",
@@ -11230,6 +12082,39 @@
      ]
     },
     {
+     "name": "ProgramChunkWindow",
+     "kind": "typedef",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/TrajectoryStream.hx",
+     "fields": [
+      {
+       "name": "endNs",
+       "kind": "var",
+       "signature": ":std.Int64"
+      },
+      {
+       "name": "first",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "last",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "startNs",
+       "kind": "var",
+       "signature": ":std.Int64"
+      },
+      {
+       "name": "tag",
+       "kind": "var",
+       "signature": ":std.Int64"
+      }
+     ],
+     "doc": "Segment slice and timing window for a program chunk submission."
+    },
+    {
      "name": "ProgramCompilation",
      "kind": "class",
      "file": "robotics/motionkit/robot/src/motionkit/robot/ProgramCompilation.hx",
@@ -11299,6 +12184,24 @@
      "file": "robotics/motionkit/robot/src/motionkit/robot/ProgramCompiler.hx",
      "doc": "Lowers an authored program to validated, exact-stop plans.",
      "fields": [
+      {
+       "name": "cartesianResolution",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "positionTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "orientationTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
       {
        "name": "timing",
        "kind": "var",
@@ -11508,24 +12411,6 @@
        "final": true
       },
       {
-       "name": "cartesianResolution",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "positionTolerance",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "orientationTolerance",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
        "name": "timingSections",
        "kind": "method",
        "signature": "(path:PosePath):Array<{offset:Float, path:PosePath}>",
@@ -11552,7 +12437,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(solver:KinematicsSolver, limits:ValidationLimits, frameId:String, maxVelocity:Array<Float>, maxAcceleration:Array<Float>, maxJerk:Array<Float>, jerkProvenance:Array<String>, startTolerances:StartTolerances, ?timing:PathTimingBackend, cartesianResolution:Float = 0.01, maxJointJump:Float = 0.5, positionTolerance:Float = 0.005, orientationTolerance:Float = 0.02, ?ikTolerance:IkTolerance, ?jointPathPlanner:JointPathPlanner, ?perJointMaxJump:Array<Float>, ?jointIds:Array<String>, ?couplings:Array<JointCoupling>, controllerPeriodSeconds:Float = 0.01)"
+       "signature": "(solver:KinematicsSolver, limits:ValidationLimits, frameId:String, jointLimits:ProgramCompilerLimits, ?options:ProgramCompilerOptions)"
       },
       {
        "name": "compile",
@@ -11579,6 +12464,113 @@
        "doc": "Normal-planner rest start of retained materialized publications."
       }
      ]
+    },
+    {
+     "name": "ProgramCompilerLimits",
+     "kind": "typedef",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/ProgramCompiler.hx",
+     "fields": [
+      {
+       "name": "jerkProvenance",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "maxAcceleration",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "maxJerk",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "maxVelocity",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "startTolerances",
+       "kind": "var",
+       "signature": ":StartTolerances"
+      }
+     ],
+     "doc": "Per-joint velocity, acceleration, jerk limits, jerk provenance and start tolerances for `ProgramCompiler`."
+    },
+    {
+     "name": "ProgramCompilerOptions",
+     "kind": "typedef",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/ProgramCompiler.hx",
+     "fields": [
+      {
+       "name": "cartesianResolution",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "controllerPeriodSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "couplings",
+       "kind": "var",
+       "signature": ":Array<JointCoupling>",
+       "optional": true
+      },
+      {
+       "name": "ikTolerance",
+       "kind": "var",
+       "signature": ":IkTolerance",
+       "optional": true
+      },
+      {
+       "name": "jointIds",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "optional": true
+      },
+      {
+       "name": "jointPathPlanner",
+       "kind": "var",
+       "signature": ":JointPathPlanner",
+       "optional": true
+      },
+      {
+       "name": "maxJointJump",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "orientationTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "perJointMaxJump",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "positionTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "timing",
+       "kind": "var",
+       "signature": ":PathTimingBackend",
+       "optional": true
+      }
+     ],
+     "doc": "Optional timing backend, resolutions, tolerances, planner and couplings for `ProgramCompiler`."
     },
     {
      "name": "ProgramJointMoves",
@@ -11708,7 +12700,7 @@
       {
        "name": "lowerPath",
        "kind": "method",
-       "signature": "(compiler:ProgramCompiler, path:PosePath, startQ:Array<Float>, feed:Float, authoredEvents:Array<PathEvent>, index:Int, ?authoredPolyline:Array<Transform3>, blendTolerance:Float = 0.0, ?preplannedCurve:JointPathSamples, eventOffset:Float = 0.0, eventLast:Bool = true):PendingMotion",
+       "signature": "(compiler:ProgramCompiler, path:PosePath, startQ:Array<Float>, feed:Float, authoredEvents:Array<PathEvent>, index:Int, ?options:LowerPathOptions):PendingMotion",
        "static": true
       },
       {
@@ -11934,13 +12926,13 @@
       {
        "name": "lowerMoveL",
        "kind": "method",
-       "signature": "(compiler:ProgramCompiler, c:ProgramCompilation, index:Int, pose:Transform3, requestedFrame:String, feed:Float, blend:Blend, freedom:Null<OrientationPolicy>):Void",
+       "signature": "(compiler:ProgramCompiler, c:ProgramCompilation, index:Int, pose:Transform3, spec:CartesianMoveSpec):Void",
        "static": true
       },
       {
        "name": "lowerMoveC",
        "kind": "method",
-       "signature": "(compiler:ProgramCompiler, c:ProgramCompilation, index:Int, via:Transform3, endPose:Transform3, requestedFrame:String, feed:Float, blend:Blend, freedom:Null<OrientationPolicy>):Void",
+       "signature": "(compiler:ProgramCompiler, c:ProgramCompilation, index:Int, via:Transform3, endPose:Transform3, spec:CartesianMoveSpec):Void",
        "static": true
       },
       {
@@ -12046,6 +13038,42 @@
        "doc": "The whole program is planned, its last block ends, and `nextPlanId` is the next unused plan id."
       }
      ]
+    },
+    {
+     "name": "ProgramSubmissionOptions",
+     "kind": "typedef",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/TrajectoryStream.hx",
+     "fields": [
+      {
+       "name": "endsAtRest",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "jerkUnchecked",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "replaceAfterPlanId",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "replaceAfterTimeNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      },
+      {
+       "name": "restartFromHeld",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      }
+     ],
+     "doc": "Completion, validation and replacement flags for a program chunk submission."
     },
     {
      "name": "PublishedPathClockSettings",
@@ -12385,6 +13413,34 @@
      ]
     },
     {
+     "name": "RefinementLimits",
+     "kind": "typedef",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/ConstrainedRefinement.hx",
+     "fields": [
+      {
+       "name": "acceleration",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "lower",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "upper",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "velocity",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      }
+     ],
+     "doc": "Per-coordinate position and rate bounds for constrained redundancy refinement."
+    },
+    {
      "name": "RefinementTarget",
      "kind": "class",
      "file": "robotics/motionkit/robot/src/motionkit/robot/AnalyticPathRefiner.hx",
@@ -12426,6 +13482,42 @@
        "signature": "(pose:Transform3, freedom:OrientationPolicy, velocity:Array<Float>, acceleration:Array<Float>, ?accelerationBefore:Array<Float>)"
       }
      ]
+    },
+    {
+     "name": "ReplacementRetryTiming",
+     "kind": "typedef",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/TrajectoryStream.hx",
+     "fields": [
+      {
+       "name": "marginPeriods",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "ownerPeriodSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "queuedOrigin",
+       "kind": "var",
+       "signature": ":(RobotSnapshot) -> Null<std.Int64>",
+       "optional": true
+      },
+      {
+       "name": "requireOwnedPublication",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "sourceUntilNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "optional": true
+      }
+     ],
+     "doc": "Owner period, anchor margin and ownership policy for retried trajectory replacement."
     },
     {
      "name": "RetimingErrorBudget",
@@ -12607,7 +13699,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(robot:Robot, runtime:RobotRuntime, homes:Array<HomingAxis>, motionAxes:Array<MotionAxis>, afterLatch:() -> Void, ?deviceStop:() -> Bool, ?derived:CouplingProjection, ?trajectoryCheck:(Trajectory) -> Void)",
+       "signature": "(robot:Robot, runtime:RobotRuntime, homes:Array<HomingAxis>, motionAxes:Array<MotionAxis>, afterLatch:() -> Void, ?options:RuntimeHomingOptions)",
        "doc": "afterLatch resets the caller-owned encoder and stepper-slip monitors."
       },
       {
@@ -12671,6 +13763,32 @@
        "signature": "(joint:Int):HomingObservation"
       }
      ]
+    },
+    {
+     "name": "RuntimeHomingOptions",
+     "kind": "typedef",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/RuntimeHomingDriver.hx",
+     "fields": [
+      {
+       "name": "derived",
+       "kind": "var",
+       "signature": ":CouplingProjection",
+       "optional": true
+      },
+      {
+       "name": "deviceStop",
+       "kind": "var",
+       "signature": ":() -> Bool",
+       "optional": true
+      },
+      {
+       "name": "trajectoryCheck",
+       "kind": "var",
+       "signature": ":(Trajectory) -> Void",
+       "optional": true
+      }
+     ],
+     "doc": "Optional stop hook, coupling projection and trajectory check for `RuntimeHomingDriver`."
     },
     {
      "name": "SelectedJointPathPlanner",
@@ -12749,7 +13867,7 @@
       {
        "name": "sample",
        "kind": "method",
-       "signature": "(target:Transform3, seed:Array<Float>, freedom:OrientationPolicy, ranges:Array<ExternalAxisRange>, rollCount:Int = 12, tiltRings:Int = 3, azimuthCount:Int = 8, ?maxJump:Array<Float>, ?jointBounds:{lower:Array<Float>, upper:Array<Float>}):Array<LatticeCandidate>"
+       "signature": "(target:Transform3, seed:Array<Float>, freedom:OrientationPolicy, ranges:Array<ExternalAxisRange>, ?options:SerialSamplingOptions):Array<LatticeCandidate>"
       }
      ]
     },
@@ -12789,6 +13907,44 @@
        "signature": "(group:KinematicGroup, base:Transform3, tool:Transform3)"
       }
      ]
+    },
+    {
+     "name": "SerialSamplingOptions",
+     "kind": "typedef",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/SerialCandidateSampler.hx",
+     "fields": [
+      {
+       "name": "azimuthCount",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "jointBounds",
+       "kind": "var",
+       "signature": ":{lower:Array<Float>, upper:Array<Float>}",
+       "optional": true
+      },
+      {
+       "name": "maxJump",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "rollCount",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "tiltRings",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      }
+     ],
+     "doc": "Orientation lattice resolution and optional joint jump/interval bounds for `SerialCandidateSampler.sample`."
     },
     {
      "name": "ServoChunkClearance",
@@ -13127,6 +14283,50 @@
      ]
     },
     {
+     "name": "ServoStepOptions",
+     "kind": "typedef",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/ManipulatorServo.hx",
+     "fields": [
+      {
+       "name": "accelerationLimits",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "limitGain",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "maxIterations",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "previousVelocity",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "ramped",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "velocityLimits",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      }
+     ],
+     "doc": "Optional per-tick overrides and solver settings for `ManipulatorServo.step`."
+    },
+    {
      "name": "ServoTick",
      "kind": "class",
      "file": "robotics/motionkit/robot/src/motionkit/robot/ServoSession.hx",
@@ -13205,6 +14405,40 @@
        "signature": ""
       }
      ]
+    },
+    {
+     "name": "SmoothReplacementOptions",
+     "kind": "typedef",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/TrajectoryStream.hx",
+     "fields": [
+      {
+       "name": "anchorNs",
+       "kind": "var",
+       "signature": ":std.Int64"
+      },
+      {
+       "name": "calibrationRevision",
+       "kind": "var",
+       "signature": ":std.Int64"
+      },
+      {
+       "name": "jointTolerances",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "modelRevision",
+       "kind": "var",
+       "signature": ":std.Int64"
+      },
+      {
+       "name": "purpose",
+       "kind": "var",
+       "signature": ":ExecutionPlanPurpose",
+       "optional": true
+      }
+     ],
+     "doc": "Anchor, revisions and tolerances for a smooth replacement submission."
     },
     {
      "name": "SplineSample",
@@ -13437,7 +14671,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(timing:PathTimingStream, buffer:TimedMotionBuffer, path:PosePath, prepared:StreamingPathGeometry, startQ:Array<Float>, index:Int, feed:Float, offset:Float, authored:Array<PathEvent>, affine:Bool, ?mergeBudget:PathMergeBudget, ?referencePolyline:Array<Transform3>, blendTolerance:Float = 0.0, ?retimingBudget:RetimingErrorBudget)"
+       "signature": "(timing:PathTimingStream, buffer:TimedMotionBuffer, spec:StreamingPathSpec, ?options:StreamingPathOptions)"
       },
       {
        "name": "step",
@@ -13452,6 +14686,86 @@
        "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
+    },
+    {
+     "name": "StreamingPathOptions",
+     "kind": "typedef",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/StreamingPathMotion.hx",
+     "fields": [
+      {
+       "name": "blendTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "mergeBudget",
+       "kind": "var",
+       "signature": ":PathMergeBudget",
+       "optional": true
+      },
+      {
+       "name": "referencePolyline",
+       "kind": "var",
+       "signature": ":Array<Transform3>",
+       "optional": true
+      },
+      {
+       "name": "retimingBudget",
+       "kind": "var",
+       "signature": ":RetimingErrorBudget",
+       "optional": true
+      }
+     ],
+     "doc": "Optional merging, blend reference and retiming budget for `StreamingPathMotion`."
+    },
+    {
+     "name": "StreamingPathSpec",
+     "kind": "typedef",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/StreamingPathMotion.hx",
+     "fields": [
+      {
+       "name": "affine",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "authored",
+       "kind": "var",
+       "signature": ":Array<PathEvent>"
+      },
+      {
+       "name": "feed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "index",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":PosePath"
+      },
+      {
+       "name": "prepared",
+       "kind": "var",
+       "signature": ":StreamingPathGeometry"
+      },
+      {
+       "name": "startQ",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      }
+     ],
+     "doc": "Path geometry, starting configuration and event setup for `StreamingPathMotion`."
     },
     {
      "name": "StructuredJointPathPlanner",
@@ -13490,7 +14804,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(group:KinematicGroup, ?sampling:CandidateSamplingOptions, ?coarse:CoarseSearchOptions, ?clearance:ClearanceWorld, collisionRounds:Int = 8, contact:Bool = false, ?stateCost:(Int, LatticeCandidate) -> Float, ?retreat:Array<Float>, ?weights:Array<Float>, rollWeight:Float = 0, ?preferenceSource:ManipulatorKinematics, ?contactPose:(Transform3) -> Bool, ?contactGuard:(Transform3, Float) -> Bool)"
+       "signature": "(group:KinematicGroup, ?sampling:CandidateSamplingOptions, ?coarse:CoarseSearchOptions, ?clearance:ClearanceWorld, ?options:StructuredPlannerOptions)"
       },
       {
        "name": "forGroup",
@@ -13592,6 +14906,68 @@
        "static": true
       }
      ]
+    },
+    {
+     "name": "StructuredPlannerOptions",
+     "kind": "typedef",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/StructuredJointPathPlanner.hx",
+     "fields": [
+      {
+       "name": "collisionRounds",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "contact",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "contactGuard",
+       "kind": "var",
+       "signature": ":(Transform3, Float) -> Bool",
+       "optional": true
+      },
+      {
+       "name": "contactPose",
+       "kind": "var",
+       "signature": ":(Transform3) -> Bool",
+       "optional": true
+      },
+      {
+       "name": "preferenceSource",
+       "kind": "var",
+       "signature": ":ManipulatorKinematics",
+       "optional": true
+      },
+      {
+       "name": "retreat",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "rollWeight",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "stateCost",
+       "kind": "var",
+       "signature": ":(Int, LatticeCandidate) -> Float",
+       "optional": true
+      },
+      {
+       "name": "weights",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      }
+     ],
+     "doc": "Optional collision, cost, retreat and contact policies for `StructuredJointPathPlanner`."
     },
     {
      "name": "SwivelParameterization",
@@ -13839,12 +15215,6 @@
        "final": true
       },
       {
-       "name": "trajectory",
-       "kind": "var",
-       "signature": ":Trajectory",
-       "final": true
-      },
-      {
        "name": "finalChunk",
        "kind": "var",
        "signature": ":Bool",
@@ -13854,6 +15224,12 @@
        "name": "shaped",
        "kind": "var",
        "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "trajectory",
+       "kind": "var",
+       "signature": ":Trajectory",
        "final": true
       },
       {
@@ -14081,6 +15457,44 @@
      ]
     },
     {
+     "name": "TrajectoryClearanceOptions",
+     "kind": "typedef",
+     "file": "robotics/motionkit/robot/src/motionkit/robot/TrajectoryClearanceProof.hx",
+     "fields": [
+      {
+       "name": "closestSamples",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "contactAt",
+       "kind": "var",
+       "signature": ":(Array<Float>) -> Bool",
+       "optional": true
+      },
+      {
+       "name": "depthLimit",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "events",
+       "kind": "var",
+       "signature": ":Array<ClearanceEvent>",
+       "optional": true
+      },
+      {
+       "name": "neighbourhood",
+       "kind": "var",
+       "signature": ":(Array<Float>, Float) -> Bool",
+       "optional": true
+      }
+     ],
+     "doc": "Optional contact predicates, scene events and subdivision/sampling budgets for `TrajectoryClearanceProof.run`."
+    },
+    {
      "name": "TrajectoryClearanceProof",
      "kind": "class",
      "file": "robotics/motionkit/robot/src/motionkit/robot/TrajectoryClearanceProof.hx",
@@ -14133,7 +15547,7 @@
       {
        "name": "run",
        "kind": "method",
-       "signature": "(world:ClearanceWorld, trajectory:TimedJointTrajectory, velocity:Array<Float>, contact:Bool, ?contactAt:(Array<Float>) -> Bool, ?neighbourhood:(Array<Float>, Float) -> Bool, ?events:Array<ClearanceEvent>, depthLimit:Int = 16, closestSamples:Int = 8):TrajectoryClearanceProof",
+       "signature": "(world:ClearanceWorld, trajectory:TimedJointTrajectory, velocity:Array<Float>, contact:Bool, ?options:TrajectoryClearanceOptions):TrajectoryClearanceProof",
        "static": true,
        "doc": "Checks `trajectory` against `world`. `velocity` bounds each joint's speed\nover the whole motion; `events` (this motion's, in any order) need a\nworld that is a `ClearanceScene`; `closestSamples` closest-pair queries\nare spread over the motion."
       }
@@ -14328,12 +15742,12 @@
       {
        "name": "motionSubmission",
        "kind": "method",
-       "signature": "(trajectory:Trajectory, first:Int, last:Int, tag:std.Int64, startNs:std.Int64, modelRevision:std.Int64, calibrationRevision:std.Int64, jerkUnchecked:Bool, jointTolerances:Array<Float>, purpose:ExecutionPlanPurpose = Program, ?positionTolerances:Array<Float>):ExecutionPlanSubmission"
+       "signature": "(trajectory:Trajectory, range:MotionChunkRange, context:MotionSubmissionContext):ExecutionPlanSubmission"
       },
       {
        "name": "programSubmission",
        "kind": "method",
-       "signature": "(plan:ExecutionPlan, arrays:SegmentArrays, first:Int, last:Int, tag:std.Int64, startNs:std.Int64, endNs:std.Int64, selectEvents:(std.Int64, std.Int64, Bool) -> Array<ProcessTimedEvent>, endsAtRest:Bool, jerkUnchecked:Bool, ?replaceAfterPlanId:std.Int64, ?replaceAfterTimeNs:std.Int64, restartFromHeld:Bool = false):ExecutionPlanSubmission",
+       "signature": "(plan:ExecutionPlan, arrays:SegmentArrays, window:ProgramChunkWindow, selectEvents:(std.Int64, std.Int64, Bool) -> Array<ProcessTimedEvent>, options:ProgramSubmissionOptions):ExecutionPlanSubmission",
        "doc": "Build a program chunk over the robot's joints from the plan's segment\narrays, which go to the robot in place, after the caller selects events."
       },
       {
@@ -14366,7 +15780,7 @@
       {
        "name": "submitSmoothReplacement",
        "kind": "method",
-       "signature": "(planned:Trajectory, state:TrajectoryState, observation:RobotSnapshot, anchorNs:std.Int64, modelRevision:std.Int64, calibrationRevision:std.Int64, jointTolerances:Array<Float>, purpose:ExecutionPlanPurpose = Program):std.Int64"
+       "signature": "(planned:Trajectory, state:TrajectoryState, observation:RobotSnapshot, options:SmoothReplacementOptions):std.Int64"
       },
       {
        "name": "replaceWithRetry",
@@ -14377,7 +15791,7 @@
       {
        "name": "replaceTimedWithRetry",
        "kind": "method",
-       "signature": "<T>(executing:TimedJointTrajectory, observe:() -> RobotSnapshot, ownerPeriodSeconds:Float, marginPeriods:Int, planFromState:(TrajectoryState, std.Int64) -> T, submit:(T, TrajectoryState, RobotSnapshot, std.Int64) -> T, discard:(T) -> Void, requireOwnedPublication:Bool = false, ?queuedOrigin:(RobotSnapshot) -> Null<std.Int64>, ?sourceUntilNs:std.Int64):Null<T>",
+       "signature": "<T>(executing:TimedJointTrajectory, observe:() -> RobotSnapshot, timing:ReplacementRetryTiming, planFromState:(TrajectoryState, std.Int64) -> T, submit:(T, TrajectoryState, RobotSnapshot, std.Int64) -> T, discard:(T) -> Void):Null<T>",
        "doc": "Reobserve the committed horizon after a rejected replacement. The source\nclock is exact integer time in the executing motion, including streamed tag\noffsets. A path caller must generate from its retained law at that clock and\ncertify the candidate before submitting it. This helper owns only rejected\ncandidates; a successful submit transfers ownership to the caller."
       }
      ]
@@ -14486,6 +15900,74 @@
   {
    "name": "motionkit.trajectory",
    "types": [
+    {
+     "name": "CollisionClearance",
+     "kind": "typedef",
+     "file": "robotics/motionkit/src/motionkit/trajectory/ValidationReport.hx",
+     "fields": [
+      {
+       "name": "distance",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "required",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "resolutionNs",
+       "kind": "var",
+       "signature": ":std.Int64"
+      },
+      {
+       "name": "timeSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Measured clearance timing and margin for a collision validation record."
+    },
+    {
+     "name": "CollisionPairInput",
+     "kind": "typedef",
+     "file": "robotics/motionkit/src/motionkit/trajectory/ValidationReport.hx",
+     "fields": [
+      {
+       "name": "nameA",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "nameB",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "objectA",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "objectB",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "segmentEnd",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "segmentStart",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Named body pair and segment span for a collision validation record."
+    },
     {
      "name": "CollisionPairRecord",
      "kind": "class",
@@ -14745,7 +16227,7 @@
       {
        "name": "create",
        "kind": "method",
-       "signature": "(trajectory:Trajectory, limits:ValidationLimits, planId:std.Int64, positions:Array<Float>, velocities:Array<Float>, accelerations:Array<Float>, positionTolerances:Array<Float>, velocityTolerances:Array<Float>, accelerationTolerances:Array<Float>, ?events:Array<TimedEvent>):ExecutionPlan",
+       "signature": "(trajectory:Trajectory, limits:ValidationLimits, planId:std.Int64, startState:ExecutionPlanStart, tolerances:ExecutionPlanTolerances, ?events:Array<TimedEvent>):ExecutionPlan",
        "static": true,
        "doc": "Does not infer derivatives from degree-1 chords; callers supply the authored state."
       },
@@ -14789,6 +16271,52 @@
        "signature": "():ExecutionPlanContext"
       }
      ]
+    },
+    {
+     "name": "ExecutionPlanStart",
+     "kind": "typedef",
+     "file": "robotics/motionkit/src/motionkit/trajectory/ExecutionPlan.hx",
+     "fields": [
+      {
+       "name": "accelerations",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "positions",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "velocities",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      }
+     ],
+     "doc": "Initial joint position, velocity and acceleration for `ExecutionPlan.create`."
+    },
+    {
+     "name": "ExecutionPlanTolerances",
+     "kind": "typedef",
+     "file": "robotics/motionkit/src/motionkit/trajectory/ExecutionPlan.hx",
+     "fields": [
+      {
+       "name": "acceleration",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "position",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "velocity",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      }
+     ],
+     "doc": "Per-joint admission tolerances for `ExecutionPlan.create`."
     },
     {
      "name": "InputShaper",
@@ -14874,6 +16402,57 @@
        "doc": "Extra insensitive: three impulses over a whole period, the longest tail; designed to keep vibration under 5 % across a band around the frequency."
       }
      ]
+    },
+    {
+     "name": "MergeSegmentLimits",
+     "kind": "typedef",
+     "file": "robotics/motionkit/src/motionkit/trajectory/Trajectory.hx",
+     "fields": [
+      {
+       "name": "acceleration",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "positionLower",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "positionUpper",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "velocity",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      }
+     ],
+     "doc": "Per-joint kinematic limits and position bounds preserved during segment merging."
+    },
+    {
+     "name": "MergeSegmentTolerances",
+     "kind": "typedef",
+     "file": "robotics/motionkit/src/motionkit/trajectory/Trajectory.hx",
+     "fields": [
+      {
+       "name": "acceleration",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "position",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "velocity",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      }
+     ],
+     "doc": "Per-joint deviation tolerances for quintic segment merging."
     },
     {
      "name": "MotionLimits",
@@ -15096,7 +16675,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(kind:PlanDiagnosticKind, opIndex:Int, subject:String, axis:String, timeSeconds:Float, value:Float, limit:Float, samples:Int)"
+       "signature": "(kind:PlanDiagnosticKind, opIndex:Int, subject:String, axis:String, sample:PlanDiagnosticSample)"
       },
       {
        "name": "ratio",
@@ -15164,6 +16743,34 @@
        "final": true
       }
      ]
+    },
+    {
+     "name": "PlanDiagnosticSample",
+     "kind": "typedef",
+     "file": "robotics/motionkit/src/motionkit/trajectory/PlanDiagnostic.hx",
+     "fields": [
+      {
+       "name": "limit",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "samples",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "timeSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Worst-sample measurement and over-limit count for a plan diagnostic."
     },
     {
      "name": "PlanLimitError",
@@ -15315,6 +16922,72 @@
      ]
     },
     {
+     "name": "StateToStateLimits",
+     "kind": "typedef",
+     "file": "robotics/motionkit/src/motionkit/trajectory/Trajectory.hx",
+     "fields": [
+      {
+       "name": "acceleration",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "jerk",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "velocity",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      }
+     ],
+     "doc": "Per-joint velocity, acceleration and jerk limits for state-to-state trajectory generation."
+    },
+    {
+     "name": "StateToStateOptions",
+     "kind": "typedef",
+     "file": "robotics/motionkit/src/motionkit/trajectory/Trajectory.hx",
+     "fields": [
+      {
+       "name": "phase",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "targetVelocity",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      }
+     ],
+     "doc": "Optional target velocity and phase-synchronization mode for state-to-state trajectory generation."
+    },
+    {
+     "name": "StateToStateStart",
+     "kind": "typedef",
+     "file": "robotics/motionkit/src/motionkit/trajectory/Trajectory.hx",
+     "fields": [
+      {
+       "name": "acceleration",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "position",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "velocity",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      }
+     ],
+     "doc": "Initial joint position, velocity and acceleration for state-to-state trajectory generation."
+    },
+    {
      "name": "TimedJointTrajectory",
      "kind": "interface",
      "file": "robotics/motionkit/src/motionkit/trajectory/TimedJointTrajectory.hx",
@@ -15404,7 +17077,7 @@
       {
        "name": "generateStateToState",
        "kind": "method",
-       "signature": "(currentPosition:Array<Float>, currentVelocity:Array<Float>, currentAcceleration:Array<Float>, targetPosition:Array<Float>, maximumVelocity:Array<Float>, maximumAcceleration:Array<Float>, maximumJerk:Array<Float>, phase:Bool = false, ?targetVelocity:Array<Float>):Trajectory",
+       "signature": "(start:StateToStateStart, targetPosition:Array<Float>, limits:StateToStateLimits, ?options:StateToStateOptions):Trajectory",
        "static": true,
        "doc": "Offline, jerk-limited synchronized state-to-state motion. With `phase`,\nevery joint follows one profile scaled to its distance, so a move from\nrest to rest is a straight line in joint space (a planned edge).\n`targetVelocity` (default rest) lets the motion pass its target moving."
       },
@@ -15435,7 +17108,7 @@
       {
        "name": "mergeSegments",
        "kind": "method",
-       "signature": "(positionTolerance:Array<Float>, velocityTolerance:Array<Float>, accelerationTolerance:Array<Float>, velocityLimit:Array<Float>, accelerationLimit:Array<Float>, positionLower:Array<Float>, positionUpper:Array<Float>, maxSeconds:Float):Trajectory",
+       "signature": "(tolerances:MergeSegmentTolerances, limits:MergeSegmentLimits, maxSeconds:Float):Trajectory",
        "doc": "A copy in which runs of segments are one quintic each where that quintic stays within the per-joint tolerances of\nwhat it replaces (see `mk_merge_segments`): a path lowered to hundreds of short segments a second becomes a few\nhundred, which fit a robot's queue and a device's link. Joints that follow others are to be projected again after."
       },
       {
@@ -15615,30 +17288,6 @@
      "file": "robotics/motionkit/src/motionkit/trajectory/ValidationReport.hx",
      "fields": [
       {
-       "name": "status",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "joint",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "derivativeOrder",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "method",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
        "name": "value",
        "kind": "var",
        "signature": ":Float",
@@ -15675,9 +17324,33 @@
        "final": true
       },
       {
+       "name": "status",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "derivativeOrder",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "method",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(status:Int, joint:Int, derivativeOrder:Int, method:Int, value:Float, timeSeconds:Float, limit:Float, margin:Float, tolerance:Float, resolutionNs:std.Int64)"
+       "signature": "(status:Int, joint:Int, derivativeOrder:Int, method:Int, bounds:ValidationCheckBounds)"
       },
       {
        "name": "fromNative",
@@ -15686,6 +17359,44 @@
        "static": true
       }
      ]
+    },
+    {
+     "name": "ValidationCheckBounds",
+     "kind": "typedef",
+     "file": "robotics/motionkit/src/motionkit/trajectory/ValidationReport.hx",
+     "fields": [
+      {
+       "name": "limit",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "margin",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "resolutionNs",
+       "kind": "var",
+       "signature": ":std.Int64"
+      },
+      {
+       "name": "timeSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "tolerance",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Quantitative limits and margins for a single validation check."
     },
     {
      "name": "ValidationGuarantees",
@@ -15908,7 +17619,7 @@
       {
        "name": "setCollision",
        "kind": "method",
-       "signature": "(status:Int, method:Int, distance:Float, required:Float, timeSeconds:Float, segmentStart:Float, segmentEnd:Float, resolutionNs:std.Int64, nameA:String, nameB:String, objectA:Int = -1, objectB:Int = -1):Void",
+       "signature": "(status:Int, method:Int, clearance:CollisionClearance, pair:CollisionPairInput):Void",
        "doc": "Records the planner's clearance check (COLLISION.md CL4b): a continuous\nbound (`MK_CHECK_METHOD_BOUND`, zero resolution) or a sampled check, the\ndistance and required clearance of the named pair, when, and over which\nsegment. Object ids are -1 when the world names bodies only."
       },
       {
