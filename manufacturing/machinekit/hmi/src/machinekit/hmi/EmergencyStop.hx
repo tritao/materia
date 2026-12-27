@@ -1,12 +1,16 @@
 package machinekit.hmi;
 
-import materia.assembly.AssemblyFrames;
+import cadkit.modeling.Footprint;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.modeling.Footprint;
-import machinekit.component.*;
+import machinekit.component.ComponentParameter;
+import machinekit.component.ComponentPort;
 import machinekit.component.ComponentRecipeSupport as R;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.EngineeringMetadata;
 import materia.assembly.AssemblyDefinition.AssemblyJointLimits;
+import materia.assembly.AssemblyFrames;
 
 /**
  * A 22 mm twist-release emergency stop (XB2-ES542 style): a mushroom head on a collar, the stem through the

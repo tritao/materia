@@ -1,8 +1,7 @@
-import hobber.*;
-import machinekit.assembly.PosedParts;
 import cadkit.modeling.AssemblyModel;
 import gearkit.GearSpec;
 import gearkit.Involute;
+import machinekit.assembly.PosedParts;
 
 /** Exact solids, including fixed neighbours and contacts suppressed in the interactive scene. */
 class HobberInterferenceChecks {

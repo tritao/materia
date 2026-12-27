@@ -1,15 +1,23 @@
 package hobber.session;
 
 import NativeKitScene;
-import gearkit.*;
+import gearkit.ConjugateRack;
+import gearkit.GearInspection;
+import gearkit.GearMeasurement;
+import gearkit.GearSpec;
+import gearkit.GearTrace;
+import gearkit.HobDesign;
+import gearkit.Involute;
 import materia.project.SceneArtifact.SceneArtifactHobbing;
 import nativekit.scene.GeometryData;
 import spatialkit.LengthUnit;
 import std.bytes.Bytes;
-import stockkit.*;
-import stockkit.hobbing.*;
-import stockkit.hobbing.forces.*;
-import stockkit.ring.*;
+import stockkit.hobbing.HobbingAxes;
+import stockkit.hobbing.HobbingStream;
+import stockkit.hobbing.HobbingSweep;
+import stockkit.hobbing.forces.HobbingForces;
+import stockkit.ring.RingPreviewWorker;
+import stockkit.ring.RingStock;
 
 /** Actual measured six-axis stock removal, with a worker-owned display snapshot. */
 class HobbingStock implements std.Disposable {

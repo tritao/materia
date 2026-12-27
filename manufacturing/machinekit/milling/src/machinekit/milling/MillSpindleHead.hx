@@ -2,7 +2,8 @@ package machinekit.milling;
 
 import machinekit.assembly.Sense;
 import machinekit.assembly.Transmission;
-import machinekit.component.*;
+import machinekit.component.ComponentValues;
+import machinekit.component.Same;
 import machinekit.standard.SocketHeadCapScrew;
 import machinekit.transmission.TimingBelt;
 import materia.assembly.AssemblyFrames as F;

@@ -1,10 +1,15 @@
 package hobber;
 
-import machinekit.hobbing.*;
+import machinekit.hobbing.HobSpindle;
 
 import cadkit.modeling.Vector;
-import machinekit.component.*;
+import machinekit.component.BoltedFace;
 import machinekit.component.BoltedFace.PinnedFace;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.ManufacturingRoute;
+import machinekit.component.RouteHoles;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 

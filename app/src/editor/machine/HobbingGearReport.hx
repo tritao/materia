@@ -1,23 +1,33 @@
 package app.editor.machine;
 
-import haxeon.ui.Length;
-import haxeon.ui.style.StyleType;
-import haxeon.ui.core.Component;
 import gearkit.GearMeasurement;
-import std.Observable;
 import gearkit.GearTrace;
-import haxeon.ui.*;
+import haxeon.ui.Color;
+import haxeon.ui.Insets;
+import haxeon.ui.LayoutAxis;
+import haxeon.ui.LayoutStyle;
+import haxeon.ui.Length;
+import haxeon.ui.core.BuildContext;
+import haxeon.ui.core.Component;
 import haxeon.ui.core.RootModifier;
-import haxeon.ui.core.*;
-import haxeon.ui.plotting.*;
+import haxeon.ui.core.Stateful;
+import haxeon.ui.core.TextStyleOverride;
+import haxeon.ui.core.View;
+import haxeon.ui.core.ViewRoot;
+import haxeon.ui.plotting.PlotModel;
+import haxeon.ui.plotting.PlotModel.PlotPoint;
+import haxeon.ui.plotting.PlotModel.PlotRange;
+import haxeon.ui.plotting.PlotModel.PlotSeries;
+import haxeon.ui.plotting.PlotView;
+import haxeon.ui.style.StyleType;
 import haxeon.ui.theme.ThemeTokens;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
-import haxeon.ui.plotting.PlotView;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
+import std.Observable;
 
 /** What a mounted report remembers: its width class, the details that are open, and the raw-sample view. */
 class HobbingReportState implements Observable {

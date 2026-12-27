@@ -1,9 +1,7 @@
-import materia.project.FileAccess;
-import hobber.*;
 import hobber.HobberSkeleton;
-import machinekit.assembly.PosedParts;
 import hobber.MineralCastBed;
 import hobber.MineralCastColumn;
+import machinekit.assembly.PosedParts;
 import machinekit.structural.CastInsert;
 import machinekit.structural.CastingCavityCad;
 import machinekit.structural.MineralFoundation;
@@ -12,6 +10,7 @@ import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.InsertSpec.InsertBody;
 import materia.casting.InsertStages.InsertStage;
+import materia.project.FileAccess;
 
 private typedef PackageBounds = {min:Array<Float>, max:Array<Float>};
 

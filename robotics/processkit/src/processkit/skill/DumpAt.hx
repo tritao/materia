@@ -5,7 +5,10 @@ import processkit.path.ToolpathPoint;
 import robotkit.core.Robot;
 import robotkit.core.RobotSnapshot;
 import robotkit.manipulation.Manipulator;
-import robotkit.skill.*;
+import robotkit.skill.Skill;
+import robotkit.skill.SkillLifecycle;
+import robotkit.skill.SkillResult;
+import robotkit.skill.SkillStatus;
 import spatialkit.Transform3;
 
 /**

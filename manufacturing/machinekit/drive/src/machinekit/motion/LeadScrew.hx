@@ -4,7 +4,6 @@ import cadkit.threads.ThreadedFace.ThreadStart;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
-import machinekit.component.ComponentValue.*;
 import machinekit.component.ComponentValues;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;

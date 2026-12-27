@@ -1,9 +1,8 @@
-import hobber.*;
-import hobber.HobberSkeleton;
-import machinekit.design.DesignRequirement;
 import cadkit.modeling.Vector;
-import machinekit.assembly.PosedParts;
 import hobber.HobberDrives;
+import hobber.HobberSkeleton;
+import machinekit.assembly.PosedParts;
+import machinekit.design.DesignRequirement;
 import machinekit.motion.BallNut;
 import materia.assembly.AssemblyFrames as F;
 

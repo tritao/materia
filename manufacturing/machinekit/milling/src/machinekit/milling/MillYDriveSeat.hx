@@ -1,9 +1,12 @@
 package machinekit.milling;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Vector;
-import machinekit.component.*;
+import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /** Steel Y-drive risers, mm. Z up, Y toward motor. Separate receiving holes
  * match HZMotion's checked pattern; external anchor bores meet the frame insert.

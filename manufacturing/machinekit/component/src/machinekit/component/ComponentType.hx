@@ -1,7 +1,15 @@
 package machinekit.component;
 
-import machinekit.component.ComponentParameterType.*;
-import machinekit.component.ComponentValue.*;
+import machinekit.component.ComponentParameterType.Angle;
+import machinekit.component.ComponentParameterType.Choice;
+import machinekit.component.ComponentParameterType.Count;
+import machinekit.component.ComponentParameterType.Length;
+import machinekit.component.ComponentParameterType.Scalar;
+import machinekit.component.ComponentValue.Boolean;
+import machinekit.component.ComponentValue.Integer;
+import machinekit.component.ComponentValue.Number;
+import machinekit.component.ComponentValue.Token;
+import machinekit.component.ComponentValue.Unset;
 import materialkit.MaterialLibrary;
 import std.collections.ReadonlyArray;
 import std.thread.ThreadLocal;

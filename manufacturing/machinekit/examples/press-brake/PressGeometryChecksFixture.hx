@@ -1,7 +1,15 @@
 import cadkit.modeling.Location;
 import cadkit.modeling.Vector;
-import machinekit.pressbrake.*;
-import machinekit.pressbrake.planning.*;
+import machinekit.pressbrake.ToolLayout;
+import machinekit.pressbrake.ToolProfiles;
+import machinekit.pressbrake.planning.ConvexPrism;
+import machinekit.pressbrake.planning.PressCollisionGeometry;
+import machinekit.pressbrake.planning.PressEnvelope;
+import machinekit.pressbrake.planning.PressFingerDatum;
+import machinekit.pressbrake.planning.PressGeometry;
+import machinekit.pressbrake.planning.PressMachineMember;
+import machinekit.pressbrake.planning.PressStationGeometry;
+import machinekit.pressbrake.planning.PressTravel;
 import std.collections.ReadonlyArray;
 
 /** Independent reference dimensions; production geometry comes only from the assembly. */

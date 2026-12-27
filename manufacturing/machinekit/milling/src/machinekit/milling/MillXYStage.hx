@@ -2,7 +2,7 @@ package machinekit.milling;
 
 import machinekit.assembly.Transmission;
 import machinekit.component.ComponentValues;
-import machinekit.motion.*;
+import machinekit.motion.BallScrew;
 import machinekit.standard.SocketHeadCapScrew;
 import machinekit.transmission.TimingPulley;
 import machinekit.transmission.TimingBelt;

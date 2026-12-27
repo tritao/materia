@@ -1,9 +1,15 @@
-import std.bytes.Bytes;
-import machinekit.milling.*;
-import machinekit.motion.*;
-import machinekit.assembly.*;
-import machinekit.component.*;
+import machinekit.assembly.AssemblyPreview;
+import machinekit.assembly.MachineAssembly;
+import machinekit.component.MachineComponent;
+import machinekit.component.MassProperties;
+import machinekit.milling.MillCapacityLayout;
+import machinekit.milling.MillSpindleIntegrity;
+import machinekit.milling.MillXYStageLayout;
+import machinekit.motion.LinearRailBlock;
+import machinekit.motion.MotorMount;
+import machinekit.motion.SupportedScrewDrive;
 import materia.project.SceneArtifact;
+import std.bytes.Bytes;
 
 /** Main mill views. Both configurations use the same frame/Z/spindle assembly path.
  * Study-specific checks remain executable separately; old projects are view aliases.

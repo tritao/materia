@@ -3,8 +3,8 @@ import TendingSeatPolicy.TendingSeatOrientation;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.CanonicalJson;
 import materia.project.SceneArtifact;
-import robotkit.runtime.*;
-import robotkit.simulation.*;
+import robotkit.simulation.SimulatedContactSurfaces;
+import robotkit.simulation.SimulationSpace;
 import std.json.JsonValue;
 import std.text.StringBuilder;
 

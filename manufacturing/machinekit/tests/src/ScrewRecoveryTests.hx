@@ -1,9 +1,20 @@
-import processkit.screwdriving.*;
+import processkit.screwdriving.FasteningRunReport;
+import processkit.screwdriving.ScrewEntrySearch;
+import processkit.screwdriving.ScrewPlan;
+import processkit.screwdriving.ScrewdriverOutputs;
+import processkit.screwdriving.ScrewdriverReading;
+import processkit.screwdriving.ScrewdriverSensor;
+import processkit.screwdriving.ScrewdrivingMotion;
+import processkit.screwdriving.ScrewdrivingRunner;
 import processkit.screwdriving.FasteningRunReport.FasteningPass;
 import processkit.screwdriving.FasteningRunReport.ScrewDisposition;
 import processkit.screwdriving.skill.DriveFastening;
 import robotkit.core.RobotSnapshot;
-import robotkit.skill.*;
+import robotkit.skill.ResumableSkill;
+import robotkit.skill.Skill;
+import robotkit.skill.SkillLifecycle;
+import robotkit.skill.SkillResult;
+import robotkit.skill.SkillStatus;
 import robotkit.tool.ScrewdriverContract;
 import spatialkit.Quat;
 import spatialkit.Transform3;
@@ -667,7 +678,7 @@ class ScrewRecoveryTests {
       default: false;
     }) && cancelledOutputs.vacuumOn && !cancelledOutputs.startOn,
       "Cancellation retains the held body and stops spindle outputs");
-    var report = new processkit.screwdriving.FasteningRunReport("recovery-probe");
+    var report = new FasteningRunReport("recovery-probe");
     var result:processkit.screwdriving.ScrewdrivingRunner.TighteningResult = {
       fastening: "recovery-probe",
       torqueNm: 1,

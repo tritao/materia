@@ -3,7 +3,6 @@ package machinekit.milling;
 import machinekit.assembly.AxisBuilder;
 import machinekit.component.ComponentValues;
 import machinekit.design.DesignRequirement;
-import machinekit.motion.*;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;

@@ -1,7 +1,7 @@
 package processkit.perception;
 
 import processkit.work.WorkSurface;
-import robotkit.perception.*;
+import robotkit.perception.PlaneEstimate;
 import spatialkit.Transform3;
 
 /**

@@ -1,7 +1,10 @@
 package processkit.skill;
 
 import robotkit.core.RobotSnapshot;
-import robotkit.skill.*;
+import robotkit.skill.Skill;
+import robotkit.skill.SkillLifecycle;
+import robotkit.skill.SkillResult;
+import robotkit.skill.SkillStatus;
 
 /** Run each pass to completion, with cooling between passes and the arc off during that cooling. */
 class WeldPasses implements Skill {

@@ -1,8 +1,10 @@
-import stockkit.*;
-import stockkit.ring.*;
-import stockkit.hobbing.*;
-import stockkit.hobbing.forces.*;
 import materia.assembly.AssemblyFrames as F;
+import stockkit.hobbing.GashPass;
+import stockkit.hobbing.HobbingAxes;
+import stockkit.hobbing.HobbingSweep;
+import stockkit.hobbing.forces.HobbingForces;
+import stockkit.ring.RingGrid;
+import stockkit.ring.RingStock;
 
 function frameValues(frame:materia.assembly.AssemblyRecord.AssemblyFrame):Array<Float> {
   var values = [for (_ in 0...12) 0.0];

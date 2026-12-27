@@ -3,11 +3,23 @@ package machinekit.hobbing;
 import cadkit.modeling.Part;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
-import materia.assembly.AssemblyFrames;
-import gearkit.*;
-import machinekit.motion.PrecisionErrors;
-import machinekit.component.*;
+import gearkit.ConjugateRack;
+import gearkit.GearSpec;
+import gearkit.HobDesign;
+import gearkit.Involute;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentDisplayMesh;
+import machinekit.component.ComponentEnvelopes;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.Dimension;
+import machinekit.component.EngineeringMetadata;
+import machinekit.component.MachineComponent;
+import machinekit.component.PartRecordings;
+import machinekit.motion.PrecisionErrors;
+import materia.assembly.AssemblyFrames;
 
 /** Physical tool envelope, generated from the same rack/HobDesign as the rake cutter.
     The optional detailed B-rep uses its rake sections, with explicit assumed relief. */

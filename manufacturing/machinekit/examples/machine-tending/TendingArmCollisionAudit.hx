@@ -117,7 +117,8 @@ class TendingArmCollisionAudit {
       var mesh = top.shape.tessellate(0.01);
       world.add(tableBody,
         Transform3.identity(),
-        Convex(spatialkit.ConvexHullVertices.enclosingFromMesh(mesh.vertices, mesh.vertexCount, 0.001, 0.001).vertices));
+        Convex(spatialkit.ConvexHullVertices.enclosingFromMesh(mesh.vertices, mesh.vertexCount, 0.001,
+        0.001).vertices));
       var proxy = Math.POSITIVE_INFINITY;
       for (distance in world.distances(1000)) proxy = Math.min(proxy, distance.distance);
       world.dispose();

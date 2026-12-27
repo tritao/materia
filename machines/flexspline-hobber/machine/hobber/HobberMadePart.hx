@@ -1,10 +1,14 @@
 package hobber;
 
-import machinekit.hobbing.*;
-
 import cadkit.modeling.Part;
-import machinekit.component.*;
+import machinekit.component.BoltedFace;
 import machinekit.component.BoltedFace.PinnedFace;
+import machinekit.component.ComponentValues;
+import machinekit.component.EngineeringMetadata;
+import machinekit.component.ExtrusionCollision;
+import machinekit.component.MachineComponent;
+import machinekit.component.ManufacturingRoute;
+import machinekit.component.PartRecordings;
 import materia.assembly.AssemblyFrames as F;
 
 /** Shared identity and manufacturing lifecycle for the machine's made parts. Each concrete part has its own recipe;

@@ -1,12 +1,16 @@
 package machinekit.milling;
 
-import materia.assembly.AssemblyFrames;
+import cadkit.modeling.Vector;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.modeling.Vector;
-import machinekit.component.*;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
 import machinekit.motion.BallNut;
+import materia.assembly.AssemblyFrames;
 
 /** Welded steel carriage plate and central nut shelf. Origin: rear plate face,
  * centre X, bottom Z; +Y goes back toward the recessed screw. Nominal holes.

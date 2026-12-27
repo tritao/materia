@@ -1,11 +1,12 @@
 package machinekit.hobbing;
 
-import materia.assembly.AssemblyDefinition.AssemblyVector;
-import materia.assembly.AssemblyFrames;
 import machinekit.assembly.MachineAssembly;
-import machinekit.component.*;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
 import machinekit.motion.TorqueMotor;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
+import materia.assembly.AssemblyFrames;
 
 /** Compact assumed direct-drive swivel: motor inside the crossed-roller ring,
     outer clamp in the same axial bay. Procurement and thermal ratings remain assumed. */

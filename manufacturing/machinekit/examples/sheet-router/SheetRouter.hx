@@ -1,13 +1,36 @@
 import machinekit.gantry.Gantry;
 import machinekit.gantry.GantryParts.GantryPlate;
 import machinekit.assembly.AxisBuilder;
-import machinekit.component.*;
-import machinekit.routing.*;
-import machinekit.structural.*;
+import machinekit.component.AssumedCatalogComponent;
+import machinekit.component.BomItem;
+import machinekit.component.BomRevision;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentNumberKey;
+import machinekit.component.ComponentValues;
+import machinekit.component.Dimension;
+import machinekit.component.EngineeringMetadata;
+import machinekit.component.MachineComponent;
+import machinekit.component.ProcurementIntent;
+import machinekit.routing.AtcSpindle;
+import machinekit.routing.Collet;
+import machinekit.routing.DustShoe;
+import machinekit.routing.Spoilboard;
+import machinekit.routing.ToolFork;
+import machinekit.routing.ToolHolder;
+import machinekit.routing.ToolLengthSetter;
+import machinekit.routing.ToolRack;
+import machinekit.routing.VacuumBlower;
+import machinekit.routing.VacuumTable;
+import machinekit.structural.FrameAssembly;
+import machinekit.structural.LevelingFoot;
+import machinekit.structural.RectTube;
+import machinekit.structural.WeldedFrame;
 import machinekit.structural.WeldedFrame.FrameWeld;
 import machinekit.control.ControlCabinet;
 import machinekit.fluid.FluidManifold;
-import machinekit.pneumatic.*;
+import machinekit.pneumatic.AirSupply;
+import machinekit.pneumatic.PneumaticCylinder;
+import machinekit.pneumatic.SolenoidValve;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
@@ -464,8 +487,8 @@ class SheetRouterTool extends MachineComponent {
     };
   }
   override public function revisionFingerprint():Null<String> {
-    var number = machinekit.component.ComponentNumberKey.encode;
-    return machinekit.component.BomRevision.fingerprint(["SheetRouterTool", materialSpec(), number(length)].join("|"),
+    var number = ComponentNumberKey.encode;
+    return BomRevision.fingerprint(["SheetRouterTool", materialSpec(), number(length)].join("|"),
       1);
   }
   override public function hasGeometry():Bool return true;

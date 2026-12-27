@@ -1,10 +1,13 @@
 package machinekit.milling;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
-import machinekit.component.*;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /** BT30 packaging study. Ø90 body and Ø125 flange follow the DAIYA BT30SP
  * envelope; axial interfaces, bearing/shaft internals and mounting holes are

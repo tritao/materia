@@ -1,6 +1,6 @@
 package machinekit.contracts;
 
-import machinekit.component.*;
+import machinekit.component.ComponentView;
 
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;

@@ -1,7 +1,5 @@
 package processkit.tool;
 
-import robotkit.tool.*;
-
 /**
  * The weld metal laid along one straight seam, as the wire actually deposited it. It is told every step whether the arc
  * is established, how fast the wire feeds and where the wire tip is, and keeps the metal deposited at each station along

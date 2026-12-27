@@ -1,7 +1,7 @@
-import hobber.*;
 import cadkit.modeling.Vector;
-import machinekit.assembly.PosedParts;
 import hobber.HobberChipCover;
+import hobber.HobberSkeleton;
+import machinekit.assembly.PosedParts;
 import materia.assembly.AssemblyFrames as F;
 
 /** Actual-solid ingress samples complement the strict collision sweep. Includes
@@ -48,7 +48,7 @@ class HobberChipGuardChecks {
       }
     }
     var state = new cadkit.modeling.AssemblyState(definition), cache = new PosedParts();
-    var members = machine.components(), back = F.inverse(hobber.HobberSkeleton.reference().workFrame()), count = 0;
+    var members = machine.components(), back = F.inverse(HobberSkeleton.reference().workFrame()), count = 0;
     var ids = [for (r in HobberChipCover.installations(HobberSkeleton.reference())) r.id]
       .concat([for (p in HobberChipCover.plugs(HobberSkeleton.reference())) p.id]).concat([
         "Xbridge",

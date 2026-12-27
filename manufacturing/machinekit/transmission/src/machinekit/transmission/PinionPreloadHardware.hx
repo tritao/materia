@@ -1,8 +1,16 @@
 package machinekit.transmission;
 
 import cadkit.threads.ThreadedFace.ThreadStart;
-import machinekit.component.*;
+import machinekit.component.BomItem;
+import machinekit.component.BomRevision;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentNumberKey;
+import machinekit.component.ComponentValues;
+import machinekit.component.Dimension;
+import machinekit.component.EngineeringMetadata;
+import machinekit.component.MachineComponent;
 import machinekit.component.Procurement.ProcurementCodec;
+import machinekit.component.ProcurementIntent;
 
 /** Machined spring adjuster, M10x1.5 stem. Threads have a nominal envelope;
  * the unverified disc-stack ratings are carried separately by the carrier spec. */

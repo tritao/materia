@@ -6,8 +6,14 @@ import cadkit.modeling.Vector;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.parametric.recording.Outline;
-import machinekit.component.*;
+import machinekit.component.AssumedCatalogComponent;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.Dimension;
+import machinekit.component.PartRecordings;
 import materia.assembly.AssemblyFrames as F;
 
 /** Assumed catalogue-class cable chain. Dimensions mm; SI ratings unless stated.

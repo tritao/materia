@@ -1,7 +1,5 @@
 package processkit.tool;
 
-import robotkit.tool.*;
-
 /** Why a welder stopped, as the `tool_weld` sensor's fault code carries it. `WeldSensor.faultMessage` puts it in words. */
 enum abstract WeldFault(Int) from Int to Int {
   var None = 0;

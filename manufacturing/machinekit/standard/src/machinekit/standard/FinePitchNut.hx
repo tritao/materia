@@ -1,11 +1,16 @@
 package machinekit.standard;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.threads.ThreadSpec;
-import machinekit.component.*;
+import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.Dimension;
+import machinekit.component.EngineeringMetadata;
+import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /** Explicit fine-pitch hex retaining nut. Dimensions are design inputs, not ISO4032 conformance.
  * The SFU20 example uses BK15's SW22 wrench size and an assumed 6 mm height.

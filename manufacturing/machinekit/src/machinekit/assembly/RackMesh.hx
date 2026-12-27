@@ -1,7 +1,11 @@
 package machinekit.assembly;
 import machinekit.assembly.AxisBuilder.AxisSpec;
 import machinekit.component.MachineComponent;
-import machinekit.transmission.*;
+import machinekit.transmission.GearRack;
+import machinekit.transmission.GearRackRun;
+import machinekit.transmission.HelicalRack;
+import machinekit.transmission.Rack;
+import machinekit.transmission.RackGeometry;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.assembly.AssemblyFrames;
 import machinekit.assembly.Sense;

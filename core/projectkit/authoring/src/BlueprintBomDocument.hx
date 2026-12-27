@@ -120,7 +120,10 @@ class BlueprintBomDocument {
    * lines) matching `machinekit.assembly.BomDocument` field-for-field.
    */
   public static function toJsonDocument(machineId:String, evaluated:EvaluatedAssembly, sourceCommit:String,
-      generatedAt:String):Result<{doc:JsonValue, procurementCount:Int}, String> {
+      generatedAt:String):Result<{
+        doc:JsonValue,
+        procurementCount:Int
+      }, String> {
     if (machineId == null || machineId == "" || sourceCommit == null || sourceCommit == ""
       || generatedAt == null || generatedAt == "") {
       return Err("BOM provenance is required");
@@ -172,7 +175,7 @@ class BlueprintBomDocument {
     final procurementLines = [
       for (line in procurementOrder)
         encodeLine(line.partNumber, line.description, line.quantity, line.unit, line.typeId, line.manufacturer,
-          line.fingerprint, line.uses)
+        line.fingerprint, line.uses)
     ];
 
     final rootDoc = jObj([

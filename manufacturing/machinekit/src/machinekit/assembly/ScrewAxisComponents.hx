@@ -1,7 +1,13 @@
 package machinekit.assembly;
 
-import machinekit.motion.*;
 import machinekit.component.MachineComponent;
+import machinekit.motion.LeadScrew;
+import machinekit.motion.LeadScrewNut;
+import machinekit.motion.LinearRail;
+import machinekit.motion.LinearRailBlock;
+import machinekit.motion.MotorMount;
+import machinekit.motion.NemaStepper;
+import machinekit.motion.ScrewSupportUnit;
 
 /** Selected engineering parts, independent of supplier offers.
  * This template supports the drawing-checked RBK12/SFU16 end stack; it does not

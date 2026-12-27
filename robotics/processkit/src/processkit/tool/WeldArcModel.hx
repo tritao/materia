@@ -2,8 +2,6 @@ package processkit.tool;
 
 import processkit.tool.WeldSensor.WeldReading;
 
-import robotkit.tool.*;
-
 /** The welder behind a torch: the supply's limits and the wire. */
 struct WeldArcConfig {
   public final maxCurrentA:Float;

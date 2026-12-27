@@ -1,8 +1,12 @@
 package machinekit.milling;
 
-import materia.assembly.AssemblyFrames;
-import machinekit.component.*;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /** Bearing riser: Z up, +Y toward motor. Rear base bolts leave room for front motor anchors. */
 class MillScrewPedestal extends MachineComponent {

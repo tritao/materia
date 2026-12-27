@@ -4,8 +4,12 @@ import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
-import machinekit.component.*;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
 
 /** Where the turret's disc sits on its carrier, derived from the pivot-to-spindle vector (`spindleX`, `spindleY`). */
 typedef MillTurretGeometry = {

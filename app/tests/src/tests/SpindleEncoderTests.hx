@@ -1,7 +1,15 @@
 package tests;
 
-import robotkit.model.*;
-import toolpathkit.motion.*;
+import robotkit.model.Actuator;
+import robotkit.model.Encoder;
+import robotkit.model.Joint;
+import robotkit.model.JointCoupling;
+import robotkit.model.Link;
+import robotkit.model.ProcessVelocityDrive;
+import robotkit.model.RobotModel;
+import toolpathkit.motion.GearBinding;
+import toolpathkit.motion.MachineBinding;
+import toolpathkit.motion.ToolpathChannels;
 
 /** Master sampling is independent of the motor's servo loop and uses the measured spindle coordinate. */
 class SpindleEncoderTests {

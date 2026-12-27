@@ -1,6 +1,9 @@
 package machinekit.milling;
 
-import machinekit.motion.*;
+import machinekit.motion.BallNut;
+import machinekit.motion.LeadshineServo;
+import machinekit.motion.ScrewSupportUnit;
+import machinekit.motion.ShaftCoupling;
 
 /** An X/Y drive selection: ball nut, screw supports, servo and coupling. `MillXYStageLayout` places the set. */
 class MillXYDrive {

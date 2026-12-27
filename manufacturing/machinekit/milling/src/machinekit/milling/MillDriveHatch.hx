@@ -1,9 +1,13 @@
 package machinekit.milling;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Vector;
-import machinekit.component.*;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /** Y drive service hatch. Origin on its front plane; +Y points out of the machine.
  * Four holes land on dedicated steel anchors rather than the mineral casting.

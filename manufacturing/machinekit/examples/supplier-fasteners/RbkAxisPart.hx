@@ -1,9 +1,12 @@
 import cadkit.modeling.Vector;
-import machinekit.standard.SocketHeadCapScrew;
-import machinekit.component.*;
+import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport as P;
-import machinekit.motion.SfuNut;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
 import machinekit.motion.BallScrew;
+import machinekit.motion.SfuNut;
+import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames as F;
 
 /** Fabricated parts for the worked 200 mm axis. X across, Y up, Z travel. */

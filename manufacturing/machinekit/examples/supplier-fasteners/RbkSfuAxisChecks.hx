@@ -1,12 +1,13 @@
-import machinekit.assembly.MachineAssembly;
-import machinekit.motion.*;
-import machinekit.component.*;
 import cadkit.Shape;
+import cadkit.modeling.AssemblyState;
+import cadkit.modeling.Location;
 import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
-import cadkit.modeling.Location;
-import cadkit.modeling.AssemblyState;
+import machinekit.assembly.MachineAssembly;
+import machinekit.component.PartRecordings;
+import machinekit.motion.BallNut;
+import machinekit.motion.NemaStepper;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 

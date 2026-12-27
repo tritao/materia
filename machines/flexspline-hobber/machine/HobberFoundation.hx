@@ -1,13 +1,9 @@
-import hobber.*;
-import gearkit.*;
-import machinekit.assembly.*;
-import machinekit.component.*;
+import hobber.HobberSkeleton;
+import hobber.MineralCastBed;
+import hobber.MineralCastColumn;
 import machinekit.design.DesignRequirement;
-import machinekit.motion.*;
-import machinekit.hobbing.*;
-import machinekit.power.*;
-import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
+import materia.assembly.AssemblyFrames as F;
 
 class HobberFoundation extends HobberUnit {
   public final bed:MineralCastBed;

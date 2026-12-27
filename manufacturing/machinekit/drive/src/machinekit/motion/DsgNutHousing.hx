@@ -1,8 +1,16 @@
 package machinekit.motion;
+import cadkit.modeling.Axis;
+import cadkit.modeling.Plane;
+import cadkit.modeling.Vector;
 import cadkit.parametric.HoleSpec.HoleKind;
-import cadkit.modeling.*;
-import machinekit.component.*;
+import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.Dimension;
+import machinekit.component.EngineeringMetadata;
+import machinekit.component.MachineComponent;
+import machinekit.component.MountingHoles;
 import machinekit.motion.SfuFamilyData.DsgHousingReference;
 import materia.assembly.AssemblyFrames as F;
 

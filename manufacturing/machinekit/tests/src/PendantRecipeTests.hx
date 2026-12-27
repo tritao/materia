@@ -1,6 +1,6 @@
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.InstanceElement;
-import machinekit.pendant.*;
+import machinekit.pendant.PendantScene;
 import materia.project.SceneArtifact.SceneArtifactData;
 
 /** The case's size is an editable recipe: a saved edit regenerates the whole pendant, and a bad one is refused. */

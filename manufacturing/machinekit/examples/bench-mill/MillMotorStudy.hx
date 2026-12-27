@@ -1,16 +1,22 @@
-import std.bytes.Bytes;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.TypedProperty;
-import machinekit.assembly.*;
+import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.Diagnostics.Diagnostic;
-import machinekit.component.*;
+import machinekit.assembly.MachineAssembly;
+import machinekit.component.ComponentValues;
 import machinekit.document.MachineKitDocuments;
 import machinekit.document.MachineKitRecipes;
-import machinekit.milling.*;
+import machinekit.milling.Bt30Cartridge;
+import machinekit.milling.MillBeltSpindle;
+import machinekit.milling.MillSpindleDrivePart;
+import machinekit.milling.MillSpindleIntegrity;
+import machinekit.milling.MillXYStageLayout;
+import machinekit.milling.MillingComponents;
 import machinekit.motion.ServoMotor;
 import machinekit.transmission.TimingBelt;
 import materia.project.SceneArtifact;
+import std.bytes.Bytes;
 
 typedef MillMotorReport = {
   var status:String;

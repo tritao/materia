@@ -1,13 +1,23 @@
-import gearkit.*;
+import gearkit.ConjugateRack;
+import gearkit.GearInspection;
+import gearkit.GearMeasurement;
+import gearkit.GearSpec;
+import gearkit.HobDesign;
+import gearkit.Involute;
+import gearkit.Iso1328;
 import std.Int64;
 import std.json.Json;
 import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
-import stockkit.*;
-import stockkit.hobbing.*;
-import stockkit.hobbing.errors.*;
-import stockkit.ring.*;
+import stockkit.hobbing.HobbingSweep;
+import stockkit.hobbing.HobbingSweepProgress;
+import stockkit.hobbing.IdealHobbingJob;
+import stockkit.hobbing.errors.FaceEndpointStock;
+import stockkit.hobbing.errors.InspectionRingStock;
+import stockkit.ring.RingGearTarget;
+import stockkit.ring.RingGrid;
+import stockkit.ring.RingStock;
 
 class RingMetrologyTests {
   static var assertions = 0;

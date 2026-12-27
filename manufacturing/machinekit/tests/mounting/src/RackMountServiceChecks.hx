@@ -6,8 +6,10 @@ import machinekit.assembly.PosedParts;
 import machinekit.assembly.PosedParts.PartBox;
 import machinekit.component.PartRecordings;
 import machinekit.gantry.Gantry;
-import machinekit.standard.*;
-import machinekit.structural.*;
+import machinekit.standard.HexNut;
+import machinekit.standard.SocketHeadCapScrew;
+import machinekit.standard.SocketSetScrew;
+import machinekit.structural.RectTubeMember;
 import materia.assembly.AssemblyFrames as F;
 
 /** A machine member a service tool's envelope cuts into, with the axis parked for that access. */

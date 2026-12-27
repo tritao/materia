@@ -1,11 +1,18 @@
-import machinekit.robotics.*;
 import machinekit.assembly.MachineAssembly;
+import machinekit.component.PortInterface;
+import machinekit.component.PortKind;
+import machinekit.component.PortRole;
+import machinekit.robotics.ArmGripperTool;
+import machinekit.robotics.ArmTool;
+import machinekit.robotics.EndEffector;
+import machinekit.robotics.EndEffectorPlate;
+import machinekit.robotics.EndEffectorSet;
+import machinekit.robotics.RobotFlange;
+import machinekit.robotics.ToolChangerMaster;
+import machinekit.robotics.ToolChangerTool;
 import machinekit.screwdriving.ArmScrewdrivingTool;
 import machinekit.screwdriving.ScrewdriverBit;
 import machinekit.standard.SocketHeadCapScrew;
-import machinekit.component.PortKind;
-import machinekit.component.PortInterface;
-import machinekit.component.PortRole;
 
 /** Extra face services are explicit reference interfaces, pending supplier
  * hardware. They must not be inferred from the generic four-pin signal port.

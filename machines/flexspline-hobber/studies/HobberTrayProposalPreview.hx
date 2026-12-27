@@ -1,13 +1,12 @@
-import materia.project.FileAccess;
-import hobber.*;
+import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
-import cadkit.modeling.AssemblyModel;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
-import machinekit.component.PartRecordings;
 import machinekit.assembly.AssemblyPreview;
+import machinekit.component.PartRecordings;
+import materia.project.FileAccess;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactPart;
 

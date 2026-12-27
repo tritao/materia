@@ -3,7 +3,10 @@ package machinekit.milling;
 import cadkit.modeling.Part;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
-import machinekit.component.*;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.PartRecordings;
 import machinekit.motion.ServoMotor;
 import materia.assembly.AssemblyDefinition.AssemblyActuator;
 

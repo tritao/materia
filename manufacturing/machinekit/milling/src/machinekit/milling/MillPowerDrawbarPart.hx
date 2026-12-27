@@ -1,11 +1,15 @@
 package machinekit.milling;
 
-import materia.assembly.AssemblyFrames;
+import cadkit.modeling.Vector;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.modeling.Vector;
-import machinekit.component.*;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /** Separately itemised study hardware, in the cartridge gauge frame: the rotor, drawbar, disc springs, gripper and
  * pull stud, the tool holder, and the compact release cylinder (MillDrawbarLayout) on its reaction frame. Spring

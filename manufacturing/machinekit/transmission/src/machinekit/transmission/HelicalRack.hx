@@ -1,12 +1,17 @@
 package machinekit.transmission;
 
 import cadkit.modeling.Plane;
+import cadkit.modeling.Vector;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
-import materia.assembly.AssemblyFrames;
-import cadkit.modeling.Vector;
-import machinekit.component.*;
+import machinekit.component.AssumedCatalogComponent;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.Dimension;
+import materia.assembly.AssemblyFrames;
 
 /** Assumed catalogue-class normal-module helical rack. Dimensions mm; SI ratings unless stated.
  * Geometry is a nominal layout envelope, not manufacturing or supplier geometry. */

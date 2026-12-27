@@ -1,11 +1,17 @@
 package machinekit.motion;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
-import machinekit.component.*;
-import machinekit.component.ComponentRecipeSupport as P;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
+import machinekit.component.AssumedCatalogComponent;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
+import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.Dimension;
+import machinekit.component.PartRecordings;
+import materia.assembly.AssemblyFrames;
 
 /** Assumed catalogue-class AC servo with spring-applied holding brake. Dimensions mm; SI ratings unless stated.
  * Geometry is a nominal layout envelope, not manufacturing or supplier geometry. */

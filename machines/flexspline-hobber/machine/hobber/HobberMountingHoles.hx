@@ -1,7 +1,5 @@
 package hobber;
 
-import machinekit.hobbing.*;
-
 import machinekit.structural.CastInsert;
 import machinekit.structural.InsertHoles;
 import machinekit.structural.InsertMountPattern;

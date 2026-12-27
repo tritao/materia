@@ -1,13 +1,18 @@
-import hobber.*;
+import hobber.HobberComponents;
+import hobber.HobberSkeleton;
+import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PrecisionRotaryAxis;
 import machinekit.assembly.PurchasedRotaryTable;
-import machinekit.motion.*;
-import machinekit.hobbing.*;
-import machinekit.component.*;
-import machinekit.assembly.MachineAssembly;
+import machinekit.component.ComponentValues;
+import machinekit.hobbing.RotaryTable;
+import machinekit.motion.CrossedRollerBearing;
+import machinekit.motion.EncoderPart;
+import machinekit.motion.PurchasedRotaryPart;
+import machinekit.motion.TorqueMotor;
 import materia.assembly.AssemblyFrames as F;
-import stockkit.hobbing.*;
-import stockkit.hobbing.errors.*;
+import stockkit.hobbing.HobbingAxes;
+import stockkit.hobbing.errors.HobbingErrorSource;
+import stockkit.hobbing.errors.RingCompliance;
 
 /** Interface/persistence, services and conditional analytic pitch screening; not a full HB11 cut. */
 class HobberPurchasedTableChecks {
@@ -124,7 +129,7 @@ class HobberPurchasedTableChecks {
     var m = new FlexsplineHobber(), cache = new machinekit.assembly.PosedParts(), poses = m.solvedPoses();
     var cylinder = machinekit.component.PartRecordings
       .evaluate(b -> b.placeFrame(b.cylinderZ(19.99, -590, HobberSkeleton.reference().nativeTableFace + 20),
-      hobber.HobberSkeleton.reference().workFrame()));
+      HobberSkeleton.reference().workFrame()));
     {
       defer {
         cylinder.close();

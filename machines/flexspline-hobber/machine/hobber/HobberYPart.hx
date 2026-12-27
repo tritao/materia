@@ -1,14 +1,24 @@
 package hobber;
 
-import machinekit.hobbing.*;
+import machinekit.hobbing.Bt30SpindleData;
 
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.assembly.PosedParts;
-import machinekit.component.*;
+import machinekit.component.BoltedFace;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.EngineeringMetadata;
+import machinekit.component.MachineComponent;
+import machinekit.component.ManufacturingRoute;
 import machinekit.component.ComponentRecipeSupport as P;
 import machinekit.component.BoltedFace.PinnedFace;
-import machinekit.motion.*;
+import machinekit.motion.ErobActuatorData;
+import machinekit.motion.ErobActuatorPart;
+import machinekit.motion.ScrewLinearModulePart;
+import machinekit.motion.ScrewLinearModuleSpec;
 import machinekit.structural.GroundStock;
 import materia.assembly.AssemblyFrames as F;
 

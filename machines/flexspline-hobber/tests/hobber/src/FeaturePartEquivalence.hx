@@ -1,4 +1,8 @@
-import hobber.*;
+import hobber.HobberCarriageRib;
+import hobber.HobberChipCover;
+import hobber.HobberMadePart;
+import hobber.HobberYPart;
+import hobber.HobberZBellowsPart;
 import machinekit.assembly.PosedParts;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames as F;

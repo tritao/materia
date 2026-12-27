@@ -1,8 +1,19 @@
 package nativekit.scene.gizmo.uikit;
 
-import haxeon.ui.*;
+import haxeon.ui.Canvas;
+import haxeon.ui.Color;
+import haxeon.ui.FontCollection;
 import haxeon.ui.Paint.SolidPaint;
-import nativekit.scene.gizmo.*;
+import haxeon.ui.Path.PathBuilder;
+import haxeon.ui.Rect;
+import haxeon.ui.TextLayout;
+import haxeon.ui.TextStyle;
+import nativekit.scene.gizmo.GizmoBasis;
+import nativekit.scene.gizmo.GizmoCamera;
+import nativekit.scene.gizmo.GizmoPoint;
+import nativekit.scene.gizmo.RotationGizmo;
+import nativekit.scene.gizmo.ScaleGizmo;
+import nativekit.scene.gizmo.TranslationGizmo;
 import nativekit.scene.gizmo.TranslationHandle;
 import spatialkit.Vec3;
 import std.collections.ReadonlyArray;

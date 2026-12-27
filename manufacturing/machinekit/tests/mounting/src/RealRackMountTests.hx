@@ -1,6 +1,14 @@
-import machinekit.structural.*;
-import machinekit.transmission.*;
-import machinekit.component.*;
+import machinekit.component.Bom;
+import machinekit.component.ComponentValues;
+import machinekit.structural.LinearMountCleat;
+import machinekit.structural.LinearMountNutCassette;
+import machinekit.structural.LinearMountSteel;
+import machinekit.structural.LinearRackMount;
+import machinekit.structural.MountedElement;
+import machinekit.structural.RectTubeMember;
+import machinekit.transmission.GearRackRun;
+import machinekit.transmission.HelicalPinion;
+import machinekit.transmission.RackGeometry;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 class RealRackMountTests {
   static var assertions = 0;

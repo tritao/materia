@@ -3,7 +3,8 @@ package machinekit.assembly;
 import machinekit.motion.LeadScrew;
 import machinekit.motion.LeadScrewNut;
 import machinekit.motion.ScrewSupportUnit;
-import machinekit.transmission.*;
+import machinekit.transmission.BeltPoseContext;
+import machinekit.transmission.TransmissionDesignError;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyFrames;
 

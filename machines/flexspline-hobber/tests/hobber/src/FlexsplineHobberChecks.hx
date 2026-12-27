@@ -1,9 +1,9 @@
 import cadkit.modeling.AssemblyModel;
 import gearkit.GearSpec;
 import gearkit.Involute;
-import hobber.*;
 import machinekit.assembly.PosedParts;
-import machinekit.hobbing.*;
+import machinekit.hobbing.ExpandingMandrel;
+import machinekit.hobbing.MandrelRadialSupport;
 import machinekit.structural.FoundationIntegrity;
 import materia.assembly.AssemblyFrames as F;
 import stockkit.hobbing.HobbingAxes;

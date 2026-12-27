@@ -1,5 +1,9 @@
-import cadkit.parametric.*;
-import cadkit.parametric.features.*;
+import cadkit.parametric.Document;
+import cadkit.parametric.Element;
+import cadkit.parametric.ElementReference;
+import cadkit.parametric.LevelElement;
+import cadkit.parametric.features.LevelExtrudeFeature;
+import cadkit.parametric.features.SketchFeature;
 
 class TwoLevelDatumBuilding {
   public final document:Document;

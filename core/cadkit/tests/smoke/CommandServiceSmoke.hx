@@ -94,7 +94,8 @@ class CommandServiceSmoke {
       + "cad.inspect_topology cad.check_fast_preview cad.render_views_svg "
       + "assembly.read_definition assembly.list_occurrences assembly.inspect_occurrence assembly.check_mates",
       "the commands that change nothing");
-    check(call(commands, "cad.validate_hxon", '{"source":"part \\"B\\" #b { block \\"Box\\" #k { x = 10mm y = 10mm z = 10mm } }"}').isOk(),
+    check(call(commands, "cad.validate_hxon",
+      '{"source":"part \\"B\\" #b { block \\"Box\\" #k { x = 10mm y = 10mm z = 10mm } }"}').isOk(),
       "called by name");
     check(call(commands, "cad.measure_mass", '{"density":0}').match(Err(InvalidArgs(_))), "a limit is enforced");
     check(call(commands, "cad.measure_bounds", "{}").match(Err(HandlerError(_, _))), "a refusal is the handler's");

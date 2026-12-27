@@ -1,7 +1,8 @@
 package machinekit.milling;
 
-import machinekit.component.*;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentValues;
 import materialkit.ValueBasis;
 
 typedef MillIndexerField = {name:String, value:Float, unit:String, basis:ValueBasis, reason:String};

@@ -1,12 +1,21 @@
-import machinekit.assembly.*;
-import machinekit.component.*;
-import machinekit.motion.*;
+import cadkit.modeling.AssemblyModel;
+import cadkit.modeling.AssemblyState;
+import machinekit.assembly.MachineAssembly;
+import machinekit.assembly.PosedParts;
+import machinekit.component.MachineComponent;
+import machinekit.component.MachineKitComponents;
+import machinekit.motion.BallScrew;
+import machinekit.motion.HzMotionDrawingScrew;
+import machinekit.motion.LeadScrew;
+import machinekit.motion.LeadshineServo;
+import machinekit.motion.MotorMount;
+import machinekit.motion.ScrewSupportUnit;
+import machinekit.motion.SfuNut;
+import machinekit.motion.ShaftCoupling;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
 
 /** What the check report says of one catalogue model. */
 typedef HzMotionCatalogNote = {model:String, status:String};

@@ -1,13 +1,12 @@
-import hobber.*;
-import machinekit.structural.MineralCasting;
+import cadkit.modeling.Part;
+import machinekit.assembly.PosedParts;
 import machinekit.component.ComponentValues;
 import machinekit.component.PartRecordings;
-import machinekit.assembly.PosedParts;
-import cadkit.modeling.Part;
+import machinekit.structural.MineralCasting;
+import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.CastingCavities;
 import materia.casting.CastingPatterns;
-import materia.assembly.AssemblyFrames as F;
 
 /** Independent frozen pre-migration CAD plus exact neutral/CAD intersection checks. */
 class FoundationDesignTests {

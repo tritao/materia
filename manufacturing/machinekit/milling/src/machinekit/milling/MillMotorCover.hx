@@ -1,8 +1,12 @@
 package machinekit.milling;
 
-import materia.assembly.AssemblyFrames;
-import machinekit.component.*;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /** Removable three-sided motor hood, open below and toward the coupling (+Y).
  * Mounting screw details depend on the selected motor cage; 2 mm sheet is assumed.

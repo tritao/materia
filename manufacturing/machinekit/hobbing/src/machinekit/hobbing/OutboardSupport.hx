@@ -3,9 +3,16 @@ package machinekit.hobbing;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
-import machinekit.component.*;
+import machinekit.component.BoltedFace;
 import machinekit.component.BoltedFace.PinnedFace;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.EngineeringMetadata;
+import machinekit.component.MachineComponent;
+import machinekit.component.ManufacturingRoute;
 
 /** Made bearing housing. A 40 mm sliding sleeve carries a matched DB pair;
  * end stops permit +/-1 mm thermal float. Side bolts permit indication/shims,

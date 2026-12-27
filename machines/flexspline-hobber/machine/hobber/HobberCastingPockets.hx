@@ -1,7 +1,5 @@
 package hobber;
 
-import machinekit.hobbing.*;
-
 import machinekit.structural.CastingFeaturePatterns;
 import materia.casting.CastingFeature;
 import materia.casting.CastingPatterns;

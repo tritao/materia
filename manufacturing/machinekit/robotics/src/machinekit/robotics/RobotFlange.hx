@@ -5,7 +5,6 @@ import machinekit.catalog.CatalogMetadata.Conformance;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
-import machinekit.component.ComponentValue.*;
 import machinekit.component.ComponentValues;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;

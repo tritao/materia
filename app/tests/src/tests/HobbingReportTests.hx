@@ -1,13 +1,26 @@
 package tests;
 
-import std.text.StringBuilder;
 import app.editor.machine.HobbingGearReport;
 import app.editor.machine.HobbingReportData;
+import gearkit.GearInspection;
+import gearkit.GearMeasurement;
+import gearkit.GearSpec;
+import gearkit.GearTrace;
+import gearkit.Involute;
+import haxeon.ui.Canvas;
+import haxeon.ui.DisplayList;
+import haxeon.ui.FontCollection;
+import haxeon.ui.LayoutFrame;
+import haxeon.ui.core.RenderNode;
+import haxeon.ui.core.UiContext;
+import haxeon.ui.core.UiEvent.UiEventKind;
+import haxeon.ui.core.UiKey;
+import haxeon.ui.host.UiApplication;
+import haxeon.ui.host.UiApplication.UiDiagnosticsProvider;
+import haxeon.ui.host.UiHost;
+import haxeon.ui.host.UiHostOptions;
+import std.text.StringBuilder;
 import tests.UiQuery.PaintMark;
-import gearkit.*;
-import haxeon.ui.*;
-import haxeon.ui.core.*;
-import haxeon.ui.host.*;
 
 @:access(gearkit.GearMeasurement) @:access(haxeon.ui.core.RenderNode) class HobbingReportTests {
   static var checks = 0;

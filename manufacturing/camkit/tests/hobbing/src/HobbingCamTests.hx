@@ -1,11 +1,17 @@
-import camkit.*;
-import gearkit.*;
+import camkit.HobbingJob;
+import camkit.HobbingLimits;
+import camkit.HobbingSettings;
+import gearkit.ConjugateRack;
+import gearkit.GearSpec;
+import gearkit.HobDesign;
+import gearkit.Involute;
 import motionkit.program.MotionOp;
 import motionkit.trajectory.Trajectory;
 import spatialkit.Vec3;
-import toolpathkit.geometry.*;
-import toolpathkit.motion.*;
-import toolpathkit.path.*;
+import toolpathkit.motion.MachineBinding;
+import toolpathkit.motion.ToolpathChannels;
+import toolpathkit.motion.ToolpathLowering;
+import toolpathkit.path.Provenance;
 
 class HobbingCamTests {
   static var assertions = 0;

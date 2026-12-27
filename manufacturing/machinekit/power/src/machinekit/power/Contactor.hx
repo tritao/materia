@@ -1,7 +1,13 @@
 package machinekit.power;
 
-import machinekit.component.*;
+import machinekit.component.AssumedCatalogComponent;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.Dimension;
+import machinekit.component.MachineIo;
 import materia.assembly.AssemblyFrames as F;
 
 /** Assumed catalogue-class power contactor with auxiliary feedback. Dimensions mm; SI ratings unless stated.

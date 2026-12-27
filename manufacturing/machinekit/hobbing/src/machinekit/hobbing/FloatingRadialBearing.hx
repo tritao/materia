@@ -2,9 +2,16 @@ package machinekit.hobbing;
 
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
-import materia.assembly.AssemblyFrames;
-import machinekit.component.*;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentEnvelopes;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.Dimension;
+import machinekit.component.EngineeringMetadata;
+import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 /** Assumed precision needle/roller radial support. No flanges or axial locating
     stiffness: the inner race slides +/- axialFloat on the arbor journal. */
 class FloatingRadialBearing extends MachineComponent {

@@ -1,9 +1,16 @@
 package machinekit.motion;
 
-import materia.assembly.AssemblyFrames;
-import machinekit.motion.PrecisionErrors;
-import machinekit.component.*;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentEnvelopes;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.Dimension;
+import machinekit.component.EngineeringMetadata;
+import machinekit.component.MachineComponent;
+import machinekit.motion.PrecisionErrors;
+import materia.assembly.AssemblyFrames;
 
 /** Crossed-roller precision bearing. Reference row is Assumed: its outside, bore and height are not a product's. */
 class CrossedRollerBearing extends MachineComponent {
@@ -41,9 +48,9 @@ class CrossedRollerBearing extends MachineComponent {
     "machines/flexspline-hobber/docs/PLAN.md (assumed reference design)");
   public function new(?overrides:ComponentValues) {
     var v = P.resolve(parameters(), overrides);
-    super("CROSSED-ROLLER-" + machinekit.component.Dimension.format(v.number("bore")) + "-"
-      + machinekit.component.Dimension.format(v.number("outside")) + "-"
-      + machinekit.component.Dimension.format(v.number("height")),
+    super("CROSSED-ROLLER-" + Dimension.format(v.number("bore")) + "-"
+      + Dimension.format(v.number("outside")) + "-"
+      + Dimension.format(v.number("height")),
       "Crossed-roller precision bearing (reference envelope)",
       "bearing steel",
       false,

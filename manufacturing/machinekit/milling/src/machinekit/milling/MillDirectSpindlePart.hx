@@ -2,8 +2,11 @@ package machinekit.milling;
 
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
-import machinekit.component.*;
+import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
 import machinekit.milling.MillDirectSpindle as D;
 
 /** Members of the direct-drive BT30 head (`MillDirectSpindle`), all in the gauge-line frame, Z up the spindle:

@@ -2,8 +2,11 @@ package processkit.manipulation;
 
 import processkit.path.Toolpath;
 import robotkit.collision.CollisionClearance;
-import robotkit.manipulation.*;
+import robotkit.manipulation.IKResult;
+import robotkit.manipulation.IkOptions;
 import robotkit.manipulation.IkOptions.IkMethod;
+import robotkit.manipulation.KinematicGroup;
+import robotkit.manipulation.Manipulator;
 import spatialkit.Transform3;
 
 /**

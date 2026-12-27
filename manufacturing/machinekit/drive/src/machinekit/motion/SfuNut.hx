@@ -1,7 +1,11 @@
 package machinekit.motion;
-import cadkit.modeling.*;
-import machinekit.component.*;
+import cadkit.modeling.Vector;
+import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.Dimension;
+import machinekit.component.EngineeringMetadata;
 import machinekit.motion.SfuFamilyData.SfuNutReference;
 
 /** Shared SFU flange family; published per-model dimensions, exact hole clearances and flats.

@@ -1,10 +1,17 @@
-import machinekit.milling.*;
-import machinekit.assembly.*;
-import machinekit.component.*;
+import cadkit.modeling.AssemblyModel;
+import cadkit.modeling.AssemblyState;
+import cadkit.modeling.Part;
+import cadkit.modeling.Vector;
+import machinekit.assembly.MachineAssembly;
+import machinekit.assembly.PosedParts;
+import machinekit.component.MachineComponent;
+import machinekit.milling.MillXYStage;
+import machinekit.milling.MillXYStageIntegrity;
+import machinekit.milling.MillXYStageLayout;
+import machinekit.milling.MillingComponents;
 import machinekit.motion.LinearRail;
-import machinekit.motion.SupportedScrewDrive;
 import machinekit.motion.LinearRailBlock;
-import cadkit.modeling.*;
+import machinekit.motion.SupportedScrewDrive;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 

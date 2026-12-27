@@ -1,11 +1,20 @@
 package machinekit.structural;
 
-import machinekit.assembly.*;
+import machinekit.assembly.AxisBuilder;
+import machinekit.assembly.RackMesh;
+import machinekit.assembly.RackMount;
 import machinekit.assembly.AxisBuilder.AxisSpec;
 import machinekit.assembly.RackMount.RackContactLink;
-import machinekit.component.*;
-import machinekit.transmission.*;
-import machinekit.standard.*;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
+import machinekit.component.MachinedPlate;
+import machinekit.transmission.GearRackRun;
+import machinekit.transmission.RackGeometry;
+import machinekit.standard.FastenerThreads;
+import machinekit.standard.FlatWasher;
+import machinekit.standard.HexNut;
+import machinekit.standard.SocketHeadCapScrew;
+import machinekit.standard.SocketSetScrew;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.assembly.AssemblyFrames as F;
 import materia.casting.InsertHole;

@@ -1,8 +1,14 @@
-import machinekit.assembly.*;
-import machinekit.catalog.HzMotionCatalog;
-import machinekit.component.*;
-import machinekit.motion.*;
 import cadkit.modeling.Part;
+import machinekit.assembly.MachineAssembly;
+import machinekit.assembly.PosedParts;
+import machinekit.catalog.HzMotionCatalog;
+import machinekit.component.MachineKitComponents;
+import machinekit.component.PartRecordings;
+import machinekit.motion.HzMotionParts;
+import machinekit.motion.LeadshineServo;
+import machinekit.motion.MotorAdapterPlate;
+import machinekit.motion.MotorMount;
+import machinekit.motion.ScrewSupportUnit;
 
 class HzMotionChecks {
   static function check(ok:Bool, label:String):Void {

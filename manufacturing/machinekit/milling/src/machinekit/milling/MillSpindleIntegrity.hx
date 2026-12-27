@@ -1,7 +1,9 @@
 package machinekit.milling;
 
 import cadkit.modeling.Part;
-import machinekit.assembly.*;
+import machinekit.assembly.Diagnostics;
+import machinekit.assembly.MachineAssembly;
+import machinekit.assembly.PosedParts;
 import machinekit.assembly.PosedParts.PartBox;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 

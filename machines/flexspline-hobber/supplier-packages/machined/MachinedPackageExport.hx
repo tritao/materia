@@ -1,5 +1,5 @@
 import materia.project.FileAccess;
-import hobber.*;
+import hobber.HobberMadePart;
 import cadkit.MeshFeatureEdges;
 import cadkit.modeling.Location;
 import cadkit.modeling.Part;
@@ -9,7 +9,6 @@ import machinekit.assembly.PosedParts;
 import machinekit.component.MachineComponent;
 import machinekit.component.ManufacturingRoute;
 import machinekit.component.ManufacturingRoute.RouteHole;
-import machinekit.hobbing.*;
 import machinekit.motion.BallNut;
 import machinekit.motion.NutBlock;
 

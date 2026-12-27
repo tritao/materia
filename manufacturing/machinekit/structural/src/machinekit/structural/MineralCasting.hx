@@ -1,16 +1,22 @@
 package machinekit.structural;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
-import machinekit.component.*;
+import machinekit.component.CollisionHullFacet;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.Dimension;
+import machinekit.component.MachineComponent;
 import machinekit.structural.CastingCollisionQualification.CastingCollisionStatus;
-import materia.casting.CastingFeature;
-import materia.casting.CastingPrism;
-import materia.casting.CastingPatterns;
-import materia.casting.CastingEnvelope;
-import materia.casting.CastingCavities;
+import materia.assembly.AssemblyFrames;
 import materia.casting.BoxAlgebra;
+import materia.casting.CastingCavities;
+import materia.casting.CastingEnvelope;
+import materia.casting.CastingFeature;
+import materia.casting.CastingPatterns;
+import materia.casting.CastingPrism;
 
 /** Source design cuts and openings; finished cavities have one neutral derivation. */
 class MineralCasting extends MachineComponent {

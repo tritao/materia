@@ -4,7 +4,7 @@ import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
-import machinekit.component.ComponentValue.*;
+import machinekit.component.ComponentValue.Token;
 import machinekit.component.ComponentValues;
 import materia.assembly.AssemblyFrames;
 

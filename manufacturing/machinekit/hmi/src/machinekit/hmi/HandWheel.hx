@@ -1,18 +1,23 @@
 package machinekit.hmi;
 
-import materia.assembly.AssemblyFrames;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.modeling.Footprint;
 import cadkit.modeling.Polygon;
+import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.threads.SurfaceDetail;
 import cadkit.threads.ThreadedFace.ThreadStart;
-import cadkit.modeling.Vector;
-import machinekit.component.*;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
+import machinekit.component.ComponentPort;
 import machinekit.component.ComponentRecipeSupport as R;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.Dimension;
 import machinekit.standard.FastenerThreads;
 import machinekit.standard.HexNut;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
+import materia.assembly.AssemblyFrames;
 
 /**
  * A manual pulse generator hand wheel: a flange on the panel, a flared body with a knurled grip ring and a

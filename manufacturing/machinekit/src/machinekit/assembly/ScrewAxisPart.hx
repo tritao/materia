@@ -1,9 +1,16 @@
 package machinekit.assembly;
 
 import cadkit.modeling.Vector;
-import machinekit.standard.SocketHeadCapScrew;
-import machinekit.component.*;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentNumberKey;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.EngineeringMetadata;
+import machinekit.component.MachineComponent;
+import machinekit.component.MountingHoles;
+import machinekit.component.PartNumbers;
+import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames as F;
 
 /** Saveable fabrication for a checked ScrewAxisLayout. Legacy example recipes remain separate. */

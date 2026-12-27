@@ -1,8 +1,11 @@
 import cadkit.modeling.Part;
-import machinekit.component.*;
-import machinekit.component.Procurement.ProcurementCodec;
-import machinekit.component.MachineComponent;
+import machinekit.component.BomRevision;
 import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentNumberKey;
+import machinekit.component.EngineeringMetadata;
+import machinekit.component.MachineComponent;
+import machinekit.component.Procurement.ProcurementCodec;
+import machinekit.component.ProcurementIntent;
 import machinekit.structural.FrameAssembly;
 import machinekit.structural.RectTube;
 

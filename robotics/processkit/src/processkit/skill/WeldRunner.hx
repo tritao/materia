@@ -1,7 +1,5 @@
 package processkit.skill;
 
-import robotkit.skill.*;
-
 import processkit.tool.WeldSensor.WeldReading;
 
 /**

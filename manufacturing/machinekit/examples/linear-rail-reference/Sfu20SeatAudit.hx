@@ -1,5 +1,5 @@
 import CadKit;
-import machinekit.motion.*;
+import machinekit.motion.ScrewSupportUnit;
 class Sfu20SeatAudit {
   public static function main():Void {
     var rows:Array<std.json.JsonValue> = [];

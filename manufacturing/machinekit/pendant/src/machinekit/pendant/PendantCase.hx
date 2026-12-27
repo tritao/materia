@@ -7,7 +7,13 @@ import machinekit.electrical.BoardEnvelope.EnvelopeHardware;
 import machinekit.electrical.BoardEnvelope.EnvelopeHole;
 import machinekit.electrical.BoardEnvelope.EnvelopeOpening;
 import machinekit.electrical.BoardEnvelope.EnvelopeSource;
-import machinekit.hmi.*;
+import machinekit.hmi.ButtonHeadScrew;
+import machinekit.hmi.HexStandoff;
+import machinekit.hmi.PanelFacePlate;
+import machinekit.hmi.PanelHardware;
+import machinekit.hmi.PanelLayout;
+import machinekit.hmi.PanelLayoutSvg.SvgMark;
+import machinekit.hmi.ThreadedInsert;
 
 /**
  * The shell behind the face plate, and what the plan puts in it. The plate lies on the shell's rim (z = 0 up, the

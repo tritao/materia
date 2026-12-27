@@ -44,7 +44,7 @@ class DeclaredWorkbench implements Workbench implements Observable {
   final onDisposeFn:Null<(WorkbenchHost) -> Void>;
   var enabled:Bool;
 
-  public function new(description:WorkbenchDescriptor, @:escaping register:(CommandRegistry, WorkbenchHost) -> Void,
+  public function new(description:WorkbenchDescriptor, escaping register:(CommandRegistry, WorkbenchHost) -> Void,
       ?kinds:Array<ObjectKindProvider>, ?providers:Array<SessionProvider>, ?panels:Array<DockPanelDescriptor>,
       ?registerPanelsFn:(DockWorkspaceModel, Array<DockPanelContent>, WorkbenchHost) -> Void,
       ?viewportOverlaysFn:(WorkbenchContext) -> Array<ViewportOverlayLayer>,

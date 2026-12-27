@@ -1,4 +1,3 @@
-import hobber.*;
 import hobber.HobberSkeleton;
 import machinekit.assembly.MachineAssembly;
 import machinekit.enclosure.GeneratedEnclosure;

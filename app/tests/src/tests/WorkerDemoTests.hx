@@ -36,7 +36,8 @@ class WorkerDemoTests {
     if (worker == null) throw "Saved document did not create a worker";
     if (editor.session.path != null) throw "Demo should open as an untitled copy";
     var saved =
-      std.fs.Files.readText(projectkit.scene.RepositoryFiles.resolve("app/examples/worker-rack-to-table.materia")).unwrap();
+      std.fs.Files.readText(projectkit.scene.RepositoryFiles.resolve("app/examples/worker-rack-to-table.materia"))
+      .unwrap();
     if (!saved.contains('"human-worker"')
       || saved.contains('"humans"')) {
       throw "Example does not use document workers exclusively";

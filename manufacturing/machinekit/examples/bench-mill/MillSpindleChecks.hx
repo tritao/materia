@@ -1,7 +1,16 @@
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
-import machinekit.assembly.*;
-import machinekit.milling.*;
+import machinekit.assembly.MachineAssembly;
+import machinekit.assembly.PosedParts;
+import machinekit.milling.MillBeltSpindle;
+import machinekit.milling.MillDrawbarLayout;
+import machinekit.milling.MillPanel;
+import machinekit.milling.MillPowerDrawbarPart;
+import machinekit.milling.MillSpindleDrivePart;
+import machinekit.milling.MillSpindleIntegrity;
+import machinekit.milling.MillSpindleMotorLayout;
+import machinekit.milling.MillXYStageLayout;
+import machinekit.milling.MillingComponents;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Spindle packaging, release inspection motion and persistence regressions. */

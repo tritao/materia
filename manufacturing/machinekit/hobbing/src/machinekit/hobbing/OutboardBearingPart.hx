@@ -3,8 +3,14 @@ package machinekit.hobbing;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
-import machinekit.component.*;
+import machinekit.component.BoltedFace;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
+import machinekit.component.ManufacturingRoute;
 
 /** Made coaxial support parts in the housing datum. The sleeve carries both
  * outer races; its gland closes their matched ground faces. The inner spacer

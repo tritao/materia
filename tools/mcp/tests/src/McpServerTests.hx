@@ -1633,7 +1633,7 @@ private class DemoCliHandler implements CliDocumentHandler {
   final foundCap = catalog.capabilities().find(c -> c is TestExtensionCapability);
   Expect.that(foundCap != null);
 
-  final session = new McpSession(catalog: catalog);
+  final session = new McpSession(catalog:);
   defer session.dispose();
   final server = session.protocol(["demo"]);
   final ping = call(server, "demo.ping", "{}");

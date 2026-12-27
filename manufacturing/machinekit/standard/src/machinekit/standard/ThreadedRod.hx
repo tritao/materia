@@ -2,8 +2,13 @@ package machinekit.standard;
 
 import cadkit.threads.ThreadSpec;
 import cadkit.threads.ThreadedFace.ThreadStart;
-import machinekit.component.*;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.Dimension;
+import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames as F;
 
 /**

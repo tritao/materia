@@ -1,6 +1,13 @@
 package cadkit.parametric.features;
 import cadkit.Geometry;
-import cadkit.parametric.*;
+import cadkit.parametric.ElementReference;
+import cadkit.parametric.EvaluationContext;
+import cadkit.parametric.EvaluationResult;
+import cadkit.parametric.Feature;
+import cadkit.parametric.FeatureId;
+import cadkit.parametric.Parameter;
+import cadkit.parametric.ParameterKind;
+import cadkit.parametric.ParametricError;
 import std.collections.ReadonlyArray;
 
 class LevelExtrudeFeature extends Feature {

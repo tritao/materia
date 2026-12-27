@@ -1,9 +1,16 @@
-import machinekit.component.ComponentValues;
 import cadkit.modeling.Footprint;
 import cadkit.modeling.FootprintGeometry;
 import cadkit.modeling.RoundedRectangle;
 import machinekit.assembly.AssemblyIntegrity;
-import machinekit.hmi.*;
+import machinekit.component.ComponentValues;
+import machinekit.hmi.ControlCatalogs;
+import machinekit.hmi.EmergencyStop;
+import machinekit.hmi.PanelAssemblyBuilder;
+import machinekit.hmi.PanelFacePlate;
+import machinekit.hmi.PanelLayout;
+import machinekit.hmi.PanelLayoutSvg;
+import machinekit.hmi.PartPresets;
+import machinekit.hmi.PlacedPart;
 
 class PanelLayoutTests {
   static function check(ok:Bool, message:String):Void if (!ok) throw message;

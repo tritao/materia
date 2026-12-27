@@ -1,12 +1,18 @@
 package tests;
 
+import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;
 import app.ui.EditorSceneTree;
-import app.ui.EditorPerspectiveViewport;
-import haxeon.ui.*;
-import haxeon.ui.core.*;
-import haxeon.ui.host.UiHostContext;
 import haxeon.platform.event.EventPump;
+import haxeon.ui.FontCollection;
+import haxeon.ui.LayoutAxis;
+import haxeon.ui.LayoutFrame;
+import haxeon.ui.LayoutStyle;
+import haxeon.ui.core.UiContext;
+import haxeon.ui.core.UiEvent.UiEventKind;
+import haxeon.ui.core.UiEvent.UiModifier;
+import haxeon.ui.core.UiKey;
+import haxeon.ui.host.UiHostContext;
 import haxeon.ui.widgets.collections.TreeView;
 import haxeon.ui.widgets.collections.TreeView.TreeController;
 

@@ -2,7 +2,6 @@ package framingkit.authoring;
 
 import archkit.OpeningTypes;
 
-
 /**
  * The fixed choices of every BIM property that the Inspector shows as a dropdown. The building schema lists what each
  * field accepts. This adds the choices that depend on the state of the object or that come from a catalogue. Lists drawn

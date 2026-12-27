@@ -1,14 +1,18 @@
-import hobber.*;
-import gearkit.*;
-import machinekit.assembly.*;
+import hobber.HobberCarriageRib;
+import hobber.HobberChipCover;
+import hobber.HobberDriveBar;
+import hobber.HobberDrives;
+import hobber.HobberPadBolts;
+import hobber.HobberScaleSeat;
+import hobber.HobberScales;
+import hobber.HobberSkeleton;
+import hobber.HobberXCarriage;
 import machinekit.assembly.AxisBuilder;
-import machinekit.component.*;
+import machinekit.component.ComponentValues;
 import machinekit.design.DesignRequirement;
-import machinekit.motion.*;
-import machinekit.hobbing.*;
-import machinekit.power.*;
-import materia.assembly.AssemblyFrames as F;
+import machinekit.motion.LinearRailBlock;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
+import materia.assembly.AssemblyFrames as F;
 
 class HobberXAxis extends HobberUnit {
 

@@ -1,7 +1,5 @@
 package processkit.tool;
 
-import robotkit.tool.*;
-
 /**
  * The grounded work of a weld: the metal the circuit returns through, which is all an arc can strike
  * to. Points and rays are in the world frame, in metres.

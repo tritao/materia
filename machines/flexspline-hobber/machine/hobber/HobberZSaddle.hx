@@ -1,10 +1,12 @@
 package hobber;
 
-import machinekit.hobbing.*;
-
-import machinekit.motion.ErobActuatorPart;
-import machinekit.component.*;
+import machinekit.component.BoltedFace;
 import machinekit.component.BoltedFace.PinnedFace;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.ManufacturingRoute;
+import machinekit.motion.ErobActuatorPart;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 

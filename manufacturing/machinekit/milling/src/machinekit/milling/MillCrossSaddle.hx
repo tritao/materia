@@ -1,11 +1,16 @@
 package machinekit.milling;
 
+import cadkit.modeling.Vector;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.modeling.Vector;
-import materia.assembly.AssemblyFrames as F;
-import machinekit.component.*;
+import machinekit.component.BoltedFace;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames as F;
 
 /** Cross slide with a bottom Z datum and optional through-Y nut tunnel. */
 class MillCrossSaddle extends MachineComponent {

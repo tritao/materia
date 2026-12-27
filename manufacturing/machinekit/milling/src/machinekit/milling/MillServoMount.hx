@@ -1,9 +1,13 @@
 package machinekit.milling;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Vector;
-import machinekit.component.*;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /** Horizontal direct-drive cage. +Z goes from pedestal toward motor; +Y is up.
  * Low anchor holes run through the legs and meet the pedestal's front tapped holes.

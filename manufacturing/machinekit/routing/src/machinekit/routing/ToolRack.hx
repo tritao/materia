@@ -2,8 +2,13 @@ package machinekit.routing;
 
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
-import machinekit.component.*;
+import machinekit.component.AssumedCatalogComponent;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineIo;
 import materia.assembly.AssemblyFrames as F;
 
 /** Assumed catalogue-class linear covered tool rack. Dimensions mm; SI ratings unless stated.

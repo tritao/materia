@@ -204,7 +204,7 @@ class MateriaProjectRunner {
     var store = entry.cache ? DiskStore.process() : null;
     var key = store == null
       ? null : plan.identity + "\n"
-      + (recipeDocument == null ? "" : materia.project.CanonicalJson.digestText(recipeDocument));
+      + (recipeDocument == null ? "" : CanonicalJson.digestText(recipeDocument));
     // `MATERIA_CACHE_VERIFY=1` regenerates even a cached output and compares, which is the check that it is deterministic.
     var stored = store == null || key == null ? null : readCachedArtifact(store, key, control);
     if (stored != null && !DiskStore.verifying()) return stored;

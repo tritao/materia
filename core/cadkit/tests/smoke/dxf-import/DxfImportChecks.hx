@@ -1,5 +1,10 @@
-import cadkit.sheetmetal.*;
-import drawingkit.dxf.*;
+import cadkit.sheetmetal.DxfContours;
+import drawingkit.dxf.Drawing2D;
+import drawingkit.dxf.DrawingEntity;
+import drawingkit.dxf.Dxf;
+import drawingkit.dxf.DxfReader;
+import drawingkit.dxf.DxfSpline;
+import drawingkit.dxf.Segment;
 import drawingkit.dxf.DxfError.DxfErrors;
 import drawingkit.dxf.DxfReader.DxfCurve;
 import spatialkit.Vec2;

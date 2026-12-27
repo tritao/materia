@@ -1,6 +1,6 @@
 package processkit.tool;
 
-import robotkit.tool.*;
+import robotkit.tool.ToolChannels;
 
 import robotkit.execution.ProcessChannelDeclaration;
 

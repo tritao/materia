@@ -61,7 +61,8 @@ import std.reactive.Effect;
   }
 
   static function mesh():Void {
-    var centimetres = new cadkit.scene.CadGeometryData.CadThreadGeometry(cylinder(20).threads[0].source, [0, 0, 0], 0.01);
+    var centimetres = new cadkit.scene.CadGeometryData.CadThreadGeometry(cylinder(20).threads[0].source, [0, 0, 0],
+      0.01);
     near(centimetres.pitch, 0.001, "nominal pitch keeps its millimetre unit independently of artifact coordinates");
     var full = cylinder(30), source = full.subelementGeometry(full.threads[0].source.faceIndex);
     if (source == null) throw "Missing source face";

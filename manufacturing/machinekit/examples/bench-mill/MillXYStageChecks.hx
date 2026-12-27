@@ -1,12 +1,21 @@
-import machinekit.testing.AxisBuilderChecks;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
-import machinekit.milling.*;
+import machinekit.milling.MillCapacityLayout;
+import machinekit.milling.MillCrossSaddle;
+import machinekit.milling.MillGuidedXYStage;
+import machinekit.milling.MillPanel;
+import machinekit.milling.MillXYStage;
+import machinekit.milling.MillXYStageIntegrity;
+import machinekit.milling.MillXYStageLayout;
+import machinekit.milling.MillYNutDesignChecks;
+import machinekit.milling.MillYNutMount;
+import machinekit.milling.MillingComponents;
 import machinekit.motion.BallScrew;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
+import machinekit.testing.AxisBuilderChecks;
 import materia.assembly.AssemblyFrames as F;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 class MillXYStageChecks {
   static var assertions = 0;

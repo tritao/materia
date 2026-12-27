@@ -1,7 +1,14 @@
 package machinekit.assembly;
-import cadkit.modeling.*;
-import machinekit.component.*;
+import cadkit.modeling.Vector;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentNumberKey;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.EngineeringMetadata;
+import machinekit.component.MachineComponent;
+import machinekit.component.MountingHoles;
+import machinekit.component.PartNumbers;
 
 /** Fabricated base, risers, carriage and motor bracket for a standard purchased SFU20 stack. */
 class Sfu20AxisPart extends MachineComponent {

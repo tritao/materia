@@ -8,7 +8,10 @@ import cadkit.modeling.Vector;
 import cadkit.threads.SurfaceDetail;
 import cadkit.threads.SurfaceDetail.DisplayBinding;
 import cadkit.threads.SurfaceDetail.DisplaySpec;
-import machinekit.component.*;
+import machinekit.component.ComponentParameter;
+import machinekit.component.ComponentPort;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
 import machinekit.component.ComponentRecipeSupport as R;
 import materia.assembly.AssemblyFrames;
 

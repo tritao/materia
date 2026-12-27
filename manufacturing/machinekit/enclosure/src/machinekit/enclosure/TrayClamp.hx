@@ -1,7 +1,11 @@
 package machinekit.enclosure;
 
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentRecipeSupport;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
-import machinekit.component.*;
 
 /** Removable stepped toe clamp. Local +X points over the panel; M6 clearance bore is explicit. */
 class TrayClamp extends MachineComponent {

@@ -1,5 +1,10 @@
-import nativekit.scene.gizmo.*;
+import nativekit.scene.gizmo.GizmoBasis;
+import nativekit.scene.gizmo.GizmoCamera;
+import nativekit.scene.gizmo.GizmoPoint;
+import nativekit.scene.gizmo.RotationGizmo;
+import nativekit.scene.gizmo.TranslationGizmo;
 import nativekit.scene.gizmo.TranslationHandle;
+import nativekit.scene.gizmo.TranslationShape;
 import spatialkit.Vec3;
 
 class TranslationGizmoTests {

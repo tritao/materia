@@ -1,7 +1,5 @@
 package processkit.tool;
 
-import robotkit.tool.*;
-
 /** One reading of a welder: what a `tool_weld` sensor frame carries. */
 struct WeldReading {
   /** The arc is established. */

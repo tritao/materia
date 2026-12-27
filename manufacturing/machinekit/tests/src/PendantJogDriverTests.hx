@@ -1,4 +1,9 @@
-import machinekit.operator.*;
+import machinekit.operator.JogSink;
+import machinekit.operator.OperatorFrame;
+import machinekit.operator.OperatorProfile;
+import machinekit.operator.PendantCompiler;
+import machinekit.operator.PendantJogDriver;
+import machinekit.operator.ReferenceOperatorProfiles;
 import machinekit.operator.wire.OperatorState;
 import machinekit.operator.wire.PendantEvent;
 import machinekit.operator.wire.PendantRefusal;

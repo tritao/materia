@@ -1,6 +1,9 @@
 package processkit.screwdriving.simulation;
 
-import processkit.screwdriving.*;
+import processkit.screwdriving.ScrewdriverFeedback;
+import processkit.screwdriving.ScrewdriverOutputs;
+import processkit.screwdriving.ScrewdriverReading;
+import processkit.screwdriving.TighteningModel;
 import processkit.screwdriving.TighteningModel.TighteningInput;
 import robotkit.tool.ScrewdriverContract;
 

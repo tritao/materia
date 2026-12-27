@@ -587,7 +587,8 @@ assembly "Project A" {
   defer dir.dispose();
 
   final reg = lockBaseRegistry();
-  final source = 'assembly "Named Lock" {
+  final source =
+    'assembly "Named Lock" {
   use "bearing" { component = "supplier.bearing" version = "1.0.0" sha256 = "deadbeef01234567" }
   component "Bearing" #b1 { of = "bearing" }
 }';

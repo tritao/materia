@@ -1,5 +1,5 @@
-import hobber.*;
 import HobberMoldSetup.HobberMoldCasting;
+import hobber.HobberSkeleton;
 
 /** Same native planner, scene and fabrication exporter as the mill kits. */
 class HobberMoldPreview {

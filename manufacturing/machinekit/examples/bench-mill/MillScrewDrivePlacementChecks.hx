@@ -1,10 +1,14 @@
 import cadkit.modeling.Part;
-import machinekit.assembly.*;
+import machinekit.assembly.AssemblyIntegrity;
+import machinekit.assembly.AxisBuilder;
+import machinekit.assembly.PosedParts;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import machinekit.component.MountingFace;
 import machinekit.component.PartRecordings;
-import machinekit.milling.*;
+import machinekit.milling.MillXYStage;
+import machinekit.milling.MillXYStageLayout;
+import machinekit.milling.MillZAxis;
 import machinekit.motion.LinearRailBlock;
 import machinekit.motion.SupportedScrewDrive;
 import machinekit.motion.SupportedScrewDrive.ScrewDriveAxis;

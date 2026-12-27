@@ -1,12 +1,24 @@
-import machinekit.testing.AxisBuilderChecks;
-import cadkit.modeling.Part;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
+import cadkit.modeling.Part;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
-import machinekit.milling.*;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
+import machinekit.milling.MillBeltSpindle;
+import machinekit.milling.MillCapacityLayout;
+import machinekit.milling.MillPanel;
+import machinekit.milling.MillScrewDrive;
+import machinekit.milling.MillSpindleIntegrity;
+import machinekit.milling.MillXYStageLayout;
+import machinekit.milling.MillZAxis;
+import machinekit.milling.MillZAxisIntegrity;
+import machinekit.milling.MillZAxisLayout;
+import machinekit.milling.MillZBearingPlate;
+import machinekit.milling.MillZCarriage;
+import machinekit.milling.MillZMotorStand;
+import machinekit.milling.MillingComponents;
+import machinekit.testing.AxisBuilderChecks;
 import materia.assembly.AssemblyFrames as F;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Exact CAD of conservative swept envelopes proves clearance over the entire
  * translation interval; sampled kinematics additionally checks the actual joint.

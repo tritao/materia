@@ -1,7 +1,16 @@
 package machinekit.motion;
 
 import cadkit.parametric.HoleSpec.HoleKind;
-import machinekit.component.*;
+import machinekit.component.BoltedFace;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentNumberKey;
+import machinekit.component.ComponentParameter;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.EngineeringMetadata;
+import machinekit.component.MachineComponent;
+import machinekit.component.ManufacturingRoute;
+import machinekit.component.PartNumbers;
 import machinekit.component.ComponentRecipeSupport as P;
 import machinekit.component.BoltedFace.BoltHole;
 import machinekit.component.BoltedFace.PinnedFace;

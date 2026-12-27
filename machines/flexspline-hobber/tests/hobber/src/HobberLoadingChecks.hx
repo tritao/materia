@@ -1,10 +1,9 @@
-import hobber.*;
-import hobber.HobberSkeleton;
-import materia.assembly.AssemblyFrames as F;
-import machinekit.assembly.PosedParts;
-import machinekit.component.PartRecordings;
 import gearkit.GearSpec;
 import gearkit.Involute;
+import hobber.HobberSkeleton;
+import machinekit.assembly.PosedParts;
+import machinekit.component.PartRecordings;
+import materia.assembly.AssemblyFrames as F;
 
 /** Actual hollow cup + assumed front gripper against every installed neighbour.
     Continuous head corridor/all-A proof is provided by HobberLoadingSizing. */

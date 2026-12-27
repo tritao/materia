@@ -1,6 +1,7 @@
 package machinekit.contracts;
 
-import machinekit.component.*;
+import machinekit.component.MachineComponent;
+import machinekit.component.MountingHoles;
 
 import cadkit.modeling.Part;
 import machinekit.contracts.ElectricalRatings.MotorFlange;

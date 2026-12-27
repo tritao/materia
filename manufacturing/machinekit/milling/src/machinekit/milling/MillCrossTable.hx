@@ -1,11 +1,15 @@
 package machinekit.milling;
 
-import materia.assembly.AssemblyFrames;
+import cadkit.modeling.Vector;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.modeling.Vector;
-import machinekit.component.*;
+import machinekit.component.BoltedFace;
+import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /** T-slot table with integral longitudinal ribs and a recessed X nut bracket seat.
  * Origin is the underside of the deck; ribs extend down to the guide blocks. */

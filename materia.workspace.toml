@@ -11,12 +11,30 @@ enable = [
   "no-unsafe-cast",
   "no-dynamic",
   "no-untyped",
+  "no-null-safety-off",
+  "disposable-interface",
+  "catch-exception",
+  "catch-string",
+  "unwrap-in-try",
+  "silent-catch",
+  "catch-cleanup-defer",
+  "duplicate-branch",
+  "math-round-overflow",
+  "shadowed-local",
+  "redundant-boolean",
+  "single-arm-switch",
+  "object-init-shorthand",
+  "result-try",
+  "legacy-property",
+  "escaping-metadata",
   "mutate-collection-during-iteration",
   "identity-ternary",
   "nan-comparison",
   "redundant-else-after-jump",
   "prefer-math-sqrt",
   "no-chained-assignment",
+  "no-wildcard-import",
+  "shared-mutable-static",
   "no-private-access",
   "no-access-escape",
   "no-unwrap",
@@ -293,6 +311,13 @@ no-checked-cast = [
   "**/tests/**",
   "**/examples/**",
   "app/plans/**",
+]
+shared-mutable-static = [
+  "**/tests/**",
+  "**/examples/**",
+]
+no-wildcard-import = [
+  "manufacturing/camkit/tests/sheets/SheetOperationsChecks.hx",
 ]
 # Validation evidence records the hashes of the single files listed for these rules.
 import-order = [

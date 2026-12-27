@@ -50,10 +50,7 @@ class BlueprintPreviewController {
   public function stageSourcePreview(candidateSource:String, registry:ComponentRegistry,
       assetResolver:Null<(String) -> Result<String, String>>, store:BlueprintCompilationStore,
       circularSegments:Int):Result<PreviewStageOutcome, String> {
-    final evaluated = switch ComponentAssembly.open(candidateSource, registry) {
-      case Ok(v): v;
-      case Err(reason): return Err(reason);
-    };
+    final evaluated = ComponentAssembly.open(candidateSource, registry)?;
     if (evaluated.hasErrors()) {
       final errors = [for (d in evaluated.diagnostics) if (d.severity == Error) d.describe()];
       return Err(errors.join("; "));
@@ -201,10 +198,7 @@ class BlueprintPreviewController {
     final nextAssembly = if (!hasAny) {
       base;
     } else {
-      switch base.withJointValues(nextOverrides, registry) {
-        case Ok(previewed): previewed;
-        case Err(reason): return Err(reason);
-      }
+      base.withJointValues(nextOverrides, registry)?;
     };
     jointOverrides = nextOverrides;
     return Ok({assembly: nextAssembly, unchanged: unchanged});

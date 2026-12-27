@@ -1,7 +1,5 @@
 package hobber;
 
-import machinekit.hobbing.*;
-
 /**
  * Stored results of the finite element checks of the hobber's structure (`examples/flexspline-hobber/fem/`, C3D10 tetrahedra, gmsh + scipy; the full table is
  * `fem/results/hobber-fem-results.json`, re-run with `fem/run_fem.sh`). The routine checks read these numbers; `HobberFrameChecks.spindleDrive` throws when the cradle's

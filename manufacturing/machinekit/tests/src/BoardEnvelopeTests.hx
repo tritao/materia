@@ -2,7 +2,7 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.component.PartRecordings;
 import machinekit.electrical.BoardEnvelope;
 import machinekit.hmi.PanelSolid;
-import machinekit.pendant.*;
+import machinekit.pendant.ReferencePendant;
 
 /** machinekit.electrical.BoardEnvelope on a small assembly, and the pendant board's record kept current. */
 class BoardEnvelopeTests {

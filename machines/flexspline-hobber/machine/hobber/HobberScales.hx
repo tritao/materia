@@ -1,7 +1,5 @@
 package hobber;
 
-import machinekit.hobbing.*;
-
 import machinekit.assembly.AxisBuilder;
 import machinekit.component.BoltedFace;
 import machinekit.component.ManufacturingRoute.RouteHole;

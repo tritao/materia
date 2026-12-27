@@ -1,7 +1,8 @@
 package robotkit.inference;
 
 import robotkit.core.HexDigits;
-import robotkit.perception.*;
+import robotkit.perception.PerceptionPipeline;
+import robotkit.perception.PerceptionPipelineRegistry;
 import robotkit.streams.ImageDetection;
 import robotkit.streams.ImageDetectionObservation;
 

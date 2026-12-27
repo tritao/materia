@@ -1,7 +1,12 @@
 package machinekit.milling;
 
-import machinekit.component.*;
+import machinekit.component.BoltedFace;
 import machinekit.component.BoltedFace.ThreadMaterial;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentRecipeSupport;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
 
 /** A single machined outrigger, clear of the X motor/connector withdrawal corridor. */
 class MillCoverOutrigger extends MachineComponent {

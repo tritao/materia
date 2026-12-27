@@ -1,16 +1,18 @@
 package tests;
 
-import supplier.Shim;
-import machinekit.assembly.MachineAssembly;
-import std.expression.Units;
 import cadkit.parametric.Document as CadDocument;
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.InstanceElement;
+import machinekit.assembly.MachineAssembly;
 import machinekit.authoring.RecipeDocument;
-import machinekit.component.*;
-import machinekit.document.MachineKitRecipes;
+import machinekit.component.ComponentRegistry;
+import machinekit.component.ComponentType;
+import machinekit.component.MachineKitComponents;
 import machinekit.document.MachineAssemblyDocuments;
+import machinekit.document.MachineKitRecipes;
 import std.document.Document;
+import std.expression.Units;
+import supplier.Shim;
 
 private typedef Provider = {type:ComponentType, registry:ComponentRegistry, depth:Float, connector:String};
 

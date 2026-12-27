@@ -1,7 +1,6 @@
-import materia.project.FileAccess;
-import hobber.*;
 import hobber.HobberDrives;
 import materia.assembly.AssemblyFrames as F;
+import materia.project.FileAccess;
 
 /** The continuous thrust an axis's drive keeps over its design demand. */
 typedef HobberDriveMargin = {

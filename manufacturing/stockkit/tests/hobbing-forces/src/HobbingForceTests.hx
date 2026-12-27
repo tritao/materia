@@ -1,13 +1,23 @@
-import gearkit.*;
+import gearkit.ConjugateRack;
+import gearkit.GearSpec;
+import gearkit.HobDesign;
+import gearkit.Involute;
 import std.Int64;
 import std.json.Json;
 import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
-import stockkit.*;
-import stockkit.hobbing.*;
-import stockkit.hobbing.forces.*;
-import stockkit.ring.*;
+import stockkit.hobbing.GashPass;
+import stockkit.hobbing.HobbingAxes;
+import stockkit.hobbing.HobbingSweep;
+import stockkit.hobbing.IdealHobbingJob;
+import stockkit.hobbing.forces.HobbingForceHistory;
+import stockkit.hobbing.forces.HobbingForceSample;
+import stockkit.hobbing.forces.HobbingForces;
+import stockkit.hobbing.forces.KienzleMaterial;
+import stockkit.ring.RingCut;
+import stockkit.ring.RingGrid;
+import stockkit.ring.RingStock;
 class HobbingForceTests {
   static var checks = 0;
   static function check(ok:Bool, label:String):Void {

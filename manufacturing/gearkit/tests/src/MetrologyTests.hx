@@ -1,4 +1,10 @@
-import gearkit.*;
+import gearkit.GearInspection;
+import gearkit.GearMeasurement;
+import gearkit.GearRings;
+import gearkit.GearSpec;
+import gearkit.GearTrace;
+import gearkit.Involute;
+import gearkit.Iso1328;
 
 class MetrologyTests {
   static var assertions = 0;

@@ -1,14 +1,14 @@
+import MillFemReference.MillFrameRecord;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
-import std.crypto.Sha256;
-import std.json.JsonValue;
-import MillFemReference.MillFrameRecord;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
-import machinekit.milling.*;
+import machinekit.milling.MillFrameLayout;
+import machinekit.structural.fem.AssemblyFemExport.FemPartRecord;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import machinekit.structural.fem.AssemblyFemExport.FemPartRecord;
+import std.crypto.Sha256;
+import std.json.JsonValue;
 
 typedef MillFemDatums = {
   toolTipMm:MillFrameRecord,

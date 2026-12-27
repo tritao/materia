@@ -1,6 +1,8 @@
-import cadkit.modeling.*;
-import machinekit.motion.*;
-import machinekit.component.*;
+import cadkit.modeling.Part;
+import cadkit.modeling.Vector;
+import machinekit.component.PartRecordings;
+import machinekit.motion.ScrewSupportUnit;
+import machinekit.motion.VallderSupportData;
 class SupportFamilyChecks {
   public static function main():Void {
     var rows:Array<std.json.JsonValue> = [];

@@ -1,6 +1,14 @@
 package machinekit.contracts;
 
-import machinekit.component.*;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentRecipeSupport;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.ComponentView;
+import machinekit.component.Dimension;
+import machinekit.component.EngineeringMetadata;
+import machinekit.component.MachineComponent;
+import machinekit.component.Procurement;
 
 import cadkit.modeling.Part;
 import machinekit.catalog.Catalog;

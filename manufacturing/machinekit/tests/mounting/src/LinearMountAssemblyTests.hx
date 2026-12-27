@@ -1,7 +1,15 @@
-import machinekit.structural.*;
-import machinekit.component.*;
-import materia.assembly.AssemblyFrames as F;
 import cadkit.modeling.Part;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
+import machinekit.component.PartRecordings;
+import machinekit.structural.InsertHoles;
+import machinekit.structural.LinearMountReplication;
+import machinekit.structural.LinearMountSteel;
+import machinekit.structural.MountHoleDerivation;
+import machinekit.structural.MountServiceScrews;
+import machinekit.structural.MountThroughBolts;
+import machinekit.structural.MountedElement;
+import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Review assembly only; frozen router remains untouched. Shared stock, source

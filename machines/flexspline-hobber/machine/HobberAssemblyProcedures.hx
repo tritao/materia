@@ -1,4 +1,3 @@
-import hobber.*;
 import hobber.HobberDrives;
 import machinekit.design.DesignRequirement;
 import machinekit.hobbing.HobSpindle;

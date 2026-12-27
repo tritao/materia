@@ -1,16 +1,22 @@
-import hobber.*;
-import gearkit.*;
-import machinekit.assembly.*;
+import hobber.HobberDriveBar;
+import hobber.HobberDrives;
+import hobber.HobberPadBolts;
+import hobber.HobberScaleSeat;
+import hobber.HobberScales;
+import hobber.HobberSkeleton;
+import hobber.HobberZBellowsPart;
+import hobber.HobberZSaddle;
+import hobber.HobberZScaleArm;
 import machinekit.assembly.AxisBuilder;
-import machinekit.component.*;
+import machinekit.assembly.MachineAssembly;
+import machinekit.assembly.PosedParts;
+import machinekit.component.MachineComponent;
 import machinekit.design.DesignRequirement;
-import machinekit.motion.*;
-import machinekit.hobbing.*;
-import machinekit.power.*;
+import machinekit.motion.LinearRailBlock;
+import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import std.collections.ReadonlyArray;
 
 class HobberZAxis extends HobberUnit implements machinekit.cover.WayCover.CoverMembers {

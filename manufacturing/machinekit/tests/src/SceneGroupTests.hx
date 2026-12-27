@@ -1,8 +1,8 @@
-import hobber.*;
-import machinekit.assembly.MachineAssembly;
+import hobber.HobberComponents;
 import machinekit.assembly.AssemblySets;
-import machinekit.standard.HexNut;
+import machinekit.assembly.MachineAssembly;
 import machinekit.standard.DowelPin;
+import machinekit.standard.HexNut;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 
 class SceneGroupTests {

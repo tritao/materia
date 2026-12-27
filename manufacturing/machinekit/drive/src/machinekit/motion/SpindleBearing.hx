@@ -1,11 +1,16 @@
 package machinekit.motion;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.InertiaTensor;
 import cadkit.modeling.Vector;
-import machinekit.component.*;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.EngineeringMetadata;
+import machinekit.component.MachineComponent;
 import machinekit.motion.SpindleBearingData.SpindleBearingRow;
+import materia.assembly.AssemblyFrames;
 
 /** Catalogue angular-contact spindle bearing. Frame: front z0, rear z width.
  * The seal/race envelope and annular inertia distribution are approximations;

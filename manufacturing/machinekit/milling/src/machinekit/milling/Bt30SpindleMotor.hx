@@ -4,7 +4,10 @@ import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
-import machinekit.component.*;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.PartRecordings;
 import machinekit.motion.ServoMotor;
 
 /** Assumed compact 2.2 kW / 8000 rpm motor, including its mounting flange.

@@ -1,9 +1,16 @@
 package machinekit.routing;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
-import machinekit.component.*;
+import machinekit.component.AssumedCatalogComponent;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.Dimension;
+import machinekit.component.MachineIo;
+import machinekit.component.PartRecordings;
+import materia.assembly.AssemblyFrames;
 
 /** Assumed catalogue-class side-channel vacuum blower. Dimensions mm; SI ratings unless stated.
  * Geometry is a nominal layout envelope, not manufacturing or supplier geometry. */

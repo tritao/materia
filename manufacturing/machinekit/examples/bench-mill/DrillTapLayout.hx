@@ -5,7 +5,15 @@ import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.assembly.PosedParts;
 import machinekit.component.ComponentValues;
-import machinekit.milling.*;
+import machinekit.milling.Bt30Cartridge;
+import machinekit.milling.MillCapacityLayout;
+import machinekit.milling.MillDirectSpindle;
+import machinekit.milling.MillGuidedXDrive;
+import machinekit.milling.MillIndexer;
+import machinekit.milling.MillIndexerPart;
+import machinekit.milling.MillIndexerSpec;
+import machinekit.milling.MillPowerDrawbarPart;
+import machinekit.milling.MillSupportedScrewDrive;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 

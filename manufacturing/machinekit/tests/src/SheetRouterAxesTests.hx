@@ -1,7 +1,5 @@
 import machinekit.assembly.MachineAssembly;
-import machinekit.component.*;
-import machinekit.motion.*;
-import machinekit.transmission.*;
+import machinekit.component.MachineComponent;
 
 /** SR2 baseline and focused shared-builder regression gate. */
 class SheetRouterAxesTests {

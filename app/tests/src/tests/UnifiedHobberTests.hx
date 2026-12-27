@@ -70,7 +70,7 @@ class UnifiedHobberTests {
     var spindle = toolpathkit.motion.SpindleDriveBinding.resolve(robot.blueprint, hobJoint);
     check(spindle.drive.joint != hobJoint,
       "Playback regression uses a belt-coupled spindle, with no velocity drive on B");
-    println("HOBBER_SPINDLE_BINDING " + materia.project.CanonicalJson.write({
+    println("HOBBER_SPINDLE_BINDING " + CanonicalJson.write({
       spindle: robot.model.joints[hobJoint].id,
       drive: robot.model.joints[spindle.drive.joint].id,
       radiansPerSpeedUnit: spindle.radiansPerSpeedUnit
@@ -83,7 +83,7 @@ class UnifiedHobberTests {
         (@:privateAccess player.indices)[5]
       ]) {
         var joint = robot.blueprint.joints[index];
-        println("HOBBER_DRIVE " + materia.project.CanonicalJson.write({
+        println("HOBBER_DRIVE " + CanonicalJson.write({
           id: robot.model.joints[index].id, passive: joint.passive, maxEffort: joint.maxEffort, maxRate: joint.maxRate,
           stiffness: joint.servoStiffness, damping: joint.servoDamping, inertia: joint.reflectedInertia,
           positionLoopHz: joint.positionLoopRate
@@ -99,7 +99,7 @@ class UnifiedHobberTests {
         stages.set(Present.of(player).scenarioStage, true);
         if (std.process.Environment.variable("HOBBER_TRACE") == "1" && ticks % 10000 == 0) {
           var observation = robot.robot.snapshot(), status = Present.of(guard).status();
-          println("HOBBER_SCENARIO " + materia.project.CanonicalJson.write({
+          println("HOBBER_SCENARIO " + CanonicalJson.write({
             ticks: ticks, stage: Present.of(player).scenarioStage, initialized: status.initialized,
             phase: status.phase, axesStill: status.axesStandstill, spindleStill: status.spindleStandstill,
             positions: [for (i in (@: privateAccess Present.of(player).indices)) observation.positions.get(i)],
@@ -122,7 +122,7 @@ class UnifiedHobberTests {
             "Transfer requires measured open/unlocked and standstill");
         }
       }
-      println(label + " " + materia.project.CanonicalJson.write({
+      println(label + " " + CanonicalJson.write({
         stage: Present.of(player).scenarioStage,
         completed: Present.of(player).completed,
         failure: Present.of(player).failure,

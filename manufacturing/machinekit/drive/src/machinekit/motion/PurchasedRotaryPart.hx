@@ -1,10 +1,17 @@
 package machinekit.motion;
 
-import materia.assembly.AssemblyFrames;
-import machinekit.component.*;
-import machinekit.component.ComponentRecipeSupport as P;
-import cadkit.modeling.Vector;
 import cadkit.InertiaTensor;
+import cadkit.modeling.Vector;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
+import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.EngineeringMetadata;
+import machinekit.component.IncludedInPurchase;
+import machinekit.component.MachineComponent;
+import machinekit.component.MountingHoles;
+import materia.assembly.AssemblyFrames;
 
 /** One purchased unit, split into fixed/rotating envelopes solely for kinematics.
     The rotor is included in the unit's BOM; no internal bearing/motor construction is invented. */

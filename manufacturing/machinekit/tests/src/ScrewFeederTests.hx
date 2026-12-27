@@ -1,5 +1,9 @@
 import std.Int64;
-import processkit.screwdriving.feeding.*;
+import processkit.screwdriving.feeding.DiscreteScrewFeeder;
+import processkit.screwdriving.feeding.ScrewFeederDevice;
+import processkit.screwdriving.feeding.ScrewFeederIo;
+import processkit.screwdriving.feeding.ScrewFeederIoProfile;
+import processkit.screwdriving.feeding.ScrewFeederModel;
 import processkit.screwdriving.feeding.ScrewFeederIo.ScrewFeederIoSample;
 
 /** Metering and acquisition failures must be observable without simulating loose-part collisions. */
@@ -14,7 +18,8 @@ class ScrewFeederTests {
     try work() catch (_:Exception) failed = true;
     check(failed, detail);
   }
-  static function observed(device:ScrewFeederDevice):processkit.screwdriving.feeding.ScrewFeederDevice.ScrewFeederReading {
+  static function observed(device:ScrewFeederDevice):processkit.screwdriving
+    .feeding.ScrewFeederDevice.ScrewFeederReading {
     var value = device.reading();
     if (value == null) throw "Feeder has no acquisition";
     return value;

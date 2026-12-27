@@ -2,7 +2,10 @@ package machinekit.milling;
 
 import machinekit.assembly.AxisBuilder;
 import machinekit.component.ComponentValues;
-import machinekit.motion.*;
+import machinekit.motion.LinearRailBlock;
+import machinekit.motion.SfsDrawingScrew;
+import machinekit.motion.SfsNut;
+import machinekit.motion.VallderSupportSeats;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 

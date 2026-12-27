@@ -1,11 +1,14 @@
 package machinekit.hmi;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Footprint;
-import machinekit.component.*;
+import machinekit.component.ComponentParameter;
+import machinekit.component.ComponentPort;
 import machinekit.component.ComponentRecipeSupport as R;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
 import materia.assembly.AssemblyDefinition.AssemblyJointLimits;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
+import materia.assembly.AssemblyFrames;
 
 /**
  * A panel rotary switch with a knob: a threaded bush through the panel with a nut, a round switch body

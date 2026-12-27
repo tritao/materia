@@ -1,6 +1,10 @@
-import machinekit.milling.*;
-import machinekit.assembly.*;
-import cadkit.modeling.*;
+import cadkit.modeling.AssemblyModel;
+import cadkit.modeling.AssemblyState;
+import machinekit.assembly.MachineAssembly;
+import machinekit.assembly.PosedParts;
+import machinekit.milling.MillingComponents;
+import machinekit.milling.Rke92Vise;
+import machinekit.milling.ZppWorkholding;
 
 class MillWorkholdingChecks {
   static var checks = 0;

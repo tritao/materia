@@ -1,4 +1,6 @@
-import nativekit.scene.gizmo.*;
+import nativekit.scene.gizmo.GizmoBasis;
+import nativekit.scene.gizmo.GizmoCamera;
+import nativekit.scene.gizmo.ScaleGizmo;
 import nativekit.scene.gizmo.ScaleHandle;
 import spatialkit.Vec3;
 

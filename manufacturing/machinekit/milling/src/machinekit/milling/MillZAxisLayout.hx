@@ -1,7 +1,12 @@
 package machinekit.milling;
 
-import machinekit.motion.*;
 import machinekit.component.ComponentValues;
+import machinekit.motion.LeadScrew;
+import machinekit.motion.LeadScrewNut;
+import machinekit.motion.LeadshineServo;
+import machinekit.motion.LinearRail;
+import machinekit.motion.LinearRailBlock;
+import machinekit.motion.ShaftCoupling;
 
 typedef MillZAxisOptions = {
   ?blockSpan:Float;

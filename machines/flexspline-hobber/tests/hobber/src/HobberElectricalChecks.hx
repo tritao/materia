@@ -1,5 +1,4 @@
-import hobber.*;
-import machinekit.hobbing.*;
+import hobber.HobberElectricalPanel;
 import hobber.HobberSkeleton;
 import machinekit.assembly.PosedParts;
 

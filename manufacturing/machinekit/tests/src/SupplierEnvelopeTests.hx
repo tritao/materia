@@ -1,6 +1,7 @@
 import cadkit.Shape;
 import machinekit.catalog.SupplierLibraries;
-import machinekit.component.ComponentDetail.*;
+import machinekit.component.ComponentDetail.Envelope;
+import machinekit.component.ComponentDetail.Preview;
 import machinekit.component.MachineComponent;
 import machinekit.component.SupplierCadComponent;
 import machinekit.milling.ZppComponent;

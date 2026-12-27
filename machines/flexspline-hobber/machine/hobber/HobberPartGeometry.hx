@@ -1,8 +1,6 @@
 package hobber;
 
-import machinekit.hobbing.*;
-
-import machinekit.component.*;
+import machinekit.component.BoltedFace;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /**

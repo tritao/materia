@@ -1,6 +1,11 @@
 package machinekit.component;
 
-import machinekit.component.ComponentValue.*;
+import machinekit.component.ComponentValue.Boolean;
+import machinekit.component.ComponentValue.ComponentValue;
+import machinekit.component.ComponentValue.Integer;
+import machinekit.component.ComponentValue.Number;
+import machinekit.component.ComponentValue.Token;
+import machinekit.component.ComponentValue.Unset;
 
 /** Named typed values for one component recipe. */
 class ComponentValues {

@@ -1,6 +1,12 @@
 package stockkit.hobbing.errors;
 
-import gearkit.*;
+import gearkit.ErrorBudget;
+import gearkit.ErrorBudget.BudgetSource;
+import gearkit.GearInspection;
+import gearkit.GearMeasurement;
+import gearkit.GearRings;
+import gearkit.GearSpec;
+import gearkit.HobDesign;
 import spatialkit.Vec3;
 import stockkit.hobbing.GashPass;
 import stockkit.hobbing.HobbingAxes;

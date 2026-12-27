@@ -1,13 +1,22 @@
-import sourcing.SupplierOffer;
-import sourcing.SourcingPlan;
-import machinekit.assembly.*;
-import machinekit.component.*;
-import machinekit.motion.*;
+import cadkit.Shape;
 import cadkit.modeling.AssemblyState;
 import cadkit.modeling.Part;
-import cadkit.Shape;
+import machinekit.assembly.AssemblyPreview;
+import machinekit.assembly.MachineAssembly;
+import machinekit.assembly.PosedParts;
+import machinekit.assembly.Sfu20AxisLayout;
+import machinekit.assembly.Sfu20AxisPart;
+import machinekit.assembly.SupportedSfu20Axis;
+import machinekit.component.Bom;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
+import machinekit.component.MachineKitComponents;
+import machinekit.component.SupplierRecipeLibrary;
+import machinekit.motion.VallderSupportSeats;
 import materia.assembly.AssemblyFrames as F;
 import materia.project.SceneArtifact;
+import sourcing.SourcingPlan;
+import sourcing.SupplierOffer;
 import std.json.JsonObject;
 
 class SupportedSfu20AxisChecks {

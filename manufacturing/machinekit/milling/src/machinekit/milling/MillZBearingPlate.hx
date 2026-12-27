@@ -1,8 +1,12 @@
 package machinekit.milling;
 
-import materia.assembly.AssemblyFrames;
-import machinekit.component.*;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /** Machined steel crossplate supporting a bearing unit on its rear (+Y) face.
  * Origin at plate centre X/Y and bottom Z. Mounting holes are nominal clearances.

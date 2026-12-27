@@ -1,15 +1,21 @@
-import hobber.*;
 import cadkit.modeling.AssemblyState;
-import gearkit.*;
-import machinekit.assembly.*;
-import machinekit.component.*;
+import gearkit.GearSpec;
+import gearkit.Involute;
+import hobber.HobberComponents;
+import hobber.HobberSkeleton;
+import hobber.MineralCastBed;
+import hobber.MineralCastColumn;
+import machinekit.assembly.ErobActuator;
+import machinekit.assembly.MachineAssembly;
+import machinekit.assembly.PrecisionRotaryAxis;
+import machinekit.assembly.ScrewLinearModule;
 import machinekit.design.DesignRequirement;
-import machinekit.motion.*;
-import machinekit.hobbing.*;
-import machinekit.power.*;
+import machinekit.hobbing.ExpandingMandrel;
+import machinekit.hobbing.Hob;
+import machinekit.hobbing.HobSpindle;
+import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.assembly.AssemblyDefinition.AssemblyJointType;
 
 typedef HobberTravel = {id:String, lower:Float, upper:Float, initial:Float};
 
@@ -45,7 +51,7 @@ class FlexsplineHobber extends MachineAssembly {
   public final mandrel:ExpandingMandrel;
   public final bed:MineralCastBed;
   public final column:MineralCastColumn;
-  public final table:machinekit.assembly.MachineAssembly;
+  public final table:MachineAssembly;
   public final tableSpec:machinekit.motion.RotaryAxisSpec;
   public final spindle:HobSpindle;
   public final swivel:ErobActuator;

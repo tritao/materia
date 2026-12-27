@@ -1,9 +1,14 @@
 package hobber;
 
-import machinekit.hobbing.*;
-
-import machinekit.component.*;
-import machinekit.cover.*;
+import machinekit.component.BoltedFace;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.Procurement.ProcurementCodec;
+import machinekit.cover.WayCoverCatalog;
+import machinekit.cover.WayCoverPlan;
+import machinekit.cover.WayCoverSection;
 import machinekit.motion.ScrewLinearModuleSpec;
 import machinekit.cover.WayCoverSection.WayCoverRole;
 import machinekit.component.ComponentRecipeSupport as P;

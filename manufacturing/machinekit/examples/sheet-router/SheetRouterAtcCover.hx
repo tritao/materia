@@ -1,4 +1,10 @@
-import machinekit.component.*;
+import machinekit.component.BomRevision;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentNumberKey;
+import machinekit.component.ComponentValues;
+import machinekit.component.EngineeringMetadata;
+import machinekit.component.MachineComponent;
+import machinekit.component.ProcurementIntent;
 
 /** Three-millimetre steel pan with upward 30 mm edge returns. Upward returns
  * retain the flat underside's clearance while stiffening the wider ATC lid.

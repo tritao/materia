@@ -1,11 +1,17 @@
 package machinekit.assembly;
 
-import machinekit.component.*;
-import machinekit.motion.*;
+import machinekit.assembly.AssemblyIntegrity.FastenerFitOrder;
+import machinekit.assembly.AxisBuilder.AxisSpec;
+import machinekit.component.MachineComponent;
+import machinekit.motion.BallNut;
+import machinekit.motion.HzMotionDrawingScrew;
+import machinekit.motion.LinearRail;
+import machinekit.motion.LinearRailBlock;
+import machinekit.motion.ScrewLinearModulePart;
+import machinekit.motion.ScrewLinearModuleSpec;
+import machinekit.motion.ScrewSupport;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import machinekit.assembly.AxisBuilder.AxisSpec;
-import machinekit.assembly.AssemblyIntegrity.FastenerFitOrder;
 
 /** Screw-driven precision module. The containing machine derives hardware once
  * for the complete assembly. No hobber layout or part identity enters here. */

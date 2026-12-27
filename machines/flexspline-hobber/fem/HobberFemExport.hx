@@ -1,9 +1,10 @@
-import materia.project.FileAccess;
-import hobber.*;
+import hobber.HobberMadePart;
+import hobber.HobberMotorCradle;
 import hobber.HobberSkeleton;
-import machinekit.hobbing.*;
+import hobber.HobberXCarriage;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames as F;
+import materia.project.FileAccess;
 
 /** A bolt's loaded patch: its centre in the module frame and its radius, mm. */
 private typedef FemPatch = {

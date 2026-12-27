@@ -1,7 +1,14 @@
 package machinekit.transmission;
 
 import cadkit.modeling.Vector;
-import machinekit.component.*;
+import machinekit.component.BomItem;
+import machinekit.component.BomRevision;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentNumberKey;
+import machinekit.component.ComponentType;
+import machinekit.component.MachineComponent;
+import machinekit.component.MountingHoles;
+import machinekit.component.ProcurementIntent;
 import machinekit.contracts.AxisMotor;
 import materia.assembly.AssemblyFrames as F;
 

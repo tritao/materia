@@ -89,7 +89,7 @@ class McpSession implements std.Disposable {
   }
 
   /** Register a command domain contributor (built-in kit or external plugin) exposed through `protocol`. */
-  public function registerDomain(name:String, @:escaping build:() -> Array<ServiceMethodInfo>):Void {
+  public function registerDomain(name:String, escaping build:() -> Array<ServiceMethodInfo>):Void {
     domainContributors.push({name: name.trim().toLowerCase(), build: build});
   }
 

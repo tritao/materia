@@ -2,8 +2,12 @@ package machinekit.hobbing;
 
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.Transmission;
-import machinekit.component.*;
-import machinekit.motion.*;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
+import machinekit.component.Same;
+import machinekit.motion.LeadshineServo;
+import machinekit.motion.ServoMotor;
+import machinekit.motion.ShaftEncoder;
 import machinekit.standard.FinePitchNut;
 import machinekit.transmission.TimingBelt;
 import machinekit.transmission.TimingPulley;

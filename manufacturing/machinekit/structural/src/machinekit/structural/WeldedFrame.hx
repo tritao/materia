@@ -1,8 +1,12 @@
 package machinekit.structural;
 
-import machinekit.component.*;
+import machinekit.component.BomRevision;
 import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentNumberKey;
+import machinekit.component.ComponentValues;
+import machinekit.component.EngineeringMetadata;
 import machinekit.component.MachineComponent;
+import machinekit.component.ProcurementIntent;
 import machinekit.structural.FrameAssembly.CutListLine;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 

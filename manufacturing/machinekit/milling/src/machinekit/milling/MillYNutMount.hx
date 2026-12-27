@@ -1,10 +1,14 @@
 package machinekit.milling;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Vector;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
-import machinekit.component.*;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
 import machinekit.motion.BallNut;
+import materia.assembly.AssemblyFrames;
 
 /** Removable front saddle adapter. Native +Z faces forward, +Y is up.
  * Nut body and flange enter the saddle's underside tunnel. Nominal M5 nut

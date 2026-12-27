@@ -1,11 +1,5 @@
-import hobber.*;
-import gearkit.*;
-import machinekit.assembly.*;
-import machinekit.component.*;
+import hobber.HobberDrives;
 import machinekit.design.DesignRequirement;
-import machinekit.motion.*;
-import machinekit.hobbing.*;
-import machinekit.power.*;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 
 class HobberControls {

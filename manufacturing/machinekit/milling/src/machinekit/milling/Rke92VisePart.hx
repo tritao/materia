@@ -1,11 +1,15 @@
 package machinekit.milling;
 
-import materia.assembly.AssemblyFrames;
+import cadkit.modeling.Vector;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.modeling.Vector;
-import machinekit.component.*;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /** Parametric reconstruction, not supplier CAD. RKE92 external dimensions are
  * published; internal slides, mounting accessories and recesses are nominal.

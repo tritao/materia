@@ -2,7 +2,6 @@ package processkit.skill;
 
 import processkit.manipulation.WorkPatch;
 import robotkit.execution.FiredProcessEvent;
-import robotkit.skill.*;
 import spatialkit.Transform3;
 import std.collections.ReadonlyArray;
 

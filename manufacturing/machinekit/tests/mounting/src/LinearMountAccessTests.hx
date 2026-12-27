@@ -2,7 +2,9 @@ import cadkit.modeling.Part;
 import machinekit.assembly.PosedParts;
 import machinekit.component.MachineComponent;
 import machinekit.component.PartRecordings;
-import machinekit.structural.*;
+import machinekit.structural.LinearMountNutCassette;
+import machinekit.structural.MountThroughBolts;
+import machinekit.structural.MountedElement;
 import materia.assembly.AssemblyFrames as F;
 
 /** Review fixture, not an adoption of router CAD or qualification of a compound. */

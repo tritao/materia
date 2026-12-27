@@ -1,8 +1,11 @@
 package machinekit.structural;
 
-import machinekit.assembly.*;
+import machinekit.assembly.AxisBuilder;
+import machinekit.assembly.RackMesh;
+import machinekit.assembly.RackMount;
 import machinekit.assembly.AxisBuilder.AxisSpec;
-import machinekit.component.*;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
 import machinekit.transmission.RackGeometry;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.assembly.AssemblyFrames as F;

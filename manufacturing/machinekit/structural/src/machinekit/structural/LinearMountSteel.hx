@@ -1,7 +1,13 @@
 package machinekit.structural;
 
 import materia.assembly.AssemblyFrames;
-import machinekit.component.*;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.Dimension;
+import machinekit.component.EngineeringMetadata;
+import machinekit.component.MachineComponent;
 import machinekit.component.ComponentRecipeSupport as P;
 import materia.casting.InsertHole;
 import materia.casting.InsertMountHoleRequirement;

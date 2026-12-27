@@ -1,10 +1,11 @@
 package hobber;
 
-import machinekit.hobbing.*;
-
-import cadkit.modeling.Vector;
 import cadkit.modeling.Plane;
-import machinekit.component.*;
+import cadkit.modeling.Vector;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.ManufacturingRoute;
 
 /**
  * The welded electrical panel standing on the floor beside the bed: an upright plate on a floor base, tied by two triangular

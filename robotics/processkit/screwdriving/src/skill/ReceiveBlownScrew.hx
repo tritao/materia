@@ -1,9 +1,11 @@
 package processkit.screwdriving.skill;
 
-import robotkit.skill.*;
-import robotkit.core.RobotSnapshot;
-import processkit.screwdriving.feeding.ScrewFeederDevice;
 import processkit.screwdriving.ScrewdriverOutputs;
+import processkit.screwdriving.feeding.ScrewFeederDevice;
+import robotkit.core.RobotSnapshot;
+import robotkit.skill.Skill;
+import robotkit.skill.SkillResult;
+import robotkit.skill.SkillStatus;
 
 /** Arm motion stays idle while metering, air and physical receipt run; tightening remains disabled. */
 class ReceiveBlownScrew implements Skill {

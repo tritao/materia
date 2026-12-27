@@ -4,7 +4,11 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import machinekit.motion.GuideSupport;
 import machinekit.motion.GuideSupport.GuideSupportWrench;
-import machinekit.milling.*;
+import machinekit.milling.MillDrawbarLayout;
+import machinekit.milling.MillSpindleDrivePart;
+import machinekit.milling.MillSpindleMotorLayout;
+import machinekit.milling.MillXYStageLayout;
+import machinekit.milling.MillZAxisLayout;
 import materia.assembly.AssemblyFrames as F;
 
 /** One axis's moving mass and its guides' worst static capacity use over the travel ends and load cases. */

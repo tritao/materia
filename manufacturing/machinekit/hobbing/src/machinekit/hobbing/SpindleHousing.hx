@@ -1,10 +1,15 @@
 package machinekit.hobbing;
 
-import materia.assembly.AssemblyFrames;
-import machinekit.component.*;
-import machinekit.component.ComponentRecipeSupport as P;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
+import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.EngineeringMetadata;
+import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /** Stationary envelope of the purchased RobotDigg D80 BT30 cartridge. The
  * purchase includes its rotor, bearings and drawbar. Only diameter, taper type,

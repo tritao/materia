@@ -1,11 +1,17 @@
 package machinekit.structural;
 
+import cadkit.modeling.Vector;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentNumberKey;
+import machinekit.component.ComponentParameter;
+import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.EngineeringMetadata;
+import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames as F;
 import materia.project.JsonText;
 import materia.project.Patterns;
-import cadkit.modeling.Vector;
-import machinekit.component.*;
-import machinekit.component.ComponentRecipeSupport as P;
-import materia.assembly.AssemblyFrames as F;
 
 typedef MountNutStation = {
   var connector:String;

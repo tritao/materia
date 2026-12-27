@@ -1,12 +1,45 @@
-import hobber.*;
-import machinekit.structural.FoundationIntegrity;
-import machinekit.structural.MineralFoundation;
-import machinekit.motion.*;
-import machinekit.hobbing.*;
-import machinekit.component.*;
-import machinekit.structural.MineralCasting;
-import machinekit.structural.CastInsert;
+import hobber.HobberChipCover;
+import hobber.HobberComponents;
+import hobber.HobberMotorCradle;
+import hobber.HobberSkeleton;
+import hobber.HobberZBellowsPart;
+import hobber.MineralCastBed;
+import hobber.MineralCastColumn;
 import machinekit.assembly.MachineAssembly;
+import machinekit.component.ComponentDisplayMesh;
+import machinekit.component.ComponentValues;
+import machinekit.component.EngineeringMetadata;
+import machinekit.component.MachineComponent;
+import machinekit.component.ManufacturingRoute;
+import machinekit.hobbing.Bt30SpindleData;
+import machinekit.hobbing.ExpandingMandrel;
+import machinekit.hobbing.FlexsplineCupBlank;
+import machinekit.hobbing.Hob;
+import machinekit.hobbing.HobArbor;
+import machinekit.hobbing.HobSpindle;
+import machinekit.hobbing.HobSpindlePart;
+import machinekit.hobbing.MandrelSleeve;
+import machinekit.hobbing.OutboardBearingPart;
+import machinekit.hobbing.OutboardSupport;
+import machinekit.hobbing.RotaryClamp;
+import machinekit.hobbing.RotaryTable;
+import machinekit.hobbing.SpindleHousing;
+import machinekit.hobbing.SwivelHead;
+import machinekit.hobbing.SwivelHousing;
+import machinekit.hobbing.TableHousing;
+import machinekit.hobbing.TablePlaten;
+import machinekit.motion.AngularContactBearing;
+import machinekit.motion.BallScrew;
+import machinekit.motion.CrossedRollerBearing;
+import machinekit.motion.LinearRail;
+import machinekit.motion.PrecisionErrors;
+import machinekit.motion.RotaryEncoderRing;
+import machinekit.motion.SpindleBearing;
+import machinekit.motion.TorqueMotor;
+import machinekit.structural.CastInsert;
+import machinekit.structural.FoundationIntegrity;
+import machinekit.structural.MineralCasting;
+import machinekit.structural.MineralFoundation;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 
 class HobberPartTests {
@@ -139,7 +172,7 @@ class HobberPartTests {
     near(new MineralCastBed(HobberSkeleton.reference()).body.parameterNumber("depth"), 800, 0,
       "current bed uses moving-column footprint");
     near(new MineralCastBed(HobberSkeleton.reference()).body.parameterNumber("width"),
-      hobber.HobberSkeleton.reference().xNominal().bedLength,
+      HobberSkeleton.reference().xNominal().bedLength,
       0,
       "bed radial length covers loading retract");
     final column = new MineralCastColumn(HobberSkeleton.reference());
@@ -276,7 +309,7 @@ class HobberPartTests {
     check(HobSpindle.pulleyFront(spindle.motor.rating.shaftLength) - HobSpindle.PULLEY_WIDTH >= HobSpindle.SHAFT_REAR,
       "the cartridge stub reaches past the pulley");
     final cradle = new HobberMotorCradle(HobberSkeleton.reference()), cradleHoles = cradle.holes();
-    check(machinekit.component.ManufacturingRoute.of(cradle) != null
+    check(ManufacturingRoute.of(cradle) != null
       && cradleHoles.count(h -> h.kind == "tapped") == 1
       && !cradleHoles.any(h -> h.kind == "dowel")
       && !cradleHoles.any(h -> h.kind == "clearance" && h.thread == "M8")

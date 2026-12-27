@@ -1,10 +1,15 @@
-import std.bytes.Bytes;
-import machinekit.operator.*;
-import machinekit.operator.wire.PendantConfig;
+import machinekit.operator.OperatorAxis;
+import machinekit.operator.OperatorFrame;
+import machinekit.operator.OperatorKey;
+import machinekit.operator.OperatorProfile;
+import machinekit.operator.PendantCompiler;
+import machinekit.operator.ReferenceOperatorProfiles;
 import machinekit.operator.wire.OperatorState;
+import machinekit.operator.wire.PendantConfig;
 import machinekit.operator.wire.PendantEvent;
 import machinekit.operator.wire.PendantProfile;
 import machinekit.operator.wire.PendantState;
+import std.bytes.Bytes;
 
 class PendantCompilerTests {
   static function rejects(message:String, body:() -> Void):Void {

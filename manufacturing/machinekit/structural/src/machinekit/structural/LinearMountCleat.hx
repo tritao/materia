@@ -1,10 +1,16 @@
 package machinekit.structural;
 
 import cadkit.modeling.Vector;
-import machinekit.component.*;
-import machinekit.component.ComponentRecipeSupport as P;
-import materia.assembly.AssemblyFrames as F;
 import machinekit.assembly.AxisBuilder;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
+import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.Dimension;
+import machinekit.component.EngineeringMetadata;
+import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames as F;
 
 /** Machined C45 angle cleat, not a welded overlap or virtual connection.
  * Local base spans X=0..28, Y=±32 (end pieces shifted 3 mm inward); web X=0..11. Source dimensions are engineering

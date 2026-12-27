@@ -1,11 +1,17 @@
 package machinekit.routing;
 
+import cadkit.modeling.Part;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.parametric.recording.Outline;
-import cadkit.modeling.Part;
-import machinekit.component.*;
+import machinekit.component.AssumedCatalogComponent;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineIo;
+import machinekit.component.PartRecordings;
 import materia.assembly.AssemblyFrames as F;
 
 /** Assumed catalogue-class lifting dust shoe. Dimensions mm; SI ratings unless stated.

@@ -1,6 +1,9 @@
 package processkit.motion;
 
-import motionkit.robot.*;
+import motionkit.robot.ManipulatorKinematics;
+import motionkit.robot.ManipulatorMotion;
+import motionkit.robot.PlanningLimits;
+import motionkit.robot.ProgramCompiler;
 
 import motionkit.MotionOptions;
 import motionkit.kinematics.IkTolerance;

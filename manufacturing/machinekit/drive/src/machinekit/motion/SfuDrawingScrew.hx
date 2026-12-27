@@ -1,8 +1,12 @@
 package machinekit.motion;
 
-import materia.assembly.AssemblyFrames;
-import machinekit.component.*;
+import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.Dimension;
+import machinekit.component.EngineeringMetadata;
+import materia.assembly.AssemblyFrames;
 
 /** A rolled SFU ball screw with Vallder's published standard ends (SFU1605, and the SFU20/SFU25 ends shared by
  * their 5/10 mm lead variants): coupling end, lock thread, fixed journal, race, floating journal and ring groove.

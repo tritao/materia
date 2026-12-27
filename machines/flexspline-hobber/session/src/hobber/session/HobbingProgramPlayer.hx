@@ -1,13 +1,19 @@
 package hobber.session;
 
-import camkit.*;
-import gearkit.*;
+import camkit.HobbingJob;
+import camkit.HobbingSettings;
+import gearkit.ConjugateRack;
+import gearkit.GearSpec;
+import gearkit.HobDesign;
+import gearkit.Involute;
 import machinekit.process.guard.EnclosureGuardPlayer;
 import machinekit.process.guard.GuardedProcess;
 import machinekit.process.guard.GuardedProcess.GuardedProcessState;
 import materia.project.SceneArtifact.SceneArtifactHobbing;
 import motionkit.event.EventValue;
-import motionkit.robot.*;
+import motionkit.robot.ManipulatorMotion;
+import motionkit.robot.MotionSystemBlueprint;
+import motionkit.robot.ProgramCompiler;
 import nativekit.sim.SimSession;
 import processkit.session.AssemblyRobot;
 import processkit.session.SessionBuildContext;
@@ -20,7 +26,12 @@ import spatialkit.LengthUnit;
 import std.Int64;
 import std.Observable;
 import stockkit.hobbing.HobbingAxes;
-import toolpathkit.motion.*;
+import toolpathkit.motion.GearBinding;
+import toolpathkit.motion.MachineBinding;
+import toolpathkit.motion.SpindleDriveBinding;
+import toolpathkit.motion.ToolpathChannels;
+import toolpathkit.motion.ToolpathLowering;
+import toolpathkit.motion.ToolpathMotionBinding;
 import toolpathkit.motion.CutterGeometry;
 
 /** HB8 program executed through the ordinary plan runtime; cuts only measured after-step state. */

@@ -1,9 +1,10 @@
 package hobber;
 
-import machinekit.hobbing.*;
-
 import machinekit.assembly.AxisBuilder;
-import machinekit.motion.*;
+import machinekit.motion.BallNut;
+import machinekit.motion.NutBlock;
+import machinekit.motion.SupportedScrewDrive;
+import machinekit.motion.SupportedScrewDrive.ScrewDriveAxis;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 

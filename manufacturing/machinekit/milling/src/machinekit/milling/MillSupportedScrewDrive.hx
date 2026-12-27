@@ -2,7 +2,14 @@ package machinekit.milling;
 
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
-import machinekit.motion.*;
+import machinekit.motion.LeadScrew;
+import machinekit.motion.LeadScrewNut;
+import machinekit.motion.LeadshineServo;
+import machinekit.motion.ScrewSupportUnit;
+import machinekit.motion.SfsDrawingScrew;
+import machinekit.motion.SfsNut;
+import machinekit.motion.ShaftCoupling;
+import machinekit.motion.VallderSupportSeats;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;

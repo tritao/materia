@@ -1,12 +1,12 @@
 package machinekit.standard;
 
-import materia.assembly.AssemblyFrames;
-import machinekit.component.*;
-import machinekit.component.ComponentType;
-import machinekit.component.ComponentValues;
-import machinekit.component.ComponentValue.*;
 import machinekit.component.ComponentRecipeSupport;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValue.Number;
+import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
+import machinekit.component.EngineeringMetadata;
+import materia.assembly.AssemblyFrames;
 
 import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;

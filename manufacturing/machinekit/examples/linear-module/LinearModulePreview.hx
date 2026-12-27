@@ -1,12 +1,12 @@
-import hobber.*;
+import hobber.HobberComponents;
 import hobber.HobberSkeleton;
-import std.bytes.Bytes;
-import machinekit.assembly.AssemblyPreview;
-import machinekit.component.ComponentValues;
 import hobber.HobberYPart;
+import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.ScrewLinearModule;
+import machinekit.component.ComponentValues;
 import machinekit.motion.ScrewLinearModuleSpec;
 import materia.project.SceneArtifact;
+import std.bytes.Bytes;
 
 /**
  * The v2 open screw linear module on its own, in its own frame: X along the travel, Y across the guides, Z up off the ground base,

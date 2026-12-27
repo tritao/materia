@@ -1,11 +1,10 @@
-import materia.project.FileAccess;
-import hobber.*;
-import gearkit.ConjugateRack;
-import gearkit.GearSpec;
-import gearkit.Involute;
-import gearkit.HobDesign;
 import camkit.HobbingJob;
 import camkit.HobbingSettings;
+import gearkit.ConjugateRack;
+import gearkit.GearSpec;
+import gearkit.HobDesign;
+import gearkit.Involute;
+import materia.project.FileAccess;
 
 /** Writes the data behind the supplier packages for the reference flexspline: the
     exact generating rack and hob design that FlexsplineHobber cuts with, the target

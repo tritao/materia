@@ -1,8 +1,7 @@
-import materia.project.FileAccess;
-import hobber.*;
 import cadkit.modeling.AssemblyModel;
 import machinekit.assembly.PosedParts;
 import machinekit.component.PartRecordings;
+import materia.project.FileAccess;
 
 /** Rectangular sheet against existing machine at travel endpoints; no fabricated backing/strength claim. */
 class HobberTrayClearanceStudy {

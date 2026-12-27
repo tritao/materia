@@ -1,7 +1,11 @@
 package machinekit.hmi;
 
 import cadkit.modeling.Vector;
-import machinekit.component.*;
+import machinekit.component.BomItem;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentPort;
+import machinekit.component.IncludedInPurchase;
+import machinekit.component.MachineComponent;
 
 /**
  * One body of an expanded device. The first body is the purchase: it carries the device's bill-of-materials line, so the

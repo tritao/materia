@@ -1,21 +1,27 @@
 package hobber;
 
-import cadkit.sheetmetal.SheetEdgeFeature.SheetSelectedEdge;
-import machinekit.hobbing.*;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
+import cadkit.sheetmetal.SheetEdgeFeature.SheetSelectedEdge;
 using cadkit.sheetmetal.SheetDocumentBuilder;
 import cadkit.sheetmetal.SheetEdgeFlangeFeature;
 import cadkit.sheetmetal.SheetFeature;
 import cadkit.sheetmetal.SheetMaterial;
-import materialkit.MaterialLibrary;
-import machinekit.component.*;
 import machinekit.assembly.PosedParts;
+import machinekit.component.BoltedFace;
 import machinekit.component.BoltedFace.BoltHole;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.EngineeringMetadata;
+import machinekit.component.MachineComponent;
+import machinekit.component.ManufacturingRoute;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materialkit.MaterialLibrary;
 
 /** Fixed and moving chip shields, formed from one 2 mm blank per role; no welding.
  * Mounting holes are cut only by JointFasteners. Tool ports follow PanelHolePlug

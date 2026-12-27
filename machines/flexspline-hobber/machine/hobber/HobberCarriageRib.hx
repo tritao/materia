@@ -1,10 +1,13 @@
 package hobber;
 
-import machinekit.hobbing.*;
-
-import machinekit.component.*;
-import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.BoltedFace;
 import machinekit.component.BoltedFace.PinnedFace;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
+import machinekit.component.ManufacturingRoute;
 import materia.assembly.AssemblyFrames as F;
 
 /** Separate unwelded X-carriage rib, sawn from bright drawn steel flat stock.

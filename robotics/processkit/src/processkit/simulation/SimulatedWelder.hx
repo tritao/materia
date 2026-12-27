@@ -1,6 +1,6 @@
 package processkit.simulation;
 
-import robotkit.runtime.*;
+import robotkit.runtime.RobotRuntime;
 
 import std.Int64;
 import processkit.tool.WeldArcModel.WeldArcConfig;

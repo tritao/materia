@@ -1,8 +1,17 @@
-import gearkit.*;
-import stockkit.*;
-import stockkit.ring.*;
-import stockkit.hobbing.*;
-import stockkit.hobbing.forces.*;
+import gearkit.ConjugateRack;
+import gearkit.GearSpec;
+import gearkit.HobDesign;
+import gearkit.Involute;
+import stockkit.hobbing.GashPass;
+import stockkit.hobbing.HobbingKeyframe;
+import stockkit.hobbing.HobbingMotion;
+import stockkit.hobbing.HobbingStream;
+import stockkit.hobbing.HobbingSweep;
+import stockkit.hobbing.IdealHobbingJob;
+import stockkit.hobbing.forces.HobbingForces;
+import stockkit.ring.RingGrid;
+import stockkit.ring.RingPreviewWorker;
+import stockkit.ring.RingStock;
 class HobbingStreamTests {
   public static function main():Void {
     var spec = new GearSpec(1, 40, 2, new Involute(20 * Math.PI / 180)),

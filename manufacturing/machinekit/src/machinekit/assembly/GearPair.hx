@@ -1,6 +1,7 @@
 package machinekit.assembly;
 
-import machinekit.transmission.*;
+import machinekit.transmission.SpurGear;
+import machinekit.transmission.TransmissionRelation;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materialkit.ValueBasis;
 

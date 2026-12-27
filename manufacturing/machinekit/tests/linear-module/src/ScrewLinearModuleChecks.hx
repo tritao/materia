@@ -1,6 +1,14 @@
-import hobber.*;
-import machinekit.motion.*;
-import machinekit.assembly.*;
+import hobber.HobberComponents;
+import machinekit.assembly.AssemblyIntegrity;
+import machinekit.assembly.AxisBuilder;
+import machinekit.assembly.JointFasteners;
+import machinekit.assembly.MachineAssembly;
+import machinekit.assembly.PosedParts;
+import machinekit.assembly.ScrewLinearModule;
+import machinekit.motion.MotorDriver;
+import machinekit.motion.ScrewLinearModulePart;
+import machinekit.motion.ScrewLinearModuleSpec;
+import machinekit.motion.SealedScaleData;
 import materia.assembly.AssemblyFrames as F;
 
 class ScrewLinearModuleChecks {

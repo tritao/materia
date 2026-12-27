@@ -840,8 +840,12 @@ class DrawingProjectionTests {
       mergedAsm.center, "Pair", mergedAsm.bomRows).unwrap();
     check(autoComposed.viewCount >= 3 && autoComposed.bomLineCount == 1 && autoComposed.sheet.problem() == "",
       "AssemblyDrawingMerge.composeAutoSheet projects and fits a valid multi-view drawing sheet");
-    final fallbackComposed = projectkit.drawing.MechanicalDrawingDocument.composeSheetWithFallback(
-      projectkit.drawing.MechanicalDrawingDocument.withFormat(parsedDrw, "A3"), stdViews, [0.0, 0.0, 6.0], "Plate",
+    final fallbackComposed = projectkit.drawing.MechanicalDrawingDocument
+      .composeSheetWithFallback(projectkit.drawing.MechanicalDrawingDocument.withFormat(parsedDrw, "A3"), stdViews, [
+        0.0,
+        0.0,
+        6.0
+      ], "Plate",
       [new DrawingBomRow("1", "plate-1", "Plate", "1", "Steel")]).unwrap();
     check(fallbackComposed.sheet.views.length >= 4 && fallbackComposed.sheet.problem() == "",
       "MechanicalDrawingDocument.composeSheetWithFallback composes valid sheet");

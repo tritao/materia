@@ -3,8 +3,12 @@ package machinekit.milling;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
-import machinekit.component.*;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
 
 /** Fabricated Z drive chair for a separate fixed support and servo (`MillSupportedScrewDrive`). Origin on the column's
  * pad plane, centre X, at the bar's lower edge; the plates lie in front of the pads (-Y).

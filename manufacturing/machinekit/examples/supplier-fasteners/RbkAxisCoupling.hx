@@ -1,6 +1,7 @@
-import materia.assembly.AssemblyFrames;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
 import machinekit.motion.ShaftCoupling;
-import machinekit.component.*;
+import materia.assembly.AssemblyFrames;
 
 /** Existing rigid sleeve generator, 6.35/10 bores, D25 L40. Installed engagement
  * 8.6 mm motor and 11.5 mm screw; 19.9 mm gap. Reference design, no supplier SKU.

@@ -1,4 +1,3 @@
-import hobber.*;
 import hobber.HobberSkeleton;
 import machinekit.component.ComponentValues;
 import machinekit.structural.MineralFoundation;

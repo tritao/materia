@@ -1,7 +1,5 @@
 package hobber;
 
-import machinekit.hobbing.*;
-
 import machinekit.structural.GroundStock;
 
 /** X carriage mounting acceptance. Stock data is assumed, not a supplier quote.

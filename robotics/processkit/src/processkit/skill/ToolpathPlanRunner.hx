@@ -1,7 +1,5 @@
 package processkit.skill;
 
-import robotkit.skill.*;
-
 import processkit.path.Toolpath;
 
 /** Plan execution boundary for toolpath skills without a MotionKit dependency. */

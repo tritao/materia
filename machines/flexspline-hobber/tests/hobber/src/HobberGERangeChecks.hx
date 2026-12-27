@@ -1,7 +1,6 @@
-import hobber.*;
-import hobber.HobberDrives;
 import gearkit.GearSpec;
 import gearkit.Involute;
+import hobber.HobberDrives;
 import materia.assembly.AssemblyFrames as F;
 
 /** Configured size limits, guide travel and front-loading provision. */

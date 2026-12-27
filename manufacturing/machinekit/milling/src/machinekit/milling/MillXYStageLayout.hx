@@ -1,6 +1,15 @@
 package machinekit.milling;
 
-import machinekit.motion.*;
+import machinekit.motion.BallNut;
+import machinekit.motion.BallScrew;
+import machinekit.motion.HzMotionDrawingScrew;
+import machinekit.motion.LeadScrew;
+import machinekit.motion.LeadshineServo;
+import machinekit.motion.LinearRail;
+import machinekit.motion.LinearRailBlock;
+import machinekit.motion.ScrewSupportUnit;
+import machinekit.motion.ShaftCoupling;
+import machinekit.motion.SupportedScrewDrive;
 
 /** Mill-specific cross-slide datums. Y moves the saddle; X moves the table.
  * Positive work coordinates move the workpiece in the negative world direction.

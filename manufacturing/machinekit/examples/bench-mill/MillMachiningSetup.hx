@@ -1,9 +1,10 @@
 import cadkit.modeling.AssemblyState;
+import machinekit.assembly.AssemblyPreview;
+import machinekit.assembly.MachineAssembly;
+import machinekit.milling.MillPanel;
+import machinekit.milling.ZppWorkholding;
 import materia.assembly.AssemblyFrames as F;
 import materia.project.SceneArtifact;
-import machinekit.assembly.MachineAssembly;
-import machinekit.assembly.AssemblyPreview;
-import machinekit.milling.*;
 import toolpathkit.setup.Fixture;
 import toolpathkit.tool.Tool;
 

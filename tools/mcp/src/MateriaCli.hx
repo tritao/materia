@@ -27,6 +27,7 @@ class MateriaCli {
     new SiteCliHandler(),
     new BuildingCliHandler()
   ];
+  @:processWide("registered custom CLI document handlers, configured at startup or in tests")
   static final customHandlers:Array<CliDocumentHandler> = [];
 
   /** Register built-in CLI document handlers as a `MateriaExtension` capability on `catalog` (idempotent). */
@@ -130,7 +131,7 @@ class MateriaCli {
     if (handler == null) {
       return Err('Unsupported file type for $verb: "$path" (expected .part.hxon, .assembly.hxon, .drawing.hxon, .site.hxon, or .hxon)');
     }
-    final session = new McpSession(catalog: catalog);
+    final session = new McpSession(catalog:);
     defer session.dispose();
     return invoke(handler, new CliDocumentArgs(path, parsed.flags, parsed.params), session);
   }

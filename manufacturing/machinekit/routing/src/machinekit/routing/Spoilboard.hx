@@ -1,8 +1,13 @@
 package machinekit.routing;
 
 import cadkit.modeling.Part;
-import machinekit.component.*;
+import machinekit.component.AssumedCatalogComponent;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.PartRecordings;
 import materia.assembly.AssemblyFrames as F;
 
 /** Assumed catalogue-class bleeder spoilboard. Dimensions mm; SI ratings unless stated.

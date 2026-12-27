@@ -1,17 +1,26 @@
 package machinekit.structural;
 
 import machinekit.assembly.AxisBuilder;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
 import machinekit.component.MachinedPlate;
-import machinekit.component.*;
-import machinekit.standard.*;
 import machinekit.motion.SteppedShaft;
-import machinekit.transmission.*;
-import machinekit.transmission.PinionPreloadHardware.PinionPreloadAdjuster;
+import machinekit.standard.Bushing;
+import machinekit.standard.FastenerThreads;
+import machinekit.standard.FlatWasher;
+import machinekit.standard.HexNut;
+import machinekit.standard.RetainingRing;
+import machinekit.standard.SocketHeadCapScrew;
+import machinekit.standard.SocketSetScrew;
+import machinekit.transmission.PinionPivotAnchor;
 import machinekit.transmission.PinionPreloadHardware.PinionDiscSpringPack;
+import machinekit.transmission.PinionPreloadHardware.PinionPreloadAdjuster;
 import machinekit.transmission.PinionPreloadHardware.PinionSpringCup;
+import machinekit.transmission.PreloadedPinionMount;
+import machinekit.transmission.RadialPinionCarrier;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.assembly.AssemblyFrames as F;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.InsertHole;
 
 /** Builds the fixed anchor first, then a bounded passive lever carrying motor,

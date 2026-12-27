@@ -1,5 +1,8 @@
-import stockkit.hobbing.*;
-import stockkit.hobbing.errors.*;
+import stockkit.hobbing.HobbingAxes;
+import stockkit.hobbing.HobbingKeyframe;
+import stockkit.hobbing.HobbingMotion;
+import stockkit.hobbing.HobbingPoseOffset;
+import stockkit.hobbing.errors.HobbingErrorSource;
 /** Analytic table axial/tilt signatures; no full reference-budget claim. */
 class HobberTableTiltChecks {
   public static function run():Void {

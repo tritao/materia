@@ -1,10 +1,32 @@
-import machinekit.component.*;
-import machinekit.motion.*;
-import machinekit.transmission.*;
-import machinekit.routing.*;
-import machinekit.power.*;
-import machinekit.control.*;
+import machinekit.component.AssumedCatalogComponent;
+import machinekit.component.ComponentValues;
+import machinekit.control.ControlCabinet;
+import machinekit.control.SafetyRelay;
+import machinekit.motion.BrakeServo;
+import machinekit.motion.CableChain;
+import machinekit.motion.LinearRailSystem;
+import machinekit.motion.PlanetaryReducer;
+import machinekit.power.BrakeResistor;
+import machinekit.power.CircuitBreaker;
+import machinekit.power.Contactor;
+import machinekit.power.Vfd;
+import machinekit.routing.AtcSpindle;
+import machinekit.routing.Collet;
+import machinekit.routing.DustShoe;
+import machinekit.routing.Spoilboard;
+import machinekit.routing.ToolFork;
+import machinekit.routing.ToolHolder;
+import machinekit.routing.ToolLengthSetter;
+import machinekit.routing.ToolRack;
+import machinekit.routing.VacuumBlower;
+import machinekit.routing.VacuumTable;
+import machinekit.routing.VacuumZoneValve;
 import machinekit.structural.LevelingFoot;
+import machinekit.transmission.HelicalPinion;
+import machinekit.transmission.HelicalRack;
+import machinekit.transmission.PreloadedPinionMount;
+import machinekit.transmission.Rack;
+import machinekit.transmission.SpurGear;
 
 /** SR1 tests: engineering identities, assembly interfaces, recipes, and valid owned solids. */
 class SheetRouterPartsTests {

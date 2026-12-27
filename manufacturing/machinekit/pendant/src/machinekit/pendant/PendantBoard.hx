@@ -1,8 +1,13 @@
 package machinekit.pendant;
 
 import machinekit.assembly.MachineAssembly;
-import machinekit.component.*;
-import machinekit.hmi.*;
+import machinekit.component.ComponentPort;
+import machinekit.component.PortRole;
+import machinekit.hmi.EmergencyStop;
+import machinekit.hmi.HmiPart;
+import machinekit.hmi.PanelGroup;
+import machinekit.hmi.PanelLayout;
+import machinekit.hmi.PanelSolid;
 
 /** A control port the pendant board is wired to, and the board's own port for it. */
 typedef PendantLink = {

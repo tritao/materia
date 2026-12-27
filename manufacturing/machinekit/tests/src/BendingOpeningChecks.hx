@@ -1,5 +1,14 @@
 import cadkit.sheetmetal.process.AirBending;
-import machinekit.pressbrake.planning.*;
+import machinekit.pressbrake.planning.BackgaugeStroke;
+import machinekit.pressbrake.planning.BendCandidates;
+import machinekit.pressbrake.planning.BendOrientation;
+import machinekit.pressbrake.planning.BendSetup;
+import machinekit.pressbrake.planning.BendSetupResult;
+import machinekit.pressbrake.planning.CoalPrismQuery;
+import machinekit.pressbrake.planning.GeometricGripCheck;
+import machinekit.pressbrake.planning.GripperBox;
+import machinekit.pressbrake.planning.PressGeometry;
+import machinekit.pressbrake.planning.SheetGrip;
 import machinekit.robotics.CobotClass;
 import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;

@@ -1,13 +1,20 @@
 package machinekit.transmission;
 
-import cadkit.modeling.Vector;
 import cadkit.InertiaTensor;
+import cadkit.modeling.Vector;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
-import machinekit.component.*;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
-import machinekit.transmission.GearRackSpec.GearRackCatalog;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.ComponentView;
+import machinekit.component.Connector;
+import machinekit.component.EngineeringMetadata;
 import machinekit.component.FrameMath;
+import machinekit.component.MachineComponent;
+import machinekit.transmission.GearRackSpec.GearRackCatalog;
 import materia.assembly.AssemblyFrames as F;
 
 /** One catalogue section; the host mount derives its holes from mount1…N.

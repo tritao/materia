@@ -1,7 +1,13 @@
 package machinekit.structural;
 
-import machinekit.component.*;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.Dimension;
+import machinekit.component.EngineeringMetadata;
+import machinekit.component.MachinedPlate;
 
 /** Machined host plate. Thin pads remain clearance-only; thick-host taps require
  * their explicit material/engagement policy, never a C45 insert assumption. */

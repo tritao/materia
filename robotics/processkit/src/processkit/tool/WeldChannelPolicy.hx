@@ -1,7 +1,5 @@
 package processkit.tool;
 
-import robotkit.tool.*;
-
 /**
  * Whether each of a welder's channels keeps its output through a commanded stop or an aborted motion. The arc is off
  * and the wire stopped at their safe values, and neither keeps its output: a robot that stops must not leave an arc

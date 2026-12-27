@@ -1,7 +1,12 @@
 package app.editor;
 
+import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.RootModifier;
-import haxeon.ui.core.*;
+import haxeon.ui.core.UiEvent;
+import haxeon.ui.core.UiEvent.UiEventKind;
+import haxeon.ui.core.UiKey;
+import haxeon.ui.core.View;
+import haxeon.ui.core.ViewRoot;
 import haxeon.ui.widgets.collections.TreeView;
 
 /** Space belongs to the focused tree, not to the application's global shortcuts. */

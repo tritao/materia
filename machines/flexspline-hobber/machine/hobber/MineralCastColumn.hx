@@ -1,7 +1,5 @@
 package hobber;
 
-import machinekit.hobbing.*;
-
 /** Hobber layout on the shared typed foundation model. */
 class MineralCastColumn extends machinekit.structural.MineralFoundation {
 

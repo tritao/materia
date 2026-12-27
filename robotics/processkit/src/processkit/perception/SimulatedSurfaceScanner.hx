@@ -1,7 +1,8 @@
 package processkit.perception;
 
 import processkit.work.WorkSurface;
-import robotkit.perception.*;
+import robotkit.perception.PointCloud;
+import robotkit.perception.SeededRandom;
 import spatialkit.Transform3;
 import spatialkit.Vec2;
 import spatialkit.Vec3;

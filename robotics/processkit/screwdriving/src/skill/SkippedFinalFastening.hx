@@ -1,6 +1,8 @@
 package processkit.screwdriving.skill;
 
-import robotkit.skill.*;
+import robotkit.skill.SkillLifecycle;
+import robotkit.skill.SkillResult;
+import robotkit.skill.SkillStatus;
 import robotkit.core.RobotSnapshot;
 import processkit.screwdriving.FasteningRunReport;
 import processkit.screwdriving.FasteningRunReport.FasteningPass;

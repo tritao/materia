@@ -2,9 +2,14 @@ package machinekit.hobbing;
 
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
-import materia.assembly.AssemblyFrames;
-import machinekit.component.*;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.EngineeringMetadata;
+import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 /** Separate replaceable sleeve envelope; pressure deformation is NOT solved. */
 class MandrelSleeve extends MachineComponent {
   public static function parameters():Array<ComponentParameter> return EngineeringMetadata.parameters().concat([

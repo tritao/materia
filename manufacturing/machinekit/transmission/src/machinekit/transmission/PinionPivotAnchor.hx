@@ -1,8 +1,12 @@
 package machinekit.transmission;
 
 import cadkit.parametric.HoleSpec.HoleKind;
-import machinekit.component.*;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentValues;
+import machinekit.component.EngineeringMetadata;
 import machinekit.component.FrameMath;
+import machinekit.component.MachineComponent;
+import machinekit.component.ProcurementIntent;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Machined C45 fixed clevis and closed-section reach arm. Manufacturing stock

@@ -1,7 +1,12 @@
 package machinekit.control;
 
-import machinekit.component.*;
+import machinekit.component.AssumedCatalogComponent;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.Dimension;
 import materia.assembly.AssemblyFrames as F;
 
 /** Assumed catalogue-class control cabinet with DIN rows and derived I/O. Dimensions mm; SI ratings unless stated.

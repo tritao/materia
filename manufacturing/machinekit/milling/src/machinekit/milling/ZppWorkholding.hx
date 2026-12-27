@@ -1,7 +1,8 @@
 package machinekit.milling;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.MachineComponent;
-import machinekit.standard.*;
+import machinekit.standard.FlatWasher;
+import machinekit.standard.SocketHeadCapScrew;
 import machinekit.structural.SlideInSlotNut;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;

@@ -1,6 +1,11 @@
 import spatialkit.Vec3;
-import stockkit.*;
+import stockkit.CutMove;
+import stockkit.Stock;
+import stockkit.StockColoring;
+import stockkit.StockLattice;
+import stockkit.StockPreview;
 import stockkit.StockPreviewUpdate;
+import stockkit.StockPreviewWorker;
 import toolpathkit.path.Provenance;
 import toolpathkit.tool.Tool;
 

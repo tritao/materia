@@ -1,9 +1,16 @@
 package machinekit.motion;
 
-import materia.assembly.AssemblyFrames;
-import machinekit.motion.PrecisionErrors;
-import machinekit.component.*;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentEnvelopes;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.Dimension;
+import machinekit.component.EngineeringMetadata;
+import machinekit.component.MachineComponent;
+import machinekit.motion.PrecisionErrors;
+import materia.assembly.AssemblyFrames;
 
 /** Rotary ring encoder. Reference row is Assumed: its outside, bore and height are not a product's. */
 class RotaryEncoderRing extends MachineComponent implements machinekit.motion.EncoderPart {

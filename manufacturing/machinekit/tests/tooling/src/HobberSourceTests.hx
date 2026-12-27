@@ -1,9 +1,11 @@
-import hobber.*;
+import hobber.HobberCastingPockets;
 import hobber.HobberSkeleton;
+import hobber.MineralCastBed;
+import hobber.MineralCastColumn;
+import materia.assembly.AssemblyFrames as F;
 import materia.casting.BoxAlgebra;
 import materia.casting.CastingCavities;
 import materia.casting.CastingPatterns;
-import materia.assembly.AssemblyFrames as F;
 
 /** Approved source declarations, independent of artifact export. Native kit
  * review still proves reconstruction, fixture clearance and both motion graphs. */
@@ -110,8 +112,8 @@ import materia.assembly.AssemblyFrames as F;
       ];
     for (kind in selections) {
       var foundation:machinekit.structural.MineralFoundation = kind
-        == Plinth ? new hobber.MineralCastBed(HobberSkeleton.reference())
-        : new hobber.MineralCastColumn(HobberSkeleton.reference());
+        == Plinth ? new MineralCastBed(HobberSkeleton.reference())
+        : new MineralCastColumn(HobberSkeleton.reference());
       var document = HobberMoldSetup.document(foundation, kind), input = document.input;
       var axis = kind == Plinth ? F.transformVector(document.setup.sourceToMold, 0, 0,
         1) : F.transformVector(document.setup.sourceToMold,

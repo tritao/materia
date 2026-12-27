@@ -1,6 +1,6 @@
 package machinekit.motion;
 
-import machinekit.component.*;
+import machinekit.component.ComponentValues;
 import machinekit.component.GroundStock;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;

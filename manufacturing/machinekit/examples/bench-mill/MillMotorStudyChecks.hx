@@ -1,8 +1,10 @@
-import machinekit.milling.*;
-import machinekit.assembly.*;
-import machinekit.component.*;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
+import machinekit.assembly.MachineAssembly;
+import machinekit.assembly.PosedParts;
+import machinekit.milling.MillSpindleDrivePart;
+import machinekit.milling.MillSpindleHead;
+import machinekit.milling.MillingComponents;
 
 class MillMotorStudyChecks {
   static function near(a:Float, b:Float, label:String):Void {

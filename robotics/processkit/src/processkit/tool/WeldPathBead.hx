@@ -1,7 +1,5 @@
 package processkit.tool;
 
-import robotkit.tool.*;
-
 /**
  * The weld metal laid along a path of straight seams, as the wire deposited it: one `WeldBead` per segment, each with
  * the faces' normals of its own seam (the sides of a tube lie between different faces). Each step the metal goes to

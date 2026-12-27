@@ -1,8 +1,10 @@
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
-import machinekit.motion.*;
-import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.AssemblyPreview;
+import machinekit.assembly.MachineAssembly;
+import machinekit.motion.HgReferenceData;
+import machinekit.motion.LinearRail;
+import machinekit.motion.LinearRailBlock;
 import materia.assembly.AssemblyFrames as F;
 import materia.project.SceneArtifact;
 

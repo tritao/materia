@@ -1,12 +1,11 @@
-import hobber.*;
-import hobber.HobberDrives;
-import materia.assembly.AssemblyFrames as F;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
-import machinekit.assembly.PosedParts;
-import machinekit.component.MachineComponent;
 import cadkit.modeling.Part;
 import gearkit.GearSpec;
 import gearkit.Involute;
+import hobber.HobberDrives;
+import machinekit.assembly.PosedParts;
+import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames as F;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** The retract one loading direction needs, and the head part that sets it. */
 typedef LoadingDirection = {

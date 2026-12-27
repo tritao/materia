@@ -1,10 +1,13 @@
 package machinekit.milling;
 
-import materia.assembly.AssemblyFrames;
-import cadkit.modeling.*;
-import machinekit.component.*;
+import cadkit.modeling.Vector;
+import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
 import machinekit.standard.SocketHeadCapScrew;
+import materia.assembly.AssemblyFrames;
 /** Fabricated plate: four table through holes and four top taps, centred on rectangular patterns. */
 class MillFixtureAdapter extends MachineComponent {
   static final recipe = new machinekit.cache.Once<ComponentType>();

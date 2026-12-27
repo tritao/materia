@@ -1,8 +1,7 @@
-import hobber.*;
+import cadkit.modeling.Part;
 import hobber.HobberSkeleton;
 import materia.casting.BoxAlgebra;
 import materia.casting.CastingCavities;
-import cadkit.modeling.Part;
 /** Exact support volumes, independently of assembly mates or collision exclusions. */
 class HobberDriveSupportChecks {
   static function box(b:Array<Float>):Part return machinekit.component.PartRecordings

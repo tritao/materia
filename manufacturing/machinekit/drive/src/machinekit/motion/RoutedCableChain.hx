@@ -2,9 +2,12 @@ package machinekit.motion;
 
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
-import machinekit.component.*;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.EngineeringMetadata;
+import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames as F;
 
 /** Initial routed chain body. The machine owns the axis coordinate and asks

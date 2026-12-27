@@ -1,6 +1,5 @@
 package machinekit.component;
 
-import machinekit.component.ComponentValue.*;
 import std.collections.ReadonlyArray;
 
 /** Editable, typed inputs for a named cutting tool produced by a component. */

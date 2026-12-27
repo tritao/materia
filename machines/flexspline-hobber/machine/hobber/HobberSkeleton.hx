@@ -1,29 +1,40 @@
 package hobber;
 
-import machinekit.hobbing.*;
 import machinekit.cover.WayCoverMount.MountStock;
-import machinekit.cover.*;
+import machinekit.cover.WayCoverCatalog;
+import machinekit.cover.WayCoverMount;
+import machinekit.cover.WayCoverPlan;
 
-import materia.assembly.AssemblyRecord.AssemblyFrame;
+import cadkit.modeling.Part;
+import cadkit.modeling.Vector;
+import machinekit.assembly.AxisBuilder;
+import machinekit.assembly.PosedParts;
+import machinekit.component.BoltedFace;
+import machinekit.component.ComponentParameter;
+import machinekit.component.ComponentParameterType;
+import machinekit.component.ComponentRecipeSupport;
+import machinekit.component.ComponentValue;
+import machinekit.component.ComponentValues;
+import machinekit.component.PartRecordings;
+import machinekit.motion.BallNut;
+import machinekit.motion.BallScrew;
+import machinekit.motion.ErobActuatorData as E;
+import machinekit.motion.LinearRail;
+import machinekit.motion.LinearRailSystem;
+import machinekit.motion.NutBlock;
+import machinekit.motion.ScrewLinearModuleSpec;
+import machinekit.motion.ScrewSupportUnit;
+import machinekit.motion.ServoMotor;
+import machinekit.motion.SupportedScrewDrive;
+import machinekit.structural.CastInsert;
+import machinekit.structural.CastingFeaturePatterns as Patterns;
+import machinekit.structural.InsertHoles;
+import machinekit.structural.MineralFoundation.CastInsertPlacement;
 import materia.assembly.AssemblyFrames as F;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.CastingFeature;
 import materia.casting.CastingPatterns as C;
 import materia.casting.InsertSpec;
-import machinekit.component.ComponentValues;
-import machinekit.structural.CastInsert;
-import machinekit.structural.CastingFeaturePatterns as Patterns;
-import machinekit.structural.MineralFoundation.CastInsertPlacement;
-import machinekit.structural.InsertHoles;
-import machinekit.motion.*;
-import cadkit.modeling.Part;
-import machinekit.assembly.PosedParts;
-import machinekit.component.BoltedFace;
-import cadkit.modeling.Vector;
-import machinekit.assembly.AxisBuilder;
-import machinekit.component.*;
-import machinekit.motion.BallNut;
-import machinekit.motion.ErobActuatorData as E;
-import machinekit.motion.LinearRail;
 
 typedef InsertLocation = {
   var id:String;
@@ -216,12 +227,12 @@ class HobberSkeleton {
   /** ALIGNMENT A1–A9: one derived stack in the machine frame. Part-native
    * dimensions are read from the made parts and bought guide catalogue. */
   public function heights():HobberHeightStack return heightsCache.get(() -> {
-    var guide = machinekit.motion.LinearRailSystem.catalog().get("HGH25CA");
+    var guide = LinearRailSystem.catalog().get("HGH25CA");
     if (guide == null) throw "Missing X guide";
     var rail = workDatumZ + bedRailSeatTop();
     var bottom = rail + guide.blockHeight;
     var top = bottom + xCarriageThickness;
-    var zGuide = machinekit.motion.LinearRailSystem.catalog().get("HGH15CA");
+    var zGuide = LinearRailSystem.catalog().get("HGH15CA");
     if (zGuide == null) throw "Missing Z guide";
     var zSeat = zSeatFaceNativeX + zSpineFrontColumnY - MineralCastColumn.RAIL_NATIVE_Y
       - MineralCastColumn.RAIL_INSERT_THICKNESS;
@@ -960,8 +971,8 @@ class HobberSkeleton {
   public static inline final Y_JOINT = "Ymodule/travel";
 
   // A short plain plate carries the refitted spindle seat and existing outboard arm.
-  final yModuleSpecCache = new machinekit.cache.Once<machinekit.motion.ScrewLinearModuleSpec>();
-  public function moduleSpec():machinekit.motion.ScrewLinearModuleSpec return yModuleSpecCache.get(() -> new machinekit.motion.ScrewLinearModuleSpec("HGH15CA",
+  final yModuleSpecCache = new machinekit.cache.Once<ScrewLinearModuleSpec>();
+  public function moduleSpec():ScrewLinearModuleSpec return yModuleSpecCache.get(() -> new ScrewLinearModuleSpec("HGH15CA",
     30, 140, 64, 5, 140, 290));
 
   public function moduleLift():Float return 145;
@@ -988,10 +999,10 @@ class HobberSkeleton {
 
   /** The Y module's clearance above the X rails at the swivel range, mm (the inclined plane the head must stay above). */
   public function railClearance():Float {
-    var rail = machinekit.motion.LinearRailSystem.catalog().get("HGH25CA");
+    var rail = LinearRailSystem.catalog().get("HGH25CA");
     if (rail == null) throw "Missing X guide";
     var stroke = HobberScales.stroke(this, "Y"), half = (stroke.upper - stroke.lower) / 2 + overtravel;
-    return bedRailSeatTop() + rail.railHeight + machinekit.motion.ScrewLinearModuleSpec.GAP
+    return bedRailSeatTop() + rail.railHeight + ScrewLinearModuleSpec.GAP
       + half * Math.sin(swivelRange) - nativeHobCentreZ - zTravelMin + overtravel;
   }
 

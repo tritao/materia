@@ -1,13 +1,18 @@
 package machinekit.standard;
 
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Polygon;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.threads.ThreadSpec;
 import cadkit.threads.ThreadedFace.ThreadStart;
-import machinekit.component.*;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.Dimension;
+import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames as F;
 
 /** ISO 4026 flat-point set screw, nominal dimensions, no helical collision solid.
@@ -98,7 +103,7 @@ class SocketSetScrew extends MachineComponent {
       "steel",
       false,
       values);
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
       .setToken("ratingsBasis", "Catalog").setToken("errorsBasis", "Assumed").setToken("source", "ISO 4026")));
     addConnector("drive", Face, F.axial(0, 0, 0));
     addConnector("tip", Face, F.axial(0, 0, -length));

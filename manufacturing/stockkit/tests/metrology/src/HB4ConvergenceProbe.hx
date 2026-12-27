@@ -1,13 +1,20 @@
-import gearkit.*;
+import gearkit.ConjugateRack;
+import gearkit.GearInspection;
+import gearkit.GearSpec;
+import gearkit.HobDesign;
+import gearkit.Involute;
 import std.Int64;
 import std.json.Json;
 import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
-import stockkit.*;
-import stockkit.hobbing.*;
-import stockkit.hobbing.errors.*;
-import stockkit.ring.*;
+import stockkit.hobbing.HobbingSweep;
+import stockkit.hobbing.HobbingSweepProgress;
+import stockkit.hobbing.IdealHobbingJob;
+import stockkit.hobbing.errors.InspectionRingStock;
+import stockkit.ring.RingGrid;
+import stockkit.ring.RingInterval;
+import stockkit.ring.RingStock;
 
 /** Diagnostic only: exact reference circles and schedule, with full original tool/probes. */
 class HB4ConvergenceProbe {

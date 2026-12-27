@@ -1,9 +1,16 @@
 package machinekit.hobbing;
 
-import materia.assembly.AssemblyFrames;
-import machinekit.motion.PrecisionErrors;
-import machinekit.component.*;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentEnvelopes;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.EngineeringMetadata;
+import machinekit.component.MachineComponent;
+import machinekit.component.ManufacturingRoute;
+import machinekit.motion.PrecisionErrors;
+import materia.assembly.AssemblyFrames;
 
 /** Made BT30 hob arbor. MAS BT30 shank dimensions are catalogued; hob seat,
  * face key, lock-nut thread and outboard journal are project design inputs. */

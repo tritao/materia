@@ -1,12 +1,20 @@
-import cadbridge.AssemblySimulationBridge;
 import cadbridge.AssemblyPhysicalPartView;
+import cadbridge.AssemblySimulationBridge;
+import cadkit.modeling.AssemblyState;
+import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
-import materia.assembly.AssemblyFrames;
-import cadkit.modeling.AssemblyState;
-import robotkit.model.*;
-import robotkit.runtime.*;
+import robotkit.model.CollisionApproximation;
+import robotkit.model.CollisionShape;
+import robotkit.model.Frame;
+import robotkit.model.Joint;
+import robotkit.model.JointCoupling;
+import robotkit.model.JointType;
+import robotkit.model.Link;
+import robotkit.runtime.RobotRuntimeBlueprint;
+import robotkit.runtime.RobotRuntimeCompiler;
+import robotkit.runtime.RobotRuntimeIdentity;
 import robotkit.simulation.SimulatedContactSurfaces;
 
 /** Runtime built from reviewed meshes, with explicit collision and mass assumptions for physics. */

@@ -1,6 +1,9 @@
 package processkit.skill;
 
-import robotkit.skill.*;
+import robotkit.skill.Skill;
+import robotkit.skill.SkillLifecycle;
+import robotkit.skill.SkillResult;
+import robotkit.skill.SkillStatus;
 
 import processkit.perception.SurfaceRegistration;
 import processkit.perception.SurfaceRegistrationResult;

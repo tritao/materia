@@ -1,16 +1,20 @@
 package machinekit.milling;
 
-import materia.assembly.AssemblyFrames;
+import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.modeling.Plane;
-import machinekit.component.*;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
-import machinekit.motion.ServoMotor;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
 import machinekit.motion.LeadshineServo;
+import machinekit.motion.ServoMotor;
 import machinekit.transmission.TimingBelt;
 import machinekit.transmission.TimingPulley;
+import materia.assembly.AssemblyFrames;
 
 /** Editable drive selection carried by the actual mounting plate recipe.
  * Geometry is a redesign study, not a supplier-qualified mount or enclosure.

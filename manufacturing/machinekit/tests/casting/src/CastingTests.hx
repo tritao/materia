@@ -1,5 +1,7 @@
-import hobber.*;
-import machinekit.component.*;
+import machinekit.component.ComponentParameter;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
 import machinekit.component.ComponentRecipeSupport as P;
 import machinekit.structural.MineralCasting;
 import machinekit.structural.MineralFoundation;

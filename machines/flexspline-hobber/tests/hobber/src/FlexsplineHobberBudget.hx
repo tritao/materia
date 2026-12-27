@@ -1,9 +1,18 @@
 import std.text.StringBuilder;
-import gearkit.*;
-import stockkit.*;
-import stockkit.ring.*;
-import stockkit.hobbing.*;
-import stockkit.hobbing.errors.*;
+import gearkit.ErrorBudget;
+import gearkit.ErrorBudget.BudgetSource;
+import gearkit.GearInspection;
+import gearkit.GearMeasurement;
+import gearkit.Iso1328;
+import stockkit.ring.RingGrid;
+import stockkit.ring.RingStock;
+import stockkit.hobbing.HobbingSweep;
+import stockkit.hobbing.IdealHobbingJob;
+import stockkit.hobbing.errors.FaceEndpointStock;
+import stockkit.hobbing.errors.HobbingErrorJob;
+import stockkit.hobbing.errors.HobbingErrorSource;
+import stockkit.hobbing.errors.InspectionRingStock;
+import stockkit.hobbing.errors.RingCompliance;
 
 /** Reproducible physical source studies. Ideal baseline, independent simulated
     HB7 sync residual, and frozen HB10 radial loads: neither is injected twice. */

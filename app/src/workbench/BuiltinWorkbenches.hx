@@ -8,15 +8,17 @@ import app.editor.ObjectKindProvider;
  * plugin workbench factories registered at startup.
  */
 class BuiltinWorkbenches {
+  @:processWide("registered workbench plugin factories, configured at startup or in tests")
   static final pluginFactories:Array<() -> Workbench> = [];
+  @:processWide("registered architecture workbench plugin factories, configured at startup or in tests")
   static final architecturePluginFactories:Array<(ArchitectureSession) -> Workbench> = [];
 
   /** Register an additional `Workbench` factory included in every `standard()` registry. */
-  public static function registerPluginFactory(@:escaping factory:() -> Workbench):Void
+  public static function registerPluginFactory(escaping factory:() -> Workbench):Void
     pluginFactories.push(factory);
 
   /** Register an additional document-local `Workbench` factory attached to building documents. */
-  public static function registerArchitecturePluginFactory(@:escaping factory:(ArchitectureSession) -> Workbench):Void
+  public static function registerArchitecturePluginFactory(escaping factory:(ArchitectureSession) -> Workbench):Void
     architecturePluginFactories.push(factory);
 
   /** Clear dynamically registered plugin workbench factories (primarily for tests). */

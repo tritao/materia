@@ -2,7 +2,8 @@ import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.TimelineModel;
 import machinekit.assembly.AssemblyPreview;
-import machinekit.pendant.*;
+import machinekit.pendant.PendantCaseDocument;
+import machinekit.pendant.ReferencePendant;
 import materia.project.SceneArtifact;
 import materia.project.SceneSourceMap;
 

@@ -1,8 +1,10 @@
 package machinekit.motion;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
-import machinekit.component.*;
+import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
 import machinekit.motion.SfsFamilyData.SfsNutReference;
 
 /** High-lead SFS flange nut from the pinned spec sheet (`SfsFamilyData`): barrel, flange with two flats at the screw

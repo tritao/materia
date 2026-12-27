@@ -38,6 +38,7 @@ class HxonDocumentOpenerRegistry {
     new BlueprintAssemblyDocumentOpener(),
     new MechanicalRecipeDocumentOpener()
   ];
+  @:processWide("registered custom HXON document openers, configured at startup or in tests")
   static final customOpeners:Array<HxonDocumentOpener> = [];
 
   /** Register an additional opener checked ahead of the built-in openers. */

@@ -2,10 +2,18 @@ package machinekit.hobbing;
 
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
-import materia.assembly.AssemblyFrames;
-import machinekit.motion.PrecisionErrors;
-import machinekit.component.*;
+import machinekit.component.CollisionHullFacet;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentEnvelopes;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.Dimension;
+import machinekit.component.EngineeringMetadata;
+import machinekit.component.MachineComponent;
+import machinekit.motion.PrecisionErrors;
+import materia.assembly.AssemblyFrames;
 
 /** Hydraulic expanding mandrel. Reference row is Assumed; dimensions are simplified envelopes.
     Pressure naming: `oilPressure`/`maxOilPressure` are the pressures of the oil inside the sleeve (MPa range, set

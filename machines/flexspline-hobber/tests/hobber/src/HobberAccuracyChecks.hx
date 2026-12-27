@@ -1,5 +1,10 @@
-import hobber.*;
-import machinekit.hobbing.*;
+import hobber.HobberAccuracyBudget.AccuracyAxis;
+import hobber.HobberAccuracyBudget.AccuracyContributor;
+import hobber.HobberAccuracyBudget.AccuracyRunout;
+import hobber.HobberAccuracyBudget.HobberAccuracyInputs;
+import hobber.HobberScales;
+import hobber.HobberSkeleton;
+import machinekit.hobbing.OutboardSupport;
 import hobber.HobberAccuracyBudget;
 import machinekit.motion.PrecisionErrors;
 import materia.assembly.AssemblyFrames as F;
@@ -23,7 +28,7 @@ class HobberAccuracyChecks {
 
   /** Abbe offset (scale line to hob centre) and the thermal loop lengths of each scale, from the posed machine at the initial joint values. */
   static function axes(machine:FlexsplineHobber):Array<AccuracyAxis> {
-    var poses = machine.solvedPoses(), back = F.inverse(hobber.HobberSkeleton.reference().workFrame()), out = [];
+    var poses = machine.solvedPoses(), back = F.inverse(HobberSkeleton.reference().workFrame()), out = [];
     var hobPose = poses.get("hob");
     if (hobPose == null) throw "missing hob pose";
     var tool = F.compose(hobPose, machine.hob.connector("centre").frame);
@@ -70,7 +75,7 @@ class HobberAccuracyChecks {
     for (t in machine.travel) {
       if (t.id == "Z") i.strokeMm = t.upper - t.lower;
     }
-    var poses = machine.solvedPoses(), back = F.inverse(hobber.HobberSkeleton.reference().workFrame());
+    var poses = machine.solvedPoses(), back = F.inverse(HobberSkeleton.reference().workFrame());
     var hobPose = poses.get("hob");
     if (hobPose == null) throw "missing hob pose";
     var tool = F.transformPoint(F.compose(back, F.compose(hobPose, machine.hob.connector("centre").frame)), 0,

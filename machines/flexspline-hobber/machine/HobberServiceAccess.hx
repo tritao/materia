@@ -1,13 +1,9 @@
-import hobber.*;
-import gearkit.*;
-import machinekit.assembly.*;
-import machinekit.component.*;
+import hobber.HobberChipCover;
+import hobber.HobberDrives;
 import machinekit.design.DesignRequirement;
-import machinekit.motion.*;
-import machinekit.hobbing.*;
-import machinekit.power.*;
-import materia.assembly.AssemblyFrames as F;
+import machinekit.hobbing.HobSpindle;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
+import materia.assembly.AssemblyFrames as F;
 
 class HobberServiceAccess {
   final machine:FlexsplineHobber;

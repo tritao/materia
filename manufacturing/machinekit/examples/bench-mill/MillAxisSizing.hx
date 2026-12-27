@@ -1,7 +1,12 @@
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.MachineComponent;
-import machinekit.motion.*;
-import machinekit.milling.*;
+import machinekit.milling.MillBeltSpindle;
+import machinekit.milling.MillCapacityLayout;
+import machinekit.milling.MillSpindleDrivePart;
+import machinekit.motion.LeadScrew;
+import machinekit.motion.LeadScrewNut;
+import machinekit.motion.LeadshineServo;
+import machinekit.motion.ServoMotor;
 import machinekit.transmission.TimingBelt;
 import machinekit.transmission.TimingPulley;
 /** The move a sizing screen assumes: a cutting traverse at `feed` against `cuttingN`, a rapid return, a powered dwell. */

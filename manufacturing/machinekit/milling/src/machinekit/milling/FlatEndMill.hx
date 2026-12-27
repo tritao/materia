@@ -1,12 +1,17 @@
 package machinekit.milling;
 
-import materia.assembly.AssemblyFrames;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
-import machinekit.component.*;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.Dimension;
+import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /** Visible flat cutter envelope, origin at tool tip. The buried shank is not
  * represented; stickout is measured from the collet's front face. */

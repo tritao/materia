@@ -1,7 +1,5 @@
 package hobber;
 
-import machinekit.hobbing.*;
-
 import hobber.HobberDrives.HobberDriveAxis;
 import machinekit.component.BoltedFace;
 import machinekit.standard.SocketHeadCapScrew;

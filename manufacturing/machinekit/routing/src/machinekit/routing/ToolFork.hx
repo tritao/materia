@@ -2,8 +2,12 @@ package machinekit.routing;
 
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
-import machinekit.component.*;
+import machinekit.component.AssumedCatalogComponent;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
 import materia.assembly.AssemblyFrames as F;
 
 /** Assumed catalogue-class open ISO30 rack fork. Dimensions mm; SI ratings unless stated.

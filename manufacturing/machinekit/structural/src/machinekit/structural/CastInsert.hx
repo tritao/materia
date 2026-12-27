@@ -1,14 +1,20 @@
 package machinekit.structural;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
-import machinekit.component.*;
+import machinekit.component.BoltedFace;
+import machinekit.component.BomItem;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
-import materia.casting.InsertSpec.InsertRole;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 import materia.casting.CastingSolid;
+import materia.casting.InsertOrigin;
 import materia.casting.InsertSpec.InsertBody;
 import materia.casting.InsertSpec.InsertBodyCodec;
-import materia.casting.InsertOrigin;
+import materia.casting.InsertSpec.InsertRole;
 
 /** Cast-in steel design envelope; local +Z is the finished mounting-plane normal. */
 class CastInsert extends MachineComponent {

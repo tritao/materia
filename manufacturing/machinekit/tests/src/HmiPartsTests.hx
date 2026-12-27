@@ -1,12 +1,18 @@
-import machinekit.component.Same;
+import cadkit.modeling.FootprintGeometry;
+import machinekit.catalog.CatalogMetadata;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameterType;
 import machinekit.component.ComponentValues;
-import machinekit.catalog.CatalogMetadata;
 import machinekit.component.MachineComponent;
 import machinekit.component.PanelMountFacet;
-import cadkit.modeling.FootprintGeometry;
-import machinekit.hmi.*;
+import machinekit.component.Same;
+import machinekit.hmi.ControlCatalogs;
+import machinekit.hmi.EmergencyStop;
+import machinekit.hmi.HandWheel;
+import machinekit.hmi.HmiComponents;
+import machinekit.hmi.HmiPart;
+import machinekit.hmi.PartPresets;
+import machinekit.hmi.PushButton;
 import materia.assembly.AssemblyFrames;
 
 class HmiPartsTests {

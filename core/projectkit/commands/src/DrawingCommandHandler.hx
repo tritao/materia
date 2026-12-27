@@ -72,19 +72,17 @@ class DrawingCommandHandler implements DrawingCommandService {
         final annotations = MechanicalDrawingDocument.annotationCount(state);
         var sourceErr:Null<String> = null;
         if (state.source != "") {
-          switch choice {
-            case FromPath(drawingPath):
-              final target = Path.of(state.source);
-              final resolved = if (target.isAbsolute()) {
-                state.source;
-              } else {
-                final parent = Path.of(drawingPath).parent();
-                parent == null ? state.source : parent.join(state.source).toString();
-              };
-              if (!Files.metadata(resolved).isOk()) {
-                sourceErr = 'Referenced drawing source not found: "$resolved"';
-              }
-            case FromSource(_):
+          if (choice is FromPath(drawingPath)) {
+            final target = Path.of(state.source);
+            final resolved = if (target.isAbsolute()) {
+              state.source;
+            } else {
+              final parent = Path.of(drawingPath).parent();
+              parent == null ? state.source : parent.join(state.source).toString();
+            };
+            if (!Files.metadata(resolved).isOk()) {
+              sourceErr = 'Referenced drawing source not found: "$resolved"';
+            }
           }
         }
         Ok(DrawingValidationResult(sourceErr == null, state.sheetNumber, state.format,

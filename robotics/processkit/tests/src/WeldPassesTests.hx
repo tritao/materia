@@ -1,6 +1,9 @@
-import robotkit.core.RobotSnapshot;
-import robotkit.skill.*;
 import processkit.skill.WeldPasses;
+import robotkit.core.RobotSnapshot;
+import robotkit.skill.Skill;
+import robotkit.skill.SkillLifecycle;
+import robotkit.skill.SkillResult;
+import robotkit.skill.SkillStatus;
 
 private class PassFixture implements Skill {
   public var starts:Int = 0;

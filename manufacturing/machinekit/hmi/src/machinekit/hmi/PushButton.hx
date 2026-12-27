@@ -1,12 +1,15 @@
 package machinekit.hmi;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Footprint;
 import cadkit.threads.SurfaceDetail.DisplayBinding;
 import cadkit.threads.SurfaceDetail.DisplaySpec;
-import machinekit.component.*;
-import materia.assembly.AssemblyDefinition.AssemblyJointLimits;
+import machinekit.component.ComponentParameter;
+import machinekit.component.ComponentPort;
 import machinekit.component.ComponentRecipeSupport as R;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import materia.assembly.AssemblyDefinition.AssemblyJointLimits;
+import materia.assembly.AssemblyFrames;
 
 /**
  * A 16 mm panel push button: a bezel flange and a domed cap in front, a threaded barrel through the panel

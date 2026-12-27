@@ -1,8 +1,12 @@
 import SheetRouterVacuum.RouterVacuumReport;
-import camkit.*;
+import camkit.CamContour;
+import camkit.CamJob;
+import camkit.CamSheetOrder;
 import camkit.CamSheetOrder.CamSheetOperation;
 import spatialkit.Vec3;
-import stockkit.*;
+import stockkit.CutMoves;
+import stockkit.Stock;
+import stockkit.StockLattice;
 import toolpathkit.tool.Tool;
 
 /** Both-bed cabinet retention check using generated CAM, native cuts and the SR8 component/pressure model. */

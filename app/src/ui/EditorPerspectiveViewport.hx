@@ -1354,14 +1354,14 @@ class EditorPerspectiveViewport implements View implements Observable implements
   public function beginMatePick(tool:MatePickTool):Void ViewportInputController.beginMatePick(this, tool);
 
   /** Generic single-point surface pick mode usable by any workbench tool (e.g. extrusion mounting). */
-  public function beginPointPick(prompt:String, @:escaping pick:(String, Array<Float>) -> Bool,
-      @:escaping cancelled:() -> Void):Void
+  public function beginPointPick(prompt:String, escaping pick:(String, Array<Float>) -> Bool,
+      escaping cancelled:() -> Void):Void
     ViewportInputController.beginPointPick(this, prompt, pick, cancelled);
 
   public function cancelPointPick():Void ViewportInputController.cancelExtrusionPick(this);
 
-  public function beginExtrusionPick(@:escaping pick:(String, Array<Float>) -> Bool,
-      @:escaping cancelled:() -> Void):Void
+  public function beginExtrusionPick(escaping pick:(String, Array<Float>) -> Bool,
+      escaping cancelled:() -> Void):Void
     beginPointPick("Pick a profile mounting surface (Esc cancels)", pick, cancelled);
 
   public function cancelExtrusionPick():Void cancelPointPick();

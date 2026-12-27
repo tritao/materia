@@ -1,11 +1,10 @@
-import hobber.*;
-import machinekit.hobbing.*;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.component.PartNumberLint;
+import machinekit.hobbing.Hob;
 import machinekit.transmission.TimingBeltProfile;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
@@ -1080,7 +1079,7 @@ class PartNumberKeyTests {
       || PartNumberLint.problems(toolService).length != 0) {
       throw 'Tool service identity: $toolService';
     }
-    var hob = machinekit.hobbing.Hob.recipeType().create().bom.partNumber;
+    var hob = Hob.recipeType().create().bom.partNumber;
     if (hob != "HOB-ASSUMED-M0.3-D32-B16-1S-12G" || PartNumberLint.problems(hob).length != 0)
       throw 'Hob identity: $hob';
     var driverA = new machinekit.motion.MotorDriver("GENERIC-TMC2209", new machinekit.power.PhaseRmsCurrent(1), 1);

@@ -1,10 +1,14 @@
-import std.text.StringBuilder;
 import cadkit.Shape;
 import cadkit.cache.DiskStore;
 import cadkit.cache.OpCache;
-import gearkit.*;
+import gearkit.ConjugateRack;
+import gearkit.GearSpec;
+import gearkit.HobDesign;
+import gearkit.Involute;
+import machinekit.hobbing.Hob;
+import machinekit.hobbing.HobSolid;
 import std.bytes.Bytes;
-import machinekit.hobbing.*;
+import std.text.StringBuilder;
 
 /**
  * The standing gate for the kernel cache on a real machine component: a small hob (gashes cut and fused into a bored cylinder)

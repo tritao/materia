@@ -1,10 +1,9 @@
-import materia.project.FileAccess;
-import hobber.*;
 import hobber.HobberSkeleton;
 import materia.assembly.AssemblyFrames as F;
-import materia.casting.BoxAlgebra;
 import materia.casting.Box3;
+import materia.casting.BoxAlgebra;
 import materia.casting.CastingRecordCodec as R;
+import materia.project.FileAccess;
 
 /** One X position of the beam screen; relative deflections are radial then vertical, in micrometres. */
 typedef FoundationBeamSample = {

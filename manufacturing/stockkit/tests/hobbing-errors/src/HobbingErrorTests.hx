@@ -1,8 +1,23 @@
 import MetrologyTests.SyntheticGearRings;
-import gearkit.*;
+import gearkit.ConjugateRack;
+import gearkit.ErrorBudget;
+import gearkit.ErrorBudget.BudgetSource;
+import gearkit.GearInspection;
+import gearkit.GearMeasurement;
+import gearkit.GearSpec;
+import gearkit.HobDesign;
+import gearkit.Involute;
 import spatialkit.Vec3;
-import stockkit.hobbing.*;
-import stockkit.hobbing.errors.*;
+import stockkit.hobbing.HobbingAxes;
+import stockkit.hobbing.HobbingKeyframe;
+import stockkit.hobbing.HobbingMotion;
+import stockkit.hobbing.HobbingSweep;
+import stockkit.hobbing.IdealHobbingJob;
+import stockkit.hobbing.errors.FaceEndpointStock;
+import stockkit.hobbing.errors.HobbingErrorJob;
+import stockkit.hobbing.errors.HobbingErrorSource;
+import stockkit.hobbing.errors.InspectionRingStock;
+import stockkit.hobbing.errors.RingCompliance;
 class HobbingErrorTests {
   static var checks = 0;
   static function check(ok:Bool, label:String):Void {

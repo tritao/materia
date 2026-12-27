@@ -171,7 +171,8 @@ class SimulatedTools implements SessionMember implements SessionStopSafety imple
       stickoutMm: welding.stickoutMm));
   }
 
-  public function addScrewdriver(driver:processkit.screwdriving.simulation.SimulatedScrewdriver):processkit.screwdriving.simulation.SimulatedScrewdriver {
+  public function addScrewdriver(driver:processkit.screwdriving.simulation.SimulatedScrewdriver):processkit.screwdriving
+    .simulation.SimulatedScrewdriver {
     screwdrivers.push(driver);
     return driver;
   }

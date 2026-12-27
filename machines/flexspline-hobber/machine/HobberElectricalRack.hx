@@ -1,12 +1,15 @@
-import hobber.*;
-import gearkit.*;
-import machinekit.assembly.*;
-import machinekit.component.*;
+import hobber.HobberElectricalPanel;
+import hobber.HobberSkeleton;
 import machinekit.control.BissMaster;
 import machinekit.design.DesignRequirement;
-import machinekit.motion.*;
-import machinekit.hobbing.*;
-import machinekit.power.*;
+import machinekit.motion.MotorDriver;
+import machinekit.motion.RotaryAxisSpec;
+import machinekit.power.AcMains;
+import machinekit.power.AcRmsVoltage;
+import machinekit.power.DcCurrent;
+import machinekit.power.PhaseRmsCurrent;
+import machinekit.power.ThreePhaseDcSupply;
+import machinekit.power.ThreePhaseRectifier;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 
 class HobberElectricalRack extends HobberUnit {

@@ -1,11 +1,14 @@
 package machinekit.hobbing;
 
+import machinekit.assembly.MachineAssembly;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
+import machinekit.motion.CrossedRollerBearing;
+import machinekit.motion.RotaryEncoderRing;
+import machinekit.motion.TorqueMotor;
+import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
-import machinekit.assembly.MachineAssembly;
-import machinekit.component.*;
-import machinekit.motion.*;
-import materia.assembly.AssemblyDefinition.AssemblyJointType;
 
 /** C-axis package. Joint units rad/rad/s/N m. The clamp is hardware, not active motion coupling. */
 class RotaryTable extends MachineAssembly implements machinekit.assembly.PrecisionRotaryAxis {

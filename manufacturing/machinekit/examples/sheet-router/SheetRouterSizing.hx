@@ -4,9 +4,15 @@ import machinekit.sizing.LinearDriveSizing.LinearDriveInput;
 import machinekit.sizing.RackDriveSizing;
 import machinekit.sizing.RackDriveSizing.RackCompliance;
 import machinekit.sizing.RackDriveSizing.RackToothStrength;
-import machinekit.motion.*;
-import machinekit.transmission.*;
-import machinekit.component.*;
+import machinekit.motion.BrakeServo;
+import machinekit.motion.LeadScrew;
+import machinekit.motion.LeadScrewNut;
+import machinekit.motion.PlanetaryReducer;
+import machinekit.motion.ServoMotor;
+import machinekit.transmission.HelicalPinion;
+import machinekit.transmission.HelicalRack;
+import machinekit.transmission.PreloadedPinionMount;
+import machinekit.transmission.TimingBelt;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import SheetRouterRackRating.RouterRackRating;
 

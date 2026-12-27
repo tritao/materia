@@ -1,14 +1,22 @@
 package app.editor.chrome;
 
 import app.ui.EditorSceneTree;
-import haxeon.ui.*;
-import haxeon.ui.core.*;
+import haxeon.ui.Insets;
+import haxeon.ui.LayoutAxis;
+import haxeon.ui.LayoutStyle;
+import haxeon.ui.Rect;
+import haxeon.ui.core.View;
 import haxeon.ui.widgets.Keyed;
-import haxeon.ui.widgets.collections.*;
-import haxeon.ui.widgets.controls.*;
-import haxeon.ui.widgets.layout.*;
-import haxeon.ui.widgets.text.Text;
+import haxeon.ui.widgets.collections.TreeView;
+import haxeon.ui.widgets.collections.TreeView.TreeRootMetadata;
+import haxeon.ui.widgets.collections.TreeView.TreeViewModel;
+import haxeon.ui.widgets.controls.Button;
+import haxeon.ui.widgets.controls.Button.ButtonVariant;
+import haxeon.ui.widgets.controls.Checkbox;
+import haxeon.ui.widgets.layout.Column;
+import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.overlays.Popup;
+import haxeon.ui.widgets.text.Text;
 
 /** A second view of the scene tree, with independent expansion and no selection side effects. */
 class VisibilityPanel implements TreeViewModel {

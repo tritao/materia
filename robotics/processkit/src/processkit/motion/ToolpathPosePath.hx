@@ -8,7 +8,6 @@ import motionkit.path.PoseMath;
 import motionkit.path.PosePath;
 import motionkit.path.PosePrimitive;
 import motionkit.path.PoseWaypoint;
-import motionkit.robot.*;
 import processkit.path.Toolpath;
 import spatialkit.Transform3;
 

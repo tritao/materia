@@ -1,13 +1,18 @@
 package machinekit.assembly;
 
+import cadkit.modeling.AssemblyState;
 import machinekit.assembly.MachineAssembly;
-import machinekit.component.*;
-import machinekit.motion.*;
-import machinekit.standard.*;
+import machinekit.component.MachineComponent;
+import machinekit.motion.LeadScrew;
+import machinekit.motion.LeadScrewNut;
+import machinekit.motion.MotorMount;
+import machinekit.motion.ShaftCoupling;
+import machinekit.standard.FlatWasher;
+import machinekit.standard.RetainingRing;
+import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import cadkit.modeling.AssemblyState;
 
 typedef AxisClearance = {
   var travel:Float;

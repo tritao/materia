@@ -9,7 +9,7 @@ import processkit.work.RasterToolpathGenerator;
 import processkit.work.SourceKind;
 import processkit.work.WorkSurface;
 import robotkit.collision.CollisionClearance;
-import robotkit.manipulation.*;
+import robotkit.manipulation.Manipulator;
 import robotkit.model.CollisionShape;
 import robotkit.spatial.SpatialOps;
 import spatialkit.Pose2;

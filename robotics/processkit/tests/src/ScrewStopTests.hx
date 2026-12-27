@@ -1,4 +1,9 @@
-import processkit.screwdriving.*;
+import processkit.screwdriving.ScrewPlan;
+import processkit.screwdriving.ScrewdriverOutputs;
+import processkit.screwdriving.ScrewdriverReading;
+import processkit.screwdriving.ScrewdrivingMotion;
+import processkit.screwdriving.ScrewdrivingRunner;
+import processkit.screwdriving.TighteningProgram;
 import robotkit.tool.ScrewdriverContract;
 import spatialkit.Transform3;
 

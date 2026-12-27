@@ -1,6 +1,6 @@
 package processkit.tool;
 
-import robotkit.tool.*;
+import robotkit.tool.ConvexSolid;
 import spatialkit.Transform3;
 
 /**

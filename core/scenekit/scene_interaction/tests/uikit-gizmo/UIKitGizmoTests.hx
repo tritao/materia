@@ -1,8 +1,11 @@
 import haxeon.ui.FontCollection;
-import haxeon.ui.core.*;
-import nativekit.scene.gizmo.*;
-import nativekit.scene.gizmo.uikit.*;
+import haxeon.ui.core.NodeId;
+import haxeon.ui.core.UiEvent;
+import haxeon.ui.core.UiEvent.UiEventKind;
+import nativekit.scene.gizmo.GizmoBasis;
+import nativekit.scene.gizmo.GizmoCamera;
 import nativekit.scene.gizmo.uikit.GizmoTool;
+import nativekit.scene.gizmo.uikit.TransformGizmoOverlay;
 import spatialkit.Vec3;
 
 /** Independent consumer: no Beartooth, World, asset, procedural or history imports. */

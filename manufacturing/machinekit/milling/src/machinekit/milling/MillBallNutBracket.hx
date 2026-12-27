@@ -1,10 +1,14 @@
 package machinekit.milling;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Vector;
-import machinekit.component.*;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
 import machinekit.motion.BallNut;
+import materia.assembly.AssemblyFrames;
 
 /** SFU1605 flange bracket, shaft +Z, up +Y. Optional top foot attaches under a table. */
 class MillBallNutBracket extends MachineComponent {

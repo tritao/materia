@@ -1,6 +1,18 @@
-import camkit.*;
+import camkit.CamSheetNester;
+import camkit.CamSheetNester.CamNestStock;
+import camkit.CamSheetProfiles;
 import camkit.CamSheetNester.CamNestResult;
-import materia.sheet.*;
+import materia.sheet.SheetCutPlan;
+import materia.sheet.SheetFreeLayout;
+import materia.sheet.SheetInventory;
+import materia.sheet.SheetPartRequirement;
+import materia.sheet.SheetPlanExporter;
+import materia.sheet.SheetPlanValidator;
+import materia.sheet.SheetPolygon;
+import materia.sheet.SheetPolygon.SheetPoint;
+import materia.sheet.SheetProjectCodec;
+import materia.sheet.SheetProjectRecord;
+import materia.sheet.SheetStockSpec;
 import materia.sheet.SheetPolygon.SheetShape;
 
 class SheetNestingChecks {

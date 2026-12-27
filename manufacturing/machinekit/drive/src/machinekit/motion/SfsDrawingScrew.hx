@@ -1,8 +1,11 @@
 package machinekit.motion;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
-import machinekit.component.*;
+import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.Dimension;
 
 /** An SFS ground screw with ends machined for Vallder BK25/BF25 supports (to order). Lengths come from the audited
  * support datums (`VallderSupportSeats`): the fixed journal runs from the race shoulder on the BK25's rear sleeve to its

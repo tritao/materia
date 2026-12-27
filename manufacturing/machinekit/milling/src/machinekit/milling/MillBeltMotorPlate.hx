@@ -1,7 +1,11 @@
 package machinekit.milling;
 
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentRecipeSupport;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
-import machinekit.component.*;
 
 /** X return-drive motor plate, across X, shaft along Y, bottom Z=0.
  * Fits a machined saddle recess; its pilot and bolt holes follow the selected motor's flange.

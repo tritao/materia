@@ -11,7 +11,7 @@ import std.fs.Files;
 class SheetCommandHandler implements SheetCommandService {
   final currentDocument:() -> Null<DocumentHxon>;
 
-  public function new(@:escaping currentDocument:() -> Null<DocumentHxon>) {
+  public function new(escaping currentDocument:() -> Null<DocumentHxon>) {
     this.currentDocument = currentDocument;
   }
 

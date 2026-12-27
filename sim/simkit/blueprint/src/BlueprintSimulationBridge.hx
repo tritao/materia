@@ -122,12 +122,6 @@ class BlueprintGeometryCache {
   }
 }
 
-/**
- * Projects a live ADR-006 `BlueprintAssemblySession` into local-frame `EditorScene` geometry,
- * Layer 3 `simkit.assembly.AssemblySimModel` (compiled via `AssemblyArticulationCompiler` with
- * real OCCT-measured collision bounds and resolved port frames), `AssemblyDefinition`,
- * `AssemblyStateRecord`, and `AssemblyPhysicalData` for Machine Control and MuJoCo Play.
- */
 /** Headless read-only contract implemented by live blueprint assembly sessions for scene/sim projection. */
 interface BlueprintSceneSource {
   public private(set) var assembly:Null<EvaluatedAssembly>;
@@ -139,6 +133,12 @@ interface BlueprintSceneSource {
   function resolvePortPosesForOccurrence(occ:ResolvedOccurrence):Map<String, BlueprintPose>;
 }
 
+/**
+ * Projects a live ADR-006 `BlueprintAssemblySession` into local-frame `EditorScene` geometry,
+ * Layer 3 `simkit.assembly.AssemblySimModel` (compiled via `AssemblyArticulationCompiler` with
+ * real OCCT-measured collision bounds and resolved port frames), `AssemblyDefinition`,
+ * `AssemblyStateRecord`, and `AssemblyPhysicalData` for Machine Control and MuJoCo Play.
+ */
 class BlueprintSimulationBridge {
   public static inline final OBJECT_PREFIX = "blueprint:";
   public static function objectId(occurrenceId:String):String return OBJECT_PREFIX + occurrenceId;

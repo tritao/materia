@@ -1,6 +1,6 @@
 package hobber;
 
-import machinekit.hobbing.*;
+import machinekit.hobbing.HobSpindle;
 
 import machinekit.assembly.PosedParts;
 import machinekit.component.PartRecordings;

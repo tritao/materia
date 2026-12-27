@@ -1,8 +1,9 @@
-import machinekit.structural.RadialPinionAssembly;
-import machinekit.transmission.*;
-import machinekit.assembly.PosedParts;
-import materia.assembly.AssemblyFrames as F;
 import cadkit.modeling.AssemblyState;
+import machinekit.assembly.PosedParts;
+import machinekit.structural.RadialPinionAssembly;
+import machinekit.transmission.RackGeometry;
+import machinekit.transmission.RadialPinionCarrier;
+import materia.assembly.AssemblyFrames as F;
 
 /** Verify physical ownership and the radial displacement of the carried drive,
  * rather than merely checking the drawn lever's orientation. */

@@ -1,6 +1,9 @@
-import machinekit.assembly.MachineAssembly;
-import machinekit.motion.*;
 import MillAxisSizing.AxisDuty;
+import machinekit.assembly.MachineAssembly;
+import machinekit.motion.LeadScrew;
+import machinekit.motion.LeadScrewThread;
+import machinekit.motion.LeadshineServo;
+import machinekit.motion.SfsFamilyData;
 
 /** The smallest servo that carries one screw's duty with the reserve. */
 typedef DriveMotorChoice = {

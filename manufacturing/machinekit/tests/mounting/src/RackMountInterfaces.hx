@@ -1,6 +1,12 @@
 import machinekit.assembly.AxisBuilder;
-import machinekit.structural.*;
-import machinekit.standard.*;
+import machinekit.standard.SocketHeadCapScrew;
+import machinekit.standard.SocketSetScrew;
+import machinekit.structural.InsertHoles;
+import machinekit.structural.LinearMountNutCassette;
+import machinekit.structural.LinearMountReplication;
+import machinekit.structural.LinearMountSteel;
+import machinekit.structural.MountDrilledPlate;
+import machinekit.structural.RectTubeMember;
 import materia.assembly.AssemblyFrames as F;
 import materia.casting.InsertHole;
 

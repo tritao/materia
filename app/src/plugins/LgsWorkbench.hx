@@ -295,7 +295,7 @@ class LgsWorkbench implements Workbench implements Observable {
   public function projectArchitecture(geometry:ArchitectureGeometry, records:Array<SceneObjectData>):Void
     project(geometry, records);
 
-  public function handles(state:ArchitectureSession, scene:EditorScene):Null<app.ui.ViewportParameters>
+  public function handles(state:ArchitectureSession, scene:EditorScene):Null<ViewportParameters>
     return new StudHandles(state, scene, this);
 
   static function wall(state:ArchitectureSession, scene:EditorScene):Null<Wall> {

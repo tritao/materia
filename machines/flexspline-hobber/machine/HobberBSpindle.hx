@@ -1,13 +1,20 @@
-import hobber.*;
-import gearkit.*;
-import machinekit.assembly.*;
-import machinekit.component.*;
+import gearkit.ConjugateRack;
+import gearkit.GearSpec;
+import gearkit.HobDesign;
+import hobber.HobberCoolantPort;
+import hobber.HobberMotorCradle;
+import hobber.HobberOutboardCarrier;
+import hobber.HobberSkeleton;
+import hobber.HobberSpindleSeat;
+import machinekit.component.ComponentValues;
 import machinekit.design.DesignRequirement;
-import machinekit.motion.*;
-import machinekit.hobbing.*;
-import machinekit.power.*;
-import materia.assembly.AssemblyFrames as F;
+import machinekit.hobbing.Hob;
+import machinekit.hobbing.HobSpindle;
+import machinekit.hobbing.OutboardBearingPart;
+import machinekit.hobbing.OutboardSupport;
+import machinekit.motion.SpindleBearing;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
+import materia.assembly.AssemblyFrames as F;
 
 class HobberBSpindle extends HobberUnit {
   public final spindle:HobSpindle;

@@ -1,5 +1,7 @@
 import spatialkit.Vec3;
-import stockkit.*;
+import stockkit.CutMove;
+import stockkit.Stock;
+import stockkit.StockLattice;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.path.Provenance;
 import toolpathkit.tool.Tool;

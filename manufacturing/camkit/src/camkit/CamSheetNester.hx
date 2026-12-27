@@ -3,7 +3,13 @@ package camkit;
 import camkit.CamSheetNfp.CamNestVariant;
 import camkit.CamSheetNfp.CamNestPlaced;
 import camkit.CamSheetNfp.CamNfpStats;
-import materia.sheet.*;
+import materia.sheet.SheetCutPlan;
+import materia.sheet.SheetPartRequirement;
+import materia.sheet.SheetPlanValidator;
+import materia.sheet.SheetPolygon;
+import materia.sheet.SheetProjectCodec;
+import materia.sheet.SheetProjectRecord;
+import materia.sheet.SheetStockSpec;
 import materia.sheet.SheetPolygon.SheetShape;
 import materia.sheet.SheetPolygon.SheetRemnant;
 

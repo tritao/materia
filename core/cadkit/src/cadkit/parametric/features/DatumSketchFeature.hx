@@ -2,7 +2,14 @@ package cadkit.parametric.features;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
-import cadkit.parametric.*;
+import cadkit.parametric.ElementReference;
+import cadkit.parametric.EvaluationContext;
+import cadkit.parametric.EvaluationResult;
+import cadkit.parametric.Feature;
+import cadkit.parametric.Parameter;
+import cadkit.parametric.ParameterKind;
+import cadkit.parametric.ParametricError;
+import cadkit.parametric.ReferencePlaneElement;
 
 class DatumSketchFeature extends Feature {
   public final profile:String;

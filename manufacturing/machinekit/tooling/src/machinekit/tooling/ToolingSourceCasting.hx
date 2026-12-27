@@ -1,7 +1,11 @@
 package machinekit.tooling;
 
-import machinekit.component.*;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames as F;
 import materia.tooling.ToolingCodec;
 import materia.tooling.casting.CastingToolingInput;

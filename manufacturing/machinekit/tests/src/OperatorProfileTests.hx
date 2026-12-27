@@ -1,4 +1,9 @@
-import machinekit.operator.*;
+import machinekit.operator.JogRule;
+import machinekit.operator.OperatorAxis;
+import machinekit.operator.OperatorKey;
+import machinekit.operator.OperatorProfile;
+import machinekit.operator.OperatorProfileCodec;
+import machinekit.operator.ReferenceOperatorProfiles;
 
 class OperatorProfileTests {
   static function rejects(message:String, body:() -> Void):Void {

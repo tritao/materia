@@ -1,8 +1,16 @@
 package machinekit.structural;
 
-import materia.assembly.AssemblyFrames;
-import machinekit.component.*;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentNumberKey;
+import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.EngineeringMetadata;
+import machinekit.component.InterfaceLayer;
+import machinekit.component.MachineComponent;
+import machinekit.component.PartNumbers;
+import materia.assembly.AssemblyFrames;
 
 /** Physical study layer. It cannot supply steel threads, a product selection,
  * thickness/creep qualification or machining accuracy evidence. */

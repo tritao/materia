@@ -1,4 +1,6 @@
-import processkit.screwdriving.*;
+import processkit.screwdriving.TighteningModel;
+import processkit.screwdriving.TighteningModel.TighteningJoint;
+import processkit.screwdriving.TighteningProgram;
 import processkit.screwdriving.TighteningModel.TighteningInput;
 import robotkit.tool.ScrewdriverContract;
 

@@ -1,8 +1,19 @@
 import cadkit.modeling.FootprintGeometry;
 import cadkit.modeling.RoundedRectangle;
 import machinekit.assembly.AssemblyIntegrity;
-import machinekit.hmi.*;
-import machinekit.pendant.*;
+import machinekit.hmi.HandWheel;
+import machinekit.hmi.PanelFacePlate;
+import machinekit.hmi.PanelLayout;
+import machinekit.hmi.PanelLayoutSvg;
+import machinekit.hmi.PartPresets;
+import machinekit.hmi.PlacedPart;
+import machinekit.hmi.RotarySwitch;
+import machinekit.hmi.ThreadedInsert;
+import machinekit.pendant.PendantBoard;
+import machinekit.pendant.PendantCase;
+import machinekit.pendant.PendantCaseDocument;
+import machinekit.pendant.PendantPresentation;
+import machinekit.pendant.ReferencePendant;
 
 class PendantTests {
   static function check(ok:Bool, message:String):Void if (!ok) throw message;

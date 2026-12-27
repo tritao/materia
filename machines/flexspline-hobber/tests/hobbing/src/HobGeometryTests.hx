@@ -1,6 +1,9 @@
-import gearkit.*;
-import machinekit.hobbing.*;
-import machinekit.component.*;
+import gearkit.ConjugateRack;
+import gearkit.GearSpec;
+import gearkit.HobDesign;
+import gearkit.Involute;
+import machinekit.component.PartRecordings;
+import machinekit.hobbing.Hob;
 
 class HobGeometryTests {
   static var checks = 0;

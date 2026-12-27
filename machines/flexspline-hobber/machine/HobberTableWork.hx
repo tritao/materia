@@ -1,14 +1,17 @@
-import hobber.*;
-import gearkit.*;
-import machinekit.assembly.*;
-import machinekit.component.*;
+import gearkit.GearSpec;
+import hobber.HobberChipTray;
+import hobber.HobberSkeleton;
+import machinekit.assembly.MachineAssembly;
+import machinekit.assembly.PrecisionRotaryAxis;
+import machinekit.component.ComponentValues;
 import machinekit.design.DesignRequirement;
-import machinekit.motion.*;
-import machinekit.hobbing.*;
-import machinekit.power.*;
+import machinekit.hobbing.ExpandingMandrel;
+import machinekit.hobbing.FlexsplineCupBlank;
+import machinekit.hobbing.MandrelSleeve;
+import machinekit.motion.RotaryAxisSpec;
+import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.assembly.AssemblyDefinition.AssemblyJointType;
 
 class HobberTableWork extends HobberUnit {
   public final table:MachineAssembly;
@@ -17,7 +20,7 @@ class HobberTableWork extends HobberUnit {
   public final workOrigin:AssemblyFrame;
   public function new(skeleton:HobberSkeleton, spec:GearSpec, ?rotaryAxis:PrecisionRotaryAxis) {
     super("tableWork", skeleton);
-    var installed:machinekit.assembly.PrecisionRotaryAxis = rotaryAxis
+    var installed:PrecisionRotaryAxis = rotaryAxis
       ?? new machinekit.assembly.PurchasedRotaryTable();
     table = installed.assembly();
     tableSpec = installed.specification();

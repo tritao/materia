@@ -1,8 +1,11 @@
 package machinekit.motion;
 
-import materia.assembly.AssemblyFrames;
-import machinekit.component.*;
+import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.Dimension;
+import materia.assembly.AssemblyFrames;
 
 /** Required SFU1605/BK12 and SFU2005/BK15 machining, HZMotion Motor_Bracket.pdf p10.
  * A procurement/design requirement, not a purchased Vallder screw designation.

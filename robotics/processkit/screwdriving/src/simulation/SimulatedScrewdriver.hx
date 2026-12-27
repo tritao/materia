@@ -2,7 +2,13 @@ package processkit.screwdriving.simulation;
 
 import NativeKitSim;
 import nativekit.sim.SimObject;
-import processkit.screwdriving.*;
+import processkit.screwdriving.ScrewdriverFeedback;
+import processkit.screwdriving.ScrewdriverProcessDevice;
+import processkit.screwdriving.ScrewdriverReading;
+import processkit.screwdriving.ScrewdriverSensor;
+import processkit.screwdriving.TighteningModel;
+import processkit.screwdriving.TighteningModel.TighteningInput;
+import processkit.screwdriving.TighteningProgram;
 import processkit.screwdriving.ScrewdriverProcessDevice.ScrewdriverChannelNames;
 import processkit.screwdriving.TighteningModel.TighteningJoint;
 import robotkit.runtime.RobotRuntime;

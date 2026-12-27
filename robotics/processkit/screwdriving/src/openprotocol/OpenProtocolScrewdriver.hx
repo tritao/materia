@@ -1,7 +1,14 @@
 package processkit.screwdriving.openprotocol;
 
-import processkit.screwdriving.*;
+import processkit.screwdriving.DiscreteScrewdriver;
+import processkit.screwdriving.PolledScrewdriverDevice;
 import processkit.screwdriving.ScrewdriverAcquisitionSource.ScrewdriverAcquisition;
+import processkit.screwdriving.ScrewdriverDeviceControl;
+import processkit.screwdriving.ScrewdriverFeedback;
+import processkit.screwdriving.ScrewdriverIo;
+import processkit.screwdriving.ScrewdriverIoProfile;
+import processkit.screwdriving.ScrewdriverOutputs;
+import processkit.screwdriving.ScrewdriverReading;
 
 /** Network program acknowledgement and enable with independently measured machine I/O.
     Commissioned program codes identify the same parameter sets on both interfaces.

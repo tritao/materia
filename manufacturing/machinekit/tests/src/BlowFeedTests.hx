@@ -18,7 +18,8 @@ class BlowFeedTests {
     try run() catch (_:Exception) failed = true;
     check(failed, label);
   }
-  static function observed(device:ScrewFeederDevice):processkit.screwdriving.feeding.ScrewFeederDevice.ScrewFeederReading {
+  static function observed(device:ScrewFeederDevice):processkit.screwdriving
+    .feeding.ScrewFeederDevice.ScrewFeederReading {
     var value = device.reading();
     if (value == null) throw "Missing blow-feed acquisition";
     return value;

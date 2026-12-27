@@ -1,8 +1,13 @@
 package machinekit.pendant;
 
-import machinekit.assembly.MachineAssembly;
 import cadkit.threads.SurfaceDetail.DisplayBinding;
-import machinekit.hmi.*;
+import machinekit.assembly.MachineAssembly;
+import machinekit.hmi.PanelAssemblyBuilder;
+import machinekit.hmi.PanelExtra;
+import machinekit.hmi.PanelGroup;
+import machinekit.hmi.PanelLayout;
+import machinekit.hmi.PartPresets;
+import machinekit.hmi.PlacedPart;
 import machinekit.operator.PendantDisplaySignals;
 
 /**

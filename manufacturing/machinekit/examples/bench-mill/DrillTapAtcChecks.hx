@@ -4,7 +4,10 @@ import cadkit.modeling.AssemblyState;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import machinekit.component.MachineComponent;
-import machinekit.milling.*;
+import machinekit.milling.MillDirectSpindle;
+import machinekit.milling.MillDrawbarLayout;
+import machinekit.milling.MillToolTurret;
+import machinekit.milling.MillZAxis;
 
 /** DT5 checks for the drill-tap turret: the exchange pocket meets the spindle, the swing and index clear the head and
  * its tool, the parked turret clears the head's whole Z stroke, neighbouring tools clear each other, every interlock

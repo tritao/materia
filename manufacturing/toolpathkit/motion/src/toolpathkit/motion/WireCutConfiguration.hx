@@ -5,7 +5,6 @@ import cnckit.hotwire.HotWireSettings;
 import materia.project.SceneWireCutting;
 import motionkit.kinematics.WireKinematics;
 import motionkit.kinematics.WireSetKinematics;
-import processkit.foam.WireCutJob;
 import processkit.foam.WireFoamThermalModel;
 import processkit.foam.WireSupplyPlant;
 import processkit.foam.WireThermalSpec;
