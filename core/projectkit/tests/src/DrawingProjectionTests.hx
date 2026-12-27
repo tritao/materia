@@ -485,15 +485,23 @@ class DrawingProjectionTests {
     check(revisedSvg.contains("DRAWN BY") && revisedSvg.contains("J. Matos") && revisedSvg.contains("REV A"),
       "mechanical sheet renders authorship details and revision metadata in the DrawingKit title block");
 
-    final pdfBytes = DrawingSvgExporter.pdf([centreView, section, threaded], sheetOptions).unwrap();
-    final pdfHeader = pdfBytes.length >= 7 ? pdfBytes.sub(0, 7).toString() : "";
-    check(pdfBytes.length > 1000 && pdfHeader == "%PDF-1.",
-      'multi-view mechanical PDF via SheetPdf.render returns valid PDF bytes (len=${pdfBytes.length}, header=$pdfHeader)');
+    check(SheetPdf.render([]).isErr(), "SheetPdf.render rejects an empty sheet list");
+    check(SheetPdf.write([multiSheet], "bad.txt").isErr(), "SheetPdf.write rejects a non-.pdf destination");
+    switch DrawingSvgExporter.pdf([centreView, section, threaded], sheetOptions) {
+      case Ok(pdfBytes):
+        final pdfHeader = pdfBytes.length >= 7 ? pdfBytes.sub(0, 7).toString() : "";
+        check(pdfBytes.length > 1000 && pdfHeader == "%PDF-1.",
+          'multi-view mechanical PDF via SheetPdf.render returns valid PDF bytes (len=${pdfBytes.length}, header=$pdfHeader)');
 
-    final multiPagePdf = SheetPdf.render([multiSheet, revisedSheet], "Mechanical-Pack").unwrap();
-    final multiPageHeader = multiPagePdf.length >= 7 ? multiPagePdf.sub(0, 7).toString() : "";
-    check(multiPagePdf.length > pdfBytes.length && multiPageHeader == "%PDF-1.",
-      'SheetPdf.render combines multiple mechanical sheets into a valid multi-page PDF');
+        final multiPagePdf = SheetPdf.render([multiSheet, revisedSheet], "Mechanical-Pack").unwrap();
+        final multiPageHeader = multiPagePdf.length >= 7 ? multiPagePdf.sub(0, 7).toString() : "";
+        check(multiPagePdf.length > pdfBytes.length && multiPageHeader == "%PDF-1.",
+          'SheetPdf.render combines multiple mechanical sheets into a valid multi-page PDF');
+      case Err(reason) if (reason.startsWith("PDF export needs uv on PATH:")):
+      // Pure-Haxe CI environments do not install the optional host `uv` PDF renderer.
+      case Err(reason):
+        check(false, 'multi-view mechanical PDF via SheetPdf.render failed: $reason');
+    }
 
     final multiDxf = DrawingSvgExporter.dxf([centreView, section, threaded], sheetOptions).unwrap();
     check(multiDxf.contains("AC1009")
