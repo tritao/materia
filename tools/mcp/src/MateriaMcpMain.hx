@@ -2,7 +2,7 @@ import McpSession.absolute;
 import archkit.Plan;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentHxon;
-import cadkit.sheetmetal.SheetHxon;
+import componentkit.commands.ExtensionCatalog;
 import haxeon.mcp.McpProtocol;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyDefinitionError.AssemblyDefinitionErrors;
@@ -82,10 +82,11 @@ function openProject(path:Null<String>):Result<Null<OpenedProject>, String> {
 /** Opens a building, or a variant with the files it builds on. */
 function openPlan(building:Null<String>):Result<Null<OpenedPlan>, String> {
   if (building == null) return Ok(null);
+  final catalog = ExtensionCatalog.builtin();
   final variant = try DocumentVariant.load(absolute(building));
-  if (variant != null) return Ok(OpenedPlan(try Plan.load(variant.source).mapErr(variant.explain), variant));
-  return Ok(OpenedPlan(try Plan.load(try Files.readText(building).mapErr(error -> 'Cannot read $building: $error')),
-    null));
+  if (variant != null) return Ok(OpenedPlan(try catalog.loadPlan(variant.source).mapErr(variant.explain), variant));
+  return Ok(OpenedPlan(try
+    catalog.loadPlan(try Files.readText(building).mapErr(error -> 'Cannot read $building: $error')), null));
 }
 
 struct OpenedPart {
@@ -99,7 +100,7 @@ function openPart(part:Null<String>):Result<Null<OpenedPart>, String> {
     return Err('Unsupported part file "$part" (expected a .part.hxon file)');
   }
   final source = try Files.readText(part).mapErr(error -> 'Cannot read $part: $error');
-  return Ok(OpenedPart(null, try SheetHxon.parse(source)));
+  return Ok(OpenedPart(null, try ExtensionCatalog.builtin().parsePart(source)));
 }
 
 function parseDomains(raw:Null<String>):Result<Null<Array<String>>, String> {

@@ -157,8 +157,9 @@ class Plan {
 
   function new(building:Building, binding:Binding<BuildingInput>, components:Array<PlacedComponent>,
       minIdSerial:Int = 0, ?framing:FramingExtension, ?extensions:Array<BuildingExtension>) {
-    this.framing = framing;
-    this.extensions = extensions ?? [];
+    final resolvedFraming = resolveFraming(framing, extensions);
+    this.framing = resolvedFraming;
+    this.extensions = normalizeExtensions(resolvedFraming, extensions);
     this.building = building;
     this.binding = binding;
     this.components = components;
@@ -401,12 +402,36 @@ class Plan {
       ?framing:FramingExtension, ?extensions:Array<BuildingExtension>):Result<Plan, String>
     return PlanTransaction.validate(try provisional(binding, minIdSerial, framing, extensions));
 
+  static function resolveFraming(framing:Null<FramingExtension>,
+      extensions:Null<Array<BuildingExtension>>):Null<FramingExtension> {
+    if (framing != null) return framing;
+    if (extensions != null) {
+      for (ext in extensions) {
+        if (ext is FramingExtension) return ext;
+      }
+    }
+    return null;
+  }
+
+  static function normalizeExtensions(framing:Null<FramingExtension>,
+      extensions:Null<Array<BuildingExtension>>):Array<BuildingExtension> {
+    final out:Array<BuildingExtension> = [];
+    if (framing != null) out.push(framing);
+    if (extensions != null) {
+      for (ext in extensions) {
+        if (!out.contains(ext)) out.push(ext);
+      }
+    }
+    return out;
+  }
+
   /** Only for intermediate geometry inside an atomic dimension edit. */
   internal static function provisional(binding:Binding<BuildingInput>, minIdSerial:Int = 0,
       ?framing:FramingExtension, ?extensions:Array<BuildingExtension>):Result<Plan, String> {
-    final building = try structure(binding, null, null, null, framing);
+    final resolvedFraming = resolveFraming(framing, extensions);
+    final building = try structure(binding, null, null, null, resolvedFraming);
     final components = try ComponentHost.resolve(building, binding.value);
-    return Ok(new Plan(building, binding, components, minIdSerial, framing, extensions));
+    return Ok(new Plan(building, binding, components, minIdSerial, resolvedFraming, extensions));
   }
 
   // Reuse the validated structure when no source correction is needed.

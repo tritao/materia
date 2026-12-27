@@ -2,12 +2,10 @@ package archkit;
 
 import archkit.BuildingInput.ViewportInput;
 import archkit.ServiceLayout.ServicePoint;
-import archkit.ServiceReview.ServiceClash;
 import bimkit.core.Assembly;
 import bimkit.core.Building;
 import bimkit.core.Layer;
 import bimkit.core.Opening;
-import bimkit.core.OrientedBox;
 import bimkit.core.Slab;
 import bimkit.core.Storey;
 import bimkit.core.Wall;
@@ -30,8 +28,8 @@ struct ServiceRunSpec {
 }
 
 /** Optional structural framing rules, validations, clash geometry, and workshop frame drawings
-    passed explicitly by higher-layer structural authoring packages. */
-interface FramingExtension {
+    passed explicitly by higher-layer structural authoring packages as a `BuildingExtension`. */
+interface FramingExtension extends BuildingExtension {
   function isLatticePattern(name:String):Bool;
   function floorProfile(name:String):Null<FloorProfileSpec>;
   function floorBaseMinDepth():Float;
@@ -46,9 +44,7 @@ interface FramingExtension {
   function validateWallSteel(wall:Wall, linked:Bool):Result<Void, String>;
   function validateWallOverrides(wall:Wall, storey:Storey):Result<Void, String>;
   function validateServiceFrames(building:Building):Result<Void, String>;
-  function validateBuilding(building:Building):Result<Void, String>;
   function canJoinWalls(left:Wall, right:Wall):Result<Void, String>;
-  function collectServiceClashes(building:Building, boxes:Array<OrientedBox>, clashes:Array<ServiceClash>):Void;
   function serviceFrameViewport(plan:Plan, view:ViewportInput):Null<Viewport>;
   function routeMepIntent(plan:Plan):Result<Array<ServiceRunSpec>, String>;
 }

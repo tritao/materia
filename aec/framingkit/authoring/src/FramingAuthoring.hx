@@ -1,5 +1,6 @@
 package framingkit.authoring;
 
+import archkit.BuildingExtension;
 import archkit.BuildingInput.MepCircuitInput;
 import archkit.BuildingInput.MepPipeInput;
 import archkit.BuildingInput.ViewportInput;
@@ -50,7 +51,15 @@ class FramingAuthoring implements FramingExtension {
   /** Returns the stateless structural framing extension to pass explicitly to `archkit` entrypoints. */
   public static function extension():FramingExtension return shared;
 
+  /** Returns the framing extension wrapped as a `BuildingExtension` list for `Plan.load`. */
+  public static function extensions():Array<BuildingExtension> return [shared];
+
   public function new() {}
+
+  public function id():String return "framing";
+
+  public function customViewport(plan:Plan, view:ViewportInput):Null<Viewport>
+    return serviceFrameViewport(plan, view);
 
   public function isLatticePattern(name:String):Bool return LatticeJoist.patterns().contains(name);
 

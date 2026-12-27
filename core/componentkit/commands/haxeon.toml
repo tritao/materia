@@ -11,8 +11,10 @@ archkit = { workspace = true }
 cabinetrykit = { workspace = true }
 cadkit = { workspace = true }
 "cadkit.commands" = { workspace = true }
+"cadkit.sheetmetal" = { workspace = true }
 componentkit = { workspace = true }
 drawingkit = { workspace = true }
+"framingkit.authoring" = { workspace = true }
 haxeon-document = { workspace = true }
 haxeon-expression = { workspace = true }
 machinekit-core = { workspace = true }

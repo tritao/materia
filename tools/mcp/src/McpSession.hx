@@ -30,6 +30,7 @@ import projectkit.commands.ProjectCommandService;
 import projectkit.commands.ProjectCommandService.projectCommands;
 import spatialkit.Vec3;
 import std.document.DocumentVariant;
+import std.rpc.ServiceDispatch.ServiceMethodInfo;
 import stockkit.commands.StockCommandHandler;
 import stockkit.commands.StockCommandService.stockCommands;
 import toolpathkit.path.ToolpathProgram;
@@ -51,6 +52,8 @@ class McpSession implements std.Disposable {
   public final blueprint = new BlueprintCommandHandler();
   public final drawing:DrawingCommandHandler;
 
+  final domainContributors:Array<{name:String, build:() -> Array<ServiceMethodInfo>}> = [];
+
   /**
    * Opens the documents given. The session takes over `part`, whose features have been evaluated. `variant` is the stack of
    * files that `plan` was composed from, if any, and `projectVariant` the one of `project`.
@@ -64,6 +67,20 @@ class McpSession implements std.Disposable {
     stock = new StockCommandHandler(new StockDocuments(cad, cnc));
     assembly = new AssemblyCommandHandler(new ProjectAssembly(this.project));
     drawing = new DrawingCommandHandler(new CadDrawingSourceProvider(cad, this.project));
+    registerDomain("project", () -> projectCommands(this.project));
+    registerDomain("arch", () -> archCommands(arch));
+    registerDomain("aec", () -> aecCommands(new AecCommandHandler()));
+    registerDomain("blueprint", () -> blueprintCommands(blueprint));
+    registerDomain("cad", () -> cadCommands(cad).concat(drawingCommands(drawing)));
+    registerDomain("assembly", () -> assemblyCommands(assembly));
+    registerDomain("cnc", () -> cncCommands(cnc));
+    registerDomain("stock", () -> stockCommands(stock));
+    registerDomain("simulation", () -> simulationCommands(simulation));
+  }
+
+  /** Register a command domain contributor (built-in kit or external plugin) exposed through `protocol`. */
+  public function registerDomain(name:String, @:escaping build:() -> Array<ServiceMethodInfo>):Void {
+    domainContributors.push({name: name.trim().toLowerCase(), build: build});
   }
 
   public static final ALL_DOMAINS = [
@@ -79,8 +96,7 @@ class McpSession implements std.Disposable {
   ];
 
   /**
-   * A protocol over the commands of the requested domains (or every kit when `domains` is null/empty).
-   * Valid domains: `project`, `arch`, `aec`, `blueprint`, `cad`, `assembly`, `cnc`, `stock`, `simulation`.
+   * A protocol over the commands of the requested domains (or every registered domain when `domains` is null/empty).
    */
   public function protocol(?domains:Array<String>):McpProtocol {
     final filter = new Map<String, Bool>();
@@ -91,20 +107,12 @@ class McpSession implements std.Disposable {
         if (name != "") filter.set(name, true);
       }
     }
-    function want(domain:String):Bool return !useFilter || filter.exists(domain);
     final registry = new CommandRegistry();
-    if (want("project")) registry.register(projectCommands(project));
-    if (want("arch")) registry.register(archCommands(arch));
-    if (want("aec")) registry.register(aecCommands(new AecCommandHandler()));
-    if (want("blueprint")) registry.register(blueprintCommands(blueprint));
-    if (want("cad")) {
-      registry.register(cadCommands(cad));
-      registry.register(drawingCommands(drawing));
+    for (contributor in domainContributors) {
+      if (!useFilter || filter.exists(contributor.name)) {
+        registry.register(contributor.build());
+      }
     }
-    if (want("assembly")) registry.register(assemblyCommands(assembly));
-    if (want("cnc")) registry.register(cncCommands(cnc));
-    if (want("stock")) registry.register(stockCommands(stock));
-    if (want("simulation")) registry.register(simulationCommands(simulation));
     return new McpProtocol(registry, "0.1.0", "materia");
   }
 

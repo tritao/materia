@@ -238,11 +238,12 @@ class Sheets {
         page.views.push(floor(plan, level, v));
       }
       else {
-        final ext = framing ?? plan.framing;
-        final workshop = ext?.serviceFrameViewport(plan, v);
-        if (workshop != null) {
-          page.views.push(workshop);
-          continue;
+        if (framing != null && framing != plan.framing) {
+          final overrideView = framing.customViewport(plan, v);
+          if (overrideView != null) {
+            page.views.push(overrideView);
+            continue;
+          }
         }
         var customMatched = false;
         for (bext in plan.extensions) {
