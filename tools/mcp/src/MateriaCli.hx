@@ -18,7 +18,9 @@ import projectkit.commands.DrawingCommandHandler;
 import projectkit.commands.DrawingCommandService.ExportDrawingRequest;
 import projectkit.commands.ProjectCommandService.AssemblySourceRequest;
 import projectkit.commands.ProjectCommandService.ListOccurrencesRequest;
+import projectkit.drawing.MechanicalDrawingDocument;
 import std.fs.Files;
+import std.fs.Path;
 import std.json.Json;
 import std.json.JsonField;
 import std.json.JsonObject;
@@ -41,12 +43,12 @@ class MateriaCli {
       "Usage: materia-mcp <command> [args]",
       "",
       "Direct CLI commands (file-first, JSON output, no MCP daemon):",
-      "  check   <file>                       Validate .part.hxon, .assembly.hxon, or building .hxon",
+      "  check   <file>                       Validate .part.hxon, .assembly.hxon, .drawing.hxon, or building .hxon",
       "  inspect <file> [--topology] [--mass] [--density 7850] [--fast-preview]",
-      "                                       Inspect timeline, params, bounds, mass, topology, or rooms",
+      "                                       Inspect timeline, params, bounds, mass, topology, drawing, or rooms",
       "  render  <file.part.hxon> --out <preview.svg> [--width 800] [--height 600]",
       "                                       Render headless 4-view orthographic SVG preview",
-      "  export  <file> --out <dest> [--format A3] [--section] [--section-axis 1]",
+      "  export  <file> --out <dest> [--source <part|scene>] [--format A3] [--section] [--section-axis 1]",
       "          [--explode 0.0] [--sheet-flat] [--sheet <id>] [--overwrite]",
       "                                       Export STEP, STL, flat DXF/SVG, 2D drawing PDF/SVG/DXF, or AEC sheets",
       "  serve   [--part ...] [--project ...] [--building ...] [--domains cad,project]",
@@ -77,9 +79,17 @@ class MateriaCli {
     final lower = path.toLowerCase();
     if (lower.endsWith(".part.hxon")) return "part";
     if (lower.endsWith(".assembly.hxon")) return "assembly";
+    if (lower.endsWith(".drawing.hxon")) return "drawing";
     if (lower.endsWith(".mtrg")) return "scene";
     if (lower.endsWith(".hxon")) return "building";
     return "unknown";
+  }
+
+  static function resolveRelativePath(baseFile:String, target:String):String {
+    final p = Path.of(target);
+    if (p.isAbsolute()) return target;
+    final parent = Path.of(baseFile).parent();
+    return parent == null ? target : parent.join(target).toString();
   }
 
   static function parseFlags(args:Array<String>):{positional:Array<String>, flags:Map<String, String>} {
@@ -109,7 +119,8 @@ class MateriaCli {
 
   static function runCheck(args:Array<String>):Result<String, String> {
     final parsed = parseFlags(args);
-    if (parsed.positional.length == 0) return Err("check requires a file path (.part.hxon, .assembly.hxon, or .hxon)");
+    if (parsed.positional.length == 0)
+      return Err("check requires a file path (.part.hxon, .assembly.hxon, .drawing.hxon, or .hxon)");
     final path = parsed.positional[0];
     final session = new McpSession();
     defer session.dispose();
@@ -135,6 +146,38 @@ class MateriaCli {
           JsonField("error", res.problem == null ? Null : Text(res.problem))
         ]));
         res.valid ? Ok(json) : Err(json);
+      case "drawing":
+        switch MechanicalDrawingDocument.parseFile(path) {
+          case Ok(state):
+            final views = MechanicalDrawingDocument.enabledViews(state);
+            var err:Null<String> = null;
+            if (state.source != "") {
+              final resolvedSource = resolveRelativePath(path, state.source);
+              if (!Files.metadata(resolvedSource).isOk()) {
+                err = 'Referenced drawing source not found: "$resolvedSource"';
+              }
+            }
+            final ok = err == null;
+            final json = Json.print(obj([
+              JsonField("kind", Text("drawing")),
+              JsonField("path", Text(path)),
+              JsonField("valid", Bool(ok)),
+              JsonField("sheetNumber", Text(state.sheetNumber)),
+              JsonField("format", Text(state.format)),
+              JsonField("source", state.source == "" ? Null : Text(state.source)),
+              JsonField("views", List([for (v in views) Text(v)])),
+              JsonField("annotations", Integer(MechanicalDrawingDocument.annotationCount(state))),
+              JsonField("error", err == null ? Null : Text(err))
+            ]));
+            ok ? Ok(json) : Err(json);
+          case Err(reason):
+            Err(Json.print(obj([
+              JsonField("kind", Text("drawing")),
+              JsonField("path", Text(path)),
+              JsonField("valid", Bool(false)),
+              JsonField("error", Text(reason))
+            ])));
+        };
       case "building":
         final res = try session.arch.validatePlan(ValidatePlanRequest(null, path));
         final json = Json.print(obj([
@@ -146,7 +189,7 @@ class MateriaCli {
         ]));
         res.valid ? Ok(json) : Err(json);
       default:
-        Err('Unsupported file type for check: "$path" (expected .part.hxon, .assembly.hxon, or .hxon)');
+        Err('Unsupported file type for check: "$path" (expected .part.hxon, .assembly.hxon, .drawing.hxon, or .hxon)');
     };
   }
 
@@ -220,6 +263,32 @@ class MateriaCli {
           JsonField("mates", Integer(summary.mates)),
           JsonField("joints", Integer(summary.joints))
         ])));
+      case "drawing":
+        final state = try MechanicalDrawingDocument.parseFile(path);
+        final views = MechanicalDrawingDocument.enabledViews(state);
+        Ok(Json.print(obj([
+          JsonField("kind", Text("drawing")),
+          JsonField("path", Text(path)),
+          JsonField("sheetNumber", Text(state.sheetNumber)),
+          JsonField("source", state.source == "" ? Null : Text(state.source)),
+          JsonField("explode", Number(state.explodeFactor)),
+          JsonField("format", Text(state.format)),
+          JsonField("portrait", Bool(state.portrait)),
+          JsonField("scale", Number(state.scaleFactor)),
+          JsonField("views", List([for (v in views) Text(v)])),
+          JsonField("drawnBy", Text(state.drawnBy)),
+          JsonField("checkedBy", Text(state.checkedBy)),
+          JsonField("revision", Text(state.revisionCode)),
+          JsonField("annotations", obj([
+            JsonField("viewportOffsets", Integer(state.viewportOffsets.length)),
+            JsonField("balloons", Integer(state.balloons.length)),
+            JsonField("gdtFrames", Integer(state.gdtFrames.length)),
+            JsonField("dimensions", Integer(state.dimensions.length)),
+            JsonField("assocDimensions", Integer(state.assocDimensions.length)),
+            JsonField("diameterDims", Integer(state.diameterDims.length)),
+            JsonField("detailViews", Integer(state.detailViews.length))
+          ]))
+        ])));
       case "building":
         final summary = try session.arch.applyHxon(PlanInput(null, path));
         final rooms = try session.arch.listRooms(ListRoomsRequest());
@@ -282,6 +351,50 @@ class MateriaCli {
       ])));
     }
 
+    if (kind == "drawing") {
+      final state = try MechanicalDrawingDocument.parseFile(path);
+      final rawSource = parsed.flags.get("source") ?? (state.source != "" ? resolveRelativePath(path, state.source) : null);
+      if (rawSource == null || rawSource == "") {
+        return Err('export "$path" needs a geometry source: add `source = "..."` in the .drawing.hxon or pass --source <part.part.hxon|scene.mtrg>');
+      }
+      final srcKind = detectKind(rawSource);
+      final openedProj = srcKind == "scene" ? try openProject(rawSource) : null;
+      final session = new McpSession(openedProj?.document);
+      defer session.dispose();
+      if (srcKind == "part") {
+        _ = try session.cad.openHxon(CadHxonInput(rawSource, null)).mapErr(e -> e.toString());
+      } else if (srcKind != "scene") {
+        return Err('Unsupported drawing geometry source "$rawSource" (expected .part.hxon or .mtrg)');
+      }
+      final explodeOverride = switch Float.parse(parsed.flags.get("explode") ?? "0") {
+        case Ok(v) if (Math.isFinite(v) && v > 0.0 && v <= 1.0): v;
+        default: 0.0;
+      };
+      final drawing = new DrawingCommandHandler(new McpDrawingSourceProvider(session.cad, session.project));
+      final res = try drawing.exportDrawing(ExportDrawingRequest(
+        outPath,
+        srcKind == "scene" ? "assembly" : "part",
+        state.format,
+        state.portrait,
+        state.includeSection,
+        state.sectionAxis,
+        state.showHiddenLines,
+        state.showDimensions,
+        state.showBom,
+        explodeOverride,
+        state.scaleFactor,
+        path,
+        null
+      )).mapErr(e -> e.toString());
+      return Ok(Json.print(obj([
+        JsonField("path", Text(res.path)),
+        JsonField("drawing", Text(path)),
+        JsonField("sourceKind", Text(res.sourceKind)),
+        JsonField("format", Text(res.format)),
+        JsonField("viewCount", Integer(res.viewCount))
+      ])));
+    }
+
     final openedProj = kind == "scene" ? try openProject(path) : null;
     final session = new McpSession(openedProj?.document);
     defer session.dispose();
@@ -322,7 +435,9 @@ class MateriaCli {
       true,
       true,
       explodeFactor,
-      0.0)).mapErr(e -> e.toString());
+      0.0,
+      null,
+      null)).mapErr(e -> e.toString());
     return Ok(Json.print(obj([
       JsonField("path", Text(res.path)),
       JsonField("sourceKind", Text(res.sourceKind)),

@@ -7,7 +7,7 @@ Offers the commands of these services to an MCP client over standard input and o
 | `project.*` | `projectkit.commands.ProjectCommandService` | `project.read_assembly_hxon`, `project.save` |
 | `arch.*` | `archkit.commands.ArchCommandService` | `arch.read_hxon`, `arch.save_plan` |
 | `aec.*` | `AecMcpCommands.AecCommandService` | `aec.check_house`, `aec.budget`, `aec.export_sheets`, `aec.site_check` |
-| `cad.*` | `cadkit.commands.CadCommandService`, `projectkit.commands.DrawingCommandService` | `cad.open_hxon` (`path`/`source`), `cad.validate_hxon` (`path`/`source`), `cad.read_hxon`, `cad.inspect_hxon`, `cad.inspect_topology`, `cad.check_fast_preview`, `cad.render_views_svg`, `cad.export_drawing`, `cad.save_document`, `cad.export_step`, `cad.export_stl`, `cad.export_sheet_flat` |
+| `cad.*` | `cadkit.commands.CadCommandService`, `projectkit.commands.DrawingCommandService` | `cad.open_hxon` (`path`/`source`), `cad.validate_hxon` (`path`/`source`), `cad.validate_drawing` (`path`/`source`), `cad.read_hxon`, `cad.inspect_hxon`, `cad.inspect_topology`, `cad.check_fast_preview`, `cad.render_views_svg`, `cad.export_drawing`, `cad.save_document`, `cad.export_step`, `cad.export_stl`, `cad.export_sheet_flat` |
 | `assembly.*` | `cadkit.commands.AssemblyCommandService` | `assembly.read_definition`, `project.save` |
 | `cnc.*` | `cnckit.commands.CncCommandService` | `cnc.read_gcode`, `cnc.save_gcode` |
 | `stock.*` | `stockkit.commands.StockCommandService` | `stock.inspect` |
@@ -81,17 +81,19 @@ the files the server can open at the start. Use `--domains cad,project` (or `aec
 The same binary also runs file-first headless commands directly (printing JSON and exiting without starting an MCP server):
 
 ```sh
-# Validate any .part.hxon, .assembly.hxon, or building .hxon
+# Validate any .part.hxon, .assembly.hxon, .drawing.hxon, or building .hxon
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl check bracket.part.hxon
+haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl check bracket.drawing.hxon
 
-# Inspect dimensions, topology, mass, fast-preview, occurrences, or rooms
+# Inspect dimensions, topology, mass, fast-preview, drawing sheets, occurrences, or rooms
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl inspect bracket.part.hxon --topology --mass --fast-preview
+haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl inspect bracket.drawing.hxon
 
 # Render a 4-view orthographic SVG preview
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl render bracket.part.hxon --out preview.svg
 
-# Export STEP, STL, sheet-metal flat DXF/SVG, 2D drawings (PDF/SVG/DXF), or AEC sheets
+# Export STEP, STL, sheet-metal flat DXF/SVG, 2D drawings (.drawing.hxon or .part.hxon -> PDF/SVG/DXF), or AEC sheets
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl export bracket.part.hxon --out bracket.step
-haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl export bracket.part.hxon --out bracket-drawing.pdf --format A3 --section
+haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl export bracket.drawing.hxon --out bracket-drawing.pdf
 haxeon/out/sdk/bin/hl tools/mcp/build/host/main.hl export house.hxon --out sheets.pdf
 ```

@@ -907,4 +907,45 @@ function jsonText(text:String):String return Json.print(Text(text));
   final houseRes = Json.parse(MateriaCli.execute(["export", housePath, "--out", outHousePdf]).unwrap()).unwrap();
   Expect.that((houseRes.field("sheets")?.asInteger()?.toInt() ?? 0) >= 1);
   Expect.that(Files.read(outHousePdf).unwrap().getString(0, 7) == "%PDF-1.");
+
+  // 6. Declarative `.drawing.hxon` via MCP (`cad.validate_drawing`, `cad.export_drawing`) and direct CLI
+  final drawingPath = '${directory.path}/block.drawing.hxon';
+  final drawingSrc = 'drawing "M301" {\n'
+    + '  source = "block.part.hxon"\n'
+    + '  format = "A3"\n'
+    + '  section = true\n'
+    + '  drawn_by = "Materia CLI"\n'
+    + '  revision = "C"\n'
+    + '  balloon "1" #b1 { x = 140mm y = 50mm target_x = 110mm target_y = 70mm }\n'
+    + '  gdt #g1 { symbol = "⌖" tolerance = "∅0.1" datum_a = "A" x = 160mm y = 60mm target_x = 115mm target_y = 75mm }\n'
+    + '  detail "B" #d1 { parent = "Top" cx = 0mm cy = 0mm r = 10mm mag = 2.0 }\n'
+    + '}\n';
+  _ = Files.writeText(drawingPath, drawingSrc).unwrap();
+
+  final drwVal = call(server, "cad.validate_drawing", '{"path":${jsonText(drawingPath)}}');
+  Expect.that(drwVal.field("valid")?.asBool() == true);
+  Expect.equal(drwVal.field("sheetNumber")?.asText() ?? "", "M301");
+  Expect.equal(drwVal.field("annotationCount")?.asInteger()?.toInt() ?? 0, 3);
+
+  final cliCheckDrw = Json.parse(MateriaCli.execute(["check", drawingPath]).unwrap()).unwrap();
+  Expect.that(cliCheckDrw.field("valid")?.asBool() == true);
+  Expect.equal(cliCheckDrw.field("kind")?.asText() ?? "", "drawing");
+  Expect.equal(cliCheckDrw.field("sheetNumber")?.asText() ?? "", "M301");
+
+  final cliInspDrw = Json.parse(MateriaCli.execute(["inspect", drawingPath]).unwrap()).unwrap();
+  Expect.equal(cliInspDrw.field("source")?.asText() ?? "", "block.part.hxon");
+  Expect.equal(cliInspDrw.field("annotations")?.field("detailViews")?.asInteger()?.toInt() ?? 0, 1);
+
+  final outDrwPdf = '${directory.path}/m301.pdf';
+  final cliExpDrw = Json.parse(
+    MateriaCli.execute(["export", drawingPath, "--out", outDrwPdf]).unwrap()
+  ).unwrap();
+  Expect.equal(cliExpDrw.field("format")?.asText() ?? "", "A3");
+  Expect.that((cliExpDrw.field("viewCount")?.asInteger()?.toInt() ?? 0) >= 6);
+  Expect.that(Files.read(outDrwPdf).unwrap().getString(0, 7) == "%PDF-1.");
+
+  final outDrwSvg = '${directory.path}/m301.svg';
+  _ = MateriaCli.execute(["export", drawingPath, "--out", outDrwSvg]).unwrap();
+  final drwSvgText = Files.readText(outDrwSvg).unwrap();
+  Expect.that(drwSvgText.contains("M301") && drwSvgText.contains("REV C") && drwSvgText.contains("Detail B"));
 }
