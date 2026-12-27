@@ -1,9 +1,11 @@
 package app.editor.machine;
 
 import app.cad.CadDocumentSession;
+import app.editor.ObjectKindProvider.ObjectKindAction;
 import app.ui.EditorScene;
 import haxeon.animation.AnimationAsset;
 import haxeon.animation.AnimationInstance;
+import haxeon.ui.icons.IconName;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyValue;
@@ -84,11 +86,16 @@ class HumanWorkerKind implements ObjectKindProvider {
   public function createCadSession(graph:Null<String>,
       width:Float, height:Float, depth:Float):Null<CadDocumentSession> return null;
 
-  public function commands(scene:EditorScene, id:String):Array<String> return [
-    "scene.worker-add-step",
-    "scene.worker-remove-step",
-    "scene.worker-step-up",
-    "scene.worker-step-down"
+  public function commands(scene:EditorScene, id:String):Array<String>
+    return [for (action in commandActions(scene, id)) action.commandId];
+
+  public function commandActions(_scene:EditorScene, _id:String):Array<ObjectKindAction> return [
+    new ObjectKindAction("worker-add-step", "scene.worker-add-step", "Add step", IconName.Plus, "worker-steps"),
+    new ObjectKindAction("worker-remove-step", "scene.worker-remove-step", "Remove step", IconName.Close,
+      "worker-steps"),
+    new ObjectKindAction("worker-step-up", "scene.worker-step-up", "Move step up", IconName.ArrowUp, "worker-steps"),
+    new ObjectKindAction("worker-step-down", "scene.worker-step-down", "Move step down", IconName.ArrowDown,
+      "worker-steps")
   ];
 
   static function current(scene:EditorScene, id:String):WorkerObjectData {

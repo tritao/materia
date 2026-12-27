@@ -40,6 +40,8 @@ class AssemblyWorkbench {
           contents.push(DockPanelContent.observing("extrusions",
             context -> ExtrusionLibraryPanel.build(host, context)));
         }
-      });
+      }, null, null, null, null, null, null, null, null, (workspace, host) -> {
+      if (!workspace.isOpen("extrusions")) host.perspectiveViewport?.cancelPointPick();
+    });
   }
 }

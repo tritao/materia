@@ -318,18 +318,20 @@ class CadPlateWorkflowTests {
       var stock = cadkit.sheetmetal.SheetDemoParts.materialA();
       check(scene.sheetAuthoring.materialId == "" && scene.sheetAuthoring.kFactor == "",
         "the editor requires an explicit material identity and bend rule");
-      check(scene.createSheetBase(stock), "create a sheet base with explicit stock");
-      check(scene.selectedSheetFeature() != null, "sheet selection is typed");
+      check(app.model.SceneCadFeatures.createSheetBase(scene, stock), "create a sheet base with explicit stock");
+      check(app.model.SceneCadFeatures.selectedSheetFeature(scene) != null, "sheet selection is typed");
       check(edit(scene, "Sheet thickness", 1.2).isApplied(), "edit sheet thickness in inspector");
       check(edit(scene, "Sheet thickness", 1.5).isApplied(), "restore P2 stock thickness");
       check(scene.selectAtRay(0.1, 0.05, -0.00075, -1, 0, 0) == id, "pick P2 right wall-side face");
-      check(scene.createSheetFlange(Millimetres.of(37.5), Degrees.of(90.0).toRadians(), Millimetres.of(1.0)),
+      check(app.model.SceneCadFeatures.createSheetFlange(scene, Millimetres.of(37.5), Degrees.of(90.0).toRadians(),
+        Millimetres.of(1.0)),
         "bend first P2 flange through editor");
       check(scene.selectAtRay(-0.1, 0.05, -0.00075, 1, 0, 0) == id, "pick P2 left wall-side face");
-      check(scene.createSheetFlange(Millimetres.of(37.5), Degrees.of(90.0).toRadians(), Millimetres.of(1.0)),
+      check(app.model.SceneCadFeatures.createSheetFlange(scene, Millimetres.of(37.5), Degrees.of(90.0).toRadians(),
+        Millimetres.of(1.0)),
         "bend second P2 flange through editor");
-      check(scene.selectedSheetBends().length == 2, "P2 exposes two sorted bend records");
-      var output = scene.selectedSheetFeature();
+      check(app.model.SceneCadFeatures.selectedSheetBends(scene).length == 2, "P2 exposes two sorted bend records");
+      var output = app.model.SceneCadFeatures.selectedSheetFeature(scene);
       if (output == null) throw "P2 has no selected sheet output";
       var graph = output.sheet();
       var foldedBounds = graph.evaluate(graph.folded()).bounds();
@@ -339,7 +341,7 @@ class CadPlateWorkflowTests {
       check(edit(scene, "Flange length", 42).isApplied(), "edit flange length in inspector");
       check(edit(scene, "Flange length", 37.5).isApplied(), "restore P2 flange length");
       var encoded = scene.currentCadGraph(id);
-      scene.setSelectedSheetFlatView(true);
+      app.model.SceneCadFeatures.setSelectedSheetFlatView(scene, true);
       check(scene.cadSession(id).sheetFlatView && scene.currentCadGraph(id) == encoded,
         "flat view leaves authored graph unchanged");
       var flatShape = scene.cadSession(id).copyPublishedShape();
@@ -351,11 +353,11 @@ class CadPlateWorkflowTests {
           0.00001,
           "flat viewport has stock thickness");
       }
-      scene.exportSelectedSheet(file);
+      app.model.SceneCadFeatures.exportSelectedSheet(scene, file);
       check(std.fs.Files.readText(file).unwrap().contains("AC1009")
         && std.fs.Files.readText(file).unwrap().contains("BEND_UP"),
         "editor exports P2 DXF with bend layer");
-      scene.setSelectedSheetFlatView(false);
+      app.model.SceneCadFeatures.setSelectedSheetFlatView(scene, false);
       check(!scene.cadSession(id).sheetFlatView && scene.currentCadGraph(id) == encoded,
         "folded view restores without authoring changes");
     } catch (error:Exception) {

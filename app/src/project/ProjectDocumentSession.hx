@@ -14,6 +14,8 @@ import app.cad.FamilyDraft;
 import app.cad.HxonPartProject;
 import app.cad.PatternDraft;
 import app.editor.ObjectKindRegistry;
+import app.project.HxonDocumentOpener.HxonDocumentOpenerRegistry;
+import app.project.HxonDocumentOpener.HxonOpenContext;
 import app.project.ProjectSceneRecord.ProjectFieldOverride;
 import app.project.ScriptOwnership.ScriptMaterialization;
 import app.simulation.SensorConfiguration;
@@ -402,7 +404,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     default: null;
   };
 
-  function openBuilding(absolute:Null<String>, source:String, ?importBase:String):Void {
+  internal function openBuilding(absolute:Null<String>, source:String, ?importBase:String):Void {
     final editing = new ArchitectureSession(this, source, importBase ?? absolute, sharedBlueprintCache);
     final owner = createDocument();
     var next:Null<EditorScene> = null;
@@ -424,7 +426,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     architecture = editing;
   }
 
-  function openSite(absolute:Null<String>, source:String):Void {
+  internal function openSite(absolute:Null<String>, source:String):Void {
     final siteSession = new SiteSession(source, absolute, sharedBlueprintCache);
     final owner = createDocument();
     var next:Null<EditorScene> = null;
@@ -627,21 +629,8 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     };
     if (parsed.roots.length != 1) throw new Exception("Expected one HXON document root");
     final root = parsed.roots[0];
-    if (root.kind == "Building") {
-      openBuilding(absolute, source, importBase);
-      return;
-    }
-    if (root.kind == "Site") {
-      openSite(absolute, source);
-      return;
-    }
-    if (BlueprintAssemblySession.isBlueprintAssemblyDocument(parsed)) {
-      openBlueprintAssembly(absolute, source, owner);
-      return;
-    }
-    if (root.kind != "assembly" && root.kind != "components")
-      throw new Exception("Unsupported design document " + root.kind);
-    openMechanical(absolute, parsed, parts, owner:);
+    HxonDocumentOpenerRegistry.open(new HxonOpenContext(this, absolute, source, parsed, root.kind, parts, owner,
+      importBase));
   }
 
   internal function openBlueprintAssembly(absolute:Null<String>, source:String, ?owner:DesignProject):Void

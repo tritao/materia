@@ -349,7 +349,7 @@ class HobberAndSketchJourney {
   /** Clicks the middle of the sheet's side that most faces the camera, from wherever the view is. */
   function clickSheetSide():Void {
     final camera = view().camera;
-    final feature = editor.app.scene.selectedSheetFeature() ?? throw "No sheet is selected";
+    final feature = app.model.SceneCadFeatures.selectedSheetFeature(editor.app.scene) ?? throw "No sheet is selected";
     final graph = feature.sheet(), box = graph.evaluate(graph.folded()).bounds();
     final shown = editor.require(UiDriver.MODEL_VIEW, AccessibilityRole.Image).viewportBounds();
     final towards = camera.viewDirection();

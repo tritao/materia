@@ -489,3 +489,31 @@ class SceneCadFeatures {
     });
   }
 }
+
+/**
+ * Tracks newly created sheet-metal bases so `EditorPerspectiveViewport` can offer a one-shot
+ * camera tilt off the sheet's normal without importing `cadkit.sheetmetal` directly.
+ */
+class SheetCameraTiltTracker {
+  var sheetHistoryRevision:Int = -1;
+  var shownSheetBase:Null<SheetBaseFeature> = null;
+  var pendingSheetBase:Null<SheetBaseFeature> = null;
+
+  public function new() {}
+
+  /** Returns the new sheet base's normal once when the camera is ready to tilt, or null otherwise. */
+  public function pendingNormal(scene:EditorScene, cameraAnimating:Bool, blocked:Bool):Null<Vector> {
+    final revision = scene.document.history.revision;
+    if (revision != sheetHistoryRevision) {
+      sheetHistoryRevision = revision;
+      final created = SceneCadFeatures.justCreatedSheetBase(scene);
+      pendingSheetBase = created == shownSheetBase ? null : created;
+      if (created != null) shownSheetBase = created;
+    }
+    final base = pendingSheetBase;
+    if (base == null || cameraAnimating) return null;
+    pendingSheetBase = null;
+    if (blocked || scene.hasActiveSketchEdit() || SceneCadFeatures.selectedSheetFeature(scene) != base) return null;
+    return SceneCadFeatures.sheetBaseNormal(scene, base);
+  }
+}

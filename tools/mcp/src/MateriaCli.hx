@@ -29,6 +29,9 @@ class MateriaCli {
   /** Clear dynamically registered CLI handlers (primarily for tests). */
   public static function resetCustomHandlers():Void customHandlers.truncate(0);
 
+  /** All registered CLI document handlers in dispatch precedence order (custom before built-in). */
+  public static function handlers():Array<CliDocumentHandler> return customHandlers.concat(defaultHandlers);
+
   public static function isSubcommand(arg:String):Bool {
     return switch arg {
       case "check" | "inspect" | "render" | "export" | "help": true;

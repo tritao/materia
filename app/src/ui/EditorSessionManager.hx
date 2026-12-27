@@ -1,10 +1,8 @@
 package app.ui;
 
 import app.Main.ReferenceEditorApp;
-import app.cad.PartHandles;
 import app.editor.HierarchyPanel;
 import app.editor.InspectorPanel;
-import app.editor.cad.SheetWorkflowPanel;
 import app.editor.chrome.ExampleCatalog;
 import app.editor.chrome.ExampleCatalog.ExampleEntry;
 import app.editor.chrome.ProjectBrowserPanel;
@@ -839,14 +837,20 @@ class EditorSessionManager {
     if (viewport == null) return;
     final activeViewport = viewport;
     app.activeDomain()?.attachViewportHandles(app.session, activeViewport, app.scene);
+    final wbContext = app.session.workbenchContext(app.files);
     activeViewport.overlayLayers.clear();
-    for (layer in app.session.workbenches().collectViewportOverlays(app.session.workbenchContext(app.files))) {
+    for (layer in app.session.workbenches().collectViewportOverlays(wbContext)) {
       activeViewport.overlayLayers.add(layer);
     }
     final part = app.scene.part;
     if (part != null && part.previewScheduler == null) part.previewScheduler = activeViewport.host.scheduler;
-    if (activeViewport.parameters == null && part != null)
-      activeViewport.parameters = new PartHandles(part, app.scene);
+    if (activeViewport.parameters == null) {
+      final handles = app.session.workbenches().collectViewportHandles(wbContext);
+      if (handles.length > 0) {
+        activeViewport.parameters = handles[0];
+        for (i in 1...handles.length) handles[i].dispose();
+      }
+    }
     var controller = activeViewport.presentation;
     if (controller == null || controller.record != app.session.presentation
       || controller.definition != app.session.projectAssemblyDefinition) {
@@ -1065,8 +1069,6 @@ class EditorSessionManager {
           app.invalidateView();
         }, null, null, () -> app.workspace.isOpen(panel)));
     }
-    app.commands.register(new Command("sheet.create-plan", "Create cutting plan",
-      () -> SheetWorkflowPanel.createPlan(app), null, () -> !app.documents.blocked()));
     SceneObjectCommands.install(app);
     EditorDocumentCommands.install(app);
     app.commands.register(new Command("workspace.save", "Save workspace", () -> {

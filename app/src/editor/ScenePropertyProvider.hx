@@ -2,6 +2,7 @@ package app.editor;
 
 import app.editor.extrusion.ExtrusionObjectKind;
 import app.editor.viewport.ViewportPresentation;
+import app.model.ScenePropertyFields;
 import app.project.SceneCodec;
 import app.ui.EditorScene;
 import cadkit.parametric.features.ExtrudeFeature;
@@ -93,7 +94,7 @@ class ScenePropertyProvider {
       for (axis in 0...3) result.push(scene.dimensionProperty(id, axis, prefix));
     }
     for (property in kindProperties) result.push(property);
-    scene.appendSheetProperties(result, id, prefix);
+    ScenePropertyFields.appendSheetProperties(scene, result, id, prefix);
     final selectedFeature = scene.selectedCadFeature(id);
     if (selectedFeature is ExtrudeFeature && selectedFeature.active) {
       if (selectedFeature.amount != null) {

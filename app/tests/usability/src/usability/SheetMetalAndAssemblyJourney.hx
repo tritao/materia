@@ -193,7 +193,7 @@ class SheetMetalAndAssemblyJourney {
     editor.click("Reset perspective view", AccessibilityRole.Button);
     editor.click("Frame", AccessibilityRole.Button);
     waitForCamera();
-    final feature = editor.app.scene.selectedSheetFeature() ?? throw "No sheet is selected";
+    final feature = app.model.SceneCadFeatures.selectedSheetFeature(editor.app.scene) ?? throw "No sheet is selected";
     final graph = feature.sheet(), box = graph.evaluate(graph.folded()).bounds();
     final shown = editor.require(UiDriver.MODEL_VIEW, AccessibilityRole.Image).viewportBounds();
     final ray = view.camera.screenRay(shown.width / 2, shown.height / 2, shown.width, shown.height);

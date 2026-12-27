@@ -2,6 +2,8 @@ package app.workbench;
 
 import app.editor.ObjectKindProvider;
 import app.editor.viewport.ViewportOverlayLayer;
+import app.ui.EditorScene.EditorSceneObject;
+import app.ui.ViewportParameters;
 import app.workbench.Workbench.WorkbenchContext;
 import app.workbench.Workbench.WorkbenchHost;
 import haxeon.ui.core.BuildContext;
@@ -10,6 +12,7 @@ import haxeon.ui.core.View;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.docking.DockWorkspaceModel;
+import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.layout.Stack.StackChild;
 import processkit.session.SessionProvider;
 import std.Observable;
@@ -17,8 +20,8 @@ import std.collections.ReadonlyArray;
 
 /**
  * Reusable `Workbench` implementation for descriptor-driven workbenches: pairs a
- * `WorkbenchDescriptor`, command registration, dock panels, viewport chrome/overlays,
- * inspector sections, object kinds, and simulation `SessionProvider`s.
+ * `WorkbenchDescriptor`, command registration, dock panels, viewport chrome/overlays/handles,
+ * inspector sections, workspace change hooks, object kinds, and simulation `SessionProvider`s.
  */
 class DeclaredWorkbench implements Workbench implements Observable {
   final description:WorkbenchDescriptor;
@@ -33,6 +36,9 @@ class DeclaredWorkbench implements Workbench implements Observable {
   final viewportHudLayersFn:Null<(WorkbenchHost, Float) -> Array<StackChild>>;
   final inspectorViewFn:Null<(WorkbenchHost, BuildContext) -> Null<View>>;
   final inspectorFooterSectionsFn:Null<(WorkbenchHost) -> Array<{key:String, view:View}>>;
+  final inspectorSelectedObjectRowsFn:Null<(WorkbenchHost, EditorSceneObject) -> Array<Keyed>>;
+  final viewportHandlesFn:Null<(WorkbenchContext) -> Null<ViewportParameters>>;
+  final onWorkspaceChangedFn:Null<(DockWorkspaceModel, WorkbenchHost) -> Void>;
   var enabled:Bool;
 
   public function new(description:WorkbenchDescriptor, @:escaping register:(CommandRegistry, WorkbenchHost) -> Void,
@@ -43,7 +49,10 @@ class DeclaredWorkbench implements Workbench implements Observable {
       ?viewportFooterFn:(WorkbenchHost) -> Null<View>,
       ?viewportHudLayersFn:(WorkbenchHost, Float) -> Array<StackChild>,
       ?inspectorViewFn:(WorkbenchHost, BuildContext) -> Null<View>,
-      ?inspectorFooterSectionsFn:(WorkbenchHost) -> Array<{key:String, view:View}>) {
+      ?inspectorFooterSectionsFn:(WorkbenchHost) -> Array<{key:String, view:View}>,
+      ?inspectorSelectedObjectRowsFn:(WorkbenchHost, EditorSceneObject) -> Array<Keyed>,
+      ?viewportHandlesFn:(WorkbenchContext) -> Null<ViewportParameters>,
+      ?onWorkspaceChangedFn:(DockWorkspaceModel, WorkbenchHost) -> Void) {
     this.description = description;
     this.register = register;
     this.kinds = kinds ?? [];
@@ -56,6 +65,9 @@ class DeclaredWorkbench implements Workbench implements Observable {
     this.viewportHudLayersFn = viewportHudLayersFn;
     this.inspectorViewFn = inspectorViewFn;
     this.inspectorFooterSectionsFn = inspectorFooterSectionsFn;
+    this.inspectorSelectedObjectRowsFn = inspectorSelectedObjectRowsFn;
+    this.viewportHandlesFn = viewportHandlesFn;
+    this.onWorkspaceChangedFn = onWorkspaceChangedFn;
     enabled = description.defaultEnabled;
   }
 
@@ -81,9 +93,19 @@ class DeclaredWorkbench implements Workbench implements Observable {
     return fn == null ? null : fn(host, context);
   }
 
+  public function inspectorSelectedObjectRows(host:WorkbenchHost, selected:EditorSceneObject):Array<Keyed> {
+    final fn = inspectorSelectedObjectRowsFn;
+    return fn == null ? [] : fn(host, selected);
+  }
+
   public function inspectorFooterSections(host:WorkbenchHost):Array<{key:String, view:View}> {
     final fn = inspectorFooterSectionsFn;
     return fn == null ? [] : fn(host);
+  }
+
+  public function onWorkspaceChanged(workspace:DockWorkspaceModel, host:WorkbenchHost):Void {
+    final fn = onWorkspaceChangedFn;
+    if (fn != null) fn(workspace, host);
   }
 
   public function viewportHeader(host:WorkbenchHost, availableWidth:Float):Null<View> {
@@ -104,6 +126,11 @@ class DeclaredWorkbench implements Workbench implements Observable {
   public function viewportOverlays(context:WorkbenchContext):Array<ViewportOverlayLayer> {
     final fn = viewportOverlaysFn;
     return fn == null ? [] : fn(context);
+  }
+
+  public function viewportHandles(context:WorkbenchContext):Null<ViewportParameters> {
+    final fn = viewportHandlesFn;
+    return fn == null ? null : fn(context);
   }
 
   public function sessionProviders():ReadonlyArray<SessionProvider> return providers;

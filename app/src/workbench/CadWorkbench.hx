@@ -1,10 +1,12 @@
 package app.workbench;
 
 import app.Main.ReferenceEditorApp;
+import app.cad.PartHandles;
 import app.cad.PartSolidDraft;
 import app.editor.InspectorPanel;
 import app.editor.blueprint.FamilyPublishPanel;
 import app.editor.blueprint.HxonSchemaInspector;
+import app.editor.cad.CadInspectorSections;
 import app.editor.cad.CadObjectKinds;
 import app.editor.cad.MechanicalDrawingPanel;
 import app.editor.cad.PartContextPopover;
@@ -42,6 +44,7 @@ class CadWorkbench {
         "scene.create-sheet-flange",
         "scene.export-sheet-dxf",
         "scene.export-sheet-svg",
+        "sheet.create-plan",
         "scene.roll-back-to-feature",
         "scene.roll-forward"
       ]), CadCommands.register, CadObjectKinds.all(), null, [
@@ -81,6 +84,11 @@ class CadWorkbench {
       if (!(host is ReferenceEditorApp)) return [];
       final sheetWorkflow = SheetWorkflowPanel.inspectorSection(host);
       return sheetWorkflow == null ? [] : [{key: "sheet-workflow", view: sheetWorkflow}];
+    }, (host, selected) -> host is ReferenceEditorApp ? CadInspectorSections.selectedObjectRows(host, selected) : [],
+      context -> {
+      final scene = context.scene;
+      final part = scene?.part;
+      return scene != null && part != null ? new PartHandles(part, scene) : null;
     });
   }
 

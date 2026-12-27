@@ -3,6 +3,7 @@ package app.workbench;
 import app.editor.ObjectKindProvider;
 import app.editor.chrome.RibbonBar.RibbonTab;
 import app.editor.viewport.ViewportOverlayLayer;
+import app.ui.EditorScene.EditorSceneObject;
 import app.ui.ViewportParameters;
 import app.workbench.Workbench.WorkbenchContext;
 import app.workbench.Workbench.WorkbenchHost;
@@ -75,9 +76,23 @@ class WorkbenchRegistry {
     return null;
   }
 
+  /** Collects optional domain rows inserted above the generic property inspector for `selected`. */
+  public function collectInspectorSelectedObjectRows(host:WorkbenchHost,
+      selected:EditorSceneObject):Array<Keyed>
+    return [
+      for (w in workbenches)
+        if (w.active())
+        for (row in w.inspectorSelectedObjectRows(host, selected)) row
+    ];
+
   /** Collects optional domain sections appended below the generic selected-object properties. */
   public function collectInspectorFooterSections(host:WorkbenchHost):Array<{key:String, view:View}>
     return [for (w in workbenches) if (w.active()) for (section in w.inspectorFooterSections(host)) section];
+
+  /** Notifies all registered workbenches that dock workspace layout/panel state changed. */
+  public function notifyWorkspaceChanged(workspace:DockWorkspaceModel, host:WorkbenchHost):Void {
+    for (w in workbenches) w.onWorkspaceChanged(workspace, host);
+  }
 
   /** Registers every workbench's declared dock panel descriptors on `workspace`. */
   public function registerPanelDescriptors(workspace:DockWorkspaceModel):Void {

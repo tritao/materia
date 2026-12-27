@@ -36,10 +36,6 @@ import cadkit.scene.CadGeometryData;
 import cadkit.scene.CadPlateModel;
 import cadkit.scene.CadPlateModel.CadPlateParameters;
 import cadkit.scene.SketchDraftCodec;
-import cadkit.sheetmetal.FlatBend;
-import cadkit.sheetmetal.FlatPattern;
-import cadkit.sheetmetal.SheetFeature;
-import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SolvedSketch;
 import haxeon.ui.core.Command.CommandContext;
@@ -753,30 +749,6 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   /** A sheet base uses an explicitly chosen stock and development rule. */
   public final sheetAuthoring = new app.editor.cad.SheetMetalAuthoring();
-
-  public function createSheetBase(stock:SheetMaterial):Bool return SceneCadFeatures.createSheetBase(this, stock);
-
-  public function selectedSheetFeature():Null<SheetFeature> return SceneCadFeatures.selectedSheetFeature(this);
-
-  public function canCreateSheetFlange():Bool return SceneCadFeatures.canCreateSheetFlange(this);
-
-  /** Persist the picked wall-side face; graph validation refuses unsuitable faces. */
-  public function createSheetFlange(length:Millimetres, angle:Radians,
-      radius:Millimetres):Bool return SceneCadFeatures.createSheetFlange(this, length, angle, radius);
-
-  public function selectedSheetFlatPattern():FlatPattern return SceneCadFeatures.selectedSheetFlatPattern(this);
-
-  public function setSelectedSheetFlatView(flat:Bool):Void SceneCadFeatures.setSelectedSheetFlatView(this, flat);
-
-  /** Inspector descriptors read the current feature on every edit and use document history. */
-  public function appendSheetProperties(result:Array<PropertyDescriptor>, id:String,
-      prefix:String):Void ScenePropertyFields.appendSheetProperties(this, result, id, prefix);
-
-  public function selectedSheetBends():ReadonlyArray<FlatBend> return SceneCadFeatures.selectedSheetBends(this);
-
-  /** Export current developed geometry without changing the document or its history. */
-  public function exportSelectedSheet(path:String, svg:Bool = false):Void SceneCadFeatures.exportSelectedSheet(this,
-    path, svg);
 
   public function canCreateExtrusion():Bool return SceneCadFeatures.canCreateExtrusion(this);
 

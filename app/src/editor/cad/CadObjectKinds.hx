@@ -3,12 +3,15 @@ package app.editor.cad;
 import app.cad.CadDocumentSession;
 import app.cad.CadImportedModel;
 import app.editor.ObjectKindProvider;
+import app.editor.ObjectKindProvider.ObjectKindAction;
 import app.editor.ScenePropertyProvider;
+import app.model.SceneCadFeatures;
 import app.ui.EditorScene;
 import cadkit.scene.CadBracketModel;
 import cadkit.scene.CadPartModel;
 import cadkit.scene.CadPlateModel;
 import cadkit.scene.CadSessionModel;
+import haxeon.ui.icons.IconName;
 import haxeon.ui.properties.PropertyDescriptor;
 import projectkit.scene.SceneObjectData;
 
@@ -134,25 +137,51 @@ private class CadObjectKind implements ObjectKindProvider {
   }
 
   public function commands(scene:EditorScene, id:String):Array<String> {
-    final result:Array<String> = [];
-    if (kind == "cad-part") {
-      if (scene.canRollBackToSelectedFeature()) result.push("scene.roll-back-to-feature");
-      if (scene.canRollForward()) result.push("scene.roll-forward");
-      if (scene.canCreateSketch()) result.push("scene.create-sketch");
-      if (scene.canCreateFaceSketch()) result.push("scene.create-face-sketch");
-      if (scene.canCreateExtrusion()) {
-        result.push("scene.create-extrusion");
-        result.push("scene.create-sheet-base");
-      }
-      if (scene.canCreateSheetFlange()) result.push("scene.create-sheet-flange");
-      if (scene.selectedSheetFeature() != null) {
-        result.push("scene.export-sheet-dxf");
-        result.push("scene.export-sheet-svg");
-      }
-      if (scene.canCreatePocket()) result.push("scene.create-pocket");
-      if (scene.canCreateVerticalFillet()) result.push("scene.create-vertical-fillet");
-    }
+    final result = [for (action in commandActions(scene, id)) action.commandId];
     if (kind == "cad-plate" && scene.canAddHoleOnSelectedFace()) result.push("scene.add-face-hole");
     return result;
+  }
+
+  public function commandActions(scene:EditorScene, _id:String):Array<ObjectKindAction> {
+    final actions:Array<ObjectKindAction> = [];
+    if (kind == "cad-part") {
+      if (scene.canRollBackToSelectedFeature()) {
+        actions.push(new ObjectKindAction("roll-back-to-feature", "scene.roll-back-to-feature", "Roll back to here",
+          IconName.Undo));
+      }
+      if (scene.canRollForward()) {
+        actions.push(new ObjectKindAction("roll-forward", "scene.roll-forward", "Roll forward", IconName.Redo));
+      }
+      if (scene.canCreateSketch()) {
+        actions.push(new ObjectKindAction("create-sketch", "scene.create-sketch", "Create sketch", IconName.Plus));
+      }
+      if (scene.canCreateFaceSketch()) {
+        actions.push(new ObjectKindAction("create-face-sketch", "scene.create-face-sketch", "Sketch on face",
+          IconName.Plus));
+      }
+      if (scene.canCreateExtrusion()) {
+        actions.push(new ObjectKindAction("create-extrusion", "scene.create-extrusion", "Extrude", IconName.Plus));
+        actions.push(new ObjectKindAction("create-sheet-base", "scene.create-sheet-base", "Create sheet base",
+          IconName.Plus));
+      }
+      if (SceneCadFeatures.canCreateSheetFlange(scene)) {
+        actions.push(new ObjectKindAction("create-sheet-flange", "scene.create-sheet-flange", "Create edge flange",
+          IconName.Plus));
+      }
+      if (SceneCadFeatures.selectedSheetFeature(scene) != null) {
+        actions.push(new ObjectKindAction("scene.export-sheet-dxf", "scene.export-sheet-dxf", "Export flat DXF",
+          IconName.Save));
+        actions.push(new ObjectKindAction("scene.export-sheet-svg", "scene.export-sheet-svg", "Export flat SVG",
+          IconName.Save));
+      }
+      if (scene.canCreatePocket()) {
+        actions.push(new ObjectKindAction("create-pocket", "scene.create-pocket", "Pocket", IconName.Plus));
+      }
+      if (scene.canCreateVerticalFillet()) {
+        actions.push(new ObjectKindAction("create-vertical-fillet", "scene.create-vertical-fillet",
+          "Fillet vertical edges", IconName.Plus));
+      }
+    }
+    return actions;
   }
 }

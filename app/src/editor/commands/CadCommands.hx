@@ -1,6 +1,8 @@
 package app.editor.commands;
 
+import app.Main.ReferenceEditorApp;
 import app.bim.SheetSettings.BackgroundExport;
+import app.editor.cad.SheetWorkflowPanel;
 import app.model.SceneCadFeatures;
 import app.workbench.Workbench.WorkbenchHost;
 import haxeon.ui.core.Command;
@@ -92,13 +94,15 @@ class CadCommands {
     }, null, () -> host.canEditObjects() && host.scene.canCreateVerticalFillet()));
     commands.register(new Command("scene.create-sheet-base", "Create sheet base", () -> {
       host.runSceneEdit("Could not create sheet base",
-        () -> host.scene.createSheetBase(host.scene.sheetAuthoring.stock(host.session.customMaterials)));
+        () -> SceneCadFeatures.createSheetBase(host.scene,
+        host.scene.sheetAuthoring.stock(host.session.customMaterials)));
     }, null, () -> host.canEditObjects() && SceneCadFeatures.canCreateSheetBase(host.scene)));
     commands.register(new Command("scene.create-sheet-flange", "Create edge flange", () -> {
       var input = host.scene.sheetAuthoring;
       host.runSceneEdit("Could not create sheet flange",
-        () -> host.scene.createSheetFlange(input.flangeLength(), input.flangeAngle(), input.flangeRadius()));
-    }, null, () -> host.canEditObjects() && host.scene.canCreateSheetFlange()));
+        () -> SceneCadFeatures.createSheetFlange(host.scene, input.flangeLength(), input.flangeAngle(),
+        input.flangeRadius()));
+    }, null, () -> host.canEditObjects() && SceneCadFeatures.canCreateSheetFlange(host.scene)));
     final flatExports = new BackgroundExport();
     for (format in ["dxf", "svg"]) {
       var extension = format;
@@ -125,8 +129,12 @@ class CadCommands {
             } catch (failure:Exception) host.reportFailure("Flat export failed: " + '$failure');
           });
         }, null,
-          () -> host.files != null && !flatExports.running && host.scene.selectedSheetFeature() != null));
+          () -> host.files != null && !flatExports.running
+          && SceneCadFeatures.selectedSheetFeature(host.scene) != null));
     }
+    commands.register(new Command("sheet.create-plan", "Create cutting plan", () -> {
+      if (host is ReferenceEditorApp) SheetWorkflowPanel.createPlan(host);
+    }, null, () -> !host.documents.blocked()));
     commands.register(new Command("scene.roll-back-to-feature", "Roll back to selected feature", () -> {
       final step = selectedStep(host);
       host.runSceneEdit("Could not roll back", () -> {

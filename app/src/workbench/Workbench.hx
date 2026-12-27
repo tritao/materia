@@ -14,6 +14,7 @@ import app.simulation.ProjectKinematicPreview;
 import app.ui.AppPreferences;
 import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;
+import app.ui.EditorScene.EditorSceneObject;
 import app.ui.ViewportParameters;
 import app.workbench.WorkbenchDescriptor.WorkbenchDomain;
 import haxeon.ui.core.BuildContext;
@@ -168,8 +169,14 @@ interface Workbench {
   /** Optional full-panel inspector view taking over the Inspector dock when this workbench owns it. */
   public function inspectorView(_host:WorkbenchHost, _context:BuildContext):Null<View> return null;
 
+  /** Optional domain rows inserted above the generic property inspector for a selected scene object. */
+  public function inspectorSelectedObjectRows(_host:WorkbenchHost, _selected:EditorSceneObject):Array<Keyed> return [];
+
   /** Optional domain sections appended below the generic selected-object properties in the Inspector dock. */
   public function inspectorFooterSections(_host:WorkbenchHost):Array<{key:String, view:View}> return [];
+
+  /** Called whenever dock workspace layout/panel visibility changes so workbenches can cancel transient tools. */
+  public function onWorkspaceChanged(_workspace:DockWorkspaceModel, _host:WorkbenchHost):Void {}
 
   /** The dock panels this workbench declares so workspace layouts know them up front. */
   public function panelDescriptors():Array<DockPanelDescriptor> return [];

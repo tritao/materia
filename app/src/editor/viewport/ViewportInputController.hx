@@ -120,15 +120,20 @@ class ViewportInputController {
     vp.host.requestFrame();
   }
 
-  public static function beginExtrusionPick(vp:EditorPerspectiveViewport,
-      pick:(String, Array<Float>) -> Bool, cancelled:() -> Void):Void {
+  public static function beginPointPick(vp:EditorPerspectiveViewport, prompt:String,
+      @:escaping pick:(String, Array<Float>) -> Bool, @:escaping cancelled:() -> Void):Void {
     cancelExtrusionPick(vp);
     vp.matePick = null;
+    vp.pointPickPrompt = prompt;
     vp.extrusionPick = pick;
     vp.extrusionPickCancelled = cancelled;
     vp.matePickRevision++;
     vp.host.requestFrame();
   }
+
+  public static function beginExtrusionPick(vp:EditorPerspectiveViewport,
+      @:escaping pick:(String, Array<Float>) -> Bool, @:escaping cancelled:() -> Void):Void
+    beginPointPick(vp, "Pick a profile mounting surface (Esc cancels)", pick, cancelled);
 
   public static function cancelExtrusionPick(vp:EditorPerspectiveViewport):Void {
     var cancelled = vp.extrusionPickCancelled;

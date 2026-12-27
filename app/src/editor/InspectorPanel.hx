@@ -15,18 +15,14 @@ import haxeon.ui.icons.IconName;
 import haxeon.ui.properties.PropertyInspector;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
-import haxeon.ui.widgets.controls.Select;
-import haxeon.ui.widgets.controls.Select.SelectOption;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.scroll.ScrollController;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.scroll.ScrollView.ScrollAxis;
 import haxeon.ui.widgets.text.Text;
-import haxeon.ui.widgets.text.TextField;
-import materialkit.MaterialLibrary;
 
-/** Selected-object inspector dock panel delegating domain-specific views to `EditorDomain` and `Workbench` hooks. */
+/** Selected-object inspector dock panel delegating all domain UI to `EditorDomain`, `Workbench`, and `ObjectKindProvider`. */
 class InspectorPanel {
   /** Base padded surface layout shared by domain and workbench inspector views. */
   internal static function contentStyle(app:ReferenceEditorApp):LayoutStyle {
@@ -59,216 +55,33 @@ class InspectorPanel {
     return scrollingRows(rows, style);
   }
 
-  static function appendSheetAuthoring(app:ReferenceEditorApp, rows:Array<Keyed>):Void {
-    final scene = app.scene;
-    final session = app.session;
-    if (!scene.canCreateExtrusion() && !scene.canCreateSheetFlange()) return;
-    final input = scene.sheetAuthoring;
-    final entries:Array<{key:String, label:String, read:() -> String, write:(String) -> Void}> = [];
-    if (scene.canCreateExtrusion()) {
-      final grades = MaterialLibrary.sheetMaterials();
-      for (grade in session.customMaterials) {
-        if (grade.sheet != null) grades.push(grade);
-      }
-      final options = [for (grade in grades) new SelectOption<String>(grade.id, grade.name, grade.id)];
-      // Without this the list would show its first grade as if it were chosen.
-      if ([for (grade in grades) if (grade.id == input.materialId) grade].length == 0) {
-        options.unshift(new SelectOption<String>("unlisted",
-          input.materialId == "" ? "Choose a sheet grade" : "Other: " + input.materialId, input.materialId));
-      }
-      rows.push(new Keyed("sheet-material-select",
-        new Select<String>(options, input.materialId, value -> {
-          input.materialId = value;
-          input.kFactor = "";
-        }, new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fixed(32)},
-          accessibilityLabel: "Sheet grade")));
-      entries.push({
-        key: "material",
-        label: "Sheet material identity",
-        read: () -> input.materialId,
-        write: v -> input.materialId = v
-      });
-      entries.push({
-        key: "thickness",
-        label: "Thickness (mm)",
-        read: () -> input.thickness,
-        write: v -> input.thickness = v
-      });
-      entries.push({
-        key: "k",
-        label: "ANSI K factor override (blank uses sheet grade)",
-        read: () -> input.kFactor,
-        write: v -> input.kFactor = v
-      });
-      entries.push({
-        key: "grain",
-        label: "Rolling direction in sketch (deg)",
-        read: () -> input.grainDegrees,
-        write: v -> input.grainDegrees = v
-      });
-    } else {
-      entries.push({
-        key: "length",
-        label: "Flange straight length (mm)",
-        read: () -> input.length,
-        write: v -> input.length = v
-      });
-      entries.push({
-        key: "angle",
-        label: "Signed bend angle (deg)",
-        read: () -> input.angleDegrees,
-        write: v -> input.angleDegrees = v
-      });
-      entries.push({
-        key: "radius",
-        label: "Inner radius (mm)",
-        read: () -> input.radius,
-        write: v -> input.radius = v
-      });
-    }
-    final fieldStyle = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fixed(32)};
-    for (entry in entries) {
-      rows.push(new Keyed("sheet-input-" + entry.key, new TextField(entry.read(), entry.write, fieldStyle,
-        label: entry.label)));
-    }
-  }
-
-  static function appendSketchAndReferenceStatus(app:ReferenceEditorApp, selected:EditorSceneObject,
-      rows:Array<Keyed>):Void {
-    final scene = app.scene;
-    if (scene.selectedSheetFeature() != null) {
-      rows.push(new Keyed("sheet-bend-table",
-        ReferenceEditorApp.textLines(app.model.SceneCadFeatures.formatBendTable(scene.selectedSheetBends()))));
-    }
-    if (scene.hasActiveSketchEdit()) {
-      final summary = scene.sketchEditSummary();
-      if (summary != null) rows.push(new Keyed("sketch-draft-status", new Text(summary)));
-      final sketchTools:Array<Keyed> = [];
-      if (scene.canAddSketchDraftRectangle()) {
-        sketchTools.push(new Keyed("add-rectangle",
-          app.sceneAction("scene.add-sketch-rectangle", "Add rectangle", IconName.Plus)));
-      }
-      if (scene.canClearSketchDraft()) {
-        sketchTools.push(new Keyed("clear-sketch",
-          app.sceneAction("scene.clear-sketch-draft", "Clear sketch", IconName.Close)));
-      }
-      if (sketchTools.length > 0) {
-        rows.push(new Keyed("sketch-draft-tools",
-          new Row(sketchTools, ReferenceEditorApp.actionRowStyle())));
-      }
-      rows.push(new Keyed("sketch-draft-actions", new Row([
-        new Keyed("apply", app.sceneAction("scene.apply-sketch", "Apply sketch", IconName.Save)),
-        new Keyed("cancel", app.sceneAction("scene.cancel-sketch", "Cancel", IconName.Close))
-      ], ReferenceEditorApp.actionRowStyle())));
-    } else if (scene.canBeginSelectedSketchEdit()) {
-      rows.push(new Keyed("sketch-edit-action",
-        app.sceneAction("scene.edit-sketch", "Edit sketch", IconName.Inspect)));
-    }
-    // An edit waiting for the user to say which element a reference means (TN7).
-    final pending = scene.pendingReferenceChoice();
-    if (pending != null) {
-      rows.push(new Keyed("pending-choice-status", new Text(pending.message)));
-      for (candidate in 0...pending.candidates.length) {
-        rows.push(new Keyed("pending-choice-" + candidate,
-          new Button("Use " + pending.candidates[candidate], null, () -> {
-            app.runSceneEdit("Could not apply the edit", () -> app.scene.resolvePendingReferenceChoice(candidate));
-          })));
-      }
-      rows.push(new Keyed("pending-choice-cancel", new Button("Keep the previous model", null, () -> {
-        app.scene.cancelPendingReferenceChoice();
-      })));
-    }
-    // References that need a look (TN5): what each lost, with a button per element it could mean now.
-    final referenceIssues = scene.selectedReferenceIssues();
-    for (issue in referenceIssues) {
-      final key = "reference-" + issue.index;
-      rows.push(new Keyed(key + "-status", new Text(issue.message)));
-      for (candidate in 0...issue.candidates.length) {
-        final referenceIndex = issue.index;
-        rows.push(new Keyed(key + "-candidate-" + candidate,
-          new Button("Use " + issue.candidates[candidate], null, () -> {
-            app.runSceneEdit("Could not repair reference",
-              () -> app.scene.repairSelectedReference(referenceIndex, candidate));
-          })));
-      }
-      if (issue.pickable) {
-        final pickedIndex = issue.index;
-        rows.push(new Keyed(key + "-picked", new Button("Use the selected " + issue.kind, null, () -> {
-          app.runSceneEdit("Could not repair reference",
-            () -> app.scene.repairSelectedReferenceWithPick(pickedIndex));
-        })));
-      }
-    }
-    final supportStatus = scene.selectedSketchSupportStatus();
-    if (supportStatus != null) {
-      if (referenceIssues.length == 0) rows.push(new Keyed("sketch-support-status", new Text(supportStatus)));
-      if (scene.canRepairSelectedSketchSupportFace()) {
-        rows.push(new Keyed("repair-sketch-support",
-          app.sceneAction("scene.repair-sketch-support-face", "Repair support face", IconName.Inspect)));
-      }
-    }
-    final pickedLabel = scene.selectedElementLabel();
-    if (pickedLabel != null) rows.push(new Keyed("picked-element", new Text(pickedLabel)));
-    if (scene.isCadPart(selected.id) && scene.hasCadOutput(selected.id)) {
-      rows.push(new Keyed("face-selection",
-        new Text(scene.selectedCadEdgeIndex >= 0 ? "Selected edge " + (scene.selectedCadEdgeIndex + 1)
-        : scene.selectedCadFaceIndex < 0 ? "Click a CAD face or edge to select it" : selected.kind
-        == "cad-plate" ? "Selected face " + (scene.selectedCadFaceIndex + 1) + " · Add hole uses the picked location"
-        : "Selected face " + (scene.selectedCadFaceIndex + 1))));
-    }
-    if (selected.kind == "cad-preview" && scene.selectedCadEdgeIndex >= 0) {
-      rows.push(new Keyed("edge-selection",
-        new Text("Selected edge " + (scene.selectedCadEdgeIndex + 1))));
-    }
-  }
-
   static function appendKindCommands(app:ReferenceEditorApp, selected:EditorSceneObject, rows:Array<Keyed>):Void {
     final kindProvider = ObjectKindRegistry.find(selected.kind);
     if (kindProvider == null) return;
-    final jobSteps:Array<Keyed> = [];
-    for (commandId in kindProvider.commands(app.scene, selected.id)) {
-      switch commandId {
-        case "scene.create-sketch":
-          rows.push(new Keyed("create-sketch", app.sceneAction(commandId, "Create sketch", IconName.Plus)));
-        case "scene.create-face-sketch":
-          rows.push(new Keyed("create-face-sketch", app.sceneAction(commandId, "Sketch on face", IconName.Plus)));
-        case "scene.create-extrusion":
-          rows.push(new Keyed("create-extrusion", app.sceneAction(commandId, "Extrude", IconName.Plus)));
-        case "scene.create-sheet-base":
-          rows.push(new Keyed("create-sheet-base", app.sceneAction(commandId, "Create sheet base", IconName.Plus)));
-        case "scene.create-sheet-flange":
-          rows.push(new Keyed("create-sheet-flange",
-            app.sceneAction(commandId, "Create edge flange", IconName.Plus)));
-        case "scene.export-sheet-dxf", "scene.export-sheet-svg":
-          rows.push(new Keyed(commandId, app.sceneAction(commandId,
-            commandId == "scene.export-sheet-dxf" ? "Export flat DXF" : "Export flat SVG", IconName.Save)));
-        case "scene.roll-back-to-feature":
-          rows.push(new Keyed("roll-back-to-feature",
-            app.sceneAction(commandId, "Roll back to here", IconName.Undo)));
-        case "scene.roll-forward":
-          rows.push(new Keyed("roll-forward", app.sceneAction(commandId, "Roll forward", IconName.Redo)));
-        case "scene.create-pocket":
-          rows.push(new Keyed("create-pocket", app.sceneAction(commandId, "Pocket", IconName.Plus)));
-        case "scene.create-vertical-fillet":
-          rows.push(new Keyed("create-vertical-fillet",
-            app.sceneAction(commandId, "Fillet vertical edges", IconName.Plus)));
-        case "scene.worker-add-step":
-          jobSteps.push(new Keyed("worker-add-step", app.sceneAction(commandId, "Add step", IconName.Plus)));
-        case "scene.worker-remove-step":
-          jobSteps.push(new Keyed("worker-remove-step", app.sceneAction(commandId, "Remove step", IconName.Close)));
-        case "scene.worker-step-up":
-          jobSteps.push(new Keyed("worker-step-up", app.sceneAction(commandId, "Move step up", IconName.ArrowUp)));
-        case "scene.worker-step-down":
-          jobSteps.push(new Keyed("worker-step-down",
-            app.sceneAction(commandId, "Move step down", IconName.ArrowDown)));
-        default:
+    final grouped = new Map<String, Array<Keyed>>();
+    final groupOrder:Array<String> = [];
+    for (action in kindProvider.commandActions(app.scene, selected.id)) {
+      final button = new Keyed(action.key, app.sceneAction(action.commandId, action.label, action.icon));
+      final group = action.group;
+      if (group == null) {
+        rows.push(button);
+      } else {
+        var bucket = grouped.get(group);
+        if (bucket == null) {
+          bucket = [];
+          grouped.set(group, bucket);
+          groupOrder.push(group);
+        }
+        bucket.push(button);
       }
     }
-    if (jobSteps.length > 0) {
-      final stepStyle = ReferenceEditorApp.actionRowStyle();
-      stepStyle.childGap = 6.0;
-      stepStyle.rowGap = 6.0;
-      rows.push(new Keyed("worker-steps", new Row(jobSteps, stepStyle)));
+    for (group in groupOrder) {
+      final bucket = grouped.get(group);
+      if (bucket == null || bucket.length == 0) continue;
+      final rowStyle = ReferenceEditorApp.actionRowStyle();
+      rowStyle.childGap = 6.0;
+      rowStyle.rowGap = 6.0;
+      rows.push(new Keyed(group, new Row(bucket, rowStyle)));
     }
   }
 
@@ -333,8 +146,7 @@ class InspectorPanel {
           app.sceneAction("assembly.convert-to-joint", "Make " + mateJointType + " joint", IconName.Plus)));
       }
     }
-    appendSheetAuthoring(app, rows);
-    appendSketchAndReferenceStatus(app, selected, rows);
+    for (row in session.workbenches().collectInspectorSelectedObjectRows(app, selected)) rows.push(row);
     appendKindCommands(app, selected, rows);
     if (ownership != null) {
       rows.push(new Keyed("origin",

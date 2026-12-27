@@ -199,6 +199,7 @@ class EditorSession {
 @:allow(app.MachiningProjectTests)
 @:allow(app.editor.bim.ArchitectureDomain)
 @:allow(app.editor.blueprint.BlueprintDomain)
+@:allow(app.editor.cad.CadInspectorSections)
 @:allow(app.editor.chrome.EditorChrome)
 @:allow(app.editor.commands.EditorDocumentCommands)
 @:allow(app.editor.chrome.EditorMenus)
@@ -853,8 +854,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     session.workbenches().registerPanels(workspace, workspacePanelContents, this);
     for (domain in domains) domain.registerPanels(workspace, workspacePanelContents, () -> session, files);
     workspace.listen(() -> {
-      var viewport = perspectiveViewport;
-      if (!workspace.isOpen("extrusions") && viewport != null) viewport.cancelExtrusionPick();
+      session.workbenches().notifyWorkspaceChanged(workspace, this);
     });
     DockWorkspaceStorage.restoreOrDefault(workspace, storage, WORKSPACE_KEY);
     if (mode != EditorMode.Simulate) workspace.close("inspection-camera");

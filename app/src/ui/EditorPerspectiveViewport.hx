@@ -26,8 +26,7 @@ import app.editor.viewport.ViewportOverlayLayer.ViewportOverlayStack;
 import app.editor.viewport.ViewportOverlays;
 import app.editor.viewport.ViewportPresentation;
 import app.editor.viewport.ViewportSketchOverlay;
-import app.model.SceneCadFeatures;
-import cadkit.sheetmetal.SheetBaseFeature;
+import app.model.SceneCadFeatures.SheetCameraTiltTracker;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
@@ -119,12 +118,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
   @:unobservable internal var lastViewSetupSeconds:Float = 0.0;
   @:unobservable var totalRenderSeconds:Float = 0.0;
   internal final camera:PerspectiveCamera = new PerspectiveCamera();
-  /** The history revision last looked at for a new sheet base. */
-  @:unobservable var sheetHistoryRevision:Int = -1;
-  /** The sheet base last found new, so that a redo of it does not turn the view again. */
-  @:unobservable var shownSheetBase:Null<SheetBaseFeature>;
-  /** A new sheet base the view has yet to turn to, while an earlier turn is under way. */
-  @:unobservable var pendingSheetBase:Null<SheetBaseFeature>;
+  @:unobservable final sheetTiltTracker = new SheetCameraTiltTracker();
   final overlays:ViewportOverlays;
   internal final sketchOverlay:ViewportSketchOverlay;
   internal final orientationCube:ViewportOrientationCube = new ViewportOrientationCube();
@@ -576,6 +570,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
   internal var matePickRevision:Int = 0;
   internal var extrusionPick:Null<(String, Array<Float>) -> Bool> = null;
   internal var extrusionPickCancelled:Null<() -> Void> = null;
+  internal var pointPickPrompt:String = "Pick a profile mounting surface (Esc cancels)";
   /** A sketch tool gesture is in progress (navigation mode 4): the press went to the active sketch tool, and its moves and release do. */
   internal var sketchGesture:Bool = false;
   @:unobservable internal var lastPartClick:Null<{
@@ -1023,22 +1018,10 @@ class EditorPerspectiveViewport implements View implements Observable implements
    * A new sheet base seen that way turns the view to an angle, once. Any other view is the user's own and stays.
    */
   function tiltToNewSheet():Bool {
-    final revision = scene.document.history.revision;
-    if (revision != sheetHistoryRevision) {
-      sheetHistoryRevision = revision;
-      final created = SceneCadFeatures.justCreatedSheetBase(scene);
-      pendingSheetBase = created == shownSheetBase ? null : created;
-      if (created != null) shownSheetBase = created;
-    }
-    final base = pendingSheetBase;
-    if (base == null || camera.animating()) return false;
-    pendingSheetBase = null;
     final item = scene.object(scene.selectedId);
-    if (item == null || presentation != null || simulationActive || scene.hasActiveSketchEdit()
-      || scene.selectedSheetFeature() != base) {
-      return false;
-    }
-    final normal = SceneCadFeatures.sheetBaseNormal(scene, base);
+    final normal = sheetTiltTracker.pendingNormal(scene, camera.animating(),
+      item == null || presentation != null || simulationActive);
+    if (normal == null || item == null) return false;
     final backward = camera.viewDirection();
     if (Math.abs(backward[0] * normal.x + backward[1] * normal.y + backward[2] * normal.z) < FACING_SHEET) return false;
     final start = camera.state();
@@ -1370,17 +1353,25 @@ class EditorPerspectiveViewport implements View implements Observable implements
   /** Starts picking two faces for a mate: the next clicks on faces go to `tool` until it finishes or is cancelled. */
   public function beginMatePick(tool:MatePickTool):Void ViewportInputController.beginMatePick(this, tool);
 
-  public function beginExtrusionPick(pick:(String, Array<Float>) -> Bool, cancelled:() -> Void):Void
-    ViewportInputController.beginExtrusionPick(this, pick, cancelled);
+  /** Generic single-point surface pick mode usable by any workbench tool (e.g. extrusion mounting). */
+  public function beginPointPick(prompt:String, @:escaping pick:(String, Array<Float>) -> Bool,
+      @:escaping cancelled:() -> Void):Void
+    ViewportInputController.beginPointPick(this, prompt, pick, cancelled);
 
-  public function cancelExtrusionPick():Void ViewportInputController.cancelExtrusionPick(this);
+  public function cancelPointPick():Void ViewportInputController.cancelExtrusionPick(this);
+
+  public function beginExtrusionPick(@:escaping pick:(String, Array<Float>) -> Bool,
+      @:escaping cancelled:() -> Void):Void
+    beginPointPick("Pick a profile mounting surface (Esc cancels)", pick, cancelled);
+
+  public function cancelExtrusionPick():Void cancelPointPick();
 
   /** The face mate being picked, or null. */
   public function activeMatePick():Null<MatePickTool> return matePick?.current() == true ? matePick : null;
 
   /** What the mate tool asks for, or what it did; null when no mate is being picked. */
   public function matePickMessage():Null<String> return extrusionPick != null
-    ? "Pick a profile mounting surface (Esc cancels)" : activeMatePick()?.message;
+    ? pointPickPrompt : activeMatePick()?.message;
 
   /** While a jointed part is dragged, why it is or is not following the cursor; null otherwise. */
   public function assemblyDragMessage():Null<String> return assemblyDrag?.message();
