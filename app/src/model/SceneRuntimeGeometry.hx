@@ -4,6 +4,7 @@ import app.ui.EditorScene;
 import app.ui.EditorSceneRenderBridge;
 import app.ui.EditorSceneRenderBridge.RuntimeGeometryParts;
 import machinekit.process.cnc.StockSimulationSession;
+import machinekit.ui.StockSimulationKind.StockSimulationStore;
 import nativekit.scene.ChangeSet;
 import nativekit.scene.Geometry;
 import nativekit.scene.GeometryData;
@@ -24,14 +25,16 @@ class SceneRuntimeGeometry {
 
   static function stockSimulationFor(owner:EditorScene, id:String, width:Float, height:Float,
       depth:Float):StockSimulationSession {
-    final existing = owner.stockSimulations.get(id);
+    final sessions = owner.extensions.getOrCreate(StockSimulationStore.SCENE_KEY,
+      () -> StockSimulationStore()).sessions;
+    final existing = sessions.get(id);
     if (existing != null
       && existing.width == width && existing.height == height && existing.depth == depth) {
       return existing;
     }
     final created = StockSimulationSession(width, height, depth);
     existing?.dispose();
-    owner.stockSimulations.set(id, created);
+    sessions.set(id, created);
     return created;
   }
 
@@ -293,12 +296,15 @@ class SceneRuntimeGeometry {
   }
 
   public static function pruneStockSimulations(owner:EditorScene):Void {
-    for (id in [for (key in owner.stockSimulations.keys()) key]) {
+    final store = owner.extensions.get(StockSimulationStore.SCENE_KEY);
+    if (store == null) return;
+    final sessions = store.sessions;
+    for (id in [for (key in sessions.keys()) key]) {
       final item = owner.object(id);
       if (item == null || item.kind != StockSimulationSession.KIND) {
-        final session = owner.stockSimulations.get(id);
+        final session = sessions.get(id);
         session?.dispose();
-        owner.stockSimulations.remove(id);
+        sessions.remove(id);
       }
     }
   }

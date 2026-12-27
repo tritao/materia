@@ -2,7 +2,6 @@ package app.model;
 
 import CadKit;
 import app.ui.EditorScene;
-import app.ui.EditorScene.CadReferenceIssue;
 import cadkit.Shape;
 import cadkit.parametric.Feature;
 import cadkit.parametric.ReferenceState;
@@ -11,6 +10,8 @@ import cadkit.parametric.TopologyReference;
 import cadkit.parametric.TopologyResolver;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.ui.CadDocumentSession;
+import cadkit.ui.CadObjectKinds.CadReferenceIssue;
+import cadkit.ui.CadObjectKinds.PendingReferenceChoiceView;
 import std.collections.ReadonlyArray;
 
 /** Specification for an ambiguous topology-reference edit waiting on a user choice. */
@@ -338,7 +339,7 @@ class SceneReferenceRepair {
     };
   }
 
-  public static function pendingReferenceChoice(scene:EditorScene):Null<{message:String, candidates:Array<String>}> {
+  public static function pendingReferenceChoice(scene:EditorScene):Null<PendingReferenceChoiceView> {
     final choice = scene.pendingChoice;
     if (choice == null) return null;
     return {

@@ -3,6 +3,7 @@ package humankit.ui;
 import app.core.editor.ObjectKindAction;
 import app.core.editor.ObjectKindProvider;
 import app.core.ui.SceneSurface;
+import app.core.workbench.ExtensionSlots.ExtensionKey;
 import haxeon.animation.AnimationAsset;
 import haxeon.animation.AnimationInstance;
 import haxeon.ui.icons.IconName;
@@ -35,6 +36,24 @@ interface WorkerSceneSurface extends WorkerTargetBounds {
   public function workerVisual(id:String):Null<WorkerVisual>;
   public function setWorkerData(id:String, worker:WorkerObjectData):Bool;
   public function setWorkerYaw(id:String, yaw:Float):Bool;
+}
+
+/** Scene-scoped registry of idle worker visuals and failed asset paths, disposed with `scene.extensions`. */
+class WorkerVisualStore implements std.Disposable {
+  public static final SCENE_KEY = ExtensionKey<WorkerVisualStore>("humankit.worker-visuals",
+    raw -> raw as? WorkerVisualStore);
+
+  public final visuals:Map<String, WorkerVisual> = Map();
+  public final failedAssets:Map<String, String> = Map();
+  final releaseVisual:(WorkerVisual) -> Void;
+
+  public function new(escaping releaseVisual:(WorkerVisual) -> Void) this.releaseVisual = releaseVisual;
+
+  public function dispose():Void {
+    for (visual in visuals) releaseVisual(visual);
+    visuals.clear();
+    failedAssets.clear();
+  }
 }
 
 /** Scene object and inspector for an authored human worker. */

@@ -160,8 +160,9 @@ internal class EditorSceneCadSupport {
   }
 
   public static function canApplySelectedSketchEdit(owner:EditorScene):Bool {
-    if (owner.part != null) {
-      return owner.part?.editingSketch == true && owner.sketchEditingDimension() == null
+    final openPart = owner.part;
+    if (openPart != null) {
+      return openPart.editingSketch && owner.sketchEditingDimension() == null
         && owner.sketchRemoval() == null;
     }
     return owner.sketchController.canApply();

@@ -29,12 +29,15 @@ import cadkit.scene.CadEdgeMode;
 import cadkit.scene.CadGeometryData;
 import cadkit.scene.CadPlateModel;
 import cadkit.scene.CadPlateModel.CadPlateParameters;
+import cadkit.sheetmetal.FlatBend;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SolvedSketch;
 import cadkit.ui.CadDocumentSession;
+import cadkit.ui.CadObjectKinds.CadObjectSceneSurface;
+import cadkit.ui.CadObjectKinds.CadReferenceIssue;
+import cadkit.ui.CadObjectKinds.PendingReferenceChoiceView;
 import cadkit.ui.CadSketchEditSession;
 import cadkit.ui.HxonPartProject;
-import cadkit.ui.HxonPartProject.CadPartSceneSurface;
 import cadkit.ui.MechanicalDrawingSession.DrawingPartInput;
 import cadkit.ui.SheetBendOverlayLayer.SheetFlatOverlayData;
 import cadkit.ui.SketchEditController;
@@ -44,6 +47,7 @@ import haxeon.ui.properties.PropertyDescriptor;
 import humankit.sim.WorkerVisual;
 import humankit.ui.HumanWorkerKind;
 import humankit.ui.HumanWorkerKind.WorkerSceneSurface;
+import humankit.ui.HumanWorkerKind.WorkerVisualStore;
 import machinekit.process.cnc.StockSimulationSession;
 import machinekit.ui.ExtrusionPlacement;
 import machinekit.ui.ExtrusionPlacement.ExtrusionPoseUpdate;
@@ -72,26 +76,36 @@ import std.Observable;
 import std.collections.ReadonlyArray;
 import std.json.JsonValue;
 
-/** A topology reference of the selected CAD feature that needs a look (plans/TOPOLOGICAL_NAMING.md, TN5). */
-typedef CadReferenceIssue = {
-  /** The reference's index on its feature (`Feature.topologyReferenceAt`). */
-  var index:Int;
-  var message:String;
-  /** What the reference could mean now, for `repairSelectedReference`; empty when there is nothing to choose. */
-  var candidates:Array<String>;
-  /** False for a warning only: the reference resolved, but by its shape alone. */
-  var broken:Bool;
-  /** "face" or "edge": what a replacement must be. */
-  var kind:String;
-  /** Whether the current face or edge pick could replace it (`repairSelectedReferenceWithPick`). */
-  var pickable:Bool;
-}
-
 /** One scene and one document shared by the hierarchy, inspector and viewport. */
-class EditorScene implements CadPartSceneSurface implements ExtrusionSceneSurface implements StockSimulationSceneSurface implements WorkerSceneSurface implements Observable implements processkit.session.SessionRuntimeGeometry implements humankit.sim.WorkforceScene implements std.Disposable {
+class EditorScene implements CadObjectSceneSurface implements ExtrusionSceneSurface implements StockSimulationSceneSurface implements WorkerSceneSurface implements Observable implements processkit.session.SessionRuntimeGeometry implements humankit.sim.WorkforceScene implements std.Disposable {
   // ---- Capability surface adapters ----
-  public function attachPart(value:HxonPartProject):Void part = value;
+  public function attachPart(value:HxonPartProject):Void extensions.set(HxonPartProject.SCENE_KEY, value);
   public function activePart():Null<HxonPartProject> return part;
+  public function activeSketchEditFor(id:String):Null<CadSketchEditSession>
+    return activeSketchObjectId == id ? activeSketchEdit : null;
+  public function setCadSheetFlatView(id:String, flat:Bool):Void {
+    requireCadSession(id).setSheetFlatView(flat);
+    clearSelectedCadFace();
+    syncCadSession(id);
+    refreshSelectionRevision();
+  }
+  public function canCreateSheetFlange():Bool return SceneCadFeatures.canCreateSheetFlange(this);
+  public function hasSelectedSheetFeature():Bool return SceneCadFeatures.selectedSheetFeature(this) != null;
+  public function selectedSheetBends():ReadonlyArray<FlatBend> return SceneCadFeatures.selectedSheetBends(this);
+  public function pendingReferenceChoice():Null<PendingReferenceChoiceView>
+    return SceneReferenceRepair.pendingReferenceChoice(this);
+  public function resolvePendingReferenceChoice(candidate:Int):Bool
+    return SceneReferenceRepair.resolvePendingReferenceChoice(this, candidate);
+  public function cancelPendingReferenceChoice():Void SceneReferenceRepair.cancelPendingReferenceChoice(this);
+  public function selectedReferenceIssues():Array<CadReferenceIssue>
+    return SceneReferenceRepair.selectedReferenceIssues(this);
+  public function repairSelectedReference(referenceIndex:Int, candidateIndex:Int):Bool
+    return SceneReferenceRepair.repairSelectedReference(this, referenceIndex, candidateIndex);
+  public function repairSelectedReferenceWithPick(referenceIndex:Int):Bool
+    return SceneReferenceRepair.repairSelectedReferenceWithPick(this, referenceIndex);
+  public function selectedSketchSupportStatus():Null<String>
+    return SceneReferenceRepair.selectedSketchSupportStatus(this);
+  public function selectedElementLabel():Null<String> return SceneReferenceRepair.selectedElementLabel(this);
   public function selectionRevisionValue():Int return selectionRevision;
   public function visualRevisionValue():Int return visualRevision;
   public function activeSheetFlatOverlay():Null<SheetFlatOverlayData>
@@ -113,7 +127,8 @@ class EditorScene implements CadPartSceneSurface implements ExtrusionSceneSurfac
     return item != null && item.kind == HumanWorkerKind.KIND ? item.worker : null;
   }
   public function workerRotation(id:String):Null<Array<Float>> return object(id)?.rotation;
-  public function workerVisual(id:String):Null<WorkerVisual> return workerVisuals.get(id);
+  public function workerVisual(id:String):Null<WorkerVisual>
+    return extensions.get(WorkerVisualStore.SCENE_KEY)?.visuals?.get(id);
   public function commonProperties(id:String, prefix:String,
       kindProperties:Array<PropertyDescriptor>):Array<PropertyDescriptor>
     return ScenePropertyProvider.common(this, id, prefix, kindProperties);
@@ -151,8 +166,6 @@ class EditorScene implements CadPartSceneSurface implements ExtrusionSceneSurfac
     get return bridge.scene;
   }
   internal final model:SceneModel;
-  internal final workerVisuals:Map<String, WorkerVisual> = Map();
-  internal final failedWorkerVisualAssets:Map<String, String> = Map();
   internal var objects:Array<EditorSceneObject> {
     get return model.objects;
     set(value) {
@@ -171,15 +184,15 @@ class EditorScene implements CadPartSceneSurface implements ExtrusionSceneSurfac
     objectMembershipRevision++;
   }
   internal var cadSessions:Map<String, CadDocumentSession>;
-  /** Derived per-object simulations; rebuilt from the record's block size when it changes. */
-  internal final stockSimulations:Map<String, StockSimulationSession> = Map();
   /** Geometry given to objects by setRuntimeGeometry, which the scene owns. */
   internal final ownedRuntimeGeometry:Map<String, Geometry> = Map();
   /** Each object's own geometry while runtime geometry stands in for it. */
   internal final runtimeOriginalGeometry:Map<String, Geometry> = Map();
   /** Child nodes showing parts of objects' runtime geometry, by object then part. */
   internal final runtimeParts:Map<String, RuntimeGeometryParts> = Map();
-  public private(set) var part:Null<HxonPartProject>;
+  public var part:Null<HxonPartProject> {
+    get return extensions.get(HxonPartProject.SCENE_KEY);
+  }
   /** Independently transformed runtime visuals, indexed on the UI for picking/highlights. */
   internal final runtimeSources:Map<String, {node:NodeId, source:String}> = Map();
   internal final generatedGeometry:Map<String, GeometryData>;
@@ -273,16 +286,8 @@ class EditorScene implements CadPartSceneSurface implements ExtrusionSceneSurfac
   public private(set) var diagnosticHighlights:Null<Map<String, String>> = null;
   internal var disposed:Bool = false;
   internal var liveDisplayClock:Float = -1;
-  var extrusionPlacementValue:Null<ExtrusionPlacement> = null;
   public var extrusionPlacement:ExtrusionPlacement {
-    get {
-      var current = extrusionPlacementValue;
-      if (current == null) {
-        current = ExtrusionPlacement(this);
-        extrusionPlacementValue = current;
-      }
-      return current;
-    }
+    get return extensions.getOrCreate(ExtrusionPlacement.SCENE_KEY, () -> ExtrusionPlacement(this));
   }
   public var extrusionTargetProvider:Null<(String) -> Null<ExtrusionTarget>> = null;
   /** A sheet base uses an explicitly chosen stock and development rule. */
@@ -314,7 +319,6 @@ class EditorScene implements CadPartSceneSurface implements ExtrusionSceneSurfac
     presentation = ScenePresentation();
     sketchController = SketchEditController(() -> refreshSelectionRevision());
     cadSessions = Map();
-    extrusionPlacementValue = ExtrusionPlacement(this);
     objects = [];
     EditorSceneRenderBridge.initialize(this, data);
   }
@@ -498,7 +502,7 @@ class EditorScene implements CadPartSceneSurface implements ExtrusionSceneSurfac
     SceneCadFeatures.setFilletRadius(this, id, featureId, radius);
   internal function addCadFeature(id:String, label:String, feature:Feature, publishAsOutput:Bool = true):Bool
     return SceneCadFeatures.addCadFeature(this, id, label, feature, publishAsOutput);
-  @:borrowed internal function selectedCadFeature(id:String):Null<Feature>
+  @:borrowed public function selectedCadFeature(id:String):Null<Feature>
     return EditorSceneCadSupport.selectedCadFeature(this, id);
   internal function selectCadFeature(id:String, feature:Feature):Int
     return SceneCadFeatures.selectCadFeature(this, id, feature);
@@ -837,9 +841,10 @@ class EditorScene implements CadPartSceneSurface implements ExtrusionSceneSurfac
       ?changes:ChangeSet,
       poseOnly:Bool = false):Void
     EditorSceneRenderBridge.publish(this, updatedNodes, physicsChanged, changes, poseOnly);
-  public function hasWorkerVisual(id:String):Bool return workerVisuals.exists(id);
+  public function hasWorkerVisual(id:String):Bool
+    return extensions.get(WorkerVisualStore.SCENE_KEY)?.visuals?.exists(id) == true;
   /** The character nodes under worker `id`, which go with it when it is removed. */
-  public function workerVisualNodes(id:String):Array<NodeId> return workerVisuals.get(id)?.nodes() ?? [];
+  public function workerVisualNodes(id:String):Array<NodeId> return workerVisual(id)?.nodes() ?? [];
   public function setWorkerVisualsVisible(visible:Bool):Void
     SceneObjectMutations.setWorkerVisualsVisible(this, visible);
   /** Keeps each worker's idle mesh attached to its authored scene node. */

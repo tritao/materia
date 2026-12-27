@@ -9,7 +9,9 @@ import app.core.workbench.WorkbenchFactories;
 import app.core.workbench.WorkbenchRegistry;
 import app.ui.EditorScene;
 import bimkit.ui.ArchitectureSession;
+import cadkit.ui.CadObjectKinds;
 import cadkit.ui.HxonPartProject;
+import machinekit.ui.CadExtrusionModel;
 
 /**
  * Composes the workbenches each document ships with (same on desktop and browser), plus any
@@ -33,6 +35,9 @@ class BuiltinWorkbenches {
       if (bench is ObjectKindContributor) ObjectKindRegistry.contribute(bench.objectKindProviders());
     });
     HxonPartProject.setSceneFactory((item, owner, meshes) -> EditorScene([item], owner, null, meshes));
+    CadObjectKinds.registerStepPropertyContributor((model, prefix,
+      result) -> CadExtrusionModel.appendSupplierProperties(model, prefix,
+      "User-selected STEP; not independently verified", result));
   }
 
   /** Register an additional `Workbench` factory included in every `standard()` registry. */

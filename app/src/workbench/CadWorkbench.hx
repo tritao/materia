@@ -7,12 +7,11 @@ import app.Main.ReferenceEditorApp;
 import app.core.hxon.HxonSchemaInspector;
 import app.core.ui.EditorStyles;
 import app.editor.InspectorPanel;
-import app.editor.cad.CadInspectorSections;
-import app.editor.cad.CadObjectKinds;
 import app.editor.commands.CadCommands;
 import app.ui.EditorScene;
-import app.ui.EditorScene.EditorSceneObject;
 import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
+import cadkit.ui.CadInspectorSections;
+import cadkit.ui.CadObjectKinds;
 import cadkit.ui.HxonPartProject;
 import cadkit.ui.MechanicalDrawingPanel;
 import cadkit.ui.MechanicalDrawingSession;
@@ -104,8 +103,8 @@ class CadWorkbench {
       final sheetWorkflow = SheetWorkflowPanel.inspectorSection(host);
       return sheetWorkflow == null ? [] : [{key: "sheet-workflow", view: sheetWorkflow}];
     },
-      inspectorSelectedObjectRows: (host, selected) -> host is ReferenceEditorApp && selected is EditorSceneObject
-      ? CadInspectorSections.selectedObjectRows(host, selected) : [],
+      inspectorSelectedObjectRows: (host, selected) -> CadInspectorSections.selectedObjectRows(host, selected,
+      host is EditorWorkbenchHost ? host.session.customMaterials : null),
       viewportHandles: context -> {
       final scene = context.scene;
       if (!(scene is EditorScene)) return null;
@@ -170,7 +169,7 @@ class CadWorkbench {
       parts.push(Keyed("part-sheet-bends-heading",
         EditorStyles.sectionHeading("BEND TABLE", app.appearance.theme.tokens)));
       parts.push(Keyed("part-sheet-bends",
-        EditorStyles.textLines(app.model.SceneCadFeatures.formatBendTable(part.sheetBends()))));
+        EditorStyles.textLines(CadInspectorSections.formatBendTable(part.sheetBends()))));
     }
     if (family != null) parts.push(Keyed("family", FamilyPublishPanel.build(family, enabled, context)));
     return Column(parts, EditorStyles.fillStyle());

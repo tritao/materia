@@ -38,9 +38,9 @@ class SceneCadFeatures {
   static inline final CREATE_SHEET_BASE = "Create sheet base";
 
   public static function canCreateFaceSketch(scene:EditorScene):Bool {
-    if (scene.part != null) {
-      return scene.part?.rolledBack == false && scene.part?.editingFeature == false
-        && scene.part?.flatFacePicked == true;
+    final part = scene.part;
+    if (part != null) {
+      return !part.rolledBack && !part.editingFeature && part.flatFacePicked;
     }
     final face = scene.selectedCadFace;
     if (scene.activeSketchEdit != null || face == null || scene.selectedCadFaceIndex < 0) return false;
@@ -150,18 +150,6 @@ class SceneCadFeatures {
     }
     if (selectedSheetFeature(scene) == null || !scene.cadSession(scene.selectedId).sheetFlatView) return null;
     return {item: scene.requiredObject(scene.selectedId), flat: selectedSheetFlatPattern(scene)};
-  }
-
-  public static function formatBendTable(bends:ReadonlyArray<FlatBend>):Array<String> {
-    final lines:Array<String> = ["Bend · direction · angle (deg) · radius (mm) · allowance (mm) · length (mm)"];
-    for (bend in bends) {
-      lines.push("B" + bend.id + " · " + (bend.up() ? "up" : "down") + " · "
-        + '${Radians.of(bend.angle).toDegrees().value.roundTo(2)}' + " · "
-        + '${bend.innerRadius.roundTo(2)}' + " · "
-        + '${bend.allowance.roundTo(2)}' + " · "
-        + '${bend.length().roundTo(2)}');
-    }
-    return lines;
   }
 
   public static function canCreateSheetFlange(scene:EditorScene):Bool {

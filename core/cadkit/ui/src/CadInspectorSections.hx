@@ -1,41 +1,68 @@
-package app.editor.cad;
+package cadkit.ui;
 
-import app.Main.ReferenceEditorApp;
 import app.core.ui.EditorStyles;
-import app.model.SceneCadFeatures;
-import app.model.SceneReferenceRepair;
-import app.ui.EditorScene.EditorSceneObject;
+import app.core.ui.SceneSurface.SceneItemView;
+import app.core.workbench.Workbench.WorkbenchHost;
+import cadkit.sheetmetal.FlatBend;
+import cadkit.ui.CadObjectKinds.CadObjectSceneSurface;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.widgets.Keyed;
+import haxeon.ui.widgets.commands.CommandButton;
 import haxeon.ui.widgets.controls.Button;
+import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.controls.Select;
 import haxeon.ui.widgets.controls.Select.SelectOption;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
+import materialkit.MaterialDef;
 import materialkit.MaterialLibrary;
+import spatialkit.Radians;
+import std.collections.ReadonlyArray;
 
 /** CAD, sheet-metal, sketch, and reference-repair rows contributed to the Inspector by `CadWorkbench`. */
 class CadInspectorSections {
-  public static function selectedObjectRows(app:ReferenceEditorApp, selected:EditorSceneObject):Array<Keyed> {
+  public static function formatBendTable(bends:ReadonlyArray<FlatBend>):Array<String> {
+    final lines:Array<String> = ["Bend · direction · angle (deg) · radius (mm) · allowance (mm) · length (mm)"];
+    for (bend in bends) {
+      lines.push("B" + bend.id + " · " + (bend.up() ? "up" : "down") + " · "
+        + '${Radians.of(bend.angle).toDegrees().value.roundTo(2)}' + " · "
+        + '${bend.innerRadius.roundTo(2)}' + " · "
+        + '${bend.allowance.roundTo(2)}' + " · "
+        + '${bend.length().roundTo(2)}');
+    }
+    return lines;
+  }
+
+  public static function selectedObjectRows(host:WorkbenchHost, selected:SceneItemView,
+      ?customMaterials:ReadonlyArray<MaterialDef>):Array<Keyed> {
+    final scene = host.sceneSurface as? CadObjectSceneSurface;
+    if (scene == null) return [];
     final rows:Array<Keyed> = [];
-    appendSheetAuthoring(app, rows);
-    appendSketchAndReferenceStatus(app, selected, rows);
+    appendSheetAuthoring(scene, customMaterials, rows);
+    appendSketchAndReferenceStatus(host, scene, selected, rows);
     return rows;
   }
 
-  static function appendSheetAuthoring(app:ReferenceEditorApp, rows:Array<Keyed>):Void {
-    final scene = app.scene;
-    final session = app.session;
-    if (!scene.canCreateExtrusion() && !SceneCadFeatures.canCreateSheetFlange(scene)) return;
+  static function sceneAction(host:WorkbenchHost, commandId:String, label:String,
+      icon:Null<IconName>):CommandButton {
+    return CommandButton(commandId, host.commands, variant: commandId == "scene.apply-sketch"
+      ? ButtonVariant.Primary : ButtonVariant.Secondary, displayLabel: label, leadingIcon: icon);
+  }
+
+  static function appendSheetAuthoring(scene:CadObjectSceneSurface, customMaterials:Null<ReadonlyArray<MaterialDef>>,
+      rows:Array<Keyed>):Void {
+    if (!scene.canCreateExtrusion() && !scene.canCreateSheetFlange()) return;
     final input = scene.sheetAuthoring;
     final entries:Array<{key:String, label:String, read:() -> String, write:(String) -> Void}> = [];
     if (scene.canCreateExtrusion()) {
       final grades = MaterialLibrary.sheetMaterials();
-      for (grade in session.customMaterials) {
-        if (grade.sheet != null) grades.push(grade);
+      if (customMaterials != null) {
+        for (grade in customMaterials) {
+          if (grade.sheet != null) grades.push(grade);
+        }
       }
       final options = [for (grade in grades) SelectOption<String>(grade.id, grade.name, grade.id)];
       // Without this the list would show its first grade as if it were chosen.
@@ -100,12 +127,11 @@ class CadInspectorSections {
     }
   }
 
-  static function appendSketchAndReferenceStatus(app:ReferenceEditorApp, selected:EditorSceneObject,
-      rows:Array<Keyed>):Void {
-    final scene = app.scene;
-    if (SceneCadFeatures.selectedSheetFeature(scene) != null) {
+  static function appendSketchAndReferenceStatus(host:WorkbenchHost, scene:CadObjectSceneSurface,
+      selected:SceneItemView, rows:Array<Keyed>):Void {
+    if (scene.hasSelectedSheetFeature()) {
       rows.push(Keyed("sheet-bend-table",
-        EditorStyles.textLines(SceneCadFeatures.formatBendTable(SceneCadFeatures.selectedSheetBends(scene)))));
+        EditorStyles.textLines(formatBendTable(scene.selectedSheetBends()))));
     }
     if (scene.hasActiveSketchEdit()) {
       final summary = scene.sketchEditSummary();
@@ -113,41 +139,41 @@ class CadInspectorSections {
       final sketchTools:Array<Keyed> = [];
       if (scene.canAddSketchDraftRectangle()) {
         sketchTools.push(Keyed("add-rectangle",
-          app.sceneAction("scene.add-sketch-rectangle", "Add rectangle", IconName.Plus)));
+          sceneAction(host, "scene.add-sketch-rectangle", "Add rectangle", IconName.Plus)));
       }
       if (scene.canClearSketchDraft()) {
         sketchTools.push(Keyed("clear-sketch",
-          app.sceneAction("scene.clear-sketch-draft", "Clear sketch", IconName.Close)));
+          sceneAction(host, "scene.clear-sketch-draft", "Clear sketch", IconName.Close)));
       }
       if (sketchTools.length > 0) {
         rows.push(Keyed("sketch-draft-tools",
           Row(sketchTools, EditorStyles.actionRowStyle())));
       }
       rows.push(Keyed("sketch-draft-actions", Row([
-        Keyed("apply", app.sceneAction("scene.apply-sketch", "Apply sketch", IconName.Save)),
-        Keyed("cancel", app.sceneAction("scene.cancel-sketch", "Cancel", IconName.Close))
+        Keyed("apply", sceneAction(host, "scene.apply-sketch", "Apply sketch", IconName.Save)),
+        Keyed("cancel", sceneAction(host, "scene.cancel-sketch", "Cancel", IconName.Close))
       ], EditorStyles.actionRowStyle())));
     } else if (scene.canBeginSelectedSketchEdit()) {
       rows.push(Keyed("sketch-edit-action",
-        app.sceneAction("scene.edit-sketch", "Edit sketch", IconName.Inspect)));
+        sceneAction(host, "scene.edit-sketch", "Edit sketch", IconName.Inspect)));
     }
     // An edit waiting for the user to say which element a reference means (TN7).
-    final pending = SceneReferenceRepair.pendingReferenceChoice(scene);
+    final pending = scene.pendingReferenceChoice();
     if (pending != null) {
       rows.push(Keyed("pending-choice-status", Text(pending.message)));
       for (candidate in 0...pending.candidates.length) {
         rows.push(Keyed("pending-choice-" + candidate,
           Button("Use " + pending.candidates[candidate], null, () -> {
-            app.runSceneEdit("Could not apply the edit",
-              () -> SceneReferenceRepair.resolvePendingReferenceChoice(app.scene, candidate));
+            host.runSceneEdit("Could not apply the edit",
+              () -> scene.resolvePendingReferenceChoice(candidate));
           })));
       }
       rows.push(Keyed("pending-choice-cancel", Button("Keep the previous model", null, () -> {
-        SceneReferenceRepair.cancelPendingReferenceChoice(app.scene);
+        scene.cancelPendingReferenceChoice();
       })));
     }
     // References that need a look (TN5): what each lost, with a button per element it could mean now.
-    final referenceIssues = SceneReferenceRepair.selectedReferenceIssues(scene);
+    final referenceIssues = scene.selectedReferenceIssues();
     for (issue in referenceIssues) {
       final key = "reference-" + issue.index;
       rows.push(Keyed(key + "-status", Text(issue.message)));
@@ -155,27 +181,27 @@ class CadInspectorSections {
         final referenceIndex = issue.index;
         rows.push(Keyed(key + "-candidate-" + candidate,
           Button("Use " + issue.candidates[candidate], null, () -> {
-            app.runSceneEdit("Could not repair reference",
-              () -> SceneReferenceRepair.repairSelectedReference(app.scene, referenceIndex, candidate));
+            host.runSceneEdit("Could not repair reference",
+              () -> scene.repairSelectedReference(referenceIndex, candidate));
           })));
       }
       if (issue.pickable) {
         final pickedIndex = issue.index;
         rows.push(Keyed(key + "-picked", Button("Use the selected " + issue.kind, null, () -> {
-          app.runSceneEdit("Could not repair reference",
-            () -> SceneReferenceRepair.repairSelectedReferenceWithPick(app.scene, pickedIndex));
+          host.runSceneEdit("Could not repair reference",
+            () -> scene.repairSelectedReferenceWithPick(pickedIndex));
         })));
       }
     }
-    final supportStatus = SceneReferenceRepair.selectedSketchSupportStatus(scene);
+    final supportStatus = scene.selectedSketchSupportStatus();
     if (supportStatus != null) {
       if (referenceIssues.length == 0) rows.push(Keyed("sketch-support-status", Text(supportStatus)));
-      if (SceneReferenceRepair.canRepairSelectedSketchSupportFace(scene)) {
+      if (scene.canRepairSelectedSketchSupportFace()) {
         rows.push(Keyed("repair-sketch-support",
-          app.sceneAction("scene.repair-sketch-support-face", "Repair support face", IconName.Inspect)));
+          sceneAction(host, "scene.repair-sketch-support-face", "Repair support face", IconName.Inspect)));
       }
     }
-    final pickedLabel = SceneReferenceRepair.selectedElementLabel(scene);
+    final pickedLabel = scene.selectedElementLabel();
     if (pickedLabel != null) rows.push(Keyed("picked-element", Text(pickedLabel)));
     if (scene.isCadPart(selected.id) && scene.hasCadOutput(selected.id)) {
       rows.push(Keyed("face-selection",

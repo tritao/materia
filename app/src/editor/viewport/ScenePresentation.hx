@@ -279,7 +279,7 @@ class ScenePresentation {
     for (selected in owner.objects) {
       if (!selectedKeys.exists(selected.id)) continue;
       if (owner.part?.focusedStep != null || owner.partEdgeSegments != null) continue;
-      final workerVisual = owner.workerVisuals.get(selected.id);
+      final workerVisual = owner.workerVisual(selected.id);
       final selectedMaterial = selectionMaterial;
       if (workerVisual == null) {
         selection.add(owner.runtimeFor(selected.id).node, selectedMaterial);
@@ -317,7 +317,7 @@ class ScenePresentation {
     } else {
       final hovered = hoveredId == null ? null : owner.object(hoveredId);
       // A worker's own node is an invisible pick proxy; highlight the character it stands for.
-      final hoveredWorker = hovered == null ? null : owner.workerVisuals.get(hovered.id);
+      final hoveredWorker = hovered == null ? null : owner.workerVisual(hovered.id);
       if (hoveredWorker != null) view.applyHoverNodes(hoveredWorker.character.model.primitiveNodes, highlightMaterial);
       else if (hovered == null) view.applyHover(null, highlightMaterial);
       else view.applyHoverNodes([owner.runtimeFor(hovered.id).node].concat(owner.runtimeNodesForSource(hovered.id)),

@@ -5,6 +5,7 @@ import app.core.hxon.HxonSourceLinks;
 import app.core.hxon.HxonSourceLinks.HxonSourceLocation;
 import app.core.project.ProjectEditCoordinator;
 import app.core.ui.SceneSurface;
+import app.core.workbench.ExtensionSlots.ExtensionKey;
 import cadkit.modeling.Vector;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.BlueprintCompiler.FastPreviewMesh;
@@ -129,6 +130,10 @@ private class PartFailure {
 
 /** Source snapshots belong to the desktop undo stack. A projection owns only the live CAD resources. */
 class HxonPartProject implements std.Observable {
+  /** Typed scene extension key storing the open `.part.hxon` project on `SceneSurface.extensions`. */
+  public static final SCENE_KEY = ExtensionKey<HxonPartProject>("cad.hxon-part-project",
+    raw -> raw as? HxonPartProject);
+
   public private(set) var revision:Int = 0;
   public private(set) var timeline:Array<HxonTimelineStep>;
   public private(set) var shownIndex:Int;

@@ -123,6 +123,7 @@ internal class EditorSceneRenderBridge {
       profileLoadEnd(owner, "spatialIndex", phaseStarted);
       if (owner.extrusionPlacement.refresh()) publish(owner);
     } catch (error:Exception) {
+      owner.extensions.dispose();
       for (session in owner.cadSessions) session.close();
       owner.cadSessions = Map();
       owner.presentation.spatial.dispose();
@@ -140,16 +141,12 @@ internal class EditorSceneRenderBridge {
     owner.histories.clear();
     owner.insertionPreview.dispose(owner);
     owner.presentation.disposeCadOverlays(owner);
-    for (visual in owner.workerVisuals) visual.dispose(owner.scene, false);
-    owner.workerVisuals.clear();
-    for (session in owner.stockSimulations) session.dispose();
     for (geometry in owner.ownedRuntimeGeometry) geometry.dispose();
     owner.ownedRuntimeGeometry.clear();
     for (parts in owner.runtimeParts) {
       for (geometry in parts.geometries) geometry.dispose();
     }
     owner.runtimeParts.clear();
-    owner.stockSimulations.clear();
     final changes = owner.presentation.pendingRenderChanges;
     changes?.dispose();
     owner.presentation.pendingRenderChanges = null;

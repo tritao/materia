@@ -2,6 +2,7 @@ package machinekit.ui;
 
 import app.core.editor.ObjectKindProvider;
 import app.core.ui.SceneSurface;
+import app.core.workbench.ExtensionSlots.ExtensionKey;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyValue;
@@ -17,6 +18,21 @@ interface StockSimulationSceneSurface {
   @:borrowed public function stockSimulation(id:String):StockSimulationSession;
   public function setStockSimulationPosition(id:String, position:Int):Void;
   public function setStockSimulationColouring(id:String, mode:String):Void;
+}
+
+/** Scene-scoped registry of live stock simulations, disposed automatically with `scene.extensions`. */
+class StockSimulationStore implements std.Disposable {
+  public static final SCENE_KEY = ExtensionKey<StockSimulationStore>("machinekit.stock-simulations",
+    raw -> raw as? StockSimulationStore);
+
+  public final sessions:Map<String, StockSimulationSession> = Map();
+
+  public function new() {}
+
+  public function dispose():Void {
+    for (session in sessions) session.dispose();
+    sessions.clear();
+  }
 }
 
 /**

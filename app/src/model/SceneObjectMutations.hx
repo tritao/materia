@@ -14,6 +14,7 @@ import cadkit.ui.CadImportedModel;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import humankit.sim.WorkerVisual;
 import humankit.ui.HumanWorkerKind;
+import humankit.ui.HumanWorkerKind.WorkerVisualStore;
 import machinekit.ui.CadExtrusionModel;
 import machinekit.ui.ExtrusionObjectKind;
 import materia.project.Appearance;
@@ -246,10 +247,11 @@ class SceneObjectMutations {
   }
 
   public static function setWorkerVisualsVisible(s:EditorScene, visible:Bool):Void {
-    if (s.workerVisuals.iterator().hasNext() == false) return;
+    final store = s.extensions.get(WorkerVisualStore.SCENE_KEY);
+    if (store == null || store.visuals.iterator().hasNext() == false) return;
     final transaction = s.scene.beginTransaction();
     defer transaction.dispose();
-    for (visual in s.workerVisuals) transaction.setVisibility(visual.character.root, visible);
+    for (visual in store.visuals) transaction.setVisibility(visual.character.root, visible);
     transaction.commit();
     s.publishRuntimeNodes([]);
   }
@@ -257,13 +259,26 @@ class SceneObjectMutations {
   /** Keeps each worker's idle mesh attached to its authored scene node. */
   public static function syncWorkerVisuals(s:EditorScene):Void {
     final active:Map<String, Bool> = Map();
+    var hasWorkers = false;
+    for (item in s.objects) {
+      if (item.kind == "human-worker" && item.worker != null) {
+        hasWorkers = true;
+        break;
+      }
+    }
+    final existingStore = s.extensions.get(WorkerVisualStore.SCENE_KEY);
+    if (!hasWorkers && existingStore == null) return;
+    final store = existingStore ?? s.extensions.getOrCreate(WorkerVisualStore.SCENE_KEY,
+      () -> WorkerVisualStore(visual -> visual.dispose(s.scene, false)));
+    final visuals = store.visuals;
+    final failedAssets = store.failedAssets;
     for (item in s.objects) {
       final worker = item.worker;
       if (item.kind != "human-worker" || worker == null) continue;
       active.set(item.id, true);
-      final existing = s.workerVisuals.get(item.id);
-      if (s.failedWorkerVisualAssets.get(item.id) == worker.asset) continue;
-      s.failedWorkerVisualAssets.remove(item.id);
+      final existing = visuals.get(item.id);
+      if (failedAssets.get(item.id) == worker.asset) continue;
+      failedAssets.remove(item.id);
       if (existing != null && existing.assetPath == worker.asset) {
         for (node in existing.nodes()) s.bridge.mapNode(node, item.id);
         continue;
@@ -271,30 +286,30 @@ class SceneObjectMutations {
       if (existing != null) {
         for (node in existing.nodes()) s.bridge.unmapNode(node);
         existing.dispose(s.scene, true);
-        s.workerVisuals.remove(item.id);
+        visuals.remove(item.id);
       }
       try {
         final visual = WorkerVisual(s.scene, s.runtimeFor(item.id).node, worker.asset);
-        s.workerVisuals.set(item.id, visual);
+        visuals.set(item.id, visual);
         for (node in visual.nodes()) s.bridge.mapNode(node, item.id);
       } catch (error:Exception) {
         // A missing asset leaves the authored worker and its selection proxy editable.
-        s.failedWorkerVisualAssets.set(item.id, worker.asset);
+        failedAssets.set(item.id, worker.asset);
         println('materia: worker ${item.id} preview failed: $error');
       }
     }
-    final staleVisuals = [for (id in s.workerVisuals.keys()) if (!active.exists(id)) id];
+    final staleVisuals = [for (id in visuals.keys()) if (!active.exists(id)) id];
     for (id in staleVisuals) {
-      final old = s.workerVisuals.get(id);
+      final old = visuals.get(id);
       if (old != null) {
         for (node in old.nodes()) s.bridge.unmapNode(node);
         old.dispose(s.scene, false);
       }
-      s.workerVisuals.remove(id);
-      s.failedWorkerVisualAssets.remove(id);
+      visuals.remove(id);
+      failedAssets.remove(id);
     }
-    final staleFailed = [for (id in s.failedWorkerVisualAssets.keys()) if (!active.exists(id)) id];
-    for (id in staleFailed) s.failedWorkerVisualAssets.remove(id);
+    final staleFailed = [for (id in failedAssets.keys()) if (!active.exists(id)) id];
+    for (id in staleFailed) failedAssets.remove(id);
   }
 
   public static function importStep(s:EditorScene, path:String, ?supplierId:String):Bool {

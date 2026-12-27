@@ -1,6 +1,7 @@
 package machinekit.ui;
 
 import app.core.ui.SceneSurface;
+import app.core.workbench.ExtensionSlots.ExtensionKey;
 import cadkit.modeling.AssemblyModel;
 import cadkit.scene.CadSessionModel;
 import machinekit.extrusion.ExtrusionAccessory;
@@ -42,6 +43,10 @@ interface ExtrusionSceneSurface extends SceneSurface {
 
 /** Fixed slot mates are saved on accessory recipes; their poses are solved through AssemblyModel. */
 class ExtrusionPlacement {
+  /** Typed scene extension key storing per-scene extrusion placement state on `SceneSurface.extensions`. */
+  public static final SCENE_KEY = ExtensionKey<ExtrusionPlacement>("machinekit.extrusion-placement",
+    raw -> raw as? ExtrusionPlacement);
+
   final scene:ExtrusionSceneSurface;
   public private(set) var diagnostics:Array<String> = [];
 
