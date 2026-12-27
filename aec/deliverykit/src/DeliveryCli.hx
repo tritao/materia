@@ -364,15 +364,7 @@ class DeliveryCli {
     final used:Map<String, Bool> = [];
     for (s in sheets) {
       final id = s.header.id ?? "";
-      final base = HousingPackage.sheetFileName(s.number, s.header.labels[0], id);
-      var name = base;
-      if (used.exists(name)) {
-        final stem = base.splitOnceLast(".")?.before ?? base;
-        var n = 2;
-        while (used.exists('$stem-$n.dxf')) n++;
-        name = '$stem-$n.dxf';
-      }
-      used.set(name, true);
+      final name = HousingPackage.uniqueSheetFileName(s.number, s.header.labels[0], id, used);
       try SheetExport.dxf(plan, id, outDir.join(name).toString(), framing);
     }
     println('Wrote ${sheets.length} DXF sheets to $destination');

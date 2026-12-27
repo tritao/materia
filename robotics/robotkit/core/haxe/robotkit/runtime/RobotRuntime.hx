@@ -20,6 +20,8 @@ import runtime.memory.NativeSpan;
 import runtime.memory.RawPtr;
 import std.Int64;
 import std.collections.ReadonlyArray;
+import std.thread.AtomicInt;
+import std.thread.Guarded;
 import std.thread.Mutex;
 import trajectorykit.validation.ValidationGuarantee;
 
@@ -37,8 +39,7 @@ class RobotRuntime implements std.Disposable {
   public var sourceClockId:String {
     get return endpoint.sourceClockId();
   }
-  var references:JointReferenceState;
-  final referenceMutex = new Mutex();
+  final references:Guarded<ReferenceStateBox>;
   final defaultMaxRates:Array<Null<Float>>;
   final defaultMaxEfforts:Array<Null<Float>>;
   final sensorLayout:Array<RobotRuntimeSensorBlueprint>;
@@ -46,16 +47,14 @@ class RobotRuntime implements std.Disposable {
   /** The blueprint's joint couplings: a joint a plan leaves out follows its leader. */
   public final couplings:Array<robotkit.core.CoupledJoint>;
   final externalSensorLayout:Array<RobotRuntimeSensorBlueprint>;
-  final externalMutex = new Mutex();
-  final externalFrames:Map<String, SensorFrame> = new Map();
-  var externalVersion:Int = 0;
+  final externalState:Guarded<ExternalSensorState>;
+  final externalVersion = new AtomicInt(0);
   var cachedSnapshot:Null<RobotSnapshot> = null;
   var cachedSourceClockId:String = "";
   var cachedExternalVersion:Int = -1;
   var cachedNativeSensorCount:Int = 0;
-  final sensorPollMutex = new Mutex();
-  var sensorPoller:Null<(RobotSnapshot) -> Void> = null;
-  final limits:LimitInputs;
+  final sensorPoll = new Guarded(new SensorPollState());
+  final hasSensorPoller = new AtomicInt(0);
 
   /**
    * Native output buffers reused across calls. `rk_robot_snapshot` is 17 KB and `rk_event_record_batch` 10 KB
@@ -84,8 +83,8 @@ class RobotRuntime implements std.Disposable {
       coupling.ratio,
       coupling.offset)];
     externalSensorLayout = blueprint.externalSensorLayout();
-    references = new JointReferenceState(blueprint);
-    limits = new LimitInputs(blueprint.switches, id -> {
+    final initialReferences = new JointReferenceState(blueprint);
+    final initialLimits = new LimitInputs(blueprint.switches, id -> {
       var index = -1;
       for (joint in 0...blueprint.jointCount) {
         if (blueprint.identity != null
@@ -95,9 +94,11 @@ class RobotRuntime implements std.Disposable {
       }
       index;
     });
+    references = new Guarded(new ReferenceStateBox(initialReferences));
+    externalState = new Guarded(new ExternalSensorState(initialLimits, initialReferences));
     // Configure before any worker or shared simulation tick can admit motion.
     for (joint in 0...blueprint.jointCount) {
-      if (references.requiresHome(joint)) {
+      if (initialReferences.requiresHome(joint)) {
         check(endpoint.requireReference(joint,
           true),
           'runtime.requireReference[$joint]');
@@ -487,35 +488,37 @@ class RobotRuntime implements std.Disposable {
   /** Synchronize host reference metadata after the stopped simulation's native reset. Only the owner of the
       native runtime calls it, once per reset. */
   public function afterNativeReset():Void {
-    referenceMutex.acquire();
-    references.invalidate();
-    referenceMutex.release();
-    externalMutex.acquire();
-    externalFrames.clear();
-    externalVersion++;
-    externalMutex.release();
+    references.withVoid(refState -> {
+      refState.current.invalidate();
+      externalState.withVoid(ext -> {
+        ext.frames.clear();
+        ext.references = refState.current;
+        externalVersion.increment();
+      });
+    });
     scratchMutex.acquire();
+    defer scratchMutex.release();
     cachedSnapshot = null;
     cachedSourceClockId = "";
-    scratchMutex.release();
   }
 
   /** Latch an actual home edge in endpoint/counter coordinates, never an ordinary move. */
   public function latchHome(switchId:String, counterPosition:Float, leaderCounterPosition:Null<Float> = null):Void {
     ensureLive();
-    referenceMutex.acquire();
-    defer referenceMutex.release();
-    var candidate = references.copy();
-    candidate.latch(switchId, counterPosition, leaderCounterPosition);
-    var joint = candidate.homeJoint(switchId);
-    var ready:Array<Int> = candidate.isReferenced(joint) ? [joint] : [];
-    check(endpoint.calibrateHome(candidate.coordinateOffsets(), ready), "runtime.latchHome");
-    // Publish the new reference and its shared-switch pull-off allowance
-    // together with respect to concurrent switch-frame aggregation.
-    externalMutex.acquire();
-    limits.allowHomeRelease(switchId);
-    references = candidate;
-    externalMutex.release();
+    references.withVoid(refState -> {
+      var candidate = refState.current.copy();
+      candidate.latch(switchId, counterPosition, leaderCounterPosition);
+      var joint = candidate.homeJoint(switchId);
+      var ready:Array<Int> = candidate.isReferenced(joint) ? [joint] : [];
+      check(endpoint.calibrateHome(candidate.coordinateOffsets(), ready), "runtime.latchHome");
+      // Publish the new reference and its shared-switch pull-off allowance
+      // together with respect to concurrent switch-frame aggregation.
+      externalState.withVoid(ext -> {
+        ext.limits.allowHomeRelease(switchId);
+        ext.references = candidate;
+        refState.current = candidate;
+      });
+    });
   }
 
   /** Apply fresh side latches as one atomic endpoint counter-origin transaction. */
@@ -527,9 +530,8 @@ class RobotRuntime implements std.Disposable {
   public function tryCalibrateHomeDrives(switchIds:Array<String>):Bool {
     ensureLive();
     if (switchIds == null || switchIds.length == 0) throw "Motor calibration requires home switch IDs";
-    referenceMutex.acquire();
-    try {
-      var candidate = references.copy();
+    return references.with(refState -> {
+      var candidate = refState.current.copy();
       var joints:Array<Int> = [], zeros:Array<Float> = [];
       for (id in switchIds) {
         var joint = candidate.homeDriveJoint(id);
@@ -540,44 +542,29 @@ class RobotRuntime implements std.Disposable {
       }
       candidate.markHomeDrivesCalibrated(switchIds);
       var status = endpoint.calibrateHomeDrives(joints, zeros);
-      if (status == RobotKitRuntimeConstants.RK_ERROR_STALE_STATE) {
-        referenceMutex.release();
-        return false;
-      }
+      if (status == RobotKitRuntimeConstants.RK_ERROR_STALE_STATE) return false;
       check(status, "runtime.calibrateHomeDrives");
-      references = candidate;
-    } catch (error:Exception) {
-      referenceMutex.release();
-      throw error;
-    }
-    referenceMutex.release();
-    return true;
+      externalState.withVoid(ext -> ext.references = candidate);
+      refState.current = candidate;
+      return true;
+    });
   }
 
   /** Read the individual motor-side zero captured by a physical home switch. */
   public function homeDriveOffset(switchId:String):Float {
     ensureLive();
-    referenceMutex.acquire();
-    defer referenceMutex.release();
-    var zero = references.homeDriveOffset(switchId);
-    return zero;
+    return references.with(refState -> refState.current.homeDriveOffset(switchId));
   }
 
   public function isReferenced(joint:Int):Bool {
     ensureLive();
-    referenceMutex.acquire();
-    defer referenceMutex.release();
-    var ready = references.isReferenced(joint);
-    return ready;
+    return references.with(refState -> refState.current.isReferenced(joint));
   }
 
   /** Coordinate translation used to convert endpoint edge captures after latch. */
   public function referenceOffset(joint:Int):Float {
     ensureLive();
-    referenceMutex.acquire();
-    defer referenceMutex.release();
-    var zero = references.offset(joint);
-    return zero;
+    return references.with(refState -> refState.current.offset(joint));
   }
 
   /** Actual endpoint coordinates for physical switch synthesis, unaffected by coordinate zeros. */
@@ -625,8 +612,12 @@ class RobotRuntime implements std.Disposable {
   /** Install a device sensor source before exposing the runtime to consumers. */
   public function installSensorPoller(poll:(RobotSnapshot) -> Void):Void {
     ensureLive();
-    if (poll == null || sensorPoller != null) throw "Runtime device sensor source is already installed or missing";
-    sensorPoller = poll;
+    if (poll == null) throw "Runtime device sensor source is already installed or missing";
+    sensorPoll.withVoid(state -> {
+      if (state.poller != null) throw "Runtime device sensor source is already installed or missing";
+      state.poller = poll;
+      hasSensorPoller.store(1);
+    });
   }
 
   /** Reads connection/safety status without materializing joint or sensor snapshots. */
@@ -688,15 +679,16 @@ class RobotRuntime implements std.Disposable {
     ensureLive();
     var native:RobotSnapshot;
     var clockId:String;
-    var poll = sensorPoller;
-    var version = externalVersion;
-    scratchMutex.acquire();
-    try {
+    final hasPoller = hasSensorPoller.load() != 0;
+    final version = externalVersion.load();
+    {
+      scratchMutex.acquire();
+      defer scratchMutex.release();
       snapshotScratch.set_struct_size(rk_robot_snapshot.byteSize());
       check(endpoint.observe(snapshotScratch), "runtime.snapshot");
       clockId = endpoint.sourceClockId();
       var cached = cachedSnapshot;
-      if (poll == null && cached != null && cachedExternalVersion == version && cachedSourceClockId == clockId
+      if (!hasPoller && cached != null && cachedExternalVersion == version && cachedSourceClockId == clockId
         && Int64.compare(snapshotScratch.get_sequence(), Int64.ofInt(0)) != 0
         && Int64.compare(snapshotScratch.get_sequence(), cached.sequence) == 0
         && Int64.compare(snapshotScratch.get_source_timestamp_ns(), cached.sourceTimestampNs) == 0
@@ -716,44 +708,40 @@ class RobotRuntime implements std.Disposable {
         && Int64.compare(snapshotScratch.get_revision(), cached.modelRevision) == 0
         && Int64.compare(snapshotScratch.get_calibration_revision(), cached.calibrationRevision) == 0
         && sensorsUnchanged(snapshotScratch, cached, cachedNativeSensorCount)) {
-        scratchMutex.release();
         return cached;
       }
       native = RobotSnapshot.fromNative(snapshotScratch, sensorLayout, clockId);
-      if (poll == null && externalSensorLayout.length == 0) {
+      if (!hasPoller && externalSensorLayout.length == 0) {
         cachedSnapshot = native;
         cachedSourceClockId = clockId;
         cachedExternalVersion = version;
         cachedNativeSensorCount = native.sensors.length;
       }
-    } catch (error:Exception) {
-      scratchMutex.release();
-      throw error;
     }
-    scratchMutex.release();
-    if (poll != null) {
-      sensorPollMutex.acquire();
-      defer sensorPollMutex.release();
-      poll(native);
+    if (hasPoller) {
+      sensorPoll.withVoid(state -> {
+        final poller = state.poller;
+        if (poller != null) poller(native);
+      });
     }
     if (externalSensorLayout.length == 0) return native;
     var frames = native.sensors.toArray();
     var nativeCount = frames.length;
-    externalMutex.acquire();
-    var currentVersion = externalVersion;
-    for (config in externalSensorLayout) {
-      var frame = externalFrames.get(config.id);
-      if (frame != null) frames.push(frame);
-    }
-    externalMutex.release();
+    final currentVersion = externalState.with(ext -> {
+      for (config in externalSensorLayout) {
+        var frame = ext.frames.get(config.id);
+        if (frame != null) frames.push(frame);
+      }
+      return externalVersion.load();
+    });
     var combined = native.withSensors(frames);
-    if (poll == null) {
+    if (!hasPoller) {
       scratchMutex.acquire();
+      defer scratchMutex.release();
       cachedSnapshot = combined;
       cachedSourceClockId = clockId;
       cachedExternalVersion = currentVersion;
       cachedNativeSensorCount = nativeCount;
-      scratchMutex.release();
     }
     return combined;
   }
@@ -917,25 +905,20 @@ class RobotRuntime implements std.Disposable {
       image,
       config.mount,
       resolvedValues);
-    externalMutex.acquire();
-    var previous = externalFrames.get(sensorId);
-    if (previous != null && Int64.compare(sequence, previous.sequence) <= 0) {
-      externalMutex.release();
-      throw 'Sensor "$sensorId" received a stale sequence';
-    }
-    externalFrames.set(sensorId, frame);
-    externalVersion++;
-    var limitJoint = limits.joint(sensorId);
-    if (limitJoint != null) {
-      var active = limits.activeForFrames(limitJoint, externalFrames, references.isReferenced(limitJoint));
-      // Serialize frame changes and native aggregation so concurrent publishers
-      // cannot release one input over another's active update.
-      try check(endpoint.limitInput(limitJoint, active), "runtime.limitInput") catch (error:Exception) {
-        externalMutex.release();
-        throw error;
+    externalState.withVoid(ext -> {
+      var previous = ext.frames.get(sensorId);
+      if (previous != null && Int64.compare(sequence, previous.sequence) <= 0)
+        throw 'Sensor "$sensorId" received a stale sequence';
+      ext.frames.set(sensorId, frame);
+      externalVersion.increment();
+      var limitJoint = ext.limits.joint(sensorId);
+      if (limitJoint != null) {
+        var active = ext.limits.activeForFrames(limitJoint, ext.frames, ext.references.isReferenced(limitJoint));
+        // Serialize frame changes and native aggregation so concurrent publishers
+        // cannot release one input over another's active update.
+        check(endpoint.limitInput(limitJoint, active), "runtime.limitInput");
       }
-    }
-    externalMutex.release();
+    });
     return frame;
   }
 
@@ -951,14 +934,16 @@ class RobotRuntime implements std.Disposable {
   public function dispose():Void {
     if (disposed) return;
     stop();
-    externalMutex.acquire();
-    externalFrames.clear();
-    externalVersion++;
-    externalMutex.release();
-    scratchMutex.acquire();
-    cachedSnapshot = null;
-    cachedSourceClockId = "";
-    scratchMutex.release();
+    externalState.withVoid(ext -> {
+      ext.frames.clear();
+      externalVersion.increment();
+    });
+    {
+      scratchMutex.acquire();
+      defer scratchMutex.release();
+      cachedSnapshot = null;
+      cachedSourceClockId = "";
+    }
     endpoint.close();
     disposed = true;
   }
@@ -980,6 +965,34 @@ class RobotRuntime implements std.Disposable {
       && values[5] >= 0.0 && values[4] == values[4].toInt() && values[4] >= 0.0 && values[4] <= 3.0;
   }
 
+}
+
+/** Mutable reference state guarded by `RobotRuntime.references`. */
+private class ReferenceStateBox {
+  public var current:JointReferenceState;
+
+  public function new(current:JointReferenceState) {
+    this.current = current;
+  }
+}
+
+/** Externally sourced sensor frames, limit-switch aggregation state, and published reference snapshot. */
+private class ExternalSensorState {
+  public final frames:Map<String, SensorFrame> = new Map();
+  public final limits:LimitInputs;
+  public var references:JointReferenceState;
+
+  public function new(limits:LimitInputs, references:JointReferenceState) {
+    this.limits = limits;
+    this.references = references;
+  }
+}
+
+/** Optional device sensor poller serialized by `RobotRuntime.sensorPoll`. */
+private class SensorPollState {
+  public var poller:Null<(RobotSnapshot) -> Void> = null;
+
+  public function new() {}
 }
 
 /** Managed segments flattened into the runtime's segment arrays, over every joint they carry. */

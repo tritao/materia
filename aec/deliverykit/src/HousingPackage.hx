@@ -80,7 +80,7 @@ class HousingPackage {
     return stem + ".dxf";
   }
 
-  static function uniqueSheetFileName(number:String, title:String, fallbackId:String,
+  internal static function uniqueSheetFileName(number:String, title:String, fallbackId:String,
       used:Map<String, Bool>):String {
     final base = sheetFileName(number, title, fallbackId);
     if (!used.exists(base)) {

@@ -11,7 +11,7 @@ import robotkit.core.RobotThreadToken;
 import robotkit.core.StopMode;
 
 import nativekit.ffi.NativeKit;
-import std.thread.Mutex;
+import std.thread.Guarded;
 
 /**
  * Owns the logical robot composition for one Materia world.
@@ -24,10 +24,8 @@ import std.thread.Mutex;
 class RobotWorld implements std.Disposable {
   final ownerThread:RobotThreadToken;
   final robotMap:Map<RobotId, Robot>;
-  final pendingEvents:Array<RobotWorldEvent> = [];
-  final eventMutex = new Mutex();
+  final pendingEvents = new Guarded<Array<RobotWorldEvent>>([]);
   final observers:Array<(RobotWorldEvent) -> Void> = [];
-  var pendingEventCountValue:Int = 0;
 
   var sequence:Int = 0;
   var topologyRevision:Int = 0;
@@ -158,10 +156,7 @@ class RobotWorld implements std.Disposable {
   public function enqueue(event:RobotWorldEvent):Void {
     if (closed) return;
     if (event == null) throw "RobotWorld cannot enqueue a null event";
-    eventMutex.acquire();
-    pendingEvents.push(event);
-    pendingEventCountValue++;
-    eventMutex.release();
+    pendingEvents.withVoid(queue -> queue.push(event));
   }
 
   /** Applies queued adapter events on the world owner's event-loop turn. */
@@ -170,10 +165,7 @@ class RobotWorld implements std.Disposable {
     ensureOwner();
     var applied = 0;
     while (true) {
-      eventMutex.acquire();
-      var event:Null<RobotWorldEvent> = pendingEvents.length == 0 ? null : pendingEvents.shift();
-      if (event != null) pendingEventCountValue--;
-      eventMutex.release();
+      var event:Null<RobotWorldEvent> = pendingEvents.with(queue -> queue.length == 0 ? null : queue.shift());
       if (event == null) break;
       switch event {
         case RobotChanged(id):
@@ -190,10 +182,7 @@ class RobotWorld implements std.Disposable {
   }
 
   public function pendingEventCount():Int {
-    eventMutex.acquire();
-    var result = pendingEventCountValue;
-    eventMutex.release();
-    return result;
+    return pendingEvents.with(queue -> queue.length);
   }
 
   /** Routes one command to the selected robot adapter. */
