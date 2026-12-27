@@ -164,20 +164,18 @@ class OpCache {
     return canonical;
   }
 
-  @:processWide("the identities of loaded modules, which cannot change, under queryIdentitiesLock")
-  static final queryIdentities:Map<String, Null<String>> = [];
-  @:processWide("guards queryIdentities")
-  static final queryIdentitiesLock = new std.thread.Mutex();
+  @:processWide("the identities of loaded modules, which cannot change, guarded")
+  static final queryIdentities = new std.thread.Guarded<Map<String, Null<String>>>([]);
 
   /** The text a stored query is keyed under besides its shape key: the code of the module that computes it and the native build. */
   static function queryIdentity(module:String):Null<String> {
-    queryIdentitiesLock.acquire();
-    defer queryIdentitiesLock.release();
-    if (queryIdentities.exists(module)) return queryIdentities.get(module);
-    var native = NativeIdentity.get(), code = std.build.CodeIdentity.ofModule(module);
-    var result = native == null || code == null ? null : "code:" + code + "|" + native;
-    queryIdentities.set(module, result);
-    return result;
+    return queryIdentities.with(map -> {
+      if (map.exists(module)) return map.get(module);
+      var native = NativeIdentity.get(), code = std.build.CodeIdentity.ofModule(module);
+      var result = native == null || code == null ? null : "code:" + code + "|" + native;
+      map.set(module, result);
+      result;
+    });
   }
 
   /** The store key of query `name` (implemented by `module`) of `shape` with `params`; null for an unkeyed shape or no trustworthy identity. For tests. */
@@ -307,117 +305,111 @@ struct OpQuery {
   public final seconds:Float;
 }
 
+private class CountersState {
+  public var hitCount = 0;
+  public var missCount = 0;
+  public var verifiedCount = 0;
+  public var missTime = 0.0;
+  public var unkeyedCount = 0;
+  public var unkeyedTime = 0.0;
+  public var historyKeyed = 0;
+  public var historyUnkeyed = 0;
+  public var historyTime = 0.0;
+  public final gaps:Map<String, OpGap> = [];
+  public final sizes:Map<String, OpGap> = [];
+  public final historyGaps:Map<String, OpGap> = [];
+  public final queries:Map<String, OpQuery> = [];
+
+  public function new() {}
+
+  public function queryEntry(name:String):OpQuery {
+    var entry = queries.get(name);
+    return entry ?? new OpQuery(0, 0, 0, 0.0);
+  }
+}
+
 private class Counters {
-  var hitCount = 0;
-  var missCount = 0;
-  var verifiedCount = 0;
-  var missTime = 0.0;
-  var unkeyedCount = 0;
-  var unkeyedTime = 0.0;
-  var historyKeyed = 0;
-  var historyUnkeyed = 0;
-  var historyTime = 0.0;
-  final gaps:Map<String, OpGap> = [];
-  final sizes:Map<String, OpGap> = [];
-  final historyGaps:Map<String, OpGap> = [];
-  final queries:Map<String, OpQuery> = [];
-  final lock = new std.thread.Mutex();
+  final state = new std.thread.Guarded(new CountersState());
 
   public function new() {}
 
   static function bucket(faces:Int):String return faces
     < 16 ? "<16 faces" : faces < 64 ? "16-63 faces" : faces < 256 ? "64-255 faces" : "256+ faces";
 
-  public function hit(_faces:Int):Void {
-    lock.acquire();
-    hitCount++;
-    lock.release();
-  }
+  public function hit(_faces:Int):Void state.withVoid(s -> s.hitCount++);
 
   public function miss(seconds:Float, faces:Int):Void {
-    lock.acquire();
-    missCount++;
-    missTime += seconds;
-    var entry = sizes.get(bucket(faces));
-    sizes.set(bucket(faces), entry == null ? new OpGap(1, seconds)
-      : entry with {count: entry.count + 1, seconds: entry.seconds + seconds});
-    lock.release();
+    state.withVoid(s -> {
+      s.missCount++;
+      s.missTime += seconds;
+      var entry = s.sizes.get(bucket(faces));
+      s.sizes.set(bucket(faces), entry == null ? new OpGap(1, seconds)
+        : entry with {count: entry.count + 1, seconds: entry.seconds + seconds});
+    });
   }
 
-  public function verified():Void {
-    lock.acquire();
-    verifiedCount++;
-    lock.release();
-  }
+  public function verified():Void state.withVoid(s -> s.verifiedCount++);
 
   public function unkeyed(gap:String, seconds:Float, _faces:Int):Void {
-    lock.acquire();
-    unkeyedCount++;
-    unkeyedTime += seconds;
-    var entry = gaps.get(gap);
-    gaps.set(gap, entry == null ? new OpGap(1, seconds)
-      : entry with {count: entry.count + 1, seconds: entry.seconds + seconds});
-    lock.release();
+    state.withVoid(s -> {
+      s.unkeyedCount++;
+      s.unkeyedTime += seconds;
+      var entry = s.gaps.get(gap);
+      s.gaps.set(gap, entry == null ? new OpGap(1, seconds)
+        : entry with {count: entry.count + 1, seconds: entry.seconds + seconds});
+    });
   }
 
   public function history(_op:String, gap:Null<String>, seconds:Float):Void {
-    lock.acquire();
-    if (gap != null) {
-      historyUnkeyed++;
-      var entry = historyGaps.get(gap);
-      historyGaps.set(gap, entry == null ? new OpGap(1, seconds)
-        : entry with {count: entry.count + 1, seconds: entry.seconds + seconds});
-    } else {
-      historyKeyed++;
-    }
-    historyTime += seconds;
-    lock.release();
-  }
-
-  function queryEntry(name:String):OpQuery {
-    var entry = queries.get(name);
-    return entry ?? new OpQuery(0, 0, 0, 0.0);
+    state.withVoid(s -> {
+      if (gap != null) {
+        s.historyUnkeyed++;
+        var entry = s.historyGaps.get(gap);
+        s.historyGaps.set(gap, entry == null ? new OpGap(1, seconds)
+          : entry with {count: entry.count + 1, seconds: entry.seconds + seconds});
+      } else {
+        s.historyKeyed++;
+      }
+      s.historyTime += seconds;
+    });
   }
 
   public function queryHit(name:String):Void {
-    lock.acquire();
-    var entry = queryEntry(name);
-    queries.set(name, entry with {hits: entry.hits + 1});
-    lock.release();
+    state.withVoid(s -> {
+      var entry = s.queryEntry(name);
+      s.queries.set(name, entry with {hits: entry.hits + 1});
+    });
   }
 
   public function queryMiss(name:String, seconds:Float):Void {
-    lock.acquire();
-    var entry = queryEntry(name);
-    queries.set(name, entry with {misses: entry.misses + 1, seconds: entry.seconds + seconds});
-    lock.release();
+    state.withVoid(s -> {
+      var entry = s.queryEntry(name);
+      s.queries.set(name, entry with {misses: entry.misses + 1, seconds: entry.seconds + seconds});
+    });
   }
 
   public function queryVerified(name:String):Void {
-    lock.acquire();
-    var entry = queryEntry(name);
-    queries.set(name, entry with {verified: entry.verified + 1});
-    lock.release();
+    state.withVoid(s -> {
+      var entry = s.queryEntry(name);
+      s.queries.set(name, entry with {verified: entry.verified + 1});
+    });
   }
 
   public function snapshot():OpStats {
-    lock.acquire();
-    var result:OpStats = {
-      hits: hitCount,
-      misses: missCount,
-      verified: verifiedCount,
-      missSeconds: missTime,
-      unkeyedCount: unkeyedCount,
-      unkeyedSeconds: unkeyedTime,
-      historyKeyed: historyKeyed,
-      historyUnkeyed: historyUnkeyed,
-      historySeconds: historyTime,
-      gaps: gaps.copy(),
-      sizes: sizes.copy(),
-      historyGaps: historyGaps.copy(),
-      queries: queries.copy()
-    };
-    lock.release();
-    return result;
+    return state.with(s -> {
+      hits: s.hitCount,
+      misses: s.missCount,
+      verified: s.verifiedCount,
+      missSeconds: s.missTime,
+      unkeyedCount: s.unkeyedCount,
+      unkeyedSeconds: s.unkeyedTime,
+      historyKeyed: s.historyKeyed,
+      historyUnkeyed: s.historyUnkeyed,
+      historySeconds: s.historyTime,
+      gaps: s.gaps.copy(),
+      sizes: s.sizes.copy(),
+      historyGaps: s.historyGaps.copy(),
+      queries: s.queries.copy()
+    });
   }
 }

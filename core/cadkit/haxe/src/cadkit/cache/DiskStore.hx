@@ -2,6 +2,14 @@ package cadkit.cache;
 
 import std.bytes.Bytes;
 import std.crypto.Sha256;
+import std.thread.Guarded;
+
+private class SharedDiskStoreState {
+  public var shared:Null<DiskStore> = null;
+  public var resolved = false;
+
+  public function new() {}
+}
 
 /**
  * The disk store behind the kernel operation cache (`OpCache`) and the generated artifacts of Materia projects: one file per entry in a directory, named by the SHA-256 of the full key, with a
@@ -38,12 +46,8 @@ class DiskStore {
     std.build.InputFiles.ignorePrefix(directory);
   }
 
-  @:processWide("guards shared and sharedResolved")
-  static final sharedLock = new std.thread.Mutex();
-  @:processWide("the one disk store of the process, under sharedLock")
-  static var shared:Null<DiskStore>;
-  @:processWide("whether shared was read from the environment, under sharedLock")
-  static var sharedResolved = false;
+  @:processWide("the one disk store of the process and resolution flag, guarded")
+  static final sharedState = new Guarded(new SharedDiskStoreState());
   @:processWide("a test hook, one value written whole")
   static var verifyOverride:Null<Bool>;
 
@@ -52,21 +56,21 @@ class DiskStore {
 
   /** The process-wide store from the environment, or null when the persistent tier is off. */
   public static function process():Null<DiskStore> {
-    sharedLock.acquire();
-    defer sharedLock.release();
-    if (!sharedResolved) {
-      sharedResolved = true;
-      shared = fromEnvironment();
-    }
-    return shared;
+    return sharedState.with(s -> {
+      if (!s.resolved) {
+        s.resolved = true;
+        s.shared = fromEnvironment();
+      }
+      s.shared;
+    });
   }
 
   /** For tests: replaces (or with null, switches off) the process-wide store. */
   public static function useProcess(store:Null<DiskStore>):Void {
-    sharedLock.acquire();
-    defer sharedLock.release();
-    sharedResolved = true;
-    shared = store;
+    sharedState.withVoid(s -> {
+      s.resolved = true;
+      s.shared = store;
+    });
   }
 
   /** Whether every persistent hit must be recomputed and compared. */

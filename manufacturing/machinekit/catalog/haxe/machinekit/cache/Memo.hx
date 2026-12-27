@@ -1,6 +1,43 @@
 package machinekit.cache;
 
-import std.thread.Mutex;
+import std.thread.Guarded;
+
+private class MemoState<V> {
+  public final index:Map<String, MemoEntry<V>> = new Map();
+  /** Most recently used first; `oldest` is evicted first. */
+  public var newest:Null<MemoEntry<V>> = null;
+  public var oldest:Null<MemoEntry<V>> = null;
+  public var size:Int = 0;
+  public var hitCount:Int = 0;
+  public var missCount:Int = 0;
+  public var evictionCount:Int = 0;
+  public var computeSeconds:Float = 0.0;
+
+  public function new() {}
+
+  public function touch(entry:MemoEntry<V>):Void {
+    if (newest == entry) return;
+    unlink(entry);
+    link(entry);
+  }
+
+  public function link(entry:MemoEntry<V>):Void {
+    entry.older = newest;
+    entry.newer = null;
+    var head = newest;
+    if (head != null) head.newer = entry;
+    newest = entry;
+    if (oldest == null) oldest = entry;
+  }
+
+  public function unlink(entry:MemoEntry<V>):Void {
+    var newer = entry.newer, older = entry.older;
+    if (newer != null) newer.older = older else newest = older;
+    if (older != null) older.newer = newer else oldest = newer;
+    entry.newer = null;
+    entry.older = null;
+  }
+}
 
 /**
  * One build-time memo: a bounded, thread-safe map from a stable text key to a value computed from nothing but what the key
@@ -30,16 +67,7 @@ class Memo<V> implements MemoTable {
   final capacity:Int;
   final copyOut:(V) -> V;
   final release:Null<(V) -> Void>;
-  final lock:Mutex;
-  final index:Map<String, MemoEntry<V>>;
-  /** Most recently used first; `oldest` is evicted first. */
-  var newest:Null<MemoEntry<V>>;
-  var oldest:Null<MemoEntry<V>>;
-  var size:Int;
-  var hitCount:Int;
-  var missCount:Int;
-  var evictionCount:Int;
-  var computeSeconds:Float;
+  final state:Guarded<MemoState<V>>;
 
   /**
    * `copyOut` gives each caller its own value (identity when omitted: the value must then never be changed by anyone);
@@ -51,15 +79,7 @@ class Memo<V> implements MemoTable {
     this.capacity = capacity;
     this.copyOut = copyOut ?? (value -> value);
     this.release = release;
-    lock = new Mutex();
-    index = new Map();
-    newest = null;
-    oldest = null;
-    size = 0;
-    hitCount = 0;
-    missCount = 0;
-    evictionCount = 0;
-    computeSeconds = 0;
+    state = new Guarded(new MemoState<V>());
     Memos.register(this);
   }
 
@@ -78,48 +98,44 @@ class Memo<V> implements MemoTable {
   public function contains(key:String):Bool return lookup(key, false) != null;
 
   function lookup(key:String, count:Bool = true):Null<MemoFound<V>> {
-    lock.acquire();
-    defer lock.release();
-    var entry = index.get(key);
-    var found:Null<MemoFound<V>> = null;
-    if (entry != null) {
-      if (count) hitCount++;
-      touch(entry);
-      found = new MemoFound<V>(count ? copyOut(entry.value) : entry.value);
-    } else if (count) missCount++;
-    return found;
+    return state.with(s -> {
+      var entry = s.index.get(key);
+      if (entry != null) {
+        if (count) s.hitCount += 1;
+        s.touch(entry);
+        return new MemoFound<V>(count ? copyOut(entry.value) : entry.value);
+      }
+      if (count) s.missCount += 1;
+      null;
+    });
   }
 
   function keep(key:String, value:V, seconds:Float):V {
     var dropped:Array<V> = [];
-    var result:V;
-    lock.acquire();
-    {
-      defer lock.release();
-      computeSeconds += seconds;
-      var raced = index.get(key);
+    var result = state.with(s -> {
+      s.computeSeconds += seconds;
+      var raced = s.index.get(key);
       if (raced != null) {
         // Another thread kept this key while this one computed it: keep the first, release this one.
-        touch(raced);
-        result = copyOut(raced.value);
+        s.touch(raced);
         dropped.push(value);
-      } else {
-        var entry = new MemoEntry<V>(key, value);
-        index.set(key, entry);
-        link(entry);
-        size++;
-        while (size > capacity) {
-          var last = oldest;
-          if (last == null) break;
-          unlink(last);
-          index.remove(last.key);
-          size--;
-          evictionCount++;
-          dropped.push(last.value);
-        }
-        result = copyOut(value);
+        return copyOut(raced.value);
       }
-    }
+      var entry = new MemoEntry<V>(key, value);
+      s.index.set(key, entry);
+      s.link(entry);
+      s.size += 1;
+      while (s.size > capacity) {
+        var last = s.oldest;
+        if (last == null) break;
+        s.unlink(last);
+        s.index.remove(last.key);
+        s.size -= 1;
+        s.evictionCount += 1;
+        dropped.push(last.value);
+      }
+      copyOut(value);
+    });
     if (release != null) {
       for (old in dropped) release(old);
     }
@@ -128,62 +144,36 @@ class Memo<V> implements MemoTable {
 
   /** Drops (and releases) every kept value and zeroes the counters: for tests. */
   public function clear():Void {
-    var dropped:Array<V> = [];
-    lock.acquire();
-    for (entry in index) dropped.push(entry.value);
-    index.clear();
-    newest = null;
-    oldest = null;
-    size = 0;
-    hitCount = 0;
-    missCount = 0;
-    evictionCount = 0;
-    computeSeconds = 0;
-    lock.release();
+    var dropped = state.with(s -> {
+      var out = [for (entry in s.index) entry.value];
+      s.index.clear();
+      s.newest = null;
+      s.oldest = null;
+      s.size = 0;
+      s.hitCount = 0;
+      s.missCount = 0;
+      s.evictionCount = 0;
+      s.computeSeconds = 0;
+      out;
+    });
     if (release != null) {
       for (old in dropped) release(old);
     }
   }
 
   public function stats():MemoStats {
-    lock.acquire();
-    var result:MemoStats = {
+    return state.with(s -> {
       name: name,
-      size: size,
+      size: s.size,
       capacity: capacity,
-      hits: hitCount,
-      misses: missCount,
-      evictions: evictionCount,
-      computeSeconds: computeSeconds
-    };
-    lock.release();
-    return result;
+      hits: s.hitCount,
+      misses: s.missCount,
+      evictions: s.evictionCount,
+      computeSeconds: s.computeSeconds
+    });
   }
 
   public function tableName():String return name;
-
-  function touch(entry:MemoEntry<V>):Void {
-    if (newest == entry) return;
-    unlink(entry);
-    link(entry);
-  }
-
-  function link(entry:MemoEntry<V>):Void {
-    entry.older = newest;
-    entry.newer = null;
-    var head = newest;
-    if (head != null) head.newer = entry;
-    newest = entry;
-    if (oldest == null) oldest = entry;
-  }
-
-  function unlink(entry:MemoEntry<V>):Void {
-    var newer = entry.newer, older = entry.older;
-    if (newer != null) newer.older = older else newest = older;
-    if (older != null) older.newer = newer else oldest = newer;
-    entry.newer = null;
-    entry.older = null;
-  }
 }
 
 /** A kept value, found: a null value is still a kept value. */

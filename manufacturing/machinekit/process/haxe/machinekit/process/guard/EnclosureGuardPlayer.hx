@@ -15,7 +15,16 @@ import processkit.session.SessionCapabilities.SessionRunState;
 import processkit.session.SessionMember;
 import robotkit.core.RobotSnapshot;
 import robotkit.simulation.Simulation;
-import std.thread.Mutex;
+import std.thread.Guarded;
+
+private class EnclosureGuardViewState {
+  public var playbackRunning = false;
+  public var view:EnclosureGuardStatus;
+
+  public function new(initial:EnclosureGuardStatus) {
+    this.view = initial;
+  }
+}
 
 /** Live simulation PLC: measured door switches/velocities, separate lock actuator, and independent door-actuator ownership. */
 class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
@@ -41,7 +50,6 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
   var driveInitialized = false;
   var feedbackSampled = false;
   var initialized = false;
-  var playbackRunning = false;
   var pendingTarget:Null<Float>;
   var doorCommand:DoorCommand = Hold;
   var locked = false;
@@ -51,8 +59,7 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
   var faultReset = false;
   var axesStillSeconds = 0.0;
   var spindleStillSeconds = 0.0;
-  final viewMutex = new Mutex();
-  var view:EnclosureGuardStatus;
+  final viewState:Guarded<EnclosureGuardViewState>;
 
   public function new(config:SceneArtifactEnclosureGuard,
       robot:AssemblyRobot,
@@ -124,7 +131,9 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
     if (!robot.blueprint.processModelJoints.contains(doorIndex)) throw "Enclosure actuator must own its process joint";
     logic = new EnclosureGuard(config.setupSpeedLimit, config.timeoutSeconds);
     cutting?.setGuardPermission(false);
-    view = new EnclosureGuardStatus(makeObservation("Waiting for door feedback", offset, 0), false);
+    viewState =
+      new Guarded(new EnclosureGuardViewState(new EnclosureGuardStatus(makeObservation("Waiting for door feedback",
+      offset, 0), false)));
   }
   static function joint(robot:AssemblyRobot, id:String):Int {
     for (j in 0...robot.model.joints.length) {
@@ -371,25 +380,18 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
         "Waiting for door feedback.";
     };
     var next = makeObservation(message, snapshot.positions.get(doorIndex) + offset, snapshot.velocities.get(doorIndex));
-    viewMutex.acquire();
-    view = new EnclosureGuardStatus(next, playbackRunning);
-    viewMutex.release();
+    viewState.withVoid(s -> s.view = new EnclosureGuardStatus(next, s.playbackRunning));
   }
   /** The simulation owner already published its image; UI presentation never reads mutable inputs. */
   public function present():Void {}
   /** Called by the transport owner before playback starts or after its worker has stopped. */
   public function setRunning(value:Bool):Void {
-    viewMutex.acquire();
-    playbackRunning = value;
-    view = view.withRunning(value);
-    viewMutex.release();
+    viewState.withVoid(s -> {
+      s.playbackRunning = value;
+      s.view = s.view.withRunning(value);
+    });
   }
-  public function status():EnclosureGuardStatus {
-    viewMutex.acquire();
-    var result = view;
-    viewMutex.release();
-    return result;
-  }
+  public function status():EnclosureGuardStatus return viewState.with(s -> s.view);
   /** Retiring stops what runs, as before a reset. */
   public function dispose(?releases:Array<() -> Void>):Void beforeReset();
 

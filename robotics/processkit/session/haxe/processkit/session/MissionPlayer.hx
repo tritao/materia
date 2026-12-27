@@ -55,7 +55,7 @@ import spatialkit.Pose2;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 import std.collections.ReadonlyArray;
-import std.thread.Mutex;
+import std.thread.Guarded;
 
 /** A box held where it stands: centre, half extents and heading, in metres and radians. */
 typedef FloorObstacle = robotkit.navigation.FloorMap.FloorBox;
@@ -163,8 +163,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   /** The mission's status as the UI thread last presented it. */
   public final presentation:MissionPresentation;
   /** The latest tick's status, handed from the thread that runs the mission to the one that presents it. */
-  var status:MissionStatus;
-  final statusMutex = new Mutex();
+  final status:Guarded<MissionStatus>;
 
   final robot:AssemblyRobot;
   final startup:MissionHoming;
@@ -417,9 +416,9 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       snapshot -> observe(snapshot),
       frame -> welding != null && welding.workRegistered(frame));
     // The mission can describe itself only once every field is set, these two included.
-    status = MissionStatus.blank();
-    presentation = new MissionPresentation(status);
-    status = captureStatus();
+    final blank = MissionStatus.blank();
+    presentation = new MissionPresentation(blank);
+    status = new Guarded(captureStatus());
     present();
   }
 
@@ -531,14 +530,10 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
 
   /** Leaves the current status for `present`; a tick that changed nothing keeps the last one. */
   function publishStatus():Void {
-    statusMutex.acquire();
-    defer statusMutex.release();
-    var last = status;
-    if (last.completed != completed || last.progress.stepIndex != stepIndex || last.progress.failure != failure
-      || last.progress.phase != progressPhase() || last.startupAxis != startupAxis()
-      || last.startupPhase != startupPhase()) {
-      status = captureStatus();
-    }
+    final changed = status.with(last -> last.completed != completed || last.progress.stepIndex != stepIndex
+      || last.progress.failure != failure || last.progress.phase != progressPhase()
+      || last.startupAxis != startupAxis() || last.startupPhase != startupPhase());
+    if (changed) _ = status.replace(captureStatus());
   }
 
   function captureStatus():MissionStatus return new MissionStatus(progress(), completed, startupAxis(),
@@ -702,11 +697,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
    */
   public function present():Void presentation.show(latestStatus());
 
-  function latestStatus():MissionStatus {
-    statusMutex.acquire();
-    defer statusMutex.release();
-    return status;
-  }
+  function latestStatus():MissionStatus return status.with(current -> current);
 
   /** Playback that stops can leave ticks that no frame presented. */
   public function setRunning(running:Bool):Void present();
