@@ -73,7 +73,7 @@ class MateriaCli {
 
   public static function isSubcommand(arg:String):Bool {
     return switch arg {
-      case "check" | "inspect" | "render" | "export" | "help": true;
+      case "check" | "inspect" | "render" | "export" | "verify" | "help": true;
       default: false;
     };
   }
@@ -93,6 +93,9 @@ class MateriaCli {
       "          [--section-axis 1] [--explode 0.0] [--sheet-flat] [--sheet <id>] [--overwrite]",
       "                                       Export ADR-006 machines (step, stl, bom-json, bom-csv, mjcf, pdf, svg, dxf, bundle),",
       "                                       parts (STEP, STL, flat DXF/SVG), 2D drawings (PDF/SVG/DXF), or AEC sheets/IFC/packages",
+      "  verify  <project|assembly> [--variant <id>] [--param k=v ...] [--skip-geometry] [--sweep-samples 5]",
+      "          [--floor-z <mm>] [--max-cycle-time <s>] [--max-mass <kg>] [--max-cost <usd>] [--json|--human]",
+      "                                       Run unified 5-check engineering gate (lockfile, geometry, jobs, cycle time, BOM/budgets)",
       "  serve   [--part ...] [--project ...] [--building ...] [--domains cad,project,blueprint]",
       "                                       Start the MCP stdio JSON-RPC server (default when no command given)"
     ].join("\n");
@@ -114,6 +117,7 @@ class MateriaCli {
         catalog);
       case "export": dispatch("export", "export requires an input file path", rest,
         (h, a, s) -> h.exportDocument(a, s), catalog);
+      case "verify": ProjectVerifyCliHandler.execute(rest, catalog);
       default: Err('Unknown command "$cmd"\n\n' + usage());
     };
   }

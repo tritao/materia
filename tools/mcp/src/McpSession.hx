@@ -15,6 +15,8 @@ import cnckit.commands.CncCommandService.cncCommands;
 import componentkit.commands.BlueprintCommandHandler;
 import componentkit.commands.BlueprintCommandService.blueprintCommands;
 import componentkit.commands.ExtensionCatalog;
+import componentkit.commands.ProjectVerificationGate;
+import componentkit.commands.ProjectVerificationGate.projectVerifyCommands;
 import haxeon.mcp.CommandError;
 import haxeon.mcp.CommandRegistry;
 import haxeon.mcp.McpProtocol;
@@ -53,6 +55,7 @@ class McpSession implements std.Disposable {
   public final stock:StockCommandHandler;
   public final simulation = SimulationCommandHandler();
   public final blueprint:BlueprintCommandHandler;
+  public final verifier:ProjectVerificationGate;
   public final drawing:DrawingCommandHandler;
 
   public final catalog:ExtensionCatalog;
@@ -66,6 +69,7 @@ class McpSession implements std.Disposable {
       ?projectVariant:DocumentVariant, ?hxonPart:DocumentHxon, ?catalog:ExtensionCatalog) {
     this.catalog = catalog ?? MateriaExtensions.builtin();
     blueprint = BlueprintCommandHandler(this.catalog);
+    verifier = ProjectVerificationGate(this.catalog);
     cad = CadCommandHandler(part, hxonPart, this.catalog.partExtensions());
     sheet = SheetCommandHandler(() -> cad.hxonDocument);
     arch = ArchCommandHandler(plan, variant == null ? null : VariantFiles(variant).text,
@@ -75,7 +79,7 @@ class McpSession implements std.Disposable {
     stock = StockCommandHandler(StockDocuments(cad, cnc));
     assembly = AssemblyCommandHandler(ProjectAssembly(this.project));
     drawing = DrawingCommandHandler(CadDrawingSourceProvider(cad, this.project));
-    registerDomain("project", () -> projectCommands(this.project));
+    registerDomain("project", () -> projectCommands(this.project).concat(projectVerifyCommands(verifier)));
     registerDomain("arch", () -> archCommands(arch));
     registerDomain("blueprint", () -> blueprintCommands(blueprint));
     registerDomain("cad", () -> cadCommands(cad).concat(drawingCommands(drawing)));

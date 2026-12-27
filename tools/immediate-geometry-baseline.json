@@ -67,6 +67,10 @@
     "count": 2,
     "reason": "Poses pinned supplier STEP sub-solids (PosedParts.moved) and computes Solids.envelope when ComponentDetail.Envelope is requested."
   },
+  "manufacturing/machinekit/process/src/machinekit/process/cnc/StockSimulationSession.hx": {
+    "count": 4,
+    "reason": "Builds the transient finished-part reference solid (Part.box, Part.cylinderSpan) for StockKit deviation comparison in the built-in CNC stock simulation demo, closing all Parts immediately after tessellation."
+  },
   "manufacturing/machinekit/structural/src/machinekit/structural/CastingRegionCad.hx": {
     "count": 1,
     "reason": "Poses cached evaluated casting-region local solid Parts into their placed pose frames (PosedParts.moved)."
