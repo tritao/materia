@@ -6,6 +6,7 @@ import app.editor.SelectionReference;
 import app.editor.SelectionReference.PickedFace;
 import app.ui.EditorScene;
 import app.ui.EditorScene.EditorSceneObject;
+import app.ui.EditorSceneCadSupport;
 import cadkit.Shape;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
@@ -55,7 +56,7 @@ class ScenePickingAndSketch {
   public static function syncCadSession(s:EditorScene, id:String):Void {
     final item = s.requiredObject(id);
     final session = s.requireCadSession(id);
-    s.faceHoverIndexes.remove(id);
+    s.presentation.faceHoverIndexes.remove(id);
     s.setGeometryData(s.runtimeFor(id).geometry, session.geometry());
     final values = session.model.sceneDimensions();
     // Scene persistence requires strictly positive authored dimensions, while a
@@ -236,7 +237,7 @@ class ScenePickingAndSketch {
 
   static function showHistory(s:EditorScene, objectId:String, occurrence:String):Void {
     final session = s.histories.session(objectId);
-    s.faceHoverIndexes.remove(objectId);
+    s.presentation.faceHoverIndexes.remove(objectId);
     s.setGeometryData(s.runtimeFor(objectId).geometry, session.geometry());
     if (s.selectedId == objectId) clearSelectedCadFace(s);
     final map = s.sourceMap;
@@ -432,7 +433,7 @@ class ScenePickingAndSketch {
       s.selection.selectedFeatureKey = owner.id + ":feature:" + restored.featureIndex;
     }
     s.selection.selectedId = owner.id;
-    s.savedSketchDraftRevision = s.sketchDraftRevision;
+    s.savedSketchDraftRevision = s.sketchController.sketchDraftRevision;
     s.savedSketchDraftPresent = true;
     s.refreshSelectionRevision();
   }
@@ -820,7 +821,8 @@ class ScenePickingAndSketch {
     var faceIndex = -1;
     final item = s.object(id);
     final subelement = hit.subelement();
-    if (item != null && EditorScene.isFaceHoverKind(item.kind) && (subelement & 0x40000000) == 0 && subelement >= 0) {
+    if (item != null && EditorSceneCadSupport.isFaceHoverKind(item.kind) && (subelement & 0x40000000) == 0
+      && subelement >= 0) {
       faceIndex = subelement;
       s.ensureFaceHoverPresentation(id, faceIndex);
     }

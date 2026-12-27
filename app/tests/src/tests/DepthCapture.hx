@@ -292,7 +292,7 @@ import std.bytes.Bytes;
     final counts = [for (_ in 0...width * height) 0], last = [for (_ in 0...width * height) -1];
     var edge = 0, scene = editor.scene;
     for (item in scene.items()) {
-      final runtime:Null<app.ui.EditorScene.EditorSceneRuntimeObject> = try scene.runtimeFor(item.id)
+      final runtime:Null<app.ui.EditorSceneRenderBridge.EditorSceneRuntimeObject> = try scene.runtimeFor(item.id)
         catch (_:Exception)
         null;
       if (runtime == null) continue;
@@ -381,7 +381,7 @@ import std.bytes.Bytes;
     var nearestId = "";
     for (item in scene.items()) {
       scanned++;
-      final runtime:Null<app.ui.EditorScene.EditorSceneRuntimeObject> = try scene.runtimeFor(item.id)
+      final runtime:Null<app.ui.EditorSceneRenderBridge.EditorSceneRuntimeObject> = try scene.runtimeFor(item.id)
         catch (_:Exception)
         null;
       if (runtime == null) continue;

@@ -2,6 +2,7 @@ package app.model;
 
 import app.ui.EditorScene;
 import app.ui.EditorScene.EditorSceneObject;
+import app.ui.EditorSceneRenderBridge;
 import cadkit.parametric.features.ExtrudeFeature;
 import cadkit.parametric.features.FilletFeature;
 import cadkit.scene.CadBracketModel;
@@ -51,7 +52,8 @@ class ScenePropertyFields {
           default:
             null;
         };
-        return number == null || !EditorScene.validDimension(number) ? "Dimension must be finite and positive" : null;
+        return number == null || !EditorSceneRenderBridge.validDimension(number)
+          ? "Dimension must be finite and positive" : null;
       }
     };
     final key = ["width", "height", "depth"][axis];

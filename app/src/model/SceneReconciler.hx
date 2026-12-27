@@ -4,8 +4,10 @@ import app.editor.viewport.ScenePresentation;
 import app.editor.viewport.SceneVisibility;
 import app.ui.EditorScene;
 import app.ui.EditorScene.EditorSceneObject;
-import app.ui.EditorScene.EditorSceneRuntimeObject;
-import app.ui.EditorScene.SceneBridge;
+import app.ui.EditorSceneCadSupport;
+import app.ui.EditorSceneRenderBridge;
+import app.ui.EditorSceneRenderBridge.EditorSceneRuntimeObject;
+import app.ui.EditorSceneRenderBridge.SceneBridge;
 import cadkit.ui.CadDocumentSession;
 import nativekit.scene.ChangeSet;
 import nativekit.scene.Geometry;
@@ -60,7 +62,7 @@ class SceneReconciler {
       final existing = existingById.get(id);
       final sourceChanged = (record != null
         && existing != null && record.type == "cad-preview") ? existing.meshSnapshot != record.meshSnapshot : false;
-      if (record == null || existing == null || !EditorScene.isFaceHoverKind(record.type) || existing.kind
+      if (record == null || existing == null || !EditorSceneCadSupport.isFaceHoverKind(record.type) || existing.kind
         != record.type || existing.cadGraph != record.cadGraph || sourceChanged) {
         staleFaceHoverIds.push(id);
       }
@@ -81,7 +83,7 @@ class SceneReconciler {
     final previousFaceY = owner.selectedCadFaceY;
     final retained:Map<String, Bool> = Map();
     final retiredThreadIds:Array<String> = [];
-    final boxes = owner.sharedBoxGeometry();
+    final boxes = EditorSceneRenderBridge.sharedBoxGeometry(owner);
     // Newly authored roots inherit a hidden Scene row as part of their creation transaction.
     final sceneHidden = SceneVisibility.groupHidden(owner, "scene", [for (item in owner.objects) item.id]);
     try {
@@ -92,7 +94,8 @@ class SceneReconciler {
           || item.kind != record.type || item.cadGraph != record.cadGraph) ? null : owner.cadSessions.get(record.id);
         var storedGraph = record.cadGraph;
         if (EditorScene.isCadKind(record.type) && session == null) {
-          session = owner.createCadSession(storedGraph, record.width, record.height, record.depth, record.type);
+          session = EditorSceneCadSupport.createCadSession(storedGraph, record.width, record.height, record.depth,
+            record.type);
           prepared.stagedCadSessions.push(session);
           owner.failIfInjected("prepare.cad-session");
           storedGraph = session.encode();
@@ -100,8 +103,9 @@ class SceneReconciler {
         if (session != null) prepared.cadSessions.set(record.id, session);
         else prepared.cadSessions.remove(record.id);
         if (item == null) {
-          final boxKey = EditorScene.boxKey(record.type, record.width, record.height, record.depth);
-          var geometry = if (record.type == "cad-preview") owner.sharedPreviewGeometry(record.meshSnapshot,
+          final boxKey = EditorSceneRenderBridge.boxKey(record.type, record.width, record.height, record.depth);
+          var geometry = if (record.type == "cad-preview")
+            EditorSceneRenderBridge.sharedPreviewGeometry(record.meshSnapshot,
             prepared.bridgeEntries,
             owner.objects,
             prepared.objects) else if (boxKey != null) boxes.get(boxKey) else null;
@@ -110,7 +114,8 @@ class SceneReconciler {
             prepared.createdGeometry.push(geometry);
             final snapshotKey = record.meshSnapshot;
             final geometryData = if (session != null) session.geometry() else if (record.type == "cad-preview"
-              && snapshotKey != null) owner.previewGeometry(snapshotKey) else owner.plainGeometry(record.id,
+              && snapshotKey != null) owner.previewGeometry(snapshotKey) else SceneRuntimeGeometry.plainGeometry(owner,
+              record.id,
               record.type,
               record.width,
               record.height,
@@ -132,7 +137,7 @@ class SceneReconciler {
           prepared.transaction.setGeometry(node, geometry);
           prepared.transaction.setMaterial(node, material);
           prepared.transaction.setTransform(node,
-            EditorScene.objectTransform(record.x, record.y, record.z, record.rotation));
+            EditorSceneRenderBridge.objectTransform(record.x, record.y, record.z, record.rotation));
           prepared.bridgeEntries.set(record.id, EditorSceneRuntimeObject(node, geometry, material));
           prepared.nodeEntries.set(SceneBridge.nodeKey(node), record.id);
           owner.failIfInjected("prepare.bridge-attach");
@@ -150,11 +155,12 @@ class SceneReconciler {
             || item.width != record.width
             || item.height != record.height || item.depth != record.depth || item.kind != record.type
             || item.cadGraph != storedGraph || item.meshSnapshot != record.meshSnapshot
-            || !EditorScene.sameRotation(item.rotation,
+            || !EditorSceneRenderBridge.sameRotation(item.rotation,
             record.rotation) || item.collisionEnabled != record.collisionEnabled
             || item.dynamicBody != record.dynamicBody
             || item.mass != record.mass || item.materialId != record.materialId || item.red != record.red
-            || item.green != record.green || item.blue != record.blue || !EditorScene.sameFinish(item.appearance,
+            || item.green != record.green || item.blue != record.blue
+            || !EditorSceneRenderBridge.sameFinish(item.appearance,
             record.appearance) || !sameWorker(item.worker,
             record.worker);
           if (objectChanged) candidate = SceneModel.copyEditorSceneObject(item);
@@ -164,22 +170,24 @@ class SceneReconciler {
             prepared.transaction.setVisibility(runtime.node,
               SceneVisibility.shown(record.visible, record.hiddenBy));
           }
-          if (item.x != record.x || item.y != record.y || item.z != record.z || !EditorScene.sameRotation(item.rotation,
+          if (item.x != record.x || item.y != record.y || item.z != record.z
+            || !EditorSceneRenderBridge.sameRotation(item.rotation,
             record.rotation)) {
             prepared.transaction.setTransform(runtime.node,
-              EditorScene.objectTransform(record.x, record.y, record.z, record.rotation));
+              EditorSceneRenderBridge.objectTransform(record.x, record.y, record.z, record.rotation));
             prepared.changedBounds.push(runtime.node);
           }
           if (item.label != record.label || item.visible != record.visible || !SceneVisibility.same(item.hiddenBy,
             record.hiddenBy) || item.x != record.x || item.y != record.y || item.z != record.z
-            || !EditorScene.sameRotation(item.rotation,
+            || !EditorSceneRenderBridge.sameRotation(item.rotation,
             record.rotation)) {
             prepared.changed = true;
           }
           if (item.width != record.width || item.height != record.height || item.depth != record.depth
             || item.kind != record.type || item.cadGraph != storedGraph || item.meshSnapshot != record.meshSnapshot) {
-            final boxKey = EditorScene.boxKey(record.type, record.width, record.height, record.depth);
-            var geometry = if (record.type == "cad-preview") owner.sharedPreviewGeometry(record.meshSnapshot,
+            final boxKey = EditorSceneRenderBridge.boxKey(record.type, record.width, record.height, record.depth);
+            var geometry = if (record.type == "cad-preview")
+              EditorSceneRenderBridge.sharedPreviewGeometry(record.meshSnapshot,
               prepared.bridgeEntries,
               owner.objects,
               prepared.objects,
@@ -189,7 +197,9 @@ class SceneReconciler {
               prepared.createdGeometry.push(geometry);
               final snapshotKey = record.meshSnapshot;
               final geometryData = if (session != null) session.geometry() else if (record.type == "cad-preview"
-                && snapshotKey != null) owner.previewGeometry(snapshotKey) else owner.plainGeometry(record.id,
+                && snapshotKey != null) owner.previewGeometry(snapshotKey)
+                else SceneRuntimeGeometry.plainGeometry(owner,
+                record.id,
                 record.type,
                 record.width,
                 record.height,
@@ -206,7 +216,8 @@ class SceneReconciler {
             prepared.changed = true;
           }
           if (item.red != record.red
-            || item.green != record.green || item.blue != record.blue || !EditorScene.sameFinish(item.appearance,
+            || item.green != record.green || item.blue != record.blue
+            || !EditorSceneRenderBridge.sameFinish(item.appearance,
             record.appearance)) {
             final material = owner.scene.createMaterial();
             prepared.createdMaterials.push(material);
@@ -291,15 +302,15 @@ class SceneReconciler {
     }
     for (id in staleFaceHoverIds) {
       owner.faceHoverNodes.remove(id);
-      owner.faceHoverIndexes.remove(id);
-      final geometry = owner.faceHoverGeometries.get(id);
-      owner.faceHoverGeometries.remove(id);
+      owner.presentation.faceHoverIndexes.remove(id);
+      final geometry = owner.presentation.faceHoverGeometries.get(id);
+      owner.presentation.faceHoverGeometries.remove(id);
       geometry?.dispose();
     }
     for (id in retiredThreadIds) owner.presentation.releaseThread(owner, id);
     owner.objects = prepared.objects;
     owner.cadSessions = prepared.cadSessions;
-    owner.pruneStockSimulations();
+    SceneRuntimeGeometry.pruneStockSimulations(owner);
     owner.bridge.replaceEntries(prepared.bridgeEntries, prepared.nodeEntries);
     owner.pruneRuntimeGeometry();
     owner.syncWorkerVisuals();
@@ -373,9 +384,9 @@ private class PreparedSceneEdit {
 
   /** Retirement happens only after the native scene no longer references these handles. */
   public function retire(owner:EditorScene):Void {
-    final active = owner.geometriesInUse();
+    final active = EditorSceneRenderBridge.geometriesInUse(owner);
     for (geometry in retiredGeometry) {
-      if (!geometry.isDisposed() && !active.exists(EditorScene.geometryKey(geometry))) {
+      if (!geometry.isDisposed() && !active.exists(EditorSceneRenderBridge.geometryKey(geometry))) {
         try geometry.dispose() catch (_:Exception) {}
       }
     }

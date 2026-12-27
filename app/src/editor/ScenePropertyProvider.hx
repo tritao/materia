@@ -5,6 +5,7 @@ import app.editor.viewport.ViewportPresentation;
 import app.model.ScenePropertyFields;
 import app.project.SceneCodec;
 import app.ui.EditorScene;
+import app.ui.EditorSceneRenderBridge;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyValue;
@@ -85,7 +86,7 @@ class ScenePropertyProvider {
       }, visibility));
     final colour = PropertyDescriptorOptions {category = "Rendering", validator = (_, value) -> switch (value) {
       case PropertyValue.Text(text):
-        EditorScene.decodeColour(text) == null ? "Colour requires #RRGGBB" : null;
+        EditorSceneRenderBridge.decodeColour(text) == null ? "Colour requires #RRGGBB" : null;
       default:
         "Colour requires #RRGGBB";
     }
@@ -94,20 +95,21 @@ class ScenePropertyProvider {
     // undoing a hex edit restores values loaded from a document without quantizing them.
     final colourSnapshots:Map<String, Array<Float>> = Map();
     final initialColour = scene.requiredObject(id);
-    colourSnapshots.set(EditorScene.encodeColour(initialColour.red, initialColour.green, initialColour.blue),
+    colourSnapshots.set(EditorSceneRenderBridge.encodeColour(initialColour.red, initialColour.green,
+      initialColour.blue),
       [initialColour.red, initialColour.green, initialColour.blue]);
     result.push(PropertyDescriptor(prefix + "colour", "Colour", PropertyType.Text, () -> {
       final item = scene.requiredObject(id);
-      return PropertyValue.Text(EditorScene.encodeColour(item.red, item.green, item.blue));
+      return PropertyValue.Text(EditorSceneRenderBridge.encodeColour(item.red, item.green, item.blue));
     }, (_, value) -> {
       switch (value) {
         case PropertyValue.Text(text):
           final key = text.toUpperCase();
           var channels = colourSnapshots.get(key);
-          if (channels == null) channels = EditorScene.decodeColour(key);
+          if (channels == null) channels = EditorSceneRenderBridge.decodeColour(key);
           if (channels == null) throw "Colour requires #RRGGBB";
           final current = scene.requiredObject(id);
-          colourSnapshots.set(EditorScene.encodeColour(current.red, current.green, current.blue),
+          colourSnapshots.set(EditorSceneRenderBridge.encodeColour(current.red, current.green, current.blue),
             [current.red, current.green, current.blue]);
           scene.setColour(id, channels[0], channels[1], channels[2]);
         default:
@@ -131,7 +133,7 @@ class ScenePropertyProvider {
       final item = scene.requiredObject(id);
       final appearance = item.appearance;
       final finish = sourceFinish;
-      if (finish != null && EditorScene.sameFinish(appearance,
+      if (finish != null && EditorSceneRenderBridge.sameFinish(appearance,
         finish.appearance) && item.red == finish.red
         && item.green == finish.green && item.blue == finish.blue) {
         return PropertyValue.Enum("component");
@@ -166,7 +168,8 @@ class ScenePropertyProvider {
             default:
               null;
           };
-          return number == null || !EditorScene.validColour(number) ? "Value must be between 0 and 1" : null;
+          return number == null || !EditorSceneRenderBridge.validColour(number)
+            ? "Value must be between 0 and 1" : null;
         }
       };
       result.push(PropertyDescriptor(prefix + field,

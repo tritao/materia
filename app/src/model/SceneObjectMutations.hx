@@ -4,7 +4,9 @@ import app.core.editor.ObjectKindRegistry;
 import app.editor.viewport.SceneVisibility;
 import app.ui.EditorScene;
 import app.ui.EditorScene.EditorSceneObject;
-import app.ui.EditorScene.EditorSceneRuntimeObject;
+import app.ui.EditorSceneCadSupport;
+import app.ui.EditorSceneRenderBridge;
+import app.ui.EditorSceneRenderBridge.EditorSceneRuntimeObject;
 import cadkit.scene.CadModelDimensions;
 import cadkit.scene.CadPlateModel;
 import cadkit.ui.CadDocumentSession;
@@ -45,33 +47,33 @@ class SceneObjectMutations {
     final visible = data.visible;
     final kind = data.type == "" ? "rectangle" : data.type;
     final meshSnapshot = data.meshSnapshot;
-    var phaseStarted = s.profileLoadStart();
+    var phaseStarted = EditorSceneRenderBridge.profileLoadStart(s);
     final geometry = s.scene.createGeometry();
-    s.profileLoadEnd("geometryHandle", phaseStarted);
+    EditorSceneRenderBridge.profileLoadEnd(s, "geometryHandle", phaseStarted);
     var session:Null<CadDocumentSession> = null;
     var storedCadGraph = data.cadGraph;
     var geometryData:GeometryData;
-    phaseStarted = s.profileLoadStart();
+    phaseStarted = EditorSceneRenderBridge.profileLoadStart(s);
     if (EditorScene.isCadKind(kind)) {
-      session = s.createCadSession(storedCadGraph, width, height, depth, kind);
+      session = EditorSceneCadSupport.createCadSession(storedCadGraph, width, height, depth, kind);
       if (storedCadGraph == null) storedCadGraph = session.encode();
       geometryData = session.geometry();
     } else if (ObjectKindRegistry.require(kind).hasGeneratedGeometry()) {
       if (meshSnapshot == null) throw "CAD preview object has no mesh snapshot";
       geometryData = s.previewGeometry(meshSnapshot);
     } else {
-      geometryData = s.plainGeometry(id, kind, width, height, depth);
+      geometryData = SceneRuntimeGeometry.plainGeometry(s, id, kind, width, height, depth);
     }
-    s.profileLoadEnd("geometryData", phaseStarted);
+    EditorSceneRenderBridge.profileLoadEnd(s, "geometryData", phaseStarted);
     try {
-      phaseStarted = s.profileLoadStart();
+      phaseStarted = EditorSceneRenderBridge.profileLoadStart(s);
       s.setGeometryData(geometry, geometryData);
-      s.profileLoadEnd("geometryPublication", phaseStarted);
-      phaseStarted = s.profileLoadStart();
+      EditorSceneRenderBridge.profileLoadEnd(s, "geometryPublication", phaseStarted);
+      phaseStarted = EditorSceneRenderBridge.profileLoadStart(s);
       final material = s.scene.createMaterial();
       s.scene.setMaterialData(material, MaterialData.opaque(red, green, blue).setRoughness(0.65));
-      s.profileLoadEnd("materialSetup", phaseStarted);
-      phaseStarted = s.profileLoadStart();
+      EditorSceneRenderBridge.profileLoadEnd(s, "materialSetup", phaseStarted);
+      phaseStarted = EditorSceneRenderBridge.profileLoadStart(s);
       final transaction = s.scene.beginTransaction();
       try {
         final node = transaction.createNode();
@@ -80,16 +82,16 @@ class SceneObjectMutations {
         transaction.setGeometry(node, geometry);
         transaction.setMaterial(node, material);
         transaction.setTransform(node, Transform.identity().translated(x, y, z));
-        s.profileLoadEnd("transactionPrepare", phaseStarted);
-        phaseStarted = s.profileLoadStart();
+        EditorSceneRenderBridge.profileLoadEnd(s, "transactionPrepare", phaseStarted);
+        phaseStarted = EditorSceneRenderBridge.profileLoadStart(s);
         transaction.commit();
-        s.profileLoadEnd("transactionCommit", phaseStarted);
-        phaseStarted = s.profileLoadStart();
+        EditorSceneRenderBridge.profileLoadEnd(s, "transactionCommit", phaseStarted);
+        phaseStarted = EditorSceneRenderBridge.profileLoadStart(s);
         s.bridge.attach(id, node, geometry, material);
         if (data.type == "") data.type = kind;
         s.appendObject(EditorSceneObject(data, storedCadGraph));
         if (session != null) s.cadSessions.set(id, session);
-        s.profileLoadEnd("applicationBookkeeping", phaseStarted);
+        EditorSceneRenderBridge.profileLoadEnd(s, "applicationBookkeeping", phaseStarted);
       } catch (error:Exception) {
         transaction.dispose();
         throw error;
@@ -109,7 +111,7 @@ class SceneObjectMutations {
     final boxGeometryIndexes:Map<String, Int> = Map();
     final materialData:Array<MaterialData> = [];
     final candidates:Array<EditorSceneObject> = [];
-    var preparationStarted = s.profileLoadStart();
+    var preparationStarted = EditorSceneRenderBridge.profileLoadStart(s);
     for (item in data) {
       var session:Null<CadDocumentSession> = null;
       var storedCadGraph = item.cadGraph;
@@ -119,7 +121,8 @@ class SceneObjectMutations {
         geometryIndex = previewGeometryIndexes.get(item.meshSnapshot);
       }
       if (geometryIndex == null && EditorScene.isCadKind(item.type)) {
-        session = s.createCadSession(storedCadGraph, item.width, item.height, item.depth, item.type);
+        session = EditorSceneCadSupport.createCadSession(storedCadGraph, item.width, item.height, item.depth,
+          item.type);
         if (storedCadGraph == null) storedCadGraph = session.encode();
         geometryIndex = geometryData.length;
         geometryData.push(session.geometry());
@@ -131,11 +134,12 @@ class SceneObjectMutations {
         geometryData.push(s.previewGeometry(meshSnapshot));
         previewGeometryIndexes.set(meshSnapshot, geometryIndex);
       } else if (geometryIndex == null) {
-        final key = EditorScene.boxKey(item.type, item.width, item.height, item.depth);
+        final key = EditorSceneRenderBridge.boxKey(item.type, item.width, item.height, item.depth);
         if (key != null) geometryIndex = boxGeometryIndexes.get(key);
         if (geometryIndex == null) {
           geometryIndex = geometryData.length;
-          geometryData.push(s.plainGeometry(item.id, item.type, item.width, item.height, item.depth));
+          geometryData.push(SceneRuntimeGeometry.plainGeometry(s, item.id, item.type, item.width, item.height,
+            item.depth));
           if (key != null) boxGeometryIndexes.set(key, geometryIndex);
         }
       }
@@ -149,18 +153,18 @@ class SceneObjectMutations {
         item.meshSnapshot));
       candidates.push(EditorSceneObject(item, storedCadGraph));
     }
-    s.profileLoadEnd("geometryData", preparationStarted);
+    EditorSceneRenderBridge.profileLoadEnd(s, "geometryData", preparationStarted);
 
-    final geometryStarted = s.profileLoadStart();
-    final geometries = s.createGeometryBatch(geometryData);
-    s.profileLoadEnd("geometryBatchCreatePublish", geometryStarted);
-    final materialStarted = s.profileLoadStart();
+    final geometryStarted = EditorSceneRenderBridge.profileLoadStart(s);
+    final geometries = EditorSceneCadSupport.createGeometryBatch(s, geometryData);
+    EditorSceneRenderBridge.profileLoadEnd(s, "geometryBatchCreatePublish", geometryStarted);
+    final materialStarted = EditorSceneRenderBridge.profileLoadStart(s);
     final materials = s.scene.createMaterialBatch(materialData);
-    s.profileLoadEnd("materialBatchCreatePublish", materialStarted);
+    EditorSceneRenderBridge.profileLoadEnd(s, "materialBatchCreatePublish", materialStarted);
 
     final transaction = s.scene.beginTransaction();
     final nodes:Array<NodeId> = [];
-    preparationStarted = s.profileLoadStart();
+    preparationStarted = EditorSceneRenderBridge.profileLoadStart(s);
     try {
       for (index in 0...data.length) {
         final item = data[index];
@@ -169,25 +173,25 @@ class SceneObjectMutations {
         transaction.setVisibility(node, SceneVisibility.shown(item.visible, item.hiddenBy));
         transaction.setGeometry(node, geometries[geometryIndexes[index]]);
         transaction.setMaterial(node, materials[index]);
-        transaction.setTransform(node, EditorScene.objectTransform(item.x, item.y, item.z, item.rotation));
+        transaction.setTransform(node, EditorSceneRenderBridge.objectTransform(item.x, item.y, item.z, item.rotation));
         nodes.push(node);
       }
-      s.profileLoadEnd("transactionPrepare", preparationStarted);
-      final commitStarted = s.profileLoadStart();
+      EditorSceneRenderBridge.profileLoadEnd(s, "transactionPrepare", preparationStarted);
+      final commitStarted = EditorSceneRenderBridge.profileLoadStart(s);
       transaction.commit();
-      s.profileLoadEnd("transactionCommit", commitStarted);
+      EditorSceneRenderBridge.profileLoadEnd(s, "transactionCommit", commitStarted);
     } catch (error:Exception) {
       transaction.dispose();
       throw error;
     }
 
-    final bookkeepingStarted = s.profileLoadStart();
+    final bookkeepingStarted = EditorSceneRenderBridge.profileLoadStart(s);
     for (index in 0...data.length) {
       final item = data[index];
       s.bridge.attach(item.id, nodes[index], geometries[geometryIndexes[index]], materials[index]);
       s.appendObject(candidates[index]);
     }
-    s.profileLoadEnd("applicationBookkeeping", bookkeepingStarted);
+    EditorSceneRenderBridge.profileLoadEnd(s, "applicationBookkeeping", bookkeepingStarted);
   }
 
   /** Replaces the authored worker payload in one undoable scene edit. */
@@ -306,7 +310,7 @@ class SceneObjectMutations {
       dimensions = model.sceneDimensions();
     }
     final data = s.records();
-    final id = s.allocateId("step");
+    final id = s.model.allocateId(s, "step");
     final fileName = std.fs.Path.of(path).name();
     final pair = fileName.splitOnceLast(".");
     final sourceName = if (supplier != null) supplier.name else if (pair == null
@@ -330,7 +334,7 @@ class SceneObjectMutations {
       visible = true,
       cadGraph = graph
     });
-    return s.changeObjects("Import STEP", data, id);
+    return s.model.changeObjects(s, "Import STEP", data, id);
   }
 
   /** Insert a library part through the same membership edit used by authored CAD. */
@@ -356,7 +360,7 @@ class SceneObjectMutations {
       dimensions = model.sceneDimensions();
     }
     final data = s.records();
-    final id = s.allocateId("extrusion");
+    final id = s.model.allocateId(s, "extrusion");
     data.push(SceneObjectData {
       id,
       label = component.designation,
@@ -377,7 +381,7 @@ class SceneObjectMutations {
       visible = true,
       cadGraph = graph
     });
-    return s.changeObjects("Insert extrusion library part", data, id);
+    return s.model.changeObjects(s, "Insert extrusion library part", data, id);
   }
 
   public static function importSupplierHardware(s:EditorScene, path:String, productId:String):Bool {
@@ -391,7 +395,7 @@ class SceneObjectMutations {
       dimensions = imported.sceneDimensions();
     }
     final data = s.records();
-    final id = s.allocateId("supplier-hardware");
+    final id = s.model.allocateId(s, "supplier-hardware");
     data.push(SceneObjectData {
       id,
       label = machinekit.catalog.MotedisCatalog.product(productId).name,
@@ -411,7 +415,7 @@ class SceneObjectMutations {
       visible = true,
       cadGraph = graph
     });
-    return s.changeObjects("Import verified supplier hardware", data, id);
+    return s.model.changeObjects(s, "Import verified supplier hardware", data, id);
   }
 
   public static function mountExtrusion(s:EditorScene, id:String,
@@ -583,8 +587,8 @@ class SceneObjectMutations {
     final seen = Map<String, Bool>();
     for (value in transforms) {
       if (value == null || !s.kinematicOccurrences.exists(value.id) || seen.exists(value.id)
-        || !EditorScene.finiteCoordinate(value.x) || !EditorScene.finiteCoordinate(value.y)
-        || !EditorScene.finiteCoordinate(value.z)
+        || !EditorSceneRenderBridge.finiteCoordinate(value.x) || !EditorSceneRenderBridge.finiteCoordinate(value.y)
+        || !EditorSceneRenderBridge.finiteCoordinate(value.z)
         || value.rotation == null || value.rotation.length != 4) {
         throw "Assembly occurrence transform is invalid";
       }
@@ -612,7 +616,8 @@ class SceneObjectMutations {
     }> = [];
     for (update in updates) {
       if (update.item.x != update.x
-        || update.item.y != update.y || update.item.z != update.z || !EditorScene.sameRotation(update.item.rotation,
+        || update.item.y != update.y || update.item.z != update.z
+        || !EditorSceneRenderBridge.sameRotation(update.item.rotation,
         update.rotation)) {
         changed.push(update);
       }
@@ -623,7 +628,7 @@ class SceneObjectMutations {
     try {
       for (update in changed) {
         transaction.setTransform(update.runtime.node,
-          EditorScene.objectTransform(update.x, update.y, update.z, update.rotation));
+          EditorSceneRenderBridge.objectTransform(update.x, update.y, update.z, update.rotation));
       }
       changes = transaction.commitWithChanges();
     } catch (error:Exception) {
@@ -652,13 +657,13 @@ class SceneObjectMutations {
 
   /** Updates both planar coordinates atomically; used for live viewport previews. */
   public static function setPositionXY(s:EditorScene, id:String, x:Float, y:Float):Void {
-    if (!EditorScene.finiteCoordinate(x) || !EditorScene.finiteCoordinate(y))
+    if (!EditorSceneRenderBridge.finiteCoordinate(x) || !EditorSceneRenderBridge.finiteCoordinate(y))
       throw "Position requires finite X and Y coordinates";
     if (!s.canMoveObject(id)) throw "Assembly occurrence positions are driven by their joints";
     final item = s.object(id);
     if (item == null) throw "Unknown scene object: " + id;
     final runtime = s.runtimeFor(id);
-    final current = EditorScene.objectTransform(x, y, item.z, item.rotation);
+    final current = EditorSceneRenderBridge.objectTransform(x, y, item.z, item.rotation);
     final transaction = s.scene.beginTransaction();
     var changes:Null<ChangeSet> = null;
     try {
@@ -676,8 +681,8 @@ class SceneObjectMutations {
   /** Records a move whose final position has already been applied as a drag preview. */
   public static function recordMove(s:EditorScene,
       id:String, fromX:Float, fromY:Float, toX:Float, toY:Float):Bool {
-    if (!EditorScene.finiteCoordinate(fromX) || !EditorScene.finiteCoordinate(fromY)
-      || !EditorScene.finiteCoordinate(toX) || !EditorScene.finiteCoordinate(toY)) {
+    if (!EditorSceneRenderBridge.finiteCoordinate(fromX) || !EditorSceneRenderBridge.finiteCoordinate(fromY)
+      || !EditorSceneRenderBridge.finiteCoordinate(toX) || !EditorSceneRenderBridge.finiteCoordinate(toY)) {
       throw "Move requires finite planar coordinates";
     }
     if (s.object(id) == null) throw "Unknown scene object: " + id;
@@ -692,7 +697,8 @@ class SceneObjectMutations {
 
   public static function nudgeSelected(s:EditorScene, deltaX:Float, deltaY:Float):Bool {
     final item = s.object(s.selectedId);
-    if (item == null || !EditorScene.finiteCoordinate(deltaX) || !EditorScene.finiteCoordinate(deltaY)
+    if (item == null || !EditorSceneRenderBridge.finiteCoordinate(deltaX)
+      || !EditorSceneRenderBridge.finiteCoordinate(deltaY)
       || (deltaX == 0.0 && deltaY == 0.0) || !s.canMoveObject(s.selectedId)) {
       return false;
     }
@@ -725,8 +731,8 @@ class SceneObjectMutations {
 
   public static function setDimensions(s:EditorScene, id:String, width:Float, height:Float, ?depth:Float):Void {
     final chosenDepth = depth ?? s.requiredObject(id).depth;
-    if (!EditorScene.validDimension(width) || !EditorScene.validDimension(height)
-      || !EditorScene.validDimension(chosenDepth)) {
+    if (!EditorSceneRenderBridge.validDimension(width) || !EditorSceneRenderBridge.validDimension(height)
+      || !EditorSceneRenderBridge.validDimension(chosenDepth)) {
       throw "Rectangle dimensions must be finite and positive";
     }
     final target = s.object(id);
@@ -748,7 +754,7 @@ class SceneObjectMutations {
       var changes:Null<ChangeSet> = null;
       try {
         geometry = s.scene.createGeometry();
-        s.setGeometryData(geometry, EditorScene.boxGeometry(width, height, chosenDepth));
+        s.setGeometryData(geometry, EditorSceneRenderBridge.boxGeometry(width, height, chosenDepth));
         transaction.setGeometry(runtime.node, geometry);
         s.failIfInjected("prepare.existing-geometry");
         s.failIfInjected("prepare.existing-object");
@@ -763,7 +769,7 @@ class SceneObjectMutations {
       target.height = height;
       target.depth = chosenDepth;
       s.publish([runtime.node], target.collisionEnabled, changes);
-      s.releaseGeometry(runtime.geometry);
+      EditorSceneRenderBridge.releaseGeometry(s, runtime.geometry);
       return;
     }
     final data = s.records();
@@ -778,12 +784,12 @@ class SceneObjectMutations {
   }
 
   public static function setCadParameter(s:EditorScene, id:String, name:String, value:Float):Void {
-    if (!EditorScene.validDimension(value) && name != CadPlateModel.HOLE_X
+    if (!EditorSceneRenderBridge.validDimension(value) && name != CadPlateModel.HOLE_X
       && name != CadPlateModel.HOLE_Y) {
       throw "CAD dimensions must be finite and positive";
     }
     if ((name == CadPlateModel.HOLE_X
-      || name == CadPlateModel.HOLE_Y) && !EditorScene.finiteCoordinate(value)) {
+      || name == CadPlateModel.HOLE_Y) && !EditorSceneRenderBridge.finiteCoordinate(value)) {
       throw "Hole position must be finite";
     }
     final target = s.requiredObject(id);
@@ -817,8 +823,8 @@ class SceneObjectMutations {
   }
 
   public static function setColour(s:EditorScene, id:String, red:Float, green:Float, blue:Float):Void {
-    if (!EditorScene.validColour(red)
-      || !EditorScene.validColour(green) || !EditorScene.validColour(blue)) {
+    if (!EditorSceneRenderBridge.validColour(red)
+      || !EditorSceneRenderBridge.validColour(green) || !EditorSceneRenderBridge.validColour(blue)) {
       throw "Rectangle colour channels must be finite values from 0 to 1";
     }
     final item = s.requiredObject(id);
@@ -827,7 +833,8 @@ class SceneObjectMutations {
 
   public static function setFinish(s:EditorScene, id:String, finish:Appearance):Void {
     if (finish == null || finish.finish == null || finish.finish.trim() == ""
-      || !EditorScene.validColour(finish.metallic) || !EditorScene.validColour(finish.roughness)) {
+      || !EditorSceneRenderBridge.validColour(finish.metallic)
+      || !EditorSceneRenderBridge.validColour(finish.roughness)) {
       throw "Invalid surface finish";
     }
     final item = s.requiredObject(id);
@@ -844,7 +851,7 @@ class SceneObjectMutations {
       item:EditorSceneObject,
       red:Float, green:Float, blue:Float, finish:Null<Appearance>):Void {
     if (item.red == red && item.green == green && item.blue == blue
-      && EditorScene.sameFinish(item.appearance, finish)) {
+      && EditorSceneRenderBridge.sameFinish(item.appearance, finish)) {
       return;
     }
     final runtime = s.runtimeFor(item.id);

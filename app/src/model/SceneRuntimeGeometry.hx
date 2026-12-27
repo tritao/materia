@@ -1,7 +1,8 @@
 package app.model;
 
 import app.ui.EditorScene;
-import app.ui.EditorScene.RuntimeGeometryParts;
+import app.ui.EditorSceneRenderBridge;
+import app.ui.EditorSceneRenderBridge.RuntimeGeometryParts;
 import machinekit.process.cnc.StockSimulationSession;
 import nativekit.scene.ChangeSet;
 import nativekit.scene.Geometry;
@@ -17,7 +18,7 @@ class SceneRuntimeGeometry {
       height:Float, depth:Float):GeometryData return kind == StockSimulationSession.KIND ? stockSimulationFor(owner, id,
     width,
     height,
-    depth).geometry() : EditorScene.boxGeometry(width,
+    depth).geometry() : EditorSceneRenderBridge.boxGeometry(width,
     height,
     depth);
 
@@ -161,7 +162,7 @@ class SceneRuntimeGeometry {
           final transaction = owner.scene.beginTransaction();
           try {
             for (node in parts.nodes) transaction.destroyNode(node);
-            owner.queueRenderChanges(transaction.commitWithChanges());
+            owner.presentation.queueRenderChanges(transaction.commitWithChanges());
           } catch (error:Exception) {
             transaction.dispose();
             throw error;
@@ -173,7 +174,7 @@ class SceneRuntimeGeometry {
       owner.ownedRuntimeGeometry.remove(id);
       owner.runtimeOriginalGeometry.remove(id);
       owner.runtimeParts.remove(id);
-      if (original != null) owner.releaseGeometry(original);
+      if (original != null) EditorSceneRenderBridge.releaseGeometry(owner, original);
     }
   }
 

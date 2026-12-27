@@ -4,7 +4,8 @@ import CadKit;
 import app.simulation.ApplicationSimulation.SimulationPoseVisual;
 import app.ui.EditorScene;
 import app.ui.EditorScene.EditorSceneObject;
-import app.ui.EditorScene.SceneBridge;
+import app.ui.EditorSceneCadSupport;
+import app.ui.EditorSceneRenderBridge.SceneBridge;
 import cadkit.Shape;
 import cadkit.scene.CadGeometryData;
 import cadkit.ui.CosmeticThreadPresentation;
@@ -155,7 +156,7 @@ class ScenePresentation {
   /** Ensures a hidden child node contains exactly one CAD or preview face for hover rendering. */
   public function ensureFaceHover(owner:EditorScene, id:String, faceIndex:Int):Void {
     final item = owner.object(id);
-    if (item == null || !EditorScene.isFaceHoverKind(item.kind) || faceIndex < 0) return;
+    if (item == null || !EditorSceneCadSupport.isFaceHoverKind(item.kind) || faceIndex < 0) return;
     if (faceHoverIndexes.get(id) == faceIndex && faceHoverNodes.exists(id)) return;
 
     final geometryData = faceHoverGeometry(owner, id, item, faceIndex);
@@ -466,7 +467,7 @@ private class EditorSourceFaceHost implements SourceFaceHost {
 
   public function scene():Scene return owner.scene;
 
-  public function selectionMaterial():Material return owner.selectionMaterial;
+  public function selectionMaterial():Material return owner.presentation.selectionMaterial;
 
   public function targets():Array<SourceFaceTarget> {
     final selected = owner.sourceSelection;

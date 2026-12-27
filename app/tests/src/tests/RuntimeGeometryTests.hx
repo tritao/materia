@@ -182,7 +182,7 @@ class RuntimeGeometryTests {
       scene.setRuntimeGeometryParts(id, 2, [1 => triangle(0.03)]);
       check(scene.runtimePartNodes(id).join(",") == parts.join(","), "an update replaces a part's geometry in place");
 
-      final cached:app.ui.EditorScene.RuntimeGeometryParts = Present.of(scene.runtimeParts.get(id));
+      final cached:app.ui.EditorSceneRenderBridge.RuntimeGeometryParts = Present.of(scene.runtimeParts.get(id));
       final retained = cached.geometries.get(0);
       final transform = Transform.identity().translated(0.15, 0, 0.04);
       final beforeTransform = scene.visualRevision;

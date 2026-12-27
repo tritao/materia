@@ -5,6 +5,7 @@ import app.editor.viewport.SceneVisibility;
 import app.project.SceneCodec;
 import app.ui.EditorScene;
 import app.ui.EditorScene.EditorSceneObject;
+import app.ui.EditorSceneRenderBridge;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import projectkit.scene.SceneObjectData;
 
@@ -215,7 +216,8 @@ class SceneModel {
       if (old.collisionEnabled != record.collisionEnabled) return true;
       if (old.kind == "human-worker" || record.type == "human-worker") {
         if (old.kind != record.type
-          || old.x != record.x || old.y != record.y || old.z != record.z || !EditorScene.sameRotation(old.rotation,
+          || old.x != record.x || old.y != record.y || old.z != record.z
+          || !EditorSceneRenderBridge.sameRotation(old.rotation,
           record.rotation) || !sameWorkerData(old.worker,
           record.worker)) {
           return true;
@@ -224,7 +226,8 @@ class SceneModel {
       }
       if (!record.collisionEnabled) {
         if (hasWorker && (old.x != record.x || old.y != record.y || old.z != record.z || old.width != record.width
-          || old.height != record.height || old.depth != record.depth || !EditorScene.sameRotation(old.rotation,
+          || old.height != record.height || old.depth != record.depth
+          || !EditorSceneRenderBridge.sameRotation(old.rotation,
           record.rotation))) {
           return true;
         }
@@ -232,7 +235,7 @@ class SceneModel {
       }
       if (old.kind != record.type || old.x != record.x || old.y != record.y || old.z != record.z || old.width
         != record.width || old.height != record.height || old.depth != record.depth
-        || !EditorScene.sameRotation(old.rotation,
+        || !EditorSceneRenderBridge.sameRotation(old.rotation,
         record.rotation) || old.cadGraph != record.cadGraph || old.meshSnapshot != record.meshSnapshot
         || old.dynamicBody
         != record.dynamicBody || old.mass != record.mass || old.materialId != record.materialId) {
