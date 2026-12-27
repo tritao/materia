@@ -99,10 +99,10 @@ class MateriaCli {
     while (i < args.length) {
       final a = args[i];
       if (a.startsWith("--")) {
-        final key = a.substring(2);
-        final eq = key.indexOf("=");
-        if (eq >= 0) {
-          flags.set(key.substring(0, eq), key.substring(eq + 1));
+        final key = a.removePrefix("--");
+        final eq = key.splitOnce("=");
+        if (eq != null) {
+          flags.set(eq.before, eq.after);
         } else if (i + 1 < args.length && !args[i + 1].startsWith("--")) {
           flags.set(key, args[i + 1]);
           i++;
