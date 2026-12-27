@@ -977,7 +977,63 @@ part "Turned Bushing" #b001 {
       'wave6SplitThroughAllAndBoltCircleFeatures leaked handles');
   }
 
+  static function wave7SketchPrimitivesAndSheetCutFlatPattern():Void {
+    final before = CadKit.resourceCountsGetChecked();
+    {
+      // 1. Plate with hex polygon (`across_flats`), rotated `slot`, and `ellipse` cutouts in one `sketch`
+      final plateSrc =
+        'part "Wave7 Primitives" #w7p1 {
+  length_unit = "mm"
+  sketch "Plate" #s1 {
+    profile = "rectangle"
+    width = 100mm
+    height = 60mm
+    plane = "XY"
+    cutout "Hex" #c1 { profile = "polygon" sides = 6 across_flats = 14mm x = 0mm y = 0mm }
+    cutout "Slot" #c2 { profile = "slot" length = 22mm width = 6mm x = -30mm y = 0mm angle = 90deg }
+    cutout "Oval" #c3 { profile = "ellipse" rx = 10mm ry = 6mm x = 30mm y = 0mm angle = 20deg }
+  }
+  extrude "Body" #e1 { source = #s1 amount = 5mm }
+}';
+      final plateDoc = DocumentHxon.parse(plateSrc).unwrap();
+      defer plateDoc.close();
+      final expectedPlateVol = (100.0 * 60.0 - (Math.sqrt(3.0) * 0.5) * 14.0 * 14.0
+        - (Math.PI * 9.0 + 16.0 * 6.0) - Math.PI * 10.0 * 6.0) * 5.0;
+      near(plateDoc.result().volume(), expectedPlateVol, "Wave7 multi-cutout plate analytical OCCT volume", 0.25);
+
+      // 2. Sheet-metal U-bracket with downstream extrude slot cut + hole -> exact flat pattern & SVG/DXF layers
+      final sheetSrc =
+        'part "Wave7 Sheet Bracket" #w7sb1 {
+  length_unit = "mm"
+  output = "cut1"
+  sketch "Base" #sb { profile = "rectangle" width = 90mm height = 50mm plane = "XY" }
+  sheetBase "Wall" #sh1 { source = #sb material = "steel.mild" thickness = 2mm k_factor = 0.4 }
+  sheetFlange "Left" #fl1 { source = #sh1 wall = 1 edge_id = "left" length = 25mm angle = 90deg radius = 2mm }
+  sheetFlange "Right" #fl2 { source = #fl1 wall = 1 edge_id = "right" length = 25mm angle = 90deg radius = 2mm }
+  sketch "CenterSlot" #ss { profile = "slot" length = 20mm width = 8mm plane = "XY" z = 5mm }
+  extrude "CutSlot" #cut1 { source = #ss target = #fl2 operation = "cut" through_all = true direction = [0, 0, -1] }
+}';
+      final sheetDoc = SheetHxon.parse(sheetSrc).unwrap();
+      defer sheetDoc.close();
+      final flat = SheetHxon.flatPattern(sheetDoc) ?? throw Exception("Missing flat pattern after extrude cut");
+      check(flat.bends().length == 2, "flat pattern has 2 bends");
+      check(flat.regions().length == 1 && flat.regions()[0].loops().length == 2,
+        "downstream extrude slot cut unfolds into flat pattern hole");
+      final svg = SheetHxon.exportFlat(sheetDoc, true);
+      final dxf = SheetHxon.exportFlat(sheetDoc, false);
+      check(svg.contains('id="OUTLINE"') && svg.contains('id="BEND_UP"') && svg.contains('id="CUTOUTS"'),
+        "SVG flat pattern contains OUTLINE, BEND_UP, and CUTOUTS");
+      check(dxf.contains("OUTLINE") && dxf.contains("BEND_UP") && dxf.contains("CUTOUTS"),
+        "DXF flat pattern contains OUTLINE, BEND_UP, and CUTOUTS");
+    }
+    final after = CadKit.resourceCountsGetChecked();
+    check(after.get_shapeCount() == before.get_shapeCount()
+      && after.get_operationCount() == before.get_operationCount(),
+      "wave7SketchPrimitivesAndSheetCutFlatPattern leaked handles");
+  }
+
   public static function run():Void {
+    wave7SketchPrimitivesAndSheetCutFlatPattern();
     wave6SplitThroughAllAndBoltCircleFeatures();
     wave5CounterboreCountersinkAndThreadFeatures();
     helixAndRibFeatures();

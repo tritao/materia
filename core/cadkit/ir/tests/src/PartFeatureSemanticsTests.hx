@@ -1,3 +1,4 @@
+import cadkit.ir.FeatureGraphProgram;
 import cadkit.ir.PartFeatureSemantics;
 import std.test.Expect;
 
@@ -447,4 +448,88 @@ function unwrapOk<T>(res:Result<T, String>):T {
   Expect.that(PartFeatureSemantics.resolveBoltCircle(null, null, 4.0, 0.0, 360.0).isErr());
   Expect.that(PartFeatureSemantics.resolveBoltCircle(40.0, null, 0.0, 0.0, 360.0).isErr());
   Expect.that(PartFeatureSemantics.resolveBoltCircle(40.0, null, 4.0, 0.0, 0.0).isErr());
+}
+
+@:test function wave7SketchPrimitivesAndSheetKinematicsSemantics():Void {
+  // 1. Slot resolution (overall length, center-to-center, endpoints, legacy width+height, rotation, rejection)
+  final slotOverall = unwrapOk(PartFeatureSemantics.resolveSlot2D(0.0, 0.0, 10.0, null, 30.0, null, null, null,
+    null, null, false, 0.0));
+  Expect.near(slotOverall.overallLength, 30.0, 1e-9);
+  Expect.near(slotOverall.width, 10.0, 1e-9);
+  Expect.that(!slotOverall.isCircle);
+  final bulgeLoop = PartFeatureSemantics.slotBulgeLoop2D(slotOverall);
+  Expect.equal(bulgeLoop.length, 4);
+  Expect.near(bulgeLoop[1].bulge, 1.0, 1e-9);
+  Expect.near(bulgeLoop[3].bulge, 1.0, 1e-9);
+
+  final slotC2C = unwrapOk(PartFeatureSemantics.resolveSlot2D(0.0, 0.0, null, null, 20.0, 5.0, null, null,
+    null, null, true, 90.0));
+  Expect.near(slotC2C.overallLength, 30.0, 1e-9);
+  Expect.near(slotC2C.width, 10.0, 1e-9);
+  Expect.near(slotC2C.angleRad, Math.PI * 0.5, 1e-9);
+
+  final slotPts = unwrapOk(PartFeatureSemantics.resolveSlot2D(0.0, 0.0, 8.0, null, null, null, -10.0, 0.0,
+    10.0, 20.0, false, 0.0));
+  Expect.near(slotPts.cx, 0.0, 1e-9);
+  Expect.near(slotPts.cy, 10.0, 1e-9);
+  Expect.near(slotPts.overallLength, Math.sqrt(800.0) + 8.0, 1e-9);
+  Expect.near(slotPts.angleRad, Math.PI * 0.25, 1e-9);
+
+  // Reject impossible overall length < width or partial endpoints
+  Expect.that(PartFeatureSemantics.resolveSlot2D(0.0, 0.0, 12.0, null, 10.0, null, null, null, null, null,
+    false, 0.0).isErr());
+  Expect.that(PartFeatureSemantics.resolveSlot2D(0.0, 0.0, 8.0, null, null, null, 0.0, 0.0, 10.0, null,
+    false, 0.0).isErr());
+
+  // 2. Regular polygon (circumradius default, inscribed circle / apothem, across_flats)
+  final hexAF = unwrapOk(PartFeatureSemantics.resolvePolygon2D(0.0, 0.0, 6.0, null, 10.0, null, null, 0.0));
+  Expect.equal(hexAF.sides, 6);
+  Expect.near(hexAF.apothem, 5.0, 1e-9);
+  Expect.near(hexAF.circumradius, 10.0 / (2.0 * Math.cos(Math.PI / 6.0)), 1e-9);
+  final hexInscribed = unwrapOk(PartFeatureSemantics.resolvePolygon2D(0.0, 0.0, 6.0, 5.0, null, true, null, 0.0));
+  Expect.near(hexInscribed.circumradius, hexAF.circumradius, 1e-9);
+  final hexCircum = unwrapOk(PartFeatureSemantics.resolvePolygon2D(0.0, 0.0, 6.0, 10.0, null, null, null, 0.0));
+  Expect.near(hexCircum.circumradius, 10.0, 1e-9);
+  final hexVerts = PartFeatureSemantics.polygonVertices2D(hexCircum);
+  Expect.equal(hexVerts.length, 6);
+  Expect.near(hexVerts[0].x, 10.0, 1e-9);
+  Expect.near(hexVerts[0].y, 0.0, 1e-9);
+  Expect.near(PartFeatureSemantics.primitiveAnalyticArea(PrimPolygon(hexAF)),
+    (Math.sqrt(3.0) * 0.5) * 100.0, 1e-9);
+  // Reject sides < 3, conflicting radius + across_flats, conflicting inscribed/circumscribed
+  Expect.that(PartFeatureSemantics.resolvePolygon2D(0.0, 0.0, 2.0, 5.0, null, null, null, 0.0).isErr());
+  Expect.that(PartFeatureSemantics.resolvePolygon2D(0.0, 0.0, 6.0, 5.0, 10.0, null, null, 0.0).isErr());
+  Expect.that(PartFeatureSemantics.resolvePolygon2D(0.0, 0.0, 6.0, 5.0, null, true, true, 0.0).isErr());
+
+  // 3. Ellipse resolution & adaptive tessellation accuracy
+  final ell = unwrapOk(PartFeatureSemantics.resolveEllipse2D(5.0, -3.0, 20.0, 8.0, null, null, null, null, 30.0));
+  Expect.near(ell.rx, 20.0, 1e-9);
+  Expect.near(ell.ry, 8.0, 1e-9);
+  Expect.near(ell.angleRad, Math.PI / 6.0, 1e-9);
+  final ellPts = PartFeatureSemantics.tessellateEllipse2D(ell, 64);
+  Expect.that(ellPts.length >= 64);
+  final analyticEllArea = Math.PI * 20.0 * 8.0;
+  final polyEllArea = FeatureGraphProgram.signedArea2D(ellPts);
+  Expect.that(Math.abs(polyEllArea - analyticEllArea) / analyticEllArea < 0.002);
+  // Reject conflicting rx + width
+  Expect.that(PartFeatureSemantics.resolveEllipse2D(0.0, 0.0, 20.0, 8.0, null, null, 30.0, null, 0.0).isErr());
+
+  // 4. Sheet-metal bend allowance, deduction, flange leg, and 3D kinematics
+  final ba = unwrapOk(PartFeatureSemantics.sheetBendAllowance(2.0, 2.0, Math.PI * 0.5, 0.4));
+  Expect.near(ba, (Math.PI * 0.5) * (2.0 + 0.4 * 2.0), 1e-9);
+  final ossb = unwrapOk(PartFeatureSemantics.sheetOutsideSetback(2.0, 2.0, Math.PI * 0.5));
+  Expect.near(ossb, 4.0, 1e-9);
+  final bd = unwrapOk(PartFeatureSemantics.sheetBendDeduction(2.0, 2.0, Math.PI * 0.5, 0.4));
+  Expect.near(bd, 2.0 * ossb - ba, 1e-9);
+  final legOuter = unwrapOk(PartFeatureSemantics.sheetFlangeLeg(30.0, SheetOuterSharp, 2.0, 2.0, Math.PI * 0.5));
+  Expect.near(legOuter, 26.0, 1e-9);
+  final kinUp = unwrapOk(PartFeatureSemantics.computeSheetBendKinematics(2.0, 2.0, Math.PI * 0.5, 0.4));
+  Expect.near(kinUp.endLocalX, 2.0, 1e-9);
+  Expect.near(kinUp.endLocalZ, 2.0, 1e-9);
+  Expect.near(kinUp.endXAxisZ, 1.0, 1e-9);
+  Expect.near(kinUp.endZAxisX, -1.0, 1e-9);
+  final kinDown = unwrapOk(PartFeatureSemantics.computeSheetBendKinematics(2.0, 2.0, -Math.PI * 0.5, 0.4));
+  Expect.near(kinDown.endLocalX, 4.0, 1e-9);
+  Expect.near(kinDown.endLocalZ, -4.0, 1e-9);
+  Expect.near(kinDown.endXAxisZ, -1.0, 1e-9);
 }

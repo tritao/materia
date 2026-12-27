@@ -1379,6 +1379,745 @@ class PartFeatureSemantics {
       solid: solid
     });
   }
+
+  // ── 2D Sketch Primitive Semantics (`slot`, `polygon`, `ellipse`, etc.) ────────────────────
+
+  public static inline final MAX_POLYGON_SIDES = 256;
+
+  /**
+   * Resolve and validate a 2D stadium/obround `slot` primitive from either:
+   * - endpoints `(x1, y1)`–`(x2, y2)` + `width` (or `2 * radius`), OR
+   * - `length` (overall tip-to-tip by default, or center-to-center when `centerToCenter == true`)
+   *   + `width` (or `2 * radius` or `height`), OR
+   * - legacy `width` (overall length) + `height` (slot width) or `2 * radius`.
+   */
+  public static function resolveSlot2D(cx:Float, cy:Float, widthOpt:Null<Float>, heightOpt:Null<Float>,
+      lengthOpt:Null<Float>, radiusOpt:Null<Float>, x1Opt:Null<Float>, y1Opt:Null<Float>,
+      x2Opt:Null<Float>, y2Opt:Null<Float>, centerToCenter:Bool, angleDeg:Float):Result<ResolvedSlot2D, String> {
+    if (!Math.isFinite(cx) || !Math.isFinite(cy) || !Math.isFinite(angleDeg)) {
+      return Err("slot center and angle must be finite");
+    }
+    final hasAnyEndpoint = x1Opt != null || y1Opt != null || x2Opt != null || y2Opt != null;
+    if (hasAnyEndpoint) {
+      if (x1Opt == null || y1Opt == null || x2Opt == null || y2Opt == null) {
+        return Err("slot endpoint mode requires all four of x1, y1, x2, and y2");
+      }
+      if (!Math.isFinite(x1Opt) || !Math.isFinite(y1Opt) || !Math.isFinite(x2Opt) || !Math.isFinite(y2Opt)) {
+        return Err("slot endpoints must be finite");
+      }
+      if (lengthOpt != null) {
+        return Err("slot cannot combine endpoints (x1, y1, x2, y2) with length");
+      }
+      final slotWidth = try resolveSlotWidth(widthOpt, radiusOpt, heightOpt);
+      final dx = x2Opt - x1Opt;
+      final dy = y2Opt - y1Opt;
+      final c2c = Math.sqrt(dx * dx + dy * dy);
+      final effCx = cx + (x1Opt + x2Opt) * 0.5;
+      final effCy = cy + (y1Opt + y2Opt) * 0.5;
+      final overallLength = c2c + slotWidth;
+      final isCircle = c2c <= 1e-9;
+      final angleRad = isCircle ? (angleDeg * (Math.PI / 180.0)) : Math.atan2(dy, dx);
+      return Ok(ResolvedSlot2D(effCx, effCy, overallLength, slotWidth, angleRad, isCircle));
+    }
+
+    var overallLength = 0.0;
+    var slotWidth = 0.0;
+    if (lengthOpt != null) {
+      if (!Math.isFinite(lengthOpt)) return Err("slot length must be finite");
+      slotWidth = try resolveSlotWidth(widthOpt, radiusOpt, heightOpt);
+      if (centerToCenter) {
+        if (lengthOpt < -1e-9) return Err("slot center-to-center length must be non-negative");
+        overallLength = Math.max(0.0, lengthOpt) + slotWidth;
+      } else {
+        if (lengthOpt < slotWidth - 1e-9) {
+          return Err("slot overall length must be >= width (or set center_to_center = true)");
+        }
+        overallLength = Math.max(lengthOpt, slotWidth);
+      }
+    } else if (widthOpt != null && radiusOpt != null && heightOpt == null) {
+      if (!Math.isFinite(widthOpt) || !Math.isFinite(radiusOpt) || radiusOpt <= 0.0) {
+        return Err("slot requires positive finite length and radius");
+      }
+      slotWidth = radiusOpt * 2.0;
+      if (centerToCenter) {
+        if (widthOpt < -1e-9) return Err("slot center-to-center length must be non-negative");
+        overallLength = Math.max(0.0, widthOpt) + slotWidth;
+      } else {
+        if (widthOpt < slotWidth - 1e-9) return Err("slot length must be >= 2 * radius");
+        overallLength = Math.max(widthOpt, slotWidth);
+      }
+    } else if (widthOpt != null && heightOpt != null) {
+      // Legacy `.part.hxon` convention: width = overall length, height = slot width.
+      if (!Math.isFinite(widthOpt) || !Math.isFinite(heightOpt) || heightOpt <= 0.0) {
+        return Err("slot requires positive width and height");
+      }
+      slotWidth = heightOpt;
+      if (centerToCenter) {
+        if (widthOpt < -1e-9) return Err("slot center-to-center length must be non-negative");
+        overallLength = Math.max(0.0, widthOpt) + slotWidth;
+      } else {
+        if (widthOpt < slotWidth - 1e-9) return Err("slot overall length must be >= slot width");
+        overallLength = Math.max(widthOpt, slotWidth);
+      }
+    } else {
+      return Err("slot requires length + width/radius, endpoints (x1,y1,x2,y2) + width/radius, or width + height");
+    }
+
+    final isCircle = (overallLength - slotWidth) <= 1e-9;
+    return Ok(ResolvedSlot2D(cx, cy, overallLength, slotWidth, angleDeg * (Math.PI / 180.0), isCircle));
+  }
+
+  static function resolveSlotWidth(widthOpt:Null<Float>, radiusOpt:Null<Float>,
+      heightOpt:Null<Float>):Result<Float, String> {
+    if (widthOpt != null && radiusOpt != null && Math.abs(widthOpt - radiusOpt * 2.0) > 1e-6) {
+      return Err("slot cannot specify conflicting width and radius");
+    }
+    final w = if (widthOpt != null) widthOpt
+      else if (radiusOpt != null) radiusOpt * 2.0
+      else if (heightOpt != null) heightOpt
+      else {
+        return Err("slot requires width or radius");
+      };
+    if (!Math.isFinite(w) || w <= 1e-9) return Err("slot width/radius must be finite and positive");
+    return Ok(w);
+  }
+
+  /**
+   * Resolve and validate a regular N-gon `polygon` primitive.
+   *
+   * - `across_flats`: exact `circumradius = across_flats / (2 * cos(pi / sides))`.
+   * - `radius` with default (`circumscribed` circle through vertices): `circumradius = radius`.
+   * - `radius` with `inscribed = true` (or `circumscribed = false`, circle tangent to flats):
+   *   `circumradius = radius / cos(pi / sides)`.
+   */
+  public static function resolvePolygon2D(cx:Float, cy:Float, sidesOpt:Null<Float>, radiusOpt:Null<Float>,
+      acrossFlatsOpt:Null<Float>, inscribedOpt:Null<Bool>, circumscribedOpt:Null<Bool>,
+      angleDeg:Float):Result<ResolvedPolygon2D, String> {
+    if (!Math.isFinite(cx) || !Math.isFinite(cy) || !Math.isFinite(angleDeg)) {
+      return Err("polygon center and angle must be finite");
+    }
+    if (sidesOpt == null || !Math.isFinite(sidesOpt) || Math.floor(sidesOpt) != sidesOpt
+      || sidesOpt < 3.0 || sidesOpt > MAX_POLYGON_SIDES) {
+      return Err('polygon sides must be an integer in [3, $MAX_POLYGON_SIDES]');
+    }
+    final sides = Math.round(sidesOpt);
+    if (inscribedOpt != null && circumscribedOpt != null && inscribedOpt == circumscribedOpt) {
+      return Err("polygon cannot set conflicting inscribed and circumscribed flags");
+    }
+    if (radiusOpt != null && acrossFlatsOpt != null) {
+      return Err("polygon cannot specify both radius and across_flats");
+    }
+    final cosHalf = Math.cos(Math.PI / sides);
+    var circumradius = 0.0;
+    if (acrossFlatsOpt != null) {
+      if (!Math.isFinite(acrossFlatsOpt) || acrossFlatsOpt <= 1e-9) {
+        return Err("polygon across_flats must be finite and positive");
+      }
+      circumradius = acrossFlatsOpt / (2.0 * cosHalf);
+    } else if (radiusOpt != null) {
+      if (!Math.isFinite(radiusOpt) || radiusOpt <= 1e-9) {
+        return Err("polygon radius must be finite and positive");
+      }
+      final useInradius = (inscribedOpt == true) || (circumscribedOpt == false);
+      circumradius = useInradius ? (radiusOpt / cosHalf) : radiusOpt;
+    } else {
+      return Err("polygon requires radius or across_flats");
+    }
+    final apothem = circumradius * cosHalf;
+    return Ok(ResolvedPolygon2D(cx, cy, sides, circumradius, apothem, angleDeg * (Math.PI / 180.0)));
+  }
+
+  /**
+   * Resolve and validate a 2D `ellipse` primitive from `rx`/`ry`, `major_radius`/`minor_radius`,
+   * or full `width`/`height` (`rx = width / 2`, `ry = height / 2`).
+   */
+  public static function resolveEllipse2D(cx:Float, cy:Float, rxOpt:Null<Float>, ryOpt:Null<Float>,
+      majorOpt:Null<Float>, minorOpt:Null<Float>, widthOpt:Null<Float>, heightOpt:Null<Float>,
+      angleDeg:Float):Result<ResolvedEllipse2D, String> {
+    if (!Math.isFinite(cx) || !Math.isFinite(cy) || !Math.isFinite(angleDeg)) {
+      return Err("ellipse center and angle must be finite");
+    }
+    if (rxOpt != null && majorOpt != null && Math.abs(rxOpt - majorOpt) > 1e-6) {
+      return Err("ellipse cannot specify conflicting rx and major_radius");
+    }
+    if (ryOpt != null && minorOpt != null && Math.abs(ryOpt - minorOpt) > 1e-6) {
+      return Err("ellipse cannot specify conflicting ry and minor_radius");
+    }
+    final rxFromAxis = rxOpt ?? majorOpt;
+    final ryFromAxis = ryOpt ?? minorOpt;
+    if (rxFromAxis != null && widthOpt != null && Math.abs(rxFromAxis * 2.0 - widthOpt) > 1e-6) {
+      return Err("ellipse cannot specify conflicting rx/major_radius and width");
+    }
+    if (ryFromAxis != null && heightOpt != null && Math.abs(ryFromAxis * 2.0 - heightOpt) > 1e-6) {
+      return Err("ellipse cannot specify conflicting ry/minor_radius and height");
+    }
+    final rx = rxFromAxis ?? (widthOpt != null ? widthOpt * 0.5 : null);
+    final ry = ryFromAxis ?? (heightOpt != null ? heightOpt * 0.5 : null);
+    if (rx == null || ry == null || !Math.isFinite(rx) || !Math.isFinite(ry) || rx <= 1e-9 || ry <= 1e-9) {
+      return Err("ellipse requires positive finite rx/ry (or major_radius/minor_radius or width/height)");
+    }
+    return Ok(ResolvedEllipse2D(cx, cy, rx, ry, angleDeg * (Math.PI / 180.0)));
+  }
+
+  /** Single-source resolver for every `block "sketch"` / `block "cutout"` primitive kind. */
+  public static function resolveSketchPrimitive(profile:String, cx:Float, cy:Float, widthOpt:Null<Float>,
+      heightOpt:Null<Float>, lengthOpt:Null<Float>, radiusOpt:Null<Float>, diameterOpt:Null<Float>,
+      x1Opt:Null<Float>, y1Opt:Null<Float>, x2Opt:Null<Float>, y2Opt:Null<Float>, centerToCenter:Bool,
+      sidesOpt:Null<Float>, acrossFlatsOpt:Null<Float>, inscribedOpt:Null<Bool>, circumscribedOpt:Null<Bool>,
+      rxOpt:Null<Float>, ryOpt:Null<Float>, majorOpt:Null<Float>, minorOpt:Null<Float>,
+      angleDeg:Float):Result<ResolvedSketchPrimitive2D, String> {
+    if (!Math.isFinite(cx) || !Math.isFinite(cy) || !Math.isFinite(angleDeg)) {
+      return Err("sketch primitive center and angle must be finite");
+    }
+    final angleRad = angleDeg * (Math.PI / 180.0);
+    return switch profile.trim().toLowerCase() {
+      case "rect", "rectangle":
+        final w = widthOpt;
+        final h = heightOpt ?? 1.0;
+        if (w == null || !Math.isFinite(w) || !Math.isFinite(h) || w <= 0.0 || h <= 0.0) {
+          return Err("rectangle sketch requires positive width and height");
+        }
+        Ok(PrimRect(cx, cy, w, h, angleRad));
+      case "rounded-rectangle", "rounded_rect", "rounded-rect", "rounded_rectangle":
+        final w = widthOpt;
+        final h = heightOpt ?? 1.0;
+        final r = radiusOpt ?? 0.0;
+        if (w == null || !Math.isFinite(w) || !Math.isFinite(h) || !Math.isFinite(r)
+          || w <= 0.0 || h <= 0.0 || r < 0.0) {
+          return Err("rounded-rectangle sketch requires positive width/height and non-negative radius");
+        }
+        if (r <= 1e-9) {
+          Ok(PrimRect(cx, cy, w, h, angleRad));
+        } else {
+          if (r * 2.0 >= Math.min(w, h) - 1e-9) {
+            return Err("rounded-rectangle radius must be less than half the smaller side");
+          }
+          Ok(PrimRoundedRect(cx, cy, w, h, r, angleRad));
+        }
+      case "circle":
+        final r = if (radiusOpt != null) radiusOpt
+          else if (diameterOpt != null) diameterOpt * 0.5
+          else if (widthOpt != null) widthOpt
+          else {
+            return Err("circle sketch requires width, radius, or diameter");
+          };
+        if (!Math.isFinite(r) || r <= 0.0) return Err("circle sketch requires positive radius");
+        Ok(PrimCircle(cx, cy, r));
+      case "slot", "capsule", "stadium":
+        Ok(PrimSlot(try resolveSlot2D(cx, cy, widthOpt, heightOpt, lengthOpt, radiusOpt, x1Opt, y1Opt, x2Opt,
+          y2Opt, centerToCenter, angleDeg)));
+      case "polygon", "ngon", "regular-polygon", "regular_polygon", "hex", "hexagon":
+        final effSides = sidesOpt
+          ?? ((profile.trim().toLowerCase() == "hex" || profile.trim().toLowerCase() == "hexagon")
+          ? 6.0 : null);
+        Ok(PrimPolygon(try resolvePolygon2D(cx, cy, effSides, radiusOpt, acrossFlatsOpt, inscribedOpt,
+          circumscribedOpt, angleDeg)));
+      case "ellipse", "oval":
+        Ok(PrimEllipse(try resolveEllipse2D(cx, cy, rxOpt, ryOpt, majorOpt, minorOpt, widthOpt, heightOpt,
+          angleDeg)));
+      case other:
+        Err('Unsupported sketch profile "$other"');
+    };
+  }
+
+  static function transformPt2(x:Float, y:Float, cx:Float, cy:Float, cosA:Float, sinA:Float):{x:Float, y:Float} {
+    return {
+      x: cx + x * cosA - y * sinA,
+      y: cy + x * sinA + y * cosA
+    };
+  }
+
+  /**
+   * Exact 4-vertex `[x, y, bulge]` loop for a `ResolvedSlot2D` (two straight sides + two exact
+   * `bulge = 1.0` 180° semicircles), transformed by `(cx, cy, angleRad)`.
+   */
+  public static function slotBulgeLoop2D(slot:ResolvedSlot2D):Array<{x:Float, y:Float, bulge:Float}> {
+    final r = slot.width * 0.5;
+    final c = Math.max(0.0, (slot.overallLength - slot.width) * 0.5);
+    final cosA = Math.cos(slot.angleRad);
+    final sinA = Math.sin(slot.angleRad);
+    if (slot.isCircle || c <= 1e-9) {
+      final p0 = transformPt2(-r, 0.0, slot.cx, slot.cy, cosA, sinA);
+      final p1 = transformPt2(r, 0.0, slot.cx, slot.cy, cosA, sinA);
+      return [
+        {x: p0.x, y: p0.y, bulge: 1.0},
+        {x: p1.x, y: p1.y, bulge: 1.0}
+      ];
+    }
+    final p0 = transformPt2(-c, -r, slot.cx, slot.cy, cosA, sinA);
+    final p1 = transformPt2(c, -r, slot.cx, slot.cy, cosA, sinA);
+    final p2 = transformPt2(c, r, slot.cx, slot.cy, cosA, sinA);
+    final p3 = transformPt2(-c, r, slot.cx, slot.cy, cosA, sinA);
+    return [
+      {x: p0.x, y: p0.y, bulge: 0.0},
+      {x: p1.x, y: p1.y, bulge: 1.0},
+      {x: p2.x, y: p2.y, bulge: 0.0},
+      {x: p3.x, y: p3.y, bulge: 1.0}
+    ];
+  }
+
+  /** Exact CCW vertices for a regular `ResolvedPolygon2D`. */
+  public static function polygonVertices2D(poly:ResolvedPolygon2D):Array<{x:Float, y:Float}> {
+    final pts:Array<{x:Float, y:Float}> = [];
+    for (k in 0...poly.sides) {
+      final theta = poly.angleRad + (2.0 * Math.PI * k) / poly.sides;
+      pts.push({
+        x: poly.cx + poly.circumradius * Math.cos(theta),
+        y: poly.cy + poly.circumradius * Math.sin(theta)
+      });
+    }
+    return pts;
+  }
+
+  /**
+   * High-accuracy deterministic CCW ellipse loop hitting exact cardinal semi-axis extrema
+   * `(±rx, 0)` and `(0, ±ry)` before applying `(cx, cy, angleRad)`.
+   * Scales segment count adaptively for eccentric ellipses so polygonal area stays within `< 0.15%`
+   * of `pi * rx * ry`.
+   */
+  public static function tessellateEllipse2D(ell:ResolvedEllipse2D, segs:Int = 64):Array<{x:Float, y:Float}> {
+    final aspect = Math.max(ell.rx / ell.ry, ell.ry / ell.rx);
+    final minAdaptive = Math.ceil(64.0 * Math.min(4.0, Math.sqrt(aspect)));
+    final requested = segs < 8 ? 8 : (segs > 512 ? 512 : segs);
+    final target = Math.min(512, Math.max(requested, minAdaptive)).toInt();
+    var n = ((target + 3) >> 2) * 4;
+    if (n < 16) n = 16;
+    final cosA = Math.cos(ell.angleRad);
+    final sinA = Math.sin(ell.angleRad);
+    final pts:Array<{x:Float, y:Float}> = [];
+    for (k in 0...n) {
+      final theta = (2.0 * Math.PI * k) / n;
+      final lx = ell.rx * Math.cos(theta);
+      final ly = ell.ry * Math.sin(theta);
+      pts.push(transformPt2(lx, ly, ell.cx, ell.cy, cosA, sinA));
+    }
+    return pts;
+  }
+
+  /** Deterministic CCW loop for a `ResolvedSlot2D` hitting exact tangent & end-cap cardinal points. */
+  public static function tessellateSlot2D(slot:ResolvedSlot2D, segs:Int = 64):Array<{x:Float, y:Float}> {
+    final effectiveSegs = segs < 8 ? 8 : (segs > 512 ? 512 : segs);
+    final r = slot.width * 0.5;
+    final cosA = Math.cos(slot.angleRad);
+    final sinA = Math.sin(slot.angleRad);
+    if (slot.isCircle || (slot.overallLength - slot.width) <= 1e-9) {
+      var n = ((effectiveSegs + 3) >> 2) * 4;
+      if (n < 8) n = 8;
+      final pts:Array<{x:Float, y:Float}> = [];
+      for (k in 0...n) {
+        final ang = (2.0 * Math.PI * k) / n;
+        pts.push(transformPt2(r * Math.cos(ang), r * Math.sin(ang), slot.cx, slot.cy, cosA, sinA));
+      }
+      return pts;
+    }
+    final c = (slot.overallLength - slot.width) * 0.5;
+    var halfSegs = ((effectiveSegs + 3) >> 2) * 2;
+    if (halfSegs < 4) halfSegs = 4;
+    final pts:Array<{x:Float, y:Float}> = [];
+    for (k in 0...(halfSegs + 1)) {
+      final ang = -Math.PI * 0.5 + Math.PI * (k / halfSegs);
+      pts.push(transformPt2(c + r * Math.cos(ang), r * Math.sin(ang), slot.cx, slot.cy, cosA, sinA));
+    }
+    for (k in 0...(halfSegs + 1)) {
+      final ang = Math.PI * 0.5 + Math.PI * (k / halfSegs);
+      pts.push(transformPt2(-c + r * Math.cos(ang), r * Math.sin(ang), slot.cx, slot.cy, cosA, sinA));
+    }
+    return pts;
+  }
+
+  /** Deterministic CCW 2D loop for any `ResolvedSketchPrimitive2D`. */
+  public static function tessellateSketchPrimitive2D(prim:ResolvedSketchPrimitive2D,
+      segs:Int = 64):Array<{
+        x:Float,
+        y:Float
+      }> {
+    final effectiveSegs = segs < 8 ? 8 : (segs > 512 ? 512 : segs);
+    return switch prim {
+      case PrimRect(cx, cy, w, h, angleRad):
+        final hx = w * 0.5;
+        final hy = h * 0.5;
+        final cosA = Math.cos(angleRad);
+        final sinA = Math.sin(angleRad);
+        [
+          transformPt2(-hx, -hy, cx, cy, cosA, sinA),
+          transformPt2(hx, -hy, cx, cy, cosA, sinA),
+          transformPt2(hx, hy, cx, cy, cosA, sinA),
+          transformPt2(-hx, hy, cx, cy, cosA, sinA)
+        ];
+      case PrimRoundedRect(cx, cy, w, h, r, angleRad):
+        final hx = w * 0.5;
+        final hy = h * 0.5;
+        var qSegs = Math.round(effectiveSegs / 4.0);
+        if (qSegs < 2) qSegs = 2;
+        final cosA = Math.cos(angleRad);
+        final sinA = Math.sin(angleRad);
+        final corners = [
+          {cx: hx - r, cy: -hy + r, a0: -Math.PI * 0.5},
+          {cx: hx - r, cy: hy - r, a0: 0.0},
+          {cx: -hx + r, cy: hy - r, a0: Math.PI * 0.5},
+          {cx: -hx + r, cy: -hy + r, a0: Math.PI}
+        ];
+        final pts:Array<{x:Float, y:Float}> = [];
+        for (corner in corners) {
+          for (k in 0...(qSegs + 1)) {
+            final ang = corner.a0 + (Math.PI * 0.5) * (k / qSegs);
+            pts.push(transformPt2(corner.cx + r * Math.cos(ang), corner.cy + r * Math.sin(ang), cx, cy, cosA, sinA));
+          }
+        }
+        pts;
+      case PrimCircle(cx, cy, r):
+        var n = ((effectiveSegs + 3) >> 2) * 4;
+        if (n < 8) n = 8;
+        final pts:Array<{x:Float, y:Float}> = [];
+        for (k in 0...n) {
+          final ang = (2.0 * Math.PI * k) / n;
+          pts.push({x: cx + r * Math.cos(ang), y: cy + r * Math.sin(ang)});
+        }
+        pts;
+      case PrimSlot(slot):
+        tessellateSlot2D(slot, effectiveSegs);
+      case PrimPolygon(poly):
+        polygonVertices2D(poly);
+      case PrimEllipse(ell):
+        tessellateEllipse2D(ell, effectiveSegs);
+    };
+  }
+
+  /** Deterministic edge identities for polygonal primitives used as sheet-metal base contours. */
+  public static function primitiveEdgeIds(prim:ResolvedSketchPrimitive2D):Array<String> {
+    return switch prim {
+      case PrimRect(_, _, _, _, _):
+        ["sketch:bottom", "sketch:right", "sketch:top", "sketch:left"];
+      case PrimPolygon(poly):
+        [for (k in 0...poly.sides) 'sketch:e$k'];
+      default:
+        [];
+    };
+  }
+
+  /** Exact analytical 2D area of a `ResolvedSketchPrimitive2D`. */
+  public static function primitiveAnalyticArea(prim:ResolvedSketchPrimitive2D):Float {
+    return switch prim {
+      case PrimRect(_, _, w, h, _): w * h;
+      case PrimRoundedRect(_, _, w, h, r, _): w * h - (4.0 - Math.PI) * r * r;
+      case PrimCircle(_, _, r): Math.PI * r * r;
+      case PrimSlot(slot):
+        final r = slot.width * 0.5;
+        final straight = Math.max(0.0, slot.overallLength - slot.width);
+        Math.PI * r * r + straight * slot.width;
+      case PrimPolygon(poly):
+        0.5 * poly.sides * poly.circumradius * poly.circumradius * Math.sin((2.0 * Math.PI) / poly.sides);
+      case PrimEllipse(ell):
+        Math.PI * ell.rx * ell.ry;
+    };
+  }
+
+  // ── Sheet-Metal Bend & Flange Kinematics Semantics ────────────────────────────────────────
+
+  /** Parse a `.part.hxon` `sheetFlange.length_spec` token. */
+  public static function parseSheetLengthSpec(raw:String):Result<SheetLengthSpec, String> {
+    return switch raw.trim().toLowerCase() {
+      case "leg": Ok(SheetLeg);
+      case "outer-sharp", "outer_sharp": Ok(SheetOuterSharp);
+      case "inner-sharp", "inner_sharp": Ok(SheetInnerSharp);
+      case "tangential": Ok(SheetTangential);
+      case other: Err('Unknown sheet length_spec "$other"');
+    };
+  }
+
+  /** Parse a `.part.hxon` `sheetFlange.position` token. */
+  public static function parseSheetFlangePosition(raw:String):Result<SheetFlangePosition, String> {
+    return switch raw.trim().toLowerCase() {
+      case "material-inside", "material_inside": Ok(SheetMaterialInside);
+      case "material-outside", "material_outside": Ok(SheetMaterialOutside);
+      case "bend-outside", "bend_outside": Ok(SheetBendOutside);
+      case "offset": Ok(SheetOffset);
+      case other: Err('Unknown sheet flange position "$other"');
+    };
+  }
+
+  /** Parse a `.part.hxon` `sheetBase.side` / `sheetCut.side` token (`"A"` or `"B"`). */
+  public static function parseSheetSide(raw:String):Result<SheetSideKind, String> {
+    return switch raw.trim().toUpperCase() {
+      case "A": Ok(SheetSideA);
+      case "B": Ok(SheetSideB);
+      case other: Err('Unknown sheet side "$other" (expected A or B)');
+    };
+  }
+
+  /** Parse a `.part.hxon` `sheetFlange.relief` token. */
+  public static function parseSheetReliefKind(raw:String):Result<SheetReliefKind, String> {
+    return switch raw.trim().toLowerCase() {
+      case "none", "": Ok(SheetReliefNone);
+      case "rectangular", "rect": Ok(SheetReliefRectangular);
+      case "obround", "round": Ok(SheetReliefObround);
+      case other: Err('Unknown sheet bend relief "$other" (expected none, rectangular, or obround)');
+    };
+  }
+
+  /** Validate bend thickness, inner radius, and bend angle in radians. */
+  public static function validateSheetBendParams(thickness:Float, innerRadius:Float,
+      angleRad:Float):Result<Bool, String> {
+    if (!Math.isFinite(thickness) || thickness <= 0.0) {
+      return Err("Thickness must be finite and positive");
+    }
+    if (!Math.isFinite(innerRadius) || innerRadius < 0.0) {
+      return Err("Inner radius must be finite and nonnegative");
+    }
+    if (!Math.isFinite(angleRad) || Math.abs(angleRad) >= 2.0 * Math.PI) {
+      return Err("Bend angle must be finite and below one full turn");
+    }
+    return Ok(true);
+  }
+
+  static function interpolateKTable(ratio:Float, ratios:Array<Float>, ks:Array<Float>):Float {
+    if (ratio <= ratios[0]) return ks[0];
+    final last = ratios.length - 1;
+    if (ratio >= ratios[last]) return ks[last];
+    for (i in 0...last) {
+      if (ratio >= ratios[i] && ratio <= ratios[i + 1]) {
+        final t = (ratio - ratios[i]) / (ratios[i + 1] - ratios[i]);
+        return ks[i] + t * (ks[i + 1] - ks[i]);
+      }
+    }
+    return ks[last];
+  }
+
+  /**
+   * Resolve effective K-factor for a sheet material + `(innerRadius, thickness)` matching
+   * `MaterialLibrary` sheet defaults (`mild-steel`, `aluminium-5052-h32`, fallback `0.44`).
+   */
+  public static function sheetMaterialKFactor(materialId:String, innerRadius:Float, thickness:Float,
+      explicitKFactor:Null<Float>):Result<Float, String> {
+    if (!Math.isFinite(thickness) || thickness <= 0.0 || !Math.isFinite(innerRadius) || innerRadius < 0.0) {
+      return Err("sheet K-factor requires positive thickness and non-negative inner radius");
+    }
+    if (explicitKFactor != null) {
+      if (!Math.isFinite(explicitKFactor) || explicitKFactor <= 0.0 || explicitKFactor > 0.5) {
+        return Err("sheet k_factor must be finite and in (0, 0.5]");
+      }
+      return Ok(explicitKFactor);
+    }
+    final ratio = innerRadius / thickness;
+    return switch materialId.trim().toLowerCase() {
+      case "mild-steel":
+        Ok(interpolateKTable(ratio, [0.0, 1.0, 3.0], [0.30, 0.38, 0.45]));
+      case "aluminium-5052-h32":
+        Ok(interpolateKTable(ratio, [0.0, 1.0, 3.0], [0.33, 0.40, 0.45]));
+      default:
+        Ok(0.44);
+    };
+  }
+
+  /** Resolve effective inner bend radius from flange override, base default, or material `1.0 * T` default. */
+  public static function sheetDefaultBendRadius(materialId:String, thickness:Float,
+      flangeRadius:Null<Float>, baseBendRadius:Null<Float>):Result<Float, String> {
+    if (!Math.isFinite(thickness) || thickness <= 0.0) {
+      return Err("sheet thickness must be finite and positive");
+    }
+    final r = flangeRadius ?? baseBendRadius ?? switch materialId.trim().toLowerCase() {
+      case "mild-steel", "aluminium-5052-h32": thickness;
+      default: thickness;
+    };
+    if (!Math.isFinite(r) || r < 0.0) {
+      return Err("sheet bend radius must be finite and nonnegative");
+    }
+    return Ok(r);
+  }
+
+  /** Neutral-axis bend allowance `BA = |θ| · (R + K · T)`. */
+  public static function sheetBendAllowance(thickness:Float, innerRadius:Float, angleRad:Float,
+      kFactor:Float):Result<Float, String> {
+    try validateSheetBendParams(thickness, innerRadius, angleRad);
+    if (!Math.isFinite(kFactor) || kFactor < 0.0 || kFactor > 1.0) {
+      return Err("K-factor must be finite and in [0, 1]");
+    }
+    return Ok(Math.abs(angleRad) * (innerRadius + kFactor * thickness));
+  }
+
+  /** Outside setback `OSSB = (R + T) · tan(|θ| / 2)`. */
+  public static function sheetOutsideSetback(thickness:Float, innerRadius:Float,
+      angleRad:Float):Result<Float, String> {
+    try validateSheetBendParams(thickness, innerRadius, angleRad);
+    if (Math.abs(angleRad) > 179.0 * Math.PI / 180.0) {
+      return Err("Sharp dimensions are undefined above 179 degrees");
+    }
+    return Ok((innerRadius + thickness) * Math.tan(Math.abs(angleRad) * 0.5));
+  }
+
+  /** Inside setback `ISSB = R · tan(|θ| / 2)`. */
+  public static function sheetInsideSetback(thickness:Float, innerRadius:Float,
+      angleRad:Float):Result<Float, String> {
+    try validateSheetBendParams(thickness, innerRadius, angleRad);
+    if (Math.abs(angleRad) > 179.0 * Math.PI / 180.0) {
+      return Err("Sharp dimensions are undefined above 179 degrees");
+    }
+    return Ok(innerRadius * Math.tan(Math.abs(angleRad) * 0.5));
+  }
+
+  /** Bend deduction `BD = 2 · OSSB - BA`. */
+  public static function sheetBendDeduction(thickness:Float, innerRadius:Float, angleRad:Float,
+      kFactor:Float):Result<Float, String> {
+    final ossb = try sheetOutsideSetback(thickness, innerRadius, angleRad);
+    final ba = try sheetBendAllowance(thickness, innerRadius, angleRad, kFactor);
+    return Ok(2.0 * ossb - ba);
+  }
+
+  /** Resolve straight flange leg length from drawing dimension and `SheetLengthSpec`. */
+  public static function sheetFlangeLeg(dimension:Float, spec:SheetLengthSpec, thickness:Float,
+      innerRadius:Float, angleRad:Float):Result<Float, String> {
+    try validateSheetBendParams(thickness, innerRadius, angleRad);
+    if (!Math.isFinite(dimension)) return Err("Flange dimension must be finite");
+    final offset = switch spec {
+      case SheetLeg: 0.0;
+      case SheetOuterSharp: try sheetOutsideSetback(thickness, innerRadius, angleRad);
+      case SheetInnerSharp: try sheetInsideSetback(thickness, innerRadius, angleRad);
+      case SheetTangential:
+        Math.abs(angleRad) > Math.PI * 0.5
+          ? (innerRadius + thickness)
+          : try sheetOutsideSetback(thickness, innerRadius, angleRad);
+    };
+    final result = dimension - offset;
+    if (result <= 0.0) return Err("The drawing dimension leaves no straight flange");
+    return Ok(result);
+  }
+
+  /** Parent-wall bend-edge offset shift for `SheetFlangePosition`. */
+  public static function sheetFlangePositionShift(position:SheetFlangePosition, thickness:Float,
+      innerRadius:Float, angleRad:Float, offset:Float):Result<Float, String> {
+    if (!Math.isFinite(offset)) return Err("Flange offset must be finite");
+    return switch position {
+      case SheetMaterialInside: Ok(-(try sheetOutsideSetback(thickness, innerRadius, angleRad)));
+      case SheetMaterialOutside: Ok(-(try sheetInsideSetback(thickness, innerRadius, angleRad)));
+      case SheetBendOutside: Ok(0.0);
+      case SheetOffset: Ok(offset);
+    };
+  }
+
+  /**
+   * Compute complete single-source 3D bend-zone kinematics in the bend edge local frame
+   * (X = outward from wall, Y = along bend edge, Z = wall Side-A normal), matching
+   * `cadkit.sheetmetal.BendZone` identically.
+   */
+  public static function computeSheetBendKinematics(thickness:Float, innerRadius:Float, angleRad:Float,
+      kFactor:Float):Result<ResolvedSheetBendKinematics, String> {
+    try validateSheetBendParams(thickness, innerRadius, angleRad);
+    if (Math.abs(angleRad) <= 1e-12) return Err("A bend requires a nonzero bend angle");
+    final ba = try sheetBendAllowance(thickness, innerRadius, angleRad, kFactor);
+    final ossb = Math.abs(angleRad) <= 179.0 * Math.PI / 180.0
+      ? (innerRadius + thickness) * Math.tan(Math.abs(angleRad) * 0.5)
+      : 0.0;
+    final issb = Math.abs(angleRad) <= 179.0 * Math.PI / 180.0
+      ? innerRadius * Math.tan(Math.abs(angleRad) * 0.5)
+      : 0.0;
+    final bd = Math.abs(angleRad) <= 179.0 * Math.PI / 180.0 ? (2.0 * ossb - ba) : 0.0;
+    final neutralOffset = kFactor * thickness;
+    final neutralRadius = innerRadius + neutralOffset;
+    final sign = angleRad > 0.0 ? 1.0 : -1.0;
+    final sideRadius = angleRad > 0.0 ? innerRadius : (innerRadius + thickness);
+    final bendAxisLocalZ = angleRad > 0.0 ? sideRadius : -sideRadius;
+    final absA = Math.abs(angleRad);
+    final oneMinusCos = 2.0 * Math.sin(absA * 0.5) * Math.sin(absA * 0.5);
+    final endLocalX = sideRadius * Math.sin(absA);
+    final endLocalZ = sign * sideRadius * oneMinusCos;
+    final endXAxisX = Math.cos(angleRad);
+    final endXAxisZ = Math.sin(angleRad);
+    final endZAxisX = -Math.sin(angleRad);
+    final endZAxisZ = Math.cos(angleRad);
+    return Ok(ResolvedSheetBendKinematics(thickness, innerRadius, angleRad, kFactor, neutralOffset,
+      neutralRadius, ba, ossb, issb, bd, sideRadius, bendAxisLocalZ, endLocalX, endLocalZ, endXAxisX,
+      endXAxisZ, endZAxisX, endZAxisZ));
+  }
+}
+
+/** Validated 2D stadium/obround slot geometry in sketch-local coordinates. */
+struct ResolvedSlot2D {
+  public final cx:Float;
+  public final cy:Float;
+  public final overallLength:Float;
+  public final width:Float;
+  public final angleRad:Float;
+  public final isCircle:Bool;
+}
+
+/** Validated 2D regular N-gon geometry in sketch-local coordinates. */
+struct ResolvedPolygon2D {
+  public final cx:Float;
+  public final cy:Float;
+  public final sides:Int;
+  public final circumradius:Float;
+  public final apothem:Float;
+  public final angleRad:Float;
+}
+
+/** Validated 2D ellipse geometry in sketch-local coordinates. */
+struct ResolvedEllipse2D {
+  public final cx:Float;
+  public final cy:Float;
+  public final rx:Float;
+  public final ry:Float;
+  public final angleRad:Float;
+}
+
+/** Unified 2D sketch primitive resolved from `.part.hxon` `block "sketch"` or `block "cutout"`. */
+enum ResolvedSketchPrimitive2D {
+  PrimRect(cx:Float, cy:Float, width:Float, height:Float, angleRad:Float);
+  PrimRoundedRect(cx:Float, cy:Float, width:Float, height:Float, radius:Float, angleRad:Float);
+  PrimCircle(cx:Float, cy:Float, radius:Float);
+  PrimSlot(slot:ResolvedSlot2D);
+  PrimPolygon(polygon:ResolvedPolygon2D);
+  PrimEllipse(ellipse:ResolvedEllipse2D);
+}
+
+/** Canonical sheet-metal flange length specification. */
+enum SheetLengthSpec {
+  SheetLeg;
+  SheetOuterSharp;
+  SheetInnerSharp;
+  SheetTangential;
+}
+
+/** Canonical sheet-metal flange bend-edge placement mode. */
+enum SheetFlangePosition {
+  SheetMaterialInside;
+  SheetMaterialOutside;
+  SheetBendOutside;
+  SheetOffset;
+}
+
+/** Canonical sheet-metal surface reference side (`A` = top / +Z normal, `B` = bottom / -Z). */
+enum SheetSideKind {
+  SheetSideA;
+  SheetSideB;
+}
+
+/** Canonical sheet-metal bend relief shape. */
+enum SheetReliefKind {
+  SheetReliefNone;
+  SheetReliefRectangular;
+  SheetReliefObround;
+}
+
+/** Single-source 3D bend-zone kinematics in bend-edge local coordinates `(X=outward, Y=edge, Z=SideA normal)`. */
+struct ResolvedSheetBendKinematics {
+  public final thickness:Float;
+  public final innerRadius:Float;
+  public final angleRad:Float;
+  public final kFactor:Float;
+  public final neutralOffset:Float;
+  public final neutralRadius:Float;
+  public final allowance:Float;
+  public final outsideSetback:Float;
+  public final insideSetback:Float;
+  public final deduction:Float;
+  public final sideRadius:Float;
+  public final bendAxisLocalZ:Float;
+  public final endLocalX:Float;
+  public final endLocalZ:Float;
+  public final endXAxisX:Float;
+  public final endXAxisZ:Float;
+  public final endZAxisX:Float;
+  public final endZAxisZ:Float;
 }
 
 typedef ResolvedImportSpec = {

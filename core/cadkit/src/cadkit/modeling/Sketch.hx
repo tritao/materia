@@ -4,6 +4,8 @@ import CadKit;
 import cadkit.Operation;
 import cadkit.Shape;
 import cadkit.ShapeKey;
+import cadkit.ir.PartFeatureSemantics;
+import cadkit.ir.PartFeatureSemantics.ResolvedSketchPrimitive2D;
 import cadkit.modeling.Plane as Plane;
 
 /** Planar faces with a workplane, including disconnected regions and holes. */
@@ -177,6 +179,162 @@ class Sketch extends Model {
       for (edge in edges) edge.close();
       throw error;
     }
+  }
+
+  /** Regular N-gon centered at `(cx, cy)` on `plane` rotated by `angleRad` radians. */
+  public static function regularPolygon(sides:Int, circumradius:Float, angleRad:Float = 0.0, cx:Float = 0.0,
+      cy:Float = 0.0, ?plane:Plane):Sketch {
+    Model.positive(circumradius);
+    if (sides < 3) throw "regular polygon requires at least 3 sides";
+    final resolvedPlane = plane ?? Plane.XY();
+    final apothem = circumradius * Math.cos(Math.PI / sides);
+    final pts2 = PartFeatureSemantics.polygonVertices2D(PartFeatureSemantics.ResolvedPolygon2D(cx, cy, sides,
+      circumradius, apothem, angleRad));
+    return polygon([for (pt in pts2) Vector(pt.x, pt.y)], resolvedPlane);
+  }
+
+  /** Analytical OCCT ellipse centered at `(cx, cy)` on `plane` with semi-axes `(rx, ry)` rotated by `angleRad`. */
+  public static function ellipse(rx:Float, ry:Float, angleRad:Float = 0.0, cx:Float = 0.0, cy:Float = 0.0,
+      ?plane:Plane):Sketch {
+    Model.positive(rx);
+    Model.positive(ry);
+    final resolvedPlane = plane ?? Plane.XY();
+    final wire = ellipseWire(rx, ry, angleRad, cx, cy, resolvedPlane);
+    defer wire.close();
+    final result = face(wire, [], resolvedPlane);
+    return result;
+  }
+
+  /** Analytical OCCT wire for any `ResolvedSketchPrimitive2D` (lines, arcs, circles, or exact `Geom_Ellipse`). */
+  public static function primitiveWire(prim:ResolvedSketchPrimitive2D, plane:Plane):Curve {
+    return switch prim {
+      case PrimRect(cx, cy, w, h, angleRad):
+        final local = localFrame(plane, cx, cy, angleRad);
+        final hx = w * 0.5;
+        final hy = h * 0.5;
+        final edges:Array<Curve> = [];
+        defer {
+          for (e in edges) e.close();
+        }
+        edges.push(Curve.named(Curve.line(local.toWorld(Vector(-hx, -hy)), local.toWorld(Vector(hx, -hy))),
+          "rect.bottom"));
+        edges.push(Curve.named(Curve.line(local.toWorld(Vector(hx, -hy)), local.toWorld(Vector(hx, hy))),
+          "rect.right"));
+        edges.push(Curve.named(Curve.line(local.toWorld(Vector(hx, hy)), local.toWorld(Vector(-hx, hy))),
+          "rect.top"));
+        edges.push(Curve.named(Curve.line(local.toWorld(Vector(-hx, hy)), local.toWorld(Vector(-hx, -hy))),
+          "rect.left"));
+        final result = Curve.wire(edges);
+        result;
+      case PrimRoundedRect(cx, cy, w, h, r, angleRad):
+        final local = localFrame(plane, cx, cy, angleRad);
+        final hx = w * 0.5;
+        final hy = h * 0.5;
+        final k = r * (1.0 - Math.sqrt(0.5));
+        function at(x:Float, y:Float):Vector return local.toWorld(Vector(x, y));
+        final edges:Array<Curve> = [];
+        defer {
+          for (e in edges) e.close();
+        }
+        edges.push(Curve.named(Curve.line(at(-hx + r, -hy), at(hx - r, -hy)), "rounded.bottom"));
+        edges.push(Curve.named(Curve.arc(at(hx - r, -hy), at(hx - k, -hy + k), at(hx, -hy + r)),
+          "rounded.corner-br"));
+        edges.push(Curve.named(Curve.line(at(hx, -hy + r), at(hx, hy - r)), "rounded.right"));
+        edges.push(Curve.named(Curve.arc(at(hx, hy - r), at(hx - k, hy - k), at(hx - r, hy)),
+          "rounded.corner-tr"));
+        edges.push(Curve.named(Curve.line(at(hx - r, hy), at(-hx + r, hy)), "rounded.top"));
+        edges.push(Curve.named(Curve.arc(at(-hx + r, hy), at(-hx + k, hy - k), at(-hx, hy - r)),
+          "rounded.corner-tl"));
+        edges.push(Curve.named(Curve.line(at(-hx, hy - r), at(-hx, -hy + r)), "rounded.left"));
+        edges.push(Curve.named(Curve.arc(at(-hx, -hy + r), at(-hx + k, -hy + k), at(-hx + r, -hy)),
+          "rounded.corner-bl"));
+        final result = Curve.wire(edges);
+        result;
+      case PrimCircle(cx, cy, r):
+        final local = localFrame(plane, cx, cy, 0.0);
+        final curve = Curve.named(Curve.circle(r, local), "circle");
+        defer curve.close();
+        final result = curve.asWire();
+        result;
+      case PrimSlot(slot):
+        if (slot.isCircle || (slot.overallLength - slot.width) <= 1e-9) {
+          final local = localFrame(plane, slot.cx, slot.cy, 0.0);
+          final curve = Curve.named(Curve.circle(slot.width * 0.5, local), "circle");
+          defer curve.close();
+          final result = curve.asWire();
+          result;
+        } else {
+          final local = localFrame(plane, slot.cx, slot.cy, slot.angleRad);
+          final r = slot.width * 0.5;
+          final c = (slot.overallLength - slot.width) * 0.5;
+          final edges:Array<Curve> = [];
+          defer {
+            for (e in edges) e.close();
+          }
+          edges.push(Curve.named(Curve.line(local.toWorld(Vector(-c, -r)), local.toWorld(Vector(c, -r))),
+            "slot.bottom"));
+          edges.push(Curve.named(Curve.arc(local.toWorld(Vector(c, -r)), local.toWorld(Vector(c + r, 0)),
+            local.toWorld(Vector(c, r))), "slot.right"));
+          edges.push(Curve.named(Curve.line(local.toWorld(Vector(c, r)), local.toWorld(Vector(-c, r))),
+            "slot.top"));
+          edges.push(Curve.named(Curve.arc(local.toWorld(Vector(-c, r)), local.toWorld(Vector(-c - r, 0)),
+            local.toWorld(Vector(-c, -r))), "slot.left"));
+          final result = Curve.wire(edges);
+          result;
+        }
+      case PrimPolygon(poly):
+        final pts2 = PartFeatureSemantics.polygonVertices2D(poly);
+        final world = [for (pt in pts2) plane.toWorld(Vector(pt.x, pt.y))];
+        final result = Curve.polyline(world, true);
+        result;
+      case PrimEllipse(ell):
+        ellipseWire(ell.rx, ell.ry, ell.angleRad, ell.cx, ell.cy, plane);
+    };
+  }
+
+  /** Analytical OCCT planar face from an outer `ResolvedSketchPrimitive2D` and optional inner cutouts. */
+  public static function fromPrimitive(outer:ResolvedSketchPrimitive2D,
+      ?cutouts:Array<ResolvedSketchPrimitive2D>, ?plane:Plane):Sketch {
+    final resolvedPlane = plane ?? Plane.XY();
+    final outerWire = primitiveWire(outer, resolvedPlane);
+    final holeWires:Array<Curve> = [];
+    defer {
+      outerWire.close();
+      for (h in holeWires) h.close();
+    }
+    if (cutouts != null) {
+      for (cut in cutouts) holeWires.push(primitiveWire(cut, resolvedPlane));
+    }
+    final result = face(outerWire, holeWires, resolvedPlane);
+    return result;
+  }
+
+  static function localFrame(plane:Plane, cx:Float, cy:Float, angleRad:Float):Plane {
+    if (Math.abs(cx) <= 1e-12 && Math.abs(cy) <= 1e-12 && Math.abs(angleRad) <= 1e-12) return plane;
+    final origin = plane.toWorld(Vector(cx, cy, 0.0));
+    final cosA = Math.cos(angleRad);
+    final sinA = Math.sin(angleRad);
+    final xDir = plane.xDirection.scale(cosA).add(plane.yDirection.scale(sinA)).normalized();
+    return Plane(origin, xDir, plane.normal);
+  }
+
+  static function ellipseWire(rx:Float, ry:Float, angleRad:Float, cx:Float, cy:Float, plane:Plane):Curve {
+    if (Math.abs(rx - ry) <= 1e-12) {
+      final local = localFrame(plane, cx, cy, angleRad);
+      final curve = Curve.named(Curve.circle(rx, local), "ellipse");
+      defer curve.close();
+      final result = curve.asWire();
+      return result;
+    }
+    final useYMajor = ry > rx;
+    final effAngle = useYMajor ? (angleRad + Math.PI * 0.5) : angleRad;
+    final major = useYMajor ? ry : rx;
+    final minor = useYMajor ? rx : ry;
+    final local = localFrame(plane, cx, cy, effAngle);
+    final curve = Curve.named(Curve.ellipse(local, local.xDirection, major, minor, true), "ellipse");
+    defer curve.close();
+    final result = curve.asWire();
+    return result;
   }
 
   public function placed(location:Location):Sketch {

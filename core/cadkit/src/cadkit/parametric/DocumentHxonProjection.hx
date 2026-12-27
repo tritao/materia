@@ -78,6 +78,13 @@ class DocumentHxonProjection {
 
   static function canEditEntryInPlace(entry:FeatureEntry):Bool {
     return switch entry.kind {
+      case "sketch":
+        if (entry.editableFeature is SketchFeature) {
+          final sf:SketchFeature = entry.editableFeature;
+          sf.primitiveSpec == null && sf.cutoutSpecs.length == 0;
+        } else {
+          false;
+        }
       case "hole": entry.editableFeature is HoleFeature;
       case "extrude":
         if (entry.editableFeature is ExtrudeFeature) entry.editableFeature.amount != null
@@ -122,10 +129,13 @@ class DocumentHxonProjection {
       case "sketch":
         final sketchFeature = feature as? SketchFeature
           ?? throw ParametricError("expected sketch feature: " + prefix);
-        sketchFeature.width.set(requireLength(evaluator, prefix + ".width", mmPerUnit));
-        sketchFeature.height.set(requireLength(evaluator, prefix + ".height", mmPerUnit));
+        if (evaluator.hasBinding(prefix + ".width"))
+          sketchFeature.width.set(requireLength(evaluator, prefix + ".width", mmPerUnit));
+        if (evaluator.hasBinding(prefix + ".height"))
+          sketchFeature.height.set(requireLength(evaluator, prefix + ".height", mmPerUnit));
         final radiusParam = sketchFeature.radius;
-        radiusParam?.set(requireLength(evaluator, prefix + ".radius", mmPerUnit));
+        if (radiusParam != null && evaluator.hasBinding(prefix + ".radius"))
+          radiusParam.set(requireLength(evaluator, prefix + ".radius", mmPerUnit));
       case "cylinder":
         final cylFeature = feature as? CylinderAlongFeature
           ?? throw ParametricError("expected cylinder feature: " + prefix);

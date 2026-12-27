@@ -106,25 +106,17 @@ class RibFeature extends Feature {
   } {
     if (feature is SketchFeature) {
       final sf:SketchFeature = feature;
-      final outer:Array<LoweredPoint2D> = switch sf.profile {
-        case "rectangle":
-          final hw = sf.width.value * 0.5;
-          final hh = sf.height.value * 0.5;
-          [{x: -hw, y: -hh}, {x: hw, y: -hh}, {x: hw, y: hh}, {x: -hw, y: hh}];
-        case "circle":
-          [for (pt in FeatureGraphProgram.tessellateCircle(sf.width.value)) {x: pt.x, y: pt.y}];
-        case "rounded-rectangle":
-          final r = sf.radius?.value ?? 0.0;
-          [
-            for (pt in FeatureGraphProgram.tessellateRoundedRect(sf.width.value, sf.height.value, r))
-              {x: pt.x, y: pt.y}
-          ];
-        case "slot":
-          [for (pt in FeatureGraphProgram.tessellateSlot(sf.width.value, sf.height.value)) {x: pt.x, y: pt.y}];
-        case other:
-          throw ParametricError('unsupported sketch profile "$other"');
-      };
-      return {plane: sf.plane, outer: outer, holes: []};
+      final outer:Array<LoweredPoint2D> = [
+        for (pt in PartFeatureSemantics.tessellateSketchPrimitive2D(sf.resolvedPrimitive()))
+          {x: pt.x, y: pt.y}
+      ];
+      final holes:Array<Array<LoweredPoint2D>> = [
+        for (cut in sf.cutoutSpecs)
+          FeatureGraphProgram.normalizeLoopWinding([
+            for (pt in PartFeatureSemantics.tessellateSketchPrimitive2D(cut)) {x: pt.x, y: pt.y}
+          ], false)
+      ];
+      return {plane: sf.plane, outer: outer, holes: holes};
     }
 
     if (feature is ProfileFeature) {

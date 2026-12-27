@@ -27,6 +27,12 @@ class SheetEdgeReference {
         if (names[i][j] == identity) return WallEdge(j, i);
       }
     }
+    final prefixed = "sketch:" + identity;
+    for (i in 0...names.length) {
+      for (j in 0...names[i].length) {
+        if (names[i][j] == prefixed) return WallEdge(j, i);
+      }
+    }
     throw SheetDiagnosis("sheet.edge-selection", "An earlier graph edit removed the selected edge",
       ["wall:" + wall, identity]);
   }

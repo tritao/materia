@@ -1636,6 +1636,240 @@ if (manifold) {
     `unexpected Manifold-WASM IMPORT_MESH+HOLE+SPLIT result: vol=${importMachinedRes.geometry.volume} (expected ${expectedImportMachinedVol}, relErr=${importRelErr})`
   );
 
+  // 6n. Wave 7: Sketch primitives (`polygon` across_flats + rotated `slot` + `ellipse` cutouts) in Manifold-WASM
+  {
+    const plateOuter = [-60, -30, 60, -30, 60, 30, -60, 30];
+    // CW regular hex (across_flats = 16 -> circumradius = 16 / (2*cos(pi/6)))
+    const hexR = 16 / (2 * Math.cos(Math.PI / 6));
+    const hexHole = [];
+    for (let k = 5; k >= 0; k--) {
+      const a = (2 * Math.PI * k) / 6;
+      hexHole.push(hexR * Math.cos(a), hexR * Math.sin(a));
+    }
+    // CW 90-deg rotated slot (length = 24, width = 8) centered at (-38, 0)
+    const slotHole = [];
+    const sr = 4;
+    const sc = 8;
+    const halfSegs = 32;
+    const slotPts = [];
+    for (let k = 0; k <= halfSegs; k++) {
+      const a = -Math.PI / 2 + (Math.PI * k) / halfSegs;
+      const lx = sc + sr * Math.cos(a);
+      const ly = sr * Math.sin(a);
+      slotPts.push([-38 - ly, lx]);
+    }
+    for (let k = 0; k <= halfSegs; k++) {
+      const a = Math.PI / 2 + (Math.PI * k) / halfSegs;
+      const lx = -sc + sr * Math.cos(a);
+      const ly = sr * Math.sin(a);
+      slotPts.push([-38 - ly, lx]);
+    }
+    for (let i = slotPts.length - 1; i >= 0; i--) {
+      slotHole.push(slotPts[i][0], slotPts[i][1]);
+    }
+    // CW ellipse (rx = 12, ry = 7) centered at (+38, 0)
+    const ellHole = [];
+    const ellSegs = 64;
+    for (let k = ellSegs - 1; k >= 0; k--) {
+      const a = (2 * Math.PI * k) / ellSegs;
+      ellHole.push(38 + 12 * Math.cos(a), 7 * Math.sin(a));
+    }
+    const wave7PlateRes = manifold.executeFeatureGraph(
+      {
+        outputOpIndex: 0,
+        ops: [
+          {
+            opcode: CAD_FEATURE_OP_EXTRUDE,
+            flags: 0,
+            target: -1,
+            tool: -1,
+            a: [0, 0, 0],
+            b: [1, 0, 0],
+            c: [0, 0, 1],
+            p0: 8,
+            p1: 0,
+            p2: 0,
+            p3: 0,
+            profileLoopOffset: 0,
+            profileLoopCount: 4,
+          },
+        ],
+        profileXy: [...plateOuter, ...hexHole, ...slotHole, ...ellHole],
+        profileLoopCounts: [4, 6, slotPts.length, ellSegs],
+        profileLoopZ: [0, 0, 0, 0],
+        pathXyz: [],
+        pathPointCounts: [],
+      },
+      64
+    );
+    const expectedWave7PlateVol =
+      (120 * 60 - (Math.sqrt(3) / 2) * 16 * 16 - (Math.PI * 16 + 16 * 8) - Math.PI * 12 * 7) * 8;
+    const plateRelErr =
+      Math.abs(wave7PlateRes.geometry.volume - expectedWave7PlateVol) / expectedWave7PlateVol;
+    assert(
+      wave7PlateRes.geometry.watertight === true &&
+        wave7PlateRes.geometry.skippedBrepOps === 0 &&
+        plateRelErr < 0.005,
+      `unexpected Wave 7 Manifold-WASM plate primitives result: vol=${wave7PlateRes.geometry.volume} (expected ${expectedWave7PlateVol}, relErr=${plateRelErr})`
+    );
+  }
+
+  // 6o. Wave 7: Sheet-metal U-bracket (base 100x60x2 + 2x 90deg revolved bends R=2 + 2x 30mm flanges + slot cut) in Manifold-WASM
+  {
+    const baseLoop = [-50, -30, 50, -30, 50, 30, -50, 30];
+    const bendMeridian = [2, -60, 4, -60, 4, 0, 2, 0];
+    const flangeLoop = [0, 0, 30, 0, 30, 60, 0, 60];
+    // Horizontal slot 26x8 centered at (0, 0)
+    const slotCutLoop = [];
+    const sr = 4;
+    const sc = 9;
+    const halfSegs = 32;
+    for (let k = 0; k <= halfSegs; k++) {
+      const a = -Math.PI / 2 + (Math.PI * k) / halfSegs;
+      slotCutLoop.push(sc + sr * Math.cos(a), sr * Math.sin(a));
+    }
+    for (let k = 0; k <= halfSegs; k++) {
+      const a = Math.PI / 2 + (Math.PI * k) / halfSegs;
+      slotCutLoop.push(-sc + sr * Math.cos(a), sr * Math.sin(a));
+    }
+    const slotVertCount = slotCutLoop.length / 2;
+
+    const uBracketRes = manifold.executeFeatureGraph(
+      {
+        outputOpIndex: 10,
+        ops: [
+          // 0: base wall (z in [-2, 0])
+          {
+            opcode: CAD_FEATURE_OP_EXTRUDE,
+            flags: 0,
+            target: -1,
+            tool: -1,
+            a: [0, 0, 0],
+            b: [1, 0, 0],
+            c: [0, 0, 1],
+            p0: -2,
+            p1: 0,
+            p2: 0,
+            p3: 0,
+            profileLoopOffset: 0,
+            profileLoopCount: 1,
+          },
+          // 1: right bend revolve at x=+50 (edge (50,-30)->(50,30), outward=+X, tangent=+Y, axis=-Y, radial=-Z)
+          {
+            opcode: CAD_FEATURE_OP_REVOLVE,
+            flags: 0,
+            target: -1,
+            tool: -1,
+            a: [50, -30, 2],
+            b: [0, -1, 0],
+            c: [0, 0, -1],
+            p0: 90,
+            p1: 0,
+            p2: 0,
+            p3: 0,
+            profileLoopOffset: 1,
+            profileLoopCount: 1,
+          },
+          // 2: right flange wall (origin (52,-30,2), xAxis=(0,0,1), normal=(-1,0,0), extrude -2 -> +X [52..54])
+          {
+            opcode: CAD_FEATURE_OP_EXTRUDE,
+            flags: 0,
+            target: -1,
+            tool: -1,
+            a: [52, -30, 2],
+            b: [0, 0, 1],
+            c: [-1, 0, 0],
+            p0: -2,
+            p1: 0,
+            p2: 0,
+            p3: 0,
+            profileLoopOffset: 2,
+            profileLoopCount: 1,
+          },
+          // 3: fuse base + right bend
+          { opcode: CAD_FEATURE_OP_FUSE, flags: 0, target: 0, tool: 1, a: [0, 0, 0], b: [0, 0, 0], c: [0, 0, 0], p0: 0, p1: 0, p2: 0, p3: 0, profileLoopOffset: 0, profileLoopCount: 0 },
+          // 4: fuse + right flange
+          { opcode: CAD_FEATURE_OP_FUSE, flags: 0, target: 3, tool: 2, a: [0, 0, 0], b: [0, 0, 0], c: [0, 0, 0], p0: 0, p1: 0, p2: 0, p3: 0, profileLoopOffset: 0, profileLoopCount: 0 },
+          // 5: left bend revolve at x=-50 (edge (-50,30)->(-50,-30), outward=-X, tangent=-Y, axis=+Y, radial=-Z)
+          {
+            opcode: CAD_FEATURE_OP_REVOLVE,
+            flags: 0,
+            target: -1,
+            tool: -1,
+            a: [-50, 30, 2],
+            b: [0, 1, 0],
+            c: [0, 0, -1],
+            p0: 90,
+            p1: 0,
+            p2: 0,
+            p3: 0,
+            profileLoopOffset: 3,
+            profileLoopCount: 1,
+          },
+          // 6: left flange wall (origin (-52,30,2), xAxis=(0,0,1), normal=(1,0,0), extrude -2 -> -X [-54..-52])
+          {
+            opcode: CAD_FEATURE_OP_EXTRUDE,
+            flags: 0,
+            target: -1,
+            tool: -1,
+            a: [-52, 30, 2],
+            b: [0, 0, 1],
+            c: [1, 0, 0],
+            p0: -2,
+            p1: 0,
+            p2: 0,
+            p3: 0,
+            profileLoopOffset: 4,
+            profileLoopCount: 1,
+          },
+          // 7: fuse + left bend
+          { opcode: CAD_FEATURE_OP_FUSE, flags: 0, target: 4, tool: 5, a: [0, 0, 0], b: [0, 0, 0], c: [0, 0, 0], p0: 0, p1: 0, p2: 0, p3: 0, profileLoopOffset: 0, profileLoopCount: 0 },
+          // 8: fuse + left flange
+          { opcode: CAD_FEATURE_OP_FUSE, flags: 0, target: 7, tool: 6, a: [0, 0, 0], b: [0, 0, 0], c: [0, 0, 0], p0: 0, p1: 0, p2: 0, p3: 0, profileLoopOffset: 0, profileLoopCount: 0 },
+          // 9: slot cut tool through base
+          {
+            opcode: CAD_FEATURE_OP_EXTRUDE,
+            flags: 0,
+            target: -1,
+            tool: -1,
+            a: [0, 0, 0.5],
+            b: [1, 0, 0],
+            c: [0, 0, 1],
+            p0: -3,
+            p1: 0,
+            p2: 0,
+            p3: 0,
+            profileLoopOffset: 5,
+            profileLoopCount: 1,
+          },
+          // 10: cut slot from U-bracket
+          { opcode: CAD_FEATURE_OP_CUT, flags: 0, target: 8, tool: 9, a: [0, 0, 0], b: [0, 0, 0], c: [0, 0, 0], p0: 0, p1: 0, p2: 0, p3: 0, profileLoopOffset: 0, profileLoopCount: 0 },
+        ],
+        profileXy: [...baseLoop, ...bendMeridian, ...flangeLoop, ...bendMeridian, ...flangeLoop, ...slotCutLoop],
+        profileLoopCounts: [4, 4, 4, 4, 4, slotVertCount],
+        profileLoopZ: [0, 0, 0, 0, 0, 0],
+        pathXyz: [],
+        pathPointCounts: [],
+      },
+      64
+    );
+    const expectedUBracketVol =
+      (100 * 60 + 2 * 30 * 60) * 2 +
+      2 * (Math.PI / 2) * 0.5 * (16 - 4) * 60 -
+      (Math.PI * 16 + 18 * 8) * 2;
+    const uRelErr = Math.abs(uBracketRes.geometry.volume - expectedUBracketVol) / expectedUBracketVol;
+    assert(
+      uBracketRes.geometry.watertight === true &&
+        uBracketRes.geometry.skippedBrepOps === 0 &&
+        uRelErr < 0.01 &&
+        Math.abs(uBracketRes.geometry.bounds.min[0] - -54) < 0.2 &&
+        Math.abs(uBracketRes.geometry.bounds.max[0] - 54) < 0.2 &&
+        Math.abs(uBracketRes.geometry.bounds.min[2] - -2) < 0.1 &&
+        Math.abs(uBracketRes.geometry.bounds.max[2] - 32) < 0.2,
+      `unexpected Wave 7 Manifold-WASM Sheet U-Bracket result: vol=${uBracketRes.geometry.volume} (expected ${expectedUBracketVol}, relErr=${uRelErr}), bounds=${JSON.stringify(uBracketRes.geometry.bounds)}`
+    );
+  }
+
   function verifyBinaryStlBytes(bytes, label) {
     assert(bytes instanceof Uint8Array, `${label}: expected Uint8Array`);
     assert(bytes.byteLength >= 84, `${label}: STL too small (${bytes.byteLength} bytes)`);

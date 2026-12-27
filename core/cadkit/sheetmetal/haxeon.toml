@@ -7,6 +7,7 @@ name = "cadkit.sheetmetal"
 
 [dependencies]
 cadkit = { workspace = true }
+"cadkit.ir" = { workspace = true }
 drawingkit = { workspace = true }
 haxeon-document = { workspace = true }
 haxeon-expression = { workspace = true }

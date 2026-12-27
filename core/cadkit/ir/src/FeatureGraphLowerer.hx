@@ -104,6 +104,7 @@ typedef LoweredProfile2D = {
   final radius:Float;
   final outer:Array<LoweredPoint2D>;
   final holes:Array<Array<LoweredPoint2D>>;
+  final ?outerEdgeIds:Array<String>;
 }
 
 /** Pre-solved constrained sketch profile supplied during live drag fast previews. */
@@ -311,7 +312,7 @@ class FeatureGraphLowerer {
         case "sketch":
           final plane = resolveBlockPlane(node, prefix);
           if (plane == null) return false;
-          final lowered = HxonSketchLowerer.lowerSketchBlock(eval, prefix, plane);
+          final lowered = HxonSketchLowerer.lowerSketchBlock(eval, node, prefix, prefixOf, plane);
           if (lowered == null) return false;
           registerProfile(prefix, blockPath, node.id, lowered);
           return true;
@@ -350,7 +351,7 @@ class FeatureGraphLowerer {
 
         case "block", "cylinder", "import", "extrude", "revolve", "loft", "sweep", "helix", "rib", "thread",
           "shell", "mirror", "split", "draft", "hole", "boolean", "linearPattern", "circularPattern", "fillet",
-          "chamfer":
+          "chamfer", "sheetBase", "sheetFlange", "sheetCut", "sheetHem":
           final rec:HxonBlockEntry = {node: node, prefix: prefix, blockPath: blockPath};
           nodesInOrder.push(rec);
           nodeLookup.set(prefix, rec);

@@ -10,6 +10,7 @@ import cadkit.ir.HxonLowererValues.HxonBoxTrackMeta;
 import cadkit.ir.HxonLowererValues.HxonCylTrackMeta;
 import cadkit.ir.HxonLowererValues.HxonDatumAxis;
 import cadkit.ir.HxonLowererValues.HxonLoweredPath3D;
+import cadkit.ir.HxonSheetLowerer.LoweredSheetModel;
 import componentkit.Blueprint.BlueprintFeature;
 import std.document.Block;
 import std.expression.Evaluator;
@@ -20,6 +21,7 @@ class HxonLowererState {
   public var lastSolidId:Null<String> = null;
   public final importedMeshes:Array<FeatureGraphImportedMesh> = [];
   public final importedMeshIndexByKey:Map<String, Int> = Map();
+  public final sheetMetaById:Map<String, LoweredSheetModel> = Map();
 
   public function new(public final eval:Evaluator, public final profileLookup:Map<String, LoweredProfile2D>,
       public final pathLookup:Map<String, HxonLoweredPath3D>, public final profileSupportLookup:Map<String, String>,
@@ -71,6 +73,10 @@ class HxonFeatureLowerer {
       case "draft": lowerDraft(state, node, prefix, featId);
       case "fillet", "chamfer": lowerFinish(state, node, prefix, featId);
       case "boolean": lowerBoolean(state, node, prefix, featId);
+      case "sheetBase": HxonSheetLowerer.lowerSheetBase(state, node, prefix, featId);
+      case "sheetFlange": HxonSheetLowerer.lowerSheetFlange(state, node, prefix, featId);
+      case "sheetCut": HxonSheetLowerer.lowerSheetCut(state, node, prefix, featId);
+      case "sheetHem": HxonSheetLowerer.lowerSheetHem(state, node, prefix, featId);
       default: false;
     };
   }

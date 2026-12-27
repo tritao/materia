@@ -6,6 +6,7 @@ import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.FeatureGraphLowerer;
 import cadkit.parametric.PartComponent;
 import cadkit.parametric.PreparedManifoldGraph;
+import cadkit.sheetmetal.SheetHxon;
 import componentkit.Blueprint;
 import componentkit.Blueprint.BlueprintBody;
 import componentkit.Blueprint.BlueprintFeature;
@@ -2098,6 +2099,7 @@ part "Drafted Housing" #dh01 {
     testHelixAndRibParity();
     testCounterboreCountersinkAndThreadParity();
     testWave6SplitThroughAllAndBoltCircleParity();
+    testWave7SketchPrimitivesAndSheetMetalParity();
   }
 
   /** Wave 4: Parametric Helix Sweep + Structural Rib (OCCT vs Manifold strict parity + .part.hxon). */
@@ -2558,5 +2560,179 @@ part "Drafted Housing" #dh01 {
 
     checkNoHandleLeaks(before, "testWave6SplitThroughAllAndBoltCircleParity");
     println("Wave 6 Split/through_all/Bolt-Circle parity: PASS!");
+  }
+
+  /** Wave 7: Sketch primitives (`slot`, `polygon`, `ellipse` + cutouts) & Sheet-Metal 3-way parity + Flat Pattern. */
+  static function testWave7SketchPrimitivesAndSheetMetalParity():Void {
+    final before = CadKit.resourceCountsGetChecked();
+    {
+      // 1. Sketch primitives 3-way parity (DocumentHxon analytical OCCT vs BlueprintCompiler OCCT batch vs Manifold strict)
+      final sketchCases:Array<{id:String, source:String, analyticVol:Float, maxRelErr:Float}> = [
+        {
+          id: "test/wave7-plate-hex-slot-ellipse-cutouts",
+          source: 'part "Multi Cutout Plate" #w7mcp {\n'
+            + '  length_unit = "mm"\n'
+            + '  sketch "Plate" #s1 {\n'
+            + '    profile = "rectangle"\n'
+            + '    width = 120mm\n'
+            + '    height = 60mm\n'
+            + '    plane = "XY"\n'
+            + '    cutout "HexPocket" #c1 { profile = "polygon" sides = 6 across_flats = 16mm x = 0mm y = 0mm }\n'
+            + '    cutout "AdjustSlot" #c2 { profile = "slot" length = 24mm width = 8mm x = -38mm y = 0mm angle = 90deg }\n'
+            + '    cutout "OvalCut" #c3 { profile = "ellipse" rx = 12mm ry = 7mm x = 38mm y = 0mm angle = 15deg }\n'
+            + '  }\n'
+            + '  extrude "Body" #e1 { source = #s1 amount = 8mm }\n'
+            + '}\n',
+          analyticVol: (120.0 * 60.0 - (Math.sqrt(3.0) * 0.5) * 16.0 * 16.0
+            - (Math.PI * 16.0 + 16.0 * 8.0) - Math.PI * 12.0 * 7.0) * 8.0,
+          maxRelErr: 0.005
+        },
+        {
+          id: "test/wave7-endpoint-slot-and-through-all-cut",
+          source: 'part "Slot Bracket" #w7sb {\n'
+            + '  length_unit = "mm"\n'
+            + '  sketch "Boss" #s1 { profile = "slot" x1 = -25mm y1 = -10mm x2 = 25mm y2 = 10mm width = 20mm plane = "XY" }\n'
+            + '  extrude "Base" #e1 { source = #s1 amount = 10mm }\n'
+            + '  sketch "MountSlot" #s2 { profile = "slot" length = 24mm width = 8mm center_to_center = true angle = 21.8014095deg plane = "XY" }\n'
+            + '  extrude "CutSlot" #e2 { source = #s2 target = #e1 operation = "cut" through_all = true }\n'
+            + '}\n',
+          analyticVol: ((Math.PI * 100.0 + Math.sqrt(2900.0) * 20.0) - (Math.PI * 16.0 + 24.0 * 8.0)) * 10.0,
+          maxRelErr: 0.005
+        },
+        {
+          id: "test/wave7-polygon-inscribed-and-ellipse-boss",
+          source: 'part "Octagon Ellipse" #w7oe {\n'
+            + '  length_unit = "mm"\n'
+            + '  sketch "Oct" #s1 { profile = "polygon" sides = 8 radius = 15mm inscribed = true plane = "XY" }\n'
+            + '  extrude "Base" #e1 { source = #s1 amount = 6mm }\n'
+            + '  sketch "Oval" #s2 { profile = "ellipse" major_radius = 12mm minor_radius = 7mm angle = 30deg plane = "XY" z = 6mm }\n'
+            + '  extrude "Boss" #e2 { source = #s2 target = #e1 operation = "fuse" amount = 10mm }\n'
+            + '}\n',
+          analyticVol: (8.0 * 15.0 * 15.0 * Math.tan(Math.PI / 8.0)) * 6.0 + (Math.PI * 12.0 * 7.0) * 10.0,
+          maxRelErr: 0.005
+        }
+      ];
+
+      for (tc in sketchCases) {
+        final desc = expectOk(PartComponent.describe(tc.id, tc.source), '${tc.id} PartComponent.describe');
+        final bp = expectOk(desc.build(Map()), '${tc.id} build');
+        final occt = expectOk(BlueprintCompiler.compile(bp), '${tc.id} BlueprintCompiler.compile OCCT');
+        defer occt.close();
+        check(occt.document == null, '${tc.id} lowered .part.hxon executes via native batch');
+        final prev = expectOk(BlueprintCompiler.compileFastPreviewMesh(bp, 64, true),
+          '${tc.id} Manifold fast-preview strict');
+        check(prev.watertight && prev.skippedBrepOps == 0, '${tc.id} Manifold watertight');
+        final docHxon = expectOk(DocumentHxon.parse(tc.source), '${tc.id} DocumentHxon.parse');
+        defer docHxon.close();
+        final docVol = docHxon.result().volume();
+        final occtVol = occt.part.volume();
+        near(docVol, tc.analyticVol, '${tc.id} DocumentHxon vs analytic volume', tc.analyticVol * tc.maxRelErr);
+        near(docVol, occtVol, '${tc.id} DocumentHxon vs BlueprintCompiler OCCT volume', occtVol * tc.maxRelErr);
+        near(prev.volume, occtVol, '${tc.id} Manifold vs OCCT volume', occtVol * tc.maxRelErr);
+        near(prev.volume, docVol, '${tc.id} Manifold vs DocumentHxon volume', docVol * tc.maxRelErr);
+        final ob = occt.part.shape.bounds();
+        final mb = prev.bounds;
+        near(mb.get_min().get_x(), ob.get_min().get_x(), '${tc.id} Manifold vs OCCT minX', 0.1);
+        near(mb.get_max().get_x(), ob.get_max().get_x(), '${tc.id} Manifold vs OCCT maxX', 0.1);
+        near(mb.get_min().get_y(), ob.get_min().get_y(), '${tc.id} Manifold vs OCCT minY', 0.1);
+        near(mb.get_max().get_y(), ob.get_max().get_y(), '${tc.id} Manifold vs OCCT maxY', 0.1);
+        near(mb.get_min().get_z(), ob.get_min().get_z(), '${tc.id} Manifold vs OCCT minZ', 0.05);
+        near(mb.get_max().get_z(), ob.get_max().get_z(), '${tc.id} Manifold vs OCCT maxZ', 0.05);
+      }
+
+      // 2. Sheet-metal U-bracket (sheetBase + 2x 90deg sheetFlange + slot sheetCut + through hole)
+      //    Full 3-way parity: SheetHxon (OCCT SheetSolid) vs BlueprintCompiler OCCT batch vs Manifold strict
+      //    + FlatPattern unfolded blank dimensions & SVG/DXF export layers (`OUTLINE`, `BEND_UP`, `BEND_DOWN`, `CUTOUTS`)!
+      final uBracketSource = 'part "Sheet U-Bracket" #w7ub {\n'
+        + '  length_unit = "mm"\n'
+        + '  output = "h1"\n'
+        + '  sketch "BaseRect" #sb { profile = "rectangle" width = 100mm height = 60mm plane = "XY" }\n'
+        + '  sheetBase "BasePlate" #sh1 { source = #sb material = "steel.mild" thickness = 2mm k_factor = 0.4 }\n'
+        + '  sheetFlange "LeftFlange" #fl1 { source = #sh1 wall = 1 edge_id = "left" length = 30mm angle = 90deg radius = 2mm }\n'
+        + '  sheetFlange "RightFlange" #fl2 { source = #fl1 wall = 1 edge_id = "right" length = 30mm angle = 90deg radius = 2mm }\n'
+        + '  sketch "CenterSlot" #ss { profile = "slot" length = 26mm width = 8mm plane = "XY" }\n'
+        + '  sheetCut "SlotCut" #sc1 { source = #fl2 profile = #ss wall = 1 }\n'
+        + '  hole "MountHole" #h1 { target = #sc1 diameter = 6mm x = 30mm y = 0mm face_axis = [0, 0, -1] face_position = "max" through_all = true }\n'
+        + '}\n';
+      final uExpectedVol = (100.0 * 60.0 + 2.0 * 30.0 * 60.0) * 2.0
+        + 2.0 * (Math.PI * 0.5) * 0.5 * (4.0 * 4.0 - 2.0 * 2.0) * 60.0
+        - ((Math.PI * 16.0 + 18.0 * 8.0) + Math.PI * 9.0) * 2.0;
+
+      final uDesc = expectOk(PartComponent.describe("test/wave7-sheet-u-bracket", uBracketSource),
+        "sheet U-bracket describe");
+      final uBp = expectOk(uDesc.build(Map()), "sheet U-bracket build");
+      final uOcctBatch = expectOk(BlueprintCompiler.compile(uBp), "sheet U-bracket OCCT batch");
+      defer uOcctBatch.close();
+      check(uOcctBatch.document == null, "sheet U-bracket lowered via native FeatureGraph batch");
+      final uManifold = expectOk(BlueprintCompiler.compileFastPreviewMesh(uBp, 64, true),
+        "sheet U-bracket Manifold strict");
+      check(uManifold.watertight && uManifold.skippedBrepOps == 0, "sheet U-bracket Manifold watertight");
+
+      final uSheetDoc = expectOk(SheetHxon.parse(uBracketSource), "sheet U-bracket SheetHxon.parse");
+      defer uSheetDoc.close();
+      final uSheetVol = uSheetDoc.result().volume();
+      final uBatchVol = uOcctBatch.part.volume();
+      near(uSheetVol, uExpectedVol, "sheet U-bracket SheetHxon vs analytic volume", uExpectedVol * 0.005);
+      near(uBatchVol, uSheetVol, "sheet U-bracket OCCT batch vs SheetHxon volume", uSheetVol * 0.005);
+      near(uManifold.volume, uSheetVol, "sheet U-bracket Manifold vs SheetHxon volume", uSheetVol * 0.01);
+
+      final usb = uSheetDoc.result().bounds();
+      final umb = uManifold.bounds;
+      near(umb.get_min().get_x(), usb.get_min().get_x(), "sheet U-bracket minX", 0.2);
+      near(umb.get_max().get_x(), usb.get_max().get_x(), "sheet U-bracket maxX", 0.2);
+      near(umb.get_min().get_y(), usb.get_min().get_y(), "sheet U-bracket minY", 0.2);
+      near(umb.get_max().get_y(), usb.get_max().get_y(), "sheet U-bracket maxY", 0.2);
+      near(umb.get_min().get_z(), usb.get_min().get_z(), "sheet U-bracket minZ", 0.2);
+      near(umb.get_max().get_z(), usb.get_max().get_z(), "sheet U-bracket maxZ", 0.2);
+      near(umb.get_min().get_x(), -54.0, "sheet U-bracket exact minX -54", 0.2);
+      near(umb.get_max().get_x(), 54.0, "sheet U-bracket exact maxX +54", 0.2);
+      near(umb.get_max().get_z(), 32.0, "sheet U-bracket exact maxZ +32", 0.2);
+
+      // Flat pattern check: exact unfolded blank width = 100 + 2 * (30 + (pi/2)*(2 + 0.4*2)) = 168.796459... mm
+      final uFlat = SheetHxon.flatPattern(uSheetDoc) ?? throw Exception("Missing U-bracket flat pattern");
+      check(uFlat.bends().length == 2, 'expected 2 U-bracket bends, got ${uFlat.bends().length}');
+      check(uFlat.regions().length == 1 && uFlat.regions()[0].loops().length == 3,
+        'expected 1 blank region with outer + 2 cutouts (slot + hole), got ${uFlat.regions()[0].loops().length} loops');
+      final uFlatBounds = uFlat.bounds();
+      final expectedFlatWidth = 100.0 + 2.0 * (30.0 + (Math.PI * 0.5) * (2.0 + 0.4 * 2.0));
+      near(uFlatBounds.maxX - uFlatBounds.minX, expectedFlatWidth, "U-bracket unfolded blank width", 1e-4);
+      near(uFlatBounds.maxY - uFlatBounds.minY, 60.0, "U-bracket unfolded blank height", 1e-4);
+      final uSvg = SheetHxon.exportFlat(uSheetDoc, true);
+      check(uSvg.contains('id="OUTLINE"') && uSvg.contains('id="BEND_UP"') && uSvg.contains('id="BEND_DOWN"')
+        && uSvg.contains('id="CUTOUTS"'),
+        "U-bracket flat SVG exports OUTLINE, BEND_UP, BEND_DOWN, and CUTOUTS layers");
+      final uDxf = SheetHxon.exportFlat(uSheetDoc, false);
+      check(uDxf.contains("OUTLINE") && uDxf.contains("BEND_UP") && uDxf.contains("CUTOUTS"),
+        "U-bracket flat DXF exports OUTLINE, BEND_UP, and CUTOUTS layers");
+
+      // 3. Sheet-metal Z-bracket (+90deg UP & -90deg DOWN flanges with material-inside + outer-sharp + relief)
+      final zBracketSource = 'part "Sheet Z-Bracket" #w7zb {\n'
+        + '  length_unit = "mm"\n'
+        + '  output = "fl2"\n'
+        + '  sketch "BaseRect" #sb { profile = "rectangle" width = 80mm height = 40mm plane = "XY" }\n'
+        + '  sheetBase "BasePlate" #sh1 { source = #sb material = "steel.mild" thickness = 2mm k_factor = 0.4 }\n'
+        + '  sheetFlange "UpFlange" #fl1 { source = #sh1 wall = 1 edge_id = "right" length = 24mm angle = 90deg radius = 2mm length_spec = "outer-sharp" position = "material-inside" }\n'
+        + '  sheetFlange "DownFlange" #fl2 { source = #fl1 wall = 1 edge_id = "left" length = 24mm angle = -90deg radius = 2mm length_spec = "outer-sharp" position = "material-inside" }\n'
+        + '}\n';
+      final zDesc = expectOk(PartComponent.describe("test/wave7-sheet-z-bracket", zBracketSource),
+        "sheet Z-bracket describe");
+      final zBp = expectOk(zDesc.build(Map()), "sheet Z-bracket build");
+      final zOcctBatch = expectOk(BlueprintCompiler.compile(zBp), "sheet Z-bracket OCCT batch");
+      defer zOcctBatch.close();
+      final zManifold = expectOk(BlueprintCompiler.compileFastPreviewMesh(zBp, 64, true),
+        "sheet Z-bracket Manifold strict");
+      check(zManifold.watertight && zManifold.skippedBrepOps == 0, "sheet Z-bracket Manifold watertight");
+      final zSheetDoc = expectOk(SheetHxon.parse(zBracketSource), "sheet Z-bracket SheetHxon.parse");
+      defer zSheetDoc.close();
+      final zSheetVol = zSheetDoc.result().volume();
+      near(zOcctBatch.part.volume(), zSheetVol, "sheet Z-bracket OCCT batch vs SheetHxon volume", zSheetVol * 0.005);
+      near(zManifold.volume, zSheetVol, "sheet Z-bracket Manifold vs SheetHxon volume", zSheetVol * 0.01);
+      final zFlat = SheetHxon.flatPattern(zSheetDoc) ?? throw Exception("Missing Z-bracket flat pattern");
+      check(zFlat.bends().length == 2 && zFlat.bends()[0].up() && !zFlat.bends()[1].up(),
+        "Z-bracket flat pattern distinguishes UP and DOWN bend directions");
+    }
+
+    checkNoHandleLeaks(before, "testWave7SketchPrimitivesAndSheetMetalParity");
+    println("Wave 7 Sketch Primitives & Sheet-Metal 3-way parity + FlatPattern: PASS!");
   }
 }

@@ -1385,3 +1385,108 @@ part "Split Bolt Flange" #sbf1 {
     }
   }
 }
+
+@:test function wave7SketchPrimitivesAndSheetMetalLowering():Void {
+  // 1. Plate with inner hex polygon (across_flats), rotated slot, and ellipse cutouts in one sketch
+  final multiSketchHxon =
+    '
+part "Multi Primitive Plate" #mpp1 {
+  length_unit = "mm"
+  sketch "Plate" #s1 {
+    profile = "rectangle"
+    width = 120mm
+    height = 60mm
+    plane = "XY"
+    cutout "HexPocket" #c1 { profile = "polygon" sides = 6 across_flats = 16mm x = 0mm y = 0mm }
+    cutout "AdjustSlot" #c2 { profile = "slot" length = 24mm width = 8mm x = -38mm y = 0mm angle = 90deg }
+    cutout "OvalHole" #c3 { profile = "ellipse" rx = 12mm ry = 7mm x = 38mm y = 0mm angle = 15deg }
+  }
+  extrude "PlateBody" #e1 { source = #s1 amount = 8mm }
+}
+';
+  final multiProg = expectOk(FeatureGraphLowerer.lowerHxonPart(multiSketchHxon));
+  Expect.that(multiProg != null);
+  if (multiProg != null) {
+    Expect.equal(multiProg.ops.length, 1);
+    Expect.equal(multiProg.ops[0].opcode, FeatureGraphOpCode.EXTRUDE);
+    // 1 outer loop + 3 cutout hole loops = 4 loops
+    Expect.equal(multiProg.ops[0].profileLoopCount, 4);
+    Expect.equal(multiProg.profileLoopCounts[0], 4);
+    Expect.equal(multiProg.profileLoopCounts[1], 6);
+    Expect.that(multiProg.profileLoopCounts[2] >= 16);
+    Expect.that(multiProg.profileLoopCounts[3] >= 64);
+    final b = FeatureGraphProgram.estimateBounds(multiProg);
+    Expect.that(b != null);
+    if (b != null) {
+      Expect.that(approx(b.minX, -60.0));
+      Expect.that(approx(b.maxX, 60.0));
+      Expect.that(approx(b.minY, -30.0));
+      Expect.that(approx(b.maxY, 30.0));
+      Expect.that(approx(b.minZ, 0.0));
+      Expect.that(approx(b.maxZ, 8.0));
+    }
+  }
+
+  // 2. Endpoint-defined slot + polygon + ellipse standalone sketches
+  final endpointSlotHxon =
+    '
+part "Diagonal Slot Boss" #dsb1 {
+  length_unit = "mm"
+  sketch "DiagSlot" #s1 { profile = "slot" x1 = -15mm y1 = -10mm x2 = 15mm y2 = 10mm width = 8mm plane = "XY" }
+  extrude "Boss" #e1 { source = #s1 amount = 6mm }
+}
+';
+  final diagProg = expectOk(FeatureGraphLowerer.lowerHxonPart(endpointSlotHxon));
+  Expect.that(diagProg != null);
+  if (diagProg != null) {
+    Expect.equal(diagProg.ops.length, 1);
+    Expect.equal(diagProg.ops[0].opcode, FeatureGraphOpCode.EXTRUDE);
+    Expect.that(diagProg.profileLoopCounts[0] >= 16);
+  }
+
+  // 3. Sheet-metal U-bracket (`sheetBase` + 2x 90deg `sheetFlange` + `sheetCut` slot) lowers to real 3D ops!
+  final sheetUBracketHxon =
+    '
+part "Sheet U-Bracket" #ub1 {
+  length_unit = "mm"
+  output = "sc1"
+  sketch "BaseRect" #sb { profile = "rectangle" width = 100mm height = 60mm plane = "XY" }
+  sheetBase "BaseWall" #sh1 { source = #sb material = "steel.mild" thickness = 2mm k_factor = 0.4 }
+  sheetFlange "LeftFlange" #fl1 { source = #sh1 wall = 1 edge_id = "left" length = 30mm angle = 90deg radius = 2mm }
+  sheetFlange "RightFlange" #fl2 { source = #fl1 wall = 1 edge_id = "right" length = 30mm angle = 90deg radius = 2mm }
+  sketch "CenterSlot" #ss { profile = "slot" length = 26mm width = 8mm plane = "XY" }
+  sheetCut "SlotCut" #sc1 { source = #fl2 profile = #ss wall = 1 }
+}
+';
+  final sheetProg = expectOk(FeatureGraphLowerer.lowerHxonPart(sheetUBracketHxon));
+  Expect.that(sheetProg != null);
+  if (sheetProg != null) {
+    // 1 base extrude + 2 * (1 bend revolve + 1 flange extrude + 2 fuses) + 1 cut extrude + 1 cut = 11 ops
+    Expect.equal(sheetProg.ops.length, 11);
+    var revolveCount = 0;
+    var extrudeCount = 0;
+    var fuseCount = 0;
+    var cutCount = 0;
+    for (op in sheetProg.ops) {
+      if (op.opcode == FeatureGraphOpCode.REVOLVE) revolveCount++;
+      else if (op.opcode == FeatureGraphOpCode.EXTRUDE) extrudeCount++;
+      else if (op.opcode == FeatureGraphOpCode.FUSE) fuseCount++;
+      else if (op.opcode == FeatureGraphOpCode.CUT) cutCount++;
+    }
+    Expect.equal(revolveCount, 2);
+    Expect.equal(extrudeCount, 4);
+    Expect.equal(fuseCount, 4);
+    Expect.equal(cutCount, 1);
+    final sb = FeatureGraphProgram.estimateBounds(sheetProg);
+    Expect.that(sb != null);
+    if (sb != null) {
+      // Base [-50..50] + 2*(R=2 + T=2) = [-54..54], Y in [-30..30], Z in [-2..32]
+      Expect.that(approx(sb.minX, -54.0, 0.2));
+      Expect.that(approx(sb.maxX, 54.0, 0.2));
+      Expect.that(approx(sb.minY, -30.0, 0.2));
+      Expect.that(approx(sb.maxY, 30.0, 0.2));
+      Expect.that(approx(sb.minZ, -2.0, 0.2));
+      Expect.that(approx(sb.maxZ, 32.0, 0.2));
+    }
+  }
+}

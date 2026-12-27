@@ -134,7 +134,25 @@ class FeatureGraphLowerer {
       final region = regions[0];
       final outerRaw = sampleProfileLoop(region.outer(), arcSegments);
       if (!cadkit.ir.FeatureGraphLowerer.isValidSimpleLoop(outerRaw)) return null;
+      final wasCw = FeatureGraphProgram.signedArea2D(outerRaw) < 0.0;
       final outer = FeatureGraphProgram.normalizeLoopWinding(outerRaw, true);
+      final rawEdgeIds:Null<Array<String>> = if (region.outer().length == outerRaw.length) {
+        final ids = [for (c in region.outer()) "sketch:" + c.entityId];
+        if (wasCw) {
+          final rev:Array<String> = [];
+          var idx = ids.length - 1;
+          while (idx >= 0) {
+            final orig = idx == 0 ? (ids.length - 1) : (idx - 1);
+            rev.push(ids[orig]);
+            idx--;
+          }
+          rev;
+        } else {
+          ids;
+        }
+      } else {
+        null;
+      };
       final holes:Array<Array<LoweredPoint2D>> = [];
       for (holeCurves in region.holes()) {
         final raw = sampleProfileLoop(holeCurves, arcSegments);
@@ -154,7 +172,8 @@ class FeatureGraphLowerer {
           height: 0.0,
           radius: 0.0,
           outer: outer,
-          holes: holes
+          holes: holes,
+          outerEdgeIds: rawEdgeIds
         },
         supportId: supportId
       };

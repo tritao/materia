@@ -318,6 +318,24 @@ class FeatureGraphProgram {
     return FeatureGraphGeometry2D.tessellateSlot(length, width, segs);
   }
 
+  /** Deterministic CCW regular N-gon loop. */
+  public static function tessellatePolygon(sides:Int, circumradius:Float,
+      angleDeg:Float = 0.0):Array<{
+        x:Float,
+        y:Float
+      }> {
+    return FeatureGraphGeometry2D.tessellatePolygon(sides, circumradius, angleDeg);
+  }
+
+  /** Deterministic CCW adaptive ellipse loop hitting exact ±rx and ±ry cardinal extrema. */
+  public static function tessellateEllipse(rx:Float, ry:Float,
+      segs:Int = FeatureGraphOpCode.DEFAULT_PROFILE_SEGMENTS):Array<{
+        x:Float,
+        y:Float
+      }> {
+    return FeatureGraphGeometry2D.tessellateEllipse(rx, ry, segs);
+  }
+
   /** Deterministic CCW circle loop with vertex count divisible by 4 for exact cardinal bounds. */
   public static function tessellateCircle(radius:Float,
       segs:Int = FeatureGraphOpCode.DEFAULT_PROFILE_SEGMENTS):Array<{

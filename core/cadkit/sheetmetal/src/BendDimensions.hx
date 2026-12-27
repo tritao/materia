@@ -1,5 +1,7 @@
 package cadkit.sheetmetal;
 
+import cadkit.ir.PartFeatureSemantics;
+import cadkit.ir.PartFeatureSemantics.SheetLengthSpec;
 import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Bend dimensions in millimetres and radians, measured from the concave surface for either sign. */
@@ -22,23 +24,39 @@ class BendDimensions {
   /** `BA = |θ|·(R + K(R/T)·T)`, the neutral length of every bend whatever made its radius (SM-D3). */
   public static function allowance(material:SheetMaterial, radius:Float, angle:Float):Float {
     validate(material.thickness, radius, angle);
-    return Math.abs(angle) * (radius + material.neutralOffset(radius));
+    final k = material.neutralOffset(radius) / material.thickness;
+    return switch PartFeatureSemantics.sheetBendAllowance(material.thickness, radius, angle, k) {
+      case Ok(v): v;
+      case Err(msg): throw SheetDiagnosis("sheet.invalid-angle", msg);
+    };
   }
 
   public static function outsideSetback(thickness:Float, radius:Float, angle:Float):Float {
     validate(thickness, radius, angle);
     sharpAngle(angle);
-    return (radius + thickness) * Math.tan(Math.abs(angle) / 2);
+    return switch PartFeatureSemantics.sheetOutsideSetback(thickness, radius, angle) {
+      case Ok(v): v;
+      case Err(msg): throw SheetDiagnosis("sheet.sharp-length-angle", msg);
+    };
   }
 
   public static function insideSetback(thickness:Float, radius:Float, angle:Float):Float {
     validate(thickness, radius, angle);
     sharpAngle(angle);
-    return radius * Math.tan(Math.abs(angle) / 2);
+    return switch PartFeatureSemantics.sheetInsideSetback(thickness, radius, angle) {
+      case Ok(v): v;
+      case Err(msg): throw SheetDiagnosis("sheet.sharp-length-angle", msg);
+    };
   }
 
   public static function deduction(material:SheetMaterial, radius:Float, angle:Float):Float {
-    return 2 * outsideSetback(material.thickness, radius, angle) - allowance(material, radius, angle);
+    validate(material.thickness, radius, angle);
+    sharpAngle(angle);
+    final k = material.neutralOffset(radius) / material.thickness;
+    return switch PartFeatureSemantics.sheetBendDeduction(material.thickness, radius, angle, k) {
+      case Ok(v): v;
+      case Err(msg): throw SheetDiagnosis("sheet.sharp-length-angle", msg);
+    };
   }
 
   public static function leg(dimension:Float, spec:LengthSpec, thickness:Float, radius:Float, angle:Float):Float {
@@ -47,22 +65,17 @@ class BendDimensions {
       throw SheetDiagnosis("sheet.invalid-flange-length",
         "Flange dimension must be finite");
     }
-    final offset = switch (spec) {
-      case Leg:
-        0.0;
-      case OuterSharp:
-        outsideSetback(thickness, radius, angle);
-      case InnerSharp:
-        insideSetback(thickness, radius, angle);
-      case Tangential:
-        Math.abs(angle) > Math.PI / 2 ? radius + thickness : outsideSetback(thickness, radius, angle);
+    if (spec != LengthSpec.Leg) sharpAngle(angle);
+    final semSpec = switch spec {
+      case Leg: SheetLengthSpec.SheetLeg;
+      case OuterSharp: SheetLengthSpec.SheetOuterSharp;
+      case InnerSharp: SheetLengthSpec.SheetInnerSharp;
+      case Tangential: SheetLengthSpec.SheetTangential;
     };
-    final result = dimension - offset;
-    if (result <= 0) {
-      throw SheetDiagnosis("sheet.invalid-flange-length",
-        "The drawing dimension leaves no straight flange");
-    }
-    return result;
+    return switch PartFeatureSemantics.sheetFlangeLeg(dimension, semSpec, thickness, radius, angle) {
+      case Ok(v): v;
+      case Err(msg): throw SheetDiagnosis("sheet.invalid-flange-length", msg);
+    };
   }
 
   static function sharpAngle(angle:Float):Void {

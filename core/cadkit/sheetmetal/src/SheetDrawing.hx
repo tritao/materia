@@ -8,12 +8,19 @@ import spatialkit.Vec2;
 
 /** Builds an exact 2D drawing from a developed sheet-metal flat pattern. */
 class SheetDrawing {
-  public static function of(flat:FlatPattern):Drawing2D {
+  /**
+   * Build an exact 2D `Drawing2D` from a developed `FlatPattern`.
+   * When `separateCutoutsLayer` is `true`, inner cutout loops are placed on `CUTOUTS`
+   * (`DrawingLayer.Process("CUTOUTS")`) while outer contours remain on `OUTLINE`.
+   */
+  public static function of(flat:FlatPattern, separateCutoutsLayer:Bool = false):Drawing2D {
     final entities:Array<DrawingEntity> = [];
     for (region in flat.regions()) {
-      for (loop in region.loops()) {
-        for (segment in loop) {
-          entities.push(Curve(Outline, segment));
+      final loops = region.loops();
+      for (loopIdx in 0...loops.length) {
+        final layer = (separateCutoutsLayer && loopIdx > 0) ? DrawingLayer.Process("CUTOUTS") : DrawingLayer.Outline;
+        for (segment in loops[loopIdx]) {
+          entities.push(Curve(layer, segment));
         }
       }
     }

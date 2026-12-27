@@ -309,11 +309,91 @@ class DocumentHxonCompiler {
               ? offsetPlane(datumPlaneByRef(data.datum_plane, 'sketch "$path" datum_plane'),
               data.x.value / mmPerUnit, data.y.value / mmPerUnit, data.z.value / mmPerUnit)
               : resolvePlane(data.plane, data.x.value / mmPerUnit, data.y.value / mmPerUnit, data.z.value / mmPerUnit);
-            final feat = cadDoc.add(SketchFeature(data.profile,
-              data.width.value / mmPerUnit,
-              data.height.value / mmPerUnit,
-              plane,
-              data.radius.value / mmPerUnit));
+            final outerPrim = switch PartFeatureSemantics.resolveSketchPrimitive(data.profile,
+              0.0,
+              0.0,
+              data.width == null ? null : data.width.value / mmPerUnit,
+              data.height == null ? null : data.height.value / mmPerUnit,
+              data.length == null ? null : data.length.value / mmPerUnit,
+              data.radius == null ? null : data.radius.value / mmPerUnit,
+              data.diameter == null ? null : data.diameter.value / mmPerUnit,
+              data.x1 == null ? null : data.x1.value / mmPerUnit,
+              data.y1 == null ? null : data.y1.value / mmPerUnit,
+              data.x2 == null ? null : data.x2.value / mmPerUnit,
+              data.y2 == null ? null : data.y2.value / mmPerUnit,
+              data.center_to_center,
+              data.sides == null ? null : data.sides * 1.0,
+              data.across_flats == null ? null : data.across_flats.value / mmPerUnit,
+              data.inscribed,
+              data.circumscribed,
+              data.rx == null ? null : data.rx.value / mmPerUnit,
+              data.ry == null ? null : data.ry.value / mmPerUnit,
+              data.major_radius == null ? null : data.major_radius.value / mmPerUnit,
+              data.minor_radius == null ? null : data.minor_radius.value / mmPerUnit,
+              data.angle.value * (180.0 / Math.PI)) {
+                case Ok(p): p;
+                case Err(reason): throw ParametricError('sketch "${labelOf(data.header)}": $reason');
+              };
+            final cutouts:Array<PartFeatureSemantics.ResolvedSketchPrimitive2D> = [];
+            for (cut in data.cutout) {
+              if (!cut.active) continue;
+              final cPrim = switch PartFeatureSemantics.resolveSketchPrimitive(cut.profile,
+                cut.x.value / mmPerUnit,
+                cut.y.value / mmPerUnit,
+                cut.width == null ? null : cut.width.value / mmPerUnit,
+                cut.height == null ? null : cut.height.value / mmPerUnit,
+                cut.length == null ? null : cut.length.value / mmPerUnit,
+                cut.radius == null ? null : cut.radius.value / mmPerUnit,
+                cut.diameter == null ? null : cut.diameter.value / mmPerUnit,
+                cut.x1 == null ? null : cut.x1.value / mmPerUnit,
+                cut.y1 == null ? null : cut.y1.value / mmPerUnit,
+                cut.x2 == null ? null : cut.x2.value / mmPerUnit,
+                cut.y2 == null ? null : cut.y2.value / mmPerUnit,
+                cut.center_to_center,
+                cut.sides == null ? null : cut.sides * 1.0,
+                cut.across_flats == null ? null : cut.across_flats.value / mmPerUnit,
+                cut.inscribed,
+                cut.circumscribed,
+                cut.rx == null ? null : cut.rx.value / mmPerUnit,
+                cut.ry == null ? null : cut.ry.value / mmPerUnit,
+                cut.major_radius == null ? null : cut.major_radius.value / mmPerUnit,
+                cut.minor_radius == null ? null : cut.minor_radius.value / mmPerUnit,
+                cut.angle.value * (180.0 / Math.PI)) {
+                  case Ok(p): p;
+                  case Err(reason): throw ParametricError('cutout "${labelOf(cut.header)}": $reason');
+                };
+              cutouts.push(cPrim);
+            }
+            final hasSimpleLegacyParams = cutouts.length == 0
+              && Math.abs(data.angle.value) <= 1e-12
+              && data.length == null && data.diameter == null
+              && data.x1 == null && data.y1 == null && data.x2 == null && data.y2 == null
+              && !data.center_to_center
+              && (data.profile == "rectangle" || data.profile == "rounded-rectangle"
+              || data.profile == "circle" || data.profile == "slot")
+              && data.width != null;
+            final wVal = switch outerPrim {
+              case PrimRect(_, _, w, _, _): w;
+              case PrimRoundedRect(_, _, w, _, _, _): w;
+              case PrimCircle(_, _, r): r;
+              case PrimSlot(s): s.overallLength;
+              case PrimPolygon(p): p.circumradius * 2.0;
+              case PrimEllipse(e): e.rx * 2.0;
+            };
+            final hVal = switch outerPrim {
+              case PrimRect(_, _, _, h, _): h;
+              case PrimRoundedRect(_, _, _, h, _, _): h;
+              case PrimCircle(_, _, _): 1.0;
+              case PrimSlot(s): s.width;
+              case PrimPolygon(p): p.circumradius * 2.0;
+              case PrimEllipse(e): e.ry * 2.0;
+            };
+            final rVal = switch outerPrim {
+              case PrimRoundedRect(_, _, _, _, r, _): r;
+              default: 0.0;
+            };
+            final feat = cadDoc.add(SketchFeature(data.profile, wVal, hVal, plane, rVal,
+              hasSimpleLegacyParams ? null : outerPrim, cutouts));
             {
               header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: false
             };
@@ -1019,8 +1099,8 @@ class DocumentHxonCompiler {
             final ext = extensionByKind.get(node.kind);
             if (ext != null) {
               ext.compileBlock(node.kind, path, node, part, cadDoc, mmPerUnit, compileByRef);
-            } else if (node.kind == "sheetBase" || node.kind == "sheetFlange" || node.kind == "sheetHem"
-              || node.kind == "sheetRip" || node.kind == "sheetCorner") {
+            } else if (node.kind == "sheetBase" || node.kind == "sheetFlange" || node.kind == "sheetCut"
+              || node.kind == "sheetHem" || node.kind == "sheetRip" || node.kind == "sheetCorner") {
               throw ParametricError('Extension block "${node.kind}" requires a registered PartHxonExtension (use SheetHxon.parse or pass SheetHxon.extensions())');
             } else {
               null;

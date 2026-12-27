@@ -2,8 +2,11 @@ package cadkit.sheetmetal;
 
 import drawingkit.dxf.Segment;
 
+import cadkit.ir.PartFeatureSemantics;
+import cadkit.ir.PartFeatureSemantics.ResolvedSketchPrimitive2D;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
+import cadkit.parametric.features.ProfileFeature;
 import cadkit.sketch.ProfileCurve;
 import cadkit.sketch.ProfileRegion;
 import materialkit.sheetmetal.SheetDiagnosis;
@@ -109,6 +112,162 @@ class SheetProfile {
     }
     return {segments: segments, identities: identities};
   }
+  /** Convert a single-source `ResolvedSketchPrimitive2D` (plus optional cutouts) into a `WallOutline`. */
+  public static function fromPrimitive(outer:ResolvedSketchPrimitive2D,
+      cutouts:ReadonlyArray<ResolvedSketchPrimitive2D>, source:Plane, target:Plane):WallOutline {
+    if (Math.abs(source.normal.dot(target.normal)) < 1 - 1e-9) {
+      throw SheetDiagnosis("sheet.cut-plane",
+        "Sketch and wall planes must be parallel");
+    }
+    final outerLoop = primitiveLoop(outer, source, target, false, "sketch");
+    final holeLoops = [
+      for (i in 0...cutouts.length) primitiveLoop(cutouts[i], source, target, true, 'cutout$i')
+    ];
+    final identities = [outerLoop.identities];
+    for (h in holeLoops) identities.push(h.identities);
+    return WallOutline(outerLoop.segments, [for (h in holeLoops) h.segments], identities);
+  }
+
+  /** Convert a `ProfileFeature` region into a `WallOutline` in `target` plane coordinates. */
+  public static function fromProfileFeature(profile:ProfileFeature, target:Plane):WallOutline {
+    final geom = profile.geometry();
+    final regions = geom.regions();
+    if (regions.length != 1) {
+      throw SheetDiagnosis("sheet.base-region-count",
+        "A sheet profile requires one connected region, got " + regions.length);
+    }
+    return region(regions[0], profile.plane, target);
+  }
+
+  static function primitiveLoop(prim:ResolvedSketchPrimitive2D, source:Plane, target:Plane, clockwise:Bool,
+      idPrefix:String):{
+        segments:Array<Segment>,
+        identities:Array<String>
+      } {
+    final orientation = source.normal.dot(target.normal) > 0 ? 1 : -1;
+    var segments:Array<Segment> = [];
+    final identities:Array<String> = [];
+
+    function pushPoly(pts:Array<{x:Float, y:Float}>, ids:Array<String>):Void {
+      for (i in 0...pts.length) {
+        final a = point(Vector(pts[i].x, pts[i].y), source, target);
+        final b = point(Vector(pts[(i + 1) % pts.length].x, pts[(i + 1) % pts.length].y), source, target);
+        segments.push(Segment.line(a, b));
+        identities.push(i < ids.length ? ids[i] : '$idPrefix:e$i');
+      }
+    }
+
+    switch prim {
+      case PrimRect(_, _, _, _, _):
+        final pts = PartFeatureSemantics.tessellateSketchPrimitive2D(prim);
+        final ids = idPrefix == "sketch"
+          ? PartFeatureSemantics.primitiveEdgeIds(prim)
+          : ['$idPrefix:bottom', '$idPrefix:right', '$idPrefix:top', '$idPrefix:left'];
+        pushPoly(pts, ids);
+      case PrimPolygon(_):
+        final pts = PartFeatureSemantics.tessellateSketchPrimitive2D(prim);
+        final ids = [for (k in 0...pts.length) '$idPrefix:e$k'];
+        pushPoly(pts, ids);
+      case PrimCircle(cx, cy, r):
+        final c = point(Vector(cx, cy), source, target);
+        segments.push(Segment.arc(c, r, 0.0, Math.PI * orientation));
+        segments.push(Segment.arc(c, r, Math.PI * orientation, Math.PI * orientation));
+        identities.push('$idPrefix:a');
+        identities.push('$idPrefix:b');
+      case PrimSlot(slot):
+        if (slot.isCircle || (slot.overallLength - slot.width) <= 1e-9) {
+          final c = point(Vector(slot.cx, slot.cy), source, target);
+          final r = slot.width * 0.5;
+          segments.push(Segment.arc(c, r, 0.0, Math.PI * orientation));
+          segments.push(Segment.arc(c, r, Math.PI * orientation, Math.PI * orientation));
+          identities.push('$idPrefix:a');
+          identities.push('$idPrefix:b');
+        } else {
+          final r = slot.width * 0.5;
+          final cOff = (slot.overallLength - slot.width) * 0.5;
+          final cosA = Math.cos(slot.angleRad);
+          final sinA = Math.sin(slot.angleRad);
+          function localToTarget(lx:Float, ly:Float):Vec2 {
+            final sx = slot.cx + lx * cosA - ly * sinA;
+            final sy = slot.cy + lx * sinA + ly * cosA;
+            return point(Vector(sx, sy), source, target);
+          }
+          final p0 = localToTarget(-cOff, -r);
+          final p1 = localToTarget(cOff, -r);
+          final p2 = localToTarget(cOff, r);
+          final p3 = localToTarget(-cOff, r);
+          final cR = localToTarget(cOff, 0.0);
+          final cL = localToTarget(-cOff, 0.0);
+          segments.push(Segment.line(p0, p1));
+          identities.push('$idPrefix:bottom');
+          segments.push(Segment.arc(cR, r, Math.atan2(p1.y - cR.y, p1.x - cR.x), Math.PI * orientation));
+          identities.push('$idPrefix:right');
+          segments.push(Segment.line(p2, p3));
+          identities.push('$idPrefix:top');
+          segments.push(Segment.arc(cL, r, Math.atan2(p3.y - cL.y, p3.x - cL.x), Math.PI * orientation));
+          identities.push('$idPrefix:left');
+        }
+      case PrimRoundedRect(cx, cy, w, h, r, angleRad):
+        final hx = w * 0.5;
+        final hy = h * 0.5;
+        final cosA = Math.cos(angleRad);
+        final sinA = Math.sin(angleRad);
+        function localToTarget(lx:Float, ly:Float):Vec2 {
+          final sx = cx + lx * cosA - ly * sinA;
+          final sy = cy + lx * sinA + ly * cosA;
+          return point(Vector(sx, sy), source, target);
+        }
+        final b0 = localToTarget(-hx + r, -hy);
+        final b1 = localToTarget(hx - r, -hy);
+        final r0 = localToTarget(hx, -hy + r);
+        final r1 = localToTarget(hx, hy - r);
+        final t0 = localToTarget(hx - r, hy);
+        final t1 = localToTarget(-hx + r, hy);
+        final l0 = localToTarget(-hx, hy - r);
+        final l1 = localToTarget(-hx, -hy + r);
+        final cBR = localToTarget(hx - r, -hy + r);
+        final cTR = localToTarget(hx - r, hy - r);
+        final cTL = localToTarget(-hx + r, hy - r);
+        final cBL = localToTarget(-hx + r, -hy + r);
+        final qSweep = (Math.PI * 0.5) * orientation;
+        segments.push(Segment.line(b0, b1));
+        identities.push('$idPrefix:bottom');
+        segments.push(Segment.arc(cBR, r, Math.atan2(b1.y - cBR.y, b1.x - cBR.x), qSweep));
+        identities.push('$idPrefix:corner-br');
+        segments.push(Segment.line(r0, r1));
+        identities.push('$idPrefix:right');
+        segments.push(Segment.arc(cTR, r, Math.atan2(r1.y - cTR.y, r1.x - cTR.x), qSweep));
+        identities.push('$idPrefix:corner-tr');
+        segments.push(Segment.line(t0, t1));
+        identities.push('$idPrefix:top');
+        segments.push(Segment.arc(cTL, r, Math.atan2(t1.y - cTL.y, t1.x - cTL.x), qSweep));
+        identities.push('$idPrefix:corner-tl');
+        segments.push(Segment.line(l0, l1));
+        identities.push('$idPrefix:left');
+        segments.push(Segment.arc(cBL, r, Math.atan2(l1.y - cBL.y, l1.x - cBL.x), qSweep));
+        identities.push('$idPrefix:corner-bl');
+      case PrimEllipse(_):
+        final pts = PartFeatureSemantics.tessellateSketchPrimitive2D(prim, 64);
+        final ids = [for (k in 0...pts.length) '$idPrefix:e$k'];
+        pushPoly(pts, ids);
+    }
+
+    var area = 0.0;
+    for (seg in segments) area += seg.area();
+    if ((area < 0.0) != clockwise) {
+      final reversed:Array<Segment> = [];
+      var idx = segments.length;
+      while (idx > 0) {
+        final seg = segments[--idx];
+        reversed.push(seg.isLine() ? Segment.line(seg.end, seg.start) : Segment.arc(seg.arcCenter(), seg.radius,
+          seg.startAngle + seg.sweep, -seg.sweep));
+      }
+      identities.reverse();
+      segments = reversed;
+    }
+    return {segments: segments, identities: identities};
+  }
+
   static function point(local:Vector, source:Plane, target:Plane):Vec2 {
     final transformed = target.toLocal(source.toWorld(local));
     return Vec2(transformed.x, transformed.y);

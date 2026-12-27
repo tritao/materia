@@ -1,4 +1,5 @@
 import cadkit.ir.FeatureGraphLowerer;
+import cadkit.ir.FeatureGraphProgram;
 import cadkit.ir.FeatureGraphProgram.FeatureGraphOpCode;
 import componentkit.Blueprint.BlueprintFeature;
 import machines.web.ConfiguratorWasm;
@@ -899,6 +900,55 @@ class MachinesWebConfiguratorTests {
       Expect.that(Math.abs(flangeLowered.ops[1].ax - 30.0) < 1e-6);
       Expect.equal(flangeLowered.ops[7].opcode, FeatureGraphOpCode.SPLIT);
       Expect.equal(flangeLowered.ops[7].flags, FeatureGraphOpCode.SPLIT_FLAG_KEEP_POSITIVE);
+    }
+
+    // 13. Wave 7: Sketch primitives (`slot`, `polygon`, `ellipse` + cutouts) & sheet-metal U-bracket lowering
+    final wave7PlateSrc = 'part "wave7_plate" #w7p {\n'
+      + '  length_unit = "mm"\n'
+      + '  sketch "Plate" #s1 {\n'
+      + '    profile = "rectangle" width = 120mm height = 60mm plane = "XY"\n'
+      + '    cutout "Hex" #c1 { profile = "polygon" sides = 6 across_flats = 16mm x = 0mm y = 0mm }\n'
+      + '    cutout "Slot" #c2 { profile = "slot" length = 24mm width = 8mm x = -38mm y = 0mm angle = 90deg }\n'
+      + '    cutout "Oval" #c3 { profile = "ellipse" rx = 12mm ry = 7mm x = 38mm y = 0mm }\n'
+      + '  }\n'
+      + '  extrude "Body" #e1 { source = #s1 amount = 8mm }\n'
+      + '}\n';
+    final wave7PlateProg = switch FeatureGraphLowerer.lowerHxonPart(wave7PlateSrc) {
+      case Ok(p): p;
+      case Err(e): throw Exception('wave7 plate lowerHxonPart failed: $e');
+    };
+    Expect.that(wave7PlateProg != null);
+    if (wave7PlateProg != null) {
+      Expect.equal(wave7PlateProg.ops.length, 1);
+      Expect.equal(wave7PlateProg.ops[0].opcode, FeatureGraphOpCode.EXTRUDE);
+      Expect.equal(wave7PlateProg.ops[0].profileLoopCount, 4);
+      Expect.equal(wave7PlateProg.profileLoopCounts[1], 6);
+    }
+
+    final wave7SheetSrc = 'part "wave7_ubracket" #w7ub {\n'
+      + '  length_unit = "mm"\n'
+      + '  output = "sc1"\n'
+      + '  sketch "BaseRect" #sb { profile = "rectangle" width = 100mm height = 60mm plane = "XY" }\n'
+      + '  sheetBase "Base" #sh1 { source = #sb material = "steel.mild" thickness = 2mm k_factor = 0.4 }\n'
+      + '  sheetFlange "Left" #fl1 { source = #sh1 wall = 1 edge_id = "left" length = 30mm angle = 90deg radius = 2mm }\n'
+      + '  sheetFlange "Right" #fl2 { source = #fl1 wall = 1 edge_id = "right" length = 30mm angle = 90deg radius = 2mm }\n'
+      + '  sketch "Slot" #ss { profile = "slot" length = 26mm width = 8mm plane = "XY" }\n'
+      + '  sheetCut "SlotCut" #sc1 { source = #fl2 profile = #ss wall = 1 }\n'
+      + '}\n';
+    final wave7SheetProg = switch FeatureGraphLowerer.lowerHxonPart(wave7SheetSrc) {
+      case Ok(p): p;
+      case Err(e): throw Exception('wave7 sheet lowerHxonPart failed: $e');
+    };
+    Expect.that(wave7SheetProg != null);
+    if (wave7SheetProg != null) {
+      Expect.equal(wave7SheetProg.ops.length, 11);
+      final b = FeatureGraphProgram.estimateBounds(wave7SheetProg);
+      Expect.that(b != null);
+      if (b != null) {
+        Expect.that(Math.abs(b.minX - (-54.0)) < 0.2);
+        Expect.that(Math.abs(b.maxX - 54.0) < 0.2);
+        Expect.that(Math.abs(b.maxZ - 32.0) < 0.2);
+      }
     }
   }
 

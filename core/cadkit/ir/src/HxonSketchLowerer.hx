@@ -12,72 +12,49 @@ import std.schema.HxonPath;
 
 /** Internal 2D sketch, profile, and unconstrained polygon/open-path lowering helpers for `FeatureGraphLowerer`. */
 class HxonSketchLowerer {
-  public static function lowerSketchBlock(eval:Evaluator, prefix:String,
-      plane:LoweredPlane3D):Null<LoweredProfile2D> {
-    final profile = HxonLowererValues.resolveText(eval, '$prefix.profile', "");
-    switch profile {
-      case "rectangle":
-        final w = HxonLowererValues.resolveOptNum(eval, '$prefix.width');
-        final h = HxonLowererValues.resolveNum(eval, '$prefix.height', 1.0);
-        if (w == null || !Math.isFinite(w) || !Math.isFinite(h) || w <= 0.0 || h <= 0.0) return null;
-        final hw = w * 0.5;
-        final hh = h * 0.5;
-        return {
+  public static function lowerSketchBlock(eval:Evaluator, node:Block, prefix:String,
+      prefixOf:Map<Block, String>, plane:LoweredPlane3D):Null<LoweredProfile2D> {
+    final outerPrim = resolveSketchNodePrimitive(eval, node, prefix, false);
+    if (outerPrim == null) return null;
+
+    final holes:Array<Array<LoweredPoint2D>> = [];
+    for (ch in node.children) {
+      if (ch.kind != "cutout") return null;
+      final cp = prefixOf.get(ch) ?? HxonPath.blockPath(ch);
+      if (!HxonLowererValues.resolveBool(eval, '$cp.active', true)) continue;
+      final cutPrim = resolveSketchNodePrimitive(eval, ch, cp, true);
+      if (cutPrim == null) return null;
+      final cutPts = [
+        for (pt in PartFeatureSemantics.tessellateSketchPrimitive2D(cutPrim,
+          FeatureGraphOpCode.DEFAULT_PROFILE_SEGMENTS))
+          {x: pt.x, y: pt.y}
+      ];
+      if (!isValidSimpleLoop(cutPts)) return null;
+      holes.push(FeatureGraphProgram.normalizeLoopWinding(cutPts, false));
+    }
+
+    final edgeIds = PartFeatureSemantics.primitiveEdgeIds(outerPrim);
+    final hasHoles = holes.length > 0;
+    return switch outerPrim {
+      case PrimRect(cx, cy, w, h, angleRad):
+        final isAligned = Math.abs(cx) <= 1e-12 && Math.abs(cy) <= 1e-12 && Math.abs(angleRad) <= 1e-12;
+        final pts = [for (pt in PartFeatureSemantics.tessellateSketchPrimitive2D(outerPrim)) {x: pt.x, y: pt.y}];
+        {
           plane: plane,
-          shapeKind: "rectangle",
-          isRectangle: true,
+          shapeKind: isAligned && !hasHoles ? "rectangle" : "",
+          isRectangle: isAligned && !hasHoles,
           isCircle: false,
           width: w,
           height: h,
           radius: 0.0,
-          outer: [
-            {x: -hw, y: -hh},
-            {x: hw, y: -hh},
-            {x: hw, y: hh},
-            {x: -hw, y: hh}
-          ],
-          holes: []
+          outer: pts,
+          holes: holes,
+          outerEdgeIds: edgeIds
         };
-      case "circle":
-        final r = HxonLowererValues.resolveOptNum(eval, '$prefix.width');
-        if (r == null || !Math.isFinite(r) || r <= 0.0) return null;
-        return {
-          plane: plane,
-          shapeKind: "circle",
-          isRectangle: false,
-          isCircle: true,
-          width: r,
-          height: r,
-          radius: r,
-          outer: [],
-          holes: []
-        };
-      case "rounded-rectangle", "rounded_rect", "rounded_rectangle":
-        final w = HxonLowererValues.resolveOptNum(eval, '$prefix.width');
-        final h = HxonLowererValues.resolveNum(eval, '$prefix.height', 1.0);
-        final r = HxonLowererValues.resolveNum(eval, '$prefix.radius', 0.0);
-        if (w == null || !Math.isFinite(w) || !Math.isFinite(h) || !Math.isFinite(r) || w <= 0.0 || h <= 0.0
-          || r <= 0.0 || r * 2.0 >= Math.min(w, h)) {
-          return null;
-        }
-        return {
-          plane: plane,
-          shapeKind: "rounded_rect",
-          isRectangle: false,
-          isCircle: false,
-          width: w,
-          height: h,
-          radius: r,
-          outer: [],
-          holes: []
-        };
-      case "slot":
-        final w = HxonLowererValues.resolveOptNum(eval, '$prefix.width');
-        final h = HxonLowererValues.resolveNum(eval, '$prefix.height', 1.0);
-        if (w == null || !Math.isFinite(w) || !Math.isFinite(h) || w <= 0.0 || h <= 0.0 || w < h) return null;
-        if (Math.abs(w - h) <= 1e-9) {
-          final r = h * 0.5;
-          return {
+      case PrimCircle(cx, cy, r):
+        final isCentered = Math.abs(cx) <= 1e-12 && Math.abs(cy) <= 1e-12;
+        if (isCentered && !hasHoles) {
+          {
             plane: plane,
             shapeKind: "circle",
             isRectangle: false,
@@ -88,26 +65,200 @@ class HxonSketchLowerer {
             outer: [],
             holes: []
           };
+        } else {
+          final pts = [
+            for (pt in PartFeatureSemantics.tessellateSketchPrimitive2D(outerPrim,
+              FeatureGraphOpCode.DEFAULT_PROFILE_SEGMENTS))
+              {x: pt.x, y: pt.y}
+          ];
+          {
+            plane: plane,
+            shapeKind: "",
+            isRectangle: false,
+            isCircle: false,
+            width: r,
+            height: r,
+            radius: r,
+            outer: pts,
+            holes: holes
+          };
         }
-        return {
+      case PrimRoundedRect(cx, cy, w, h, r, angleRad):
+        final isAligned = Math.abs(cx) <= 1e-12 && Math.abs(cy) <= 1e-12 && Math.abs(angleRad) <= 1e-12;
+        if (isAligned && !hasHoles) {
+          {
+            plane: plane,
+            shapeKind: "rounded_rect",
+            isRectangle: false,
+            isCircle: false,
+            width: w,
+            height: h,
+            radius: r,
+            outer: [],
+            holes: []
+          };
+        } else {
+          final pts = [
+            for (pt in PartFeatureSemantics.tessellateSketchPrimitive2D(outerPrim,
+              FeatureGraphOpCode.DEFAULT_PROFILE_SEGMENTS))
+              {x: pt.x, y: pt.y}
+          ];
+          {
+            plane: plane,
+            shapeKind: "",
+            isRectangle: false,
+            isCircle: false,
+            width: w,
+            height: h,
+            radius: r,
+            outer: pts,
+            holes: holes
+          };
+        }
+      case PrimSlot(slot):
+        final isAligned = Math.abs(slot.cx) <= 1e-12 && Math.abs(slot.cy) <= 1e-12
+          && Math.abs(slot.angleRad) <= 1e-12;
+        if (isAligned && !hasHoles && slot.isCircle) {
+          final r = slot.width * 0.5;
+          {
+            plane: plane,
+            shapeKind: "circle",
+            isRectangle: false,
+            isCircle: true,
+            width: r,
+            height: r,
+            radius: r,
+            outer: [],
+            holes: []
+          };
+        } else if (isAligned && !hasHoles) {
+          {
+            plane: plane,
+            shapeKind: "slot",
+            isRectangle: false,
+            isCircle: false,
+            width: slot.overallLength,
+            height: slot.width,
+            radius: 0.0,
+            outer: [],
+            holes: []
+          };
+        } else {
+          final pts = [
+            for (pt in PartFeatureSemantics.tessellateSlot2D(slot, FeatureGraphOpCode.DEFAULT_PROFILE_SEGMENTS))
+              {x: pt.x, y: pt.y}
+          ];
+          {
+            plane: plane,
+            shapeKind: "",
+            isRectangle: false,
+            isCircle: false,
+            width: slot.overallLength,
+            height: slot.width,
+            radius: slot.width * 0.5,
+            outer: pts,
+            holes: holes
+          };
+        }
+      case PrimPolygon(poly):
+        final pts = [for (pt in PartFeatureSemantics.polygonVertices2D(poly)) {x: pt.x, y: pt.y}];
+        {
           plane: plane,
-          shapeKind: "slot",
+          shapeKind: "",
           isRectangle: false,
           isCircle: false,
-          width: w,
-          height: h,
-          radius: 0.0,
-          outer: [],
-          holes: []
+          width: poly.circumradius * 2.0,
+          height: poly.circumradius * 2.0,
+          radius: poly.circumradius,
+          outer: pts,
+          holes: holes,
+          outerEdgeIds: edgeIds
         };
-      default:
-        return null;
+      case PrimEllipse(ell):
+        final pts = [
+          for (pt in PartFeatureSemantics.tessellateEllipse2D(ell, FeatureGraphOpCode.DEFAULT_PROFILE_SEGMENTS))
+            {x: pt.x, y: pt.y}
+        ];
+        {
+          plane: plane,
+          shapeKind: "",
+          isRectangle: false,
+          isCircle: false,
+          width: ell.rx * 2.0,
+          height: ell.ry * 2.0,
+          radius: Math.max(ell.rx, ell.ry),
+          outer: pts,
+          holes: holes
+        };
+    };
+  }
+
+  static function resolveSketchNodePrimitive(eval:Evaluator, node:Block, prefix:String,
+      useLocalXY:Bool):Null<PartFeatureSemantics.ResolvedSketchPrimitive2D> {
+    final profile = HxonLowererValues.resolveText(eval, '$prefix.profile', "");
+    final cx = useLocalXY ? HxonLowererValues.resolveNum(eval, '$prefix.x', 0.0) : 0.0;
+    final cy = useLocalXY ? HxonLowererValues.resolveNum(eval, '$prefix.y', 0.0) : 0.0;
+    final widthOpt = node.field("width") != null ? HxonLowererValues.resolveOptNum(eval, '$prefix.width') : null;
+    final heightOpt = node.field("height") != null ? HxonLowererValues.resolveOptNum(eval, '$prefix.height') : null;
+    final lengthOpt = node.field("length") != null ? HxonLowererValues.resolveOptNum(eval, '$prefix.length') : null;
+    final radiusOpt = node.field("radius") != null ? HxonLowererValues.resolveOptNum(eval, '$prefix.radius') : null;
+    final diaOpt = node.field("diameter") != null ? HxonLowererValues.resolveOptNum(eval, '$prefix.diameter') : null;
+    final x1Opt = node.field("x1") != null ? HxonLowererValues.resolveOptNum(eval, '$prefix.x1') : null;
+    final y1Opt = node.field("y1") != null ? HxonLowererValues.resolveOptNum(eval, '$prefix.y1') : null;
+    final x2Opt = node.field("x2") != null ? HxonLowererValues.resolveOptNum(eval, '$prefix.x2') : null;
+    final y2Opt = node.field("y2") != null ? HxonLowererValues.resolveOptNum(eval, '$prefix.y2') : null;
+    final c2c = HxonLowererValues.resolveBool(eval, '$prefix.center_to_center', false);
+    final sidesOpt = node.field("sides") != null ? HxonLowererValues.resolveOptNum(eval, '$prefix.sides') : null;
+    final afOpt = node.field("across_flats") != null
+      ? HxonLowererValues.resolveOptNum(eval, '$prefix.across_flats')
+      : null;
+    final inscribedOpt:Null<Bool> = node.field("inscribed") != null
+      ? HxonLowererValues.resolveBool(eval, '$prefix.inscribed', false)
+      : null;
+    final circumscribedOpt:Null<Bool> = node.field("circumscribed") != null
+      ? HxonLowererValues.resolveBool(eval, '$prefix.circumscribed', true)
+      : null;
+    final rxOpt = node.field("rx") != null ? HxonLowererValues.resolveOptNum(eval, '$prefix.rx') : null;
+    final ryOpt = node.field("ry") != null ? HxonLowererValues.resolveOptNum(eval, '$prefix.ry') : null;
+    final majOpt = node.field("major_radius") != null
+      ? HxonLowererValues.resolveOptNum(eval, '$prefix.major_radius')
+      : null;
+    final minOpt = node.field("minor_radius") != null
+      ? HxonLowererValues.resolveOptNum(eval, '$prefix.minor_radius')
+      : null;
+    final angleDeg = HxonLowererValues.resolveAngleDeg(eval, '$prefix.angle', 0.0);
+
+    // Reject fields that were authored but failed expression resolution.
+    if ((node.field("width") != null && widthOpt == null)
+      || (node.field("height") != null && heightOpt == null)
+      || (node.field("length") != null && lengthOpt == null)
+      || (node.field("radius") != null && radiusOpt == null)
+      || (node.field("diameter") != null && diaOpt == null)
+      || (node.field("x1") != null && x1Opt == null)
+      || (node.field("y1") != null && y1Opt == null)
+      || (node.field("x2") != null && x2Opt == null)
+      || (node.field("y2") != null && y2Opt == null)
+      || (node.field("sides") != null && sidesOpt == null)
+      || (node.field("across_flats") != null && afOpt == null)
+      || (node.field("rx") != null && rxOpt == null)
+      || (node.field("ry") != null && ryOpt == null)
+      || (node.field("major_radius") != null && majOpt == null)
+      || (node.field("minor_radius") != null && minOpt == null)) {
+      return null;
     }
+
+    return switch PartFeatureSemantics.resolveSketchPrimitive(profile, cx, cy, widthOpt, heightOpt, lengthOpt,
+      radiusOpt, diaOpt, x1Opt, y1Opt, x2Opt, y2Opt, c2c, sidesOpt, afOpt, inscribedOpt, circumscribedOpt,
+      rxOpt, ryOpt, majOpt, minOpt, angleDeg) {
+        case Ok(prim): prim;
+        case Err(_): null;
+      };
   }
 
   public static function lowerProfileBlock(eval:Evaluator, node:Block, prefixOf:Map<Block, String>,
       plane:LoweredPlane3D):Null<LoweredProfile2D> {
     final outer:Array<LoweredPoint2D> = [];
+    final rawEdgeIds:Array<String> = [];
     for (ch in node.children) {
       if (ch.kind != "vertex") return null;
       final vp = prefixOf.get(ch) ?? HxonPath.blockPath(ch);
@@ -115,8 +266,24 @@ class HxonSketchLowerer {
       final v = HxonLowererValues.resolveOptNum(eval, '$vp.v');
       if (u == null || v == null || !Math.isFinite(u) || !Math.isFinite(v)) return null;
       outer.push({x: u, y: v});
+      final label = ch.labels.length > 0 ? ch.labels[0] : (ch.id ?? 'v${rawEdgeIds.length}');
+      rawEdgeIds.push("sketch:" + HxonPath.slug(label));
     }
     if (!isValidSimpleLoop(outer)) return null;
+    final ccwOuter = FeatureGraphProgram.normalizeLoopWinding(outer, true);
+    final wasReversed = FeatureGraphProgram.signedArea2D(outer) < 0.0;
+    final edgeIds:Array<String> = if (wasReversed) {
+      final rev:Array<String> = [];
+      var idx = rawEdgeIds.length - 1;
+      while (idx >= 0) {
+        final origEdge = idx == 0 ? (rawEdgeIds.length - 1) : (idx - 1);
+        rev.push(rawEdgeIds[origEdge]);
+        idx--;
+      }
+      rev;
+    } else {
+      rawEdgeIds;
+    };
     return {
       plane: plane,
       shapeKind: "",
@@ -125,8 +292,9 @@ class HxonSketchLowerer {
       width: 0.0,
       height: 0.0,
       radius: 0.0,
-      outer: outer,
-      holes: []
+      outer: ccwOuter,
+      holes: [],
+      outerEdgeIds: edgeIds
     };
   }
 
@@ -153,7 +321,7 @@ class HxonSketchLowerer {
       }
     }
 
-    final adjacency = Map<String, Array<String>>();
+    final adjacency = Map<String, Array<{other:String, edgeId:String}>>();
     var edgeCount = 0;
     for (l in lineBlocks) {
       final lp = prefixOf.get(l) ?? HxonPath.blockPath(l);
@@ -161,11 +329,12 @@ class HxonSketchLowerer {
       final start = HxonLowererValues.resolveText(eval, '$lp.start', "");
       final end = HxonLowererValues.resolveText(eval, '$lp.end', "");
       if (start == "" || end == "" || !ptsById.exists(start) || !ptsById.exists(end) || start == end) return null;
+      final eid = l.id != null ? 'sketch:${l.id}' : 'sketch:l$edgeCount';
       final aList = adjacency.get(start) ?? [];
-      aList.push(end);
+      aList.push({other: end, edgeId: eid});
       adjacency.set(start, aList);
       final bList = adjacency.get(end) ?? [];
-      bList.push(start);
+      bList.push({other: start, edgeId: eid});
       adjacency.set(end, bList);
       edgeCount++;
     }
@@ -177,9 +346,11 @@ class HxonSketchLowerer {
 
     final visited = Map<String, Bool>();
     final loops:Array<Array<LoweredPoint2D>> = [];
+    final loopEdgeIds:Array<Array<String>> = [];
     for (startId in adjacency.keys()) {
       if (visited.exists(startId)) continue;
       final loop:Array<LoweredPoint2D> = [];
+      final eids:Array<String> = [];
       var prev = "";
       var curr = startId;
       while (true) {
@@ -189,14 +360,16 @@ class HxonSketchLowerer {
         loop.push(pt);
         final nbrs = adjacency.get(curr);
         if (nbrs == null || nbrs.length != 2) return null;
-        final next = (nbrs[0] == prev) ? nbrs[1] : nbrs[0];
-        if (next == startId) break;
-        if (visited.exists(next)) return null;
+        final chosen = (nbrs[0].other == prev) ? nbrs[1] : nbrs[0];
+        eids.push(chosen.edgeId);
+        if (chosen.other == startId) break;
+        if (visited.exists(chosen.other)) return null;
         prev = curr;
-        curr = next;
+        curr = chosen.other;
       }
       if (!isValidSimpleLoop(loop)) return null;
       loops.push(loop);
+      loopEdgeIds.push(eids);
     }
     if (loops.length == 0) return null;
 
@@ -209,7 +382,21 @@ class HxonSketchLowerer {
         outerIdx = i;
       }
     }
-    final outer = FeatureGraphProgram.normalizeLoopWinding(loops[outerIdx], true);
+    final rawOuter = loops[outerIdx];
+    final rawOuterEids = loopEdgeIds[outerIdx];
+    final outer = FeatureGraphProgram.normalizeLoopWinding(rawOuter, true);
+    final outerEdgeIds:Array<String> = if (FeatureGraphProgram.signedArea2D(rawOuter) < 0.0) {
+      final rev:Array<String> = [];
+      var idx = rawOuterEids.length - 1;
+      while (idx >= 0) {
+        final origEdge = idx == 0 ? (rawOuterEids.length - 1) : (idx - 1);
+        rev.push(rawOuterEids[origEdge]);
+        idx--;
+      }
+      rev;
+    } else {
+      rawOuterEids;
+    };
     final holes:Array<Array<LoweredPoint2D>> = [];
     for (i in 0...loops.length) {
       if (i == outerIdx) continue;
@@ -229,7 +416,8 @@ class HxonSketchLowerer {
       height: 0.0,
       radius: 0.0,
       outer: outer,
-      holes: holes
+      holes: holes,
+      outerEdgeIds: outerEdgeIds
     };
   }
 

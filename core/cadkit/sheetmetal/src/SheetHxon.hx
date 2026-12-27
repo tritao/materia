@@ -1,6 +1,8 @@
 package cadkit.sheetmetal;
 
 import cadkit.Shape;
+import cadkit.modeling.Plane;
+import cadkit.modeling.Vector;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.DocumentHxonProjection;
@@ -8,19 +10,31 @@ import cadkit.parametric.DocumentHxonSchema.HxonPart;
 import cadkit.parametric.DocumentHxonSchema.HxonPartBody;
 import cadkit.parametric.DocumentHxonSchema.HxonPartSheetBase;
 import cadkit.parametric.DocumentHxonSchema.HxonPartSheetCorner;
+import cadkit.parametric.DocumentHxonSchema.HxonPartSheetCut;
 import cadkit.parametric.DocumentHxonSchema.HxonPartSheetFlange;
 import cadkit.parametric.DocumentHxonSchema.HxonPartSheetHem;
 import cadkit.parametric.DocumentHxonSchema.HxonPartSheetRip;
+import cadkit.parametric.EvaluationContext;
 import cadkit.parametric.Feature;
 import cadkit.parametric.HxonPartGraph;
 import cadkit.parametric.ParametricError;
 import cadkit.parametric.PartHxonExtension;
 import cadkit.parametric.PartHxonExtension.PartHxonBuildResult;
+import cadkit.parametric.features.BooleanFeature;
+import cadkit.parametric.features.BooleanOperation;
 import cadkit.parametric.features.ConstrainedSketchFeature;
+import cadkit.parametric.features.ExtrudeFeature;
+import cadkit.parametric.features.HoleFeature;
+import cadkit.parametric.features.PocketFeature;
+import cadkit.parametric.features.ProfileFeature;
+import cadkit.parametric.features.SketchFeature;
+import cadkit.sketch.FaceWorkplane;
 import drawingkit.dxf.Dxf;
+import drawingkit.dxf.Segment;
 import drawingkit.dxf.Svg;
 import materialkit.MaterialLibrary;
 import materialkit.sheetmetal.KFactorTable;
+import spatialkit.Vec2;
 import std.document.Block;
 import std.expression.Context;
 import std.expression.Evaluator;
@@ -30,7 +44,7 @@ import std.schema.Schema;
 /** Sheet-metal `.part.hxon` extension and flat-pattern helpers layered above `cadkit`. */
 class SheetHxon implements PartHxonExtension {
   static final instance = SheetHxon();
-  static final KINDS = ["sheetBase", "sheetFlange", "sheetHem", "sheetRip", "sheetCorner"];
+  static final KINDS = ["sheetBase", "sheetFlange", "sheetCut", "sheetHem", "sheetRip", "sheetCorner"];
 
   function new() {}
 
@@ -49,28 +63,92 @@ class SheetHxon implements PartHxonExtension {
       ?onFailure:(String) -> Void):Result<DocumentHxon, String>
     return DocumentHxon.parse(source, schema, context, onFailure, [instance]);
 
-  /** Active sheet-metal output feature, or null when this part is not a sheet-metal part. */
-  @:borrowed public static function sheetFeature(doc:DocumentHxon):Null<SheetFeature>
-    return doc.document.displayedFeature() as? SheetFeature;
+  /** Active sheet-metal output feature (or upstream root sheet when followed by hole/cut booleans). */
+  @:borrowed public static function sheetFeature(doc:DocumentHxon):Null<SheetFeature> {
+    var cur:Null<Feature> = doc.document.displayedFeature();
+    while (cur != null) {
+      if (cur is SheetFeature) return cur;
+      if (cur is BooleanFeature && cur.operation == BooleanOperation.Cut) {
+        cur = cur.first;
+      } else if (cur is PocketFeature) {
+        cur = cur.target;
+      } else {
+        return null;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Fully developed sheet graph for a sheet-metal `.part.hxon` document, including any downstream
+   * `hole` or `extrude (operation = "cut")` / `pocket` cutouts projected onto their penetrated walls.
+   */
+  public static function developedSheet(doc:DocumentHxon):Null<Sheet> {
+    final displayed = doc.document.displayedFeature();
+    if (displayed == null) return null;
+    if (displayed is SheetFeature) return displayed.sheet();
+
+    final ops:Array<Feature> = [];
+    var cur:Null<Feature> = displayed;
+    var rootSheet:Null<SheetFeature> = null;
+    while (cur != null) {
+      if (cur is SheetFeature) {
+        rootSheet = cur;
+        break;
+      }
+      if (cur is BooleanFeature && cur.operation == BooleanOperation.Cut) {
+        ops.push(cur);
+        cur = cur.first;
+      } else if (cur is PocketFeature) {
+        ops.push(cur);
+        cur = cur.target;
+      } else {
+        return null;
+      }
+    }
+    if (rootSheet == null) return null;
+
+    var sheet = rootSheet.sheet().copy();
+    ops.reverse();
+    final evalCtx = EvaluationContext(doc.document);
+    for (opIdx in 0...ops.length) {
+      final feat = ops[opIdx];
+      if (feat is BooleanFeature) {
+        final tool = feat.second;
+        if (tool is HoleFeature) {
+          sheet = applyHoleToSheet(sheet, tool, evalCtx, opIdx);
+        } else if (tool is ExtrudeFeature) {
+          sheet = applyExtrudeCutToSheet(sheet, tool, evalCtx, opIdx);
+        }
+      } else if (feat is PocketFeature) {
+        sheet = applyPocketCutToSheet(sheet, feat, evalCtx, opIdx);
+      }
+    }
+    return sheet;
+  }
 
   /** Developed flat pattern for the current sheet-metal output, or null for non-sheet parts. */
   public static function flatPattern(doc:DocumentHxon):Null<FlatPattern> {
-    final sheet = sheetFeature(doc);
-    return sheet == null ? null : FlatPattern.of(sheet.sheet());
+    final model = developedSheet(doc);
+    return model == null ? null : FlatPattern.of(model);
   }
 
   /** Owned 3D flat-pattern solid for sheet-metal parts; caller must close the returned shape. */
   public static function flatShape(doc:DocumentHxon):Null<Shape> {
-    final sheet = sheetFeature(doc);
-    if (sheet == null) return null;
-    final model = sheet.sheet();
+    final model = developedSheet(doc);
+    if (model == null) return null;
     return SheetSolid.build(model, model.flat());
   }
 
-  /** Export the developed flat pattern as DXF or SVG text. */
-  public static function exportFlat(doc:DocumentHxon, svg:Bool = false):String {
+  /**
+   * Export the developed flat pattern as DXF or SVG text.
+   * When `separateCutoutsLayer` is `true` (default), inner cutouts are exported on layer `CUTOUTS`
+   * alongside `OUTLINE`, `BEND_UP`, and `BEND_DOWN`.
+   */
+  public static function exportFlat(doc:DocumentHxon, svg:Bool = false,
+      separateCutoutsLayer:Bool = true):String {
     final pattern = flatPattern(doc) ?? throw ParametricError("Part output is not a sheet-metal feature");
-    final drawing = SheetDrawing.of(pattern);
+    final drawing = SheetDrawing.of(pattern, separateCutoutsLayer);
     return svg ? Svg.write(drawing) : Dxf.write(drawing);
   }
 
@@ -88,6 +166,10 @@ class SheetHxon implements PartHxonExtension {
         final data = findByPath(part.sheetFlange, part.body, b -> b.sheetFlange, item -> item.header, path)
           ?? throw ParametricError('Missing sheetFlange at $path');
         compileSheetFlange(path, data, doc, mmPerUnit, compileRef);
+      case "sheetCut":
+        final data = findByPath(part.sheetCut, part.body, b -> b.sheetCut, item -> item.header, path)
+          ?? throw ParametricError('Missing sheetCut at $path');
+        compileSheetCut(path, data, doc, mmPerUnit, compileRef);
       case "sheetHem":
         final data = findByPath(part.sheetHem, part.body, b -> b.sheetHem, item -> item.header, path)
           ?? throw ParametricError('Missing sheetHem at $path');
@@ -122,12 +204,19 @@ class SheetHxon implements PartHxonExtension {
 
   function compileSheetBase(path:String, data:HxonPartSheetBase, doc:Document, mmPerUnit:Float,
       compileRef:(key:String, owner:String) -> Feature):PartHxonBuildResult {
-    final sketch = compileRef(data.source, 'sheetBase "$path" source') as? ConstrainedSketchFeature
-      ?? throw ParametricError('sheetBase "$path" requires a constrained sketch source');
-    final stock = buildSheetMaterial(data.material, data.thickness.value / mmPerUnit, data.k_factor,
-      data.grain_angle?.value);
+    final src = compileRef(data.source, 'sheetBase "$path" source');
+    final thickness = data.thickness.value / mmPerUnit;
+    final bendRadiusOpt:Null<Float> = data.bend_radius == null ? null : data.bend_radius.value / mmPerUnit;
+    final stock = buildSheetMaterial(data.material, thickness, data.k_factor, data.grain_angle?.value,
+      bendRadiusOpt);
     final side = data.side == "B" ? SheetSide.B : SheetSide.A;
-    final feat = doc.add(SheetBaseFeature(sketch, stock, side));
+    final feat:Feature = if (src is ConstrainedSketchFeature) {
+      doc.add(SheetBaseFeature(src, stock, side));
+    } else if (src is SketchFeature || src is ProfileFeature) {
+      doc.add(SheetSketchBaseFeature(src, stock, side));
+    } else {
+      throw ParametricError('sheetBase "$path" requires a constrained, sketch, or profile source');
+    };
     return {
       header: data.header,
       outputFeature: feat,
@@ -141,7 +230,12 @@ class SheetHxon implements PartHxonExtension {
       compileRef:(key:String, owner:String) -> Feature):PartHxonBuildResult {
     final source = sheetInput(compileRef, data.source, 'sheetFlange "$path" source');
     final ref = SheetEdgeReference(data.wall, data.edge_id);
-    final radiusVal:Null<Float> = data.radius == null ? null : data.radius.value / mmPerUnit;
+    if (data.radius != null && data.bend_radius != null
+      && Math.abs(data.radius.value - data.bend_radius.value) > 1e-6) {
+      throw ParametricError('sheetFlange "$path" cannot specify conflicting radius and bend_radius');
+    }
+    final radField = data.radius ?? data.bend_radius;
+    final radiusVal:Null<Float> = radField == null ? null : radField.value / mmPerUnit;
     final feat = doc.add(SheetEdgeFlangeFeature(source, [ref],
       data.length.value / mmPerUnit,
       data.angle.value,
@@ -152,7 +246,34 @@ class SheetHxon implements PartHxonExtension {
       data.gap1.value / mmPerUnit,
       data.gap2.value / mmPerUnit,
       data.extend1.value / mmPerUnit,
-      data.extend2.value / mmPerUnit));
+      data.extend2.value / mmPerUnit,
+      null,
+      null,
+      parseReliefType(data.relief),
+      ReliefSizing.Absolute,
+      data.relief_width.value / mmPerUnit,
+      data.relief_depth.value / mmPerUnit));
+    return {
+      header: data.header,
+      outputFeature: feat,
+      editableFeature: feat,
+      isActive: data.active,
+      isSolid: true
+    };
+  }
+
+  function compileSheetCut(path:String, data:HxonPartSheetCut, doc:Document, _mmPerUnit:Float,
+      compileRef:(key:String, owner:String) -> Feature):PartHxonBuildResult {
+    final source = sheetInput(compileRef, data.source, 'sheetCut "$path" source');
+    final prof = compileRef(data.profile, 'sheetCut "$path" profile');
+    final side = data.side == "B" ? SheetSide.B : SheetSide.A;
+    final feat:Feature = if (prof is ConstrainedSketchFeature) {
+      doc.add(SheetCutFeature(source, prof, data.wall, side));
+    } else if (prof is SketchFeature || prof is ProfileFeature) {
+      doc.add(SheetSketchCutFeature(source, prof, data.wall, side));
+    } else {
+      throw ParametricError('sheetCut "$path" profile requires a sketch, profile, or constrained sketch');
+    };
     return {
       header: data.header,
       outputFeature: feat,
@@ -219,6 +340,8 @@ class SheetHxon implements PartHxonExtension {
 
   public function baseSolid(feature:Feature):Null<Feature> {
     if (feature is SheetEdgeFeature) return feature.source;
+    if (feature is SheetCutFeature) return feature.source;
+    if (feature is SheetSketchCutFeature) return feature.source;
     if (feature is SheetRipFeature) return feature.source;
     if (feature is SheetCornerFeature) return feature.source;
     return null;
@@ -227,8 +350,8 @@ class SheetHxon implements PartHxonExtension {
   public function isEditableField(kind:String, fieldName:String):Bool return switch kind {
     case "sheetBase": fieldName == "thickness";
     case "sheetFlange": fieldName == "length" || fieldName == "angle" || fieldName == "radius"
-      || fieldName == "offset" || fieldName == "gap1" || fieldName == "gap2" || fieldName == "extend1"
-      || fieldName == "extend2";
+      || fieldName == "bend_radius" || fieldName == "offset" || fieldName == "gap1" || fieldName == "gap2"
+      || fieldName == "extend1" || fieldName == "extend2";
     case "sheetHem": fieldName == "length" || fieldName == "gap" || fieldName == "radius";
     case "sheetCorner": fieldName == "gap" || fieldName == "overlap" || fieldName == "relief_size";
     default: false;
@@ -238,15 +361,22 @@ class SheetHxon implements PartHxonExtension {
       mmPerUnit:Float):Void {
     switch kind {
       case "sheetBase":
-        final sb = feature as? SheetBaseFeature ?? throw ParametricError("expected sheetBase feature: " + prefix);
-        sb.thickness.set(DocumentHxonProjection.requireLength(evaluator, prefix + ".thickness", mmPerUnit));
+        if (feature is SheetBaseFeature) {
+          feature.thickness.set(DocumentHxonProjection.requireLength(evaluator, prefix + ".thickness", mmPerUnit));
+        } else if (feature is SheetSketchBaseFeature) {
+          feature.thickness.set(DocumentHxonProjection.requireLength(evaluator, prefix + ".thickness", mmPerUnit));
+        } else {
+          throw ParametricError("expected sheetBase feature: " + prefix);
+        }
       case "sheetFlange":
         final sf = feature as? SheetEdgeFlangeFeature
           ?? throw ParametricError("expected sheetFlange feature: " + prefix);
         sf.length.set(DocumentHxonProjection.requireLength(evaluator, prefix + ".length", mmPerUnit));
         sf.angle.set(DocumentHxonProjection.requireAngle(evaluator, prefix + ".angle"));
-        if (!sf.useMaterialRadius)
-          sf.radius.set(DocumentHxonProjection.requireLength(evaluator, prefix + ".radius", mmPerUnit));
+        if (!sf.useMaterialRadius) {
+          final radKey = evaluator.hasBinding(prefix + ".radius") ? (prefix + ".radius") : (prefix + ".bend_radius");
+          sf.radius.set(DocumentHxonProjection.requireLength(evaluator, radKey, mmPerUnit));
+        }
         sf.offset.set(DocumentHxonProjection.requireLength(evaluator, prefix + ".offset", mmPerUnit));
         sf.gap1.set(DocumentHxonProjection.requireLength(evaluator, prefix + ".gap1", mmPerUnit));
         sf.gap2.set(DocumentHxonProjection.requireLength(evaluator, prefix + ".gap2", mmPerUnit));
@@ -267,6 +397,133 @@ class SheetHxon implements PartHxonExtension {
     }
   }
 
+  static function applyHoleToSheet(sheet:Sheet, hole:HoleFeature, ctx:EvaluationContext, opIdx:Int):Sheet {
+    final targetShape = hole.target.currentShape();
+    if (targetShape == null) return sheet;
+    final holePlane = FaceWorkplane.resolve(targetShape, hole.selection, hole.xDirection, hole.offset, hole.flipped,
+      ctx);
+    final centre = holePlane.toWorld(Vector(hole.x.value, hole.y.value, 0.0));
+    final axis = holePlane.normal.scale(-1.0);
+    final radius = hole.diameter.value * 0.5;
+    final isThrough = hole.mode == "through-all";
+    final maxDepth = hole.depth.value;
+    final folded = sheet.evaluate(sheet.folded());
+    final thickness = sheet.thickness();
+    var updated = sheet;
+    for (wall in sheet.walls()) {
+      final wp = folded.wall(wall.id).plane;
+      final along = axis.dot(wp.normal);
+      if (Math.abs(Math.abs(along) - 1.0) > 1e-6) continue;
+      final z = wp.toLocal(centre).z;
+      final s0 = -z / along;
+      final s1 = (-thickness - z) / along;
+      final low = Math.min(s0, s1);
+      final high = Math.max(s0, s1);
+      if (high <= -1e-6) continue;
+      if (!isThrough && low > maxDepth + 1e-6) continue;
+      final hit = wp.toLocal(centre.add(axis.scale(s0)));
+      if (!wall.outline.contains(Vec2(hit.x, hit.y))) continue;
+      final circleCenter = Vec2(hit.x, hit.y);
+      final name = 'hxon-hole-$opIdx-w${wall.id}';
+      final circleOutline = WallOutline([
+        Segment.arc(circleCenter, radius, 0.0, Math.PI),
+        Segment.arc(circleCenter, radius, Math.PI, Math.PI)
+      ], null, [[
+        name + ":a",
+        name + ":b"
+      ]]);
+      updated = SheetCutGeometry.apply(updated, wall.id, circleOutline, name);
+    }
+    return updated;
+  }
+
+  static function applyExtrudeCutToSheet(sheet:Sheet, ext:ExtrudeFeature, ctx:EvaluationContext, opIdx:Int):Sheet {
+    final src = ext.source;
+    final srcPlane:Null<Plane> = if (src is SketchFeature) src.plane
+      else if (src is ProfileFeature) src.plane
+      else if (src is ConstrainedSketchFeature) src.workplaneForEvaluation(ctx)
+      else null;
+    if (srcPlane == null) return sheet;
+
+    final dir = Vector(ext.x.value, ext.y.value, ext.z.value);
+    final dirLen = dir.length();
+    if (dirLen <= 1e-12) return sheet;
+    final unitDir = dir.normalized();
+    final isThrough = ext.throughAllTarget != null;
+    final amt = ext.amount?.value ?? dirLen;
+    final sMin = isThrough ? Math.NEGATIVE_INFINITY : (ext.symmetric ? -amt * 0.5 : (ext.reversed ? -amt : 0.0));
+    final sMax = isThrough ? Math.POSITIVE_INFINITY : (ext.symmetric ? amt * 0.5 : (ext.reversed ? 0.0 : amt));
+
+    final folded = sheet.evaluate(sheet.folded());
+    final thickness = sheet.thickness();
+    var updated = sheet;
+    for (wall in sheet.walls()) {
+      final wp = folded.wall(wall.id).plane;
+      if (Math.abs(srcPlane.normal.dot(wp.normal)) < 1.0 - 1e-6) continue;
+      final along = unitDir.dot(wp.normal);
+      if (Math.abs(along) < 1e-6) continue;
+      final z0 = wp.toLocal(srcPlane.origin).z;
+      final tA = -z0 / along;
+      final tB = (-thickness - z0) / along;
+      final wallLow = Math.min(tA, tB);
+      final wallHigh = Math.max(tA, tB);
+      if (wallHigh < sMin - 1e-6 || wallLow > sMax + 1e-6) continue;
+      if (!isThrough && (wallLow < sMin - 1e-6 || wallHigh > sMax + 1e-6)) continue;
+      final outline = extractCutOutline(src, wp, ctx);
+      if (outline == null || !outlinesOverlap(wall.outline, outline)) continue;
+      updated = SheetCutGeometry.apply(updated, wall.id, outline, 'hxon-extcut-$opIdx-w${wall.id}');
+    }
+    return updated;
+  }
+
+  static function applyPocketCutToSheet(sheet:Sheet, pocket:PocketFeature, ctx:EvaluationContext, opIdx:Int):Sheet {
+    final src = pocket.profile;
+    final srcPlane:Null<Plane> = if (src is SketchFeature) src.plane
+      else if (src is ProfileFeature) src.plane
+      else if (src is ConstrainedSketchFeature) src.workplaneForEvaluation(ctx)
+      else null;
+    if (srcPlane == null) return sheet;
+    final folded = sheet.evaluate(sheet.folded());
+    var updated = sheet;
+    for (wall in sheet.walls()) {
+      final wp = folded.wall(wall.id).plane;
+      if (Math.abs(srcPlane.normal.dot(wp.normal)) < 1.0 - 1e-6) continue;
+      final outline = extractCutOutline(src, wp, ctx);
+      if (outline == null || !outlinesOverlap(wall.outline, outline)) continue;
+      updated = SheetCutGeometry.apply(updated, wall.id, outline, 'hxon-pocket-$opIdx-w${wall.id}');
+    }
+    return updated;
+  }
+
+  static function extractCutOutline(src:Feature, targetPlane:Plane, ctx:EvaluationContext):Null<WallOutline> {
+    if (src is SketchFeature) {
+      return SheetProfile.fromPrimitive(src.resolvedPrimitive(), src.cutoutSpecs, src.plane, targetPlane);
+    }
+    if (src is ProfileFeature) {
+      return SheetProfile.fromProfileFeature(src, targetPlane);
+    }
+    if (src is ConstrainedSketchFeature) {
+      final geom = src.profileForEvaluation(ctx);
+      final regions = geom.regions();
+      if (regions.length != 1) return null;
+      return SheetProfile.region(regions[0], geom.plane, targetPlane);
+    }
+    return null;
+  }
+
+  static function outlinesOverlap(wallOutline:WallOutline, cutOutline:WallOutline):Bool {
+    final wb = SheetBounds();
+    for (seg in wallOutline.loops()[0]) {
+      for (pt in seg.extrema()) wb.include(Vector(pt.x, pt.y));
+    }
+    final cb = SheetBounds();
+    for (seg in cutOutline.loops()[0]) {
+      for (pt in seg.extrema()) cb.include(Vector(pt.x, pt.y));
+    }
+    return !(cb.maxX < wb.minX - 1e-6 || cb.minX > wb.maxX + 1e-6
+      || cb.maxY < wb.minY - 1e-6 || cb.minY > wb.maxY + 1e-6);
+  }
+
   static function sheetInput(compileRef:(key:String, owner:String) -> Feature, key:String,
       owner:String):SheetFeature {
     final source = compileRef(key, owner);
@@ -276,17 +533,25 @@ class SheetHxon implements PartHxonExtension {
   }
 
   static function buildSheetMaterial(materialId:String, thickness:Float, kFactor:Null<Float>,
-      grainAngle:Null<Float>):SheetMaterial {
+      grainAngle:Null<Float>, bendRadiusOpt:Null<Float>):SheetMaterial {
+    final customRatio:Null<Float> = bendRadiusOpt != null ? (bendRadiusOpt / thickness) : null;
     final def = MaterialLibrary.get(materialId);
     if (def != null && def.sheet != null) {
       final stock = SheetMaterial.fromDefinition(def, thickness, def.sheet.grain ? (grainAngle ?? 0.0) : null);
-      if (kFactor == null) return stock;
-      return SheetMaterial(stock.id, thickness, KFactorTable([0], [kFactor]), null, stock.mechanical,
-        stock.defaultRadiusRatio, stock.minRadiusRatio, stock.grainAngle);
+      if (kFactor == null && customRatio == null) return stock;
+      final effRatio = customRatio ?? stock.defaultRadiusRatio;
+      final effMin = (customRatio != null && stock.minRadiusRatio != null && customRatio < stock.minRadiusRatio)
+        ? customRatio
+        : stock.minRadiusRatio;
+      return SheetMaterial(stock.id, thickness,
+        kFactor != null ? KFactorTable([0], [kFactor]) : stock.kFactors, null, stock.mechanical,
+        effRatio, effMin, stock.grainAngle);
     }
     final k = kFactor ?? 0.44;
+    final effRatio = customRatio ?? 1.0;
+    final effMin = Math.min(0.5, effRatio);
     return SheetMaterial(materialId, thickness, KFactorTable([0], [k]), null,
-      def?.mechanical, 1.0, 0.5, grainAngle);
+      def?.mechanical, effRatio, effMin, grainAngle);
   }
 
   static function parseLengthSpec(value:String):LengthSpec return switch value {
@@ -301,6 +566,12 @@ class SheetHxon implements PartHxonExtension {
     case "material-outside": FlangePosition.MaterialOutside;
     case "offset": FlangePosition.Offset;
     default: FlangePosition.BendOutside;
+  };
+
+  static function parseReliefType(value:String):ReliefType return switch value {
+    case "rectangular": ReliefType.Rectangular;
+    case "obround": ReliefType.Obround;
+    default: ReliefType.None;
   };
 
   static function parseCornerJoin(value:String):CornerJoin return switch value {

@@ -67,18 +67,62 @@ struct HxonPartImport {
   public final active:Bool;
 }
 
+struct HxonPartSketchCutout {
+  public final header:BlockHeader;
+  public final profile:String;
+  public final width:Null<Millimetres>;
+  public final height:Null<Millimetres>;
+  public final length:Null<Millimetres>;
+  public final radius:Null<Millimetres>;
+  public final diameter:Null<Millimetres>;
+  public final x1:Null<Millimetres>;
+  public final y1:Null<Millimetres>;
+  public final x2:Null<Millimetres>;
+  public final y2:Null<Millimetres>;
+  public final center_to_center:Bool;
+  public final sides:Null<Int>;
+  public final across_flats:Null<Millimetres>;
+  public final inscribed:Null<Bool>;
+  public final circumscribed:Null<Bool>;
+  public final rx:Null<Millimetres>;
+  public final ry:Null<Millimetres>;
+  public final major_radius:Null<Millimetres>;
+  public final minor_radius:Null<Millimetres>;
+  public final angle:Radians;
+  public final x:Millimetres;
+  public final y:Millimetres;
+  public final active:Bool;
+}
+
 struct HxonPartSketch {
   public final header:BlockHeader;
   public final profile:String;
-  public final width:Millimetres;
-  public final height:Millimetres;
-  public final radius:Millimetres;
+  public final width:Null<Millimetres>;
+  public final height:Null<Millimetres>;
+  public final length:Null<Millimetres>;
+  public final radius:Null<Millimetres>;
+  public final diameter:Null<Millimetres>;
+  public final x1:Null<Millimetres>;
+  public final y1:Null<Millimetres>;
+  public final x2:Null<Millimetres>;
+  public final y2:Null<Millimetres>;
+  public final center_to_center:Bool;
+  public final sides:Null<Int>;
+  public final across_flats:Null<Millimetres>;
+  public final inscribed:Null<Bool>;
+  public final circumscribed:Null<Bool>;
+  public final rx:Null<Millimetres>;
+  public final ry:Null<Millimetres>;
+  public final major_radius:Null<Millimetres>;
+  public final minor_radius:Null<Millimetres>;
+  public final angle:Radians;
   public final plane:String;
   public final datum_plane:Null<String>;
   public final x:Millimetres;
   public final y:Millimetres;
   public final z:Millimetres;
   public final active:Bool;
+  public final cutout:Array<HxonPartSketchCutout>;
 }
 
 struct HxonPartProjectEdge {
@@ -681,6 +725,7 @@ struct HxonPartSheetBase {
   public final material:String;
   public final thickness:Millimetres;
   public final k_factor:Null<Float>;
+  public final bend_radius:Null<Millimetres>;
   public final grain_angle:Null<Radians>;
   public final side:String;
   public final active:Bool;
@@ -694,6 +739,7 @@ struct HxonPartSheetFlange {
   public final length:Millimetres;
   public final angle:Radians;
   public final radius:Null<Millimetres>;
+  public final bend_radius:Null<Millimetres>;
   public final length_spec:String;
   public final position:String;
   public final offset:Millimetres;
@@ -701,6 +747,18 @@ struct HxonPartSheetFlange {
   public final gap2:Millimetres;
   public final extend1:Millimetres;
   public final extend2:Millimetres;
+  public final relief:String;
+  public final relief_width:Millimetres;
+  public final relief_depth:Millimetres;
+  public final active:Bool;
+}
+
+struct HxonPartSheetCut {
+  public final header:BlockHeader;
+  public final source:String;
+  public final profile:String;
+  public final wall:Int;
+  public final side:String;
   public final active:Bool;
 }
 
@@ -771,6 +829,7 @@ struct HxonPartBody {
   public final split:Array<HxonPartSplit>;
   public final sheetBase:Array<HxonPartSheetBase>;
   public final sheetFlange:Array<HxonPartSheetFlange>;
+  public final sheetCut:Array<HxonPartSheetCut>;
   public final sheetHem:Array<HxonPartSheetHem>;
   public final sheetRip:Array<HxonPartSheetRip>;
   public final sheetCorner:Array<HxonPartSheetCorner>;
@@ -831,6 +890,7 @@ struct HxonPart {
   public final split:Array<HxonPartSplit>;
   public final sheetBase:Array<HxonPartSheetBase>;
   public final sheetFlange:Array<HxonPartSheetFlange>;
+  public final sheetCut:Array<HxonPartSheetCut>;
   public final sheetHem:Array<HxonPartSheetHem>;
   public final sheetRip:Array<HxonPartSheetRip>;
   public final sheetCorner:Array<HxonPartSheetCorner>;

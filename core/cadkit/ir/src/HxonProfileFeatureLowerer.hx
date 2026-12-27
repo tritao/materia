@@ -110,7 +110,7 @@ class HxonProfileFeatureLowerer {
       ? HxonLowererValues.add3(planeOrigin, FeatureGraphCurveOps.scale3(extrudeDir, startShift))
       : planeOrigin;
 
-    if (prof.isRectangle && snappedDir != null && !combinesTarget && !hasDraft) {
+    if (prof.isRectangle && prof.holes.length == 0 && snappedDir != null && !combinesTarget && !hasDraft) {
       final w = prof.width;
       final h = prof.height;
       final snappedExtrude = FeatureGraphCurveOps.scale3(snappedDir, sign);
@@ -149,7 +149,7 @@ class HxonProfileFeatureLowerer {
         zmax: zmax,
         faceHoles: Map()
       });
-    } else if (prof.isCircle && !combinesTarget && !hasDraft) {
+    } else if (prof.isCircle && prof.holes.length == 0 && !combinesTarget && !hasDraft) {
       final radius = prof.width;
       final fromVal = effSymmetric ? -amount * 0.5 : 0.0;
       final toVal = effSymmetric ? amount * 0.5 : amount;
@@ -170,7 +170,7 @@ class HxonProfileFeatureLowerer {
         radius: radius,
         faceHoles: Map()
       });
-    } else if (prof.shapeKind == "rounded_rect" || prof.shapeKind == "slot") {
+    } else if ((prof.shapeKind == "rounded_rect" || prof.shapeKind == "slot") && prof.holes.length == 0) {
       final signedNormalDir = FeatureGraphCurveOps.dot3(extrudeDir, planeNormal) >= 0.0 ? 1.0 : -1.0;
       final origin = effSymmetric
         ? HxonLowererValues.add3(effOrigin, FeatureGraphCurveOps.scale3(planeNormal, -amount * 0.5))

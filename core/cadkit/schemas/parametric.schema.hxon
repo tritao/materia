@@ -34,6 +34,7 @@ schema "part" {
       "split",
       "sheetBase",
       "sheetFlange",
+      "sheetCut",
       "sheetHem",
       "sheetRip",
       "sheetCorner",
@@ -128,6 +129,7 @@ schema "part" {
       "split",
       "sheetBase",
       "sheetFlange",
+      "sheetCut",
       "sheetHem",
       "sheetRip",
       "sheetCorner"
@@ -138,18 +140,65 @@ schema "part" {
 
   block "sketch" {
     labels = 1
+    children = ["cutout"]
     field "profile" {
       type = "String"
-      values = ["rectangle", "rounded-rectangle", "circle", "slot"]
+      values = ["rectangle", "rounded-rectangle", "circle", "slot", "polygon", "ellipse"]
     }
-    field "width" { type = "quantity:length" }
-    field "height" { type = "quantity:length" default = 1mm }
-    field "radius" { type = "quantity:length" default = 0mm }
+    field "width" { type = "quantity:length" required = false }
+    field "height" { type = "quantity:length" required = false }
+    field "length" { type = "quantity:length" required = false }
+    field "radius" { type = "quantity:length" required = false }
+    field "diameter" { type = "quantity:length" required = false }
+    field "x1" { type = "quantity:length" required = false }
+    field "y1" { type = "quantity:length" required = false }
+    field "x2" { type = "quantity:length" required = false }
+    field "y2" { type = "quantity:length" required = false }
+    field "center_to_center" { type = "Bool" default = false }
+    field "sides" { type = "Int" required = false }
+    field "across_flats" { type = "quantity:length" required = false }
+    field "inscribed" { type = "Bool" required = false }
+    field "circumscribed" { type = "Bool" required = false }
+    field "rx" { type = "quantity:length" required = false }
+    field "ry" { type = "quantity:length" required = false }
+    field "major_radius" { type = "quantity:length" required = false }
+    field "minor_radius" { type = "quantity:length" required = false }
+    field "angle" { type = "quantity:angle" default = 0deg }
     field "plane" { type = "String" default = "XY" values = ["XY", "XZ", "YZ"] }
     field "datum_plane" { type = "reference" required = false }
     field "x" { type = "quantity:length" default = 0mm }
     field "y" { type = "quantity:length" default = 0mm }
     field "z" { type = "quantity:length" default = 0mm }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "cutout" {
+    labels = 1
+    field "profile" {
+      type = "String"
+      values = ["rectangle", "rounded-rectangle", "circle", "slot", "polygon", "ellipse"]
+    }
+    field "width" { type = "quantity:length" required = false }
+    field "height" { type = "quantity:length" required = false }
+    field "length" { type = "quantity:length" required = false }
+    field "radius" { type = "quantity:length" required = false }
+    field "diameter" { type = "quantity:length" required = false }
+    field "x1" { type = "quantity:length" required = false }
+    field "y1" { type = "quantity:length" required = false }
+    field "x2" { type = "quantity:length" required = false }
+    field "y2" { type = "quantity:length" required = false }
+    field "center_to_center" { type = "Bool" default = false }
+    field "sides" { type = "Int" required = false }
+    field "across_flats" { type = "quantity:length" required = false }
+    field "inscribed" { type = "Bool" required = false }
+    field "circumscribed" { type = "Bool" required = false }
+    field "rx" { type = "quantity:length" required = false }
+    field "ry" { type = "quantity:length" required = false }
+    field "major_radius" { type = "quantity:length" required = false }
+    field "minor_radius" { type = "quantity:length" required = false }
+    field "angle" { type = "quantity:angle" default = 0deg }
+    field "x" { type = "quantity:length" default = 0mm }
+    field "y" { type = "quantity:length" default = 0mm }
     field "active" { type = "Bool" default = true }
   }
 
@@ -742,6 +791,7 @@ schema "part" {
     field "material" { type = "String" default = "steel.mild" }
     field "thickness" { type = "quantity:length" }
     field "k_factor" { type = "Float" required = false }
+    field "bend_radius" { type = "quantity:length" required = false }
     field "grain_angle" { type = "quantity:angle" required = false }
     field "side" { type = "String" default = "A" values = ["A", "B"] }
     field "active" { type = "Bool" default = true }
@@ -755,6 +805,7 @@ schema "part" {
     field "length" { type = "quantity:length" }
     field "angle" { type = "quantity:angle" default = 90deg }
     field "radius" { type = "quantity:length" required = false }
+    field "bend_radius" { type = "quantity:length" required = false }
     field "length_spec" {
       type = "String"
       default = "leg"
@@ -770,6 +821,18 @@ schema "part" {
     field "gap2" { type = "quantity:length" default = 0mm }
     field "extend1" { type = "quantity:length" default = 0mm }
     field "extend2" { type = "quantity:length" default = 0mm }
+    field "relief" { type = "String" default = "none" values = ["none", "rectangular", "obround"] }
+    field "relief_width" { type = "quantity:length" default = 0mm }
+    field "relief_depth" { type = "quantity:length" default = 0mm }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "sheetCut" {
+    labels = 1
+    field "source" { type = "reference" }
+    field "profile" { type = "reference" }
+    field "wall" { type = "Int" default = 1 }
+    field "side" { type = "String" default = "A" values = ["A", "B"] }
     field "active" { type = "Bool" default = true }
   }
 

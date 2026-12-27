@@ -93,20 +93,29 @@ class FeatureGraphGeometry2D {
         x:Float,
         y:Float
       }> {
-    final r = width * 0.5;
-    final c = (length - width) * 0.5;
-    var halfSegs = ((segs + 3) >> 2) * 2;
-    if (halfSegs < 4) halfSegs = 4;
-    final pts:Array<{x:Float, y:Float}> = [];
-    for (k in 0...(halfSegs + 1)) {
-      final ang = -Math.PI * 0.5 + Math.PI * (k / halfSegs);
-      pts.push({x: c + r * Math.cos(ang), y: r * Math.sin(ang)});
-    }
-    for (k in 0...(halfSegs + 1)) {
-      final ang = Math.PI * 0.5 + Math.PI * (k / halfSegs);
-      pts.push({x: -c + r * Math.cos(ang), y: r * Math.sin(ang)});
-    }
-    return pts;
+    return PartFeatureSemantics.tessellateSlot2D(PartFeatureSemantics.ResolvedSlot2D(0.0, 0.0, length, width, 0.0,
+      length <= width + 1e-9), segs);
+  }
+
+  /** Deterministic CCW regular N-gon loop. */
+  public static function tessellatePolygon(sides:Int, circumradius:Float,
+      angleDeg:Float = 0.0):Array<{
+        x:Float,
+        y:Float
+      }> {
+    final apothem = circumradius * Math.cos(Math.PI / sides);
+    return PartFeatureSemantics.polygonVertices2D(PartFeatureSemantics.ResolvedPolygon2D(0.0, 0.0, sides,
+      circumradius, apothem, angleDeg * (Math.PI / 180.0)));
+  }
+
+  /** Deterministic CCW adaptive ellipse loop hitting exact ±rx and ±ry cardinal extrema. */
+  public static function tessellateEllipse(rx:Float, ry:Float,
+      segs:Int = FeatureGraphOpCode.DEFAULT_PROFILE_SEGMENTS):Array<{
+        x:Float,
+        y:Float
+      }> {
+    return PartFeatureSemantics.tessellateEllipse2D(PartFeatureSemantics.ResolvedEllipse2D(0.0, 0.0, rx, ry, 0.0),
+      segs);
   }
 
   /** Deterministic CCW circle loop with vertex count divisible by 4 for exact cardinal bounds. */
@@ -430,7 +439,7 @@ class FeatureGraphGeometry2D {
         default: Err('$owner profile must be a shape name or profile descriptor record');
       };
     }
-    return Err('$owner requires points or shape ("rounded_rect", "slot", "circle", "rect")');
+    return Err('$owner requires points or shape ("rounded_rect", "slot", "polygon", "ellipse", "circle", "rect")');
   }
 
   public static function readHoleLoop(item:Value, defaultSegs:Int, owner:String):Result<Array<Pt2>, String> {
@@ -492,28 +501,51 @@ class FeatureGraphGeometry2D {
         final lenOpt = FeatureGraphFieldReader.readOptionalLength(fields, ["length", "l"]);
         final wOpt = FeatureGraphFieldReader.readOptionalLength(fields, ["width", "w"]);
         final hOpt = FeatureGraphFieldReader.readOptionalLength(fields, ["height", "h"]);
-        var slotLength = 0.0;
-        var slotWidth = 0.0;
-        if (lenOpt != null) {
-          final resolvedW = wOpt ?? hOpt;
-          if (resolvedW == null) return Err('$owner slot requires width along with length');
-          slotLength = lenOpt;
-          slotWidth = resolvedW;
-        } else if (wOpt != null && hOpt != null) {
-          slotLength = wOpt;
-          slotWidth = hOpt;
-        } else {
-          return Err('$owner slot requires length and width');
-        }
-        if (!Math.isFinite(slotLength) || !Math.isFinite(slotWidth) || slotWidth <= 0.0
-          || slotLength < slotWidth - 1e-9) {
-          return Err('$owner slot requires positive width and length >= width');
-        }
-        if (slotLength <= slotWidth + 1e-9) {
-          tessellateCircle(slotWidth * 0.5, effectiveSegs);
-        } else {
-          tessellateSlot(slotLength, slotWidth, effectiveSegs);
-        }
+        final rOpt = FeatureGraphFieldReader.readOptionalLength(fields, ["radius", "r"]);
+        final x1Opt = FeatureGraphFieldReader.readOptionalLength(fields, ["x1"]);
+        final y1Opt = FeatureGraphFieldReader.readOptionalLength(fields, ["y1"]);
+        final x2Opt = FeatureGraphFieldReader.readOptionalLength(fields, ["x2"]);
+        final y2Opt = FeatureGraphFieldReader.readOptionalLength(fields, ["y2"]);
+        final c2c = FeatureGraphFieldReader.readBool(fields, ["center_to_center", "centerToCenter"], false);
+        final resolvedSlot = switch PartFeatureSemantics.resolveSlot2D(0.0, 0.0, wOpt, hOpt, lenOpt, rOpt,
+          x1Opt, y1Opt, x2Opt, y2Opt, c2c, 0.0) {
+            case Ok(s): s;
+            case Err(reason): return Err('$owner $reason');
+          };
+        PartFeatureSemantics.tessellateSlot2D(resolvedSlot, effectiveSegs);
+
+      case "polygon", "ngon", "regular_polygon", "regular-polygon", "hex", "hexagon":
+        final normKind = shapeKind.trim().toLowerCase();
+        final sidesOpt = FeatureGraphFieldReader.readOptionalScalar(fields, ["sides", "n"])
+          ?? ((normKind == "hex" || normKind == "hexagon") ? 6.0 : null);
+        final rOpt = FeatureGraphFieldReader.readOptionalLength(fields, ["radius", "r"]);
+        final afOpt = FeatureGraphFieldReader.readOptionalLength(fields, ["across_flats", "acrossFlats", "af"]);
+        final inscribedOpt:Null<Bool> = fields.exists("inscribed")
+          ? FeatureGraphFieldReader.readBool(fields, ["inscribed"], false)
+          : null;
+        final circumscribedOpt:Null<Bool> = fields.exists("circumscribed")
+          ? FeatureGraphFieldReader.readBool(fields, ["circumscribed"], true)
+          : null;
+        final resolvedPoly = switch PartFeatureSemantics.resolvePolygon2D(0.0, 0.0, sidesOpt, rOpt, afOpt,
+          inscribedOpt, circumscribedOpt, 0.0) {
+            case Ok(p): p;
+            case Err(reason): return Err('$owner $reason');
+          };
+        PartFeatureSemantics.polygonVertices2D(resolvedPoly);
+
+      case "ellipse", "oval":
+        final rxOpt = FeatureGraphFieldReader.readOptionalLength(fields, ["rx", "a"]);
+        final ryOpt = FeatureGraphFieldReader.readOptionalLength(fields, ["ry", "b"]);
+        final majOpt = FeatureGraphFieldReader.readOptionalLength(fields, ["major_radius", "majorRadius"]);
+        final minOpt = FeatureGraphFieldReader.readOptionalLength(fields, ["minor_radius", "minorRadius"]);
+        final wOpt = FeatureGraphFieldReader.readOptionalLength(fields, ["width", "w"]);
+        final hOpt = FeatureGraphFieldReader.readOptionalLength(fields, ["height", "h"]);
+        final resolvedEll = switch PartFeatureSemantics.resolveEllipse2D(0.0, 0.0, rxOpt, ryOpt, majOpt, minOpt,
+          wOpt, hOpt, 0.0) {
+            case Ok(e): e;
+            case Err(reason): return Err('$owner $reason');
+          };
+        PartFeatureSemantics.tessellateEllipse2D(resolvedEll, effectiveSegs);
 
       case "circle":
         final rOpt = FeatureGraphFieldReader.readOptionalLength(fields, ["radius", "r"]);
