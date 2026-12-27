@@ -29,3 +29,6 @@ struct WorkbenchDescriptor {
   public function matches(kind:WorkbenchDomain):Bool
     return domain == All || kind == All || domain == kind || documents.contains(kind);
 }
+
+/** Marker for a document-scoped session that owns document-local workbenches (e.g. a building session). */
+interface WorkbenchDocumentOwner {}

@@ -3,6 +3,7 @@ package app.editor.chrome;
 import app.Main.ReferenceEditorApp;
 import app.editor.commands.EditorDocumentCommands;
 import app.project.ExampleLoadController;
+import app.project.TabSessionController;
 import app.ui.EditorMode;
 import app.ui.EditorStyles;
 import app.ui.EditorToolbarLayout.EditorToolbarDensity;
@@ -91,7 +92,7 @@ class EditorChrome {
     }
     final _ = app.tabRevision;
     items.push(Keyed("doc-tabs", DocumentTabBar.build(app.openTabs, app.activeTabIndex,
-      app.appearance.theme.tokens, app.requestTab, app.closeTab, app.openNewTab,
+      app.appearance.theme.tokens, index -> TabSessionController.requestTab(app, index), app.closeTab, app.openNewTab,
       "New tab" + shortcutHint(app, "editor.new-tab"), session -> {
         for (domain in app.domains) {
           final custom = domain.tabIcon(session);

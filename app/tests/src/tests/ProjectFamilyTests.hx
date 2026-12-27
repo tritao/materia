@@ -4,7 +4,7 @@ import app.Main.ReferenceEditorApp;
 import app.blueprint.RecipeProject;
 import app.blueprint.RecipeProject.RecipeProjection;
 import app.project.ProjectDocumentSession;
-import app.ui.EditorSessionManager;
+import app.project.TabSessionController;
 import cadkit.parametric.PartComponent;
 import machinekit.authoring.ProjectPartFamily;
 import machinekit.authoring.RecipeDocument;
@@ -117,7 +117,7 @@ class ProjectFamilyTests {
       "Published .part.hxon missing expected exported input or base port");
     final manifest = origin.designProject ?? throw Exception("Missing project");
     final pair = manifest.read("a1").item.link;
-    EditorSessionManager.openProjectLink(publisher, manifest, pair);
+    TabSessionController.openProjectLink(publisher, manifest, pair);
     final opened = publisher.session.mechanical ?? throw Exception("Published family unavailable to assembly tab");
     sized(opened.current, "c1", 5);
     connectorAt(opened.current, "c2", 50, 90);
@@ -151,7 +151,7 @@ class ProjectFamilyTests {
     defer restart.dispose();
     final restored = restart.session.designProject ?? throw Exception("Missing restored manifest");
     check(restart.session.familyDraft()?.published == true, "Publication lost on restart");
-    EditorSessionManager.openProjectLink(restart, restored, restored.read("a2").item.link);
+    TabSessionController.openProjectLink(restart, restored, restored.read("a2").item.link);
     final target = restart.session;
     final recipe = target.mechanical ?? throw Exception("Missing mixed assembly");
     final first = recipe.current.source;
@@ -252,11 +252,11 @@ class ProjectFamilyTests {
     final partPath = directory + "/spacer.part.hxon";
     function savePart(source:String):Null<String> {
       Files.writeText(partPath, source).unwrap();
-      EditorSessionManager.refreshDependentAssemblies(editor, partPath);
+      TabSessionController.refreshDependentAssemblies(editor, partPath);
       return next.assemblyRefreshError;
     }
     function retry():Null<String> {
-      EditorSessionManager.retryPendingRefresh(editor);
+      TabSessionController.retryPendingRefresh(editor);
       return next.assemblyRefreshError;
     }
     function current():RecipeProject return next.mechanical ?? throw Exception("Refresh lost the assembly");

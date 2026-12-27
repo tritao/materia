@@ -9,11 +9,11 @@ import app.editor.bim.RoomPresets;
 import app.editor.bim.RoomPresets.RoomPreset;
 import app.project.ProjectDocumentSession;
 import app.project.SceneFileDialogs;
-import app.ui.DraftInput.SizeInput;
 import app.ui.EditorScene;
 import app.workbench.BuiltinWorkbenches;
 import app.workbench.Workbench;
 import app.workbench.Workbench.WorkbenchContext;
+import app.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
 import archkit.Plan;
 import bimkit.geometry.LiveModel;
 import cadkit.parametric.CompiledBlueprintCache;
@@ -26,7 +26,7 @@ import std.document.Document;
 import std.document.ImportResolver;
 
 /** The session owns the BIM document. Its scene is a projection of the last accepted source. */
-class ArchitectureSession implements Observable implements std.Disposable {
+class ArchitectureSession implements WorkbenchDocumentOwner implements Observable implements std.Disposable {
   public final live:LiveModel;
   @:unobservable public final blueprintCache:CompiledBlueprintCache;
   @:unobservable final ownsBlueprintCache:Bool;

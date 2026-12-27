@@ -481,7 +481,7 @@ class EditorLauncher {
       throw failure;
     }
     for (other in others) app.openTabs.push(app.makeTab(other));
-    app.activateTab(active);
+    app.project.TabSessionController.activateTab(app, active);
     if (selected != null) app.scene.select(selected);
     if (layout != null) app.workspace.restoreJson(layout);
     app.hostContext?.requestFrame();

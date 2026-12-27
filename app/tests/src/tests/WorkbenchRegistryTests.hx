@@ -3,6 +3,7 @@ package tests;
 import app.Main.ReferenceEditorApp;
 import app.bim.ArchitectureGeometry;
 import app.bim.ArchitectureSession;
+import app.bim.ArchitectureWorkbenchHooks.ArchitectureProjector;
 import app.cad.CadDocumentSession;
 import app.editor.ObjectKindProvider;
 import app.editor.ObjectKindRegistry;
@@ -196,7 +197,7 @@ class WorkbenchRegistryTests {
     final context = session.workbenchContext();
     check(registry == state.workbenches && registry != standard, "The building's workbenches are not the document's");
     check(context.documentDomain == Architecture && context.scene == session.scene
-      && context.architectureSession == state, "Building context");
+      && context.documentOwner == state, "Building context");
     check(ids(registry.forDomain(Architecture)) == "bim,lgs", "Building workbenches");
 
     final lgs = registry.byId("lgs") ?? throw Exception("LGS is not registered");
@@ -450,7 +451,7 @@ private class FullWorkbench implements Workbench {
   public function objectKindProviders():Array<ObjectKindProvider> return [ObjectKindRegistry.require("rectangle")];
 }
 
-private class StubArchitectureWorkbench implements Workbench {
+private class StubArchitectureWorkbench implements Workbench implements ArchitectureProjector {
   final description:WorkbenchDescriptor;
   public var enabled = false;
   public var projections = 0;
@@ -470,21 +471,21 @@ private class StubArchitectureWorkbench implements Workbench {
     commands.register(Command("stub.run", "Run the stub", () -> {}));
 
   public function ribbonTabs(context:WorkbenchContext):Array<RibbonTab>
-    return context.scene == null || context.architectureSession != owner ? [] : [{
+    return context.scene == null || context.documentOwner != owner ? [] : [{
       id: "stub-tab",
       label: "Stub",
       groups: []
     }];
 
   public function ribbonControls(context:WorkbenchContext):Array<Array<Keyed>>
-    return context.scene == null || context.architectureSession != owner ? [] : [[Keyed("stub", Text("Stub"))]];
+    return context.scene == null || context.documentOwner != owner ? [] : [[Keyed("stub", Text("Stub"))]];
 
   public function inspectorProperties(context:WorkbenchContext, selected:String, rows:Array<PropertyDescriptor>):Void {
-    if (context.architectureSession == owner) rows.push(StubHandles.reading("stub." + selected));
+    if (context.documentOwner == owner) rows.push(StubHandles.reading("stub." + selected));
   }
 
   public function viewportHandles(context:WorkbenchContext):Null<ViewportParameters>
-    return context.scene == null || context.architectureSession != owner ? null : StubHandles("stub");
+    return context.scene == null || context.documentOwner != owner ? null : StubHandles("stub");
 
   public function projectArchitecture(_geometry:ArchitectureGeometry, _records:Array<SceneObjectData>):Void
     projections++;

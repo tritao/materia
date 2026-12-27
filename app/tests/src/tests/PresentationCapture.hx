@@ -114,7 +114,7 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
             }
           }
           viewport.presentationCameraDirty = true;
-          viewport.updatePresentationCamera();
+          app.editor.viewport.ViewportPresentationDriver.updateCamera(viewport);
           viewport.camera.setTarget(viewport.camera.targetX,
             viewport.camera.targetY,
             viewport.camera.targetZ,

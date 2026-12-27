@@ -1,6 +1,5 @@
 package app.workbench;
 
-import app.bim.ArchitectureSession;
 import app.editor.ObjectKindProvider;
 import app.editor.chrome.RibbonBar.RibbonTab;
 import app.editor.viewport.ViewportOverlayLayer;
@@ -12,6 +11,7 @@ import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;
 import app.ui.EditorScene.EditorSceneObject;
 import app.ui.ViewportParameters;
+import app.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
 import app.workbench.WorkbenchDescriptor.WorkbenchDomain;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.CommandRegistry;
@@ -29,14 +29,14 @@ import std.collections.ReadonlyArray;
 /** The document a workbench contributes to, and the services the editor offers it there. */
 class WorkbenchContext {
   public final scene:Null<EditorScene>;
-  public final architectureSession:Null<ArchitectureSession>;
+  public final documentOwner:Null<WorkbenchDocumentOwner>;
   public final files:Null<SceneFileDialogs>;
 
   public function new(public final documentDomain:WorkbenchDomain, ?scene:EditorScene,
-      ?architectureSession:ArchitectureSession,
+      ?documentOwner:WorkbenchDocumentOwner,
       ?files:SceneFileDialogs) {
     this.scene = scene;
-    this.architectureSession = architectureSession;
+    this.documentOwner = documentOwner;
     this.files = files;
   }
 }
@@ -175,8 +175,4 @@ interface Workbench {
 
   /** The scene object kinds the workbench defines. Documents may hold them while it is inactive. */
   public function objectKindProviders():Array<ObjectKindProvider> return [];
-
-  /** Optional architecture scene projection run on candidate records before a building transaction publishes. */
-  public function projectArchitecture(_geometry:app.bim.ArchitectureGeometry,
-      _records:Array<projectkit.scene.SceneObjectData>):Void {}
 }

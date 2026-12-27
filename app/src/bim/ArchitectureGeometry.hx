@@ -1,6 +1,7 @@
 package app.bim;
 
 import NativeKitScene;
+import app.bim.ArchitectureWorkbenchHooks.ArchitectureProjector;
 import app.ui.EditorScene;
 import app.workbench.WorkbenchRegistry;
 import archkit.OpeningFields;
@@ -762,7 +763,9 @@ class ArchitectureGeometry {
     final priorFrame = framing;
     framing = connected;
     try {
-      for (bench in workbenches.all()) bench.projectArchitecture(this, records);
+      for (bench in workbenches.all()) {
+        if (bench is ArchitectureProjector) bench.projectArchitecture(this, records);
+      }
       scene?.replaceGeneratedGeometry(records, meshes);
     } catch (error:Exception) {
       framing = priorFrame;
@@ -976,7 +979,9 @@ class ArchitectureGeometry {
     }
     for (id in staleIds) previewMeshes.remove(id);
 
-    for (bench in workbenches.all()) bench.projectArchitecture(this, records);
+    for (bench in workbenches.all()) {
+      if (bench is ArchitectureProjector) bench.projectArchitecture(this, records);
+    }
     scene?.replaceGeneratedGeometry(records, meshes);
     lastPreviewStats = model.stats;
     return {records: records, meshes: meshes, stats: model.stats};

@@ -18,6 +18,7 @@ import app.ui.EditorSessionManager;
 import app.ui.EditorStyles;
 import app.ui.EditorToolbarLayout;
 import app.project.ExampleLoadController;
+import app.project.TabSessionController;
 import app.simulation.SimulationSessionController;
 import app.ui.EditorWorkspaceLayout;
 import app.ui.PresentationViewportController;
@@ -192,6 +193,7 @@ class EditorSession {
 /** Shared/app integration object passed to a platform frame loop. */
 @:allow(app.CoreProjectSourceTests)
 @:allow(app.project.ExampleLoadController)
+@:allow(app.project.TabSessionController)
 @:allow(app.simulation.SimulationSessionController)
 @:allow(app.ui.EditorLauncher)
 @:allow(app.ui.EditorSessionManager)
@@ -357,90 +359,32 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   @:unobservable var nextTabId:Int = 2;
 
   function makeTab(tabSession:ProjectDocumentSession):app.editor.chrome.DocumentTabBar.DocumentTab
-    return EditorSessionManager.makeTab(this, tabSession);
-
-  function isEmptyUntitledTab():Bool return EditorSessionManager.isEmptyUntitledTab(this);
-
-  /** New: reuses an empty untitled tab, and otherwise opens another one, so no document is replaced. */
-  @:allow(app.editor.commands.EditorDocumentCommands) function requestNewInTab():Void
-    EditorSessionManager.requestNewInTab(this);
-
-  /** New part: like New, it never replaces a document. */
-  @:allow(app.editor.commands.EditorDocumentCommands) function requestNewPartInTab():Void
-    EditorSessionManager.requestNewPartInTab(this);
-
-  /** Runs an action that installs a document, in the tab New would use. */
-  @:allow(app.editor.chrome.StartPanel) function requestRunInTab(action:() -> Void):Void
-    EditorSessionManager.requestRunInTab(this, action);
-
-  /** Brings the document that was just opened in front of the Start page, keeping the panel its domain chose. */
-  function showDocument():Void EditorSessionManager.showDocument(this);
+    return TabSessionController.makeTab(this, tabSession);
 
   /** The path the active document has in the recent files: its design project's when it is part of one. */
   function recentPath():Null<String> return session.designProject?.path ?? session.path;
 
-  /** Pictures the active document for its recent-files card. The document is already saved, so a failure is only logged. */
-  function captureThumbnail():Void EditorSessionManager.captureThumbnail(this);
-
-  @:allow(app.editor.commands.EditorDocumentCommands) function requestOpenInTab():Void
-    EditorSessionManager.requestOpenInTab(this);
-
-  function openPathInNewTab(path:String):Void EditorSessionManager.openPathInNewTab(this, path);
-
-  function installInNewTab(load:(ProjectDocumentSession) -> Void):Void EditorSessionManager.installInNewTab(this, load);
-
-  function requestNewProject():Void EditorSessionManager.requestNewProject(this);
-
-  function requestProjectTemplate(kind:projectkit.authoring.ProjectModel.DocumentKind, name:String):Void
-    EditorSessionManager.requestProjectTemplate(this, kind, name);
+  function openPathInNewTab(path:String):Void TabSessionController.openPathInNewTab(this, path);
 
   function createProject(destination:std.fs.Path, start:ProjectStart):Void
-    EditorSessionManager.createProject(this, destination, start);
-
-  function refreshDependentAssemblies(saved:String):Void EditorSessionManager.refreshDependentAssemblies(this, saved);
-
-  /** Undo and redo can return an assembly to its saved state, where a postponed refresh can go ahead. */
-  function retryPendingRefresh():Void EditorSessionManager.retryPendingRefresh(this);
-
-  function openProjectRoot(selection:DesignSelection):Void
-    EditorSessionManager.openProjectRoot(this, selection);
+    TabSessionController.createProject(this, destination, start);
 
   final projectLinkEditor = app.editor.ProjectLinkEditor();
 
   function editProject(project:DesignProject, link:projectkit.authoring.ProjectModel.ProjectLink,
-      change:projectkit.authoring.ProjectEdit):Void EditorSessionManager.editProject(this, project, link, change);
+      change:projectkit.authoring.ProjectEdit):Void TabSessionController.editProject(this, project, link, change);
 
   function openProjectLink(project:DesignProject, link:projectkit.authoring.ProjectModel.ProjectLink,
-      ?root:DesignSelection):Void EditorSessionManager.openProjectLink(this, project, link, root);
-
-  function cycleTab(delta:Int):Void EditorSessionManager.cycleTab(this, delta);
+      ?root:DesignSelection):Void TabSessionController.openProjectLink(this, project, link, root);
 
   /** The tab, by ID, that waits for the user to give up the simulation of the active one. */
   var pendingTab:Null<String> = null;
 
-  /** Switches tabs for the user, who is asked first when that would discard a simulation. */
-  function requestTab(index:Int):Void EditorSessionManager.requestTab(this, index);
+  function switchTab(index:Int):Void TabSessionController.switchTab(this, index);
 
-  /** Answers the question `requestTab` asked. */
-  function resolvePendingTab(switching:Bool):Void EditorSessionManager.resolvePendingTab(this, switching);
+  function openNewTab():Void TabSessionController.openNewTab(this);
 
-  function activateTab(index:Int):Void EditorSessionManager.activateTab(this, index);
-
-  function switchTab(index:Int):Void EditorSessionManager.switchTab(this, index);
-
-  function openNewTab():Void EditorSessionManager.openNewTab(this);
-
-  /** Adds an empty tab and switches to it, leaving the panels as they are until it has its document. */
-  function addTab():Void EditorSessionManager.addTab(this);
-
-  function closeTab(index:Int):Void EditorSessionManager.closeTab(this, index);
-
-  function removeTab(tabId:String):Void EditorSessionManager.removeTab(this, tabId);
-
-  // Check all dirty documents before closing the window. A cancelled prompt
-  // leaves every tab open and keeps the document under review active.
-  function confirmCloseTabs(start:Int, close:() -> Void):Void
-    EditorSessionManager.confirmCloseTabs(this, start, close);
+  function closeTab(index:Int):Void TabSessionController.closeTab(this, index);
 
   @:allow(app.workbench.BimWorkbench) function activeDomain():Null<app.editor.EditorDomain>
     return domains.find(domain -> domain.isActive(session));
@@ -789,11 +733,11 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     });
     documents.busy = () -> startLoading != null
       || projectVariants.isLoading() || simulationBusy();
-    session.onPartSaved = refreshDependentAssemblies;
-    documents.openDesignProject = openProjectRoot;
+    session.onPartSaved = saved -> TabSessionController.refreshDependentAssemblies(this, saved);
+    documents.openDesignProject = selection -> TabSessionController.openProjectRoot(this, selection);
     documents.openInBackground = openAcceptedInBackground;
-    documents.opened = showDocument;
-    documents.saved = captureThumbnail;
+    documents.opened = () -> TabSessionController.showDocument(this);
+    documents.saved = () -> TabSessionController.captureThumbnail(this);
     openTabs.push({
       id: "tab-1",
       untitledLabel: "Untitled",
@@ -812,7 +756,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
           startLoading = null;
         }
         // The process may not exit while a program is still being planned on a worker thread (see ProgramPlanner).
-        function finishClose():Void confirmCloseTabs(0, () -> {
+        function finishClose():Void TabSessionController.confirmCloseTabs(this, 0, () -> {
           motionkit.robot.ProgramPlanner.shutdown();
           close();
         });

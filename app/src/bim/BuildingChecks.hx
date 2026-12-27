@@ -1,6 +1,6 @@
 package app.bim;
 
-import app.plugins.LgsWorkbench;
+import app.bim.ArchitectureWorkbenchHooks.FramingFindingInspector;
 import bimkit.core.Building;
 import deliverykit.BuildingWarnings;
 import deliverykit.BuildingWarnings.BuildingWarning;
@@ -121,10 +121,8 @@ class BuildingChecks {
     state.simpleMode = false;
     if (state.tool != "Select") state.setTool("Select");
     for (bench in state.workbenches.all()) {
-      if (bench is LgsWorkbench) {
-        if (!bench.active()) bench.toggle(state, state.session.scene);
-        if (bench.automatic) bench.cancelLayout();
-        bench.inspectFinding(state, state.session.scene, index);
+      if (bench is FramingFindingInspector) {
+        bench.inspectFramingFinding(state, state.session.scene, index);
       }
     }
   }

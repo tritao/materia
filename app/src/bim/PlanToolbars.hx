@@ -4,7 +4,6 @@ import app.editor.bim.RoomPresets;
 import app.editor.chrome.StyledBox;
 import app.project.ProjectDocumentSession;
 import app.project.SceneFileDialogs;
-import app.ui.DraftInput.SizeInput;
 import app.ui.EditorStyles;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;

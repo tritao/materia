@@ -34,7 +34,7 @@ class EditorDocumentCommands {
         return;
       }
       app.runSceneEdit("Could not undo", () -> app.session.undo());
-      app.retryPendingRefresh();
+      app.project.TabSessionController.retryPendingRefresh(app);
       if (app.session.scriptOwnership != null) app.refreshScriptMaterialization("Override undone");
     }, Shortcut(UiKey.Z, UiModifier.Control), () -> !app.documents.blocked() && historyBlock(app) == null
       && (sketching(app) ? app.scene.sketchEditor()?.canUndo() == true
@@ -47,21 +47,22 @@ class EditorDocumentCommands {
       }
       app.machineControlPanel.cancelGesture();
       app.runSceneEdit("Could not redo", () -> app.session.redo());
-      app.retryPendingRefresh();
+      app.project.TabSessionController.retryPendingRefresh(app);
       if (app.session.scriptOwnership != null) app.refreshScriptMaterialization("Override redone");
     }, Shortcut(UiKey.Z, UiModifier.Control | UiModifier.Shift),
       () -> !app.documents.blocked() && historyBlock(app) == null && (sketching(app)
       ? app.scene.sketchEditor()?.canRedo() == true : app.session.canRedo())));
     app.commands.register(Command("editor.new",
       "New",
-      () -> app.requestNewInTab(),
+      () -> app.project.TabSessionController.requestNewInTab(app),
       Shortcut(UiKey.N, UiModifier.Control),
       () -> !app.documents.blocked()));
-    app.commands.register(Command("editor.new-part", "New part", () -> app.requestNewPartInTab(), null,
+    app.commands.register(Command("editor.new-part", "New part",
+      () -> app.project.TabSessionController.requestNewPartInTab(app), null,
       () -> !app.documents.blocked()));
     app.commands.register(Command("editor.open",
       "Open",
-      () -> app.requestOpenInTab(),
+      () -> app.project.TabSessionController.requestOpenInTab(app),
       Shortcut(UiKey.O, UiModifier.Control),
       () -> !app.documents.blocked()));
     #if wasm

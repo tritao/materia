@@ -7,6 +7,7 @@ import haxeon.ui.widgets.controls.SearchField;
 import app.Main.ReferenceEditorApp;
 import app.editor.chrome.ExampleCatalog.ExampleEntry;
 import app.project.ExampleLoadController;
+import app.project.TabSessionController;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -77,7 +78,7 @@ class StartPanel {
     #else
     shortcuts.push(Keyed("new-project", card(app, "New project...", IconName.NewFile,
       ["Start from an HXON design"], null, interactive && app.files != null && !app.simulation.isActive(),
-      app.requestNewProject, actionWidth)));
+      () -> TabSessionController.requestNewProject(app), actionWidth)));
     #end
     rows.push(Keyed("new", cardGrid(shortcuts, actionColumns)));
     rows.push(Keyed("buildings", buildingRow(app, interactive)));
@@ -87,11 +88,11 @@ class StartPanel {
     rows.push(Keyed("templates-heading", app.sectionHeading("NEW PROJECT FROM TEMPLATE")));
     rows.push(Keyed("templates", cardRow([
       Keyed("building", card(app, "Building", IconName.Building, ["Empty ground floor"], null,
-        canCreate, () -> app.requestProjectTemplate(Building, "Building"), actionWidth)),
+        canCreate, () -> TabSessionController.requestProjectTemplate(app, Building, "Building"), actionWidth)),
       Keyed("assembly", card(app, "Assembly", IconName.Hierarchy, ["Motor and mounting plate"], null,
-        canCreate, () -> app.requestProjectTemplate(Assembly, "Assembly"), actionWidth)),
+        canCreate, () -> TabSessionController.requestProjectTemplate(app, Assembly, "Assembly"), actionWidth)),
       Keyed("part", card(app, "Part", IconName.Cube, ["Pivot lug with editable sketch"], null,
-        canCreate, () -> app.requestProjectTemplate(Part, "Part"), actionWidth))
+        canCreate, () -> TabSessionController.requestProjectTemplate(app, Part, "Part"), actionWidth))
     ])));
     #end
 
@@ -206,7 +207,7 @@ class StartPanel {
     final items = [Keyed("heading", app.sectionHeading("NEW BUILDING"))];
     for (name in ["Empty", "House", "Apartment"]) {
       final template = name;
-      items.push(Keyed(template, Button(template, null, () -> app.requestRunInTab(() -> {
+      items.push(Keyed(template, Button(template, null, () -> TabSessionController.requestRunInTab(app, () -> {
         app.session.newBuilding(template);
         app.workspace.close("start");
       }), enabled, ButtonVariant.Secondary, null, null, IconName.Building)));

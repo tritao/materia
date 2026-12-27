@@ -125,7 +125,7 @@ class ExtrusionLibraryPanel {
     final rows:Array<Keyed> = [Keyed("reason", note(reason, app.appearance.theme.tokens.textSecondary))];
     if (documentLock(app) != null) {
       rows.push(Keyed("new-scene",
-        guardedButton("New scene", app.requestNewInTab, pendingReason(app))));
+        guardedButton("New scene", () -> app.project.TabSessionController.requestNewInTab(app), pendingReason(app))));
     }
     final style = stretchStyle();
     style.childGap = 4;
@@ -552,7 +552,7 @@ class ExtrusionLibraryPanel {
       !valid ? "Correct the frame dimensions first."
       : app.simulation.isActive() ? HierarchyPanel.SIMULATION_LOCK_HINT : fileReason(app),
       current == null ? ButtonVariant.Primary : ButtonVariant.Secondary, "Create new frame project…")));
-    if (!app.isEmptyUntitledTab()) {
+    if (!app.project.TabSessionController.isEmptyUntitledTab(app)) {
       rows.push(Keyed("create-note",
         note("The new project opens in its own tab. " + documentName(app) + " stays open.", tokens.textSecondary)));
     }
@@ -601,13 +601,13 @@ class ExtrusionLibraryPanel {
     final bytes = materia.project.SceneArtifact.encode(plan.artifact());
     final generated = ProjectArtifactLoader().load(bytes);
     AtomicWrite.bytes(path, bytes);
-    if (app.isEmptyUntitledTab()) {
+    if (app.project.TabSessionController.isEmptyUntitledTab(app)) {
       app.session.openGeneratedProject(generated, path);
       app.documentChanged();
     } else {
-      app.installInNewTab(target -> target.openGeneratedProject(generated, path));
+      app.project.TabSessionController.installInNewTab(app, target -> target.openGeneratedProject(generated, path));
     }
-    app.showDocument();
+    app.project.TabSessionController.showDocument(app);
     app.commands.execute("scene.fit-all");
   }
 

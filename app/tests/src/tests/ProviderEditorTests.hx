@@ -1,7 +1,7 @@
 package tests;
 
 import app.Main.ReferenceEditorApp;
-import app.ui.EditorSessionManager;
+import app.project.TabSessionController;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiEvent.UiEventKind;
@@ -102,7 +102,7 @@ class ProviderEditorTests {
     final motor = directory + "/motor.hxon";
     final motorText = Embed.text("../../../templates/motor.assembly.hxon");
     Files.writeText(motor, motorText).unwrap();
-    EditorSessionManager.openPathInNewTab(editor, motor);
+    TabSessionController.openPathInNewTab(editor, motor);
     check(editor.documents.error?.contains("machinekit.motion.nema-stepper") == true,
       "Restricted tab opened a built-in outside its selection: " + editor.documents.error);
     check(editor.session == session && session.isDirty() && session.document.canUndo
@@ -112,9 +112,9 @@ class ProviderEditorTests {
     final defaults = MachineKitComponents.defaultRegistry();
     registry.register(defaults.byId("machinekit.motion.nema-stepper"));
     registry.register(defaults.byId("machinekit.assembly.motor-plate"));
-    EditorSessionManager.openPathInNewTab(editor, motor);
+    TabSessionController.openPathInNewTab(editor, motor);
     check(editor.session != session && editor.session.mechanical != null, "Retry failed: " + editor.documents.error);
-    EditorSessionManager.switchTab(editor, 0);
+    TabSessionController.switchTab(editor, 0);
     check(editor.session == session, "Lost original tab on retry");
     final restored = host();
     defer restored.dispose();
@@ -122,7 +122,7 @@ class ProviderEditorTests {
     check(restored.session.isDirty() && restored.session.canSaveRecipeAssembly(),
       "Lost project context on live restore");
     volume(restored, 1440, "Restored unsaved revision");
-    EditorSessionManager.switchTab(restored, 1);
+    TabSessionController.switchTab(restored, 1);
     check(restored.session.path == motor && restored.session.mechanical != null, "Lost inactive tab on restore");
     session.save();
     final saved = edited.document.source;

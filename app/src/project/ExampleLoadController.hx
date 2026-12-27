@@ -4,7 +4,6 @@ import app.Main.ReferenceEditorApp;
 import app.editor.chrome.ExampleCatalog;
 import app.editor.chrome.ExampleCatalog.ExampleEntry;
 import app.project.ProjectLoadJob.ExampleLoadJob;
-import app.ui.EditorSessionManager;
 import materia.project.CanonicalJson;
 import projectkit.scene.ProjectLoadingStatus;
 import std.json.Json;
@@ -146,7 +145,7 @@ class ExampleLoadController {
         else try {
           job.control.phase("Installing the scene");
           final generated = job.take();
-          EditorSessionManager.installQueued(app, () -> ExampleCatalog.finish(app, entry, generated));
+          TabSessionController.installQueued(app, () -> ExampleCatalog.finish(app, entry, generated));
           job.control.phase("Rendering the first project frame");
           app.projectFrameControl = job.control;
         } catch (failure:Exception) {
@@ -162,8 +161,8 @@ class ExampleLoadController {
       try {
         final reviewed = app.startManifest;
         if (reviewed != null) reviewed.verify(reviewed.path);
-        if (EditorSessionManager.opensAtOnce(entry)) {
-          EditorSessionManager.installQueued(app, () -> {
+        if (TabSessionController.opensAtOnce(entry)) {
+          TabSessionController.installQueued(app, () -> {
             app.startJob = ExampleCatalog.begin(app, entry);
           });
         } else {

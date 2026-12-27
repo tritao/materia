@@ -360,14 +360,15 @@ class EditorMenus {
 
   /** Asks before another tab takes over: the simulation belongs to the active document and does not outlive the switch. */
   static function makeTabSwitchDialog(app:ReferenceEditorApp):View {
-    final keep = () -> app.resolvePendingTab(false);
+    final keep = () -> app.project.TabSessionController.resolvePendingTab(app, false);
     final style = LayoutStyle {width = LayoutAxis.grow(), childGap = 12.0, padding = Insets(16, 16, 16, 16)};
     return Dialog("Stop simulation and switch?", Column([
       Keyed("message", Text("Switching tabs stops the simulation of " + app.session.label()
         + " and discards its progress. The document itself does not change.", null, null,
         TextStyleOverride.paragraph(TextWrap.WordCharacter))),
       Keyed("buttons", Row([
-        Keyed("switch", Button("Stop and switch", null, () -> app.resolvePendingTab(true), null,
+        Keyed("switch", Button("Stop and switch", null,
+          () -> app.project.TabSessionController.resolvePendingTab(app, true), null,
           ButtonVariant.Primary)),
         Keyed("keep", Button("Keep running", null, keep))
       ]))

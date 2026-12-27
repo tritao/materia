@@ -3,6 +3,8 @@ package app.plugins;
 import app.bim.ArchitectureGeometry;
 import app.bim.ArchitectureInspector;
 import app.bim.ArchitectureSession;
+import app.bim.ArchitectureWorkbenchHooks.ArchitectureProjector;
+import app.bim.ArchitectureWorkbenchHooks.FramingFindingInspector;
 import app.bim.FramingInspector;
 import app.editor.blueprint.HxonSchemaInspector;
 import app.editor.chrome.RibbonBar.RibbonTab;
@@ -69,7 +71,7 @@ private class OverlayCache {
 }
 
 /** Document-local LGS workbench. Changes are committed through the owning architecture session. */
-class LgsWorkbench implements Workbench implements Observable {
+class LgsWorkbench implements Workbench implements ArchitectureProjector implements FramingFindingInspector implements Observable {
   /** The view modes, in the order they are offered. */
   static final VIEWS = ["Architecture", "Steel", "Combined", "Isolate"];
   /** How tall the controls grow before they scroll, which leaves the selected element's properties in sight below. */
@@ -275,26 +277,32 @@ class LgsWorkbench implements Workbench implements Observable {
 
   public function ribbonTabs(context:WorkbenchContext):Array<RibbonTab> {
     final scene = context.scene;
-    return scene == null || context.architectureSession != owner ? [] : [tab(owner, scene)];
+    return scene == null || context.documentOwner != owner ? [] : [tab(owner, scene)];
   }
 
   public function ribbonControls(context:WorkbenchContext):Array<Array<Keyed>> {
     final scene = context.scene;
-    return scene == null || context.architectureSession != owner ? [] : controls(owner, scene, context.files);
+    return scene == null || context.documentOwner != owner ? [] : controls(owner, scene, context.files);
   }
 
   public function inspectorProperties(context:WorkbenchContext, selectedId:String,
       rows:Array<PropertyDescriptor>):Void {
-    if (context.architectureSession == owner) properties(owner, selectedId, rows);
+    if (context.documentOwner == owner) properties(owner, selectedId, rows);
   }
 
   public function viewportHandles(context:WorkbenchContext):Null<ViewportParameters> {
     final scene = context.scene;
-    return scene == null || context.architectureSession != owner ? null : handles(owner, scene);
+    return scene == null || context.documentOwner != owner ? null : handles(owner, scene);
   }
 
   public function projectArchitecture(geometry:ArchitectureGeometry, records:Array<SceneObjectData>):Void
     project(geometry, records);
+
+  public function inspectFramingFinding(state:ArchitectureSession, scene:EditorScene, index:Int):Void {
+    if (!active()) toggle(state, scene);
+    if (automatic) cancelLayout();
+    inspectFinding(state, scene, index);
+  }
 
   public function handles(state:ArchitectureSession, scene:EditorScene):Null<ViewportParameters>
     return StudHandles(state, scene, this);

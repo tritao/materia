@@ -25,10 +25,10 @@ import app.editor.viewport.ViewportOrientationCube;
 import app.editor.viewport.ViewportOverlayLayer.ViewportOverlayStack;
 import app.editor.viewport.ViewportOverlays;
 import app.editor.viewport.ViewportPresentation;
+import app.editor.viewport.ViewportPresentationDriver;
 import app.editor.viewport.ViewportSketchOverlay;
 import app.model.SceneCadFeatures.SheetCameraTiltTracker;
 import materia.assembly.AssemblyDefinition;
-import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.presentation.AssemblyPresentation;
 import projectkit.presentation.PresentationEvaluator.PresentationCursor;
@@ -62,6 +62,7 @@ import nativekit.scene.Transform;
 import processkit.session.MissionPlayer.MissionOverlay;
 
 /** Interactive SceneKit GPU viewport composited into the editor UI. */
+@:allow(app.editor.viewport.ViewportPresentationDriver)
 class EditorPerspectiveViewport implements Observable implements std.Disposable {
   /** The kind of the component every viewport mounts. */
   public static final Kind = StyleType("editor-perspective-viewport");
@@ -173,63 +174,12 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
   internal var offsetHandleLength = 0.0;
 
   /** Drag an occurrence along its existing parent-frame direction; new offsets start along parent Z. */
-  public function beginPresentationOffsetEdit(id:Null<String>, save:(ExplodeOffset) -> Void):Bool {
-    cancelPresentationOffsetEdit();
-    final controller = presentation;
-    if (!editingEnabled() || controller == null || id == null || !ViewportPresentation.isAssemblyObject(id))
-      return false;
-    final item = scene.object(id);
-    if (item == null) return false;
-    final occurrence = ViewportPresentation.occurrenceId(id);
-    final draft = ViewportPresentation.offsetDraft(controller.record, occurrence, item, presentationScale);
-    offsetOriginal = controller;
-    offsetSelectionRevision = scene.selectionRevision;
-    offsetDraft = draft;
-    offsetSaved = save;
-    previewPresentationOffset(draft.distance);
-    preparePresentationFrame();
-    final initial = presentationFrame();
-    if (initial == null) {
-      cancelPresentationOffsetEdit();
-      return false;
-    }
-    final first = initial.poses.get(occurrence);
-    if (first == null) {
-      cancelPresentationOffsetEdit();
-      return false;
-    }
-    final before = [first.x, first.y, first.z];
-    final distance = draft.distance;
-    previewPresentationOffset(distance + 1);
-    preparePresentationFrame();
-    final extended = presentationFrame();
-    if (extended == null) {
-      cancelPresentationOffsetEdit();
-      return false;
-    }
-    final second = extended.poses.get(occurrence);
-    if (second == null) {
-      cancelPresentationOffsetEdit();
-      return false;
-    }
-    offsetAxis = [second.x - before[0], second.y - before[1], second.z - before[2]];
-    previewPresentationOffset(distance);
-    offsetHandleLength = Math.max(camera.distance * 0.12, Math.max(item.width, Math.max(item.height, item.depth)));
-    host.requestFrame();
-    return true;
-  }
-  internal function previewPresentationOffset(distance:Float):Void {
-    final original = offsetOriginal;
-    final draft = offsetDraft;
-    if (original == null || draft == null) return;
-    final updatedDraft = ViewportPresentation.withDistance(draft, distance);
-    offsetDraft = updatedDraft;
-    presentation = ViewportPresentation.withOffset(original, updatedDraft);
-    presentationRevision = "";
-    presentationResult = null;
-    lightingRevision++;
-    host.requestFrame();
-  }
+  public function beginPresentationOffsetEdit(id:Null<String>, save:(ExplodeOffset) -> Void):Bool
+    return ViewportPresentationDriver.beginOffsetEdit(this, id, save);
+
+  internal function previewPresentationOffset(distance:Float):Void
+    ViewportPresentationDriver.previewOffset(this, distance);
+
   public function presentationOffsetEditing():Bool return offsetOriginal != null;
 
   /** Selection changes dismiss this preview; the host releases any captured handle pointer. */
@@ -237,116 +187,25 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
     if (offsetOriginal == null || offsetSelectionRevision == scene.selectionRevision) return null;
     return cancelDrag();
   }
-  public function cancelPresentationOffsetEdit():Void {
-    if (offsetOriginal != null) presentation = offsetOriginal;
-    offsetOriginal = null;
-    offsetDraft = null;
-    offsetSaved = null;
-    offsetAxis = [];
-    presentationRevision = "";
-    presentationResult = null;
-    lightingRevision++;
-    host.requestFrame();
-  }
-  internal function finishPresentationOffsetEdit(keep:Bool):Void {
-    final draft = offsetDraft;
-    final save = offsetSaved;
-    cancelPresentationOffsetEdit();
-    if (keep && draft != null && save != null) {
-      final activePresentation = presentation;
-      if (activePresentation != null) {
-        activePresentation.selectProcedure(null);
-        activePresentation.setExplode(1);
-      }
-      save(draft);
-    }
-  }
-  internal function offsetHandle(width:Float, height:Float):Null<Array<Float>> {
-    final draft = offsetDraft;
-    if (draft == null || offsetAxis.length != 3) return null;
-    final item = ViewportPresentation.occurrenceItem(scene, draft.select.occurrence);
-    if (item == null) return null;
-    final pose = presentationPoseById.get(item.id);
-    final at = pose == null ? [item.x, item.y, item.z] : pose.position;
-    final start = camera.project(at[0], at[1], at[2], width, height);
-    final end = camera.project(at[0] + offsetAxis[0] * offsetHandleLength,
-      at[1] + offsetAxis[1] * offsetHandleLength,
-      at[2] + offsetAxis[2] * offsetHandleLength,
-      width,
-      height);
-    return start == null || end == null ? null : [start.x, start.y, end.x, end.y];
-  }
-  function paintPresentationOffset(canvas:Canvas, width:Float, height:Float):Void {
-    if (!editingEnabled()) return;
-    final handle = offsetHandle(width, height);
-    if (handle == null) return;
-    final path = PathBuilder();
-    path.moveTo(handle[0], handle[1]).lineTo(handle[2], handle[3]);
-    final color = Color.rgba(1, 0.55, 0.1, 1);
-    canvas.strokeTransient(path.build(), color, 3);
-    canvas.fillRect(Rect(handle[2] - 6, handle[3] - 6, 12, 12), color);
-  }
 
-  public function setPresentation(record:Null<AssemblyPresentation>,
-      definition:Null<AssemblyDefinition>,
-      centers:Null<ReadonlyMap<String, Array<Float>>>,
-      scale:Float,
-      readOnly:Bool = false):Void {
-    // Ordinary editor refreshes rebind the same generated record while the preview owns a temporary controller.
-    if (offsetOriginal != null
-      && offsetOriginal.matchesSource(record, definition) && !readOnly) {
-      return;
-    }
-    if (offsetOriginal != null) cancelPresentationOffsetEdit();
-    this.readOnly = readOnly;
-    final current = presentation;
-    if (current == null && (record == null || definition == null)) return;
-    if (current != null && current.matchesSource(record, definition)) return;
-    final next = record == null || definition == null ? null : PresentationController(definition, record);
-    if (next != null && current != null && definition != null
-      && current.matchesDefinition(definition)) {
-      next.retainCursor(current);
-    }
-    presentation = next;
-    presentationCenters = centers;
-    presentationScale = scale;
-    presentationRevision = "";
-    presentationResult = null;
-    presentationCameraDirty = true;
-    presentationTarget = null;
-    lightingRevision++;
-    host.requestFrame();
-  }
-  public function selectPresentationView(id:String):Void {
-    if (offsetOriginal != null) cancelPresentationOffsetEdit();
-    final controller = presentation;
-    if (controller == null) return;
-    controller.selectView(id);
-    presentationCameraDirty = true;
-    presentationTarget = null;
-    inspectionZoom = 1;
-    clearHover();
-    lightingRevision++;
-    host.requestFrame();
-  }
-  public function resetPresentation():Void {
-    if (offsetOriginal != null) cancelPresentationOffsetEdit();
-    final controller = presentation;
-    if (controller == null) {
-      resetView();
-      return;
-    }
-    controller.reset();
-    // The next frame places the camera; a transition still running would move it away again.
-    camera.stopTransition();
-    presentationCameraDirty = true;
-    presentationTarget = null;
-    inspectionZoom = 1;
-    orbitPivot = null;
-    clearHover();
-    lightingRevision++;
-    host.requestFrame();
-  }
+  public function cancelPresentationOffsetEdit():Void ViewportPresentationDriver.cancelOffsetEdit(this);
+
+  internal function finishPresentationOffsetEdit(keep:Bool):Void
+    ViewportPresentationDriver.finishOffsetEdit(this, keep);
+
+  internal function offsetHandle(width:Float, height:Float):Null<Array<Float>>
+    return ViewportPresentationDriver.offsetHandle(this, width, height);
+
+  function paintPresentationOffset(canvas:Canvas, width:Float, height:Float):Void
+    ViewportPresentationDriver.paintOffset(this, canvas, width, height);
+
+  public function setPresentation(record:Null<AssemblyPresentation>, definition:Null<AssemblyDefinition>,
+      centers:Null<ReadonlyMap<String, Array<Float>>>, scale:Float, readOnly:Bool = false):Void
+    ViewportPresentationDriver.setPresentation(this, record, definition, centers, scale, readOnly);
+
+  public function selectPresentationView(id:String):Void ViewportPresentationDriver.selectView(this, id);
+
+  public function resetPresentation():Void ViewportPresentationDriver.reset(this);
   public var presentationGeometryFingerprint:String = "";
   public var solvePresentationJoints:Null<(Map<String, Float>) -> Map<String, AssemblyFrame>> = null;
   public function selectPresentationProcedure(id:Null<String>):Void {
@@ -418,56 +277,9 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
   public function preparePresentationFrame():Void {
     if (draftTool()?.preparePreview() == true) host.requestFrame();
     scene.prepareFrame(cosmeticThreadsVisible);
-    updatePresentation();
-    updatePresentationCamera();
+    ViewportPresentationDriver.updatePresentation(this);
+    ViewportPresentationDriver.updateCamera(this);
     applyPendingViewCamera();
-  }
-  function updatePresentation():Void {
-    final controller = presentation;
-    if (controller == null) {
-      presentationResult = null;
-      presentationPoses = [];
-      presentationPoseById = [];
-      return;
-    }
-    final cursor = controller.cursor;
-    final animating = controller.animating;
-    final key = scene.visualRevision + ":" + runtimeRevision + ":" + simulationActive
-      + ":" + presentationGeometryFingerprint;
-    if (presentationResult != null && key == presentationInputKey && controller == presentationInputController
-      && cursor == presentationInputCursor && animating == presentationInputAnimating) {
-      return;
-    }
-    final flat = AssemblyDefinitionFlattener.flattenView(controller.definition);
-    final solved = ViewportPresentation.solvedFrames(scene, flat, presentationCenters, presentationScale,
-      simulationActive ? simulationPoseById : null);
-    var result = controller.evaluate(solved, presentationGeometryFingerprint, simulationActive);
-    if (result.jointOverrides.keys().hasNext()) {
-      final solve = solvePresentationJoints;
-      if (solve == null) throw "Procedure joint motions require an engineering pose provider";
-      result = controller.evaluate(solve(result.jointOverrides), presentationGeometryFingerprint, simulationActive);
-    }
-    final nextPoses = ViewportPresentation.scenePoses(scene, flat, result, presentationCenters, presentationScale);
-    final nextPoseById:Map<String, SimulationPoseVisual> = [];
-    for (pose in nextPoses) nextPoseById.set(pose.id, pose);
-    if (simulationActive) {
-      for (live in simulationPoses) {
-        if (!nextPoseById.exists(live.id)) {
-          nextPoseById.set(live.id, live);
-          nextPoses.push(live);
-        }
-      }
-    }
-    presentationPoses = nextPoses;
-    presentationPoseById = nextPoseById;
-    presentationResult = result;
-    simulationTransforms.clear();
-    simulationTransformCount = 0;
-    presentationInputKey = key;
-    presentationInputController = controller;
-    presentationInputCursor = cursor;
-    presentationInputAnimating = animating;
-    presentationRevision = key + ":" + ++presentationFrameSerial;
   }
   @:unobservable var editPoses:Null<Array<SimulationPoseVisual>>;
   var editPoseRevision = 0;
@@ -491,48 +303,6 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
   function applyPresentation(view:SceneView):Void {
     final frame = presentationResult;
     if (frame != null) ViewportPresentation.apply(view, scene, frame, readOnly);
-  }
-  function updatePresentationCamera():Void {
-    final frame = presentationResult;
-    if (frame == null) return;
-    // Step transport changes geometry, not camera intent. Reframe only on an explicit
-    // view change/reset; framing moving or disappearing parts causes camera jumps.
-    final reframe = presentationCameraDirty || presentationTarget == null || presentationCameraView != frame.view;
-    if (!reframe) {
-      if (frame.camera is Frame(_, _, _, _)) {
-        return;
-      }
-    }
-    final controller = presentation;
-    if (controller == null) return;
-    final focus = ViewportPresentation.focus(frame.camera, scene, controller.definition, presentationPoseById,
-      presentationScale,
-      item -> !scene.isVisible(item.id) || presentationHidden(item.id) ? null : displayBounds(item));
-    if (focus == null) return;
-    final point = focus.point;
-    final previous = presentationTarget;
-    if (reframe || previous == null) {
-      camera.setAngle(focus.yaw, focus.pitch);
-      camera.setTarget(point[0],
-        point[1],
-        point[2],
-        Math.max(0.0001,
-        focus.span * 0.5 / Math.tan(nativekit.scene.PerspectiveCamera.FOV_Y * Math.PI / 360) * 1.15 * Math.max(1,
-        1 / aspect())));
-      presentationCameraDirty = false;
-    } else {
-      final dx = point[0] - previous[0];
-      final dy = point[1] - previous[1];
-      final dz = point[2] - previous[2];
-      camera.setTarget(camera.targetX + dx, camera.targetY + dy, camera.targetZ + dz, camera.distance);
-      if (orbitPivot != null) {
-        orbitPivot[0] += dx;
-        orbitPivot[1] += dy;
-        orbitPivot[2] += dz;
-      }
-    }
-    presentationTarget = point;
-    presentationCameraView = frame.view;
   }
   internal function inspectionLensScale():Float {
     if (!readOnly) return 1;
