@@ -1,0 +1,582 @@
+package app.editor.blueprint;
+
+import app.project.ProjectDocumentSession;
+import app.project.ProjectDocumentSession.ProjectVariantSummary;
+import componentkit.commands.DocumentKindContribution.AttachedDocumentRecord;
+import componentkit.commands.MachiningJobExtension.MachiningJobAttachment;
+import componentkit.commands.MissionJobExtension.MissionJobAttachment;
+import componentkit.commands.PressBrakeJobExtension.PressBrakeJobAttachment;
+import componentkit.commands.PrintJobExtension.PrintJobAttachment;
+import componentkit.commands.WireCutJobExtension.WireCutJobAttachment;
+import std.Observable;
+import std.fs.Path;
+
+/** Optional editor callbacks wired into `ProjectVariantModel` for simulation & UI refresh coordination. */
+typedef ProjectVariantModelHooks = {
+  ?isBlocked:() -> Bool,
+  ?isSimulationActive:() -> Bool,
+  ?isSimulationRunning:() -> Bool,
+  ?stopSimulation:() -> Void,
+  ?rebuildSimulation:() -> Result<Void, String>,
+  ?runPlayMode:() -> Bool,
+  ?onStateChanged:() -> Void
+}
+
+/** One selectable entry in the project variant switcher (either `"Bare Assembly"` or a declared project variant). */
+typedef VariantChoice = {
+  final id:Null<String>;
+  final value:String;
+  final label:String;
+  final summary:String;
+  final kind:String;
+  final attachmentCount:Int;
+  final attachmentKinds:Array<String>;
+  final active:Bool;
+}
+
+/** Key-value technical summary row inside a declarative `.job.hxon` inspector card. */
+typedef JobInspectorFact = {
+  final label:String;
+  final value:String;
+}
+
+/** One ordered operation, region, cut path, mission step, or bend station inside a `.job.hxon` card. */
+typedef JobInspectorItem = {
+  final id:String;
+  final label:String;
+  final detail:String;
+}
+
+/** Structured human-readable summary of one attached declarative `.job.hxon` contributor. */
+typedef JobInspectorCard = {
+  final kind:String;
+  final kindLabel:String;
+  final title:String;
+  final subtitle:String;
+  final sourcePath:Null<String>;
+  final facts:Array<JobInspectorFact>;
+  final itemsHeading:String;
+  final items:Array<JobInspectorItem>;
+}
+
+/** Complete read-only view-model snapshot rendered by `ProjectVariantPanel`. */
+typedef ProjectVariantPanelSnapshot = {
+  final hasProject:Bool;
+  final projectName:String;
+  final projectFilePath:Null<String>;
+  final activeVariantId:Null<String>;
+  final activeVariantLabel:String;
+  final activeVariantSummary:String;
+  final variants:Array<VariantChoice>;
+  final jobCards:Array<JobInspectorCard>;
+  final hasRunnableJob:Bool;
+  final simulationActive:Bool;
+  final simulationRunning:Bool;
+  final canSwitch:Bool;
+  final canRunJob:Bool;
+  final statusError:Null<String>;
+  final switchAttempt:Int;
+}
+
+/**
+ * Reactive desktop view-model for switching declarative `materia.project.hxon` variants and
+ * dynamically inspecting attached `.job.hxon` runtime capabilities across all 5 registered job kinds.
+ */
+class ProjectVariantModel implements Observable {
+  public static inline final BARE_VARIANT_VALUE = "__bare__";
+  public static inline final BARE_VARIANT_LABEL = "Bare Assembly";
+
+  public private(set) var revision:Int = 0;
+  public private(set) var statusError:Null<String> = null;
+  public private(set) var switchAttempt:Int = 0;
+  var errorGeneration:Int = -1;
+
+  @:unobservable final sessionProvider:() -> ProjectDocumentSession;
+  @:unobservable final hooks:ProjectVariantModelHooks;
+
+  public function new(sessionProvider:() -> ProjectDocumentSession, ?hooks:ProjectVariantModelHooks) {
+    this.sessionProvider = sessionProvider;
+    this.hooks = hooks ?? {};
+  }
+
+  /** Convenience factory binding directly to a single `ProjectDocumentSession`. */
+  public static function forSession(session:ProjectDocumentSession,
+      ?hooks:ProjectVariantModelHooks):ProjectVariantModel {
+    return ProjectVariantModel(() -> session, hooks);
+  }
+
+  /** Capture a pure, immutable snapshot of the active project's variants and attached `.job.hxon` cards. */
+  public function snapshot():ProjectVariantPanelSnapshot {
+    final _ = revision;
+    final session = sessionProvider();
+    final gen = session.generation;
+    final projectFile = session.projectFilePath;
+    final declared = session.availableVariants;
+    final hasProject = projectFile != null && declared.length > 0;
+    final activeId = session.activeVariantId;
+    final projectName = session.designProject?.name ?? fallbackProjectName(projectFile);
+    final blocked = hooks.isBlocked != null && hooks.isBlocked();
+    final simActive = hooks.isSimulationActive != null && hooks.isSimulationActive();
+    final simRunning = hooks.isSimulationRunning != null && hooks.isSimulationRunning();
+    final visibleError = errorGeneration == gen ? statusError : null;
+
+    final choices:Array<VariantChoice> = [];
+    var activeLabel = BARE_VARIANT_LABEL;
+    var activeSummary = "Root assembly without attached process jobs.";
+    if (hasProject) {
+      choices.push({
+        id: null,
+        value: BARE_VARIANT_VALUE,
+        label: BARE_VARIANT_LABEL,
+        summary: activeSummary,
+        kind: "bare",
+        attachmentCount: 0,
+        attachmentKinds: [],
+        active: activeId == null
+      });
+      for (variant in declared) {
+        final isActive = activeId == variant.id;
+        if (isActive) {
+          activeLabel = variant.label;
+          activeSummary = variant.summary;
+        }
+        choices.push(toVariantChoice(variant, isActive));
+      }
+    }
+
+    final cards = describeAttachedJobs(session);
+    return {
+      hasProject: hasProject,
+      projectName: projectName,
+      projectFilePath: projectFile,
+      activeVariantId: activeId,
+      activeVariantLabel: activeLabel,
+      activeVariantSummary: activeSummary,
+      variants: choices,
+      jobCards: cards,
+      hasRunnableJob: cards.length > 0,
+      simulationActive: simActive,
+      simulationRunning: simRunning,
+      canSwitch: hasProject && !blocked,
+      canRunJob: hasProject && !blocked,
+      statusError: visibleError,
+      switchAttempt: switchAttempt
+    };
+  }
+
+  /**
+   * Switch the active declarative variant (`null` or `BARE_VARIANT_VALUE` selects `Bare Assembly`).
+   * Stops any active simulation cleanly, calls `session.switchDesignVariant`, refreshes state, and
+   * optionally rebuilds simulation via `DeclarativeJobBridge` without leaking native handles.
+   */
+  public function selectVariant(variantId:Null<String>, rebuildSimulation:Bool = false):Result<Void, String> {
+    final session = sessionProvider();
+    switchAttempt++;
+    if (hooks.isBlocked != null && hooks.isBlocked()) {
+      final msg = "Finish the active dialog or file operation before switching variants";
+      recordError(session, msg);
+      return Err(msg);
+    }
+    final normalized = normalizeVariantId(variantId);
+    final wasSimulating = hooks.isSimulationActive != null && hooks.isSimulationActive();
+    if (wasSimulating && hooks.stopSimulation != null) {
+      hooks.stopSimulation();
+    }
+    switch session.switchDesignVariant(normalized) {
+      case Err(reason):
+        recordError(session, reason);
+        return Err(reason);
+      case Ok(_):
+        statusError = null;
+        errorGeneration = -1;
+        revision++;
+        notifyChanged();
+        if ((wasSimulating || rebuildSimulation) && hooks.rebuildSimulation != null) {
+          if (hooks.rebuildSimulation() is Err(simErr)) {
+            recordError(session, simErr);
+            return Err(simErr);
+          }
+        }
+        return Ok();
+    }
+  }
+
+  /** Cycle to the next available project variant (`Bare Assembly` -> declared variants -> `Bare Assembly`). */
+  public function cycleNextVariant():Result<Void, String> {
+    final session = sessionProvider();
+    final declared = session.availableVariants;
+    if (declared.length == 0) {
+      final msg = "No project variants are declared for the active document";
+      recordError(session, msg);
+      return Err(msg);
+    }
+    final order:Array<Null<String>> = [null];
+    for (variant in declared) order.push(variant.id);
+    final current = session.activeVariantId;
+    var index = 0;
+    for (i in 0...order.length) {
+      if (order[i] == current) {
+        index = i;
+        break;
+      }
+    }
+    final nextId = order[(index + 1) % order.length];
+    return selectVariant(nextId);
+  }
+
+  /** Launch or stop live Play Mode for the active variant's attached job. */
+  public function runJob():Bool {
+    if (statusError != null) clearError();
+    final runner = hooks.runPlayMode;
+    return runner != null && runner();
+  }
+
+  /** Dismiss the active error banner. */
+  public function clearError():Void {
+    statusError = null;
+    errorGeneration = -1;
+    revision++;
+    notifyChanged();
+  }
+
+  /** Dynamically inspect `session.attachedContributors` across all 5 registered declarative job attachment types. */
+  public static function describeAttachedJobs(session:ProjectDocumentSession):Array<JobInspectorCard> {
+    final projectDir = projectDirectoryOf(session.projectFilePath);
+    final cards:Array<JobInspectorCard> = [];
+    for (record in session.attachedContributors) {
+      final card = describeContributor(record, projectDir);
+      if (card != null) cards.push(card);
+    }
+    return cards;
+  }
+
+  static function describeContributor(record:AttachedDocumentRecord,
+      projectDir:Null<String>):Null<JobInspectorCard> {
+    final payload = record.payload;
+    if (payload == null) return null;
+    if (payload is MachiningJobAttachment) return describeMachining(payload, record.path, projectDir);
+    if (payload is PrintJobAttachment) return describePrint(payload, record.path, projectDir);
+    if (payload is WireCutJobAttachment) return describeWireCut(payload, record.path, projectDir);
+    if (payload is MissionJobAttachment) return describeMission(payload, record.path, projectDir);
+    if (payload is PressBrakeJobAttachment) return describePressBrake(payload, record.path, projectDir);
+    return null;
+  }
+
+  static function describeMachining(att:MachiningJobAttachment, recordPath:String,
+      projectDir:Null<String>):JobInspectorCard {
+    final srcPath = resolveSourcePath(att.path, recordPath, projectDir);
+    final toolLabels = [
+      for (t in att.tools) 'Ø${fmtNum(t.diameter)} mm ${t.flutes}F @ ${fmtNum(t.rpm)} rpm'
+    ];
+    final axisLabels = [for (a in att.axes) formatAxis(a.name, a.joint, a.stage)];
+    final facts:Array<JobInspectorFact> = [
+      {
+        label: "Stock",
+        value: '${fmtNum(att.stock.x)} × ${fmtNum(att.stock.y)} × ${fmtNum(att.stock.z)} mm (${att.stock.material})'
+      },
+      {
+        label: "Tools",
+        value: '${att.tools.length}' + (toolLabels.length > 0 ? ' · ${toolLabels.join("; ")}' : "")
+      },
+      {label: "Operations", value: '${att.operations.length}'},
+      {label: "Bound Axes", value: axisLabels.length > 0 ? axisLabels.join(", ") : "None"}
+    ];
+    if (srcPath != null) facts.push({label: "Source", value: srcPath});
+    final items:Array<JobInspectorItem> = [];
+    for (idx in 0...att.operations.length) {
+      final op = att.operations[idx];
+      final stepdownNote = op.stepdown != null ? ' · step ${fmtNum(op.stepdown)} mm' : "";
+      items.push({
+        id: op.id,
+        label: '${idx + 1}. ${op.label} [${op.kind}]',
+        detail: 'Tool #${op.toolId} · depth ${fmtNum(op.depth)} mm$stepdownNote · ${fmtNum(op.feedrate)} mm/min'
+      });
+    }
+    return {
+      kind: "machining-job",
+      kindLabel: "Machining Job",
+      title: att.label,
+      subtitle: '${att.stock.material} · ${att.tools.length} tool${plural(att.tools.length)} · ${att.operations.length} op${plural(att.operations.length)}',
+      sourcePath: srcPath,
+      facts: facts,
+      itemsHeading: 'Operations (${att.operations.length})',
+      items: items
+    };
+  }
+
+  static function describePrint(att:PrintJobAttachment, recordPath:String,
+      projectDir:Null<String>):JobInspectorCard {
+    final srcPath = resolveSourcePath(att.path, recordPath, projectDir);
+    var maxHeightMm = 0.0;
+    for (region in att.regions) {
+      final top = region.origin[2] + region.height;
+      if (top > maxHeightMm) maxHeightMm = top;
+    }
+    var maxMoveLayer = 0;
+    for (mv in att.moves) {
+      if (mv.layer > maxMoveLayer) maxMoveLayer = mv.layer;
+    }
+    final regionLayers = att.extruder.layerHeight > 0.0 && maxHeightMm > 0.0
+      ? Math.ceil(maxHeightMm / att.extruder.layerHeight) : 0;
+    final layerCount = regionLayers > maxMoveLayer ? regionLayers : maxMoveLayer;
+    final axisLabels = [for (a in att.axes) formatAxis(a.name, a.joint, a.stage)];
+    final layerSummary =
+      '$layerCount layer${plural(layerCount)} · ${att.regions.length} region${plural(att.regions.length)}'
+      + (att.moves.length > 0 ? ' · ${att.moves.length} moves' : "");
+
+    final facts:Array<JobInspectorFact> = [
+      {
+        label: "Filament",
+        value: '${att.filament.material} · Ø${fmtNum(att.filament.diameter)} mm · ${fmtNum(att.filament.nozzleTemp)} °C / ${fmtNum(att.filament.bedTemp)} °C bed'
+      },
+      {
+        label: "Nozzle / Layer",
+        value: 'Ø${fmtNum(att.extruder.nozzleDiameter)} mm nozzle · ${fmtNum(att.extruder.layerHeight)} mm layer · ${fmtNum(att.extruder.printSpeed)} mm/s'
+      },
+      {
+        label: "Build Volume",
+        value: '${fmtNum(att.bed.x)} × ${fmtNum(att.bed.y)} × ${fmtNum(att.bed.z)} mm'
+      },
+      {label: "Layers / Regions", value: layerSummary},
+      {label: "Bound Axes", value: axisLabels.length > 0 ? axisLabels.join(", ") : "None"}
+    ];
+    if (srcPath != null) facts.push({label: "Source", value: srcPath});
+
+    final items:Array<JobInspectorItem> = [];
+    for (idx in 0...att.regions.length) {
+      final r = att.regions[idx];
+      items.push({
+        id: r.id,
+        label: '${idx + 1}. ${r.label} [${r.kind}]',
+        detail: '${fmtNum(r.x)} × ${fmtNum(r.y)} × ${fmtNum(r.height)} mm · ${r.walls} walls · ${fmtNum(r.infill)}% infill'
+      });
+    }
+    return {
+      kind: "print-job",
+      kindLabel: "3D Print Job",
+      title: att.label,
+      subtitle: '${att.filament.material} · Ø${fmtNum(att.extruder.nozzleDiameter)} mm · ${fmtNum(att.extruder.layerHeight)} mm layer · $layerCount layers',
+      sourcePath: srcPath,
+      facts: facts,
+      itemsHeading: 'Regions (${att.regions.length})',
+      items: items
+    };
+  }
+
+  static function describeWireCut(att:WireCutJobAttachment, recordPath:String,
+      projectDir:Null<String>):JobInspectorCard {
+    final srcPath = resolveSourcePath(att.path, recordPath, projectDir);
+    var totalWaypoints = 0;
+    for (cut in att.cuts) totalWaypoints += cut.waypoints.length;
+    final axisLabels = [for (a in att.axes) formatAxis(a.name, a.joint, a.stage)];
+    final facts:Array<JobInspectorFact> = [
+      {
+        label: "Foam Block",
+        value: '${fmtNum(att.stock.x)} × ${fmtNum(att.stock.y)} × ${fmtNum(att.stock.span)} mm (${att.stock.material})'
+      },
+      {
+        label: "Hot Wire",
+        value: 'kerf ${fmtNum(att.wire.kerf)} mm · ${fmtNum(att.wire.temperature)} °C · ${fmtNum(att.wire.feedrate)} mm/min'
+      },
+      {
+        label: "4-Axis Waypoints",
+        value: '$totalWaypoints synced XY/UV waypoints (${att.cuts.length} cut${plural(att.cuts.length)})'
+      },
+      {label: "Bound Axes", value: axisLabels.length > 0 ? axisLabels.join(", ") : "None"}
+    ];
+    if (srcPath != null) facts.push({label: "Source", value: srcPath});
+
+    final items:Array<JobInspectorItem> = [];
+    for (idx in 0...att.cuts.length) {
+      final cut = att.cuts[idx];
+      items.push({
+        id: cut.id,
+        label: '${idx + 1}. ${cut.label}',
+        detail: '${cut.waypoints.length} synchronized 4-axis waypoints'
+      });
+    }
+    return {
+      kind: "wirecut-job",
+      kindLabel: "Hot-Wire Cut Job",
+      title: att.label,
+      subtitle: '${att.stock.material} · kerf ${fmtNum(att.wire.kerf)} mm · $totalWaypoints waypoints',
+      sourcePath: srcPath,
+      facts: facts,
+      itemsHeading: 'Cut Paths (${att.cuts.length})',
+      items: items
+    };
+  }
+
+  static function describeMission(att:MissionJobAttachment, recordPath:String,
+      projectDir:Null<String>):JobInspectorCard {
+    final srcPath = resolveSourcePath(att.path, recordPath, projectDir);
+    final jointLabels = [for (j in att.joints) '${j.name.toUpperCase()} (${j.kind})'];
+    final stepKinds:Array<String> = [];
+    for (step in att.steps) {
+      if (!stepKinds.contains(step.kind)) stepKinds.push(step.kind);
+    }
+    final toolDetail = '${att.tool.mode} · ${att.tool.label} · ${fmtNum(att.tool.defaultSpeedMmS)} mm/s';
+    final wsReach = att.workspace.maxReachMm != null ? ' · reach ${fmtNum(att.workspace.maxReachMm)} mm' : "";
+    final facts:Array<JobInspectorFact> = [
+      {label: "Tool Mode", value: toolDetail},
+      {
+        label: "Bound Joints",
+        value: '${att.joints.length}' + (jointLabels.length > 0 ? ' · ${jointLabels.join(", ")}' : "")
+      },
+      {
+        label: "Steps",
+        value: '${att.steps.length} (${stepKinds.join(", ")})'
+      },
+      {
+        label: "Workspace",
+        value: '${fmtNum(att.workspace.x)} × ${fmtNum(att.workspace.y)} × ${fmtNum(att.workspace.z)} mm$wsReach'
+      }
+    ];
+    if (srcPath != null) facts.push({label: "Source", value: srcPath});
+
+    final items:Array<JobInspectorItem> = [];
+    for (idx in 0...att.steps.length) {
+      final step = att.steps[idx];
+      final parts:Array<String> = ['${fmtNum(step.speedMmS)} mm/s'];
+      if (step.durationS != null) parts.push('${fmtNum(step.durationS)} s');
+      if (step.torqueNm != null) parts.push('${fmtNum(step.torqueNm)} Nm');
+      if (step.jointTargets.length > 0) parts.push('${step.jointTargets.length} joint targets');
+      if (step.toolActive) parts.push("tool active");
+      items.push({
+        id: step.id,
+        label: '${idx + 1}. ${step.label} [${step.kind}]',
+        detail: parts.join(" · ")
+      });
+    }
+    return {
+      kind: "robot-mission",
+      kindLabel: "Robot Mission",
+      title: att.label,
+      subtitle: 'Mode: ${att.tool.mode} · ${att.joints.length} bound joint${plural(att.joints.length)} · ${att.steps.length} step${plural(att.steps.length)}',
+      sourcePath: srcPath,
+      facts: facts,
+      itemsHeading: 'Mission Steps (${att.steps.length})',
+      items: items
+    };
+  }
+
+  static function describePressBrake(att:PressBrakeJobAttachment, recordPath:String,
+      projectDir:Null<String>):JobInspectorCard {
+    final srcPath = resolveSourcePath(att.path, recordPath, projectDir);
+    final angles = [for (b in att.bends) '${fmtNum(b.angleDeg)}°'];
+    final axisLabels = [for (a in att.axes) formatAxis(a.name, a.joint, a.stage)];
+    final facts:Array<JobInspectorFact> = [
+      {
+        label: "Sheet Blank",
+        value: '${att.sheet.material} · ${fmtNum(att.sheet.thicknessMm)} mm × ${fmtNum(att.sheet.widthMm)} mm × ${fmtNum(att.sheet.lengthMm)} mm'
+      },
+      {
+        label: "Bend Stations",
+        value: '${att.bends.length} (${angles.join(", ")})'
+      },
+      {
+        label: "Peak Tonnage",
+        value: '${fmtNum(att.maxTonnageT)} t (air bending)'
+      },
+      {
+        label: "Max Ram Stroke",
+        value: '${fmtNum(att.maxStrokeMm)} mm'
+      },
+      {label: "Bound Axes", value: axisLabels.length > 0 ? axisLabels.join(", ") : "None"}
+    ];
+    if (srcPath != null) facts.push({label: "Source", value: srcPath});
+
+    final items:Array<JobInspectorItem> = [];
+    for (idx in 0...att.bends.length) {
+      final b = att.bends[idx];
+      items.push({
+        id: b.id,
+        label: '${idx + 1}. ${b.label} (${fmtNum(b.angleDeg)}°)',
+        detail: 'V-die ${fmtNum(b.vDieOpeningMm)} mm · ${fmtNum(b.requiredTonnageT)} t · stroke ${fmtNum(b.ramStrokeMm)} mm · X ${fmtNum(b.backgaugeXMm)} mm'
+      });
+    }
+    return {
+      kind: "press-brake-job",
+      kindLabel: "Press Brake Job",
+      title: att.label,
+      subtitle: '${att.sheet.material} · ${att.bends.length} bend${plural(att.bends.length)} · ${fmtNum(att.maxTonnageT)} t · ${fmtNum(att.maxStrokeMm)} mm stroke',
+      sourcePath: srcPath,
+      facts: facts,
+      itemsHeading: 'Bend Stations (${att.bends.length})',
+      items: items
+    };
+  }
+
+  function recordError(session:ProjectDocumentSession, message:String):Void {
+    statusError = message;
+    errorGeneration = session.generation;
+    revision++;
+    notifyChanged();
+  }
+
+  function notifyChanged():Void {
+    final cb = hooks.onStateChanged;
+    if (cb != null) cb();
+  }
+
+  static function toVariantChoice(variant:ProjectVariantSummary, active:Bool):VariantChoice {
+    final kinds = [for (k in variant.attachedDocumentKinds) if (k != "") k];
+    return {
+      id: variant.id,
+      value: variant.id,
+      label: variant.label,
+      summary: variant.summary,
+      kind: variant.kind,
+      attachmentCount: variant.attachments.length,
+      attachmentKinds: kinds,
+      active: active
+    };
+  }
+
+  static function normalizeVariantId(variantId:Null<String>):Null<String> {
+    if (variantId == null) return null;
+    final trimmed = variantId.trim();
+    if (trimmed == "" || trimmed == BARE_VARIANT_VALUE) return null;
+    return trimmed;
+  }
+
+  static function formatAxis(name:String, joint:Null<String>, stage:Null<String>):String {
+    final refs:Array<String> = [];
+    if (joint != null && joint != "") refs.push('#$joint');
+    if (stage != null && stage != "") refs.push(stage);
+    final label = name.toUpperCase();
+    return refs.length > 0 ? '$label (${refs.join("/")})' : label;
+  }
+
+  static function projectDirectoryOf(projectFile:Null<String>):Null<String> {
+    if (projectFile == null || projectFile == "") return null;
+    return Path.of(projectFile).parent()?.toString();
+  }
+
+  static function resolveSourcePath(attPath:Null<String>, recordPath:String,
+      projectDir:Null<String>):Null<String> {
+    final raw = if (attPath != null && attPath != "") attPath else if (recordPath != "") recordPath else null;
+    if (raw == null) return null;
+    if (projectDir != null && projectDir != "") {
+      final prefix = projectDir.endsWith("/") ? projectDir : projectDir + "/";
+      if (raw.startsWith(prefix)) return raw.slice(prefix.endIndex());
+    }
+    return Path.of(raw).name();
+  }
+
+  static function fallbackProjectName(projectFile:Null<String>):String {
+    if (projectFile == null || projectFile == "") return "Project";
+    return Path.of(projectFile).name();
+  }
+
+  static function plural(count:Int):String return count == 1 ? "" : "s";
+
+  static function fmtNum(value:Float):String {
+    final rounded = value.roundTo(2);
+    final whole = Math.floor(rounded + 0.5);
+    if (Math.abs(rounded - whole) < 1e-6 && Math.abs(whole) < 1e9) {
+      return '$whole';
+    }
+    return '$rounded';
+  }
+}

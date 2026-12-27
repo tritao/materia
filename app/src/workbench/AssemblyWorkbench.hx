@@ -3,6 +3,7 @@ package app.workbench;
 import app.Main.ReferenceEditorApp;
 import app.core.workbench.Workbench;
 import app.core.workbench.WorkbenchDescriptor;
+import app.editor.blueprint.ProjectVariantPanel;
 import app.editor.commands.AssemblyCommands;
 import app.recipe.RecipeDocumentDomain;
 import haxeon.ui.LayoutAxis;
@@ -44,10 +45,15 @@ class AssemblyWorkbench {
         "extrusion.frame-edit",
         "extrusion.mount-selected",
         "extrusion.detach",
-        "motedis.browse"
+        "motedis.browse",
+        "project.switchVariant",
+        "view.toggleProjectVariants"
       ]), AssemblyCommands.register, {kinds: [extrusionKind],
       documentDomains: [blueprintDomain, recipeDomain],
-      panels: [DockPanelDescriptor("extrusions", "Extrusions", true, true, IconName.Cube)],
+      panels: [
+        DockPanelDescriptor("extrusions", "Extrusions", true, true, IconName.Cube),
+        DockPanelDescriptor("project-variants", "Variants & Jobs", true, true, IconName.Sliders)
+      ],
       registerPanels: (_workspace, contents, host) -> {
         if (host is ReferenceEditorApp) {
           host.catalogBrowser.register(ExtrusionCatalogSource(host));
@@ -55,6 +61,8 @@ class AssemblyWorkbench {
           host.catalogBrowser.register(BlueprintCatalogSource(host, () -> host.session.blueprintAssembly));
           contents.push(DockPanelContent.observing("extrusions",
             context -> host.catalogBrowser.build(context, host.invalidateView)));
+          contents.push(DockPanelContent.observing("project-variants",
+            context -> ProjectVariantPanel.buildForApp(host, context)));
         }
       },
         inspectorView: (host, context) -> BlueprintDocumentDomain.inspectorView(host, context)

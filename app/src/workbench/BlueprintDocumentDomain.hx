@@ -63,8 +63,8 @@ class BlueprintDocumentDomain implements DocumentDomainHandler {
     }
   }
   public function showPanel(workspace:DockWorkspaceModel, session:ProjectDocumentSession, id:String):Bool {
-    if (!isActive(session) || id != "drawing") return false;
-    EditorWorkspaceLayout.showPanel(workspace, "drawing");
+    if (!isActive(session) || (id != "drawing" && id != "project-variants")) return false;
+    EditorWorkspaceLayout.showPanel(workspace, id);
     return true;
   }
 

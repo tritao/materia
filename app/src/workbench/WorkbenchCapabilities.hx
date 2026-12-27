@@ -5,6 +5,7 @@ import app.core.workbench.Workbench;
 import app.core.workbench.WorkbenchRegistry;
 
 import app.core.workbench.Workbench.WorkbenchHost;
+import app.editor.blueprint.ProjectVariantModel;
 import app.project.ProjectDocumentSession;
 import app.project.SceneDocumentController;
 import app.simulation.ApplicationSimulation;
@@ -25,6 +26,7 @@ interface EditorWorkbenchHost extends WorkbenchHost {
     get;
   }
   public private(set) var documents:SceneDocumentController;
+  public final designVariantModel:ProjectVariantModel;
   public final catalogBrowser:CatalogBrowser;
   /** Null without a window. */
   @:borrowed public private(set) var perspectiveViewport:Null<EditorPerspectiveViewport>;

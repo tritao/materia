@@ -384,6 +384,11 @@ class WorkbenchRegistryTests {
     editor.documentChanged();
     check(editor.commands.ids().join(",") == standard.join(","), "The building's commands outlived it");
     final before = editor.scene.records().length;
+    check(editor.commands.get("view.toggleProjectVariants") != null
+      && editor.commands.get("project.switchVariant") != null,
+      "Assembly workbench exposes view.toggleProjectVariants and project.switchVariant commands");
+    check(editor.workspace.get("project-variants") != null,
+      "DockWorkspaceModel registers project-variants panel descriptor cleanly");
     check(editor.commands.execute("scene.create-worker") && editor.scene.records().length == before + 1,
       "A command does not act on the open document");
   }

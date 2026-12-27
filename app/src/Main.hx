@@ -61,6 +61,7 @@ import app.editor.InspectorPanel;
 import app.editor.InspectorPanel.RecentInspector;
 import app.editor.ProjectUiExtension;
 import app.core.ui.ReadScope;
+import app.editor.blueprint.ProjectVariantModel;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.workbench.DocumentDomain.DocumentDomainHandler;
 import app.workbench.DocumentDomain.WorkbenchDomains;
@@ -460,6 +461,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     }
     if (session.designProject == null) workspace.close("design-documents");
     else workspace.open("design-documents", "hierarchy");
+    if (session.availableVariants.length == 0) workspace.close("project-variants");
+    else workspace.open("project-variants", "inspector");
   }
 
   public function showDrawingPanel(id:String):Void {
@@ -493,6 +496,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   internal final missionPanel = machinekit.ui.MissionPanel();
   public private(set) var missionController:MissionController;
   public private(set) var projectVariants:ProjectVariantController;
+  public final designVariantModel:ProjectVariantModel;
   @:allow(tests.CncRetention) internal final cncPanel = machinekit.ui.CncPanel();
   public final drawingSession = cadkit.ui.MechanicalDrawingSession();
   @:allow(tests.MachineControlRetention) @:allow(app.editor
@@ -707,7 +711,10 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     var designFailure:Null<Exception> = null;
     var opened = false;
     if (projectPath != null) {
-      try opened = session.tryOpenDesign(projectPath) catch (failure:Exception) designFailure = failure;
+      try opened = if (projectVariant != null && projectPath.endsWith(".project.hxon"))
+        session.openDesignVariant(projectPath, projectVariant)
+      else session.tryOpenDesign(projectPath)
+      catch (failure:Exception) designFailure = failure;
     }
     if (projectPath != null && !opened && designFailure == null) {
       if (hostContext != null) {
@@ -730,6 +737,11 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     var onVariantApplied:() -> Void = () -> {};
     var onVariantBlocked:() -> Bool = () -> false;
     var onMissionSelect:(String) -> Void = _ -> {};
+    var onGetActiveSession:() -> ProjectDocumentSession = () -> session;
+    var onStopForDesignVariant:() -> Void = () -> {};
+    var onRebuildForDesignVariant:() -> Result<Void, String> = () -> Ok();
+    var onRunDesignVariantJob:() -> Bool = () -> false;
+    var onDesignVariantStateChanged:() -> Void = () -> {};
     documents = SceneDocumentController(session, (save, path, complete) -> {
       final chooser = files;
       if (chooser == null) complete(null, "File dialogs require the desktop host");
@@ -741,6 +753,15 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     projectVariants = ProjectVariantController(session,
       simulation, documents.requestRun, () -> onInvalidateView(), () -> onVariantApplied(), () -> onVariantBlocked(),
       () -> hostContext?.events);
+    designVariantModel = ProjectVariantModel(() -> onGetActiveSession(), {
+      isBlocked: () -> onVariantBlocked(),
+      isSimulationActive: () -> simulation.isActive(),
+      isSimulationRunning: () -> simulation.isRunning(),
+      stopSimulation: () -> onStopForDesignVariant(),
+      rebuildSimulation: () -> onRebuildForDesignVariant(),
+      runPlayMode: () -> onRunDesignVariantJob(),
+      onStateChanged: () -> onDesignVariantStateChanged()
+    });
     missionController = MissionController(session, simulation, () -> onInvalidateView(),
       id -> onMissionSelect(id));
     treeModel = EditorSceneTree(session.scene, session.projectAssemblyDefinition,
@@ -760,6 +781,20 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       commands.execute("scene.fit-all");
     };
     onVariantBlocked = () -> documents.blocked() || kinematicPreview != null;
+    onGetActiveSession = () -> session;
+    onStopForDesignVariant = () -> {
+      SimulationSessionController.clear(this);
+      leaveSimulationMode();
+    };
+    onRebuildForDesignVariant = () -> {
+      if (simulation.rebuild(sensors, scene, session)) return Ok();
+      return Err(simulation.error ?? "Simulation rebuild failed");
+    };
+    onRunDesignVariantJob = () -> commands.execute(simulation.isRunning() ? "sim.stop" : "sim.play");
+    onDesignVariantStateChanged = () -> {
+      documentChanged();
+      invalidateView();
+    };
     onMissionSelect = id -> {
       scene.selectTreeKey(session.assemblySceneId(id));
       invalidateView();

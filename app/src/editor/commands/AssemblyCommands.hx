@@ -1,5 +1,6 @@
 package app.editor.commands;
 
+import app.core.ui.EditorWorkspaceLayout;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.recipe.InterferenceResults;
 import app.recipe.MatePickTool;
@@ -137,6 +138,22 @@ class AssemblyCommands {
     registerBlueprintExport(commands, host, "assembly.export-drawing-svg", "Export 2D drawing SVG…", DrawingSvg);
     registerBlueprintExport(commands, host, "assembly.export-drawing-dxf", "Export 2D drawing DXF…", DrawingDxf);
     registerBlueprintExport(commands, host, "assembly.export-bundle", "Export production bundle…", Bundle);
+    commands.register(Command("view.toggleProjectVariants", "Toggle Variants & Jobs panel", () -> {
+      if (host.workspace.isOpen("project-variants")) host.workspace.close("project-variants");
+      else EditorWorkspaceLayout.showPanel(host.workspace, "project-variants");
+      host.invalidateView();
+    }, null, null, () -> host.workspace.isOpen("project-variants")));
+    commands.register(Command("project.switchVariant", "Switch project variant", () -> {
+      switch host.designVariantModel.cycleNextVariant() {
+        case Ok(_):
+          EditorWorkspaceLayout.showPanel(host.workspace, "project-variants");
+          final nextLabel = host.designVariantModel.snapshot().activeVariantLabel;
+          host.log("Switched project variant to " + nextLabel);
+        case Err(reason):
+          host.reportFailure("Could not switch project variant: " + reason);
+      }
+      host.invalidateView();
+    }, null, () -> !host.documents.blocked() && host.session.availableVariants.length > 0));
   }
 
   /** Export the active ADR-006 blueprint assembly via the desktop file chooser (or sibling `exports/` fallback). */

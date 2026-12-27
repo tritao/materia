@@ -4,6 +4,8 @@ import app.Main.ReferenceEditorApp;
 import app.core.ui.PerspectiveCamera;
 import app.core.ui.ViewportAnnotations;
 import app.editor.InspectorPanel;
+import app.editor.blueprint.ProjectVariantModel;
+import app.editor.blueprint.ProjectVariantPanel;
 import simkit.blueprint.ui.BlueprintViewportHandles;
 import cadkit.ui.MechanicalDrawingPanel;
 import app.project.HxonDocumentOpener.HxonDocumentOpenerRegistry;
@@ -4603,6 +4605,218 @@ assembly "Locked Drive Cell" {
       + 'ops ${baselineCounts.get_operationCount()}->${postCounts.get_operationCount()}');
   }
 
+  static function renderProjectVariantPanelLabels(model:ProjectVariantModel):Array<String> {
+    final collected:Array<String> = [];
+    final ui = UiContext(null, TestPaths.hostFonts());
+    defer ui.dispose();
+    final frame = LayoutFrame(420, 1600);
+    final root = ui.submit(ContextView(ctx -> ProjectVariantPanel.build(model, ctx.theme.tokens)), frame);
+    root.walk(node -> {
+      final txt = node.text;
+      if (txt != null && txt != "") collected.push(txt);
+      final label = node.semantics?.label;
+      if (label != null && label != "" && !collected.contains(label)) collected.push(label);
+    });
+    return collected;
+  }
+
+  static function desktopVariantSwitcherAndJobInspectorPanel():Void {
+    final baselineCounts = CadKit.resourceCountsGetChecked();
+
+    // 1. Inspect all 5 declarative job attachment types via ProjectVariantModel + headless ProjectVariantPanel render.
+    final cases:Array<{
+      relPath:String,
+      projectName:String,
+      variantId:String,
+      variantLabel:String,
+      expectedKind:String,
+      expectedTitle:String,
+      expectedNeedles:Array<String>
+    }> = [
+      {
+        relPath: "machines/cnc-router/materia.project.hxon",
+        projectName: "Desktop CNC Router",
+        variantId: "mount-plate",
+        variantLabel: "NEMA 23 Mount Plate",
+        expectedKind: "machining-job",
+        expectedTitle: "NEMA 23 Mount Plate Machining",
+        expectedNeedles: ["120 × 100 × 22 mm", "aluminum-6061-t6", "facing", "pocket", "drill", "profile"]
+      },
+      {
+        relPath: "machines/printer/materia.project.hxon",
+        projectName: "Enclosed CoreXY 3D Printer",
+        variantId: "calibration-cube",
+        variantLabel: "20mm Calibration Cube",
+        expectedKind: "print-job",
+        expectedTitle: "20mm Calibration Cube",
+        expectedNeedles: ["pla", "0.4 mm", "0.2 mm", "350 × 350 × 300 mm", "100 layers", "1 region"]
+      },
+      {
+        relPath: "machines/foam-cutter/materia.project.hxon",
+        projectName: "4-Axis Hot-Wire Foam Cutter",
+        variantId: "airfoil-cut",
+        variantLabel: "Tapered Airfoil Wing Core",
+        expectedKind: "wirecut-job",
+        expectedTitle: "Tapered Airfoil Wing Core",
+        expectedNeedles: ["300 × 120 × 600 mm", "kerf 1.2 mm", "280 °C", "240 mm/min", "9 synced XY/UV waypoints"]
+      },
+      {
+        relPath: "machines/robot-welder/materia.project.hxon",
+        projectName: "6-Axis MIG Robot Welding Cell",
+        variantId: "seam-weld",
+        variantLabel: "Dual-Pass Fixture Seam Weld",
+        expectedKind: "robot-mission",
+        expectedTitle: "Dual-Pass Fixture Seam Weld",
+        expectedNeedles: ["welder", "350A MIG Torch", "home", "move", "weld"]
+      },
+      {
+        relPath: "machines/press-brake/materia.project.hxon",
+        projectName: "Hydraulic Servo Press Brake",
+        variantId: "u-channel",
+        variantLabel: "90-Deg Mild Steel U-Channel",
+        expectedKind: "press-brake-job",
+        expectedTitle: "90-Deg Mild Steel U-Channel",
+        expectedNeedles: ["steel.mild", "2 mm × 800 mm", "90°", "air bending", "70 mm"]
+      }
+    ];
+
+    for (entry in cases) {
+      final session = ProjectDocumentSession(false);
+      defer session.dispose();
+      check(session.openDesignVariant(TestPaths.of(entry.relPath)), 'open ${entry.relPath}');
+      final model = ProjectVariantModel.forSession(session);
+      final snap = model.snapshot();
+      check(snap.hasProject && snap.projectName == entry.projectName,
+        'project metadata mismatch for ${entry.relPath}: ${snap.projectName}');
+      check(snap.activeVariantId == entry.variantId && snap.activeVariantLabel == entry.variantLabel,
+        'active variant mismatch for ${entry.relPath}: ${snap.activeVariantId} / ${snap.activeVariantLabel}');
+      check(snap.variants.length == 2
+        && snap.variants[0].id == null && snap.variants[0].label == ProjectVariantModel.BARE_VARIANT_LABEL
+        && snap.variants[1].id == entry.variantId && snap.variants[1].active,
+        'variants list for ${entry.relPath} should contain Bare Assembly + ${entry.variantId}');
+      check(snap.hasRunnableJob && snap.jobCards.length == 1
+        && snap.jobCards[0].kind == entry.expectedKind && snap.jobCards[0].title == entry.expectedTitle,
+        'job card summary mismatch for ${entry.relPath}');
+      final labels = renderProjectVariantPanelLabels(model);
+      check(hasText(labels, entry.projectName) && hasText(labels, ProjectVariantModel.BARE_VARIANT_LABEL)
+        && hasText(labels, entry.variantLabel) && hasText(labels, entry.expectedTitle)
+        && hasText(labels, "Run Job (Play Mode)"),
+        'rendered panel labels missing core entries for ${entry.relPath}');
+      for (needle in entry.expectedNeedles) {
+        check(hasText(labels, needle),
+          'rendered panel for ${entry.relPath} missing expected job detail "$needle"');
+      }
+    }
+
+    // 2. Full ReferenceEditorApp round-trip: panel mount, switching mount-plate -> Bare Assembly -> mount-plate,
+    //    live MuJoCo Play Mode rebuild/step, CommandRegistry commands, error banner, and standalone empty state.
+    {
+      scoped var temp = TempDir.create("materia-q3-variant-ui").unwrap();
+      final dir = Files.canonical(temp.path).unwrap().toString();
+      final cncProjectPath = TestPaths.of("machines/cnc-router/materia.project.hxon");
+      final editor = ReferenceEditorApp(TestPaths.hostFonts(), Path.of(dir).join("workspace.json").toString(),
+        null, {projectPath: cncProjectPath});
+      defer editor.dispose();
+
+      final model = editor.designVariantModel;
+      check(editor.workspace.isOpen("project-variants"),
+        "project-variants dock opens automatically for a project with declared variants");
+      check(model.snapshot().activeVariantId == "mount-plate" && model.snapshot().jobCards.length == 1,
+        "editor initialized designVariantModel on mount-plate with 1 machining job card");
+
+      // Render panel inside full ReferenceEditorApp layout pass.
+      final initialLabels = renderProjectVariantPanelLabels(model);
+      check(hasText(initialLabels, "Desktop CNC Router") && hasText(initialLabels, "Top Face Mill [facing]"),
+        "initial desktop panel renders project name and operation list");
+
+      // Switch to Bare Assembly via UI model -> clears job cards & builds bare MuJoCo simulation.
+      check(model.selectVariant(null, true).isOk(), "switch mount-plate -> Bare Assembly with rebuild");
+      final bareSnap = model.snapshot();
+      check(bareSnap.activeVariantId == null && bareSnap.activeVariantLabel == ProjectVariantModel.BARE_VARIANT_LABEL
+        && bareSnap.jobCards.length == 0 && !bareSnap.hasRunnableJob && bareSnap.statusError == null,
+        "Bare Assembly snapshot cleared job cards cleanly");
+      check(editor.simulation.isActive() && CncSessionProvider.declarativePlayer(editor.simulation) == null,
+        "Bare Assembly rebuild installed no DeclarativeCncPlayer");
+      for (_ in 0...5) editor.simulation.step();
+
+      final bareLabels = renderProjectVariantPanelLabels(model);
+      check(hasText(bareLabels, "Bare assembly active") && hasText(bareLabels, "Run Bare Assembly (Play Mode)"),
+        "Bare Assembly panel renders bare-root empty-job note");
+
+      // Switch back to mount-plate while simulation is active -> cleanly stops bare sim, restores job & rebuilds!
+      check(model.selectVariant("mount-plate").isOk(), "switch Bare Assembly -> mount-plate while simulating");
+      final restoredSnap = model.snapshot();
+      check(restoredSnap.activeVariantId == "mount-plate" && restoredSnap.jobCards.length == 1
+        && restoredSnap.statusError == null,
+        "switching back to mount-plate restored machining job card");
+      final player = CncSessionProvider.declarativePlayer(editor.simulation)
+        ?? throw Exception("Switching back to mount-plate while simulating did not rebuild DeclarativeCncPlayer");
+      for (_ in 0...25) editor.simulation.step();
+      check(player.failure == null && player.removedVolume > 0.0,
+        'Restored mount-plate cut stock in MuJoCo (removed=${player.removedVolume}, failure=${player.failure})');
+      editor.simulation.clear();
+
+      // CommandRegistry commands: view.toggleProjectVariants & project.switchVariant.
+      check(editor.commands.execute("view.toggleProjectVariants") && !editor.workspace.isOpen("project-variants"),
+        "view.toggleProjectVariants closes open panel");
+      check(editor.commands.execute("view.toggleProjectVariants") && editor.workspace.isOpen("project-variants"),
+        "view.toggleProjectVariants reopens closed panel");
+      check(editor.commands.execute("project.switchVariant") && model.snapshot().activeVariantId == null,
+        "project.switchVariant cycles mount-plate -> Bare Assembly");
+      check(editor.commands.execute("project.switchVariant") && model.snapshot().activeVariantId == "mount-plate",
+        "project.switchVariant cycles Bare Assembly -> mount-plate");
+
+      // Run Job (Play Mode) action button triggers simulation start/stop cleanly.
+      check(model.runJob(), "runJob() executes sim.play command");
+      var deadline = std.time.Clock.unixTime() + 15.0;
+      while (editor.simulationBuild != null && std.time.Clock.unixTime() < deadline) {
+        editor.tick();
+        std.time.Clock.sleep(0.01);
+      }
+      check(editor.simulation.isActive() && editor.simulation.isRunning(),
+        "runJob() launched live Play Mode simulation");
+      check(model.runJob(), "runJob() stops running Play Mode simulation");
+      deadline = std.time.Clock.unixTime() + 15.0;
+      while (editor.simulationStop != null && std.time.Clock.unixTime() < deadline) {
+        editor.tick();
+        std.time.Clock.sleep(0.01);
+      }
+      check(!editor.simulation.isActive(), "second runJob() stopped simulation cleanly");
+
+      // Invalid variant error surfaces cleanly in status banner without mutating active variant.
+      final invalidRes = model.selectVariant("unknown-variant-xyz");
+      check(invalidRes.isErr() && model.snapshot().statusError != null
+        && model.snapshot().activeVariantId == "mount-plate",
+        "invalid variant returned Err, published statusError, and preserved mount-plate");
+      final errLabels = renderProjectVariantPanelLabels(model);
+      check(hasText(errLabels, "Variant switch error") && hasText(errLabels, "Dismiss"),
+        "error banner renders error heading and Dismiss action");
+      model.clearError();
+      check(model.snapshot().statusError == null, "clearError() dismisses error banner");
+
+      // Standalone document with no project variants renders clean empty state & closes panel.
+      editor.session.newDocument();
+      editor.documentChanged();
+      check(!editor.workspace.isOpen("project-variants"),
+        "project-variants panel closes on standalone document without variants");
+      final emptySnap = model.snapshot();
+      check(!emptySnap.hasProject && emptySnap.variants.length == 0 && emptySnap.jobCards.length == 0,
+        "standalone document snapshot has empty variants and jobCards");
+      final emptyLabels = renderProjectVariantPanelLabels(model);
+      check(hasText(emptyLabels, "No project variants available"),
+        "standalone document panel renders clean empty state");
+    }
+
+    // 3. Confirm 0 OCCT shape, mesh, and operation handle leaks!
+    final postCounts = CadKit.resourceCountsGetChecked();
+    check(postCounts.get_shapeCount() == baselineCounts.get_shapeCount()
+      && postCounts.get_meshCount() == baselineCounts.get_meshCount()
+      && postCounts.get_operationCount() == baselineCounts.get_operationCount(),
+      'Desktop variant UI native leak: shapes ${baselineCounts.get_shapeCount()}->${postCounts.get_shapeCount()}, '
+      + 'meshes ${baselineCounts.get_meshCount()}->${postCounts.get_meshCount()}, '
+      + 'ops ${baselineCounts.get_operationCount()}->${postCounts.get_operationCount()}');
+  }
+
   public static function run():Void {
     endToEndAllFourKindsAndStage();
     makeUniqueFormulasAndUndoRedo();
@@ -4634,5 +4848,6 @@ assembly "Locked Drive Cell" {
     declarativeJobsPlayModeAndMujocoExecution();
     roboticMissionsAndPressBrakePlayModeAndMujocoExecution();
     projectVariantSwitchingAndUnifiedCapabilities();
+    desktopVariantSwitcherAndJobInspectorPanel();
   }
 }

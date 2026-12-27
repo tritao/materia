@@ -11,6 +11,7 @@ class EditorWorkspaceLayout {
   public static final GENERAL_PANELS:Array<{name:String, panel:String}> = [
     {name: "hierarchy", panel: "hierarchy"},
     {name: "inspector", panel: "inspector"},
+    {name: "project-variants", panel: "project-variants"},
     {name: "drawing", panel: "drawing"},
     {name: "cutting-plan", panel: "cutting-plan"},
     {name: "sensors", panel: "sensors"},
@@ -35,6 +36,7 @@ class EditorWorkspaceLayout {
       case "hierarchy": ["bim", "sensors", "inspector"];
       case "sensors": ["hierarchy", "inspector", "machine-control"];
       case "machine-control" | "cutting-plan": ["inspector", "sensors"];
+      case "project-variants": ["inspector", "machine-control", "design-documents"];
       case "drawing": ["perspective"];
       case "cnc": ["mission", "machine-control", "inspector", "sensors"];
       default: ["machine-control", "sensors"];
