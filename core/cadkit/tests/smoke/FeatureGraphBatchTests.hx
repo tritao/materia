@@ -729,10 +729,22 @@ part "Fast Preview Plate" #fpp1 {
       near(preview.bounds.get_min().get_z(), occtB.get_min().get_z(), "plate min Z", 1e-3);
       near(preview.bounds.get_max().get_z(), occtB.get_max().get_z(), "plate max Z", 1e-3);
 
-      // Non-lowerable constrained-sketch `.part.hxon` returns Err cleanly.
+      // Constrained-sketch `.part.hxon` (`lug.part.hxon`) now lowers cleanly via solved-sketch fast preview.
       final advancedPart = Embed.text("../../examples/lug.part.hxon");
       final advBp = PartComponent.describe("test/lug-preview", advancedPart).unwrap().build(new Map()).unwrap();
-      check(BlueprintCompiler.compileFastPreviewMesh(advBp).isErr(),
+      final lugPreview = BlueprintCompiler.compileFastPreviewMesh(advBp, 48).unwrap();
+      check(lugPreview.watertight && lugPreview.triangleCount > 0,
+        "constrained-sketch lug.part.hxon lowers to watertight fast-preview mesh");
+
+      // Genuinely non-lowerable named-face shell `.part.hxon` returns Err cleanly on fast-preview path.
+      final namedFacePart = 'part "NamedFace" #nf0 {\n'
+        + '  length_unit = "mm"\n'
+        + '  block "Base" #b1 { x = 40mm y = 30mm z = 20mm }\n'
+        + '  shell "Hollow" #s1 { source = #b1 thickness = 2mm face_name = "top_face" }\n'
+        + '}\n';
+      final nonLowerableBp = PartComponent.describe("test/non-lowerable",
+        namedFacePart).unwrap().build(new Map()).unwrap();
+      check(BlueprintCompiler.compileFastPreviewMesh(nonLowerableBp).isErr(),
         "non-lowerable HxonPart returns Err on fast-preview path");
     }
 
