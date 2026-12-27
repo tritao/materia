@@ -4,6 +4,7 @@ import archkit.Plan;
 import archkit.PlanTransaction;
 import archkit.commands.ArchCommandService;
 import bimkit.core.Boundary.Face;
+import materia.project.HxonInput;
 import std.bytes.Bytes;
 import std.fs.Files;
 
@@ -50,19 +51,10 @@ class ArchCommandHandler implements ArchCommandService {
   public function inspectPlan():Result<PlanSummary, String> return Ok(summarize(try current()));
 
   public function validatePlan(request:ValidatePlanRequest):Result<PlanCheck, String> {
-    final hasPath = request.path != null && request.path.trim() != "";
-    final hasSource = request.source != null && request.source.trim() != "";
-    if (hasPath && hasSource) return Err("Specify either path or source, not both");
-    final text:Null<String> = if (hasPath) {
-      final path = request.path ?? "";
-      switch Files.readText(path) {
-        case Ok(content): content;
-        case Err(error): return Ok(PlanCheck(false, 'Cannot read "$path": $error', []));
-      }
-    } else if (hasSource) {
-      request.source;
-    } else {
-      null;
+    final text = switch HxonInput.resolveOptionalText(request.path, request.source) {
+      case Ok(loaded): loaded;
+      case Err(ReadFailed(path, reason)): return Ok(PlanCheck(false, 'Cannot read "$path": $reason', []));
+      case Err(error): return Err(HxonInput.describeError(error));
     };
     // Only a plan that resolved can be open, so the open one is valid.
     final checked = text == null ? try current() : switch Plan.load(text) {
@@ -77,17 +69,7 @@ class ArchCommandHandler implements ArchCommandService {
     return Ok(PlanSource((try current()).binding.document.source));
 
   public function applyHxon(request:PlanInput):Result<PlanSummary, String> {
-    final hasPath = request.path != null && request.path.trim() != "";
-    final hasSource = request.source != null && request.source.trim() != "";
-    if (hasPath && hasSource) return Err("Specify either path or source, not both");
-    final text = if (hasPath) {
-      final path = request.path ?? "";
-      try Files.readText(path).mapErr(error -> 'Cannot read "$path": $error');
-    } else if (hasSource) {
-      request.source ?? "";
-    } else {
-      return Err("Provide either a filesystem path or inline building .hxon source");
-    };
+    final text = try HxonInput.resolveText(request.path, request.source).mapErr(HxonInput.describeError);
     final loaded = try Plan.load(text);
     open(loaded);
     return Ok(summarize(loaded));

@@ -18,6 +18,7 @@ cnckit = { workspace = true }
 codes-pt = { workspace = true }
 componentkit = { workspace = true }
 deliverykit = { workspace = true }
+"deliverykit.commands" = { workspace = true }
 drawingkit = { workspace = true }
 framingkit = { workspace = true }
 "framingkit.authoring" = { workspace = true }

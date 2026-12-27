@@ -8,6 +8,7 @@ name = "archkit.commands"
 [dependencies]
 archkit = { workspace = true }
 "bimkit.core" = { workspace = true }
+projectkit = { workspace = true }
 
 [compatibility]
 targets = ["host", "wasm32", "wasm-gc"]

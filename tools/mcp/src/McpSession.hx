@@ -1,10 +1,8 @@
-import AecMcpCommands.AecCommandHandler;
-import AecMcpCommands.aecCommands;
 import BlueprintMcpBridge.blueprintCommands;
 import DrawingMcpCommands.McpDrawingSourceProvider;
+import archkit.Plan;
 import archkit.commands.ArchCommandHandler;
 import archkit.commands.ArchCommandService.archCommands;
-import archkit.Plan;
 import cadkit.commands.AssemblyCommandHandler;
 import cadkit.commands.AssemblyCommandService.assemblyCommands;
 import cadkit.commands.CadCommandHandler;
@@ -14,22 +12,23 @@ import cadkit.parametric.Document;
 import cadkit.parametric.DocumentHxon;
 import cnckit.commands.CncCommandHandler;
 import cnckit.commands.CncCommandService.cncCommands;
-import materia.assembly.AssemblyDefinition.AssemblyVector;
+import deliverykit.commands.AecCommandHandler;
+import deliverykit.commands.AecCommandService.aecCommands;
 import materia.assembly.AssemblyDefinition;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
+import materia.project.HxonInput;
+import nativekit.sim.commands.SimulationCommandHandler;
+import nativekit.sim.commands.SimulationCommandService.simulationCommands;
+import projectkit.authoring.DocumentVariant;
 import projectkit.commands.CommandError;
 import projectkit.commands.CommandRegistry;
 import projectkit.commands.DrawingCommandHandler;
 import projectkit.commands.DrawingCommandService.drawingCommands;
 import projectkit.commands.McpProtocol;
 import projectkit.commands.ProjectCommandHandler;
-import projectkit.commands.ProjectCommandService.projectCommands;
 import projectkit.commands.ProjectCommandService;
-import nativekit.sim.commands.SimulationCommandHandler;
-import nativekit.sim.commands.SimulationCommandService.simulationCommands;
-import projectkit.authoring.DocumentVariant;
+import projectkit.commands.ProjectCommandService.projectCommands;
 import spatialkit.Vec3;
-import std.fs.Files;
-import std.fs.Path;
 import stockkit.commands.StockCommandHandler;
 import stockkit.commands.StockCommandService.stockCommands;
 import toolpathkit.path.ToolpathProgram;
@@ -114,10 +113,7 @@ class McpSession implements std.Disposable {
 }
 
 /** The full path of a file named from the working directory. A variant is found beside the files it builds on by it. */
-function absolute(path:String):String {
-  final file = Path.of(path);
-  return (file.isAbsolute() ? file : Files.workingDirectory().join(file)).toString();
-}
+function absolute(path:String):String return HxonInput.absolutePath(path);
 
 /** The files an open variant was composed from. */
 private class VariantFiles {

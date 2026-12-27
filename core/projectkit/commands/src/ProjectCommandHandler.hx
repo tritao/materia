@@ -14,6 +14,7 @@ import materia.presentation.AssemblyPresentation.PresentationSource;
 import materia.presentation.AssemblyPresentation.PresentationView;
 import materia.presentation.PresentationCodec;
 import projectkit.presentation.Presentations;
+import materia.project.HxonInput;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
 import std.bytes.Bytes;
@@ -336,17 +337,15 @@ class ProjectCommandHandler implements ProjectCommandService {
   }
 
   static function compileRequest(request:AssemblySourceRequest):Result<ProjectDocument, CommandError> {
-    final hasPath = request.path != null && request.path.trim() != "";
-    final hasSource = request.source != null && request.source.trim() != "";
-    if (hasPath && hasSource)
-      return Err(CommandError("invalid_input", "Specify either path or source, not both"));
-    if (hasPath) {
-      final path = request.path ?? "";
-      return ProjectDocument.ofAssembly(try AssemblyHxon.loadFile(path)
-        .mapErr(message -> CommandError("invalid_source", message)));
-    }
-    if (hasSource) return compile(request.source ?? "");
-    return Err(CommandError("invalid_input", "Provide either a filesystem path or inline .assembly.hxon source"));
+    return switch HxonInput.choose(request.path, request.source) {
+      case Ok(FromPath(path)):
+        ProjectDocument.ofAssembly(try AssemblyHxon.loadFile(path)
+          .mapErr(message -> CommandError("invalid_source", message)));
+      case Ok(FromSource(source)):
+        compile(source);
+      case Err(error):
+        Err(CommandError("invalid_input", HxonInput.describeError(error)));
+    };
   }
 
   static function compile(source:String):Result<ProjectDocument, CommandError>

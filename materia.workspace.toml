@@ -68,6 +68,7 @@ collisionkit = { path = "core/collisionkit" }
 collisionkit-native = { path = "core/collisionkit/native" }
 componentkit = { path = "core/componentkit" }
 deliverykit = { path = "aec/deliverykit" }
+"deliverykit.commands" = { path = "aec/deliverykit/commands" }
 drawingkit = { path = "core/drawingkit" }
 flexspline-hobber = { path = "machines/flexspline-hobber" }
 flexspline-hobber-parts = { path = "machines/flexspline-hobber/machine/hobber" }
@@ -231,7 +232,7 @@ layers = [
   # L5: Domain delivery, autonomy, sourcing & MachineKit component/drive/subsystem base
   ["bimkit.geometry", "deliverykit", "robotkit-autonomy", "robotkit-recording", "materia-sourcing", "machinekit-component", "machinekit-pendant-native", "machinekit-standard", "machinekit-fluid", "machinekit-power", "machinekit-transmission", "machinekit-design", "machinekit-drive", "machinekit-sizing", "machinekit-control", "machinekit-foam", "machinekit-hydraulic", "machinekit-pneumatic", "machinekit-printing", "machinekit-routing", "machinekit-vision"],
   # L6: AEC export, Robotics runtime/sim & MachineKit assembly core
-  ["archkit-ifc", "robotkit-sim", "motionkit-robot", "materia-automation", "machinekit", "machinekit-structural"],
+  ["archkit-ifc", "deliverykit.commands", "robotkit-sim", "motionkit-robot", "materia-automation", "machinekit", "machinekit-structural"],
   # L7: Process skills, robot umbrella & MachineKit assembly-backed domain subsystems
   ["manufacturing/machinekit/*", "robotkit", "robotkit-inference", "processkit", "processkit.foam", "processkit.modbus", "processkit.pressbrake", "processkit.screwdriving", "humankit-facility"],
   # L8: Session & CAD bridges

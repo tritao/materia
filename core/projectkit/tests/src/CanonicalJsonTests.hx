@@ -2,6 +2,7 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.CanonicalJson;
+import materia.project.HxonInput;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
 import std.wire.JsonWire;
@@ -25,9 +26,21 @@ class CanonicalJsonTests {
   public static function run(scene:SceneArtifactData):Int {
     assertions = 0;
     values();
+    hxonInputs();
     placements();
     artifacts(scene);
     return assertions;
+  }
+
+  static function hxonInputs():Void {
+    check(HxonInput.choose(null, null).match(Err(MissingInput)), "choose rejects missing path and source");
+    check(HxonInput.choose("a.hxon", "part {}").match(Err(AmbiguousInput)), "choose rejects both path and source");
+    check(HxonInput.choose("a.hxon", null).match(Ok(FromPath("a.hxon"))), "choose picks path");
+    check(HxonInput.choose(null, "part {}").match(Ok(FromSource("part {}"))), "choose picks source");
+    check(HxonInput.chooseOptional(null, null).match(Ok(null)), "chooseOptional allows omitted input");
+    final roundTripped = CanonicalJson.parseJson('{"k":"v","n":42,"ok":true}');
+    check(CanonicalJson.encode(roundTripped) == '{"k":"v","n":42,"ok":true}',
+      "CanonicalJson.parseJson and fromJson round-trip dynamic records");
   }
 
   static function values():Void {

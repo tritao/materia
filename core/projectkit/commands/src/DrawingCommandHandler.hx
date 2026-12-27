@@ -2,6 +2,7 @@ package projectkit.commands;
 
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.project.HxonInput;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import projectkit.commands.DrawingCommandService.DrawingValidationResult;
 import projectkit.commands.DrawingCommandService.ExportDrawingRequest;
@@ -55,15 +56,12 @@ class DrawingCommandHandler implements DrawingCommandService {
   }
 
   public function validateDrawing(request:ValidateDrawingRequest):Result<DrawingValidationResult, CommandError> {
-    if (request.path != null && request.source != null) {
-      return Err(CommandError("invalid_input", 'Provide either "path" or "source", not both'));
-    }
-    if (request.path == null && request.source == null) {
-      return Err(CommandError("invalid_input", 'Provide either "path" or "source"'));
-    }
-    final parsed = request.path != null
-      ? MechanicalDrawingDocument.parseFile(request.path)
-      : MechanicalDrawingDocument.parseHxon(request.source ?? "");
+    final choice = try HxonInput.choose(request.path, request.source)
+      .mapErr(error -> CommandError("invalid_input", HxonInput.describeError(error)));
+    final parsed = switch choice {
+      case FromPath(path): MechanicalDrawingDocument.parseFile(path);
+      case FromSource(source): MechanicalDrawingDocument.parseHxon(source);
+    };
     return switch parsed {
       case Ok(state):
         Ok(DrawingValidationResult(true, state.sheetNumber, state.format,

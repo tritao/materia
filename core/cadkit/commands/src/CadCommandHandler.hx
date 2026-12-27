@@ -8,6 +8,7 @@ import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureGraphLowerer;
 import cadkit.sheetmetal.SheetHxon;
+import materia.project.HxonInput;
 import spatialkit.Radians;
 import std.bytes.Bytes;
 import std.fs.Files;
@@ -79,17 +80,10 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
   }
 
   static function resolveHxonInput(request:CadHxonInput):Result<String, CadCommandError> {
-    final hasPath = request.path != null && request.path.trim() != "";
-    final hasSource = request.source != null && request.source.trim() != "";
-    if (hasPath && hasSource) {
-      return Err(CadCommandError("invalid_input", "Specify either path or source, not both"));
-    }
-    if (hasPath) {
-      final path = request.path ?? "";
-      return Files.readText(path).mapErr(e -> CadCommandError("read_failed", 'Cannot read "$path": $e'));
-    }
-    if (hasSource) return Ok(request.source ?? "");
-    return Err(CadCommandError("invalid_input", "Provide either a filesystem path or inline .part.hxon source"));
+    return HxonInput.resolveText(request.path, request.source).mapErr(error -> switch error {
+      case MissingInput, AmbiguousInput: CadCommandError("invalid_input", HxonInput.describeError(error));
+      case ReadFailed(_, _): CadCommandError("read_failed", HxonInput.describeError(error));
+    });
   }
 
   public function openHxon(request:CadHxonInput):Result<CadHxonSummary, CadCommandError> {
