@@ -392,7 +392,7 @@ class FramingInspector {
   /** Runs on the worker, so it takes only values that no edit changes. */
   static function saveCsv(source:String, path:String, csv:(Building) -> String):Result<Void, String> {
     try {
-      final plan = archkit.Plan.load(source, framingkit.authoring.FramingAuthoring.extension())?;
+      final plan = componentkit.commands.ExtensionCatalog.builtin().loadPlan(source)?;
       return switch Files.writeAtomicText(path, csv(plan.building)) {
         case Ok(): Ok();
         case Err(error): Err(error.describe());

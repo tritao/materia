@@ -199,7 +199,7 @@ class AecDeliveryState implements Observable {
     }
 
     serviceClashes = switch ServiceReview.clashes(plan,
-      plan.framing ?? framingkit.authoring.FramingAuthoring.extension()) {
+      plan.framing ?? componentkit.commands.ExtensionCatalog.builtin().framingExtension()) {
         case Ok(found): found;
         case Err(_): [];
       };

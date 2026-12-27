@@ -11,6 +11,7 @@ import cadkit.sheetmetal.SheetHxon;
 import componentkit.ComponentRegistry;
 import framingkit.authoring.FramingAuthoring;
 import machinekit.blueprints.MachineKitBlueprints;
+import std.document.ImportResolver;
 
 /**
  * Headless extension contract implemented by built-in domain kits and future external plugins
@@ -109,6 +110,11 @@ class ExtensionCatalog {
   /** Load an architectural `.hxon` plan with all registered `BuildingExtension`s active. */
   public function loadPlan(source:String):Result<Plan, String>
     return Plan.load(source, framingExtension(), buildingExtensions());
+
+  /** Load an architectural `.hxon` plan with relative imports and all registered `BuildingExtension`s active. */
+  public function loadPlanWithImports(source:String, escaping resolveImport:ImportResolver,
+      sourcePath:String = ""):Result<Plan, String>
+    return Plan.loadWithImports(source, resolveImport, sourcePath, framingExtension(), buildingExtensions());
 }
 
 private class SheetMetalExtension implements MateriaExtension {

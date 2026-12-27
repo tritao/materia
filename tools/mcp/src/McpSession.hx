@@ -13,6 +13,7 @@ import cnckit.commands.CncCommandHandler;
 import cnckit.commands.CncCommandService.cncCommands;
 import componentkit.commands.BlueprintCommandHandler;
 import componentkit.commands.BlueprintCommandService.blueprintCommands;
+import componentkit.commands.ExtensionCatalog;
 import deliverykit.commands.AecCommandHandler;
 import deliverykit.commands.AecCommandService.aecCommands;
 import haxeon.mcp.CommandError;
@@ -52,6 +53,7 @@ class McpSession implements std.Disposable {
   public final blueprint = new BlueprintCommandHandler();
   public final drawing:DrawingCommandHandler;
 
+  public final catalog:ExtensionCatalog;
   final domainContributors:Array<{name:String, build:() -> Array<ServiceMethodInfo>}> = [];
 
   /**
@@ -59,9 +61,11 @@ class McpSession implements std.Disposable {
    * files that `plan` was composed from, if any, and `projectVariant` the one of `project`.
    */
   public function new(?project:ProjectDocument, ?part:Document, ?plan:Plan, ?variant:DocumentVariant,
-      ?projectVariant:DocumentVariant, ?hxonPart:DocumentHxon) {
-    cad = new CadCommandHandler(part, hxonPart);
-    arch = new ArchCommandHandler(plan, variant == null ? null : new VariantFiles(variant).text);
+      ?projectVariant:DocumentVariant, ?hxonPart:DocumentHxon, ?catalog:ExtensionCatalog) {
+    this.catalog = catalog ?? ExtensionCatalog.builtin();
+    cad = new CadCommandHandler(part, hxonPart, this.catalog.partExtensions());
+    arch = new ArchCommandHandler(plan, variant == null ? null : new VariantFiles(variant).text,
+      this.catalog.buildingExtensions());
     this.project = new ProjectCommandHandler(project, new OpenDocuments(cad, arch, cnc),
       projectVariant == null ? null : new VariantFiles(projectVariant).text);
     stock = new StockCommandHandler(new StockDocuments(cad, cnc));

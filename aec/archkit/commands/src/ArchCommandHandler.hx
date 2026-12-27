@@ -1,5 +1,6 @@
 package archkit.commands;
 
+import archkit.BuildingExtension;
 import archkit.Plan;
 import archkit.PlanTransaction;
 import archkit.commands.ArchCommandService;
@@ -17,13 +18,16 @@ class ArchCommandHandler implements ArchCommandService {
 
   /** The text to keep in the file `path` for the source of the open plan, or why it cannot be kept there. */
   final written:(path:String, source:String) -> Result<String, String>;
+  final buildingExtensions:Array<BuildingExtension>;
   final undone:Array<Plan> = [];
   final done:Array<Plan> = [];
 
   /** A plan composed from several files passes `written`, so that saving it does not merge them into one. */
-  public function new(?plan:Plan, escaping ?written:(path:String, source:String) -> Result<String, String>) {
+  public function new(?plan:Plan, escaping ?written:(path:String, source:String) -> Result<String, String>,
+      ?buildingExtensions:Array<BuildingExtension>) {
     this.plan = plan;
     this.written = written ?? (_, source) -> Ok(source);
+    this.buildingExtensions = buildingExtensions ?? plan?.extensions ?? [];
   }
 
   /** Makes `next` the open plan, as a change that can be undone. */
@@ -57,7 +61,7 @@ class ArchCommandHandler implements ArchCommandService {
       case Err(error): return Err(HxonInput.describeError(error));
     };
     // Only a plan that resolved can be open, so the open one is valid.
-    final checked = text == null ? try current() : switch Plan.load(text) {
+    final checked = text == null ? try current() : switch Plan.load(text, null, buildingExtensions) {
       case Ok(loaded): loaded;
       case Err(problem): return Ok(PlanCheck(false, problem, []));
     };
@@ -70,7 +74,7 @@ class ArchCommandHandler implements ArchCommandService {
 
   public function applyHxon(request:PlanInput):Result<PlanSummary, String> {
     final text = try HxonInput.resolveText(request.path, request.source).mapErr(HxonInput.describeError);
-    final loaded = try Plan.load(text);
+    final loaded = try Plan.load(text, null, buildingExtensions);
     open(loaded);
     return Ok(summarize(loaded));
   }

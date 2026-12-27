@@ -73,7 +73,7 @@ class HousingCostState implements std.Observable {
       try {
         final source = FileAccess.readText(path);
         if (design) {
-          switch Plan.load(source, framingkit.authoring.FramingAuthoring.extension()) {
+          switch componentkit.commands.ExtensionCatalog.builtin().loadPlan(source) {
             case Err(e): message = e;
             case Ok(plan): switch HousingMeasures.read(plan) {
                 case Err(e): message = e;

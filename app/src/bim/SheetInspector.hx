@@ -7,6 +7,7 @@ import archkit.SheetEdit;
 import archkit.SheetExport;
 import archkit.Sheets;
 import bimkit.geometry.LiveModel;
+import componentkit.commands.ExtensionCatalog;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -78,18 +79,17 @@ class SheetInspector {
   }
 
   static function loadPlanForExport(source:String, sourcePath:Null<String>):Result<Plan, String> {
-    final ext = framingkit.authoring.FramingAuthoring.extension();
-    if (sourcePath == null || sourcePath.trim() == "") return Plan.load(source, ext);
-    return Plan.loadWithImports(source,
-      target -> Files.readText(std.fs.Path.of(target)).mapErr(e -> '$e'), sourcePath.replace("\\", "/"), ext);
+    final catalog = ExtensionCatalog.builtin();
+    if (sourcePath == null || sourcePath.trim() == "") return catalog.loadPlan(source);
+    return catalog.loadPlanWithImports(source,
+      target -> Files.readText(std.fs.Path.of(target)).mapErr(e -> '$e'), sourcePath.replace("\\", "/"));
   }
 
   /** Runs on the worker, so it takes only values that no edit changes. */
   static function savePdf(source:String, id:Null<String>, path:String, ?sourcePath:String):Result<Void, String> {
-    final ext = framingkit.authoring.FramingAuthoring.extension();
     try {
       return switch loadPlanForExport(source, sourcePath) {
-        case Ok(plan): SheetExport.pdf(plan, id, path, ext);
+        case Ok(plan): SheetExport.pdf(plan, id, path);
         case Err(reason): Err("Cannot export PDF: " + reason);
       };
     } catch (error:Exception) {
@@ -108,10 +108,9 @@ class SheetInspector {
 
   /** Runs on the worker, so it takes only values that no edit changes. */
   static function saveDxf(source:String, id:String, path:String, ?sourcePath:String):Result<Void, String> {
-    final ext = framingkit.authoring.FramingAuthoring.extension();
     try {
       return switch loadPlanForExport(source, sourcePath) {
-        case Ok(plan): SheetExport.dxf(plan, id, path, ext);
+        case Ok(plan): SheetExport.dxf(plan, id, path);
         case Err(reason): Err("Cannot export DXF: " + reason);
       };
     } catch (error:Exception) {
@@ -129,10 +128,9 @@ class SheetInspector {
   /** Runs on the worker, writing a batch PDF ZIP archive for `selection`. */
   static function saveBatchZip(source:String, selection:Array<String>, path:String,
       ?sourcePath:String):Result<Void, String> {
-    final ext = framingkit.authoring.FramingAuthoring.extension();
     try {
       return switch loadPlanForExport(source, sourcePath) {
-        case Ok(plan): SheetExport.review(plan, null, selection, ext).write(path);
+        case Ok(plan): SheetExport.review(plan, null, selection).write(path);
         case Err(reason): Err("Cannot export batch ZIP: " + reason);
       };
     } catch (error:Exception) {

@@ -7,6 +7,7 @@ import cadkit.parametric.Document;
 import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureGraphLowerer;
+import cadkit.parametric.PartHxonExtension;
 import cadkit.sheetmetal.SheetHxon;
 import materia.project.HxonInput;
 import spatialkit.Radians;
@@ -21,9 +22,11 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
   public private(set) var hxonDocument:Null<DocumentHxon> = null;
   final hxonUndo:Array<String> = [];
   final hxonRedo:Array<String> = [];
+  final partExtensions:Array<PartHxonExtension>;
 
   /** Takes over `document` (or `hxonDoc`), whose features have been evaluated. */
-  public function new(?document:Document, ?hxonDoc:DocumentHxon) {
+  public function new(?document:Document, ?hxonDoc:DocumentHxon, ?partExtensions:Array<PartHxonExtension>) {
+    this.partExtensions = partExtensions ?? hxonDoc?.extensions ?? SheetHxon.extensions();
     if (hxonDoc != null) {
       this.hxonDocument = hxonDoc;
       this.document = hxonDoc.document;
@@ -86,9 +89,12 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
     });
   }
 
+  function parseHxon(source:String):Result<DocumentHxon, String>
+    return DocumentHxon.parse(source, extensions: partExtensions);
+
   public function openHxon(request:CadHxonInput):Result<CadHxonSummary, CadCommandError> {
     final text = try resolveHxonInput(request);
-    final parsed = switch SheetHxon.parse(text) {
+    final parsed = switch parseHxon(text) {
       case Ok(doc): doc;
       case Err(reason): return Err(CadCommandError("invalid_hxon", reason));
     };
@@ -98,7 +104,7 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
 
   public function validateHxon(request:CadHxonInput):Result<CadHxonValidation, CadCommandError> {
     final text = try resolveHxonInput(request);
-    switch SheetHxon.parse(text) {
+    switch parseHxon(text) {
       case Ok(doc):
         try {
           final summary = summarizeHxon(doc);
@@ -125,7 +131,7 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
       case Ok(next): next;
       case Err(reason): return Err(CadCommandError("invalid_edit", reason));
     };
-    final compiled = switch SheetHxon.parse(staged.source) {
+    final compiled = switch parseHxon(staged.source) {
       case Ok(next): next;
       case Err(reason): return Err(CadCommandError("recompute_failed", reason));
     };
@@ -158,7 +164,7 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
     final active = try currentHxon();
     if (fromStack.length == 0) return Err(CadCommandError("nothing_to_" + verb, 'There is nothing to $verb'));
     final targetSource = fromStack[fromStack.length - 1];
-    final next = switch SheetHxon.parse(targetSource) {
+    final next = switch parseHxon(targetSource) {
       case Ok(parsed): parsed;
       case Err(reason): return Err(CadCommandError("recompute_failed", reason));
     };
