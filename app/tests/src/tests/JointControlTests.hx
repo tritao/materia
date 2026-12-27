@@ -2,8 +2,8 @@ package tests;
 
 import app.Main.ReferenceEditorApp;
 import app.recipe.RecipeProject;
-import app.simulation.JointHandles;
 import app.ui.EditorPerspectiveViewport;
+import machinekit.ui.JointHandles;
 import cadkit.modeling.AssemblyState;
 import cadkit.parametric.PlacementFrames;
 import haxeon.ui.FontCollection;
@@ -27,7 +27,7 @@ import tests.PrismaticJointTests.rejects;
 
 /** Travel limits, removal and viewport dragging of prismatic and revolute joints. */
 @:access(app.ui.EditorPerspectiveViewport)
-@:access(app.simulation.JointHandles) class JointControlTests {
+@:access(machinekit.ui.JointHandles) class JointControlTests {
   static function jointed(pair:String, lug:String, prismatic:Bool):RecipeDocument {
     final project = RecipeProject("picks", load(pair, lug));
     defer project.close();
@@ -304,7 +304,7 @@ import tests.PrismaticJointTests.rejects;
       check(viewport.parameters != null, "No viewport handles");
 
       final initial = project.current.source;
-      final handles = JointHandles(session, project, _ -> {});
+      final handles = JointHandles(session, _ -> {});
       defer handles.dispose();
       /** Screen point of the handle after moving it by `by` millimetres or degrees from where it is grabbed. */
       function at(by:Float):{x:Float, y:Float} {

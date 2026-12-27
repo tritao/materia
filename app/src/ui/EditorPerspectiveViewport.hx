@@ -9,8 +9,9 @@ import app.core.ui.ViewportParameters.ViewportDraft;
 import app.project.SceneCollision;
 import app.recipe.FrameAssemblyDrag;
 import app.recipe.MatePickTool;
-import app.simulation.ViewportRobotAnnotations;
 import machinekit.ui.MissionOverlayView;
+import machinekit.ui.ViewportRobotAnnotations;
+import machinekit.ui.ViewportRobotAnnotations.ViewportRobotAnnotation;
 
 import haxeon.ui.core.Component;
 import haxeon.ui.core.Key;
@@ -410,7 +411,7 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
   @:unobservable var focusDepth:Float = 0.0;
   @:unobservable var pendingViewState:Null<app.editor.viewport.ViewportState> = null;
   var robotVisuals:Array<SimulationRobotVisual> = [];
-  var annotationRobots:Array<app.simulation.ViewportRobotAnnotations.ViewportRobotAnnotation> = [];
+  var annotationRobots:Array<ViewportRobotAnnotation> = [];
   final missionOverlay = MissionOverlayView();
   var overlaysVisible:Bool = true;
   var annotations = ViewportAnnotations();
@@ -1119,7 +1120,7 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
 
   public function annotationsRequested():Bool return overlaysVisible && annotations.any();
 
-  public function setAnnotationRobots(robots:Array<app.simulation.ViewportRobotAnnotations.ViewportRobotAnnotation>,
+  public function setAnnotationRobots(robots:Array<ViewportRobotAnnotation>,
       revision:String):Void {
     annotationRobots = robots;
     if (annotationSourceRevision == revision) return;

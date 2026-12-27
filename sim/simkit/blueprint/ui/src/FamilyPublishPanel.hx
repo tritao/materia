@@ -1,6 +1,5 @@
-package app.editor.blueprint;
+package simkit.blueprint.ui;
 
-import app.cad.FamilyDraft;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -18,12 +17,25 @@ import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.scroll.ScrollView.ScrollAxis;
 import haxeon.ui.widgets.text.Text;
 
+/** Minimal observable draft contract rendered by `FamilyPublishPanel`. */
+interface FamilyPublishDraft {
+  public final inputs:Array<{id:String, name:String}>;
+  public var expanded:Bool;
+  public var base:Bool;
+  public private(set) var message:String;
+  public private(set) var failed:Bool;
+  public private(set) var published:Bool;
+  public function selected(key:String):Bool;
+  public function toggle(key:String):Void;
+  public function publish():Void;
+}
+
 /** Collapsible section of the part inspector that publishes a linked part as a family. */
 class FamilyPublishPanel {
   static inline final LIST_ROWS = 6;
   static inline final LIST_HEIGHT = 160.0;
 
-  public static function build(draft:FamilyDraft, enabled:Bool, context:BuildContext):View {
+  public static function build(draft:FamilyPublishDraft, enabled:Bool, context:BuildContext):View {
     final tokens = context.theme.tokens;
     final wrap = TextStyleOverride.paragraph(TextWrap.Word);
     final style = LayoutStyle {

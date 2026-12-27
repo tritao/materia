@@ -1,15 +1,15 @@
-package app.cad;
+package app.project;
 
-import app.project.DesignProject;
-import app.project.ProjectDocumentSession;
-import app.project.ProjectFamilies;
+import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.PartComponent;
 import projectkit.authoring.ProjectReader;
+import simkit.blueprint.ui.FamilyPublishPanel.FamilyPublishDraft;
+import std.Observable;
 import std.expression.Units;
 import std.schema.HxonPath;
 
 /** A selection on a specific part revision. Publishing writes the self-describing interface into `.part.hxon`. */
-class FamilyDraft implements std.Observable {
+class FamilyDraft implements FamilyPublishDraft implements Observable {
   public final inputs:Array<{id:String, name:String}> = [];
   public var expanded:Bool = false;
   public var base:Bool = false;
@@ -20,7 +20,7 @@ class FamilyDraft implements std.Observable {
   var source:String;
 
   public function new(final owner:ProjectDocumentSession, final project:DesignProject, final id:String,
-      part:cadkit.parametric.DocumentHxon) {
+      part:DocumentHxon) {
     source = part.source;
     final recipe = ProjectReader.PROJECT_PART + id;
     final doc = part.hxon;

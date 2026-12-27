@@ -44,7 +44,7 @@ import machinekit.ui.SensorConfiguration;
 import app.simulation.SimulationBuildJob;
 import app.simulation.SimulationStopJob;
 import app.core.ui.ViewportAnnotations;
-import app.simulation.ViewportRobotAnnotations;
+import machinekit.ui.ViewportRobotAnnotations.ViewportRobotAnnotation;
 import app.project.WorkspaceSaveWorker;
 import app.core.ui.EditorToolbarLayout.EditorToolbarDensity;
 import app.project.ProjectLoadJob.ExampleLoadJob;
@@ -640,7 +640,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   @:unobservable var syncedPerspectiveFrame:Null<ApplicationPresentationSnapshot> = null;
   @:unobservable var syncedPerspectiveActive:Bool = false;
   @:unobservable var annotationPreviewKey:String = "";
-  @:unobservable var annotationPreview:Array<app.simulation.ViewportRobotAnnotations.ViewportRobotAnnotation> = [];
+  @:unobservable var annotationPreview:Array<ViewportRobotAnnotation> = [];
   var refinementFrameSubmitted:Bool = false;
   final semanticRecordPath:Null<String>;
   var lastRecordedSelection:String = "";

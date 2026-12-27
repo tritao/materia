@@ -1,16 +1,15 @@
 package app.recipe;
 
-import app.recipe.PlacementMotion.PlacementPreview;
 import app.core.drawing.DrawingSurface;
-import app.project.ProjectDocumentSession;
-import app.simulation.ApplicationSimulation.SimulationPoseVisual;
-import app.simulation.JointHandles;
 import app.core.ui.DraftInput;
-import app.ui.EditorScene;
 import app.core.ui.PerspectiveCamera;
 import app.core.ui.ViewportParameters;
 import app.core.ui.ViewportParameters.PrecisionDrag;
 import app.core.ui.ViewportParameters.ViewportDraft;
+import app.project.ProjectDocumentSession;
+import app.recipe.PlacementMotion.PlacementPreview;
+import app.simulation.ApplicationSimulation.SimulationPoseVisual;
+import app.ui.EditorScene;
 import cadkit.scene.CadSceneGeometry;
 import haxeon.platform.app.PlatformClock;
 import haxeon.ui.Canvas;
@@ -18,6 +17,7 @@ import haxeon.ui.FontCollection;
 import haxeon.ui.core.UiKey;
 import machinekit.assembly.InterferenceCheck.InterferenceReport;
 import machinekit.authoring.RecipeDocument;
+import machinekit.ui.JointHandles;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 
@@ -88,7 +88,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
   public function new(final session:ProjectDocumentSession, final project:RecipeProject,
       final preview:(Null<Array<SimulationPoseVisual>>) -> Void) {
     scene = session.scene;
-    joints = JointHandles(session, project, showMotion);
+    joints = JointHandles(session, showMotion);
   }
 
   public function key():String return scene.selectedId + ":" + scene.contentRevision + ":" + drag?.value + ":"
@@ -125,7 +125,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
   public function paint(canvas:Canvas, fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float,
       height:Float):Void {
     final draft = session.activeInsertion();
-    if (draft == null) joints.paint(canvas, fonts, camera, width, height);
+    if (draft == null && session.mechanical == project) joints.paint(canvas, fonts, camera, width, height);
     surface.beginPaint();
     PatternGhosts.paint(canvas, session, camera, width, height);
     final id = selected();
@@ -145,7 +145,10 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
 
   public function begin(camera:PerspectiveCamera, width:Float, height:Float, x:Float, y:Float):Bool {
     final draft = session.activeInsertion();
-    if (draft == null && drag == null && joints.begin(camera, width, height, x, y)) return true;
+    if (draft == null && drag == null && session.mechanical == project
+      && joints.begin(camera, width, height, x, y)) {
+      return true;
+    }
     final id = selected();
     final item = scene.object(scene.selectedId);
     if (id == null || (draft == null && item == null) || drag != null) return false;

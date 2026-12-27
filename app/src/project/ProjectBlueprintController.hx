@@ -1,11 +1,5 @@
-package app.editor.blueprint;
+package app.project;
 
-import simkit.blueprint.ui.BlueprintAssemblySession;
-import simkit.blueprint.ui.BlueprintScene;
-
-import app.project.DesignProject;
-import app.project.ProjectAssemblyController;
-import app.project.ProjectDocumentSession;
 import app.ui.EditorScene;
 import cadkit.modeling.AssemblyState;
 import cadkit.parametric.AssetStore;
@@ -20,6 +14,9 @@ import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.authoring.ComponentProjectDiscovery;
 import simkit.blueprint.BlueprintSimulationBridge;
 import simkit.blueprint.BlueprintSimulationBridge.BlueprintGeometryCache;
+import simkit.blueprint.ui.BlueprintAssemblySession;
+import simkit.blueprint.ui.BlueprintScene;
+import std.fs.Path;
 
 /**
  * Blueprint assembly session lifecycle, registry/asset setup, and live 3D scene projection
@@ -181,8 +178,8 @@ class ProjectBlueprintController {
       }, String> {
     final registry = ComponentRegistry();
     _ = try MateriaExtensions.builtin().registerBlueprints(registry);
-    final projectDir = owner == null ? null : std.fs.Path.of(owner.path).parent()?.toString();
-    final assemblyDir = absolute == null ? null : std.fs.Path.of(absolute).parent()?.toString();
+    final projectDir = owner == null ? null : Path.of(owner.path).parent()?.toString();
+    final assemblyDir = absolute == null ? null : Path.of(absolute).parent()?.toString();
     final scanDir = projectDir ?? assemblyDir;
     if (scanDir != null) {
       _ = try ComponentProjectDiscovery.registerProjectContext(registry, scanDir, assemblySource, absolute);

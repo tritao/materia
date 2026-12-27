@@ -6,7 +6,7 @@ import app.core.ui.SceneCollisionPair;
 import app.core.ui.ViewportAnnotations;
 import app.project.SceneCollision;
 import app.simulation.ApplicationPresentationSnapshot;
-import app.simulation.ViewportRobotAnnotations;
+import machinekit.ui.ViewportRobotAnnotations;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.presentation.AssemblyPresentation.PartSelector;
 import materia.presentation.AssemblyPresentation.PresentationMotion;

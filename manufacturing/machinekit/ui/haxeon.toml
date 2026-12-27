@@ -13,6 +13,8 @@ cadkit = { workspace = true }
 "componentkit.commands" = { workspace = true }
 haxeon-ui = { workspace = true }
 humankit-sim = { workspace = true }
+kinematicskit = { workspace = true }
+"machinekit.authoring" = { workspace = true }
 machinekit-catalog = { workspace = true }
 machinekit-component = { workspace = true }
 machinekit-document = { workspace = true }

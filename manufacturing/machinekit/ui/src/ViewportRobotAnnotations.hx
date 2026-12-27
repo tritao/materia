@@ -1,14 +1,29 @@
-package app.simulation;
+package machinekit.ui;
 
-import machinekit.ui.SensorConfiguration;
-
-import app.simulation.ApplicationSimulation.SimulationPoseVisual;
-import app.simulation.ApplicationSimulation.SimulationRobotVisual;
 import kinematicskit.KinematicSnapshot;
 import kinematicskit.KinematicState;
+import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import robotkit.core.SensorFrame;
 import robotkit.kinematics.RobotKinematics;
+import robotkit.model.JointType;
+import robotkit.model.Sensor;
 import spatialkit.Transform3;
+
+/** World-space pose visual for a robot link or body. */
+typedef ViewportLinkPose = {
+  var id:String;
+  var position:Array<Float>;
+  var rotation:Array<Float>;
+}
+
+/** Measured robot state carrying world link poses and observed sensor frames. */
+typedef ViewportMeasuredRobot = {
+  var id:String;
+  var position:Array<Float>;
+  var rotation:Array<Float>;
+  var sensors:Array<SensorFrame>;
+  var links:Array<ViewportLinkPose>;
+}
 
 typedef ViewportSensorAnnotation = {
   var id:String;
@@ -29,7 +44,7 @@ typedef ViewportRobotAnnotation = {
   var id:String;
   var position:Array<Float>;
   var rotation:Array<Float>;
-  var links:Array<SimulationPoseVisual>;
+  var links:Array<ViewportLinkPose>;
   var sensors:Array<ViewportSensorAnnotation>;
 }
 
@@ -44,7 +59,7 @@ class ViewportRobotAnnotations {
     return startAngle + index * covered / (covered >= FULL_CIRCLE - 1e-9 ? count : count - 1);
   }
 
-  public static function measured(robots:Array<SimulationRobotVisual>,
+  public static function measured(robots:Array<ViewportMeasuredRobot>,
       ?authored:Array<ViewportRobotAnnotation>):Array<ViewportRobotAnnotation> {
     final result:Array<ViewportRobotAnnotation> = [];
     for (robot in robots) {
@@ -107,7 +122,7 @@ class ViewportRobotAnnotations {
    * left out rather than ending the session; `SensorConfiguration.diagnostics` says what is wrong with it.
    */
   public static function authored(configuration:SensorConfiguration,
-      ?assembly:materia.assembly.AssemblyDefinition.AssemblyStateRecord,
+      ?assembly:AssemblyStateRecord,
       metresPerUnit:Float = 1.0):Array<ViewportRobotAnnotation> {
     final result:Array<ViewportRobotAnnotation> = [];
     final robots = try configuration.robotModels() catch (_:Exception) [];
@@ -120,7 +135,7 @@ class ViewportRobotAnnotations {
             final joint = robot.model.joints[model.dofJoint[dof]];
             for (coordinate in assembly.jointCoordinates) {
               if (coordinate.joint == joint.id) {
-                state.q[dof] = coordinate.value * (joint.type == robotkit.model.JointType.Prismatic
+                state.q[dof] = coordinate.value * (joint.type == JointType.Prismatic
                   ? metresPerUnit : 1.0);
               }
             }
@@ -132,7 +147,7 @@ class ViewportRobotAnnotations {
             state.setRootPose(body, base);
         }
         final snapshot = KinematicSnapshot.of(state);
-        final links:Array<SimulationPoseVisual> = [for (body in 0...model.bodyCount()) {
+        final links:Array<ViewportLinkPose> = [for (body in 0...model.bodyCount()) {
           final pose = snapshot.bodyPose(body);
           {
             id: model.bodyIds[body], position: [pose.x, pose.y, pose.z], rotation: [pose.qx, pose.qy, pose.qz, pose.qw]
@@ -164,7 +179,7 @@ class ViewportRobotAnnotations {
     return result;
   }
 
-  static function mountRotation(sensor:robotkit.model.Sensor):Array<Float> {
+  static function mountRotation(sensor:Sensor):Array<Float> {
     final frame = sensor.frame;
     final unit = frame == null ? null : SensorConfiguration.unitRotation(frame.rotation);
     return unit ?? [0.0, 0.0, 0.0, 1.0];

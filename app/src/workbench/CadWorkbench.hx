@@ -6,7 +6,6 @@ import app.core.workbench.WorkbenchDescriptor;
 import app.Main.ReferenceEditorApp;
 import app.core.hxon.HxonSchemaInspector;
 import app.editor.InspectorPanel;
-import app.editor.blueprint.FamilyPublishPanel;
 import app.editor.cad.CadInspectorSections;
 import app.editor.cad.CadObjectKinds;
 import app.editor.commands.CadCommands;
@@ -33,6 +32,7 @@ import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Stack.StackChild;
 import haxeon.ui.widgets.text.Text;
 import machinekit.ui.SheetWorkflowPanel;
+import simkit.blueprint.ui.FamilyPublishPanel;
 
 /** Built-in CAD workbench: parametric part modeling, sheet metal, drawings, timeline, overlays, and STEP import/export. */
 class CadWorkbench {

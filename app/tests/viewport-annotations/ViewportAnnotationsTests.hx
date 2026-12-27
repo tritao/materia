@@ -1,5 +1,4 @@
 import app.core.ui.ViewportAnnotations;
-import app.simulation.ViewportRobotAnnotations;
 import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;
 import haxeon.platform.event.EventPump;
@@ -8,6 +7,7 @@ import haxeon.ui.DisplayList;
 import haxeon.ui.FontCollection;
 import haxeon.ui.host.UiHostContext;
 import machinekit.ui.SensorConfiguration;
+import machinekit.ui.ViewportRobotAnnotations;
 import robotkit.core.SensorFrame;
 import std.Int64;
 

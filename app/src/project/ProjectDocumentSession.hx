@@ -3,7 +3,6 @@ package app.project;
 import app.core.project.DocumentSessionSurface;
 import app.core.project.SceneFileDialogs;
 
-import app.cad.FamilyDraft;
 import app.core.editor.ObjectKindProvider.WorkbenchObjectKinds;
 import app.core.editor.ObjectKindRegistry;
 import app.core.project.ProjectEditCoordinator;
@@ -11,7 +10,6 @@ import app.core.ui.SceneSurface;
 import app.core.workbench.Workbench.WorkbenchContext;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
 import app.core.workbench.WorkbenchRegistry;
-import app.editor.blueprint.ProjectBlueprintController;
 import app.project.HxonDocumentOpener.HxonDocumentOpenerRegistry;
 import app.project.HxonDocumentOpener.HxonOpenContext;
 import app.project.ProjectSceneRecord.ProjectFieldOverride;
@@ -40,7 +38,10 @@ import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
 import machinekit.assembly.InterferenceCheck.InterferencePair;
 import machinekit.assembly.InterferenceCheck.InterferenceReport;
+import machinekit.authoring.AssemblyView;
+import machinekit.authoring.RecipeDocument;
 import machinekit.document.MachineKitRecipes;
+import machinekit.ui.JointHandles.JointHandlesHost;
 import machinekit.ui.SensorConfiguration;
 import machinekit.ui.SimulationControlSurface.MachineDocumentSurface;
 import materia.assembly.AssemblyDefinition;
@@ -97,7 +98,7 @@ enum AssemblyAuthority {
 }
 
 /** Owns the current document; unsuccessful I/O leaves it and its history intact. */
-class ProjectDocumentSession implements DocumentSessionSurface implements MachineDocumentSurface implements Observable implements std.Disposable {
+class ProjectDocumentSession implements DocumentSessionSurface implements MachineDocumentSurface implements JointHandlesHost implements Observable implements std.Disposable {
   public static inline final MAX_HISTORY_OPERATIONS:Int = 1000;
   public static inline final MAX_HISTORY_ESTIMATED_BYTES:Int = 64 * 1024 * 1024;
 
@@ -619,12 +620,36 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
   /** Whether the open recipe assembly is project-linked, so its source edits can be saved. */
   public function canSaveRecipeAssembly():Bool return ProjectRecipeController.canSaveRecipeAssembly(this);
 
+  public function selectedJointMemberId():Null<String> {
+    final project = mechanical;
+    if (!canSaveAssembly() || project == null || !scene.isVisible(scene.selectedId)) return null;
+    return project.current.memberOf(scene.selectedId);
+  }
+
+  public function selectedObjectCenter():Null<Array<Float>> {
+    final item = scene.object(scene.selectedId);
+    return item == null ? null : [item.x, item.y, item.z];
+  }
+
+  public function currentRecipeSource():Null<RecipeDocument> return mechanical?.current?.source;
+
+  public function currentRecipeAssembly():Null<AssemblyView> return mechanical?.current?.assembly;
+
+  public function applyJointEdit(base:RecipeDocument, proposal:Result<RecipeDocument, String>):Void {
+    final project = mechanical;
+    if (project == null) return;
+    switch project.apply(base, proposal) {
+      case Err(reason): placementError = reason;
+      case Ok(_): placementError = null;
+    }
+  }
+
   /** The concentric mate of part `sceneId` that can be made a prismatic joint, or null. */
   public function prismaticCandidate(sceneId:String):Null<machinekit.authoring.CoaxialMate>
     return ProjectRecipeController.prismaticCandidate(this, sceneId);
 
   /** Make the mate chosen on revision `base` a prismatic joint, as one undoable source edit. */
-  public function makePrismatic(base:machinekit.authoring.RecipeDocument,
+  public function makePrismatic(base:RecipeDocument,
       mate:machinekit.authoring.CoaxialMate):Result<Bool, String>
     return ProjectRecipeController.makePrismatic(this, base, mate);
 
@@ -633,7 +658,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
     return ProjectRecipeController.revoluteCandidate(this, sceneId);
 
   /** Make the mate chosen on revision `base` a revolute joint, as one undoable source edit. */
-  public function makeRevolute(base:machinekit.authoring.RecipeDocument,
+  public function makeRevolute(base:RecipeDocument,
       mate:machinekit.authoring.CoaxialMate):Result<Bool, String>
     return ProjectRecipeController.makeRevolute(this, base, mate);
 
@@ -642,12 +667,12 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
   public var screwLengthChoice:Null<Float>;
 
   /** Seat one screw on the revision `base` the choice was made from, as one undoable source edit. */
-  public function placeScrew(base:machinekit.authoring.RecipeDocument, plate:String, connector:String, size:String,
+  public function placeScrew(base:RecipeDocument, plate:String, connector:String, size:String,
       length:Float):Result<Bool, String>
     return ProjectRecipeController.placeScrew(this, base, plate, connector, size, length);
 
   /** Put one through bolt with washers and nut on the revision `base` the seat was chosen from. */
-  public function placeBoltStack(base:machinekit.authoring.RecipeDocument, plate:String,
+  public function placeBoltStack(base:RecipeDocument, plate:String,
       connector:String):Result<Bool, String>
     return ProjectRecipeController.placeBoltStack(this, base, plate, connector);
 
