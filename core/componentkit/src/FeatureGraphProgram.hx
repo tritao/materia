@@ -29,10 +29,13 @@ class FeatureGraphOpCode {
   public static inline final LOFT = 17;
   public static inline final SWEEP = 18;
   public static inline final SHELL = 19;
+  public static inline final MIRROR = 20;
+  public static inline final DRAFT = 21;
   public static inline final NO_INPUT = -1;
   public static inline final FLAG_CIRCULAR_NO_ORIENT = 1;
   public static inline final FLAG_LOFT_RULED = 1;
   public static inline final FLAG_SWEEP_CLOSED = 1;
+  public static inline final FLAG_MIRROR_KEEP_ORIGINAL = 1;
   public static inline final EDGE_SELECT_ALL = 0;
   public static inline final EDGE_SELECT_TOP = 1;
   public static inline final EDGE_SELECT_BOTTOM = 2;
@@ -480,6 +483,118 @@ class FeatureGraphProgram {
           ops.push(makeOp(FeatureGraphOpCode.SHELL, srcIdx, toolIdx, zDir.x, zDir.y, zDir.z, xDir.x, xDir.y, xDir.z,
             0.0, 0.0, 0.0, thickness, 0.0, 0.0, 0.0, 0, 0, opFlags, tag));
 
+        case "mirror":
+          final srcId = readString(fields, ["source", "target"]);
+          final srcIdx = srcId != null ? (idToOpIndex.get(srcId) ?? -1) : lastSolidIdx;
+          if (srcIdx < 0) {
+            return Err('FeatureGraph mirror "${f.id}" missing source feature');
+          }
+          final planeToken = readString(fields, ["plane"]);
+          var defaultNormal:Vec3 = {x: 1.0, y: 0.0, z: 0.0};
+          if (planeToken != null) {
+            defaultNormal = switch planeToken.trim().toUpperCase() {
+              case "XY": {x: 0.0, y: 0.0, z: 1.0};
+              case "XZ": {x: 0.0, y: 1.0, z: 0.0};
+              case "YZ": {x: 1.0, y: 0.0, z: 0.0};
+              case other:
+                return Err('FeatureGraph mirror "${f.id}" unknown plane "$other" (expected XY, XZ, or YZ)');
+            };
+          }
+          final normal = try readUnitVec3(fields, ["normal", "axis"], defaultNormal, 'mirror "${f.id}" normal');
+          final hasOriginVec = fields.exists("origin");
+          final hasOriginScalar = fields.exists("x") || fields.exists("ox") || fields.exists("origin_x")
+            || fields.exists("y") || fields.exists("oy") || fields.exists("origin_y")
+            || fields.exists("z") || fields.exists("oz") || fields.exists("origin_z");
+          final offsetOpt = readOptionalLength(fields, ["offset"]);
+          final origin:Vec3 = if (hasOriginVec) {
+            try readRawVec3(fields, ["origin"], {x: 0.0, y: 0.0, z: 0.0}, 'mirror "${f.id}" origin');
+          } else if (hasOriginScalar) {
+            {
+              x: readLength(fields, ["x", "ox", "origin_x"], 0.0),
+              y: readLength(fields, ["y", "oy", "origin_y"], 0.0),
+              z: readLength(fields, ["z", "oz", "origin_z"], 0.0)
+            };
+          } else if (offsetOpt != null) {
+            scale3(normal, offsetOpt);
+          } else {
+            {x: 0.0, y: 0.0, z: 0.0};
+          };
+          final modeStr = readString(fields, ["mode"]);
+          final keepOriginal = if (fields.exists("keepOriginal") || fields.exists("keep_original")
+            || fields.exists("join") || fields.exists("merge")) {
+              readBool(fields, ["keepOriginal", "keep_original", "join", "merge"], false);
+            } else if (modeStr != null) {
+            switch modeStr.trim().toLowerCase() {
+              case "copy": false;
+              case "both", "fuse", "join": true;
+              case other:
+                return Err('FeatureGraph mirror "${f.id}" unknown mode "$other" (expected copy, both, or fuse)');
+            }
+          } else {
+            false;
+          };
+          final opFlags = keepOriginal ? FeatureGraphOpCode.FLAG_MIRROR_KEEP_ORIGINAL : 0;
+          consumed.set(srcIdx, true);
+          opIndex = ops.length;
+          ops.push(makeOp(FeatureGraphOpCode.MIRROR, srcIdx, FeatureGraphOpCode.NO_INPUT,
+            origin.x, origin.y, origin.z, normal.x, normal.y, normal.z, 0.0, 0.0, 0.0,
+            0.0, 0.0, 0.0, 0.0, 0, 0, opFlags, tag));
+
+        case "draft":
+          final srcId = readString(fields, ["source", "target"]);
+          final srcIdx = srcId != null ? (idToOpIndex.get(srcId) ?? -1) : lastSolidIdx;
+          if (srcIdx < 0) {
+            return Err('FeatureGraph draft "${f.id}" missing source feature');
+          }
+          final angleKeys = ["angle", "angleDeg", "angle_deg", "draft", "draftDeg", "draft_deg"];
+          var hasAngle = false;
+          for (k in angleKeys) if (fields.exists(k)) hasAngle = true;
+          if (!hasAngle) {
+            return Err('FeatureGraph draft "${f.id}" requires angle');
+          }
+          final angleDeg = try readOptionalAngleDeg(fields, angleKeys, 0.0, 'draft "${f.id}" angle');
+          if (!Math.isFinite(angleDeg) || Math.abs(angleDeg) <= 1e-6 || Math.abs(angleDeg) >= 85.0) {
+            return Err('FeatureGraph draft "${f.id}" angle must be finite, nonzero, and in (-85, 85) degrees (got $angleDeg)');
+          }
+          final pull = try readUnitVec3(fields, ["pull", "axis", "direction"], {x: 0.0, y: 0.0, z: 1.0},
+            'draft "${f.id}" pull');
+          final hasNeutralVec = fields.exists("neutralOrigin") || fields.exists("neutral_origin")
+            || fields.exists("origin");
+          final hasNeutralScalar = fields.exists("x") || fields.exists("ox") || fields.exists("origin_x")
+            || fields.exists("y") || fields.exists("oy") || fields.exists("origin_y")
+            || fields.exists("z") || fields.exists("oz") || fields.exists("origin_z");
+          final offsetOpt = readOptionalLength(fields, ["offset", "neutralOffset", "neutral_offset"]);
+          final neutralOrigin:Vec3 = if (hasNeutralVec) {
+            try readRawVec3(fields, ["neutralOrigin", "neutral_origin", "origin"], {x: 0.0, y: 0.0, z: 0.0},
+              'draft "${f.id}" neutralOrigin');
+          } else if (hasNeutralScalar) {
+            {
+              x: readLength(fields, ["x", "ox", "origin_x"], 0.0),
+              y: readLength(fields, ["y", "oy", "origin_y"], 0.0),
+              z: readLength(fields, ["z", "oz", "origin_z"], 0.0)
+            };
+          } else if (offsetOpt != null) {
+            scale3(pull, offsetOpt);
+          } else {
+            {x: 0.0, y: 0.0, z: 0.0};
+          };
+          final featureRef = readString(fields, ["feature", "featureTag", "feature_tag"]);
+          var opFlags = 0;
+          var toolIdx = FeatureGraphOpCode.NO_INPUT;
+          if (featureRef != null && featureRef.trim() != "") {
+            final resolvedTagIdx = idToOpIndex.get(featureRef.trim());
+            if (resolvedTagIdx == null) {
+              return Err('FeatureGraph draft "${f.id}" unknown feature tag reference "$featureRef"');
+            }
+            toolIdx = resolvedTagIdx;
+            opFlags = FeatureGraphOpCode.FACE_SELECT_FEATURE_TAG;
+          }
+          consumed.set(srcIdx, true);
+          opIndex = ops.length;
+          ops.push(makeOp(FeatureGraphOpCode.DRAFT, srcIdx, toolIdx,
+            neutralOrigin.x, neutralOrigin.y, neutralOrigin.z, pull.x, pull.y, pull.z, 0.0, 0.0, 0.0,
+            angleDeg, 0.0, 0.0, 0.0, 0, 0, opFlags, tag));
+
         case "extrude":
           final outerLoop = try readProfileLoop(fields, false, defaultCurveSegs, 'extrude "${f.id}"');
           final holeLoops:Array<Array<Pt2>> = [];
@@ -510,6 +625,11 @@ class FeatureGraphProgram {
           if (!Math.isFinite(height) || Math.abs(height) <= 1e-12) {
             return Err('FeatureGraph extrude "${f.id}" requires finite nonzero height');
           }
+          final draftDeg = try readOptionalAngleDeg(fields,
+            ["draft", "draftDeg", "draft_deg", "taper", "taperDeg", "taper_deg"], 0.0, 'extrude "${f.id}" draft');
+          if (!Math.isFinite(draftDeg) || Math.abs(draftDeg) >= 85.0) {
+            return Err('FeatureGraph extrude "${f.id}" draft angle must be finite and in (-85, 85) degrees (got $draftDeg)');
+          }
           final ox = readLength(fields, ["x", "ox", "origin_x"], 0.0);
           final oy = readLength(fields, ["y", "oy", "origin_y"], 0.0);
           final oz = readLength(fields, ["z", "oz", "origin_z"], 0.0);
@@ -527,7 +647,7 @@ class FeatureGraphProgram {
             appendProfileLoop(profileXy, profileLoopCounts, profileLoopZ, normalizeLoopWinding(holeLoop, false), 0.0);
           opIndex = ops.length;
           ops.push(makeOp(FeatureGraphOpCode.EXTRUDE, FeatureGraphOpCode.NO_INPUT, FeatureGraphOpCode.NO_INPUT,
-            ox, oy, oz, xDir.x, xDir.y, xDir.z, zDir.x, zDir.y, zDir.z, height, 0.0, 0.0, 0.0, loopOffset,
+            ox, oy, oz, xDir.x, xDir.y, xDir.z, zDir.x, zDir.y, zDir.z, height, draftDeg, 0.0, 0.0, loopOffset,
             1 + holeLoops.length, 0, tag));
 
         case "revolve":
@@ -835,15 +955,31 @@ class FeatureGraphProgram {
             if (vertCount >= 3 && (baseVert + vertCount) * 2 <= program.profileXy.length) {
               final frame = buildFrame({x: op.cx, y: op.cy, z: op.cz}, {x: op.bx, y: op.by, z: op.bz});
               final h = op.p0;
+              final baseLoop:Array<Pt2> = [];
+              for (v in 0...vertCount) {
+                baseLoop.push({
+                  x: program.profileXy[(baseVert + v) * 2],
+                  y: program.profileXy[(baseVert + v) * 2 + 1]
+                });
+              }
+              final topLoop:Array<Pt2> = if (Math.isFinite(op.p1) && Math.abs(op.p1) > 1e-12
+                && Math.abs(op.p1) < 85.0) {
+                  final signedOff = -Math.abs(h) * Math.tan(op.p1 * (Math.PI / 180.0));
+                  offsetPolygonLoop2D(baseLoop, signedOff) ?? baseLoop;
+                } else {
+                baseLoop;
+              };
               var acc:Null<FeatureGraphBounds> = null;
               for (v in 0...vertCount) {
-                final u = program.profileXy[(baseVert + v) * 2];
-                final w = program.profileXy[(baseVert + v) * 2 + 1];
-                final px = op.ax + frame.dx.x * u + frame.dy.x * w;
-                final py = op.ay + frame.dx.y * u + frame.dy.y * w;
-                final pz = op.az + frame.dx.z * u + frame.dy.z * w;
-                acc = expandPoint(acc, px, py, pz);
-                acc = expandPoint(acc, px + frame.dz.x * h, py + frame.dz.y * h, pz + frame.dz.z * h);
+                final bu = baseLoop[v].x;
+                final bw = baseLoop[v].y;
+                acc = expandPoint(acc, op.ax + frame.dx.x * bu + frame.dy.x * bw,
+                  op.ay + frame.dx.y * bu + frame.dy.y * bw, op.az + frame.dx.z * bu + frame.dy.z * bw);
+                final tu = topLoop[v].x;
+                final tw = topLoop[v].y;
+                acc = expandPoint(acc, op.ax + frame.dx.x * tu + frame.dy.x * tw + frame.dz.x * h,
+                  op.ay + frame.dx.y * tu + frame.dy.y * tw + frame.dz.y * h,
+                  op.az + frame.dx.z * tu + frame.dy.z * tw + frame.dz.z * h);
               }
               b = acc;
             }
@@ -1002,6 +1138,62 @@ class FeatureGraphProgram {
               if ((op.flags & FeatureGraphOpCode.FLAG_SHELL_OUTWARD) != 0 && Math.isFinite(op.p0) && op.p0 > 0.0) {
                 b = makeFiniteBounds(tb.minX - op.p0, tb.minY - op.p0, tb.minZ - op.p0, tb.maxX + op.p0,
                   tb.maxY + op.p0, tb.maxZ + op.p0);
+              } else {
+                b = tb;
+              }
+            }
+          }
+
+        case FeatureGraphOpCode.MIRROR:
+          if (op.target >= 0 && op.target < i) {
+            final tb = opBounds[op.target];
+            if (tb != null) {
+              final unitN = norm3({x: op.bx, y: op.by, z: op.bz});
+              final reflected = mirrorBounds(tb, {x: op.ax, y: op.ay, z: op.az}, unitN);
+              b = (op.flags & FeatureGraphOpCode.FLAG_MIRROR_KEEP_ORIGINAL) != 0
+                ? unionBounds(tb, reflected)
+                : reflected;
+            }
+          }
+
+        case FeatureGraphOpCode.DRAFT:
+          if (op.target >= 0 && op.target < i) {
+            final tb = opBounds[op.target];
+            if (tb != null) {
+              if (Math.isFinite(op.p0) && Math.abs(op.p0) < 85.0) {
+                final unitPull = norm3({x: op.bx, y: op.by, z: op.bz});
+                final tAng = Math.tan(op.p0 * (Math.PI / 180.0));
+                final xs = [tb.minX, tb.maxX];
+                final ys = [tb.minY, tb.maxY];
+                final zs = [tb.minZ, tb.maxZ];
+                var dMin = 0.0;
+                var dMax = 0.0;
+                var init = false;
+                for (x in xs) {
+                  for (y in ys) {
+                    for (z in zs) {
+                      final d = (x - op.ax) * unitPull.x + (y - op.ay) * unitPull.y + (z - op.az) * unitPull.z;
+                      if (!init) {
+                        dMin = d;
+                        dMax = d;
+                        init = true;
+                      } else {
+                        if (d < dMin) dMin = d;
+                        if (d > dMax) dMax = d;
+                      }
+                    }
+                  }
+                }
+                final grow = Math.max(0.0, Math.max(-dMin * tAng, -dMax * tAng));
+                if (grow > 1e-12) {
+                  final gx = grow * Math.sqrt(Math.max(0.0, 1.0 - unitPull.x * unitPull.x));
+                  final gy = grow * Math.sqrt(Math.max(0.0, 1.0 - unitPull.y * unitPull.y));
+                  final gz = grow * Math.sqrt(Math.max(0.0, 1.0 - unitPull.z * unitPull.z));
+                  b = makeFiniteBounds(tb.minX - gx, tb.minY - gy, tb.minZ - gz,
+                    tb.maxX + gx, tb.maxY + gy, tb.maxZ + gz);
+                } else {
+                  b = tb;
+                }
               } else {
                 b = tb;
               }
@@ -2050,6 +2242,65 @@ class FeatureGraphProgram {
       }
     }
     return acc;
+  }
+
+  static function mirrorBounds(b:FeatureGraphBounds, origin:Vec3, unitNormal:Vec3):Null<FeatureGraphBounds> {
+    final xs = [b.minX, b.maxX];
+    final ys = [b.minY, b.maxY];
+    final zs = [b.minZ, b.maxZ];
+    var acc:Null<FeatureGraphBounds> = null;
+    for (x in xs) {
+      for (y in ys) {
+        for (z in zs) {
+          final d = (x - origin.x) * unitNormal.x + (y - origin.y) * unitNormal.y + (z - origin.z) * unitNormal.z;
+          acc = expandPoint(acc, x - 2.0 * d * unitNormal.x, y - 2.0 * d * unitNormal.y, z - 2.0 * d * unitNormal.z);
+        }
+      }
+    }
+    return acc;
+  }
+
+  static function offsetPolygonLoop2D(loop:Array<Pt2>, signedOffset:Float):Null<Array<Pt2>> {
+    final n = loop.length;
+    if (n < 3 || !Math.isFinite(signedOffset)) return null;
+    if (Math.abs(signedOffset) <= 1e-12) return loop;
+
+    final tangents:Array<Pt2> = [];
+    final normals:Array<Pt2> = [];
+    for (i in 0...n) {
+      final next = (i + 1) % n;
+      final dx = loop[next].x - loop[i].x;
+      final dy = loop[next].y - loop[i].y;
+      final len = Math.sqrt(dx * dx + dy * dy);
+      if (!Math.isFinite(len) || len <= 1e-12) return null;
+      final tx = dx / len;
+      final ty = dy / len;
+      tangents.push({x: tx, y: ty});
+      normals.push({x: ty, y: -tx});
+    }
+
+    final out:Array<Pt2> = [];
+    for (i in 0...n) {
+      final prev = (i == 0) ? (n - 1) : (i - 1);
+      final n0 = normals[prev];
+      final n1 = normals[i];
+      final det = n0.x * n1.y - n0.y * n1.x;
+      var vx = 0.0;
+      var vy = 0.0;
+      if (Math.abs(det) <= 1e-9) {
+        if (tangents[prev].x * tangents[i].x + tangents[prev].y * tangents[i].y <= 0.0) return null;
+        vx = n1.x * signedOffset;
+        vy = n1.y * signedOffset;
+      } else {
+        vx = signedOffset * (n1.y - n0.y) / det;
+        vy = signedOffset * (n0.x - n1.x) / det;
+      }
+      final rx = loop[i].x + vx;
+      final ry = loop[i].y + vy;
+      if (!Math.isFinite(rx) || !Math.isFinite(ry)) return null;
+      out.push({x: rx, y: ry});
+    }
+    return out;
   }
 
   static function expandArcBounds(acc:Null<FeatureGraphBounds>, cx:Float, cy:Float, cz:Float, u:Vec3, v:Vec3,

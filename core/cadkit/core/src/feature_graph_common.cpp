@@ -197,6 +197,8 @@ const char* feature_graph_opcode_label(std::uint32_t opcode) {
     case CAD_FEATURE_OP_LOFT: return "loft";
     case CAD_FEATURE_OP_SWEEP: return "sweep";
     case CAD_FEATURE_OP_SHELL: return "shell";
+    case CAD_FEATURE_OP_MIRROR: return "mirror";
+    case CAD_FEATURE_OP_DRAFT: return "draft";
     default: return "unknown";
     }
 }
@@ -739,6 +741,134 @@ FeatureGraphRigidTransform compute_circular_pattern_instance_transform(
     };
 }
 
+cad_vec3 mirror_point_across_plane(
+    const cad_vec3& pt,
+    const cad_vec3& plane_origin,
+    const cad_vec3& unit_normal) {
+    const double d =
+        (pt.x - plane_origin.x) * unit_normal.x +
+        (pt.y - plane_origin.y) * unit_normal.y +
+        (pt.z - plane_origin.z) * unit_normal.z;
+    return {
+        pt.x - 2.0 * d * unit_normal.x,
+        pt.y - 2.0 * d * unit_normal.y,
+        pt.z - 2.0 * d * unit_normal.z
+    };
+}
+
+FeatureGraphRigidTransform compute_mirror_transform(
+    const cad_vec3& plane_origin,
+    const cad_vec3& unit_normal) {
+    const double nx = unit_normal.x;
+    const double ny = unit_normal.y;
+    const double nz = unit_normal.z;
+    const double d = plane_origin.x * nx + plane_origin.y * ny + plane_origin.z * nz;
+    return {
+        {1.0 - 2.0 * nx * nx, -2.0 * ny * nx, -2.0 * nz * nx},
+        {-2.0 * nx * ny, 1.0 - 2.0 * ny * ny, -2.0 * nz * ny},
+        {-2.0 * nx * nz, -2.0 * ny * nz, 1.0 - 2.0 * nz * nz},
+        {2.0 * d * nx, 2.0 * d * ny, 2.0 * d * nz}
+    };
+}
+
+bool offset_polygon_loop_2d(
+    const std::vector<cad_vec2>& loop,
+    double signed_offset,
+    std::vector<cad_vec2>& out_loop) {
+    const std::size_t n = loop.size();
+    if (n < 3u || !std::isfinite(signed_offset)) {
+        return false;
+    }
+    if (std::abs(signed_offset) <= 1e-12) {
+        out_loop = loop;
+        return true;
+    }
+
+    std::vector<cad_vec2> tangents(n);
+    std::vector<cad_vec2> normals(n);
+    double orig_area_2 = 0.0;
+    for (std::size_t i = 0; i < n; ++i) {
+        const std::size_t next = (i + 1u == n) ? 0u : (i + 1u);
+        const double dx = loop[next].x - loop[i].x;
+        const double dy = loop[next].y - loop[i].y;
+        const double len = std::sqrt(dx * dx + dy * dy);
+        if (!std::isfinite(len) || len <= 1e-12) {
+            return false;
+        }
+        const double tx = dx / len;
+        const double ty = dy / len;
+        tangents[i] = {tx, ty};
+        normals[i] = {ty, -tx};
+        orig_area_2 += loop[i].x * loop[next].y - loop[next].x * loop[i].y;
+    }
+    if (!std::isfinite(orig_area_2) || std::abs(orig_area_2) <= 2e-12) {
+        return false;
+    }
+
+    out_loop.clear();
+    out_loop.reserve(n);
+    for (std::size_t i = 0; i < n; ++i) {
+        const std::size_t prev = (i == 0u) ? (n - 1u) : (i - 1u);
+        const auto& n0 = normals[prev];
+        const auto& n1 = normals[i];
+        const double det = n0.x * n1.y - n0.y * n1.x;
+        double vx = 0.0;
+        double vy = 0.0;
+        if (std::abs(det) <= 1e-9) {
+            const double t_dot = tangents[prev].x * tangents[i].x + tangents[prev].y * tangents[i].y;
+            if (!std::isfinite(t_dot) || t_dot <= 0.0) {
+                return false;
+            }
+            vx = n1.x * signed_offset;
+            vy = n1.y * signed_offset;
+        } else {
+            vx = signed_offset * (n1.y - n0.y) / det;
+            vy = signed_offset * (n0.x - n1.x) / det;
+        }
+        const double rx = loop[i].x + vx;
+        const double ry = loop[i].y + vy;
+        if (!std::isfinite(rx) || !std::isfinite(ry)) {
+            return false;
+        }
+        out_loop.push_back({rx, ry});
+    }
+
+    // Reject collapsed/flipped edges, flipped winding, or degenerate area.
+    double new_area_2 = 0.0;
+    for (std::size_t i = 0; i < n; ++i) {
+        const std::size_t next = (i + 1u == n) ? 0u : (i + 1u);
+        const double ex = out_loop[next].x - out_loop[i].x;
+        const double ey = out_loop[next].y - out_loop[i].y;
+        const double proj = ex * tangents[i].x + ey * tangents[i].y;
+        const double seg_len_sq = ex * ex + ey * ey;
+        if (!std::isfinite(proj) || !std::isfinite(seg_len_sq) || proj <= 1e-7 || seg_len_sq <= 1e-18) {
+            return false;
+        }
+        new_area_2 += out_loop[i].x * out_loop[next].y - out_loop[next].x * out_loop[i].y;
+    }
+    if (!std::isfinite(new_area_2) || std::abs(new_area_2) <= 2e-12 ||
+        ((new_area_2 > 0.0) != (orig_area_2 > 0.0))) {
+        return false;
+    }
+
+    // Reject self-touching or self-intersecting non-adjacent edges.
+    for (std::size_t i = 0; i < n; ++i) {
+        const std::size_t inext = (i + 1u == n) ? 0u : (i + 1u);
+        for (std::size_t j = i + 2u; j < n; ++j) {
+            if (i == 0u && j + 1u == n) continue;
+            const std::size_t jnext = (j + 1u == n) ? 0u : (j + 1u);
+            if (segments_touch_or_intersect_2d(
+                    out_loop[i].x, out_loop[i].y, out_loop[inext].x, out_loop[inext].y,
+                    out_loop[j].x, out_loop[j].y, out_loop[jnext].x, out_loop[jnext].y,
+                    1e-9)) {
+                return false;
+            }
+        }
+    }
+
+    return true;
+}
+
 FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& request) {
     if (request.ops == nullptr || request.op_count == 0) {
         return FeatureGraphStatus::error(
@@ -1154,6 +1284,11 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
                     CAD_ERROR_INVALID_ARGUMENT,
                     op_prefix(i, op.opcode) + "extrude requires finite nonzero height");
             }
+            if (!std::isfinite(op.p1) || std::abs(op.p1) >= kMaxFeatureDraftAngleDeg) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "extrude draft angle must be finite and in (-85, 85) degrees");
+            }
             auto st = validate_profile_loops(i, op, false);
             if (!st.ok()) return st;
             const auto frame = build_feature_graph_frame(op.c, &op.b);
@@ -1166,6 +1301,85 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
                 return FeatureGraphStatus::error(
                     CAD_ERROR_INVALID_ARGUMENT,
                     op_prefix(i, op.opcode) + "extrude coordinates overflow finite bounds");
+            }
+            if (std::abs(op.p1) > 1e-12) {
+                constexpr double kPi = 3.14159265358979323846;
+                const auto loops = extract_oriented_profile_loops(request, op, loop_offsets);
+                const double signed_offset = -std::abs(op.p0) * std::tan(op.p1 * (kPi / 180.0));
+                if (!std::isfinite(signed_offset)) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT,
+                        op_prefix(i, op.opcode) + "extrude draft offset overflow");
+                }
+                std::vector<std::vector<double>> flat_top_loops;
+                flat_top_loops.reserve(loops.size());
+                double top_outer_abs_area = 0.0;
+                double top_holes_abs_area = 0.0;
+                for (std::size_t l = 0; l < loops.size(); ++l) {
+                    std::vector<cad_vec2> top_loop;
+                    if (!offset_polygon_loop_2d(loops[l], signed_offset, top_loop)) {
+                        return FeatureGraphStatus::error(
+                            CAD_ERROR_INVALID_ARGUMENT,
+                            op_prefix(i, op.opcode) + "extrude draft angle collapses or self-intersects profile loop " +
+                                std::to_string(l));
+                    }
+                    std::vector<double> flat;
+                    flat.reserve(top_loop.size() * 2u);
+                    for (const auto& pt : top_loop) {
+                        flat.push_back(pt.x);
+                        flat.push_back(pt.y);
+                        const cad_vec3 p1_3d{
+                            op.a.x + pt.x * frame.dx.x + pt.y * frame.dy.x + op.p0 * frame.dz.x,
+                            op.a.y + pt.x * frame.dx.y + pt.y * frame.dy.y + op.p0 * frame.dz.y,
+                            op.a.z + pt.x * frame.dx.z + pt.y * frame.dy.z + op.p0 * frame.dz.z
+                        };
+                        if (!vec3_finite(p1_3d)) {
+                            return FeatureGraphStatus::error(
+                                CAD_ERROR_INVALID_ARGUMENT,
+                                op_prefix(i, op.opcode) + "drafted extrude coordinates overflow finite bounds");
+                        }
+                    }
+                    const double area = signed_area_2d(flat.data(), static_cast<std::uint32_t>(top_loop.size()));
+                    if (l == 0u) {
+                        top_outer_abs_area = std::abs(area);
+                    } else {
+                        top_holes_abs_area += std::abs(area);
+                        const auto outer_cnt = static_cast<std::uint32_t>(flat_top_loops[0].size() / 2u);
+                        const auto hole_cnt = static_cast<std::uint32_t>(top_loop.size());
+                        for (const auto& hpt : top_loop) {
+                            if (!point_strictly_inside_polygon_2d(
+                                    hpt.x, hpt.y, flat_top_loops[0].data(), outer_cnt)) {
+                                return FeatureGraphStatus::error(
+                                    CAD_ERROR_INVALID_ARGUMENT,
+                                    op_prefix(i, op.opcode) + "extrude draft causes hole loop " + std::to_string(l) +
+                                        " to exit outer profile");
+                            }
+                        }
+                        if (loops_touch_or_intersect_2d(
+                                flat.data(), hole_cnt, flat_top_loops[0].data(), outer_cnt, 1e-9)) {
+                            return FeatureGraphStatus::error(
+                                CAD_ERROR_INVALID_ARGUMENT,
+                                op_prefix(i, op.opcode) + "extrude draft causes hole loop " + std::to_string(l) +
+                                    " to touch or intersect outer profile");
+                        }
+                        for (std::size_t prev = 1u; prev < l; ++prev) {
+                            const auto prev_cnt = static_cast<std::uint32_t>(flat_top_loops[prev].size() / 2u);
+                            if (loops_touch_or_intersect_2d(
+                                    flat.data(), hole_cnt, flat_top_loops[prev].data(), prev_cnt, 1e-9)) {
+                                return FeatureGraphStatus::error(
+                                    CAD_ERROR_INVALID_ARGUMENT,
+                                    op_prefix(i, op.opcode) + "extrude draft causes hole loops " +
+                                        std::to_string(prev) + " and " + std::to_string(l) + " to overlap");
+                            }
+                        }
+                    }
+                    flat_top_loops.push_back(std::move(flat));
+                }
+                if (loops.size() > 1u && top_holes_abs_area >= top_outer_abs_area - 1e-12) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT,
+                        op_prefix(i, op.opcode) + "extrude draft causes hole loops to exceed outer profile area");
+                }
             }
             for (std::uint32_t l = 0; l < op.profile_loop_count; ++l) {
                 const std::uint32_t loop_idx = op.profile_loop_offset + l;
@@ -1681,6 +1895,67 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
                         CAD_ERROR_INVALID_ARGUMENT,
                         op_prefix(i, op.opcode) + "shell reference X-axis must be perpendicular to Z-axis");
                 }
+            }
+            if ((op.flags & CAD_FEATURE_FACE_SELECT_FEATURE_TAG) != 0u) {
+                st = require_input(i, op.opcode, op.tool, "feature_tag");
+                if (!st.ok()) return st;
+                if (!request.feature_tags.empty()) {
+                    const auto tag_idx = static_cast<std::size_t>(op.tool);
+                    if (tag_idx >= request.feature_tags.size() || request.feature_tags[tag_idx].empty()) {
+                        return FeatureGraphStatus::error(
+                            CAD_ERROR_INVALID_ARGUMENT,
+                            op_prefix(i, op.opcode) + "feature_tag op " + std::to_string(op.tool) +
+                                " has an empty feature tag");
+                    }
+                }
+            }
+            break;
+        }
+
+        case CAD_FEATURE_OP_MIRROR: {
+            auto st = require_input(i, op.opcode, op.target, "target");
+            if (!st.ok()) return st;
+            if ((op.flags & ~kFeatureMirrorValidFlags) != 0u) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "unknown mirror flags " + std::to_string(op.flags));
+            }
+            const double normal_len_sq = vec3_len_sq(op.b);
+            if (!vec3_finite(op.a) || !vec3_finite(op.b) ||
+                !std::isfinite(normal_len_sq) || normal_len_sq <= 1e-24) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "mirror requires finite plane origin and nonzero normal");
+            }
+            const cad_vec3 unit_n = vec3_normalize(op.b);
+            const auto xf = compute_mirror_transform(op.a, unit_n);
+            if (!vec3_finite(xf.t)) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "mirror plane origin overflows finite bounds");
+            }
+            break;
+        }
+
+        case CAD_FEATURE_OP_DRAFT: {
+            auto st = require_input(i, op.opcode, op.target, "target");
+            if (!st.ok()) return st;
+            if ((op.flags & ~kFeatureDraftValidFlags) != 0u) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "unknown draft flags " + std::to_string(op.flags));
+            }
+            const double pull_len_sq = vec3_len_sq(op.b);
+            if (!vec3_finite(op.a) || !vec3_finite(op.b) ||
+                !std::isfinite(pull_len_sq) || pull_len_sq <= 1e-24) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "draft requires finite neutral plane origin and nonzero pull direction");
+            }
+            if (!std::isfinite(op.p0) || std::abs(op.p0) <= 1e-6 || std::abs(op.p0) >= kMaxFeatureDraftAngleDeg) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "draft angle must be finite, nonzero, and in (-85, 85) degrees");
             }
             if ((op.flags & CAD_FEATURE_FACE_SELECT_FEATURE_TAG) != 0u) {
                 st = require_input(i, op.opcode, op.tool, "feature_tag");

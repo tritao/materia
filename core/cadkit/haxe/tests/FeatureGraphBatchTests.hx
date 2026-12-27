@@ -1875,6 +1875,193 @@ part "Open Box Enclosure" #obe1 {
     println("Sweep & Shell parity: PASS!");
   }
 
+  /** Verify Mirror (copy, KEEP_ORIGINAL, 45-deg plane), tapered drafted Extrude (solid + holed),
+      OCCT Draft (all walls + FEATURE_TAG), and `.part.hxon` lowering parity! */
+  static function testMirrorAndDraftParity():Void {
+    final before = CadKit.resourceCountsGetChecked();
+
+    // 1. Asymmetric L-bracket Mirror (copy & keepOriginal) + 45-deg tilted plane: OCCT vs Manifold < 1e-4 rel vol!
+    {
+      final mirJoinBp = new Blueprint("test/mirror-join-bracket", "1.0.0", FeatureGraph([
+        new BlueprintFeature("base", "box", [
+          "x" => Units.lengthMm(30.0),
+          "y" => Units.lengthMm(12.0),
+          "z" => Units.lengthMm(10.0),
+          "align" => List([Text("min"), Text("min"), Text("min")])
+        ]),
+        new BlueprintFeature("riser", "box", [
+          "x" => Units.lengthMm(12.0),
+          "y" => Units.lengthMm(12.0),
+          "z" => Units.lengthMm(20.0),
+          "ox" => Units.lengthMm(18.0),
+          "oz" => Units.lengthMm(10.0),
+          "align" => List([Text("min"), Text("min"), Text("min")])
+        ]),
+        new BlueprintFeature("half", "fuse", ["first" => Text("base"), "second" => Text("riser")]),
+        new BlueprintFeature("full", "mirror", [
+          "source" => Text("half"),
+          "plane" => Text("YZ"),
+          "keepOriginal" => Boolean(true)
+        ])
+      ]), [], [], []);
+      final occt = BlueprintCompiler.compile(mirJoinBp).unwrap();
+      defer occt.close();
+      final preview = BlueprintCompiler.compileFastPreviewMesh(mirJoinBp, 64).unwrap();
+      final expectedVol = 2.0 * (30.0 * 12.0 * 10.0 + 12.0 * 12.0 * 20.0);
+      check(preview.watertight && preview.triangleCount > 0, "Mirror+Join Manifold mesh watertight");
+      near(occt.part.volume(), expectedVol, "Mirror+Join OCCT analytical volume", 1e-4);
+      near(preview.volume, occt.part.volume(), "Mirror+Join Manifold vs OCCT volume (< 1e-4 rel)",
+        occt.part.volume() * 1e-4);
+      final pb = preview.bounds;
+      final ob = occt.part.shape.bounds();
+      near(pb.get_min().get_x(), ob.get_min().get_x(), "Mirror+Join min X", 1e-3);
+      near(pb.get_max().get_x(), ob.get_max().get_x(), "Mirror+Join max X", 1e-3);
+
+      // 45-deg tilted mirror plane
+      final tiltedBp = new Blueprint("test/mirror-tilted-45", "1.0.0", FeatureGraph([
+        new BlueprintFeature("arm", "box", [
+          "x" => Units.lengthMm(30.0),
+          "y" => Units.lengthMm(12.0),
+          "z" => Units.lengthMm(10.0),
+          "align" => List([Text("min"), Text("min"), Text("min")])
+        ]),
+        new BlueprintFeature("mir", "mirror", [
+          "source" => Text("arm"),
+          "normal" => List([Number(1.0, ""), Number(1.0, ""), Number(0.0, "")])
+        ])
+      ]), [], [], []);
+      final occtT = BlueprintCompiler.compile(tiltedBp).unwrap();
+      defer occtT.close();
+      final prevT = BlueprintCompiler.compileFastPreviewMesh(tiltedBp, 64).unwrap();
+      check(prevT.watertight, "45-deg Mirror Manifold mesh watertight");
+      near(occtT.part.volume(), 3600.0, "45-deg Mirror OCCT positive volume", 1e-4);
+      near(prevT.volume, occtT.part.volume(), "45-deg Mirror Manifold vs OCCT volume", occtT.part.volume() * 1e-4);
+      near(prevT.bounds.get_min().get_x(), -12.0, "45-deg Mirror min X", 1e-3);
+      near(prevT.bounds.get_min().get_y(), -30.0, "45-deg Mirror min Y", 1e-3);
+    }
+
+    // 2. Tapered drafted Extrude (40x40, h=20, draft=10deg, with & without 10x10 inner hole)
+    {
+      final h = 20.0;
+      final t = h * Math.tan(10.0 * (Math.PI / 180.0));
+      final a1Out = 40.0 * 40.0;
+      final a2Out = (40.0 - 2.0 * t) * (40.0 - 2.0 * t);
+      final vOut = (h / 3.0) * (a1Out + a2Out + Math.sqrt(a1Out * a2Out));
+      final a1Hole = 10.0 * 10.0;
+      final a2Hole = (10.0 + 2.0 * t) * (10.0 + 2.0 * t);
+      final vHole = (h / 3.0) * (a1Hole + a2Hole + Math.sqrt(a1Hole * a2Hole));
+
+      final holedDraftBp = new Blueprint("test/drafted-extrude-holed", "1.0.0", FeatureGraph([
+        new BlueprintFeature("housing", "extrude", [
+          "shape" => Text("rect"),
+          "width" => Units.lengthMm(40.0),
+          "height" => Units.lengthMm(40.0),
+          "amount" => Units.lengthMm(h),
+          "draft" => Number(10.0 * (Math.PI / 180.0), "angle"),
+          "holes" => List([
+            Record([
+              "shape" => Text("rect"),
+              "width" => Units.lengthMm(10.0),
+              "height" => Units.lengthMm(10.0)
+            ])
+          ])
+        ])
+      ]), [], [], []);
+      final occt = BlueprintCompiler.compile(holedDraftBp).unwrap();
+      defer occt.close();
+      final preview = BlueprintCompiler.compileFastPreviewMesh(holedDraftBp, 64).unwrap();
+      check(preview.watertight && preview.triangleCount > 0, "Drafted holed Extrude Manifold watertight");
+      near(occt.part.volume(), vOut - vHole, "Drafted holed Extrude OCCT analytical volume", 1e-3);
+      near(preview.volume, occt.part.volume(), "Drafted holed Extrude Manifold vs OCCT (< 1e-4 rel)",
+        occt.part.volume() * 1e-4);
+    }
+
+    // 3. OCCT Draft (60x40x20 box 5deg + FEATURE_TAG boss draft) + Manifold skip/strict
+    {
+      final t = 20.0 * Math.tan(5.0 * (Math.PI / 180.0));
+      final expectedBoxVol = 20.0 * (60.0 * 40.0 - t * 100.0 + (4.0 / 3.0) * t * t);
+      final draftBp = new Blueprint("test/draft-box", "1.0.0", FeatureGraph([
+        new BlueprintFeature("blank", "box", [
+          "x" => Units.lengthMm(60.0),
+          "y" => Units.lengthMm(40.0),
+          "z" => Units.lengthMm(20.0)
+        ]),
+        new BlueprintFeature("taper", "draft", [
+          "source" => Text("blank"),
+          "angle" => Number(5.0 * (Math.PI / 180.0), "angle"),
+          "pull" => List([Number(0.0, ""), Number(0.0, ""), Number(1.0, "")])
+        ])
+      ]), [], [], []);
+      final occt = BlueprintCompiler.compile(draftBp).unwrap();
+      defer occt.close();
+      near(occt.part.volume(), expectedBoxVol, "Draft 60x40x20 box analytical volume", 1e-3);
+      final preview = BlueprintCompiler.compileFastPreviewMesh(draftBp, 32).unwrap();
+      check(preview.watertight && preview.skippedBrepOps == 1, "Draft skips cleanly in Manifold preview");
+      check(BlueprintCompiler.compileFastPreviewMesh(draftBp, 32, true).isErr(),
+        "strict Manifold preview rejects Draft");
+    }
+
+    // 4. `.part.hxon` mirror, drafted extrude, and all-wall draft lowering parity!
+    {
+      final hxonMirror =
+        '
+part "Mirrored Block" #mb01 {
+  length_unit = "mm"
+  block "Half" #h1 { x = 25mm y = 12mm z = 10mm align = ["min", "min", "min"] }
+  mirror "Full" #m1 { source = #h1 normal = [1, 0, 0] offset = 0mm mode = "fuse" }
+}
+';
+      final bpM = PartComponent.describe("test/hxon-mirror", hxonMirror).unwrap().build(new Map()).unwrap();
+      final occtM = BlueprintCompiler.compile(bpM).unwrap();
+      defer occtM.close();
+      check(occtM.document == null, "lowered .part.hxon mirror executes via native batch");
+      final prevM = BlueprintCompiler.compileFastPreviewMesh(bpM, 32).unwrap();
+      final legacyM = DocumentHxon.parse(hxonMirror).unwrap();
+      defer legacyM.close();
+      near(occtM.part.volume(), legacyM.result().volume(), "hxon mirror OCCT vs DocumentHxon volume", 1e-3);
+      near(prevM.volume, legacyM.result().volume(), "hxon mirror Manifold vs DocumentHxon volume", 1e-3);
+
+      final hxonDraftExt =
+        '
+part "Drafted Cup" #dc01 {
+  length_unit = "mm"
+  sketch "Base" #s1 { profile = "rectangle" width = 40mm height = 40mm }
+  extrude "Taper" #e1 { source = #s1 amount = 20mm draft = 10deg }
+}
+';
+      final bpDE = PartComponent.describe("test/hxon-draft-ext", hxonDraftExt).unwrap().build(new Map()).unwrap();
+      final occtDE = BlueprintCompiler.compile(bpDE).unwrap();
+      defer occtDE.close();
+      check(occtDE.document == null, "lowered .part.hxon drafted extrude executes via native batch");
+      final prevDE = BlueprintCompiler.compileFastPreviewMesh(bpDE, 32).unwrap();
+      near(prevDE.volume, occtDE.part.volume(), "hxon drafted extrude Manifold vs OCCT", occtDE.part.volume() * 1e-4);
+
+      final hxonDraft =
+        '
+part "Drafted Housing" #dh01 {
+  length_unit = "mm"
+  block "Blank" #b1 { x = 60mm y = 40mm z = 20mm }
+  draft "Taper" #d1 { source = #b1 pull = [0, 0, 1] offset = 0mm angle = 5deg }
+}
+';
+      final bpD = PartComponent.describe("test/hxon-draft", hxonDraft).unwrap().build(new Map()).unwrap();
+      final occtD = BlueprintCompiler.compile(bpD).unwrap();
+      defer occtD.close();
+      check(occtD.document == null, "lowered .part.hxon all-wall draft executes via native batch");
+      final t5 = 20.0 * Math.tan(5.0 * (Math.PI / 180.0));
+      near(occtD.part.volume(), 20.0 * (60.0 * 40.0 - t5 * 100.0 + (4.0 / 3.0) * t5 * t5),
+        "hxon all-wall draft OCCT analytical volume", 1e-3);
+
+      // Verify examples/drafted-tray.part.hxon (single-wall named draft) still falls back cleanly to DocumentHxon.
+      final traySource = Embed.text("../../examples/drafted-tray.part.hxon");
+      check(FeatureGraphLowerer.tryLowerSource(traySource).unwrap() == null,
+        "drafted-tray.part.hxon with named single-wall draft preserves DocumentHxon fallback");
+    }
+
+    checkNoHandleLeaks(before, "testMirrorAndDraftParity");
+    println("Mirror & Draft / Tapered Extrude parity: PASS!");
+  }
+
   public static function run():Void {
     testDirectNativeBatchExecution();
     testErrorPathsZeroLeaks();
@@ -1888,5 +2075,6 @@ part "Open Box Enclosure" #obe1 {
     testPrefixMeshInputAndPreparedGraph();
     testLoftAndSelectiveFinishesParity();
     testSweepAndShellParity();
+    testMirrorAndDraftParity();
   }
 }

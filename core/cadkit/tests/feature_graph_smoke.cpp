@@ -1775,6 +1775,258 @@ void test_sweep_and_shell() {
     assert_zero_handles();
 }
 
+void test_mirror_and_draft() {
+    constexpr double kPi = 3.14159265358979323846;
+
+    // 1. Mirror of an asymmetric L-bracket across YZ plane (x = 0):
+    //    both keepOriginal=false (copy) and keepOriginal=true (welded symmetric half).
+    {
+        std::vector<cad_feature_op> ops;
+        auto base = make_op(CAD_FEATURE_OP_BOX);
+        base.a = {0.0, 0.0, 0.0};
+        base.b = {30.0, 12.0, 10.0};
+        ops.push_back(base);
+
+        auto riser = make_op(CAD_FEATURE_OP_BOX);
+        riser.a = {18.0, 0.0, 10.0};
+        riser.b = {12.0, 12.0, 20.0};
+        ops.push_back(riser);
+
+        auto l_bracket = make_op(CAD_FEATURE_OP_FUSE);
+        l_bracket.target = 0;
+        l_bracket.tool = 1;
+        ops.push_back(l_bracket);
+
+        const double expected_half_vol = 30.0 * 12.0 * 10.0 + 12.0 * 12.0 * 20.0; // 3600 + 2880 = 6480
+
+        // 1a. Mirror copy across YZ plane (x = 0, normal = (1, 0, 0))
+        auto mir_copy = make_op(CAD_FEATURE_OP_MIRROR);
+        mir_copy.target = 2;
+        mir_copy.a = {0.0, 0.0, 0.0};
+        mir_copy.b = {1.0, 0.0, 0.0};
+        mir_copy.flags = 0u;
+        ops.push_back(mir_copy);
+
+        cad_shape copy_shape = 0;
+        assert(cad_feature_graph_execute(ops.data(), 4u, "b\nr\nl\nmc", -1, 0, &copy_shape) == CAD_OK);
+        double copy_vol = 0.0;
+        cad_bounds copy_b{};
+        assert(cad_shape_volume(copy_shape, &copy_vol) == CAD_OK);
+        assert(cad_shape_bounds(copy_shape, &copy_b) == CAD_OK);
+        assert(copy_vol > 0.0 && near(copy_vol, expected_half_vol, 1e-6));
+        assert(near(copy_b.min.x, -30.0, 1e-6) && near(copy_b.max.x, 0.0, 1e-6));
+        assert(near(copy_b.min.y, 0.0, 1e-6) && near(copy_b.max.y, 12.0, 1e-6));
+        assert(near(copy_b.min.z, 0.0, 1e-6) && near(copy_b.max.z, 30.0, 1e-6));
+        cad_shape_destroy(copy_shape);
+
+        // 1b. Mirror + keep original (welded U-bracket spanning x in [-30, +30])
+        ops[3].flags = CAD_FEATURE_OP_FLAG_MIRROR_KEEP_ORIGINAL;
+        cad_shape joined_shape = 0;
+        assert(cad_feature_graph_execute(ops.data(), 4u, "b\nr\nl\nmj", -1, 0, &joined_shape) == CAD_OK);
+        double joined_vol = 0.0;
+        cad_bounds joined_b{};
+        assert(cad_shape_volume(joined_shape, &joined_vol) == CAD_OK);
+        assert(cad_shape_bounds(joined_shape, &joined_b) == CAD_OK);
+        assert(near(joined_vol, 2.0 * expected_half_vol, 1e-5));
+        assert(near(joined_b.min.x, -30.0, 1e-6) && near(joined_b.max.x, 30.0, 1e-6));
+        assert(near(joined_b.min.z, 0.0, 1e-6) && near(joined_b.max.z, 30.0, 1e-6));
+        cad_shape_destroy(joined_shape);
+
+        // 1c. Mirror across tilted 45-deg plane (normal = (1, 1, 0), origin = (0, 0, 0))
+        //     Maps (x, y, z) -> (-y, -x, z), so [0..30] x [0..12] -> [-12..0] x [-30..0]
+        ops[3].flags = 0u;
+        ops[3].b = {1.0, 1.0, 0.0};
+        cad_shape tilted_shape = 0;
+        assert(cad_feature_graph_execute(ops.data(), 4u, "b\nr\nl\nmt", -1, 0, &tilted_shape) == CAD_OK);
+        double tilted_vol = 0.0;
+        cad_bounds tilted_b{};
+        assert(cad_shape_volume(tilted_shape, &tilted_vol) == CAD_OK);
+        assert(cad_shape_bounds(tilted_shape, &tilted_b) == CAD_OK);
+        assert(tilted_vol > 0.0 && near(tilted_vol, expected_half_vol, 1e-6));
+        assert(near(tilted_b.min.x, -12.0, 1e-6) && near(tilted_b.max.x, 0.0, 1e-6));
+        assert(near(tilted_b.min.y, -30.0, 1e-6) && near(tilted_b.max.y, 0.0, 1e-6));
+        assert(near(tilted_b.min.z, 0.0, 1e-6) && near(tilted_b.max.z, 30.0, 1e-6));
+        cad_shape_destroy(tilted_shape);
+    }
+
+    // 2. Drafted Extrude (40x40 base, height = 20, draft = 10 deg, plus with 10x10 inner hole)
+    {
+        const double h = 20.0;
+        const double draft_deg = 10.0;
+        const double t = h * std::tan(draft_deg * (kPi / 180.0));
+        const double a1_out = 40.0 * 40.0;
+        const double w2_out = 40.0 - 2.0 * t;
+        const double a2_out = w2_out * w2_out;
+        const double expected_outer_vol = (h / 3.0) * (a1_out + a2_out + std::sqrt(a1_out * a2_out));
+
+        std::vector<double> sq_xy = {-20.0, -20.0, 20.0, -20.0, 20.0, 20.0, -20.0, 20.0};
+        const auto loops_1 = make_loops({4u});
+        auto ext = make_op(CAD_FEATURE_OP_EXTRUDE);
+        ext.a = {0.0, 0.0, 0.0};
+        ext.b = {1.0, 0.0, 0.0};
+        ext.c = {0.0, 0.0, 1.0};
+        ext.p0 = h;
+        ext.p1 = draft_deg;
+        ext.profile_loop_offset = 0u;
+        ext.profile_loop_count = 1u;
+
+        cad_shape frustum = 0;
+        assert(cad_feature_graph_execute_with_profiles(
+            &ext, 1u, sq_xy.data(), 8u, loops_1.data(), 1u, nullptr, 0u, "frustum", -1, 0, &frustum) == CAD_OK);
+        double vol = 0.0;
+        cad_bounds b{};
+        assert(cad_shape_volume(frustum, &vol) == CAD_OK);
+        assert(cad_shape_bounds(frustum, &b) == CAD_OK);
+        assert(near(vol, expected_outer_vol, 1e-4));
+        assert(near(b.min.x, -20.0, 1e-6) && near(b.max.x, 20.0, 1e-6));
+        assert(near(b.min.z, 0.0, 1e-6) && near(b.max.z, 20.0, 1e-6));
+        cad_shape_destroy(frustum);
+
+        // Drafted Extrude with 10x10 inner square hole (hole expands to (10 + 2t) at top!)
+        std::vector<double> holed_xy = {
+            -20.0, -20.0, 20.0, -20.0, 20.0, 20.0, -20.0, 20.0,
+            -5.0, -5.0, -5.0, 5.0, 5.0, 5.0, 5.0, -5.0
+        };
+        const auto loops_2 = make_loops({4u, 4u});
+        ext.profile_loop_count = 2u;
+        const double a1_hole = 10.0 * 10.0;
+        const double w2_hole = 10.0 + 2.0 * t;
+        const double a2_hole = w2_hole * w2_hole;
+        const double expected_hole_vol = (h / 3.0) * (a1_hole + a2_hole + std::sqrt(a1_hole * a2_hole));
+        const double expected_holed_vol = expected_outer_vol - expected_hole_vol;
+
+        cad_shape holed = 0;
+        assert(cad_feature_graph_execute_with_profiles(
+            &ext, 1u, holed_xy.data(), 16u, loops_2.data(), 2u, nullptr, 0u, "holed", -1, 0, &holed) == CAD_OK);
+        assert(cad_shape_volume(holed, &vol) == CAD_OK);
+        assert(near(vol, expected_holed_vol, 1e-3));
+        cad_shape_destroy(holed);
+    }
+
+    // 3. CAD_FEATURE_OP_DRAFT: 60x40x20 box (angle=5 deg, pull=+Z, neutral z=0)
+    //    AND FEATURE_TAG draft on a fused 20x20x15 boss leaving 60x40x20 base vertical!
+    {
+        const double w = 60.0;
+        const double d = 40.0;
+        const double h = 20.0;
+        const double angle_deg = 5.0;
+        const double t = h * std::tan(angle_deg * (kPi / 180.0));
+        const double expected_box_draft_vol = h * (w * d - t * (w + d) + (4.0 / 3.0) * t * t);
+
+        auto box = make_op(CAD_FEATURE_OP_BOX);
+        box.b = {w, d, h};
+        auto dr = make_op(CAD_FEATURE_OP_DRAFT);
+        dr.target = 0;
+        dr.a = {0.0, 0.0, 0.0};
+        dr.b = {0.0, 0.0, 1.0};
+        dr.p0 = angle_deg;
+        std::vector<cad_feature_op> ops = {box, dr};
+
+        cad_shape drafted_box = 0;
+        assert(cad_feature_graph_execute(ops.data(), 2u, "bp-box\nbp-draft", -1, 0, &drafted_box) == CAD_OK);
+        double vol = 0.0;
+        assert(cad_shape_volume(drafted_box, &vol) == CAD_OK);
+        assert(near(vol, expected_box_draft_vol, 1e-3));
+        cad_shape_destroy(drafted_box);
+
+        // FEATURE_TAG draft on fused 20x20x15 boss (neutral z = 20, pull = +Z, angle = 5 deg)
+        std::vector<cad_feature_op> boss_ops;
+        auto base = make_op(CAD_FEATURE_OP_BOX);
+        base.b = {60.0, 40.0, 20.0};
+        boss_ops.push_back(base);
+
+        auto boss = make_op(CAD_FEATURE_OP_BOX);
+        boss.a = {20.0, 10.0, 20.0};
+        boss.b = {20.0, 20.0, 15.0};
+        boss_ops.push_back(boss);
+
+        auto fused = make_op(CAD_FEATURE_OP_FUSE);
+        fused.target = 0;
+        fused.tool = 1;
+        boss_ops.push_back(fused);
+
+        auto boss_dr = make_op(CAD_FEATURE_OP_DRAFT);
+        boss_dr.target = 2;
+        boss_dr.tool = 1; // non-consuming metadata reference to boss tag!
+        boss_dr.flags = CAD_FEATURE_FACE_SELECT_FEATURE_TAG;
+        boss_dr.a = {0.0, 0.0, 20.0};
+        boss_dr.b = {0.0, 0.0, 1.0};
+        boss_dr.p0 = angle_deg;
+        boss_ops.push_back(boss_dr);
+
+        cad_shape drafted_boss = 0;
+        assert(cad_feature_graph_execute(
+            boss_ops.data(), 4u, "bp-base\nbp-boss\nbp-fused\nbp-draft", -1, 0, &drafted_boss) == CAD_OK);
+        assert(cad_shape_volume(drafted_boss, &vol) == CAD_OK);
+        const double tb = 15.0 * std::tan(angle_deg * (kPi / 180.0));
+        const double expected_boss_vol =
+            60.0 * 40.0 * 20.0 + 15.0 * (20.0 * 20.0 - tb * 40.0 + (4.0 / 3.0) * tb * tb);
+        assert(near(vol, expected_boss_vol, 1e-3));
+        cad_shape_destroy(drafted_boss);
+    }
+
+    // 4. Validation error cases -> CAD_ERROR_INVALID_ARGUMENT + 0 leaks
+    {
+        cad_shape out = 0;
+        auto box = make_op(CAD_FEATURE_OP_BOX);
+        box.b = {20.0, 20.0, 20.0};
+
+        // Mirror zero normal
+        auto bad_mir = make_op(CAD_FEATURE_OP_MIRROR);
+        bad_mir.target = 0;
+        bad_mir.b = {0.0, 0.0, 0.0};
+        std::vector<cad_feature_op> m_ops = {box, bad_mir};
+        assert(cad_feature_graph_execute(m_ops.data(), 2u, "", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
+
+        // Mirror unknown flag
+        m_ops[1].b = {1.0, 0.0, 0.0};
+        m_ops[1].flags = 0x4u;
+        assert(cad_feature_graph_execute(m_ops.data(), 2u, "", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
+
+        // Drafted extrude angle >= 85 deg
+        std::vector<double> sq_xy = {-10.0, -10.0, 10.0, -10.0, 10.0, 10.0, -10.0, 10.0};
+        const auto loops_1 = make_loops({4u});
+        auto bad_ext = make_op(CAD_FEATURE_OP_EXTRUDE);
+        bad_ext.b = {1.0, 0.0, 0.0};
+        bad_ext.c = {0.0, 0.0, 1.0};
+        bad_ext.p0 = 20.0;
+        bad_ext.p1 = 85.0;
+        bad_ext.profile_loop_offset = 0u;
+        bad_ext.profile_loop_count = 1u;
+        assert(cad_feature_graph_execute_with_profiles(
+            &bad_ext, 1u, sq_xy.data(), 8u, loops_1.data(), 1u, nullptr, 0u, "", -1, 0, &out) ==
+            CAD_ERROR_INVALID_ARGUMENT);
+
+        // Drafted extrude collapsing top polygon (20x20 base, h=20, draft=35 deg -> offset > 10)
+        bad_ext.p1 = 35.0;
+        assert(cad_feature_graph_execute_with_profiles(
+            &bad_ext, 1u, sq_xy.data(), 8u, loops_1.data(), 1u, nullptr, 0u, "", -1, 0, &out) ==
+            CAD_ERROR_INVALID_ARGUMENT);
+
+        // Draft angle == 0
+        auto bad_dr = make_op(CAD_FEATURE_OP_DRAFT);
+        bad_dr.target = 0;
+        bad_dr.b = {0.0, 0.0, 1.0};
+        bad_dr.p0 = 0.0;
+        std::vector<cad_feature_op> d_ops = {box, bad_dr};
+        assert(cad_feature_graph_execute(d_ops.data(), 2u, "b\nd", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
+
+        // Draft zero pull direction
+        d_ops[1].p0 = 5.0;
+        d_ops[1].b = {0.0, 0.0, 0.0};
+        assert(cad_feature_graph_execute(d_ops.data(), 2u, "b\nd", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
+
+        // Draft bad FEATURE_TAG tool index
+        d_ops[1].b = {0.0, 0.0, 1.0};
+        d_ops[1].flags = CAD_FEATURE_FACE_SELECT_FEATURE_TAG;
+        d_ops[1].tool = 1;
+        assert(cad_feature_graph_execute(d_ops.data(), 2u, "b\nd", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
+        assert(out == 0);
+    }
+
+    assert_zero_handles();
+}
+
 } // namespace
 
 int main() {
@@ -1786,6 +2038,7 @@ int main() {
     test_presolved_sketch_pad_pocket_and_hardening();
     test_loft_and_selective_edge_finishes();
     test_sweep_and_shell();
+    test_mirror_and_draft();
     test_error_paths_zero_leaks();
     test_concurrent_batch_execution();
     std::cout << "cadkit-feature-graph-smoke passed\n";

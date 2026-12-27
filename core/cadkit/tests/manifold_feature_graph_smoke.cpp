@@ -1414,6 +1414,139 @@ void test_sweep_parity_and_shell_passthrough() {
     assert_zero_handles();
 }
 
+void test_mirror_drafted_extrude_and_draft_passthrough() {
+    constexpr double kPi = 3.14159265358979323846;
+
+    // 1. Mirror of asymmetric L-bracket across YZ plane (copy & KEEP_ORIGINAL) + 45-deg tilted plane:
+    //    OCCT vs Manifold < 1e-4 rel vol & < 1e-3 mm bounds, watertight, 0 OCCT allocations in Manifold!
+    {
+        std::vector<cad_feature_op> ops;
+        auto base = make_op(CAD_FEATURE_OP_BOX);
+        base.a = {0.0, 0.0, 0.0};
+        base.b = {30.0, 12.0, 10.0};
+        ops.push_back(base);
+
+        auto riser = make_op(CAD_FEATURE_OP_BOX);
+        riser.a = {18.0, 0.0, 10.0};
+        riser.b = {12.0, 12.0, 20.0};
+        ops.push_back(riser);
+
+        auto l_bracket = make_op(CAD_FEATURE_OP_FUSE);
+        l_bracket.target = 0;
+        l_bracket.tool = 1;
+        ops.push_back(l_bracket);
+
+        auto mir = make_op(CAD_FEATURE_OP_MIRROR);
+        mir.target = 2;
+        mir.a = {0.0, 0.0, 0.0};
+        mir.b = {1.0, 0.0, 0.0};
+        mir.flags = 0u;
+        ops.push_back(mir);
+
+        // 1a. Mirror copy across YZ
+        assert_parity_with_occt(ops, -1, 1e-3, 1e-4, 64u);
+
+        // 1b. Mirror + KEEP_ORIGINAL (welded symmetric U-bracket)
+        ops[3].flags = CAD_FEATURE_OP_FLAG_MIRROR_KEEP_ORIGINAL;
+        assert_parity_with_occt(ops, -1, 1e-3, 1e-4, 64u);
+
+        // 1c. Mirror + KEEP_ORIGINAL across offset plane (disjoint two halves!)
+        ops[3].a = {-5.0, 0.0, 0.0};
+        assert_parity_with_occt(ops, -1, 1e-3, 1e-4, 64u);
+
+        // 1d. Mirror across 45-deg tilted plane (normal = (1, 1, 0))
+        ops[3].a = {0.0, 0.0, 0.0};
+        ops[3].b = {1.0, 1.0, 0.0};
+        ops[3].flags = 0u;
+        assert_parity_with_occt(ops, -1, 1e-3, 1e-4, 64u);
+    }
+
+    // 2. Drafted Extrude (40x40 base, h=20, draft=10 deg, with square hole, with circular hole, and -5 deg flare):
+    //    OCCT vs Manifold < 1e-4 rel vol & < 1e-3 mm bounds!
+    {
+        auto ext = make_op(CAD_FEATURE_OP_EXTRUDE);
+        ext.a = {0.0, 0.0, 0.0};
+        ext.b = {1.0, 0.0, 0.0};
+        ext.c = {0.0, 0.0, 1.0};
+        ext.p0 = 20.0;
+        ext.p1 = 10.0;
+        ext.profile_loop_offset = 0u;
+        ext.profile_loop_count = 1u;
+
+        // 2a. Solid 40x40 tapered frustum
+        std::vector<double> sq_xy = {-20.0, -20.0, 20.0, -20.0, 20.0, 20.0, -20.0, 20.0};
+        assert_parity_with_occt_profiles({ext}, sq_xy, {4u}, -1, 1e-3, 1e-4, 64u);
+
+        // 2b. Tapered frustum with 10x10 inner square hole
+        std::vector<double> sq_hole_xy = {
+            -20.0, -20.0, 20.0, -20.0, 20.0, 20.0, -20.0, 20.0,
+            -5.0, -5.0, -5.0, 5.0, 5.0, 5.0, 5.0, -5.0
+        };
+        ext.profile_loop_count = 2u;
+        assert_parity_with_occt_profiles({ext}, sq_hole_xy, {4u, 4u}, -1, 1e-3, 1e-4, 64u);
+
+        // 2c. Tapered frustum with 32-seg circular inner hole (r = 6)
+        std::vector<double> circ_hole_xy = {-20.0, -20.0, 20.0, -20.0, 20.0, 20.0, -20.0, 20.0};
+        constexpr std::uint32_t kHoleSegs = 32u;
+        for (std::uint32_t k = 0; k < kHoleSegs; ++k) {
+            const double ang = -2.0 * kPi * static_cast<double>(k) / static_cast<double>(kHoleSegs);
+            circ_hole_xy.push_back(6.0 * std::cos(ang));
+            circ_hole_xy.push_back(6.0 * std::sin(ang));
+        }
+        assert_parity_with_occt_profiles({ext}, circ_hole_xy, {4u, kHoleSegs}, -1, 1e-3, 1e-4, 64u);
+
+        // 2d. Negative draft (-5 deg outward flare) & negative height (-20)
+        ext.profile_loop_count = 1u;
+        ext.p0 = -20.0;
+        ext.p1 = -5.0;
+        assert_parity_with_occt_profiles({ext}, sq_xy, {4u}, -1, 1e-3, 1e-4, 64u);
+    }
+
+    // 3. CAD_FEATURE_OP_DRAFT pass-through in Manifold (including non-consuming FEATURE_TAG tool + strict error)
+    {
+        std::vector<cad_feature_op> ops;
+        auto base = make_op(CAD_FEATURE_OP_BOX);
+        base.b = {60.0, 40.0, 20.0};
+        ops.push_back(base);
+
+        auto boss = make_op(CAD_FEATURE_OP_BOX);
+        boss.a = {20.0, 10.0, 20.0};
+        boss.b = {20.0, 20.0, 15.0};
+        ops.push_back(boss);
+
+        auto fused = make_op(CAD_FEATURE_OP_FUSE);
+        fused.target = 0;
+        fused.tool = 1;
+        ops.push_back(fused);
+
+        auto dr = make_op(CAD_FEATURE_OP_DRAFT);
+        dr.target = 2;
+        dr.tool = 1; // non-consuming metadata reference
+        dr.flags = CAD_FEATURE_FACE_SELECT_FEATURE_TAG;
+        dr.a = {0.0, 0.0, 20.0};
+        dr.b = {0.0, 0.0, 1.0};
+        dr.p0 = 5.0;
+        ops.push_back(dr);
+
+        cad_mesh mesh = 0;
+        cad_feature_mesh_summary summary{};
+        assert(cad_feature_graph_execute_manifold_mesh(
+            ops.data(), 4u, -1, 0, 64u, &mesh, &summary) == CAD_OK);
+        assert(summary.watertight == 1u);
+        assert(summary.skipped_brep_ops == 1u);
+        assert(rel_near(summary.volume, 60.0 * 40.0 * 20.0 + 20.0 * 20.0 * 15.0, 1e-4));
+        cad_mesh_destroy(mesh);
+
+        // Strict mode must reject Draft with CAD_ERROR_UNSUPPORTED
+        assert(cad_feature_graph_execute_manifold_mesh(
+            ops.data(), 4u, -1, CAD_FEATURE_GRAPH_FLAG_STRICT_BREP_OPS, 64u, &mesh, &summary) ==
+            CAD_ERROR_UNSUPPORTED);
+        assert(mesh == 0);
+    }
+
+    assert_zero_handles();
+}
+
 } // namespace
 
 int main() {
@@ -1424,6 +1557,7 @@ int main() {
     test_presolved_sketch_pad_pocket_and_hardening();
     test_loft_parity_and_selective_passthrough();
     test_sweep_parity_and_shell_passthrough();
+    test_mirror_drafted_extrude_and_draft_passthrough();
     test_brep_ops_passthrough_and_strict_mode();
     test_error_paths_and_concurrency();
     benchmark_occt_vs_manifold();

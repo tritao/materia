@@ -78,6 +78,11 @@ inline constexpr std::uint32_t kFeatureShellFaceSelectMask =
     CAD_FEATURE_FACE_SELECT_FEATURE_TAG;
 inline constexpr std::uint32_t kFeatureShellValidFlags =
     kFeatureShellFaceSelectMask | CAD_FEATURE_OP_FLAG_SHELL_OUTWARD;
+inline constexpr std::uint32_t kFeatureMirrorValidFlags =
+    CAD_FEATURE_OP_FLAG_MIRROR_KEEP_ORIGINAL;
+inline constexpr std::uint32_t kFeatureDraftValidFlags =
+    CAD_FEATURE_FACE_SELECT_FEATURE_TAG;
+inline constexpr double kMaxFeatureDraftAngleDeg = 85.0;
 
 struct FeatureGraphStatus {
     cad_result code = CAD_OK;
@@ -145,6 +150,20 @@ FeatureGraphRigidTransform compute_circular_pattern_instance_transform(
     double angle_rad,
     double radius,
     bool orient);
+
+// Shared pure-data mirror & 2D polygon offset helpers so OCCT and Manifold
+// agree identically on mirror planes and drafted extrusion top cross-sections.
+cad_vec3 mirror_point_across_plane(
+    const cad_vec3& pt,
+    const cad_vec3& plane_origin,
+    const cad_vec3& unit_normal);
+FeatureGraphRigidTransform compute_mirror_transform(
+    const cad_vec3& plane_origin,
+    const cad_vec3& unit_normal);
+bool offset_polygon_loop_2d(
+    const std::vector<cad_vec2>& loop,
+    double signed_offset,
+    std::vector<cad_vec2>& out_loop);
 
 // Evaluated mesh output for mesh/CSG FeatureGraph executors (e.g. Manifold).
 struct FeatureGraphMeshOutput {

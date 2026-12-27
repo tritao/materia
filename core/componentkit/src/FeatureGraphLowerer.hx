@@ -371,8 +371,8 @@ class FeatureGraphLowerer {
           registerProfile(prefix, blockPath, node.id, lowered);
           return true;
 
-        case "block", "cylinder", "extrude", "revolve", "loft", "sweep", "shell", "hole", "boolean", "linearPattern",
-          "circularPattern", "fillet", "chamfer":
+        case "block", "cylinder", "extrude", "revolve", "loft", "sweep", "shell", "mirror", "draft", "hole", "boolean",
+          "linearPattern", "circularPattern", "fillet", "chamfer":
           final rec = {node: node, prefix: prefix, blockPath: blockPath};
           nodesInOrder.push(rec);
           nodeLookup.set(prefix, rec);
@@ -566,6 +566,12 @@ class FeatureGraphLowerer {
           }
           final reversed = resolveBool(eval, '$prefix.reversed', false);
           final symmetric = resolveBool(eval, '$prefix.symmetric', false);
+          final draftDeg = resolveAngleDeg(eval, '$prefix.draft', 0.0);
+          if (!Math.isFinite(draftDeg) || Math.abs(draftDeg) >= 85.0) {
+            failed = true;
+            return null;
+          }
+          final hasDraft = Math.abs(draftDeg) > 1e-9;
           final sign = (isPocket ? -1.0 : 1.0) * (reversed ? -1.0 : 1.0);
           final extrudeDir = scale3(rawDir, sign);
           final snappedDir = snapCardinalAxis(rawDir);
@@ -574,7 +580,7 @@ class FeatureGraphLowerer {
           final planeXDir:Vec3 = {x: plane.xx, y: plane.xy, z: plane.xz};
           final planeYDir:Vec3 = {x: plane.yx, y: plane.yy, z: plane.yz};
 
-          if (prof.isRectangle && snappedDir != null && !isPad && !isPocket) {
+          if (prof.isRectangle && snappedDir != null && !isPad && !isPocket && !hasDraft) {
             final w = prof.width;
             final h = prof.height;
             final snappedExtrude = scale3(snappedDir, sign);
@@ -608,7 +614,7 @@ class FeatureGraphLowerer {
               zmax: zmax,
               faceHoles: new Map()
             });
-          } else if (prof.isCircle && !isPad && !isPocket) {
+          } else if (prof.isCircle && !isPad && !isPocket && !hasDraft) {
             final radius = prof.width;
             final fromVal = symmetric ? -amount * 0.5 : 0.0;
             final toVal = symmetric ? amount * 0.5 : amount;
@@ -633,6 +639,7 @@ class FeatureGraphLowerer {
               "xAxis" => List([Number(planeXDir.x, ""), Number(planeXDir.y, ""), Number(planeXDir.z, "")]),
               "axis" => List([Number(planeNormal.x, ""), Number(planeNormal.y, ""), Number(planeNormal.z, "")])
             ];
+            if (hasDraft) featFields.set("draft", Number(draftDeg, ""));
             if (prof.shapeKind == "rounded_rect") {
               featFields.set("profile", Record([
                 "shape" => Text("rounded_rect"),
@@ -654,8 +661,13 @@ class FeatureGraphLowerer {
               : add3(planeOrigin, scale3(planeNormal, -signedNormalDir * nudge));
             final totalAmt = symmetric ? amount : (amount + nudge);
             final heightVal = symmetric ? totalAmt : totalAmt * signedNormalDir;
+            final outerPts = resolveProfileOuterPoints(prof);
+            if (outerPts.length < 3) {
+              failed = true;
+              return null;
+            }
             final featFields:Map<String, Value> = [
-              "points" => encodePoint2DList(prof.outer),
+              "points" => encodePoint2DList(outerPts),
               "height" => Number(heightVal, "length"),
               "x" => Number(baseOrigin.x, "length"),
               "y" => Number(baseOrigin.y, "length"),
@@ -663,6 +675,7 @@ class FeatureGraphLowerer {
               "xAxis" => List([Number(planeXDir.x, ""), Number(planeXDir.y, ""), Number(planeXDir.z, "")]),
               "axis" => List([Number(planeNormal.x, ""), Number(planeNormal.y, ""), Number(planeNormal.z, "")])
             ];
+            if (hasDraft) featFields.set("draft", Number(draftDeg, ""));
             if (prof.holes.length > 0) {
               featFields.set("holes", List([for (holeLoop in prof.holes) encodePoint2DList(holeLoop)]));
             }
@@ -1330,6 +1343,103 @@ class FeatureGraphLowerer {
             shellFields.set("feature", Text(tagTargetId));
           }
           loweredFeatures.push(new BlueprintFeature(featId, "shell", shellFields));
+          consumed.set(sourceId, true);
+
+        case "mirror":
+          final sourceId = resolveRef(fieldRefId(node, "source"));
+          if (sourceId == null) {
+            failed = true;
+            return null;
+          }
+          final dpRef = fieldRefId(node, "datum_plane");
+          final dp = dpRef != null ? resolveDatumPlaneRef(dpRef) : null;
+          if (node.field("datum_plane") != null && dp == null) {
+            failed = true;
+            return null;
+          }
+          final normal = dp != null
+            ? {x: dp.nx, y: dp.ny, z: dp.nz}
+            : resolveUnitVec3(eval, '$prefix.normal', {x: 1.0, y: 0.0, z: 0.0});
+          if (normal == null) {
+            failed = true;
+            return null;
+          }
+          final offsetVal = resolveNum(eval, '$prefix.offset', 0.0);
+          if (!Math.isFinite(offsetVal)) {
+            failed = true;
+            return null;
+          }
+          final origin:Vec3 = dp != null ? {x: dp.ox, y: dp.oy, z: dp.oz} : scale3(normal, offsetVal);
+          final mode = resolveText(eval, '$prefix.mode', "both");
+          final keepOriginal = switch mode {
+            case "copy": false;
+            case "both", "fuse": true;
+            default:
+              failed = true;
+              return null;
+          };
+          loweredFeatures.push(new BlueprintFeature(featId, "mirror", [
+            "source" => Text(sourceId),
+            "origin" => List([
+              Number(origin.x, "length"),
+              Number(origin.y, "length"),
+              Number(origin.z, "length")
+            ]),
+            "normal" => List([Number(normal.x, ""), Number(normal.y, ""), Number(normal.z, "")]),
+            "keepOriginal" => Boolean(keepOriginal)
+          ]));
+          consumed.set(sourceId, true);
+
+        case "draft":
+          // Preserve clean Ok(null) fallback to DocumentHxon when explicit single-wall face_name
+          // or face_axis selection is specified (e.g. examples/drafted-tray.part.hxon).
+          if (node.field("face_name") != null || node.field("face_axis") != null) {
+            failed = true;
+            return null;
+          }
+          final sourceId = resolveRef(fieldRefId(node, "source"));
+          final angleDeg = resolveAngleDeg(eval, '$prefix.angle', 0.0);
+          final pull = resolveUnitVec3(eval, '$prefix.pull', {x: 0.0, y: 0.0, z: 1.0});
+          if (sourceId == null || pull == null || !Math.isFinite(angleDeg) || Math.abs(angleDeg) <= 1e-6
+            || Math.abs(angleDeg) >= 85.0) {
+            failed = true;
+            return null;
+          }
+          final neutralOrigin:Vec3 = if (node.field("neutral_origin") != null) {
+            final rawOrig = resolveRawVec3(eval, '$prefix.neutral_origin');
+            if (rawOrig == null) {
+              failed = true;
+              return null;
+            }
+            rawOrig;
+          } else {
+            final offsetVal = resolveNum(eval, '$prefix.offset', 0.0);
+            if (!Math.isFinite(offsetVal)) {
+              failed = true;
+              return null;
+            }
+            scale3(pull, offsetVal);
+          };
+          final draftFields:Map<String, Value> = [
+            "source" => Text(sourceId),
+            "angle" => Number(angleDeg, ""),
+            "pull" => List([Number(pull.x, ""), Number(pull.y, ""), Number(pull.z, "")]),
+            "neutralOrigin" => List([
+              Number(neutralOrigin.x, "length"),
+              Number(neutralOrigin.y, "length"),
+              Number(neutralOrigin.z, "length")
+            ])
+          ];
+          final featRefKey = fieldRefId(node, "feature") ?? fieldRefId(node, "feature_tag");
+          if (node.field("feature") != null || node.field("feature_tag") != null) {
+            final tagTargetId = featRefKey != null ? (idByRef.get(featRefKey) ?? resolveRef(featRefKey)) : null;
+            if (tagTargetId == null) {
+              failed = true;
+              return null;
+            }
+            draftFields.set("feature", Text(tagTargetId));
+          }
+          loweredFeatures.push(new BlueprintFeature(featId, "draft", draftFields));
           consumed.set(sourceId, true);
 
         case "fillet", "chamfer":

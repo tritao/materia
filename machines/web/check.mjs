@@ -7,12 +7,15 @@ import {
   CAD_FEATURE_OP_CIRCULAR_PATTERN,
   CAD_FEATURE_OP_CUT,
   CAD_FEATURE_OP_CYLINDER,
+  CAD_FEATURE_OP_DRAFT,
   CAD_FEATURE_OP_EXTRUDE,
   CAD_FEATURE_OP_FLAG_CIRCULAR_NO_ORIENT,
   CAD_FEATURE_OP_FLAG_LOFT_RULED,
+  CAD_FEATURE_OP_FLAG_MIRROR_KEEP_ORIGINAL,
   CAD_FEATURE_OP_FUSE,
   CAD_FEATURE_OP_LINEAR_PATTERN,
   CAD_FEATURE_OP_LOFT,
+  CAD_FEATURE_OP_MIRROR,
   CAD_FEATURE_OP_REVOLVE,
   CAD_FEATURE_OP_SHELL,
   CAD_FEATURE_OP_SWEEP,
@@ -954,6 +957,190 @@ const shellPassRes = manifold.executeFeatureGraph(
 assert(
   shellPassRes.geometry.watertight === true && shellPassRes.geometry.skippedBrepOps === 1,
   `expected watertight Shell pass-through with skippedBrepOps=1, got ${JSON.stringify(shellPassRes.geometry)}`
+);
+
+// 5e. Verify watertight Mirror (KEEP_ORIGINAL symmetric L-bracket & 45-deg tilted plane),
+//     watertight tapered drafted Extrude (solid & holed frustum), and Draft pass-through in Node V8!
+const mirrorJoinRes = manifold.executeFeatureGraph(
+  {
+    outputOpIndex: -1,
+    ops: [
+      {
+        opcode: CAD_FEATURE_OP_BOX,
+        flags: 0,
+        target: -1,
+        tool: -1,
+        a: [0, 0, 0],
+        b: [30, 12, 10],
+        c: [0, 0, 0],
+        p0: 0,
+        p1: 0,
+        p2: 0,
+        p3: 0,
+        profileLoopOffset: 0,
+        profileLoopCount: 0,
+      },
+      {
+        opcode: CAD_FEATURE_OP_BOX,
+        flags: 0,
+        target: -1,
+        tool: -1,
+        a: [18, 0, 10],
+        b: [12, 12, 20],
+        c: [0, 0, 0],
+        p0: 0,
+        p1: 0,
+        p2: 0,
+        p3: 0,
+        profileLoopOffset: 0,
+        profileLoopCount: 0,
+      },
+      {
+        opcode: CAD_FEATURE_OP_FUSE,
+        flags: 0,
+        target: 0,
+        tool: 1,
+        a: [0, 0, 0],
+        b: [0, 0, 0],
+        c: [0, 0, 0],
+        p0: 0,
+        p1: 0,
+        p2: 0,
+        p3: 0,
+        profileLoopOffset: 0,
+        profileLoopCount: 0,
+      },
+      {
+        opcode: CAD_FEATURE_OP_MIRROR,
+        flags: CAD_FEATURE_OP_FLAG_MIRROR_KEEP_ORIGINAL,
+        target: 2,
+        tool: -1,
+        a: [0, 0, 0],
+        b: [1, 0, 0],
+        c: [0, 0, 0],
+        p0: 0,
+        p1: 0,
+        p2: 0,
+        p3: 0,
+        profileLoopOffset: 0,
+        profileLoopCount: 0,
+      },
+    ],
+    profileXy: [],
+    profileLoopCounts: [],
+    profileLoopZ: [],
+    pathXyz: [],
+    pathPointCounts: [],
+  },
+  32
+);
+const expectedMirrorJoinVol = 2 * (30 * 12 * 10 + 12 * 12 * 20);
+assert(
+  mirrorJoinRes.geometry.watertight === true,
+  "Mirror+KEEP_ORIGINAL L-bracket must be watertight in manifold-preview.wasm"
+);
+assert(
+  Math.abs(mirrorJoinRes.geometry.volume - expectedMirrorJoinVol) / expectedMirrorJoinVol < 1e-4,
+  `unexpected Mirror+KEEP_ORIGINAL volume ${mirrorJoinRes.geometry.volume} (expected ${expectedMirrorJoinVol})`
+);
+assert(
+  Math.abs(mirrorJoinRes.geometry.bounds.min[0] - -30) < 1e-3 &&
+    Math.abs(mirrorJoinRes.geometry.bounds.max[0] - 30) < 1e-3 &&
+    Math.abs(mirrorJoinRes.geometry.bounds.max[2] - 30) < 1e-3,
+  `unexpected Mirror+KEEP_ORIGINAL bounds ${JSON.stringify(mirrorJoinRes.geometry.bounds)}`
+);
+
+const draftH = 20;
+const draftT = draftH * Math.tan((10 * Math.PI) / 180);
+const a1Out = 40 * 40;
+const a2Out = (40 - 2 * draftT) * (40 - 2 * draftT);
+const vOutFrustum = (draftH / 3) * (a1Out + a2Out + Math.sqrt(a1Out * a2Out));
+const a1Hole = 10 * 10;
+const a2Hole = (10 + 2 * draftT) * (10 + 2 * draftT);
+const vHoleFrustum = (draftH / 3) * (a1Hole + a2Hole + Math.sqrt(a1Hole * a2Hole));
+const draftedExtRes = manifold.executeFeatureGraph(
+  {
+    outputOpIndex: -1,
+    ops: [
+      {
+        opcode: CAD_FEATURE_OP_EXTRUDE,
+        flags: 0,
+        target: -1,
+        tool: -1,
+        a: [0, 0, 0],
+        b: [1, 0, 0],
+        c: [0, 0, 1],
+        p0: draftH,
+        p1: 10,
+        p2: 0,
+        p3: 0,
+        profileLoopOffset: 0,
+        profileLoopCount: 2,
+      },
+    ],
+    profileXy: [-20, -20, 20, -20, 20, 20, -20, 20, -5, -5, -5, 5, 5, 5, 5, -5],
+    profileLoopCounts: [4, 4],
+    profileLoopZ: [0, 0],
+    pathXyz: [],
+    pathPointCounts: [],
+  },
+  32
+);
+assert(
+  draftedExtRes.geometry.watertight === true,
+  "Drafted holed Extrude must be watertight in manifold-preview.wasm"
+);
+assert(
+  Math.abs(draftedExtRes.geometry.volume - (vOutFrustum - vHoleFrustum)) / (vOutFrustum - vHoleFrustum) < 1e-4,
+  `unexpected drafted holed Extrude volume ${draftedExtRes.geometry.volume} (expected ${vOutFrustum - vHoleFrustum})`
+);
+
+const draftPassRes = manifold.executeFeatureGraph(
+  {
+    outputOpIndex: -1,
+    ops: [
+      {
+        opcode: CAD_FEATURE_OP_BOX,
+        flags: 0,
+        target: -1,
+        tool: -1,
+        a: [0, 0, 0],
+        b: [60, 40, 20],
+        c: [0, 0, 0],
+        p0: 0,
+        p1: 0,
+        p2: 0,
+        p3: 0,
+        profileLoopOffset: 0,
+        profileLoopCount: 0,
+      },
+      {
+        opcode: CAD_FEATURE_OP_DRAFT,
+        flags: 0,
+        target: 0,
+        tool: -1,
+        a: [0, 0, 0],
+        b: [0, 0, 1],
+        c: [0, 0, 0],
+        p0: 5,
+        p1: 0,
+        p2: 0,
+        p3: 0,
+        profileLoopOffset: 0,
+        profileLoopCount: 0,
+      },
+    ],
+    profileXy: [],
+    profileLoopCounts: [],
+    profileLoopZ: [],
+    pathXyz: [],
+    pathPointCounts: [],
+  },
+  32
+);
+assert(
+  draftPassRes.geometry.watertight === true && draftPassRes.geometry.skippedBrepOps === 1,
+  `expected watertight Draft pass-through with skippedBrepOps=1, got ${JSON.stringify(draftPassRes.geometry)}`
 );
 }
 

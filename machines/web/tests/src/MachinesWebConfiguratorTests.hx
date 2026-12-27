@@ -643,6 +643,39 @@ class MachinesWebConfiguratorTests {
       Expect.equal(shellProg.ops[1].flags, FeatureGraphOpCode.FACE_SELECT_TOP);
       Expect.that(Math.abs(shellProg.ops[1].p0 - 3.0) < 1e-6);
     }
+
+    // 7. Mirror (KEEP_ORIGINAL), tapered drafted Extrude (`p1`), and Draft encoding!
+    final mirDraftProg = FeatureGraphProgramEncoder.encodeFeatures([
+      new BlueprintFeature("taper", "extrude", [
+        "shape" => Text("rect"),
+        "width" => Number(40.0, "length"),
+        "height" => Number(40.0, "length"),
+        "amount" => Number(20.0, "length"),
+        "draft" => Number(10.0 * (Math.PI / 180.0), "angle")
+      ]),
+      new BlueprintFeature("sym", "mirror", [
+        "source" => Text("taper"),
+        "plane" => Text("YZ"),
+        "offset" => Number(25.0, "length"),
+        "keepOriginal" => Boolean(true)
+      ]),
+      new BlueprintFeature("dr", "draft", [
+        "source" => Text("sym"),
+        "angle" => Number(5.0 * (Math.PI / 180.0), "angle"),
+        "pull" => List([Number(0.0, ""), Number(0.0, ""), Number(1.0, "")])
+      ])
+    ]);
+    Expect.that(mirDraftProg != null);
+    if (mirDraftProg != null) {
+      Expect.equal(mirDraftProg.ops.length, 3);
+      Expect.equal(mirDraftProg.ops[0].opcode, FeatureGraphOpCode.EXTRUDE);
+      Expect.that(Math.abs(mirDraftProg.ops[0].p1 - 10.0) < 1e-6);
+      Expect.equal(mirDraftProg.ops[1].opcode, FeatureGraphOpCode.MIRROR);
+      Expect.equal(mirDraftProg.ops[1].flags, FeatureGraphOpCode.FLAG_MIRROR_KEEP_ORIGINAL);
+      Expect.that(Math.abs(mirDraftProg.ops[1].ax - 25.0) < 1e-6);
+      Expect.equal(mirDraftProg.ops[2].opcode, FeatureGraphOpCode.DRAFT);
+      Expect.that(Math.abs(mirDraftProg.ops[2].p0 - 5.0) < 1e-6);
+    }
   }
 
   static function main():Int {

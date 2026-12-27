@@ -19,6 +19,7 @@
 #include <BRepGProp.hxx>
 #include <BRepGProp_Face.hxx>
 #include <BRepLib.hxx>
+#include <BRepOffsetAPI_DraftAngle.hxx>
 #include <BRepOffsetAPI_MakeOffsetShape.hxx>
 #include <BRepOffsetAPI_MakePipeShell.hxx>
 #include <BRepOffsetAPI_MakeThickSolid.hxx>
@@ -55,6 +56,7 @@
 #include <TopoDS_Vertex.hxx>
 #include <TopoDS_Wire.hxx>
 #include <gp_Ax1.hxx>
+#include <gp_Ax2.hxx>
 #include <gp_Ax3.hxx>
 #include <gp_Dir.hxx>
 #include <gp_Pln.hxx>
@@ -970,6 +972,163 @@ cadkit::FeatureGraphStatus run_shell_op(
     return cadkit::FeatureGraphStatus::success();
 }
 
+double ensure_positive_solid_orientation(TopoDS_Shape& shape) {
+    GProp_GProps vol_props;
+    BRepGProp::VolumeProperties(shape, vol_props);
+    if (vol_props.Mass() >= 0.0) {
+        return vol_props.Mass();
+    }
+    if (shape.ShapeType() == TopAbs_SOLID) {
+        TopoDS_Solid solid = TopoDS::Solid(shape);
+        BRepLib::OrientClosedSolid(solid);
+        shape = solid;
+    } else if (shape.ShapeType() == TopAbs_COMPOUND) {
+        BRep_Builder builder;
+        TopoDS_Compound rebuilt;
+        builder.MakeCompound(rebuilt);
+        for (TopExp_Explorer exp(shape, TopAbs_SOLID); exp.More(); exp.Next()) {
+            TopoDS_Solid solid = TopoDS::Solid(exp.Current());
+            GProp_GProps sub_props;
+            BRepGProp::VolumeProperties(solid, sub_props);
+            if (sub_props.Mass() < 0.0) {
+                BRepLib::OrientClosedSolid(solid);
+            }
+            builder.Add(rebuilt, solid);
+        }
+        shape = rebuilt;
+    }
+    BRepGProp::VolumeProperties(shape, vol_props);
+    return vol_props.Mass();
+}
+
+cadkit::FeatureGraphStatus run_draft_op(
+    std::uint32_t op_index,
+    const cadkit::FeatureGraphRequest& request,
+    const cad_feature_op& op,
+    const naming::NamedShape& source,
+    bool unnamed,
+    naming::NamedShape& out_result) {
+    TopoDS_Shape solid_shape = source.shape;
+    if (solid_shape.ShapeType() != TopAbs_SOLID) {
+        TopExp_Explorer exp(solid_shape, TopAbs_SOLID);
+        if (!exp.More()) {
+            return cadkit::FeatureGraphStatus::error(
+                CAD_ERROR_INVALID_ARGUMENT,
+                op_prefix(op_index, op.opcode) + "draft target contains no solid");
+        }
+        TopoDS_Shape first_solid = exp.Current();
+        exp.Next();
+        if (exp.More()) {
+            return cadkit::FeatureGraphStatus::error(
+                CAD_ERROR_INVALID_ARGUMENT,
+                op_prefix(op_index, op.opcode) + "draft requires a single solid");
+        }
+        solid_shape = first_solid;
+    }
+
+    const bool has_tag_filter = (op.flags & CAD_FEATURE_FACE_SELECT_FEATURE_TAG) != 0u;
+    std::string target_atom_tag;
+    if (has_tag_filter) {
+        if (unnamed || !source.names || naming::is_unnamed_marker(source.names)) {
+            return cadkit::FeatureGraphStatus::error(
+                CAD_ERROR_INVALID_ARGUMENT,
+                op_prefix(op_index, op.opcode) +
+                    "feature_tag face selector requires topological naming (cannot use CAD_FEATURE_GRAPH_FLAG_UNNAMED)");
+        }
+        const auto tag_idx = static_cast<std::size_t>(op.tool);
+        if (tag_idx >= request.feature_tags.size() || request.feature_tags[tag_idx].empty()) {
+            return cadkit::FeatureGraphStatus::error(
+                CAD_ERROR_INVALID_ARGUMENT,
+                op_prefix(op_index, op.opcode) +
+                    "feature_tag face selector requires non-empty feature_tags for op " + std::to_string(op.tool));
+        }
+        target_atom_tag = naming::atom(request.feature_tags[tag_idx]);
+    }
+
+    using ShapeIndexMap = NCollection_IndexedMap<TopoDS_Shape, TopTools_ShapeMapHasher>;
+    ShapeIndexMap face_map;
+    TopExp::MapShapes(solid_shape, TopAbs_FACE, face_map);
+    ShapeIndexMap source_face_map;
+    const std::vector<std::string>* face_names = nullptr;
+    const std::vector<std::vector<std::string>>* face_aliases = nullptr;
+    if (has_tag_filter) {
+        TopExp::MapShapes(source.shape, TopAbs_FACE, source_face_map);
+        face_names = &source.names->names(source.shape, naming::ElementKind::Face);
+        face_aliases = &source.names->aliases(naming::ElementKind::Face);
+    }
+
+    const cad_vec3 unit_pull = vec3_normalize(op.b);
+    const gp_Dir pull_dir(unit_pull.x, unit_pull.y, unit_pull.z);
+    const gp_Pln neutral_plane(gp_Pnt(op.a.x, op.a.y, op.a.z), pull_dir);
+    const double angle_rad = op.p0 * (kPi / 180.0);
+
+    BRepOffsetAPI_DraftAngle draft(solid_shape);
+    std::size_t matched_faces = 0u;
+
+    for (int f = 1; f <= face_map.Extent(); ++f) {
+        const TopoDS_Face face = TopoDS::Face(face_map(f));
+        cad_vec3 n{0.0, 0.0, 0.0};
+        if (!compute_face_outward_normal(face, n)) continue;
+        const double dot_pull = n.x * unit_pull.x + n.y * unit_pull.y + n.z * unit_pull.z;
+        if (!std::isfinite(dot_pull) || std::abs(dot_pull) > 0.05) continue;
+
+        if (has_tag_filter) {
+            bool tag_ok = false;
+            const int src_idx = source_face_map.FindIndex(face);
+            if (src_idx > 0) {
+                const auto f_idx = static_cast<std::size_t>(src_idx - 1);
+                if (f_idx < face_names->size() &&
+                    naming::creator_tag((*face_names)[f_idx]) == target_atom_tag) {
+                    tag_ok = true;
+                }
+                if (!tag_ok && f_idx < face_aliases->size()) {
+                    for (const auto& alias : (*face_aliases)[f_idx]) {
+                        if (naming::creator_tag(alias) == target_atom_tag) {
+                            tag_ok = true;
+                            break;
+                        }
+                    }
+                }
+            }
+            if (!tag_ok) continue;
+        }
+
+        draft.Add(face, pull_dir, angle_rad, neutral_plane);
+        if (!draft.AddDone()) {
+            return cadkit::FeatureGraphStatus::error(
+                CAD_ERROR_OPERATION_FAILED,
+                op_prefix(op_index, op.opcode) + "OCCT DraftAngle rejected selected side face");
+        }
+        ++matched_faces;
+    }
+
+    if (matched_faces == 0u) {
+        return cadkit::FeatureGraphStatus::error(
+            CAD_ERROR_INVALID_ARGUMENT,
+            op_prefix(op_index, op.opcode) + "draft face selector matched 0 side faces");
+    }
+
+    draft.Build();
+    if (!draft.IsDone() || draft.Shape().IsNull()) {
+        return cadkit::FeatureGraphStatus::error(
+            CAD_ERROR_OPERATION_FAILED,
+            op_prefix(op_index, op.opcode) + "OCCT DraftAngle failed to rebuild solid");
+    }
+
+    TopoDS_Shape shape = draft.Shape();
+    const double vol = ensure_positive_solid_orientation(shape);
+    if (!BRepCheck_Analyzer(shape).IsValid() || !std::isfinite(vol) || vol <= 0.0) {
+        return cadkit::FeatureGraphStatus::error(
+            CAD_ERROR_OPERATION_FAILED,
+            op_prefix(op_index, op.opcode) + "OCCT draft produced invalid or zero-volume topology");
+    }
+
+    out_result.shape = shape;
+    out_result.unnamed = unnamed;
+    out_result.names = unnamed ? naming::unnamed_marker() : naming::draft_names(source, draft);
+    return cadkit::FeatureGraphStatus::success();
+}
+
 void maybe_stamp(
     naming::NamedShape& entry,
     const std::string& tag,
@@ -1301,21 +1460,84 @@ cadkit::FeatureGraphStatus execute_occt_op(
     case CAD_FEATURE_OP_EXTRUDE: {
         const auto loops = cadkit::extract_oriented_profile_loops(request, op, loop_offsets);
         const auto frame = cadkit::build_feature_graph_frame(op.c, &op.b);
-        naming::NamedShape profile_face;
-        auto face_st = build_planar_profile_face(
-            op_index, op.opcode, op.a, frame.dx, frame.dy, frame.dz, loops, unnamed, profile_face);
-        if (!face_st.ok()) return face_st;
+        if (std::abs(op.p1) <= 1e-12) {
+            naming::NamedShape profile_face;
+            auto face_st = build_planar_profile_face(
+                op_index, op.opcode, op.a, frame.dx, frame.dy, frame.dz, loops, unnamed, profile_face);
+            if (!face_st.ok()) return face_st;
 
-        const gp_Vec delta(frame.dz.x * op.p0, frame.dz.y * op.p0, frame.dz.z * op.p0);
-        BRepPrimAPI_MakePrism prism(profile_face.shape, delta, true);
-        if (!prism.IsDone() || prism.Shape().IsNull() || !BRepCheck_Analyzer(prism.Shape()).IsValid()) {
-            return cadkit::FeatureGraphStatus::error(
-                CAD_ERROR_OPERATION_FAILED,
-                op_prefix(op_index, op.opcode) + "OCCT extrude produced invalid topology");
+            const gp_Vec delta(frame.dz.x * op.p0, frame.dz.y * op.p0, frame.dz.z * op.p0);
+            BRepPrimAPI_MakePrism prism(profile_face.shape, delta, true);
+            if (!prism.IsDone() || prism.Shape().IsNull() || !BRepCheck_Analyzer(prism.Shape()).IsValid()) {
+                return cadkit::FeatureGraphStatus::error(
+                    CAD_ERROR_OPERATION_FAILED,
+                    op_prefix(op_index, op.opcode) + "OCCT extrude produced invalid topology");
+            }
+            out_produced.shape = prism.Shape();
+            out_produced.unnamed = unnamed;
+            out_produced.names = unnamed ? naming::unnamed_marker() : operation_names(profile_face, prism);
+            maybe_stamp(out_produced, tag, {}, unnamed);
+            return cadkit::FeatureGraphStatus::success();
         }
-        out_produced.shape = prism.Shape();
-        out_produced.unnamed = unnamed;
-        out_produced.names = unnamed ? naming::unnamed_marker() : operation_names(profile_face, prism);
+
+        const double signed_offset = -std::abs(op.p0) * std::tan(op.p1 * (kPi / 180.0));
+        std::vector<std::vector<cad_vec2>> offset_loops(loops.size());
+        for (std::size_t l = 0; l < loops.size(); ++l) {
+            if (!cadkit::offset_polygon_loop_2d(loops[l], signed_offset, offset_loops[l])) {
+                return cadkit::FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(op_index, op.opcode) + "extrude draft angle collapses profile loop " + std::to_string(l));
+            }
+        }
+
+        const bool pos_h = (op.p0 > 0.0);
+        const double z_bot = pos_h ? 0.0 : op.p0;
+        const double z_top = pos_h ? op.p0 : 0.0;
+        const auto& bot_outer = pos_h ? loops[0] : offset_loops[0];
+        const auto& top_outer = pos_h ? offset_loops[0] : loops[0];
+
+        auto st = build_occt_loft_solid(
+            op_index, op, frame, {z_bot, z_top}, {bot_outer, top_outer}, true, unnamed, out_produced);
+        if (!st.ok()) return st;
+
+        if (loops.size() > 1u) {
+            const double eps_z = std::min(0.05, std::abs(op.p0) * 0.01);
+            for (std::size_t l = 1u; l < loops.size(); ++l) {
+                double hole_z_bot = z_bot;
+                double hole_z_top = z_top;
+                std::vector<cad_vec2> hole_bot_cw = pos_h ? loops[l] : offset_loops[l];
+                std::vector<cad_vec2> hole_top_cw = pos_h ? offset_loops[l] : loops[l];
+
+                const double z_lo_ext = z_bot - eps_z;
+                const double z_hi_ext = z_top + eps_z;
+                const double s_lo = z_lo_ext / op.p0;
+                const double s_hi = z_hi_ext / op.p0;
+                std::vector<cad_vec2> ext_bot_cw;
+                std::vector<cad_vec2> ext_top_cw;
+                if (cadkit::offset_polygon_loop_2d(loops[l], s_lo * signed_offset, ext_bot_cw) &&
+                    cadkit::offset_polygon_loop_2d(loops[l], s_hi * signed_offset, ext_top_cw)) {
+                    hole_z_bot = z_lo_ext;
+                    hole_z_top = z_hi_ext;
+                    hole_bot_cw = std::move(ext_bot_cw);
+                    hole_top_cw = std::move(ext_top_cw);
+                }
+
+                std::vector<cad_vec2> hole_bot_ccw(hole_bot_cw.rbegin(), hole_bot_cw.rend());
+                std::vector<cad_vec2> hole_top_ccw(hole_top_cw.rbegin(), hole_top_cw.rend());
+                naming::NamedShape hole_solid;
+                st = build_occt_loft_solid(
+                    op_index, op, frame, {hole_z_bot, hole_z_top}, {hole_bot_ccw, hole_top_ccw},
+                    true, unnamed, hole_solid);
+                if (!st.ok()) return st;
+
+                naming::NamedShape cut_res;
+                st = run_boolean_op<BRepAlgoAPI_Cut>(
+                    op_index, op.opcode, out_produced, hole_solid, unnamed, cut_res);
+                if (!st.ok()) return st;
+                out_produced = std::move(cut_res);
+            }
+        }
+
         maybe_stamp(out_produced, tag, {}, unnamed);
         return cadkit::FeatureGraphStatus::success();
     }
@@ -1521,6 +1743,51 @@ cadkit::FeatureGraphStatus execute_occt_op(
     case CAD_FEATURE_OP_SHELL: {
         const auto target_idx = static_cast<std::size_t>(op.target);
         auto st = run_shell_op(op_index, request, op, results[target_idx], unnamed, out_produced);
+        if (!st.ok()) return st;
+        consumed[target_idx] = true;
+        maybe_stamp(out_produced, tag, {results[target_idx]}, unnamed);
+        return cadkit::FeatureGraphStatus::success();
+    }
+
+    case CAD_FEATURE_OP_MIRROR: {
+        const auto target_idx = static_cast<std::size_t>(op.target);
+        const cad_vec3 unit_n = vec3_normalize(op.b);
+        gp_Trsf mirror_trsf;
+        mirror_trsf.SetMirror(gp_Ax2(
+            gp_Pnt(op.a.x, op.a.y, op.a.z),
+            gp_Dir(unit_n.x, unit_n.y, unit_n.z)));
+
+        naming::NamedShape mirrored = apply_copy_trsf(results[target_idx], mirror_trsf, unnamed);
+        const double vol = ensure_positive_solid_orientation(mirrored.shape);
+        if (mirrored.shape.IsNull() || !BRepCheck_Analyzer(mirrored.shape).IsValid() ||
+            !std::isfinite(vol) || vol <= 0.0) {
+            return cadkit::FeatureGraphStatus::error(
+                CAD_ERROR_OPERATION_FAILED,
+                op_prefix(op_index, op.opcode) + "OCCT mirror produced invalid or non-positive-volume topology");
+        }
+
+        if ((op.flags & CAD_FEATURE_OP_FLAG_MIRROR_KEEP_ORIGINAL) != 0u) {
+            if (!unnamed && mirrored.names) {
+                mirrored.names = naming::stamp(mirrored.shape, *mirrored.names, "m", {});
+            }
+            std::vector<naming::NamedShape> copies;
+            copies.reserve(2u);
+            copies.push_back(results[target_idx]);
+            copies.push_back(std::move(mirrored));
+            auto st = combine_pattern_copies(op_index, op.opcode, copies, unnamed, out_produced);
+            if (!st.ok()) return st;
+        } else {
+            out_produced = std::move(mirrored);
+        }
+
+        consumed[target_idx] = true;
+        maybe_stamp(out_produced, tag, {results[target_idx]}, unnamed);
+        return cadkit::FeatureGraphStatus::success();
+    }
+
+    case CAD_FEATURE_OP_DRAFT: {
+        const auto target_idx = static_cast<std::size_t>(op.target);
+        auto st = run_draft_op(op_index, request, op, results[target_idx], unnamed, out_produced);
         if (!st.ok()) return st;
         consumed[target_idx] = true;
         maybe_stamp(out_produced, tag, {results[target_idx]}, unnamed);

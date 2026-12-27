@@ -1121,7 +1121,11 @@ typedef enum cad_feature_opcode {
     CAD_FEATURE_OP_CHAMFER = 11,
     /* Extrude a 2D polygon profile (outer CCW loop + optional CW inner hole loops)
      * placed in local right-handed frame (origin a, x_dir b, z_dir c) along +z_dir
-     * by nonzero height p0. Profile loops live at [profile_loop_offset,
+     * by nonzero height p0. Optional draft taper angle p1 in (-85, 85) degrees
+     * (default 0): positive p1 tapers walls inward toward the extruded end face
+     * (signed offset = -|p0| * tan(p1) along each loop's right-hand material-outward
+     * normal, shrinking the outer loop and expanding inner hole loops cleanly).
+     * Profile loops live at [profile_loop_offset,
      * profile_loop_offset + profile_loop_count) in the side-table. */
     CAD_FEATURE_OP_EXTRUDE = 12,
     /* Revolve a 2D (r >= 0, z) polygon profile (outer CCW loop + optional CW hole loops)
@@ -1168,13 +1172,24 @@ typedef enum cad_feature_opcode {
      * reference frame built from z_ref = nonzero `a` (default (0,0,1)) and optional x_ref = nonzero `b`.
      * When CAD_FEATURE_FACE_SELECT_FEATURE_TAG is set, `tool` is a non-consuming metadata reference
      * to op index in [0, i) whose ElementMap feature tag filters candidate open faces. */
-    CAD_FEATURE_OP_SHELL = 19
+    CAD_FEATURE_OP_SHELL = 19,
+    /* Mirror `target` solid across plane passing through origin `a` with nonzero normal `b`
+     * (consumes `target`). Set CAD_FEATURE_OP_FLAG_MIRROR_KEEP_ORIGINAL in `flags` to retain
+     * and fuse/combine the original solid with the mirrored copy in one operation. */
+    CAD_FEATURE_OP_MIRROR = 20,
+    /* Apply exact B-Rep mold/cast draft angle `p0` degrees (`-85 < p0 < 85`, `p0 != 0`) to side
+     * faces of `target` solid (consumes `target`) relative to neutral plane `(origin = a,
+     * pull_direction = nonzero b)`. Positive `p0` removes material on the `+pull` side of the
+     * neutral plane. By default (`flags == 0`), selects all faces perpendicular to `pull`
+     * (`|dot(n, unit_pull)| <= 0.05`); set CAD_FEATURE_FACE_SELECT_FEATURE_TAG with non-consuming
+     * `tool` op index in `[0, i)` to draft only side faces tagged by that feature. */
+    CAD_FEATURE_OP_DRAFT = 21
 } cad_feature_opcode;
 
 #define CAD_FEATURE_GRAPH_FLAG_NONE 0u
 #define CAD_FEATURE_GRAPH_FLAG_UNNAMED 1u
 /* Strict mode for mesh/fast-preview backends: fail with CAD_ERROR_UNSUPPORTED
- * instead of passing through B-Rep-only ops (Fillet, Chamfer, Shell). */
+ * instead of passing through B-Rep-only ops (Fillet, Chamfer, Shell, Draft). */
 #define CAD_FEATURE_GRAPH_FLAG_STRICT_BREP_OPS 2u
 /* Per-op flag for CAD_FEATURE_OP_CIRCULAR_PATTERN: translate instances around the
  * orbital circle without rotating each instance's orientation. */
@@ -1183,6 +1198,8 @@ typedef enum cad_feature_opcode {
 #define CAD_FEATURE_OP_FLAG_LOFT_RULED 1u
 /* Per-op flag for CAD_FEATURE_OP_SWEEP: close the 3D spine path into a seamless loop. */
 #define CAD_FEATURE_OP_FLAG_SWEEP_CLOSED 1u
+/* Per-op flag for CAD_FEATURE_OP_MIRROR: retain and fuse/combine original solid with mirrored copy. */
+#define CAD_FEATURE_OP_FLAG_MIRROR_KEEP_ORIGINAL 1u
 /* Per-op edge selector bitflags for CAD_FEATURE_OP_FILLET / CAD_FEATURE_OP_CHAMFER. */
 #define CAD_FEATURE_EDGE_SELECT_ALL 0u
 #define CAD_FEATURE_EDGE_SELECT_TOP 1u

@@ -238,8 +238,24 @@ class PreviewSceneBuilder {
         left + right;
 
       case FeatureGraphOpCode.CUT, FeatureGraphOpCode.HOLE, FeatureGraphOpCode.COMMON,
-        FeatureGraphOpCode.FILLET, FeatureGraphOpCode.CHAMFER, FeatureGraphOpCode.SHELL:
+        FeatureGraphOpCode.FILLET, FeatureGraphOpCode.CHAMFER, FeatureGraphOpCode.SHELL, FeatureGraphOpCode.DRAFT:
         emitProgramOp(occPath, program, loopOffsets, op.target, pose, color, opacity, primitives, depth + 1);
+
+      case FeatureGraphOpCode.MIRROR:
+        final n = norm3(op.bx, op.by, op.bz);
+        final d = op.ax * n.x + op.ay * n.y + op.az * n.z;
+        final mirrorXf = new BlueprintPose(2.0 * d * n.x, 2.0 * d * n.y, 2.0 * d * n.z,
+          1.0 - 2.0 * n.x * n.x, -2.0 * n.y * n.x, -2.0 * n.z * n.x,
+          -2.0 * n.x * n.y, 1.0 - 2.0 * n.y * n.y, -2.0 * n.z * n.y,
+          -2.0 * n.x * n.z, -2.0 * n.y * n.z, 1.0 - 2.0 * n.z * n.z);
+        var count = 0;
+        if ((op.flags & FeatureGraphOpCode.FLAG_MIRROR_KEEP_ORIGINAL) != 0) {
+          count += emitProgramOp(occPath, program, loopOffsets, op.target, pose, color, opacity, primitives,
+            depth + 1);
+        }
+        count += emitProgramOp(occPath, program, loopOffsets, op.target, pose.compose(mirrorXf), color, opacity,
+          primitives, depth + 1);
+        count;
 
       case FeatureGraphOpCode.TRANSLATE:
         final nextPose = pose.compose(BlueprintPose.translate(op.ax, op.ay, op.az));

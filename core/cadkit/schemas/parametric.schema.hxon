@@ -438,6 +438,7 @@ schema "part" {
     field "source" { type = "reference" }
     field "amount" { type = "quantity:length" }
     field "direction" { type = "List<Float>" default = [0, 0, 1] }
+    field "draft" { type = "quantity:angle" default = 0deg }
     field "reversed" { type = "Bool" default = false }
     field "symmetric" { type = "Bool" default = false }
     field "active" { type = "Bool" default = true }
@@ -575,10 +576,12 @@ schema "part" {
   block "draft" {
     labels = 1
     field "source" { type = "reference" }
-    field "face_axis" { type = "List<Float>" }
-    field "face_name" { type = "String" }
+    field "face_axis" { type = "List<Float>" default = [1, 0, 0] }
+    field "face_name" { type = "String" required = false }
     field "pull" { type = "List<Float>" default = [0, 0, 1] }
     field "offset" { type = "quantity:length" default = 0mm }
+    field "neutral_origin" { type = "List<Float>" required = false }
+    field "feature" { type = "reference" required = false }
     field "angle" { type = "quantity:angle" }
     field "active" { type = "Bool" default = true }
   }

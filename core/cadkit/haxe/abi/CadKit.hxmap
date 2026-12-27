@@ -111,7 +111,9 @@
       "CAD_FEATURE_OP_MESH_INPUT": "MeshInput",
       "CAD_FEATURE_OP_LOFT": "Loft",
       "CAD_FEATURE_OP_SWEEP": "Sweep",
-      "CAD_FEATURE_OP_SHELL": "Shell"
+      "CAD_FEATURE_OP_SHELL": "Shell",
+      "CAD_FEATURE_OP_MIRROR": "Mirror",
+      "CAD_FEATURE_OP_DRAFT": "Draft"
     }
   },
   "resultPolicies": {

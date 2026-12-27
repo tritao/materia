@@ -48,6 +48,8 @@ bool op_uses_target(std::uint32_t opcode) {
     case CAD_FEATURE_OP_LINEAR_PATTERN:
     case CAD_FEATURE_OP_CIRCULAR_PATTERN:
     case CAD_FEATURE_OP_SHELL:
+    case CAD_FEATURE_OP_MIRROR:
+    case CAD_FEATURE_OP_DRAFT:
         return true;
     default:
         return false;
@@ -290,12 +292,13 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
 
             case CAD_FEATURE_OP_FILLET:
             case CAD_FEATURE_OP_CHAMFER:
-            case CAD_FEATURE_OP_SHELL: {
+            case CAD_FEATURE_OP_SHELL:
+            case CAD_FEATURE_OP_DRAFT: {
                 if (strict_brep_ops) {
                     return FeatureGraphStatus::error(
                         CAD_ERROR_UNSUPPORTED,
                         op_prefix(i, op.opcode) +
-                            "B-Rep finish/shell op is not supported in strict Manifold mode");
+                            "B-Rep finish/shell/draft op is not supported in strict Manifold mode");
                 }
                 const auto target_idx = static_cast<std::size_t>(op.target);
                 if (ref_count[target_idx] == 1u) {
@@ -308,22 +311,176 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
                 break;
             }
 
+            case CAD_FEATURE_OP_MIRROR: {
+                const auto target_idx = static_cast<std::size_t>(op.target);
+                const manifold::Manifold& orig = materialize(target_idx);
+                const double n_len = std::sqrt(op.b.x * op.b.x + op.b.y * op.b.y + op.b.z * op.b.z);
+                const manifold::vec3 unit_n(op.b.x / n_len, op.b.y / n_len, op.b.z / n_len);
+                const manifold::vec3 origin(op.a.x, op.a.y, op.a.z);
+                manifold::Manifold mirrored = orig.Translate(-origin).Mirror(unit_n).Translate(origin);
+                if ((op.flags & CAD_FEATURE_OP_FLAG_MIRROR_KEEP_ORIGINAL) != 0u) {
+                    produced.solid = orig + mirrored;
+                } else {
+                    produced.solid = std::move(mirrored);
+                }
+                const auto st = check_manifold_status(produced.solid, op_prefix(i, op.opcode));
+                if (!st.ok()) return st;
+                consumed[target_idx] = true;
+                break;
+            }
+
             case CAD_FEATURE_OP_EXTRUDE: {
                 const auto loops = extract_oriented_profile_loops(request, op, loop_offsets);
-                const manifold::Polygons polys = to_manifold_polygons(loops);
-                const double abs_height = std::abs(op.p0);
-                manifold::Manifold solid = manifold::Manifold::Extrude(polys, abs_height);
+                const auto frame = build_feature_graph_frame(op.c, &op.b);
+                if (std::abs(op.p1) <= 1e-12) {
+                    const manifold::Polygons polys = to_manifold_polygons(loops);
+                    const double abs_height = std::abs(op.p0);
+                    manifold::Manifold solid = manifold::Manifold::Extrude(polys, abs_height);
+                    const auto st = check_manifold_status(solid, op_prefix(i, op.opcode));
+                    if (!st.ok()) return st;
+
+                    const double z_shift = (op.p0 < 0.0) ? op.p0 : 0.0;
+                    const manifold::vec3 origin(
+                        op.a.x + frame.dz.x * z_shift,
+                        op.a.y + frame.dz.y * z_shift,
+                        op.a.z + frame.dz.z * z_shift);
+                    const manifold::mat3x4 xform(
+                        to_mvec3(frame.dx), to_mvec3(frame.dy), to_mvec3(frame.dz), origin);
+                    produced.solid = solid.Transform(xform);
+                    break;
+                }
+
+                constexpr double kPi = 3.14159265358979323846;
+                const double signed_offset = -std::abs(op.p0) * std::tan(op.p1 * (kPi / 180.0));
+                std::vector<std::vector<cad_vec2>> offset_loops(loops.size());
+                for (std::size_t l = 0; l < loops.size(); ++l) {
+                    if (!offset_polygon_loop_2d(loops[l], signed_offset, offset_loops[l])) {
+                        return FeatureGraphStatus::error(
+                            CAD_ERROR_INVALID_ARGUMENT,
+                            op_prefix(i, op.opcode) + "extrude draft angle collapses profile loop " + std::to_string(l));
+                    }
+                }
+
+                const bool pos_h = (op.p0 > 0.0);
+                const double z_bot = pos_h ? 0.0 : op.p0;
+                const double z_top = pos_h ? op.p0 : 0.0;
+                const auto& bot_loops = pos_h ? loops : offset_loops;
+                const auto& top_loops = pos_h ? offset_loops : loops;
+
+                std::vector<std::size_t> loop_vert_starts;
+                loop_vert_starts.reserve(loops.size());
+                std::size_t verts_per_cap = 0u;
+                for (const auto& lp : loops) {
+                    loop_vert_starts.push_back(verts_per_cap);
+                    verts_per_cap += lp.size();
+                }
+
+                manifold::MeshGL64 mesh_gl;
+                mesh_gl.numProp = 3;
+                mesh_gl.vertProperties.reserve(verts_per_cap * 2u * 3u);
+                for (const auto& lp : bot_loops) {
+                    for (const auto& pt : lp) {
+                        mesh_gl.vertProperties.push_back(pt.x);
+                        mesh_gl.vertProperties.push_back(pt.y);
+                        mesh_gl.vertProperties.push_back(z_bot);
+                    }
+                }
+                for (const auto& lp : top_loops) {
+                    for (const auto& pt : lp) {
+                        mesh_gl.vertProperties.push_back(pt.x);
+                        mesh_gl.vertProperties.push_back(pt.y);
+                        mesh_gl.vertProperties.push_back(z_top);
+                    }
+                }
+
+                auto bot_idx = [](std::size_t local_v) -> std::uint64_t {
+                    return static_cast<std::uint64_t>(local_v);
+                };
+                auto top_idx = [verts_per_cap](std::size_t local_v) -> std::uint64_t {
+                    return static_cast<std::uint64_t>(verts_per_cap + local_v);
+                };
+
+                auto build_polys_idx = [&](const std::vector<std::vector<cad_vec2>>& cap_loops) {
+                    manifold::PolygonsIdx polys_idx;
+                    polys_idx.reserve(cap_loops.size());
+                    for (std::size_t l = 0; l < cap_loops.size(); ++l) {
+                        manifold::SimplePolygonIdx poly;
+                        poly.reserve(cap_loops[l].size());
+                        const std::size_t off = loop_vert_starts[l];
+                        for (std::size_t j = 0; j < cap_loops[l].size(); ++j) {
+                            poly.push_back({{cap_loops[l][j].x, cap_loops[l][j].y}, static_cast<int>(off + j)});
+                        }
+                        polys_idx.push_back(std::move(poly));
+                    }
+                    return polys_idx;
+                };
+
+                const auto bot_tris = manifold::TriangulateIdx(build_polys_idx(bot_loops));
+                const auto top_tris = manifold::TriangulateIdx(build_polys_idx(top_loops));
+                if (bot_tris.empty() || top_tris.empty()) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_OPERATION_FAILED,
+                        op_prefix(i, op.opcode) + "drafted extrude cap triangulation produced no triangles");
+                }
+
+                mesh_gl.triVerts.reserve((bot_tris.size() + top_tris.size() + verts_per_cap * 2u) * 3u);
+                for (const auto& tri : bot_tris) {
+                    mesh_gl.triVerts.push_back(bot_idx(static_cast<std::size_t>(tri[0])));
+                    mesh_gl.triVerts.push_back(bot_idx(static_cast<std::size_t>(tri[2])));
+                    mesh_gl.triVerts.push_back(bot_idx(static_cast<std::size_t>(tri[1])));
+                }
+                for (const auto& tri : top_tris) {
+                    mesh_gl.triVerts.push_back(top_idx(static_cast<std::size_t>(tri[0])));
+                    mesh_gl.triVerts.push_back(top_idx(static_cast<std::size_t>(tri[1])));
+                    mesh_gl.triVerts.push_back(top_idx(static_cast<std::size_t>(tri[2])));
+                }
+
+                auto vtx_dist_sq = [&](std::uint64_t ia, std::uint64_t ib) -> double {
+                    const std::size_t pa = static_cast<std::size_t>(ia) * 3u;
+                    const std::size_t pb = static_cast<std::size_t>(ib) * 3u;
+                    const double dx = mesh_gl.vertProperties[pb + 0u] - mesh_gl.vertProperties[pa + 0u];
+                    const double dy = mesh_gl.vertProperties[pb + 1u] - mesh_gl.vertProperties[pa + 1u];
+                    const double dz = mesh_gl.vertProperties[pb + 2u] - mesh_gl.vertProperties[pa + 2u];
+                    return dx * dx + dy * dy + dz * dz;
+                };
+
+                for (std::size_t l = 0; l < loops.size(); ++l) {
+                    const std::size_t n_l = loops[l].size();
+                    const std::size_t off = loop_vert_starts[l];
+                    for (std::size_t j = 0; j < n_l; ++j) {
+                        const std::size_t jn = (j + 1u == n_l) ? 0u : (j + 1u);
+                        const std::uint64_t a = bot_idx(off + j);
+                        const std::uint64_t b = bot_idx(off + jn);
+                        const std::uint64_t c = top_idx(off + jn);
+                        const std::uint64_t d = top_idx(off + j);
+                        if (vtx_dist_sq(a, c) <= vtx_dist_sq(b, d)) {
+                            mesh_gl.triVerts.push_back(a);
+                            mesh_gl.triVerts.push_back(b);
+                            mesh_gl.triVerts.push_back(c);
+                            mesh_gl.triVerts.push_back(a);
+                            mesh_gl.triVerts.push_back(c);
+                            mesh_gl.triVerts.push_back(d);
+                        } else {
+                            mesh_gl.triVerts.push_back(a);
+                            mesh_gl.triVerts.push_back(b);
+                            mesh_gl.triVerts.push_back(d);
+                            mesh_gl.triVerts.push_back(b);
+                            mesh_gl.triVerts.push_back(c);
+                            mesh_gl.triVerts.push_back(d);
+                        }
+                    }
+                }
+
+                manifold::Manifold solid(mesh_gl);
                 const auto st = check_manifold_status(solid, op_prefix(i, op.opcode));
                 if (!st.ok()) return st;
-
-                const auto frame = build_feature_graph_frame(op.c, &op.b);
-                const double z_shift = (op.p0 < 0.0) ? op.p0 : 0.0;
-                const manifold::vec3 origin(
-                    op.a.x + frame.dz.x * z_shift,
-                    op.a.y + frame.dz.y * z_shift,
-                    op.a.z + frame.dz.z * z_shift);
+                if (solid.IsEmpty() || !(solid.Volume() > 0.0)) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_OPERATION_FAILED,
+                        op_prefix(i, op.opcode) + "drafted extrude produced an empty or non-positive-volume solid");
+                }
                 const manifold::mat3x4 xform(
-                    to_mvec3(frame.dx), to_mvec3(frame.dy), to_mvec3(frame.dz), origin);
+                    to_mvec3(frame.dx), to_mvec3(frame.dy), to_mvec3(frame.dz), to_mvec3(op.a));
                 produced.solid = solid.Transform(xform);
                 break;
             }

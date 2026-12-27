@@ -644,3 +644,181 @@ part "Named Face Shell" #nfs1 {
 ';
   Expect.that(FeatureGraphLowerer.tryLowerSource(namedFaceShellHxon).unwrap() == null);
 }
+
+@:test function featureGraphMirrorDraftedExtrudeAndDraftEncodingBoundsAndLowering():Void {
+  // 1. Mirror encoding (`plane: "YZ"`, `keepOriginal: true`, tilted normal) & exact reflected/unioned bounds.
+  final mirCopyProg = FeatureGraphProgram.fromFeatures([
+    new BlueprintFeature("arm", "box", [
+      "x" => Units.lengthMm(30.0),
+      "y" => Units.lengthMm(12.0),
+      "z" => Units.lengthMm(10.0),
+      "align" => List([Text("min"), Text("min"), Text("min")])
+    ]),
+    new BlueprintFeature("mir", "mirror", [
+      "source" => Text("arm"),
+      "plane" => Text("YZ")
+    ])
+  ]).unwrap();
+  Expect.equal(mirCopyProg.ops.length, 2);
+  Expect.equal(mirCopyProg.ops[1].opcode, FeatureGraphOpCode.MIRROR);
+  Expect.equal(mirCopyProg.ops[1].flags, 0);
+  Expect.equal(mirCopyProg.ops[1].target, 0);
+  Expect.that(approx(mirCopyProg.ops[1].bx, 1.0));
+  final mirCopyB = FeatureGraphProgram.estimateBounds(mirCopyProg);
+  Expect.that(mirCopyB != null);
+  if (mirCopyB != null) {
+    Expect.that(approx(mirCopyB.minX, -30.0, 1e-3));
+    Expect.that(approx(mirCopyB.maxX, 0.0, 1e-3));
+    Expect.that(approx(mirCopyB.minY, 0.0, 1e-3));
+    Expect.that(approx(mirCopyB.maxY, 12.0, 1e-3));
+  }
+
+  final mirJoinProg = FeatureGraphProgram.fromFeatures([
+    new BlueprintFeature("arm", "box", [
+      "x" => Units.lengthMm(30.0),
+      "y" => Units.lengthMm(12.0),
+      "z" => Units.lengthMm(10.0),
+      "align" => List([Text("min"), Text("min"), Text("min")])
+    ]),
+    new BlueprintFeature("sym", "mirror", [
+      "source" => Text("arm"),
+      "plane" => Text("YZ"),
+      "keepOriginal" => Boolean(true)
+    ])
+  ]).unwrap();
+  Expect.equal(mirJoinProg.ops[1].flags, FeatureGraphOpCode.FLAG_MIRROR_KEEP_ORIGINAL);
+  final mirJoinB = FeatureGraphProgram.estimateBounds(mirJoinProg);
+  Expect.that(mirJoinB != null);
+  if (mirJoinB != null) {
+    Expect.that(approx(mirJoinB.minX, -30.0, 1e-3));
+    Expect.that(approx(mirJoinB.maxX, 30.0, 1e-3));
+  }
+
+  // 2. Drafted Extrude (`draft` angle quantity 10deg & negative outward flare -5deg) + exact bounds!
+  final draftExtProg = FeatureGraphProgram.fromFeatures([
+    new BlueprintFeature("taper", "extrude", [
+      "shape" => Text("rect"),
+      "width" => Units.lengthMm(40.0),
+      "height" => Units.lengthMm(40.0),
+      "amount" => Units.lengthMm(20.0),
+      "draft" => Number(10.0 * (Math.PI / 180.0), "angle")
+    ])
+  ]).unwrap();
+  Expect.equal(draftExtProg.ops[0].opcode, FeatureGraphOpCode.EXTRUDE);
+  Expect.that(approx(draftExtProg.ops[0].p0, 20.0));
+  Expect.that(approx(draftExtProg.ops[0].p1, 10.0, 1e-6));
+  final draftExtB = FeatureGraphProgram.estimateBounds(draftExtProg);
+  Expect.that(draftExtB != null);
+  if (draftExtB != null) {
+    Expect.that(approx(draftExtB.minX, -20.0, 1e-3));
+    Expect.that(approx(draftExtB.maxX, 20.0, 1e-3));
+    Expect.that(approx(draftExtB.maxZ, 20.0, 1e-3));
+  }
+
+  final flareExtProg = FeatureGraphProgram.fromFeatures([
+    new BlueprintFeature("flare", "extrude", [
+      "shape" => Text("rect"),
+      "width" => Units.lengthMm(40.0),
+      "height" => Units.lengthMm(40.0),
+      "amount" => Units.lengthMm(20.0),
+      "draftDeg" => Number(-10.0, "")
+    ])
+  ]).unwrap();
+  final flareB = FeatureGraphProgram.estimateBounds(flareExtProg);
+  final expectedFlareHalf = 20.0 + 20.0 * Math.tan(10.0 * (Math.PI / 180.0));
+  Expect.that(flareB != null);
+  if (flareB != null) {
+    Expect.that(approx(flareB.minX, -expectedFlareHalf, 1e-3));
+    Expect.that(approx(flareB.maxX, expectedFlareHalf, 1e-3));
+  }
+
+  // 3. Draft op encoding (neutralOrigin, pull, angle quantity, non-consuming feature tag)
+  final draftProg = FeatureGraphProgram.fromFeatures([
+    new BlueprintFeature("base", "box", [
+      "x" => Units.lengthMm(60.0),
+      "y" => Units.lengthMm(40.0),
+      "z" => Units.lengthMm(20.0)
+    ]),
+    new BlueprintFeature("boss", "box", [
+      "x" => Units.lengthMm(20.0),
+      "y" => Units.lengthMm(20.0),
+      "z" => Units.lengthMm(15.0),
+      "oz" => Units.lengthMm(20.0)
+    ]),
+    new BlueprintFeature("joined", "fuse", ["first" => Text("base"), "second" => Text("boss")]),
+    new BlueprintFeature("taper", "draft", [
+      "source" => Text("joined"),
+      "angle" => Number(5.0 * (Math.PI / 180.0), "angle"),
+      "pull" => List([Number(0.0, ""), Number(0.0, ""), Number(1.0, "")]),
+      "z" => Units.lengthMm(20.0),
+      "feature" => Text("boss")
+    ])
+  ]).unwrap();
+  Expect.equal(draftProg.ops.length, 4);
+  Expect.equal(draftProg.ops[3].opcode, FeatureGraphOpCode.DRAFT);
+  Expect.equal(draftProg.ops[3].target, 2);
+  Expect.equal(draftProg.ops[3].tool, 1);
+  Expect.equal(draftProg.ops[3].flags, FeatureGraphOpCode.FACE_SELECT_FEATURE_TAG);
+  Expect.that(approx(draftProg.ops[3].az, 20.0));
+  Expect.that(approx(draftProg.ops[3].p0, 5.0, 1e-6));
+
+  // 4. .part.hxon lowering for mirror, drafted extrude, all-wall draft, & named-face draft fallback!
+  final mirrorHxon =
+    '
+part "Mirrored Bracket" #mb1 {
+  length_unit = "mm"
+  block "Half" #h1 { x = 20mm y = 10mm z = 8mm align = ["min", "min", "min"] }
+  mirror "Full" #m1 { source = #h1 normal = [1, 0, 0] offset = 0mm mode = "fuse" }
+}
+';
+  final mirHxonProg = FeatureGraphLowerer.lowerHxonPart(mirrorHxon).unwrap();
+  Expect.that(mirHxonProg != null);
+  if (mirHxonProg != null) {
+    Expect.equal(mirHxonProg.ops.length, 2);
+    Expect.equal(mirHxonProg.ops[1].opcode, FeatureGraphOpCode.MIRROR);
+    Expect.equal(mirHxonProg.ops[1].flags, FeatureGraphOpCode.FLAG_MIRROR_KEEP_ORIGINAL);
+  }
+
+  final draftedExtHxon =
+    '
+part "Tapered Cup" #tc1 {
+  length_unit = "mm"
+  sketch "Base" #s1 { profile = "rectangle" width = 40mm height = 40mm }
+  extrude "Wall" #e1 { source = #s1 amount = 20mm draft = 10deg }
+}
+';
+  final dExtHxonProg = FeatureGraphLowerer.lowerHxonPart(draftedExtHxon).unwrap();
+  Expect.that(dExtHxonProg != null);
+  if (dExtHxonProg != null) {
+    Expect.equal(dExtHxonProg.ops.length, 1);
+    Expect.equal(dExtHxonProg.ops[0].opcode, FeatureGraphOpCode.EXTRUDE);
+    Expect.that(approx(dExtHxonProg.ops[0].p1, 10.0, 1e-6));
+  }
+
+  final allWallDraftHxon =
+    '
+part "Drafted Block" #db1 {
+  length_unit = "mm"
+  block "Blank" #b1 { x = 60mm y = 40mm z = 20mm }
+  draft "Taper" #d1 { source = #b1 pull = [0, 0, 1] offset = 0mm angle = 5deg }
+}
+';
+  final draftHxonProg = FeatureGraphLowerer.lowerHxonPart(allWallDraftHxon).unwrap();
+  Expect.that(draftHxonProg != null);
+  if (draftHxonProg != null) {
+    Expect.equal(draftHxonProg.ops.length, 2);
+    Expect.equal(draftHxonProg.ops[1].opcode, FeatureGraphOpCode.DRAFT);
+    Expect.that(approx(draftHxonProg.ops[1].p0, 5.0, 1e-6));
+  }
+
+  // Named single-face draft (like examples/drafted-tray.part.hxon) cleanly falls back to DocumentHxon.
+  final namedDraftHxon =
+    '
+part "Single Wall Draft" #swd1 {
+  length_unit = "mm"
+  block "Blank" #b1 { x = 60mm y = 40mm z = 20mm }
+  draft "Taper" #d1 { source = #b1 face_axis = [1, 0, 0] face_name = "hxon-b1:box.+x" pull = [0, 0, 1] offset = 0mm angle = 8deg }
+}
+';
+  Expect.that(FeatureGraphLowerer.tryLowerSource(namedDraftHxon).unwrap() == null);
+}
