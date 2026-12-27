@@ -1,6 +1,6 @@
 package app.project;
 
-import app.bim.BimInspectorDescriptors;
+import bimkit.ui.BimInspectorDescriptors;
 import app.ui.EditorScene;
 import cadkit.modeling.AssemblyDrag;
 import cadkit.modeling.AssemblyMateDrag;

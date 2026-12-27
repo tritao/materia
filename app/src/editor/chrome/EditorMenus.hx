@@ -1,8 +1,8 @@
 package app.editor.chrome;
 
 import app.Main.ReferenceEditorApp;
+import app.core.ui.EditorWorkspaceLayout;
 import app.editor.viewport.ViewportOrientationCube;
-import app.ui.EditorWorkspaceLayout;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;

@@ -1,5 +1,7 @@
 package app.editor;
 
+import app.core.editor.ObjectKindAction;
+
 import app.cad.CadDocumentSession;
 import app.ui.EditorScene;
 import haxeon.ui.properties.PropertyDescriptor;

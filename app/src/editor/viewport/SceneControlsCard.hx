@@ -1,6 +1,6 @@
 package app.editor.viewport;
 
-import app.editor.chrome.StyledBox;
+import app.core.editor.chrome.StyledBox;
 import app.editor.machine.MissionStatusView;
 import haxeon.ui.Length;
 import haxeon.ui.Color;

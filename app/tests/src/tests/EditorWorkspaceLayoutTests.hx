@@ -1,6 +1,6 @@
 package tests;
 
-import app.ui.EditorWorkspaceLayout;
+import app.core.ui.EditorWorkspaceLayout;
 import haxeon.ui.docking.DockNode;
 import haxeon.ui.docking.DockNode.DockSplitAxis;
 

@@ -1,13 +1,13 @@
 package app.editor.viewport;
 
 import app.blueprint.FrameAssemblyDrag;
+import app.core.ui.PerspectiveCamera;
+import app.core.ui.ViewportAnnotations;
 import app.project.SceneCollision.SceneCollisionPair;
 import app.simulation.ViewportRobotAnnotations;
 import app.simulation.ViewportRobotAnnotations.ViewportRobotAnnotation;
 import app.ui.EditorScene;
 import app.ui.EditorScene.EditorSceneObject;
-import app.ui.PerspectiveCamera;
-import app.ui.ViewportAnnotations;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;
 import haxeon.ui.Path.PathBuilder;

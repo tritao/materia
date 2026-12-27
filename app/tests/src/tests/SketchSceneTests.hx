@@ -1,14 +1,14 @@
 package tests;
 
 import app.Present;
+import app.core.ui.PerspectiveCamera;
+import app.core.ui.PerspectiveCamera.PerspectivePlanePoint;
+import app.core.ui.PerspectiveCamera.PerspectiveScreenPoint;
 import app.editor.sketch.SketchViewportInput;
 import app.editor.sketch.SketchViewportInput.SketchViewportPoint;
 import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;
 import app.ui.EditorScene.EditorSceneObject;
-import app.ui.PerspectiveCamera;
-import app.ui.PerspectiveCamera.PerspectivePlanePoint;
-import app.ui.PerspectiveCamera.PerspectiveScreenPoint;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.edit.SketchAnnotation;
 import cadkit.sketch.edit.SketchEditor;

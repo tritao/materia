@@ -1,9 +1,9 @@
 package app.blueprint;
 
-import app.drawing.DrawingSurface;
+import app.core.drawing.DrawingSurface;
+import app.core.ui.PerspectiveCamera;
+import app.core.ui.PerspectiveCamera.PerspectiveScreenPoint;
 import app.ui.EditorScene;
-import app.ui.PerspectiveCamera;
-import app.ui.PerspectiveCamera.PerspectiveScreenPoint;
 import cadkit.modeling.Plane;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;

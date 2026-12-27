@@ -1,8 +1,12 @@
 package app.workbench;
 
+import app.core.workbench.Workbench;
+import app.core.workbench.WorkbenchDescriptor;
+
 import app.Main.ReferenceEditorApp;
 import app.cad.PartHandles;
 import app.cad.PartSolidDraft;
+import app.core.hxon.HxonSchemaInspector;
 import app.editor.InspectorPanel;
 import app.editor.blueprint.FamilyPublishPanel;
 import app.editor.cad.CadInspectorSections;
@@ -14,7 +18,6 @@ import app.editor.cad.PartTimeline;
 import app.editor.cad.SheetBendOverlayLayer;
 import app.editor.cad.SheetWorkflowPanel;
 import app.editor.commands.CadCommands;
-import app.hxon.HxonSchemaInspector;
 import app.ui.EditorScene;
 import app.ui.EditorScene.EditorSceneObject;
 import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;

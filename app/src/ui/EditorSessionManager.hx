@@ -1,5 +1,10 @@
 package app.ui;
 
+import app.core.ui.AppSettings;
+import app.core.ui.EditorMode;
+import app.core.ui.EditorStyles;
+import app.core.ui.EditorWorkspaceLayout;
+
 import app.Main.ReferenceEditorApp;
 import app.editor.HierarchyPanel;
 import app.editor.InspectorPanel;

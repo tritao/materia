@@ -1,8 +1,8 @@
+import app.core.ui.ViewportAnnotations;
 import app.simulation.SensorConfiguration;
 import app.simulation.ViewportRobotAnnotations;
 import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;
-import app.ui.ViewportAnnotations;
 import haxeon.platform.event.EventPump;
 import haxeon.ui.Canvas;
 import haxeon.ui.DisplayList;

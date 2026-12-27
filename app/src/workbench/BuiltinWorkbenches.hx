@@ -1,10 +1,14 @@
 package app.workbench;
 
-import app.bim.ArchitectureSession;
+import app.core.workbench.Workbench;
+import app.core.workbench.WorkbenchFactories;
+import app.core.workbench.WorkbenchRegistry;
+
 import app.editor.ObjectKindProvider;
 import app.editor.ObjectKindRegistry;
 import app.workbench.WorkbenchCapabilities.ObjectKindContributor;
 import app.workbench.WorkbenchCapabilities.WorkbenchObjectKinds;
+import bimkit.ui.ArchitectureSession;
 
 /**
  * Composes the workbenches each document ships with (same on desktop and browser), plus any
@@ -70,7 +74,7 @@ class BuiltinWorkbenches {
 
   /** New instances of the document-local workbenches each building document has. */
   public static function architecture(state:ArchitectureSession):Array<Workbench> {
-    final result:Array<Workbench> = [app.plugins.LgsWorkbench(state)];
+    final result:Array<Workbench> = [framingkit.ui.LgsWorkbench(state)];
     for (factory in architecturePluginFactories) result.push(factory(state));
     return result;
   }

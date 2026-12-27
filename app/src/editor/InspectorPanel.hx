@@ -1,7 +1,7 @@
 package app.editor;
 
 import app.Main.ReferenceEditorApp;
-import app.editor.chrome.StyledBox;
+import app.core.editor.chrome.StyledBox;
 import app.ui.EditorScene.EditorSceneObject;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;

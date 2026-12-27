@@ -1,5 +1,8 @@
 package app.workbench;
 
+import app.core.workbench.Workbench;
+import app.core.workbench.WorkbenchDescriptor;
+
 import app.Main.ReferenceEditorApp;
 import app.editor.sketch.SketchCommands;
 import app.editor.sketch.SketchPanel;

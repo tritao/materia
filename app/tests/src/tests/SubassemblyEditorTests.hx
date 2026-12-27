@@ -494,7 +494,7 @@ class SubassemblyEditorTests {
     click("Cancel placement");
     insert("b2");
     final draft = session.activeInsertion() ?? throw Exception("No draft");
-    final camera = app.ui.PerspectiveCamera();
+    final camera = app.core.ui.PerspectiveCamera();
     camera.setAngle(-Math.PI / 2, 0.65);
     camera.setOrthographic(true);
     camera.setTarget(0, 0, 0, 0.3);

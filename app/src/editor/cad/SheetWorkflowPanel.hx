@@ -1,8 +1,8 @@
 package app.editor.cad;
 
 import app.Main.ReferenceEditorApp;
-import app.drawing.DrawingSurface;
-import app.ui.EditorWorkspaceLayout;
+import app.core.drawing.DrawingSurface;
+import app.core.ui.EditorWorkspaceLayout;
 import haxeon.ui.Color;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;

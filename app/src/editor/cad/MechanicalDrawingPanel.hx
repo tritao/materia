@@ -1,12 +1,12 @@
 package app.editor.cad;
 
 import app.Main.ReferenceEditorApp;
-import app.bim.SheetSettings.BackgroundExport;
 import app.blueprint.BlueprintAssemblyExporter;
 import app.blueprint.BlueprintAssemblyExporter.BlueprintExportKind;
-import app.drawing.PaperSheetCanvas;
+import app.core.drawing.PaperSheetCanvas;
+import app.core.project.BackgroundExport;
+import app.core.ui.ViewportAnnotations;
 import app.editor.cad.MechanicalDrawingSession.DrawingTool;
-import app.ui.ViewportAnnotations;
 import drawingkit.SheetPdf;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;

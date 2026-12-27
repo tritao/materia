@@ -1,13 +1,13 @@
 package app.cad;
 
-import app.drawing.DrawingSurface;
+import app.core.drawing.DrawingSurface;
 import app.editor.viewport.ViewportHandleGizmo;
 import app.ui.EditorScene;
 import app.ui.EditorScene.EditorSceneObject;
-import app.ui.PerspectiveCamera;
-import app.ui.ViewportParameters;
-import app.ui.ViewportParameters.InlineNumericEdit;
-import app.ui.ViewportParameters.PrecisionDrag;
+import app.core.ui.PerspectiveCamera;
+import app.core.ui.ViewportParameters;
+import app.core.ui.ViewportParameters.InlineNumericEdit;
+import app.core.ui.ViewportParameters.PrecisionDrag;
 import cadkit.modeling.Vector;
 import cadkit.parametric.ParameterKind;
 import cadkit.parametric.features.ExtrudeFeature;

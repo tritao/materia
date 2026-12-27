@@ -2,9 +2,9 @@ package app.editor.cad;
 
 import app.blueprint.BlueprintAssemblyExporter;
 import app.blueprint.BlueprintAssemblySession;
-import app.drawing.PaperSheetCanvas.PaperSnapReticle;
-import app.drawing.SheetToolController;
-import app.drawing.SheetToolController.SheetAnnotationTool;
+import app.core.drawing.PaperSheetCanvas.PaperSnapReticle;
+import app.core.drawing.SheetToolController;
+import app.core.drawing.SheetToolController.SheetAnnotationTool;
 import app.editor.FastPreviewController.LatestWinsAsyncWorker;
 import app.ui.EditorScene;
 import cadkit.commands.CadExportHelpers;

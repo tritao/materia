@@ -21,6 +21,9 @@ drawingkit = { workspace = true }
 "projectkit.presentation" = { workspace = true }
 "projectkit.scene" = { workspace = true }
 app = { workspace = true }
+app-core = { workspace = true }
+"bimkit.ui" = { workspace = true }
+"framingkit.ui" = { workspace = true }
 machinekit-tooling = { workspace = true }
 provider-fixture = { path = "provider-fixture" }
 casting-shop = { workspace = true }

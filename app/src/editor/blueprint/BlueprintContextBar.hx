@@ -3,7 +3,7 @@ package app.editor.blueprint;
 import app.Main.ReferenceEditorApp;
 import app.blueprint.BlueprintAssemblySession;
 import app.blueprint.BlueprintScene;
-import app.editor.viewport.ViewportOverlayCard;
+import app.core.editor.viewport.ViewportOverlayCard;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;

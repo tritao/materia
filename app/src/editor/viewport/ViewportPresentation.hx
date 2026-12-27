@@ -1,9 +1,9 @@
 package app.editor.viewport;
 
+import app.core.ui.PerspectiveCamera;
 import app.simulation.ApplicationSimulation.SimulationPoseVisual;
 import app.ui.EditorScene;
 import app.ui.EditorScene.EditorSceneObject;
-import app.ui.PerspectiveCamera;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;

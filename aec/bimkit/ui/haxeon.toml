@@ -1,0 +1,39 @@
+version = 1
+sourceRoots = ["src"]
+rootPackage = "bimkit.ui"
+
+[package]
+name = "bimkit.ui"
+
+[dependencies]
+app-core = { workspace = true }
+archkit = { workspace = true }
+archkit-ifc = { workspace = true }
+bimkit = { workspace = true }
+"bimkit.core" = { workspace = true }
+"bimkit.geometry" = { workspace = true }
+cabinetrykit = { workspace = true }
+cadkit = { workspace = true }
+"cadkit.scene" = { workspace = true }
+codes-pt = { workspace = true }
+deliverykit = { workspace = true }
+drawingkit = { workspace = true }
+framingkit = { workspace = true }
+"framingkit.authoring" = { workspace = true }
+"framingkit.geometry" = { workspace = true }
+haxeon-document = { workspace = true }
+haxeon-expression = { workspace = true }
+haxeon-platform = { workspace = true }
+haxeon-schema = { workspace = true }
+haxeon-ui = { workspace = true }
+materialkit = { workspace = true }
+projectkit = { workspace = true }
+"projectkit.drawing" = { workspace = true }
+"projectkit.scene" = { workspace = true }
+scenekit = { workspace = true }
+terrainkit = { workspace = true }
+
+[format]
+indent = "spaces"
+indentWidth = 2
+lineWidth = 120

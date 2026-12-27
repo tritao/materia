@@ -1,8 +1,8 @@
 package app.cad;
 
+import app.core.ui.PerspectiveCamera;
+import app.core.ui.PerspectiveCamera.PerspectiveScreenPoint;
 import app.project.ProjectDocumentSession;
-import app.ui.PerspectiveCamera;
-import app.ui.PerspectiveCamera.PerspectiveScreenPoint;
 import cadkit.parametric.PlacementFrames;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;

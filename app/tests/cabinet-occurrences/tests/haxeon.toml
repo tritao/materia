@@ -9,5 +9,6 @@ name = "cabinet-occurrence-tests"
 app = { workspace = true }
 archkit = { workspace = true }
 "bimkit.core" = { workspace = true }
+"bimkit.ui" = { workspace = true }
 cabinetrykit = { workspace = true }
 projectkit = { workspace = true }

@@ -6,7 +6,7 @@ import app.cad.CadDocumentSession;
 import app.project.ProjectDocumentSession;
 import app.project.SceneCodec;
 import app.ui.EditorScene;
-import app.ui.PerspectiveCamera;
+import app.core.ui.PerspectiveCamera;
 import cadkit.Shape;
 import cadkit.parametric.EvaluationCancelled;
 import cadkit.parametric.ParametricError;
@@ -1082,7 +1082,7 @@ class CadPlateWorkflowTests {
       final id = scene.selectedId;
       final camera = PerspectiveCamera();
       camera.frame(0.02, 0.0, 0.0, 0.08, 0.05, 0.006, 4.0 / 3.0);
-      final point:app.ui.PerspectiveCamera.PerspectiveScreenPoint = Present.of(camera.project(0.02, 0.0, 0.0, 800,
+      final point:app.core.ui.PerspectiveCamera.PerspectiveScreenPoint = Present.of(camera.project(0.02, 0.0, 0.0, 800,
         600));
       check(point != null, "project target point into perspective viewport");
       final ray = camera.screenRay(point.x, point.y, 800, 600);

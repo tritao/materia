@@ -341,7 +341,7 @@ import nativekit.scene.SceneView;
         check(viewport.advanceCamera(), "the view is turning before the reset");
         viewport.resetView();
         check(!viewport.cameraAnimating() && !viewport.advanceCamera(), "reset ends a turn under way");
-        near(viewport.camera.yaw, app.ui.PerspectiveCamera().yaw, "reset during a turn reaches the reset view");
+        near(viewport.camera.yaw, app.core.ui.PerspectiveCamera().yaw, "reset during a turn reaches the reset view");
         check(viewport.orbitPivot == null, "reset clears the surface pivot");
         touchpadNavigation(ui, viewport, scene, bounds.x, bounds.y, width, height);
 

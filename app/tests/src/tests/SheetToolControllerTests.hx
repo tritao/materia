@@ -1,7 +1,7 @@
 package tests;
 
-import app.drawing.SheetToolController;
-import app.drawing.SheetToolController.SheetAnnotationTool;
+import app.core.drawing.SheetToolController;
+import app.core.drawing.SheetToolController.SheetAnnotationTool;
 import archkit.Plan;
 import archkit.Sheets;
 import drawingkit.Sheet;

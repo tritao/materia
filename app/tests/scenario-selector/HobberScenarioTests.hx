@@ -1,5 +1,5 @@
+import app.core.ui.EditorStyles;
 import app.editor.machine.HobberScenarioSelector;
-import app.ui.EditorStyles;
 import haxeon.platform.app.Runtime;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;

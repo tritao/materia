@@ -1,5 +1,8 @@
 package app.workbench;
 
+import app.core.workbench.Workbench;
+import app.core.workbench.WorkbenchDescriptor;
+
 import app.Main.ReferenceEditorApp;
 import app.editor.commands.MachiningCommands;
 import app.editor.machine.HobberScenePanel;

@@ -1,7 +1,7 @@
 package app.editor.machine;
 
 import app.cad.CadDocumentSession;
-import app.editor.ObjectKindAction;
+import app.core.editor.ObjectKindAction;
 import app.ui.EditorScene;
 import haxeon.animation.AnimationAsset;
 import haxeon.animation.AnimationInstance;

@@ -1,9 +1,9 @@
 package app.editor.commands;
 
 import app.Main.ReferenceEditorApp;
+import app.core.ui.AppSettings;
 import app.editor.viewport.ViewportOrientationCube;
 import app.editor.viewport.ViewportState;
-import app.ui.AppSettings;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.Shortcut;
 import haxeon.ui.core.UiEvent.UiModifier;

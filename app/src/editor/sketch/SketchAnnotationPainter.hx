@@ -1,6 +1,6 @@
 package app.editor.sketch;
 
-import app.ui.PerspectiveCamera.PerspectiveScreenPoint;
+import app.core.ui.PerspectiveCamera.PerspectiveScreenPoint;
 import cadkit.sketch.edit.HudField;
 import cadkit.sketch.edit.SketchAnnotation;
 import haxeon.ui.Canvas;

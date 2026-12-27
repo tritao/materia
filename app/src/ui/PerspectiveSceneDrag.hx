@@ -1,5 +1,7 @@
 package app.ui;
 
+import app.core.ui.PerspectiveCamera;
+
 /** One previewed perspective move constrained to the object's world-Z plane. */
 class PerspectiveSceneDrag {
   var currentX:Float;

@@ -3,7 +3,7 @@ package tests;
 import NativeKitScene;
 import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;
-import app.ui.PerspectiveCamera;
+import app.core.ui.PerspectiveCamera;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import cadkit.scene.CadGeometryData;

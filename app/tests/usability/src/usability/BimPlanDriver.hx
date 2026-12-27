@@ -1,8 +1,8 @@
 package usability;
 
-import app.bim.ArchitectureSession;
-import app.bim.FloorPlanEdit.PlanFrame;
 import bimkit.core.Storey;
+import bimkit.ui.ArchitectureSession;
+import bimkit.ui.FloorPlanEdit.PlanFrame;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;

@@ -286,7 +286,8 @@ class BimCabinetryJourney {
     final run = cabinetRun();
     UsabilitySuite.check(run.count == count && run.along == along && run.positiveSide == positive,
       'the run has $count cabinets from $along mm $when, got ${run.count} from ${run.along} mm');
-    final panels = [for (item in bim.building().currentScene().items()) if (item.id.startsWith(PANELS)) item.id].length;
+    final panels =
+      [for (item in bim.building().currentScene().sceneItems()) if (item.id.startsWith(PANELS)) item.id].length;
     UsabilitySuite.check(panels == count * PANELS_EACH, 'the model shows $count cabinets $when, got $panels panels');
   }
 
@@ -296,7 +297,7 @@ class BimCabinetryJourney {
     final found = wall?.cabinetRun?.count ?? 0;
     UsabilitySuite.check(found == count, 'the wall has $count cabinets $when, got $found');
     final start = 'hxon:$id:derived:';
-    final panels = [for (item in bim.building().currentScene().items())
+    final panels = [for (item in bim.building().currentScene().sceneItems())
       if (item.id.startsWith(start) && item.id.contains("/cabinet/")) item.id].length;
     UsabilitySuite.check(panels == count * PANELS_EACH, 'the model shows $count cabinets $when, got $panels panels');
   }

@@ -17,13 +17,13 @@ import app.editor.viewport.ViewportClipPlane;
 import app.editor.viewport.ViewportClipPlane.SectionClipState;
 import app.editor.viewport.ViewportHandleGizmo;
 import app.editor.viewport.ViewportOrientationCube;
-import app.editor.viewport.ViewportOverlayLayer;
-import app.editor.viewport.ViewportOverlayLayer.ViewportOverlayStack;
+import app.core.editor.viewport.ViewportOverlayLayer;
+import app.core.editor.viewport.ViewportOverlayLayer.ViewportOverlayStack;
 import app.editor.viewport.ViewportSketchOverlay;
 import app.model.SceneCadFeatures;
 import app.ui.EditorSessionManager;
-import app.ui.EditorWorkspaceLayout;
-import app.ui.PerspectiveCamera;
+import app.core.ui.EditorWorkspaceLayout;
+import app.core.ui.PerspectiveCamera;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchConstraint;
@@ -607,8 +607,8 @@ class PartCadParityTests {
     check(sheet.views.exists(v -> v.id == "Section A-A"), "Drawing sheet includes Section A-A cut view");
 
     // 3. Shared SheetRenderer dash pattern parsing (space- and comma-separated SVG dash arrays).
-    final hiddenDash = app.drawing.SheetRenderer.parseDashPattern("1.5 1.0", 2.0);
-    final centreDash = app.drawing.SheetRenderer.parseDashPattern("4.0 1.0 0.8 1.0", 2.0);
+    final hiddenDash = app.core.drawing.SheetRenderer.parseDashPattern("1.5 1.0", 2.0);
+    final centreDash = app.core.drawing.SheetRenderer.parseDashPattern("4.0 1.0 0.8 1.0", 2.0);
     check(hiddenDash.length == 2 && centreDash.length == 4,
       'SheetRenderer parses space-separated hidden/centre dash patterns (${hiddenDash.length}, ${centreDash.length})');
 

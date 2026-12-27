@@ -67,7 +67,7 @@ class LinkedCatalogTests {
     empty("Opened");
 
     // Pick the right lug's bore through the viewport, as a user would.
-    final camera = app.ui.PerspectiveCamera();
+    final camera = app.core.ui.PerspectiveCamera();
     camera.setAngle(-Math.PI / 2, 0.65);
     camera.setOrthographic(true);
     camera.setTarget(0, 0, 0, 0.3);

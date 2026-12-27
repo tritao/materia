@@ -1,6 +1,6 @@
 package app.editor.sketch;
 
-import app.workbench.Workbench.WorkbenchHost;
+import app.core.workbench.Workbench.WorkbenchHost;
 import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
 import cadkit.sketch.edit.SketchConstrainer;
 import cadkit.sketch.edit.SketchKeymap;

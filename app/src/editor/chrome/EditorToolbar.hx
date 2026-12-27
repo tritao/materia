@@ -1,11 +1,13 @@
 package app.editor.chrome;
 
+import app.core.editor.chrome.StyledBox;
+
 import app.Main.ReferenceEditorApp;
+import app.core.ui.EditorMode;
+import app.core.ui.EditorStyles;
 import app.editor.machine.MissionStatusView;
 import app.editor.viewport.PresentationControls;
 import app.editor.viewport.SceneControlsCard;
-import app.ui.EditorMode;
-import app.ui.EditorStyles;
 import app.ui.PresentationViewportController;
 import cadkit.scene.CadEdgeModes;
 import haxeon.ui.Insets;

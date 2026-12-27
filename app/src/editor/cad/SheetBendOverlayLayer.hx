@@ -1,9 +1,9 @@
 package app.editor.cad;
 
-import app.editor.viewport.ViewportOverlayLayer;
+import app.core.editor.viewport.ViewportOverlayLayer;
+import app.core.ui.PerspectiveCamera;
 import app.model.SceneCadFeatures;
 import app.ui.EditorScene;
-import app.ui.PerspectiveCamera;
 import cadkit.modeling.Vector;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;

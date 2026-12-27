@@ -1,7 +1,8 @@
 package app.project;
 
-import app.bim.ArchitectureSession;
-import app.bim.SiteSession;
+import app.core.project.DocumentSessionSurface;
+import app.core.project.SceneFileDialogs;
+
 import app.blueprint.BlueprintAssemblySession;
 import app.blueprint.BlueprintScene;
 import app.blueprint.GeneratedAssemblyScene;
@@ -13,6 +14,10 @@ import app.blueprint.RecipeProject;
 import app.cad.FamilyDraft;
 import app.cad.HxonPartProject;
 import app.cad.PatternDraft;
+import app.core.ui.SceneSurface;
+import app.core.workbench.Workbench.WorkbenchContext;
+import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
+import app.core.workbench.WorkbenchRegistry;
 import app.editor.ObjectKindRegistry;
 import app.project.HxonDocumentOpener.HxonDocumentOpenerRegistry;
 import app.project.HxonDocumentOpener.HxonOpenContext;
@@ -20,11 +25,9 @@ import app.project.ProjectSceneRecord.ProjectFieldOverride;
 import app.project.ScriptOwnership.ScriptMaterialization;
 import app.simulation.SensorConfiguration;
 import app.ui.EditorScene;
-import app.ui.SceneSurface;
 import app.workbench.BuiltinWorkbenches;
-import app.workbench.Workbench.WorkbenchContext;
-import app.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
-import app.workbench.WorkbenchRegistry;
+import bimkit.ui.ArchitectureSession;
+import bimkit.ui.SiteSession;
 import cadkit.modeling.AssemblyMateJoints.AssemblyMateJoint;
 import cadkit.modeling.AssemblyMateSolver.AssemblyMateSolveResult;
 import cadkit.modeling.AssemblyState;

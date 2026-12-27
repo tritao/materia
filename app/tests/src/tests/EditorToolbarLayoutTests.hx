@@ -1,7 +1,7 @@
 package tests;
 
-import app.ui.EditorToolbarLayout;
-import app.ui.EditorToolbarLayout.EditorToolbarDensity;
+import app.core.ui.EditorToolbarLayout;
+import app.core.ui.EditorToolbarLayout.EditorToolbarDensity;
 
 class EditorToolbarLayoutTests {
   public static function main():Int {

@@ -1,5 +1,7 @@
 package app.editor.chrome;
 
+import app.core.editor.chrome.StyledBox;
+
 import app.editor.chrome.DocumentTabBar.DocumentTab;
 import app.project.DesignProject;
 import haxeon.ui.Insets;
@@ -161,7 +163,7 @@ class ProjectBrowserPanel {
     final badgeView:Null<View> = badge == null ? null : Text(badge, null, tokens.textSecondary,
       TextStyleOverride.text(haxeon.ui.Length.px(11.0)));
     final button = Button(item.label, style, item.onSelect, blocked == null, ButtonVariant.Navigation, item.active,
-      [app.ui.EditorStyles.ToolbarButton], item.icon, trailingView: badgeView, ellipsizeLabel: true,
+      [app.core.ui.EditorStyles.ToolbarButton], item.icon, trailingView: badgeView, ellipsizeLabel: true,
       iconSize: haxeon.ui.Length.px(14.0),
       accessibilityLabel: badge == null ? null : item.label + " (" + badge.toLowerCase() + ")");
     final hint = blocked ?? item.hint;

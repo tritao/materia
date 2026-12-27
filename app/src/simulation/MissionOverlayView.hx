@@ -1,6 +1,6 @@
 package app.simulation;
 
-import app.ui.PerspectiveCamera;
+import app.core.ui.PerspectiveCamera;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;
 import haxeon.ui.Path.PathBuilder;

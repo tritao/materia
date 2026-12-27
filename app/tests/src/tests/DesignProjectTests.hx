@@ -319,7 +319,7 @@ class DesignProjectTests {
   static function tiltedInsertion(session:app.project.ProjectDocumentSession, bore:Int):Void {
     final project = session.mechanical ?? throw Exception("No linked projection");
     final original = project.current.source;
-    final camera = app.ui.PerspectiveCamera();
+    final camera = app.core.ui.PerspectiveCamera();
     camera.setAngle(-Math.PI / 2, 0.65);
     camera.setOrthographic(true);
     camera.setTarget(0, 0, 0, 0.3);
@@ -493,7 +493,7 @@ class DesignProjectTests {
     check(records.length == 2 && Math.abs(records[1].x - records[0].x - 0.1) < 0.00001, "Placement mismatch");
     final volume = first.current.volume("c1");
     check(volume > 0 && Math.abs(first.current.volume("c2") - volume) < 0.001, "Part instance mismatch");
-    final camera = app.ui.PerspectiveCamera();
+    final camera = app.core.ui.PerspectiveCamera();
     camera.setAngle(-Math.PI / 2, 0.65);
     camera.setOrthographic(true);
     var preview:Null<app.simulation.ApplicationSimulation.SimulationPoseVisual> = null;
@@ -1134,7 +1134,7 @@ class DesignProjectTests {
 
     check(original.editablePlacementValue("c1", "y") == null && original.setEditablePlacement("c1", "y", 1).isErr()
       && original.setPlacement("c1", "x", 1).isErr(), "Local expression or world placement unlocked");
-    final camera = app.ui.PerspectiveCamera();
+    final camera = app.core.ui.PerspectiveCamera();
     camera.setAngle(-Math.PI / 2, 0.65);
     camera.setOrthographic(true);
     camera.setTarget(0, 0, 0, 0.3);

@@ -6,6 +6,7 @@ import app.Present;
 import haxeon.ui.widgets.text.Text;
 
 import app.Main.ReferenceEditorApp;
+import app.core.ui.PerspectiveCamera;
 import app.project.ProjectDocumentSession;
 import app.project.SceneCodec;
 import app.simulation.ApplicationSimulation;
@@ -13,7 +14,6 @@ import app.simulation.SensorConfiguration;
 import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;
 import app.ui.EditorSceneTree;
-import app.ui.PerspectiveCamera;
 import app.ui.PerspectiveSceneDrag;
 import haxeon.platform.event.EventPump;
 import haxeon.ui.LayoutFrame;

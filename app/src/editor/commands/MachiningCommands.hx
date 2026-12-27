@@ -1,7 +1,7 @@
 package app.editor.commands;
 
-import app.ui.AppSettings;
-import app.workbench.Workbench.WorkbenchHost;
+import app.core.ui.AppSettings;
+import app.core.workbench.Workbench.WorkbenchHost;
 import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
 import app.workbench.WorkbenchCapabilities.PrinterWorkbenchHost;
 import haxeon.ui.core.Command;

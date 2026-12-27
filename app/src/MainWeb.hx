@@ -1,10 +1,10 @@
 package app;
 
+import app.core.project.SceneFileDialogs;
 import app.editor.chrome.ExampleCatalog;
 import app.project.BrowserExamples;
 import app.project.BrowserFiles;
 import app.project.BrowserFiles.OpenedFile;
-import app.project.SceneFileDialogs;
 import projectkit.scene.PreparedSceneCaches;
 
 import app.Main.ReferenceEditorApp;

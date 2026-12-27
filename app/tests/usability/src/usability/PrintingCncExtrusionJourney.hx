@@ -1,6 +1,6 @@
 package usability;
 
-import app.ui.AppSettings;
+import app.core.ui.AppSettings;
 import haxeon.ui.Color;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.RenderNode.LayoutVisualKind;

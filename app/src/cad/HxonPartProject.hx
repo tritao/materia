@@ -2,9 +2,9 @@ package app.cad;
 
 import app.editor.FastPreviewController;
 import app.editor.FastPreviewController.LatestWinsAsyncWorker;
-import app.hxon.HxonCodeState;
-import app.hxon.HxonSourceLinks;
-import app.hxon.HxonSourceLinks.HxonSourceLocation;
+import app.core.hxon.HxonCodeState;
+import app.core.hxon.HxonSourceLinks;
+import app.core.hxon.HxonSourceLinks.HxonSourceLocation;
 import app.project.ProjectEditCoordinator;
 import app.ui.EditorScene;
 import cadkit.modeling.Vector;

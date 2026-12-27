@@ -1,11 +1,11 @@
 package app.project;
 
-import app.bim.ArchitectureSession;
-import app.bim.SiteSession;
 import app.blueprint.BlueprintAssemblySession;
 import app.blueprint.ProjectRecipeController;
 import app.simulation.SensorConfiguration;
 import app.ui.EditorScene;
+import bimkit.ui.ArchitectureSession;
+import bimkit.ui.SiteSession;
 import componentkit.commands.DocumentKindContribution;
 import componentkit.commands.ExtensionCatalog;
 import std.document.Document;

@@ -1,7 +1,7 @@
 package tests;
 
-import app.bim.BimInspectorDescriptors;
 import app.project.ProjectDocumentSession;
+import bimkit.ui.BimInspectorDescriptors;
 import cadkit.parametric.DefinitionInput;
 import cadkit.parametric.DefinitionOutput;
 import cadkit.parametric.Document;
@@ -141,7 +141,7 @@ class BimEditorProjectionTests {
     for (id in ["hxon:p0", "hxon:p5", "hxon:r1:derived:segment/2"]) {
       _ = scene.select(id);
       editing.followSelection(id);
-      check(app.bim.ArchitectureInspector.properties(editing, id).length > 0, "inspect " + id);
+      check(bimkit.ui.ArchitectureInspector.properties(editing, id).length > 0, "inspect " + id);
     }
 
     // Hiding them leaves the building, the plan and the file alone.

@@ -248,14 +248,14 @@ class EnclosureRuntimeTests {
     final installedPresentation = editor.session.presentation;
     check(installedPresentation != null && installedPresentation.views.length == 6,
       "Project installation retains presentation views");
-    editor.switchMode(app.ui.EditorMode.Design);
+    editor.switchMode(app.core.ui.EditorMode.Design);
     editor.resetWorkspace();
     editor.openInspectionCamera();
     check(!editor.workspace.isOpen("inspection-camera"), "Inspection camera cannot open in Design mode");
     editor.requestInspectionCamera();
     check(!editor.workspace.isOpen("inspection-camera"), "Launch camera request waits for Simulate mode");
-    @:privateAccess editor.modeSnapshots.remove(app.ui.EditorMode.Simulate.id);
-    editor.switchMode(app.ui.EditorMode.Simulate);
+    @:privateAccess editor.modeSnapshots.remove(app.core.ui.EditorMode.Simulate.id);
+    editor.switchMode(app.core.ui.EditorMode.Simulate);
     check(editor.workspace.isOpen("inspection-camera") && editor.workspace.isOpen("perspective"),
       "Entering Simulate honours a deferred inspection request");
     check(belowPanel(editor.workspace.root, "sensors", "inspection-camera") && belowPanel(editor.workspace.root,
@@ -266,14 +266,14 @@ class EnclosureRuntimeTests {
     editor.workspace.close("inspection-camera");
     check(editor.workspace.restoreJson(layout) && editor.workspace.isOpen("inspection-camera"),
       "Inspection pane placement survives workspace roundtrip");
-    editor.switchMode(app.ui.EditorMode.Design);
+    editor.switchMode(app.core.ui.EditorMode.Design);
     check(!editor.workspace.isOpen("inspection-camera"), "Returning to Design hides the inspection pane");
-    editor.switchMode(app.ui.EditorMode.Simulate);
+    editor.switchMode(app.core.ui.EditorMode.Simulate);
     check(editor.workspace.isOpen("inspection-camera") && belowPanel(editor.workspace.root,
       "sensors",
       "inspection-camera"),
       "Returning to Simulate restores the inspection dock");
-    editor.switchMode(app.ui.EditorMode.Design);
+    editor.switchMode(app.core.ui.EditorMode.Design);
     final cameraHost = haxeon.ui.host.UiHostContext.detached(fonts, events);
     final closeup = app.ui.EditorPerspectiveViewport("inspection-test", editor.session.scene, cameraHost);
     final editorPresentation = editor.session.presentation;

@@ -1,6 +1,6 @@
 package app.editor.sketch;
 
-import app.ui.PerspectiveCamera;
+import app.core.ui.PerspectiveCamera;
 import cadkit.modeling.Vector;
 import cadkit.sketch.edit.SketchSpace;
 import haxeon.ui.core.UiEvent.UiModifier;

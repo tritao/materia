@@ -1,7 +1,7 @@
 package app.editor.commands;
 
+import app.core.workbench.Workbench.WorkbenchHost;
 import app.editor.machine.HumanWorkerKind;
-import app.workbench.Workbench.WorkbenchHost;
 import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
 import app.workbench.WorkbenchCapabilities.SimulationWorkbenchHost;
 import haxeon.ui.core.Command;

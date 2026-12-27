@@ -2,9 +2,9 @@ package app.blueprint;
 
 import app.blueprint.BlueprintAssemblyExporter.BlueprintExportSummary;
 import app.blueprint.BlueprintQuantityInput.DisplayUnitSystem;
-import app.hxon.HxonCodeState;
-import app.hxon.HxonSourceLinks;
-import app.hxon.HxonSourceLinks.HxonSourceLocation;
+import app.core.hxon.HxonCodeState;
+import app.core.hxon.HxonSourceLinks;
+import app.core.hxon.HxonSourceLinks.HxonSourceLocation;
 import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
 import cadkit.parametric.BlueprintIntegrity.BlueprintIntegrityOptions;
 import cadkit.parametric.CompiledBlueprintCache;

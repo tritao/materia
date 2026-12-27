@@ -1,11 +1,11 @@
 package tests;
 
 import app.Main.ReferenceEditorApp;
-import app.bim.ArchitectureSession;
-import app.bim.FramingInspector;
-import app.bim.QuantityPanel;
-import app.bim.SheetInspector;
-import app.bim.SheetSettings.BackgroundExport;
+import bimkit.ui.ArchitectureSession;
+import framingkit.ui.FramingInspector;
+import bimkit.ui.QuantityPanel;
+import bimkit.ui.SheetInspector;
+import app.core.project.BackgroundExport;
 import app.model.SceneCadFeatures;
 import archkit.OpeningSchedule;
 import archkit.Plan;
@@ -39,7 +39,7 @@ import std.time.Instant;
  * The exports that run on a worker thread: each goes through the real event queue, and its file has what the same export
  * gives on this thread. The system's file chooser needs a window, so the tests start where it has answered.
  */
-@:access(app.bim.SheetInspector) @:access(app.bim.FramingInspector) @:access(app.bim.QuantityPanel)
+@:access(bimkit.ui.SheetInspector) @:access(framingkit.ui.FramingInspector) @:access(bimkit.ui.QuantityPanel)
 class AsyncExportTests {
   static inline final LIMIT_SECONDS = 300.0;
 

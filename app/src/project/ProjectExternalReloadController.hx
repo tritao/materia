@@ -1,8 +1,8 @@
 package app.project;
 
-import app.bim.ArchitectureSession;
 import app.blueprint.BlueprintAssemblySession;
 import app.blueprint.ProjectBlueprintController;
+import bimkit.ui.ArchitectureSession;
 import projectkit.scene.HxonFileWatcher;
 /**
  * External `.hxon` OS file-watcher management and disk hot-reload orchestration extracted from

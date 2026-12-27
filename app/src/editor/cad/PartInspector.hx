@@ -1,8 +1,8 @@
 package app.editor.cad;
 
 import app.cad.HxonPartProject;
-import app.hxon.HxonSchemaInspector;
-import app.hxon.HxonSchemaInspector.HxonSchemaFieldPolicy;
+import app.core.hxon.HxonSchemaInspector;
+import app.core.hxon.HxonSchemaInspector.HxonSchemaFieldPolicy;
 import cadkit.parametric.DocumentHxonSchema.HxonPart;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;

@@ -1,12 +1,16 @@
 package app.ui;
 
+import app.core.ui.PerspectiveCamera;
+import app.core.ui.ViewportAnnotations;
+import app.core.ui.ViewportParameters;
+
 import app.blueprint.FrameAssemblyDrag;
 import app.blueprint.MatePickTool;
+import app.core.ui.ViewportParameters.ViewportDraft;
 import app.project.SceneCollision;
 import app.project.SceneCollision.SceneCollisionPair;
 import app.simulation.MissionOverlayView;
 import app.simulation.ViewportRobotAnnotations;
-import app.ui.ViewportParameters.ViewportDraft;
 
 import haxeon.ui.core.Component;
 import haxeon.ui.core.Key;
@@ -16,13 +20,13 @@ import std.Observable;
 import std.collections.ReadonlyMap;
 import std.json.JsonValue;
 
+import app.core.editor.viewport.ViewportOverlayLayer.ViewportOverlayStack;
 import app.editor.viewport.PresentationController;
 import app.editor.viewport.ViewportClipPlane;
 import app.editor.viewport.ViewportClipPlane.SectionClipState;
 import app.editor.viewport.ViewportFraming;
 import app.editor.viewport.ViewportInputController;
 import app.editor.viewport.ViewportOrientationCube;
-import app.editor.viewport.ViewportOverlayLayer.ViewportOverlayStack;
 import app.editor.viewport.ViewportOverlays;
 import app.editor.viewport.ViewportPresentation;
 import app.editor.viewport.ViewportPresentationDriver;
@@ -372,7 +376,7 @@ class EditorPerspectiveViewport implements Observable implements std.Disposable 
   var sliceEnabled:Bool = false;
   var sliceRevision:Int = 0;
   internal var gridSnapEnabled:Bool = false;
-  internal var gridStep:Float = app.editor.chrome.EditorGrid.STEP;
+  internal var gridStep:Float = app.core.editor.chrome.EditorGrid.STEP;
   var gridVisible:Bool = true;
   internal var simulationActive:Bool = false;
   /** Samples per pixel the editor asked for, and what the renderer was last given. */

@@ -6,7 +6,7 @@ import app.blueprint.BlueprintAssemblySession;
 import app.blueprint.BlueprintAssemblySession.KinematicJointState;
 import app.blueprint.BlueprintQuantityInput;
 import app.blueprint.BlueprintQuantityInput.DisplayUnitSystem;
-import app.editor.chrome.StyledBox;
+import app.core.editor.chrome.StyledBox;
 import app.editor.machine.MachineControlSlider;
 import haxeon.ui.Color;
 import haxeon.ui.CornerRadii;

@@ -1,10 +1,10 @@
 package app.editor.commands;
 
 import app.Main.ReferenceEditorApp;
-import app.bim.SheetSettings.BackgroundExport;
+import app.core.project.BackgroundExport;
+import app.core.workbench.Workbench.WorkbenchHost;
 import app.editor.cad.SheetWorkflowPanel;
 import app.model.SceneCadFeatures;
-import app.workbench.Workbench.WorkbenchHost;
 import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;

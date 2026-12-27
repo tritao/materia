@@ -521,7 +521,7 @@ private typedef InputProbe = {
       };
       cameraEditor.session.projectAssemblyDefinition = definition;
       cameraEditor.session.presentation = projectkit.presentation.Presentations.assembled(definition);
-      cameraEditor.switchMode(app.ui.EditorMode.Simulate);
+      cameraEditor.switchMode(app.core.ui.EditorMode.Simulate);
       cameraEditor.openInspectionCamera();
       cameraEditor.updatePresentation(0.0);
       cameraEditor.ui.submit(cameraEditor.view(), frame);

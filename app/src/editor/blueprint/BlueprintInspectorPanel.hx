@@ -4,7 +4,7 @@ import app.blueprint.BlueprintAssemblyExporter.BlueprintExportKind;
 import app.blueprint.BlueprintAssemblySession;
 import app.blueprint.BlueprintQuantityInput;
 import app.blueprint.BlueprintQuantityInput.DisplayUnitSystem;
-import app.editor.chrome.StyledBox;
+import app.core.editor.chrome.StyledBox;
 import componentkit.Blueprint.BlueprintFacet;
 import componentkit.ComponentContract.ParameterSource;
 import componentkit.ComponentDescriptor;

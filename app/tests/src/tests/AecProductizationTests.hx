@@ -1,13 +1,13 @@
 package tests;
 
-import app.bim.ArchKitPanel;
-import app.bim.FloorPlanEdit.PlanFrame;
-import app.bim.FloorPlanRenderer;
-import app.bim.SheetInspector;
-import app.bim.SiteSession;
+import bimkit.ui.ArchKitPanel;
+import bimkit.ui.FloorPlanEdit.PlanFrame;
+import bimkit.ui.FloorPlanRenderer;
+import bimkit.ui.SheetInspector;
+import bimkit.ui.SiteSession;
 import app.blueprint.BlueprintAssemblySession;
 import app.cad.HxonDocumentSession;
-import app.editor.bim.AecDeliveryPanel;
+import bimkit.ui.AecDeliveryPanel;
 import app.editor.blueprint.BlueprintInspectorPanel;
 import app.editor.chrome.ExampleCatalog;
 import app.editor.chrome.ExampleCatalog.ExampleCategory;

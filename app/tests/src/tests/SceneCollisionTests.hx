@@ -1,9 +1,9 @@
 package tests;
 
 import app.Main.ReferenceEditorApp;
+import app.core.ui.AppSettings;
 import app.project.SceneCollision;
 import app.project.SceneCollision.SceneCollisionPair;
-import app.ui.AppSettings;
 import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;
 import collisionkit.native.NativeCollisionWorld;

@@ -1,7 +1,7 @@
 package app.editor.sketch;
 
 import app.Main.ReferenceEditorApp;
-import app.ui.EditorStyles;
+import app.core.ui.EditorStyles;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchNumbers;
 import cadkit.sketch.edit.SketchConstrainer;

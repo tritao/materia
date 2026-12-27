@@ -1,19 +1,20 @@
 package app.editor.bim;
 
 import app.Main.ReferenceEditorApp;
-import app.bim.ArchKitPanel;
-import app.bim.ArchitectureHandles;
-import app.bim.ArchitectureSession;
-import app.bim.SheetInspector;
+import app.core.project.SceneFileDialogs;
+import app.core.ui.EditorWorkspaceLayout;
+import app.core.workbench.Workbench.WorkbenchHost;
 import app.editor.chrome.ProjectBrowserPanel.ProjectBrowserItem;
 import app.editor.chrome.ProjectBrowserPanel.ProjectBrowserSection;
 import app.project.ProjectDocumentSession;
-import app.project.SceneFileDialogs;
 import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;
-import app.ui.EditorWorkspaceLayout;
-import app.workbench.Workbench.WorkbenchHost;
 import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
+import bimkit.ui.AecDeliveryPanel;
+import bimkit.ui.ArchKitPanel;
+import bimkit.ui.ArchitectureHandles;
+import bimkit.ui.ArchitectureSession;
+import bimkit.ui.SheetInspector;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;

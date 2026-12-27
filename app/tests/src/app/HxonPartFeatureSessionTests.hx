@@ -30,7 +30,7 @@ class HxonPartFeatureSessionTests {
       pickTool(part, "project-edge");
       final tool = scene.sketchProjectionTool() ?? throw Exception("Missing projection tool");
       tool.pick(x, y,
-        v -> app.ui.PerspectiveCamera.PerspectiveScreenPoint((v.x + v.z * 0.5) * 10000, v.y * 10000, 1 - v.z));
+        v -> app.core.ui.PerspectiveCamera.PerspectiveScreenPoint((v.x + v.z * 0.5) * 10000, v.y * 10000, 1 - v.z));
       sketchClick(part, x / 10, y / 10, 0.1);
     }
     pick(-800, 0);
@@ -1239,7 +1239,7 @@ class HxonPartFeatureSessionTests {
       pickTool(part, action);
       final tool = scene.sketchProjectionTool() ?? throw Exception("Missing projection tool");
       tool.pick(x, 0,
-        v -> app.ui.PerspectiveCamera.PerspectiveScreenPoint((v.x + v.z * 0.5) * 10000, v.y * 10000, 1 - v.z));
+        v -> app.core.ui.PerspectiveCamera.PerspectiveScreenPoint((v.x + v.z * 0.5) * 10000, v.y * 10000, 1 - v.z));
       sketchClick(part, x / 10, 0, 0.1);
     }
     pick(30, "project-face");

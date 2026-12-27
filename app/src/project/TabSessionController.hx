@@ -1,13 +1,15 @@
 package app.project;
 
+import app.core.project.SceneFileDialogs;
+
 import app.Main.ReferenceEditorApp;
+import app.core.ui.EditorMode;
 import app.editor.chrome.DocumentTabBar.DocumentTab;
 import app.editor.chrome.ExampleCatalog.ExampleEntry;
 import app.project.DesignProject.DesignSelection;
 import app.project.DesignProject.ProjectStart;
 import app.simulation.MissionController;
 import app.simulation.SimulationSessionController;
-import app.ui.EditorMode;
 import app.ui.EditorSessionManager;
 import projectkit.authoring.ProjectEdit;
 import projectkit.authoring.ProjectModel.DocumentKind;

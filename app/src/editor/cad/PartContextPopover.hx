@@ -1,7 +1,7 @@
 package app.editor.cad;
 
 import app.Main.ReferenceEditorApp;
-import app.editor.viewport.ViewportOverlayCard;
+import app.core.editor.viewport.ViewportOverlayCard;
 import app.ui.EditorScene;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;

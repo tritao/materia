@@ -1,6 +1,10 @@
 package app.workbench;
 
+import app.core.workbench.Workbench;
+import app.core.workbench.WorkbenchDescriptor;
+
 import app.Main.ReferenceEditorApp;
+import app.core.ui.EditorMode;
 import app.editor.HierarchyPanel;
 import app.editor.commands.SimulationCommands;
 import app.editor.machine.HumanWorkerKind;
@@ -8,7 +12,6 @@ import app.editor.machine.SensorPanel;
 import app.editor.machine.TelemetryPanel;
 import app.simulation.LaserProfileSessionProvider;
 import app.simulation.WorkforceSessionProvider;
-import app.ui.EditorMode;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;

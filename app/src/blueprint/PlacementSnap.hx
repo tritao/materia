@@ -1,7 +1,7 @@
 package app.blueprint;
 
+import app.core.ui.PerspectiveCamera;
 import app.ui.EditorScene;
-import app.ui.PerspectiveCamera;
 import nativekit.scene.SceneView;
 
 /** A visible target on a different occurrence. World coordinates use scene metres. */

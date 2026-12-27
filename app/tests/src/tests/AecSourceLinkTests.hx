@@ -1,14 +1,14 @@
 package tests;
 
-import app.bim.ArchKitPanel;
-import app.bim.ArchitectureGeometry;
-import app.bim.ArchitectureInspector;
 import app.blueprint.BlueprintAssemblySession;
 import app.cad.HxonDocumentSession;
-import app.editor.bim.AecDeliveryPanel;
-import app.hxon.HxonCodeState;
-import app.hxon.HxonSourceLinks;
+import app.core.hxon.HxonCodeState;
+import app.core.hxon.HxonSourceLinks;
 import app.project.ProjectDocumentSession;
+import bimkit.ui.AecDeliveryPanel;
+import bimkit.ui.ArchKitPanel;
+import bimkit.ui.ArchitectureGeometry;
+import bimkit.ui.ArchitectureInspector;
 import codes.pt.Rule.RuleStatus;
 import deliverykit.SiteDocument;
 import framingkit.ConnectionAudit.AuditFinding;

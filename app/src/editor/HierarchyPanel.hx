@@ -72,7 +72,7 @@ class HierarchyPanel {
 
   /** An icon-only scene action, explained on hover and keyboard focus with the key that runs it now. */
   static function iconAction(app:ReferenceEditorApp, commandId:String, icon:IconName, explanation:String):View {
-    return Tooltip(app.sceneAction(commandId, "", icon, [app.ui.EditorStyles.ToolbarButton]),
+    return Tooltip(app.sceneAction(commandId, "", icon, [app.core.ui.EditorStyles.ToolbarButton]),
       Text(explanation + app.shortcutHint(commandId)), placement: TooltipPlacement.Below);
   }
 
@@ -610,7 +610,8 @@ class HierarchyPanel {
     final addButton = Button("Add", addStyle, () -> {
       app.hierarchyAddVisible = true;
       app.invalidateView();
-    }, null, ButtonVariant.Secondary, null, [app.ui.EditorStyles.ToolbarButton], IconName.Plus, IconName.ChevronDown,
+    }, null, ButtonVariant.Secondary, null, [app.core.ui.EditorStyles.ToolbarButton], IconName.Plus,
+      IconName.ChevronDown,
       null, null, null, null, null, null, event -> {
       final bounds = app.menuTriggerBounds(event);
       app.hierarchyAddX = Math.max(8.0, Math.min(app.viewportWidth - 228.0, bounds.x));

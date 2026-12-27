@@ -1,11 +1,11 @@
 package app.editor.bim;
 
-import app.bim.ServiceRouteGeometry;
 import app.editor.SceneHierarchyProvider.SceneHierarchyGroup;
 import app.editor.SceneHierarchyProvider.SceneHierarchySnapshot;
 import archkit.ServiceLayout.ServiceRoutes;
 import bimkit.core.Building;
 import bimkit.core.Wall;
+import bimkit.ui.ServiceRouteGeometry;
 import haxeon.ui.icons.IconName;
 
 /**
