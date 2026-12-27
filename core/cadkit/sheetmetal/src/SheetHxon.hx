@@ -12,6 +12,7 @@ import cadkit.parametric.DocumentHxonSchema.HxonPartSheetFlange;
 import cadkit.parametric.DocumentHxonSchema.HxonPartSheetHem;
 import cadkit.parametric.DocumentHxonSchema.HxonPartSheetRip;
 import cadkit.parametric.Feature;
+import cadkit.parametric.HxonPartGraph;
 import cadkit.parametric.ParametricError;
 import cadkit.parametric.PartHxonExtension;
 import cadkit.parametric.PartHxonExtension.PartHxonBuildResult;
@@ -114,10 +115,7 @@ class SheetHxon implements PartHxonExtension {
     return null;
   }
 
-  static function headerPath(header:BlockHeader):String {
-    final id = header.id;
-    return id != null ? '${header.kind}.id_$id' : header.kind;
-  }
+  static function headerPath(header:BlockHeader):String return HxonPartGraph.headerPath(header);
 
   function compileSheetBase(path:String, data:HxonPartSheetBase, doc:Document, mmPerUnit:Float,
       compileRef:(key:String, owner:String) -> Feature):PartHxonBuildResult {
