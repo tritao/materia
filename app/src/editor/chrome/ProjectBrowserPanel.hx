@@ -1,5 +1,7 @@
 package app.editor.chrome;
 
+import app.core.editor.ProjectBrowserTypes.ProjectBrowserItem;
+import app.core.editor.ProjectBrowserTypes.ProjectBrowserSection;
 import app.core.editor.chrome.StyledBox;
 
 import app.editor.chrome.DocumentTabBar.DocumentTab;
@@ -25,26 +27,6 @@ import haxeon.ui.widgets.scroll.ScrollView.ScrollAxis;
 import haxeon.ui.widgets.text.MiddleEllipsisText;
 import haxeon.ui.widgets.text.Text;
 import projectkit.authoring.ProjectModel.ProjectLink;
-
-typedef ProjectBrowserItem = {
-  final id:String;
-  final label:String;
-  final icon:IconName;
-  final active:Bool;
-  final onSelect:() -> Void;
-  /** A short state after the label, such as "Unsaved"; part of the row's accessible name. */
-  @:optional final badge:String;
-  /** What the row shows on hover. Without one, only a shortened label shows whole. */
-  @:optional final hint:String;
-  /** Why the row cannot be chosen now, which disables it. */
-  @:optional final blocked:String;
-}
-
-typedef ProjectBrowserSection = {
-  final id:String;
-  final title:String;
-  final items:Array<ProjectBrowserItem>;
-}
 
 /**
  * Unified collapsible Project Browser panel.

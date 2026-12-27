@@ -2,8 +2,8 @@ package tests;
 
 import app.Main.ReferenceEditorApp;
 import app.core.drawing.SheetToolController.SheetAnnotationTool;
-import app.editor.chrome.ProjectBrowserPanel.ProjectBrowserItem;
-import app.workbench.DocumentDomain.WorkbenchDomains;
+import app.core.editor.ProjectBrowserTypes.ProjectBrowserItem;
+import app.core.workbench.DocumentDomain.WorkbenchDomains;
 import bimkit.ui.ArchitectureSession;
 import bimkit.ui.MaterialPanel;
 import haxeon.ui.FontCollection;

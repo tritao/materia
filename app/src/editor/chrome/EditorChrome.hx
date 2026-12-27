@@ -1,16 +1,15 @@
 package app.editor.chrome;
 
-import app.core.editor.chrome.StyledBox;
-
 import app.Main.ReferenceEditorApp;
+import app.core.editor.chrome.StyledBox;
 import app.core.ui.EditorMode;
 import app.core.ui.EditorStyles;
 import app.core.ui.EditorToolbarLayout.EditorToolbarDensity;
 import app.core.ui.ReadScope;
+import app.core.workbench.DocumentDomain.WorkbenchDomains;
 import app.editor.commands.EditorDocumentCommands;
 import app.project.ExampleLoadController;
 import app.project.TabSessionController;
-import app.workbench.DocumentDomain.WorkbenchDomains;
 import haxeon.ui.Color;
 import haxeon.ui.CornerRadii;
 import haxeon.ui.Insets;

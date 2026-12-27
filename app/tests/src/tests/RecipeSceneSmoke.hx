@@ -3,7 +3,7 @@ package tests;
 import app.project.ProjectDocumentSession;
 import app.ui.EditorSceneTree;
 
-import app.workbench.DocumentDomain.WorkbenchDomains;
+import app.core.workbench.DocumentDomain.WorkbenchDomains;
 
 class RecipeSceneSmoke {
   static function check(ok:Bool, message:String):Void {

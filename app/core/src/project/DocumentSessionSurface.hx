@@ -3,6 +3,7 @@ package app.core.project;
 import app.core.ui.SceneSurface;
 import app.core.workbench.ExtensionSlots.ExtensionMap;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
+import app.core.workbench.WorkbenchRegistry;
 import haxeon.ui.editing.EditorDocument;
 import std.document.DocumentVariant;
 
@@ -26,6 +27,7 @@ interface DocumentSessionSurface {
   public private(set) var externalChangeNotice:Null<String>;
 
   public function label():String;
+  public function workbenches():WorkbenchRegistry;
   public function variantProblem(source:String):Null<String>;
   public function dismissExternalChangeNotice():Void;
   public function pollFileWatch():Bool;

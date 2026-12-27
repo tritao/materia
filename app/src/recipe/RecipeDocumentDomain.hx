@@ -5,13 +5,15 @@ import app.core.editor.SceneHierarchyProvider;
 import app.core.editor.SceneHierarchyProvider.SceneHierarchyGroup;
 import app.core.editor.SceneHierarchyProvider.SceneHierarchySnapshot;
 import app.core.hxon.HxonSchemaInspector;
+import app.core.project.DocumentSessionSurface;
 import app.core.ui.EditorStyles;
+import app.core.ui.SceneSurface;
+import app.core.ui.ViewportSurface;
+import app.core.workbench.DocumentDomain.DocumentDomainHandler;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.editor.InspectorPanel;
 import app.project.ProjectDocumentSession;
 import app.ui.EditorPerspectiveViewport;
-import app.ui.EditorScene;
-import app.workbench.DocumentDomain.DocumentDomainHandler;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.TextStyle.TextWrap;
@@ -27,8 +29,9 @@ import haxeon.ui.widgets.text.Text;
 /** Mechanical HXON projects use the normal perspective viewport and source-owned placements, contributed by `AssemblyWorkbench`. */
 class RecipeDocumentDomain implements DocumentDomainHandler {
   public function new() {}
-  public function isActive(session:ProjectDocumentSession):Bool return session.mechanical != null;
-  public function syncLayout(workspace:DockWorkspaceModel, session:ProjectDocumentSession,
+  public function isActive(session:DocumentSessionSurface):Bool
+    return session is ProjectDocumentSession && session.mechanical != null;
+  public function syncLayout(workspace:DockWorkspaceModel, session:DocumentSessionSurface,
       designMode:Bool, floatingHierarchy:Bool, hasViewport:Bool):Void {
     if (!isActive(session) || !hasViewport || !designMode) return;
     if (floatingHierarchy && workspace.isOpen("hierarchy")) workspace.close("hierarchy");
@@ -36,19 +39,21 @@ class RecipeDocumentDomain implements DocumentDomainHandler {
       if (workspace.isOpen(panel)) workspace.close(panel);
     }
   }
-  public function hierarchyProvider(session:ProjectDocumentSession):Null<SceneHierarchyProvider> {
+  public function hierarchyProvider(session:DocumentSessionSurface):Null<SceneHierarchyProvider> {
+    if (!(session is ProjectDocumentSession)) return null;
     final project = session.mechanical;
     return project == null ? null : RecipeHierarchy(project);
   }
-  public function onSelectionChanged(session:ProjectDocumentSession, key:String):Void {
+  public function onSelectionChanged(session:DocumentSessionSurface, _key:String):Void {
     // An interference pair stays highlighted only while one of its parts is selected. Runs every frame.
-    final highlighted = session.scene.highlightedObjects;
-    if (isActive(session) && highlighted != null && !highlighted.contains(session.scene.selectedId))
-      session.scene.highlightObjects(null);
+    final highlighted = session.sceneSurface.highlightedObjects;
+    if (isActive(session) && highlighted != null && !highlighted.contains(session.sceneSurface.selectedId))
+      session.sceneSurface.highlightObjects(null);
   }
-  public function allowsGenericObjectEdits(session:ProjectDocumentSession):Bool return !isActive(session);
+  public function allowsGenericObjectEdits(session:DocumentSessionSurface):Bool return !isActive(session);
   public function supportsSimulation():Bool return false;
-  public function statusSummary(session:ProjectDocumentSession):Null<String> {
+  public function statusSummary(session:DocumentSessionSurface):Null<String> {
+    if (!(session is ProjectDocumentSession)) return null;
     final project = session.mechanical;
     if (project == null) return null;
     return project.current.source.document.roots[0].labels[0] + " · " + session.scene.items().length
@@ -56,15 +61,16 @@ class RecipeDocumentDomain implements DocumentDomainHandler {
       else if (session.canSaveRecipeAssembly()) " parts · Select a motor plate to place screws"
       else " parts · Read-only");
   }
-  public function onDocumentLoaded(session:ProjectDocumentSession, workspace:DockWorkspaceModel,
-      viewport:EditorPerspectiveViewport):Void {
+  public function onDocumentLoaded(session:DocumentSessionSurface, workspace:DockWorkspaceModel,
+      viewport:ViewportSurface):Void {
     if (!isActive(session)) return;
     workspace.activate("perspective");
     viewport.fitAll();
   }
-  public function attachViewportHandles(session:ProjectDocumentSession, viewport:EditorPerspectiveViewport,
-      scene:EditorScene):Void {
+  public function attachViewportHandles(session:DocumentSessionSurface, viewport:ViewportSurface,
+      scene:SceneSurface):Void {
     _ = scene;
+    if (!(session is ProjectDocumentSession) || !(viewport is EditorPerspectiveViewport)) return;
     final project = session.mechanical;
     if (viewport.parameters == null && project != null
       && (project.current.source.hasLinkedParts() || session.canSaveRecipeAssembly())) {
@@ -72,11 +78,11 @@ class RecipeDocumentDomain implements DocumentDomainHandler {
     }
   }
 
-  public function canSave(session:ProjectDocumentSession):Bool
-    return session.mechanical == null || session.canSaveRecipeAssembly();
+  public function canSave(session:DocumentSessionSurface):Bool
+    return !(session is ProjectDocumentSession) || session.mechanical == null || session.canSaveRecipeAssembly();
 
-  public function canSaveAs(session:ProjectDocumentSession):Bool
-    return session.mechanical == null;
+  public function canSaveAs(session:DocumentSessionSurface):Bool
+    return !(session is ProjectDocumentSession) || session.mechanical == null;
 
   public static function inspectorView(host:WorkbenchHost, _context:BuildContext):Null<View> {
     if (!(host is ReferenceEditorApp)) return null;

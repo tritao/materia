@@ -1,16 +1,15 @@
 package app.project;
 
-import app.core.project.SceneFileDialogs;
-
 import app.Main.ReferenceEditorApp;
+import app.core.project.SceneFileDialogs;
 import app.core.ui.EditorMode;
+import app.core.workbench.DocumentDomain.WorkbenchDomains;
 import app.editor.chrome.DocumentTabBar.DocumentTab;
 import app.editor.chrome.ExampleCatalog.ExampleEntry;
 import app.project.DesignProject.DesignSelection;
 import app.project.DesignProject.ProjectStart;
 import app.simulation.SimulationSessionController;
 import app.ui.EditorSessionManager;
-import app.workbench.DocumentDomain.WorkbenchDomains;
 import machinekit.ui.MissionController;
 import materia.project.AtomicWrite;
 import projectkit.authoring.ProjectEdit;

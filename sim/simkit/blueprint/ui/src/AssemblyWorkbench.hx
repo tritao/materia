@@ -2,6 +2,7 @@ package simkit.blueprint.ui;
 
 import app.core.editor.ObjectKindProvider;
 import app.core.workbench.DeclaredWorkbench;
+import app.core.workbench.DocumentDomain.DocumentDomainCapability;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.Workbench;
 import app.core.workbench.Workbench.WorkbenchCapability;
@@ -61,6 +62,11 @@ class AssemblyWorkbench {
     final variantHostFactory = options?.variantHostFactory;
     final onWorkspaceChangedFn = options?.onWorkspaceChanged;
     final onDocumentChangedFn = options?.onDocumentChanged;
+    final capabilities:Array<WorkbenchCapability> = [DocumentDomainCapability([BlueprintDocumentDomain()])];
+    final extraCapabilities = options?.capabilities;
+    if (extraCapabilities != null) {
+      for (capability in extraCapabilities) capabilities.push(capability);
+    }
 
     return DeclaredWorkbench(WorkbenchDescriptor("assembly", "Assembly", Assembly,
       "Join parts and mount extrusion accessories", true, [
@@ -89,7 +95,7 @@ class AssemblyWorkbench {
       ]), (commands, host) -> {
         if (registerCommands != null) registerCommands(commands, host);
       }, {kinds: options?.extraKinds ?? [],
-        capabilities: options?.capabilities ?? [],
+        capabilities: capabilities,
         panels: [
           DockPanelDescriptor("extrusions", "Extrusions", true, true, IconName.Cube),
           DockPanelDescriptor("project-variants", "Variants & Jobs", true, true, IconName.Sliders)
@@ -108,7 +114,8 @@ class AssemblyWorkbench {
               : Text("Project variants are unavailable for this host.");
           }));
         },
-          inspectorView: (host, context) -> inspectorViewFn == null ? null : inspectorViewFn(host, context),
+          inspectorView: (host, context) -> inspectorViewFn != null ? inspectorViewFn(host, context)
+          : BlueprintDocumentDomain.inspectorView(host, context),
           viewportHudLayers: (host, _width) -> {
       if (blueprintSessionFn != null && (hasOpenPartFn == null || !hasOpenPartFn(host))) {
         final bpContext = BlueprintContextBar.buildLayer(host, blueprintSessionFn(host));

@@ -7,6 +7,7 @@ import app.core.editor.ObjectKindProvider.WorkbenchObjectKinds;
 import app.core.editor.ObjectKindRegistry;
 import app.core.ui.EditorMode;
 import app.core.ui.EditorStyles;
+import app.core.workbench.DocumentDomain.DocumentDomainCapability;
 import app.core.workbench.Workbench;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.workbench.WorkbenchFactories;
@@ -16,7 +17,6 @@ import app.editor.chrome.ProjectBrowserPanel;
 import app.recipe.RecipeDocumentDomain;
 import app.simulation.SimulationSessionController;
 import app.ui.EditorScene;
-import app.workbench.DocumentDomain.DocumentDomainCapability;
 import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
 import app.workbench.WorkbenchCapabilities.SessionProviderCapability;
 import bimkit.ui.ArchitectureSession;
@@ -69,6 +69,7 @@ import processkit.session.RobotMotionSessionProvider;
 import processkit.session.SimulatedToolsSessionProvider;
 import simkit.blueprint.ui.AssemblyWorkbench;
 import simkit.blueprint.ui.BlueprintCatalogSource;
+import simkit.blueprint.ui.BlueprintDocumentDomain;
 import simkit.blueprint.ui.FamilyPublishPanel;
 import simkit.blueprint.ui.ProjectVariantModel;
 import toolpathkit.motion.CncSessionProvider;
@@ -86,8 +87,6 @@ class BuiltinWorkbenches {
   @:processWide("idempotent startup guard for wiring app-core WorkbenchFactories")
   static var factoriesInstalled:Bool = false;
 
-  static final bimDomain = BimDocumentDomain();
-  static final blueprintDomain = BlueprintDocumentDomain();
   static final recipeDomain = RecipeDocumentDomain();
   static final extrusionKind = ExtrusionObjectKind();
   static final workerKind = HumanWorkerKind();
@@ -228,7 +227,7 @@ class BuiltinWorkbenches {
   static function createAssemblyWorkbench():Workbench {
     return AssemblyWorkbench.create({registerCommands: WorkbenchCommandWiring.registerAssembly,
       extraKinds: [extrusionKind],
-      capabilities: [DocumentDomainCapability([blueprintDomain, recipeDomain])],
+      capabilities: [DocumentDomainCapability([recipeDomain])],
       registerCatalogSources: host -> {
         if (!(host is ReferenceEditorApp)) return;
         host.catalogBrowser.register(ExtrusionCatalogSource(host));
@@ -237,12 +236,19 @@ class BuiltinWorkbenches {
       },
         catalogPanelView: (host, context) -> host is ReferenceEditorApp
         ? host.catalogBrowser.build(context, host.invalidateView) : Text("Catalog browser is unavailable."),
-        inspectorView: (host, context) -> BlueprintDocumentDomain.inspectorView(host, context)
-        ?? RecipeDocumentDomain.inspectorView(host, context),
-        blueprintSession: host -> host is ReferenceEditorApp ? host.session.blueprintAssembly : null,
-        hasOpenPart: host -> host is ReferenceEditorApp && host.scene.part != null,
-        variantHostFactory: designVariantModel,
-        onWorkspaceChanged: (workspace, host) -> {
+        inspectorView: (host, context) -> BlueprintDocumentDomain.inspectorView(host, context,
+        {selectedTarget: target -> target is EditorWorkbenchHost ? target.session.selectedBlueprintTarget() : null,
+        retryRegistry: target -> {
+          if (target is EditorWorkbenchHost) _ = target.session.retryBlueprintRegistry();
+        },
+          onExport: (target, kind) -> {
+      if (target is EditorWorkbenchHost) WorkbenchCommandWiring.exportBlueprint(target, kind);
+    }
+    }) ?? RecipeDocumentDomain.inspectorView(host, context),
+      blueprintSession: host -> host is ReferenceEditorApp ? host.session.blueprintAssembly : null,
+      hasOpenPart: host -> host is ReferenceEditorApp && host.scene.part != null,
+      variantHostFactory: designVariantModel,
+      onWorkspaceChanged: (workspace, host) -> {
       if (!workspace.isOpen("extrusions") && host is EditorWorkbenchHost) {
         host.perspectiveViewport?.cancelPointPick();
       }
@@ -354,7 +360,8 @@ class BuiltinWorkbenches {
   }
 
   static function createBimWorkbench():Workbench {
-    return BimWorkbench.create({capabilities: [DocumentDomainCapability([bimDomain])],
+    return BimWorkbench.create({isViewportDragging: host -> host is EditorWorkbenchHost
+      && host.perspectiveViewport?.dragging() == true,
       openPanel: (host, id) -> {
         if (host is ReferenceEditorApp) host.showDrawingPanel(id);
       },

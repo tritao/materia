@@ -288,7 +288,7 @@ import tests.PrismaticJointTests.rejects;
         UiHostContext.detached(fonts, events, () -> {}), style);
       defer viewport.dispose();
       // The same attachment the editor shell makes for its viewport.
-      app.workbench.DocumentDomain.WorkbenchDomains.active(session.workbenches(), session)
+      app.core.workbench.DocumentDomain.WorkbenchDomains.active(session.workbenches(), session)
         ?.attachViewportHandles(session, viewport, session.scene);
       final ui = UiContext(null, fonts);
       final viewportFrame = LayoutFrame(800, 600);

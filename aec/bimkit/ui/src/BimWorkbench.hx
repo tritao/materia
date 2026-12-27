@@ -1,6 +1,7 @@
 package bimkit.ui;
 
 import app.core.workbench.DeclaredWorkbench;
+import app.core.workbench.DocumentDomain.DocumentDomainCapability;
 import app.core.workbench.Workbench;
 import app.core.workbench.Workbench.WorkbenchCapability;
 import app.core.workbench.Workbench.WorkbenchHost;
@@ -21,7 +22,8 @@ typedef BimWorkbenchOptions = {
   ?openPanel:(WorkbenchHost, String) -> Void,
   ?buildProjectBrowser:(WorkbenchHost, BuildContext) -> Null<View>,
   ?canLeavePlanTool:(WorkbenchHost) -> Bool,
-  ?leavePlanTool:(WorkbenchHost) -> Void
+  ?leavePlanTool:(WorkbenchHost) -> Void,
+  ?isViewportDragging:(WorkbenchHost) -> Bool
 }
 
 /** BIM workbench: building hierarchy, 2D floor plan, HXON source code panel, and architecture/site inspectors. */
@@ -33,6 +35,13 @@ class BimWorkbench {
     final buildProjectBrowser = options?.buildProjectBrowser;
     final canLeavePlanTool = options?.canLeavePlanTool;
     final leavePlanTool = options?.leavePlanTool;
+    final capabilities:Array<WorkbenchCapability> = [
+      DocumentDomainCapability([BimDocumentDomain(options?.isViewportDragging)])
+    ];
+    final extraCapabilities = options?.capabilities;
+    if (extraCapabilities != null) {
+      for (capability in extraCapabilities) capabilities.push(capability);
+    }
 
     return DeclaredWorkbench(WorkbenchDescriptor("bim", "BIM", Architecture,
       "Inspect building hierarchy, floor plans, and architecture views", true, [
@@ -63,7 +72,7 @@ class BimWorkbench {
           () -> !host.isDocumentBlocked()
           && host.documentSession.extensions.get(ArchitectureSession.DOC_KEY)?.hasServices() == true,
           () -> host.documentSession.extensions.get(ArchitectureSession.DOC_KEY)?.servicesVisible == true));
-      }, {capabilities: options?.capabilities ?? [],
+      }, {capabilities: capabilities,
         panels: [
           DockPanelDescriptor("bim", "BIM", false, true, IconName.Building),
           DockPanelDescriptor("floor-plan", "2D Plan", true, true, IconName.Grid),

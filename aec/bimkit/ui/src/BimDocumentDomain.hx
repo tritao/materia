@@ -1,30 +1,30 @@
-package app.workbench;
+package bimkit.ui;
 
+import app.core.editor.ProjectBrowserTypes.ProjectBrowserItem;
+import app.core.editor.ProjectBrowserTypes.ProjectBrowserSection;
 import app.core.editor.SceneHierarchyProvider;
+import app.core.project.DocumentSessionSurface;
 import app.core.ui.EditorWorkspaceLayout;
+import app.core.ui.SceneSurface;
+import app.core.ui.ViewportSurface;
+import app.core.workbench.DocumentDomain.DocumentDomainHandler;
 import app.core.workbench.Workbench.WorkbenchHost;
-import app.editor.chrome.ProjectBrowserPanel.ProjectBrowserItem;
-import app.editor.chrome.ProjectBrowserPanel.ProjectBrowserSection;
-import app.project.ProjectDocumentSession;
-import app.ui.EditorPerspectiveViewport;
-import app.ui.EditorScene;
-import app.workbench.DocumentDomain.DocumentDomainHandler;
-import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
-import bimkit.ui.ArchKitPanel;
-import bimkit.ui.ArchitectureHandles;
-import bimkit.ui.ArchitectureHierarchy;
-import bimkit.ui.ArchitectureSession;
 import haxeon.ui.docking.DockWorkspaceModel;
 import haxeon.ui.icons.IconName;
 
 /** Architecture (.hxon) document domain contributed by `BimWorkbench`: layout sync, building hierarchy, and roof handles. */
 class BimDocumentDomain implements DocumentDomainHandler {
-  public function new() {}
+  final isViewportDragging:Null<(WorkbenchHost) -> Bool>;
 
-  public function isActive(session:ProjectDocumentSession):Bool return session.architecture != null;
+  public function new(?isViewportDragging:(WorkbenchHost) -> Bool) {
+    this.isViewportDragging = isViewportDragging;
+  }
+
+  public function isActive(session:DocumentSessionSurface):Bool
+    return session.extensions.get(ArchitectureSession.DOC_KEY) != null;
 
   public function syncLayout(workspace:DockWorkspaceModel,
-      session:ProjectDocumentSession,
+      session:DocumentSessionSurface,
       designMode:Bool,
       floatingHierarchy:Bool,
       hasViewport:Bool):Void {
@@ -45,35 +45,34 @@ class BimDocumentDomain implements DocumentDomainHandler {
     }
   }
 
-  public function hierarchyProvider(session:ProjectDocumentSession):Null<SceneHierarchyProvider> {
-    return ArchitectureHierarchy(() -> session.architecture?.plan?.building,
-      () -> session.architecture?.shownServices());
+  public function hierarchyProvider(session:DocumentSessionSurface):Null<SceneHierarchyProvider> {
+    return ArchitectureHierarchy(() -> session.extensions.get(ArchitectureSession.DOC_KEY)?.plan?.building,
+      () -> session.extensions.get(ArchitectureSession.DOC_KEY)?.shownServices());
   }
 
-  public function onSelectionChanged(session:ProjectDocumentSession, key:String):Void {
-    session.architecture?.followSelection(key);
+  public function onSelectionChanged(session:DocumentSessionSurface, key:String):Void {
+    session.extensions.get(ArchitectureSession.DOC_KEY)?.followSelection(key);
   }
 
-  public function allowsGenericObjectEdits(session:ProjectDocumentSession):Bool {
-    return session.architecture == null;
+  public function allowsGenericObjectEdits(session:DocumentSessionSurface):Bool {
+    return session.extensions.get(ArchitectureSession.DOC_KEY) == null;
   }
 
   public function supportsSimulation():Bool return false;
 
-  public function statusSummary(session:ProjectDocumentSession):Null<String> {
-    final candidate = session.architecture;
-    if (candidate == null) return null;
-    final editing:ArchitectureSession = candidate;
+  public function statusSummary(session:DocumentSessionSurface):Null<String> {
+    final editing = session.extensions.get(ArchitectureSession.DOC_KEY);
+    if (editing == null) return null;
     final b = editing.plan.building;
     final storeys = b.storeys.length;
     final area = b.areaM2().roundTo(1);
     return storeys + (storeys == 1 ? " storey" : " storeys") + " · " + area + " m²";
   }
 
-  public function tick(session:ProjectDocumentSession,
-      viewport:Null<EditorPerspectiveViewport>,
+  public function tick(session:DocumentSessionSurface,
+      viewport:Null<ViewportSurface>,
       requestFrame:() -> Void):Void {
-    final editing = session.architecture;
+    final editing = session.extensions.get(ArchitectureSession.DOC_KEY);
     if (editing == null) return;
     if (editing.fitScene && viewport != null) {
       editing.fitScene = false;
@@ -85,10 +84,10 @@ class BimDocumentDomain implements DocumentDomainHandler {
     }
   }
 
-  public function onDocumentLoaded(session:ProjectDocumentSession,
+  public function onDocumentLoaded(session:DocumentSessionSurface,
       workspace:DockWorkspaceModel,
-      viewport:EditorPerspectiveViewport):Void {
-    final editing = session.architecture;
+      viewport:ViewportSurface):Void {
+    final editing = session.extensions.get(ArchitectureSession.DOC_KEY);
     if (editing == null) return;
     editing.openCodePanel = () -> {
       EditorWorkspaceLayout.syncDrawingPanels(workspace, true);
@@ -98,28 +97,27 @@ class BimDocumentDomain implements DocumentDomainHandler {
     viewport.fitAll();
   }
 
-  public function attachViewportHandles(session:ProjectDocumentSession,
-      viewport:EditorPerspectiveViewport,
-      scene:EditorScene):Void {
-    final editing = session.architecture;
+  public function attachViewportHandles(session:DocumentSessionSurface,
+      viewport:ViewportSurface,
+      scene:SceneSurface):Void {
+    final editing = session.extensions.get(ArchitectureSession.DOC_KEY);
     if (viewport.parameters == null && editing != null) {
       viewport.parameters = ArchitectureHandles(editing, scene, viewport.frameSelected,
         viewport.frameRegion);
     }
   }
 
-  public function showPanel(workspace:DockWorkspaceModel, session:ProjectDocumentSession, id:String):Bool {
-    if (session.architecture == null) return false;
+  public function showPanel(workspace:DockWorkspaceModel, session:DocumentSessionSurface, id:String):Bool {
+    if (session.extensions.get(ArchitectureSession.DOC_KEY) == null) return false;
     EditorWorkspaceLayout.syncDrawingPanels(workspace, true);
     workspace.open(id, "floor-plan");
     return true;
   }
 
-  public function projectSections(session:ProjectDocumentSession,
+  public function projectSections(session:DocumentSessionSurface,
       openPanel:(String) -> Void):Null<Array<ProjectBrowserSection>> {
-    final candidate = session.architecture;
-    if (candidate == null) return null;
-    final editing:ArchitectureSession = candidate;
+    final editing = session.extensions.get(ArchitectureSession.DOC_KEY);
+    if (editing == null) return null;
     final inPlan = editing.tool != "Sheet" && editing.tool != "Quantities" && editing.tool != "Delivery"
       && editing.tool != "Section" && editing.tool != "Elevation";
     final activeLevel = editing.plan.levels[editing.floorIndex].id;
@@ -210,7 +208,7 @@ class BimDocumentDomain implements DocumentDomainHandler {
       active: editing.assemblies.open,
       onSelect: () -> {
         editing.openingLibrary.open = false;
-        editing.assemblies.show(editing.plan, session.scene.selectedId);
+        editing.assemblies.show(editing.plan, session.sceneSurface.selectedId);
         openPanel("inspector");
       }
     },
@@ -220,7 +218,7 @@ class BimDocumentDomain implements DocumentDomainHandler {
       active: editing.openingLibrary.open,
       onSelect: () -> {
         editing.assemblies.open = false;
-        editing.openingLibrary.show(editing.plan, session.scene.selectedId);
+        editing.openingLibrary.show(editing.plan, session.sceneSurface.selectedId);
         openPanel("inspector");
       }
     }];
@@ -264,58 +262,60 @@ class BimDocumentDomain implements DocumentDomainHandler {
     ]);
   }
 
-  public function canHandleEscape(session:ProjectDocumentSession):Bool {
-    final building = session.architecture;
+  public function canHandleEscape(session:DocumentSessionSurface):Bool {
+    final building = session.extensions.get(ArchitectureSession.DOC_KEY);
     if (building == null) return false;
     return building.displayMenuOpen || building.checksOpen
       || (building.tool != "Select" && !ArchKitPanel.isDocumentView(building.tool));
   }
 
-  public function handleEscape(session:ProjectDocumentSession):Bool {
-    final building = session.architecture;
+  public function handleEscape(session:DocumentSessionSurface):Bool {
+    final building = session.extensions.get(ArchitectureSession.DOC_KEY);
     if (building == null) return false;
     if (building.displayMenuOpen || building.checksOpen) building.closePopovers();
     else ArchKitPanel.leaveTool(building);
     return true;
   }
 
-  public function designModeOnly(session:ProjectDocumentSession):Bool return session.architecture != null;
+  public function designModeOnly(session:DocumentSessionSurface):Bool
+    return session.extensions.get(ArchitectureSession.DOC_KEY) != null;
 
-  public function statusGridLabel(session:ProjectDocumentSession):Null<String> {
-    final building = session.architecture;
+  public function statusGridLabel(session:DocumentSessionSurface):Null<String> {
+    final building = session.extensions.get(ArchitectureSession.DOC_KEY);
     if (building == null) return null;
     return "Plan grid " + (building.camera.grid ? "On" : "Off") + " · Snap "
       + (building.camera.snap ? "On" : "Off");
   }
 
-  public function statusWorldLabel(session:ProjectDocumentSession, variantStack:String):Null<String> {
-    if (session.architecture != null) return variantStack == "" ? "Building" : "Building · " + variantStack;
-    final openSite = session.site;
+  public function statusWorldLabel(session:DocumentSessionSurface, variantStack:String):Null<String> {
+    if (session.extensions.get(ArchitectureSession.DOC_KEY) != null)
+      return variantStack == "" ? "Building" : "Building · " + variantStack;
+    final openSite = session.extensions.get(SiteSession.DOC_KEY);
     if (openSite != null) return 'Site · ${openSite.document.site.buildings.length} buildings';
     return null;
   }
 
-  public function hasOpenDocument(session:ProjectDocumentSession):Bool
-    return session.architecture != null || session.site != null;
+  public function hasOpenDocument(session:DocumentSessionSurface):Bool
+    return session.extensions.get(ArchitectureSession.DOC_KEY) != null
+      || session.extensions.get(SiteSession.DOC_KEY) != null;
 
-  public function tabIcon(session:ProjectDocumentSession):Null<IconName>
+  public function tabIcon(session:DocumentSessionSurface):Null<IconName>
     return hasOpenDocument(session) ? IconName.Building : null;
 
-  public function genericObjectEditLockReason(session:ProjectDocumentSession):Null<String>
-    return session.architecture != null
+  public function genericObjectEditLockReason(session:DocumentSessionSurface):Null<String>
+    return session.extensions.get(ArchitectureSession.DOC_KEY) != null
       ? "This document is a building. Extrusions can be added to scene documents." : null;
 
   public function canDeleteSelection(host:WorkbenchHost):Bool {
-    if (!(host is EditorWorkbenchHost)) return false;
-    final editing = host.session.architecture;
-    if (editing == null || host.documents.blocked() || host.perspectiveViewport?.dragging() == true) return false;
-    final key = host.scene.treeSelectionKey();
+    final editing = host.documentSession.extensions.get(ArchitectureSession.DOC_KEY);
+    final dragging = isViewportDragging;
+    if (editing == null || host.isDocumentBlocked() || (dragging != null && dragging(host))) return false;
+    final key = host.sceneSurface.treeSelectionKey();
     return key.startsWith("hxon:") || key.startsWith("arch:space:") || editing.code.localRoom != "";
   }
 
   public function deleteSelection(host:WorkbenchHost):Bool {
-    if (!(host is EditorWorkbenchHost)) return false;
-    final editing = host.session.architecture;
+    final editing = host.documentSession.extensions.get(ArchitectureSession.DOC_KEY);
     if (editing == null) return false;
     final before = editing.plan;
     if (editing.tool != "Select") editing.setTool("Select");

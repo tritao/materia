@@ -5,6 +5,7 @@ import app.core.ui.PerspectiveCamera;
 import app.core.ui.SceneCollisionPair;
 import app.core.ui.ViewportAnnotations;
 import app.core.ui.ViewportParameters;
+import app.core.ui.ViewportSurface;
 import app.core.ui.ViewportParameters.ViewportDraft;
 import app.editor.viewport.PresentationController;
 import app.editor.viewport.ViewportCameraController;
@@ -61,7 +62,7 @@ import std.collections.ReadonlyMap;
 import std.json.JsonValue;
 
 /** Interactive SceneKit GPU viewport composited into the editor UI. */
-class EditorPerspectiveViewport implements Observable implements std.Disposable {
+class EditorPerspectiveViewport implements ViewportSurface implements Observable implements std.Disposable {
   /** The kind of the component every viewport mounts. */
   public static final Kind = StyleType("editor-perspective-viewport");
 

@@ -5,7 +5,7 @@ import app.project.MateriaProjectRunner;
 import app.project.ProjectSourceLoader;
 import projectkit.scene.ProjectVariants;
 import app.project.SceneCodec;
-import app.workbench.DocumentDomain.WorkbenchDomains;
+import app.core.workbench.DocumentDomain.WorkbenchDomains;
 import app.editor.chrome.DocumentTabBar;
 import machinekit.ui.MissionPanel;
 import haxeon.ui.LayoutFrame;
