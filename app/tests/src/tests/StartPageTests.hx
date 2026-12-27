@@ -48,19 +48,20 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     check(available == all.length,
       'every example is found when the editor runs from app/ ($available of ${all.length})');
     var browser = new ExampleBrowser();
-    browser.selectCategory("Welding");
-    check(browser.filtered(all).length == 2, "seven welding examples form two families");
-    browser.search("  WOVEN seam  ");
-    var matches = browser.filtered(all);
-    check(matches.length == 1 && matches[0].id == "robot-welding", "search finds variants regardless of case");
-    check(matches[0].examples.length == 1 && matches[0].examples[0].id == "robot-welder-weave",
-      "search exposes only the matching runnable variant");
     browser.selectCategory("Machining");
-    check(browser.filtered(all).length == 0, "search and category compose");
-    browser.search("");
     var machining = browser.filtered(all);
     check(machining.length == 4,
       "mill, bench mills, sheet router and press brake form separate machining families");
+    browser.search("  SLIDING door  ");
+    var matches = browser.filtered(all);
+    check(matches.length == 1 && matches[0].id == "bench-mills", "search finds variants regardless of case");
+    check(matches[0].examples.length == 1 && matches[0].examples[0].id == "enclosed-bench-mill",
+      "search exposes only the matching runnable variant");
+    browser.selectCategory("Gear cutting");
+    check(browser.filtered(all).length == 0, "search and category compose");
+    browser.search("");
+    browser.selectCategory("Machining");
+    machining = browser.filtered(all);
     check([for (family in machining) if (family.id == "sheet-router") family].length == 1,
       "sheet router is directly accessible");
     var mills = [for (family in machining) if (family.id == "bench-mills") family];
@@ -128,10 +129,10 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     browser.selectCategory("All");
 
     // A partial installation still groups only the variants that are actually available.
-    var variant = ExampleCatalog.find("robot-welder-weave");
-    check(variant != null, "woven seam exists");
+    var variant = ExampleCatalog.find("enclosed-bench-mill");
+    check(variant != null, "enclosed bench mill exists");
     var partial = browser.filtered([Present.of(variant)]);
-    check(partial.length == 1 && partial[0].title == "Robot welding" && partial[0].examples.length == 1,
+    check(partial.length == 1 && partial[0].title == "Bench mills" && partial[0].examples.length == 1,
       "a family works even when its primary example is absent");
 
     var directory = TestPaths.of("build/start-page-test");
@@ -149,31 +150,25 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
       "search is present");
     checkFirstScreen(editor.submit(new LayoutFrame(1600, 1000)));
     root = editor.submit(frame);
-    click(editor, frame, "Welding");
-    check(editor.startExamples.category == "Welding", "category button updates navigation");
+    click(editor, frame, "Machining");
+    check(editor.startExamples.category == "Machining", "category button updates navigation");
     root = editor.submit(frame);
-    check(UiQuery.find(root, "Robot welding", AccessibilityRole.Text) != null, "family heading is present");
-    var welderCard = UiQuery.find(root, openLabel("robot-welder"), AccessibilityRole.Button);
-    var preview = welderCard == null ? null : UiQuery.first(welderCard,
+    check(UiQuery.find(root, "Bench mills", AccessibilityRole.Text) != null, "family heading is present");
+    var benchCard = UiQuery.find(root, openLabel("bench-mill"), AccessibilityRole.Button);
+    var preview = benchCard == null ? null : UiQuery.first(benchCard,
       node -> node.visualKind == LayoutVisualKind.Custom);
     var previewBox = preview?.resolved;
     check(previewBox != null && previewBox.width > 0 && previewBox.height > 0,
       "preview illustrations have paintable dimensions");
-    for (id in [
-      "robot-welder",
-      "robot-welder-seam",
-      "robot-welder-post",
-      "robot-welder-weave",
-      "robot-welder-multipass"
-    ]) {
+    for (id in ["bench-mill", "enclosed-bench-mill"]) {
       check(UiQuery.find(root, openLabel(id), AccessibilityRole.Button) != null,
         "family exposes " + id + " directly");
     }
     check(UiQuery.find(root, "Back", AccessibilityRole.Button) == null, "examples have no drill-down navigation");
-    editor.startExamples.search("Complete weldment");
+    editor.startExamples.search("Open and enclosed servo");
     editor.invalidateView();
-    click(editor, frame, openLabel("robot-welder"));
-    check(editor.startLoading != null && editor.startLoading.id == "robot-welder",
+    click(editor, frame, openLabel("bench-mill"));
+    check(editor.startLoading != null && editor.startLoading.id == "bench-mill",
       "one card click starts the chosen example");
     editor.cancelExampleLoad();
     editor.startExamples.search("nothing matches 12345");
@@ -184,7 +179,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     check(editor.startExamples.query == "" && editor.startExamples.category == "All", "clear restores all families");
     for (width in [1024, 800]) {
       var narrow = editor.submit(new LayoutFrame(width, 768));
-      check(UiQuery.find(narrow, "Welding", AccessibilityRole.Button) != null
+      check(UiQuery.find(narrow, "Machining", AccessibilityRole.Button) != null
         && UiQuery.find(narrow, "People & simulation", AccessibilityRole.Button) != null,
         "all categories remain available in a narrower window");
       var content = Present.of(startContent(narrow));
@@ -262,7 +257,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     var last = Present.of(UiQuery.find(root, "New project...", AccessibilityRole.Button)).globalBounds();
     check(Math.abs(first.y - last.y) < 1.0, "the new-file cards fit on one row");
     var content = Present.of(startContent(root)).globalBounds();
-    var card = Present.of(UiQuery.find(root, openLabel("picking-station"), AccessibilityRole.Button));
+    var card = Present.of(UiQuery.find(root, openLabel("reference-arms"), AccessibilityRole.Button));
     var preview = Present.of(UiQuery.first(card, node -> node.visualKind == LayoutVisualKind.Custom)).globalBounds();
     check(preview.height > 0 && preview.y + preview.height <= content.y + content.height,
       'the first example picture ends at ${preview.y + preview.height}, inside ${content.y + content.height}');

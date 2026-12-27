@@ -31,9 +31,9 @@ import machinekit.structural.RectTube;
 import machinekit.structural.RoundTube;
 import machinekit.structural.TSlotExtrusion;
 import materia.project.SceneArtifact;
-import pickingstation.PickingStationConfig;
-import pickingstation.PickingStationRecipes;
-import pickingstation.StorageRack;
+import machinekit.testing.PickingStationFixture.PickingStationConfigFixture;
+import machinekit.testing.PickingStationFixture.StorageRackFixture;
+import machinekit.testing.PickingStationPartsFixture.PickingStationRecipesFixture;
 import std.test.Shards;
 
 /** Structural sections, frames and linear guidance. */
@@ -460,9 +460,9 @@ class StructuralPartTests {
   }
 
   public static function pickingFrames():Void {
-    var config = PickingStationConfig.defaults();
-    var rack = new StorageRack(config), frame = rack.frame;
-    MachineAssemblyDescriptionTests.roundTrip(rack, "storage rack", false, PickingStationRecipes.registry());
+    var config = PickingStationConfigFixture.defaults();
+    var rack = new StorageRackFixture(config), frame = rack.frame;
+    MachineAssemblyDescriptionTests.roundTrip(rack, "storage rack", false, PickingStationRecipesFixture.registry());
     var clearWidth = config.rackWidth - 2 * frame.profile.size;
     var clearDepth = config.rackDepth - 2 * frame.profile.size;
     for (cut in frame.memberCuts()) {

@@ -1,12 +1,12 @@
 package app;
 
 import app.blueprint.GeneratedAssemblyScene;
-import app.project.PreparedSceneCaches;
 import app.project.ProjectArtifactLoader;
 import machinekit.testing.ScrewdrivingAssemblyPreviewFixture;
 import machinekit.testing.ScrewdrivingOnePreviewFixture;
 import machinekit.testing.ScrewdrivingPreviewFixture;
 import materia.project.SceneArtifact;
+import projectkit.scene.PreparedSceneCaches;
 import std.bytes.Bytes;
 
 /** In-process screwdriving scene fixtures preserving exact dynamic-part lists from the retired manifests. */

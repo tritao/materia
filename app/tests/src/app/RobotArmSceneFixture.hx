@@ -1,9 +1,9 @@
 package app;
 
 import app.blueprint.GeneratedAssemblyScene;
-import app.project.PreparedSceneCaches;
 import app.project.ProjectArtifactLoader;
 import machinekit.testing.RobotArmPreviewFixture;
+import projectkit.scene.PreparedSceneCaches;
 
 /** In-process 6-axis robot arm scene fixture for app/MuJoCo tests. */
 class RobotArmSceneFixture {

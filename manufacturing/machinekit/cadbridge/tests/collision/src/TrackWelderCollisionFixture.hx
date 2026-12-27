@@ -1,3 +1,4 @@
+import machinekit.testing.ArmWeldingToolFixture;
 import machinekit.testing.RobotArmFixture;
 import machinekit.testing.RobotArmFixture.ArmBlock;
 import machinekit.testing.RobotArmFixture.ArmTable;
@@ -35,7 +36,7 @@ private class TrackWelderAssembly extends machinekit.gantry.LinearTrack {
 
   public function new() {
     super(3000);
-    arm = new RobotArmFixture(false, new ArmWeldingTool());
+    arm = new RobotArmFixture(false, new ArmWeldingToolFixture());
     group("Robot");
     includeArm("arm", arm);
     var top = RobotArmFixture.TABLE_TOP + mountZero.z;

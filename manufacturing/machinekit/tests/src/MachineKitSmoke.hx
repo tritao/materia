@@ -1,6 +1,4 @@
 import CadKit;
-import GantryPickerPreview.GantryPickerChecks;
-import RobotWelderPreview.RobotWelderChecks;
 import eoat.EndEffectorExampleChecks;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.InstancePath;

@@ -4,7 +4,10 @@ import cadkit.modeling.Part;
 import machinekit.assembly.PosedParts;
 import machinekit.power.BatteryPack;
 import machinekit.power.IsolatedDcConverter;
+import machinekit.testing.ArmWeldingToolFixture;
 import machinekit.testing.MobileBaseFixture;
+import machinekit.testing.MobileWelderPreviewFixture;
+import machinekit.testing.MobileWeldingRobotFixture;
 import machinekit.testing.RobotArmFixture;
 import materia.project.SceneArtifact;
 class MobileWelderChecks {
@@ -13,7 +16,7 @@ class MobileWelderChecks {
     if (checkDefault) MobileBaseChecks.run();
     final defaultBase = new MobileBaseFixture(new RobotArmFixture(false));
     if (!defaultBase.hasPort("compressedAir")) throw "Suction tool services must still pass through";
-    final welding = new RobotArmFixture(false, new ArmWeldingTool());
+    final welding = new RobotArmFixture(false, new ArmWeldingToolFixture());
     welding.replaceComponent("powerSupply", new IsolatedDcConverter(48, 48, 75, 6, 120, 60, 30, 0.95, 2, 2500));
     final robot = new MobileBaseFixture(welding,
       48,
@@ -38,7 +41,7 @@ class MobileWelderChecks {
       > 1e-6) {
       throw "Changing deck dimensions must preserve the drive geometry";
     }
-    final carrier = new MobileWeldingRobot();
+    final carrier = new MobileWeldingRobotFixture();
     final diagnostics = carrier.check();
     diagnostics.throwIfErrors();
     if (carrier.upstream("source", "mains").port.instanceId != "battery") throw "Welding source is not battery fed";
@@ -100,7 +103,7 @@ class MobileWelderChecks {
       throw "Carried equipment mass is not accounted for";
     }
     println('Carried mass ${mass.mass.roundTo(1)} kg; equipment footprint and clearance passed');
-    final scene = SceneArtifact.decode(MobileWelderPreview.cell());
+    final scene = SceneArtifact.decode(MobileWelderPreviewFixture.cell());
     final drive:materia.project.SceneArtifact.SceneArtifactMobileBase = scene.mobileBase
       ?? throw new Exception("Missing mobile base");
     if (scene.mobileBase == null || scene.robotTools == null

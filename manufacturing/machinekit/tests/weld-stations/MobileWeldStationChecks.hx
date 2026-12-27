@@ -1,10 +1,13 @@
+import machinekit.testing.MobileWeldStationsFixture;
+import machinekit.testing.MobileWelderCellFixture;
+import machinekit.testing.MobileWelderPreviewFixture;
 import materia.project.SceneArtifact;
 
 class MobileWeldStationChecks {
   public static function main():Void {
-    var cell = new MobileWelderCell();
-    var scene = MobileWelderPreview.design(cell);
-    var steps = new MobileWeldStations(cell, scene).mission();
+    var cell = new MobileWelderCellFixture();
+    var scene = MobileWelderPreviewFixture.design(cell);
+    var steps = new MobileWeldStationsFixture(cell, scene).mission();
     var names = new Map<String, Bool>();
     var stations = 0;
     for (step in steps) {

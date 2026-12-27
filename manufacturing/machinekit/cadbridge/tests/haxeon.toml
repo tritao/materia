@@ -23,7 +23,6 @@ machinekit-eoat-example = { workspace = true }
 machinekit-gantry = { workspace = true }
 machinekit-process = { workspace = true }
 machinekit-robot = { workspace = true }
-machinekit-robot-welder-example = { workspace = true }
 machinekit-testing = { workspace = true }
 machinekit-welding = { workspace = true }
 processkit = { workspace = true }

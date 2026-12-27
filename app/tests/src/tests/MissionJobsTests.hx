@@ -3,7 +3,6 @@ package tests;
 import app.Main.ReferenceEditorApp;
 import app.Present;
 import app.blueprint.GeneratedAssemblyScene;
-import app.editor.chrome.ExampleCatalog;
 import app.editor.machine.MissionPanel;
 import app.project.ProjectSourceLoader;
 import app.project.SceneCodec;
@@ -35,32 +34,22 @@ import projectkit.scene.ProjectVariants;
   }
 
   static function run():Void {
-    var manifest =
-      projectkit.scene.RepositoryFiles.resolve("manufacturing/machinekit/examples/robot-welder/materia.project.hxon");
+    var relativeSource = "app/tests/fixtures/project-variants/materia.jobs.project.hxon";
+    var manifest = projectkit.scene.RepositoryFiles.resolve(relativeSource);
     var manifestText = std.fs.Files.readText(manifest).unwrap();
     var root = ProjectVariants.parse(manifestText);
     var jobs = root.variants;
     check(jobs.length == 5, "one welding project exposes five jobs");
     check(ProjectVariants.entrypoint(root, null) == "cell", "default job preserves the full weldment");
-    for (id in [
-      "robot-welder",
-      "robot-welder-seam",
-      "robot-welder-post",
-      "robot-welder-weave",
-      "robot-welder-multipass"
+    for (variantId in [
+      "complete",
+      "single-seam",
+      "tube-post",
+      "woven-seam",
+      "multipass"
     ]) {
-      var entry:app.editor.chrome.ExampleCatalog.ExampleEntry = Present.of(ExampleCatalog.find(id));
-      check(entry != null && entry.variantId != null, "Start preset identifies a job");
-      var source = switch entry.kind {
-        case Project(path):
-          path;
-        default:
-          throw "Not a project";
-      };
-      check(source == "manufacturing/machinekit/examples/robot-welder/materia.project.hxon",
-        "presets share one source");
-      var requirement = ProjectSourceLoader.executionRequirement(source, entry.variantId);
-      check(requirement.entrypoint == ProjectVariants.entrypoint(root, entry.variantId),
+      var requirement = ProjectSourceLoader.executionRequirement(relativeSource, variantId);
+      check(requirement.entrypoint == ProjectVariants.entrypoint(root, variantId),
         "loader selects the requested entrypoint");
     }
     refuses(() -> ProjectVariants.selected(root, "missing"));

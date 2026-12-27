@@ -14,14 +14,14 @@ import machinekit.robotics.EndEffector;
 import machinekit.robotics.RobotFlange;
 import machinekit.standard.DeepGrooveBearing;
 import machinekit.structural.LinearAxis;
+import machinekit.testing.PickingStationFixture.PickingStationConfigFixture;
+import machinekit.testing.PickingStationFixture.StorageRackFixture;
+import machinekit.testing.PickingStationPartsFixture.PickingStationRecipesFixture;
 import machinekit.transmission.SpurGear;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import pickingstation.PickingStationConfig;
-import pickingstation.PickingStationRecipes;
-import pickingstation.StorageRack;
 import std.wire.JsonWire;
 
 class MachineAssemblyDescriptionTests {
@@ -478,8 +478,8 @@ class MachineAssemblyDescriptionTests {
     roundTrip(new FlangeBearingAssembly(DeepGrooveBearing.metric("6204")), "flange bearing");
     roundTrip(new LinearAxis(), "linear axis", registry: machinekit.structural.StructuralComponents.registry());
     if (new LinearAxis().massProperties().unaccounted.length != 0) throw "Linear axis has unaccounted rail mass";
-    roundTrip(new StorageRack(PickingStationConfig.defaults()), "storage rack",
-      registry: PickingStationRecipes.registry());
+    roundTrip(new StorageRackFixture(PickingStationConfigFixture.defaults()), "storage rack",
+      registry: PickingStationRecipesFixture.registry());
     roundTrip(eoat.SchmalzEndEffectorExample.build(), "Schmalz end effector");
     var eoatSet = eoat.EndEffectorExample.build();
     roundTrip(eoatSet.configuration("short"), "EOAT short configuration");

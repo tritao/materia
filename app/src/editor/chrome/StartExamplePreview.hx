@@ -166,7 +166,7 @@ class StartExamplePreview {
 
   static function draw(id:String, o:PreviewPen, d:PreviewPen):Void {
     switch id {
-      case "picking-station", "machine-picking-station":
+      case "machine-picking-station":
         pickingStation(o, d);
       case "machine-robot-arm":
         robotArm(o, d);
@@ -176,7 +176,7 @@ class StartExamplePreview {
         armComparison(o, d);
       case "machine-cobot-arm":
         cobots(o, d);
-      case "gantry-picker", "machine-gantry-picker", "machine-xyz-stage":
+      case "machine-gantry-picker", "machine-xyz-stage":
         gantryPicker(o, d);
       case "machine-overhead-arm":
         overheadArm(o, d);
@@ -188,10 +188,8 @@ class StartExamplePreview {
         machineTending(o, d);
       case "machine-robot-screwdriver":
         robotScrewdriving(o, d);
-      case "robot-welding", "machine-robot-welder":
+      case "machine-robot-welder":
         robotWelding(o, d);
-      case "mobile-welding":
-        mobileWelding(o, d);
       case "machine-gantry-welder":
         gantryWelder(o, d);
       case "machine-track-arm":
@@ -434,22 +432,6 @@ class StartExamplePreview {
     o.line([158, 76, 158, 40]);
     o.line([164, 76, 164, 40, 158, 40]);
     spark(d, 151, 68);
-  }
-
-  /** A wheeled cart carrying a welding arm to a tall workpiece. */
-  static function mobileWelding(o:PreviewPen, d:PreviewPen):Void {
-    o.rect(30, 52, 84, 18);
-    o.circle(48, 74, 8);
-    o.circle(96, 74, 8);
-    d.rect(35, 34, 24, 18);
-    d.line([40, 40, 54, 40]);
-    d.circle(47, 46, 2);
-    o.arm([88, 44, 78, 20, 112, 12, 134, 24], 5.5);
-    o.line([139, 28, 154, 40]);
-    spark(d, 163, 46);
-    o.line([174, 82, 174, 14, 182, 14, 182, 82]);
-    d.line([182, 60, 198, 82]);
-    d.line([20, 82, 206, 82]);
   }
 
   /** A portal carrying an angled torch along a long beam. */

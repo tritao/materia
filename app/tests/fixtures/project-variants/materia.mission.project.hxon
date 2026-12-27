@@ -1,0 +1,7 @@
+project "Background launch fixture" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "mission"
+
+  entrypoint "mission" { module = "VariantPreview" function = "mission" cache = true }
+}

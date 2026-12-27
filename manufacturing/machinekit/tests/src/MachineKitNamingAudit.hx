@@ -1,7 +1,7 @@
 import CadKit;
 import cadkit.ElementNames;
 import machinekit.component.ComponentRegistry;
-import pickingstation.PickingStationRecipes;
+import machinekit.testing.PickingStationPartsFixture.PickingStationRecipesFixture;
 
 /**
   Every MachineKit component's default geometry names its faces strongly and uniquely: a face with a weak or repeated
@@ -24,7 +24,7 @@ class MachineKitNamingAudit {
   public static function run():Void {
     var failures:Array<String> = [];
     var report = std.process.Environment.variable("MACHINEKIT_NAMING_AUDIT") == "print";
-    var registry = PickingStationRecipes.registry();
+    var registry = PickingStationRecipesFixture.registry();
     for (type in registry.all()) {
       if (NEEDS_SOURCE.contains(type.id)) continue;
       var bad = weakFaces(registry, type.id);

@@ -118,7 +118,6 @@ machinekit-extrusion-frame-example = { path = "manufacturing/machinekit/examples
 machinekit-fluid = { path = "manufacturing/machinekit/fluid" }
 machinekit-foam = { path = "manufacturing/machinekit/foam" }
 machinekit-gantry = { path = "manufacturing/machinekit/gantry" }
-machinekit-gantry-picker-example = { path = "manufacturing/machinekit/examples/gantry-picker" }
 machinekit-guarding = { path = "manufacturing/machinekit/guarding" }
 machinekit-hmi = { path = "manufacturing/machinekit/hmi" }
 machinekit-hobbing = { path = "manufacturing/machinekit/hobbing" }
@@ -131,7 +130,6 @@ machinekit-operator = { path = "manufacturing/machinekit/operator" }
 machinekit-panels = { path = "manufacturing/machinekit/panels" }
 machinekit-pendant = { path = "manufacturing/machinekit/pendant" }
 machinekit-pendant-native = { path = "manufacturing/machinekit/pendant_virtual" }
-machinekit-picking-station-example = { path = "manufacturing/machinekit/examples/picking-station" }
 machinekit-pneumatic = { path = "manufacturing/machinekit/pneumatic" }
 machinekit-power = { path = "manufacturing/machinekit/power" }
 machinekit-press-brake-example = { path = "manufacturing/machinekit/examples/press-brake" }
@@ -139,7 +137,6 @@ machinekit-pressbrake = { path = "manufacturing/machinekit/pressbrake" }
 machinekit-printing = { path = "manufacturing/machinekit/printing" }
 machinekit-process = { path = "manufacturing/machinekit/process" }
 machinekit-robot = { path = "manufacturing/machinekit/robot" }
-machinekit-robot-welder-example = { path = "manufacturing/machinekit/examples/robot-welder" }
 machinekit-robotics = { path = "manufacturing/machinekit/robotics" }
 machinekit-routing = { path = "manufacturing/machinekit/routing" }
 machinekit-screwdriving = { path = "manufacturing/machinekit/screwdriving" }

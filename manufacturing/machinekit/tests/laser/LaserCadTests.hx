@@ -2,6 +2,8 @@ import machinekit.robot.LaserLineProfiler;
 import machinekit.robot.LaserLineProfilerFacet;
 import machinekit.robot.RobotScene;
 import machinekit.robotics.RobotFlange;
+import machinekit.testing.ArmWeldingToolFixture;
+import machinekit.testing.MobileWeldingRobotFixture;
 import materia.assembly.AssemblyFrames;
 
 class LaserCadTests {
@@ -37,7 +39,7 @@ class LaserCadTests {
     check(Math.abs(profiler.massProperties().centreOfMass.y - (minY + maxY) / 2) < 1e-5,
       "Declared mass centre follows the actual housing around the offset window");
     body.close();
-    var tracking = new ArmWeldingTool(45, true).build(new RobotFlange(50));
+    var tracking = new ArmWeldingToolFixture(45, true).build(new RobotFlange(50));
     var sensors = RobotScene.robotSensors(tracking, "tool/");
     check(sensors.length == 1 && sensors[0].kind == "laser" && sensors[0].mount.occurrence == "tool/profiler"
       && sensors[0].mount.connector == "camera", "Tracking tool exports its mounted sensor from CAD facets");
@@ -101,9 +103,9 @@ class LaserCadTests {
     var view = AssemblyFrames.compose(seamFrame, relative), look = AssemblyFrames.transformVector(view, 1, 0, 0);
     check(Math.abs(look.x) > 0.5 && Math.abs(look.z) > 0.5,
       "Both CAD fillet faces have a nongrazing view from the physical camera");
-    check(RobotScene.robotSensors(new ArmWeldingTool().build(new RobotFlange(50)), "tool/").length == 0,
+    check(RobotScene.robotSensors(new ArmWeldingToolFixture().build(new RobotFlange(50)), "tool/").length == 0,
       "Ordinary torch does not acquire an undeclared optical device");
-    var mobile = new MobileWeldingRobot(null, null, null, true);
+    var mobile = new MobileWeldingRobotFixture(null, null, null, true);
     var mobileSensors = RobotScene.robotSensors(mobile, "robot/");
     var laserSensors = [for (sensor in mobileSensors) if (sensor.kind == "laser") sensor];
     check(mobile.tracking && laserSensors.length == 1 && laserSensors[0].mount.occurrence == "robot/arm/tool/profiler",

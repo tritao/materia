@@ -5,7 +5,11 @@ import machinekit.testing.CncRouterFixture;
 import machinekit.testing.MobileBaseCellFixture;
 import machinekit.testing.MobileBaseFixture;
 import machinekit.testing.MobileBaseFixture.LidarPuck;
+import machinekit.testing.MobileWelderCellFixture;
+import machinekit.testing.PickingStationFixture;
+import machinekit.testing.PickingStationPartsFixture.PickingStationRecipesFixture;
 import machinekit.testing.ScrewdrivingCellFixture;
+import machinekit.testing.WeldingCellFixture;
 
 /** Exercise real machine exports without the unrelated preview/interference checks. */
 class BomExampleTests {
@@ -22,7 +26,7 @@ class BomExampleTests {
       || [for (term in lidar.requirements) if (term.name == "range" && term.min == "6") term].length != 1) {
       throw "The mobile lidar must carry its assumed range";
     }
-    for (recipe in pickingstation.PickingStationRecipes.all()) {
+    for (recipe in PickingStationRecipesFixture.all()) {
       var item = recipe.create().bom;
       if (item.procurement == null || item.maturity == null)
         throw 'Picking station recipe is missing procurement intent: ${recipe.id}';
@@ -48,12 +52,12 @@ class BomExampleTests {
     check("cnc-router", new CncRouterFixture());
     check("cnc-router-belt", new CncRouterFixture(true));
     check("cnc-router-folded-z", new CncRouterFixture(false, true));
-    check("robot-welder", new WeldingCell());
+    check("robot-welder", new WeldingCellFixture());
     check("cobot-arm", new machinekit.robotics.CobotArm(machinekit.robotics.CobotClass.Reach850));
     check("press-brake", new PressBrake());
     check("robot-screwdriver", new ScrewdrivingCellFixture());
     check("enclosed-bench-mill", new EnclosedBenchMill());
-    check("mobile-welder", new MobileWelderCell());
+    check("mobile-welder", new MobileWelderCellFixture());
     check("mobile-base", new MobileBaseFixture());
     check("mobile-base-cell", new MobileBaseCellFixture());
     checkBlueprint("xyz-stage", "machines/xyz-stage/xyz-stage.assembly.hxon", [
@@ -89,7 +93,7 @@ class BomExampleTests {
       checkBlueprint(machine, 'machines/$machine/$machine.assembly.hxon', []);
     }
     check("linear-stage", machinekit.structural.LinearAxis.forRailProfile("MGN12C", 23, 10, 200));
-    check("picking-station", new pickingstation.PickingStation().assembly());
+    check("picking-station", new PickingStationFixture().assembly());
     check("flexspline-hobber", new FlexsplineHobber());
   }
 

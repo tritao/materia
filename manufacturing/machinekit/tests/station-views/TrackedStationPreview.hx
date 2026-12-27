@@ -1,3 +1,6 @@
+import machinekit.testing.MobileWeldStationsFixture;
+import machinekit.testing.MobileWelderCellFixture;
+import machinekit.testing.MobileWelderPreviewFixture;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
 import processkit.WeldStationPlanner.WeldStationPlan;
@@ -5,11 +8,10 @@ import std.bytes.Bytes;
 
 /** Optical diagnostic only: execute a checked station/seam against the full
  * CAD cell. This is not the whole-weldment station-cover milestone gate. */
-@:access(MobileWeldStations)
 class TrackedStationPreview {
   public static function cell():Bytes {
-    var cell = new MobileWelderCell(true), scene = MobileWelderPreview.design(cell);
-    var stations = new MobileWeldStations(cell, scene);
+    var cell = new MobileWelderCellFixture(true), scene = MobileWelderPreviewFixture.design(cell);
+    var stations = new MobileWeldStationsFixture(cell, scene);
     var id = "station:9:2:3";
     var selected = [
       for (seam in stations.seams)

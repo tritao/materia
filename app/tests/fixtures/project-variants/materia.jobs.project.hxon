@@ -1,0 +1,46 @@
+project "Mission jobs fixture" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "cell"
+  defaultVariant = "complete"
+
+  entrypoint "cell" { module = "VariantPreview" function = "mission" cache = true }
+
+  entrypoint "single-seam" { module = "VariantPreview" function = "mission" cache = true }
+
+  entrypoint "tube-post" { module = "VariantPreview" function = "missionAlt" cache = true }
+
+  entrypoint "woven-seam" { module = "VariantPreview" function = "mission" cache = true }
+
+  entrypoint "multipass" { module = "VariantPreview" function = "missionAlt" cache = true }
+
+  variant "complete" {
+    label = "Complete weldment"
+    entrypoint = "cell"
+    summary = "All declared weldment seams"
+  }
+
+  variant "single-seam" {
+    label = "Single seam"
+    entrypoint = "single-seam"
+    summary = "Plate T-joint · straight seam"
+  }
+
+  variant "tube-post" {
+    label = "Tube post"
+    entrypoint = "tube-post"
+    summary = "First post · perimeter weld"
+  }
+
+  variant "woven-seam" {
+    label = "Woven seam · 7 mm"
+    entrypoint = "woven-seam"
+    summary = "Plate T-joint · 7 mm fillet"
+  }
+
+  variant "multipass" {
+    label = "Three-pass seam · 10 mm"
+    entrypoint = "multipass"
+    summary = "Plate T-joint · 10 mm fillet"
+  }
+}

@@ -32,11 +32,9 @@ machinekit-pressbrake = { workspace = true }
 machinekit-printing = { workspace = true }
 machinekit-routing = { workspace = true }
 machinekit-bench-mill-example = { workspace = true }
-machinekit-picking-station-example = { workspace = true }
 machinekit-press-brake-example = { workspace = true }
 machinekit-process = { workspace = true }
 machinekit-robot = { workspace = true }
-machinekit-robot-welder-example = { workspace = true }
 machinekit-testing = { workspace = true }
 machinekit-tooling = { workspace = true }
 machinekit-welding = { workspace = true }

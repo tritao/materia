@@ -57,9 +57,9 @@ def main():
         show_start()
         scroll(-10000)
         category, example = {
-            'Gantry picker': ('Robotics & handling', 'gantry-picker'),
-            'Robot arm': ('Robotics & handling', 'robot-arm'),
-            'woven seam': ('Welding', 'robot-welder-weave'),
+            'Gantry picker': ('Machines', 'machine-gantry-picker'),
+            'Robot arm': ('Machines', 'machine-robot-arm'),
+            'Robot welder': ('Machines', 'machine-robot-welder'),
             'Worker gallery': ('People & simulation', 'worker-gallery'),
             'Two robots with sensors': ('People & simulation', 'two-robot')
         }[value]
@@ -74,7 +74,7 @@ def main():
 
     def open_gantry():
         browse('Gantry picker')
-        editor.open_example('gantry-picker')
+        editor.open_example('machine-gantry-picker')
 
     def paused_request(mark):
         while time.monotonic() < deadline:
@@ -92,7 +92,7 @@ def main():
     assert page.evaluate('materia.examples().requests.length') == 0, 'Start page eagerly downloaded example data'
     print('catalog', flush=True)
     browse('Gantry picker')
-    editor.widget(editor.report(), role='button', label=editor.example_label('gantry-picker'))
+    editor.widget(editor.report(), role='button', label=editor.example_label('machine-gantry-picker'))
     initial = editor.report()['objects']
 
     # Hold the real fetch until the user cancels it; no source or cache should be installed.
@@ -147,22 +147,19 @@ def main():
     assert editor.report()['objects'] == expected
     page.command('Network.setBlockedURLs', {'urls': []})
     print('persisted gantry', flush=True)
-    # A job variant must keep the selected mission instead of falling back to the default project.
-    browse('woven seam')
+    browse('Robot welder')
     page.evaluate('delete materia.projectOpenProfile; 0')
-    editor.open_example('robot-welder-weave')
-    while editor.report()['projectVariant'] != 'woven-seam':
+    editor.open_example('machine-robot-welder')
+    while not editor.report()['objects']:
         wait('materia.frames > 10')
-        if time.monotonic() >= deadline: raise RuntimeError('Welding variant did not open')
+        if time.monotonic() >= deadline: raise RuntimeError('Robot welder did not open')
         time.sleep(.05)
-    assert editor.report()['projectVariant'] == 'woven-seam', 'Published welding variant lost its selected configuration'
 
-    print('job variant', flush=True)
-    # COLLISION.md CL8d: a downloaded example's assembly in the browser's collision world. As designed the
-    # arm collides with nothing; its workpiece rests 2 mm over the table, the one near pair.
+    print('robot welder', flush=True)
+    # COLLISION.md CL8d: a downloaded example's assembly in the browser's collision world.
     browse('Robot arm')
     page.evaluate('delete materia.projectOpenProfile; 0')
-    editor.open_example('robot-arm')
+    editor.open_example('machine-robot-arm')
     while not any(item['id'] == 'project:pedestal' for item in editor.report()['objects']):
         if time.monotonic() >= deadline: raise RuntimeError('Robot arm did not open')
         time.sleep(.05)

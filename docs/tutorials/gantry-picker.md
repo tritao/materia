@@ -15,7 +15,7 @@ suction cup. It moves six cartons from an infeed table to a two-row pallet
 pattern. [The life of a machine](../concepts/start/life-of-a-machine.md)
 explains the same machine conceptually; this page is hands-on.
 
-<a class="open-in-materia" data-example="gantry-picker" hidden>Open the gantry picker in the browser</a>
+<a class="open-in-materia" data-example="machine-gantry-picker" hidden>Open the gantry picker in the browser</a>
 
 ## Before you start
 
@@ -52,7 +52,7 @@ kits) and takes a while. Later builds reuse them.
 Start the editor with the example's project file:
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/gantry-picker/materia.project.hxon
+./app/run-built.sh --project=./machines/gantry-picker/materia.project.hxon
 ```
 
 You can also start `./app/run-built.sh` on its own and pick **Gantry picker**
@@ -93,13 +93,13 @@ cartons are free bodies: a bad move would knock them over.
 
 ## 4. Read the machine's code
 
-The whole machine is defined in two files in
-`manufacturing/machinekit/examples/gantry-picker/`.
+The modular ADR-006 machine lives in `machines/gantry-picker/`, and its
+programmatic test fixture lives in `manufacturing/machinekit/tests/support/`.
 
-`GantryPicker.hx` describes the hardware. The gantry itself comes from
+`GantryPickerFixture.hx` describes the hardware. The gantry itself comes from
 MachineKit's `Gantry`, configured by a `GantrySpec`:
 
-<!-- snippet: manufacturing/machinekit/examples/gantry-picker/GantryPicker.hx#L24-L60 -->
+<!-- snippet: manufacturing/machinekit/tests/support/GantryPickerFixture.hx#L26-L62 -->
 ```haxe
   public function new(headKind:GantryHead = GantryHead.None) {
     var belt:GantryDrive = Belt(TimingBeltProfile.GT2, 20, 9);
@@ -152,16 +152,16 @@ MachineKit's `Gantry`, configured by a `GantrySpec`:
   flange by a joint (`addMate("tool-mount", "fixed", …)`; despite its name,
   `addMate` creates a [joint](../concepts/modelling/assemblies-and-mates.md)).
 
-`GantryPickerPreview.hx` turns the machine into a scene and gives it its job:
+`GantryPickerPreviewFixture.hx` turns the machine into a scene and gives it its job:
 
-<!-- snippet: manufacturing/machinekit/examples/gantry-picker/GantryPickerPreview.hx#L10-L63 -->
+<!-- snippet: manufacturing/machinekit/tests/support/GantryPickerPreviewFixture.hx#L12-L65 -->
 ```haxe
   static function build(yaw:Bool):Bytes {
-    var picker = new GantryPicker(yaw
+    var picker = new GantryPickerFixture(yaw
       ? machinekit.gantry.GantrySpec.GantryHead.C : machinekit.gantry.GantrySpec.GantryHead.None);
     var baseScene = AssemblyPreview.scene(picker, "gantry-picker");
     var steps:Array<materia.project.SceneArtifact.SceneArtifactMissionStep> = [];
-    for (index in 0...GantryPicker.BOX_COUNT) {
+    for (index in 0...GantryPickerFixture.BOX_COUNT) {
       var pick:materia.project.SceneArtifact.SceneArtifactMissionStep = yaw
         ? {
           kind: "pick",
@@ -222,7 +222,7 @@ The example has a second project file with a rotating C axis on the head. It
 turns each carton by 90°, alternating direction:
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/gantry-picker/materia.yaw.project.hxon
+PROJECT_SOURCE_ONLY=gantry-yaw ./haxeon/scripts/haxeon run --project app/tests/project-source/haxeon.toml
 ```
 
 Press Play again and compare: the same mission, with one more joint to plan.
@@ -240,7 +240,7 @@ PROJECT_SOURCE_ONLY=gantry ./haxeon/scripts/haxeon run --project app/tests/proje
 
 ## Where next
 
-- **Change it.** Edit the belt in `GantryPicker.hx` (for example, more pulley
+- **Change it.** Edit the belt in `GantryPickerFixture.hx` (for example, more pulley
   teeth), reopen the example, and press Play. The ratio, the derived limits and
   every plan are recomputed from the new part. Then rerun the test: the plan
   check tells you if the motors can no longer keep up.

@@ -1,9 +1,9 @@
 package app;
 
 import app.blueprint.GeneratedAssemblyScene;
-import app.project.PreparedSceneCaches;
 import app.project.ProjectArtifactLoader;
 import machinekit.testing.MobileBasePreviewFixture;
+import projectkit.scene.PreparedSceneCaches;
 
 /** In-process mobile base cell scene fixture for app/MuJoCo tests. */
 class MobileBaseSceneFixture {

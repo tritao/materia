@@ -26,7 +26,7 @@ class SheetRouterAxesTests {
   static function baseline():Void {
     var machines:Array<{name:String, machine:MachineAssembly}> = [
       {name: 'desktop-router', machine: new machinekit.testing.CncRouterFixture()},
-      {name: 'gantry-picker', machine: new GantryPicker()},
+      {name: 'gantry-picker', machine: new machinekit.testing.GantryPickerFixture()},
       {name: 'gantry-welder', machine: new GantryWelderChecks.GantryWelderFixture()},
       {name: 'overhead-arm', machine: new OverheadArmChecks.OverheadArmFixture()},
       {name: 'corexy', machine: new machinekit.testing.CoreXyPlotterFixture()}

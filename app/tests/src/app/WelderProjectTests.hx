@@ -1,7 +1,6 @@
 package app;
 
 import app.ProjectSourceTestSupport.check;
-import app.project.MateriaProjectRunner;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import cadkit.modeling.AssemblyState;
@@ -321,7 +320,7 @@ class WelderProjectTests {
     "gantry-welder");
 
   /** A welder cell open in the simulation on MuJoCo, from one of the example's manifests. */
-  static function openWelder(root:String,
+  static function openWelder(_root:String,
       manifestName:String,
       ?adjust:(app.blueprint.GeneratedAssemblyScene) -> Void,
       ?backend:Int,
@@ -332,19 +331,23 @@ class WelderProjectTests {
         welder:processkit.simulation.SimulatedWelder,
         beads:WeldBeads
       } {
-    var manifest:Null<String> = null;
     final generated = if (example == "gantry-welder") {
       GantryWelderSceneFixture.load();
     } else if (example == "track-arm") {
       TrackArmSceneFixture.loadWelder();
     } else {
-      manifest = std.fs.Files.canonical(root + "/manufacturing/machinekit/examples/" + example + "/"
-        + manifestName).unwrap().toString();
-      MateriaProjectRunner.loadProject(manifest);
+      switch manifestName {
+        case "materia.project.hxon": RobotWelderSceneFixture.loadCell();
+        case "materia.seam.project.hxon": RobotWelderSceneFixture.loadSeam();
+        case "materia.post.project.hxon": RobotWelderSceneFixture.loadPost();
+        case "materia.weave.project.hxon": RobotWelderSceneFixture.loadWeave();
+        case "materia.multipass.project.hxon": RobotWelderSceneFixture.loadMultipass();
+        default: throw 'Unknown robot welder fixture "$manifestName"';
+      }
     };
     if (adjust != null) adjust(generated);
     final session = new ProjectDocumentSession(false);
-    session.openGeneratedProject(generated, manifest);
+    session.openGeneratedProject(generated, null);
     final simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(backend ?? ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(session.sensors, session.scene, session), "the welding cell builds: " + simulation.error);
@@ -437,8 +440,7 @@ class WelderProjectTests {
         r[3] * q[3] - r[0] * q[0] - r[1] * q[1] - r[2] * q[2]);
     });
     final simulation = cell.simulation, mission = cell.mission, welder = cell.welder, beads = cell.beads;
-    final generated = MateriaProjectRunner.loadProject(std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-welder/materia.seam.project.hxon").unwrap().toString());
+    final generated = RobotWelderSceneFixture.loadSeam();
     final weld:materia.project.SceneArtifact.SceneArtifactWeld = Present.of(cast(Present.of(generated.missions)[0],
       materia.project.SceneArtifact.SceneArtifactMission).steps[0].weld);
     final live = beads.referenceOf(0);
@@ -495,8 +497,7 @@ class WelderProjectTests {
   static function checkWeldPost(root:String):Void {
     final cell = openWelder(root, "materia.post.project.hxon");
     final simulation = cell.simulation, mission = cell.mission, welder = cell.welder, beads = cell.beads;
-    final generated = MateriaProjectRunner.loadProject(std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-welder/materia.post.project.hxon").unwrap().toString());
+    final generated = RobotWelderSceneFixture.loadPost();
     final weld:materia.project.SceneArtifact.SceneArtifactWeld = Present.of(cast(Present.of(generated.missions)[0],
       materia.project.SceneArtifact.SceneArtifactMission).steps[0].weld);
     check(weld.path.length == 4, "the post's step is a path of four sides");
@@ -552,11 +553,8 @@ class WelderProjectTests {
    * A seam the torch holds the wire clear of the work never strikes: the supply faults for want of an arc, the weld retries
    * its limited restarts, and then the mission stops with the reason, the arc out and no metal laid.
    */
-  public static function checkWeldInTheAir(root:String):Void {
-    final manifest =
-      std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-welder/materia.seam.project.hxon").unwrap().toString();
-    final generated = MateriaProjectRunner.loadProject(manifest);
+  public static function checkWeldInTheAir(_root:String):Void {
+    final generated = RobotWelderSceneFixture.loadSeam();
     final work:materia.project.SceneArtifact.SceneArtifactMission = Present.of(generated.missions)[0];
     final seam:materia.project.SceneArtifact.SceneArtifactWeld = Present.of(work.steps[0].weld);
     // Move the seam off the work, 30 mm out of the corner on its open side: the torch follows it 30 mm above the plate and
@@ -566,7 +564,7 @@ class WelderProjectTests {
       end.position[2] += 0.03;
     }
     final session = new ProjectDocumentSession(false);
-    session.openGeneratedProject(generated, manifest);
+    session.openGeneratedProject(generated, null);
     final simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(session.sensors, session.scene, session), "the welding cell builds: " + simulation.error);
@@ -595,11 +593,8 @@ class WelderProjectTests {
     session.dispose();
   }
 
-  public static function checkRobotWelderOn(root:String, backend:Int, label:String):Void {
-    final manifest =
-      std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-welder/materia.seam.project.hxon").unwrap().toString();
-    final generated = MateriaProjectRunner.loadProject(manifest);
+  public static function checkRobotWelderOn(_root:String, backend:Int, label:String):Void {
+    final generated = RobotWelderSceneFixture.loadSeam();
     final tools = generated.robotTools;
     check(tools != null && tools.length == 1 && tools[0].kind == "torch" && tools[0].torch != null,
       "the cell carries a torch tool");
@@ -607,7 +602,7 @@ class WelderProjectTests {
     check(work != null && work.steps.length == 1 && work.steps[0].kind == "weld", "the cell's mission welds one seam");
     final seam:materia.project.SceneArtifact.SceneArtifactWeld = Present.of(work.steps[0].weld);
     final session = new ProjectDocumentSession(false);
-    session.openGeneratedProject(generated, manifest);
+    session.openGeneratedProject(generated, null);
     final simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(backend);
     check(simulation.rebuild(session.sensors, session.scene, session),

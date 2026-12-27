@@ -184,7 +184,7 @@ class CoreProjectSourceTests {
   public static function checkBackgroundLaunch(root:String):Void {
     var manifest =
       std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/gantry-picker/materia.project.hxon").unwrap().toString();
+      + "/app/tests/fixtures/project-variants/materia.mission.project.hxon").unwrap().toString();
     // Each editor keeps its layout in a file of its own: the user's saved workspace neither shapes the test nor is changed by it.
     var workspace =
       std.process.Environment.temporaryDirectory().join("materia-background-launch-"

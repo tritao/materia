@@ -40,8 +40,7 @@ Concepts: [Transmissions](../concepts/modelling/transmissions.md),
 [Simulation worlds](../concepts/execution/simulation-worlds.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/gantry-picker/materia.project.hxon
-./app/run-built.sh --project=./manufacturing/machinekit/examples/gantry-picker/materia.yaw.project.hxon
+./app/run-built.sh --project=./machines/gantry-picker/materia.project.hxon
 ```
 
 ### Desktop CNC router
@@ -245,8 +244,7 @@ Concepts: [Process vs. robot](../concepts/process/process-and-robots.md),
 [Machine-axis views](../concepts/motion/machine-axes.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/robot-welder/materia.mobile.project.hxon
-./app/run-built.sh --project=./manufacturing/machinekit/examples/robot-welder/materia.mobilemission.project.hxon
+./app/run-built.sh --project=./machines/robot-welder/materia.project.hxon
 ```
 
 ## Process cells
@@ -262,7 +260,7 @@ Concepts: [The editor and projects](../concepts/platform/editor-and-projects.md)
 [Manufacturing outputs](../concepts/process/manufacturing-outputs.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/picking-station/materia.project.hxon
+./app/run-built.sh --project=./machines/picking-station/materia.project.hxon
 ```
 
 ### Machine tending cell
@@ -299,12 +297,8 @@ Concepts: [Process vs. robot](../concepts/process/process-and-robots.md),
 [Paths vs. trajectories](../concepts/motion/paths-and-trajectories.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/robot-welder/materia.project.hxon
+./app/run-built.sh --project=./machines/robot-welder/materia.project.hxon
 ```
-
-Each job also has its own manifest in the same folder:
-`materia.seam.project.hxon`, `materia.post.project.hxon`,
-`materia.weave.project.hxon` and `materia.multipass.project.hxon`.
 
 ### Gantry welder
 

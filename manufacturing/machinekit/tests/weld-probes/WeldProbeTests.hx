@@ -1,6 +1,7 @@
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.PartRecordings;
+import machinekit.testing.MobileWelderCellFixture;
 import machinekit.welding.WeldProbeGeometry;
 import machinekit.welding.WeldProbeParkingBounds;
 import machinekit.welding.WeldProbeParkingBounds.WeldProbeRegionBounds;
@@ -91,7 +92,7 @@ class WeldProbeTests {
     clamp.close();
     pierced.close();
 
-    var cell = new MobileWelderCell();
+    var cell = new MobileWelderCellFixture();
     var weldment = cell.weldment();
     var poses = cell.solvedPoses();
     var work = WeldProbeGeometry.findIn(cell, weldment, poses, ["table", "clamp"]);

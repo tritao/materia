@@ -71,7 +71,7 @@ import std.fs.Files;
     var folder = TestPaths.of("build/sheet-panels-" + std.random.Random.fromEntropy().int(100000000));
     var editor = createEditor(folder);
     // The shipped example, under the name the panel looks for beside its project.
-    var shipped = TestPaths.of("manufacturing/machinekit/examples/picking-station/materia.project.hxon.sheet.json");
+    var shipped = TestPaths.of("app/tests/fixtures/cutting-plan/materia.project.hxon.sheet.json");
     var project = folder + "/materia.project.hxon", path = project + ".sheet.json";
     Files.writeText(path, Files.readText(shipped).unwrap()).unwrap();
     editor.session.projectReference = project;
@@ -150,7 +150,7 @@ import std.fs.Files;
 
     // The example's parts, written to the file by hand.
     Files.writeText(path,
-      Files.readText(TestPaths.of("manufacturing/machinekit/examples/picking-station/materia.project.hxon.sheet.json"))
+      Files.readText(TestPaths.of("app/tests/fixtures/cutting-plan/materia.project.hxon.sheet.json"))
       .unwrap()).unwrap();
     press(editor, "Reload plan file");
     check(shows(editor, "operator-bench/worktop"), "reloading reads the edited file");

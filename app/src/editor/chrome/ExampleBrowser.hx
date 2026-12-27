@@ -76,10 +76,6 @@ class ExampleBrowser implements Observable {
   }
 
   public static function familyId(id:String):String return switch id {
-    case "robot-welder", "robot-welder-seam", "robot-welder-post", "robot-welder-weave", "robot-welder-multipass":
-      "robot-welding";
-    case "mobile-robot-welder", "mobile-welding-mission":
-      "mobile-welding";
     case "bench-mill", "enclosed-bench-mill":
       "bench-mills";
     default:
@@ -87,32 +83,11 @@ class ExampleBrowser implements Observable {
   };
 
   static function familyTitle(id:String, fallback:String):String return switch id {
-    case "robot-welding":
-      "Robot welding";
-    case "mobile-welding":
-      "Mobile welding";
     case "bench-mills":
       "Bench mills";
     default:
       fallback;
   };
 
-  public static function variantTitle(entry:ExampleEntry):String return switch entry.id {
-    case "robot-welder":
-      "Complete weldment";
-    case "robot-welder-seam":
-      "Single seam";
-    case "robot-welder-post":
-      "Tube post";
-    case "robot-welder-weave":
-      "Woven seam · 7 mm";
-    case "robot-welder-multipass":
-      "Three-pass seam · 10 mm";
-    case "mobile-robot-welder":
-      "Explore the cell";
-    case "mobile-welding-mission":
-      "Run the welding mission";
-    default:
-      entry.title;
-  };
+  public static function variantTitle(entry:ExampleEntry):String return entry.title;
 }

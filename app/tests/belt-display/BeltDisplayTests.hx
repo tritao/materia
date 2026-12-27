@@ -1,4 +1,4 @@
-import app.project.MateriaProjectRunner;
+import app.GantryPickerSceneFixture;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import robotkit.world.RobotWorld;
@@ -8,21 +8,9 @@ class BeltDisplayTests {
   static function check(value:Bool, message:String):Void if (!value) throw message;
 
   public static function main():Int {
-    var root = std.fs.Files.workingDirectory().toString();
-    while (!std.fs.Files.metadata(root
-      + "/manufacturing/machinekit/examples/gantry-picker/materia.project.hxon").isOk()) {
-      var parent = ({var _p = std.fs.Path.of(root).parent();
-      _p?.toString() ?? "";
-      });
-      if (parent == root || parent == "") throw "Could not locate Materia repository";
-      root = parent;
-    }
-    std.fs.Files.setWorkingDirectory(root).unwrap();
-    var manifest = std.fs.Files.canonical("manufacturing/machinekit/examples/gantry-picker/materia.project.hxon")
-      .unwrap().toString();
-    var generated = MateriaProjectRunner.loadProject(manifest);
+    var generated = GantryPickerSceneFixture.load(false);
     var project = new ProjectDocumentSession(false);
-    project.openGeneratedProject(generated, manifest);
+    project.openGeneratedProject(generated, null);
     var simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     defer {

@@ -1,7 +1,6 @@
 package app;
 
 import app.blueprint.GeneratedAssemblyScene;
-import app.project.MateriaProjectRunner;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import haxeon.platform.app.Runtime;
@@ -26,9 +25,7 @@ class WelderDeviceTests {
     var selected = std.process.Environment.variable("WELDER_DEVICE_ONLY");
     var onlyShutdown = std.process.Environment.variable("WELDER_DEVICE_SHUTDOWN_ONLY");
     if (selected != "modbus") {
-      var manifest = std.fs.Files.canonical(root
-        + "/manufacturing/machinekit/examples/robot-welder/materia.seam.project.hxon").unwrap().toString();
-      var generated = MateriaProjectRunner.loadProject(manifest);
+      var generated = RobotWelderSceneFixture.loadSeam();
       if (onlyShutdown == null) runMission(root, true, null, generated);
       for (mode in ["stop",
         "abort", "estop", "pause", "fault", "link"]) {
@@ -49,10 +46,7 @@ class WelderDeviceTests {
   static function runModbus(root:String):Void {
     // CAD compilation can take longer than the device's response deadline.
     // Establish the live connection only after the static artifact is available.
-    var manifest =
-      std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-welder/materia.seam.project.hxon").unwrap().toString();
-    var generated = MateriaProjectRunner.loadProject(manifest);
+    var generated = RobotWelderSceneFixture.loadSeam();
     var native = Runtime.start();
     var listener = TransportInterop.listen(36278);
     var accepted:Array<TransportHandle> = [];
@@ -127,18 +121,15 @@ class WelderDeviceTests {
     if (failure != null) throw failure;
   }
 
-  static function runMission(root:String,
+  static function runMission(_root:String,
       virtualDevice:Bool,
       factory:Null<(processkit.simulation.SimulatedWelder) -> processkit.simulation.SimulationWelderSupply>,
       ?prepared:GeneratedAssemblyScene,
       ?shutdown:String,
       ?hardware:FakeModbusOwner):Void {
-    var manifest =
-      std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-welder/materia.seam.project.hxon").unwrap().toString();
-    var generated = prepared ?? MateriaProjectRunner.loadProject(manifest);
+    var generated = prepared ?? RobotWelderSceneFixture.loadSeam();
     var session = new ProjectDocumentSession(false);
-    session.openGeneratedProject(generated, manifest);
+    session.openGeneratedProject(generated, null);
     var simulation = new ApplicationSimulation(new RobotWorld()) {
       virtualWelder = virtualDevice,
       welderSupplyFactory = factory

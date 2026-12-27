@@ -1,8 +1,12 @@
+import machinekit.testing.MobileWeldStationsFixture;
+import machinekit.testing.MobileWelderCellFixture;
+import machinekit.testing.MobileWelderPreviewFixture;
+
 class MobileWelderStationTests {
   public static function main():Void {
-    var cell = new MobileWelderCell();
-    var scene = MobileWelderPreview.design(cell);
-    var steps = new MobileWeldStations(cell, scene).mission();
+    var cell = new MobileWelderCellFixture();
+    var scene = MobileWelderPreviewFixture.design(cell);
+    var steps = new MobileWeldStationsFixture(cell, scene).mission();
     var stations = 0, registrations = 0;
     var seams:Map<String, Bool> = new Map();
     for (step in steps) {

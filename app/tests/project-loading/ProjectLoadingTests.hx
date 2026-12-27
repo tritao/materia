@@ -412,10 +412,9 @@ class ProjectLoadingTests {
     var installation = MateriaProjectRunner.installationRoot().toString();
     if (std.process.Environment.arguments().contains("--gantry")) {
       for (relative in [
-        "gantry-picker/materia.project.hxon",
-        "gantry-picker/materia.yaw.project.hxon"
+        "app/tests/fixtures/project-variants/materia.mission.project.hxon"
       ]) {
-        var manifest = installation + "/manufacturing/machinekit/examples/" + relative;
+        var manifest = installation + "/" + relative;
         var started = std.time.Clock.unixTime();
         var first = MateriaProjectRunner.loadProject(manifest);
         var cold = std.time.Clock.unixTime() - started;

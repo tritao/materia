@@ -30,7 +30,6 @@ enum ExampleKind {
 /** The Start page's categories; every example names one. */
 enum abstract ExampleCategory(String) to String {
   var RoboticsAndHandling = "Robotics & handling";
-  var Welding = "Welding";
   var Machining = "Machining";
   var GearCutting = "Gear cutting";
   var CadAndDesign = "CAD & design";
@@ -55,7 +54,6 @@ class ExampleCatalog {
   /** The Start page's categories in the order it lists them. */
   public static final categories:Array<ExampleCategory> = [
     ExampleCategory.RoboticsAndHandling,
-    ExampleCategory.Welding,
     ExampleCategory.Machining,
     ExampleCategory.GearCutting,
     ExampleCategory.CadAndDesign,
@@ -80,14 +78,6 @@ class ExampleCatalog {
       tag: "Editable project",
       category: ExampleCategory.CadAndDesign,
       kind: Project("manufacturing/machinekit/examples/cabinet-assembly/materia.project.hxon")
-    },
-    {
-      id: "picking-station",
-      title: "Picking station",
-      description: ["A generated cell with an", "order workflow in the Inspector"],
-      tag: "Editable project",
-      category: ExampleCategory.RoboticsAndHandling,
-      kind: Project("manufacturing/machinekit/examples/picking-station/materia.project.hxon")
     },
     {
       id: "motor-shaft-bearings",
@@ -146,14 +136,6 @@ class ExampleCatalog {
       kind: Project("manufacturing/machinekit/examples/bench-mill/materia.enclosed.project.hxon")
     },
     {
-      id: "gantry-picker",
-      title: "Gantry picker",
-      description: ["A Cartesian suction gantry", "moves six cartons onto a pallet"],
-      tag: "Interactive simulation",
-      category: ExampleCategory.RoboticsAndHandling,
-      kind: Project("manufacturing/machinekit/examples/gantry-picker/materia.project.hxon")
-    },
-    {
       id: "tending-controllers",
       title: "Machine tending controllers",
       description: ["A mill and cobot with separate", "wired controllers and cell I/O"],
@@ -184,67 +166,6 @@ class ExampleCatalog {
       tag: "Project · first build ~30 s",
       category: ExampleCategory.Machining,
       kind: Project("manufacturing/machinekit/examples/press-brake/materia.project.hxon")
-    },
-    {
-      id: "robot-welder",
-      title: "Robot welder",
-      description: ["A generated MIG welding cell: arm,", "torch, power source and a weldment"],
-      tag: "Editable project",
-      category: ExampleCategory.Welding,
-      variantId: "complete",
-      kind: Project("manufacturing/machinekit/examples/robot-welder/materia.project.hxon")
-    },
-    {
-      id: "robot-welder-seam",
-      title: "Robot welder: one seam",
-      description: ["A focused MIG welding mission", "along a plate T-joint"],
-      tag: "Editable project",
-      category: ExampleCategory.Welding,
-      variantId: "single-seam",
-      kind: Project("manufacturing/machinekit/examples/robot-welder/materia.project.hxon")
-    },
-    {
-      id: "robot-welder-post",
-      title: "Robot welder: tube post",
-      description: ["Weld four sides of a tube post", "as one continuous path"],
-      tag: "Editable project",
-      category: ExampleCategory.Welding,
-      variantId: "tube-post",
-      kind: Project("manufacturing/machinekit/examples/robot-welder/materia.project.hxon")
-    },
-    {
-      id: "robot-welder-weave",
-      title: "Robot welder: woven seam",
-      description: ["A 7 mm seam deposited", "with a weaving torch path"],
-      tag: "Editable project",
-      category: ExampleCategory.Welding,
-      variantId: "woven-seam",
-      kind: Project("manufacturing/machinekit/examples/robot-welder/materia.project.hxon")
-    },
-    {
-      id: "robot-welder-multipass",
-      title: "Robot welder: three passes",
-      description: ["A 10 mm seam built up", "over three welding passes"],
-      tag: "Editable project",
-      category: ExampleCategory.Welding,
-      variantId: "multipass",
-      kind: Project("manufacturing/machinekit/examples/robot-welder/materia.project.hxon")
-    },
-    {
-      id: "mobile-robot-welder",
-      title: "Mobile robot welder",
-      description: ["A mobile welding cell", "with an arm and torch"],
-      tag: "Editable project",
-      category: ExampleCategory.Welding,
-      kind: Project("manufacturing/machinekit/examples/robot-welder/materia.mobile.project.hxon")
-    },
-    {
-      id: "mobile-welding-mission",
-      title: "Mobile welding mission",
-      description: ["A planned welding mission", "from mobile work stations"],
-      tag: "Editable project",
-      category: ExampleCategory.Welding,
-      kind: Project("manufacturing/machinekit/examples/robot-welder/materia.mobilemission.project.hxon")
     },
     {
       id: "cad-modeling",

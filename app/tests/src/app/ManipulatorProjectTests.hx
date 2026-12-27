@@ -9,7 +9,6 @@ import app.ProjectSourceTestSupport.rotateVector;
 import app.ProjectSourceTestSupport.singleHandlingChannel;
 import app.WelderProjectTests.checkWholeWeldment;
 import app.blueprint.GeneratedAssemblyScene;
-import app.project.MateriaProjectRunner;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import app.simulation.AssemblyRobotBuilder;
@@ -239,11 +238,9 @@ class ManipulatorProjectTests {
   }
 
   /** Runs the actual Cartesian picker mission and measures its placement and drive budget. */
-  public static function checkGantryPicker(root:String,
+  public static function checkGantryPicker(_root:String,
       yaw:Bool = false, paced:Bool = false, startup:Null<String> = null):Void {
-    final manifest = std.fs.Files.canonical(root + "/manufacturing/machinekit/examples/gantry-picker/" + (yaw
-      ? "materia.yaw.project.hxon" : "materia.project.hxon")).unwrap().toString();
-    final generated = MateriaProjectRunner.loadProject(manifest);
+    final generated = GantryPickerSceneFixture.load(yaw);
     final definition:AssemblyDefinition = Present.of(generated.assemblyDefinition);
     if (startup == "far") {
       // A displaced authored pose retains known counter coordinates. Unknown-origin
@@ -259,7 +256,7 @@ class ManipulatorProjectTests {
     final placement = new AssemblyState(definition, generated.assemblyState);
     final session = new ProjectDocumentSession(false);
     final simulation = new ApplicationSimulation(new RobotWorld());
-    session.openGeneratedProject(generated, manifest);
+    session.openGeneratedProject(generated, null);
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     try {
       check(simulation.rebuild(session.sensors, session.scene, session), "gantry picker builds: " + simulation.error);
@@ -557,18 +554,16 @@ class ManipulatorProjectTests {
     return new robotkit.manipulation.Manipulator(converted.model, converted.model.links[0].id, frame.id);
   }
 
-  public static function checkCartesianAnalyticExamples(root:String):Void {
+  public static function checkCartesianAnalyticExamples(_root:String):Void {
     for (fixture in [
-      {example: "gantry-picker", file: "materia.project.hxon"},
-      {example: "gantry-picker", file: "materia.yaw.project.hxon"},
-      {example: "gantry-welder", file: "in-process"}
+      {example: "gantry-picker", yaw: false},
+      {example: "gantry-picker", yaw: true},
+      {example: "gantry-welder", yaw: false}
     ]) {
       final generated = if (fixture.example == "gantry-welder") {
         GantryWelderSceneFixture.load();
       } else {
-        final manifest = std.fs.Files.canonical(root + "/manufacturing/machinekit/examples/" + fixture.example + "/"
-          + fixture.file).unwrap().toString();
-        MateriaProjectRunner.loadProject(manifest);
+        GantryPickerSceneFixture.load(fixture.yaw);
       };
       final group = analyticTool(generated);
       final numeric = new motionkit.robot.ManipulatorKinematics(group);
@@ -613,7 +608,7 @@ class ManipulatorProjectTests {
         }
       }
       check(group.numericSolveCount() == before, "Cartesian analytic branches use no numeric pose solves");
-      println('Authored ${fixture.example}/${fixture.file}: ${analytic.family()} 200 round trips and 30 combined native sets passed');
+      println('Authored ${fixture.example}/${fixture.yaw ? "yaw" : "default"}: ${analytic.family()} 200 round trips and 30 combined native sets passed');
     }
   }
 

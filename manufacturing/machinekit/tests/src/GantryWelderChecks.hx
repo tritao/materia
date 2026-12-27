@@ -1,5 +1,7 @@
+import machinekit.testing.ArmWeldingToolFixture;
 import machinekit.testing.RobotArmFixture.ArmBlock;
 import machinekit.testing.RobotArmFixture.ArmTable;
+import machinekit.testing.WeldingWorkpieceFixture;
 import cadkit.modeling.AssemblyState;
 import cadkit.modeling.Vector;
 import machinekit.assembly.AssemblyPreview;
@@ -35,9 +37,9 @@ class GantryWelderFixture extends machinekit.gantry.Gantry {
   public final source = new WeldingPowerSource();
   public final cylinder = new GasCylinder();
   public final clamp = new WorkClamp();
-  public final work:WeldingWorkpiece;
+  public final work:WeldingWorkpieceFixture;
 
-  public function new(?workpiece:WeldingWorkpiece) {
+  public function new(?workpiece:WeldingWorkpieceFixture) {
     var screw =
       machinekit.gantry.GantrySpec.GantryDrive.Screw(new machinekit.motion.LeadScrewThread(machinekit.motion.LeadScrewThread.LeadScrewThreadFamily.Ball,
       16,
@@ -66,8 +68,8 @@ class GantryWelderFixture extends machinekit.gantry.Gantry {
       500,
       250), "GWL");
     var head:machinekit.gantry.RotaryHead = this.head ?? throw new Exception("Missing head");
-    tool = new ArmWeldingTool().build(head.flange);
-    work = workpiece ?? new WeldingWorkpiece();
+    tool = new ArmWeldingToolFixture().build(head.flange);
+    work = workpiece ?? new WeldingWorkpieceFixture();
     group("Welding tool");
     include("tool", tool);
     var flange = connector("toolFlange");
@@ -83,10 +85,11 @@ class GantryWelderFixture extends machinekit.gantry.Gantry {
     addComponent("table", new ArmTable(900, 500, TABLE_TOP), at(600, TABLE_CENTRE_Y, 0));
     var seatY = WORK_Y - TABLE_CENTRE_Y;
     addMemberConnector("table", "weldmentSeat", AssemblyFrames.axial(WORK_X - 600, seatY, TABLE_TOP));
-    var stop = WeldingWorkpiece.PLATE_WIDTH / 2 + FIXTURE_SIZE / 2;
+    var stop = WeldingWorkpieceFixture.PLATE_WIDTH / 2 + FIXTURE_SIZE / 2;
     addMemberConnector("table", "fixtureNearSeat", AssemblyFrames.axial(WORK_X - 600, seatY - stop, TABLE_TOP));
     addMemberConnector("table", "fixtureFarSeat", AssemblyFrames.axial(WORK_X - 600, seatY + stop, TABLE_TOP));
-    var fixture = new ArmBlock(WeldingWorkpiece.PLATE_LENGTH, FIXTURE_SIZE, FIXTURE_SIZE, "steel", "Fixture", true);
+    var fixture =
+      new ArmBlock(WeldingWorkpieceFixture.PLATE_LENGTH, FIXTURE_SIZE, FIXTURE_SIZE, "steel", "Fixture", true);
     addComponent("fixtureNear", fixture);
     addComponent("fixtureFar", fixture);
     addMate("fixture-near-mate", "fixed", "table", "fixtureNearSeat", "fixtureNear", "base");
@@ -95,7 +98,7 @@ class GantryWelderFixture extends machinekit.gantry.Gantry {
     include("work", work);
     addMate("work-mate", "fixed", "table", "weldmentSeat", "work/basePlate", "base");
     addMemberConnector("work/basePlate", "clampSeat",
-      AssemblyFrames.axial(CLAMP_X, CLAMP_Y, WeldingWorkpiece.PLATE_THICKNESS));
+      AssemblyFrames.axial(CLAMP_X, CLAMP_Y, WeldingWorkpieceFixture.PLATE_THICKNESS));
     addComponent("clamp", clamp);
     addMate("clamp-mate", "fixed", "work/basePlate", "clampSeat", "clamp", "contact");
 

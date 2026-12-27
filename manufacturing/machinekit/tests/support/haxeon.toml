@@ -10,6 +10,7 @@ cadbridge = { workspace = true }
 cadkit = { workspace = true }
 camkit = { workspace = true }
 cnckit = { workspace = true }
+collisionkit-native = { workspace = true }
 kinematicskit = { workspace = true }
 machinekit = { workspace = true }
 machinekit-component = { workspace = true }
@@ -38,9 +39,11 @@ processkit = { workspace = true }
 "processkit.foam" = { workspace = true }
 projectkit = { workspace = true }
 "projectkit.drawing" = { workspace = true }
+robotkit-autonomy = { workspace = true }
 robotkit-core = { workspace = true }
 robotkit-serial = { workspace = true }
 robotkit-sim = { workspace = true }
+"sensorkit.laser" = { workspace = true }
 spatialkit = { workspace = true }
 toolpathkit = { workspace = true }
 toolpathkit-motion = { workspace = true }

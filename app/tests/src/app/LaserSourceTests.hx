@@ -158,10 +158,17 @@ class LaserSourceTests {
     // The sensor's lifecycle needs one checked station carrying the CAD-mounted laser, not the whole weldment's station
     // cover; `laser-weld` is the case that welds the tracked production mission.
     var welding = std.process.Environment.variable("PROJECT_SOURCE_ONLY") == "laser-weld";
-    var manifest = Files.canonical(diagnosticProject ?? root + (welding
-      ? "/manufacturing/machinekit/examples/robot-welder/materia.tracking.project.hxon"
-      : "/manufacturing/machinekit/tests/station-views/materia.optical.project.hxon")).unwrap().toString();
-    var generated = MateriaProjectRunner.loadProject(manifest);
+    var manifest:Null<String> = null;
+    var generated = if (diagnosticProject != null) {
+      manifest = Files.canonical(diagnosticProject).unwrap().toString();
+      MateriaProjectRunner.loadProject(manifest);
+    } else if (welding) {
+      RobotWelderSceneFixture.loadMobileTracked();
+    } else {
+      manifest = Files.canonical(root + "/manufacturing/machinekit/tests/station-views/materia.optical.project.hxon")
+        .unwrap().toString();
+      MateriaProjectRunner.loadProject(manifest);
+    };
     session.openGeneratedProject(generated, manifest);
     if (!simulation.rebuild(session.sensors, session.scene, session)) throw Present.of(simulation.error);
     var mission:MissionPlayer = Present.of(MissionSessionProvider.player(simulation));

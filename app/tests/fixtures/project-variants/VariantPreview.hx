@@ -8,7 +8,9 @@ import std.bytes.Bytes;
 class VariantPreview {
   public static function small():Bytes return box(10);
   public static function large():Bytes return box(20);
-  static function box(size:Float):Bytes {
+  public static function mission():Bytes return box(10, true);
+  public static function missionAlt():Bytes return box(20, true);
+  static function box(size:Float, withMission:Bool = false):Bytes {
     var shape = Shape.box(size, size, size);
     defer shape.close();
     var mesh = shape.tessellateRelative();
@@ -31,6 +33,14 @@ class VariantPreview {
           faceIndex: range.faceIndex, firstIndex: range.firstIndex, indexCount: range.indexCount
         }]
       }],
+      missions: withMission ? [{
+        steps: [{
+          kind: "moveJoints",
+          at: {occurrence: "slide", connector: "tip"},
+          joints: [{joint: "axis", position: 0.01}]
+        }],
+        loop: false
+      }] : null,
       project: {
         dynamicParts: [],
         motions: [],
@@ -49,14 +59,44 @@ class VariantPreview {
         schemaVersion: AssemblyDefinitionCodec.VERSION,
         id: "variant-fixture",
         lengthUnit: "mm",
-        definitions: [{id: "machine", connectors: []}],
-        occurrences: [{
+        definitions: [{
+          id: "machine",
+          connectors: withMission ? [
+            {name: "rail", frame: AssemblyFrames.identity()},
+            {name: "tip", frame: AssemblyFrames.identity()}
+          ] : []
+        }],
+        occurrences: withMission ? [
+          {
+            id: "machine",
+            definition: "machine",
+            grounded: true,
+            initialPose: AssemblyFrames.identity()
+          },
+          {
+            id: "slide",
+            definition: "machine",
+            grounded: false,
+            initialPose: AssemblyFrames.identity()
+          }
+        ] : [{
           id: "machine",
           definition: "machine",
           grounded: true,
           initialPose: AssemblyFrames.identity()
         }],
-        joints: []
+        joints: withMission ? [{
+          id: "axis",
+          type: "prismatic",
+          role: "tree",
+          parent: "machine",
+          parentConnector: "rail",
+          child: "slide",
+          childConnector: "tip",
+          axis: new materia.assembly.AssemblyDefinition.AssemblyVector(1.0, 0.0, 0.0),
+          limits: {lower: 0.0, upper: 100.0, velocity: null, effort: null},
+          defaultValue: 0.0
+        }] : []
       }
     });
     return bytes;

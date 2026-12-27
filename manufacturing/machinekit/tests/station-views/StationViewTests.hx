@@ -1,3 +1,6 @@
+import machinekit.testing.MobileWeldStationsFixture;
+import machinekit.testing.MobileWelderCellFixture;
+import machinekit.testing.MobileWelderPreviewFixture;
 import machinekit.welding.WeldingRecipe;
 import processkit.TrackedWeldingRunner;
 import processkit.WeldScenePlan;
@@ -7,15 +10,14 @@ import spatialkit.Quat;
 import spatialkit.Vec3;
 
 /** Diagnose a complete CAD fillet with checked viewing poses, without device submission. */
-@:access(MobileWeldStations)
 class StationViewTests {
   public static function main():Void {
     run(std.process.Environment.arguments());
   }
 
   public static function run(?args:Array<String>):Void {
-    var cell = new MobileWelderCell(true);
-    var stations = new MobileWeldStations(cell, MobileWelderPreview.design(cell));
+    var cell = new MobileWelderCellFixture(true);
+    var stations = new MobileWeldStationsFixture(cell, MobileWelderPreviewFixture.design(cell));
     var argv = args ?? [];
     if (argv.length == 1 && argv[0] == "list") {
       for (seam in stations.seams)

@@ -135,8 +135,19 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
   final opened = ProjectFiles.open(path).unwrap();
   final entry = build(opened.model).entrypoints[0];
   Expect.that(entry.documentInput && entry.reconcilesSavedRecipe && opened.documents.length == 0);
-  final ui = build(ProjectReader.parse("work.project.hxon",
-    Embed.text("../../../../../manufacturing/machinekit/examples/picking-station/materia.project.hxon")).unwrap());
+  final uiManifest = 'project "Virtual picking station" {\n'
+    + '  version = 1\n'
+    + '  manifest = "haxeon.toml"\n'
+    + '  defaultEntrypoint = "station"\n'
+    + '  uiExtension {\n'
+    + '    kind = "haxeon-command"\n'
+    + '    protocol = "materia.project-ui.v1"\n'
+    + '    manifest = "haxeon.toml"\n'
+    + '    command = "ui-extension"\n'
+    + '  }\n'
+    + '  entrypoint "station" { module = "PickingStationPreview" function = "station" cache = true }\n'
+    + '}\n';
+  final ui = build(ProjectReader.parse("work.project.hxon", uiManifest).unwrap());
   Expect.that(ui.uiExtension?.command == "ui-extension");
   rejects(ProjectReader.parse(path.toString(), recipe.replace("documentInput = true", "documentInput = false")),
     "requires documentInput");
