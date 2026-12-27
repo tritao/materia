@@ -11546,7 +11546,7 @@
        "name": "all",
        "kind": "method",
        "signature": "():Array<BuildingWarning>",
-       "doc": "The warnings of every level, from the lowest level up, then those of the site and of the steel frame."
+       "doc": "The warnings of every level, from the lowest level up, then site, steel frame, and millwork MEP checks."
       },
       {
        "name": "show",

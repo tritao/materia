@@ -16,22 +16,27 @@ class BuildingChecks {
   // Panels ask for the warnings while they build, so the audit of an accepted building is kept outside observed state.
   var audited:Null<Building>;
   var framing:Array<BuildingWarning> = [];
+  var millwork:Array<BuildingWarning> = [];
 
   public function new(final state:ArchitectureSession) {}
 
   public function count():Int {
-    var total = state.plan.building.drainageIssues.length + framingWarnings().length;
+    refreshAudits();
+    var total = state.plan.building.drainageIssues.length + framing.length + millwork.length;
     for (level in state.plan.levels) total += state.plan.warnings(level).count;
     return total;
   }
 
-  /** The warnings of every level, from the lowest level up, then those of the site and of the steel frame. */
-  public function all():Array<BuildingWarning>
+  /** The warnings of every level, from the lowest level up, then site, steel frame, and millwork MEP checks. */
+  public function all():Array<BuildingWarning> {
+    refreshAudits();
     return BuildingWarnings.planWarnings(state.plan)
       .concat(BuildingWarnings.drainageWarnings(state.plan.building))
-      .concat(framingWarnings());
+      .concat(framing)
+      .concat(millwork);
+  }
 
-  function framingWarnings():Array<BuildingWarning> {
+  function refreshAudits():Void {
     final current = state.plan.building;
     if (audited != current) {
       if (ResolvedFraming.connected(current)) {
@@ -42,9 +47,9 @@ class BuildingChecks {
       else {
         framing = [];
       }
+      millwork = BuildingWarnings.millworkWarnings(state.plan);
       audited = current;
     }
-    return framing;
   }
 
   /** Shows the warned element's level and centres the plan on the element. Returns what to select, or null. */
@@ -59,6 +64,15 @@ class BuildingChecks {
       return level.slabs.find(panel -> panel.space.id == id)?.id;
     }
     for (wall in level.walls) {
+      if (wall.id == id || wall.cabinetRun?.id == id) {
+        final footprint = archkit.PlanDrawing.cabinets(wall);
+        if (footprint != null) {
+          state.camera.locateRegion(footprint.west, footprint.south, footprint.east, footprint.north);
+        } else {
+          state.camera.locateRegion(wall.left(), wall.bottom(), wall.right(), wall.top());
+        }
+        return wall.cabinetRun?.id ?? wall.id;
+      }
       for (cut in wall.openings) {
         if (cut.id == id) {
           final centre = cut.along + cut.width / 2;
@@ -109,6 +123,7 @@ class BuildingChecks {
       case PlanElement: showElement(warning);
       case DrainageIssue(index): showDrainage(index);
       case FramingIssue(index): showFraming(index);
+      case MillworkIssue(_): showElement(warning);
     }
   }
 

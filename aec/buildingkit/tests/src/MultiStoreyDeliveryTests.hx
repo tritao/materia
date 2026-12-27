@@ -158,7 +158,7 @@ final warehouse500Path = "../examples/warehouse-500.hxon";
   Expect.that(serraPkg.index.contains("A101 | Ground floor plan"));
   Expect.that(serraPkg.index.contains("A102 | Upper floor plan"));
   Expect.that(serraPkg.index.contains("A151 | Roof plan"));
-  final serraDxfs = [for (f in serraPkg.files) if (f.name.endsWith(".dxf")) f];
+  final serraDxfs = [for (f in serraPkg.files) if (f.name.startsWith("sheets/") && f.name.endsWith(".dxf")) f];
   Expect.equal(serraDxfs.length, serraPkg.sheets.length);
   for (f in serraDxfs) {
     Expect.that(f.name.startsWith("sheets/"), 'Expected DXF under sheets/, got ${f.name}');
@@ -166,6 +166,11 @@ final warehouse500Path = "../examples/warehouse-500.hxon";
       && f.text.contains("0\nTEXT\n") && f.text.contains("0\nEOF\n"), 'Invalid DXF R12 in ${f.name}');
     Expect.that(serraPkg.index.contains(f.name), 'Missing ${f.name} in index.md');
   }
+  final serraMillworkDxfs = [for (f in serraPkg.files)
+    if (f.name.startsWith("millwork/") && f.name.endsWith(".dxf")) f];
+  Expect.that(serraMillworkDxfs.length >= 1);
+  Expect.that(serraPkg.file("millwork/cut-list.csv") != null);
+  Expect.that(serraPkg.file("millwork/hardware-bom.csv") != null);
   final serraGroundDxf = serraPkg.file("sheets/A101-ground-floor-plan.dxf")?.text ?? "";
   Expect.that(serraGroundDxf.contains("Living + dining") && serraGroundDxf.contains("Kitchen"));
   final serraUpperDxf = serraPkg.file("sheets/A102-upper-floor-plan.dxf")?.text ?? "";
@@ -182,12 +187,15 @@ final warehouse500Path = "../examples/warehouse-500.hxon";
   final t2Plan = DeliveryCli.loadHouse(housingT2Path).unwrap();
   final t2Pkg = HousingPackage.build(t2Plan, "R-T2").unwrap();
   Expect.that(t2Pkg.sheets.length >= 7);
-  final t2Dxfs = [for (f in t2Pkg.files) if (f.name.endsWith(".dxf")) f];
+  final t2Dxfs = [for (f in t2Pkg.files) if (f.name.startsWith("sheets/") && f.name.endsWith(".dxf")) f];
   Expect.equal(t2Dxfs.length, t2Pkg.sheets.length);
   for (f in t2Dxfs) {
     Expect.that(f.name.startsWith("sheets/"));
     Expect.that(f.text.contains("AC1009") && f.text.contains("ENTITIES") && f.text.contains("0\nEOF\n"));
   }
+  Expect.that(t2Pkg.file("millwork/cut-list.csv") != null);
+  Expect.that(t2Pkg.file("millwork/hardware-bom.csv") != null);
+  Expect.that(t2Pkg.files.exists(f -> f.name.startsWith("millwork/") && f.name.endsWith(".dxf")));
   final t2Ifc = t2Pkg.file(HousingPackage.ifcFileName)?.text ?? "";
   Expect.that(t2Ifc.contains("ISO-10303-21;") && t2Ifc.contains("FILE_SCHEMA(('IFC4'))")
     && t2Ifc.contains("IFCBUILDINGSTOREY") && t2Ifc.contains("IFCWALL") && t2Ifc.contains("IFCROOF")
@@ -233,12 +241,14 @@ final warehouse500Path = "../examples/warehouse-500.hxon";
 
   final pdfFiles = written.filter(p -> p.endsWith(".pdf"));
   final svgFiles = written.filter(p -> p.endsWith(".svg"));
-  final dxfFiles = written.filter(p -> p.endsWith(".dxf"));
+  final sheetDxfFiles = written.filter(p -> p.contains("/sheets/") && p.endsWith(".dxf"));
+  final millworkDxfFiles = written.filter(p -> p.contains("/millwork/") && p.endsWith(".dxf"));
   final ifcFiles = written.filter(p -> p.endsWith(".ifc"));
 
   Expect.equal(pdfFiles.length, pkg.sheets.length + 1);
   Expect.equal(svgFiles.length, pkg.sheets.length);
-  Expect.equal(dxfFiles.length, pkg.sheets.length);
+  Expect.equal(sheetDxfFiles.length, pkg.sheets.length);
+  Expect.equal(millworkDxfFiles.length, pkg.millwork.sheetCount());
   Expect.equal(ifcFiles.length, 1);
 
   final combinedPdf = Files.read(dir.path.join("serra-pkg/drawings.pdf")).unwrap();

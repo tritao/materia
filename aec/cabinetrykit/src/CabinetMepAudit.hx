@@ -42,6 +42,8 @@ struct PlacedMillworkUnit {
   public final z:Float;
   /** False when the cabinet run runs along X (depth along Y); true when run runs along Y (depth along X). */
   public final alongY:Bool = false;
+  /** True when the rear wall lies at the maximum depth edge (north or east wall) instead of minimum (south or west). */
+  public final backAtMax:Bool = false;
 }
 
 /** Clearance rules for cabinetry-vs-MEP coordination checks (millimetres). */
@@ -346,7 +348,13 @@ class CabinetMepAudit {
   static function expandedWallBox(placed:PlacedMillworkUnit, wallToleranceMm:Float):Box3 {
     final b = unitBox(placed);
     if (placed.alongY) {
+      if (placed.backAtMax) {
+        return Box3(b.minX, b.maxX + wallToleranceMm, b.minY, b.maxY, b.minZ, b.maxZ);
+      }
       return Box3(b.minX - wallToleranceMm, b.maxX, b.minY, b.maxY, b.minZ, b.maxZ);
+    }
+    if (placed.backAtMax) {
+      return Box3(b.minX, b.maxX, b.minY, b.maxY + wallToleranceMm, b.minZ, b.maxZ);
     }
     return Box3(b.minX, b.maxX, b.minY - wallToleranceMm, b.maxY, b.minZ, b.maxZ);
   }
@@ -355,6 +363,9 @@ class CabinetMepAudit {
     final depthStart = placed.alongY ? placed.x : placed.y;
     final depthEnd = depthStart + placed.unit.depthMm;
     final ptDepth = placed.alongY ? pt.x : pt.y;
+    if (placed.backAtMax) {
+      return ptDepth >= depthStart - pt.radiusMm && ptDepth <= depthEnd + wallToleranceMm;
+    }
     return ptDepth >= depthStart - wallToleranceMm && ptDepth <= depthEnd + pt.radiusMm;
   }
 

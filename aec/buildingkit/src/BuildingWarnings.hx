@@ -3,6 +3,8 @@ package buildingkit;
 import archkit.Plan;
 import bimkit.core.Building;
 import bimkit.core.Storey;
+import buildingkit.BuildingMillwork.BuildingMillworkReport;
+import buildingkit.BuildingMillwork.MillworkUnitOrigin;
 import framingkit.ConnectionAudit;
 import framingkit.ConnectionAudit.AuditFinding;
 import framingkit.ResolvedFraming;
@@ -15,6 +17,8 @@ enum WarningTarget {
   DrainageIssue(index:Int);
   /** An entry of the connection audit's errors and reviews. */
   FramingIssue(index:Int);
+  /** An entry of the building's cabinetry-vs-MEP coordination audit. */
+  MillworkIssue(index:Int);
 }
 
 /** A check of the whole building that did not pass, and the element it is about. The site and the frame are levels. */
@@ -29,19 +33,40 @@ typedef BuildingWarning = {
 
 /**
  * Pure headless building warning aggregation across storeys (rooms and openings), site drainage,
- * and structural steel framing connection audits.
+ * structural steel framing connection audits, and cabinetry-vs-MEP clearances.
  */
 class BuildingWarnings {
-  /** Total count of warnings across all levels, drainage issues, and steel framing audit findings. */
+  /** Total count of warnings across all levels, drainage issues, steel framing audits, and millwork MEP checks. */
   public static function count(plan:Plan, ?audit:ConnectionAudit):Int {
-    var total = plan.building.drainageIssues.length + framingWarnings(plan.building, audit).length;
+    var total = plan.building.drainageIssues.length + framingWarnings(plan.building, audit).length
+      + millworkWarnings(plan).length;
     for (level in plan.levels) total += plan.warnings(level).count;
     return total;
   }
 
-  /** All warnings of every level from lowest up, followed by site drainage and steel framing. */
+  /** All warnings of every level from lowest up, followed by site drainage, steel framing, and millwork MEP checks. */
   public static function all(plan:Plan, ?audit:ConnectionAudit):Array<BuildingWarning>
-    return planWarnings(plan).concat(drainageWarnings(plan.building)).concat(framingWarnings(plan.building, audit));
+    return planWarnings(plan).concat(drainageWarnings(plan.building)).concat(framingWarnings(plan.building, audit))
+      .concat(millworkWarnings(plan));
+
+  /** Warnings from cabinetry-vs-MEP clearance audits across all wall cabinet runs and kitchen millwork. */
+  public static function millworkWarnings(plan:Plan, ?report:BuildingMillworkReport):Array<BuildingWarning> {
+    final resolved = report ?? BuildingMillwork.analyze(plan);
+    if (resolved.mepIssues.length == 0) return [];
+    final originByUnit = Map<String, MillworkUnitOrigin>();
+    for (origin in resolved.origins) originByUnit.set(origin.unitId, origin);
+    return [for (i => issue in resolved.mepIssues) {
+      final origin = originByUnit.get(issue.unitId);
+      {
+        target: MillworkIssue(i),
+        levelId: origin?.levelId ?? "millwork",
+        levelLabel: origin != null ? '${origin.levelLabel} · Millwork' : "Millwork",
+        elementId: origin?.hostId ?? issue.unitId,
+        elementLabel: origin != null ? '${origin.label} (${origin.hostLabel})' : issue.unitId,
+        reason: issue.message
+      }
+    }];
+  }
 
   /** Warnings from each storey's room and opening checks. */
   public static function planWarnings(plan:Plan):Array<BuildingWarning>

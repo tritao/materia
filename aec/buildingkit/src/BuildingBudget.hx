@@ -5,6 +5,7 @@ import bimkit.core.Building;
 import bimkit.core.PolygonRoom;
 import bimkit.core.Roof;
 import bimkit.core.WallLayer;
+import buildingkit.BuildingMillwork.BuildingMillworkReport;
 import buildingkit.HousingCost.HousingPrices;
 import buildingkit.WallLiningBudget.WallLiningConfig;
 import framingkit.ManufacturingAudit;
@@ -176,7 +177,8 @@ private typedef BuildingBudgetTotals = {
   totalRoofAreaM2:Float,
   totalWallCladdingM2:Float,
   totalWallLiningM2:Float,
-  totalOpenings:Int
+  totalOpenings:Int,
+  millwork:Null<BuildingMillworkReport>
 }
 
 /**
@@ -220,6 +222,8 @@ class BuildingBudget {
   public final grandTotalIncVat:Float;
 
   public final totalOpenings:Int;
+  /** Companion pure-data millwork takeoff (nested sheets, hardware BOM, edge banding, MEP audit) when cabinetry exists. */
+  public final millwork:Null<BuildingMillworkReport>;
 
   function new(public final buildingId:String, public final buildingLabel:String,
       public final measures:HousingMeasures, public final rateSheet:Null<HousingCost>,
@@ -240,6 +244,7 @@ class BuildingBudget {
     this.totalWallCladdingM2 = round3(totals.totalWallCladdingM2);
     this.totalWallLiningM2 = round3(totals.totalWallLiningM2);
     this.totalOpenings = totals.totalOpenings;
+    this.millwork = totals.millwork;
     totalMaterialsExVat = supplyBudget.totalMaterialsExVat;
     totalMaterialsVat = supplyBudget.totalMaterialsVat;
     totalMaterialsIncVat = supplyBudget.totalMaterialsIncVat;
@@ -271,6 +276,12 @@ class BuildingBudget {
 
   /** Reprice this building's unified takeoff against an explicit rate-sheet catalogue. */
   public function priceWith(prices:HousingPrices):HousingCost return HousingCost(measures, prices);
+
+  /** Concise Markdown summary of companion millwork board counts, edge banding, and hardware BOM. */
+  public function millworkSummary():String {
+    final mw = millwork;
+    return mw == null ? "" : BuildingMillwork.summaryMarkdown(mw);
+  }
 
   /** Build `SupplyMeasures` for `SupplyPlan` (`--shopping`, `--comparison`, `--shipments`) from this budget. */
   public function supplies(plan:Plan, ?prices:HousingPrices):Result<HousingSupplies, String> {
@@ -545,6 +556,9 @@ class BuildingBudget {
       null;
     };
 
+    final mw = BuildingMillwork.analyze(plan);
+    final millworkReport = mw.hasMillwork() ? mw : null;
+
     return Ok(BuildingBudget(building.id, building.label, measures, rateSheet, built, wallLiningBudget, {
       floorAreaM2: building.areaM2(),
       shopSteelKg: shopSteelKg,
@@ -554,7 +568,8 @@ class BuildingBudget {
       totalRoofAreaM2: totalRoofAreaM2,
       totalWallCladdingM2: totalWallCladdingM2,
       totalWallLiningM2: totalWallLiningM2,
-      totalOpenings: totalOpenings
+      totalOpenings: totalOpenings,
+      millwork: millworkReport
     }));
   }
 

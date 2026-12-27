@@ -2421,9 +2421,16 @@
        "doc": "False when the cabinet run runs along X (depth along Y); true when run runs along Y (depth along X)."
       },
       {
+       "name": "backAtMax",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "True when the rear wall lies at the maximum depth edge (north or east wall) instead of minimum (south or west)."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(unit:MillworkUnit, x:Float, y:Float, z:Float, alongY:Bool = false)",
+       "signature": "(unit:MillworkUnit, x:Float, y:Float, z:Float, alongY:Bool = false, backAtMax:Bool = false)",
        "doc": "One millwork unit positioned in model coordinates (millimetres)."
       }
      ]

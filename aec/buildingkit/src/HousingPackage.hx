@@ -8,6 +8,7 @@ import archkit.RoomSchedule;
 import archkit.RoomSchedule.RoomQuery;
 import archkit.Sheets;
 import bimkit.IfcExporter;
+import buildingkit.BuildingMillwork.BuildingMillworkReport;
 import codes.pt.Rule.RuleResult;
 import drawingkit.Sheet;
 import drawingkit.SheetDxf;
@@ -33,12 +34,14 @@ struct PackageFile {
 class HousingPackageResult {
   public final sheets:ReadonlyArray<Sheet>;
   public final files:ReadonlyArray<PackageFile>;
+  public final millwork:BuildingMillworkReport;
 
   public function new(public final revision:String, public final plan:Plan, sheets:Array<Sheet>,
       files:Array<PackageFile>, public final index:String,
-      public final budget:BuildingBudget) {
+      public final budget:BuildingBudget, ?millwork:BuildingMillworkReport) {
     this.sheets = sheets;
     this.files = files;
+    this.millwork = millwork ?? BuildingMillwork.empty();
   }
 
   public function file(name:String):Null<PackageFile> return files.find(f -> f.name == name);
@@ -82,10 +85,10 @@ class HousingPackage {
         .mapErr(reason -> 'IFC4 export: $reason');
       sheetFiles.push(PackageFile(ifcFileName, 'Pure-data IFC4 STEP building model (${sheeted.building.label})', ifc));
     }
-    final reg = try registers(sheeted, rev, catalog);
+    final reg = try registers(sheeted, rev, catalog, includeDxf);
     final files = sheetFiles.concat(reg.files);
     final idx = index(sheeted, rev, files);
-    return Ok(HousingPackageResult(rev, sheeted, pages, files, idx, reg.budget));
+    return Ok(HousingPackageResult(rev, sheeted, pages, files, idx, reg.budget, reg.millwork));
   }
 
   /** Render the combined multi-page PDF/A-2b document (`drawings.pdf`) in memory (host & Wasm-safe). */
@@ -213,10 +216,11 @@ class HousingPackage {
     return "R-" + digest.slice(digest.startIndex(), digest.utf8Bytes().textIndex(10));
   }
 
-  static function registers(plan:Plan, revision:String,
-      ?catalog:SupplyCatalog):Result<{
+  static function registers(plan:Plan, revision:String, ?catalog:SupplyCatalog,
+      includeDxf:Bool = true):Result<{
         files:Array<PackageFile>,
-        budget:BuildingBudget
+        budget:BuildingBudget,
+        millwork:BuildingMillworkReport
       }, String> {
     final building = plan.building;
     final framing = framingkit.ResolvedFraming(building);
@@ -311,7 +315,23 @@ class HousingPackage {
           board.csv()));
       default:
     }
-    return Ok({files: result, budget: budget});
+    final millwork = BuildingMillwork.analyze(plan);
+    if (millwork.hasMillwork()) {
+      result.push(PackageFile("millwork/cut-list.csv",
+        "CNC millwork panel cut list with dimensions, grain, and edge banding",
+        BuildingMillwork.cutListCsv(millwork)));
+      result.push(PackageFile("millwork/hardware-bom.csv",
+        "Millwork hardware BOM, edge-banding takeoff, and nested sheet stock counts",
+        BuildingMillwork.hardwareBomCsv(millwork)));
+      if (includeDxf) {
+        for (sheet in BuildingMillwork.sheetDxfs(millwork)) {
+          result.push(PackageFile(sheet.name,
+            'CNC nested panel cutting sheet #${sheet.sheetIndex} (${sheet.material} ${sheet.thicknessMm} mm R12 DXF)',
+            sheet.dxf));
+        }
+      }
+    }
+    return Ok({files: result, budget: budget, millwork: millwork});
   }
 
   static function index(plan:Plan, revision:String, files:Array<PackageFile>):String {

@@ -13,6 +13,7 @@ haxeon-document = { workspace = true }
 "cabinetrykit" = { workspace = true }
 "codes-pt" = { workspace = true }
 "componentkit" = { workspace = true }
+"drawingkit" = { workspace = true }
 "framingkit" = { workspace = true }
 "framingkit.authoring" = { workspace = true }
 "projectkit.authoring" = { workspace = true }

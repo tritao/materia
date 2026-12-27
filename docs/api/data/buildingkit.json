@@ -1146,6 +1146,13 @@
        "final": true
       },
       {
+       "name": "millwork",
+       "kind": "var",
+       "signature": ":Null<BuildingMillworkReport>",
+       "final": true,
+       "doc": "Companion pure-data millwork takeoff (nested sheets, hardware BOM, edge banding, MEP audit) when cabinetry exists."
+      },
+      {
        "name": "buildingId",
        "kind": "var",
        "signature": ":String",
@@ -1211,6 +1218,12 @@
        "kind": "method",
        "signature": "(prices:HousingPrices):HousingCost",
        "doc": "Reprice this building's unified takeoff against an explicit rate-sheet catalogue."
+      },
+      {
+       "name": "millworkSummary",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Concise Markdown summary of companion millwork board counts, edge banding, and hardware BOM."
       },
       {
        "name": "supplies",
@@ -1627,6 +1640,148 @@
      ]
     },
     {
+     "name": "BuildingMillwork",
+     "kind": "class",
+     "file": "aec/buildingkit/src/BuildingMillwork.hx",
+     "doc": "Pure-data building millwork bridge connecting `bimkit.core.CabinetRun` wall runs and kitchen\ncabinetry layouts to `cabinetrykit` (`CabinetUnits`, `CabinetHardware`, `PanelNesting`, and\n`CabinetMepAudit`) for deterministic cut lists, hardware BOMs, R12 CNC nesting DXFs, and MEP checks.",
+     "fields": [
+      {
+       "name": "empty",
+       "kind": "method",
+       "signature": "():BuildingMillworkReport",
+       "static": true,
+       "doc": "Empty millwork report used when a building has no cabinetry runs or kitchen millwork."
+      },
+      {
+       "name": "analyze",
+       "kind": "method",
+       "signature": "(plan:Plan, ?board:SheetBoardSpec, ?auditConfig:MepAuditConfig):BuildingMillworkReport",
+       "static": true,
+       "doc": "Analyze all wall-hosted `CabinetRun`s and kitchen cabinetry fixtures in `plan`, producing\nCNC millwork units, hardware & edge-banding BOM, 2D sheet-stock nesting, and MEP clearance audit."
+      },
+      {
+       "name": "cutListCsv",
+       "kind": "method",
+       "signature": "(report:BuildingMillworkReport):String",
+       "static": true,
+       "doc": "Deterministic CNC panel cut-list CSV across every millwork unit in `report`."
+      },
+      {
+       "name": "hardwareBomCsv",
+       "kind": "method",
+       "signature": "(report:BuildingMillworkReport):String",
+       "static": true,
+       "doc": "Deterministic hardware, edge-banding, and nested sheet-stock board BOM CSV.\nCovers hinges, drawer slide pairs, handles, shelf pins, plinth legs, wall brackets,\nedge-banding metres by tape thickness, and nested sheet counts by material/thickness."
+      },
+      {
+       "name": "sheetDxfs",
+       "kind": "method",
+       "signature": "(report:BuildingMillworkReport):Array<MillworkSheetDxf>",
+       "static": true,
+       "doc": "Emit one AutoCAD R12 DXF cutting diagram (`millwork/sheet-01-<material>-<thickness>mm.dxf`)\nper nested sheet in `report.nesting`."
+      },
+      {
+       "name": "summaryMarkdown",
+       "kind": "method",
+       "signature": "(report:BuildingMillworkReport):String",
+       "static": true,
+       "doc": "Concise Markdown summary of units, nested sheet counts, utilization %, edge banding, hardware, and MEP status."
+      }
+     ]
+    },
+    {
+     "name": "BuildingMillworkReport",
+     "kind": "class",
+     "file": "aec/buildingkit/src/BuildingMillwork.hx",
+     "doc": "Complete pure-data millwork report for a building: units, hardware BOM, 2D CNC nesting, and MEP clearance audit.",
+     "fields": [
+      {
+       "name": "units",
+       "kind": "var",
+       "signature": ":Array<MillworkUnit>",
+       "final": true
+      },
+      {
+       "name": "placedUnits",
+       "kind": "var",
+       "signature": ":Array<PlacedMillworkUnit>",
+       "final": true
+      },
+      {
+       "name": "origins",
+       "kind": "var",
+       "signature": ":Array<MillworkUnitOrigin>",
+       "final": true
+      },
+      {
+       "name": "hardware",
+       "kind": "var",
+       "signature": ":HardwareSchedule",
+       "final": true
+      },
+      {
+       "name": "nesting",
+       "kind": "var",
+       "signature": ":Null<NestingResult>",
+       "final": true
+      },
+      {
+       "name": "nestingError",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "mepIssues",
+       "kind": "var",
+       "signature": ":Array<CabinetMepIssue>",
+       "final": true
+      },
+      {
+       "name": "hasMillwork",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "True when the building contains at least one derived millwork unit."
+      },
+      {
+       "name": "sheetCount",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Total nested sheet-stock board count across all material and thickness groups."
+      },
+      {
+       "name": "utilizationPercent",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Overall 2D sheet-stock nesting utilization percentage (`0..100`)."
+      },
+      {
+       "name": "mepErrorCount",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Count of error-severity cabinetry-vs-MEP coordination findings."
+      },
+      {
+       "name": "mepWarningCount",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Count of warning-severity cabinetry-vs-MEP coordination findings."
+      },
+      {
+       "name": "totalBoardAreaM2",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Total gross panel blank surface area across all units in square metres."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(units:Array<MillworkUnit>, placedUnits:Array<PlacedMillworkUnit>, origins:Array<MillworkUnitOrigin>, hardware:HardwareSchedule, nesting:Null<NestingResult>, nestingError:Null<String>, mepIssues:Array<CabinetMepIssue>)",
+       "doc": "Complete pure-data millwork report for a building: units, hardware BOM, 2D CNC nesting, and MEP clearance audit."
+      }
+     ]
+    },
+    {
      "name": "BuildingWarning",
      "kind": "typedef",
      "file": "aec/buildingkit/src/BuildingWarnings.hx",
@@ -1668,21 +1823,28 @@
      "name": "BuildingWarnings",
      "kind": "class",
      "file": "aec/buildingkit/src/BuildingWarnings.hx",
-     "doc": "Pure headless building warning aggregation across storeys (rooms and openings), site drainage,\nand structural steel framing connection audits.",
+     "doc": "Pure headless building warning aggregation across storeys (rooms and openings), site drainage,\nstructural steel framing connection audits, and cabinetry-vs-MEP clearances.",
      "fields": [
       {
        "name": "count",
        "kind": "method",
        "signature": "(plan:Plan, ?audit:ConnectionAudit):Int",
        "static": true,
-       "doc": "Total count of warnings across all levels, drainage issues, and steel framing audit findings."
+       "doc": "Total count of warnings across all levels, drainage issues, steel framing audits, and millwork MEP checks."
       },
       {
        "name": "all",
        "kind": "method",
        "signature": "(plan:Plan, ?audit:ConnectionAudit):Array<BuildingWarning>",
        "static": true,
-       "doc": "All warnings of every level from lowest up, followed by site drainage and steel framing."
+       "doc": "All warnings of every level from lowest up, followed by site drainage, steel framing, and millwork MEP checks."
+      },
+      {
+       "name": "millworkWarnings",
+       "kind": "method",
+       "signature": "(plan:Plan, ?report:BuildingMillworkReport):Array<BuildingWarning>",
+       "static": true,
+       "doc": "Warnings from cabinetry-vs-MEP clearance audits across all wall cabinet runs and kitchen millwork."
       },
       {
        "name": "planWarnings",
@@ -1796,6 +1958,19 @@
        "signature": ":Array<String>",
        "final": true,
        "doc": "What has to be put right."
+      },
+      {
+       "name": "millworkIssues",
+       "kind": "var",
+       "signature": ":Array<CabinetMepIssue>",
+       "final": true,
+       "doc": "Cabinetry-vs-MEP coordination findings from `BuildingMillwork.analyze`."
+      },
+      {
+       "name": "millwork",
+       "kind": "var",
+       "signature": "(default, null):BuildingMillworkReport",
+       "doc": "Full pure-data millwork analysis snapshot for this building."
       },
       {
        "name": "read",
@@ -2227,6 +2402,12 @@
        "final": true
       },
       {
+       "name": "millwork",
+       "kind": "var",
+       "signature": ":BuildingMillworkReport",
+       "final": true
+      },
+      {
        "name": "revision",
        "kind": "var",
        "signature": ":String",
@@ -2253,7 +2434,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(revision:String, plan:Plan, sheets:Array<Sheet>, files:Array<PackageFile>, index:String, budget:BuildingBudget)"
+       "signature": "(revision:String, plan:Plan, sheets:Array<Sheet>, files:Array<PackageFile>, index:String, budget:BuildingBudget, ?millwork:BuildingMillworkReport)"
       },
       {
        "name": "file",
@@ -2911,6 +3092,100 @@
        "kind": "method",
        "signature": "(material:String, productId:String, productName:String, offerName:String, supplierName:String, supplied:Bool, roomCount:Int, netAreaM2:Float, maxCoverHeightMm:Float, boardWidthMm:Float, boardLengthMm:Float, needsHorizontalJoint:Bool, orderedSheets:Int, orderedPacks:Int, orderedAreaM2:Float, wasteAreaM2:Float, wastePercent:Float, materialsExVat:Float, materialsVat:Float, materialsTotal:Float, installLabour:Float, tapeJointLabour:Float, paintLabour:Float, labourExVat:Float, labourVat:Float, labourTotal:Float, totalExVat:Float, totalIncVat:Float)",
        "doc": "Pooled per-material wall-lining rollup (sheets ordered once across all rooms using the same material)."
+      }
+     ]
+    },
+    {
+     "name": "MillworkSheetDxf",
+     "kind": "class",
+     "file": "aec/buildingkit/src/BuildingMillwork.hx",
+     "doc": "One CNC nested cutting-sheet AutoCAD R12 DXF entry ready to emit into a delivery package.",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "thicknessMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sheetIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "dxf",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, material:String, thicknessMm:Float, sheetIndex:Int, dxf:String)",
+       "doc": "One CNC nested cutting-sheet AutoCAD R12 DXF entry ready to emit into a delivery package."
+      }
+     ]
+    },
+    {
+     "name": "MillworkUnitOrigin",
+     "kind": "class",
+     "file": "aec/buildingkit/src/BuildingMillwork.hx",
+     "doc": "Traceability metadata linking one derived `MillworkUnit` back to its host storey and wall or room.",
+     "fields": [
+      {
+       "name": "unitId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "levelId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "levelLabel",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "hostId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "hostLabel",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(unitId:String, label:String, levelId:String, levelLabel:String, hostId:String, hostLabel:String)",
+       "doc": "Traceability metadata linking one derived `MillworkUnit` back to its host storey and wall or room."
       }
      ]
     },
@@ -4979,6 +5254,12 @@
        "kind": "case",
        "signature": "(index:Int)",
        "doc": "An entry of the connection audit's errors and reviews."
+      },
+      {
+       "name": "MillworkIssue",
+       "kind": "case",
+       "signature": "(index:Int)",
+       "doc": "An entry of the building's cabinetry-vs-MEP coordination audit."
       }
      ]
     }

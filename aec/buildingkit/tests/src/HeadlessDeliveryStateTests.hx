@@ -122,9 +122,11 @@ function loadT2InMemory():archkit.Plan {
   // HousingPackage builds DXF, SVG, and pure-data IFC4 model, and writes full PDF/A-2b + IFC4 package on host & Wasm.
   final pkg = HousingPackage.build(plan, "R-HEADLESS").unwrap();
   final svgFiles = [for (f in pkg.files) if (f.name.endsWith(".svg")) f];
-  final dxfFiles = [for (f in pkg.files) if (f.name.endsWith(".dxf")) f];
+  final sheetDxfFiles = [for (f in pkg.files) if (f.name.startsWith("sheets/") && f.name.endsWith(".dxf")) f];
+  final millworkDxfFiles = [for (f in pkg.files) if (f.name.startsWith("millwork/") && f.name.endsWith(".dxf")) f];
   Expect.equal(svgFiles.length, pkg.sheets.length);
-  Expect.equal(dxfFiles.length, pkg.sheets.length);
+  Expect.equal(sheetDxfFiles.length, pkg.sheets.length);
+  Expect.equal(millworkDxfFiles.length, pkg.millwork.sheetCount());
   final ifcFile = pkg.file(HousingPackage.ifcFileName);
   Expect.that(ifcFile != null && ifcFile.text.contains("ISO-10303-21;") && ifcFile.text.contains("IFC4"));
   Expect.that(pkg.budget.grandTotalIncVat > 0.0);

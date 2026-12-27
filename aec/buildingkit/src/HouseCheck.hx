@@ -2,6 +2,9 @@ package buildingkit;
 
 import archkit.Plan;
 import archkit.ServiceReview;
+import buildingkit.BuildingMillwork.BuildingMillworkReport;
+import cabinetrykit.CabinetMepAudit.CabinetMepIssue;
+import cabinetrykit.CabinetMepAudit.MepIssueSeverity;
 import codes.pt.Rule.RuleResult;
 import codes.pt.Rule.RuleStatus;
 import framingkit.authoring.FramingAuthoring;
@@ -10,6 +13,10 @@ import framingkit.authoring.FramingAuthoring;
 class HouseCheck {
   /** What has to be put right. */
   public final problems:Array<String> = [];
+  /** Cabinetry-vs-MEP coordination findings from `BuildingMillwork.analyze`. */
+  public final millworkIssues:Array<CabinetMepIssue> = [];
+  /** Full pure-data millwork analysis snapshot for this building. */
+  public private(set) var millwork:BuildingMillworkReport = BuildingMillwork.empty();
   final lines:Array<String> = [];
   /** The headline of each section, for one line per house. */
   final headline:Array<String> = [];
@@ -18,6 +25,7 @@ class HouseCheck {
   public static function read(plan:Plan, ?before:Plan):Result<HouseCheck, String> {
     final check = HouseCheck();
     try check.clashes(plan);
+    check.millworkAudit(plan);
     check.steel(plan);
     try check.rules(plan);
     try check.cost(plan, before);
@@ -35,6 +43,29 @@ class HouseCheck {
         : 'Run ${c.run}, segment ${c.segment}, reaches ${c.overlap} mm into ${c.other}');
     }
     return Ok();
+  }
+
+  function millworkAudit(plan:Plan):Void {
+    final report = BuildingMillwork.analyze(plan);
+    millwork = report;
+    if (!report.hasMillwork()) return;
+    final errors = report.mepErrorCount();
+    final warnings = report.mepWarningCount();
+    final detail = if (errors == 0 && warnings == 0) {
+      '${report.units.length} units, ${report.sheetCount()} sheets, 0 MEP issues';
+    } else {
+      '${report.units.length} units, $errors MEP errors, $warnings warnings';
+    };
+    section("Millwork", detail);
+    headline.push('$errors millwork MEP errors');
+    for (issue in report.mepIssues) {
+      millworkIssues.push(issue);
+      if (issue.severity == MepIssueSeverity.Error) {
+        problem('Millwork MEP [${issue.code}]: ${issue.message}');
+      } else {
+        lines.push('  Warning [${issue.code}]: ${issue.message}');
+      }
+    }
   }
 
   function steel(plan:Plan):Void {
