@@ -4,6 +4,7 @@ import drawingkit.Sheet;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact.SceneArtifactPart;
+import projectkit.drawing.DrawingProjection.DrawingAnalyticalCircle;
 import projectkit.drawing.DrawingProjection.ProjectedDrawingView;
 import projectkit.drawing.DrawingSvgExporter.DrawingBomRow;
 import projectkit.drawing.DrawingSvgExporter.MechanicalSheetOptions;
@@ -203,14 +204,15 @@ class AssemblyDrawingMerge {
    */
   public static function composeAutoSheet(part:SceneArtifactPart, metresPerUnit:Float, boundsCenter:Array<Float>,
       title:String, bomRows:Array<DrawingBomRow>, ?project:String,
-      ?sheetNumber:String):Result<AutoComposedDrawingSheet, String> {
+      ?sheetNumber:String,
+      ?analyticalCircles:Array<DrawingAnalyticalCircle>):Result<AutoComposedDrawingSheet, String> {
     final specs = DrawingProjection.standardViewSpecs(boundsCenter, true, true, true, true, false, 1, true);
     final orthoViews:Array<ProjectedDrawingView> = [];
     final allViews:Array<ProjectedDrawingView> = [];
     var firstError:Null<String> = null;
     for (spec in specs) {
       try {
-        final projected = DrawingProjection.project(part, metresPerUnit, spec);
+        final projected = DrawingProjection.project(part, metresPerUnit, spec, analyticalCircles);
         allViews.push(projected);
         if (spec.id != "Isometric") orthoViews.push(projected);
       } catch (error:Exception) {
@@ -231,9 +233,9 @@ class AssemblyDrawingMerge {
     final projectName = project ?? "Materia";
     var lastErr = "Drawing sheet layout failed";
     for (attempt in attempts) {
-      final opts = new MechanicalSheetOptions(sheetId: sheetId,
+      final opts = new MechanicalSheetOptions(sheetId:,
         project: projectName,
-        title: title,
+        title:,
         number: sheetId,
         format: attempt.format,
         portrait: false,

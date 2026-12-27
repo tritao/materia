@@ -3270,9 +3270,13 @@ assembly "Locked Drive Cell" {
       check(svgTrimmed.startsWith("<svg") && svgTrimmed.endsWith("</svg>"),
         "Drawing SVG has valid <svg>...</svg> root");
       final svgLineCount = svgText.split("<line ").length - 1;
+      final svgCircleCount = svgText.split("<circle ").length - 1;
+      final svgArcPathCount = svgText.split('<path d="M ').length - 1;
       check(svgLineCount > 100 && svgText.contains('id="view-Front"') && svgText.contains('id="view-Top"')
         && svgText.contains('id="view-Right"') && svgText.contains('id="view-Isometric"'),
         'Drawing SVG contains projected Front/Top/Right/Isometric HLR view linework ($svgLineCount lines)');
+      check(svgCircleCount > 0 || svgArcPathCount > 0,
+        'Drawing SVG contains native analytical B-Rep circles/arcs (circles=$svgCircleCount, arcs=$svgArcPathCount)');
       check(svgText.contains('id="view-bom"') && svgText.contains("PARTS LIST")
         && svgText.contains("MK-TOTE-ESD-400X300") && svgText.contains(evaluated.name),
         "Drawing SVG contains BOM parts list table, SKU MK-TOTE-ESD-400X300, and assembly title");
@@ -3298,15 +3302,20 @@ assembly "Locked Drive Cell" {
         'Drawing DXF summary valid (bom=${drawingDxfSummary.bomLineCount}, bytes=${drawingDxfSummary.byteSize})');
       final dxfText = Files.readText(drawingDxfPath).unwrap();
       final dxfLineCount = dxfText.split("\nLINE\n").length - 1;
+      final dxfCircleCount = dxfText.split("\nCIRCLE\n").length - 1;
+      final dxfArcCount = dxfText.split("\nARC\n").length - 1;
       final dxfTextCount = dxfText.split("\nTEXT\n").length - 1;
       check(dxfText.contains("SECTION") && dxfText.contains("AC1009") && dxfText.contains("ENTITIES")
         && dxfLineCount > 100 && dxfTextCount > 10 && dxfText.trim().endsWith("EOF"),
         'Drawing DXF is valid AutoCAD R12 (AC1009) with $dxfLineCount LINE and $dxfTextCount TEXT entities');
+      check(dxfCircleCount > 0 || dxfArcCount > 0,
+        'Drawing DXF contains native analytical CIRCLE/ARC entities (CIRCLE=$dxfCircleCount, ARC=$dxfArcCount)');
       check(dxfText.contains("MK-TOTE-ESD-400X300") && dxfText.contains(evaluated.name),
         "Drawing DXF contains BOM SKU and assembly title");
-      println('picking-station 2D drawings: SVG=${drawingSvgSummary.byteSize} B ($svgLineCount lines), '
-        + 'PDF=${drawingPdfSummary.byteSize} B, DXF=${drawingDxfSummary.byteSize} B '
-        + '($dxfLineCount LINE, $dxfTextCount TEXT)');
+      println('picking-station 2D drawings: SVG=${drawingSvgSummary.byteSize} B ($svgLineCount lines, '
+        + '$svgCircleCount circles, $svgArcPathCount arcs), PDF=${drawingPdfSummary.byteSize} B, '
+        + 'DXF=${drawingDxfSummary.byteSize} B ($dxfLineCount LINE, $dxfCircleCount CIRCLE, '
+        + '$dxfArcCount ARC, $dxfTextCount TEXT)');
 
       final postDrawingCounts = CadKit.resourceCountsGetChecked();
       check(postDrawingCounts.get_shapeCount() == preDrawingCounts.get_shapeCount()
@@ -3809,10 +3818,23 @@ assembly "Locked Drive Cell" {
       final hasTitleLabel = sheet1.marks.exists(m -> if (m is Label(_, _, text, _, _)) text.contains("XYZ Stage")
         else false);
       check(hasTitleLabel, "Sheet title block marks include assembly title XYZ Stage");
+      var liveCircleMarks = 0;
+      var liveArcMarks = 0;
       for (viewId in ["Front", "Top", "Right", "Isometric"]) {
         final vp = sheet1.viewportById(viewId) ?? throw new Exception('Missing orthographic view "$viewId"');
         check(vp.marks.length > 10, 'View "$viewId" has non-empty projected HLR linework (${vp.marks.length} marks)');
+        for (m in vp.marks) {
+          switch m {
+            case Circle(_, _, _, _, _): liveCircleMarks++;
+            case Arc(_, _, _, _, _, _, _): liveArcMarks++;
+            default:
+          }
+        }
       }
+      check(liveCircleMarks > 0 || liveArcMarks > 0,
+        'Live 2D Drawings dock sheet contains native analytical B-Rep Circle/Arc marks '
+        + '(Circle=$liveCircleMarks, Arc=$liveArcMarks)');
+      println('xyz-stage live 2D dock analytical B-Rep marks: Circle=$liveCircleMarks, Arc=$liveArcMarks');
       final bomVp = sheet1.viewportById("bom") ?? throw new Exception("Missing PARTS LIST BOM viewport");
       check(bomVp.marks.length > 5, 'BOM viewport populated (${bomVp.marks.length} marks)');
 
@@ -3915,9 +3937,13 @@ assembly "Locked Drive Cell" {
       check((bp.lastExportStatus ?? "").contains("DRAWING-PDF"),
         'recordExportOutcome updated session.lastExportStatus (got "${bp.lastExportStatus}")');
       check(Files.read(pdfPath).unwrap().sub(0, 5).toString() == "%PDF-", "Dock exported valid PDF header");
-      check(Files.readText(svgPath).unwrap().contains(frontDim3.label),
-        'Dock exported SVG reflects live updated dim ${frontDim3.label}');
-      check(Files.readText(dxfPath).unwrap().contains("AC1009"), "Dock exported valid R12 DXF");
+      final dockSvgText = Files.readText(svgPath).unwrap();
+      final dockDxfText = Files.readText(dxfPath).unwrap();
+      check(dockSvgText.contains(frontDim3.label) && (dockSvgText.contains("<circle ")
+        || dockSvgText.contains('<path d="M ')),
+        'Dock exported SVG reflects live updated dim ${frontDim3.label} and analytical B-Rep curves');
+      check(dockDxfText.contains("AC1009") && (dockDxfText.contains("\nCIRCLE\n") || dockDxfText.contains("\nARC\n")),
+        "Dock exported valid R12 DXF with native analytical CIRCLE/ARC entities");
 
       // 6. Closing the dock skips HLR on subsequent edits, and switching away clears stale blueprint drawing state!
       editor.workspace.close("drawing");

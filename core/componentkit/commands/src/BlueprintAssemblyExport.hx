@@ -1,5 +1,7 @@
 package componentkit.commands;
 
+import CadKit.CurveKind;
+import CadKit.ShapeKind;
 import cadkit.Mesh;
 import cadkit.Shape;
 import cadkit.commands.CadExportHelpers;
@@ -14,6 +16,7 @@ import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
 import projectkit.drawing.AssemblyDrawingMerge;
 import projectkit.drawing.AssemblyDrawingMerge.AutoComposedDrawingSheet;
+import projectkit.drawing.DrawingProjection.DrawingAnalyticalCircle;
 import projectkit.drawing.DrawingSvgExporter.DrawingBomRow;
 import simkit.assembly.AssemblyArticulationCompiler;
 import simkit.assembly.AssemblyMjcf;
@@ -32,14 +35,21 @@ typedef BlueprintSimInputs = {
   final portsByBodyId:Map<String, Map<String, BlueprintPose>>;
 }
 
-/** Shared evaluated 2D drawing geometry + parts-list snapshot for an ADR-006 assembly. */
+/** Shared evaluated 2D drawing geometry, analytical B-Rep circles, and parts-list snapshot for an ADR-006 assembly. */
 typedef BlueprintDrawingArtifact = {
   final slug:String;
   final part:SceneArtifactPart;
+  final analyticalCircles:Array<DrawingAnalyticalCircle>;
   final metresPerUnit:Float;
   final boundsCenter:Array<Float>;
   final title:String;
   final bomRows:Array<DrawingBomRow>;
+}
+
+private typedef CachedDrawingPart = {
+  final mesh:Mesh;
+  final maxLocalEdgeId:Int;
+  final circles:Array<DrawingAnalyticalCircle>;
 }
 
 /**
@@ -190,7 +200,10 @@ class BlueprintAssemblyExport {
    */
   public static function exportStl(assembly:EvaluatedAssembly,
       compiledOf:(String) -> Null<CompiledBlueprint>, outputPath:String,
-      ?linearDeflection:Float):Result<{byteSize:Int, triangleCount:Int}, String> {
+      ?linearDeflection:Float):Result<{
+        byteSize:Int,
+        triangleCount:Int
+      }, String> {
     if (assembly.resolved.length == 0) {
       return Err('Assembly "${assembly.name}" has no resolved occurrences to export');
     }
@@ -275,7 +288,10 @@ class BlueprintAssemblyExport {
   /** Export deterministic schema-v1 `machinekit.bom` JSON via shared `BlueprintBomDocument`. */
   public static function exportBomJson(assembly:EvaluatedAssembly, slug:String, outputPath:String,
       sourceCommit:String = DEFAULT_SOURCE_COMMIT,
-      generatedAt:String = DEFAULT_GENERATED_AT):Result<{byteSize:Int, bomLineCount:Int}, String> {
+      generatedAt:String = DEFAULT_GENERATED_AT):Result<{
+        byteSize:Int,
+        bomLineCount:Int
+      }, String> {
     _ = try ensureParentDirectory(outputPath);
     final built = try BlueprintBomDocument.toJsonDocument(slug, assembly, sourceCommit, generatedAt);
     final jsonText = Json.print(built.doc, "  ") + "\n";
@@ -290,7 +306,10 @@ class BlueprintAssemblyExport {
    * `sku,description,quantity,unit,component,version,occurrences,category,manufacturer`.
    */
   public static function exportBomCsv(assembly:EvaluatedAssembly,
-      outputPath:String):Result<{byteSize:Int, bomLineCount:Int}, String> {
+      outputPath:String):Result<{
+        byteSize:Int,
+        bomLineCount:Int
+      }, String> {
     _ = try ensureParentDirectory(outputPath);
     final lines = assembly.billOfMaterials();
     final out = new StringBuilder();
@@ -401,7 +420,11 @@ class BlueprintAssemblyExport {
   /** Export a MuJoCo MJCF `.xml` simulation model (reusing `precompiledSimModel` when supplied). */
   public static function exportMjcf(assembly:EvaluatedAssembly, registry:ComponentRegistry,
       compiledOf:(String) -> Null<CompiledBlueprint>, slug:String, outputPath:String,
-      ?precompiledSimModel:AssemblySimModel):Result<{byteSize:Int, bodyCount:Int, jointCount:Int}, String> {
+      ?precompiledSimModel:AssemblySimModel):Result<{
+        byteSize:Int,
+        bodyCount:Int,
+        jointCount:Int
+      }, String> {
     _ = try ensureParentDirectory(outputPath);
 
     final resolved = if (precompiledSimModel != null) {
@@ -467,8 +490,100 @@ class BlueprintAssemblyExport {
   }
 
   /**
+   * Extract exact analytical circular B-Rep edges (`GeomAbs_Circle`) from `shape` with deterministic
+   * `defer` cleanup of every temporary OCCT edge handle (zero native handle leaks).
+   */
+  public static function extractAnalyticalCircles(shape:Shape, edgeIdOffset:Int = 0,
+      ?pose:BlueprintPose):Array<DrawingAnalyticalCircle> {
+    final out:Array<DrawingAnalyticalCircle> = [];
+    final edgeCount = try shape.subshapeCount(ShapeKind.Edge) catch (_:Exception) 0;
+    for (edgeIndex in 0...edgeCount) {
+      final edge:Null<Shape> = try shape.subshape(ShapeKind.Edge, edgeIndex) catch (_:Exception) null;
+      if (edge == null) continue;
+      defer edge.close();
+      try {
+        if (edge.curveKind() != CurveKind.Circle) continue;
+        final axis = edge.edgeAxis();
+        final radius = axis.get_radius();
+        if (!Math.isFinite(radius) || radius <= 1e-4) continue;
+        final orig = axis.get_origin();
+        final dir = axis.get_direction();
+        final nLen = Math.sqrt(dir.get_x() * dir.get_x() + dir.get_y() * dir.get_y() + dir.get_z() * dir.get_z());
+        if (!Math.isFinite(nLen) || nLen <= 1e-9) continue;
+        final lnx = dir.get_x() / nLen;
+        final lny = dir.get_y() / nLen;
+        final lnz = dir.get_z() / nLen;
+        final len = edge.edgeLength();
+        if (!Math.isFinite(len) || len <= 1e-4) continue;
+
+        final fullByLength = len >= 2.0 * Math.PI * radius * 0.999;
+        var isFull = fullByLength;
+        var lsx = 0.0, lsy = 0.0, lsz = 0.0;
+        var lmx = 0.0, lmy = 0.0, lmz = 0.0;
+        var lex = 0.0, ley = 0.0, lez = 0.0;
+        if (!isFull) {
+          final p0 = edge.positionAt(0.0);
+          final pm = edge.positionAt(0.5);
+          final p1 = edge.positionAt(1.0);
+          lsx = p0.get_x();
+          lsy = p0.get_y();
+          lsz = p0.get_z();
+          lmx = pm.get_x();
+          lmy = pm.get_y();
+          lmz = pm.get_z();
+          lex = p1.get_x();
+          ley = p1.get_y();
+          lez = p1.get_z();
+          final dse = Math.sqrt((lex - lsx) * (lex - lsx) + (ley - lsy) * (ley - lsy) + (lez - lsz) * (lez - lsz));
+          if (dse <= 1e-4 * radius && len > Math.PI * radius) isFull = true;
+        }
+
+        final circle:DrawingAnalyticalCircle = if (isFull) {
+          {
+            edgeId: edgeIndex + edgeIdOffset,
+            cx: orig.get_x(),
+            cy: orig.get_y(),
+            cz: orig.get_z(),
+            nx: lnx,
+            ny: lny,
+            nz: lnz,
+            radius: radius,
+            full: true
+          };
+        } else {
+          {
+            edgeId: edgeIndex + edgeIdOffset,
+            cx: orig.get_x(),
+            cy: orig.get_y(),
+            cz: orig.get_z(),
+            nx: lnx,
+            ny: lny,
+            nz: lnz,
+            radius: radius,
+            full: false,
+            sx: lsx,
+            sy: lsy,
+            sz: lsz,
+            mx: lmx,
+            my: lmy,
+            mz: lmz,
+            ex: lex,
+            ey: ley,
+            ez: lez
+          };
+        };
+        out.push(pose == null ? circle : transformAnalyticalCircle(circle, pose, 0));
+      } catch (_:Exception) {
+        // Gracefully skip degenerate/non-analytical edges; tessellated HLR still covers them.
+      }
+    }
+    return out;
+  }
+
+  /**
    * Extract a single-source 2D mechanical drawing snapshot (hash-deduplicated OCCT tessellation,
-   * world-space bounding center, and parts-list rows) for `assembly`.
+   * exact world-space analytical B-Rep circles, world-space bounding center, and parts-list rows)
+   * for `assembly`.
    */
   public static function extractDrawingSource(assembly:EvaluatedAssembly, slug:String,
       compiledOf:(String) -> Null<CompiledBlueprint>,
@@ -476,7 +591,7 @@ class BlueprintAssemblyExport {
     if (assembly.resolved.length == 0) {
       return Err('Assembly "${assembly.name}" has no resolved occurrences to project');
     }
-    final meshesByHash = new Map<String, Mesh>();
+    final cachedByHash = new Map<String, CachedDrawingPart>();
     final items:Array<{
       mesh:Mesh,
       ox:Float,
@@ -492,21 +607,31 @@ class BlueprintAssemblyExport {
       zy:Float,
       zz:Float
     }> = [];
+    final analyticalCircles:Array<DrawingAnalyticalCircle> = [];
+    var edgeIdBase = 0;
     try {
       for (occ in assembly.resolved) {
         final compiled = compiledOf(occ.id);
         if (compiled == null) {
           return Err('Occurrence #${occ.id} ("${occ.componentId}") has no compiled OCCT shape');
         }
-        var mesh = meshesByHash.get(compiled.blueprintHash);
-        if (mesh == null) {
-          mesh = compiled.part.shape.tessellate(DEFAULT_DRAWING_LINEAR_DEFLECTION_MM,
+        var cached = cachedByHash.get(compiled.blueprintHash);
+        if (cached == null) {
+          final mesh = compiled.part.shape.tessellate(DEFAULT_DRAWING_LINEAR_DEFLECTION_MM,
             DEFAULT_DRAWING_ANGULAR_DEFLECTION_RAD);
-          meshesByHash.set(compiled.blueprintHash, mesh);
+          final idCount = (mesh.edgeIds.length / 4).toInt();
+          var maxLocalEdgeId = -1;
+          for (k in 0...idCount) {
+            final localId = mesh.edgeIds.getInt32(k * 4);
+            if (localId > maxLocalEdgeId) maxLocalEdgeId = localId;
+          }
+          final localCircles = extractAnalyticalCircles(compiled.part.shape);
+          cached = {mesh: mesh, maxLocalEdgeId: maxLocalEdgeId, circles: localCircles};
+          cachedByHash.set(compiled.blueprintHash, cached);
         }
         final p = poseOf != null ? poseOf(occ) : occ.pose;
         items.push({
-          mesh: mesh,
+          mesh: cached.mesh,
           ox: p.ox,
           oy: p.oy,
           oz: p.oz,
@@ -520,6 +645,10 @@ class BlueprintAssemblyExport {
           zy: p.zy,
           zz: p.zz
         });
+        for (c in cached.circles) {
+          analyticalCircles.push(transformAnalyticalCircle(c, p, edgeIdBase));
+        }
+        if (cached.maxLocalEdgeId >= 0) edgeIdBase += cached.maxLocalEdgeId + 1;
       }
       if (items.length == 0) {
         return Err('Assembly "${assembly.name}" has no compiled occurrences to project');
@@ -535,6 +664,7 @@ class BlueprintAssemblyExport {
       return Ok({
         slug: slug,
         part: CadExportHelpers.meshToSceneArtifactPart(slug, assembly.name, merged.mesh),
+        analyticalCircles: analyticalCircles,
         metresPerUnit: 0.001,
         boundsCenter: center,
         title: assembly.name,
@@ -551,6 +681,52 @@ class BlueprintAssemblyExport {
       ?poseOf:(ResolvedOccurrence) -> BlueprintPose):Result<AutoComposedDrawingSheet, String> {
     final extracted = try extractDrawingSource(assembly, slug, compiledOf, poseOf);
     return AssemblyDrawingMerge.composeAutoSheet(extracted.part, extracted.metresPerUnit, extracted.boundsCenter,
-      assembly.name, extracted.bomRows);
+      assembly.name, extracted.bomRows, null, null, extracted.analyticalCircles);
+  }
+
+  static function transformAnalyticalCircle(c:DrawingAnalyticalCircle, p:BlueprintPose,
+      edgeIdOffset:Int):DrawingAnalyticalCircle {
+    final wcx = p.ox + p.xx * c.cx + p.yx * c.cy + p.zx * c.cz;
+    final wcy = p.oy + p.xy * c.cx + p.yy * c.cy + p.zy * c.cz;
+    final wcz = p.oz + p.xz * c.cx + p.yz * c.cy + p.zz * c.cz;
+    final wnx = p.xx * c.nx + p.yx * c.ny + p.zx * c.nz;
+    final wny = p.xy * c.nx + p.yy * c.ny + p.zy * c.nz;
+    final wnz = p.xz * c.nx + p.yz * c.ny + p.zz * c.nz;
+    if (c.full) {
+      return {
+        edgeId: c.edgeId + edgeIdOffset,
+        cx: wcx,
+        cy: wcy,
+        cz: wcz,
+        nx: wnx,
+        ny: wny,
+        nz: wnz,
+        radius: c.radius,
+        full: true
+      };
+    }
+    final sx = c.sx ?? 0.0, sy = c.sy ?? 0.0, sz = c.sz ?? 0.0;
+    final mx = c.mx ?? 0.0, my = c.my ?? 0.0, mz = c.mz ?? 0.0;
+    final ex = c.ex ?? 0.0, ey = c.ey ?? 0.0, ez = c.ez ?? 0.0;
+    return {
+      edgeId: c.edgeId + edgeIdOffset,
+      cx: wcx,
+      cy: wcy,
+      cz: wcz,
+      nx: wnx,
+      ny: wny,
+      nz: wnz,
+      radius: c.radius,
+      full: false,
+      sx: p.ox + p.xx * sx + p.yx * sy + p.zx * sz,
+      sy: p.oy + p.xy * sx + p.yy * sy + p.zy * sz,
+      sz: p.oz + p.xz * sx + p.yz * sy + p.zz * sz,
+      mx: p.ox + p.xx * mx + p.yx * my + p.zx * mz,
+      my: p.oy + p.xy * mx + p.yy * my + p.zy * mz,
+      mz: p.oz + p.xz * mx + p.yz * my + p.zz * mz,
+      ex: p.ox + p.xx * ex + p.yx * ey + p.zx * ez,
+      ey: p.oy + p.xy * ex + p.yy * ey + p.zy * ez,
+      ez: p.oz + p.xz * ex + p.yz * ey + p.zz * ez
+    };
   }
 }

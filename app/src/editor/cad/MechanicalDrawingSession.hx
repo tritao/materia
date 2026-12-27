@@ -9,6 +9,7 @@ import app.editor.FastPreviewController.LatestWinsAsyncWorker;
 import app.ui.EditorScene;
 import cadkit.commands.CadExportHelpers;
 import cadkit.sheetmetal.SheetHxon;
+import componentkit.commands.BlueprintAssemblyExport;
 import drawingkit.Sheet;
 import drawingkit.Sheet.DrawingRevision;
 import drawingkit.Sheet.SheetDetails;
@@ -26,6 +27,7 @@ import drawingkit.SheetSvg;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import projectkit.drawing.DrawingCamera;
 import projectkit.drawing.DrawingProjection;
+import projectkit.drawing.DrawingProjection.DrawingAnalyticalCircle;
 import projectkit.drawing.DrawingProjection.DrawingViewSpec;
 import projectkit.drawing.DrawingProjection.ProjectedDrawingView;
 import projectkit.drawing.DrawingSvgExporter;
@@ -52,6 +54,7 @@ enum DrawingTool {
 private typedef DrawingSourceSnapshot = {
   final key:String;
   final part:SceneArtifactPart;
+  final analyticalCircles:Array<DrawingAnalyticalCircle>;
   final metresPerUnit:Float;
   final boundsCenter:Array<Float>;
   final title:String;
@@ -356,12 +359,13 @@ class MechanicalDrawingSession implements Observable implements Disposable {
           pageIndex++;
           final partSheetNum = sheetNumber + '-P$pageIndex';
           final extracted = CadExportHelpers.shapeToSceneArtifactPart(occ.componentId, occ.label, compiled.part.shape);
+          final partCircles = BlueprintAssemblyExport.extractAnalyticalCircles(compiled.part.shape);
           final specs = DrawingProjection.standardViewSpecs(extracted.boundsCenter, true, true, true, true, false, 1,
             showHiddenLines);
           final partViews:Array<ProjectedDrawingView> = [];
           for (spec in specs) {
             try {
-              partViews.push(DrawingProjection.project(extracted.part, 0.001, spec));
+              partViews.push(DrawingProjection.project(extracted.part, 0.001, spec, partCircles));
             } catch (_:Exception) {
               // Skip individual projection angles that fail on degenerate geometry; other views still render.
             }
@@ -627,7 +631,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
       }
       try {
         projectionRunCount++;
-        final proj = DrawingProjection.project(source.part, source.metresPerUnit, spec);
+        final proj = DrawingProjection.project(source.part, source.metresPerUnit, spec, source.analyticalCircles);
         projectedViewCache.set(vKey, proj);
         views.push(proj);
       } catch (failure:Exception) {
@@ -678,13 +682,14 @@ class MechanicalDrawingSession implements Observable implements Disposable {
     // Dispatch only the uncached views off-thread using latest-wins coalescing.
     projecting = true;
     final snapPart = source.part;
+    final snapCircles = source.analyticalCircles;
     final snapScale = source.metresPerUnit;
     final snapSourceKey = source.key;
     projectionWorker.submit(scheduler, () -> {
       final outcomes:Array<AsyncProjectionOutcome> = [];
       for (item in missing) {
         try {
-          final proj = DrawingProjection.project(snapPart, snapScale, item.spec);
+          final proj = DrawingProjection.project(snapPart, snapScale, item.spec, snapCircles);
           outcomes.push({sourceKey: snapSourceKey, viewKey: item.viewKey, projected: Ok(proj)});
         } catch (failure:Exception) {
           outcomes.push({sourceKey: snapSourceKey, viewKey: item.viewKey, projected: Err(failure.message)});
@@ -951,6 +956,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
       return Ok({
         key: "hxon:" + part.revision + ":" + id,
         part: extracted.part,
+        analyticalCircles: BlueprintAssemblyExport.extractAnalyticalCircles(shape),
         metresPerUnit: doc.document.metresPerUnit,
         boundsCenter: extracted.boundsCenter,
         title: label,
@@ -967,6 +973,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
         return Ok({
           key: "bp:" + blueprint.drawingRevision + ":" + extracted.title,
           part: extracted.part,
+          analyticalCircles: extracted.analyticalCircles,
           metresPerUnit: extracted.metresPerUnit,
           boundsCenter: extracted.boundsCenter,
           title: extracted.title,
@@ -986,6 +993,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
         return Ok({
           key: "cad:" + selected.id + ":" + cad.revision,
           part: extracted.part,
+          analyticalCircles: BlueprintAssemblyExport.extractAnalyticalCircles(shape),
           metresPerUnit: cad.document.metresPerUnit,
           boundsCenter: extracted.boundsCenter,
           title: selected.label,

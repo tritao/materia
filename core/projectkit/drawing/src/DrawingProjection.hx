@@ -42,6 +42,28 @@ typedef DrawingArc = {
   @:optional var faceName:String;
 }
 
+/** Exact 3D circular B-Rep curve in the part's model units, linked to `SceneArtifactPart.edgeIds`. */
+typedef DrawingAnalyticalCircle = {
+  var edgeId:Int;
+  var cx:Float;
+  var cy:Float;
+  var cz:Float;
+  var nx:Float;
+  var ny:Float;
+  var nz:Float;
+  var radius:Float;
+  var full:Bool;
+  @:optional var sx:Float;
+  @:optional var sy:Float;
+  @:optional var sz:Float;
+  @:optional var mx:Float;
+  @:optional var my:Float;
+  @:optional var mz:Float;
+  @:optional var ex:Float;
+  @:optional var ey:Float;
+  @:optional var ez:Float;
+}
+
 struct DrawingCallout {
   public final x:Float;
   public final y:Float;
@@ -252,7 +274,8 @@ class DrawingProjection {
   }
 
   public static function project(part:SceneArtifactPart,
-      metresPerUnit:Float, view:DrawingViewSpec):ProjectedDrawingView {
+      metresPerUnit:Float, view:DrawingViewSpec,
+      ?analyticalCircles:Array<DrawingAnalyticalCircle>):ProjectedDrawingView {
     if (part == null || view == null
       || part.id == null || part.id == "") {
       throw "Drawing projection needs a named CAD part and view";
@@ -359,7 +382,42 @@ class DrawingProjection {
     final edgeLines:Array<DrawingLine> = [];
     final edgeCount = (edges.length / 48).toInt();
     final depthEpsilon = Math.max(1e-7, unitScale * 1e-8);
+
+    // Pre-select exact B-Rep circular edges that are parallel to the view plane (end-on) and not split by a section.
+    final handledAnalyticalEdgeIds = new Map<Int, Bool>();
+    final activeAnalyticalCircles:Array<DrawingAnalyticalCircle> = [];
+    if (analyticalCircles != null && analyticalCircles.length > 0) {
+      for (circle in analyticalCircles) {
+        if (!Math.isFinite(circle.cx) || !Math.isFinite(circle.cy) || !Math.isFinite(circle.cz)
+          || !Math.isFinite(circle.nx) || !Math.isFinite(circle.ny) || !Math.isFinite(circle.nz)
+          || !Math.isFinite(circle.radius) || circle.radius <= 1e-6) {
+          continue;
+        }
+        final nLen = Math.sqrt(circle.nx * circle.nx + circle.ny * circle.ny + circle.nz * circle.nz);
+        if (!Math.isFinite(nLen) || nLen <= 1e-9) continue;
+        final cNormal:Point3 = {x: circle.nx / nLen, y: circle.ny / nLen, z: circle.nz / nLen};
+        if (Math.abs(dot(cNormal, direction)) < 0.9995) continue;
+        final sectionForCircle = section;
+        if (sectionForCircle != null) {
+          final signedCenter = signedSection({x: circle.cx, y: circle.cy, z: circle.cz}, sectionForCircle);
+          if (signedCenter + circle.radius < -1e-6) {
+            if (circle.edgeId >= 0) handledAnalyticalEdgeIds.set(circle.edgeId, true);
+            continue;
+          }
+          // Let section-intersected circles clip cleanly via tessellated segments.
+          if (signedCenter - circle.radius <= 1e-6) continue;
+        }
+        if (circle.edgeId >= 0) handledAnalyticalEdgeIds.set(circle.edgeId, true);
+        activeAnalyticalCircles.push(circle);
+      }
+    }
+
+    final edgeIds = part.edgeIds;
+    final hasHandledAnalytical = handledAnalyticalEdgeIds.keys().hasNext();
     for (index in 0...edgeCount) {
+      if (hasHandledAnalytical && edgeIds != null && (index + 1) * 4 <= edgeIds.length) {
+        if (handledAnalyticalEdgeIds.exists(edgeIds.getInt32(index * 4))) continue;
+      }
       final offset = index * 48;
       final a:Point3 = {x: edges.getDouble(offset), y: edges.getDouble(offset + 8), z: edges.getDouble(offset + 16)};
       final b:Point3 = {
@@ -387,6 +445,13 @@ class DrawingProjection {
     if (section != null) appendSectionHatches(lines, sectionLines, sectionCoplanarTriangles, projectPoint);
     for (cut in sectionLines) appendLine(lines, cut, projectPoint, "section", null, section);
     for (line in edgeLines) lines.push(line);
+    if (activeAnalyticalCircles.length > 0) {
+      final analyticalEps = Math.max(depthEpsilon, 1e-3);
+      for (circle in activeAnalyticalCircles) {
+        appendAnalyticalCircle(arcs, circle, projectPoint, occlusion, view.showHiddenLines == true, analyticalEps,
+          unitScale);
+      }
+    }
     final callouts:Array<DrawingCallout> = [];
     final threads = part.threads;
     if (threads != null) {
@@ -406,7 +471,8 @@ class DrawingProjection {
       }
     }
     final consolidatedLines = consolidateCircularArcs(lines, arcs);
-    if (consolidatedLines.length == 0 && arcs.length == 0) {
+    final finalArcs = deduplicateArcs(arcs);
+    if (consolidatedLines.length == 0 && finalArcs.length == 0) {
       throw 'Drawing view "${view.id}" projected no CAD edges or thread symbols from part "${part.id}"';
     }
     var minX = Math.POSITIVE_INFINITY, minY = Math.POSITIVE_INFINITY;
@@ -417,7 +483,7 @@ class DrawingProjection {
       maxX = Math.max(maxX, Math.max(line.x1, line.x2));
       maxY = Math.max(maxY, Math.max(line.y1, line.y2));
     }
-    for (arc in arcs) {
+    for (arc in finalArcs) {
       final ab = arcBounds(arc);
       minX = Math.min(minX, ab.minX);
       minY = Math.min(minY, ab.minY);
@@ -436,7 +502,7 @@ class DrawingProjection {
       viewId: view.id,
       lengthUnit: "mm",
       lines: consolidatedLines,
-      arcs: arcs,
+      arcs: finalArcs,
       callouts: callouts,
       bounds: new DrawingBounds(minX:, minY:, maxX:, maxY:)
     };
@@ -920,6 +986,191 @@ class DrawingProjection {
       if (triDepth != null && triDepth - p.depth - epsilon > 0.0) return true;
     }
     return false;
+  }
+
+  static function positiveMod(value:Float, period:Float):Float {
+    var r = value % period;
+    if (r < 0.0) r += period;
+    return r;
+  }
+
+  /**
+   * Projects an exact end-on 3D B-Rep circular edge into native visible/hidden `DrawingArc`
+   * primitives, splitting partially occluded circles/arcs cleanly along the BVH occlusion boundary.
+   */
+  static function appendAnalyticalCircle(arcs:Array<DrawingArc>,
+      circle:DrawingAnalyticalCircle,
+      project:(Point3) -> Point2,
+      occlusion:Null<DrawingOcclusionNode>,
+      showHidden:Bool,
+      epsilon:Float,
+      unitScale:Float):Void {
+    final c2 = project({x: circle.cx, y: circle.cy, z: circle.cz});
+    final rMm = circle.radius * unitScale;
+    if (!Math.isFinite(c2.x) || !Math.isFinite(c2.y) || !Math.isFinite(rMm) || rMm < 1e-4) return;
+
+    var startRad = 0.0;
+    var sweepRad = 2.0 * Math.PI;
+    if (!circle.full) {
+      final sx = circle.sx, sy = circle.sy, sz = circle.sz;
+      final mx = circle.mx, my = circle.my, mz = circle.mz;
+      final ex = circle.ex, ey = circle.ey, ez = circle.ez;
+      if (sx == null || sy == null || sz == null || mx == null || my == null || mz == null
+        || ex == null || ey == null || ez == null) {
+        return;
+      }
+      final s2 = project({x: sx, y: sy, z: sz});
+      final m2 = project({x: mx, y: my, z: mz});
+      final e2 = project({x: ex, y: ey, z: ez});
+      final aStart = Math.atan2(s2.y - c2.y, s2.x - c2.x);
+      final aMid = Math.atan2(m2.y - c2.y, m2.x - c2.x);
+      final aEnd = Math.atan2(e2.y - c2.y, e2.x - c2.x);
+      final twoPi = 2.0 * Math.PI;
+      final ccwEnd = positiveMod(aEnd - aStart, twoPi);
+      if (ccwEnd < 1e-5 || twoPi - ccwEnd < 1e-5) return;
+      final ccwMid = positiveMod(aMid - aStart, twoPi);
+      startRad = aStart;
+      sweepRad = ccwMid < ccwEnd ? ccwEnd : -(twoPi - ccwEnd);
+    }
+
+    final absSweepDeg = Math.abs(sweepRad) * 180.0 / Math.PI;
+    if (absSweepDeg < 0.5) return;
+
+    function occludedAtParam(t:Float):Bool {
+      final theta = startRad + sweepRad * t;
+      return isPointOccluded({
+        x: c2.x + rMm * Math.cos(theta),
+        y: c2.y + rMm * Math.sin(theta),
+        depth: c2.depth
+      }, occlusion, epsilon);
+    }
+
+    final sampleCount = circle.full ? 72 : Math.max(16, Math.ceil(absSweepDeg / 5.0)).toInt();
+    final occluded = [for (i in 0...sampleCount) occludedAtParam((i + 0.5) / sampleCount)];
+    var occludedTotal = 0;
+    for (flag in occluded) {
+      if (flag) occludedTotal++;
+    }
+
+    if (occludedTotal == 0) {
+      arcs.push({
+        cx: c2.x,
+        cy: c2.y,
+        radius: rMm,
+        startDeg: circle.full ? 0.0 : startRad * 180.0 / Math.PI,
+        sweepDeg: circle.full ? 360.0 : sweepRad * 180.0 / Math.PI,
+        style: "visible"
+      });
+      return;
+    }
+    if (occludedTotal == sampleCount) {
+      if (showHidden) {
+        arcs.push({
+          cx: c2.x,
+          cy: c2.y,
+          radius: rMm,
+          startDeg: circle.full ? 0.0 : startRad * 180.0 / Math.PI,
+          sweepDeg: circle.full ? 360.0 : sweepRad * 180.0 / Math.PI,
+          style: "hidden"
+        });
+      }
+      return;
+    }
+
+    function refineTransition(tA:Float, occA:Bool, tB:Float):Float {
+      var lo = tA, hi = tB;
+      for (_ in 0...8) {
+        final mid = (lo + hi) * 0.5;
+        if (occludedAtParam(mid) == occA) lo = mid;
+        else hi = mid;
+      }
+      return (lo + hi) * 0.5;
+    }
+
+    // Build contiguous runs of uniform visibility along [0, 1].
+    final runs:Array<{startIdx:Int, endIdx:Int, hidden:Bool}> = [];
+    var runStart = 0;
+    for (i in 1...sampleCount) {
+      if (occluded[i] != occluded[runStart]) {
+        runs.push({startIdx: runStart, endIdx: i - 1, hidden: occluded[runStart]});
+        runStart = i;
+      }
+    }
+    runs.push({startIdx: runStart, endIdx: sampleCount - 1, hidden: occluded[runStart]});
+
+    final wraps = circle.full && runs.length > 1 && runs[0].hidden == runs[runs.length - 1].hidden;
+    final runCount = wraps ? runs.length - 1 : runs.length;
+
+    for (rIdx in 0...runCount) {
+      final run = runs[rIdx];
+      if (run.hidden && !showHidden) continue;
+
+      final t0 = if (rIdx == 0) {
+        if (wraps) {
+          final lastRun = runs[runs.length - 1];
+          final prevIdx = lastRun.startIdx - 1;
+          refineTransition((prevIdx + 0.5) / sampleCount, occluded[prevIdx],
+            (lastRun.startIdx + 0.5) / sampleCount) - 1.0;
+        } else if (circle.full) {
+          refineTransition((-0.5) / sampleCount, occluded[sampleCount - 1], 0.5 / sampleCount);
+        } else {
+          0.0;
+        }
+      } else {
+        refineTransition((run.startIdx - 0.5) / sampleCount, occluded[run.startIdx - 1],
+          (run.startIdx + 0.5) / sampleCount);
+      };
+
+      final t1 = if (rIdx == runCount - 1 && !wraps) {
+        if (circle.full) {
+          refineTransition((sampleCount - 0.5) / sampleCount, occluded[sampleCount - 1],
+            (sampleCount + 0.5) / sampleCount);
+        } else {
+          1.0;
+        }
+      } else {
+        refineTransition((run.endIdx + 0.5) / sampleCount, occluded[run.endIdx],
+          (run.endIdx + 1.5) / sampleCount);
+      };
+
+      final spanSweepDeg = (t1 - t0) * sweepRad * 180.0 / Math.PI;
+      if (Math.abs(spanSweepDeg) < 0.5) continue;
+      final spanStartDeg = (startRad + sweepRad * t0) * 180.0 / Math.PI;
+      arcs.push({
+        cx: c2.x,
+        cy: c2.y,
+        radius: rMm,
+        startDeg: spanStartDeg,
+        sweepDeg: spanSweepDeg,
+        style: run.hidden ? "hidden" : "visible"
+      });
+    }
+  }
+
+  /** Drops exact duplicate arcs and hidden arcs directly behind identical visible full circles. */
+  static function deduplicateArcs(arcs:Array<DrawingArc>):Array<DrawingArc> {
+    if (arcs.length <= 1) return arcs;
+    final visibleFullCircles = new Map<String, Bool>();
+    for (arc in arcs) {
+      if (arc.style == "visible" && arc.faceName == null && Math.abs(arc.sweepDeg) >= 359.999) {
+        final ck = '${Math.fround(arc.cx * 100.0)},${Math.fround(arc.cy * 100.0)},${Math.fround(arc.radius * 100.0)}';
+        visibleFullCircles.set(ck, true);
+      }
+    }
+    final seen = new Map<String, Bool>();
+    final out:Array<DrawingArc> = [];
+    for (arc in arcs) {
+      final ck = '${Math.fround(arc.cx * 100.0)},${Math.fround(arc.cy * 100.0)},${Math.fround(arc.radius * 100.0)}';
+      if (arc.style == "hidden" && arc.faceName == null && visibleFullCircles.exists(ck)) continue;
+      final isFull = Math.abs(arc.sweepDeg) >= 359.999;
+      final ak = isFull
+        ? '${arc.style}|${arc.faceName ?? ""}|$ck|full'
+        : '${arc.style}|${arc.faceName ?? ""}|$ck|${Math.fround(arc.startDeg * 10.0)}|${Math.fround(arc.sweepDeg * 10.0)}';
+      if (seen.exists(ak)) continue;
+      seen.set(ak, true);
+      out.push(arc);
+    }
+    return out;
   }
 
   static function appendThreadCircle(lines:Array<DrawingLine>,

@@ -1339,12 +1339,22 @@ function jsonText(text:String):String return Json.print(Text(text));
   final svgOut = '$dir/xyz.svg';
   _ = MateriaCli.execute(["export", xyzPath, "--format", "svg", "--out", svgOut]).unwrap();
   final svgText = Files.readText(svgOut).unwrap();
+  final xyzSvgCircles = svgText.split("<circle ").length - 1;
+  final xyzSvgArcPaths = svgText.split('<path d="M ').length - 1;
   Expect.that(svgText.startsWith("<svg") && svgText.contains("PARTS LIST") && svgText.contains("</svg>"));
+  Expect.that(xyzSvgCircles > 0 || xyzSvgArcPaths > 0,
+    'xyz-stage CLI SVG emits native analytical B-Rep circles/arcs (circles=$xyzSvgCircles, arcs=$xyzSvgArcPaths)');
 
   final dxfOut = '$dir/xyz.dxf';
   _ = MateriaCli.execute(["export", xyzPath, "--format", "dxf", "--out", dxfOut]).unwrap();
   final dxfText = Files.readText(dxfOut).unwrap();
+  final xyzDxfCircles = dxfText.split("\nCIRCLE\n").length - 1;
+  final xyzDxfArcs = dxfText.split("\nARC\n").length - 1;
   Expect.that(dxfText.contains("SECTION") && dxfText.contains("ENTITIES") && dxfText.contains("EOF"));
+  Expect.that(xyzDxfCircles > 0 || xyzDxfArcs > 0,
+    'xyz-stage CLI DXF emits native analytical CIRCLE/ARC entities (CIRCLE=$xyzDxfCircles, ARC=$xyzDxfArcs)');
+  println('CLI xyz-stage analytical B-Rep curves: SVG(circle=$xyzSvgCircles, arc=$xyzSvgArcPaths), '
+    + 'DXF(CIRCLE=$xyzDxfCircles, ARC=$xyzDxfArcs)');
 
   // 2. Full 8-artifact bundle export into an output directory.
   final bundleDir = '$dir/bundle';
@@ -1440,6 +1450,27 @@ function jsonText(text:String):String return Json.print(Text(text));
     && firstProc?.field("process") != null
     && firstProc?.field("supplier") == null);
   Expect.equal((firstProcItem?.field("fingerprint")?.asText() ?? "").codePointCount(), 64);
+
+  // 4b. `blueprint.export` over MCP JSON-RPC (SVG + DXF with analytical B-Rep circles/arcs).
+  final pickingSvgPath = '${directory.path}/picking.drawing.svg';
+  _ = call(server, "blueprint.export",
+    '{"path":${jsonText(pickingPath)},"format":"svg","output_path":${jsonText(pickingSvgPath)}}');
+  final pickingSvg = Files.readText(pickingSvgPath).unwrap();
+  final pickSvgCircles = pickingSvg.split("<circle ").length - 1;
+  final pickSvgArcs = pickingSvg.split('<path d="M ').length - 1;
+  Expect.that(pickSvgCircles > 0 || pickSvgArcs > 0,
+    'picking-station MCP SVG emits native analytical B-Rep circles/arcs (circles=$pickSvgCircles, arcs=$pickSvgArcs)');
+
+  final pickingDxfPath = '${directory.path}/picking.drawing.dxf';
+  _ = call(server, "blueprint.export",
+    '{"path":${jsonText(pickingPath)},"format":"dxf","output_path":${jsonText(pickingDxfPath)}}');
+  final pickingDxf = Files.readText(pickingDxfPath).unwrap();
+  final pickDxfCircles = pickingDxf.split("\nCIRCLE\n").length - 1;
+  final pickDxfArcs = pickingDxf.split("\nARC\n").length - 1;
+  Expect.that(pickDxfCircles > 0 || pickDxfArcs > 0,
+    'picking-station MCP DXF emits native analytical CIRCLE/ARC entities (CIRCLE=$pickDxfCircles, ARC=$pickDxfArcs)');
+  println('MCP picking-station analytical B-Rep curves: SVG(circle=$pickSvgCircles, arc=$pickSvgArcs), '
+    + 'DXF(CIRCLE=$pickDxfCircles, ARC=$pickDxfArcs)');
 
   // 5. Legacy `.assembly.hxon` cleanly refuses on `blueprint.check` without breaking legacy handlers.
   Expect.equal(refusal(server, "blueprint.check", '{"path":${jsonText(legacyAsmPath)}}'), "not_blueprint_assembly");

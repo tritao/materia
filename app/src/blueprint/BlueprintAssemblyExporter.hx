@@ -1,6 +1,7 @@
 package app.blueprint;
 
 import componentkit.commands.BlueprintAssemblyExport;
+import componentkit.commands.BlueprintAssemblyExport.BlueprintDrawingArtifact;
 import componentkit.commands.BlueprintSimulationBridge;
 import drawingkit.Sheet;
 import drawingkit.SheetDxf;
@@ -53,15 +54,8 @@ typedef BlueprintBundleExportSummary = {
   final drawingDxf:BlueprintExportSummary;
 }
 
-/** Shared evaluated 2D drawing geometry + `BlueprintBom` parts-list snapshot for an ADR-006 assembly. */
-typedef BlueprintDrawingSource = {
-  final slug:String;
-  final part:SceneArtifactPart;
-  final metresPerUnit:Float;
-  final boundsCenter:Array<Float>;
-  final title:String;
-  final bomRows:Array<DrawingBomRow>;
-}
+/** Shared evaluated 2D drawing geometry, analytical B-Rep circles, and `BlueprintBom` parts-list snapshot. */
+typedef BlueprintDrawingSource = BlueprintDrawingArtifact;
 
 /** Result of composing a 2D mechanical engineering drawing sheet for an ADR-006 assembly. */
 typedef ComposedDrawingSheet = {
