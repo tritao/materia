@@ -76,9 +76,6 @@ class ExampleBrowser implements Observable {
   }
 
   public static function familyId(id:String):String return switch id {
-    case "robot-screwdriver",
-      "robot-screw-registration", "robot-screw-feeder", "robot-screw-blow-feed", "robot-pick-place-fasten":
-      "robot-screwdriving";
     case "robot-welder", "robot-welder-seam", "robot-welder-post", "robot-welder-weave", "robot-welder-multipass":
       "robot-welding";
     case "mobile-robot-welder", "mobile-welding-mission":

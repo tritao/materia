@@ -1,7 +1,8 @@
 package app;
 
-import RobotArm.ArmBlock;
-import RobotArm.ArmTable;
+import machinekit.testing.RobotArmFixture;
+import machinekit.testing.RobotArmFixture.ArmBlock;
+import machinekit.testing.RobotArmFixture.ArmTable;
 import app.blueprint.GeneratedAssemblyScene;
 import app.project.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
@@ -28,7 +29,7 @@ private class OverheadArmSceneFixture extends Gantry {
   public static inline final TABLE_TOP:Float = 800;
   public static inline final TRAVEL_X:Float = 3000;
   public static inline final TRAVEL_Y:Float = 1500;
-  public final arm:RobotArm;
+  public final arm:RobotArmFixture;
   public final workY:Float;
   public final ready:Array<Float>;
 
@@ -54,7 +55,7 @@ private class OverheadArmSceneFixture extends Gantry {
       200,
       1400,
       650), "OHA");
-    arm = new RobotArm(false, null, machinekit.robotics.IndustrialArmClass.Reach900, true);
+    arm = new RobotArmFixture(false, null, machinekit.robotics.IndustrialArmClass.Reach900, true);
     ready = [for (joint in arm.specs) joint.initial];
     workY = flangeZero.y - 550;
     var flange = cast(component("flange"), machinekit.robotics.RobotFlange);
@@ -81,16 +82,16 @@ private class OverheadArmSceneFixture extends Gantry {
     addComponent("table",
       new ArmTable(TRAVEL_X + 200, TRAVEL_Y + 200, TABLE_TOP),
       AssemblyFrames.translation(TRAVEL_X / 2, workY + TRAVEL_Y / 2, 0));
-    var pad = new ArmBlock(80, 80, RobotArm.PAD_HEIGHT, "rubber", "overhead station", true);
+    var pad = new ArmBlock(80, 80, RobotArmFixture.PAD_HEIGHT, "rubber", "overhead station", true);
     addComponent("padPick", pad, AssemblyFrames.translation(200, workY, TABLE_TOP));
     addComponent("padPlace", pad, AssemblyFrames.translation(2800, workY + TRAVEL_Y, TABLE_TOP));
     addComponent("workpiece",
-      new ArmBlock(RobotArm.WORKPIECE_WIDTH,
-      RobotArm.WORKPIECE_WIDTH,
-      RobotArm.WORKPIECE_HEIGHT,
+      new ArmBlock(RobotArmFixture.WORKPIECE_WIDTH,
+      RobotArmFixture.WORKPIECE_WIDTH,
+      RobotArmFixture.WORKPIECE_HEIGHT,
       "birch plywood",
       "overhead workpiece", true),
-      AssemblyFrames.translation(200, workY, TABLE_TOP + RobotArm.PAD_HEIGHT));
+      AssemblyFrames.translation(200, workY, TABLE_TOP + RobotArmFixture.PAD_HEIGHT));
   }
 
   public static function load():GeneratedAssemblyScene {

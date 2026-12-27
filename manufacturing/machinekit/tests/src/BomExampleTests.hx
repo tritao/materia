@@ -2,6 +2,10 @@ import machinekit.assembly.BlueprintBom;
 import machinekit.assembly.BomDocument;
 import machinekit.assembly.MachineAssembly;
 import machinekit.testing.CncRouterFixture;
+import machinekit.testing.MobileBaseCellFixture;
+import machinekit.testing.MobileBaseFixture;
+import machinekit.testing.MobileBaseFixture.LidarPuck;
+import machinekit.testing.ScrewdrivingCellFixture;
 
 /** Exercise real machine exports without the unrelated preview/interference checks. */
 class BomExampleTests {
@@ -13,7 +17,7 @@ class BomExampleTests {
       || bracket.bom.fingerprint == revised.bom.fingerprint) {
       throw "A bracket geometry change must preserve its drawing number and change its fingerprint";
     }
-    var lidar = new MobileBase.LidarPuck().bom;
+    var lidar = new LidarPuck().bom;
     if (lidar.maturity != "Assumed" || lidar.requirements == null
       || [for (term in lidar.requirements) if (term.name == "range" && term.min == "6") term].length != 1) {
       throw "The mobile lidar must carry its assumed range";
@@ -47,11 +51,11 @@ class BomExampleTests {
     check("robot-welder", new WeldingCell());
     check("cobot-arm", new machinekit.robotics.CobotArm(machinekit.robotics.CobotClass.Reach850));
     check("press-brake", new PressBrake());
-    check("robot-screwdriver", new ScrewdrivingCell());
+    check("robot-screwdriver", new ScrewdrivingCellFixture());
     check("enclosed-bench-mill", new EnclosedBenchMill());
     check("mobile-welder", new MobileWelderCell());
-    check("mobile-base", new MobileBase());
-    check("mobile-base-cell", new MobileBaseCell());
+    check("mobile-base", new MobileBaseFixture());
+    check("mobile-base-cell", new MobileBaseCellFixture());
     checkBlueprint("xyz-stage", "machines/xyz-stage/xyz-stage.assembly.hxon", [
       "MK-FRM-4040-600X500X400-FT-CB",
       "MK-LIN-BS-NEMA17-200",

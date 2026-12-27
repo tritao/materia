@@ -1,9 +1,9 @@
-import RobotArm.ArmBlock;
 import machinekit.assembly.ControllerWiring;
 import machinekit.assembly.MachineAssembly;
 import machinekit.control.RobotController;
 import machinekit.screwdriving.ScrewPresenter;
 import machinekit.standard.SocketHeadCapScrew;
+import machinekit.testing.RobotArmFixture.ArmBlock;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 
 class ControllerWiringTests {

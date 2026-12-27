@@ -1,5 +1,6 @@
-import RobotArm.ArmBlock;
-import RobotArm.ArmTable;
+import machinekit.testing.RobotArmFixture;
+import machinekit.testing.RobotArmFixture.ArmBlock;
+import machinekit.testing.RobotArmFixture.ArmTable;
 import machinekit.assembly.MachineAssembly;
 import machinekit.welding.GasCylinder;
 import machinekit.welding.WeldingEquipment;
@@ -28,7 +29,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  */
 class WeldingCell extends MachineAssembly {
   /** The table is the arm's own work table, as tall as its cell's. */
-  public static inline final TABLE_TOP:Float = RobotArm.TABLE_TOP;
+  public static inline final TABLE_TOP:Float = RobotArmFixture.TABLE_TOP;
   /** The table stands in front of the arm (-Y), and the weldment sits on its centre line, in the arm's reach. */
   public static inline final TABLE_CENTRE_Y:Float = -570;
   public static inline final WORK_Y:Float = -450;
@@ -39,7 +40,7 @@ class WeldingCell extends MachineAssembly {
   public static inline final CLAMP_X:Float = -60;
   public static inline final CLAMP_Y:Float = 62;
 
-  public final arm = new RobotArm(false, new ArmWeldingTool());
+  public final arm = new RobotArmFixture(false, new ArmWeldingTool());
   public final feeder = new WireFeeder(150, 240, 180);
   public final source = new WeldingPowerSource();
   public final cylinder = new GasCylinder();

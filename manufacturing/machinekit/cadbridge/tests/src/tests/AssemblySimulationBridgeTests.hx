@@ -1,10 +1,10 @@
 package tests;
 
-import MobileBasePreview;
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
 import cadkit.modeling.AssemblyModel;
 import machinekit.assembly.MachineAssembly;
+import machinekit.testing.MobileBasePreviewFixture;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
@@ -914,7 +914,7 @@ class AssemblySimulationBridgeTests {
    * follows the commanded twist.
    */
   static function testMobileBaseBridge():Void {
-    var scene = SceneArtifact.decode(MobileBasePreview.base());
+    var scene = SceneArtifact.decode(MobileBasePreviewFixture.base());
     var drive = scene.mobileBase;
     var definition = scene.assemblyDefinition;
     if (drive == null || definition == null) throw "Mobile base example should declare its drive";

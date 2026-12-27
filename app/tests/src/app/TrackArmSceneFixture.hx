@@ -1,7 +1,8 @@
 package app;
 
-import RobotArm.ArmBlock;
-import RobotArm.ArmTable;
+import machinekit.testing.RobotArmFixture;
+import machinekit.testing.RobotArmFixture.ArmBlock;
+import machinekit.testing.RobotArmFixture.ArmTable;
 import app.blueprint.GeneratedAssemblyScene;
 import app.project.ProjectArtifactLoader;
 import cadkit.modeling.AssemblyState;
@@ -25,41 +26,42 @@ import materia.project.SceneArtifact.SceneArtifactMissionStep;
 import projectkit.scene.PreparedSceneCaches;
 
 private class TrackArmAssembly extends LinearTrack {
-  public final arm:RobotArm;
+  public final arm:RobotArmFixture;
   public final tableTop:Float;
 
   public function new() {
     super(3000);
-    arm = new RobotArm(false);
-    tableTop = RobotArm.TABLE_TOP + mountZero.z;
+    arm = new RobotArmFixture(false);
+    tableTop = RobotArmFixture.TABLE_TOP + mountZero.z;
     group("Robot");
     includeArm("arm", arm);
     group("Workholding");
     addComponent("table",
       new ArmTable(3500, 500, tableTop),
-      AssemblyFrames.translation(1500, RobotArm.TABLE_CENTRE_Y, 0));
-    var pad = new ArmBlock(RobotArm.WORKPIECE_WIDTH + 20,
-      RobotArm.WORKPIECE_WIDTH + 20,
-      RobotArm.PAD_HEIGHT,
+      AssemblyFrames.translation(1500, RobotArmFixture.TABLE_CENTRE_Y, 0));
+    var pad = new ArmBlock(RobotArmFixture.WORKPIECE_WIDTH + 20,
+      RobotArmFixture.WORKPIECE_WIDTH + 20,
+      RobotArmFixture.PAD_HEIGHT,
       "rubber",
       "track station", true);
     for (station in [0, 1]) {
       addComponent(station == 0 ? "padPick" : "padPlace",
         pad,
-        AssemblyFrames.translation(station * axis.upper + RobotArm.PICK_X, RobotArm.WORK_Y, tableTop));
+        AssemblyFrames.translation(station * axis.upper + RobotArmFixture.PICK_X, RobotArmFixture.WORK_Y, tableTop));
     }
     addComponent("workpiece",
-      new ArmBlock(RobotArm.WORKPIECE_WIDTH,
-      RobotArm.WORKPIECE_WIDTH,
-      RobotArm.WORKPIECE_HEIGHT,
+      new ArmBlock(RobotArmFixture.WORKPIECE_WIDTH,
+      RobotArmFixture.WORKPIECE_WIDTH,
+      RobotArmFixture.WORKPIECE_HEIGHT,
       "birch plywood",
       "track workpiece", true),
-      AssemblyFrames.translation(RobotArm.PICK_X, RobotArm.WORK_Y, tableTop + RobotArm.PAD_HEIGHT));
+      AssemblyFrames.translation(RobotArmFixture.PICK_X, RobotArmFixture.WORK_Y,
+      tableTop + RobotArmFixture.PAD_HEIGHT));
   }
 }
 
 private class TrackWelderAssembly extends LinearTrack {
-  public final arm:RobotArm;
+  public final arm:RobotArmFixture;
   public final feeder = new WireFeeder(150, 240, 180);
   public final source = new WeldingPowerSource();
   public final cylinder = new GasCylinder();
@@ -67,12 +69,13 @@ private class TrackWelderAssembly extends LinearTrack {
 
   public function new() {
     super(3000);
-    arm = new RobotArm(false, new ArmWeldingTool());
+    arm = new RobotArmFixture(false, new ArmWeldingTool());
     group("Robot");
     includeArm("arm", arm);
-    var top = RobotArm.TABLE_TOP + mountZero.z;
+    var top = RobotArmFixture.TABLE_TOP + mountZero.z;
     group("Workholding");
-    addComponent("table", new ArmTable(3500, 500, top), AssemblyFrames.translation(1500, RobotArm.TABLE_CENTRE_Y, 0));
+    addComponent("table", new ArmTable(3500, 500, top),
+      AssemblyFrames.translation(1500, RobotArmFixture.TABLE_CENTRE_Y, 0));
     addMemberConnector("table", "workSeat", AssemblyFrames.axial(0, 0, top));
     var work = new MachineAssembly();
     work.group("Weldment");

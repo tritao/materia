@@ -1,9 +1,10 @@
-import MobileBase;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.power.BatteryStorage;
 import machinekit.robot.RobotScene;
+import machinekit.testing.MobileBaseFixture;
+import machinekit.testing.RobotArmFixture;
 import materia.project.SceneArtifact;
 import std.bytes.Bytes;
 
@@ -94,7 +95,7 @@ class MobileWelderPreview {
     var shoulder = 0.25, elbow = Math.PI / 2 - 1.4;
     var ready = [0.0, shoulder, elbow, 0.0, Math.PI / 2 - shoulder + elbow, 0.0];
     for (index in 0...6) state.setJoint('robot/arm/j${index + 1}', ready[index]);
-    var arm:RobotArm = cell.robot.arm ?? throw new Exception("Missing arm");
+    var arm:RobotArmFixture = cell.robot.arm ?? throw new Exception("Missing arm");
     scene = {
       sheets: scene.sheets,
       lengthUnit: scene.lengthUnit,
@@ -127,10 +128,10 @@ class MobileWelderPreview {
       rightWheel: "robot/wheel_r",
       wheelRadius: robot.wheel.radius / 1000,
       trackWidth: robot.trackWidth() / 1000,
-      maxLinearSpeed: MobileBase.MAX_LINEAR_SPEED,
-      maxAngularSpeed: MobileBase.MAX_ANGULAR_SPEED,
-      maxLinearAcceleration: Math.min(MobileBase.MAX_LINEAR_ACCELERATION, acceleration),
-      maxAngularAcceleration: Math.min(MobileBase.MAX_ANGULAR_ACCELERATION,
+      maxLinearSpeed: MobileBaseFixture.MAX_LINEAR_SPEED,
+      maxAngularSpeed: MobileBaseFixture.MAX_ANGULAR_SPEED,
+      maxLinearAcceleration: Math.min(MobileBaseFixture.MAX_LINEAR_ACCELERATION, acceleration),
+      maxAngularAcceleration: Math.min(MobileBaseFixture.MAX_ANGULAR_ACCELERATION,
         acceleration * 6 * robot.trackWidth() / 1000 / (Math.pow(robot.length / 1000, 2) + Math.pow(robot.width / 1000,
         2))),
       footprintLength: robot.length / 1000,
@@ -181,7 +182,7 @@ class MobileWelderPreview {
         computerSupplyEfficiency: robot.computerSupply.efficiency,
         armDriveEfficiency: MobileWeldingRobot.ARM_DRIVE_EFFICIENCY,
         driveMotorEfficiency: MobileWeldingRobot.DRIVE_MOTOR_EFFICIENCY,
-        driveGearEfficiency: MobileBase.WHEEL_GEARBOX.efficiency,
+        driveGearEfficiency: MobileBaseFixture.WHEEL_GEARBOX.efficiency,
         computerLoadWatts: MobileWeldingRobot.COMPUTER_LOAD_WATTS,
         chargerOccurrence: "charger",
         chargerPowerWatts: cell.charger.outputWatts,

@@ -1,7 +1,5 @@
 import CadKit;
 import GantryPickerPreview.GantryPickerChecks;
-import MobileBasePreview.MobileBaseChecks;
-import RobotArmPreview.RobotArmChecks;
 import RobotWelderPreview.RobotWelderChecks;
 import eoat.EndEffectorExampleChecks;
 import machinekit.assembly.AssemblyPreview;
@@ -106,6 +104,10 @@ class MachineKitSmoke {
       name: "ScrewdrivingEquipmentTests",
       run: ScrewdrivingEquipmentTests.run,
       weight: 1.5
+    }, {
+      name: "RobotScrewdriverChecks",
+      run: RobotScrewdriverChecks.run,
+      weight: 2.5
     }, {
       name: "AssemblyStagingTests",
       run: AssemblyStagingTests.run,

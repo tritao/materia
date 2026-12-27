@@ -32,8 +32,9 @@ machinekit-pendant = { workspace = true }
 machinekit-press-brake-example = { workspace = true }
 machinekit-pressbrake = { workspace = true }
 machinekit-printing = { workspace = true }
-machinekit-robot-arm-example = { workspace = true }
 machinekit-robot-welder-example = { workspace = true }
+machinekit-screwdriving = { workspace = true }
+machinekit-standard = { workspace = true }
 machinekit-testing = { workspace = true }
 machinekit-welding = { workspace = true }
 materialkit = { workspace = true }
@@ -41,6 +42,7 @@ processkit = { workspace = true }
 processkit-testing = { workspace = true }
 robotkit-autonomy = { workspace = true }
 simkit-assembly = { workspace = true }
+machinekit-control = { workspace = true }
 machinekit-document = { workspace = true }
 machinekit-gantry = { workspace = true }
 machinekit-pneumatic = { workspace = true }

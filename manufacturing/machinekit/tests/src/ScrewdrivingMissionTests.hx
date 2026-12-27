@@ -5,6 +5,7 @@ import machinekit.process.screwdriving.ScrewdrivingMission.ScrewAccess;
 import machinekit.process.screwdriving.ScrewdrivingScene;
 import machinekit.screwdriving.Fastening;
 import machinekit.screwdriving.Fastenings.FasteningsResult;
+import machinekit.testing.ScrewdrivingCellFixture;
 import materia.project.SceneScrewDefinition.SceneScrew;
 
 private class BlockedScrewAccess implements ScrewAccess {
@@ -34,7 +35,7 @@ class ScrewdrivingMissionTests {
   }
   public static function run():Void {
     count = 0;
-    var cell = new ScrewdrivingCell(null, 0, machinekit.standard.DeepGrooveBearing.metric("6003"));
+    var cell = new ScrewdrivingCellFixture(null, 0, machinekit.standard.DeepGrooveBearing.metric("6003"));
     var unqualified = cell.work.fastenings().require();
     for (fastening in unqualified) {
       cell.work.declareFastening(fastening.screw.member,

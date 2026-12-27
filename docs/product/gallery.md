@@ -160,7 +160,7 @@ Concepts: [The kinematic forest](../concepts/motion/kinematic-forest.md),
 [The robot runtime](../concepts/execution/robot-runtime.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/robot-arm/materia.project.hxon
+./app/run-built.sh --project=./machines/robot-arm/materia.project.hxon
 ```
 
 ### Cobot size classes
@@ -233,7 +233,7 @@ Concepts: [The robot runtime](../concepts/execution/robot-runtime.md),
 [Facilities and fleets](../concepts/execution/facilities-and-fleets.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/mobile-base/materia.project.hxon
+./app/run-built.sh --project=./machines/mobile-base/materia.project.hxon
 ```
 
 ### Mobile robot welder
@@ -357,7 +357,7 @@ Concepts: [Process vs. robot](../concepts/process/process-and-robots.md),
 [CAD documents](../concepts/modelling/cad-documents.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/robot-screwdriver/materia.assembly.project.hxon
+./app/run-built.sh --project=./machines/robot-screwdriver/materia.project.hxon
 ```
 
 ## Manufacturing equipment

@@ -1,4 +1,3 @@
-import RobotArm.ArmBlock;
 import cadkit.modeling.Part;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentDetail;
@@ -6,6 +5,7 @@ import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.structural.FrameAssembly;
 import machinekit.structural.RectTube;
+import machinekit.testing.RobotArmFixture.ArmBlock;
 import machinekit.welding.WeldMetal;
 import machinekit.welding.Weldment;
 import materia.assembly.AssemblyFrames;

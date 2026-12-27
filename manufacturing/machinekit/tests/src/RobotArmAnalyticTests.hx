@@ -3,6 +3,7 @@ import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.robotics.IndustrialArmClass;
+import machinekit.testing.RobotArmFixture;
 import motionkit.kinematics.SixAxisConfiguration;
 import motionkit.path.PoseMath;
 import motionkit.robot.EaikKinematics;
@@ -140,7 +141,7 @@ class RobotArmAnalyticTests {
     check(complete > 0, "An authored target must expose all eight labelled solutions within real limits");
   }
   public static function main():Void {
-    for (cls in [Reach700, Reach900, Reach1300]) runAssembly(new RobotArm(false, null, cls), '$cls');
+    for (cls in [Reach700, Reach900, Reach1300]) runAssembly(new RobotArmFixture(false, null, cls), '$cls');
     for (cls in [
       machinekit.robotics.CobotClass.Reach500,
       machinekit.robotics.CobotClass.Reach850,

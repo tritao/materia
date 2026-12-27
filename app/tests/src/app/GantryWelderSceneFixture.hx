@@ -1,7 +1,7 @@
 package app;
 
-import RobotArm.ArmBlock;
-import RobotArm.ArmTable;
+import machinekit.testing.RobotArmFixture.ArmBlock;
+import machinekit.testing.RobotArmFixture.ArmTable;
 import app.blueprint.GeneratedAssemblyScene;
 import app.project.ProjectArtifactLoader;
 import cadkit.modeling.AssemblyState;

@@ -2,7 +2,6 @@ package app;
 
 import app.ProjectSourceTestSupport.check;
 import app.ProjectSourceTestSupport.requiredAssemblyDefinition;
-import app.project.MateriaProjectRunner;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import cadkit.modeling.AssemblyState;
@@ -49,11 +48,8 @@ class ScrewdrivingProjectTests {
     }
   }
 
-  public static function checkScrewdrivingEquipment(root:String):Void {
-    final manifest =
-      std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.project.hxon").unwrap().toString();
-    final generated = MateriaProjectRunner.loadProject(manifest);
+  public static function checkScrewdrivingEquipment(_root:String):Void {
+    final generated = ScrewdrivingSceneFixture.loadEquipment();
     final tools = generated.robotTools;
     if (tools == null
       || tools.length != 1 || tools[0].kind != "screwdriver") {
@@ -64,7 +60,7 @@ class ScrewdrivingProjectTests {
     check(generated.missions == null, "The equipment preview has no tightening mission yet");
     final session = new ProjectDocumentSession(false);
     defer session.dispose();
-    session.openGeneratedProject(generated, manifest);
+    session.openGeneratedProject(generated, null);
     for (backend in [ApplicationSimulation.MUJOCO, ApplicationSimulation.DETERMINISTIC]) {
       final simulation = new ApplicationSimulation(new RobotWorld());
       simulation.setBackend(backend);
@@ -90,13 +86,11 @@ class ScrewdrivingProjectTests {
   }
 
   /** Actual vacuum loss while the arm is moving must stop before a replacement can start. */
-  public static function checkScrewdrivingLoss(root:String):Void {
-    final manifest = std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.assembly.project.hxon").unwrap().toString();
+  public static function checkScrewdrivingLoss(_root:String):Void {
     for (backend in [ApplicationSimulation.MUJOCO, ApplicationSimulation.DETERMINISTIC]) {
       for (pickup in [true, false]) {
         println('Screwdriving CAD: begin transport loss backend $backend, pickup $pickup');
-        final generated = MateriaProjectRunner.loadProject(manifest), definition = Present.of(generated.missions)[0];
+        final generated = ScrewdrivingSceneFixture.loadAssembly(), definition = Present.of(generated.missions)[0];
         if (definition == null || definition.steps.length != 4) throw "Transport-loss cell lost its CAD mission";
         final job = materia.project.SceneScrewInvocation.job(definition.steps[0].screw, definition.steps);
         if (job == null) throw "Transport-loss cell lost its first fastening";
@@ -107,7 +101,7 @@ class ScrewdrivingProjectTests {
           simulation.clear();
           session.dispose();
         }
-        session.openGeneratedProject(generated, manifest);
+        session.openGeneratedProject(generated, null);
         check(simulation.rebuild(session.sensors, session.scene, session),
           'Transport-loss cell builds: ${simulation.error}');
         final mission = processkit.session.MissionSessionProvider.player(simulation),
@@ -175,9 +169,7 @@ class ScrewdrivingProjectTests {
   }
 
   /** Four actual CAD screws, separate replacements and physical reject-bin recovery. */
-  public static function checkScrewdrivingAssembly(root:String, ?selectedBackend:Int, ?selectedDamaged:Bool):Void {
-    final manifest = std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.assembly.project.hxon").unwrap().toString();
+  public static function checkScrewdrivingAssembly(_root:String, ?selectedBackend:Int, ?selectedDamaged:Bool):Void {
     for (backend in [ApplicationSimulation.MUJOCO,
       ApplicationSimulation.DETERMINISTIC]) {
       for (damaged in [false, true]) {
@@ -186,7 +178,7 @@ class ScrewdrivingProjectTests {
           continue;
         }
         println('Screwdriving CAD: begin whole backend $backend, damaged $damaged');
-        final generated = MateriaProjectRunner.loadProject(manifest), definition = Present.of(generated.missions)[0];
+        final generated = ScrewdrivingSceneFixture.loadAssembly(), definition = Present.of(generated.missions)[0];
         if (definition == null || definition.steps.length != 4) throw "Whole screw cell lost its mission";
         final jobs:Array<materia.project.SceneScrewDefinition.SceneScrew> = [];
         for (step in definition.steps) {
@@ -203,7 +195,7 @@ class ScrewdrivingProjectTests {
           simulation.clear();
           session.dispose();
         }
-        session.openGeneratedProject(generated, manifest);
+        session.openGeneratedProject(generated, null);
         check(simulation.rebuild(session.sensors, session.scene, session),
           'Whole screw cell builds: ${simulation.error}');
         final mission = processkit.session.MissionSessionProvider.player(simulation),
@@ -283,7 +275,7 @@ class ScrewdrivingProjectTests {
       }
     }
     println("Screwdriving CAD: begin whole portable export");
-    final portable = SceneArtifact.decode(MateriaProjectRunner.exportArtifact(manifest));
+    final portable = SceneArtifact.decode(ScrewdrivingSceneFixture.exportAssembly());
     final flags = portable.project, mission = Present.of(portable.missions)[0];
     check(flags != null && flags.dynamicParts.length == 8 && mission != null && mission.steps.length == 4,
       "Portable assembly retains all eight identified screw supplies and four CAD fastenings");
@@ -302,10 +294,8 @@ class ScrewdrivingProjectTests {
    * The whole flange with physical thread engagement: each screw is driven through a stiff thread coupling on MuJoCo
    * instead of the process model's kinematic pose, and must reach the same qualified outcome on its CAD seat.
    */
-  public static function checkScrewPhysicalThread(root:String):Void {
-    final manifest = std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.assembly.project.hxon").unwrap().toString();
-    final generated = MateriaProjectRunner.loadProject(manifest), definition = Present.of(generated.missions)[0];
+  public static function checkScrewPhysicalThread(_root:String):Void {
+    final generated = ScrewdrivingSceneFixture.loadAssembly(), definition = Present.of(generated.missions)[0];
     if (definition == null || definition.steps.length != 4) throw "Whole screw cell lost its mission";
     definition.screwEngagement = {
       mode: materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.PhysicalThread,
@@ -320,7 +310,7 @@ class ScrewdrivingProjectTests {
       simulation.clear();
       session.dispose();
     }
-    session.openGeneratedProject(generated, manifest);
+    session.openGeneratedProject(generated, null);
     check(simulation.rebuild(session.sensors, session.scene, session),
       'Physical-thread screw cell builds: ${simulation.error}');
     final mission = processkit.session.MissionSessionProvider.player(simulation), clock = simulation.activeSession();
@@ -374,16 +364,14 @@ class ScrewdrivingProjectTests {
   }
 
   /** Register a known displaced CAD fixture by screwdriver touch before its named screws run. */
-  public static function checkScrewdriverTouchRegistration(root:String):Void {
-    final manifest = std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.registered.project.hxon").unwrap().toString();
+  public static function checkScrewdriverTouchRegistration(_root:String):Void {
     final backends = std.process.Environment.variable("PROJECT_SOURCE_DETERMINISTIC_ONLY") == "1"
       ? [ApplicationSimulation.DETERMINISTIC] : [
         ApplicationSimulation.MUJOCO,
         ApplicationSimulation.DETERMINISTIC
       ];
     for (backend in backends) {
-      final generated = MateriaProjectRunner.loadProject(manifest),
+      final generated = ScrewdrivingSceneFixture.loadRegistered(),
         missionDefinition = Present.of(generated.missions)[0];
       final definition = generated.assemblyDefinition, stateRecord = generated.assemblyState;
       if (missionDefinition == null || missionDefinition.steps.length != 5 || definition == null
@@ -445,7 +433,7 @@ class ScrewdrivingProjectTests {
         simulation.clear();
         session.dispose();
       }
-      session.openGeneratedProject(generated, manifest);
+      session.openGeneratedProject(generated, null);
       check(simulation.rebuild(session.sensors, session.scene, session),
         'Displaced touch-registration cell builds on backend $backend: ${simulation.error}');
       final mission = processkit.session.MissionSessionProvider.player(simulation), clock = simulation.activeSession();
@@ -488,9 +476,7 @@ class ScrewdrivingProjectTests {
   }
 
   /** Buffered supply deposits each identified screw; pickup and tightening remain physical. */
-  public static function checkScrewFeeder(root:String):Void {
-    final manifest = std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.feeder.project.hxon").unwrap().toString();
+  public static function checkScrewFeeder(_root:String):Void {
     final backendFilter = std.process.Environment.variable("PROJECT_SOURCE_FEEDER_BACKEND");
     final backends = backendFilter == "mujoco"
       ? [ApplicationSimulation.MUJOCO] : backendFilter == "deterministic" ? [ApplicationSimulation.DETERMINISTIC] : [
@@ -502,7 +488,7 @@ class ScrewdrivingProjectTests {
     for (backend in backends) {
       for (jam in failures) {
         println('Screw feeder CAD: begin backend $backend, jam $jam');
-        final generated = MateriaProjectRunner.loadProject(manifest), definition = Present.of(generated.missions)[0];
+        final generated = ScrewdrivingSceneFixture.loadFed(), definition = Present.of(generated.missions)[0];
         if (definition == null || definition.screwFeeders == null
           || definition.screwFeeders.length != 1) {
           throw "Fed flange lost its one replenishing material path";
@@ -523,7 +509,7 @@ class ScrewdrivingProjectTests {
           simulation.clear();
           session.dispose();
         }
-        session.openGeneratedProject(generated, manifest);
+        session.openGeneratedProject(generated, null);
         check(simulation.rebuild(session.sensors, session.scene, session), 'Fed flange builds: ${simulation.error}');
         final mission = processkit.session.MissionSessionProvider.player(simulation),
           clock = simulation.activeSession(),
@@ -576,7 +562,7 @@ class ScrewdrivingProjectTests {
         println('Screw feeder CAD: end backend $backend, jam $jam');
       }
     }
-    final portable = SceneArtifact.decode(MateriaProjectRunner.exportArtifact(manifest));
+    final portable = SceneArtifact.decode(ScrewdrivingSceneFixture.exportFed());
     final work = Present.of(portable.missions)[0];
     check(work != null
       && work.screwFeeders != null && work.screwFeeders.length == 1 && work.screwFeeders[0].inventory.length == 4,
@@ -591,9 +577,7 @@ class ScrewdrivingProjectTests {
   }
 
   /** Air delivery reaches the actual tool socket; the arm never visits a remote pickup nest. */
-  public static function checkBlowFeed(root:String):Void {
-    final manifest = std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.blow-feed.project.hxon").unwrap().toString();
+  public static function checkBlowFeed(_root:String):Void {
     for (backend in [ApplicationSimulation.MUJOCO, ApplicationSimulation.DETERMINISTIC]) {
       for (failure in [
         "none",
@@ -604,7 +588,7 @@ class ScrewdrivingProjectTests {
         "stop"
       ]) {
         println('Blow-feed CAD: begin backend $backend, $failure');
-        final generated = MateriaProjectRunner.loadProject(manifest), work = Present.of(generated.missions)[0];
+        final generated = ScrewdrivingSceneFixture.loadBlown(), work = Present.of(generated.missions)[0];
         if (work == null
           || work.blowFeeds == null || work.blowFeeds.length != 1) {
           throw "Blown flange lost its receiving path";
@@ -620,7 +604,7 @@ class ScrewdrivingProjectTests {
           simulation.clear();
           session.dispose();
         }
-        session.openGeneratedProject(generated, manifest);
+        session.openGeneratedProject(generated, null);
         check(simulation.rebuild(session.sensors, session.scene, session), 'Blown flange builds: ${simulation.error}');
         final mission = processkit.session.MissionSessionProvider.player(simulation),
           clock = simulation.activeSession(),
@@ -704,7 +688,7 @@ class ScrewdrivingProjectTests {
         println('Blow-feed CAD: end backend $backend, $failure');
       }
     }
-    final portable = SceneArtifact.decode(MateriaProjectRunner.exportArtifact(manifest));
+    final portable = SceneArtifact.decode(ScrewdrivingSceneFixture.exportBlown());
     check(portable.missions != null && portable.missions[0].blowFeeds != null
       && portable.missions[0].blowFeeds.length == 1,
       "Portable CAD retains the receiving path");
@@ -734,19 +718,14 @@ class ScrewdrivingProjectTests {
   }
 
   /** MuJoCo contact wrenches must drive the first named CAD fastening into an offset hole. */
-  public static function checkScrewEntrySearch(root:String):Void {
-    final manifest = std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.force-search.project.hxon").unwrap().toString();
-    final registrationManifest = std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.registered-force-search.project.hxon").unwrap()
-      .toString();
+  public static function checkScrewEntrySearch(_root:String):Void {
     final forceCase = std.process.Environment.variable("PROJECT_SOURCE_FORCE_CASE");
     final offsets = forceCase == "nominal" ? [0.0] : forceCase == "offset" ? [0.001] : [0.0, 0.001];
     for (offsetMeters in offsets) {
       println('Force-search CAD: begin lateral offset ${offsetMeters*1000} mm');
-      final forceProject = MateriaProjectRunner.loadProject(manifest),
+      final forceProject = ScrewdrivingSceneFixture.loadForceSearch(),
         forceMission = Present.of(forceProject.missions)[0];
-      final generated = MateriaProjectRunner.loadProject(registrationManifest),
+      final generated = ScrewdrivingSceneFixture.loadRegisteredForceSearch(),
         missionDefinition = Present.of(generated.missions)[0];
       final definition = generated.assemblyDefinition, stateRecord = generated.assemblyState;
       if (missionDefinition == null || missionDefinition.steps.length != 5
@@ -792,7 +771,7 @@ class ScrewdrivingProjectTests {
         simulation.clear();
         session.dispose();
       }
-      session.openGeneratedProject(generated, registrationManifest);
+      session.openGeneratedProject(generated, null);
       check(simulation.rebuild(session.sensors, session.scene, session),
         'Registered force-search CAD builds with touch and wrench observers: ${simulation.error}');
       final mission = processkit.session.MissionSessionProvider.player(simulation), clock = simulation.activeSession();
@@ -984,13 +963,11 @@ class ScrewdrivingProjectTests {
   }
 
   /** Staged execution shares physical supplies and preserves the installed body's measured engagement. */
-  public static function checkScrewdrivingStaged(root:String):Void {
-    final manifest = std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.staged.project.hxon").unwrap().toString();
+  public static function checkScrewdrivingStaged(_root:String):Void {
     for (backend in [ApplicationSimulation.MUJOCO, ApplicationSimulation.DETERMINISTIC]) {
       for (scenario in 0...5) {
         println('Screwdriving CAD: begin staged backend $backend, scenario $scenario');
-        final generated = MateriaProjectRunner.loadProject(manifest), definition = Present.of(generated.missions)[0];
+        final generated = ScrewdrivingSceneFixture.loadStaged(), definition = Present.of(generated.missions)[0];
         if (definition == null
           || definition.steps.length != 8) {
           throw "Staged CAD cell needs four snug and four final passes";
@@ -1017,7 +994,7 @@ class ScrewdrivingProjectTests {
           simulation.clear();
           session.dispose();
         }
-        session.openGeneratedProject(generated, manifest);
+        session.openGeneratedProject(generated, null);
         check(simulation.rebuild(session.sensors, session.scene, session),
           'Staged CAD cell builds: ${simulation.error}');
         final mission = processkit.session.MissionSessionProvider.player(simulation),
@@ -1133,21 +1110,19 @@ class ScrewdrivingProjectTests {
         println('Screwdriving CAD: end staged backend $backend, scenario $scenario');
       }
     }
-    final portable = SceneArtifact.decode(MateriaProjectRunner.exportArtifact(manifest));
+    final portable = SceneArtifact.decode(ScrewdrivingSceneFixture.exportStaged());
     final mission = Present.of(portable.missions)[0], flags = portable.project;
     check(mission != null && mission.steps.length == 8 && flags != null && flags.dynamicParts.length == 8,
       "Portable staged CAD keeps eight passes and exactly eight distinct supplies");
     println("Screwdriving staged assembly passed on both backends with retained engagement and shared replacement recovery");
   }
 
-  public static function checkScrewdrivingOne(root:String, virtualNutrunner:Bool = false):Void {
-    final manifest = std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.drive.project.hxon").unwrap().toString();
+  public static function checkScrewdrivingOne(_root:String, virtualNutrunner:Bool = false):Void {
     for (backend in [ApplicationSimulation.MUJOCO, ApplicationSimulation.DETERMINISTIC]) {
       for (absent in [false, true]) {
         if (virtualNutrunner) println('Virtual nutrunner CAD: begin backend $backend, absent $absent');
         else println('Screwdriving CAD: begin backend $backend, absent $absent');
-        final generated = MateriaProjectRunner.loadProject(manifest);
+        final generated = ScrewdrivingSceneFixture.loadOne();
         final work = Present.of(generated.missions)[0];
         if (work == null || work.steps.length != 1) throw "Drive-one CAD must publish one mission step";
         final authoredMission = virtualNutrunner ? materia.project.CanonicalJson.write(work) : null;
@@ -1176,7 +1151,7 @@ class ScrewdrivingProjectTests {
             simulation.clear();
             session.dispose();
           }
-          session.openGeneratedProject(generated, manifest);
+          session.openGeneratedProject(generated, null);
           check(simulation.rebuild(session.sensors, session.scene, session),
             'Drive-one CAD builds: ${simulation.error}');
           final mission = processkit.session.MissionSessionProvider.player(simulation),
@@ -1338,7 +1313,7 @@ class ScrewdrivingProjectTests {
     }
     if (virtualNutrunner) println("Virtual nutrunner CAD: begin portable export");
     else println("Screwdriving CAD: begin portable export");
-    final portable = SceneArtifact.decode(MateriaProjectRunner.exportArtifact(manifest));
+    final portable = SceneArtifact.decode(ScrewdrivingSceneFixture.exportOne());
     final flags = portable.project, task = Present.of(portable.missions)[0];
     check(flags != null && flags.dynamicParts.length == 1 && flags.dynamicParts[0] == "work/flange/screw1"
       && task != null && task.steps.length == 1 && task.steps[0].screw != null,

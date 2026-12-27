@@ -3,6 +3,7 @@ import cadbridge.AssemblySimulationBridge;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
 import machinekit.robotics.CobotArm;
+import machinekit.testing.RobotArmFixture;
 import robotkit.manipulation.Manipulator;
 import robotkit.model.JointType;
 import spatialkit.Transform3;
@@ -76,9 +77,9 @@ class EaikModelExport {
   }
   public static function main():Void {
     lines.push("7");
-    fixture("RobotArm700", new RobotArm(false, null, machinekit.robotics.IndustrialArmClass.Reach700), true);
-    fixture("RobotArm900", new RobotArm(false, null, machinekit.robotics.IndustrialArmClass.Reach900), true);
-    fixture("RobotArm1300", new RobotArm(false, null, machinekit.robotics.IndustrialArmClass.Reach1300), true);
+    fixture("RobotArm700", new RobotArmFixture(false, null, machinekit.robotics.IndustrialArmClass.Reach700), true);
+    fixture("RobotArm900", new RobotArmFixture(false, null, machinekit.robotics.IndustrialArmClass.Reach900), true);
+    fixture("RobotArm1300", new RobotArmFixture(false, null, machinekit.robotics.IndustrialArmClass.Reach1300), true);
     fixture("Cobot500", new CobotArm(machinekit.robotics.CobotClass.Reach500), false);
     fixture("Cobot850", new CobotArm(machinekit.robotics.CobotClass.Reach850), false);
     fixture("Cobot900", new CobotArm(machinekit.robotics.CobotClass.Reach900), false);

@@ -1,5 +1,8 @@
-import MobileBaseCell.RoomBlock;
-import RobotArm.ArmTable;
+import machinekit.testing.MobileBaseCellFixture;
+import machinekit.testing.MobileBaseCellFixture.RoomBlock;
+import machinekit.testing.MobileBaseFixture;
+import machinekit.testing.RobotArmFixture;
+import machinekit.testing.RobotArmFixture.ArmTable;
 import machinekit.assembly.MachineAssembly;
 import machinekit.power.BatteryCharger;
 import machinekit.welding.WeldingEquipment;
@@ -11,7 +14,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** A mobile welding robot and an independently grounded workpiece on a narrow welding table. */
 class MobileWelderCell extends MachineAssembly {
-  public static final ORIGIN:MobileBaseCell.FloorPose = {x: -1500, y: -800, yaw: 0};
+  public static final ORIGIN:MobileBaseCellFixture.FloorPose = {x: -1500, y: -800, yaw: 0};
   public final robot:MobileWeldingRobot;
   public final work:WeldingWorkpiece;
   public final charger:BatteryCharger;
@@ -25,9 +28,9 @@ class MobileWelderCell extends MachineAssembly {
       2) + Math.pow(BatteryCharger.DEFAULT_WIDTH, 2)) / 2;
     var dockStandoff = carrierRadius + chargerRadius + 300;
     charger = new BatteryCharger(robot.battery.nominalVolts, 3000, dockStandoff);
-    tableTop = RobotArm.TABLE_TOP + MobileBase.DECK_Z + MobileBase.DECK_THICKNESS;
+    tableTop = RobotArmFixture.TABLE_TOP + MobileBaseFixture.DECK_Z + MobileBaseFixture.DECK_THICKNESS;
     group("Robot");
-    include("robot", robot, MobileBaseCell.floorFrame(ORIGIN));
+    include("robot", robot, MobileBaseCellFixture.floorFrame(ORIGIN));
     group("Room");
     addComponent("floor",
       new RoomBlock(8000, 6000, 50, "painted steel", "Floor"),

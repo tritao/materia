@@ -1,7 +1,6 @@
 package app;
 
 import app.ProjectSourceSuite.ProjectSourceCase;
-import app.project.MateriaProjectRunner;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import cnckit.controller.RobotCellAlarm;
@@ -82,15 +81,12 @@ import robotkit.world.RobotWorld;
     }
     for (housingOnly in stages) {
       for (backend in backends) {
-        var manifest =
-          std.fs.Files.canonical(root + "/manufacturing/machinekit/examples/robot-screwdriver/" + (housingOnly
-          ? "materia.housing-handling.project.hxon" : "materia.pick-place.project.hxon")).unwrap().toString();
         printProgress('Assembly cell: begin backend $backend, housing-only $housingOnly');
-        var generated = MateriaProjectRunner.loadProject(manifest);
+        var generated = PickPlaceFastenSceneFixture.loadCycle(housingOnly);
         var session = new ProjectDocumentSession(false), simulation = new ApplicationSimulation(new RobotWorld());
         simulation.setBackend(backend);
         try {
-          session.openGeneratedProject(generated, manifest);
+          session.openGeneratedProject(generated, null);
           if (!simulation.rebuild(session.sensors,
             session.scene, session)) {
             throw 'Assembly cell rebuild: ${simulation.error}';
@@ -320,10 +316,8 @@ import robotkit.world.RobotWorld;
   }
 
   /** Diagnostic only: commission handling of the CAD-seated rigid assembly without claiming fastening acceptance. */
-  static function checkUnload(root:String, backend:Int):Void {
-    var manifest = std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.pick-place.project.hxon").unwrap().toString();
-    var generated = MateriaProjectRunner.loadProject(manifest);
+  static function checkUnload(_root:String, backend:Int):Void {
+    var generated = PickPlaceFastenSceneFixture.loadCycle(false);
     var programs = Present.of(generated.missions);
     var handler = [for (program in Present.of(programs)) if (program.controllerId == "handlingController") program][0];
     var fastener = [for (program in programs) if (program.controllerId == "fasteningController") program][0];
@@ -344,7 +338,7 @@ import robotkit.world.RobotWorld;
       simulation.dispose();
       session.dispose();
     }
-    session.openGeneratedProject(generated, manifest);
+    session.openGeneratedProject(generated, null);
     if (!simulation.rebuild(session.sensors, session.scene, session)) throw 'Unload rebuild: ${simulation.error}';
     var mission = processkit.session.MissionSessionProvider.player(simulation, "handlingController"),
       clock = simulation.activeSession();
@@ -428,18 +422,15 @@ import robotkit.world.RobotWorld;
   }
 
   /** Recover the actual controller and measured pocket wait, without a machine-reset output. */
-  static function checkHousingRecovery(root:String, backend:Int):Void {
-    var manifest = std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.housing-handling.project.hxon").unwrap()
-      .toString();
-    var generated = MateriaProjectRunner.loadProject(manifest);
+  static function checkHousingRecovery(_root:String, backend:Int):Void {
+    var generated = PickPlaceFastenSceneFixture.loadCycle(true);
     var session = new ProjectDocumentSession(false), simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(backend);
     defer {
       simulation.dispose();
       session.dispose();
     }
-    session.openGeneratedProject(generated, manifest);
+    session.openGeneratedProject(generated, null);
     if (!simulation.rebuild(session.sensors,
       session.scene, session)) {
       throw 'Housing recovery rebuild: ${simulation.error}';

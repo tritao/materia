@@ -1,6 +1,5 @@
 package app;
 
-import RobotArm;
 import app.ProjectSourceTestSupport.check;
 import app.ProjectSourceTestSupport.checkLimitsFromDrives;
 import app.ProjectSourceTestSupport.handlingRunner;
@@ -686,11 +685,8 @@ class ManipulatorProjectTests {
     }
   }
 
-  public static function checkRobotArmAnalytic(root:String):Void {
-    final manifest =
-      std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-arm/materia.project.hxon").unwrap().toString();
-    final generated = MateriaProjectRunner.loadProject(manifest);
+  public static function checkRobotArmAnalytic(_root:String):Void {
+    final generated = RobotArmSceneFixture.load();
     final arm = analyticTool(generated);
     final numeric = new motionkit.robot.ManipulatorKinematics(arm);
     var at = spatialkit.Transform3.identity();
@@ -919,11 +915,8 @@ class ManipulatorProjectTests {
     session.dispose();
   }
 
-  public static function checkRobotArm(root:String):Void {
-    final manifest =
-      std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-arm/materia.project.hxon").unwrap().toString();
-    final generated = MateriaProjectRunner.loadProject(manifest);
+  public static function checkRobotArm(_root:String):Void {
+    final generated = RobotArmSceneFixture.load();
     final definition:AssemblyDefinition = cast(Present.of(generated.assemblyDefinition), AssemblyDefinition);
     final placement = new AssemblyState(definition, generated.assemblyState);
     check(generated.robotMotions == null || generated.robotMotions.length == 0,
@@ -937,7 +930,7 @@ class ManipulatorProjectTests {
       "the arm project carries the workpiece to the other pad and back, on repeat");
     final steps = work.steps;
     final session = new ProjectDocumentSession(false);
-    session.openGeneratedProject(generated, manifest);
+    session.openGeneratedProject(generated, null);
     checkArmHierarchy(session);
     final armLimits = checkLimitsFromDrives(session, ["j1", "j2", "j3", "j4", "j5", "j6"], "the arm");
     final j1 = armLimits.get("j1"), j6 = armLimits.get("j6");

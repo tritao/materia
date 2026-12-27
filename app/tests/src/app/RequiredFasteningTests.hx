@@ -1,6 +1,5 @@
 package app;
 
-import app.project.MateriaProjectRunner;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import cnckit.controller.RobotCellAlarm;
@@ -11,11 +10,9 @@ import robotkit.world.RobotWorld;
 
 /** Exhaust an actual fastening's named supplies and verify that required success blocks downstream work. */
 class RequiredFasteningTests {
-  public static function run(root:String):Void {
-    var manifest = std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.assembly.project.hxon").unwrap().toString();
+  public static function run(_root:String):Void {
     for (backend in [ApplicationSimulation.MUJOCO, ApplicationSimulation.DETERMINISTIC]) {
-      var generated = MateriaProjectRunner.loadProject(manifest), definition = Present.of(generated.missions)[0];
+      var generated = ScrewdrivingSceneFixture.loadAssembly(), definition = Present.of(generated.missions)[0];
       var first = SceneScrewInvocation.job(definition.steps[0].screw, definition.steps);
       var recovery = first?.recovery;
       if (first == null || recovery == null) throw "Required-fastening check needs two distinct qualified supplies";
@@ -26,7 +23,7 @@ class RequiredFasteningTests {
         simulation.dispose();
         session.dispose();
       }
-      session.openGeneratedProject(generated, manifest);
+      session.openGeneratedProject(generated, null);
       if (!simulation.rebuild(session.sensors,
         session.scene, session)) {
         throw 'Required fastening rebuild: ${simulation.error}';

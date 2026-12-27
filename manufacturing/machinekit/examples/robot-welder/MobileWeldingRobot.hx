@@ -1,4 +1,6 @@
-import MobileBase.MobileBaseLayout;
+import machinekit.testing.MobileBaseFixture;
+import machinekit.testing.MobileBaseFixture.MobileBaseLayout;
+import machinekit.testing.RobotArmFixture;
 import machinekit.power.BatteryPack;
 import machinekit.power.Inverter;
 import machinekit.power.IsolatedDcConverter;
@@ -8,7 +10,7 @@ import machinekit.welding.WireFeeder;
 import materia.assembly.AssemblyFrames;
 
 /** The same torch arm on a payload platform, with its welding services carried onboard. */
-class MobileWeldingRobot extends MobileBase {
+class MobileWeldingRobot extends MobileBaseFixture {
   public static inline final EQUIPMENT_GAP:Float = 40;
   /** Fixed load for the onboard controller, safety system and network switches. */
   public static inline final COMPUTER_LOAD_WATTS:Float = 120;
@@ -32,7 +34,7 @@ class MobileWeldingRobot extends MobileBase {
       || storage.outlets < 4) {
       throw "The mobile welding pack must match the inverter and supply four branches";
     }
-    var weldingArm = new RobotArm(false, new ArmWeldingTool(45, tracking));
+    var weldingArm = new RobotArmFixture(false, new ArmWeldingTool(45, tracking));
     // The isolated 48 V branch supports the low-voltage arm windings and regeneration.
     var armConversion = new IsolatedDcConverter(storage.nominalVolts, 48, 75, 6, 120, 60, 30, 0.95, 2, 2500);
     weldingArm.replaceComponent("powerSupply", armConversion);
@@ -45,8 +47,8 @@ class MobileWeldingRobot extends MobileBase {
     feeder = new WireFeeder(150, 240, 180);
     computerSupply = new IsolatedDcConverter(storage.nominalVolts, 24, 10, 1);
 
-    var equipmentX = -storage.length / 2 - MobileBase.WHEEL_DIAMETER / 2 - EQUIPMENT_GAP;
-    var top = MobileBase.DECK_Z + MobileBase.DECK_THICKNESS;
+    var equipmentX = -storage.length / 2 - MobileBaseFixture.WHEEL_DIAMETER / 2 - EQUIPMENT_GAP;
+    var top = MobileBaseFixture.DECK_Z + MobileBaseFixture.DECK_THICKNESS;
     group("Welding services");
     addComponent("source", source, AssemblyFrames.translation(equipmentX, -inverter.width / 2 - EQUIPMENT_GAP, top));
     addComponent("inverter", inverter, AssemblyFrames.translation(equipmentX, source.depth / 2 + EQUIPMENT_GAP, top));
@@ -66,7 +68,7 @@ class MobileWeldingRobot extends MobileBase {
     }
     group("Electrical");
     addComponent("computerSupply", computerSupply);
-    addMemberConnector("basePlate", "computerSupply", AssemblyFrames.axial(200, 160, MobileBase.BASE_THICKNESS));
+    addMemberConnector("basePlate", "computerSupply", AssemblyFrames.axial(200, 160, MobileBaseFixture.BASE_THICKNESS));
     addMate("computer-supply-mount", "fixed", "basePlate", "computerSupply", "computerSupply", "mount");
     group("Welding services");
     addComponent("feeder", feeder);
@@ -94,11 +96,11 @@ class MobileWeldingRobot extends MobileBase {
   public static function payloadLayout(pack:BatteryPack,
       source:WeldingPowerSource, inverter:Inverter):MobileBaseLayout {
     var gap = EQUIPMENT_GAP;
-    var equipmentX = -pack.length / 2 - MobileBase.WHEEL_DIAMETER / 2 - gap;
-    var halfLength = Math.max(pack.length + MobileBase.WHEEL_DIAMETER / 2 + 2 * gap,
+    var equipmentX = -pack.length / 2 - MobileBaseFixture.WHEEL_DIAMETER / 2 - gap;
+    var halfLength = Math.max(pack.length + MobileBaseFixture.WHEEL_DIAMETER / 2 + 2 * gap,
       -equipmentX + source.width / 2 + gap + GasCylinder.DIAMETER + gap);
     halfLength = Math.max(halfLength, -equipmentX + inverter.length / 2 + gap);
-    var plateWidth = Math.max(MobileBase.WIDTH,
+    var plateWidth = Math.max(MobileBaseFixture.WIDTH,
       Math.max(pack.width + 2 * gap, source.depth + inverter.width + 3 * gap));
     return {
       length: 2 * halfLength,

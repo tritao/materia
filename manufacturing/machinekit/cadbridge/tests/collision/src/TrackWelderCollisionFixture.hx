@@ -1,5 +1,6 @@
-import RobotArm.ArmBlock;
-import RobotArm.ArmTable;
+import machinekit.testing.RobotArmFixture;
+import machinekit.testing.RobotArmFixture.ArmBlock;
+import machinekit.testing.RobotArmFixture.ArmTable;
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
 import cadbridge.CellCollisionSnapshot;
@@ -26,7 +27,7 @@ import robotkit.model.Frame;
 import std.bytes.Bytes;
 
 private class TrackWelderAssembly extends machinekit.gantry.LinearTrack {
-  public final arm:RobotArm;
+  public final arm:RobotArmFixture;
   public final feeder = new WireFeeder(150, 240, 180);
   public final source = new WeldingPowerSource();
   public final cylinder = new GasCylinder();
@@ -34,12 +35,13 @@ private class TrackWelderAssembly extends machinekit.gantry.LinearTrack {
 
   public function new() {
     super(3000);
-    arm = new RobotArm(false, new ArmWeldingTool());
+    arm = new RobotArmFixture(false, new ArmWeldingTool());
     group("Robot");
     includeArm("arm", arm);
-    var top = RobotArm.TABLE_TOP + mountZero.z;
+    var top = RobotArmFixture.TABLE_TOP + mountZero.z;
     group("Workholding");
-    addComponent("table", new ArmTable(3500, 500, top), AssemblyFrames.translation(1500, RobotArm.TABLE_CENTRE_Y, 0));
+    addComponent("table", new ArmTable(3500, 500, top),
+      AssemblyFrames.translation(1500, RobotArmFixture.TABLE_CENTRE_Y, 0));
     addMemberConnector("table", "workSeat", AssemblyFrames.axial(0, 0, top));
     var work = new MachineAssembly();
     work.group("Weldment");

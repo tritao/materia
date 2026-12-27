@@ -88,7 +88,7 @@ class AssemblyStagingTests {
         assemblyState: before.record()
       };
       var supplies = [{body: "screw", template: "template", like: "screw"}];
-      if (example) scene = ScrewdrivingExecution.stage(scene, supplies);
+      if (example) scene = machinekit.testing.ScrewdrivingExecutionFixture.stage(scene, supplies);
       else scene = machinekit.process.screwdriving.ScrewdrivingScene.stage(scene, supplies);
       var stagedDef = scene.assemblyDefinition;
       if (stagedDef == null) throw "Staged screw scene lost its assembly definition";

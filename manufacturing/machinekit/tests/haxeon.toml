@@ -36,15 +36,12 @@ machinekit-bench-mill-example = { workspace = true }
 machinekit-box-mold-example = { workspace = true }
 machinekit-gantry-picker-example = { workspace = true }
 machinekit-machine-tending-example = { workspace = true }
-machinekit-mobile-base-example = { workspace = true }
 machinekit-motion = { workspace = true }
 machinekit-motor-shaft-example = { workspace = true }
 machinekit-picking-station-example = { workspace = true }
 machinekit-press-brake-example = { workspace = true }
 machinekit-process = { workspace = true }
 machinekit-robot = { workspace = true }
-machinekit-robot-arm-example = { workspace = true }
-machinekit-robot-screwdriver = { workspace = true }
 machinekit-robot-welder-example = { workspace = true }
 machinekit-sheet-router-example = { workspace = true }
 machinekit-testing = { workspace = true }

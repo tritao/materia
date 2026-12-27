@@ -7,6 +7,7 @@ import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.PosedParts;
 import machinekit.component.ComponentDetail;
 import machinekit.gantry.LinearTrack;
+import machinekit.testing.RobotArmFixture;
 import materia.project.SceneArtifact;
 import robotkit.collision.CollisionClearance;
 import robotkit.manipulation.Manipulator;
@@ -37,7 +38,7 @@ class LinearTrackCheck {
     near(state.worldPose("carriage").x, 300, "initial track coordinate");
     near(state.joint("pinion-turn"), 15, "initial shaft follows the rack");
     endClearance(track, state);
-    var arm = new RobotArm(false);
+    var arm = new RobotArmFixture(false);
     track.includeArm("arm", arm);
     check(track.hasPort("arm/compressedAir"), "arm service boundary is preserved at the track boundary");
     check(track.subassemblies().length == 1 && track.subassemblies()[0].id == "arm", "arm remains one whole include");

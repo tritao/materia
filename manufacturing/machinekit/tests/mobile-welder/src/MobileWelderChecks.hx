@@ -4,16 +4,18 @@ import cadkit.modeling.Part;
 import machinekit.assembly.PosedParts;
 import machinekit.power.BatteryPack;
 import machinekit.power.IsolatedDcConverter;
+import machinekit.testing.MobileBaseFixture;
+import machinekit.testing.RobotArmFixture;
 import materia.project.SceneArtifact;
 class MobileWelderChecks {
   static function main():Void run();
   public static function run(checkDefault:Bool = true):Void {
-    if (checkDefault) MobileBasePreview.MobileBaseChecks.run();
-    final defaultBase = new MobileBase(new RobotArm(false));
+    if (checkDefault) MobileBaseChecks.run();
+    final defaultBase = new MobileBaseFixture(new RobotArmFixture(false));
     if (!defaultBase.hasPort("compressedAir")) throw "Suction tool services must still pass through";
-    final welding = new RobotArm(false, new ArmWeldingTool());
+    final welding = new RobotArmFixture(false, new ArmWeldingTool());
     welding.replaceComponent("powerSupply", new IsolatedDcConverter(48, 48, 75, 6, 120, 60, 30, 0.95, 2, 2500));
-    final robot = new MobileBase(welding,
+    final robot = new MobileBaseFixture(welding,
       48,
       {
         length: 2400,
@@ -159,7 +161,7 @@ class MobileWelderChecks {
       ?? throw new Exception("Missing torch");
     if (!torch.groundedWork.contains("work/basePlate") || torch.groundedWork.contains("robot/basePlate"))
       throw "The work clamp must ground the work, not the floating chassis";
-    if (drive.maxLinearAcceleration >= MobileBase.MAX_LINEAR_ACCELERATION)
+    if (drive.maxLinearAcceleration >= MobileBaseFixture.MAX_LINEAR_ACCELERATION)
       throw "Heavy payload acceleration must follow the available drive effort and carried mass";
     println('Mobile scene: ${drive.maxLinearAcceleration.roundTo(3)} m/s2, independently grounded work');
     println('Mobile payload layout and tool service checks passed; welding platform ${carrier.length} x ${carrier.width} mm');

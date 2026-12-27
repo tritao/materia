@@ -3,7 +3,6 @@ package app;
 import app.ProjectSourceTestSupport.check;
 import app.ProjectSourceTestSupport.checkLimitsFromDrives;
 import app.ProjectSourceTestSupport.requiredAssemblyDefinition;
-import app.project.MateriaProjectRunner;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import app.simulation.MissionOverlayView;
@@ -26,13 +25,10 @@ import robotkit.world.RobotWorld;
 @:access(toolpathkit.motion.ToolpathPlayer)
 @:access(toolpathkit.motion.CncProgramPlayer)
 class MobileBaseProjectTests {
-  public static function checkMobileBase(root:String):Void {
-    final manifest =
-      std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/mobile-base/materia.project.hxon").unwrap().toString();
-    final generated = MateriaProjectRunner.loadProject(manifest);
+  public static function checkMobileBase(_root:String):Void {
+    final generated = MobileBaseSceneFixture.loadCell();
     final limitSession = new ProjectDocumentSession(false);
-    limitSession.openGeneratedProject(generated, manifest);
+    limitSession.openGeneratedProject(generated, null);
     final wheelSection = limitSession.mobileBase;
     if (wheelSection == null) throw "the mobile base project should declare its drive";
     final wheels = checkLimitsFromDrives(limitSession,
@@ -67,7 +63,7 @@ class MobileBaseProjectTests {
     for (backend in [ApplicationSimulation.DETERMINISTIC, ApplicationSimulation.MUJOCO]) {
       final label = backend == ApplicationSimulation.MUJOCO ? "MuJoCo" : "deterministic";
       final session = new ProjectDocumentSession(false);
-      session.openGeneratedProject(generated, manifest);
+      session.openGeneratedProject(generated, null);
       check(session.mobileBase != null, "opening the mobile base project installs its drive");
       final world = new RobotWorld();
       final simulation = new ApplicationSimulation(world);
@@ -142,11 +138,8 @@ class MobileBaseProjectTests {
    * check: the test backend's contacts between robot links and free objects reach too far for parts
    * handled this closely, and push the workpiece off its table as the arm passes.
    */
-  public static function checkMobileMission(root:String):Void {
-    final manifest =
-      std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/mobile-base/materia.project.hxon").unwrap().toString();
-    final generated = MateriaProjectRunner.loadProject(manifest);
+  public static function checkMobileMission(_root:String):Void {
+    final generated = MobileBaseSceneFixture.loadCell();
     final section:materia.project.SceneArtifact.SceneArtifactMobileBase = Present.of(generated.mobileBase);
     final work:materia.project.SceneArtifact.SceneArtifactMission = Present.of(generated.missions)[0];
     final steps = work.steps;
@@ -181,7 +174,7 @@ class MobileBaseProjectTests {
     for (backend in [ApplicationSimulation.MUJOCO]) {
       final label = backend == ApplicationSimulation.MUJOCO ? "MuJoCo" : "deterministic";
       final session = new ProjectDocumentSession(false);
-      session.openGeneratedProject(generated, manifest);
+      session.openGeneratedProject(generated, null);
       final simulation = new ApplicationSimulation(new RobotWorld());
       simulation.setBackend(backend);
       check(simulation.rebuild(session.sensors, session.scene, session),
@@ -268,18 +261,15 @@ class MobileBaseProjectTests {
    * replans round it, and still completes its round (so the lidar never mistakes the room for obstacles
    * either). MuJoCo, like the mission check.
    */
-  public static function checkMobileObstacle(root:String):Void {
-    final manifest =
-      std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/mobile-base/materia.project.hxon").unwrap().toString();
-    final generated = MateriaProjectRunner.loadProject(manifest);
+  public static function checkMobileObstacle(_root:String):Void {
+    final generated = MobileBaseSceneFixture.loadCell();
     final section:materia.project.SceneArtifact.SceneArtifactMobileBase = Present.of(generated.mobileBase);
     final work:materia.project.SceneArtifact.SceneArtifactMission = Present.of(generated.missions)[0];
     var halfLength:Float = Present.of(section.footprintLength), halfWidth:Float = Present.of(section.footprintWidth);
     halfLength /= 2;
     halfWidth /= 2;
     final session = new ProjectDocumentSession(false);
-    session.openGeneratedProject(generated, manifest);
+    session.openGeneratedProject(generated, null);
     check(session.robotSensors.length == 1 && session.robotSensors[0].kind == "lidar",
       "the mobile base cell mounts one lidar on the robot");
     final simulation = new ApplicationSimulation(new RobotWorld());

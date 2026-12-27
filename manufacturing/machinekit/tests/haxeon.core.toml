@@ -76,7 +76,6 @@ machinekit-box-mold-example = { workspace = true }
 machinekit-enclosure-kit-example = { workspace = true }
 machinekit-extrusion-frame-example = { workspace = true }
 machinekit-process = { workspace = true }
-machinekit-robot-arm-example = { workspace = true }
 machinekit-testing = { workspace = true }
 machinekit-tooling = { workspace = true }
 machinekit-welding = { workspace = true }

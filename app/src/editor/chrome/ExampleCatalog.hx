@@ -98,14 +98,6 @@ class ExampleCatalog {
       kind: Project("manufacturing/machinekit/examples/materia.project.hxon")
     },
     {
-      id: "robot-arm",
-      title: "Six-axis robot arm",
-      description: ["A generated arm on a pedestal:", "press Play to run its pick motion"],
-      tag: "Interactive simulation",
-      category: ExampleCategory.RoboticsAndHandling,
-      kind: Project("manufacturing/machinekit/examples/robot-arm/materia.project.hxon")
-    },
-    {
       id: "reference-arms",
       title: "UR and FAIRINO reference arms",
       description: ["22 official robot descriptions", "with selectable model jobs"],
@@ -192,46 +184,6 @@ class ExampleCatalog {
       tag: "Project · first build ~30 s",
       category: ExampleCategory.Machining,
       kind: Project("manufacturing/machinekit/examples/press-brake/materia.project.hxon")
-    },
-    {
-      id: "robot-screwdriver",
-      title: "Robot screwdriver",
-      description: ["Tighten four CAD fastenings in cross order", "with a reject bin and replacement supplies"],
-      tag: "Editable project",
-      category: ExampleCategory.RoboticsAndHandling,
-      kind: Project("manufacturing/machinekit/examples/robot-screwdriver/materia.assembly.project.hxon")
-    },
-    {
-      id: "robot-screw-registration",
-      title: "Robot screwdriver with touch registration",
-      description: ["Probe CAD reference surfaces at the tool TCP", "then fasten from the measured work placement"],
-      tag: "Editable project",
-      category: ExampleCategory.RoboticsAndHandling,
-      kind: Project("manufacturing/machinekit/examples/robot-screwdriver/materia.registered.project.hxon")
-    },
-    {
-      id: "robot-screw-feeder",
-      title: "Robot screwdriver with bowl feeder",
-      description: ["A buffered bowl supply replenishes one", "sensed pickup nest for four CAD fastenings"],
-      tag: "Editable project",
-      category: ExampleCategory.RoboticsAndHandling,
-      kind: Project("manufacturing/machinekit/examples/robot-screwdriver/materia.feeder.project.hxon")
-    },
-    {
-      id: "robot-screw-blow-feed",
-      title: "Robot screwdriver with blow feed",
-      description: ["Meter screws into a sensed tool nosepiece", "then tighten CAD fastenings without nest pickup"],
-      tag: "Editable project",
-      category: ExampleCategory.RoboticsAndHandling,
-      kind: Project("manufacturing/machinekit/examples/robot-screwdriver/materia.blow-feed.project.hxon")
-    },
-    {
-      id: "robot-pick-place-fasten",
-      title: "Two-arm pick, place and fasten",
-      description: ["Two robot arms assemble a flange housing", "from sensed infeed trays to the outfeed"],
-      tag: "Editable project",
-      category: ExampleCategory.RoboticsAndHandling,
-      kind: Project("manufacturing/machinekit/examples/robot-screwdriver/materia.pick-place.project.hxon")
     },
     {
       id: "robot-welder",

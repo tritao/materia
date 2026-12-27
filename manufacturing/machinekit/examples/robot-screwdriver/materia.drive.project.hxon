@@ -1,8 +1,0 @@
-project "Robot screwdriver: drive one" {
-  version = 1
-  manifest = "haxeon.toml"
-  defaultEntrypoint = "one"
-  dynamicParts = ["work/flange/screw1"]
-
-  entrypoint "one" { module = "ScrewdrivingOnePreview" function = "one" }
-}

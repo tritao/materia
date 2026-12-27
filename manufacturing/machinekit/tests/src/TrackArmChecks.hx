@@ -1,5 +1,6 @@
-import RobotArm.ArmBlock;
-import RobotArm.ArmTable;
+import machinekit.testing.RobotArmFixture;
+import machinekit.testing.RobotArmFixture.ArmBlock;
+import machinekit.testing.RobotArmFixture.ArmTable;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.gantry.LinearTrack;
 import machinekit.robot.RobotScene;
@@ -11,36 +12,37 @@ import std.bytes.Bytes;
 
 /** Self-contained 7-axis track-mounted robot arm fixture for MachineKit smoke checks. */
 class TrackArmFixture extends LinearTrack {
-  public final arm:RobotArm;
+  public final arm:RobotArmFixture;
   public final tableTop:Float;
 
   public function new() {
     super(3000);
-    arm = new RobotArm(false);
-    tableTop = RobotArm.TABLE_TOP + mountZero.z;
+    arm = new RobotArmFixture(false);
+    tableTop = RobotArmFixture.TABLE_TOP + mountZero.z;
     group("Robot");
     includeArm("arm", arm);
     group("Workholding");
     addComponent("table",
       new ArmTable(3500, 500, tableTop),
-      AssemblyFrames.translation(1500, RobotArm.TABLE_CENTRE_Y, 0));
-    var pad = new ArmBlock(RobotArm.WORKPIECE_WIDTH + 20,
-      RobotArm.WORKPIECE_WIDTH + 20,
-      RobotArm.PAD_HEIGHT,
+      AssemblyFrames.translation(1500, RobotArmFixture.TABLE_CENTRE_Y, 0));
+    var pad = new ArmBlock(RobotArmFixture.WORKPIECE_WIDTH + 20,
+      RobotArmFixture.WORKPIECE_WIDTH + 20,
+      RobotArmFixture.PAD_HEIGHT,
       "rubber",
       "track station", true);
     for (station in [0, 1]) {
       addComponent(station == 0 ? "padPick" : "padPlace",
         pad,
-        AssemblyFrames.translation(station * axis.upper + RobotArm.PICK_X, RobotArm.WORK_Y, tableTop));
+        AssemblyFrames.translation(station * axis.upper + RobotArmFixture.PICK_X, RobotArmFixture.WORK_Y, tableTop));
     }
     addComponent("workpiece",
-      new ArmBlock(RobotArm.WORKPIECE_WIDTH,
-      RobotArm.WORKPIECE_WIDTH,
-      RobotArm.WORKPIECE_HEIGHT,
+      new ArmBlock(RobotArmFixture.WORKPIECE_WIDTH,
+      RobotArmFixture.WORKPIECE_WIDTH,
+      RobotArmFixture.WORKPIECE_HEIGHT,
       "birch plywood",
       "track workpiece", true),
-      AssemblyFrames.translation(RobotArm.PICK_X, RobotArm.WORK_Y, tableTop + RobotArm.PAD_HEIGHT));
+      AssemblyFrames.translation(RobotArmFixture.PICK_X, RobotArmFixture.WORK_Y,
+      tableTop + RobotArmFixture.PAD_HEIGHT));
   }
 
   public static function cell():Bytes {

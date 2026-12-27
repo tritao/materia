@@ -1,6 +1,7 @@
 import machinekit.assembly.BlueprintBom;
 import machinekit.assembly.BomDocument;
 import machinekit.assembly.MachineAssembly;
+import machinekit.testing.MobileBaseCellFixture;
 import materia.project.FileAccess;
 
 private class BomExample {
@@ -118,7 +119,7 @@ class BomExport {
   static function examples():Array<BomExample> return [
     new BomExample("enclosed-bench-mill", () -> new EnclosedBenchMill()),
     new BomExample("mobile-welder", () -> new MobileWelderCell()),
-    new BomExample("mobile-base-cell", () -> new MobileBaseCell()),
+    new BomExample("mobile-base-cell", () -> new MobileBaseCellFixture()),
     new BomExample("linear-stage", () -> machinekit.structural.LinearAxis.forRailProfile("MGN12C", 23, 10, 200)),
     new BomExample("flexspline-hobber", () -> new FlexsplineHobber())
   ];

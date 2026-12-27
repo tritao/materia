@@ -2,7 +2,6 @@ package app;
 
 import BenchMill;
 import BenchMillPreview;
-import RobotArm;
 import RobotKitRuntime;
 import TendingControllers;
 import app.ProjectSourceTestSupport.check;
@@ -26,6 +25,7 @@ import machinekit.pneumatic.AirSupply;
 import machinekit.robot.RobotScene;
 import machinekit.robotics.ArmGripperTool;
 import machinekit.robotics.DualArmGripperTool;
+import machinekit.testing.RobotArmFixture;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
@@ -418,8 +418,8 @@ class MachineTendingInterfaceTests {
   }
 
   /** A physical pneumatic gripper carries a dynamic blank between the robot-arm cell's pads. */
-  public static function checkParallelGripperMission(root:String):Void {
-    final arm = new RobotArm(true, new ArmGripperTool(32, 60, 60, 16));
+  public static function checkParallelGripperMission(_root:String):Void {
+    final arm = new RobotArmFixture(true, new ArmGripperTool(32, 60, 60, 16));
     if (arm.tool == null) throw "Physical-gripper fixture has no end effector";
     final cell = new MachineAssembly();
     cell.include("arm", arm);
@@ -440,11 +440,8 @@ class MachineTendingInterfaceTests {
     final blanks = [for (object in generated.objects) if (object.id == "project:arm/workpiece") object];
     if (blanks.length != 1) throw "Physical-gripper fixture needs one generated blank";
     blanks[0].dynamicBody = true;
-    final manifest =
-      std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-arm/materia.project.hxon").unwrap().toString();
     final session = new ProjectDocumentSession(false);
-    session.openGeneratedProject(generated, manifest);
+    session.openGeneratedProject(generated, null);
     final simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     defer {
@@ -486,7 +483,8 @@ class MachineTendingInterfaceTests {
     // Bound seating while the support toes take the blank's load off the table. Start the
     // transport measurement at the stopped end of the planned pickup lift, before the arm
     // accelerates into its carry motion.
-    final freeCarryCenterZ = (RobotArm.TABLE_TOP + RobotArm.PAD_HEIGHT + RobotArm.WORKPIECE_HEIGHT) / 1000.0;
+    final freeCarryCenterZ =
+      (RobotArmFixture.TABLE_TOP + RobotArmFixture.PAD_HEIGHT + RobotArmFixture.WORKPIECE_HEIGHT) / 1000.0;
     var worstSlip = 0.0, carrySlip = 0.0, carryTranslationSlip = 0.0, carryRotationSlip = 0.0;
     var worstPickupSeatSlip = 0.0, carryPickupSeatSlip = 0.0;
     var peakArmTorque = 0.0;

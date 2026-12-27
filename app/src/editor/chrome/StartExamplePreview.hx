@@ -168,7 +168,7 @@ class StartExamplePreview {
     switch id {
       case "picking-station", "machine-picking-station":
         pickingStation(o, d);
-      case "robot-arm", "machine-robot-arm":
+      case "machine-robot-arm":
         robotArm(o, d);
       case "reference-arms":
         referenceArms(o, d);
@@ -186,7 +186,7 @@ class StartExamplePreview {
         tendingControllers(o, d);
       case "machine-tending", "machine-machine-tending":
         machineTending(o, d);
-      case "robot-screwdriving", "machine-robot-screwdriver":
+      case "machine-robot-screwdriver":
         robotScrewdriving(o, d);
       case "robot-welding", "machine-robot-welder":
         robotWelding(o, d);

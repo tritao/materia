@@ -6,6 +6,9 @@ import machinekit.robotics.EndEffectorSet;
 import machinekit.screwdriving.ScrewdriverBit;
 import machinekit.screwdriving.TighteningController;
 import machinekit.screwdriving.TighteningSupplyFacet;
+import machinekit.testing.ScrewdrivingCellFixture;
+import machinekit.testing.ScrewdrivingChecksFixture;
+import machinekit.testing.ScrewdrivingPreviewFixture;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
@@ -24,8 +27,8 @@ class ScrewdrivingEquipmentTests {
   }
   public static function run():Void {
     count = 0;
-    var cell = new ScrewdrivingCell();
-    ScrewdrivingChecks.check(cell);
+    var cell = new ScrewdrivingCellFixture();
+    ScrewdrivingChecksFixture.check(cell);
     check(cell.work.fastenings().require().length == 4, "All four CAD connections are accessible");
     var controls = EndEffectorControls.derive(cell.arm.tool, "arm/tool");
     check(controls.drivers.length == 1
@@ -39,7 +42,7 @@ class ScrewdrivingEquipmentTests {
     check(driver.feedJoint == "arm/tool/driver/feed"
       && driver.spindleJoint == "arm/tool/driver/spindle" && driver.strokeEncoder == "arm/tool/driver/stroke",
       "The real joints and encoder are named within the driver scope");
-    var state = ScrewdrivingPreview.state(cell);
+    var state = ScrewdrivingPreviewFixture.state(cell);
     var initial = state.worldConnector("arm/tool/driver/carrier", "tcp");
     state.setJoint(driver.feedJoint, -10);
     var retracted = state.worldConnector("arm/tool/driver/carrier", "tcp");
@@ -258,9 +261,9 @@ class ScrewdrivingEquipmentTests {
     check(new ScrewdriverBit(HexSocket(5)).matches(HexSocket(5))
       && !new ScrewdriverBit(HexSocket(5)).matches(HexHead(5)),
       "Drive kind and size both determine bit fit");
-    rejects(() -> ScrewdrivingChecks.check(new ScrewdrivingCell(new ScrewdriverBit(HexSocket(99)))),
+    rejects(() -> ScrewdrivingChecksFixture.check(new ScrewdrivingCellFixture(new ScrewdriverBit(HexSocket(99)))),
       "Bit does not match fastening:");
-    rejects(() -> ScrewdrivingChecks.check(new ScrewdrivingCell(null, 2000)), "unreachable");
+    rejects(() -> ScrewdrivingChecksFixture.check(new ScrewdrivingCellFixture(null, 2000)), "unreachable");
     var declarations = new robotkit.tool.ScrewdriverChannels("start", "reverse", "program", "vacuum").declarations();
     check(declarations.length == 4 && !declarations[0].keepOnStop
       && !declarations[1].keepOnStop && !declarations[2].keepOnStop && declarations[3].keepOnStop,

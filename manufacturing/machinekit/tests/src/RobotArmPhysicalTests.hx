@@ -3,6 +3,7 @@ import cadbridge.AssemblySimulationBridge;
 import collisionkit.native.NativeCollisionWorld;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.robotics.IndustrialArmClass;
+import machinekit.testing.RobotArmFixture;
 import robotkit.collision.CollisionClearance;
 import robotkit.manipulation.Manipulator;
 import robotkit.model.ActuatorDrive.ServoDrive;
@@ -13,7 +14,7 @@ class RobotArmPhysicalTests {
     if (!value) throw message;
   }
   static function run(cls:IndustrialArmClass):Void {
-    var authored = new RobotArm(false, null, cls);
+    var authored = new RobotArmFixture(false, null, cls);
     authored.check().throwIfErrors();
     var mass = authored.massProperties();
     check(mass.mass > 0 && mass.inertia != null && mass.unaccounted.length == 0 && mass.unaccountedInertia.length == 0,

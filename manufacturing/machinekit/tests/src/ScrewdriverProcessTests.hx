@@ -222,7 +222,7 @@ class ScrewdriverProcessTests {
         targetTorqueSource: s.targetTorqueSource
       });
     });
-    var cell = new ScrewdrivingCell();
+    var cell = new machinekit.testing.ScrewdrivingCellFixture();
     rejects(() -> {
       machinekit.process.screwdriving.TighteningPrograms.fromFastening(cell.work.fastenings().require()[0],
         {
