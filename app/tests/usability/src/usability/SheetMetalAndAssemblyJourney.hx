@@ -187,7 +187,7 @@ class SheetMetalAndAssemblyJourney {
     editor.click("Reset perspective view", AccessibilityRole.Button);
     editor.click("Frame", AccessibilityRole.Button);
     waitForCamera();
-    final feature = app.model.SceneCadFeatures.selectedSheetFeature(editor.app.scene) ?? throw "No sheet is selected";
+    final feature = cadkit.ui.CadFeatureEditing.selectedSheetFeature(editor.app.scene) ?? throw "No sheet is selected";
     final graph = feature.sheet();
     final box = graph.evaluate(graph.folded()).bounds();
     final shown = editor.require(UiDriver.MODEL_VIEW, AccessibilityRole.Image).viewportBounds();

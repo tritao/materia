@@ -6,13 +6,10 @@ import app.core.workbench.ExtensionSlots.ExtensionMap;
 import app.editor.ScenePropertyProvider;
 import app.editor.SelectionReference.PickedFace;
 import app.editor.viewport.ScenePresentation;
-import app.model.SceneCadFeatures;
 import app.model.SceneModel;
 import app.model.SceneObjectMutations;
 import app.model.ScenePickingAndSketch;
 import app.model.SceneReconciler;
-import app.model.SceneReferenceRepair;
-import app.model.SceneReferenceRepair.PendingReferenceChoice;
 import app.model.SceneRuntimeGeometry;
 import app.model.SelectionModel;
 import app.project.SceneAssemblyDrag;
@@ -24,22 +21,13 @@ import cadkit.Shape;
 import cadkit.modeling.Plane;
 import cadkit.parametric.Feature;
 import cadkit.parametric.TopologyFingerprint;
-import cadkit.scene.CadBracketModel;
 import cadkit.scene.CadEdgeMode;
 import cadkit.scene.CadGeometryData;
-import cadkit.scene.CadPlateModel;
-import cadkit.scene.CadPlateModel.CadPlateParameters;
-import cadkit.sheetmetal.FlatBend;
-import cadkit.sketch.ConstrainedSketch;
-import cadkit.sketch.SolvedSketch;
 import cadkit.ui.CadDocumentSession;
-import cadkit.ui.CadObjectKinds.CadObjectSceneSurface;
-import cadkit.ui.CadObjectKinds.CadReferenceIssue;
-import cadkit.ui.CadObjectKinds.PendingReferenceChoiceView;
+import cadkit.ui.CadFeatureEditing.CadFeatureSceneSurface;
+import cadkit.ui.CadReferenceRepair.PendingReferenceChoice;
 import cadkit.ui.CadSketchEditSession;
 import cadkit.ui.HxonPartProject;
-import cadkit.ui.MechanicalDrawingSession.DrawingPartInput;
-import cadkit.ui.SheetBendOverlayLayer.SheetFlatOverlayData;
 import cadkit.ui.SketchEditController;
 import haxeon.ui.core.Command.CommandContext;
 import haxeon.ui.editing.EditorDocument;
@@ -77,51 +65,26 @@ import std.collections.ReadonlyArray;
 import std.json.JsonValue;
 
 /** One scene and one document shared by the hierarchy, inspector and viewport. */
-class EditorScene implements CadObjectSceneSurface implements ExtrusionSceneSurface implements StockSimulationSceneSurface implements WorkerSceneSurface implements Observable implements processkit.session.SessionRuntimeGeometry implements humankit.sim.WorkforceScene implements std.Disposable {
+class EditorScene implements CadFeatureSceneSurface implements ExtrusionSceneSurface implements StockSimulationSceneSurface implements WorkerSceneSurface implements Observable implements processkit.session.SessionRuntimeGeometry implements humankit.sim.WorkforceScene implements std.Disposable {
   // ---- Capability surface adapters ----
   public function attachPart(value:HxonPartProject):Void extensions.set(HxonPartProject.SCENE_KEY, value);
   public function activePart():Null<HxonPartProject> return part;
   public function activeSketchEditFor(id:String):Null<CadSketchEditSession>
     return activeSketchObjectId == id ? activeSketchEdit : null;
-  public function setCadSheetFlatView(id:String, flat:Bool):Void {
-    requireCadSession(id).setSheetFlatView(flat);
-    clearSelectedCadFace();
-    syncCadSession(id);
-    refreshSelectionRevision();
-  }
-  public function canCreateSheetFlange():Bool return SceneCadFeatures.canCreateSheetFlange(this);
-  public function hasSelectedSheetFeature():Bool return SceneCadFeatures.selectedSheetFeature(this) != null;
-  public function selectedSheetBends():ReadonlyArray<FlatBend> return SceneCadFeatures.selectedSheetBends(this);
-  public function pendingReferenceChoice():Null<PendingReferenceChoiceView>
-    return SceneReferenceRepair.pendingReferenceChoice(this);
-  public function resolvePendingReferenceChoice(candidate:Int):Bool
-    return SceneReferenceRepair.resolvePendingReferenceChoice(this, candidate);
-  public function cancelPendingReferenceChoice():Void SceneReferenceRepair.cancelPendingReferenceChoice(this);
-  public function selectedReferenceIssues():Array<CadReferenceIssue>
-    return SceneReferenceRepair.selectedReferenceIssues(this);
-  public function repairSelectedReference(referenceIndex:Int, candidateIndex:Int):Bool
-    return SceneReferenceRepair.repairSelectedReference(this, referenceIndex, candidateIndex);
-  public function repairSelectedReferenceWithPick(referenceIndex:Int):Bool
-    return SceneReferenceRepair.repairSelectedReferenceWithPick(this, referenceIndex);
-  public function selectedSketchSupportStatus():Null<String>
-    return SceneReferenceRepair.selectedSketchSupportStatus(this);
-  public function selectedElementLabel():Null<String> return SceneReferenceRepair.selectedElementLabel(this);
+  public function hasActiveCadSketchDraft():Bool return activeSketchEdit != null;
+  @:borrowed public function selectedCadFaceShape():Null<Shape> return selectedCadFace;
+  public function selectedCadFaceFingerprintValue():Null<TopologyFingerprint> return selectedCadFaceFingerprint;
+  public function selectCadFeatureKey(key:String):Void selection.selectedFeatureKey = key;
+  public function pendingChoiceState():Null<PendingReferenceChoice> return pendingChoice;
+  public function setPendingChoiceState(choice:Null<PendingReferenceChoice>):Void pendingChoice = choice;
   public function selectionRevisionValue():Int return selectionRevision;
   public function visualRevisionValue():Int return visualRevision;
-  public function activeSheetFlatOverlay():Null<SheetFlatOverlayData>
-    return EditorSceneCadSupport.activeSheetFlatOverlay(this);
-  public function canRepairSelectedSketchSupportFace():Bool
-    return SceneReferenceRepair.canRepairSelectedSketchSupportFace(this);
-  public function repairSelectedSketchSupportFace():Bool
-    return SceneReferenceRepair.repairSelectedSketchSupportFace(this);
   public function pickedFaceInfo():Null<{index:Int, pointMm:Null<Array<Float>>}> {
     final face = selection.pickedFace;
     return face == null ? null : {index: face.index, pointMm: face.pointMm};
   }
   public function partEdgeSelection():Array<Int> return partEdgeIndices;
   public function sketchControllerRef():SketchEditController return sketchController;
-  public function partCollisionBounds(id:String):Null<{center:Array<Float>, halfExtents:Array<Float>}>
-    return EditorSceneCadSupport.partCollisionBounds(this, id);
   public function workerData(id:String):Null<WorkerObjectData> {
     final item = object(id);
     return item != null && item.kind == HumanWorkerKind.KIND ? item.worker : null;
@@ -132,12 +95,6 @@ class EditorScene implements CadObjectSceneSurface implements ExtrusionSceneSurf
   public function commonProperties(id:String, prefix:String,
       kindProperties:Array<PropertyDescriptor>):Array<PropertyDescriptor>
     return ScenePropertyProvider.common(this, id, prefix, kindProperties);
-  public function drawingPartKey():Null<String> return EditorSceneCadSupport.drawingPartKey(this);
-  public function drawingPartExtract():Result<Null<DrawingPartInput>, String>
-    return EditorSceneCadSupport.drawingPartExtract(this);
-  public function drawingSelectedCadKey():Null<String> return EditorSceneCadSupport.drawingSelectedCadKey(this);
-  public function drawingSelectedCadExtract():Null<DrawingPartInput>
-    return EditorSceneCadSupport.drawingSelectedCadExtract(this);
 
   // ---- Core document, model, presentation, and runtime state ----
   /** Opt-in constructor phase timings used by the headless architecture profile. */
@@ -408,65 +365,8 @@ class EditorScene implements CadObjectSceneSurface implements ExtrusionSceneSurf
   public function setWorkerYaw(id:String, yaw:Float):Bool return SceneObjectMutations.setWorkerYaw(this, id, yaw);
 
   // ---- Sketch tools (the headless editor of cadkit.sketch.edit behind the viewport) ----
-  public function canCreateSketch():Bool return EditorSceneCadSupport.canCreateSketch(this);
   /** Start a blank sketch draft without adding an unevaluated feature to the document. */
   public function createSketch():Bool return ScenePickingAndSketch.createSketch(this);
-  /** The editor of the active sketch draft: tools, selection and the draft's undo history; null outside sketch edit. */
-  @:borrowed public function sketchEditor():Null<cadkit.sketch.edit.SketchEditor> return sketchController.editor();
-  /** Where the active sketch is in the scene (see `SketchSpace`), or null outside sketch edit. */
-  public function sketchSpace():Null<cadkit.sketch.edit.SketchSpace> return sketchController.space();
-  /** The draft's curves as display polylines within `deflection` sketch units, with how each is drawn. */
-  public function sketchOverlay(deflection:Float):Array<cadkit.ui.SketchOverlayCurve>
-    return sketchController.overlay(deflection);
-  /** Starts typing over a dimension's value on the canvas; keys then go to it (see `SketchEditor.beginDimensionEdit`). */
-  public function sketchBeginDimensionEdit(id:String):Bool {
-    final project = part;
-    return project?.beginDimension(id) ?? sketchController.beginDimensionEdit(id);
-  }
-  public function sketchEditingDimension():Null<String> return sketchController.editingDimension();
-  public function sketchDimensionText():String return sketchController.dimensionText();
-  public function sketchDimensionError():String return sketchController.dimensionError();
-  public function sketchHudFields():Array<cadkit.sketch.edit.HudField> return sketchController.hudFields();
-  public function sketchHudFocus():Int return sketchController.hudFocus();
-  public function sketchLabelOffset(id:String):Array<Float> return sketchController.labelOffset(id);
-  public function sketchSetLabelOffset(id:String, x:Float, y:Float):Void sketchController.setLabelOffset(id, x, y);
-  public function sketchSelectConstraint(id:String, additive:Bool = false):Bool
-    return sketchController.selectConstraint(id, additive);
-  public function sketchSelectedConstraints():ReadonlyArray<String> return sketchController.selectedConstraints();
-  /** The draft's constraints laid out for display; `pixel` is sketch units per screen pixel. */
-  public function sketchAnnotations(pixel:Float):Array<cadkit.sketch.edit.SketchAnnotation>
-    return sketchController.annotations(pixel);
-  /** A sketch command by name (see `SketchEditController.command`); `sketchMessage` says what it said. */
-  public function sketchCommand(name:String, argument:String = ""):Bool
-    return sketchController.command(name, argument);
-  public function sketchMessage():String return sketchController.message;
-  /** Sets the snapping grid of the active sketch: `metres` is the viewport grid's spacing in the scene. */
-  public function sketchSetGrid(enabled:Bool, metres:Float):Void sketchController.setGrid(enabled, metres);
-  public function sketchProjectionTool():Null<cadkit.ui.ProjectGeometryTool> return sketchController.projectionTool();
-  public function sketchToolName():Null<String> return sketchController.toolName();
-  /** The revision the viewport watches to repaint the sketch overlay. */
-  public function sketchRevision():Int return sketchController.sketchDraftRevision;
-  /** Changes when the active tool's preview does (not the draft): the viewport repaints for it. */
-  public function sketchPreviewRevision():Int return sketchController.previewRevision;
-  /** Activates a sketch tool by keymap action, e.g. "tool:line". */
-  public function sketchSetTool(action:String):Bool return sketchController.setTool(action);
-  /** A pointer event in sketch coordinates: phase 0 down, 1 move, 2 up; `pixel` is sketch units per screen pixel. */
-  public function sketchPointer(phase:Int, x:Float, y:Float, pixel:Float, shift:Bool = false, ctrl:Bool = false,
-      clicks:Int = 1):Bool return sketchController.pointer(phase, x, y, pixel, shift, ctrl, clicks);
-  /** A key for the sketch scope (a tool letter, Escape, Enter, Delete, ctrl+z, ...); true when something used it. */
-  public function sketchKey(name:String):Bool return sketchController.key(name);
-  /**
-   * A key pressed while sketching. When a double click on a dimension opened the draft, Enter also applies it and Escape
-   * also closes it. Every other key goes to `sketchKey`.
-   */
-  public function sketchInput(name:String):Bool return EditorSceneCadSupport.sketchInput(this, name);
-  public function previewPattern(group:String, command:String, key:String, text:Null<String>):Void
-    sketchController.previewPattern(group, command, key, text);
-  public function sketchPreview():Null<cadkit.sketch.edit.SketchPreview> return sketchController.preview();
-  public function sketchUndo():Bool return sketchController.undo();
-  public function sketchRedo():Bool return sketchController.redo();
-  public function canAddSketchDraftRectangle():Bool return sketchController.canAddRectangle();
-  public function addSketchDraftRectangle():Bool return sketchController.addRectangle();
   public function beginSketchDraftPointDrag(pointId:String):Bool
     return ScenePickingAndSketch.beginSketchDraftPointDrag(this, pointId);
   /** Pulls the dragged sketch point towards (x, y) on the sketch plane, as far as the draft's constraints allow. */
@@ -477,35 +377,10 @@ class EditorScene implements CadObjectSceneSurface implements ExtrusionSceneSurf
   /** The draft point nearest (x, y) on the sketch plane within `radius`, from the current solution; null if none. */
   public function sketchDraftPointNear(x:Float, y:Float, radius:Float):Null<String>
     return ScenePickingAndSketch.sketchDraftPointNear(this, x, y, radius);
-  public function addSketchDraftRectangleBetween(startX:Float, startY:Float, endX:Float, endY:Float):Bool
-    return sketchController.addRectangleBetween(startX, startY, endX, endY);
-  public function canClearSketchDraft():Bool return sketchController.canClearDraft();
-  public function clearSketchDraft():Bool return sketchController.clearDraft();
 
   // ---- CAD features, imports, extrusions, and CAD edit lifecycle ----
-  public function canCreateFaceSketch():Bool return SceneCadFeatures.canCreateFaceSketch(this);
-  /** Create a face-attached sketch using the exact face selected in the viewport. */
-  public function createFaceSketch():Bool return SceneCadFeatures.createFaceSketch(this);
-  public function canCreateExtrusion():Bool return SceneCadFeatures.canCreateExtrusion(this);
-  /** Add a default Z extrusion from the selected solved sketch. */
-  public function createExtrusion():Bool return SceneCadFeatures.createExtrusion(this);
-  public function setExtrusionDepth(id:String, featureId:Int, depth:Float):Void
-    SceneCadFeatures.setExtrusionDepth(this, id, featureId, depth);
-  public function canCreatePocket():Bool return SceneCadFeatures.canCreatePocket(this);
-  /** Cut the selected face-supported sketch through its source solid. */
-  public function createPocket():Bool return SceneCadFeatures.createPocket(this);
-  public function canCreateVerticalFillet():Bool return SceneCadFeatures.canCreateVerticalFillet(this);
-  /** Fillet every straight edge parallel to world Z, preserving that query in the feature. */
-  public function createVerticalFillet(radius:Float = 0.5):Bool
-    return SceneCadFeatures.createVerticalFillet(this, radius);
-  public function setFilletRadius(id:String, featureId:Int, radius:Float):Void
-    SceneCadFeatures.setFilletRadius(this, id, featureId, radius);
-  internal function addCadFeature(id:String, label:String, feature:Feature, publishAsOutput:Bool = true):Bool
-    return SceneCadFeatures.addCadFeature(this, id, label, feature, publishAsOutput);
   @:borrowed public function selectedCadFeature(id:String):Null<Feature>
     return EditorSceneCadSupport.selectedCadFeature(this, id);
-  internal function selectCadFeature(id:String, feature:Feature):Int
-    return SceneCadFeatures.selectCadFeature(this, id, feature);
   public function importStep(path:String, ?supplierId:String):Bool
     return SceneObjectMutations.importStep(this, path, supplierId);
   /** Insert a library part through the same membership edit used by authored CAD. */
@@ -519,18 +394,6 @@ class EditorScene implements CadObjectSceneSurface implements ExtrusionSceneSurf
     return SceneObjectMutations.mountExtrusion(this, id, after);
   public function setExtrusionLength(id:String, value:Float):Void
     SceneObjectMutations.setExtrusionLength(this, id, value);
-  public function exportSelectedCad(path:String):Void SceneCadFeatures.exportSelectedCad(this, path);
-  public function setBracketHoleRadius(id:String, value:Float):Void
-    SceneCadFeatures.setBracketHoleRadius(this, id, value);
-  public function setBracketWallThickness(id:String, value:Float):Void
-    SceneCadFeatures.setBracketWallThickness(this, id, value);
-  public function isCadPart(id:String):Bool return EditorSceneCadSupport.isCadPart(this, id);
-  /** Whether the object has a body to collide or simulate: a CAD part only once it has a solid. */
-  public function hasCollisionBody(id:String):Bool return EditorSceneCadSupport.hasCollisionBody(this, id);
-  public function hasCadOutput(id:String):Bool return EditorSceneCadSupport.hasCadOutput(this, id);
-  public function canAddHoleOnSelectedFace():Bool return SceneCadFeatures.canAddHoleOnSelectedFace(this);
-  public function addHoleOnSelectedFace(diameter:Float = 0.008):Bool
-    return SceneCadFeatures.addHoleOnSelectedFace(this, diameter);
   public function duplicateSelected():Bool return part == null && model.duplicateSelected(this);
   public function deleteSelected():Bool return EditorSceneCadSupport.deleteSelected(this);
   public function refreshExtrusionMates():Void {
@@ -539,21 +402,18 @@ class EditorScene implements CadObjectSceneSurface implements ExtrusionSceneSurf
   public function setExtrusionSlotDistance(id:String, distance:Float):Void
     SceneObjectMutations.setExtrusionSlotDistance(this, id, distance);
   public function detachExtrusion(id:String):Bool return SceneObjectMutations.detachExtrusion(this, id);
-  internal function applyCadEdit(id:String,
+  public function applyCadEdit(id:String,
       label:String,
       redo:(CadDocumentSession) -> Void,
       undo:(CadDocumentSession) -> Void):Bool
     return EditorSceneCadSupport.applyCadEdit(this, id, label, redo, undo);
-  /** Set any feature's named parameter (`slot.x`, `block.x`) as one undoable edit. */
-  public function setCadFeatureParameter(id:String, featureId:Int, parameter:String, value:Float):Void
-    SceneCadFeatures.setCadFeatureParameter(this, id, featureId, parameter, value);
-  internal function syncCadSession(id:String):Void ScenePickingAndSketch.syncCadSession(this, id);
+  public function syncCadSession(id:String):Void ScenePickingAndSketch.syncCadSession(this, id);
   /** Refine preview meshes after they have had one frame to reach the viewport. */
   public function advanceCadMeshRefinement():Bool return ScenePickingAndSketch.advanceCadMeshRefinement(this);
   /** Timeline focus is not a face pick. Discard any previous sketch attachment target. */
   public function partFocusChanged():Void EditorSceneCadSupport.partFocusChanged(this);
-  internal function clearSelectedCadFace():Void ScenePickingAndSketch.clearSelectedCadFace(this);
-  internal function refreshSelectionRevision():Void selection.changed(this);
+  public function clearSelectedCadFace():Void ScenePickingAndSketch.clearSelectedCadFace(this);
+  public function refreshSelectionRevision():Void selection.changed(this);
   internal function markContentChanged():Void contentRevision++;
   internal function bumpRevision():Void {
     nextRevision++;
@@ -705,18 +565,8 @@ class EditorScene implements CadObjectSceneSurface implements ExtrusionSceneSurf
   public function rollForward():Bool return ScenePickingAndSketch.rollForward(this);
   public function canBeginSelectedSketchEdit():Bool return ScenePickingAndSketch.canBeginSelectedSketchEdit(this);
   public function beginSelectedSketchEdit():Bool return ScenePickingAndSketch.beginSelectedSketchEdit(this);
-  internal function openCadSketch(id:String, session:CadSketchEditSession, plane:Plane):Void
+  public function openCadSketch(id:String, session:CadSketchEditSession, plane:Plane):Void
     ScenePickingAndSketch.openCadSketch(this, id, session, plane);
-  public function hasActiveSketchEdit():Bool return sketchController.editor() != null;
-  public function sketchSupportsCommand(name:String, argument:String = ""):Bool
-    return sketchController.supportsCommand(name, argument);
-  public function sketchSupportsTool(name:String):Bool return sketchController.supportsTool(name);
-  public function sketchRemoval():Null<cadkit.sketch.edit.ContourRemoval> return sketchController.removal();
-  public function sketchDraftPlane():Null<Plane> return sketchController.plane();
-  public function sketchDraftSnapshot():Null<ConstrainedSketch> return sketchController.snapshot();
-  public function sketchDraftSolution():Null<SolvedSketch> return sketchController.solution();
-  public function canApplySelectedSketchEdit():Bool return EditorSceneCadSupport.canApplySelectedSketchEdit(this);
-  public function sketchEditSummary():Null<String> return sketchController.summary();
   public function cancelSelectedSketchEdit():Bool return ScenePickingAndSketch.cancelSelectedSketchEdit(this);
   public function applySelectedSketchEdit():Bool return ScenePickingAndSketch.applySelectedSketchEdit(this);
   public function surfaceHitRayWithView(view:SceneView,
@@ -931,13 +781,9 @@ class EditorScene implements CadObjectSceneSurface implements ExtrusionSceneSurf
     savedSketchDraftPresent = activeSketchEdit != null;
     savedSketchDraftRevision = sketchController.sketchDraftRevision;
   }
-  public function currentCadGraph(id:String):String return requireCadSession(id).encode();
   public function cadSession(id:String):CadDocumentSession return requireCadSession(id);
-  public function cadParameters(id:String):CadPlateParameters return cadPlateModel(id).parameters();
   public function diagnosticState():JsonValue return EditorSceneRenderBridge.diagnosticState(this);
   public function dispose():Void EditorSceneRenderBridge.dispose(this);
-  internal function cadPlateModel(id:String):CadPlateModel return EditorSceneCadSupport.cadPlateModel(this, id);
-  internal function cadBracketModel(id:String):CadBracketModel return EditorSceneCadSupport.cadBracketModel(this, id);
   internal static function isCadKind(kind:String):Bool return EditorSceneCadSupport.isCadKind(kind);
   internal function requireCadSession(id:String):CadDocumentSession
     return EditorSceneCadSupport.requireCadSession(this, id);

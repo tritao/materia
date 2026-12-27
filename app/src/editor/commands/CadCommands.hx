@@ -3,8 +3,8 @@ package app.editor.commands;
 import app.Main.ReferenceEditorApp;
 import app.core.project.BackgroundExport;
 import app.core.workbench.Workbench.WorkbenchHost;
-import app.model.SceneCadFeatures;
 import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
+import cadkit.ui.CadFeatureEditing;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
 import machinekit.ui.SheetWorkflowPanel;
@@ -100,15 +100,15 @@ class CadCommands {
     }, null, () -> host.canEditObjects() && host.scene.canCreateVerticalFillet()));
     commands.register(Command("scene.create-sheet-base", "Create sheet base", () -> {
       host.runSceneEdit("Could not create sheet base",
-        () -> SceneCadFeatures.createSheetBase(host.scene,
+        () -> CadFeatureEditing.createSheetBase(host.scene,
         host.scene.sheetAuthoring.stock(host.session.customMaterials)));
-    }, null, () -> host.canEditObjects() && SceneCadFeatures.canCreateSheetBase(host.scene)));
+    }, null, () -> host.canEditObjects() && CadFeatureEditing.canCreateSheetBase(host.scene)));
     commands.register(Command("scene.create-sheet-flange", "Create edge flange", () -> {
       final input = host.scene.sheetAuthoring;
       host.runSceneEdit("Could not create sheet flange",
-        () -> SceneCadFeatures.createSheetFlange(host.scene, input.flangeLength(), input.flangeAngle(),
+        () -> CadFeatureEditing.createSheetFlange(host.scene, input.flangeLength(), input.flangeAngle(),
         input.flangeRadius()));
-    }, null, () -> host.canEditObjects() && SceneCadFeatures.canCreateSheetFlange(host.scene)));
+    }, null, () -> host.canEditObjects() && CadFeatureEditing.canCreateSheetFlange(host.scene)));
     final flatExports = BackgroundExport();
     for (format in ["dxf", "svg"]) {
       final extension = format;
@@ -124,9 +124,9 @@ class CadCommands {
             if (path == null || flatExports.running) return;
             try {
               // The pattern comes from the live part, so it is read here. The worker gets a drawing of its own.
-              final drawing = SceneCadFeatures.selectedSheetDrawing(host.scene);
+              final drawing = CadFeatureEditing.selectedSheetDrawing(host.scene);
               flatExports.run(chooser.host.events, "Exporting flat " + extension.toUpperCase() + "…",
-                () -> SceneCadFeatures.saveDrawing(drawing, path, extension == "svg"), result -> switch result {
+                () -> CadFeatureEditing.saveDrawing(drawing, path, extension == "svg"), result -> switch result {
                   case Ok():
                     host.clearFailure();
                     host.log("Exported flat " + extension.toUpperCase() + ": " + path);
@@ -136,7 +136,7 @@ class CadCommands {
           });
         }, null,
           () -> host.files != null && !flatExports.running
-          && SceneCadFeatures.selectedSheetFeature(host.scene) != null));
+          && CadFeatureEditing.selectedSheetFeature(host.scene) != null));
     }
     commands.register(Command("sheet.create-plan", "Create cutting plan", () -> {
       SheetWorkflowPanel.createPlan(host);

@@ -809,7 +809,7 @@ class SceneObjectMutations {
     }
     final target = s.requiredObject(id);
     if (target.kind != "cad-plate") throw "Object is not a CAD plate";
-    final values = s.cadPlateModel(id).parameters();
+    final values = EditorSceneCadSupport.cadPlateModel(s, id).parameters();
     final before:Float = switch (name) {
       case CadPlateModel.WIDTH:
         values.width;

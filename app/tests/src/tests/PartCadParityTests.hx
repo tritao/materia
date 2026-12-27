@@ -20,7 +20,7 @@ import app.editor.viewport.ViewportOrientationCube;
 import app.core.editor.viewport.ViewportOverlayLayer;
 import app.core.editor.viewport.ViewportOverlayLayer.ViewportOverlayStack;
 import cadkit.ui.ViewportSketchOverlay;
-import app.model.SceneCadFeatures;
+import cadkit.ui.CadFeatureEditing;
 import app.ui.EditorSessionManager;
 import app.core.ui.EditorWorkspaceLayout;
 import app.core.ui.PerspectiveCamera;
@@ -451,19 +451,19 @@ class PartCadParityTests {
     check(stack.key() == "1|stub:3", "Overlay stack reflects layer key updates");
     check(stack.remove(stub) && stack.count() == 0, "Overlay stack removes layer cleanly");
 
-    // 4. Unified SceneCadFeatures sheet-metal routing on `.part.hxon` (retiring legacy cad-part path).
+    // 4. Unified CadFeatureEditing sheet-metal routing on `.part.hxon` (retiring legacy cad-part path).
     final part = HxonPartProject.open(rectSketchSource(), EditorDocument("test-unified-sheet"));
     defer part.close();
     final sheetScene = editorScene(part);
-    check(SceneCadFeatures.canCreateSheetBase(sheetScene), "SceneCadFeatures.canCreateSheetBase works on .part.hxon");
+    check(CadFeatureEditing.canCreateSheetBase(sheetScene), "CadFeatureEditing.canCreateSheetBase works on .part.hxon");
     final stock = SheetMaterial("steel.mild", 2.0);
-    check(SceneCadFeatures.createSheetBase(sheetScene, stock),
-      "SceneCadFeatures.createSheetBase creates .part.hxon sheetBase");
-    check(part.isSheetPart, "Part becomes sheet-metal via unified SceneCadFeatures");
-    SceneCadFeatures.setSelectedSheetFlatView(sheetScene, true);
-    check(part.sheetFlatView, "SceneCadFeatures.setSelectedSheetFlatView toggles .part.hxon flat view");
-    SceneCadFeatures.setSelectedSheetFlatView(sheetScene, false);
-    check(!part.sheetFlatView, "SceneCadFeatures.setSelectedSheetFlatView restores folded view");
+    check(CadFeatureEditing.createSheetBase(sheetScene, stock),
+      "CadFeatureEditing.createSheetBase creates .part.hxon sheetBase");
+    check(part.isSheetPart, "Part becomes sheet-metal via unified CadFeatureEditing");
+    CadFeatureEditing.setSelectedSheetFlatView(sheetScene, true);
+    check(part.sheetFlatView, "CadFeatureEditing.setSelectedSheetFlatView toggles .part.hxon flat view");
+    CadFeatureEditing.setSelectedSheetFlatView(sheetScene, false);
+    check(!part.sheetFlatView, "CadFeatureEditing.setSelectedSheetFlatView restores folded view");
 
     final doc = part.current.partDocument ?? throw "Missing sheet doc";
     final shape = doc.result();
@@ -478,11 +478,11 @@ class PartCadParityTests {
     }
     sheetScene.select(part.objectId);
     sheetScene.selection.pickedFace = PickedFace(sideFaceIdx, [0.0, 0.0, 0.0]);
-    check(SceneCadFeatures.canCreateSheetFlange(sheetScene),
-      "SceneCadFeatures.canCreateSheetFlange works on .part.hxon");
-    check(SceneCadFeatures.createSheetFlange(sheetScene, Millimetres.of(20.0), Radians.of(Math.PI * 0.5),
-      Millimetres.of(2.0)), "SceneCadFeatures.createSheetFlange creates .part.hxon sheetFlange");
-    check(part.sheetBends().length == 1, "Unified SceneCadFeatures flange creates 1 bend");
+    check(CadFeatureEditing.canCreateSheetFlange(sheetScene),
+      "CadFeatureEditing.canCreateSheetFlange works on .part.hxon");
+    check(CadFeatureEditing.createSheetFlange(sheetScene, Millimetres.of(20.0), Radians.of(Math.PI * 0.5),
+      Millimetres.of(2.0)), "CadFeatureEditing.createSheetFlange creates .part.hxon sheetFlange");
+    check(part.sheetBends().length == 1, "Unified CadFeatureEditing flange creates 1 bend");
   }
 
   static function asyncAndPrefixPreviewTrack():Void {

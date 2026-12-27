@@ -2,20 +2,16 @@ package app.ui;
 
 import app.core.editor.ObjectKindRegistry;
 import app.editor.viewport.ViewportPresentation;
-import app.model.SceneCadFeatures;
 import app.model.ScenePickingAndSketch;
-import app.model.SceneReferenceRepair;
 import app.project.SceneAssemblyDrag;
 import cadkit.parametric.Feature;
-import cadkit.scene.CadBracketModel;
 import cadkit.scene.CadEdgeMode;
 import cadkit.scene.CadGeometryData;
 import cadkit.scene.CadPlateModel;
 import cadkit.scene.SketchDraftCodec;
 import cadkit.ui.CadDocumentSession;
 import cadkit.ui.CadObjectKindProvider;
-import cadkit.ui.MechanicalDrawingSession.DrawingPartInput;
-import cadkit.ui.SheetBendOverlayLayer.SheetFlatOverlayData;
+import cadkit.ui.CadReferenceRepair;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.properties.PropertyDescriptor;
 import nativekit.scene.Geometry;
@@ -73,101 +69,6 @@ internal class EditorSceneCadSupport {
     owner.presentation.rebuild(owner);
   }
 
-  public static function activeSheetFlatOverlay(owner:EditorScene):Null<SheetFlatOverlayData> {
-    final overlay = SceneCadFeatures.activeSheetFlatOverlay(owner);
-    return overlay == null ? null : {item: overlay.item, flat: overlay.flat};
-  }
-
-  public static function partCollisionBounds(owner:EditorScene,
-      id:String):Null<{
-        center:Array<Float>,
-        halfExtents:Array<Float>
-      }> {
-    if (!isCadPart(owner, id)) return null;
-    final bounds = requireCadSession(owner, id).collisionBounds;
-    return bounds == null ? null : {
-      center: [bounds.center.x, bounds.center.y, bounds.center.z],
-      halfExtents: [bounds.halfExtents.x, bounds.halfExtents.y, bounds.halfExtents.z]
-    };
-  }
-
-  public static function drawingPartKey(owner:EditorScene):Null<String> {
-    final openPart = owner.part;
-    if (openPart == null) return null;
-    final doc = openPart.current.partDocument;
-    if (doc == null) return null;
-    final label = doc.part.header.labels.length > 0 ? doc.part.header.labels[0] : (doc.part.header.id ?? "Part");
-    final id = doc.part.header.id ?? label;
-    return "hxon:" + openPart.revision + ":" + id;
-  }
-
-  public static function drawingPartExtract(owner:EditorScene):Result<Null<DrawingPartInput>, String> {
-    final openPart = owner.part;
-    if (openPart == null) return Ok(null);
-    final doc = openPart.current.partDocument;
-    if (doc == null) return Err("Open part has no evaluated CAD geometry");
-    final shape = doc.result();
-    final label = doc.part.header.labels.length > 0 ? doc.part.header.labels[0] : (doc.part.header.id ?? "Part");
-    final id = doc.part.header.id ?? label;
-    final sheetMat = cadkit.sheetmetal.SheetHxon.sheetFeature(doc)?.sheet()?.material?.id ?? "";
-    return Ok({
-      key: "hxon:" + openPart.revision + ":" + id,
-      id: id,
-      label: label,
-      shape: shape,
-      metresPerUnit: doc.document.metresPerUnit,
-      material: sheetMat
-    });
-  }
-
-  public static function drawingSelectedCadKey(owner:EditorScene):Null<String> {
-    final selected = owner.object(owner.selectedId);
-    if (selected == null || !isCadPart(owner, selected.id)) return null;
-    final cad = requireCadSession(owner, selected.id);
-    return cad.document.outputFeatureOrNull()?.currentShape() != null
-      ? "cad:" + selected.id + ":" + cad.revision : null;
-  }
-
-  public static function drawingSelectedCadExtract(owner:EditorScene):Null<DrawingPartInput> {
-    final selected = owner.object(owner.selectedId);
-    if (selected == null || !isCadPart(owner, selected.id)) return null;
-    final cad = requireCadSession(owner, selected.id);
-    final shape = cad.document.outputFeatureOrNull()?.currentShape();
-    if (shape == null) return null;
-    return {
-      key: "cad:" + selected.id + ":" + cad.revision,
-      id: selected.id,
-      label: selected.label,
-      shape: shape,
-      metresPerUnit: cad.document.metresPerUnit,
-      material: ""
-    };
-  }
-
-  public static function canCreateSketch(owner:EditorScene):Bool {
-    final item = owner.object(owner.selectedId);
-    return item != null && ObjectKindRegistry.require(item.kind).supportsSketchEdit()
-      && owner.activeSketchEdit == null;
-  }
-
-  public static function sketchInput(owner:EditorScene, name:String):Bool {
-    final project = owner.part;
-    if (project == null || !project.editingOnlyDimension || (name != "Enter" && name != "Escape")) {
-      return owner.sketchKey(name);
-    }
-    project.finishDimension(name == "Enter");
-    return true;
-  }
-
-  public static function canApplySelectedSketchEdit(owner:EditorScene):Bool {
-    final openPart = owner.part;
-    if (openPart != null) {
-      return openPart.editingSketch && owner.sketchEditingDimension() == null
-        && owner.sketchRemoval() == null;
-    }
-    return owner.sketchController.canApply();
-  }
-
   @:borrowed public static function selectedCadFeature(owner:EditorScene, id:String):Null<Feature> {
     final key = owner.selection.selectedFeatureKey;
     if (owner.selectedId != id || key == null) return null;
@@ -183,22 +84,6 @@ internal class EditorSceneCadSupport {
     } catch (_:Exception) {
       return null;
     }
-  }
-
-  public static function isCadPart(owner:EditorScene, id:String):Bool {
-    final item = owner.object(id);
-    return item != null && isCadKind(item.kind);
-  }
-
-  public static function hasCollisionBody(owner:EditorScene, id:String):Bool {
-    return !isCadPart(owner, id) || requireCadSession(owner, id).collisionBounds != null;
-  }
-
-  public static function hasCadOutput(owner:EditorScene, id:String):Bool {
-    final item = owner.object(id);
-    if (item == null || !isCadKind(item.kind)) return false;
-    final output = requireCadSession(owner, id).document.outputFeatureOrNull();
-    return output != null && output.currentShape() != null;
   }
 
   public static function deleteSelected(owner:EditorScene):Bool {
@@ -217,7 +102,7 @@ internal class EditorSceneCadSupport {
     owner.pendingChoice = null;
     return owner.document.apply(EditOperation(label,
       () -> ScenePickingAndSketch.runCadEdit(owner, id,
-      SceneReferenceRepair.offeringChoice(owner, id, label, redo, undo), undo),
+      CadReferenceRepair.offeringChoice(owner, id, label, redo, undo), undo),
       () -> ScenePickingAndSketch.runCadEdit(owner, id, undo, redo)));
   }
 
@@ -304,11 +189,6 @@ internal class EditorSceneCadSupport {
   public static function cadPlateModel(owner:EditorScene, id:String):CadPlateModel {
     return requireCadSession(owner, id).model as? CadPlateModel
       ?? throw Exception('Expected CadPlateModel for "$id"');
-  }
-
-  public static function cadBracketModel(owner:EditorScene, id:String):CadBracketModel {
-    return requireCadSession(owner, id).model as? CadBracketModel
-      ?? throw Exception('Expected CadBracketModel for "$id"');
   }
 
   public static function isCadKind(kind:String):Bool {

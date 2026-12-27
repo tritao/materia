@@ -3,6 +3,8 @@ package tests;
 import CadKit;
 import app.Present;
 import cadkit.ui.CadDocumentSession;
+import cadkit.ui.CadFeatureEditing;
+import cadkit.ui.CadReferenceRepair;
 import app.project.ProjectDocumentSession;
 import app.project.SceneCodec;
 import app.ui.EditorScene;
@@ -319,20 +321,20 @@ class CadPlateWorkflowTests {
       final stock = cadkit.sheetmetal.SheetDemoParts.materialA();
       check(scene.sheetAuthoring.materialId == "" && scene.sheetAuthoring.kFactor == "",
         "the editor requires an explicit material identity and bend rule");
-      check(app.model.SceneCadFeatures.createSheetBase(scene, stock), "create a sheet base with explicit stock");
-      check(app.model.SceneCadFeatures.selectedSheetFeature(scene) != null, "sheet selection is typed");
+      check(CadFeatureEditing.createSheetBase(scene, stock), "create a sheet base with explicit stock");
+      check(CadFeatureEditing.selectedSheetFeature(scene) != null, "sheet selection is typed");
       check(edit(scene, "Sheet thickness", 1.2).isApplied(), "edit sheet thickness in inspector");
       check(edit(scene, "Sheet thickness", 1.5).isApplied(), "restore P2 stock thickness");
       check(scene.selectAtRay(0.1, 0.05, -0.00075, -1, 0, 0) == id, "pick P2 right wall-side face");
-      check(app.model.SceneCadFeatures.createSheetFlange(scene, Millimetres.of(37.5), Degrees.of(90.0).toRadians(),
+      check(CadFeatureEditing.createSheetFlange(scene, Millimetres.of(37.5), Degrees.of(90.0).toRadians(),
         Millimetres.of(1.0)),
         "bend first P2 flange through editor");
       check(scene.selectAtRay(-0.1, 0.05, -0.00075, 1, 0, 0) == id, "pick P2 left wall-side face");
-      check(app.model.SceneCadFeatures.createSheetFlange(scene, Millimetres.of(37.5), Degrees.of(90.0).toRadians(),
+      check(CadFeatureEditing.createSheetFlange(scene, Millimetres.of(37.5), Degrees.of(90.0).toRadians(),
         Millimetres.of(1.0)),
         "bend second P2 flange through editor");
-      check(app.model.SceneCadFeatures.selectedSheetBends(scene).length == 2, "P2 exposes two sorted bend records");
-      final output = app.model.SceneCadFeatures.selectedSheetFeature(scene);
+      check(CadFeatureEditing.selectedSheetBends(scene).length == 2, "P2 exposes two sorted bend records");
+      final output = CadFeatureEditing.selectedSheetFeature(scene);
       if (output == null) throw "P2 has no selected sheet output";
       final graph = output.sheet();
       final foldedBounds = graph.evaluate(graph.folded()).bounds();
@@ -342,7 +344,7 @@ class CadPlateWorkflowTests {
       check(edit(scene, "Flange length", 42).isApplied(), "edit flange length in inspector");
       check(edit(scene, "Flange length", 37.5).isApplied(), "restore P2 flange length");
       final encoded = scene.currentCadGraph(id);
-      app.model.SceneCadFeatures.setSelectedSheetFlatView(scene, true);
+      CadFeatureEditing.setSelectedSheetFlatView(scene, true);
       check(scene.cadSession(id).sheetFlatView && scene.currentCadGraph(id) == encoded,
         "flat view leaves authored graph unchanged");
       final flatShape = scene.cadSession(id).copyPublishedShape();
@@ -354,11 +356,11 @@ class CadPlateWorkflowTests {
           0.00001,
           "flat viewport has stock thickness");
       }
-      app.model.SceneCadFeatures.exportSelectedSheet(scene, file);
+      CadFeatureEditing.exportSelectedSheet(scene, file);
       check(std.fs.Files.readText(file).unwrap().contains("AC1009")
         && std.fs.Files.readText(file).unwrap().contains("BEND_UP"),
         "editor exports P2 DXF with bend layer");
-      app.model.SceneCadFeatures.setSelectedSheetFlatView(scene, false);
+      CadFeatureEditing.setSelectedSheetFlatView(scene, false);
       check(!scene.cadSession(id).sheetFlatView && scene.currentCadGraph(id) == encoded,
         "folded view restores without authoring changes");
     } catch (error:Exception) {
@@ -546,25 +548,25 @@ class CadPlateWorkflowTests {
         measure: 1.0
       });
       reference.restore(null, broken, ReferenceState.Unresolved);
-      check(app.model.SceneReferenceRepair.selectedSketchSupportStatus(scene) != null
-        && !app.model.SceneReferenceRepair.canRepairSelectedSketchSupportFace(scene),
+      check(CadReferenceRepair.selectedSketchSupportStatus(scene) != null
+        && !CadReferenceRepair.canRepairSelectedSketchSupportFace(scene),
         "broken support identity is explained and cannot be repaired without selecting a face");
 
       step = "select a replacement face";
       check(scene.selectAtRay(0, 0, 1,
         0, 0, -1) == id && scene.treeSelectionKey() == id + ":feature:3"
-        && app.model.SceneReferenceRepair.canRepairSelectedSketchSupportFace(scene),
+        && CadReferenceRepair.canRepairSelectedSketchSupportFace(scene),
         "picking a replacement face keeps the target sketch selected for repair");
       // TN9: the generic list offers the pick for any reference of the right kind, and names it in words.
-      final pickIssues = app.model.SceneReferenceRepair.selectedReferenceIssues(scene);
+      final pickIssues = CadReferenceRepair.selectedReferenceIssues(scene);
       check(pickIssues.length == 1 && pickIssues[0].pickable && pickIssues[0].kind == "face",
         "the picked face can repair the broken reference: " + '$pickIssues');
-      final picked = app.model.SceneReferenceRepair.selectedElementLabel(scene);
+      final picked = CadReferenceRepair.selectedElementLabel(scene);
       final arrowAt = picked?.find("\u203A");
       check(picked != null && arrowAt != null && !arrowAt.equals(picked.startIndex()),
         "the picked face reads as words: " + picked);
       step = "repair the support face";
-      check(app.model.SceneReferenceRepair.repairSelectedSketchSupportFace(scene) && reference.isResolved(),
+      check(CadReferenceRepair.repairSelectedSketchSupportFace(scene) && reference.isResolved(),
         "repair rebinds the sketch to the explicit face selection");
       final repairedFingerprint = reference.fingerprintData();
       check(scene.document.undo()
@@ -646,7 +648,7 @@ class CadPlateWorkflowTests {
       });
       check(reference.state == ReferenceState.Ambiguous, "the split support face is ambiguous");
       check(scene.selectTreeKey(id + ":feature:" + sketchIndex), "select the broken sketch");
-      final issues = app.model.SceneReferenceRepair.selectedReferenceIssues(scene);
+      final issues = CadReferenceRepair.selectedReferenceIssues(scene);
       check(issues.length == 1
         && issues[0].broken && issues[0].candidates.length == 2 && issues[0].message.contains("2 elements"),
         "the inspector lists the two pieces: " + '$issues');
@@ -659,11 +661,11 @@ class CadPlateWorkflowTests {
       step = "choose the right-hand piece";
       final candidates = reference.candidates();
       final right = candidates[0].x > candidates[1].x ? 0 : 1;
-      check(app.model.SceneReferenceRepair.repairSelectedReference(scene, 0, right),
+      check(CadReferenceRepair.repairSelectedReference(scene, 0, right),
         "repair the reference with the chosen piece");
       check(reference.isResolved() && Present.of(reference.currentShape()).center().get_x() > 30,
         "the sketch now sits on the chosen piece");
-      check(app.model.SceneReferenceRepair.selectedReferenceIssues(scene).length == 0, "nothing is left to repair");
+      check(CadReferenceRepair.selectedReferenceIssues(scene).length == 0, "nothing is left to repair");
 
       step = "undo and redo the repair";
       check(scene.document.undo() && reference.state == ReferenceState.Ambiguous,
@@ -720,22 +722,22 @@ class CadPlateWorkflowTests {
       });
       final feature = cast(session.document.featureAt(sketchIndex), ConstrainedSketchFeature);
       final reference:TopologyReference = Present.of(feature.supportFaceReference);
-      check(reference.isResolved() && app.model.SceneReferenceRepair.pendingReferenceChoice(scene) == null,
+      check(reference.isResolved() && CadReferenceRepair.pendingReferenceChoice(scene) == null,
         "the sketch sits on the top face");
 
       step = "move the slot across the plate";
       var failed = false;
       try scene.setCadFeatureParameter(id, slotId, "place.x", 28) catch (_:Exception) failed = true;
-      final asked = app.model.SceneReferenceRepair.pendingReferenceChoice(scene);
+      final asked = CadReferenceRepair.pendingReferenceChoice(scene);
       check(failed && asked != null, "the edit stops and asks which piece the sketch means");
       final pending:{message:String, candidates:Array<String>} = Present.of(asked);
       check(pending.candidates.length == 2 && pending.message.contains("2 elements"),
         "it offers the two pieces: " + '$pending');
 
       step = "cancel the edit";
-      app.model.SceneReferenceRepair.cancelPendingReferenceChoice(scene);
+      CadReferenceRepair.cancelPendingReferenceChoice(scene);
       final slot = Present.of(session.document.featureById(slotId));
-      check(app.model.SceneReferenceRepair.pendingReferenceChoice(scene) == null
+      check(CadReferenceRepair.pendingReferenceChoice(scene) == null
         && slot.parameter("place.x").value == -50
         && reference.isResolved(),
         "cancelling keeps the previous model");
@@ -744,11 +746,11 @@ class CadPlateWorkflowTests {
       try scene.setCadFeatureParameter(id, slotId, "place.x", 28) catch (_:Exception) {
         // The edit fails with a choice to make, which is checked next.
       }
-      check(app.model.SceneReferenceRepair.pendingReferenceChoice(scene) != null, "the edit asks again");
+      check(CadReferenceRepair.pendingReferenceChoice(scene) != null, "the edit asks again");
       final choices = reference.candidates();
       check(choices.length == 2, "the reference holds both pieces");
       final right = choices[0].x > choices[1].x ? 0 : 1;
-      check(app.model.SceneReferenceRepair.resolvePendingReferenceChoice(scene, right),
+      check(CadReferenceRepair.resolvePendingReferenceChoice(scene, right),
         "apply the edit with the chosen piece");
       check(Present.of(session.document.featureById(slotId)).parameter("place.x").value == 28
         && reference.isResolved() && Present.of(reference.currentShape()).center().get_x() > 30,
@@ -823,17 +825,17 @@ class CadPlateWorkflowTests {
       final pickedEdge = output.elementNames(CadKit.ShapeKind.Edge).indexOf(wanted);
       check(pickedEdge >= 0, "the untouched top/back edge is on the output");
       @:privateAccess scene.selection.selectedCadEdgeIndex = pickedEdge;
-      final issues = app.model.SceneReferenceRepair.selectedReferenceIssues(scene);
+      final issues = CadReferenceRepair.selectedReferenceIssues(scene);
       check(issues.length == 1 && issues[0].kind == "edge" && issues[0].pickable,
         "the picked edge can repair it: " + '$issues');
-      final selectedEdgeLabel = Present.of(app.model.SceneReferenceRepair.selectedElementLabel(scene));
+      final selectedEdgeLabel = Present.of(CadReferenceRepair.selectedElementLabel(scene));
       final edgeRoleAt = selectedEdgeLabel.find("edge between back and top");
       check(selectedEdgeLabel.startsWith("block ") && edgeRoleAt != null
         && !edgeRoleAt.equals(selectedEdgeLabel.startIndex()),
-        "the pick reads as words: " + app.model.SceneReferenceRepair.selectedElementLabel(scene));
+        "the pick reads as words: " + CadReferenceRepair.selectedElementLabel(scene));
 
       step = "repair with the picked edge";
-      check(app.model.SceneReferenceRepair.repairSelectedReferenceWithPick(scene, 0)
+      check(CadReferenceRepair.repairSelectedReferenceWithPick(scene, 0)
         && reference.isResolved() && reference.fingerprintData().name == wanted,
         "the fillet now rounds the picked edge");
       check(scene.document.undo() && reference.state == ReferenceState.Unresolved, "undo restores the broken edge");

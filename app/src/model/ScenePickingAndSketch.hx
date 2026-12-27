@@ -19,6 +19,7 @@ import cadkit.scene.SketchDraftCodec;
 import cadkit.scene.SketchDraftCodec.SketchDraftRecord;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.ui.CadDocumentSession;
+import cadkit.ui.CadFeatureEditing;
 import cadkit.ui.CadSketchEditSession;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import machinekit.process.cnc.StockSimulationSession;
@@ -482,8 +483,8 @@ class ScenePickingAndSketch {
     final existingFeature = draft.feature;
     if (existingFeature == null) {
       final feature = ConstrainedSketchFeature(draft.sketch.snapshot());
-      if (!s.addCadFeature(ownerId, "Create constrained sketch", feature)) return false;
-      s.selectCadFeature(ownerId, feature);
+      if (!CadFeatureEditing.addCadFeature(s, ownerId, "Create constrained sketch", feature)) return false;
+      CadFeatureEditing.selectCadFeature(s, ownerId, feature);
       closeCadSketch(s);
       s.refreshSelectionRevision();
       return true;

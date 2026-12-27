@@ -2,7 +2,6 @@ package tests;
 
 import app.Main.ReferenceEditorApp;
 import app.core.project.BackgroundExport;
-import app.model.SceneCadFeatures;
 import archkit.OpeningSchedule;
 import archkit.Plan;
 import archkit.QuantityExport;
@@ -18,6 +17,7 @@ import buildingkit.HousingCost.HousingPrices;
 import buildingkit.HousingCostState;
 import buildingkit.HousingMeasures;
 import cabinetrykit.BaseCabinets;
+import cadkit.ui.CadFeatureEditing;
 import drawingkit.dxf.Drawing2D;
 import drawingkit.dxf.DrawingEntity;
 import drawingkit.dxf.DrawingLayer;
@@ -310,11 +310,11 @@ class AsyncExportTests {
     final drawing = Drawing2D(entities);
     final dxf = folder.join("flat.dxf").toString();
     final svg = folder.join("flat.svg").toString();
-    written(events, "DXF", () -> SceneCadFeatures.saveDrawing(drawing, dxf, false));
-    written(events, "SVG", () -> SceneCadFeatures.saveDrawing(drawing, svg, true));
+    written(events, "DXF", () -> CadFeatureEditing.saveDrawing(drawing, dxf, false));
+    written(events, "SVG", () -> CadFeatureEditing.saveDrawing(drawing, svg, true));
     check(text(dxf) == Dxf.write(drawing) && text(svg) == Svg.write(drawing), "the flat patterns match");
     final missing = folder.join("missing").join("flat.dxf").toString();
-    refused(events, missing, "Could not write", () -> SceneCadFeatures.saveDrawing(drawing, missing, false));
+    refused(events, missing, "Could not write", () -> CadFeatureEditing.saveDrawing(drawing, missing, false));
   }
 
   /** A building edited while its export ran: the file is saved, and the report says what it does not have. */
