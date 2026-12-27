@@ -22,7 +22,10 @@ import {
   CAD_FEATURE_OP_REVOLVE,
   CAD_FEATURE_OP_RIB,
   CAD_FEATURE_OP_SHELL,
+  CAD_FEATURE_OP_SPLIT,
   CAD_FEATURE_OP_SWEEP,
+  CAD_FEATURE_SPLIT_FLAG_KEEP_POSITIVE,
+  CAD_FEATURE_SPLIT_FLAG_KEEP_NEGATIVE,
   CAD_FEATURE_FACE_SELECT_TOP,
   CAD_FEATURE_OP_FLAG_SWEEP_CLOSED,
   CAD_FEATURE_OP_FLAG_SWEEP_LOCK_AXIS,
@@ -1409,6 +1412,126 @@ assert(
     m8ThreadRes.geometry.volume > m8CoreVol &&
     m8ThreadRes.geometry.volume < m8ShaftVol,
   `unexpected Manifold-WASM M8x1.25 thread volume ${m8ThreadRes.geometry.volume} (expected in (${m8CoreVol}, ${m8ShaftVol}))`
+);
+
+// 5j. Wave 6: Split/Trim by Datum Plane + through_all + 6-Hole Counterbored Bolt-Circle Flange in Manifold-WASM!
+const splitOpsPos = [
+  {
+    opcode: CAD_FEATURE_OP_BOX,
+    flags: 0,
+    target: -1,
+    tool: -1,
+    a: [-20, -15, 0],
+    b: [40, 30, 20],
+    c: [0, 0, 0],
+    p0: 0,
+    p1: 0,
+    p2: 0,
+    p3: 0,
+    profileLoopOffset: 0,
+    profileLoopCount: 0,
+  },
+  {
+    opcode: CAD_FEATURE_OP_SPLIT,
+    flags: CAD_FEATURE_SPLIT_FLAG_KEEP_POSITIVE,
+    target: 0,
+    tool: -1,
+    a: [0, 0, 7],
+    b: [0, 0, 1],
+    c: [0, 0, 0],
+    p0: 0,
+    p1: 0,
+    p2: 0,
+    p3: 0,
+    profileLoopOffset: 0,
+    profileLoopCount: 0,
+  },
+];
+const splitPosRes = manifold.executeFeatureGraph({ outputOpIndex: -1, ops: splitOpsPos }, 64);
+assert(
+  splitPosRes.geometry.watertight === true &&
+    splitPosRes.geometry.skippedBrepOps === 0 &&
+    Math.abs(splitPosRes.geometry.volume - 40 * 30 * 13) < 1e-2 &&
+    Math.abs(splitPosRes.geometry.bounds.min[2] - 7.0) < 1e-3 &&
+    Math.abs(splitPosRes.geometry.bounds.max[2] - 20.0) < 1e-3,
+  `unexpected Manifold-WASM split positive volume/bounds: vol=${splitPosRes.geometry.volume}`
+);
+
+const splitNegRes = manifold.executeFeatureGraph(
+  {
+    outputOpIndex: -1,
+    ops: [splitOpsPos[0], { ...splitOpsPos[1], flags: CAD_FEATURE_SPLIT_FLAG_KEEP_NEGATIVE }],
+  },
+  64
+);
+assert(
+  splitNegRes.geometry.watertight === true &&
+    Math.abs(splitNegRes.geometry.volume - 40 * 30 * 7) < 1e-2 &&
+    Math.abs(splitNegRes.geometry.bounds.min[2] - 0.0) < 1e-3 &&
+    Math.abs(splitNegRes.geometry.bounds.max[2] - 7.0) < 1e-3,
+  `unexpected Manifold-WASM split negative volume/bounds: vol=${splitNegRes.geometry.volume}`
+);
+
+const flangeOps = [
+  {
+    opcode: CAD_FEATURE_OP_CYLINDER,
+    flags: 0,
+    target: -1,
+    tool: -1,
+    a: [0, 0, 0],
+    b: [0, 0, 1],
+    c: [0, 0, 0],
+    p0: 0,
+    p1: 12,
+    p2: 40,
+    p3: 0,
+    profileLoopOffset: 0,
+    profileLoopCount: 0,
+  },
+];
+for (let k = 0; k < 6; k++) {
+  const ang = (k * 60 * Math.PI) / 180;
+  flangeOps.push({
+    opcode: CAD_FEATURE_OP_HOLE,
+    flags: CAD_FEATURE_HOLE_FLAG_COUNTERBORE,
+    target: k,
+    tool: -1,
+    a: [28 * Math.cos(ang), 28 * Math.sin(ang), 12.5],
+    b: [0, 0, -1],
+    c: [4, 0.5, 0],
+    p0: 0,
+    p1: 13,
+    p2: 3,
+    p3: 5.5,
+    profileLoopOffset: 0,
+    profileLoopCount: 0,
+  });
+}
+flangeOps.push({
+  opcode: CAD_FEATURE_OP_SPLIT,
+  flags: CAD_FEATURE_SPLIT_FLAG_KEEP_POSITIVE,
+  target: 6,
+  tool: -1,
+  a: [0, 0, 0],
+  b: [0, 1, 0],
+  c: [0, 0, 0],
+  p0: 0,
+  p1: 0,
+  p2: 0,
+  p3: 0,
+  profileLoopOffset: 0,
+  profileLoopCount: 0,
+});
+const flangeRes = manifold.executeFeatureGraph({ outputOpIndex: -1, ops: flangeOps }, 64);
+const expectedHalfFlangeVol =
+  0.5 * (Math.PI * 1600 * 12 - 6 * (Math.PI * 30.25 * 4 + Math.PI * 9 * 8));
+assert(
+  flangeRes.geometry.watertight === true &&
+    flangeRes.geometry.skippedBrepOps === 0 &&
+    Math.abs(flangeRes.geometry.volume - expectedHalfFlangeVol) / expectedHalfFlangeVol < 0.005 &&
+    Math.abs(flangeRes.geometry.bounds.min[1] - 0.0) < 1e-2 &&
+    Math.abs(flangeRes.geometry.bounds.max[1] - 40.0) < 1e-2,
+  `unexpected Manifold-WASM bolt-circle flange+split volume ${flangeRes.geometry.volume} (expected ~${expectedHalfFlangeVol})`
 );
 }
 

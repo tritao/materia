@@ -53,7 +53,8 @@ class DocumentHxonProjection {
 
       if (prefix.startsWith("param.")) continue;
       final entry = entriesByPath.get(prefix);
-      if (entry == null || !isEditableParameterField(entry.kind, fieldName, extensions)) {
+      if (entry == null || !isEditableParameterField(entry.kind, fieldName, extensions)
+        || !canEditEntryInPlace(entry)) {
         canApplyInPlace = false;
       }
     }
@@ -75,13 +76,23 @@ class DocumentHxonProjection {
     };
   }
 
+  static function canEditEntryInPlace(entry:FeatureEntry):Bool {
+    return switch entry.kind {
+      case "hole": entry.editableFeature is HoleFeature;
+      case "extrude":
+        if (entry.editableFeature is ExtrudeFeature) entry.editableFeature.amount != null
+        else entry.editableFeature is PocketFeature;
+      default: true;
+    };
+  }
+
   static function isEditableParameterField(kind:String, fieldName:String,
       ?extensions:Array<PartHxonExtension>):Bool {
     return switch kind {
       case "block": fieldName == "x" || fieldName == "y" || fieldName == "z";
       case "sketch": fieldName == "width" || fieldName == "height" || fieldName == "radius";
       case "cylinder": fieldName == "radius" || fieldName == "from" || fieldName == "to";
-      case "extrude": fieldName == "amount";
+      case "extrude": fieldName == "amount" || fieldName == "distance";
       case "revolve": fieldName == "angle" || fieldName == "origin_x" || fieldName == "origin_y"
         || fieldName == "origin_z";
       case "hole": fieldName == "x" || fieldName == "y" || fieldName == "diameter" || fieldName == "depth"
@@ -125,7 +136,8 @@ class DocumentHxonProjection {
         final amt:Null<Parameter> = if (feature is PocketFeature) feature.depth
           else if (feature is ExtrudeFeature) feature.amount
           else throw ParametricError("expected extrude or pocket feature: " + prefix);
-        amt?.set(requireLength(evaluator, prefix + ".amount", mmPerUnit));
+        final lengthKey = evaluator.hasBinding(prefix + ".amount") ? (prefix + ".amount") : (prefix + ".distance");
+        amt?.set(requireLength(evaluator, lengthKey, mmPerUnit));
       case "revolve":
         final revFeature = feature as? RevolveFeature
           ?? throw ParametricError("expected revolve feature: " + prefix);

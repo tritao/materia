@@ -363,3 +363,88 @@ function unwrapOk<T>(res:Result<T, String>):T {
   Expect.that(PartFeatureSemantics.resolveThreadSpec(8.0, null, null, null, 1.25, 0.0,
     false, null, null, false, 0.0, null).isErr());
 }
+
+@:test function wave6SplitThroughAllAndBoltCircleSemantics():Void {
+  // 1. Split plane & keep-side resolution
+  Expect.that(PartFeatureSemantics.parseSplitKeepSide("positive").match(Ok(KeepPositive)));
+  Expect.that(PartFeatureSemantics.parseSplitKeepSide("NEGATIVE").match(Ok(KeepNegative)));
+  Expect.that(PartFeatureSemantics.parseSplitKeepSide("both").isErr());
+  final sp1 = unwrapOk(PartFeatureSemantics.resolveSplitPlane(false, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+    true, 1.0, 2.0, 5.0, true, 0.0, 0.0, 2.0, 3.0, "negative"));
+  Expect.near(sp1.ox, 1.0, 1e-9);
+  Expect.near(sp1.oy, 2.0, 1e-9);
+  Expect.near(sp1.oz, 8.0, 1e-9);
+  Expect.near(sp1.nz, 1.0, 1e-9);
+  Expect.that(sp1.keepNegative);
+
+  final spDatum = unwrapOk(PartFeatureSemantics.resolveSplitPlane(true, 0.0, 0.0, 10.0, 0.0, 1.0, 0.0,
+    false, 0.0, 0.0, 0.0, false, 0.0, 0.0, 1.0, 5.0, "positive"));
+  Expect.near(spDatum.oy, 5.0, 1e-9);
+  Expect.near(spDatum.oz, 10.0, 1e-9);
+  Expect.that(!spDatum.keepNegative);
+  // Reject datum plane + explicit origin/normal, zero normal, invalid keep
+  Expect.that(PartFeatureSemantics.resolveSplitPlane(true, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+    true, 1.0, 0.0, 0.0, false, 0.0, 0.0, 1.0, 0.0, "positive").isErr());
+  Expect.that(PartFeatureSemantics.resolveSplitPlane(false, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+    false, 0.0, 0.0, 0.0, true, 0.0, 0.0, 0.0, 0.0, "positive").isErr());
+
+  // 2. Extrude operation / extent & through_all span
+  Expect.that(PartFeatureSemantics.resolveExtrudeOperation("new", false, "cut").match(Ok(ExtrudeCut)));
+  Expect.that(PartFeatureSemantics.resolveExtrudeOperation("pad", true, "cut").isErr());
+  Expect.that(PartFeatureSemantics.resolveExtrudeExtent(null, null, true).match(Ok(ThroughAllExtent)));
+  Expect.that(PartFeatureSemantics.resolveExtrudeExtent(null, null, false).isErr());
+  Expect.that(PartFeatureSemantics.resolveExtrudeExtent(10.0, 12.0, false).isErr());
+  switch unwrapOk(PartFeatureSemantics.resolveExtrudeExtent(null, 15.0, false)) {
+    case FixedExtent(d): Expect.near(d, 15.0, 1e-9);
+    default: Expect.that(false);
+  }
+  final span1 = unwrapOk(PartFeatureSemantics.computeThroughAllSpan(-20.0, -20.0, 0.0, 20.0, 20.0, 18.0,
+    0.0, 0.0, 0.0, 0.0, 0.0, 1.0, false));
+  Expect.that(span1.startOffset < 0.0 && span1.endOffset > 18.0);
+  final spanSym = unwrapOk(PartFeatureSemantics.computeThroughAllSpan(-20.0, -20.0, 0.0, 20.0, 20.0, 18.0,
+    0.0, 0.0, 9.0, 0.0, 0.0, 1.0, true));
+  Expect.that(spanSym.startOffset < -9.0 && spanSym.endOffset > 9.0);
+  // Direction pointing away from solid misses cleanly
+  Expect.that(PartFeatureSemantics.computeThroughAllSpan(-20.0, -20.0, 0.0, 20.0, 20.0, 18.0,
+    0.0, 0.0, 25.0, 0.0, 0.0, 1.0, false).isErr());
+
+  // 3. Hole through_all resolution
+  final hThrough = unwrapOk(PartFeatureSemantics.resolveHoleThroughAll("through-all", false, true, true, false, null));
+  Expect.that(hThrough.throughAll);
+  final hBlind = unwrapOk(PartFeatureSemantics.resolveHoleThroughAll("through-all", false, false, true, true, 8.0));
+  Expect.that(!hBlind.throughAll);
+  Expect.near(hBlind.depth, 8.0, 1e-9);
+  Expect.that(PartFeatureSemantics.resolveHoleThroughAll("blind", true, true, true, true, 8.0).isErr());
+  Expect.that(PartFeatureSemantics.resolveHoleThroughAll("through-all", true, false, true, true, 8.0).isErr());
+  Expect.that(PartFeatureSemantics.resolveHoleThroughAll("through-all", false, false, true, false, null).isErr());
+
+  // 4. Bolt-circle pattern resolution & center placement
+  Expect.that(unwrapOk(PartFeatureSemantics.resolveBoltCircle(null, null, null, 0.0, 360.0)) == null);
+  final bc6 = unwrapOk(PartFeatureSemantics.resolveBoltCircle(60.0, null, 6.0, 0.0, 360.0));
+  Expect.that(bc6 != null);
+  if (bc6 != null) {
+    Expect.near(bc6.radius, 30.0, 1e-9);
+    Expect.equal(bc6.count, 6);
+    final pts = PartFeatureSemantics.boltCircleHoleCenters(5.0, -2.0, bc6);
+    Expect.equal(pts.length, 6);
+    Expect.near(pts[0].x, 35.0, 1e-9);
+    Expect.near(pts[0].y, -2.0, 1e-9);
+    Expect.near(pts[3].x, -25.0, 1e-9);
+    Expect.near(pts[3].y, -2.0, 1e-9);
+  }
+  final bcPartial = unwrapOk(PartFeatureSemantics.resolveBoltCircle(null, 20.0, 3.0, 0.0, 180.0));
+  Expect.that(bcPartial != null);
+  if (bcPartial != null) {
+    final pts = PartFeatureSemantics.boltCircleHoleCenters(0.0, 0.0, bcPartial);
+    Expect.equal(pts.length, 3);
+    Expect.near(pts[0].x, 20.0, 1e-9);
+    Expect.near(pts[1].y, 20.0, 1e-9);
+    Expect.near(pts[2].x, -20.0, 1e-9);
+  }
+  // Reject conflicting dia+rad, missing count, count=0, non-positive span
+  Expect.that(PartFeatureSemantics.resolveBoltCircle(40.0, 20.0, 4.0, 0.0, 360.0).isErr());
+  Expect.that(PartFeatureSemantics.resolveBoltCircle(40.0, null, null, 0.0, 360.0).isErr());
+  Expect.that(PartFeatureSemantics.resolveBoltCircle(null, null, 4.0, 0.0, 360.0).isErr());
+  Expect.that(PartFeatureSemantics.resolveBoltCircle(40.0, null, 0.0, 0.0, 360.0).isErr());
+  Expect.that(PartFeatureSemantics.resolveBoltCircle(40.0, null, 4.0, 0.0, 0.0).isErr());
+}

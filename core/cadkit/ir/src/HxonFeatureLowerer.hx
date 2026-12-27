@@ -3,8 +3,10 @@ package cadkit.ir;
 import cadkit.ir.FeatureGraphCurveOps.Vec3;
 import cadkit.ir.FeatureGraphLowerer.LoweredPlane3D;
 import cadkit.ir.FeatureGraphLowerer.LoweredProfile2D;
+import cadkit.ir.FeatureGraphProgram.FeatureGraphBounds;
 import cadkit.ir.HxonLowererValues.HxonBlockEntry;
 import cadkit.ir.HxonLowererValues.HxonBoxTrackMeta;
+import cadkit.ir.HxonLowererValues.HxonCylTrackMeta;
 import cadkit.ir.HxonLowererValues.HxonDatumAxis;
 import cadkit.ir.HxonLowererValues.HxonLoweredPath3D;
 import componentkit.Blueprint.BlueprintFeature;
@@ -14,14 +16,25 @@ import std.expression.Value;
 
 /** Shared lowering state passed across 3D feature lowerer helpers during a document pass. */
 class HxonLowererState {
+  public var lastSolidId:Null<String> = null;
 
   public function new(public final eval:Evaluator, public final profileLookup:Map<String, LoweredProfile2D>,
       public final pathLookup:Map<String, HxonLoweredPath3D>, public final profileSupportLookup:Map<String, String>,
       public final loweredFeatures:Array<BlueprintFeature>, public final idByRef:Map<String, String>,
-      public final boxMetaById:Map<String, HxonBoxTrackMeta>, public final consumed:Map<String, Bool>,
+      public final boxMetaById:Map<String, HxonBoxTrackMeta>,
+      public final cylMetaById:Map<String, HxonCylTrackMeta>, public final consumed:Map<String, Bool>,
       public final resolveRef:(Null<String>) -> Null<String>,
       public final resolveDatumPlaneRef:(String) -> Null<LoweredPlane3D>,
       public final resolveDatumAxisRef:(String) -> Null<HxonDatumAxis>) {}
+
+  /** Estimate tight local-space AABB for an already-lowered solid feature ID via `FeatureGraphBoundsEstimator`. */
+  public function estimateTargetBounds(targetId:String):Null<FeatureGraphBounds> {
+    if (loweredFeatures.length == 0) return null;
+    return switch FeatureGraphProgram.fromFeatures(loweredFeatures, 0, "hxon-", targetId, "HxonBounds") {
+      case Ok(prog): FeatureGraphProgram.estimateBounds(prog);
+      case Err(_): null;
+    };
+  }
 }
 
 /**
@@ -48,6 +61,7 @@ class HxonFeatureLowerer {
       case "thread": HxonProfileFeatureLowerer.lowerThread(state, node, prefix, featId);
       case "shell": lowerShell(state, node, prefix, featId);
       case "mirror": lowerMirror(state, node, prefix, featId);
+      case "split": lowerSplit(state, node, prefix, featId);
       case "draft": lowerDraft(state, node, prefix, featId);
       case "fillet", "chamfer": lowerFinish(state, node, prefix, featId);
       case "boolean": lowerBoolean(state, node, prefix, featId);
@@ -156,6 +170,14 @@ class HxonFeatureLowerer {
       "origin_z" => Number(oz, "length"),
       "axis" => List([Number(axis.x, ""), Number(axis.y, ""), Number(axis.z, "")])
     ]));
+    state.cylMetaById.set(featId, {
+      origin: {x: ox, y: oy, z: oz},
+      axis: axis,
+      from: fromVal,
+      to: toOpt,
+      radius: radOpt,
+      faceHoles: Map()
+    });
     return true;
   }
 
@@ -163,48 +185,40 @@ class HxonFeatureLowerer {
     final eval = state.eval;
     final doCut = HxonLowererValues.resolveBool(eval, '$prefix.cut', true);
     final style = HxonLowererValues.resolveText(eval, '$prefix.style', "plain");
-    final mode = HxonLowererValues.resolveText(eval, '$prefix.mode', "through-all");
+    final rawMode = HxonLowererValues.resolveText(eval, '$prefix.mode', "through-all");
+    final hasExplicitMode = node.field("mode") != null;
+    final hasExplicitThroughAll = node.field("through_all") != null;
+    final throughAllVal = HxonLowererValues.resolveBool(eval, '$prefix.through_all', false);
+    final hasExplicitDepth = node.field("depth") != null;
+    final depthOpt = hasExplicitDepth ? HxonLowererValues.resolveOptNum(eval, '$prefix.depth') : 1.0;
+    final resolvedDepth = switch PartFeatureSemantics.resolveHoleThroughAll(rawMode, hasExplicitMode,
+      throughAllVal, hasExplicitThroughAll, hasExplicitDepth, depthOpt) {
+        case Ok(v): v;
+        case Err(_): return false;
+      };
+    final isThrough = resolvedDepth.throughAll;
+    final depth = resolvedDepth.depth;
     final facePos = HxonLowererValues.resolveText(eval, '$prefix.face_position', "max");
     if (!doCut || (style != "plain" && style != "counterbore" && style != "countersink")
       || node.field("face_name") != null
-      || (mode != "through-all" && mode != "blind") || (facePos != "max" && facePos != "min")) {
+      || (facePos != "max" && facePos != "min")) {
       return false;
     }
     final targetId = state.resolveRef(HxonLowererValues.fieldRefId(node, "target"));
-    final targetBox = targetId != null ? state.boxMetaById.get(targetId) : null;
+    if (targetId == null) return false;
+    final targetBox = state.boxMetaById.get(targetId);
+    final targetCyl = targetBox == null ? state.cylMetaById.get(targetId) : null;
     final rawAxis = HxonLowererValues.resolveUnitVec3(eval, '$prefix.face_axis', {x: 0.0, y: 0.0, z: 1.0});
-    final snappedAxis = rawAxis != null ? HxonLowererValues.snapCardinalAxis(rawAxis) : null;
-    if (targetId == null || targetBox == null || snappedAxis == null) return false;
-
-    final normal = facePos == "max" ? snappedAxis : FeatureGraphCurveOps.scale3(snappedAxis, -1.0);
-    final oppNormal = FeatureGraphCurveOps.scale3(normal, -1.0);
-    final faceKey = HxonLowererValues.cardinalFaceKey(normal);
-    final oppFaceKey = HxonLowererValues.cardinalFaceKey(oppNormal);
-
-    final cx = (targetBox.xmin + targetBox.xmax) * 0.5;
-    final cy = (targetBox.ymin + targetBox.ymax) * 0.5;
-    final cz = (targetBox.zmin + targetBox.zmax) * 0.5;
-    final hx = (targetBox.xmax - targetBox.xmin) * 0.5;
-    final hy = (targetBox.ymax - targetBox.ymin) * 0.5;
-    final hz = (targetBox.zmax - targetBox.zmin) * 0.5;
-
-    final xDir = HxonLowererValues.holeXDirection(normal);
-    final yDir = FeatureGraphCurveOps.cross3(normal, xDir);
-    final faceCenter:Vec3 = {x: cx + normal.x * hx, y: cy + normal.y * hy, z: cz + normal.z * hz};
-    final halfU = Math.abs(xDir.x) * hx + Math.abs(xDir.y) * hy + Math.abs(xDir.z) * hz;
-    final halfV = Math.abs(yDir.x) * hx + Math.abs(yDir.y) * hy + Math.abs(yDir.z) * hz;
-    final span = 2.0 * (Math.abs(normal.x) * hx + Math.abs(normal.y) * hy + Math.abs(normal.z) * hz);
+    if (rawAxis == null || (targetBox == null && targetCyl == null)) return false;
 
     final diameter = HxonLowererValues.resolveOptNum(eval, '$prefix.diameter');
     final hxOff = HxonLowererValues.resolveNum(eval, '$prefix.x', 0.0);
     final hyOff = HxonLowererValues.resolveNum(eval, '$prefix.y', 0.0);
-    final depth = HxonLowererValues.resolveNum(eval, '$prefix.depth', 1.0);
     if (diameter == null || !Math.isFinite(diameter) || diameter <= 0.0
       || !Math.isFinite(hxOff) || !Math.isFinite(hyOff)) {
       return false;
     }
     final hr = diameter * 0.5;
-    if (mode == "blind" && (!Math.isFinite(depth) || depth <= 0.0 || depth >= span - 1e-3)) return false;
 
     final cboreRad = node.field("counterbore_radius") != null
       ? HxonLowererValues.resolveOptNum(eval, '$prefix.counterbore_radius')
@@ -232,6 +246,28 @@ class HxonFeatureLowerer {
       return false;
     }
 
+    final bcdOpt = node.field("bolt_circle_diameter") != null
+      ? HxonLowererValues.resolveOptNum(eval, '$prefix.bolt_circle_diameter')
+      : null;
+    final bcrOpt = node.field("bolt_circle_radius") != null
+      ? HxonLowererValues.resolveOptNum(eval, '$prefix.bolt_circle_radius')
+      : null;
+    final countOpt = node.field("count") != null
+      ? HxonLowererValues.resolveOptNum(eval, '$prefix.count')
+      : null;
+    if ((node.field("bolt_circle_diameter") != null && bcdOpt == null)
+      || (node.field("bolt_circle_radius") != null && bcrOpt == null)
+      || (node.field("count") != null && countOpt == null)) {
+      return false;
+    }
+    final bcStartDeg = HxonLowererValues.resolveAngleDeg(eval, '$prefix.start_angle', 0.0);
+    final bcSpanDeg = HxonLowererValues.resolveAngleDeg(eval, '$prefix.span_angle', 360.0);
+    final boltCircle = switch PartFeatureSemantics.resolveBoltCircle(bcdOpt, bcrOpt, countOpt,
+      bcStartDeg, bcSpanDeg) {
+        case Ok(v): v;
+        case Err(_): return false;
+      };
+
     final recessDia:Null<Float> = (style == "counterbore" || style == "countersink"
       || node.field("recess_diameter") != null)
       ? HxonLowererValues.resolveNum(eval, '$prefix.recess_diameter', 1.0)
@@ -243,7 +279,67 @@ class HxonFeatureLowerer {
       ? HxonLowererValues.resolveAngleDeg(eval, '$prefix.included_angle', 90.0)
       : null;
 
-    final availableDepth = mode == "blind" ? depth : span;
+    var normal:Vec3;
+    var faceCenter:Vec3;
+    var xDir:Vec3;
+    var yDir:Vec3;
+    var span:Float;
+    var faceArea:Float;
+    var faceKey:String;
+    var oppFaceKey:String;
+    var existingHoles:Array<HxonLowererValues.HxonFaceHoleRecord>;
+    var halfU = 0.0;
+    var halfV = 0.0;
+    var cylRadius = 0.0;
+    var isBoxTarget = false;
+
+    if (targetBox != null) {
+      final snappedAxis = HxonLowererValues.snapCardinalAxis(rawAxis);
+      if (snappedAxis == null) return false;
+      isBoxTarget = true;
+      normal = facePos == "max" ? snappedAxis : FeatureGraphCurveOps.scale3(snappedAxis, -1.0);
+      final oppNormal = FeatureGraphCurveOps.scale3(normal, -1.0);
+      faceKey = HxonLowererValues.cardinalFaceKey(normal);
+      oppFaceKey = HxonLowererValues.cardinalFaceKey(oppNormal);
+
+      final cx = (targetBox.xmin + targetBox.xmax) * 0.5;
+      final cy = (targetBox.ymin + targetBox.ymax) * 0.5;
+      final cz = (targetBox.zmin + targetBox.zmax) * 0.5;
+      final hx = (targetBox.xmax - targetBox.xmin) * 0.5;
+      final hy = (targetBox.ymax - targetBox.ymin) * 0.5;
+      final hz = (targetBox.zmax - targetBox.zmin) * 0.5;
+
+      xDir = HxonLowererValues.holeXDirection(normal);
+      yDir = FeatureGraphCurveOps.cross3(normal, xDir);
+      faceCenter = {x: cx + normal.x * hx, y: cy + normal.y * hy, z: cz + normal.z * hz};
+      halfU = Math.abs(xDir.x) * hx + Math.abs(xDir.y) * hy + Math.abs(xDir.z) * hz;
+      halfV = Math.abs(yDir.x) * hx + Math.abs(yDir.y) * hy + Math.abs(yDir.z) * hz;
+      span = 2.0 * (Math.abs(normal.x) * hx + Math.abs(normal.y) * hy + Math.abs(normal.z) * hz);
+      faceArea = 4.0 * halfU * halfV;
+      existingHoles = targetBox.faceHoles.get(faceKey) ?? [];
+    } else if (targetCyl != null) {
+      final dotAx = FeatureGraphCurveOps.dot3(rawAxis, targetCyl.axis);
+      if (Math.abs(dotAx) < 1.0 - 1e-6) return false;
+      final alignedAxis = dotAx >= 0.0 ? targetCyl.axis : FeatureGraphCurveOps.scale3(targetCyl.axis, -1.0);
+      normal = facePos == "max" ? alignedAxis : FeatureGraphCurveOps.scale3(alignedAxis, -1.0);
+      final isTopEnd = FeatureGraphCurveOps.dot3(normal, targetCyl.axis) > 0.0;
+      faceKey = isTopEnd ? "top" : "bottom";
+      oppFaceKey = isTopEnd ? "bottom" : "top";
+      final station = isTopEnd ? targetCyl.to : targetCyl.from;
+      faceCenter = HxonLowererValues.add3(targetCyl.origin, FeatureGraphCurveOps.scale3(targetCyl.axis, station));
+      xDir = HxonLowererValues.holeXDirection(normal);
+      yDir = FeatureGraphCurveOps.cross3(normal, xDir);
+      span = targetCyl.to - targetCyl.from;
+      cylRadius = targetCyl.radius;
+      faceArea = Math.PI * cylRadius * cylRadius;
+      existingHoles = targetCyl.faceHoles.get(faceKey) ?? [];
+    } else {
+      return false;
+    }
+
+    if (!isThrough && (!Math.isFinite(depth) || depth <= 0.0 || depth >= span - 1e-3)) return false;
+
+    final availableDepth = isThrough ? span : depth;
     final recess = switch PartFeatureSemantics.resolveHoleRecess(hr, availableDepth, style, recessDia, recessDep,
       incAngleDeg, cboreRad, cboreDia, cboreDep, csinkRad, csinkDia, csinkAng) {
         case Ok(v): v;
@@ -259,8 +355,6 @@ class HxonFeatureLowerer {
         sr;
     };
 
-    final existingHoles = targetBox.faceHoles.get(faceKey) ?? [];
-    final faceArea = 4.0 * halfU * halfV;
     var removedArea = 0.0;
     var sumAu = 0.0;
     var sumAv = 0.0;
@@ -274,67 +368,127 @@ class HxonFeatureLowerer {
     if (remainingArea <= 1e-6) return false;
     final centroidU = -sumAu / remainingArea;
     final centroidV = -sumAv / remainingArea;
-    final hu = centroidU + hxOff;
-    final hv = centroidV + hyOff;
 
-    if (Math.abs(hu) + entryRadius >= halfU - 1e-3 || Math.abs(hv) + entryRadius >= halfV - 1e-3) return false;
-    for (h in existingHoles) {
-      final du = hu - h.u;
-      final dv = hv - h.v;
-      if (Math.sqrt(du * du + dv * dv) <= entryRadius + h.r + 1e-3) return false;
+    final centers = boltCircle != null
+      ? PartFeatureSemantics.boltCircleHoleCenters(hxOff, hyOff, boltCircle)
+      : [{x: hxOff, y: hyOff}];
+
+    final placedUV:Array<{u:Float, v:Float}> = [];
+    for (idx in 0...centers.length) {
+      final hu = centroidU + centers[idx].x;
+      final hv = centroidV + centers[idx].y;
+      if (isBoxTarget) {
+        if (Math.abs(hu) + entryRadius >= halfU - 1e-3 || Math.abs(hv) + entryRadius >= halfV - 1e-3) return false;
+      } else {
+        if (Math.sqrt(hu * hu + hv * hv) + entryRadius >= cylRadius - 1e-3) return false;
+      }
+      for (h in existingHoles) {
+        final du = hu - h.u;
+        final dv = hv - h.v;
+        if (Math.sqrt(du * du + dv * dv) <= entryRadius + h.r + 1e-3) return false;
+      }
+      for (prev in placedUV) {
+        final du = hu - prev.u;
+        final dv = hv - prev.v;
+        if (Math.sqrt(du * du + dv * dv) <= 2.0 * entryRadius + 1e-3) return false;
+      }
+      placedUV.push({u: hu, v: hv});
     }
 
-    final margin = Math.max(1e-7 * Math.max(1.0, span), 1e-7);
-    final boreLength = mode == "blind" ? depth + margin : span + 2.0 * margin;
-    final localOrigin = HxonLowererValues.add3(HxonLowererValues.add3(faceCenter,
-      FeatureGraphCurveOps.scale3(xDir, hu)),
-      HxonLowererValues.add3(FeatureGraphCurveOps.scale3(yDir, hv), FeatureGraphCurveOps.scale3(normal, margin)));
+    final oppNormal = FeatureGraphCurveOps.scale3(normal, -1.0);
+    final margin = Math.max(0.25, 1e-3 * Math.max(1.0, span));
+    final boreLength = isThrough ? span + 2.0 * margin : depth + margin;
 
-    final holeFields:Map<String, Value> = [
-      "target" => Text(targetId),
-      "radius" => Number(hr, "length"),
-      "ox" => Number(localOrigin.x, "length"),
-      "oy" => Number(localOrigin.y, "length"),
-      "oz" => Number(localOrigin.z, "length"),
-      "axis" => List([Number(oppNormal.x, ""), Number(oppNormal.y, ""), Number(oppNormal.z, "")]),
-      "from" => Number(0.0, "length"),
-      "to" => Number(boreLength, "length")
-    ];
-    switch recess {
-      case HolePlain:
-      case HoleCounterbore(rr, rd):
-        holeFields.set("counterboreRadius", Number(rr, "length"));
-        holeFields.set("counterboreDepth", Number(rd, "length"));
-        holeFields.set("entryMargin", Number(margin, "length"));
-      case HoleCountersink(sr, angDeg, _):
-        holeFields.set("countersinkRadius", Number(sr, "length"));
-        holeFields.set("countersinkAngle", Number(angDeg, ""));
-        holeFields.set("entryMargin", Number(margin, "length"));
+    var curTargetId = targetId;
+    for (idx in 0...placedUV.length) {
+      final hu = placedUV[idx].u;
+      final hv = placedUV[idx].v;
+      final localOrigin = HxonLowererValues.add3(HxonLowererValues.add3(faceCenter,
+        FeatureGraphCurveOps.scale3(xDir, hu)),
+        HxonLowererValues.add3(FeatureGraphCurveOps.scale3(yDir, hv), FeatureGraphCurveOps.scale3(normal, margin)));
+      final opFeatId = idx + 1 == placedUV.length ? featId : '${featId}__bc$idx';
+      final holeFields:Map<String, Value> = [
+        "target" => Text(curTargetId),
+        "radius" => Number(hr, "length"),
+        "ox" => Number(localOrigin.x, "length"),
+        "oy" => Number(localOrigin.y, "length"),
+        "oz" => Number(localOrigin.z, "length"),
+        "axis" => List([Number(oppNormal.x, ""), Number(oppNormal.y, ""), Number(oppNormal.z, "")]),
+        "from" => Number(0.0, "length"),
+        "to" => Number(boreLength, "length")
+      ];
+      switch recess {
+        case HolePlain:
+        case HoleCounterbore(rr, rd):
+          holeFields.set("counterboreRadius", Number(rr, "length"));
+          holeFields.set("counterboreDepth", Number(rd, "length"));
+          holeFields.set("entryMargin", Number(margin, "length"));
+        case HoleCountersink(sr, angDeg, _):
+          holeFields.set("countersinkRadius", Number(sr, "length"));
+          holeFields.set("countersinkAngle", Number(angDeg, ""));
+          holeFields.set("entryMargin", Number(margin, "length"));
+      }
+      state.loweredFeatures.push(BlueprintFeature(opFeatId, "hole", holeFields));
+      state.consumed.set(curTargetId, true);
+      curTargetId = opFeatId;
     }
 
-    state.loweredFeatures.push(BlueprintFeature(featId, "hole", holeFields));
-    state.consumed.set(targetId, true);
-
-    final nextMeta = HxonLowererValues.cloneBoxMeta(targetBox);
-    final nextFaceList = nextMeta.faceHoles.get(faceKey) ?? [];
-    nextFaceList.push({u: hu, v: hv, r: entryRadius});
-    nextMeta.faceHoles.set(faceKey, nextFaceList);
-    if (mode == "through-all") {
+    if (targetBox != null) {
+      final nextMeta = HxonLowererValues.cloneBoxMeta(targetBox);
+      final nextFaceList = nextMeta.faceHoles.get(faceKey) ?? [];
+      final cx = (targetBox.xmin + targetBox.xmax) * 0.5;
+      final cy = (targetBox.ymin + targetBox.ymax) * 0.5;
+      final cz = (targetBox.zmin + targetBox.zmax) * 0.5;
+      final hx = (targetBox.xmax - targetBox.xmin) * 0.5;
+      final hy = (targetBox.ymax - targetBox.ymin) * 0.5;
+      final hz = (targetBox.zmax - targetBox.zmin) * 0.5;
       final oppCenter:Vec3 = {x: cx + oppNormal.x * hx, y: cy + oppNormal.y * hy, z: cz + oppNormal.z * hz};
       final oppXDir = HxonLowererValues.holeXDirection(oppNormal);
       final oppYDir = FeatureGraphCurveOps.cross3(oppNormal, oppXDir);
-      final rel = FeatureGraphCurveOps.sub3(HxonLowererValues.add3(faceCenter,
-        HxonLowererValues.add3(FeatureGraphCurveOps.scale3(xDir, hu), FeatureGraphCurveOps.scale3(yDir, hv))),
-        oppCenter);
       final oppList = nextMeta.faceHoles.get(oppFaceKey) ?? [];
-      oppList.push({
-        u: FeatureGraphCurveOps.dot3(rel, oppXDir),
-        v: FeatureGraphCurveOps.dot3(rel, oppYDir),
-        r: hr
-      });
-      nextMeta.faceHoles.set(oppFaceKey, oppList);
+      for (uv in placedUV) {
+        nextFaceList.push({u: uv.u, v: uv.v, r: entryRadius});
+        if (isThrough) {
+          final rel = FeatureGraphCurveOps.sub3(HxonLowererValues.add3(faceCenter,
+            HxonLowererValues.add3(FeatureGraphCurveOps.scale3(xDir, uv.u), FeatureGraphCurveOps.scale3(yDir, uv.v))),
+            oppCenter);
+          oppList.push({
+            u: FeatureGraphCurveOps.dot3(rel, oppXDir),
+            v: FeatureGraphCurveOps.dot3(rel, oppYDir),
+            r: hr
+          });
+        }
+      }
+      nextMeta.faceHoles.set(faceKey, nextFaceList);
+      if (isThrough) nextMeta.faceHoles.set(oppFaceKey, oppList);
+      state.boxMetaById.set(featId, nextMeta);
+    } else if (targetCyl != null) {
+      final nextCyl = HxonLowererValues.cloneCylMeta(targetCyl);
+      final nextFaceList = nextCyl.faceHoles.get(faceKey) ?? [];
+      final isTopEnd = faceKey == "top";
+      final oppStation = isTopEnd ? targetCyl.from : targetCyl.to;
+      final oppCenter = HxonLowererValues.add3(targetCyl.origin,
+        FeatureGraphCurveOps.scale3(targetCyl.axis, oppStation));
+      final oppXDir = HxonLowererValues.holeXDirection(oppNormal);
+      final oppYDir = FeatureGraphCurveOps.cross3(oppNormal, oppXDir);
+      final oppList = nextCyl.faceHoles.get(oppFaceKey) ?? [];
+      for (uv in placedUV) {
+        nextFaceList.push({u: uv.u, v: uv.v, r: entryRadius});
+        if (isThrough) {
+          final rel = FeatureGraphCurveOps.sub3(HxonLowererValues.add3(faceCenter,
+            HxonLowererValues.add3(FeatureGraphCurveOps.scale3(xDir, uv.u), FeatureGraphCurveOps.scale3(yDir, uv.v))),
+            oppCenter);
+          oppList.push({
+            u: FeatureGraphCurveOps.dot3(rel, oppXDir),
+            v: FeatureGraphCurveOps.dot3(rel, oppYDir),
+            r: hr
+          });
+        }
+      }
+      nextCyl.faceHoles.set(faceKey, nextFaceList);
+      if (isThrough) nextCyl.faceHoles.set(oppFaceKey, oppList);
+      state.cylMetaById.set(featId, nextCyl);
     }
-    state.boxMetaById.set(featId, nextMeta);
     return true;
   }
 
@@ -538,6 +692,113 @@ class HxonFeatureLowerer {
       "keepOriginal" => Boolean(keepOriginal)
     ]));
     state.consumed.set(sourceId, true);
+    return true;
+  }
+
+  static function lowerSplit(state:HxonLowererState, node:Block, prefix:String, featId:String):Bool {
+    final eval = state.eval;
+    final targetId = if (node.field("target") != null) {
+      state.resolveRef(HxonLowererValues.fieldRefId(node, "target"));
+    } else {
+      state.lastSolidId;
+    };
+    if (targetId == null) return false;
+
+    final hasPlaneField = node.field("plane") != null;
+    final dpRef = HxonLowererValues.fieldRefId(node, "plane");
+    final dp = dpRef != null ? state.resolveDatumPlaneRef(dpRef) : null;
+    if (hasPlaneField && dp == null) return false;
+
+    final hasOrigin = node.field("origin") != null;
+    final rawOrigin = hasOrigin ? HxonLowererValues.resolveRawVec3(eval, '$prefix.origin') : {x: 0.0, y: 0.0, z: 0.0};
+    if (hasOrigin && rawOrigin == null) return false;
+    final hasNormal = node.field("normal") != null;
+    final rawNormal = hasNormal
+      ? HxonLowererValues.resolveRawVec3(eval, '$prefix.normal')
+      : {x: 0.0, y: 0.0, z: 1.0};
+    if (hasNormal && rawNormal == null) return false;
+
+    final offsetVal = HxonLowererValues.resolveNum(eval, '$prefix.offset', 0.0);
+    final rawKeep = HxonLowererValues.resolveText(eval, '$prefix.keep', "positive");
+    final resolved = switch PartFeatureSemantics.resolveSplitPlane(dp != null,
+      dp != null ? dp.ox : 0.0, dp != null ? dp.oy : 0.0, dp != null ? dp.oz : 0.0,
+      dp != null ? dp.nx : 0.0, dp != null ? dp.ny : 0.0, dp != null ? dp.nz : 1.0,
+      hasOrigin, rawOrigin?.x ?? 0.0, rawOrigin?.y ?? 0.0, rawOrigin?.z ?? 0.0,
+      hasNormal, rawNormal?.x ?? 0.0, rawNormal?.y ?? 0.0, rawNormal?.z ?? 1.0,
+      offsetVal, rawKeep) {
+        case Ok(v): v;
+        case Err(_): return false;
+      };
+
+    state.loweredFeatures.push(BlueprintFeature(featId, "split", [
+      "target" => Text(targetId),
+      "origin" => List([
+        Number(resolved.ox, "length"),
+        Number(resolved.oy, "length"),
+        Number(resolved.oz, "length")
+      ]),
+      "normal" => List([Number(resolved.nx, ""), Number(resolved.ny, ""), Number(resolved.nz, "")]),
+      "keep" => Text(resolved.keepNegative ? "negative" : "positive")
+    ]));
+    state.consumed.set(targetId, true);
+
+    final keepN:Vec3 = resolved.keepNegative
+      ? {x: -resolved.nx, y: -resolved.ny, z: -resolved.nz}
+      : {x: resolved.nx, y: resolved.ny, z: resolved.nz};
+    final targetBox = state.boxMetaById.get(targetId);
+    final snappedKeep = HxonLowererValues.snapCardinalAxis(keepN);
+    if (targetBox != null && snappedKeep != null && !targetBox.faceHoles.keys().hasNext()) {
+      var xmin = targetBox.xmin;
+      var xmax = targetBox.xmax;
+      var ymin = targetBox.ymin;
+      var ymax = targetBox.ymax;
+      var zmin = targetBox.zmin;
+      var zmax = targetBox.zmax;
+      if (snappedKeep.x > 0.5) xmin = Math.max(xmin, resolved.ox)
+      else if (snappedKeep.x < -0.5) xmax = Math.min(xmax, resolved.ox)
+      else if (snappedKeep.y > 0.5) ymin = Math.max(ymin, resolved.oy)
+      else if (snappedKeep.y < -0.5) ymax = Math.min(ymax, resolved.oy)
+      else if (snappedKeep.z > 0.5) zmin = Math.max(zmin, resolved.oz)
+      else if (snappedKeep.z < -0.5) zmax = Math.min(zmax, resolved.oz);
+      if (xmax > xmin + 1e-6 && ymax > ymin + 1e-6 && zmax > zmin + 1e-6) {
+        state.boxMetaById.set(featId, {
+          xmin: xmin,
+          xmax: xmax,
+          ymin: ymin,
+          ymax: ymax,
+          zmin: zmin,
+          zmax: zmax,
+          faceHoles: Map()
+        });
+      }
+    } else {
+      final targetCyl = state.cylMetaById.get(targetId);
+      if (targetCyl != null && !targetCyl.faceHoles.keys().hasNext()) {
+        final dotAx = FeatureGraphCurveOps.dot3(keepN, targetCyl.axis);
+        if (Math.abs(dotAx) > 1.0 - 1e-6) {
+          final planeStation = FeatureGraphCurveOps.dot3(FeatureGraphCurveOps.sub3({
+            x: resolved.ox,
+            y: resolved.oy,
+            z: resolved.oz
+          }, targetCyl.origin),
+            targetCyl.axis);
+          var fromVal = targetCyl.from;
+          var toVal = targetCyl.to;
+          if (dotAx > 0.0) fromVal = Math.max(fromVal, planeStation)
+          else toVal = Math.min(toVal, planeStation);
+          if (toVal > fromVal + 1e-6) {
+            state.cylMetaById.set(featId, {
+              origin: targetCyl.origin,
+              axis: targetCyl.axis,
+              from: fromVal,
+              to: toVal,
+              radius: targetCyl.radius,
+              faceHoles: Map()
+            });
+          }
+        }
+      }
+    }
     return true;
   }
 

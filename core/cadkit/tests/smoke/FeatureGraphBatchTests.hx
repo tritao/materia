@@ -2097,6 +2097,7 @@ part "Drafted Housing" #dh01 {
     testMirrorAndDraftParity();
     testHelixAndRibParity();
     testCounterboreCountersinkAndThreadParity();
+    testWave6SplitThroughAllAndBoltCircleParity();
   }
 
   /** Wave 4: Parametric Helix Sweep + Structural Rib (OCCT vs Manifold strict parity + .part.hxon). */
@@ -2469,5 +2470,93 @@ part "Drafted Housing" #dh01 {
 
     checkNoHandleLeaks(before, "testCounterboreCountersinkAndThreadParity");
     println("Wave 5 Counterbore/Countersink & Parametric Thread parity: PASS!");
+  }
+
+  /** Wave 6: Split/Trim by Datum Plane + through_all End Conditions + Bolt-Circle Hole Pattern parity. */
+  static function testWave6SplitThroughAllAndBoltCircleParity():Void {
+    final before = CadKit.resourceCountsGetChecked();
+    final cases:Array<{id:String, source:String, maxRelErr:Float}> = [
+      {
+        id: "test/wave6-split-datum-plane",
+        source: 'part "Split Datum" #w6sd {\n'
+          + '  length_unit = "mm"\n'
+          + '  datumPlane "TrimPlane" #dp1 { base = "XY" offset = 7mm }\n'
+          + '  block "Base" #b1 { x = 40mm y = 30mm z = 20mm }\n'
+          + '  split "KeepTop" #s1 { plane = #dp1 keep = "positive" }\n'
+          + '}\n',
+        maxRelErr: 0.002
+      },
+      {
+        id: "test/wave6-split-oblique-neg",
+        source: 'part "Split Oblique" #w6so {\n'
+          + '  length_unit = "mm"\n'
+          + '  block "Base" #b1 { x = 40mm y = 30mm z = 20mm }\n'
+          + '  split "Bevel" #s1 { origin = [0, 0, 10] normal = [1, 0, 1] keep = "negative" }\n'
+          + '}\n',
+        maxRelErr: 0.002
+      },
+      {
+        id: "test/wave6-extrude-cut-through-all",
+        source: 'part "Through Cut" #w6ec {\n'
+          + '  length_unit = "mm"\n'
+          + '  block "Base" #b1 { x = 60mm y = 40mm z = 22mm }\n'
+          + '  sketch "Slot" #sk1 { profile = "slot" width = 24mm height = 10mm plane = "XY" z = 11mm }\n'
+          + '  extrude "CutSlot" #e1 { source = #sk1 target = #b1 mode = "cut" through_all = true symmetric = true }\n'
+          + '}\n',
+        maxRelErr: 0.005
+      },
+      {
+        id: "test/wave6-bolt-circle-flange-split",
+        source: 'part "Mounting Flange" #w6mf {\n'
+          + '  length_unit = "mm"\n'
+          + '  cylinder "Disc" #c1 { radius = 40mm from = 0mm to = 12mm }\n'
+          + '  hole "CenterBore" #h0 { target = #c1 diameter = 20mm through_all = true }\n'
+          + '  hole "BoltCircle" #h1 { target = #h0 diameter = 6mm counterbore_diameter = 11mm counterbore_depth = 4mm through_all = true bolt_circle_diameter = 56mm count = 6 start_angle = 0deg span_angle = 360deg }\n'
+          + '  split "HalfTrim" #s1 { origin = [0, 0, 0] normal = [0, 1, 0] keep = "positive" }\n'
+          + '}\n',
+        maxRelErr: 0.005
+      },
+      {
+        id: "test/wave6-partial-bolt-circle-csink",
+        source: 'part "Partial Bolt Plate" #w6pb {\n'
+          + '  length_unit = "mm"\n'
+          + '  block "Plate" #b1 { x = 80mm y = 80mm z = 14mm }\n'
+          + '  hole "ArcBolts" #h1 { target = #b1 diameter = 5mm countersink_diameter = 10mm countersink_angle = 90deg through_all = true bolt_circle_radius = 25mm count = 4 start_angle = 15deg span_angle = 180deg }\n'
+          + '}\n',
+        maxRelErr: 0.005
+      }
+    ];
+
+    for (tc in cases) {
+      final desc = expectOk(PartComponent.describe(tc.id, tc.source), '${tc.id} PartComponent.describe');
+      final bp = expectOk(desc.build(Map()), '${tc.id} build');
+      final occt = expectOk(BlueprintCompiler.compile(bp), '${tc.id} BlueprintCompiler.compile OCCT');
+      defer occt.close();
+      check(occt.document == null, '${tc.id} lowered .part.hxon executes via native batch');
+      final prev = expectOk(BlueprintCompiler.compileFastPreviewMesh(bp, 64, true),
+        '${tc.id} Manifold fast-preview strict');
+      check(prev.watertight && prev.skippedBrepOps == 0, '${tc.id} Manifold watertight');
+      final docHxon = expectOk(DocumentHxon.parse(tc.source), '${tc.id} DocumentHxon.parse');
+      defer docHxon.close();
+      final docVol = docHxon.result().volume();
+      final occtVol = occt.part.volume();
+      near(docVol, occtVol, '${tc.id} DocumentHxon vs BlueprintCompiler OCCT volume', occtVol * tc.maxRelErr);
+      near(prev.volume, occtVol, '${tc.id} Manifold vs OCCT volume', occtVol * tc.maxRelErr);
+      near(prev.volume, docVol, '${tc.id} Manifold vs DocumentHxon volume', docVol * tc.maxRelErr);
+      final db = docHxon.result().bounds();
+      final ob = occt.part.shape.bounds();
+      final mb = prev.bounds;
+      near(mb.get_min().get_x(), ob.get_min().get_x(), '${tc.id} Manifold vs OCCT minX', 0.05);
+      near(mb.get_max().get_x(), ob.get_max().get_x(), '${tc.id} Manifold vs OCCT maxX', 0.05);
+      near(mb.get_min().get_y(), ob.get_min().get_y(), '${tc.id} Manifold vs OCCT minY', 0.05);
+      near(mb.get_max().get_y(), ob.get_max().get_y(), '${tc.id} Manifold vs OCCT maxY', 0.05);
+      near(mb.get_min().get_z(), ob.get_min().get_z(), '${tc.id} Manifold vs OCCT minZ', 0.05);
+      near(mb.get_max().get_z(), ob.get_max().get_z(), '${tc.id} Manifold vs OCCT maxZ', 0.05);
+      near(db.get_min().get_z(), ob.get_min().get_z(), '${tc.id} DocHxon vs OCCT minZ', 0.05);
+      near(db.get_max().get_z(), ob.get_max().get_z(), '${tc.id} DocHxon vs OCCT maxZ', 0.05);
+    }
+
+    checkNoHandleLeaks(before, "testWave6SplitThroughAllAndBoltCircleParity");
+    println("Wave 6 Split/through_all/Bolt-Circle parity: PASS!");
   }
 }

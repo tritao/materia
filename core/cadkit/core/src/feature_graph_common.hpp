@@ -91,6 +91,8 @@ inline constexpr std::uint32_t kFeatureRibValidFlags =
     CAD_FEATURE_RIB_FLAG_OPEN_WEB |
     CAD_FEATURE_RIB_FLAG_SIDE_POSITIVE |
     CAD_FEATURE_RIB_FLAG_SIDE_NEGATIVE;
+inline constexpr std::uint32_t kFeatureSplitValidFlags =
+    CAD_FEATURE_SPLIT_FLAG_KEEP_NEGATIVE;
 inline constexpr double kMaxFeatureDraftAngleDeg = 85.0;
 
 struct FeatureGraphStatus {

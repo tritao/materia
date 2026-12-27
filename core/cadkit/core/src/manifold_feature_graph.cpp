@@ -51,6 +51,7 @@ bool op_uses_target(std::uint32_t opcode) {
     case CAD_FEATURE_OP_MIRROR:
     case CAD_FEATURE_OP_DRAFT:
     case CAD_FEATURE_OP_RIB:
+    case CAD_FEATURE_OP_SPLIT:
         return true;
     default:
         return false;
@@ -877,6 +878,30 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
                 } else {
                     produced.solid = std::move(rib_solid);
                 }
+                break;
+            }
+
+            case CAD_FEATURE_OP_SPLIT: {
+                const auto target_idx = static_cast<std::size_t>(op.target);
+                const manifold::Manifold& orig = materialize(target_idx);
+                const double n_len = std::sqrt(op.b.x * op.b.x + op.b.y * op.b.y + op.b.z * op.b.z);
+                const bool keep_neg = (op.flags & CAD_FEATURE_SPLIT_FLAG_KEEP_NEGATIVE) != 0u;
+                const double sign = keep_neg ? -1.0 : 1.0;
+                const manifold::vec3 keep_n(
+                    sign * op.b.x / n_len,
+                    sign * op.b.y / n_len,
+                    sign * op.b.z / n_len);
+                const double origin_offset =
+                    op.a.x * keep_n.x + op.a.y * keep_n.y + op.a.z * keep_n.z;
+                produced.solid = orig.TrimByPlane(keep_n, origin_offset);
+                const auto st = check_manifold_status(produced.solid, op_prefix(i, op.opcode));
+                if (!st.ok()) return st;
+                if (produced.solid.IsEmpty() || !(produced.solid.Volume() > 1e-9)) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_OPERATION_FAILED,
+                        op_prefix(i, op.opcode) + "split plane removes the entire solid");
+                }
+                consumed[target_idx] = true;
                 break;
             }
 

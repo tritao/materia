@@ -4,6 +4,7 @@ import cadkit.ir.FeatureGraphProgram.FeatureGraphProgramData;
 import cadkit.ir.HxonFeatureLowerer.HxonLowererState;
 import cadkit.ir.HxonLowererValues.HxonBlockEntry;
 import cadkit.ir.HxonLowererValues.HxonBoxTrackMeta;
+import cadkit.ir.HxonLowererValues.HxonCylTrackMeta;
 import cadkit.ir.HxonLowererValues.HxonDatumAxis;
 import cadkit.ir.HxonLowererValues.HxonLoweredPath3D;
 import componentkit.Blueprint.BlueprintFeature;
@@ -343,7 +344,7 @@ class FeatureGraphLowerer {
           return true;
 
         case "block", "cylinder", "extrude", "revolve", "loft", "sweep", "helix", "rib", "thread", "shell", "mirror",
-          "draft", "hole", "boolean", "linearPattern", "circularPattern", "fillet", "chamfer":
+          "split", "draft", "hole", "boolean", "linearPattern", "circularPattern", "fillet", "chamfer":
           final rec:HxonBlockEntry = {node: node, prefix: prefix, blockPath: blockPath};
           nodesInOrder.push(rec);
           nodeLookup.set(prefix, rec);
@@ -376,6 +377,7 @@ class FeatureGraphLowerer {
     final idByPrefix = Map<String, String>();
     final idByRef = Map<String, String>();
     final boxMetaById = Map<String, HxonBoxTrackMeta>();
+    final cylMetaById = Map<String, HxonCylTrackMeta>();
     final consumed = Map<String, Bool>();
     final visiting = Map<String, Bool>();
     var lastSolidId:Null<String> = null;
@@ -393,7 +395,7 @@ class FeatureGraphLowerer {
     }
 
     final state = HxonLowererState(eval, profileLookup, pathLookup, profileSupportLookup, loweredFeatures,
-      idByRef, boxMetaById, consumed, resolveRef, resolveDatumPlaneRef, resolveDatumAxisRef);
+      idByRef, boxMetaById, cylMetaById, consumed, resolveRef, resolveDatumPlaneRef, resolveDatumAxisRef);
 
     lowerRecord = function(rec:HxonBlockEntry):Null<String> {
       if (failed) return null;
@@ -417,6 +419,7 @@ class FeatureGraphLowerer {
       idByRef.set(rec.blockPath, featId);
       if (rec.node.id != null) idByRef.set(rec.node.id, featId);
       lastSolidId = featId;
+      state.lastSolidId = featId;
       return featId;
     };
 

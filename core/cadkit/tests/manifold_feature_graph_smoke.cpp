@@ -1931,6 +1931,102 @@ void test_counterbore_countersink_and_thread_parity() {
     assert_zero_handles();
 }
 
+void test_split_and_bolt_circle_parity() {
+    // 1. Axis-aligned and oblique 3D Splits: OCCT vs Manifold strict parity (< 0.5% volume, exact bbox)
+    {
+        std::vector<cad_feature_op> ops;
+        auto box = make_op(CAD_FEATURE_OP_BOX);
+        box.a = {-20.0, -15.0, 0.0};
+        box.b = {40.0, 30.0, 20.0};
+        ops.push_back(box);
+
+        auto sp = make_op(CAD_FEATURE_OP_SPLIT);
+        sp.target = 0;
+        sp.a = {0.0, 0.0, 7.0};
+        sp.b = {0.0, 0.0, 1.0};
+        sp.flags = CAD_FEATURE_SPLIT_FLAG_KEEP_POSITIVE;
+        ops.push_back(sp);
+        assert_parity_with_occt(ops, -1, 1e-4, 1e-4, 64u);
+
+        ops[1].flags = CAD_FEATURE_SPLIT_FLAG_KEEP_NEGATIVE;
+        assert_parity_with_occt(ops, -1, 1e-4, 1e-4, 64u);
+
+        // Oblique plane (1, 1, 1) through (2, 0, 10)
+        ops[1].a = {2.0, 0.0, 10.0};
+        ops[1].b = {1.0, 1.0, 1.0};
+        ops[1].flags = CAD_FEATURE_SPLIT_FLAG_KEEP_NEGATIVE;
+        assert_parity_with_occt(ops, -1, 1e-4, 1e-4, 64u);
+    }
+
+    // 2. Circular flange with 6-hole counterbored bolt circle + half-flange split trim
+    {
+        std::vector<cad_feature_op> ops;
+        auto disc = make_op(CAD_FEATURE_OP_CYLINDER);
+        disc.a = {0.0, 0.0, 0.0};
+        disc.b = {0.0, 0.0, 1.0};
+        disc.p0 = 0.0;
+        disc.p1 = 12.0;
+        disc.p2 = 40.0;
+        ops.push_back(disc);
+
+        int cur = 0;
+        const double bcr = 28.0;
+        for (int k = 0; k < 6; ++k) {
+            const double ang = (static_cast<double>(k) * 60.0) * (kPi / 180.0);
+            auto h = make_op(CAD_FEATURE_OP_HOLE);
+            h.target = cur;
+            h.flags = CAD_FEATURE_HOLE_FLAG_COUNTERBORE;
+            h.a = {bcr * std::cos(ang), bcr * std::sin(ang), 12.5};
+            h.b = {0.0, 0.0, -1.0};
+            h.p0 = 0.0;
+            h.p1 = 13.0;
+            h.p2 = 3.0;
+            h.p3 = 5.5;
+            h.c = {4.0, 0.5, 0.0};
+            cur = static_cast<int>(ops.size());
+            ops.push_back(h);
+        }
+
+        auto sp = make_op(CAD_FEATURE_OP_SPLIT);
+        sp.target = cur;
+        sp.a = {0.0, 0.0, 0.0};
+        sp.b = {0.0, 1.0, 0.0};
+        sp.flags = CAD_FEATURE_SPLIT_FLAG_KEEP_POSITIVE;
+        ops.push_back(sp);
+
+        assert_parity_with_occt(ops, -1, 5e-3, 1e-2, 64u);
+    }
+
+    // 3. Manifold empty split rejection & invalid argument validation (0 leaks)
+    {
+        std::vector<cad_feature_op> ops;
+        auto box = make_op(CAD_FEATURE_OP_BOX);
+        box.a = {0.0, 0.0, 0.0};
+        box.b = {20.0, 20.0, 10.0};
+        ops.push_back(box);
+
+        auto sp = make_op(CAD_FEATURE_OP_SPLIT);
+        sp.target = 0;
+        sp.a = {0.0, 0.0, 25.0};
+        sp.b = {0.0, 0.0, 1.0};
+        ops.push_back(sp);
+
+        cad_mesh mesh = 0;
+        cad_feature_mesh_summary summary = {};
+        assert(cad_feature_graph_execute_manifold_mesh(ops.data(), 2u, -1, 0, 64u, &mesh, &summary)
+            == CAD_ERROR_OPERATION_FAILED);
+        assert(mesh == 0);
+
+        ops[1].a = {0.0, 0.0, 5.0};
+        ops[1].b = {0.0, 0.0, 0.0};
+        assert(cad_feature_graph_execute_manifold_mesh(ops.data(), 2u, -1, 0, 64u, &mesh, &summary)
+            == CAD_ERROR_INVALID_ARGUMENT);
+        assert(mesh == 0);
+    }
+
+    assert_zero_handles();
+}
+
 } // namespace
 
 int main() {
@@ -1944,6 +2040,7 @@ int main() {
     test_mirror_drafted_extrude_and_draft_passthrough();
     test_helix_and_rib_parity();
     test_counterbore_countersink_and_thread_parity();
+    test_split_and_bolt_circle_parity();
     test_brep_ops_passthrough_and_strict_mode();
     test_error_paths_and_concurrency();
     benchmark_occt_vs_manifold();

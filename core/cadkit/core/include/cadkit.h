@@ -1209,7 +1209,13 @@ typedef enum cad_feature_opcode {
      *     taper `p2` in (-85, 85) degrees.
      * When `target >= 0`, consumes `target` and fuses the rib solid into `target`; when
      * `target == CAD_FEATURE_OP_NO_INPUT`, produces a standalone rib solid. */
-    CAD_FEATURE_OP_RIB = 22
+    CAD_FEATURE_OP_RIB = 22,
+    /* Split/trim `target` solid by a datum plane passing through origin `a` with nonzero unit
+     * normal `b` (consumes `target`). By default (`flags == CAD_FEATURE_SPLIT_FLAG_KEEP_POSITIVE`),
+     * keeps the half-space `(P - a) · b >= 0`; set `CAD_FEATURE_SPLIT_FLAG_KEEP_NEGATIVE` to keep
+     * `(P - a) · b <= 0`. Fails cleanly with CAD_ERROR_OPERATION_FAILED if the plane removes the
+     * entire solid. */
+    CAD_FEATURE_OP_SPLIT = 23
 } cad_feature_opcode;
 
 #define CAD_FEATURE_GRAPH_FLAG_NONE 0u
@@ -1238,6 +1244,9 @@ typedef enum cad_feature_opcode {
 #define CAD_FEATURE_RIB_FLAG_OPEN_WEB 1u
 #define CAD_FEATURE_RIB_FLAG_SIDE_POSITIVE 2u
 #define CAD_FEATURE_RIB_FLAG_SIDE_NEGATIVE 4u
+/* Per-op flags for CAD_FEATURE_OP_SPLIT. */
+#define CAD_FEATURE_SPLIT_FLAG_KEEP_POSITIVE 0u
+#define CAD_FEATURE_SPLIT_FLAG_KEEP_NEGATIVE 1u
 /* Per-op edge selector bitflags for CAD_FEATURE_OP_FILLET / CAD_FEATURE_OP_CHAMFER. */
 #define CAD_FEATURE_EDGE_SELECT_ALL 0u
 #define CAD_FEATURE_EDGE_SELECT_TOP 1u

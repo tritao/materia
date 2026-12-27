@@ -861,6 +861,45 @@ class MachinesWebConfiguratorTests {
       Expect.equal(threadLowered.ops[1].flags, FeatureGraphOpCode.FLAG_SWEEP_LOCK_AXIS);
       Expect.equal(threadLowered.ops[2].opcode, FeatureGraphOpCode.CUT);
     }
+
+    // Wave 6: PurePartComponent + FeatureGraphLowerer flange with bolt-circle counterbored through_all holes + split
+    final flangePartSrc = 'part "Mounting Flange" #mf1 {\n'
+      + '  length_unit = "mm"\n'
+      + '  param "bcd" #p_bcd { value = 56mm export = true }\n'
+      + '  param "thick" #p_t { value = 12mm export = true }\n'
+      + '  cylinder "Disc" #c1 { radius = 40mm from = 0mm to = param.thick.value }\n'
+      + '  hole "BoltCircle" #h1 { target = #c1 diameter = 6mm counterbore_diameter = 11mm counterbore_depth = 4mm through_all = true bolt_circle_diameter = param.bcd.value count = 6 }\n'
+      + '  split "HalfTrim" #s1 { origin = [0, 0, 0] normal = [0, 1, 0] keep = "positive" }\n'
+      + '}\n';
+    final flangeDesc = switch PurePartComponent.describe("web.mounting.flange", flangePartSrc, "1.0.0") {
+      case Ok(d): d;
+      case Err(e): throw Exception('PurePartComponent.describe flange failed: $e');
+    };
+    final flangeBp = switch flangeDesc.build([
+      "bcd" => Number(60.0, "length"),
+      "thick" => Number(16.0, "length")
+    ]) {
+      case Ok(bp): bp;
+      case Err(e): throw Exception('flange blueprint build failed: $e');
+    };
+    final flangeSource = switch flangeBp.body {
+      case HxonPart(_, src, _): src;
+      default: throw Exception("expected HxonPart body for flange blueprint");
+    };
+    final flangeLowered = switch FeatureGraphLowerer.lowerHxonPart(flangeSource) {
+      case Ok(p): p;
+      case Err(e): throw Exception('flange lowerHxonPart failed: $e');
+    };
+    Expect.that(flangeLowered != null);
+    if (flangeLowered != null) {
+      Expect.equal(flangeLowered.ops.length, 8);
+      Expect.equal(flangeLowered.ops[0].opcode, FeatureGraphOpCode.CYLINDER);
+      Expect.equal(flangeLowered.ops[1].opcode, FeatureGraphOpCode.HOLE);
+      Expect.equal(flangeLowered.ops[1].flags, FeatureGraphOpCode.HOLE_FLAG_COUNTERBORE);
+      Expect.that(Math.abs(flangeLowered.ops[1].ax - 30.0) < 1e-6);
+      Expect.equal(flangeLowered.ops[7].opcode, FeatureGraphOpCode.SPLIT);
+      Expect.equal(flangeLowered.ops[7].flags, FeatureGraphOpCode.SPLIT_FLAG_KEEP_POSITIVE);
+    }
   }
 
   static function main():Int {

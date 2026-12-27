@@ -565,27 +565,25 @@ class FeatureGraphProfileOps {
     final extrudeHeightKeys = if (shapeKindOpt != null) {
       switch shapeKindOpt.trim().toLowerCase() {
         case "rect", "rectangle", "rounded_rect", "rounded-rect", "rounded-rectangle", "rounded_rectangle":
-          ["amount", "depth", "thickness", "extrudeHeight", "extrude_height", "length"];
+          ["amount", "distance", "depth", "thickness", "extrudeHeight", "extrude_height", "length"];
         case "slot", "capsule", "stadium":
-          ["amount", "depth", "thickness", "extrudeHeight", "extrude_height", "height"];
+          ["amount", "distance", "depth", "thickness", "extrudeHeight", "extrude_height", "height"];
         default:
-          ["amount", "depth", "thickness", "extrudeHeight", "extrude_height", "height", "length"];
+          ["amount", "distance", "depth", "thickness", "extrudeHeight", "extrude_height", "height", "length"];
       }
     } else {
-      ["height", "amount", "depth", "thickness", "length"];
+      ["height", "amount", "distance", "depth", "thickness", "length"];
     };
-    final height = try FeatureGraphFieldReader.requireLength(fields, extrudeHeightKeys, 'extrude "${f.id}"');
-    if (!Math.isFinite(height) || Math.abs(height) <= 1e-12) {
-      return Err('FeatureGraph extrude "${f.id}" requires finite nonzero height');
-    }
+    final throughAll = FeatureGraphFieldReader.readBool(fields, ["through_all", "throughAll"], false);
+    final symmetric = FeatureGraphFieldReader.readBool(fields, ["symmetric"], false);
     final draftDeg = try FeatureGraphFieldReader.readOptionalAngleDeg(fields,
       ["draft", "draftDeg", "draft_deg", "taper", "taperDeg", "taper_deg"], 0.0, 'extrude "${f.id}" draft');
     if (!PartFeatureSemantics.isValidDraftAngleDeg(draftDeg)) {
       return Err('FeatureGraph extrude "${f.id}" draft angle must be finite and in (-85, 85) degrees (got $draftDeg)');
     }
-    final ox = FeatureGraphFieldReader.readLength(fields, ["x", "ox", "origin_x"], 0.0);
-    final oy = FeatureGraphFieldReader.readLength(fields, ["y", "oy", "origin_y"], 0.0);
-    final oz = FeatureGraphFieldReader.readLength(fields, ["z", "oz", "origin_z"], 0.0);
+    var ox = FeatureGraphFieldReader.readLength(fields, ["x", "ox", "origin_x"], 0.0);
+    var oy = FeatureGraphFieldReader.readLength(fields, ["y", "oy", "origin_y"], 0.0);
+    var oz = FeatureGraphFieldReader.readLength(fields, ["z", "oz", "origin_z"], 0.0);
     final zDir = try FeatureGraphFieldReader.readUnitVec3(fields, ["axis", "zAxis", "z_axis", "normal"],
       {x: 0.0, y: 0.0, z: 1.0}, 'extrude "${f.id}" axis');
     final hasXAxis = fields.exists("xAxis") || fields.exists("x_axis");
@@ -595,6 +593,58 @@ class FeatureGraphProfileOps {
     } else {
       FeatureGraphCurveOps.canonicalPerpendicularX(zDir);
     };
+
+    final rawMode = FeatureGraphFieldReader.readString(fields, ["mode", "operation"]);
+    var targetIdx = FeatureGraphOpCode.NO_INPUT;
+    var combineOpCode = 0;
+    if (rawMode != null) {
+      final mode = switch PartFeatureSemantics.parseExtrudeOperation(rawMode) {
+        case Ok(v): v;
+        case Err(reason): return Err('FeatureGraph extrude "${f.id}": $reason');
+      };
+      switch mode {
+        case ExtrudeCut, ExtrudePocket: combineOpCode = FeatureGraphOpCode.CUT;
+        case ExtrudeFuse, ExtrudePad: combineOpCode = FeatureGraphOpCode.FUSE;
+        case ExtrudeCommon: combineOpCode = FeatureGraphOpCode.COMMON;
+        case ExtrudeNew:
+      }
+      if (combineOpCode != 0) {
+        final targetId = FeatureGraphFieldReader.readString(fields, ["target"]);
+        targetIdx = targetId != null ? (state.idToOpIndex.get(targetId) ?? -1) : state.lastSolidIdx;
+        if (targetIdx < 0) return Err('FeatureGraph extrude "${f.id}" mode "$rawMode" requires a target solid');
+      }
+    }
+
+    var height:Float;
+    if (throughAll) {
+      if (targetIdx < 0) {
+        final targetId = FeatureGraphFieldReader.readString(fields, ["target"]);
+        targetIdx = targetId != null ? (state.idToOpIndex.get(targetId) ?? -1) : state.lastSolidIdx;
+      }
+      if (targetIdx < 0) {
+        return Err('FeatureGraph extrude "${f.id}" through_all requires a target solid');
+      }
+      final tb = state.estimateOpBounds(targetIdx);
+      if (tb == null) {
+        return Err('FeatureGraph extrude "${f.id}" could not estimate target bounds for through_all');
+      }
+      final backMargin = Math.abs(draftDeg) > 1e-9 ? 0.01 : 0.25;
+      final span = switch PartFeatureSemantics.computeThroughAllSpan(tb.minX, tb.minY, tb.minZ,
+        tb.maxX, tb.maxY, tb.maxZ, ox, oy, oz, zDir.x, zDir.y, zDir.z, symmetric, backMargin, 0.5) {
+          case Ok(s): s;
+          case Err(reason): return Err('FeatureGraph extrude "${f.id}": $reason');
+        };
+      ox += zDir.x * span.startOffset;
+      oy += zDir.y * span.startOffset;
+      oz += zDir.z * span.startOffset;
+      height = span.endOffset - span.startOffset;
+    } else {
+      height = try FeatureGraphFieldReader.requireLength(fields, extrudeHeightKeys, 'extrude "${f.id}"');
+      if (!Math.isFinite(height) || Math.abs(height) <= 1e-12) {
+        return Err('FeatureGraph extrude "${f.id}" requires finite nonzero height');
+      }
+    }
+
     final loopOffset = state.profileLoopCounts.length;
     FeatureGraphGeometry2D.appendProfileLoop(state.profileXy, state.profileLoopCounts, state.profileLoopZ,
       FeatureGraphGeometry2D.normalizeLoopWinding(outerLoop, true), 0.0);
@@ -602,9 +652,17 @@ class FeatureGraphProfileOps {
       FeatureGraphGeometry2D.appendProfileLoop(state.profileXy, state.profileLoopCounts, state.profileLoopZ,
         FeatureGraphGeometry2D.normalizeLoopWinding(holeLoop, false), 0.0);
     }
-    return Ok(state.pushOp(FeatureGraphOpBuilders.makeOp(FeatureGraphOpCode.EXTRUDE, FeatureGraphOpCode.NO_INPUT,
+    final extTag = combineOpCode != 0 ? "" : tag;
+    final extIdx = state.pushOp(FeatureGraphOpBuilders.makeOp(FeatureGraphOpCode.EXTRUDE, FeatureGraphOpCode.NO_INPUT,
       FeatureGraphOpCode.NO_INPUT, ox, oy, oz, xDir.x, xDir.y, xDir.z, zDir.x, zDir.y, zDir.z,
-      height, draftDeg, 0.0, 0.0, loopOffset, 1 + holeLoops.length, 0, tag)));
+      height, draftDeg, 0.0, 0.0, loopOffset, 1 + holeLoops.length, 0, extTag));
+    if (combineOpCode != 0 && targetIdx >= 0) {
+      state.consumed.set(targetIdx, true);
+      state.consumed.set(extIdx, true);
+      return Ok(state.pushOp(FeatureGraphOpBuilders.makeOp(combineOpCode, targetIdx, extIdx,
+        0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0, 0, 0, tag)));
+    }
+    return Ok(extIdx);
   }
 
   public static function encodeRevolve(state:FeatureGraphBuildState, f:BlueprintFeature,

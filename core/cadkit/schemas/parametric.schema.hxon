@@ -31,6 +31,7 @@ schema "part" {
       "helix",
       "rib",
       "thread",
+      "split",
       "sheetBase",
       "sheetFlange",
       "sheetHem",
@@ -118,6 +119,7 @@ schema "part" {
       "helix",
       "rib",
       "thread",
+      "split",
       "sheetBase",
       "sheetFlange",
       "sheetHem",
@@ -440,9 +442,13 @@ schema "part" {
 
   block "extrude" {
     labels = 1
-    field "operation" { type = "String" default = "new" values = ["new", "pad", "pocket"] }
+    field "operation" { type = "String" default = "new" values = ["new", "pad", "pocket", "cut", "fuse", "common"] }
+    field "mode" { type = "String" required = false values = ["new", "pad", "pocket", "cut", "fuse", "common"] }
     field "source" { type = "reference" }
-    field "amount" { type = "quantity:length" }
+    field "target" { type = "reference" required = false }
+    field "amount" { type = "quantity:length" required = false }
+    field "distance" { type = "quantity:length" required = false }
+    field "through_all" { type = "Bool" default = false }
     field "direction" { type = "List<Float>" default = [0, 0, 1] }
     field "draft" { type = "quantity:angle" default = 0deg }
     field "reversed" { type = "Bool" default = false }
@@ -471,6 +477,7 @@ schema "part" {
       values = ["plain", "counterbore", "countersink"]
     }
     field "mode" { type = "String" default = "through-all" values = ["blind", "through-all"] }
+    field "through_all" { type = "Bool" default = false }
     field "x" { type = "quantity:length" default = 0mm }
     field "y" { type = "quantity:length" default = 0mm }
     field "diameter" { type = "quantity:length" }
@@ -484,6 +491,11 @@ schema "part" {
     field "countersink_diameter" { type = "quantity:length" required = false }
     field "countersink_radius" { type = "quantity:length" required = false }
     field "countersink_angle" { type = "quantity:angle" required = false }
+    field "bolt_circle_diameter" { type = "quantity:length" required = false }
+    field "bolt_circle_radius" { type = "quantity:length" required = false }
+    field "count" { type = "Int" required = false }
+    field "start_angle" { type = "quantity:angle" default = 0deg }
+    field "span_angle" { type = "quantity:angle" default = 360deg }
     field "face_axis" { type = "List<Float>" default = [0, 0, 1] }
     field "face_position" { type = "String" default = "max" values = ["all", "min", "max", "ends"] }
     field "face_name" { type = "String" required = false }
@@ -671,6 +683,17 @@ schema "part" {
     field "offset" { type = "quantity:length" default = 0mm }
     field "datum_plane" { type = "reference" required = false }
     field "mode" { type = "String" default = "both" values = ["copy", "both", "fuse"] }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "split" {
+    labels = 1
+    field "target" { type = "reference" required = false }
+    field "plane" { type = "reference" required = false }
+    field "origin" { type = "List<Float>" required = false }
+    field "normal" { type = "List<Float>" default = [0, 0, 1] }
+    field "offset" { type = "quantity:length" default = 0mm }
+    field "keep" { type = "String" default = "positive" values = ["positive", "negative"] }
     field "active" { type = "Bool" default = true }
   }
 

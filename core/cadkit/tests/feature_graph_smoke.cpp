@@ -2626,6 +2626,158 @@ void test_counterbore_countersink_and_threads() {
     assert_zero_handles();
 }
 
+void test_split_and_bolt_circle_holes() {
+    // 1. Axis-aligned Split (KEEP_POSITIVE & KEEP_NEGATIVE) with exact volume & bounds
+    {
+        std::vector<cad_feature_op> ops;
+        auto box = make_op(CAD_FEATURE_OP_BOX);
+        box.a = {0.0, 0.0, 0.0};
+        box.b = {40.0, 30.0, 20.0};
+        ops.push_back(box);
+
+        auto sp = make_op(CAD_FEATURE_OP_SPLIT);
+        sp.target = 0;
+        sp.a = {0.0, 0.0, 8.0};
+        sp.b = {0.0, 0.0, 1.0};
+        sp.flags = CAD_FEATURE_SPLIT_FLAG_KEEP_POSITIVE;
+        ops.push_back(sp);
+
+        cad_shape shape = 0;
+        assert(cad_feature_graph_execute(ops.data(), 2u, "bp-box\nbp-split-pos", -1,
+            CAD_FEATURE_GRAPH_FLAG_NONE, &shape) == CAD_OK);
+        double vol = 0.0;
+        cad_bounds b = {};
+        assert(cad_shape_volume(shape, &vol) == CAD_OK);
+        assert(cad_shape_bounds(shape, &b) == CAD_OK);
+        assert(std::abs(vol - 40.0 * 30.0 * 12.0) < 1e-3);
+        assert(std::abs(b.min.z - 8.0) < 1e-4 && std::abs(b.max.z - 20.0) < 1e-4);
+        cad_shape_destroy(shape);
+
+        ops[1].flags = CAD_FEATURE_SPLIT_FLAG_KEEP_NEGATIVE;
+        assert(cad_feature_graph_execute(ops.data(), 2u, "bp-box\nbp-split-neg", -1,
+            CAD_FEATURE_GRAPH_FLAG_NONE, &shape) == CAD_OK);
+        assert(cad_shape_volume(shape, &vol) == CAD_OK);
+        assert(cad_shape_bounds(shape, &b) == CAD_OK);
+        assert(std::abs(vol - 40.0 * 30.0 * 8.0) < 1e-3);
+        assert(std::abs(b.min.z - 0.0) < 1e-4 && std::abs(b.max.z - 8.0) < 1e-4);
+        cad_shape_destroy(shape);
+    }
+
+    // 2. Oblique 45-deg Split cuts cube diagonally in exact half
+    {
+        std::vector<cad_feature_op> ops;
+        auto box = make_op(CAD_FEATURE_OP_BOX);
+        box.a = {-10.0, -10.0, -10.0};
+        box.b = {20.0, 20.0, 20.0};
+        ops.push_back(box);
+
+        auto sp = make_op(CAD_FEATURE_OP_SPLIT);
+        sp.target = 0;
+        sp.a = {0.0, 0.0, 0.0};
+        sp.b = {1.0, 0.0, 1.0};
+        sp.flags = CAD_FEATURE_SPLIT_FLAG_KEEP_POSITIVE;
+        ops.push_back(sp);
+
+        cad_shape shape = 0;
+        assert(cad_feature_graph_execute(ops.data(), 2u, "bp-cube\nbp-diag", -1,
+            CAD_FEATURE_GRAPH_FLAG_NONE, &shape) == CAD_OK);
+        double vol = 0.0;
+        assert(cad_shape_volume(shape, &vol) == CAD_OK);
+        assert(std::abs(vol - 4000.0) < 1e-2);
+        cad_shape_destroy(shape);
+    }
+
+    // 3. Flange with 6-hole counterbored bolt circle + half-flange split trim
+    {
+        std::vector<cad_feature_op> ops;
+        auto disc = make_op(CAD_FEATURE_OP_CYLINDER);
+        disc.a = {0.0, 0.0, 0.0};
+        disc.b = {0.0, 0.0, 1.0};
+        disc.p0 = 0.0;
+        disc.p1 = 12.0;
+        disc.p2 = 40.0;
+        ops.push_back(disc);
+
+        int cur = 0;
+        const double bcr = 28.0;
+        for (int k = 0; k < 6; ++k) {
+            const double ang = (static_cast<double>(k) * 60.0) * (kPi / 180.0);
+            auto h = make_op(CAD_FEATURE_OP_HOLE);
+            h.target = cur;
+            h.flags = CAD_FEATURE_HOLE_FLAG_COUNTERBORE;
+            h.a = {bcr * std::cos(ang), bcr * std::sin(ang), 12.5};
+            h.b = {0.0, 0.0, -1.0};
+            h.p0 = 0.0;
+            h.p1 = 13.0;
+            h.p2 = 3.0;
+            h.p3 = 5.5;
+            h.c = {4.0, 0.5, 0.0};
+            cur = static_cast<int>(ops.size());
+            ops.push_back(h);
+        }
+
+        auto sp = make_op(CAD_FEATURE_OP_SPLIT);
+        sp.target = cur;
+        sp.a = {0.0, 0.0, 0.0};
+        sp.b = {0.0, 1.0, 0.0};
+        sp.flags = CAD_FEATURE_SPLIT_FLAG_KEEP_POSITIVE;
+        ops.push_back(sp);
+
+        cad_shape shape = 0;
+        assert(cad_feature_graph_execute(ops.data(), static_cast<std::uint32_t>(ops.size()), "", -1,
+            CAD_FEATURE_GRAPH_FLAG_NONE, &shape) == CAD_OK);
+        double vol = 0.0;
+        cad_bounds b = {};
+        assert(cad_shape_volume(shape, &vol) == CAD_OK);
+        assert(cad_shape_bounds(shape, &b) == CAD_OK);
+        const double full_flange = kPi * 1600.0 * 12.0 - 6.0 * (kPi * 30.25 * 4.0 + kPi * 9.0 * 8.0);
+        assert(std::abs(vol - 0.5 * full_flange) / (0.5 * full_flange) < 1e-3);
+        assert(std::abs(b.min.y - 0.0) < 1e-3 && std::abs(b.max.y - 40.0) < 1e-3);
+        cad_shape_destroy(shape);
+    }
+
+    // 4. Non-intersecting split keeping whole solid + error rejection (zero normal, bad flags, empty cut)
+    {
+        std::vector<cad_feature_op> ops;
+        auto box = make_op(CAD_FEATURE_OP_BOX);
+        box.a = {0.0, 0.0, 0.0};
+        box.b = {20.0, 20.0, 10.0};
+        ops.push_back(box);
+
+        auto sp = make_op(CAD_FEATURE_OP_SPLIT);
+        sp.target = 0;
+        sp.a = {0.0, 0.0, -5.0};
+        sp.b = {0.0, 0.0, 1.0};
+        ops.push_back(sp);
+
+        cad_shape shape = 0;
+        assert(cad_feature_graph_execute(ops.data(), 2u, "", -1, 0, &shape) == CAD_OK);
+        double vol = 0.0;
+        assert(cad_shape_volume(shape, &vol) == CAD_OK);
+        assert(std::abs(vol - 4000.0) < 1e-3);
+        cad_shape_destroy(shape);
+
+        // Plane removing entire solid -> CAD_ERROR_OPERATION_FAILED
+        ops[1].a = {0.0, 0.0, 25.0};
+        shape = 0;
+        assert(cad_feature_graph_execute(ops.data(), 2u, "", -1, 0, &shape) == CAD_ERROR_OPERATION_FAILED);
+        assert(shape == 0);
+
+        // Zero normal -> CAD_ERROR_INVALID_ARGUMENT
+        ops[1].a = {0.0, 0.0, 5.0};
+        ops[1].b = {0.0, 0.0, 0.0};
+        assert(cad_feature_graph_execute(ops.data(), 2u, "", -1, 0, &shape) == CAD_ERROR_INVALID_ARGUMENT);
+
+        // Unknown flags -> CAD_ERROR_INVALID_ARGUMENT
+        ops[1].b = {0.0, 0.0, 1.0};
+        ops[1].flags = 4u;
+        assert(cad_feature_graph_execute(ops.data(), 2u, "", -1, 0, &shape) == CAD_ERROR_INVALID_ARGUMENT);
+        assert(shape == 0);
+    }
+
+    assert_zero_handles();
+}
+
 } // namespace
 
 int main() {
@@ -2640,6 +2792,7 @@ int main() {
     test_mirror_and_draft();
     test_helix_and_rib();
     test_counterbore_countersink_and_threads();
+    test_split_and_bolt_circle_holes();
     test_error_paths_zero_leaks();
     test_concurrent_batch_execution();
     std::cout << "cadkit-feature-graph-smoke passed\n";

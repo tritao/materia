@@ -43,6 +43,16 @@ typedef HxonBoxTrackMeta = {
   final faceHoles:Map<String, Array<HxonFaceHoleRecord>>;
 }
 
+/** Tracked cylinder metadata (origin, unit axis, axial range, radius, cap-face holes) for `.part.hxon` hole placement. */
+typedef HxonCylTrackMeta = {
+  final origin:Vec3;
+  final axis:Vec3;
+  final from:Float;
+  final to:Float;
+  final radius:Float;
+  final faceHoles:Map<String, Array<HxonFaceHoleRecord>>;
+}
+
 /** Indexed `.part.hxon` feature block entry. */
 typedef HxonBlockEntry = {
   final node:Block;
@@ -312,6 +322,19 @@ class HxonLowererValues {
       ymax: meta.ymax,
       zmin: meta.zmin,
       zmax: meta.zmax,
+      faceHoles: copied
+    };
+  }
+
+  public static function cloneCylMeta(meta:HxonCylTrackMeta):HxonCylTrackMeta {
+    final copied = Map<String, Array<HxonFaceHoleRecord>>();
+    for (k => list in meta.faceHoles) copied.set(k, list.copy());
+    return {
+      origin: meta.origin,
+      axis: meta.axis,
+      from: meta.from,
+      to: meta.to,
+      radius: meta.radius,
       faceHoles: copied
     };
   }

@@ -893,7 +893,92 @@ part "Turned Bushing" #b001 {
       'wave5CounterboreCountersinkAndThreadFeatures leaked handles');
   }
 
+  static function wave6SplitThroughAllAndBoltCircleFeatures():Void {
+    final before = CadKit.resourceCountsGetChecked();
+    {
+      // 1. Split by datumPlane (positive & negative) + suppression restores full block
+      final splitSrc =
+        'part "Split Block" #w6sp1 {
+  length_unit = "mm"
+  datumPlane "MidPlane" #dp1 { base = "XY" offset = 7mm }
+  block "Base" #b1 { x = 40mm y = 30mm z = 20mm }
+  split "Trim" #s1 {
+    plane = #dp1
+    keep = "positive"
+  }
+}';
+      final splitDoc = DocumentHxon.parse(splitSrc).unwrap();
+      defer splitDoc.close();
+      near(splitDoc.result().volume(), 40.0 * 30.0 * 13.0, "split datumPlane positive volume", 0.05);
+      final supSrc = splitDoc.toggleSource("s1").unwrap();
+      final supDoc = DocumentHxon.parse(supSrc).unwrap();
+      defer supDoc.close();
+      near(supDoc.result().volume(), 40.0 * 30.0 * 20.0, "suppressed split restores full block", 0.05);
+
+      // 2. through_all = true on extrude cut + automatic adaptation when thickness increases
+      final cutSrc =
+        'part "Through Cut Plate" #w6ec1 {
+  length_unit = "mm"
+  param "thick" #p_t { value = 12mm export = true }
+  block "Base" #b1 { x = 60mm y = 40mm z = param.thick.value }
+  sketch "Cutout" #sk1 { profile = "rectangle" width = 20mm height = 10mm plane = "XY" }
+  extrude "CutSlot" #e1 {
+    source = #sk1
+    target = #b1
+    mode = "cut"
+    through_all = true
+  }
+}';
+      final cutDoc1 = DocumentHxon.parse(cutSrc).unwrap();
+      defer cutDoc1.close();
+      near(cutDoc1.result().volume(), (60.0 * 40.0 - 20.0 * 10.0) * 12.0, "through_all extrude cut 12mm", 0.05);
+      final thickerDoc = cutDoc1.editField("p_t", "value", Number(28.0, "length")).unwrap();
+      defer thickerDoc.close();
+      near(thickerDoc.result().volume(), (60.0 * 40.0 - 20.0 * 10.0) * 28.0,
+        "through_all extrude cut adapts to 28mm thickness", 0.05);
+
+      // 3. Flange with center bore + 6x counterbored through_all bolt-circle + split trim
+      final flangeSrc =
+        'part "Bolt Flange" #w6bf1 {
+  length_unit = "mm"
+  cylinder "Disc" #c1 { radius = 40mm from = 0mm to = 12mm }
+  hole "CenterBore" #h0 {
+    target = #c1
+    diameter = 20mm
+    through_all = true
+  }
+  hole "BoltCircle" #h1 {
+    target = #h0
+    diameter = 6mm
+    counterbore_diameter = 11mm
+    counterbore_depth = 4mm
+    through_all = true
+    bolt_circle_diameter = 56mm
+    count = 6
+    start_angle = 0deg
+    span_angle = 360deg
+  }
+  split "HalfFlange" #s1 {
+    origin = [0, 0, 0]
+    normal = [0, 1, 0]
+    keep = "positive"
+  }
+}';
+      final flangeDoc = DocumentHxon.parse(flangeSrc).unwrap();
+      defer flangeDoc.close();
+      final fullFlange = Math.PI * 1600.0 * 12.0 - Math.PI * 100.0 * 12.0
+        - 6.0 * (Math.PI * 30.25 * 4.0 + Math.PI * 9.0 * 8.0);
+      near(flangeDoc.result().volume(), 0.5 * fullFlange, "bolt-circle counterbored flange + split volume", 0.5);
+    }
+
+    final after = CadKit.resourceCountsGetChecked();
+    check(after.get_shapeCount() == before.get_shapeCount()
+      && after.get_operationCount() == before.get_operationCount(),
+      'wave6SplitThroughAllAndBoltCircleFeatures leaked handles');
+  }
+
   public static function run():Void {
+    wave6SplitThroughAllAndBoltCircleFeatures();
     wave5CounterboreCountersinkAndThreadFeatures();
     helixAndRibFeatures();
     freeformSketchCurves();

@@ -1274,3 +1274,114 @@ part "Cosmetic M8" #cm8 {
     Expect.equal(cosProg.outputOpIndex, 0);
   }
 }
+
+@:test function wave6SplitThroughAllAndBoltCircleLoweringAndEncoding():Void {
+  // 1. Split by datumPlane + BoundsEstimator clipping (positive, negative, and oblique 45-deg)
+  final splitHxon =
+    '
+part "Split Block" #sb1 {
+  length_unit = "mm"
+  datumPlane "CutPlane" #dp1 { base = "XY" offset = 8mm }
+  block "Base" #b1 { x = 40mm y = 30mm z = 20mm }
+  split "TopHalf" #s1 {
+    plane = #dp1
+    keep = "positive"
+  }
+}
+';
+  final splitProg = expectOk(FeatureGraphLowerer.lowerHxonPart(splitHxon));
+  Expect.that(splitProg != null);
+  if (splitProg != null) {
+    Expect.equal(splitProg.ops.length, 2);
+    Expect.equal(splitProg.ops[1].opcode, FeatureGraphOpCode.SPLIT);
+    Expect.equal(splitProg.ops[1].flags, FeatureGraphOpCode.SPLIT_FLAG_KEEP_POSITIVE);
+    Expect.that(approx(splitProg.ops[1].az, 8.0));
+    final b = FeatureGraphProgram.estimateBounds(splitProg);
+    Expect.that(b != null);
+    if (b != null) {
+      Expect.that(approx(b.minX, -20.0));
+      Expect.that(approx(b.maxX, 20.0));
+      Expect.that(approx(b.minZ, 8.0));
+      Expect.that(approx(b.maxZ, 20.0));
+    }
+  }
+
+  // 2. Extrude cut with through_all = true pierces parameterized thickness automatically
+  final extCutHxon =
+    '
+part "Through Cut Plate" #tcp1 {
+  length_unit = "mm"
+  param "thick" #p_t { value = 24mm export = true }
+  block "Base" #b1 { x = 60mm y = 40mm z = param.thick.value }
+  sketch "Slot" #sk1 { profile = "slot" width = 20mm height = 8mm plane = "XY" }
+  extrude "CutSlot" #e1 {
+    source = #sk1
+    target = #b1
+    mode = "cut"
+    through_all = true
+  }
+}
+';
+  final extCutProg = expectOk(FeatureGraphLowerer.lowerHxonPart(extCutHxon));
+  Expect.that(extCutProg != null);
+  if (extCutProg != null) {
+    Expect.equal(extCutProg.ops.length, 3);
+    Expect.equal(extCutProg.ops[1].opcode, FeatureGraphOpCode.EXTRUDE);
+    Expect.that(extCutProg.ops[1].az < 0.0 && extCutProg.ops[1].az + extCutProg.ops[1].p0 > 24.0);
+    Expect.equal(extCutProg.ops[2].opcode, FeatureGraphOpCode.CUT);
+  }
+
+  // 3. Flange fixture: cylinder + center bore + 6x counterbored through_all bolt-circle + split trim
+  final flangeHxon =
+    '
+part "Split Bolt Flange" #sbf1 {
+  length_unit = "mm"
+  cylinder "Disc" #c1 { radius = 40mm from = 0mm to = 12mm }
+  hole "CenterBore" #h0 {
+    target = #c1
+    diameter = 20mm
+    through_all = true
+  }
+  hole "BoltCircle" #h1 {
+    target = #h0
+    diameter = 6mm
+    counterbore_diameter = 11mm
+    counterbore_depth = 4mm
+    through_all = true
+    bolt_circle_diameter = 56mm
+    count = 6
+    start_angle = 0deg
+    span_angle = 360deg
+  }
+  split "HalfTrim" #s1 {
+    origin = [0, 0, 0]
+    normal = [0, 1, 0]
+    keep = "positive"
+  }
+}
+';
+  final flangeProg = expectOk(FeatureGraphLowerer.lowerHxonPart(flangeHxon));
+  Expect.that(flangeProg != null);
+  if (flangeProg != null) {
+    // 1 cylinder + 1 center hole + 6 bolt-circle counterbored holes + 1 split = 9 ops
+    Expect.equal(flangeProg.ops.length, 9);
+    Expect.equal(flangeProg.ops[0].opcode, FeatureGraphOpCode.CYLINDER);
+    Expect.equal(flangeProg.ops[1].opcode, FeatureGraphOpCode.HOLE);
+    for (k in 2...8) {
+      Expect.equal(flangeProg.ops[k].opcode, FeatureGraphOpCode.HOLE);
+      Expect.equal(flangeProg.ops[k].flags, FeatureGraphOpCode.HOLE_FLAG_COUNTERBORE);
+      final rDist = Math.sqrt(flangeProg.ops[k].ax * flangeProg.ops[k].ax
+        + flangeProg.ops[k].ay * flangeProg.ops[k].ay);
+      Expect.that(approx(rDist, 28.0));
+    }
+    Expect.equal(flangeProg.ops[8].opcode, FeatureGraphOpCode.SPLIT);
+    final fb = FeatureGraphProgram.estimateBounds(flangeProg);
+    Expect.that(fb != null);
+    if (fb != null) {
+      Expect.that(approx(fb.minY, 0.0));
+      Expect.that(approx(fb.maxY, 40.0));
+      Expect.that(approx(fb.minZ, 0.0));
+      Expect.that(approx(fb.maxZ, 12.0));
+    }
+  }
+}

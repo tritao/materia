@@ -1944,6 +1944,112 @@ cadkit::FeatureGraphStatus execute_occt_op(
         return cadkit::FeatureGraphStatus::success();
     }
 
+    case CAD_FEATURE_OP_SPLIT: {
+        const auto target_idx = static_cast<std::size_t>(op.target);
+        const auto& src = results[target_idx];
+        cad_bounds bounds = {{0.0, 0.0, 0.0}, {0.0, 0.0, 0.0}};
+        if (!compute_bounds(src.shape, bounds)) {
+            return cadkit::FeatureGraphStatus::error(
+                CAD_ERROR_OPERATION_FAILED,
+                op_prefix(op_index, op.opcode) + "split target has void bounds");
+        }
+
+        const cad_vec3 unit_n = vec3_normalize(op.b);
+        const bool keep_neg = (op.flags & CAD_FEATURE_SPLIT_FLAG_KEEP_NEGATIVE) != 0u;
+        const cad_vec3 keep_n = keep_neg
+            ? cad_vec3{-unit_n.x, -unit_n.y, -unit_n.z}
+            : unit_n;
+
+        const double xs[2] = {bounds.min.x, bounds.max.x};
+        const double ys[2] = {bounds.min.y, bounds.max.y};
+        const double zs[2] = {bounds.min.z, bounds.max.z};
+        double min_d = std::numeric_limits<double>::infinity();
+        double max_d = -std::numeric_limits<double>::infinity();
+        for (double x : xs) {
+            for (double y : ys) {
+                for (double z : zs) {
+                    const double d =
+                        (x - op.a.x) * keep_n.x +
+                        (y - op.a.y) * keep_n.y +
+                        (z - op.a.z) * keep_n.z;
+                    if (d < min_d) min_d = d;
+                    if (d > max_d) max_d = d;
+                }
+            }
+        }
+
+        if (max_d <= 1e-9) {
+            return cadkit::FeatureGraphStatus::error(
+                CAD_ERROR_OPERATION_FAILED,
+                op_prefix(op_index, op.opcode) + "split plane removes the entire solid");
+        }
+
+        if (min_d >= -1e-9) {
+            gp_Trsf identity;
+            out_produced = apply_rigid_trsf(src, identity, unnamed);
+            consumed[target_idx] = true;
+            maybe_stamp(out_produced, tag, {src}, unnamed);
+            return cadkit::FeatureGraphStatus::success();
+        }
+
+        const double cx = 0.5 * (bounds.min.x + bounds.max.x);
+        const double cy = 0.5 * (bounds.min.y + bounds.max.y);
+        const double cz = 0.5 * (bounds.min.z + bounds.max.z);
+        const double dx_b = bounds.max.x - bounds.min.x;
+        const double dy_b = bounds.max.y - bounds.min.y;
+        const double dz_b = bounds.max.z - bounds.min.z;
+        const double diag = std::sqrt(dx_b * dx_b + dy_b * dy_b + dz_b * dz_b);
+        const double extent = std::max(10.0, diag * 2.0 + 10.0);
+
+        const double center_d =
+            (cx - op.a.x) * keep_n.x +
+            (cy - op.a.y) * keep_n.y +
+            (cz - op.a.z) * keep_n.z;
+        const cad_vec3 plane_center{
+            cx - keep_n.x * center_d,
+            cy - keep_n.y * center_d,
+            cz - keep_n.z * center_d
+        };
+        const cad_vec3 cut_dir{-keep_n.x, -keep_n.y, -keep_n.z};
+        const auto frame = cadkit::build_feature_graph_frame(cut_dir, nullptr);
+
+        // Local half-space box [-extent, +extent]^2 x [0, extent] along cut_dir covers
+        // the entire discarded half-space `(P - origin) · keep_n <= 0`.
+        TopoDS_Shape raw_cutter = BRepPrimAPI_MakeBox(2.0 * extent, 2.0 * extent, extent).Shape();
+        naming::NamedShape cutter_base;
+        cutter_base.shape = raw_cutter;
+        cutter_base.unnamed = unnamed;
+        cutter_base.names = unnamed ? naming::unnamed_marker() : naming::box_names(raw_cutter);
+
+        const cad_vec3 box_origin{
+            plane_center.x - frame.dx.x * extent - frame.dy.x * extent,
+            plane_center.y - frame.dx.y * extent - frame.dy.y * extent,
+            plane_center.z - frame.dx.z * extent - frame.dy.z * extent
+        };
+        gp_Trsf trsf;
+        trsf.SetValues(
+            frame.dx.x, frame.dy.x, frame.dz.x, box_origin.x,
+            frame.dx.y, frame.dy.y, frame.dz.y, box_origin.y,
+            frame.dx.z, frame.dy.z, frame.dz.z, box_origin.z);
+        naming::NamedShape cutter = apply_rigid_trsf(cutter_base, trsf, unnamed);
+
+        auto st = run_boolean_op<BRepAlgoAPI_Cut>(
+            op_index, op.opcode, src, cutter, unnamed, out_produced);
+        if (!st.ok()) return st;
+
+        const double vol = ensure_positive_solid_orientation(out_produced.shape);
+        if (out_produced.shape.IsNull() || !has_any_solid(out_produced.shape) ||
+            !std::isfinite(vol) || vol <= 1e-9) {
+            return cadkit::FeatureGraphStatus::error(
+                CAD_ERROR_OPERATION_FAILED,
+                op_prefix(op_index, op.opcode) + "split plane removes the entire solid");
+        }
+
+        consumed[target_idx] = true;
+        maybe_stamp(out_produced, tag, {src}, unnamed);
+        return cadkit::FeatureGraphStatus::success();
+    }
+
     default:
         return cadkit::FeatureGraphStatus::error(
             CAD_ERROR_INVALID_ARGUMENT,

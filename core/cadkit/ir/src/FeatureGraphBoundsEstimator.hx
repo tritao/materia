@@ -435,6 +435,19 @@ class FeatureGraphBoundsEstimator {
           final targetBounds = (op.target >= 0 && op.target < i) ? opBounds[op.target] : null;
           b = unionBounds(targetBounds, ribBounds);
 
+        case FeatureGraphOpCode.SPLIT:
+          if (op.target >= 0 && op.target < i) {
+            final tb = opBounds[op.target];
+            if (tb != null) {
+              final unitN = FeatureGraphCurveOps.norm3({x: op.bx, y: op.by, z: op.bz});
+              final keepNeg = (op.flags & FeatureGraphOpCode.SPLIT_FLAG_KEEP_NEGATIVE) != 0;
+              final keepN:Vec3 = keepNeg
+                ? {x: -unitN.x, y: -unitN.y, z: -unitN.z}
+                : unitN;
+              b = clipBoundsByPlane(tb, {x: op.ax, y: op.ay, z: op.az}, keepN);
+            }
+          }
+
         default:
       }
 
@@ -452,6 +465,47 @@ class FeatureGraphBoundsEstimator {
       }
     }
     return total;
+  }
+
+  /** Clip an axis-aligned bounding box by the half-space `(P - origin) · keepNormal >= 0`. */
+  static function clipBoundsByPlane(b:FeatureGraphBounds, origin:Vec3,
+      keepNormal:Vec3):Null<FeatureGraphBounds> {
+    final corners:Array<Vec3> = [
+      {x: b.minX, y: b.minY, z: b.minZ},
+      {x: b.maxX, y: b.minY, z: b.minZ},
+      {x: b.minX, y: b.maxY, z: b.minZ},
+      {x: b.maxX, y: b.maxY, z: b.minZ},
+      {x: b.minX, y: b.minY, z: b.maxZ},
+      {x: b.maxX, y: b.minY, z: b.maxZ},
+      {x: b.minX, y: b.maxY, z: b.maxZ},
+      {x: b.maxX, y: b.maxY, z: b.maxZ}
+    ];
+    final dists:Array<Float> = [
+      for (c in corners)(c.x - origin.x) * keepNormal.x + (c.y - origin.y) * keepNormal.y
+        + (c.z - origin.z) * keepNormal.z
+    ];
+    var acc:Null<FeatureGraphBounds> = null;
+    for (k in 0...8) {
+      if (dists[k] >= -1e-9) {
+        acc = expandPoint(acc, corners[k].x, corners[k].y, corners[k].z);
+      }
+    }
+    final edges = [
+      [0, 1], [2, 3], [4, 5], [6, 7],
+      [0, 2], [1, 3], [4, 6], [5, 7],
+      [0, 4], [1, 5], [2, 6], [3, 7]
+    ];
+    for (e in edges) {
+      final d0 = dists[e[0]];
+      final d1 = dists[e[1]];
+      if ((d0 > 1e-12 && d1 < -1e-12) || (d0 < -1e-12 && d1 > 1e-12)) {
+        final t = d0 / (d0 - d1);
+        final u = corners[e[0]];
+        final v = corners[e[1]];
+        acc = expandPoint(acc, u.x + (v.x - u.x) * t, u.y + (v.y - u.y) * t, u.z + (v.z - u.z) * t);
+      }
+    }
+    return acc;
   }
 
   static function makeFiniteBounds(x0:Float, y0:Float, z0:Float, x1:Float, y1:Float,

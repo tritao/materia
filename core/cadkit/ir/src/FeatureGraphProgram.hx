@@ -32,10 +32,13 @@ class FeatureGraphOpCode {
   public static inline final MIRROR = 20;
   public static inline final DRAFT = 21;
   public static inline final RIB = 22;
+  public static inline final SPLIT = 23;
   public static inline final NO_INPUT = -1;
   public static inline final HOLE_FLAG_NONE = 0;
   public static inline final HOLE_FLAG_COUNTERBORE = 1;
   public static inline final HOLE_FLAG_COUNTERSINK = 2;
+  public static inline final SPLIT_FLAG_KEEP_POSITIVE = 0;
+  public static inline final SPLIT_FLAG_KEEP_NEGATIVE = 1;
   public static inline final FLAG_CIRCULAR_NO_ORIENT = 1;
   public static inline final FLAG_LOFT_RULED = 1;
   public static inline final FLAG_SWEEP_CLOSED = 1;
@@ -165,6 +168,8 @@ class FeatureGraphProgram {
           try FeatureGraphOpBuilders.encodeShell(state, f, tag);
         case "mirror":
           try FeatureGraphOpBuilders.encodeMirror(state, f, tag);
+        case "split", "trim":
+          try FeatureGraphOpBuilders.encodeSplit(state, f, tag);
         case "draft":
           try FeatureGraphOpBuilders.encodeDraft(state, f, tag);
         case "extrude":

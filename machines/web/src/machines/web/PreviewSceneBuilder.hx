@@ -238,7 +238,8 @@ class PreviewSceneBuilder {
         left + right;
 
       case FeatureGraphOpCode.CUT, FeatureGraphOpCode.HOLE, FeatureGraphOpCode.COMMON,
-        FeatureGraphOpCode.FILLET, FeatureGraphOpCode.CHAMFER, FeatureGraphOpCode.SHELL, FeatureGraphOpCode.DRAFT:
+        FeatureGraphOpCode.FILLET, FeatureGraphOpCode.CHAMFER, FeatureGraphOpCode.SHELL, FeatureGraphOpCode.DRAFT,
+        FeatureGraphOpCode.SPLIT:
         emitProgramOp(occPath, program, loopOffsets, op.target, pose, color, opacity, primitives, depth + 1);
 
       case FeatureGraphOpCode.MIRROR:

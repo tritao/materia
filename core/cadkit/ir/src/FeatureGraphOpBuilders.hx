@@ -1,8 +1,10 @@
 package cadkit.ir;
 
 import cadkit.ir.FeatureGraphCurveOps.Vec3;
+import cadkit.ir.FeatureGraphProgram.FeatureGraphBounds;
 import cadkit.ir.FeatureGraphProgram.FeatureGraphOpCode;
 import cadkit.ir.FeatureGraphProgram.FeatureGraphOpData;
+import cadkit.ir.FeatureGraphProgram.FeatureGraphProgramData;
 import componentkit.Blueprint.BlueprintFeature;
 import std.expression.Value;
 
@@ -37,6 +39,13 @@ class FeatureGraphBuildState {
     pathPointCounts.push(pathPts.length);
     totalPathPoints += pathPts.length;
     return offset;
+  }
+
+  public function estimateOpBounds(opIndex:Int):Null<FeatureGraphBounds> {
+    if (opIndex < 0 || opIndex >= ops.length) return null;
+    final snapshot = FeatureGraphProgramData(ops, profileXy, profileLoopCounts, profileLoopZ, pathXyz,
+      pathPointCounts, opIndex, idToOpIndex, consumed);
+    return FeatureGraphBoundsEstimator.estimate(snapshot);
   }
 }
 
@@ -169,12 +178,32 @@ class FeatureGraphOpBuilders {
     final oz = FeatureGraphFieldReader.readLength(fields, ["z", "oz", "origin_z"], 0.0);
     final axis = try FeatureGraphFieldReader.readUnitVec3(fields, ["axis"], {x: 0.0, y: 0.0, z: 1.0},
       '$holeOwner axis');
+    final hasExplicitThroughAll = fields.exists("through_all") || fields.exists("throughAll");
+    final throughAll = FeatureGraphFieldReader.readBool(fields, ["through_all", "throughAll"], false);
     final depthOpt = FeatureGraphFieldReader.readOptionalLength(fields, ["depth", "length", "height"]);
-    final fromVal = FeatureGraphFieldReader.readLength(fields, ["from"], depthOpt == null ? -1000.0 : 0.0);
-    final toVal = FeatureGraphFieldReader.readLength(fields, ["to"], depthOpt ?? 1000.0);
-    final entryMargin = FeatureGraphFieldReader.readLength(fields, ["entryMargin", "entry_margin"], 0.0);
+    var fromVal = FeatureGraphFieldReader.readLength(fields, ["from"], depthOpt == null ? -1000.0 : 0.0);
+    var toVal = FeatureGraphFieldReader.readLength(fields, ["to"], depthOpt ?? 1000.0);
+    var entryMargin = FeatureGraphFieldReader.readLength(fields, ["entryMargin", "entry_margin"], 0.0);
     if (!Math.isFinite(entryMargin) || entryMargin < 0.0) {
       return Err('FeatureGraph $holeOwner entryMargin must be finite and >= 0');
+    }
+    if (hasExplicitThroughAll && !throughAll && depthOpt == null && !fields.exists("to")) {
+      return Err('FeatureGraph $holeOwner with through_all = false requires explicit depth or to');
+    }
+    if (throughAll && !fields.exists("from") && !fields.exists("to")) {
+      final tb = state.estimateOpBounds(targetIdx);
+      if (tb != null) {
+        final span = switch PartFeatureSemantics.computeThroughAllSpan(tb.minX, tb.minY, tb.minZ,
+          tb.maxX, tb.maxY, tb.maxZ, ox, oy, oz, axis.x, axis.y, axis.z, false) {
+            case Ok(s): s;
+            case Err(reason): return Err('FeatureGraph $holeOwner: $reason');
+          };
+        fromVal = span.startOffset;
+        toVal = span.endOffset;
+        if (!fields.exists("entryMargin") && !fields.exists("entry_margin")) {
+          entryMargin = -span.startOffset;
+        }
+      }
     }
     final availableDepth = (toVal - fromVal) - entryMargin;
 
@@ -215,6 +244,20 @@ class FeatureGraphOpBuilders {
         case Err(reason): return Err('FeatureGraph $holeOwner: $reason');
       };
 
+    final bcdOpt = FeatureGraphFieldReader.readOptionalLength(fields,
+      ["boltCircleDiameter", "bolt_circle_diameter"]);
+    final bcrOpt = FeatureGraphFieldReader.readOptionalLength(fields,
+      ["boltCircleRadius", "bolt_circle_radius"]);
+    final countOpt = FeatureGraphFieldReader.readOptionalScalar(fields, ["count"]);
+    final bcStartDeg = try FeatureGraphFieldReader.readOptionalAngleDeg(fields,
+      ["startAngle", "start_angle"], 0.0, '$holeOwner startAngle');
+    final bcSpanDeg = try FeatureGraphFieldReader.readOptionalAngleDeg(fields,
+      ["spanAngle", "span_angle"], 360.0, '$holeOwner spanAngle');
+    final boltCircle = switch PartFeatureSemantics.resolveBoltCircle(bcdOpt, bcrOpt, countOpt, bcStartDeg, bcSpanDeg) {
+      case Ok(v): v;
+      case Err(reason): return Err('FeatureGraph $holeOwner: $reason');
+    };
+
     var holeFlags = FeatureGraphOpCode.HOLE_FLAG_NONE;
     var p3Val = 0.0;
     var cxVal = 0.0;
@@ -233,9 +276,31 @@ class FeatureGraphOpBuilders {
         cyVal = entryMargin;
     }
 
-    state.consumed.set(targetIdx, true);
-    return Ok(state.pushOp(makeOp(FeatureGraphOpCode.HOLE, targetIdx, FeatureGraphOpCode.NO_INPUT,
-      ox, oy, oz, axis.x, axis.y, axis.z, cxVal, cyVal, 0.0, fromVal, toVal, radius, p3Val, 0, 0, holeFlags, tag)));
+    if (boltCircle == null) {
+      state.consumed.set(targetIdx, true);
+      return Ok(state.pushOp(makeOp(FeatureGraphOpCode.HOLE, targetIdx, FeatureGraphOpCode.NO_INPUT,
+        ox, oy, oz, axis.x, axis.y, axis.z, cxVal, cyVal, 0.0, fromVal, toVal, radius, p3Val, 0, 0, holeFlags, tag)));
+    }
+
+    final hasXAxis = fields.exists("xAxis") || fields.exists("x_axis");
+    final optX:Null<Vec3> = hasXAxis
+      ? try FeatureGraphFieldReader.readUnitVec3(fields, ["xAxis", "x_axis"], {x: 1.0, y: 0.0, z: 0.0},
+      '$holeOwner xAxis')
+      : null;
+    final frame = FeatureGraphCurveOps.buildFrame(axis, optX);
+    final centers = PartFeatureSemantics.boltCircleHoleCenters(0.0, 0.0, boltCircle);
+    var curTarget = targetIdx;
+    for (k in 0...centers.length) {
+      final c = centers[k];
+      final hx = ox + frame.dx.x * c.x + frame.dy.x * c.y;
+      final hy = oy + frame.dx.y * c.x + frame.dy.y * c.y;
+      final hz = oz + frame.dx.z * c.x + frame.dy.z * c.y;
+      final opTag = (k + 1 == centers.length || tag == "") ? tag : '$tag-bc$k';
+      state.consumed.set(curTarget, true);
+      curTarget = state.pushOp(makeOp(FeatureGraphOpCode.HOLE, curTarget, FeatureGraphOpCode.NO_INPUT,
+        hx, hy, hz, axis.x, axis.y, axis.z, cxVal, cyVal, 0.0, fromVal, toVal, radius, p3Val, 0, 0, holeFlags, opTag));
+    }
+    return Ok(curTarget);
   }
 
   public static function encodePlace(state:FeatureGraphBuildState, f:BlueprintFeature,
@@ -399,6 +464,65 @@ class FeatureGraphOpBuilders {
     state.consumed.set(srcIdx, true);
     return Ok(state.pushOp(makeOp(FeatureGraphOpCode.MIRROR, srcIdx, FeatureGraphOpCode.NO_INPUT,
       origin.x, origin.y, origin.z, normal.x, normal.y, normal.z, 0.0, 0.0, 0.0,
+      0.0, 0.0, 0.0, 0.0, 0, 0, opFlags, tag)));
+  }
+
+  public static function encodeSplit(state:FeatureGraphBuildState, f:BlueprintFeature,
+      tag:String):Result<Int, String> {
+    final fields = f.fields;
+    final srcId = FeatureGraphFieldReader.readString(fields, ["target", "source"]);
+    final srcIdx = srcId != null ? (state.idToOpIndex.get(srcId) ?? -1) : state.lastSolidIdx;
+    if (srcIdx < 0) {
+      return Err('FeatureGraph split "${f.id}" missing target solid');
+    }
+    final planeToken = FeatureGraphFieldReader.readString(fields, ["plane"]);
+    var defaultNormal:Vec3 = {x: 0.0, y: 0.0, z: 1.0};
+    if (planeToken != null) {
+      final preset = switch PartFeatureSemantics.parsePlanePreset(planeToken) {
+        case Ok(p): p;
+        case Err(reason): return Err('FeatureGraph split "${f.id}": $reason');
+      };
+      final basis = PartFeatureSemantics.planePresetBasis(preset);
+      defaultNormal = preset == PlaneXZ ? {x: 0.0, y: 1.0, z: 0.0} : {x: basis.nx, y: basis.ny, z: basis.nz};
+    }
+    final hasExplicitNormal = fields.exists("normal") || fields.exists("axis");
+    final rawNormal = hasExplicitNormal
+      ? try FeatureGraphFieldReader.readRawVec3(fields, ["normal", "axis"], defaultNormal,
+      'split "${f.id}" normal')
+      : defaultNormal;
+    final hasOriginVec = fields.exists("origin");
+    final hasOriginScalar = fields.exists("x") || fields.exists("ox") || fields.exists("origin_x")
+      || fields.exists("y") || fields.exists("oy") || fields.exists("origin_y")
+      || fields.exists("z") || fields.exists("oz") || fields.exists("origin_z");
+    final rawOrigin:Vec3 = if (hasOriginVec) {
+      try FeatureGraphFieldReader.readRawVec3(fields, ["origin"], {x: 0.0, y: 0.0, z: 0.0},
+        'split "${f.id}" origin');
+    } else if (hasOriginScalar) {
+      {
+        x: FeatureGraphFieldReader.readLength(fields, ["x", "ox", "origin_x"], 0.0),
+        y: FeatureGraphFieldReader.readLength(fields, ["y", "oy", "origin_y"], 0.0),
+        z: FeatureGraphFieldReader.readLength(fields, ["z", "oz", "origin_z"], 0.0)
+      };
+    } else {
+      {x: 0.0, y: 0.0, z: 0.0};
+    };
+    final offsetVal = FeatureGraphFieldReader.readLength(fields, ["offset"], 0.0);
+    final rawKeep = FeatureGraphFieldReader.readString(fields, ["keep"]) ?? "positive";
+    final explicitKeepNeg:Null<Bool> = (fields.exists("keepNegative") || fields.exists("keep_negative"))
+      ? FeatureGraphFieldReader.readBool(fields, ["keepNegative", "keep_negative"], false)
+      : null;
+    final resolved = switch PartFeatureSemantics.resolveSplitPlane(false, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+      hasOriginVec || hasOriginScalar, rawOrigin.x, rawOrigin.y, rawOrigin.z, false,
+      rawNormal.x, rawNormal.y, rawNormal.z, offsetVal, rawKeep, explicitKeepNeg) {
+        case Ok(v): v;
+        case Err(reason): return Err('FeatureGraph split "${f.id}": $reason');
+      };
+    final opFlags = resolved.keepNegative
+      ? FeatureGraphOpCode.SPLIT_FLAG_KEEP_NEGATIVE
+      : FeatureGraphOpCode.SPLIT_FLAG_KEEP_POSITIVE;
+    state.consumed.set(srcIdx, true);
+    return Ok(state.pushOp(makeOp(FeatureGraphOpCode.SPLIT, srcIdx, FeatureGraphOpCode.NO_INPUT,
+      resolved.ox, resolved.oy, resolved.oz, resolved.nx, resolved.ny, resolved.nz, 0.0, 0.0, 0.0,
       0.0, 0.0, 0.0, 0.0, 0, 0, opFlags, tag)));
   }
 

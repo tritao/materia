@@ -37,11 +37,53 @@ enum SolidOperationMode {
   Combine(op:PartBooleanOp);
 }
 
-/** Canonical `.part.hxon` `extrude.operation` mode. */
+/** Canonical `.part.hxon` `extrude.operation` / `extrude.mode`. */
 enum ExtrudeOperationMode {
   ExtrudeNew;
   ExtrudePad;
   ExtrudePocket;
+  ExtrudeCut;
+  ExtrudeFuse;
+  ExtrudeCommon;
+}
+
+/** Resolved extrusion end-condition extent (`amount`/`distance` vs `through_all`). */
+enum ExtrudeExtent {
+  FixedExtent(distance:Float);
+  ThroughAllExtent;
+}
+
+/** Conservative start/end offsets along an extrusion or hole axis to pierce a target AABB cleanly. */
+struct ThroughAllSpan {
+  public final startOffset:Float;
+  public final endOffset:Float;
+  public final backMargin:Float;
+  public final exitMargin:Float;
+}
+
+/** Canonical half-space side retained by `split` (`(P - origin) · normal >= 0` vs `<= 0`). */
+enum SplitKeepSide {
+  KeepPositive;
+  KeepNegative;
+}
+
+/** Complete validated split/trim datum plane and kept half-space specification. */
+struct ResolvedSplitPlane {
+  public final ox:Float;
+  public final oy:Float;
+  public final oz:Float;
+  public final nx:Float;
+  public final ny:Float;
+  public final nz:Float;
+  public final keepNegative:Bool;
+}
+
+/** Complete validated bolt-circle hole pattern specification. */
+struct ResolvedBoltCircle {
+  public final radius:Float;
+  public final count:Int;
+  public final startAngleDeg:Float;
+  public final spanAngleDeg:Float;
 }
 
 /** Resolved helical coil dimensions with consistent `(turns, pitch, height)` and positive radii. */
@@ -212,14 +254,269 @@ class PartFeatureSemantics {
     };
   }
 
-  /** Parse a `.part.hxon` `extrude.operation` token (`new`, `pad`, `pocket`). */
+  /** Parse a `.part.hxon` `extrude.operation` or `extrude.mode` token. */
   public static function parseExtrudeOperation(raw:String):Result<ExtrudeOperationMode, String> {
     return switch raw.trim().toLowerCase() {
       case "new": Ok(ExtrudeNew);
       case "pad": Ok(ExtrudePad);
       case "pocket": Ok(ExtrudePocket);
-      case other: Err('Unknown extrusion operation "$other" (expected new, pad, or pocket)');
+      case "cut": Ok(ExtrudeCut);
+      case "fuse": Ok(ExtrudeFuse);
+      case "common": Ok(ExtrudeCommon);
+      case other: Err('Unknown extrusion operation "$other" (expected new, pad, pocket, cut, fuse, or common)');
     };
+  }
+
+  /** Resolve `extrude` operation from optional `operation` and `mode` fields, rejecting contradictions. */
+  public static function resolveExtrudeOperation(rawOperation:String, hasExplicitOperation:Bool,
+      rawMode:Null<String>):Result<ExtrudeOperationMode, String> {
+    final opParsed = try parseExtrudeOperation(rawOperation);
+    if (rawMode == null || rawMode.trim() == "") return Ok(opParsed);
+    final modeParsed = try parseExtrudeOperation(rawMode);
+    if (hasExplicitOperation && opParsed != modeParsed) {
+      return Err('extrude conflicting operation "$rawOperation" and mode "$rawMode"');
+    }
+    return Ok(modeParsed);
+  }
+
+  /**
+   * Resolve and validate `extrude` end condition from optional `amount`, optional `distance`, and
+   * `through_all` boolean.
+   */
+  public static function resolveExtrudeExtent(amountOpt:Null<Float>, distanceOpt:Null<Float>,
+      throughAll:Bool):Result<ExtrudeExtent, String> {
+    if (amountOpt != null && distanceOpt != null && Math.abs(amountOpt - distanceOpt) > 1e-6) {
+      return Err("extrude cannot specify conflicting amount and distance");
+    }
+    final dist = amountOpt ?? distanceOpt;
+    if (throughAll) {
+      if (dist != null && (!Math.isFinite(dist) || dist <= 0.0)) {
+        return Err("extrude distance/amount must be finite and positive when provided");
+      }
+      return Ok(ThroughAllExtent);
+    }
+    if (dist == null || !Math.isFinite(dist) || dist <= 0.0) {
+      return Err("extrude requires a finite positive amount/distance when through_all is false");
+    }
+    return Ok(FixedExtent(dist));
+  }
+
+  /**
+   * Compute exact conservative start/end offsets along unit `extrudeDir` from `planeOrigin` to
+   * cleanly pierce a target solid's AABB `[minX..maxX] x [minY..maxY] x [minZ..maxZ]`.
+   *
+   * Adds a small back-off before the entry face (`backMargin`) and clearance past the far face
+   * (`exitMargin`) so coplanar boolean faces never cause kernel degeneracy.
+   */
+  public static function computeThroughAllSpan(minX:Float, minY:Float, minZ:Float, maxX:Float, maxY:Float,
+      maxZ:Float, ox:Float, oy:Float, oz:Float, dx:Float, dy:Float, dz:Float, symmetric:Bool,
+      backMargin:Float = 0.25, exitMargin:Float = 0.5):Result<ThroughAllSpan, String> {
+    final len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (!Math.isFinite(len) || len <= 1e-12) {
+      return Err("through_all direction must be finite and nonzero");
+    }
+    final ux = dx / len;
+    final uy = dy / len;
+    final uz = dz / len;
+    final xs = [minX, maxX];
+    final ys = [minY, maxY];
+    final zs = [minZ, maxZ];
+    var dMin = 0.0;
+    var dMax = 0.0;
+    var init = false;
+    for (x in xs) {
+      for (y in ys) {
+        for (z in zs) {
+          final d = (x - ox) * ux + (y - oy) * uy + (z - oz) * uz;
+          if (!Math.isFinite(d)) return Err("through_all target bounds are non-finite");
+          if (!init) {
+            dMin = d;
+            dMax = d;
+            init = true;
+          } else {
+            if (d < dMin) dMin = d;
+            if (d > dMax) dMax = d;
+          }
+        }
+      }
+    }
+    final span = Math.max(1.0, dMax - dMin);
+    final effBack = Math.max(backMargin, 1e-4 * span);
+    final effExit = Math.max(exitMargin, 0.01 * span);
+    if (symmetric) {
+      final startOffset = Math.min(0.0, dMin) - effExit;
+      final endOffset = Math.max(0.0, dMax) + effExit;
+      return Ok(ThroughAllSpan(startOffset, endOffset, effExit, effExit));
+    }
+    if (dMax <= 1e-6) {
+      return Err("through_all extrusion direction misses target solid bounds");
+    }
+    final startOffset = -effBack;
+    final endOffset = dMax + effExit;
+    if (!(endOffset > startOffset + 1e-6)) {
+      return Err("through_all span is degenerate");
+    }
+    return Ok(ThroughAllSpan(startOffset, endOffset, effBack, effExit));
+  }
+
+  /**
+   * Resolve hole `through_all` boolean + legacy `mode` (`"blind"` / `"through-all"`) + `depth`,
+   * preserving full backwards compatibility while rejecting contradictory combinations.
+   */
+  public static function resolveHoleThroughAll(rawMode:String, hasExplicitMode:Bool, throughAll:Bool,
+      hasExplicitThroughAll:Bool, hasExplicitDepth:Bool,
+      depthOpt:Null<Float>):Result<{
+        throughAll:Bool,
+        depth:Float
+      }, String> {
+    final normMode = rawMode.trim().toLowerCase();
+    if (normMode != "blind" && normMode != "through-all") {
+      return Err('Unknown hole mode "$normMode" (expected blind or through-all)');
+    }
+    final isThrough = if (hasExplicitThroughAll) {
+      if (throughAll) {
+        if (hasExplicitMode && normMode == "blind") {
+          return Err('hole cannot specify both through_all = true and mode = "blind"');
+        }
+        true;
+      } else {
+        if (hasExplicitMode && normMode == "through-all") {
+          return Err('hole cannot specify both through_all = false and mode = "through-all"');
+        }
+        false;
+      }
+    } else {
+      normMode == "through-all";
+    };
+    if (isThrough) {
+      return Ok({throughAll: true, depth: depthOpt ?? 1.0});
+    }
+    if (!hasExplicitDepth && hasExplicitThroughAll) {
+      return Err("hole with through_all = false requires an explicit positive depth");
+    }
+    if (depthOpt == null || !Math.isFinite(depthOpt) || depthOpt <= 0.0) {
+      return Err("blind hole requires a finite positive depth");
+    }
+    return Ok({throughAll: false, depth: depthOpt});
+  }
+
+  // ── Split / Trim Semantics ─────────────────────────────────────────────────────────────────
+
+  /** Parse a `split.keep` half-space token (`positive` or `negative`). */
+  public static function parseSplitKeepSide(raw:String):Result<SplitKeepSide, String> {
+    return switch raw.trim().toLowerCase() {
+      case "positive", "pos", "+": Ok(KeepPositive);
+      case "negative", "neg", "-": Ok(KeepNegative);
+      case other: Err('Unknown split keep side "$other" (expected positive or negative)');
+    };
+  }
+
+  /** Canonical lowercase token for a `SplitKeepSide`. */
+  public static function splitKeepSideToken(side:SplitKeepSide):String return switch side {
+    case KeepPositive: "positive";
+    case KeepNegative: "negative";
+  };
+
+  /**
+   * Resolve and validate a `split` datum plane from either a referenced datum plane `(dpOrigin, dpNormal)`
+   * or explicit `(origin, normal)` plus scalar `offset` along the unit normal and `keep` side.
+   */
+  public static function resolveSplitPlane(hasDatumPlane:Bool, dpOx:Float, dpOy:Float, dpOz:Float, dpNx:Float,
+      dpNy:Float, dpNz:Float, hasExplicitOrigin:Bool, rawOx:Float, rawOy:Float, rawOz:Float,
+      hasExplicitNormal:Bool, rawNx:Float, rawNy:Float, rawNz:Float, offset:Float, rawKeep:String,
+      explicitKeepNegative:Null<Bool> = null):Result<ResolvedSplitPlane, String> {
+    if (!Math.isFinite(offset)) return Err("split offset must be finite");
+    if (hasDatumPlane && (hasExplicitOrigin || hasExplicitNormal)) {
+      return Err("split cannot combine plane reference with explicit origin or normal");
+    }
+    final side = if (explicitKeepNegative != null) {
+      explicitKeepNegative ? KeepNegative : KeepPositive;
+    } else {
+      try parseSplitKeepSide(rawKeep);
+    };
+    final nxRaw = hasDatumPlane ? dpNx : rawNx;
+    final nyRaw = hasDatumPlane ? dpNy : rawNy;
+    final nzRaw = hasDatumPlane ? dpNz : rawNz;
+    if (!Math.isFinite(nxRaw) || !Math.isFinite(nyRaw) || !Math.isFinite(nzRaw)) {
+      return Err("split plane normal must be finite");
+    }
+    final nLen = Math.sqrt(nxRaw * nxRaw + nyRaw * nyRaw + nzRaw * nzRaw);
+    if (!Math.isFinite(nLen) || nLen <= 1e-12) {
+      return Err("split plane normal must be nonzero");
+    }
+    final nx = nxRaw / nLen;
+    final ny = nyRaw / nLen;
+    final nz = nzRaw / nLen;
+
+    final baseOx = hasDatumPlane ? dpOx : (hasExplicitOrigin ? rawOx : 0.0);
+    final baseOy = hasDatumPlane ? dpOy : (hasExplicitOrigin ? rawOy : 0.0);
+    final baseOz = hasDatumPlane ? dpOz : (hasExplicitOrigin ? rawOz : 0.0);
+    if (!Math.isFinite(baseOx) || !Math.isFinite(baseOy) || !Math.isFinite(baseOz)) {
+      return Err("split plane origin must be finite");
+    }
+    final ox = baseOx + nx * offset;
+    final oy = baseOy + ny * offset;
+    final oz = baseOz + nz * offset;
+    if (!Math.isFinite(ox) || !Math.isFinite(oy) || !Math.isFinite(oz)) {
+      return Err("split plane coordinates overflow finite bounds");
+    }
+    return Ok(ResolvedSplitPlane(ox, oy, oz, nx, ny, nz, side == KeepNegative));
+  }
+
+  // ── Bolt-Circle Hole Pattern Semantics ─────────────────────────────────────────────────────
+
+  /**
+   * Resolve and validate optional bolt-circle pattern fields on a `hole` feature.
+   * Returns `Ok(null)` when neither `bolt_circle_diameter` nor `bolt_circle_radius` is authored.
+   */
+  public static function resolveBoltCircle(bcdOpt:Null<Float>, bcrOpt:Null<Float>, countOpt:Null<Float>,
+      startAngleDeg:Float, spanAngleDeg:Float):Result<Null<ResolvedBoltCircle>, String> {
+    if (bcdOpt == null && bcrOpt == null) {
+      if (countOpt != null) {
+        return Err("hole count requires bolt_circle_diameter or bolt_circle_radius");
+      }
+      return Ok(null);
+    }
+    if (bcdOpt != null && bcrOpt != null) {
+      return Err("hole cannot specify both bolt_circle_diameter and bolt_circle_radius");
+    }
+    final radius = bcrOpt ?? ((bcdOpt ?? 0.0) * 0.5);
+    if (!Math.isFinite(radius) || radius <= 1e-6) {
+      return Err("hole bolt-circle radius must be finite and positive");
+    }
+    final count = try validatePatternCount(countOpt, 1);
+    if (!Math.isFinite(startAngleDeg)) {
+      return Err("hole start_angle must be finite");
+    }
+    if (!Math.isFinite(spanAngleDeg) || spanAngleDeg <= 1e-6 || spanAngleDeg > 360.0 + 1e-6) {
+      return Err("hole span_angle must be finite and in (0, 360] degrees");
+    }
+    final clampedSpan = spanAngleDeg > 360.0 ? 360.0 : spanAngleDeg;
+    return Ok(ResolvedBoltCircle(radius, count, startAngleDeg, clampedSpan));
+  }
+
+  /**
+   * Generate deterministic 2D hole center positions `(x, y)` in the hole workplane around
+   * `(centerX, centerY)` matching `circularPattern` angular stepping identically:
+   * - Full 360° uses `step = 360 / count`.
+   * - Partial `< 360°` uses `step = spanAngleDeg / (count - 1)` when `count > 1`.
+   */
+  public static function boltCircleHoleCenters(centerX:Float, centerY:Float,
+      bc:ResolvedBoltCircle):Array<{
+        x:Float,
+        y:Float
+      }> {
+    final fullCircle = Math.abs(bc.spanAngleDeg - 360.0) <= 1e-9 || bc.spanAngleDeg >= 360.0;
+    final stepDeg = bc.count <= 1 ? 0.0 : (fullCircle ? 360.0 / bc.count : bc.spanAngleDeg / (bc.count - 1));
+    final out:Array<{x:Float, y:Float}> = [];
+    for (k in 0...bc.count) {
+      final rad = (bc.startAngleDeg + stepDeg * k) * (Math.PI / 180.0);
+      out.push({
+        x: centerX + bc.radius * Math.cos(rad),
+        y: centerY + bc.radius * Math.sin(rad)
+      });
+    }
+    return out;
   }
 
   // ── Helix Semantics ────────────────────────────────────────────────────────────────────────

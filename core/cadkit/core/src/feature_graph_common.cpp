@@ -200,6 +200,7 @@ const char* feature_graph_opcode_label(std::uint32_t opcode) {
     case CAD_FEATURE_OP_MIRROR: return "mirror";
     case CAD_FEATURE_OP_DRAFT: return "draft";
     case CAD_FEATURE_OP_RIB: return "rib";
+    case CAD_FEATURE_OP_SPLIT: return "split";
     default: return "unknown";
     }
 }
@@ -2616,6 +2617,31 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
                         CAD_ERROR_INVALID_ARGUMENT,
                         op_prefix(i, op.opcode) + "rib draft causes hole loops to exceed outer profile area");
                 }
+            }
+            break;
+        }
+
+        case CAD_FEATURE_OP_SPLIT: {
+            auto st = require_input(i, op.opcode, op.target, "target");
+            if (!st.ok()) return st;
+            if ((op.flags & ~kFeatureSplitValidFlags) != 0u) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "unknown split flags " + std::to_string(op.flags));
+            }
+            const double normal_len_sq = vec3_len_sq(op.b);
+            if (!vec3_finite(op.a) || !vec3_finite(op.b) ||
+                !std::isfinite(normal_len_sq) || normal_len_sq <= 1e-24) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "split requires finite plane origin and nonzero normal");
+            }
+            const cad_vec3 unit_n = vec3_normalize(op.b);
+            const double plane_offset = vec3_dot(op.a, unit_n);
+            if (!std::isfinite(plane_offset)) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "split plane offset overflows finite bounds");
             }
             break;
         }

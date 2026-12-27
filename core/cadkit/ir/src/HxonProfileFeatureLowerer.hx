@@ -19,19 +19,46 @@ class HxonProfileFeatureLowerer {
     final eval = state.eval;
     final srcKey = HxonLowererValues.fieldRefId(node, "source");
     final prof = srcKey != null ? state.profileLookup.get(srcKey) : null;
-    final amount = HxonLowererValues.resolveOptNum(eval, '$prefix.amount');
-    if (prof == null || amount == null || !Math.isFinite(amount) || amount <= 0.0) return false;
+    if (prof == null) return false;
 
-    final opMode = switch PartFeatureSemantics.parseExtrudeOperation(HxonLowererValues.resolveText(eval,
-      '$prefix.operation', "new")) {
-        case Ok(v): v;
-        case Err(_): return false;
-      };
+    final rawOp = HxonLowererValues.resolveText(eval, '$prefix.operation', "new");
+    final hasExplicitOp = node.field("operation") != null;
+    final rawMode:Null<String> = node.field("mode") != null
+      ? HxonLowererValues.resolveText(eval, '$prefix.mode', "")
+      : null;
+    final opMode = switch PartFeatureSemantics.resolveExtrudeOperation(rawOp, hasExplicitOp, rawMode) {
+      case Ok(v): v;
+      case Err(_): return false;
+    };
+
+    final amountOpt = node.field("amount") != null ? HxonLowererValues.resolveOptNum(eval, '$prefix.amount') : null;
+    final distOpt = node.field("distance") != null ? HxonLowererValues.resolveOptNum(eval, '$prefix.distance') : null;
+    if ((node.field("amount") != null && amountOpt == null)
+      || (node.field("distance") != null && distOpt == null)) {
+      return false;
+    }
+    final throughAll = HxonLowererValues.resolveBool(eval, '$prefix.through_all', false);
+    final extent = switch PartFeatureSemantics.resolveExtrudeExtent(amountOpt, distOpt, throughAll) {
+      case Ok(v): v;
+      case Err(_): return false;
+    };
+
     final isPad = opMode == ExtrudePad;
     final isPocket = opMode == ExtrudePocket;
+    final isCut = opMode == ExtrudeCut;
+    final isFuse = opMode == ExtrudeFuse;
+    final isCommon = opMode == ExtrudeCommon;
+    final combinesTarget = isPad || isPocket || isCut || isFuse || isCommon;
+
+    final explicitTargetId = node.field("target") != null
+      ? state.resolveRef(HxonLowererValues.fieldRefId(node, "target"))
+      : null;
+    if (node.field("target") != null && explicitTargetId == null) return false;
     final supportRef = (isPad || isPocket) && srcKey != null ? state.profileSupportLookup.get(srcKey) : null;
-    final supportSolidId = supportRef == null ? null : state.resolveRef(supportRef);
-    if ((isPad || isPocket) && supportSolidId == null) return false;
+    final supportSolidId = explicitTargetId
+      ?? (supportRef != null ? state.resolveRef(supportRef) : (combinesTarget ? state.lastSolidId : null));
+    if (combinesTarget && supportSolidId == null) return false;
+    if (throughAll && supportSolidId == null) return false;
 
     final plane = prof.plane;
     final planeNormal:Vec3 = {x: plane.nx, y: plane.ny, z: plane.nz};
@@ -52,12 +79,38 @@ class HxonProfileFeatureLowerer {
     final sign = (isPocket ? -1.0 : 1.0) * (reversed ? -1.0 : 1.0);
     final extrudeDir = FeatureGraphCurveOps.scale3(rawDir, sign);
     final snappedDir = HxonLowererValues.snapCardinalAxis(rawDir);
-    final toolId = (isPad || isPocket) ? featId + "__tool" : featId;
+    final toolId = combinesTarget ? featId + "__tool" : featId;
     final planeOrigin:Vec3 = {x: plane.ox, y: plane.oy, z: plane.oz};
     final planeXDir:Vec3 = {x: plane.xx, y: plane.xy, z: plane.xz};
     final planeYDir:Vec3 = {x: plane.yx, y: plane.yy, z: plane.yz};
 
-    if (prof.isRectangle && snappedDir != null && !isPad && !isPocket && !hasDraft) {
+    var amount = 0.0;
+    var startShift = 0.0;
+    switch extent {
+      case FixedExtent(d):
+        amount = d;
+      case ThroughAllExtent:
+        final tid = supportSolidId;
+        if (tid == null) return false;
+        final tb = state.estimateTargetBounds(tid);
+        if (tb == null) return false;
+        final backMargin = hasDraft ? 0.01 : 0.25;
+        final span = switch PartFeatureSemantics.computeThroughAllSpan(tb.minX, tb.minY, tb.minZ,
+          tb.maxX, tb.maxY, tb.maxZ, planeOrigin.x, planeOrigin.y, planeOrigin.z,
+          extrudeDir.x, extrudeDir.y, extrudeDir.z, symmetric, backMargin, 0.5) {
+            case Ok(s): s;
+            case Err(_): return false;
+          };
+        startShift = span.startOffset;
+        amount = span.endOffset - span.startOffset;
+    }
+
+    final effSymmetric = throughAll ? false : symmetric;
+    final effOrigin = startShift != 0.0
+      ? HxonLowererValues.add3(planeOrigin, FeatureGraphCurveOps.scale3(extrudeDir, startShift))
+      : planeOrigin;
+
+    if (prof.isRectangle && snappedDir != null && !combinesTarget && !hasDraft) {
       final w = prof.width;
       final h = prof.height;
       final snappedExtrude = FeatureGraphCurveOps.scale3(snappedDir, sign);
@@ -66,18 +119,18 @@ class HxonProfileFeatureLowerer {
       final hx = Math.abs(halfSpan.x);
       final hy = Math.abs(halfSpan.y);
       final hz = Math.abs(halfSpan.z);
-      final startVec = symmetric
+      final startVec = effSymmetric
         ? FeatureGraphCurveOps.scale3(snappedExtrude, -amount * 0.5)
         : {x: 0.0, y: 0.0, z: 0.0};
-      final endVec = symmetric
+      final endVec = effSymmetric
         ? FeatureGraphCurveOps.scale3(snappedExtrude, amount * 0.5)
         : FeatureGraphCurveOps.scale3(snappedExtrude, amount);
-      final xmin = planeOrigin.x - hx + Math.min(startVec.x, endVec.x);
-      final xmax = planeOrigin.x + hx + Math.max(startVec.x, endVec.x);
-      final ymin = planeOrigin.y - hy + Math.min(startVec.y, endVec.y);
-      final ymax = planeOrigin.y + hy + Math.max(startVec.y, endVec.y);
-      final zmin = planeOrigin.z - hz + Math.min(startVec.z, endVec.z);
-      final zmax = planeOrigin.z + hz + Math.max(startVec.z, endVec.z);
+      final xmin = effOrigin.x - hx + Math.min(startVec.x, endVec.x);
+      final xmax = effOrigin.x + hx + Math.max(startVec.x, endVec.x);
+      final ymin = effOrigin.y - hy + Math.min(startVec.y, endVec.y);
+      final ymax = effOrigin.y + hy + Math.max(startVec.y, endVec.y);
+      final zmin = effOrigin.z - hz + Math.min(startVec.z, endVec.z);
+      final zmax = effOrigin.z + hz + Math.max(startVec.z, endVec.z);
       state.loweredFeatures.push(BlueprintFeature(toolId, "box", [
         "x" => Number(xmax - xmin, "length"),
         "y" => Number(ymax - ymin, "length"),
@@ -96,25 +149,33 @@ class HxonProfileFeatureLowerer {
         zmax: zmax,
         faceHoles: Map()
       });
-    } else if (prof.isCircle && !isPad && !isPocket && !hasDraft) {
+    } else if (prof.isCircle && !combinesTarget && !hasDraft) {
       final radius = prof.width;
-      final fromVal = symmetric ? -amount * 0.5 : 0.0;
-      final toVal = symmetric ? amount * 0.5 : amount;
+      final fromVal = effSymmetric ? -amount * 0.5 : 0.0;
+      final toVal = effSymmetric ? amount * 0.5 : amount;
       state.loweredFeatures.push(BlueprintFeature(toolId, "cylinder", [
         "radius" => Number(radius, "length"),
         "from" => Number(fromVal, "length"),
         "to" => Number(toVal, "length"),
-        "origin_x" => Number(planeOrigin.x, "length"),
-        "origin_y" => Number(planeOrigin.y, "length"),
-        "origin_z" => Number(planeOrigin.z, "length"),
+        "origin_x" => Number(effOrigin.x, "length"),
+        "origin_y" => Number(effOrigin.y, "length"),
+        "origin_z" => Number(effOrigin.z, "length"),
         "axis" => List([Number(extrudeDir.x, ""), Number(extrudeDir.y, ""), Number(extrudeDir.z, "")])
       ]));
+      state.cylMetaById.set(toolId, {
+        origin: effOrigin,
+        axis: extrudeDir,
+        from: fromVal,
+        to: toVal,
+        radius: radius,
+        faceHoles: Map()
+      });
     } else if (prof.shapeKind == "rounded_rect" || prof.shapeKind == "slot") {
       final signedNormalDir = FeatureGraphCurveOps.dot3(extrudeDir, planeNormal) >= 0.0 ? 1.0 : -1.0;
-      final origin = symmetric
-        ? HxonLowererValues.add3(planeOrigin, FeatureGraphCurveOps.scale3(planeNormal, -amount * 0.5))
-        : planeOrigin;
-      final heightVal = symmetric ? amount : amount * signedNormalDir;
+      final origin = effSymmetric
+        ? HxonLowererValues.add3(effOrigin, FeatureGraphCurveOps.scale3(planeNormal, -amount * 0.5))
+        : effOrigin;
+      final heightVal = effSymmetric ? amount : amount * signedNormalDir;
       final featFields:Map<String, Value> = [
         "height" => Number(heightVal, "length"),
         "x" => Number(origin.x, "length"),
@@ -139,12 +200,12 @@ class HxonProfileFeatureLowerer {
       state.loweredFeatures.push(BlueprintFeature(toolId, "extrude", featFields));
     } else {
       final signedNormalDir = FeatureGraphCurveOps.dot3(extrudeDir, planeNormal) >= 0.0 ? 1.0 : -1.0;
-      final nudge = isPocket ? 0.02 : (isPad ? 0.01 : 0.0);
-      final baseOrigin = symmetric
-        ? HxonLowererValues.add3(planeOrigin, FeatureGraphCurveOps.scale3(planeNormal, -amount * 0.5))
-        : HxonLowererValues.add3(planeOrigin, FeatureGraphCurveOps.scale3(planeNormal, -signedNormalDir * nudge));
-      final totalAmt = symmetric ? amount : (amount + nudge);
-      final heightVal = symmetric ? totalAmt : totalAmt * signedNormalDir;
+      final nudge = throughAll ? 0.0 : (isPocket ? 0.02 : (isPad ? 0.01 : 0.0));
+      final baseOrigin = effSymmetric
+        ? HxonLowererValues.add3(effOrigin, FeatureGraphCurveOps.scale3(planeNormal, -amount * 0.5))
+        : HxonLowererValues.add3(effOrigin, FeatureGraphCurveOps.scale3(planeNormal, -signedNormalDir * nudge));
+      final totalAmt = effSymmetric ? amount : (amount + nudge);
+      final heightVal = effSymmetric ? totalAmt : totalAmt * signedNormalDir;
       final outerPts = HxonSketchLowerer.resolveProfileOuterPoints(prof);
       if (outerPts.length < 3) return false;
       final featFields:Map<String, Value> = [
@@ -163,8 +224,14 @@ class HxonProfileFeatureLowerer {
       state.loweredFeatures.push(BlueprintFeature(toolId, "extrude", featFields));
     }
 
-    if ((isPad || isPocket) && supportSolidId != null) {
-      state.loweredFeatures.push(BlueprintFeature(featId, isPad ? "fuse" : "cut", [
+    if (combinesTarget && supportSolidId != null) {
+      final boolKind = switch opMode {
+        case ExtrudePad, ExtrudeFuse: "fuse";
+        case ExtrudePocket, ExtrudeCut: "cut";
+        case ExtrudeCommon: "common";
+        case ExtrudeNew: "fuse";
+      };
+      state.loweredFeatures.push(BlueprintFeature(featId, boolKind, [
         "first" => Text(supportSolidId),
         "second" => Text(toolId)
       ]));

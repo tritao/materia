@@ -4,6 +4,7 @@ import CadKit;
 import cadkit.Geometry;
 import cadkit.Operation;
 import cadkit.Shape;
+import cadkit.ir.PartFeatureSemantics;
 import cadkit.modeling.Vector;
 import cadkit.parametric.EvaluationContext;
 import cadkit.parametric.EvaluationResult;
@@ -11,6 +12,7 @@ import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureId;
 import cadkit.parametric.Parameter;
 import cadkit.parametric.ParameterKind;
+import cadkit.parametric.ParametricError;
 import std.collections.ReadonlyArray;
 
 /** Sweeps a face or wire feature by a translation vector, with optional wall draft angle (radians). */
@@ -36,7 +38,8 @@ class ExtrudeFeature extends Feature {
       amountValue:Null<Float> = null,
       public final reversed:Bool = false,
       public final symmetric:Bool = false,
-      draftAngle:Float = 0.0) {
+      draftAngle:Float = 0.0,
+      public final throughAllTarget:Null<Feature> = null) {
     super();
     // Components may be zero; the native operation rejects only a zero vector.
     Parameter(this, "extrude.x", xValue, -1.0e300);
@@ -68,21 +71,35 @@ class ExtrudeFeature extends Feature {
     return ExtrudeFeature(source, unit.x, unit.y, unit.z, amount, reversed, symmetric, draftAngle);
   }
 
+  public static function throughAll(source:Feature,
+      target:Feature,
+      direction:Vector,
+      reversed:Bool = false,
+      symmetric:Bool = false,
+      draftAngle:Float = 0.0):ExtrudeFeature {
+    final unit = direction.normalized();
+    return ExtrudeFeature(source, unit.x, unit.y, unit.z, null, reversed, symmetric, draftAngle, target);
+  }
+
   override public function serializationType():String {
     return "extrude";
   }
 
   override public function dependencies():Array<FeatureId> {
-    return [source.id];
+    final t = throughAllTarget;
+    return t == null ? [source.id] : [source.id, t.id];
   }
 
   override public function dependencyFeatures():ReadonlyArray<Feature> {
-    return [source];
+    final t = throughAllTarget;
+    return t == null ? [source] : [source, t];
   }
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
     final srcShape = context.shape(source);
-    final baseOp:Operation = if (amount == null) {
+    final baseOp:Operation = if (throughAllTarget != null) {
+      extrudeThroughAll(srcShape, context.shape(throughAllTarget));
+    } else if (amount == null) {
       srcShape.extrudeOperation(Geometry.vec3(x.value, y.value, z.value));
     } else {
       final direction = Vector(x.value, y.value, z.value).normalized();
@@ -97,7 +114,7 @@ class ExtrudeFeature extends Feature {
     final draftRad = draft.value;
     if (Math.abs(draftRad) <= 1e-9) return EvaluationResult.fromOperation(baseOp);
 
-    final pull = amount == null
+    final pull = (amount == null && throughAllTarget == null)
       ? Vector(x.value, y.value, z.value).normalized()
       : Vector(x.value, y.value, z.value).normalized().scale(reversed ? -1.0 : 1.0);
     final srcBounds = srcShape.bounds();
@@ -154,6 +171,28 @@ class ExtrudeFeature extends Feature {
     }
     currentShape.close();
     return EvaluationResult.fromOperation(currentOp);
+  }
+
+  function extrudeThroughAll(srcShape:Shape, targetShape:Shape):Operation {
+    final tb = targetShape.bounds();
+    final tMin = tb.get_min();
+    final tMax = tb.get_max();
+    final sb = srcShape.bounds();
+    final sMin = sb.get_min();
+    final sMax = sb.get_max();
+    final ox = 0.5 * (sMin.get_x() + sMax.get_x());
+    final oy = 0.5 * (sMin.get_y() + sMax.get_y());
+    final oz = 0.5 * (sMin.get_z() + sMax.get_z());
+    final dir = Vector(x.value, y.value, z.value).normalized().scale(reversed ? -1.0 : 1.0);
+    final backMargin = Math.abs(draft.value) > 1e-9 ? 0.01 : 0.25;
+    final span = switch PartFeatureSemantics.computeThroughAllSpan(tMin.get_x(), tMin.get_y(), tMin.get_z(),
+      tMax.get_x(), tMax.get_y(), tMax.get_z(), ox, oy, oz, dir.x, dir.y, dir.z, symmetric, backMargin, 0.5) {
+        case Ok(s): s;
+        case Err(reason): throw ParametricError('extrude through_all: $reason');
+      };
+    final shifted = srcShape.translate(dir.scale(span.startOffset).native());
+    defer shifted.close();
+    return shifted.extrudeOperation(dir.scale(span.endOffset - span.startOffset).native());
   }
 
   static function extrudeSymmetric(srcShape:Shape, delta:Vector):Operation {

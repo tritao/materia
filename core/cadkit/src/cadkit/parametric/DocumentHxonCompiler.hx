@@ -26,6 +26,7 @@ import cadkit.parametric.features.SweepFeature;
 import cadkit.parametric.features.LoftFeature;
 import cadkit.parametric.features.HelixFeature;
 import cadkit.parametric.features.RibFeature;
+import cadkit.parametric.features.SplitFeature;
 import cadkit.parametric.features.ThreadFeature;
 import cadkit.parametric.features.SketchFeature;
 import cadkit.ir.PartFeatureSemantics;
@@ -75,6 +76,7 @@ class DocumentHxonCompiler {
     if (feature is ShellFeature) return feature.source;
     if (feature is DraftFeature) return feature.source;
     if (feature is MirrorFeature) return feature.source;
+    if (feature is SplitFeature) return feature.target;
     if (feature is ChamferFeature) return feature.source;
     if (feature is ThreadFeature && feature.target != null) return feature.target;
     if (extensions != null) {
@@ -129,6 +131,7 @@ class DocumentHxonCompiler {
     final helices = featureIndex(part.helix, part.body, body -> body.helix, item -> item.header);
     final ribs = featureIndex(part.rib, part.body, body -> body.rib, item -> item.header);
     final threads = featureIndex(part.thread, part.body, body -> body.thread, item -> item.header);
+    final splits = featureIndex(part.split, part.body, body -> body.split, item -> item.header);
     final extensionByKind = Map<String, PartHxonExtension>();
     if (extensions != null) {
       for (ext in extensions) {
@@ -153,6 +156,7 @@ class DocumentHxonCompiler {
     final datumAxes = Map<String, DatumAxisData>();
     final datumPathsDone = Map<String, Bool>();
     var lastSolidFeature:Null<Feature> = null;
+    final lastSolidByBody = Map<String, Feature>();
     final projectedSketches:Array<ConstrainedSketchFeature> = [];
 
     // Collect every authored feature block with its enclosing body label so we can resolve
@@ -413,20 +417,32 @@ class DocumentHxonCompiler {
           case "extrude":
             final data = extrudes.get(path);
             if (data == null) throw ParametricError('Missing bound extrude at $path');
-            final src = profileInput(data.source, 'extrude "${labelOf(data.header)}" source');
-            final amount = data.amount.value / mmPerUnit;
-            final opMode = switch PartFeatureSemantics.parseExtrudeOperation(data.operation) {
+            final extLabel = labelOf(data.header);
+            final src = profileInput(data.source, 'extrude "$extLabel" source');
+            final opMode = switch PartFeatureSemantics.resolveExtrudeOperation(data.operation,
+              node.field("operation") != null, data.mode) {
+                case Ok(v): v;
+                case Err(reason): throw ParametricError('extrude "$extLabel": $reason');
+              };
+            final amountOpt:Null<Float> = data.amount == null ? null : data.amount.value / mmPerUnit;
+            final distOpt:Null<Float> = data.distance == null ? null : data.distance.value / mmPerUnit;
+            final extent = switch PartFeatureSemantics.resolveExtrudeExtent(amountOpt, distOpt, data.through_all) {
               case Ok(v): v;
-              case Err(reason): throw ParametricError(reason);
+              case Err(reason): throw ParametricError('extrude "$extLabel": $reason');
             };
             final draftRad = switch PartFeatureSemantics.validateDraftAngleRad(data.draft.value, false) {
               case Ok(v): v;
-              case Err(reason): throw ParametricError('extrude "${labelOf(data.header)}" $reason');
+              case Err(reason): throw ParametricError('extrude "$extLabel" $reason');
             };
             final extrusion:{editable:Feature, output:Feature} = switch opMode {
               case ExtrudeNew:
-                final dir = resolveVector(data.direction, 'extrude "${labelOf(data.header)}" direction');
-                final solid = cadDoc.add(ExtrudeFeature.along(src, amount, dir, data.reversed, data.symmetric,
+                final fixedDist = switch extent {
+                  case FixedExtent(d): d;
+                  case ThroughAllExtent:
+                    throw ParametricError('extrude "$extLabel": through_all requires a cut/pocket target solid');
+                };
+                final dir = resolveVector(data.direction, 'extrude "$extLabel" direction');
+                final solid = cadDoc.add(ExtrudeFeature.along(src, fixedDist, dir, data.reversed, data.symmetric,
                   draftRad));
                 {
                   editable: solid, output: solid
@@ -434,21 +450,54 @@ class DocumentHxonCompiler {
               case ExtrudePad, ExtrudePocket:
                 final sketch = src as? ConstrainedSketchFeature
                   ?? throw ParametricError("Choose a sketch on a solid face");
-                final target = sketch.support ?? throw ParametricError("Pad and pocket require a face sketch");
+                final target = data.target != null
+                  ? solidInput(data.target, 'extrude "$extLabel" target')
+                  : (sketch.support ?? throw ParametricError("Pad and pocket require a face sketch"));
                 if (node.field("direction") != null || data.reversed || data.symmetric)
                   throw ParametricError("Pad and pocket use the supporting face normal");
                 if (opMode == ExtrudePad) {
-                  final tool = cadDoc.add(ExtrudeFeature.along(src, amount, sketch.workplane().normal));
+                  final fixedDist = switch extent {
+                    case FixedExtent(d): d;
+                    case ThroughAllExtent:
+                      throw ParametricError('extrude "$extLabel": through_all is not valid for pad');
+                  };
+                  final tool = cadDoc.add(ExtrudeFeature.along(src, fixedDist, sketch.workplane().normal));
                   final joined = cadDoc.add(BooleanFeature(target, tool, BooleanOperation.Fuse));
                   {
                     editable: tool, output: joined
                   };
                 } else {
-                  final cut = cadDoc.add(PocketFeature.blind(target, sketch, amount));
+                  final cut = switch extent {
+                    case FixedExtent(d): cadDoc.add(PocketFeature.blind(target, sketch, d));
+                    case ThroughAllExtent: cadDoc.add(PocketFeature.throughAll(target, sketch));
+                  };
                   {
                     editable: cut, output: cut
                   };
                 }
+              case ExtrudeCut, ExtrudeFuse, ExtrudeCommon:
+                final prevSolid = bodyName != null ? lastSolidByBody.get(bodyName) : lastSolidFeature;
+                final target = data.target != null
+                  ? solidInput(data.target, 'extrude "$extLabel" target')
+                  : (prevSolid ?? throw ParametricError('extrude "$extLabel" requires a target solid'));
+                final dir = resolveVector(data.direction, 'extrude "$extLabel" direction');
+                final tool = switch extent {
+                  case FixedExtent(d):
+                    cadDoc.add(ExtrudeFeature.along(src, d, dir, data.reversed, data.symmetric, draftRad));
+                  case ThroughAllExtent:
+                    cadDoc.add(ExtrudeFeature.throughAll(src, target, dir, data.reversed, data.symmetric, draftRad));
+                };
+                tool.label = extLabel + ".tool";
+                if (bodyName != null) tool.group = bodyName;
+                final boolOp = switch opMode {
+                  case ExtrudeCut: BooleanOperation.Cut;
+                  case ExtrudeFuse: BooleanOperation.Fuse;
+                  default: BooleanOperation.Common;
+                };
+                final combined = cadDoc.add(BooleanFeature(target, tool, boolOp));
+                {
+                  editable: tool, output: combined
+                };
             };
             {
               header: data.header, outputFeature: extrusion.output, editableFeature: extrusion.editable,
@@ -479,8 +528,16 @@ class DocumentHxonCompiler {
             final faceSel = HxonFaceSupport.recipe(faceAxis, data.face_name, data.face_position,
               node.field("face_position") != null);
             final boreDia = data.diameter.value / mmPerUnit;
-            final boreDepth = data.depth.value / mmPerUnit;
-            final availableDepth = data.mode == "blind" ? boreDepth : Math.POSITIVE_INFINITY;
+            final rawDepth = data.depth.value / mmPerUnit;
+            final resolvedDepth = switch PartFeatureSemantics.resolveHoleThroughAll(data.mode,
+              node.field("mode") != null, data.through_all, node.field("through_all") != null,
+              node.field("depth") != null, rawDepth) {
+                case Ok(v): v;
+                case Err(reason): throw ParametricError('hole "$label": $reason');
+              };
+            final effMode = resolvedDepth.throughAll ? "through-all" : "blind";
+            final boreDepth = resolvedDepth.depth;
+            final availableDepth = resolvedDepth.throughAll ? Math.POSITIVE_INFINITY : boreDepth;
             final cbRadOpt:Null<Float> = data.counterbore_radius == null
               ? null
               : data.counterbore_radius.value / mmPerUnit;
@@ -517,6 +574,18 @@ class DocumentHxonCompiler {
                 case Ok(r): r;
                 case Err(reason): throw ParametricError('hole "$label": $reason');
               };
+            final bcdOpt:Null<Float> = data.bolt_circle_diameter == null
+              ? null
+              : data.bolt_circle_diameter.value / mmPerUnit;
+            final bcrOpt:Null<Float> = data.bolt_circle_radius == null
+              ? null
+              : data.bolt_circle_radius.value / mmPerUnit;
+            final countOpt:Null<Float> = data.count == null ? null : (data.count:Float);
+            final boltCircle = switch PartFeatureSemantics.resolveBoltCircle(bcdOpt, bcrOpt, countOpt,
+              data.start_angle.value * (180.0 / Math.PI), data.span_angle.value * (180.0 / Math.PI)) {
+                case Ok(v): v;
+                case Err(reason): throw ParametricError('hole "$label": $reason');
+              };
             var holeStyle = data.style;
             var holeRecessDia = data.recess_diameter.value / mmPerUnit;
             var holeRecessDep = data.recess_depth.value / mmPerUnit;
@@ -532,29 +601,66 @@ class DocumentHxonCompiler {
                 holeRecessDia = sr * 2.0;
                 holeIncAngleRad = angDeg * (Math.PI / 180.0);
             }
-            final holeTool = cadDoc.add(HoleFeature(target,
-              faceSel,
-              xDir,
-              holeStyle,
-              data.mode,
-              data.x.value / mmPerUnit,
-              data.y.value / mmPerUnit,
-              boreDia,
-              boreDepth,
-              holeRecessDia,
-              holeRecessDep,
-              0.0,
-              false,
-              holeIncAngleRad));
-            holeTool.label = label + (data.cut ? ".tool" : "");
-            if (bodyName != null) holeTool.group = bodyName;
-            final outFeat:Feature = data.cut
-              ? cadDoc.add(BooleanFeature(target, holeTool, BooleanOperation.Cut))
-              : holeTool;
-            {
-              header: data.header, outputFeature: outFeat, editableFeature: holeTool, isActive: data.active,
-              isSolid: true
-            };
+            final centerX = data.x.value / mmPerUnit;
+            final centerY = data.y.value / mmPerUnit;
+            if (boltCircle == null) {
+              final holeTool = cadDoc.add(HoleFeature(target,
+                faceSel,
+                xDir,
+                holeStyle,
+                effMode,
+                centerX,
+                centerY,
+                boreDia,
+                boreDepth,
+                holeRecessDia,
+                holeRecessDep,
+                0.0,
+                false,
+                holeIncAngleRad));
+              holeTool.label = label + (data.cut ? ".tool" : "");
+              if (bodyName != null) holeTool.group = bodyName;
+              final outFeat:Feature = data.cut
+                ? cadDoc.add(BooleanFeature(target, holeTool, BooleanOperation.Cut))
+                : holeTool;
+              {
+                header: data.header, outputFeature: outFeat, editableFeature: holeTool, isActive: data.active,
+                isSolid: true
+              };
+            } else {
+              final centers = PartFeatureSemantics.boltCircleHoleCenters(centerX, centerY, boltCircle);
+              var combinedTool:Null<Feature> = null;
+              for (idx in 0...centers.length) {
+                final c = centers[idx];
+                final tool = cadDoc.add(HoleFeature(target,
+                  faceSel,
+                  xDir,
+                  holeStyle,
+                  effMode,
+                  c.x,
+                  c.y,
+                  boreDia,
+                  boreDepth,
+                  holeRecessDia,
+                  holeRecessDep,
+                  0.0,
+                  false,
+                  holeIncAngleRad));
+                tool.label = '$label.bc$idx';
+                if (bodyName != null) tool.group = bodyName;
+                combinedTool = combinedTool == null
+                  ? tool
+                  : cadDoc.add(BooleanFeature(combinedTool, tool, BooleanOperation.Fuse));
+              }
+              final finalTool = combinedTool ?? throw ParametricError('hole "$label" bolt circle produced no holes');
+              final outFeat:Feature = data.cut
+                ? cadDoc.add(BooleanFeature(target, finalTool, BooleanOperation.Cut))
+                : finalTool;
+              {
+                header: data.header, outputFeature: outFeat, editableFeature: outFeat, isActive: data.active,
+                isSolid: true
+              };
+            }
           case "fillet":
             final data = fillets.get(path);
             if (data == null) throw ParametricError('Missing bound fillet at $path');
@@ -844,6 +950,39 @@ class DocumentHxonCompiler {
             {
               header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
             };
+          case "split":
+            final data = splits.get(path) ?? throw ParametricError('Missing split at $path');
+            final splitLabel = labelOf(data.header);
+            final prevSolid = bodyName != null ? lastSolidByBody.get(bodyName) : lastSolidFeature;
+            final target = data.target != null
+              ? solidInput(data.target, 'split "$splitLabel" target')
+              : (prevSolid ?? throw ParametricError('split "$splitLabel" requires a target solid'));
+            final datum = data.plane == null ? null : datumPlaneByRef(data.plane, 'split "$splitLabel" plane');
+            final hasExplicitOrigin = data.origin != null;
+            final origArr = data.origin;
+            if (origArr != null && origArr.length != 3) {
+              throw ParametricError('split "$splitLabel" origin requires 3 components');
+            }
+            final rawOx = origArr != null ? origArr[0] / mmPerUnit : 0.0;
+            final rawOy = origArr != null ? origArr[1] / mmPerUnit : 0.0;
+            final rawOz = origArr != null ? origArr[2] / mmPerUnit : 0.0;
+            final hasExplicitNormal = node.field("normal") != null;
+            final rawNorm = data.normal;
+            if (rawNorm.length != 3) throw ParametricError('split "$splitLabel" normal requires 3 components');
+            final resolved = switch PartFeatureSemantics.resolveSplitPlane(datum != null,
+              datum != null ? datum.origin.x : 0.0, datum != null ? datum.origin.y : 0.0,
+              datum != null ? datum.origin.z : 0.0, datum != null ? datum.normal.x : 0.0,
+              datum != null ? datum.normal.y : 0.0, datum != null ? datum.normal.z : 1.0,
+              hasExplicitOrigin, rawOx, rawOy, rawOz,
+              hasExplicitNormal, rawNorm[0], rawNorm[1], rawNorm[2], data.offset.value / mmPerUnit, data.keep) {
+                case Ok(v): v;
+                case Err(reason): throw ParametricError('split "$splitLabel": $reason');
+              };
+            final feat = cadDoc.add(SplitFeature(target, Vector(resolved.ox, resolved.oy, resolved.oz),
+              Vector(resolved.nx, resolved.ny, resolved.nz), resolved.keepNegative));
+            {
+              header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
+            };
           case "boolean":
             final data = booleans.get(path);
             if (data == null) throw ParametricError('Missing bound boolean at $path');
@@ -911,6 +1050,7 @@ class DocumentHxonCompiler {
         if (isSolid) {
           compiledSolids.set(path, true);
           lastSolidFeature = outputFeature;
+          if (bodyName != null) lastSolidByBody.set(bodyName, outputFeature);
         }
       };
 
@@ -1001,7 +1141,8 @@ class DocumentHxonCompiler {
         if (result.subshapeCount(CadKit.ShapeKind.Solid) != 1 || !(result.volume() > 0))
           throw ParametricError("Profiles must produce one solid");
       }
-      if (feature.active && (entry.kind == "helix" || entry.kind == "rib" || entry.kind == "thread")) {
+      if (feature.active && (entry.kind == "helix" || entry.kind == "rib" || entry.kind == "thread"
+        || entry.kind == "split")) {
         if (checking != null) checking(entry.blockId ?? entry.path);
         final result = feature.currentShape() ?? throw ParametricError("Missing operation result");
         if (result.subshapeCount(CadKit.ShapeKind.Solid) < 1 || !(result.volume() > 0))
@@ -1010,6 +1151,8 @@ class DocumentHxonCompiler {
       final hole = entry.kind == "hole";
       if ((!hole && entry.kind != "extrude") || !feature.active) continue;
       final pocket = feature is PocketFeature;
+      final cutLike = hole || pocket || (feature is BooleanFeature && feature.operation == BooleanOperation.Cut);
+      final commonLike = feature is BooleanFeature && feature.operation == BooleanOperation.Common;
       final target = switch feature {
         case cut is PocketFeature: cut.target;
         case operation is BooleanFeature: operation.first;
@@ -1020,10 +1163,14 @@ class DocumentHxonCompiler {
       final after = feature.currentShape() ?? throw ParametricError("Missing solid operation result");
       final count = after.subshapeCount(CadKit.ShapeKind.Solid);
       if (count == 0) throw ParametricError("The operation would remove the entire solid");
-      if (!hole && !pocket && count > before.subshapeCount(CadKit.ShapeKind.Solid))
+      if (!cutLike && !commonLike && count > before.subshapeCount(CadKit.ShapeKind.Solid))
         throw ParametricError("The pad must join the supporting solid");
+      if (commonLike) {
+        if (!(after.volume() > 0)) throw ParametricError("Common extrusion produced an empty solid");
+        continue;
+      }
       final change = after.volume() - before.volume();
-      if (!Math.isFinite(change) || ((hole || pocket) ? change >= 0 : change <= 0)) {
+      if (!Math.isFinite(change) || (cutLike ? change >= 0 : change <= 0)) {
         throw ParametricError(hole
           ? "Hole misses the supporting solid" : "The profile must overlap the supporting solid");
       }
