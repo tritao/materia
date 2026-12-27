@@ -1429,7 +1429,17 @@ function jsonText(text:String):String return Json.print(Text(text));
   final expBom = call(server, "blueprint.export",
     '{"path":${jsonText(pickingPath)},"format":"bom-json","output_path":${jsonText(bomPath)}}');
   Expect.that((expBom.field("bom_line_count")?.asInteger()?.toInt() ?? 0) >= 4);
-  Expect.equal(Json.parse(Files.readText(bomPath).unwrap()).unwrap().field("schema")?.asText() ?? "", "machinekit.bom");
+  final bomRoot = Json.parse(Files.readText(bomPath).unwrap()).unwrap();
+  Expect.equal(bomRoot.field("schema")?.asText() ?? "", "machinekit.bom");
+  final firstProcItem = bomRoot.field("procurement")?.at(0)?.field("item");
+  final firstProc = firstProcItem?.field("procurement");
+  Expect.equal(firstProc?.field("kind")?.asText() ?? "", "Buy");
+  Expect.that(firstProc?.field("manufacturer") != null
+    && firstProc?.field("mpn") != null
+    && firstProc?.field("standard") != null
+    && firstProc?.field("process") != null
+    && firstProc?.field("supplier") == null);
+  Expect.equal((firstProcItem?.field("fingerprint")?.asText() ?? "").codePointCount(), 64);
 
   // 5. Legacy `.assembly.hxon` cleanly refuses on `blueprint.check` without breaking legacy handlers.
   Expect.equal(refusal(server, "blueprint.check", '{"path":${jsonText(legacyAsmPath)}}'), "not_blueprint_assembly");

@@ -6,15 +6,11 @@ import drawingkit.Sheet;
 import drawingkit.SheetDxf;
 import drawingkit.SheetPdf;
 import drawingkit.SheetSvg;
-import machinekit.assembly.BlueprintBom;
-import materia.project.CanonicalJson;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.drawing.DrawingSvgExporter.DrawingBomRow;
 import simkit.assembly.AssemblySimModel;
-import std.fs.Files;
 import std.fs.Path;
-import std.json.Json;
 
 /** Supported production export targets for ADR-006 `.assembly.hxon` documents. */
 enum BlueprintExportKind {
@@ -202,36 +198,22 @@ class BlueprintAssemblyExporter {
 
   /**
    * Export deterministic schema-v1 `BomDocument` JSON (`schema: "machinekit.bom"`, `version: 1`)
-   * using `machinekit.assembly.BlueprintBom.fromEvaluated`.
+   * via shared `BlueprintAssemblyExport` / `BlueprintBomDocument`.
    */
   public static function exportBomJson(session:BlueprintAssemblySession, outputPath:String,
       sourceCommit:String = DEFAULT_SOURCE_COMMIT,
       generatedAt:String = DEFAULT_GENERATED_AT):Result<BlueprintExportSummary, String> {
     final assembly = try prepareForExactExport(session, outputPath);
-    _ = try BlueprintAssemblyExport.ensureParentDirectory(outputPath);
-
-    var jsonText:String;
-    var lineCount = 0;
-    try {
-      final doc = BlueprintBom.fromEvaluated(slugFor(session), assembly, sourceCommit, generatedAt);
-      lineCount = doc.procurement.length;
-      jsonText = Json.print(CanonicalJson.toJsonValue(doc), "  ") + "\n";
-    } catch (error:Exception) {
-      return Err('BOM JSON export failed: ${error.message}');
-    }
-
-    if (Files.writeAtomicText(outputPath, jsonText) is Err(error)) {
-      return Err('Could not write BOM JSON "$outputPath": ${error.describe()}');
-    }
-
+    final res = try BlueprintAssemblyExport.exportBomJson(assembly, slugFor(session), outputPath, sourceCommit,
+      generatedAt);
     return Ok({
       format: "bom-json",
       outputPath: outputPath,
       assemblyName: assembly.name,
       occurrenceCount: assembly.resolved.length,
-      byteSize: jsonText.byteLength(),
+      byteSize: res.byteSize,
       triangleCount: 0,
-      bomLineCount: lineCount,
+      bomLineCount: res.bomLineCount,
       bodyCount: 0,
       jointCount: 0
     });

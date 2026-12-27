@@ -401,5 +401,20 @@ class BomDocumentTests {
     }
     if (chainItem == null || chainItem.quantity.unit != Metre || Math.abs(chainItem.quantity.value - 1.2) > 1e-9)
       throw "Blueprint XYZ stage cable chain must preserve metre quantity";
+
+    // Byte-for-byte parity between L6 `BlueprintBom.fromEvaluated` and L1 `BlueprintBomDocument.toJsonDocument`.
+    var xyzPath = machinekit.catalog.RepositoryRoot.path("machines/xyz-stage/xyz-stage.assembly.hxon");
+    var xyzSource = std.fs.Files.readText(xyzPath).unwrap();
+    var xyzReg = new componentkit.ComponentRegistry();
+    machinekit.blueprints.MachineKitBlueprints.registerAll(xyzReg).unwrap();
+    projectkit.authoring.ComponentProjectDiscovery.registerProjectContext(xyzReg,
+      std.fs.Path.of(xyzPath).parent()?.toString() ?? ".", xyzSource, xyzPath).unwrap();
+    var xyzEval = projectkit.authoring.ComponentAssembly.open(xyzSource, xyzReg).unwrap();
+    var directBuilt = projectkit.authoring.BlueprintBomDocument.toJsonDocument("xyz-stage", xyzEval, "abc",
+      "2026-01-01T00:00:00Z").unwrap();
+    var directJson = materia.project.CanonicalJson.writeJson(directBuilt.doc);
+    if (directJson != blueprintJson) {
+      throw 'BlueprintBomDocument JSON drifted from BlueprintBom.fromEvaluated:\n$directJson\n!=\n$blueprintJson';
+    }
   }
 }

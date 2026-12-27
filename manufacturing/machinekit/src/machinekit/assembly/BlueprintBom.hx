@@ -7,8 +7,8 @@ import machinekit.blueprints.MachineKitBlueprints;
 import machinekit.catalog.RepositoryRoot;
 import machinekit.component.BomItem;
 import machinekit.component.BomReleases;
-import machinekit.component.BomRevision;
 import machinekit.component.Procurement;
+import projectkit.authoring.BlueprintBomDocument;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.authoring.ComponentProjectDiscovery;
@@ -46,45 +46,25 @@ class BlueprintBom {
   /** Converts an already-evaluated blueprint assembly into a schema-v1 `BomDocument`. */
   public static function fromEvaluated(machineId:String, evaluated:EvaluatedAssembly, sourceCommit:String,
       generatedAt:String, ?releases:BomReleases):BomDocument {
-    if (evaluated.hasErrors()) {
-      final errors = [for (d in evaluated.diagnostics) if (d.severity == Error) d.describe()];
-      throw 'Blueprint assembly "$machineId" has evaluation errors: ' + errors.join("; ");
-    }
-    if (evaluated.unresolved.length > 0) {
-      final missing = [for (u in evaluated.unresolved) '${u.id}(${u.componentId ?? u.alias})'];
-      throw 'Blueprint assembly "$machineId" has unresolved occurrences: ' + missing.join(", ");
-    }
+    final entries = switch BlueprintBomDocument.extractEntries(machineId, evaluated) {
+      case Ok(list): list;
+      case Err(reason): throw reason;
+    };
     final root = new BomAssemblyNode("");
-    for (line in evaluated.billOfMaterials()) {
-      final firstOcc = line.sources.length > 0 ? evaluated.occurrence(line.sources[0]) : null;
-      final kind = firstOcc != null ? BomUseKind.Member : BomUseKind.Inventory;
-      final usePath = firstOcc != null
-        ? line.sources.join(",")
-        : "@inventory/" + (line.sources.length > 0 ? line.sources[0] : line.partNumber);
-      final typeId = firstOcc?.descriptor?.id;
-      final fallbackFingerprint = BomRevision.fingerprint([
-        "blueprint",
-        line.partNumber,
-        line.description,
-        line.unit,
-        line.category,
-        line.manufacturer ?? ""
-      ].join("|"), 1);
-      final fingerprint = (firstOcc != null && line.sources.length == 1 && firstOcc.hash != null)
-        ? firstOcc.hash
-        : fallbackFingerprint;
+    for (entry in entries) {
+      final kind = entry.kind == "member" ? BomUseKind.Member : BomUseKind.Inventory;
       final item:BomItem = {
-        partNumber: line.partNumber,
-        description: line.description,
+        partNumber: entry.partNumber,
+        description: entry.description,
         quantity: 1,
         material: null,
-        typeId: typeId,
-        fingerprint: fingerprint,
-        procurement: Procurement.Buy(line.manufacturer, null, null),
+        typeId: entry.typeId,
+        fingerprint: entry.fingerprint,
+        procurement: Procurement.Buy(entry.manufacturer, null, null),
         maturity: "Stated",
-        measure: {value: line.quantity, unit: bomUnit(line.unit)}
+        measure: {value: entry.quantity, unit: entry.unit}
       };
-      root.lines.push(BomDocument.occurrence(item, kind, usePath, 1, null));
+      root.lines.push(BomDocument.occurrence(item, kind, entry.usePath, 1, null));
     }
     return new BomDocument(machineId, sourceCommit, generatedAt, root, releases);
   }
@@ -96,18 +76,5 @@ class BlueprintBom {
       if (Files.metadata(candidate).isOk()) return candidate;
     }
     return assemblyPath;
-  }
-
-  static function bomUnit(unit:String):String {
-    return switch unit.trim().toLowerCase() {
-      case "m", "meter", "metre", "meters", "metres": "m";
-      case "m2", "sqm": "m2";
-      case "kg": "kg";
-      case "l", "liter", "litre": "l";
-      case "piece", "ea", "kit", "set", "pair", "box", "pack", "spool", "roll", "sheet", "jug", "pail", "cyl",
-        "cylinder", "tube", "bottle", "bag", "":
-        "piece";
-      case other: throw 'Unsupported blueprint BOM unit "$other"';
-    };
   }
 }

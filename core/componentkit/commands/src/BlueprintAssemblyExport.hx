@@ -9,6 +9,7 @@ import cadkit.parametric.PlacementFrames;
 import componentkit.Blueprint.BlueprintPose;
 import componentkit.ComponentRegistry;
 import materia.project.SceneArtifact.SceneArtifactPart;
+import projectkit.authoring.BlueprintBomDocument;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
 import projectkit.drawing.AssemblyDrawingMerge;
@@ -18,14 +19,9 @@ import simkit.assembly.AssemblyArticulationCompiler;
 import simkit.assembly.AssemblyMjcf;
 import simkit.assembly.AssemblySimModel;
 import simkit.assembly.AssemblySimModel.AssemblyProxyBox;
-import std.bytes.Bytes;
-import std.crypto.Sha256;
 import std.fs.Files;
 import std.fs.Path;
 import std.json.Json;
-import std.json.JsonField;
-import std.json.JsonObject;
-import std.json.JsonValue;
 import std.text.StringBuilder;
 import std.units.Length;
 
@@ -98,13 +94,7 @@ class BlueprintAssemblyExport {
 
   /** Normalize BOM unit labels to schema-v1 canonical unit names. */
   public static function normalizeBomUnit(unit:String):String {
-    return switch unit.trim().toLowerCase() {
-      case "m", "meter", "metre", "meters", "metres": "m";
-      case "m2", "sqm": "m2";
-      case "kg": "kg";
-      case "l", "liter", "litre": "l";
-      default: "piece";
-    };
+    return BlueprintBomDocument.normalizeUnit(unit).unwrapOr("piece");
   }
 
   /** Ensure parent directories exist for `filePath`. */
@@ -282,82 +272,17 @@ class BlueprintAssemblyExport {
     return Ok({byteSize: out.length, triangleCount: totalTriangles});
   }
 
-  /** Export deterministic schema-v1 `machinekit.bom` JSON without depending on higher-layer machinekit. */
+  /** Export deterministic schema-v1 `machinekit.bom` JSON via shared `BlueprintBomDocument`. */
   public static function exportBomJson(assembly:EvaluatedAssembly, slug:String, outputPath:String,
       sourceCommit:String = DEFAULT_SOURCE_COMMIT,
       generatedAt:String = DEFAULT_GENERATED_AT):Result<{byteSize:Int, bomLineCount:Int}, String> {
     _ = try ensureParentDirectory(outputPath);
-    final lines = assembly.billOfMaterials();
-    final docLines:Array<JsonValue> = [];
-    for (line in lines) {
-      final firstOcc = line.sources.length > 0 ? assembly.occurrence(line.sources[0]) : null;
-      final kind = firstOcc != null ? "member" : "inventory";
-      final usePath = firstOcc != null
-        ? line.sources.join(",")
-        : "@inventory/" + (line.sources.length > 0 ? line.sources[0] : line.partNumber);
-      final unit = normalizeBomUnit(line.unit);
-      final fingerprint = (firstOcc != null && line.sources.length == 1 && firstOcc.hash != null)
-        ? firstOcc.hash
-        : Sha256.digest(Bytes.ofString([
-          "blueprint",
-          line.partNumber,
-          line.description,
-          line.unit,
-          line.category,
-          line.manufacturer ?? ""
-        ].join("|"))).toHex().toLowerCase();
-      final qtyObj = jObj([JsonField("value", Number(line.quantity)), JsonField("unit", Text(unit))]);
-      final procurement = jObj([
-        JsonField("kind", Text("Buy")),
-        JsonField("supplier", line.manufacturer == null ? Null : Text(line.manufacturer)),
-        JsonField("sku", Null),
-        JsonField("leadTimeDays", Null)
-      ]);
-      final itemObj = jObj([
-        JsonField("partNumber", Text(line.partNumber)),
-        JsonField("description", Text(line.description)),
-        JsonField("quantity", qtyObj),
-        JsonField("material", Null),
-        JsonField("typeId", firstOcc == null ? Null : Text(firstOcc.descriptor.id)),
-        JsonField("valuesKey", Null),
-        JsonField("familyId", Null),
-        JsonField("manufacturingVariant", Null),
-        JsonField("manufacturingProcess", Null),
-        JsonField("properties", Null),
-        JsonField("cuts", List([])),
-        JsonField("includedIn", Null),
-        JsonField("procurement", procurement),
-        JsonField("maturity", Text("Stated")),
-        JsonField("requirements", List([])),
-        JsonField("fingerprint", Text(fingerprint)),
-        JsonField("releasedRevision", Null),
-        JsonField("releaseCurrent", Null)
-      ]);
-      final useObj = jObj([
-        JsonField("kind", Text(kind)),
-        JsonField("path", Text(usePath)),
-        JsonField("quantity", qtyObj)
-      ]);
-      docLines.push(jObj([JsonField("item", itemObj), JsonField("uses", List([useObj]))]));
-    }
-    final rootDoc = jObj([
-      JsonField("schema", Text("machinekit.bom")),
-      JsonField("version", Integer(1)),
-      JsonField("machineId", Text(slug)),
-      JsonField("sourceCommit", Text(sourceCommit)),
-      JsonField("generatedAt", Text(generatedAt)),
-      JsonField("assembly", jObj([
-        JsonField("path", Text("")),
-        JsonField("lines", List(docLines)),
-        JsonField("children", List([]))
-      ])),
-      JsonField("procurement", List(docLines))
-    ]);
-    final jsonText = Json.print(rootDoc, "  ") + "\n";
+    final built = try BlueprintBomDocument.toJsonDocument(slug, assembly, sourceCommit, generatedAt);
+    final jsonText = Json.print(built.doc, "  ") + "\n";
     if (Files.writeAtomicText(outputPath, jsonText) is Err(error)) {
       return Err('Could not write BOM JSON "$outputPath": ${error.describe()}');
     }
-    return Ok({byteSize: jsonText.byteLength(), bomLineCount: lines.length});
+    return Ok({byteSize: jsonText.byteLength(), bomLineCount: built.procurementCount});
   }
 
   /**
@@ -628,7 +553,4 @@ class BlueprintAssemblyExport {
     return AssemblyDrawingMerge.composeAutoSheet(extracted.part, extracted.metresPerUnit, extracted.boundsCenter,
       assembly.name, extracted.bomRows);
   }
-
-  static function jObj(fields:Array<JsonField>):JsonValue
-    return JsonValue.Object(JsonObject.of(fields));
 }
