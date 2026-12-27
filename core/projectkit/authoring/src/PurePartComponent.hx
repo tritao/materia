@@ -96,6 +96,8 @@ private struct PurePartSchemaInput {
   public final draft:Array<JsonValue>;
   public final sweep:Array<JsonValue>;
   public final loft:Array<JsonValue>;
+  public final helix:Array<JsonValue>;
+  public final rib:Array<JsonValue>;
   public final sheetBase:Array<JsonValue>;
   public final sheetFlange:Array<JsonValue>;
   public final sheetHem:Array<JsonValue>;

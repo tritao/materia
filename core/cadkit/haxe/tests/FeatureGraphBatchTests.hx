@@ -2238,11 +2238,12 @@ part "Drafted Housing" #dh01 {
       near(prevW.volume, occtW.part.volume(), "drafted L-web rib OCCT vs Manifold parity", occtW.part.volume() * 1e-3);
     }
 
-    // 3. `.part.hxon` helix & rib lowering -> OCCT & Manifold strict parity
+    // 3. Schema-valid `.part.hxon` helix & rib via PartComponent.describe -> BlueprintCompiler (OCCT & Manifold) AND DocumentHxon.parse parity!
     {
-      final hxonHelix =
-        '
-part "Helical Spring" #hs01 {
+      final hxonCases:Array<{id:String, source:String, maxRelErr:Float}> = [
+        {
+          id: "test/hxon-helix-spring",
+          source: 'part "Helical Spring" #hs01 {
   length_unit = "mm"
   helix "Spring" #h1 {
     radius = 14mm
@@ -2252,20 +2253,54 @@ part "Helical Spring" #hs01 {
     segments_per_turn = 24
   }
 }
-';
-      final bpH = new Blueprint("test/hxon-helix", "1.0.0", HxonPart("test/hxon-helix", hxonHelix, new Map()), [], [],
-        []);
-      final occtH = expectOk(BlueprintCompiler.compile(bpH), "compile hxon helix OCCT");
-      defer occtH.close();
-      check(occtH.document == null, "lowered .part.hxon helix executes via native batch");
-      final prevH = expectOk(BlueprintCompiler.compileFastPreviewMesh(bpH, 32, true),
-        "compile hxon helix Manifold strict");
-      check(prevH.watertight && prevH.skippedBrepOps == 0, "hxon helix watertight");
-      near(prevH.volume, occtH.part.volume(), "hxon helix OCCT vs Manifold parity", occtH.part.volume() * 1e-2);
-
-      final hxonRib =
-        '
-part "Ribbed Housing Floor" #rhf01 {
+',
+          maxRelErr: 1e-2
+        },
+        {
+          id: "test/hxon-helix-tapered",
+          source: 'part "Tapered Coil" #tc01 {
+  length_unit = "mm"
+  sketch "Section" #sk1 { profile = "rectangle" width = 3mm height = 2.5mm }
+  helix "Cone" #h1 {
+    profile = #sk1
+    radius = 18mm
+    end_radius = 9mm
+    height = 24mm
+    turns = 2
+    axis = [1, 0, 0]
+    left_handed = true
+    segments_per_turn = 24
+  }
+}
+',
+          maxRelErr: 1e-2
+        },
+        {
+          id: "test/hxon-rib-gusset",
+          source: 'part "Gusset Bracket" #gb01 {
+  length_unit = "mm"
+  block "Base" #b1 { x = 40mm y = 30mm z = 5mm align = ["min", "centre", "max"] }
+  block "Wall" #w1 { x = 5mm y = 30mm z = 45mm align = ["max", "centre", "min"] }
+  boolean "Bracket" #br1 { operation = "fuse" first = #b1 second = #w1 }
+  profile "Tri" #pr1 {
+    plane = "XZ"
+    vertex "v0" { u = 0mm v = 0mm }
+    vertex "v1" { u = 28mm v = 0mm }
+    vertex "v2" { u = 0mm v = 28mm }
+  }
+  rib "Gusset" #r1 {
+    target = #br1
+    profile = #pr1
+    thickness = 6mm
+    side = "midplane"
+  }
+}
+',
+          maxRelErr: 1e-3
+        },
+        {
+          id: "test/hxon-rib-web",
+          source: 'part "Ribbed Housing Floor" #rhf01 {
   length_unit = "mm"
   block "Floor" #f1 { x = 80mm y = 60mm z = 5mm align = ["centre", "centre", "max"] }
   constrained "WebSpine" #ws1 {
@@ -2285,15 +2320,36 @@ part "Ribbed Housing Floor" #rhf01 {
     draft = 2deg
   }
 }
-';
-      final bpR = new Blueprint("test/hxon-rib", "1.0.0", HxonPart("test/hxon-rib", hxonRib, new Map()), [], [], []);
-      final occtR = expectOk(BlueprintCompiler.compile(bpR), "compile hxon rib OCCT");
-      defer occtR.close();
-      check(occtR.document == null, "lowered .part.hxon rib executes via native batch");
-      final prevR = expectOk(BlueprintCompiler.compileFastPreviewMesh(bpR, 32, true),
-        "compile hxon rib Manifold strict");
-      check(prevR.watertight && prevR.skippedBrepOps == 0, "hxon rib watertight");
-      near(prevR.volume, occtR.part.volume(), "hxon rib OCCT vs Manifold parity", occtR.part.volume() * 1e-3);
+',
+          maxRelErr: 1e-3
+        }
+      ];
+
+      for (tc in hxonCases) {
+        final desc = expectOk(PartComponent.describe(tc.id, tc.source), '${tc.id} PartComponent.describe');
+        final bp = expectOk(desc.build(new Map()), '${tc.id} build');
+        final occt = expectOk(BlueprintCompiler.compile(bp), '${tc.id} BlueprintCompiler.compile OCCT');
+        defer occt.close();
+        check(occt.document == null, '${tc.id} lowered .part.hxon executes via native batch');
+        final prev = expectOk(BlueprintCompiler.compileFastPreviewMesh(bp, 32, true),
+          '${tc.id} Manifold fast-preview strict');
+        check(prev.watertight && prev.skippedBrepOps == 0, '${tc.id} Manifold watertight');
+        final docHxon = expectOk(DocumentHxon.parse(tc.source), '${tc.id} DocumentHxon.parse');
+        defer docHxon.close();
+        final docVol = docHxon.result().volume();
+        final occtVol = occt.part.volume();
+        near(docVol, occtVol, '${tc.id} DocumentHxon vs BlueprintCompiler OCCT volume', occtVol * tc.maxRelErr);
+        near(prev.volume, occtVol, '${tc.id} Manifold vs OCCT volume', occtVol * tc.maxRelErr);
+        near(prev.volume, docVol, '${tc.id} Manifold vs DocumentHxon volume', docVol * tc.maxRelErr);
+        final db = docHxon.result().bounds();
+        final ob = occt.part.shape.bounds();
+        near(db.get_min().get_x(), ob.get_min().get_x(), '${tc.id} min X parity', 0.1);
+        near(db.get_max().get_x(), ob.get_max().get_x(), '${tc.id} max X parity', 0.1);
+        near(db.get_min().get_y(), ob.get_min().get_y(), '${tc.id} min Y parity', 0.1);
+        near(db.get_max().get_y(), ob.get_max().get_y(), '${tc.id} max Y parity', 0.1);
+        near(db.get_min().get_z(), ob.get_min().get_z(), '${tc.id} min Z parity', 0.1);
+        near(db.get_max().get_z(), ob.get_max().get_z(), '${tc.id} max Z parity', 0.1);
+      }
     }
 
     checkNoHandleLeaks(before, "testHelixAndRibParity");

@@ -1317,6 +1317,10 @@ class FeatureGraphLowerer {
 
           final profKey = fieldRefId(node, "profile");
           if (node.field("profile") != null) {
+            if (node.field("wire_radius") != null || node.field("wire_diameter") != null) {
+              failed = true;
+              return null;
+            }
             final prof = profKey != null ? profileLookup.get(profKey) : null;
             if (prof == null) {
               failed = true;
@@ -1332,6 +1336,10 @@ class FeatureGraphLowerer {
               helixFields.set("holes", List([for (h in prof.holes) encodePoint2DList(h)]));
             }
           } else {
+            if (node.field("wire_radius") != null && node.field("wire_diameter") != null) {
+              failed = true;
+              return null;
+            }
             final wrOpt = eval.hasBinding('$prefix.wire_radius')
               ? resolveOptNum(eval, '$prefix.wire_radius')
               : (eval.hasBinding('$prefix.wire_diameter')
@@ -1345,7 +1353,12 @@ class FeatureGraphLowerer {
           }
 
           final opMode = resolveText(eval, '$prefix.operation', "new").trim().toLowerCase();
-          if (opMode != "new") {
+          if (opMode == "new") {
+            if (node.field("target") != null) {
+              failed = true;
+              return null;
+            }
+          } else {
             final targetId = resolveRef(fieldRefId(node, "target"));
             if (targetId == null) {
               failed = true;
@@ -1383,6 +1396,10 @@ class FeatureGraphLowerer {
           final pathKey = fieldRefId(node, "path");
           final profKey = fieldRefId(node, "profile");
           final srcKey = fieldRefId(node, "source");
+          if (pathKey != null && profKey != null) {
+            failed = true;
+            return null;
+          }
 
           final openPath:Null<LoweredPath3D> = if (pathKey != null) {
             pathLookup.get(pathKey);

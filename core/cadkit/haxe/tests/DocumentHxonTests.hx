@@ -683,7 +683,135 @@ part "Turned Bushing" #b001 {
     check(sharper.result().volume() > vol05 + 100.0, "increasing conic rho via HxonSketchPatch grows area");
   }
 
+  static function helixAndRibFeatures():Void {
+    final before = CadKit.resourceCountsGetChecked();
+    {
+      // 1. Helical coil spring + body block + lossless editField
+      final springSrc =
+        'part "Coil Spring" #hs01 {
+  length_unit = "mm"
+  body "SpringBody" #sb1 {
+    helix "Spring" #h1 {
+      radius = 14mm
+      turns = 2.5
+      pitch = 8mm
+      wire_radius = 1.8mm
+      segments_per_turn = 24
+    }
+  }
+}';
+      final springDoc = DocumentHxon.parse(springSrc).unwrap();
+      defer springDoc.close();
+      final springVol = springDoc.result().volume();
+      check(springVol > 1000.0, "coil spring produces positive solid volume");
+      final springBounds = springDoc.result().bounds();
+      near(springBounds.get_min().get_x(), -15.8, "coil spring min X", 0.3);
+      near(springBounds.get_max().get_x(), 15.8, "coil spring max X", 0.3);
+      check(springDoc.timeline().exists(step -> step.id == "h1" && step.kind == "helix"),
+        "timeline records helix step");
+
+      final tallerSpring = springDoc.editField("h1", "pitch", Units.lengthMm(12.0)).unwrap();
+      defer tallerSpring.close();
+      check(tallerSpring.result().bounds().get_max().get_z() > springBounds.get_max().get_z() + 8.0,
+        "editing helix pitch extends Z height");
+
+      // 2. Tapered left-handed helix with datumAxis + rectangular sketch profile + cut thread on cylinder
+      final threadSrc =
+        'part "Threaded Pin" #tp01 {
+  length_unit = "mm"
+  datumAxis "PinAxis" #ax1 { origin_x = 0mm origin_y = 0mm origin_z = 0mm direction = [0, 0, 1] }
+  cylinder "Shaft" #c1 { radius = 12mm from = -3mm to = 23mm }
+  sketch "Groove" #sk1 { profile = "rectangle" width = 3mm height = 3mm }
+  helix "Thread" #h1 {
+    datum_axis = #ax1
+    target = #c1
+    operation = "cut"
+    profile = #sk1
+    radius = 12mm
+    turns = 2
+    pitch = 10mm
+    left_handed = true
+    segments_per_turn = 24
+  }
+}';
+      final threadDoc = DocumentHxon.parse(threadSrc).unwrap();
+      defer threadDoc.close();
+      final fullCylVol = Math.PI * 12.0 * 12.0 * 26.0;
+      final threadVol = threadDoc.result().volume();
+      check(threadVol > fullCylVol * 0.8 && threadVol < fullCylVol - 500.0,
+        "helical thread cut removes groove volume from shaft");
+
+      // 3. Closed gusset rib fused onto L-bracket -> exact analytical volume
+      final gussetSrc =
+        'part "Gusset Bracket" #gb01 {
+  length_unit = "mm"
+  block "Base" #b1 { x = 40mm y = 30mm z = 5mm align = ["min", "centre", "max"] }
+  block "Wall" #w1 { x = 5mm y = 30mm z = 45mm align = ["max", "centre", "min"] }
+  boolean "Bracket" #br1 { operation = "fuse" first = #b1 second = #w1 }
+  profile "GussetTri" #pr1 {
+    plane = "XZ"
+    vertex "v0" { u = 0mm v = 0mm }
+    vertex "v1" { u = 30mm v = 0mm }
+    vertex "v2" { u = 0mm v = 30mm }
+  }
+  rib "Gusset" #r1 {
+    target = #br1
+    profile = #pr1
+    thickness = 6mm
+    side = "midplane"
+  }
+}';
+      final gussetDoc = DocumentHxon.parse(gussetSrc).unwrap();
+      defer gussetDoc.close();
+      // Base is [0,40]x[-15,15]x[-5,0], Wall is [-5,0]x[-15,15]x[0,45] -> zero overlap; Gusset triangle 30x30x6
+      final expectedGussetVol = 40.0 * 30.0 * 5.0 + 5.0 * 30.0 * 45.0 + 0.5 * 30.0 * 30.0 * 6.0;
+      near(gussetDoc.result().volume(), expectedGussetVol, "closed gusset rib analytical volume", 1e-2);
+      check(gussetDoc.timeline().exists(step -> step.id == "r1" && step.kind == "rib"),
+        "timeline records rib step");
+
+      // 4. Open-path drafted L-web rib fused to floor plate
+      final webSrc =
+        'part "Stiffened Floor" #sf01 {
+  length_unit = "mm"
+  block "Floor" #f1 { x = 80mm y = 60mm z = 5mm align = ["centre", "centre", "max"] }
+  constrained "WebSpine" #ws1 {
+    open_path = true
+    plane = "XY"
+    point #p0 { x = -25mm y = 0mm }
+    point #p1 { x = 15mm y = 0mm }
+    point #p2 { x = 15mm y = 20mm }
+    line #l0 { start = "p0" end = "p1" }
+    line #l1 { start = "p1" end = "p2" }
+  }
+  rib "Stiffener" #r1 {
+    target = #f1
+    path = #ws1
+    thickness = 4mm
+    depth = 12mm
+    draft = 2deg
+  }
+}';
+      final webDoc = DocumentHxon.parse(webSrc).unwrap();
+      defer webDoc.close();
+      final basePlateVol = 80.0 * 60.0 * 5.0;
+      check(webDoc.result().volume() > basePlateVol + 2000.0, "open-path drafted web rib adds stiffener volume");
+      near(webDoc.result().bounds().get_max().get_z(), 12.0, "open-path web rib top Z", 0.05);
+
+      // Toggle suppression on rib exposes underlying floor plate cleanly
+      final suppressedSrc = webDoc.toggleSource("r1").unwrap();
+      final suppressedDoc = DocumentHxon.parse(suppressedSrc).unwrap();
+      defer suppressedDoc.close();
+      near(suppressedDoc.result().volume(), basePlateVol, "suppressed rib restores base plate volume", 1e-2);
+    }
+
+    final after = CadKit.resourceCountsGetChecked();
+    check(after.get_shapeCount() == before.get_shapeCount()
+      && after.get_operationCount() == before.get_operationCount(),
+      'helixAndRibFeatures leaked handles: shapes ${before.get_shapeCount()}->${after.get_shapeCount()}, ops ${before.get_operationCount()}->${after.get_operationCount()}');
+  }
+
   public static function run():Void {
+    helixAndRibFeatures();
     freeformSketchCurves();
     datumGeometry();
     sheetMetalPart();

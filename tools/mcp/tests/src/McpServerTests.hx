@@ -1010,6 +1010,72 @@ function jsonText(text:String):String return Json.print(Text(text));
         + '  linearPattern "Row" #lp1 { source = #b1 direction = [1, 0, 0] count = 3 spacing = 15mm }\n'
         + '}\n',
       maxRelErr: 0.01
+    },
+    {
+      name: "helix-coil-spring",
+      source: 'part "CoilSpring" #cs0 {\n'
+        + '  length_unit = "mm"\n'
+        + '  helix "Spring" #h1 {\n'
+        + '    radius = 14mm\n'
+        + '    turns = 2.5\n'
+        + '    pitch = 8mm\n'
+        + '    wire_radius = 1.8mm\n'
+        + '    segments_per_turn = 24\n'
+        + '  }\n'
+        + '}\n',
+      maxRelErr: 0.01
+    },
+    {
+      name: "helix-tapered-profile",
+      source: 'part "TaperHelix" #th0 {\n'
+        + '  length_unit = "mm"\n'
+        + '  sketch "Wire" #sk1 { profile = "rectangle" width = 3mm height = 2.5mm }\n'
+        + '  helix "Cone" #h1 {\n'
+        + '    profile = #sk1\n'
+        + '    radius = 16mm\n'
+        + '    end_radius = 9mm\n'
+        + '    height = 22mm\n'
+        + '    turns = 2\n'
+        + '    left_handed = true\n'
+        + '    segments_per_turn = 24\n'
+        + '  }\n'
+        + '}\n',
+      maxRelErr: 0.01
+    },
+    {
+      name: "rib-closed-gusset",
+      source: 'part "GussetBracket" #gb0 {\n'
+        + '  length_unit = "mm"\n'
+        + '  block "Base" #b1 { x = 40mm y = 30mm z = 5mm align = ["min", "centre", "max"] }\n'
+        + '  block "Wall" #w1 { x = 5mm y = 30mm z = 40mm align = ["max", "centre", "min"] }\n'
+        + '  boolean "Bracket" #br1 { operation = "fuse" first = #b1 second = #w1 }\n'
+        + '  profile "Tri" #pr1 {\n'
+        + '    plane = "XZ"\n'
+        + '    vertex "v0" { u = 0mm v = 0mm }\n'
+        + '    vertex "v1" { u = 26mm v = 0mm }\n'
+        + '    vertex "v2" { u = 0mm v = 26mm }\n'
+        + '  }\n'
+        + '  rib "Gusset" #r1 { target = #br1 profile = #pr1 thickness = 6mm side = "midplane" }\n'
+        + '}\n',
+      maxRelErr: 0.01
+    },
+    {
+      name: "rib-open-web-drafted",
+      source: 'part "RibbedPlate" #rp0 {\n'
+        + '  length_unit = "mm"\n'
+        + '  block "Floor" #f1 { x = 80mm y = 60mm z = 5mm align = ["centre", "centre", "max"] }\n'
+        + '  constrained "WebSpine" #ws1 {\n'
+        + '    open_path = true\n'
+        + '    plane = "XY"\n'
+        + '    point #p0 { x = -25mm y = 0mm }\n'
+        + '    point #p1 { x = 15mm y = 0mm }\n'
+        + '    point #p2 { x = 15mm y = 20mm }\n'
+        + '    line #l0 { start = "p0" end = "p1" }\n'
+        + '    line #l1 { start = "p1" end = "p2" }\n'
+        + '  }\n'
+        + '  rib "Stiffener" #r1 { target = #f1 path = #ws1 thickness = 4mm depth = 12mm draft = 2deg }\n'
+        + '}\n',
+      maxRelErr: 0.01
     }
   ];
 

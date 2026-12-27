@@ -1075,6 +1075,78 @@ part "Gusset Bracket" #gb1 {
     Expect.equal(gussetHxonProg.ops[1].target, 0);
     Expect.equal(gussetHxonProg.ops[1].flags, FeatureGraphOpCode.RIB_FLAG_NONE);
   }
+
+  // 4. Schema-aligned `.part.hxon` with helix (`operation = "cut"`, `profile`, inside `body`) and conflicting option rejection
+  final bodyThreadHxon =
+    '
+part "Threaded Pin" #tp1 {
+  length_unit = "mm"
+  body "Main" #bd1 {
+    cylinder "Shaft" #c1 { radius = 12mm from = -3mm to = 23mm }
+    sketch "Groove" #sk1 { profile = "rectangle" width = 3mm height = 3mm }
+    helix "Thread" #h1 {
+      target = #c1
+      operation = "cut"
+      profile = #sk1
+      radius = 12mm
+      turns = 2
+      pitch = 10mm
+      segments_per_turn = 24
+    }
+  }
+}
+';
+  final bodyThreadProg = expectOk(FeatureGraphLowerer.lowerHxonPart(bodyThreadHxon));
+  Expect.that(bodyThreadProg != null);
+  if (bodyThreadProg != null) {
+    Expect.equal(bodyThreadProg.ops.length, 3);
+    Expect.equal(bodyThreadProg.ops[0].opcode, FeatureGraphOpCode.CYLINDER);
+    Expect.equal(bodyThreadProg.ops[1].opcode, FeatureGraphOpCode.SWEEP);
+    Expect.equal(bodyThreadProg.ops[2].opcode, FeatureGraphOpCode.CUT);
+  }
+
+  // Conflicting `profile` + `wire_radius`, or `operation = "new"` + `target`, or `path` + `profile` return Ok(null).
+  final conflictHelix =
+    '
+part "Bad Helix" #bh1 {
+  length_unit = "mm"
+  sketch "Wire" #sk1 { profile = "rectangle" width = 2mm height = 2mm }
+  helix "Bad" #h1 { radius = 10mm turns = 2 pitch = 6mm profile = #sk1 wire_radius = 1mm }
+}
+';
+  Expect.that(expectOk(FeatureGraphLowerer.lowerHxonPart(conflictHelix)) == null);
+
+  final conflictTarget =
+    '
+part "Bad Helix Target" #bh2 {
+  length_unit = "mm"
+  cylinder "Shaft" #c1 { radius = 10mm from = 0mm to = 20mm }
+  helix "Bad" #h1 { target = #c1 operation = "new" radius = 10mm turns = 2 pitch = 6mm wire_radius = 1mm }
+}
+';
+  Expect.that(expectOk(FeatureGraphLowerer.lowerHxonPart(conflictTarget)) == null);
+
+  final conflictRib =
+    '
+part "Bad Rib" #br1 {
+  length_unit = "mm"
+  profile "Tri" #pr1 {
+    plane = "XZ"
+    vertex "v0" { u = 0mm v = 0mm }
+    vertex "v1" { u = 20mm v = 0mm }
+    vertex "v2" { u = 0mm v = 20mm }
+  }
+  constrained "Path" #wp1 {
+    open_path = true
+    plane = "XY"
+    point #p0 { x = 0mm y = 0mm }
+    point #p1 { x = 20mm y = 0mm }
+    line #l0 { start = "p0" end = "p1" }
+  }
+  rib "Bad" #r1 { profile = #pr1 path = #wp1 thickness = 4mm depth = 10mm }
+}
+';
+  Expect.that(expectOk(FeatureGraphLowerer.lowerHxonPart(conflictRib)) == null);
 }
 
 @:test function partFeatureSemanticsUnifiesShellMirrorDraftAndEdgeSelectors():Void {

@@ -28,6 +28,8 @@ schema "part" {
       "draft",
       "sweep",
       "loft",
+      "helix",
+      "rib",
       "sheetBase",
       "sheetFlange",
       "sheetHem",
@@ -112,6 +114,8 @@ schema "part" {
       "draft",
       "sweep",
       "loft",
+      "helix",
+      "rib",
       "sheetBase",
       "sheetFlange",
       "sheetHem",
@@ -557,6 +561,48 @@ schema "part" {
     labels = 1
     field "sections" { type = "List<reference>" }
     field "ruled" { type = "Bool" default = false }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "helix" {
+    labels = 1
+    field "radius" { type = "quantity:length" }
+    field "end_radius" { type = "quantity:length" required = false }
+    field "pitch" { type = "quantity:length" required = false }
+    field "height" { type = "quantity:length" required = false }
+    field "turns" { type = "Float" required = false }
+    field "wire_radius" { type = "quantity:length" required = false }
+    field "wire_diameter" { type = "quantity:length" required = false }
+    field "profile" { type = "reference" required = false }
+    field "origin_x" { type = "quantity:length" default = 0mm }
+    field "origin_y" { type = "quantity:length" default = 0mm }
+    field "origin_z" { type = "quantity:length" default = 0mm }
+    field "axis" { type = "List<Float>" default = [0, 0, 1] }
+    field "x_axis" { type = "List<Float>" required = false }
+    field "datum_axis" { type = "reference" required = false }
+    field "start_angle" { type = "quantity:angle" default = 0deg }
+    field "left_handed" { type = "Bool" default = false }
+    field "segments_per_turn" { type = "Int" default = 24 }
+    field "operation" { type = "String" default = "new" values = ["new", "fuse", "cut", "common"] }
+    field "target" { type = "reference" required = false }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "rib" {
+    labels = 1
+    field "target" { type = "reference" required = false }
+    field "source" { type = "reference" required = false }
+    field "profile" { type = "reference" required = false }
+    field "path" { type = "reference" required = false }
+    field "thickness" { type = "quantity:length" }
+    field "depth" { type = "quantity:length" required = false }
+    field "draft" { type = "quantity:angle" default = 0deg }
+    field "side" {
+      type = "String"
+      default = "midplane"
+      values = ["midplane", "positive", "negative", "left", "right"]
+    }
+    field "reversed" { type = "Bool" default = false }
     field "active" { type = "Bool" default = true }
   }
 

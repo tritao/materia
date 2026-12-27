@@ -1,8 +1,10 @@
 import componentkit.Blueprint.BlueprintFeature;
+import componentkit.FeatureGraphLowerer;
 import componentkit.FeatureGraphProgram.FeatureGraphOpCode;
 import machines.web.ConfiguratorWasm;
 import machines.web.FeatureGraphProgramEncoder;
 import machines.web.MachineConfigurator;
+import projectkit.authoring.PurePartComponent;
 import std.expression.Value;
 import std.json.Json;
 import std.json.JsonObject;
@@ -714,6 +716,88 @@ class MachinesWebConfiguratorTests {
       Expect.that(Math.abs(helixRibProg.ops[2].p0 - 4.0) < 1e-6);
       Expect.that(Math.abs(helixRibProg.ops[2].p1 - 12.0) < 1e-6);
       Expect.that(Math.abs(helixRibProg.ops[2].p2 - 3.0) < 1e-6);
+    }
+    // 9. Wasm-GC zero-OCCT PurePartComponent.describe + FeatureGraphLowerer on schema-valid `.part.hxon` helix & rib
+    final helixPartSrc = 'part "Coil Spring" #cs1 {\n'
+      + '  length_unit = "mm"\n'
+      + '  param "coil_radius" #p_r { value = 15mm export = true }\n'
+      + '  body "Main" #b0 {\n'
+      + '    helix "Spring" #h1 {\n'
+      + '      radius = param.coil_radius.value\n'
+      + '      turns = 2.5\n'
+      + '      pitch = 10mm\n'
+      + '      wire_radius = 2mm\n'
+      + '      segments_per_turn = 24\n'
+      + '    }\n'
+      + '  }\n'
+      + '}\n';
+    final helixDesc = switch PurePartComponent.describe("web.helix.spring", helixPartSrc, "1.0.0") {
+      case Ok(d): d;
+      case Err(e): throw new Exception('PurePartComponent.describe helix failed: $e');
+    };
+    final helixBp = switch helixDesc.build(["coil_radius" => Number(18.0, "length")]) {
+      case Ok(bp): bp;
+      case Err(e): throw new Exception('helix blueprint build failed: $e');
+    };
+    final helixSource = switch helixBp.body {
+      case HxonPart(_, src, _): src;
+      default: throw new Exception("expected HxonPart body for helix blueprint");
+    };
+    final helixLowered = switch FeatureGraphLowerer.lowerHxonPart(helixSource) {
+      case Ok(p): p;
+      case Err(e): throw new Exception('helix lowerHxonPart failed: $e');
+    };
+    Expect.that(helixLowered != null);
+    if (helixLowered != null) {
+      Expect.equal(helixLowered.ops.length, 1);
+      Expect.equal(helixLowered.ops[0].opcode, FeatureGraphOpCode.SWEEP);
+      Expect.equal(Math.round(helixLowered.ops[0].p1), 61);
+    }
+
+    final ribPartSrc = 'part "Stiffened Plate" #sp1 {\n'
+      + '  length_unit = "mm"\n'
+      + '  param "rib_depth" #p_d { value = 12mm export = true }\n'
+      + '  block "Floor" #f1 { x = 80mm y = 60mm z = 5mm align = ["centre", "centre", "max"] }\n'
+      + '  constrained "WebSpine" #ws1 {\n'
+      + '    open_path = true\n'
+      + '    plane = "XY"\n'
+      + '    point #p0 { x = -25mm y = 0mm }\n'
+      + '    point #p1 { x = 15mm y = 0mm }\n'
+      + '    point #p2 { x = 15mm y = 20mm }\n'
+      + '    line #l0 { start = "p0" end = "p1" }\n'
+      + '    line #l1 { start = "p1" end = "p2" }\n'
+      + '  }\n'
+      + '  rib "Web" #r1 {\n'
+      + '    target = #f1\n'
+      + '    path = #ws1\n'
+      + '    thickness = 4mm\n'
+      + '    depth = param.rib_depth.value\n'
+      + '    draft = 2deg\n'
+      + '  }\n'
+      + '}\n';
+    final ribDesc = switch PurePartComponent.describe("web.rib.plate", ribPartSrc, "1.0.0") {
+      case Ok(d): d;
+      case Err(e): throw new Exception('PurePartComponent.describe rib failed: $e');
+    };
+    final ribBp = switch ribDesc.build(["rib_depth" => Number(16.0, "length")]) {
+      case Ok(bp): bp;
+      case Err(e): throw new Exception('rib blueprint build failed: $e');
+    };
+    final ribSource = switch ribBp.body {
+      case HxonPart(_, src, _): src;
+      default: throw new Exception("expected HxonPart body for rib blueprint");
+    };
+    final ribLowered = switch FeatureGraphLowerer.lowerHxonPart(ribSource) {
+      case Ok(p): p;
+      case Err(e): throw new Exception('rib lowerHxonPart failed: $e');
+    };
+    Expect.that(ribLowered != null);
+    if (ribLowered != null) {
+      Expect.equal(ribLowered.ops.length, 2);
+      Expect.equal(ribLowered.ops[1].opcode, FeatureGraphOpCode.RIB);
+      Expect.equal(ribLowered.ops[1].target, 0);
+      Expect.equal(ribLowered.ops[1].flags, FeatureGraphOpCode.RIB_FLAG_OPEN_WEB);
+      Expect.that(Math.abs(ribLowered.ops[1].p1 - 16.0) < 1e-6);
     }
   }
 

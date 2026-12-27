@@ -51,6 +51,8 @@ class ConstrainedSketchFeature extends Feature {
   private var committedProfile:Null<ProfileGeometry>;
   private var pendingProfile:Null<ProfileGeometry>;
   private var pendingProfileContext:Null<EvaluationContext>;
+  private var committedWorkplane:Null<Plane>;
+  private var pendingWorkplane:Null<Plane>;
   public private(set) var support:Null<Feature>;
   public private(set) var supportSelection:Null<SelectionRecipe>;
   public private(set) var supportXDirection:Null<Vector>;
@@ -85,6 +87,8 @@ class ConstrainedSketchFeature extends Feature {
     committedProfile = null;
     pendingProfile = null;
     pendingProfileContext = null;
+    committedWorkplane = null;
+    pendingWorkplane = null;
     this.support = support;
     this.supportSelection = supportSelection;
     this.supportXDirection = supportXDirection;
@@ -182,6 +186,22 @@ class ConstrainedSketchFeature extends Feature {
     if (pendingProfileContext == context && pendingProfile != null) return pendingProfile;
     if (committedProfile == null) throw new ParametricError("sketch profile has not been evaluated");
     return committedProfile;
+  }
+
+  /** Solved sketch for this evaluation pass (staged or committed), including open-path sketches. */
+  public function solvedForEvaluation(context:EvaluationContext):SolvedSketch {
+    if (context.owner() != document) throw new ParametricError("sketch belongs to another document");
+    context.shape(this);
+    final solved = pendingSolution ?? committedSolution;
+    if (solved == null) throw new ParametricError("sketch has not been evaluated");
+    return solved;
+  }
+
+  /** Resolved workplane for this evaluation pass (staged or committed). */
+  public function workplaneForEvaluation(context:EvaluationContext):Plane {
+    if (context.owner() != document) throw new ParametricError("sketch belongs to another document");
+    context.shape(this);
+    return pendingWorkplane ?? committedWorkplane ?? workplane();
   }
 
   /** Resolve the world workplane currently used to evaluate this sketch. */
@@ -703,6 +723,7 @@ class ConstrainedSketchFeature extends Feature {
       pendingSolution = solved;
       pendingProfile = geometry;
       pendingProfileContext = geometry == null ? null : context;
+      pendingWorkplane = plane;
       return result;
     } catch (error:Exception) {
       profile.close();
@@ -1048,11 +1069,13 @@ class ConstrainedSketchFeature extends Feature {
       return;
     committedSolution = pendingSolution;
     committedProfile = pendingProfile;
+    committedWorkplane = pendingWorkplane;
     lastDiagnostic = pendingSolution.diagnostic;
     lastAttemptDiagnostic = null;
     pendingSolution = null;
     pendingProfile = null;
     pendingProfileContext = null;
+    pendingWorkplane = null;
   }
 
   override public function discardEvaluation():Void {
@@ -1060,6 +1083,7 @@ class ConstrainedSketchFeature extends Feature {
     pendingSolution = null;
     pendingProfile = null;
     pendingProfileContext = null;
+    pendingWorkplane = null;
   }
 
   private static function isDimensional(kind:String):Bool {

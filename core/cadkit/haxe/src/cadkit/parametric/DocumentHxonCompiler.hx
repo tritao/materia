@@ -24,6 +24,8 @@ import cadkit.parametric.features.ShellFeature;
 import cadkit.parametric.features.DraftFeature;
 import cadkit.parametric.features.SweepFeature;
 import cadkit.parametric.features.LoftFeature;
+import cadkit.parametric.features.HelixFeature;
+import cadkit.parametric.features.RibFeature;
 import cadkit.parametric.features.SketchFeature;
 import componentkit.PartFeatureSemantics;
 import spatialkit.LengthUnit;
@@ -116,6 +118,8 @@ class DocumentHxonCompiler {
     final drafts = featureIndex(part.draft, part.body, body -> body.draft, item -> item.header);
     final sweeps = featureIndex(part.sweep, part.body, body -> body.sweep, item -> item.header);
     final lofts = featureIndex(part.loft, part.body, body -> body.loft, item -> item.header);
+    final helices = featureIndex(part.helix, part.body, body -> body.helix, item -> item.header);
+    final ribs = featureIndex(part.rib, part.body, body -> body.rib, item -> item.header);
     final sheetBases = featureIndex(part.sheetBase, part.body, body -> body.sheetBase, item -> item.header);
     final sheetFlanges = featureIndex(part.sheetFlange, part.body, body -> body.sheetFlange, item -> item.header);
     final sheetHems = featureIndex(part.sheetHem, part.body, body -> body.sheetHem, item -> item.header);
@@ -552,6 +556,99 @@ class DocumentHxonCompiler {
             {
               header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
             };
+          case "helix":
+            final data = helices.get(path) ?? throw new ParametricError('Missing helix at $path');
+            final label = labelOf(data.header);
+            final datum = data.datum_axis == null ? null
+              : datumAxisByRef(data.datum_axis, 'helix "$label" datum_axis');
+            final axis = datum != null ? datum.direction : resolveVector(data.axis, 'helix "$label" axis');
+            final origin = datum != null ? datum.origin : new Vector(data.origin_x.value / mmPerUnit,
+              data.origin_y.value / mmPerUnit, data.origin_z.value / mmPerUnit);
+            final xAxis = data.x_axis == null ? null : resolveVector(data.x_axis, 'helix "$label" x_axis');
+            final radius = data.radius.value / mmPerUnit;
+            final endRadius = data.end_radius == null ? radius : data.end_radius.value / mmPerUnit;
+            final pitch:Null<Float> = data.pitch == null ? null : data.pitch.value / mmPerUnit;
+            final height:Null<Float> = data.height == null ? null : data.height.value / mmPerUnit;
+            final profFeat:Null<Feature> = if (data.profile != null) {
+              if (data.wire_radius != null || data.wire_diameter != null)
+                throw new ParametricError('helix "$label" cannot specify both profile and wire_radius/wire_diameter');
+              profileInput(data.profile, 'helix "$label" profile');
+            } else {
+              null;
+            };
+            final wireRad:Null<Float> = if (profFeat != null) {
+              null;
+            } else if (data.wire_radius != null && data.wire_diameter != null) {
+              throw new ParametricError('helix "$label" cannot specify both wire_radius and wire_diameter');
+            } else if (data.wire_radius != null) {
+              data.wire_radius.value / mmPerUnit;
+            } else if (data.wire_diameter != null) {
+              (data.wire_diameter.value / mmPerUnit) * 0.5;
+            } else {
+              throw new ParametricError('helix "$label" requires profile, wire_radius, or wire_diameter');
+            };
+            final helixTool = cadDoc.add(new HelixFeature(radius, endRadius, pitch, height, data.turns, wireRad,
+              profFeat, origin, axis, xAxis, data.start_angle.value * (180.0 / Math.PI), data.left_handed,
+              data.segments_per_turn));
+            final outFeat:Feature = switch data.operation {
+              case "new":
+                if (data.target != null)
+                  throw new ParametricError('helix "$label" target requires operation "fuse", "cut", or "common"');
+                helixTool;
+              case "fuse", "cut", "common":
+                final targetKey = data.target
+                  ?? throw new ParametricError('helix "$label" operation "${data.operation}" requires target');
+                final targetFeat = solidInput(targetKey, 'helix "$label" target');
+                helixTool.label = label + ".tool";
+                if (bodyName != null) helixTool.group = bodyName;
+                final op = switch data.operation {
+                  case "fuse": BooleanOperation.Fuse;
+                  case "cut": BooleanOperation.Cut;
+                  default: BooleanOperation.Common;
+                };
+                cadDoc.add(new BooleanFeature(targetFeat, helixTool, op));
+              case other:
+                throw new ParametricError('helix "$label" unknown operation "$other"');
+            };
+            {
+              header: data.header, outputFeature: outFeat, editableFeature: helixTool, isActive: data.active,
+              isSolid: true
+            };
+          case "rib":
+            final data = ribs.get(path) ?? throw new ParametricError('Missing rib at $path');
+            final label = labelOf(data.header);
+            if (data.path != null && data.profile != null)
+              throw new ParametricError('rib "$label" cannot specify both path and profile');
+            final section:Feature = if (data.path != null) {
+              final p = profileInput(data.path, 'rib "$label" path', true);
+              if (!(p is ConstrainedSketchFeature && p.openPath))
+                throw new ParametricError('rib "$label" path requires an open_path constrained sketch');
+              p;
+            } else if (data.profile != null) {
+              profileInput(data.profile, 'rib "$label" profile', false);
+            } else if (data.source != null) {
+              profileInput(data.source, 'rib "$label" source', true);
+            } else {
+              throw new ParametricError('rib "$label" requires path, profile, or source');
+            };
+            final isOpenWeb = section is ConstrainedSketchFeature && section.openPath;
+            final depth:Null<Float> = data.depth == null ? null : data.depth.value / mmPerUnit;
+            if (isOpenWeb && depth == null)
+              throw new ParametricError('rib "$label" open-path web requires depth');
+            final ribTool = cadDoc.add(new RibFeature(section, isOpenWeb, data.thickness.value / mmPerUnit, depth,
+              data.draft.value * (180.0 / Math.PI), data.side, data.reversed));
+            final outFeat:Feature = if (data.target != null) {
+              final targetFeat = solidInput(data.target, 'rib "$label" target');
+              ribTool.label = label + ".tool";
+              if (bodyName != null) ribTool.group = bodyName;
+              cadDoc.add(new BooleanFeature(targetFeat, ribTool, BooleanOperation.Fuse));
+            } else {
+              ribTool;
+            };
+            {
+              header: data.header, outputFeature: outFeat, editableFeature: ribTool, isActive: data.active,
+              isSolid: true
+            };
           case "shell":
             final data = shells.get(path) ?? throw new ParametricError('Missing shell at $path');
             final source = solidInput(data.source, path);
@@ -756,6 +853,12 @@ class DocumentHxonCompiler {
         final result = feature.currentShape() ?? throw new ParametricError("Missing profile operation result");
         if (result.subshapeCount(CadKit.ShapeKind.Solid) != 1 || !(result.volume() > 0))
           throw new ParametricError("Profiles must produce one solid");
+      }
+      if (feature.active && (entry.kind == "helix" || entry.kind == "rib")) {
+        if (checking != null) checking(entry.blockId ?? entry.path);
+        final result = feature.currentShape() ?? throw new ParametricError("Missing operation result");
+        if (result.subshapeCount(CadKit.ShapeKind.Solid) < 1 || !(result.volume() > 0))
+          throw new ParametricError('${entry.kind} must produce a positive-volume solid');
       }
       final hole = entry.kind == "hole";
       if ((!hole && entry.kind != "extrude") || !feature.active) continue;

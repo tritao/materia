@@ -621,6 +621,19 @@ class BlueprintCompiler {
     };
   }
 
+  @:allow(cadkit.parametric.features.HelixFeature)
+  @:allow(cadkit.parametric.features.RibFeature)
+  static function executeSingleProgramShape(program:FeatureGraphProgramData):Shape {
+    final built = marshalFeatureGraphOps(program);
+    final handle = if (built.profileLoops.length > 0 || built.pathXyz.length > 0) {
+      CadKit.featureGraphExecuteWithProfilesChecked(built.ops, built.profileXy, built.profileLoops,
+        built.pathXyz, "", built.outputOpIndex, 0);
+    } else {
+      CadKit.featureGraphExecuteChecked(built.ops, "", built.outputOpIndex, 0);
+    };
+    return Shape.fromOwnedHandle(handle);
+  }
+
   static function buildFeatureGraphOps(componentId:String,
       features:ReadonlyArray<BlueprintFeature>,
       tagPrefix:String,
