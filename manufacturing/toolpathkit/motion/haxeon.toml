@@ -3,6 +3,7 @@ sourceRoots = ["src"]
 rootPackage = "toolpathkit.motion"
 [package]
 name = "toolpathkit-motion"
+friends = ["app-tests", "editor-performance", "project-source-tests"]
 
 [dependencies]
 cnckit = { workspace = true }
