@@ -1,7 +1,5 @@
 package componentkit.commands;
 
-import CadKit.CurveKind;
-import CadKit.ShapeKind;
 import cadkit.Mesh;
 import cadkit.Shape;
 import cadkit.commands.CadExportHelpers;
@@ -495,89 +493,9 @@ class BlueprintAssemblyExport {
    */
   public static function extractAnalyticalCircles(shape:Shape, edgeIdOffset:Int = 0,
       ?pose:BlueprintPose):Array<DrawingAnalyticalCircle> {
-    final out:Array<DrawingAnalyticalCircle> = [];
-    final edgeCount = try shape.subshapeCount(ShapeKind.Edge) catch (_:Exception) 0;
-    for (edgeIndex in 0...edgeCount) {
-      final edge:Null<Shape> = try shape.subshape(ShapeKind.Edge, edgeIndex) catch (_:Exception) null;
-      if (edge == null) continue;
-      defer edge.close();
-      try {
-        if (edge.curveKind() != CurveKind.Circle) continue;
-        final axis = edge.edgeAxis();
-        final radius = axis.get_radius();
-        if (!Math.isFinite(radius) || radius <= 1e-4) continue;
-        final orig = axis.get_origin();
-        final dir = axis.get_direction();
-        final nLen = Math.sqrt(dir.get_x() * dir.get_x() + dir.get_y() * dir.get_y() + dir.get_z() * dir.get_z());
-        if (!Math.isFinite(nLen) || nLen <= 1e-9) continue;
-        final lnx = dir.get_x() / nLen;
-        final lny = dir.get_y() / nLen;
-        final lnz = dir.get_z() / nLen;
-        final len = edge.edgeLength();
-        if (!Math.isFinite(len) || len <= 1e-4) continue;
-
-        final fullByLength = len >= 2.0 * Math.PI * radius * 0.999;
-        var isFull = fullByLength;
-        var lsx = 0.0, lsy = 0.0, lsz = 0.0;
-        var lmx = 0.0, lmy = 0.0, lmz = 0.0;
-        var lex = 0.0, ley = 0.0, lez = 0.0;
-        if (!isFull) {
-          final p0 = edge.positionAt(0.0);
-          final pm = edge.positionAt(0.5);
-          final p1 = edge.positionAt(1.0);
-          lsx = p0.get_x();
-          lsy = p0.get_y();
-          lsz = p0.get_z();
-          lmx = pm.get_x();
-          lmy = pm.get_y();
-          lmz = pm.get_z();
-          lex = p1.get_x();
-          ley = p1.get_y();
-          lez = p1.get_z();
-          final dse = Math.sqrt((lex - lsx) * (lex - lsx) + (ley - lsy) * (ley - lsy) + (lez - lsz) * (lez - lsz));
-          if (dse <= 1e-4 * radius && len > Math.PI * radius) isFull = true;
-        }
-
-        final circle:DrawingAnalyticalCircle = if (isFull) {
-          {
-            edgeId: edgeIndex + edgeIdOffset,
-            cx: orig.get_x(),
-            cy: orig.get_y(),
-            cz: orig.get_z(),
-            nx: lnx,
-            ny: lny,
-            nz: lnz,
-            radius: radius,
-            full: true
-          };
-        } else {
-          {
-            edgeId: edgeIndex + edgeIdOffset,
-            cx: orig.get_x(),
-            cy: orig.get_y(),
-            cz: orig.get_z(),
-            nx: lnx,
-            ny: lny,
-            nz: lnz,
-            radius: radius,
-            full: false,
-            sx: lsx,
-            sy: lsy,
-            sz: lsz,
-            mx: lmx,
-            my: lmy,
-            mz: lmz,
-            ex: lex,
-            ey: ley,
-            ez: lez
-          };
-        };
-        out.push(pose == null ? circle : transformAnalyticalCircle(circle, pose, 0));
-      } catch (_:Exception) {
-        // Gracefully skip degenerate/non-analytical edges; tessellated HLR still covers them.
-      }
-    }
-    return out;
+    final circles = CadExportHelpers.extractAnalyticalCircles(shape, edgeIdOffset);
+    if (pose == null) return circles;
+    return [for (circle in circles) transformAnalyticalCircle(circle, pose, 0)];
   }
 
   /**

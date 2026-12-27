@@ -50,7 +50,8 @@ class CadDrawingSourceProvider implements DrawingSourceProvider {
       material: material,
       metresPerUnit: doc.metresPerUnit,
       boundsCenter: extracted.boundsCenter,
-      artifact: extracted.part
+      artifact: extracted.part,
+      analyticalCircles: CadExportHelpers.extractAnalyticalCircles(shape)
     };
   }
 

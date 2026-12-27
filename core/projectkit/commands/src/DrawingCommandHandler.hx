@@ -10,6 +10,7 @@ import projectkit.commands.DrawingCommandService.ExportDrawingResult;
 import projectkit.commands.DrawingCommandService.ValidateDrawingRequest;
 import projectkit.drawing.AssemblyDrawingMerge;
 import projectkit.drawing.DrawingProjection;
+import projectkit.drawing.DrawingProjection.DrawingAnalyticalCircle;
 import projectkit.drawing.DrawingProjection.ProjectedDrawingView;
 import projectkit.drawing.DrawingSvgExporter;
 import projectkit.drawing.DrawingSvgExporter.DrawingBomRow;
@@ -26,6 +27,7 @@ typedef DrawingPartInput = {
   final metresPerUnit:Float;
   final boundsCenter:Array<Float>;
   final artifact:SceneArtifactPart;
+  final ?analyticalCircles:Array<DrawingAnalyticalCircle>;
 }
 
 /** Prepared multi-part assembly payload for generic `DrawingCommandHandler`. */
@@ -154,6 +156,7 @@ class DrawingCommandHandler implements DrawingCommandService {
     var boundsCenter = [0.0, 0.0, 0.0];
     var title = "Part";
     var bomRows:Array<DrawingBomRow> = [];
+    var analyticalCircles:Null<Array<DrawingAnalyticalCircle>> = null;
 
     final partInput = reqSource == "assembly" ? null : provider.resolvePart();
     if (partInput != null) {
@@ -163,6 +166,7 @@ class DrawingCommandHandler implements DrawingCommandService {
       boundsCenter = partInput.boundsCenter;
       title = partInput.title;
       bomRows = [new DrawingBomRow("1", partInput.id, partInput.title, "1", partInput.material)];
+      analyticalCircles = partInput.analyticalCircles;
     } else if (reqSource != "part") {
       final asm = provider.resolveAssembly();
       if (asm != null && asm.items.length > 0) {
@@ -187,7 +191,7 @@ class DrawingCommandHandler implements DrawingCommandService {
     final views:Array<ProjectedDrawingView> = [];
     for (spec in specs) {
       try {
-        views.push(DrawingProjection.project(artifact, metresPerUnit, spec));
+        views.push(DrawingProjection.project(artifact, metresPerUnit, spec, analyticalCircles));
       } catch (failure:Exception) {
         return Err(CommandError("projection_failed", failure.message));
       }

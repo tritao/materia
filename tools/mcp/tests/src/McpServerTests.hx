@@ -1018,7 +1018,9 @@ function jsonText(text:String):String return Json.print(Text(text));
   final drwRes =
     Json.parse(MateriaCli.execute(["export", partPath, "--out", outDrwDxf, "--section"]).unwrap()).unwrap();
   Expect.that((drwRes.field("viewCount")?.asInteger()?.toInt() ?? 0) >= 4);
-  Expect.that(Files.readText(outDrwDxf).unwrap().contains("ENTITIES"));
+  final drwDxfText = Files.readText(outDrwDxf).unwrap();
+  Expect.that(drwDxfText.contains("ENTITIES"));
+  Expect.that(drwDxfText.contains("\nCIRCLE\n"));
 
   final outHousePdf = '${directory.path}/house.pdf';
   final houseRes = Json.parse(MateriaCli.execute(["export", housePath, "--out", outHousePdf]).unwrap()).unwrap();
@@ -1070,7 +1072,8 @@ function jsonText(text:String):String return Json.print(Text(text));
   final outDrwSvg = '${directory.path}/m301.svg';
   _ = MateriaCli.execute(["export", drawingPath, "--out", outDrwSvg]).unwrap();
   final drwSvgText = Files.readText(outDrwSvg).unwrap();
-  Expect.that(drwSvgText.contains("M301") && drwSvgText.contains("REV C") && drwSvgText.contains("Detail B"));
+  Expect.that(drwSvgText.contains("M301") && drwSvgText.contains("REV C") && drwSvgText.contains("Detail B")
+    && drwSvgText.contains("<circle "));
 }
 
 @:test function fastPreviewParityCoversConstrainedSketchAndModernFeatures():Void {
