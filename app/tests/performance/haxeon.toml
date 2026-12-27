@@ -7,5 +7,6 @@ outputDir = "build"
 name = "editor-performance"
 
 [dependencies]
+"projectkit.presentation" = { workspace = true }
 app = { workspace = true }
 app-tests = { path = ".." }

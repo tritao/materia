@@ -6,6 +6,7 @@ rootPackage = "machinekit.pendant"
 name = "machinekit-pendant"
 
 [dependencies]
+"projectkit.presentation" = { workspace = true }
 cadkit = { workspace = true }
 machinekit = { workspace = true }
 machinekit-electrical = { workspace = true }

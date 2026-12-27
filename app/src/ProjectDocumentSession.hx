@@ -27,7 +27,7 @@ import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.presentation.AssemblyPresentation;
-import materia.presentation.PresentationEdits.AuthoredPresentation;
+import projectkit.presentation.PresentationEdits.AuthoredPresentation;
 import materia.project.FileAccess;
 import materialkit.MaterialDef;
 import materia.project.SceneArtifact.SceneArtifactMission;

@@ -9,7 +9,7 @@ import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
 import materia.presentation.AssemblyPresentation;
-import materia.presentation.PresentationEdits;
+import projectkit.presentation.PresentationEdits;
 import materia.project.CanonicalJson;
 import materia.project.SceneArtifact;
 import std.json.Json;
@@ -22,7 +22,7 @@ import std.wire.JsonWire;
     checks++;
     if (!ok) throw message;
   }
-  static function signature(frame:materia.presentation.PresentationEvaluator.PresentationFrame):String {
+  static function signature(frame:projectkit.presentation.PresentationEvaluator.PresentationFrame):String {
     var ids = [for (id in frame.poses.keys()) id];
     std.Comparison.sort(ids);
     return [for (id in ids) {
@@ -73,7 +73,7 @@ import std.wire.JsonWire;
     var artifact = machinekit.assembly.AssemblyPreview.scene(assembly, "presentation-test");
     var definition = artifact.assemblyDefinition;
     if (definition == null) throw "Missing assembly definition";
-    var record = materia.presentation.Presentations.assembled(definition);
+    var record = projectkit.presentation.Presentations.assembled(definition);
     record.views.push(new materia.presentation.AssemblyPresentation.PresentationView("inside", "See inside",
       record.views[0].camera,
       [{select: {occurrence: "cover", subtree: false}, mode: Transparent}],

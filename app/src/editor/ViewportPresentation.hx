@@ -11,7 +11,7 @@ import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.presentation.AssemblyPresentation;
 import materia.presentation.PresentationCodec;
-import materia.presentation.PresentationEvaluator.PresentationFrame;
+import projectkit.presentation.PresentationEvaluator.PresentationFrame;
 import nativekit.scene.SceneView;
 import std.collections.ReadonlyMap;
 

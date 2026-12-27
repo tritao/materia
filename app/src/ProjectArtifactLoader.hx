@@ -239,7 +239,7 @@ class ProjectArtifactLoader {
       navigation = project?.navigation,
       histories = project?.histories,
       presentation = artifact.presentation,
-      presentationGeometryFingerprint = materia.presentation.PresentationGeometry.fingerprint(artifact),
+      presentationGeometryFingerprint = projectkit.presentation.PresentationGeometry.fingerprint(artifact),
       projectVariant = project?.variant,
       robotMotions = motions,
       geometryBySnapshot,

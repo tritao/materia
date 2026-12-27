@@ -136,9 +136,9 @@ class PanelToolingPreview {
       var localDefinition = local.assemblyDefinition;
       if (localDefinition == null) throw "Panel kit preview lost its assembly definition";
       var record = PanelKit.presentation(plan, localDefinition);
-      var cursor = materia.presentation.PresentationEvaluator.reset(record).withExplode(1);
+      var cursor = projectkit.presentation.PresentationEvaluator.reset(record).withExplode(1);
       var poses = kit.solvedPoses();
-      var frame = materia.presentation.PresentationEvaluator.evaluate(localDefinition,
+      var frame = projectkit.presentation.PresentationEvaluator.evaluate(localDefinition,
         poses,
         record,
         cursor,

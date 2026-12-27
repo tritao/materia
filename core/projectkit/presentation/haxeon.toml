@@ -1,0 +1,9 @@
+version = 1
+sourceRoots = ["src"]
+rootPackage = "projectkit.presentation"
+
+[package]
+name = "projectkit.presentation"
+
+[dependencies]
+projectkit = { workspace = true }

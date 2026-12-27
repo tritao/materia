@@ -256,8 +256,8 @@ class HobberSocketFixture {
       "Fixture exposes the assembled default and two inspection views");
     check(views.explode.length == assembly.components().length, "All fixture parts have presentation offsets");
     var engineering = assembly.encode(), bom = materia.project.CanonicalJson.write(assembly.billOfMaterials().lines());
-    var cursor = materia.presentation.PresentationEvaluator.reset(views).withExplode(1);
-    var shown = materia.presentation.PresentationEvaluator.evaluate(assemblyDefinition,
+    var cursor = projectkit.presentation.PresentationEvaluator.reset(views).withExplode(1);
+    var shown = projectkit.presentation.PresentationEvaluator.evaluate(assemblyDefinition,
       assembly.solvedPoses(),
       views,
       cursor,
@@ -294,12 +294,12 @@ class HobberSocketFixture {
       ["REVIEW ONLY: nominal catalogue exterior; fixture accuracy, sealing, wall closure and casting process unqualified."]);
     check(presentation.procedures[0].steps.map(step -> step.id).join("|") == steps.map(step -> step.id).join("|"),
       "Demoulding procedure exactly follows demolding-steps.json");
-    var reset = materia.presentation.PresentationEvaluator.reset(presentation);
-    var procedureCursor = new materia.presentation.PresentationEvaluator.PresentationCursor(reset.view,
+    var reset = projectkit.presentation.PresentationEvaluator.reset(presentation);
+    var procedureCursor = new projectkit.presentation.PresentationEvaluator.PresentationCursor(reset.view,
       reset.explode,
       "screws-left-fitted", reset.step, reset.progress);
-    var fingerprint = materia.presentation.PresentationGeometry.fingerprint(scene);
-    var failed = materia.presentation.PresentationEvaluator.evaluate(assemblyDefinition,
+    var fingerprint = projectkit.presentation.PresentationGeometry.fingerprint(scene);
+    var failed = projectkit.presentation.PresentationEvaluator.evaluate(assemblyDefinition,
       poses,
       presentation,
       procedureCursor,
@@ -311,11 +311,11 @@ class HobberSocketFixture {
     var changedAssembly = SocketFixtureCad.assembly(changedPlan, true),
       changedScene = AssemblyPreview.scene(changedAssembly,
         "blind-socket-fixture");
-    var changedFingerprint = materia.presentation.PresentationGeometry.fingerprint(changedScene);
+    var changedFingerprint = projectkit.presentation.PresentationGeometry.fingerprint(changedScene);
     check(changedFingerprint != fingerprint, "Changing plate thickness changes the geometry fingerprint");
     var changedDefinition = changedScene.assemblyDefinition;
     if (changedDefinition == null) throw "Missing changed fixture assembly definition";
-    var stale = materia.presentation.PresentationEvaluator.evaluate(changedDefinition,
+    var stale = projectkit.presentation.PresentationEvaluator.evaluate(changedDefinition,
       changedAssembly.solvedPoses(),
       presentation,
       procedureCursor,

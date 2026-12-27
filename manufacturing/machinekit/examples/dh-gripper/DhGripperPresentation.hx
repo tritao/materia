@@ -1,7 +1,7 @@
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.presentation.AssemblyPresentation;
-import materia.presentation.Presentations;
+import projectkit.presentation.Presentations;
 
 /** Finger service is ordinary presentation data; supplier screw release remains illustrative. */
 class DhGripperPresentation {

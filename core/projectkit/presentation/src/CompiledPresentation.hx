@@ -1,4 +1,6 @@
-package materia.presentation;
+package projectkit.presentation;
+
+import materia.presentation.PresentationCodec;
 
 import std.wire.WireFailure;
 import std.wire.JsonWire;
@@ -6,9 +8,9 @@ import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.presentation.AssemblyPresentation;
-import materia.presentation.PresentationEvaluator;
-import materia.presentation.PresentationEvaluator.PresentationCursor;
-import materia.presentation.PresentationEvaluator.PresentationFrame;
+import projectkit.presentation.PresentationEvaluator;
+import projectkit.presentation.PresentationEvaluator.PresentationCursor;
+import projectkit.presentation.PresentationEvaluator.PresentationFrame;
 
 /** Immutable validated presentation snapshot. Publish a new instance when authoring changes. */
 class CompiledPresentation {

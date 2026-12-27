@@ -26,8 +26,8 @@ import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.presentation.AssemblyPresentation;
-import materia.presentation.PresentationEdits;
-import materia.presentation.PresentationEdits.AuthoredPresentation;
+import projectkit.presentation.PresentationEdits;
+import projectkit.presentation.PresentationEdits.AuthoredPresentation;
 import materia.project.CanonicalJson;
 import spatialkit.LengthUnit;
 

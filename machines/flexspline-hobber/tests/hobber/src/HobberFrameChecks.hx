@@ -1136,7 +1136,8 @@ class HobberFrameChecks {
 
   /** Procedures, drive sizing and strict integrity of the assembled machine; returns the number of checks. */
   public static function run(machine:FlexsplineHobber, sweep:Bool = false):Int {
-    final basePresentation = materia.presentation.Presentations.assembled(machine.definition(), -1.1, 0.35, "hobber");
+    final basePresentation = projectkit.presentation.Presentations.assembled(machine.definition(), -1.1, 0.35,
+      "hobber");
     final presentation:materia.presentation.AssemblyPresentation = {
       schemaVersion: basePresentation.schemaVersion,
       definition: basePresentation.definition,
@@ -1251,7 +1252,8 @@ class HobberFrameChecks {
       for (line in machinekit.cache.Memos.report()) println(line);
     }
     if (args.contains("procedures")) {
-      final basePresentation = materia.presentation.Presentations.assembled(machine.definition(), -1.1, 0.35, "hobber");
+      final basePresentation = projectkit.presentation.Presentations.assembled(machine.definition(), -1.1, 0.35,
+        "hobber");
       final presentation:materia.presentation.AssemblyPresentation = {
         schemaVersion: basePresentation.schemaVersion,
         definition: basePresentation.definition,

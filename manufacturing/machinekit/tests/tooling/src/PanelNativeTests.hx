@@ -126,8 +126,8 @@ class PanelNativeTests {
       var definition = machinekit.assembly.AssemblyPreview.scene(restored, "panel-presentation").assemblyDefinition;
       if (definition == null) throw "Missing panel presentation definition";
       var presentation = PanelKit.presentation(plan, definition);
-      var cursor = materia.presentation.PresentationEvaluator.reset(presentation).withExplode(1);
-      var shown = materia.presentation.PresentationEvaluator.evaluate(definition,
+      var cursor = projectkit.presentation.PresentationEvaluator.reset(presentation).withExplode(1);
+      var shown = projectkit.presentation.PresentationEvaluator.evaluate(definition,
         restored.solvedPoses(),
         presentation,
         cursor,

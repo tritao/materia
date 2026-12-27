@@ -7,5 +7,6 @@ outputDir = "build/runner"
 name = "machinekit-panel-tooling-example"
 
 [dependencies]
+"projectkit.presentation" = { workspace = true }
 machinekit = { workspace = true }
 machinekit-tooling = { workspace = true }

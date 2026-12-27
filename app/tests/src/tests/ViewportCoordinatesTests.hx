@@ -67,7 +67,7 @@ import nativekit.scene.SceneView;
       occurrences: [{id: "part", definition: "part", initialPose: materia.assembly.AssemblyFrames.identity()}],
       joints: []
     };
-    var record = materia.presentation.Presentations.assembled(definition);
+    var record = projectkit.presentation.Presentations.assembled(definition);
     viewport.setPresentation(record, definition, null, 1);
     viewport.preparePresentationFrame();
     viewport.onSectionEdit = planes -> {

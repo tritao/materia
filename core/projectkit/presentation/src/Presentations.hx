@@ -1,4 +1,6 @@
-package materia.presentation;
+package projectkit.presentation;
+
+import materia.presentation.PresentationCodec;
 
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionFlattener;

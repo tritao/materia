@@ -4,7 +4,7 @@ import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.presentation.AssemblyPresentation;
 import materia.presentation.PresentationCodec;
-import materia.presentation.Presentations;
+import projectkit.presentation.Presentations;
 
 /**
  * The pendant's views: assembled, and exploded along the panel's z axis in the order it comes apart. The case screws lift

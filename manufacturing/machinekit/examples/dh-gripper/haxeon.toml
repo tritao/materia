@@ -8,6 +8,7 @@ outputDir = "build"
 name = "machinekit-dh-gripper-example"
 
 [dependencies]
+"projectkit.presentation" = { workspace = true }
 cadkit = { workspace = true }
 machinekit = { workspace = true }
 projectkit = { workspace = true }

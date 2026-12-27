@@ -1,4 +1,4 @@
-package materia.presentation;
+package projectkit.presentation;
 
 import std.wire.WireFailure;
 import materia.assembly.AssemblyDefinition.AssemblyJointCoordinate;

@@ -191,7 +191,7 @@ class SceneCodec {
     final presentation = optionalText(value, "presentation");
     if (presentation != null) {
       if (presentation.byteLength() > 2000000) throw "Authored presentation is too large";
-      materia.presentation.PresentationEdits.decode(presentation);
+      projectkit.presentation.PresentationEdits.decode(presentation);
     }
     final assemblyState = optionalText(value, "assemblyState");
     if (assemblyState != null

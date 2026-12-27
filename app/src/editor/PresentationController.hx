@@ -8,7 +8,7 @@ import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.presentation.AssemblyPresentation;
 import materia.presentation.AssemblyPresentation.SectionPlane;
-import materia.presentation.PresentationEvaluator;
+import projectkit.presentation.PresentationEvaluator;
 
 /** A temporary cut shown instead of the view's own sections; it is never part of the presentation record. */
 typedef InspectionSection = {
@@ -20,7 +20,7 @@ typedef InspectionSection = {
 
 /** Each viewport owns one cursor; changes derive display state and never edit engineering state. */
 class PresentationController implements Observable {
-  final compiled:materia.presentation.CompiledPresentation;
+  final compiled:projectkit.presentation.CompiledPresentation;
   final sourceDefinition:AssemblyDefinition;
   final sourceRecord:AssemblyPresentation;
   public final definition:AssemblyDefinition;
@@ -33,7 +33,7 @@ class PresentationController implements Observable {
   public function new(definition:AssemblyDefinition, record:AssemblyPresentation) {
     sourceDefinition = definition;
     sourceRecord = record;
-    compiled = new materia.presentation.CompiledPresentation(definition, record);
+    compiled = new projectkit.presentation.CompiledPresentation(definition, record);
     this.definition = compiled.definition;
     this.record = compiled.record;
     cursor = PresentationEvaluator.reset(this.record);

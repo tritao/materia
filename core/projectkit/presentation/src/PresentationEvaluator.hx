@@ -1,4 +1,7 @@
-package materia.presentation;
+package projectkit.presentation;
+
+import materia.presentation.PresentationCodec;
+import materia.presentation.StepMotions;
 
 import std.Equatable;
 
@@ -74,7 +77,7 @@ class PresentationEvaluator {
     return evaluateValidated(definition, solved, value, cursor, fingerprint, playing);
   }
 
-  @:allow(materia.presentation.CompiledPresentation)
+  @:allow(projectkit.presentation.CompiledPresentation)
   static function evaluateValidated(definition:AssemblyDefinition, solved:Map<String, AssemblyFrame>,
       value:AssemblyPresentation, cursor:PresentationCursor, fingerprint:String, playing:Bool):PresentationFrame {
     var flat = AssemblyDefinitionFlattener.flattenView(definition);

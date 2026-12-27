@@ -7,6 +7,7 @@ outputDir = "../../../../robotics/robotkit/tests/mujoco/build"
 name = "sheet-physical-adapter-focus"
 
 [dependencies]
+"projectkit.presentation" = { workspace = true }
 materialkit = { workspace = true }
 haxeon-platform = { workspace = true }
 machinekit-hydraulic = { workspace = true }

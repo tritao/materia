@@ -6,6 +6,7 @@ rootPackage = "machinekit.tooling"
 name = "machinekit-tooling"
 
 [dependencies]
+"projectkit.presentation" = { workspace = true }
 materialkit = { workspace = true }
 cadkit = { workspace = true }
 machinekit = { workspace = true }

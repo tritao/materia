@@ -182,7 +182,7 @@ class SupportedSfu20AxisChecks {
       parts: scene.parts,
       assemblyDefinition: scene.assemblyDefinition,
       assemblyState: scene.assemblyState,
-      presentation: materia.presentation.Presentations.assembled(definition,
+      presentation: projectkit.presentation.Presentations.assembled(definition,
         Math.PI - 0.9652516631899266,
         0.5639426413606289,
         "supplier-fasteners"),

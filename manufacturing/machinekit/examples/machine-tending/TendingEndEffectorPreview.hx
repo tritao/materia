@@ -22,7 +22,7 @@ class TendingEndEffectorPreview {
       ["air"]);
     var definition = scene.assemblyDefinition;
     if (definition == null) throw "End-effector preview lost its assembly";
-    var presentation = materia.presentation.Presentations.assembled(definition, -1.1, 0.35, "tending-end-effector");
+    var presentation = projectkit.presentation.Presentations.assembled(definition, -1.1, 0.35, "tending-end-effector");
     presentation.views.push(new materia.presentation.AssemblyPresentation.PresentationView("tool-services",
       "Tool services and guides",
       Frame([{occurrence: "tool", subtree: true}], 2.0, 0.45, 1.25),

@@ -1,4 +1,4 @@
-package materia.presentation;
+package projectkit.presentation;
 
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.project.SceneArtifact.SceneArtifactData;

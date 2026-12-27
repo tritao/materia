@@ -4,8 +4,8 @@ import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.presentation.AssemblyPresentation;
 import materia.presentation.PresentationCodec;
-import materia.presentation.PresentationEvaluator;
-import materia.presentation.PresentationEvaluator.PresentationCursor;
+import projectkit.presentation.PresentationEvaluator;
+import projectkit.presentation.PresentationEvaluator.PresentationCursor;
 import std.wire.WireFailure;
 
 class PresentationTests {
@@ -19,7 +19,7 @@ class PresentationTests {
     try action() catch (_:Exception) rejected = true;
     check(rejected, "Invalid presentation accepted");
   }
-  static function signature(frame:materia.presentation.PresentationEvaluator.PresentationFrame):String {
+  static function signature(frame:projectkit.presentation.PresentationEvaluator.PresentationFrame):String {
     var ids = [for (id in frame.poses.keys()) id];
     std.Comparison.sort(ids);
     var values:Array<String> = [];
@@ -164,7 +164,7 @@ class PresentationTests {
         action: RemoveGroup(members)
       }]
     };
-    var record = withPres(materia.presentation.Presentations.assembled(definition), null, null, null, null,
+    var record = withPres(projectkit.presentation.Presentations.assembled(definition), null, null, null, null,
       [baseProc]);
     record = PresentationCodec.decode(definition, PresentationCodec.encode(definition, record));
     check(materia.presentation.StepMotions.members(record.procedures[0].steps[0].action).length == 2,
@@ -174,7 +174,7 @@ class PresentationTests {
     var cursor = PresentationEvaluator.reset(record);
     cursor = new PresentationCursor(cursor.view, cursor.explode, "group", cursor.step, cursor.progress);
     cursor = new PresentationCursor(cursor.view, cursor.explode, cursor.procedure, cursor.step, 0.5);
-    function y(frame:materia.presentation.PresentationEvaluator.PresentationFrame, id:String):Float {
+    function y(frame:projectkit.presentation.PresentationEvaluator.PresentationFrame, id:String):Float {
       var pose = frame.poses.get(id);
       if (pose == null) throw "Missing group pose";
       return pose.y;
@@ -186,7 +186,7 @@ class PresentationTests {
     frame = PresentationEvaluator.evaluate(definition, poses, record, cursor, "geometry");
     check(frame.visibility.get("unit/a") == Hidden && frame.visibility.get("unit/b") == Hidden,
       "Rigid group completes atomically");
-    var reverse = materia.presentation.Procedures.reverse(record.procedures[0], "install", "Install group", []);
+    var reverse = projectkit.presentation.Procedures.reverse(record.procedures[0], "install", "Install group", []);
     record = withPres(record, null, null, null, null, record.procedures.concat([reverse]));
     cursor = new PresentationCursor(cursor.view, cursor.explode, "install", cursor.step, cursor.progress);
     cursor = new PresentationCursor(cursor.view, cursor.explode, cursor.procedure, 0, cursor.progress);
@@ -271,7 +271,7 @@ class PresentationTests {
         ]
       }]
     };
-    var compiled = new materia.presentation.CompiledPresentation(definition, value);
+    var compiled = new projectkit.presentation.CompiledPresentation(definition, value);
     var compiledCursor = PresentationEvaluator.reset(value);
     var compiledPoses:Map<String, AssemblyFrame> = [];
     for (occurrence in definition.occurrences) compiledPoses.set(occurrence.id, occurrence.initialPose);
@@ -281,7 +281,7 @@ class PresentationTests {
     var badView = withPres(value, null, "missing");
     check(compiled.evaluate(compiledPoses, compiledCursor, "geometry").view == "assembled",
       "compiled presentation snapshots authoring data");
-    rejects(() -> new materia.presentation.CompiledPresentation(definition, badView));
+    rejects(() -> new projectkit.presentation.CompiledPresentation(definition, badView));
     nestedComposition(value);
     rigidGroups(definition);
     var engineering = AssemblyDefinitionCodec.encode(definition);
@@ -298,15 +298,15 @@ class PresentationTests {
     var sceneParts = baseScene.parts.copy();
     sceneParts[0] = candidate;
     var scene = withScene(baseScene, sceneParts, definition, false, value);
-    var fingerprint = materia.presentation.PresentationGeometry.fingerprint(scene);
+    var fingerprint = projectkit.presentation.PresentationGeometry.fingerprint(scene);
     var bumpedExplode = withPres(value, null, null, null,
       [withExplode(value.explode[0], null, value.explode[0].distance + 1), value.explode[1]]);
-    check(materia.presentation.PresentationGeometry.fingerprint(withScene(scene, null, null, false, bumpedExplode))
+    check(projectkit.presentation.PresentationGeometry.fingerprint(withScene(scene, null, null, false, bumpedExplode))
       == fingerprint,
       "Presentation edits do not change the geometry fingerprint");
     var vertex = scene.parts[0].vertices.get(0);
     scene.parts[0].vertices.set(0, vertex ^ 1);
-    check(materia.presentation.PresentationGeometry.fingerprint(scene) != fingerprint,
+    check(projectkit.presentation.PresentationGeometry.fingerprint(scene) != fingerprint,
       "Mesh changes invalidate evidence fingerprints");
     scene.parts[0].vertices.set(0, vertex);
     var bytes = materia.project.SceneArtifact.encode(scene);
@@ -415,7 +415,7 @@ class PresentationTests {
       "Reset equals fresh open");
     check(AssemblyDefinitionCodec.encode(definition) == engineering,
       "Presentation leaves engineering definition byte-identical");
-    var reversed = materia.presentation.Procedures.reverse(value.procedures[0], "install", "Install", []);
+    var reversed = projectkit.presentation.Procedures.reverse(value.procedures[0], "install", "Install", []);
     check(reversed.start == Disassembled && reversed.kind == Assembly, "Explicit reverse procedure start and kind");
     switch reversed.steps[1].action {
       case Install(_, _):
@@ -575,7 +575,7 @@ class PresentationTests {
     cursor = new PresentationCursor(cursor.view, cursor.explode, cursor.procedure, 0, cursor.progress);
     check(!PresentationEvaluator.evaluate(definition, poses, value, cursor, "geometry").jointOverrides.exists("open"),
       "Previous removes later joint overrides");
-    var reverse = materia.presentation.Procedures.reverse(value.procedures[0],
+    var reverse = projectkit.presentation.Procedures.reverse(value.procedures[0],
       "restore",
       "Restore",
       [{joint: "open", value: 0}]);
@@ -585,7 +585,7 @@ class PresentationTests {
       case _:
         throw "Expected reverse joint action";
     }
-    rejects(() -> materia.presentation.Procedures.reverse(value.procedures[0], "restore", "Restore", []));
+    rejects(() -> projectkit.presentation.Procedures.reverse(value.procedures[0], "restore", "Restore", []));
   }
 
 }

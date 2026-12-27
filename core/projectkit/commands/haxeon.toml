@@ -6,6 +6,7 @@ rootPackage = "projectkit.commands"
 name = "projectkit.commands"
 
 [dependencies]
+"projectkit.presentation" = { workspace = true }
 drawingkit = { workspace = true }
 projectkit = { workspace = true }
 "projectkit.drawing" = { workspace = true }

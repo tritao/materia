@@ -2,8 +2,8 @@ package machinekit.tooling;
 
 import materia.assembly.AssemblyDefinition;
 import materia.presentation.AssemblyPresentation;
-import materia.presentation.PresentationGeometry;
-import materia.presentation.Procedures;
+import projectkit.presentation.PresentationGeometry;
+import projectkit.presentation.Procedures;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.tooling.casting.InsertFixturePlanner.InsertPlatePlan;
 

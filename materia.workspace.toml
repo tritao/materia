@@ -174,6 +174,7 @@ projectkit = { path = "core/projectkit" }
 "projectkit.authoring" = { path = "core/projectkit/authoring" }
 "projectkit.commands" = { path = "core/projectkit/commands" }
 "projectkit.drawing" = { path = "core/projectkit/drawing" }
+"projectkit.presentation" = { path = "core/projectkit/presentation" }
 robotd = { path = "robotics/robotkit/robotd" }
 robotkit = { path = "robotics/robotkit" }
 robotkit-autonomy = { path = "robotics/robotkit/autonomy" }
@@ -217,7 +218,7 @@ lineWidth = 120
 layers = [
   ["core/*"],
   ["terrainkit", "projectkit", "projectkit.authoring", "kinematicskit", "gearkit", "toolpathkit", "trajectorykit", "scenekit", "scenekit-gizmo", "sensorkit-laser"],
-  ["manufacturing/*", "robotics/*", "sensorkit-wire", "sim/*", "bimkit.core", "collisionkit", "kinematicskit-native", "sensorkit-render", "projectkit.drawing"],
+  ["manufacturing/*", "robotics/*", "sensorkit-wire", "sim/*", "bimkit.core", "collisionkit", "kinematicskit-native", "sensorkit-render", "projectkit.drawing", "projectkit.presentation"],
   ["aec/*", "collisionkit-native", "cadkit", "robotkit-core", "humankit", "simkit-assembly", "projectkit.commands", "cnckit.commands", "stockkit.commands", "simkit.commands"],
   ["robotics/robotkit/*", "archkit.commands", "cadkit.commands", "codes-pt", "framingkit.authoring", "framingkit.geometry", "bimkit", "camkit", "stockkit-cad", "machinekit-catalog", "machinekit-core", "machinekit-operator", "machinekit-panels"],
   ["bimkit.geometry", "machinekit-component", "machinekit-actuator"],

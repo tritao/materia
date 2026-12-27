@@ -517,7 +517,7 @@ private typedef InputProbe = {
           initialPose: materia.assembly.AssemblyFrames.identity()}], joints: []
       };
       cameraEditor.session.projectAssemblyDefinition = definition;
-      cameraEditor.session.presentation = materia.presentation.Presentations.assembled(definition);
+      cameraEditor.session.presentation = projectkit.presentation.Presentations.assembled(definition);
       cameraEditor.switchMode(app.EditorMode.Simulate);
       cameraEditor.openInspectionCamera();
       cameraEditor.updatePresentation(0.0);
