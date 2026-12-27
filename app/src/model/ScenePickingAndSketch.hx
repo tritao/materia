@@ -6,7 +6,7 @@ import cadkit.ui.CadSketchEditSession;
 import app.editor.ObjectKindRegistry;
 import app.editor.SelectionReference;
 import app.editor.SelectionReference.PickedFace;
-import app.simulation.StockSimulationSession;
+import machinekit.process.cnc.StockSimulationSession;
 import app.ui.EditorScene;
 import app.ui.EditorScene.EditorSceneObject;
 import cadkit.Shape;

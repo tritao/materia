@@ -24,6 +24,9 @@ interface SessionRuntimeGeometry {
   /** Replaces object `id`'s displayed geometry. */
   function setRuntimeGeometry(id:String, data:GeometryData):Void;
 
+  /** Publishes related display geometry updates in one batch. */
+  function setRuntimeGeometries(changed:Map<String, GeometryData>):Void;
+
   /** Returns object `id` to its own geometry. */
   function clearRuntimeGeometry(id:String):Void;
 
@@ -32,4 +35,7 @@ interface SessionRuntimeGeometry {
 
   /** Moves or scales part `index` of object `id` without replacing its mesh. */
   function setRuntimeGeometryPartTransform(id:String, index:Int, transform:Transform):Void;
+
+  /** Moves parts of several objects in one batch. */
+  function setRuntimeGeometryPartTransforms(changed:Map<String, Map<Int, Transform>>):Void;
 }

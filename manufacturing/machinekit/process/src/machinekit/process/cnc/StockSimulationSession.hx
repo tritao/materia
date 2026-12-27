@@ -1,4 +1,4 @@
-package app.simulation;
+package machinekit.process.cnc;
 
 import NativeKitScene;
 

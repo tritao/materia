@@ -61,6 +61,9 @@ interface SessionBuildContext {
   /** Whether the scene has object `id`. */
   function hasSceneObject(id:String):Bool;
 
+  /** Scene object id corresponding to assembly occurrence `occurrenceId`. */
+  function assemblySceneId(occurrenceId:String):String;
+
   /** The rotation (xyzw) of scene object `id`, or null when it has none or is absent. */
   function sceneObjectRotation(id:String):Null<Array<Float>>;
 

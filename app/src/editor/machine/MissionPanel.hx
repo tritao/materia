@@ -3,7 +3,6 @@ package app.editor.machine;
 import std.Observable;
 
 import app.simulation.MissionController;
-import app.simulation.MissionStepPresentation;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -28,6 +27,7 @@ import haxeon.ui.widgets.scroll.ScrollController;
 import haxeon.ui.widgets.text.MiddleEllipsisText;
 import haxeon.ui.widgets.text.Text;
 import materia.project.SceneArtifact.SceneArtifactMission;
+import processkit.session.MissionStepPresentation;
 import spatialkit.Metres;
 import spatialkit.Radians;
 import toolpathkit.motion.CncSessionProvider;

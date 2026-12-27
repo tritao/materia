@@ -66,6 +66,8 @@ class ProjectSessionBuildContext implements SessionBuildContext {
 
   public function hasSceneObject(id:String):Bool return session.scene.object(id) != null;
 
+  public function assemblySceneId(occurrenceId:String):String return session.assemblySceneId(occurrenceId);
+
   public function sceneObjectRotation(id:String):Null<Array<Float>> {
     final object = session.scene.object(id);
     return object?.rotation;

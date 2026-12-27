@@ -1,7 +1,7 @@
 package app.project;
 
 import app.simulation.SensorConfiguration;
-import app.simulation.StockSimulationSession;
+import machinekit.process.cnc.StockSimulationSession;
 import app.ui.EditorScene;
 import cadkit.scene.SketchDraftCodec;
 import humankit.job.HumanJobSpec;

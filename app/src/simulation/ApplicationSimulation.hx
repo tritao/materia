@@ -1,5 +1,8 @@
 package app.simulation;
 
+import machinekit.process.assembly.BeltVisuals;
+import machinekit.process.assembly.CableChainVisuals;
+
 import machinekit.process.pressbrake.SheetStockPresentation;
 
 import humankit.sim.WorkforceSessionProvider;
@@ -620,14 +623,14 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
           build.controllerReady(controller, built);
           for (provider in providers) provider.controllerBuilt(build, controller, built);
           final machine = session.machineMotion;
-          if (machine != null) {
+          if (machine != null && buildContext != null) {
             final jointIds = [for (joint in built.model.joints) joint.id];
             final ownedBelts = [for (belt in machine.belts) if (jointIds.contains(belt.driverJoint)) belt];
-            if (ownedBelts.length > 0) candidateBelts.push(BeltVisuals(session, built, candidate, ownedBelts));
+            if (ownedBelts.length > 0) candidateBelts.push(BeltVisuals(buildContext, built, candidate, ownedBelts));
             if (machine.cableChains != null) {
               final ownedChains = [for (chain in machine.cableChains) if (jointIds.contains(chain.axisJoint)) chain];
               if (ownedChains.length > 0) {
-                candidateChains.push(CableChainVisuals(session,
+                candidateChains.push(CableChainVisuals(buildContext,
                   built,
                   candidate,
                   ownedChains));

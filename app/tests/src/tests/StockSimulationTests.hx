@@ -1,10 +1,10 @@
 package tests;
 
 import app.project.SceneCodec;
-import app.simulation.StockSimulationSession;
 import app.ui.EditorScene;
 import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyValue;
+import machinekit.process.cnc.StockSimulationSession;
 
 /** The editor's stock-simulation object: scrubbing, colouring, and picking back to G-code. */
 class StockSimulationTests {

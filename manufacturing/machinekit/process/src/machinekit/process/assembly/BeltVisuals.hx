@@ -1,9 +1,6 @@
-package app.simulation;
+package machinekit.process.assembly;
 
 import NativeKitScene;
-import app.project.ProjectDocumentSession;
-import processkit.session.AssemblyRobot;
-
 import machinekit.transmission.TimingBelt;
 import machinekit.transmission.TimingBelt.BeltWrap;
 import machinekit.transmission.TimingBeltParts;
@@ -14,7 +11,9 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact.SceneArtifactBeltVisual;
 import nativekit.scene.GeometryData;
 import nativekit.scene.Transform;
+import processkit.session.AssemblyRobot;
 import processkit.session.AssemblyRobot.AssemblyPart;
+import processkit.session.SessionBuildContext;
 import robotkit.simulation.SimulationPresentationSnapshot;
 
 private typedef BeltAttachment = {
@@ -48,13 +47,13 @@ class BeltVisuals {
   static inline final DISPLAY_TOLERANCE:Float = 0.01;
   public private(set) var updates:Int = 0;
 
-  public function new(final project:ProjectDocumentSession,
+  public function new(final project:SessionBuildContext,
       final robot:AssemblyRobot,
       final simulation:robotkit.simulation.Simulation,
       belts:Array<SceneArtifactBeltVisual>) {
     driverPositions = [for (_ in 0...robot.model.joints.length) 0.0];
-    var definition = project.projectAssemblyDefinition;
-    final physical = project.projectPhysical;
+    var definition = project.assemblyDefinition();
+    final physical = project.physical();
     if (definition == null || physical == null) throw "Belt visuals need a physical assembly";
     definition = materia.assembly.AssemblyDefinitionFlattener.flattenView(definition);
     scale = physical.metresPerUnit;
@@ -82,7 +81,7 @@ class BeltVisuals {
     for (display in displays) {
       display.parts = null;
       display.phase = Math.NaN;
-      project.scene.clearRuntimeGeometry(project.assemblySceneId(display.visual.occurrence));
+      project.runtimeGeometry().clearRuntimeGeometry(project.assemblySceneId(display.visual.occurrence));
     }
   }
 
@@ -131,7 +130,7 @@ class BeltVisuals {
           parts = route(display, side);
           final meshes:Map<Int, GeometryData> = Map();
           for (index in 0...parts.meshes.length) meshes.set(index, geometry(parts.meshes[index]));
-          project.scene.setRuntimeGeometryParts(id, parts.meshes.length, meshes);
+          project.runtimeGeometry().setRuntimeGeometryParts(id, parts.meshes.length, meshes);
           display.parts = parts;
         }
       } catch (error:Exception) {
@@ -145,7 +144,7 @@ class BeltVisuals {
       count++;
     }
     if (count > 0) {
-      try project.scene.setRuntimeGeometryPartTransforms(moved) catch (error:Exception) {
+      try project.runtimeGeometry().setRuntimeGeometryPartTransforms(moved) catch (error:Exception) {
         forget(moved);
         throw error;
       }

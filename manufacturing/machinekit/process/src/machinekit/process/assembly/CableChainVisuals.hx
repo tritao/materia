@@ -1,9 +1,6 @@
-package app.simulation;
+package machinekit.process.assembly;
 
 import NativeKitScene;
-import app.project.ProjectDocumentSession;
-import processkit.session.AssemblyRobot;
-
 import machinekit.component.ComponentValues;
 import machinekit.motion.CableChain;
 import machinekit.motion.PackedCableChainMesh;
@@ -12,16 +9,18 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact.SceneArtifactCableChainVisual;
 import materia.project.SceneArtifact.SceneArtifactChainEnd;
 import nativekit.scene.GeometryData;
+import processkit.session.AssemblyRobot;
 import processkit.session.AssemblyRobot.AssemblyPart;
+import processkit.session.SessionBuildContext;
 import robotkit.simulation.SimulationPresentationSnapshot;
 
 private class ChainAttachment {
   public final part:AssemblyPart;
   public final connector:AssemblyFrame;
   public var world:AssemblyFrame = F.identity();
-  public function new(project:ProjectDocumentSession, robot:AssemblyRobot, end:SceneArtifactChainEnd, scale:Float) {
+  public function new(project:SessionBuildContext, robot:AssemblyRobot, end:SceneArtifactChainEnd, scale:Float) {
     part = robot.part(project.assemblySceneId(end.occurrence));
-    final source = project.projectAssemblyDefinition;
+    final source = project.assemblyDefinition();
     if (source == null) throw "Cable chain visuals need a physical assembly";
     final definition = materia.assembly.AssemblyDefinitionFlattener.flattenView(source);
     final occurrence = [for (o in definition.occurrences) if (o.id == end.occurrence) o][0];
@@ -38,7 +37,7 @@ private class ChainDisplay {
   public final chain:CableChain;
   public final mesh = PackedCableChainMesh();
   public var last:Null<Array<Float>> = null;
-  public function new(project:ProjectDocumentSession,
+  public function new(project:SessionBuildContext,
       robot:AssemblyRobot, v:SceneArtifactCableChainVisual, scale:Float) {
     visual = v;
     part = robot.part(project.assemblySceneId(v.occurrence));
@@ -57,11 +56,11 @@ class CableChainVisuals {
   final scale:Float;
   final displays:Array<ChainDisplay> = [];
   public private(set) var updates = 0;
-  public function new(final project:ProjectDocumentSession,
+  public function new(final project:SessionBuildContext,
       robot:AssemblyRobot,
       final simulation:robotkit.simulation.Simulation,
       chains:Array<SceneArtifactCableChainVisual>) {
-    final physical = project.projectPhysical;
+    final physical = project.physical();
     if (physical == null) throw "Cable chain visuals need physical units";
     scale = physical.metresPerUnit;
     for (v in chains) displays.push(ChainDisplay(project, robot, v, scale));
@@ -77,7 +76,7 @@ class CableChainVisuals {
   public function reset():Void {
     for (d in displays) {
       d.last = null;
-      project.scene.clearRuntimeGeometry(project.assemblySceneId(d.visual.occurrence));
+      project.runtimeGeometry().clearRuntimeGeometry(project.assemblySceneId(d.visual.occurrence));
     }
   }
   public function present(?poses:SimulationPresentationSnapshot):Void {
@@ -121,7 +120,7 @@ class CableChainVisuals {
     var count = 0;
     for (_ in changed) count++;
     if (count > 0) {
-      try project.scene.setRuntimeGeometries(changed) catch (e:Exception) {
+      try project.runtimeGeometry().setRuntimeGeometries(changed) catch (e:Exception) {
         for (d in displays) {
           if (changed.exists(project.assemblySceneId(d.visual.occurrence))) d.last = null;
         }

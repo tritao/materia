@@ -1,7 +1,7 @@
 package app.recipe;
 
-import app.simulation.PrintedPatternTextures;
-import app.simulation.PrintedPatternTextures.PatternTexture;
+import processkit.session.PrintedPatternTextures;
+import processkit.session.PrintedPatternTextures.PatternTexture;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;

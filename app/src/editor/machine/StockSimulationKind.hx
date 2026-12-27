@@ -1,6 +1,5 @@
 package app.editor.machine;
 
-import app.simulation.StockSimulationSession;
 import app.ui.EditorScene;
 import cadkit.ui.CadDocumentSession;
 import haxeon.ui.properties.PropertyDescriptor;
@@ -8,6 +7,7 @@ import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyOption;
 import haxeon.ui.properties.PropertyValue.PropertyType;
+import machinekit.process.cnc.StockSimulationSession;
 import projectkit.scene.SceneObjectData;
 
 /**

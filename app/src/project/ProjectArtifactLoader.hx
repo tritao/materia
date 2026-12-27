@@ -1,8 +1,8 @@
 package app.project;
 
 import app.recipe.GeneratedAssemblyScene;
-import app.simulation.PrintedPatternTextures;
-import app.simulation.PrintedPatternTextures.PatternTexture;
+import processkit.session.PrintedPatternTextures;
+import processkit.session.PrintedPatternTextures.PatternTexture;
 import cadkit.modeling.AssemblyState;
 import cadkit.scene.CadPreviewGeometry;
 import materia.assembly.AssemblyBodies;
