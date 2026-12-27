@@ -1,8 +1,7 @@
-package app.blueprint;
+package projectkit.authoring;
 
 import componentkit.ComponentRegistry;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
-import projectkit.authoring.ComponentLockfile;
 import projectkit.authoring.ComponentLockfile.LockDriftKind;
 import projectkit.authoring.ComponentLockfile.LockTransition;
 import projectkit.authoring.ComponentLockfile.LockVerification;

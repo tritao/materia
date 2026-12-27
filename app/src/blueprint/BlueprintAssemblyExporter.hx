@@ -1,6 +1,7 @@
 package app.blueprint;
 
 import componentkit.commands.BlueprintAssemblyExport;
+import componentkit.commands.BlueprintSimulationBridge;
 import drawingkit.Sheet;
 import drawingkit.SheetDxf;
 import drawingkit.SheetPdf;

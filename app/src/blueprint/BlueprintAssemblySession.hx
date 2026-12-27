@@ -18,8 +18,12 @@ import componentkit.Blueprint;
 import componentkit.Blueprint.BlueprintPose;
 import componentkit.ComponentDescriptor;
 import componentkit.ComponentRegistry;
+import componentkit.commands.BlueprintSimulationBridge.BlueprintSceneSource;
 import haxeon.ui.editing.EditHistory;
 import haxeon.ui.editing.EditHistory.EditOperation;
+import projectkit.authoring.BlueprintLockfileController;
+import projectkit.authoring.BlueprintLockfileController.PreparedBulkUpgrade;
+import projectkit.authoring.BlueprintLockfileController.SiblingLockfileProbe;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
 import projectkit.authoring.ComponentAssembly.AssemblyVariant;
@@ -84,7 +88,7 @@ private typedef SessionSnapshot = {
  * and compiles its candidate before swapping state and atomically disposing the previous OCCT
  * handles, leaving accepted state, geometry, and redo history untouched on rejection.
  */
-class BlueprintAssemblySession implements Observable implements std.Disposable {
+class BlueprintAssemblySession implements BlueprintSceneSource implements Observable implements std.Disposable {
   static inline final MAX_SUBASSEMBLY_DEPTH = ComponentProjectDiscovery.MAX_SUBASSEMBLY_DEPTH;
 
   public private(set) var source:String = "";

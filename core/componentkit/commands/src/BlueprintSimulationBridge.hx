@@ -1,4 +1,4 @@
-package app.blueprint;
+package componentkit.commands;
 
 import cadkit.Shape;
 import cadkit.modeling.AssemblyState;
@@ -9,7 +9,6 @@ import cadkit.scene.CadModelDimensions;
 import cadkit.scene.CadSceneGeometry;
 import componentkit.Blueprint.BlueprintPose;
 import componentkit.ComponentRegistry;
-import componentkit.commands.BlueprintAssemblyExport;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentOccurrence;
@@ -110,7 +109,7 @@ class BlueprintGeometryCache {
 
   internal function recordArticulationCompile():Void articulationCompiles++;
 
-  internal function recordPoseOnlySync():Void poseOnlySyncs++;
+  public function recordPoseOnlySync():Void poseOnlySyncs++;
 
   internal function prune(activeKeys:Map<String, Bool>, keepCommittedOcct:Bool):Void {
     final stale:Array<String> = [];
@@ -129,7 +128,21 @@ class BlueprintGeometryCache {
  * real OCCT-measured collision bounds and resolved port frames), `AssemblyDefinition`,
  * `AssemblyStateRecord`, and `AssemblyPhysicalData` for Machine Control and MuJoCo Play.
  */
+/** Headless read-only contract implemented by live blueprint assembly sessions for scene/sim projection. */
+interface BlueprintSceneSource {
+  public private(set) var assembly:Null<EvaluatedAssembly>;
+  public private(set) var registry:ComponentRegistry;
+  public private(set) var fastPreviewActive:Bool;
+  function previewMesh(occurrenceId:String):Null<FastPreviewMesh>;
+  function compiled(occurrenceId:String):Null<CompiledBlueprint>;
+  function displayPose(occ:ResolvedOccurrence):BlueprintPose;
+  function resolvePortPosesForOccurrence(occ:ResolvedOccurrence):Map<String, BlueprintPose>;
+}
+
 class BlueprintSimulationBridge {
+  public static inline final OBJECT_PREFIX = "blueprint:";
+  public static function objectId(occurrenceId:String):String return OBJECT_PREFIX + occurrenceId;
+
   static inline final DEFAULT_MATERIAL_ID = "neutral";
   /** Nominal aluminum 6061-T6 density (kg/m³) when a blueprint part declares no material density. */
   static inline final DEFAULT_DENSITY = 2700.0;
@@ -146,7 +159,7 @@ class BlueprintSimulationBridge {
     return BlueprintAssemblyExport.compileArticulation(assembly, registry, compiledBoundsByOccId, resolvedPortPoses);
   }
 
-  public static function prepare(session:BlueprintAssemblySession, generation:Int,
+  public static function prepare(session:BlueprintSceneSource, generation:Int,
       ?geometryCache:BlueprintGeometryCache, skipSimulationCompile:Bool = false):PreparedBlueprintScene {
     final records:Array<SceneObjectData> = [];
     final meshes = new Map<String, GeometryData>();
@@ -260,9 +273,9 @@ class BlueprintSimulationBridge {
       if (cached == null) continue;
 
       final meshKey = if (preview != null) {
-        BlueprintScene.OBJECT_PREFIX + generation + ":" + occ.id + ":preview:" + preview.blueprintHash;
+        OBJECT_PREFIX + generation + ":" + occ.id + ":preview:" + preview.blueprintHash;
       } else if (compiled != null) {
-        BlueprintScene.OBJECT_PREFIX + generation + ":" + occ.id + ":" + compiled.blueprintHash;
+        OBJECT_PREFIX + generation + ":" + occ.id + ":" + compiled.blueprintHash;
       } else {
         continue;
       };
@@ -277,7 +290,7 @@ class BlueprintSimulationBridge {
         ? bodySpec.massKg : occtMassKg;
 
       final record = new SceneObjectData {
-        id = BlueprintScene.objectId(occ.id),
+        id = objectId(occ.id),
         label = occ.label,
         type = "cad-preview",
         meshSnapshot = meshKey,
@@ -331,7 +344,7 @@ class BlueprintSimulationBridge {
     if (projected.definition != null && projected.state != null) {
       final liveState = new AssemblyState(projected.definition, projected.state);
       for (record in records) {
-        final occId = record.id.removePrefix(BlueprintScene.OBJECT_PREFIX);
+        final occId = record.id.removePrefix(OBJECT_PREFIX);
         final cached = cachedByOccId.get(occId);
         if (cached == null) continue;
         final poseFrame = liveState.worldPose(occId);

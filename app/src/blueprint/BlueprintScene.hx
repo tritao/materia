@@ -1,6 +1,7 @@
 package app.blueprint;
 
 import app.ui.EditorScene;
+import componentkit.commands.BlueprintSimulationBridge;
 import nativekit.scene.GeometryData;
 import projectkit.scene.SceneObjectData;
 
