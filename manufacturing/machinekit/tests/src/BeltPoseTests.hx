@@ -66,7 +66,7 @@ class BeltPoseTests {
   }
 
   public static function main():Void {
-    var plotter = new CoreXyPlotter();
+    var plotter = new machinekit.testing.CoreXyPlotterFixture();
     var mechanical = plotter.definition();
     var before = JsonWire.encode(mechanical);
     check(mechanical.couplings != null && mechanical.couplings.length > 0, "the plotter has couplings to drop");

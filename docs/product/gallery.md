@@ -125,7 +125,7 @@ Concepts: [Transmissions](../concepts/modelling/transmissions.md),
 [The controller boundary](../concepts/execution/controller-boundary.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/corexy/materia.project.hxon
+./app/run-built.sh --project=./machines/corexy/materia.project.hxon
 ```
 
 ### CoreXY 3D printer
@@ -203,7 +203,7 @@ the track is an external axis.
 Concepts: [Machine-axis views](../concepts/motion/machine-axes.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/track-arm/materia.project.hxon
+./app/run-built.sh --project=./machines/track-arm/materia.project.hxon
 ```
 
 ### Overhead gantry arm
@@ -330,7 +330,7 @@ Concepts: [Machine-axis views](../concepts/motion/machine-axes.md),
 [Paths vs. trajectories](../concepts/motion/paths-and-trajectories.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/track-arm/materia.welder.project.hxon
+./app/run-built.sh --project=./machines/track-arm/materia.project.hxon
 ```
 
 ### Robot screwdriver

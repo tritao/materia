@@ -1,28 +1,32 @@
 import RobotArm.ArmBlock;
 import RobotArm.ArmTable;
+import cadkit.modeling.AssemblyState;
+import cadkit.modeling.Vector;
+import machinekit.assembly.AssemblyPreview;
+import machinekit.robot.EndEffectorControls;
+import machinekit.robot.RobotScene;
 import machinekit.welding.GasCylinder;
+import machinekit.welding.WeldMetal;
 import machinekit.welding.WeldingEquipment;
 import machinekit.welding.WeldingEquipment.WeldingEquipmentData;
+import machinekit.welding.WeldingMission;
 import machinekit.welding.WeldingPowerSource;
 import machinekit.welding.Weldment;
 import machinekit.welding.WireFeeder;
 import machinekit.welding.WorkClamp;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.project.SceneArtifact;
+import std.bytes.Bytes;
 
-/** Screw-driven XYZ gantry with a CA head and the shared plate/tube-frame weldment. */
-class GantryWelder extends machinekit.gantry.Gantry {
-  /** Shared table height, mm. */
+/** Self-contained 5-axis XYZ+CA gantry welder fixture for SR2 baseline and MachineKit smoke checks. */
+class GantryWelderFixture extends machinekit.gantry.Gantry {
   public static inline final TABLE_TOP:Float = 800;
-  /** The forward torch reach shifts the useful tool workspace ahead of the Y carriage travel. */
   public static inline final TABLE_CENTRE_Y:Float = 200;
   public static inline final WORK_Y:Float = 200;
-  /** The workpiece's origin, the plate's centre, on the table. The plate and the tube frame beside it are both inside the XYZ workspace. */
   public static inline final WORK_X:Float = 450;
   static inline final FIXTURE_SIZE:Float = 20;
-  /** Assumed race-root diameter for this generic 16 mm, 10 mm-lead ball screw, mm. */
   static inline final SCREW_RACE_ROOT_DIAMETER:Float = 13;
-  /** The work clamp's seat on the plate's top, in the plate's frame: a back corner, clear of the seams. */
   public static inline final CLAMP_X:Float = -60;
   public static inline final CLAMP_Y:Float = 62;
 
@@ -34,9 +38,6 @@ class GantryWelder extends machinekit.gantry.Gantry {
   public final work:WeldingWorkpiece;
 
   public function new(?workpiece:WeldingWorkpiece) {
-    // Reorienting the bent torch makes XYZ counter its long lever arm.
-    // The 10 mm ball-screw lead and 48 V drivers supply that carriage
-    // speed while the wire stays above the welder's stable feed range.
     var screw =
       machinekit.gantry.GantrySpec.GantryDrive.Screw(new machinekit.motion.LeadScrewThread(machinekit.motion.LeadScrewThread.LeadScrewThreadFamily.Ball,
       16,
@@ -80,7 +81,6 @@ class GantryWelder extends machinekit.gantry.Gantry {
 
     group("Workholding");
     addComponent("table", new ArmTable(900, 500, TABLE_TOP), at(600, TABLE_CENTRE_Y, 0));
-    // The workpiece sits inside the gantry workspace, and its fixtures hold the plate's long edges.
     var seatY = WORK_Y - TABLE_CENTRE_Y;
     addMemberConnector("table", "weldmentSeat", AssemblyFrames.axial(WORK_X - 600, seatY, TABLE_TOP));
     var stop = WeldingWorkpiece.PLATE_WIDTH / 2 + FIXTURE_SIZE / 2;
@@ -94,7 +94,6 @@ class GantryWelder extends machinekit.gantry.Gantry {
     group("Weldment");
     include("work", work);
     addMate("work-mate", "fixed", "table", "weldmentSeat", "work/basePlate", "base");
-    // The work clamp sits on the plate's top, in a corner away from the seams; the work lead ends there.
     addMemberConnector("work/basePlate", "clampSeat",
       AssemblyFrames.axial(CLAMP_X, CLAMP_Y, WeldingWorkpiece.PLATE_THICKNESS));
     addComponent("clamp", clamp);
@@ -125,17 +124,60 @@ class GantryWelder extends machinekit.gantry.Gantry {
     connectPorts("torch-wire", "feeder", "torchWire", "tool/torch", "wire");
     connectPorts("torch-control", "feeder", "torchControl", "tool/torch", "control");
     addBomItem(machinekit.welding.WeldingServiceStock.torchPack("GANTRY", 3));
-    // The power source takes mains power and the gantry controller.
     exposePort("mains", "source", "mains");
     exposePort("control", "source", "control");
   }
 
-  /** The welded joints, for the members of `work` as they are named in the cell. */
   public function weldment():Weldment return work.weldment().prefixed("work/");
 
-  /**
-   * The cell's welding equipment as its connections give it: the supply's limits, the wire, and the work
-   * the circuit returns through (the plate the clamp sits on and everything welded to it).
-   */
   public function equipment():WeldingEquipmentData return WeldingEquipment.of(this, [weldment()]);
+
+  public static function cell():Bytes {
+    var cell = new GantryWelderFixture();
+    cell.check().throwIfErrors();
+    var scene = AssemblyPreview.scene(cell, "gantry-welder");
+    scene.robotTools = RobotScene.robotTools(cell.tool, "tool", cell.equipment());
+    var weldment = cell.weldment();
+    var state = new AssemblyState(cell.definition());
+    var found = weldment.findIn(cell, cell.solvedPoses(state));
+    var arc = EndEffectorControls.derive(cell.tool, "tool").arcs[0];
+    var tip = state.worldConnector("tool/" + arc.member, arc.tcpConnector);
+    var work = AssemblyFrames.inverse(state.worldPose(weldment.reference));
+    var at = AssemblyFrames.transformPoint(work, tip.x, tip.y, tip.z);
+    var wire = AssemblyFrames.transformVector(AssemblyFrames.compose(work, tip), 0, 0, 1);
+    var home:machinekit.welding.WeldingMission.TorchPlace = {
+      position: new Vector(at.x, at.y, at.z),
+      wire: new Vector(wire.x, wire.y, wire.z)
+    };
+    var feeder = cell.feeder;
+    var mission = WeldingMission.generate(weldment,
+      found,
+      {
+        diameterMm: feeder.wireDiameterMm,
+        depositionEfficiency: feeder.depositionEfficiency,
+        maxSpeedMPerMin: feeder.maxSpeedMPerMin
+      },
+      WeldMetal.carrierOf(cell, weldment),
+      scene.metresPerUnit,
+      home);
+    scene.missions = [{steps: mission.require()}];
+    return SceneArtifact.encode(scene);
+  }
+}
+
+/** Smoke verification of the 5-axis XYZ+CA gantry welder assembly and CAD-derived welding mission. */
+class GantryWelderChecks {
+  public static function run():Void {
+    var scene = SceneArtifact.decode(GantryWelderFixture.cell());
+    var missions = scene.missions;
+    if (missions == null || missions.length == 0) throw "Gantry welder preview lost its mission";
+    var mission:materia.project.SceneArtifact.SceneArtifactMission = missions[0];
+    var seams = 0;
+    for (step in mission.steps) {
+      var weld:materia.project.SceneArtifact.SceneArtifactWeld = step.weld ?? throw new Exception("Missing weld");
+      seams += weld.path.length;
+    }
+    if (mission.steps.length != 4 || seams != 10) throw "The gantry must weld all ten seams in four runs";
+    println("gantry welder: XYZ + CA, four runs, ten CAD-derived seams");
+  }
 }

@@ -91,12 +91,14 @@ class BomExport {
 
   static function blueprintExamples():Array<BlueprintBomExample> return [
     {name: "cabinet-assembly", assemblyPath: "machines/cabinet-assembly/cabinet-assembly.assembly.hxon"},
+    {name: "cnc-router", assemblyPath: "machines/cnc-router/cnc-router.assembly.hxon"},
     {name: "cobot-arm", assemblyPath: "machines/cobot-arm/cobot-arm.assembly.hxon"},
     {name: "corexy", assemblyPath: "machines/corexy/corexy.assembly.hxon"},
     {name: "foam-cutter", assemblyPath: "machines/foam-cutter/foam-cutter.assembly.hxon"},
     {name: "gantry-picker", assemblyPath: "machines/gantry-picker/gantry-picker.assembly.hxon"},
     {name: "gantry-welder", assemblyPath: "machines/gantry-welder/gantry-welder.assembly.hxon"},
     {name: "machine-tending", assemblyPath: "machines/machine-tending/machine-tending.assembly.hxon"},
+    {name: "mobile-base", assemblyPath: "machines/mobile-base/mobile-base.assembly.hxon"},
     {name: "overhead-arm", assemblyPath: "machines/overhead-arm/overhead-arm.assembly.hxon"},
     {name: "printer", assemblyPath: "machines/printer/printer.assembly.hxon"},
     {name: "robot-arm", assemblyPath: "machines/robot-arm/robot-arm.assembly.hxon"},
@@ -132,10 +134,8 @@ class BomExport {
   static function examples():Array<BomExample> return [
     new BomExample("bench-mill", () -> new BenchMill()),
     new BomExample("enclosed-bench-mill", () -> new EnclosedBenchMill()),
-    new BomExample("cnc-router", () -> new CncRouter()),
     new BomExample("robot-welder", () -> new WeldingCell()),
     new BomExample("mobile-welder", () -> new MobileWelderCell()),
-    new BomExample("mobile-base", () -> new MobileBase()),
     new BomExample("mobile-base-cell", () -> new MobileBaseCell()),
     new BomExample("linear-stage", () -> machinekit.structural.LinearAxis.forRailProfile("MGN12C", 23, 10, 200)),
     new BomExample("picking-station", pickingStation),

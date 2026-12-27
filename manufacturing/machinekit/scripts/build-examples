@@ -13,9 +13,5 @@ haxeon="$materia_root/haxeon/scripts/haxeon"
 
 "$haxeon" build --project "$repo_root/examples/gantry-picker/haxeon.toml"
 
-"$haxeon" build --project "$repo_root/examples/gantry-welder/haxeon.toml"
-
-"$haxeon" build --project "$repo_root/examples/track-arm/haxeon.toml"
-
 MATERIA_DRAWING_OUTPUT_DIR="$repo_root/examples/robot-screwdriver/build/drawing" \
 	"$haxeon" run --project "$repo_root/examples/robot-screwdriver/haxeon.toml" -- --only ThreadDrawingPreview

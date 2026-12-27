@@ -1,5 +1,7 @@
+package machinekit.testing;
+
+import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.AxisBuilder;
-import machinekit.assembly.Transmission;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
@@ -11,12 +13,13 @@ import machinekit.motion.NemaStepper;
 import machinekit.motion.PowerSupply;
 import machinekit.transmission.TimingBelt;
 import machinekit.transmission.TimingBelt.BeltWrap;
-import machinekit.transmission.TimingBeltProfile;
 import machinekit.transmission.TimingPulley;
 import materia.assembly.AssemblyFrames;
+import materia.project.SceneArtifact;
+import std.bytes.Bytes;
 
 /** A rectangular plate or block standing on its base (z=0), centred on its origin. */
-class PlotterBlock extends MachineComponent {
+private class PlotterBlock extends MachineComponent {
   public final width:Float;
   public final depth:Float;
   public final height:Float;
@@ -46,6 +49,7 @@ class PlotterBlock extends MachineComponent {
       machinekit.component.ComponentNumberKey.encode(height)
     ].join("|"), 1);
   }
+
   override public function hasGeometry():Bool return true;
 
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
@@ -54,7 +58,7 @@ class PlotterBlock extends MachineComponent {
 }
 
 /** A round pin standing on its base (z=0): an idler's axle, or the pen, whose `tip` is the pin's far end. */
-class PlotterPin extends MachineComponent {
+private class PlotterPin extends MachineComponent {
   public final diameter:Float;
   public final length:Float;
 
@@ -82,6 +86,7 @@ class PlotterPin extends MachineComponent {
       machinekit.component.ComponentNumberKey.encode(length)
     ].join("|"), 1);
   }
+
   override public function hasGeometry():Bool return true;
 
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
@@ -89,32 +94,9 @@ class PlotterPin extends MachineComponent {
     return b.label(b.cylinderZ(diameter / 2, 0, length), "Pin");
 }
 
-/** One axis's range of travel, in millimetres, and where it starts. */
-typedef PlotterAxisSpec = machinekit.assembly.AxisBuilder.AxisSpec;
-
-/**
- * A small CoreXY pen plotter: the head moves along X on a gantry that moves along Y, and both
- * motors sit on the frame. Joints `x` and `y` are prismatic and read in millimetres from the middle of
- * the bed, so the pen is over the bed's centre at (0, 0).
- *
- * Two belts, each one loop of five pulleys, close through the carriage, which clamps their gantry
- * strands. They sit on two levels, belt A above belt B. Belt A's driving pulley is on the rear right,
- * belt B's on the rear left (each stepper's shaft carries it), and each belt turns four idlers:
- * two on the frame (a front corner and the rear corner of the other side) and two on the gantry's ends.
- *
- * A pulley turns with the belt that runs round it. The belt moves as far as the carriage travels along
- * the gantry strand, and as far as the gantry's end idler is from the frame idler, in the sense
- * of its heading. That makes the motor pulleys (angles in radians, pitch radius `R`):
- *
- *     motor A = (x - y) / R        motor B = (x + y) / R
- *
- * A frame idler turns with its belt like its motor does, so it follows both axes; a gantry end idler
- * sees only the carriage moving along the gantry, so follows `x` alone. Each is one coupling per
- * leader, written from the belts' geometry (`TimingBelt.strands()` and `BeltWrap.side`).
- *
- * The belts are drawn at their home position. The bed's travel stays clear of the rear corners.
- */
-class CoreXyPlotter extends AxisBuilder {
+/** Shared CoreXY pen plotter test fixture for MachineKit, MotionKit, SR2 baseline, and App suites. */
+class CoreXyPlotterFixture extends AxisBuilder {
+  public static inline final ASSEMBLY_ID:String = "corexy-plotter";
   public static inline final RAIL:String = "MGN12C";
   public static inline final BASE_WIDTH:Float = 300;
   public static inline final BASE_DEPTH:Float = 260;
@@ -122,7 +104,7 @@ class CoreXyPlotter extends AxisBuilder {
   /** GT2 belts, 20-tooth pulleys: pitch radius 6.366 mm. */
   public static inline final TEETH:Int = 20;
   public static inline final BELT_WIDTH:Float = 6;
-  /** Motor columns (the rear motors and the front idlers) at x = ±COLUMN_X, and the rear and front idlers at y = ±CORNER_Y. */
+  /** Motor columns at x = ±COLUMN_X, and the rear and front idlers at y = ±CORNER_Y. */
   public static inline final COLUMN_X:Float = 100;
   public static inline final CORNER_Y:Float = 90;
   /** The idler of the other belt next to each rear motor, this far in from the motor's column. */
@@ -132,13 +114,13 @@ class CoreXyPlotter extends AxisBuilder {
   public static inline final RAIL_LENGTH:Float = 200;
   /** Supply of the stepper drivers, as on most desktop machines. */
   public static inline final SUPPLY_VOLTS:Float = 24;
-  /** Jerk of each axis, mm/s³: about 0.07 s to X's full acceleration. The motors state no torque slew to derive it from. */
+  /** Jerk of each axis, mm/s³: about 0.07 s to X's full acceleration. */
   public static inline final AXIS_JERK:Float = 1.0e6;
   /** Pen tip height above the bed's top at (0, 0), set by the pen's length. */
   public static inline final PEN_BASE:Float = 14;
 
   public final motor:NemaStepper;
-  public final specs:Array<PlotterAxisSpec> = [
+  public final specs:Array<AxisBuilder.AxisSpec> = [
     {id: "x", lower: -35, upper: 35, initial: 0},
     {id: "y", lower: -35, upper: 35, initial: 0}
   ];
@@ -204,11 +186,9 @@ class CoreXyPlotter extends AxisBuilder {
     var pinLength = levelA + BELT_WIDTH + 2 - BASE_TOP;
     var wraps = [beltA.wraps(), beltB.wraps()];
     var beltIds = ["A", "B"], belts = [beltA, beltB], levels = [levelA, levelB];
-    // Wrap 0 and 1 of each belt are the gantry's idlers, 2 the front idler, 3 the driving pulley, 4 the rear idler.
     var frameWraps = [[2, 3, 4], [2, 3, 4]];
     for (b in 0...2) {
       var letter = beltIds[b], belt = belts[b], level = levels[b], loop = wraps[b];
-      // Frame pulleys: the driving one on its motor's shaft, the idlers on pins stood on the base.
       for (w in frameWraps[b]) {
         var wrap = loop[w];
         var id = w == 3 ? 'pulley$letter' : 'idler$letter${w == 2 ? "Front" : "Rear"}';
@@ -288,7 +268,6 @@ class CoreXyPlotter extends AxisBuilder {
       new PlotterBlock("PLOTTER-CARRIAGE", 40, 6, plateHeight, "aluminium 6061", "Carriage plate"),
       AssemblyFrames.translation(0, blockFront - 3, plateBase),
       "blockX");
-    // The clamp holds the belts' gantry strands, which run at y = -R from the gantry's middle line.
     var padBase = plateBase + plateHeight;
     var padTop = levelA + BELT_WIDTH + 2;
     attach("clamp",
@@ -330,7 +309,6 @@ class CoreXyPlotter extends AxisBuilder {
       new PowerSupply(new machinekit.power.DcVoltage(SUPPLY_VOLTS), new machinekit.power.DcCurrent(10), 2),
       AssemblyFrames.translation(BASE_WIDTH / 2 + 70, 0, BASE_TOP),
       "base");
-    // Each stepper turns its belt's driving pulley.
     for (entry in [{id: "A", x: -30.0}, {id: "B", x: 30.0}]) {
       var driver = 'driver${entry.id}';
       attach(driver,
@@ -349,4 +327,51 @@ class CoreXyPlotter extends AxisBuilder {
 
   /** A GT2 pulley of the plotter's size, bored for the motor shaft. */
   function beltPulley():TimingPulley return new TimingPulley(GT2, TEETH, motor.variant.shaftDiameter, BELT_WIDTH);
+
+  /** Geometry, joints and initial pose of the plotter with its square-and-diagonal program. */
+  public static function plotter():Bytes {
+    var baseScene = AssemblyPreview.scene(new CoreXyPlotterFixture(), ASSEMBLY_ID);
+    var machine = baseScene.machineMotion;
+    if (machine == null) throw "CoreXY plotter preview has no machine motion";
+    var updatedMachine:materia.project.SceneArtifact.SceneArtifactMachineMotion = {
+      belts: machine.belts,
+      program: {
+        positionTolerance: 2.5e-5,
+        axes: ["x", "y"],
+        loop: true,
+        waypoints: [[0.03, 0.0], [0.03, 0.03], [0.0, 0.03], [0.0, 0.0], [0.03, 0.03], [0.0, 0.0]]
+      },
+      virtualDevice: true,
+      contacts: machine.contacts,
+      digitalProgram: machine.digitalProgram,
+      pressBrake: machine.pressBrake,
+      hobbing: machine.hobbing,
+      enclosureGuard: machine.enclosureGuard,
+      cableChains: machine.cableChains,
+      printedPatterns: machine.printedPatterns
+    };
+    var scene:materia.project.SceneArtifact.SceneArtifactData = {
+      sheets: baseScene.sheets,
+      lengthUnit: baseScene.lengthUnit,
+      metresPerUnit: baseScene.metresPerUnit,
+      parts: baseScene.parts,
+      assemblyDefinition: baseScene.assemblyDefinition,
+      assemblyState: baseScene.assemblyState,
+      presentation: baseScene.presentation,
+      recipeDocument: baseScene.recipeDocument,
+      recipeDiagnostics: baseScene.recipeDiagnostics,
+      machining: baseScene.machining,
+      mobileBase: baseScene.mobileBase,
+      missions: baseScene.missions,
+      robotTools: baseScene.robotTools,
+      robotSensors: baseScene.robotSensors,
+      machineMotion: updatedMachine,
+      controllers: baseScene.controllers,
+      signals: baseScene.signals,
+      project: baseScene.project,
+      printing: baseScene.printing,
+      wireCutting: baseScene.wireCutting
+    };
+    return SceneArtifact.encode(scene);
+  }
 }

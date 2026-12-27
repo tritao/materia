@@ -1519,12 +1519,11 @@ class PrinterProjectTests {
   }
 
   public static function checkCoreXyPlotter(root:String):Void {
-    final manifest =
-      std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/corexy/materia.project.hxon").unwrap().toString();
-    final generated = MateriaProjectRunner.loadProject(manifest);
+    _ = root;
+    final generated =
+      new ProjectArtifactLoader(PreparedSceneCaches.current()).load(machinekit.testing.CoreXyPlotterFixture.plotter());
     final session = new ProjectDocumentSession(false);
-    session.openGeneratedProject(generated, manifest);
+    session.openGeneratedProject(generated, null);
     final definition = session.projectAssemblyDefinition, physical = session.projectPhysical;
     if (definition == null || physical == null) throw "the plotter has no assembly to build a robot from";
     final model = AssemblySimulationBridge.toRobotModel(definition, physical, session.projectAssemblyState).model;

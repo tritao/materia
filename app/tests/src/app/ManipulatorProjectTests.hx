@@ -558,11 +558,15 @@ class ManipulatorProjectTests {
     for (fixture in [
       {example: "gantry-picker", file: "materia.project.hxon"},
       {example: "gantry-picker", file: "materia.yaw.project.hxon"},
-      {example: "gantry-welder", file: "materia.project.hxon"}
+      {example: "gantry-welder", file: "in-process"}
     ]) {
-      final manifest = std.fs.Files.canonical(root + "/manufacturing/machinekit/examples/" + fixture.example + "/"
-        + fixture.file).unwrap().toString();
-      final generated = MateriaProjectRunner.loadProject(manifest);
+      final generated = if (fixture.example == "gantry-welder") {
+        GantryWelderSceneFixture.load();
+      } else {
+        final manifest = std.fs.Files.canonical(root + "/manufacturing/machinekit/examples/" + fixture.example + "/"
+          + fixture.file).unwrap().toString();
+        MateriaProjectRunner.loadProject(manifest);
+      };
       final group = analyticTool(generated);
       final numeric = new motionkit.robot.ManipulatorKinematics(group);
       final analytic:motionkit.robot.AnalyticIk = new motionkit.robot.CartesianAnalyticIk(group);
@@ -1049,12 +1053,9 @@ class ManipulatorProjectTests {
    * interrupted, the torch re-approaches and restarts with an overlap, and the bead is continuous.
    */
   public static function checkTrackArm(root:String):Void {
-    final manifest =
-      std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/track-arm/materia.project.hxon").unwrap().toString();
-    final generated = MateriaProjectRunner.loadProject(manifest);
+    final generated = TrackArmSceneFixture.loadArm();
     final session = new ProjectDocumentSession(false);
-    session.openGeneratedProject(generated, manifest);
+    session.openGeneratedProject(generated, null);
     final simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     {

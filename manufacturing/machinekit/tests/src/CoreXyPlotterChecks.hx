@@ -1,67 +1,14 @@
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
-import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.PosedParts;
+import machinekit.testing.CoreXyPlotterFixture;
 import machinekit.transmission.TimingBelt;
 import machinekit.transmission.TimingBelt.BeltWrap;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
-import std.bytes.Bytes;
-
-/** Materia project entrypoint for the CoreXY pen plotter. */
-class CoreXyPlotterPreview {
-  public static inline final ASSEMBLY_ID:String = "corexy-plotter";
-
-  /** Geometry, joints and initial pose of the plotter (parts with equal designations share geometry). */
-  public static function plotter():Bytes {
-    var baseScene = AssemblyPreview.scene(new CoreXyPlotter(), ASSEMBLY_ID);
-    var machine = baseScene.machineMotion;
-    if (machine == null) throw "CoreXY plotter preview has no machine motion";
-    var updatedMachine:materia.project.SceneArtifact.SceneArtifactMachineMotion = {
-      belts: machine.belts,
-      program: {
-        positionTolerance: 2.5e-5,
-        axes: ["x", "y"],
-        loop: true,
-        waypoints: [[0.03, 0.0], [0.03, 0.03], [0.0, 0.03], [0.0, 0.0], [0.03, 0.03], [0.0, 0.0]]
-      },
-      virtualDevice: true,
-      contacts: machine.contacts,
-      digitalProgram: machine.digitalProgram,
-      pressBrake: machine.pressBrake,
-      hobbing: machine.hobbing,
-      enclosureGuard: machine.enclosureGuard,
-      cableChains: machine.cableChains,
-      printedPatterns: machine.printedPatterns
-    };
-    var scene:materia.project.SceneArtifact.SceneArtifactData = {
-      sheets: baseScene.sheets,
-      lengthUnit: baseScene.lengthUnit,
-      metresPerUnit: baseScene.metresPerUnit,
-      parts: baseScene.parts,
-      assemblyDefinition: baseScene.assemblyDefinition,
-      assemblyState: baseScene.assemblyState,
-      presentation: baseScene.presentation,
-      recipeDocument: baseScene.recipeDocument,
-      recipeDiagnostics: baseScene.recipeDiagnostics,
-      machining: baseScene.machining,
-      mobileBase: baseScene.mobileBase,
-      missions: baseScene.missions,
-      robotTools: baseScene.robotTools,
-      robotSensors: baseScene.robotSensors,
-      machineMotion: updatedMachine,
-      controllers: baseScene.controllers,
-      signals: baseScene.signals,
-      project: baseScene.project,
-      printing: baseScene.printing,
-      wireCutting: baseScene.wireCutting
-    };
-    return SceneArtifact.encode(scene);
-  }
-}
 
 /** A pulley's coefficients on x and y: it turns `x * x + y * y` pitch radii per millimetre. */
-class PulleyTerm {
+private class PulleyTerm {
   public final id:String;
   public final x:Int;
   public final y:Int;
@@ -104,9 +51,9 @@ class CoreXyPlotterChecks {
   static var clearance:Null<PosedParts> = null;
 
   static function runChecks():Void {
-    var scene = SceneArtifact.decode(CoreXyPlotterPreview.plotter());
+    var scene = SceneArtifact.decode(CoreXyPlotterFixture.plotter());
     var definition = scene.assemblyDefinition;
-    var plotter = new CoreXyPlotter();
+    var plotter = new CoreXyPlotterFixture();
     if (definition == null || definition.occurrences.length
       != plotter.components().length) {
       throw "CoreXY plotter preview has the wrong number of occurrences";
@@ -149,7 +96,6 @@ class CoreXyPlotterChecks {
       }
       near(Math.abs(coupling.ratio), 1 / radius, '${coupling.id} turns one pitch radius per radian', 1e-12);
     }
-    // Only the motors' pulleys have two leaders.
     var leaders = new Map<String, Int>();
     for (coupling in couplings) {
       leaders.set(coupling.target,
@@ -163,7 +109,7 @@ class CoreXyPlotterChecks {
 
     var model = new AssemblyModel("mm");
     plotter.addTo(model, "");
-    var state = new AssemblyState(model.definition(CoreXyPlotterPreview.ASSEMBLY_ID));
+    var state = new AssemblyState(model.definition(CoreXyPlotterFixture.ASSEMBLY_ID));
     var base = state.worldPose("base");
     var baseSum = base.x + base.y + base.z;
     var travel = [[0.0, 0], [35, 35], [-35, 35], [35, -35], [-35, -35], [17.5, -22], [-33, 9]];
@@ -175,7 +121,7 @@ class CoreXyPlotterChecks {
       var tip = state.worldConnector("pen", "tip");
       near(tip.x, at[0], '$label, x', 1e-6);
       near(tip.y - at[1], -13, '$label, y (the pen sits 13 mm in front of the middle line of the gantry)', 1e-6);
-      near(tip.z, CoreXyPlotter.PEN_BASE, '$label, height', 1e-6);
+      near(tip.z, CoreXyPlotterFixture.PEN_BASE, '$label, height', 1e-6);
       for (term in TERMS) {
         near(state.joint(term.id + "-turn"),
           (term.x * at[0] + term.y * at[1]) / radius,
@@ -207,9 +153,6 @@ class CoreXyPlotterChecks {
       "so the head moves along a diagonal",
       1e-9);
 
-    // The belts' geometry: a belt is as long as it was while the gantry moves (the strands that
-    // shorten make up for those that lengthen), whole teeth, and the strand clamped to the
-    // carriage runs along the gantry.
     for (letter in ["A", "B"]) {
       var belt = beltOf(plotter, "belt" + letter);
       near(belt.length, loopAt(plotter, letter, 25).length, 'belt $letter keeps its length as the gantry moves', 1e-9);
@@ -217,14 +160,11 @@ class CoreXyPlotterChecks {
       near(Math.abs(strands[0].dx), 1, 'belt $letter: the clamped strand runs along X', 1e-9);
       near(strands[0].dy, 0, 'belt $letter: the clamped strand runs along X', 1e-9);
       near(Math.abs(strands[1].dy), 1, 'belt $letter: the strand from the gantry to the frame runs along Y', 1e-9);
-      // Moving the gantry by 25 mm lengthens the strand to the front corner by 25 and shortens the one from the rear.
       var moved = loopAt(plotter, letter, 25).strands();
       near(moved[1].length - strands[1].length, 25, 'belt $letter: the front strand lengthens with y', 1e-9);
       near(moved[4].length - strands[4].length, -25, 'belt $letter: the rear strand shortens with y', 1e-9);
       near(moved[0].length, strands[0].length, 'belt $letter: the gantry strand keeps its length', 1e-9);
     }
-    // The belt feed at the motor pulley, from the belt's own path: the distance from the carriage's clamp along the
-    // belt to the driving pulley changes by dy_strand1 * dy - dx_strand0 * dx, so the pulley turns by the opposite.
     for (letter in ["A", "B"]) {
       var belt = beltOf(plotter, "belt" + letter);
       var rest = belt.strands();
@@ -233,7 +173,6 @@ class CoreXyPlotterChecks {
         var moved = loopAt(plotter, letter, at[1]).strands();
         var toPulley = (moved[0].length - at[0] * rest[0].dx) + moved[1].length + moved[2].length;
         var before = rest[0].length + rest[1].length + rest[2].length;
-        // The clamp moves on strand 0 along its heading by x (dx is ±1): the path to the pulley is shorter by that.
         var feed = -(toPulley - before);
         var turn = wrap.side * feed / radius;
         state.setJoint("x", at[0]);
@@ -281,7 +220,6 @@ class CoreXyPlotterChecks {
       checkClear(plotter, state, at, gantry.concat(carriage), frame);
       checkClear(plotter, state, at, carriage, gantry.filter(id -> id != "railX"));
     }
-    // The carriage's blocks stay on their rails and each axis has room past its travel.
     for (pair in [["railYLeft", "blockYLeft"], ["railX", "blockX"]]) {
       var rail = [for (entry in plotter.components()) if (entry.id == pair[0]) cast(entry.component,
         machinekit.motion.LinearRail)][0];
@@ -302,7 +240,7 @@ class CoreXyPlotterChecks {
     }
 
     // At home each belt is clamped by the carriage's pad on exactly its one strand, and clear of everything else.
-    var clamp = 24.0 * 1.38 * CoreXyPlotter.BELT_WIDTH;
+    var clamp = 24.0 * 1.38 * CoreXyPlotterFixture.BELT_WIDTH;
     for (letter in ["A", "B"]) {
       near(overlap(plotter, state, [0, 0], "belt" + letter, "clamp"),
         clamp,
@@ -338,18 +276,17 @@ class CoreXyPlotterChecks {
       + '${plotter.billOfMaterials().lines().length} BOM lines, ${mass.roundTo(2)} kg, pulley radius ${radius.roundTo(3)} mm');
   }
 
-  static function beltOf(plotter:CoreXyPlotter, id:String):TimingBelt {
+  static function beltOf(plotter:CoreXyPlotterFixture, id:String):TimingBelt {
     for (entry in plotter.components()) {
       if (entry.id == id) {
-        return cast(entry.component,
-          TimingBelt);
+        return cast(entry.component, TimingBelt);
       }
     }
     throw 'CoreXY plotter has no member "$id"';
   }
 
   /** Belt `letter`'s loop with the gantry's idlers at `y`, the frame's where they are. */
-  static function loopAt(plotter:CoreXyPlotter, letter:String, y:Float):TimingBelt {
+  static function loopAt(plotter:CoreXyPlotterFixture, letter:String, y:Float):TimingBelt {
     var wraps = beltOf(plotter, "belt" + letter).wraps().copy();
     for (index in 0...2) {
       wraps[index] = new BeltWrap(wraps[index].x,
@@ -357,11 +294,11 @@ class CoreXyPlotterChecks {
         wraps[index].radius,
         wraps[index].side);
     }
-    return new TimingBelt(GT2, CoreXyPlotter.BELT_WIDTH, wraps);
+    return new TimingBelt(GT2, CoreXyPlotterFixture.BELT_WIDTH, wraps);
   }
 
   /** No member of `moving` intersects a member of `others` at the pen's position `at`. */
-  static function checkClear(plotter:CoreXyPlotter,
+  static function checkClear(plotter:CoreXyPlotterFixture,
       state:AssemblyState,
       at:Array<Float>,
       moving:Array<String>,
@@ -383,13 +320,11 @@ class CoreXyPlotterChecks {
     state.forwardKinematics();
   }
 
-  static function overlap(plotter:CoreXyPlotter, state:AssemblyState, at:Array<Float>, a:String, b:String):Float {
+  static function overlap(plotter:CoreXyPlotterFixture, state:AssemblyState, at:Array<Float>, a:String,
+      b:String):Float {
     moveTo(state, at);
     var active = clearance;
     if (active == null) throw "PosedParts scope is not initialized";
     return active.volume(plotter, state, "CoreXY plotter", a, b);
   }
 }
-
-/** Standalone check of the plotter example. */
-function main():Void CoreXyPlotterChecks.run();

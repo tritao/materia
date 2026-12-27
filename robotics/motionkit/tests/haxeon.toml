@@ -11,7 +11,7 @@ cadbridge = { workspace = true }
 collisionkit-native = { workspace = true }
 haxeon-platform = { workspace = true }
 machinekit = { workspace = true }
-machinekit-corexy-plotter-example = { workspace = true }
+machinekit-testing = { workspace = true }
 machinekit-motion = { workspace = true }
 motionkit-robot = { workspace = true }
 motionkit-testing = { workspace = true }

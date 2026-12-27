@@ -178,9 +178,9 @@ class StartExamplePreview {
         cobots(o, d);
       case "gantry-picker", "machine-gantry-picker", "machine-xyz-stage":
         gantryPicker(o, d);
-      case "overhead-arm", "machine-overhead-arm":
+      case "machine-overhead-arm":
         overheadArm(o, d);
-      case "mobile-base", "machine-mobile-base":
+      case "machine-mobile-base":
         mobileBase(o, d);
       case "tending-controllers", "machine-cabinet-assembly":
         tendingControllers(o, d);
@@ -192,9 +192,9 @@ class StartExamplePreview {
         robotWelding(o, d);
       case "mobile-welding":
         mobileWelding(o, d);
-      case "gantry-welder", "machine-gantry-welder":
+      case "machine-gantry-welder":
         gantryWelder(o, d);
-      case "track-welder", "machine-track-arm":
+      case "machine-track-arm":
         trackWelder(o, d);
       case "flexspline-hobber":
         flexsplineHobber(o, d);

@@ -27,9 +27,9 @@ class SheetRouterAxesTests {
     var machines:Array<{name:String, machine:MachineAssembly}> = [
       {name: 'desktop-router', machine: new CncRouter()},
       {name: 'gantry-picker', machine: new GantryPicker()},
-      {name: 'gantry-welder', machine: new GantryWelder()},
+      {name: 'gantry-welder', machine: new GantryWelderChecks.GantryWelderFixture()},
       {name: 'overhead-arm', machine: new OverheadArmChecks.OverheadArmFixture()},
-      {name: 'corexy', machine: new CoreXyPlotter()}
+      {name: 'corexy', machine: new machinekit.testing.CoreXyPlotterFixture()}
     ];
     var expected = [
       "82e8008761a4bf985e320626521eafc9df207b24bd5e193092de4a2b19e9b7c8",

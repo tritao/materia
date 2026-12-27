@@ -412,8 +412,7 @@ class ProjectLoadingTests {
     if (std.process.Environment.arguments().contains("--gantry")) {
       for (relative in [
         "gantry-picker/materia.project.hxon",
-        "gantry-picker/materia.yaw.project.hxon",
-        "gantry-welder/materia.project.hxon"
+        "gantry-picker/materia.yaw.project.hxon"
       ]) {
         var manifest = installation + "/manufacturing/machinekit/examples/" + relative;
         var started = std.time.Clock.unixTime();

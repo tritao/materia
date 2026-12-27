@@ -16,13 +16,13 @@ class CoreXyDriveTests {
   }
 
   public static function run():Void {
-    final scene = SceneArtifact.decode(CoreXyPlotterPreview.plotter());
+    final scene = SceneArtifact.decode(machinekit.testing.CoreXyPlotterFixture.plotter());
     final definition = scene.assemblyDefinition;
     if (definition == null) throw "Missing CoreXY assembly definition";
     final model = AssemblySimulationBridge.toRobotModel(definition,
       AssemblyPhysicalPartView.fromSceneArtifact(scene),
       scene.assemblyState).model;
-    final plotter = new CoreXyPlotter();
+    final plotter = new machinekit.testing.CoreXyPlotterFixture();
     final beltDescription = plotter.describe();
     final atUpper = plotter.definition();
     for (i in 0...atUpper.joints.length) {

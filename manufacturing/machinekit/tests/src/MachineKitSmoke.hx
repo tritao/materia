@@ -1,13 +1,11 @@
 import CadKit;
 import CncRouterPreview.CncRouterChecks;
-import CoreXyPlotterPreview.CoreXyPlotterChecks;
 import CoreXyPrinterPreview.CoreXyPrinterChecks;
 import FoamCutterPreview.FoamCutterChecks;
 import GantryPickerPreview.GantryPickerChecks;
 import MobileBasePreview.MobileBaseChecks;
 import RobotArmPreview.RobotArmChecks;
 import RobotWelderPreview.RobotWelderChecks;
-import TrackArmPreview.TrackArmChecks;
 import eoat.EndEffectorExampleChecks;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.InstancePath;
@@ -174,6 +172,10 @@ class MachineKitSmoke {
     }, {
       name: "TrackArmChecks",
       run: () -> TrackArmChecks.run(),
+      weight: 1.0
+    }, {
+      name: "GantryWelderChecks",
+      run: () -> GantryWelderChecks.run(),
       weight: 1.0
     }, {
       name: "OverheadArmChecks",

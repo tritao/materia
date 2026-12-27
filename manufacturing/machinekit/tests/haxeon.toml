@@ -34,11 +34,9 @@ machinekit-routing = { workspace = true }
 machinekit-bench-mill-example = { workspace = true }
 machinekit-box-mold-example = { workspace = true }
 machinekit-cnc-router-example = { workspace = true }
-machinekit-corexy-plotter-example = { workspace = true }
 machinekit-corexy-printer-example = { workspace = true }
 machinekit-foam-cutter-example = { workspace = true }
 machinekit-gantry-picker-example = { workspace = true }
-machinekit-gantry-welder-example = { workspace = true }
 machinekit-machine-tending-example = { workspace = true }
 machinekit-mobile-base-example = { workspace = true }
 machinekit-motion = { workspace = true }
@@ -53,7 +51,6 @@ machinekit-robot-welder-example = { workspace = true }
 machinekit-sheet-router-example = { workspace = true }
 machinekit-testing = { workspace = true }
 machinekit-tooling = { workspace = true }
-machinekit-track-arm-example = { workspace = true }
 machinekit-welding = { workspace = true }
 manufacturingkit = { workspace = true }
 materialkit = { workspace = true }

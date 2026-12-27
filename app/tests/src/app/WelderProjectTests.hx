@@ -332,10 +332,16 @@ class WelderProjectTests {
         welder:processkit.simulation.SimulatedWelder,
         beads:WeldBeads
       } {
-    final manifest =
-      std.fs.Files.canonical(root + "/manufacturing/machinekit/examples/" + example + "/"
-      + manifestName).unwrap().toString();
-    final generated = MateriaProjectRunner.loadProject(manifest);
+    var manifest:Null<String> = null;
+    final generated = if (example == "gantry-welder") {
+      GantryWelderSceneFixture.load();
+    } else if (example == "track-arm") {
+      TrackArmSceneFixture.loadWelder();
+    } else {
+      manifest = std.fs.Files.canonical(root + "/manufacturing/machinekit/examples/" + example + "/"
+        + manifestName).unwrap().toString();
+      MateriaProjectRunner.loadProject(manifest);
+    };
     if (adjust != null) adjust(generated);
     final session = new ProjectDocumentSession(false);
     session.openGeneratedProject(generated, manifest);

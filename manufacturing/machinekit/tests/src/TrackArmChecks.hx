@@ -1,13 +1,50 @@
+import RobotArm.ArmBlock;
+import RobotArm.ArmTable;
 import machinekit.assembly.AssemblyPreview;
+import machinekit.gantry.LinearTrack;
 import machinekit.robot.RobotScene;
+import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactJointTarget;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
 import std.bytes.Bytes;
 
-class TrackArmPreview {
+/** Self-contained 7-axis track-mounted robot arm fixture for MachineKit smoke checks. */
+class TrackArmFixture extends LinearTrack {
+  public final arm:RobotArm;
+  public final tableTop:Float;
+
+  public function new() {
+    super(3000);
+    arm = new RobotArm(false);
+    tableTop = RobotArm.TABLE_TOP + mountZero.z;
+    group("Robot");
+    includeArm("arm", arm);
+    group("Workholding");
+    addComponent("table",
+      new ArmTable(3500, 500, tableTop),
+      AssemblyFrames.translation(1500, RobotArm.TABLE_CENTRE_Y, 0));
+    var pad = new ArmBlock(RobotArm.WORKPIECE_WIDTH + 20,
+      RobotArm.WORKPIECE_WIDTH + 20,
+      RobotArm.PAD_HEIGHT,
+      "rubber",
+      "track station", true);
+    for (station in [0, 1]) {
+      addComponent(station == 0 ? "padPick" : "padPlace",
+        pad,
+        AssemblyFrames.translation(station * axis.upper + RobotArm.PICK_X, RobotArm.WORK_Y, tableTop));
+    }
+    addComponent("workpiece",
+      new ArmBlock(RobotArm.WORKPIECE_WIDTH,
+      RobotArm.WORKPIECE_WIDTH,
+      RobotArm.WORKPIECE_HEIGHT,
+      "birch plywood",
+      "track workpiece", true),
+      AssemblyFrames.translation(RobotArm.PICK_X, RobotArm.WORK_Y, tableTop + RobotArm.PAD_HEIGHT));
+  }
+
   public static function cell():Bytes {
-    var cell = new TrackArm();
+    var cell = new TrackArmFixture();
     var scene = AssemblyPreview.scene(cell, "track-arm");
     function ready(coordinate:Float):SceneArtifactMissionStep {
       var targets:Array<SceneArtifactJointTarget> = [{joint: "track", position: coordinate / 1000}];
@@ -50,9 +87,10 @@ class TrackArmPreview {
   }
 }
 
+/** Smoke verification of the 7-axis track-arm assembly and mission scene. */
 class TrackArmChecks {
   public static function run():Void {
-    var scene = SceneArtifact.decode(TrackArmPreview.cell());
+    var scene = SceneArtifact.decode(TrackArmFixture.cell());
     if (scene.missions == null || scene.missions[0].steps.length != 6 || scene.robotTools == null
       || scene.robotTools.length != 1) {
       throw "Track arm needs a sensed suction tool and six positioning steps";
@@ -67,5 +105,3 @@ class TrackArmChecks {
     println("Track arm: 3 m rack axis, whole six-axis arm, two table stations");
   }
 }
-
-function main():Void TrackArmChecks.run();
