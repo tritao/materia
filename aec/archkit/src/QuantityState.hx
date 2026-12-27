@@ -1,11 +1,7 @@
-package app.bim;
+package archkit;
 
-import archkit.OpeningSchedule;
 import archkit.OpeningSchedule.OpeningQuery;
-import archkit.Plan;
-import archkit.RoomSchedule;
 import archkit.RoomSchedule.RoomQuery;
-import archkit.Schedules;
 import bimkit.core.QuantityQuery;
 import bimkit.core.QuantitySchedule;
 import bimkit.core.QuantitySchedule.QuantityRow;

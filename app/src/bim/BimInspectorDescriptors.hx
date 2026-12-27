@@ -1,5 +1,6 @@
 package app.bim;
 
+import archkit.OpeningFields;
 import haxeon.ui.widgets.text.Text;
 
 import bimkit.BimSchema;

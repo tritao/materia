@@ -1,6 +1,7 @@
 package app.bim;
 
 import app.ui.EditorScene;
+import archkit.OpeningFields;
 import archkit.OpeningTypes;
 import archkit.Plan;
 import archkit.TypeLibrary.TypeEntry;

@@ -4,6 +4,7 @@ import NativeKitScene;
 import app.ui.EditorScene;
 import app.workbench.ArchitectureWorkbenchAdapter;
 import app.workbench.WorkbenchRegistry;
+import archkit.OpeningFields;
 import bimkit.core.Building;
 import bimkit.core.WallContribution;
 import bimkit.geometry.FastPreviewModel;

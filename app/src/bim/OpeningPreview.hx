@@ -1,5 +1,6 @@
 package app.bim;
 
+import archkit.OpeningFields;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.Path.PathBuilder;

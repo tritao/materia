@@ -1,5 +1,6 @@
 package app.bim;
 
+import archkit.OpeningFields;
 import archkit.OpeningTypes;
 import archkit.Plan;
 import bimkit.core.Opening;

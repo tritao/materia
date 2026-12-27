@@ -1,6 +1,7 @@
-package app.bim;
+package framingkit.authoring;
 
 import archkit.OpeningTypes;
+
 
 /**
  * The fixed choices of every BIM property that the Inspector shows as a dropdown. The building schema lists what each

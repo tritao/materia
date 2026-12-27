@@ -2,6 +2,7 @@ package app.bim;
 
 import app.blueprint.ComponentInspector;
 import app.editor.HxonSchemaInspector;
+import archkit.OpeningFields;
 import archkit.OpeningTypes;
 import bimkit.core.Opening;
 import haxeon.ui.properties.PropertyDescriptor;

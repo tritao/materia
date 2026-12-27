@@ -1,4 +1,4 @@
-package app.bim;
+package archkit;
 
 class OpeningFields {
   public static function group(name:String):String {

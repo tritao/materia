@@ -6,6 +6,7 @@ import archkit.OpeningSchedule;
 import archkit.OpeningSchedule.OpeningQuery;
 import archkit.Plan;
 import archkit.QuantityExport;
+import archkit.QuantityState;
 import archkit.RoomSchedule;
 import archkit.RoomSchedule.RoomLine;
 import archkit.RoomSchedule.RoomQuery;
