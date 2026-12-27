@@ -7,8 +7,11 @@ import app.ui.EditorScene;
 import bimkit.ui.ArchitectureSession;
 import bimkit.ui.SiteSession;
 import componentkit.commands.DocumentKindContribution;
+import componentkit.commands.DocumentKindContribution.AttachedDocumentRecord;
 import componentkit.commands.ExtensionCatalog;
+import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import std.document.Document;
+import std.fs.Files;
 
 /** Parsed HXON design document context passed to pluggable `HxonDocumentOpener`s. */
 struct HxonOpenContext {
@@ -43,7 +46,7 @@ class HxonDocumentOpenerRegistry {
   @:processWide("registered custom HXON document openers, configured at startup or in tests")
   static final customOpeners:Array<HxonDocumentOpener> = [];
 
-  /** Register an additional opener checked ahead of the built-in openers. */
+  /** Register an additional opener checked ahead of extension and built-in openers. */
   public static function register(opener:HxonDocumentOpener):Void customOpeners.push(opener);
 
   /** Clear dynamically registered custom openers (primarily for tests). */
@@ -53,54 +56,72 @@ class HxonDocumentOpenerRegistry {
   public static function findDocumentKind(rootKind:String, ?path:String,
       ?catalog:ExtensionCatalog):Null<DocumentKindContribution> {
     final active = catalog ?? ExtensionCatalog.builtin();
-    final byRoot = active.findDocumentKindForRoot(rootKind);
-    if (byRoot != null) return byRoot;
-    return path == null ? null : active.findDocumentKind(path);
+    return active.resolveDocumentKind(null, path, rootKind);
   }
 
-  /** Open `context` using the first matching opener, or a registered `DocumentKindContribution` on `ExtensionCatalog`. */
-  public static function open(context:HxonOpenContext):Void {
-    for (opener in customOpeners) {
+  /**
+   * Unified priority-ordered list of HXON document openers:
+   * custom openers -> `ExtensionCatalog` `DocumentKindContribution` adapters -> built-in openers.
+   */
+  public static function openers(?catalog:ExtensionCatalog):Array<HxonDocumentOpener> {
+    final active = catalog ?? ExtensionCatalog.builtin();
+    final out:Array<HxonDocumentOpener> = [];
+    final seen = Map<String, Bool>();
+    function add(opener:HxonDocumentOpener):Void {
+      final key = opener.id();
+      if (seen.exists(key)) return;
+      seen.set(key, true);
+      out.push(opener);
+    }
+    for (opener in customOpeners) add(opener);
+    for (contribution in active.documentKinds()) add(DocumentKindOpenerAdapter(contribution));
+    for (opener in defaultOpeners) add(opener);
+    return out;
+  }
+
+  /** Open `context` using the first matching opener from the unified registry. */
+  public static function open(context:HxonOpenContext, ?catalog:ExtensionCatalog):Void {
+    for (opener in openers(catalog)) {
       if (opener.matches(context)) {
         opener.open(context);
         return;
       }
-    }
-    for (opener in defaultOpeners) {
-      if (opener.matches(context)) {
-        opener.open(context);
-        return;
-      }
-    }
-    final contribution = findDocumentKind(context.rootKind, context.absolute);
-    if (contribution != null) {
-      openRegisteredDocumentKind(context, contribution);
-      return;
     }
     throw Exception("Unsupported design document " + context.rootKind);
   }
 
-  static function openRegisteredDocumentKind(context:HxonOpenContext, contribution:DocumentKindContribution):Void {
-    switch contribution.check(context.absolute, context.source) {
+  /**
+   * Validate an overlay document and build its optional typed runtime attachment capability
+   * through `ExtensionCatalog.resolveDocumentKind` in one shared path used by both project
+   * variants and direct overlay opens.
+   */
+  public static function resolveAttachment(path:String, ?kind:String, ?source:String,
+      ?assembly:EvaluatedAssembly, ?catalog:ExtensionCatalog):AttachedDocumentRecord {
+    final active = catalog ?? ExtensionCatalog.builtin();
+    final contribution = active.resolveDocumentKind(kind, path);
+    if (contribution == null) {
+      return AttachedDocumentRecord(path, kind ?? "", null);
+    }
+    final text = source ?? switch Files.readText(path) {
+      case Ok(content): content;
+      case Err(err): throw Exception('Could not read ${contribution.kind()} attachment "$path": ${err.describe()}');
+    };
+    final checkResult = assembly != null
+      ? contribution.validateAttachment(path, text, assembly)
+      : contribution.check(path, text);
+    switch checkResult {
       case Ok(res) if (!res.valid):
         throw Exception('Invalid ${contribution.kind()} document: ${res.errors.join("; ")}');
       case Err(reason):
         throw Exception('Could not open ${contribution.kind()} document: $reason');
       case Ok(_):
     }
-    // When opened inside a design project, open the project's root design and attach this overlay.
-    if (context.owner != null && context.absolute != null) {
-      final owner = context.owner;
-      final rootLink = owner.links.find(link -> link.id == owner.rootId);
-      if (rootLink != null && owner.location(rootLink) != context.absolute) {
-        context.session.openLinked(owner.read(rootLink.id));
-        context.session.setAttachedDocuments([context.absolute]);
-        return;
-      }
-    }
-    final doc = ProjectDocumentSession.createDocument();
-    context.session.replace(EditorScene([], doc), SensorConfiguration(null, doc), context.absolute, null, doc);
-    context.session.setAttachedDocuments(context.absolute == null ? [] : [context.absolute]);
+    final payload = switch contribution.buildAttachmentPayload(path, text, assembly) {
+      case Ok(built): built;
+      case Err(reason):
+        throw Exception('Could not build ${contribution.kind()} attachment payload: $reason');
+    };
+    return AttachedDocumentRecord(path, contribution.kind(), payload);
   }
 
   /** Open a building `.hxon` source directly on `session`. */
@@ -149,6 +170,42 @@ class HxonDocumentOpenerRegistry {
       siteSession.dispose();
       throw error;
     }
+  }
+}
+
+private class DocumentKindOpenerAdapter implements HxonDocumentOpener {
+
+  public function new(final contribution:DocumentKindContribution) {}
+
+  public function id():String return "document-kind:" + contribution.kind();
+
+  public function matches(context:HxonOpenContext):Bool
+    return contribution.matchesRoot(context.rootKind)
+      || (context.absolute != null && contribution.matchesPath(context.absolute));
+
+  public function open(context:HxonOpenContext):Void {
+    switch contribution.check(context.absolute, context.source) {
+      case Ok(res) if (!res.valid):
+        throw Exception('Invalid ${contribution.kind()} document: ${res.errors.join("; ")}');
+      case Err(reason):
+        throw Exception('Could not open ${contribution.kind()} document: $reason');
+      case Ok(_):
+    }
+    // When opened inside a design project, open the project's root design and attach this overlay.
+    if (context.owner != null && context.absolute != null) {
+      final owner = context.owner;
+      final rootLink = owner.links.find(link -> link.id == owner.rootId);
+      if (rootLink != null && owner.location(rootLink) != context.absolute) {
+        context.session.openLinked(owner.read(rootLink.id));
+        _ = context.session.attachOverlayDocument(context.absolute, contribution.kind(), context.source);
+        return;
+      }
+    }
+    final record = HxonDocumentOpenerRegistry.resolveAttachment(context.absolute ?? "", contribution.kind(),
+      context.source, null);
+    final doc = ProjectDocumentSession.createDocument();
+    context.session.replace(EditorScene([], doc), SensorConfiguration(null, doc), context.absolute, null, doc);
+    context.session.setAttachedContributors(context.absolute == null && record.payload == null ? [] : [record]);
   }
 }
 

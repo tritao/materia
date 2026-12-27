@@ -11,6 +11,7 @@ import app.core.editor.chrome.RibbonBar.RibbonTab;
 import app.project.ProjectDocumentSession;
 import app.core.project.SceneFileDialogs;
 import humankit.sim.WorkforceSessionProvider;
+import app.simulation.AppSessionProviders;
 import app.simulation.ApplicationSimulation;
 import app.ui.EditorScene;
 import app.core.ui.PerspectiveCamera;
@@ -533,8 +534,9 @@ private class RecordingProvider implements SessionProvider {
     final tags = build.get(TAGS);
     final wrong = build.get(WRONG_TYPE);
     final workforce = build.get(WorkforceSessionProvider.INPUT);
+    final attached = build.get(AppSessionProviders.ATTACHED_CONTRIBUTORS);
     typedKeysVerified = tags != null && tags.length == 1 && tags[0] == "env" && wrong == null
-      && workforce != null;
+      && workforce != null && attached != null;
   }
 }
 

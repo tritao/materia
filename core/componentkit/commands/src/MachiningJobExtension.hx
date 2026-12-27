@@ -1,6 +1,7 @@
 package componentkit.commands;
 
 import componentkit.commands.DocumentKindContribution.DocumentKindCheckResult;
+import componentkit.commands.ExtensionCatalog.ExtensionCapability;
 import componentkit.commands.ExtensionCatalog.MateriaExtension;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
@@ -13,55 +14,88 @@ import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
 
-private typedef JobMachineBindings = {
-  final toolPort:String;
-  final workOriginPort:String;
-  final spindleOccurrence:Null<String>;
+/** Machine port and spindle occurrence bindings declared inside a `machiningJob` document. */
+struct MachiningJobMachineBindings {
+  public final toolPort:String;
+  public final workOriginPort:String;
+  public final spindleOccurrence:Null<String>;
 }
 
-private typedef JobAxisBinding = {
-  final name:String;
-  final joint:Null<String>;
-  final stage:Null<String>;
+/** Kinematic axis-to-joint/stage binding declared inside a `machiningJob` document. */
+struct MachiningJobAxisBinding {
+  public final name:String;
+  public final joint:Null<String>;
+  public final stage:Null<String>;
 }
 
-private typedef JobStock = {
-  final label:String;
-  final material:String;
-  final x:Float;
-  final y:Float;
-  final z:Float;
-  final origin:Array<Float>;
+/** Stock blank dimensions (in mm) and material declared inside a `machiningJob` document. */
+struct MachiningJobStock {
+  public final label:String;
+  public final material:String;
+  public final x:Float;
+  public final y:Float;
+  public final z:Float;
+  public final origin:Array<Float>;
 }
 
-private typedef JobTool = {
-  final id:String;
-  final label:String;
-  final diameter:Float;
-  final flutes:Int;
-  final rpm:Float;
+/** Cutting tool definition (dimensions in mm) declared inside a `machiningJob` document. */
+struct MachiningJobTool {
+  public final id:String;
+  public final label:String;
+  public final diameter:Float;
+  public final flutes:Int;
+  public final rpm:Float;
 }
 
-private typedef JobOperation = {
-  final id:String;
-  final label:String;
-  final kind:String;
-  final toolId:String;
-  final feedrate:Float;
-  final depth:Float;
-  final stepdown:Null<Float>;
-  final boundsX:Null<Float>;
-  final boundsY:Null<Float>;
+/** Cutting operation (depths/bounds in mm) declared inside a `machiningJob` document. */
+struct MachiningJobOperation {
+  public final id:String;
+  public final label:String;
+  public final kind:String;
+  public final toolId:String;
+  public final feedrate:Float;
+  public final depth:Float;
+  public final stepdown:Null<Float>;
+  public final boundsX:Null<Float>;
+  public final boundsY:Null<Float>;
+}
+
+/**
+ * Pure-data runtime attachment capability produced when a `.job.hxon` machining job is attached
+ * to a project session, ready for Play Mode and MuJoCo execution without UI or physics coupling.
+ */
+class MachiningJobAttachment implements ExtensionCapability {
+  public function new(public final path:Null<String>,
+      public final label:String,
+      public final units:String,
+      public final assemblyName:Null<String>,
+      public final machine:Null<MachiningJobMachineBindings>,
+      public final axes:Array<MachiningJobAxisBinding>,
+      public final stock:MachiningJobStock,
+      public final tools:Array<MachiningJobTool>,
+      public final operations:Array<MachiningJobOperation>,
+      public final envelopeX:Float,
+      public final envelopeY:Float,
+      public final envelopeZ:Float) {}
+
+  /** Look up a declared cutting tool by `#id`. */
+  public function toolById(id:String):Null<MachiningJobTool> return tools.find(t -> t.id == id);
+
+  /** Look up a declared axis binding (`"x"`, `"y"`, or `"z"`). */
+  public function axis(name:String):Null<MachiningJobAxisBinding> {
+    final lower = name.trim().toLowerCase();
+    return axes.find(a -> a.name == lower);
+  }
 }
 
 private typedef ParsedMachiningJob = {
   final label:String;
   final units:String;
-  final machine:Null<JobMachineBindings>;
-  final axes:Array<JobAxisBinding>;
-  final stock:JobStock;
-  final tools:Array<JobTool>;
-  final operations:Array<JobOperation>;
+  final machine:Null<MachiningJobMachineBindings>;
+  final axes:Array<MachiningJobAxisBinding>;
+  final stock:MachiningJobStock;
+  final tools:Array<MachiningJobTool>;
+  final operations:Array<MachiningJobOperation>;
   final envelopeX:Float;
   final envelopeY:Float;
   final envelopeZ:Float;
@@ -122,6 +156,32 @@ class MachiningJobDocumentKind implements DocumentKindContribution {
       case Err(problem):
         return Ok(DocumentKindCheckResult(kind(), false, null, [problem]));
     };
+    final checked = validateAgainstAssembly(parsed, assembly);
+    final attachmentJson = obj([
+      JsonField("assembly", Text(assembly.name)),
+      JsonField("axes", List(checked.axisChecks))
+    ]);
+    return Ok(DocumentKindCheckResult(kind(), checked.errors.length == 0,
+      summarizeJob(path, parsed, attachmentJson), checked.errors));
+  }
+
+  public function buildAttachmentPayload(path:Null<String>, source:String,
+      assembly:Null<EvaluatedAssembly>):Result<Null<ExtensionCapability>, String> {
+    final parsed = try parseJob(source);
+    final errors = assembly != null
+      ? validateAgainstAssembly(parsed, assembly).errors
+      : validateStandalone(parsed);
+    if (errors.length > 0) return Err(errors.join("; "));
+    final attachment:ExtensionCapability = MachiningJobAttachment(path, parsed.label, parsed.units,
+      assembly?.name, parsed.machine, parsed.axes.copy(), parsed.stock, parsed.tools.copy(),
+      parsed.operations.copy(), parsed.envelopeX, parsed.envelopeY, parsed.envelopeZ);
+    return Ok(attachment);
+  }
+
+  static function validateAgainstAssembly(parsed:ParsedMachiningJob, assembly:EvaluatedAssembly):{
+    errors:Array<String>,
+    axisChecks:Array<JsonValue>
+  } {
     final errors = validateStandalone(parsed);
     final axisChecks:Array<JsonValue> = [];
 
@@ -208,12 +268,7 @@ class MachiningJobDocumentKind implements DocumentKindContribution {
       ]));
     }
 
-    final attachmentJson = obj([
-      JsonField("assembly", Text(assembly.name)),
-      JsonField("axes", List(axisChecks))
-    ]);
-    return Ok(DocumentKindCheckResult(kind(), errors.length == 0, summarizeJob(path, parsed, attachmentJson),
-      errors));
+    return {errors: errors, axisChecks: axisChecks};
   }
 
   static function parseJob(source:String):Result<ParsedMachiningJob, String> {
@@ -231,13 +286,13 @@ class MachiningJobDocumentKind implements DocumentKindContribution {
     if (units != "mm" && units != "in") return Err('Unsupported machiningJob units "$units" (expected "mm" or "in")');
     final unitScale = units == "in" ? 25.4 : 1.0;
 
-    var machine:Null<JobMachineBindings> = null;
-    final axes:Array<JobAxisBinding> = [];
+    var machine:Null<MachiningJobMachineBindings> = null;
+    final axes:Array<MachiningJobAxisBinding> = [];
     final seenAxes = Map<String, Bool>();
-    var stock:Null<JobStock> = null;
-    final tools:Array<JobTool> = [];
-    final toolsById = Map<String, JobTool>();
-    final operations:Array<JobOperation> = [];
+    var stock:Null<MachiningJobStock> = null;
+    final tools:Array<MachiningJobTool> = [];
+    final toolsById = Map<String, MachiningJobTool>();
+    final operations:Array<MachiningJobOperation> = [];
     final seenOps = Map<String, Bool>();
 
     for (child in root.children) {
@@ -247,7 +302,7 @@ class MachiningJobDocumentKind implements DocumentKindContribution {
           final toolPort = try requireString(child, "tool_port", "machine");
           final workOrigin = try requireString(child, "work_origin_port", "machine");
           final spindleOcc = optionalString(child, "spindle_occurrence");
-          machine = {toolPort: toolPort, workOriginPort: workOrigin, spindleOccurrence: spindleOcc};
+          machine = MachiningJobMachineBindings(toolPort, workOrigin, spindleOcc);
         case "axis":
           if (child.labels.length != 1) return Err("axis block requires one label (x, y, or z)");
           final axisName = child.labels[0].trim().toLowerCase();
@@ -259,7 +314,7 @@ class MachiningJobDocumentKind implements DocumentKindContribution {
           if (jointRef == null && stageRef == null) {
             return Err('Axis "$axisName" must specify at least one of joint or stage');
           }
-          axes.push({name: axisName, joint: jointRef, stage: stageRef});
+          axes.push(MachiningJobAxisBinding(axisName, jointRef, stageRef));
         case "stock":
           if (stock != null) return Err("Duplicate stock block in machiningJob");
           final stockLabel = child.labels.length > 0 ? child.labels[0].trim() : "Stock";
@@ -268,7 +323,7 @@ class MachiningJobDocumentKind implements DocumentKindContribution {
           final sy = try requireLengthMm(child, "y", "stock", unitScale);
           final sz = try requireLengthMm(child, "z", "stock", unitScale);
           final origin = try optionalVec3Mm(child, "origin", "stock", unitScale);
-          stock = {label: stockLabel, material: material, x: sx, y: sy, z: sz, origin: origin};
+          stock = MachiningJobStock(stockLabel, material, sx, sy, sz, origin);
         case "tool":
           final tid = child.id;
           if (tid == null || tid.trim() == "") return Err("tool block requires an #id");
@@ -281,7 +336,7 @@ class MachiningJobDocumentKind implements DocumentKindContribution {
             return Err('tool #$tid flutes must be a positive integer');
           }
           final rpm = try requireFloat(child, "rpm", 'tool #$tid');
-          final t:JobTool = {id: tid, label: tLabel, diameter: diameter, flutes: flutes, rpm: rpm};
+          final t = MachiningJobTool(tid, tLabel, diameter, flutes, rpm);
           toolsById.set(tid, t);
           tools.push(t);
         case "operation":
@@ -303,17 +358,8 @@ class MachiningJobDocumentKind implements DocumentKindContribution {
           final stepdown = try optionalLengthMm(child, "stepdown", 'operation "$opId"', unitScale);
           final boundsX = try optionalLengthMm(child, "bounds_x", 'operation "$opId"', unitScale);
           final boundsY = try optionalLengthMm(child, "bounds_y", 'operation "$opId"', unitScale);
-          operations.push({
-            id: opId,
-            label: opLabel,
-            kind: opKind,
-            toolId: toolRef,
-            feedrate: feedrate,
-            depth: depth,
-            stepdown: stepdown,
-            boundsX: boundsX,
-            boundsY: boundsY
-          });
+          operations.push(MachiningJobOperation(opId, opLabel, opKind, toolRef, feedrate, depth, stepdown,
+            boundsX, boundsY));
         default:
           return Err('Unknown block "${child.kind}" inside machiningJob');
       }

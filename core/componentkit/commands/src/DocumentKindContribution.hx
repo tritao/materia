@@ -1,5 +1,6 @@
 package componentkit.commands;
 
+import componentkit.commands.ExtensionCatalog.ExtensionCapability;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import std.json.JsonValue;
 
@@ -9,6 +10,16 @@ struct DocumentKindCheckResult {
   public final valid:Bool;
   public final summary:Null<JsonValue>;
   public final errors:Array<String>;
+}
+
+/**
+ * Typed record of an attached overlay document active on a project session (e.g. a validated
+ * `.job.hxon` carrying a `MachiningJobAttachment` capability for Play Mode / MuJoCo execution).
+ */
+struct AttachedDocumentRecord {
+  public final path:String;
+  public final kind:String;
+  public final payload:Null<ExtensionCapability>;
 }
 
 /**
@@ -41,5 +52,16 @@ interface DocumentKindContribution {
   function validateAttachment(path:Null<String>, source:String,
       _assembly:EvaluatedAssembly):Result<DocumentKindCheckResult, String> {
     return check(path, source);
+  }
+
+  /**
+   * Build an optional pure-data runtime attachment capability (`ExtensionCapability`) for this
+   * document, validated against `assembly` when attached to an evaluated ADR-006 root assembly
+   * (or standalone when `assembly` is null). Returns `Ok(null)` when this document kind contributes
+   * no runtime payload beyond validation and inspection.
+   */
+  function buildAttachmentPayload(_path:Null<String>, _source:String,
+      _assembly:Null<EvaluatedAssembly>):Result<Null<ExtensionCapability>, String> {
+    return Ok(null);
   }
 }

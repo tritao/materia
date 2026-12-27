@@ -34,6 +34,8 @@ import cadkit.modeling.AssemblyState;
 import cadkit.parametric.CompiledBlueprintCache;
 import cadkit.parametric.GeometricConnectors.PlanarFaceDescriptor;
 import cadkit.parametric.InstanceElement;
+import componentkit.commands.DocumentKindContribution.AttachedDocumentRecord;
+import componentkit.commands.ExtensionCatalog.ExtensionCapability;
 import haxeon.ui.editing.EditHistory;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
@@ -113,8 +115,52 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
   public private(set) var projectReference:Null<String> = null;
   /** Selected configuration or study in the source project. */
   public private(set) var projectVariant:Null<String> = null;
+  /** Typed overlay document records and runtime attachment capabilities active on this session. */
+  public private(set) var attachedContributors:Array<AttachedDocumentRecord> = [];
   /** Attached overlay document paths active for the open declarative project variant. */
-  public private(set) var attachedDocuments:Array<String> = [];
+  public var attachedDocuments:Array<String> {
+    get return [for (record in attachedContributors) record.path];
+  }
+
+  /** All attached overlay document records matching `kind` (case-insensitive). */
+  public function attachedDocumentsOfKind(kind:String):Array<AttachedDocumentRecord> {
+    final norm = kind.trim().toLowerCase();
+    return [for (record in attachedContributors) if (record.kind.toLowerCase() == norm) record];
+  }
+
+  /** All non-null runtime attachment capabilities contributed by attached overlay documents. */
+  public function attachedPayloads():Array<ExtensionCapability> {
+    final out:Array<ExtensionCapability> = [];
+    for (record in attachedContributors) {
+      if (record.payload != null) out.push(record.payload);
+    }
+    return out;
+  }
+
+  /** First attached runtime capability extracted by `extract` (e.g. `cap -> cap as? MachiningJobAttachment`). */
+  public function findAttachedPayload<T>(extract:(ExtensionCapability) -> Null<T>):Null<T> {
+    for (record in attachedContributors) {
+      final payload = record.payload;
+      if (payload != null) {
+        final matched = extract(payload);
+        if (matched != null) return matched;
+      }
+    }
+    return null;
+  }
+
+  /** All attached runtime capabilities extracted by `extract` (e.g. `cap -> cap as? MachiningJobAttachment`). */
+  public function attachedPayloadsOf<T>(extract:(ExtensionCapability) -> Null<T>):Array<T> {
+    final out:Array<T> = [];
+    for (record in attachedContributors) {
+      final payload = record.payload;
+      if (payload != null) {
+        final matched = extract(payload);
+        if (matched != null) out.push(matched);
+      }
+    }
+    return out;
+  }
   internal var initialAssemblyState:Null<AssemblyStateRecord> = null;
   /** Source definition bound to the runtime; compiled models own a separate snapshot. */
   internal var assemblyRuntimeDefinition:Null<AssemblyDefinition> = null;
@@ -230,7 +276,23 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
   internal function setRecipeDocument(value:Null<cadkit.parametric.Document>):Void recipeDocument = value;
   internal function setProjectReference(value:Null<String>):Void projectReference = value;
   internal function setProjectVariant(value:Null<String>):Void projectVariant = value;
-  internal function setAttachedDocuments(paths:Array<String>):Void attachedDocuments = paths.copy();
+  internal function setAttachedContributors(records:Array<AttachedDocumentRecord>):Void
+    attachedContributors = records.copy();
+
+  internal function attachOverlayDocument(filePath:String, ?kind:String, ?source:String):AttachedDocumentRecord {
+    final record = HxonDocumentOpenerRegistry.resolveAttachment(filePath, kind, source, blueprintAssembly?.assembly);
+    attachedContributors = [record];
+    return record;
+  }
+
+  internal function attachOverlayDocuments(specs:Array<{path:String, kind:String}>):Void {
+    final assembly = blueprintAssembly?.assembly;
+    final resolved:Array<AttachedDocumentRecord> = [];
+    for (spec in specs) {
+      resolved.push(HxonDocumentOpenerRegistry.resolveAttachment(spec.path, spec.kind, null, assembly));
+    }
+    attachedContributors = resolved;
+  }
   internal function setPresentationGeometryFingerprint(value:String):Void presentationGeometryFingerprint = value;
   internal function setNavigation(value:Null<Array<materia.project.SceneSourceMap.SceneNavigation>>):Void
     navigation = value;
@@ -680,7 +742,9 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
       ? selection : selection.project.read(resolved.root.id);
     openLinked(rootSelection);
     projectVariant = resolved.variant?.id;
-    attachedDocuments = [for (att in resolved.attachments) selection.project.location(att)];
+    attachOverlayDocuments([
+      for (att in resolved.attachments) {path: selection.project.location(att), kind: att.kindName}
+    ]);
     return true;
   }
 
@@ -693,6 +757,10 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
 
   public function open(file:String):Void {
     final absolute = checkedPath(file);
+    if (absolute.endsWith(".project.hxon")) {
+      if (!openDesignVariant(absolute)) throw Exception('Could not open project "$absolute"');
+      return;
+    }
     if (absolute.endsWith(".hxon")) {
       final layers = loadVariant(absolute);
       openLayers(absolute, layers == null ? FileAccess.readText(absolute) : layers.source, layers);
@@ -1165,6 +1233,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
     scriptOwnership = nextOwnership;
     projectReference = null;
     projectVariant = null;
+    attachedContributors = [];
     scene.sourceMap = null;
     scene.histories.clear();
     navigation = null;
@@ -1322,6 +1391,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements WireCu
     final currentSite = site;
     currentSite?.dispose();
     site = null;
+    attachedContributors = [];
     scene.part?.close();
     mechanical?.close();
     resetBlueprintState(true);

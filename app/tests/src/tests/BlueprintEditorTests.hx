@@ -15,6 +15,7 @@ import app.blueprint.BlueprintViewportHandles;
 import app.editor.InspectorPanel;
 import app.editor.blueprint.BlueprintInspectorPanel;
 import app.editor.cad.MechanicalDrawingPanel;
+import app.project.HxonDocumentOpener.HxonDocumentOpenerRegistry;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation;
 import app.simulation.MachineControlModel;
@@ -29,6 +30,7 @@ import componentkit.Blueprint;
 import componentkit.ComponentContract.ParameterSource;
 import componentkit.ComponentDescriptor.ComponentSourceKind;
 import componentkit.ComponentRegistry;
+import componentkit.commands.MachiningJobExtension.MachiningJobAttachment;
 import drawingkit.SheetSvg;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiContext;
@@ -3985,6 +3987,88 @@ assembly "Locked Drive Cell" {
       + 'ops ${baselineCounts.get_operationCount()}->${postCounts.get_operationCount()}');
   }
 
+  static function projectDesignVariantAndAttachedContributorsLifecycle():Void {
+    final baselineCounts = CadKit.resourceCountsGetChecked();
+    final projectPath = TestPaths.of("machines/cnc-router/materia.project.hxon");
+    final jobPath = TestPaths.of("machines/cnc-router/jobs/mount-plate.job.hxon");
+
+    // 1. Unified opener registry exposes ExtensionCatalog DocumentKindContributions ahead of built-in openers.
+    final openerIds = [for (opener in HxonDocumentOpenerRegistry.openers()) opener.id()];
+    final jobOpenerIdx = openerIds.indexOf("document-kind:machining-job");
+    final bldgOpenerIdx = openerIds.indexOf("building");
+    check(jobOpenerIdx >= 0 && bldgOpenerIdx > jobOpenerIdx,
+      'HxonDocumentOpenerRegistry unifies DocumentKindContribution ahead of built-in openers: $openerIds');
+
+    {
+      final session = ProjectDocumentSession(false);
+      defer session.dispose();
+
+      // 2. Open declarative variant -> populates blueprintAssembly, attachedDocuments, attachedContributors,
+      //    and typed MachiningJobAttachment validated against the Desktop CNC Router assembly!
+      check(session.openDesignVariant(projectPath, "mount-plate"),
+        "openDesignVariant opened cnc-router mount-plate variant");
+      check(session.blueprintAssembly != null, "openDesignVariant loaded blueprintAssembly");
+      check(session.projectVariant == "mount-plate", 'projectVariant set (got "${session.projectVariant}")');
+      check(session.attachedDocuments.length == 1 && session.attachedDocuments[0].endsWith("mount-plate.job.hxon"),
+        'attachedDocuments contains mount-plate.job.hxon (got ${session.attachedDocuments})');
+      check(session.attachedContributors.length == 1
+        && session.attachedContributors[0].kind == "machining-job",
+        "attachedContributors contains machining-job record");
+      check(session.attachedDocumentsOfKind("machining-job").length == 1
+        && session.attachedDocumentsOfKind("unknown").length == 0,
+        "attachedDocumentsOfKind filters cleanly");
+      check(session.attachedPayloads().length == 1, "attachedPayloads contains 1 capability");
+
+      final job = session.findAttachedPayload(cap -> cap as? MachiningJobAttachment)
+        ?? throw Exception("Missing typed MachiningJobAttachment payload on ProjectDocumentSession");
+      final jobs = session.attachedPayloadsOf(cap -> cap as? MachiningJobAttachment);
+      check(jobs.length == 1 && jobs[0] == job, "attachedPayloadsOf returned matching MachiningJobAttachment");
+      check(job.label == "NEMA 23 Mount Plate Machining", 'job label matches (got "${job.label}")');
+      check(job.assemblyName == "Desktop CNC Router",
+        'job validated against Desktop CNC Router assembly (got "${job.assemblyName}")');
+      check(job.machine != null && job.machine.toolPort == "tool_tip"
+        && job.machine.workOriginPort == "base" && job.machine.spindleOccurrence == "spindle",
+        "job machine bindings populated");
+      check(job.stock.material == "aluminum-6061-t6", 'job stock material matches (got "${job.stock.material}")');
+      near(job.stock.x, 120.0, "job stock x", 0.01);
+      near(job.stock.y, 100.0, "job stock y", 0.01);
+      near(job.stock.z, 22.0, "job stock z", 0.01);
+      check(job.axes.length == 3 && job.axis("x")?.joint == "j_x_axis" && job.axis("z")?.stage == "z_axis",
+        "job axes populated");
+      check(job.tools.length == 2 && job.toolById("t1")?.flutes == 3 && job.toolById("t2")?.rpm == 10000.0,
+        "job tools populated");
+      check(job.operations.length == 4 && job.operations[0].kind == "facing",
+        "job operations populated");
+
+      // 3. Opening a standalone .job.hxon routes through the same unified DocumentKindOpenerAdapter path!
+      session.open(jobPath);
+      check(session.blueprintAssembly == null && session.projectVariant == null,
+        "standalone .job.hxon replaced previous blueprint assembly and variant");
+      check(session.attachedContributors.length == 1 && session.attachedDocuments.length == 1,
+        "standalone .job.hxon attached 1 contributor");
+      final standaloneJob = session.findAttachedPayload(cap -> cap as? MachiningJobAttachment)
+        ?? throw Exception("Missing MachiningJobAttachment on standalone .job.hxon open");
+      check(standaloneJob.assemblyName == null && standaloneJob.operations.length == 4,
+        "standalone .job.hxon built unbound MachiningJobAttachment");
+
+      // 4. Switching to a new blank document clears all attached contributors & payloads with zero stale state!
+      session.newDocument();
+      check(session.attachedContributors.length == 0 && session.attachedDocuments.length == 0
+        && session.attachedPayloads().length == 0 && session.projectVariant == null
+        && session.blueprintAssembly == null,
+        "newDocument cleared attachedContributors, attachedDocuments, payloads, variant, and blueprintAssembly");
+    }
+
+    // 5. Confirm 0 OCCT handle leaks across variant open -> standalone overlay -> switch -> dispose!
+    final postCounts = CadKit.resourceCountsGetChecked();
+    check(postCounts.get_shapeCount() == baselineCounts.get_shapeCount()
+      && postCounts.get_meshCount() == baselineCounts.get_meshCount()
+      && postCounts.get_operationCount() == baselineCounts.get_operationCount(),
+      'Project variant attachment lifecycle native leak: shapes ${baselineCounts.get_shapeCount()}->${postCounts.get_shapeCount()}, '
+      + 'meshes ${baselineCounts.get_meshCount()}->${postCounts.get_meshCount()}, '
+      + 'ops ${baselineCounts.get_operationCount()}->${postCounts.get_operationCount()}');
+  }
+
   public static function run():Void {
     endToEndAllFourKindsAndStage();
     makeUniqueFormulasAndUndoRedo();
@@ -4012,5 +4096,6 @@ assembly "Locked Drive Cell" {
     subAssemblyOcctChildDedupAndDocumentSwitchCache();
     liveJointDragClashDetectionAndClearanceFeedback();
     liveDesktop2dMechanicalDrawingsDock();
+    projectDesignVariantAndAttachedContributorsLifecycle();
   }
 }

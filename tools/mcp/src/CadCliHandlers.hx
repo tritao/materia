@@ -1,4 +1,5 @@
 import CliDocumentHandler.CliDocumentArgs;
+import CliDocumentHandler.CliHandlerPriority;
 import CliDocumentHandler.CliJson;
 import MateriaMcpMain.openProject;
 import cadkit.commands.CadCommandService.CadFastPreviewRequest;
@@ -22,6 +23,8 @@ class PartCliHandler implements CliDocumentHandler {
   public function new() {}
 
   public function id():String return "part";
+
+  public function priority():Int return CliHandlerPriority.BUILTIN;
 
   public function matches(path:String):Bool return path.toLowerCase().endsWith(".part.hxon");
 
@@ -138,6 +141,8 @@ class DrawingCliHandler implements CliDocumentHandler {
   public function new() {}
 
   public function id():String return "drawing";
+
+  public function priority():Int return CliHandlerPriority.BUILTIN;
 
   public function matches(path:String):Bool return path.toLowerCase().endsWith(".drawing.hxon");
 

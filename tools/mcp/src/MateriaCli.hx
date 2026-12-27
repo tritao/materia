@@ -4,6 +4,7 @@ import CadCliHandlers.DrawingCliHandler;
 import CadCliHandlers.PartCliHandler;
 import CliDocumentHandler.CliDocumentArgs;
 import CliDocumentHandler.CliHandlerCapability;
+import CliDocumentHandler.CliHandlerPriority;
 import CliDocumentHandler.DocumentKindCliAdapter;
 import ProjectCliHandlers.BlueprintAssemblyCliHandler;
 import ProjectCliHandlers.LegacyAssemblyCliHandler;
@@ -15,12 +16,12 @@ import componentkit.commands.ExtensionCatalog.MateriaExtension;
 import materia.extensions.MateriaExtensions;
 
 /**
- * Direct headless CLI (`check`, `inspect`, `render`, `export`) dispatching across registered
- * `CliDocumentHandler`s contributed through `ExtensionCatalog` (`CliHandlerCapability`) or
- * registered directly — zero MCP server overhead for coding agents, shell workflows, and CI.
+ * Direct headless CLI (`check`, `inspect`, `render`, `export`) dispatching across a single
+ * priority-ordered list of `CliDocumentHandler`s sourced from `ExtensionCatalog`
+ * (`DocumentKindContribution` + `CliHandlerCapability`) — zero MCP server overhead.
  */
 class MateriaCli {
-  static final defaultHandlers:Array<CliDocumentHandler> = [
+  static final builtinHandlers:Array<CliDocumentHandler> = [
     ProjectCliHandler(),
     PartCliHandler(),
     BlueprintAssemblyCliHandler(),
@@ -36,7 +37,7 @@ class MateriaCli {
   /** Register built-in CLI document handlers as a `MateriaExtension` capability on `catalog` (idempotent). */
   public static function installBuiltinHandlers(?catalog:ExtensionCatalog):ExtensionCatalog {
     final target = catalog ?? MateriaExtensions.builtin();
-    target.register(BuiltinCliExtension(defaultHandlers));
+    target.register(BuiltinCliExtension(builtinHandlers));
     return target;
   }
 
@@ -47,38 +48,37 @@ class MateriaCli {
   public static function resetCustomHandlers():Void customHandlers.truncate(0);
 
   /**
-   * All registered CLI document handlers in dispatch precedence order:
-   * custom handlers -> extension `DocumentKindContribution` adapters -> extension
-   * `CliHandlerCapability` handlers -> built-in handlers (keeping catch-all `BuildingCliHandler` last).
+   * Unified priority-ordered list of all CLI document handlers:
+   * custom (`CUSTOM`) -> catalog `DocumentKindContribution` adapters & extension `CliHandlerCapability`
+   * (`EXTENSION`) -> built-in handlers (`BUILTIN_SPECIFIC`, `BUILTIN`) -> catch-all (`FALLBACK`).
    */
   public static function handlers(?catalog:ExtensionCatalog):Array<CliDocumentHandler> {
     final active = catalog ?? installBuiltinHandlers();
-    final out:Array<CliDocumentHandler> = customHandlers.copy();
-    final seen = [for (h in out) h.id() => true];
+    final entries:Array<{handler:CliDocumentHandler, priority:Int, order:Int}> = [];
+    final seen = Map<String, Bool>();
+    function add(handler:CliDocumentHandler, priority:Int):Void {
+      final key = handler.id();
+      if (seen.exists(key)) return;
+      seen.set(key, true);
+      entries.push({handler: handler, priority: priority, order: entries.length});
+    }
+    for (h in customHandlers) add(h, CliHandlerPriority.CUSTOM);
     for (docKind in active.documentKinds()) {
       final adapter = DocumentKindCliAdapter(docKind);
-      if (!seen.exists(adapter.id())) {
-        seen.set(adapter.id(), true);
-        out.push(adapter);
-      }
+      add(adapter, adapter.priority());
     }
     for (cap in active.capabilities()) {
       if (cap is CliHandlerCapability) {
-        for (h in cap.handlers) {
-          if (!seen.exists(h.id())) {
-            seen.set(h.id(), true);
-            out.push(h);
-          }
-        }
+        for (h in cap.handlers) add(h, h.priority());
       }
     }
-    for (h in defaultHandlers) {
-      if (!seen.exists(h.id())) {
-        seen.set(h.id(), true);
-        out.push(h);
-      }
+    if (catalog != null) {
+      for (h in builtinHandlers) add(h, h.priority());
     }
-    return out;
+    entries.sort((a, b) -> a.priority != b.priority
+      ? std.Comparison.compare(b.priority, a.priority)
+      : std.Comparison.compare(a.order, b.order));
+    return [for (entry in entries) entry.handler];
   }
 
   public static function isSubcommand(arg:String):Bool {
@@ -128,12 +128,27 @@ class MateriaCli {
     };
   }
 
-  public static function findHandler(path:String, ?catalog:ExtensionCatalog):Null<CliDocumentHandler> {
-    for (h in handlers(catalog)) {
+  /** Resolve the highest-priority handler matching optional `kind` and/or `path`. */
+  public static function resolveHandler(path:String, ?kind:String,
+      ?catalog:ExtensionCatalog):Null<CliDocumentHandler> {
+    final all = handlers(catalog);
+    final normKind = kind == null ? "" : kind.trim().toLowerCase();
+    if (normKind != "") {
+      for (h in all) {
+        if (h.documentKind().toLowerCase() == normKind && h.matches(path)) return h;
+      }
+      for (h in all) {
+        if (h.documentKind().toLowerCase() == normKind) return h;
+      }
+    }
+    for (h in all) {
       if (h.matches(path)) return h;
     }
     return null;
   }
+
+  public static function findHandler(path:String, ?catalog:ExtensionCatalog):Null<CliDocumentHandler>
+    return resolveHandler(path, null, catalog);
 
   static function dispatch(verb:String, missingMessage:String, rawArgs:Array<String>,
       invoke:(CliDocumentHandler, CliDocumentArgs, McpSession) -> Result<String, String>,

@@ -144,6 +144,23 @@ class ExtensionCatalog {
     return null;
   }
 
+  /**
+   * Resolve the first registered `DocumentKindContribution` matching `kind`, `rootKind`, or `path`
+   * in priority order so CLI, project manifests, and editor openers share one lookup path.
+   */
+  public function resolveDocumentKind(?kind:String, ?path:String,
+      ?rootKind:String):Null<DocumentKindContribution> {
+    if (kind != null) {
+      final byKind = findDocumentKind(kind);
+      if (byKind != null) return byKind;
+    }
+    if (rootKind != null) {
+      final byRoot = findDocumentKindForRoot(rootKind);
+      if (byRoot != null) return byRoot;
+    }
+    return path == null ? null : findDocumentKind(path);
+  }
+
   /** Register all blueprints from every registered extension into `registry`. */
   public function registerBlueprints(registry:ComponentRegistry):Result<Array<String>, String> {
     for (ext in extensions) {

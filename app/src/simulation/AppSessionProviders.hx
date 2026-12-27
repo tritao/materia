@@ -4,6 +4,7 @@ import app.editor.machine.WorkerSceneTargets;
 import app.project.ProjectDocumentSession;
 import app.simulation.ApplicationSimulation.SimulationPoseVisual;
 import app.ui.EditorScene;
+import componentkit.commands.DocumentKindContribution.AttachedDocumentRecord;
 import humankit.sim.HumanWorkforce.WorkforceWorker;
 import humankit.sim.WorkforceSessionProvider;
 import humankit.sim.WorkforceSessionProvider.WorkforceSessionInput;
@@ -16,12 +17,25 @@ import nativekit.scene.SceneRenderer;
 import nativekit.scene.SceneView;
 import processkit.session.MissionSessionProvider;
 import processkit.session.SessionBuild;
+import processkit.session.SessionKey;
 import projectkit.scene.RepositoryFiles;
 import toolpathkit.motion.CncSessionProvider;
 import toolpathkit.motion.PrintSessionProvider;
 
+private final class AttachedContributorsSlot {
+  public final value:Array<AttachedDocumentRecord>;
+
+  public function new(value:Array<AttachedDocumentRecord>) this.value = value;
+
+  public static function wrap(value:Array<AttachedDocumentRecord>):Any return AttachedContributorsSlot(value);
+}
+
 /** Populates typed domain `SessionKey`s from the editor scene and document before providers run. */
 class AppSessionProviders {
+  /** Typed overlay document attachments active on the open project session (e.g. `.job.hxon`). */
+  public static final ATTACHED_CONTRIBUTORS = SessionKey<Array<AttachedDocumentRecord>>("app.attachedContributors",
+    raw -> (raw as? AttachedContributorsSlot)?.value, AttachedContributorsSlot.wrap);
+
   /** Shares what the application supplies to its domain session providers before they are asked. */
   public static function prepare(build:SessionBuild,
       scene:EditorScene,
@@ -47,6 +61,7 @@ class AppSessionProviders {
       WorkforceSessionInput(scene, workers, WorkerSceneTargets(environmentRecords, scene)));
 
     if (document != null) {
+      build.put(ATTACHED_CONTRIBUTORS, document.attachedContributors.copy());
       final cncJob = document.cncJob;
       if (cncJob != null) {
         build.put(CncSessionProvider.JOB, cncJob);
@@ -71,7 +86,6 @@ class AppSessionProviders {
         source.capture(now, renderer, scene.renderSnapshot(), cameraWorld, view, context);
       });
     }
-
     build.put(MissionSessionProvider.SERVICES, MissionCellAdapters.services);
     build.put(MissionSessionProvider.POWER,
       (energy, mobileBase, robot, robotIndex, welder) -> SimulatedMobilePower(energy,

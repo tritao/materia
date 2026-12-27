@@ -1,4 +1,5 @@
 import CliDocumentHandler.CliDocumentArgs;
+import CliDocumentHandler.CliHandlerPriority;
 import CliDocumentHandler.CliJson;
 import archkit.commands.ArchCommandService.ListRoomsRequest;
 import archkit.commands.ArchCommandService.PlanInput;
@@ -19,11 +20,12 @@ class SiteCliHandler implements CliDocumentHandler {
 
   public function id():String return "site";
 
+  public function priority():Int return CliHandlerPriority.BUILTIN;
+
   public function matches(path:String):Bool {
     final lower = path.toLowerCase();
     if (lower.endsWith(".site.hxon")) return true;
-    if (lower.endsWith(".hxon") && !lower.endsWith(".part.hxon") && !lower.endsWith(".assembly.hxon")
-      && !lower.endsWith(".drawing.hxon")) {
+    if (lower.endsWith(".hxon")) {
       if (Files.readText(path) is Ok(text)) return AecDeliveryState.isSiteSource(text);
     }
     return false;
@@ -107,11 +109,9 @@ class BuildingCliHandler implements CliDocumentHandler {
 
   public function id():String return "building";
 
-  public function matches(path:String):Bool {
-    final lower = path.toLowerCase();
-    return lower.endsWith(".hxon") && !lower.endsWith(".part.hxon") && !lower.endsWith(".assembly.hxon")
-      && !lower.endsWith(".drawing.hxon") && !lower.endsWith(".site.hxon");
-  }
+  public function priority():Int return CliHandlerPriority.FALLBACK;
+
+  public function matches(path:String):Bool return path.toLowerCase().endsWith(".hxon");
 
   public function check(args:CliDocumentArgs, session:McpSession):Result<String, String> {
     final res = try session.arch.validatePlan(ValidatePlanRequest(null, args.path));

@@ -1767,8 +1767,70 @@ private class PolicyExtension implements componentkit.commands.ExtensionCatalog.
   final policyFile = temp.path.join("safety.policy.hxon");
   Files.writeText(policyFile, 'policy "Shop Safety" { version = 1 }').unwrap();
   final catalog = materia.extensions.MateriaExtensions.createBuiltin();
+  MateriaCli.installBuiltinHandlers(catalog);
   Expect.that(catalog.register(PolicyExtension()));
   final polCheck = Json.parse(MateriaCli.execute(["check", policyFile.toString()], catalog).unwrap()).unwrap();
   Expect.equal(polCheck.field("kind")?.asText() ?? "", "policy");
   Expect.that(polCheck.field("valid")?.asBool() == true);
+
+  // 7. Unified priority-ordered handler resolution across built-in & custom DocumentKindContributions
+  final xyzPath = repoFile("machines/xyz-stage/xyz-stage.assembly.hxon");
+  final legacyAsmPath = repoFile("core/projectkit/examples/bracket-assembly.assembly.hxon");
+  final partPath = repoFile("machines/cnc-router/parts/nema-mount-plate.part.hxon");
+  final sitePath = repoFile("aec/deliverykit/examples/plot-two-houses-warehouse.hxon");
+  final buildingPath = repoFile("aec/archkit/examples/stack.hxon");
+
+  Expect.equal(MateriaCli.resolveHandler(xyzPath, "assembly", catalog)?.id() ?? "", "blueprint-assembly");
+  Expect.equal(MateriaCli.resolveHandler(legacyAsmPath, "assembly", catalog)?.id() ?? "", "legacy-assembly");
+  Expect.equal(MateriaCli.resolveHandler(partPath, "part", catalog)?.id() ?? "", "part");
+  Expect.equal(MateriaCli.resolveHandler(sitePath, "site", catalog)?.id() ?? "", "site");
+  Expect.equal(MateriaCli.resolveHandler(buildingPath, "building", catalog)?.id() ?? "", "building");
+  Expect.equal(MateriaCli.resolveHandler(jobPath, "machining-job", catalog)?.id() ?? "",
+    "document-kind:machining-job");
+  // Extension registered AFTER installBuiltinHandlers still wins ahead of fallback BuildingCliHandler!
+  Expect.equal(MateriaCli.resolveHandler(policyFile.toString(), null, catalog)?.id() ?? "", "document-kind:policy");
+
+  // 8. Custom DocumentKindContribution works as a project variant attachment (check + inspect)
+  final customProjPath = temp.path.join("custom.project.hxon");
+  final customAsmPath = temp.path.join("xyz-stage.assembly.hxon");
+  Files.writeText(customAsmPath, Files.readText(xyzPath).unwrap()).unwrap();
+  final customProjSrc = 'project "Policy Cell" {\n'
+    + '  version = 1\n'
+    + '  root = #a1\n'
+    + '  document "Stage" #a1 { kind = "assembly" source = "xyz-stage.assembly.hxon" }\n'
+    + '  document "Safety Policy" #pol1 { kind = "policy" source = "safety.policy.hxon" }\n'
+    + '  variant "guarded" {\n'
+    + '    label = "Guarded Stage"\n'
+    + '    root = #a1\n'
+    + '    documents = [#pol1]\n'
+    + '    summary = "XYZ stage with custom policy attachment."\n'
+    + '  }\n'
+    + '}\n';
+  Files.writeText(customProjPath, customProjSrc).unwrap();
+  final customCheck =
+    Json.parse(MateriaCli.execute(["check", customProjPath.toString(), "--variant", "guarded"], catalog).unwrap())
+    .unwrap();
+  Expect.that(customCheck.field("valid")?.asBool() == true);
+  final customAtts = customCheck.field("attachments")?.asList() ?? [];
+  Expect.equal(customAtts.length, 1);
+  Expect.equal(customAtts[0].field("kind")?.asText() ?? "", "policy");
+  Expect.equal(customAtts[0].field("summary")?.field("assembly")?.asText() ?? "", "XYZ Stage");
+  final customInspect =
+    Json.parse(MateriaCli.execute(["inspect", customProjPath.toString(), "--variant", "guarded"], catalog).unwrap())
+    .unwrap();
+  Expect.equal(customInspect.field("attachments")?.at(0)?.field("inspection")?.field("kind")?.asText() ?? "",
+    "policy");
+
+  // 9. MachiningJobExtension produces a structured MachiningJobAttachment capability
+  final jobContrib = catalog.resolveDocumentKind("machining-job", jobPath, "machiningJob");
+  Expect.that(jobContrib != null);
+  final jobSource = Files.readText(jobPath).unwrap();
+  final builtPayload = jobContrib?.buildAttachmentPayload(jobPath, jobSource, null)?.unwrap();
+  final jobAttachment = builtPayload as? componentkit.commands.MachiningJobExtension.MachiningJobAttachment;
+  Expect.that(jobAttachment != null);
+  Expect.equal(jobAttachment?.label ?? "", "NEMA 23 Mount Plate Machining");
+  Expect.equal(jobAttachment?.stock?.material ?? "", "aluminum-6061-t6");
+  Expect.equal(jobAttachment?.tools?.length ?? 0, 2);
+  Expect.equal(jobAttachment?.axes?.length ?? 0, 3);
+  Expect.equal(jobAttachment?.operations?.length ?? 0, 4);
 }

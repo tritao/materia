@@ -1,4 +1,5 @@
 import CliDocumentHandler.CliDocumentArgs;
+import CliDocumentHandler.CliHandlerPriority;
 import CliDocumentHandler.CliJson;
 import MateriaMcpMain.openProject;
 import componentkit.commands.BlueprintCommandHandler;
@@ -18,12 +19,14 @@ import std.json.JsonValue;
 
 /**
  * Handles `.project.hxon` manifests, resolving declarative variants (`--variant <name>`) and
- * dispatching root + attached overlay documents uniformly through `ExtensionCatalog` document kinds.
+ * dispatching root + attached overlay documents uniformly through `MateriaCli.resolveHandler`.
  */
 class ProjectCliHandler implements CliDocumentHandler {
   public function new() {}
 
   public function id():String return "project";
+
+  public function priority():Int return CliHandlerPriority.BUILTIN;
 
   public function matches(path:String):Bool return path.toLowerCase().endsWith(".project.hxon");
 
@@ -54,33 +57,22 @@ class ProjectCliHandler implements CliDocumentHandler {
         var rootResultJson:JsonValue = Null;
         var evaluatedRoot:Null<EvaluatedAssembly> = null;
 
-        if (resolved.root.kindName == "assembly" && BlueprintCommandHandler.isBlueprintAssemblyFile(rootPath)) {
-          final bpArgs = CliDocumentArgs(rootPath, args.flags, args.params);
-          final bpHandler = BlueprintAssemblyCliHandler();
-          switch bpHandler.check(bpArgs, session) {
-            case Ok(raw):
-              rootValid = true;
-              rootResultJson = parseJsonOrText(raw);
-            case Err(raw):
-              rootValid = false;
-              rootResultJson = parseJsonOrText(raw);
-              errors.push('Root assembly "${resolved.root.source}" failed check');
-          }
+        final rootHandler = resolveProjectDocumentHandler(resolved.root, rootPath, session);
+        switch checkDocumentWithHandler(rootHandler, resolved.root, rootPath, args, session, null) {
+          case Ok(checked):
+            rootValid = checked.valid;
+            rootResultJson = checked.payload;
+            for (err in checked.errors) errors.push(err);
+          case Err(problem):
+            rootValid = false;
+            errors.push(problem);
+        }
+        if (rootHandler != null && rootHandler.id() == "blueprint-assembly") {
           switch session.blueprint.evaluateAssembly(rootPath, paramList) {
             case Ok(eval): evaluatedRoot = eval;
             case Err(err):
               rootValid = false;
               errors.push('Root assembly "${resolved.root.source}" evaluation failed: ${err.message}');
-          }
-        } else {
-          switch checkSingleDocument(resolved.root, rootPath, args, session) {
-            case Ok(checked):
-              rootValid = checked.valid;
-              rootResultJson = checked.payload;
-              for (err in checked.errors) errors.push(err);
-            case Err(problem):
-              rootValid = false;
-              errors.push(problem);
           }
         }
 
@@ -88,44 +80,17 @@ class ProjectCliHandler implements CliDocumentHandler {
         var attachmentsValid = true;
         for (att in resolved.attachments) {
           final attPath = CliJson.resolveRelativePath(args.path, att.source);
-          final attSource = switch Files.readText(attPath) {
-            case Ok(text): text;
-            case Err(err):
+          final attHandler = resolveProjectDocumentHandler(att, attPath, session);
+          switch checkDocumentWithHandler(attHandler, att, attPath, args, session, evaluatedRoot) {
+            case Ok(checked):
+              if (!checked.valid) attachmentsValid = false;
+              for (err in checked.errors) errors.push('Attachment #${att.id} (${att.source}): $err');
+              attachmentJson.push(attachmentResultJson(att, attPath, checked.valid, checked.payload, checked.errors));
+            case Err(problem):
               attachmentsValid = false;
-              final msg = 'Attachment #${att.id} (${att.source}): cannot read "$attPath": ${err.describe()}';
+              final msg = 'Attachment #${att.id} (${att.source}): $problem';
               errors.push(msg);
-              attachmentJson.push(attachmentResultJson(att, attPath, false, Null, [msg]));
-              continue;
-          };
-          final contrib = session.catalog.findDocumentKind(att.kindName)
-            ?? session.catalog.findDocumentKind(attPath);
-          if (contrib != null) {
-            final checkRes = evaluatedRoot != null
-              ? contrib.validateAttachment(attPath, attSource, evaluatedRoot)
-              : contrib.check(attPath, attSource);
-            switch checkRes {
-              case Ok(res):
-                if (!res.valid) attachmentsValid = false;
-                for (err in res.errors) errors.push('Attachment #${att.id} (${att.source}): $err');
-                attachmentJson.push(attachmentResultJson(att, attPath, res.valid, res.summary ?? Null, res.errors));
-              case Err(problem):
-                attachmentsValid = false;
-                final msg = 'Attachment #${att.id} (${att.source}): $problem';
-                errors.push(msg);
-                attachmentJson.push(attachmentResultJson(att, attPath, false, Null, [problem]));
-            }
-          } else {
-            switch checkSingleDocument(att, attPath, args, session) {
-              case Ok(checked):
-                if (!checked.valid) attachmentsValid = false;
-                for (err in checked.errors) errors.push('Attachment #${att.id} (${att.source}): $err');
-                attachmentJson.push(attachmentResultJson(att, attPath, checked.valid, checked.payload, checked.errors));
-              case Err(problem):
-                attachmentsValid = false;
-                final msg = 'Attachment #${att.id} (${att.source}): $problem';
-                errors.push(msg);
-                attachmentJson.push(attachmentResultJson(att, attPath, false, Null, [problem]));
-            }
+              attachmentJson.push(attachmentResultJson(att, attPath, false, Null, [problem]));
           }
         }
 
@@ -218,38 +183,44 @@ class ProjectCliHandler implements CliDocumentHandler {
     };
   }
 
-  static function checkSingleDocument(link:ProjectLink, fullPath:String, args:CliDocumentArgs,
-      session:McpSession):Result<{
+  static function resolveProjectDocumentHandler(link:ProjectLink, fullPath:String,
+      session:McpSession):Null<CliDocumentHandler> {
+    final handler = MateriaCli.resolveHandler(fullPath, link.kindName, session.catalog);
+    return (handler == null || handler.id() == "project") ? null : handler;
+  }
+
+  static function checkDocumentWithHandler(handler:Null<CliDocumentHandler>, link:ProjectLink, fullPath:String,
+      args:CliDocumentArgs, session:McpSession, evaluatedRoot:Null<EvaluatedAssembly>):Result<{
         valid:Bool,
         payload:JsonValue,
         errors:Array<String>
       }, String> {
-    final contrib = session.catalog.findDocumentKind(link.kindName) ?? session.catalog.findDocumentKind(fullPath);
+    if (handler == null) {
+      return Err('No registered document kind or handler for "${link.kindName}" (${link.source})');
+    }
+    final contrib = handler.contribution();
     if (contrib != null) {
       final text = try Files.readText(fullPath).mapErr(e -> 'Cannot read "$fullPath": ${e.describe()}');
-      final res = try contrib.check(fullPath, text);
+      final res = evaluatedRoot != null
+        ? try contrib.validateAttachment(fullPath, text, evaluatedRoot)
+        : try contrib.check(fullPath, text);
       return Ok({valid: res.valid, payload: res.summary ?? Null, errors: res.errors});
-    }
-    final handler = MateriaCli.findHandler(fullPath, session.catalog);
-    if (handler == null || handler.id() == "project") {
-      return Err('No registered document kind or handler for "${link.kindName}" (${link.source})');
     }
     final subArgs = CliDocumentArgs(fullPath, args.flags, args.params);
     return switch handler.check(subArgs, session) {
       case Ok(raw): Ok({valid: true, payload: parseJsonOrText(raw), errors: []});
-      case Err(raw): Ok({valid: false, payload: parseJsonOrText(raw), errors: [raw]});
+      case Err(raw):
+        final message = handler.id() == "blueprint-assembly"
+          ? 'Root assembly "${link.source}" failed check'
+          : raw;
+        Ok({valid: false, payload: parseJsonOrText(raw), errors: [message]});
     };
   }
 
   static function inspectSingleDocument(link:ProjectLink, fullPath:String, args:CliDocumentArgs,
       session:McpSession):Result<JsonValue, String> {
-    final contrib = session.catalog.findDocumentKind(link.kindName) ?? session.catalog.findDocumentKind(fullPath);
-    if (contrib != null) {
-      final text = try Files.readText(fullPath).mapErr(e -> 'Cannot read "$fullPath": ${e.describe()}');
-      return contrib.inspect(fullPath, text);
-    }
-    final handler = MateriaCli.findHandler(fullPath, session.catalog);
-    if (handler == null || handler.id() == "project") {
+    final handler = resolveProjectDocumentHandler(link, fullPath, session);
+    if (handler == null) {
       return Err('No registered document kind or handler for "${link.kindName}" (${link.source})');
     }
     final subArgs = CliDocumentArgs(fullPath, args.flags, args.params);
@@ -296,6 +267,10 @@ class BlueprintAssemblyCliHandler implements CliDocumentHandler {
   public function new() {}
 
   public function id():String return "blueprint-assembly";
+
+  public function documentKind():String return "assembly";
+
+  public function priority():Int return CliHandlerPriority.BUILTIN_SPECIFIC;
 
   public function matches(path:String):Bool
     return path.toLowerCase().endsWith(".assembly.hxon") && BlueprintCommandHandler.isBlueprintAssemblyFile(path);
@@ -358,6 +333,10 @@ class LegacyAssemblyCliHandler implements CliDocumentHandler {
 
   public function id():String return "legacy-assembly";
 
+  public function documentKind():String return "assembly";
+
+  public function priority():Int return CliHandlerPriority.BUILTIN;
+
   public function matches(path:String):Bool return path.toLowerCase().endsWith(".assembly.hxon");
 
   public function check(args:CliDocumentArgs, session:McpSession):Result<String, String> {
@@ -400,6 +379,8 @@ class SceneCliHandler implements CliDocumentHandler {
   public function new() {}
 
   public function id():String return "scene";
+
+  public function priority():Int return CliHandlerPriority.BUILTIN;
 
   public function matches(path:String):Bool return path.toLowerCase().endsWith(".mtrg");
 

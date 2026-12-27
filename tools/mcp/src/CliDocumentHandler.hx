@@ -15,13 +15,28 @@ struct CliDocumentArgs {
   public final params:Array<String>;
 }
 
+/** Dispatch priority tiers for `CliDocumentHandler` (higher runs first). */
+class CliHandlerPriority {
+  public static inline final CUSTOM:Int = 300;
+  public static inline final EXTENSION:Int = 200;
+  public static inline final BUILTIN_SPECIFIC:Int = 110;
+  public static inline final BUILTIN:Int = 100;
+  public static inline final FALLBACK:Int = 0;
+}
+
 /**
  * Pluggable headless CLI document handler (`check`, `inspect`, `render`, `export`) for one
  * Materia file format. New document types or plugins register a handler without modifying `MateriaCli`.
  */
 interface CliDocumentHandler {
   function id():String;
+  /** Canonical open document kind ID (e.g. `"part"`, `"assembly"`, `"site"`, `"building"`, `"machining-job"`). */
+  function documentKind():String return id();
+  /** Dispatch priority (higher checked first). Defaults to `CliHandlerPriority.EXTENSION`. */
+  function priority():Int return CliHandlerPriority.EXTENSION;
   function matches(path:String):Bool;
+  /** Underlying `DocumentKindContribution` when adapted from `ExtensionCatalog`, else null. */
+  function contribution():Null<DocumentKindContribution> return null;
   function check(args:CliDocumentArgs, _session:McpSession):Result<String, String>
     return Err('Unsupported file type for check: "${args.path}"');
   function inspect(args:CliDocumentArgs, _session:McpSession):Result<String, String>
@@ -45,15 +60,21 @@ class CliHandlerCapability implements ExtensionCapability {
  */
 class DocumentKindCliAdapter implements CliDocumentHandler {
 
-  public function new(final contribution:DocumentKindContribution) {}
+  public function new(final docContribution:DocumentKindContribution) {}
 
-  public function id():String return "document-kind:" + contribution.kind();
+  public function id():String return "document-kind:" + docContribution.kind();
 
-  public function matches(path:String):Bool return contribution.matchesPath(path);
+  public function documentKind():String return docContribution.kind();
+
+  public function priority():Int return CliHandlerPriority.EXTENSION;
+
+  public function contribution():Null<DocumentKindContribution> return docContribution;
+
+  public function matches(path:String):Bool return docContribution.matchesPath(path);
 
   public function check(args:CliDocumentArgs, _session:McpSession):Result<String, String> {
     final source = try Files.readText(args.path).mapErr(e -> 'Cannot read "${args.path}": ${e.describe()}');
-    final res = try contribution.check(args.path, source);
+    final res = try docContribution.check(args.path, source);
     final json = Json.print(CliJson.obj([
       JsonField("kind", Text(res.kind)),
       JsonField("path", Text(args.path)),
@@ -66,7 +87,7 @@ class DocumentKindCliAdapter implements CliDocumentHandler {
 
   public function inspect(args:CliDocumentArgs, _session:McpSession):Result<String, String> {
     final source = try Files.readText(args.path).mapErr(e -> 'Cannot read "${args.path}": ${e.describe()}');
-    final value = try contribution.inspect(args.path, source);
+    final value = try docContribution.inspect(args.path, source);
     return Ok(Json.print(value));
   }
 }
