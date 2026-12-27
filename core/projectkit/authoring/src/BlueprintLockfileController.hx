@@ -21,8 +21,17 @@ enum SiblingLockfileProbe {
   Missing(defaultTarget:String);
 }
 
+/** Structured outcome of verifying a sibling lockfile against an evaluated assembly. */
+typedef SiblingLockfileCheck = {
+  final status:String;
+  final path:Null<String>;
+  final ok:Bool;
+  final findings:Array<String>;
+}
+
 /**
- * Lockfile sibling discovery, upgrade planning, and rollback resolution for `BlueprintAssemblySession`.
+ * Lockfile sibling discovery, verification, upgrade planning, and rollback resolution shared by
+ * `BlueprintAssemblySession` (desktop app) and `BlueprintCommandHandler` (headless CLI/MCP).
  */
 class BlueprintLockfileController {
   /** Conventional sibling lockfile path (`materia.lock.hxon`) beside an assembly or project file. */
@@ -31,24 +40,75 @@ class BlueprintLockfileController {
     return parent?.join("materia.lock.hxon")?.toString() ?? "materia.lock.hxon";
   }
 
+  /** Named sibling lockfile path (`<stem>.lock.hxon`) beside a `<stem>.assembly.hxon` file, or null. */
+  public static function namedSiblingLockfilePath(filePath:String):Null<String> {
+    final p = Path.of(filePath);
+    final name = p.name();
+    if (!name.endsWith(".assembly.hxon")) return null;
+    final stem = name.removeSuffix(".assembly.hxon");
+    if (stem == "") return null;
+    final parent = p.parent();
+    return parent?.join('$stem.lock.hxon')?.toString() ?? '$stem.lock.hxon';
+  }
+
   /**
-   * Probe `basePaths` in order for an existing sibling `materia.lock.hxon`, returning either the
-   * loaded file, a read error for an existing file, or the default target path beside `basePaths[0]`.
+   * Probe `basePaths` in order for an existing sibling lockfile (`materia.lock.hxon`, then
+   * `<stem>.lock.hxon` for `.assembly.hxon` files), returning either the loaded file, a read error
+   * for an existing file, or the default `materia.lock.hxon` target path beside `basePaths[0]`.
    */
   public static function probeSiblingLockfile(basePaths:Array<String>):Null<SiblingLockfileProbe> {
     if (basePaths.length == 0) return null;
     final defaultTarget = siblingLockfilePath(basePaths[0]);
     for (candidateOwner in basePaths) {
       if (candidateOwner == null || candidateOwner.trim() == "") continue;
-      final candidate = siblingLockfilePath(candidateOwner);
-      if (Files.metadata(candidate).isOk()) {
-        return switch Files.readText(candidate) {
-          case Ok(content): Found(candidate, content);
-          case Err(error): ReadFailed(candidate, 'Could not read "$candidate": ${error.describe()}');
-        };
+      final candidates = [siblingLockfilePath(candidateOwner)];
+      final named = namedSiblingLockfilePath(candidateOwner);
+      if (named != null) candidates.push(named);
+      for (candidate in candidates) {
+        if (Files.metadata(candidate).isOk()) {
+          return switch Files.readText(candidate) {
+            case Ok(content): Found(candidate, content);
+            case Err(error): ReadFailed(candidate, 'Could not read "$candidate": ${error.describe()}');
+          };
+        }
       }
     }
     return Missing(defaultTarget);
+  }
+
+  /**
+   * Discover and verify a sibling lockfile beside `filePath` against `assembly`.
+   * When `hadParamOverrides` is true, validates lockfile syntax without flagging parameter-override drift.
+   */
+  public static function verifySiblingLockfile(filePath:Null<String>, assembly:EvaluatedAssembly,
+      hadParamOverrides:Bool = false):SiblingLockfileCheck {
+    if (filePath == null || filePath.trim() == "") {
+      return {status: "missing", path: null, ok: true, findings: []};
+    }
+    return switch probeSiblingLockfile([filePath]) {
+      case null | Missing(_):
+        {status: "missing", path: null, ok: true, findings: []};
+      case ReadFailed(lockPath, error):
+        {status: "corrupted", path: lockPath, ok: false, findings: [error]};
+      case Found(lockPath, lockSource):
+        if (hadParamOverrides) {
+          switch ComponentLockfile.parse(lockSource) {
+            case Ok(_): {status: "skipped_param_override", path: lockPath, ok: true, findings: []};
+            case Err(reason): {status: "corrupted", path: lockPath, ok: false, findings: [reason]};
+          }
+        } else {
+          switch ComponentLockfile.verify(assembly, lockSource) {
+            case Ok(verification):
+              if (verification.clean) {
+                {status: "pinned", path: lockPath, ok: true, findings: []};
+              } else {
+                {status: "drifted", path: lockPath, ok: false, findings: [for (f in verification.findings) f.message]};
+              }
+            case Err(reason):
+              {status: "corrupted", path: lockPath, ok: false, findings: [reason]};
+          }
+        }
+    };
   }
 
   /** Compute a single-component lockfile upgrade transition. */

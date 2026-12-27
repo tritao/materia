@@ -2,11 +2,14 @@ import componentkit.Blueprint;
 import componentkit.ComponentContract.ParameterHints;
 import componentkit.ComponentDescriptor;
 import componentkit.ComponentRegistry;
+import projectkit.authoring.BlueprintLockfileController;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentLockfile;
 import projectkit.authoring.ComponentLockfile.LockfileSchemaInput;
 import std.expression.Context;
 import std.expression.Value;
+import std.fs.Files;
+import std.fs.TempDir;
 import std.schema.Hxon;
 import std.schema.Schema;
 import std.test.Expect;
@@ -577,4 +580,45 @@ assembly "Project A" {
   Expect.equal(bound.value.occurrence.length, 1);
   Expect.equal(bound.value.occurrence[0].header.labels[0], "b1");
   Expect.equal(bound.value.occurrence[0].blueprintSha256, "cafebabe");
+}
+
+@:test function siblingLockfileDiscoveryAndVerificationHandlesNamedAndCanonicalFiles():Void {
+  final dir = TempDir.create().unwrap();
+  defer dir.dispose();
+
+  final reg = lockBaseRegistry();
+  final source = 'assembly "Named Lock" {
+  use "bearing" { component = "supplier.bearing" version = "1.0.0" sha256 = "deadbeef01234567" }
+  component "Bearing" #b1 { of = "bearing" }
+}';
+  final asmPath = '${dir.path}/cell.assembly.hxon';
+  Files.writeText(asmPath, source).unwrap();
+  final evaluated = ComponentAssembly.open(source, reg).unwrap();
+  final lockSource = ComponentLockfile.capture(evaluated).unwrap();
+
+  // 1. Missing lockfile
+  final missing = BlueprintLockfileController.verifySiblingLockfile(asmPath, evaluated, false);
+  Expect.equal(missing.status, "missing");
+  Expect.that(missing.ok);
+
+  // 2. Named sibling lockfile (`cell.lock.hxon`) is discovered and verified
+  final namedPath = '${dir.path}/cell.lock.hxon';
+  Files.writeText(namedPath, lockSource).unwrap();
+  final pinnedNamed = BlueprintLockfileController.verifySiblingLockfile(asmPath, evaluated, false);
+  Expect.equal(pinnedNamed.status, "pinned");
+  Expect.equal(pinnedNamed.path ?? "", namedPath);
+  Expect.that(pinnedNamed.ok);
+
+  // 3. Param override skips drift verification while still syntax-checking lockfile
+  final overridden = BlueprintLockfileController.verifySiblingLockfile(asmPath, evaluated, true);
+  Expect.equal(overridden.status, "skipped_param_override");
+  Expect.that(overridden.ok);
+
+  // 4. Canonical `materia.lock.hxon` takes precedence over named sibling lockfile
+  final canonicalPath = '${dir.path}/materia.lock.hxon';
+  Files.writeText(canonicalPath, "not { valid lockfile").unwrap();
+  final corrupted = BlueprintLockfileController.verifySiblingLockfile(asmPath, evaluated, false);
+  Expect.equal(corrupted.status, "corrupted");
+  Expect.equal(corrupted.path ?? "", canonicalPath);
+  Expect.that(!corrupted.ok);
 }

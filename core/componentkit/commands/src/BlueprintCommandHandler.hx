@@ -18,9 +18,9 @@ import drawingkit.SheetPdf;
 import drawingkit.SheetSvg;
 import haxeon.mcp.CommandError;
 import materia.project.HxonInput;
+import projectkit.authoring.BlueprintLockfileController;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
-import projectkit.authoring.ComponentLockfile;
 import projectkit.authoring.ComponentProjectDiscovery;
 import projectkit.drawing.AssemblyDrawingMerge;
 import std.document.Document;
@@ -562,49 +562,8 @@ class BlueprintCommandHandler implements BlueprintCommandService {
 
   static function verifySiblingLockfile(filePath:Null<String>, assembly:EvaluatedAssembly,
       hadParamOverrides:Bool):BlueprintLockfileSummary {
-    if (filePath == null || filePath.trim() == "") {
-      return new BlueprintLockfileSummary("missing", null, true, []);
-    }
-    final lockPath = findSiblingLockfile(filePath);
-    if (lockPath == null) {
-      return new BlueprintLockfileSummary("missing", null, true, []);
-    }
-    final lockSource = switch Files.readText(lockPath) {
-      case Ok(text): text;
-      case Err(error):
-        return new BlueprintLockfileSummary("corrupted", lockPath, false,
-          ['Cannot read lockfile "$lockPath": ${error.describe()}']);
-    };
-    if (hadParamOverrides) {
-      return switch ComponentLockfile.parse(lockSource) {
-        case Ok(_): new BlueprintLockfileSummary("skipped_param_override", lockPath, true, []);
-        case Err(reason): new BlueprintLockfileSummary("corrupted", lockPath, false, [reason]);
-      };
-    }
-    return switch ComponentLockfile.verify(assembly, lockSource) {
-      case Ok(verification):
-        if (verification.clean) {
-          new BlueprintLockfileSummary("pinned", lockPath, true, []);
-        } else {
-          new BlueprintLockfileSummary("drifted", lockPath, false, [for (f in verification.findings) f.message]);
-        }
-      case Err(reason):
-        new BlueprintLockfileSummary("corrupted", lockPath, false, [reason]);
-    };
-  }
-
-  static function findSiblingLockfile(assemblyPath:String):Null<String> {
-    final p = Path.of(assemblyPath);
-    final parent = p.parent();
-    if (parent == null) return null;
-    final canonical = parent.join("materia.lock.hxon").toString();
-    if (Files.metadata(canonical).isOk()) return canonical;
-    final stem = p.name().removeSuffix(".assembly.hxon");
-    if (stem != "") {
-      final named = parent.join('$stem.lock.hxon').toString();
-      if (Files.metadata(named).isOk()) return named;
-    }
-    return null;
+    final res = BlueprintLockfileController.verifySiblingLockfile(filePath, assembly, hadParamOverrides);
+    return new BlueprintLockfileSummary(res.status, res.path, res.ok, res.findings);
   }
 
   // ---- OCCT Compilation & Bounds ----
