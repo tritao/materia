@@ -1,8 +1,8 @@
-package app.editor.cad;
+package cadkit.ui;
 
-import app.Main.ReferenceEditorApp;
 import app.core.editor.viewport.ViewportOverlayCard;
-import app.ui.EditorScene;
+import app.core.workbench.Workbench.WorkbenchHost;
+import cadkit.ui.HxonPartProject.CadPartSceneSurface;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -31,8 +31,8 @@ typedef PartContextAction = {
  */
 class PartContextPopover {
   /** Compute the contextual actions applicable to the current face or edge selection on `scene`. */
-  public static function describe(scene:EditorScene):Null<{title:String, actions:Array<PartContextAction>}> {
-    final part = scene.part;
+  public static function describe(scene:CadPartSceneSurface):Null<{title:String, actions:Array<PartContextAction>}> {
+    final part = scene.activePart();
     if (part == null || part.editingSketch || part.editingFeature || part.pickingReference || part.pickingEdges) {
       return null;
     }
@@ -51,7 +51,7 @@ class PartContextPopover {
     }
 
     // Face pick on a `.part.hxon` solid.
-    final face = scene.pickedFace;
+    final face = scene.pickedFaceInfo();
     if (face != null && face.index >= 0) {
       final actions:Array<PartContextAction> = [];
       final canSketch = scene.canCreateFaceSketch();
@@ -68,8 +68,8 @@ class PartContextPopover {
   }
 
   /** Execute one contextual action by id against `scene`'s open `.part.hxon` project. */
-  public static function execute(scene:EditorScene, actionId:String):Bool {
-    final part = scene.part;
+  public static function execute(scene:CadPartSceneSurface, actionId:String):Bool {
+    final part = scene.activePart();
     if (part == null) return false;
     return switch actionId {
       case "sketch-on-face":
@@ -79,7 +79,7 @@ class PartContextPopover {
         part.beginHole();
         part.editingFeature;
       case "offset-plane":
-        final idx = scene.pickedFace?.index ?? -1;
+        final idx = scene.pickedFaceInfo()?.index ?? -1;
         if (idx < 0) false else switch part.addFaceDatumPlane(idx, 10.0) {
           case Ok(_):
             part.report("");
@@ -103,11 +103,11 @@ class PartContextPopover {
   }
 
   /** Build the floating viewport overlay layer when a face or edge is selected, or null otherwise. */
-  public static function buildLayer(app:ReferenceEditorApp):Null<View> {
-    if (app.documents.blocked() || app.simulation.isActive()) return null;
-    final info = describe(app.scene);
+  public static function buildLayer(host:WorkbenchHost, scene:CadPartSceneSurface):Null<View> {
+    if (host.isDocumentBlocked() || host.isSimulationActive()) return null;
+    final info = describe(scene);
     if (info == null || info.actions.length == 0) return null;
-    final tokens = app.appearance.theme.tokens;
+    final tokens = host.themeTokens();
     final rowStyle = LayoutStyle {
       childGap = 6.0,
       rowGap = 4.0,
@@ -120,8 +120,8 @@ class PartContextPopover {
     for (act in info.actions) {
       final id = act.id;
       items.push(Keyed("ctx-" + id, Button(act.label, null, () -> {
-        _ = execute(app.scene, id);
-        app.invalidateView();
+        _ = execute(scene, id);
+        host.invalidateView();
       }, true, act.primary ? ButtonVariant.Primary : ButtonVariant.Secondary)));
     }
     final card = ViewportOverlayCard.card([Keyed("ctx-row", Row(items, rowStyle))], tokens,

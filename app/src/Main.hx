@@ -60,7 +60,7 @@ import machinekit.ui.FidelityPanel.GeometryPreviewTransport;
 import app.editor.InspectorPanel;
 import app.editor.InspectorPanel.RecentInspector;
 import app.editor.ProjectUiExtension;
-import app.editor.ReadScope;
+import app.core.ui.ReadScope;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
 import app.workbench.WorkbenchCapabilities.ExtrusionWorkbenchHost;
@@ -218,8 +218,6 @@ class EditorSession {
 @:allow(app.editor.extrusion.ExtrusionLibraryPanel)
 @:allow(app.editor.HierarchyPanel)
 @:allow(app.editor.extrusion.MotedisCatalogPanel)
-@:allow(app.editor.blueprint.BlueprintCatalogSource)
-@:allow(app.editor.machine.HobberScenePanel)
 @:allow(app.editor.machine.InspectionCameraPanel)
 @:allow(app.editor.InspectorPanel)
 @:allow(app.editor.ProjectUiExtension)
@@ -229,7 +227,6 @@ class EditorSession {
 @:allow(app.editor.commands.SceneObjectCommands)
 @:allow(app.editor.commands.SceneViewCommands)
 @:allow(app.editor.machine.SensorPanel)
-@:allow(app.editor.sketch.SketchPanel)
 @:allow(app.editor.chrome.StartPanel)
 @:allow(app.workbench.CadWorkbench)
 @:allow(tests.DepthCapture)
@@ -265,6 +262,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   public function isDocumentBlocked():Bool return documents.blocked();
   public function copyToClipboard(text:String):Void ui.clipboard.writeText(text);
   public function lastFailureMessage():Null<String> return lastFailure;
+  public function viewportWidthPx():Float return viewportWidth;
   public function isSimulationTransitioning():Bool return simulationBuild != null || simulationStop != null;
   public function previewBlockFor(level:nativekit.sim.SimulationFidelity):Null<String>
     return simulation.previewBlock(level, session);
@@ -478,7 +476,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     .commands.SceneViewCommands) var lightingPreset:Int = 0;
   var paletteVisible:Bool = false;
   var toolbarMenuVisible:Bool = false;
-  @:allow(app.editor.machine.HobberScenePanel) @:allow(app.editor.machine.SensorPanel) var viewportWidth:Float =
+  @:allow(app.editor.machine.SensorPanel) var viewportWidth:Float =
     Main.DEFAULT_WINDOW_WIDTH;
   var viewportHeight:Float = Main.DEFAULT_WINDOW_HEIGHT;
   var toolbarDensity:EditorToolbarDensity = Full;
@@ -899,8 +897,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   /** The sketch command scope (its tool letters, Escape, undo) is active exactly while a sketch is being edited. */
   var sketchScopeActive:Bool = false;
   /** Which sections of the sketch panel are folded away (by name), and a revision for reactive rebuilds. */
-  var sketchFolded:Map<String, Bool> = Map();
-  var sketchPanelRevision:Int = 0;
+  internal var sketchFolded:Map<String, Bool> = Map();
+  internal var sketchPanelRevision:Int = 0;
 
   function syncSketchScope():Void {
     final sketching = scene.hasActiveSketchEdit();
@@ -1151,7 +1149,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   function fileBar(context:BuildContext, compact:Bool):View return EditorChrome.fileBar(this, context, compact);
 
-  function shortcutHint(commandId:String):String return EditorChrome.shortcutHint(this, commandId);
+  public function shortcutHint(commandId:String):String return EditorChrome.shortcutHint(this, commandId);
 
   function simulationStateLabel():String return EditorChrome.simulationStateLabel(this);
 

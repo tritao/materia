@@ -1,8 +1,9 @@
-package app.editor.blueprint;
+package simkit.blueprint.ui;
 
-import app.Main.ReferenceEditorApp;
 import app.core.ui.CatalogBrowser.CatalogBrowserWidgets;
 import app.core.ui.CatalogBrowser.CatalogSource;
+import app.core.ui.EditorStyles;
+import app.core.workbench.Workbench.WorkbenchHost;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.View;
 import haxeon.ui.widgets.Keyed;
@@ -29,27 +30,27 @@ class BlueprintCatalogState implements Observable {
 class BlueprintCatalogSource implements CatalogSource {
   public final state = BlueprintCatalogState();
 
-  public function new(final app:ReferenceEditorApp) {}
+  public function new(final host:WorkbenchHost, final blueprintProvider:() -> Null<BlueprintAssemblySession>) {}
 
   public function id():String return "components";
 
   public function title():String return "Blueprint components";
 
-  public function isAvailable():Bool return app.session.blueprintAssembly != null;
+  public function isAvailable():Bool return blueprintProvider() != null;
 
   public function build(_context:BuildContext):View {
-    final tokens = app.appearance.theme.tokens;
-    final rows:Array<Keyed> = [Keyed("heading", app.sectionHeading("BLUEPRINT COMPONENTS"))];
-    final session = app.session.blueprintAssembly;
+    final tokens = host.themeTokens();
+    final rows:Array<Keyed> = [Keyed("heading", EditorStyles.sectionHeading("BLUEPRINT COMPONENTS", tokens))];
+    final session = blueprintProvider();
     if (session == null) {
       rows.push(Keyed("empty",
         CatalogBrowserWidgets.note("Open a blueprint assembly to browse components.", tokens.textSecondary)));
-      return ScrollView(Column(rows, CatalogBrowserWidgets.panelStyle()), ReferenceEditorApp.fillStyle());
+      return ScrollView(Column(rows, CatalogBrowserWidgets.panelStyle()), EditorStyles.fillStyle());
     }
     rows.push(Keyed("search", CatalogBrowserWidgets.searchField(state.query, value -> {
       state.query = value;
       state.error = null;
-      app.invalidateView();
+      host.invalidateView();
     }, "Search components…")));
     final q = state.query.trim().toLowerCase();
     final found = [
@@ -68,7 +69,7 @@ class BlueprintCatalogSource implements CatalogSource {
         results.push(Keyed(cid, CatalogBrowserWidgets.actionButton(label, () -> {
           state.selectedId = cid;
           state.error = null;
-          app.invalidateView();
+          host.invalidateView();
         }, true, ButtonVariant.Secondary, state.selectedId == cid)));
       }
       rows.push(Keyed("results:" + state.query, CatalogBrowserWidgets.resultsList(results)));
@@ -78,22 +79,22 @@ class BlueprintCatalogSource implements CatalogSource {
       final detail = active.label + "\nID: " + active.id
         + (active.version != "" ? "\nVersion: " + active.version : "");
       rows.push(Keyed("detail", CatalogBrowserWidgets.note(detail, tokens.textSecondary)));
-      final disabledReason = app.documents.blocked() ? "Wait for the current file operation to finish." : null;
+      final disabledReason = host.isDocumentBlocked() ? "Wait for the current file operation to finish." : null;
       rows.push(Keyed("insert", CatalogBrowserWidgets.guardedButton("Insert component", () -> {
         state.error = null;
-        final hostInputs = simkit.blueprint.ui.BlueprintAssemblySession.defaultHostInputs(active);
+        final hostInputs = BlueprintAssemblySession.defaultHostInputs(active);
         switch session.insertComponent(active.id, active.label != "" ? active.label : active.id,
           hostInputs != null ? InsertComponentOptions(host: hostInputs) : null) {
           case Ok(_):
-            app.invalidateView();
+            host.invalidateView();
           case Err(reason):
             state.error = reason;
-            app.invalidateView();
+            host.invalidateView();
         }
       }, disabledReason, ButtonVariant.Primary)));
     }
     final err = state.error;
     if (err != null) rows.push(Keyed("error", CatalogBrowserWidgets.note(err, tokens.danger)));
-    return ScrollView(Column(rows, CatalogBrowserWidgets.panelStyle()), ReferenceEditorApp.fillStyle());
+    return ScrollView(Column(rows, CatalogBrowserWidgets.panelStyle()), EditorStyles.fillStyle());
   }
 }

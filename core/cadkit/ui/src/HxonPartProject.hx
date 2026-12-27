@@ -44,14 +44,22 @@ interface CadPartSceneSurface extends SceneSurface, DrawingSceneSource {
   public var onSketchRefused:Null<(String) -> Void>;
 
   public function attachPart(part:HxonPartProject):Void;
+  public function activePart():Null<HxonPartProject>;
   public function pickedFaceInfo():Null<{index:Int, pointMm:Null<Array<Float>>}>;
   public function partEdgeSelection():Array<Int>;
   public function showPartEdges(id:String, indices:Array<Int>):Void;
   public function partFocusChanged():Void;
   public function replacePartGeometry(item:SceneObjectData, meshes:Map<String, GeometryData>):Void;
+  public function canCreateFaceSketch():Bool;
+  public function createFaceSketch():Bool;
+  public function hasActiveSketchEdit():Bool;
+  public function selectionRevisionValue():Int;
   public function sketchControllerRef():SketchEditController;
   public function sketchRevision():Int;
   public function sketchKey(name:String):Bool;
+  public function sketchCommand(name:String, argument:String = ""):Bool;
+  public function sketchSelectConstraint(id:String, additive:Bool = false):Bool;
+  public function previewPattern(group:String, command:String, key:String, text:Null<String>):Void;
 }
 
 private typedef FastTemplateSpec = {

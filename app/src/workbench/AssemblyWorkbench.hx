@@ -3,8 +3,6 @@ package app.workbench;
 import app.Main.ReferenceEditorApp;
 import app.core.workbench.Workbench;
 import app.core.workbench.WorkbenchDescriptor;
-import app.editor.blueprint.BlueprintCatalogSource;
-import app.editor.blueprint.BlueprintContextBar;
 import app.editor.commands.AssemblyCommands;
 import app.editor.extrusion.ExtrusionLibraryPanel.ExtrusionCatalogSource;
 import app.editor.extrusion.ExtrusionObjectKind;
@@ -14,6 +12,8 @@ import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.widgets.layout.Stack.StackChild;
+import simkit.blueprint.ui.BlueprintCatalogSource;
+import simkit.blueprint.ui.BlueprintContextBar;
 
 /** Built-in Assembly workbench: mates, interference checks, exports, and extrusion framing. */
 class AssemblyWorkbench {
@@ -48,14 +48,14 @@ class AssemblyWorkbench {
         if (host is ReferenceEditorApp) {
           host.catalogBrowser.register(ExtrusionCatalogSource(host));
           host.catalogBrowser.register(MotedisCatalogSource(host));
-          host.catalogBrowser.register(BlueprintCatalogSource(host));
+          host.catalogBrowser.register(BlueprintCatalogSource(host, () -> host.session.blueprintAssembly));
           contents.push(DockPanelContent.observing("extrusions",
             context -> host.catalogBrowser.build(context, host.invalidateView)));
         }
       },
         viewportHudLayers: (host, _width) -> {
       if (host is ReferenceEditorApp && host.scene.part == null) {
-        final bpContext = BlueprintContextBar.buildLayer(host);
+        final bpContext = BlueprintContextBar.buildLayer(host, host.session.blueprintAssembly);
         if (bpContext != null) {
           return [
             StackChild("blueprint-context-bar", bpContext, 0.0, 0.0, 3,

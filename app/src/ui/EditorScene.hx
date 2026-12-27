@@ -48,7 +48,6 @@ import machinekit.process.cnc.StockSimulationSession;
 import machinekit.ui.StockSimulationKind.StockSimulationSceneSurface;
 import materia.project.Appearance;
 import materia.project.Appearance.Appearances;
-import nativekit.scene.PerspectiveCamera.PerspectiveRay;
 import materia.project.CanonicalJson;
 import nativekit.scene.ChangeSet;
 import nativekit.scene.Geometry;
@@ -57,6 +56,7 @@ import nativekit.scene.ImageData;
 import nativekit.scene.Material;
 import nativekit.scene.MaterialData;
 import nativekit.scene.NodeId;
+import nativekit.scene.PerspectiveCamera.PerspectiveRay;
 import nativekit.scene.PickResult;
 import nativekit.scene.Scene;
 import nativekit.scene.SceneNode;
@@ -95,6 +95,10 @@ typedef CadReferenceIssue = {
 
 class EditorScene implements CadPartSceneSurface implements StockSimulationSceneSurface implements WorkerSceneSurface implements Observable implements processkit.session.SessionRuntimeGeometry implements humankit.sim.WorkforceScene implements std.Disposable {
   public function attachPart(value:HxonPartProject):Void part = value;
+
+  public function activePart():Null<HxonPartProject> return part;
+
+  public function selectionRevisionValue():Int return selectionRevision;
 
   public function pickedFaceInfo():Null<{index:Int, pointMm:Null<Array<Float>>}> {
     final face = selection.pickedFace;

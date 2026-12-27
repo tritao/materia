@@ -1,8 +1,6 @@
-package app.editor.machine;
+package hobber.ui;
 
-import hobber.ui.HobberScenarioSelector;
-
-import app.Main.ReferenceEditorApp;
+import app.core.workbench.Workbench.WorkbenchHost;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -12,7 +10,9 @@ import haxeon.ui.core.View;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.text.Text;
-import hobber.ui.HobbingScenarioControl;
+import hobber.session.HobbingSessionProvider;
+import machinekit.ui.SimulationControlSurface;
+import machinekit.ui.SimulationControlSurface.MachineDocumentSurface;
 
 /** Process selection and presentation are independent; neither edits the authored assembly. */
 class HobberScenePanel {
@@ -21,26 +21,28 @@ class HobberScenePanel {
   /** A selector given this width at most shows no state of its own. */
   static inline final SELECTOR_ALONE = 559.0;
 
-  public static function build(app:ReferenceEditorApp, availableWidth:Float = 0):Null<View> {
-    final motion = app.session.machineMotion;
+  public static function build(host:WorkbenchHost, simulation:SimulationControlSurface,
+      session:MachineDocumentSurface, availableWidth:Float = 0):Null<View> {
+    final motion = session.machineMotion;
     final config = motion?.hobbing;
     final defaultScenario = config?.scenario;
     if (config == null || defaultScenario == null) return null;
-    final player = hobber.session.HobbingSessionProvider.player(app.simulation);
-    final running = app.simulation.isRunning();
+    final player = HobbingSessionProvider.player(simulation);
+    final running = simulation.isRunning();
+    final blocked = host.isDocumentBlocked();
     // A paused run is thrown away by another scenario, so the bar says so before it is chosen.
-    final notice = if (running) "Pause to change the scenario" else if (app.documents.blocked())
-      "Locked until the open dialog or file operation finishes" else if (app.simulation.isActive())
+    final notice = if (running) "Pause to change the scenario" else if (blocked)
+      "Locked until the open dialog or file operation finishes" else if (simulation.isActive())
       "Changing it resets this run" else null;
-    final width = availableWidth > 0 ? availableWidth : app.viewportWidth;
-    final tokens = app.appearance.theme.tokens;
+    final width = availableWidth > 0 ? availableWidth : host.viewportWidthPx();
+    final tokens = host.themeTokens();
     final roomy = width >= STATE_IN_BAR;
     final status = player?.scenarioLabel();
-    final selector = HobberScenarioSelector.build(tokens, app.session.hobbingScenario ?? defaultScenario,
-      !running && !app.documents.blocked(), id -> {
-        if (id == app.session.hobbingScenario) return;
-        HobbingScenarioControl.select(app.simulation, app.session, id);
-        app.invalidateView();
+    final selector = HobberScenarioSelector.build(tokens, session.hobbingScenario ?? defaultScenario,
+      !running && !blocked, id -> {
+        if (id == session.hobbingScenario) return;
+        HobbingScenarioControl.select(simulation, session, id);
+        host.invalidateView();
       }, roomy ? width : Math.min(width, SELECTOR_ALONE), status, notice);
     if (roomy || (notice == null && status == null)) return selector;
     // A narrow bar would shorten or drop its state, which must not be left to a tooltip: it goes on a line of its own.

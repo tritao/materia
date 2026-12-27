@@ -1,4 +1,4 @@
-package app.editor;
+package app.core.ui;
 
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.Component;

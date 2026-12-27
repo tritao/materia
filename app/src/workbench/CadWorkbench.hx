@@ -9,7 +9,6 @@ import app.editor.InspectorPanel;
 import app.editor.blueprint.FamilyPublishPanel;
 import app.editor.cad.CadInspectorSections;
 import app.editor.cad.CadObjectKinds;
-import app.editor.cad.PartContextPopover;
 import app.editor.cad.SheetBendOverlayLayer;
 import app.editor.commands.CadCommands;
 import app.ui.EditorScene;
@@ -17,6 +16,7 @@ import app.ui.EditorScene.EditorSceneObject;
 import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
 import cadkit.ui.HxonPartProject;
 import cadkit.ui.MechanicalDrawingPanel;
+import cadkit.ui.PartContextPopover;
 import cadkit.ui.PartHandles;
 import cadkit.ui.PartInspector;
 import cadkit.ui.PartSolidDraft;
@@ -82,7 +82,7 @@ class CadWorkbench {
     },
       viewportHudLayers: (host, _width) -> {
       if (host is ReferenceEditorApp) {
-        final partContext = PartContextPopover.buildLayer(host);
+        final partContext = PartContextPopover.buildLayer(host, host.scene);
         if (partContext != null) {
           return [
             StackChild("part-context-popover", partContext, 0.0, 0.0, 3,

@@ -68,6 +68,12 @@ interface WorkbenchHost {
   /** Most recent reported failure message currently shown in the status bar, or null. */
   public function lastFailureMessage():Null<String>;
 
+  /** Current main viewport width in logical pixels for responsive panel layouts. */
+  public function viewportWidthPx():Float;
+
+  /** Formatted shortcut suffix (e.g. `" (Ctrl+Z)"`) for tooltips, or empty string. */
+  public function shortcutHint(commandId:String):String;
+
   /** The key of the row selected in the scene tree, or null when there is none. */
   public function selectedTreeKey():Null<String>;
 

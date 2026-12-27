@@ -5,13 +5,13 @@ import app.core.workbench.WorkbenchDescriptor;
 
 import app.Main.ReferenceEditorApp;
 import app.editor.commands.MachiningCommands;
-import app.editor.machine.HobberScenePanel;
 import haxeon.ui.core.View;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.icons.IconName;
 import hobber.session.HobbingProgramPlayer;
 import hobber.session.HobbingSessionProvider;
+import hobber.ui.HobberScenePanel;
 import hobber.ui.HobbingGearReport;
 import hobber.ui.HobbingReportData;
 import machinekit.process.foam.WireCutSessionProvider;
@@ -85,7 +85,7 @@ class CncWorkbench {
         }
       },
         viewportHeader: (host, availableWidth) -> host is ReferenceEditorApp
-        ? HobberScenePanel.build(host, availableWidth) : null,
+        ? HobberScenePanel.build(host, host.simulation, host.session, availableWidth) : null,
         onFrameUpdate: host -> {
       if (host is ReferenceEditorApp && host.workspace.isOpen("cnc")) {
         host.cncPanel.update(host.simulation, host.session);

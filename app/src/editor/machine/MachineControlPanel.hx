@@ -5,6 +5,7 @@ import machinekit.ui.EnclosureGuardPanel;
 import app.core.ui.MachineAngleControl;
 
 import app.core.ui.MachineControlSlider;
+import app.core.ui.ReadScope;
 
 import std.Observable;
 

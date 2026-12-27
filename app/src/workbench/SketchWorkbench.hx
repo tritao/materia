@@ -5,8 +5,8 @@ import app.core.workbench.WorkbenchDescriptor;
 
 import app.Main.ReferenceEditorApp;
 import app.editor.sketch.SketchCommands;
-import app.editor.sketch.SketchPanel;
 import cadkit.sketch.edit.SketchConstrainer;
+import cadkit.ui.SketchPanel;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
@@ -24,13 +24,19 @@ class SketchWorkbench {
       {panels: [DockPanelDescriptor("sketch", "Sketch", true, true, IconName.Grid)],
       registerPanels: (_workspace, contents, host) -> {
         if (host is ReferenceEditorApp) {
-          contents.push(DockPanelContent.observing("sketch", context -> SketchPanel.build(host, context)));
+          contents.push(DockPanelContent.observing("sketch",
+            context -> SketchPanel.build(host, host.scene, SketchCommands.tools(), host.sketchFolded,
+            host.sketchPanelRevision, name -> {
+              if (host.sketchFolded.exists(name)) host.sketchFolded.remove(name);
+              else host.sketchFolded.set(name, true);
+              host.sketchPanelRevision++;
+            }, context)));
         }
       },
         viewportHudLayers: (host, availableWidth) -> {
       if (host is ReferenceEditorApp) {
-        final sketchCorner = SketchPanel.corner(host);
-        final sketchStrip = SketchPanel.strip(host);
+        final sketchCorner = SketchPanel.corner(host, host.scene);
+        final sketchStrip = SketchPanel.strip(host, host.scene, SketchCommands.tools());
         if (sketchCorner != null || sketchStrip != null) {
           final hudItems:Array<Keyed> = [];
           if (sketchCorner != null) hudItems.push(Keyed("sketch-corner", sketchCorner));

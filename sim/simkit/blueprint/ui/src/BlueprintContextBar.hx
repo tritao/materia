@@ -1,7 +1,7 @@
-package app.editor.blueprint;
+package simkit.blueprint.ui;
 
-import app.Main.ReferenceEditorApp;
 import app.core.editor.viewport.ViewportOverlayCard;
+import app.core.workbench.Workbench.WorkbenchHost;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -15,8 +15,6 @@ import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.text.Text;
-import simkit.blueprint.ui.BlueprintAssemblySession;
-import simkit.blueprint.ui.BlueprintScene;
 
 /** Snapshot summary of the interactive 3D assembly quick bar state. */
 typedef BlueprintContextBarSummary = {
@@ -49,12 +47,11 @@ class BlueprintContextBar {
   }
 
   /** Build the floating viewport overlay bar when an `.assembly.hxon` assembly is open. */
-  public static function buildLayer(app:ReferenceEditorApp):Null<View> {
-    if (app.documents.blocked() || app.simulation.isActive()) return null;
-    final blueprint = app.session.blueprintAssembly;
+  public static function buildLayer(host:WorkbenchHost, blueprint:Null<BlueprintAssemblySession>):Null<View> {
+    if (host.isDocumentBlocked() || host.isSimulationActive()) return null;
     final info = describe(blueprint);
     if (blueprint == null || info == null) return null;
-    final tokens = app.appearance.theme.tokens;
+    final tokens = host.themeTokens();
     final rowStyle = LayoutStyle {
       childGap = 6.0,
       rowGap = 4.0,
@@ -69,29 +66,29 @@ class BlueprintContextBar {
     final items:Array<Keyed> = [Keyed("bp-ctx-title", Text("Assembly", null, tokens.textSecondary)),
       Keyed("bp-snap", Button(snapLabel, null, () -> {
         _ = blueprint.togglePortSnapMode();
-        app.invalidateView();
+        host.invalidateView();
       }, true, info.snapActive ? ButtonVariant.Primary : ButtonVariant.Secondary)),
         Keyed("bp-clash", Button(clashLabel, null, () -> {
       _ = blueprint.runIntegrityCheck();
       blueprint.setIntegrityHighlightsEnabled(true);
-      BlueprintScene.applyIntegrityHighlights(app.scene, blueprint.integrityOverlay);
-      app.invalidateView();
+      BlueprintScene.applyIntegrityHighlights(host.sceneSurface, blueprint.integrityOverlay);
+      host.invalidateView();
     }, true, info.clashCount > 0 ? ButtonVariant.Primary : ButtonVariant.Secondary)),
       Keyed("bp-exp-0", Button("0%", null, () -> {
       blueprint.setExplodeFactor(0.0);
-      app.invalidateView();
+      host.invalidateView();
     }, true, info.explodePercent == 0 ? ButtonVariant.Primary : ButtonVariant.Secondary)),
       Keyed("bp-exp-50", Button("Explode 50%", null, () -> {
       blueprint.setExplodeFactor(0.5);
-      app.invalidateView();
+      host.invalidateView();
     }, true, info.explodePercent == 50 ? ButtonVariant.Primary : ButtonVariant.Secondary)),
       Keyed("bp-exp-100", Button("100%", null, () -> {
       blueprint.setExplodeFactor(1.0);
-      app.invalidateView();
+      host.invalidateView();
     }, true, info.explodePercent == 100 ? ButtonVariant.Primary : ButtonVariant.Secondary)),
       Keyed("bp-drawing", Button("2D Drawing", null, () -> {
-      _ = app.commands.execute("workspace.show.drawing");
-      app.invalidateView();
+      _ = host.commands.execute("workspace.show.drawing");
+      host.invalidateView();
     }, true, ButtonVariant.Secondary))];
     final card = ViewportOverlayCard.card([Keyed("bp-ctx-row", Row(items, rowStyle))], tokens,
       LayoutAxis.fit(0.0, 640.0), Insets(10.0, 6.0, 10.0, 6.0), 8.0, 1.0, 1.0);
