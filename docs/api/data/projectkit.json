@@ -14785,6 +14785,50 @@
      "doc": "Output of `MechanicalDrawingDocument.composeSheet`."
     },
     {
+     "name": "DrawingArc",
+     "kind": "typedef",
+     "file": "core/projectkit/drawing/src/DrawingProjection.hx",
+     "fields": [
+      {
+       "name": "cx",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "cy",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "faceName",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "radius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "startDeg",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "style",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sweepDeg",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Projected circular arc or full circle in millimetres, +Y upward, angles CCW in degrees from +X."
+    },
+    {
      "name": "DrawingAssocDimInput",
      "kind": "class",
      "file": "core/projectkit/drawing/src/MechanicalDrawingDocument.hx",
@@ -15960,6 +16004,12 @@
      "kind": "typedef",
      "file": "core/projectkit/drawing/src/DrawingProjection.hx",
      "fields": [
+      {
+       "name": "arcs",
+       "kind": "var",
+       "signature": ":Array<DrawingArc>",
+       "optional": true
+      },
       {
        "name": "bounds",
        "kind": "var",

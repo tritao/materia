@@ -121,6 +121,24 @@ class DrawingSvgExporter {
         faceName: line.faceName));
     }
 
+    final arcs = drawing.arcs;
+    if (arcs != null) {
+      for (arc in arcs) {
+        final appearance = styleForLine(arc.style);
+        final markStyle = new MarkStyle(dashArray: appearance.dashArray,
+          lineCap: "round",
+          styleName: arc.style,
+          faceName: arc.faceName);
+        final paperR = round3(arc.radius * scaleFactor);
+        if (Math.abs(arc.sweepDeg) >= 359.999) {
+          push(Circle(px(arc.cx), py(arc.cy), paperR, appearance.ink, appearance.stroke), markStyle);
+        } else {
+          push(Arc(px(arc.cx), py(arc.cy), paperR, round3(-arc.startDeg), round3(-arc.sweepDeg),
+            appearance.ink, appearance.stroke), markStyle);
+        }
+      }
+    }
+
     if (hasCallouts) {
       final calloutX = round3(padLeft + geomOffsetX + drawnWidth + CALLOUT_GAP_MM);
       final calloutYs = layoutCalloutPaperY(callouts, py, padTop + 2.0, padTop + bodyHeight - 2.0);
@@ -488,8 +506,22 @@ class DrawingSvgExporter {
   }
 
   static function validateView(drawing:ProjectedDrawingView):String {
-    if (drawing == null || drawing.bounds == null || drawing.lines == null || drawing.lines.length == 0) {
+    if (drawing == null || drawing.bounds == null) {
       return "Drawing SVG export needs a projected view with linework";
+    }
+    final hasLines = drawing.lines != null && drawing.lines.length > 0;
+    final arcs = drawing.arcs;
+    final hasArcs = arcs != null && arcs.length > 0;
+    if (!hasLines && !hasArcs) {
+      return "Drawing SVG export needs a projected view with linework";
+    }
+    if (arcs != null) {
+      for (arc in arcs) {
+        if (!Math.isFinite(arc.cx) || !Math.isFinite(arc.cy) || !Math.isFinite(arc.radius) || arc.radius <= 0
+          || !Math.isFinite(arc.startDeg) || !Math.isFinite(arc.sweepDeg)) {
+          return "Drawing SVG export received an invalid arc primitive";
+        }
+      }
     }
     return "";
   }
@@ -499,11 +531,23 @@ class DrawingSvgExporter {
     var minY = Math.POSITIVE_INFINITY;
     var maxX = Math.NEGATIVE_INFINITY;
     var maxY = Math.NEGATIVE_INFINITY;
-    for (line in drawing.lines) {
-      minX = Math.min(minX, Math.min(line.x1, line.x2));
-      minY = Math.min(minY, Math.min(line.y1, line.y2));
-      maxX = Math.max(maxX, Math.max(line.x1, line.x2));
-      maxY = Math.max(maxY, Math.max(line.y1, line.y2));
+    if (drawing.lines != null) {
+      for (line in drawing.lines) {
+        minX = Math.min(minX, Math.min(line.x1, line.x2));
+        minY = Math.min(minY, Math.min(line.y1, line.y2));
+        maxX = Math.max(maxX, Math.max(line.x1, line.x2));
+        maxY = Math.max(maxY, Math.max(line.y1, line.y2));
+      }
+    }
+    final arcs = drawing.arcs;
+    if (arcs != null) {
+      for (arc in arcs) {
+        final ab = DrawingProjection.arcBounds(arc);
+        minX = Math.min(minX, ab.minX);
+        minY = Math.min(minY, ab.minY);
+        maxX = Math.max(maxX, ab.maxX);
+        maxY = Math.max(maxY, ab.maxY);
+      }
     }
     return {
       minX: minX,

@@ -1,7 +1,10 @@
 import drawingkit.Sheet;
 import drawingkit.Sheet.DrawingRevision;
+import drawingkit.Sheet.Mark;
 import drawingkit.Sheet.SheetDetails;
+import drawingkit.SheetDxf;
 import drawingkit.SheetPdf;
+import drawingkit.SheetSnap;
 import drawingkit.SheetSvg;
 import projectkit.drawing.DrawingProjection;
 import projectkit.drawing.DrawingProjection.DrawingViewSpec;
@@ -260,16 +263,21 @@ class DrawingProjectionTests {
       "a face-on section projects a closed square boundary");
 
     final threaded = DrawingProjection.project(part, 0.001, {id: "thread-end", direction: [0, 0, 1], up: [0, 1, 0]});
-    check([for (line in threaded.lines) if (line.faceName == thread.faceName
-      && line.style == "thread-major") line].length == 64,
-      "an end-on internal thread draws the minor diameter as a full major-weight circle");
-    check([for (line in threaded.lines) if (line.faceName == thread.faceName
-      && line.style == "thread-minor") line].length == 48,
-      "an end-on internal thread draws the nominal major diameter as a three-quarter thin circle");
+    final threadedArcs = threaded.arcs ?? [];
+    final threadMajorArcs = [for (a in threadedArcs) if (a.faceName == thread.faceName
+      && a.style == "thread-major") a];
+    final threadMinorArcs = [for (a in threadedArcs) if (a.faceName == thread.faceName
+      && a.style == "thread-minor") a];
+    check(threadMajorArcs.length == 1 && Math.abs(Math.abs(threadMajorArcs[0].sweepDeg) - 360.0) < 1e-4
+      && [for (line in threaded.lines) if (line.faceName == thread.faceName) line].length == 0,
+      "an end-on internal thread draws the minor diameter as a single native full major-weight circle");
+    check(threadMinorArcs.length == 1 && Math.abs(Math.abs(threadMinorArcs[0].sweepDeg) - 270.0) < 1e-4,
+      "an end-on internal thread draws the nominal major diameter as a single native three-quarter thin arc");
     final blindBottom = DrawingProjection.project(part,
       0.001,
       {id: "blind-hole-bottom", direction: [0, 0, -1], up: [0, 1, 0]});
-    check([for (line in blindBottom.lines) if (line.faceName == thread.faceName) line].length == 0,
+    check([for (line in blindBottom.lines) if (line.faceName == thread.faceName) line].length == 0
+      && [for (arc in blindBottom.arcs ?? []) if (arc.faceName == thread.faceName) arc].length == 0,
       "a blind thread has no end symbol when viewed from its closed end");
     final throughThread:ThreadRenderData = {
       faceName: thread.faceName,
@@ -289,9 +297,11 @@ class DrawingProjectionTests {
     final throughBottom = DrawingProjection.project(part,
       0.001,
       {id: "through-hole-bottom", direction: [0, 0, -1], up: [0, 1, 0]});
-    check([for (line in throughTop.lines) if (line.faceName == thread.faceName) line].length == 112
-      && [for (line in throughBottom.lines) if (line.faceName == thread.faceName) line].length == 112,
-      "a through thread has conventional end symbols from either open end");
+    check([for (arc in throughTop.arcs ?? []) if (arc.faceName == thread.faceName) arc].length == 2
+      && [for (arc in throughBottom.arcs ?? []) if (arc.faceName == thread.faceName) arc].length == 2
+      && [for (line in throughTop.lines) if (line.faceName == thread.faceName) line].length == 0
+      && [for (line in throughBottom.lines) if (line.faceName == thread.faceName) line].length == 0,
+      "a through thread emits native end circle and 3/4 arc symbols from either open end");
     part = withThreads(part, [thread]);
     check(threaded.callouts.length == 1 && threaded.callouts[0].text.contains("M6 × 1")
       && threaded.callouts[0].text.contains("6H") && threaded.callouts[0].text.contains("8 mm deep"),
@@ -380,18 +390,22 @@ class DrawingProjectionTests {
       "a partial external thread retains its named interval, major/minor sides and end limit");
     final externalEndView = DrawingProjection.project(part,
       0.001, {id: "shaft-end", direction: [1, 0, 0], up: [0, 1, 0]});
-    check([for (line in externalEndView.lines) if (line.faceName == externalThread.faceName
-      && line.style == "thread-major") line].length == 64,
-      "an end-on external thread draws the nominal major diameter as a full circle");
-    check([for (line in externalEndView.lines) if (line.faceName == externalThread.faceName
-      && line.style == "thread-minor") line].length == 48,
-      "an end-on external thread draws the minor diameter as a three-quarter thin circle");
+    final extEndArcs = externalEndView.arcs ?? [];
+    final extMajorArcs = [for (a in extEndArcs) if (a.faceName == externalThread.faceName
+      && a.style == "thread-major") a];
+    final extMinorArcs = [for (a in extEndArcs) if (a.faceName == externalThread.faceName
+      && a.style == "thread-minor") a];
+    check(extMajorArcs.length == 1 && Math.abs(Math.abs(extMajorArcs[0].sweepDeg) - 360.0) < 1e-4,
+      "an end-on external thread draws the nominal major diameter as a native full circle");
+    check(extMinorArcs.length == 1 && Math.abs(Math.abs(extMinorArcs[0].sweepDeg) - 270.0) < 1e-4,
+      "an end-on external thread draws the minor diameter as a native three-quarter thin arc");
     part = withThreads(part, [thread]);
     final svg = DrawingSvgExporter.svg(threaded);
-    check(svg.contains("data-style=\"thread-major\"")
+    check(svg.contains("<circle ") && svg.contains('<path d="M ')
+      && svg.contains("data-style=\"thread-major\"")
       && svg.contains("data-face-name=\"bore:cyl.side\"") && svg.contains("data-style=\"callout-leader\"")
       && svg.contains("M6 × 1") && svg.contains("width=\"210mm\"") && svg.contains("Scale "),
-      "the drawing artifact exports line styles, named-face callout, physical page dimensions and view scale");
+      "the drawing artifact exports native circle/arc tags, line styles, named-face callout, physical page dimensions and view scale");
     final renamedThread:ThreadRenderData = {
       faceName: "bore:revised.side",
       faceIndex: thread.faceIndex,
@@ -406,7 +420,7 @@ class DrawingProjectionTests {
     part = withThreads(part, [renamedThread]);
     final renamed = DrawingProjection.project(part, 0.001, {id: "renamed-hole", direction: [0, 0, 1], up: [0, 1, 0]});
     check(renamed.callouts.length == 1 && renamed.callouts[0].faceName == renamedThread.faceName
-      && [for (line in renamed.lines) if (line.faceName == renamedThread.faceName) line].length == 112,
+      && [for (arc in renamed.arcs ?? []) if (arc.faceName == renamedThread.faceName) arc].length == 2,
       "projected symbols and callouts follow the edited named face from the same thread packet");
     rejects(() -> DrawingProjection.project(part, 0.001, {id: "bad", direction: [0, 0, 0], up: [0, 1, 0]}),
       "drawing views reject a zero projection direction");
@@ -513,7 +527,7 @@ class DrawingProjectionTests {
       && multiDxf.contains("PARTS LIST")
       && multiDxf.contains("EOF"),
       "DrawingSvgExporter.dxf renders R12 ASCII DXF with engineering layers, dashed linetypes, and BOM text");
-    check(drawingkit.SheetDxf.toR12Ascii("⌖ ∅0.1 ±0.05 90°") == "POS %%C0.1 %%P0.05 90%%D",
+    check(SheetDxf.toR12Ascii("⌖ ∅0.1 ±0.05 90°") == "POS %%C0.1 %%P0.05 90%%D",
       "SheetDxf.toR12Ascii maps Unicode engineering and GD&T symbols to standard DXF R12 ASCII");
 
     check(DrawingSvgExporter.toSheet([]).isErr(), "toSheet rejects an empty view list");
@@ -664,6 +678,149 @@ class DrawingProjectionTests {
       && composed.sheet.viewportById("Detail B") != null
       && composed.snapTargets.length > 0,
       "MechanicalDrawingDocument.composeSheet attaches section cut, detail viewport, annotations, and snap targets");
+
+    // Native HLR circular loop consolidation + end-on SVG/DXF/SheetSnap parity + octagon/ellipse rejection.
+    final boreEdges:Array<Array<Float>> = [
+      // Outer 40x40 square on top face z=12
+      [-20.0, -20.0, 12.0, 20.0, -20.0, 12.0],
+      [20.0, -20.0, 12.0, 20.0, 20.0, 12.0],
+      [20.0, 20.0, 12.0, -20.0, 20.0, 12.0],
+      [-20.0, 20.0, 12.0, -20.0, -20.0, 12.0]
+    ];
+    // 24-segment circular bore centered at (5, -3) with radius 6 mm
+    final boreSegs = 24;
+    for (i in 0...boreSegs) {
+      final a0 = i * 2.0 * Math.PI / boreSegs;
+      final a1 = (i + 1) * 2.0 * Math.PI / boreSegs;
+      boreEdges.push([
+        5.0 + 6.0 * Math.cos(a0),
+        -3.0 + 6.0 * Math.sin(a0),
+        12.0,
+        5.0 + 6.0 * Math.cos(a1),
+        -3.0 + 6.0 * Math.sin(a1),
+        12.0
+      ]);
+    }
+    // Regular octagon (8 sides) centered at (-10, 10) with radius 4 mm — must stay straight lines!
+    for (i in 0...8) {
+      final a0 = i * 2.0 * Math.PI / 8.0;
+      final a1 = (i + 1) * 2.0 * Math.PI / 8.0;
+      boreEdges.push([
+        -10.0 + 4.0 * Math.cos(a0),
+        10.0 + 4.0 * Math.sin(a0),
+        12.0,
+        -10.0 + 4.0 * Math.cos(a1),
+        10.0 + 4.0 * Math.sin(a1),
+        12.0
+      ]);
+    }
+    final boreEdgeBytes = Bytes.alloc(boreEdges.length * 48);
+    for (e in 0...boreEdges.length) {
+      for (c in 0...6) boreEdgeBytes.setDouble(e * 48 + c * 8, boreEdges[e][c]);
+    }
+    final borePart:SceneArtifactPart = {
+      id: "bored-plate",
+      name: "Bored Plate",
+      red: 0.5,
+      green: 0.5,
+      blue: 0.5,
+      vertexCount: largePts.length,
+      indexCount: largeTris.length,
+      vertices: largeVerts,
+      normals: largeNorms,
+      indices: largeIdx,
+      edgeSegments: boreEdgeBytes,
+      edgeIds: Bytes.alloc(boreEdges.length * 4),
+      faceRanges: []
+    };
+    final boreTop = DrawingProjection.project(borePart, 0.001, {id: "Top", direction: [0, 0, 1], up: [0, 1, 0]});
+    final topArcs = boreTop.arcs ?? [];
+    check(topArcs.length == 1
+      && Math.abs(topArcs[0].cx - 5.0) < 1e-3
+      && Math.abs(topArcs[0].cy - (-3.0)) < 1e-3
+      && Math.abs(topArcs[0].radius - 6.0) < 1e-3
+      && Math.abs(Math.abs(topArcs[0].sweepDeg) - 360.0) < 1e-3,
+      'consolidateCircularArcs collapses 24-segment circular bore to 1 exact DrawingArc (arcs=${topArcs.length})');
+    // 4 square edges + 8 octagon edges = 12 lines preserved untouched
+    check(boreTop.lines.length == 12,
+      'square and regular octagon stay as exact DrawingLine segments (lines=${boreTop.lines.length})');
+
+    // Isometric projection turns the circle into an ellipse and must NOT falsely merge into a circular arc.
+    final inv3 = 1.0 / Math.sqrt(3.0);
+    final inv6 = 1.0 / Math.sqrt(6.0);
+    final boreIso = DrawingProjection.project(borePart, 0.001, {
+      id: "Isometric",
+      direction: [inv3, -inv3, inv3],
+      up: [-inv6, inv6, 2.0 * inv6]
+    });
+    check((boreIso.arcs ?? []).length == 0,
+      'isometric elliptical projection is not falsely merged into a circular DrawingArc');
+
+    // Native Mark.Circle in DrawingSvgExporter.toViewport, SVG <circle>, DXF CIRCLE, and exact SheetSnap circle.
+    final boreSheet = DrawingSvgExporter.toSheet([boreTop], new MechanicalSheetOptions(format: "A4")).unwrap();
+    final boreVp = boreSheet.viewportById("Top");
+    check(boreVp != null && boreVp.marks.exists(m -> m.match(Circle(_, _, _, _, _))),
+      "DrawingSvgExporter.toViewport emits native Mark.Circle for consolidated DrawingArc");
+    final boreSvg = SheetSvg.render(boreSheet).unwrap();
+    check(boreSvg.contains("<circle "), "exported mechanical SVG emits native <circle> for circular bore");
+    final boreDxf = SheetDxf.render(boreSheet).unwrap();
+    check(boreDxf.contains("0\nCIRCLE\n"), "exported mechanical DXF emits native R12 CIRCLE for circular bore");
+    final boreSnaps = SheetSnap.extract(boreSheet);
+    final snappedCircle = boreSnaps.find(s -> s.viewId == "Top" && s.kind == "circle");
+    check(snappedCircle != null
+      && Math.abs(snappedCircle.modelX - 5.0) < 0.05
+      && Math.abs(snappedCircle.modelY - (-3.0)) < 0.05
+      && Math.abs(snappedCircle.radiusModel - 6.0) < 0.05,
+      'SheetSnap.extract finds exact native circle center and radius (snap=$snappedCircle)');
+
+    // Open circular arc consolidation: 8-segment 90° corner fillet attached to straight edges.
+    final filletEdges:Array<Array<Float>> = [
+      [0.0, 0.0, 12.0, 15.0, 0.0, 12.0],
+      [20.0, 5.0, 12.0, 20.0, 20.0, 12.0],
+      [20.0, 20.0, 12.0, 0.0, 20.0, 12.0],
+      [0.0, 20.0, 12.0, 0.0, 0.0, 12.0]
+    ];
+    final filletSegs = 8;
+    for (i in 0...filletSegs) {
+      final a0 = -Math.PI / 2.0 + i * (Math.PI / 2.0) / filletSegs;
+      final a1 = -Math.PI / 2.0 + (i + 1) * (Math.PI / 2.0) / filletSegs;
+      filletEdges.push([
+        15.0 + 5.0 * Math.cos(a0),
+        5.0 + 5.0 * Math.sin(a0),
+        12.0,
+        15.0 + 5.0 * Math.cos(a1),
+        5.0 + 5.0 * Math.sin(a1),
+        12.0
+      ]);
+    }
+    final filletBytes = Bytes.alloc(filletEdges.length * 48);
+    for (e in 0...filletEdges.length) {
+      for (c in 0...6) filletBytes.setDouble(e * 48 + c * 8, filletEdges[e][c]);
+    }
+    final filletPart:SceneArtifactPart = {
+      id: "fillet-plate",
+      name: "Fillet Plate",
+      red: 0.5,
+      green: 0.5,
+      blue: 0.5,
+      vertexCount: largePts.length,
+      indexCount: largeTris.length,
+      vertices: largeVerts,
+      normals: largeNorms,
+      indices: largeIdx,
+      edgeSegments: filletBytes,
+      edgeIds: Bytes.alloc(filletEdges.length * 4),
+      faceRanges: []
+    };
+    final filletTop = DrawingProjection.project(filletPart, 0.001, {id: "Top", direction: [0, 0, 1], up: [0, 1, 0]});
+    final filletArcs = filletTop.arcs ?? [];
+    check(filletArcs.length == 1
+      && Math.abs(filletArcs[0].cx - 15.0) < 1e-3
+      && Math.abs(filletArcs[0].cy - 5.0) < 1e-3
+      && Math.abs(filletArcs[0].radius - 5.0) < 1e-3
+      && Math.abs(Math.abs(filletArcs[0].sweepDeg) - 90.0) < 1e-2
+      && filletTop.lines.length == 4,
+      'consolidateCircularArcs collapses 8-segment 90° corner fillet into 1 exact DrawingArc leaving 4 straight edges (arcs=${filletArcs.length}, lines=${filletTop.lines.length})');
 
     return assertions;
   }
