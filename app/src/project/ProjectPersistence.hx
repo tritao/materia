@@ -17,6 +17,7 @@ import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
 import materia.project.Appearance.Appearances;
 import materia.project.AtomicWrite;
+import materia.project.CanonicalJson;
 import materia.project.FileAccess;
 import materia.project.JsonText;
 import materia.project.SceneArtifact.SceneArtifactMission;
@@ -1121,7 +1122,7 @@ class ProjectPersistence {
       ?snapshot:String):SceneObjectData {
     final candidate = withoutMesh(value);
     candidate.meshSnapshot = "_";
-    final result = SceneCodec.decode(Json.print(DocumentCodec.toJsonValue({
+    final result = SceneCodec.decode(Json.print(CanonicalJson.toJsonValue({
       format: SceneCodec.FORMAT,
       version: SceneCodec.VERSION,
       materials: JsonText.parse(JsonWire.encode(MaterialLibrary.all().concat(materials)), "the material library"),

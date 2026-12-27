@@ -10,6 +10,7 @@ import cadkit.scene.CadModelDimensions;
 import cadkit.scene.CadModelTopology;
 import cadkit.scene.CadSceneGeometry;
 import cadkit.scene.CadSessionModel;
+import materia.project.CanonicalJson;
 import materia.project.FileAccess;
 import materia.project.JsonText;
 import nativekit.scene.GeometryData;
@@ -42,7 +43,7 @@ class CadImportedModel implements CadSessionModel {
   public function setSupplierProduct(product:machinekit.catalog.MotedisCatalog.MotedisProduct):Void {
     var element = document.createObject("Supplier product identity");
     element.setProperty(cadkit.parametric.TypedProperty.text(PRODUCT,
-      std.json.Json.print(DocumentCodec.toJsonValue({version: 1, product: product}))));
+      std.json.Json.print(CanonicalJson.toJsonValue({version: 1, product: product}))));
   }
 
   public function supplierProduct():Null<machinekit.catalog.MotedisCatalog.MotedisProduct> {
@@ -56,7 +57,7 @@ class CadImportedModel implements CadSessionModel {
         if (product == null || sku == null || product.string("id") != "motedis:" + sku)
           throw "Invalid supplier identity snapshot";
         return machinekit.catalog.MotedisProductCodec
-          .decode(DocumentCodec.fromJson(std.json.JsonValue.Object(product)));
+          .decode(CanonicalJson.fromJson(std.json.JsonValue.Object(product)));
       }
     }
     return null;
