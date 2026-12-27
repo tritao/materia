@@ -1,16 +1,17 @@
 package cadkit.parametric;
 
 /**
- * Feature types that packages above CadKit add to documents: castings, joint holes and other domain features.
+ * Feature types that packages above CadKit add to documents: sheet metal, castings, joint holes,
+ * and external plugin features.
  *
- * A registered type is saved and restored through its `FeatureCodec`; everything else about it (evaluation, parameters,
- * dependencies, topology references, history rows) works as for a built-in feature. A document that names a type nobody
- * registered fails to decode, naming the type; it is never skipped.
+ * Supports both a process-default registry (used by static methods for convenience) and isolated,
+ * session-scoped `FeatureTypeRegistry` instances (`new FeatureTypeRegistry()` / `.fork()`) so
+ * external or project-specific feature codecs do not leak across documents or sessions.
  */
 class FeatureTypeRegistry {
   // No `= null` initializers: Haxeon runs `__init__` before static field initializers, so explicit `= null`
   // would wipe providers registered by feature classes' `__init__` hooks.
-  @:processWide("guards the registry; made before the program has a second thread")
+  @:processWide("guards the default registry; made before the program has a second thread")
   static var lock:Null<std.thread.Mutex>;
   @:processWide("the feature types the program links, under lock")
   static var codecs:Null<Map<String, FeatureCodec>>;
@@ -21,9 +22,82 @@ class FeatureTypeRegistry {
 
   static function __init__():Void sharedLock();
 
+  final instanceLock = new std.thread.Mutex();
+  final instanceCodecs = new Map<String, FeatureCodec>();
+  final instanceProviderIds = new Map<String, Bool>();
+  final instancePendingProviders:Array<() -> Array<FeatureCodec>> = [];
+
   /**
-   * Guards the registry. It is made by whichever `__init__` comes first, this class's or a provider's; those all run on the
-   * thread that starts the program, before there is another.
+   * Creates an isolated, session-scoped feature type registry.
+   * When `includeBuiltin` is true (default), seeds it with a snapshot of all currently registered
+   * built-in/linked feature codecs; later registrations on this instance stay strictly local to it.
+   */
+  public function new(includeBuiltin:Bool = true) {
+    if (includeBuiltin) {
+      var held = sharedLock();
+      held.acquire();
+      defer held.release();
+      registerOwnTypes();
+      for (type => codec in ensureMaps()) instanceCodecs.set(type, codec);
+    }
+  }
+
+  /** Creates an independent child registry inheriting all codecs currently in this registry. */
+  public function fork():FeatureTypeRegistry {
+    var copy = new FeatureTypeRegistry(false);
+    instanceLock.acquire();
+    defer instanceLock.release();
+    drainInstanceProviders();
+    for (type => codec in instanceCodecs) copy.instanceCodecs.set(type, codec);
+    return copy;
+  }
+
+  /** Registers a lazy codec provider on this scoped registry instance. */
+  public function registerCodecProvider(id:String, provider:() -> Array<FeatureCodec>):Void {
+    if (id == null || id.trim() == "") throw new ParametricError("feature provider id must not be empty");
+    if (provider == null) throw new ParametricError("feature provider must not be null");
+    instanceLock.acquire();
+    defer instanceLock.release();
+    if (instanceProviderIds.exists(id)) return;
+    instanceProviderIds.set(id, true);
+    instancePendingProviders.push(provider);
+  }
+
+  /** Registers `codec` on this scoped registry instance without affecting other sessions. */
+  public function registerCodec(codec:FeatureCodec):Void {
+    instanceLock.acquire();
+    defer instanceLock.release();
+    drainInstanceProviders();
+    addTo(instanceCodecs, codec);
+  }
+
+  /** Whether `type` is registered in this scoped registry instance. */
+  public function has(type:String):Bool {
+    instanceLock.acquire();
+    defer instanceLock.release();
+    drainInstanceProviders();
+    return instanceCodecs.exists(type);
+  }
+
+  /** Looks up the codec for `type` in this scoped registry instance. */
+  public function resolve(type:String):Null<FeatureCodec> {
+    instanceLock.acquire();
+    defer instanceLock.release();
+    drainInstanceProviders();
+    return instanceCodecs.get(type);
+  }
+
+  function drainInstanceProviders():Void {
+    if (instancePendingProviders.length == 0) return;
+    var pending = instancePendingProviders.copy();
+    instancePendingProviders.truncate(0);
+    for (provider in pending) {
+      for (codec in provider()) addTo(instanceCodecs, codec);
+    }
+  }
+
+  /**
+   * Guards the default registry. Made by whichever `__init__` comes first, this class's or a provider's.
    */
   static function sharedLock():std.thread.Mutex {
     var known = lock;
@@ -68,34 +142,29 @@ class FeatureTypeRegistry {
     pending.push(provider);
   }
 
-  /**
-   * Runs any registered lazy codec providers that have not been drained yet. Called with the lock held, so that no other
-   * thread looks a type up while its provider is still running.
-   */
   static function registerOwnTypes():Void {
     var pending = pendingProviders;
     if (pending == null || pending.length == 0) return;
     pendingProviders = [];
     for (provider in pending) {
-      for (codec in provider()) add(codec);
+      for (codec in provider()) addTo(ensureMaps(), codec);
     }
   }
 
-  /** Register `codec` for its type. Registering the same codec again is a no-op; another codec for a taken type throws. */
+  /** Register `codec` on the default process registry. */
   public static function register(codec:FeatureCodec):Void {
     var held = sharedLock();
     held.acquire();
     defer held.release();
     registerOwnTypes();
-    add(codec);
+    addTo(ensureMaps(), codec);
   }
 
-  static function add(codec:FeatureCodec):Void {
+  static function addTo(map:Map<String, FeatureCodec>, codec:FeatureCodec):Void {
     if (codec == null) throw new ParametricError("feature codec must not be null");
     var type = codec.type();
     if (type == null || type.trim() == "" || type != type.trim())
       throw new ParametricError("feature type name must be non-empty without surrounding spaces");
-    var map = ensureMaps();
     var existing = map.get(type);
     if (existing == codec) return;
     if (existing != null) throw new ParametricError("feature type is already registered: " + type);
@@ -118,14 +187,11 @@ class FeatureTypeRegistry {
     return ensureMaps().get(type);
   }
 
-  /** Registered type names, sorted. */
-  public static function types():Array<String> {
-    var held = sharedLock();
-    held.acquire();
-    defer held.release();
-    registerOwnTypes();
-    var result = [for (type in ensureMaps().keys()) type];
-    std.Comparison.sort(result);
-    return result;
-  }
+  /** Looks up `type` in `registry` when supplied, otherwise falls back to the default registry. */
+  public static function resolveOrDefault(type:String, ?registry:FeatureTypeRegistry):Null<FeatureCodec>
+    return registry != null ? registry.resolve(type) : codec(type);
+
+  /** Checks whether `type` is registered in `registry` when supplied, otherwise the default registry. */
+  public static function isRegisteredOrDefault(type:String, ?registry:FeatureTypeRegistry):Bool
+    return registry != null ? registry.has(type) : isRegistered(type);
 }

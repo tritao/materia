@@ -4,6 +4,8 @@ import cadkit.Shape;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.DocumentHxonProjection;
+import cadkit.parametric.DocumentHxonSchema.HxonPart;
+import cadkit.parametric.DocumentHxonSchema.HxonPartBody;
 import cadkit.parametric.DocumentHxonSchema.HxonPartSheetBase;
 import cadkit.parametric.DocumentHxonSchema.HxonPartSheetCorner;
 import cadkit.parametric.DocumentHxonSchema.HxonPartSheetFlange;
@@ -11,30 +13,40 @@ import cadkit.parametric.DocumentHxonSchema.HxonPartSheetHem;
 import cadkit.parametric.DocumentHxonSchema.HxonPartSheetRip;
 import cadkit.parametric.Feature;
 import cadkit.parametric.ParametricError;
-import cadkit.parametric.SheetMetalHxonExtension;
-import cadkit.parametric.SheetMetalHxonExtension.HxonSheetBuildResult;
+import cadkit.parametric.PartHxonExtension;
+import cadkit.parametric.PartHxonExtension.PartHxonBuildResult;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import drawingkit.dxf.Dxf;
 import drawingkit.dxf.Svg;
 import materialkit.MaterialLibrary;
 import materialkit.sheetmetal.KFactorTable;
+import std.document.Block;
 import std.expression.Context;
 import std.expression.Evaluator;
+import std.schema.BlockHeader;
 import std.schema.Schema;
 
 /** Sheet-metal `.part.hxon` extension and flat-pattern helpers layered above `cadkit`. */
-class SheetHxon implements SheetMetalHxonExtension {
+class SheetHxon implements PartHxonExtension {
   static final instance = new SheetHxon();
+  static final KINDS = ["sheetBase", "sheetFlange", "sheetHem", "sheetRip", "sheetCorner"];
 
   function new() {}
 
-  /** Shared stateless `SheetMetalHxonExtension` implementation for `DocumentHxon.parse`. */
-  public static function extension():SheetMetalHxonExtension return instance;
+  /** Shared stateless `PartHxonExtension` implementation for `DocumentHxon.parse`. */
+  public static function extension():PartHxonExtension return instance;
+
+  /** Convenience single-element extension list for `DocumentHxon` / `HxonReferenceRepair`. */
+  public static function extensions():Array<PartHxonExtension> return [instance];
+
+  public function id():String return "cadkit.sheetmetal";
+
+  public function blockKinds():Array<String> return KINDS;
 
   /** Convenience wrapper parsing `.part.hxon` with sheet-metal blocks enabled. */
   public static function parse(source:String, ?schema:Schema, ?context:Context,
       ?onFailure:(String) -> Void):Result<DocumentHxon, String>
-    return DocumentHxon.parse(source, schema, context, onFailure, instance);
+    return DocumentHxon.parse(source, schema, context, onFailure, [instance]);
 
   /** Active sheet-metal output feature, or null when this part is not a sheet-metal part. */
   @:borrowed public static function sheetFeature(doc:DocumentHxon):Null<SheetFeature>
@@ -61,8 +73,54 @@ class SheetHxon implements SheetMetalHxonExtension {
     return svg ? Svg.write(drawing) : Dxf.write(drawing);
   }
 
-  public function compileSheetBase(path:String, data:HxonPartSheetBase, doc:Document, mmPerUnit:Float,
-      compileRef:(key:String, owner:String) -> Feature):HxonSheetBuildResult {
+  public function compileBlock(kind:String, path:String, _block:Block, part:HxonPart, doc:Document, mmPerUnit:Float,
+      compileRef:(key:String, owner:String) -> Feature):Null<PartHxonBuildResult> {
+    return switch kind {
+      case "sheetBase":
+        final data = findByPath(part.sheetBase, part.body, b -> b.sheetBase, item -> item.header, path)
+          ?? throw new ParametricError('Missing sheetBase at $path');
+        compileSheetBase(path, data, doc, mmPerUnit, compileRef);
+      case "sheetFlange":
+        final data = findByPath(part.sheetFlange, part.body, b -> b.sheetFlange, item -> item.header, path)
+          ?? throw new ParametricError('Missing sheetFlange at $path');
+        compileSheetFlange(path, data, doc, mmPerUnit, compileRef);
+      case "sheetHem":
+        final data = findByPath(part.sheetHem, part.body, b -> b.sheetHem, item -> item.header, path)
+          ?? throw new ParametricError('Missing sheetHem at $path');
+        compileSheetHem(path, data, doc, mmPerUnit, compileRef);
+      case "sheetRip":
+        final data = findByPath(part.sheetRip, part.body, b -> b.sheetRip, item -> item.header, path)
+          ?? throw new ParametricError('Missing sheetRip at $path');
+        compileSheetRip(path, data, doc, mmPerUnit, compileRef);
+      case "sheetCorner":
+        final data = findByPath(part.sheetCorner, part.body, b -> b.sheetCorner, item -> item.header, path)
+          ?? throw new ParametricError('Missing sheetCorner at $path');
+        compileSheetCorner(path, data, doc, mmPerUnit, compileRef);
+      default:
+        null;
+    };
+  }
+
+  static function findByPath<T>(topLevel:Array<T>, bodies:Array<HxonPartBody>, fromBody:(HxonPartBody) -> Array<T>,
+      headerOf:(T) -> BlockHeader, path:String):Null<T> {
+    for (item in topLevel) {
+      if (headerPath(headerOf(item)) == path) return item;
+    }
+    for (body in bodies) {
+      for (item in fromBody(body)) {
+        if (headerPath(headerOf(item)) == path) return item;
+      }
+    }
+    return null;
+  }
+
+  static function headerPath(header:BlockHeader):String {
+    final id = header.id;
+    return id != null ? '${header.kind}.id_$id' : header.kind;
+  }
+
+  function compileSheetBase(path:String, data:HxonPartSheetBase, doc:Document, mmPerUnit:Float,
+      compileRef:(key:String, owner:String) -> Feature):PartHxonBuildResult {
     final sketch = compileRef(data.source, 'sheetBase "$path" source') as? ConstrainedSketchFeature
       ?? throw new ParametricError('sheetBase "$path" requires a constrained sketch source');
     final stock = buildSheetMaterial(data.material, data.thickness.value / mmPerUnit, data.k_factor,
@@ -78,8 +136,8 @@ class SheetHxon implements SheetMetalHxonExtension {
     };
   }
 
-  public function compileSheetFlange(path:String, data:HxonPartSheetFlange, doc:Document, mmPerUnit:Float,
-      compileRef:(key:String, owner:String) -> Feature):HxonSheetBuildResult {
+  function compileSheetFlange(path:String, data:HxonPartSheetFlange, doc:Document, mmPerUnit:Float,
+      compileRef:(key:String, owner:String) -> Feature):PartHxonBuildResult {
     final source = sheetInput(compileRef, data.source, 'sheetFlange "$path" source');
     final ref = new SheetEdgeReference(data.wall, data.edge_id);
     final radiusVal:Null<Float> = data.radius == null ? null : data.radius.value / mmPerUnit;
@@ -103,8 +161,8 @@ class SheetHxon implements SheetMetalHxonExtension {
     };
   }
 
-  public function compileSheetHem(path:String, data:HxonPartSheetHem, doc:Document, mmPerUnit:Float,
-      compileRef:(key:String, owner:String) -> Feature):HxonSheetBuildResult {
+  function compileSheetHem(path:String, data:HxonPartSheetHem, doc:Document, mmPerUnit:Float,
+      compileRef:(key:String, owner:String) -> Feature):PartHxonBuildResult {
     final source = sheetInput(compileRef, data.source, 'sheetHem "$path" source');
     final ref = new SheetEdgeReference(data.wall, data.edge_id);
     final hemSpec:HemSpec = switch data.type {
@@ -125,8 +183,8 @@ class SheetHxon implements SheetMetalHxonExtension {
     };
   }
 
-  public function compileSheetRip(path:String, data:HxonPartSheetRip, doc:Document, _mmPerUnit:Float,
-      compileRef:(key:String, owner:String) -> Feature):HxonSheetBuildResult {
+  function compileSheetRip(path:String, data:HxonPartSheetRip, doc:Document, _mmPerUnit:Float,
+      compileRef:(key:String, owner:String) -> Feature):PartHxonBuildResult {
     final source = sheetInput(compileRef, data.source, 'sheetRip "$path" source');
     final feat = doc.add(new SheetRipFeature(source, data.bend));
     return {
@@ -138,8 +196,8 @@ class SheetHxon implements SheetMetalHxonExtension {
     };
   }
 
-  public function compileSheetCorner(path:String, data:HxonPartSheetCorner, doc:Document, mmPerUnit:Float,
-      compileRef:(key:String, owner:String) -> Feature):HxonSheetBuildResult {
+  function compileSheetCorner(path:String, data:HxonPartSheetCorner, doc:Document, mmPerUnit:Float,
+      compileRef:(key:String, owner:String) -> Feature):PartHxonBuildResult {
     final source = sheetInput(compileRef, data.source, 'sheetCorner "$path" source');
     final first = new SheetEdgeReference(data.first_wall, data.first_edge);
     final second = new SheetEdgeReference(data.second_wall, data.second_edge);

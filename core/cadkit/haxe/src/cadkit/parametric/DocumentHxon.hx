@@ -62,7 +62,7 @@ class DocumentHxon implements std.Disposable {
   final datumPlanes:Map<String, Plane>;
   final datumAxes:Map<String, DatumAxisData>;
   final hasProjections:Bool;
-  public final sheetMetal:Null<SheetMetalHxonExtension>;
+  public final extensions:Array<PartHxonExtension>;
 
   function new(hxon:HxonDocument<HxonPart>,
       compiled:CompileOutput,
@@ -71,7 +71,7 @@ class DocumentHxon implements std.Disposable {
       lastDirtyFeatureBlockIds:Array<String>,
       lastRecomputedFeatureCount:Int,
       lastEditWasIncremental:Bool,
-      ?sheetMetal:SheetMetalHxonExtension) {
+      ?extensions:Array<PartHxonExtension>) {
     this.hxon = hxon;
     this.document = compiled.document;
     this.hasProjections = compiled.hasProjections;
@@ -86,7 +86,7 @@ class DocumentHxon implements std.Disposable {
     this.lastDirtyFeatureBlockIds = lastDirtyFeatureBlockIds;
     this.lastRecomputedFeatureCount = lastRecomputedFeatureCount;
     this.lastEditWasIncremental = lastEditWasIncremental;
-    this.sheetMetal = sheetMetal;
+    this.extensions = extensions ?? [];
   }
 
   public var binding:Binding<HxonPart> {
@@ -229,7 +229,7 @@ class DocumentHxon implements std.Disposable {
       final entry = entriesByPath.get(key) ?? entriesByBlockId.get(key);
       if (entry != null && entry.solid) solids.push(entry);
     }
-    final source = DocumentHxonCompiler.baseSolid(removed.outputFeature, sheetMetal);
+    final source = DocumentHxonCompiler.baseSolid(removed.outputFeature, extensions);
     final base = source == null ? null : solids.find(entry -> entry.outputFeature == source);
     final key = owner.id ?? hxon.blockPath(owner);
     final declared = body?.output ?? part.output;
@@ -428,39 +428,39 @@ class DocumentHxon implements std.Disposable {
   /* A suppressed finishing operation exposes its base solid, never its tool or sketch. */
   /** Parse a `.part.hxon` source string and compile it to a live `cadkit.parametric.Document`. */
   public static function parse(source:String, ?schema:Schema, ?context:Context,
-      ?onFailure:(String) -> Void, ?sheetMetal:SheetMetalHxonExtension):Result<DocumentHxon, String> {
+      ?onFailure:(String) -> Void, ?extensions:Array<PartHxonExtension>):Result<DocumentHxon, String> {
     final resolvedContext = context ?? Units.metricMm();
     final doc = schema == null
       ? try DocumentHxonSchema.open(source, resolvedContext)
       : try HxonDocument.open<HxonPart>(source, schema, resolvedContext);
-    return buildFresh(doc, onFailure, null, sheetMetal);
+    return buildFresh(doc, onFailure, null, extensions);
   }
 
   /** Compile an already-bound `HxonDocument<HxonPart>` into a fresh live `cadkit.parametric.Document`. */
   public static function fromHxonDocument(hxon:HxonDocument<HxonPart>,
-      ?sheetMetal:SheetMetalHxonExtension):Result<DocumentHxon, String> {
-    return buildFresh(hxon, null, null, sheetMetal);
+      ?extensions:Array<PartHxonExtension>):Result<DocumentHxon, String> {
+    return buildFresh(hxon, null, null, extensions);
   }
 
   /** Load a `.part.hxon` file from disk and compile it to a live `cadkit.parametric.Document`. */
   public static function loadFile(path:String, ?schema:Schema, ?context:Context,
-      ?sheetMetal:SheetMetalHxonExtension):Result<DocumentHxon, String> {
+      ?extensions:Array<PartHxonExtension>):Result<DocumentHxon, String> {
     final source = switch Files.readText(path) {
       case Ok(text): text;
       case Err(error): return Err('Failed to read $path: $error');
     };
-    return parse(source, schema, context, null, sheetMetal);
+    return parse(source, schema, context, null, extensions);
   }
 
   /** Evaluate only the replacement pick's producer and its dependencies. The consumer may be broken. */
   @:allow(cadkit.parametric.HxonReferenceRepair)
   static function repairSupport(hxon:HxonDocument<HxonPart>, producer:String,
-      ?sheetMetal:SheetMetalHxonExtension):Result<DocumentHxon, String>
-    return buildFresh(hxon, null, producer, sheetMetal);
+      ?extensions:Array<PartHxonExtension>):Result<DocumentHxon, String>
+    return buildFresh(hxon, null, producer, extensions);
 
   static function buildFresh(hxon:HxonDocument<HxonPart>, ?onFailure:(String) -> Void,
-      ?producer:String, ?sheetMetal:SheetMetalHxonExtension):Result<DocumentHxon, String> {
-    final compiled = try DocumentHxonCompiler.compile(hxon.binding, onFailure, producer, sheetMetal);
+      ?producer:String, ?extensions:Array<PartHxonExtension>):Result<DocumentHxon, String> {
+    final compiled = try DocumentHxonCompiler.compile(hxon.binding, onFailure, producer, extensions);
     final dirtyIds:Array<String> = [];
     for (id in compiled.entriesByBlockId.keys()) dirtyIds.push(id);
     return Ok(new DocumentHxon(hxon,
@@ -470,7 +470,7 @@ class DocumentHxon implements std.Disposable {
       dirtyIds,
       compiled.document.lastRecomputeFeatureCount,
       false,
-      sheetMetal));
+      extensions));
   }
 
   /** Look up an authored HXON block by its `#id`. */
@@ -507,7 +507,7 @@ class DocumentHxon implements std.Disposable {
   public function edit(changes:Array<{field:Field, value:Value}>):Result<DocumentHxon, String> {
     var projection:Null<ProjectionResult> = null;
     final nextHxon = try hxon.editProjected(changes, evaluator -> {
-      projection = DocumentHxonProjection.analyzeIncremental(entriesByPath, hasProjections, evaluator, sheetMetal);
+      projection = DocumentHxonProjection.analyzeIncremental(entriesByPath, hasProjections, evaluator, extensions);
       return null;
     });
 
@@ -515,7 +515,7 @@ class DocumentHxon implements std.Disposable {
     if (proj != null && proj.canApplyInPlace) {
       return applyIncrementalRecompute(nextHxon, proj);
     }
-    return buildFresh(nextHxon, null, null, sheetMetal);
+    return buildFresh(nextHxon, null, null, extensions);
   }
 
   /** Losslessly edit a single literal field by block `#id` (or block path) and field name. */
@@ -532,37 +532,37 @@ class DocumentHxon implements std.Disposable {
       fieldName:String,
       expressionText:String,
       ?replace:String):Result<DocumentHxon, String> {
-    return buildFresh(try hxon.setField(blockId, fieldName, expressionText, replace), null, null, sheetMetal);
+    return buildFresh(try hxon.setField(blockId, fieldName, expressionText, replace), null, null, extensions);
   }
 
   /** Losslessly remove an optional field assignment via `HxonDocument.removeField` and recompile. */
   public function removeField(blockId:String, fieldName:String):Result<DocumentHxon, String> {
-    return buildFresh(try hxon.removeField(blockId, fieldName), null, null, sheetMetal);
+    return buildFresh(try hxon.removeField(blockId, fieldName), null, null, extensions);
   }
 
   /** Apply structural edits (`Rename`, `Move`, `Insert`, `Delete`) and recompile the part document. */
   public function restructure(changes:Array<StructureEdit>):Result<DocumentHxon, String> {
-    return buildFresh(try hxon.restructure(changes), null, null, sheetMetal);
+    return buildFresh(try hxon.restructure(changes), null, null, extensions);
   }
 
   /** Rename a block's primary label losslessly and rewrite all references to its 2-segment path. */
   public function renameBlock(blockId:String, newLabel:String):Result<DocumentHxon, String> {
-    return buildFresh(try hxon.renameBlock(blockId, newLabel), null, null, sheetMetal);
+    return buildFresh(try hxon.renameBlock(blockId, newLabel), null, null, extensions);
   }
 
   /** Move a feature block to a different `body` or back to root `part` losslessly. */
   public function moveBlock(blockId:String, targetParentId:String):Result<DocumentHxon, String> {
-    return buildFresh(try hxon.moveBlock(blockId, targetParentId), null, null, sheetMetal);
+    return buildFresh(try hxon.moveBlock(blockId, targetParentId), null, null, extensions);
   }
 
   /** Insert a new child block fragment into `parentBlockId` losslessly and recompile. */
   public function insertBlock(parentBlockId:String, blockSource:String):Result<DocumentHxon, String> {
-    return buildFresh(try hxon.insertBlock(parentBlockId, blockSource), null, null, sheetMetal);
+    return buildFresh(try hxon.insertBlock(parentBlockId, blockSource), null, null, extensions);
   }
 
   /** Delete an unreferenced block losslessly and recompile. */
   public function deleteBlock(blockId:String):Result<DocumentHxon, String> {
-    return buildFresh(try hxon.deleteBlock(blockId), null, null, sheetMetal);
+    return buildFresh(try hxon.deleteBlock(blockId), null, null, extensions);
   }
 
   /** Release the underlying `cadkit.parametric.Document` native OCCT resources (idempotent). */
@@ -580,7 +580,7 @@ class DocumentHxon implements std.Disposable {
       for (path in proj.dirtyPaths) {
         final entry = entriesByPath.get(path);
         if (entry == null) continue;
-        DocumentHxonProjection.applyDirtyFeatureParameters(entry, evaluator, mmPerUnit, sheetMetal);
+        DocumentHxonProjection.applyDirtyFeatureParameters(entry, evaluator, mmPerUnit, extensions);
       }
       document.recompute();
       DocumentHxonCompiler.checkSolidOperations(entriesByPath);
@@ -600,7 +600,7 @@ class DocumentHxon implements std.Disposable {
         proj.dirtyBlockIds,
         document.lastRecomputeFeatureCount,
         true,
-        sheetMetal));
+        extensions));
     } catch (error:Exception) {
       transaction.cancel();
       return Err(error.message);

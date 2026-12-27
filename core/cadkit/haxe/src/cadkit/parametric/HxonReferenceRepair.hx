@@ -62,7 +62,7 @@ class HxonReferenceRepair {
   }
 
   /** Probe each available producer once. Blocked consumers are retried after upstream repairs. */
-  public static function broken(source:String, ?sheetMetal:SheetMetalHxonExtension):Array<HxonPickTarget> {
+  public static function broken(source:String, ?extensions:Array<PartHxonExtension>):Array<HxonPickTarget> {
     final hxon = switch DocumentHxonSchema.open(source, Units.metricMm()) {
       case Ok(value): value;
       case Err(_): return [];
@@ -83,7 +83,7 @@ class HxonReferenceRepair {
         if (blocked.exists(target.producer)) continue;
         var support = supports.get(target.producer);
         if (support == null) {
-          switch DocumentHxon.repairSupport(hxon, target.producer, sheetMetal) {
+          switch DocumentHxon.repairSupport(hxon, target.producer, extensions) {
             case Ok(doc):
               supports.set(target.producer, doc);
               support = doc;
@@ -127,19 +127,19 @@ class HxonReferenceRepair {
 
   /** A temporary evaluation for display only. The caller owns the returned document. */
   public static function preview(source:String, feature:String,
-      ?sheetMetal:SheetMetalHxonExtension):Result<DocumentHxon, String> {
+      ?extensions:Array<PartHxonExtension>):Result<DocumentHxon, String> {
     final hxon = try DocumentHxonSchema.open(source, Units.metricMm());
-    return DocumentHxon.repairSupport(hxon, feature, sheetMetal);
+    return DocumentHxon.repairSupport(hxon, feature, extensions);
   }
 
   public static function open(source:String, ownerId:String, id:String,
-      ?sheetMetal:SheetMetalHxonExtension):Result<HxonReferenceRepair, String> {
+      ?extensions:Array<PartHxonExtension>):Result<HxonReferenceRepair, String> {
     final hxon = try DocumentHxonSchema.open(source, Units.metricMm());
     final owner = hxon.blockById(ownerId);
     if (owner == null) return Err("Missing feature to repair");
     final target = targets(owner).find(t -> t.id == id);
     if (target == null) return Err("Select a named face or edge reference");
-    final support = try DocumentHxon.repairSupport(hxon, target.producer, sheetMetal);
+    final support = try DocumentHxon.repairSupport(hxon, target.producer, extensions);
     return Ok(new HxonReferenceRepair(target, support));
   }
 

@@ -71,6 +71,7 @@ class ServiceReview {
     if (routes.length == 0 && plan.building.serviceBoxes.length == 0) return Ok(result);
     final boxes = OrientedBox.openings(plan.building).concat(OrientedBox.roofing(plan.building));
     ext?.collectServiceClashes(plan.building, boxes, result);
+    for (bext in plan.extensions) bext.collectServiceClashes(plan.building, boxes, result);
     for (b in plan.building.beams)
       boxes.push(OrientedBox.aligned(b.spec.id, [b.left, b.south, b.bottom], [b.sizeX(), b.sizeY(), b.spec.depth]));
     for (c in plan.building.columns)

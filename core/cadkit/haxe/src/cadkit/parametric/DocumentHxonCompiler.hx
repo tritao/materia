@@ -65,7 +65,7 @@ typedef CompileOutput = {
 @:allow(cadkit.parametric.DocumentHxonProjection)
 class DocumentHxonCompiler {
   /** The solid an operation modifies, or null for one that starts a new solid. */
-  static function baseSolid(feature:Feature, ?sheetMetal:SheetMetalHxonExtension):Null<Feature> {
+  static function baseSolid(feature:Feature, ?extensions:Array<PartHxonExtension>):Null<Feature> {
     if (feature is BooleanFeature) return feature.first;
     if (feature is PocketFeature) return feature.target;
     if (feature is FilletFeature) return feature.source;
@@ -75,20 +75,26 @@ class DocumentHxonCompiler {
     if (feature is DraftFeature) return feature.source;
     if (feature is MirrorFeature) return feature.source;
     if (feature is ChamferFeature) return feature.source;
-    return sheetMetal?.baseSolid(feature);
+    if (extensions != null) {
+      for (ext in extensions) {
+        final base = ext.baseSolid(feature);
+        if (base != null) return base;
+      }
+    }
+    return null;
   }
 
-  static function visibleOutput(feature:Feature, ?sheetMetal:SheetMetalHxonExtension):Feature {
+  static function visibleOutput(feature:Feature, ?extensions:Array<PartHxonExtension>):Feature {
     var current = feature;
     while (!current.active) {
-      current = baseSolid(current, sheetMetal)
+      current = baseSolid(current, extensions)
         ?? throw new ParametricError("Cannot suppress the output without a base solid");
     }
     return current;
   }
 
   static function compile(binding:Binding<HxonPart>, ?onFailure:(String) -> Void,
-      ?producer:String, ?sheetMetal:SheetMetalHxonExtension):Result<CompileOutput, String> {
+      ?producer:String, ?extensions:Array<PartHxonExtension>):Result<CompileOutput, String> {
     final part = binding.value;
     final metresPerUnit = try {
       LengthUnit.metresPerUnit(part.length_unit);
@@ -120,11 +126,18 @@ class DocumentHxonCompiler {
     final lofts = featureIndex(part.loft, part.body, body -> body.loft, item -> item.header);
     final helices = featureIndex(part.helix, part.body, body -> body.helix, item -> item.header);
     final ribs = featureIndex(part.rib, part.body, body -> body.rib, item -> item.header);
-    final sheetBases = featureIndex(part.sheetBase, part.body, body -> body.sheetBase, item -> item.header);
-    final sheetFlanges = featureIndex(part.sheetFlange, part.body, body -> body.sheetFlange, item -> item.header);
-    final sheetHems = featureIndex(part.sheetHem, part.body, body -> body.sheetHem, item -> item.header);
-    final sheetRips = featureIndex(part.sheetRip, part.body, body -> body.sheetRip, item -> item.header);
-    final sheetCorners = featureIndex(part.sheetCorner, part.body, body -> body.sheetCorner, item -> item.header);
+    final extensionByKind = new Map<String, PartHxonExtension>();
+    if (extensions != null) {
+      for (ext in extensions) {
+        for (kind in ext.blockKinds()) {
+          final existing = extensionByKind.get(kind);
+          if (existing != null && existing != ext) {
+            return Err('Duplicate PartHxonExtension handler for block kind "$kind": "${existing.id()}" and "${ext.id()}"');
+          }
+          extensionByKind.set(kind, ext);
+        }
+      }
+    }
     final bodies = new Map<String, HxonPartBody>();
     for (body in part.body) bodies.set(headerPath(body.header), body);
 
@@ -205,10 +218,6 @@ class DocumentHxonCompiler {
           throw new ParametricError('$owner requires a solid source');
         return source;
       }
-
-      function requireSheetMetal(kind:String):SheetMetalHxonExtension
-        return sheetMetal
-          ?? throw new ParametricError('Sheet-metal block "$kind" requires a SheetMetalHxonExtension (use SheetHxon.parse or pass SheetHxon.extension())');
 
       function datumPlaneByRef(key:String, owner:String):Plane {
         final existing = datumPlanes.get(key);
@@ -688,21 +697,6 @@ class DocumentHxonCompiler {
             {
               header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
             };
-          case "sheetBase":
-            final data = sheetBases.get(path) ?? throw new ParametricError('Missing sheetBase at $path');
-            requireSheetMetal("sheetBase").compileSheetBase(path, data, cadDoc, mmPerUnit, compileByRef);
-          case "sheetFlange":
-            final data = sheetFlanges.get(path) ?? throw new ParametricError('Missing sheetFlange at $path');
-            requireSheetMetal("sheetFlange").compileSheetFlange(path, data, cadDoc, mmPerUnit, compileByRef);
-          case "sheetHem":
-            final data = sheetHems.get(path) ?? throw new ParametricError('Missing sheetHem at $path');
-            requireSheetMetal("sheetHem").compileSheetHem(path, data, cadDoc, mmPerUnit, compileByRef);
-          case "sheetRip":
-            final data = sheetRips.get(path) ?? throw new ParametricError('Missing sheetRip at $path');
-            requireSheetMetal("sheetRip").compileSheetRip(path, data, cadDoc, mmPerUnit, compileByRef);
-          case "sheetCorner":
-            final data = sheetCorners.get(path) ?? throw new ParametricError('Missing sheetCorner at $path');
-            requireSheetMetal("sheetCorner").compileSheetCorner(path, data, cadDoc, mmPerUnit, compileByRef);
           case "boolean":
             final data = booleans.get(path);
             if (data == null) throw new ParametricError('Missing bound boolean at $path');
@@ -719,7 +713,15 @@ class DocumentHxonCompiler {
               header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
             };
           default:
-            null;
+            final ext = extensionByKind.get(node.kind);
+            if (ext != null) {
+              ext.compileBlock(node.kind, path, node, part, cadDoc, mmPerUnit, compileByRef);
+            } else if (node.kind == "sheetBase" || node.kind == "sheetFlange" || node.kind == "sheetHem"
+              || node.kind == "sheetRip" || node.kind == "sheetCorner") {
+              throw new ParametricError('Extension block "${node.kind}" requires a registered PartHxonExtension (use SheetHxon.parse or pass SheetHxon.extensions())');
+            } else {
+              null;
+            }
         };
 
         building = previous;
@@ -771,7 +773,7 @@ class DocumentHxonCompiler {
         for (rec in nodesInOrder) compileRecord(rec);
       }
       else {
-        cadDoc.setOutput(visibleOutput(compileByRef(producer, "reference repair"), sheetMetal));
+        cadDoc.setOutput(visibleOutput(compileByRef(producer, "reference repair"), extensions));
       }
 
       if (producer == null) {
@@ -791,7 +793,7 @@ class DocumentHxonCompiler {
             ? resolveFeature(featureLookup, bodyOutName, 'body "$bodyLabel" output')
             : lastBodySolid;
           if (bodyOut != null) {
-            final element = cadDoc.createElement(bodyLabel, visibleOutput(bodyOut, sheetMetal));
+            final element = cadDoc.createElement(bodyLabel, visibleOutput(bodyOut, extensions));
             final bodyId = bodyData.header.id;
             if (bodyId != null) elementsByBodyId.set(bodyId, element);
           }
@@ -801,9 +803,9 @@ class DocumentHxonCompiler {
       final explicitOutput = part.output;
       if (producer == null && explicitOutput != null) {
         cadDoc.setOutput(visibleOutput(resolveFeature(featureLookup, explicitOutput,
-          'part "${labelOf(part.header)}" output'), sheetMetal));
+          'part "${labelOf(part.header)}" output'), extensions));
       } else if (producer == null && lastSolidFeature != null) {
-        cadDoc.setOutput(visibleOutput(lastSolidFeature, sheetMetal));
+        cadDoc.setOutput(visibleOutput(lastSolidFeature, extensions));
       }
 
       cadDoc.recompute();

@@ -647,9 +647,9 @@ class DocumentBuilder implements std.Disposable {
     return place(source, x, y, z, Vector.X(), Vector.Z());
 
   /** A feature of a type another package registered (`FeatureTypeRegistry`), recorded as is. */
-  public function addFeature<T:Feature>(feature:T):T {
+  public function addFeature<T:Feature>(feature:T, ?registry:cadkit.parametric.FeatureTypeRegistry):T {
     check();
-    if (!cadkit.parametric.FeatureTypeRegistry.isRegistered(feature.serializationType()))
+    if (!cadkit.parametric.FeatureTypeRegistry.isRegisteredOrDefault(feature.serializationType(), registry))
       throw new ParametricError("feature type is not registered: " + feature.serializationType());
     return document.add(feature);
   }

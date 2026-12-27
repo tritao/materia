@@ -244,6 +244,16 @@ class Sheets {
           page.views.push(workshop);
           continue;
         }
+        var customMatched = false;
+        for (bext in plan.extensions) {
+          final custom = bext.customViewport(plan, v);
+          if (custom != null) {
+            page.views.push(custom);
+            customMatched = true;
+            break;
+          }
+        }
+        if (customMatched) continue;
         final board = plan.building.serviceBoxes.exists(b -> b.id == v.view) ? try BoardSchedule.resolve(plan) : null;
         if (board != null) {
           page.views.push(Viewport.paper(v.header.id ?? "", v.x.amount, v.y.amount, try board.layout()));

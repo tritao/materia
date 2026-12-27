@@ -137,6 +137,8 @@ class Plan {
 
   /** Optional explicit structural framing extension attached to this plan snapshot. */
   public final framing:Null<FramingExtension>;
+  /** Additional open building extensions (validation, service clashes, custom viewports). */
+  public final extensions:Array<BuildingExtension>;
   public final building:Building;
   public final binding:Binding<BuildingInput>;
   public final components:Array<PlacedComponent>;
@@ -154,8 +156,9 @@ class Plan {
   public function component(id:String):Null<PlacedComponent> return components.find(c -> c.id == id);
 
   function new(building:Building, binding:Binding<BuildingInput>, components:Array<PlacedComponent>,
-      minIdSerial:Int = 0, ?framing:FramingExtension) {
+      minIdSerial:Int = 0, ?framing:FramingExtension, ?extensions:Array<BuildingExtension>) {
     this.framing = framing;
+    this.extensions = extensions ?? [];
     this.building = building;
     this.binding = binding;
     this.components = components;
@@ -224,30 +227,37 @@ class Plan {
     return doc.setField(block, name, "null").mapErr(problem -> problem.message);
   }
 
-  public static function load(source:String, ?framing:FramingExtension):Result<Plan, String>
-    return resolve(try bindSource(source), 0, framing);
+  public static function load(source:String, ?framing:FramingExtension,
+      ?extensions:Array<BuildingExtension>):Result<Plan, String>
+    return resolve(try bindSource(source), 0, framing, extensions);
 
   /** Load an HXON building source along with any `import`ed kit files supplied by `resolve`. */
   public static function loadWithImports(source:String, escaping resolveImport:ImportResolver,
-      sourcePath:String = "", ?framing:FramingExtension):Result<Plan, String>
-    return resolve(try bindWithImports(source, resolveImport, sourcePath), 0, framing);
+      sourcePath:String = "", ?framing:FramingExtension, ?extensions:Array<BuildingExtension>):Result<Plan, String>
+    return resolve(try bindWithImports(source, resolveImport, sourcePath), 0, framing, extensions);
 
   /** Load an HXON building file from disk, resolving relative `import` directives against its directory. */
-  public static function loadFile(path:String, ?framing:FramingExtension):Result<Plan, String> {
+  public static function loadFile(path:String, ?framing:FramingExtension,
+      ?extensions:Array<BuildingExtension>):Result<Plan, String> {
     final normalized = path.replace("\\", "/");
     final text = try Files.readText(Path.of(normalized)).mapErr(e -> 'Cannot read "$path": $e');
-    return loadWithImports(text, target -> Files.readText(Path.of(target)).mapErr(e -> '$e'), normalized, framing);
+    return loadWithImports(text, target -> Files.readText(Path.of(target)).mapErr(e -> '$e'), normalized, framing,
+      extensions);
   }
 
   /** Re-resolves this plan with an explicit `FramingExtension` (or null for pure `archkit`). */
   public function withFraming(nextFraming:Null<FramingExtension>):Result<Plan, String>
-    return framing == nextFraming ? Ok(this) : Plan.resolve(binding, idHighWater, nextFraming);
+    return framing == nextFraming ? Ok(this) : Plan.resolve(binding, idHighWater, nextFraming, extensions);
+
+  /** Re-resolves this plan with an explicit list of open `BuildingExtension`s. */
+  public function withExtensions(nextExtensions:Array<BuildingExtension>):Result<Plan, String>
+    return Plan.resolve(binding, idHighWater, framing, nextExtensions);
 
   internal function resolveBinding(next:Binding<BuildingInput>, minIdSerial:Int = 0):Result<Plan, String>
-    return Plan.resolve(next, minIdSerial, framing);
+    return Plan.resolve(next, minIdSerial, framing, extensions);
 
   internal function reload(source:String):Result<Plan, String>
-    return Plan.load(source, framing);
+    return Plan.load(source, framing, extensions);
 
   static function expressionContext():Context {
     final ctx = new Context();
@@ -388,30 +398,30 @@ class Plan {
   }
 
   public static function resolve(binding:Binding<BuildingInput>, minIdSerial:Int = 0,
-      ?framing:FramingExtension):Result<Plan, String>
-    return PlanTransaction.validate(try provisional(binding, minIdSerial, framing));
+      ?framing:FramingExtension, ?extensions:Array<BuildingExtension>):Result<Plan, String>
+    return PlanTransaction.validate(try provisional(binding, minIdSerial, framing, extensions));
 
   /** Only for intermediate geometry inside an atomic dimension edit. */
   internal static function provisional(binding:Binding<BuildingInput>, minIdSerial:Int = 0,
-      ?framing:FramingExtension):Result<Plan, String> {
+      ?framing:FramingExtension, ?extensions:Array<BuildingExtension>):Result<Plan, String> {
     final building = try structure(binding, null, null, null, framing);
     final components = try ComponentHost.resolve(building, binding.value);
-    return Ok(new Plan(building, binding, components, minIdSerial, framing));
+    return Ok(new Plan(building, binding, components, minIdSerial, framing, extensions));
   }
 
   // Reuse the validated structure when no source correction is needed.
   // After a write, resolve again so expressions see the corrected offsets.
   function proposed(next:Binding<BuildingInput>):Result<Plan, String> {
     if (!OpeningConstraints.active(this) && !OpeningAlignment.active(next.value))
-      return provisional(next, idHighWater, framing);
+      return provisional(next, idHighWater, framing, extensions);
     final solver = new OpeningConstraints(this, next);
     final building = try structure(next, null, null, solver, framing);
     final corrected = try solver.apply();
     if (corrected == next) {
       final components = try ComponentHost.resolve(building, next.value);
-      return Ok(new Plan(building, next, components, idHighWater, framing));
+      return Ok(new Plan(building, next, components, idHighWater, framing, extensions));
     }
-    return provisional(corrected, idHighWater, framing);
+    return provisional(corrected, idHighWater, framing, extensions);
   }
 
   internal function prepareWallEdit(next:Binding<BuildingInput>, level:String):Result<Binding<BuildingInput>, String> {
@@ -426,10 +436,10 @@ class Plan {
     if (OpeningConstraints.active(this)) return proposed(try binding.edit(changes));
     final reuse = new SpaceProjection(this);
     final next = try binding.editProjected(changes, reuse.project);
-    if (!reuse.applied) return provisional(next, idHighWater, framing);
+    if (!reuse.applied) return provisional(next, idHighWater, framing, extensions);
     final building = try structure(next, null, reuse, null, framing);
     final components = try ComponentHost.resolve(building, next.value);
-    final candidate = new Plan(building, next, components, idHighWater, framing);
+    final candidate = new Plan(building, next, components, idHighWater, framing, extensions);
     for (storey in reuse.unchanged) {
       for (room in storey.spaces) {
         final cached = roomMeasures.get(room.id);

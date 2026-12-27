@@ -30,7 +30,7 @@ typedef ProjectionResult = {
 @:allow(cadkit.parametric.DocumentHxon)
 class DocumentHxonProjection {
   static function analyzeIncremental(entriesByPath:Map<String, FeatureEntry>,
-      hasProjections:Bool, evaluator:Evaluator, ?sheetMetal:SheetMetalHxonExtension):ProjectionResult {
+      hasProjections:Bool, evaluator:Evaluator, ?extensions:Array<PartHxonExtension>):ProjectionResult {
     final evaluated = evaluator.evaluatedKeys();
     final dirtyFieldsByPath = new Map<String, Map<String, Bool>>();
     // A changed solid can make a selector ambiguous. Resolve against the new
@@ -53,7 +53,7 @@ class DocumentHxonProjection {
 
       if (prefix.startsWith("param.")) continue;
       final entry = entriesByPath.get(prefix);
-      if (entry == null || !isEditableParameterField(entry.kind, fieldName, sheetMetal)) {
+      if (entry == null || !isEditableParameterField(entry.kind, fieldName, extensions)) {
         canApplyInPlace = false;
       }
     }
@@ -76,7 +76,7 @@ class DocumentHxonProjection {
   }
 
   static function isEditableParameterField(kind:String, fieldName:String,
-      ?sheetMetal:SheetMetalHxonExtension):Bool {
+      ?extensions:Array<PartHxonExtension>):Bool {
     return switch kind {
       case "block": fieldName == "x" || fieldName == "y" || fieldName == "z";
       case "sketch": fieldName == "width" || fieldName == "height" || fieldName == "radius";
@@ -88,12 +88,18 @@ class DocumentHxonProjection {
         || fieldName == "recess_diameter" || fieldName == "recess_depth" || fieldName == "included_angle";
       case "fillet": fieldName == "radius";
       case "chamfer": fieldName == "distance";
-      default: sheetMetal?.isEditableField(kind, fieldName) ?? false;
+      default:
+        if (extensions != null) {
+          for (ext in extensions) {
+            if (ext.isEditableField(kind, fieldName)) return true;
+          }
+        }
+        false;
     };
   }
 
   static function applyDirtyFeatureParameters(entry:FeatureEntry, evaluator:Evaluator, mmPerUnit:Float,
-      ?sheetMetal:SheetMetalHxonExtension):Void {
+      ?extensions:Array<PartHxonExtension>):Void {
     final prefix = entry.path;
     final feature = entry.editableFeature;
     switch entry.kind {
@@ -145,7 +151,14 @@ class DocumentHxonProjection {
           ?? throw new ParametricError("expected chamfer feature: " + prefix);
         chamferFeature.distance.set(requireLength(evaluator, prefix + ".distance", mmPerUnit));
       default:
-        sheetMetal?.applyDirtyParameters(entry.kind, prefix, feature, evaluator, mmPerUnit);
+        if (extensions != null) {
+          for (ext in extensions) {
+            if (ext.blockKinds().contains(entry.kind)) {
+              ext.applyDirtyParameters(entry.kind, prefix, feature, evaluator, mmPerUnit);
+              break;
+            }
+          }
+        }
     }
   }
 

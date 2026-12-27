@@ -78,9 +78,9 @@ class TimelineModel {
   }
 
   /** A registered type's own row name; otherwise the saved type. */
-  static function defaultLabel(feature:Feature):String {
+  static function defaultLabel(feature:Feature, ?registry:FeatureTypeRegistry):String {
     var type = feature.serializationType();
-    var codec = FeatureTypeRegistry.codec(type);
+    var codec = FeatureTypeRegistry.resolveOrDefault(type, registry);
     return codec?.defaultLabel(feature) ?? type;
   }
 

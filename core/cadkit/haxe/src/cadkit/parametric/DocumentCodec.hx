@@ -29,30 +29,32 @@ class DocumentCodec {
   public static inline final FORMAT:String = "cadkit.document";
   public static inline final VERSION:Int = 19;
 
-  public static function encode(document:Document):String return Json.print(JsonValue.Object(record(document)));
+  public static function encode(document:Document, ?registry:FeatureTypeRegistry):String
+    return Json.print(JsonValue.Object(record(document, registry)));
 
   /** Encode `document` as a typed `@:wire` MessagePack binary payload. */
-  public static function encodeBytes(document:Document):Bytes {
-    var envelope:DocumentWireEnvelope = {format: FORMAT, version: VERSION, json: encode(document)};
+  public static function encodeBytes(document:Document, ?registry:FeatureTypeRegistry):Bytes {
+    var envelope:DocumentWireEnvelope = {format: FORMAT, version: VERSION, json: encode(document, registry)};
     return MessagePack.encode(envelope);
   }
 
   /** Decode a binary `@:wire` MessagePack document payload without throwing. */
   public static function tryDecodeBytes(bytes:Bytes, clone:Bool = false,
-      evaluate:Bool = true, ?configure:(Document) -> Void):Result<Document, DocumentCodecError> {
+      evaluate:Bool = true, ?configure:(Document) -> Void,
+      ?registry:FeatureTypeRegistry):Result<Document, DocumentCodecError> {
     var envelope:DocumentWireEnvelope = switch MessagePack.decode<DocumentWireEnvelope>(bytes) {
       case Ok(value): value;
       case Err(error): return Err(InvalidStructure('invalid document MessagePack payload: $error'));
     };
     if (envelope.format != FORMAT) return Err(UnsupportedFormat(envelope.format));
     if (envelope.version != VERSION) return Err(UnsupportedVersion(envelope.version, VERSION));
-    return tryDecode(envelope.json, clone, evaluate, configure);
+    return tryDecode(envelope.json, clone, evaluate, configure, registry);
   }
 
   /** Decode a binary `@:wire` MessagePack document payload, throwing `ParametricError` on failure. */
   public static function decodeBytes(bytes:Bytes, clone:Bool = false, evaluate:Bool = true,
-      ?configure:(Document) -> Void):Document
-    return unwrapDecode(tryDecodeBytes(bytes, clone, evaluate, configure));
+      ?configure:(Document) -> Void, ?registry:FeatureTypeRegistry):Document
+    return unwrapDecode(tryDecodeBytes(bytes, clone, evaluate, configure, registry));
 
   /** JSON `text` as plain values, for a caller that reads a record of its own shape; prefer `parseJsonValue`. */
   public static function parseJson(text:String):Null<Any> return fromJson(parseJsonValue(text));
@@ -103,11 +105,11 @@ class DocumentCodec {
    * `document` as the JSON object `encode` writes. Its identity is `materia.project.CanonicalJson.digest` of this value,
    * which does not depend on how a JSON writer orders or spells it.
    */
-  public static function record(document:Document):JsonObject {
+  public static function record(document:Document, ?registry:FeatureTypeRegistry):JsonObject {
     var encodedFeatures:Array<JsonValue> = [];
     for (index in 0...document.featureCount()) {
       var feature = document.featureAt(index);
-      var fields = encodeFeatureFields(feature);
+      var fields = encodeFeatureFields(feature, registry);
       fields.push(new JsonField("active", JsonValue.Bool(feature.active)));
       if (feature.label != "") fields.push(new JsonField("label", JsonValue.Text(feature.label)));
       if (feature.group != "") fields.push(new JsonField("group", JsonValue.Text(feature.group)));
@@ -318,8 +320,8 @@ class DocumentCodec {
 
   /** `configure` runs on the new, still empty document, so a host can bind its evaluators before evaluation. */
   public static function decode(text:String, clone:Bool = false, evaluate:Bool = true,
-      ?configure:(Document) -> Void):Document
-    return unwrapDecode(tryDecode(text, clone, evaluate, configure));
+      ?configure:(Document) -> Void, ?registry:FeatureTypeRegistry):Document
+    return unwrapDecode(tryDecode(text, clone, evaluate, configure, registry));
 
   private static function unwrapDecode(result:Result<Document, DocumentCodecError>):Document
     return switch result {
@@ -330,7 +332,8 @@ class DocumentCodec {
 
   /** Non-throwing variant of `decode`, returning a typed `DocumentCodecError` on failure. */
   public static function tryDecode(text:String, clone:Bool = false,
-      evaluate:Bool = true, ?configure:(Document) -> Void):Result<Document, DocumentCodecError> {
+      evaluate:Bool = true, ?configure:(Document) -> Void,
+      ?registry:FeatureTypeRegistry):Result<Document, DocumentCodecError> {
     AssemblyMemberEvaluator.register();
     var root = switch Json.parse(text) {
       case Ok(value): value.asObject();
@@ -373,7 +376,7 @@ class DocumentCodec {
         if (record == null) throw new ParametricError("document feature must be an object");
         var featureId = intField(record, "id");
         var featureType = stringField(record, "type");
-        var codec = FeatureTypeRegistry.codec(featureType);
+        var codec = FeatureTypeRegistry.resolveOrDefault(featureType, registry);
         if (codec == null) throw new ParametricError("unsupported feature type: " + featureType);
         var feature = document.add(codec.decode(requiredObject(record, "data"),
           new FeatureCodecContext(document, remapDocumentId)));
@@ -626,10 +629,10 @@ class DocumentCodec {
     }
   }
 
-  private static function encodeFeatureFields(feature:Feature):Array<JsonField> {
+  private static function encodeFeatureFields(feature:Feature, ?registry:FeatureTypeRegistry):Array<JsonField> {
     var featureType = feature.serializationType();
     // Every feature type is saved by its registered codec; the references it keeps itself are not saved again.
-    var registered = FeatureTypeRegistry.codec(featureType);
+    var registered = FeatureTypeRegistry.resolveOrDefault(featureType, registry);
     if (registered == null) throw new ParametricError("unsupported feature type: " + featureType);
     var excluded = registered.ownedReferences(feature);
 

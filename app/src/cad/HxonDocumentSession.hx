@@ -291,7 +291,7 @@ class HxonDocumentSession implements std.Disposable {
   /** Open a `.part.hxon` parametric CAD document from source text. */
   public static function openPart(source:String, ?path:String,
       ?onFailure:(String) -> Void):Result<HxonDocumentSession, String> {
-    final initial = try DocumentHxon.parse(source, onFailure:, sheetMetal: SheetHxon.extension());
+    final initial = try DocumentHxon.parse(source, onFailure:, extensions: SheetHxon.extensions());
     return Ok(adoptPart(initial, path));
   }
 
@@ -315,7 +315,7 @@ class HxonDocumentSession implements std.Disposable {
       final staged = state.staged;
       if (staged != null && staged.hxon == candidate) return Ok();
       state.clearStaged();
-      state.staged = try DocumentHxon.fromHxonDocument(candidate, SheetHxon.extension());
+      state.staged = try DocumentHxon.fromHxonDocument(candidate, SheetHxon.extensions());
       return Ok();
     },
       onChange: (_: HxonDocument<HxonPart>, next: HxonDocument<HxonPart>, _: Bool) -> {
@@ -327,7 +327,7 @@ class HxonDocumentSession implements std.Disposable {
         return;
       }
       state.clearStaged();
-      if (DocumentHxon.fromHxonDocument(next, SheetHxon.extension()) is Ok(compiled)) {
+      if (DocumentHxon.fromHxonDocument(next, SheetHxon.extensions()) is Ok(compiled)) {
         state.adopt(compiled);
       }
     },
