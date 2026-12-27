@@ -838,7 +838,7 @@
      "name": "SheetPdf",
      "kind": "class",
      "file": "core/drawingkit/src/SheetPdf.hx",
-     "doc": "Host-only adapter that writes PDF/A, the archive format permit offices ask for. Validate every page before starting the renderer or touching the destination.",
+     "doc": "Pure-Haxe, zero-dependency, Wasm-safe (`host`, `wasm32`, `wasm-gc`) vector PDF/A-2b writer and ZIP bundler.\nValidates every page before rendering or touching the destination.",
      "fields": [
       {
        "name": "render",
@@ -851,7 +851,8 @@
        "name": "write",
        "kind": "method",
        "signature": "(pages:Array<Sheet>, destination:String, ?names:Array<String>):Result<Void, String>",
-       "static": true
+       "static": true,
+       "doc": "Validate, render, and atomically write sheets to a single multi-page PDF/A-2b (`.pdf`)\nor a ZIP bundle of single-page PDF/A-2b files (`.zip`, when `names` is supplied)."
       }
      ]
     },
