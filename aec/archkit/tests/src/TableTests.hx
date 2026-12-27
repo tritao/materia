@@ -1,5 +1,5 @@
-import archkit.MaterialSchedules;
 import archkit.Plan;
+import archkit.Schedules;
 import archkit.SheetEdit;
 import archkit.Sheets;
 import drawingkit.Sheet.SheetDetails;
@@ -39,15 +39,15 @@ import std.test.Expect;
   final updated = archkit.MaterialLibrary.save(plan, "f7", "Fir & ash", "#af7D40", 500).unwrap();
   final rendered = SheetSvg.render(Sheets.compose(updated, "f6a").unwrap()).unwrap();
   Expect.that(rendered.contains("Fir &amp; ash") && !rendered.contains("1286.065"));
-  final renamed = MaterialSchedules.update(plan, "f2a", "Roof finishes",
+  final renamed = Schedules.update(plan, "f2a", "Roof finishes",
     new bimkit.core.QuantityQuery(category: Roofs)).unwrap();
   Expect.that(SheetSvg.render(Sheets.compose(renamed, "f6a").unwrap()).unwrap().contains("Roof finishes"));
-  Expect.that(MaterialSchedules.remove(plan, "f2a").isErr());
+  Expect.that(Schedules.remove(plan, "f2a").isErr());
   Expect.that(SheetEdit.rescale(plan, "f6c", 50).isErr());
   final moved = Sheets.move(plan, "f6c", 20, 24).unwrap();
   Expect.that(SheetSvg.render(Sheets.compose(moved, "f6a").unwrap()).isErr());
   final bare = SheetEdit.remove(plan, "f6c").unwrap();
-  Expect.that(MaterialSchedules.remove(bare, "f2a").isOk());
+  Expect.that(Schedules.remove(bare, "f2a").isOk());
   final placed = SheetEdit.place(bare, "f6a", "f2a", 50).unwrap();
   final reopened = Plan.load(placed.binding.document.source).unwrap();
   final copy = SheetEdit.create(reopened, "f6a").unwrap();

@@ -5708,13 +5708,6 @@
      ]
     },
     {
-     "name": "MaterialSchedules",
-     "kind": "typedef",
-     "file": "aec/archkit/src/MaterialSchedules.hx",
-     "alias": "Schedules",
-     "doc": "Compatibility name for the original material-only schedule API."
-    },
-    {
      "name": "MepCircuitInput",
      "kind": "class",
      "file": "aec/archkit/src/BuildingInput.hx",

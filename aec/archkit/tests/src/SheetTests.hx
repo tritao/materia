@@ -760,3 +760,50 @@ function tower(storeys:Int, width:Int, depth:Int):Plan {
   Expect.that(Math.abs(penSnaps[0].radiusModel - 200.0) < 1e-3);
   Expect.equal(curveSnaps.count(t -> t.viewId == "vp0" && t.kind == "circle"), 0);
 }
+
+@:test function namedSectionCutEmitsSingleStyledLine():Void {
+  final house = sheetHouse();
+  Expect.equal(archkit.NamedSection.list(house).length, 1);
+  final page = Sheets.compose(house, "f10").unwrap();
+  // Sheet f10 has two floor plan viewports (ground #f11, upper #f12) plus one section viewport (#f13).
+  for (vpId in ["f11", "f12"]) {
+    final vp = page.viewportById(vpId);
+    Expect.that(vp != null);
+    if (vp == null) continue;
+    var sectionCutLines = 0;
+    for (idx in 0...vp.marks.length) {
+      final style = vp.markStyles.get(idx);
+      if (style?.styleName == "section-cut") {
+        Expect.equal(style?.dashArray ?? "", "3 2");
+        switch vp.marks[idx] {
+          case Line(x1, y1, x2, y2, ink, stroke):
+            Expect.equal(ink, Sheet.accent);
+            Expect.that(Math.abs(stroke - 0.18) < 1e-6);
+            final len = Math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1));
+            Expect.that(len > 20.0, 'Expected full-span section-cut line, got length $len mm');
+            sectionCutLines++;
+          default:
+            Expect.that(false, "Expected Mark.Line for section-cut");
+        }
+      }
+    }
+    Expect.equal(sectionCutLines, 1);
+  }
+
+  // SVG emits exactly one styled dashed line per floor plan viewport (not dozens of tiny segments).
+  final svg = SheetSvg.render(page).unwrap();
+  final svgCutMatches = svg.split('stroke-dasharray="3 2" data-style="section-cut"').length - 1;
+  Expect.equal(svgCutMatches, 2);
+
+  // R12 DXF emits one LINE on layer CENTER (with CENTER linetype) per floor plan viewport and parses cleanly.
+  final dxf = SheetExport.dxfText(house, "f10").unwrap();
+  Expect.that(dxf.contains("0\nLAYER\n2\nCENTER\n70\n0\n62\n4\n6\nCENTER\n"));
+  final doc = drawingkit.dxf.DxfReader.tryRead(dxf).unwrap();
+  Expect.equal(doc.warnings.length, 0);
+  final centerLines = doc.curves.filter(c -> c.layer == "CENTER" && c.entity.startsWith("LINE:"));
+  Expect.equal(centerLines.length, 2);
+  for (curve in centerLines) {
+    Expect.that(curve.segment.length() > 20.0,
+      'Expected full-span DXF CENTER line, got ${curve.segment.length()} mm');
+  }
+}

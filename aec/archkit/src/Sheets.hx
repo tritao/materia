@@ -715,13 +715,12 @@ class Sheets {
       for (cut in NamedSection.list(plan)) {
         if (cut.alongX ? cut.offset < bottom || cut.offset > top : cut.offset < left || cut.offset > right) continue;
         final at = cut.alongX ? view.py(cut.offset) : view.px(cut.offset);
+        final start = cut.alongX ? view.px(left) : view.py(top);
         final end = cut.alongX ? view.px(right) : view.py(bottom);
-        var pos = cut.alongX ? view.px(left) : view.py(top);
-        while (pos < end) {
-          final next = Math.min(end, pos + 3);
-          view.marks.push(cut.alongX ? Line(pos, at, next, at, Sheet.accent, 0.18)
-            : Line(at, pos, at, next, Sheet.accent, 0.18));
-          pos += 5;
+        if (start < end) {
+          view.addMark(cut.alongX ? Line(start, at, end, at, Sheet.accent, 0.18)
+            : Line(at, start, at, end, Sheet.accent, 0.18),
+            new MarkStyle(dashArray: "3 2", styleName: "section-cut"));
         }
         view.label(cut.alongX ? end + 3 : at, cut.alongX ? at : end + 2, cut.name, 3, 5, Sheet.accent);
       }
