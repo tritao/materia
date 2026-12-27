@@ -7,6 +7,6 @@ outputDir = "build"
 name = "workcell-machines-tests"
 
 [dependencies]
-componentkit = { workspace = true }
 machinekit-core = { workspace = true }
+machines-tests-configurator = { workspace = true }
 "projectkit.authoring" = { workspace = true }

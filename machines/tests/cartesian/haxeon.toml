@@ -7,11 +7,5 @@ outputDir = "build/configurator"
 name = "machines-cartesian-configurator-tests"
 
 [dependencies]
-componentkit = { workspace = true }
 machinekit-core = { workspace = true }
-"projectkit.authoring" = { workspace = true }
-
-[format]
-indent = "spaces"
-indentWidth = 2
-lineWidth = 120
+machines-tests-configurator = { workspace = true }

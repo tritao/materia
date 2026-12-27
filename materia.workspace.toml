@@ -150,6 +150,8 @@ machinekit-transmission = { path = "manufacturing/machinekit/transmission" }
 machinekit-vision = { path = "manufacturing/machinekit/vision" }
 machinekit-welding = { path = "manufacturing/machinekit/welding" }
 "machinekit.authoring" = { path = "manufacturing/machinekit/authoring" }
+machines-tests-configurator = { path = "machines/tests/support/configurator" }
+machines-tests-integrity = { path = "machines/tests/support/integrity" }
 machines-web = { path = "machines/web" }
 manufacturingkit = { path = "manufacturing/manufacturingkit" }
 "manufacturingkit.sheet" = { path = "manufacturing/manufacturingkit/sheet" }
@@ -241,7 +243,7 @@ layers = [
   # L10: Concrete machines, web apps & examples (above all libraries and bridges)
   ["machines/**", "flexspline-hobber-session", "aec-web", "aec/bimkit/examples", "core/cadkit/examples/**", "manufacturing/machinekit/examples", "manufacturing/machinekit/examples/**"],
   # L11: Shared test & scenario harnesses
-  ["gearkit-tests", "machinekit-testing", "manufacturingkit-testing", "motionkit-testing", "processkit-testing", "robotkit-scenarios", "robotkit-testing"],
+  ["gearkit-tests", "machinekit-testing", "machines-tests-configurator", "machines-tests-integrity", "manufacturingkit-testing", "motionkit-testing", "processkit-testing", "robotkit-scenarios", "robotkit-testing"],
 ]
 applicationOnly = ["robotkit"]
 

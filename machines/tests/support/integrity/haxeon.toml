@@ -1,0 +1,12 @@
+version = 1
+sourceRoots = ["."]
+rootPackage = "machines.testing.integrity"
+
+[package]
+name = "machines-tests-integrity"
+
+[dependencies]
+cadkit = { workspace = true }
+componentkit = { workspace = true }
+machinekit-core = { workspace = true }
+"projectkit.authoring" = { workspace = true }

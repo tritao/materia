@@ -7,8 +7,4 @@ outputDir = "integrity/build"
 name = "robotics-machines-integrity-tests"
 
 [dependencies]
-cadkit = { workspace = true }
-componentkit = { workspace = true }
-machinekit-core = { workspace = true }
-projectkit = { workspace = true }
-"projectkit.authoring" = { workspace = true }
+machines-tests-integrity = { workspace = true }

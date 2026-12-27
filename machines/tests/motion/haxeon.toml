@@ -7,6 +7,4 @@ outputDir = "build/pure"
 name = "machines-motion-tests"
 
 [dependencies]
-componentkit = { workspace = true }
-machinekit-core = { workspace = true }
-"projectkit.authoring" = { workspace = true }
+machines-tests-configurator = { workspace = true }
