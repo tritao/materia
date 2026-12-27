@@ -61,8 +61,10 @@ import std.rpc.ServiceDispatch;
 }
 
 @:wire struct ValidatePlanRequest {
-  /** The HXON text to check; the open plan when left out. */
-  @:minLength(1) public final source:Null<String> = null;
+  /** Inline HXON text to check (provide `source`, `path`, or omit both to check the open plan). */
+  public final source:Null<String> = null;
+  /** Filesystem path to a building `.hxon` file to validate without opening it. */
+  public final path:Null<String> = null;
 }
 
 /** Advice about a valid plan, such as a door whose swing is blocked. */
@@ -84,6 +86,13 @@ import std.rpc.ServiceDispatch;
 @:wire struct PlanSource {
   /** The text of a building `.hxon` file. */
   @:minLength(1) public final source:String;
+}
+
+@:wire struct PlanInput {
+  /** Inline text of a building `.hxon` file (provide either `source` or `path`). */
+  public final source:Null<String> = null;
+  /** Filesystem path to a building `.hxon` file. */
+  public final path:Null<String> = null;
 }
 
 @:wire struct SavePlanRequest {
@@ -135,9 +144,9 @@ interface ArchCommandService {
   @:readOnly @:name("arch.read_hxon")
   function readHxon():Result<PlanSource, String>;
 
-  /** Opens HXON building source in place of the current plan. */
+  /** Opens HXON building source or file path in place of the current plan. */
   @:mutating @:name("arch.apply_hxon")
-  function applyHxon(request:PlanSource):Result<PlanSummary, String>;
+  function applyHxon(request:PlanInput):Result<PlanSummary, String>;
 
   /** Moves one side of a rectangular room. Rooms that share the side, and dimensions tied to it, follow. */
   @:mutating @:name("arch.resize_room")

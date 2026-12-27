@@ -2,6 +2,8 @@ import archkit.ArchCommandHandler;
 import archkit.ArchCommandService;
 import archkit.ArchCommandService.archCommands;
 import archkit.Plan;
+import std.fs.Files;
+import std.fs.TempDir;
 import std.json.Json;
 import std.test.Expect;
 
@@ -61,7 +63,7 @@ function callJson(handler:ArchCommandHandler, name:String, args:String):String {
   Expect.that(handler.inspectPlan().isErr());
   Expect.that(handler.validatePlan(ValidatePlanRequest()).isErr());
   final source = Embed.text("../../examples/rooms.hxon");
-  final summary = handler.applyHxon(PlanSource(source)).unwrap();
+  final summary = handler.applyHxon(PlanInput(source)).unwrap();
   Expect.equal(summary.levels.map(level -> '${level.id}:${level.rooms}').join(","), "10:3,20:3");
   Expect.equal(handler.listRooms(ListRoomsRequest("20")).unwrap().rooms.map(room -> room.number).join(","),
     "101,102,103");
@@ -69,14 +71,24 @@ function callJson(handler:ArchCommandHandler, name:String, args:String):String {
 
   final broken = handler.validatePlan(ValidatePlanRequest(source.replace("width = 4m", "width = -4m"))).unwrap();
   Expect.that(!broken.valid && broken.problem != null);
-  Expect.that(handler.applyHxon(PlanSource("Building")).isErr());
+  Expect.that(handler.applyHxon(PlanInput("Building")).isErr());
   final open = handler.validatePlan(ValidatePlanRequest()).unwrap();
   Expect.that(open.valid);
   Expect.that(open.warnings.any(warning -> warning.element == "a1" && warning.message == "No clear entrance"));
 
-  _ = handler.applyHxon(PlanSource(Embed.text("../../examples/polygon-room.hxon"))).unwrap();
+  _ = handler.applyHxon(PlanInput(Embed.text("../../examples/polygon-room.hxon"))).unwrap();
   Expect.that(handler.listRooms(ListRoomsRequest()).unwrap().rooms.any(room -> room.bounds == null));
   Expect.equal(handler.undo().unwrap().label, summary.label);
+
+  // Path-based validate and apply
+  final dir = TempDir.create().unwrap();
+  defer dir.dispose();
+  final planPath = '${dir.path}/rooms.hxon';
+  _ = Files.writeText(planPath, source).unwrap();
+  final pathValid = handler.validatePlan(ValidatePlanRequest(null, planPath)).unwrap();
+  Expect.that(pathValid.valid);
+  final pathApplied = handler.applyHxon(PlanInput(null, planPath)).unwrap();
+  Expect.equal(pathApplied.levels.length, 2);
 }
 
 @:test function dispatchOverJson():Void {

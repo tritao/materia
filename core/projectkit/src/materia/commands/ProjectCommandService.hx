@@ -57,8 +57,10 @@ import std.rpc.ServiceDispatch;
 }
 
 @:wire struct AssemblySourceRequest {
-  /** The text of an `.assembly.hxon` file. */
-  @:minLength(1) public final source:String;
+  /** Inline text of an `.assembly.hxon` file (provide either `source` or `path`). */
+  public final source:Null<String> = null;
+  /** Filesystem path to an `.assembly.hxon` file (resolves relative `import` directives). */
+  public final path:Null<String> = null;
 }
 
 @:wire struct ProjectSummary {

@@ -272,7 +272,7 @@ class ProjectCommandHandler implements ProjectCommandService {
   public function listPresentations():Result<PresentationList, CommandError> return Ok(presentations(try current()));
 
   public function validateAssemblyHxon(request:AssemblySourceRequest):AssemblyCheck
-    return switch compile(request.source) {
+    return switch compileRequest(request) {
       case Ok(compiled): AssemblyCheck(true, null, compiled.summary());
       case Err(error): AssemblyCheck(false, error.message, null);
     };
@@ -281,7 +281,7 @@ class ProjectCommandHandler implements ProjectCommandService {
     (try current()).hxon()));
 
   public function compileAssemblyHxon(request:AssemblySourceRequest):Result<ProjectSummary, CommandError> {
-    final compiled = try compile(request.source);
+    final compiled = try compileRequest(request);
     open(compiled);
     return Ok(compiled.summary());
   }
@@ -327,6 +327,20 @@ class ProjectCommandHandler implements ProjectCommandService {
     to.push(open);
     document = next;
     return Ok(next.summary());
+  }
+
+  static function compileRequest(request:AssemblySourceRequest):Result<ProjectDocument, CommandError> {
+    final hasPath = request.path != null && request.path.trim() != "";
+    final hasSource = request.source != null && request.source.trim() != "";
+    if (hasPath && hasSource)
+      return Err(CommandError("invalid_input", "Specify either path or source, not both"));
+    if (hasPath) {
+      final path = request.path ?? "";
+      return ProjectDocument.ofAssembly(try AssemblyHxon.loadFile(path)
+        .mapErr(message -> CommandError("invalid_source", message)));
+    }
+    if (hasSource) return compile(request.source ?? "");
+    return Err(CommandError("invalid_input", "Provide either a filesystem path or inline .assembly.hxon source"));
   }
 
   static function compile(source:String):Result<ProjectDocument, CommandError>

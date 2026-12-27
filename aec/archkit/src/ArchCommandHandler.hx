@@ -48,9 +48,22 @@ class ArchCommandHandler implements ArchCommandService {
   public function inspectPlan():Result<PlanSummary, String> return Ok(summarize(try current()));
 
   public function validatePlan(request:ValidatePlanRequest):Result<PlanCheck, String> {
-    final source = request.source;
+    final hasPath = request.path != null && request.path.trim() != "";
+    final hasSource = request.source != null && request.source.trim() != "";
+    if (hasPath && hasSource) return Err("Specify either path or source, not both");
+    final text:Null<String> = if (hasPath) {
+      final path = request.path ?? "";
+      switch Files.readText(path) {
+        case Ok(content): content;
+        case Err(error): return Ok(PlanCheck(false, 'Cannot read "$path": $error', []));
+      }
+    } else if (hasSource) {
+      request.source;
+    } else {
+      null;
+    };
     // Only a plan that resolved can be open, so the open one is valid.
-    final checked = source == null ? try current() : switch Plan.load(source) {
+    final checked = text == null ? try current() : switch Plan.load(text) {
       case Ok(loaded): loaded;
       case Err(problem): return Ok(PlanCheck(false, problem, []));
     };
@@ -61,8 +74,19 @@ class ArchCommandHandler implements ArchCommandService {
   public function readHxon():Result<PlanSource, String>
     return Ok(PlanSource((try current()).binding.document.source));
 
-  public function applyHxon(request:PlanSource):Result<PlanSummary, String> {
-    final loaded = try Plan.load(request.source);
+  public function applyHxon(request:PlanInput):Result<PlanSummary, String> {
+    final hasPath = request.path != null && request.path.trim() != "";
+    final hasSource = request.source != null && request.source.trim() != "";
+    if (hasPath && hasSource) return Err("Specify either path or source, not both");
+    final text = if (hasPath) {
+      final path = request.path ?? "";
+      try Files.readText(path).mapErr(error -> 'Cannot read "$path": $error');
+    } else if (hasSource) {
+      request.source ?? "";
+    } else {
+      return Err("Provide either a filesystem path or inline building .hxon source");
+    };
+    final loaded = try Plan.load(text);
     open(loaded);
     return Ok(summarize(loaded));
   }

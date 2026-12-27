@@ -10,7 +10,6 @@ import cadkit.parametric.DocumentCodecError.DocumentCodecErrors;
 import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureGraphLowerer;
-import cadkit.parametric.HxonEdgePicks;
 import cadkit.parametric.NamedParameter;
 import cadkit.parametric.Parameter;
 import cadkit.parametric.ParameterKind;
@@ -262,13 +261,45 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
       ? Err(CadCommandError("not_hxon", "No .part.hxon document is open; call cad.open_hxon first")) : Ok(active);
   }
 
-  public function openHxon(request:CadHxonSource):Result<CadHxonSummary, CadCommandError> {
-    final parsed = switch DocumentHxon.parse(request.source) {
+  static function resolveHxonInput(request:CadHxonInput):Result<String, CadCommandError> {
+    final hasPath = request.path != null && request.path.trim() != "";
+    final hasSource = request.source != null && request.source.trim() != "";
+    if (hasPath && hasSource) {
+      return Err(CadCommandError("invalid_input", "Specify either path or source, not both"));
+    }
+    if (hasPath) {
+      final path = request.path ?? "";
+      return Files.readText(path).mapErr(e -> CadCommandError("read_failed", 'Cannot read "$path": $e'));
+    }
+    if (hasSource) return Ok(request.source ?? "");
+    return Err(CadCommandError("invalid_input", "Provide either a filesystem path or inline .part.hxon source"));
+  }
+
+  public function openHxon(request:CadHxonInput):Result<CadHxonSummary, CadCommandError> {
+    final text = try resolveHxonInput(request);
+    final parsed = switch DocumentHxon.parse(text) {
       case Ok(doc): doc;
       case Err(reason): return Err(CadCommandError("invalid_hxon", reason));
     };
     openHxonDocument(parsed, true);
     return Ok(summarizeHxon(parsed));
+  }
+
+  public function validateHxon(request:CadHxonInput):Result<CadHxonValidation, CadCommandError> {
+    final text = try resolveHxonInput(request);
+    switch DocumentHxon.parse(text) {
+      case Ok(doc):
+        try {
+          final summary = summarizeHxon(doc);
+          doc.close();
+          return Ok(CadHxonValidation(true, summary, null));
+        } catch (failure:Exception) {
+          doc.close();
+          return Ok(CadHxonValidation(false, null, failure.message));
+        }
+      case Err(reason):
+        return Ok(CadHxonValidation(false, null, reason));
+    }
   }
 
   public function readHxon():Result<CadHxonSource, CadCommandError>
@@ -292,109 +323,6 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
     openHxonDocument(compiled, false);
     return Ok(summarizeHxon(compiled));
   }
-
-  public function addHxonHole(request:AddHxonHoleRequest):Result<CadHxonSummary, CadCommandError> {
-    final active = try currentHxon();
-    final targetId = try resolveHxonTarget(active, request.target);
-    final blockId = freshHxonId(active, request.id, "h");
-    final unit = active.part.length_unit;
-    var fields = 'target = #$targetId style = "${escapeHxon(request.style)}" mode = "${escapeHxon(request.mode)}" '
-      + 'x = ${fmtNum(request.x)}$unit y = ${fmtNum(request.y)}$unit diameter = ${fmtNum(request.diameter)}$unit';
-    final depthVal = request.depth;
-    if (depthVal != null) fields += ' depth = ${fmtNum(depthVal)}$unit';
-    return appendHxonFeature(active, '  hole "${escapeHxon(request.label)}" #$blockId { $fields }\n');
-  }
-
-  public function addHxonFillet(request:AddHxonFilletRequest):Result<CadHxonSummary, CadCommandError> {
-    final active = try currentHxon();
-    final targetId = try resolveHxonTarget(active, request.target);
-    final blockId = freshHxonId(active, request.id, "f");
-    final unit = active.part.length_unit;
-    if (request.edges.length == 0)
-      return Err(CadCommandError("invalid_edges", "Specify at least one 0-based edge index for fillet"));
-    final pickSource = try {
-      final picks = new HxonEdgePicks(active, targetId, []);
-      picks.select(request.edges);
-      picks.source();
-    } catch (e:Exception) {
-      return Err(CadCommandError("invalid_edges", e.message));
-    };
-    final line = '  fillet "${escapeHxon(request.label)}" #$blockId { '
-      + 'source = #$targetId radius = ${fmtNum(request.radius)}$unit $pickSource }\n';
-    return appendHxonFeature(active, line);
-  }
-
-  public function addHxonChamfer(request:AddHxonChamferRequest):Result<CadHxonSummary, CadCommandError> {
-    final active = try currentHxon();
-    final targetId = try resolveHxonTarget(active, request.target);
-    final blockId = freshHxonId(active, request.id, "ch");
-    final unit = active.part.length_unit;
-    if (request.edges.length == 0)
-      return Err(CadCommandError("invalid_edges", "Specify at least one 0-based edge index for chamfer"));
-    final pickSource = try {
-      final picks = new HxonEdgePicks(active, targetId, []);
-      picks.select(request.edges);
-      picks.source();
-    } catch (e:Exception) {
-      return Err(CadCommandError("invalid_edges", e.message));
-    };
-    final line = '  chamfer "${escapeHxon(request.label)}" #$blockId { '
-      + 'source = #$targetId distance = ${fmtNum(request.distance)}$unit $pickSource }\n';
-    return appendHxonFeature(active, line);
-  }
-
-  function appendHxonFeature(active:DocumentHxon, blockLine:String):Result<CadHxonSummary, CadCommandError> {
-    final src = active.source;
-    final closeIdx = src.lastIndexOf("}");
-    if (closeIdx < 0) return Err(CadCommandError("invalid_hxon", "Could not locate closing brace of root part block"));
-    final prefix = src.substring(0, closeIdx);
-    final suffix = src.substring(closeIdx);
-    final sep = prefix.endsWith("\n") ? "" : "\n";
-    final candidateSource = prefix + sep + blockLine + suffix;
-    final recompiled = switch DocumentHxon.parse(candidateSource) {
-      case Ok(parsed): parsed;
-      case Err(reason): return Err(CadCommandError("recompute_failed", reason));
-    };
-    hxonUndo.push(active.source);
-    hxonRedo.truncate(0);
-    openHxonDocument(recompiled, false);
-    return Ok(summarizeHxon(recompiled));
-  }
-
-  static function resolveHxonTarget(active:DocumentHxon, requested:Null<String>):Result<String, CadCommandError> {
-    if (requested != null && requested.trim() != "") {
-      final clean = requested.trim();
-      return Ok(clean.startsWith("#") ? clean.substring(1) : clean);
-    }
-    final timeline = active.timeline();
-    var i = timeline.length - 1;
-    while (i >= 0) {
-      final step = timeline[i];
-      if (step.kind != "constrained" && step.kind != "datumPlane" && step.kind != "datumAxis"
-        && step.id != "") return Ok(step.id);
-      i--;
-    }
-    return Err(CadCommandError("no_target", "No solid feature found in the open .part.hxon to target"));
-  }
-
-  static function freshHxonId(active:DocumentHxon, requested:Null<String>, prefix:String):String {
-    if (requested != null && requested.trim() != "") {
-      final clean = requested.trim();
-      return clean.startsWith("#") ? clean.substring(1) : clean;
-    }
-    final used = new Map<String, Bool>();
-    for (step in active.timeline()) if (step.id != "") used.set(step.id, true);
-    var n = 1;
-    while (used.exists(prefix + n)) n++;
-    return prefix + n;
-  }
-
-  static function fmtNum(v:Float):String {
-    final r = Math.fround(v * 1000.0) / 1000.0;
-    return '${Math.abs(r) < 1e-9 ? 0.0 : r}';
-  }
-
-  static function escapeHxon(s:String):String return s.replace("\\", "\\\\").replace('"', '\\"');
 
   public function inspectTopology(request:CadTopologyRequest):Result<CadTopologySummary, CadCommandError>
     return measure(request.feature, (_, shape) -> {
