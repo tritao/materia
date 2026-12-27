@@ -32,34 +32,35 @@ class PresentationViewportController {
     viewport?.flushAssemblyDrag();
     if (app.workspace.isOpen("start")) app.preferences.refreshRecentAvailability();
     app.projectVariants.update();
-    app.updateProjectUiExtension();
-    final preview = app.kinematicPreview;
+    app.editor.ProjectUiExtension.updateHost(app);
+    final sim = app.simState;
+    final preview = sim.kinematicPreview;
     if (preview != null) {
-      app.activeFramePresentation = ApplicationPresentationSnapshot(null,
+      sim.activeFramePresentation = ApplicationPresentationSnapshot(null,
         [],
         preview.poses(),
         nativekit.sim.SimulationFidelity.Kinematic, {
           geometryTime: preview.cursor.time,
           geometryRevision: preview.cursor.revision
         });
-    } else if (app.simulation.isActive()) app.activeFramePresentation = app.simulation.capturePresentationSnapshot();
-    else app.idleFramePresentation = app.simulation.capturePresentationSnapshot();
+    } else if (app.simulation.isActive()) sim.activeFramePresentation = app.simulation.capturePresentationSnapshot();
+    else sim.idleFramePresentation = app.simulation.capturePresentationSnapshot();
     app.session.workbenches().updateFrame(app);
     viewport = app.perspectiveViewport;
     if (viewport != null) {
       configure(app);
       viewport.setPlacementOptions(app.gridSnapEnabled, app.gridSpacing, app.gridVisible);
       final frame = app.currentFramePresentation();
-      final active = app.simulation.isActive() || app.kinematicPreview != null;
-      if (app.syncedPerspectiveViewport != viewport || app.syncedPerspectiveFrame != frame
-        || app.syncedPerspectiveActive != active) {
+      final active = app.simulation.isActive() || sim.kinematicPreview != null;
+      if (sim.syncedPerspectiveViewport != viewport || sim.syncedPerspectiveFrame != frame
+        || sim.syncedPerspectiveActive != active) {
         viewport.setSimulationState(active,
           frame == null ? [] : frame.environment,
           frame == null ? 0 : frame.revision,
           frame?.robots);
-        app.syncedPerspectiveViewport = viewport;
-        app.syncedPerspectiveFrame = frame;
-        app.syncedPerspectiveActive = active;
+        sim.syncedPerspectiveViewport = viewport;
+        sim.syncedPerspectiveFrame = frame;
+        sim.syncedPerspectiveActive = active;
       }
       final mission = app.missionController.currentPlayer();
       viewport.setSimulationOverlays(app.simulationOverlaysVisible);
@@ -79,10 +80,10 @@ class PresentationViewportController {
       if (viewport.annotationsRequested()) {
         final previewKey = app.session.generation + ":" + app.sensors.document.revision + ":"
           + app.scene.visualRevision;
-        if (app.annotationPreviewKey != previewKey) {
-          app.annotationPreview = ViewportRobotAnnotations.authored(app.sensors, app.session.liveAssemblyState,
+        if (sim.annotationPreviewKey != previewKey) {
+          sim.annotationPreview = ViewportRobotAnnotations.authored(app.sensors, app.session.liveAssemblyState,
             app.session.assemblyUnitMetres());
-          app.annotationPreviewKey = previewKey;
+          sim.annotationPreviewKey = previewKey;
         }
         var annotationRevision = previewKey;
         if (active && frame != null) {
@@ -93,7 +94,7 @@ class PresentationViewportController {
           }
         }
         viewport.setAnnotationRobots(active && frame != null
-          ? ViewportRobotAnnotations.measured(frame.robots, app.annotationPreview) : app.annotationPreview,
+          ? ViewportRobotAnnotations.measured(frame.robots, sim.annotationPreview) : sim.annotationPreview,
           annotationRevision);
       }
       viewport.setCosmeticThreads(app.cosmeticThreadsVisible);
@@ -114,18 +115,19 @@ class PresentationViewportController {
    * contact is tolerated. The world answers once per scene revision or presented frame.
    */
   public static function editingCollisions(app:ReferenceEditorApp):Array<SceneCollisionPair> {
+    final sim = app.simState;
     final integrityPairs = app.activeDomain()?.integrityCollisionPairs(app.session) ?? NoCollisionPairs;
     if (!app.collisionsVisible) {
-      app.setCollisionSummary(null);
+      sim.collisionSummary = null;
       return integrityPairs;
     }
-    var collision = app.sceneCollision;
+    var collision = sim.sceneCollision;
     if (collision == null) {
       collision = SceneCollision(() -> collisionkit.native.NativeCollisionWorld());
-      app.sceneCollision = collision;
+      sim.sceneCollision = collision;
     }
     var pairs:Array<SceneCollisionPair>;
-    final frame = app.simulation.isActive() || app.kinematicPreview != null ? app.activeFramePresentation : null;
+    final frame = app.simulation.isActive() || sim.kinematicPreview != null ? sim.activeFramePresentation : null;
     try pairs = frame == null ? collision.query(app.scene, app.session,
       app.collisionNearMillimetres / 1000.0) : collision.query(app.scene,
       app.session,
@@ -133,13 +135,13 @@ class PresentationViewportController {
       SceneCollision.SIMULATION_CONTACT,
       frame.environment,
       frame.revision) catch (error:Exception) {
-        app.setCollisionSummary("Collisions unavailable: " + '$error');
+        sim.collisionSummary = "Collisions unavailable: " + '$error';
         return integrityPairs;
       }
-    app.setCollisionSummary(SceneCollision.summary(pairs, id -> {
+    sim.collisionSummary = SceneCollision.summary(pairs, id -> {
       final item = app.scene.object(id);
       return item == null ? id : item.label;
-    }));
+    });
     return integrityPairs.length == 0 ? pairs : pairs.concat(integrityPairs);
   }
 

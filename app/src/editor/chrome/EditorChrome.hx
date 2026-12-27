@@ -6,6 +6,7 @@ import app.Main.ReferenceEditorApp;
 import app.core.ui.EditorMode;
 import app.core.ui.EditorStyles;
 import app.core.ui.EditorToolbarLayout.EditorToolbarDensity;
+import app.core.ui.ReadScope;
 import app.editor.commands.EditorDocumentCommands;
 import app.project.ExampleLoadController;
 import app.project.TabSessionController;
@@ -21,15 +22,19 @@ import haxeon.ui.Length;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
+import haxeon.ui.docking.DockWorkspace;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.commands.CommandButton;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.controls.Spinner;
+import haxeon.ui.widgets.layout.AppShell;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.layout.Spacer;
+import haxeon.ui.widgets.layout.Stack;
+import haxeon.ui.widgets.layout.Stack.StackChild;
 import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.text.MiddleEllipsisText;
@@ -44,6 +49,53 @@ class EditorChrome {
   public static inline final TOOLBAR_HEIGHT:Float = 75.0;
   public static inline final STATUS_HEIGHT:Float = 28.0;
   static inline final STATUS_COPIED_SECONDS:Float = 1.5;
+
+  /** Build the shared shell view tree for one host frame, after `updatePresentation`. */
+  public static function buildShellView(app:ReferenceEditorApp):View {
+    if (app.componentLab != null) return app.componentLab.view(app.ui);
+    final workspaceView = DockWorkspace(app.workspace, app.workspacePanelContents,
+      availableHeight: Math.max(0.0, app.viewportHeight - TOOLBAR_HEIGHT - STATUS_HEIGHT));
+    final layers:Array<StackChild> = [StackChild("workspace",
+      workspaceView,
+      0.0,
+      0.0,
+      0,
+      LayoutAxis.grow(),
+      LayoutAxis.grow())];
+    final documentDialog = EditorMenus.makeDocumentDialog(app);
+    if (documentDialog != null) {
+      layers.push(StackChild("document-dialog",
+        documentDialog,
+        0.0,
+        0.0,
+        100,
+        LayoutAxis.grow(),
+        LayoutAxis.grow()));
+    }
+    final shellStyle = EditorStyles.fillStyle();
+    shellStyle.background = app.appearance.canvas;
+    final shell = AppShell(
+      Stack(layers),
+      // No hand-written key: the toolbar and its command buttons track the fields they read.
+      ReadScope("editor-top-bar", context -> topBar(app, context)),
+      null,
+      null,
+      shellStyle,
+      null,
+      ReadScope("editor-status-bar", context -> statusBar(app, context))
+    );
+    final windowLayers:Array<StackChild> = [StackChild("shell",
+      shell,
+      0.0,
+      0.0,
+      0,
+      LayoutAxis.grow(),
+      LayoutAxis.grow())];
+    if (documentDialog == null) {
+      for (layer in EditorMenus.layers(app)) windowLayers.push(layer);
+    }
+    return Stack(windowLayers);
+  }
 
   /** Two tiers: file and document actions above, mode and simulation controls below. */
   public static function topBar(app:ReferenceEditorApp, context:BuildContext):View {
@@ -93,8 +145,8 @@ class EditorChrome {
       items.push(Keyed("undo", historyTool(app, "editor.undo", "Undo", IconName.Undo, compact)));
       items.push(Keyed("redo", historyTool(app, "editor.redo", "Redo", IconName.Redo, compact)));
     }
-    final _ = app.tabRevision;
-    items.push(Keyed("doc-tabs", DocumentTabBar.build(app.openTabs, app.activeTabIndex,
+    final _ = app.tabs.tabRevision;
+    items.push(Keyed("doc-tabs", DocumentTabBar.build(app.tabs.openTabs, app.tabs.activeTabIndex,
       app.appearance.theme.tokens, "New tab" + shortcutHint(app, "editor.new-tab"),
       {
         onSelect: index -> TabSessionController.requestTab(app, index),
@@ -213,17 +265,18 @@ class EditorChrome {
     };
     // A detached simulation is out of the scene, so its native release leaves the Design controls usable. Playing during
     // that release queues the build, which reads as starting until it can begin.
-    final stop = app.simulationStop;
+    final sim = app.simState;
+    final stop = sim.simulationStop;
     if (stop != null && !stop.isDetached()) return Row(transportStatus(app, "Stopping simulation"), style);
-    if (app.prepareAfterSimulationStop != null) return Row(transportStatus(app, "Starting simulation"), style);
-    final pending = app.simulationBuild;
+    if (sim.prepareAfterSimulationStop != null) return Row(transportStatus(app, "Starting simulation"), style);
+    final pending = sim.simulationBuild;
     if (pending != null) {
       final cancel = Button("Cancel", null, app.cancelSimulationBuild, null, ButtonVariant.Secondary);
       return Row([
         Keyed("spinner",
           Spinner("Preparing simulation")),
         Keyed("status",
-          Text(app.simulationBuildPhase,
+          Text(sim.simulationBuildPhase,
           null,
           app.appearance.theme.tokens.textSecondary,
           TextStyleOverride.text(Length.px(12.0)))),
@@ -232,7 +285,7 @@ class EditorChrome {
         style);
     }
     if (app.activeDomain()?.designModeOnly(app.session) == true) return Row([], style);
-    final running = app.simulation.isRunning() || app.geometryPlaying();
+    final running = app.simulation.isRunning() || sim.geometryPlaying();
     // Labels appear when the bar has room; every button always explains itself on hover.
     final items:Array<Keyed> = [Keyed("play-pause",
       playPauseButton(app, context, running, compact))];
@@ -383,7 +436,7 @@ class EditorChrome {
     final left = statusSelectionLabel(app);
     final right = statusRuntimeLabel(app);
     final wide = app.viewportWidth >= 900.0;
-    final failed = app.lastFailure != null && left == app.lastFailure;
+    final failed = app.console.lastFailure != null && left == app.console.lastFailure;
     final copying = !failed && std.time.Clock.unixTime() - app.statusCopiedAt < STATUS_COPIED_SECONDS;
     if (copying) app.invalidateView();
     final message = copying ? "Copied to clipboard" : left;
@@ -443,7 +496,7 @@ class EditorChrome {
   /** What clicking the status selection text copies, or null when it names no object (nothing selected, loading, an error). */
   static function statusSelectionCopyText(app:ReferenceEditorApp):Null<String> {
     if (ExampleLoadController.loadingStatus(app) != null || app.projectLoadingFailure() != null
-      || app.lastFailure != null
+      || app.console.lastFailure != null
       || app.simulation.error != null) {
       return null;
     }
@@ -459,7 +512,7 @@ class EditorChrome {
     final loading = ExampleLoadController.loadingStatus(app);
     if (loading != null) return loading.title + " · " + loading.phase;
     if (app.projectLoadingFailure() != null) return "Project could not be opened";
-    if (app.lastFailure != null) return app.lastFailure;
+    if (app.console.lastFailure != null) return app.console.lastFailure;
     final selected = app.scene.object(app.scene.selectedId);
     var left = if (app.simulation.error
       != null) "Simulation error: "

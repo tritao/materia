@@ -1,9 +1,10 @@
 package app.editor.commands;
 
+import app.Main.ReferenceEditorApp;
 import app.core.ui.AppSettings;
 import app.core.workbench.Workbench.WorkbenchHost;
+import app.workbench.CncWorkbench;
 import app.workbench.WorkbenchCapabilities.EditorWorkbenchHost;
-import app.workbench.WorkbenchCapabilities.PrinterWorkbenchHost;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
 import machinekit.printing.KlipperConfig;
@@ -26,12 +27,13 @@ class MachiningCommands {
         host.runSceneEdit("Could not add stock simulation", () -> host.scene.createStockSimulation());
       }, null, () -> host.canEditObjects() && host.scene.canCreate()));
     }
-    if (!(host is PrinterWorkbenchHost)) return;
+    if (!(host is ReferenceEditorApp)) return;
     registerPrinterCommands(commands, host);
   }
 
-  static function registerPrinterCommands(commands:CommandRegistry, host:PrinterWorkbenchHost):Void {
-    final link = host.printerLink;
+  static function registerPrinterCommands(commands:CommandRegistry, host:ReferenceEditorApp):Void {
+    final printer = CncWorkbench.printerOf(host);
+    final link = printer.link;
     function available():Bool return !host.documents.blocked();
     function hasJob():Bool return PrintJobCapability.of(host.session) != null;
     function guarded(action:() -> Void):() -> Void return () -> {
@@ -45,7 +47,7 @@ class MachiningCommands {
     }
     function address():String return link.active() ? link.endpoint : configured();
     function connect(endpoint:String):Void {
-      if (host.mirrorPrinter) host.log(host.stopPrinterMirror("the printer is being connected again"));
+      if (printer.mirrorPrinter) host.log(printer.stopMirror(host, "the printer is being connected again"));
       link.connect(endpoint);
       host.log(link.note);
     }
@@ -91,7 +93,7 @@ class MachiningCommands {
       () -> link.endpoint != "" && !link.connected() && !link.connecting()));
     commands.register(Command("printer.disconnect", "Printer: Disconnect", guarded(() -> {
       link.disconnect();
-      if (host.mirrorPrinter) host.log(host.stopPrinterMirror("the printer is disconnected"));
+      if (printer.mirrorPrinter) host.log(printer.stopMirror(host, "the printer is disconnected"));
       host.log("Disconnected from the printer");
     }), null, () -> link.active()));
     commands.register(Command("printer.upload",
@@ -150,13 +152,14 @@ class MachiningCommands {
       null,
       () -> link.dismissable()));
     commands.register(Command("printer.mirror", "Printer: Mirror the machine in the model", guarded(() -> {
-      if (host.mirrorPrinter) {
-        host.log(host.stopPrinterMirror());
+      if (printer.mirrorPrinter) {
+        host.log(printer.stopMirror(host));
         return;
       }
-      host.startPrinterMirror();
+      printer.startMirror(host);
       host.log("The printer model follows the machine");
-    }), null, () -> host.mirrorPrinter || (available() && hasJob() && link.connected()), () -> host.mirrorPrinter));
+    }), null, () -> printer.mirrorPrinter || (available() && hasJob() && link.connected()),
+      () -> printer.mirrorPrinter));
   }
 
   /** The highest temperatures `program` sets, for the user to check before it runs. */

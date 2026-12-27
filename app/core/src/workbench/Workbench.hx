@@ -40,7 +40,7 @@ class WorkbenchContext {
 /**
  * The editor as the commands and hooks of its workbenches see it. Domain-independent workbenches
  * use this `app-core` contract directly; app-internal workbenches narrow to `EditorWorkbenchHost`
- * or domain-specific capability interfaces (`SimulationWorkbenchHost`, `PrinterWorkbenchHost`, etc.).
+ * or domain-specific capability interfaces (`SimulationWorkbenchHost`, etc.).
  */
 interface WorkbenchHost {
   public var documentSession:DocumentSessionSurface {

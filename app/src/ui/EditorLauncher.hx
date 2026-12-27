@@ -441,8 +441,8 @@ class EditorLauncher {
   }
 
   public static function liveState(app:ReferenceEditorApp):String return Json.print(JsonValue.Object(JsonObject.of([
-    JsonField("tabs", JsonValue.List([for (tab in app.openTabs) JsonValue.Text(tab.session.liveState())])),
-    JsonField("active", JsonValue.Integer(std.Int64.ofInt(app.activeTabIndex))),
+    JsonField("tabs", JsonValue.List([for (tab in app.tabs.openTabs) JsonValue.Text(tab.session.liveState())])),
+    JsonField("active", JsonValue.Integer(std.Int64.ofInt(app.tabs.activeTabIndex))),
     JsonField("selected", app.scene.selectedId == null ? JsonValue.Null : JsonValue.Text(app.scene.selectedId)),
     JsonField("workspace", JsonValue.Text(app.workspace.snapshotJson()))
   ])));
@@ -453,7 +453,7 @@ class EditorLauncher {
     final tabs = state.array("tabs")
       ?? [JsonValue.Text(state.string("document") ?? throw Exception("Missing live document"))];
     final active = state.int("active") ?? 0;
-    if (active < 0 || active >= tabs.length || app.openTabs.length != 1) throw "Invalid live editor tabs";
+    if (active < 0 || active >= tabs.length || app.tabs.openTabs.length != 1) throw "Invalid live editor tabs";
     final selected = state.string("selected");
     final layout = state.string("workspace");
     // Stage inactive documents before replacing the initial session.
@@ -473,7 +473,7 @@ class EditorLauncher {
       for (other in others) other.dispose();
       throw failure;
     }
-    for (other in others) app.openTabs.push(app.makeTab(other));
+    for (other in others) app.tabs.openTabs.push(app.makeTab(other));
     app.project.TabSessionController.activateTab(app, active);
     if (selected != null) app.scene.select(selected);
     if (layout != null) app.workspace.restoreJson(layout);
@@ -567,7 +567,7 @@ class EditorLauncher {
     robot: robotDiagnosticState(app),
     panels: app.workspace.panelIds(),
     workspace: JsonText.parse(app.workspace.snapshotJson(), "the workspace snapshot"),
-    recentLog: app.logLines.slice(Math.max(0, app.logLines.length - 8).toInt())
+    recentLog: app.console.logLines.slice(Math.max(0, app.console.logLines.length - 8).toInt())
   });
 
   static function robotDiagnosticState(app:ReferenceEditorApp):JsonValue {

@@ -13,7 +13,6 @@ import app.ui.EditorPerspectiveViewport;
 import app.ui.EditorScene;
 import machinekit.ui.FidelityPanel.GeometryPreviewTransport;
 import nativekit.sim.SimulationFidelity;
-import processkit.moonraker.PrinterLink;
 import processkit.session.SessionProvider;
 import simkit.blueprint.ui.ProjectVariantModel;
 import std.collections.ReadonlyArray;
@@ -49,36 +48,19 @@ class WorkbenchSessionProviders {
   }
 }
 
-/** Host capability exposing live printer link and mirroring controls to CNC/printing workbenches. */
-interface PrinterWorkbenchHost extends EditorWorkbenchHost {
-  public final printerLink:PrinterLink;
-  /** Whether a printer model follows the machine `printerLink` is connected to. */
-  public var mirrorPrinter:Bool {
-    get;
-  }
-
-  /** Why the open document cannot show the machine now, or null when it can. */
-  public function printerMirrorBlocked():Null<String>;
-
-  /** Makes the open document's printer model follow the machine. Throws when `printerMirrorBlocked` says why not. */
-  public function startPrinterMirror():Void;
-
-  /**
-   * Ends the mirror and puts the model back in its design pose. `why` is left out when the user turned it off. Returns what
-   * to tell the user.
-   */
-  public function stopPrinterMirror(?why:String):String;
-}
-
 /** Host capability exposing simulation transport and kinematic preview controls to simulation workbenches. */
 interface SimulationWorkbenchHost extends EditorWorkbenchHost {
   public final simulation:ApplicationSimulation;
   public var previewFidelity:SimulationFidelity {
     get;
   }
-  public private(set) var kinematicPreview:Null<ProjectKinematicPreview>;
+  public var kinematicPreview:Null<ProjectKinematicPreview> {
+    get;
+  }
   /** Play, pause and scrubbing of the open geometry preview; null exactly when `kinematicPreview` is. */
-  public private(set) var previewTransport:Null<GeometryPreviewTransport>;
+  public var previewTransport:Null<GeometryPreviewTransport> {
+    get;
+  }
 
   /** Builds the simulation without blocking the editor, and runs `after` once it is ready. */
   public function prepareSimulation(?after:() -> Void):Void;

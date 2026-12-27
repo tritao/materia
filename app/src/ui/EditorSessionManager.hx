@@ -17,8 +17,13 @@ import app.editor.commands.EditorDocumentCommands;
 import app.editor.commands.SceneObjectCommands;
 import app.editor.commands.SceneViewCommands;
 import app.project.DesignProject;
+import app.project.ExampleLoadController;
+import app.project.ProjectSourceLoader;
 import app.project.TabSessionController;
 import app.workbench.BuiltinWorkbenches;
+import app.workbench.DocumentDomain.WorkbenchDomains;
+import app.workbench.SimulationWorkbench;
+import cadkit.ui.SketchCommands;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -36,9 +41,11 @@ import haxeon.ui.docking.DockWorkspaceModel;
 import haxeon.ui.docking.DockWorkspaceModel.DockWorkspaceCommands;
 import haxeon.ui.docking.DockWorkspaceSnapshot;
 import haxeon.ui.docking.DockWorkspaceSnapshot.DockWorkspacePersistence;
+import haxeon.ui.docking.DockWorkspaceSnapshot.DockWorkspaceStorage;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.settings.SettingsPanel.SettingsPanelController;
+import haxeon.ui.settings.ShortcutBindings;
 import haxeon.ui.settings.ShortcutsPanel.ShortcutsPanelController;
 import haxeon.ui.theme.Theme;
 import haxeon.ui.widgets.Keyed;
@@ -48,11 +55,297 @@ import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.layout.Spacer;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
+import machinekit.ui.ExtrusionBrowser;
 import machinekit.ui.MachineControlModel;
+import materia.project.CanonicalJson;
 import materia.project.FileAccess;
+import std.json.Json;
+
+/** Startup options passed from `ReferenceEditorApp.new` into `EditorSessionManager.initializeHost`. */
+typedef HostStartupOptions = {
+  final deferredProject:Null<String>;
+  final projectPath:Null<String>;
+  final projectVariant:Null<String>;
+  final designFailure:Null<Exception>;
+  final demo:Bool;
+}
 
 /** Workspace panels, commands, document-change reconciliation, and editor modes for `ReferenceEditorApp`. */
 class EditorSessionManager {
+  /** Opens an initial launch project/design synchronously or defers it when a window is attached. */
+  public static function openInitialProject(session:app.project.ProjectDocumentSession,
+      projectPath:Null<String>, projectVariant:Null<String>,
+      hosted:Bool):{
+        deferredProject:Null<String>,
+        designFailure:Null<Exception>
+      } {
+    var deferredProject:Null<String> = null;
+    var designFailure:Null<Exception> = null;
+    var opened = false;
+    if (projectPath != null) {
+      try opened = if (projectVariant != null && projectPath.endsWith(".project.hxon"))
+        session.openDesignVariant(projectPath, projectVariant)
+      else session.tryOpenDesign(projectPath)
+      catch (failure:Exception) designFailure = failure;
+    }
+    if (projectPath != null && !opened && designFailure == null) {
+      if (hosted) {
+        deferredProject = projectPath;
+      } else {
+        final generated = ProjectSourceLoader.load(projectPath, null, null, projectVariant);
+        session.openGeneratedProject(generated, projectPath);
+      }
+    }
+    return {deferredProject: deferredProject, designFailure: designFailure};
+  }
+
+  /** Wires preferences, close handling, initial viewport, panels, layout restore, and commands after field init. */
+  public static function initializeHost(app:ReferenceEditorApp, startup:HostStartupOptions):Void {
+    app.commands.onInvoked = (id, result) -> {
+      switch (result.status) {
+        case Rejected(message) | Failed(message):
+          app.reportFailure((app.commands.get(id)?.label ?? id) + ": " + message);
+        default:
+      }
+      if (app.semanticRecordPath != null) {
+        recordSemantic(app, "command",
+          {
+            id: id,
+            status: '${result.status}',
+            changed: result.changed,
+            selected: app.scene.selectedId,
+            documentPath: app.session.path,
+            documentDirty: app.session.isDirty()
+          });
+      }
+    };
+    app.attachSceneRecorder();
+    // The settings dialog edits the store directly; apply what it changes.
+    app.preferences.store.onChanged(AppSettings.ANTIALIASING, _ -> {
+      if (app.preferences.antialiasing != app.antialiasing) app.setAntialiasing(app.preferences.antialiasing, false);
+    });
+    app.preferences.store.onChanged(AppSettings.COLOR_SCHEME, _ -> {
+      final dark = app.preferences.store.getString(AppSettings.COLOR_SCHEME) == "dark";
+      if (dark != app.appearance.dark) applyTheme(app, dark ? Theme.dark() : Theme.light());
+    });
+    app.preferences.store.onChanged("editors/3d", _ -> readViewSettings(app));
+    app.preferences.store.onChanged("", _ -> {
+      if (app.settingsPanel != null) app.invalidateView();
+    });
+    app.documents.busy = () -> app.startLoading != null
+      || app.projectVariants.isLoading() || app.simState.simulationBusy();
+    app.session.onPartSaved = saved -> TabSessionController.refreshDependentAssemblies(app, saved);
+    app.documents.openDesignProject = selection -> TabSessionController.openProjectRoot(app, selection);
+    app.documents.openInBackground = app.openAcceptedInBackground;
+    app.documents.opened = () -> TabSessionController.showDocument(app);
+    app.documents.saved = () -> TabSessionController.captureThumbnail(app);
+    app.tabs.openTabs.push({
+      id: "tab-1",
+      untitledLabel: "Untitled",
+      session: app.session,
+      documents: app.documents,
+      projectVariants: app.projectVariants,
+      missionController: app.missionController
+    });
+    final activeHost = app.hostContext;
+    if (activeHost != null) {
+      activeHost.onCloseRequested = close -> {
+        app.tabs.cancelAllVariants();
+        // A running build must not keep the window from closing: cancel it and let the normal prompt run.
+        if (app.startJob != null) {
+          ExampleLoadController.abandonStartJob(app);
+          app.startLoading = null;
+        }
+        // The process may not exit while a program is still being planned on a worker thread (see ProgramPlanner).
+        function finishClose():Void TabSessionController.confirmCloseTabs(app, 0, () -> {
+          motionkit.robot.ProgramPlanner.shutdown();
+          close();
+        });
+        if (app.simState.simulationStop != null) app.simState.closeAfterSimulationStop = finishClose;
+        else finishClose();
+      };
+    }
+    app.treeModel.canChangeVisibility = () -> !app.documents.blocked();
+    app.treeModel.onVisibilityChanged = () -> {
+      app.invalidateView();
+    };
+    if (activeHost != null) {
+      final gpuHost = activeHost;
+      app.simulation.laserRendererFactory = () -> nativekit.scene.SceneRenderer.createBorrowedId(gpuHost.gpuRendererId);
+      final viewport = EditorPerspectiveViewport("scene-perspective", app.scene, gpuHost);
+      app.setPerspectiveViewport(viewport);
+      viewport.selectionTree = app.treeModel;
+      viewport.setSampleCount(app.antialiasing);
+      viewport.setLightingPreset(app.lightingPreset);
+      PresentationViewportController.configure(app);
+    }
+    for (line in if (app.scene.part != null) [
+      "Part ready",
+      "Double-click a dimension, type a value and press Enter to apply it. Escape cancels."
+    ] else if (startup.demo) [
+      "Demo scene ready",
+      "Select a box; edit position or visibility",
+      "Middle-drag to orbit; Shift+middle to pan; right-drag + WASD to fly; scroll to zoom"
+    ] else [
+      "Scene ready",
+      "Use Add to create an object"
+    ]) {
+      app.log(line);
+    }
+    readViewSettings(app);
+    app.observeScene();
+    app.updateCommandContext();
+
+    app.workspacePanelContents = buildWorkspacePanelContents(app);
+    app.session.workbenches().registerPanels(app.workspace, app.workspacePanelContents, app);
+    app.workspace.listen(() -> {
+      app.session.workbenches().notifyWorkspaceChanged(app.workspace, app);
+    });
+    DockWorkspaceStorage.restoreOrDefault(app.workspace, app.storage, ReferenceEditorApp.WORKSPACE_KEY);
+    if (app.mode != EditorMode.Simulate) app.workspace.close("inspection-camera");
+    // Layouts saved before transient panels existed can still contain them; they open only on request.
+    for (id in TRANSIENT_PANELS) {
+      if (app.workspace.isOpen(id)) app.workspace.close(id);
+    }
+    app.syncDomainLayout();
+    final initialViewport = app.perspectiveViewport;
+    if (startup.designFailure != null) {
+      app.documents.fail(startup.designFailure);
+    } else if (startup.deferredProject != null) {
+      app.openProjectInBackground(startup.deferredProject, startup.projectVariant);
+    } else if (startup.projectPath != null && initialViewport != null) {
+      app.workspace.activate("perspective");
+      app.scene.select("scene");
+      initialViewport.frameSelected();
+      app.activeDomain()?.onDocumentLoaded(app.session, app.workspace, initialViewport);
+    }
+    app.workspace.listen(() -> queueWorkspaceSave(app));
+    installCommands(app);
+    app.setShortcutBindings(ShortcutBindings(app.commands, app.preferences.store));
+  }
+
+  public static function syncDomainLayout(app:ReferenceEditorApp):Void {
+    for (domain in WorkbenchDomains.all(app.session.workbenches())) {
+      domain.syncLayout(app.workspace, app.session, app.mode == EditorMode.Design, false,
+        app.perspectiveViewport != null);
+    }
+    if (app.session.designProject == null) app.workspace.close("design-documents");
+    else app.workspace.open("design-documents", "hierarchy");
+    if (app.session.availableVariants.length == 0) app.workspace.close("project-variants");
+    else app.workspace.open("project-variants", "inspector");
+  }
+
+  public static function pollExternalHxonChanges(app:ReferenceEditorApp):Void {
+    if (!app.hxonWatcher.isWatching() || app.documents.blocked() || app.simulation.isActive()) return;
+    final pending = app.hxonWatcher.takePending();
+    if (pending.paths.length == 0 && !pending.rescan) return;
+    if (app.session.applyExternalHxonChanges(pending.paths, pending.rescan)) {
+      app.syncHxonWatcher();
+      if (app.session.externalChangeNotice != null) app.log(app.session.externalChangeNotice);
+      else app.log("Hot-reloaded external HXON change");
+      app.invalidateView();
+    }
+  }
+
+  public static function commitActiveDrag(app:ReferenceEditorApp):Void {
+    final machinePanel = SimulationWorkbench.existingMachineControlPanel(app);
+    var changed = machinePanel != null && machinePanel.dragging();
+    machinePanel?.commitGesture();
+    final viewport = app.perspectiveViewport;
+    if (viewport != null && viewport.dragging()) {
+      final pointer = viewport.commitDrag();
+      if (pointer != null) app.ui.pointerCancel(pointer.id, pointer.x, pointer.y);
+      changed = true;
+    }
+    if (!changed) return;
+  }
+
+  /** Abandons the pointer gesture in progress. An open sketch stays open: only Cancel sketch or Discard drops it. */
+  public static function cancelActiveDrag(app:ReferenceEditorApp):Void {
+    var viewport = app.perspectiveViewport;
+    if (viewport != null && app.extensions.get(ExtrusionBrowser.HOST_KEY)?.picking == true)
+      viewport.cancelExtrusionPick();
+    SimulationWorkbench.existingMachineControlPanel(app)?.cancelGesture();
+    viewport = app.perspectiveViewport;
+    if (viewport != null && viewport.dragging()) {
+      final pointer = viewport.cancelDrag();
+      if (pointer != null) app.ui.pointerCancel(pointer.id, pointer.x, pointer.y);
+    }
+  }
+
+  public static function updateCommandContext(app:ReferenceEditorApp):Void {
+    if (app.perspectiveViewport != null) {
+      final pointer = app.perspectiveViewport.cancelOffsetOnSelectionChange();
+      if (pointer != null) app.ui.pointerCancel(pointer.id, pointer.x, pointer.y);
+    }
+    final extension = app.projectUiExtension;
+    if (extension != null) {
+      try {
+        extension.select(app.scene.selectedId);
+        final requested = extension.requestedSelection();
+        if (requested != null && app.scene.selectedId != requested) {
+          app.scene.select(requested);
+          return;
+        }
+      } catch (error:Exception) app.log("Project UI extension: " + '$error');
+    }
+    final context = app.scene.context();
+    if (app.semanticRecordPath != null) {
+      context.onPropertyEdit = edit -> {
+        recordSemantic(app, "property.edit", edit);
+      };
+    }
+    app.ui.setCommandContext(context);
+  }
+
+  public static function recordSemantic(app:ReferenceEditorApp, action:String, data:Any):Void {
+    final path = app.semanticRecordPath;
+    if (path == null) return;
+    app.lastSemanticAction = {action: action, data: data};
+    try {
+      final line = Json.print(CanonicalJson.toJsonValue({
+        kind: "action",
+        at: std.time.Clock.unixTime(),
+        action: action,
+        data: data
+      }));
+      if (std.fs.Files.appendText(path, line + "\n") is Err(error)) {
+        println('Materia recording failed: ${error.describe()}');
+      }
+    } catch (error:Exception) println('Materia recording failed: $error');
+  }
+
+  /** Synchronizes sketch and plan command scopes and sketch dock panel with the active document state. */
+  public static function syncScopes(app:ReferenceEditorApp):Void {
+    final sketching = app.scene.hasActiveSketchEdit();
+    if (sketching != app.sketchScopeActive) {
+      app.sketchScopeActive = sketching;
+      if (sketching) {
+        app.commands.pushScope(SketchCommands.SCOPE);
+        // The sketch panel opens beside the inspector while sketching and goes away with it.
+        app.workspace.open("sketch", "inspector");
+        // The sketch is drawn in the 3D view, so bring it forward if another tab (the Start page) is showing.
+        if (app.workspace.isOpen("perspective")) app.workspace.activate("perspective");
+        app.workspace.activate("sketch");
+        // Starting a sketch turns the view to face its plane; the Look at button does it again after orbiting.
+        // In a part only a face sketch turns the view, and it keeps the zoom so the face stays in sight.
+        final part = app.scene.part;
+        if (part == null) app.perspectiveViewport?.enterSketchView(true);
+        else if (part.activeSketch?.onOutput == true && !part.editingOnlyDimension)
+          app.perspectiveViewport?.enterSketchView();
+      } else {
+        app.commands.popScope(SketchCommands.SCOPE);
+        if (app.workspace.isOpen("sketch")) app.workspace.close("sketch");
+        app.perspectiveViewport?.leaveSketchView();
+      }
+    }
+    final open = app.activeDomain()?.designModeOnly(app.session) == true;
+    if (open != app.planScopeActive) {
+      app.planScopeActive = open;
+      if (open) app.commands.pushScope(ReferenceEditorApp.PLAN_SCOPE);
+      else _ = app.commands.popScope(ReferenceEditorApp.PLAN_SCOPE);
+    }
+  }
   public static function createWorkspaceModel():DockWorkspaceModel {
     final result = DockWorkspaceModel();
     result.register(DockPanelDescriptor("start", "Start", true, true, IconName.Grid));
@@ -76,7 +369,7 @@ class EditorSessionManager {
         link -> TabSessionController.openProjectLink(app, current, link),
         link -> app.projectLinkEditor.build(current, link, app.files,
         change -> TabSessionController.editProject(app, current, link, change)),
-        context.theme.tokens, app.openTabs, app.simulation.isActive());
+        context.theme.tokens, app.tabs.openTabs, app.simulation.isActive());
     }), DockPanelContent.observing("start",
       context -> StartPanel.build(app, context),
       (context, width) -> StartPanel.build(app, context, width)), DockPanelContent.observing("hierarchy",
@@ -106,7 +399,7 @@ class EditorSessionManager {
     logStyle.padding = Insets(4.0, 2.0, 4.0, 2.0);
     logStyle.background = app.appearance.theme.tokens.surface;
     final logView = TextField(style: logStyle, label: "Console output",
-      textColor: app.appearance.theme.tokens.textPrimary, multiline: true, document: app.consoleDocument,
+      textColor: app.appearance.theme.tokens.textPrimary, multiline: true, document: app.console.document,
       readOnly: true,
       followTail: true, classes: [EditorStyles.ConsoleLog]);
     final copyAll = CommandButton("console.copy-all", app.commands, displayLabel: "Copy all",
@@ -160,14 +453,14 @@ class EditorSessionManager {
     SceneObjectCommands.install(app);
     EditorDocumentCommands.install(app);
     app.commands.register(Command("workspace.save", "Save workspace", () -> {
-      app.saveWorkspace();
+      saveWorkspace(app);
       app.log("Workspace saved");
     }));
     app.commands.register(Command("editor.toggle-dark-theme", "Toggle dark theme", () -> {
       final dark = !app.appearance.dark;
       app.preferences.store.set(AppSettings.COLOR_SCHEME, PropertyValue.Enum(dark ? "dark" : "light"));
       // Also apply directly: a --dark launch can differ from the saved scheme, so the set may not change it.
-      app.applyTheme(dark ? Theme.dark() : Theme.light());
+      applyTheme(app, dark ? Theme.dark() : Theme.light());
     }, null, null, () -> app.appearance.dark));
     final openPalette = Command("editor.command-palette", "Open command palette", () -> {
       app.chrome.paletteVisible = true;
@@ -185,18 +478,18 @@ class EditorSessionManager {
     app.commands.register(Command("editor.new-tab", "New document tab", () -> TabSessionController.openNewTab(app),
       Shortcut(UiKey.T, UiModifier.Control), () -> !app.documents.blocked()));
     app.commands.register(Command("editor.close-tab", "Close document tab",
-      () -> TabSessionController.closeTab(app, app.activeTabIndex),
+      () -> TabSessionController.closeTab(app, app.tabs.activeTabIndex),
       Shortcut(UiKey.W, UiModifier.Control), () -> !app.documents.blocked()));
     app.commands.register(Command("editor.next-tab", "Next document tab",
       () -> TabSessionController.cycleTab(app, 1),
-      Shortcut(UiKey.Tab, UiModifier.Control), () -> app.openTabs.length > 1 && !app.documents.blocked()));
+      Shortcut(UiKey.Tab, UiModifier.Control), () -> app.tabs.openTabs.length > 1 && !app.documents.blocked()));
     app.commands.register(Command("editor.prev-tab", "Previous document tab",
       () -> TabSessionController.cycleTab(app, -1),
       Shortcut(UiKey.Tab, UiModifier.Control | UiModifier.Shift),
-      () -> app.openTabs.length > 1 && !app.documents.blocked()));
+      () -> app.tabs.openTabs.length > 1 && !app.documents.blocked()));
     app.commands.register(Command("start.show", "Show Start page", app.showStartPage));
     app.commands.register(Command("console.copy-all", "Copy console output", () -> {
-      app.ui.clipboard.writeText(app.consoleDocument.text);
+      app.ui.clipboard.writeText(app.console.document.text);
       app.log("Console output copied");
     }));
     for (candidate in EditorMode.all()) {
@@ -245,7 +538,7 @@ class EditorSessionManager {
         app.simulation.setTimestep(ownership.timestep());
       }
       app.log("Document configuration replaced");
-      app.lastFailure = null;
+      app.console.clearFailure();
       app.sceneGeneration = app.session.generation;
       app.chrome.visibilityPopupVisible = false;
       if (MachineControlModel.axes(app.session).length > 0) {
@@ -292,9 +585,9 @@ class EditorSessionManager {
   /** Switches dock layout and toolbar emphasis; the document, selection, and history are untouched. */
   public static function switchMode(app:ReferenceEditorApp, next:EditorMode):Void {
     if (next == app.mode) return;
-    app.workbench.SimulationWorkbench.existingMachineControlPanel(app)?.cancelGesture();
+    SimulationWorkbench.existingMachineControlPanel(app)?.cancelGesture();
     if (next != EditorMode.Simulate) app.closeGeometryPreview("Simulate mode was left");
-    app.modeSnapshots.set(app.mode.id, app.layoutSnapshot());
+    app.modeSnapshots.set(app.mode.id, layoutSnapshot(app));
     app.setMode(next);
     // The mode's default layout backs "Reset workspace" while it is active.
     app.workspace.setDefaultLayout(next == EditorMode.Simulate
@@ -314,7 +607,7 @@ class EditorSessionManager {
     app.log(next.label + " mode");
 
     app.invalidateView();
-    app.queueWorkspaceSave();
+    queueWorkspaceSave(app);
   }
 
   /** Play enters Simulate and remembers where to return; Stop and Design restore it. */
@@ -460,7 +753,7 @@ class EditorSessionManager {
     try {
       app.scene.setName(id, app.chrome.renameValue);
       app.chrome.renameId = null;
-      app.lastFailure = null;
+      app.console.clearFailure();
       app.invalidateView();
     } catch (error:Exception) app.reportFailure("Rename failed: " + '$error');
   }

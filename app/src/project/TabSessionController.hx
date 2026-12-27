@@ -12,6 +12,7 @@ import app.simulation.SimulationSessionController;
 import app.ui.EditorSessionManager;
 import app.workbench.DocumentDomain.WorkbenchDomains;
 import machinekit.ui.MissionController;
+import materia.project.AtomicWrite;
 import projectkit.authoring.ProjectEdit;
 import projectkit.authoring.ProjectModel.DocumentKind;
 import projectkit.authoring.ProjectModel.ProjectLink;
@@ -20,9 +21,9 @@ import std.fs.Path;
 /** Multi-tab document/project lifecycle, tab switching, and design-project link management for `ReferenceEditorApp`. */
 class TabSessionController {
   public static function makeTab(app:ReferenceEditorApp, tabSession:ProjectDocumentSession):DocumentTab {
-    final number = app.nextTabId++;
-    final tabId = "tab-" + number;
-    final untitledLabel = "Untitled " + number;
+    final identity = app.tabs.nextUntitledTab();
+    final tabId = identity.id;
+    final untitledLabel = identity.untitledLabel;
     final tabDocuments = SceneDocumentController(tabSession, (save, path, complete) -> {
       final chooser = app.files;
       if (chooser == null) complete(null, "File dialogs require the desktop host");
@@ -41,7 +42,7 @@ class TabSessionController {
       app.invalidateView();
     });
     tabDocuments.busy = () -> app.startLoading != null
-      || tabVariants.isLoading() || app.simulationBusy();
+      || tabVariants.isLoading() || app.simState.simulationBusy();
     tabSession.onPartSaved = saved -> refreshDependentAssemblies(app, saved);
     tabDocuments.openDesignProject = selection -> openProjectRoot(app, selection);
     tabDocuments.openInBackground = app.openAcceptedInBackground;
@@ -82,6 +83,19 @@ class TabSessionController {
     app.documents.requestRun(action);
   }
 
+  /** Opens a generated frame artifact in the current empty untitled tab or in a new tab. */
+  public static function openGeneratedFrameArtifact(app:ReferenceEditorApp, bytes:std.bytes.Bytes, path:String):Void {
+    final generated = ProjectArtifactLoader().load(bytes);
+    AtomicWrite.bytes(path, bytes);
+    if (isEmptyUntitledTab(app)) {
+      app.session.openGeneratedProject(generated, path);
+      app.documentChanged();
+    } else {
+      installInNewTab(app, target -> target.openGeneratedProject(generated, path));
+    }
+    showDocument(app);
+  }
+
   /** Brings the document that was just opened in front of the Start page, keeping the panel its domain chose. */
   public static function showDocument(app:ReferenceEditorApp):Void {
     final chosen = app.activeDomain() == null ? null : app.workspace.activePanelId;
@@ -118,12 +132,11 @@ class TabSessionController {
 
   public static function openPathInNewTab(app:ReferenceEditorApp, path:String):Void {
     if (app.documents.blocked()) return;
-    for (i in 0...app.openTabs.length) {
-      if (app.openTabs[i].session.path == path) {
-        switchTab(app, i);
-        showDocument(app);
-        return;
-      }
+    final existing = app.tabs.indexOfPath(path);
+    if (existing >= 0) {
+      switchTab(app, existing);
+      showDocument(app);
+      return;
     }
     if (isEmptyUntitledTab(app)) app.documents.requestOpenPath(path);
     else app.documents.requestOpenBeside(path, load -> installInNewTab(app, load));
@@ -137,8 +150,8 @@ class TabSessionController {
       throw failure;
     }
     target.beforeReplace = () -> SimulationSessionController.clear(app);
-    app.openTabs.push(makeTab(app, target));
-    activateTab(app, app.openTabs.length - 1);
+    app.tabs.openTabs.push(makeTab(app, target));
+    activateTab(app, app.tabs.openTabs.length - 1);
   }
 
   public static function requestNewProject(app:ReferenceEditorApp):Void {
@@ -188,7 +201,7 @@ class TabSessionController {
   }
 
   public static function refreshDependentAssemblies(app:ReferenceEditorApp, saved:String):Void {
-    for (tab in app.openTabs) {
+    for (tab in app.tabs.openTabs) {
       final warning = tab.session.refreshSavedPart(saved);
       if (warning != null) app.log(warning);
     }
@@ -206,7 +219,7 @@ class TabSessionController {
     openProjectLink(app, project, selection.item.link, selection);
     if (app.session.designProject != project) return;
     // Keep other tabs on the same manifest revision, even if a link was removed.
-    for (tab in app.openTabs) {
+    for (tab in app.tabs.openTabs) {
       if (tab.session.designProject?.path == project.path && tab.session != app.session)
         tab.session.attachProject(project);
     }
@@ -221,7 +234,7 @@ class TabSessionController {
     try {
       final created = project.edit(change);
       app.projectLinkEditor.reset();
-      for (tab in app.openTabs) {
+      for (tab in app.tabs.openTabs) {
         if (tab.session.designProject == project) tab.session.attachProject(project);
       }
       if (created != null) openProjectLink(app, project, created.item.link, created);
@@ -236,8 +249,8 @@ class TabSessionController {
       ?root:DesignSelection):Void {
     if (app.documents.blocked() || app.simulation.isActive()) return;
     final path = project.location(link);
-    for (i in 0...app.openTabs.length) {
-      final existing = app.openTabs[i].session;
+    for (i in 0...app.tabs.openTabs.length) {
+      final existing = app.tabs.openTabs[i].session;
       if (existing.path != path) continue;
       // The same assembly file can resolve its part IDs differently in another manifest.
       final mechanical = existing.mechanical;
@@ -246,7 +259,7 @@ class TabSessionController {
         continue;
       }
       existing.attachProject(project);
-      if (i != app.activeTabIndex) {
+      if (i != app.tabs.activeTabIndex) {
         activateTab(app, i);
       } else {
         app.syncDomainLayout();
@@ -268,47 +281,47 @@ class TabSessionController {
       app.invalidateView();
     } else {
       target.beforeReplace = () -> SimulationSessionController.clear(app);
-      app.openTabs.push(makeTab(app, target));
-      activateTab(app, app.openTabs.length - 1);
+      app.tabs.openTabs.push(makeTab(app, target));
+      activateTab(app, app.tabs.openTabs.length - 1);
     }
   }
 
   public static function cycleTab(app:ReferenceEditorApp, delta:Int):Void {
-    if (app.openTabs.length <= 1 || app.documents.blocked()) return;
-    var next = (app.activeTabIndex + delta) % app.openTabs.length;
-    if (next < 0) next += app.openTabs.length;
+    final deck = app.tabs;
+    if (deck.openTabs.length <= 1 || app.documents.blocked()) return;
+    var next = (deck.activeTabIndex + delta) % deck.openTabs.length;
+    if (next < 0) next += deck.openTabs.length;
     requestTab(app, next);
   }
 
   /** Switches tabs for the user, who is asked first when that would discard a simulation. */
   public static function requestTab(app:ReferenceEditorApp, index:Int):Void {
-    if (index == app.activeTabIndex || index < 0 || index >= app.openTabs.length || app.documents.blocked()) return;
+    final deck = app.tabs;
+    if (index == deck.activeTabIndex || index < 0 || index >= deck.openTabs.length || app.documents.blocked()) return;
     if (!app.simulation.isActive()) {
       switchTab(app, index);
       return;
     }
-    app.pendingTab = app.openTabs[index].id;
+    deck.pendingTab = deck.openTabs[index].id;
     app.invalidateView();
   }
 
   /** Answers the question `requestTab` asked. */
   public static function resolvePendingTab(app:ReferenceEditorApp, switching:Bool):Void {
-    final id = app.pendingTab;
-    app.pendingTab = null;
+    final deck = app.tabs;
+    final id = deck.pendingTab;
+    deck.pendingTab = null;
     if (switching) {
-      for (i in 0...app.openTabs.length) {
-        if (app.openTabs[i].id == id) {
-          switchTab(app, i);
-          break;
-        }
-      }
+      final index = deck.indexOfId(id);
+      if (index >= 0) switchTab(app, index);
     }
     app.invalidateView();
   }
 
   public static function activateTab(app:ReferenceEditorApp, index:Int):Void {
-    if (index < 0 || index >= app.openTabs.length) return;
-    app.pendingTab = null;
+    final deck = app.tabs;
+    if (index < 0 || index >= deck.openTabs.length) return;
+    deck.pendingTab = null;
     if (app.simulation.isActive() || app.kinematicPreview != null) {
       app.closeGeometryPreview();
       SimulationSessionController.clear(app);
@@ -318,17 +331,18 @@ class TabSessionController {
     }
     app.cancelActiveDrag();
     app.projectLinkEditor.reset();
-    app.activeTabIndex = index;
-    final tab = app.openTabs[index];
+    deck.activeTabIndex = index;
+    final tab = deck.openTabs[index];
     app.installTab(tab);
     app.sceneGeneration = -1;
-    app.tabRevision++;
+    deck.tabRevision++;
     EditorSessionManager.documentChanged(app);
     app.invalidateView();
   }
 
   public static function switchTab(app:ReferenceEditorApp, index:Int):Void {
-    if (index == app.activeTabIndex || index < 0 || index >= app.openTabs.length) return;
+    final deck = app.tabs;
+    if (index == deck.activeTabIndex || index < 0 || index >= deck.openTabs.length) return;
     if (app.documents.blocked()) return;
     activateTab(app, index);
   }
@@ -344,19 +358,20 @@ class TabSessionController {
     final nextSession = app.createSession();
     nextSession.beforeReplace = () -> SimulationSessionController.clear(app);
     final tab = makeTab(app, nextSession);
-    app.openTabs.push(tab);
-    activateTab(app, app.openTabs.length - 1);
+    app.tabs.openTabs.push(tab);
+    activateTab(app, app.tabs.openTabs.length - 1);
   }
 
   public static function closeTab(app:ReferenceEditorApp, index:Int):Void {
-    if (index < 0 || index >= app.openTabs.length || app.documents.blocked()) return;
-    if (app.openTabs.length == 1 && isEmptyUntitledTab(app)) {
+    final deck = app.tabs;
+    if (index < 0 || index >= deck.openTabs.length || app.documents.blocked()) return;
+    if (deck.openTabs.length == 1 && isEmptyUntitledTab(app)) {
       ExampleLoadController.showStartPage(app);
       return;
     }
-    final tab = app.openTabs[index];
+    final tab = deck.openTabs[index];
     if (tab.session.isDirty()) {
-      if (index != app.activeTabIndex) activateTab(app, index);
+      if (index != deck.activeTabIndex) activateTab(app, index);
       app.documents.requestRun(() -> removeTab(app, tab.id));
     } else {
       removeTab(app, tab.id);
@@ -364,26 +379,21 @@ class TabSessionController {
   }
 
   public static function removeTab(app:ReferenceEditorApp, tabId:String):Void {
-    var idx = -1;
-    for (i in 0...app.openTabs.length) {
-      if (app.openTabs[i].id == tabId) {
-        idx = i;
-        break;
-      }
-    }
+    final deck = app.tabs;
+    final idx = deck.indexOfId(tabId);
     if (idx < 0) return;
     // The editor always has a document: an empty one takes the place of the last, behind the Start page.
-    final last = app.openTabs.length == 1;
+    final last = deck.openTabs.length == 1;
     if (last) addTab(app);
-    final removed = app.openTabs.splice(idx, 1)[0];
+    final removed = deck.openTabs.splice(idx, 1)[0];
     removed.projectVariants.cancel();
 
-    if (idx == app.activeTabIndex) {
-      final nextIdx = idx >= app.openTabs.length ? app.openTabs.length - 1 : idx;
+    if (idx == deck.activeTabIndex) {
+      final nextIdx = idx >= deck.openTabs.length ? deck.openTabs.length - 1 : idx;
       activateTab(app, nextIdx);
     } else {
-      if (idx < app.activeTabIndex) app.activeTabIndex--;
-      app.tabRevision++;
+      if (idx < deck.activeTabIndex) deck.activeTabIndex--;
+      deck.tabRevision++;
       app.invalidateView();
     }
     SimulationSessionController.finishStop(app);
@@ -394,9 +404,10 @@ class TabSessionController {
   // Check all dirty documents before closing the window. A cancelled prompt
   // leaves every tab open and keeps the document under review active.
   public static function confirmCloseTabs(app:ReferenceEditorApp, start:Int, close:() -> Void):Void {
-    for (index in start...app.openTabs.length) {
-      if (app.openTabs[index].session.isDirty()) {
-        if (app.activeTabIndex != index) activateTab(app, index);
+    final deck = app.tabs;
+    for (index in start...deck.openTabs.length) {
+      if (deck.openTabs[index].session.isDirty()) {
+        if (deck.activeTabIndex != index) activateTab(app, index);
         app.documents.requestClose(() -> confirmCloseTabs(app, index + 1, close));
         return;
       }
@@ -425,12 +436,13 @@ class TabSessionController {
       install();
       return;
     }
-    final previous = app.activeTabIndex;
+    final deck = app.tabs;
+    final previous = deck.activeTabIndex;
     addTab(app);
-    final added = app.openTabs[app.activeTabIndex].id;
+    final added = deck.openTabs[deck.activeTabIndex].id;
     try install() catch (failure:Exception) {
       removeTab(app, added);
-      if (app.activeTabIndex != previous) activateTab(app, previous);
+      if (deck.activeTabIndex != previous) activateTab(app, previous);
       throw failure;
     }
   }

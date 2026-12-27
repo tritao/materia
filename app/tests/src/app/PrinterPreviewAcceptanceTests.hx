@@ -159,7 +159,8 @@ class PrinterPreviewAcceptanceTests {
     check(enabled("Connect") && enabled("Upload & print…"), "a project with a print can connect and send it");
     check(!enabled("Pause print") && !enabled("Resume print") && !enabled("Cancel print…"),
       "nothing prints, so there is nothing to pause, resume or cancel");
-    check(!editor.commands.execute("printer.mirror") && !editor.mirrorPrinter, "there is no printer to mirror yet");
+    final printer = app.workbench.CncWorkbench.printerOf(editor);
+    check(!editor.commands.execute("printer.mirror") && !printer.mirrorPrinter, "there is no printer to mirror yet");
     editor.commands.execute("printer.connect");
     shown = editor.submit(frame);
     check(tests.UiQuery.first(shown, node -> node.text != null && node.text.contains("Set the printer's address"))
@@ -197,9 +198,10 @@ class PrinterPreviewAcceptanceTests {
       5.0,
       3.0
     ];
+    final printer = app.workbench.CncWorkbench.printerOf(editor);
     check(design != null, "the printer's X axis has a pose");
-    editor.startPrinterMirror();
-    final follow = editor.printerLink.onStatus;
+    printer.startMirror(editor);
+    final follow = printer.link.onStatus;
     if (follow != null) {
       follow(processkit.moonraker.MoonrakerStatus({
         state: "printing",
@@ -214,10 +216,10 @@ class PrinterPreviewAcceptanceTests {
         message: ""
       }));
     }
-    check(editor.mirrorPrinter && at() != design, "the model follows the machine");
+    check(printer.mirrorPrinter && at() != design, "the model follows the machine");
     final again = haxeon.ui.core.CommandRegistry();
     app.editor.commands.MachiningCommands.register(again, editor);
-    check(again.execute("printer.mirror") && !editor.mirrorPrinter && at() == design,
+    check(again.execute("printer.mirror") && !printer.mirrorPrinter && at() == design,
       "ending the mirror puts the design pose back");
   }
 }

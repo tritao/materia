@@ -208,7 +208,7 @@ class InspectorPanel {
   /** Adds the project's own panel and workbench footer sections, each below a divider. */
   static function addProjectSections(app:ReferenceEditorApp, rows:Array<Keyed>):Bool {
     var added = false;
-    final projectPanel = app.projectUiPanel();
+    final projectPanel = ProjectUiExtension.panelFor(app);
     if (projectPanel != null) {
       rows.push(Keyed("project-ui-divider", sectionDivider(app)));
       rows.push(Keyed("project-ui", projectPanel));

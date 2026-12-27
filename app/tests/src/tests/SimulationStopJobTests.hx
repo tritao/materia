@@ -132,7 +132,7 @@ import std.time.Clock;
     // The editor waits for its stop when it is disposed, also after a failed check.
     defer simulation.open();
     final job = SimulationStopJob(simulation);
-    editor.setSimulationStop(job);
+    editor.simState.simulationStop = job;
     check(shows(editor, frame, "Stopping simulation…") && !shows(editor, frame, "Play"),
       "the transport waits while the simulation is in the scene");
     simulation.quiesceGate.release();
@@ -145,7 +145,7 @@ import std.time.Clock;
     check(playEnabled(editor, frame) && !shows(editor, frame, "Stopping simulation…"),
       "Design controls return before the native release ends");
     var started = false;
-    editor.prepareAfterSimulationStop = () -> started = true;
+    editor.simState.prepareAfterSimulationStop = () -> started = true;
     check(shows(editor, frame, "Starting simulation…") && !shows(editor, frame, "Play"),
       "a queued Play reads as starting");
     simulation.releaseGate.release();

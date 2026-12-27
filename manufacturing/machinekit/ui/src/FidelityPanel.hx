@@ -28,7 +28,9 @@ interface FidelityPreviewHost extends WorkbenchHost {
     get;
     set;
   }
-  public private(set) var previewTransport:Null<GeometryPreviewTransport>;
+  public var previewTransport:Null<GeometryPreviewTransport> {
+    get;
+  }
 
   public function previewBlockFor(level:SimulationFidelity):Null<String>;
   public function activeFidelityLabel():String;

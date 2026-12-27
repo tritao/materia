@@ -4,6 +4,7 @@ import app.Main.ReferenceEditorApp;
 import app.core.ui.EditorStyles;
 import app.core.ui.EditorWorkspaceLayout;
 import app.editor.viewport.ViewportOrientationCube;
+import app.workbench.CncWorkbench;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -377,28 +378,31 @@ class EditorMenus {
   }
 
   public static function makeDocumentDialog(app:ReferenceEditorApp):Null<View> {
-    final _ = app.printerRevision;
-    final asked = app.printerLink.confirmation;
-    if (asked != null && !app.documents.needsConfirmation() && !app.documents.needsTrustConfirmation()
-      && app.documents.error == null) {
-      final close = () -> {
-        app.printerLink.dismissConfirmation();
-        app.reportedPrinterConfirmation = null;
-        app.printerRevision++;
-        app.invalidateView();
-      };
-      final body = LayoutStyle {width = LayoutAxis.grow(), childGap = 12.0, padding = Insets(16, 16, 16, 16)};
-      return Dialog(asked.title, Column([Keyed("message", Text(asked.detail)),
-        Keyed("buttons", Row([Keyed("dismiss", Button("Go back", null, close)),
-        Keyed("confirm", Button(asked.confirmLabel, null, () -> {
-          app.printerLink.confirm();
-          app.reportedPrinterConfirmation = app.printerLink.confirmation;
-          app.printerRevision++;
+    final printer = CncWorkbench.existingPrinter(app);
+    if (printer != null) {
+      final _ = printer.revision;
+      final asked = printer.link.confirmation;
+      if (asked != null && !app.documents.needsConfirmation() && !app.documents.needsTrustConfirmation()
+        && app.documents.error == null) {
+        final close = () -> {
+          printer.link.dismissConfirmation();
+          printer.reportedConfirmation = null;
+          printer.revision++;
           app.invalidateView();
-        }, null, ButtonVariant.Primary))]))], body), close, 520.0, dismissOnOutside: false);
+        };
+        final body = LayoutStyle {width = LayoutAxis.grow(), childGap = 12.0, padding = Insets(16, 16, 16, 16)};
+        return Dialog(asked.title, Column([Keyed("message", Text(asked.detail)),
+          Keyed("buttons", Row([Keyed("dismiss", Button("Go back", null, close)),
+          Keyed("confirm", Button(asked.confirmLabel, null, () -> {
+            printer.link.confirm();
+            printer.reportedConfirmation = printer.link.confirmation;
+            printer.revision++;
+            app.invalidateView();
+          }, null, ButtonVariant.Primary))]))], body), close, 520.0, dismissOnOutside: false);
+      }
     }
     if (!app.documents.needsConfirmation() && !app.documents.needsTrustConfirmation() && app.documents.error == null)
-      return app.pendingTab == null ? null : makeTabSwitchDialog(app);
+      return app.tabs.pendingTab == null ? null : makeTabSwitchDialog(app);
     final style = LayoutStyle {width = LayoutAxis.grow(), childGap = 12.0, padding = Insets(16, 16, 16, 16)};
     final buttons:Array<Keyed> = [];
     var title = "Unsaved changes";
