@@ -13,7 +13,13 @@ from vallder import DEFAULT_OUTPUT, now, write_json
 
 
 ROOT = Path(__file__).resolve().parents[2]
-COMPONENTS = ROOT / "manufacturing/machinekit/haxe/src/machinekit"
+MACHINEKIT = ROOT / "manufacturing/machinekit"
+
+
+def _family_exists(family):
+    rel = f"machinekit/{family}.hx"
+    roots = [MACHINEKIT / "haxe/src", *sorted(MACHINEKIT.glob("*/haxe"))]
+    return any((root / rel).exists() for root in roots)
 # Candidate families only: matching a category never qualifies a supplier part.
 FAMILIES = {
     "aluminum-profiles": ["structural/TSlotExtrusion"],
@@ -36,7 +42,7 @@ def audit_product(product, variant_count):
     name = unescape(product["name"])
     candidates = sorted({family for category in product.get("categories", [])
                          for family in FAMILIES.get(category["slug"], [])
-                         if (COMPONENTS / (family + ".hx")).exists()})
+                         if _family_exists(family)})
     links = {"step": [], "archive": [], "drawing": [], "document": []}
     for link in product.get("description_links", []):
         url = urljoin(product["url"], link)
