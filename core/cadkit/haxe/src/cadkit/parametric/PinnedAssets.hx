@@ -3,6 +3,7 @@ package cadkit.parametric;
 import cadkit.Shape;
 import materia.project.FileAccess;
 import std.text.StringBuilder;
+import std.thread.Guarded;
 
 /**
  * Where a document's pinned assets (`PinnedAssetFeature`) are found. A document names an asset by its library and the
@@ -13,10 +14,8 @@ import std.text.StringBuilder;
 class PinnedAssets {
   @:processWide("where the host keeps its libraries, one function replaced whole")
   static var resolver:Null<(String, String) -> String> = null;
-  @:processWide("shapes of files named by their digest, under lock and handed out as copies")
-  static final loaded:Map<String, Shape> = new Map();
-  @:processWide("guards loaded")
-  static final lock = new std.thread.Mutex();
+  @:processWide("shapes of files named by their digest, guarded and handed out as copies")
+  static final loaded = new Guarded<Map<String, Shape>>(new Map());
 
   /** Install how a library and digest become a file path (the host's supplier libraries). */
   public static function setResolver(resolve:(String, String) -> String):Void resolver = resolve;
@@ -32,15 +31,14 @@ class PinnedAssets {
   /** A new owned copy of the asset's shape, read from its file once and checked against its digest. */
   public static function shape(library:String, sha256:String):Shape {
     var file = path(library, sha256);
-    lock.acquire();
-    defer lock.release();
-    var shape = loaded.get(file);
-    if (shape == null) {
-      shape = read(file, sha256);
-      loaded.set(file, shape);
-    }
-    var copy = shape.cloneShape();
-    return copy;
+    return loaded.with(cache -> {
+      var shape = cache.get(file);
+      if (shape == null) {
+        shape = read(file, sha256);
+        cache.set(file, shape);
+      }
+      shape.cloneShape();
+    });
   }
 
   static function read(file:String, sha256:String):Shape {

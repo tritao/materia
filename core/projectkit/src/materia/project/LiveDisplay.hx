@@ -71,16 +71,12 @@ interface LiveDisplaySource {
 
 /** The drivers the editor can attach to a display, by the source name a model gives it (`SurfaceDetail.Display`). */
 class LiveDisplays {
-  @:processWide("guards drivers")
-  static final lock = new std.thread.Mutex();
-  @:processWide("the display drivers the program links, under lock")
-  static final drivers:Map<String, LiveDisplayConfig -> LiveDisplaySource> = [];
+  @:processWide("the display drivers the program links, guarded")
+  static final drivers = new std.thread.Guarded<Map<String, LiveDisplayConfig -> LiveDisplaySource>>([]);
 
   /** Makes `source` available; a package that knows how to drive a kind of display calls this once. */
   public static function register(source:String, make:(LiveDisplayConfig) -> LiveDisplaySource):Void {
-    lock.acquire();
-    defer lock.release();
-    drivers.set(source, make);
+    drivers.withVoid(map -> map.set(source, make));
   }
 
   /** The driver for a display, or null when none is registered for its source. */
@@ -89,9 +85,6 @@ class LiveDisplays {
     return make == null ? null : make(config);
   }
 
-  static function driver(source:String):Null<(LiveDisplayConfig) -> LiveDisplaySource> {
-    lock.acquire();
-    defer lock.release();
-    return drivers.get(source);
-  }
+  static function driver(source:String):Null<(LiveDisplayConfig) -> LiveDisplaySource>
+    return drivers.with(map -> map.get(source));
 }

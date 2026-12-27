@@ -23,21 +23,25 @@ import machinekit.component.MachineKitComponents;
 import machinekit.component.ToolSpec;
 import materia.project.FileAccess;
 import materia.project.JsonText;
+import std.thread.Guarded;
+
+private class MachineKitRecipeCache {
+  public final evaluators:Map<String, MachineKitRecipeEvaluator> = [];
+  public final components:Map<String, {
+    key:String,
+    component:MachineComponent
+  }> = [];
+  public final watchedDocuments:Map<String, Bool> = [];
+
+  public function new() {}
+}
 
 /** CadKit evaluator registration for editable MachineKit single-part recipes. */
 class MachineKitRecipes {
   /** Guards the shared caches. Held only to look up or change them: components are built, and documents read, without it. */
-  @:processWide("guards the shared caches")
-  static final lock = new std.thread.Mutex();
-  @:processWide("one evaluator per recipe type, under lock")
-  static final evaluators:Map<String, MachineKitRecipeEvaluator> = [];
-  @:processWide("components keyed by document and inputs, dropped when it closes, under lock")
-  static final components:Map<String, {
-    key:String,
-    component:MachineComponent
-  }> = [];
-  @:processWide("the open documents components has entries for, under lock")
-  static final watchedDocuments:Map<String, Bool> = [];
+  @:processWide("evaluators, components, and watched documents, guarded")
+  static final cache = new Guarded(new MachineKitRecipeCache());
+
   public static function register():Void {
     // Recorded parts' histories use MachineKit's own feature types.
     machinekit.structural.CastingFeatureTypes.register();
@@ -49,14 +53,14 @@ class MachineKitRecipes {
 
   /** The one evaluator of `type`: registering it again is then a no-op. */
   static function evaluatorFor(type:ComponentType):MachineKitRecipeEvaluator {
-    lock.acquire();
-    defer lock.release();
-    var evaluator = evaluators.get(type.id);
-    if (evaluator == null) {
-      evaluator = new MachineKitRecipeEvaluator(type);
-      evaluators.set(type.id, evaluator);
-    }
-    return evaluator;
+    return cache.with(c -> {
+      var evaluator = c.evaluators.get(type.id);
+      if (evaluator == null) {
+        evaluator = new MachineKitRecipeEvaluator(type);
+        c.evaluators.set(type.id, evaluator);
+      }
+      evaluator;
+    });
   }
 
   /**
@@ -169,35 +173,33 @@ class MachineKitRecipes {
 
   /** The component kept for an instance, if it was built from the same inputs. */
   static function cachedComponent(identity:String, key:String):Null<MachineComponent> {
-    lock.acquire();
-    defer lock.release();
-    var cached = components.get(identity);
-    return cached != null && cached.key == key ? cached.component : null;
+    return cache.with(c -> {
+      var cached = c.components.get(identity);
+      cached != null && cached.key == key ? cached.component : null;
+    });
   }
 
   /** Keeps `built` for an instance, unless another thread kept one from the same inputs first: the kept one. */
   static function keepComponent(identity:String, key:String, built:MachineComponent):MachineComponent {
-    lock.acquire();
-    defer lock.release();
-    var cached = components.get(identity);
-    if (cached != null && cached.key == key) return cached.component;
-    components.set(identity, {key: key, component: built});
-    return built;
+    return cache.with(c -> {
+      var cached = c.components.get(identity);
+      if (cached != null && cached.key == key) return cached.component;
+      c.components.set(identity, {key: key, component: built});
+      built;
+    });
   }
 
   /** Release cached recipe objects owned by a document that is being closed. */
   public static function forget(document:Document):Void {
     if (document == null) return;
-    lock.acquire();
-    defer lock.release();
-    dropComponents('${document.runtimeIdentity()}');
+    cache.withVoid(c -> dropComponents(c, '${document.runtimeIdentity()}'));
   }
 
-  /** Drops the cached components of one document; called with the lock held. */
-  static function dropComponents(documentIdentity:String):Void {
+  /** Drops the cached components of one document; called inside `cache.withVoid`. */
+  static function dropComponents(c:MachineKitRecipeCache, documentIdentity:String):Void {
     var prefix = documentIdentity + ":";
-    var stale = [for (identity in components.keys()) if (identity.startsWith(prefix)) identity];
-    for (identity in stale) components.remove(identity);
+    var stale = [for (identity in c.components.keys()) if (identity.startsWith(prefix)) identity];
+    for (identity in stale) c.components.remove(identity);
   }
 
   public static function toolValues(definition:Definition, instance:InstanceElement, tool:ToolSpec):ComponentValues {
@@ -419,20 +421,20 @@ class MachineKitRecipes {
   static function watchDocument(document:Document, identity:String):Void {
     if (!startWatching(identity)) return;
     document.onClose(() -> {
-      lock.acquire();
-      defer lock.release();
-      dropComponents(identity);
-      watchedDocuments.remove(identity);
+      cache.withVoid(c -> {
+        dropComponents(c, identity);
+        c.watchedDocuments.remove(identity);
+      });
     });
   }
 
   /** Whether the document was not watched yet; it is from now on. */
   static function startWatching(identity:String):Bool {
-    lock.acquire();
-    defer lock.release();
-    if (watchedDocuments.exists(identity)) return false;
-    watchedDocuments.set(identity, true);
-    return true;
+    return cache.with(c -> {
+      if (c.watchedDocuments.exists(identity)) return false;
+      c.watchedDocuments.set(identity, true);
+      true;
+    });
   }
 
 }

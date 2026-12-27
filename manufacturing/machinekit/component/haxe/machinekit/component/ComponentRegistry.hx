@@ -1,17 +1,22 @@
 package machinekit.component;
 
 import std.collections.ReadonlyArray;
+import std.thread.Guarded;
+
+private class ComponentRegistryState {
+  public final types:Array<ComponentType> = [];
+  public final byKey:Map<String, ComponentType> = [];
+  public final categories:Map<String, String> = [];
+  public final kinds:Map<String, ComponentKind> = [];
+  public final categoryOrder:Array<String> = [];
+
+  public function new() {}
+}
 
 /** Component recipes by stable id; loading a saved assembly rebuilds its members through one. */
 class ComponentRegistry {
   // Any number of threads may register into a registry and read it: each call is atomic, and a list it returns is a snapshot.
-
-  final lock = new std.thread.Mutex();
-  final types:Array<ComponentType> = [];
-  final byKey:Map<String, ComponentType> = [];
-  final categories:Map<String, String> = [];
-  final kinds:Map<String, ComponentKind> = [];
-  final categoryOrder:Array<String> = [];
+  final state = new Guarded(new ComponentRegistryState());
 
   public function new() {}
 
@@ -22,12 +27,12 @@ class ComponentRegistry {
 
   /** Registers `type` unless its id is taken: whether it did. */
   function registerIfAbsent(type:ComponentType):Bool {
-    lock.acquire();
-    defer lock.release();
-    if (byKey.exists(type.id)) return false;
-    types.push(type);
-    byKey.set(type.id, type);
-    return true;
+    return state.with(s -> {
+      if (s.byKey.exists(type.id)) return false;
+      s.types.push(type);
+      s.byKey.set(type.id, type);
+      true;
+    });
   }
 
   /** Collect repeated occurrences of one resolved type without allowing conflicting bindings. */
@@ -39,18 +44,14 @@ class ComponentRegistry {
 
   public function familyForType(id:String):Null<ComponentFamily> return byId(id).manufacturingFamily;
 
-  public function has(id:String):Bool {
-    lock.acquire();
-    defer lock.release();
-    return byKey.exists(id);
-  }
+  public function has(id:String):Bool return state.with(s -> s.byKey.exists(id));
 
   public function byId(id:String):ComponentType {
-    lock.acquire();
-    defer lock.release();
-    var type = byKey.get(id);
-    if (type == null) throw 'Unknown machine component type "$id"';
-    return type;
+    return state.with(s -> {
+      var type = s.byKey.get(id);
+      if (type == null) throw 'Unknown machine component type "$id"';
+      type;
+    });
   }
 
   /**
@@ -60,37 +61,21 @@ class ComponentRegistry {
   public function classify(id:String, category:String, kind:ComponentKind):Void {
     byId(id);
     if (category == null || category == "") throw 'Empty category for "$id"';
-    lock.acquire();
-    defer lock.release();
-    categories.set(id, category);
-    kinds.set(id, kind);
-    if (!categoryOrder.contains(category)) categoryOrder.push(category);
+    state.withVoid(s -> {
+      s.categories.set(id, category);
+      s.kinds.set(id, kind);
+      if (!s.categoryOrder.contains(category)) s.categoryOrder.push(category);
+    });
   }
 
   /** Every category, in the order types were first filed under it (the display order). */
-  public function categoryNames():ReadonlyArray<String> {
-    lock.acquire();
-    defer lock.release();
-    return categoryOrder.copy();
-  }
+  public function categoryNames():ReadonlyArray<String> return state.with(s -> s.categoryOrder.copy());
 
   /** The type's category, or null when it has not been classified. */
-  public function category(id:String):Null<String> {
-    lock.acquire();
-    defer lock.release();
-    return categories.get(id);
-  }
+  public function category(id:String):Null<String> return state.with(s -> s.categories.get(id));
 
-  public function kind(id:String):Null<ComponentKind> {
-    lock.acquire();
-    defer lock.release();
-    return kinds.get(id);
-  }
+  public function kind(id:String):Null<ComponentKind> return state.with(s -> s.kinds.get(id));
 
   /** Registered types in registration order. */
-  public function all():ReadonlyArray<ComponentType> {
-    lock.acquire();
-    defer lock.release();
-    return types.copy();
-  }
+  public function all():ReadonlyArray<ComponentType> return state.with(s -> s.types.copy());
 }

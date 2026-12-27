@@ -4,7 +4,7 @@ import haxeon.ui.docking.DockWorkspaceSnapshot;
 import haxeon.ui.docking.DockWorkspaceSnapshot.DockWorkspacePersistence;
 import haxeon.ui.docking.DockWorkspaceSnapshot.DockWorkspaceSnapshotCodec;
 #if !wasm
-import std.thread.Condition;
+import std.thread.Monitor;
 import std.thread.Thread;
 #end
 
@@ -61,22 +61,27 @@ class WorkspaceSaveWorker {
   }
 }
 #else
+private class WorkspaceSaveState {
+  public var pending:Null<DockWorkspaceSnapshot> = null;
+  public var requestedGeneration = 0;
+  public var completedGeneration = 0;
+  public var errorGeneration = 0;
+  public var reportedErrorGeneration = 0;
+  public var lastError:Null<String> = null;
+  public var urgent = false;
+  public var closing = false;
+  public var exited = false;
+
+  public function new() {}
+}
+
 /** Coalesces workspace changes and serializes/writes them away from the UI thread. */
 class WorkspaceSaveWorker {
   static inline final QUIET_SECONDS = 0.15;
 
   final storage:DockWorkspacePersistence;
   final key:String;
-  final state = new Condition();
-  var pending:Null<DockWorkspaceSnapshot>;
-  var requestedGeneration = 0;
-  var completedGeneration = 0;
-  var errorGeneration = 0;
-  var reportedErrorGeneration = 0;
-  var lastError:Null<String>;
-  var urgent = false;
-  var closing = false;
-  var exited = false;
+  final monitor = new Monitor(new WorkspaceSaveState());
 
   public function new(storage:DockWorkspacePersistence, key:String) {
     this.storage = storage;
@@ -92,109 +97,103 @@ class WorkspaceSaveWorker {
   /** Explicit Save waits for this snapshot to reach storage. */
   public function saveNow(snapshot:DockWorkspaceSnapshot):Null<String> {
     var generation = enqueue(snapshot, true);
-    state.acquire();
-    defer state.release();
-    while (completedGeneration < generation && !exited) state.wait();
-    var error = errorGeneration >= generation ? lastError : null;
-    if (error != null) reportedErrorGeneration = errorGeneration;
-    return error;
+    return monitor.with((s, cond) -> {
+      while (s.completedGeneration < generation && !s.exited) cond.wait();
+      var error = s.errorGeneration >= generation ? s.lastError : null;
+      if (error != null) s.reportedErrorGeneration = s.errorGeneration;
+      error;
+    });
   }
 
   /** Returns each background failure once, for reporting on the UI thread. */
   public function takeError():Null<String> {
-    state.acquire();
-    defer state.release();
-    var error = errorGeneration > reportedErrorGeneration ? lastError : null;
-    reportedErrorGeneration = errorGeneration;
-    return error;
+    return monitor.with((s, _) -> {
+      var error = s.errorGeneration > s.reportedErrorGeneration ? s.lastError : null;
+      s.reportedErrorGeneration = s.errorGeneration;
+      error;
+    });
   }
 
   /** Wait for the normal quiet period and every queued encode/write; do not request an extra save. */
   public function awaitIdle():Void {
-    state.acquire();
-    defer state.release();
-    while (completedGeneration < requestedGeneration && !exited) state.wait();
+    monitor.withVoid((s, cond) -> {
+      while (s.completedGeneration < s.requestedGeneration && !s.exited) cond.wait();
+    });
   }
 
   /** Includes work already removed from pending but still being encoded or written. */
-  public function isIdle():Bool {
-    state.acquire();
-    defer state.release();
-    return pending == null && completedGeneration == requestedGeneration;
-  }
+  public function isIdle():Bool
+    return monitor.with((s, _) -> s.pending == null && s.completedGeneration == s.requestedGeneration);
 
   /** Flushes pending work and joins the worker before the editor is destroyed. */
   public function close():Null<String> {
-    state.acquire();
-    defer state.release();
-    closing = true;
-    urgent = true;
-    state.broadcast();
-    while (!exited) state.wait();
-    return lastError;
+    return monitor.with((s, cond) -> {
+      s.closing = true;
+      s.urgent = true;
+      cond.broadcast();
+      while (!s.exited) cond.wait();
+      s.lastError;
+    });
   }
 
   function enqueue(snapshot:DockWorkspaceSnapshot, immediate:Bool):Int {
     if (snapshot == null) throw "Cannot save a null workspace snapshot";
-    state.acquire();
-    defer state.release();
-    if (closing) throw "Workspace save worker is closed";
-    pending = snapshot;
-    requestedGeneration++;
-    if (immediate) urgent = true;
-    var generation = requestedGeneration;
-    state.broadcast();
-    return generation;
+    return monitor.with((s, cond) -> {
+      if (s.closing) throw "Workspace save worker is closed";
+      s.pending = snapshot;
+      s.requestedGeneration++;
+      if (immediate) s.urgent = true;
+      var generation = s.requestedGeneration;
+      cond.broadcast();
+      generation;
+    });
   }
 
   function run():Void {
     while (true) {
-      var snapshot:Null<DockWorkspaceSnapshot> = null;
-      var generation = 0;
-      {
-        state.acquire();
-        defer state.release();
-        while (pending == null && !closing) state.wait();
-        if (pending == null && closing) {
-          exited = true;
-          state.broadcast();
-          return;
+      final next = monitor.with((s, cond) -> {
+        while (s.pending == null && !s.closing) cond.wait();
+        if (s.pending == null && s.closing) {
+          s.exited = true;
+          cond.broadcast();
+          return {stop: true, snapshot: (null: Null<DockWorkspaceSnapshot>), generation: 0};
         }
-        if (!urgent && !closing) {
-          var observed = requestedGeneration;
+        if (!s.urgent && !s.closing) {
+          var observed = s.requestedGeneration;
           var deadline = std.time.Clock.unixTime() + QUIET_SECONDS;
-          while (!urgent && !closing && requestedGeneration == observed) {
+          while (!s.urgent && !s.closing && s.requestedGeneration == observed) {
             var remaining = deadline - std.time.Clock.unixTime();
             if (remaining <= 0) break;
-            state.wait(remaining);
+            cond.wait(remaining);
           }
-          if (requestedGeneration != observed && !urgent && !closing) {
-            continue;
+          if (s.requestedGeneration != observed && !s.urgent && !s.closing) {
+            return {stop: false, snapshot: (null: Null<DockWorkspaceSnapshot>), generation: 0};
           }
         }
-        snapshot = pending;
-        generation = requestedGeneration;
-        pending = null;
-        urgent = false;
-      }
+        var snapshot = s.pending;
+        var generation = s.requestedGeneration;
+        s.pending = null;
+        s.urgent = false;
+        {stop: false, snapshot: snapshot, generation: generation};
+      });
+      if (next.stop) return;
+      final snapshot = next.snapshot;
       if (snapshot == null) continue;
 
       var error:Null<String> = null;
       try storage.save(key, DockWorkspaceSnapshotCodec.encode(snapshot));
       catch (failure:Exception) error = '$failure';
 
-      {
-        state.acquire();
-        defer state.release();
-        completedGeneration = generation;
+      monitor.withVoid((s, cond) -> {
+        s.completedGeneration = next.generation;
         if (error != null) {
-          lastError = error;
-          errorGeneration = generation;
+          s.lastError = error;
+          s.errorGeneration = next.generation;
         } else {
-          lastError = null;
+          s.lastError = null;
         }
-        state.broadcast();
-      }
+        cond.broadcast();
+      });
     }
   }
 }

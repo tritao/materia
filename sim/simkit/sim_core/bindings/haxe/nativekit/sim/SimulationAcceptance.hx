@@ -4,7 +4,7 @@ import std.json.Json;
 import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
-import std.thread.Mutex;
+import std.thread.Guarded;
 import std.thread.ThreadLocal;
 
 /** Harness boundary for a declared acceptance case. `Model` means model/data only:
@@ -16,8 +16,7 @@ class SimulationAcceptance {
   final name:String;
   final minimum:Null<SimulationFidelity>;
   final diagnosticComparison:Bool;
-  final observed:Array<SimulationFidelity> = [];
-  final observationsLock = new Mutex();
+  final observed = new Guarded<Array<SimulationFidelity>>([]);
 
   static function getCurrent():Null<SimulationAcceptance> {
     return current.value;
@@ -48,25 +47,17 @@ class SimulationAcceptance {
     return () -> {
       var previous = getCurrent();
       setCurrent(scope);
-      try body() catch (error:Exception) {
-        setCurrent(previous);
-        throw error;
-      }
-      setCurrent(previous);
+      defer setCurrent(previous);
+      body();
     };
   }
 
   function record(actual:SimulationFidelity):Void {
-    observationsLock.acquire();
-    if (!observed.contains(actual)) observed.push(actual);
-    observationsLock.release();
+    observed.withVoid(list -> if (!list.contains(actual)) list.push(actual));
   }
 
   function observations():Array<SimulationFidelity> {
-    observationsLock.acquire();
-    var result = observed.copy();
-    observationsLock.release();
-    return result;
+    return observed.with(list -> list.copy());
   }
 
   public static function observe(actual:SimulationFidelity):Void {
@@ -87,12 +78,11 @@ class SimulationAcceptance {
   public static function run(name:String, requirement:SimulationRequirement, body:() -> Void):Void {
     var parent = getCurrent();
     var scope = new SimulationAcceptance(name, requirement, parent);
-    setCurrent(scope);
-    try body() catch (error:Exception) {
-      setCurrent(parent);
-      throw error;
+    {
+      setCurrent(scope);
+      defer setCurrent(parent);
+      body();
     }
-    setCurrent(parent);
     var minimum = scope.minimum;
     var observed = scope.observations();
     if (minimum != null) {

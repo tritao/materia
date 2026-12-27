@@ -1,93 +1,109 @@
 package stockkit.ring;
 
-import std.thread.Condition;
+import std.thread.Monitor;
 #if !wasm
 import std.thread.Thread;
 #end
 import stockkit.StockMesh;
 
+private class RingPreviewState {
+  public var pending:Null<RingSnapshot> = null;
+  public var result:Null<StockMesh> = null;
+  public var failure:Null<String> = null;
+  public var busy = false;
+  public var stopping = false;
+  public var stopped = false;
+
+  public function new() {}
+}
+
 /** Single-flight, bounded snapshot preview. Worker owns its contour stock and only transfers buffers. In the browser,
  * which has no worker thread, `refresh` contours before it returns. */
 class RingPreviewWorker implements std.Disposable {
   final source:RingStock;
-  final condition = new Condition();
-  var pending:Null<RingSnapshot> = null;
-  var result:Null<StockMesh> = null;
-  var failure:Null<String> = null;
-  var busy = false;
-  var stopping = false;
-  var stopped = false;
+  final monitor = new Monitor(new RingPreviewState());
   /** The worker's own stock. */
   var display:Null<RingStock> = null;
+
   public function new(source:RingStock) {
     this.source = source;
     #if !wasm
     Thread.spawn("RingPreviewWorker", work);
     #end
   }
+
   public function refresh():Bool {
-    condition.acquire();
-    if (busy || stopping) {
-      condition.release();
-      return false;
-    }
-    busy = true;
-    condition.release();
+    final started = monitor.with((s, _) -> {
+      if (s.busy || s.stopping) return false;
+      s.busy = true;
+      true;
+    });
+    if (!started) return false;
     var snapshot:RingSnapshot;
     try {
       snapshot = source.snapshot();
     } catch (e:Exception) {
-      condition.acquire();
-      busy = false;
-      condition.release();
+      monitor.withVoid((s, _) -> s.busy = false);
       throw e;
     }
     #if wasm
     try contour(snapshot) catch (e:Exception) fail(e);
     #else
-    condition.acquire();
-    pending = snapshot;
-    condition.broadcast();
-    condition.release();
+    monitor.withVoid((s, cond) -> {
+      s.pending = snapshot;
+      cond.broadcast();
+    });
     #end
     return true;
   }
+
   public function take():Null<StockMesh> {
-    condition.acquire();
-    var value = result, problem = failure;
-    result = null;
-    condition.release();
+    final outcome = monitor.with((s, _) -> {
+      final out = {value: s.result, problem: s.failure};
+      s.result = null;
+      out;
+    });
+    final problem = outcome.problem;
     if (problem != null) throw problem;
-    return value;
+    return outcome.value;
   }
+
   public function wait():Void {
-    condition.acquire();
-    while (busy && !stopped) condition.wait();
-    condition.release();
+    monitor.withVoid((s, cond) -> {
+      while (s.busy && !s.stopped) cond.wait();
+    });
   }
+
   public function dispose():Void {
-    condition.acquire();
-    stopping = true;
-    condition.broadcast();
     #if wasm
-    if (!stopped) finish();
+    final needsFinish = monitor.with((s, cond) -> {
+      s.stopping = true;
+      cond.broadcast();
+      !s.stopped;
+    });
+    if (needsFinish) finish();
     #else
-    while (!stopped) condition.wait();
+    monitor.withVoid((s, cond) -> {
+      s.stopping = true;
+      cond.broadcast();
+      while (!s.stopped) cond.wait();
+    });
     #end
-    condition.release();
   }
+
   #if !wasm
   function work():Void {
     try {
       while (true) {
-        condition.acquire();
-        while (pending == null && !stopping) condition.wait();
-        var snapshot = pending;
-        pending = null;
-        var stop = stopping;
-        condition.release();
+        final job = monitor.with((s, cond) -> {
+          while (s.pending == null && !s.stopping) cond.wait();
+          final out = {snapshot: s.pending, stop: s.stopping};
+          s.pending = null;
+          out;
+        });
+        final snapshot = job.snapshot;
         if (snapshot != null) contour(snapshot);
-        if (stop) break;
+        if (job.stop) break;
       }
     } catch (e:Exception) {
       fail(e);
@@ -106,30 +122,30 @@ class RingPreviewWorker implements std.Disposable {
     }
     shown.restore(snapshot);
     var mesh = shown.contour();
-    condition.acquire();
-    result = mesh;
-    busy = false;
-    condition.broadcast();
-    condition.release();
+    monitor.withVoid((s, cond) -> {
+      s.result = mesh;
+      s.busy = false;
+      cond.broadcast();
+    });
   }
 
   function fail(error:Exception):Void {
-    condition.acquire();
-    failure = '$error';
-    busy = false;
-    condition.broadcast();
-    condition.release();
+    monitor.withVoid((s, cond) -> {
+      s.failure = '$error';
+      s.busy = false;
+      cond.broadcast();
+    });
   }
 
   function finish():Void {
     var shown = display;
     shown?.dispose();
-    condition.acquire();
-    pending?.dispose();
-    pending = null;
-    busy = false;
-    stopped = true;
-    condition.broadcast();
-    condition.release();
+    monitor.withVoid((s, cond) -> {
+      s.pending?.dispose();
+      s.pending = null;
+      s.busy = false;
+      s.stopped = true;
+      cond.broadcast();
+    });
   }
 }

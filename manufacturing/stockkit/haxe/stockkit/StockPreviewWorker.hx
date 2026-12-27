@@ -1,9 +1,21 @@
 package stockkit;
 
-import std.thread.Condition;
+import std.thread.Monitor;
 #if !wasm
 import std.thread.Thread;
 #end
+
+private class StockPreviewState {
+  public var pending:Null<StockSnapshot> = null;
+  public var pendingRevisions:Null<Array<Int64>> = null;
+  public var finished:Array<StockPreviewUpdate> = [];
+  public var busy = false;
+  public var stopping = false;
+  public var stopped = false;
+  public var failure:Null<String> = null;
+
+  public function new() {}
+}
 
 /**
   A `StockPreview` contoured on a worker thread, so cutting never waits for
@@ -18,14 +30,7 @@ class StockPreviewWorker implements std.Disposable {
   public final source:Stock;
   final coloring:StockColoring;
   final chunkTiles:Int;
-  final condition = new Condition();
-  var pending:Null<StockSnapshot> = null;
-  var pendingRevisions:Null<Array<Int64>> = null;
-  var finished:Array<StockPreviewUpdate> = [];
-  var busy = false;
-  var stopping = false;
-  var stopped = false;
-  var failure:Null<String> = null;
+  final monitor = new Monitor(new StockPreviewState());
   /** The worker's own stock and its contoured chunks. */
   var display:Null<Stock> = null;
   var preview:Null<StockPreview> = null;
@@ -41,13 +46,12 @@ class StockPreviewWorker implements std.Disposable {
 
   /** Starts a refresh of what `source` is now, unless one is under way; returns whether it started. */
   public function refresh():Bool {
-    condition.acquire();
-    if (busy || stopping) {
-      condition.release();
-      return false;
-    }
-    busy = true;
-    condition.release();
+    final started = monitor.with((s, _) -> {
+      if (s.busy || s.stopping) return false;
+      s.busy = true;
+      true;
+    });
+    if (!started) return false;
     // Only colouring by source reads the moves; the rest would copy the whole history.
     var withHistory = switch coloring {
       case BySource(_, _):
@@ -62,70 +66,73 @@ class StockPreviewWorker implements std.Disposable {
       revisions = source.tileRevisions();
     } catch (error:Exception) {
       snapshot?.dispose();
-      condition.acquire();
-      busy = false;
-      condition.release();
+      monitor.withVoid((s, _) -> s.busy = false);
       throw error;
     }
     #if wasm
     contour(snapshot, revisions);
     #else
-    condition.acquire();
-    pending = snapshot;
-    pendingRevisions = revisions;
-    condition.broadcast();
-    condition.release();
+    monitor.withVoid((s, cond) -> {
+      s.pending = snapshot;
+      s.pendingRevisions = revisions;
+      cond.broadcast();
+    });
     #end
     return true;
   }
 
   /** The refreshes finished since the last call, oldest first; throws the worker's failure. */
   public function take():Array<StockPreviewUpdate> {
-    condition.acquire();
-    var updates = finished;
-    finished = [];
-    var problem = failure;
-    condition.release();
-    if (problem != null) throw 'stock preview failed: $problem';
-    return updates;
+    final result = monitor.with((s, _) -> {
+      final out = {updates: s.finished, problem: s.failure};
+      s.finished = [];
+      out;
+    });
+    if (result.problem != null) throw 'stock preview failed: ${result.problem}';
+    return result.updates;
   }
 
   /** Waits for the refresh under way, if any. */
   public function wait():Void {
-    condition.acquire();
-    while (busy && !stopped) condition.wait();
-    condition.release();
+    monitor.withVoid((s, cond) -> {
+      while (s.busy && !s.stopped) cond.wait();
+    });
   }
 
   /** Stops the worker and releases its stock. Returns once it has stopped. */
   public function dispose():Void {
-    condition.acquire();
-    stopping = true;
-    condition.broadcast();
     #if wasm
-    if (!stopped) finish();
+    final needsFinish = monitor.with((s, cond) -> {
+      s.stopping = true;
+      cond.broadcast();
+      !s.stopped;
+    });
+    if (needsFinish) finish();
     #else
-    while (!stopped) condition.wait();
+    monitor.withVoid((s, cond) -> {
+      s.stopping = true;
+      cond.broadcast();
+      while (!s.stopped) cond.wait();
+    });
     #end
-    condition.release();
   }
 
   #if !wasm
   function work():Void {
     while (true) {
-      condition.acquire();
-      while (pending == null && !stopping) condition.wait();
-      var snapshot = pending;
-      var revisions = pendingRevisions;
-      pending = null;
-      pendingRevisions = null;
-      var stop = stopping;
-      condition.release();
-      if (stop || snapshot == null) {
+      final job = monitor.with((s, cond) -> {
+        while (s.pending == null && !s.stopping) cond.wait();
+        final out = {snapshot: s.pending, revisions: s.pendingRevisions, stop: s.stopping};
+        s.pending = null;
+        s.pendingRevisions = null;
+        out;
+      });
+      final snapshot = job.snapshot;
+      if (job.stop || snapshot == null) {
         snapshot?.dispose();
         break;
       }
-      contour(snapshot, revisions);
+      contour(snapshot, job.revisions);
     }
     finish();
   }
@@ -162,20 +169,20 @@ class StockPreviewWorker implements std.Disposable {
       problem = '$error';
     }
     taken.dispose();
-    condition.acquire();
-    if (update != null) finished.push(update);
-    if (problem != null) failure = problem;
-    busy = false;
-    condition.broadcast();
-    condition.release();
+    monitor.withVoid((s, cond) -> {
+      if (update != null) s.finished.push(update);
+      if (problem != null) s.failure = problem;
+      s.busy = false;
+      cond.broadcast();
+    });
   }
 
   function finish():Void {
     var shown = display;
     shown?.dispose();
-    condition.acquire();
-    stopped = true;
-    condition.broadcast();
-    condition.release();
+    monitor.withVoid((s, cond) -> {
+      s.stopped = true;
+      cond.broadcast();
+    });
   }
 }

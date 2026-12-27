@@ -248,11 +248,9 @@ class MachineComponent {
   public final description:String;
   var cachedBom:Null<BomItem>;
   final recipeInputs:Null<ComponentValues>;
-  @:processWide("ids unique in the process, under instanceIdLock")
-  static var nextInstanceId = 0;
-  /** Components are built on several threads (sizing runs in parallel): each takes its id under this lock. */
-  @:processWide("guards nextInstanceId")
-  static final instanceIdLock = new std.thread.Mutex();
+  /** Components are built on several threads (sizing runs in parallel): each takes its id atomically. */
+  @:processWide("ids unique in the process, allocated atomically")
+  static final nextInstanceId = new std.thread.AtomicInt(0);
 
   /** Tells this component from every other, including ones built from the same recipe. */
   public final instanceId:Int;
@@ -278,9 +276,7 @@ class MachineComponent {
       codeOnly:Bool = false,
       ?recipeValues:ComponentValues) {
     recipeInputs = recipeValues?.copy();
-    instanceIdLock.acquire();
-    instanceId = nextInstanceId++;
-    instanceIdLock.release();
+    instanceId = nextInstanceId.fetchAdd(1);
     if (designation == null || designation == "") throw "Machine component needs a designation";
     if (designation.byteLength() > PartNumberLint.MAX_LENGTH)
       throw 'Designation exceeds ${PartNumberLint.MAX_LENGTH} characters: $designation';

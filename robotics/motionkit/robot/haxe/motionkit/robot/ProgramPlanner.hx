@@ -3,8 +3,8 @@ package motionkit.robot;
 import motionkit.program.MotionProgram;
 import motionkit.trajectory.ExecutionPlan;
 import std.Int64;
-import std.thread.Condition;
-import std.thread.Mutex;
+import std.thread.Guarded;
+import std.thread.Monitor;
 #if !wasm
 import std.thread.Thread;
 #end
@@ -15,6 +15,25 @@ private enum PlannedStep {
   Note(text:String);
   Finished(nextPlanId:Int64);
   Failed(message:String);
+}
+
+private class ProgramPlannerState {
+  public var outbox:Array<PlannedStep> = [];
+  public final plannedSeconds:Array<Float> = [];
+  public var startedPlans:Int = 0;
+  public var cancelled:Bool = false;
+  public var stopped:Bool = false;
+  public var fixedPlans:Bool = false;
+  public var planningSeconds:Float = 0.0;
+  public var numericIkSolves:Int = 0;
+
+  public function new() {}
+
+  public function secondsAhead():Float {
+    var ahead = 0.0;
+    for (seconds in plannedSeconds) ahead += seconds;
+    return ahead;
+  }
 }
 
 /**
@@ -32,11 +51,9 @@ private enum PlannedStep {
   that gave up mid-plan). Whoever ends the process, or tears a world down, calls `shutdown` first.
  **/
 class ProgramPlanner implements std.Disposable {
-  /** Planners whose worker has not yet stopped, under `registry`. */
-  @:processWide("the planners shutdown must stop before the process exits, under registry")
-  static final live:Array<ProgramPlanner> = [];
-  @:processWide("guards live")
-  static final registry = new Mutex();
+  /** Planners whose worker has not yet stopped, guarded so shutdown stops them before process exit. */
+  @:processWide("the planners shutdown must stop before the process exits, guarded")
+  static final live = new Guarded<Array<ProgramPlanner>>([]);
 
   /** What is planned so far; frame thread only. */
   public final blocks:ProgramBlocks = new ProgramBlocks();
@@ -45,27 +62,16 @@ class ProgramPlanner implements std.Disposable {
   /** The next unused plan id: one past the last plan delivered. */
   public private(set) var nextPlanId:Int64;
   final lookaheadSeconds:Float;
-  final condition = new Condition();
-  // Shared with the worker, under `condition`.
-  var outbox:Array<PlannedStep> = [];
-  final plannedSeconds:Array<Float> = [];
-  var startedPlans:Int = 0;
-  var cancelled:Bool = false;
-  var stopped:Bool = false;
-  var fixedPlans:Bool = false;
-  var planningSeconds:Float = 0.0;
-  var numericIkSolves:Int = 0;
+  final monitor = new Monitor(new ProgramPlannerState());
   #if wasm
   var cooperative:Null<ProgramPlanningWork>;
   #end
 
   /** Worker CPU-phase wall time, excluding lookahead waits, and numeric pose queries. */
-  public function planningMetrics():{seconds:Float, numericIkSolves:Int} {
-    condition.acquire();
-    var result = {seconds: planningSeconds, numericIkSolves: numericIkSolves};
-    condition.release();
-    return result;
-  }
+  public function planningMetrics():{seconds:Float, numericIkSolves:Int} return monitor.with((s, _) -> {
+    seconds: s.planningSeconds,
+    numericIkSolves: s.numericIkSolves
+  });
 
   /** Starts planning; an invalid program or start position throws here, on the caller's thread. */
   public function new(compiler:Null<ProgramCompiler>,
@@ -111,8 +117,10 @@ class ProgramPlanner implements std.Disposable {
         }
         for (note in compiled.notes) blocks.note(note);
         blocks.finish(nextPlanId);
-        fixedPlans = true;
-        stopped = true;
+        monitor.withVoid((s, _) -> {
+          s.fixedPlans = true;
+          s.stopped = true;
+        });
       } catch (error:Exception) {
         for (block in owned) {
           for (plan in block.plans) plan.dispose();
@@ -136,11 +144,10 @@ class ProgramPlanner implements std.Disposable {
       dispose();
       throw error;
     }
-    planningSeconds += std.time.Clock.unixTime() - preparedAt;
+    final prepElapsed = std.time.Clock.unixTime() - preparedAt;
+    monitor.withVoid((s, _) -> s.planningSeconds += prepElapsed);
     var self = this;
-    registry.acquire();
-    live.push(this);
-    registry.release();
+    live.withVoid(list -> list.push(this));
     #if wasm
     cooperative = compilation;
     #else
@@ -162,12 +169,7 @@ class ProgramPlanner implements std.Disposable {
   }
 
   /** How many planners have a worker that has not stopped yet. */
-  public static function active():Int {
-    registry.acquire();
-    var count = live.length;
-    registry.release();
-    return count;
-  }
+  public static function active():Int return live.with(list -> list.length);
 
   /**
    * Cancels every planner and waits for its worker to stop, up to `timeoutSeconds` in all, so that no worker is inside
@@ -175,9 +177,7 @@ class ProgramPlanner implements std.Disposable {
    * when the time ran out (none, normally).
    */
   public static function shutdown(timeoutSeconds:Float = 30.0):Int {
-    registry.acquire();
-    var planners = live.copy();
-    registry.release();
+    var planners = live.with(list -> list.copy());
     for (planner in planners) planner.dispose();
     var polls = Math.ceil(timeoutSeconds / 0.005);
     while (active() > 0 && polls-- > 0) std.time.Clock.sleep(0.005);
@@ -189,10 +189,11 @@ class ProgramPlanner implements std.Disposable {
     #if wasm
     advanceCooperative(false);
     #end
-    condition.acquire();
-    var steps = outbox;
-    outbox = [];
-    condition.release();
+    var steps = monitor.with((s, _) -> {
+      var taken = s.outbox;
+      s.outbox = [];
+      taken;
+    });
     for (step in steps) apply(step);
     return steps.length > 0;
   }
@@ -200,45 +201,40 @@ class ProgramPlanner implements std.Disposable {
   /** Waits until the worker delivers more or stops, then polls. */
   public function waitForMore():Void {
     #if wasm
-    while (outbox.length == 0 && !stopped) advanceCooperative(true);
+    while (monitor.with((s, _) -> s.outbox.length == 0 && !s.stopped)) advanceCooperative(true);
     poll();
     #else
-    condition.acquire();
-    while (outbox.length == 0 && !stopped) condition.wait();
-    condition.release();
+    monitor.withVoid((s, cond) -> {
+      while (s.outbox.length == 0 && !s.stopped) cond.wait();
+    });
     poll();
     #end
   }
 
   /** Whether the worker has stopped: the program is planned, planning failed, or it was cancelled. */
-  public function isStopped():Bool {
-    condition.acquire();
-    var value = stopped;
-    condition.release();
-    return value;
-  }
+  public function isStopped():Bool return monitor.with((s, _) -> s.stopped);
 
   /** Execution has started `count` plans in all; the worker stays `lookaheadSeconds` past them. */
   public function started(count:Int):Void {
-    condition.acquire();
-    if (count < startedPlans || (!fixedPlans && count - startedPlans > plannedSeconds.length)) {
-      condition.release();
-      throw "Started plan count is outside the delivered prefix";
-    }
-    if (!fixedPlans) plannedSeconds.splice(0, count - startedPlans);
-    startedPlans = count;
-    condition.broadcast();
-    condition.release();
+    monitor.withVoid((s, cond) -> {
+      if (count < s.startedPlans || (!s.fixedPlans && count - s.startedPlans > s.plannedSeconds.length)) {
+        throw "Started plan count is outside the delivered prefix";
+      }
+      if (!s.fixedPlans) s.plannedSeconds.splice(0, count - s.startedPlans);
+      s.startedPlans = count;
+      cond.broadcast();
+    });
   }
 
   /** Stops the worker and disposes every plan, delivered or not. Returns at once. */
   public function dispose():Void {
-    condition.acquire();
-    cancelled = true;
-    var steps = outbox;
-    outbox = [];
-    condition.broadcast();
-    condition.release();
+    var steps = monitor.with((s, cond) -> {
+      s.cancelled = true;
+      var queued = s.outbox;
+      s.outbox = [];
+      cond.broadcast();
+      queued;
+    });
     disposeSteps(steps);
     blocks.dispose();
     #if wasm
@@ -268,10 +264,10 @@ class ProgramPlanner implements std.Disposable {
   function work(compilation:ProgramPlanningWork):Void {
     try {
       while (true) {
-        condition.acquire();
-        while (!cancelled && secondsAhead() >= lookaheadSeconds) condition.wait();
-        var cancel = cancelled;
-        condition.release();
+        final cancel = monitor.with((s, cond) -> {
+          while (!s.cancelled && s.secondsAhead() >= lookaheadSeconds) cond.wait();
+          s.cancelled;
+        });
         if (cancel) break;
         var more = advanceCompilation(compilation);
         if (!more) break;
@@ -287,13 +283,11 @@ class ProgramPlanner implements std.Disposable {
     cooperative = null;
     #end
     compilation.dispose();
-    condition.acquire();
-    stopped = true;
-    condition.broadcast();
-    condition.release();
-    registry.acquire();
-    live.remove(this);
-    registry.release();
+    monitor.withVoid((s, cond) -> {
+      s.stopped = true;
+      cond.broadcast();
+    });
+    live.withVoid(list -> list.remove(this));
   }
 
   /** Both schedulers advance the same compilation and account for the same planning work. */
@@ -305,10 +299,10 @@ class ProgramPlanner implements std.Disposable {
     var more = compilation.step();
     var elapsed = std.time.Clock.unixTime() - began;
     var solves = numeric == null ? 0 : numeric.manipulator.numericSolveCount() - before;
-    condition.acquire();
-    planningSeconds += elapsed;
-    numericIkSolves += solves;
-    condition.release();
+    monitor.withVoid((s, _) -> {
+      s.planningSeconds += elapsed;
+      s.numericIkSolves += solves;
+    });
     return more;
   }
 
@@ -317,11 +311,12 @@ class ProgramPlanner implements std.Disposable {
   function advanceCooperative(required:Bool):Void {
     var compilation = cooperative;
     if (compilation == null) return;
-    if (cancelled) {
+    final stateSnap = monitor.with((s, _) -> {cancelled: s.cancelled, ahead: s.secondsAhead()});
+    if (stateSnap.cancelled) {
       finishCompilation(compilation);
       return;
     }
-    if (!required && secondsAhead() >= lookaheadSeconds) return;
+    if (!required && stateSnap.ahead >= lookaheadSeconds) return;
     try {
       if (!advanceCompilation(compilation)) finishCompilation(compilation);
     } catch (error:Exception) {
@@ -331,27 +326,18 @@ class ProgramPlanner implements std.Disposable {
   }
   #end
 
-  /** Seconds of planned motion after the started plans; call under `condition`. */
-  function secondsAhead():Float {
-    var ahead = 0.0;
-    for (seconds in plannedSeconds) ahead += seconds;
-    return ahead;
-  }
-
   /** Worker side: queues a step for the frame thread, or disposes it once cancelled. */
   @:allow(motionkit.robot.WorkerSink) function deliver(step:PlannedStep):Void {
-    condition.acquire();
-    if (cancelled) {
-      condition.release();
-      disposeSteps([step]);
-      return;
-    }
-    if (step is Planned(plan, _, _, _, _)) {
-      plannedSeconds.push(plan.durationSeconds);
-    }
-    outbox.push(step);
-    condition.broadcast();
-    condition.release();
+    final accepted = monitor.with((s, cond) -> {
+      if (s.cancelled) return false;
+      if (step is Planned(plan, _, _, _, _)) {
+        s.plannedSeconds.push(plan.durationSeconds);
+      }
+      s.outbox.push(step);
+      cond.broadcast();
+      true;
+    });
+    if (!accepted) disposeSteps([step]);
   }
 
   static function disposeSteps(steps:Array<PlannedStep>):Void for (step in steps) if (step is Planned(plan, _, _, _, _))

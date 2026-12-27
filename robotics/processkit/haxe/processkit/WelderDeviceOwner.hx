@@ -1,32 +1,45 @@
 package processkit;
 
-import std.thread.Mutex;
+import processkit.tool.WeldFault;
+import processkit.tool.WeldSensor;
+import processkit.tool.WeldSensor.WeldReading;
+import std.thread.Guarded;
 import std.thread.Semaphore;
 #if !wasm
 import std.thread.Thread;
 #end
-import processkit.tool.WeldSensor;
-import processkit.tool.WeldSensor.WeldReading;
-import processkit.tool.WeldFault;
+
+private class WelderOwnerState {
+  public var closing = false;
+  public var closed = false;
+  public var inhibited = true;
+  public var stopPending = true;
+  public var desiredArc = false;
+  public var desiredWire = 0.0;
+  public var desiredVoltage = 0.0;
+  public var changed = true;
+  public var initialized = false;
+  public var failure:Null<String> = null;
+  public var latest:WeldReading = WeldSensor.idle();
+
+  public function new() {}
+
+  public function inhibit():Void {
+    inhibited = true;
+    desiredArc = false;
+    desiredWire = 0.0;
+    stopPending = true;
+    changed = true;
+  }
+}
 
 /** One transport owner, independent of planning. Its mailbox holds only the latest desired state. */
 class WelderDeviceOwner implements WelderOutputs implements WelderFeedback implements std.Disposable {
   final device:PolledWelderDevice;
   final clock:() -> Float;
   final period:Float;
-  final mutex = new Mutex();
+  final state = new Guarded(new WelderOwnerState());
   final ended = new Semaphore();
-  var closing = false;
-  var closed = false;
-  var inhibited = true;
-  var stopPending = true;
-  var desiredArc = false;
-  var desiredWire = 0.0;
-  var desiredVoltage = 0.0;
-  var changed = true;
-  var initialized = false;
-  var failure:Null<String> = null;
-  var latest:WeldReading = WeldSensor.idle();
 
   public function new(device:PolledWelderDevice, clock:() -> Float, period:Float = 0.005) {
     if (device == null || clock == null || !Math.isFinite(period) || period <= 0.0
@@ -43,167 +56,141 @@ class WelderDeviceOwner implements WelderOutputs implements WelderFeedback imple
     #end
   }
 
-  public function ready():Bool {
-    mutex.acquire();
-    var value = initialized && failure == null && !closed && !closing;
-    mutex.release();
-    return value;
-  }
-  public function faultDetail():Null<String> {
-    mutex.acquire();
-    var value = failure;
-    mutex.release();
-    return value;
-  }
+  public function ready():Bool
+    return state.with(s -> s.initialized && s.failure == null && !s.closed && !s.closing);
+
+  public function faultDetail():Null<String> return state.with(s -> s.failure);
+
   public function reading():WeldReading {
-    mutex.acquire();
-    var value = latest;
-    if (failure != null && value.fault == WeldFault.None) value = value with {fault: WeldFault.ArcLost};
-    mutex.release();
-    return value;
+    return state.with(s -> {
+      var value = s.latest;
+      if (s.failure != null && value.fault == WeldFault.None) value = value with {fault: WeldFault.ArcLost};
+      value;
+    });
   }
+
   /** Explicit rearming only; clearing device feedback never replays an old ignition request. */
   public function reset():Void {
-    mutex.acquire();
-    if (!initialized || latest.fault != WeldFault.None || closing || closed || latest.arc) {
-      mutex.release();
-      throw "Welder owner cannot reset until its device is ready and safe";
-    }
-    failure = null;
-    inhibited = false;
-    desiredArc = false;
-    desiredWire = 0.0;
-    changed = true;
-    mutex.release();
+    state.withVoid(s -> {
+      if (!s.initialized || s.latest.fault != WeldFault.None || s.closing || s.closed || s.latest.arc) {
+        throw "Welder owner cannot reset until its device is ready and safe";
+      }
+      s.failure = null;
+      s.inhibited = false;
+      s.desiredArc = false;
+      s.desiredWire = 0.0;
+      s.changed = true;
+    });
   }
+
   public function setArc(on:Bool):Void {
-    mutex.acquire();
-    if (on && (inhibited || failure != null || closing || closed)) {
-      mutex.release();
-      throw "Welder owner is inhibited";
-    }
-    desiredArc = on;
-    changed = true;
-    mutex.release();
+    state.withVoid(s -> {
+      if (on && (s.inhibited || s.failure != null || s.closing || s.closed)) throw "Welder owner is inhibited";
+      s.desiredArc = on;
+      s.changed = true;
+    });
   }
+
   public function setWireSpeed(value:Float):Void {
     if (!Math.isFinite(value) || value < 0.0) throw "Invalid welding wire speed";
-    mutex.acquire();
-    desiredWire = inhibited || closing || closed ? 0.0 : value;
-    changed = true;
-    mutex.release();
+    state.withVoid(s -> {
+      s.desiredWire = s.inhibited || s.closing || s.closed ? 0.0 : value;
+      s.changed = true;
+    });
   }
+
   public function setVoltage(value:Float):Void {
     if (!Math.isFinite(value) || value < 0.0) throw "Invalid welding voltage";
-    mutex.acquire();
-    desiredVoltage = value;
-    changed = true;
-    mutex.release();
+    state.withVoid(s -> {
+      s.desiredVoltage = value;
+      s.changed = true;
+    });
   }
-  public function safe():Void {
-    mutex.acquire();
-    inhibit();
-    mutex.release();
-  }
+
+  public function safe():Void state.withVoid(s -> s.inhibit());
+
   /** Wait for acknowledged off, or close the link after a bounded shutdown attempt. */
   public function close():Void {
-    mutex.acquire();
-    if (closed) {
-      mutex.release();
-      return;
-    }
-    if (closing) {
-      mutex.release();
-      throw "Welder owner close already in progress";
-    }
-    closing = true;
-    inhibit();
-    mutex.release();
+    final alreadyClosed = state.with(s -> {
+      if (s.closed) return true;
+      if (s.closing) throw "Welder owner close already in progress";
+      s.closing = true;
+      s.inhibit();
+      false;
+    });
+    if (alreadyClosed) return;
     ended.acquire();
   }
 
   public function dispose():Void {
     close();
   }
-  function inhibit():Void {
-    inhibited = true;
-    desiredArc = false;
-    desiredWire = 0.0;
-    stopPending = true;
-    changed = true;
-  }
+
   function run():Void {
+    defer ended.release();
     var until = -1.0;
     var previous = -1.0;
     try {
       while (true) {
-        // Device calls are nonblocking. Holding this mutex also makes stop atomic
+        // Device calls are nonblocking. Holding this lock also makes stop atomic
         // against applying the mailbox: no copied ignition can outlive a stop.
-        mutex.acquire();
-        try {
+        final done = state.with(s -> {
           var now = clock();
           if (!Math.isFinite(now) || now < 0.0 || now < previous) throw "Welder owner clock moved backwards";
           previous = now;
-          if (closing && until < 0.0) until = now + 2.0;
-          if (stopPending) {
+          if (s.closing && until < 0.0) until = now + 2.0;
+          if (s.stopPending) {
             device.safe();
-            stopPending = false;
+            s.stopPending = false;
           }
-          if (changed && device.ready() && failure == null) {
+          if (s.changed && device.ready() && s.failure == null) {
             var output = device.outputs();
-            output.setVoltage(desiredVoltage);
-            output.setWireSpeed(inhibited ? 0.0 : desiredWire);
-            output.setArc(!inhibited && desiredArc);
-            changed = false;
+            output.setVoltage(s.desiredVoltage);
+            output.setWireSpeed(s.inhibited ? 0.0 : s.desiredWire);
+            output.setArc(!s.inhibited && s.desiredArc);
+            s.changed = false;
           }
           device.poll(now);
-          latest = device.feedback().reading();
-          if (!WeldSensor.valid(WeldSensor.values(latest))) throw "Welder owner received malformed feedback";
-          initialized = device.ready();
+          s.latest = device.feedback().reading();
+          if (!WeldSensor.valid(WeldSensor.values(s.latest))) throw "Welder owner received malformed feedback";
+          s.initialized = device.ready();
           var detail = device.faultDetail();
-          if (detail != null || latest.fault != WeldFault.None) {
-            if (failure == null) {
-              failure = detail ?? "Welder device fault";
-              inhibit();
+          if (detail != null || s.latest.fault != WeldFault.None) {
+            if (s.failure == null) {
+              s.failure = detail ?? "Welder device fault";
+              s.inhibit();
             }
           }
-          var done = closing && (device.safeAcknowledged() || now >= until);
-          mutex.release();
-          if (done) break;
-        } catch (error:Exception) {
-          mutex.release();
-          throw error;
-        }
+          s.closing && (device.safeAcknowledged() || now >= until);
+        });
+        if (done) break;
         std.time.Clock.sleep(period);
       }
     } catch (error:Exception) {
-      mutex.acquire();
-      failure = '$error';
-      inhibit();
-      latest = WeldSensor.idle(WeldFault.ArcLost);
-      mutex.release();
+      state.withVoid(s -> {
+        s.failure = '$error';
+        s.inhibit();
+        s.latest = WeldSensor.idle(WeldFault.ArcLost);
+      });
       try device.safe() catch (safeError:Exception) {
         var safeDetail = 'safe failed: ${safeError}';
         _ = std.io.Stdio.stderr().writeText('WelderDeviceOwner: $safeDetail\n');
-        mutex.acquire();
-        failure = failure == null ? safeDetail : '$failure ($safeDetail)';
-        mutex.release();
+        state.withVoid(s -> {
+          s.failure = s.failure == null ? safeDetail : '${s.failure} ($safeDetail)';
+        });
       }
     }
     try device.close() catch (closeError:Exception) {
       var closeDetail = 'close failed: ${closeError}';
       _ = std.io.Stdio.stderr().writeText('WelderDeviceOwner: $closeDetail\n');
-      mutex.acquire();
-      failure = failure == null ? closeDetail : '$failure ($closeDetail)';
-      inhibit();
-      if (latest.fault == WeldFault.None) {
-        latest = WeldSensor.idle(WeldFault.ArcLost);
-      }
-      mutex.release();
+      state.withVoid(s -> {
+        s.failure = s.failure == null ? closeDetail : '${s.failure} ($closeDetail)';
+        s.inhibit();
+        if (s.latest.fault == WeldFault.None) {
+          s.latest = WeldSensor.idle(WeldFault.ArcLost);
+        }
+      });
     }
-    mutex.acquire();
-    closed = true;
-    mutex.release();
-    ended.release();
+    state.withVoid(s -> s.closed = true);
   }
 }
