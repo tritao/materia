@@ -614,4 +614,100 @@ class HxonProfileFeatureLowerer {
     state.loweredFeatures.push(BlueprintFeature(featId, "rib", ribFields));
     return true;
   }
+
+  public static function lowerThread(state:HxonLowererState, node:Block, prefix:String, featId:String):Bool {
+    final eval = state.eval;
+    final targetId = state.resolveRef(HxonLowererValues.fieldRefId(node, "target"));
+    if (targetId == null) return false;
+
+    final pitchOpt = HxonLowererValues.resolveOptNum(eval, '$prefix.pitch');
+    final majorOpt = eval.hasBinding('$prefix.major_diameter')
+      ? HxonLowererValues.resolveOptNum(eval, '$prefix.major_diameter')
+      : null;
+    final diaOpt = eval.hasBinding('$prefix.diameter')
+      ? HxonLowererValues.resolveOptNum(eval, '$prefix.diameter')
+      : null;
+    final nomOpt = eval.hasBinding('$prefix.nominal_diameter')
+      ? HxonLowererValues.resolveOptNum(eval, '$prefix.nominal_diameter')
+      : null;
+    final minorOpt = eval.hasBinding('$prefix.minor_diameter')
+      ? HxonLowererValues.resolveOptNum(eval, '$prefix.minor_diameter')
+      : null;
+    final lengthOpt = HxonLowererValues.resolveOptNum(eval, '$prefix.length');
+    final segsOpt = eval.hasBinding('$prefix.segments_per_turn')
+      ? HxonLowererValues.resolveOptNum(eval, '$prefix.segments_per_turn')
+      : null;
+    if ((eval.hasBinding('$prefix.major_diameter') && majorOpt == null)
+      || (eval.hasBinding('$prefix.diameter') && diaOpt == null)
+      || (eval.hasBinding('$prefix.nominal_diameter') && nomOpt == null)
+      || (eval.hasBinding('$prefix.minor_diameter') && minorOpt == null)
+      || (eval.hasBinding('$prefix.segments_per_turn') && segsOpt == null)) {
+      return false;
+    }
+
+    final sideToken = HxonLowererValues.resolveText(eval, '$prefix.side', "external").trim().toLowerCase();
+    if (sideToken != "external" && sideToken != "internal") return false;
+    final hasExplicitInternal = node.field("is_internal") != null || node.field("internal") != null;
+    final internal = if (node.field("is_internal") != null) {
+      HxonLowererValues.resolveBool(eval, '$prefix.is_internal', false);
+    } else if (node.field("internal") != null) {
+      HxonLowererValues.resolveBool(eval, '$prefix.internal', false);
+    } else {
+      sideToken == "internal";
+    };
+    if (hasExplicitInternal && node.field("side") != null && internal != (sideToken == "internal")) {
+      return false;
+    }
+    final cosmetic = HxonLowererValues.resolveBool(eval, '$prefix.cosmetic', false);
+    final hasLeftHanded = node.field("left_handed") != null || node.field("leftHanded") != null;
+    final explicitLeftHanded:Null<Bool> = hasLeftHanded
+      ? HxonLowererValues.resolveBool(eval,
+      node.field("left_handed") != null ? '$prefix.left_handed' : '$prefix.leftHanded', false)
+      : null;
+    final handedness:Null<String> = node.field("handedness") != null
+      ? HxonLowererValues.resolveText(eval, '$prefix.handedness', "")
+      : null;
+    final spec = switch PartFeatureSemantics.resolveThreadSpec(majorOpt, diaOpt, nomOpt, minorOpt, pitchOpt,
+      lengthOpt, internal, explicitLeftHanded, handedness, cosmetic,
+      HxonLowererValues.resolveAngleDeg(eval, '$prefix.start_angle', 0.0), segsOpt) {
+        case Ok(v): v;
+        case Err(_): return false;
+      };
+
+    final daRef = HxonLowererValues.fieldRefId(node, "datum_axis");
+    final da = daRef != null ? state.resolveDatumAxisRef(daRef) : null;
+    if (node.field("datum_axis") != null && da == null) return false;
+    final axis = da != null
+      ? da.direction
+      : HxonLowererValues.resolveUnitVec3(eval, '$prefix.axis', {x: 0.0, y: 0.0, z: 1.0});
+    if (axis == null) return false;
+    final ox = da != null ? da.origin.x : HxonLowererValues.resolveNum(eval, '$prefix.origin_x', 0.0);
+    final oy = da != null ? da.origin.y : HxonLowererValues.resolveNum(eval, '$prefix.origin_y', 0.0);
+    final oz = da != null ? da.origin.z : HxonLowererValues.resolveNum(eval, '$prefix.origin_z', 0.0);
+    if (!Math.isFinite(ox) || !Math.isFinite(oy) || !Math.isFinite(oz)) return false;
+
+    final threadFields:Map<String, Value> = [
+      "target" => Text(targetId),
+      "majorDiameter" => Number(spec.majorDiameter, "length"),
+      "minorDiameter" => Number(spec.minorDiameter, "length"),
+      "pitch" => Number(spec.pitch, "length"),
+      "length" => Number(spec.length, "length"),
+      "origin" => List([Number(ox, "length"), Number(oy, "length"), Number(oz, "length")]),
+      "axis" => List([Number(axis.x, ""), Number(axis.y, ""), Number(axis.z, "")]),
+      "startAngle" => Number(spec.startAngleDeg, ""),
+      "internal" => Boolean(spec.internal),
+      "leftHanded" => Boolean(spec.leftHanded),
+      "cosmetic" => Boolean(spec.cosmetic),
+      "segmentsPerTurn" => Number(spec.segmentsPerTurn, "")
+    ];
+    if (node.field("x_axis") != null) {
+      final xAx = HxonLowererValues.resolveUnitVec3(eval, '$prefix.x_axis', {x: 1.0, y: 0.0, z: 0.0});
+      if (xAx == null) return false;
+      threadFields.set("xAxis", List([Number(xAx.x, ""), Number(xAx.y, ""), Number(xAx.z, "")]));
+    }
+
+    state.loweredFeatures.push(BlueprintFeature(featId, "thread", threadFields));
+    state.consumed.set(targetId, true);
+    return true;
+  }
 }

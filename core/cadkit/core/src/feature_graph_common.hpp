@@ -61,8 +61,13 @@ struct FeatureGraphSweepFrame {
 inline constexpr std::uint32_t kMaxFeaturePatternInstances = 256u;
 inline constexpr std::uint32_t kMaxFeatureLoftSections = 64u;
 inline constexpr std::uint32_t kMaxFeatureSweepPathPoints = 1024u;
+inline constexpr std::uint32_t kFeatureHoleValidFlags =
+    CAD_FEATURE_HOLE_FLAG_COUNTERBORE |
+    CAD_FEATURE_HOLE_FLAG_COUNTERSINK;
 inline constexpr std::uint32_t kFeatureLoftValidFlags = CAD_FEATURE_OP_FLAG_LOFT_RULED;
-inline constexpr std::uint32_t kFeatureSweepValidFlags = CAD_FEATURE_OP_FLAG_SWEEP_CLOSED;
+inline constexpr std::uint32_t kFeatureSweepValidFlags =
+    CAD_FEATURE_OP_FLAG_SWEEP_CLOSED |
+    CAD_FEATURE_OP_FLAG_SWEEP_LOCK_AXIS;
 inline constexpr std::uint32_t kFeatureEdgeSelectValidFlags =
     CAD_FEATURE_EDGE_SELECT_TOP |
     CAD_FEATURE_EDGE_SELECT_BOTTOM |
@@ -128,9 +133,13 @@ std::vector<std::vector<cad_vec2>> align_loft_sections_cyclic(
 std::vector<std::vector<cad_vec2>> align_and_resample_loft_sections(
     const std::vector<std::vector<cad_vec2>>& sections);
 
+// Shared pure-data hole meridian profile helper so OCCT native, Manifold native, and
+// browser manifold-preview.wasm revolve identical counterbore and countersink cutters.
+std::vector<cad_vec2> build_hole_meridian_profile(const cad_feature_op& op);
+
 // Shared pure-data sweep helpers so OCCT and Manifold agree on 3D spine waypoints,
-// parallel-transport (Bishop) frames, closed-loop twist closure, and miter-plane
-// half-angle cross-section projection at every interior bend.
+// parallel-transport (Bishop) frames, axis-locked helical meridian frames, closed-loop
+// twist closure, and miter-plane half-angle cross-section projection at every interior bend.
 std::vector<cad_vec3> extract_sweep_path_points(
     const FeatureGraphRequest& request,
     const cad_feature_op& op);
@@ -138,6 +147,9 @@ std::vector<FeatureGraphSweepFrame> compute_sweep_frames(
     const std::vector<cad_vec3>& points,
     const cad_vec3* optional_x_axis,
     bool closed);
+std::vector<FeatureGraphSweepFrame> compute_sweep_frames_for_op(
+    const std::vector<cad_vec3>& points,
+    const cad_feature_op& op);
 
 // Shared pure-data circular pattern helpers so OCCT and Manifold compute identical
 // angular stepping and 3D rigid transforms for every pattern instance.

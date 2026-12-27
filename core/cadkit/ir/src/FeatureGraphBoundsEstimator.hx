@@ -277,10 +277,16 @@ class FeatureGraphBoundsEstimator {
                   z: program.pathXyz[idx + 2]
                 });
               }
-              final optX:Null<Vec3> = (op.ax * op.ax + op.ay * op.ay + op.az * op.az > 1e-24)
-                ? {x: op.ax, y: op.ay, z: op.az}
-                : null;
-              final frames = FeatureGraphCurveOps.computeSweepFrames(pts, optX, closed);
+              final lockAxis = (op.flags & FeatureGraphOpCode.FLAG_SWEEP_LOCK_AXIS) != 0;
+              final frames = if (lockAxis) {
+                FeatureGraphCurveOps.computeSweepFramesAxisLocked(pts, {x: op.cx, y: op.cy, z: op.cz},
+                  {x: op.bx, y: op.by, z: op.bz}, closed);
+              } else {
+                final optX:Null<Vec3> = (op.ax * op.ax + op.ay * op.ay + op.az * op.az > 1e-24)
+                  ? {x: op.ax, y: op.ay, z: op.az}
+                  : null;
+                FeatureGraphCurveOps.computeSweepFrames(pts, optX, closed);
+              };
               var acc:Null<FeatureGraphBounds> = null;
               for (fr in frames) {
                 for (v in 0...vertCount) {

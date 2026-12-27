@@ -13,6 +13,9 @@ import {
   CAD_FEATURE_OP_FLAG_LOFT_RULED,
   CAD_FEATURE_OP_FLAG_MIRROR_KEEP_ORIGINAL,
   CAD_FEATURE_OP_FUSE,
+  CAD_FEATURE_OP_HOLE,
+  CAD_FEATURE_HOLE_FLAG_COUNTERBORE,
+  CAD_FEATURE_HOLE_FLAG_COUNTERSINK,
   CAD_FEATURE_OP_LINEAR_PATTERN,
   CAD_FEATURE_OP_LOFT,
   CAD_FEATURE_OP_MIRROR,
@@ -22,6 +25,7 @@ import {
   CAD_FEATURE_OP_SWEEP,
   CAD_FEATURE_FACE_SELECT_TOP,
   CAD_FEATURE_OP_FLAG_SWEEP_CLOSED,
+  CAD_FEATURE_OP_FLAG_SWEEP_LOCK_AXIS,
   CAD_FEATURE_RIB_FLAG_OPEN_WEB,
   loadConfigurator,
   loadManifoldEngine,
@@ -1244,6 +1248,167 @@ assert(
     ribRes.geometry.skippedBrepOps === 0 &&
     Math.abs(ribRes.geometry.volume - expectedRibTotalVol) < 1e-2,
   `unexpected Manifold-WASM open-web Rib volume ${ribRes.geometry.volume} (expected ${expectedRibTotalVol})`
+);
+
+// 5i. Wave 5: Native Counterbore, Countersink, and Physical M8x1.25 External Thread in Manifold-WASM!
+const cboreCsinkRes = manifold.executeFeatureGraph(
+  {
+    outputOpIndex: -1,
+    ops: [
+      {
+        opcode: CAD_FEATURE_OP_BOX,
+        flags: 0,
+        target: -1,
+        tool: -1,
+        a: [-30, -20, 0],
+        b: [60, 40, 16],
+        c: [0, 0, 0],
+        p0: 0,
+        p1: 0,
+        p2: 0,
+        p3: 0,
+        profileLoopOffset: 0,
+        profileLoopCount: 0,
+      },
+      {
+        opcode: CAD_FEATURE_OP_HOLE,
+        flags: CAD_FEATURE_HOLE_FLAG_COUNTERBORE,
+        target: 0,
+        tool: -1,
+        a: [-15, 0, 16],
+        b: [0, 0, -1],
+        c: [5, 0.5, 0],
+        p0: -0.5,
+        p1: 16.5,
+        p2: 3,
+        p3: 6,
+        profileLoopOffset: 0,
+        profileLoopCount: 0,
+      },
+      {
+        opcode: CAD_FEATURE_OP_HOLE,
+        flags: CAD_FEATURE_HOLE_FLAG_COUNTERSINK,
+        target: 1,
+        tool: -1,
+        a: [15, 0, 16],
+        b: [0, 0, -1],
+        c: [90, 0.5, 0],
+        p0: -0.5,
+        p1: 16.5,
+        p2: 3,
+        p3: 7,
+        profileLoopOffset: 0,
+        profileLoopCount: 0,
+      },
+    ],
+    profileXy: [],
+    profileLoopCounts: [],
+    profileLoopZ: [],
+    pathXyz: [],
+    pathPointCounts: [],
+  },
+  64
+);
+const expectedCbVol = Math.PI * 36 * 5 + Math.PI * 9 * 11;
+const expectedCsVol = (Math.PI / 3) * 4 * (49 + 21 + 9) + Math.PI * 9 * 12;
+const expectedPlateVol = 60 * 40 * 16 - expectedCbVol - expectedCsVol;
+assert(
+  cboreCsinkRes.geometry.watertight === true &&
+    cboreCsinkRes.geometry.skippedBrepOps === 0 &&
+    Math.abs(cboreCsinkRes.geometry.volume - expectedPlateVol) / expectedPlateVol < 0.005,
+  `unexpected Manifold-WASM counterbore+countersink volume ${cboreCsinkRes.geometry.volume} (expected ~${expectedPlateVol})`
+);
+
+const m8Pitch = 1.25;
+const m8RMaj = 4.0;
+const m8RMin = 0.5 * (8.0 - 1.0825317547305482 * m8Pitch);
+const m8H = m8RMaj - m8RMin;
+const m8WRoot = 0.25 * m8Pitch;
+const m8WSurf = 0.875 * m8Pitch;
+const m8Clr = Math.max(0.05, 0.15 * m8H);
+const m8Len = 7.5;
+const m8Turns = m8Len / m8Pitch;
+const m8Steps = Math.ceil(m8Turns * 24);
+const m8Path = [];
+for (let k = 0; k <= m8Steps; k++) {
+  const u = k / m8Steps;
+  const th = 2 * Math.PI * m8Turns * u;
+  m8Path.push(m8RMaj * Math.cos(th), m8RMaj * Math.sin(th), m8Len * u);
+}
+const m8Groove = [
+  -m8H, -0.5 * m8WRoot,
+  0.0, -0.5 * m8WSurf,
+  m8Clr, -0.5 * m8WSurf,
+  m8Clr, 0.5 * m8WSurf,
+  0.0, 0.5 * m8WSurf,
+  -m8H, 0.5 * m8WRoot,
+];
+const m8ThreadRes = manifold.executeFeatureGraph(
+  {
+    outputOpIndex: -1,
+    ops: [
+      {
+        opcode: CAD_FEATURE_OP_CYLINDER,
+        flags: 0,
+        target: -1,
+        tool: -1,
+        a: [0, 0, 0],
+        b: [0, 0, 1],
+        c: [0, 0, 0],
+        p0: 0,
+        p1: m8Len,
+        p2: m8RMaj,
+        p3: 0,
+        profileLoopOffset: 0,
+        profileLoopCount: 0,
+      },
+      {
+        opcode: CAD_FEATURE_OP_SWEEP,
+        flags: CAD_FEATURE_OP_FLAG_SWEEP_LOCK_AXIS,
+        target: -1,
+        tool: -1,
+        a: [1, 0, 0],
+        b: [0, 0, 1],
+        c: [0, 0, 0],
+        p0: 0,
+        p1: m8Steps + 1,
+        p2: 0,
+        p3: 0,
+        profileLoopOffset: 0,
+        profileLoopCount: 1,
+      },
+      {
+        opcode: CAD_FEATURE_OP_CUT,
+        flags: 0,
+        target: 0,
+        tool: 1,
+        a: [0, 0, 0],
+        b: [0, 0, 0],
+        c: [0, 0, 0],
+        p0: 0,
+        p1: 0,
+        p2: 0,
+        p3: 0,
+        profileLoopOffset: 0,
+        profileLoopCount: 0,
+      },
+    ],
+    profileXy: m8Groove,
+    profileLoopCounts: [6],
+    profileLoopZ: [0],
+    pathXyz: m8Path,
+    pathPointCounts: [m8Steps + 1],
+  },
+  64
+);
+const m8ShaftVol = Math.PI * m8RMaj * m8RMaj * m8Len;
+const m8CoreVol = Math.PI * m8RMin * m8RMin * m8Len;
+assert(
+  m8ThreadRes.geometry.watertight === true &&
+    m8ThreadRes.geometry.skippedBrepOps === 0 &&
+    m8ThreadRes.geometry.volume > m8CoreVol &&
+    m8ThreadRes.geometry.volume < m8ShaftVol,
+  `unexpected Manifold-WASM M8x1.25 thread volume ${m8ThreadRes.geometry.volume} (expected in (${m8CoreVol}, ${m8ShaftVol}))`
 );
 }
 

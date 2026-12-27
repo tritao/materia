@@ -33,9 +33,13 @@ class FeatureGraphOpCode {
   public static inline final DRAFT = 21;
   public static inline final RIB = 22;
   public static inline final NO_INPUT = -1;
+  public static inline final HOLE_FLAG_NONE = 0;
+  public static inline final HOLE_FLAG_COUNTERBORE = 1;
+  public static inline final HOLE_FLAG_COUNTERSINK = 2;
   public static inline final FLAG_CIRCULAR_NO_ORIENT = 1;
   public static inline final FLAG_LOFT_RULED = 1;
   public static inline final FLAG_SWEEP_CLOSED = 1;
+  public static inline final FLAG_SWEEP_LOCK_AXIS = 2;
   public static inline final FLAG_MIRROR_KEEP_ORIGINAL = 1;
   public static inline final RIB_FLAG_NONE = 0;
   public static inline final RIB_FLAG_OPEN_WEB = 1;
@@ -153,6 +157,8 @@ class FeatureGraphProgram {
           try FeatureGraphProfileOps.encodeSweep(state, f, tag);
         case "helix", "helix_sweep", "helix-sweep", "helixsweep":
           try FeatureGraphProfileOps.encodeHelix(state, f, tag);
+        case "thread":
+          try FeatureGraphProfileOps.encodeThread(state, f, tag);
         case "rib", "gusset", "web_rib", "web-rib":
           try FeatureGraphProfileOps.encodeRib(state, kind, f, tag);
         case "shell":
@@ -314,6 +320,17 @@ class FeatureGraphProgram {
       }, String> {
     return FeatureGraphCurveOps.generateHelixPath(originX, originY, originZ, axisX, axisY, axisZ, radius, endRadius,
       height, turns, startAngleDeg, leftHanded, segmentsPerTurn, xAxisX, xAxisY, xAxisZ);
+  }
+
+  /**
+   * Build a standalone single-op axis-locked helical groove cutter `FeatureGraphProgramData`
+   * from a validated `ResolvedThreadSpec`, shared by `FeatureGraph` lowering and OCCT `ThreadFeature`.
+   */
+  public static function buildThreadToolProgram(spec:PartFeatureSemantics.ResolvedThreadSpec,
+      originX:Float, originY:Float, originZ:Float, axisX:Float, axisY:Float, axisZ:Float,
+      ?xAxisX:Float, ?xAxisY:Float, ?xAxisZ:Float):Result<FeatureGraphProgramData, String> {
+    return FeatureGraphProfileOps.buildThreadToolProgram(spec, originX, originY, originZ, axisX, axisY, axisZ,
+      xAxisX, xAxisY, xAxisZ);
   }
 
   /**

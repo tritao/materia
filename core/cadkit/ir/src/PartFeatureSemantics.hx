@@ -76,6 +76,27 @@ enum RibSide {
   Negative;
 }
 
+/** Resolved hole recess kind (plain cylindrical bore, stepped counterbore, or conical countersink). */
+enum HoleRecess {
+  HolePlain;
+  HoleCounterbore(radius:Float, depth:Float);
+  HoleCountersink(radius:Float, angleDeg:Float, sinkDepth:Float);
+}
+
+/** Complete validated parametric 3D or cosmetic thread specification shared across OCCT and FeatureGraph IR. */
+struct ResolvedThreadSpec {
+  public final majorDiameter:Float;
+  public final minorDiameter:Float;
+  public final pitch:Float;
+  public final length:Float;
+  public final turns:Float;
+  public final internal:Bool;
+  public final leftHanded:Bool;
+  public final cosmetic:Bool;
+  public final startAngleDeg:Float;
+  public final segmentsPerTurn:Int;
+}
+
 /** Complete validated rib feature specification shared by OCCT and FeatureGraph lowering. */
 struct ResolvedRibSpec {
   public final openWeb:Bool;
@@ -147,6 +168,9 @@ class PartFeatureSemantics {
   public static inline final DEFAULT_HELIX_SEGMENTS_PER_TURN = 24;
   public static inline final MIN_HELIX_SEGMENTS_PER_TURN = 8;
   public static inline final MAX_HELIX_SEGMENTS_PER_TURN = 128;
+  public static inline final DEFAULT_COUNTERSINK_ANGLE_DEG = 90.0;
+  /** Standard ISO 68-1 / 724 metric 60° minor-diameter reduction factor (`5 * sqrt(3) / 8`). */
+  public static inline final ISO_METRIC_MINOR_DIAMETER_FACTOR = 1.0825317547305482;
   public static inline final MAX_DRAFT_ANGLE_DEG = 85.0;
   public static inline final MAX_PATTERN_INSTANCES = 256;
 
@@ -698,5 +722,229 @@ class PartFeatureSemantics {
   public static function defaultPatternRadial(axisX:Float, _axisY:Float,
       _axisZ:Float):{x:Float, y:Float, z:Float} {
     return Math.abs(axisX) > 0.999 ? {x: 0.0, y: 1.0, z: 0.0} : {x: 1.0, y: 0.0, z: 0.0};
+  }
+
+  // ── Counterbore / Countersink Hole Semantics ───────────────────────────────────────────────
+
+  /**
+   * Resolve and validate hole recess parameters from either canonical `.part.hxon` `style` +
+   * `recess_*`/`included_angle` fields or explicit `counterbore_*`/`countersink_*` fields.
+   *
+   * Enforces mutual exclusion of counterbore and countersink, strict `recessRadius > boreRadius`,
+   * `0 < cboreDepth < availableDepth`, and `0 < csinkAngle < 180°` with `sinkDepth < availableDepth`.
+   */
+  public static function resolveHoleRecess(boreRadius:Float, availableDepth:Float, rawStyle:Null<String>,
+      recessDiameter:Null<Float>, recessDepth:Null<Float>, includedAngleDeg:Null<Float>,
+      cboreRadius:Null<Float>, cboreDiameter:Null<Float>, cboreDepth:Null<Float>,
+      csinkRadius:Null<Float>, csinkDiameter:Null<Float>, csinkAngleDeg:Null<Float>):Result<HoleRecess, String> {
+    if (!Math.isFinite(boreRadius) || boreRadius <= 0.0) {
+      return Err("hole bore radius must be finite and positive");
+    }
+    if (!Math.isFinite(availableDepth) && availableDepth != Math.POSITIVE_INFINITY) {
+      return Err("hole depth must be finite and positive");
+    }
+    if (availableDepth <= 0.0) {
+      return Err("hole depth must be positive");
+    }
+    if (cboreRadius != null && cboreDiameter != null) {
+      return Err("hole cannot specify both counterbore_radius and counterbore_diameter");
+    }
+    if (csinkRadius != null && csinkDiameter != null) {
+      return Err("hole cannot specify both countersink_radius and countersink_diameter");
+    }
+    final hasExplicitCbore = cboreRadius != null || cboreDiameter != null || cboreDepth != null;
+    final hasExplicitCsink = csinkRadius != null || csinkDiameter != null || csinkAngleDeg != null;
+    if (hasExplicitCbore && hasExplicitCsink) {
+      return Err("hole cannot specify both counterbore and countersink");
+    }
+
+    final normStyle = (rawStyle ?? "plain").trim().toLowerCase();
+    if (normStyle != "plain" && normStyle != "counterbore" && normStyle != "countersink" && normStyle != "tapped") {
+      return Err('Unknown hole style "$normStyle" (expected plain, counterbore, countersink, or tapped)');
+    }
+    if (normStyle == "counterbore" && hasExplicitCsink) {
+      return Err("counterbore hole cannot specify countersink fields");
+    }
+    if (normStyle == "countersink" && hasExplicitCbore) {
+      return Err("countersink hole cannot specify counterbore fields");
+    }
+
+    final isCbore = normStyle == "counterbore" || hasExplicitCbore;
+    final isCsink = normStyle == "countersink" || hasExplicitCsink;
+
+    if (isCbore) {
+      final rad = if (cboreRadius != null) cboreRadius
+        else if (cboreDiameter != null) cboreDiameter * 0.5
+        else if (recessDiameter != null) recessDiameter * 0.5
+        else {
+          return Err("counterbore hole requires counterbore_radius, counterbore_diameter, or recess_diameter");
+        };
+      final dep = cboreDepth ?? recessDepth;
+      if (dep == null) return Err("counterbore hole requires counterbore_depth or recess_depth");
+      if (!Math.isFinite(rad) || rad <= boreRadius) {
+        return Err("counterbore radius must exceed bore radius");
+      }
+      if (!Math.isFinite(dep) || dep <= 0.0) {
+        return Err("counterbore depth must be finite and positive");
+      }
+      if (availableDepth != Math.POSITIVE_INFINITY && dep >= availableDepth - 1e-6) {
+        return Err("counterbore depth must be shallower than hole depth");
+      }
+      return Ok(HoleCounterbore(rad, dep));
+    }
+
+    if (isCsink) {
+      final rad = if (csinkRadius != null) csinkRadius
+        else if (csinkDiameter != null) csinkDiameter * 0.5
+        else if (recessDiameter != null) recessDiameter * 0.5
+        else {
+          return Err("countersink hole requires countersink_radius, countersink_diameter, or recess_diameter");
+        };
+      final angle = csinkAngleDeg ?? includedAngleDeg ?? DEFAULT_COUNTERSINK_ANGLE_DEG;
+      if (!Math.isFinite(rad) || rad <= boreRadius) {
+        return Err("countersink radius must exceed bore radius");
+      }
+      if (!Math.isFinite(angle) || angle <= 0.0 || angle >= 180.0) {
+        return Err("countersink angle must be in (0, 180) degrees");
+      }
+      final tanHalf = Math.tan((angle * 0.5) * (Math.PI / 180.0));
+      if (!Math.isFinite(tanHalf) || tanHalf <= 1e-12) {
+        return Err("countersink angle is degenerate");
+      }
+      final sinkDepth = (rad - boreRadius) / tanHalf;
+      if (!Math.isFinite(sinkDepth) || sinkDepth <= 0.0) {
+        return Err("countersink depth must be finite and positive");
+      }
+      if (availableDepth != Math.POSITIVE_INFINITY && sinkDepth >= availableDepth - 1e-6) {
+        return Err("countersink depth must be shallower than hole depth");
+      }
+      return Ok(HoleCountersink(rad, angle, sinkDepth));
+    }
+
+    return Ok(HolePlain);
+  }
+
+  // ── Parametric Thread Semantics ────────────────────────────────────────────────────────────
+
+  /** Default ISO 68-1 / 724 metric 60° minor diameter (`major - 1.08253 * pitch`). */
+  public static function defaultIsoMinorDiameter(majorDiameter:Float, pitch:Float):Float
+    return majorDiameter - ISO_METRIC_MINOR_DIAMETER_FACTOR * pitch;
+
+  /**
+   * Resolve and validate a parametric external or internal 3D (or cosmetic) thread specification.
+   *
+   * Derives `minor_diameter` from the ISO 60° metric formula when omitted, validates non-self-intersecting
+   * 60° groove depth against `pitch`, and clamps `segments_per_turn` into `[8, 128]`.
+   */
+  public static function resolveThreadSpec(majorDiameterOpt:Null<Float>, diameterOpt:Null<Float>,
+      nominalDiameterOpt:Null<Float>, minorDiameterOpt:Null<Float>, pitch:Null<Float>, length:Null<Float>,
+      internal:Bool, explicitLeftHanded:Null<Bool>, handedness:Null<String>, cosmetic:Bool, startAngleDeg:Float,
+      segmentsPerTurn:Null<Float>):Result<ResolvedThreadSpec, String> {
+    var resolvedMajor:Null<Float> = null;
+    for (cand in [majorDiameterOpt, diameterOpt, nominalDiameterOpt]) {
+      if (cand == null) continue;
+      if (!Math.isFinite(cand) || cand <= 1e-4) {
+        return Err("thread major_diameter must be finite and positive");
+      }
+      if (resolvedMajor != null && Math.abs(resolvedMajor - cand) > 1e-6) {
+        return Err("thread major_diameter, diameter, and nominal_diameter conflict");
+      }
+      resolvedMajor = cand;
+    }
+    if (resolvedMajor == null) {
+      return Err("thread requires major_diameter, diameter, or nominal_diameter");
+    }
+    if (pitch == null || !Math.isFinite(pitch) || pitch <= 1e-4) {
+      return Err("thread pitch must be finite and positive");
+    }
+    if (length == null || !Math.isFinite(length) || length <= 1e-4) {
+      return Err("thread length must be finite and positive");
+    }
+    if (!Math.isFinite(startAngleDeg)) {
+      return Err("thread start_angle must be finite");
+    }
+
+    final minor = minorDiameterOpt ?? defaultIsoMinorDiameter(resolvedMajor, pitch);
+    if (!Math.isFinite(minor) || minor <= 1e-4 || minor >= resolvedMajor - 1e-4) {
+      return Err('thread minor_diameter ($minor) must be strictly in (0, major_diameter=$resolvedMajor)');
+    }
+    final radialDepth = (resolvedMajor - minor) * 0.5;
+    final idealFlankWidth = 2.0 * radialDepth / Math.sqrt(3.0);
+    final maxSurfaceWidth = 0.88 * pitch;
+    if (idealFlankWidth >= maxSurfaceWidth - 0.04 * pitch) {
+      return Err('thread radial depth ($radialDepth) is too deep for 60° pitch ($pitch)');
+    }
+
+    final leftHanded = try resolveHelixLeftHanded(explicitLeftHanded, handedness);
+    final turns = length / pitch;
+    final requestedSegs = try resolveHelixSegmentsPerTurn(segmentsPerTurn);
+    var effectiveSegs = requestedSegs;
+    if (!cosmetic) {
+      final maxSteps = 1023;
+      if (Math.ceil(turns * effectiveSegs) > maxSteps) {
+        if (segmentsPerTurn == null) {
+          final autoSegs = Math.floor(maxSteps / turns);
+          if (autoSegs < MIN_HELIX_SEGMENTS_PER_TURN) {
+            return Err('thread turns ($turns) exceeds maximum swept helical resolution');
+          }
+          effectiveSegs = autoSegs;
+        } else {
+          return Err('thread turns ($turns) * segments_per_turn ($effectiveSegs) exceeds maximum 1024 path points');
+        }
+      }
+    }
+
+    return Ok(ResolvedThreadSpec(resolvedMajor, minor, pitch, length, turns, internal, leftHanded, cosmetic,
+      startAngleDeg, effectiveSegs));
+  }
+
+  /**
+   * Build the deterministic 60° ISO trapezoidal groove cutter 2D profile (CCW in local meridian
+   * `(u = radial outward from spine, v = axial)`) and spine radius for a `ResolvedThreadSpec`.
+   *
+   * Includes a small non-coplanar radial clearance band outside the target cylinder surface so
+   * OCCT and Manifold boolean `CUT` operations are strictly watertight with zero coplanar slivers.
+   */
+  public static function buildThreadGrooveProfile(spec:ResolvedThreadSpec):{
+    spineRadius:Float,
+    profile:Array<{x:Float, y:Float}>
+  } {
+    final rMajor = spec.majorDiameter * 0.5;
+    final rMinor = spec.minorDiameter * 0.5;
+    final h = rMajor - rMinor;
+    final maxSurfaceWidth = 0.88 * spec.pitch;
+    final flankWidth = 2.0 * h / Math.sqrt(3.0);
+    final wRoot = Math.min(0.25 * spec.pitch, maxSurfaceWidth - flankWidth);
+    final wSurf = wRoot + flankWidth;
+    final halfRoot = wRoot * 0.5;
+    final halfSurf = wSurf * 0.5;
+
+    if (spec.internal) {
+      final clr = Math.min(rMinor * 0.4, Math.max(0.05, 0.15 * h));
+      return {
+        spineRadius: rMinor,
+        profile: [
+          {x: -clr, y: -halfSurf},
+          {x: 0.0, y: -halfSurf},
+          {x: h, y: -halfRoot},
+          {x: h, y: halfRoot},
+          {x: 0.0, y: halfSurf},
+          {x: -clr, y: halfSurf}
+        ]
+      };
+    }
+
+    final clr = Math.max(0.05, 0.15 * h);
+    return {
+      spineRadius: rMajor,
+      profile: [
+        {x: -h, y: -halfRoot},
+        {x: 0.0, y: -halfSurf},
+        {x: clr, y: -halfSurf},
+        {x: clr, y: halfSurf},
+        {x: 0.0, y: halfSurf},
+        {x: -h, y: halfRoot}
+      ]
+    };
   }
 }

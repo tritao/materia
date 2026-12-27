@@ -138,8 +138,13 @@ part "Parametric Plate" #pp1 {
   final progDefault = FeatureGraphLowerer.lowerHxonPart(partSource).unwrap();
   Expect.that(progDefault != null);
   if (progDefault != null) {
-    // 1 box + 2 hole ops (bore + counterbore recess)
-    Expect.equal(progDefault.ops.length, 3);
+    // 1 box + 1 atomic counterbore hole op (HOLE_FLAG_COUNTERBORE)
+    Expect.equal(progDefault.ops.length, 2);
+    Expect.equal(progDefault.ops[1].opcode, FeatureGraphOpCode.HOLE);
+    Expect.equal(progDefault.ops[1].flags, FeatureGraphOpCode.HOLE_FLAG_COUNTERBORE);
+    Expect.that(approx(progDefault.ops[1].p2, 4.0));
+    Expect.that(approx(progDefault.ops[1].p3, 7.0));
+    Expect.that(approx(progDefault.ops[1].cx, 4.0));
     final b = FeatureGraphProgram.estimateBounds(progDefault);
     Expect.that(b != null);
     if (b != null) {
@@ -1169,4 +1174,103 @@ part "Bad Rib" #br1 {
   Expect.equal(cadkit.ir.PartFeatureSemantics.edgePositionSelectors("ends").unwrap().join(","), "top,bottom");
   Expect.that(cadkit.ir.PartFeatureSemantics.isValidEdgeSelectorToken("vertical"));
   Expect.that(!cadkit.ir.PartFeatureSemantics.isValidEdgeSelectorToken("diagonal"));
+}
+
+@:test function wave5CounterboreCountersinkAndThreadLoweringAndEncoding():Void {
+  // 1. Countersink & shorthand counterbore .part.hxon lower into single atomic HOLE ops with flags
+  final holesHxon =
+    '
+part "Recessed Plate" #rp1 {
+  length_unit = "mm"
+  block "Base" #b1 { x = 80mm y = 50mm z = 16mm }
+  hole "CBore" #h1 {
+    target = #b1
+    mode = "through-all"
+    x = -20mm
+    y = 0mm
+    diameter = 6mm
+    counterbore_diameter = 12mm
+    counterbore_depth = 5mm
+  }
+  hole "CSink" #h2 {
+    target = #h1
+    mode = "through-all"
+    x = 20mm
+    y = 0mm
+    diameter = 6mm
+    countersink_diameter = 14mm
+    countersink_angle = 82deg
+  }
+}
+';
+  final holesProg = expectOk(FeatureGraphLowerer.lowerHxonPart(holesHxon));
+  Expect.that(holesProg != null);
+  if (holesProg != null) {
+    Expect.equal(holesProg.ops.length, 3);
+    Expect.equal(holesProg.ops[1].opcode, FeatureGraphOpCode.HOLE);
+    Expect.equal(holesProg.ops[1].flags, FeatureGraphOpCode.HOLE_FLAG_COUNTERBORE);
+    Expect.that(approx(holesProg.ops[1].p2, 3.0));
+    Expect.that(approx(holesProg.ops[1].p3, 6.0));
+    Expect.that(approx(holesProg.ops[1].cx, 5.0));
+    Expect.equal(holesProg.ops[2].opcode, FeatureGraphOpCode.HOLE);
+    Expect.equal(holesProg.ops[2].flags, FeatureGraphOpCode.HOLE_FLAG_COUNTERSINK);
+    Expect.that(approx(holesProg.ops[2].p2, 3.0));
+    Expect.that(approx(holesProg.ops[2].p3, 7.0));
+    Expect.that(approx(holesProg.ops[2].cx, 82.0));
+  }
+
+  // 2. Physical M8x1.25 external thread lowers to CYLINDER + axis-locked SWEEP + CUT
+  final extThreadHxon =
+    '
+part "M8 Bolt" #m8b1 {
+  length_unit = "mm"
+  cylinder "Shaft" #s1 { radius = 4mm from = 0mm to = 10mm }
+  thread "M8" #t1 {
+    target = #s1
+    major_diameter = 8mm
+    pitch = 1.25mm
+    length = 7.5mm
+    segments_per_turn = 24
+  }
+}
+';
+  final extProg = expectOk(FeatureGraphLowerer.lowerHxonPart(extThreadHxon));
+  Expect.that(extProg != null);
+  if (extProg != null) {
+    Expect.equal(extProg.ops.length, 3);
+    Expect.equal(extProg.ops[0].opcode, FeatureGraphOpCode.CYLINDER);
+    Expect.equal(extProg.ops[1].opcode, FeatureGraphOpCode.SWEEP);
+    Expect.equal(extProg.ops[1].flags, FeatureGraphOpCode.FLAG_SWEEP_LOCK_AXIS);
+    Expect.equal(extProg.ops[2].opcode, FeatureGraphOpCode.CUT);
+    final b = FeatureGraphProgram.estimateBounds(extProg);
+    Expect.that(b != null);
+    if (b != null) {
+      Expect.that(approx(b.minX, -4.0));
+      Expect.that(approx(b.maxX, 4.0));
+      Expect.that(approx(b.maxZ, 10.0));
+    }
+  }
+
+  // 3. Cosmetic thread leaves target cylinder intact with zero helical sweep ops
+  final cosThreadHxon =
+    '
+part "Cosmetic M8" #cm8 {
+  length_unit = "mm"
+  cylinder "Shaft" #s1 { radius = 4mm from = 0mm to = 10mm }
+  thread "M8" #t1 {
+    target = #s1
+    diameter = 8mm
+    pitch = 1.25mm
+    length = 10mm
+    cosmetic = true
+  }
+}
+';
+  final cosProg = expectOk(FeatureGraphLowerer.lowerHxonPart(cosThreadHxon));
+  Expect.that(cosProg != null);
+  if (cosProg != null) {
+    Expect.equal(cosProg.ops.length, 1);
+    Expect.equal(cosProg.ops[0].opcode, FeatureGraphOpCode.CYLINDER);
+    Expect.equal(cosProg.outputOpIndex, 0);
+  }
 }

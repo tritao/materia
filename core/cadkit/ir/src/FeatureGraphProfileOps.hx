@@ -272,6 +272,121 @@ class FeatureGraphProfileOps {
     return Ok(sweepIdx);
   }
 
+  public static function buildThreadToolProgram(spec:PartFeatureSemantics.ResolvedThreadSpec,
+      originX:Float, originY:Float, originZ:Float, axisX:Float, axisY:Float, axisZ:Float,
+      ?xAxisX:Float, ?xAxisY:Float, ?xAxisZ:Float):Result<FeatureGraphProgram.FeatureGraphProgramData, String> {
+    final groove = PartFeatureSemantics.buildThreadGrooveProfile(spec);
+    final generated = try FeatureGraphCurveOps.generateHelixPath(originX, originY, originZ, axisX, axisY, axisZ,
+      groove.spineRadius, groove.spineRadius, spec.length, spec.turns, spec.startAngleDeg, spec.leftHanded,
+      spec.segmentsPerTurn, xAxisX, xAxisY, xAxisZ);
+    final state = FeatureGraphBuildState(FeatureGraphOpCode.DEFAULT_PROFILE_SEGMENTS);
+    final loopOffset = state.profileLoopCounts.length;
+    FeatureGraphGeometry2D.appendProfileLoop(state.profileXy, state.profileLoopCounts, state.profileLoopZ,
+      FeatureGraphGeometry2D.normalizeLoopWinding(groove.profile, true), 0.0);
+    final pathOffset = state.appendPath(generated.points);
+    final xHint = generated.initialXAxis;
+    final sweepIdx = state.pushOp(FeatureGraphOpBuilders.makeOp(FeatureGraphOpCode.SWEEP,
+      FeatureGraphOpCode.NO_INPUT, FeatureGraphOpCode.NO_INPUT, xHint.x, xHint.y, xHint.z,
+      axisX, axisY, axisZ, originX, originY, originZ, pathOffset, generated.points.length, 0.0, 0.0,
+      loopOffset, 1, FeatureGraphOpCode.FLAG_SWEEP_LOCK_AXIS, "thread-groove"));
+    return Ok(FeatureGraphProgram.FeatureGraphProgramData(state.ops, state.profileXy, state.profileLoopCounts,
+      state.profileLoopZ, state.pathXyz, state.pathPointCounts, sweepIdx, Map(), Map()));
+  }
+
+  public static function encodeThread(state:FeatureGraphBuildState, f:BlueprintFeature,
+      tag:String):Result<Int, String> {
+    final fields = f.fields;
+    final threadOwner = 'thread "${f.id}"';
+    final targetId = FeatureGraphFieldReader.readString(fields, ["target", "source", "first"]);
+    final targetIdx = targetId != null ? (state.idToOpIndex.get(targetId) ?? -1) : state.lastSolidIdx;
+    if (targetIdx < 0) {
+      return Err('FeatureGraph $threadOwner requires a target solid');
+    }
+
+    final pitchOpt = FeatureGraphFieldReader.readOptionalLength(fields, ["pitch", "lead"]);
+    final majorOpt = FeatureGraphFieldReader.readOptionalLength(fields, ["majorDiameter", "major_diameter"]);
+    final diaOpt = FeatureGraphFieldReader.readOptionalLength(fields, ["diameter"]);
+    final nomOpt = FeatureGraphFieldReader.readOptionalLength(fields, ["nominalDiameter", "nominal_diameter"]);
+    final minorOpt = FeatureGraphFieldReader.readOptionalLength(fields, ["minorDiameter", "minor_diameter"]);
+    final lengthOpt = FeatureGraphFieldReader.readOptionalLength(fields, ["length", "height"]);
+    final sideStr = FeatureGraphFieldReader.readString(fields, ["side"]);
+    final sideInternal = if (sideStr != null) {
+      switch sideStr.trim().toLowerCase() {
+        case "external": false;
+        case "internal": true;
+        case other: return Err('FeatureGraph $threadOwner unknown side "$other" (expected external or internal)');
+      }
+    } else {
+      false;
+    };
+    final hasBoolInternal = fields.exists("internal") || fields.exists("is_internal") || fields.exists("isInternal");
+    final internal = hasBoolInternal
+      ? FeatureGraphFieldReader.readBool(fields, ["internal", "is_internal", "isInternal"], false)
+      : sideInternal;
+    if (hasBoolInternal && sideStr != null && internal != sideInternal) {
+      return Err('FeatureGraph $threadOwner conflicting side="$sideStr" and internal=$internal');
+    }
+    final cosmetic = FeatureGraphFieldReader.readBool(fields, ["cosmetic"], false);
+    final explicitLeft:Null<Bool> = (fields.exists("leftHanded") || fields.exists("left_handed"))
+      ? FeatureGraphFieldReader.readBool(fields, ["leftHanded", "left_handed"], false)
+      : null;
+    final handedness = FeatureGraphFieldReader.readString(fields, ["handedness", "hand"]);
+    final startAngleDeg = try FeatureGraphFieldReader.readOptionalAngleDeg(fields,
+      ["startAngle", "start_angle", "start"], 0.0, '$threadOwner startAngle');
+    final segsOpt = FeatureGraphFieldReader.readOptionalScalar(fields,
+      ["segmentsPerTurn", "segments_per_turn", "threadSegments", "thread_segments"]);
+
+    final spec = switch PartFeatureSemantics.resolveThreadSpec(majorOpt, diaOpt, nomOpt, minorOpt, pitchOpt,
+      lengthOpt, internal, explicitLeft, handedness, cosmetic, startAngleDeg, segsOpt) {
+        case Ok(v): v;
+        case Err(reason): return Err('FeatureGraph $threadOwner: $reason');
+      };
+
+    final threadOrigin:Vec3 = if (fields.exists("origin")) {
+      try FeatureGraphFieldReader.readRawVec3(fields, ["origin"], {x: 0.0, y: 0.0, z: 0.0}, '$threadOwner origin');
+    } else {
+      {
+        x: FeatureGraphFieldReader.readLength(fields, ["x", "ox", "origin_x"], 0.0),
+        y: FeatureGraphFieldReader.readLength(fields, ["y", "oy", "origin_y"], 0.0),
+        z: FeatureGraphFieldReader.readLength(fields, ["z", "oz", "origin_z"], 0.0)
+      };
+    };
+    final threadAxis = try FeatureGraphFieldReader.readUnitVec3(fields, ["axis", "zAxis", "z_axis"],
+      {x: 0.0, y: 0.0, z: 1.0}, '$threadOwner axis');
+    final hasXAxis = fields.exists("xAxis") || fields.exists("x_axis");
+    final threadXOpt:Null<Vec3> = if (hasXAxis) {
+      try FeatureGraphFieldReader.readUnitVec3(fields, ["xAxis", "x_axis"], {x: 1.0, y: 0.0, z: 0.0},
+        '$threadOwner xAxis');
+    } else {
+      null;
+    };
+
+    if (spec.cosmetic) {
+      // Cosmetic thread leaves target solid intact without cutting helical flutes.
+      return Ok(targetIdx);
+    }
+
+    final groove = PartFeatureSemantics.buildThreadGrooveProfile(spec);
+    final generated = try FeatureGraphCurveOps.generateHelixPath(threadOrigin.x, threadOrigin.y, threadOrigin.z,
+      threadAxis.x, threadAxis.y, threadAxis.z, groove.spineRadius, groove.spineRadius, spec.length, spec.turns,
+      spec.startAngleDeg, spec.leftHanded, spec.segmentsPerTurn, threadXOpt?.x, threadXOpt?.y, threadXOpt?.z);
+    final pathPts = generated.points;
+    final xHint = generated.initialXAxis;
+
+    final loopOffset = state.profileLoopCounts.length;
+    FeatureGraphGeometry2D.appendProfileLoop(state.profileXy, state.profileLoopCounts, state.profileLoopZ,
+      FeatureGraphGeometry2D.normalizeLoopWinding(groove.profile, true), 0.0);
+    final pathOffset = state.appendPath(pathPts);
+    final sweepIdx = state.pushOp(FeatureGraphOpBuilders.makeOp(FeatureGraphOpCode.SWEEP,
+      FeatureGraphOpCode.NO_INPUT, FeatureGraphOpCode.NO_INPUT, xHint.x, xHint.y, xHint.z,
+      threadAxis.x, threadAxis.y, threadAxis.z, threadOrigin.x, threadOrigin.y, threadOrigin.z,
+      pathOffset, pathPts.length, 0.0, 0.0, loopOffset, 1, FeatureGraphOpCode.FLAG_SWEEP_LOCK_AXIS, ""));
+    state.consumed.set(targetIdx, true);
+    state.consumed.set(sweepIdx, true);
+    return Ok(state.pushOp(FeatureGraphOpBuilders.makeOp(FeatureGraphOpCode.CUT, targetIdx, sweepIdx,
+      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0, 0, 0, tag)));
+  }
+
   public static function encodeRib(state:FeatureGraphBuildState, kind:String, f:BlueprintFeature,
       tag:String):Result<Int, String> {
     final fields = f.fields;

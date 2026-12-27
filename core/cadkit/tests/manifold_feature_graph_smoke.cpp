@@ -1724,6 +1724,213 @@ void test_helix_and_rib_parity() {
     assert_zero_handles();
 }
 
+void test_counterbore_countersink_and_thread_parity() {
+    // 1. Native Counterbore Hole (through & blind) OCCT vs Manifold strict parity (< 0.5% volume, < 0.02mm bounds)
+    {
+        std::vector<cad_feature_op> ops;
+        auto box = make_op(CAD_FEATURE_OP_BOX);
+        box.a = {0.0, 0.0, 0.0};
+        box.b = {40.0, 40.0, 20.0};
+        ops.push_back(box);
+
+        auto cbore = make_op(CAD_FEATURE_OP_HOLE);
+        cbore.target = 0;
+        cbore.flags = CAD_FEATURE_HOLE_FLAG_COUNTERBORE;
+        cbore.a = {20.0, 20.0, 20.0};
+        cbore.b = {0.0, 0.0, -1.0};
+        cbore.p0 = -0.5;
+        cbore.p1 = 20.5;
+        cbore.p2 = 4.0;
+        cbore.p3 = 8.0;
+        cbore.c = {6.0, 0.5, 0.0};
+        ops.push_back(cbore);
+
+        assert_parity_with_occt(ops, -1, 5e-3, 1e-3, 64u);
+
+        // Blind counterbore on -X face
+        ops[1].a = {0.0, 20.0, 10.0};
+        ops[1].b = {1.0, 0.0, 0.0};
+        ops[1].p0 = -0.25;
+        ops[1].p1 = 15.0;
+        ops[1].c = {5.0, 0.25, 0.0};
+        assert_parity_with_occt(ops, -1, 5e-3, 1e-3, 64u);
+    }
+
+    // 2. Native Countersink Hole (90-deg & 82-deg) OCCT vs Manifold strict parity
+    {
+        std::vector<cad_feature_op> ops;
+        auto box = make_op(CAD_FEATURE_OP_BOX);
+        box.a = {0.0, 0.0, 0.0};
+        box.b = {40.0, 40.0, 20.0};
+        ops.push_back(box);
+
+        auto csink = make_op(CAD_FEATURE_OP_HOLE);
+        csink.target = 0;
+        csink.flags = CAD_FEATURE_HOLE_FLAG_COUNTERSINK;
+        csink.a = {20.0, 20.0, 20.0};
+        csink.b = {0.0, 0.0, -1.0};
+        csink.p0 = -0.5;
+        csink.p1 = 20.5;
+        csink.p2 = 3.0;
+        csink.p3 = 7.0;
+        csink.c = {90.0, 0.5, 0.0};
+        ops.push_back(csink);
+
+        assert_parity_with_occt(ops, -1, 5e-3, 1e-3, 64u);
+
+        // 82-deg blind countersink on +X face
+        ops[1].a = {40.0, 20.0, 10.0};
+        ops[1].b = {-1.0, 0.0, 0.0};
+        ops[1].p0 = -0.5;
+        ops[1].p1 = 15.0;
+        ops[1].c = {82.0, 0.5, 0.0};
+        assert_parity_with_occt(ops, -1, 5e-3, 1e-3, 64u);
+    }
+
+    // 3. Physical M8x1.25 External, Left-Handed External, and Internal Threads: OCCT vs Manifold strict parity!
+    {
+        const double pitch = 1.25;
+        const double r_major = 4.0;
+        const double r_minor = 0.5 * (8.0 - 1.0825317547305482 * pitch);
+        const double h_th = r_major - r_minor;
+        const double w_root = 0.25 * pitch;
+        const double w_surf = 0.875 * pitch;
+        const double clr = std::max(0.05, 0.15 * h_th);
+        const double length = 7.5; // 6 turns
+        const double turns = length / pitch;
+        const int segs_per_turn = 24;
+        const int steps = static_cast<int>(std::ceil(turns * segs_per_turn));
+
+        auto build_helix_path = [&](double r, double handed) {
+            std::vector<double> path;
+            path.reserve(static_cast<std::size_t>(steps + 1) * 3u);
+            for (int k = 0; k <= steps; ++k) {
+                const double u = static_cast<double>(k) / static_cast<double>(steps);
+                const double th = handed * 2.0 * kPi * turns * u;
+                path.push_back(r * std::cos(th));
+                path.push_back(r * std::sin(th));
+                path.push_back(length * u);
+            }
+            return path;
+        };
+
+        std::vector<double> ext_groove = {
+            -h_th, -0.5 * w_root,
+             0.0,  -0.5 * w_surf,
+             clr,  -0.5 * w_surf,
+             clr,   0.5 * w_surf,
+             0.0,   0.5 * w_surf,
+            -h_th,  0.5 * w_root
+        };
+
+        // 3a. Right-handed external M8x1.25 bolt
+        {
+            const auto path_rh = build_helix_path(r_major, 1.0);
+            std::vector<cad_feature_op> ops;
+            auto shaft = make_op(CAD_FEATURE_OP_CYLINDER);
+            shaft.a = {0.0, 0.0, 0.0};
+            shaft.b = {0.0, 0.0, 1.0};
+            shaft.p0 = 0.0;
+            shaft.p1 = length;
+            shaft.p2 = r_major;
+            ops.push_back(shaft);
+
+            auto groove = make_op(CAD_FEATURE_OP_SWEEP);
+            groove.flags = CAD_FEATURE_OP_FLAG_SWEEP_LOCK_AXIS;
+            groove.b = {0.0, 0.0, 1.0};
+            groove.c = {0.0, 0.0, 0.0};
+            groove.p0 = 0.0;
+            groove.p1 = static_cast<double>(steps + 1);
+            groove.profile_loop_offset = 0u;
+            groove.profile_loop_count = 1u;
+            ops.push_back(groove);
+
+            auto cut = make_op(CAD_FEATURE_OP_CUT);
+            cut.target = 0;
+            cut.tool = 1;
+            ops.push_back(cut);
+
+            assert_parity_with_occt_profiles(ops, ext_groove, {6u}, -1, 1e-2, 5e-2, 64u, {}, path_rh);
+        }
+
+        // 3b. Left-handed external M8x1.25 bolt
+        {
+            const auto path_lh = build_helix_path(r_major, -1.0);
+            std::vector<cad_feature_op> ops;
+            auto shaft = make_op(CAD_FEATURE_OP_CYLINDER);
+            shaft.a = {0.0, 0.0, 0.0};
+            shaft.b = {0.0, 0.0, 1.0};
+            shaft.p0 = 0.0;
+            shaft.p1 = length;
+            shaft.p2 = r_major;
+            ops.push_back(shaft);
+
+            auto groove = make_op(CAD_FEATURE_OP_SWEEP);
+            groove.flags = CAD_FEATURE_OP_FLAG_SWEEP_LOCK_AXIS;
+            groove.b = {0.0, 0.0, 1.0};
+            groove.c = {0.0, 0.0, 0.0};
+            groove.p0 = 0.0;
+            groove.p1 = static_cast<double>(steps + 1);
+            groove.profile_loop_offset = 0u;
+            groove.profile_loop_count = 1u;
+            ops.push_back(groove);
+
+            auto cut = make_op(CAD_FEATURE_OP_CUT);
+            cut.target = 0;
+            cut.tool = 1;
+            ops.push_back(cut);
+
+            assert_parity_with_occt_profiles(ops, ext_groove, {6u}, -1, 1e-2, 5e-2, 64u, {}, path_lh);
+        }
+
+        // 3c. Internal M8x1.25 tapped nut block
+        {
+            const auto path_int = build_helix_path(r_minor, 1.0);
+            std::vector<double> int_groove = {
+                -clr,  -0.5 * w_surf,
+                 0.0,  -0.5 * w_surf,
+                 h_th, -0.5 * w_root,
+                 h_th,  0.5 * w_root,
+                 0.0,   0.5 * w_surf,
+                -clr,   0.5 * w_surf
+            };
+            std::vector<cad_feature_op> ops;
+            auto nut = make_op(CAD_FEATURE_OP_BOX);
+            nut.a = {-10.0, -10.0, 0.0};
+            nut.b = {20.0, 20.0, length};
+            ops.push_back(nut);
+
+            auto bore = make_op(CAD_FEATURE_OP_HOLE);
+            bore.target = 0;
+            bore.a = {0.0, 0.0, 0.0};
+            bore.b = {0.0, 0.0, 1.0};
+            bore.p0 = -0.5;
+            bore.p1 = length + 0.5;
+            bore.p2 = r_minor;
+            ops.push_back(bore);
+
+            auto groove = make_op(CAD_FEATURE_OP_SWEEP);
+            groove.flags = CAD_FEATURE_OP_FLAG_SWEEP_LOCK_AXIS;
+            groove.b = {0.0, 0.0, 1.0};
+            groove.c = {0.0, 0.0, 0.0};
+            groove.p0 = 0.0;
+            groove.p1 = static_cast<double>(steps + 1);
+            groove.profile_loop_offset = 0u;
+            groove.profile_loop_count = 1u;
+            ops.push_back(groove);
+
+            auto cut = make_op(CAD_FEATURE_OP_CUT);
+            cut.target = 1;
+            cut.tool = 2;
+            ops.push_back(cut);
+
+            assert_parity_with_occt_profiles(ops, int_groove, {6u}, -1, 1e-2, 5e-2, 64u, {}, path_int);
+        }
+    }
+
+    assert_zero_handles();
+}
+
 } // namespace
 
 int main() {
@@ -1736,6 +1943,7 @@ int main() {
     test_sweep_parity_and_shell_passthrough();
     test_mirror_drafted_extrude_and_draft_passthrough();
     test_helix_and_rib_parity();
+    test_counterbore_countersink_and_thread_parity();
     test_brep_ops_passthrough_and_strict_mode();
     test_error_paths_and_concurrency();
     benchmark_occt_vs_manifold();

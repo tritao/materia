@@ -113,8 +113,8 @@ typedef SolvedSketchProfile = {
  * Pure-data Layer-1 lowerer from `.part.hxon` documents (`block`, `cylinder`, primitive `sketch`
  * including `rectangle`/`circle`/`rounded-rectangle`/`slot` + `extrude`/`revolve`, polygonal
  * `profile` + `extrude`/`revolve`, unconstrained closed-loop `constrained` sketches with optional
- * inner cutouts + `extrude`/`revolve`, `plain`/`counterbore` `hole`, `boolean`, `linearPattern`,
- * `circularPattern`) into unified `FeatureGraph` IR.
+ * inner cutouts + `extrude`/`revolve`, `plain`/`counterbore`/`countersink` `hole`, `thread`,
+ * `boolean`, `linearPattern`, `circularPattern`) into unified `FeatureGraph` IR.
  *
  * Documents using B-Rep-only operations outside the flat batch IR (constraint-solved sketches,
  * arcs/circles in constrained sketches, fillets, chamfers, sweeps, lofts, shells, drafts, mirrors,
@@ -342,8 +342,8 @@ class FeatureGraphLowerer {
           registerProfile(prefix, blockPath, node.id, lowered);
           return true;
 
-        case "block", "cylinder", "extrude", "revolve", "loft", "sweep", "helix", "rib", "shell", "mirror", "draft",
-          "hole", "boolean", "linearPattern", "circularPattern", "fillet", "chamfer":
+        case "block", "cylinder", "extrude", "revolve", "loft", "sweep", "helix", "rib", "thread", "shell", "mirror",
+          "draft", "hole", "boolean", "linearPattern", "circularPattern", "fillet", "chamfer":
           final rec:HxonBlockEntry = {node: node, prefix: prefix, blockPath: blockPath};
           nodesInOrder.push(rec);
           nodeLookup.set(prefix, rec);

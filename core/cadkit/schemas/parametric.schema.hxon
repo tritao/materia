@@ -30,6 +30,7 @@ schema "part" {
       "loft",
       "helix",
       "rib",
+      "thread",
       "sheetBase",
       "sheetFlange",
       "sheetHem",
@@ -116,6 +117,7 @@ schema "part" {
       "loft",
       "helix",
       "rib",
+      "thread",
       "sheetBase",
       "sheetFlange",
       "sheetHem",
@@ -476,6 +478,12 @@ schema "part" {
     field "recess_diameter" { type = "quantity:length" default = 1mm }
     field "recess_depth" { type = "quantity:length" default = 1mm }
     field "included_angle" { type = "quantity:angle" default = 90deg }
+    field "counterbore_diameter" { type = "quantity:length" required = false }
+    field "counterbore_radius" { type = "quantity:length" required = false }
+    field "counterbore_depth" { type = "quantity:length" required = false }
+    field "countersink_diameter" { type = "quantity:length" required = false }
+    field "countersink_radius" { type = "quantity:length" required = false }
+    field "countersink_angle" { type = "quantity:angle" required = false }
     field "face_axis" { type = "List<Float>" default = [0, 0, 1] }
     field "face_position" { type = "String" default = "max" values = ["all", "min", "max", "ends"] }
     field "face_name" { type = "String" required = false }
@@ -603,6 +611,30 @@ schema "part" {
       values = ["midplane", "positive", "negative", "left", "right"]
     }
     field "reversed" { type = "Bool" default = false }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "thread" {
+    labels = 1
+    field "target" { type = "reference" }
+    field "pitch" { type = "quantity:length" }
+    field "major_diameter" { type = "quantity:length" required = false }
+    field "diameter" { type = "quantity:length" required = false }
+    field "nominal_diameter" { type = "quantity:length" required = false }
+    field "minor_diameter" { type = "quantity:length" required = false }
+    field "length" { type = "quantity:length" }
+    field "origin_x" { type = "quantity:length" default = 0mm }
+    field "origin_y" { type = "quantity:length" default = 0mm }
+    field "origin_z" { type = "quantity:length" default = 0mm }
+    field "axis" { type = "List<Float>" default = [0, 0, 1] }
+    field "x_axis" { type = "List<Float>" required = false }
+    field "datum_axis" { type = "reference" required = false }
+    field "start_angle" { type = "quantity:angle" default = 0deg }
+    field "side" { type = "String" default = "external" values = ["external", "internal"] }
+    field "is_internal" { type = "Bool" required = false }
+    field "left_handed" { type = "Bool" default = false }
+    field "cosmetic" { type = "Bool" default = false }
+    field "segments_per_turn" { type = "Int" default = 24 }
     field "active" { type = "Bool" default = true }
   }
 

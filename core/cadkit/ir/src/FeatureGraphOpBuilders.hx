@@ -153,27 +153,89 @@ class FeatureGraphOpBuilders {
   public static function encodeHole(state:FeatureGraphBuildState, f:BlueprintFeature,
       tag:String):Result<Int, String> {
     final fields = f.fields;
+    final holeOwner = 'hole "${f.id}"';
     final targetId = FeatureGraphFieldReader.readString(fields, ["target", "first"]);
     final targetIdx = targetId != null ? (state.idToOpIndex.get(targetId) ?? -1) : state.lastSolidIdx;
     if (targetIdx < 0) {
-      return Err('FeatureGraph hole "${f.id}" requires a target solid');
+      return Err('FeatureGraph $holeOwner requires a target solid');
     }
     final rOpt = FeatureGraphFieldReader.readOptionalLength(fields, ["radius"]);
     final dOpt = FeatureGraphFieldReader.readOptionalLength(fields, ["diameter"]);
     final radius = if (rOpt != null) rOpt else if (dOpt != null) dOpt * 0.5 else {
-      return Err('FeatureGraph hole "${f.id}" requires diameter or radius');
+      return Err('FeatureGraph $holeOwner requires diameter or radius');
     };
     final ox = FeatureGraphFieldReader.readLength(fields, ["x", "ox", "origin_x"], 0.0);
     final oy = FeatureGraphFieldReader.readLength(fields, ["y", "oy", "origin_y"], 0.0);
     final oz = FeatureGraphFieldReader.readLength(fields, ["z", "oz", "origin_z"], 0.0);
     final axis = try FeatureGraphFieldReader.readUnitVec3(fields, ["axis"], {x: 0.0, y: 0.0, z: 1.0},
-      'hole "${f.id}" axis');
+      '$holeOwner axis');
     final depthOpt = FeatureGraphFieldReader.readOptionalLength(fields, ["depth", "length", "height"]);
     final fromVal = FeatureGraphFieldReader.readLength(fields, ["from"], depthOpt == null ? -1000.0 : 0.0);
     final toVal = FeatureGraphFieldReader.readLength(fields, ["to"], depthOpt ?? 1000.0);
+    final entryMargin = FeatureGraphFieldReader.readLength(fields, ["entryMargin", "entry_margin"], 0.0);
+    if (!Math.isFinite(entryMargin) || entryMargin < 0.0) {
+      return Err('FeatureGraph $holeOwner entryMargin must be finite and >= 0');
+    }
+    final availableDepth = (toVal - fromVal) - entryMargin;
+
+    final rawStyle = FeatureGraphFieldReader.readString(fields, ["style"]);
+    final recessDia = FeatureGraphFieldReader.readOptionalLength(fields, ["recessDiameter", "recess_diameter"]);
+    final recessDepth = FeatureGraphFieldReader.readOptionalLength(fields, ["recessDepth", "recess_depth"]);
+    final incAngleKeys = ["includedAngle", "included_angle"];
+    var hasIncAngle = false;
+    for (k in incAngleKeys) {
+      if (fields.exists(k)) hasIncAngle = true;
+    }
+    final incAngleDeg:Null<Float> = hasIncAngle
+      ? try FeatureGraphFieldReader.readOptionalAngleDeg(fields, incAngleKeys,
+      PartFeatureSemantics.DEFAULT_COUNTERSINK_ANGLE_DEG, '$holeOwner includedAngle')
+      : null;
+
+    final cboreRad = FeatureGraphFieldReader.readOptionalLength(fields, ["counterboreRadius", "counterbore_radius"]);
+    final cboreDia = FeatureGraphFieldReader.readOptionalLength(fields,
+      ["counterboreDiameter", "counterbore_diameter"]);
+    final cboreDepth = FeatureGraphFieldReader.readOptionalLength(fields, ["counterboreDepth", "counterbore_depth"]);
+
+    final csinkRad = FeatureGraphFieldReader.readOptionalLength(fields, ["countersinkRadius", "countersink_radius"]);
+    final csinkDia = FeatureGraphFieldReader.readOptionalLength(fields,
+      ["countersinkDiameter", "countersink_diameter"]);
+    final csinkAngleKeys = ["countersinkAngle", "countersink_angle"];
+    var hasCsinkAngle = false;
+    for (k in csinkAngleKeys) {
+      if (fields.exists(k)) hasCsinkAngle = true;
+    }
+    final csinkAngleDeg:Null<Float> = hasCsinkAngle
+      ? try FeatureGraphFieldReader.readOptionalAngleDeg(fields, csinkAngleKeys,
+      PartFeatureSemantics.DEFAULT_COUNTERSINK_ANGLE_DEG, '$holeOwner countersinkAngle')
+      : null;
+
+    final recess = switch PartFeatureSemantics.resolveHoleRecess(radius, availableDepth, rawStyle, recessDia,
+      recessDepth, incAngleDeg, cboreRad, cboreDia, cboreDepth, csinkRad, csinkDia, csinkAngleDeg) {
+        case Ok(v): v;
+        case Err(reason): return Err('FeatureGraph $holeOwner: $reason');
+      };
+
+    var holeFlags = FeatureGraphOpCode.HOLE_FLAG_NONE;
+    var p3Val = 0.0;
+    var cxVal = 0.0;
+    var cyVal = 0.0;
+    switch recess {
+      case HolePlain:
+      case HoleCounterbore(cbRad, cbDep):
+        holeFlags = FeatureGraphOpCode.HOLE_FLAG_COUNTERBORE;
+        p3Val = cbRad;
+        cxVal = cbDep;
+        cyVal = entryMargin;
+      case HoleCountersink(csRad, csAng, _):
+        holeFlags = FeatureGraphOpCode.HOLE_FLAG_COUNTERSINK;
+        p3Val = csRad;
+        cxVal = csAng;
+        cyVal = entryMargin;
+    }
+
     state.consumed.set(targetIdx, true);
     return Ok(state.pushOp(makeOp(FeatureGraphOpCode.HOLE, targetIdx, FeatureGraphOpCode.NO_INPUT,
-      ox, oy, oz, axis.x, axis.y, axis.z, 0.0, 0.0, 0.0, fromVal, toVal, radius, 0.0, 0, 0, 0, tag)));
+      ox, oy, oz, axis.x, axis.y, axis.z, cxVal, cyVal, 0.0, fromVal, toVal, radius, p3Val, 0, 0, holeFlags, tag)));
   }
 
   public static function encodePlace(state:FeatureGraphBuildState, f:BlueprintFeature,

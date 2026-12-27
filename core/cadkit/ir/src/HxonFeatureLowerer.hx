@@ -45,6 +45,7 @@ class HxonFeatureLowerer {
       case "sweep": HxonProfileFeatureLowerer.lowerSweep(state, node, featId);
       case "helix": HxonProfileFeatureLowerer.lowerHelix(state, node, prefix, featId);
       case "rib": HxonProfileFeatureLowerer.lowerRib(state, node, prefix, featId);
+      case "thread": HxonProfileFeatureLowerer.lowerThread(state, node, prefix, featId);
       case "shell": lowerShell(state, node, prefix, featId);
       case "mirror": lowerMirror(state, node, prefix, featId);
       case "draft": lowerDraft(state, node, prefix, featId);
@@ -164,7 +165,8 @@ class HxonFeatureLowerer {
     final style = HxonLowererValues.resolveText(eval, '$prefix.style', "plain");
     final mode = HxonLowererValues.resolveText(eval, '$prefix.mode', "through-all");
     final facePos = HxonLowererValues.resolveText(eval, '$prefix.face_position', "max");
-    if (!doCut || (style != "plain" && style != "counterbore") || node.field("face_name") != null
+    if (!doCut || (style != "plain" && style != "counterbore" && style != "countersink")
+      || node.field("face_name") != null
       || (mode != "through-all" && mode != "blind") || (facePos != "max" && facePos != "min")) {
       return false;
     }
@@ -193,28 +195,69 @@ class HxonFeatureLowerer {
     final halfV = Math.abs(yDir.x) * hx + Math.abs(yDir.y) * hy + Math.abs(yDir.z) * hz;
     final span = 2.0 * (Math.abs(normal.x) * hx + Math.abs(normal.y) * hy + Math.abs(normal.z) * hz);
 
-    final isCounterbore = style == "counterbore";
     final diameter = HxonLowererValues.resolveOptNum(eval, '$prefix.diameter');
     final hxOff = HxonLowererValues.resolveNum(eval, '$prefix.x', 0.0);
     final hyOff = HxonLowererValues.resolveNum(eval, '$prefix.y', 0.0);
     final depth = HxonLowererValues.resolveNum(eval, '$prefix.depth', 1.0);
-    final recessDia = isCounterbore ? HxonLowererValues.resolveNum(eval, '$prefix.recess_diameter', 1.0) : 0.0;
-    final recessDepth = isCounterbore ? HxonLowererValues.resolveNum(eval, '$prefix.recess_depth', 1.0) : 0.0;
     if (diameter == null || !Math.isFinite(diameter) || diameter <= 0.0
       || !Math.isFinite(hxOff) || !Math.isFinite(hyOff)) {
       return false;
     }
     final hr = diameter * 0.5;
-    final rr = recessDia * 0.5;
     if (mode == "blind" && (!Math.isFinite(depth) || depth <= 0.0 || depth >= span - 1e-3)) return false;
-    if (isCounterbore) {
-      final maxRecessDepth = mode == "blind" ? depth - 1e-3 : span - 1e-3;
-      if (!Math.isFinite(recessDia) || recessDia <= diameter || !Math.isFinite(recessDepth)
-        || recessDepth <= 0.0 || recessDepth >= maxRecessDepth) {
-        return false;
-      }
+
+    final cboreRad = node.field("counterbore_radius") != null
+      ? HxonLowererValues.resolveOptNum(eval, '$prefix.counterbore_radius')
+      : null;
+    final cboreDia = node.field("counterbore_diameter") != null
+      ? HxonLowererValues.resolveOptNum(eval, '$prefix.counterbore_diameter')
+      : null;
+    final cboreDep = node.field("counterbore_depth") != null
+      ? HxonLowererValues.resolveOptNum(eval, '$prefix.counterbore_depth')
+      : null;
+    final csinkRad = node.field("countersink_radius") != null
+      ? HxonLowererValues.resolveOptNum(eval, '$prefix.countersink_radius')
+      : null;
+    final csinkDia = node.field("countersink_diameter") != null
+      ? HxonLowererValues.resolveOptNum(eval, '$prefix.countersink_diameter')
+      : null;
+    final csinkAng:Null<Float> = node.field("countersink_angle") != null
+      ? HxonLowererValues.resolveAngleDeg(eval, '$prefix.countersink_angle', 90.0)
+      : null;
+    if ((node.field("counterbore_radius") != null && cboreRad == null)
+      || (node.field("counterbore_diameter") != null && cboreDia == null)
+      || (node.field("counterbore_depth") != null && cboreDep == null)
+      || (node.field("countersink_radius") != null && csinkRad == null)
+      || (node.field("countersink_diameter") != null && csinkDia == null)) {
+      return false;
     }
-    final entryRadius = isCounterbore ? rr : hr;
+
+    final recessDia:Null<Float> = (style == "counterbore" || style == "countersink"
+      || node.field("recess_diameter") != null)
+      ? HxonLowererValues.resolveNum(eval, '$prefix.recess_diameter', 1.0)
+      : null;
+    final recessDep:Null<Float> = (style == "counterbore" || node.field("recess_depth") != null)
+      ? HxonLowererValues.resolveNum(eval, '$prefix.recess_depth', 1.0)
+      : null;
+    final incAngleDeg:Null<Float> = (style == "countersink" || node.field("included_angle") != null)
+      ? HxonLowererValues.resolveAngleDeg(eval, '$prefix.included_angle', 90.0)
+      : null;
+
+    final availableDepth = mode == "blind" ? depth : span;
+    final recess = switch PartFeatureSemantics.resolveHoleRecess(hr, availableDepth, style, recessDia, recessDep,
+      incAngleDeg, cboreRad, cboreDia, cboreDep, csinkRad, csinkDia, csinkAng) {
+        case Ok(v): v;
+        case Err(_): return false;
+      };
+    final entryRadius = switch recess {
+      case HolePlain: hr;
+      case HoleCounterbore(rr, rd):
+        if (rd >= availableDepth - 1e-3) return false;
+        rr;
+      case HoleCountersink(sr, _, sd):
+        if (sd >= availableDepth - 1e-3) return false;
+        sr;
+    };
 
     final existingHoles = targetBox.faceHoles.get(faceKey) ?? [];
     final faceArea = 4.0 * halfU * halfV;
@@ -247,43 +290,30 @@ class HxonFeatureLowerer {
       FeatureGraphCurveOps.scale3(xDir, hu)),
       HxonLowererValues.add3(FeatureGraphCurveOps.scale3(yDir, hv), FeatureGraphCurveOps.scale3(normal, margin)));
 
-    if (isCounterbore) {
-      final boreId = featId + "$bore";
-      state.loweredFeatures.push(BlueprintFeature(boreId, "hole", [
-        "target" => Text(targetId),
-        "radius" => Number(hr, "length"),
-        "ox" => Number(localOrigin.x, "length"),
-        "oy" => Number(localOrigin.y, "length"),
-        "oz" => Number(localOrigin.z, "length"),
-        "axis" => List([Number(oppNormal.x, ""), Number(oppNormal.y, ""), Number(oppNormal.z, "")]),
-        "from" => Number(0.0, "length"),
-        "to" => Number(boreLength, "length")
-      ]));
-      state.consumed.set(targetId, true);
-      state.loweredFeatures.push(BlueprintFeature(featId, "hole", [
-        "target" => Text(boreId),
-        "radius" => Number(rr, "length"),
-        "ox" => Number(localOrigin.x, "length"),
-        "oy" => Number(localOrigin.y, "length"),
-        "oz" => Number(localOrigin.z, "length"),
-        "axis" => List([Number(oppNormal.x, ""), Number(oppNormal.y, ""), Number(oppNormal.z, "")]),
-        "from" => Number(0.0, "length"),
-        "to" => Number(recessDepth + margin, "length")
-      ]));
-      state.consumed.set(boreId, true);
-    } else {
-      state.loweredFeatures.push(BlueprintFeature(featId, "hole", [
-        "target" => Text(targetId),
-        "radius" => Number(hr, "length"),
-        "ox" => Number(localOrigin.x, "length"),
-        "oy" => Number(localOrigin.y, "length"),
-        "oz" => Number(localOrigin.z, "length"),
-        "axis" => List([Number(oppNormal.x, ""), Number(oppNormal.y, ""), Number(oppNormal.z, "")]),
-        "from" => Number(0.0, "length"),
-        "to" => Number(boreLength, "length")
-      ]));
-      state.consumed.set(targetId, true);
+    final holeFields:Map<String, Value> = [
+      "target" => Text(targetId),
+      "radius" => Number(hr, "length"),
+      "ox" => Number(localOrigin.x, "length"),
+      "oy" => Number(localOrigin.y, "length"),
+      "oz" => Number(localOrigin.z, "length"),
+      "axis" => List([Number(oppNormal.x, ""), Number(oppNormal.y, ""), Number(oppNormal.z, "")]),
+      "from" => Number(0.0, "length"),
+      "to" => Number(boreLength, "length")
+    ];
+    switch recess {
+      case HolePlain:
+      case HoleCounterbore(rr, rd):
+        holeFields.set("counterboreRadius", Number(rr, "length"));
+        holeFields.set("counterboreDepth", Number(rd, "length"));
+        holeFields.set("entryMargin", Number(margin, "length"));
+      case HoleCountersink(sr, angDeg, _):
+        holeFields.set("countersinkRadius", Number(sr, "length"));
+        holeFields.set("countersinkAngle", Number(angDeg, ""));
+        holeFields.set("entryMargin", Number(margin, "length"));
     }
+
+    state.loweredFeatures.push(BlueprintFeature(featId, "hole", holeFields));
+    state.consumed.set(targetId, true);
 
     final nextMeta = HxonLowererValues.cloneBoxMeta(targetBox);
     final nextFaceList = nextMeta.faceHoles.get(faceKey) ?? [];

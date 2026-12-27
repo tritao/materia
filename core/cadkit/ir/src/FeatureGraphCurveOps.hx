@@ -382,6 +382,38 @@ class FeatureGraphCurveOps {
     return out;
   }
 
+  public static function computeSweepFramesAxisLocked(pts:Array<Vec3>, axisOrigin:Vec3, axisDir:Vec3,
+      closed:Bool):Array<SweepFrame> {
+    final n = pts.length;
+    if (n < 2 || (closed && n < 3)) return [];
+    final unitU = norm3(axisDir);
+    final segCount = closed ? n : (n - 1);
+    final segT:Array<Vec3> = [];
+    for (k in 0...segCount) {
+      final kn = (k + 1) % n;
+      segT.push(norm3(sub3(pts[kn], pts[k])));
+    }
+    final out:Array<SweepFrame> = [];
+    for (k in 0...n) {
+      final rel = sub3(pts[k], axisOrigin);
+      final axial = dot3(rel, unitU);
+      final radial = norm3(sub3(rel, scale3(unitU, axial)));
+      final tang = if (!closed && k == 0) {
+        segT[0];
+      } else if (!closed && k + 1 == n) {
+        segT[segCount - 1];
+      } else {
+        final prev = (k == 0) ? (segCount - 1) : (k - 1);
+        final curr = (k == segCount) ? (segCount - 1) : k;
+        norm3({x: segT[prev].x + segT[curr].x, y: segT[prev].y + segT[curr].y, z: segT[prev].z + segT[curr].z});
+      };
+      final orient = dot3(cross3(radial, unitU), tang);
+      final signY = orient >= 0.0 ? 1.0 : -1.0;
+      out.push({origin: pts[k], xAxis: radial, yAxis: scale3(unitU, signY)});
+    }
+    return out;
+  }
+
   public static function resolveCircularPatternRadial(unitAxis:Vec3, optionalRadial:Vec3):Vec3 {
     final raw = if (dot3(optionalRadial, optionalRadial) <= 1e-24) {
       PartFeatureSemantics.defaultPatternRadial(unitAxis.x, unitAxis.y, unitAxis.z);

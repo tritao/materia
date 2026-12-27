@@ -257,3 +257,109 @@ function unwrapOk<T>(res:Result<T, String>):T {
   final rZ = PartFeatureSemantics.defaultPatternRadial(0.0, 0.0, 1.0);
   Expect.near(rZ.x, 1.0, 1e-9);
 }
+
+@:test function holeRecessSemanticsCoversCounterboreCountersinkAndErrors():Void {
+  // Plain hole
+  Expect.that(PartFeatureSemantics.resolveHoleRecess(4.0, 20.0, "plain", null, null, null, null, null, null,
+    null, null, null).match(Ok(HolePlain)));
+
+  // Counterbore via legacy style + recess_*
+  switch unwrapOk(PartFeatureSemantics.resolveHoleRecess(4.0, 20.0, "counterbore", 14.0, 5.0, null,
+    null, null, null, null, null, null)) {
+    case HoleCounterbore(r, d):
+      Expect.near(r, 7.0, 1e-9);
+      Expect.near(d, 5.0, 1e-9);
+    default:
+      Expect.that(false);
+  }
+
+  // Counterbore via shorthand counterbore_radius + counterbore_depth (style defaults to plain)
+  switch unwrapOk(PartFeatureSemantics.resolveHoleRecess(3.0, 20.0, "plain", null, null, null,
+    6.0, null, 4.5, null, null, null)) {
+    case HoleCounterbore(r, d):
+      Expect.near(r, 6.0, 1e-9);
+      Expect.near(d, 4.5, 1e-9);
+    default:
+      Expect.that(false);
+  }
+
+  // Countersink via shorthand countersink_diameter + default 90 deg angle
+  switch unwrapOk(PartFeatureSemantics.resolveHoleRecess(3.0, 20.0, "plain", null, null, null,
+    null, null, null, null, 14.0, null)) {
+    case HoleCountersink(r, ang, sd):
+      Expect.near(r, 7.0, 1e-9);
+      Expect.near(ang, 90.0, 1e-9);
+      Expect.near(sd, 4.0, 1e-9);
+    default:
+      Expect.that(false);
+  }
+
+  // Countersink 82 deg
+  switch unwrapOk(PartFeatureSemantics.resolveHoleRecess(3.0, 20.0, "countersink", 14.0, null, 82.0,
+    null, null, null, null, null, null)) {
+    case HoleCountersink(r, ang, sd):
+      Expect.near(r, 7.0, 1e-9);
+      Expect.near(ang, 82.0, 1e-9);
+      Expect.near(sd, 4.0 / Math.tan(41.0 * Math.PI / 180.0), 1e-9);
+    default:
+      Expect.that(false);
+  }
+
+  // Reject mutual exclusion, bad radius/depth/angle
+  Expect.that(PartFeatureSemantics.resolveHoleRecess(4.0, 20.0, "plain", null, null, null,
+    7.0, null, 4.0, 7.0, null, 90.0).isErr());
+  Expect.that(PartFeatureSemantics.resolveHoleRecess(4.0, 20.0, "counterbore", 14.0, 4.0, null,
+    null, null, null, 7.0, null, null).isErr());
+  Expect.that(PartFeatureSemantics.resolveHoleRecess(4.0, 20.0, "counterbore", 8.0, 4.0, null,
+    null, null, null, null, null, null).isErr());
+  Expect.that(PartFeatureSemantics.resolveHoleRecess(4.0, 20.0, "counterbore", 14.0, 20.0, null,
+    null, null, null, null, null, null).isErr());
+  Expect.that(PartFeatureSemantics.resolveHoleRecess(4.0, 20.0, "countersink", 14.0, null, 180.0,
+    null, null, null, null, null, null).isErr());
+  Expect.that(PartFeatureSemantics.resolveHoleRecess(4.0, 20.0, "countersink", 14.0, null, 0.0,
+    null, null, null, null, null, null).isErr());
+  Expect.that(PartFeatureSemantics.resolveHoleRecess(4.0, 5.0, "countersink", 20.0, null, 90.0,
+    null, null, null, null, null, null).isErr());
+}
+
+@:test function threadSemanticsCoversIsoMetricExternalInternalCosmeticAndErrors():Void {
+  // Standard ISO M8x1.25 external thread (derived minor diameter)
+  final m8 = unwrapOk(PartFeatureSemantics.resolveThreadSpec(8.0, null, null, null, 1.25, 10.0,
+    false, null, null, false, 0.0, null));
+  Expect.near(m8.majorDiameter, 8.0, 1e-9);
+  Expect.near(m8.minorDiameter, 8.0 - PartFeatureSemantics.ISO_METRIC_MINOR_DIAMETER_FACTOR * 1.25, 1e-6);
+  Expect.near(m8.turns, 8.0, 1e-9);
+  Expect.that(!m8.internal && !m8.leftHanded && !m8.cosmetic);
+  Expect.equal(m8.segmentsPerTurn, 24);
+  final extGroove = PartFeatureSemantics.buildThreadGrooveProfile(m8);
+  Expect.near(extGroove.spineRadius, 4.0, 1e-9);
+  Expect.equal(extGroove.profile.length, 6);
+
+  // Internal left-handed M8x1.25 thread
+  final m8Int = unwrapOk(PartFeatureSemantics.resolveThreadSpec(null, 8.0, null, null, 1.25, 10.0,
+    true, true, null, false, 30.0, 16.0));
+  Expect.that(m8Int.internal && m8Int.leftHanded && !m8Int.cosmetic);
+  Expect.equal(m8Int.segmentsPerTurn, 16);
+  final intGroove = PartFeatureSemantics.buildThreadGrooveProfile(m8Int);
+  Expect.near(intGroove.spineRadius, m8Int.minorDiameter * 0.5, 1e-9);
+  Expect.equal(intGroove.profile.length, 6);
+
+  // Cosmetic thread ignores sweep path limit cleanly
+  final cos = unwrapOk(PartFeatureSemantics.resolveThreadSpec(null, null, 10.0, null, 1.5, 300.0,
+    false, false, null, true, 0.0, 24.0));
+  Expect.that(cos.cosmetic);
+
+  // Reject missing diameter, conflicting diameters, bad pitch/length/minor, overly deep groove
+  Expect.that(PartFeatureSemantics.resolveThreadSpec(null, null, null, null, 1.25, 10.0,
+    false, null, null, false, 0.0, null).isErr());
+  Expect.that(PartFeatureSemantics.resolveThreadSpec(8.0, 10.0, null, null, 1.25, 10.0,
+    false, null, null, false, 0.0, null).isErr());
+  Expect.that(PartFeatureSemantics.resolveThreadSpec(8.0, null, null, 8.5, 1.25, 10.0,
+    false, null, null, false, 0.0, null).isErr());
+  Expect.that(PartFeatureSemantics.resolveThreadSpec(8.0, null, null, 2.0, 1.25, 10.0,
+    false, null, null, false, 0.0, null).isErr());
+  Expect.that(PartFeatureSemantics.resolveThreadSpec(8.0, null, null, null, 0.0, 10.0,
+    false, null, null, false, 0.0, null).isErr());
+  Expect.that(PartFeatureSemantics.resolveThreadSpec(8.0, null, null, null, 1.25, 0.0,
+    false, null, null, false, 0.0, null).isErr());
+}

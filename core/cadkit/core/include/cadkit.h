@@ -1095,7 +1095,15 @@ typedef enum cad_feature_opcode {
     CAD_FEATURE_OP_BOX = 1,
     /* Cylinder along nonzero axis b passing through origin a, station p0..p1 (p1 > p0), radius p2 > 0. */
     CAD_FEATURE_OP_CYLINDER = 2,
-    /* Cylindrical hole cut from target: cylinder tool (origin a, axis b, station p0..p1, radius p2). */
+    /* Cylindrical, counterbored, or countersunk hole cut from target along nonzero axis b
+     * passing through origin a, station p0..p1 (p1 > p0), bore radius p2 > 0.
+     * - Plain (flags == CAD_FEATURE_HOLE_FLAG_NONE): cylinder of radius p2 from p0 to p1.
+     * - Counterbore (flags == CAD_FEATURE_HOLE_FLAG_COUNTERBORE): stepped recess of radius
+     *   p3 > p2 and depth c.x > 0 (plus optional entry clearance margin c.y >= 0, with
+     *   c.y + c.x < p1 - p0) from p0 to p0 + c.y + c.x, transitioning to bore radius p2.
+     * - Countersink (flags == CAD_FEATURE_HOLE_FLAG_COUNTERSINK): conical mouth of radius
+     *   p3 > p2 and included angle c.x in (0, 180) degrees (plus optional entry margin c.y >= 0,
+     *   with c.y + (p3 - p2) / tan(c.x / 2) < p1 - p0) tapering to bore radius p2. */
     CAD_FEATURE_OP_HOLE = 3,
     /* Boolean union of target and tool (consumes both). */
     CAD_FEATURE_OP_FUSE = 4,
@@ -1164,7 +1172,9 @@ typedef enum cad_feature_opcode {
      * path stored in `path_xyz` at 3D point range [p0, p0 + p1) (`p0` = integer start point index,
      * `p1` = integer point count in [2, 1024], or [3, 1024] when CAD_FEATURE_OP_FLAG_SWEEP_CLOSED
      * is set). Optional initial profile X-axis hint in `a` (zero vector selects canonical
-     * perpendicular to initial spine tangent). */
+     * perpendicular to initial spine tangent). When CAD_FEATURE_OP_FLAG_SWEEP_LOCK_AXIS is set,
+     * cross-sections lock to the axial meridian frame around axis line (origin `c`, nonzero
+     * direction `b`) so helical/thread profiles stay strictly radial/axial with zero torsion twist. */
     CAD_FEATURE_OP_SWEEP = 18,
     /* Hollow `target` solid with wall thickness `p0 > 0` (inward by default; set
      * CAD_FEATURE_OP_FLAG_SHELL_OUTWARD in `flags` for outward shell).
@@ -1207,6 +1217,10 @@ typedef enum cad_feature_opcode {
 /* Strict mode for mesh/fast-preview backends: fail with CAD_ERROR_UNSUPPORTED
  * instead of passing through B-Rep-only ops (Fillet, Chamfer, Shell, Draft). */
 #define CAD_FEATURE_GRAPH_FLAG_STRICT_BREP_OPS 2u
+/* Per-op flags for CAD_FEATURE_OP_HOLE. */
+#define CAD_FEATURE_HOLE_FLAG_NONE 0u
+#define CAD_FEATURE_HOLE_FLAG_COUNTERBORE 1u
+#define CAD_FEATURE_HOLE_FLAG_COUNTERSINK 2u
 /* Per-op flag for CAD_FEATURE_OP_CIRCULAR_PATTERN: translate instances around the
  * orbital circle without rotating each instance's orientation. */
 #define CAD_FEATURE_OP_FLAG_CIRCULAR_NO_ORIENT 1u
@@ -1214,6 +1228,9 @@ typedef enum cad_feature_opcode {
 #define CAD_FEATURE_OP_FLAG_LOFT_RULED 1u
 /* Per-op flag for CAD_FEATURE_OP_SWEEP: close the 3D spine path into a seamless loop. */
 #define CAD_FEATURE_OP_FLAG_SWEEP_CLOSED 1u
+/* Per-op flag for CAD_FEATURE_OP_SWEEP: lock cross-section frame to radial/axial meridian plane
+ * around axis line (origin `c`, nonzero direction `b`) with zero Bishop torsion twist. */
+#define CAD_FEATURE_OP_FLAG_SWEEP_LOCK_AXIS 2u
 /* Per-op flag for CAD_FEATURE_OP_MIRROR: retain and fuse/combine original solid with mirrored copy. */
 #define CAD_FEATURE_OP_FLAG_MIRROR_KEEP_ORIGINAL 1u
 /* Per-op flags for CAD_FEATURE_OP_RIB. */

@@ -2350,6 +2350,282 @@ void test_helix_and_rib() {
     assert_zero_handles();
 }
 
+void test_counterbore_countersink_and_threads() {
+    // 1. Native Counterbore Hole (through & blind with entry margin)
+    {
+        // Plate 40x40x20 [0, 40] x [0, 40] x [0, 20], hole centered at (20, 20, 20) along -Z
+        // Bore R=4, Counterbore R=8 depth=6, entry margin=0.5 (from = -0.5, to = 20.5)
+        std::vector<cad_feature_op> ops;
+        auto box = make_op(CAD_FEATURE_OP_BOX);
+        box.a = {0.0, 0.0, 0.0};
+        box.b = {40.0, 40.0, 20.0};
+        ops.push_back(box);
+
+        auto cbore = make_op(CAD_FEATURE_OP_HOLE);
+        cbore.target = 0;
+        cbore.flags = CAD_FEATURE_HOLE_FLAG_COUNTERBORE;
+        cbore.a = {20.0, 20.0, 20.0};
+        cbore.b = {0.0, 0.0, -1.0};
+        cbore.p0 = -0.5;
+        cbore.p1 = 20.5;
+        cbore.p2 = 4.0;   // bore radius
+        cbore.p3 = 8.0;   // cbore radius
+        cbore.c = {6.0, 0.5, 0.0}; // depth = 6.0, entry_margin = 0.5
+        ops.push_back(cbore);
+
+        cad_shape shape = 0;
+        assert(cad_feature_graph_execute(
+            ops.data(), static_cast<std::uint32_t>(ops.size()),
+            "bp-plate\nbp-cbore", -1, CAD_FEATURE_GRAPH_FLAG_NONE, &shape) == CAD_OK);
+        assert(shape != 0);
+        double vol = 0.0;
+        assert(cad_shape_volume(shape, &vol) == CAD_OK);
+        const double expected = 40.0 * 40.0 * 20.0 - kPi * 64.0 * 6.0 - kPi * 16.0 * 14.0;
+        assert(near(vol, expected, 1e-2));
+        cad_shape_destroy(shape);
+
+        // Blind counterbore: depth=15, cbore depth=5, entry margin=0.25
+        ops[1].p0 = -0.25;
+        ops[1].p1 = 15.0;
+        ops[1].c = {5.0, 0.25, 0.0};
+        assert(cad_feature_graph_execute(
+            ops.data(), static_cast<std::uint32_t>(ops.size()),
+            "bp-plate\nbp-cbore-blind", -1, CAD_FEATURE_GRAPH_FLAG_NONE, &shape) == CAD_OK);
+        assert(cad_shape_volume(shape, &vol) == CAD_OK);
+        const double expected_blind = 40.0 * 40.0 * 20.0 - kPi * 64.0 * 5.0 - kPi * 16.0 * 10.0;
+        assert(near(vol, expected_blind, 1e-2));
+        cad_shape_destroy(shape);
+    }
+
+    // 2. Native Countersink Hole (90-deg and 82-deg, through & blind with entry margin)
+    {
+        std::vector<cad_feature_op> ops;
+        auto box = make_op(CAD_FEATURE_OP_BOX);
+        box.a = {0.0, 0.0, 0.0};
+        box.b = {40.0, 40.0, 20.0};
+        ops.push_back(box);
+
+        auto csink = make_op(CAD_FEATURE_OP_HOLE);
+        csink.target = 0;
+        csink.flags = CAD_FEATURE_HOLE_FLAG_COUNTERSINK;
+        csink.a = {20.0, 20.0, 20.0};
+        csink.b = {0.0, 0.0, -1.0};
+        csink.p0 = -0.5;
+        csink.p1 = 20.5;
+        csink.p2 = 3.0;   // bore radius
+        csink.p3 = 7.0;   // mouth radius
+        csink.c = {90.0, 0.5, 0.0}; // 90 deg included angle (h_cone = 4.0), entry_margin = 0.5
+        ops.push_back(csink);
+
+        cad_shape shape = 0;
+        assert(cad_feature_graph_execute(
+            ops.data(), static_cast<std::uint32_t>(ops.size()),
+            "bp-plate\nbp-csink90", -1, CAD_FEATURE_GRAPH_FLAG_NONE, &shape) == CAD_OK);
+        double vol = 0.0;
+        assert(cad_shape_volume(shape, &vol) == CAD_OK);
+        // Frustum volume: (pi/3) * 4 * (49 + 21 + 9) = (316/3)*pi, bore: pi * 9 * 16 = 144*pi
+        const double v_cone90 = (kPi / 3.0) * 4.0 * (49.0 + 21.0 + 9.0);
+        const double expected90 = 40.0 * 40.0 * 20.0 - v_cone90 - kPi * 9.0 * 16.0;
+        assert(near(vol, expected90, 1e-2));
+        cad_shape_destroy(shape);
+
+        // 82-deg ANSI countersink on tilted +X face
+        ops[1].a = {40.0, 20.0, 10.0};
+        ops[1].b = {-1.0, 0.0, 0.0};
+        ops[1].p0 = -0.5;
+        ops[1].p1 = 15.0; // blind depth = 15
+        ops[1].c = {82.0, 0.5, 0.0};
+        assert(cad_feature_graph_execute(
+            ops.data(), static_cast<std::uint32_t>(ops.size()),
+            "bp-plate\nbp-csink82", -1, CAD_FEATURE_GRAPH_FLAG_NONE, &shape) == CAD_OK);
+        assert(cad_shape_volume(shape, &vol) == CAD_OK);
+        const double h82 = (7.0 - 3.0) / std::tan(41.0 * kPi / 180.0);
+        const double v_cone82 = (kPi / 3.0) * h82 * (49.0 + 21.0 + 9.0);
+        const double expected82 = 40.0 * 40.0 * 20.0 - v_cone82 - kPi * 9.0 * (15.0 - h82);
+        assert(near(vol, expected82, 1e-2));
+        cad_shape_destroy(shape);
+    }
+
+    // 3. Axis-locked Helical Sweep Physical M8x1.25 External & Internal Threads
+    {
+        const double pitch = 1.25;
+        const double r_major = 4.0;
+        const double r_minor = 0.5 * (8.0 - 1.0825317547305482 * pitch);
+        const double h_th = r_major - r_minor;
+        const double w_root = 0.25 * pitch;
+        const double w_surf = 0.875 * pitch;
+        const double clr = std::max(0.05, 0.15 * h_th);
+        const double length = 7.5; // 6 turns
+        const double turns = length / pitch;
+        const int segs_per_turn = 24;
+        const int steps = static_cast<int>(std::ceil(turns * segs_per_turn));
+        std::vector<double> path_xyz;
+        path_xyz.reserve(static_cast<std::size_t>(steps + 1) * 3u);
+        for (int k = 0; k <= steps; ++k) {
+            const double u = static_cast<double>(k) / static_cast<double>(steps);
+            const double th = 2.0 * kPi * turns * u;
+            path_xyz.push_back(r_major * std::cos(th));
+            path_xyz.push_back(r_major * std::sin(th));
+            path_xyz.push_back(length * u);
+        }
+        std::vector<double> ext_groove = {
+            -h_th, -0.5 * w_root,
+             0.0,  -0.5 * w_surf,
+             clr,  -0.5 * w_surf,
+             clr,   0.5 * w_surf,
+             0.0,   0.5 * w_surf,
+            -h_th,  0.5 * w_root
+        };
+        const auto loops_6 = make_loops({6u});
+
+        std::vector<cad_feature_op> ext_ops;
+        auto shaft = make_op(CAD_FEATURE_OP_CYLINDER);
+        shaft.a = {0.0, 0.0, 0.0};
+        shaft.b = {0.0, 0.0, 1.0};
+        shaft.p0 = 0.0;
+        shaft.p1 = length;
+        shaft.p2 = r_major;
+        ext_ops.push_back(shaft);
+
+        auto groove = make_op(CAD_FEATURE_OP_SWEEP);
+        groove.flags = CAD_FEATURE_OP_FLAG_SWEEP_LOCK_AXIS;
+        groove.b = {0.0, 0.0, 1.0};
+        groove.c = {0.0, 0.0, 0.0};
+        groove.p0 = 0.0;
+        groove.p1 = static_cast<double>(steps + 1);
+        groove.profile_loop_offset = 0u;
+        groove.profile_loop_count = 1u;
+        ext_ops.push_back(groove);
+
+        auto cut = make_op(CAD_FEATURE_OP_CUT);
+        cut.target = 0;
+        cut.tool = 1;
+        ext_ops.push_back(cut);
+
+        cad_shape shape = 0;
+        assert(cad_feature_graph_execute_with_profiles(
+            ext_ops.data(), static_cast<std::uint32_t>(ext_ops.size()),
+            ext_groove.data(), static_cast<std::uint32_t>(ext_groove.size()),
+            loops_6.data(), 1u,
+            path_xyz.data(), static_cast<std::uint32_t>(path_xyz.size()),
+            "bp-shaft\nbp-groove\nbp-m8-ext", -1, CAD_FEATURE_GRAPH_FLAG_NONE, &shape) == CAD_OK);
+        double ext_vol = 0.0;
+        assert(cad_shape_volume(shape, &ext_vol) == CAD_OK);
+        const double shaft_vol = kPi * r_major * r_major * length;
+        const double core_vol = kPi * r_minor * r_minor * length;
+        assert(ext_vol > core_vol && ext_vol < shaft_vol);
+        cad_shape_destroy(shape);
+
+        // Internal M8x1.25 thread cut into a 20x20x7.5 nut block with r_minor tap drill bore
+        std::vector<double> int_path_xyz;
+        int_path_xyz.reserve(static_cast<std::size_t>(steps + 1) * 3u);
+        for (int k = 0; k <= steps; ++k) {
+            const double u = static_cast<double>(k) / static_cast<double>(steps);
+            const double th = 2.0 * kPi * turns * u;
+            int_path_xyz.push_back(r_minor * std::cos(th));
+            int_path_xyz.push_back(r_minor * std::sin(th));
+            int_path_xyz.push_back(length * u);
+        }
+        std::vector<double> int_groove = {
+            -clr,  -0.5 * w_surf,
+             0.0,  -0.5 * w_surf,
+             h_th, -0.5 * w_root,
+             h_th,  0.5 * w_root,
+             0.0,   0.5 * w_surf,
+            -clr,   0.5 * w_surf
+        };
+        std::vector<cad_feature_op> int_ops;
+        auto nut = make_op(CAD_FEATURE_OP_BOX);
+        nut.a = {-10.0, -10.0, 0.0};
+        nut.b = {20.0, 20.0, length};
+        int_ops.push_back(nut);
+
+        auto tap_bore = make_op(CAD_FEATURE_OP_HOLE);
+        tap_bore.target = 0;
+        tap_bore.a = {0.0, 0.0, 0.0};
+        tap_bore.b = {0.0, 0.0, 1.0};
+        tap_bore.p0 = -0.5;
+        tap_bore.p1 = length + 0.5;
+        tap_bore.p2 = r_minor;
+        int_ops.push_back(tap_bore);
+
+        auto int_sw = make_op(CAD_FEATURE_OP_SWEEP);
+        int_sw.flags = CAD_FEATURE_OP_FLAG_SWEEP_LOCK_AXIS;
+        int_sw.b = {0.0, 0.0, 1.0};
+        int_sw.c = {0.0, 0.0, 0.0};
+        int_sw.p0 = 0.0;
+        int_sw.p1 = static_cast<double>(steps + 1);
+        int_sw.profile_loop_offset = 0u;
+        int_sw.profile_loop_count = 1u;
+        int_ops.push_back(int_sw);
+
+        auto int_cut = make_op(CAD_FEATURE_OP_CUT);
+        int_cut.target = 1;
+        int_cut.tool = 2;
+        int_ops.push_back(int_cut);
+
+        assert(cad_feature_graph_execute_with_profiles(
+            int_ops.data(), static_cast<std::uint32_t>(int_ops.size()),
+            int_groove.data(), static_cast<std::uint32_t>(int_groove.size()),
+            loops_6.data(), 1u,
+            int_path_xyz.data(), static_cast<std::uint32_t>(int_path_xyz.size()),
+            "bp-nut\nbp-tap\nbp-groove\nbp-m8-int", -1, CAD_FEATURE_GRAPH_FLAG_NONE, &shape) == CAD_OK);
+        double int_vol = 0.0;
+        assert(cad_shape_volume(shape, &int_vol) == CAD_OK);
+        const double drilled_nut_vol = 20.0 * 20.0 * length - core_vol;
+        const double max_cut_nut_vol = 20.0 * 20.0 * length - shaft_vol;
+        assert(int_vol > max_cut_nut_vol && int_vol < drilled_nut_vol);
+        cad_shape_destroy(shape);
+    }
+
+    // 4. Validation errors (mutual exclusion, bad radii/depth/angle, bad lock axis) -> 0 leaks
+    {
+        cad_shape out = 0;
+        std::vector<cad_feature_op> ops;
+        auto box = make_op(CAD_FEATURE_OP_BOX);
+        box.a = {0.0, 0.0, 0.0};
+        box.b = {40.0, 40.0, 20.0};
+        ops.push_back(box);
+
+        auto h = make_op(CAD_FEATURE_OP_HOLE);
+        h.target = 0;
+        h.a = {20.0, 20.0, 20.0};
+        h.b = {0.0, 0.0, -1.0};
+        h.p0 = 0.0;
+        h.p1 = 20.0;
+        h.p2 = 4.0;
+        h.p3 = 8.0;
+        h.c = {5.0, 0.0, 0.0};
+
+        // Both counterbore and countersink flags set
+        h.flags = CAD_FEATURE_HOLE_FLAG_COUNTERBORE | CAD_FEATURE_HOLE_FLAG_COUNTERSINK;
+        ops.push_back(h);
+        assert(cad_feature_graph_execute(ops.data(), 2u, "", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
+
+        // Counterbore radius <= bore radius
+        ops[1].flags = CAD_FEATURE_HOLE_FLAG_COUNTERBORE;
+        ops[1].p3 = 4.0;
+        assert(cad_feature_graph_execute(ops.data(), 2u, "", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
+
+        // Counterbore depth >= hole span
+        ops[1].p3 = 8.0;
+        ops[1].c = {20.0, 0.0, 0.0};
+        assert(cad_feature_graph_execute(ops.data(), 2u, "", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
+
+        // Countersink angle >= 180 deg
+        ops[1].flags = CAD_FEATURE_HOLE_FLAG_COUNTERSINK;
+        ops[1].c = {180.0, 0.0, 0.0};
+        assert(cad_feature_graph_execute(ops.data(), 2u, "", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
+
+        // Countersink too deep for hole span (small angle 10 deg -> h_cone ~ 45.7 > 20)
+        ops[1].c = {10.0, 0.0, 0.0};
+        assert(cad_feature_graph_execute(ops.data(), 2u, "", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
+        assert(out == 0);
+    }
+
+    assert_zero_handles();
+}
+
 } // namespace
 
 int main() {
@@ -2363,6 +2639,7 @@ int main() {
     test_sweep_and_shell();
     test_mirror_and_draft();
     test_helix_and_rib();
+    test_counterbore_countersink_and_threads();
     test_error_paths_zero_leaks();
     test_concurrent_batch_execution();
     std::cout << "cadkit-feature-graph-smoke passed\n";

@@ -2096,6 +2096,7 @@ part "Drafted Housing" #dh01 {
     testSweepAndShellParity();
     testMirrorAndDraftParity();
     testHelixAndRibParity();
+    testCounterboreCountersinkAndThreadParity();
   }
 
   /** Wave 4: Parametric Helix Sweep + Structural Rib (OCCT vs Manifold strict parity + .part.hxon). */
@@ -2402,5 +2403,71 @@ part "Drafted Housing" #dh01 {
     }
 
     checkNoHandleLeaks(before, "testHelixAndRibParity");
+  }
+
+  /** Wave 5: Counterbore / Countersink Hole + Physical & Cosmetic Parametric Thread OCCT vs Manifold parity. */
+  static function testCounterboreCountersinkAndThreadParity():Void {
+    final before = CadKit.resourceCountsGetChecked();
+    final cases:Array<{id:String, source:String, maxRelErr:Float}> = [
+      {
+        id: "test/wave5-cbore-csink-plate",
+        source: 'part "Recessed Plate" #rp1 {\n'
+          + '  length_unit = "mm"\n'
+          + '  block "Base" #b1 { x = 60mm y = 40mm z = 16mm }\n'
+          + '  hole "CBore" #h1 { target = #b1 mode = "through-all" x = -15mm y = 0mm diameter = 6mm counterbore_diameter = 12mm counterbore_depth = 5mm }\n'
+          + '  hole "CSink" #h2 { target = #h1 mode = "through-all" x = 15mm y = 0mm diameter = 6mm countersink_diameter = 14mm countersink_angle = 82deg }\n'
+          + '}\n',
+        maxRelErr: 0.005
+      },
+      {
+        id: "test/wave5-m8-ext-thread",
+        source: 'part "M8 Bolt" #m8b {\n'
+          + '  length_unit = "mm"\n'
+          + '  cylinder "Shaft" #s1 { radius = 4mm from = 0mm to = 7.5mm }\n'
+          + '  thread "M8" #t1 { target = #s1 major_diameter = 8mm pitch = 1.25mm length = 7.5mm segments_per_turn = 24 }\n'
+          + '}\n',
+        maxRelErr: 0.01
+      },
+      {
+        id: "test/wave5-m8-int-thread",
+        source: 'part "M8 Nut" #m8n {\n'
+          + '  length_unit = "mm"\n'
+          + '  block "Nut" #n1 { x = 20mm y = 20mm z = 7.5mm }\n'
+          + '  hole "TapDrill" #h1 { target = #n1 mode = "through-all" x = 0mm y = 0mm diameter = 6.646835mm }\n'
+          + '  thread "M8Int" #t1 { target = #h1 major_diameter = 8mm pitch = 1.25mm length = 7.5mm side = "internal" segments_per_turn = 24 }\n'
+          + '}\n',
+        maxRelErr: 0.01
+      },
+      {
+        id: "test/wave5-m8-cosmetic-thread",
+        source: 'part "Cosmetic M8" #m8c {\n'
+          + '  length_unit = "mm"\n'
+          + '  cylinder "Shaft" #s1 { radius = 4mm from = 0mm to = 10mm }\n'
+          + '  thread "M8" #t1 { target = #s1 nominal_diameter = 8mm pitch = 1.25mm length = 10mm cosmetic = true }\n'
+          + '}\n',
+        maxRelErr: 0.005
+      }
+    ];
+
+    for (tc in cases) {
+      final desc = expectOk(PartComponent.describe(tc.id, tc.source), '${tc.id} PartComponent.describe');
+      final bp = expectOk(desc.build(Map()), '${tc.id} build');
+      final occt = expectOk(BlueprintCompiler.compile(bp), '${tc.id} BlueprintCompiler.compile OCCT');
+      defer occt.close();
+      check(occt.document == null, '${tc.id} lowered .part.hxon executes via native batch');
+      final prev = expectOk(BlueprintCompiler.compileFastPreviewMesh(bp, 64, true),
+        '${tc.id} Manifold fast-preview strict');
+      check(prev.watertight && prev.skippedBrepOps == 0, '${tc.id} Manifold watertight');
+      final docHxon = expectOk(DocumentHxon.parse(tc.source), '${tc.id} DocumentHxon.parse');
+      defer docHxon.close();
+      final docVol = docHxon.result().volume();
+      final occtVol = occt.part.volume();
+      near(docVol, occtVol, '${tc.id} DocumentHxon vs BlueprintCompiler OCCT volume', occtVol * tc.maxRelErr);
+      near(prev.volume, occtVol, '${tc.id} Manifold vs OCCT volume', occtVol * tc.maxRelErr);
+      near(prev.volume, docVol, '${tc.id} Manifold vs DocumentHxon volume', docVol * tc.maxRelErr);
+    }
+
+    checkNoHandleLeaks(before, "testCounterboreCountersinkAndThreadParity");
+    println("Wave 5 Counterbore/Countersink & Parametric Thread parity: PASS!");
   }
 }

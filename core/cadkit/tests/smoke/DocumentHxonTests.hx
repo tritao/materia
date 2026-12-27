@@ -810,7 +810,91 @@ part "Turned Bushing" #b001 {
       'helixAndRibFeatures leaked handles: shapes ${before.get_shapeCount()}->${after.get_shapeCount()}, ops ${before.get_operationCount()}->${after.get_operationCount()}');
   }
 
+  static function wave5CounterboreCountersinkAndThreadFeatures():Void {
+    final before = CadKit.resourceCountsGetChecked();
+    {
+      // 1. Shorthand counterbore_* and countersink_* hole fields in .part.hxon
+      final plateSrc =
+        'part "Recessed Plate" #rp01 {
+  length_unit = "mm"
+  block "Base" #b1 { x = 60mm y = 40mm z = 16mm }
+  hole "CBore" #h1 {
+    target = #b1
+    mode = "through-all"
+    x = -15mm
+    y = 0mm
+    diameter = 6mm
+    counterbore_diameter = 12mm
+    counterbore_depth = 5mm
+  }
+  hole "CSink" #h2 {
+    target = #h1
+    mode = "through-all"
+    x = 15mm
+    y = 0mm
+    diameter = 6mm
+    countersink_diameter = 14mm
+    countersink_angle = 90deg
+  }
+}';
+      final plateDoc = DocumentHxon.parse(plateSrc).unwrap();
+      defer plateDoc.close();
+      final cbVol = Math.PI * 36.0 * 5.0 + Math.PI * 9.0 * 11.0;
+      final csVol = (Math.PI / 3.0) * 4.0 * (49.0 + 21.0 + 9.0) + Math.PI * 9.0 * 12.0;
+      near(plateDoc.result().volume(), 60.0 * 40.0 * 16.0 - cbVol - csVol,
+        "counterbore + countersink shorthand volume", 0.1);
+
+      // 2. Physical M8x1.25 external thread + suppression restores full cylinder
+      final extSrc =
+        'part "M8 Bolt" #tb01 {
+  length_unit = "mm"
+  cylinder "Shaft" #s1 { radius = 4mm from = 0mm to = 7.5mm }
+  thread "M8" #t1 {
+    target = #s1
+    major_diameter = 8mm
+    pitch = 1.25mm
+    length = 7.5mm
+    segments_per_turn = 24
+  }
+}';
+      final extDoc = DocumentHxon.parse(extSrc).unwrap();
+      defer extDoc.close();
+      final shaftVol = Math.PI * 16.0 * 7.5;
+      final rMinor = 0.5 * (8.0 - 1.0825317547305482 * 1.25);
+      final coreVol = Math.PI * rMinor * rMinor * 7.5;
+      check(extDoc.result().volume() > coreVol && extDoc.result().volume() < shaftVol,
+        "physical M8x1.25 external thread cuts helical groove");
+      final supSrc = extDoc.toggleSource("t1").unwrap();
+      final supDoc = DocumentHxon.parse(supSrc).unwrap();
+      defer supDoc.close();
+      near(supDoc.result().volume(), shaftVol, "suppressed thread restores cylinder volume", 0.05);
+
+      // 3. Cosmetic thread leaves cylinder intact
+      final cosSrc =
+        'part "Cosmetic M8" #tc01 {
+  length_unit = "mm"
+  cylinder "Shaft" #s1 { radius = 4mm from = 0mm to = 10mm }
+  thread "M8" #t1 {
+    target = #s1
+    diameter = 8mm
+    pitch = 1.25mm
+    length = 10mm
+    cosmetic = true
+  }
+}';
+      final cosDoc = DocumentHxon.parse(cosSrc).unwrap();
+      defer cosDoc.close();
+      near(cosDoc.result().volume(), Math.PI * 16.0 * 10.0, "cosmetic thread leaves cylinder intact", 0.05);
+    }
+
+    final after = CadKit.resourceCountsGetChecked();
+    check(after.get_shapeCount() == before.get_shapeCount()
+      && after.get_operationCount() == before.get_operationCount(),
+      'wave5CounterboreCountersinkAndThreadFeatures leaked handles');
+  }
+
   public static function run():Void {
+    wave5CounterboreCountersinkAndThreadFeatures();
     helixAndRibFeatures();
     freeformSketchCurves();
     datumGeometry();

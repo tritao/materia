@@ -651,6 +651,123 @@ std::vector<FeatureGraphSweepFrame> compute_sweep_frames(
     return frames;
 }
 
+std::vector<cad_vec2> build_hole_meridian_profile(const cad_feature_op& op) {
+    constexpr double kPi = 3.14159265358979323846;
+    const double z0 = op.p0;
+    const double z1 = op.p1;
+    const double r_bore = op.p2;
+    const double r_recess = op.p3;
+    const double entry_margin = (op.c.y > 0.0) ? op.c.y : 0.0;
+
+    if ((op.flags & CAD_FEATURE_HOLE_FLAG_COUNTERBORE) != 0u) {
+        const double z_step = z0 + entry_margin + op.c.x;
+        return {
+            {0.0, z0},
+            {r_recess, z0},
+            {r_recess, z_step},
+            {r_bore, z_step},
+            {r_bore, z1},
+            {0.0, z1}
+        };
+    }
+
+    if ((op.flags & CAD_FEATURE_HOLE_FLAG_COUNTERSINK) != 0u) {
+        const double half_rad = (op.c.x * 0.5) * (kPi / 180.0);
+        const double h_cone = (r_recess - r_bore) / std::tan(half_rad);
+        const double z_entry = z0 + entry_margin;
+        const double z_cone_end = z_entry + h_cone;
+        if (entry_margin > 1e-12) {
+            return {
+                {0.0, z0},
+                {r_recess, z0},
+                {r_recess, z_entry},
+                {r_bore, z_cone_end},
+                {r_bore, z1},
+                {0.0, z1}
+            };
+        }
+        return {
+            {0.0, z0},
+            {r_recess, z0},
+            {r_bore, z_cone_end},
+            {r_bore, z1},
+            {0.0, z1}
+        };
+    }
+
+    return {
+        {0.0, z0},
+        {r_bore, z0},
+        {r_bore, z1},
+        {0.0, z1}
+    };
+}
+
+std::vector<FeatureGraphSweepFrame> compute_sweep_frames_for_op(
+    const std::vector<cad_vec3>& points,
+    const cad_feature_op& op) {
+    const bool closed = (op.flags & CAD_FEATURE_OP_FLAG_SWEEP_CLOSED) != 0u;
+    if ((op.flags & CAD_FEATURE_OP_FLAG_SWEEP_LOCK_AXIS) == 0u) {
+        const cad_vec3* opt_x = (vec3_len_sq(op.a) > 1e-24) ? &op.a : nullptr;
+        return compute_sweep_frames(points, opt_x, closed);
+    }
+
+    const std::size_t n = points.size();
+    std::vector<FeatureGraphSweepFrame> frames;
+    if (n < 2u || (closed && n < 3u)) return frames;
+
+    const cad_vec3 unit_u = vec3_normalize(op.b);
+    const std::size_t seg_count = closed ? n : (n - 1u);
+    std::vector<cad_vec3> seg_t(seg_count);
+    for (std::size_t k = 0; k < seg_count; ++k) {
+        const std::size_t kn = (k + 1u == n) ? 0u : (k + 1u);
+        seg_t[k] = vec3_normalize({
+            points[kn].x - points[k].x,
+            points[kn].y - points[k].y,
+            points[kn].z - points[k].z
+        });
+    }
+
+    frames.reserve(n);
+    for (std::size_t k = 0; k < n; ++k) {
+        const cad_vec3 rel{
+            points[k].x - op.c.x,
+            points[k].y - op.c.y,
+            points[k].z - op.c.z
+        };
+        const double axial = vec3_dot(rel, unit_u);
+        const cad_vec3 rad_raw{
+            rel.x - unit_u.x * axial,
+            rel.y - unit_u.y * axial,
+            rel.z - unit_u.z * axial
+        };
+        const cad_vec3 radial = vec3_normalize(rad_raw);
+
+        cad_vec3 tang;
+        if (!closed && k == 0u) {
+            tang = seg_t[0];
+        } else if (!closed && k + 1u == n) {
+            tang = seg_t[seg_count - 1u];
+        } else {
+            const std::size_t prev = (k == 0u) ? (seg_count - 1u) : (k - 1u);
+            const std::size_t curr = (k == seg_count) ? (seg_count - 1u) : k;
+            tang = vec3_normalize({
+                seg_t[prev].x + seg_t[curr].x,
+                seg_t[prev].y + seg_t[curr].y,
+                seg_t[prev].z + seg_t[curr].z
+            });
+        }
+
+        // Orient axial y-axis so det([x_axis, y_axis, tang]) > 0 for both right- and left-handed helices.
+        const cad_vec3 cross_ru = vec3_cross(radial, unit_u);
+        const double orient = vec3_dot(cross_ru, tang);
+        const double sign_y = (orient >= 0.0) ? 1.0 : -1.0;
+        const cad_vec3 y_axis{unit_u.x * sign_y, unit_u.y * sign_y, unit_u.z * sign_y};
+        frames.push_back({points[k], radial, y_axis, tang, radial, y_axis});
+    }
+    return frames;
+}
+
 cad_vec3 resolve_circular_pattern_radial(
     const cad_vec3& unit_axis,
     const cad_vec3& optional_radial) {
@@ -1349,6 +1466,18 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
         case CAD_FEATURE_OP_HOLE: {
             auto st = require_input(i, op.opcode, op.target, "target");
             if (!st.ok()) return st;
+            if ((op.flags & ~kFeatureHoleValidFlags) != 0u) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "unknown hole flags " + std::to_string(op.flags));
+            }
+            const bool is_cbore = (op.flags & CAD_FEATURE_HOLE_FLAG_COUNTERBORE) != 0u;
+            const bool is_csink = (op.flags & CAD_FEATURE_HOLE_FLAG_COUNTERSINK) != 0u;
+            if (is_cbore && is_csink) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "hole cannot specify both counterbore and countersink");
+            }
             const double axis_len_sq = vec3_len_sq(op.b);
             if (!vec3_finite(op.a) || !vec3_finite(op.b) ||
                 !std::isfinite(axis_len_sq) || axis_len_sq <= 1e-24) {
@@ -1363,16 +1492,65 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
                     CAD_ERROR_INVALID_ARGUMENT,
                     op_prefix(i, op.opcode) + "hole requires positive radius and finite to > from");
             }
+            double max_radius = op.p2;
+            if (is_cbore) {
+                if (!std::isfinite(op.p3) || op.p3 <= op.p2) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT,
+                        op_prefix(i, op.opcode) + "counterbore radius must be finite and greater than bore radius");
+                }
+                if (!vec3_finite(op.c) || op.c.x <= 0.0 || op.c.y < 0.0) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT,
+                        op_prefix(i, op.opcode) + "counterbore requires positive depth and non-negative entry margin");
+                }
+                const double total_recess = op.c.y + op.c.x;
+                if (!std::isfinite(total_recess) || total_recess >= span - 1e-9) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT,
+                        op_prefix(i, op.opcode) + "counterbore depth must be shallower than total hole span");
+                }
+                max_radius = op.p3;
+            } else if (is_csink) {
+                constexpr double kPi = 3.14159265358979323846;
+                if (!std::isfinite(op.p3) || op.p3 <= op.p2) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT,
+                        op_prefix(i, op.opcode) + "countersink radius must be finite and greater than bore radius");
+                }
+                if (!vec3_finite(op.c) || op.c.x <= 0.0 || op.c.x >= 180.0 || op.c.y < 0.0) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT,
+                        op_prefix(i, op.opcode) +
+                            "countersink requires angle in (0, 180) degrees and non-negative entry margin");
+                }
+                const double half_rad = (op.c.x * 0.5) * (kPi / 180.0);
+                const double tan_half = std::tan(half_rad);
+                if (!std::isfinite(tan_half) || tan_half <= 1e-12) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT,
+                        op_prefix(i, op.opcode) + "countersink angle is degenerate");
+                }
+                const double h_cone = (op.p3 - op.p2) / tan_half;
+                const double total_sink = op.c.y + h_cone;
+                if (!std::isfinite(h_cone) || h_cone <= 0.0 ||
+                    !std::isfinite(total_sink) || total_sink >= span - 1e-9) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT,
+                        op_prefix(i, op.opcode) + "countersink depth must be shallower than total hole span");
+                }
+                max_radius = op.p3;
+            }
             const cad_vec3 dz = vec3_normalize(op.b);
             const cad_vec3 p_start{op.a.x + dz.x * op.p0, op.a.y + dz.y * op.p0, op.a.z + dz.z * op.p0};
             const cad_vec3 p_end{op.a.x + dz.x * op.p1, op.a.y + dz.y * op.p1, op.a.z + dz.z * op.p1};
             if (!vec3_finite(p_start) || !vec3_finite(p_end) ||
-                !std::isfinite(p_start.x + op.p2) || !std::isfinite(p_start.x - op.p2) ||
-                !std::isfinite(p_start.y + op.p2) || !std::isfinite(p_start.y - op.p2) ||
-                !std::isfinite(p_start.z + op.p2) || !std::isfinite(p_start.z - op.p2) ||
-                !std::isfinite(p_end.x + op.p2) || !std::isfinite(p_end.x - op.p2) ||
-                !std::isfinite(p_end.y + op.p2) || !std::isfinite(p_end.y - op.p2) ||
-                !std::isfinite(p_end.z + op.p2) || !std::isfinite(p_end.z - op.p2)) {
+                !std::isfinite(p_start.x + max_radius) || !std::isfinite(p_start.x - max_radius) ||
+                !std::isfinite(p_start.y + max_radius) || !std::isfinite(p_start.y - max_radius) ||
+                !std::isfinite(p_start.z + max_radius) || !std::isfinite(p_start.z - max_radius) ||
+                !std::isfinite(p_end.x + max_radius) || !std::isfinite(p_end.x - max_radius) ||
+                !std::isfinite(p_end.y + max_radius) || !std::isfinite(p_end.y - max_radius) ||
+                !std::isfinite(p_end.z + max_radius) || !std::isfinite(p_end.z - max_radius)) {
                 return FeatureGraphStatus::error(
                     CAD_ERROR_INVALID_ARGUMENT,
                     op_prefix(i, op.opcode) + "hole coordinates overflow finite bounds");
@@ -2025,30 +2203,66 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
                 }
             }
 
-            if (!vec3_finite(op.a)) {
-                return FeatureGraphStatus::error(
-                    CAD_ERROR_INVALID_ARGUMENT,
-                    op_prefix(i, op.opcode) + "sweep X-axis hint must be finite");
-            }
-            const double hint_len_sq = vec3_len_sq(op.a);
-            if (!std::isfinite(hint_len_sq) || (hint_len_sq > 0.0 && hint_len_sq <= 1e-24)) {
-                return FeatureGraphStatus::error(
-                    CAD_ERROR_INVALID_ARGUMENT,
-                    op_prefix(i, op.opcode) + "sweep X-axis hint magnitude must be > 1e-12 when nonzero");
-            }
-            const cad_vec3* opt_x = nullptr;
-            if (hint_len_sq > 1e-24) {
-                const cad_vec3 unit_hint = vec3_normalize(op.a);
-                const double dot_ht = vec3_dot(unit_hint, tangents[0]);
-                if (!std::isfinite(dot_ht) || std::abs(dot_ht) >= 1.0 - 1e-6) {
+            const bool lock_axis = (op.flags & CAD_FEATURE_OP_FLAG_SWEEP_LOCK_AXIS) != 0u;
+            if (lock_axis) {
+                const double axis_len_sq = vec3_len_sq(op.b);
+                if (!vec3_finite(op.b) || !vec3_finite(op.c) ||
+                    !std::isfinite(axis_len_sq) || axis_len_sq <= 1e-24) {
                     return FeatureGraphStatus::error(
                         CAD_ERROR_INVALID_ARGUMENT,
-                        op_prefix(i, op.opcode) + "sweep X-axis hint must not be parallel to initial tangent");
+                        op_prefix(i, op.opcode) +
+                            "axis-locked sweep requires finite axis origin (c) and nonzero axis direction (b)");
                 }
-                opt_x = &op.a;
+                const cad_vec3 unit_u = vec3_normalize(op.b);
+                for (std::size_t k = 0; k < pts.size(); ++k) {
+                    const cad_vec3 rel{pts[k].x - op.c.x, pts[k].y - op.c.y, pts[k].z - op.c.z};
+                    const double ax = vec3_dot(rel, unit_u);
+                    const cad_vec3 rad{
+                        rel.x - unit_u.x * ax,
+                        rel.y - unit_u.y * ax,
+                        rel.z - unit_u.z * ax
+                    };
+                    const double rad_sq = vec3_len_sq(rad);
+                    if (!std::isfinite(rad_sq) || rad_sq <= 1e-18) {
+                        return FeatureGraphStatus::error(
+                            CAD_ERROR_INVALID_ARGUMENT,
+                            op_prefix(i, op.opcode) + "axis-locked sweep point " + std::to_string(k) +
+                                " lies on the lock axis");
+                    }
+                    const cad_vec3 r_hat = vec3_normalize(rad);
+                    const std::size_t seg_idx = (k < tangents.size()) ? k : (tangents.size() - 1u);
+                    const double det_val = vec3_dot(vec3_cross(r_hat, unit_u), tangents[seg_idx]);
+                    if (!std::isfinite(det_val) || std::abs(det_val) <= 1e-4) {
+                        return FeatureGraphStatus::error(
+                            CAD_ERROR_INVALID_ARGUMENT,
+                            op_prefix(i, op.opcode) + "axis-locked sweep tangent at point " + std::to_string(k) +
+                                " is coplanar with the meridian plane");
+                    }
+                }
+            } else {
+                if (!vec3_finite(op.a)) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT,
+                        op_prefix(i, op.opcode) + "sweep X-axis hint must be finite");
+                }
+                const double hint_len_sq = vec3_len_sq(op.a);
+                if (!std::isfinite(hint_len_sq) || (hint_len_sq > 0.0 && hint_len_sq <= 1e-24)) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT,
+                        op_prefix(i, op.opcode) + "sweep X-axis hint magnitude must be > 1e-12 when nonzero");
+                }
+                if (hint_len_sq > 1e-24) {
+                    const cad_vec3 unit_hint = vec3_normalize(op.a);
+                    const double dot_ht = vec3_dot(unit_hint, tangents[0]);
+                    if (!std::isfinite(dot_ht) || std::abs(dot_ht) >= 1.0 - 1e-6) {
+                        return FeatureGraphStatus::error(
+                            CAD_ERROR_INVALID_ARGUMENT,
+                            op_prefix(i, op.opcode) + "sweep X-axis hint must not be parallel to initial tangent");
+                    }
+                }
             }
 
-            const auto frames = compute_sweep_frames(pts, opt_x, closed);
+            const auto frames = compute_sweep_frames_for_op(pts, op);
             const std::uint32_t outer_idx = op.profile_loop_offset;
             const std::uint32_t outer_count = request.profile_loop_counts[outer_idx];
             const double* outer_xy = request.profile_xy + loop_offsets[outer_idx] * 2u;

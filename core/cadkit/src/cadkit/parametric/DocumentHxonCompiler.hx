@@ -26,6 +26,7 @@ import cadkit.parametric.features.SweepFeature;
 import cadkit.parametric.features.LoftFeature;
 import cadkit.parametric.features.HelixFeature;
 import cadkit.parametric.features.RibFeature;
+import cadkit.parametric.features.ThreadFeature;
 import cadkit.parametric.features.SketchFeature;
 import cadkit.ir.PartFeatureSemantics;
 import spatialkit.LengthUnit;
@@ -75,6 +76,7 @@ class DocumentHxonCompiler {
     if (feature is DraftFeature) return feature.source;
     if (feature is MirrorFeature) return feature.source;
     if (feature is ChamferFeature) return feature.source;
+    if (feature is ThreadFeature && feature.target != null) return feature.target;
     if (extensions != null) {
       for (ext in extensions) {
         final base = ext.baseSolid(feature);
@@ -126,6 +128,7 @@ class DocumentHxonCompiler {
     final lofts = featureIndex(part.loft, part.body, body -> body.loft, item -> item.header);
     final helices = featureIndex(part.helix, part.body, body -> body.helix, item -> item.header);
     final ribs = featureIndex(part.rib, part.body, body -> body.rib, item -> item.header);
+    final threads = featureIndex(part.thread, part.body, body -> body.thread, item -> item.header);
     final extensionByKind = Map<String, PartHxonExtension>();
     if (extensions != null) {
       for (ext in extensions) {
@@ -469,26 +472,81 @@ class DocumentHxonCompiler {
           case "hole":
             final data = holes.get(path);
             if (data == null) throw ParametricError('Missing bound hole at $path');
-            final target = compileByRef(data.target, 'hole "${labelOf(data.header)}" target');
-            final faceAxis = resolveVector(data.face_axis, 'hole "${labelOf(data.header)}" face_axis');
+            final label = labelOf(data.header);
+            final target = compileByRef(data.target, 'hole "$label" target');
+            final faceAxis = resolveVector(data.face_axis, 'hole "$label" face_axis');
             final xDir = DocumentHxon.holeXDirection(faceAxis);
             final faceSel = HxonFaceSupport.recipe(faceAxis, data.face_name, data.face_position,
               node.field("face_position") != null);
+            final boreDia = data.diameter.value / mmPerUnit;
+            final boreDepth = data.depth.value / mmPerUnit;
+            final availableDepth = data.mode == "blind" ? boreDepth : Math.POSITIVE_INFINITY;
+            final cbRadOpt:Null<Float> = data.counterbore_radius == null
+              ? null
+              : data.counterbore_radius.value / mmPerUnit;
+            final cbDiaOpt:Null<Float> = data.counterbore_diameter == null
+              ? null
+              : data.counterbore_diameter.value / mmPerUnit;
+            final cbDepOpt:Null<Float> = data.counterbore_depth == null
+              ? null
+              : data.counterbore_depth.value / mmPerUnit;
+            final csRadOpt:Null<Float> = data.countersink_radius == null
+              ? null
+              : data.countersink_radius.value / mmPerUnit;
+            final csDiaOpt:Null<Float> = data.countersink_diameter == null
+              ? null
+              : data.countersink_diameter.value / mmPerUnit;
+            final csAngOpt:Null<Float> = data.countersink_angle == null
+              ? null
+              : data.countersink_angle.value * (180.0 / Math.PI);
+            final legacyRecessDia:Null<Float> = (data.style == "counterbore" || data.style == "countersink"
+              || node.field("recess_diameter") != null)
+              ? data.recess_diameter.value / mmPerUnit
+              : null;
+            final legacyRecessDep:Null<Float> = (data.style == "counterbore"
+              || node.field("recess_depth") != null)
+              ? data.recess_depth.value / mmPerUnit
+              : null;
+            final legacyIncAngleDeg:Null<Float> = (data.style == "countersink"
+              || node.field("included_angle") != null)
+              ? data.included_angle.value * (180.0 / Math.PI)
+              : null;
+            final resolvedRecess = switch PartFeatureSemantics.resolveHoleRecess(boreDia * 0.5, availableDepth,
+              data.style, legacyRecessDia, legacyRecessDep, legacyIncAngleDeg, cbRadOpt, cbDiaOpt, cbDepOpt,
+              csRadOpt, csDiaOpt, csAngOpt) {
+                case Ok(r): r;
+                case Err(reason): throw ParametricError('hole "$label": $reason');
+              };
+            var holeStyle = data.style;
+            var holeRecessDia = data.recess_diameter.value / mmPerUnit;
+            var holeRecessDep = data.recess_depth.value / mmPerUnit;
+            var holeIncAngleRad = data.included_angle.value;
+            switch resolvedRecess {
+              case HolePlain:
+              case HoleCounterbore(rr, rd):
+                holeStyle = "counterbore";
+                holeRecessDia = rr * 2.0;
+                holeRecessDep = rd;
+              case HoleCountersink(sr, angDeg, _):
+                holeStyle = "countersink";
+                holeRecessDia = sr * 2.0;
+                holeIncAngleRad = angDeg * (Math.PI / 180.0);
+            }
             final holeTool = cadDoc.add(HoleFeature(target,
               faceSel,
               xDir,
-              data.style,
+              holeStyle,
               data.mode,
               data.x.value / mmPerUnit,
               data.y.value / mmPerUnit,
-              data.diameter.value / mmPerUnit,
-              data.depth.value / mmPerUnit,
-              data.recess_diameter.value / mmPerUnit,
-              data.recess_depth.value / mmPerUnit,
+              boreDia,
+              boreDepth,
+              holeRecessDia,
+              holeRecessDep,
               0.0,
               false,
-              data.included_angle.value));
-            holeTool.label = labelOf(data.header) + (data.cut ? ".tool" : "");
+              holeIncAngleRad));
+            holeTool.label = label + (data.cut ? ".tool" : "");
             if (bodyName != null) holeTool.group = bodyName;
             final outFeat:Feature = data.cut
               ? cadDoc.add(BooleanFeature(target, holeTool, BooleanOperation.Cut))
@@ -686,6 +744,56 @@ class DocumentHxonCompiler {
               header: data.header, outputFeature: outFeat, editableFeature: ribTool, isActive: data.active,
               isSolid: true
             };
+          case "thread":
+            final data = threads.get(path) ?? throw ParametricError('Missing thread at $path');
+            final label = labelOf(data.header);
+            final targetFeat = solidInput(data.target, 'thread "$label" target');
+            final datum = data.datum_axis == null ? null
+              : datumAxisByRef(data.datum_axis, 'thread "$label" datum_axis');
+            final axis = datum != null ? datum.direction : resolveVector(data.axis, 'thread "$label" axis');
+            final origin = datum != null ? datum.origin : Vector(data.origin_x.value / mmPerUnit,
+              data.origin_y.value / mmPerUnit, data.origin_z.value / mmPerUnit);
+            final xAxis = data.x_axis == null ? null : resolveVector(data.x_axis, 'thread "$label" x_axis');
+            final majorOpt:Null<Float> = data.major_diameter == null
+              ? null
+              : data.major_diameter.value / mmPerUnit;
+            final diaOpt:Null<Float> = data.diameter == null ? null : data.diameter.value / mmPerUnit;
+            final nomOpt:Null<Float> = data.nominal_diameter == null
+              ? null
+              : data.nominal_diameter.value / mmPerUnit;
+            final minorOpt:Null<Float> = data.minor_diameter == null
+              ? null
+              : data.minor_diameter.value / mmPerUnit;
+            final sideIsInternal = switch data.side.trim().toLowerCase() {
+              case "external": false;
+              case "internal": true;
+              case other: throw ParametricError('thread "$label": unknown side "$other" (expected external or internal)');
+            };
+            final isInternal = data.is_internal ?? sideIsInternal;
+            if (data.is_internal != null && node.field("side") != null && isInternal != sideIsInternal) {
+              throw ParametricError('thread "$label": conflicting side="${data.side}" and is_internal=$isInternal');
+            }
+            final spec = switch PartFeatureSemantics.resolveThreadSpec(majorOpt, diaOpt, nomOpt, minorOpt,
+              data.pitch.value / mmPerUnit, data.length.value / mmPerUnit, isInternal, data.left_handed, null,
+              data.cosmetic, data.start_angle.value * (180.0 / Math.PI), data.segments_per_turn) {
+                case Ok(v): v;
+                case Err(reason): throw ParametricError('thread "$label": $reason');
+              };
+            if (spec.cosmetic) {
+              final feat = cadDoc.add(ThreadFeature(spec, origin, axis, xAxis, targetFeat));
+              {
+                header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
+              };
+            } else {
+              final threadTool = cadDoc.add(ThreadFeature(spec, origin, axis, xAxis));
+              threadTool.label = label + ".tool";
+              if (bodyName != null) threadTool.group = bodyName;
+              final outFeat = cadDoc.add(BooleanFeature(targetFeat, threadTool, BooleanOperation.Cut));
+              {
+                header: data.header, outputFeature: outFeat, editableFeature: threadTool, isActive: data.active,
+                isSolid: true
+              };
+            }
           case "shell":
             final data = shells.get(path) ?? throw ParametricError('Missing shell at $path');
             final source = solidInput(data.source, path);
@@ -893,7 +1001,7 @@ class DocumentHxonCompiler {
         if (result.subshapeCount(CadKit.ShapeKind.Solid) != 1 || !(result.volume() > 0))
           throw ParametricError("Profiles must produce one solid");
       }
-      if (feature.active && (entry.kind == "helix" || entry.kind == "rib")) {
+      if (feature.active && (entry.kind == "helix" || entry.kind == "rib" || entry.kind == "thread")) {
         if (checking != null) checking(entry.blockId ?? entry.path);
         final result = feature.currentShape() ?? throw ParametricError("Missing operation result");
         if (result.subshapeCount(CadKit.ShapeKind.Solid) < 1 || !(result.volume() > 0))

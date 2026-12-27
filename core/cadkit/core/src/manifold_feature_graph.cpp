@@ -396,8 +396,20 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
 
             case CAD_FEATURE_OP_HOLE: {
                 const auto target_idx = static_cast<std::size_t>(op.target);
-                manifold::Manifold tool = build_manifold_cylinder(
-                    op.a, op.b, op.p0, op.p1, op.p2, segs);
+                manifold::Manifold tool;
+                if ((op.flags & (CAD_FEATURE_HOLE_FLAG_COUNTERBORE | CAD_FEATURE_HOLE_FLAG_COUNTERSINK)) != 0u) {
+                    const auto meridian = build_hole_meridian_profile(op);
+                    const manifold::Polygons polys = to_manifold_polygons({meridian});
+                    manifold::Manifold solid = manifold::Manifold::Revolve(polys, segs, 360.0);
+                    const auto st = check_manifold_status(solid, op_prefix(i, op.opcode));
+                    if (!st.ok()) return st;
+                    const auto frame = build_feature_graph_frame(op.b, nullptr);
+                    const manifold::mat3x4 xform(
+                        to_mvec3(frame.dx), to_mvec3(frame.dy), to_mvec3(frame.dz), to_mvec3(op.a));
+                    tool = solid.Transform(xform);
+                } else {
+                    tool = build_manifold_cylinder(op.a, op.b, op.p0, op.p1, op.p2, segs);
+                }
                 append_cut(target_idx, std::move(tool), produced);
                 consumed[target_idx] = true;
                 break;
@@ -721,9 +733,7 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
                 const bool closed = (op.flags & CAD_FEATURE_OP_FLAG_SWEEP_CLOSED) != 0u;
                 const auto loops = extract_oriented_profile_loops(request, op, loop_offsets);
                 const auto pts = extract_sweep_path_points(request, op);
-                const double hint_len_sq = op.a.x * op.a.x + op.a.y * op.a.y + op.a.z * op.a.z;
-                const cad_vec3* opt_x = (hint_len_sq > 1e-24) ? &op.a : nullptr;
-                const auto frames = compute_sweep_frames(pts, opt_x, closed);
+                const auto frames = compute_sweep_frames_for_op(pts, op);
                 const std::size_t n_stations = frames.size();
                 if (n_stations < 2u || loops.empty()) {
                     return FeatureGraphStatus::error(

@@ -131,7 +131,7 @@ class MachinesWebConfiguratorTests {
         Expect.that(ops.length >= 1);
       }
 
-      // Verify CNC router mount_plate lowers its real CSG hole ops (1 box + 1 pilot + 4 counterbored holes = 10 ops)
+      // Verify CNC router mount_plate lowers its real CSG hole ops (1 box + 1 pilot + 4 atomic counterbored holes = 6 ops)
       if (id == "cnc-router") {
         var foundPlateOps = 0;
         for (partItem in parts) {
@@ -140,7 +140,7 @@ class MachinesWebConfiguratorTests {
             foundPlateOps = asList(p.field("ops") ?? Null).length;
           }
         }
-        Expect.equal(foundPlateOps, 10);
+        Expect.equal(foundPlateOps, 6);
       }
 
       // Verify picking-station tote_shuttle lowers real CSG cut ops (outer box + cavity box + cut = 3 ops)
@@ -798,6 +798,68 @@ class MachinesWebConfiguratorTests {
       Expect.equal(ribLowered.ops[1].target, 0);
       Expect.equal(ribLowered.ops[1].flags, FeatureGraphOpCode.RIB_FLAG_OPEN_WEB);
       Expect.that(Math.abs(ribLowered.ops[1].p1 - 16.0) < 1e-6);
+    }
+
+    // Wave 5: PurePartComponent + FeatureGraphLowerer counterbore, countersink, and M8x1.25 thread
+    final csinkPartSrc = 'part "Countersink Plate" #cp1 {\n'
+      + '  length_unit = "mm"\n'
+      + '  param "csink_dia" #p_cd { value = 14mm export = true }\n'
+      + '  block "Base" #b1 { x = 60mm y = 40mm z = 16mm }\n'
+      + '  hole "CSink" #h1 { target = #b1 mode = "through-all" diameter = 6mm countersink_diameter = param.csink_dia.value countersink_angle = 90deg }\n'
+      + '}\n';
+    final csinkDesc = switch PurePartComponent.describe("web.csink.plate", csinkPartSrc, "1.0.0") {
+      case Ok(d): d;
+      case Err(e): throw Exception('PurePartComponent.describe csink failed: $e');
+    };
+    final csinkBp = switch csinkDesc.build(["csink_dia" => Number(12.0, "length")]) {
+      case Ok(bp): bp;
+      case Err(e): throw Exception('csink blueprint build failed: $e');
+    };
+    final csinkSource = switch csinkBp.body {
+      case HxonPart(_, src, _): src;
+      default: throw Exception("expected HxonPart body for csink blueprint");
+    };
+    final csinkLowered = switch FeatureGraphLowerer.lowerHxonPart(csinkSource) {
+      case Ok(p): p;
+      case Err(e): throw Exception('csink lowerHxonPart failed: $e');
+    };
+    Expect.that(csinkLowered != null);
+    if (csinkLowered != null) {
+      Expect.equal(csinkLowered.ops.length, 2);
+      Expect.equal(csinkLowered.ops[1].opcode, FeatureGraphOpCode.HOLE);
+      Expect.equal(csinkLowered.ops[1].flags, FeatureGraphOpCode.HOLE_FLAG_COUNTERSINK);
+      Expect.that(Math.abs(csinkLowered.ops[1].p3 - 6.0) < 1e-6);
+      Expect.that(Math.abs(csinkLowered.ops[1].cx - 90.0) < 1e-6);
+    }
+
+    final threadPartSrc = 'part "M8 Bolt" #mb1 {\n'
+      + '  length_unit = "mm"\n'
+      + '  param "thread_len" #p_tl { value = 7.5mm export = true }\n'
+      + '  cylinder "Shaft" #s1 { radius = 4mm from = 0mm to = 12mm }\n'
+      + '  thread "M8" #t1 { target = #s1 major_diameter = 8mm pitch = 1.25mm length = param.thread_len.value segments_per_turn = 24 }\n'
+      + '}\n';
+    final threadDesc = switch PurePartComponent.describe("web.m8.bolt", threadPartSrc, "1.0.0") {
+      case Ok(d): d;
+      case Err(e): throw Exception('PurePartComponent.describe thread failed: $e');
+    };
+    final threadBp = switch threadDesc.build(["thread_len" => Number(10.0, "length")]) {
+      case Ok(bp): bp;
+      case Err(e): throw Exception('thread blueprint build failed: $e');
+    };
+    final threadSource = switch threadBp.body {
+      case HxonPart(_, src, _): src;
+      default: throw Exception("expected HxonPart body for thread blueprint");
+    };
+    final threadLowered = switch FeatureGraphLowerer.lowerHxonPart(threadSource) {
+      case Ok(p): p;
+      case Err(e): throw Exception('thread lowerHxonPart failed: $e');
+    };
+    Expect.that(threadLowered != null);
+    if (threadLowered != null) {
+      Expect.equal(threadLowered.ops.length, 3);
+      Expect.equal(threadLowered.ops[1].opcode, FeatureGraphOpCode.SWEEP);
+      Expect.equal(threadLowered.ops[1].flags, FeatureGraphOpCode.FLAG_SWEEP_LOCK_AXIS);
+      Expect.equal(threadLowered.ops[2].opcode, FeatureGraphOpCode.CUT);
     }
   }
 

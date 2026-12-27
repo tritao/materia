@@ -671,7 +671,8 @@ cadkit::FeatureGraphStatus build_occt_pipe_solid(
     const cad_vec3& profile_y,
     const std::string& edge_prefix,
     bool unnamed,
-    naming::NamedShape& out_solid) {
+    naming::NamedShape& out_solid,
+    bool force_frame_loft = false) {
     BRepBuilderAPI_MakePolygon spine_poly;
     if (closed) {
         const gp_Pnt mid0(
@@ -846,8 +847,11 @@ cadkit::FeatureGraphStatus build_occt_pipe_solid(
 
     TopoDS_Shape shape;
     naming::ElementMapPtr names;
-    if (!try_build_pipe(BRepBuilderAPI_RightCorner, shape, names) &&
-        !try_build_bishop_ruled_loft(shape, names)) {
+    const bool built = force_frame_loft
+        ? try_build_bishop_ruled_loft(shape, names)
+        : (try_build_pipe(BRepBuilderAPI_RightCorner, shape, names) ||
+           try_build_bishop_ruled_loft(shape, names));
+    if (!built) {
         return cadkit::FeatureGraphStatus::error(
             CAD_ERROR_OPERATION_FAILED,
             op_prefix(op_index, opcode) + "OCCT sweep failed to build valid solid");
@@ -1527,7 +1531,38 @@ cadkit::FeatureGraphStatus execute_occt_op(
 
     case CAD_FEATURE_OP_HOLE: {
         const auto target_idx = static_cast<std::size_t>(op.target);
-        naming::NamedShape tool = build_cylinder_solid(op.a, op.b, op.p0, op.p1, op.p2, unnamed);
+        naming::NamedShape tool;
+        if ((op.flags & (CAD_FEATURE_HOLE_FLAG_COUNTERBORE | CAD_FEATURE_HOLE_FLAG_COUNTERSINK)) != 0u) {
+            const auto meridian = cadkit::build_hole_meridian_profile(op);
+            const auto frame = cadkit::build_feature_graph_frame(op.b, nullptr);
+            const cad_vec3 neg_dy{-frame.dy.x, -frame.dy.y, -frame.dy.z};
+            naming::NamedShape profile_face;
+            auto face_st = build_planar_profile_face(
+                op_index, op.opcode, op.a, frame.dx, frame.dz, neg_dy, {meridian}, unnamed, profile_face);
+            if (!face_st.ok()) return face_st;
+
+            const gp_Ax1 axis(
+                gp_Pnt(op.a.x, op.a.y, op.a.z),
+                gp_Dir(frame.dz.x, frame.dz.y, frame.dz.z));
+            BRepPrimAPI_MakeRevol revol(profile_face.shape, axis, true);
+            if (!revol.IsDone() || revol.Shape().IsNull()) {
+                return cadkit::FeatureGraphStatus::error(
+                    CAD_ERROR_OPERATION_FAILED,
+                    op_prefix(op_index, op.opcode) + "OCCT revolved hole cutter failed");
+            }
+            TopoDS_Shape cutter = revol.Shape();
+            const double vol = ensure_positive_solid_orientation(cutter);
+            if (!BRepCheck_Analyzer(cutter).IsValid() || !std::isfinite(vol) || vol <= 0.0) {
+                return cadkit::FeatureGraphStatus::error(
+                    CAD_ERROR_OPERATION_FAILED,
+                    op_prefix(op_index, op.opcode) + "OCCT revolved hole cutter produced invalid topology");
+            }
+            tool.shape = cutter;
+            tool.unnamed = unnamed;
+            tool.names = unnamed ? naming::unnamed_marker() : operation_names(profile_face, revol);
+        } else {
+            tool = build_cylinder_solid(op.a, op.b, op.p0, op.p1, op.p2, unnamed);
+        }
         auto st = run_boolean_op<BRepAlgoAPI_Cut>(
             op_index, op.opcode, results[target_idx], tool, unnamed, out_produced);
         if (!st.ok()) return st;
@@ -1762,10 +1797,10 @@ cadkit::FeatureGraphStatus execute_occt_op(
 
     case CAD_FEATURE_OP_SWEEP: {
         const bool closed = (op.flags & CAD_FEATURE_OP_FLAG_SWEEP_CLOSED) != 0u;
+        const bool lock_axis = (op.flags & CAD_FEATURE_OP_FLAG_SWEEP_LOCK_AXIS) != 0u;
         const auto loops = cadkit::extract_oriented_profile_loops(request, op, loop_offsets);
         const auto pts = cadkit::extract_sweep_path_points(request, op);
-        const cad_vec3* opt_x = (vec3_len_sq(op.a) > 1e-24) ? &op.a : nullptr;
-        const auto frames = cadkit::compute_sweep_frames(pts, opt_x, closed);
+        const auto frames = cadkit::compute_sweep_frames_for_op(pts, op);
         if (frames.size() != pts.size()) {
             return cadkit::FeatureGraphStatus::error(
                 CAD_ERROR_OPERATION_FAILED,
@@ -1782,7 +1817,7 @@ cadkit::FeatureGraphStatus execute_occt_op(
 
         auto st = build_occt_pipe_solid(
             op_index, op.opcode, pts, frames, closed, loops[0],
-            start_origin, frames[0].ortho_x, frames[0].ortho_y, "", unnamed, out_produced);
+            start_origin, frames[0].ortho_x, frames[0].ortho_y, "", unnamed, out_produced, lock_axis);
         if (!st.ok()) return st;
 
         if (loops.size() > 1u) {
@@ -1804,7 +1839,7 @@ cadkit::FeatureGraphStatus execute_occt_op(
                 };
                 hole_origin = hole_pts.front();
             }
-            const auto hole_frames = closed ? frames : cadkit::compute_sweep_frames(hole_pts, opt_x, false);
+            const auto hole_frames = closed ? frames : cadkit::compute_sweep_frames_for_op(hole_pts, op);
 
             for (std::size_t l = 1u; l < loops.size(); ++l) {
                 // Reverse CW inner hole loop to CCW for solid pipe construction before subtracting.
@@ -1813,7 +1848,7 @@ cadkit::FeatureGraphStatus execute_occt_op(
                 st = build_occt_pipe_solid(
                     op_index, op.opcode, hole_pts, hole_frames, closed, hole_ccw,
                     hole_origin, frames[0].ortho_x, frames[0].ortho_y,
-                    "hole" + std::to_string(l) + ".", unnamed, hole_solid);
+                    "hole" + std::to_string(l) + ".", unnamed, hole_solid, lock_axis);
                 if (!st.ok()) return st;
 
                 naming::NamedShape cut_res;
