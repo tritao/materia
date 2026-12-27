@@ -1,12 +1,12 @@
 package bimkit;
 
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
+import bimkit.IfcGeometry.IfcPlane;
+import bimkit.IfcGeometry.IfcPoint3;
 
 enum IfcPartGeometry {
   Box(width:Float, depth:Float, height:Float);
-  Sweep(outline:Array<Vector>, length:Float);
-  Tessellation(vertices:Array<Vector>, triangles:Array<Int>);
+  Sweep(outline:Array<IfcPoint3>, length:Float);
+  Tessellation(vertices:Array<IfcPoint3>, triangles:Array<Int>);
 }
 
 enum IfcWallPartKind {
@@ -20,7 +20,7 @@ enum IfcWallPartKind {
   Insulation;
 }
 
-/** Optional IFC decomposition of a source wall. Placement is relative to that wall. */
+/** Optional IFC decomposition of a source element. Placement is relative to that host. */
 struct IfcWallPart {
   public final globalId:String;
   public final source:String;
@@ -28,7 +28,7 @@ struct IfcWallPart {
   public final role:String;
   public final kind:IfcWallPartKind;
   public final material:String;
-  public final placement:Plane;
+  public final placement:IfcPlane;
   public final geometry:IfcPartGeometry;
   public final profile:Null<String> = null;
   public final thickness:Null<Float> = null;

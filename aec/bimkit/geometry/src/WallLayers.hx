@@ -1,5 +1,6 @@
-package bimkit;
+package bimkit.geometry;
 
+import bimkit.BimError;
 import cadkit.parametric.Document;
 import cadkit.parametric.Element;
 import cadkit.parametric.Feature;

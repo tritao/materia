@@ -1,6 +1,6 @@
 package bimkit;
 
-import cadkit.modeling.Plane;
+import bimkit.IfcGeometry.IfcPlane;
 
 /** A decomposed IfcCovering positioned relative to its building storey. */
 struct IfcCeiling {
@@ -8,5 +8,5 @@ struct IfcCeiling {
   public final globalId:String;
   public final tag:String;
   public final label:String;
-  public final placement:Plane;
+  public final placement:IfcPlane;
 }

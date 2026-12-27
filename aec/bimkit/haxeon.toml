@@ -1,13 +1,12 @@
 version = 1
 sourceRoots = ["src"]
 rootPackage = "bimkit"
+
 [package]
 name = "bimkit"
 
 [dependencies]
-cadkit = { workspace = true }
+"bimkit.core" = { workspace = true }
 
-[format]
-indent = "spaces"
-indentWidth = 2
-lineWidth = 120
+[compatibility]
+targets = ["host", "wasm32", "wasm-gc"]

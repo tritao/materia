@@ -8,6 +8,7 @@ name = "bimkit-geometry-tests"
 [dependencies]
 "archkit" = { workspace = true }
 "bimkit" = { workspace = true }
+"bimkit-examples" = { workspace = true }
 "bimkit.core" = { workspace = true }
 "bimkit.geometry" = { workspace = true }
 "cabinetrykit" = { workspace = true }

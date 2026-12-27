@@ -2,9 +2,6 @@ package bimkit.geometry;
 
 import bimkit.BimError;
 import bimkit.BimSchema;
-import bimkit.HostRelationship;
-import bimkit.WallLayers;
-import bimkit.WallRole;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Definition;

@@ -55,28 +55,49 @@ function countEntities(data:String, kind:String):Int return data.split("=" + kin
   Expect.that(ifc.byteLength() > plainIfc.byteLength());
   Expect.equal(countEntities(plainIfc, "IFCMEMBER"), 0);
 
-  Expect.equal(countEntities(ifc, "IFCBUILDINGSTOREY"), 2);
-  Expect.that(countEntities(ifc, "IFCWALL") >= 16);
-  Expect.that(countEntities(ifc, "IFCSLAB") >= 2);
-  Expect.that(countEntities(ifc, "IFCSTAIR") >= 1);
-  Expect.that(countEntities(ifc, "IFCROOF") >= 1);
-  Expect.that(countEntities(ifc, "IFCMEMBER") >= rf.members.length);
-  Expect.that(countEntities(ifc, "IFCWINDOW") >= 10);
-  Expect.that(countEntities(ifc, "IFCDOOR") >= 8);
-  Expect.that(countEntities(ifc, "IFCOPENINGELEMENT") >= 18);
+  // Single linear scan over the IFC4 text so checks do not repeatedly scan ~50 MB of mesh coordinates.
+  final counts = new Map<String, Int>();
+  final memberLines:Array<String> = [];
+  final roleMatches = new Map<String, Bool>();
+  for (line in ifc.lines()) {
+    final eq = line.splitOnce("=");
+    if (eq == null) continue;
+    final paren = eq.after.splitOnce("(");
+    if (paren == null) continue;
+    final kind = paren.before;
+    counts.set(kind, (counts.get(kind) ?? 0) + 1);
+    if (kind == "IFCMEMBER") {
+      memberLines.push(line);
+    } else if (kind == "IFCPROPERTYSINGLEVALUE" && line.contains("'Role',$,IFCTEXT('")) {
+      final afterRole = line.splitOnce("'Role',$,IFCTEXT('");
+      if (afterRole != null) {
+        final roleVal = afterRole.after.splitOnce("')");
+        if (roleVal != null) roleMatches.set(roleVal.before, true);
+      }
+    }
+  }
+  final membersJoined = memberLines.join("\n");
+
+  Expect.equal(counts.get("IFCBUILDINGSTOREY") ?? 0, 2);
+  Expect.that((counts.get("IFCWALL") ?? 0) >= 16);
+  Expect.that((counts.get("IFCSLAB") ?? 0) >= 2);
+  Expect.that((counts.get("IFCSTAIR") ?? 0) >= 1);
+  Expect.that((counts.get("IFCROOF") ?? 0) >= 1);
+  Expect.that((counts.get("IFCMEMBER") ?? 0) >= rf.members.length);
+  Expect.that((counts.get("IFCWINDOW") ?? 0) >= 10);
+  Expect.that((counts.get("IFCDOOR") ?? 0) >= 8);
+  Expect.that((counts.get("IFCOPENINGELEMENT") ?? 0) >= 18);
 
   // Verify general roof member GUIDs and roles are exported in IFC4.
   for (member in rf.members) {
     final guid = IfcExporter.guidFor('archkit:${plan.building.id}:general-roof:${rf.roof.spec.id}:${member.id}');
     final pieceId = member.pieceId(rf.roof.spec.level, rf.id);
-    Expect.that(ifc.contains("'" + guid + "'"));
-    Expect.that(ifc.contains("'" + pieceId + "'"));
+    Expect.that(membersJoined.contains("'" + guid + "'"));
+    Expect.that(membersJoined.contains("'" + pieceId + "'"));
   }
-  Expect.that(ifc.contains("'Role',$,IFCTEXT('hip-rafter')"));
-  Expect.that(ifc.contains("'Role',$,IFCTEXT('valley-rafter')"));
-  Expect.that(ifc.contains("'Role',$,IFCTEXT('jack-rafter')"));
-  Expect.that(ifc.contains("'Role',$,IFCTEXT('dormer-rafter')"));
-  Expect.that(ifc.contains("'Role',$,IFCTEXT('dormer-cheek-stud')"));
+  for (role in ["hip-rafter", "valley-rafter", "jack-rafter", "dormer-rafter", "dormer-cheek-stud"]) {
+    Expect.that(roleMatches.exists(role), 'Missing expected roof member role "$role"');
+  }
 
   // Deterministic export check (structural framing verified above; plain IFC re-export is byte-identical).
   Expect.equal(BuildingIfc.encode(live, frame, withFraming: false), plainIfc);

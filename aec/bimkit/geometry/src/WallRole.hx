@@ -1,5 +1,6 @@
-package bimkit;
+package bimkit.geometry;
 
+import bimkit.BimError;
 import cadkit.parametric.ElementId;
 import cadkit.parametric.Feature;
 import cadkit.parametric.features.BlockFeature;
@@ -8,17 +9,21 @@ import cadkit.parametric.features.LevelBoxFeature;
 
 /** BIM metadata for a straight vertical wall; geometry stays in CadKit. */
 class WallRole {
+  public final elementId:ElementId;
+  public final uncutOutput:Feature;
   public final body:Null<BlockFeature>;
   public final extension:Null<Feature>;
   public final levelBody:Null<LevelBoxFeature>;
 
   final profile:Null<{length:Float, thickness:Float, height:Float}>;
 
-  public function new(public final elementId:ElementId, public final uncutOutput:Feature,
+  public function new(elementId:ElementId, uncutOutput:Feature,
       ?profile:{length:Float, thickness:Float, height:Float}) {
     this.profile = profile;
+    this.elementId = elementId;
+    this.uncutOutput = uncutOutput;
     // A straight wall's body is a block from its own origin (length, thickness, height).
-    final block = uncutOutput as? BlockFeature;
+    var block = uncutOutput as? BlockFeature;
     this.body = (block != null
       && block.align.join(",") == [BlockFeature.MIN, BlockFeature.MIN, BlockFeature.MIN].join(",")) ? block : null;
     final joined = uncutOutput as? BooleanFeature;
@@ -29,19 +34,18 @@ class WallRole {
       this.levelBody = uncutOutput as? LevelBoxFeature;
       this.extension = null;
     }
-    if (profile == null && body == null
-      && levelBody == null) {
-      throw BimError("straight wall requires a corner block or level-box feature");
+    if (profile == null && body == null && levelBody == null) {
+      throw new BimError("straight wall requires a corner block or level-box feature");
     }
   }
 
   public var length:Float {
     get {
       if (profile != null) return profile.length;
-      final box = body;
+      var box = body;
       if (box != null) return box.x.value;
-      final level = levelBody;
-      if (level == null) throw BimError("straight wall is missing its body feature");
+      var level = levelBody;
+      if (level == null) throw new BimError("straight wall is missing its body feature");
       return level.width.value;
     }
   }
@@ -49,10 +53,10 @@ class WallRole {
   public var thickness:Float {
     get {
       if (profile != null) return profile.thickness;
-      final box = body;
+      var box = body;
       if (box != null) return box.y.value;
-      final level = levelBody;
-      if (level == null) throw BimError("straight wall is missing its body feature");
+      var level = levelBody;
+      if (level == null) throw new BimError("straight wall is missing its body feature");
       return level.depth.value;
     }
   }
@@ -60,21 +64,21 @@ class WallRole {
   public var height:Float {
     get {
       if (profile != null) return profile.height;
-      final box = body;
+      var box = body;
       if (box != null) return box.z.value;
-      final level = levelBody;
-      if (level == null) throw BimError("straight wall is missing its body feature");
-      final doc = uncutOutput.document;
-      if (doc == null) throw BimError("Wall feature has no owning document");
+      var level = levelBody;
+      if (level == null) throw new BimError("straight wall is missing its body feature");
+      var doc = uncutOutput.document;
+      if (doc == null) throw new BimError("Wall feature has no owning document");
       return level.height(doc);
     }
   }
 
   public function baseElevation():Float {
-    final level = levelBody;
+    var level = levelBody;
     if (level == null) return 0;
-    final doc = uncutOutput.document;
-    if (doc == null) throw BimError("Wall feature has no owning document");
+    var doc = uncutOutput.document;
+    if (doc == null) throw new BimError("Wall feature has no owning document");
     return level.baseElevation(doc);
   }
 }

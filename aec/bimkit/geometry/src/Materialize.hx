@@ -315,7 +315,7 @@ class Materialize {
       if (head.patches != null) peak = head.patches.peak - head.base;
       else for (p in head.x) peak = Math.max(peak, p.z - head.base);
     }
-    bimkit.WallLayers.stage(cad, member, wall.span(), height + peak,
+    WallLayers.stage(cad, member, wall.span(), height + peak,
       [for (part in parts) part.layer.id], [for (part in parts) 1.0 * part.layer.thickness]);
   }
 

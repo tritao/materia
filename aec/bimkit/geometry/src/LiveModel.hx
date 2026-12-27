@@ -1,8 +1,14 @@
 package bimkit.geometry;
 
-import bimkit.HostRelationship;
+import bimkit.BimError;
+import bimkit.BimSchema;
+import bimkit.IfcCeiling;
 import bimkit.IfcExporter;
-import bimkit.WallRole;
+import bimkit.IfcExporter.IfcExportOptions;
+import bimkit.IfcExporter.IfcExtraOpening;
+import bimkit.IfcSolidMesh;
+import bimkit.IfcWallPart;
+import bimkit.IfcWallPart.IfcPartGeometry;
 import bimkit.core.Building;
 import bimkit.geometry.CadProjection.CadProjectionHooks;
 import bimkit.geometry.FastPreviewModel.FastPreviewCache;
@@ -12,9 +18,12 @@ import cadkit.parametric.DocumentChange;
 import cadkit.parametric.Element;
 import cadkit.parametric.ElementId;
 import cadkit.parametric.ElementReference;
+import cadkit.parametric.Feature;
 import cadkit.parametric.InstanceElement;
 import cadkit.parametric.LevelElement;
+import cadkit.parametric.QuantityKind;
 import cadkit.parametric.features.BlockFeature;
+import cadkit.parametric.features.ToolCollectionFeature;
 
 private class SnapshotChange implements DocumentChange {
   public function new(final install:(Building) -> Void, final before:Building, final after:Building) {}
@@ -71,9 +80,132 @@ class LiveModel implements std.Disposable {
     return out;
   }
 
-  public function exportIfc(?timestamp:String):String return IfcExporter.encode(cad, timestamp);
+  public function exportIfc(?timestamp:String):String
+    return IfcExporter.encodeBuilding(building, ifcExportOptions(timestamp));
 
-  public function saveIfc(path:String, ?timestamp:String):Void IfcExporter.save(cad, path, timestamp);
+  public function saveIfc(path:String, ?timestamp:String):Void {
+    switch IfcExporter.saveBuilding(building, path, ifcExportOptions(timestamp)) {
+      case Ok(_):
+      case Err(message): throw new BimError(message);
+    }
+  }
+
+  /** Build `IfcExportOptions` attaching OCCT B-rep tessellations, layered joinery solids,
+      and any ad-hoc CAD-hosted openings to pure-data `IfcExporter.encodeBuilding`. */
+  public function ifcExportOptions(?timestamp:String, ?wallParts:Map<String, Array<IfcWallPart>>,
+      ?ceilings:Map<String, IfcCeiling>):IfcExportOptions {
+    final parts = wallParts ?? [];
+    final solidMeshes = new Map<String, Array<IfcPartGeometry>>();
+    final joineryMeshes = new Map<String, Array<IfcPartGeometry>>();
+
+    function hasDecomposedParts(sourceId:String):Bool {
+      final list = parts.get(sourceId);
+      return list != null && list.length > 0;
+    }
+
+    function tessellateElementSolids(sourceId:String):Void {
+      if (hasDecomposedParts(sourceId)) return;
+      final el = lookup(sourceId);
+      if (el == null) return;
+      final output = el.output;
+      if (output == null) return;
+      final items:Array<IfcPartGeometry> = [];
+      function append(feature:Feature):Void {
+        final collection = feature as? ToolCollectionFeature;
+        if (collection != null) {
+          for (tool in collection.tools) append(tool);
+          return;
+        }
+        final shape = feature.currentShape();
+        if (shape == null) return;
+        final mesh = shape.tessellate(0.01, 0.1);
+        items.push(IfcSolidMesh.fromBuffers(mesh.vertices, mesh.vertexCount, mesh.indices, mesh.indexCount, el.name));
+      }
+      append(output);
+      if (items.length > 0) solidMeshes.set(sourceId, items);
+    }
+
+    function tessellateJoinery(openingId:String):Void {
+      final el = lookup(openingId);
+      final instance = el as? InstanceElement;
+      if (instance == null) return;
+      final definition = cad.definition(instance.definitionId);
+      final shape = cad.definitionOutput(instance, definition.primaryGeometryOutput().name);
+      final items:Array<IfcPartGeometry> = [];
+      for (i in 0...shape.subshapeCount(CadKit.ShapeKind.Solid)) {
+        final solid = shape.subshape(CadKit.ShapeKind.Solid, i);
+        defer solid.close();
+        final mesh = solid.tessellate(0.01, 0.1);
+        items.push(IfcSolidMesh.fromBuffers(mesh.vertices, mesh.vertexCount, mesh.indices, mesh.indexCount,
+          instance.name));
+      }
+      if (items.length > 0) joineryMeshes.set(openingId, items);
+    }
+
+    for (r in building.roofs) {
+      tessellateElementSolids(r.spec.id);
+      for (trim in r.trim) tessellateElementSolids(trim.id);
+    }
+    for (s in building.stairs) {
+      for (group in s.groups) tessellateElementSolids(s.spec.id + group);
+    }
+    for (b in building.beams) tessellateElementSolids(b.spec.id);
+    for (c in building.columns) tessellateElementSolids(c.id);
+
+    final knownOpenings = new Map<String, Bool>();
+    for (level in building.storeys) {
+      for (w in level.walls) {
+        final layered = hasDecomposedParts(w.id);
+        for (o in w.openings) {
+          knownOpenings.set(o.id, true);
+          if (layered) tessellateJoinery(o.id);
+        }
+      }
+      for (part in building.polygonParts(level)) {
+        if (!part.floor) {
+          final layered = hasDecomposedParts(part.id);
+          for (o in part.openings) {
+            knownOpenings.set(o.id, true);
+            if (layered) tessellateJoinery(o.id);
+          }
+        }
+      }
+    }
+
+    // Also include any openings hosted directly onto `cad` outside `building` (e.g. blueprint tests).
+    final extraOpenings:Array<IfcExtraOpening> = [];
+    for (rel in CadProjection.allRelationships(cad)) {
+      final openingEl = cad.element(rel.openingId);
+      final openingProp = openingEl.property(Materialize.SourceProperty);
+      if (openingProp == null) continue;
+      final openingSource = openingProp.value.asString();
+      if (knownOpenings.exists(openingSource)) continue;
+      final wallEl = cad.element(rel.wallId);
+      final wallProp = wallEl.property(Materialize.SourceProperty);
+      if (wallProp == null) continue;
+      final wallSource = wallProp.value.asString();
+      final instance = openingEl as? InstanceElement;
+      if (instance == null) continue;
+      final clsProp = openingEl.property("bim.class");
+      final isDoor = clsProp != null && clsProp.value.asString() == BimSchema.Door;
+      final def = cad.definition(instance.definitionId);
+      final gapProp = openingEl.property("ifc.ArchKit.InstallationGap");
+      final gap = gapProp != null && gapProp.type == QuantityKind.Length ? gapProp.value.asFloat() : 0.0;
+      final belowProp = openingEl.property("ifc.ArchKit.CutBelow");
+      final cutBelow = belowProp != null && belowProp.type == QuantityKind.Length ? belowProp.value.asFloat() : 0.0;
+      if (hasDecomposedParts(wallSource)) tessellateJoinery(openingSource);
+      extraOpenings.push(new IfcExtraOpening(openingSource, wallSource, instance.name, isDoor, rel.along, rel.sill,
+        instance.resolved("width"), instance.resolved("height"), instance.resolved("depth"),
+        def.id.value, def.name, gap, cutBelow));
+    }
+
+    return new IfcExportOptions(timestamp:,
+      wallParts:,
+      ceilings:,
+      solidMeshes:,
+      joineryMeshes:,
+      extraOpenings: extraOpenings.length == 0 ? null : extraOpenings);
+  }
 
   public function openingsForWall(wallId:ElementId):Array<HostRelationship>
     return CadProjection.openingsForWall(cad, wallId);
@@ -175,7 +307,7 @@ class LiveModel implements std.Disposable {
     final fresh = parents(next);
     function removed(id:String):Bool return old.get(id) != fresh.get(id);
     // Stair and roof sweeps own their profiles exclusively.
-    function retirePanel(feature:cadkit.parametric.Feature):Void {
+    function retirePanel(feature:Feature):Void {
       cad.setFeatureActive(feature, false);
       for (child in feature.dependencyFeatures()) retirePanel(child);
     }
@@ -262,7 +394,7 @@ class LiveModel implements std.Disposable {
           }
         }
         if (removed(w.id)) {
-          bimkit.WallLayers.clear(cad, element(w.id));
+          WallLayers.clear(cad, element(w.id));
           WallHeadSolid.replace(cad, element(w.id), w, l.elevation, null);
           deactivate(w.id);
           CadProjection.stageRemoveWall(cad, element(w.id).id);

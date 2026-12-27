@@ -1,4 +1,4 @@
-package bimkit;
+package bimkit.geometry;
 
 import cadkit.parametric.ElementId;
 import cadkit.parametric.ElementReference;
