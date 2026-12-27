@@ -5,6 +5,8 @@ import componentkit.ComponentContract.ParameterHints;
 import componentkit.ComponentDescriptor;
 import componentkit.ComponentDiagnostic;
 import componentkit.ComponentRegistry;
+import kinematicskit.AssemblyConstraintSolver;
+import kinematicskit.solve.ConstraintDiagnosis.DiagnosisReport;
 import projectkit.authoring.ComponentAssembly.AssemblyBomItem;
 import projectkit.authoring.ComponentAssembly.AssemblyConnection;
 import projectkit.authoring.ComponentAssembly.AssemblyMate;
@@ -18,6 +20,8 @@ import projectkit.authoring.ComponentAssembly.AuthoredAssignment;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
 import projectkit.authoring.ComponentAssembly.UnresolvedOccurrence;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 import std.collections.ReadonlyArray;
 import std.document.Block;
 import std.document.Document;
@@ -324,7 +328,8 @@ internal class ComponentAssemblyEval {
         blueprint: blueprint,
         hash: hash,
         diagnostics: occDiagnostics,
-        hasExplicitPose: explicitPose
+        hasExplicitPose: explicitPose,
+        grounded: comp.grounded
       });
       resolved.push(occ);
       resolvedById.set(id, occ);
@@ -350,16 +355,24 @@ internal class ComponentAssemblyEval {
       final parsedOffset = parseMateOffset(mate, ownerId, block.start, diagnostics);
       final normKind = mate.kind.trim().toLowerCase();
       final expectedDim:Null<String> = switch normKind {
-        case "prismatic": "length";
-        case "revolute", "continuous": "angle";
+        case "prismatic", "distance", "planar": "length";
+        case "revolute", "continuous", "angle": "angle";
         default: null;
       };
       final minVal = resolveMateNumber(mate.min, "min", expectedDim, ownerId, block.start, diagnostics);
       final maxVal = resolveMateNumber(mate.max, "max", expectedDim, ownerId, block.start, diagnostics);
       final rawVal = resolveMateNumber(mate.value, "value", expectedDim, ownerId, block.start, diagnostics);
       final rawHome = resolveMateNumber(mate.home, "home", expectedDim, ownerId, block.start, diagnostics);
+      final distanceVal = resolveMateNumber(mate.distance, "distance", "length", ownerId, block.start, diagnostics);
+      final angleVal = resolveMateNumber(mate.angle, "angle", "angle", ownerId, block.start, diagnostics);
       final value = rawVal ?? 0.0;
       final home = rawHome ?? 0.0;
+      final explicitAlign = mate.align != null && mate.align.trim() != "";
+      final explicitValue = rawVal != null;
+      if (normKind == "distance" && distanceVal != null && distanceVal < -1e-9) {
+        diagnostics.push(ComponentDiagnostic("assembly.invalidMateValue", ownerId,
+          'Mate "$ownerId" distance ($distanceVal) must be non-negative', Error, block.start));
+      }
 
       if (minVal != null && maxVal != null && minVal > maxVal) {
         diagnostics.push(ComponentDiagnostic("assembly.invalidMateLimits", ownerId,
@@ -381,7 +394,7 @@ internal class ComponentAssemblyEval {
       }
       mates.push(AssemblyMate(mate.header.id, mateLabel, mate.from, mate.to, mate.kind, block.start,
         parsedAxis.text, parsedAxis.x, parsedAxis.y, parsedAxis.z, minVal, maxVal, value, home, mateAlign, mateRoll,
-        parsedOffset.x, parsedOffset.y, parsedOffset.z));
+        parsedOffset.x, parsedOffset.y, parsedOffset.z, distanceVal, angleVal, explicitAlign, explicitValue));
     }
 
     final connBlocks = blocksByKind.get("connection") ?? [];
@@ -436,40 +449,62 @@ internal class ComponentAssemblyEval {
       pendingPorts.push({name: port.header.labels[0], target: port.target, offset: block.start});
     }
 
-    // Pass 4: solve rigid port-to-port mates for occurrences that omit an explicit pose,
-    // record solved rest poses, apply non-zero kinematic mates, then resolve promoted ports.
-    final rigidResult = solveRigidMates(resolved, mates, occOffsets, diagnostics);
-    final rigidResolved:Array<ResolvedOccurrence> = [];
+    // Pass 4: solve mates (O(N) fast path for open-tree fixed/kinematic assemblies; unified
+    // numerical AssemblyConstraintSolver for geometric mates, multi-mate occurrences, or closed loops).
+    final pendingTopologyMates = collectPendingTopologyMates(resolvedById, mates);
     final restPoses = Map<String, BlueprintPose>();
-    for (occ in resolved) {
-      final solvedPose = rigidResult.poses.get(occ.id) ?? occ.pose;
-      restPoses.set(occ.id, solvedPose);
-      final updated = occ.withPose(solvedPose);
-      rigidResolved.push(updated);
-      resolvedById.set(updated.id, updated);
-    }
+    var rigidChildren = Map<String, Array<String>>();
+    var constraintDiagnosis:Null<DiagnosisReport> = null;
+    var freeDofs = 0;
+    var movableOccurrences:Array<String> = [];
+    var finalResolved:Array<ResolvedOccurrence> = [];
 
-    var hasActiveKinematic = false;
-    for (m in mates) {
-      if (m.isKinematic() && m.value != 0.0) {
-        hasActiveKinematic = true;
-        break;
+    if (needsGeneralSolver(resolved, mates)) {
+      final generalResult = solveGeneralMates(resolved, mates, lengthUnit, diagnostics);
+      constraintDiagnosis = generalResult.diagnosis;
+      freeDofs = generalResult.freeDofs;
+      movableOccurrences = generalResult.movableOccurrences;
+      for (occ in resolved) {
+        final solvedPose = generalResult.poses.get(occ.id) ?? occ.pose;
+        restPoses.set(occ.id, solvedPose);
+        final updated = occ.withPose(solvedPose);
+        finalResolved.push(updated);
+        resolvedById.set(updated.id, updated);
       }
-    }
-
-    final finalResolved:Array<ResolvedOccurrence> = if (!hasActiveKinematic) {
-      rigidResolved;
     } else {
-      final shiftedPoses = applyKinematicMates(rigidResolved, mates, restPoses, null, rigidResult.rigidChildren);
-      final updatedList:Array<ResolvedOccurrence> = [];
-      for (occ in rigidResolved) {
-        final nextPose = shiftedPoses.get(occ.id) ?? occ.pose;
-        final updatedOcc = occ.withPose(nextPose);
-        updatedList.push(updatedOcc);
-        resolvedById.set(updatedOcc.id, updatedOcc);
+      final rigidResult = solveRigidMates(resolved, mates, occOffsets, diagnostics);
+      rigidChildren = rigidResult.rigidChildren;
+      final rigidResolved:Array<ResolvedOccurrence> = [];
+      for (occ in resolved) {
+        final solvedPose = rigidResult.poses.get(occ.id) ?? occ.pose;
+        restPoses.set(occ.id, solvedPose);
+        final updated = occ.withPose(solvedPose);
+        rigidResolved.push(updated);
+        resolvedById.set(updated.id, updated);
       }
-      updatedList;
-    };
+
+      var hasActiveKinematic = false;
+      for (m in mates) {
+        if (m.isKinematic() && m.value != 0.0) {
+          hasActiveKinematic = true;
+          break;
+        }
+      }
+
+      finalResolved = if (!hasActiveKinematic) {
+        rigidResolved;
+      } else {
+        final shiftedPoses = applyKinematicMates(rigidResolved, mates, restPoses, null, rigidResult.rigidChildren);
+        final updatedList:Array<ResolvedOccurrence> = [];
+        for (occ in rigidResolved) {
+          final nextPose = shiftedPoses.get(occ.id) ?? occ.pose;
+          final updatedOcc = occ.withPose(nextPose);
+          updatedList.push(updatedOcc);
+          resolvedById.set(updatedOcc.id, updatedOcc);
+        }
+        updatedList;
+      };
+    }
 
     final ports:Array<AssemblyPromotedPort> = [];
     for (p in pendingPorts) {
@@ -493,7 +528,11 @@ internal class ComponentAssemblyEval {
       ports: ports,
       diagnostics: diagnostics,
       restPoses: restPoses,
-      rigidChildren: rigidResult.rigidChildren
+      rigidChildren: rigidChildren,
+      constraintDiagnosis: constraintDiagnosis,
+      freeDofs: freeDofs,
+      movableOccurrences: movableOccurrences,
+      pendingTopologyMates: pendingTopologyMates
     }));
   }
 
@@ -507,7 +546,9 @@ internal class ComponentAssemblyEval {
 
     final nextMates:Array<AssemblyMate> = [];
     final nextDiagnostics:Array<ComponentDiagnostic> = [
-      for (d in assembly.diagnostics) if (d.code != "assembly.mateValueOutOfRange") d
+      for (d in assembly.diagnostics)
+        if (d.code != "assembly.mateValueOutOfRange" && d.code != "assembly.impliedMate"
+        && d.code != "assembly.conflictingMate" && d.code != "assembly.unsatisfiedMate") d
     ];
 
     for (mate in assembly.mates) {
@@ -550,8 +591,18 @@ internal class ComponentAssemblyEval {
       if (!matchedOverride.exists(key)) return Err('Unknown kinematic mate "$key"');
     }
 
-    final nextPoses = applyKinematicMates(assembly.resolved, nextMates, assembly.restPosesById, null,
-      assembly.rigidChildrenById);
+    var nextConstraintDiagnosis = assembly.constraintDiagnosis;
+    var nextFreeDofs = assembly.freeDofs;
+    var nextMovable:Array<String> = [for (id in assembly.movableOccurrences) id];
+    final nextPoses = if (needsGeneralSolver(assembly.resolved, nextMates)) {
+      final generalResult = solveGeneralMates(assembly.resolved, nextMates, assembly.lengthUnit, nextDiagnostics);
+      nextConstraintDiagnosis = generalResult.diagnosis;
+      nextFreeDofs = generalResult.freeDofs;
+      nextMovable = generalResult.movableOccurrences;
+      generalResult.poses;
+    } else {
+      applyKinematicMates(assembly.resolved, nextMates, assembly.restPosesById, null, assembly.rigidChildrenById);
+    };
     final nextResolved:Array<ResolvedOccurrence> = [];
     final nextResolvedById = Map<String, ResolvedOccurrence>();
     for (occ in assembly.resolved) {
@@ -585,7 +636,11 @@ internal class ComponentAssemblyEval {
       ports: nextPorts,
       diagnostics: nextDiagnostics,
       restPoses: assembly.restPosesById,
-      rigidChildren: assembly.rigidChildrenById
+      rigidChildren: assembly.rigidChildrenById,
+      constraintDiagnosis: nextConstraintDiagnosis,
+      freeDofs: nextFreeDofs,
+      movableOccurrences: nextMovable,
+      pendingTopologyMates: [for (id in assembly.pendingTopologyMates) id]
     }));
   }
 
@@ -947,8 +1002,11 @@ internal class ComponentAssemblyEval {
       }
     }
 
-    // Wave 1: seed occurrences that explicitly author a pose.
-    final explicitSeeds = [for (occ in resolved) if (occ.hasExplicitPose) occ.id];
+    // Wave 1: seed occurrences that are grounded or explicitly author a pose (unless grounded == false).
+    final explicitSeeds = [
+      for (occ in resolved)
+        if (occ.grounded == true || (occ.grounded == null && occ.hasExplicitPose)) occ.id
+    ];
     runBfs(explicitSeeds);
 
     // Wave 2: seed remaining ungrounded roots (in-degree 0 in the unsolved mate subgraph) at identity.
@@ -1548,5 +1606,305 @@ internal class ComponentAssemblyEval {
       }
     }
     return out;
+  }
+
+  static function mateOwnerId(m:AssemblyMate):String {
+    if (m.id != null) return m.id;
+    if (m.label.trim() != "") return m.label;
+    return m.to;
+  }
+
+  static function collectPendingTopologyMates(resolvedById:Map<String, ResolvedOccurrence>,
+      mates:ReadonlyArray<AssemblyMate>):Array<String> {
+    final pending:Array<String> = [];
+    for (m in mates) {
+      final f = splitPortRef(m.from);
+      final t = splitPortRef(m.to);
+      if (f == null || t == null) continue;
+      final fromPort = resolvedById.get(f.occId)?.blueprint?.port(f.portName);
+      final toPort = resolvedById.get(t.occId)?.blueprint?.port(t.portName);
+      final isTopo = (fromPort != null && fromPort.anchor.match(TopologyAnchor(_)))
+        || (toPort != null && toPort.anchor.match(TopologyAnchor(_)));
+      if (isTopo) {
+        final ownerId = mateOwnerId(m);
+        if (!pending.contains(ownerId)) pending.push(ownerId);
+      }
+    }
+    return pending;
+  }
+
+  static function needsGeneralSolver(resolved:ReadonlyArray<ResolvedOccurrence>,
+      mates:ReadonlyArray<AssemblyMate>):Bool {
+    if (mates.length == 0) return false;
+    final occById = Map<String, ResolvedOccurrence>();
+    final groundedNode = Map<String, Bool>();
+    var hasExplicitGrounded = false;
+    for (occ in resolved) {
+      occById.set(occ.id, occ);
+      if (occ.grounded != null) hasExplicitGrounded = true;
+      if (occ.grounded == true) groundedNode.set(occ.id, true);
+    }
+
+    // Collect valid DatumFrame mates; any geometric mate immediately activates the numerical solver.
+    final edges:Array<{u:String, v:String, kinematic:Bool}> = [];
+    for (m in mates) {
+      final kind = ConstraintMateKind.parse(m.kind);
+      if (kind == null) continue;
+      final f = splitPortRef(m.from);
+      final t = splitPortRef(m.to);
+      if (f == null || t == null || f.occId == t.occId) continue;
+      final fromOcc = occById.get(f.occId);
+      final toOcc = occById.get(t.occId);
+      if (fromOcc == null || toOcc == null) continue;
+      if (datumPortPose(fromOcc, f.portName) == null || datumPortPose(toOcc, t.portName) == null) continue;
+
+      if (m.isGeometric()) return true;
+      final u = groundedNode.exists(f.occId) ? "__WORLD__" : f.occId;
+      final v = groundedNode.exists(t.occId) ? "__WORLD__" : t.occId;
+      edges.push({u: u, v: v, kinematic: m.isKinematic()});
+    }
+
+    if (edges.length == 0) return false;
+
+    // Contract all grounded occurrences into __WORLD__: an edge belongs to a closed loop (either a body cycle
+    // or a dual-grounded bridge) iff removing it leaves its endpoints still connected (it is not a bridge).
+    function isNonBridge(skipIndex:Int):Bool {
+      final target = edges[skipIndex];
+      if (target.u == target.v) return true;
+      final visited = Map<String, Bool>();
+      final queue = [target.u];
+      visited.set(target.u, true);
+      var head = 0;
+      while (head < queue.length) {
+        final cur = queue[head++];
+        for (i in 0...edges.length) {
+          if (i == skipIndex) continue;
+          final e = edges[i];
+          final nb:Null<String> = if (e.u == cur) e.v else if (e.v == cur) e.u else null;
+          if (nb == null) continue;
+          if (nb == target.v) return true;
+          if (!visited.exists(nb)) {
+            visited.set(nb, true);
+            queue.push(nb);
+          }
+        }
+      }
+      return false;
+    }
+
+    for (i in 0...edges.length) {
+      if ((edges[i].kinematic || hasExplicitGrounded) && isNonBridge(i)) return true;
+    }
+    return false;
+  }
+
+  static function solveGeneralMates(resolved:ReadonlyArray<ResolvedOccurrence>, mates:ReadonlyArray<AssemblyMate>,
+      lengthUnit:String, diagnostics:Array<ComponentDiagnostic>):{
+        poses:Map<String, BlueprintPose>,
+        diagnosis:Null<DiagnosisReport>,
+        freeDofs:Int,
+        movableOccurrences:Array<String>
+      } {
+    final occById = Map<String, ResolvedOccurrence>();
+    for (occ in resolved) occById.set(occ.id, occ);
+
+    // Seed from tree BFS (without emitting fast-path diagnostics) so numerical solve starts near the solution.
+    final seedDiag:Array<ComponentDiagnostic> = [];
+    final seedOffsets = Map<String, Int>();
+    final seedRigid = solveRigidMates(resolved, mates, seedOffsets, seedDiag);
+
+    // Determine grounding per occurrence: explicit `grounded` wins; otherwise explicit pose acts as grounded seed.
+    final isGrounded = Map<String, Bool>();
+    for (occ in resolved) {
+      final g = if (occ.grounded == true) true
+        else if (occ.grounded == false) false
+        else occ.hasExplicitPose;
+      isGrounded.set(occ.id, g);
+    }
+
+    // Collect valid DatumFrame mates and assign unique solver IDs.
+    final constraintMates:Array<ConstraintMate> = [];
+    final metaBySolverId = Map<String, {ownerId:String, offset:Int}>();
+    final usedIds = Map<String, Bool>();
+    final adj = Map<String, Array<String>>();
+    final inDeg = Map<String, Int>();
+
+    function pushAdj(u:String, v:String):Void {
+      var list = adj.get(u);
+      if (list == null) {
+        list = [];
+        adj.set(u, list);
+      }
+      if (!list.contains(v)) list.push(v);
+    }
+
+    for (i in 0...mates.length) {
+      final m = mates[i];
+      final kind = ConstraintMateKind.parse(m.kind);
+      if (kind == null) continue;
+      final f = splitPortRef(m.from);
+      final t = splitPortRef(m.to);
+      if (f == null || t == null || f.occId == t.occId) continue;
+      final fromOcc = occById.get(f.occId);
+      final toOcc = occById.get(t.occId);
+      if (fromOcc == null || toOcc == null) continue;
+      if (datumPortPose(fromOcc, f.portName) == null || datumPortPose(toOcc, t.portName) == null) continue;
+
+      final ownerId = mateOwnerId(m);
+      final solverId = usedIds.exists(ownerId) ? '${ownerId}#${i}' : ownerId;
+      usedIds.set(solverId, true);
+      metaBySolverId.set(solverId, {ownerId: ownerId, offset: m.offset});
+
+      pushAdj(f.occId, t.occId);
+      pushAdj(t.occId, f.occId);
+      inDeg.set(t.occId, (inDeg.get(t.occId) ?? 0) + 1);
+
+      final alignForSolver:Null<String> = if (kind == ConstraintMateKind.Planar || kind == ConstraintMateKind.Coaxial
+        || kind == ConstraintMateKind.Parallel) {
+          m.explicitAlign ? m.align : null;
+        } else {
+        m.align;
+      };
+
+      constraintMates.push({
+        id: solverId,
+        fromBody: f.occId,
+        fromPort: f.portName,
+        toBody: t.occId,
+        toPort: t.portName,
+        kind: kind,
+        align: alignForSolver,
+        rollDeg: m.roll,
+        offsetX: m.offsetX,
+        offsetY: m.offsetY,
+        offsetZ: m.offsetZ,
+        distance: m.distance,
+        angleDeg: m.angle,
+        axis: Vec3(m.axisX, m.axisY, m.axisZ),
+        min: m.min,
+        max: m.max,
+        value: m.value,
+        driven: m.explicitValue
+      });
+    }
+
+    // Fallback grounding for connected mated components where no occurrence is grounded and at least one
+    // left `grounded` unspecified (matching `solveRigidMates` Wave 2).
+    final visited = Map<String, Bool>();
+    for (occ in resolved) {
+      if (visited.exists(occ.id) || !adj.exists(occ.id)) continue;
+      final comp:Array<String> = [];
+      final queue = [occ.id];
+      visited.set(occ.id, true);
+      var head = 0;
+      while (head < queue.length) {
+        final cur = queue[head++];
+        comp.push(cur);
+        final neighbors = adj.get(cur);
+        if (neighbors == null) continue;
+        for (nb in neighbors) {
+          if (!visited.exists(nb)) {
+            visited.set(nb, true);
+            queue.push(nb);
+          }
+        }
+      }
+      var hasGroundedInComp = false;
+      for (id in comp) {
+        if (isGrounded.get(id) == true) {
+          hasGroundedInComp = true;
+          break;
+        }
+      }
+      if (!hasGroundedInComp) {
+        var anchor:Null<String> = null;
+        for (id in comp) {
+          final cOcc = occById.get(id);
+          if (cOcc != null && cOcc.grounded == null && (inDeg.get(id) ?? 0) == 0) {
+            anchor = id;
+            break;
+          }
+        }
+        if (anchor == null) {
+          for (id in comp) {
+            final cOcc = occById.get(id);
+            if (cOcc != null && cOcc.grounded == null) {
+              anchor = id;
+              break;
+            }
+          }
+        }
+        if (anchor != null) isGrounded.set(anchor, true);
+      }
+    }
+
+    final bodies:Array<ConstraintBody> = [];
+    for (occ in resolved) {
+      final ports = Map<String, Transform3>();
+      final bp = occ.blueprint;
+      if (bp != null) {
+        for (port in bp.ports) {
+          if (port.anchor is DatumFrame(localPose)) {
+            ports.set(port.name, blueprintPoseToTransform3(localPose));
+          }
+        }
+      }
+      final seedPose = seedRigid.poses.get(occ.id) ?? occ.pose;
+      bodies.push({
+        id: occ.id,
+        initialPose: blueprintPoseToTransform3(seedPose),
+        grounded: isGrounded.get(occ.id) == true,
+        ports: ports
+      });
+    }
+
+    final solveResult = AssemblyConstraintSolver.solve(bodies, constraintMates, {lengthUnit: lengthUnit});
+    final solvedPoses = Map<String, BlueprintPose>();
+    for (occ in resolved) {
+      final t = solveResult.poses.get(occ.id);
+      solvedPoses.set(occ.id, t != null ? transform3ToBlueprintPose(t) : occ.pose);
+    }
+
+    for (solverId in solveResult.impliedMates) {
+      final meta = metaBySolverId.get(solverId);
+      final ownerId = meta?.ownerId ?? solverId;
+      diagnostics.push(ComponentDiagnostic("assembly.impliedMate", ownerId,
+        'Mate "$ownerId" is redundant (fully implied by other assembly mates)', Warning, meta?.offset));
+    }
+
+    if (!solveResult.converged) {
+      final emittedConflict = Map<String, Bool>();
+      for (solverId in solveResult.conflictingMates) {
+        final meta = metaBySolverId.get(solverId);
+        final ownerId = meta?.ownerId ?? solverId;
+        emittedConflict.set(solverId, true);
+        diagnostics.push(ComponentDiagnostic("assembly.conflictingMate", ownerId,
+          'Mate "$ownerId" conflicts with other assembly mates and cannot be satisfied', Error, meta?.offset));
+      }
+      for (solverId in solveResult.unsatisfiedMates) {
+        if (emittedConflict.exists(solverId)) continue;
+        final meta = metaBySolverId.get(solverId);
+        final ownerId = meta?.ownerId ?? solverId;
+        diagnostics.push(ComponentDiagnostic("assembly.unsatisfiedMate", ownerId,
+          'Mate "$ownerId" could not be satisfied within tolerance (${solveResult.status})', Error, meta?.offset));
+      }
+    }
+
+    return {
+      poses: solvedPoses,
+      diagnosis: solveResult.diagnosis,
+      freeDofs: solveResult.freeDofs,
+      movableOccurrences: solveResult.movableBodies
+    };
+  }
+
+  static function blueprintPoseToTransform3(pose:BlueprintPose):Transform3 {
+    return AssemblyConstraintSolver.transformFromFrame12(pose.ox, pose.oy, pose.oz,
+      [pose.xx, pose.xy, pose.xz, pose.yx, pose.yy, pose.yz, pose.zx, pose.zy, pose.zz]);
+  }
+
+  static function transform3ToBlueprintPose(t:Transform3):BlueprintPose {
+    final f = AssemblyConstraintSolver.transformToFrame12(t);
+    return BlueprintPose(f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7], f[8], f[9], f[10], f[11]);
   }
 }

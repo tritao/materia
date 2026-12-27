@@ -198,6 +198,7 @@ export async function loadConfigurator(source) {
     setJointValue: (machineId, jointKey, value) =>
       send({ op: "setJointValue", machineId, jointKey, value: Number(value) }),
     resetMachine: (machineId) => send({ op: "resetMachine", machineId }),
+    evaluateAssembly: (source) => send({ op: "evaluateAssembly", source: String(source) }),
   };
 }
 

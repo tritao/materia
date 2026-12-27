@@ -45,6 +45,8 @@ import spatialkit.Transform3;
   var closureTolerance:Array<Null<Float>> = [];
   /** Planar offset, distance or angle of each closure (0 when the kind has none). */
   var closureValue:Array<Float> = [];
+  /** Optional oriented axis alignment sign (+1 same direction, -1 opposite, 0 unsigned). */
+  var closureAxisSign:Array<Float> = [];
 
   function new() {}
 }

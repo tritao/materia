@@ -32,7 +32,8 @@ class KinematicsKitTests {
   public static function main():Void {
     final everything = Shards.run([
       {name: "KinematicsKitTests", run: runCore},
-      {name: "StepLimitTests", run: StepLimitTests.main}
+      {name: "StepLimitTests", run: StepLimitTests.main},
+      {name: "AssemblyConstraintSolverTests", run: AssemblyConstraintSolverTests.main}
     ]);
     if (everything) println('KinematicsKit tests passed ($assertions assertions)');
   }

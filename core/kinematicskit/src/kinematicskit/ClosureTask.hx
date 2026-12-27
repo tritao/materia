@@ -30,6 +30,8 @@ class ClosureTask implements KinematicTask {
   var lastOrientationError = 0.0;
   /** For an Angle of 0 (+1) or π (−1): the sign B's axis must have along A's; 0 otherwise. */
   final alignedSign:Float;
+  /** Optional oriented axis alignment for Planar/Parallel/Cylindrical (+1 same, -1 opposite, 0 either). */
+  final axisSign:Float;
   /** How close to 0 or π (in sin of the angle) an Angle closure becomes an aligned one. */
   static inline final ALIGNED_ANGLE:Float = 1e-6;
 
@@ -42,6 +44,7 @@ class ClosureTask implements KinematicTask {
     if (!(positionTolerance > 0.0) || !(angularTolerance > 0.0)) throw "Closure task tolerances must be positive";
     kind = model.closureKind[closure];
     final value = model.closureValue[closure];
+    axisSign = closure < model.closureAxisSign.length ? model.closureAxisSign[closure] : 0.0;
     alignedSign = if (kind == ClosureKind.Angle
       && Math.abs(Math.sin(value)) < ALIGNED_ANGLE)(if (Math.cos(value) > 0) 1.0 else -1.0) else 0.0;
     rows = alignedSign != 0 ? 2 : switch kind {
@@ -152,12 +155,10 @@ class ClosureTask implements KinematicTask {
         }
         r++;
         lastPositionError = Math.abs(along);
-        lastOrientationError = axisAngle();
-        axisRows(residual, jacobian, r, w, g);
+        evaluateAxisOrientation(residual, jacobian, r, w, g);
       case ClosureKind.Parallel:
         lastPositionError = 0;
-        lastOrientationError = axisAngle();
-        axisRows(residual, jacobian, r, w, g);
+        evaluateAxisOrientation(residual, jacobian, r, w, g);
       case ClosureKind.Angle if (alignedSign != 0):
         lastPositionError = 0;
         final cosine = s[14] * s[17] + s[15] * s[18] + s[16] * s[19];
@@ -246,8 +247,7 @@ class ClosureTask implements KinematicTask {
           r++;
         }
         lastPositionError = Math.sqrt(squared);
-        lastOrientationError = axisAngle();
-        axisRows(residual, jacobian, r, w, g);
+        evaluateAxisOrientation(residual, jacobian, r, w, g);
         if (kind == ClosureKind.Prismatic) {
           // Twist about the axis: the relative rotation's component along it, dφ·a ≈ a·(ω_B − ω_A) near closure.
           Rotations.relativeRotationVector(s, 0, s, 7, s, 20);
@@ -349,6 +349,18 @@ class ClosureTask implements KinematicTask {
         jacobian[row * w + c] = scale * 2 * sign * (dAcross / q - across * sign * dDot / (q * q));
       }
       row++;
+    }
+  }
+
+  function evaluateAxisOrientation(residual:Array<Float>, jacobian:Array<Float>, row:Int, w:Int, scale:Float):Void {
+    if (axisSign != 0.0) {
+      final s = scratch;
+      final cosine = s[14] * s[17] + s[15] * s[18] + s[16] * s[19];
+      lastOrientationError = Math.acos(Math.min(1.0, Math.max(-1.0, axisSign * cosine)));
+      alignedRows(residual, jacobian, row, w, scale, axisSign);
+    } else {
+      lastOrientationError = axisAngle();
+      axisRows(residual, jacobian, row, w, scale);
     }
   }
 

@@ -82,6 +82,7 @@ class KinematicModel {
   public final closureAxis:Array<Float>;
   public final closureTolerance:Array<Null<Float>>;
   public final closureValue:Array<Float>;
+  public final closureAxisSign:Array<Float>;
 
   final bodyIndexById = Map<String, Int>();
   final jointIndexById = Map<String, Int>();
@@ -129,6 +130,7 @@ class KinematicModel {
     this.closureAxis = parts.closureAxis;
     this.closureTolerance = parts.closureTolerance;
     this.closureValue = parts.closureValue;
+    this.closureAxisSign = parts.closureAxisSign;
     for (i in 0...bodyIds.length) bodyIndexById.set(bodyIds[i], i);
     for (i in 0...jointIds.length) jointIndexById.set(jointIds[i], i);
     for (i in 0...frameIds.length) frameIndexById.set(frameIds[i], i);

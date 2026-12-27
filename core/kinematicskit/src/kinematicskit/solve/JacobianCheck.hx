@@ -1,4 +1,4 @@
-package cadkit.solve;
+package kinematicskit.solve;
 
 /** The worst disagreement `JacobianCheck.compare` found between an analytic and a numeric Jacobian. */
 class JacobianCheckResult {

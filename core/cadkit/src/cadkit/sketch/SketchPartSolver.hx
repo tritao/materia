@@ -1,7 +1,7 @@
 package cadkit.sketch;
 
-import cadkit.solve.EnvelopeCholesky;
-import cadkit.solve.SparseRow;
+import kinematicskit.solve.EnvelopeCholesky;
+import kinematicskit.solve.SparseRow;
 
 /**
   Levenberg-Marquardt over one part, in lengths divided by the sketch's

@@ -2,11 +2,11 @@ package cadkit.modeling;
 
 import cadkit.modeling.AssemblySolve.AssemblySolveOptions;
 import cadkit.modeling.AssemblySolve.AssemblySolveSettings;
-import cadkit.solve.ConstraintDiagnosis;
 import kinematicskit.ClosureTask;
 import kinematicskit.KinematicProblem;
 import kinematicskit.KinematicState;
 import kinematicskit.RootMotion;
+import kinematicskit.solve.ConstraintDiagnosis;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyJointCoordinate;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;

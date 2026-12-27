@@ -114,6 +114,51 @@ class MachineConfigurator {
     ]));
   }
 
+  /** Evaluate any pure-data ADR-006 `.assembly.hxon` source string against the catalog registry. */
+  public function evaluateAssembly(source:String):JsonValue {
+    final evaluated = switch ComponentAssembly.open(source, registry) {
+      case Ok(ev): ev;
+      case Err(e): return errorJson(e);
+    };
+    final poses:Array<JsonValue> = [];
+    for (occ in evaluated.resolved) {
+      final p = occ.pose;
+      poses.push(Object(JsonObject.of([
+        JsonField("id", Text(occ.id)),
+        JsonField("pose", List([
+          numJson(p.ox), numJson(p.oy), numJson(p.oz),
+          numJson(p.xx), numJson(p.xy), numJson(p.xz),
+          numJson(p.yx), numJson(p.yy), numJson(p.yz),
+          numJson(p.zx), numJson(p.zy), numJson(p.zz)
+        ]))
+      ])));
+    }
+    final diags:Array<JsonValue> = [];
+    for (d in evaluated.diagnostics) {
+      final sev = switch d.severity {
+        case Error: "error";
+        case Warning: "warning";
+      };
+      diags.push(Object(JsonObject.of([
+        JsonField("code", Text(d.code)),
+        JsonField("id", Text(d.id)),
+        JsonField("severity", Text(sev)),
+        JsonField("message", Text(d.message))
+      ])));
+    }
+    final movable:Array<JsonValue> = [for (id in evaluated.movableOccurrences) Text(id)];
+    final pendingTopo:Array<JsonValue> = [for (id in evaluated.pendingTopologyMates) Text(id)];
+    return Object(JsonObject.of([
+      JsonField("ok", Bool(true)),
+      JsonField("hasErrors", Bool(evaluated.hasErrors())),
+      JsonField("freeDofs", Integer(Int64.ofInt(evaluated.freeDofs))),
+      JsonField("movableOccurrences", List(movable)),
+      JsonField("pendingTopologyMates", List(pendingTopo)),
+      JsonField("diagnostics", List(diags)),
+      JsonField("poses", List(poses))
+    ]));
+  }
+
   /** Evaluate `machineId` (with any active session edits & joint overrides) and return a full JSON snapshot. */
   public function openMachine(machineId:String):JsonValue {
     final session = sessions.get(machineId);

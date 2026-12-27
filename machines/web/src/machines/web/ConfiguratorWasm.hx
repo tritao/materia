@@ -156,6 +156,9 @@ class ConfiguratorWasm {
       case "resetMachine":
         final id = getString(obj, "machineId");
         id == null ? makeError('Missing "machineId"') : cfg.resetMachine(id);
+      case "evaluateAssembly":
+        final source = getString(obj, "source");
+        source == null ? makeError('Missing "source"') : cfg.evaluateAssembly(source);
       default:
         makeError('Unknown op "$op"');
     };

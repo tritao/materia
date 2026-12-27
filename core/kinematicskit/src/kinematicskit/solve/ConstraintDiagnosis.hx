@@ -1,4 +1,4 @@
-package cadkit.solve;
+package kinematicskit.solve;
 
 /** Constraints that share one linear dependency; see `ConstraintDiagnosis`. */
 class DependencyGroup {

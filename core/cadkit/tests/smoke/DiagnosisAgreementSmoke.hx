@@ -4,8 +4,8 @@ import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
 import cadkit.sketch.SketchSolver;
 import cadkit.sketch.SolvedSketch;
-import cadkit.solve.ConstraintDiagnosis;
-import cadkit.solve.SparseRow;
+import kinematicskit.solve.ConstraintDiagnosis;
+import kinematicskit.solve.SparseRow;
 
 /**
   The sparse diagnosis (Gram Cholesky with dropped rows) and the dense one

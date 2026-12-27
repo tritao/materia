@@ -1,6 +1,6 @@
 package cadkit.sketch;
 
-import cadkit.solve.SparseRow;
+import kinematicskit.solve.SparseRow;
 
 /**
   Where `SketchEquations` writes Jacobian rows: reusable row storage, the

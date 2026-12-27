@@ -2201,6 +2201,56 @@ console.log(
     `${totalOverlayPoints} finite waypoints, bare-assembly toggle, live envelope diagnostics, URL variant/overlay persistence)`
 );
 
+// Verify unified geometric mate solver (coaxial + planar face_to_face) inside configurator.wasm (Wasm-GC)
+const geomAsm = `assembly "Wasm-GC Geometric Mate Check" #gm_wasm {
+  length_unit = "mm"
+  use "plate" { component = "parts/nema-mount-plate" version = "1.0.0" }
+  component "Base Plate" #base {
+    of = "plate"
+    grounded = true
+    x = 10mm
+    y = -20mm
+    z = 0mm
+    set "thickness" { value = 24mm }
+  }
+  component "Mated Plate" #top {
+    of = "plate"
+    grounded = false
+    x = 180mm
+    y = 95mm
+    z = 5mm
+  }
+  mate "FaceSeat" #m_seat {
+    from = "base.mount_face"
+    to = "top.base"
+    kind = "planar"
+    align = "face_to_face"
+  }
+  mate "BoreAlign" #m_bore {
+    from = "base.mount_face"
+    to = "top.base"
+    kind = "coaxial"
+  }
+}`;
+const geomRes = cfg.evaluateAssembly(geomAsm);
+assert(geomRes.ok === true && geomRes.hasErrors === false, `Wasm-GC geometric mate solve failed: ${JSON.stringify(geomRes)}`);
+assert(geomRes.freeDofs === 1, `expected freeDofs === 1 for planar+coaxial, got ${geomRes.freeDofs}`);
+assert(geomRes.diagnostics.length === 0, `expected 0 diagnostics for planar+coaxial, got ${JSON.stringify(geomRes.diagnostics)}`);
+assert(
+  geomRes.movableOccurrences.length === 1 && geomRes.movableOccurrences[0] === "top",
+  `expected movableOccurrences === ["top"], got ${JSON.stringify(geomRes.movableOccurrences)}`
+);
+const topEntry = geomRes.poses.find((p) => p.id === "top");
+assert(topEntry && topEntry.pose.length === 12, "missing solved pose for #top");
+assert(
+  Math.abs(topEntry.pose[0] - 10) < 1e-3 &&
+    Math.abs(topEntry.pose[1] - -20) < 1e-3 &&
+    Math.abs(topEntry.pose[2] - 24) < 1e-3 &&
+    Math.abs(topEntry.pose[11] - -1) < 1e-4,
+  `unexpected #top pose in Wasm-GC: ${JSON.stringify(topEntry.pose)}`
+);
+console.log("Wasm-GC geometric mate solver OK (coaxial + planar face_to_face, freeDofs=1, 0 diagnostics, <1e-3mm residual)");
+
 console.log(
   manifold
     ? "Wasm-GC + Manifold-WASM end-to-end checks PASSED (all 20 machines watertight, 10/10 .job.hxon overlays, CSG holes/cutouts, extrude/revolve profiles, units, formulas, 0-recompile FK joints, Binary STL export, shareable URL hash, BOM, lockfile, reset)"

@@ -7,6 +7,8 @@ name = "projectkit.authoring"
 
 [dependencies]
 "componentkit" = { workspace = true }
+"kinematicskit" = { workspace = true }
+"spatialkit" = { workspace = true }
 "haxeon-schema" = { workspace = true }
 "haxeon-document" = { workspace = true }
 "haxeon-expression" = { workspace = true }

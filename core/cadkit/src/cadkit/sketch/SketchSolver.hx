@@ -1,8 +1,8 @@
 package cadkit.sketch;
 
 import cadkit.parametric.EvaluationCancelled;
-import cadkit.solve.ConstraintDiagnosis;
-import cadkit.solve.SparseRow;
+import kinematicskit.solve.ConstraintDiagnosis;
+import kinematicskit.solve.SparseRow;
 import std.collections.HashMap;
 
 /** Typed outcomes for non-throwing `SketchSolver.trySolve`. */
@@ -67,7 +67,7 @@ class SketchSolver {
     };
 
   /**
-    Test hook for `cadkit.solve.JacobianCheck`: the authored variables (point
+    Test hook for `kinematicskit.solve.JacobianCheck`: the authored variables (point
     x/y pairs, then radii) and the residuals and analytic Jacobian as
     functions of them, in sketch units, with each row's constraint and the
     residual a solve accepts as satisfied. Tangent sides and branches are

@@ -1092,6 +1092,79 @@ class MachinesWebConfiguratorTests {
     Expect.that(!getBool(asObject(dispatchEval.field("jobOverlay") ?? Null), "valid"));
   }
 
+  static function testGeometricMatesCoaxialAndPlanarInWasmGc():Void {
+    final cfg = MachineConfigurator.create().unwrap();
+    final asmSrc =
+      'assembly "Geometric Mate Web Check" #gm_web {
+  length_unit = "mm"
+  use "plate" { component = "parts/nema-mount-plate" version = "1.0.0" }
+  component "Base Plate" #base {
+    of = "plate"
+    grounded = true
+    x = 10mm
+    y = -20mm
+    z = 0mm
+    set "thickness" { value = 24mm }
+  }
+  component "Mated Plate" #top {
+    of = "plate"
+    grounded = false
+    x = 180mm
+    y = 95mm
+    z = 5mm
+  }
+  mate "FaceSeat" #m_seat {
+    from = "base.mount_face"
+    to = "top.base"
+    kind = "planar"
+    align = "face_to_face"
+  }
+  mate "BoreAlign" #m_bore {
+    from = "base.mount_face"
+    to = "top.base"
+    kind = "coaxial"
+  }
+}';
+    final res = asObject(cfg.evaluateAssembly(asmSrc));
+    Expect.that(getBool(res, "ok"));
+    Expect.that(!getBool(res, "hasErrors"));
+    Expect.equal(getInt(res, "freeDofs"), 1);
+    final diags = asList(res.field("diagnostics") ?? Null);
+    Expect.equal(diags.length, 0);
+    final movable = asList(res.field("movableOccurrences") ?? Null);
+    Expect.equal(movable.length, 1);
+    final poses = asList(res.field("poses") ?? Null);
+    Expect.equal(poses.length, 2);
+    var topPose:Null<Array<JsonValue>> = null;
+    for (item in poses) {
+      final obj = asObject(item);
+      if (getString(obj, "id") == "top") {
+        topPose = asList(obj.field("pose") ?? Null);
+      }
+    }
+    Expect.that(topPose != null && topPose.length == 12);
+    if (topPose != null) {
+      final ox = switch topPose[0] {
+        case Number(n): n;
+        default: -999.0;
+      };
+      final oy = switch topPose[1] {
+        case Number(n): n;
+        default: -999.0;
+      };
+      final oz = switch topPose[2] {
+        case Number(n): n;
+        default: -999.0;
+      };
+      final zz = switch topPose[11] {
+        case Number(n): n;
+        default: 0.0;
+      };
+      Expect.that(Math.abs(ox - 10.0) < 1e-3 && Math.abs(oy - (-20.0)) < 1e-3 && Math.abs(oz - 24.0) < 1e-3);
+      Expect.that(Math.abs(zz - (-1.0)) < 1e-4);
+    }
+  }
+
   static function main():Int {
     return TestRun.run([
       TestCase("allTwentyMachinesLoadPinnedWithBomAndPreview", testAllTwentyMachinesLoadPinnedWithBomAndPreview),
@@ -1102,7 +1175,8 @@ class MachinesWebConfiguratorTests {
       TestCase("linearAndCircularPatternEncoding", testLinearAndCircularPatternEncoding),
       TestCase("profileBulgeArcsRoundedRectAndSlotEncoding", testProfileBulgeArcsRoundedRectAndSlotEncoding),
       TestCase("allTenJobOverlaysAndVariantSwitching", testAllTenJobOverlaysAndVariantSwitching),
-      TestCase("jobOverlayLiveEnvelopeValidationFailure", testJobOverlayLiveEnvelopeValidationFailure)
+      TestCase("jobOverlayLiveEnvelopeValidationFailure", testJobOverlayLiveEnvelopeValidationFailure),
+      TestCase("geometricMatesCoaxialAndPlanarInWasmGc", testGeometricMatesCoaxialAndPlanarInWasmGc)
     ]);
   }
 }

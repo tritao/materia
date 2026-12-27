@@ -56,6 +56,11 @@ schema "assembly" {
     field "yaw" { type = "quantity:angle" default = 0deg }
     field "pitch" { type = "quantity:angle" default = 0deg }
     field "roll" { type = "quantity:angle" default = 0deg }
+    field "grounded" {
+      type = "Null<Bool>"
+      required = false
+      description = "Explicitly fix this occurrence in world space; when omitted, explicit x/y/z/yaw/pitch/roll poses act as grounded seeds."
+    }
   }
   block "host" {
     labels = 1
@@ -125,6 +130,16 @@ schema "assembly" {
       type = "Null<Any>"
       required = false
       description = "Optional home joint coordinate (mm for prismatic, deg for revolute/continuous; default 0)."
+    }
+    field "distance" {
+      type = "Null<Any>"
+      required = false
+      description = "Optional target distance for 'distance' or 'planar' mates (length quantity e.g. 25mm, or bare number in mm)."
+    }
+    field "angle" {
+      type = "Null<Any>"
+      required = false
+      description = "Optional target angle for 'angle' mates (angle quantity e.g. 45deg / 0.785rad, or bare number in deg)."
     }
   }
   block "connection" {

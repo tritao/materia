@@ -2664,3 +2664,248 @@ assembly "Kin" {
   Expect.that(Math.abs(lines[0].quantity - 6000.375) < 1e-6,
     'expected 6000.375 without 32-bit int overflow, got ${lines[0].quantity}');
 }
+
+@:test function geometricMatesCoaxialAndPlanarTrackParamChanges():Void {
+  final reg = ComponentRegistry();
+  final baseDesc = ComponentDescriptor({id: "geom.base", label: "Housing Base", version: "1.0", sourceKind: Code}, [
+    InputSpec("height", "quantity:length", Number(40.0, "length"), "mm")
+  ], [], (inputs, _) -> {
+    final h = switch inputs.get("height") {
+      case Number(n, _): n;
+      default: 40.0;
+    };
+    Ok(Blueprint("geom.base", "1.0", FeatureGraph([]), [
+      BlueprintPort.datum("bore", "cadkit.axis", BlueprintPose.translate(25.0, -10.0, h)),
+      BlueprintPort.datum("face", "cadkit.face", BlueprintPose.translate(25.0, -10.0, h))
+    ], [], []));
+  });
+  final bearingDesc = ComponentDescriptor({
+    id: "geom.bearing",
+    label: "Flanged Bearing",
+    version: "1.0",
+    sourceKind: Code
+  }, [], [], (_, _) -> {
+    Ok(Blueprint("geom.bearing", "1.0", FeatureGraph([]), [
+      BlueprintPort.datum("shaft", "cadkit.axis", BlueprintPose.identity()),
+      BlueprintPort.datum("flange", "cadkit.face", BlueprintPose.identity())
+    ], [], []));
+  });
+  reg.register(baseDesc).unwrap();
+  reg.register(bearingDesc).unwrap();
+
+  final src =
+    'assembly "Bearing Housing" #bh {
+  length_unit = "mm"
+  use "base" { component = "geom.base" version = "1.0" }
+  use "bearing" { component = "geom.bearing" version = "1.0" }
+  param "housing_h" #housing_h { value = 40mm }
+  component "Base" #base {
+    of = "base"
+    grounded = true
+    set "height" { value = #housing_h.value }
+  }
+  component "Bearing" #bearing {
+    of = "bearing"
+    grounded = false
+    x = 120mm
+    y = 80mm
+    z = 5mm
+  }
+  mate "Seat" #m_seat {
+    from = "base.face"
+    to = "bearing.flange"
+    kind = "planar"
+    align = "face_to_face"
+  }
+  mate "Bore" #m_bore {
+    from = "base.bore"
+    to = "bearing.shaft"
+    kind = "coaxial"
+  }
+}';
+
+  final ev1 = ComponentAssembly.open(src, reg).unwrap();
+  Expect.that(!ev1.hasErrors(), "planar + coaxial assembly has no errors");
+  Expect.equal(ev1.diagnostics.length, 0);
+  Expect.equal(ev1.freeDofs, 1);
+  Expect.equal(ev1.movableOccurrences.length, 1);
+  Expect.equal(ev1.movableOccurrences[0], "bearing");
+  Expect.that(ev1.constraintDiagnosis != null);
+  final p1 = ev1.occurrence("bearing")?.pose ?? throw Exception("Missing bearing pose");
+  Expect.that(Math.abs(p1.ox - 25.0) < 1e-3 && Math.abs(p1.oy - (-10.0)) < 1e-3 && Math.abs(p1.oz - 40.0) < 1e-3,
+    'bearing seated at (25, -10, 40), got (${p1.ox}, ${p1.oy}, ${p1.oz})');
+  Expect.that(Math.abs(p1.zz - (-1.0)) < 1e-4, 'face_to_face flips bearing Z to -1, got ${p1.zz}');
+
+  // Change housing height parameter from 40mm to 75mm -> bearing tracks automatically!
+  final updatedSrc = ComponentAssembly.applyParams(src, ["housing_h" => Number(75.0, "length")]).unwrap();
+  final ev2 = ComponentAssembly.open(updatedSrc, reg).unwrap();
+  Expect.that(!ev2.hasErrors());
+  Expect.equal(ev2.diagnostics.length, 0);
+  final p2 = ev2.occurrence("bearing")?.pose ?? throw Exception("Missing updated bearing pose");
+  Expect.that(Math.abs(p2.ox - 25.0) < 1e-3 && Math.abs(p2.oy - (-10.0)) < 1e-3 && Math.abs(p2.oz - 75.0) < 1e-3,
+    'bearing tracks updated height z=75mm, got (${p2.ox}, ${p2.oy}, ${p2.oz})');
+  Expect.that(Math.abs(p2.zz - (-1.0)) < 1e-4);
+}
+
+@:test function geometricMatesParallelDistanceAndAngleWithUnits():Void {
+  final reg = ComponentRegistry();
+  final blockDesc = ComponentDescriptor({id: "geom.block", label: "Block", version: "1.0", sourceKind: Code}, [], [],
+    (_, _) -> {
+      Ok(Blueprint("geom.block", "1.0", FeatureGraph([]), [
+        BlueprintPort.datum("ref", "cadkit.frame", BlueprintPose.identity())
+      ], [], []));
+    });
+  reg.register(blockDesc).unwrap();
+
+  final src =
+    'assembly "Geometric Units" #gu {
+  length_unit = "mm"
+  use "blk" { component = "geom.block" version = "1.0" }
+  component "Base" #base { of = "blk" grounded = true }
+  component "DistPart" #p_dist { of = "blk" grounded = false }
+  component "AngPart" #p_ang { of = "blk" grounded = false }
+  component "PerpPart" #p_perp { of = "blk" grounded = false }
+  mate #m_dist { from = "base.ref" to = "p_dist.ref" kind = "distance" distance = 25mm }
+  mate #m_par { from = "base.ref" to = "p_dist.ref" kind = "parallel" }
+  mate #m_ang { from = "base.ref" to = "p_ang.ref" kind = "angle" angle = 45deg }
+  mate #m_perp { from = "base.ref" to = "p_perp.ref" kind = "perpendicular" }
+}';
+
+  final ev = ComponentAssembly.open(src, reg).unwrap();
+  Expect.that(!ev.hasErrors(), "parallel + distance + angle + perpendicular has no errors");
+  Expect.equal(ev.diagnostics.length, 0);
+
+  final pDist = ev.occurrence("p_dist")?.pose ?? throw Exception("Missing p_dist");
+  final dist = Math.sqrt(pDist.ox * pDist.ox + pDist.oy * pDist.oy + pDist.oz * pDist.oz);
+  Expect.that(Math.abs(dist - 25.0) < 1e-3, 'distance == 25mm, got $dist');
+  Expect.that(Math.abs(Math.abs(pDist.zz) - 1.0) < 1e-4, 'parallel Z axis, got ${pDist.zz}');
+
+  final pAng = ev.occurrence("p_ang")?.pose ?? throw Exception("Missing p_ang");
+  final angDeg = Math.acos(Math.min(1.0, Math.max(-1.0, pAng.zz))) * 180.0 / Math.PI;
+  Expect.that(Math.abs(angDeg - 45.0) < 1e-3, 'angle == 45deg, got $angDeg');
+
+  final pPerp = ev.occurrence("p_perp")?.pose ?? throw Exception("Missing p_perp");
+  Expect.that(Math.abs(pPerp.zz) < 1e-4, 'perpendicular Z dot Z == 0, got ${pPerp.zz}');
+}
+
+@:test function closedKinematicLoopsFourBarAndDualRailConverge():Void {
+  final reg = ComponentRegistry();
+  final barDesc = ComponentDescriptor({id: "loop.bar", label: "Bar", version: "1.0", sourceKind: Code}, [
+    InputSpec("length", "quantity:length", Number(50.0, "length"), "mm")
+  ], [], (inputs, _) -> {
+    final len = switch inputs.get("length") {
+      case Number(n, _): n;
+      default: 50.0;
+    };
+    Ok(Blueprint("loop.bar", "1.0", FeatureGraph([]), [
+      BlueprintPort.datum("a", "cadkit.pin", BlueprintPose.identity()),
+      BlueprintPort.datum("b", "cadkit.pin", BlueprintPose.translate(len, 0.0, 0.0))
+    ], [], []));
+  });
+  reg.register(barDesc).unwrap();
+
+  final fourBarSrc =
+    'assembly "Four Bar" #fb {
+  length_unit = "mm"
+  use "bar" { component = "loop.bar" version = "1.0" }
+  component "Ground" #ground {
+    of = "bar"
+    grounded = true
+    set "length" { value = 100mm }
+  }
+  component "Crank" #crank {
+    of = "bar"
+    set "length" { value = 40mm }
+  }
+  component "Coupler" #coupler {
+    of = "bar"
+    set "length" { value = 90mm }
+  }
+  component "Rocker" #rocker {
+    of = "bar"
+    set "length" { value = 60mm }
+  }
+  mate #j1 { from = "ground.a" to = "crank.a" kind = "revolute" axis = "z" value = 60deg }
+  mate #j2 { from = "crank.b" to = "coupler.a" kind = "revolute" axis = "z" }
+  mate #j4 { from = "ground.b" to = "rocker.a" kind = "revolute" axis = "z" }
+  mate #j3 { from = "coupler.b" to = "rocker.b" kind = "revolute" axis = "z" }
+}';
+
+  final ev = ComponentAssembly.open(fourBarSrc, reg).unwrap();
+  Expect.that(!ev.hasErrors(), "4-bar closed loop converges without errors");
+  Expect.equal(ev.diagnostics.length, 0);
+  Expect.equal(ev.freeDofs, 0);
+
+  final couplerP = ev.occurrence("coupler")?.pose ?? throw Exception("Missing coupler");
+  final rockerP = ev.occurrence("rocker")?.pose ?? throw Exception("Missing rocker");
+  final endC = couplerP.transformPoint(90.0, 0.0, 0.0);
+  final endR = rockerP.transformPoint(60.0, 0.0, 0.0);
+  final gap = Math.sqrt((endC.x - endR.x) * (endC.x - endR.x) + (endC.y - endR.y) * (endC.y - endR.y)
+    + (endC.z - endR.z) * (endC.z - endR.z));
+  Expect.that(gap < 1e-3, '4-bar loop closure gap < 1e-3mm (got $gap)');
+
+  // Scrubbing driven crank j1 to 90deg via withJointValues keeps the loop closed!
+  final ev90 = ev.withJointValues(["j1" => 90.0], reg).unwrap();
+  Expect.that(!ev90.hasErrors());
+  final coupler90 = ev90.occurrence("coupler")?.pose ?? throw Exception("Missing coupler at 90deg");
+  final rocker90 = ev90.occurrence("rocker")?.pose ?? throw Exception("Missing rocker at 90deg");
+  final endC90 = coupler90.transformPoint(90.0, 0.0, 0.0);
+  final endR90 = rocker90.transformPoint(60.0, 0.0, 0.0);
+  final gap90 = Math.sqrt((endC90.x - endR90.x) * (endC90.x - endR90.x) + (endC90.y - endR90.y) * (endC90.y - endR90.y)
+    + (endC90.z - endR90.z) * (endC90.z - endR90.z));
+  Expect.that(gap90 < 1e-3, '4-bar loop at 90deg closes within 1e-3mm (got $gap90)');
+  Expect.that(Math.abs(endC90.x - endC.x) > 1.0, "4-bar moved cleanly when crank scrubbed from 60deg to 90deg");
+}
+
+@:test function conflictingImpliedAndPendingTopologyMateDiagnostics():Void {
+  final reg = fullRegistry();
+  final plateDesc = ComponentDescriptor({id: "diag.plate", label: "Plate", version: "1.0", sourceKind: Code}, [], [],
+    (_, _) -> {
+      Ok(Blueprint("diag.plate", "1.0", FeatureGraph([]), [
+        BlueprintPort.datum("face", "cadkit.face", BlueprintPose.identity())
+      ], [], []));
+    });
+  reg.register(plateDesc).unwrap();
+
+  // 1. Conflicting mates emit `assembly.conflictingMate` Error.
+  final conflictSrc =
+    'assembly "Conflict" #cf {
+  use "plate" { component = "diag.plate" version = "1.0" }
+  component "Base" #base { of = "plate" grounded = true }
+  component "Top" #top { of = "plate" grounded = false }
+  mate #m1 { from = "base.face" to = "top.face" kind = "planar" distance = 10mm }
+  mate #m2 { from = "base.face" to = "top.face" kind = "planar" distance = 25mm }
+}';
+  final evConflict = ComponentAssembly.open(conflictSrc, reg).unwrap();
+  Expect.that(evConflict.hasErrors(), "conflicting planar mates emit error");
+  Expect.that(evConflict.diagnostics.exists(d -> d.code == "assembly.conflictingMate" && d.severity == Error),
+    "emits assembly.conflictingMate error");
+
+  // 2. Truly redundant mate emits `assembly.impliedMate` Warning (not Error).
+  final impliedSrc =
+    'assembly "Implied" #imp {
+  use "plate" { component = "diag.plate" version = "1.0" }
+  component "Base" #base { of = "plate" grounded = true }
+  component "Top" #top { of = "plate" grounded = false }
+  mate #m_full { from = "base.face" to = "top.face" kind = "coincident" }
+  mate #m_extra { from = "base.face" to = "top.face" kind = "parallel" }
+}';
+  final evImplied = ComponentAssembly.open(impliedSrc, reg).unwrap();
+  Expect.that(!evImplied.hasErrors(), "implied mate is Warning, not Error");
+  Expect.that(evImplied.diagnostics.exists(d -> d.code == "assembly.impliedMate" && d.id == "m_extra"
+    && d.severity == Warning), "m_extra flagged as assembly.impliedMate warning");
+
+  // 3. Mate referencing a TopologyAnchor port is tracked in `pendingTopologyMates`.
+  final topoSrc =
+    'assembly "Pending Topo" #pt {
+  use "servo" { component = "acme.servo" version = "1.0" }
+  use "lug" { component = "acme.lug" version = "1.0" }
+  component "Servo" #s1 { of = "servo" grounded = true }
+  component "Lug" #l1 { of = "lug" x = 100mm y = 0mm z = 0mm }
+  mate #m_topo { from = "s1.flange" to = "l1.base" kind = "planar" }
+}';
+  final evTopo = ComponentAssembly.open(topoSrc, reg).unwrap();
+  Expect.that(!evTopo.hasErrors(), "pending TopologyAnchor mate produces no false errors");
+  Expect.equal(evTopo.pendingTopologyMates.length, 1);
+  Expect.equal(evTopo.pendingTopologyMates[0], "m_topo");
+}

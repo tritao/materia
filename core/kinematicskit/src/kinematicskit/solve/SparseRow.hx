@@ -1,4 +1,4 @@
-package cadkit.solve;
+package kinematicskit.solve;
 
 /** One Jacobian row as (variable, entry) pairs; a variable may repeat and its entries then add. */
 struct SparseRow {

@@ -307,7 +307,8 @@ class AssemblyLoopSmoke {
       'the excavator\'s four closures are consistent and redundant only by design: ${groups(excavator.report)}');
   }
 
-  static function groups(report:Null<cadkit.solve.ConstraintDiagnosis.DiagnosisReport>):String return report == null
+  static function groups(report:Null<kinematicskit.solve.ConstraintDiagnosis.DiagnosisReport>):String return report
+    == null
     ? "none" : [for (group in report.dependencyGroups) group.toString()].join(" ");
 
   /** Driven joints are inputs; the dependent coordinates of every loop are derived from them. */

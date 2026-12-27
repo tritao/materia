@@ -252,9 +252,21 @@ class KinematicModelBuilder {
       ay: ay,
       az: az,
       tolerance: tolerance,
-      value: value
+      value: value,
+      axisSign: 0.0
     });
     return closures.length - 1;
+  }
+
+  /**
+   * Optional oriented axis alignment for `Planar`, `Parallel`, or `Cylindrical` closures:
+   * `+1` requires matching axis direction (`a·b = +1`), `-1` requires opposing (`a·b = -1`),
+   * and `0` (default) accepts either parallel or anti-parallel axes.
+   */
+  public function setClosureAxisSign(closure:Int, sign:Float):Void {
+    if (closure < 0 || closure >= closures.length) throw 'Kinematic closure index $closure is out of range';
+    final normalized = if (sign > 0.0) 1.0 else if (sign < 0.0) -1.0 else 0.0;
+    closures[closure].axisSign = normalized;
   }
 
   /** Typed builder for a `ClosureKind.Distance` closure with `Length` target and optional tolerance. */
@@ -541,6 +553,7 @@ class KinematicModelBuilder {
     parts.closureAxis = closureAxes();
     parts.closureTolerance = [for (closure in closures) closure.tolerance];
     parts.closureValue = [for (closure in closures) closure.value];
+    parts.closureAxisSign = [for (closure in closures) closure.axisSign];
     return KinematicModel(parts);
   }
 
@@ -621,5 +634,6 @@ private typedef ClosureSpec = {
   ay:Float,
   az:Float,
   tolerance:Null<Float>,
-  value:Float
+  value:Float,
+  axisSign:Float
 }

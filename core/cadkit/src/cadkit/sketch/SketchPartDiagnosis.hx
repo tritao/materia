@@ -1,8 +1,8 @@
 package cadkit.sketch;
 
-import cadkit.solve.ConstraintDiagnosis;
-import cadkit.solve.ConstraintDiagnosis.RowStructure;
-import cadkit.solve.SparseRow;
+import kinematicskit.solve.ConstraintDiagnosis;
+import kinematicskit.solve.ConstraintDiagnosis.RowStructure;
+import kinematicskit.solve.SparseRow;
 
 /** A part's diagnosis (`ConstraintDiagnosis`) and its witness pose (plan decision CS-D6). */
 class SketchPartDiagnosis {

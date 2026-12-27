@@ -1,6 +1,6 @@
 package cadkit.sketch;
 
-import cadkit.solve.SparseRow;
+import kinematicskit.solve.SparseRow;
 
 /**
   Each sketch constraint kind's residual and analytic Jacobian block, side by

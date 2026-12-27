@@ -1,9 +1,9 @@
 package cadkit.modeling;
 
 import cadkit.modeling.AssemblySolve.AssemblySolveOptions;
-import cadkit.solve.ConstraintDiagnosis;
 import kinematicskit.ClosureTask;
 import kinematicskit.KinematicProblem;
+import kinematicskit.solve.ConstraintDiagnosis;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyDefinition.KinematicJoint;

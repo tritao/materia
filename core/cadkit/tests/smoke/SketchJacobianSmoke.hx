@@ -4,7 +4,7 @@ import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
 import cadkit.sketch.SketchSolver;
-import cadkit.solve.JacobianCheck;
+import kinematicskit.solve.JacobianCheck;
 
 /** Every sketch constraint kind's analytic Jacobian agrees with central differences. */
 class SketchJacobianSmoke {

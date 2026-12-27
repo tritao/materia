@@ -1,4 +1,4 @@
-package cadkit.solve;
+package kinematicskit.solve;
 
 /**
   Sparse symmetric positive-definite solves for constraint systems. A

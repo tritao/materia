@@ -1,6 +1,6 @@
 package cadkit.sketch;
 
-import cadkit.solve.ConstraintDiagnosis;
+import kinematicskit.solve.ConstraintDiagnosis;
 
 /** Fields used to construct a `SolveDiagnostic`. */
 typedef SolveDiagnosticData = {

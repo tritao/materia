@@ -1,12 +1,12 @@
 package cadkit.modeling;
 
-import cadkit.solve.ConstraintDiagnosis;
-import cadkit.solve.SparseRow;
 import kinematicskit.ClosureTask;
 import kinematicskit.KinematicProblem;
 import kinematicskit.KinematicSnapshot;
 import kinematicskit.KinematicState;
 import kinematicskit.RootMotion;
+import kinematicskit.solve.ConstraintDiagnosis;
+import kinematicskit.solve.SparseRow;
 
 /**
   The rows of a closure (or mate) problem at a state, diagnosed over the

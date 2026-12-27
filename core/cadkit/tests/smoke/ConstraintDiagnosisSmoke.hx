@@ -1,5 +1,5 @@
-import cadkit.solve.ConstraintDiagnosis;
-import cadkit.solve.SparseRow;
+import kinematicskit.solve.ConstraintDiagnosis;
+import kinematicskit.solve.SparseRow;
 
 /** Rank, dependency groups and feasibility on hand-built Jacobians whose answers are known. */
 class ConstraintDiagnosisSmoke {

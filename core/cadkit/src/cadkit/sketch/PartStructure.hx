@@ -1,6 +1,6 @@
 package cadkit.sketch;
 
-import cadkit.solve.ConstraintDiagnosis;
+import kinematicskit.solve.ConstraintDiagnosis;
 
 /**
   What a sketch part's structure fixes, kept in its `SolvedSketch` so a

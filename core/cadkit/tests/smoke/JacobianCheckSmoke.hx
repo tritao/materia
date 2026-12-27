@@ -1,4 +1,4 @@
-import cadkit.solve.JacobianCheck;
+import kinematicskit.solve.JacobianCheck;
 
 /** The finite-difference oracle accepts correct Jacobians and points at a wrong entry. */
 class JacobianCheckSmoke {

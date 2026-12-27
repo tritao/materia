@@ -7,6 +7,7 @@ import componentkit.ComponentDescriptor;
 import componentkit.ComponentDiagnostic;
 import componentkit.ComponentRegistry;
 import componentkit.QuantityUnits;
+import kinematicskit.solve.ConstraintDiagnosis.DiagnosisReport;
 import std.collections.ReadonlyArray;
 import std.document.Document;
 import std.expression.Context;
@@ -92,6 +93,8 @@ struct AssemblyComponentInput {
   @:QuantityMeta("angle")
   @:Default("0deg")
   public final roll:Quantity;
+  @:Doc("Explicitly fix this occurrence in world space; when omitted, explicit x/y/z/yaw/pitch/roll poses act as grounded seeds.")
+  public final grounded:Null<Bool>;
   public final set:Array<AssemblyAssignInput>;
   public final host:Array<AssemblyAssignInput>;
 }
@@ -126,6 +129,10 @@ struct AssemblyMateInput {
   public final value:Null<JsonValue>;
   @:Doc("Optional home joint coordinate (mm for prismatic, deg for revolute/continuous; default 0).")
   public final home:Null<JsonValue>;
+  @:Doc("Optional target distance for 'distance' or 'planar' mates (length quantity e.g. 25mm, or bare number in mm).")
+  public final distance:Null<JsonValue>;
+  @:Doc("Optional target angle for 'angle' mates (angle quantity e.g. 45deg / 0.785rad, or bare number in deg).")
+  public final angle:Null<JsonValue>;
 }
 
 /** Typed schema contract for one `connection` block inside `.assembly.hxon`. */
@@ -243,7 +250,8 @@ typedef ResolvedOccurrenceSpec = {
   blueprint:Null<Blueprint>,
   hash:Null<String>,
   diagnostics:Array<ComponentDiagnostic>,
-  ?hasExplicitPose:Bool
+  ?hasExplicitPose:Bool,
+  ?grounded:Null<Bool>
 }
 
 /** One placed occurrence whose `use` package resolved against the scoped ComponentRegistry. */
@@ -266,6 +274,7 @@ class ResolvedOccurrence {
   public final hash:Null<String>;
   public final diagnostics:ReadonlyArray<ComponentDiagnostic>;
   public final hasExplicitPose:Bool;
+  public final grounded:Null<Bool>;
 
   public function new(spec:ResolvedOccurrenceSpec) {
     id = spec.id;
@@ -286,6 +295,7 @@ class ResolvedOccurrence {
     hash = spec.hash;
     diagnostics = spec.diagnostics;
     hasExplicitPose = spec.hasExplicitPose ?? true;
+    grounded = spec.grounded;
   }
 
   internal function withPose(nextPose:BlueprintPose):ResolvedOccurrence {
@@ -307,7 +317,8 @@ class ResolvedOccurrence {
       blueprint: blueprint,
       hash: hash,
       diagnostics: [for (d in diagnostics) d],
-      hasExplicitPose: hasExplicitPose
+      hasExplicitPose: hasExplicitPose,
+      grounded: grounded
     });
   }
 }
@@ -374,10 +385,20 @@ struct AssemblyMate {
   public final offsetX:Float = 0.0;
   public final offsetY:Float = 0.0;
   public final offsetZ:Float = 0.0;
+  public final distance:Null<Float> = null;
+  public final angle:Null<Float> = null;
+  public final explicitAlign:Bool = false;
+  public final explicitValue:Bool = false;
 
   public function isKinematic():Bool {
     final k = kind.trim().toLowerCase();
     return k == "prismatic" || k == "revolute" || k == "continuous";
+  }
+
+  public function isGeometric():Bool {
+    final k = kind.trim().toLowerCase();
+    return k == "coincident" || k == "coaxial" || k == "planar" || k == "parallel" || k == "perpendicular"
+      || k == "distance" || k == "angle" || k == "spherical";
   }
 
   public function hasLimits():Bool
@@ -387,7 +408,7 @@ struct AssemblyMate {
 
   internal function withValue(nextValue:Float):AssemblyMate {
     return AssemblyMate(id, label, from, to, kind, offset, axis, axisX, axisY, axisZ, min, max, nextValue, home,
-      align, roll, offsetX, offsetY, offsetZ);
+      align, roll, offsetX, offsetY, offsetZ, distance, angle, explicitAlign, true);
   }
 }
 
@@ -553,7 +574,11 @@ typedef EvaluatedAssemblyData = {
   ports:Array<AssemblyPromotedPort>,
   diagnostics:Array<ComponentDiagnostic>,
   ?restPoses:Map<String, BlueprintPose>,
-  ?rigidChildren:Map<String, Array<String>>
+  ?rigidChildren:Map<String, Array<String>>,
+  ?constraintDiagnosis:Null<DiagnosisReport>,
+  ?freeDofs:Int,
+  ?movableOccurrences:Array<String>,
+  ?pendingTopologyMates:Array<String>
 }
 
 /** Pure-data evaluated view of a fixed-grammar HXON assembly against a scoped ComponentRegistry. */
@@ -572,6 +597,10 @@ class EvaluatedAssembly {
   public final bomItems:ReadonlyArray<AssemblyBomItem>;
   public final ports:ReadonlyArray<AssemblyPromotedPort>;
   public final diagnostics:ReadonlyArray<ComponentDiagnostic>;
+  public final constraintDiagnosis:Null<DiagnosisReport>;
+  public final freeDofs:Int;
+  public final movableOccurrences:ReadonlyArray<String>;
+  public final pendingTopologyMates:ReadonlyArray<String>;
 
   final usesByAlias:Map<String, AssemblyUse>;
   final paramsByName:Map<String, AssemblyParam>;
@@ -597,6 +626,10 @@ class EvaluatedAssembly {
     bomItems = data.bomItems;
     ports = data.ports;
     diagnostics = data.diagnostics;
+    constraintDiagnosis = data.constraintDiagnosis;
+    freeDofs = data.freeDofs ?? 0;
+    movableOccurrences = data.movableOccurrences ?? [];
+    pendingTopologyMates = data.pendingTopologyMates ?? [];
     usesByAlias = Map();
     for (u in data.uses) {
       if (!usesByAlias.exists(u.alias)) usesByAlias.set(u.alias, u);

@@ -1,10 +1,10 @@
 import cadkit.modeling.AssemblyKinematics;
-import cadkit.solve.JacobianCheck;
 import kinematicskit.ClosureTask;
 import kinematicskit.KinematicProblem;
 import kinematicskit.KinematicSnapshot;
 import kinematicskit.KinematicState;
 import kinematicskit.LevenbergMarquardt;
+import kinematicskit.solve.JacobianCheck;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
