@@ -2,6 +2,7 @@ package processkit.session;
 
 import materia.project.SceneArtifact.SceneArtifactMobileBase;
 import materia.project.SceneArtifact.SceneArtifactMobileEnergy;
+import processkit.session.DeclarativeMissionPlayer.DeclarativeMissionJob;
 import processkit.session.MissionCellServices.MissionPower;
 import processkit.session.SessionClaim.SessionClaimKind;
 import processkit.session.SessionClaim.SessionClaims;
@@ -37,14 +38,26 @@ private final class PartCarriersSlot {
   public function new(value:Map<String, SimulationAssemblyParts.SimulationPartCarrier>) this.value = value;
 }
 
+private final class DeclarativeMissionJobSlot {
+  public final value:DeclarativeMissionJob;
+
+  public function new(value:DeclarativeMissionJob) this.value = value;
+
+  public static function wrap(value:DeclarativeMissionJob):Any return DeclarativeMissionJobSlot(value);
+}
+
 /**
  * Runs one program per robot controller, with the screw feeders, blow feeds and battery it needs, and lays the weld
  * metal of the one program that welds.
  */
 class MissionSessionProvider implements SessionProvider {
   public static inline final ID = "missions";
+  public static inline final DECLARATIVE_ID = "missions-declarative";
   public static inline final BEADS_ID = "weld-beads";
   public static inline final POWER_ID = "mobile-power";
+  /** Declarative `robotMission` overlay supplied by an attached `.job.hxon` document. */
+  public static final DECLARATIVE_JOB = SessionKey<DeclarativeMissionJob>("missions.declarativeJob",
+    raw -> (raw as? DeclarativeMissionJobSlot)?.value, DeclarativeMissionJobSlot.wrap);
   /** The cell services the application supplies to its missions. */
   public static final SERVICES = SessionKey<MissionCellServices>("missions.services",
     raw -> (raw as? MissionCellServicesSlot)?.value, value -> MissionCellServicesSlot(value));
@@ -79,6 +92,19 @@ class MissionSessionProvider implements SessionProvider {
     if (missions.length > 1) throw "The cell runs several programs; name the controller whose program is wanted";
     return missions.length == 0 ? null : missions[0];
   }
+
+  /** The project's declarative robotic mission player, or null when none is active. */
+  public static function declarativePlayer(members:SessionMembers):Null<DeclarativeMissionPlayer> {
+    for (member in members.membersOf(DECLARATIVE_ID)) {
+      return member as? DeclarativeMissionPlayer
+        ?? throw Exception("Expected DeclarativeMissionPlayer session member");
+    }
+    return null;
+  }
+
+  /** Why the project's declarative mission stopped, or null while it runs or when there is none. */
+  public static function declarativeFailure(members:SessionMembers):Null<String>
+    return declarativePlayer(members)?.failure;
 
   /** The battery model of the cell's mobile robot, or null when it has none. */
   public static function power(members:SessionMembers):Null<MissionPowerMember> {
@@ -258,5 +284,15 @@ class MissionSessionProvider implements SessionProvider {
     }
 
     if (power != null) build.add(POWER_ID, power, SessionOrder.POWER);
+
+    if (programs.length == 0) {
+      final declarative = build.get(DECLARATIVE_JOB);
+      final assemblyRobot = build.assembly;
+      if (declarative != null && assemblyRobot != null && build.membersOf(DECLARATIVE_ID).length == 0) {
+        build.claim(assemblyRobot.robot.id(), SessionClaimKind.Mission);
+        build.add(DECLARATIVE_ID, DeclarativeMissionPlayer(declarative, assemblyRobot, build.session),
+          SessionOrder.MISSIONS);
+      }
+    }
   }
 }

@@ -61,6 +61,8 @@ class ExtensionCatalog {
     register(MachiningJobExtension());
     register(PrintJobExtension());
     register(WireCutJobExtension());
+    register(MissionJobExtension());
+    register(PressBrakeJobExtension());
   }
 
   /** Shared process-wide catalog populated by the application or CLI composition root. */

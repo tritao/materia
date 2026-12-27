@@ -1,0 +1,76 @@
+// Declarative CNC load/unload machine-tending mission overlay for the Multi-Machine CNC Tending Cell.
+robotMission "CNC Billet Load-Unload Cycle" {
+  version = 1
+  units = "mm"
+
+  machine {
+    tool_port = "robot_tcp"
+    work_origin_port = "infeed_surface"
+    robot_occurrence = "robot_arm_unit"
+    worktable_occurrence = "infeed_table"
+  }
+
+  joint "drawer" {
+    joint = "j_tending_drawer"
+    kind = "prismatic"
+  }
+
+  workspace "Tending Cell Work Envelope" {
+    x = 600mm
+    y = 800mm
+    z = 400mm
+    max_reach = 850mm
+    origin = [0mm, 0mm, 0mm]
+  }
+
+  tool "Electric 2-Jaw Tending Gripper" {
+    mode = "tending"
+    speed = 250
+    payload = 3.5kg
+  }
+
+  cycle {
+    repeat = 1
+    approach_clearance = 40mm
+    dwell_default = 0.2s
+  }
+
+  step "Home Tending Arm" #s1 {
+    kind = "home"
+    pose = [0mm, 0mm, 240mm]
+    target "drawer" { value = 100mm }
+  }
+
+  step "Extend Billet Drawer & Approach" #s2 {
+    kind = "move"
+    pose = [-180mm, -120mm, 140mm]
+    target "drawer" { value = 180mm }
+  }
+
+  step "Pick Raw 6061 Billet" #s3 {
+    kind = "pick"
+    pose = [-180mm, -120mm, 30mm]
+    duration = 0.2s
+    target "drawer" { value = 180mm }
+  }
+
+  step "Load Billet into CNC Vise" #s4 {
+    kind = "tend"
+    pose = [220mm, 120mm, 120mm]
+    duration = 0.3s
+    target "drawer" { value = 40mm }
+  }
+
+  step "Unload Finished Part to Tray" #s5 {
+    kind = "place"
+    pose = [-180mm, 120mm, 35mm]
+    duration = 0.2s
+    target "drawer" { value = 180mm }
+  }
+
+  step "Park Arm & Home Drawer" #s6 {
+    kind = "home"
+    pose = [0mm, 0mm, 240mm]
+    target "drawer" { value = 100mm }
+  }
+}

@@ -1,0 +1,79 @@
+// Declarative AMR waypoint navigation mission overlay for the Differential-Drive Mobile Robot.
+robotMission "Warehouse Aisle Patrol Loop" {
+  version = 1
+  units = "mm"
+
+  machine {
+    tool_port = "lidar_mount"
+    work_origin_port = "floor_contact"
+    robot_occurrence = "chassis"
+  }
+
+  joint "turret" {
+    joint = "j_turret_yaw"
+    kind = "revolute"
+  }
+
+  workspace "Warehouse Aisle Corridor" {
+    x = 12000mm
+    y = 6000mm
+    z = 500mm
+    origin = [0mm, 0mm, 0mm]
+  }
+
+  tool "AMR Differential Drive & LiDAR" {
+    mode = "mobile"
+    speed = 800
+    payload = 25kg
+  }
+
+  cycle {
+    repeat = 1
+    approach_clearance = 100mm
+    dwell_default = 0.2s
+  }
+
+  step "Charging Dock Origin" #s1 {
+    kind = "home"
+    pose = [0mm, 0mm, 0mm]
+    target "turret" { value = 0deg }
+  }
+
+  step "Aisle Waypoint North" #s2 {
+    kind = "navigate"
+    pose = [3000mm, 0mm, 0mm]
+    speed = 800
+    duration = 0.25s
+    target "turret" { value = 45deg }
+  }
+
+  step "LiDAR Rack Scan Dwell" #s3 {
+    kind = "dwell"
+    pose = [3000mm, 0mm, 0mm]
+    duration = 0.2s
+    target "turret" { value = 90deg }
+  }
+
+  step "Cross-Aisle Transit" #s4 {
+    kind = "navigate"
+    pose = [3000mm, 2000mm, 0mm]
+    speed = 650
+    duration = 0.25s
+    target "turret" { value = 0deg }
+  }
+
+  step "South Return Corridor" #s5 {
+    kind = "navigate"
+    pose = [0mm, 2000mm, 0mm]
+    speed = 800
+    duration = 0.25s
+    target "turret" { value = -90deg }
+  }
+
+  step "Return to Charging Dock" #s6 {
+    kind = "home"
+    pose = [0mm, 0mm, 0mm]
+    speed = 400
+    target "turret" { value = 0deg }
+  }
+}

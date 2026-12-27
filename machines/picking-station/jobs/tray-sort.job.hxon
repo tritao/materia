@@ -1,0 +1,78 @@
+// Declarative tabletop bin-picking and shuttle sort mission overlay for the Robotic Bin-Picking Station.
+robotMission "Euro Tote Tray Sort Cycle" {
+  version = 1
+  units = "mm"
+
+  machine {
+    tool_port = "pick_tcp"
+    work_origin_port = "shuttle_carriage"
+    robot_occurrence = "cobot"
+    tool_occurrence = "vacuum_head"
+    worktable_occurrence = "bench"
+  }
+
+  joint "shuttle" {
+    joint = "j_tote_shuttle"
+    stage = "shuttle_stage"
+    kind = "prismatic"
+  }
+
+  workspace "Tabletop Picking Envelope" {
+    x = 700mm
+    y = 500mm
+    z = 300mm
+    max_reach = 800mm
+    origin = [0mm, 0mm, 0mm]
+  }
+
+  tool "4-Cup Vacuum Pick Head" {
+    mode = "gripper"
+    speed = 220
+    vacuum = 60kPa
+    payload = 2.0kg
+  }
+
+  cycle {
+    repeat = 1
+    approach_clearance = 35mm
+    dwell_default = 0.2s
+  }
+
+  step "Home Station" #s1 {
+    kind = "home"
+    pose = [0mm, 0mm, 200mm]
+    target "shuttle" { value = 0mm }
+  }
+
+  step "Index Tote Shuttle to Pick Zone" #s2 {
+    kind = "move"
+    pose = [-180mm, 120mm, 140mm]
+    target "shuttle" { value = 120mm }
+  }
+
+  step "Pick Component from Flow Rack" #s3 {
+    kind = "pick"
+    pose = [-180mm, 120mm, 40mm]
+    duration = 0.2s
+    target "shuttle" { value = 120mm }
+  }
+
+  step "Advance Shuttle to Packing Zone" #s4 {
+    kind = "move"
+    pose = [160mm, -100mm, 140mm]
+    target "shuttle" { value = 220mm }
+  }
+
+  step "Place Component in Euro Tote" #s5 {
+    kind = "place"
+    pose = [160mm, -100mm, 45mm]
+    duration = 0.2s
+    target "shuttle" { value = 220mm }
+  }
+
+  step "Park Cobot and Retract Shuttle" #s6 {
+    kind = "home"
+    pose = [0mm, 0mm, 200mm]
+    target "shuttle" { value = 0mm }
+  }
+}

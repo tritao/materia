@@ -1,6 +1,7 @@
 project "6-Axis MIG Robot Welding Cell" {
   version = 1
   root = #a1
+  defaultVariant = "seam-weld"
 
   document "Robot Welder Workcell Assembly" #a1 {
     kind = "assembly"
@@ -12,4 +13,12 @@ project "6-Axis MIG Robot Welding Cell" {
   }
   document "Welder Robot Pedestal" #p1 { kind = "part" source = "parts/welder-pedestal.part.hxon" }
   document "MIG Torch EOAT" #p2 { kind = "part" source = "parts/mig-torch-eoat.part.hxon" }
+  document "Seam Weld Mission" #j1 { kind = "robot-mission" source = "jobs/seam-weld.job.hxon" }
+
+  variant "seam-weld" {
+    label = "Dual-Pass Fixture Seam Weld"
+    root = #a1
+    documents = [#j1]
+    summary = "6-axis MIG welding cell configured with the dual-pass fixture seam weld mission."
+  }
 }

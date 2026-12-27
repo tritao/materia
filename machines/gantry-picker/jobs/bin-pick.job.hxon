@@ -1,0 +1,81 @@
+// Declarative overhead XYZ gantry pick-and-place mission overlay for the Gantry Picker.
+robotMission "Gantry Bin Pick-and-Place Cycle" {
+  version = 1
+  units = "mm"
+
+  machine {
+    tool_port = "pick_tcp"
+    work_origin_port = "base"
+    tool_occurrence = "vacuum_head"
+  }
+
+  joint "x" {
+    joint = "j_x_axis"
+    stage = "x_stage"
+    kind = "prismatic"
+  }
+
+  joint "y" {
+    joint = "j_y_axis"
+    stage = "y_stage"
+    kind = "prismatic"
+  }
+
+  joint "z" {
+    joint = "j_z_axis"
+    stage = "z_stage"
+    kind = "prismatic"
+  }
+
+  workspace "Gantry Travel Envelope" {
+    x = 700mm
+    y = 500mm
+    z = 250mm
+    origin = [0mm, 0mm, 0mm]
+  }
+
+  tool "4-Cup Vacuum Gripper" {
+    mode = "gripper"
+    speed = 300
+    vacuum = 60kPa
+    payload = 1.5kg
+  }
+
+  cycle {
+    repeat = 1
+    approach_clearance = 30mm
+    dwell_default = 0.2s
+  }
+
+  step "Home Gantry" #s1 {
+    kind = "home"
+    pose = [0mm, 0mm, 100mm]
+  }
+
+  step "Approach Source Bin" #s2 {
+    kind = "move"
+    pose = [-220mm, -140mm, 80mm]
+  }
+
+  step "Vacuum Pick Part" #s3 {
+    kind = "pick"
+    pose = [-220mm, -140mm, -90mm]
+    duration = 0.2s
+  }
+
+  step "Transfer to Outfeed Tray" #s4 {
+    kind = "move"
+    pose = [220mm, 140mm, 80mm]
+  }
+
+  step "Place Part in Outfeed" #s5 {
+    kind = "place"
+    pose = [220mm, 140mm, -80mm]
+    duration = 0.2s
+  }
+
+  step "Return Safe Park" #s6 {
+    kind = "home"
+    pose = [0mm, 0mm, 100mm]
+  }
+}

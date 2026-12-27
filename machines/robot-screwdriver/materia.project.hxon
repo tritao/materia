@@ -1,6 +1,7 @@
 project "Robotic Auto-Feed Screwdriving Cell" {
   version = 1
   root = #a1
+  defaultVariant = "fastener-grid"
 
   document "Robot Screwdriver Assembly" #a1 {
     kind = "assembly"
@@ -9,5 +10,13 @@ project "Robotic Auto-Feed Screwdriving Cell" {
   document "Vibratory Screw Feeder Bowl" #p1 {
     kind = "part"
     source = "parts/screw-feeder-bowl.part.hxon"
+  }
+  document "Fastener Grid Mission" #j1 { kind = "robot-mission" source = "jobs/fastener-grid.job.hxon" }
+
+  variant "fastener-grid" {
+    label = "M4 4-Point Fastener Grid"
+    root = #a1
+    documents = [#j1]
+    summary = "Robotic auto-feed screwdriving cell configured with the M4 4-point fastener torque mission."
   }
 }

@@ -165,6 +165,45 @@ internal class JobDocumentHelpers {
     };
   }
 
+  public static function requireQuantity(block:Block, name:String, owner:String, dimension:String,
+      dimScale:Float = 1.0):Result<Float, String> {
+    final field = block.field(name);
+    if (field == null) return Err('$owner missing required field "$name"');
+    return exprToQuantity(field.expression, '$owner.$name', dimension, dimScale);
+  }
+
+  public static function optionalQuantity(block:Block, name:String, owner:String, dimension:String,
+      dimScale:Float = 1.0):Result<Null<Float>, String> {
+    final field = block.field(name);
+    if (field == null) return Ok(null);
+    return exprToQuantity(field.expression, '$owner.$name', dimension, dimScale).map(v -> (v:Null<Float>));
+  }
+
+  public static function exprToQuantity(expr:Expression, label:String, dimension:String,
+      dimScale:Float = 1.0):Result<Float, String> {
+    final val = try evalExpr(expr).mapErr(e -> '$label: $e');
+    return switch val {
+      case Number(n, dim) if (dim == dimension && Math.isFinite(n)): Ok(n * dimScale);
+      case Number(n, "") if (Math.isFinite(n)): Ok(n);
+      default: Err('$label must evaluate to a $dimension quantity or finite number');
+    };
+  }
+
+  public static function optionalVec3MmOrNull(block:Block, name:String, owner:String,
+      bareScale:Float):Result<Null<Array<Float>>, String> {
+    final field = block.field(name);
+    if (field == null) return Ok(null);
+    return switch field.expression {
+      case Items(values) if (values.length == 3):
+        final out:Array<Float> = [];
+        for (i in 0...3) {
+          out.push(try exprToLengthMm(values[i], '$owner.$name[$i]', bareScale));
+        }
+        Ok(out);
+      default: Err('$owner.$name must be a 3-element vector [x, y, z]');
+    };
+  }
+
   public static function obj(fields:Array<JsonField>):JsonValue return JsonValue.Object(JsonObject.of(fields));
 
   public static function round3(v:Float):Float return v.roundTo(3);

@@ -1,0 +1,107 @@
+// Declarative robotic fastening mission overlay for a 4-point M4 torque grid on the Auto-Feed Screwdriving Cell.
+robotMission "M4 4-Point Fastener Grid" {
+  version = 1
+  units = "mm"
+
+  machine {
+    tool_port = "bit_tip"
+    work_origin_port = "work_surface"
+    robot_occurrence = "cobot"
+    tool_occurrence = "screwdriver"
+    worktable_occurrence = "bench"
+  }
+
+  joint "base" {
+    joint = "j_cobot_base"
+    kind = "revolute"
+  }
+
+  joint "roll" {
+    joint = "j_driver_roll"
+    kind = "revolute"
+  }
+
+  workspace "Fastening Bench Envelope" {
+    x = 600mm
+    y = 400mm
+    z = 250mm
+    max_reach = 800mm
+    origin = [0mm, 0mm, 0mm]
+  }
+
+  tool "M4 Vacuum Nutrunner" {
+    mode = "nutrunner"
+    speed = 180
+    max_torque = 3.0Nm
+  }
+
+  cycle {
+    repeat = 1
+    approach_clearance = 25mm
+    dwell_default = 0.15s
+  }
+
+  step "Home Clearance" #s1 {
+    kind = "home"
+    pose = [0mm, 0mm, 160mm]
+    target "base" { value = 0deg }
+    target "roll" { value = 0deg }
+  }
+
+  step "Approach Fastener 1" #s2 {
+    kind = "move"
+    pose = [-120mm, -80mm, 45mm]
+    target "base" { value = -18deg }
+    target "roll" { value = 0deg }
+  }
+
+  step "Drive Fastener 1" #s3 {
+    kind = "fasten"
+    pose = [-120mm, -80mm, 10mm]
+    torque = 2.4Nm
+    duration = 0.2s
+    target "base" { value = -18deg }
+    target "roll" { value = 90deg }
+  }
+
+  step "Approach Fastener 2" #s4 {
+    kind = "move"
+    pose = [120mm, -80mm, 45mm]
+    target "base" { value = 18deg }
+    target "roll" { value = 0deg }
+  }
+
+  step "Drive Fastener 2" #s5 {
+    kind = "fasten"
+    pose = [120mm, -80mm, 10mm]
+    torque = 2.4Nm
+    duration = 0.2s
+    target "base" { value = 18deg }
+    target "roll" { value = 90deg }
+  }
+
+  step "Drive Fastener 3" #s6 {
+    kind = "fasten"
+    pose = [120mm, 80mm, 10mm]
+    torque = 2.4Nm
+    duration = 0.2s
+    target "base" { value = 28deg }
+    target "roll" { value = -90deg }
+  }
+
+  step "Drive Fastener 4" #s7 {
+    kind = "fasten"
+    pose = [-120mm, 80mm, 10mm]
+    torque = 2.4Nm
+    duration = 0.2s
+    target "base" { value = -28deg }
+    target "roll" { value = 0deg }
+  }
+
+  step "Return Home" #s8 {
+    kind = "home"
+    pose = [0mm, 0mm, 160mm]
+    target "base" { value = 0deg }
+    target "roll" { value = 0deg }
+  }
+}

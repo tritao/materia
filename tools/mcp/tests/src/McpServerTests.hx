@@ -1983,3 +1983,239 @@ private class PolicyExtension implements componentkit.commands.ExtensionCatalog.
   Expect.equal(afterCounts.get_meshCount(), beforeCounts.get_meshCount());
   Expect.equal(afterCounts.get_operationCount(), beforeCounts.get_operationCount());
 }
+
+@:test function roboticMissionAndPressBrakeJobVariantsCheckInspectAndRejection():Void {
+  final welderProject = repoFile("machines/robot-welder/materia.project.hxon");
+  final welderJob = repoFile("machines/robot-welder/jobs/seam-weld.job.hxon");
+  final driverProject = repoFile("machines/robot-screwdriver/materia.project.hxon");
+  final gantryProject = repoFile("machines/gantry-picker/materia.project.hxon");
+  final gantryJob = repoFile("machines/gantry-picker/jobs/bin-pick.job.hxon");
+  final pickingProject = repoFile("machines/picking-station/materia.project.hxon");
+  final mobileProject = repoFile("machines/mobile-base/materia.project.hxon");
+  final tendingProject = repoFile("machines/machine-tending/materia.project.hxon");
+  final pressProject = repoFile("machines/press-brake/materia.project.hxon");
+  final pressJob = repoFile("machines/press-brake/jobs/u-channel.job.hxon");
+
+  final beforeCounts = CadKit.resourceCountsGetChecked();
+
+  // 1. Standalone check & inspect disambiguate shared .job.hxon suffix by root block kind!
+  final missionCheck = Json.parse(MateriaCli.execute(["check", welderJob]).unwrap()).unwrap();
+  Expect.equal(missionCheck.field("kind")?.asText() ?? "", "robot-mission");
+  Expect.that(missionCheck.field("valid")?.asBool() == true);
+  final missionInspect = Json.parse(MateriaCli.execute(["inspect", welderJob]).unwrap()).unwrap();
+  Expect.equal(missionInspect.field("kind")?.asText() ?? "", "robot-mission");
+  Expect.equal(missionInspect.field("tool")?.field("mode")?.asText() ?? "", "welder");
+
+  final pressCheck = Json.parse(MateriaCli.execute(["check", pressJob]).unwrap()).unwrap();
+  Expect.equal(pressCheck.field("kind")?.asText() ?? "", "press-brake-job");
+  Expect.that(pressCheck.field("valid")?.asBool() == true);
+  final pressInspect = Json.parse(MateriaCli.execute(["inspect", pressJob]).unwrap()).unwrap();
+  Expect.equal(pressInspect.field("kind")?.asText() ?? "", "press-brake-job");
+  Expect.equal(pressInspect.field("sheet")?.field("material")?.asText() ?? "", "steel.mild");
+  Expect.that((pressInspect.field("envelope")?.field("max_tonnage_t")?.asNumber() ?? 0.0) > 5.0);
+
+  // 2. Default variant check & inspect on all 7 ADR-006 robotic & press-brake machine projects (lockfiles Pinned!)
+  for (entry in [
+    {
+      path: welderProject,
+      variantId: "seam-weld",
+      kind: "robot-mission",
+      asmName: "6-Axis MIG Robot Welding Cell"
+    },
+    {
+      path: driverProject,
+      variantId: "fastener-grid",
+      kind: "robot-mission",
+      asmName: "Robotic Auto-Feed Screwdriving Cell"
+    },
+    {path: gantryProject, variantId: "bin-pick", kind: "robot-mission", asmName: "Gantry Picker"},
+    {
+      path: pickingProject,
+      variantId: "tray-sort",
+      kind: "robot-mission",
+      asmName: "Robotic Bin-Picking Station"
+    },
+    {
+      path: mobileProject,
+      variantId: "aisle-patrol",
+      kind: "robot-mission",
+      asmName: "Differential-Drive Mobile Robot"
+    },
+    {
+      path: tendingProject,
+      variantId: "cnc-tend",
+      kind: "robot-mission",
+      asmName: "Multi-Machine CNC Tending Cell"
+    },
+    {
+      path: pressProject,
+      variantId: "u-channel",
+      kind: "press-brake-job",
+      asmName: "Hydraulic Servo Press Brake"
+    }
+  ]) {
+    final checked = Json.parse(MateriaCli.execute(["check", entry.path]).unwrap()).unwrap();
+    Expect.equal(checked.field("kind")?.asText() ?? "", "project");
+    Expect.that(checked.field("valid")?.asBool() == true);
+    Expect.equal(checked.field("variant")?.field("id")?.asText() ?? "", entry.variantId);
+    Expect.equal(checked.field("root")?.field("result")?.field("lockfile")?.field("status")?.asText() ?? "",
+      "pinned");
+    final atts = checked.field("attachments")?.asList() ?? [];
+    Expect.equal(atts.length, 1);
+    Expect.equal(atts[0].field("kind")?.asText() ?? "", entry.kind);
+    Expect.that(atts[0].field("valid")?.asBool() == true);
+
+    final inspected = Json.parse(MateriaCli.execute(["inspect", entry.path]).unwrap()).unwrap();
+    Expect.equal(inspected.field("selectedVariant")?.field("id")?.asText() ?? "", entry.variantId);
+    Expect.equal(inspected.field("root")?.field("inspection")?.field("name")?.asText() ?? "", entry.asmName);
+    final insAtts = inspected.field("attachments")?.asList() ?? [];
+    Expect.equal(insAtts.length, 1);
+    Expect.equal(insAtts[0].field("kind")?.asText() ?? "", entry.kind);
+  }
+
+  // 3. Out-of-envelope / over-torque / over-tonnage rejection checks!
+  final shrunkReach = MateriaCli.execute([
+    "check",
+    welderProject,
+    "--variant",
+    "seam-weld",
+    "--param",
+    "robot_unit.reach_mm=150mm"
+  ]);
+  Expect.that(shrunkReach.isErr());
+  final shrunkReachErr = switch shrunkReach {
+    case Err(msg): msg;
+    case Ok(_): "";
+  };
+  Expect.that(shrunkReachErr.contains("reach envelope exceeded"));
+
+  final lowTorque = MateriaCli.execute([
+    "check",
+    driverProject,
+    "--variant",
+    "fastener-grid",
+    "--param",
+    "screwdriver.maxTorqueNm=1.5Nm"
+  ]);
+  Expect.that(lowTorque.isErr());
+  final lowTorqueErr = switch lowTorque {
+    case Err(msg): msg;
+    case Ok(_): "";
+  };
+  Expect.that(lowTorqueErr.contains("maxTorqueNm"));
+
+  final shrunkGantry = MateriaCli.execute([
+    "check",
+    gantryProject,
+    "--variant",
+    "bin-pick",
+    "--param",
+    "x_stage.travel=100mm"
+  ]);
+  Expect.that(shrunkGantry.isErr());
+  final shrunkGantryErr = switch shrunkGantry {
+    case Err(msg): msg;
+    case Ok(_): "";
+  };
+  Expect.that(shrunkGantryErr.contains("travel envelope exceeded"));
+
+  final lowTonnage = MateriaCli.execute([
+    "check",
+    pressProject,
+    "--variant",
+    "u-channel",
+    "--param",
+    "press_ram.tonnageT=10"
+  ]);
+  Expect.that(lowTonnage.isErr());
+  final lowTonnageErr = switch lowTonnage {
+    case Err(msg): msg;
+    case Ok(_): "";
+  };
+  Expect.that(lowTonnageErr.contains("exceeds press #press_ram capacity"));
+
+  final lowStroke = MateriaCli.execute([
+    "check",
+    pressProject,
+    "--variant",
+    "u-channel",
+    "--param",
+    "press_ram.strokeMm=65mm"
+  ]);
+  Expect.that(lowStroke.isErr());
+  final lowStrokeErr = switch lowStroke {
+    case Err(msg): msg;
+    case Ok(_): "";
+  };
+  Expect.that(lowStrokeErr.contains("exceeds press #press_ram strokeMm"));
+
+  final narrowBed = MateriaCli.execute([
+    "check",
+    pressProject,
+    "--variant",
+    "u-channel",
+    "--param",
+    "bend_width=650mm"
+  ]);
+  Expect.that(narrowBed.isErr());
+  final narrowBedErr = switch narrowBed {
+    case Err(msg): msg;
+    case Ok(_): "";
+  };
+  Expect.that(narrowBedErr.contains("exceeds press #press_ram bendWidthMm"));
+
+  // Standalone out-of-workspace mission & invalid V-die press-brake job rejected!
+  scoped var temp = TempDir.create().unwrap();
+  final badMissionPath = temp.path.join("out-of-bounds.mission.hxon");
+  final badMissionSrc = Files.readText(gantryJob).unwrap().replace("pose = [-220mm, -140mm, 80mm]",
+    "pose = [-900mm, -140mm, 80mm]");
+  Files.writeText(badMissionPath, badMissionSrc).unwrap();
+  final badMissionRes = MateriaCli.execute(["check", badMissionPath.toString()]);
+  Expect.that(badMissionRes.isErr());
+  final badMissionErr = switch badMissionRes {
+    case Err(msg): msg;
+    case Ok(_): "";
+  };
+  Expect.that(badMissionErr.contains("exceeds workspace X bounds"));
+
+  final badPressPath = temp.path.join("narrow-die.bend.hxon");
+  final badPressSrc = Files.readText(pressJob).unwrap().replace("v_die_opening = 16mm", "v_die_opening = 4mm");
+  Files.writeText(badPressPath, badPressSrc).unwrap();
+  final badPressRes = MateriaCli.execute(["check", badPressPath.toString()]);
+  Expect.that(badPressRes.isErr());
+  final badPressErr = switch badPressRes {
+    case Err(msg): msg;
+    case Ok(_): "";
+  };
+  Expect.that(badPressErr.contains("narrower than 4x sheet thickness"));
+
+  // 4. Typed MissionJobAttachment & PressBrakeJobAttachment payloads via ExtensionCatalog
+  final catalog = materia.extensions.MateriaExtensions.createBuiltin();
+  final missionContrib = catalog.resolveDocumentKind("robot-mission", gantryJob, "robotMission");
+  Expect.that(missionContrib != null);
+  final missionPayload = missionContrib?.buildAttachmentPayload(gantryJob, Files.readText(gantryJob).unwrap(), null)
+    ?.unwrap();
+  final missionAtt = missionPayload as? componentkit.commands.MissionJobExtension.MissionJobAttachment;
+  Expect.that(missionAtt != null);
+  Expect.equal(missionAtt?.label ?? "", "Gantry Bin Pick-and-Place Cycle");
+  Expect.equal(missionAtt?.tool?.mode ?? "", "gripper");
+  Expect.equal(missionAtt?.joints?.length ?? 0, 3);
+  Expect.equal(missionAtt?.steps?.length ?? 0, 6);
+
+  final pressContrib = catalog.resolveDocumentKind("press-brake-job", pressJob, "pressBrakeJob");
+  Expect.that(pressContrib != null);
+  final pressPayload = pressContrib?.buildAttachmentPayload(pressJob, Files.readText(pressJob).unwrap(), null)
+    ?.unwrap();
+  final pressAtt = pressPayload as? componentkit.commands.PressBrakeJobExtension.PressBrakeJobAttachment;
+  Expect.that(pressAtt != null);
+  Expect.equal(pressAtt?.label ?? "", "90-Deg Mild Steel U-Channel");
+  Expect.equal(pressAtt?.bends?.length ?? 0, 2);
+  Expect.that((pressAtt?.maxTonnageT ?? 0.0) > 10.0 && (pressAtt?.maxTonnageT ?? 99.0) < 15.0);
+  Expect.near(pressAtt?.maxStrokeMm ?? 0.0, 70.0, 1e-3);
+
+  // 5. Zero OCCT handle leaks across all 7 machine checks/inspects & failure paths
+  final afterCounts = CadKit.resourceCountsGetChecked();
+  Expect.equal(afterCounts.get_shapeCount(), beforeCounts.get_shapeCount());
+  Expect.equal(afterCounts.get_meshCount(), beforeCounts.get_meshCount());
+  Expect.equal(afterCounts.get_operationCount(), beforeCounts.get_operationCount());
+}

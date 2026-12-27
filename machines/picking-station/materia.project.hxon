@@ -1,10 +1,19 @@
 project "Robotic Bin-Picking Station" {
   version = 1
   root = #a1
+  defaultVariant = "tray-sort"
 
   document "Picking Station Assembly" #a1 {
     kind = "assembly"
     source = "picking-station.assembly.hxon"
   }
   document "Euro Picking Tote Bin" #p1 { kind = "part" source = "parts/picking-tote.part.hxon" }
+  document "Tray Sort Mission" #j1 { kind = "robot-mission" source = "jobs/tray-sort.job.hxon" }
+
+  variant "tray-sort" {
+    label = "Euro Tote Tray Sort"
+    root = #a1
+    documents = [#j1]
+    summary = "Robotic bin-picking station configured with the Euro tote tray sort mission."
+  }
 }

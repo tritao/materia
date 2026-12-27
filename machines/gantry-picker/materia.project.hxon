@@ -1,8 +1,18 @@
 project "Gantry Picker" {
   version = 1
   root = #a1
+  defaultVariant = "bin-pick"
 
   document "Gantry Picker Assembly" #a1 { kind = "assembly" source = "gantry-picker.assembly.hxon" }
 
   document "Vacuum Ejector Manifold" #p1 { kind = "part" source = "parts/vacuum-ejector.part.hxon" }
+
+  document "Bin Pick Mission" #j1 { kind = "robot-mission" source = "jobs/bin-pick.job.hxon" }
+
+  variant "bin-pick" {
+    label = "Gantry Bin Pick-and-Place"
+    root = #a1
+    documents = [#j1]
+    summary = "Overhead XYZ gantry picker configured with the bin pick-and-place mission."
+  }
 }

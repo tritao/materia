@@ -5,6 +5,8 @@ import app.simulation.ApplicationSimulation.SimulationPoseVisual;
 import app.ui.EditorScene;
 import componentkit.commands.DocumentKindContribution.AttachedDocumentRecord;
 import componentkit.commands.MachiningJobExtension.MachiningJobAttachment;
+import componentkit.commands.MissionJobExtension.MissionJobAttachment;
+import componentkit.commands.PressBrakeJobExtension.PressBrakeJobAttachment;
 import componentkit.commands.PrintJobExtension.PrintJobAttachment;
 import componentkit.commands.WireCutJobExtension.WireCutJobAttachment;
 import humankit.sim.HumanWorkforce.WorkforceWorker;
@@ -16,6 +18,7 @@ import machinekit.process.SimulatedMobilePower;
 import machinekit.process.foam.WireCutProjectSource;
 import machinekit.process.foam.WireCutSessionProvider;
 import machinekit.process.perception.LaserProfileSessionProvider;
+import machinekit.process.pressbrake.PressBrakeSessionProvider;
 import nativekit.scene.SceneRenderer;
 import nativekit.scene.SceneView;
 import processkit.session.MissionSessionProvider;
@@ -95,6 +98,14 @@ class AppSessionProviders {
           build.put(WireCutSessionProvider.DECLARATIVE_JOB, DeclarativeJobBridge.toWireCutJob(wireAtt));
           build.put(WireCutSessionProvider.PROJECT, (document:WireCutProjectSource));
         }
+      }
+      final missionAtt = document.findAttachedPayload(cap -> cap as? MissionJobAttachment);
+      if (missionAtt != null) {
+        build.put(MissionSessionProvider.DECLARATIVE_JOB, DeclarativeJobBridge.toMissionJob(missionAtt));
+      }
+      final pressAtt = document.findAttachedPayload(cap -> cap as? PressBrakeJobAttachment);
+      if (pressAtt != null) {
+        build.put(PressBrakeSessionProvider.DECLARATIVE_JOB, DeclarativeJobBridge.toPressBrakeJob(pressAtt));
       }
     }
 

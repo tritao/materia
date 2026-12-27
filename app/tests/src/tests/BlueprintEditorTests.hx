@@ -19,6 +19,8 @@ import componentkit.ComponentContract.ParameterSource;
 import componentkit.ComponentDescriptor.ComponentSourceKind;
 import componentkit.ComponentRegistry;
 import componentkit.commands.MachiningJobExtension.MachiningJobAttachment;
+import componentkit.commands.MissionJobExtension.MissionJobAttachment;
+import componentkit.commands.PressBrakeJobExtension.PressBrakeJobAttachment;
 import componentkit.commands.PrintJobExtension.PrintJobAttachment;
 import componentkit.commands.WireCutJobExtension.WireCutJobAttachment;
 import drawingkit.SheetSvg;
@@ -29,7 +31,9 @@ import machinekit.blueprints.ExtrusionFrameBlueprint;
 import machinekit.blueprints.ServoBlueprint;
 import machinekit.blueprints.XyzStageBlueprint;
 import machinekit.process.foam.WireCutSessionProvider;
+import machinekit.process.pressbrake.PressBrakeSessionProvider;
 import machinekit.ui.MachineControlModel;
+import processkit.session.MissionSessionProvider;
 import projectkit.authoring.ComponentAssembly.InsertComponentOptions;
 import projectkit.scene.HxonFileWatcher;
 import robotkit.world.RobotWorld;
@@ -4232,6 +4236,161 @@ assembly "Locked Drive Cell" {
       + 'ops ${baselineCounts.get_operationCount()}->${postCounts.get_operationCount()}');
   }
 
+  static function roboticMissionsAndPressBrakePlayModeAndMujocoExecution():Void {
+    final baselineCounts = CadKit.resourceCountsGetChecked();
+
+    // 1. Robotic workcells: robot-welder, gantry-picker, mobile-base, machine-tending -> MuJoCo Play Mode!
+    final missionCases:Array<{
+      dir:String,
+      variantId:String,
+      asmName:String,
+      expectedState:String,
+      minBoundJoints:Int
+    }> = [
+      {
+        dir: "robot-welder",
+        variantId: "seam-weld",
+        asmName: "6-Axis MIG Robot Welding Cell",
+        expectedState: "welding",
+        minBoundJoints: 0
+      },
+      {
+        dir: "gantry-picker",
+        variantId: "bin-pick",
+        asmName: "Gantry Picker",
+        expectedState: "gripping",
+        minBoundJoints: 3
+      },
+      {
+        dir: "mobile-base",
+        variantId: "aisle-patrol",
+        asmName: "Differential-Drive Mobile Robot",
+        expectedState: "navigating",
+        minBoundJoints: 1
+      },
+      {
+        dir: "machine-tending",
+        variantId: "cnc-tend",
+        asmName: "Multi-Machine CNC Tending Cell",
+        expectedState: "tending",
+        minBoundJoints: 1
+      }
+    ];
+
+    for (mc in missionCases) {
+      final session = ProjectDocumentSession(false);
+      defer session.dispose();
+      check(session.openDesignVariant(TestPaths.of('machines/${mc.dir}/materia.project.hxon')),
+        'open ${mc.dir} default variant');
+      check(session.projectVariant == mc.variantId,
+        '${mc.dir} default variant is ${mc.variantId} (got "${session.projectVariant}")');
+      check(session.blueprintAssembly?.lockfileStatus()?.clean == true,
+        '${mc.dir} lockfile remains Pinned');
+      final missionAtt = session.findAttachedPayload(cap -> cap as? MissionJobAttachment)
+        ?? throw Exception('Missing MissionJobAttachment on ${mc.dir} session');
+      check(missionAtt.assemblyName == mc.asmName && missionAtt.steps.length >= 6,
+        'MissionJobAttachment validated against ${mc.asmName}');
+
+      final world = RobotWorld();
+      defer world.close();
+      final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
+      defer sim.dispose();
+      check(sim.rebuild(session.sensors, session.scene, session),
+        '${mc.dir} MuJoCo rebuild failed: ${sim.error}');
+      check(sim.error == null, '${mc.dir} MuJoCo error: ${sim.error}');
+      final player = MissionSessionProvider.declarativePlayer(sim)
+        ?? throw Exception('MissionSessionProvider did not install DeclarativeMissionPlayer for ${mc.dir}');
+      check(player.totalSteps == missionAtt.steps.length,
+        '${mc.dir} DeclarativeMissionPlayer initialized ${player.totalSteps} steps');
+      check(player.boundJointCount >= mc.minBoundJoints,
+        '${mc.dir} bound ${player.boundJointCount} kinematic joints (expected >= ${mc.minBoundJoints})');
+
+      var sawExpectedState = false;
+      for (_ in 0...300) {
+        sim.step();
+        if (player.processState == mc.expectedState) sawExpectedState = true;
+        if (player.finished) break;
+      }
+      check(player.failure == null && MissionSessionProvider.declarativeFailure(sim) == null,
+        '${mc.dir} mission execution failed: ${player.failure}');
+      check(player.completedSteps >= 2,
+        '${mc.dir} mission progressed across steps (completed=${player.completedSteps}/${player.totalSteps})');
+      check(sawExpectedState,
+        '${mc.dir} mission entered expected process state "${mc.expectedState}"');
+      if (mc.minBoundJoints > 0) {
+        check(player.jointCommandsSent >= 30,
+          '${mc.dir} drove bound ADR-006 joints in MuJoCo (commands=${player.jointCommandsSent})');
+      }
+
+      sim.start();
+      check(sim.isActive(), '${mc.dir} enters realtime Play cleanly');
+      sim.stop();
+      check(sim.reset(), '${mc.dir} resets cleanly');
+      check(player.completedSteps == 0 && player.processState == "idle" && !player.finished,
+        '${mc.dir} reset restored initial mission player state');
+      sim.clear();
+    }
+
+    // 2. Hydraulic Servo Press Brake: u-channel.job.hxon -> PressBrakeJobAttachment -> MuJoCo Play!
+    {
+      final session = ProjectDocumentSession(false);
+      defer session.dispose();
+      check(session.openDesignVariant(TestPaths.of("machines/press-brake/materia.project.hxon")),
+        "open press-brake default variant");
+      check(session.projectVariant == "u-channel",
+        'press-brake default variant is u-channel (got "${session.projectVariant}")');
+      check(session.blueprintAssembly?.lockfileStatus()?.clean == true, "press-brake lockfile remains Pinned");
+      final pressAtt = session.findAttachedPayload(cap -> cap as? PressBrakeJobAttachment)
+        ?? throw Exception("Missing PressBrakeJobAttachment on press-brake session");
+      check(pressAtt.assemblyName == "Hydraulic Servo Press Brake" && pressAtt.bends.length == 2,
+        "PressBrakeJobAttachment validated against Hydraulic Servo Press Brake");
+
+      final world = RobotWorld();
+      defer world.close();
+      final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
+      defer sim.dispose();
+      check(sim.rebuild(session.sensors, session.scene, session),
+        'press-brake MuJoCo rebuild failed: ${sim.error}');
+      check(sim.error == null, 'press-brake MuJoCo error: ${sim.error}');
+      final player = PressBrakeSessionProvider.declarativePlayer(sim)
+        ?? throw Exception("PressBrakeSessionProvider did not install DeclarativePressBrakePlayer for press-brake");
+      check(player.totalBends == 2 && player.boundJointCount == 2,
+        'DeclarativePressBrakePlayer initialized 2 bends & 2 backgauge joints (bends=${player.totalBends}, '
+        + 'joints=${player.boundJointCount})');
+
+      for (_ in 0...360) {
+        sim.step();
+        if (player.completedBends >= 1 && player.activeBendId == "bend_2") break;
+      }
+      check(player.failure == null && PressBrakeSessionProvider.failure(sim) == null,
+        'press-brake execution failed: ${player.failure}');
+      check(player.completedBends >= 1,
+        'press-brake completed at least 1 bend station (completed=${player.completedBends}/${player.totalBends})');
+      check(player.peakTonnageT > 10.0 && player.peakTonnageT < 15.0,
+        'press-brake tracked air-bending tonnage (${player.peakTonnageT}t)');
+      check(player.jointCommandsSent >= 100,
+        'press-brake drove j_bg_x & j_bg_r backgauge joints in MuJoCo (commands=${player.jointCommandsSent})');
+
+      sim.start();
+      check(sim.isActive(), "press-brake enters realtime Play cleanly");
+      sim.stop();
+      check(sim.reset(), "press-brake resets cleanly");
+      check(player.completedBends == 0 && player.phase == "idle" && !player.finished,
+        "press-brake reset restored initial bend state");
+      near(player.peakTonnageT, 0.0, "press-brake reset cleared peakTonnageT", 1e-12);
+      sim.clear();
+    }
+
+    // 3. Confirm 0 OCCT shape, mesh, and operation handle leaks across all 5 projects + MuJoCo Play!
+    final postCounts = CadKit.resourceCountsGetChecked();
+    check(postCounts.get_shapeCount() == baselineCounts.get_shapeCount()
+      && postCounts.get_meshCount() == baselineCounts.get_meshCount()
+      && postCounts.get_operationCount() == baselineCounts.get_operationCount(),
+      'Robotic/press-brake Play Mode native leak: shapes ${baselineCounts.get_shapeCount()}->${postCounts.get_shapeCount()}, '
+      + 'meshes ${baselineCounts.get_meshCount()}->${postCounts.get_meshCount()}, '
+      + 'ops ${baselineCounts.get_operationCount()}->${postCounts.get_operationCount()}');
+  }
+
   public static function run():Void {
     endToEndAllFourKindsAndStage();
     makeUniqueFormulasAndUndoRedo();
@@ -4261,5 +4420,6 @@ assembly "Locked Drive Cell" {
     liveDesktop2dMechanicalDrawingsDock();
     projectDesignVariantAndAttachedContributorsLifecycle();
     declarativeJobsPlayModeAndMujocoExecution();
+    roboticMissionsAndPressBrakePlayModeAndMujocoExecution();
   }
 }

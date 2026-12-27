@@ -1,6 +1,7 @@
 project "Multi-Machine CNC Tending Cell" {
   version = 1
   root = #a1
+  defaultVariant = "cnc-tend"
 
   document "Machine Tending Cell Assembly" #a1 {
     kind = "assembly"
@@ -10,5 +11,13 @@ project "Multi-Machine CNC Tending Cell" {
   document "Tending Shuttle Billet Drawer" #p2 {
     kind = "part"
     source = "parts/tending-drawer-tray.part.hxon"
+  }
+  document "CNC Tending Mission" #j1 { kind = "robot-mission" source = "jobs/cnc-tend.job.hxon" }
+
+  variant "cnc-tend" {
+    label = "CNC Billet Load-Unload"
+    root = #a1
+    documents = [#j1]
+    summary = "Multi-machine CNC tending cell configured with the billet load-unload tending mission."
   }
 }

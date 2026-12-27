@@ -1,6 +1,8 @@
 package app.simulation;
 
 import componentkit.commands.MachiningJobExtension.MachiningJobAttachment;
+import componentkit.commands.MissionJobExtension.MissionJobAttachment;
+import componentkit.commands.PressBrakeJobExtension.PressBrakeJobAttachment;
 import componentkit.commands.PrintJobExtension.PrintJobAttachment;
 import componentkit.commands.WireCutJobExtension.WireCutJobAttachment;
 import machinekit.process.foam.DeclarativeWireCutPlayer.DeclarativeWireCutAxis;
@@ -9,6 +11,15 @@ import machinekit.process.foam.DeclarativeWireCutPlayer.DeclarativeWireCutPath;
 import machinekit.process.foam.DeclarativeWireCutPlayer.DeclarativeWireCutStock;
 import machinekit.process.foam.DeclarativeWireCutPlayer.DeclarativeWireCutWaypoint;
 import machinekit.process.foam.DeclarativeWireCutPlayer.DeclarativeWireCutWire;
+import machinekit.process.pressbrake.DeclarativePressBrakePlayer.DeclarativePressBrakeAxis;
+import machinekit.process.pressbrake.DeclarativePressBrakePlayer.DeclarativePressBrakeBend;
+import machinekit.process.pressbrake.DeclarativePressBrakePlayer.DeclarativePressBrakeJob;
+import machinekit.process.pressbrake.DeclarativePressBrakePlayer.DeclarativePressBrakeSheet;
+import processkit.session.DeclarativeMissionPlayer.DeclarativeMissionJob;
+import processkit.session.DeclarativeMissionPlayer.DeclarativeMissionJoint;
+import processkit.session.DeclarativeMissionPlayer.DeclarativeMissionJointTarget;
+import processkit.session.DeclarativeMissionPlayer.DeclarativeMissionStep;
+import processkit.session.DeclarativeMissionPlayer.DeclarativeMissionTool;
 import toolpathkit.motion.DeclarativeCncPlayer.DeclarativeCncAxis;
 import toolpathkit.motion.DeclarativeCncPlayer.DeclarativeCncJob;
 import toolpathkit.motion.DeclarativeCncPlayer.DeclarativeCncOperation;
@@ -64,6 +75,30 @@ class DeclarativeJobBridge {
         for (c in attachment.cuts) DeclarativeWireCutPath(c.id, c.label, [
           for (wp in c.waypoints) DeclarativeWireCutWaypoint(wp.id, wp.left.copy(), wp.right.copy())
         ])
+      ]);
+  }
+
+  public static function toMissionJob(attachment:MissionJobAttachment):DeclarativeMissionJob {
+    return DeclarativeMissionJob(attachment.label, [
+      for (j in attachment.joints) DeclarativeMissionJoint(j.name, j.joint, j.stage, j.kind)
+    ], DeclarativeMissionTool(attachment.tool.label, attachment.tool.mode, attachment.tool.defaultSpeedMmS,
+      attachment.tool.maxTorqueNm, attachment.tool.vacuumKpa, attachment.tool.payloadKg,
+      attachment.tool.weldCurrentA, attachment.tool.weldVoltageV, attachment.tool.wireFeedMMin),
+      attachment.cycle.repeatCount, attachment.cycle.approachClearanceMm, attachment.cycle.dwellDefaultS, [
+        for (s in attachment.steps) DeclarativeMissionStep(s.id, s.label, s.kind, s.pose?.copy(), [
+          for (t in s.jointTargets) DeclarativeMissionJointTarget(t.axis, t.value)
+        ], s.speedMmS, s.durationS, s.torqueNm, s.toolActive)
+      ]);
+  }
+
+  public static function toPressBrakeJob(attachment:PressBrakeJobAttachment):DeclarativePressBrakeJob {
+    return DeclarativePressBrakeJob(attachment.label, [
+      for (a in attachment.axes) DeclarativePressBrakeAxis(a.name, a.joint, a.stage)
+    ], DeclarativePressBrakeSheet(attachment.sheet.label, attachment.sheet.material, attachment.sheet.thicknessMm,
+      attachment.sheet.widthMm, attachment.sheet.lengthMm, attachment.sheet.tensileMpa), [
+        for (b in attachment.bends) DeclarativePressBrakeBend(b.id, b.label, b.angleDeg, b.bendLengthMm,
+          b.vDieOpeningMm, b.punchRadiusMm, b.backgaugeXMm, b.backgaugeRMm, b.ramStrokeMm, b.bendSpeedMmS,
+          b.dwellS, b.requiredTonnageT)
       ]);
   }
 }

@@ -1,0 +1,53 @@
+// Declarative sheet-metal bending job overlay for forming a 2-bend 90 deg U-channel on the Hydraulic Servo Press Brake.
+pressBrakeJob "90-Deg Mild Steel U-Channel" {
+  version = 1
+  units = "mm"
+
+  machine {
+    die_port = "die_datum"
+    backgauge_port = "backgauge_stop"
+    ram_occurrence = "press_ram"
+  }
+
+  axis "x" {
+    joint = "j_bg_x"
+    stage = "bg_x_stage"
+  }
+
+  axis "r" {
+    joint = "j_bg_r"
+    stage = "bg_r_stage"
+  }
+
+  sheet "2mm Mild Steel U-Channel Blank" {
+    material = "steel.mild"
+    thickness = 2mm
+    width = 800mm
+    length = 220mm
+    tensile_mpa = 420
+  }
+
+  bend "Flange Bend 1 (90 deg)" #bend_1 {
+    angle = 90deg
+    bend_length = 800mm
+    v_die_opening = 16mm
+    punch_radius = 0.8mm
+    backgauge_x = 55mm
+    backgauge_r = 10mm
+    ram_stroke = 70mm
+    speed = 35
+    dwell = 0.15s
+  }
+
+  bend "Flange Bend 2 (90 deg)" #bend_2 {
+    angle = 90deg
+    bend_length = 800mm
+    v_die_opening = 16mm
+    punch_radius = 0.8mm
+    backgauge_x = 110mm
+    backgauge_r = 22mm
+    ram_stroke = 70mm
+    speed = 35
+    dwell = 0.15s
+  }
+}

@@ -1,11 +1,21 @@
 project "Differential-Drive Mobile Robot" {
   version = 1
   root = "asm"
+  defaultVariant = "aisle-patrol"
 
   document "Mobile Base Assembly" #asm { kind = "assembly" source = "mobile-base.assembly.hxon" }
 
   document "Top Equipment & Sensor Deck" #deck {
     kind = "part"
     source = "parts/sensor-deck.part.hxon"
+  }
+
+  document "Aisle Patrol Mission" #j1 { kind = "robot-mission" source = "jobs/aisle-patrol.job.hxon" }
+
+  variant "aisle-patrol" {
+    label = "Warehouse Aisle Patrol"
+    root = #asm
+    documents = [#j1]
+    summary = "Differential-drive AMR configured with the warehouse aisle patrol navigation mission."
   }
 }

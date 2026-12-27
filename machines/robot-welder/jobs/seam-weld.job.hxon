@@ -1,0 +1,72 @@
+// Declarative robotic welding mission overlay for a dual-pass seam weld on the 6-Axis MIG Robot Welding Cell.
+robotMission "Dual-Pass Fixture Seam Weld" {
+  version = 1
+  units = "mm"
+
+  machine {
+    tool_port = "torch_tcp"
+    work_origin_port = "work_surface"
+    robot_occurrence = "robot_unit"
+    worktable_occurrence = "weld_table"
+  }
+
+  workspace "Welding Table Envelope" {
+    x = 800mm
+    y = 600mm
+    z = 300mm
+    max_reach = 850mm
+    origin = [0mm, 0mm, 0mm]
+  }
+
+  tool "350A MIG Torch" {
+    mode = "welder"
+    speed = 120
+    current = 185A
+    voltage = 21.5V
+    wire_feed = 6.5
+  }
+
+  cycle {
+    repeat = 1
+    approach_clearance = 40mm
+    dwell_default = 0.2s
+  }
+
+  step "Home Park" #s1 {
+    kind = "home"
+    pose = [0mm, 0mm, 200mm]
+    speed = 250
+  }
+
+  step "Approach Seam A Start" #s2 {
+    kind = "move"
+    pose = [-180mm, -80mm, 60mm]
+    speed = 200
+  }
+
+  step "MIG Seam Pass A" #s3 {
+    kind = "weld"
+    pose = [180mm, -80mm, 15mm]
+    speed = 18
+    duration = 0.25s
+  }
+
+  step "Index to Seam B Start" #s4 {
+    kind = "move"
+    pose = [180mm, 80mm, 60mm]
+    speed = 200
+  }
+
+  step "MIG Seam Pass B" #s5 {
+    kind = "weld"
+    pose = [-180mm, 80mm, 15mm]
+    speed = 18
+    duration = 0.25s
+  }
+
+  step "Retract Home" #s6 {
+    kind = "home"
+    pose = [0mm, 0mm, 200mm]
+    speed = 250
+  }
+}
